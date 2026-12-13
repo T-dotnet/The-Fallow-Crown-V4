@@ -18,3 +18,79 @@
 @keyframes fen-recoil{0%{transform:none}27%{transform:translateX(9px) skewX(-10deg) scaleY(.88);filter:brightness(1.8) drop-shadow(0 0 6px #b4d7fb)}67%{transform:translateX(2px) scaleY(.91)}100%{transform:none}}
 @media(max-width:650px){.fen-tools .back-link,.fen-tools button{min-height:32px;font-size:.69rem;padding:3px 5px}}
 @media(prefers-reduced-motion:reduce){.landing-splash,.storm-flash,.fen-current-strike{display:none}}
+
+/* Combat console: one action row, a contextual spell tray, and a fixed end-turn affordance. */
+.map-scroll{position:relative;background:#192722;overflow:hidden}
+#turn-owner{margin:0;padding:4px 10px;color:#15231c;background:#d9e9c5;border-radius:4px;font-size:.76rem;white-space:nowrap;letter-spacing:.035em}
+#turn-owner[data-owner=enemy]{background:#f3b995;color:#332416}
+#turn-owner[data-owner=replay]{background:#d5dbef;color:#172339}
+#turn-owner[data-owner=finished]{background:#ecdfa4;color:#302a1d}
+#forecast{margin-left:auto}
+.fen-footer{grid-template-columns:minmax(214px,.8fr) minmax(0,1.65fr);gap:11px 20px;padding-block:12px 15px}
+.fen-profile{display:flex;gap:10px;align-items:center;min-width:0}
+.fen-profile img{width:45px;height:45px;object-fit:cover;object-position:50% 25%;border:1px solid #bda77878;border-radius:6px;background:#273b31}
+.fen-health{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fen-health strong{color:#fff0cc;font-size:1rem}
+.fen-health meter{width:75px;height:10px;accent-color:#c8de9e}
+.fen-health meter::-webkit-meter-optimum-value{background:#c1d498}
+.resource{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.resource span{padding:2px 5px;border-radius:3px;background:#52654865;color:#ddebd2;font-size:.65rem;white-space:nowrap}
+.resource span.used{background:#131f1a77;color:#c1c2b4}
+.resource .poisoned{background:#646037;color:#f5ecc4}
+#fen-status{margin:7px 0 4px;color:#e3ebdf;font-size:.82rem;min-height:1.2em}
+.field-guide{font-size:.72rem;color:#e0d3aa}
+.field-guide summary{cursor:pointer;margin-top:4px}
+.field-guide .codex{padding:5px 7px;margin-top:5px;background:#16302763}
+.field-guide label{display:flex;align-items:center;gap:5px;color:#ebdfbd}
+.controls{display:flex;gap:6px;align-items:stretch}
+.controls button,.spell-controls button,.fen-targets button{border:1px solid #91a08884;border-radius:5px;background:#283c35;color:#f4e8cf;min-height:46px;padding:4px 8px;font-size:.83rem;line-height:1.2}
+.controls button{flex:1}
+.controls button[data-k=end],.controls button[data-k=restart]{flex:1.24;white-space:nowrap;background:#eee0a3;color:#222c23;border-color:#f4e8b4;font-weight:790}
+.controls button[data-k=beacon]{color:#332914;background:#dfc17b}
+.controls button span,.spell-controls button span{color:#ead497;font-size:1.05em;margin-right:1px}
+.controls button:not(:disabled):hover,.spell-controls button:not(:disabled):hover,.fen-targets button:hover{border-color:#f9e5ac}
+.controls button[aria-pressed=true],.spell-controls button[aria-pressed=true]{background:#53623f;color:#fff3ce;border-color:#f0d79b}
+.spell-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:6px;padding-top:6px;border-top:1px solid #c0b58a49}
+.spell-controls[hidden],.fen-targets[hidden]{display:none}
+.spell-controls button{min-height:40px}
+.spell-controls small{color:#e7d6a5;font-weight:700;padding-left:3px}
+.fen-targets{display:none}
+.contact-shadow{fill:#132019;fill-opacity:.82;filter:blur(2.15px)}
+.hero-ring{fill:none;stroke:#e0d5a1;stroke-opacity:.9;stroke-width:1.45;paint-order:stroke}
+.leap-shadow{animation:fen-shadow .52s both}
+@keyframes fen-shadow{0%,100%{opacity:1}43%{opacity:.36}}
+.fen-actor.fen-step{animation:fen-step .21s steps(1,start) infinite alternate}
+.fen-actor.fen-step-rest{animation:fen-rest .21s steps(1,start) infinite alternate}
+@keyframes fen-step{0%{opacity:1}100%{opacity:0}}
+@keyframes fen-rest{0%{opacity:0}100%{opacity:1}}
+.fen-actor.down-actor{transform:translate(-6px,1px) rotate(-83deg) scale(.74,.68);opacity:.76;filter:brightness(.75) saturate(.47) drop-shadow(0 2px 2px #0a1915)}
+.fen-actor.down-actor.falling{animation:fen-fall .49s .12s cubic-bezier(.44,.12,.82,1) both}
+@keyframes fen-fall{0%{transform:none;opacity:1;filter:brightness(1.4)}27%{transform:rotate(15deg) translateY(-2px);opacity:1}91%{transform:translate(-7px,1px) rotate(-87deg) scale(.73,.67);opacity:.86}100%{transform:translate(-6px,1px) rotate(-83deg) scale(.74,.68);opacity:.76}}
+.fen-route-line{fill:none;stroke:#d5f2b7;stroke-dasharray:5 4;stroke-width:2.1;filter:drop-shadow(0 1px 2px #263722)}
+.fen-route-line.route-cast{stroke:#daf0ff}
+.fen-route-dot{fill:#f8e8b5;stroke:#6c7b44;stroke-width:1}
+.battle[data-turn-side=enemy]{box-shadow:inset 0 0 0 2px #deab8370}
+@media(max-width:650px){
+ .fen-footer{grid-template-columns:1fr;gap:7px;padding:8px 10px max(11px,env(safe-area-inset-bottom))}
+ .fen-profile img{height:32px;width:32px}.fen-profile{gap:7px}.fen-health strong{font-size:.9rem}.fen-health meter{height:8px}.resource{margin-top:2px}
+ .resource span{font-size:.62rem}#fen-status{font-size:.75rem;margin:5px 0 2px;min-height:2.7em}.field-guide summary{margin:0}
+ .condition{gap:5px 7px}.condition span+span:before{margin-right:4px}#turn-owner{font-size:.68rem;padding:4px 6px}#forecast{font-size:.68rem}
+ .controls{gap:4px}.controls button{padding-inline:4px;min-height:44px;font-size:.75rem}
+ .controls button span{display:none}.controls button[data-k=end]{flex:1.36}
+ .spell-controls button{font-size:.68rem;min-height:44px;padding-inline:2px}.spell-controls button span{display:none}
+ .fen-targets:not([hidden]){display:flex;gap:5px;margin-top:6px;overflow-x:auto;scrollbar-width:thin}
+ .fen-targets button{white-space:nowrap;font-size:.72rem;min-height:42px;border-color:#b9be847a;padding-inline:9px}
+ .fen-tile.valid,.fen-tile.target{stroke-width:2.8}
+}
+@media(prefers-reduced-motion:reduce){.fen-actor.fen-step-rest{display:none}}
+.fen-damage{font:800 17px system-ui;fill:#fff1bd;stroke:#243425;stroke-width:3px;paint-order:stroke;text-anchor:middle;animation:fen-score .73s .09s ease-out both;transform-box:fill-box}
+@keyframes fen-score{0%{opacity:0;transform:translateY(2px)}24%{opacity:1}79%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
+.fen-tools #map-view{display:none}
+dialog button[hidden]{display:none}
+@media(max-width:650px){
+ .fen-tools #map-view{display:inline-block}
+ .fen-tools{max-width:132px}
+ .map-scroll.map-detail{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#718265 #223331;overscroll-behavior-x:contain}
+ .map-scroll.map-detail .battle{width:clamp(630px,190vw,855px)}
+ .map-scroll.map-detail .battle svg{max-height:none;max-width:none}
+}

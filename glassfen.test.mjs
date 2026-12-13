@@ -37,3 +37,10 @@ const shot=G.act(replay,'lightning','plank1');assert.deepEqual(shot.tiles,['plan
 assert.deepEqual(shot.hits,['mire']);assert.equal(G.foeAt(replay,'plank4').hp,4);
 assert.equal(replay.hp,before);assert.equal(replay.acted,true);
 console.log('Live replay moves use normal game rules and leave the player in control.');
+G.end(replay);const finish=G.act(replay,'lightning','plank1');
+assert.deepEqual(finish.damage,[{id:'mire',at:'plank4',amount:4}]);assert.equal(replay.foes.find(x=>x.id==='mire').hp,0);
+assert.match(finish.text,/Mireling is defeated/);assert.equal(G.foeAt(replay,'plank4'),undefined);
+G.end(replay);G.act(replay,'frost','plank1');assert.ok(G.act(replay,'move','plank2'));G.end(replay);
+assert.ok(G.act(replay,'move','plank4'));G.end(replay);
+assert.ok(G.act(replay,'move','beacon'));assert.ok(G.act(replay,'beacon','beacon'));assert.equal(replay.result,'win');
+console.log('Replay-to-victory, defeated-state occupancy and exact damage passed.');

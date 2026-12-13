@@ -74,9 +74,9 @@ export function act(s,k,id){
  }
  if(!available(s,k,id))return;
  s.acted=true;if(s.charge[k])s.charge[k]--;
- const a={kind:k,at:id,tiles:[id],hits:[],text:''};
- if(k==='strike'){const enemy=foeAt(s,id);enemy.hp-=8;a.hits.push(enemy.id);a.text='Mara strikes for 8.';}
- if(k==='lightning'){a.tiles=shockPath(s,id);for(const e of s.foes)if(e.hp>0&&a.tiles.includes(e.at)){e.hp-=7;a.hits.push(e.id);}if(a.tiles.length>1&&a.tiles.includes(s.at))s.hp-=5;a.text=a.tiles.length>1?'Lightning arcs along the flooded boardwalk.'+(a.hits.length?' '+a.hits.length+' '+(a.hits.length===1?'enemy takes':'enemies take')+' 7 damage.':'')+(a.tiles.includes(s.at)?' Mara takes 5 damage.':''):'Lightning strikes the target for 7.';}
+ const a={kind:k,at:id,tiles:[id],hits:[],damage:[],text:''};
+ if(k==='strike'){const enemy=foeAt(s,id),damage=Math.min(enemy.hp,8);enemy.hp-=damage;a.hits.push(enemy.id);a.damage.push({id:enemy.id,at:enemy.at,amount:damage});a.text=enemy.hp===0?enemy.name+' is defeated.':'Mara strikes for '+damage+'.';}
+ if(k==='lightning'){a.tiles=shockPath(s,id);for(const e of s.foes)if(e.hp>0&&a.tiles.includes(e.at)){const damage=Math.min(e.hp,7);e.hp-=damage;a.hits.push(e.id);a.damage.push({id:e.id,at:e.at,amount:damage});}if(a.tiles.length>1&&a.tiles.includes(s.at))s.hp-=5;const down=s.foes.filter(e=>!e.hp&&a.hits.includes(e.id));a.text=(a.tiles.length>1?'Lightning arcs along the flooded boardwalk.':'Lightning hits the target.')+(down.length?' '+down.map(e=>e.name).join(', ')+(down.length===1?' is':' are')+' defeated.':a.damage.length?' Deals '+a.damage.reduce((n,d)=>n+d.amount,0)+' damage.':'')+(a.tiles.includes(s.at)&&a.tiles.length>1?' Mara takes 5 damage.':'');}
  if(k==='frost'){a.tiles=[id,...nodes[id].to.filter(n=>wet(s,n))];for(const n of a.tiles)s.ice[n]=s.turn+2;a.text='A temporary ice route opens for two turns.';}
  if(k==='ember'){s.fire[id]=s.turn+2;a.text='Dry reeds catch fire. Thornbacks avoid the burning bank.';}
  if(k==='lantern'){s.light=s.turn+3;a.text='Lantern lit. Longer spell range, but Mirelings can spot you farther away.';}
@@ -88,7 +88,7 @@ export function end(s){
  if(s.result)return [];
  const logs=[],w=forecast(s);
  for(const e of s.foes.filter(f=>f.hp>0)){
-  if(s.fire[e.at]){e.hp-=e.sprite==='thornback'?5:3;if(e.hp<=0)continue;}
+  if(s.fire[e.at]){e.hp=Math.max(0,e.hp-(e.sprite==='thornback'?5:3));if(e.hp<=0)continue;}
   const sees=w.weather==='Fog'?1:(w.phase.includes('ight')&&!s.light?2:s.light?5:4);
   if(range(e.at,s.at)>sees)continue;
   const isMire=e.sprite==='mireling',reach=isMire&&w.weather!=='Fog'?2:1;
