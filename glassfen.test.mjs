@@ -44,3 +44,18 @@ G.end(replay);G.act(replay,'frost','plank1');assert.ok(G.act(replay,'move','plan
 assert.ok(G.act(replay,'move','plank4'));G.end(replay);
 assert.ok(G.act(replay,'move','beacon'));assert.ok(G.act(replay,'beacon','beacon'));assert.equal(replay.result,'win');
 console.log('Replay-to-victory, defeated-state occupancy and exact damage passed.');
+let normal=G.start(),frozen=G.start();
+G.act(normal,'move','plank1');G.act(frozen,'move','plank1');
+const raw=G.end(normal),trace=G.end(frozen,{frames:true});
+assert.deepEqual(trace.map(({frame,...e})=>e),raw);
+assert.deepEqual(normal,frozen);assert.equal(trace[0].frame.turn,1);assert.equal(frozen.turn,2);
+assert.equal(trace[0].frame.foes[0].at,'plank4');
+G.act(frozen,'move','plank2');
+const attack=G.end(frozen,{frames:true});
+assert.deepEqual(attack.map(e=>e.kind),['spit','poison']);
+assert.deepEqual(attack.map(e=>e.frame.hp),[33,31]);
+assert.equal(attack[0].frame.poison,2);
+const los=G.stormCheckpoint();los.hp=2;
+const lethal=G.end(los,{frames:true});
+assert.equal(lethal.at(-1).frame.hp,0);assert.equal(lethal.some(e=>e.kind==='poison'),false);assert.equal(los.result,'loss');
+console.log('Enemy actions preserve their event order, damage and final mission state.');

@@ -84,25 +84,26 @@ export function act(s,k,id){
  if(s.hp<=0){s.hp=0;s.result='loss';}
  return a;
 }
-export function end(s){
+export function end(s,{frames=false}={}){
  if(s.result)return [];
  const logs=[],w=forecast(s);
+ const emit=event=>{if(frames)event.frame=structuredClone(s);logs.push(event);};
  for(const e of s.foes.filter(f=>f.hp>0)){
-  if(s.fire[e.at]){e.hp=Math.max(0,e.hp-(e.sprite==='thornback'?5:3));if(e.hp<=0)continue;}
+  if(s.fire[e.at]){const damage=Math.min(e.hp,e.sprite==='thornback'?5:3);e.hp-=damage;emit({kind:'enemy-burn',id:e.id,at:e.at,damage});if(e.hp<=0)continue;}
   const sees=w.weather==='Fog'?1:(w.phase.includes('ight')&&!s.light?2:s.light?5:4);
   if(range(e.at,s.at)>sees)continue;
   const isMire=e.sprite==='mireling',reach=isMire&&w.weather!=='Fog'?2:1;
   if(range(e.at,s.at)>reach){
    const choices=[...pathMap(e.at,isMire?1:2,id=>id!==s.at&&!foeAt(s,id)&&(isMire||(!flood(s,id)&&!s.fire[id]))).values()];
    const p=choices.sort((a,b)=>range(a.at(-1),s.at)-range(b.at(-1),s.at))[0];
-   if(p.length>1){e.at=p.at(-1);logs.push({kind:'enemy-move',id:e.id,path:p});}
+   if(p.length>1){e.at=p.at(-1);emit({kind:'enemy-move',id:e.id,path:p});}
   }
   if(range(e.at,s.at)<=reach){
-   const damage=isMire?2:5;s.hp-=damage;if(isMire)s.poison=2;logs.push({kind:isMire?'spit':'charge',id:e.id,at:e.at,to:s.at,damage});
+   const damage=Math.min(s.hp,isMire?2:5);s.hp-=damage;if(isMire)s.poison=2;emit({kind:isMire?'spit':'charge',id:e.id,at:e.at,to:s.at,damage});
    if(s.hp<=0)break;
   }
  }
- if(s.poison){s.hp-=2;s.poison--;logs.push({kind:'poison',damage:2});}
+ if(s.poison&&s.hp>0){const damage=Math.min(2,s.hp);s.hp-=damage;s.poison--;emit({kind:'poison',to:s.at,damage});}
  s.turn++; s.moved=s.acted=false; if(s.light<=s.turn)s.light=0;
  if(forecast(s).weather==='Storm')s.fire={};
  for(const a of [s.ice,s.fire])for(const id of Object.keys(a))if(a[id]<=s.turn)delete a[id];

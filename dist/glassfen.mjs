@@ -10,7 +10,7 @@ const commandHints={move:'Select a mint tile to move.',jump:'Leap from flooded b
 const xy=id=>[G.nodes[id].x,G.nodes[id].y];
 const pathstr=ids=>ids.map(id=>xy(id).join(',')).join(' ');
 const tpos=id=>'translate('+xy(id).join(' ')+')';
-let s=G.start(),mode='move',msg='Choose mint tiles to move, or follow the high ridge.',lock=false,fx=null,actorFx=[],replay=false,scene=false,sound=false,side='player',spellsOpen=false,cinema=false,started=false,detail=false;
+let s=G.start(),mode='move',msg='Choose mint tiles to move, or follow the high ridge.',lock=false,fx=null,actorFx=[],replay=false,scene=false,sound=false,side='player',spellsOpen=false,cinema=false,started=false,detail=false,presenting=false;
 $('cinema-toggle').addEventListener('change',e=>{cinema=e.target.checked;if(!cinema)cam.reset();});
 const saveKey='fallow-crown:glassfen:mission-v1';
 function savedMission(){
@@ -62,7 +62,7 @@ function actor(u){
  const figure=dead?draw('recoil','down-actor '+(flash?'falling':'')):step&&!pose.arc?draw('walk','fen-step')+draw('idle','fen-step-rest'):draw(source,(pose?.arc?'leap-pose ':'')+(pose?.shock?'shock-recoil':pose?.hit?'fen-hit':''));
  const track='<g transform="'+tpos(u.at)+'">'+shadow+'<ellipse class="contact-shadow '+(pose?.arc?'leap-shadow':'')+'" cx="0" cy="0" rx="'+(size*(dead?.34:.26))+'" ry="'+(dead?5:6)+'"/>'+(isMara&&!dead?'<ellipse class="hero-ring" cx="0" cy="0" rx="22" ry="8"/>':'')+'</g>';
  const bar=dead?'':'<rect x="-16" y="'+(-h-5)+'" width="32" height="3.5" rx="1.7" fill="#18201b"/><rect class="fen-hp '+(isMara?'':'enemy')+'" x="-16" y="'+(-h-5)+'" width="'+(Math.max(0,u.hp)/u.max*32)+'" height="3.5" rx="1.7"/>';
- return '<g data-actor="'+u.id+'" data-defeated="'+dead+'">'+track+'<g transform="'+tpos(u.at)+'">'+motion+'<g transform="'+(flip?'scale(-1 1)':'scale(1 1)')+'">'+figure+'</g>'+bar+'</g></g>';
+ return '<g data-actor="'+u.id+'" data-defeated="'+dead+'">'+(pose?.acting?'<ellipse class="fen-enemy-active" transform="'+tpos(u.at)+'" rx="24" ry="8"/>':'')+track+'<g transform="'+tpos(u.at)+'">'+motion+'<g transform="'+(flip?'scale(-1 1)':'scale(1 1)')+'">'+figure+'</g>'+bar+'</g></g>';
 }
 const isMove=k=>k==='move'||k==='jump';
 function targetSet(){
@@ -95,7 +95,7 @@ function lightning(ids){
 }
 function render(){
  const c=G.forecast(s);battle.dataset.turnSide=side;battle.dataset.phase=c.phase.toLowerCase().replaceAll(' ','-');battle.dataset.weather=c.weather.toLowerCase();
- $('turn').textContent='Round '+(side==='enemy'?Math.max(1,s.turn-1):s.turn);$('phase').textContent=c.phase;$('weather').textContent=c.weather;$('forecast').textContent=c.text;
+ $('turn').textContent='Round '+(side==='enemy'&&!presenting?Math.max(1,s.turn-1):s.turn);$('phase').textContent=c.phase;$('weather').textContent=c.weather;$('forecast').textContent=c.text;
  const owner=s.result?'finished':side==='enemy'?'enemy':replay?'replay':'player';
  const turn=$('turn-owner'),text=owner==='finished'?(s.result==='win'?'Mission complete':'Squad down'):owner==='enemy'?'Enemy turn':owner==='replay'?'Watching turn':'Your turn';
  if(turn.textContent!==stageIcons[owner]+' '+text)turn.textContent=stageIcons[owner]+' '+text;
@@ -103,6 +103,9 @@ function render(){
  $('unit-health').textContent='Mara';$('fen-meter').value=s.hp;
  $('fen-resource').innerHTML='<span class="'+(s.moved?'used':'')+'">'+(s.moved?'Moved':'Move ready')+'</span><span class="'+(s.acted?'used':'')+'">'+(s.acted?'Action used':'Action ready')+'</span><span>'+s.hp+'/35 HP</span>'+(s.poison?'<span class="poisoned">Poisoned</span>':'');
  $('fen-status').textContent=msg;
+ $('fen-goal').textContent=s.result==='win'?'The beacon is lit.':s.at==='beacon'?'Use Light beacon to finish.':'Reach and light the amber beacon.';
+ $('fen-route-hint').textContent=s.result?'':c.weather==='Storm'?(G.wet(s,s.at)?'You’re in floodwater. Leap to the bank or freeze a route.':'Blue tiles are flooded. Use the dry ridge or Frost.'):c.weather==='Fog'?'The boardwalk is open. Fog cuts your range.':'Short route: boardwalk. Dry route: ridge.';
+
  $('scene-mode').hidden=!scene||!replay;$('scene-mode').textContent='Live replay';
  $('fen-grid').innerHTML=field();
  $('fen-terrain').innerHTML=Object.keys(G.nodes).map(id=>'<g transform="'+tpos(id)+'">'+(G.flood(s,id)?'<ellipse class="wave" rx="38" ry="13" fill="#53708649" stroke="#97acc66b" stroke-width="1.2"/>':'')+(s.ice[id]?'<path d="M-28 2L-7-13 20-11 27 0 9 12-16 12Z" fill="#b0e1f3bb" stroke="#ecfbff"/>':'')+(s.fire[id]?'<path class="fen-embers" d="M-13 6q-4-15 3-27 0 9 5 8 6-13 5-21 12 12 8 26 5-3 6-12 9 11 2 25z"/>':'')+'</g>').join('');
@@ -117,7 +120,8 @@ function render(){
  if(fx?.kind==='warning')art+='<rect class="storm-flash" width="1000" height="563" fill="#c3d5ed"/>';
  if(fx?.kind==='spit'){const [x,y]=xy(fx.at),[tx,ty]=xy(fx.to);art+='<path class="fen-spit fen-flash" d="M'+x+' '+(y-34)+'Q'+(x+tx)/2+' '+((y+ty)/2-65)+' '+tx+' '+(ty-28)+'" fill="none"/>';}
  if(['strike','charge'].includes(fx?.kind)){let [x,y]=xy(fx.to??fx.at);art+='<path class="fen-flash" d="M'+(x-22)+' '+(y-25)+'q18-26 43-27" fill="none" stroke="#ffe2a2" stroke-width="3"/>';}
- if(fx?.damage?.length)for(const hit of fx.damage){const [x,y]=xy(hit.at);const body=s.foes.find(e=>e.id===hit.id);art+='<text class="fen-damage" x="'+x+'" y="'+(y-54)+'">'+(body.hp<=0?'Defeated':'−'+hit.amount)+'</text>';}
+ if(Array.isArray(fx?.damage))for(const hit of fx.damage){const [x,y]=xy(hit.at);const body=s.foes.find(e=>e.id===hit.id);art+='<text class="fen-damage" x="'+x+'" y="'+(y-54)+'">'+(body.hp<=0?'Defeated':'−'+hit.amount)+'</text>';}
+ if(['spit','charge','poison','enemy-burn'].includes(fx?.kind)){const [x,y]=xy(fx.to??fx.at);art+='<text class="fen-damage" x="'+x+'" y="'+(y-57)+'">−'+fx.damage+'</text>';}
  $('fen-fx').innerHTML=art;
  const busy=lock||replay||side==='enemy';
  const selected=mode==='magic'||spells.includes(mode)?'magic':mode;
@@ -152,23 +156,43 @@ function tile(id){
 }
 $('fen-grid').addEventListener('click',e=>{const id=e.target.closest('[data-tile]')?.dataset.tile;if(id&&!replay)tile(id)});
 $('fen-grid').addEventListener('keydown',e=>{const id=e.target.closest('[data-tile]')?.dataset.tile;if(!replay&&id&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tile(id)}});
-function endTurn(){
-  side='enemy';spellsOpen=false;
-  const previous=G.forecast(s).weather,hpBefore=new Set(s.foes.filter(e=>e.hp>0).map(e=>e.id)),events=G.end(s),attack=events.find(a=>a.kind==='charge'||a.kind==='spit');
-  persist();
-  const weather=G.forecast(s).weather,begins=weather==='Storm'&&previous!=='Storm';
-  const change=begins?'Storm arrives. The low boardwalk is flooded. ':weather!==previous&&weather==='Fog'?'Rain eases into fog. The water is receding. ':'';
-  msg=change+(s.result==='loss'?'Mara is down. Restart to try another route.':attack?(attack.kind==='spit'?'Mireling spits Venom.':'Thornback charges.'):'Patrols reposition.');
-  mode='idle';
-  const moves=events.filter(e=>e.path).map(e=>({id:e.id,path:e.path}));
-  if(attack||s.result==='loss')moves.push({id:'mara',hit:true,death:s.result==='loss'});
-  for(const e of s.foes)if(e.hp<=0&&hpBefore.has(e.id))moves.push({id:e.id,death:true,hit:true});
-  if(begins){soundPlay('water');soundPlay('storm');}
-  return new Promise(done=>animate(begins?{kind:'warning'}:attack,moves,[s.at,...moves.flatMap(a=>a.path??[])],begins?820:moves.length?685:390,()=>{
-   side='player';mode=G.jumpTargets(s).size&&G.wet(s,s.at)?'jump':'move';
-   if(!s.result&&!replay)msg+=mode==='jump'?' Use Leap to reach dry ground.':' Your move.';
-   done();
-  }));
+function renderBeat(state){
+ const real=s;presenting=true;s=state;
+ try{render();}finally{s=real;presenting=false;}
+}
+async function endTurn(){
+ side='enemy';spellsOpen=false;lock=true;mode='idle';
+ const before=structuredClone(s),previous=G.forecast(s).weather,beats=G.end(s,{frames:true});
+ persist();cam.reset();
+ if(!beats.length){msg='The patrol holds position.';renderBeat(before);await pause(340);}
+ for(const beat of beats){
+  const name=beat.frame.foes.find(e=>e.id===beat.id)?.name;
+  actorFx=[];fx=beat;let time=440;
+  if(beat.kind==='enemy-move'){
+   msg=name+' advances to '+G.nodes[beat.path.at(-1)].label.toLowerCase()+'.';
+   actorFx=[{id:beat.id,path:beat.path,acting:true}];time=485;
+  }else if(beat.kind==='enemy-burn'){
+   const dead=beat.frame.foes.find(e=>e.id===beat.id)?.hp===0;
+   msg=dead?name+' is defeated by the burning reeds.':name+' takes '+beat.damage+' fire damage.';
+   actorFx=[{id:beat.id,hit:true,death:dead}];time=dead?640:470;
+  }else if(beat.kind==='poison'){
+   msg='Poison deals '+beat.damage+' damage to Mara.';
+   actorFx=[{id:'mara',hit:true,death:beat.frame.hp===0}];time=beat.frame.hp===0?660:520;
+  }else{
+   msg=name+(beat.kind==='spit'?' spits Venom at Mara. ':' charges Mara. ')+beat.damage+' damage.';
+   actorFx=[{id:beat.id,pose:'swing',acting:true},{id:'mara',hit:true,death:beat.frame.hp===0}];time=beat.frame.hp===0?660:540;
+  }
+  renderBeat(beat.frame);
+  await pause(time);
+ }
+ fx=null;actorFx=[];
+ const weather=G.forecast(s).weather,begins=weather==='Storm'&&previous!=='Storm';
+ const change=begins?'Storm arrives. The low boardwalk is flooded. ':weather!==previous&&weather==='Fog'?'Rain eases into fog. The water is receding. ':'';
+ if(begins&&!s.result){msg=change;fx={kind:'warning'};soundPlay('water');soundPlay('storm');render();await pause(620);}
+ fx=null;lock=false;side='player';mode=G.jumpTargets(s).size&&G.wet(s,s.at)?'jump':'move';
+ const total=beats.filter(e=>e.to===s.at).reduce((x,e)=>x+e.damage,0);
+ msg=s.result==='loss'?'Mara is down. Try another route.':change+(total?'Mara lost '+total+' HP. ':'')+(mode==='jump'?'Leap to escape the water.':'Choose a tile or action.');
+ render();
 }
 function select(k){
  if(k==='magic'){spellsOpen=!spellsOpen;mode=spellsOpen?'magic':s.moved?'idle':'move';}
@@ -184,17 +208,23 @@ function controlsClick(e){
 controls.addEventListener('click',controlsClick);
 $('spell-controls').addEventListener('click',controlsClick);
 $('fen-targets').addEventListener('click',e=>{const id=e.target.closest('[data-pick]')?.dataset.pick;if(id&&!replay)void tile(id);});
+function lightningHint(id){
+ if(!G.wet(s,id))return '7 lightning damage';
+ const path=G.shockPath(s,id),foes=s.foes.filter(e=>e.hp>0&&path.includes(e.at)).length;
+ return (foes?'Hits '+foes+' '+(foes===1?'enemy':'enemies'):'No enemies in the water')+(path.includes(s.at)?' · Mara takes 5 HP':' · Mara is safe');
+}
 function preview(id){
  if(lock||replay||!id)return;
  let p=targetSet().get(id);if(!p)return;
- if(mode==='lightning')p=G.shockPath(s,id);
+ if(mode==='lightning'){p=G.shockPath(s,id);$('fen-status').textContent=lightningHint(id);}
  if(p.length<2)return;
  $('fen-route').innerHTML='<polyline class="fen-route-line '+(mode==='lightning'?'route-cast':'')+'" points="'+pathstr(p)+'"/>'+p.slice(1).map(n=>'<circle class="fen-route-dot" cx="'+xy(n)[0]+'" cy="'+xy(n)[1]+'" r="3"/>').join('');
 }
 $('fen-grid').addEventListener('pointerover',e=>preview(e.target.closest('[data-tile]')?.dataset.tile));
 $('fen-grid').addEventListener('focusin',e=>preview(e.target.closest('[data-tile]')?.dataset.tile));
-$('fen-grid').addEventListener('pointerout',()=>$('fen-route').replaceChildren());
-$('fen-grid').addEventListener('focusout',()=>$('fen-route').replaceChildren());
+function clearPreview(){$('fen-route').replaceChildren();$('fen-status').textContent=msg;}
+$('fen-grid').addEventListener('pointerout',clearPreview);
+$('fen-grid').addEventListener('focusout',clearPreview);
 const pause=ms=>new Promise(r=>setTimeout(r,reduced.matches?Math.min(310,ms):ms));
 async function watch(){
  replay=true;scene=true;started=false;side='player';spellsOpen=false;s=G.stormCheckpoint();cam.reset();mode='move';

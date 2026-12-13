@@ -94,3 +94,9 @@ dialog button[hidden]{display:none}
  .map-scroll.map-detail .battle{width:clamp(630px,190vw,855px)}
  .map-scroll.map-detail .battle svg{max-height:none;max-width:none}
 }
+.fen-goal{margin:0;padding:7px clamp(12px,3vw,30px);display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#1b2a25;font-size:.78rem;border-bottom:1px solid #a18f6155;color:#f0e3c9}
+.fen-goal strong{font-size:.66rem;color:#d8bc83;letter-spacing:.085em;text-transform:uppercase}
+#fen-route-hint{margin-left:auto;color:#c2d3bf;font-size:.73rem}
+.fen-enemy-active{fill:#cd8b653c;stroke:#f4a776;stroke-width:2;filter:drop-shadow(0 0 4px #f3b88480)}
+.fen-targets button small{color:#ffbda1}
+@media(max-width:650px){.fen-goal{font-size:.73rem;gap:3px 6px;padding-block:5px}#fen-route-hint{flex-basis:100%;margin-left:0;font-size:.67rem}}
