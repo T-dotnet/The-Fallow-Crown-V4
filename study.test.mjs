@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import * as E from './dist/study-engine.mjs';
+for(const t of E.cells.values())for(const n of t.neighbors)assert.ok(E.cells.get(n).neighbors.includes(t.id));
+const x=E.reset();assert.equal(E.walkable(x).has('g'),true);assert.equal(E.mayStrike(x,'h'),false);
+assert.deepEqual(E.move(x,'g'),['b','d','g']);assert.equal(E.walkable(x).size,0);
+assert.equal(E.strike(x,'h').damage,8);assert.equal(x.foes[0].hp,5);
+assert.ok(E.next(x).some(e=>e.hit));assert.ok(x.hp<26);
+assert.equal(E.strike(x,'h').enemy.hp,0);
+assert.ok(E.cells.get('n').z>E.cells.get('l').z);
+const walk=E.reset();walk.at='h';assert.deepEqual(E.move(walk,'q'),['h','j','p','q']);
+console.log('Hand-traced topology, ford, terraces, movement, strikes and turns verified.');
