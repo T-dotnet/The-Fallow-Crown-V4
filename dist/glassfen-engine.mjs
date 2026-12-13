@@ -1,0 +1,99 @@
+export const nodes={
+ camp:{label:'Camp landing',x:160,y:411,to:['start'],kind:'peat'},
+ start:{label:'Fork in the trail',x:236,y:343,to:['camp','plank1','stairs'],kind:'peat'},
+ plank1:{label:'Near boardwalk',x:302,y:332,to:['start','plank2'],kind:'plank'},
+ plank2:{label:'Low crossing',x:438,y:337,to:['plank1','plank3'],kind:'plank'},
+ plank3:{label:'Floodgate posts',x:541,y:310,to:['plank2','plank4'],kind:'plank'},
+ plank4:{label:'Far boardwalk',x:664,y:314,to:['plank3','reeds'],kind:'plank'},
+ reeds:{label:'Reed bank',x:760,y:318,to:['plank4','steps','beacon'],kind:'reeds'},
+ beacon:{label:'Amber beacon',x:879,y:314,to:['reeds'],kind:'goal'},
+ stairs:{label:'Cliff stairs',x:202,y:221,to:['start','west'],kind:'ridge'},
+ west:{label:'West ridge',x:248,y:167,to:['stairs','crest'],kind:'ridge'},
+ crest:{label:'Ridge crest',x:376,y:138,to:['west','lookout'],kind:'ridge'},
+ lookout:{label:'Willow lookout',x:516,y:151,to:['crest','ledge'],kind:'ridge'},
+ ledge:{label:'High shelf',x:650,y:150,to:['lookout','steps'],kind:'ridge'},
+ steps:{label:'Far ridge stairs',x:777,y:214,to:['ledge','reeds'],kind:'ridge'},
+};
+export const enemies={
+ mire:{name:'Mireling',id:'mire',sprite:'mireling',hp:11,max:11,tactic:'Spits Venom from up to 2 tiles. Immune to poison.'},
+ thorn:{name:'Thornback',id:'thorn',sprite:'thornback',hp:17,max:17,tactic:'Charges up to 2 tiles for 5 damage. Avoids burning reeds.'},
+};
+export const forecast=s=>s.turn<4?{phase:s.variant==='dawn'?'Dawn':'Dusk',weather:'Clear',text:'Storm in '+(4-s.turn)+' '+(s.turn===3?'turn':'turns')}:s.turn<7?{phase:s.variant==='dawn'?'Day':'Night',weather:'Storm',text:'Low crossing flooded'}:{phase:s.variant==='dawn'?'Day':'Late night',weather:'Fog',text:'Flooding recedes · sightlines shorten'};
+export const flood=(s,id)=>forecast(s).weather==='Storm'&&nodes[id]?.kind==='plank';
+export function start(variant='dusk'){
+ const foes=[{...enemies.mire,at:'reeds'},{...enemies.thorn,at:'ledge'}];
+ if(variant==='dawn')foes.push({...enemies.mire,id:'extra',at:'lookout'});
+ return {variant,turn:1,at:'camp',hp:35,foes,moved:false,acted:false,charge:{lightning:3,frost:2,ember:2,lantern:2},ice:{},fire:{},poison:0,light:0,result:null};
+}
+export const foeAt=(s,id)=>s.foes.find(e=>e.hp>0&&e.at===id);
+function pathMap(at,max,allowed){
+ const q=[at],paths=new Map([[at,[at]]]);
+ for(let i=0;i<q.length;i++){
+  const p=paths.get(q[i]);if(p.length>max)continue;
+  for(const n of nodes[q[i]].to)if(!paths.has(n)&&allowed(n)){q.push(n);paths.set(n,[...p,n]);}
+ }
+ return paths;
+}
+export const range=(a,b)=>pathMap(a,40,()=>true).get(b)?.length-1;
+export function moves(s){
+ if(s.moved||s.result)return new Map();
+ const p=pathMap(s.at,2,id=>(!flood(s,id)||s.ice[id])&&!foeAt(s,id));p.delete(s.at);return p;
+}
+export const wet=(s,id)=>flood(s,id)&&!s.ice[id];
+export function shockPath(s,id){
+ if(!wet(s,id))return [id];return [...pathMap(id,10,n=>wet(s,n)).keys()];
+}
+export function available(s,k,id){
+ if(!nodes[id]||s.result||s.acted)return false;
+ const d=range(s.at,id),w=forecast(s).weather,night=forecast(s).phase.includes('ight');
+ if(k==='strike')return d===1&&!!foeAt(s,id);
+ if(k==='beacon')return id==='beacon'&&s.at===id;
+ if(!s.charge[k])return false;
+ if(k==='lightning')return d<=(w==='Fog'||(night&&!s.light)?2:3)&&(wet(s,id)||!!foeAt(s,id));
+ if(k==='frost')return d<=3&&wet(s,id);
+ if(k==='ember')return d<=3&&w!=='Storm'&&nodes[id].kind==='reeds'&&!s.fire[id];
+ if(k==='lantern')return id===s.at;
+ return false;
+}
+export function act(s,k,id){
+ if(k==='move'){
+  const p=moves(s).get(id);if(!p)return;
+  s.at=id;s.moved=true;return {kind:k,path:p,text:id==='beacon'?'At the beacon. Light it to complete the mission.':'Moved to '+nodes[id].label.toLowerCase()+'.'};
+ }
+ if(!available(s,k,id))return;
+ s.acted=true;if(s.charge[k])s.charge[k]--;
+ const a={kind:k,at:id,tiles:[id],text:''};
+ if(k==='strike'){foeAt(s,id).hp-=8;a.text='Mara strikes for 8.';}
+ if(k==='lightning'){a.tiles=shockPath(s,id);for(const e of s.foes)if(a.tiles.includes(e.at))e.hp-=7;if(a.tiles.length>1&&a.tiles.includes(s.at))s.hp-=5;a.text=a.tiles.length>1?'Lightning arcs along the flooded boardwalk. Units on it are shocked.':'Lightning strikes the target for 7.';}
+ if(k==='frost'){a.tiles=[id,...nodes[id].to.filter(n=>wet(s,n))];for(const n of a.tiles)s.ice[n]=s.turn+2;a.text='A temporary ice route opens for two turns.';}
+ if(k==='ember'){s.fire[id]=s.turn+2;a.text='Dry reeds catch fire. Thornbacks avoid the burning bank.';}
+ if(k==='lantern'){s.light=s.turn+3;a.text='Lantern lit. Longer spell range, but Mirelings can spot you farther away.';}
+ if(k==='beacon'){s.result='win';a.text='The beacon is lit. Glassfen’s night crossing is secured.';}
+ if(s.hp<=0){s.hp=0;s.result='loss';}
+ return a;
+}
+export function end(s){
+ if(s.result)return [];
+ const logs=[],w=forecast(s);
+ for(const e of s.foes.filter(f=>f.hp>0)){
+  if(s.fire[e.at]){e.hp-=e.sprite==='thornback'?5:3;if(e.hp<=0)continue;}
+  const sees=w.weather==='Fog'?1:(w.phase.includes('ight')&&!s.light?2:s.light?5:4);
+  if(range(e.at,s.at)>sees)continue;
+  const isMire=e.sprite==='mireling',reach=isMire&&w.weather!=='Fog'?2:1;
+  if(range(e.at,s.at)>reach){
+   const choices=[...pathMap(e.at,isMire?1:2,id=>id!==s.at&&!foeAt(s,id)&&(isMire||(!flood(s,id)&&!s.fire[id]))).values()];
+   const p=choices.sort((a,b)=>range(a.at(-1),s.at)-range(b.at(-1),s.at))[0];
+   if(p.length>1){e.at=p.at(-1);logs.push({kind:'enemy-move',id:e.id,path:p});}
+  }
+  if(range(e.at,s.at)<=reach){
+   const damage=isMire?2:5;s.hp-=damage;if(isMire)s.poison=2;logs.push({kind:isMire?'spit':'charge',id:e.id,at:e.at,to:s.at,damage});
+   if(s.hp<=0)break;
+  }
+ }
+ if(s.poison){s.hp-=2;s.poison--;logs.push({kind:'poison',damage:2});}
+ s.turn++; s.moved=s.acted=false; if(s.light<=s.turn)s.light=0;
+ if(forecast(s).weather==='Storm')s.fire={};
+ for(const a of [s.ice,s.fire])for(const id of Object.keys(a))if(a[id]<=s.turn)delete a[id];
+ if(s.hp<=0){s.hp=0;s.result='loss';}
+ return logs;
+}
