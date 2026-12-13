@@ -1,7 +1,9 @@
 import * as E from './study-engine.mjs';
 import * as C from './campaign.mjs';
+import {createCamera} from './action-camera.mjs';
 const view=document.querySelector('#view'),world=document.querySelector('#world'),stage=document.querySelector('.stage');
 const fields=document.querySelector('#cells'),actors=document.querySelector('#actors'),effects=document.querySelector('#effects'),feedback=document.querySelector('#feedback');
+const camera=createCamera(world.querySelector('svg'));
 const end=document.querySelector('#end'),commands=document.querySelector('#commands'),record=document.querySelector('#round'),meter=document.querySelector('#health');
 const camp=document.querySelector('#camp-dialog'), campContent=document.querySelector('#camp-content'), roster=document.querySelector('#roster');
 const powers=document.querySelector('#powers'),terrain=document.querySelector('#terrain');
@@ -9,7 +11,7 @@ const small=matchMedia('(max-width:600px)'),reduced=matchMedia('(prefers-reduced
 const pt=id=>E.cells.get(id),xy=id=>{const {x,y}=pt(id);return x+' '+y};
 const powerNames={brace:'Brace',pin:'Pinning Shot',mend:'Mend',lunge:'Lunge',claim:'Objective',ember:'Ember',lightning:'Lightning',frost:'Frost',boulder:'Boulder',shove:'Shove',leap:'Leap Strike'};
 const powerHints={brace:'Select the Sentinel to guard.',pin:'Pin an enemy within bow range.',mend:'Select an injured ally within two tiles.',lunge:'Close a two-tile gap and strike.',claim:'Stand on the objective tile, then select it.',ember:'Light dry grass. Fire spreads at the end of each turn.',lightning:'Strike a tree. Fire can spread from the woods.',frost:'Freeze deep water to open another route.',boulder:'Release a boulder from a terrace.',shove:'Push an adjacent patrol member away from Mara.',leap:'Strike from a higher terrace and land beside the target.'};
-let progress=C.restore(),s=E.reset({mission:C.chapter(progress),job:progress.job,kit:progress.kit}),mode='move',anim=[],lock=false,notice='',timer,zone=E.cells.get(E.ally(s).at).zone,showPowers=false,fx=null;
+let progress=C.restore(),s=E.reset({mission:C.chapter(progress),job:progress.job,kit:progress.kit}),mode='move',anim=[],lock=false,notice='',timer,zone=E.cells.get(E.ally(s).at).zone,showPowers=false,fx=null,closePlan=false;
 const pick=()=>E.ally(s);
 let art={idle:'mara-idle.webp',walk:'mara-walk.webp',swing:'mara-swing.webp',recoil:'mara-recoil.webp'},patrol={},allyArt={};
 fetch('art/ally-poses.json').then(r=>r.ok?r.json():null).then(p=>{if(p){allyArt=p;render();}}).catch(()=>{});
@@ -28,7 +30,9 @@ function actor(v){
   if(act.arc&&p.length===2){const [a,b]=act.path.map(pt);p.splice(1,0,(a.x+b.x)/2+' '+((a.y+b.y)/2-48));}
   movement='<animateTransform attributeName="transform" type="translate" values="'+p.join(';')+'" dur="'+act.time+'ms" fill="freeze"/>';
  }
- const painting=pose==='walk'?htmlImg(poseFile('walk'),'walkstep',w,size,flip)+htmlImg(poseFile('idle'),'walkidle',w,size,flip):htmlImg(poseFile(pose),'',w,size,flip);
+ const phased=v.id==='mara'&&!reduced.matches&&['walk','swing'].includes(pose);
+ const paintFrames=pose==='walk'?[0,1,2,3]:[4,5,6,7];
+ const painting=phased?paintFrames.map((n,i)=>htmlImg('sprint/mara-'+n+'.webp',(pose==='walk'?'sprint-frame s':'strike-frame s')+i,w*1.10,size*1.06,flip)).join(''):pose==='walk'?htmlImg(poseFile('walk'),'walkstep',w,size,flip)+htmlImg(poseFile('idle'),'walkidle',w,size,flip):htmlImg(poseFile(pose),'',w,size,flip);
  return '<g class="actor '+(enemy?'enemy ':'')+(act?.hit?'hit':'')+'" data-unit="'+v.id+'" transform="translate('+xy(v.at)+')">'+movement+'<ellipse aria-hidden="true" cx="4" cy="5" rx="'+(w*.38)+'" ry="9" fill="url(#shade)"/>'+painting+'<path class="hp" d="M-15 '+(-size-5)+'h30"/><path class="hpfill" d="M-15 '+(-size-5)+'h'+(v.hp/v.max*30)+'"/></g>';
 }
 const hazard=id=>s.ice[id]?' ice':s.fire[id]?' burning':s.ash[id]?' scorched':'';
@@ -39,7 +43,7 @@ function scenery(){
  let moment='';
  if(fx&&pt(fx.at)?.zone===zone){
   const {x,y}=pt(fx.at);
-  if(fx.kind==='lightning')moment='<path class="fx-lightning" d="M'+(x-18)+' '+(y-114)+'l28 29 -11 4 14 25 -9 4 -4 50"/>';
+  if(fx.kind==='lightning')moment='<defs><radialGradient id="cast-falloff" gradientUnits="userSpaceOnUse" cx="'+x+'" cy="'+(y-35)+'" r="420"><stop offset="0" stop-color="#111d2f" stop-opacity="0"/><stop offset=".36" stop-color="#111d2f" stop-opacity=".07"/><stop offset="1" stop-color="#101726" stop-opacity=".65"/></radialGradient></defs><rect class="scene-dim" width="1000" height="563" fill="url(#cast-falloff)"/><g class="lightning-scene" transform="translate('+xy(fx.at)+')"><ellipse class="river-glint" cy="31" cx="40" rx="135" ry="24" fill="url(#spell-light)"/><ellipse class="light-splash" cy="-28" rx="113" ry="98" fill="url(#spell-light)"/><path class="bolt-bloom" d="M-34 -187 -27 -148 -4 -124 -17 -98 10 -78 -1 -57 12 -38 0 0 M-17 -98 -37 -88 -55 -57 -76 -52 M-1 -57 24 -65 42 -35"/><path class="fx-lightning" d="M-34 -187 -27 -148 -4 -124 -17 -98 10 -78 -1 -57 12 -38 0 0 M-17 -98 -37 -88 -55 -57 -76 -52 M-1 -57 24 -65 42 -35"/><path class="ember-wake" d="M-19 -3l-12 -22m19 30 2-27m13 19 14-29m-3 31 25-14" stroke="#ffc58a" stroke-width="2" fill="none"/><ellipse class="impact-ring" rx="39" ry="13" fill="none" stroke="#f4d8a9" stroke-width="2"/></g>';
   if(fx.kind==='strike'||fx.kind==='leap')moment='<path class="effects-blow" transform="translate('+xy(fx.at)+')" d="M-26 -26Q6 -49 26 -41 8 -37 -18 -23Z" fill="#ffe3a6" opacity=".9"/>';
   if(fx.kind==='boulder'&&fx.path)moment='<g transform="translate('+xy(fx.at)+')"><animateTransform attributeName="transform" type="translate" values="'+fx.path.map(xy).join(';')+'" dur="480ms" fill="freeze"/><ellipse cy="4" rx="18" ry="7" fill="#14221990"/><path d="M-16 2l-6-13 5-13 16-8 16 7 7 13-3 14-14 6Z" fill="#767b5d" stroke="#343e2b" stroke-width="2"/><path d="M-15-22 -1-28 10-21 2-14-14-13Z" fill="#aab599"/></g>';
  }
@@ -85,8 +89,23 @@ function centre(){
  if(!small.matches){view.scrollLeft=0;return;}
  const t=pt(pick().at);view.scrollLeft=Math.max(0,world.offsetWidth*(zone===t.zone?t.x:500)/1000-view.clientWidth*.49);
 }
+function actionFraming(list){
+ const visible=id=>id&&pt(id)?.zone===zone;
+ const acts=list.filter(a=>a?.id),positions=[];
+ const unitPosition=id=>[...s.party,...s.foes].find(u=>u.id===id)?.at;
+ for(const e of acts){for(const id of [unitPosition(e.id),e.toward,e.from,e.to])if(visible(id))positions.push(pt(id));}
+ if(fx&&visible(fx.at))positions.push(pt(fx.at));
+ const walk=acts.find(a=>a.path?.filter(visible).length>1&&!a.arc&&!a.hit);
+ const path=walk?.path.filter(visible).map(pt)??[];
+ if(!positions.length&&visible(pick().at))positions.push(pt(pick().at));
+ return {points:positions,path};
+}
 function animate(list,time,done){
- clearTimeout(timer);lock=true;anim=list;render();timer=setTimeout(()=>{anim=[];fx=null;lock=false;done?.();render()},reduced.matches?0:time);
+ clearTimeout(timer);lock=true;anim=list;
+ if(!reduced.matches){world.classList.add('fitted');view.scrollLeft=0;}
+ render();
+ camera.play({...actionFraming(list),duration:time});
+ timer=setTimeout(()=>{anim=[];fx=null;lock=false;world.classList.toggle('fitted',!closePlan);if(closePlan)centre();done?.();render()},reduced.matches?0:time+80);
 }
 function travel(){
  let other=E.walkable(s);
@@ -102,7 +121,7 @@ function target(id){
   const old=zone;zone=pt(id).zone;
   const path=p.filter(v=>pt(v).zone===zone);const time=Math.max(180,170*(path.length-1));
   notice=old!==zone?active.name+' reaches '+E.zones[zone].name+'.':'Move complete. Strike, use terrain, or end your turn.';
-  if(old!==zone)centre();
+  if(old!==zone){camera.reset();centre();}
   animate([{id:active.id,path,pose:'walk',time,toward:id}],time,()=>{mode='strike';if(!world.classList.contains('fitted'))centre()});
  }else if(mode==='strike'){
   const hit=E.strike(s,id);
@@ -116,7 +135,7 @@ function target(id){
   const list=r.targets.map(t=>({id:t.id,pose:'recoil',hit:true}));
   if(r.jump)list.push({id:active.id,path:r.jump,arc:true,time:420,pose:'swing'});
   if(r.push){let a=list.find(v=>v.id===r.push.id);if(a){a.path=r.push.path;a.time=300;}}
-  animate(list,r.path||r.jump?500:390);
+  animate(list,r.path||r.jump?500:r.kind==='lightning'?520:390);
  }
 }
 fields.addEventListener('click',e=>{const t=e.target.closest('[data-id]');if(t)target(t.dataset.id)});
@@ -174,12 +193,12 @@ end.addEventListener('click',()=>{
  }
  if(visibleWalk.length)animate(visibleWalk,325,fight);else fight();
 });
-document.querySelector('#focus').addEventListener('click',()=>{zone=pt(pick().at).zone;world.classList.remove('fitted');notice='';render();centre()});
-document.querySelector('#fit').addEventListener('click',()=>{world.classList.add('fitted');view.scrollLeft=0});
+document.querySelector('#focus').addEventListener('click',()=>{zone=pt(pick().at).zone;camera.reset();closePlan=true;world.classList.remove('fitted');notice='';render();centre()});
+document.querySelector('#fit').addEventListener('click',()=>{camera.reset();closePlan=false;world.classList.add('fitted');view.scrollLeft=0});
 document.querySelector('#mapzone').addEventListener('click',()=>{
  if(lock)return;
  const via=mode==='move'?travel():null;
  if(via){target(via);return;}
- zone=(zone+1)%E.zones.length;notice='';render();centre();
+ camera.reset();zone=(zone+1)%E.zones.length;notice='';render();centre();
 });
 stage.dataset.variant='riverbank';render();requestAnimationFrame(()=>{centre();if(['choice','done'].includes(progress.phase))openCamp()});
