@@ -40,6 +40,18 @@ export function moves(s){
  const p=pathMap(s.at,2,id=>(!flood(s,id)||s.ice[id])&&!foeAt(s,id));p.delete(s.at);return p;
 }
 export const wet=(s,id)=>flood(s,id)&&!s.ice[id];
+export function jumpTargets(s){
+ if(s.moved||s.result||!(wet(s,s.at)||nodes[s.at].kind==='ridge'))return new Map();
+ return new Map([...pathMap(s.at,2,()=>true)].filter(([id])=>id!==s.at&&!wet(s,id)&&!foeAt(s,id)).map(([id])=>[id,[s.at,id]]));
+}
+export function stormCheckpoint(){
+ const s=start('dusk');
+ if(!act(s,'move','plank1'))throw new Error('Storm replay cannot reach the boardwalk');
+ end(s);
+ if(!act(s,'move','plank2'))throw new Error('Storm replay cannot reach the low crossing');
+ end(s);
+ return s;
+}
 export function shockPath(s,id){
  if(!wet(s,id))return [id];return [...pathMap(id,10,n=>wet(s,n)).keys()];
 }
@@ -56,15 +68,15 @@ export function available(s,k,id){
  return false;
 }
 export function act(s,k,id){
- if(k==='move'){
-  const p=moves(s).get(id);if(!p)return;
-  s.at=id;s.moved=true;return {kind:k,path:p,text:id==='beacon'?'At the beacon. Light it to complete the mission.':'Moved to '+nodes[id].label.toLowerCase()+'.'};
+ if(k==='move'||k==='jump'){
+  const p=(k==='jump'?jumpTargets(s):moves(s)).get(id);if(!p)return;
+  s.at=id;s.moved=true;return {kind:k,path:p,text:k==='jump'?'Mara lands on '+nodes[id].label.toLowerCase()+'. She can still use a spell.':id==='beacon'?'At the beacon. Light it to complete the mission.':'Moved to '+nodes[id].label.toLowerCase()+'.'};
  }
  if(!available(s,k,id))return;
  s.acted=true;if(s.charge[k])s.charge[k]--;
- const a={kind:k,at:id,tiles:[id],text:''};
- if(k==='strike'){foeAt(s,id).hp-=8;a.text='Mara strikes for 8.';}
- if(k==='lightning'){a.tiles=shockPath(s,id);for(const e of s.foes)if(a.tiles.includes(e.at))e.hp-=7;if(a.tiles.length>1&&a.tiles.includes(s.at))s.hp-=5;a.text=a.tiles.length>1?'Lightning arcs along the flooded boardwalk. Units on it are shocked.':'Lightning strikes the target for 7.';}
+ const a={kind:k,at:id,tiles:[id],hits:[],text:''};
+ if(k==='strike'){const enemy=foeAt(s,id);enemy.hp-=8;a.hits.push(enemy.id);a.text='Mara strikes for 8.';}
+ if(k==='lightning'){a.tiles=shockPath(s,id);for(const e of s.foes)if(e.hp>0&&a.tiles.includes(e.at)){e.hp-=7;a.hits.push(e.id);}if(a.tiles.length>1&&a.tiles.includes(s.at))s.hp-=5;a.text=a.tiles.length>1?'Lightning arcs along the flooded boardwalk.'+(a.hits.length?' '+a.hits.length+' '+(a.hits.length===1?'enemy takes':'enemies take')+' 7 damage.':'')+(a.tiles.includes(s.at)?' Mara takes 5 damage.':''):'Lightning strikes the target for 7.';}
  if(k==='frost'){a.tiles=[id,...nodes[id].to.filter(n=>wet(s,n))];for(const n of a.tiles)s.ice[n]=s.turn+2;a.text='A temporary ice route opens for two turns.';}
  if(k==='ember'){s.fire[id]=s.turn+2;a.text='Dry reeds catch fire. Thornbacks avoid the burning bank.';}
  if(k==='lantern'){s.light=s.turn+3;a.text='Lantern lit. Longer spell range, but Mirelings can spot you farther away.';}

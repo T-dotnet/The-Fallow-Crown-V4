@@ -25,3 +25,15 @@ let contested=G.start();G.act(contested,'move','stairs');assert.ok(G.end(contest
 let clock=G.start();for(let i=0;i<6;i++)G.end(clock);assert.equal(G.forecast(clock).weather,'Fog');assert.equal(G.flood(clock,'plank1'),false);
 let electric=G.start();electric.turn=4;electric.at='reeds';electric.foes[0].at='plank1';const r=G.act(electric,'lightning','plank4');assert.ok(r.tiles.includes('plank1'));assert.equal(electric.foes[0].hp,4);
 console.log('Departure choices, complete high route, storm forecast, flood movement, ice, lightning conduction, and fog passed.');
+const replay=G.stormCheckpoint();
+assert.equal(replay.turn,3);assert.equal(replay.at,'plank2');
+assert.equal(G.jumpTargets(replay).has('start'),false);
+G.end(replay);assert.ok(G.wet(replay,'plank2'));
+assert.deepEqual(G.act(replay,'jump','start').path,['plank2','start']);
+assert.equal(replay.moved,true);assert.equal(replay.acted,false);
+assert.equal(G.act(replay,'jump','stairs'),undefined);
+const before=replay.hp;
+const shot=G.act(replay,'lightning','plank1');assert.deepEqual(shot.tiles,['plank1','plank2','plank3','plank4']);
+assert.deepEqual(shot.hits,['mire']);assert.equal(G.foeAt(replay,'plank4').hp,4);
+assert.equal(replay.hp,before);assert.equal(replay.acted,true);
+console.log('Live replay moves use normal game rules and leave the player in control.');
