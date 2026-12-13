@@ -77,7 +77,7 @@ export const jobs={
  Ranger:{hp:30,move:4,range:3,power:6,skill:'pin',desc:'Shoot from three tiles away or pin an enemy in place.'},
  Pyromancer:{hp:29,move:3,range:2,power:7,skill:'lightning',desc:'Carry extra Ember and Lightning charges to control trees and grass.'},
  Tidecaller:{hp:33,move:3,range:2,power:6,skill:'mend',desc:'Freeze extra crossings or heal a nearby ally.'},
- Duelist:{hp:34,move:4,range:1,power:10,skill:'lunge',desc:'Close a two-tile gap and strike in one action.'}
+ Duelist:{hp:34,move:4,range:1,power:10,skill:'lunge',desc:'Lunge across two tiles or use Rend to punish enemy movement.'}
 };
 export const kits={
  none:{name:'Field kit',desc:'No combat modifier.'},
@@ -99,7 +99,8 @@ export function reset(config={}){
  const m=config.mission??'ford', job=jobs[config.job]?config.job:'Warden',kit=kits[config.kit]?config.kit:'none';
  const party=m==='ford'?[unit('mara','Mara Venn','b',job,kit),unit('ivo','Ivo Ash','c','Ranger','none','ranger'),unit('sela','Sela Rill','a','Tidecaller','none','mender')]:[unit('mara','Mara Venn','ga',job,kit),unit('ivo','Ivo Ash','gb','Ranger','none','ranger'),unit('sela','Sela Rill','gc','Tidecaller','none','mender')];
  const foes=m==='ford'?[enemy('levy','Crown levy','h',13,'guard'),enemy('sill','Sill archer','t',10,'bow'),enemy('watch','Lookout captain','ar',15,'guard'),enemy('ridge','Ridge marksman','aq',11,'bow'),enemy('gatelevy','Gate guard','go',14,'guard'),enemy('gateshot','Gate archer','gs',12,'bow'),enemy('marshal','Crown marshal','gv',20,'guard')]:[enemy('block','Gate guard','gk',15,'guard'),enemy('tower','Watch archer','gq',13,'bow'),enemy('marshal','Crown marshal','gs',20,'guard')];
- return {round:1,mission:m,active:'mara',party,foes,result:null,fire:{},ice:{},ash:{},claim:false,magic:{ember:job==='Pyromancer'?4:2,frost:job==='Tidecaller'||kit==='boots'?2:1,lightning:job==='Pyromancer'||kit==='seal'?2:1,boulder:2,mend:4},spent:{}};
+ for(const e of foes)face(e,cells.get(e.at).zone===cells.get(party[0].at).zone?party[0].at:cells.get(e.at).neighbors[0]);
+ return {round:1,mission:m,active:'mara',party,foes,result:null,fire:{},ice:{},ash:{},venom:{},claim:false,magic:{venom:2,ember:job==='Pyromancer'?4:2,frost:job==='Tidecaller'||kit==='boots'?2:1,lightning:job==='Pyromancer'||kit==='seal'?2:1,boulder:2,mend:4},spent:{}};
 }
 const effect=(t,u)=>Math.max(-2,Math.min(2,cells.get(t).z-cells.get(u).z));
 const terrain=id=>cells.get(id).name;
@@ -118,13 +119,30 @@ const getReach=(s,start,steps,blocked,through=false)=>{
 const route=(s,source,target,through=false)=>source===target?0:(getReach(s,source,65,()=>false,through).get(target)?.length??100)-1;
 export const walkable=s=>{const a=ally(s);return s.result||a.moved||a.acted?new Map():getReach(s,a.at,a.move,id=>!!enemyAt(s,id)||!!friendAt(s,id));};
 export const mayStrike=(s,id)=>{const a=ally(s);return !s.result&&!a.acted&&!!enemyAt(s,id)&&cells.get(a.at).zone===cells.get(id).zone&&route(s,a.at,id,true)<=a.range;};
-export function move(s,id){const a=ally(s),path=walkable(s).get(id);if(!path)return null;a.at=id;a.moved=true;return path;}
+function face(u,to,from=u.at){
+ const a=cells.get(from),b=cells.get(to);if(!a||!b||from===to)return;
+ u.facing={x:b.x-a.x,y:b.y-a.y-(b.z-a.z)*-9};
+}
+export function isBackAttack(s,id){
+ const a=ally(s),e=enemyAt(s,id);
+ if(!e?.facing||!edge(a.at,id)||cells.get(a.at).zone!==cells.get(id).zone)return false;
+ const p=cells.get(a.at),q=cells.get(id),x=p.x-q.x,y=p.y-q.y+(p.z-q.z)*9,f=e.facing;
+ return (x*f.x+y*f.y)/(Math.hypot(x,y)*Math.hypot(f.x,f.y)||1)<-.55;
+}
+function relocate(s,u,path){
+ const dest=path.at(-1);face(u,dest,path.at(-2));u.at=dest;
+ if(path.slice(1).some(id=>s.venom[id]))u.poison=2;
+ const damage=u.bleed?Math.min(u.hp,Math.min(6,(path.length-1)*2)):0;
+ u.hp-=damage;return damage;
+}
+export function move(s,id){const a=ally(s),path=walkable(s).get(id);if(!path)return null;relocate(s,a,path);a.moved=true;assess(s);return path;}
 function assess(s){if(!s.party.some(v=>v.hp>0))s.result='loss';else if(s.mission==='ford'&&!s.foes.some(f=>f.hp>0))s.result='win';}
 export function strike(s,id){
  if(!mayStrike(s,id))return null;
- const a=ally(s),e=enemyAt(s,id),damage=Math.max(1,a.power+effect(a.at,id)*2-(a.range>1&&wood(id)&&!s.ash[id]?2:0));a.acted=true;e.hp=Math.max(0,e.hp-damage);assess(s);return {enemy:e,damage,shooter:a.range>1};
+ const a=ally(s),e=enemyAt(s,id),back=isBackAttack(s,id),damage=Math.max(1,a.power+effect(a.at,id)*2-(a.range>1&&wood(id)&&!s.ash[id]?2:0)+(back?4:0));face(a,id);a.acted=true;e.hp=Math.max(0,e.hp-damage);face(e,a.at);assess(s);return {enemy:e,damage,back,shooter:a.range>1&&!back};
 }
 const launches={l:['k','i','e'],an:['al','ak','aj'],gq:['go','gl','gh']};
+export const boulderRoute=id=>launches[id]?[id,...launches[id]]:[];
 const distance=(s,id)=>route(s,ally(s).at,id,true);
 function shoveDestination(s,id){
  const a=cells.get(ally(s).at),b=cells.get(id);
@@ -151,6 +169,8 @@ export function canCast(s,kind,id){
  if(kind==='leap'||kind==='lunge')return a.job===(kind==='leap'?'Warden':'Duelist')&&!!enemyAt(s,id)&&!!landing(s,id,kind==='leap');
  if(kind==='shove')return edge(a.at,id)&&!!enemyAt(s,id)&&!!shoveDestination(s,id);
  if(kind==='brace')return a.job==='Sentinel'&&a.at===id;
+ if(kind==='rend')return a.job==='Duelist'&&edge(a.at,id)&&!!enemyAt(s,id);
+ if(kind==='venom')return !!s.magic.venom&&d<=3&&!(terrain(id)==='deep water'&&!s.ice[id])&&!s.venom[id];
  if(kind==='pin')return a.job==='Ranger'&&mayStrike(s,id);
  if(kind==='mend')return a.job==='Tidecaller'&&s.magic.mend>0&&d<=2&&friendAt(s,id)?.hp<friendAt(s,id)?.max;
  if(!s.magic[kind]||d>4)return false;
@@ -163,23 +183,31 @@ export function canCast(s,kind,id){
 export function cast(s,kind,id){
  if(!canCast(s,kind,id))return null;
  const a=ally(s),v=enemyAt(s,id);a.acted=true;if(s.magic[kind])s.magic[kind]--;
- const report={kind,at:id,targets:[],message:''};
+ const report={kind,at:id,from:a.at,targets:[],message:''};
+ face(a,id);
  const harm=(u,n)=>{if(!u)return;const damage=Math.min(u.hp,n);u.hp-=damage;report.targets.push({id:u.id,at:u.at,damage});};
- if(kind==='ember'||kind==='lightning'){
+ if(kind==='venom'){
+  s.venom[id]=2;const u=v??friendAt(s,id);
+  if(u)u.poison=2;
+  report.marked=u?.id;report.message='Venom coats the tile. Poison deals 3 HP per round, even after leaving it.';
+ }else if(kind==='rend'){
+  const back=isBackAttack(s,id);v.bleed=2;harm(v,5+(back?4:0));face(v,a.at);
+  report.back=back;report.message=(back?'Back attack. ':'')+'Rend: '+v.name+' loses 2 HP per tile moved (up to 6).';
+ }else if(kind==='ember'||kind==='lightning'){
   s.fire[id]=kind==='lightning'?3:2;if(kind==='lightning')harm(v??friendAt(s,id),6);
   report.message=kind==='lightning'?'Lightning sets the woods alight.':'Dry grass is burning.';
  }else if(kind==='frost'){
   for(const t of [id,...cells.get(id).neighbors])if(water(t))s.ice[t]=3;
   report.message='The crossing freezes for three rounds.';
  }else if(kind==='boulder'){
-  const path=launches[id];s.spent[id]=true;report.path=[id,...path];for(const tile of path)harm(enemyAt(s,tile)??friendAt(s,tile),11);
-  report.message='The boulder crashes down the slope.';
+  const path=launches[id];s.spent[id]=true;report.path=boulderRoute(id);for(const tile of path)harm(enemyAt(s,tile)??friendAt(s,tile),11);
+  report.message='The boulder is pulled loose and rolls downhill.';
  }else if(kind==='shove'){
   const dest=shoveDestination(s,id);
   if(dest==='fall'){harm(v,v.hp);report.message='The patrol member falls from the edge.';}
   else{v.at=dest;report.push={id:v.id,path:[id,dest]};harm(v,cells.get(dest).z<cells.get(id).z?8:2);report.message='The target is pushed back.';}
  }else if(kind==='leap'||kind==='lunge'){
-  const dest=landing(s,id,kind==='leap');report.jump=[a.at,dest];a.at=dest;a.moved=true;harm(v,a.power+(kind==='leap'?5:1));report.message=kind==='leap'?'Leap Strike lands for bonus damage.':'The Duelist closes the gap.';
+  const dest=landing(s,id,kind==='leap');report.jump=[a.at,dest];a.at=dest;if(s.venom[dest])a.poison=2;face(a,id);a.moved=true;harm(v,a.power+(kind==='leap'?5:1));report.message=kind==='leap'?'Leap Strike lands for bonus damage.':'The Duelist closes the gap.';
  }else if(kind==='mend'){
   const u=friendAt(s,id),heal=Math.min(10,u.max-u.hp);u.hp+=heal;report.message=u.name+' recovers '+heal+' HP.';
  }else if(kind==='brace'){
@@ -204,11 +232,12 @@ export function next(s){
   if(!targetAt()&&!e.pin){
    const nearest=t=>Math.min(...present.map(v=>route(s,t,v.at)));
    const p=[...getReach(s,e.at,2,id=>!!friendAt(s,id)||!!enemyAt(s,id))].sort((x,y)=>nearest(x[0])-nearest(y[0]))[0];
-   if(p&&nearest(p[0])<nearest(e.at)){e.at=p[0];logs.push({id:e.id,path:p[1]});}
+   if(p&&nearest(p[0])<nearest(e.at)){const bleed=relocate(s,e,p[1]);logs.push({id:e.id,path:p[1],bleed});if(!e.hp)continue;}
   }
   if(e.pin)e.pin--;
   const t=targetAt();if(t){
    let damage=Math.max(1,(e.range>1?3:4)+effect(e.at,t.at)-(wood(t.at)&&!s.ash[t.at]&&e.range>1?2:0));
+   face(e,t.at);
    if(t.brace)damage=Math.ceil(damage/2);
    t.hp=Math.max(0,t.hp-damage);logs.push({id:e.id,hit:true,damage,archer:e.range>1,from:e.at,to:t.at,target:t.id});
   }
@@ -220,6 +249,13 @@ export function next(s){
   else{delete s.fire[id];s.ash[id]=true;}
  }
  Object.assign(s.fire,newFire);
+ for(const u of [...s.party,...s.foes]){
+  if(!u.hp)continue;
+  if(s.venom[u.at])u.poison=2;
+  if(u.poison){const damage=Math.min(u.hp,3);u.hp-=damage;u.poison--;logs.push({id:u.id,poison:true,damage});}
+  if(u.bleed)u.bleed--;
+ }
+ for(const id of Object.keys(s.venom))if(--s.venom[id]<=0)delete s.venom[id];
  for(const id of Object.keys(s.ice))if(s.ice[id]>1)s.ice[id]--;else if(!friendAt(s,id)&&!enemyAt(s,id))delete s.ice[id];
  for(const a of s.party){a.moved=a.acted=a.brace=false;}
  s.round++;if(s.mission==='ferry'&&s.round>8)s.result='loss';

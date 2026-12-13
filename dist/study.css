@@ -15,3 +15,28 @@
 .scene-dim{pointer-events:none;animation:scene-dim .52s both}.river-glint{animation:water-hit .52s ease-out both;mix-blend-mode:screen}.ember-wake{animation:wake .52s both;transform-box:fill-box;transform-origin:center bottom}
 @keyframes scene-dim{0%{opacity:0}29%,34%{opacity:.72}41%{opacity:.25}60%{opacity:.60}100%{opacity:0}}@keyframes water-hit{0%,35%,100%{opacity:0}40%{opacity:.73}52%{opacity:.48}}@keyframes wake{0%,40%{opacity:0;transform:scale(.65)}48%{opacity:.85}100%{opacity:0;transform:translateY(-9px) scale(1.35)}}
 @media(prefers-reduced-motion:reduce){.scene-dim,.river-glint,.ember-wake{display:none}}
+
+/* These accents belong to the units and ground, not the screen. */
+.facing-tick{fill:#f4d89d;stroke:#302516;stroke-width:1.5;opacity:.88}
+.tile.rear-target{fill:#f6d98d61;stroke:#fff1b4;stroke-width:2.7;stroke-dasharray:5 3}
+.venom-pool ellipse{fill:#657d3ea8;stroke:#c5de8a;stroke-width:1.25}
+.venom-pool path,.venom-on-unit path{fill:none;stroke:#c4e18d;stroke-width:2;stroke-linecap:round}
+.venom-on-unit{filter:drop-shadow(0 0 5px #a7c85b);opacity:.8}
+.venom-on-unit circle{fill:#d8eeb1}
+.bleed-mark{fill:none;stroke:#ff7c91;stroke-width:2.5;stroke-linecap:round;filter:drop-shadow(0 0 2px #451b2e)}
+.venom-thread,.combat-slash{fill:none;stroke-linecap:round;stroke-dasharray:100;animation:element-trace 390ms ease-out both}
+.venom-thread{stroke:#daf5a2;stroke-width:4;filter:drop-shadow(0 0 7px #a9ce57)}
+.venom-splash{animation:element-reveal 480ms ease-out both;fill:#a6ca795e;stroke:#cff3ad;stroke-width:2}
+.venom-splash path{fill:none}
+.combat-slash.crimson{stroke:#ff8297;stroke-width:3.5;filter:drop-shadow(0 0 4px #9d274e)}
+.combat-slash.rear{stroke:#fff0bc;stroke-width:5;filter:drop-shadow(0 0 5px #eab37d)}
+@keyframes element-trace{0%{stroke-dashoffset:100;opacity:0}20%{opacity:1}55%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes element-reveal{0%,20%{opacity:0}45%{opacity:.9}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.venom-thread,.venom-splash,.combat-slash{animation:none}}
+.roll-guide{stroke:#eed2a6;stroke-width:2.3;stroke-dasharray:7 5;fill:none}
+.roll-dot{fill:#f8d69b;stroke:#67432a;stroke-width:1.8}
+.boulder-tether{fill:none;stroke:#f8d397;stroke-width:2.6;animation:pull-tether 225ms ease-out both}
+.rolling-boulder{transform-origin:0 -11px;animation:roll-rock 620ms ease-in both}
+@keyframes pull-tether{0%{opacity:.1}40%,65%{opacity:.95}100%{opacity:0}}
+@keyframes roll-rock{0%,24%{transform:rotate(0)}29%{transform:rotate(-14deg)}100%{transform:rotate(355deg)}}
+@media(prefers-reduced-motion:reduce){.boulder-tether,.rolling-boulder{animation:none}}
