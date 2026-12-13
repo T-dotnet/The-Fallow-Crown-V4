@@ -1,22 +1,26 @@
 import * as E from './study-engine.mjs';
+import * as C from './campaign.mjs';
 const view=document.querySelector('#view'),world=document.querySelector('#world'),stage=document.querySelector('.stage');
 const fields=document.querySelector('#cells'),actors=document.querySelector('#actors'),effects=document.querySelector('#effects'),feedback=document.querySelector('#feedback');
 const end=document.querySelector('#end'),commands=document.querySelector('#commands'),record=document.querySelector('#round'),meter=document.querySelector('#health');
+const camp=document.querySelector('#camp-dialog'), campContent=document.querySelector('#camp-content'), roster=document.querySelector('#roster');
 const powers=document.querySelector('#powers'),terrain=document.querySelector('#terrain');
 const small=matchMedia('(max-width:600px)'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const pt=id=>E.cells.get(id),xy=id=>{const {x,y}=pt(id);return x+' '+y};
-const powerNames={ember:'Ember',lightning:'Lightning',frost:'Frost',boulder:'Boulder',shove:'Shove',leap:'Leap Strike'};
-const powerHints={ember:'Light dry grass. Fire spreads at the end of each turn.',lightning:'Strike a tree. Fire can spread from the woods.',frost:'Freeze deep water to open another route.',boulder:'Release a boulder from a terrace.',shove:'Push an adjacent patrol member away from Mara.',leap:'Strike from a higher terrace and land beside the target.'};
-let s=E.reset(),mode='move',anim=[],lock=false,notice='',timer,zone=0,showPowers=false,fx=null;
-let art={idle:'mara-idle.webp',walk:'mara-walk.webp',swing:'mara-swing.webp',recoil:'mara-recoil.webp'},patrol={};
+const powerNames={brace:'Brace',pin:'Pinning Shot',mend:'Mend',lunge:'Lunge',claim:'Objective',ember:'Ember',lightning:'Lightning',frost:'Frost',boulder:'Boulder',shove:'Shove',leap:'Leap Strike'};
+const powerHints={brace:'Select the Sentinel to guard.',pin:'Pin an enemy within bow range.',mend:'Select an injured ally within two tiles.',lunge:'Close a two-tile gap and strike.',claim:'Stand on the objective tile, then select it.',ember:'Light dry grass. Fire spreads at the end of each turn.',lightning:'Strike a tree. Fire can spread from the woods.',frost:'Freeze deep water to open another route.',boulder:'Release a boulder from a terrace.',shove:'Push an adjacent patrol member away from Mara.',leap:'Strike from a higher terrace and land beside the target.'};
+let progress=C.restore(),s=E.reset({mission:C.chapter(progress),job:progress.job,kit:progress.kit}),mode='move',anim=[],lock=false,notice='',timer,zone=E.cells.get(E.ally(s).at).zone,showPowers=false,fx=null;
+const pick=()=>E.ally(s);
+let art={idle:'mara-idle.webp',walk:'mara-walk.webp',swing:'mara-swing.webp',recoil:'mara-recoil.webp'},patrol={},allyArt={};
+fetch('art/ally-poses.json').then(r=>r.ok?r.json():null).then(p=>{if(p){allyArt=p;render();}}).catch(()=>{});
 fetch('art/patrol-poses.json').then(r=>r.ok?r.json():null).then(p=>{if(p){patrol=p;render();}}).catch(()=>{});
 const polygon=t=>[t.x+','+(t.y-t.h),(t.x+t.w)+','+t.y,t.x+','+(t.y+t.h),(t.x-t.w)+','+t.y].join(' ');
 const htmlImg=(file,cls,w,size,flip=false)=>'<image class="actorimage '+cls+'" href="art/'+file+'" x="'+(-w/2)+'" y="'+(-size+2)+'" width="'+w+'" height="'+size+'" '+(flip?' transform="scale(-1 1)"':'')+' preserveAspectRatio="xMidYMax meet"/>';
 function actor(v){
- const t=pt(v.at),enemy=v.id!=='mara',size=(enemy?(v.sprite==='guard'?105:101):105)*(1+(t.y-325)/1080);
+ const t=pt(v.at),enemy=!!v.opposition,size=(enemy?(v.sprite==='guard'?105:101):105)*(1+(t.y-325)/1080);
  const w=size*1.28,act=anim.find(a=>a.id===v.id),pose=act?.pose??'idle';
- const set=enemy?patrol[v.sprite]:art;
- const poseFile=key=>set?.[key]??set?.idle??v.sprite+'-bank.webp';
+ const set=enemy?patrol[v.sprite]:v.id==='mara'?art:allyArt[v.id];
+ const poseFile=key=>set?.[key]??set?.idle??(enemy?v.sprite+'-bank.webp':v.id+'-idle.webp');
  const flip=act?.toward?((pt(act.toward).x<t.x)!==enemy):false;
  let movement='';
  if(act?.path?.length>1&&!reduced.matches){
@@ -25,7 +29,7 @@ function actor(v){
   movement='<animateTransform attributeName="transform" type="translate" values="'+p.join(';')+'" dur="'+act.time+'ms" fill="freeze"/>';
  }
  const painting=pose==='walk'?htmlImg(poseFile('walk'),'walkstep',w,size,flip)+htmlImg(poseFile('idle'),'walkidle',w,size,flip):htmlImg(poseFile(pose),'',w,size,flip);
- return '<g class="actor '+(enemy?'enemy ':'')+(act?.hit?'hit':'')+'" data-unit="'+v.id+'" transform="translate('+xy(v.at)+')">'+movement+'<ellipse aria-hidden="true" cx="4" cy="5" rx="'+(w*.38)+'" ry="9" fill="url(#shade)"/>'+painting+'<path class="hp" d="M-15 '+(-size-5)+'h30"/><path class="hpfill" d="M-15 '+(-size-5)+'h'+(v.hp/(v.max??s.max)*30)+'"/></g>';
+ return '<g class="actor '+(enemy?'enemy ':'')+(act?.hit?'hit':'')+'" data-unit="'+v.id+'" transform="translate('+xy(v.at)+')">'+movement+'<ellipse aria-hidden="true" cx="4" cy="5" rx="'+(w*.38)+'" ry="9" fill="url(#shade)"/>'+painting+'<path class="hp" d="M-15 '+(-size-5)+'h30"/><path class="hpfill" d="M-15 '+(-size-5)+'h'+(v.hp/v.max*30)+'"/></g>';
 }
 const hazard=id=>s.ice[id]?' ice':s.fire[id]?' burning':s.ash[id]?' scorched':'';
 function scenery(){
@@ -46,32 +50,40 @@ function scenery(){
  return dust+ice+fire+moment+bolts;
 }
 function render(){
- const area=E.zones[zone],other=E.zones[1-zone];
+ const active=pick(),area=E.zones[zone],nextZone=(zone+1)%E.zones.length,other=E.zones[nextZone];
  document.querySelector('#zone-title').textContent=area.name;
- document.querySelector('#mapzone').textContent=zone?'Ford':'Lookout';
+ document.querySelector('#objective').textContent=s.mission==='archive'&&s.claim?'Ledger in hand · Return to the gate trail':C.routeInfo[s.mission].goal;
+ document.querySelector('#mapzone').textContent='Scout';
  document.querySelector('#mapzone').setAttribute('aria-label','Scout '+other.name);
  document.querySelector('#terrain-art').setAttribute('href','art/'+area.art);
  document.querySelector('.water').style.display=zone?'none':'';
  const moves=mode==='move'&&!lock?E.walkable(s):new Map();
  fields.innerHTML=[...E.cells.values()].filter(t=>t.zone===zone).map(t=>{
-  const e=E.enemyAt(s,t.id),target=!lock&&(mode==='strike'?E.mayStrike(s,t.id):mode!=='move'&&E.canCast(s,mode,t.id)),m=moves.has(t.id);
-  const label=t.name+', level '+t.z+(t.id===s.at?', Mara':'')+(e?', '+e.name+' '+e.hp+' health':'')+hazard(t.id)+(m?', reachable':'')+(target?', '+(mode==='strike'?'strike target':'terrain target'):'');
-  const gate=t.id==='w'||t.id==='aa';
-  return '<polygon class="tile '+(t.id===s.at?'selected ':'')+(target?'target':'')+(gate?' exit-tile':'')+'" data-id="'+t.id+'" data-valid="'+m+'" points="'+polygon(t)+'" pointer-events="all" role="button" tabindex="'+((m||target)?'0':'-1')+'" aria-label="'+label+'"><title>'+label+'</title></polygon>';
+  const e=E.enemyAt(s,t.id),f=E.friendAt(s,t.id),target=!lock&&(mode==='strike'?E.mayStrike(s,t.id):mode!=='move'&&E.canCast(s,mode,t.id)),m=moves.has(t.id);
+  const label=t.name+', level '+t.z+(f?', '+f.name+(f.id===s.active?', selected':''):'')+(e?', '+e.name+' '+e.hp+' health':'')+hazard(t.id)+(m?', reachable':'')+(target?', '+(mode==='strike'?'strike target':'terrain target'):'');
+  const gate=['w','aa','ar','ga'].includes(t.id);
+  return '<polygon class="tile '+(t.id===active.at?'selected ':'')+(target?'target':'')+(gate?' exit-tile':'')+'" data-id="'+t.id+'" data-valid="'+m+'" points="'+polygon(t)+'" pointer-events="all" role="button" tabindex="'+((m||target||f)?'0':'-1')+'" aria-label="'+label+'"><title>'+label+'</title></polygon>';
  }).join('');
- const her={id:'mara',at:s.at,hp:s.hp};
- actors.innerHTML=[her,...s.foes.filter(e=>e.hp>0||anim.some(a=>a.id===e.id))].filter(v=>pt(v.at).zone===zone).sort((a,b)=>pt(a.at).y-pt(b.at).y).map(actor).join('');
+ const visible=[...s.party.filter(v=>v.hp>0||anim.some(a=>a.id===v.id)),...s.foes.filter(e=>e.hp>0||anim.some(a=>a.id===e.id)).map(e=>({...e,opposition:true}))];
+ actors.innerHTML=visible.filter(v=>pt(v.at).zone===zone).sort((a,b)=>pt(a.at).y-pt(b.at).y).map(actor).join('');
  effects.innerHTML=scenery();
- record.textContent='TURN '+String(s.round).padStart(2,'0');meter.value=s.hp;
- for(const b of commands.querySelectorAll('[data-mode]')){b.setAttribute('aria-pressed',b.dataset.mode===mode);b.disabled=lock||!!s.result||(b.dataset.mode==='move'?(s.moved||s.acted):s.acted);}
- end.disabled=lock;end.innerHTML=s.result?'Try again <span aria-hidden="true">↻</span>':'End turn <span aria-hidden="true">›</span>';
+ record.textContent='TURN '+String(s.round).padStart(2,'0')+' · '+active.job.toUpperCase();
+ document.querySelector('#actorname').textContent=active.name;meter.max=active.max;meter.value=active.hp;
+ meter.setAttribute('aria-label',active.name+' health');document.querySelector('.portrait img').setAttribute('src','art/'+active.id+'-idle.webp');
+ roster.innerHTML=s.party.map(v=>'<button type="button" data-ally="'+v.id+'" aria-pressed="'+(v.id===s.active)+'" class="'+(v.acted?'spent':'')+'" '+(lock||!v.hp?'disabled':'')+'><img alt="" src="art/'+v.id+'-idle.webp"><span>'+v.name.split(' ')[0]+'</span><small>'+v.hp+'/'+v.max+' HP</small></button>').join('');
+ for(const b of commands.querySelectorAll('[data-mode]')){b.setAttribute('aria-pressed',b.dataset.mode===mode);b.disabled=lock||!!s.result||(b.dataset.mode==='move'?(active.moved||active.acted):active.acted);}
+ end.disabled=lock;end.innerHTML=s.result==='win'?'Return to camp <span aria-hidden="true">›</span>':s.result==='loss'?'Retry at camp <span aria-hidden="true">↻</span>':'Enemy turn <span aria-hidden="true">›</span>';
  terrain.setAttribute('aria-expanded',showPowers);powers.hidden=!showPowers;
- if(showPowers)powers.innerHTML=Object.entries(powerNames).map(([k,n])=>'<button type="button" data-power="'+k+'" aria-pressed="'+(mode===k)+'" '+(s.acted||lock||s.result||s.magic[k]===0?'disabled':'')+'>'+n+(s.magic[k]===undefined?'':' · '+s.magic[k])+'</button>').join('');
- feedback.textContent=notice||(s.result==='win'?'Lookout secured. The crossing is yours.':s.result==='loss'?'Mara is down. Try the terrace for an advantage.':mode==='strike'?'Tap a gold-highlighted enemy within reach.':mode==='move'?(zone===pt(s.at).zone?'Tap mint tiles to move. The upper path reaches the lookout.':'Scouting the other area. Tap Focus to return to Mara.'):powerHints[mode]);
+ if(showPowers){
+  const generic=['ember','frost','lightning','boulder','shove'],sk=E.jobs[active.job].skill;
+  const names=[...new Set([sk,...generic,...(s.mission==='ford'?[]:['claim'])])];
+  powers.innerHTML=names.map(k=>'<button type="button" data-power="'+k+'" aria-pressed="'+(mode===k)+'" '+(active.acted||lock||s.result||s.magic[k]===0?'disabled':'')+'>'+powerNames[k]+(s.magic[k]===undefined?'':' · '+s.magic[k])+'</button>').join('');
+ }
+ feedback.textContent=notice||(s.result==='win'?'Mission complete. Return to camp to continue.':s.result==='loss'?'The squad is down. Return to camp to change jobs.':mode==='strike'?'Tap a gold-highlighted enemy within reach.':mode==='move'?(zone===pt(active.at).zone?'Choose a squad member, then tap mint tiles to move.':'Scouting another area. Tap Focus to return to your unit.'):powerHints[mode]);
 }
 function centre(){
  if(!small.matches){view.scrollLeft=0;return;}
- const t=pt(s.at);view.scrollLeft=Math.max(0,world.offsetWidth*(zone===t.zone?t.x:500)/1000-view.clientWidth*.49);
+ const t=pt(pick().at);view.scrollLeft=Math.max(0,world.offsetWidth*(zone===t.zone?t.x:500)/1000-view.clientWidth*.49);
 }
 function animate(list,time,done){
  clearTimeout(timer);lock=true;anim=list;render();timer=setTimeout(()=>{anim=[];fx=null;lock=false;done?.();render()},reduced.matches?0:time);
@@ -82,25 +94,27 @@ function travel(){
 }
 function target(id){
  if(lock||s.result)return;
+ const active=pick(),friend=E.friendAt(s,id);
+ if(friend&&friend.id!==active.id&&['move','strike'].includes(mode)){switchAlly(friend.id);return;}
  if(mode==='move'){
   const p=E.move(s,id);
   if(!p){notice='That tile isn’t reachable this turn.';render();return;}
   const old=zone;zone=pt(id).zone;
   const path=p.filter(v=>pt(v).zone===zone);const time=Math.max(180,170*(path.length-1));
-  notice=old!==zone?'Mara reaches '+E.zones[zone].name+'.':'Move complete. Strike, use terrain, or end your turn.';
+  notice=old!==zone?active.name+' reaches '+E.zones[zone].name+'.':'Move complete. Strike, use terrain, or end your turn.';
   if(old!==zone)centre();
-  animate([{id:'mara',path,pose:'walk',time,toward:id}],time,()=>{mode='strike';if(!world.classList.contains('fitted'))centre()});
+  animate([{id:active.id,path,pose:'walk',time,toward:id}],time,()=>{mode='strike';if(!world.classList.contains('fitted'))centre()});
  }else if(mode==='strike'){
   const hit=E.strike(s,id);
   if(!hit){notice='Move next to an enemy to strike.';render();return;}
-  notice='Mara hit '+hit.enemy.name+' for '+hit.damage+'.';fx={kind:'strike',at:id};
-  animate([{id:'mara',pose:'swing',toward:id},{id:hit.enemy.id,pose:'recoil',hit:true,toward:s.at}],365);
+  notice=active.name+' hit '+hit.enemy.name+' for '+hit.damage+'.';fx={kind:'strike',at:id};
+  animate([{id:active.id,pose:'swing',toward:id,archer:hit.shooter,from:active.at,to:id},{id:hit.enemy.id,pose:'recoil',hit:true,toward:active.at}],365);
  }else{
   const r=E.cast(s,mode,id);
   if(!r){notice=powerHints[mode];render();return;}
   fx=r;notice=r.message;
   const list=r.targets.map(t=>({id:t.id,pose:'recoil',hit:true}));
-  if(r.jump)list.push({id:'mara',path:r.jump,arc:true,time:420,pose:'swing'});
+  if(r.jump)list.push({id:active.id,path:r.jump,arc:true,time:420,pose:'swing'});
   if(r.push){let a=list.find(v=>v.id===r.push.id);if(a){a.path=r.push.path;a.time=300;}}
   animate(list,r.path||r.jump?500:390);
  }
@@ -110,28 +124,62 @@ fields.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const t=e
 commands.addEventListener('click',e=>{const x=e.target.closest('[data-mode]');if(x&&!x.disabled){mode=x.dataset.mode;notice='';render()}});
 terrain.addEventListener('click',()=>{showPowers=!showPowers;render()});
 powers.addEventListener('click',e=>{const button=e.target.closest('[data-power]');if(button&&!button.disabled){mode=button.dataset.power;notice='';render();}});
-end.addEventListener('click',()=>{
+function switchAlly(id){
+ if(lock||!E.select(s,id))return;
+ zone=pt(pick().at).zone;mode='move';notice='';render();centre();
+}
+roster.addEventListener('click',e=>{const b=e.target.closest('[data-ally]');if(b&&!b.disabled)switchAlly(b.dataset.ally)});
+function openCamp(){
  if(lock)return;
- if(s.result){s=E.reset();zone=0;notice='';mode='move';render();centre();return;}
+ if(s.result==='win'){C.complete(progress,s.mission);C.persist(progress);}
+ campContent.innerHTML=C.campHTML(progress,s,pick());
+ if(!camp.open)camp.showModal();
+}
+document.querySelector('#camp').addEventListener('click',openCamp);
+function deploy(){
+ const mission=C.chapter(progress);
+ s=E.reset({mission,job:progress.job,kit:progress.kit});
+ zone=pt(pick().at).zone;mode='move';notice='';showPowers=false;
+ if(camp.open)camp.close();render();centre();
+}
+camp.addEventListener('change',e=>{
+ if(e.target.id==='job-select'&&E.jobs[e.target.value])progress.job=e.target.value;
+ else if(e.target.id==='kit-select'&&progress.inventory.includes(e.target.value))progress.kit=e.target.value;
+ else return;
+ C.persist(progress);campContent.innerHTML=C.campHTML(progress,s,pick());camp.querySelector('#'+e.target.id)?.focus();
+});
+camp.addEventListener('click',e=>{
+ const a=e.target.closest('[data-camp]')?.dataset.camp;if(!a)return;
+ if(a==='close'){camp.close();return;}
+ if(a==='archive'||a==='ferry'){if(C.choose(progress,a)){C.persist(progress);openCamp();}return;}
+ if(a==='replay'){if(confirm('Start over and clear both campaign choices and equipment?')){progress=C.initial();C.persist(progress);deploy();}return;}
+ if(a==='deploy'){
+  if(!s.result&&s.round>1&&s.mission===C.chapter(progress)&&!confirm('Restart this mission with the selected loadout?'))return;
+  deploy();
+ }
+});
+end.addEventListener('click',()=>{
+ if(lock)return;if(s.result){openCamp();return;}
  const events=E.next(s),walk=events.filter(a=>a.path),hits=events.filter(a=>a.hit),burns=events.filter(a=>a.fire);
  const visibleWalk=walk.map(a=>({...a,path:a.path.filter(id=>pt(id).zone===zone),pose:'walk',toward:a.path.at(-1),time:325})).filter(a=>a.path.length>1);
- notice=hits.length?'The patrol struck for '+hits.reduce((a,c)=>a+c.damage,0)+' damage.':burns.length?'Fire burns units on affected tiles.':'The patrol moves closer.';
+ notice=hits.length?'The patrol dealt '+hits.reduce((a,c)=>a+c.damage,0)+' total damage.':burns.length?'Fire burns units on affected tiles.':'The enemy patrols reposition.';
  mode='move';
  function fight(){
   const attacking=hits.filter(h=>pt(h.from).zone===zone).map(h=>({...h,pose:'swing',toward:h.to}));
   if(attacking.length||burns.length){
-   if(hits.length||burns.some(x=>x.id==='mara'))attacking.push({id:'mara',pose:'recoil',hit:true});
+   const struck=new Set([...hits.map(h=>h.target),...burns.map(x=>x.id)]);
+   for(const id of struck)attacking.push({id,pose:'recoil',hit:true});
    animate(attacking,360);
   }else render();
  }
  if(visibleWalk.length)animate(visibleWalk,325,fight);else fight();
 });
-document.querySelector('#focus').addEventListener('click',()=>{zone=pt(s.at).zone;world.classList.remove('fitted');notice='';render();centre()});
+document.querySelector('#focus').addEventListener('click',()=>{zone=pt(pick().at).zone;world.classList.remove('fitted');notice='';render();centre()});
 document.querySelector('#fit').addEventListener('click',()=>{world.classList.add('fitted');view.scrollLeft=0});
 document.querySelector('#mapzone').addEventListener('click',()=>{
  if(lock)return;
  const via=mode==='move'?travel():null;
  if(via){target(via);return;}
- zone=1-zone;notice='';render();centre();
+ zone=(zone+1)%E.zones.length;notice='';render();centre();
 });
-stage.dataset.variant='riverbank';render();requestAnimationFrame(centre);
+stage.dataset.variant='riverbank';render();requestAnimationFrame(()=>{centre();if(['choice','done'].includes(progress.phase))openCamp()});
