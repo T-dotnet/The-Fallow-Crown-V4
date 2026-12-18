@@ -33,7 +33,7 @@ void main(){
  float rough=grain(V*vec3(7.,11.,7.))-.5;
  float sunlit=max(dot(normal,sun),0.);
  vec3 warmth=mix(vec3(1.0,.91,.73),vec3(.76,.88,1.),night);
- vec3 light=vec3(.53,.56,.58)+warmth*(.50*sunlit+.13*top);
+ vec3 light=M>9.5?vec3(.71,.70,.70)+warmth*(.29*sunlit+.08*top):vec3(.53,.56,.58)+warmth*(.50*sunlit+.13*top);
  vec3 outc;
  if(M>.5&&M<1.5){
   float waves=sin(V.z*15.0+sin(V.x*7.+time*.69)*1.5+time*2.7)*.5+
@@ -67,7 +67,7 @@ void main(){
   if(M>7.5)brush*=finished*.47;
   if(M>9.5)brush=0.;
   vec3 pigment=mix(C,C+(tex-luminance)*.74+vec3((luminance-.42)*.26),finishMix*.67);
-  outc=pigment*light*(1.+rough*.24+fleck*.13+brush);
+  outc=pigment*light*(1.+rough*(M>9.5?.075:.24)+fleck*(M>9.5?.065:.13)+brush);
   if(M<.5||M>1.5&&M<3.5)outc+=vec3(.055,.016,-.025)*sunlit*(1.-night);
 
   outc=mix(outc,outc*vec3(.62,.79,1.13),night*.79);
@@ -186,14 +186,14 @@ export function createRenderer(canvas,labels,atlas,finishes){
  let shownHUD=null;
  let w=1,h=1,yaw=-.14,goalYaw=yaw,distance=1,goalDistance=1,focus=[0,.58,.04],basis,projected=new Map(),waterCount=0,waterV=[],lastSky='',night=0,fog=0,pitch=11.2,broken=false;
  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();broken=true;canvas.dispatchEvent(new Event('scene-fallback'));});
- function render({s,weather,phase,targets,mode,fx,now,zoom,preview,order,inspect,cinema,reduce}){
+ function render({s,weather,phase,targets,mode,fx,now,zoom,preview,order,inspect,portrait,cinema,reduce}){
   if(broken)return;
   const cw=canvas.clientWidth,ch=canvas.clientHeight;if(cw<2||ch<2)return;
   const dpr=Math.min(devicePixelRatio,1.75);
   if(w!==cw||h!==ch||canvas.width!==Math.round(cw*dpr)){w=cw;h=ch;canvas.width=Math.round(cw*dpr);canvas.height=Math.round(ch*dpr);gl?.viewport(0,0,canvas.width,canvas.height);}
   const nowSec=now/1000,elapsed=fx?(now-fx.t0)/fx.duration:1,progress=fx?.frame??clamp(elapsed);
   const aspect=w/h;
-  const shot=lensPlan({s,fx,inspect,progress,zoom,cinema,reduce,aspect});
+  const shot=lensPlan({s,fx,inspect,portrait,progress,zoom,cinema,reduce,aspect});
   const smooth=reduce?1:shot.view==='action'?.51:.16;
   focus=lerp(focus,shot.target,smooth);goalDistance=shot.zoom;
   distance+=(goalDistance-distance)*smooth;yaw+=((goalYaw+shot.yaw)-yaw)*smooth;
@@ -275,7 +275,7 @@ export function createRenderer(canvas,labels,atlas,finishes){
    let p=move?movePoint(fx.path,progress):location(u.at);
    if(u.id==='mara'){
     mesh.disk(add(p,[0,.018,0]),.145,fav[0],4,.92,.19);
-    if(!fx&&!isTaking){
+    if(!fx&&!isTaking&&!portrait){
      const [x,y]=screenPoint(add(p,[0,.30,0]));
      // Rounding suppresses sub-pixel writes during a settled camera frame.
      const next=floatOrders({x,y,w,h,panelWidth:274,panelHeight:285});

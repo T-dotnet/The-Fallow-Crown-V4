@@ -175,7 +175,7 @@ export function paintMara(m,origin,yaw,options){
  const bump=(x,y,a,b,w,h)=>Math.exp(-(((x-a)/w)**2+((y-b)/h)**2));
  const skin=(y,a)=>{
   const [,r,d,o]=section(y),front=Math.max(0,Math.sin(a)),x=r*Math.cos(a);
-  const nose=.018*bump(x,y,0,.837,.013,.017)+.009*bump(x,y,0,.855,.008,.023);
+  const nose=.014*bump(x,y,0,.835,.016,.018)+.007*bump(x,y,0,.852,.011,.021);
   const sockets=.010*(bump(x,y,-.029,.858,.015,.010)+bump(x,y,.029,.858,.015,.010));
   const cheek=.007*(bump(x,y,-.037,.835,.013,.013)+bump(x,y,.037,.835,.013,.013));
   const lip=.005*bump(x,y,0,.813,.016,.005);
@@ -183,11 +183,19 @@ export function paintMara(m,origin,yaw,options){
  };
  const faceP=(y,a)=>P(...skin(y,a));
  const faceNormal=(y,a)=>unit(cross(sub(faceP(y+.001,a),faceP(y-.001,a)),sub(faceP(y,a+.013),faceP(y,a-.013))));
+ // Paint stays in face-local coordinates, so it travels with the head.
+ const ochre=color('d8ac8c'),cheekGlaze=color('b67d72'),cool=color('8d7477'),ivory=color('e6bd9a');
  const skinTone=(y,a)=>{
-  const [x]=skin(y,a),br=Math.max(0,Math.sin(a)),flush=(bump(x,y,-.041,.834,.015,.018)+bump(x,y,.041,.834,.015,.018))*.13;
-  return lerp(c.pale,c.scar,flush*br+(.11+.12*(1-br))*(1-clamp((y-.79)/.14)));
+  const [x]=skin(y,a),br=Math.max(0,Math.sin(a));
+  const cheek=br*(.28*bump(x,y,-.041,.839,.019,.016)+.22*bump(x,y,.037,.835,.017,.017));
+  const socket=br*.22*(bump(x,y,-.029,.856,.021,.011)+bump(x,y,.030,.856,.021,.012));
+  const warmth=br*(.20*bump(x,y,0,.834,.015,.013)+.11*bump(x,y,-.017,.806,.036,.012));
+  const highlight=br*(.25*bump(x,y,-.018,.896,.034,.031)+.31*bump(x,y,0,.847,.008,.021)+.19*bump(x,y,-.030,.839,.017,.008));
+  const glaze=.013*Math.sin(x*211+y*239+a*6.4)+.011*Math.sin(y*917+x*281);
+  return shade(lerp(lerp(lerp(lerp(ochre,cheekGlaze,cheek+warmth),cool,socket+(.12*(1-br))),ivory,highlight),
+    c.skinShade,.14*(1-clamp((y-.79)/.14))),.995+glaze);
  };
- const S=32,T=22;
+ const S=36,T=28;
  for(let j=0;j<T;j++)for(let i=0;i<S;i++){
   const y=.780+.165*j/T,z=.780+.165*(j+1)/T,a=i*2*Math.PI/S,b=(i+1)*2*Math.PI/S;
   const ps=[faceP(y,a),faceP(y,b),faceP(z,b),faceP(z,a)];
@@ -200,25 +208,43 @@ export function paintMara(m,origin,yaw,options){
   const [,r]=section(y);
   const p=skin(y,Math.acos(clamp(x/r,-1,1)));p[2]+=lift;return P(...p);
  };
- const eyeWhite=color('c8b7a2'),iris=color('4e625d'),brow=color('5a4538'),lip=color('9b695e');
+ const eyeWhite=color('c7b5a2'),iris=color('596e61'),ink=color('392d2b'),brow=color('594135'),lip=color('9a615c');
+ const brush=(a,b,r1,r2,colour)=>m.beam(a,b,r1,r2,colour,10,5);
  for(const side of [-1,1]){
-  const a=front(side*.0165,.855),b=front(side*.028,.859),d=front(side*.043,.857),e=front(side*.029,.852);
+  const bias=side===1?.001:0;
+  const a=front(side*.0165,.855+bias),b=front(side*.028,.859+bias),d=front(side*.043,.857+bias),e=front(side*.029,.852+bias);
   m.tri(a,b,d,eyeWhite,10);m.tri(a,d,e,eyeWhite,10);
-  const l=front(side*.030,.855,.0034);m.smoothBlob(l,[.0029,.008,.0028],iris,10,side,5);
-  m.beam(a,b,.00125,.0013,brow,10,4);m.beam(b,d,.00125,.00075,brow,10,4);
-  const q=front(side*.015,.867),r=front(side*.031,.870),t=front(side*.046,.867);
-  m.beam(q,r,.0018,.0016,brow,10,4);m.beam(r,t,.0016,.0007,brow,10,4);
+  const l=front(side*.030,.855+bias,.0035);m.smoothBlob(l,[.0034,.009,.0023],iris,10,side,6);
+  m.smoothBlob(front(side*.030,.8555+bias,.005),[.0014,.004,.0015],ink,10,2,4);
+  m.smoothBlob(front(side*.0285,.857+bias,.006),[.0008,.0016,.00085],ivory,10,7,3);
+  brush(a,b,.00125,.0013,brow);brush(b,d,.00125,.00075,brow);
+  brush(a,e,.0007,.0008,cheekGlaze);brush(e,d,.0008,.0006,cheekGlaze);
+  const segments=[[.015,.867],[.022,.870],[.031,.871],[.039,.870],[.046,.866]];
+  for(let i=1;i<segments.length;i++){
+   const [x,y]=segments[i-1],[u,v]=segments[i];
+   brush(front(side*x,y+bias),front(side*u,v+bias),.00165-i*.00018,.00145-i*.00016,shade(brow,.94+i*.038));
+  }
   sphere([side*.061,.831+sy,.008],[.010,.041,.013],c.skinShade,9);
+  brush(front(side*.008,.827,.0022),front(side*.011,.826,.0018),.00103,.00075,shade(cheekGlaze,.83));
  }
- const m0=front(-.013,.813),m1=front(0,.811),m2=front(.014,.813);
- m.beam(m0,m1,.0011,.0012,lip,10,4);m.beam(m1,m2,.0012,.0007,lip,10,4);
+ // Light dry-brush freckles across the upper cheeks and nose bridge.
+ for(let i=0;i<27;i++){
+  const side=i%2?1:-1,k=(Math.sin(i*28.811)+1)*.5,j=(Math.cos(i*17.034)+1)*.5;
+  const x=side*(.004+k*.041),y=.841+(j-.5)*(.012+.005*k);
+  const r=.00048+.00048*(1-j),co=lerp(cheekGlaze,brow,.35*k);
+  m.tri(front(x-r,y-.0007,.0012),front(x+r,y-.0003,.0013),front(x,y+r,.0012),co,10,.34+j*.12);
+ }
+ const topLip=[front(-.013,.813),front(-.004,.814),front(0,.813),front(.006,.8145),front(.014,.813)];
+ for(let i=1;i<topLip.length;i++)brush(topLip[i-1],topLip[i],i===1?.0008:.00108,i===4?.00062:.001,lip);
+ m.tri(front(-.010,.812,.002),front(.011,.8117,.002),front(.001,.807,.002),lerp(ochre,lip,.49),10,.9);
+ brush(front(-.0038,.810,.0026),front(.0045,.8102,.0027),.00055,.00045,shade(cheekGlaze,1.10));
  // Darker, swept-back locks follow the head closely with a visible part.
  m.smoothBlob(P(0,.906+sy,-.020),[.064,.083,.061],c.hair,10,11,12);
  for(let i=0;i<16;i++){
-  const x=-.058+i*.0079,d=1-Math.abs(x/.071),y=.941+sy+d*.012;
-  const p=[x,.897+sy+d*.025,.045],q=[x*.73+.012,y,.015],r=[x*.53+.030,.926+sy,-.039],t=[x*.45+.053,.879+sy,-.067];
-  const ink=shade(c.hair,.97+i*.020);
-  beam(p,q,.0051,.0055,ink,6);beam(q,r,.0057,.0049,ink,6);beam(r,t,.0044,.003,ink,5);
+  const x=-.058+i*.0079+.0008*Math.sin(i*2.7),d=1-Math.abs(x/.071),y=.938+sy+d*.011;
+  const p=[x,.897+sy+d*.025,.043],q=[x*.73+.012,y,.015],r=[x*.53+.030,.926+sy,-.039],t=[x*.45+.053,.879+sy,-.067];
+  const ink=shade(c.hair,1.00+.075*Math.sin(i*.47));
+  beam(p,q,.0042,.0055,ink,7);beam(q,r,.0056,.0048,ink,7);beam(r,t,.0044,.003,ink,5);
  }
  beam([-.055,.892+sy,.041],[-.061,.854+sy,.030],.012,.006,c.hair,7);
  beam([.056,.883+sy,.031],[.059,.809+sy,-.003],.010,.006,c.hair,7);

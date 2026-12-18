@@ -74,3 +74,9 @@ yellow-green willow foliage dabs, and lower right subtly speckled charcoal
 leather. It has no objects, horizon, text, borders, or baked directional
 shadows. The live renderers map these materials to the meshes rather than
 displaying the image as a scene.
+
+### Face paint and portrait inspection
+At portrait scale the face uses softer lighting, finer surface normals,
+and local hand-placed features: warm cheek and lip glazes, cool eye sockets,
+asymmetric brows, eye catchlights and tiny freckles. In the character
+selector, choose Mara and press + for the portrait, or − to step back.

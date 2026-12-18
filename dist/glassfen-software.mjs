@@ -55,16 +55,16 @@ export function software(canvas,tiles) {
    if(mat===1){const freq=Math.sin(data[i]*4.7+data[i+2]*10.9)*.010; r=r*(.75-night*.20)+freq;g=g*(.81-night*.20)+freq;b=b*(.87-night*.12)+freq;}
    else if(mat!==4&&mat!==5){
     const n=[3,4,5].map(k=>(data[i+k]+data[i+11+k]+data[i+22+k])/3);
-    const light=Math.max(0,dot(n,sun)),l=.53+light*.61;
+    const light=Math.max(0,dot(n,sun)),l=mat===10?.73+light*.29:.53+light*.61;
     const lit=(f,rr=r,gg=g,bb=b)=>tint(rr*f*(1-.38*night)+.038+light*.055*(1-night),gg*f*(.99-.20*night)+.026+light*.018*(1-night),bb*f*(.83+.24*night)+.043);
     const vertexInk=({j,l})=>lit(l,data[i+j*11+6],data[i+j*11+7],data[i+j*11+8]);
     // Keep softness in the CPU fallback too. Only shade conspicuous faces to
     // avoid rebuilding thousands of transient gradients at planning zoom.
-    if(area>88&&(mat===0||mat===2||mat===3)){
-     const tone=j=>.61+Math.max(0,data[i+3+11*j]*sun[0]+data[i+4+11*j]*sun[1]+data[i+5+11*j]*sun[2])*.52;
+    if((area>88&&(mat===0||mat===2||mat===3))||(mat===10&&area>13)){
+     const tone=j=>(mat===10?.73:.61)+Math.max(0,data[i+3+11*j]*sun[0]+data[i+4+11*j]*sun[1]+data[i+5+11*j]*sun[2])*(mat===10?.29:.52);
      const order=[0,1,2].map(j=>({j,l:tone(j),t:(data[i+j*11+6]+data[i+j*11+7]+data[i+j*11+8])/3})).sort((a,b)=>(a.l*a.t)-(b.l*b.t));
      const first=order[0],last=order[2];
-     if(Math.abs(last.l*last.t-first.l*first.t)>.012){
+     if(Math.abs(last.l*last.t-first.l*first.t)>(mat===10?.0028:.012)){
       const a=first.j*2,c=last.j*2;
       gradient=[xy[a],xy[a+1],xy[c],xy[c+1],vertexInk(first),vertexInk(last)];
      }
@@ -83,7 +83,7 @@ export function software(canvas,tiles) {
    if(gradient){const [x,y,a,b,dark,light]=gradient;ink=context.createLinearGradient(x,y,a,b);ink.addColorStop(0,dark);ink.addColorStop(1,light);}
    context.fillStyle=ink;
    context.beginPath(); context.moveTo(xy[0],xy[1]);context.lineTo(xy[2],xy[3]);context.lineTo(xy[4],xy[5]);context.closePath();context.fill();
-   if(opacity===1&&mat!==4){context.strokeStyle=ink;context.stroke();}
+   if(opacity===1&&mat!==4){context.lineWidth=mat===10?.28:.60;context.strokeStyle=ink;context.stroke();}
    if(brush){
     context.save();context.clip();context.transform(...brush.transform);context.globalCompositeOperation=brush.mode;context.globalAlpha=brush.strength;
     context.fillStyle=brush.pattern;context.fillRect(...brush.bounds);context.restore();

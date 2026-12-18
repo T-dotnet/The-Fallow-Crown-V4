@@ -1,11 +1,16 @@
 import {add,clamp,lerp,location} from './glassfen-world.mjs';
 const easing=x=>{x=clamp(x);return x*x*(3-2*x);};
 const combat=new Set(['strike','lightning','frost','ember','lantern','beacon','jump','spit','charge','parry','dodge','counter','defeat']);
-export function lensPlan({s,fx,inspect,progress,zoom,cinema,reduce,aspect}){
+export function lensPlan({s,fx,inspect,portrait=false,progress,zoom,cinema,reduce,aspect}){
  const wide=[0,.57,.10], normalScale=zoom?.80:1;
  if(inspect){
   const u=inspect==='mara'?{at:s.at}:s.foes.find(v=>v.id===inspect);
-  if(u)return {target:add(location(u.at),[0,inspect==='thorn'?.33:.47,0]),zoom:aspect<1?.160:.193,pitch:4.7,yaw:.61,impact:0,push:1,view:'inspect'};
+  if(u){
+   const face=portrait&&(inspect==='mara'||inspect==='mire');
+   return {target:add(location(u.at),[0,face?(inspect==='mara'?.865:.69):inspect==='thorn'?.33:.47,0]),
+    zoom:face?(aspect<1?.065:.070):(aspect<1?.160:.193),pitch:face?2.65:4.7,
+    yaw:.61,impact:0,push:1,view:'inspect'};
+  }
  }
  const action=cinema&&fx&&combat.has(fx.kind)&&!reduce&&progress<1;
  if(!action)return {target:wide,zoom:normalScale,pitch:11.2,yaw:0,impact:0,push:0,view:'board'};

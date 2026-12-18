@@ -57,7 +57,7 @@ function nextAction(state){
 const categories={move:['move','jump'],attack:['strike','beacon'],magic:['lightning','frost','ember','lantern'],defend:defenses};
 const categoryOf=k=>Object.keys(categories).find(t=>categories[t].includes(k));
 let selected=null,order=null;
-let s=read(),mode=nextAction(s),tab=categoryOf(mode)||'move',notice=s.result==='win'?'The beacon is lit.':s.result?'Mara fell before reaching the beacon.':'',busy=false,zoom=false,fx=null,targets={},renderer,sequence=0,preview=null,inspect='',lastAction=null,unfreeze=null;
+let s=read(),mode=nextAction(s),tab=categoryOf(mode)||'move',notice=s.result==='win'?'The beacon is lit.':s.result?'Mara fell before reaching the beacon.':'',busy=false,zoom=false,fx=null,targets={},renderer,sequence=0,preview=null,inspect='',portrait=false,lastAction=null,unfreeze=null;
 const save=state=>{try{localStorage.setItem(saveKey,JSON.stringify({s:state}));}catch{}};
 const loc=id=>G.nodes[id]?.label??'Unknown';
 function announce(text){if($('status').textContent!==text)$('status').textContent=text;}
@@ -85,7 +85,8 @@ $('diorama').addEventListener('scene-fallback',fallback);
 $('left').onclick=()=>renderer?.turn(-.23);
 $('right').onclick=()=>renderer?.turn(.23);
 function focusOn(id){
- inspect=id; $('focus-unit').value=id;
+ inspect=id;portrait=false;$('focus-unit').value=id;$('field').dataset.portrait='false';
+ $('zoom').setAttribute('aria-pressed',String(!inspect&&zoom));$('zoom').setAttribute('aria-label',inspect?'Zoom in on the face':'Toggle map zoom');$('zoom').textContent=!inspect&&zoom?'−':'+';
  const u=id==='mara'?{at:s.at,name:'Mara Venn'}:s.foes.find(f=>f.id===id);
  $('field').classList.toggle('is-inspecting',Boolean(id&&u));
  $('focus-caption').hidden=!u;
@@ -93,10 +94,15 @@ function focusOn(id){
 }
 $('focus-unit').addEventListener('change',e=>focusOn(e.target.value));
 $('zoom').onclick=()=>{
- if(inspect){focusOn('');zoom=false;}else zoom=!zoom;
- $('zoom').setAttribute('aria-pressed',String(zoom));$('zoom').textContent=zoom?'−':'+';
+ if(inspect==='mara'||inspect==='mire'){
+  portrait=!portrait;$('field').dataset.portrait=String(portrait);
+  $('zoom').setAttribute('aria-pressed',String(portrait));
+  $('zoom').setAttribute('aria-label',portrait?'Return to the full character view':'Zoom in on the face');
+  $('zoom').textContent=portrait?'−':'+';
+ }else if(inspect){focusOn('');zoom=false;}
+ else{zoom=!zoom;$('zoom').setAttribute('aria-pressed',String(zoom));$('zoom').textContent=zoom?'−':'+';}
 };
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(unfreeze)unfreeze();else if(selected)cancelOrder(true);else if(inspect)focusOn('');}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(unfreeze)unfreeze();else if(selected)cancelOrder(true);else if(portrait)$('zoom').click();else if(inspect)focusOn('');}});
 function allTargets(key) {
  if(busy||s.result)return {};
  if(key==='move'||key==='jump')return Object.fromEntries(key==='move'?G.moves(s):G.jumpTargets(s));
@@ -337,7 +343,7 @@ let last=0;
 function frame(now){
  if(renderer&&now-last>31){
   const {phase,weather}=G.forecast(s);
-  renderer.render({s,phase,weather,targets,mode,fx,now,zoom,preview:preview??selected,order,inspect,cinema:$('cinema').checked||!!fx?.gallery,reduce:activeMedia.matches});last=now;
+  renderer.render({s,phase,weather,targets,mode,fx,now,zoom,preview:preview??selected,order,inspect,portrait,cinema:$('cinema').checked||!!fx?.gallery,reduce:activeMedia.matches});last=now;
  }
  requestAnimationFrame(frame);
 }

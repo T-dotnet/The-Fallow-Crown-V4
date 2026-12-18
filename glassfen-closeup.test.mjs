@@ -28,3 +28,10 @@ assert.notEqual(still.step(-1).z,running.step(-1).z);
 const mesh=new Mesh();paintMara(mesh,[0,0,0],.4,{time:1,phase:.44,inspect:true});
 assert.ok(mesh.data.length>15000&&mesh.data.every(Number.isFinite));
 console.log('Verified character mesh, board-to-action camera, reduced motion and defensive reactions.');
+
+{
+ const state=G.start();
+ const normal=lensPlan({s:state,inspect:'mara',progress:1,zoom:false,cinema:true,reduce:false,aspect:1.55});
+ const portrait=lensPlan({s:state,inspect:'mara',portrait:true,progress:1,zoom:false,cinema:true,reduce:false,aspect:1.55});
+ assert.ok(portrait.zoom<normal.zoom*.5&&portrait.target[1]>normal.target[1]);
+}

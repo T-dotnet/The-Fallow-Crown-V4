@@ -92,3 +92,7 @@
  .battle-dock #technique-groups button{min-height:44px}
  .battle-dock .dock-side .extras>summary{height:32px;min-height:32px;width:44px}
 }
+/* Portrait zoom is an uncluttered inspection, not a second battle layout. */
+.layout:has(.field[data-portrait=true]) .battle-dock{visibility:hidden;pointer-events:none}
+.field[data-portrait=true] .mission-hud{opacity:.55}
+.field[data-portrait=true] .tilt-focus{backdrop-filter:blur(4px)}
