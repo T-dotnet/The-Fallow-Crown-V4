@@ -1,6 +1,6 @@
 // Orthographic 3D with the same meshes and camera as WebGL. Canvas keeps the
 // scene playable on devices where GPU acceleration is disabled or restricted.
-import {brushAffine} from './glassfen-paint.mjs';
+import {brushAffine,groundTexturePeriod} from './glassfen-paint.mjs';
 import {dot,sub,unit,clamp} from './glassfen-world.mjs';
 
 export function software(canvas,tiles,faceAlbedo) {
@@ -33,14 +33,14 @@ export function software(canvas,tiles,faceAlbedo) {
    const area=Math.abs((xy[2]-xy[0])*(xy[5]-xy[1])-(xy[3]-xy[1])*(xy[4]-xy[0]));
    if(area<.12)continue;
    let r=data[i+6],g=data[i+7],b=data[i+8],mat=data[i+9],opacity=data[i+10],ink=null;
-   if((texture===true&&area>(sx>5?225:mat===2||mat===3?54:82)&&(mat===0||mat===1||mat===2||mat===3||mat===6))||(texture==='figure'&&area>39&&(mat===7||mat===8||mat===9))){
+   if((texture===true&&area>(mat===0?36:sx>5?185:mat===2||mat===3?54:82)&&(mat===0||mat===1||mat===2||mat===3||mat===6))||(texture==='figure'&&area>39&&(mat===7||mat===8||mat===9))){
     const [nx,ny,nz]=[3,4,5].map(k=>Math.abs(data[i+k]));
     const uv=[];
     for(let j=0;j<3;j++){
      const [x,y,z]=data.slice(i+j*11,i+j*11+3);
      if(mat===1)uv.push(x*31,z*92);
      else if(mat>=7)uv.push((nx>nz?z:x)*208,y*276);
-     else if(mat===0)uv.push(x*67,z*78);
+     else if(mat===0)uv.push(128*(x/groundTexturePeriod+.5),128*(z/groundTexturePeriod+.5));
      else if(mat===6)ny>.53?uv.push(x*173,z*98):uv.push((nz>nx?x:z)*192,y*95);
      else if(ny>.55)uv.push(x*(mat===2?95:123),z*(mat===2?146:123));
      else uv.push((nz>nx?x:z)*(mat===2?95:123),y*(mat===2?146:123));
@@ -49,7 +49,7 @@ export function software(canvas,tiles,faceAlbedo) {
     if(transform){
      const x=Math.min(uv[0],uv[2],uv[4]),y=Math.min(uv[1],uv[3],uv[5]);
      const w=Math.max(uv[0],uv[2],uv[4])-x,h=Math.max(uv[1],uv[3],uv[5])-y;
-     ink={strength:mat===1?.41:texture==='figure'?(mat===8?.77:.66):mat===3?.85:.78,mode:mat===1?'source-over':'overlay',pattern:patterns[mat===0?'earth':mat===1?'water':mat===3?'foliage':mat===6?'wood':mat===7?'cloth':mat===8?'steel':mat===9?'hide':'stone'],transform,bounds:[x-1,y-1,w+2,h+2]};
+     ink={strength:mat===1?.41:texture==='figure'?(mat===8?.77:.66):mat===3?.77:mat===0?.85:.78,mode:mat===1?'source-over':'overlay',pattern:patterns[mat===0?'earth':mat===1?'water':mat===3?'foliage':mat===6?'wood':mat===7?'cloth':mat===8?'steel':mat===9?'hide':'stone'],transform,bounds:[x-1,y-1,w+2,h+2]};
     }
    }
    if(mat===11&&faceAlbedo?.naturalWidth){

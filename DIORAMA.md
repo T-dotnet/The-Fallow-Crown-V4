@@ -122,3 +122,9 @@ leaves and slate steel, all edge-to-edge without perspective or baked lighting.
 Only the five environment cells are used. They are isolated, mirrored and
 sampled at twice the former working resolution. Character paint and the old
 atlas remain available; the old atlas is the environment fallback.
+
+**World-space groundwork:** The terrain mixes overlapping, feathered brush
+impressions into one battlefield-sized sheet. A sparse dry-brush coat restores
+small marks near the camera without repeating a grid. Willow crowns use
+layered drooping mesh sprays rather than round blobs. Nothing changes the
+traversable geometry, unit placement or cover computation.

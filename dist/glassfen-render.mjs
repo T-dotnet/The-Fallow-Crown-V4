@@ -1,7 +1,7 @@
 import {floatOrders} from './glassfen-hud.mjs';
 import {paintMara} from './glassfen-mara.mjs';
 import {lensPlan} from './glassfen-lens.mjs';
-import {paintTiles} from './glassfen-paint.mjs';
+import {groundPaint,groundTexturePeriod,paintTiles} from './glassfen-paint.mjs';
 import {software} from './glassfen-software.mjs';
 import {Mesh,createWorld,location,movePoint,color,shade,add,sub,cross,dot,unit,scale,lerp,clamp} from './glassfen-world.mjs';
 
@@ -55,7 +55,7 @@ void main(){
   float strata=sin(V.y*50.+grain(V*5.)*3.)*.06;
   vec3 n=abs(normal);
   vec2 stoneUV=n.y>.55?V.xz:vec2(n.z>n.x?V.x:V.z,V.y);
-  vec3 earth=texture2D(earthPaint,V.xz*vec2(.52,.61)).rgb;
+  vec3 earth=texture2D(earthPaint,V.xz/${groundTexturePeriod.toFixed(1)}+.5).rgb;
   vec3 rock=texture2D(stonePaint,stoneUV*vec2(.74,1.14)).rgb;
   vec2 woodUV=n.y>.53?vec2(V.x*1.35,V.z*.77):vec2((n.z>n.x?V.x:V.z)*1.5,V.y*.74);
   vec3 wood=texture2D(woodPaint,woodUV).rgb;
@@ -158,6 +158,7 @@ export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtla
  const gl=canvas.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:false});
  let cpu,uni,attrs,land,water,dynamic,put,draw;
  const tiles=paintTiles(document,atlas,finishes,styleAtlas,landscapeAtlas);
+ tiles.earth=groundPaint(document,tiles.earth);
  let staticV=[];
  if(!gl){cpu=software(canvas,tiles,faceAlbedo);if(!cpu)return null;}
  if(gl){

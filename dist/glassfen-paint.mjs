@@ -55,6 +55,53 @@ export function paintTiles(document,atlas,finishes,illustrated,landscape){
  return tiles;
 }
 
+// A unique painted ground sheet for this battlefield. Feathered overlapping
+// patches break the repeated mirror pattern without an extra texture sample
+// per fragment or a new download. Both renderers use the same world scale.
+export const groundTexturePeriod=15;
+export function groundPaint(document,pigment){
+ const out=document.createElement('canvas'),stamp=document.createElement('canvas');
+ const N=1024,R=256;
+ out.width=out.height=N; stamp.width=stamp.height=R;
+ const ctx=out.getContext('2d'),dab=stamp.getContext('2d'),rng=random(75141);
+ const colours=['#53714d','#5e7251','#7e7b55','#8e7c56','#426052','#8b8b65'];
+ ctx.fillStyle='#787961';ctx.fillRect(0,0,N,N);
+ for(let row=0;row<8;row++)for(let col=0;col<8;col++){
+  const cx=(col+.20+rng()*.60)*N/8,cy=(row+.2+rng()*.60)*N/8;
+  const point=Math.sin(cx*.016+cy*.005)+Math.cos(cy*.013-cx*.010);
+  dab.globalCompositeOperation='source-over';dab.clearRect(0,0,R,R);
+  const W=pigment.width,offsetX=(.06+rng()*.46)*W,offsetY=(.06+rng()*.46)*W;
+  const crop=W*(.33+rng()*.13);
+  dab.drawImage(pigment,offsetX,offsetY,crop,crop,0,0,R,R);
+  dab.globalCompositeOperation='source-atop';dab.globalAlpha=.16+.18*rng();
+  dab.fillStyle=colours[Math.max(0,Math.min(5,Math.floor(3+point*1.6)))];dab.fillRect(0,0,R,R);
+  dab.globalAlpha=1;dab.globalCompositeOperation='destination-in';
+  const fringe=dab.createRadialGradient(R/2,R/2,36,R/2,R/2,126);
+  fringe.addColorStop(0,'#000');fringe.addColorStop(.57,'rgba(0,0,0,.91)');fringe.addColorStop(1,'rgba(0,0,0,0)');
+  dab.fillStyle=fringe;dab.fillRect(0,0,R,R);
+  ctx.save();ctx.translate(cx,cy);ctx.rotate((rng()-.5)*1.62);
+  const w=170+rng()*110,h=155+rng()*78;
+  ctx.drawImage(stamp,-w/2,-h/2,w,h);ctx.restore();
+ }
+ // A dry second coat gives the broad brushwork crisp edges at inspection
+ // distance. Uneven patches, rather than uniform screen noise, preserve calm
+ // areas for the tactical markers.
+ const dry=['#4b5840','#68714a','#9a9562','#b9a875','#777d53'];
+ for(let i=0;i<2900;i++){
+  const x=rng()*N,y=rng()*N,v=.53+.24*Math.cos(x*.033-y*.008)+.20*Math.sin(y*.025+x*.011);
+  if(rng()>v)continue;
+  const length=2+rng()*9,width=.55+rng()*1.20;
+  const angle=.08+Math.sin(x*.018+y*.012)*.92+(rng()-.5)*.49;
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+  ctx.globalAlpha=.16+rng()*.24;ctx.fillStyle=dry[Math.floor(rng()*dry.length)];
+  ctx.beginPath();ctx.moveTo(-length*.57,width*.09);ctx.lineTo(-length*.13,-width*.79);
+  ctx.lineTo(length*.54,-width*.15);ctx.lineTo(length*.18,width*.61);ctx.fill();
+  ctx.restore();
+ }
+
+ return out;
+}
+
 // Solve the affine mapping from the world brush plane into the projected
 // triangle; zero area means this axis pair is edge-on and can be skipped.
 export function brushAffine(uv,xy){

@@ -396,6 +396,22 @@ export function createWorld(weather='Clear'){
    }
   }
  }
+ // Build broad, irregular foil-like sprays, with dark undersides and broken
+ // lit tips. Silhouette and paint agree rather than leaf print on round balls.
+ function leafSpray(core,angle,len,width,drop,ink,seed){
+   const dx=Math.cos(angle),dz=Math.sin(angle);
+   const p=(u,v,h)=>add(core,[dx*u-dz*v,h,dz*u+dx*v]);
+   const ridge=p(len*.31,0,len*.11),bend=p(len*.68,0,-drop*.41),tip=p(len,0,-drop);
+   const lo=p(len*.36,-width,-drop*.22),hi=p(len*.38,width*.66,-drop*.19);
+   const lo2=p(len*.72,-width*.49,-drop*.58),hi2=p(len*.65,width*.56,-drop*.47);
+   const light=shade(ink,1.08+hash(seed,1511)*.15),dark=shade(ink,.72+hash(seed,1512)*.14);
+   const normal=unit([.27,1,.20]);
+   const facet=(a,b,c,tone)=>m.tri(a,b,c,tone,3,1,[normal,normal,normal]);
+   facet(core,lo,ridge,dark);facet(core,ridge,hi,ink);
+   facet(lo,lo2,ridge,dark);facet(ridge,lo2,bend,ink);
+   facet(ridge,bend,hi,light);facet(bend,hi2,hi,ink);
+   facet(lo2,tip,bend,ink);facet(bend,tip,hi2,light);
+ }
  for(const [x,z,s] of trees){
   if(s>1){willow(x,z,s*1.17);continue;}
   const y=height(x,z)-.06,a=[x,y,z],b=[x+.14*s,y+.91*s,z+.07*s],c=[x-.10*s,y+1.44*s,z];
@@ -416,16 +432,13 @@ export function createWorld(weather='Clear'){
    const bend=add(lerp(j%2?b:c,top,.64),[0,.13*s,0]);
    m.beam(j%2?b:c,bend,.049*s,.030*s,wood,6,5);m.beam(bend,top,.035*s,.012*s,wood,6,5);
    const foliage=lerp(leaves[j%leaves.length],j%4===0?ochre:j%4===1?spruce:sage,.37);
-   m.smoothBlob(top,[.28*s,.38*s,.28*s],foliage,3,j+x,4);
-   for(let n=0;n<5;n++){
-    const dx=(hash(j,n+61)-.5)*.47*s,dz=(hash(j,n+72)-.5)*.43*s;
-    const p=add(top,[dx,.03*s,dz]),length=(.19+.45*hash(n,j+83))*s;
-    const t=add(p,[dx*.31,-length,dz*.32]);const col=shade(leaves[(j+n)%leaves.length],.81+.35*hash(j,n));
-    m.beam(p,t,.055*s,.004*s,col,3,4);
-    const root=add(lerp(p,t,.46),[.031*s,0,-.013*s]);
-    const leaf=.09*s;
-    m.tri(root,add(root,[leaf*.88,-leaf*.64,leaf*.35]),add(root,[leaf*.17,-leaf*1.8,-leaf*.36]),col,3);
-    m.tri(root,add(root,[-leaf*.69,-leaf*.53,-leaf*.19]),add(root,[-leaf*.16,-leaf*1.7,+leaf*.27]),shade(col,1.13),3);
+   for(let n=0;n<11;n++){
+    const theta=angle+(n-5)*.51+hash(j,n+61)*.50;
+    const spread=(.02+.14*hash(n,j+72))*s;
+    const base=add(top,[Math.cos(theta)*spread,(hash(j,n+88)-.5)*.33*s,Math.sin(theta)*spread]);
+    const length=(.17+.29*hash(n,j+81))*s;
+    const tone=lerp(foliage,leaves[(j+n)%leaves.length],.37);
+    leafSpray(base,theta,length,(.059+.052*hash(j,n+91))*s,(.09+.35*hash(n,j+95))*s,tone,j*11+n);
    }
   }
  }
