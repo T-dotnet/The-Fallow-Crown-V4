@@ -1,11 +1,13 @@
 // Orthographic 3D with the same meshes and camera as WebGL. Canvas keeps the
 // scene playable on devices where GPU acceleration is disabled or restricted.
+import {brushAffine} from './glassfen-paint.mjs';
 import {dot,sub,unit,clamp} from './glassfen-world.mjs';
 
-export function software(canvas) {
+export function software(canvas,tiles) {
  const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)return null;
  const layer=document.createElement('canvas'),painter=layer.getContext('2d',{alpha:true});
  const sun=unit([-3,4,2]);
+ const patterns=Object.fromEntries(Object.entries(tiles).map(([k,v])=>[k,painter.createPattern(v,'repeat')]));
  let stamp='', lastLand;
  const palette=new Map();
  function tint(r,g,b){
@@ -14,7 +16,7 @@ export function software(canvas) {
   if(!palette.has(k))palette.set(k,'rgb('+rgb.join(',')+')');
   return palette.get(k);
  }
- function fragments(data,{eye,right,up,forward,sx,sy},w,h,night,time) {
+ function fragments(data,{eye,right,up,forward,sx,sy},w,h,night,time,texture=false) {
   const values=[];
   for(let i=0;i<data.length;i+=33){
    const xy=[];let d=0,gradient=null;
@@ -26,12 +28,30 @@ export function software(canvas) {
    if((xy[0]<-2&&xy[2]<-2&&xy[4]<-2)||(xy[1]<-2&&xy[3]<-2&&xy[5]<-2)||(xy[0]>w+2&&xy[2]>w+2&&xy[4]>w+2)||(xy[1]>h+2&&xy[3]>h+2&&xy[5]>h+2))continue;
    const area=Math.abs((xy[2]-xy[0])*(xy[5]-xy[1])-(xy[3]-xy[1])*(xy[4]-xy[0]));
    if(area<.12)continue;
-   let r=data[i+6],g=data[i+7],b=data[i+8],mat=data[i+9],opacity=data[i+10];
+   let r=data[i+6],g=data[i+7],b=data[i+8],mat=data[i+9],opacity=data[i+10],ink=null;
+   if((texture===true&&area>(sx>5?147:57)&&(mat===0||mat===2||mat===6))||(texture==='figure'&&area>48&&mat===7)){
+    const [nx,ny,nz]=[3,4,5].map(k=>Math.abs(data[i+k]));
+    const uv=[];
+    for(let j=0;j<3;j++){
+     const [x,y,z]=data.slice(i+j*11,i+j*11+3);
+     if(mat===7)uv.push((nx>nz?z:x)*208,y*276);
+     else if(mat===0)uv.push(x*100,z*100);
+     else if(mat===6)uv.push(x*173,(z*.77+y*.54)*128);
+     else if(ny>.55)uv.push(x*117,z*117);
+     else uv.push((nz>nx?x:z)*117,y*117);
+    }
+    const transform=brushAffine(uv,xy);
+    if(transform){
+     const x=Math.min(uv[0],uv[2],uv[4]),y=Math.min(uv[1],uv[3],uv[5]);
+     const w=Math.max(uv[0],uv[2],uv[4])-x,h=Math.max(uv[1],uv[3],uv[5])-y;
+     ink={strength:texture==='figure'?.42:.78,pattern:patterns[mat===0?'earth':mat===6||mat===7?'wood':'stone'],transform,bounds:[x-1,y-1,w+2,h+2]};
+    }
+   }
    if(mat===1){const freq=Math.sin(data[i]*4.7+data[i+2]*10.9)*.010; r=r*(.75-night*.20)+freq;g=g*(.81-night*.20)+freq;b=b*(.87-night*.12)+freq;}
    else if(mat!==4&&mat!==5){
     const n=[3,4,5].map(k=>(data[i+k]+data[i+11+k]+data[i+22+k])/3);
-    const l=.61+Math.max(0,dot(n,sun))*.52;
-    const lit=(f,rr=r,gg=g,bb=b)=>tint(rr*f*(1-.38*night)+.04,gg*f*(.99-.20*night)+.025,bb*f*(.85+.22*night)+.04);
+    const light=Math.max(0,dot(n,sun)),l=.53+light*.61;
+    const lit=(f,rr=r,gg=g,bb=b)=>tint(rr*f*(1-.38*night)+.038+light*.055*(1-night),gg*f*(.99-.20*night)+.026+light*.018*(1-night),bb*f*(.83+.24*night)+.043);
     const vertexInk=({j,l})=>lit(l,data[i+j*11+6],data[i+j*11+7],data[i+j*11+8]);
     // Keep softness in the CPU fallback too. Only shade conspicuous faces to
     // avoid rebuilding thousands of transient gradients at planning zoom.
@@ -44,21 +64,25 @@ export function software(canvas) {
       gradient=[xy[a],xy[a+1],xy[c],xy[c+1],vertexInk(first),vertexInk(last)];
      }
     }
-    values.push({xy,d:d/3,fill:lit(l,(r+data[i+17]+data[i+28])/3,(g+data[i+18]+data[i+29])/3,(b+data[i+19]+data[i+30])/3),opacity,mat,gradient});continue;
+    values.push({xy,d:d/3,fill:lit(l,(r+data[i+17]+data[i+28])/3,(g+data[i+18]+data[i+29])/3,(b+data[i+19]+data[i+30])/3),opacity,mat,gradient,ink});continue;
    }
-   values.push({xy,d:d/3,fill:tint(r,g,b),opacity,mat,gradient});
+   values.push({xy,d:d/3,fill:tint(r,g,b),opacity,mat,gradient,ink});
   }
   return values;
  }
  function paint(context,list){
   context.lineWidth=.60;context.lineJoin='round';
   for(let i=0;i<list.length;i++){
-   const {xy,fill,opacity,mat,gradient}=list[i];context.globalAlpha=opacity;
+   const {xy,fill,opacity,mat,gradient,ink:brush}=list[i];context.globalAlpha=opacity;
    let ink=fill;
    if(gradient){const [x,y,a,b,dark,light]=gradient;ink=context.createLinearGradient(x,y,a,b);ink.addColorStop(0,dark);ink.addColorStop(1,light);}
    context.fillStyle=ink;
    context.beginPath(); context.moveTo(xy[0],xy[1]);context.lineTo(xy[2],xy[3]);context.lineTo(xy[4],xy[5]);context.closePath();context.fill();
    if(opacity===1&&mat!==4){context.strokeStyle=ink;context.stroke();}
+   if(brush){
+    context.save();context.clip();context.transform(...brush.transform);context.globalCompositeOperation='overlay';context.globalAlpha=brush.strength;
+    context.fillStyle=brush.pattern;context.fillRect(...brush.bounds);context.restore();
+   }
   }
   context.globalAlpha=1;
  }
@@ -69,11 +93,11 @@ export function software(canvas) {
    const view=[...basis.eye,basis.sx,basis.sy,night].map(x=>x.toFixed(2)).join('/');
    if(view!==stamp||lastLand!==land){
     stamp=view;lastLand=land;
-    const bg=[...fragments(land,basis,w,h,night,time),...fragments(water,basis,w,h,night,time)].sort((a,b)=>b.d-a.d);
+    const bg=[...fragments(land,basis,w,h,night,time,true),...fragments(water,basis,w,h,night,time)].sort((a,b)=>b.d-a.d);
     painter.setTransform(nw/w,0,0,nh/h,0,0);painter.clearRect(0,0,w,h);paint(painter,bg);
    }
    ctx.setTransform(nw/w,0,0,nh/h,0,0);ctx.clearRect(0,0,w,h);ctx.drawImage(layer,0,0,w,h);
-   paint(ctx,fragments(dynamic,basis,w,h,night,time).sort((a,b)=>b.d-a.d));
+   paint(ctx,fragments(dynamic,basis,w,h,night,time,basis.sx<3.6?'figure':false).sort((a,b)=>b.d-a.d));
   }
  };
 }

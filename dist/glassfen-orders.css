@@ -94,3 +94,15 @@
 .field[data-weather="Fog"]::before{opacity:.49;filter:blur(13px) saturate(.37)}
 .field:not([data-weather="Storm"]) .look{box-shadow:inset 0 0 105px 12px #29202e76}
 .field:not([data-weather="Storm"]){background:radial-gradient(ellipse at 32% 30%,#9a735c,#4c3f56 60%,#222f45)}
+
+/* Warm key light and cool fill, like a painted model lit from one side. */
+.field:not([data-weather="Storm"]){
+ background:radial-gradient(ellipse at 29% 27%,#ad805b,#514354 55%,#202c42 88%);
+}
+.field:not([data-weather="Storm"]) .grain{opacity:.23;mix-blend-mode:overlay}
+.field[data-weather="Storm"] .grain{opacity:.13}
+.field .tilt-focus{mask-image:linear-gradient(to bottom,#000 0%,#0007 9%,transparent 23%,transparent 74%,#000a 92%,#000 100%)}
+.field[data-shot="inspect"] .tilt-focus,.field[data-shot="action"] .tilt-focus{
+ mask-image:linear-gradient(to bottom,#000 0%,#0007 12%,transparent 32%,transparent 76%,#0009 94%,#000 100%);
+}
+.field:is(.is-inspecting,.is-cinematic) .map-key{visibility:hidden}

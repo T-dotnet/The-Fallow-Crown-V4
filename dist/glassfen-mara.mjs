@@ -47,11 +47,11 @@ export function paintMara(m,origin,yaw,options){
   const Z=z*.86-y*lean;
   return [cx+X*co+Z*si,cy+Y,cz-X*si+Z*co];
  };
- const panel=(vertices,colour,stroke=null)=>{
+ const panel=(vertices,colour,stroke=null,material=2)=>{
   const v=vertices.map(q=>P(...q)),cent=v.reduce((r,n)=>add(r,scale(n,1/v.length)),[0,0,0]);
   for(let i=0;i<v.length;i++){
     const j=(i+1)%v.length;
-    m.tri(cent,v[i],v[j],shade(colour,.89+.18*((i*3)%7)/6),2);
+    m.tri(cent,v[i],v[j],shade(colour,.89+.18*((i*3)%7)/6),material);
     if(stroke)m.beam(v[i],v[j],.0042,.0042,stroke,2,4);
   }
  };
@@ -109,8 +109,8 @@ export function paintMara(m,origin,yaw,options){
   const flutter=pose.cape*.33+pose.step(side).z*.37,f=side;
   const top=[f*.123,.450+y0,.075],mid=[f*.137,.317+y0,.090+flutter],
     inner=[f*.046,.230+y0,.116+flutter],edge=[f*.153,.240+y0,.085+flutter];
-  panel([[f*.036,.440+y0,.117],top,mid,edge,inner],c.fold);
-  panel([[f*.038,.420+y0,.119],[f*.098,.418+y0,.111],[f*.105,.256+y0,.095+flutter],inner],c.red);
+  panel([[f*.036,.440+y0,.117],top,mid,edge,inner],c.fold,null,7);
+  panel([[f*.038,.420+y0,.119],[f*.098,.418+y0,.111],[f*.105,.256+y0,.095+flutter],inner],c.red,null,7);
   beam(inner,edge,.003,.003,c.trim,4);
  }
  for(let i=0;i<3;i++){
@@ -129,7 +129,13 @@ export function paintMara(m,origin,yaw,options){
   const lift=pose.impact*.17,cA=[...capeHem[i]],cB=[...capeHem[i+1]];
   cA[1]+=lift;cB[1]+=lift;
   cA[2]-=lift;cB[2]-=lift;
-  panel([capeTop[i],capeTop[i+1],cB,cA],i%2?c.fold:c.red);
+  panel([capeTop[i],capeTop[i+1],cB,cA],i%2?c.fold:c.red,null,7);
+  for(let n=1;n<4;n++){
+   const h=n/4,lead=lerp(cA,cB,h),tail=lerp(capeTop[i],capeTop[i+1],h*.91);
+   const p=lerp(lead,tail,.063),q=lerp(lead,tail,.111);
+   p[2]-=.005;q[2]-=.005;
+   beam(p,q,.0019,.0019,c.gold,3);
+  }
   beam(cA,cB,.005,.005,c.trim,4);
  }
  beam([-.169,.692,.050],[-.051,.695,.155],.020,.011,c.red,6);

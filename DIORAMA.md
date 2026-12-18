@@ -35,3 +35,11 @@ review runs the rules on a copy to report reachable destinations, enemy
 damage, spell coverage, and the risk of shocking Mara. Cancel returns to
 planning without altering the saved encounter. The renderer shows the
 affected tiles on the diorama rather than relying on a text label alone.
+
+### Painted model finish
+Fine dabs follow world coordinates on the grass, weathered stone and
+boardwalk, so they hold their position as the camera moves. The same
+brush tiles feed WebGL mipmaps and the projected canvas terrain cache.
+Mara's cloth has a separate weave and sewn gold hem, rather than a
+flat paint fill. A warm grazing key against cool shadows gives the
+miniature an outdoor light source instead of evenly lit faces.

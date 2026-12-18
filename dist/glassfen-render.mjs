@@ -1,5 +1,6 @@
 import {paintMara} from './glassfen-mara.mjs';
 import {lensPlan} from './glassfen-lens.mjs';
+import {paintTiles} from './glassfen-paint.mjs';
 import {software} from './glassfen-software.mjs';
 import {Mesh,createWorld,location,movePoint,color,shade,add,sub,cross,dot,unit,scale,lerp,clamp} from './glassfen-world.mjs';
 
@@ -21,6 +22,7 @@ varying vec3 V,N,C;
 varying float M,A,D;
 uniform vec3 sun,ambient;
 uniform float time,night,storm,fog;
+uniform sampler2D earthPaint,stonePaint,woodPaint;
 float rnd(vec3 a){return fract(sin(dot(mod(a,137.0),vec3(12.9898,48.233,27.263)))*4375.344);}
 float grain(vec3 a){vec3 i=floor(a),t=fract(a);t=t*t*(3.-2.*t);return mix(mix(mix(rnd(i),rnd(i+vec3(1.,0.,0.)),t.x),mix(rnd(i+vec3(0.,1.,0.)),rnd(i+vec3(1.,1.,0.)),t.x),t.y),mix(mix(rnd(i+vec3(0.,0.,1.)),rnd(i+vec3(1.,0.,1.)),t.x),mix(rnd(i+vec3(0.,1.,1.)),rnd(i+vec3(1.,1.,1.)),t.x),t.y),t.z);}
 void main(){
@@ -40,11 +42,19 @@ void main(){
    shines*mix(vec3(.48,.30,.15)*(.5+lane),vec3(.27,.42,.49),night);
  }else if(M>3.5&&M<4.5){
   gl_FragColor=vec4(C,A);return;
- }else if(M>4.5){
+ }else if(M>4.5&&M<5.5){
   outc=C*(1.17+.18*sin(time*8.+V.y*26.));
  }else{
   float strata=sin(V.y*50.+grain(V*5.)*3.)*.06;
-  outc=C*light*(1.+rough*.36+fleck*.22+(M>1.5&&M<2.5?strata:0.));
+  vec3 n=abs(normal);
+  vec2 stoneUV=n.y>.55?V.xz:vec2(n.z>n.x?V.x:V.z,V.y);
+  float dry=texture2D(earthPaint,V.xz*.78).r-.5;
+  float mineral=texture2D(stonePaint,stoneUV*.92).r-.5;
+  float timber=texture2D(woodPaint,vec2(V.x*1.35,V.z*.77+V.y*.54)).r-.5;
+  float brush=M<.5?dry*.95:(M>1.5&&M<2.5?mineral*.73+strata:(M>6.5?(texture2D(woodPaint,stoneUV*vec2(1.63,2.16)).r-.5)*.51:(M>5.5?timber*.86:0.)));
+  outc=C*light*(1.+rough*.30+fleck*.17+brush);
+  if(M<.5||M>1.5&&M<3.5)outc+=vec3(.055,.016,-.025)*sunlit*(1.-night);
+
   outc=mix(outc,outc*vec3(.62,.79,1.13),night*.79);
   outc+=vec3(.11,.065,.028)*sunlit*(1.-night);
  }
@@ -127,13 +137,21 @@ const fav=[color('d8f6ab'),color('ffd579'),color('a5dcf2'),color('ff8d4a')];
 export function createRenderer(canvas,labels){
  const gl=canvas.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:false});
  let cpu,uni,attrs,land,water,dynamic,put,draw;
+ const tiles=paintTiles(document);
  let staticV=[];
- if(!gl){cpu=software(canvas);if(!cpu)return null;}
+ if(!gl){cpu=software(canvas,tiles);if(!cpu)return null;}
  if(gl){
  const compile=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
  const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
+ for(const [i,[name,tile]] of Object.entries(tiles).entries()){
+  const texture=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tile);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);gl.uniform1i(gl.getUniformLocation(program,name+'Paint'),i);
+ }
  uni=Object.fromEntries(['eye','right','up','forward','screen','sun','ambient','time','night','storm','fog'].map(k=>[k,gl.getUniformLocation(program,k)]));
  attrs=Object.fromEntries(['p','n','c','mat','a'].map(k=>[k,gl.getAttribLocation(program,k)]));
  land=gl.createBuffer();water=gl.createBuffer();dynamic=gl.createBuffer();

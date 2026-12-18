@@ -197,7 +197,7 @@ export function createWorld(weather='Clear'){
  }
  for(let i=0;i<24;i++){
   const x=mix(-3.95,3.95,(i+.5)/24),z=1.68+Math.sin(i*.48)*.055;
-  m.box([x,boardY-.064,z],[.32,.128,.86+.13*hash(i,8)],shade(wood,1.05+.47*hash(i,5)),2,(hash(i,4)-.5)*.11);
+  m.box([x,boardY-.064,z],[.32,.128,.86+.13*hash(i,8)],shade(wood,1.05+.36*hash(i,5)),6,(hash(i,4)-.5)*.11);
   if(i%4===0)for(const dz of [-.49,.49]){
     m.beam([x,-.21,z+dz],[x,boardY+.25,z+dz],.063,.052,wood,2,5);
     m.beam([x,boardY+.136,z+dz],[x,boardY+.175,z+dz],.067,.067,sand,2,6);
