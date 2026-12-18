@@ -1,3 +1,4 @@
+import {floatOrders} from './glassfen-hud.mjs';
 import {paintMara} from './glassfen-mara.mjs';
 import {lensPlan} from './glassfen-lens.mjs';
 import {paintTiles} from './glassfen-paint.mjs';
@@ -166,6 +167,7 @@ export function createRenderer(canvas,labels){
  };
  gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
  }
+ let shownHUD=null;
  let w=1,h=1,yaw=-.14,goalYaw=yaw,distance=1,goalDistance=1,focus=[0,.58,.04],basis,projected=new Map(),waterCount=0,waterV=[],lastSky='',night=0,fog=0,pitch=11.2,broken=false;
  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();broken=true;canvas.dispatchEvent(new Event('scene-fallback'));});
  function render({s,weather,phase,targets,mode,fx,now,zoom,preview,order,inspect,cinema,reduce}){
@@ -255,7 +257,20 @@ export function createRenderer(canvas,labels){
    const caster=fx?.actor===u.id,move=fx?.path&&caster&&progress<1,
     hit=(fx?.hits?.includes(u.id)||fx?.to===u.at&&u.id==='mara')&&progress<1;
    let p=move?movePoint(fx.path,progress):location(u.at);
-   if(u.id==='mara') mesh.disk(add(p,[0,.018,0]),.145,fav[0],4,.92,.19);
+   if(u.id==='mara'){
+    mesh.disk(add(p,[0,.018,0]),.145,fav[0],4,.92,.19);
+    if(!fx&&!isTaking){
+     const [x,y]=screenPoint(add(p,[0,.30,0]));
+     // Rounding suppresses sub-pixel writes during a settled camera frame.
+     const next=floatOrders({x,y,w,h,panelWidth:296,panelHeight:285});
+     const left=Math.round(next.left),top=Math.round(next.top);
+     const anchor=left+'/'+top+'/'+next.side;
+     if(anchor!==shownHUD){
+      const layout=frame.parentElement;layout.style.setProperty('--mara-hud-x',left+'px');layout.style.setProperty('--mara-hud-y',top+'px');
+      layout.dataset.hudSide=next.side;shownHUD=anchor;
+     }
+    }
+   }
    for(let k=0;k<3;k++)mesh.disk(add(p,[.035*k,.014+.003*k,.027*k]),(u.sprite==='thornback'?.37:.25)-k*.037,color('171a19'),4,.16+k*.036);
    if(move&&fx.kind==='jump'&&!reduce)p=add(p,[0,Math.sin(progress*Math.PI)*.82,0]);
    const path=fx?.path;if(move&&path.length>1){

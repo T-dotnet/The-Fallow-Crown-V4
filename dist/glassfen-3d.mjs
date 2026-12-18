@@ -106,6 +106,7 @@ function selectOrder(id,keyboard=false){
  if(!Object.hasOwn(targets,id)||busy||s.result)return;
  selected=id;preview=null;updateOrder();
  if(order){
+  if($('orders-body').hidden)$('orders-toggle').click();
   $('target-list').open=false;
   setText('order-announcement',[order.title,order.note,order.warning].filter(Boolean).join('. '));
   if(keyboard)$('order-confirm').focus();
@@ -192,6 +193,11 @@ function update(){
  if(s.result)$('end').textContent='Play again';
  else if($('end').textContent.trim()!=='End turn →')$('end').replaceChildren('End turn ',Object.assign(document.createElement('span'),{textContent:'→'}));
 }
+$('orders-toggle').addEventListener('click',()=>{
+ const open=$('orders-body').hidden;
+ $('orders-body').hidden=!open;$('orders-toggle').setAttribute('aria-expanded',String(open));
+ setText('orders-toggle-symbol',open?'−':'+');
+});
 function audio(key){if(!$('sound').checked||!effects[key])return;const a=effects[key];a.currentTime=0;a.play().catch(()=>{});}
 function clearAction(){$('field').classList.remove('is-cinematic');$('action-caption').hidden=true;}
 function visual(event,actor,duration=timings[event.kind]||310){

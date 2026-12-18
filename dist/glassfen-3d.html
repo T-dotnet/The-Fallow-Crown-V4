@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Glassfen Diorama · The Fallow Crown</title><link rel="stylesheet" href="glassfen-3d.css"><link rel="stylesheet" href="glassfen-orders.css"><script type="module" src="glassfen-3d.mjs"></script></head>
+<title>Glassfen Diorama · The Fallow Crown</title><link rel="stylesheet" href="glassfen-3d.css"><link rel="stylesheet" href="glassfen-orders.css"><link rel="stylesheet" href="glassfen-floating.css"><script type="module" src="glassfen-3d.mjs"></script></head>
 <body><main>
 <header class="top"><div class="brand"><svg viewBox="0 0 34 36" aria-hidden="true"><path d="M17 3 21 15 31 11 25 25 9 25 3 11 13 15Z M10 30h14" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>The Fallow Crown</span></div><div class="top-scene"><span>Chapter I</span><strong>Glassfen</strong></div><a href="glassfen.html">Original Glassfen</a></header>
 <section class="layout" aria-label="Glassfen battle">
@@ -17,11 +17,13 @@
  <p class="fallback" id="fallback" hidden>3D isn’t available in this browser. You can still play using the location buttons.</p>
  </div>
  <aside class="battle-dock" aria-label="Battle commands">
+ <button type="button" class="orders-toggle" id="orders-toggle" aria-expanded="true" aria-controls="orders-body"><span>Orders</span><span id="orders-toggle-symbol" aria-hidden="true">−</span></button>
+ <div id="orders-body">
  <div class="turn-banner" id="turn-banner"><span class="turn-glyph" aria-hidden="true">◆</span><strong id="owner" role="status"></strong><span id="turn-guide"></span></div>
  <div class="selected-unit"><div class="hero"><div class="unit-mark" aria-hidden="true"><svg viewBox="0 0 42 46"><path d="M21 2 39 12v22L21 44 3 34V12Z M21 9 23 19l9-3-5 12H15l-5-12 9 3Z M16 33h10"/></svg></div><div class="unit-stats"><span class="overline">Warden</span><h3>Mara Venn</h3><span id="health"></span><meter id="meter" aria-label="Mara's health" min="0" max="35"></meter></div></div>
  <div class="resources" id="resources" aria-label="Turn resources"></div></div>
  <div class="command-center">
-  <div class="command-label">Orders</div>
+
   <div class="command-tabs" role="group" aria-label="Command categories">
    <button type="button" data-tab="move" aria-pressed="true" aria-controls="movement">Move</button>
    <button type="button" data-tab="attack" aria-pressed="false" aria-controls="attack">Attack</button>
@@ -47,6 +49,7 @@
  <button id="replay-action" type="button" class="replay-action" hidden>Replay last action</button>
  <details class="combat-gallery" id="combat-gallery"><summary>Combat gallery</summary><p>Preview the animation. This does not change your mission.</p><label class="hold-frame"><input id="hold-frame" type="checkbox"> Hold the impact frame</label><div id="gallery-actions"></div></details>
  <details class="mission-settings"><summary>Mission settings</summary><label><input id="cinema" type="checkbox" checked> Cinematic action camera</label><label><input id="sound" type="checkbox"> Sound effects</label><button id="fresh">Restart mission</button></details></div>
+ </div>
  </aside>
 </section>
 </main></body></html>
