@@ -282,7 +282,49 @@ export function createWorld(weather='Clear'){
   m.smoothBlob([x,h-.05,z],[v,.32+.43*hash(i,55),v*.88],shade(i%3===0?stone:wall,.94+.24*hash(i,56)),2,i,5);
   if(i%3===0 && h>.35)m.rock([x-.056,h+.09,z+.075],[v*.65,.082,v*.37],moss,3,i+79);
  }
+ // The old ferryman's willow is the silhouette of the map. Carve a bent
+ // trunk with visible forked boughs and fine hanging leaves rather than spheres.
+ function willow(x,z,size){
+  const y=height(x,z)-.06;
+  const w=(dx,dy,dz)=>[x+dx*size,y+dy*size,z+dz*size];
+  const bark=color('655142'),woodlight=color('9d7657');
+  const trunk=[w(0,0,0),w(-.19,.47,.02),w(-.27,.91,-.07),w(-.03,1.31,-.15),w(.23,1.55,-.24)];
+  const thick=[.25,.21,.17,.13,.081];
+  for(let i=1;i<trunk.length;i++)m.beam(trunk[i-1],trunk[i],thick[i-1]*size,thick[i]*size,bark,2,12);
+  for(let j=0;j<10;j++){
+   const a=j/10*Math.PI*2,r=(.56+.39*hash(j,801))*size;
+   const ex=x+Math.cos(a)*r,ez=z+Math.sin(a)*r;
+   const root=[ex,height(ex,ez)-.015,ez],pivot=lerp(trunk[0],root,.46);
+   pivot[1]=Math.max(pivot[1],height(pivot[0],pivot[2])+.055);
+   m.beam(add(trunk[0],[0,.19*size,0]),pivot,.11*size,.058*size,bark,2,7);
+   m.beam(pivot,root,.055*size,.009*size,shade(bark,1.09),2,7);
+  }
+  for(let k=0;k<8;k++){
+   const a=k/8*6.28,spread=.56+.47*hash(k,841);
+   const elbow=w(Math.cos(a)*spread*.69,1.50+.33*hash(k,842),Math.sin(a)*spread*.56);
+   const tip=w(Math.cos(a)*spread*1.35,1.68+.46*hash(k,844),Math.sin(a)*spread*.88);
+   const hub=trunk[k%3===0?2:3];
+   m.beam(hub,elbow,.089*size,.048*size,bark,2,8);
+   m.beam(elbow,tip,.05*size,.012*size,woodlight,2,7);
+   for(let j=0;j<8;j++){
+    const a0=(j*.78+.23*k),p=lerp(elbow,tip,.18+j*.108);
+    p[0]+=Math.cos(a0)*.18*size;p[2]+=Math.sin(a0)*.19*size;
+    const length=(.30+.68*hash(k,j+901))*size,offset=Math.cos(a0)*length*.16;
+    const m1=add(p,[offset*.41,-length*.36,length*.075]),e=add(p,[offset,-length,length*.14]);
+    const ink=shade(leaves[(k+j)%leaves.length],1.05+.24*hash(j,k+912));
+    m.beam(p,m1,.009*size,.006*size,ink,3,4);m.beam(m1,e,.006*size,.0025*size,ink,3,4);
+    for(let n=0;n<7;n++){
+     const t=(n+.2)/7,base=t<.36?lerp(p,m1,t/.36):lerp(m1,e,(t-.36)/.64);
+     const side=n%2?1:-1,l=(.055+.064*hash(j+n,k+943))*size*(1-t*.57);
+     const dx=Math.cos(a0+n*.33)*side*l,dz=Math.sin(a0+n*.33)*side*l;
+     const a1=add(base,[dx*.74,-l*.39,dz*.43]),b1=add(base,[dx,-l*1.01,dz]),c1=add(base,[dx*.31,-l*.75,dz*.87]);
+     m.quad(base,a1,b1,c1,shade(ink,.89+.18*hash(n,j)),3);
+    }
+   }
+  }
+ }
  for(const [x,z,s] of trees){
+  if(s>1){willow(x,z,s*1.17);continue;}
   const y=height(x,z)-.06,a=[x,y,z],b=[x+.14*s,y+.91*s,z+.07*s],c=[x-.10*s,y+1.44*s,z];
   m.beam(a,b,.13*s,.088*s,wood,2,9);m.beam(b,c,.088*s,.044*s,wood,2,8);
   for(let j=0;j<8;j++){

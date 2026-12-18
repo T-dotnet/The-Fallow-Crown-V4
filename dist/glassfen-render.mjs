@@ -150,7 +150,7 @@ export function createRenderer(canvas,labels){
  }
  let w=1,h=1,yaw=-.14,goalYaw=yaw,distance=1,goalDistance=1,focus=[0,.58,.04],basis,projected=new Map(),waterCount=0,waterV=[],lastSky='',night=0,fog=0,pitch=11.2,broken=false;
  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();broken=true;canvas.dispatchEvent(new Event('scene-fallback'));});
- function render({s,weather,phase,targets,mode,fx,now,zoom,preview,inspect,cinema,reduce}){
+ function render({s,weather,phase,targets,mode,fx,now,zoom,preview,order,inspect,cinema,reduce}){
   if(broken)return;
   const cw=canvas.clientWidth,ch=canvas.clientHeight;if(cw<2||ch<2)return;
   const dpr=Math.min(devicePixelRatio,1.75);
@@ -196,6 +196,14 @@ export function createRenderer(canvas,labels){
       mesh.disk(at,.035,fav[0],4,.74);
      }
     }
+   }
+  }
+  if(order&&!inspect&&!fx&&mode!=='move'&&mode!=='jump'){
+   const affected=mode==='frost'?fav[2]:fav[1];
+   for(const id of order.tiles){
+    const [x,y,z]=location(id),height=weather==='Storm'&&id.startsWith('plank')?Math.max(.56,y):y;
+    mesh.disk([x,height+.09,z],.325,affected,4,.28);
+    mesh.disk([x,height+.095,z],.320,affected,4,.86,.349);
    }
   }
   for(const [id,p] of Object.entries(inspect?{}:targets)){

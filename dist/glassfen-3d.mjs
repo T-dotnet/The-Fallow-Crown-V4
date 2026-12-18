@@ -1,5 +1,6 @@
 import {arm,defenses,react} from './glassfen-reactions.mjs';
 import * as G from './glassfen-engine.mjs';
+import {forecastOrder} from './glassfen-orders.mjs';
 import {createRenderer} from './glassfen-render.mjs';
 
 const $=id=>document.getElementById(id);
@@ -7,7 +8,7 @@ const saveKey='fallow-crown:glassfen:3d:v1';
 const activeMedia=matchMedia('(prefers-reduced-motion: reduce)');
 const captions={move:'Move',jump:'Leap',strike:'Strike',lightning:'Lightning',frost:'Frost',ember:'Ember',lantern:'Lantern',beacon:'Light beacon',parry:'Parry',dodge:'Dodge',counter:'Counter'};
 const hints={
- move:'Select a mint marker to move.',jump:'Leap from floodwater or the ridge to a dry landing.',
+ move:'Select a mint marker to preview the route.',jump:'Leap from floodwater or the ridge to a dry landing.',
  strike:'Pick an adjacent enemy.',lightning:'Choose an enemy or floodwater. Connected water can shock Mara too.',
  frost:'Freeze a flooded tile and its flooded neighbours for two turns.',
  ember:'Choose dry reeds. Fire cannot catch in a storm.',lantern:'Light Mara’s lantern. It makes her easier to spot.',
@@ -44,6 +45,7 @@ function nextAction(state){
 }
 const categories={move:['move','jump'],attack:['strike','beacon'],magic:['lightning','frost','ember','lantern'],defend:defenses};
 const categoryOf=k=>Object.keys(categories).find(t=>categories[t].includes(k));
+let selected=null,order=null;
 let s=read(),mode=nextAction(s),tab=categoryOf(mode)||'move',notice=s.result==='win'?'The beacon is lit.':s.result?'Mara fell before reaching the beacon.':'',busy=false,zoom=false,fx=null,targets={},renderer,sequence=0,preview=null,inspect='',lastAction=null,unfreeze=null;
 const save=state=>{try{localStorage.setItem(saveKey,JSON.stringify({s:state}));}catch{}};
 const loc=id=>G.nodes[id]?.label??'Unknown';
@@ -76,7 +78,7 @@ $('zoom').onclick=()=>{
  if(inspect){focusOn('');zoom=false;}else zoom=!zoom;
  $('zoom').setAttribute('aria-pressed',String(zoom));$('zoom').textContent=zoom?'−':'+';
 };
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(unfreeze)unfreeze();else if(inspect)focusOn('');}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(unfreeze)unfreeze();else if(selected)cancelOrder(true);else if(inspect)focusOn('');}});
 function allTargets(key) {
  if(busy||s.result)return {};
  if(key==='move'||key==='jump')return Object.fromEntries(key==='move'?G.moves(s):G.jumpTargets(s));
@@ -87,10 +89,39 @@ function button(label,attr,onClick){
  for(const [k,v] of Object.entries(attr))b.setAttribute(k,v);
  b.addEventListener('click',onClick);return b;
 }
+function updateOrder(){
+ const candidate=selected&&Object.hasOwn(targets,selected)?forecastOrder(s,mode,selected):null;
+ if(!candidate)selected=null;
+ order=candidate;
+ $('order-review').dataset.selected=String(!!order);
+ $('order-buttons').hidden=!order;$('order-warning').hidden=!order?.warning;
+ setText('order-warning',order?.warning??'');
+ setText('order-kicker',order?(captions[mode]+' preview'):'Target preview');
+ setText('order-name',order?.title??(busy?'Action in progress':s.result?'Mission ended':mode==='move'||mode==='jump'?'Choose a destination':mode?'Choose a target':tab==='defend'?'Choose a reaction':'Choose an order'));
+ setText('order-note',order?.note??(busy?'':s.result?'Play again to start a new mission.':Object.keys(targets).length?'Select a map marker or use the list.':tab==='defend'&&!s.acted?'Defensive reactions trigger on the enemy turn.':''));
+ setText('order-confirm',order?'Confirm '+captions[mode].toLowerCase():'Confirm');
+ for(const b of $('targets').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.location===selected));
+}
+function selectOrder(id,keyboard=false){
+ if(!Object.hasOwn(targets,id)||busy||s.result)return;
+ selected=id;preview=null;updateOrder();
+ if(order){
+  $('target-list').open=false;
+  setText('order-announcement',[order.title,order.note,order.warning].filter(Boolean).join('. '));
+  if(keyboard)$('order-confirm').focus();
+ }
+}
+function cancelOrder(focus=false){
+ if(!selected)return;
+ selected=null;preview=null;updateOrder();setText('order-announcement','Order cancelled.');
+ if(focus&&!$('target-list').hidden)$('target-count').focus({preventScroll:true});
+}
+$('order-clear').onclick=()=>cancelOrder(true);
+$('order-confirm').onclick=()=>{if(selected)use(selected);};
 function switchTab(key){
  const choice=categories[key];
  if(!choice)return;
- tab=key;notice='';
+ selected=null;tab=key;notice='';
  if(!choice.includes(mode)){
   mode=key==='defend'?'':choice.find(k=>Object.keys(allTargets(k)).length)||'';
  }
@@ -129,7 +160,7 @@ function update(){
     notice=k==='parry'?'Parry blocks the next melee attack.':k==='dodge'?'Dodge evades the next direct attack and sidesteps if there’s space.':'Counter trades reduced damage for an immediate retaliation.';
     mode=nextAction(s);save(s);update();return;
    }
-   notice='';mode=k;update();
+   selected=null;notice='';mode=k;update();
   });
   b.prepend(icon(k));
   if(k in s.charge){const tip=document.createElement('small');tip.textContent=s.charge[k]+' left';b.append(tip);}
@@ -141,7 +172,7 @@ function update(){
  }
  for(const button of document.querySelectorAll('[data-tab]'))button.setAttribute('aria-pressed',String(tab===button.dataset.tab));
  const locationButtons=Object.keys(targets).map(id=>{
-  const b=button(loc(id)+(G.foeAt(s,id)?' · '+G.foeAt(s,id).name:''),{'data-location':id},()=>use(id));
+  const b=button(loc(id)+(G.foeAt(s,id)?' · '+G.foeAt(s,id).name:''),{'data-location':id},()=>selectOrder(id,true));
   b.addEventListener('focus',()=>{preview=id;});b.addEventListener('blur',()=>{if(preview===id)preview=null;});
   b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')preview=id;});
   b.addEventListener('pointerleave',()=>{if(preview===id&&document.activeElement!==b)preview=null;});
@@ -153,6 +184,7 @@ function update(){
  if(!locationButtons.length)$('target-list').open=false;
  if(prev)buttons.find(x=>x.dataset.command===prev&&!x.disabled)?.focus({preventScroll:true});
  if(prevTarget)locationButtons.find(x=>x.dataset.location===prevTarget)?.focus({preventScroll:true});
+ updateOrder();
  $('end').disabled=busy;
  for(const demo of $('gallery-actions').querySelectorAll('button'))demo.disabled=busy;
  $('replay-action').hidden=!lastAction;
@@ -185,7 +217,7 @@ function visual(event,actor,duration=timings[event.kind]||310){
 }
 async function use(id){
  if(!Object.hasOwn(targets,id)||busy||s.result)return;
- const castFrom=s.at,e=G.act(s,mode,id);if(!e)return;const ticket=++sequence;
+ const castFrom=s.at,e=G.act(s,mode,id);if(!e)return;selected=null;const ticket=++sequence;
  if(e.kind!=='move'){
    e.from=castFrom;e.at??=e.path?.at(-1)??id;
    e.defeated=s.foes.filter(u=>u.hp===0&&e.hits?.includes(u.id)).map(u=>u.id);
@@ -201,6 +233,7 @@ async function use(id){
 }
 async function end(){
  if(busy)return;if(s.result){restart();return;}
+ selected=null;
  if(inspect)focusOn('');
  const ticket=++sequence;
  const old=G.forecast(s).weather,next=structuredClone(s),events=G.end(next,{frames:true,react});
@@ -271,7 +304,7 @@ $('diorama').addEventListener('pointerup',e=>{
  const [x,y]=down;down=null;
  const dx=e.clientX-x,dy=e.clientY-y;
  if(Math.hypot(dx,dy)>10){if(Math.abs(dx)>Math.abs(dy)*1.5) renderer?.turn(clampDrag(dx));return;}
- const b=e.currentTarget.getBoundingClientRect(),at=renderer?.pick(e.clientX-b.left,e.clientY-b.top);if(at)use(at);
+ const b=e.currentTarget.getBoundingClientRect(),at=renderer?.pick(e.clientX-b.left,e.clientY-b.top);if(at)selectOrder(at);
 });
 $('diorama').addEventListener('pointermove',e=>{
  if(e.pointerType!=='mouse'||!renderer||down)return;
@@ -283,7 +316,7 @@ let last=0;
 function frame(now){
  if(renderer&&now-last>31){
   const {phase,weather}=G.forecast(s);
-  renderer.render({s,phase,weather,targets,mode,fx,now,zoom,preview,inspect,cinema:$('cinema').checked||!!fx?.gallery,reduce:activeMedia.matches});last=now;
+  renderer.render({s,phase,weather,targets,mode,fx,now,zoom,preview:preview??selected,order,inspect,cinema:$('cinema').checked||!!fx?.gallery,reduce:activeMedia.matches});last=now;
  }
  requestAnimationFrame(frame);
 }

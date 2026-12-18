@@ -27,3 +27,11 @@ Hand-cut fieldstone treads replace standard boxes. Longer curved reeds gather
 around slow shallows, where fractured reflections and small lily pads break up
 the water. Bark lines, willow sprays, and vertex pigment keep detail visible
 during the close camera without baking a flat image over the game board.
+
+### War table interface
+A lapis-and-copper UI uses one board action, one review, and explicit
+confirmation. Selecting a location never spends a turn or a charge. The
+review runs the rules on a copy to report reachable destinations, enemy
+damage, spell coverage, and the risk of shocking Mara. Cancel returns to
+planning without altering the saved encounter. The renderer shows the
+affected tiles on the diorama rather than relying on a text label alone.
