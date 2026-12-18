@@ -275,3 +275,60 @@
  .battle-dock{gap:8px}.dock-side .end{font-size:.75rem}
  .target-list summary{min-height:44px}
 }
+
+/* Turn ownership belongs between the scene and controls, not in the weather card. */
+.field .turn-banner{position:absolute;z-index:3;left:50%;bottom:138px;transform:translateX(-50%);white-space:nowrap;
+ display:flex;align-items:center;gap:10px;padding:8px 16px;color:#f6ebd0;border-top:1px solid #e3c18c7f;
+ background:linear-gradient(90deg,transparent 0%,#1d2929ed 14%,#1d2929ed 86%,transparent 100%);text-shadow:0 1px 5px #111719}
+.turn-banner strong{font:700 .93rem Georgia,serif;letter-spacing:.045em}
+.turn-banner .turn-glyph{color:#c6dfa0;font-size:.57rem}
+.turn-banner #turn-guide{font-size:.72rem;color:#deccb0}
+.field[data-turn="enemy"] .turn-banner{background:linear-gradient(90deg,transparent,#392722f0 15%,#392722f0 85%,transparent)}
+.field[data-turn="enemy"] .turn-glyph{color:#fdab83}
+.field .action-caption{position:absolute;z-index:3;left:clamp(16px,5vw,81px);bottom:181px;max-width:min(63%,340px);
+ display:grid;gap:3px;padding:8px 21px 8px 10px;border-left:1px solid #eed39db0;
+ background:linear-gradient(90deg,#172027ee,transparent);text-shadow:0 1px 6px #10141a;pointer-events:none}
+.action-caption[hidden]{display:none}
+.action-caption span{color:#f3d09d;font-size:.66rem;font-weight:750;letter-spacing:.13em;text-transform:uppercase}
+.action-caption strong{color:#fff3dc;font:clamp(1.45rem,3.8vw,3rem)/1 Georgia,serif}
+.action-caption small{font-size:.75rem;color:#fff4e0}
+.action-caption small:empty{display:none}
+.is-cinematic .turn-banner{visibility:hidden}
+.mission-hud .order-head{padding-bottom:3px}
+.command-tabs button{font-size:.83rem}
+.command-center .commands button{font-size:.81rem}
+.command-center .status{font-size:.81rem}
+.command-center .commands button[aria-pressed="true"]::after{content:' •';color:#bddb94}
+.dock-side .end:enabled{box-shadow:inset 0 0 0 1px #ffedc999,0 2px 6px #111820}
+.dock-side .end:focus-visible{outline-offset:3px}
+@media(min-width:851px){
+ .battle-dock .command-tabs button,.battle-dock .command-center .commands button{min-height:37px}
+ .field .camera,.field .map-key{bottom:171px}
+}
+@media(max-width:850px){
+ .field .turn-banner{bottom:0;padding:5px 11px;gap:6px;max-width:96%}
+ .turn-banner strong{font-size:.79rem}.turn-banner #turn-guide{font-size:.64rem}
+ .field .action-caption{bottom:61px}
+ .field .camera,.field .map-key{bottom:34px}
+ .field .focus-caption{bottom:79px}
+ .command-tabs button{font-size:.66rem}.command-center .commands button,.command-center .status{font-size:.75rem}
+}
+.battle-dock .turn-banner{display:flex;align-items:center;justify-content:center;gap:10px;white-space:nowrap;
+ padding:7px 17px;color:#f6ebd0;border-top:1px solid #e3c18c7f;background:linear-gradient(90deg,transparent,#1d2929ed 14%,#1d2929ed 86%,transparent)}
+.battle-dock .turn-banner[data-turn="enemy"]{background:linear-gradient(90deg,transparent,#392722f0 15%,#392722f0 85%,transparent)}
+.battle-dock .turn-banner[data-turn="enemy"] .turn-glyph{color:#fdab83}
+.layout:has(.is-cinematic) .battle-dock .turn-banner{visibility:hidden}
+.layout:has(.is-cinematic) .dock-side .combat-gallery[open]{visibility:hidden}
+.field .leave-frame:not([hidden]){position:absolute;z-index:5;right:clamp(12px,4vw,60px);bottom:171px;min-height:44px;
+ display:flex!important;align-items:center;gap:12px;width:auto;margin:0;padding:4px 13px;
+ border:1px solid #c9ab7f;background:#1a222cf0;color:#ffedcd;font-size:.81rem}
+.command-center .commands button[aria-pressed="true"]::after{content:none}
+@media(min-width:851px){
+ .battle-dock .turn-banner{position:absolute;bottom:100%;left:50%;transform:translateX(-50%)}
+}
+@media(max-width:850px){
+ .battle-dock .turn-banner{grid-column:1/-1;grid-row:1;margin:-5px 0 0;padding:4px 9px;border:0}
+ .battle-dock .selected-unit,.battle-dock .dock-side .end{grid-row:2}
+ .battle-dock .command-center{grid-row:3}
+ .field .leave-frame:not([hidden]){bottom:34px}
+}

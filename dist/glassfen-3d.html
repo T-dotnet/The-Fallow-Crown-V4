@@ -6,15 +6,18 @@
 <section class="layout" aria-label="Glassfen battle">
  <div class="field" id="field"><canvas id="diorama" aria-label="Interactive three-dimensional Glassfen battlefield"></canvas><div class="grain"></div><div class="look" aria-hidden="true"></div>
  <div class="area"><h1>Glassfen</h1><p>Chapter I <span aria-hidden="true">/</span> Before the flood</p></div>
- <div class="mission-hud"><div class="order-head"><span class="round" id="round"></span><span id="owner" class="turn" role="status"></span></div>
+ <div class="mission-hud"><div class="order-head"><span class="round" id="round"></span></div>
  <span class="overline">Mission objective</span><h2>Light the amber beacon</h2><p id="route"></p><div class="weather"><span id="sky"></span><strong id="forecast"></strong></div></div>
  <div class="map-key"><span class="mint"></span> Move <span class="gold"></span> Target <span class="blue"></span> Flood</div>
  <div class="tilt-focus" aria-hidden="true"></div><div class="cinematic-mask" aria-hidden="true"></div><div class="focus-caption" id="focus-caption" hidden><span>Character focus</span><strong id="focus-name"></strong><small id="focus-place"></small></div>
  <div class="camera" aria-label="Camera controls"><label class="sr-only" for="focus-unit">Focus camera on a character</label><select id="focus-unit" aria-label="Focus camera on a character"><option value="">Battlefield</option><option value="mara">Mara Venn</option><option value="mire">Mireling</option><option value="thorn">Thornback</option></select><button id="left" aria-label="Rotate left">↶</button><button id="right" aria-label="Rotate right">↷</button><button id="zoom" aria-pressed="false" aria-label="Toggle map zoom">+</button></div>
  <div class="pin-layer" id="pins"></div>
+ <div class="action-caption" id="action-caption" hidden><span id="action-source"></span><strong id="action-title"></strong><small id="action-context"></small></div>
+ <button id="leave-frame" type="button" class="leave-frame" hidden>Return to battle <span aria-hidden="true">↵</span></button>
  <p class="fallback" id="fallback" hidden>3D isn’t available in this browser. You can still play using the location buttons.</p>
  </div>
  <aside class="battle-dock" aria-label="Battle commands">
+ <div class="turn-banner" id="turn-banner"><span class="turn-glyph" aria-hidden="true">◆</span><strong id="owner" role="status"></strong><span id="turn-guide"></span></div>
  <div class="selected-unit"><div class="hero"><div class="unit-mark" aria-hidden="true"><svg viewBox="0 0 42 46"><path d="M21 2 39 12v22L21 44 3 34V12Z M21 9 23 19l9-3-5 12H15l-5-12 9 3Z M16 33h10"/></svg></div><div class="unit-stats"><span class="overline">Warden</span><h3>Mara Venn</h3><span id="health"></span><meter id="meter" aria-label="Mara's health" min="0" max="35"></meter></div></div>
  <div class="resources" id="resources" aria-label="Turn resources"></div></div>
  <div class="command-center">
@@ -32,7 +35,7 @@
  </div>
  <div class="dock-side"><button id="end" class="end">End turn <span aria-hidden="true">→</span></button>
  <button id="replay-action" type="button" class="replay-action" hidden>Replay last action</button>
- <details class="combat-gallery" id="combat-gallery"><summary>Combat gallery</summary><p>Preview the animation. This does not change your mission.</p><label class="hold-frame"><input id="hold-frame" type="checkbox"> Hold the impact frame</label><div id="gallery-actions"></div><button id="leave-frame" type="button" hidden>Return to battle</button></details>
+ <details class="combat-gallery" id="combat-gallery"><summary>Combat gallery</summary><p>Preview the animation. This does not change your mission.</p><label class="hold-frame"><input id="hold-frame" type="checkbox"> Hold the impact frame</label><div id="gallery-actions"></div></details>
  <details class="mission-settings"><summary>Mission settings</summary><label><input id="cinema" type="checkbox" checked> Cinematic action camera</label><label><input id="sound" type="checkbox"> Sound effects</label><button id="fresh">Restart mission</button></details></div>
  </aside>
 </section>

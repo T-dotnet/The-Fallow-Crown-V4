@@ -76,7 +76,7 @@ $('zoom').onclick=()=>{
  if(inspect){focusOn('');zoom=false;}else zoom=!zoom;
  $('zoom').setAttribute('aria-pressed',String(zoom));$('zoom').textContent=zoom?'−':'+';
 };
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&inspect)focusOn('');});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(unfreeze)unfreeze();else if(inspect)focusOn('');}});
 function allTargets(key) {
  if(busy||s.result)return {};
  if(key==='move'||key==='jump')return Object.fromEntries(key==='move'?G.moves(s):G.jumpTargets(s));
@@ -106,11 +106,15 @@ function update(){
  $('field').dataset.weather=weather;
  setText('sky',phase+' · '+weather);setText('forecast',text);setText('round','Round '+s.turn);
  const turn=$('owner');let owner=s.result==='win'?'Mission complete':s.result?'Mission lost':busy&&turn.dataset.enemy==='true'?'Enemy turn':'Your turn';
- setText('owner',owner);$('owner').dataset.enemy=String(owner==='Enemy turn');$('field').dataset.turn=s.result?'complete':owner==='Enemy turn'?'enemy':'player';
+ setText('owner',owner);$('owner').dataset.enemy=String(owner==='Enemy turn');$('field').dataset.turn=s.result?'complete':owner==='Enemy turn'?'enemy':'player';$('turn-banner').dataset.turn=$('field').dataset.turn;
  setText('health',s.hp+' / 35 HP');$('meter').value=s.hp;
  setText('route',s.result==='win'?'Glassfen’s night crossing is secured.':s.result?'Restart the mission to try another route.':s.at==='beacon'?'Mara is at the beacon. Light it to finish.':weather==='Storm'?'The crossing is flooded. Take the ridge, freeze a route or leap to dry land.':'The boardwalk is shorter. The high ridge stays dry.');
- const noTarget=tab==='defend'?'Arm one reaction before ending your turn.':
-  tab==='magic'?'Move into range to cast an available spell.':tab==='attack'?'Move next to an enemy to strike.':'Choose an action or end the turn.';
+ setText('turn-guide', s.result==='win'?'The beacon is lit':s.result?'The beacon remains dark':
+   owner==='Enemy turn'?'Resolving enemy actions':busy?'Action in progress':s.moved&&s.acted?'Ready to end turn':s.moved?'Choose an action':s.acted?'Mara can still move':'Move or choose an action');
+ const noTarget=s.result?'':s.acted&&tab!=='move'?'Mara has used this turn’s action.':
+  tab==='defend'?'Pick a reaction to arm it. It triggers on the enemy turn.':
+  tab==='magic'?'No spell targets from here. Try moving closer.':tab==='attack'?'No enemy within reach. Move closer to strike.':
+  s.moved?'Mara has already moved. Choose an action or end the turn.':'Choose an action or end the turn.';
  announce(notice||hints[mode]||noTarget);
  const list=$('resources');list.replaceChildren();
  for(const [text,ready] of [[s.moved?'Moved':'Move ready',!s.moved],[s.acted?'Action used':'Action ready',!s.acted],...(s.guard?[[captions[s.guard]+' ready',true]]:[]),...(s.poison?[['Venom · '+s.poison+' rounds',false]]:[])]){
@@ -145,7 +149,7 @@ function update(){
  });
  $('targets').replaceChildren(...locationButtons);
  $('target-list').hidden=!locationButtons.length;
- setText('target-count',locationButtons.length+' '+(mode==='move'||mode==='jump'?'destinations':'targets'));
+ setText('target-count',(mode==='move'||mode==='jump'?'Destinations':'Targets')+' · '+locationButtons.length);
  if(!locationButtons.length)$('target-list').open=false;
  if(prev)buttons.find(x=>x.dataset.command===prev&&!x.disabled)?.focus({preventScroll:true});
  if(prevTarget)locationButtons.find(x=>x.dataset.location===prevTarget)?.focus({preventScroll:true});
@@ -157,15 +161,25 @@ function update(){
  else if($('end').textContent.trim()!=='End turn →')$('end').replaceChildren('End turn ',Object.assign(document.createElement('span'),{textContent:'→'}));
 }
 function audio(key){if(!$('sound').checked||!effects[key])return;const a=effects[key];a.currentTime=0;a.play().catch(()=>{});}
+function clearAction(){$('field').classList.remove('is-cinematic');$('action-caption').hidden=true;}
 function visual(event,actor,duration=timings[event.kind]||310){
  const ms=activeMedia.matches?Math.min(duration,110):duration;
  fx={...event,actor,t0:performance.now(),duration:ms};
  const shot=($('cinema').checked||event.gallery)&&!activeMedia.matches&&fx.at!==undefined&&!['move','enemy-move','weather'].includes(event.kind);
  $('field').classList.toggle('is-cinematic',shot);
+ const spellName={strike:'Sword strike',lightning:'Lightning',ember:'Ember',frost:'Frost',jump:'Leap',lantern:'Light lantern',beacon:'Light the beacon',parry:'Parry',counter:'Counterattack',dodge:'Dodge',defeat:'Defeat',charge:'Charge',spit:'Venom spit',poison:'Venom','enemy-burn':'Burning'};
+ const reaction=Boolean(event.defended)||['parry','counter','dodge'].includes(event.kind);
+ const actorName=reaction||actor==='mara'?'Mara Venn':s.foes.find(f=>f.id===actor)?.name??'Enemy';
+ setText('action-title',spellName[event.kind]??'');
+ setText('action-source',event.gallery?'Combat gallery':event.replay?'Replay':actorName);
+ setText('action-context',event.gallery?actorName:event.text??(event.damage>0?event.damage+' damage':''));
+ $('action-caption').hidden=!(shot&&spellName[event.kind]);
+
  if((event.gallery||event.replay)&&$('hold-frame').checked){
   fx.frame=event.kind==='defeat'?.62:.49;
-  $('leave-frame').hidden=false;
-  return new Promise(resolve=>{unfreeze=()=>{unfreeze=null;$('leave-frame').hidden=true;resolve();};});
+  const restore=document.activeElement;
+  $('leave-frame').hidden=false;$('leave-frame').focus({preventScroll:true});
+  return new Promise(resolve=>{unfreeze=()=>{unfreeze=null;$('leave-frame').hidden=true;resolve();requestAnimationFrame(()=>restore?.focus({preventScroll:true}));};});
  }
  return new Promise(resolve=>setTimeout(resolve,ms));
 }
@@ -182,7 +196,7 @@ async function use(id){
  if(e.kind==='move'||e.kind==='jump')audio(id.startsWith('plank')?'water':'land');
  if(e.kind==='lightning')audio('storm');
  await visual(e,'mara');if(ticket!==sequence)return;
- busy=false;fx=null;$('field').classList.remove('is-cinematic');mode=nextAction(s);tab=categoryOf(mode)||'attack';
+ busy=false;fx=null;clearAction();mode=nextAction(s);tab=categoryOf(mode)||'attack';
  update();if(!$('end').disabled&&Object.keys(targets).length===0&&document.activeElement===document.body)$('end').focus({preventScroll:true});
 }
 async function end(){
@@ -203,15 +217,15 @@ async function end(){
    (foe?.name??'Enemy')+(e.kind==='spit'?' spits Venom':' charges')+' for '+e.damage+' damage.';
   update();
   await visual(e,e.id);if(ticket!==sequence)return;
-  $('field').classList.remove('is-cinematic');
+  clearAction();
  }
  s=next;
  if(G.forecast(s).weather!==old){notice=G.forecast(s).text;update();if(old==='Clear')audio('storm');await visual({kind:'weather',at:s.at});if(ticket!==sequence)return;}
  else if(!events.length)notice='';
- fx=null;busy=false;$('field').classList.remove('is-cinematic');mode=nextAction(s);tab=categoryOf(mode)||'move';$('owner').dataset.enemy='false';update();
+ fx=null;busy=false;clearAction();mode=nextAction(s);tab=categoryOf(mode)||'move';$('owner').dataset.enemy='false';update();
 }
 function restart(){
- sequence++;unfreeze?.();busy=false;s=G.start();mode='move';tab='move';notice='';fx=null;lastAction=null;focusOn('');$('field').classList.remove('is-cinematic');$('owner').dataset.enemy='false';save(s);update();
+ sequence++;unfreeze?.();busy=false;s=G.start();mode='move';tab='move';notice='';fx=null;lastAction=null;focusOn('');clearAction();$('owner').dataset.enemy='false';save(s);update();
 }
 const gallery=[
  ['strike','Strike'],['lightning','Lightning'],['parry','Parry'],['dodge','Dodge'],['counter','Counterattack'],['defeat','Defeat']
@@ -238,7 +252,7 @@ async function previewAction(kind,label){
  await visual(e,actor);
  if(ticket!==sequence)return;
  s=original;busy=false;fx=null;notice=text;
- $('field').classList.remove('is-cinematic');update();
+ clearAction();update();
 }
 $('end').addEventListener('click',end);
 $('leave-frame').addEventListener('click',()=>unfreeze?.());
@@ -246,7 +260,7 @@ $('replay-action').addEventListener('click',async()=>{
  if(!lastAction||busy)return;
  if(inspect)focusOn('');
  const ticket=++sequence;busy=true;update();await visual({...lastAction,replay:true},'mara');if(ticket!==sequence)return;
- busy=false;fx=null;$('field').classList.remove('is-cinematic');update();
+ busy=false;fx=null;clearAction();update();
 });
 $('fresh').addEventListener('click',restart);
 let down=null;
