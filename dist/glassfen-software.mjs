@@ -31,18 +31,20 @@ export function software(canvas) {
    else if(mat!==4&&mat!==5){
     const n=[3,4,5].map(k=>(data[i+k]+data[i+11+k]+data[i+22+k])/3);
     const l=.61+Math.max(0,dot(n,sun))*.52;
-    const lit=f=>tint(r*f*(1-.38*night)+.04,g*f*(.99-.20*night)+.025,b*f*(.85+.22*night)+.04);
+    const lit=(f,rr=r,gg=g,bb=b)=>tint(rr*f*(1-.38*night)+.04,gg*f*(.99-.20*night)+.025,bb*f*(.85+.22*night)+.04);
+    const vertexInk=({j,l})=>lit(l,data[i+j*11+6],data[i+j*11+7],data[i+j*11+8]);
     // Keep softness in the CPU fallback too. Only shade conspicuous faces to
     // avoid rebuilding thousands of transient gradients at planning zoom.
     if(area>88&&(mat===0||mat===2||mat===3)){
      const tone=j=>.61+Math.max(0,data[i+3+11*j]*sun[0]+data[i+4+11*j]*sun[1]+data[i+5+11*j]*sun[2])*.52;
-     const order=[0,1,2].map(j=>({j,l:tone(j)})).sort((a,b)=>a.l-b.l);
-     if(order[2].l-order[0].l>.035){
-      const a=order[0].j*2,c=order[2].j*2;
-      gradient=[xy[a],xy[a+1],xy[c],xy[c+1],lit(order[0].l),lit(order[2].l)];
+     const order=[0,1,2].map(j=>({j,l:tone(j),t:(data[i+j*11+6]+data[i+j*11+7]+data[i+j*11+8])/3})).sort((a,b)=>(a.l*a.t)-(b.l*b.t));
+     const first=order[0],last=order[2];
+     if(Math.abs(last.l*last.t-first.l*first.t)>.012){
+      const a=first.j*2,c=last.j*2;
+      gradient=[xy[a],xy[a+1],xy[c],xy[c+1],vertexInk(first),vertexInk(last)];
      }
     }
-    values.push({xy,d:d/3,fill:lit(l),opacity,mat,gradient});continue;
+    values.push({xy,d:d/3,fill:lit(l,(r+data[i+17]+data[i+28])/3,(g+data[i+18]+data[i+29])/3,(b+data[i+19]+data[i+30])/3),opacity,mat,gradient});continue;
    }
    values.push({xy,d:d/3,fill:tint(r,g,b),opacity,mat,gradient});
   }

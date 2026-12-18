@@ -36,9 +36,9 @@ export const shade=(c,k)=>c.map(x=>clamp(x*k));
 export const color=s=>s.match(/.{2}/g).map(x=>parseInt(x,16)/255);
 export class Mesh {
  data=[];
- tri(a,b,c,col,mat=0,opacity=1,normals=null){
+ tri(a,b,c,col,mat=0,opacity=1,normals=null,colours=null){
   const n=unit(cross(sub(b,a),sub(c,a)));
-  for(const [i,p] of [a,b,c].entries())this.data.push(...p,...(normals?.[i]??n),...col,mat,opacity);
+  for(const [i,p] of [a,b,c].entries())this.data.push(...p,...(normals?.[i]??n),...(colours?.[i]??col),mat,opacity);
  }
  smoothBlob(center,sz,col,mat=2,seed=1,quality=8){
   const [rx,ry,rz]=sz;let rings=[];
@@ -89,6 +89,23 @@ export class Mesh {
   }
   for(let i=0;i<6;i++)this.tri([cx,cy+.54*sy,cz],rings[2][(i+1)%6],rings[2][i],shade(col,.95+.16*hash(seed,i)),mat);
  }
+ // Irregular flat-topped fieldstone. Split strata catch light without a brick silhouette.
+ slab(p,sz,c,yaw,seed,mat=2){
+  const n=7,co=Math.cos(yaw),si=Math.sin(yaw),[rx,ry,rz]=sz;
+  const ring=(y,r)=>Array.from({length:n},(_,i)=>{
+   const a=(i+.13*hash(seed,i))/n*Math.PI*2,k=r*(.86+.25*hash(seed+34,i));
+   const x=Math.cos(a)*rx*k,z=Math.sin(a)*rz*k;
+   return add(p,[x*co+z*si,y+(.5-hash(seed+69,i))*ry*.36,z*co-x*si]);
+  });
+  const a=ring(-ry*.60,.79),b=ring(-ry*.18,1),d=ring(ry*.28,.95),e=ring(ry*.53,.75);
+  for(let i=0;i<n;i++){
+   const j=(i+1)%n,vein=.96+.13*hash(seed+5,i);
+   this.quad(a[i],b[i],b[j],a[j],shade(c,.74*vein),mat);
+   this.quad(b[i],d[i],d[j],b[j],shade(c,.88*vein),mat);
+   this.quad(d[i],e[i],e[j],d[j],shade(c,vein),mat);
+   this.tri(add(p,[0,ry*.5,0]),e[j],e[i],shade(c,1.05),mat);
+  }
+ }
  disk(p,r,col,mat=4,opacity=1,outer=r){
   for(let i=0;i<24;i++){
    const a=i/24*Math.PI*2,b=(i+1)/24*Math.PI*2;
@@ -100,7 +117,8 @@ export class Mesh {
 }
 const grass=color('5b5739'), moss=color('424c32'), sand=color('8d704f'), stone=color('696b6a'), wall=color('504b49'), reed=color('b27944'), wood=color('66503f'), leaves=['6b7153','95905a','525d45','ac925b','687c5b'].map(color);
 const lilac=color('b3888d'), darkSoil=color('383732'), foam=color('8fb7af'), pond=color('354f52');
-const trees=[[-2.1,-3.76,1.06],[-.65,-3.93,.74],[-5.65,-2.54,.68],[2.5,-3.87,.56],[5.3,-1.88,.5],[-5.65,3,.44]];
+const trees=[[-2.1,-3.76,1.06],[-.65,-3.93,.74],[-5.65,-2.54,.68],[2.5,-3.87,.56],[5.3,-1.88,.5],[-5.65,3,.44],
+ [-4.25,-3.80,.54],[.15,-3.91,.37],[3.58,-3.54,.45],[5.52,3.54,.43]];
 const rippleColor=color('71a6a7');
 
 const extent=(x,z)=>1+.037*Math.sin(x*2.7+z*2.6)+.041*Math.cos(z*4.2-x*1.6)-Math.pow(Math.abs(x)/6.7,3.08)-Math.pow(Math.abs(z)/4.85,2.77);
@@ -120,12 +138,20 @@ export function createWorld(weather='Clear'){
   }
   return above?pts:pts.map(([x,_,z])=>[x,yWater,z]);
  };
+ const brush=[color('817e55'),color('4c603f'),color('a0835b'),color('4c5262')];
+ const pigment=(p,col,mat)=>{
+  const [x,y,z]=p;
+  const wash=.5+.24*Math.cos((x*.65+z)*3.1)+.17*Math.sin(z*9-x*4.3);
+  const relief=.5+.23*Math.sin(x*11+z*13)+.18*Math.cos(z*16-x*10);
+  const tone=mat===2?brush[3]:wash>.58?brush[0]:y<yWater+.24?brush[2]:brush[1];
+  return lerp(col,tone,.10+relief*.16);
+ };
  const terrain=(tri,col,mat)=>{
   for(const [above,fill,type] of [[true,col,mat],[false,waterColor,1]]){
    const ps=clip(tri,above);
    for(let i=1;i+1<ps.length;i++){
     const corners=[ps[0],ps[i],ps[i+1]];
-    m.tri(...corners,fill,type,1,above?corners.map(groundNormal):null);
+    m.tri(...corners,fill,type,1,above?corners.map(groundNormal):null,above?corners.map(p=>pigment(p,fill,type)):null);
    }
   }
  };
@@ -194,10 +220,10 @@ export function createWorld(weather='Clear'){
    const f=(i+.52)/steps,x1=mix(x,X,f),z1=mix(z,Z,f),h=height(x1,z1);
    if(h>.11){
     const slope=Math.abs(height(x1+.17*Math.cos(rot),z1+.17*Math.sin(rot))-height(x1-.17*Math.cos(rot),z1-.17*Math.sin(rot)));
-    if(slope>.13)m.box([x1,h+.019,z1],[distance/steps*.9,.14,.40+hash(i,x)*.18],shade(stone,.89+.18*hash(i,z)),2,rot+(hash(x,i)-.5)*.09);
+    if(slope>.13)m.slab([x1,h-.010,z1],[distance/steps*.65,.16,.22+hash(i,x)*.1],shade(stone,.89+.18*hash(i,z)),rot+(hash(x,i)-.5)*.27,i+Math.abs(x*13+z*19));
     else for(let j=0;j<3;j++){
       const dx=(hash(i+x,j)-.5)*.46,dz=(hash(i+z,j+7)-.5)*.38;
-      m.rock([x1+dx,h-.009,z1+dz],[.105+hash(i,j)*.09,.088,.09+hash(j,i)*.05],shade(stone,.94+.20*hash(i,j)),2,i+j);
+      m.slab([x1+dx,height(x1+dx,z1+dz)-.018,z1+dz],[.08+hash(i,j)*.07,.062,.07+hash(j,i)*.05],shade(stone,.98+.11*hash(i,j)),rot+j*.7,i+j);
     }
    }
   }
@@ -208,21 +234,34 @@ export function createWorld(weather='Clear'){
   if(!rim(x,z)||trail(x,z)|| (Math.abs(z-1.68)<.65&&Math.abs(x)<4.03))continue;
   const r=hash(i,35);
   if(h<yWater-.045&&r<.61){
-   const p=[x,yWater+.003,z],length=.06+.26*hash(i,90),w=.008+.014*hash(i,91),k=.19+.29*hash(i,92);
-   m.quad([x-length, p[1],z],[x-.025,p[1],z-w],[x+length,p[1],z],[x+.045,p[1],z+w],lerp(pond,rippleColor,k),4,.72);
-   if(r<.038 && weather!=='Storm')m.disk([x,yWater+.007,z],.05+.048*hash(i,91),moss,4,.86);
+   const p=[x,yWater+.003,z],length=.06+.30*hash(i,90),w=.005+.011*hash(i,91),k=.15+.36*hash(i,92);
+   const shift=.033*Math.sin(x*6+z*11);
+   m.quad([x-length,p[1],z],[x-.025,p[1],z-w],[x+length,p[1],z+shift],[x+.045,p[1],z+w],lerp(pond,rippleColor,k),4,.72);
+   if(r<.055 && weather!=='Storm'&&height(x,z)>yWater-.32){
+    const R=.05+.061*hash(i,91);
+    m.disk([x,yWater+.009,z],R,moss,4,.86);
+    m.tri([x,yWater+.011,z],[x+R,yWater+.011,z+.018],[x+R*.8,yWater+.011,z-.022],pond,4,.94);
+   }
    continue;
   }
   if(h>.16 && (r<.29|| h>1.8&&r>.82)){
    const size=.08+.21*hash(i,38);
    m.smoothBlob([x,h-.015,z],[size,size*.80,size*.82],shade(stone,.85+.25*hash(i,39)),2,i,4);
   } else if(h>-.07&&r<.83){
-   let muted=h<.38?reed: i%13===0?lilac:leaves[i%leaves.length];
-   for(let j=0;j<3;j++){
-    const dx=(hash(i,j+1)-.5)*.18,dz=(hash(i,j+7)-.5)*.17,s=.11+(h<.40?.33:.20)*hash(i,j+13);
-    const p=[x+dx,h+.025,z+dz],t=[p[0]+dx*.9,p[1]+s,p[2]+dz*.8];
-    m.tri([p[0]-.022,p[1],p[2]],t,[p[0]+.022,p[1],p[2]],shade(muted,.76+.35*hash(i,j+6)),3);
-    m.tri([p[0],p[1],p[2]-.022],t,[p[0],p[1],p[2]+.022],muted,3);
+   const cluster=.39*Math.sin(x*2.7+z*1.1)+.26*Math.cos(z*3.1-x*1.6);
+   if(cluster<-.34&&h>yWater+.28)continue;
+   const reeds=h<yWater+.34,muted=reeds?reed:i%13===0?lilac:leaves[i%leaves.length];
+   for(let j=0;j<(reeds?5:3);j++){
+    const angle=(j*.61+hash(i,j+17))*6.28,dx=Math.cos(angle),dz=Math.sin(angle);
+    const s=.07+(reeds?.44:.25)*hash(i,j+13);
+    const px=x+dx*.045,pz=z+dz*.045,p=[px,height(px,pz)+.015,pz];
+    const bend=[p[0]+dx*s*.17,p[1]+s*.67,p[2]+dz*s*.17];
+    const tip=[p[0]+dx*s*.61,p[1]+s,p[2]+dz*s*.61];
+    const width=.005+s*.029,perp=[-dz*width,0,dx*width];
+    const col=shade(muted,.86+.27*hash(i,j+6));
+    m.quad(sub(p,perp),add(p,perp),add(bend,scale(perp,.52)),sub(bend,scale(perp,.52)),col,3);
+    m.tri(sub(bend,scale(perp,.52)),add(bend,scale(perp,.52)),tip,shade(col,1.15),3);
+    if(reeds&&j===0&&i%3===0)m.smoothBlob(tip,[.013,.065,.016],shade(wood,1.22),3,i,3);
    }
   }
  }
@@ -245,7 +284,12 @@ export function createWorld(weather='Clear'){
  }
  for(const [x,z,s] of trees){
   const y=height(x,z)-.06,a=[x,y,z],b=[x+.14*s,y+.91*s,z+.07*s],c=[x-.10*s,y+1.44*s,z];
-  m.beam(a,b,.15*s,.093*s,wood,2);m.beam(b,c,.09*s,.045*s,wood,2);
+  m.beam(a,b,.13*s,.088*s,wood,2,9);m.beam(b,c,.088*s,.044*s,wood,2,8);
+  for(let j=0;j<8;j++){
+    const a0=j/8*6.28,dx=Math.cos(a0)*s,dz=Math.sin(a0)*s;
+    const glint=j%3===0;
+    m.beam(add(a,[dx*.129,.031*s,dz*.129]),add(b,[dx*.089,-.035*s,dz*.089]),.005*s,.002*s,shade(wood,glint?1.38:.76),2,3);
+  }
   for(let j=0;j<7;j++){
     const angle=j/7*6.28,spread=(.36+.44*hash(j,x))*s;
     const root=[x+Math.cos(angle)*spread*.69,y+.035*s,z+Math.sin(angle)*spread*.69];
@@ -262,13 +306,16 @@ export function createWorld(weather='Clear'){
     const p=add(top,[dx,.03*s,dz]),length=(.19+.45*hash(n,j+83))*s;
     const t=add(p,[dx*.31,-length,dz*.32]);const col=shade(leaves[(j+n)%leaves.length],.81+.35*hash(j,n));
     m.beam(p,t,.055*s,.004*s,col,3,4);
-    m.rock(add(lerp(p,t,.42),[.031*s,0,-.013*s]),[.086*s,.30*s,.096*s],col,3,n);
+    const root=add(lerp(p,t,.46),[.031*s,0,-.013*s]);
+    const leaf=.09*s;
+    m.tri(root,add(root,[leaf*.88,-leaf*.64,leaf*.35]),add(root,[leaf*.17,-leaf*1.8,-leaf*.36]),col,3);
+    m.tri(root,add(root,[-leaf*.69,-leaf*.53,-leaf*.19]),add(root,[-leaf*.16,-leaf*1.7,+leaf*.27]),shade(col,1.13),3);
    }
   }
  }
  for(const [x,z,hh] of [[1,-3.72,.92],[1.83,-3.8,.89],[2.93,-3.43,.57],[-3.61,-2.99,.53]]){
   const y=height(x,z);
-  for(let j=0;j<Math.ceil(hh/.22);j++)m.box([x+(hash(x,j)-.5)*.048,y+j*.21+.10,z],[.29,.21,.28],shade(stone,.77+.24*hash(j,x)),2);
+  for(let j=0;j<Math.ceil(hh/.22);j++)m.slab([x+(hash(x,j)-.5)*.048,y+j*.21+.10,z],[.20,.236,.152],shade(stone,.84+.19*hash(j,x)),j*.2,j+x*10);
  }
  let px=1,pz=-3.75, py=Math.max(height(px,pz),height(1.83,pz))+.87;
  m.box([1.37,py,pz],[1.18,.19,.32],stone,2,.07);

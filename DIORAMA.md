@@ -21,3 +21,9 @@ accessible destination/target list. In cinematic shots, let the board take
 precedence. Mara is an understated etched miniature, with elongated garment
 seams, a split coat and a tapered face. No oversized toy anatomy. The mire
 palette mixes moss, sandstone and violet undertones across the geometry.
+
+### Marsh material pass
+Hand-cut fieldstone treads replace standard boxes. Longer curved reeds gather
+around slow shallows, where fractured reflections and small lily pads break up
+the water. Bark lines, willow sprays, and vertex pigment keep detail visible
+during the close camera without baking a flat image over the game board.
