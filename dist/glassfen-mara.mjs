@@ -2,8 +2,8 @@ import {add,clamp,color,cross,lerp,scale,shade,sub,unit} from './glassfen-world.
 
 // Mara: dry-brushed steel, waxed oxblood linen, dark leather and weathered brass.
 const swatches=Object.fromEntries(Object.entries({
- dark:'253337',iron:'4c5b61',steel:'84959a',edge:'b1bec0',brown:'544035',black:'282625',
- red:'874641',fold:'5f3339',gold:'ba9565',goldEdge:'debf82',pale:'d5a77e',skinShade:'ad7b66',
+ dark:'253337',iron:'485752',steel:'78817a',edge:'a5aa95',brown:'544035',black:'282625',
+ red:'895246',fold:'623939',gold:'b69764',goldEdge:'d7ba82',pale:'d5a77e',skinShade:'ad7b66',
  hair:'4c3b35',bone:'e0d1a2',blue:'456265',seam:'485356',trim:'a77d50',scar:'8e6358'
 }).map(([k,v])=>[k,color(v)]));
 
@@ -52,7 +52,7 @@ export function paintMara(m,origin,yaw,options){
   for(let i=0;i<v.length;i++){
     const j=(i+1)%v.length;
     m.tri(cent,v[i],v[j],shade(colour,.89+.18*((i*3)%7)/6),material);
-    if(stroke)m.beam(v[i],v[j],.0042,.0042,stroke,2,4);
+    if(stroke)m.beam(v[i],v[j],.0032,.0027,stroke,2,4);
   }
  };
  const strap=(a,b,w,colour)=>{
@@ -160,8 +160,8 @@ export function paintMara(m,origin,yaw,options){
  strap([-.121,.695,.126],[.111,.461,.141],.010,c.brown);
  // The face is one continuous surface. Features follow its curvature
  // instead of being attached as separate spherical forms.
- beam([0,.705+y0,-.013],[0,.783+y0,.009],.042,.042,c.skinShade,12);
- panel([[-.063,.719+y0,.048],[0,.707+y0,.079],[.064,.717+y0,.049],[.052,.748+y0,.051],[0,.738+y0,.076],[-.052,.748+y0,.053]],c.fold,null,7);
+ tailoring([[.705+y0,.048,.045,-.012],[.737+y0,.041,.039,.006],[.769+y0,.038,.036,.014],[.790+y0,.037,.035,.016]],options.paintedFace?color('a86542'):shade(c.pale,.82),9,17);
+ panel([[-.063,.720+y0,.048],[0,.707+y0,.079],[.064,.717+y0,.049],[.053,.759+y0,.051],[0,.750+y0,.076],[-.052,.757+y0,.053]],c.fold,null,7);
  const sy=y0-.013,profile=[
   [.780,.023,.027,.039],[.790,.029,.035,.038],[.802,.039,.043,.033],
   [.815,.049,.048,.029],[.834,.056,.053,.025],[.850,.059,.055,.022],
@@ -195,14 +195,25 @@ export function paintMara(m,origin,yaw,options){
   return shade(lerp(lerp(lerp(lerp(ochre,cheekGlaze,cheek+warmth),cool,socket+(.12*(1-br))),ivory,highlight),
     c.skinShade,.14*(1-clamp((y-.79)/.14))),.995+glaze);
  };
- const S=36,T=28;
+ // Front projection calibrated to the painting’s brow, eyes, lips and chin.
+ const landmarks=[[.780,1049],[.795,985],[.812,879],[.835,779],[.855,579],[.87,506],[.902,297],[.945,180]];
+ const paintUV=(y,a)=>{
+  const [x]=skin(y,a);let i=0;
+  while(i<landmarks.length-2&&y>landmarks[i+1][0])i++;
+  const [lo,v0]=landmarks[i],[hi,v1]=landmarks[i+1];
+  const v=(v0+(v1-v0)*clamp((y-lo)/(hi-lo)))/1254;
+  const front=clamp((Math.sin(a)-.27)/.54);
+  return [clamp(.50+x*4.05,.17,.83),v,front*front*(3-2*front)];
+ };
+ const mapped=options.paintedFace===true, S=mapped?28:options.inspect?36:20,T=mapped?25:options.inspect?28:16;
  for(let j=0;j<T;j++)for(let i=0;i<S;i++){
   const y=.780+.165*j/T,z=.780+.165*(j+1)/T,a=i*2*Math.PI/S,b=(i+1)*2*Math.PI/S;
   const ps=[faceP(y,a),faceP(y,b),faceP(z,b),faceP(z,a)];
   const ns=[faceNormal(y,a),faceNormal(y,b),faceNormal(z,b),faceNormal(z,a)];
-  const cs=[skinTone(y,a),skinTone(y,b),skinTone(z,b),skinTone(z,a)];
-  m.tri(ps[0],ps[1],ps[2],c.pale,10,1,[ns[0],ns[1],ns[2]],[cs[0],cs[1],cs[2]]);
-  m.tri(ps[0],ps[2],ps[3],c.pale,10,1,[ns[0],ns[2],ns[3]],[cs[0],cs[2],cs[3]]);
+  const tint=mapped?paintUV:skinTone;
+  const cs=[tint(y,a),tint(y,b),tint(z,b),tint(z,a)],material=mapped?11:10;
+  m.tri(ps[0],ps[1],ps[2],c.pale,material,1,[ns[0],ns[1],ns[2]],[cs[0],cs[1],cs[2]]);
+  m.tri(ps[0],ps[2],ps[3],c.pale,material,1,[ns[0],ns[2],ns[3]],[cs[0],cs[2],cs[3]]);
  }
  const front=(x,y,lift=.0018)=>{
   const [,r]=section(y);
@@ -210,6 +221,7 @@ export function paintMara(m,origin,yaw,options){
  };
  const eyeWhite=color('c7b5a2'),iris=color('596e61'),ink=color('392d2b'),brow=color('594135'),lip=color('9a615c');
  const brush=(a,b,r1,r2,colour)=>m.beam(a,b,r1,r2,colour,10,5);
+ if(!mapped){
  for(const side of [-1,1]){
   const bias=side===1?.001:0;
   const a=front(side*.0165,.855+bias),b=front(side*.028,.859+bias),d=front(side*.043,.857+bias),e=front(side*.029,.852+bias);
@@ -238,13 +250,29 @@ export function paintMara(m,origin,yaw,options){
  for(let i=1;i<topLip.length;i++)brush(topLip[i-1],topLip[i],i===1?.0008:.00108,i===4?.00062:.001,lip);
  m.tri(front(-.010,.812,.002),front(.011,.8117,.002),front(.001,.807,.002),lerp(ochre,lip,.49),10,.9);
  brush(front(-.0038,.810,.0026),front(.0045,.8102,.0027),.00055,.00045,shade(cheekGlaze,1.10));
- // Darker, swept-back locks follow the head closely with a visible part.
- m.smoothBlob(P(0,.906+sy,-.020),[.064,.083,.061],c.hair,10,11,12);
- for(let i=0;i<16;i++){
-  const x=-.058+i*.0079+.0008*Math.sin(i*2.7),d=1-Math.abs(x/.071),y=.938+sy+d*.011;
-  const p=[x,.897+sy+d*.025,.043],q=[x*.73+.012,y,.015],r=[x*.53+.030,.926+sy,-.039],t=[x*.45+.053,.879+sy,-.067];
-  const ink=shade(c.hair,1.00+.075*Math.sin(i*.47));
-  beam(p,q,.0042,.0055,ink,7);beam(q,r,.0056,.0048,ink,7);beam(r,t,.0044,.003,ink,5);
+ }else for(const side of [-1,1]){
+  sphere([side*.060,.833+sy,.013],[.010,.041,.013],shade(c.pale,.82),9);
+ }
+ // Place crown and locks behind the mapped hairline so they do not erase it.
+ if(mapped){
+  // Let the illustrated hairline show. The rear volume is one shallow cap,
+  // with a small tied bundle rather than two large lobes.
+  m.smoothBlob(P(0,.903+sy,-.032),[.062,.085,.043],color('573627'),10,11,14);
+  m.smoothBlob(P(.005,.849+sy,-.075),[.025,.060,.027],color('4a3027'),10,7,10);
+  for(let i=0;i<5;i++){
+   const x=-.044+i*.022;
+   const p=[x,.929+sy,-.008],q=[x*.81+.008,.939+sy,-.029],r=[x*.59+.018,.914+sy,-.066];
+   const co=shade(color('62402b'),1+.07*Math.sin(i));
+   beam(p,q,.005,.006,co,7);beam(q,r,.006,.003,co,7);
+  }
+ }else{
+  m.smoothBlob(P(0,.904+sy,-.018),[.064,.072,.062],c.hair,10,11,14);
+  for(let i=0;i<16;i++){
+   const x=-.058+i*.0079+.0008*Math.sin(i*2.7),d=1-Math.abs(x/.071),y=.938+sy+d*.011;
+   const p=[x,.897+sy+d*.025,.043],q=[x*.73+.012,y,.015],r=[x*.53+.030,.926+sy,-.039],t=[x*.45+.053,.879+sy,-.067];
+   const ink=shade(c.hair,1.00+.075*Math.sin(i*.47));
+   beam(p,q,.0042,.0055,ink,7);beam(q,r,.0056,.0048,ink,7);beam(r,t,.0044,.003,ink,5);
+  }
  }
  beam([-.055,.892+sy,.041],[-.061,.854+sy,.030],.012,.006,c.hair,7);
  beam([.056,.883+sy,.031],[.059,.809+sy,-.003],.010,.006,c.hair,7);

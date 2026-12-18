@@ -23,7 +23,7 @@ varying vec3 V,N,C;
 varying float M,A,D;
 uniform vec3 sun,ambient;
 uniform float time,night,storm,fog;
-uniform sampler2D earthPaint,stonePaint,woodPaint,clothPaint,waterPaint,steelPaint,foliagePaint,hidePaint;
+uniform sampler2D earthPaint,stonePaint,woodPaint,clothPaint,waterPaint,steelPaint,foliagePaint,facePaint;
 uniform float painted,finished;
 float rnd(vec3 a){return fract(sin(dot(mod(a,137.0),vec3(12.9898,48.233,27.263)))*4375.344);}
 float grain(vec3 a){vec3 i=floor(a),t=fract(a);t=t*t*(3.-2.*t);return mix(mix(mix(rnd(i),rnd(i+vec3(1.,0.,0.)),t.x),mix(rnd(i+vec3(0.,1.,0.)),rnd(i+vec3(1.,1.,0.)),t.x),t.y),mix(mix(rnd(i+vec3(0.,0.,1.)),rnd(i+vec3(1.,0.,1.)),t.x),mix(rnd(i+vec3(0.,1.,1.)),rnd(i+vec3(1.,1.,1.)),t.x),t.y),t.z);}
@@ -35,13 +35,17 @@ void main(){
  vec3 warmth=mix(vec3(1.0,.91,.73),vec3(.76,.88,1.),night);
  vec3 light=M>9.5?vec3(.71,.70,.70)+warmth*(.29*sunlit+.08*top):vec3(.53,.56,.58)+warmth*(.50*sunlit+.13*top);
  vec3 outc;
+ if(M>10.5){
+  vec3 skin=mix(vec3(.64,.42,.29),texture2D(facePaint,clamp(C.xy,vec2(.01),vec2(.99))).rgb,C.z);
+  gl_FragColor=vec4(skin*(.91+.14*sunlit)*mix(vec3(1.,.98,.97),vec3(.78,.85,1.),night*.65),A);return;
+ }
  if(M>.5&&M<1.5){
   float waves=sin(V.z*15.0+sin(V.x*7.+time*.69)*1.5+time*2.7)*.5+
     sin(V.z*38.+V.x*2.6-time*2.)*.23;
   float shines=smoothstep(.57,.74,waves) * (.2+.8*grain(vec3(V.x*2.3,V.z*1.1,time*.07)));
   float lane=exp(-abs(V.x+2.6+.26*sin(time*.8+V.z*4.))*1.2);
   vec3 waterInk=texture2D(waterPaint,vec2(V.x*.31,V.z*.67)+vec2(time*.013,-time*.008)).rgb;
-  outc=mix(C,waterInk*vec3(.67,.85,.98),.47*finished)*mix(.96,.62,night)+waves*.038+grain(V*vec3(8.,2.,11.))*.055+
+  outc=mix(C,waterInk*vec3(.78,.93,1.),.61*finished)*mix(.96,.62,night)+waves*.038+grain(V*vec3(8.,2.,11.))*.055+
    shines*mix(vec3(.48,.30,.15)*(.5+lane),vec3(.27,.42,.49),night);
  }else if(M>3.5&&M<4.5){
   gl_FragColor=vec4(C,A);return;
@@ -53,11 +57,12 @@ void main(){
   vec2 stoneUV=n.y>.55?V.xz:vec2(n.z>n.x?V.x:V.z,V.y);
   vec3 earth=texture2D(earthPaint,V.xz*.78).rgb;
   vec3 rock=texture2D(stonePaint,stoneUV*.92).rgb;
-  vec3 wood=texture2D(woodPaint,vec2(V.x*1.35,V.z*.77+V.y*.54)).rgb;
+  vec2 woodUV=n.y>.53?vec2(V.x*1.35,V.z*.77):vec2((n.z>n.x?V.x:V.z)*1.5,V.y*.89);
+  vec3 wood=texture2D(woodPaint,woodUV).rgb;
   vec3 cloth=texture2D(clothPaint,stoneUV*vec2(1.63,2.16)).rgb;
   vec3 steel=texture2D(steelPaint,stoneUV*vec2(2.12,2.77)).rgb;
   vec3 leaf=texture2D(foliagePaint,stoneUV*.83).rgb;
-  vec3 hide=texture2D(hidePaint,stoneUV*2.7).rgb;
+  vec3 hide=vec3(.44);
   vec3 tex=M<.5?earth:(M>8.5?hide:(M>7.5?steel:(M>6.5?cloth:(M>5.5?wood:(M>2.5?leaf:rock)))));
   float luminance=dot(tex,vec3(.30,.57,.13));
   float brush=(luminance-mix(.5,.42,painted))*(M>6.5?.71:.95);
@@ -67,7 +72,7 @@ void main(){
   if(M>7.5)brush*=finished*.47;
   if(M>9.5)brush=0.;
   vec3 pigment=mix(C,C+(tex-luminance)*.74+vec3((luminance-.42)*.26),finishMix*.67);
-  outc=pigment*light*(1.+rough*(M>9.5?.075:.24)+fleck*(M>9.5?.065:.13)+brush);
+  outc=pigment*light*(1.+rough*(M>9.5?.06:.17)+fleck*(M>9.5?.05:.09)+brush);
   if(M<.5||M>1.5&&M<3.5)outc+=vec3(.055,.016,-.025)*sunlit*(1.-night);
 
   outc=mix(outc,outc*vec3(.62,.79,1.13),night*.79);
@@ -149,20 +154,20 @@ function figurine(m,u,p,time,style){
  }
 }
 const fav=[color('d8f6ab'),color('ffd579'),color('a5dcf2'),color('ff8d4a')];
-export function createRenderer(canvas,labels,atlas,finishes){
+export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtlas){
  const gl=canvas.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:false});
  let cpu,uni,attrs,land,water,dynamic,put,draw;
- const tiles=paintTiles(document,atlas,finishes);
+ const tiles=paintTiles(document,atlas,finishes,styleAtlas);
  let staticV=[];
- if(!gl){cpu=software(canvas,tiles);if(!cpu)return null;}
+ if(!gl){cpu=software(canvas,tiles,faceAlbedo);if(!cpu)return null;}
  if(gl){
  const compile=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
  const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
- gl.uniform1f(gl.getUniformLocation(program,'painted'),atlas?.naturalWidth?1:0);
- gl.uniform1f(gl.getUniformLocation(program,'finished'),finishes?.naturalWidth?1:0);
- for(const [i,[name,tile]] of Object.entries(tiles).entries()){
+ gl.uniform1f(gl.getUniformLocation(program,'painted'),atlas?.naturalWidth||styleAtlas?.naturalWidth?1:0);
+ gl.uniform1f(gl.getUniformLocation(program,'finished'),finishes?.naturalWidth||styleAtlas?.naturalWidth?1:0);
+ for(const [i,[name,tile]] of [...Object.entries(tiles).filter(([name])=>name!=='hide'),...(faceAlbedo?.naturalWidth?[['face',faceAlbedo]]:[])].entries()){
   const texture=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tile);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
@@ -296,8 +301,8 @@ export function createRenderer(canvas,labels,atlas,finishes){
    const impact=actionKind==='strike'||actionKind==='counter';
    if(u.id==='mara'){
     const a=fx?.from?location(fx.from):location(u.at),b=(fx?.to??fx?.at)?location(fx.to??fx.at):location(u.at);
-    const f=angle??((caster&&fx?.from&&fx.from!==(fx.to??fx.at))?Math.atan2(b[0]-a[0],b[2]-a[2]):inspect==='mara'?yaw+.11:.42);
-    paintMara(mesh,p,f,{time:reduce?0:nowSec,phase:progress,path:move&&!reduce,strike:caster&&impact&&progress<1&&!reduce,hit:hit&&!reduce,dead:u.hp<=0,inspect:inspect==='mara',spell:caster&&['lightning','frost','ember','lantern','beacon'].includes(actionKind)&&progress<1&&!reduce,defense:caster&&['parry','dodge','counter'].includes(actionKind)&&progress<1?actionKind:null});
+    const f=angle??((caster&&fx?.from&&fx.from!==(fx.to??fx.at))?Math.atan2(b[0]-a[0],b[2]-a[2]):inspect==='mara'?.58:.42);
+    paintMara(mesh,p,f,{time:reduce?0:nowSec,phase:progress,path:move&&!reduce,strike:caster&&impact&&progress<1&&!reduce,hit:hit&&!reduce,dead:u.hp<=0,inspect:inspect==='mara',paintedFace:!!faceAlbedo?.naturalWidth&&distance<.42,spell:caster&&['lightning','frost','ember','lantern','beacon'].includes(actionKind)&&progress<1&&!reduce,defense:caster&&['parry','dodge','counter'].includes(actionKind)&&progress<1?actionKind:null});
    }else{
     figurine(mesh,u,p,reduce?0:nowSec,{phase:progress,path:move?fx.path:null,angle,hit:hit&&!reduce,defeated:fx?.defeated?.includes(u.id),swing:caster&&impact&&progress<1&&!reduce});
    }

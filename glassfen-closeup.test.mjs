@@ -35,3 +35,13 @@ console.log('Verified character mesh, board-to-action camera, reduced motion and
  const portrait=lensPlan({s:state,inspect:'mara',portrait:true,progress:1,zoom:false,cinema:true,reduce:false,aspect:1.55});
  assert.ok(portrait.zoom<normal.zoom*.5&&portrait.target[1]>normal.target[1]);
 }
+
+{
+ const m=new Mesh();paintMara(m,[0,0,0],.58,{paintedFace:true});
+ let projected=0;
+ for(let i=0;i<m.data.length;i+=11)if(m.data[i+9]===11){
+  assert.ok(m.data.slice(i+6,i+9).every(n=>n>=0&&n<=1));
+  projected++;
+ }
+ assert.ok(projected>1000);
+}

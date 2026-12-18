@@ -3,7 +3,7 @@
 import {brushAffine} from './glassfen-paint.mjs';
 import {dot,sub,unit,clamp} from './glassfen-world.mjs';
 
-export function software(canvas,tiles) {
+export function software(canvas,tiles,faceAlbedo) {
  const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)return null;
  const layer=document.createElement('canvas'),painter=layer.getContext('2d',{alpha:true});
  const sun=unit([-3,4,2]);
@@ -33,7 +33,7 @@ export function software(canvas,tiles) {
    const area=Math.abs((xy[2]-xy[0])*(xy[5]-xy[1])-(xy[3]-xy[1])*(xy[4]-xy[0]));
    if(area<.12)continue;
    let r=data[i+6],g=data[i+7],b=data[i+8],mat=data[i+9],opacity=data[i+10],ink=null;
-   if((texture===true&&area>(sx>5?147:57)&&(mat===0||mat===1||mat===2||mat===3||mat===6))||(texture==='figure'&&area>39&&(mat===7||mat===8||mat===9))){
+   if((texture===true&&area>(sx>5?225:82)&&(mat===0||mat===1||mat===2||mat===3||mat===6))||(texture==='figure'&&area>39&&(mat===7||mat===8||mat===9))){
     const [nx,ny,nz]=[3,4,5].map(k=>Math.abs(data[i+k]));
     const uv=[];
     for(let j=0;j<3;j++){
@@ -41,7 +41,7 @@ export function software(canvas,tiles) {
      if(mat===1)uv.push(x*40,z*86);
      else if(mat>=7)uv.push((nx>nz?z:x)*208,y*276);
      else if(mat===0)uv.push(x*100,z*100);
-     else if(mat===6)uv.push(x*173,(z*.77+y*.54)*128);
+     else if(mat===6)ny>.53?uv.push(x*173,z*98):uv.push((nz>nx?x:z)*192,y*114);
      else if(ny>.55)uv.push(x*117,z*117);
      else uv.push((nz>nx?x:z)*117,y*117);
     }
@@ -49,8 +49,21 @@ export function software(canvas,tiles) {
     if(transform){
      const x=Math.min(uv[0],uv[2],uv[4]),y=Math.min(uv[1],uv[3],uv[5]);
      const w=Math.max(uv[0],uv[2],uv[4])-x,h=Math.max(uv[1],uv[3],uv[5])-y;
-     ink={strength:mat===1?.83:texture==='figure'?.54:.84,mode:mat===1?'soft-light':'overlay',pattern:patterns[mat===0?'earth':mat===1?'water':mat===3?'foliage':mat===6?'wood':mat===7?'cloth':mat===8?'steel':mat===9?'hide':'stone'],transform,bounds:[x-1,y-1,w+2,h+2]};
+     ink={strength:mat===1?.46:texture==='figure'?.60:.77,mode:mat===1?'source-over':'overlay',pattern:patterns[mat===0?'earth':mat===1?'water':mat===3?'foliage':mat===6?'wood':mat===7?'cloth':mat===8?'steel':mat===9?'hide':'stone'],transform,bounds:[x-1,y-1,w+2,h+2]};
     }
+   }
+   if(mat===11&&faceAlbedo?.naturalWidth){
+    const uv=[];let alpha=0;
+    for(let j=0;j<3;j++){
+     const at=i+j*11+6;uv.push(data[at]*faceAlbedo.naturalWidth,data[at+1]*faceAlbedo.naturalHeight);alpha+=data[at+2]/3;
+    }
+    const normal=unit([data[i+3]+data[i+14]+data[i+25],data[i+4]+data[i+15]+data[i+26],data[i+5]+data[i+16]+data[i+27]]);
+    if(dot(normal,forward)>.20)continue;
+    const transform=area>1?brushAffine(uv,xy):null;
+    // A soft key light keeps the unpainted side blended with the projection.
+    const shine=.86+.19*Math.max(0,dot(normal,sun));
+    values.push({xy,d:d/3,fill:tint(.65*shine,.43*shine,.3*shine),opacity,mat,face:transform&&alpha>.009?{transform,alpha}:null});
+    continue;
    }
    if(mat===1){const freq=Math.sin(data[i]*4.7+data[i+2]*10.9)*.010; r=r*(.75-night*.20)+freq;g=g*(.81-night*.20)+freq;b=b*(.87-night*.12)+freq;}
    else if(mat!==4&&mat!==5){
@@ -78,12 +91,25 @@ export function software(canvas,tiles) {
  function paint(context,list){
   context.lineWidth=.60;context.lineJoin='round';
   for(let i=0;i<list.length;i++){
-   const {xy,fill,opacity,mat,gradient,ink:brush}=list[i];context.globalAlpha=opacity;
+   const {xy,fill,opacity,mat,gradient,ink:brush,face}=list[i];context.globalAlpha=opacity;
    let ink=fill;
    if(gradient){const [x,y,a,b,dark,light]=gradient;ink=context.createLinearGradient(x,y,a,b);ink.addColorStop(0,dark);ink.addColorStop(1,light);}
    context.fillStyle=ink;
    context.beginPath(); context.moveTo(xy[0],xy[1]);context.lineTo(xy[2],xy[3]);context.lineTo(xy[4],xy[5]);context.closePath();context.fill();
-   if(opacity===1&&mat!==4){context.lineWidth=mat===10?.28:.60;context.strokeStyle=ink;context.stroke();}
+   if(opacity===1&&mat!==4){context.lineWidth=mat===10||mat===11?.23:.60;context.strokeStyle=ink;context.stroke();}
+   if(face){
+    // Slight sub-pixel overlap fills the antialiased gaps between adjacent
+    // UV triangles without leaving a triangulation grid on the portrait.
+    context.save();
+    const cx=(xy[0]+xy[2]+xy[4])/3,cy=(xy[1]+xy[3]+xy[5])/3;
+    context.beginPath();
+    for(let i=0;i<6;i+=2){
+     const x=xy[i],y=xy[i+1],dx=x-cx,dy=y-cy,scale=.48/Math.max(1,Math.hypot(dx,dy));
+     if(i===0)context.moveTo(x+dx*scale,y+dy*scale);else context.lineTo(x+dx*scale,y+dy*scale);
+    }
+    context.closePath();context.clip();context.transform(...face.transform);context.globalAlpha=face.alpha;
+    context.drawImage(faceAlbedo,0,0);context.restore();
+   }
    if(brush){
     context.save();context.clip();context.transform(...brush.transform);context.globalCompositeOperation=brush.mode;context.globalAlpha=brush.strength;
     context.fillStyle=brush.pattern;context.fillRect(...brush.bounds);context.restore();

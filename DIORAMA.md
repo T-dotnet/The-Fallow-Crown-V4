@@ -80,3 +80,23 @@ At portrait scale the face uses softer lighting, finer surface normals,
 and local hand-placed features: warm cheek and lip glazes, cool eye sockets,
 asymmetric brows, eye catchlights and tiny freckles. In the character
 selector, choose Mara and press + for the portrait, or − to step back.
+
+### Painted face projection and scenery glaze
+The generated asset `dist/art/mara-illustrated-albedo.webp` is a front-facing
+orthographic illustrated gouache albedo for a lean adult fantasy miniature,
+painted in a handful of broad shapes with muted earth pigments, small hazel
+eyes and swept-back chestnut hair. It is not a portrait
+overlay: painted landmarks are calibrated to the real head mesh, the sides
+blend to skin and the surface is relit in game. Canvas and WebGL both project
+the same material, with a fallback if the texture fails. The scenic pass adds
+bark accents, scattered painted leaf litter, and a shallow reflecting edge
+that follows the water level.
+
+### Unified illustrated palette
+`dist/art/glassfen-illustrated-materials.webp` is a built-in-image-generator
+material atlas. The requested 3×2 gouache study uses sage and ochre ground,
+muted lavender slate, warm bark/wood, petrol-blue water, sage foliage and
+grey-sage painted armour in broad shapes, with matte flat light and no props,
+text or texture dividers. These swatches replace the fine-grained terrain
+and metal samples in both live renderers. They complement the approved
+illustrated face and retain the prior cloth weave.
