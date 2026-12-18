@@ -118,7 +118,7 @@ export function paintMara(m,origin,yaw,options){
  }
  const chestY=.684+y0;
  panel([[-.146,chestY-.041,.085],[-.088,chestY+.028,.098],[0,chestY+.010,.154],[.085,chestY+.028,.096],[.147,chestY-.040,.084],
-  [.119,chestY-.124,.079],[0,chestY-.161,.146],[-.120,chestY-.123,.079]],c.steel,c.edge);
+  [.119,chestY-.124,.079],[0,chestY-.161,.146],[-.120,chestY-.123,.079]],c.steel,c.edge,8);
  panel([[-.11,chestY-.049,.108],[0,chestY-.008,.157],[.107,chestY-.047,.111],[0,chestY-.074,.170]],c.iron);
  // Ox-blood mantle with folded panels and a stitched hem.
  const w=pose.cape;
@@ -158,39 +158,71 @@ export function paintMara(m,origin,yaw,options){
  sphere([-.147,.407,.038],[.035,.10,.060],c.brown,3);
  sphere([.135,.391,-.031],[.043,.08,.037],c.brown,6);
  strap([-.121,.695,.126],[.111,.461,.141],.010,c.brown);
- // Collar, open face and sculpted swept-back hair; eye slits are geometry.
- beam([0,.687+y0,0],[0,.792+y0,0],.052,.057,c.skinShade,10);
- band(.705+y0,.081,.063,.029,c.black);
- const sy=y0;
- tailoring([[.779+sy,.026,.026,.037],[.789+sy,.033,.036,.038],[.802+sy,.038,.042,.035],
-   [.813+sy,.048,.048,.030],[.827+sy,.056,.049,.024],[.842+sy,.061,.055,.023],
-   [.855+sy,.059,.055,.023],[.870+sy,.060,.056,.017],[.890+sy,.057,.055,.012],
-   [.908+sy,.048,.049,.005],[.925+sy,.033,.037,.003],[.937+sy,.010,.013,.002]],c.pale,3,18);
+ // The face is one continuous surface. Features follow its curvature
+ // instead of being attached as separate spherical forms.
+ beam([0,.705+y0,-.013],[0,.783+y0,.009],.042,.042,c.skinShade,12);
+ panel([[-.063,.719+y0,.048],[0,.707+y0,.079],[.064,.717+y0,.049],[.052,.748+y0,.051],[0,.738+y0,.076],[-.052,.748+y0,.053]],c.fold,null,7);
+ const sy=y0-.013,profile=[
+  [.780,.023,.027,.039],[.790,.029,.035,.038],[.802,.039,.043,.033],
+  [.815,.049,.048,.029],[.834,.056,.053,.025],[.850,.059,.055,.022],
+  [.867,.060,.055,.019],[.882,.058,.056,.012],[.898,.055,.053,.008],
+  [.915,.043,.047,.003],[.935,.025,.030,.001],[.945,.005,.006,0]
+ ];
+ const section=y=>{
+  let i=0;while(i<profile.length-2&&y>profile[i+1][0])i++;
+  const s=profile[i],t=profile[i+1];return lerp(s,t,clamp((y-s[0])/(t[0]-s[0])));
+ };
+ const bump=(x,y,a,b,w,h)=>Math.exp(-(((x-a)/w)**2+((y-b)/h)**2));
+ const skin=(y,a)=>{
+  const [,r,d,o]=section(y),front=Math.max(0,Math.sin(a)),x=r*Math.cos(a);
+  const nose=.018*bump(x,y,0,.837,.013,.017)+.009*bump(x,y,0,.855,.008,.023);
+  const sockets=.010*(bump(x,y,-.029,.858,.015,.010)+bump(x,y,.029,.858,.015,.010));
+  const cheek=.007*(bump(x,y,-.037,.835,.013,.013)+bump(x,y,.037,.835,.013,.013));
+  const lip=.005*bump(x,y,0,.813,.016,.005);
+  return [x,y+sy,o+d*Math.sin(a)+(nose+cheek+lip-sockets)*front*front];
+ };
+ const faceP=(y,a)=>P(...skin(y,a));
+ const faceNormal=(y,a)=>unit(cross(sub(faceP(y+.001,a),faceP(y-.001,a)),sub(faceP(y,a+.013),faceP(y,a-.013))));
+ const skinTone=(y,a)=>{
+  const [x]=skin(y,a),br=Math.max(0,Math.sin(a)),flush=(bump(x,y,-.041,.834,.015,.018)+bump(x,y,.041,.834,.015,.018))*.13;
+  return lerp(c.pale,c.scar,flush*br+(.11+.12*(1-br))*(1-clamp((y-.79)/.14)));
+ };
+ const S=32,T=22;
+ for(let j=0;j<T;j++)for(let i=0;i<S;i++){
+  const y=.780+.165*j/T,z=.780+.165*(j+1)/T,a=i*2*Math.PI/S,b=(i+1)*2*Math.PI/S;
+  const ps=[faceP(y,a),faceP(y,b),faceP(z,b),faceP(z,a)];
+  const ns=[faceNormal(y,a),faceNormal(y,b),faceNormal(z,b),faceNormal(z,a)];
+  const cs=[skinTone(y,a),skinTone(y,b),skinTone(z,b),skinTone(z,a)];
+  m.tri(ps[0],ps[1],ps[2],c.pale,10,1,[ns[0],ns[1],ns[2]],[cs[0],cs[1],cs[2]]);
+  m.tri(ps[0],ps[2],ps[3],c.pale,10,1,[ns[0],ns[2],ns[3]],[cs[0],cs[2],cs[3]]);
+ }
+ const front=(x,y,lift=.0018)=>{
+  const [,r]=section(y);
+  const p=skin(y,Math.acos(clamp(x/r,-1,1)));p[2]+=lift;return P(...p);
+ };
+ const eyeWhite=color('c8b7a2'),iris=color('4e625d'),brow=color('5a4538'),lip=color('9b695e');
  for(const side of [-1,1]){
-  const y=.833+sy;
-  // Cheek plane and brow are part of the shape, not painted-on blocks.
-  const a=P(side*.032,y+.018,.070),b=P(side*.055,y+.012,.060),d=P(side*.047,y-.013,.068);
-  m.tri(a,b,d,shade(c.pale,side===1?1.05:.94),2);
-  beam([side*.018,y+.035,.079],[side*.043,y+.036,.071],.0024,.0019,c.hair,5);
+  const a=front(side*.0165,.855),b=front(side*.028,.859),d=front(side*.043,.857),e=front(side*.029,.852);
+  m.tri(a,b,d,eyeWhite,10);m.tri(a,d,e,eyeWhite,10);
+  const l=front(side*.030,.855,.0034);m.smoothBlob(l,[.0029,.008,.0028],iris,10,side,5);
+  m.beam(a,b,.00125,.0013,brow,10,4);m.beam(b,d,.00125,.00075,brow,10,4);
+  const q=front(side*.015,.867),r=front(side*.031,.870),t=front(side*.046,.867);
+  m.beam(q,r,.0018,.0016,brow,10,4);m.beam(r,t,.0016,.0007,brow,10,4);
+  sphere([side*.061,.831+sy,.008],[.010,.041,.013],c.skinShade,9);
  }
- sphere([.003,.839+sy,.083],[.012,.048,.014],c.pale,11);
- beam([-.007,.824+sy,.084],[.007,.824+sy,.084],.0018,.0018,c.skinShade,4);
- for(const side of [-1,1]){
-  beam([side*.020,.859+sy,.078],[side*.044,.861+sy,.072],.0037,.0025,c.dark,4);
-  sphere([side*.030,.856+sy,.075],[.005,.009,.006],c.blue,5);
-  sphere([side*.071,.831+sy,.009],[.015,.043,.018],c.skinShade,9);
+ const m0=front(-.013,.813),m1=front(0,.811),m2=front(.014,.813);
+ m.beam(m0,m1,.0011,.0012,lip,10,4);m.beam(m1,m2,.0012,.0007,lip,10,4);
+ // Darker, swept-back locks follow the head closely with a visible part.
+ m.smoothBlob(P(0,.906+sy,-.020),[.064,.083,.061],c.hair,10,11,12);
+ for(let i=0;i<16;i++){
+  const x=-.058+i*.0079,d=1-Math.abs(x/.071),y=.941+sy+d*.012;
+  const p=[x,.897+sy+d*.025,.045],q=[x*.73+.012,y,.015],r=[x*.53+.030,.926+sy,-.039],t=[x*.45+.053,.879+sy,-.067];
+  const ink=shade(c.hair,.97+i*.020);
+  beam(p,q,.0051,.0055,ink,6);beam(q,r,.0057,.0049,ink,6);beam(r,t,.0044,.003,ink,5);
  }
- beam([-.016,.797+sy,.067],[.015,.797+sy,.071],.003,.002,c.scar,4);
- sphere([0,.908+sy,-.018],[.071,.068,.071],c.hair,11);
- for(let i=0;i<12;i++){
-  const x=-.065+i*.011,d=(1-Math.abs(x/.080)),y=.938+sy+d*.012;
-  const p=[x,.905+sy+d*.025,.045],q=[x*.76+.014,y,.010],r=[x*.53+.030,.914+sy,-.048],t=[x*.45+.060,.877+sy,-.073];
-  const ink=shade(c.hair,.91+i*.024);
-  beam(p,q,.0062,.0061,ink,5);beam(q,r,.006,.0044,ink,5);beam(r,t,.0044,.003,ink,5);
- }
- beam([-.067,.892+sy,.054],[-.060,.859+sy,.037],.014,.011,c.hair,6);
- beam([.061,.879+sy,.039],[.060,.798+sy,-.004],.012,.007,c.hair,6);
- beam([.050,.882+sy,-.066],[.057,.778+sy,-.106],.019,.009,c.hair,6);
+ beam([-.055,.892+sy,.041],[-.061,.854+sy,.030],.012,.006,c.hair,7);
+ beam([.056,.883+sy,.031],[.059,.809+sy,-.003],.010,.006,c.hair,7);
+ beam([.049,.874+sy,-.062],[.057,.778+sy,-.106],.018,.011,c.hair,7);
  sphere([.066,.775+sy,-.114],[.012,.025,.014],c.gold,8);
  // Layered pauldrons, leather vambraces, hand-shaped shield and bronze inlay.
  for(const side of [-1,1]){
@@ -202,15 +234,15 @@ export function paintMara(m,origin,yaw,options){
   sphere(hand,[.035,.061,.041],c.black,8);
   for(let j=0;j<3;j++){
    const h=.680-j*.028+y0,x=(.164+j*.010)*sx;
-   panel([[x-.066,h+.018,.070],[x+.061,h+.010,.064],[x+.054,h-.034,.099],[x-.052,h-.032,.103]],j?c.iron:c.steel,c.edge);
+   panel([[x-.066,h+.018,.070],[x+.061,h+.010,.064],[x+.054,h-.034,.099],[x-.052,h-.032,.103]],j?c.iron:c.steel,c.edge,8);
   }
   const w=[hand[0],hand[1]+.060,hand[2]+.021];sphere(w,[.038,.086,.036],c.iron,5);
   if(side<0){
    const H=hand[1]+.12,Z=hand[2]+.069, X=hand[0]-.028;
    const outside=[[X-.100,H+.123,Z],[X+.098,H+.117,Z],[X+.126,H+.059,Z],[X+.086,H-.090,Z],[X,H-.160,Z],[X-.083,H-.092,Z],[X-.125,H+.055,Z]];
    for(const v of outside){v[0]=X+(v[0]-X)*.87;v[1]=H+(v[1]-H)*1.12;}
-   panel(outside,c.dark,c.gold);
-   panel(outside.map(([x,y,z])=>[X+(x-X)*.84,H+(y-H)*.84,z+.018]),c.blue,c.edge);
+   panel(outside,c.dark,c.gold,8);
+   panel(outside.map(([x,y,z])=>[X+(x-X)*.84,H+(y-H)*.84,z+.018]),c.blue,c.edge,8);
    panel([[X,H+.103,Z+.033],[X+.051,H+.012,Z+.033],[X,H-.091,Z+.035],[X-.052,H+.011,Z+.033]],c.gold,c.goldEdge);
    sphere([X,H+.008,Z+.051],[.026,.05,.024],c.steel,10);
    for(const [x,y,z] of outside)sphere([x*.2+X*.8,y*.2+H*.8,z+.027],[.008,.015,.008],c.edge,5);
@@ -223,7 +255,7 @@ export function paintMara(m,origin,yaw,options){
    m.beam(add(base,scale(side,-.068)),add(base,scale(side,.070)),.010,.009,c.goldEdge,2,5);
    const p1=add(base,scale(side,.023)),p2=add(base,scale(side,-.023)),ridge=add(base,scale(faceVec,.008));
    const back=add(base,scale(faceVec,-.008));
-   m.tri(p1,ridge,tip,c.edge,2);m.tri(ridge,p2,tip,c.steel,2);
+   m.tri(p1,ridge,tip,c.edge,8);m.tri(ridge,p2,tip,c.steel,8);
    m.tri(p2,back,tip,c.iron,2);m.tri(back,p1,tip,c.steel,2);
   }
  }

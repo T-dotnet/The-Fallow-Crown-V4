@@ -15,6 +15,9 @@ const hints={
  beacon:'Light the amber beacon on the far bank.'
 };
 const iconPaths={
+ techniques:'M8 1.5c.6 3.6 2 5 5.2 5.7C10 8 8.6 9.5 8 13c-.7-3.5-2.1-5-5.3-5.8C5.9 6.5 7.3 5.1 8 1.5ZM13.2 10.1c.2 1.4.8 2 2 2.4-1.2.3-1.8.8-2 2.1-.3-1.3-.9-1.8-2.1-2.1 1.2-.4 1.8-1 2.1-2.4Z',
+ end:'M3.3 13.8V3.3l7.2-1.1v11.6l-7.2 1.1Zm8.7-5.8h3m-1.3-1.5L15 8l-1.3 1.5',
+ options:'M2 8h1m4.5 0h1m4.5 0h1',
  move:'M2 12h11m-4-4 4 4-4 4',jump:'M2 14c2-7 7-9 12-6m-2-3 3 3-4 1',
  strike:'m3 13 8-8 3 3-8 8m-3-7 4 4',lightning:'m9 2-5 8h4l-1 6 6-9H9z',
  frost:'M8 2v12M3 5l10 6M3 11l10-6',ember:'M8 2c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 2-3 3-5l1 3c1-1 1-4 0-6Z',
@@ -26,6 +29,14 @@ function icon(key){
  for(const [k,v] of Object.entries({viewBox:'0 0 16 17',fill:'none',stroke:'currentColor','stroke-width':'1.22','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(k,v);
  path.setAttribute('d',iconPaths[key]);svg.append(path);return svg;
 }
+for(const node of document.querySelectorAll('[data-glyph]'))node.append(icon(node.dataset.glyph));
+let techOpen=false;
+function toggleTech(open){
+ techOpen=open;
+ $('tech-toggle').setAttribute('aria-expanded',String(open));
+ $('technique-groups').hidden=!open;
+}
+$('tech-toggle').addEventListener('click',()=>toggleTech(!techOpen));
 const timings={defeat:1550,move:480,jump:1040,strike:1220,lightning:1470,frost:1200,ember:1230,lantern:900,beacon:1220,parry:1190,dodge:1150,counter:1350,'enemy-move':415,charge:930,spit:960,poison:310,'enemy-burn':340,weather:475};
 const effects=Object.fromEntries(['land','water','storm'].map(k=>[k,new Audio('art/sound/'+k+'.mp3')]));
 for(const value of Object.values(effects)){value.volume=.26;value.preload='none';}
@@ -63,9 +74,11 @@ function fallback(){
  for(const id of ['left','right','zoom','cinema','focus-unit'])$(id).disabled=true;
 }
 try{
- const atlas=new Image();atlas.src=new URL('./art/glassfen-gouache-atlas.webp',import.meta.url).href;
- try{await Promise.race([atlas.decode(),new Promise(resolve=>setTimeout(resolve,2200))]);}catch{}
- renderer=createRenderer($('diorama'),pins,atlas);
+ const atlas=new Image(),finishes=new Image();
+ atlas.src=new URL('./art/glassfen-gouache-atlas.webp',import.meta.url).href;
+ finishes.src=new URL('./art/glassfen-finishes.webp',import.meta.url).href;
+ await Promise.race([Promise.allSettled([atlas.decode(),finishes.decode()]),new Promise(resolve=>setTimeout(resolve,2500))]);
+ renderer=createRenderer($('diorama'),pins,atlas,finishes);
  if(!renderer)fallback();
 }catch(e){fallback();console.warn('3D renderer unavailable:',e.message);}
 $('diorama').addEventListener('scene-fallback',fallback);
@@ -150,12 +163,12 @@ function update(){
    if(defenses.includes(k)){
     if(!arm(s,k))return;
     notice=k==='parry'?'Parry blocks the next melee attack.':k==='dodge'?'Dodge evades the next direct attack and sidesteps if there’s space.':'Counter trades reduced damage for an immediate retaliation.';
-    selected=null;mode=nextAction(s);tab=categoryOf(mode)||'move';$('techniques').open=false;save(s);update();
+    selected=null;mode=nextAction(s);tab=categoryOf(mode)||'move';toggleTech(false);save(s);update();
     $('orders-toggle').focus({preventScroll:true});return;
    }
    selected=null;notice='';mode=k;tab=categoryOf(k)||'move';update();
   });
-  b.prepend(icon(k));
+  const title=document.createElement('span');title.textContent=captions[k];b.replaceChildren(icon(k),title);
   if(k in s.charge){const tip=document.createElement('small');tip.textContent=s.charge[k]+' left';b.append(tip);}
   actions[k]=b;
  }
@@ -172,10 +185,9 @@ function update(){
   title.textContent=label;group.append(title,...found.map(k=>actions[k]));sections.push(group);
  }
  $('technique-groups').replaceChildren(...sections);
- const tech=$('techniques');
- tech.hidden=!inTech.length;
- if(tech.hidden)tech.open=false;
- if(inTech.includes(mode))tech.open=true;
+ $('tech-toggle').hidden=!inTech.length;
+ if(!inTech.length)toggleTech(false);
+ else if(inTech.includes(mode))toggleTech(true);
  const locationButtons=Object.keys(targets).map(id=>{
   const b=button(loc(id)+(G.foeAt(s,id)?' · '+G.foeAt(s,id).name:''),{'data-location':id},()=>selectOrder(id,true));
   b.addEventListener('focus',()=>{preview=id;});b.addEventListener('blur',()=>{if(preview===id)preview=null;});
@@ -194,8 +206,7 @@ function update(){
  for(const demo of $('gallery-actions').querySelectorAll('button'))demo.disabled=busy;
  $('replay-action').hidden=!lastAction;
  $('replay-action').disabled=busy;
- if(s.result)$('end').textContent='Play again';
- else if($('end').textContent.trim()!=='End turn →')$('end').replaceChildren('End turn ',Object.assign(document.createElement('span'),{textContent:'→'}));
+ setText('end-label',s.result?'Play again':'End turn');
 }
 $('orders-toggle').addEventListener('click',()=>{
  const open=$('orders-body').hidden;
@@ -227,7 +238,7 @@ function visual(event,actor,duration=timings[event.kind]||310){
 }
 async function use(id){
  if(!Object.hasOwn(targets,id)||busy||s.result)return;
- const castFrom=s.at,e=G.act(s,mode,id);if(!e)return;selected=null;$('techniques').open=false;const ticket=++sequence;
+ const castFrom=s.at,e=G.act(s,mode,id);if(!e)return;selected=null;toggleTech(false);const ticket=++sequence;
  if(e.kind!=='move'){
    e.from=castFrom;e.at??=e.path?.at(-1)??id;
    e.defeated=s.foes.filter(u=>u.hp===0&&e.hits?.includes(u.id)).map(u=>u.id);
@@ -243,7 +254,7 @@ async function use(id){
 }
 async function end(){
  if(busy)return;if(s.result){restart();return;}
- selected=null;$('techniques').open=false;
+ selected=null;toggleTech(false);
  if(inspect)focusOn('');
  const ticket=++sequence;
  const old=G.forecast(s).weather,next=structuredClone(s),events=G.end(next,{frames:true,react});
@@ -268,7 +279,7 @@ async function end(){
  fx=null;busy=false;clearAction();mode=nextAction(s);tab=categoryOf(mode)||'move';$('owner').dataset.enemy='false';update();
 }
 function restart(){
- sequence++;unfreeze?.();$('techniques').open=false;$('extras').open=false;busy=false;s=G.start();mode='move';tab='move';notice='';fx=null;lastAction=null;focusOn('');clearAction();$('owner').dataset.enemy='false';save(s);update();
+ sequence++;unfreeze?.();toggleTech(false);$('extras').open=false;busy=false;s=G.start();mode='move';tab='move';notice='';fx=null;lastAction=null;focusOn('');clearAction();$('owner').dataset.enemy='false';save(s);update();
 }
 const gallery=[
  ['strike','Strike'],['lightning','Lightning'],['parry','Parry'],['dodge','Dodge'],['counter','Counterattack'],['defeat','Defeat']

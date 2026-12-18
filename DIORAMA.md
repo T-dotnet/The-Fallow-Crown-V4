@@ -60,3 +60,17 @@ streaks and worn dry limestone edges; lower left warm umber and ochre
 weathered wood with vertical grain; lower right muted oxblood linen with
 pigment in its weave. Even lighting, flat materials, no objects, borders,
 text, vignette or painted scene. Keep handcrafted variations in pigment.
+
+### Production finish and icon rail
+A compact labelled icon rail groups movement, strikes, Techniques, and End
+turn on one line; Options moved into the panel heading. The face is a single
+sculpted surface, with cheek, socket and nose contours and small hand-painted
+details. The skin is not covered with the stone texture.
+
+`dist/art/glassfen-finishes.webp` is a built-in-image-generator material atlas:
+a square 2×2 in flat, evenly lit matte gouache. Upper left has muted horizontal
+teal ripples, upper right mottled blue-grey forged iron, lower left sage and
+yellow-green willow foliage dabs, and lower right subtly speckled charcoal
+leather. It has no objects, horizon, text, borders, or baked directional
+shadows. The live renderers map these materials to the meshes rather than
+displaying the image as a scene.

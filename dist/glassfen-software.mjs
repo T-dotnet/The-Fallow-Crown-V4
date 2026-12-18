@@ -33,12 +33,13 @@ export function software(canvas,tiles) {
    const area=Math.abs((xy[2]-xy[0])*(xy[5]-xy[1])-(xy[3]-xy[1])*(xy[4]-xy[0]));
    if(area<.12)continue;
    let r=data[i+6],g=data[i+7],b=data[i+8],mat=data[i+9],opacity=data[i+10],ink=null;
-   if((texture===true&&area>(sx>5?147:57)&&(mat===0||mat===2||mat===6))||(texture==='figure'&&area>48&&mat===7)){
+   if((texture===true&&area>(sx>5?147:57)&&(mat===0||mat===1||mat===2||mat===3||mat===6))||(texture==='figure'&&area>39&&(mat===7||mat===8||mat===9))){
     const [nx,ny,nz]=[3,4,5].map(k=>Math.abs(data[i+k]));
     const uv=[];
     for(let j=0;j<3;j++){
      const [x,y,z]=data.slice(i+j*11,i+j*11+3);
-     if(mat===7)uv.push((nx>nz?z:x)*208,y*276);
+     if(mat===1)uv.push(x*40,z*86);
+     else if(mat>=7)uv.push((nx>nz?z:x)*208,y*276);
      else if(mat===0)uv.push(x*100,z*100);
      else if(mat===6)uv.push(x*173,(z*.77+y*.54)*128);
      else if(ny>.55)uv.push(x*117,z*117);
@@ -48,7 +49,7 @@ export function software(canvas,tiles) {
     if(transform){
      const x=Math.min(uv[0],uv[2],uv[4]),y=Math.min(uv[1],uv[3],uv[5]);
      const w=Math.max(uv[0],uv[2],uv[4])-x,h=Math.max(uv[1],uv[3],uv[5])-y;
-     ink={strength:texture==='figure'?.49:.84,pattern:patterns[mat===0?'earth':mat===6?'wood':mat===7?'cloth':'stone'],transform,bounds:[x-1,y-1,w+2,h+2]};
+     ink={strength:mat===1?.83:texture==='figure'?.54:.84,mode:mat===1?'soft-light':'overlay',pattern:patterns[mat===0?'earth':mat===1?'water':mat===3?'foliage':mat===6?'wood':mat===7?'cloth':mat===8?'steel':mat===9?'hide':'stone'],transform,bounds:[x-1,y-1,w+2,h+2]};
     }
    }
    if(mat===1){const freq=Math.sin(data[i]*4.7+data[i+2]*10.9)*.010; r=r*(.75-night*.20)+freq;g=g*(.81-night*.20)+freq;b=b*(.87-night*.12)+freq;}
@@ -84,7 +85,7 @@ export function software(canvas,tiles) {
    context.beginPath(); context.moveTo(xy[0],xy[1]);context.lineTo(xy[2],xy[3]);context.lineTo(xy[4],xy[5]);context.closePath();context.fill();
    if(opacity===1&&mat!==4){context.strokeStyle=ink;context.stroke();}
    if(brush){
-    context.save();context.clip();context.transform(...brush.transform);context.globalCompositeOperation='overlay';context.globalAlpha=brush.strength;
+    context.save();context.clip();context.transform(...brush.transform);context.globalCompositeOperation=brush.mode;context.globalAlpha=brush.strength;
     context.fillStyle=brush.pattern;context.fillRect(...brush.bounds);context.restore();
    }
   }
@@ -97,7 +98,7 @@ export function software(canvas,tiles) {
    const view=[...basis.eye,basis.sx,basis.sy,night].map(x=>x.toFixed(2)).join('/');
    if(view!==stamp||lastLand!==land){
     stamp=view;lastLand=land;
-    const bg=[...fragments(land,basis,w,h,night,time,true),...fragments(water,basis,w,h,night,time)].sort((a,b)=>b.d-a.d);
+    const bg=[...fragments(land,basis,w,h,night,time,true),...fragments(water,basis,w,h,night,time,true)].sort((a,b)=>b.d-a.d);
     painter.setTransform(nw/w,0,0,nh/h,0,0);painter.clearRect(0,0,w,h);paint(painter,bg);
    }
    ctx.setTransform(nw/w,0,0,nh/h,0,0);ctx.clearRect(0,0,w,h);ctx.drawImage(layer,0,0,w,h);
