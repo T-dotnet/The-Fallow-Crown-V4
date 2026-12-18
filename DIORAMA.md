@@ -128,3 +128,9 @@ impressions into one battlefield-sized sheet. A sparse dry-brush coat restores
 small marks near the camera without repeating a grid. Willow crowns use
 layered drooping mesh sprays rather than round blobs. Nothing changes the
 traversable geometry, unit placement or cover computation.
+
+**Slate and willow study:** Slate outcrops have offset bedding profiles,
+sheltered dark seams, lit cleavage edges and vertex-painted moss. Willow
+trunks and forks are continuous tapering meshes with varied lean, smaller
+offshoots and roots embedded against the existing height field. Ground
+paint, route locations and the cover rules are unchanged.

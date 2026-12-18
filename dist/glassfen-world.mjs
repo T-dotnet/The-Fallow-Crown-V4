@@ -249,6 +249,41 @@ export function createWorld(weather='Clear'){
   }
  };
  for(const a of path)for(const b of nodes[a].to)if(path.includes(b)&&a<b)stonepath(a,b);
+ // An exposed piece of slate is built from offset beds, not a scaled sphere.
+ // The ledges have a lit cleavage edge, a dark recess, and patchy moss on
+ // their upper faces. Pitch and outline are picked continuously per stone.
+ const blueSlate=color('575d70'),edgeInk=color('a09a9a'),lichen=color('939a73'),deepMoss=color('566650');
+ function slateOutcrop(center,dimensions,seed){
+   const [rx,ry,rz]=dimensions,N=8;
+   const theta=hash(seed,704)*Math.PI*2,cs=Math.cos(theta),sn=Math.sin(theta);
+   const dip=.13+(hash(seed,711)-.5)*.34, broken=(hash(seed,714)-.50)*.29;
+   const profile=[[-.56,.84,.82],[-.27,.99,.96],[-.22,1.00,1.01],[-.16,.96,.85],
+     [.05,.96,.97],[.12,.98,1.05],[.16,.92,.89],[.34,.83,1.02],[.46,.63,1.07]];
+   const rings=profile.map(([level,rad],k)=>Array.from({length:N},(_,j)=>{
+     const ang=(j+(hash(seed,j+725)-.5)*.44)/N*6.283;
+     const r=(rad+broken*Math.cos(ang+k*.88)*k/9)*(.66+.51*hash(seed+33,j)),u=Math.cos(ang)*rx*r,v=Math.sin(ang)*rz*r;
+     const p=add(center,[u*cs-v*sn+(k/8-.5)*rx*.26,ry*(level+(hash(seed,j+36)-.5)*.26+(Math.cos(ang+k*.61)*broken*.49))+u*dip,u*sn+v*cs]);
+     // On falling grades the base follows the ground instead of exposing
+     // a ring in midair. Only the bottom is buried; bedding above stays level.
+     if(k===0)p[1]=Math.min(p[1],height(p[0],p[2])-.035);
+     return p;
+   }));
+   const tint=lerp(lerp(blueSlate,color('766675'),hash(seed,763)*.63),stone,.12+hash(seed,735)*.53);
+   const mantle=(j,k)=>ease((hash(seed*.83,j+10)*.88+hash(seed,k+31)*.17-.38)*2.1)*ease((k-2)/6);
+   const ink=(j,k)=>lerp(shade(tint,profile[k][2]*(.82+.24*hash(seed,j+61))),k>4?lichen:deepMoss,mantle(j,k)*(.34+hash(seed,762)*.32));
+   for(let k=0;k<rings.length-1;k++)for(let j=0;j<N;j++){
+     const n=(j+1)%N, a=rings[k][j],b=rings[k][n],c=rings[k+1][n],d=rings[k+1][j];
+     const colours=[ink(j,k),ink(n,k),ink(n,k+1),ink(j,k+1)];
+     m.tri(a,c,b,tint,2,1,null,[colours[0],colours[2],colours[1]]);m.tri(a,d,c,tint,2,1,null,[colours[0],colours[3],colours[2]]);
+     if((k===1||k===4)&&hash(seed+k,j+51)>.48){
+       const A=lerp(d,c,.18),B=lerp(d,c,.85),C=lerp(A,a,.42);
+       const q=scale(unit(cross(sub(d,a),sub(c,a))),.004);
+       m.tri(add(A,q),add(B,q),add(C,q),edgeInk,4,.45);
+     }
+   }
+   const top=rings.at(-1),crest=add(center,[rx*.09,ry*.47,rz*.08]),cap=lerp(tint,deepMoss,.31+hash(seed,761)*.41);
+   for(let j=0;j<N;j++){const n=(j+1)%N;m.tri(crest,top[n],top[j],cap,2,1,null,[cap,ink(n,8),ink(j,8)]);}
+ }
  for(let i=0;i<860;i++){
   const x=mix(-6.48,6.48,hash(i,33)),z=mix(-4.65,4.65,hash(i,34)),h=height(x,z);
   if(!rim(x,z)||trail(x,z)|| (Math.abs(z-1.68)<.65&&Math.abs(x)<4.03))continue;
@@ -264,9 +299,10 @@ export function createWorld(weather='Clear'){
    }
    continue;
   }
-  if(h>.16 && (r<.29|| h>1.8&&r>.82)){
+  if(h>.16 && (r<.25|| h>1.8&&r>.87)){
    const size=.08+.21*hash(i,38);
-   m.smoothBlob([x,h-.015,z],[size,size*.80,size*.82],shade(stone,.85+.25*hash(i,39)),2,i,4);
+   if(size>.166)slateOutcrop([x,h-.014,z],[size,size*(.50+hash(i,41)*.43),size*.86],i);
+   else m.rock([x,h-.028,z],[size,size*.52,size*.84],shade(blueSlate,.97+.29*hash(i,39)),2,i);
   } else if(h>-.07&&r<.83){
    const cluster=.39*Math.sin(x*2.7+z*1.1)+.26*Math.cos(z*3.1-x*1.6);
    if(cluster<-.34&&h>yWater+.28)continue;
@@ -343,8 +379,32 @@ export function createWorld(weather='Clear'){
   if(!rim(x,z)||trail(x,z))continue;
   const v=.10+.24*hash(i,53),h=height(x,z);
   if(h<yWater+.11)continue;
-  m.smoothBlob([x,h-.05,z],[v,.32+.43*hash(i,55),v*.88],shade(i%3===0?stone:wall,.94+.24*hash(i,56)),2,i,5);
-  if(i%3===0 && h>.35)m.rock([x-.056,h+.09,z+.075],[v*.65,.082,v*.37],moss,3,i+79);
+  if(i%3===1&&hash(i,56)<.56)continue;
+  const lift=.30+.42*hash(i,55);
+  slateOutcrop([x,h+lift*.05,z],[v*(1.16+hash(i,57)*.51),lift,v*.94],i+865);
+  if(i%4===0){
+    const dx=(hash(i,59)-.5)*v*1.52;
+    slateOutcrop([x+dx,h-.05,z+v*.78],[v*.62,lift*.53,v*.50],i+987);
+  }
+ }
+ // A branch is one curved, tapering mesh. Connected rings avoid the
+ // corrugated seams of individual cones, and carry a bark/moss vertex wash.
+ function bough(points,radii,tone,seed,sides=8){
+   const rings=points.map((p,i)=>{
+     const axis=unit(sub(points[Math.min(i+1,points.length-1)],points[Math.max(0,i-1)]));
+     const side=unit(cross(axis,Math.abs(axis[1])>.90?[0,0,1]:[0,1,0])),up=cross(side,axis);
+     return Array.from({length:sides},(_,j)=>{
+       const a=j/sides*Math.PI*2+.04*i, wobble=.82+.29*hash(seed,j+426),r=radii[i]*wobble;
+       const n=add(scale(side,Math.cos(a)),scale(up,Math.sin(a)));
+       return {p:add(p,scale(n,r)),n,c:lerp(shade(tone,.69+.45*hash(seed,j+350)),deepMoss,
+         (i===0?.52:i===1?.26:0)*hash(seed,j+682))};
+     });
+   });
+   const tri=(a,b,c)=>m.tri(a.p,b.p,c.p,tone,6,1,[a.n,b.n,c.n],[a.c,b.c,c.c]);
+   for(let i=0;i<rings.length-1;i++)for(let j=0;j<sides;j++){
+     const k=(j+1)%sides,A=rings[i][k],B=rings[i][j],C=rings[i+1][j],D=rings[i+1][k];
+     tri(A,B,C);tri(A,C,D);
+   }
  }
  // The old ferryman's willow is the silhouette of the map. Carve a bent
  // trunk with visible forked boughs and fine hanging leaves rather than spheres.
@@ -354,8 +414,8 @@ export function createWorld(weather='Clear'){
   const bark=color('655142'),woodlight=color('9d7657');
   const trunk=[w(0,0,0),w(-.19,.47,.02),w(-.27,.91,-.07),w(-.03,1.31,-.15),w(.23,1.55,-.24)];
   const thick=[.25,.21,.17,.13,.081];
+  bough(trunk,thick.map(r=>r*size),bark,x*90,14);
   for(let i=1;i<trunk.length;i++){
-   m.beam(trunk[i-1],trunk[i],thick[i-1]*size,thick[i]*size,bark,6,12);
    for(let j=0;j<12;j++){
     const a=j/12*6.28+i*.065, t=hash(i,j+802), rs=thick[i-1]*size;
     const h=(.12+t*.28),q=lerp(trunk[i-1],trunk[i],h),v=lerp(trunk[i-1],trunk[i],h+.40);
@@ -377,8 +437,8 @@ export function createWorld(weather='Clear'){
    const elbow=w(Math.cos(a)*spread*.69,1.50+.33*hash(k,842),Math.sin(a)*spread*.56);
    const tip=w(Math.cos(a)*spread*1.35,1.68+.46*hash(k,844),Math.sin(a)*spread*.88);
    const hub=trunk[k%3===0?2:3];
-   m.beam(hub,elbow,.089*size,.048*size,bark,6,8);
-   m.beam(elbow,tip,.05*size,.012*size,woodlight,6,7);
+   bough([hub,add(lerp(hub,elbow,.48),[0,.12*size,0]),elbow,tip],
+    [.090,.066,.048,.011].map(r=>r*size),lerp(bark,woodlight,.19),k+93,9);
    for(let j=0;j<8;j++){
     const a0=(j*.78+.23*k),p=lerp(elbow,tip,.18+j*.108);
     p[0]+=Math.cos(a0)*.18*size;p[2]+=Math.sin(a0)*.19*size;
@@ -414,8 +474,11 @@ export function createWorld(weather='Clear'){
  }
  for(const [x,z,s] of trees){
   if(s>1){willow(x,z,s*1.17);continue;}
-  const y=height(x,z)-.06,a=[x,y,z],b=[x+.14*s,y+.91*s,z+.07*s],c=[x-.10*s,y+1.44*s,z];
-  m.beam(a,b,.13*s,.088*s,wood,6,9);m.beam(b,c,.088*s,.044*s,wood,6,8);
+  const bendX=(hash(x,z+7)-.5)*.49,bendZ=(hash(z,x+9)-.5)*.42,lean=hash(x+83,z);
+  const y=height(x,z)-.06,a=[x,y,z],b=[x+(.12+bendX)*s,y+.91*s,z+(.07+bendZ)*s],
+   c=[x+(-.10+bendX*1.7)*s,y+(1.40+lean*.18)*s,z+bendZ*1.35*s];
+  const sweep=add(lerp(a,b,.48),[-.08*s,.015*s,.026*s]);
+  bough([a,sweep,b,c],[.153,.108,.077,.032].map(r=>r*s),wood,x+z,10);
   for(let j=0;j<8;j++){
     const a0=j/8*6.28,dx=Math.cos(a0)*s,dz=Math.sin(a0)*s;
     const glint=j%3===0;
@@ -424,13 +487,21 @@ export function createWorld(weather='Clear'){
   for(let j=0;j<7;j++){
     const angle=j/7*6.28,spread=(.36+.44*hash(j,x))*s;
     const root=[x+Math.cos(angle)*spread*.69,y+.035*s,z+Math.sin(angle)*spread*.69];
-    m.beam([x,y+.19*s,z],root,.09*s,.006*s,wood,2,5);
+    root[1]=height(root[0],root[2])-.012;
+    const hump=lerp(a,root,.62);hump[1]=Math.max(hump[1],height(hump[0],hump[2])+.047*s);
+    bough([add(a,[0,.15*s,0]),hump,root],[.078,.035,.005].map(r=>r*s),wood,j+x,6);
   }
   for(let j=0;j<12;j++){
-   const angle=j/12*6.28,spread=(.43+.58*hash(j,x))*s;
+   const angle=(j+(hash(j,z+43)-.5)*.86)/12*6.28+lean*2,spread=(.38+.66*hash(j,x))*s;
    const top=[c[0]+Math.cos(angle)*spread,c[1]+(.04+.40*hash(j,z))*s,c[2]+Math.sin(angle)*spread*.79];
    const bend=add(lerp(j%2?b:c,top,.64),[0,.13*s,0]);
-   m.beam(j%2?b:c,bend,.049*s,.030*s,wood,6,5);m.beam(bend,top,.035*s,.012*s,wood,6,5);
+   bough([j%2?b:c,bend,top],[.047,.031,.009].map(r=>r*s),wood,j+z,6);
+   for(const side of [-1,1]){
+    const phi=angle+side*(.57+hash(j+side,x)*.39),fork=lerp(bend,top,.48);
+    const branchTip=add(fork,[Math.cos(phi)*s*.23,.08*s,Math.sin(phi)*s*.23]);
+    bough([fork,branchTip],[.016*s,.003*s],wood,j+phi,5);
+    leafSpray(branchTip,phi,.26*s,.066*s,.23*s,shade(leaves[j%leaves.length],.88),j+side);
+   }
    const foliage=lerp(leaves[j%leaves.length],j%4===0?ochre:j%4===1?spruce:sage,.37);
    for(let n=0;n<11;n++){
     const theta=angle+(n-5)*.51+hash(j,n+61)*.50;
@@ -450,7 +521,7 @@ export function createWorld(weather='Clear'){
   const x=mark.alcove[0]+ox,z=mark.alcove[1]+oz,y=height(x,z);
   for(let k=0;k<3;k++){
    const sy=h/3,taper=1-k*.13;
-   m.slab([x+(hash(i,k)-.5)*.11,y+sy*(k+.30),z],[w*taper,sy,d*taper],shade(stone,.91+.11*hash(i+44,k)),i*.42,k+i*9);
+   slateOutcrop([x+(hash(i,k)-.5)*.11,y+sy*(k+.39),z],[w*taper,sy*1.28,d*taper],810+i*19+k);
   }
  }
  for(const id of ['cairn','crown']){
