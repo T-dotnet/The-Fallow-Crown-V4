@@ -27,24 +27,27 @@ function tile(parent,names,name){
  }
  return c;
 }
-export function paintTiles(document,atlas,finishes,illustrated){
+export function paintTiles(document,atlas,finishes,illustrated,landscape){
  const fallback=['earth','stone','wood','cloth','water','steel','foliage','hide'];
  const illustratedNames=['earth','stone','wood','water','foliage','steel'];
  const sheets=[
   {source:atlas,names:fallback.slice(0,4),cols:2},
   {source:finishes,names:fallback.slice(4),cols:2},
-  {source:illustrated,names:illustratedNames,cols:3}
+  {source:illustrated,names:illustratedNames,cols:3},
+  {source:landscape,names:illustratedNames.slice(0,5),cols:3,density:2}
  ];
  const tiles=Object.fromEntries(fallback.map(name=>[name,tile(document,fallback,name)]));
- for(const {source,names,cols} of sheets){
+ for(const {source,names,cols,density=1} of sheets){
   if(!source?.naturalWidth)continue;
-  const sx=source.naturalWidth/cols,sy=source.naturalHeight/2;
+  const sx=source.naturalWidth/cols,sy=source.naturalHeight/2,edge=size*density;
   for(const [i,name] of names.entries()){
-   const c=document.createElement('canvas');c.width=c.height=size*2;
+   const c=document.createElement('canvas');c.width=c.height=edge*2;
    const ctx=c.getContext('2d'),x=(i%cols)*sx,y=Math.floor(i/cols)*sy;
    for(let row=0;row<2;row++)for(let col=0;col<2;col++){
-    ctx.save();ctx.translate(col?size*2:0,row?size*2:0);ctx.scale(col?-1:1,row?-1:1);
-    ctx.drawImage(source,x+2,y+2,sx-4,sy-4,0,0,size,size);ctx.restore();
+    ctx.save();ctx.translate(col?edge*2:0,row?edge*2:0);ctx.scale(col?-1:1,row?-1:1);
+    // Crop the painted gutters before mirroring so neighbours never bleed in.
+    const inset=density===2?9:2;
+    ctx.drawImage(source,x+inset,y+inset,sx-inset*2,sy-inset*2,0,0,edge,edge);ctx.restore();
    }
    tiles[name]=c;
   }

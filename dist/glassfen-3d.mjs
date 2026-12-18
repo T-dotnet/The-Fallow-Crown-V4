@@ -77,13 +77,14 @@ function fallback(){
  for(const id of ['left','right','zoom','cinema','focus-unit'])$(id).disabled=true;
 }
 try{
- const atlas=new Image(),finishes=new Image(),faceAlbedo=new Image(),styleAtlas=new Image();
+ const atlas=new Image(),finishes=new Image(),faceAlbedo=new Image(),styleAtlas=new Image(),landscapeAtlas=new Image();
  atlas.src=new URL('./art/glassfen-gouache-atlas.webp',import.meta.url).href;
  finishes.src=new URL('./art/glassfen-finishes.webp',import.meta.url).href;
  faceAlbedo.src=new URL('./art/mara-illustrated-albedo.webp',import.meta.url).href;
  styleAtlas.src=new URL('./art/glassfen-illustrated-materials.webp',import.meta.url).href;
- await Promise.race([Promise.allSettled([atlas.decode(),finishes.decode(),faceAlbedo.decode(),styleAtlas.decode()]),new Promise(resolve=>setTimeout(resolve,2500))]);
- renderer=createRenderer($('diorama'),pins,atlas,finishes,faceAlbedo,styleAtlas);
+ landscapeAtlas.src=new URL('./art/glassfen-landscape-brushwork.webp',import.meta.url).href;
+ await Promise.race([Promise.allSettled([atlas.decode(),finishes.decode(),faceAlbedo.decode(),styleAtlas.decode(),landscapeAtlas.decode()]),new Promise(resolve=>setTimeout(resolve,2500))]);
+ renderer=createRenderer($('diorama'),pins,atlas,finishes,faceAlbedo,styleAtlas,landscapeAtlas);
  if(!renderer)fallback();
 }catch(e){fallback();console.warn('3D renderer unavailable:',e.message);}
 $('diorama').addEventListener('scene-fallback',fallback);

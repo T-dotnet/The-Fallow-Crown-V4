@@ -114,3 +114,11 @@ carry pigment across triangulated soil and stone. Water shifts from silt-green
 shallows to blue depth; sparse tapered dabs follow the actual terrain or water
 surface. The same marks render in WebGL and Canvas. The face projection and
 the playable map topology are unchanged.
+
+**Landscape surface atlas:** `dist/art/glassfen-landscape-brushwork.webp` is a
+new generated gouache material sheet. Prompt: flat 3×2 albedo sheet with olive
+grass, lavender slate, umber willow bark, petrol-blue water, painted willow
+leaves and slate steel, all edge-to-edge without perspective or baked lighting.
+Only the five environment cells are used. They are isolated, mirrored and
+sampled at twice the former working resolution. Character paint and the old
+atlas remain available; the old atlas is the environment fallback.

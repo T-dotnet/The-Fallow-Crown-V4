@@ -44,7 +44,7 @@ void main(){
     sin(V.z*38.+V.x*2.6-time*2.)*.23;
   float shines=smoothstep(.57,.74,waves) * (.2+.8*grain(vec3(V.x*2.3,V.z*1.1,time*.07)));
   float lane=exp(-abs(V.x+2.6+.26*sin(time*.8+V.z*4.))*1.2);
-  vec3 waterInk=texture2D(waterPaint,vec2(V.x*.31,V.z*.67)+vec2(time*.013,-time*.008)).rgb;
+  vec3 waterInk=texture2D(waterPaint,vec2(V.x*.24,V.z*.72)+vec2(time*.013,-time*.008)).rgb;
   outc=mix(C,waterInk*vec3(.78,.93,1.),.43*finished)*mix(.97,.62,night)+waves*.031+grain(V*vec3(8.,2.,11.))*.055+
    shines*mix(vec3(.42,.29,.16)*(.5+lane),vec3(.27,.42,.49),night);
  }else if(M>3.5&&M<4.5){
@@ -55,13 +55,13 @@ void main(){
   float strata=sin(V.y*50.+grain(V*5.)*3.)*.06;
   vec3 n=abs(normal);
   vec2 stoneUV=n.y>.55?V.xz:vec2(n.z>n.x?V.x:V.z,V.y);
-  vec3 earth=texture2D(earthPaint,V.xz*.78).rgb;
-  vec3 rock=texture2D(stonePaint,stoneUV*.92).rgb;
-  vec2 woodUV=n.y>.53?vec2(V.x*1.35,V.z*.77):vec2((n.z>n.x?V.x:V.z)*1.5,V.y*.89);
+  vec3 earth=texture2D(earthPaint,V.xz*vec2(.52,.61)).rgb;
+  vec3 rock=texture2D(stonePaint,stoneUV*vec2(.74,1.14)).rgb;
+  vec2 woodUV=n.y>.53?vec2(V.x*1.35,V.z*.77):vec2((n.z>n.x?V.x:V.z)*1.5,V.y*.74);
   vec3 wood=texture2D(woodPaint,woodUV).rgb;
   vec3 cloth=texture2D(clothPaint,stoneUV*vec2(1.63,2.16)).rgb;
   vec3 steel=texture2D(steelPaint,stoneUV*vec2(2.12,2.77)).rgb;
-  vec3 leaf=texture2D(foliagePaint,stoneUV*.83).rgb;
+  vec3 leaf=texture2D(foliagePaint,stoneUV*.96).rgb;
   vec3 hide=vec3(.44);
   vec3 tex=M<.5?earth:(M>8.5?hide:(M>7.5?steel:(M>6.5?cloth:(M>5.5?wood:(M>2.5?leaf:rock)))));
   float luminance=dot(tex,vec3(.30,.57,.13));
@@ -154,10 +154,10 @@ function figurine(m,u,p,time,style){
  }
 }
 const fav=[color('d8f6ab'),color('ffd579'),color('a5dcf2'),color('ff8d4a')];
-export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtlas){
+export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtlas,landscapeAtlas){
  const gl=canvas.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:false});
  let cpu,uni,attrs,land,water,dynamic,put,draw;
- const tiles=paintTiles(document,atlas,finishes,styleAtlas);
+ const tiles=paintTiles(document,atlas,finishes,styleAtlas,landscapeAtlas);
  let staticV=[];
  if(!gl){cpu=software(canvas,tiles,faceAlbedo);if(!cpu)return null;}
  if(gl){

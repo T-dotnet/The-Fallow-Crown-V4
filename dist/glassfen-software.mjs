@@ -33,17 +33,17 @@ export function software(canvas,tiles,faceAlbedo) {
    const area=Math.abs((xy[2]-xy[0])*(xy[5]-xy[1])-(xy[3]-xy[1])*(xy[4]-xy[0]));
    if(area<.12)continue;
    let r=data[i+6],g=data[i+7],b=data[i+8],mat=data[i+9],opacity=data[i+10],ink=null;
-   if((texture===true&&area>(sx>5?225:82)&&(mat===0||mat===1||mat===2||mat===3||mat===6))||(texture==='figure'&&area>39&&(mat===7||mat===8||mat===9))){
+   if((texture===true&&area>(sx>5?225:mat===2||mat===3?54:82)&&(mat===0||mat===1||mat===2||mat===3||mat===6))||(texture==='figure'&&area>39&&(mat===7||mat===8||mat===9))){
     const [nx,ny,nz]=[3,4,5].map(k=>Math.abs(data[i+k]));
     const uv=[];
     for(let j=0;j<3;j++){
      const [x,y,z]=data.slice(i+j*11,i+j*11+3);
-     if(mat===1)uv.push(x*40,z*86);
+     if(mat===1)uv.push(x*31,z*92);
      else if(mat>=7)uv.push((nx>nz?z:x)*208,y*276);
-     else if(mat===0)uv.push(x*100,z*100);
-     else if(mat===6)ny>.53?uv.push(x*173,z*98):uv.push((nz>nx?x:z)*192,y*114);
-     else if(ny>.55)uv.push(x*117,z*117);
-     else uv.push((nz>nx?x:z)*117,y*117);
+     else if(mat===0)uv.push(x*67,z*78);
+     else if(mat===6)ny>.53?uv.push(x*173,z*98):uv.push((nz>nx?x:z)*192,y*95);
+     else if(ny>.55)uv.push(x*(mat===2?95:123),z*(mat===2?146:123));
+     else uv.push((nz>nx?x:z)*(mat===2?95:123),y*(mat===2?146:123));
     }
     const transform=brushAffine(uv,xy);
     if(transform){
