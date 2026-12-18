@@ -10,3 +10,6 @@ Art direction: the existing Glassfen artwork is the composition and palette refe
 
 ## Art and UI pass
 The art pass adds slate bands, a warmer broken-sunlight side, small painted moss marks, modeled willow fronds, boardwalk rope and timber detail, quieter water highlights, and amber light at the objective. The ink-and-bronze HUD separates Move from Act, previews a route on hover or keyboard focus before committing, and keeps player/round/mission feedback readable.
+
+## Close-up combat and integrated HUD
+Battlefield, Mara, Mireling and Thornback are selectable camera views. The action camera establishes the exchange, cuts tight on impact, then returns to planning. Reduced motion keeps planning framing. The gallery can hold a real rendered impact without changing the saved mission. The bottom HUD shows one command family at a time; the figures use narrower proportions, and smooth normals and tilt focus reduce the blocky look. Parry, Dodge and Counter consume an action and resolve through the enemy turn; the original mission route passes no reaction handler and keeps its existing behavior.

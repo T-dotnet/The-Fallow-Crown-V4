@@ -28,7 +28,8 @@ export function software(canvas) {
    let r=data[i+6],g=data[i+7],b=data[i+8],mat=data[i+9],opacity=data[i+10];
    if(mat===1){const freq=Math.sin(data[i]*4.7+data[i+2]*10.9)*.010; r=r*(.75-night*.20)+freq;g=g*(.81-night*.20)+freq;b=b*(.87-night*.12)+freq;}
    else if(mat!==4&&mat!==5){
-    const l=.62+Math.max(0,data[i+3]*sun[0]+data[i+4]*sun[1]+data[i+5]*sun[2])*.46;
+    const n=[3,4,5].map(k=>(data[i+k]+data[i+11+k]+data[i+22+k])/3);
+    const l=.61+Math.max(0,dot(n,sun))*.52;
     r=r*l*(1-.38*night)+.04;g=g*l*(.99-.20*night)+.025;b=b*l*(.85+.22*night)+.04;
    }
    values.push({xy,d:d/3,fill:tint(r,g,b),opacity,mat});

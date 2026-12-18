@@ -70,3 +70,129 @@
 @media(min-width:851px) {
  .orders{position:sticky;top:0;align-self:start;min-height:calc(100svh - 64px)}
 }
+
+/* The battlefield is the main surface; the camera controls are usable without a mouse. */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.camera select{max-width:126px;min-height:44px;padding:0 6px;border:1px solid #b9b08a80;background:#1a2228;color:#f0dfc1;font:650 .75rem system-ui;cursor:pointer}
+.camera select:focus-visible{outline:2px solid #fff3b7;outline-offset:3px}
+.focus-caption{position:absolute;left:clamp(16px,3vw,38px);bottom:67px;display:grid;gap:4px;padding:9px 14px 10px 0;border-top:1px solid #e8ceb080;z-index:3;text-shadow:0 2px 6px #13171c;pointer-events:none}
+.focus-caption[hidden]{display:none}
+.focus-caption strong{font:1.55rem/1.1 Georgia,serif;color:#f8e3bf}
+.focus-caption span{color:#e9c291;font-weight:650;font-size:.62rem;letter-spacing:.11em;text-transform:uppercase}
+.focus-caption small{font-size:.77rem;color:#efe7d8}
+.cinematic-mask{position:absolute;inset:0;pointer-events:none;z-index:2;border-block:0 solid #121619;box-shadow:inset 0 0 55px #12161962;transition:border-width .20s ease, box-shadow .22s}
+.field.is-cinematic .cinematic-mask{border-block-width:clamp(10px,2.4vw,27px);box-shadow:inset 0 0 75px #100f19a0}
+.field.is-inspecting .look{box-shadow:inset 0 0 115px 15px #10151aac}
+.replay-action{min-height:43px;background:#282c2d;border:1px solid #6b5b47;border-radius:4px;color:#edc899;font-size:.8rem;text-align:left;padding:0 12px}
+.replay-action:hover{border-color:#e3ba89}
+@media(min-width:1050px){.layout{max-width:1920px;grid-template-columns:minmax(0,1fr) clamp(280px,23vw,335px)}}
+@media(max-width:850px){.replay-action{grid-column:1/-1}.camera select{max-width:95px;font-size:.66rem}.focus-caption{left:10px;bottom:57px}.focus-caption strong{font-size:1.22rem}}
+@media(max-width:410px){.map-key{gap:3px;font-size:.55rem}.camera{gap:2px}.camera button{width:37px}.camera select{max-width:85px;min-height:42px}}
+@media(prefers-reduced-motion:reduce){.field,.cinematic-mask{transition:none}}
+.field::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;opacity:calc(var(--shot-impact,0)*.20);background:radial-gradient(ellipse at 50% 54%,#fff5cd9e,transparent 58%);mix-blend-mode:screen}
+#reactions button{min-height:44px}
+@media(min-width:851px) and (max-height:940px){.orders{gap:9px}.objective{padding-bottom:10px}.hero img{height:51px}.commands button{min-height:44px}}
+.combat-gallery{border:1px solid #665846;border-radius:4px;padding:9px 10px;color:#cebaa1}
+.combat-gallery>p{margin:8px 0;font-size:.73rem}
+#gallery-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#gallery-actions button{margin:0;padding:3px;min-height:44px;font-size:.69rem}
+#gallery-actions button:hover{border-color:#e3ba89}
+.combat-gallery label.hold-frame{padding:0 0 7px;line-height:1.35;font-size:.73rem}
+#leave-frame:not([hidden]){display:block;width:100%;margin-top:7px;border-color:#daaf75}
+.pin[hidden],.focus-caption[hidden],#replay-action[hidden],#leave-frame[hidden]{display:none!important}
+
+/* Board-first battle layout. Only the chosen command family takes screen space. */
+.layout{display:block;max-width:1800px}
+.field{height:clamp(420px,calc(100svh - 232px),805px);min-height:0}
+.mission-hud{position:absolute;top:17px;right:18px;width:min(34%,285px);z-index:3;padding:10px 13px 10px;background:#1a2226e8;border:1px solid #d5bd9584;border-radius:4px;box-shadow:0 6px 24px #12151b45}
+.mission-hud .order-head{border-color:#685949;padding-bottom:7px;gap:4px}
+.mission-hud .round{font-size:.64rem;letter-spacing:.07em;color:#e4c997}
+.mission-hud .turn{font-size:.65rem;white-space:nowrap;padding:3px 6px}
+.mission-hud h2{margin:8px 0 3px;font:1.04rem/1.15 Georgia,serif;color:#f8e9d4}
+.mission-hud p{margin:0;color:#d4c6af;font-size:.68rem;line-height:1.35}
+.mission-hud .weather{position:static;display:block;text-align:left;max-width:none;padding:5px 0 0;margin-top:8px;border:0;border-top:1px solid #5b514a;font-size:.61rem;text-shadow:none}
+.mission-hud .weather strong{padding-left:6px;color:#e5d6c4;font-weight:450}
+.mission-hud .weather span{letter-spacing:.03em}
+.battle-dock{display:grid;grid-template-columns:minmax(135px,205px) minmax(0,1fr) minmax(142px,175px);gap:clamp(12px,2.1vw,28px);padding:13px clamp(15px,3vw,42px) 18px;background:linear-gradient(112deg,#282823,#222827 67%,#212625);border-top:1px solid #73604a}
+.selected-unit{min-width:0}
+.selected-unit .hero{margin:0 0 7px;padding:5px;gap:7px}
+.selected-unit .hero img{width:37px;height:49px}
+.selected-unit .hero div{display:block}
+.selected-unit .hero span{display:inline-block;font-size:.66rem}
+.selected-unit meter{display:block}
+.selected-unit .resources{gap:4px}
+.selected-unit .resources span{padding:3px 5px}
+.command-center{min-width:0}
+.command-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid #695944;gap:3px;margin:0 0 6px}
+.command-tabs button{min-height:35px;border:0;border-bottom:2px solid transparent;background:transparent;color:#d0c2ae;font-size:.79rem;letter-spacing:.025em;font-weight:640}
+.command-tabs button[aria-pressed="true"]{border-bottom-color:#cfb176;background:#493c2d61;color:#fff4d8}
+.command-tabs button:hover{background:#e8cda720}
+.command-center .commands{display:flex;flex-wrap:wrap;gap:5px}
+.command-center .commands[hidden]{display:none}
+.command-center .commands button{min-height:40px;padding:3px 8px;min-width:67px;}
+.command-center .commands button small{display:inline-block;padding-left:4px;color:#c5b094}
+.command-center .tactical{padding:6px 0 0;border:0;border-radius:0;background:transparent;margin-top:3px}
+.command-center .status{color:#d9ccb5;font-size:.73rem}
+.command-center .targets{gap:4px}
+.command-center .targets button{min-height:37px;padding:4px 8px}
+.dock-side{display:flex;flex-direction:column;gap:5px;position:relative;min-width:0}
+.dock-side .end{width:100%;margin:0}
+.dock-side .combat-gallery,.dock-side .mission-settings{background:#242827;border:1px solid #605541;border-radius:4px;padding:6px 8px}
+.dock-side details[open]{z-index:5;box-shadow:0 12px 30px #12151b71}
+.dock-side details summary{font-size:.75rem}
+.focus-caption{bottom:59px}
+.field.is-inspecting .mission-hud,.field.is-cinematic .mission-hud{opacity:.79}
+@media(min-width:1000px){.field .camera{right:25px;bottom:15px}.field .map-key{left:28px;bottom:15px}}
+@media(max-width:850px){
+ .field{height:clamp(360px,55svh,575px)}
+ .mission-hud{top:12px;right:9px;width:min(45%,247px);padding:7px 8px}
+ .mission-hud h2{font-size:.82rem;margin-top:6px}
+ .mission-hud p{font-size:.58rem}
+ .mission-hud .weather{font-size:.58rem}
+ .mission-hud .weather span,.mission-hud .weather strong{display:block;padding:0}
+ .mission-hud .order-head{padding-bottom:4px}
+ .battle-dock{grid-template-columns:minmax(0,1fr) 108px;gap:9px;padding:9px 10px 18px}
+ .selected-unit{grid-column:1;grid-row:1;display:grid;grid-template-columns:1fr}
+ .selected-unit .hero{margin:0 0 4px;gap:5px}
+ .selected-unit .hero img{width:32px;height:34px}
+ .selected-unit .hero div{display:grid;grid-template-columns:1fr auto;column-gap:4px}
+ .selected-unit .hero h3{font-size:.88rem}
+ .command-center{grid-column:1/-1;grid-row:2}
+ .command-tabs button,.command-center .commands button,.command-center .targets button{min-height:44px}
+ .dock-side{display:contents}
+ .dock-side .end{grid-column:2;grid-row:1;align-self:start;min-height:43px;padding:0 8px;font-size:.75rem}
+ .dock-side .replay-action{grid-column:1/-1}
+ .dock-side details{margin-top:0}
+}
+
+/* The ground glass lens softens the miniature’s far and near edges, not its HUD. */
+.tilt-focus{position:absolute;inset:0;pointer-events:none;z-index:1;backdrop-filter:blur(3px) saturate(.91);
+ -webkit-backdrop-filter:blur(3px) saturate(.91);
+ mask-image:linear-gradient(to bottom,#000 0%,#000b 11%,transparent 24%,transparent 69%,#0008 87%,#000 100%);
+ -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000b 11%,transparent 24%,transparent 69%,#0008 87%,#000 100%)}
+.field:is(.is-cinematic,.is-inspecting) .tilt-focus{
+ backdrop-filter:blur(6px) saturate(.88);-webkit-backdrop-filter:blur(6px) saturate(.88);
+ mask-image:linear-gradient(to bottom,#000 0%,#000b 16%,transparent 34%,transparent 69%,#000a 91%,#000 100%);
+ -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000b 16%,transparent 34%,transparent 69%,#000a 91%,#000 100%)
+}
+.pin-layer{z-index:2}
+@media(min-width:851px){
+ .layout{position:relative;min-height:calc(100svh - 64px)}
+ .field{height:clamp(670px,calc(100svh - 64px),1000px)}
+ .field canvas,.field .pin-layer{height:calc(100% - 155px)}
+ .field .camera,.field .map-key{bottom:165px}
+ .field .focus-caption{bottom:203px}
+ .battle-dock{position:absolute;z-index:4;bottom:15px;left:2%;right:2%;padding:11px 15px 12px;border:1px solid #ae926773;border-radius:7px;
+  background:linear-gradient(112deg,#302b21f2,#212a28ef 65%,#282925ef);
+  box-shadow:0 12px 35px #0e1420a3;backdrop-filter:blur(12px)}
+ .battle-dock:has(.dock-side details[open]) .dock-side details[open]{position:absolute;bottom:100%;right:0;width:210px}
+ .battle-dock .dock-side{justify-content:end}
+ .battle-dock .command-tabs button{min-height:31px}
+ .battle-dock .command-center .commands button{min-height:35px}
+ .battle-dock .command-center .targets button{min-height:34px}
+}
+@media(max-width:850px){
+ .top{background:#242824}.battle-dock{position:relative;margin:-11px 4px 0;border:1px solid #92765999;border-radius:7px;
+  box-shadow:0 -4px 15px #10172182;background:linear-gradient(150deg,#2c2d25,#252c2a 76%)}
+ .field .camera,.field .map-key{bottom:19px}
+}

@@ -1,0 +1,174 @@
+import {add,clamp,color,cross,lerp,scale,shade,sub,unit} from './glassfen-world.mjs';
+
+// Mara: dry-brushed steel, waxed oxblood linen, dark leather and weathered brass.
+const swatches=Object.fromEntries(Object.entries({
+ dark:'253337',iron:'4c5b61',steel:'84959a',edge:'b1bec0',brown:'544035',black:'282625',
+ red:'874641',fold:'5f3339',gold:'ba9565',goldEdge:'debf82',pale:'d5a77e',skinShade:'ad7b66',
+ hair:'4c3b35',bone:'e0d1a2',blue:'456265',seam:'485356',trim:'a77d50',scar:'8e6358'
+}).map(([k,v])=>[k,color(v)]));
+
+const wrap=(n,t=1)=>((n%t)+t)%t;
+export function maraPose({time=0,phase=1,path=false,strike=false,hit=false,dead=false,inspect=false,spell=false,defense=null}={}) {
+ const speed=path?2.45:0;
+ const cycle=wrap(phase*speed);
+ const relax=Math.sin(time*2.35)*.009;
+ const step=side=>{
+  const u=wrap(cycle+(side===1?.5:0));
+  const stance=u<.60;
+  const f=stance?u/.60:(u-.60)/.40;
+  const z=stance?.15-.30*f:-.15+.30*(f*f*(3-2*f));
+  return {z:path?z:side*.026,lift:path&&!stance?.068*Math.sin(f*Math.PI):0};
+ };
+ const anticipation=strike?Math.sin(Math.PI*clamp(phase*3.1))*.18:0;
+ const impact=strike?Math.sin(Math.PI*clamp((phase-.22)*1.5))*.35:0;
+ const collapse=dead?Math.min(1,phase*1.95):0;
+ return {
+  step,anticipation,impact,collapse,
+  recoil:hit?.135*Math.sin(Math.PI*phase):0,
+  body:relax+(path?Math.abs(Math.sin(cycle*Math.PI*2))*.018:0),
+  swing:path?Math.sin(cycle*Math.PI*2)*.13:0,
+  cape:Math.sin(time*(inspect?1.7:2.2))*.022+(path?.07:0),
+  guard:defense==='parry'?Math.sin(Math.PI*clamp(phase*1.25))*.25:0,
+  dodge:defense==='dodge'?Math.sin(Math.PI*phase)*.22:0,
+  cast:spell?Math.sin(Math.PI*clamp(phase*1.20))*.27:0
+ };
+}
+
+export function paintMara(m,origin,yaw,options){
+ const pose=maraPose(options),c=swatches;
+ const lean=pose.recoil-pose.impact*.14;
+ const [cx,cy,cz]=origin,co=Math.cos(yaw),si=Math.sin(yaw);
+ const fall=pose.collapse*1.48;
+ const ff=Math.cos(fall),fs=Math.sin(fall);
+ const P=(x,y,z)=>{
+  // The miniature is wiry and grounded, not a toy with oversized limbs.
+  const taper=y>.69?.89:y>.35?.84:.88;
+  const X=x*taper*ff+y*1.08*fs+pose.dodge*(.38+y*.60),Y=Math.max(.014,y*1.08*ff-x*taper*fs-pose.dodge*.19);
+  const Z=z*.91-y*lean;
+  return [cx+X*co+Z*si,cy+Y,cz-X*si+Z*co];
+ };
+ const panel=(vertices,colour,stroke=null)=>{
+  const v=vertices.map(q=>P(...q)),cent=v.reduce((r,n)=>add(r,scale(n,1/v.length)),[0,0,0]);
+  for(let i=0;i<v.length;i++){
+    const j=(i+1)%v.length;
+    m.tri(cent,v[i],v[j],shade(colour,.89+.18*((i*3)%7)/6),2);
+    if(stroke)m.beam(v[i],v[j],.0042,.0042,stroke,2,4);
+  }
+ };
+ const strap=(a,b,w,colour)=>{
+  const [x,y,z]=a,[X,Y,Z]=b;
+  panel([[x-w,y,z],[X-w,Y,Z],[X+w,Y,Z],[x+w,y,z]],colour);
+ };
+ const sphere=(v,size,colour,seed)=>{
+  const center=P(...v);
+  m.smoothBlob(center,[size[0]*.91,size[1],size[2]*.94],colour,2,seed,size[0]>.061?8:5);
+ };
+ const beam=(a,b,r1,r2,colour,sides=8)=>m.beam(P(...a),P(...b),r1,r2,colour,2,sides);
+ function band(height,width,depth,thick,colour){
+  for(let i=0;i<10;i++){
+   const a=i/10*Math.PI*2,b=(i+1)/10*Math.PI*2;
+   panel([[Math.cos(a)*width,height,Math.sin(a)*depth],[Math.cos(b)*width,height,Math.sin(b)*depth],
+     [Math.cos(b)*width,height+thick,Math.sin(b)*depth],[Math.cos(a)*width,height+thick,Math.sin(a)*depth]],colour);
+  }
+ }
+ const y0=pose.body;
+ for(const side of [-1,1]){
+  const {z,lift}=pose.step(side),x=side*.095;
+  const hip=[x,.410+y0,0], knee=[x*1.14,.229+lift*.48,z*.39+.026], ankle=[x*1.08,.079+lift,z-.02];
+  beam(hip,knee,.061,.047,c.dark);beam(knee,ankle,.046,.036,c.black);
+  beam([x*1.07,.037+lift,z-.063],[x*1.07,.034+lift,z+.071],.046,.058,c.brown,7);
+  beam([x*1.07,.034+lift,z+.070],[x*1.07,.027+lift,z+.108],.057,.042,c.black,7);
+  const kz=z*.39+.026;
+  panel([[x-.045,.260+lift*.48,kz+.032],[x+.043,.268+lift*.48,kz+.033],[x+.040,.193+lift*.7,kz+.046],[x,.173+lift*.73,kz+.049],[x-.040,.193+lift*.7,kz+.047]],c.iron,c.edge);
+  strap([x,.196+lift*.68,kz+.053],[x,.091+lift,z+.042],.027,c.steel);
+  for(let i=0;i<2;i++)beam([x-.043,(.10+i*.036)+lift,z+.042-i*.02],[x+.043,(.10+i*.036)+lift,z+.042-i*.02],.006,.006,c.brown,4);
+ }
+ // Linen and brigandine under the plate.
+ beam([0,.360+y0,0],[0,.692+y0,0],.115,.139,c.dark,10);
+ for(let i=0;i<3;i++){
+  const y=.402+i*.045+y0;
+  panel([[-.124,y+.038,.096],[0,y+.031,.137],[.124,y+.038,.097],[.101,y,.106],[0,y-.007,.136],[-.103,y,.114]],i%2?c.iron:c.seam,c.dark);
+ }
+ const chestY=.684+y0;
+ panel([[-.146,chestY-.041,.085],[-.088,chestY+.028,.098],[0,chestY+.010,.154],[.085,chestY+.028,.096],[.147,chestY-.040,.084],
+  [.119,chestY-.124,.079],[0,chestY-.161,.146],[-.120,chestY-.123,.079]],c.steel,c.edge);
+ panel([[-.11,chestY-.049,.108],[0,chestY-.008,.157],[.107,chestY-.047,.111],[0,chestY-.074,.170]],c.iron);
+ // Ox-blood mantle with folded panels and a stitched hem.
+ const w=pose.cape;
+ const capeTop=[[-.188,.703,-.050],[-.102,.750,-.088],[0,.765,-.129],[.110,.747,-.091],[.164,.691,-.06]];
+ const capeHem=[[-.248,.160,-.156-w],[-.16,.112,-.232-w],[-.053,.104,-.252-w],[.062,.137,-.208-w],[.131,.176,-.163-w]];
+ for(let i=0;i<4;i++){
+  const lift=pose.impact*.17,cA=[...capeHem[i]],cB=[...capeHem[i+1]];
+  cA[1]+=lift;cB[1]+=lift;
+  cA[2]-=lift;cB[2]-=lift;
+  panel([capeTop[i],capeTop[i+1],cB,cA],i%2?c.fold:c.red);
+  beam(cA,cB,.005,.005,c.trim,4);
+ }
+ beam([-.169,.692,.050],[-.051,.695,.155],.020,.011,c.red,6);
+ beam([-.055,.692,.156],[.123,.677,.106],.012,.013,c.fold,6);
+ sphere([-.141,.693,.13],[.026,.041,.018],c.goldEdge,4);
+ // Engraved central crown stamp.
+ const crestZ=.171,crestY=.594+y0; const sig=[[-.041,crestY+.029,crestZ],[-.025,crestY-.014,crestZ],[.023,crestY-.014,crestZ],[.038,crestY+.029,crestZ],[.012,crestY+.013,crestZ],[0,crestY+.038,crestZ],[-.014,crestY+.013,crestZ],[-.041,crestY+.029,crestZ]];
+ for(let i=1;i<sig.length;i++)beam(sig[i-1],sig[i],.0031,.0031,c.goldEdge,4);
+ band(.439+y0,.148,.118,.028,c.brown);
+ panel([[-.031,.433+y0,.130],[.032,.432+y0,.129],[.032,.478+y0,.131],[-.033,.477+y0,.131]],c.gold,c.goldEdge);
+ beam([-.017,.460+y0,.139],[.015,.460+y0,.139],.004,.004,c.brown,4);
+ sphere([-.147,.407,.038],[.035,.10,.060],c.brown,3);
+ sphere([.135,.391,-.031],[.043,.08,.037],c.brown,6);
+ strap([-.121,.695,.126],[.111,.461,.141],.010,c.brown);
+ // Collar, open face and sculpted swept-back hair; eye slits are geometry.
+ beam([0,.687+y0,0],[0,.792+y0,0],.052,.057,c.skinShade,10);
+ band(.705+y0,.081,.063,.029,c.black);
+ const sy=y0;
+ sphere([0,.850+sy,.024],[.061,.146,.060],c.pale,7);
+ panel([[-.061,.867+sy,.069],[.008,.878+sy,.089],[.055,.861+sy,.063],[.049,.807+sy,.057],[.012,.781+sy,.063],[-.047,.798+sy,.055]],c.pale);
+ sphere([.003,.838+sy,.090],[.013,.051,.016],c.pale,11);
+ sphere([-.048,.824+sy,.060],[.028,.051,.018],c.skinShade,5);
+ sphere([.049,.823+sy,.056],[.025,.046,.017],c.pale,10);
+ for(const side of [-1,1]){
+  beam([side*.020,.859+sy,.085],[side*.044,.861+sy,.072],.0037,.0025,c.dark,4);
+  sphere([side*.030,.856+sy,.085],[.005,.009,.006],c.blue,5);
+  sphere([side*.071,.831+sy,.009],[.015,.043,.018],c.skinShade,9);
+ }
+ beam([-.016,.797+sy,.067],[.015,.797+sy,.071],.003,.002,c.scar,4);
+ sphere([0,.913+sy,-.013],[.075,.076,.073],c.hair,11);
+ for(let i=0;i<6;i++)beam([-.067+i*.021,.917+sy,.041],[.059+i*.005,.876+sy,-.065],.010,.007,shade(c.hair,.95+i*.075),6);
+ beam([-.067,.892+sy,.054],[-.060,.859+sy,.037],.014,.011,c.hair,6);
+ beam([.061,.879+sy,.039],[.060,.798+sy,-.004],.012,.007,c.hair,6);
+ beam([.050,.882+sy,-.066],[.057,.778+sy,-.106],.019,.009,c.hair,6);
+ sphere([.066,.775+sy,-.114],[.012,.025,.014],c.gold,8);
+ // Layered pauldrons, leather vambraces, hand-shaped shield and bronze inlay.
+ for(const side of [-1,1]){
+  const sx=side,face=sx===1?pose.impact-pose.anticipation+pose.cast:pose.guard;
+  const elbow=[sx*(.213+(side===1?face*.29:-face*.25)),.526+face*.63+y0,.052+pose.swing*sx*.52+pose.guard*.46];
+  const hand=[sx*(.239+(side===1?face*.72:-face*.49)),.401+face*1.22+y0,.112+pose.swing*sx+face*.36+pose.guard*.28];
+  beam([sx*.139,.659+y0,0],elbow,.064,.043,c.dark);
+  beam(elbow,hand,.047,.034,c.brown);
+  sphere(hand,[.035,.061,.041],c.black,8);
+  for(let j=0;j<3;j++){
+   const h=.680-j*.028+y0,x=(.164+j*.010)*sx;
+   panel([[x-.066,h+.018,.070],[x+.061,h+.010,.064],[x+.054,h-.034,.099],[x-.052,h-.032,.103]],j?c.iron:c.steel,c.edge);
+  }
+  const w=[hand[0],hand[1]+.060,hand[2]+.021];sphere(w,[.038,.086,.036],c.iron,5);
+  if(side<0){
+   const H=hand[1]+.11,Z=hand[2]+.069, X=hand[0]-.028;
+   const outside=[[X-.100,H+.123,Z],[X+.098,H+.117,Z],[X+.126,H+.059,Z],[X+.086,H-.090,Z],[X,H-.160,Z],[X-.083,H-.092,Z],[X-.125,H+.055,Z]];
+   panel(outside,c.dark,c.gold);
+   panel(outside.map(([x,y,z])=>[X+(x-X)*.84,H+(y-H)*.84,z+.018]),c.blue,c.edge);
+   panel([[X,H+.103,Z+.033],[X+.051,H+.012,Z+.033],[X,H-.091,Z+.035],[X-.052,H+.011,Z+.033]],c.gold,c.goldEdge);
+   sphere([X,H+.008,Z+.051],[.026,.05,.024],c.steel,10);
+   for(const [x,y,z] of outside)sphere([x*.2+X*.8,y*.2+H*.8,z+.027],[.008,.015,.008],c.edge,5);
+  }else{
+   const a=P(...hand),tip=P(hand[0]+.10+face*.60,hand[1]-.284+face*.39,hand[2]+.269+face*.27),axis=unit(sub(tip,a));
+   const side=unit(cross(axis,[0,.1,1])),faceVec=unit(cross(axis,side)), base=add(a,scale(axis,.041));
+   const inside=add(a,scale(axis,-.079));
+   m.beam(inside,base,.018,.014,c.brown,2,7);
+   m.rock(inside,[.026,.035,.027],c.gold,2,4);
+   m.beam(add(base,scale(side,-.068)),add(base,scale(side,.070)),.010,.009,c.goldEdge,2,5);
+   const p1=add(base,scale(side,.023)),p2=add(base,scale(side,-.023)),ridge=add(base,scale(faceVec,.008));
+   const back=add(base,scale(faceVec,-.008));
+   m.tri(p1,ridge,tip,c.edge,2);m.tri(ridge,p2,tip,c.steel,2);
+   m.tri(p2,back,tip,c.iron,2);m.tri(back,p1,tip,c.steel,2);
+  }
+ }
+}

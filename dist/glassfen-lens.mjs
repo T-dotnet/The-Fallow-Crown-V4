@@ -1,0 +1,30 @@
+import {add,clamp,lerp,location} from './glassfen-world.mjs';
+const easing=x=>{x=clamp(x);return x*x*(3-2*x);};
+const combat=new Set(['strike','lightning','frost','ember','lantern','beacon','jump','spit','charge','parry','dodge','counter','defeat']);
+export function lensPlan({s,fx,inspect,progress,zoom,cinema,reduce,aspect}){
+ const wide=[0,.57,.10], normalScale=zoom?.80:1;
+ if(inspect){
+  const u=inspect==='mara'?{at:s.at}:s.foes.find(v=>v.id===inspect);
+  if(u)return {target:add(location(u.at),[0,inspect==='thorn'?.33:.47,0]),zoom:aspect<1?.160:.193,pitch:4.7,yaw:.61,impact:0,push:1,view:'inspect'};
+ }
+ const action=cinema&&fx&&combat.has(fx.kind)&&!reduce&&progress<1;
+ if(!action)return {target:wide,zoom:normalScale,pitch:11.2,yaw:0,impact:0,push:0,view:'board'};
+ const from=location(fx.from??(fx.actor==='mara'?s.at:fx.at)??s.at);
+ const to=location(fx.to??fx.at??fx.path?.at(-1)??s.at);
+ const distant=Math.hypot(to[0]-from[0],to[2]-from[2]);
+ const push=easing(progress/.26)*(1-easing((progress-.77)/.23));
+ const beat=fx.kind==='jump'?.68:fx.kind==='frost'?.46:.39;
+ const impact=Math.exp(-((progress-beat)**2)/.0038)*push;
+ const isSpell=['lightning','ember','frost','lantern','beacon'].includes(fx.kind);
+ const isMelee=['strike','charge','counter','parry','defeat'].includes(fx.kind);
+ // First establish the exchange, then cut tighter around the point of impact.
+ const hitHold=easing((progress-.24)/.16)*(1-easing((progress-.66)/.18));
+ const establish=distant>2.6?.58:distant>1.3?.40:.32;
+ const close=aspect<.9?.20:isSpell?.21:.235;
+ const frameStart=lerp(from,to,distant>3?.70:.58);
+ const frameHit=lerp(from,to,isSpell||fx.kind==='defeat'?.96:isMelee?.72:.69);
+ const frame=add(lerp(frameStart,frameHit,hitHold),[0,fx.kind==='jump'?.50:.44,0]);
+ const lensScale=establish+(close-establish)*hitHold;
+ return {target:lerp(wide,frame,push),zoom:normalScale+(lensScale-normalScale)*push-impact*.022,pitch:11.2-5.8*push,
+  yaw:.36*push,impact,push,view:'action'};
+}

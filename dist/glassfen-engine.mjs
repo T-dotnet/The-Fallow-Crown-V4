@@ -84,7 +84,7 @@ export function act(s,k,id){
  if(s.hp<=0){s.hp=0;s.result='loss';}
  return a;
 }
-export function end(s,{frames=false}={}){
+export function end(s,{frames=false,react=null}={}){
  if(s.result)return [];
  const logs=[],w=forecast(s);
  const emit=event=>{if(frames)event.frame=structuredClone(s);logs.push(event);};
@@ -99,7 +99,10 @@ export function end(s,{frames=false}={}){
    if(p.length>1){e.at=p.at(-1);emit({kind:'enemy-move',id:e.id,path:p});}
   }
   if(range(e.at,s.at)<=reach){
-   const damage=Math.min(s.hp,isMire?2:5);s.hp-=damage;if(isMire)s.poison=2;emit({kind:isMire?'spit':'charge',id:e.id,at:e.at,to:s.at,damage});
+   const kind=isMire?'spit':'charge',amount=isMire?2:5;
+   const response=react?.(s,e,kind,amount);
+   if(response)emit(response);
+   else{const damage=Math.min(s.hp,amount);s.hp-=damage;if(isMire)s.poison=2;emit({kind,id:e.id,at:e.at,to:s.at,damage});}
    if(s.hp<=0)break;
   }
  }

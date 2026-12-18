@@ -1,3 +1,5 @@
+import {paintMara} from './glassfen-mara.mjs';
+import {lensPlan} from './glassfen-lens.mjs';
 import {software} from './glassfen-software.mjs';
 import {Mesh,createWorld,location,movePoint,color,shade,add,sub,cross,dot,unit,scale,lerp,clamp} from './glassfen-world.mjs';
 
@@ -60,20 +62,21 @@ const tint=(c,k)=>shade(c,k);
 function figurine(m,u,p,time,style){
  const [x,y,z]=p,mara=u.id==='mara',thorn=u.sprite==='thornback',dead=u.hp<=0;
  const kind=mara?'player':thorn?'thorn':'mire',pals=pal[kind];
- const jig=style?.path?Math.sin(time*29):0, recoil=style?.hit?Math.sin(Math.PI*style.phase):0, fall=dead?.95:0;
+ const jig=style?.path?Math.sin(time*29):0, recoil=style?.hit?Math.sin(Math.PI*style.phase):0, fall=dead?(style?.defeated?Math.min(1,Math.max(0,(style.phase-.34)*2.1))*.99:.99):0;
  const yaw=style?.angle??(mara?.48:-1.6),cs=Math.cos(yaw),sn=Math.sin(yaw);
  const transform=(a,b,c)=> {
+  a*=thorn?.87:.73;b*=thorn?1.12:1.26;
   const fallX=a*Math.cos(fall)+b*Math.sin(fall),fallY=b*Math.cos(fall)-a*Math.sin(fall);
   return [x+fallX*cs+c*sn+recoil*.11,y+Math.max(.018,fallY),z-fallX*sn+c*cs];
  };
  const P=transform;
  if(thorn){
-   const spine=P(0,.39,0);
-   m.rock(spine,[.37,.43,.25],pals[1],2,5);
-   m.rock(P(0,.36,.25),[.21,.26,.23],pals[0],2,3);
+   const spine=P(0,.48,-.10);
+   m.smoothBlob(spine,[.25,.36,.38],pals[1],2,5,6);
+   m.rock(P(0,.42,.26),[.16,.22,.21],pals[0],2,3);
    for(const ax of [-.23,.23])for(const dz of [-.20,.20]){
-    m.beam(P(ax*.76,.37,dz),P(ax,.17,dz+jig*.09),.088,.065,pals[1],2);
-    m.beam(P(ax,.17,dz+jig*.09),P(ax*1.11,.027,dz+jig*.095),.064,.05,pals[0],2);
+    m.beam(P(ax*.76,.45,dz),P(ax,.18,dz+jig*.09),.065,.048,pals[1],2);
+    m.beam(P(ax,.18,dz+jig*.09),P(ax*1.11,.027,dz+jig*.095),.047,.036,pals[0],2);
    }
    for(let j=0;j<6;j++){
     const at=P((j%2?.15:-.15),.53,.28-j*.097);
@@ -88,9 +91,9 @@ function figurine(m,u,p,time,style){
     m.beam(P(.12*side,.19*h,-stride*.45),P(.115*side,.035*h,stride),.058*h,.052*h,pals[0],2);
     m.rock(P(.115*side,.055*h,stride+.033),[.079*h,.09*h,.12*h],pals[0],2,side);
    }
-   m.beam(P(0,.32*h,0),P(0,(.69+breath)*h,0),.15*h,.186*h,pals[1],2,8);
+   m.beam(P(0,.32*h,0),P(0,(.69+breath)*h,0),.116*h,.145*h,pals[1],2,8);
    m.beam(P(0,.38*h,0),P(0,.425*h,0),.157*h,.152*h,pals[4],2,8);
-   m.rock(P(0,.79*h,0),[.128*h,.239*h,.12*h],mara?pals[3]:pals[2],2,3);
+   m.rock(P(0,.79*h,0),[.102*h,.225*h,.116*h],mara?pals[3]:pals[2],2,3);
    m.rock(P(0,.85*h,-.036*h),[.136*h,.187*h,.135*h],mara?pals[0]:pals[1],2,3);
    for(const side of [-1,1]){
     const swing=style?.swing&&side===1?Math.sin(Math.PI*style.phase)*.32:0;
@@ -136,22 +139,31 @@ export function createRenderer(canvas,labels){
  };
  gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
  }
- let w=1,h=1,yaw=-.14,goalYaw=yaw,distance=1,goalDistance=1,focus=[0,.58,.04],basis,projected=new Map(),waterCount=0,waterV=[],lastSky='',night=0,fog=0,broken=false;
+ let w=1,h=1,yaw=-.14,goalYaw=yaw,distance=1,goalDistance=1,focus=[0,.58,.04],basis,projected=new Map(),waterCount=0,waterV=[],lastSky='',night=0,fog=0,pitch=11.2,broken=false;
  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();broken=true;canvas.dispatchEvent(new Event('scene-fallback'));});
- function render({s,weather,phase,targets,mode,fx,now,zoom,preview,cinema,reduce}){
+ function render({s,weather,phase,targets,mode,fx,now,zoom,preview,inspect,cinema,reduce}){
   if(broken)return;
   const cw=canvas.clientWidth,ch=canvas.clientHeight;if(cw<2||ch<2)return;
   const dpr=Math.min(devicePixelRatio,1.75);
   if(w!==cw||h!==ch||canvas.width!==Math.round(cw*dpr)){w=cw;h=ch;canvas.width=Math.round(cw*dpr);canvas.height=Math.round(ch*dpr);gl?.viewport(0,0,canvas.width,canvas.height);}
-  const nowSec=now/1000,elapsed=fx?(now-fx.t0)/fx.duration:1,progress=clamp(elapsed);
-  const close=cinema&&fx&&progress<1&&!reduce&&!['move','enemy-move','weather'].includes(fx.kind);
-  const dest=close?location(fx.to??fx.at??fx.path?.at(-1)??s.at):[0,.62,.18];
-  const target=close?lerp([0,.6,.18],dest,.64):dest;
-  focus=lerp(focus,target,reduce?1:.082);goalDistance=close?.76:zoom?.81:1;
-  distance+=(goalDistance-distance)*(reduce?1:.085);yaw+=(goalYaw-yaw)*(reduce?1:.095);
-  const eye=add(focus,[Math.sin(yaw)*14,12.85,Math.cos(yaw)*14]);
-  const forward=unit(sub(focus,eye)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
-  const aspect=w/h,sx=Math.max(7.55,5.25*aspect)*distance,sy=sx/aspect;
+  const nowSec=now/1000,elapsed=fx?(now-fx.t0)/fx.duration:1,progress=fx?.frame??clamp(elapsed);
+  const aspect=w/h;
+  const shot=lensPlan({s,fx,inspect,progress,zoom,cinema,reduce,aspect});
+  const smooth=reduce?1:shot.view==='action'?.51:.16;
+  focus=lerp(focus,shot.target,smooth);goalDistance=shot.zoom;
+  distance+=(goalDistance-distance)*smooth;yaw+=((goalYaw+shot.yaw)-yaw)*smooth;
+  pitch+=(shot.pitch-pitch)*smooth;
+  const isTaking=shot.view==='action';
+  const shake=shot.impact*.07;
+  const attn=add(focus,[Math.sin(progress*93)*shake,Math.cos(progress*70)*shake*.55,0]);
+  const eye=add(attn,[Math.sin(yaw)*14,pitch,Math.cos(yaw)*14]);
+  const forward=unit(sub(attn,eye)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
+  const sx=Math.max(7.55,5.25*aspect)*distance,sy=sx/aspect;
+  const frame=canvas.closest('.field');
+  frame.dataset.shot=shot.view;
+  frame.dataset.settled=String(Math.abs(distance-shot.zoom)<.011&&Math.hypot(...sub(focus,shot.target))<.055);
+  frame.dataset.phase=progress<1 ? (progress>.33&&progress<.67?'impact':'winding'):'still';
+  frame.style.setProperty('--shot-impact',String(reduce?0:shot.impact));
   basis={eye,right,up,forward,sx,sy};
   const nightGoal=phase.includes('ight')?.94:phase==='Dusk'?.18:0;
   night+=(nightGoal-night)*.055;fog+=((weather==='Fog'?1:weather==='Storm'?.54:.17)-fog)*.045;
@@ -164,7 +176,7 @@ export function createRenderer(canvas,labels){
    draw(land,staticV.length);draw(water,waterCount);
   }
   let mesh=new Mesh();projected=new Map();
-  if(preview&&targets[preview]){
+  if(!inspect&&preview&&targets[preview]){
    const path=targets[preview];
    const drawPath=(mode==='move'||mode==='jump')&&path.length>1;
    if(drawPath){
@@ -177,7 +189,7 @@ export function createRenderer(canvas,labels){
     }
    }
   }
-  for(const [id,p] of Object.entries(targets)){
+  for(const [id,p] of Object.entries(inspect?{}:targets)){
    const v=location(id);const settled=(s.ice[id]||weather==='Storm'&&id.startsWith('plank'))?Math.max(.56,v[1]):v[1];
    const ground=[v[0],settled+.073,v[2]];
    const accent=mode==='move'||mode==='jump'?fav[0]:fav[1];
@@ -214,13 +226,22 @@ export function createRenderer(canvas,labels){
    const path=fx?.path;if(move&&path.length>1){
     const a=location(path[0]),b=location(path.at(-1));var angle=Math.atan2(b[0]-a[0],b[2]-a[2]);
    }else angle=undefined;
-   figurine(mesh,u,p,reduce?0:nowSec,{phase:progress,path:move?fx.path:null,angle,hit:hit&&!reduce,swing:caster&&fx?.kind==='strike'&&progress<1&&!reduce});
-   pin(u.id,u.hp<=0?null:screenPoint(add(p,[0,u.sprite==='thornback'?.84:u.id==='mara'?1.04:.75,0])),u.hp,u.max);
+   const actionKind=fx?.kind??'';
+   const impact=actionKind==='strike'||actionKind==='counter';
+   if(u.id==='mara'){
+    const a=fx?.from?location(fx.from):location(u.at),b=(fx?.to??fx?.at)?location(fx.to??fx.at):location(u.at);
+    const f=angle??((caster&&fx?.from&&fx.from!==(fx.to??fx.at))?Math.atan2(b[0]-a[0],b[2]-a[2]):inspect==='mara'?yaw+.11:.42);
+    paintMara(mesh,p,f,{time:reduce?0:nowSec,phase:progress,path:move&&!reduce,strike:caster&&impact&&progress<1&&!reduce,hit:hit&&!reduce,dead:u.hp<=0,inspect:inspect==='mara',spell:caster&&['lightning','frost','ember','lantern','beacon'].includes(actionKind)&&progress<1&&!reduce,defense:caster&&['parry','dodge','counter'].includes(actionKind)&&progress<1?actionKind:null});
+   }else{
+    figurine(mesh,u,p,reduce?0:nowSec,{phase:progress,path:move?fx.path:null,angle,hit:hit&&!reduce,defeated:fx?.defeated?.includes(u.id),swing:caster&&impact&&progress<1&&!reduce});
+   }
+   pin(u.id,u.hp<=0||inspect?null:screenPoint(add(p,[0,u.sprite==='thornback'?.84:u.id==='mara'?1.04:.75,0])),u.hp,u.max);
   }
-  if(fx&&progress<1){
+  if(fx&&progress<1&&(reduce||progress>.20)){
    const loc=location(fx.at??fx.to??fx.path?.at(-1)??s.at);
    if(fx.kind==='lightning'){
-    const arr=fx.tiles??[fx.at];
+    const arr=fx.tiles??[fx.at],strikeFade=reduce?1:clamp((.88-progress)*3.2);
+    const sparkCol=lerp(color('7299ce'),color('e2faff'),Math.min(1,strikeFade));
     for(let i=0;i<arr.length;i++){
      const a=location(arr[i]),b=location(arr[Math.max(0,i-1)]),t0=add(a,[0,.16,0]),t1=add(b,[0,.15,0]);
      const mid=add(lerp(t0,t1,.52),[.06,.15,0]);
@@ -228,13 +249,25 @@ export function createRenderer(canvas,labels){
      mesh.disk(add(a,[0,.095,0]),.21+progress*.27,fav[2],4,.55*(1-progress),.34+progress*.27);
     }
     const a=add(loc,[-.08,1.95,0]),b=add(loc,[.21,1.37,.03]),c=add(loc,[-.17,.82,0]);
-    mesh.beam(a,b,.027,.059,fav[2],5,5);mesh.beam(b,c,.059,.042,fav[2],5,5);mesh.beam(c,add(loc,[0,.08,0]),.042,.02,fav[2],5,5);
+    mesh.beam(a,b,.027,.059,sparkCol,5,5);mesh.beam(b,c,.059,.042,sparkCol,5,5);mesh.beam(c,add(loc,[0,.08,0]),.042,.02,sparkCol,5,5);
+    for(let i=0;i<7;i++){
+      const side=i%2?1:-1,k=(i+1)/7;
+      const start=lerp(b,c,k),end=add(start,[side*.49*k,-.20-k*.18,.12*Math.sin(i*3+progress*19)]);
+      mesh.beam(start,end,.019*(1-k*.7),.001,sparkCol,5,4);
+    }
    }
-   if(['ember','frost','strike','charge','spit','jump','lantern','beacon'].includes(fx.kind)){
-    const c=fx.kind==='ember'?fav[3]:fx.kind==='frost'?fav[2]:fav[1];
+   if(['ember','frost','strike','charge','spit','jump','lantern','beacon','dodge','parry','counter'].includes(fx.kind)){
+    const c=fx.kind==='ember'?fav[3]:['frost','dodge','parry'].includes(fx.kind)?fav[2]:fav[1];
     let q=location(fx.to??fx.at??fx.path?.at(-1)??s.at);
     mesh.disk(add(q,[0,.12,0]),.22+progress*.63,c,4,.86*(1-progress),.28+progress*.63);
-    for(let i=0;i<10;i++){let a=i*.628, r=.14+progress*.42;
+    if(['strike','counter','parry'].includes(fx.kind)){
+     for(let i=0;i<13;i++){
+      const p1=(i/13)*2.5-progress*3,p2=((i+1)/13)*2.5-progress*3,rad=.57;
+      const p=(a,r)=>add(q,[Math.cos(a)*r,.39+.20*Math.sin(a),Math.sin(a)*r]);
+      mesh.quad(p(p1,rad),p(p2,rad),p(p2,rad+.072),p(p1,rad+.072),c,4,.78*(1-progress));
+     }
+    }
+    for(let i=0;i<12;i++){let a=i*Math.PI/6, r=.14+progress*.42;
      const b=add(q,[Math.cos(a)*r,.20+Math.sin(progress*Math.PI)*.60,Math.sin(a)*r]);
      mesh.beam(b,add(b,[0,.09*(1-progress),0]),.019,.001,c,5,4);
     }
@@ -248,7 +281,7 @@ export function createRenderer(canvas,labels){
     mesh.beam([x,y,z],[x+.10,y+.29,z-.03],.002,.004,color('7994ac'),0,3);
    }
   }
-  if(gl){put(dynamic,mesh.data);draw(dynamic,mesh.data.length);}else cpu.paint(staticV,waterV,mesh.data,basis,w,h,night,nowSec);pin('beacon',screenPoint(add(posGoal,[0,1.19,0])));
+  if(gl){put(dynamic,mesh.data);draw(dynamic,mesh.data.length);}else cpu.paint(staticV,waterV,mesh.data,basis,w,h,night,nowSec);pin('beacon',inspect?null:screenPoint(add(posGoal,[0,1.19,0])));
  }
  function screenPoint(p){
   const v=sub(p,basis.eye);
