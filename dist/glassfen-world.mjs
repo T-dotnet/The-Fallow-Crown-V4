@@ -149,20 +149,29 @@ export function createWorld(weather='Clear'){
   }
   return above?pts:pts.map(([x,_,z])=>[x,yWater,z]);
  };
- const brush=[color('817e55'),color('4c603f'),color('a0835b'),color('4c5262')];
+ const sage=color('86956a'),ochre=color('b79760'),violet=color('686078'),spruce=color('395951');
+ const silt=color('497670'),deep=color('2d465f'),reflection=color('9e9c79');
+ // Broad pigment pools bind props, banks and cliff strata into the same
+ // palette. These are vertex washes, continuous across triangle edges.
  const pigment=(p,col,mat)=>{
   const [x,y,z]=p;
-  const wash=.5+.24*Math.cos((x*.65+z)*3.1)+.17*Math.sin(z*9-x*4.3);
-  const relief=.5+.23*Math.sin(x*11+z*13)+.18*Math.cos(z*16-x*10);
-  const tone=mat===2?brush[3]:wash>.58?brush[0]:y<yWater+.24?brush[2]:brush[1];
-  return lerp(col,tone,.10+relief*.16);
+  const wash=ease(.52+.28*Math.sin(x*1.04+z*.91)+.19*Math.sin(z*1.88-x*.47));
+  const dapples=ease(.46+.31*Math.sin(x*4.3+z*2.35)+.21*Math.cos(z*5.7-x*2.6));
+  if(mat===1){
+   const depth=ease((yWater-height(x,z))*2.35),light=ease((1.5-x)/7)*ease(.5+.41*Math.sin(x*.48+z*.91));
+   return lerp(lerp(col,lerp(silt,deep,depth),.69),reflection,light*.18);
+  }
+  if(mat===2)return lerp(lerp(col,violet,(1-wash)*.29),ochre,dapples*wash*.20);
+  const gold=ease(.50+.23*Math.sin(x*.38-z*1.28)-.13*Math.cos(z*3.1+x*.72));
+  const tone=lerp(spruce,lerp(sage,ochre,gold*.59),wash);
+  return lerp(col,tone,.27+dapples*.16);
  };
  const terrain=(tri,col,mat)=>{
   for(const [above,fill,type] of [[true,col,mat],[false,waterColor,1]]){
    const ps=clip(tri,above);
    for(let i=1;i+1<ps.length;i++){
     const corners=[ps[0],ps[i],ps[i+1]];
-    m.tri(...corners,fill,type,1,above?corners.map(groundNormal):null,above?corners.map(p=>pigment(p,fill,type)):null);
+    m.tri(...corners,fill,type,1,above?corners.map(groundNormal):null,corners.map(p=>pigment(p,fill,type)));
    }
   }
  };
@@ -290,9 +299,29 @@ export function createWorld(weather='Clear'){
   const x=mix(-6.48,6.48,hash(i,1201)),z=mix(-4.65,4.65,hash(i,1202)),h=height(x,z);
   if(!rim(x,z)||Math.abs(h-yWater)>.111|| (Math.abs(z-1.68)<.49&&Math.abs(x)<4.03))continue;
   const dx=.034+.124*hash(i,1204),dz=(hash(i,1205)-.5)*.11;
-  const c=lerp(pond,foam,.24+.26*hash(i,1206));
+  const c=lerp(pond,foam,.31+.39*hash(i,1206));
   const A=[x-dx,yWater+.028,z-dz*.7],B=[x,yWater+.025,z+dz*.4],C=[x+dx,yWater+.019,z+dz];
   m.tri(A,B,C,c,4,.37);
+ }
+ // Tapered bristle strokes sit directly on the height field or water plane.
+ // Large, sparse marks stay legible at planning zoom instead of reading as noise.
+ for(let i=0;i<470;i++){
+   const x=mix(-6.40,6.40,hash(i,1421)),z=mix(-4.65,4.65,hash(i,1422)),h=height(x,z);
+   const water=h<yWater-.09;
+   if(!rim(x,z)||trail(x,z)||(Math.abs(z-1.68)<.57&&Math.abs(x)<4.03)||(!water&&h<yWater+.06))continue;
+   const bank=water?Math.min(1,(yWater-h)*2):0;
+   const len=water?.12+hash(i,1428)*.46:.055+hash(i,1428)*.16;
+   const angle=water?.04+.17*Math.sin(z*2.3+x*.7):-1.10+.56*Math.sin(x*1.4+z*.61);
+   const Q=(u,v)=>{
+     const X=x+Math.cos(angle)*u-Math.sin(angle)*v,Z=z+Math.sin(angle)*u+Math.cos(angle)*v;
+     return [X,water?yWater+.018:height(X,Z)+.024,Z];
+   };
+   const c=water?lerp(pond,i%4===0?color('dec79c'):foam,.26+.36*(1-bank)):
+     lerp(leaves[i%leaves.length],i%3===0?ochre:sage,.47);
+   const w=.009+hash(i,1431)*(water?.022:.033);
+   const q=[Q(-len,0),Q(-len*.48,-w),Q(len*.20,-w*.70),Q(len,w*.24),Q(len*.31,w),Q(-len*.34,w*.67)];
+   if(q.some(([a,,b])=>!rim(a,b)||(water?height(a,b)>yWater-.018:height(a,b)<yWater+.028)))continue;
+   for(let j=1;j<5;j++)m.tri(q[0],q[j],q[j+1],c,4,water?.38:.31);
  }
  // Fallen copper leaves and lime moss flecks on raised ground. Each brush
  // mark is projected onto the slope, so they don't form a floating layer.
@@ -386,7 +415,8 @@ export function createWorld(weather='Clear'){
    const top=[c[0]+Math.cos(angle)*spread,c[1]+(.04+.40*hash(j,z))*s,c[2]+Math.sin(angle)*spread*.79];
    const bend=add(lerp(j%2?b:c,top,.64),[0,.13*s,0]);
    m.beam(j%2?b:c,bend,.049*s,.030*s,wood,6,5);m.beam(bend,top,.035*s,.012*s,wood,6,5);
-   m.smoothBlob(top,[.28*s,.38*s,.28*s],leaves[j%leaves.length],3,j+x,4);
+   const foliage=lerp(leaves[j%leaves.length],j%4===0?ochre:j%4===1?spruce:sage,.37);
+   m.smoothBlob(top,[.28*s,.38*s,.28*s],foliage,3,j+x,4);
    for(let n=0;n<5;n++){
     const dx=(hash(j,n+61)-.5)*.47*s,dz=(hash(j,n+72)-.5)*.43*s;
     const p=add(top,[dx,.03*s,dz]),length=(.19+.45*hash(n,j+83))*s;

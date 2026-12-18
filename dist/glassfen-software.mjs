@@ -49,7 +49,7 @@ export function software(canvas,tiles,faceAlbedo) {
     if(transform){
      const x=Math.min(uv[0],uv[2],uv[4]),y=Math.min(uv[1],uv[3],uv[5]);
      const w=Math.max(uv[0],uv[2],uv[4])-x,h=Math.max(uv[1],uv[3],uv[5])-y;
-     ink={strength:mat===1?.46:texture==='figure'?.60:.77,mode:mat===1?'source-over':'overlay',pattern:patterns[mat===0?'earth':mat===1?'water':mat===3?'foliage':mat===6?'wood':mat===7?'cloth':mat===8?'steel':mat===9?'hide':'stone'],transform,bounds:[x-1,y-1,w+2,h+2]};
+     ink={strength:mat===1?.41:texture==='figure'?(mat===8?.77:.66):mat===3?.85:.78,mode:mat===1?'source-over':'overlay',pattern:patterns[mat===0?'earth':mat===1?'water':mat===3?'foliage':mat===6?'wood':mat===7?'cloth':mat===8?'steel':mat===9?'hide':'stone'],transform,bounds:[x-1,y-1,w+2,h+2]};
     }
    }
    if(mat===11&&faceAlbedo?.naturalWidth){
@@ -65,11 +65,11 @@ export function software(canvas,tiles,faceAlbedo) {
     values.push({xy,d:d/3,fill:tint(.65*shine,.43*shine,.3*shine),opacity,mat,face:transform&&alpha>.009?{transform,alpha}:null});
     continue;
    }
-   if(mat===1){const freq=Math.sin(data[i]*4.7+data[i+2]*10.9)*.010; r=r*(.75-night*.20)+freq;g=g*(.81-night*.20)+freq;b=b*(.87-night*.12)+freq;}
+   if(mat===1){const freq=Math.sin(data[i]*4.7+data[i+2]*10.9)*.010; r=(r+data[i+17]+data[i+28])/3*(.82-night*.21)+freq;g=(g+data[i+18]+data[i+29])/3*(.89-night*.22)+freq;b=(b+data[i+19]+data[i+30])/3*(.97-night*.15)+freq;}
    else if(mat!==4&&mat!==5){
     const n=[3,4,5].map(k=>(data[i+k]+data[i+11+k]+data[i+22+k])/3);
     const light=Math.max(0,dot(n,sun)),l=mat===10?.73+light*.29:.53+light*.61;
-    const lit=(f,rr=r,gg=g,bb=b)=>tint(rr*f*(1-.38*night)+.038+light*.055*(1-night),gg*f*(.99-.20*night)+.026+light*.018*(1-night),bb*f*(.83+.24*night)+.043);
+    const lit=(f,rr=r,gg=g,bb=b)=>tint(rr*f*(1-.38*night)+.038+light*.055*(1-night),gg*f*(.99-.20*night)+.026+light*.018*(1-night),bb*f*(.86+.24*night)+.037+(1-light)*.026*(1-night));
     const vertexInk=({j,l})=>lit(l,data[i+j*11+6],data[i+j*11+7],data[i+j*11+8]);
     // Keep softness in the CPU fallback too. Only shade conspicuous faces to
     // avoid rebuilding thousands of transient gradients at planning zoom.

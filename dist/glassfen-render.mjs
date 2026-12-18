@@ -45,8 +45,8 @@ void main(){
   float shines=smoothstep(.57,.74,waves) * (.2+.8*grain(vec3(V.x*2.3,V.z*1.1,time*.07)));
   float lane=exp(-abs(V.x+2.6+.26*sin(time*.8+V.z*4.))*1.2);
   vec3 waterInk=texture2D(waterPaint,vec2(V.x*.31,V.z*.67)+vec2(time*.013,-time*.008)).rgb;
-  outc=mix(C,waterInk*vec3(.78,.93,1.),.61*finished)*mix(.96,.62,night)+waves*.038+grain(V*vec3(8.,2.,11.))*.055+
-   shines*mix(vec3(.48,.30,.15)*(.5+lane),vec3(.27,.42,.49),night);
+  outc=mix(C,waterInk*vec3(.78,.93,1.),.43*finished)*mix(.97,.62,night)+waves*.031+grain(V*vec3(8.,2.,11.))*.055+
+   shines*mix(vec3(.42,.29,.16)*(.5+lane),vec3(.27,.42,.49),night);
  }else if(M>3.5&&M<4.5){
   gl_FragColor=vec4(C,A);return;
  }else if(M>4.5&&M<5.5){
@@ -69,7 +69,7 @@ void main(){
   if(M>1.5&&M<2.5)brush+=strata;
   float finishMix=M>9.5?0.:(M>2.5&&M<3.5||M>7.5)?finished:painted;
   if(M>2.5&&M<3.5)brush*=finished*.62;
-  if(M>7.5)brush*=finished*.47;
+  if(M>7.5)brush*=finished*(M<8.5?.71:.48);
   if(M>9.5)brush=0.;
   vec3 pigment=mix(C,C+(tex-luminance)*.74+vec3((luminance-.42)*.26),finishMix*.67);
   outc=pigment*light*(1.+rough*(M>9.5?.06:.17)+fleck*(M>9.5?.05:.09)+brush);
