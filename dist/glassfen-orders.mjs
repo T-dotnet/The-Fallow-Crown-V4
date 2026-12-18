@@ -1,8 +1,8 @@
-import { act,foeAt,nodes,wet } from './glassfen-engine.mjs';
+import { act,foeAt,mapFor,wet,coverAt,elevationAt } from './glassfen-engine.mjs';
 
 // Produce the forecast with the same rules as committing the action, but on a copy.
 export function forecastOrder(state,mode,id){
- if(!nodes[id])return null;
+ const nodes=mapFor(state);if(!nodes[id])return null;
  const next=structuredClone(state),event=act(next,mode,id);
  if(!event)return null;
  const foe=foeAt(state,id);
@@ -10,7 +10,9 @@ export function forecastOrder(state,mode,id){
  let note='';
  if(mode==='move'||mode==='jump'){
   const steps=event.path.length-1,ground=state.ice[id]?'Temporary ice':{ridge:'High ground',reeds:'Reed bank',plank:'Boardwalk',goal:'Mission objective',peat:'Dry trail'}[nodes[id].kind];
-  note=(mode==='jump'?'Leap to dry ground':steps+' '+(steps===1?'step':'steps'))+' · '+ground;
+  note=(mode==='jump'?'Leap to dry ground':steps+' '+(steps===1?'step':'steps'))+' · '+(elevationAt(state,id)??ground);
+  if(coverAt(state,id))note+=' · '+(state.light?'Lantern gives you away':'Cover hides Mara beyond an adjacent tile');
+  if(nodes[id].reach)note+=' · Lightning reaches one tile farther';
  }else if(mode==='strike'){
   const d=event.damage[0];
   note=next.foes.find(u=>u.id===foe.id).hp===0?d.amount+' damage · Defeats '+foe.name:d.amount+' damage · '+foe.hp+' → '+(foe.hp-d.amount)+' HP';

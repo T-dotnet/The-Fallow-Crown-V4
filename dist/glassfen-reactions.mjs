@@ -1,4 +1,4 @@
-import {nodes,wet,foeAt} from './glassfen-engine.mjs';
+import {mapFor,wet,foeAt} from './glassfen-engine.mjs';
 export const defenses=['parry','dodge','counter'];
 export function react(s,foe,kind,amount){
  const guard=s.guard;
@@ -8,7 +8,7 @@ export function react(s,foe,kind,amount){
  s.guard=null;
  const from=s.at;
  if(guard==='dodge'){
-  const dest=nodes[from].to.find(id=>!wet(s,id)&&!foeAt(s,id));
+  const dest=mapFor(s)[from].to.find(id=>!wet(s,id)&&!foeAt(s,id));
   if(dest)s.at=dest;
   return {kind:guard,id:'mara',at:from,from,to:s.at,foe:foe.name,damage:0,defended:true,path:dest?[from,dest]:undefined};
  }

@@ -43,15 +43,15 @@ for(const value of Object.values(effects)){value.volume=.26;value.preload='none'
 const read=()=>{
  try{
   const {s}=JSON.parse(localStorage.getItem(saveKey));
-  if(G.nodes[s.at]&&Number.isInteger(s.turn)&&s.turn>0&&Number.isFinite(s.hp)&&Array.isArray(s.foes)&&s.foes.every(f=>G.nodes[f.at]&&Number.isFinite(f.hp))&&s.charge&&s.ice&&s.fire)return s;
+  if(G.expandedNodes[s.at]&&Number.isInteger(s.turn)&&s.turn>0&&Number.isFinite(s.hp)&&Array.isArray(s.foes)&&s.foes.every(f=>G.expandedNodes[f.at]&&Number.isFinite(f.hp))&&s.charge&&s.ice&&s.fire)return {...s,map:'canopy'};
  }catch{}
- return G.start();
+ return G.start('dusk','canopy');
 };
 function nextAction(state){
  if(state.result)return '';
  if(state.at==='beacon'&&!state.acted)return 'beacon';
  if(!state.moved&&(G.moves(state).size||G.jumpTargets(state).size))return G.moves(state).size?'move':'jump';
- if(Object.keys(G.nodes).some(id=>G.available(state,'strike',id)))return 'strike';
+ if(Object.keys(G.expandedNodes).some(id=>G.available(state,'strike',id)))return 'strike';
  return '';
 }
 const categories={move:['move','jump'],attack:['strike','beacon'],magic:['lightning','frost','ember','lantern'],defend:defenses};
@@ -59,7 +59,7 @@ const categoryOf=k=>Object.keys(categories).find(t=>categories[t].includes(k));
 let selected=null,order=null;
 let s=read(),mode=nextAction(s),tab=categoryOf(mode)||'move',notice=s.result==='win'?'The beacon is lit.':s.result?'Mara fell before reaching the beacon.':'',busy=false,zoom=false,fx=null,targets={},renderer,sequence=0,preview=null,inspect='',portrait=false,lastAction=null,unfreeze=null;
 const save=state=>{try{localStorage.setItem(saveKey,JSON.stringify({s:state}));}catch{}};
-const loc=id=>G.nodes[id]?.label??'Unknown';
+const loc=id=>G.expandedNodes[id]?.label??'Unknown';
 function announce(text){if($('status').textContent!==text)$('status').textContent=text;}
 function setText(id,text){if($(id).textContent!==text)$(id).textContent=text;}
 function pin(text,kind){
@@ -69,6 +69,9 @@ function pin(text,kind){
  $('pins').append(e);return e;
 }
 const pins={mara:pin('Mara','player'),mire:pin('','health'),thorn:pin('','health'),extra:pin('','health'),beacon:pin('Amber beacon','goal')};
+for(const [id,kind] of [['hollow','shelter'],['alcove','shelter'],['cairn','high'],['crown','high']]){
+ pins[id]=pin(G.expandedNodes[id].label,'terrain-pin '+kind);
+}
 function fallback(){
  $('field').classList.add('no3d');$('fallback').hidden=false;
  for(const id of ['left','right','zoom','cinema','focus-unit'])$(id).disabled=true;
@@ -108,7 +111,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(unfreeze)unfreez
 function allTargets(key) {
  if(busy||s.result)return {};
  if(key==='move'||key==='jump')return Object.fromEntries(key==='move'?G.moves(s):G.jumpTargets(s));
- return Object.fromEntries(Object.keys(G.nodes).filter(at=>G.available(s,key,at)).map(at=>[at,[at]]));
+ return Object.fromEntries(Object.keys(G.expandedNodes).filter(at=>G.available(s,key,at)).map(at=>[at,[at]]));
 }
 function button(label,attr,onClick){
  const b=document.createElement('button');b.type='button';b.textContent=label;
@@ -152,13 +155,13 @@ function update(){
  const turn=$('owner');let owner=s.result==='win'?'Mission complete':s.result?'Mission lost':busy&&turn.dataset.enemy==='true'?'Enemy turn':'Your turn';
  setText('owner',owner);$('owner').dataset.enemy=String(owner==='Enemy turn');$('field').dataset.turn=s.result?'complete':owner==='Enemy turn'?'enemy':'player';$('turn-banner').dataset.turn=$('field').dataset.turn;
  setText('health',s.hp+' / 35 HP');$('meter').value=s.hp;
- setText('route',s.result==='win'?'Glassfen’s night crossing is secured.':s.result?'Restart the mission to try another route.':s.at==='beacon'?'Mara is at the beacon. Light it to finish.':weather==='Storm'?'The crossing is flooded. Take the ridge, freeze a route or leap to dry land.':'The boardwalk is shorter. The high ridge stays dry.');
+ setText('route',s.result==='win'?'Glassfen’s night crossing is secured.':s.result?'Restart the mission to try another route.':s.at==='beacon'?'Mara is at the beacon. Light it to finish.':weather==='Storm'?'The crossing is flooded. Take the ridge, freeze a route or leap to dry land.':'Take the short boardwalk or climb the dry ridge. Willow roots and stone offer cover.');
  setText('turn-guide', s.result==='win'?'The beacon is lit':s.result?'The beacon remains dark':
    owner==='Enemy turn'?'Resolving enemy actions':busy?'Action in progress':s.moved&&s.acted?'Ready to end turn':s.moved?'Choose an action':s.acted?'Mara can still move':'Move or choose an action');
  const noTarget=s.result?'':s.moved&&s.acted?'Mara is ready to end the turn.':s.acted?'Mara can still move.':'Select an action or end the turn.';
  announce(notice||hints[mode]||noTarget);
  const list=$('resources');list.replaceChildren();
- for(const [text,ready] of [...(s.guard?[[captions[s.guard]+' ready',true]]:[]),...(s.poison?[['Venom · '+s.poison+' rounds',false]]:[])]){
+ for(const [text,ready] of [...(G.hiddenInCover(s)?[['In cover',true]]:G.coverAt(s)?[['Lantern exposed',false]]:[]),...(G.elevationAt(s)?[[G.elevationAt(s),true]]:[]),...(s.guard?[[captions[s.guard]+' ready',true]]:[]),...(s.poison?[['Venom · '+s.poison+' rounds',false]]:[])]){
   const tag=document.createElement('span');tag.textContent=text;if(ready)tag.className='ok';list.append(tag);
  }
  targets=allTargets(mode);
@@ -287,7 +290,7 @@ async function end(){
  fx=null;busy=false;clearAction();mode=nextAction(s);tab=categoryOf(mode)||'move';$('owner').dataset.enemy='false';update();
 }
 function restart(){
- sequence++;unfreeze?.();toggleTech(false);$('extras').open=false;busy=false;s=G.start();mode='move';tab='move';notice='';fx=null;lastAction=null;focusOn('');clearAction();$('owner').dataset.enemy='false';save(s);update();
+ sequence++;unfreeze?.();toggleTech(false);$('extras').open=false;busy=false;s=G.start('dusk','canopy');mode='move';tab='move';notice='';fx=null;lastAction=null;focusOn('');clearAction();$('owner').dataset.enemy='false';save(s);update();
 }
 const gallery=[
  ['strike','Strike'],['lightning','Lightning'],['parry','Parry'],['dodge','Dodge'],['counter','Counterattack'],['defeat','Defeat']
@@ -297,7 +300,7 @@ async function previewAction(kind,label){
  if(busy)return;
  if(inspect)focusOn('');
  const ticket=++sequence,original=s,text=notice;
- const rehearsal=G.start();rehearsal.at='start';rehearsal.foes[0].at='plank1';rehearsal.foes[1].at='west';
+ const rehearsal=G.start('dusk','canopy');rehearsal.at='start';rehearsal.foes[0].at='plank1';rehearsal.foes[1].at='west';
  const target=['strike','lightning','defeat'].includes(kind)?'plank1':kind==='counter'?'stairs':'start';
  const from=['parry','dodge'].includes(kind)?'plank1':'start';
  const actor='mara';
@@ -316,7 +319,12 @@ async function previewAction(kind,label){
  s=original;busy=false;fx=null;notice=text;
  clearAction();update();
 }
-$('end').addEventListener('click',end);
+$('end').addEventListener('click',()=>end().catch(error=>{
+ busy=false;fx=null;clearAction();$('owner').dataset.enemy='false';
+ console.error('Unable to complete turn:',error);
+ notice='The turn could not finish. You can try again.';
+ update();
+}));
 $('leave-frame').addEventListener('click',()=>unfreeze?.());
 $('replay-action').addEventListener('click',async()=>{
  if(!lastAction||busy)return;

@@ -1,8 +1,9 @@
-import {nodes} from './glassfen-engine.mjs';
+import {expandedNodes as nodes} from './glassfen-engine.mjs';
 export const mark = {
  camp:[-5.3,3.8],start:[-4.45,2.1],plank1:[-2.95,1.67],plank2:[-1.10,1.68],
  plank3:[.90,1.68],plank4:[2.78,1.67],reeds:[4.25,1.78],beacon:[5.58,2.60],
- stairs:[-5.12,.08],west:[-4.68,-1.82],crest:[-2.8,-3.02],lookout:[-.55,-3.08],ledge:[1.65,-2.97],steps:[3.48,-1.28]
+ stairs:[-5.12,.08],west:[-4.68,-1.82],crest:[-2.8,-3.02],lookout:[-.55,-3.08],ledge:[1.65,-2.97],steps:[3.48,-1.28],
+ hollow:[-4.92,-3.22],cairn:[-2.67,-4.05],crown:[.18,-4.10],alcove:[3.60,-2.62]
 };
 const isBoard=id=>nodes[id].kind==='plank';
 export const boardY=.44;
@@ -18,7 +19,15 @@ export function height(x,z){
  const mound=(.46+.10*Math.sin(x*1.8+z*2.35)+.12*Math.cos(x*2.7-z*.7))*(1-.38*separate);
  const upper=head*separate;
  const land=mix(upper,upper*banks+banks*.50,edge);
- return -.24+land+mound*.53;
+ const tuft=(u,v,a,b)=>{
+  const d=((x-u)/a)**2+((z-v)/b)**2;
+  return 1-ease((d-.07)/.98);
+ };
+ // Low camp, intermediate stone shelf, and two visibly different summit
+ // levels. Localised slopes keep the existing bridge and flood line intact.
+ const topography=.90*tuft(-2.70,-4.02,1.32,1.06)+1.52*tuft(.21,-4.04,1.42,1.06)+
+  .37*tuft(3.20,-2.62,1.04,.93)-.25*tuft(-4.92,-3.22,.67,.67);
+ return -.24+land+mound*.53+topography;
 }
 export function location(id) {
  const [x,z]=mark[id];return [x,isBoard(id)?boardY:height(x,z)+.065,z];
@@ -118,7 +127,9 @@ export class Mesh {
 const grass=color('69704a'), moss=color('4e6147'), sand=color('927553'), stone=color('757580'), wall=color('575163'), reed=color('ad875b'), wood=color('71523f'), leaves=['667753','8b915f','55684c','9c8b52','718462'].map(color);
 const lilac=color('b3888d'), darkSoil=color('383732'), foam=color('8fb7af'), pond=color('354f52');
 const trees=[[-2.1,-3.76,1.06],[-.65,-3.93,.74],[-5.65,-2.54,.68],[2.5,-3.87,.56],[5.3,-1.88,.5],[-5.65,3,.44],
- [-4.25,-3.80,.54],[.15,-3.91,.37],[3.58,-3.54,.45],[5.52,3.54,.43]];
+ [-4.25,-3.80,.54],[3.58,-3.54,.45],[5.52,3.54,.43],
+ [-5.47,-3.18,.87],[-4.81,-3.90,.63],[-5.66,-3.83,.56],[-5.39,-2.04,.61],
+ [4.23,-3.39,.76],[4.53,-2.75,.65],[4.87,-.87,.59],[-5.39,2.59,.52],[-5.84,3.47,.65]];
 const rippleColor=color('71a6a7');
 
 const extent=(x,z)=>1+.037*Math.sin(x*2.7+z*2.6)+.041*Math.cos(z*4.2-x*1.6)-Math.pow(Math.abs(x)/6.7,3.08)-Math.pow(Math.abs(z)/4.85,2.77);
@@ -386,6 +397,24 @@ export function createWorld(weather='Clear'){
     m.tri(root,add(root,[leaf*.88,-leaf*.64,leaf*.35]),add(root,[leaf*.17,-leaf*1.8,-leaf*.36]),col,3);
     m.tri(root,add(root,[-leaf*.69,-leaf*.53,-leaf*.19]),add(root,[-leaf*.16,-leaf*1.7,+leaf*.27]),shade(col,1.13),3);
    }
+  }
+ }
+ // The sheltered alcove has a U-shaped wall, open to the path.
+ for(const [i,[ox,oz,w,d,h]] of [
+  [-.44,-.13,.37,.31,.76],[-.26,-.44,.37,.34,.97],[.12,-.49,.38,.32,1.07],
+  [.43,-.33,.36,.33,.72],[.48,.02,.28,.37,.46]
+ ].entries()){
+  const x=mark.alcove[0]+ox,z=mark.alcove[1]+oz,y=height(x,z);
+  for(let k=0;k<3;k++){
+   const sy=h/3,taper=1-k*.13;
+   m.slab([x+(hash(i,k)-.5)*.11,y+sy*(k+.30),z],[w*taper,sy,d*taper],shade(stone,.91+.11*hash(i+44,k)),i*.42,k+i*9);
+  }
+ }
+ for(const id of ['cairn','crown']){
+  const [x,z]=mark[id],px=x+(id==='cairn'?-.28:.30),pz=z-.20,y=height(px,pz);
+  for(let i=0;i<5;i++){
+   const sz=.19-i*.025;
+   m.slab([px+i*.015,y+i*.101+.03,pz+i*.009],[sz,.11,sz*.78],shade(stone,1.18-i*.045),i*.25,i+19);
   }
  }
  for(const [x,z,hh] of [[1,-3.72,.92],[1.83,-3.8,.89],[2.93,-3.43,.57],[-3.61,-2.99,.53]]){

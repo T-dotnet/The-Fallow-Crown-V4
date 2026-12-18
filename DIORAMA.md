@@ -100,3 +100,11 @@ grey-sage painted armour in broad shapes, with matte flat light and no props,
 text or texture dividers. These swatches replace the fine-grained terrain
 and metal samples in both live renderers. They complement the approved
 illustrated face and retain the prior cloth weave.
+
+### Canopy routes
+The 3D encounter opts into the expanded route and upgrades existing 3D saves
+without replacing their turn or inventory. Classic 2D Glassfen retains its
+original graph and rules. Cairn Terrace and Crown Lookout sit above the old
+ridge; the lookout extends Lightning by a tile. Willow Hollow and Stone
+Alcove are actual cover positions: a nearby enemy (one tile away) still sees
+Mara, but more distant enemies cannot spot her while the lantern is off.

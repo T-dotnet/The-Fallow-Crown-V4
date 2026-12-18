@@ -96,3 +96,7 @@
 .layout:has(.field[data-portrait=true]) .battle-dock{visibility:hidden;pointer-events:none}
 .field[data-portrait=true] .mission-hud{opacity:.55}
 .field[data-portrait=true] .tilt-focus{backdrop-filter:blur(4px)}
+.pin.terrain-pin{font-size:.64rem;letter-spacing:.025em;line-height:1;background:#192627d9;color:#eff8ed;border:1px solid #d2e8c344;border-radius:20px;padding:4px 7px;text-shadow:none}
+.pin.terrain-pin::before{content:'◇';margin-right:4px;color:#c6dec3}
+.pin.terrain-pin.high{border-color:#e7ca8e6e;color:#ffe9ba}
+.pin.terrain-pin.high::before{content:'△';color:#eed49b}

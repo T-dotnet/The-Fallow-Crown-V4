@@ -352,7 +352,11 @@ export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtla
     mesh.beam([x,y,z],[x+.10,y+.29,z-.03],.002,.004,color('7994ac'),0,3);
    }
   }
-  if(gl){put(dynamic,mesh.data);draw(dynamic,mesh.data.length);}else cpu.paint(staticV,waterV,mesh.data,basis,w,h,night,nowSec);pin('beacon',inspect?null:screenPoint(add(posGoal,[0,1.19,0])));
+  if(gl){put(dynamic,mesh.data);draw(dynamic,mesh.data.length);}else cpu.paint(staticV,waterV,mesh.data,basis,w,h,night,nowSec);
+  pin('beacon',inspect?null:screenPoint(add(posGoal,[0,1.19,0])));
+  for(const id of ['hollow','alcove','cairn','crown']){
+    pin(id,shot.view!=='board'||w<525?null:screenPoint(add(location(id),[0,.21,0])));
+  }
  }
  function screenPoint(p){
   const v=sub(p,basis.eye);

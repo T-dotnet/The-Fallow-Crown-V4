@@ -2,7 +2,7 @@ import {add,clamp,lerp,location} from './glassfen-world.mjs';
 const easing=x=>{x=clamp(x);return x*x*(3-2*x);};
 const combat=new Set(['strike','lightning','frost','ember','lantern','beacon','jump','spit','charge','parry','dodge','counter','defeat']);
 export function lensPlan({s,fx,inspect,portrait=false,progress,zoom,cinema,reduce,aspect}){
- const wide=[0,.57,.10], normalScale=zoom?.80:1;
+ const wide=s.map==='canopy'?[0,1.26,-.45]:[0,.57,.10], normalScale=s.map==='canopy'?(zoom?.88:1.085):(zoom?.80:1);
  if(inspect){
   const u=inspect==='mara'?{at:s.at}:s.foes.find(v=>v.id===inspect);
   if(u){

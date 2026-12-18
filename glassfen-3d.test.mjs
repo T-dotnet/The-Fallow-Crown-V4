@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import * as G from './dist/glassfen-engine.mjs';
 import {mark,createWorld,location,movePoint,waterline} from './dist/glassfen-world.mjs';
-assert.deepEqual(Object.keys(mark).sort(),Object.keys(G.nodes).sort());
+assert.deepEqual(Object.keys(mark).sort(),Object.keys(G.expandedNodes).sort());
 for(const id of Object.keys(mark))assert.ok(location(id).every(Number.isFinite));
 assert.deepEqual(movePoint(['camp','start'],0),location('camp'));
 assert.deepEqual(movePoint(['camp','start'],1),location('start'));
@@ -12,3 +12,22 @@ const wetHeight=(geometry,height)=>{let n=0;for(let i=0;i<geometry.length;i+=11)
 assert.ok(wetHeight(storm,waterline('Storm'))>wetHeight(clear,waterline('Clear')));
 const s=G.stormCheckpoint();G.end(s);assert.equal(G.forecast(s).weather,'Storm');assert.ok(G.flood(s,s.at));
 console.log('Verified all three-dimensional anchors, paths, geometry, and storm flood levels.');
+
+assert.ok(location('crown')[1]>location('lookout')[1]+1);
+assert.ok(location('cairn')[1]>location('crest')[1]+.65);
+assert.ok(location('plank2')[1]<location('hollow')[1]);
+for(const [id,n] of Object.entries(G.expandedNodes))for(const to of n.to)assert.ok(G.expandedNodes[to].to.includes(id));
+assert.equal(G.nodes.hollow,undefined);
+let canopy=G.start('dusk','canopy');canopy.foes=[];
+assert.ok(G.act(canopy,'move','stairs'));G.end(canopy);
+assert.ok(G.act(canopy,'move','hollow'));assert.ok(G.hiddenInCover(canopy));
+assert.equal(G.coverAt(canopy),'Willow roots');
+assert.ok(G.act(canopy,'lantern','hollow'));assert.equal(G.hiddenInCover(canopy),false);
+const conceal=G.start('dusk','canopy');conceal.at='hollow';
+conceal.foes=[{...G.enemies.thorn,at:'lookout'}];
+assert.ok(G.range('lookout','hollow',conceal)>1);assert.deepEqual(G.end(conceal),[]);
+conceal.foes[0].at='west';
+assert.ok(G.end(conceal).some(e=>e.kind==='charge'));
+const summit=G.start('dusk','canopy');summit.at='crown';summit.foes=[{...G.enemies.thorn,at:'beacon'}];
+assert.equal(G.range('crown','beacon',summit),4);assert.ok(G.available(summit,'lightning','beacon'));
+assert.equal(G.available({...summit,at:'lookout'},'lightning','beacon'),false);
