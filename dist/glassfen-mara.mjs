@@ -72,8 +72,7 @@ export function paintMara(m,origin,yaw,options){
   }
  }
  // Rounded shading on angular garment cuts: seams and form share vertices.
- const tailoring=(sections,colour,seed)=>{
-  const n=10;
+ const tailoring=(sections,colour,seed,n=12)=>{
   const point=([y,rx,rz,off],i)=>{
    const a=(i+.5)*Math.PI*2/n;
    return P(Math.cos(a)*rx,y,off+Math.sin(a)*rz);
@@ -125,18 +124,27 @@ export function paintMara(m,origin,yaw,options){
  const w=pose.cape;
  const capeTop=[[-.188,.703,-.050],[-.102,.750,-.088],[0,.765,-.129],[.110,.747,-.091],[.164,.691,-.06]];
  const capeHem=[[-.248,.160,-.156-w],[-.16,.112,-.232-w],[-.053,.104,-.252-w],[.062,.137,-.208-w],[.131,.176,-.163-w]];
- for(let i=0;i<4;i++){
-  const lift=pose.impact*.17,cA=[...capeHem[i]],cB=[...capeHem[i+1]];
-  cA[1]+=lift;cB[1]+=lift;
-  cA[2]-=lift;cB[2]-=lift;
-  panel([capeTop[i],capeTop[i+1],cB,cA],i%2?c.fold:c.red,null,7);
-  for(let n=1;n<4;n++){
-   const h=n/4,lead=lerp(cA,cB,h),tail=lerp(capeTop[i],capeTop[i+1],h*.91);
-   const p=lerp(lead,tail,.063),q=lerp(lead,tail,.111);
-   p[2]-=.005;q[2]-=.005;
-   beam(p,q,.0019,.0019,c.gold,3);
+ // Layered drapery uses a continuous fold surface, with slim hanging tails.
+ const clothP=(u,v)=>{
+  const t=u*4,i=Math.min(3,Math.floor(t)),f=t-i;
+  const a=lerp(capeTop[i],capeTop[i+1],f),b=lerp(capeHem[i],capeHem[i+1],f);
+  const p=lerp(a,b,v),pleat=Math.sin(u*Math.PI*10+.40)*.019*Math.sin(v*Math.PI*.86);
+  p[1]+=pose.impact*.14*v*v+.011*Math.sin(u*19)*v*v;
+  p[2]+=pleat-pose.impact*.16*v*v-.008*Math.sin(v*9+u*5);
+  return P(...p);
+ };
+ const clothNormal=(u,v)=>unit(cross(sub(clothP(clamp(u+.012),v),clothP(clamp(u-.012),v)),
+   sub(clothP(u,clamp(v+.012)),clothP(u,clamp(v-.012)))));
+ for(let i=0;i<24;i++)for(let j=0;j<12;j++){
+  const u=i/24,v=j/12,x=(i+1)/24,y=(j+1)/12;
+  const a=clothP(u,v),b=clothP(x,v),d=clothP(u,y),e=clothP(x,y);
+  const na=clothNormal(u,v),nb=clothNormal(x,v),nd=clothNormal(u,y),ne=clothNormal(x,y);
+  const ink=lerp(c.fold,c.red,.57+.26*Math.cos((u+x)*14)+.13*v);
+  m.tri(a,b,e,ink,7,1,[na,nb,ne]);m.tri(a,e,d,ink,7,1,[na,ne,nd]);
+  if(j===11){
+   m.beam(d,e,.0032,.0030,c.trim,2,4);
+   if(i%2===0)m.beam(clothP(u,.925),clothP(u,.963),.002,.002,c.gold,2,3);
   }
-  beam(cA,cB,.005,.005,c.trim,4);
  }
  beam([-.169,.692,.050],[-.051,.695,.155],.020,.011,c.red,6);
  beam([-.055,.692,.156],[.123,.677,.106],.012,.013,c.fold,6);
@@ -154,10 +162,19 @@ export function paintMara(m,origin,yaw,options){
  beam([0,.687+y0,0],[0,.792+y0,0],.052,.057,c.skinShade,10);
  band(.705+y0,.081,.063,.029,c.black);
  const sy=y0;
- tailoring([[.778+sy,.028,.030,.037],[.803+sy,.046,.048,.036],[.837+sy,.059,.055,.028],
-   [.866+sy,.060,.058,.021],[.898+sy,.055,.053,.008],[.925+sy,.035,.038,.004],
-   [.937+sy,.012,.014,.002]],c.pale,3);
+ tailoring([[.779+sy,.026,.026,.037],[.789+sy,.033,.036,.038],[.802+sy,.038,.042,.035],
+   [.813+sy,.048,.048,.030],[.827+sy,.056,.049,.024],[.842+sy,.061,.055,.023],
+   [.855+sy,.059,.055,.023],[.870+sy,.060,.056,.017],[.890+sy,.057,.055,.012],
+   [.908+sy,.048,.049,.005],[.925+sy,.033,.037,.003],[.937+sy,.010,.013,.002]],c.pale,3,18);
+ for(const side of [-1,1]){
+  const y=.833+sy;
+  // Cheek plane and brow are part of the shape, not painted-on blocks.
+  const a=P(side*.032,y+.018,.070),b=P(side*.055,y+.012,.060),d=P(side*.047,y-.013,.068);
+  m.tri(a,b,d,shade(c.pale,side===1?1.05:.94),2);
+  beam([side*.018,y+.035,.079],[side*.043,y+.036,.071],.0024,.0019,c.hair,5);
+ }
  sphere([.003,.839+sy,.083],[.012,.048,.014],c.pale,11);
+ beam([-.007,.824+sy,.084],[.007,.824+sy,.084],.0018,.0018,c.skinShade,4);
  for(const side of [-1,1]){
   beam([side*.020,.859+sy,.078],[side*.044,.861+sy,.072],.0037,.0025,c.dark,4);
   sphere([side*.030,.856+sy,.075],[.005,.009,.006],c.blue,5);
@@ -165,7 +182,12 @@ export function paintMara(m,origin,yaw,options){
  }
  beam([-.016,.797+sy,.067],[.015,.797+sy,.071],.003,.002,c.scar,4);
  sphere([0,.908+sy,-.018],[.071,.068,.071],c.hair,11);
- for(let i=0;i<6;i++)beam([-.067+i*.021,.917+sy,.041],[.059+i*.005,.876+sy,-.065],.010,.007,shade(c.hair,.95+i*.075),6);
+ for(let i=0;i<12;i++){
+  const x=-.065+i*.011,d=(1-Math.abs(x/.080)),y=.938+sy+d*.012;
+  const p=[x,.905+sy+d*.025,.045],q=[x*.76+.014,y,.010],r=[x*.53+.030,.914+sy,-.048],t=[x*.45+.060,.877+sy,-.073];
+  const ink=shade(c.hair,.91+i*.024);
+  beam(p,q,.0062,.0061,ink,5);beam(q,r,.006,.0044,ink,5);beam(r,t,.0044,.003,ink,5);
+ }
  beam([-.067,.892+sy,.054],[-.060,.859+sy,.037],.014,.011,c.hair,6);
  beam([.061,.879+sy,.039],[.060,.798+sy,-.004],.012,.007,c.hair,6);
  beam([.050,.882+sy,-.066],[.057,.778+sy,-.106],.019,.009,c.hair,6);

@@ -1,0 +1,62 @@
+/* A small enamel instrument rather than a cluster of boxed tabs. */
+.battle-dock{width:274px;border-radius:20px 20px 17px 17px;border-color:#deecf478;
+ background:radial-gradient(ellipse at 2% 2%,#9b778a83,transparent 71%),
+ radial-gradient(ellipse at 108% 74%,#33778683,transparent 77%),
+ linear-gradient(138deg,#2c3448e0,#142633d9);
+ box-shadow:inset 0 1px 1px #fff3,0 13px 36px #0e162a75}
+.battle-dock::before{opacity:.42}
+.battle-dock #orders-body{padding:1px 14px 12px;gap:7px}
+.battle-dock .orders-toggle{padding-inline:14px;min-height:39px;font-size:.67rem;font-weight:700;letter-spacing:.145em;text-transform:uppercase}
+.battle-dock .turn-banner{justify-content:flex-start;gap:6px;min-height:23px;border:0;background:transparent;padding-inline:0;color:#e4fffc}
+.battle-dock .turn-banner .turn-glyph{display:inline;color:#bce6d5}
+.battle-dock .turn-banner #turn-guide{margin-left:auto;color:#d4dfeb;white-space:nowrap}
+.battle-dock .selected-unit .hero .unit-mark{flex-basis:26px}
+.battle-dock .selected-unit .hero h3{font-size:1.04rem}
+.battle-dock .selected-unit meter{height:6px}
+.battle-dock .selected-unit .resources:empty{display:none}
+.quick-orders{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 1px}
+.quick-orders[hidden],.techniques[hidden],.order-buttons[hidden]{display:none}
+.quick-orders button,.technique-groups button,.techniques>summary{
+ display:flex;align-items:center;gap:7px;border:0;border-radius:999px;min-height:39px;margin:0;
+ background:transparent;padding:3px 11px;color:#e7f2f8;
+ font:650 .78rem system-ui;cursor:pointer;text-align:left;
+}
+.quick-orders button{background:#d8eaff18;padding-inline:12px}
+.quick-orders button:hover,.technique-groups button:hover,.techniques>summary:hover{background:#d8eaff28}
+.quick-orders button[aria-pressed=true],.technique-groups button[aria-pressed=true]{background:#b3dfdb2f;color:#faffff;box-shadow:inset 0 0 0 1px #c6f4e762}
+.quick-orders svg,.technique-groups svg{width:17px;height:17px;color:#a6e2de;flex:none}
+.techniques{padding:0}
+.techniques>summary{list-style:none;padding-inline:3px 9px;width:100%;min-height:35px;color:#d9edfb}
+.techniques>summary::-webkit-details-marker,.extras>summary::-webkit-details-marker{display:none}
+.techniques>summary>span{display:inline-grid;place-items:center;width:22px;height:22px;color:#ddc6a9;font-size:1rem}
+.techniques>summary>strong{font-weight:650}
+.techniques>summary::after{content:'⌄';margin-left:auto;color:#b6d2e1}
+.techniques[open]>summary::after{content:'⌃'}
+.technique-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;border-top:1px solid #d5edf140;padding:8px 0 3px}
+.technique-groups section h4{margin:0 0 3px;padding-left:9px;color:#b8d2e4;font-size:.59rem;letter-spacing:.10em;text-transform:uppercase}
+.technique-groups button{width:100%;min-height:33px;padding:3px 3px 3px 7px;gap:4px;line-height:1.05;font-size:.70rem;white-space:nowrap}
+.technique-groups button small{color:#c6dfeb;margin-left:auto;font-size:.57rem}
+.battle-dock .command-center .tactical{padding:1px;margin:0;gap:3px 6px}
+.battle-dock .command-center .status{font-size:.67rem;color:#dce7ed}
+.battle-dock .target-list summary{font-size:.64rem;min-height:27px}
+.battle-dock .dock-side{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #d5edf140;gap:8px;padding-top:6px}
+.battle-dock .dock-side .end,.battle-dock .dock-side .end:not(:disabled):hover{background:#f4d0a218;color:#ffead1;border:0;box-shadow:none;
+ min-height:36px;border-radius:999px;flex:1;padding:0 10px}
+.battle-dock .dock-side .end:not(:disabled):hover{background:#f4d0a233}
+.battle-dock .dock-side details.extras,.battle-dock:has(.dock-side details[open]) .dock-side details.extras[open],
+.layout[data-hud-side="right"] .battle-dock:has(.dock-side details[open]) .dock-side details.extras[open]{
+ position:relative;inset:auto;width:auto;height:auto;min-width:36px;padding:0;background:none;border:0;border-radius:0;box-shadow:none}
+.extras>summary{display:grid;place-items:center;width:35px;min-height:35px;border-radius:50%;list-style:none;color:#f1eef0!important;background:#dde9f226;font-size:1.10rem!important;line-height:1}
+.extras-body{position:absolute;bottom:calc(100% + 9px);right:0;width:220px;padding:8px 11px;border:1px solid #b5d1e37d;border-radius:12px;background:#213146ef;box-shadow:0 10px 24px #12192460}
+.battle-dock:has(.dock-side details[open]) .dock-side .extras-body details[open],
+.layout[data-hud-side="right"] .battle-dock:has(.dock-side details[open]) .dock-side .extras-body details[open]{position:static;width:auto;border:0;border-radius:0;background:none;padding:6px 0;box-shadow:none}
+.extras-body details summary{padding:6px 0}
+.battle-dock .order-review strong{font:400 .99rem Georgia,serif}
+.battle-dock .order-buttons #order-clear,.battle-dock .order-buttons #order-confirm{border-radius:999px}
+@media(min-width:851px){.battle-dock:has(.order-review[data-selected=true]){margin-top:-9px}}
+@media(max-width:850px){
+ .battle-dock{width:min(294px,calc(100% - 20px))}
+ .quick-orders button,.technique-groups button,.techniques>summary,.battle-dock .dock-side .end{min-height:44px}
+ .extras>summary{min-height:44px;width:44px}
+ .technique-groups button{padding-inline:5px}
+}

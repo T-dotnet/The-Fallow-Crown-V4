@@ -62,7 +62,12 @@ function fallback(){
  $('field').classList.add('no3d');$('fallback').hidden=false;
  for(const id of ['left','right','zoom','cinema','focus-unit'])$(id).disabled=true;
 }
-try{renderer=createRenderer($('diorama'),pins);if(!renderer)fallback();}catch(e){fallback();console.warn('3D renderer unavailable:',e.message);}
+try{
+ const atlas=new Image();atlas.src=new URL('./art/glassfen-gouache-atlas.webp',import.meta.url).href;
+ try{await Promise.race([atlas.decode(),new Promise(resolve=>setTimeout(resolve,2200))]);}catch{}
+ renderer=createRenderer($('diorama'),pins,atlas);
+ if(!renderer)fallback();
+}catch(e){fallback();console.warn('3D renderer unavailable:',e.message);}
 $('diorama').addEventListener('scene-fallback',fallback);
 $('left').onclick=()=>renderer?.turn(-.23);
 $('right').onclick=()=>renderer?.turn(.23);
@@ -119,20 +124,6 @@ function cancelOrder(focus=false){
 }
 $('order-clear').onclick=()=>cancelOrder(true);
 $('order-confirm').onclick=()=>{if(selected)use(selected);};
-function switchTab(key){
- const choice=categories[key];
- if(!choice)return;
- selected=null;tab=key;notice='';
- if(!choice.includes(mode)){
-  mode=key==='defend'?'':choice.find(k=>Object.keys(allTargets(k)).length)||'';
- }
- update();
-}
-const tabSymbol={move:'move',attack:'strike',magic:'lightning',defend:'parry'};
-for(const button of document.querySelectorAll('[data-tab]')){
- button.prepend(icon(tabSymbol[button.dataset.tab]));
- button.addEventListener('click',()=>switchTab(button.dataset.tab));
-}
 function update(){
  const {weather,phase,text}=G.forecast(s);
  $('field').dataset.weather=weather;
@@ -143,35 +134,48 @@ function update(){
  setText('route',s.result==='win'?'Glassfen’s night crossing is secured.':s.result?'Restart the mission to try another route.':s.at==='beacon'?'Mara is at the beacon. Light it to finish.':weather==='Storm'?'The crossing is flooded. Take the ridge, freeze a route or leap to dry land.':'The boardwalk is shorter. The high ridge stays dry.');
  setText('turn-guide', s.result==='win'?'The beacon is lit':s.result?'The beacon remains dark':
    owner==='Enemy turn'?'Resolving enemy actions':busy?'Action in progress':s.moved&&s.acted?'Ready to end turn':s.moved?'Choose an action':s.acted?'Mara can still move':'Move or choose an action');
- const noTarget=s.result?'':s.acted&&tab!=='move'?'Mara has used this turn’s action.':
-  tab==='defend'?'Pick a reaction to arm it. It triggers on the enemy turn.':
-  tab==='magic'?'No spell targets from here. Try moving closer.':tab==='attack'?'No enemy within reach. Move closer to strike.':
-  s.moved?'Mara has already moved. Choose an action or end the turn.':'Choose an action or end the turn.';
+ const noTarget=s.result?'':s.moved&&s.acted?'Mara is ready to end the turn.':s.acted?'Mara can still move.':'Select an action or end the turn.';
  announce(notice||hints[mode]||noTarget);
  const list=$('resources');list.replaceChildren();
- for(const [text,ready] of [[s.moved?'Moved':'Move ready',!s.moved],[s.acted?'Action used':'Action ready',!s.acted],...(s.guard?[[captions[s.guard]+' ready',true]]:[]),...(s.poison?[['Venom · '+s.poison+' rounds',false]]:[])]){
+ for(const [text,ready] of [...(s.guard?[[captions[s.guard]+' ready',true]]:[]),...(s.poison?[['Venom · '+s.poison+' rounds',false]]:[])]){
   const tag=document.createElement('span');tag.textContent=text;if(ready)tag.className='ok';list.append(tag);
  }
  targets=allTargets(mode);
- preview=null;const cd=$('commands'),md=$('movement'),prev=document.activeElement?.dataset?.command,prevTarget=document.activeElement?.dataset?.location;
- const buttons=Object.keys(captions).filter(k=>k!=='beacon'||s.at==='beacon').map(k=>{
+ preview=null;const prev=document.activeElement?.dataset?.command,prevTarget=document.activeElement?.dataset?.location;
+ const actions={};const keyList=Object.keys(captions);
+ for(const k of keyList){
+  const legal=defenses.includes(k)?!busy&&!s.result&&!s.acted:Object.keys(allTargets(k)).length>0;
+  if(!legal)continue;
   const b=button(captions[k],{'data-command':k,'aria-pressed':String(mode===k)},()=>{
    if(defenses.includes(k)){
     if(!arm(s,k))return;
     notice=k==='parry'?'Parry blocks the next melee attack.':k==='dodge'?'Dodge evades the next direct attack and sidesteps if there’s space.':'Counter trades reduced damage for an immediate retaliation.';
-    mode=nextAction(s);save(s);update();return;
+    selected=null;mode=nextAction(s);tab=categoryOf(mode)||'move';$('techniques').open=false;save(s);update();
+    $('orders-toggle').focus({preventScroll:true});return;
    }
-   selected=null;notice='';mode=k;update();
+   selected=null;notice='';mode=k;tab=categoryOf(k)||'move';update();
   });
   b.prepend(icon(k));
   if(k in s.charge){const tip=document.createElement('small');tip.textContent=s.charge[k]+' left';b.append(tip);}
-  b.disabled=defenses.includes(k)?busy||!!s.result||s.acted:!Object.keys(allTargets(k)).length;return b;
- });
- for(const [key,dest] of Object.entries({move:md,attack:$('attack'),magic:cd,defend:$('reactions')})){
-  dest.replaceChildren(...buttons.filter(b=>categories[key].includes(b.dataset.command)));
-  dest.hidden=key!==tab;
+  actions[k]=b;
  }
- for(const button of document.querySelectorAll('[data-tab]'))button.setAttribute('aria-pressed',String(tab===button.dataset.tab));
+ const quick=['move','strike','beacon'].filter(k=>actions[k]);
+ if(!actions.move&&actions.jump)quick.unshift('jump');
+ $('quick-orders').replaceChildren(...quick.map(k=>actions[k]));
+ $('quick-orders').hidden=!quick.length;
+ const inTech=keyList.filter(k=>actions[k]&&!quick.includes(k));
+ const groups=[['Mobility',['jump']],['Spells',categories.magic],['Reactions',defenses]];
+ const sections=[];
+ for(const [label,keys] of groups){
+  const found=keys.filter(k=>inTech.includes(k));if(!found.length)continue;
+  const group=document.createElement('section'),title=document.createElement('h4');
+  title.textContent=label;group.append(title,...found.map(k=>actions[k]));sections.push(group);
+ }
+ $('technique-groups').replaceChildren(...sections);
+ const tech=$('techniques');
+ tech.hidden=!inTech.length;
+ if(tech.hidden)tech.open=false;
+ if(inTech.includes(mode))tech.open=true;
  const locationButtons=Object.keys(targets).map(id=>{
   const b=button(loc(id)+(G.foeAt(s,id)?' · '+G.foeAt(s,id).name:''),{'data-location':id},()=>selectOrder(id,true));
   b.addEventListener('focus',()=>{preview=id;});b.addEventListener('blur',()=>{if(preview===id)preview=null;});
@@ -183,7 +187,7 @@ function update(){
  $('target-list').hidden=!locationButtons.length;
  setText('target-count',(mode==='move'||mode==='jump'?'Destinations':'Targets')+' · '+locationButtons.length);
  if(!locationButtons.length)$('target-list').open=false;
- if(prev)buttons.find(x=>x.dataset.command===prev&&!x.disabled)?.focus({preventScroll:true});
+ if(prev)actions[prev]?.focus({preventScroll:true});
  if(prevTarget)locationButtons.find(x=>x.dataset.location===prevTarget)?.focus({preventScroll:true});
  updateOrder();
  $('end').disabled=busy;
@@ -223,7 +227,7 @@ function visual(event,actor,duration=timings[event.kind]||310){
 }
 async function use(id){
  if(!Object.hasOwn(targets,id)||busy||s.result)return;
- const castFrom=s.at,e=G.act(s,mode,id);if(!e)return;selected=null;const ticket=++sequence;
+ const castFrom=s.at,e=G.act(s,mode,id);if(!e)return;selected=null;$('techniques').open=false;const ticket=++sequence;
  if(e.kind!=='move'){
    e.from=castFrom;e.at??=e.path?.at(-1)??id;
    e.defeated=s.foes.filter(u=>u.hp===0&&e.hits?.includes(u.id)).map(u=>u.id);
@@ -239,7 +243,7 @@ async function use(id){
 }
 async function end(){
  if(busy)return;if(s.result){restart();return;}
- selected=null;
+ selected=null;$('techniques').open=false;
  if(inspect)focusOn('');
  const ticket=++sequence;
  const old=G.forecast(s).weather,next=structuredClone(s),events=G.end(next,{frames:true,react});
@@ -264,7 +268,7 @@ async function end(){
  fx=null;busy=false;clearAction();mode=nextAction(s);tab=categoryOf(mode)||'move';$('owner').dataset.enemy='false';update();
 }
 function restart(){
- sequence++;unfreeze?.();busy=false;s=G.start();mode='move';tab='move';notice='';fx=null;lastAction=null;focusOn('');clearAction();$('owner').dataset.enemy='false';save(s);update();
+ sequence++;unfreeze?.();$('techniques').open=false;$('extras').open=false;busy=false;s=G.start();mode='move';tab='move';notice='';fx=null;lastAction=null;focusOn('');clearAction();$('owner').dataset.enemy='false';save(s);update();
 }
 const gallery=[
  ['strike','Strike'],['lightning','Lightning'],['parry','Parry'],['dodge','Dodge'],['counter','Counterattack'],['defeat','Defeat']

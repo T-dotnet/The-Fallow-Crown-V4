@@ -43,3 +43,20 @@ brush tiles feed WebGL mipmaps and the projected canvas terrain cache.
 Mara's cloth has a separate weave and sewn gold hem, rather than a
 flat paint fill. A warm grazing key against cool shadows gives the
 miniature an outdoor light source instead of evenly lit faces.
+
+### Action-first glass and miniature sculpt
+The floating glass shows available direct actions. One Techniques disclosure
+contains usable spells, reactions, and situational movement, while Options
+contains the gallery, replay, and settings. Unavailable skills are not
+rendered. Close-up geometry is concentrated on Mara: a higher-density face,
+shaped brows and hair strands, and continuous individually shaded cloak folds.
+
+The project-bound `dist/art/glassfen-gouache-atlas.webp` was produced with the
+built-in image generator and converted lossily to WebP for browser delivery.
+Generation brief: a square 2×2 hand-painted game-material atlas. Upper left
+olive, ochre, sage and rust-green mossy heath with dry-gouache strokes from
+directly overhead; upper right cool greige ancient shale with mineral purple
+streaks and worn dry limestone edges; lower left warm umber and ochre
+weathered wood with vertical grain; lower right muted oxblood linen with
+pigment in its weave. Even lighting, flat materials, no objects, borders,
+text, vignette or painted scene. Keep handcrafted variations in pigment.

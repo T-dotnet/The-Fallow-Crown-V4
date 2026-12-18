@@ -7,7 +7,11 @@ export function software(canvas,tiles) {
  const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)return null;
  const layer=document.createElement('canvas'),painter=layer.getContext('2d',{alpha:true});
  const sun=unit([-3,4,2]);
- const patterns=Object.fromEntries(Object.entries(tiles).map(([k,v])=>[k,painter.createPattern(v,'repeat')]));
+ const patterns=Object.fromEntries(Object.entries(tiles).map(([k,v])=>{
+  const pattern=painter.createPattern(v,'repeat');
+  if(v.width>128&&typeof DOMMatrix==='function')pattern?.setTransform(new DOMMatrix().scale(128/v.width));
+  return [k,pattern];
+ }));
  let stamp='', lastLand;
  const palette=new Map();
  function tint(r,g,b){
@@ -44,7 +48,7 @@ export function software(canvas,tiles) {
     if(transform){
      const x=Math.min(uv[0],uv[2],uv[4]),y=Math.min(uv[1],uv[3],uv[5]);
      const w=Math.max(uv[0],uv[2],uv[4])-x,h=Math.max(uv[1],uv[3],uv[5])-y;
-     ink={strength:texture==='figure'?.42:.78,pattern:patterns[mat===0?'earth':mat===6||mat===7?'wood':'stone'],transform,bounds:[x-1,y-1,w+2,h+2]};
+     ink={strength:texture==='figure'?.49:.84,pattern:patterns[mat===0?'earth':mat===6?'wood':mat===7?'cloth':'stone'],transform,bounds:[x-1,y-1,w+2,h+2]};
     }
    }
    if(mat===1){const freq=Math.sin(data[i]*4.7+data[i+2]*10.9)*.010; r=r*(.75-night*.20)+freq;g=g*(.81-night*.20)+freq;b=b*(.87-night*.12)+freq;}

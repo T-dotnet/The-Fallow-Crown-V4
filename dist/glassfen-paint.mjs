@@ -27,9 +27,20 @@ function tile(parent,names,name){
  }
  return c;
 }
-export function paintTiles(document){
- const names=['earth','stone','wood'];
- return Object.fromEntries(names.map(name=>[name,tile(document,names,name)]));
+export function paintTiles(document,atlas){
+ const names=['earth','stone','wood','cloth'];
+ if(!atlas?.naturalWidth)return Object.fromEntries(names.map(name=>[name,tile(document,names,name)]));
+ return Object.fromEntries(names.map((name,i)=>{
+  const c=document.createElement('canvas');c.width=c.height=size*2;
+  const ctx=c.getContext('2d'),sx=atlas.naturalWidth/2,sy=atlas.naturalHeight/2;
+  const x=(i%2)*sx,y=Math.floor(i/2)*sy;
+  // Mirrored edge pairs make the painterly atlas tile without abrupt seams.
+  for(let row=0;row<2;row++)for(let col=0;col<2;col++){
+   ctx.save();ctx.translate(col?size*2:0,row?size*2:0);ctx.scale(col?-1:1,row?-1:1);
+   ctx.drawImage(atlas,x+2,y+2,sx-4,sy-4,0,0,size,size);ctx.restore();
+  }
+  return [name,c];
+ }));
 }
 
 // Solve the affine mapping from the world brush plane into the projected

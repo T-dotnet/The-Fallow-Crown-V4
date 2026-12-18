@@ -23,7 +23,8 @@ varying vec3 V,N,C;
 varying float M,A,D;
 uniform vec3 sun,ambient;
 uniform float time,night,storm,fog;
-uniform sampler2D earthPaint,stonePaint,woodPaint;
+uniform sampler2D earthPaint,stonePaint,woodPaint,clothPaint;
+uniform float painted;
 float rnd(vec3 a){return fract(sin(dot(mod(a,137.0),vec3(12.9898,48.233,27.263)))*4375.344);}
 float grain(vec3 a){vec3 i=floor(a),t=fract(a);t=t*t*(3.-2.*t);return mix(mix(mix(rnd(i),rnd(i+vec3(1.,0.,0.)),t.x),mix(rnd(i+vec3(0.,1.,0.)),rnd(i+vec3(1.,1.,0.)),t.x),t.y),mix(mix(rnd(i+vec3(0.,0.,1.)),rnd(i+vec3(1.,0.,1.)),t.x),mix(rnd(i+vec3(0.,1.,1.)),rnd(i+vec3(1.,1.,1.)),t.x),t.y),t.z);}
 void main(){
@@ -49,11 +50,17 @@ void main(){
   float strata=sin(V.y*50.+grain(V*5.)*3.)*.06;
   vec3 n=abs(normal);
   vec2 stoneUV=n.y>.55?V.xz:vec2(n.z>n.x?V.x:V.z,V.y);
-  float dry=texture2D(earthPaint,V.xz*.78).r-.5;
-  float mineral=texture2D(stonePaint,stoneUV*.92).r-.5;
-  float timber=texture2D(woodPaint,vec2(V.x*1.35,V.z*.77+V.y*.54)).r-.5;
-  float brush=M<.5?dry*.95:(M>1.5&&M<2.5?mineral*.73+strata:(M>6.5?(texture2D(woodPaint,stoneUV*vec2(1.63,2.16)).r-.5)*.51:(M>5.5?timber*.86:0.)));
-  outc=C*light*(1.+rough*.30+fleck*.17+brush);
+  vec3 earth=texture2D(earthPaint,V.xz*.78).rgb;
+  vec3 rock=texture2D(stonePaint,stoneUV*.92).rgb;
+  vec3 wood=texture2D(woodPaint,vec2(V.x*1.35,V.z*.77+V.y*.54)).rgb;
+  vec3 cloth=texture2D(clothPaint,stoneUV*vec2(1.63,2.16)).rgb;
+  vec3 tex=M<.5?earth:(M>6.5?cloth:(M>5.5?wood:rock));
+  float luminance=dot(tex,vec3(.30,.57,.13));
+  float brush=(luminance-mix(.5,.42,painted))*(M>6.5?.71:.95);
+  if(M>1.5&&M<2.5)brush+=strata;
+  if(M>2.5&&M<3.5)brush=0.;
+  vec3 pigment=M>2.5&&M<3.5?C:mix(C,C+(tex-luminance)*.74+vec3((luminance-.42)*.26),painted*.67);
+  outc=pigment*light*(1.+rough*.24+fleck*.13+brush);
   if(M<.5||M>1.5&&M<3.5)outc+=vec3(.055,.016,-.025)*sunlit*(1.-night);
 
   outc=mix(outc,outc*vec3(.62,.79,1.13),night*.79);
@@ -135,10 +142,10 @@ function figurine(m,u,p,time,style){
  }
 }
 const fav=[color('d8f6ab'),color('ffd579'),color('a5dcf2'),color('ff8d4a')];
-export function createRenderer(canvas,labels){
+export function createRenderer(canvas,labels,atlas){
  const gl=canvas.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:false});
  let cpu,uni,attrs,land,water,dynamic,put,draw;
- const tiles=paintTiles(document);
+ const tiles=paintTiles(document,atlas);
  let staticV=[];
  if(!gl){cpu=software(canvas,tiles);if(!cpu)return null;}
  if(gl){
@@ -146,6 +153,7 @@ export function createRenderer(canvas,labels){
  const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
+ gl.uniform1f(gl.getUniformLocation(program,'painted'),atlas?.naturalWidth?1:0);
  for(const [i,[name,tile]] of Object.entries(tiles).entries()){
   const texture=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tile);
@@ -262,7 +270,7 @@ export function createRenderer(canvas,labels){
     if(!fx&&!isTaking){
      const [x,y]=screenPoint(add(p,[0,.30,0]));
      // Rounding suppresses sub-pixel writes during a settled camera frame.
-     const next=floatOrders({x,y,w,h,panelWidth:296,panelHeight:285});
+     const next=floatOrders({x,y,w,h,panelWidth:274,panelHeight:285});
      const left=Math.round(next.left),top=Math.round(next.top);
      const anchor=left+'/'+top+'/'+next.side;
      if(anchor!==shownHUD){
