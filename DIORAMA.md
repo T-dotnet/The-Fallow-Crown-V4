@@ -7,3 +7,6 @@ Play with the highlighted rings, location buttons or keyboard. The camera stays 
 Run: node --test camera.test.mjs study.test.mjs glassfen.test.mjs glassfen-3d.test.mjs
 
 Art direction: the existing Glassfen artwork is the composition and palette reference, not the playable map. Match the moss-covered slate, dark water, painted dusk, timber crossing and amber beacon. Treat the current faceted miniatures as a prototype. Next pass: authored character silhouettes, cleaner walk/strike/defeat motion, material and lighting polish, actual-device performance, and outcome presentation. Expand to additional biomes only once that pass holds up.
+
+## Art and UI pass
+The art pass adds slate bands, a warmer broken-sunlight side, small painted moss marks, modeled willow fronds, boardwalk rope and timber detail, quieter water highlights, and amber light at the objective. The ink-and-bronze HUD separates Move from Act, previews a route on hover or keyboard focus before committing, and keeps player/round/mission feedback readable.

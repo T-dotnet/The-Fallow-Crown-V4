@@ -12,6 +12,17 @@ const hints={
  ember:'Choose dry reeds. Fire cannot catch in a storm.',lantern:'Light Mara’s lantern. It makes her easier to spot.',
  beacon:'Light the amber beacon on the far bank.'
 };
+const iconPaths={
+ move:'M2 12h11m-4-4 4 4-4 4',jump:'M2 14c2-7 7-9 12-6m-2-3 3 3-4 1',
+ strike:'m3 13 8-8 3 3-8 8m-3-7 4 4',lightning:'m9 2-5 8h4l-1 6 6-9H9z',
+ frost:'M8 2v12M3 5l10 6M3 11l10-6',ember:'M8 2c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 2-3 3-5l1 3c1-1 1-4 0-6Z',
+ lantern:'M5 6h6l2 8H3l2-8Zm1 0V4a2 2 0 1 1 4 0v2m-2 3v2',beacon:'M5 15h6M8 2v2m5 1-1 1M3 5l1 1m1 6 3-6 3 6Z'
+};
+function icon(key){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+ for(const [k,v] of Object.entries({viewBox:'0 0 16 17',fill:'none',stroke:'currentColor','stroke-width':'1.22','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(k,v);
+ path.setAttribute('d',iconPaths[key]);svg.append(path);return svg;
+}
 const timings={move:480,jump:580,strike:600,lightning:690,frost:620,ember:600,lantern:520,beacon:735,'enemy-move':415,charge:515,spit:480,poison:310,'enemy-burn':340,weather:475};
 const effects=Object.fromEntries(['land','water','storm'].map(k=>[k,new Audio('art/sound/'+k+'.mp3')]));
 for(const value of Object.values(effects)){value.volume=.26;value.preload='none';}
@@ -22,7 +33,14 @@ const read=()=>{
  }catch{}
  return G.start();
 };
-let s=read(),mode=s.moved?'strike':'move',notice=s.result==='win'?'The beacon is lit.':s.result?'Mara fell before reaching the beacon.':'',busy=false,zoom=false,fx=null,targets={},renderer,sequence=0;
+function nextAction(state){
+ if(state.result)return '';
+ if(state.at==='beacon'&&!state.acted)return 'beacon';
+ if(!state.moved&&(G.moves(state).size||G.jumpTargets(state).size))return G.moves(state).size?'move':'jump';
+ if(Object.keys(G.nodes).some(id=>G.available(state,'strike',id)))return 'strike';
+ return '';
+}
+let s=read(),mode=nextAction(s),notice=s.result==='win'?'The beacon is lit.':s.result?'Mara fell before reaching the beacon.':'',busy=false,zoom=false,fx=null,targets={},renderer,sequence=0,preview=null;
 const save=state=>{try{localStorage.setItem(saveKey,JSON.stringify({s:state}));}catch{}};
 const loc=id=>G.nodes[id]?.label??'Unknown';
 function announce(text){if($('status').textContent!==text)$('status').textContent=text;}
@@ -67,14 +85,22 @@ function update(){
   const tag=document.createElement('span');tag.textContent=text;if(ready)tag.className='ok';list.append(tag);
  }
  targets=allTargets(mode);
- const cd=$('commands'),prev=document.activeElement?.dataset?.command,prevTarget=document.activeElement?.dataset?.location;
+ preview=null;const cd=$('commands'),md=$('movement'),prev=document.activeElement?.dataset?.command,prevTarget=document.activeElement?.dataset?.location;
  const buttons=Object.keys(captions).filter(k=>k!=='beacon'||s.at==='beacon').map(k=>{
   const b=button(captions[k],{'data-command':k,'aria-pressed':String(mode===k)},()=>{notice='';mode=k;update();});
+  b.prepend(icon(k));
   if(k in s.charge){const tip=document.createElement('small');tip.textContent=s.charge[k]+' left';b.append(tip);}
   b.disabled=!Object.keys(allTargets(k)).length;return b;
  });
- cd.replaceChildren(...buttons);
- const locationButtons=Object.keys(targets).map(id=>button(loc(id)+(G.foeAt(s,id)?' · '+G.foeAt(s,id).name:''),{'data-location':id},()=>use(id)));
+ md.replaceChildren(...buttons.filter(b=>['move','jump'].includes(b.dataset.command)));
+ cd.replaceChildren(...buttons.filter(b=>!['move','jump'].includes(b.dataset.command)));
+ const locationButtons=Object.keys(targets).map(id=>{
+  const b=button(loc(id)+(G.foeAt(s,id)?' · '+G.foeAt(s,id).name:''),{'data-location':id},()=>use(id));
+  b.addEventListener('focus',()=>{preview=id;});b.addEventListener('blur',()=>{if(preview===id)preview=null;});
+  b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')preview=id;});
+  b.addEventListener('pointerleave',()=>{if(preview===id&&document.activeElement!==b)preview=null;});
+  return b;
+ });
  $('targets').replaceChildren(...locationButtons);
  if(prev)buttons.find(x=>x.dataset.command===prev&&!x.disabled)?.focus({preventScroll:true});
  if(prevTarget)locationButtons.find(x=>x.dataset.location===prevTarget)?.focus({preventScroll:true});
@@ -95,7 +121,7 @@ async function use(id){
  if(e.kind==='move'||e.kind==='jump')audio(id.startsWith('plank')?'water':'land');
  if(e.kind==='lightning')audio('storm');
  await visual(e,'mara');if(ticket!==sequence)return;
- busy=false;fx=null;mode=s.at==='beacon'&&!s.acted?'beacon':s.moved&&!s.acted&&Object.keys(G.nodes).some(id=>G.available(s,'strike',id))?'strike':s.moved?'':'move';
+ busy=false;fx=null;mode=nextAction(s);
  update();if(!$('end').disabled&&Object.keys(targets).length===0&&document.activeElement===document.body)$('end').focus({preventScroll:true});
 }
 async function end(){
@@ -117,7 +143,7 @@ async function end(){
  s=next;
  if(G.forecast(s).weather!==old){notice=G.forecast(s).text;update();if(old==='Clear')audio('storm');await visual({kind:'weather',at:s.at});if(ticket!==sequence)return;}
  else if(!events.length)notice='';
- fx=null;busy=false;mode='move';$('owner').dataset.enemy='false';update();
+ fx=null;busy=false;mode=nextAction(s);$('owner').dataset.enemy='false';update();
 }
 function restart(){
  sequence++;busy=false;s=G.start();mode='move';notice='';fx=null;$('owner').dataset.enemy='false';save(s);update();
@@ -134,12 +160,17 @@ $('diorama').addEventListener('pointerup',e=>{
  if(Math.hypot(dx,dy)>10){if(Math.abs(dx)>Math.abs(dy)*1.5) renderer?.turn(clampDrag(dx));return;}
  const b=e.currentTarget.getBoundingClientRect(),at=renderer?.pick(e.clientX-b.left,e.clientY-b.top);if(at)use(at);
 });
+$('diorama').addEventListener('pointermove',e=>{
+ if(e.pointerType!=='mouse'||!renderer||down)return;
+ const box=e.currentTarget.getBoundingClientRect();preview=renderer.pick(e.clientX-box.left,e.clientY-box.top);
+});
+$('diorama').addEventListener('pointerleave',()=>{preview=null;});
 const clampDrag=dx=>Math.min(.6,Math.max(-.6,dx*.005));
 let last=0;
 function frame(now){
  if(renderer&&now-last>31){
   const {phase,weather}=G.forecast(s);
-  renderer.render({s,phase,weather,targets,mode,fx,now,zoom,cinema:$('cinema').checked,reduce:activeMedia.matches});last=now;
+  renderer.render({s,phase,weather,targets,mode,fx,now,zoom,preview,cinema:$('cinema').checked,reduce:activeMedia.matches});last=now;
  }
  requestAnimationFrame(frame);
 }

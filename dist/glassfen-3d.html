@@ -14,10 +14,12 @@
  </div>
  <aside class="orders">
  <div class="order-head"><span class="round" id="round"></span><span id="owner" class="turn" role="status"></span></div>
- <div class="objective"><h2>Light the amber beacon</h2><p id="route"></p></div>
+ <div class="objective"><div class="sigil" aria-hidden="true"><svg viewBox="0 0 30 30"><path d="M15 3c3 7 6 8 6 14a6 6 0 0 1-12 0c0-3 2-6 4-8 0 4 2 4 2 4s2-4 0-10ZM8 26h14" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><h2>Light the amber beacon</h2><p id="route"></p></div></div>
  <div class="hero"><img src="art/fen-poses/mara-idle.webp" alt=""><div><h3>Mara Venn</h3><span id="health"></span><meter id="meter" aria-label="Mara's health" min="0" max="35"></meter></div></div>
- <div class="resources" id="resources"></div><p class="status" id="status" role="status"></p>
- <div class="commands" id="commands" aria-label="Actions"></div><div class="targets" id="targets" aria-label="Available locations"></div>
+ <div class="resources" id="resources" aria-label="Turn resources"></div>
+ <div class="command-group"><h3>Move</h3><div class="commands movement" id="movement" aria-label="Movement"></div></div>
+ <div class="command-group"><h3>Act</h3><div class="commands" id="commands" aria-label="Actions"></div></div>
+ <div class="tactical"><p class="status" id="status" role="status"></p><div class="targets" id="targets" aria-label="Available locations"></div></div>
  <button id="end" class="end">End turn <span aria-hidden="true">→</span></button>
  <details><summary>Mission settings</summary><label><input id="cinema" type="checkbox" checked> Cinematic action camera</label><label><input id="sound" type="checkbox"> Sound effects</label><button id="fresh">Restart mission</button></details>
  </aside>

@@ -1,5 +1,5 @@
 import {software} from './glassfen-software.mjs';
-import {Mesh,createWorld,location,movePoint,dynamicWater,color,shade,add,sub,cross,dot,unit,scale,lerp,clamp} from './glassfen-world.mjs';
+import {Mesh,createWorld,location,movePoint,color,shade,add,sub,cross,dot,unit,scale,lerp,clamp} from './glassfen-world.mjs';
 
 const vertex=`
 attribute vec3 p,n,c;
@@ -138,7 +138,7 @@ export function createRenderer(canvas,labels){
  }
  let w=1,h=1,yaw=-.14,goalYaw=yaw,distance=1,goalDistance=1,focus=[0,.58,.04],basis,projected=new Map(),waterCount=0,waterV=[],lastSky='',night=0,fog=0,broken=false;
  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();broken=true;canvas.dispatchEvent(new Event('scene-fallback'));});
- function render({s,weather,phase,targets,mode,fx,now,zoom,cinema,reduce}){
+ function render({s,weather,phase,targets,mode,fx,now,zoom,preview,cinema,reduce}){
   if(broken)return;
   const cw=canvas.clientWidth,ch=canvas.clientHeight;if(cw<2||ch<2)return;
   const dpr=Math.min(devicePixelRatio,1.75);
@@ -164,11 +164,25 @@ export function createRenderer(canvas,labels){
    draw(land,staticV.length);draw(water,waterCount);
   }
   let mesh=new Mesh();projected=new Map();
+  if(preview&&targets[preview]){
+   const path=targets[preview];
+   const drawPath=(mode==='move'||mode==='jump')&&path.length>1;
+   if(drawPath){
+    for(let i=1;i<path.length;i++){
+     const a=location(path[i-1]),b=location(path[i]);
+     for(let j=1;j<=6;j++){
+      const p=lerp(a,b,j/7),at=add(p,[0,.15+(mode==='jump'?Math.sin(j/7*Math.PI)*.38:0),0]);
+      mesh.disk(at,.035,fav[0],4,.74);
+     }
+    }
+   }
+  }
   for(const [id,p] of Object.entries(targets)){
    const v=location(id);const settled=(s.ice[id]||weather==='Storm'&&id.startsWith('plank'))?Math.max(.56,v[1]):v[1];
    const ground=[v[0],settled+.073,v[2]];
-   mesh.disk(ground,.263,mode==='move'||mode==='jump'?fav[0]:fav[1],4,.30);
-   mesh.disk(add(ground,[0,.005,0]),.265,mode==='move'||mode==='jump'?fav[0]:fav[1],4,.89,.306);
+   const accent=mode==='move'||mode==='jump'?fav[0]:fav[1];
+   mesh.disk(ground,.263,accent,4,id===preview?.48:.29);
+   mesh.disk(add(ground,[0,.005,0]),.265,accent,4,id===preview?1:.86,id===preview?.347:.306);
    projected.set(id,screenPoint(ground));
   }
   for(const id of Object.keys(s.ice)){
@@ -182,6 +196,11 @@ export function createRenderer(canvas,labels){
    }
   }
   const posGoal=location('beacon'),glow=s.result==='win'?1.0:.67;
+  for(let i=0;i<5;i++)mesh.disk(add(posGoal,[0,.025+i*.001,0]),.49-i*.06,color('ebb26f'),4,.035+i*.011);
+  if(!reduce)for(let i=0;i<6;i++){
+   const tt=(nowSec*.55+i/6)%1,dx=Math.sin(i*31.7+tt*6)*.14;
+   mesh.rock(add(posGoal,[dx,.64+tt*.45,Math.sin(i*41.7)*.10]),[.017*(1-tt),.024*(1-tt),.018*(1-tt)],color('f4b65d'),5,i+129);
+  }
   mesh.rock(add(posGoal,[0,.58,0]),[.123*glow,.26*glow,.115*glow],color('ffc66d'),5,6);
   mesh.disk(add(posGoal,[0,.017,0]),.47,color('dcb275'),4,.20);
   const units=[...s.foes,{id:'mara',hp:s.hp,max:35,at:s.at}];
