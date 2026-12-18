@@ -1,0 +1,9 @@
+# Glassfen: 3D production slice
+
+Open /glassfen-3d.html on the private Riverbank Study site. The original /glassfen.html and Alder Ford entry remain unchanged. The diorama uses a separate browser save and reuses the established Glassfen mission rules.
+
+Play with the highlighted rings, location buttons or keyboard. The camera stays wide for route planning; optional action framing brings spells and attacks closer. The storm changes physical water height, floods the boardwalk, and opens up Lightning and Frost tactics. The WebGL and Canvas renderers share actual three-dimensional meshes, coordinates, and camera projection. Canvas covers devices that refuse WebGL.
+
+Run: node --test camera.test.mjs study.test.mjs glassfen.test.mjs glassfen-3d.test.mjs
+
+Art direction: the existing Glassfen artwork is the composition and palette reference, not the playable map. Match the moss-covered slate, dark water, painted dusk, timber crossing and amber beacon. Treat the current faceted miniatures as a prototype. Next pass: authored character silhouettes, cleaner walk/strike/defeat motion, material and lighting polish, actual-device performance, and outcome presentation. Expand to additional biomes only once that pass holds up.

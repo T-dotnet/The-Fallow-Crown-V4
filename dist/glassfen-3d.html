@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Glassfen Diorama · The Fallow Crown</title><link rel="stylesheet" href="glassfen-3d.css"><script type="module" src="glassfen-3d.mjs"></script></head>
+<body><main>
+<header class="top"><div class="brand"><svg viewBox="0 0 34 36" aria-hidden="true"><path d="M17 3 21 15 31 11 25 25 9 25 3 11 13 15Z M10 30h14" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>The Fallow Crown</span></div><a href="glassfen.html">Original Glassfen</a></header>
+<section class="layout" aria-label="Glassfen battle">
+ <div class="field" id="field"><canvas id="diorama" aria-label="Interactive three-dimensional Glassfen battlefield"></canvas><div class="grain"></div><div class="look" aria-hidden="true"></div>
+ <div class="area"><h1>Glassfen</h1><p>Before the flood</p></div>
+ <div class="weather"><span id="sky"></span><strong id="forecast"></strong></div>
+ <div class="map-key"><span class="mint"></span> Move <span class="gold"></span> Target <span class="blue"></span> Flood</div>
+ <div class="camera" aria-label="Camera controls"><button id="left" aria-label="Rotate left">↶</button><button id="right" aria-label="Rotate right">↷</button><button id="zoom" aria-pressed="false" aria-label="Toggle map zoom">+</button></div>
+ <div class="pin-layer" id="pins"></div>
+ <p class="fallback" id="fallback" hidden>3D isn’t available in this browser. You can still play using the location buttons.</p>
+ </div>
+ <aside class="orders">
+ <div class="order-head"><span class="round" id="round"></span><span id="owner" class="turn" role="status"></span></div>
+ <div class="objective"><h2>Light the amber beacon</h2><p id="route"></p></div>
+ <div class="hero"><img src="art/fen-poses/mara-idle.webp" alt=""><div><h3>Mara Venn</h3><span id="health"></span><meter id="meter" aria-label="Mara's health" min="0" max="35"></meter></div></div>
+ <div class="resources" id="resources"></div><p class="status" id="status" role="status"></p>
+ <div class="commands" id="commands" aria-label="Actions"></div><div class="targets" id="targets" aria-label="Available locations"></div>
+ <button id="end" class="end">End turn <span aria-hidden="true">→</span></button>
+ <details><summary>Mission settings</summary><label><input id="cinema" type="checkbox" checked> Cinematic action camera</label><label><input id="sound" type="checkbox"> Sound effects</label><button id="fresh">Restart mission</button></details>
+ </aside>
+</section>
+</main></body></html>

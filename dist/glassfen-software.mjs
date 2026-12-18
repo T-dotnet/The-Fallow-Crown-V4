@@ -1,0 +1,61 @@
+// Orthographic 3D with the same meshes and camera as WebGL. Canvas keeps the
+// scene playable on devices where GPU acceleration is disabled or restricted.
+import {dot,sub,unit,clamp} from './glassfen-world.mjs';
+
+export function software(canvas) {
+ const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)return null;
+ const layer=document.createElement('canvas'),painter=layer.getContext('2d',{alpha:true});
+ const sun=unit([-3,4,2]);
+ let stamp='', lastLand;
+ const palette=new Map();
+ function tint(r,g,b){
+  const rgb=[r,g,b].map(x=>~~(clamp(x)*254));const k=(rgb[0]<<16)|(rgb[1]<<8)|rgb[2];
+  if(palette.size>6500)palette.clear();
+  if(!palette.has(k))palette.set(k,'rgb('+rgb.join(',')+')');
+  return palette.get(k);
+ }
+ function fragments(data,{eye,right,up,forward,sx,sy},w,h,night,time) {
+  const values=[];
+  for(let i=0;i<data.length;i+=33){
+   const xy=[];let d=0;
+   for(let j=0;j<3;j++){
+    const at=i+j*11,x=data[at]-eye[0],y=data[at+1]-eye[1],z=data[at+2]-eye[2];
+    xy.push((.5+(x*right[0]+y*right[1]+z*right[2])/(2*sx))*w,(.5-(x*up[0]+y*up[1]+z*up[2])/(2*sy))*h);
+    d+=x*forward[0]+y*forward[1]+z*forward[2];
+   }
+   if((xy[0]<-2&&xy[2]<-2&&xy[4]<-2)||(xy[1]<-2&&xy[3]<-2&&xy[5]<-2)||(xy[0]>w+2&&xy[2]>w+2&&xy[4]>w+2)||(xy[1]>h+2&&xy[3]>h+2&&xy[5]>h+2))continue;
+   if(Math.abs((xy[2]-xy[0])*(xy[5]-xy[1])-(xy[3]-xy[1])*(xy[4]-xy[0]))<.12)continue;
+   let r=data[i+6],g=data[i+7],b=data[i+8],mat=data[i+9],opacity=data[i+10];
+   if(mat===1){const freq=Math.sin(data[i]*4.7+data[i+2]*10.9)*.010; r=r*(.75-night*.20)+freq;g=g*(.81-night*.20)+freq;b=b*(.87-night*.12)+freq;}
+   else if(mat!==4&&mat!==5){
+    const l=.62+Math.max(0,data[i+3]*sun[0]+data[i+4]*sun[1]+data[i+5]*sun[2])*.46;
+    r=r*l*(1-.38*night)+.04;g=g*l*(.99-.20*night)+.025;b=b*l*(.85+.22*night)+.04;
+   }
+   values.push({xy,d:d/3,fill:tint(r,g,b),opacity,mat});
+  }
+  return values;
+ }
+ function paint(context,list){
+  context.lineWidth=.60;context.lineJoin='round';
+  for(let i=0;i<list.length;i++){
+   const {xy,fill,opacity,mat}=list[i];context.globalAlpha=opacity;context.fillStyle=fill;
+   context.beginPath(); context.moveTo(xy[0],xy[1]);context.lineTo(xy[2],xy[3]);context.lineTo(xy[4],xy[5]);context.closePath();context.fill();
+   if(opacity===1&&mat!==4){context.strokeStyle=fill;context.stroke();}
+  }
+  context.globalAlpha=1;
+ }
+ return {
+  paint(land,water,dynamic,basis,w,h,night,time){
+   const nw=canvas.width,nh=canvas.height;
+   if(layer.width!==nw||layer.height!==nh){layer.width=nw;layer.height=nh;stamp='';}
+   const view=[...basis.eye,basis.sx,basis.sy,night].map(x=>x.toFixed(2)).join('/');
+   if(view!==stamp||lastLand!==land){
+    stamp=view;lastLand=land;
+    const bg=[...fragments(land,basis,w,h,night,time),...fragments(water,basis,w,h,night,time)].sort((a,b)=>b.d-a.d);
+    painter.setTransform(nw/w,0,0,nh/h,0,0);painter.clearRect(0,0,w,h);paint(painter,bg);
+   }
+   ctx.setTransform(nw/w,0,0,nh/h,0,0);ctx.clearRect(0,0,w,h);ctx.drawImage(layer,0,0,w,h);
+   paint(ctx,fragments(dynamic,basis,w,h,night,time).sort((a,b)=>b.d-a.d));
+  }
+ };
+}

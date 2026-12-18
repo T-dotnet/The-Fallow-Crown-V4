@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import * as G from './dist/glassfen-engine.mjs';
+import {mark,createWorld,location,movePoint,waterline} from './dist/glassfen-world.mjs';
+assert.deepEqual(Object.keys(mark).sort(),Object.keys(G.nodes).sort());
+for(const id of Object.keys(mark))assert.ok(location(id).every(Number.isFinite));
+assert.deepEqual(movePoint(['camp','start'],0),location('camp'));
+assert.deepEqual(movePoint(['camp','start'],1),location('start'));
+const clear=createWorld(),storm=createWorld('Storm');
+assert.ok(clear.length>11000&&clear.every(Number.isFinite));
+assert.ok(storm.every(Number.isFinite));
+const wetHeight=(geometry,height)=>{let n=0;for(let i=0;i<geometry.length;i+=11)if(geometry[i+9]===1){assert.equal(geometry[i+1],height);n++;} return n;};
+assert.ok(wetHeight(storm,waterline('Storm'))>wetHeight(clear,waterline('Clear')));
+const s=G.stormCheckpoint();G.end(s);assert.equal(G.forecast(s).weather,'Storm');assert.ok(G.flood(s,s.at));
+console.log('Verified all three-dimensional anchors, paths, geometry, and storm flood levels.');
