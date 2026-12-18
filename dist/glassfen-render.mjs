@@ -65,14 +65,14 @@ function figurine(m,u,p,time,style){
  const jig=style?.path?Math.sin(time*29):0, recoil=style?.hit?Math.sin(Math.PI*style.phase):0, fall=dead?(style?.defeated?Math.min(1,Math.max(0,(style.phase-.34)*2.1))*.99:.99):0;
  const yaw=style?.angle??(mara?.48:-1.6),cs=Math.cos(yaw),sn=Math.sin(yaw);
  const transform=(a,b,c)=> {
-  a*=thorn?.87:.73;b*=thorn?1.12:1.26;
+  a*=thorn?.87:.70;b*=thorn?1.12:1.32;
   const fallX=a*Math.cos(fall)+b*Math.sin(fall),fallY=b*Math.cos(fall)-a*Math.sin(fall);
   return [x+fallX*cs+c*sn+recoil*.11,y+Math.max(.018,fallY),z-fallX*sn+c*cs];
  };
  const P=transform;
  if(thorn){
    const spine=P(0,.48,-.10);
-   m.smoothBlob(spine,[.25,.36,.38],pals[1],2,5,6);
+   m.smoothBlob(spine,[.207,.285,.44],pals[1],2,5,7);
    m.rock(P(0,.42,.26),[.16,.22,.21],pals[0],2,3);
    for(const ax of [-.23,.23])for(const dz of [-.20,.20]){
     m.beam(P(ax*.76,.45,dz),P(ax,.18,dz+jig*.09),.065,.048,pals[1],2);
@@ -91,14 +91,23 @@ function figurine(m,u,p,time,style){
     m.beam(P(.12*side,.19*h,-stride*.45),P(.115*side,.035*h,stride),.058*h,.052*h,pals[0],2);
     m.rock(P(.115*side,.055*h,stride+.033),[.079*h,.09*h,.12*h],pals[0],2,side);
    }
-   m.beam(P(0,.32*h,0),P(0,(.69+breath)*h,0),.116*h,.145*h,pals[1],2,8);
+   m.beam(P(0,.34*h,0),P(0,.48*h,-.031*h),.083*h,.076*h,pals[0],2,8);
+   m.beam(P(0,.46*h,-.03*h),P(0,(.69+breath)*h,.012*h),.080*h,.109*h,pals[1],2,8);
+   for(let i=0;i<5;i++){
+    const yy=(.63-i*.041)*h;
+    m.beam(P(-.086*h,yy,-.05*h),P(.091*h,yy-.016,-.025*h),.014,.004,pals[i%2?0:4],2,5);
+   }
    m.beam(P(0,.38*h,0),P(0,.425*h,0),.157*h,.152*h,pals[4],2,8);
-   m.rock(P(0,.79*h,0),[.102*h,.225*h,.116*h],mara?pals[3]:pals[2],2,3);
-   m.rock(P(0,.85*h,-.036*h),[.136*h,.187*h,.135*h],mara?pals[0]:pals[1],2,3);
+   m.rock(P(0,.78*h,0),[.084*h,.20*h,.117*h],mara?pals[3]:pals[2],2,3);
+   if(!mara)for(const side of [-1,1]) {
+    m.beam(P(.04*side*h,.852*h,-.049*h),P(.16*side*h,.94*h,-.105*h),.037,.003,pals[2],2,6);
+    m.beam(P(.08*side*h,.86*h,-.06*h),P(.14*side*h,.89*h,-.14*h),.023,.003,pals[1],2,5);
+   }
+   m.rock(P(0,.85*h,-.036*h),[.096*h,.151*h,.122*h],mara?pals[0]:pals[1],2,3);
    for(const side of [-1,1]){
     const swing=style?.swing&&side===1?Math.sin(Math.PI*style.phase)*.32:0;
     const hand=P(side*(.20+swing*.4)*h,(.37+swing)*h,(.135+swing)*h);
-    m.rock(P(side*.174*h,.63*h,0),[.102*h,.13*h,.105*h],pals[2],2,side);
+    m.rock(P(side*.174*h,.63*h,0),[.072*h,.104*h,.089*h],pals[2],2,side);
     m.beam(P(side*.175*h,.62*h,0),P(side*.235*h,(.48+swing*.35)*h,.05*h),.057*h,.047*h,pals[1],2);
     m.beam(P(side*.235*h,(.48+swing*.35)*h,.05*h),hand,.049*h,.038*h,pals[0],2);
     if(mara&&side===1){

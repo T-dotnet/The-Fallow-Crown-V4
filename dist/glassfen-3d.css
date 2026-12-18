@@ -196,3 +196,82 @@
   box-shadow:0 -4px 15px #10172182;background:linear-gradient(150deg,#2c2d25,#252c2a 76%)}
  .field .camera,.field .map-key{bottom:19px}
 }
+
+/* Expedition folio: objective, board and commands read as one surface. */
+:root{--ink:#f6ead3;--muted:#c8b9a2;--brass:#d4ad72;--moss:#c5dda2;background:#161c20}
+.top{height:48px;background:#171e22;border-color:#c49c6442}
+.brand{font:600 .78rem Georgia,serif;text-transform:uppercase;letter-spacing:.21em!important}
+.brand svg{height:22px;width:21px}
+.top a{font-size:.72rem;color:#c9bfb0}
+.field{background:radial-gradient(ellipse at 34% 30%,#917268 0%,#6b555b 39%,#32414b 76%,#25313d)}
+.field::before{opacity:.57;filter:blur(15px) saturate(.72);background-image:linear-gradient(180deg,#38344a36,#21303ab0 89%),url('art/glassfen.webp')}
+.look{box-shadow:inset 0 0 125px 14px #14192580}
+.area{top:29px;left:clamp(20px,4vw,70px)}
+.area h1{font-size:clamp(2.45rem,6.1vw,6.15rem);font-weight:400;line-height:.91;color:#fff4db}
+.area p{color:#f0d7b6;font-size:.67rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;margin-top:13px}
+.area p span{color:#cfad77;margin-inline:4px}
+.mission-hud{top:31px;right:clamp(16px,4vw,68px);width:min(30%,295px);padding:0 0 0 13px;
+ border:0;border-left:1px solid #e6ca926b;border-radius:0;background:linear-gradient(90deg,#141b24bd,#19202731 85%,transparent);box-shadow:none;text-shadow:0 1px 5px #0f141f}
+.mission-hud .order-head{justify-content:flex-start;gap:12px;padding:0 0 9px;border:0}
+.mission-hud .turn{background:none;border:0;padding:0;color:#e5f7c4;font-weight:750}
+.mission-hud .turn::before{content:'';display:inline-block;width:6px;height:6px;margin-right:6px;vertical-align:1px;transform:rotate(45deg);background:#c9e6a3;box-shadow:0 0 6px #cbef9c80}
+.mission-hud .turn[data-enemy="true"]{color:#ffd0ad}
+.mission-hud .turn[data-enemy="true"]::before{background:#ffab83}
+.overline{display:block;color:#dbb987;font-size:.61rem;font-weight:750;letter-spacing:.15em;text-transform:uppercase}
+.mission-hud h2{margin:4px 0 6px;font-size:1.26rem}
+.mission-hud p{color:#f2e8d5;font-size:.72rem;max-width:31ch}
+.mission-hud .weather{border:none;margin-top:4px;padding-top:4px}
+.battle-dock{border:0;border-top:1px solid #cfaa7380;border-radius:0;margin:0;
+ background:linear-gradient(105deg,#231f1a,#192524 61%,#1b2326);box-shadow:none;
+ gap:clamp(13px,3vw,44px);padding:13px clamp(13px,4vw,59px) 14px}
+.selected-unit .hero{border:0;background:none;padding:0;gap:11px;margin:0 0 8px;align-items:center}
+.selected-unit .hero .unit-mark{display:grid;place-items:center;flex:0 0 40px;color:var(--brass)}
+.unit-mark svg{width:37px;height:43px;fill:#d7ac6411;stroke:currentColor;stroke-width:1.35}
+.selected-unit .hero .unit-stats{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px}
+.selected-unit .hero .overline{grid-column:1/-1;color:#d9b786}
+.selected-unit .hero h3{white-space:nowrap;font-size:1.18rem}
+.selected-unit .resources span{background:none;border:0;padding:2px 6px 2px 0}
+.selected-unit .resources span::before{content:'·';margin-right:4px;color:#8f8779}
+.selected-unit .resources .ok::before{content:'◆';color:#acc997;font-size:.59rem}
+.command-tabs{margin-bottom:5px;border-color:#a28b656c;gap:0}
+.command-tabs button{font:600 .78rem Georgia,serif;letter-spacing:.085em;text-transform:uppercase;padding:0 3px;color:#dfcfb3}
+.command-tabs button svg{width:15px;height:15px;margin-right:5px;vertical-align:-3px;color:#d8b27f}
+.command-tabs button[aria-pressed="true"]{border-color:#e1bd80;background:linear-gradient(0deg,#cfad7525,transparent);color:#fff3d4}
+.command-center .commands{gap:4px}
+.command-center .commands button{border:1px solid #bba47549;border-radius:2px;background:#edce9b09;padding:4px 9px}
+.command-center .commands button[aria-pressed="true"]{background:#b3c58e20;border-color:#bad497;color:#f2f6e5}
+.command-center .commands button small{color:#dacaaf}
+.command-center .tactical{display:flex;align-items:flex-start;justify-content:space-between;gap:6px 10px;padding-top:2px;margin:5px 0 0}
+.command-center .status{color:#e2d4bb;align-self:center;line-height:1.32}
+.target-list{position:relative;flex-shrink:0;font-size:.72rem;color:#ead6a9}
+.target-list summary{cursor:pointer;min-height:28px;display:flex;align-items:center;gap:5px;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.target-list summary::before{content:'⌖';text-decoration:none;font-size:.9rem}
+.target-list .targets{display:grid;position:absolute;bottom:calc(100% + 6px);right:0;width:min(245px,70vw);background:#212827;
+ border:1px solid #bf9c698a;box-shadow:0 12px 25px #0e141ca3;padding:6px;gap:3px}
+.target-list .targets button{text-align:left;font-size:.73rem;border:0;background:#d2e8b510}
+.target-list .targets button:hover{background:#d2e8b529}
+.dock-side .end{border-radius:1px;font:700 .88rem Georgia,serif;letter-spacing:.06em;text-transform:uppercase;min-height:44px;background:linear-gradient(110deg,#edcd96,#bb8550)}
+.dock-side .combat-gallery,.dock-side .mission-settings{background:none;border:0;padding:3px 0;border-radius:0}
+.dock-side details summary{color:#dec29b;font-size:.72rem;cursor:pointer}
+.dock-side details[open]{background:#222725;border:1px solid #9c805c;padding:9px}
+.camera button,.camera select{border-radius:2px;border-color:#d6bb8470;background:#1a2227e8}
+.map-key{background:none;border:0;text-shadow:0 1px 6px #15181e}
+.field.is-cinematic .area,.field.is-cinematic .mission-hud,.field.is-cinematic .map-key,.field.is-cinematic .camera{opacity:.18}
+@media(min-width:851px){
+ .layout{min-height:calc(100svh - 48px)}
+ .field{height:clamp(670px,calc(100svh - 48px),1000px)}
+ .battle-dock{bottom:0;left:0;right:0;grid-template-columns:minmax(178px,.8fr) minmax(0,3.8fr) minmax(145px,.8fr);
+ background:linear-gradient(105deg,#231f1aef,#192524f0 61%,#1b2326f4)}
+}
+@media(max-width:850px){
+ .field{height:clamp(360px,53svh,575px)}
+ .area{top:19px;left:13px}.area h1{font-size:clamp(1.95rem,7.3vw,4rem)}.area p{font-size:.48rem;letter-spacing:.08em;margin-top:8px}
+ .mission-hud{top:17px;right:8px;width:46%;padding-left:7px}.mission-hud h2{font-size:.91rem}
+ .mission-hud .order-head{gap:5px;padding-bottom:4px}
+ .mission-hud .weather{margin-top:0}.mission-hud p{font-size:.61rem}
+ .selected-unit .hero h3{font-size:.95rem}.selected-unit .hero .unit-mark{flex-basis:33px}.unit-mark svg{width:30px}
+ .command-tabs button{font-size:.68rem;letter-spacing:.045em}
+ .command-tabs button svg{width:13px;height:13px;margin-right:3px}
+ .battle-dock{gap:8px}.dock-side .end{font-size:.75rem}
+ .target-list summary{min-height:44px}
+}

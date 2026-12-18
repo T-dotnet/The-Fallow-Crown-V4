@@ -154,13 +154,15 @@ export function createWorld(weather='Clear'){
   const stoneMix=clamp(sl*3-.31);
   const ground=a[1]<yWater+.12?lerp(sand,moss,.32):trail(x,z)?lerp(sand,grass,.48):lerp(grass,moss,blend);
   const c0=lerp(ground,lerp(stone,wall,.30),stoneMix);
-  const fine=.075*Math.sin(x*11+Math.sin(z*9))+ .038*Math.cos(z*23+x*10);
+  const fine=.052*Math.sin(x*11+Math.sin(z*9))+ .028*Math.cos(z*23+x*10);
+  const glaze=.17*ease(.51+.25*Math.sin(x*.77+z*1.52)+.18*Math.cos(z*2.3-x*.62));
+  const paint=stoneMix>.45?lerp(c0,color('806e7a'),glaze*.80):lerp(c0,color('b39a69'),glaze);
   const shadow=trees.reduce((v,[tx,tz,sz])=>{
     const d=Math.hypot((x-tx-.5*sz)/(1.11*sz),(z-tz-.48*sz)/(.71*sz));
     return Math.max(v,.28*(1-ease(d)));
   },0);
   const sunset=ease((-x+4.4)/12)*.18;
-  const co=shade(lerp(c0,sand,sunset),.998+.034*hash(i,j)+fine*.56-shadow);
+  const co=shade(lerp(paint,sand,sunset),.998+.034*hash(i,j)+fine*.56-shadow);
   for(const face of [[a,d,c],[a,c,b]]){
     const {ps,edges}=outline(face);
     for(let n=1;n+1<ps.length;n++)terrain([ps[0],ps[n],ps[n+1]],co,stoneMix>.45?2:0);
@@ -213,7 +215,7 @@ export function createWorld(weather='Clear'){
   }
   if(h>.16 && (r<.29|| h>1.8&&r>.82)){
    const size=.08+.21*hash(i,38);
-   m.rock([x,h-.02,z],[size,size*.65,size*.8],shade(stone,.74+.38*hash(i,39)),2,i);
+   m.smoothBlob([x,h-.015,z],[size,size*.80,size*.82],shade(stone,.85+.25*hash(i,39)),2,i,4);
   } else if(h>-.07&&r<.83){
    let muted=h<.38?reed: i%13===0?lilac:leaves[i%leaves.length];
    for(let j=0;j<3;j++){
@@ -238,7 +240,7 @@ export function createWorld(weather='Clear'){
   if(!rim(x,z)||trail(x,z))continue;
   const v=.10+.24*hash(i,53),h=height(x,z);
   if(h<yWater+.11)continue;
-  m.rock([x,h-.08,z],[v,.25+.47*hash(i,55),v*.83],shade(i%3===0?stone:wall,.94+.34*hash(i,56)),2,i);
+  m.smoothBlob([x,h-.05,z],[v,.32+.43*hash(i,55),v*.88],shade(i%3===0?stone:wall,.94+.24*hash(i,56)),2,i,5);
   if(i%3===0 && h>.35)m.rock([x-.056,h+.09,z+.075],[v*.65,.082,v*.37],moss,3,i+79);
  }
  for(const [x,z,s] of trees){

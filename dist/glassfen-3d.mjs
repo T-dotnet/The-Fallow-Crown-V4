@@ -7,7 +7,7 @@ const saveKey='fallow-crown:glassfen:3d:v1';
 const activeMedia=matchMedia('(prefers-reduced-motion: reduce)');
 const captions={move:'Move',jump:'Leap',strike:'Strike',lightning:'Lightning',frost:'Frost',ember:'Ember',lantern:'Lantern',beacon:'Light beacon',parry:'Parry',dodge:'Dodge',counter:'Counter'};
 const hints={
- move:'Choose a mint ring or a location below.',jump:'Leap from floodwater or the ridge to a dry landing.',
+ move:'Select a mint marker to move.',jump:'Leap from floodwater or the ridge to a dry landing.',
  strike:'Pick an adjacent enemy.',lightning:'Choose an enemy or floodwater. Connected water can shock Mara too.',
  frost:'Freeze a flooded tile and its flooded neighbours for two turns.',
  ember:'Choose dry reeds. Fire cannot catch in a storm.',lantern:'Light Mara’s lantern. It makes her easier to spot.',
@@ -96,13 +96,17 @@ function switchTab(key){
  }
  update();
 }
-for(const button of document.querySelectorAll('[data-tab]'))button.addEventListener('click',()=>switchTab(button.dataset.tab));
+const tabSymbol={move:'move',attack:'strike',magic:'lightning',defend:'parry'};
+for(const button of document.querySelectorAll('[data-tab]')){
+ button.prepend(icon(tabSymbol[button.dataset.tab]));
+ button.addEventListener('click',()=>switchTab(button.dataset.tab));
+}
 function update(){
  const {weather,phase,text}=G.forecast(s);
  $('field').dataset.weather=weather;
  setText('sky',phase+' · '+weather);setText('forecast',text);setText('round','Round '+s.turn);
  const turn=$('owner');let owner=s.result==='win'?'Mission complete':s.result?'Mission lost':busy&&turn.dataset.enemy==='true'?'Enemy turn':'Your turn';
- setText('owner',owner);$('owner').dataset.enemy=String(owner==='Enemy turn');
+ setText('owner',owner);$('owner').dataset.enemy=String(owner==='Enemy turn');$('field').dataset.turn=s.result?'complete':owner==='Enemy turn'?'enemy':'player';
  setText('health',s.hp+' / 35 HP');$('meter').value=s.hp;
  setText('route',s.result==='win'?'Glassfen’s night crossing is secured.':s.result?'Restart the mission to try another route.':s.at==='beacon'?'Mara is at the beacon. Light it to finish.':weather==='Storm'?'The crossing is flooded. Take the ridge, freeze a route or leap to dry land.':'The boardwalk is shorter. The high ridge stays dry.');
  const noTarget=tab==='defend'?'Arm one reaction before ending your turn.':
@@ -140,6 +144,9 @@ function update(){
   return b;
  });
  $('targets').replaceChildren(...locationButtons);
+ $('target-list').hidden=!locationButtons.length;
+ setText('target-count',locationButtons.length+' '+(mode==='move'||mode==='jump'?'destinations':'targets'));
+ if(!locationButtons.length)$('target-list').open=false;
  if(prev)buttons.find(x=>x.dataset.command===prev&&!x.disabled)?.focus({preventScroll:true});
  if(prevTarget)locationButtons.find(x=>x.dataset.location===prevTarget)?.focus({preventScroll:true});
  $('end').disabled=busy;

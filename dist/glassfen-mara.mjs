@@ -42,9 +42,9 @@ export function paintMara(m,origin,yaw,options){
  const ff=Math.cos(fall),fs=Math.sin(fall);
  const P=(x,y,z)=>{
   // The miniature is wiry and grounded, not a toy with oversized limbs.
-  const taper=y>.69?.89:y>.35?.84:.88;
+  const taper=y>.76?.82:y>.40?.79:.85;
   const X=x*taper*ff+y*1.08*fs+pose.dodge*(.38+y*.60),Y=Math.max(.014,y*1.08*ff-x*taper*fs-pose.dodge*.19);
-  const Z=z*.91-y*lean;
+  const Z=z*.86-y*lean;
   return [cx+X*co+Z*si,cy+Y,cz-X*si+Z*co];
  };
  const panel=(vertices,colour,stroke=null)=>{
@@ -71,6 +71,24 @@ export function paintMara(m,origin,yaw,options){
      [Math.cos(b)*width,height+thick,Math.sin(b)*depth],[Math.cos(a)*width,height+thick,Math.sin(a)*depth]],colour);
   }
  }
+ // Rounded shading on angular garment cuts: seams and form share vertices.
+ const tailoring=(sections,colour,seed)=>{
+  const n=10;
+  const point=([y,rx,rz,off],i)=>{
+   const a=(i+.5)*Math.PI*2/n;
+   return P(Math.cos(a)*rx,y,off+Math.sin(a)*rz);
+  };
+  for(let j=0;j<sections.length-1;j++){
+   for(let i=0;i<n;i++){
+    const a=point(sections[j],i),b=point(sections[j],i+1),c=point(sections[j+1],i+1),d=point(sections[j+1],i);
+    const normal=(point,section)=>unit(sub(point,P(0,section[0]-.008,section[3])));
+    const floor=sections[j],upper=sections[j+1];
+    const na=normal(a,floor),nb=normal(b,floor),nc=normal(c,upper),nd=normal(d,upper);
+    const paint=shade(colour,.975+.025*Math.sin(i*.62+seed)+.01*j);
+    m.tri(a,d,c,paint,2,1,[na,nd,nc]);m.tri(a,c,b,paint,2,1,[na,nc,nb]);
+   }
+  }
+ };
  const y0=pose.body;
  for(const side of [-1,1]){
   const {z,lift}=pose.step(side),x=side*.095;
@@ -84,7 +102,17 @@ export function paintMara(m,origin,yaw,options){
   for(let i=0;i<2;i++)beam([x-.043,(.10+i*.036)+lift,z+.042-i*.02],[x+.043,(.10+i*.036)+lift,z+.042-i*.02],.006,.006,c.brown,4);
  }
  // Linen and brigandine under the plate.
- beam([0,.360+y0,0],[0,.692+y0,0],.115,.139,c.dark,10);
+ tailoring([[.365+y0,.111,.077,0],[.447+y0,.111,.089,0],[.486+y0,.097,.083,0],
+   [.592+y0,.136,.102,0],[.676+y0,.152,.091,0],[.706+y0,.094,.069,0]],c.dark,7);
+ // The long split coat carries the silhouette and moves separately from the legs.
+ for(const side of [-1,1]){
+  const flutter=pose.cape*.33+pose.step(side).z*.37,f=side;
+  const top=[f*.123,.450+y0,.075],mid=[f*.137,.317+y0,.090+flutter],
+    inner=[f*.046,.230+y0,.116+flutter],edge=[f*.153,.240+y0,.085+flutter];
+  panel([[f*.036,.440+y0,.117],top,mid,edge,inner],c.fold);
+  panel([[f*.038,.420+y0,.119],[f*.098,.418+y0,.111],[f*.105,.256+y0,.095+flutter],inner],c.red);
+  beam(inner,edge,.003,.003,c.trim,4);
+ }
  for(let i=0;i<3;i++){
   const y=.402+i*.045+y0;
   panel([[-.124,y+.038,.096],[0,y+.031,.137],[.124,y+.038,.097],[.101,y,.106],[0,y-.007,.136],[-.103,y,.114]],i%2?c.iron:c.seam,c.dark);
@@ -120,18 +148,17 @@ export function paintMara(m,origin,yaw,options){
  beam([0,.687+y0,0],[0,.792+y0,0],.052,.057,c.skinShade,10);
  band(.705+y0,.081,.063,.029,c.black);
  const sy=y0;
- sphere([0,.850+sy,.024],[.061,.146,.060],c.pale,7);
- panel([[-.061,.867+sy,.069],[.008,.878+sy,.089],[.055,.861+sy,.063],[.049,.807+sy,.057],[.012,.781+sy,.063],[-.047,.798+sy,.055]],c.pale);
- sphere([.003,.838+sy,.090],[.013,.051,.016],c.pale,11);
- sphere([-.048,.824+sy,.060],[.028,.051,.018],c.skinShade,5);
- sphere([.049,.823+sy,.056],[.025,.046,.017],c.pale,10);
+ tailoring([[.778+sy,.028,.030,.037],[.803+sy,.046,.048,.036],[.837+sy,.059,.055,.028],
+   [.866+sy,.060,.058,.021],[.898+sy,.055,.053,.008],[.925+sy,.035,.038,.004],
+   [.937+sy,.012,.014,.002]],c.pale,3);
+ sphere([.003,.839+sy,.083],[.012,.048,.014],c.pale,11);
  for(const side of [-1,1]){
-  beam([side*.020,.859+sy,.085],[side*.044,.861+sy,.072],.0037,.0025,c.dark,4);
-  sphere([side*.030,.856+sy,.085],[.005,.009,.006],c.blue,5);
+  beam([side*.020,.859+sy,.078],[side*.044,.861+sy,.072],.0037,.0025,c.dark,4);
+  sphere([side*.030,.856+sy,.075],[.005,.009,.006],c.blue,5);
   sphere([side*.071,.831+sy,.009],[.015,.043,.018],c.skinShade,9);
  }
  beam([-.016,.797+sy,.067],[.015,.797+sy,.071],.003,.002,c.scar,4);
- sphere([0,.913+sy,-.013],[.075,.076,.073],c.hair,11);
+ sphere([0,.908+sy,-.018],[.071,.068,.071],c.hair,11);
  for(let i=0;i<6;i++)beam([-.067+i*.021,.917+sy,.041],[.059+i*.005,.876+sy,-.065],.010,.007,shade(c.hair,.95+i*.075),6);
  beam([-.067,.892+sy,.054],[-.060,.859+sy,.037],.014,.011,c.hair,6);
  beam([.061,.879+sy,.039],[.060,.798+sy,-.004],.012,.007,c.hair,6);
@@ -151,8 +178,9 @@ export function paintMara(m,origin,yaw,options){
   }
   const w=[hand[0],hand[1]+.060,hand[2]+.021];sphere(w,[.038,.086,.036],c.iron,5);
   if(side<0){
-   const H=hand[1]+.11,Z=hand[2]+.069, X=hand[0]-.028;
+   const H=hand[1]+.12,Z=hand[2]+.069, X=hand[0]-.028;
    const outside=[[X-.100,H+.123,Z],[X+.098,H+.117,Z],[X+.126,H+.059,Z],[X+.086,H-.090,Z],[X,H-.160,Z],[X-.083,H-.092,Z],[X-.125,H+.055,Z]];
+   for(const v of outside){v[0]=X+(v[0]-X)*.87;v[1]=H+(v[1]-H)*1.12;}
    panel(outside,c.dark,c.gold);
    panel(outside.map(([x,y,z])=>[X+(x-X)*.84,H+(y-H)*.84,z+.018]),c.blue,c.edge);
    panel([[X,H+.103,Z+.033],[X+.051,H+.012,Z+.033],[X,H-.091,Z+.035],[X-.052,H+.011,Z+.033]],c.gold,c.goldEdge);
