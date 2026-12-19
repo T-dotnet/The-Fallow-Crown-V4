@@ -2,6 +2,10 @@ import {acts,chapters} from '../../shrine/chronicle.mjs';
 import {winterRoute,contracts} from '../../shrine/winter-story.mjs';
 import {winterTown} from '../../shrine/winter-index.mjs';
 
+import {campaignArt} from '../../shrine/campaign-art.mjs';
+import {story as city} from '../../varda/story.mjs';
+import {engraving,city as cityMap} from '../../varda/book-art.mjs';
+import {openCampaign} from '../../varda/save.mjs';
 import {travel,readProfile} from './profile.mjs';
 import {icon} from '../../shrine/icons.mjs';
 const $=q=>document.querySelector(q);
@@ -9,11 +13,12 @@ const art='/shrine/art/';
 const books=[
  {...acts[0],label:'Act I',list:chapters},
  {...acts[1],label:'Act II',list:winterRoute},
+ {...acts[2],label:'Act III',list:city},
  {title:winterTown.tavern,label:'Tavern contracts',list:contracts,
   summary:winterTown.description}
 ];
 const all=books.flatMap(b=>b.list);
-const bosses=['bell','thresh'];
+const bosses=['bell','thresh','lastkey'];
 const numeral=i=>['I','II','III','IV','V','VI','VII','VIII'][i];
 const read=key=>{
  try{
@@ -21,19 +26,38 @@ const read=key=>{
   return Array.isArray(list)?list:[];
  }catch{return []}
 };
-const unfinished=c=>read('orders.'+c.id).length>0;
-const backdrop=c=>art+(c.id==='glassfen'?'first-light.webp':bosses.includes(c.id)?'cinema-'+c.id+'-in.webp':'diary/'+c.id+'.webp');
-const launch=c=>c.id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+c.id;
+const unfinished=c=>city.includes(c)?varda.pending.includes(c.id):read('orders.'+c.id).length>0;
+const plate=c=>city.includes(c)||winterRoute.includes(c)||c.id==='glassfen';
+const backup=c=>city.includes(c)?cityMap:art+(c.id==='glassfen'?'first-light.webp':bosses.includes(c.id)?'cinema-'+c.id+'-in.webp':'diary/'+c.id+'.webp');
+const backdrop=c=>plate(c)?campaignArt(c.id):backup(c);
+const launch=c=>city.includes(c)?varda.link(unfinished(c)?'battle':'opening',c.id):c.id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+c.id;
 const entries=$('.entries'),scene=$('dialog');
-$('#map').innerHTML=icon('targets')+'<span>Campaign</span> Map';
-let complete,current,volume;
+$('#map').innerHTML=icon('targets')+'View map';
+$('.back').innerHTML=icon('left');
+let complete,current,volume,varda;
+function maps(){
+ const firstOpen=list=>first(list).id;
+ // Act links always open the painted road. Choosing a practice encounter
+ // from the list does not uncover intervening districts or change a save.
+ for(const [i,list] of [chapters,winterRoute].entries()){
+  const c=list.includes(current)&&(complete.has(current.id)||unfinished(current))?current.id:firstOpen(list);
+  document.querySelector('[data-act="'+(i+1)+'"]').href='/v2/map/?battle='+c;
+ }
+ document.querySelector('[data-act="3"]').href=city.includes(current)?varda.link('atlas',current.id):'/varda/?v=2';
+}
 function buildList(book){
  volume=book;
  const tally=book.list.filter(c=>complete.has(c.id)).length;
  $('#act').textContent=book.title;
  $('#volume').textContent=book.label;
  $('#progress').textContent=tally+' / '+book.list.length+' complete';
- document.querySelectorAll('nav button').forEach((el,i)=>el.setAttribute('aria-pressed',books[i]===book));
+ const act=book===books[0]?1:book===books[2]?3:2;
+ document.querySelectorAll('nav a').forEach(el=>el.classList.toggle('chosen',Number(el.dataset.act)===act));
+ for(const el of document.querySelectorAll('[data-change]')){
+  const dest=books[(books.indexOf(book)+Number(el.dataset.change)+books.length)%books.length];
+  el.setAttribute('title',dest.label+' · '+dest.title);
+  el.setAttribute('aria-label','Show '+dest.label+' chapters');
+ }
  $('.seals').innerHTML=book.list.map(c=>'<i'+(complete.has(c.id)?' class="won"':'')+'></i>').join('');
  entries.replaceChildren(...book.list.map((c,i)=>{
   const row=document.createElement('button');
@@ -42,7 +66,8 @@ function buildList(book){
   row.dataset.id=c.id;
   row.className=won?'won':boss?'boss':'';
   row.setAttribute('aria-label',c.title+(boss?', boss battle':'')+(saved?', in progress':won?', complete':''));
-  row.innerHTML='<span class="roman">'+numeral(i)+'</span><span class="mini"><img src="'+art+'diary/'+c.id+'.webp" alt=""></span><strong>'+c.title+'</strong><svg><use href="#'+icon+'"/></svg>';
+  const thumb=city.includes(c)?engraving(c.id):'<img loading="lazy" src="'+art+'diary/'+c.id+'.webp" alt="">';
+  row.innerHTML='<span class="roman">'+numeral(i)+'</span><span class="mini">'+thumb+'</span><strong>'+c.title+'</strong><svg><use href="#'+icon+'"/></svg>';
   row.onclick=()=>select(c,true);
   return row;
  }));
@@ -50,7 +75,7 @@ function buildList(book){
 function select(c,reveal=false){
  const book=books.find(b=>b.list.includes(c));
  if(volume!==book)buildList(book);
- current=c;
+ current=c;maps();
  const boss=bosses.includes(c.id);
  const index=book.list.indexOf(c);
  const marker=boss?'Boss battle':(c.contract?'Contract ':'Battle ')+numeral(index);
@@ -65,19 +90,21 @@ function select(c,reveal=false){
   if(current!==c)return;
   $('.art').replaceChildren(img);
  };
+ img.onerror=()=>{img.onerror=null;img.src=backup(c)};
  img.src=backdrop(c);
  $('#number').textContent=marker;
  $('#place').textContent=c.location;
  $('#title').textContent=c.title;
  $('#title').className=c.title.length>15?'long':'';
  $('#objective').textContent=c.brief;
- const routes=travel(c.id,'atlas');
+ const isCity=city.includes(c);
+ const routes=isCity?{map:varda.link('atlas',c.id),town:varda.link('town',c.id),jobs:varda.link('jobs',c.id)}:travel(c.id,'atlas');
  $('#map').href=routes.map;
  $('#village').href=routes.town;
- $('#village').innerHTML=icon('home')+(routes.north?'Loafbridge':'Reedmarket');
+ $('#village').innerHTML=icon('home')+(isCity?'Candle Arcade':routes.north?'Loafbridge':'Reedmarket');
  $('#jobs').href=routes.jobs;
  $('#jobs').innerHTML=icon('jobs')+'Jobs &amp; gear';
- $('#purse').textContent=readProfile().silver+' silver';
+ $('#purse').textContent=(isCity?varda.profile:readProfile()).silver+' silver';
  document.querySelectorAll('.enter').forEach(a=>{
   a.href=launch(c);
   a.querySelector('span').textContent=unfinished(c)?'Resume':complete.has(c.id)?'Replay battle':'Enter battle';
@@ -92,12 +119,19 @@ function first(list){
  return list.find(unfinished)||list.find(c=>!complete.has(c.id))||list[0];
 }
 function restore(){
- complete=new Set(read('victories'));
+ varda=openCampaign('?v=2');
+ complete=new Set([...read('victories'),...varda.wins]);
  volume=null;
- select(all.find(c=>c.id===location.hash.slice(1))||first(all));
+ select(all.find(c=>c.id===location.hash.slice(1))||first([...chapters,...winterRoute,...city]));
 }
-document.querySelectorAll('nav button').forEach((btn,i)=>{
- btn.onclick=()=>select(first(books[i].list),true);
+document.querySelectorAll('[data-change]').forEach(btn=>{
+ const delta=Number(btn.dataset.change);
+ btn.innerHTML=icon(delta>0?'right':'left');
+ btn.onclick=()=>{
+  const index=(books.indexOf(volume)+delta+books.length)%books.length;
+  select(first(books[index].list),true);
+  btn.focus({preventScroll:true});
+ };
 });
 entries.addEventListener('keydown',e=>{
  const d={ArrowDown:1,ArrowUp:-1,Home:-Infinity,End:Infinity}[e.key];
@@ -110,10 +144,10 @@ $('#read').onclick=()=>{
  const c=current;
  $('#scene-act').textContent=volume.label+' · '+volume.title;
  $('#scene-title').textContent=c.title;
- $('.watch').href='/v2/scene/?battle='+c.id+'&when=in';
+ $('.watch').href=city.includes(c)?varda.link('opening',c.id):'/v2/scene/?battle='+c.id+'&when=in';
  $('#preface').textContent=volume.list[0]===c?volume.summary:volume.epigraph||volume.summary;
  const shots=c.contract?'diary/'+c.id:'cinema-'+c.id+'-in';
- $('.plate').style.backgroundImage='url('+art+shots+'.webp)';
+ $('.plate').style.backgroundImage='url('+(plate(c)?backdrop(c):art+shots+'.webp')+')';
  $('dl').replaceChildren(...c.opening.flatMap(({speaker,line})=>{
   const dt=document.createElement('dt'),dd=document.createElement('dd');
   dt.textContent=speaker;dd.textContent=line;return [dt,dd];
@@ -128,5 +162,5 @@ scene.addEventListener('click',e=>{
 });
 addEventListener('pageshow',e=>{if(e.persisted){if(scene.open)scene.close();restore()}});
 addEventListener('hashchange',restore);
-addEventListener('storage',e=>{if(!e.key||e.key.startsWith('fallow.v2.'))restore()});
+addEventListener('storage',e=>{if(!e.key||e.key==='fallow.varda.2'||e.key.startsWith('fallow.v2.'))restore()});
 restore();

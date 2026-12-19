@@ -9,7 +9,7 @@ async function encounter(){
  if(varda){
   const {board,ids}=await import('../varda/maps.mjs');
   const {rules}=await import('../varda/combat.mjs');
-  const id=params.get('battle'),survey=board(ids.includes(id)?id:'feast');
+  const id=params.get('battle'),survey=board(ids.includes(id)?id:'feast',document.documentElement.dataset.terrain==='1');
   return [survey,rules(survey,params.get('v')==='1'?'1':'2')];
  }
  if(campaign){

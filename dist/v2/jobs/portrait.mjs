@@ -5,7 +5,8 @@ import {soldier} from '../../shrine/figures.mjs';
 import {animate} from '../../shrine/motion.mjs';
 import {fittingRoom} from '../../shrine/island.mjs';
 import {dais,portraitView,wardrobe} from '../../shrine/wardrobe.mjs';
-import {densityChanges} from '../../shrine/resolution.mjs';
+import {densityChanges,villageQuality} from '../../shrine/resolution.mjs';
+import {viewSettings} from '../preferences.mjs';
 import {Forge,TAU,add,shift,arc,spin,clamp,gold,gilt,brass,ivory,METAL,STONE,GLOW} from '../../shrine/forge.mjs';
 
 // Extend the apse beneath the wardrobe disc. The candles stand behind
@@ -46,12 +47,13 @@ export async function portrait(canvas,controls){
  u.spell.value.set(1.11,4.52,-2.34);
 
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const prefs=viewSettings('2','auto');
  let key='',width=1,height=1,orbit=0,zoom=1,lift=0,dirty=true,last=-Infinity,frame;
  function draw(now){
   frame=null;
   if(document.hidden||!key||art.gl.getContext().isContextLost())return;
   if(dirty||now-last>=1000/24){
-   const reduce=motion.matches,time=reduce?0:now*.001;
+   const reduce=prefs.reduce,time=reduce?0:now*.001;
    const view=portraitView(width,height,{right:0,bottom:0},zoom,lift);
    const {mara}=units;
    mara.root.position.set(...shift(dais,0,.013));
@@ -62,7 +64,7 @@ export async function portrait(canvas,controls){
    dirty=false;
    canvas.dataset.fitting=key;
   }
-  if(!motion.matches)frame=requestAnimationFrame(draw);
+  if(!prefs.reduce)frame=requestAnimationFrame(draw);
  }
  function refresh(){
   dirty=true;
@@ -71,7 +73,7 @@ export async function portrait(canvas,controls){
  function resize(){
   width=Math.max(1,canvas.clientWidth);
   height=Math.max(1,canvas.clientHeight);
-  art.resize(width,height);
+  art.resize(width,height,1,villageQuality(width,height,prefs.quality));
   refresh();
  }
  new ResizeObserver(resize).observe(canvas);

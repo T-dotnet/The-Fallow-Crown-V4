@@ -4,7 +4,7 @@ import {Forge,PI,TAU,sin,cos,min,max,rng,shift,sub,lerp,arc,dot,tint,
  STONE,METAL,GLAZE,WOOD,CLOTH,LEAF,gold,gilt,ivory,brass} from './forge.mjs';
 import {cell,point,near} from './thresher-board.mjs';
 import {sides,lapis,ice,night,bronze,vermilion,wheat} from './thresher-craft.mjs';
-import {local,slab,oak} from './road-craft.mjs';
+import {local,slab,dressFace,oak} from './road-craft.mjs';
 import {fortress} from './thresher-fortress.mjs';
 
 const stone=['5a6376','625965','54536a','5c606b','616976','4d5b6b','5b5c72'];
@@ -175,7 +175,9 @@ function court(m,r,field){
   if(a.kind==='=')bridge(m,r,a,P);
   else{
    m.box(P(0,-a.y*.5-.101),[.991,a.y+.07,.99],r.pick(rock));
+   const head=m.tags.length;
    slab(m,r,p,.997,.997,.127,a.kind==='^'?r.pick(['9a8474','998274']):r.pick(stone),0,.052);
+   dressFace(m,head,p);
    if(a.kind==='r')sheaves(m,r,p);
    if(a.kind==='+')spring(m,p);
    if(a.kind==='^'){

@@ -1,4 +1,6 @@
 import * as T from '../shrine/vendor/three.module.min.js';
+import {finishes} from '../shrine/finishes.mjs';
+import {stonework} from '../shrine/stonework.mjs';
 
 // Relative to a common limestone block, each slab is washed with one
 // second pigment. A thumbnail of the painted material and the paper's
@@ -6,8 +8,9 @@ import * as T from '../shrine/vendor/three.module.min.js';
 const stoneFragment=`
 uniform sampler2D grain,atlas,shadowInk;
 uniform vec3 sun,eye,spell,energy;
-uniform float bias,sea,reflection,clockTime;
+uniform float bias,sea,reflection,clockTime,climate,detailTier;
 varying vec3 world,norm,col,brush;
+varying vec2 st;
 varying float mode;
 varying vec4 sunCoord;
 float sat(float v){return clamp(v,0.,1.);}
@@ -19,12 +22,14 @@ float sunlight(float nl){
    step(z,texture2D(shadowInk,d.xy+vec2(-k.y,k.x)).r)+step(z,texture2D(shadowInk,d.xy+vec2(k.y,-k.x)).r);
  return mix(s*.25,1.,smoothstep(.475,.499,max(abs(d.x-.5),abs(d.y-.5))));
 }
-vec3 scumble(vec2 uv){
+vec3 swatch(vec2 cell,vec2 uv){
  vec2 tile=fract(uv*.5)*2.-1.;
  vec2 slope=sign(tile)*vec2(-.952/3.,.952/2.);
- vec2 tc=(vec2(2.,1.)+.976-abs(tile)*.952)/vec2(3.,2.);
+ vec2 tc=(cell+.976-abs(tile)*.952)/vec2(3.,2.);
  return textureGrad(atlas,vec2(tc.x,1.-tc.y),dFdx(uv)*slope,dFdy(uv)*slope).rgb;
 }
+${finishes}
+${stonework}
 void main(){
  if(reflection>.5 && world.y<sea-.015)discard;
  vec3 n=normalize(norm);
@@ -35,7 +40,8 @@ void main(){
  vec2 p=brush.xy;
  vec4 brushA=texture2D(grain,p*vec2(.242,.347)+col.gr*1.83);
  vec4 brushB=texture2D(grain,p*vec2(.641,.49)+brushA.r*.052);
- vec3 stone=scumble(p*vec2(.272,.224)+col.rg*2.9+vec2(.058*brushA.r,-.019*brushB.r));
+ vec2 limestone=vec2(2.,1.);
+ vec3 stone=swatch(limestone,p*vec2(.272,.224)+col.rg*2.9+vec2(.058*brushA.r,-.019*brushB.r));
  float mottling=dot(stone,vec3(.31,.52,.17))-.357;
  float weather=.89*(brushA.r-.5)+.46*(brushB.r-.5)+.49*(brushA.g-.5);
  float chips=.55*(brushA.a-.5)+.57*(brushB.a-.5);
@@ -62,6 +68,11 @@ void main(){
   base+=mix(vec3(.032,.025,-.031),vec3(-.052,-.009,.017),blue);
   base+=vec3(.11,.087,.046)*tracer-vec3(.11,.08,.04)*fracture;
   base+=vec3(.263,.142,.017)*smoothstep(.055,.218,stone.r-stone.b);
+  // Only the upper marble faces carry the local coordinates. Keep the
+  // Choir's pale veins and gold inlay separate from the cut limestone.
+  bool paving=st.x>1.49&&st.y>1.49;
+  bool fine=engraving>.5&&detailTier>0.&&reflection<.5;
+  if(paving)terrace(base,st-2.,world,brushA,mottling,sun,fine);
   c=base*light;
   vec2 lip=.5-abs(fract(world.xz+.5)-.5);
   float lichen=1.-smoothstep(.015,.205,min(lip.x,lip.y));
@@ -72,6 +83,10 @@ void main(){
   c+=vec3(.074,.131,.105)*wet*(.66+.23*cos(world.x*10.+world.z*5.+clockTime*2.));
   c+=vec3(.097,.109,.13)*crest*shade*(.27+wet+.31*dust);
   c+=vec3(.17,.137,.075)*smoothstep(.206,.367,dust+chips);
+  if(paving&&detailTier>0.&&reflection<.5){
+   c=surfaceLight(c,world,n,sun,daylight,brushA,mottling,wet,0.,false,true);
+   if(fine)c=mix(c,tablet(c,p,limestone,col,brushA,daylight,wet,0.,true,false,true,world,sun,mottling),.62);
+  }
  }else if(mode<1.5){
   // The cut faces are laid in concentric courses. Their latitudes catch
   // different levels of gold as the view passes over the floor.

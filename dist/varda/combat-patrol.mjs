@@ -1,5 +1,6 @@
 import {counter,emit,gain,hurt,immune} from '../v2/acts/arts.mjs';
 import {unit,foes,occupant,friends,party} from './combat-company.mjs';
+import {equipment} from './plunder.mjs';
 
 // Each detachment keeps a recognisable formation, but the weapon, target
 // priority and warning footprint are chosen for that particular crossing.
@@ -36,7 +37,7 @@ export function patrol(board,field,mission){
   const hard=['glass','hospice','toll'].includes(id);
   function add(key,name,hp,move,range,power,effect){
    const at=spawn[key];
-   s.units.push({id:key,name,hp,max:hp,at,side:'enemy',kind:key,move,range,power,effect,
+   s.units.push({id:key,name,hp,max:hp,at,side:'enemy',kind:key,move,range,power,effect,...equipment(key),
     wades:key==='mire'||id==='cistern',focus:0,maxFocus:0,guard:false,moved:false,acted:false,
     face:aim(at,spawn.mara),tactic:details[effect]?.[1]||'Turn both winches to bind the reins.'});
   }
@@ -149,7 +150,7 @@ export function patrol(board,field,mission){
      const to=beyond(f.at,v.at);
      if(to&&!occupant(s,to)&&!s.broken.includes(to)&&v.side==='hero')field.step(events,v,[v.at,to],true);
     }
-    if(i.order==='venom'&&!immune(v)&&v.side==='hero')v.poison=2;
+    if(i.order==='venom'&&!immune(v,s)&&v.side==='hero')v.poison=2;
     if(i.order==='ink'&&v.focus){h.focus=-Math.min(2,v.focus);gain(v,h.focus)}
    }
    if(!ranged&&v.hp&&v.guard&&cell(f.at).links.includes(v.at))parries.push(v);

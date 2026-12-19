@@ -11,6 +11,15 @@ a.cut:hover{filter:brightness(1.22)}
 #status:not(:empty){margin-top:12px;color:var(--green)}
 #panel .setting,.slot{margin:4px 0}
 #panel .setting{padding:12px}
+#panel #tips .sigil:last-child{margin-left:auto}
+#panel .setting[data-pref] b{flex:none}
+@media(max-height:520px) and (orientation:landscape){
+ #panel .leaves:has([data-pref]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #panel .leaves:has([data-pref]) .setting{margin:0;padding:6px 10px;gap:7px}
+ #panel .leaves:has([data-pref]) :is(#tips,.fine){grid-column:1/-1}
+ #panel .leaves:has([data-pref]) .fine{margin:5px 3px}
+ #panel header{margin-bottom:8px}
+}
 .cover-foot{z-index:2}
 @media(max-width:680px){
  .cover-foot .quiet{font-size:14px;padding-inline:12px;gap:6px}

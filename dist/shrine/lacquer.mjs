@@ -1,7 +1,7 @@
 import {finishes,carvingStrength} from './finishes.mjs';
-import {engrave,engravingSize,compactSize} from './handcut.mjs';
+import {engrave,engravingPlate} from './handcut.mjs';
 import {stonework,reflectedLight} from './stonework.mjs';
-import {rasterSize,surfaceDetail} from './resolution.mjs';
+import {mobileDisplay,rasterSize,surfaceDetail} from './resolution.mjs';
 import * as T from './vendor/three.module.min.js';
 import {rng,clamp,add,mul,cos,sin,PI} from './forge.mjs';
 
@@ -133,7 +133,9 @@ void main(){
   float reliefMark=wood?.0:1.13*edge;
   // A soft broken wash over the snow, preserving the individual tool
   // marks on the underside of an ice shelf and in the surrounding rock.
-  float powder=climate>5.5&&top&&!wood?smoothstep(.57,.84,col.b)*smoothstep(.47,.67,col.g):0.;
+  float powder=climate>5.5&&climate<15.5&&top&&!wood?smoothstep(.57,.84,col.b)*smoothstep(.47,.67,col.g):0.;
+  if(!wood&&st.x>1.49&&st.y>1.49&&st.x<=2.51&&st.y<=2.51)
+   powder=terrace(base,st-2.,world,wash,d,sun,engraving>.5&&reflection<.5);
   toothMark*=1.-.52*powder;
   reliefMark*=1.-.71*powder;
   float glaze=clamp(.951+toothMark+reliefMark,.25,1.60);
@@ -541,16 +543,23 @@ export async function makePaint(canvas){
  surface.samples=2;surface.texture.generateMipmaps=true;surface.texture.minFilter=T.LinearMipmapLinearFilter;
  const context=gl.getContext();
  const limit=Math.min(gl.capabilities.maxTextureSize,context.getParameter(context.MAX_RENDERBUFFER_SIZE),...context.getParameter(context.MAX_VIEWPORT_DIMS));
- const coarse=window.matchMedia?.('(pointer:coarse)').matches??false;
+ const coarse=mobileDisplay();
  let w=0,h=0,last=null;
  function resize(width,height,quality=1,mode='auto'){
   const setting=rasterSize(width,height,{ratio:window.devicePixelRatio,coarse,mode,scale:quality,limit});
   const {x,y,detailed,samples}=setting;
-  u.engraving.value=detailed&&(!coarse||mode==='high')?1:0;
   u.carving.value=carvingStrength(setting,coarse);
   u.detailTier.value=surfaceDetail(setting,coarse);
-  if(u.detailTier.value>0&&u.engraving.value&&!u.cuts.value){
-   const side=coarse?compactSize:engravingSize;
+  const side=engravingPlate(setting,coarse,limit,u.detailTier.value);
+  u.engraving.value=detailed&&(!coarse||side)?1:0;
+  // Keep a warm plate while Adaptive fluctuates. Rebuild only if a
+  // larger drawing is needed, or after an explicit quality downgrade.
+  if(!side&&u.cuts.value&&!detailed&&mode!=='auto'){
+   u.cuts.value.dispose();u.cuts.value=null;
+  }
+  if(side&&(!u.cuts.value||u.cuts.value.image.width<side||
+     (last?.mode!==setting.mode&&u.cuts.value.image.width>side))){
+   u.cuts.value?.dispose();
    const cuts=new T.DataTexture(engrave(side),side,side);
    cuts.wrapS=cuts.wrapT=T.RepeatWrapping;
    cuts.generateMipmaps=true;cuts.minFilter=T.LinearMipmapLinearFilter;

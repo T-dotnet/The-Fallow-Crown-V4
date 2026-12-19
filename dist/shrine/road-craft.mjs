@@ -29,6 +29,17 @@ export function slab(m,r,p,w,d,h,c,yaw=0,chip=.069,mat=STONE){
  if(lip)m.join(t,b,tint(c,1.26),mat);
  m.join(b,face(.986,-h),tint(c,.73),mat);
 }
+// Northern flagstones and the granary use a second, local brush plane.
+// Store only the dressed face, so the wear follows the actual bevel and
+// props, steps and bridge timbers keep their original UVs. No overlay to
+// sort, shadow or cut on inspection.
+export function dressFace(m,start,p){
+ for(let i=start;i<m.tags.length;i++){
+  if(m.tags[i]!==STONE||m.norm[3*i+1]<.999)continue;
+  m.uv[2*i]=2+m.pos[3*i]-p[0];
+  m.uv[2*i+1]=2+m.pos[3*i+2]-p[2];
+ }
+}
 export function crag(m,r,p,w,d,h,c,moss=false){
  const n=7,a=r(0,.84),k=min(h*.29,w*.114);
  const path=Array.from({length:n},(_,i)=>{

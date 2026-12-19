@@ -1,8 +1,10 @@
 // Page renderers are pure. Looking at another combatant, their kit or a
 // projected round never selects a hero, spends AP or replaces an undo.
 import {esc,frieze,glyph,life,portrait} from './hud-art.mjs';
-import {allowance,choice,clock,cost,find,forecast,hero,isSummon,parts,present,surface} from './hud-orders.mjs';
+import {allowance,choice,clock,cost,find,forecast,hasHide,hero,isSummon,parts,present,surface} from './hud-orders.mjs';
 import {job,item,skill,candidates,rank} from './gear.mjs';
+import {labels} from './workshop.mjs';
+import {fieldArt,spoils} from './plunder.mjs';
 
 const row=(id,text,mark=id,detail='',key='')=>'<button class="row" data-do="'+id+'"'+(key?' data-key="'+esc(key)+'"':'')+'>'+
  glyph(mark)+'<span>'+esc(text)+'</span><b>'+esc(detail)+'</b></button>';
@@ -57,6 +59,7 @@ function details(s,u,board,rules){
  const echo=live&&u.echo&&rules.targets(s,'hour').includes(u.at)?u.at+' → '+u.echo:'';
  const body=section('Condition',line('Orders',status)+line('Turn',turn>=0?turn===0?'In command':turn+1:'')+
   (hero(u)?line('Focus',u.focus+' / '+u.maxFocus):'')+
+  line('Spoils',spoils(u))+
   line('Turn the Hour',echo)+
   line('Move',u.move||'')+line('Range',u.range||'')+line('Attack',u.power||'')+
   line('Ground',u.safe?'':surface(s,u.at,board,rules))+line('Threats',danger)+line('If all pass',soon||''));
@@ -68,7 +71,8 @@ function details(s,u,board,rules){
   return line((isSummon(o.id)?'Summon · ':'')+o.label,parts([price!=='Free'&&price,o.range&&'Range '+o.range,o.description]));
  }).join('');
  const intent=s.intents.find(i=>i.actor===u.id);
- const note=u.side==='neutral'&&live?'<p>End the round with a hero within three squares to lead this patient to safety.</p>':'';
+ const note=hasHide(u)&&!s.result?'<p>Stand on or beside <b>'+esc(u.at)+'</b> and tap the hide, or choose Take hide under Arts. Win the battle to keep it.</p>':
+  u.side==='neutral'&&live?'<p>End the round with a hero within three squares to lead this patient to safety.</p>':'';
  const plan=intent&&live?'<h3>Next attack</h3>'+threat(intent,s):'';
  return intro+note+body+plan+equipment+section('Abilities and supplies',spells)+
   (live?'<footer>'+locate(u)+row('close','Return','left')+'</footer>':'');
@@ -82,12 +86,12 @@ function targets(vm,board,rules){
   return ['Orders · '+find(s,s.active).name,'<p>Choose an available order to see its targets.</p><div class="list-orders">'+
    items.filter(o=>o.enabled).map(o=>choice(o,s)).join('')+'</div>'];
  }
- if(mode==='hour'){
-  return ['Turn the Hour','<p>'+esc(action.description)+'</p><div class="squares echoes">'+legal.map(id=>{
+ if(mode==='hour'||fieldArt(mode)){
+  return [action.label,'<p>'+esc(action.description)+'</p><div class="squares echoes">'+legal.map(id=>{
    const q=rules.preview(s,mode,id),u=find(s,q.target);
-   const effect=q.cancelled?'Cancel attack':'HP and actions unchanged';
-   return '<button data-do="tile" data-key="'+esc(id)+'">'+glyph('hour')+'<strong>'+esc(u.name)+' · '+
-    esc(id)+' → '+esc(q.echo)+'</strong><span>'+effect+'</span></button>';
+   const effect=mode==='hour'?(q.cancelled?'Cancel attack':'HP and actions unchanged'):q.summary.split(' · ').slice(2).join(' · ');
+   return '<button data-do="tile" data-key="'+esc(id)+'">'+glyph(mode)+'<strong>'+esc(u.name)+' · '+
+    esc(id)+(q.echo?' → '+esc(q.echo):'')+'</strong><span>'+esc(effect)+'</span></button>';
   }).join('')+'</div>'];
  }
  const risks=rules.danger(s),objective=rules.objectiveTiles(s);
@@ -102,6 +106,11 @@ function targets(vm,board,rules){
   }).join('')+'</div>'];
 }
 
+const haul=loot=>Object.keys(labels).filter(id=>loot?.[id]>0).map(id=>labels[id]+' × '+loot[id]);
+function fieldLoot(s){
+ const found=parts([...haul(s.loot),s.loot?.silver&&s.loot.silver+' silver']);
+ return found&&!s.result?'<p class="held">'+glyph('steal')+'<span><b>Win to keep</b> · '+esc(found)+'</span></p>':'';
+}
 function company(vm,ctx){
  const p=vm.profile||ctx.profile;
  const id=find(vm.state,'mara')?.loadout?.job||p.job;
@@ -109,7 +118,7 @@ function company(vm,ctx){
  const bank=p.jp?.[id]||0;
  return '<div class="ledger">'+glyph('job-'+id)+'<strong>'+esc(title)+' · Rank '+rank(p,id)+'</strong><b>'+bank+' JP</b></div>'+
   (vm.earned&&!vm.state.result?'<p>+'+vm.earned+' JP this battle. Finish to keep them.</p>':'')+
-  '<nav class="services"><a href="'+esc(ctx.link('town'))+'">'+glyph('home')+'<span>Candle Arcade<small>Town · '+p.silver+' silver</small></span></a>'+
+  fieldLoot(vm.state)+'<nav class="services"><a href="'+esc(ctx.link('town'))+'">'+glyph('home')+'<span>Candle Arcade<small>Town · '+p.silver+' silver</small></span></a>'+
   '<a href="'+esc(ctx.link('jobs'))+'">'+glyph('jobs')+'<span>Jobs &amp; gear<small>Train and equip</small></span></a></nav>';
 }
 
@@ -118,9 +127,11 @@ function menu(vm,ctx){
  const here=ctx.link;
  const auto=vm.state.result?'':toggle('auto','Auto battle',vm.auto?'pause':'play')+
   '<p>Auto never spends supplies. Stop at any time, even during an animation.</p>';
- return company(vm,ctx)+auto+row('details','Unit details')+row('guide','How to play')+row('controls','Controls','move')+
+ return company(vm,ctx)+auto+link(here('workshop'),'The Gilt Hide · Workshop','skin')+
+  row('details','Unit details')+row('guide','How to play')+row('controls','Controls','move')+
   toggle('sound','Sound',vm.sound?'sound':'muted')+toggle('cinema','Action camera','video')+
-  toggle('fast','Quick actions','charge')+row('quality','Detail','sun',vm.high?'High':'Balanced')+
+  toggle('fast','Quick actions','charge')+toggle('reduce','Reduce motion','leaf')+
+  row('quality','Detail','sun',vm.quality==='auto'?'Adaptive':vm.high?'High':'Performance')+
   row('restart-check','Restart battle','replay')+
   '<p>Restart to bring your current party, gear and supplies into the field.</p>'+
   link(here('atlas'),'Act III atlas','quill')+link(here('diary'),'Adventure Diary','inspect')+
@@ -131,7 +142,9 @@ function menu(vm,ctx){
 export function rewards(r){
  if(!r)return '';
  const prize=(label,value)=>'<div><span>'+label+'</span><b>'+esc(value)+'</b></div>';
- return '<div class="spoils">'+prize(esc(r.job),'+'+r.jp+' JP')+(r.silver?prize('Silver','+'+r.silver):'')+
+ const silver='+'+r.silver+(r.loot?.silver?' (includes '+r.loot.silver+' stolen)':'');
+ return '<div class="spoils">'+prize(esc(r.job),'+'+r.jp+' JP')+(r.silver?prize('Silver',silver):'')+
+  haul(r.loot).map(name=>prize('Loot',name)).join('')+
   r.jobs.map(name=>prize('New job',name)).join('')+r.items.map(name=>prize('New gear',name)).join('')+
   r.summons.map(name=>prize('Summon',name)).join('')+'</div>';
 }
@@ -142,7 +155,9 @@ function conclusion(vm,ctx){
  return [won?'Victory':'Defeat','<h3>'+esc(ctx.chapter.title)+'</h3><p>'+clock(s)+' · '+party.filter(present).length+' of '+
   party.length+' standing</p>'+rewards(vm.rewards)+
   (won?link(ctx.link('closing'),'See what follows','video'):'<p>'+esc(ctx.chapter.brief)+'</p>')+
-  link(ctx.link('atlas',next),'Act III atlas','quill')+row('restart',won?'Play again':'Try again','replay')+company(vm,ctx)];
+  link(ctx.link('atlas',next,won?{from:ctx.id}:{}),'Act III atlas','quill')+
+  (won?link(ctx.link('workshop'),'The Gilt Hide · Workshop','skin'):'')+
+  row('restart',won?'Play again':'Try again','replay')+company(vm,ctx)];
 }
 
 function guide(s,ctx,rules){
@@ -153,6 +168,10 @@ function guide(s,ctx,rules){
   '<h3>Turn order</h3><p>'+text+'</p><p>Choose an order, then tap a lit square for a preview. Confirm to commit. The quill lists targets and the round number reveals enemy attacks.</p>'+
   '<h3>Turn the Hour</h3><p>The crown remembers the last step of every fighter. Once per battle, any hero can turn the hourglass in Arts for free. Choose a marked friend or foe, check the return square, then confirm.</p>'+
   '<p>The old square must be clear and intact. Returning a foe cancels their pending attack. HP and spent actions stay as they are.</p>'+
+  '<h3>Spoils of battle</h3><p>Every hero has three field orders under Arts. They cost no Focus. Win the battle to keep what you take and bring it to The Gilt Hide.</p>'+
+  '<p><b>Break shield</b> interrupts a guard and adds 3 damage to later hits. It destroys the shield.</p>'+
+  '<p><b>Steal</b> takes silver from an archer or a shield from a wounded or interrupted guard. With the shield gone, steal the sword to lower the guard’s power by 3.</p>'+
+  '<p><b>Take hide</b> works on or beside a fallen beast. Look for a gold hide on its square. Rams also yield a horn.</p>'+
   '<h3>Focus and supplies</h3><p>Most Arts spend Focus (◆). Strike or Guard to recover it. Guard halves damage and ends that hero’s turn. Find unlocked summons under Arts.</p>'+
   '<p>Mara can use one item per round for free. Confirming spends it immediately. Restock in Candle Arcade.</p>'+row('controls','Controls','move');
 }
@@ -168,7 +187,7 @@ export function page(key,vm,ctx,board,rules,who){
   menu:()=>[ctx.chapter.title,menu(vm,ctx)],list:()=>targets(vm,board,rules),
   forecast:()=>['Round forecast',plans(s,rules)],details:()=>['Unit details',details(s,u,board,rules)],
   conclusion:()=>conclusion(vm,ctx),guide:()=>['How to play',guide(s,ctx,rules)],controls:()=>['Controls',controls()],
-  'restart-check':()=>['Restart battle?','<p>Start again with your current party and equipment. This clears your orders and unbanked JP. Spent items stay spent.</p>'+row('restart','Restart','replay')+row('close','Keep playing','left')]
+  'restart-check':()=>['Restart battle?','<p>Start again with your current party and equipment. This clears your orders, unbanked JP and battle loot. Spent items stay spent.</p>'+row('restart','Restart','replay')+row('close','Keep playing','left')]
  };
  const [title,body]=(views[key]||views.menu)();
  return '<header class="page-heading"><h2 id="page-title">'+esc(title)+'</h2>'+frieze+

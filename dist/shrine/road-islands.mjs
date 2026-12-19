@@ -2,7 +2,7 @@ import {outerBanks} from './road-biomes.mjs';
 // Five separate dioramas share the carving and tile conventions. All world
 // coordinates come from the same boards as picking, range and movement.
 import {Forge,PI,TAU,rng,cos,sin,tint,blend,add,sub,dot,arc,lerp,shift,spin,METAL,GLOW,WOOD,GLAZE,CLOTH,LEAF,FOAM,gold,gilt,brass,ink,ivory} from './forge.mjs';
-import {slab,crag,arch,local,strut,stamp,cord,tassels,lantern,star,inlay,rush,lily,oak,chalk,basalt,flowers} from './road-craft.mjs';
+import {slab,dressFace,crag,arch,local,strut,stamp,cord,tassels,lantern,star,inlay,rush,lily,oak,chalk,basalt,flowers} from './road-craft.mjs';
 import {axes} from './director.mjs';
 
 const stoneWork={
@@ -46,7 +46,9 @@ function terrace(ctx,t){
    for(const s of [-1,1])m.box(add(q,spin([0,.076,s*.369],turn)),[.032,.009,.032],brass,METAL);
   }
  }else{
+  const head=m.tags.length;
   slab(m,r,p,.998,.998,.157,tile);
+  dressFace(m,head,p);
   for(let i=0;i<6;i++){
    const q=shift(p,r(-.42,.42),.006,r(-.42,.42)),a=r(0,6.28);
    m.tri(q,arc(q,a,r(.013,.094)),arc(q,a+.44,.025),i===0?gold:tint(tile,r(.49,1.31)),i===0?METAL:0);

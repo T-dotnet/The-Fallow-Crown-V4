@@ -31,6 +31,18 @@ export function motion(s,e){
   if(e.path?.length>1)unit(e.actor).face=aim(e.path.at(-2),e.to);
  }
  if(e.kind==='guard')unit(e.actor).guard=true;
+ // Carry equipment changes across the intervening clips of a single order.
+ // The simulation may include a counterattack before control returns.
+ if(e.loot&&q.loot){
+  const target=unit(e.target);
+  if(e.order==='sunder')target.shieldState='broken';
+  if(e.order==='skin')target.skinned=true;
+  if(e.loot.shield)target.shieldState='stolen';
+  if(e.loot.silver)target.purse=0;
+  if(e.loot.blade)target.disarmed=true;
+  q.loot={...q.loot};
+  for(const [k,n] of Object.entries(e.loot))q.loot[k]+=n;
+ }
  if(e.kind==='ring'){
   if(e.signal)Object.assign(q,e.signal);
   else if(!glassfen)q.bells.push(e.to);

@@ -8,7 +8,7 @@ import {orderJP} from '../v2/acts/progress.mjs';
 
 const ids=chapters.map(c=>c.id),stock=['tonic','salt','balm'];
 const valid=n=>Number.isSafeInteger(n)&&n>=0;
-const screens=['atlas','opening','closing','diary','battle','town','market','tavern','contracts','jobs','save','load'];
+const screens=['atlas','opening','closing','diary','battle','town','market','tavern','contracts','jobs','workshop','save','load'];
 const slots=['1','2','3','4'];
 const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const validOrders=o=>Array.isArray(o)&&o.length>0&&o.length<=1024&&o.every(a=>Array.isArray(a)&&a.length===2&&typeof a[0]==='string'&&(a[1]===null||typeof a[1]==='string'));
@@ -31,7 +31,7 @@ function checked(value,edition){
   const record=value.battles[id];
   if(!object(record)||!validOrders(record.orders)||!object(record.formation))continue;
   const {formation,orders}=record;
-  battles[id]={formation:restoreCompany(formation,formation.varda),orders};
+  battles[id]={formation:restoreCompany(formation,formation.varda),orders,terrain:record.terrain===2?2:1};
  }
  return {version:1,edition,profile,battles,active:ids.includes(value.active)?value.active:'',
   updated:valid(value.updated)?value.updated:0,revision:valid(value.revision)?value.revision:0};
@@ -91,7 +91,8 @@ export function openCampaign(search='',memory){
   const next=n==='import'?fresh():slot(n);
   return !!next&&commit(next);
  }
- return {edition,key,id,screen,chapter:chapters.find(c=>c.id===id),chapters,link,
+ const from=ids.includes(params.get('from'))?params.get('from'):'';
+ return {edition,key,id,screen,from,back:params.get('back')==='diary'?'diary':'',capture:params.has('capture'),chapter:chapters.find(c=>c.id===id),chapters,link,
   menu:edition==='1'?'/crown.html?screen=title':'/v2/menu/',slots,slot,copy,load,save,writeBattle,
   get writable(){return writable},get profile(){return book.profile},get active(){return book.active},
   get pending(){return Object.keys(book.battles)},get record(){return book.battles[id]},
@@ -142,13 +143,18 @@ export function journal(ctx,rules){
    if(!profile.bag[order])return false;
    profile={...profile,bag:{...profile.bag,[order]:profile.bag[order]-1}};
   }
+  const previous={actor,earned,prior};
   tally(order,state,events);
   const next=[...orders,[order,target||null]];
   if(state.result){
-   const outcome=rewardCompany(profile,ctx.id,state.result,formation.job,earned);
+   const outcome=rewardCompany(profile,ctx.id,state.result,formation.job,earned,state.loot);
    profile=outcome.profile;award=outcome.rewards;
   }
-  if(!ctx.writeBattle(state.result?null:{formation,orders:next},profile))return false;
+  if(!ctx.writeBattle(state.result?null:{formation,orders:next,terrain:ctx.record?.terrain??2},profile)){
+   // A retry after a storage failure must award this order only once.
+   ({actor,earned,prior}=previous);
+   return false;
+  }
   rewards=award;orders=state.result?[]:next;
   return true;
  }

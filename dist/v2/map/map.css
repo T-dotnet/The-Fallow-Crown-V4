@@ -1,6 +1,5 @@
 /* Pin geometry and the illuminated road come from the common ledger.
    V2 uses real links to preserve its separate campaign and return routes. */
-#folio{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 .map-link{
  display:inline-flex;align-items:center;justify-content:center;gap:.56em;
  text-decoration:none;touch-action:manipulation;white-space:nowrap

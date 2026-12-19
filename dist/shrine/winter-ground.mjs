@@ -2,7 +2,7 @@
 // square is flat, even where an outcrop splinters below it. The glazes stop
 // short of the height of the selection mesh and the spell surfaces.
 import {PI,TAU,sin,shift,arc,lerp,tint,blend,METAL,WOOD,STONE,GLAZE,LEAF,gold,gilt,brass,ivory,ink} from './forge.mjs';
-import {slab,crag,star,inlay,rush,local,strut,cord,oak} from './road-craft.mjs';
+import {slab,dressFace,crag,star,inlay,rush,local,strut,cord,oak} from './road-craft.mjs';
 import {leaf} from './garden.mjs';
 
 const both=[-1,1];
@@ -154,12 +154,52 @@ function groundCover(ctx,p){
   }else rush(m,r,q,r(.227,.371),12);
  }
 }
+// A pair of split ears of barley below the House of Measures. Each
+// tessera ends on its own stone, including where a camera cut removes
+// part of the scroll. Keep the inlay below both grit and spell marks.
+function measure(m,p,id){
+ const P=(x,z,y=.0016)=>shift(p,x,y,z);
+ const bronze='9e7340',azure='375369',jade='497370',cream='e5c992';
+ if(id==='H4'){
+  for(const sign of both){
+   const at=(i,w,h)=>P(sign*i*.077,.352-.068*(i/6)**2+w,h);
+   for(let i=0;i<6;i++){
+    m.quad(at(i,-.039),at(i,.038),at(i+1,.038),at(i+1,-.039),i%2?azure:jade);
+    m.quad(at(i,-.009,.003),at(i,.009,.003),at(i+1,.009,.003),at(i+1,-.009,.003),cream,METAL);
+   }
+   m.tri(P(0,.356,.004),P(.182*sign,.253,.004),P(.082*sign,.366,.004),bronze,METAL);
+  }
+  return;
+ }
+ const side=id[0]==='G'?1:-1,upper=id[1]==='3';
+ const at=(i,w=0,h=.0016)=>{
+  const t=(i+(upper?12:0))/24;
+  return P(side*(.444-1.51*t+.79*t*t+w),upper?.464-i*.076:.279-i*.062,h);
+ };
+ for(let i=0;i<12;i++){
+  m.quad(at(i,-.037),at(i,.037),at(i+1,.037),at(i+1,-.037),i%2?azure:jade);
+  m.quad(at(i,-.013,.003),at(i,.013,.003),at(i+1,.013,.003),at(i+1,-.013,.003),i%3?cream:bronze,METAL);
+ }
+ for(const s of both){
+  if(upper)for(let i=0;i<10;i+=2){
+   const root=at(i,.016*s,.003),tip=at(i+2.81,s*(.231-.009*i),.003);
+   const ridge=at(i+1.41,.114*s,.004);
+   m.tri(root,at(i+.92,s*.161,.003),tip,azure);
+   m.tri(root,ridge,tip,i%4?gold:bronze,METAL);
+   m.tri(root,at(i+1.61,.059*s,.003),ridge,cream,METAL);
+  }else{
+   const a=at(2),b=at(6,s*.17),c=at(6,s*.263),d=at(11,s*.256);
+   m.quad(a,b,d,c,s<0?azure:jade);
+   m.tri(shift(a,0,.002),shift(b,0,.002),shift(d,0,.002),bronze,METAL);
+  }
+ }
+}
 function flagstone(ctx,t){
  const {board,base:m,r,k}=ctx,p=board.point(t.id),id=board.id;
  if(t.kind==='~')return;
  if(t.kind==='='||board.bridges.includes(t.id)){span(ctx,t,t.kind!=='=');return}
  m.box(shift(p,0,-t.y*.5-.158),[.991,t.y+.048,.992],r.pick(k.edges));
- const c=r.pick(k.tops),formal=id==='letter',brick=id==='mill';
+ const c=r.pick(k.tops),formal=id==='letter',brick=id==='mill',head=m.tags.length;
  if(brick){
   // Offset bonds on the river brick. Keep the step between legal tiles.
   for(let i=0;i<3;i++){
@@ -178,6 +218,8 @@ function flagstone(ctx,t){
    }
   }
  }
+ dressFace(m,head,p);
+ if(id==='scales'&&['G3','I3','G4','H4','I4'].includes(t.id))measure(m,p,t.id);
  for(let j=0;j<(formal?3:12);j++){
   const q=shift(p,r(-.427,.427),.006,r(-.44,.44)),a=r(0,TAU),w=r(.019,.094);
   m.tri(arc(q,a,w),arc(q,a+1.18,w*.31),arc(q,a+3.26,w*.51),j===0?gold:j<4?r.pick(k.flakes):tint(c,r(.51,1.24)),j===0?METAL:GLAZE);

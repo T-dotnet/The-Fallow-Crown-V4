@@ -7,6 +7,7 @@ import {castRite,commands,foes,formation,friends,isRite,occupant,party,present,r
 import {field} from './combat-field.mjs';
 import {mission} from './combat-missions.mjs';
 import {patrol} from './combat-patrol.mjs';
+import {collect,emptyLoot,fieldArt,fieldArts,fieldReason,fieldTargets} from './plunder.mjs';
 
 const copy=s=>structuredClone({...s,undo:null});
 const result=(state,events,summary)=>({ok:true,state,events,summary,reason:''});
@@ -34,7 +35,7 @@ export function rules(board,edition='2'){
  function start(profile){
   const s={...formation(board,profile),id:board.id,edition:String(edition),round:1,active:'mara',
    result:null,outcome:'',tide:0,nextTide:board.boss?0:1,broken:[],bells:[],channelled:false,
-   ice:{},fire:{},steam:{},intents:[],undo:null,hourUsed:false};
+   ice:{},fire:{},steam:{},intents:[],undo:null,hourUsed:false,loot:emptyLoot()};
   enemy.deploy(s);quest.setup(s);
   for(const v of s.units)v.echo=null;
   enemy.plan(s);
@@ -47,6 +48,7 @@ export function rules(board,edition='2'){
  function deck(s,u){
   const list=commands(u);
   list.splice(2,0,{...hour,uses:s.hourUsed?0:1});
+  list.push(...fieldArts);
   if(board.id==='courier'&&s.carrier===u.id)list.push(relay);
   return [...list,context('beacon',actionLabel(s)||'Use',1,objective(s)),...other];
  }
@@ -64,6 +66,7 @@ export function rules(board,edition='2'){
   if(blocked(s,u,o))return [];
   const {id}=o;
   if(id==='hour')return s.units.filter(v=>canReturn(s,v)).map(v=>v.at);
+  if(fieldArt(id))return fieldTargets(board,s,u,id).map(v=>v.at);
   if(id==='relay')return party(s).filter(v=>v!==u&&dist(u.at,v.at)<=o.range).map(v=>v.at);
   if(id==='move')return [...terrain.routes(s,u).keys()];
   if(id==='beacon')return quest.reachable(s,u);
@@ -82,7 +85,8 @@ export function rules(board,edition='2'){
   const u=unit(s,who);
   if(s.result||!u?.hp||u.side!=='hero')return [];
   return deck(s,u).flatMap(o=>{
-   const empty=o.id==='hour'?'Wait for a fighter to leave a clear square.':'Nothing in reach.';
+   const empty=o.id==='hour'?'Wait for a fighter to leave a clear square.':
+    fieldArt(o.id)?fieldReason(board,s,u,o.id):'Nothing in reach.';
    const why=blocked(s,u,o)||(!legal(s,u,o).length?empty:'');
    return why&&o.group==='context'?[]:[{...o,enabled:!why,reason:why}];
   });
@@ -143,7 +147,7 @@ export function rules(board,edition='2'){
    const e=emit(events,'burn',null,zone.to,zone.tiles,zone.label);
    if(zone.effect==='poison')e.order='venom';
    for(const v of s.units)if(present(v)&&!v.yielded&&zone.tiles.includes(v.at)){
-    if(zone.effect==='poison'&&immune(v))continue;
+    if(zone.effect==='poison'&&immune(v,s))continue;
     hurt(s,e,v,zone.power,{source:zone.effect});
    }
    if(finish(s,events))return;
@@ -173,6 +177,7 @@ export function rules(board,edition='2'){
 
  function order(s,events,u,o,to){
   const {id}=o;
+  if(fieldArt(id))return collect(board,s,events,u,o,to,enemy.interrupt);
   if(id==='hour'){
    const fighter=occupant(s,to),origin=fighter.echo;
    const e=terrain.step(events,fighter,[to,origin],true);
@@ -267,6 +272,10 @@ export function rules(board,edition='2'){
   if(id==='hour'){
    const [e]=events;
    return {...result(s,events,e.text),target:e.actor,tile:e.from,echo:e.to,cancelled:e.cancelled};
+  }
+  if(fieldArt(id)){
+   const [e]=events;
+   return {...result(s,events,summary(state,s,events,id)),target:e.target,tile:e.to,loot:{...e.loot}};
   }
   return result(s,events,summary(state,s,events,id));
  }

@@ -2,6 +2,7 @@ import {Forge,PI,TAU,sin,cos,rng,add,sub,mul,lerp,arc,shift,spin,tint,blend,grou
 import {pier,ear,palmette,diadem,verge,sluice} from './lapidary.mjs';
 import {corbels,bronzeBell,tileRoof} from './belfry.mjs';
 import {plank,pierPost,stringer} from './causeway.mjs';
+import {dressFace} from './road-craft.mjs';
 import {willow,hanging,reeds,pennant,leaf} from './garden.mjs';
 import {cell,field,point,near,stairs,stair} from './glassfen-board.mjs';
 const slate=['495463','535965','636269','4b5864','605f64','585967','4a5261'];
@@ -65,7 +66,9 @@ function base(m,tidal){
   if(t.kind==='~')continue;
   if(t.kind==='='){if(!tidal)bridge(m,p,t.col-3);continue}
   m.box(shift(p,0,-t.y*.5-.23),[1.006,t.y+.22,1.006],r.pick(rock));
+  const head=m.tags.length;
   stone(m,p,1,1,.17,r.pick(slate),0,.055);
+  dressFace(m,head,p);
   for(let i=0;i<2;i++){
    let x=r(-.42,.42),z=r(-.4,.4);
    for(let k=0;k<3;k++){

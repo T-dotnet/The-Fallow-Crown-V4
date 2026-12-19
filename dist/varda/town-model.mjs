@@ -5,9 +5,10 @@ import {fittingRoom} from '../shrine/island.mjs';
 import {dais,portraitView} from '../shrine/wardrobe.mjs';
 import {soldier} from '../shrine/figures.mjs';
 import {animate} from '../shrine/motion.mjs';
-import {densityChanges} from '../shrine/resolution.mjs';
+import {densityChanges,villageQuality} from '../shrine/resolution.mjs';
 import {Forge,TAU,clamp,arc,shift,spin,add,gold,gilt,brass,ivory,STONE,GLOW,METAL} from '../shrine/forge.mjs';
 import {recruit,dress} from './cast.mjs';
+import {viewSettings} from '../v2/preferences.mjs';
 
 function pedestal(art){
  const m=new Forge(),yaw=-.394;
@@ -42,13 +43,14 @@ export async function fitting(figure){
  art.u.energy.value.set(.36,.15,.048);
  art.u.spell.value.set(1.06,4.03,-2.1);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const prefs=viewSettings(document.body.dataset.version);
  const cache=new Map(),touches=new Map();
  let current,key,job,angle=0,zoom=1,lift=0,w,h,frame,last=-Infinity,dirty=true;
  function draw(now){
   frame=null;
   if(!current||document.hidden||art.gl.getContext().isContextLost())return;
   if(dirty||now-last>=1000/22){
-   const reduce=reduced.matches,time=reduce?0:now*.001;
+   const reduce=prefs.reduce,time=reduce?0:now*.001;
    const safe=job==='regent'||current.id==='guard'?.94:1;
    const view=portraitView(w,h,{right:0,bottom:0},zoom*safe,lift+.035);
    current.root.position.set(...shift(dais,0,.009));
@@ -60,7 +62,7 @@ export async function fitting(figure){
    canvas.dataset.fitting=key;
    figure.dataset.scene='ready';
   }
-  if(!reduced.matches)frame=requestAnimationFrame(draw);
+  if(!prefs.reduce)frame=requestAnimationFrame(draw);
  }
  function refresh(){
   dirty=true;
@@ -69,7 +71,7 @@ export async function fitting(figure){
  function resize(){
   w=Math.max(1,canvas.clientWidth);
   h=Math.max(1,canvas.clientHeight);
-  art.resize(w,h);
+  art.resize(w,h,1,villageQuality(w,h,prefs.quality));
   refresh();
  }
  function change(yaw=0,scale=1,rise=0){

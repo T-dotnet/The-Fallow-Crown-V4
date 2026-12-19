@@ -1,4 +1,4 @@
-import {PI,arc,shift,zero,sin,cos,lerp,tint,METAL,GLAZE,WOOD,LEAF,CLOTH,GLOW,ivory,gold,
+import {PI,TAU,arc,shift,zero,sin,cos,lerp,tint,smooth,METAL,GLAZE,WOOD,LEAF,CLOTH,GLOW,ivory,gold,
  gilt,brass,ink} from '../shrine/forge.mjs';
 import {strut,star,stamp,ray,lantern,pennon,oak,crag} from '../shrine/road-craft.mjs';
 import {both,marine,ridge,cupola,rime,aperture,jade,russet} from '../shrine/winter-trim.mjs';
@@ -28,10 +28,21 @@ function orangeTree(m,r,p,k=1){
  });
 }
 function glasshouse(ctx,p,yaw){
- const {r,k,landmark}=ctx;
+ const {r,k,landmark,board}=ctx;
  const iron='175854',pane=['326b7c','579ba1','36687d','7fbbc9','296e7a','397783'];
- const house=landmark('Royal orangery',p,3.953,1.98,3.838,m=>{
-  pier(m,r,k,zero,3.932,2.09,1.018);
+ const base=board.cell(p[0]<0?'D2':'K2').y+.146;
+ const house=landmark('Royal orangery',p,3.953,2.17,base+2.82,m=>{
+  pier(m,r,k,zero,3.932,2.09,base);
+  for(let i=-2;i<=2;i++){
+   const q=[i*.742,base-.502,1.01];
+   m.box(q,[.641,.598,.072],iron,GLAZE);
+   m.ring(shift(q,0,0,.04),.19,.22,gold,METAL,12,'xy');
+   star(m,shift(q,0,0,.05),.18,'ebae4a',8);
+  }
+  stamp(m,[0,base-1.018,0],0,1,vault);
+ });
+ house.rotation.y=yaw;
+ function vault(m){
   m.box([0,1.762,-.822],[3.719,1.472,.144],iron,GLAZE);
   for(const s of both){
    m.box([0,2.398,s*.894],[3.864,.087,.128],iron,METAL);
@@ -75,8 +86,68 @@ function glasshouse(ctx,p,yaw){
   }
   orangeTree(m,r,[0,1.027,.669],1.249);
   lantern(m,[.767,1.053,1.018],.731);
+ }
+}
+
+// Both towers sit behind the top step. Their rotating rings and pendants
+// inherit the plinth's visibility when the player turns the garden around.
+function sunWheel(ctx,id,side){
+ const {board,landmark,make,mechanism}=ctx;
+ const shoulder=board.cell(side<0?'F1':'I1').y+.11;
+ const hub=shoulder+.762;
+ const jade='154d55',honey=side<0?'ffa23a':'ffc951';
+ const tower=landmark('Solar tower · '+id,[side<0?-1.565:1.947,0,-5.87],1.53,1.21,hub+.821,m=>{
+  m.lathe(zero,[[0,.428],[.34,.46],[.43,.37],[shoulder-.388,.319],
+   [shoulder-.27,.403],[shoulder-.18,.353],[shoulder,.419]],
+   j=>[jade,gold,'447880',gold,ink,jade][j%6],GLAZE,8,PI/8);
+  for(const y of [shoulder-.394,shoulder-.215,shoulder]){
+   m.rod([0,y-.04,0],[0,y,0],.426,.43,gold,METAL,8,false);
+  }
+  strut(m,[0,shoulder,.442],[0,shoulder-1.06,.442],.015,gold);
+  for(const s of both){
+   const x=s*.619;
+   strut(m,[s*.253,shoulder,0],[x,hub-.09,0],.055,brass);
+   m.rod([x,hub-.12,0],[x,hub+.216,0],.067,0,gilt,METAL,6);
+   m.oval([x,hub,0],[.107,.112,.104],jade,GLAZE,7,3);
+  }
+  strut(m,[-.631,hub,-.013],[.631,hub,-.013],.029,brass);
+  strut(m,[0,hub,0],[0,hub,.109],.085,gilt);
  });
- house.rotation.y=yaw;
+ const ring=make('Sun wheel · '+id,[0,hub,.11],m=>{
+  m.ring(zero,.502,.596,jade,GLAZE,36,'xy');
+  for(const radius of [.499,.582])m.ring([0,0,.009],radius,radius+.018,gilt,METAL,36,'xy');
+  // Twelve alternating enamel petals with polished edges and a central
+  // fold. Their silhouette stays open against the blue glacier behind.
+  for(let i=0;i<12;i++){
+   const a=i*TAU/12;
+   const at=(radius,theta=0,z=.022)=>ray(zero,radius,a+theta,z);
+   const stem=at(.096,0,.11),tip=at(.507),mid=at(.34,0,.096);
+   for(const s of both){
+    const edge=at(.319,s*.158);
+    m.tri(stem,edge,mid,s<0?'0d7685':'96e2e3',GLAZE);
+    m.tri(mid,edge,tip,s<0?'4199ab':'cfecdd',GLAZE);
+   }
+   strut(m,stem,tip,.012,gold,METAL,4);
+   m.tri(at(.588,-.074),at(i%2?.634:.745),at(.588,.074),i%2?ivory:gold,METAL);
+   m.oval(at(.545,0,.029),[.029,.029,.029],i%2?ivory:honey,GLAZE,5,2);
+  }
+  m.rod([0,0,.019],[0,0,.151],.143,.113,brass,METAL,12);
+  m.ring([0,0,.154],.075,.121,gilt,METAL,20,'xy');
+ },tower);
+ const light=make('Sunburst · '+id,[0,0,.163],m=>{
+  star(m,zero,.446,honey,16,'xy',GLOW);
+  star(m,[0,0,.009],.281,'fff4bd',12,'xy',GLOW);
+  m.oval([0,0,.019],[.091,.091,.065],'fff5cb',GLOW,8,3);
+ },ring);
+ const bob=make('Solar weight · '+id,[0,shoulder-.28,.442],m=>{
+  m.lathe(zero,[[-.211,0],[-.04,.111],[.026,.099],[.096,.031]],j=>j===1?gilt:honey,GLAZE,7);
+ },tower);
+ mechanism(id,(a,t)=>{
+  ring.rotation.y=side*(.46*(1-a)+.039*sin(t*.888+side));
+  ring.rotation.z=side*(.075*sin(t*.642)+a*PI*.89);
+  light.scale.setScalar(.23+.77*a);
+  bob.position.y=shoulder-.18-a*.598;
+ });
 }
 export function glass(ctx){
  const {k,r,board,make,landmark,mechanism,base:m}=ctx;
@@ -89,6 +160,7 @@ export function glass(ctx){
    orangeTree(t,r,[0,.794,0],1.289);
   });
   const id=board.goals[s<0?0:1],p=shift(board.point(id),s*.233,0,-.236);
+  sunWheel(ctx,id,s);
   m.lathe(p,[[0,.193],[.076,.17],[.116,.088],[.325,.061],[.403,.117]],j=>j%2?gold:k.lacquer,METAL,8);
   const mirror=make('Burning mirror · '+id,shift(p,0,.572),t=>{
    t.rod([0,0,-.067],zero,.228,.267,brass,METAL,20);
@@ -104,14 +176,15 @@ export function glass(ctx){
   mechanism(id,a=>mirror.rotation.y=-s*(.316+a*1.706));
   for(let j=0;j<4;j++){
    const p=[s*(.82+.778*j),0,-6.925];
-   const shard=make('Dam floe',p,t=>{
+   const shard=landmark('Dam floe',p,2.46,1.768,5.381,t=>{
     for(let i=0;i<6;i++){
-     const h=r(1.423,4.253);
+     const h=r(2.328,5.316);
      t.lathe([r(-.657,.665),0,r(-.263,.366)],[[0,.511],[h*.638,.354,.382,s*.116],[h,.026,.039,s*.36]],
       (n,i)=>r.pick(['4a91a3','6795ad','6eacbf','aecfd3','adaece']),GLAZE,5,.111);
     }
    });
-   mechanism(gateId,a=>{shard.rotation.z=-s*a*(.397+.191*j);shard.position.y=-a*a*4.19});
+   mechanism(id,a=>shard.rotation.y=s*a*(.194+.068*j));
+   mechanism(gateId,a=>{shard.rotation.z=-s*a*(.397+.191*j);shard.position.y=-a*a*5.46});
   }
  }
  for(let j=0;j<26;j++){
@@ -121,10 +194,51 @@ export function glass(ctx){
  }
 }
 
+// Supply lifts are built into the stonework on the river side of the
+// wards. The drum pays out exactly as much cable as the basket descends.
+function lift(ctx,id,building,side,width,plinth,colour){
+ const {art,make,mechanism}=ctx;
+ const x=(side||1)*(width/2-.174),top=plinth+1.989,z=1.18;
+ const drum=make('Windlass · '+id,[x,top,z+.076],m=>{
+  m.rod([0,0,-.13],[0,0,.004],.146,.146,brass,METAL,12);
+  m.ring([0,0,.011],.104,.162,gilt,METAL,16,'xy');
+  star(m,[0,0,.017],.12,colour,8,'xy',GLAZE);
+  m.oval([0,0,.036],[.041,.041,.034],gold,METAL,6,3);
+  strut(m,[0,0,.046],[.126,0,.046],.014,gold);
+  strut(m,[.126,0,.032],[.126,0,.132],.021,ink,WOOD);
+ },building);
+ const line=make('Hoist cable · '+id,[x,top,z],m=>{
+  strut(m,zero,[0,-1,0],.011,'d4ad6d',WOOD,5);
+ },building);
+ const basket=make('Medical supplies · '+id,[x,top-.64,z],m=>{
+  m.box([0,-.38,0],[.519,.111,.338],colour,GLAZE);
+  m.box([0,-.33,0],[.551,.029,.359],gilt,METAL);
+  for(const s of both){
+   for(const n of both)strut(m,[s*.237,-.337,n*.147],zero,.012,'cba56c',WOOD);
+   m.box([s*.17,-.38,.176],[.036,.121,.015],gold,METAL);
+   m.rod([-.188,-.28,.069*s],[.191,-.28,.069*s],.063,.063,ivory,CLOTH,7);
+   m.box([s*.11,-.28,0],[.028,.148,.259],colour,CLOTH);
+  }
+  m.box([0,-.28,.158],[.164,.14,.021],'f7f1dc',CLOTH);
+  m.box([0,-.281,.177],[.104,.033,.017],'9b261d',CLOTH);
+  m.box([0,-.281,.178],[.033,.104,.017],'9b261d',CLOTH);
+ },building);
+ mechanism(id,(amount,t)=>{
+  const travel=smooth(.08,.96,amount),drop=top-art.u.sea.value-.54;
+  const length=.64+travel*(drop-.64);
+  line.scale.y=length;
+  basket.position.y=top-length;
+  basket.rotation.z=.039*sin(1.75*t+x)*(1-.72*travel);
+  drum.rotation.z=(side||1)*(length-.64)/.146;
+ });
+}
+
 function ward(ctx,id,p,side){
  const {r,k,landmark,make,mechanism,board}=ctx;
- const plinth=board.cell(id).y,centre=!side,w=centre?4.372:2.297;
- const building=landmark('Infirmary · '+id,p,w,1.747,plinth+3.044,m=>{
+ const centre=!side,w=centre?4.372:2.297;
+ const plinth=board.cell(centre?'G1':id).y;
+ const colour=side<0?'962932':centre?'26487e':'226358';
+ const building=landmark('Infirmary · '+id,p,w+.14,2.156,plinth+3.044,m=>{
   pier(m,r,k,zero,w,1.685,plinth);
   const pos=(x,y,z=0)=>[x,plinth+y,z];
   m.box(pos(0,.862),[w-.131,1.718,1.401],r.pick(k.stone));
@@ -147,8 +261,28 @@ function ward(ctx,id,p,side){
   ridge(m,r,pos(0,1.789),w+.149,1.646,.481,russet,false);
   for(const s of both)strut(m,pos(s*.475,.503,.982),pos(s*.475,1.625,.982),.026,gilt);
   strut(m,pos(-.614,1.61,.983),pos(.614,1.61,.983),.028,brass);
+  const x=(side||1)*(w/2-.174);
+  m.box(pos(x,1.51,.799),[.123,1.213,.135],ink,WOOD);
+  strut(m,pos(x,1.437,.795),pos(x,1.988,1.155),.046,brass);
+  m.box(pos(x,1.988,.96),[.129,.127,.667],colour,GLAZE);
+  m.rod(pos(x,2.016,.801),pos(x,2.252,.801),.073,0,gold,METAL,6);
+  for(const s of both){
+   const edge=s*(w*.5-.059);
+   strut(m,pos(edge,.104,.715),pos(edge,1.729,.715),.043,gilt);
+   for(const v of [.056,.207,1.61])m.box(pos(edge,v,.716),[.146,.084,.119],colour,GLAZE);
+  }
  });
  building.rotation.y=-side*.963;
+ lift(ctx,id,building,side,w,plinth,colour);
+ const shutters=both.map(s=>make('Ward shutter · '+id,[s*.477,plinth+.555,.906],m=>{
+  const x=-s*.23;
+  m.box([x,.493,0],[.448,.986,.054],colour,GLAZE);
+  for(const y of [.059,.926])m.box([x,y,.031],[.451,.042,.022],gold,METAL);
+  for(const edge of both)m.box([x+.188*edge,.493,.033],[.026,.896,.019],brass,METAL);
+  m.ring([x,.493,.035],.117,.136,gilt,METAL,12,'xy');
+  star(m,[x,.493,.048],.116,ivory,8);
+  for(const y of [.211,.777])m.box([x,y,.033],[.084,.084,.022],gold,METAL,.32);
+ },building));
  // The quay flag is visible even if the bank is cropped by a portrait
  // viewport, or the camera cuts the building away to reveal a unit.
  const pole=shift(board.point(id),side?side*.319:.321,.015,-.311);
@@ -170,8 +304,11 @@ function ward(ctx,id,p,side){
   flag.position.y=pole[1]+.171+.439*amount;
   flag.scale.x=.139+.861*amount;
   flag.rotation.y=-.291+.154*sin(time*3.17+p[0]);
-  sheet.visible=amount>.011;
-  sheet.scale.y=.061+amount*.939;
+  const open=smooth(0,.52,amount);
+  shutters.forEach((o,i)=>o.rotation.y=both[i]*open*2.241);
+  const unfurl=smooth(.45,1,amount);
+  sheet.visible=unfurl>.011;
+  sheet.scale.y=.061+unfurl*.939;
   sheet.rotation.x=.053*sin(time*3.22+p[0]);
  });
 }

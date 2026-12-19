@@ -3,6 +3,7 @@
 // the skeleton or the wind moves it. No sprite overlays or extra draw calls.
 import * as T from './vendor/three.module.min.js';
 import {Forge,GLAZE,PI,TAU,sin,cos,rng} from './forge.mjs';
+import {mobileDisplay} from './resolution.mjs';
 
 const swatches={
  cloak:[0,0,512,512],brocade:[0,512,256,256],stole:[256,512,128,256],
@@ -390,7 +391,7 @@ export function clothPaint(id,source){
  // original vector work at double resolution once a large buffer needs
  // it, retaining its mip chain through later resizes. The face material
  // shares the same uniform and still samples the original painted face.
- if(level&&density===1&&!globalThis.matchMedia?.('(pointer:coarse)').matches){
+ if(level&&density===1&&!mobileDisplay()){
   const before=material.onBeforeRender;
   material.onBeforeRender=()=>{
    if(level.value<=1)return;

@@ -33,7 +33,7 @@ const stub=`
    await p.locator('#paper [data-do=close]').tap();
    if(width===1055)await p.touchscreen.tap(50,87);else await flag.tap();
    await p.waitForURL(base+map);
-   await p.waitForSelector('body[data-ready=true] .site.quay');
+   await p.waitForSelector('body[data-ready=true] .world-foot h3');
    console.log(id,width,height,'banner and map OK');
   }
   assert.deepEqual(errors,[]);

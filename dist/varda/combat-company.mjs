@@ -31,9 +31,11 @@ export function formation(board,profile){
  mara.uses={[native.id]:native.uses};
  if(k.active)mara.uses[k.active]=skill(k.active).uses;
  for(const id of summons(p))mara.uses[id]=calls.find(a=>a.id===id).uses;
- mara.power+=(k.weapon==='edict'?3:k.weapon==='keylance'?2:0)+(k.trait==='valor'?1:0);
- if(k.weapon==='keylance')mara.range=2;
- mara.max+=(k.job==='regent'?2:0)+(k.trait==='raiment'?3:0);
+ const attackBonus={edict:3,keylance:2,watchblade:2,hornblade:3};
+ mara.power+=(attackBonus[k.weapon]||0)+(k.trait==='valor'?1:0);
+ if(k.weapon==='keylance'||k.weapon==='hornblade')mara.range=2;
+ if(k.shield==='ringguard')mara.ward=true;
+ mara.max+=(k.job==='regent'?2:0)+(k.trait==='raiment'?3:0)+(k.shield==='fenhide'?4:0);
  mara.hp=mara.max;
 
  const units=[mara];

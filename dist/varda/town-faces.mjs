@@ -1,4 +1,4 @@
-// Two miniature enamel portraits. The same artwork is readable inside
+// Miniature enamel portraits. The same artwork is readable inside
 // the crown arch on the contract book, the battlefield and the tavern rail.
 const red=`
  <path fill="#4a1e27" d="M22 103Q8 15 64 15Q116 17 108 108Z"/>
@@ -76,5 +76,33 @@ function miniature(person){
   '<circle cx="64" cy="67" r="51" fill="#da8631" stroke="#fae0a0"/><g fill="#f9c86c">'+rays+'</g>'+person+'</svg>';
  return 'data:image/svg+xml,'+encodeURIComponent(svg);
 }
+// Anka's rain scarf and her folding jeweller's lens.
+const ochre=`
+ <path fill="#171727" d="M13 110Q0 37 31 19Q77-13 107 39L118 112Z"/>
+ <path fill="#125356" d="M20 100Q10 34 36 23Q80 5 101 38L111 107Z"/>
+ <path fill="#30221d" d="M2 153L9 122L38 104L95 101L119 117L136 158Z"/>
+ <path fill="#783b24" d="M0 151L6 126L34 107L58 143L97 105L118 118L126 152Z"/>
+ <path fill="#b86031" d="M8 129L22 122L30 150L15 144L13 149ZM92 130L111 114L122 149L100 137L106 148Z"/>
+ <path fill="#461e1e" d="M31 49L86 32L97 68L86 109L71 126L38 98L27 69Z"/>
+ <path fill="url(#skin)" d="M33 53Q50 36 76 32L95 49L94 79L85 97L74 106L58 104L41 92L35 79Z"/>
+ <path fill="#b05b36" d="M35 67L51 75L63 75L47 81L56 90L44 84L37 78ZM88 58L92 73L85 79L87 89L76 94L89 93L96 75L95 48Z"/>
+ <path fill="#fcc47d" d="M48 62L56 55L64 62ZM74 60L79 54L90 58ZM71 64L73 76L78 79L68 79ZM57 94L74 97L69 100L59 98Z"/>
+ <path fill="#723125" d="M68 64L70 75L65 80L73 84L78 80L68 80ZM47 71L56 74L62 72L53 76ZM79 72L91 69L87 74ZM46 77L52 82L56 89L50 85Z"/>
+ <path fill="#401e24" d="M42 65L54 63L63 68L53 66L49 69ZM75 67L83 62L92 64L88 68L83 66ZM53 85Q64 90 69 87L81 85L72 91L65 92L58 90Z"/>
+ <path fill="#ffebc1" d="M48 68L59 67L56 70L50 70ZM78 67L87 66L84 69L79 69Z"/>
+ <g fill="#22151c"><circle cx="55" cy="67.5" r="2.8"/><circle cx="83" cy="66.5" r="2.8"/></g>
+ <path fill="#ede1bd" d="M42 61L52 57L62 58L65 63L54 60ZM74 61L78 56L87 55L93 59L81 58ZM29 77L22 58Q22 22 65 22Q100 20 101 66L94 53L83 45L78 34L70 45L72 39L57 49L58 44L39 56L34 76Z"/>
+ <path fill="#997969" d="M31 65L26 47L48 37L33 52L61 37L42 52ZM82 30L95 37L103 60L92 48Z"/>
+ <path fill="#186861" d="M19 54Q20 10 65 11Q94 11 107 45Q61 19 19 54ZM16 75L33 96L61 108L90 102L101 86L111 102L84 129L43 132L24 117Z"/>
+ <path fill="#0d3a40" d="M29 97L62 115L98 99L69 118L77 119L102 107L82 127L48 126ZM21 46L29 25L63 13L32 35L87 22L53 26Z"/>
+ <path fill="url(#leaf)" d="M18 49Q60 17 104 39L107 46Q65 24 18 55ZM33 88Q50 110 88 102Q54 118 33 88M35 115L58 129L97 111L59 137ZM64 12L76 23L65 36L54 24ZM37 72L43 83L37 96L32 84Z"/>
+ <path fill="#fa5832" d="M64 17L71 24L65 30L59 24ZM37 79L39 84L37 88L35 84Z"/>
+ <path fill="none" stroke="#f1b855" stroke-width="2" d="M53 81Q31 92 46 117T35 140"/>
+ <circle cx="54" cy="68" r="13" fill="#136266" fill-opacity=".22" stroke="url(#leaf)" stroke-width="3"/>
+ <path fill="#dffff1" d="M44 69L45 62L52 58ZM57 79L64 71L61 77Z"/>
+ <path fill="#2b161d" stroke="url(#leaf)" stroke-width="2" d="M17 119L25 114L44 149H34ZM107 110L113 115L97 149H86Z"/>
+ <circle cx="70" cy="124" r="10" fill="url(#leaf)"/><circle cx="70" cy="124" r="6" fill="#ba2420"/>`;
+export const artisan=miniature(ochre);
+
 const faces={torch:miniature(red),marshal:miniature(blue)};
 export const headshot=id=>Object.hasOwn(faces,id)?faces[id]:'';

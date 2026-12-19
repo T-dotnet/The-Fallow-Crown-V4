@@ -112,7 +112,8 @@ function skillSlots(){
 function gearChooser(){
  return '<div class="gear" role="group" aria-label="Gear slot">'+['weapon','shield'].map(type=>
   button('gear',type,icon(type==='weapon'?'sword':'guard')+'<span><small>'+(type==='weapon'?'Weapon':'Shield')+
-   '</small><b>'+item(profile[type]).name+'</b></span>','slot','aria-pressed="'+(slot===type)+'"')).join('')+'</div>';
+   '</small><b>'+item(profile[type]).name+'</b></span>','slot','aria-pressed="'+(slot===type)+'"'+
+   (slot===type?' title="Show equipped '+type+'"':''))).join('')+'</div>';
 }
 function gearPage(){
  const earned=totalJP(profile);
@@ -176,7 +177,18 @@ function render({keep=false,reveal=false,focus}={}){
  const next=focus?$(focus):previous?buttons.find(n=>n.dataset.do===previous&&n.dataset.value===id):null;
  if(next)next.focus({preventScroll:true});
  else if(previous)tabs.find(b=>b.dataset.tab===tab).focus({preventScroll:true});
- if(reveal)detail.querySelector('.piece[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+ // A visitor to Loafbridge may still be carrying the first sword. Open
+ // on northern goods, keeping the equipped name in the slot above.
+ if(reveal&&(keep||piece!==profile[slot]||isWinter(item(piece).drop)===north)){
+  const chosen=detail.querySelector('.piece[aria-pressed=true]');
+  // When crossing acts, show the equipped piece with its chapter heading
+  // instead of leaving half of an unrelated locked item above it.
+  const head=chosen?.previousElementSibling;
+  if(!keep&&chosen&&chosen.getBoundingClientRect().bottom>detail.getBoundingClientRect().bottom){
+   const include=head?.matches('.chapter')&&head.offsetHeight+chosen.offsetHeight<=detail.clientHeight;
+   (include?head:chosen).scrollIntoView({block:'start'});
+  }else chosen?.scrollIntoView({block:'nearest'});
+ }
  if(focus)next?.scrollIntoView({block:'nearest'});
  preview();
 }
@@ -215,7 +227,11 @@ function choose(b){
  if(section)return selectTab(section);
  if(action==='guide'||b.id==='guide')return showGuide();
  if(action==='job'){selected=value;return render()}
- if(action==='gear'){slot=value;piece=profile[slot];return render({reveal:true})}
+ if(action==='gear'){
+  const worn=slot===value;
+  slot=value;piece=profile[slot];
+  return render({reveal:true,focus:worn?'.piece[aria-pressed=true]':null});
+ }
  if(action==='item'){piece=value;return render({keep:true,reveal:true})}
  if(action==='slot'){
   const id=profile[value];

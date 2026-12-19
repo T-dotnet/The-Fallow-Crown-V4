@@ -21,7 +21,7 @@ function frame(reel,replay){
  dialog.dataset.filmId=reel.id;
  dialog.setAttribute('aria-label',reel.title+' · Cutscene');
  const exit=replay?'Close':'Skip';
- const chapter='Act '+(reel.act===1?'I':'II')+' · '+reel.place;
+ const chapter='Act '+(['I','II','III'][reel.act-1]||'I')+' · '+reel.place;
  const advance=button('next','Next','right','Next');
  dialog.innerHTML='<div class="cine-picture" aria-hidden="true"><canvas></canvas></div>'+
   '<div class="cine-flash"></div><div class="cine-shade"></div>'+
@@ -43,7 +43,12 @@ function frame(reel,replay){
 // The player does not write to the vault or advance a campaign. The caller
 // decides whether a completed film leads to combat, the map or the diary.
 export async function playFilm(id,options={}){
- const reel=reelById(id);
+ return playReel(reelById(id),options);
+}
+
+// Campaigns can supply a reel without loading every other act's cast or
+// introducing story spoilers into the unlocked diary catalogue.
+export async function playReel(reel,options={}){
  if(!reel||typeof document==='undefined')return 'unavailable';
  const {signal,replay=false,profile,prefs={}}=options;
  if(signal?.aborted)return 'aborted';
@@ -117,6 +122,8 @@ export async function playFilm(id,options={}){
    previous=shot;
    dialog.dataset.shot=String(shot.index);
    const phrase=shot.caption;
+   if(reel.act===3&&shot.event==='release')picture.style.backgroundImage='url("/screens/seventh-tooth.jpg")';
+   else if(reel.act===3)picture.style.backgroundImage='url("'+reel.poster+'")';
    caption.hidden=!phrase;
    speaker.textContent=phrase?.speaker??'';text.textContent=phrase?.line??'';
    const last=shot===reel.shots.at(-1);

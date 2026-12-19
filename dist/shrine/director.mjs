@@ -412,11 +412,53 @@ function shoot(s,e,poses,t,ratio){
  const safe=Math.max(1.78,1.965+high*.34-fright*.11);
  return [frame(focus,Math.max(span,safe*ratio*(1-.067*sin(t*PI))),yaw,clamp(pitch,.084,.906)),bearing];
 }
-export function cinematic(wide,s,e,poses,t,ratio,power=1,hold=false){
+// Ordinary turns keep the map's orientation. With Auto we stay at the
+// player's chosen scale unless this is a decisive action. The trigger is
+// latched on the order, so tapping Stop during a shot cannot move the lens.
+export function battleShot(wide,shot,s,e,t,ratio,power,bearing,{auto=false,fast=false}={}){
+ const kind=e.kind;
+ if(!power||walk(kind)||['poison','burn','weather','guard','renew'].includes(kind))return wide;
+ const win=e.frame?.result==='win',finishing=win||!!e.defeated?.length||kind==='beacon';
+ const follow=wide.tracking?.follow||0;
+ if(auto&&!finishing&&!follow)return wide;
+ const weight=power*shotPulse(e,t,false);
+ if(!weight)return wide;
+ const enemy=e.attacker||s.foes.some(u=>u.id===e.actor);
+ const strength=(fast?.58:1)*(1-.83*follow);
+ const group=e.hits?.length>1||e.damage?.length>1;
+ const lift=auto?(finishing?.14:0):group?.19:finishing?1.03:enemy?.21:casting(kind)?.54:.66;
+ // Set a single focal length for the action. Enemy recoil, closing
+ // distance and the moving projectile must not pulse the camera a second
+ // time. Neither a close manual view nor a wide phone frame is enlarged
+ // beyond what can show the two combatants together.
+ const room=Math.max(1,wide.span/Math.max(4.2,ratio*2.67));
+ const gain=Math.min(1+lift*strength,room);
+ const span=gain===1?wide.span:wide.span*Math.exp(-weight*Math.log(gain));
+ const limit=(auto||group?0:enemy?.063:finishing?.275:.179)*strength;
+ const orbit=angle(wide.yaw,bearing,1)-wide.yaw;
+ const sweep=angle(bearing,shot.yaw,1)-bearing;
+ const yaw=wide.yaw+limit*weight*Math.tanh(orbit+sweep);
+ const pitch=mix(wide.pitch,shot.pitch,limit*weight*.84);
+ // Zoom about the point of contact in screen space. Keep the subject
+ // where the player was looking instead of recentering every target.
+ const a=axes(wide.yaw,wide.pitch),b=axes(yaw,pitch),delta=sub(shot.look,wide.look);
+ const center=(auto?0:group?.13:enemy?.11:finishing?.46:.28)*strength;
+ function offset(axis,edge){
+  const initial=dot(delta,axis);
+  const goal=clamp((1-center)*initial,-edge*wide.span,edge*wide.span);
+  return mix(initial,goal,weight)*span/wide.span;
+ }
+ const x=offset(a.right,.34),y=offset(a.up,.31/ratio);
+ const axial=dot(delta,a.toward);
+ const keep=add(add(mul(b.right,x),mul(b.up,y)),mul(b.toward,axial));
+ return frame(sub(shot.look,keep),span,yaw,pitch);
+}
+export function cinematic(wide,s,e,poses,t,ratio,power=1,hold=false,options){
  if(!e||e.kind==='weather')return wide;
  wide=arrival(wide,s,e,t);
  if(!power)return wide;
  const [shot,bearing]=shoot(s,e,poses,t,ratio);
+ if(!hold)return battleShot(wide,shot,s,e,t,ratio,power,bearing,options);
  const walkPower=e.kind==='enemy-move'?.51:e.kind==='move'?.62:1;
  const pulse=shotPulse(e,t,hold);
  const k=power*walkPower*pulse;

@@ -196,18 +196,138 @@ const surveys={
  }
 };
 
+// The original survey still owns the shoreline, doors and cliff faces.
+// Each new terrace follows the same footprint. Existing journal entries
+// without a terrain revision replay on their original heights.
+const terraces={
+ feast:[
+  '    77777    ',
+  '  555555555  ',
+  ' 55331113355 ',
+  ' 33110001133 ',
+  ' 11110001111 ',
+  '1111111111111',
+  ' 11122122111 ',
+  '  332212233  ',
+  '  53 111 35  ',
+  '      1      '
+ ],
+ witness:[
+  '    88888    ',
+  '  666666666  ',
+  ' 44444444444 ',
+  ' 44444444444 ',
+  ' 44222222244 ',
+  ' 22220001122 ',
+  ' 11110001111 ',
+  '1111111111111',
+  '1111     1111',
+  ' 11       11 '
+ ],
+ dye:[
+  '        766  ',
+  ' 446   45444 ',
+  ' 44200022222 ',
+  ' 332001110022',
+  '3332001110022',
+  ' 110001110011',
+  ' 111000001111',
+  ' 11100000133 ',
+  '  11    1355 ',
+  '         35  '
+ ],
+ cistern:[
+  '     686     ',
+  '  333464333  ',
+  ' 33222422233 ',
+  ' 11000000011 ',
+  ' 11000100011 ',
+  ' 11002220011 ',
+  ' 11002220011 ',
+  ' 11111111111 ',
+  '  331111133  ',
+  '   5 111 5   '
+ ],
+ glass:[
+  '     8888     ',
+  '   44666644   ',
+  '  4444444444  ',
+  ' 333 2222 333 ',
+  ' 331011110133 ',
+  ' 111001100111 ',
+  '  1100110011  ',
+  '  3311111133  ',
+  '     1111     ',
+  '      11      '
+ ],
+ hospice:[
+  '     777     ',
+  '    45554  45',
+  ' 220244420023',
+  '3310022200111',
+  '3310011100011',
+  '3310011110022',
+  ' 110000110022',
+  ' 110000011111',
+  '  111  111111',
+  '        1111 '
+ ],
+ courier:[
+  '         88 ',
+  ' 775    7777',
+  ' 55333333555',
+  ' 333   3333 ',
+  ' 111   3333 ',
+  ' 1111111155 ',
+  '1111  111   ',
+  ' 11    1    '
+ ],
+ salvage:[
+  '   66       ',
+  '  444200244 ',
+  '  2222002335',
+  ' 0110000011 ',
+  '110000110013',
+  '110001110013',
+  ' 2221111111 ',
+  '  22 1111   '
+ ],
+ toll:[
+  '        678 ',
+  '  4200004577',
+  ' 44200002355',
+  ' 22200002133',
+  '111100001111',
+  '111100001111',
+  ' 1110000111 ',
+  '  11    11  '
+ ]
+};
 export const ids=Object.freeze(Object.keys(surveys));
 const kinds={'.':'stone','%':'shelter','^':'lookout','+':'rune','~':'water','=':'bridge',r:'reeds','*':'beacon','!':'beacon'};
 const freeze=Object.freeze, list=(values=[])=>freeze([...values]);
 const cache=new Map();
 
-export function board(id){
- if(cache.has(id))return cache.get(id);
+export function board(id,legacy=false){
+ const revision=legacy===true?1:2,key=id+'@'+revision;
+ if(cache.has(key))return cache.get(key);
  if(!ids.includes(id))throw new RangeError('Unknown Varda encounter '+id);
  const def=surveys[id],boss=id==='lastkey';
  const width=def.levels[0].length,height=def.levels.length;
  const goals=list(Object.keys(def.sites)),goal=goals.at(-1),controls=boss?list(goals.slice(0,-1)):goals;
- const raw=buildRoadBoard(id,{...def,goal,goals,object:def.sites[goal],names:def.sites,centre:[(width-1)/2,(height-1)/2]});
+ const survey={...def,goal,goals,object:def.sites[goal],names:def.sites,centre:[(width-1)/2,(height-1)/2]};
+ let raw=buildRoadBoard(id,survey);
+ const levels=revision===2&&terraces[id];
+ if(levels){
+  // Raise the existing lanes as a unit. Only add steps where the old
+  // survey permitted passage. Water and timber keep their own surfaces.
+  const height=t=>Number(levels[t.row][t.col]),stairs=[];
+  for(const a of raw.field)for(const next of a.links){
+   const b=raw.cell(next);
+   if(height(b)>1&&height(b)>height(a))stairs.push(a.id+' '+b.id);
+  }
+  raw=buildRoadBoard(id,{...survey,levels,stairs});
+ }
  const causeway=list(raw.causeway),bridges=list(def.bridges??causeway);
  const positions=Object.create(null),party=list(def.party);
  const cells=list(raw.field.map(q=>{
@@ -220,11 +340,11 @@ export function board(id){
  freeze(positions);
  const cell=key=>positions[key],marked=glyph=>list(cells.filter(c=>c.glyph===glyph).map(c=>c.id));
  const spawn=freeze({mara:def.home,ivo:party[0],sela:party[1],...def.spawns});
- const map=freeze({...raw,party,spawn,spawns:freeze(def.spawns),boss,contract:['courier','salvage','toll'].includes(id),
+ const map=freeze({...raw,revision,party,spawn,spawns:freeze(def.spawns),boss,contract:['courier','salvage','toll'].includes(id),
   width,height,plan:list(raw.plan),types:freeze(raw.types),cells,field:cells,positions,cell,point:key=>cell(key)?.p,
   goals,controls,bells:controls,exit:boss?goal:undefined,evacuees:list(def.evacuees),charge:list(def.charge),
   stairs:list(raw.stairs.map(list)),causeway,bridges,lanterns:list(),pools:marked('~'),reeds:marked('r'),
   rune:marked('+')[0],seaLevels:list([.032,.137,.335])});
- cache.set(id,map);
+ cache.set(key,map);
  return map;
 }

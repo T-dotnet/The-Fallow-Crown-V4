@@ -1,7 +1,11 @@
 // All previews use the same transaction as play. Keep them outside the
 // draw loop, especially when a full round of enemies is still to come.
-import {esc,glyph,life,portrait} from './hud-art.mjs';
+import {esc,glyph,life,likeness,portrait} from './hud-art.mjs';
+import {brocade,orderFrame} from '../shrine/battle-ornaments.mjs';
+import {commandButton,endButton,locket,purse} from '../v2/command-art.mjs';
+import {currentAP} from '../v2/campaign-hud.mjs';
 import {supplies} from '../shrine/provisions.mjs';
+import {fieldArt} from './plunder.mjs';
 
 export const find=(s,id)=>s.units.find(u=>u.id===id);
 export const present=u=>u?.hp>0&&!u.safe;
@@ -11,6 +15,7 @@ export const endLabel=s=>s.timeline?'End turn':'End round';
 export const parts=xs=>xs.filter(Boolean).join(' · ');
 export const count=(n,key)=>n+' '+(n===1?key:key==='hero'?'heroes':key+'s');
 export const isSummon=id=>id==='harvest'||id==='deluge';
+export const hasHide=u=>u?.id==='thorn'&&!u.hp&&!u.skinned&&!u.safe;
 const change=(a,b)=>(b>a?'+':'−')+Math.abs(b-a)+' HP';
 
 export function allowance(s,u){
@@ -25,6 +30,7 @@ export function allowance(s,u){
 
 export function cost(o,s,verbose=false){
  if(o.id==='hour')return parts([s.timeline?'0 AP':'Free',verbose?'0 Focus':'0 ◆',o.uses+' left']);
+ if(fieldArt(o.id))return parts([s.timeline?o.ap+' AP':'Action',verbose?'0 Focus':'0 ◆']);
  if(o.group==='bag')return '×'+(s.bag[o.id]||0);
  const effort=o.ap!=null?o.ap+' AP':o.id==='jump'||o.id==='move'?'Move':
   o.id==='undo'||o.id==='end'||o.cost?'':'Action';
@@ -42,7 +48,7 @@ export function initiative(s){
   const pips='<span class="tokens" aria-hidden="true"><i '+(u.moved?'class="spent"':'')+'></i><i '+(u.acted?'class="spent"':'')+'></i></span>';
   return '<li><button data-do="'+(select?'select':'details')+'" data-key="'+esc(u.id)+'" title="'+esc(title)+'" aria-label="'+
    (select?'Choose ':'Inspect ')+esc(title)+'" class="'+u.side+(!turns&&!select?' spent':'')+'" '+
-   (active?'aria-current="step"':'')+'>'+portrait(u)+life(u)+(turns?'':pips)+'<small>'+esc(role)+'</small></button></li>';
+   (active?'aria-current="step"':'')+'>'+portrait(u)+life(u)+(turns?'':pips+(active?glyph('crown'):''))+'<small>'+esc(role)+'</small></button></li>';
  }).join('')+'</ol>';
 }
 
@@ -133,7 +139,8 @@ export function choice(o,s){
 
 function palette(vm,items,u){
  const s=vm.state,bag=vm.mode==='bag';
- const list=items.filter(o=>o.group===(bag?'bag':'art'));
+ const list=items.filter(o=>o.group===(bag?'bag':'art')&&!fieldArt(o.id));
+ const tools=bag?[]:items.filter(o=>fieldArt(o.id));
  const title=bag?'Bag':'Arts';
  const help=bag?(s.bagUsed?'Used this round':u.id!=='mara'?'Use on Mara’s turn':'Once per round · '+(s.timeline?'0 AP':'Free')):
   parts([s.timeline&&u.ap+' AP','◆ '+u.focus+' / '+u.maxFocus+' Focus']);
@@ -141,7 +148,9 @@ function palette(vm,items,u){
  return '<section class="palette" aria-label="'+title+'"><header><b>'+title+'</b><span>'+help+'</span>'+
   '<button data-do="cancel" aria-label="Close '+title+'">'+glyph('close')+'</button></header>'+
   (list.length?'<div class="choices" data-count="'+list.length+'">'+list.map(o=>choice(o,s)).join('')+'</div>':
-   '<div class="stock">'+empty+'</div>')+'</section>';
+   '<div class="stock">'+empty+'</div>')+
+  (tools.length?'<div class="field-arts" role="group" aria-label="Spoils of battle">'+tools.map(o=>choice(o,s)).join('')+'</div>':'')+
+  '</section>';
 }
 
 function toolbar(vm,items,u){
@@ -151,7 +160,8 @@ function toolbar(vm,items,u){
  const pick=items.find(o=>o.id===mode);
  const prices=arts.filter(o=>o.id!=='hour'||o.enabled).map(o=>o.ap);
  const lo=Math.min(...prices),hi=Math.max(...prices);
- const list=['move','strike','arts','bag','guard'].map(id=>{
+ const slots=s.timeline?['move','strike','arts','bag','guard']:['move','strike','arts','guard','bag'];
+ const list=slots.map(id=>{
   const o=items.find(o=>o.id===id);
   const art=id==='arts',bag=id==='bag';
   const selected=art&&pick?.group==='art'||bag&&pick?.group==='bag';
@@ -160,15 +170,21 @@ function toolbar(vm,items,u){
   const ap=s.timeline&&price!=null?price+' AP':'';
   const ready=art&&hour?.enabled&&!selected;
   const hint=parts([label,ap,o?.reason||o?.description,ready&&'Turn the Hour ready']);
-  return '<button data-do="'+id+'" aria-pressed="'+(id===mode||!!selected)+'" aria-disabled="'+
-   (!bag&&!art&&!o?.enabled)+'" title="'+esc(hint)+'">'+glyph(selected?pick.id:ready?'hour':id)+'<span>'+esc(label)+'</span>'+(ap?'<small>'+ap+'</small>':'')+'</button>';
+  const pressed=id===mode||!!selected,enabled=art||bag||o?.enabled;
+  const mark=selected?pick.id:ready?'hour':id;
+  if(s.timeline)return commandButton(id,esc(label),esc(hint),pressed,!!enabled,mark==='arts'||mark==='bag'?'':glyph(mark),ap);
+  return '<button data-do="'+id+'" aria-pressed="'+pressed+'" aria-disabled="'+!enabled+'" title="'+esc(hint)+'">'+
+   (pressed?orderFrame:'')+(mark==='bag'?purse:glyph(mark))+'<span>'+esc(label)+'</span></button>';
  }).join('');
  const subject=parts([u.name,u.at,u.hp+' HP',allowance(s,u),u.focus+' Focus']);
- const heroInfo='<button class="actor" data-do="details" data-key="'+u.id+'" title="'+esc(subject)+'" aria-label="Inspect '+esc(subject)+'">'+
-  portrait(u)+'<span><strong>'+esc(u.name)+' <em>'+u.at+'</em></strong><b>'+glyph('health')+u.hp+' / '+u.max+'</b>'+life(u)+
-  '<small>'+allowance(s,u)+'</small><span class="focus" aria-label="'+u.focus+' of '+u.maxFocus+' Focus">'+
+ const classic=!s.timeline;
+ const name=classic&&u.id==='mara'?'Mara<span class="surname"> Venn</span>':esc(u.name);
+ const heroInfo='<button class="actor cap" data-hero="'+u.id+'" data-do="details" data-key="'+u.id+'" title="'+esc(subject)+'" aria-label="Inspect '+esc(subject)+'">'+
+  locket(u.id,classic&&u.id==='mara'?'/shrine/art/combat-mara.webp':esc(likeness(u)))+'<span class="meter"><strong>'+name+' <em>'+u.at+'</em></strong><b>'+glyph('health')+u.hp+' / '+u.max+'</b>'+life(u)+
+  (classic?'<small class="remaining">'+allowance(s,u)+'</small>':currentAP(u))+'<span class="focus" aria-label="'+u.focus+' of '+u.maxFocus+' Focus">'+
   '◆'.repeat(u.focus)+'<i>'+'◇'.repeat(Math.max(0,u.maxFocus-u.focus))+'</i></span></span></button>';
- return '<div class="stack">'+heroInfo+'<div class="tray">'+list+'</div><button class="end" data-do="end">'+endLabel(s)+'</button></div>';
+ const end=classic?'<button class="end" data-do="end">'+glyph('end')+'<span>'+endLabel(s)+'</span></button>':endButton(false);
+ return '<div class="stack '+(classic?'classic':'gilded')+'">'+brocade+heroInfo+'<div class="tray">'+list+'</div>'+end+'</div>';
 }
 
 export function orders(vm,board,rules){
@@ -188,6 +204,12 @@ export function orders(vm,board,rules){
   notice='Turn the Hour · Choose a marked fighter';
   panel='<div class="advice winding"><button data-do="list" title="List fighters and return squares">'+glyph('hour')+
    'Targets</button><span>'+notice+'</span><button data-do="cancel" aria-label="Cancel order">'+glyph('close')+'</button></div>';
+ }else if(fieldArt(mode)){
+  const message=mode==='skin'?'Choose the hide at '+find(s,'thorn').at:
+    mode==='steal'?'Choose a marked foe to see what you can take':'Choose the marked shield to break it';
+  notice=parts([selected.label,message]);
+  panel='<div class="advice"><button data-do="list">'+glyph(mode)+'Targets</button><span>'+esc(notice)+
+   '</span><button data-do="cancel" aria-label="Cancel order">'+glyph('close')+'</button></div>';
  }else if(mode==='arts'||mode==='bag'){
   panel=palette(vm,items,u);
   notice=mode==='arts'?'Choose an Art':'Choose a supply';

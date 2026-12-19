@@ -1,3 +1,5 @@
+import {workshopMark} from './town-inlay.mjs';
+
 // The shop signs are painted on both sides of the same pierced brass frame.
 // Their emblems double as the large illustrations in the shop and job book.
 const gold='url(#bh-leaf)';
@@ -53,7 +55,7 @@ const crown=`
  <path d="M0-18L8-5L0 5L-8-5ZM-30-10L-20-1L-23 6L-30 2ZM30-10L20-1L23 6L30 2Z" fill="#156969"/>
  <path d="M0-16L-1-6L-5-5ZM-22-1L-25 1L-28-6ZM26-5L27 0L22 2ZM-29 26L-20 32L-26 37L-32 32ZM29 26L20 32L26 37L32 32Z" fill="#fff2bc"/>
  </g>`;
-const pictures={market:bottle,tavern:barrel,jobs:crown};
+const pictures={market:bottle,tavern:barrel,jobs:crown,workshop:workshopMark};
 export function seal(id){
  return '<svg aria-hidden="true" viewBox="-94 -82 188 165" class="shop-seal">'+field+pennons+pictures[id]+'</svg>';
 }

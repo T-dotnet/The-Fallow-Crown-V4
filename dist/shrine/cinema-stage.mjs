@@ -15,6 +15,7 @@ const cancelled=signal=>signal?.aborted;
 // tactical state, victory callback, save or dependency on the active battle.
 async function set(art,reel){
  const id=reel.battle;
+ if(reel.act===3)return (await import('../varda/film-stage.mjs')).vardaStage(art,reel);
  if(id==='bell'||id==='thresh'){
   const [board,room,rig]=id==='bell'?await Promise.all([
    import('./basilica-board.mjs'),import('./basilica.mjs'),import('./colossus.mjs')
@@ -119,7 +120,7 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
   const active={turn:1,held:0,foes:[{hp:1}],seals:[],stock:3,braked:false,result:null,ice:{},fire:{}};
   const dispatch=art.solids.getObjectByName('Misfiled dispatch');
   const impact=reel.battle==='bell'?[-1.46,.482,1.57]:[.06,.159,.3];
-  let aspect=1,short=false,lastShot;
+  let aspect=1,short=false,lastShot,lastTime=-Infinity;
   function resize(w,h){
    if(disposed||w<1||h<1)return;
    aspect=w/h;short=h<506;
@@ -129,7 +130,7 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
    if(disposed)return;
    // A reduced-motion cut holds the most legible beat of the gesture.
    // In particular, keep the page on both completed signatures.
-   const t=reduce?({sign:.995,ascend:.82,sink:.71}[shot.relic]??.53):clamp(progress);
+   const t=reduce?(shot.event==='release'?1:{sign:.995,ascend:.82,sink:.71}[shot.relic]??.53):clamp(progress);
    const time=shot.start+t*shot.duration+2.18;
    const poses=cast.update(shot,t,time);
    machineAt(giant,reel,shot,time,t,impact);
@@ -137,10 +138,11 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
    u.night.value=lightTime??island.dusk??dusk[reel.battle]??.22;
    u.veil.value=reel.battle==='ferry'?.168:shot.relic==='warning'?.20:.022;
    u.sea.value=reel.battle==='bell'?.147:0;u.tide.value=0;
-   u.wake.value.set(poses.mara.pos[0],poses.mara.pos[2]);
+   const lead=poses.mara?.pos;
+   u.wake.value.set(lead?.[0]??-50,lead?.[2]??-50);
    u.beacon.value=.88+.093*sin(time*4.52);
    if(giant)u.flame.value.set(...(reel.battle==='bell'?[4.68,1.66,1.414]:[3.77,2.67,-1.018]));
-   const anchors={water:[0,u.sea.value,0],impact,...props?.update(shot,t,time)};
+   const anchors={water:[0,u.sea.value,0],impact,...island.anchors,...props?.update(shot,t,time)};
    const where=key=>{
     if(poses[key])return poses[key].pos;
     if(anchors[key])return anchors[key];
@@ -152,7 +154,7 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
    // Set the mill in motion before pulling focus onto the rotating letter.
    if(tracking)island.tick(time,{look:[0,1,-5],yaw:0,pitch:.1,span:3},reduce,active);
    const view=cameraAt(shot,t,aspect,where,short);
-   island.tick(time,view,reduce,active);
+   island.tick(time,view,reduce,active,shot,t);
    if(tracking)dispatch.parent.parent.visible=true;
    u.focus.value=.34;
    const toward=axes(view.yaw,view.pitch).toward;
@@ -173,13 +175,15 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
    // Restrict only the visible camera. Shadows and water reflections are
    // drawn from the complete set on the far side of the crop.
    const seaEdge=(u.sea.value-view.look[1]+view.span*.5*cos(view.pitch)/aspect)/Math.max(.01,sin(view.pitch));
-   const near=shot.clip??Math.max(.66,view.width*.465,seaEdge+.02);
+   const near=shot.clip??Math.max(.66,view.width*.465,seaEdge+.02,island.foreground?.(shot,view,toward,poses)??0);
    art.camera.near=Math.max(.1,27-near);
    u.depthRange.value=art.camera.far-art.camera.near;
    lens.before(shot,t,view,time,source,reduce);
-   art.draw({...view,time,redraw:shot!==lastShot});
+   // Shadow and reflection caches normally advance with the clock.
+   // Seeking backwards within a shot must also refresh both passes.
+   art.draw({...view,time,redraw:shot!==lastShot||time<lastTime});
    lens.after();
-   lastShot=shot;
+   lastShot=shot;lastTime=time;
   }
   return {resize,draw,dispose};
  }catch(error){dispose();throw error}

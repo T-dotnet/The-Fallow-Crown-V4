@@ -4,7 +4,8 @@ import {arc,zero,shift,TAU,PI,cos,sin,METAL,GLOW,ENAMEL,
  STEEL,BROCADE,WOOD,FUR,HORN,LEATHER,brass,gold,gilt} from '../shrine/forge.mjs';
 import {enemy} from '../v2/glassfen/foes.mjs';
 import {direct,remake,engrave,drop,bezel,sides,line} from '../v2/glassfen/foes-craft.mjs';
-import {disc,livery,wire} from './cast-regalia.mjs';
+import {livery,wire} from './cast-regalia.mjs';
+import {officerSword,purse,watchShield} from './cast-workshop.mjs';
 
 const ash='161420',lead='324558',bone='efe6bf',copper='bd622c';
 const dyes={
@@ -79,27 +80,6 @@ function pike(m,field,trim){
   wire(m,[edge[0],crest,edge[2]],[.007,.009,.001],gilt);
   drop(m,P(0,1.074,.033),.017,.029,field);
  }
-}
-function gate(m,field,shade,trim){
- const P=(x,y,h=0)=>[x,y,.116-x*x*.84+h];
- const outline=[[-.219,.232],[-.157,.315],[.157,.315],[.219,.232],[.219,-.209],[0,-.339],[-.219,-.209]];
- const shell=(r,h)=>outline.map(([x,y])=>P(x*r,y*r,h));
- const outside=shell(1,.004),behind=shell(1,-.053);
- m.fan(behind,shade,LEATHER,[0,0,.003]);
- m.join(behind,outside,brass,METAL);
- m.join(outside,shell(.92,.017),gilt,METAL);
- m.join(shell(.92,.017),shell(.86,.01),shade,ENAMEL);
- m.fan(shell(.86,.01),field,STEEL,P(0,0,.009));
- for(const s of sides){
-  const x=s*.138;
-  m.box(P(x,.027,.02),[.026,.382,.025],gold,METAL);
-  m.box(P(x,.203,.023),[.056,.035,.028],trim,ENAMEL);
-  for(let i=0;i<5;i++)disc(m,P(x,.151-.064*i,.04),.006,gilt);
- }
- const arch=line(20,u=>P(.137*cos(PI*u),.085+.145*sin(PI*u),.022));
- wire(m,arch,.011,gilt);
- for(const p of shell(.956,.023))disc(m,p,.012,trim,ENAMEL);
- key(m,P(0,.006,.034),.183);
 }
 function flasks(m,[field,shade,trim]){
  for(const s of sides){
@@ -188,11 +168,13 @@ export function levy(art,board,unit){
   remake(direct(a.neck),m=>sallet(m,colours,id==='extra'));
   if(id==='mire'){
    remake(a.sword,m=>pike(m,field,trim));
-   remake(a.guard,m=>gate(m,field,shade,trim));
-   a.sword.name='Customs pike';a.guard.name='Toll gate shield';
+   remake(a.guard,watchShield);
+   a.sword.name='Customs pike';a.guard.name='Guard Shield';
+   a.sidearm=officerSword(a,art);
   }else{
    engrave(direct(a.torso),m=>flasks(m,colours));
    a.sword.name='Apothecary bow';
+   a.purse=purse(a,art);
   }
  }
  a.tick(0);

@@ -1,3 +1,4 @@
+import {campaignArt} from './campaign-art.mjs';
 import {explored} from './cartography.mjs';
 import {paintedAtlas} from './painted-atlas.mjs';
 import {createVault,freshBook,chapter,titleOf,playUrl,hubUrl,resumeUrl,prefKey,slots} from './vault.mjs';
@@ -11,6 +12,8 @@ import {job,rank,totalJP} from './jobs.mjs';
 import {icon} from './icons.mjs';
 import {chapterCorners} from './battle-ornaments.mjs';
 import {bookmark} from '../varda/bookmark.mjs';
+import {story as capitalRoad} from '../varda/story.mjs';
+import {openCampaign} from '../varda/save.mjs';
 import {createAudio} from './audio.mjs';
 
 const $=q=>document.querySelector(q);
@@ -18,13 +21,20 @@ const vault=createVault(),audio=createAudio(),root=$('#folio'),note=$('#notice')
 const roman=['I','II','III','IV','V','VI','VII','VIII'];
 const art=id=>'./shrine/art/'+id;
 const q=new URLSearchParams(location.search);
+document.body.style.setProperty('--loafbridge-view','url("'+campaignArt('loafbridge')+'")');
 const pages=['diary','contracts','title','chapters','map','town','market','tavern','save','load','settings','story','intro','closing'];
 const accessible=new Set([...south,...northernChapters].map(c=>c.id));
 const volumes=[
  {name:'Act I',title:acts[0].title,icon:'sun',list:south},
  {name:'Act II',title:acts[1].title,icon:'frost',list:winterRoute},
- {name:'Contracts',title:winterTown.tavern,icon:'loaf',list:contracts}
+ {name:'Contracts',title:winterTown.tavern,icon:'loaf',list:contracts},
+ {name:'Act III',title:acts[2].title,icon:'crown',list:capitalRoad}
 ];
+const listOrder=[0,1,3,2];
+const chapterEntry=id=>capitalRoad.find(c=>c.id===id)||chapter(id);
+const selectedId=(screen,id)=>(screen==='chapters'?chapterEntry:chapter)(id).id;
+let cityBook;
+const city=()=>cityBook??=openCampaign('?v=1');
 let north=false,chapters=south,town=reedmarket,filmController,unbindDiary;
 const personAt=id=>isWinter(id)?winterTown:reedmarket;
 const volume=id=>isWinter(id)?'Act II · '+acts[1].title:'Act I · '+acts[0].title;
@@ -50,7 +60,7 @@ const painting=paintedAtlas(root,()=>({
 let followRoad=false,departed='',reveal='';
 let current=vault.get(),book=current||freshBook();
 let page=pages.includes(q.get('screen'))?q.get('screen'):'title';
-let selected=chapter(q.get('chapter')||(q.get('act')==='2'?'scales':book.map)).id;
+let selected=selectedId(page,q.get('chapter')||(q.get('act')==='2'?'scales':book.map));
 let back=q.get('back')||'title';
 let relief=q.get('map')==='relief';
 let candidate='archer',subject=0,edit='buy',line=0,noticeTimer=0,sequence=0,world,worldReady;
@@ -126,10 +136,11 @@ function confirmChoice(prompt,body,ok,run){
 }
 const linework=()=>'<div class="ornament"><i></i>'+icon('crown')+'<i></i></div>';
 const capital=()=>bookmark('1',current?.updated);
+const arrived=point=>!point?.href&&current?.where==='map'&&current.map==='thresh'&&seen('thresh')&&seen('bell');
 function front(){
  const point=capital();
  const ready=current||point?.latest;
- const resume=point?.latest?point.title:current?(book.where==='battle'?titleOf(book.map)+' · '+battleStatus(book.battles[book.map]?.s):
+ const resume=arrived(point)?'Act III · A Queen for an Hour':point?.latest?point.title:current?(book.where==='battle'?titleOf(book.map)+' · '+battleStatus(book.battles[book.map]?.s):
   book.where==='contracts'?'Tavern contracts':['town','market','tavern'].includes(book.where)?personAt(book.map).name:volume(book.map)):'';
  const index=discoveries(book),unread=unlockedPages(index).size-index.read.length;
  const diaryName='Adventure Diary'+(unread>0?'<i class="unread" aria-label="'+unread+' unread">'+unread+'</i>':'');
@@ -147,45 +158,65 @@ function front(){
 }
 const num=n=>Number.isSafeInteger(n)&&n>=0?n:1;
 const battleStatus=s=>s?.result==='win'?'Victory':s?.result==='loss'?'Defeat':'Turn '+num(s?.turn);
-const chapterVolume=()=>volumes.find(v=>v.list.includes(chapter(selected)));
+const chapterVolume=()=>volumes.find(v=>v.list.includes(chapterEntry(selected)));
+const chapterWon=c=>c.act===3?city().wins.includes(c.id):seen(c.id);
+const chapterPending=c=>c.act===3?city().pending.includes(c.id):pending(c.id);
 const chosenRow=()=>root.querySelector('.chapter-list [aria-pressed="true"]');
 function revealChapter(){
  if(page==='chapters')chosenRow()?.scrollIntoView({block:'nearest'});
 }
 function chapterArt(c){
+ if(c.act===3||winterRoute.includes(c))return campaignArt(c.id);
  const painting={glassfen:'first-light',ford:'flood',ferry:'rescue',archive:'ledger'}[c.id];
  if(painting)return art(painting+'.webp');
- if(['bell','thresh','kiln','gate','furrow','orchard','rope'].includes(c.id))return filmById(c.id+'-in').poster;
+ if(['bell','kiln','gate'].includes(c.id))return filmById(c.id+'-in').poster;
  return art('diary/'+c.id+'.webp');
 }
+function listArrow(v,step){
+ const position=listOrder.indexOf(volumes.indexOf(v));
+ const index=listOrder[(position+listOrder.length+step)%listOrder.length];
+ const name=(step<0?'Previous':'Next')+' chapter list · '+volumes[index].name;
+ return '<button type="button" class="seal" data-act="chapter-group" data-val="'+index+'" data-step="'+step+'" aria-label="'+name+'" title="'+name+'">'+icon(step<0?'left':'right')+'</button>';
+}
+function chapterMap(act){
+ const northern=act==='2',list=northern?winterRoute:south;
+ const visible=(northern?exploredWinter:explored)(book.profile.cleared);
+ // Selecting an entry for practice never lifts its campaign fog.
+ const chosen=list.some(c=>c.id===selected)&&(visible.includes(selected)||pending(selected));
+ const active=list.find(c=>c.id===book.map&&pending(c.id))||list.find(c=>pending(c.id));
+ selected=chosen?selected:active?.id||firstOpen(northern);
+ relief=false;
+ go('map');
+}
 function chapterSelect(){
- const v=chapterVolume(),c=chapter(selected),n=v.list.indexOf(c);
- const count=v.list.filter(a=>seen(a.id)).length;
- const boss=id=>id==='bell'||id==='thresh';
- const state=book.battles[selected]?.s,active=pending(selected),won=seen(selected);
- const status=active?battleStatus(state)+' · '+num(state.hp)+' HP':won?'Complete':state?.result==='loss'?'Defeat':'Unplayed';
+ const v=chapterVolume(),c=chapterEntry(selected),n=v.list.indexOf(c);
+ const count=v.list.filter(chapterWon).length;
+ const boss=id=>id==='bell'||id==='thresh'||id==='lastkey';
+ const state=book.battles[selected]?.s,active=chapterPending(c),won=chapterWon(c);
+ const status=active?(state?battleStatus(state)+' · '+num(state.hp)+' HP':'In progress'):won?'Complete':state?.result==='loss'?'Defeat':'Unplayed';
  const label=active?'Resume':won?'Replay battle':state?.result==='loss'?'Retry battle':'Enter battle';
- const film=filmById(selected+'-in');
+ const film=c.act===3||filmById(selected+'-in');
  const kind=boss(selected)?'Boss battle':(c.contract?'Contract ':'Battle ')+roman[n];
  return '<section class="chapter-select">'+
   '<header class="chapter-head">'+iconButton('back','left','Title screen')+'<h1>Chapter select</h1>'+
-  '<nav aria-label="Chapter groups">'+volumes.map((group,i)=>
-   (i===2?'<button type="button" data-act="varda">'+icon('crown')+'Act III</button>':'')+
-   '<button type="button" data-act="chapter-group" data-val="'+i+'" aria-pressed="'+(group===v)+'">'+icon(group.icon)+group.name+'</button>').join('')+'</nav>'+
+  '<nav aria-label="Campaign maps"><span class="sup">Maps</span>'+
+  volumes.slice(0,2).map((group,i)=>'<button type="button" data-act="chapter-map" data-val="'+(i+1)+'" aria-label="'+group.name+' map">'+icon(group.icon)+group.name+'</button>').join('')+
+  '<button type="button" data-act="varda" aria-label="Act III map">'+icon('crown')+'Act III</button></nav>'+
   iconButton('music',prefs.sound?'sound':'muted',prefs.sound?'Mute music':'Enable music')+'</header>'+
   '<section class="chapter-index" aria-labelledby="volume-name">'+
-   '<header><span class="sup">'+(c.contract?'Tavern contracts':v.name)+'</span><span>'+count+' / '+v.list.length+' complete</span>'+
-   '<h2 id="volume-name">'+v.title+'</h2></header>'+
+   '<header>'+listArrow(v,-1)+'<div class="chapter-group" aria-live="polite"><span class="sup">'+v.name+'</span><span>'+count+' / '+v.list.length+' complete</span>'+
+   '<h2 id="volume-name">'+v.title+'</h2></div>'+listArrow(v,1)+'</header>'+
    '<div class="chapter-list'+(c.contract?' tavern-list':'')+'" role="group" aria-labelledby="volume-name">'+v.list.map((entry,i)=>{
-    const id=entry.id,done=seen(id),busy=pending(id),s=book.battles[id]?.s;
+    const id=entry.id,done=chapterWon(entry),busy=chapterPending(entry),s=book.battles[id]?.s;
+    const thumb=entry.act===3?campaignArt(id):art('diary/'+id+'.webp');
     const mark=busy?'play':done?'confirm':s?.result==='loss'?'replay':boss(id)?'crown':id===selected?'lantern':'';
-    const description=entry.title+(boss(id)?', boss battle':'')+(busy?', '+battleStatus(s):done?', complete':s?.result==='loss'?', defeat':'');
+    const description=entry.title+(boss(id)?', boss battle':'')+(busy?', '+(s?battleStatus(s):'in progress'):done?', complete':s?.result==='loss'?', defeat':'');
     return '<button type="button" data-act="chapter-pick" data-val="'+id+'" aria-pressed="'+(c===entry)+'" aria-label="'+description+'">'+
-     '<span>'+roman[i]+'</span><img alt="" src="'+art('diary/'+id+'.webp')+'"><strong>'+entry.title+
+     '<span>'+roman[i]+'</span><img alt="" src="'+thumb+'" loading="lazy" fetchpriority="low"><strong>'+entry.title+
      (entry.contract?'<small>'+entry.location+'</small>':'')+'</strong>'+(mark?icon(mark):'')+'</button>';
    }).join('')+'</div></section>'+
   '<article class="chapter-plate" aria-labelledby="chapter-name">'+
-   '<img class="chapter-art" src="'+chapterArt(c)+'" alt="">'+chapterCorners+
+   '<img class="chapter-art" src="'+chapterArt(c)+'" fetchpriority="high" alt="">'+chapterCorners+
    '<div class="chapter-copy" aria-live="polite" aria-atomic="true">'+
     '<div class="chapter-meta"><span class="sup">'+kind+'</span>'+gem+'<span>'+c.location+'</span></div>'+
     '<h2 id="chapter-name"'+(c.title.length>15?' class="long"':'')+'>'+c.title+'</h2>'+
@@ -197,17 +228,19 @@ function chapterSelect(){
    '</div></article></section>';
 }
 function chooseChapter(id){
- if(!accessible.has(id)||selected===id)return;
+ if(selected===id||(!accessible.has(id)&&!capitalRoad.some(c=>c.id===id)))return;
  selected=id;history.replaceState(null,'',url());render(true);
 }
 // Selection and preview must leave both the campaign and the diary untouched.
 // Enter the same standalone route as a direct link. The battle owns its first
 // save after the board loads, and restores any unfinished fight on that board.
 function playChapter(){
+ if(chapterEntry(selected).act===3)return location.assign(city().link('battle',selected));
  const result=vault.get()?.battles[selected]?.s.result;
  location.assign(playUrl(selected,{fresh:!!result}));
 }
 async function previewChapter(){
+ if(chapterEntry(selected).act===3)return location.assign(city().link('opening',selected));
  const c=chapter(selected),key=c.id+'-in';
  if(filmById(key)&&await watch(key,true)!=='unavailable')return;
  if(page!=='chapters'||c.id!==selected)return;
@@ -241,7 +274,7 @@ function atlas(){
  const swap=seen('bell')||(preview&&active)?'<button type="button" class="cut volume-change" data-act="volume" data-val="'+(north?'1':'2')+'">'+
   icon(north?'left':'right')+'<span>Act '+(north?'I':'II')+'</span></button>':'';
  return navHead(acts[north?1:0].title,'Act '+number+' · '+wins+' of '+chapters.length+' victories','title')+
- '<div class="map-links">'+company+swap+'</div>'+
+ '<div class="map-links">'+company+jump('chapters','Chapter select','lantern','volume-change chapter-access')+swap+'</div>'+
  '<section class="atlas" aria-label="Act '+number+' locations">'+chapters.map((a,n)=>!visible.includes(a.id)?'':
    mapButton(a.id,(a.id===reveal&&!prefs.reduce&&!q.has('capture')?'arriving ':'')+(a.id===id?'picked ':'')+(seen(a.id)?'cleared':reachable(a.id)?'open':'locked'),a.title,
     seen(a.id)?icon('confirm'):reachable(a.id)?roman[n]:icon('lock'))).join('')+
@@ -387,7 +420,7 @@ function endFilm(){
 async function render(keep=false){
  region();
  if(unbindDiary){unbindDiary();unbindDiary=null}
- const edition=north?'II':'I';
+ const edition=page==='chapters'&&chapterEntry(selected).act===3?'III':north?'II':'I';
  document.body.dataset.act=edition;
  const id=++sequence,live=['town','tavern','market','map'].includes(page);
  const paper=page==='map'&&!relief;
@@ -414,7 +447,8 @@ async function render(keep=false){
  if(oldScroll&&root.querySelector(scrollPane))root.querySelector(scrollPane).scrollTop=oldScroll;
  revealChapter();
  if(previous?.act){
-  const match=Array.from(root.querySelectorAll('button[data-act]')).find(el=>el.dataset.act===previous.act&&el.dataset.val===previous.val);
+  const match=Array.from(root.querySelectorAll('button[data-act]')).find(el=>el.dataset.act===previous.act&&
+   (previous.act==='chapter-group'?el.dataset.step===previous.step:el.dataset.val===previous.val));
   (match||(['bench','deploy','hire'].includes(previous.act)&&root.querySelector('.hire button'))||null)?.focus({preventScroll:true});
  }
  if(paper){
@@ -472,11 +506,12 @@ function go(to,remember=true){
  if(!pages.includes(to))return;
  endFilm();
  if(page==='chapters'&&modal.open)modal.close();
+ if(page==='chapters'&&to==='title'&&chapterEntry(selected).act===3)selected=book.map;
  if(to==='contracts'&&!isWinter(selected))to='tavern';
  if(to==='closing'&&!seen(selected)||to==='intro'&&!opened(selected))to='map';
  clearTimeout(noticeTimer);note.hidden=true;
  if(remember&&['settings','save','load','story','diary'].includes(to))back=page;
- if(to==='map'&&!current){selected=firstOpen(isWinter(selected));store('map',{...book,map:selected})}
+ if(to==='map'&&!current&&page!=='chapters'&&remember){selected=firstOpen(isWinter(selected));store('map',{...book,map:selected})}
  if(to==='map'&&isContract(selected))selected=nextWinter(book.profile.cleared);
  page=to;line=0;
  if(remember)history.pushState(null,'',url());
@@ -542,11 +577,12 @@ function command(key,v){
  if(key==='go'&&v==='save'&&page==='title'&&capital()?.latest)return location.assign(capital().save);
  if(key==='go')return go(v);
  if(page==='chapters'){
+  if(key==='chapter-map'&&(v==='1'||v==='2'))return chapterMap(v);
   if(key==='chapter-group'){
    const group=volumes[Number(v)];
    if(!group||group===chapterVolume())return;
    const list=group.list;
-   return chooseChapter((list.find(c=>pending(c.id))||list.find(c=>!seen(c.id))||list[0]).id);
+   return chooseChapter((list.find(chapterPending)||list.find(c=>!chapterWon(c))||list[0]).id);
   }
   if(key==='chapter-pick')return chooseChapter(v);
   if(key==='chapter-play')return playChapter();
@@ -600,10 +636,11 @@ function command(key,v){
   if(current)return confirmChoice('Start a new game?','This replaces your autosave. Your four manual slots will stay intact.','New game',restart);
   return restart();
  }
- if(key==='varda')return location.assign('/varda/?v=1');
- if(key==='save-capital'||key==='load-capital')return location.assign('/varda/?v=1&screen='+(key==='save-capital'?'save':'load'));
+ if(key==='varda')return location.assign(page==='chapters'&&chapterEntry(selected).act===3?city().link('atlas',selected):'/varda/?v=1');
+ if(key==='save-capital'||key==='load-capital')return location.assign('/varda/?v=1&screen='+(key==='save-capital'?'save':'load')+(back==='title'?'&back=title':''));
  if(key==='resume'){
   const point=capital();
+  if(arrived(point))return location.assign('/varda/?v=1');
   if(point?.latest)return location.assign(point.href);
   return resumeRecord(current);
  }
@@ -616,7 +653,10 @@ function command(key,v){
  if(key==='settings')return go('settings');
  if(key==='jobs'){
   if(!current)store('map');
-  return location.assign(playUrl(accessible.has(book.map)?book.map:'glassfen',{panel:'jobs',back:page})+'&from='+selected);
+  // A live battle owns its loadout and Undo. Otherwise use the chapter
+  // the player is visiting, without moving the saved Continue destination.
+  const stage=pending(book.map)?book.map:selected;
+  return location.assign(playUrl(stage,{panel:'jobs',back:page})+'&from='+selected);
  }
  if(key==='save'&&v!=='auto'&&current){
   const record=manualRecord();
@@ -641,7 +681,7 @@ window.addEventListener('pointerdown',()=>{if(prefs.sound)audio.unlock()},{passi
 window.addEventListener('keydown',e=>{
  if(modal.open||page==='diary'||filmController||document.querySelector('.cinema[open]'))return;
  if(page==='chapters'&&e.target.dataset?.act==='chapter-pick'){
-  const list=chapterVolume().list,i=list.indexOf(chapter(e.target.dataset.val));
+  const list=chapterVolume().list,i=list.indexOf(chapterEntry(e.target.dataset.val));
   const target={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:list.length-1}[e.key];
   if(Number.isInteger(target)){
    e.preventDefault();
@@ -659,7 +699,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('popstate',()=>{
  const url=new URL(location.href);
  const screen=url.searchParams.get('screen')||'title';
- selected=chapter(url.searchParams.get('chapter')||book.map).id;
+ selected=selectedId(screen,url.searchParams.get('chapter')||book.map);
  back=url.searchParams.get('back')||'title';
  go(pages.includes(screen)?screen:'title',false);
 });

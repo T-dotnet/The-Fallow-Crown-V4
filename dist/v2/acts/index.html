@@ -20,23 +20,30 @@
  <symbol id="next" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8M6 8l4 4-4 4"/></symbol>
 </svg>
 <header>
- <a class="brand" href="/v2/menu/" aria-label="The Fallow Crown main menu"><img alt="" src="/shrine/art/crown.svg">The Fallow Crown</a>
- <nav aria-label="Campaign">
-  <button data-section="0">Act I</button><button data-section="1">Act II</button><a href="/varda/?v=2" class="varda">Act III</a><button data-section="2">Contracts</button>
+ <a class="brand" href="/v2/menu/" aria-label="The Fallow Crown main menu"><i class="back"></i>Chapter select</a>
+ <nav aria-label="Campaign maps">
+  <span>Maps</span>
+  <a data-act="1" href="/v2/map/?battle=glassfen" aria-label="Act I map">Act I</a>
+  <a data-act="2" href="/v2/map/?battle=scales" aria-label="Act II map">Act II</a>
+  <a data-act="3" href="/varda/?v=2" class="varda" aria-label="Act III map">Act III</a>
  </nav>
- <a class="extra" id="map" href="/v2/map/" aria-label="Campaign map"><svg><use href="#star"/></svg><span>Campaign</span> Map</a>
 </header>
 <main>
  <section class="ledger" aria-labelledby="act">
   <div class="chapter">
    <div class="label"><span id="volume"></span><span id="progress"></span></div>
-   <h2 id="act"></h2>
+   <div class="turn-list">
+    <button type="button" data-change="-1" aria-label="Previous chapter list"></button>
+    <h2 id="act" aria-live="polite"></h2>
+    <button type="button" data-change="1" aria-label="Next chapter list"></button>
+   </div>
    <div class="seals" aria-hidden="true"></div>
   </div>
   <div class="entries" aria-label="Encounters" role="group"></div>
  </section>
  <article aria-labelledby="title">
   <div class="art"></div>
+  <a class="extra" id="map" href="/v2/map/" aria-label="Campaign map">View map</a>
   <div class="story">
    <div class="label"><span id="number"></span><svg><use href="#star"/></svg><span id="place"></span></div>
    <h1 id="title" aria-live="polite"></h1>

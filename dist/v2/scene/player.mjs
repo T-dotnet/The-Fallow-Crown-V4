@@ -2,10 +2,11 @@ import {playFilm} from '../../shrine/cinema.mjs';
 import {icon} from '../../shrine/icons.mjs';
 import {discover} from '../acts/progress.mjs';
 import {sceneRoute} from './route.mjs';
+import {viewSettings} from '../preferences.mjs';
 
 const route=sceneRoute(location.search);
 const key='fallow.v2.scene.sound';
-const preferences={sound:true};
+const preferences={...viewSettings(),sound:true};
 try{preferences.sound=localStorage.getItem(key)!=='off'}catch{}
 function remember(on){
  preferences.sound=on;

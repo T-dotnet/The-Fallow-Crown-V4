@@ -1,8 +1,10 @@
 import {arch} from '../shrine/battle-ornaments.mjs';
 import {supplies} from '../shrine/provisions.mjs';
 import {perkText,skillText,gearText,supplyText,signatureCost} from '../v2/acts/kit.mjs';
-import {jobs,job,skill,skillJob,rank,rankSteps,totalJP,unlocked,allGear,capitalGear,item,available,calls,summons,writ,equip,train} from './gear.mjs';
+import {jobs,job,skill,skillJob,rank,rankSteps,totalJP,unlocked,allGear,capitalGear,workshopGear,item,available,calls,summons,writ,equip,train} from './gear.mjs';
 import {glyph} from './hud-art.mjs';
+import {materials} from './workshop-ui.mjs';
+import {inlay} from './town-inlay.mjs';
 
 const short={warden:'Warden',cantor:'Cantor',duelist:'Duelist',storm:'Oracle',saint:'Saint',founder:'Bell',regent:'Regent'};
 const signs={riposte:'counter',fireproof:'ember',reservoir:'magic',longlight:'lantern',vault:'jump',
@@ -15,8 +17,9 @@ const badge=(icon,title,text,label='')=>'<article class="talent">'+glyph(icon)+'
  (label?'<small>'+label+'</small>':'')+'<p>'+text+'</p></div></article>';
 const rule='Unlock by defeating the Gilded Thresher in Act II or clearing Eighteen Answers in Act III.';
 
-export function vestry({press,go,link,commit,open}){
- let tab='jobs',selection,slot='weapon',piece;
+export function vestry({press,go,link,commit,open,start=''}){
+ const linked=start.startsWith('gear-')?item(start.slice(5)):null;
+ let tab=linked?'gear':start==='gear'||start==='bag'?start:'jobs',selection,slot=linked?.slot||'weapon',piece=linked?.id;
  const outfit=p=>tab==='gear'?{...p,[slot]:piece}:['jobs','skills'].includes(tab)?{...p,job:selection}:p;
  const caption=p=>{
   const q=outfit(p);
@@ -69,19 +72,27 @@ export function vestry({press,go,link,commit,open}){
   const section=(title,items)=>'<h3 class="band">'+title+'</h3>'+items.map(g=>{
    const allowed=available(p,g.id);
    const state=!allowed?glyph('lock')+g.requirement:p[slot]===g.id?glyph('confirm')+'Equipped':'Owned';
-   return press('piece',g.id,glyph(g.id)+'<span><b>'+g.name+'</b><span>'+(gearText(g.id)||g.description)+
+   const icon=workshopGear.includes(g)?inlay(g.id):glyph(g.id);
+   return press('piece',g.id,icon+'<span><b>'+g.name+'</b><span>'+(gearText(g.id)||g.description)+
     '</span><small>'+state+'</small></span>','gear-option'+(allowed?'':' locked'),'aria-pressed="'+(piece===g.id)+'"');
   }).join('');
   const capital=g=>capitalGear.includes(g);
   return '<div class="heading earned"><span>'+ready+' / '+list.length+' owned · Lifetime</span>'+bank(totalJP(p))+'</div>'+
-   section('A Queen for an Hour',list.filter(capital))+
+   section('The Gilt Hide',list.filter(g=>workshopGear.includes(g)))+
+   section('A Queen for an Hour',list.filter(g=>capital(g)&&!workshopGear.includes(g)))+
    section('The Flood Ledger',list.filter(g=>!g.drop||g.drop==='bell'))+
    section('The Price of Bread',list.filter(g=>g.drop&&g.drop!=='bell'&&!capital(g)));
  }
  function bag(p){
+  const fittings=workshopGear.filter(g=>available(p,g.id)).map(g=>
+   press('fitting',g.id,inlay(g.id)+'<span><b>'+g.name+'</b><small>'+(p[g.slot]===g.id?'Equipped':'View in Gear')+'</small></span>'+
+    glyph('right'),'gear-option mn-fitting','aria-label="View '+g.name+' in Gear"')).join('');
   return '<div class="bio"><h2>Field bag</h2><p>Mara can use one supply per round.</p></div>'+supplies.map(i=>
    '<article class="talent supply">'+glyph(i.id)+'<div><h3>'+i.name+'</h3><p>'+supplyText(i.id)+'</p>'+
-   '<small>Buy '+i.cost+' · Sell '+i.sell+' silver</small></div><strong>× '+p.bag[i.id]+'</strong></article>').join('');
+   '<small>Buy '+i.cost+' · Sell '+i.sell+' silver</small></div><strong>× '+p.bag[i.id]+'</strong></article>').join('')+
+   '<h3 class="band">Workshop materials</h3>'+materials(p)+
+   '<p class="fine">Equip a Watch sword or Guard shield in Gear, or take it to Anka to craft a new piece.</p>'+
+   (fittings?'<h3 class="band">Stolen &amp; crafted gear</h3>'+fittings:'');
  }
  function spirits(p){
   const held=summons(p);
@@ -100,8 +111,8 @@ export function vestry({press,go,link,commit,open}){
    return press('find',type,glyph(s?signs[s.id]||s.id:type==='active'?'magic':'trait')+
     '<span><small>'+label+'</small><b>'+(s?s.name:'Empty')+'</b></span>','kit-slot',s?'title="Find '+s.name+'"':'disabled');
   }).join('');
-  if(tab==='bag')return '<span>Gilt &amp; Glass</span>'+go(link('market'),glyph('trade')+'Visit shop','cut primary');
-  if(tab==='summons')return '<span>'+summons(p).length+' / 2 unlocked</span>'+go(link('atlas'),glyph('quill')+'Chapters','cut primary');
+  if(tab==='bag')return go(link('workshop'),glyph('hammer')+'Workshop')+go(link('market'),glyph('trade')+'Visit shop','cut primary');
+  if(tab==='summons')return '<span>'+summons(p).length+' / 2 unlocked</span>'+go(link('atlas'),glyph('quill')+'Act III map','cut primary');
   const role=tab==='jobs',id=role?selection:piece,owned=role?unlocked(p,id):available(p,id);
   const current=p[role?'job':slot]===id;
   const back=press('revert','',glyph('undo')+'Revert');
@@ -110,6 +121,7 @@ export function vestry({press,go,link,commit,open}){
   if(owned)return back+press('equip',id,glyph('equip')+(role?'Equip job':'Equip'),'cut apply');
   if(role)return back+arts;
   const g=item(id),need=g.drop?g.requirement:(g.threshold-totalJP(p))+' JP to unlock';
+  if(g.drop==='workshop')return back+go(link('workshop')+'#'+g.id,glyph('hammer')+'The Gilt Hide','cut primary');
   return '<span class="gate">'+glyph('lock')+need+'</span>'+back;
  }
  function render(p){
@@ -133,6 +145,10 @@ export function vestry({press,go,link,commit,open}){
   if(action==='job'){selection=id;return refresh()}
   if(action==='slot'){slot=id;piece=p[id];return refresh()}
   if(action==='piece'){piece=id;return refresh({keep:true,reveal:true})}
+  if(action==='fitting'){
+   tab='gear';slot=item(id).slot;piece=id;
+   return refresh({focus:'.gear-option[aria-pressed=true]'});
+  }
   if(action==='find'){
    const pick=p[id];
    selection=skillJob(pick).id;
@@ -155,5 +171,6 @@ export function vestry({press,go,link,commit,open}){
    return commit(next,note,focus);
   }
  }
- return {outfit,caption,render,choose};
+ const illustration=()=>tab==='gear'&&workshopGear.includes(item(piece))?piece:null;
+ return {outfit,caption,render,choose,illustration};
 }

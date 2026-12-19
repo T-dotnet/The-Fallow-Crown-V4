@@ -19,7 +19,7 @@ import {createAudio} from './audio.mjs';
 import {icon} from './icons.mjs';
 import {dossier} from './dossier.mjs';
 import {makeGlance} from './glance.mjs';
-import {resetView,headings,direction,people,timeFor,axes,walk,casting,floorAt,tide,place} from './director.mjs';
+import {resetView,headings,direction,people,timeFor,axes,walk,casting,floorAt,tide,place,tacticalHandoff} from './director.mjs';
 import {cell,field,goal,point,bell,road,mapId,thresher,winter} from './board.mjs';
 import {clamp,sin,cos,smooth,shift,add,mul,PI,dot,sub} from './forge.mjs';
 import {start,restore,configure,weather,targets,preview,issue,describe,foeAt,threat,sealed,objective,objectiveTiles,actionLabel} from './encounter.mjs';
@@ -44,7 +44,8 @@ const position=(node,x,y)=>{node.style.transform='translate3d('+Math.round(x)+'p
 export async function mount(){
  const canvas=$('#shrine'),intro=$('#veil'),pins=$('#pins'),card=$('#inspection'),movie=$('#cinematic'),beat=$('#beat');
  const qs=new URLSearchParams(demo?'':location.search);
- if(bell||road){
+ const inHub=qs.get('panel')==='jobs'&&['title','map','town','tavern','market','contracts'].includes(qs.get('back'));
+ if(!inHub&&(bell||road)){
   const name=chapter(map).title;
   if(winter){$('#veil small').textContent='Act II · The Price of Bread';document.body.classList.add('winter')}
   document.title='The Fallow Crown · '+name;
@@ -52,8 +53,9 @@ export async function mount(){
   $('#battle').setAttribute('aria-label',document.title);
   canvas.setAttribute('aria-label',name+'. Drag to turn, pinch to zoom, or choose a destination in Targets.');
  }
- const progress=k=>{$('#progress div').style.width=k*100+'%';$('#loading').textContent=k>.7?'Kindling the lamps':k>.34?'Gathering the company':chapter(map).location};
- const audio=createAudio(),hud=createHUD($('#hud'),send),dialog=createChambers(send),chapel=createChapel(send);
+ const progress=k=>{$('#progress div').style.width=k*100+'%';$('#loading').textContent=k>.7?'Kindling the lamps':inHub?'Preparing the fitting room…':k>.34?'Gathering the company':chapter(map).location};
+ const audio=createAudio(),hud=createHUD($('#hud'),send),dialog=createChambers(send);
+ const chapel=createChapel(send,inHub?qs.get('from')||map:undefined);
  const glance=makeGlance($('#battle'),hud,inspect);
  function readFighter(id){
   const actor=people(vm.s).find(unit=>unit.id===id);
@@ -66,7 +68,6 @@ export async function mount(){
  const vault=demo?null:createVault(),book=vault?.get()||freshBook();
  const prior=fresh?null:book.battles[map];
  const profile=book.profile;
- const inHub=qs.get('panel')==='jobs'&&['title','map','town','tavern','market','contracts'].includes(qs.get('back'));
  if(!inHub&&!demo)recordDiscovery(map,{victory:prior?.s.result==='win'});
  const heads=headings();
  for(const id of Object.keys(heads))if(Number.isFinite(prior?.heads?.[id]))heads[id]=prior.heads[id];
@@ -290,8 +291,10 @@ export async function mount(){
   toast.innerHTML=icon('job-'+profile.job)+'<div>'+job(profile.job).name+' · +'+gained+' JP'+newRank+(notice?'<strong>Unlocked · '+notice+'</strong>':'')+'</div>';
   toast.hidden=false;clearTimeout(toastEnd);toastEnd=setTimeout(()=>toast.hidden=true,notice?3400:1500);
  }
+ let autoOrderView=false;
  function act(key,id=vm.s.at){
   const response=issue(vm.s,key,id);if(!response||vm.busy)return;
+  cameraMove=null;
   releaseView();
   backup=!response.state.result&&(walk(key)||key.startsWith('move-'))?{key,to:id,s:vm.s,heads:vm.heads,profile:vm.profile}:null;
   nextProfile=response.events.reduce(reward,vm.profile);
@@ -303,7 +306,7 @@ export async function mount(){
   }
   toast.hidden=true;
   forgetSelection();vm.busy=true;hud.close();
-  issued=key;finalState=response.state;queue=response.events.slice();
+  issued=key;autoOrderView=vm.auto;finalState=response.state;queue=response.events.slice();
   refresh();advance();
  }
  function advance(){
@@ -315,16 +318,14 @@ export async function mount(){
    if(!demo&&vm.s.result==='win')recordDiscovery(map,{victory:true});
    // Capture the resolved position before the command passes to someone
    // else. Even at high zoom the first frame stays where the last one ended.
-   const handoff=!manual&&!vm.reduce&&!vm.s.result&&vm.cam.zoom>1.05;
-   const previous=handoff&&stage.tacticalView(vm);
+   const previous=!manual&&!vm.reduce&&!vm.s.result&&stage.tacticalView(vm);
    if(vm.s.result)vm.auto=false;
    const saved=save();calculate(true,issued);
-   if(previous&&previous.tracking?.at!==stage.tacticalView(vm).tracking?.at){
-    const to=vm.cam;
-    vm.cam={...to};
+   const handoff=previous&&tacticalHandoff(previous,stage.tacticalView(vm));
+   if(handoff){
     vm.heldView=previous;
-    releaseView();
-    if(!to.explore)cameraMove={from:vm.cam,to,start:performance.now(),handoff:true};
+    if(vm.cam.explore)releaseView();
+    else cameraMove={handoff,start:performance.now()};
    }
    const acting=vm.s.allies.find(a=>vm.mode.endsWith('-'+a.id));
    if(acting)$('#announcer').textContent=acting.name+' · '+(vm.mode.startsWith('move-')?'Move':acting.art);
@@ -335,7 +336,7 @@ export async function mount(){
    return;
   }
   const seconds=battleSeconds(event,timeFor(event),vm),key=event.guard||event.kind;
-  timeline={event,seconds,progress:0,start:null};
+  timeline={event,seconds,progress:0,start:null,auto:autoOrderView,fast:vm.fast};
   const soundKind=({rally:'lantern',renew:'lantern',sanctuary:'beacon',lunge:'strike',sunburst:'ember',tempest:'lightning'})[event.kind];
   audio.playEvent(soundKind||vm.reduce?{...event,kind:soundKind||event.kind,reduced:vm.reduce}:event,timeline.seconds);
   movie.hidden=false;
@@ -429,7 +430,7 @@ export async function mount(){
  function automate(now){
   if(!vm.auto||document.hidden||!decide||vm.busy||vm.s.result||vm.chapel||vm.inspect||vm.details||dialog.isOpen())return;
   if(!autoAt){autoAt=now+(vm.fast||vm.reduce?220:510);return}
-  if(now<autoAt)return;
+  if(now<autoAt||cameraMove?.handoff)return;
   autoAt=0;
   try{
    const order=++autoCount<=360&&decide(vm.s);
@@ -525,8 +526,10 @@ export async function mount(){
   lastTime=now;
   if(!vm.reduce&&!dialog.isOpen())displayClock+=Math.min(.1,gap);
   if(cameraMove){
-   const {from,to,start,handoff}=cameraMove,t=(now-start)/(handoff?380:260);
-   vm.cam=cameraFrame(from,to,t);needsFrame=true;
+   const {from,to,start,handoff}=cameraMove,t=(now-start)/(handoff?.duration||260);
+   if(handoff)vm.heldView=t>=1?null:handoff.at(t);
+   else vm.cam=cameraFrame(from,to,t);
+   needsFrame=true;
    if(t>=1)cameraMove=null;
   }
   if(timeline){

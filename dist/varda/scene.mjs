@@ -44,14 +44,17 @@ function wardCast(s,e){
  if(e?.order!=='oath'||!board.boss)return s;
  return {...s,units:s.units.map(a=>a.side==='neutral'&&a.at===e.to&&!a.safe?{...a,side:'hero'}:a)};
 }
-export async function makeScene(canvas,state){
+export async function makeScene(canvas,state,step=()=>{}){
  const art=await makePaint(canvas),{u}=art;
+ step('paint');
  const [units,court,sky]=await Promise.all([
   cast(art,board,state),buildLand(art,board),board.boss?null:skyline(art)
  ]);
+ step('cast');
  const [original,special]=await Promise.all([
   makeSummons(art,units,state),directEffects(art,units,board,state),court.ready
  ]);
+ step('effects');
  const grid=inlay(art),surface=hazards(art,board),effects=makeEffects(art),marks=paintBox(art);
  function summonView(s,e,t,ratio,base){
   if(e.order==='vesna'||e.order==='oath')return original.camera(wardCast(s,e),e,t,ratio,base);

@@ -7,12 +7,12 @@ import {carvingStrength} from './dist/shrine/finishes.mjs';
 test('V1 fine relief follows the drawing buffer and respects mobile and performance modes',()=>{
  const level=(w,h,mode,ratio=1,coarse=false,scale=1)=>
   carvingStrength(rasterSize(w,h,{mode,ratio,coarse,scale}),coarse);
- assert.equal(level(1280,720,'high'),0);
+ assert.ok(level(1280,720,'high')>.3);
  assert.equal(level(1280,720,'high',2),1);
  assert.equal(level(2560,1440,'high'),1);
  for(const mode of ['high','auto']){
   assert.equal(level(1512,982,mode,2),1);
-  assert.equal(level(1366,1024,mode,2,true),0);
+  assert.equal(level(1366,1024,mode,2,true),mode==='high'?.32:0);
  }
  for(const mode of ['low','balanced'])assert.equal(level(2560,1440,mode,2),0);
  const steps=[.68,.8,1].map(scale=>level(2560,1440,'auto',1,false,scale));

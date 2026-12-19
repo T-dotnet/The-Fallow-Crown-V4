@@ -7,6 +7,7 @@ import {support} from '../v2/effects-steps.mjs';
 import {recruit,dress} from './cast.mjs';
 import {levy} from './cast-patrol.mjs';
 import {reversePose,unfold} from './effects-hour.mjs';
+import {equipmentPose,gathering} from './effects-spoils.mjs';
 
 const newcomer=id=>id==='torch'||id==='marshal';
 const original=u=>u.id!=='boss'&&u.side!=='neutral'&&!newcomer(u.id);
@@ -25,7 +26,10 @@ export async function cast(art,board,state){
    rider.key=rider.root.getObjectByName('The Last Key');
    rider.seat=rider.root.getObjectByName('Captain');
   }else if(u.side==='neutral')units[u.id]=special[0].patient(art,u.id);
-  else if(u.side==='enemy')units[u.id]=levy(art,board,u);
+  else if(u.side==='enemy'){
+   units[u.id]=levy(art,board,u);
+   equipmentPose(units[u.id],u,null,0);
+  }
  }
  await Promise.all(Object.values(units).map(a=>a.ready));
  return units;
@@ -93,11 +97,13 @@ export function actors(board,units,s,e,t,time,reduce,art){
  unfold(units);
  const rewind=e?.order==='hour';
  const who=units[e?.actor],hero=s.units.find(a=>a.id==='mara');
- const pike=e?.actor==='mara'&&e.kind==='strike'&&hero?.loadout?.weapon==='keylance'&&board.dist(e.from,e.to)>1;
+ const pike=!gathering(e)&&e?.actor==='mara'&&e.kind==='strike'&&['keylance','hornblade'].includes(hero?.loadout?.weapon)&&board.dist(e.from,e.to)>1;
  const mechanism=e?.order==='prism'||e?.order==='spill';
  let shot=e;
  if(rewind)shot=null;
  else if(mechanism)shot={...e,actor:'',kind:'varda'};
+ else if(e?.order==='steal')shot={...e,kind:'bash'};
+ else if(e?.order==='skin')shot={...e,kind:'sanctuary'};
  else if(pike)shot={...e,kind:'spear'};
  else if(e?.order==='harvest')shot={...e,order:'tempest'};
  else if(e?.order==='deluge')shot={...e,order:'vesna'};
@@ -107,6 +113,7 @@ export function actors(board,units,s,e,t,time,reduce,art){
   const a=units[u.id];
   if(u.side==='neutral')procession(a,u,e,t,time,reduce,sea,s,board);
   if(u.id==='boss')cavalry(a,u,e,t,time,reduce,board);
+  if(u.side==='enemy')equipmentPose(a,u,e,t);
   if(!newcomer(u.id))continue;
   const local=roleEvent(shot,u.id,a.id);
   const part=pose({[a.id]:a},{...s,units:[{...u,id:a.id}]},local,t,time,reduce,art.u);
@@ -121,6 +128,7 @@ export function actors(board,units,s,e,t,time,reduce,art){
   cast={...units,[actor]:who};
   event={...e,actor};
  }
+ if(gathering(e))event={...e,kind:'varda'};
  if(pike)event=shot;
  if(units.boss&&e.hits.some(h=>h.id==='boss')){
   const anchor=place(units.boss.seat,[0,.204,0]);

@@ -1,61 +1,41 @@
-import {PI,sin,shift,lerp,zero,METAL,WOOD,GLAZE,CLOTH,LEAF,gold,brass,gilt,ivory,ink} from '../shrine/forge.mjs';
-import {lantern,cord,strut,stamp,pennon,oak,pillar} from '../shrine/road-craft.mjs';
-import {both,marine,ridge,russet,cupola,jade,aperture} from '../shrine/winter-trim.mjs';
+import {PI,sin,cos,smooth,shift,lerp,zero,STONE,METAL,WOOD,GLAZE,GLOW,CLOTH,LEAF,BROCADE,gold,brass,gilt,ivory,ink} from '../shrine/forge.mjs';
+import {lantern,strut,stamp,oak,pillar,star} from '../shrine/road-craft.mjs';
+import {both,marine,ridge,russet,cupola,jade,aperture,plaque} from '../shrine/winter-trim.mjs';
 import {icon,crossKey,arcade} from '../shrine/foreshore-bridge-stone.mjs';
 import {pier,archway,gate,shrine,silk,lamp} from './land-craft.mjs';
+import {pavilion,barge} from './land-festival.mjs';
 
-function garland(m,r,a,b,sag){
- cord(m,a,b,.015,sag,gold);
- const q=t=>shift(lerp(a,b,t),0,-sag*sin(PI*t));
- const n=15;
- for(let i=0;i<n;i++){
-  const left=q((i+.08)/n),right=q((i+.92)/n),mid=q((i+.5)/n);
-  const tip=shift(mid,.068,-r(.159,.318),.081);
-  m.tri(left,right,tip,r.pick(['bd2410','c39029','f7d683','a32218','225354']),CLOTH);
-  m.tri(lerp(left,tip,.39),lerp(right,tip,.39),shift(lerp(mid,tip,.631),0,0,.006),gilt,METAL);
- }
-}
-function booth(ctx,p,yaw,colour){
+function booth(ctx,p,yaw,colour,level){
  const {r,k}=ctx;
- const obj=ctx.landmark('Goldsmith’s table',p,2.39,1.38,2.83,m=>{
-  pier(m,r,k,zero,2.513,1.48,1.051);
-  m.box([0,1.334,.022],[1.96,.555,.751],'7e361e',WOOD);
-  m.box([0,1.624,.06],[2.042,.066,.836],k.lacquer,CLOTH);
-  for(let j=-4;j<=4;j++){
-   const x=j*.198;
-   m.ring([x,1.665,r(.141,.322)],.021,.079,gilt,METAL,12);
-   m.box([x,1.369,.417],[.078,.406,.021],j%2?gold:'c53414',METAL);
-  }
-  for(const s of both){
-   strut(m,[s*.918,.995,-.459],[s*.918,2.831,-.459],.041,brass);
-   strut(m,[s*.918,1.565,.481],[s*.918,2.421,.481],.036,gold);
-   lantern(m,[s*.782,1.657,.182],.702);
-  }
-  silk(m,r,[0,2.805,-.482],2.243,1.116,.479,colour,'f6c06d');
+ const obj=ctx.landmark('Goldsmith’s table',p,2.67,2.09,level+1.96,t=>{
+  pier(t,r,k,zero,2.513,1.48,level);
+  stamp(t,[0,level-1.051,0],0,1,m=>{
+   m.box([0,1.334,.022],[1.96,.555,.751],'7e361e',WOOD);
+   m.box([0,1.624,.06],[2.042,.066,.836],k.lacquer,CLOTH);
+   for(let j=-4;j<=4;j++){
+    const x=j*.198;
+    m.ring([x,1.665,r(.141,.322)],.021,.079,gilt,METAL,12);
+    m.box([x,1.369,.417],[.078,.406,.021],j%2?gold:'c53414',METAL);
+   }
+   for(const s of both){
+    strut(m,[s*.918,.995,-.459],[s*.918,2.831,-.459],.041,brass);
+    strut(m,[s*.918,1.565,.481],[s*.918,2.421,.481],.036,gold);
+    lantern(m,[s*.782,1.657,.182],.702);
+   }
+   silk(m,r,[0,2.805,-.482],2.243,1.116,.479,colour,'ffe1ad');
+   for(let i=-2;i<=2;i++){
+    const x=.312*i,y=2.083-.101*cos(2.52*i);
+    strut(m,[x,2.503,.178],[x,y,.292],.009,brass);
+    plaque(m,[x,y,.292],i%2?.111:.129,i%2?'183e41':'9a2d16',8);
+   }
+  });
  });
  obj.rotation.y=yaw;
 }
 export function feast(ctx){
- const {r,k,board,base:m,landmark}=ctx;
- const plaza=[0,0,-6.114];
- landmark('Feast of Rain · the public portrait',plaza,5.91,2.11,4.23,t=>{
-  pier(t,r,k,zero,5.878,2.212,1.239);
-  for(const s of both){
-   pennon(t,r,[s*2.609,1.237,.81],1.964,.122*s,'a42916');
-   pillar(t,r,[s*1.375,1.235,.208],1.608,.123,k.stone);
-   arcade(t,r,[s*1.909,1.242,.952],1.25,.438,5);
-   lantern(t,[s*1.382,2.857,.215],.967);
-   garland(t,r,[s*2.586,3.149,.794],[s*.86,3.747,.436],.362);
-  }
-  t.box([0,2.54,-.012],[2.019,2.615,.257],'1b383d',GLAZE);
-  for(const s of both)t.box([s*.982,2.54,.117],[.099,2.72,.077],gold,METAL);
-  icon(t,[0,1.353,.177],1.649);
-  for(let i=0;i<13;i++){
-   const x=(i-6)*.167;
-   const q=[x,3.894-.157*Math.abs(x),.113];
-   t.rod(q,shift(q,x*.071,i%2?.196:.322),.068,.005,gilt,METAL,5);
-  }
- });
+ const {k,board,base:m}=ctx;
+ pavilion(ctx);
+ barge(ctx);
  for(const s of both){
   const tile=board.goals[s<0?0:1];
   gate(ctx,tile,[s*6.916,0,-2.156],{yaw:-s*.79});
@@ -68,7 +48,7 @@ export function feast(ctx){
    b.box([.056,.052,0],[.083,.059,.044],gold,METAL);
   });
   ctx.mechanism(tile,a=>key.rotation.z=s*(.23-1.56*a));
-  booth(ctx,[s*4.322,0,-4.933],-.286*s,s<0?'c53517':'275655');
+  booth(ctx,[s*4.39,0,-5.129],-.219*s,s<0?'c53517':'951b1a',board.cell(s<0?'C2':'K2').y+.016);
   lamp(ctx,[s*5.942,0,2.138],.883,.935);
   lamp(ctx,[s*2.427,0,4.43],.623,.77);
   // Small gilded dolphins at the rim of the basin pour into the rain pool.
@@ -92,43 +72,116 @@ function book(m,p,w){
   }
  });
 }
-export function witness(ctx){
- const {r,k,board,base:m,landmark,make,updates}=ctx;
- const hall=landmark('The eighteen houses',[0,0,-6.101],8.112,2.114,4.757,t=>{
-  pier(t,r,k,zero,8.191,2.148,2.069);
-  for(let i=-2;i<=2;i++){
-   const q=[1.441*i,2.069,.416];
-   archway(t,r,k,q,.474,1.381,.48);
-   const col=i%2===0?'294163':'7e221d';
-   t.box(shift(q,0,.646,-.261),[1.446,1.305,.104],col,GLAZE);
-   if(!i)icon(t,shift(q,0,.076,-.19),.814);
-   else{
-    t.ring(shift(q,0,.706,-.183),.265,.291,gold,METAL,16,'xy');
-    crossKey(t,shift(q,0,.706,-.176),.318);
-   }
-  }
-  t.box([0,3.623,.132],[7.796,.119,1.683],r.pick(k.stone));
-  ridge(t,r,[0,3.691,.11],8.042,1.923,.501,marine,false);
-  for(const s of both){
-   pillar(t,r,[s*3.675,2.063,.683],1.684,.122,k.stone);
-   pennon(t,r,[s*3.753,2.43,.739],1.955,-s*.08);
-  }
- });
- for(let j=0;j<3;j++){
-  const lights=make('Names '+(6*j+1)+'–'+(6*j+6),zero,t=>{
-   for(let i=0;i<6;i++)lantern(t,[(j*6+i-8.5)*.36,2.069,.882],.586,true,k.lacquer);
-  },hall);
-  updates.push((time,s)=>lights.visible=(s.readings??0)>j);
- }
- const p=shift(board.point(board.goal),0,0,-.356);
- m.lathe(p,[[0,.173],[.069,.171],[.157,.098],[.404,.074],[.475,.205]],(j,i)=>j===2?i%2?gold:brass:k.lacquer,METAL,8);
+// Each reading awakens a bank of six candles. The scroll is driven by
+// the event's own progress, not elapsed wall time, so seeking a shot,
+// undoing an action and drawing a reduced-motion still all agree.
+function reading(state,clip,still){
+ // Film reels only pass completed controls. Witness has one, the ledger.
+ const e=clip?.event,count=state.readings??((state.bells??state.done)?.length?3:0);
+ if(e?.order!=='witness')return count;
+ const after=e.signal?.readings??count;
+ if(still)return after;
+ return Math.max(0,after-1)+smooth(.088,.842,clip.progress);
+}
+function readingDesk(ctx){
+ const {board,base:m,make,updates}=ctx;
+ const p=shift(board.point(board.goal),0,0,-.343);
+ m.lathe(p,[[0,.173],[.069,.171],[.157,.098],[.404,.074],[.475,.205]],(j,i)=>j===2?i%2?gold:brass:ctx.k.lacquer,METAL,8);
  m.box(shift(p,0,.473),[.617,.037,.376],brass,METAL);
  book(m,shift(p,0,.493),.582);
+ const page=make('A page of the rent ledger',shift(p,0,.527,.008),t=>{
+  const at=(x,z,y=0)=>[x,.053*sin(PI*x/.526)-.109*z+y,z];
+  for(let i=0;i<8;i++){
+   const a=i*.033,b=a+.033;
+   t.quad(at(a,-.157),at(a,.157),at(b,.157),at(b,-.157),ivory,CLOTH);
+  }
+  for(let j=0;j<6;j++){
+   const z=(j-2.5)*.045;
+   t.quad(at(.046,z,.015),at(.054,z+.011,.015),at(.211,z+.011,.015),at(.224,z,.015),j?'523d39':'a71e18',GLAZE);
+  }
+ });
+ updates.push((time,s,v,still,clip)=>{
+  const fraction=reading(s,clip,still)%1;
+  page.visible=fraction>.01&&fraction<.99;
+  page.rotation.z=PI*fraction;
+ });
+}
+
+export function witness(ctx){
+ const {r,k,board,landmark,make,updates}=ctx;
+ const h=board.cell('G1').y+.021;
+ const hall=landmark('The eighteen houses',[0,0,-6.176],8.39,2.291,h+2.799,m=>{
+  pier(m,r,k,zero,8.226,2.286,h);
+  // Deep loggias finish on each side of the protruding central shrine.
+  // Project the red eaves over the fluted columns, leaving room for the
+  // light banks beneath their carved capitals.
+  for(const s of both){
+   const centre=2.44*s;
+   m.box([centre,h+.764,-.331],[3.183,1.528,.776],r.pick(k.stone));
+   for(let i=0;i<3;i++){
+    const x=s*(1.496+i*.96);
+    aperture(m,r,[x,h+.036,.064],.641,1.324,i%2?'551f26':'19334e',k.stone);
+    pillar(m,r,[s*(1.965+i*.96),h,.639],1.582,.108,k.stone);
+    if(i!==1)crossKey(m,[x,h+.806,.126],.243);
+   }
+   for(const [y,rise,d,c,mat] of [[1.57,.124,1.526,k.stone[2],STONE],[1.644,.046,1.57,gold,METAL],
+     [1.723,.116,1.597,ivory,STONE]])m.box([centre,h+y,.028],[3.174,rise,d],c,mat);
+   for(let i=0;i<16;i++)m.box([centre+(i-7.5)*.19,h+1.715,.835],[.096,.083,.107],brass,METAL);
+   ridge(m,r,[centre,h+1.778,.054],3.134,1.688,.413,russet,false);
+   standard(m,s);
+  }
+  function standard(t,s){
+   const x=s*2.457;
+   strut(t,[x-.401,h+1.526,.744],[x+.401,h+1.526,.744],.028,gilt);
+   const at=(i,j)=>[x+.101*(i-3),h+1.497-j*.117-(j===8?.18-.06*Math.abs(i-3):0),
+    .758+.048*sin(i*1.24-j*.25)];
+   for(let i=0;i<6;i++)for(let j=0;j<8;j++){
+    const hem=i===0||i===5||j===7;
+    t.quad(at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1),hem?gilt:'96160e',hem?CLOTH:BROCADE);
+   }
+   crossKey(t,[x,h+1.021,.819],.233);
+  }
+  m.box([0,h+.919,-.197],[2.043,1.838,1.362],k.stone[3]);
+  archway(m,r,k,[0,h,.681],.761,1.695,.391);
+  for(const s of both)pillar(m,r,[s*1.061,h,.617],1.894,.113,k.stone);
+  m.box([0,h+.673,.499],[1.513,1.349,.064],'193249',GLAZE);
+  icon(m,[0,h+.122,.537],1.007);
+  m.box([0,h+1.932,0],[2.384,.143,1.94],ivory);
+  m.box([0,h+2.013,0],[2.427,.041,1.961],gold,METAL);
+  // A triangular pediment with a hammered sun on cobalt enamel.
+  for(const s of both){
+   const apex=[0,h+2.604,1.001],end=[s*1.273,h+2.017,1.001];
+   m.tri([0,h+2.017,1.001],end,apex,'143456',GLAZE);
+   m.quad(end,apex,shift(apex,0,0,-2.056),shift(end,0,0,-2.056),'a32817');
+   strut(m,end,apex,.052,gilt);
+   for(let i=0;i<7;i++){
+    const a=lerp(end,apex,i/7);
+    strut(m,a,shift(a,0,0,-2.056),.023,'c55a32',GLAZE,4);
+   }
+  }
+  plaque(m,[0,h+2.245,1.029],.229,'7f1d1e',12);
+ });
+ for(let j=0;j<3;j++){
+  const lights=make('Names '+(6*j+1)+'–'+(6*j+6),[(j-1)*2.372,h,.979],m=>{
+   for(let i=0;i<6;i++){
+    const q=[(i-2.5)*.354,0,0];
+    lantern(m,q,.782,true,k.lacquer);
+    m.oval(shift(q,0,.183,.113),[.076,.103,.037],'ffe88f',GLOW,7,4);
+   }
+  },hall);
+  updates.push((time,s,v,still,clip)=>{
+   const raised=smooth(j,j+1,reading(s,clip,still));
+   lights.visible=raised>.001;
+   lights.scale.y=raised;
+  });
+ }
+ readingDesk(ctx);
  for(const s of both){
-  const q=[s*5.64,0,-3.937];
-  landmark('Chancery of petitions',q,1.916,1.807,3.852,t=>{
-   pier(t,r,k,zero,1.946,1.93,1.17);
-   shrine(t,r,k,[0,1.158,0],.886,russet,false);
+  const q=[s*5.702,0,-4.117],level=board.cell(s<0?'C2':'K2').y-.156;
+  landmark('Chancery of petitions',q,1.986,1.947,level+3.144,t=>{
+   pier(t,r,k,zero,1.946,1.93,level);
+   shrine(t,r,k,[0,level,0],.886,russet,false);
+   for(let i=0;i<2;i++)strut(t,[s*(i-.5)*.57,.043,.951],[s*(i-.5)*.57,level,.951],.036,brass);
   });
   lamp(ctx,[s*5.816,0,.738],.949);
   lamp(ctx,[s*2.365,0,4.211],.844);
@@ -146,42 +199,124 @@ function pigeon(m,p,yaw,scale){
   }
  });
 }
+// The bird is free of the two loft transforms. Its flight follows the
+// carrier across the bank, even during a handoff or a reversed move.
+function flight(ctx,west,east){
+ const {make,updates,board}=ctx;
+ const bird=make('Courier pigeon',west.p,m=>{
+  pigeon(m,zero,0,1.29);
+  for(const s of both)for(let i=0;i<3;i++)
+   m.tri([0,.021,-.141],[s*i*.049,-.04,-.361],[s*(i+1)*.047,-.031,-.34],i%2?ivory:'a5b5c1',CLOTH);
+  m.ring([0,.124,.097],.068,.089,'176463',GLAZE,12);
+ });
+ const wings=both.map(s=>make('Pinions',[s*.053,.046,0],m=>{
+  const root=[0,.011,.101],tip=[s*.556,.063,-.107],wrist=[s*.223,.16,.108];
+  m.tri(root,wrist,tip,ivory,CLOTH);
+  for(let i=0;i<10;i++){
+   const a=lerp(root,tip,i/10),b=lerp(root,tip,(i+1)/10);
+   const end=shift(a,s*(.081+i*.004),-.087,-.26+.011*i);
+   const ridge=shift(lerp(a,end,.627),s*.031,.021);
+   m.tri(a,ridge,end,ivory,CLOTH);
+   m.tri(b,ridge,end,'9cadbf',CLOTH);
+   m.tri(a,b,ridge,i%3?'e5e1cd':'bbbac2',CLOTH);
+  }
+ },bird));
+ const x=id=>board.cell(id)?.x??0;
+ const westX=x(west.tile),width=x(east.tile)-westX;
+ updates.push((t,state,view,still,clip)=>{
+  const e=clip?.event,bells=state.bells??state.done??[];
+  const amount=tile=>e?.order==='beacon'&&e.to===tile?
+   (still?1:smooth(.09,.896,clip.progress)):+bells.includes(tile);
+  const flying=amount(west.tile),arrived=amount(east.tile);
+  const carrier=state.units?.find(u=>u.id===state.carrier);
+  let at=x(carrier?.at);
+  if(!still&&e&&(e.order==='relay'||e.kind==='move'&&e.actor===state.carrier))
+   at=x(e.from)+(x(e.to)-x(e.from))*smooth(.06,.92,clip.progress);
+  if(e?.order==='beacon')at=x(e.to);
+  const u=(.249+.494*smooth(0,width,at-westX)+.049*sin(t*1.12))*flying;
+  const phase=u+(1-u)*arrived;
+  const fly=sin(PI*phase),flap=sin(t*14.1);
+  bird.visible=phase<.01?west.tower.visible:phase>.99?east.tower.visible:
+   cos(view.yaw)>.02&&(west.tower.visible||east.tower.visible);
+  bird.position.set(...lerp(west.p,east.p,phase));
+  bird.position.y+=fly*(1.217+.136*sin(t*3.89));
+  bird.position.z+=fly*(.584+.223*cos(t*1.12));
+  bird.rotation.set(.114*fly*flap,1.474*fly+.212*sin(t*1.672),.142*fly*cos(t*1.18));
+  wings.forEach((w,i)=>{
+   w.rotation.z=both[i]*(-.486+fly*(.687+.806*flap));
+   w.scale.x=.168+.928*fly;
+  });
+ });
+}
+
+function eaves(ctx,p,h,tiles){
+ const {landmark,r,k}=ctx;
+ landmark('Eaves',p,2.465,2.096,h+1.111,m=>{
+  pier(m,r,k,zero,1.912,1.597,h);
+  ridge(m,r,[0,h,0],2.326,1.918,.573,tiles,false);
+  if(h>1.27){
+   for(const s of both)aperture(m,r,[s*.427,h-1.229,.738],.414,.818);
+   arcade(m,r,[0,h-1.367,.953],1.934,.378,7);
+   m.box([0,h-1.376,.896],[2.04,.113,.408],ivory);
+   m.box([0,h-.173,.786],[1.983,.109,.197],k.lacquer,GLAZE);
+   for(let i=0;i<9;i++)m.box([(i-4)*.207,h-.26,.818],[.092,.134,.125],gold,METAL);
+  }
+  if(h>2.42){
+   const a=[.674,h+.264,-.517];
+   m.box(a,[.321,1.236,.31],k.stone[2]);
+   m.box(shift(a,0,.601),[.415,.083,.403],gold,METAL);
+   pigeon(m,shift(a,0,.765),-.377,.817);
+  }
+ });
+}
+
 export function courier(ctx){
- const {r,k,landmark,updates,mechanism,make,board}=ctx;
+ const {r,k,landmark,mechanism,make,board}=ctx,lofts=[];
  for(const s of both){
-  const tile=board.goals[s<0?0:1],level=board.cell(tile).y;
-  const q=s<0?[-4.32,0,-3.973]:[4.466,0,-4.944];
-  const tower=landmark('Dovecote · '+tile,q,2.253,1.766,level+2.971,m=>{
+  const tile=board.goals[s<0?0:1];
+  const level=board.cell(s<0?'B2':'K1').y+.018;
+  const q=s<0?[-4.287,0,-4.122]:[4.454,0,-5.126];
+  const tower=landmark('Dovecote · '+tile,q,2.422,2.116,level+2.885,m=>{
    pier(m,r,k,zero,2.273,1.806,level);
-   m.box([0,level+.82,0],[1.673,1.644,1.323],ivory);
+   m.box([0,level+.79,0],[1.673,1.582,1.323],ivory);
    for(const n of both){
-    strut(m,[n*.801,level,.651],[n*.801,level+1.661,.651],.086,brass,WOOD);
-    m.box([0,level+.831+n*.389,.72],[1.692,.061,.31],oak[0],WOOD);
+    strut(m,[n*.801,level,.651],[n*.801,level+1.61,.651],.077,brass,WOOD);
+    m.box([0,level+.619+n*.348,.756],[1.819,.062,.402],k.lacquer,GLAZE);
+    m.box([0,level+.624+n*.348,.947],[1.839,.036,.038],gilt,METAL);
+    stamp(m,[n*.837,level+.152,0],n*PI/2,1,b=>{
+     aperture(b,r,zero,.617,1.126,'ffda65',k.stone);
+    });
    }
    for(let i=-1;i<=1;i++)for(let j=0;j<2;j++){
-    const p=[i*.433,level+.461+j*.759,.681];
-    aperture(m,r,p,.279,.389,ink,k.stone);
-    if(r()<.69)pigeon(m,shift(p,0,.111,.174),r(-.83,.83),.78);
+    const p=[i*.487,level+.291+j*.692,.667];
+    aperture(m,r,p,.326,.463,ink,k.stone);
+    if((i!==0||j)&&r()<.81)pigeon(m,shift(p,0,.123,.191),r(-.83,.83),.824);
    }
-   ridge(m,r,[0,level+1.676,0],2.224,1.733,.579,russet,false);
-   cupola(m,r,[0,level+2.208,0],.331,jade);
+   for(let i=-3;i<=3;i++)m.box([i*.243,level+1.508,.683],[.121,.091,.103],brass,METAL);
+   ridge(m,r,[0,level+1.598,0],2.224,1.733,.511,s<0?russet:jade,false);
+   cupola(m,r,[0,level+2.056,0],.401,s<0?jade:russet);
+   for(let i=0;i<4;i++)strut(m,[(i-1.5)*.5,.083,.826],[(i-1.5)*.5,level-.161,.826],.036,oak[0],WOOD,5);
   });
-  const bird=make('Courier pigeon',[0,level+.3,.961],m=>pigeon(m,zero,.44,1.163),tower);
-  updates.push(time=>bird.rotation.y=sin(time*1.852)*.163);
-  mechanism(tile,(k,t)=>bird.position.y=level+.272+k*(.872+sin(t*1.9)*.084));
-  const p=board.point(tile);
-  const packet=make('Sealed packet',shift(p,.257,.027,-.228),m=>{
+  lofts.push({tile,tower,p:shift(q,0,level+.458,.933)});
+  const flag=make('Dispatch flag · '+tile,[s*.819,level+1.784,.03],b=>{
+   strut(b,zero,[0,.784,0],.021,gold);
+   b.quad([0,.751,0],[s*.511,.817,.048],[s*.468,.438,.128],[0,.416,0],'ac1f11',BROCADE);
+   star(b,[s*.244,.624,.101],.127,gilt,6);
+  },tower);
+  mechanism(tile,a=>flag.scale.y=.148+.852*a);
+  const packet=make('Sealed packet',shift(board.point(tile),.257,.027,-.228),m=>{
    m.box(zero,[.317,.051,.218],ivory,CLOTH);
    m.box([0,.029,0],[.033,.007,.219],'88291a',CLOTH);
    m.ring([0,.034,0],0,.045,'c93419',GLAZE,8);
   });
-  mechanism(tile,k=>packet.visible=s<0?k<.51:k>.51);
+  mechanism(tile,a=>packet.visible=s<0?a<.51:a>.51);
  }
- const roofs=[[-1.206,0,-5.26,2.629],[1.389,0,-6.138,3.511],[-6.884,0,-.294,1.607],[6.565,0,.26,1.862],
-  [3.977,0,4.695,.583],[-2.903,0,4.349,.61]];
- for(const [x,y,z,h] of roofs)landmark('Eaves',[x,y,z],2.148,1.721,h+.72,m=>{
-  pier(m,r,k,zero,1.912,1.464,h);
-  ridge(m,r,[0,h,0],2.326,1.918,.593,r.pick([jade,russet,marine]),false);
-  if(h>1.9)for(const s of both)aperture(m,r,[s*.417,h-1.129,.712],.363,.751);
- });
+ flight(ctx,...lofts);
+ const west=board.cell('B2').y,east=board.cell('K1').y;
+ eaves(ctx,[-1.297,0,-5.241],west+.086,jade);
+ eaves(ctx,[1.227,0,-5.722],east+.417,russet);
+ eaves(ctx,[-6.884,0,-.294],1.607,marine);
+ eaves(ctx,[7.083,0,.26],1.862,jade);
+ eaves(ctx,[3.977,0,4.695],.629,russet);
+ eaves(ctx,[-4.277,0,5.916],.401,marine);
 }

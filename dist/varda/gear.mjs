@@ -8,7 +8,8 @@ export {headshot} from './town-faces.mjs';
 
 export const marks={
  torch:'lantern',marshal:'hook',regent:'crown','job-regent':'crown',writ:'quill',
- valor:'strike',raiment:'armor',harvest:'sickle',deluge:'vesna',edict:'vesper',rainshield:'mirror',keylance:'lance'
+ valor:'strike',raiment:'armor',harvest:'sickle',deluge:'vesna',edict:'vesper',rainshield:'mirror',keylance:'lance',
+ fenhide:'armor',ringguard:'reliquary',hornblade:'sabre',watchblade:'sword',watchshield:'guard'
 };
 const art=(id,label,uses,description)=>({id,label,cost:3,range:0,group:'art',uses,description});
 export const calls=[
@@ -26,13 +27,32 @@ const regent={
   {id:'raiment',name:'Coronation Robe',type:'trait',cost:28,description:'Begin battle with 3 more HP and raise maximum HP by 3.'}
  ]
 };
+// One catalogue supplies both the workshop and the equipment list. A stolen
+// weapon or shield stays in the stash while worn, until the smith uses it.
+export const labels={hide:'Beast hide',horn:'Ram horn',blade:'Watch sword',shield:'Guard shield'};
+export const recipes=[
+ {id:'fenhide',slot:'shield',name:'Houndskin Mantle',needs:{hide:1},cost:12,
+  description:'Begin battle with 4 extra HP. Poison cannot harm you.'},
+ {id:'ringguard',slot:'shield',name:'Gilded Buckler',needs:{hide:1,shield:1},cost:20,
+  description:'Begin battle warded. Take 3 less damage from ranged attacks.'},
+ {id:'hornblade',slot:'weapon',name:'Rainfang',needs:{horn:1,blade:1},cost:24,
+  description:'Strike reaches 1 tile farther and deals 3 extra damage.'}
+];
+export const workshopGear=[
+ ...recipes.map(r=>({...r,drop:'workshop',requirement:'Craft at The Gilt Hide'})),
+ {id:'watchblade',slot:'weapon',name:labels.blade,material:'blade',drop:'spoils',
+  requirement:'Steal a Watch sword and win the battle',description:'Strike deals 2 extra damage.'},
+ {id:'watchshield',slot:'shield',name:labels.shield,material:'shield',drop:'spoils',
+  requirement:'Steal a Guard shield and win the battle',description:'Take 1 less damage from direct attacks.'}
+];
 export const capitalGear=[
  {id:'edict',name:'Writ of Bronze',slot:'weapon',drop:'courier',requirement:'Complete The Last Delivery',
   description:'Strike deals 3 extra damage.'},
  {id:'rainshield',name:'Rain Glass',slot:'shield',drop:'salvage',requirement:'Complete The Salvage Bell',
   description:'Take 2 less damage from attacks.'},
  {id:'keylance',name:'Veyra’s Lance',slot:'weapon',drop:'lastkey',requirement:'Defeat Veyra in The Last Key',
-  description:'Strike reaches 2 tiles and deals 2 extra damage.'}
+  description:'Strike reaches 2 tiles and deals 2 extra damage.'},
+ ...workshopGear
 ];
 export const allGear=[...old.allGear,...capitalGear];
 export const jobs=[...old.jobs,regent];
@@ -71,6 +91,7 @@ const victories=chapters.map(c=>c.id);
 const unique=(values,ok)=>Array.isArray(values)?[...new Set(values.filter(ok))]:[];
 const points=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 const plus=(a,b)=>Math.min(Number.MAX_SAFE_INTEGER,a+b);
+const materials=source=>Object.fromEntries(Object.keys(labels).map(k=>[k,points(profileField(source,k))]));
 const extended=id=>locals.some(c=>c.id===id);
 const member=id=>candidates.find(c=>c.id===id);
 export const unlocked=(p,id)=>id==='regent'?p.varda.includes('cistern'):old.unlocked(p,id);
@@ -78,6 +99,8 @@ export const totalJP=p=>plus(old.totalJP(p),unlocked(p,'regent')?p.xp.regent:0);
 export function available(p,id){
  const i=item(id);
  if(!i)return false;
+ if(i.material)return points(profileField(p.materials,i.material))>0;
+ if(i.drop==='workshop')return Array.isArray(p.crafted)&&p.crafted.includes(id);
  if(i.drop)return capitalGear.includes(i)?p.varda.includes(i.drop):old.available(p,id);
  return totalJP(p)>=i.threshold;
 }
@@ -105,6 +128,8 @@ export function restoreCompany(raw,wins=[]){
  const source=profileField(raw,'profile')??raw;
  const p=old.restoreProfile(source),field=k=>profileField(source,k);
  p.varda=unique(wins,id=>victories.includes(id));
+ p.materials=materials(field('materials'));
+ p.crafted=unique(field('crafted'),id=>recipes.some(r=>r.id===id));
  p.roster=unique(field('roster'),member);
  p.party=unique(field('party'),id=>p.roster.includes(id)).slice(0,2);
  const open=unlocked(p,'regent');
@@ -125,9 +150,9 @@ export function restoreCompany(raw,wins=[]){
 export function purseFor(id,repeat){
  return id==='lastkey'?(repeat?48:80):id==='toll'?(repeat?44:88):(repeat?24:36);
 }
-export function rewardCompany(p,id,result,jobId,earnedJP){
+export function rewardCompany(p,id,result,jobId,earnedJP,loot={}){
  const win=result==='win';
- const rewards={jp:0,silver:0,items:[],jobs:[],summons:[],job:job(jobId)?.name||''};
+ const rewards={jp:0,silver:0,loot:{...materials(),silver:0},items:[],jobs:[],summons:[],job:job(jobId)?.name||''};
  if(!victories.includes(id)||!win&&result!=='loss'||!unlocked(p,jobId))return {profile:p,rewards};
  const amount=plus(points(earnedJP),win?16:4);
  rewards.jp=Math.min(Number.MAX_SAFE_INTEGER-p.xp[jobId],amount);
@@ -135,11 +160,21 @@ export function rewardCompany(p,id,result,jobId,earnedJP){
  const profile={...p,jp:add(p.jp),xp:add(p.xp)};
  if(win){
   const repeat=p.varda.includes(id);
-  profile.silver=plus(p.silver,purseFor(id,repeat));
+  const purse=plus(p.silver,purseFor(id,repeat));
+  profile.silver=plus(purse,points(profileField(loot,'silver')));
+  rewards.loot.silver=profile.silver-purse;
   rewards.silver=profile.silver-p.silver;
+  const haul=materials(loot);
+  profile.materials=materials(p.materials);
+  for(const [key,amount] of Object.entries(haul)){
+   const held=profile.materials[key];
+   profile.materials[key]=plus(held,amount);
+   rewards.loot[key]=profile.materials[key]-held;
+  }
   if(!repeat)profile.varda=[...p.varda,id];
  }
- rewards.items=allGear.filter(g=>!available(p,g.id)&&available(profile,g.id)).map(g=>g.name);
+ // The victory sheet already lists captured equipment in its haul.
+ rewards.items=allGear.filter(g=>!g.material&&!available(p,g.id)&&available(profile,g.id)).map(g=>g.name);
  rewards.jobs=jobs.filter(j=>!unlocked(p,j.id)&&unlocked(profile,j.id)).map(j=>j.name);
  const before=summons(p);
  rewards.summons=summons(profile).filter(id=>!before.includes(id)).map(id=>calls.find(a=>a.id===id).label);

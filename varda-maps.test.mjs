@@ -83,7 +83,8 @@ test('Varda builds reversible timber spans and keeps distant fixtures readable a
   const initial={bells:[],broken:[]};
   court.update(1,initial,view,false);
   for(const at of map.goals){
-   const name=(id==='hospice'?'Infirmary':'Arch')+' · '+at;
+   const name=id==='toll'?'Penny Gate':(id==='hospice'?'Infirmary':'Arch')+' · '+at;
+   if(id==='toll')assert.ok(art.solids.getObjectByName('Spillway wheel · '+at)?.visible);
    assert.ok(art.solids.getObjectByName(name)?.visible,name);
   }
   let triangles=0;

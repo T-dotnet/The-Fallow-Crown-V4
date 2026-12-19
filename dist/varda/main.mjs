@@ -1,11 +1,14 @@
+import {entry} from './loading.mjs';
 import {openCampaign} from './save.mjs';
 
 export const ctx=openCampaign(location.search);
 const page=ctx.screen,root=document.getElementById('folio'),load=document.getElementById('load');
 const combat=page==='battle',capture=new URLSearchParams(location.search).has('capture');
+ctx.loader=entry(load,ctx);
 document.body.dataset.version=ctx.edition;
-document.body.dataset.page=page;
-document.title=(page==='atlas'?'A Queen for an Hour':ctx.chapter.title)+' · The Fallow Crown';
+document.body.dataset.page=page==='atlas'?'map':page;
+const town=['town','market','jobs','tavern','contracts','workshop'].includes(page);
+if(!town)document.title=(page==='atlas'?'A Queen for an Hour':ctx.chapter.title)+' · The Fallow Crown';
 function stylesheet(id){
  return new Promise((resolve,reject)=>{
   const link=document.createElement('link');
@@ -30,14 +33,22 @@ async function boot(){
    history.replaceState(history.state,'',url);
   }
   document.documentElement.dataset.encounter='varda';
-  load.querySelector('h1').textContent=ctx.chapter.title;
+  document.documentElement.dataset.terrain=String(!capture&&ctx.record?ctx.record.terrain:2);
   root.replaceWith(document.querySelector('#field').content.cloneNode(true));
   await stylesheet('hud');
+  ctx.loader.step('hud');
   await import('../v2/main.mjs');
   return;
  }
- const id=['save','load'].includes(page)?'records':['town','market','jobs','tavern','contracts'].includes(page)?'town':'book';
- const [{mount}]=await Promise.all([import('./'+id+'.mjs'),stylesheet(id)]);
+ if(page==='atlas'){
+  document.body.classList.add('illuminated');
+  root.setAttribute('aria-label','Campaign map');
+  root.insertAdjacentHTML('beforebegin','<div id="world" aria-hidden="true"></div><div id="veil"></div>');
+ }
+ const id=page==='atlas'?'atlas':['save','load'].includes(page)?'records':town?'town':'book';
+ const styles=page==='atlas'?['../shrine/ledger','../v2/map/map',id]:[id];
+ if(page==='opening'||page==='closing')styles.push('../shrine/cinema');
+ const [{mount}]=await Promise.all([import('./'+id+'.mjs'),...styles.map(stylesheet)]);
  await mount(root,ctx);
  root.removeAttribute('aria-busy');
  load.hidden=true;
@@ -48,10 +59,5 @@ async function boot(){
 }
 boot().catch(error=>{
  console.error(error);
- load.hidden=false;
- load.querySelector('span').textContent='Varda could not load. Check your connection and try again.';
- const retry=document.createElement('button'),back=document.createElement('a');
- retry.textContent='Try again';retry.onclick=()=>location.reload();
- back.textContent=combat?'Act III atlas':'Main menu';back.href=combat?ctx.link('atlas'):ctx.menu;
- load.querySelector('.crossing').append(document.createElement('br'),retry,back);
+ ctx.loader.fail('Varda could not load. Check your connection and try again.');
 });

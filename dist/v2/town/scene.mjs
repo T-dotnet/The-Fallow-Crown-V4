@@ -1,5 +1,8 @@
+import {campaignArt} from '../../shrine/campaign-art.mjs';
 // The illustrated plate doubles as the backdrop while the relief loads.
-// Neither the V1 ledger nor its storage layer is imported here.
+// View preferences belong to this edition, independent of the campaign.
+import {viewSettings} from '../preferences.mjs';
+const prefs=viewSettings();
 const canvas=document.querySelector('#realm'),body=document.body;
 const painting=document.querySelector('#quay img');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -19,7 +22,7 @@ function fallback(){
  body.dataset.ready='true';
 }
 canvas.addEventListener('webglcontextlost',fallback);
-reduced.addEventListener('change',()=>world?.settings({quality:'auto',reduce:reduced.matches}));
+reduced.addEventListener('change',()=>world?.settings({reduce:prefs.reduce}));
 
 // The renderer projects two signs onto the shops. At the limits of a pan
 // both signs can reach the same screen edge. Keep both within tap range.
@@ -41,7 +44,9 @@ export async function showVillage(screen,north){
  if(currentNorth!==north){
   currentNorth=north;
   body.dataset.view='paint';
-  painting.src='/shrine/art/diary/'+(north?'loafbridge':'reedmarket')+'.webp';
+  body.dataset.village=north?'loafbridge':'reedmarket';
+  painting.decoding='async';
+  painting.src=campaignArt(body.dataset.village);
   body.style.setProperty('--plate','url("'+painting.src+'")');
  }
  try{
@@ -49,7 +54,7 @@ export async function showVillage(screen,north){
    world?.screen('');
    active='';body.dataset.view='paint';
   }else{
-   engine??=import('../../shrine/world.mjs').then(m=>m.makeWorld(canvas,reduced.matches));
+   engine??=import('../../shrine/world.mjs').then(m=>m.makeWorld(canvas,prefs.reduce,prefs.quality));
    world=await engine;
    await document.fonts.ready;
    if(turn!==sequence||failed)return;

@@ -90,12 +90,13 @@ export async function makeStage(canvas,progress=()=>{}){
   }
   const ratio=width/height;
   const normal=tacticalView(vm);
+  const lens={auto:play?.auto??vm.auto,fast:play?.fast??vm.fast};
   view=override||(fitting?portraitView(width,height,vm.dock,vm.closeZoom,vm.lift):bell&&inspect&&s.foes.some(u=>u.id===inspect)?camera.reliquary(giant,inspect,ratio,vm.orbit,vm.closeZoom,vm.lift):
      inspect?inspection(poses[inspect],inspect,ratio,vm.orbit,vm.closeZoom,vm.lift):
-     e?.kind==='vesna'&&vm.cinema&&!reduce?vesna.camera(s,e,t,ratio,poses,normal):
-     e?.kind==='sanctuary'&&e.actor==='guard'&&vm.cinema&&!reduce?oath.camera(s,e,t,ratio,poses,normal):
-     bell?camera.bellScene(giant,normal,s,e,poses,t,ratio,+!!(vm.cinema&&!reduce),hold):
-     cinematic(normal,s,e,poses,t,ratio,+!!(vm.cinema&&!reduce),hold));
+     e?.kind==='vesna'&&vm.cinema&&!reduce&&!lens.auto?vesna.camera(s,e,t,ratio,poses,normal):
+     e?.kind==='sanctuary'&&e.actor==='guard'&&vm.cinema&&!reduce&&!lens.auto?oath.camera(s,e,t,ratio,poses,normal):
+     bell?camera.bellScene(giant,normal,s,e,poses,t,ratio,+!!(vm.cinema&&!reduce),hold,lens):
+     cinematic(normal,s,e,poses,t,ratio,+!!(vm.cinema&&!reduce),hold,lens));
   const {span,look,yaw,pitch}=view;
   const {toward}=axes(yaw,pitch);
   const close=span<5.24;

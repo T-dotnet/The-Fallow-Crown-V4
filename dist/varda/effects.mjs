@@ -5,6 +5,7 @@ import {flight,ribbon,sparks,grain} from '../v2/effects-trails.mjs';
 import {command,ridingCamera} from './effects-veyra.mjs';
 import {turnHour} from './effects-hour.mjs';
 import {prism,spill,relay} from './effects-court.mjs';
+import {gathering,trophies} from './effects-spoils.mjs';
 
 const violet=[.62,.097,1],ink=[.101,.224,.54];
 function signal(f,e,t,sea,actor){
@@ -87,14 +88,14 @@ export async function directEffects(art,units,board,state){
   'deluge' in uses?import('./effects-crown.mjs'):null
  ]);
  const performances={harvest:mill?.harvest(art,board,units),deluge:rain?.deluge(art,board,units)};
- const f=paintBox(art);
+ const f=paintBox(art),loot=trophies(art,units);
  f.ink.mesh.name='Varda · enamels';f.light.mesh.name='Varda · fire and water';
  function camera(s,e,t,ratio,wide){
   if(e.order==='charge'||e.order==='decree')return ridingCamera(board,e,t,ratio,wide);
   return performances[e.order]?.camera(s,e,t,ratio,wide)??wide;
  }
  function update(s,e,t,time,reduce,view){
-  f.begin(view);
+  f.begin(view);loot.reset();
   const sea=art.u.sea.value;
   for(const [order,show] of Object.entries(performances)){
    if(!show)continue;
@@ -106,16 +107,22 @@ export async function directEffects(art,units,board,state){
   if(!reduce){
    lamplight(f,units.torch,s,e,time);
    if(e?.order==='hour')turnHour(f,s,e,t,sea);
-   if(e?.order==='prism')prism(f,board,e,t,sea);
+   if(gathering(e))loot.animate(f,e,t,sea);
+   else if(e?.order==='prism')prism(f,board,e,t,sea);
    else if(e?.order==='spill')spill(f,board,e,t,sea);
    else if(e?.order==='relay')relay(f,units,e,t,sea);
    else if(e?.kind==='ring')signal(f,e,t,sea,units[e.actor]);
    if(e?.order==='writ')edicts(f,units,e,t,sea);
    if(e&&['burn','volley','cleave'].includes(e.kind))hazard(f,e,t,sea,s);
-   if(e?.kind==='strike'&&e.actor==='mara'&&board.dist(e.from,e.to)===2&&units.mara.sword.name==='Veyra’s Lance'){
+   if(e?.kind==='strike'&&e.actor==='mara'&&board.dist(e.from,e.to)===2&&['Veyra’s Lance','Rainfang'].includes(units.mara.sword.name)){
     const a=pulse(t,.316,.433,.49,.677),start=place(units.mara.sword,[0,.836,0]);
     const end=lift(ground(e.to,sea),.882);
-    ribbon(f,v=>flight(start,end,v,.062),foil,a,.039,12,0,smooth(.31,impact,t));
+    const lead=smooth(.31,impact,t);
+    if(units.mara.sword.name==='Rainfang'){
+     const wave=v=>lift(flight(start,end,v,.071),.091*sin(PI*v)*sin(v*TAU*1.62-t*8));
+     ribbon(f,wave,mint,a,.056,19,0,lead,foil);
+     ribbon(f,v=>lift(wave(v),.049*sin(PI*v)),foil,.89*a,.013,19,0,lead);
+    }else ribbon(f,v=>flight(start,end,v,.062),foil,a,.039,12,0,lead);
    }
   }
   f.finish();

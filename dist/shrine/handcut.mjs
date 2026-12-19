@@ -5,8 +5,23 @@ import {rng,cos,sin,PI} from './forge.mjs';
 
 export const engravingSize=1024;
 export const compactSize=256;
+export const mobileSize=512;
+export const largeSize=2048;
+
+// All boards share one packed texture. Increase the detail in the drawing
+// itself instead of scaling the old marks, and never allocate the large
+// plate on a phone. Auto drops the extra samples before it drops resolution.
+export function engravingPlate({x,y,px,mode,detailed},coarse,limit,detail){
+ if(!detailed||detail<=0||mode==='low'||mode==='balanced')return 0;
+ if(coarse){
+  if(mode==='auto'&&(detail<.285||px<1.49))return 0;
+  return mode==='high'&&limit>=mobileSize?mobileSize:compactSize;
+ }
+ if(limit>=largeSize&&x*y>=2800000)return largeSize;
+ return limit>=engravingSize?engravingSize:limit>=mobileSize?mobileSize:compactSize;
+}
 export function engrave(n=engravingSize){
- if(n!==compactSize&&n!==engravingSize)throw new RangeError('Unknown engraving size');
+ if(![compactSize,mobileSize,engravingSize,largeSize].includes(n))throw new RangeError('Unknown engraving size');
  const scale=n/engravingSize;
  const mask=n-1,plate=new Uint8ClampedArray(n*n*4).fill(128),r=rng(619270);
  const put=(x,y,ch,amount)=>{
@@ -72,6 +87,18 @@ export function engrave(n=engravingSize){
   gouge(ch,x,y,a,len,width,ink,r(-1.18,2.08));
   gouge(ch,x+.28*len*scale*cos(a)-5*sin(a),y+.28*len*scale*sin(a)+5*cos(a),a+.041,
    len*.63,width*.55,ink*.79,-.71);
+ }
+ // The large drawing has room for short groups of stippled quartz and
+ // the return stroke on the other edge of a wire. Avoid changing the
+ // frequency of the larger marks as the panel expands.
+ if(n===largeSize)for(let i=0;i<2900;i++){
+  const x=r(0,n),y=r(0,n),type=r.pick([0,1,2,3]);
+  const theta=type===2?PI*.5+r(-.021,.021):r(-.72,.197);
+  const count=r(2,6),pitch=r(2.3,4.8);
+  for(let j=0;j<count;j++){
+   const s=j*pitch,a=x-s*sin(theta),b=y+s*cos(theta);
+   gouge(type,a+r(-4,4),b,theta,r(1.8,7),r(.7,1.32),r(26,86),r(-.4,.4));
+  }
  }
  return new Uint8Array(plate.buffer);
 }

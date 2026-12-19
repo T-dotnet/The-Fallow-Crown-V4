@@ -5,7 +5,12 @@ const unit=(s,id)=>s.units.find(u=>u.id===id);
 const party=s=>s.units.filter(u=>u.hp&&u.side==='hero');
 const free=new Set(['undo','select','end','tonic','salt','balm','hour']);
 const quick=new Set(['move','jump','lantern','repair','beacon','channel','relay']);
-const price=(id,u)=>free.has(id)?0:id==='guard'?u.ap:quick.has(id)?1:2;
+function price(s,id,u){
+ if(free.has(id))return 0;
+ if(id==='guard')return u.ap;
+ if(s.loot&&id==='skin')return 1;
+ return quick.has(id)?1:2;
+}
 const reject=(state,reason)=>({ok:false,state,summary:reason,reason,events:[]});
 const accept=(state,events,summary)=>({ok:true,state,summary,reason:'',events});
 const maxAP=3;
@@ -81,22 +86,22 @@ export function initiative(rules){
   turns.advance(s,events,true);
   if(!s.result)begin(s);
  }
- const why=(u,id)=>id==='lantern'&&u.usedLight?'Already lit this turn.':
-  price(id,u)>u.ap?'Needs '+price(id,u)+' AP.':'';
+ const why=(s,u,id)=>id==='lantern'&&u.usedLight?'Already lit this turn.':
+  price(s,id,u)>u.ap?'Needs '+price(s,id,u)+' AP.':'';
  function options(s,who=s.active){
   const list=rules.options(s,who);
   if(!s.timeline)return list;
   const u=unit(s,who);
   return list.map(o=>{
-   const reason=why(u,o.id)||o.reason;
+   const reason=why(s,u,o.id)||o.reason;
    const description=o.id==='end'?'Pass remaining AP and let the next unit act.':o.description;
-   return {...o,ap:price(o.id,u),description,reason,enabled:o.enabled&&!reason};
+   return {...o,ap:price(s,o.id,u),description,reason,enabled:o.enabled&&!reason};
   });
  }
  function targets(s,id){
   if(!s.timeline)return rules.targets(s,id);
   const u=unit(s,s.active);
-  if(s.result||why(u,id))return [];
+  if(s.result||why(s,u,id))return [];
   if(id==='select')return [u.at];
   return rules.targets(s,id);
  }
@@ -114,12 +119,12 @@ export function initiative(rules){
   }
   if(id==='undo'&&state.undo)return accept(structuredClone(state.undo),[],'Move undone');
   if(id==='end')return pass(state,false);
-  const reason=why(actor,id);
+  const reason=why(state,actor,id);
   if(reason)return reject(state,reason);
   const out=rules.apply(state,id,to);
   if(!out.ok)return out;
   const s=out.state,u=unit(s,state.active);
-  u.ap-=price(id,actor);
+  u.ap-=price(state,id,actor);
   if(id==='lantern')u.usedLight=true;
   if(s.result){s.timeline=[];return out}
   // The underlying resolver also serves the legacy one-action format.

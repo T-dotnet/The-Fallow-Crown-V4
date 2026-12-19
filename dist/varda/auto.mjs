@@ -12,7 +12,7 @@ export function autoOrder(s,rules,board){
  if(!s.timeline&&s.units.every(u=>u.side!=='hero'||!u.hp||u.moved&&u.acted))return {id:'end'};
  // Leave the hourglass for a human decision, just like consumables.
  const plan={...rules,objectiveTiles:q=>rules.aiGoals(q).map(g=>g.at),
-  options:(...args)=>rules.options(...args).filter(o=>o.id!=='hour'&&o.id!=='relay')};
+  options:(...args)=>rules.options(...args).filter(o=>!['hour','relay','steal','sunder','skin'].includes(o.id))};
  const order=choose(s,plan,{...board,bells:[]});
  if(!order||['move','jump','beacon','end','guard','select','repair'].includes(order.id))return order;
  if(!rules.options(s).some(o=>o.id==='guard'&&o.enabled))return order;

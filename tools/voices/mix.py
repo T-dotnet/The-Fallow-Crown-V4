@@ -73,7 +73,9 @@ for film in scripts:
         total+=1
         if tempo>1: print('pace',p['id'],round(tempo,3))
     target=dest / (film['id']+'.mp3')
-    ffmpeg(main,['-c:a','libmp3lame','-q:a','2','-map_metadata','-1','-write_xing','1',str(target)])
+    # Mono 24 kHz dialogue. Keep both acts' original encodes unchanged.
+    quality=['-b:a','48k'] if film['id'].startswith('varda-') else ['-q:a','2']
+    ffmpeg(main,['-c:a','libmp3lame',*quality,'-map_metadata','-1','-write_xing','1',str(target)])
     # Check what actually ships, including the final caption in each film.
     out=np.frombuffer(sp.check_output(base+['-i',str(target)]+pcm+['pipe:1']),'<f4')
     assert abs(len(out)-len(main))<rate*.02 and np.max(np.abs(out)) < .98

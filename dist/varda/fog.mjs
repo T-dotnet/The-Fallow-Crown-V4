@@ -3,18 +3,24 @@
 // victory or a bookmark can open a single window beyond the main road.
 import {iconClouds} from '../shrine/cartography.mjs';
 import {story,contracts} from './story.mjs';
-import {places} from './book-art.mjs';
 
 const width=1672,height=941;
 const road=story.map(c=>c.id);
 export function revealed({wins=[],pending=[],id},currentId=id){
  const next=road.find(key=>!wins.includes(key));
- return road.filter(key=>key===next||key===currentId||wins.includes(key)||pending.includes(key));
+ const known=key=>key===currentId||wins.includes(key)||pending.includes(key);
+ const route=road.filter(key=>key===next||known(key));
+ route.splice(1,0,'town');
+ if(contracts.some(c=>c.id===currentId)){
+  for(const c of contracts)if(known(c.id)||wins.includes(c.requires))route.push(c.id);
+ }
+ return route;
 }
 
 // The negative space follows the roofs, parapets and water. Adjacent cuts
 // overlap, so the gold hem recedes with the storm instead of crossing a road.
 const district={
+ town:'M363 646 Q383 572 447 614 C493 572 552 558 580 585 Q624 544 666 584 C724 583 746 614 710 658 Q753 701 704 722 C729 782 680 816 616 790 Q527 822 489 778 Q390 807 363 764Z',
  feast:'M-10 542 Q21 522 63 550 C124 508 166 557 181 538 Q230 524 256 551 Q298 535 321 558 C377 536 398 559 429 577 Q474 565 497 597 C550 580 593 611 574 663 Q620 689 587 730 Q630 777 585 815 C552 846 631 893 602 955 H-10Z',
  witness:'M-10 -10 H462 Q503 41 474 89 C501 101 529 157 474 179 Q524 199 500 242 Q539 274 505 309 C566 368 511 403 487 405 Q517 427 501 465 Q550 514 512 553 C544 591 568 604 561 644 L-10 650Z',
  dye:'M398 650 C464 585 547 622 600 588 Q634 562 666 588 Q702 564 725 601 C780 575 818 630 856 598 Q904 581 929 609 Q1003 573 1042 603 C1095 557 1147 592 1159 633 Q1228 618 1235 687 C1331 720 1242 783 1290 821 Q1256 857 1306 959 H387Z',
@@ -27,11 +33,12 @@ const district={
  toll:'M859 186 C917 121 963 167 1021 138 Q1088 75 1140 165 C1238 135 1291 227 1229 271 C1273 337 1206 406 1138 404 Q1095 458 1024 410 Q970 435 944 383 Q845 377 892 306 Q809 266 859 186Z'
 };
 let texture;
-function paint(canvas,ids){
+export function paintClouds(canvas,ids){
  // A single, fixed-resolution plate serves all camera positions. The
  // original city remains an independent image, untouched by the mask.
- texture??=iconClouds(1);
  canvas.width=width;canvas.height=height;
+ if(road.every(id=>ids.includes(id)))return;
+ texture??=iconClouds(1);
  const g=canvas.getContext('2d');
  g.drawImage(texture,0,0);
  const windows=ids.map(id=>new Path2D(district[id]));
@@ -42,58 +49,4 @@ function paint(canvas,ids){
  }
  g.globalCompositeOperation='destination-out';
  for(const path of windows)g.fill(path);
-}
-
-// Peel the previous bank away in a widening ring of light. No animation
-// loop runs once the new plate is exposed, or under reduced motion.
-function lift(canvas,ids,next,signal){
- const before=document.createElement('canvas');
- paint(before,ids.filter(id=>id!==next));
- const [x,y]=places[next].point.map((v,i)=>v*(i?height:width)/100);
- const g=canvas.getContext('2d');
- canvas.width=width;canvas.height=height;
- const intro=next==='feast',clock=performance.now(),reach=intro?1000:870;
- let handle,stamp=0;
- function finish(){
-  signal.removeEventListener('abort',finish);
-  cancelAnimationFrame(handle);
-  canvas.remove();
-  canvas.width=before.width=0;
- }
- function frame(now){
-  const t=Math.max(0,(now-clock)/(intro?1120:1570));
-  if(t>=1){finish();return}
-  handle=requestAnimationFrame(frame);
-  if(now-stamp<32&&stamp)return;
-  stamp=now;
-  const r=(intro?145:0)+reach*t*t*(3-2*t),alpha=Math.min(1,5*(1-t));
-  g.globalCompositeOperation='copy';g.globalAlpha=alpha;
-  g.drawImage(before,0,0);
-  g.globalAlpha=1;
-  const rim=g.createRadialGradient(x,y,Math.max(0,r-84),x,y,r+84);
-  rim.addColorStop(0,'#fff');rim.addColorStop(.43,'#ffffffba');rim.addColorStop(1,'#fff0');
-  g.globalCompositeOperation='destination-out';g.fillStyle=rim;g.fillRect(0,0,width,height);
- }
- signal.addEventListener('abort',finish,{once:true});
- frame(clock);
-}
-
-export function illuminate(map,ctx,signal){
- const ids=revealed(ctx),contract=contracts.some(c=>c.id===ctx.id);
- if(contract){
-  for(const c of contracts){
-   if(c.id===ctx.id||ctx.wins.includes(c.requires)||ctx.wins.includes(c.id)||ctx.pending.includes(c.id))ids.push(c.id);
-  }
- }
- const clouds=map.querySelector('.vb-clouds');
- if(clouds)paint(clouds,ids);
- const next=road.find(id=>!ctx.wins.includes(id));
- const active=road.indexOf(next);
- if(contract||!next||ctx.pending.includes(next)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- if(ctx.id!==next&&ctx.id!==road[active-1])return;
- const opening=document.createElement('canvas');
- opening.className='vb-lift';
- opening.setAttribute('aria-hidden','true');
- map.querySelector('.vb-plane').append(opening);
- lift(opening,ids,next,signal);
 }

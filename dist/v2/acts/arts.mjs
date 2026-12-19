@@ -48,6 +48,13 @@ export function reason(s,u,o){
 // drain Focus, inflict venom or push the defender. Hazards bypass wards.
 export function hurt(s,e,u,power,{ranged,dodge=false,shield=false,source=e.kind}={}){
  const attack=ranged!==undefined;
+ // A Varda guard without his shield loses frontal cover. Only a fighter's
+ // direct blow exploits that opening, never the tide or city machinery.
+ if(s.loot&&u.id==='mire'&&(u.shieldState==='broken'||u.shieldState==='stolen')&&
+    e.order!=='prism'&&e.order!=='spill'&&s.units.some(v=>v.id===e.actor&&v.side==='hero')){
+  shield=false;
+  power+=u.shieldState==='broken'?3:2;
+ }
  let force=shield?Math.max(0,power-3):power;
  if(u.loadout){
   const {shield:gear,job}=u.loadout;
@@ -55,8 +62,11 @@ export function hurt(s,e,u,power,{ranged,dodge=false,shield=false,source=e.kind}
   // Baker's Pavise depends on movement itself, not the remaining order.
   const armour=protection({...u,moved:u.travelled,ice:s.ice},attack?(ranged?'arrow':'spear'):source);
   force-=armour;
+  if(s.loot&&gear==='fenhide'&&source==='poison')force=0;
   if(source==='burn'&&trait(u,'fireproof')||source==='lightning'&&trait(u,'grounded'))force=0;
   if(attack){
+   if(s.loot&&gear==='watchshield')force--;
+   if(s.loot&&ranged&&gear==='ringguard')force-=3;
    if(job==='warden')force--;
    if(gear===(ranged?'mirror':'kite'))force-=2;
   }
@@ -72,7 +82,7 @@ export function hurt(s,e,u,power,{ranged,dodge=false,shield=false,source=e.kind}
  return h;
 }
 
-export const immune=u=>trait(u,'purity')||u.loadout?.shield==='comb';
+export const immune=(u,s)=>trait(u,'purity')||u.loadout?.shield==='comb'||!!s?.loot&&u.loadout?.shield==='fenhide';
 export function venom(s,events){
  const sick=party(s).filter(u=>u.poison);
  if(!sick.length)return;

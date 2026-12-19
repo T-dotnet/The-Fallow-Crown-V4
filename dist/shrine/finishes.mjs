@@ -1,8 +1,10 @@
 // Measure the actual drawing buffer, which can differ from the CSS
 // viewport on Retina screens. Back off as Auto reduces resolution.
 export function carvingStrength({x,y,mode,detailed},coarse){
- if(coarse||!detailed||!(mode==='high'||mode==='auto'))return 0;
- return Math.max(0,Math.min(1,(x*y-1920000)/980000));
+ if(!detailed||!(mode==='high'||mode==='auto'))return 0;
+ if(coarse)return mode==='high'?.32:0;
+ const minimum=mode==='high'?.37:0;
+ return Math.max(minimum,Math.min(1,(x*y-1920000)/980000));
 }
 
 // Punched sheet brass, translucent glaze and fabric grain. Coordinates are

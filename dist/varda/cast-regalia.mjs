@@ -4,6 +4,7 @@ import {Forge,TAU,PI,sin,cos,shift,arc,rgb,zero,METAL,STEEL,ENAMEL,GLAZE,GLOW,
  CLOTH,BROCADE,LEATHER,gold,brass,gilt} from '../shrine/forge.mjs';
 import {wearJob} from '../shrine/vesture.mjs';
 import {wearGear} from '../shrine/gear.mjs';
+import {workshop} from './cast-workshop.mjs';
 import {imperialKey} from '../shrine/foreshore-veyra-regalia.mjs';
 import {remake,engrave,direct,drop,bezel,line,sides} from '../v2/glassfen/foes-craft.mjs';
 
@@ -179,6 +180,7 @@ export function dress(actor,art,loadout={}){
   remake(actor.guard,windowPane);
   actor.guard.name='Rain Glass';
  }
+ workshop(actor,weapon,shield);
  fitted.set(actor,key);
  return actor;
 }

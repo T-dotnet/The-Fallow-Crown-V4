@@ -1,7 +1,7 @@
 // The royal bridge, built of limestone under a slate and brass deck.
 // Local +Z faces the viewer on an elevation, +Y faces the sky.
 import {PI,TAU,sin,cos,shift,arc,lerp,zero,blend,tint,METAL,STONE,CLOTH,GLAZE,MOSAIC,gold,gilt,brass} from './forge.mjs';
-import {slab,arch,ray,local,strut,stamp} from './road-craft.mjs';
+import {slab,dressFace,arch,ray,local,strut,stamp} from './road-craft.mjs';
 
 export const both=[-1,1];
 export const chalk=['b2b1ad','cebdac','b4b1b8','e9d8bd','cfc8ba','decfbe'];
@@ -95,8 +95,9 @@ export function stepFlight(m,r,p,w,d,h,n=5,yaw=0,rails=both){
  });
 }
 function pavement(m,r,p,edge,split){
- const c=r.pick(walk);
+ const c=r.pick(walk),head=m.tags.length;
  slab(m,r,p,.993,.993,.133,c,0,split?.138:.051);
+ dressFace(m,head,p);
  for(let j=0;j<13;j++){
   const q=shift(p,r(-.431,.431),.007,r(-.431,.433)),a=r(0,TAU),w=r(.018,.113);
   m.tri(arc(q,a,w),arc(q,a+1.49,w*.21),arc(q,a+3.173,w*.532),j<2?gilt:tint(c,r(.78,1.527)),j<2?METAL:GLAZE);

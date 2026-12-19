@@ -45,9 +45,9 @@ const field=`
  assert.equal(await p.isVisible('#start'),false);
  assert.equal(await p.locator('nav #village,nav #jobs,nav a[href*="/v2/jobs/"],nav a[href*="/v2/town/"]').count(),0);
  await click('#chapters');await p.waitForSelector('.entries [data-id=glassfen]');
- await click('nav [data-section="1"]');await p.waitForSelector('.entries [data-id=scales]');
+ await click('[data-change="1"]');await p.waitForSelector('.entries [data-id=scales]');
  assert.match(await p.locator('#village').innerText(),/Loafbridge/);
- await click('nav [data-section="0"]');await p.waitForSelector('.entries [data-id=glassfen]');
+ await click('[data-change="-1"]');await p.waitForSelector('.entries [data-id=glassfen]');
  assert.match(await p.locator('#village').innerText(),/Reedmarket/);
  await click('#village');
  await click('[data-act=visit][data-val=tavern]');

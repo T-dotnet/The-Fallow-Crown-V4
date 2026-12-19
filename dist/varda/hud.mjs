@@ -1,21 +1,29 @@
-import {metal} from '../shrine/battle-ornaments.mjs';
-import {standard,esc,glyph,life} from './hud-art.mjs';
-import {find,initiative,clock,orders,parts,present,surface} from './hud-orders.mjs';
+import {divider,gildedSun,metal,pennant} from '../shrine/battle-ornaments.mjs';
+import {commandMetal,invokeCommand} from '../v2/command-art.mjs';
+import {esc,glyph,life,portrait} from './hud-art.mjs';
+import {find,hasHide,initiative,clock,orders,parts,present,surface} from './hud-orders.mjs';
+import {fieldArt} from './plunder.mjs';
 import {page} from './hud-pages.mjs';
 
 const mini=(id,title,word='')=>'<button data-do="'+id+'" title="'+title+'" aria-label="'+title+'">'+glyph(id)+word+'</button>';
 const camera=mini('in','Zoom in')+mini('out','Zoom out')+mini('rotate-left','Turn left (Q)')+mini('rotate-right','Turn right (E)')+
  mini('reset','Full field')+mini('focus','Find target')+mini('list','Choose by square (L)')+mini('auto','Auto battle','Auto');
 const level=['Low water','Rising tide','High water'];
+function classicWatch(s){
+ const enemies=s.units.filter(u=>u.side==='enemy'&&present(u));
+ const foes=enemies.map(u=>'<button data-do="details" data-key="'+esc(u.id)+'" aria-label="Inspect '+esc(u.name)+
+  '" title="'+esc(parts([u.name,u.at,u.hp+' HP']))+'">'+portrait(u)+life(u)+'</button>').join('');
+ return '<div class="classic-watch">'+initiative(s)+(foes?divider+foes:'')+'</div>';
+}
 function heading(vm,ctx,rules){
  const s=vm.state;
  const link=(screen,mark,text)=>'<a href="'+esc(ctx.link(screen))+'">'+glyph(mark)+text+'</a>';
  const jp=vm.earned&&!s.result?' · +'+vm.earned+' JP':'';
- return '<div class="chapter"><button data-do="guide" aria-label="How to play">'+standard+'</button>'+
+ return '<div class="chapter"><a class="atlas-mark" href="'+esc(ctx.link('atlas'))+'" aria-label="Open Act III map" title="Open Act III map">'+pennant+'</a>'+
   '<div><h1>'+esc(ctx.chapter.title)+'</h1><p>'+esc(rules.objective(s).replace(/ · Round \d+\/\d+$/,''))+'</p><nav aria-label="Campaign">'+
   link('town','home','Town')+link('jobs','jobs','Jobs'+jp)+link('atlas','quill','Atlas')+'</nav></div></div>'+
-  initiative(s)+'<div class="round"><button data-do="forecast" title="Round forecast (T)" aria-label="Forecast · '+clock(s)+'">'+
-  '<strong>'+clock(s)+'</strong><small>'+level[s.tide]+'</small></button>'+mini('menu','Battle menu')+'</div>';
+  (s.timeline?initiative(s):classicWatch(s))+'<div class="round"><button data-do="forecast" title="Round forecast (T)" aria-label="Forecast · '+clock(s)+'">'+
+  (s.timeline?'':gildedSun)+'<strong>'+clock(s)+'</strong><small>'+level[s.tide]+'</small></button>'+mini('menu','Battle menu')+'</div>';
 }
 
 const offsets=[[0,0],[0,-1],[0,1],[1,0],[-1,0],[1,-1],[-1,-1],[1,1],[-1,1],[0,-2],[0,2],[2,0],[-2,0],[0,-3],[0,3]];
@@ -44,23 +52,25 @@ const impact=h=>h.dodged?'Dodge':h.warded?'Ward':h.heal?'+'+h.heal:h.damage?'−
 const elevation=u=>u.id==='boss'?2.35:u.id==='thorn'?1.08:u.side==='neutral'?1.26:1.46;
 function markers(root,board,rules){
  const pool=new Map();
- let legal=[],sites=[],goal='',attacks=[];
+ let legal=[],sites=[],goal='',attacks=[],hide,canSkin=false;
  function prepare(vm){
   const {state:s,mode}=vm;
   legal=s.result||!mode||mode==='arts'||mode==='bag'?[]:rules.targets(s,mode);
   sites=s.result?[]:[...new Set([...rules.objectiveTiles(s),...s.broken])];
   goal=s.result?'':rules.actionLabel(s);
   attacks=s.result?[]:rules.targets(s,'strike');
+  hide=s.result?null:s.units.find(hasHide);
+  canSkin=!!hide&&rules.targets(s,'skin').includes(hide.at);
  }
- function mark(id,type,at,origin,label,html,point){
+ function mark(id,type,at,origin,label,html,point,action='tile',key=at){
   if(!point)return;
   let el=pool.get(id);
   if(!el){el=document.createElement(at?'button':'span');root.append(el);pool.set(id,el)}
   el.hidden=false;
   el.className=type;
-  if(el.title!==label||el.dataset.key!==at){
+  if(el.title!==label||at&&(el.dataset.key!==key||el.dataset.do!==action)){
    el.title=label;el.innerHTML=html;
-   if(at){el.dataset.do='tile';el.dataset.key=at;el.setAttribute('aria-label',label)}
+   if(at){el.dataset.do=action;el.dataset.key=key;el.setAttribute('aria-label',label)}
   }
   const [x,y]=point,dx=origin[0]-x,dy=origin[1]-y;
   el.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)';
@@ -89,6 +99,22 @@ function markers(root,board,rules){
   const cue=vm.target||vm.cursor;
   const moving=vm.mode==='move'||vm.mode==='jump';
   const compact=box.small;
+  if(fieldArt(vm.mode)){
+   // Address the fallen beast by identity. A hero can stand on the very
+   // same tile and must never be shown as the target of Take hide.
+   for(const at of legal){
+    const skin=vm.mode==='skin';
+    const u=skin?hide:s.units.find(v=>present(v)&&v.side==='enemy'&&v.at===at);
+    if(!u)continue;
+    const origin=project(at,skin ? .12 : elevation(u));
+    const point=labelPoint([origin[0],origin[1]+(skin?21:-19)],box,92,38,taken,avoid);
+    const order=skin?'Take hide':vm.mode==='steal'?'Steal':'Break shield';
+    const label=parts([order,u.name,at]);
+    mark('pluck-'+u.id,'pluck '+(at===cue?'aimed':''),at,origin,label,
+     glyph(vm.mode)+esc(skin?'Hide · '+at:at),point);
+   }
+   return;
+  }
   if(vm.mode==='hour'){
    // Prioritize return squares over ordinary plates. The quill still
    // offers the complete target list in a crowded or zoomed view.
@@ -122,6 +148,13 @@ function markers(root,board,rules){
    mark('unit-'+u.id,'unit '+u.side+(chosen?' chosen':'')+(hit?' targetable':''),u.at,origin,label,
     '<span>'+badge+'</span>'+life(u),point);
   }
+  if(hide&&!vm.pending&&(!vm.mode||vm.mode==='move'||vm.mode==='strike')){
+   const at=hide.at,origin=project(at,.1);
+   const point=labelPoint([origin[0],origin[1]+21],box,54,28,taken,avoid);
+   const hint=canSkin?'Take hide · Preview':'Beast hide · Inspect '+hide.name;
+   mark('hide','pelt'+(canSkin?' ready':''),at,origin,parts([hint,at]),glyph('skin')+esc(at),
+    point,canSkin?'skin':'details',canSkin?at:hide.id);
+  }
   const points=sites.slice();
   if(cue&&legal.includes(cue)&&!points.includes(cue)&&!s.units.some(u=>present(u)&&u.at===cue))points.unshift(cue);
   for(const at of points){
@@ -141,18 +174,12 @@ export function createHud(send,ctx,board,rules){
  const play=$('#play'),paper=$('#paper'),top=$('#top'),dock=$('#dock'),tools=$('#tools'),beats=$('#beats');
  const field=markers($('#marks'),board,rules),tile=$('#inspect-tile');
  let lastCursor='',zones={};
- play.insertAdjacentHTML('beforebegin',metal);
+ play.insertAdjacentHTML('beforebegin',metal+commandMetal);
  play.insertAdjacentHTML('beforeend','<button hidden class="stop" data-do="stop-auto" aria-keyshortcuts="Escape Shift+A" title="Stop auto battle (Esc)">'+glyph('pause')+'Stop auto</button>');
  const stop=play.querySelector('.stop');
  tools.innerHTML=camera;
  let box=null;
- function actions(e){
-  const button=e.target.closest('button[data-do]');
-  if(!button||button.disabled)return;
-  const {do:id,key}=button.dataset;
-  if(paper.open&&id!=='details')paper.close();
-  send(id,key);
- }
+ const actions=e=>invokeCommand(e.target.closest('button[data-do]'),paper,send);
  play.addEventListener('click',actions);
  paper.addEventListener('click',e=>{
   if(e.target===paper){paper.close();send('close');return}

@@ -22,7 +22,10 @@ const field=`
  await p.route('**/varda/scene.mjs',r=>r.fulfill({contentType:'application/javascript',body:field}));
  const tap=q=>p.locator(q).first().tap();
  const act=id=>tap('[data-do="'+id+'"]:visible');
- const page=name=>tap('[data-page-link="'+name+'"]');
+ const page=async name=>{
+  if(['save','load'].includes(name))await tap('button[data-act="menu"]');
+  await tap('[data-page-link="'+name+'"]');
+ };
  const view=name=>p.waitForSelector('body[data-ready=true][data-page='+name+']');
  const data=key=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
  const read=()=>p.evaluate(()=>window.drawn);
@@ -40,13 +43,13 @@ const field=`
    }else{
     assert.equal(await p.locator('nav a[href^="/v2/town/"],nav a[href^="/v2/jobs/"]').count(),0);
     await tap('#map');await p.waitForURL('**/v2/map/');
-    await p.waitForSelector('body[data-ready=true] .site.quay');
+    await p.waitForSelector('body[data-ready=true] .world-foot h3');
     await p.goto(base+title);await tap('#chapters');await tap('a.varda');
    }
-   await view('atlas');
+   await view('map');
    assert.equal(new URL(p.url()).searchParams.get('v'),v);
-   assert.equal(await p.locator('.vb-pin:visible').count(),1);
-   await page('battle');await battle();
+   assert.equal(await p.locator('.site[data-choose]').count(),1);
+   await page('battle');await view('opening');await tap('dialog.cinema [data-film=exit]');await battle();
    const start=await read();
    assert.equal(!!start.timeline,v==='2');
    await act('list');await tap('.squares button');await act('confirm');
@@ -73,7 +76,7 @@ const field=`
    await view('save');await tap('[data-slot="1"]');
    assert.equal((await data(key+'.1')).battles.feast.orders.length,2);
    await tap('[data-slot="1"]');await tap('dialog [value=cancel]');
-   await tap('.atlas-back');await view('atlas');
+   await tap('.atlas-back');await view('map');
    await page('load');await view('load');
    await tap('[data-slot="1"]');await tap('dialog .yes');
    await battle();assert.ok((await read()).hourUsed);
@@ -86,9 +89,9 @@ const field=`
    assert.deepEqual(await data(other),before);
    assert.equal((await data(key)).battles.feast,undefined);
    await p.goto(base+title);
-   await tap(v==='1'?'[data-act=resume]':'#start');await view('atlas');
-   assert.deepEqual(await p.locator('.vb-pin:visible').evaluateAll(a=>a.map(b=>b.dataset.choose)),['feast','witness']);
-   assert.equal(await p.locator('.vb-pin[aria-current=step]').getAttribute('data-choose'),'witness');
+   await tap(v==='1'?'[data-act=resume]':'#start');await view('map');
+   assert.deepEqual(await p.locator('.site[data-choose]').evaluateAll(a=>a.map(b=>b.dataset.choose)),['feast','witness']);
+   assert.equal(await p.locator('.site[aria-current=location]').getAttribute('data-choose'),'witness');
    console.log('V'+v+' menu, activation, AP, rewind, manual slot, continue, victory and district reveal passed');
   }
   assert.deepEqual(errors,[]);

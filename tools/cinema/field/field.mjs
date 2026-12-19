@@ -1,10 +1,26 @@
 const $=q=>document.querySelector(q);
 const plates=[
- ['v2-watch','Initiative','At the foot of the shrine','V2 · Mara has three action points. It costs one to move, leaving two for a guard before the Warden acts.'],
- ['varda-atlas','Act III atlas','A Queen for an Hour','First look at Varda. Seven districts span the flooded city, from the goldsmiths’ stalls to the bridge held by Captain Veyra.'],
- ['varda-feast','Act III battle','The Feast of Rain','V2 · Open the gates at B4 and L4 in seven rounds. A hero can lift the chain from one of the neighbouring steps.'],
- ['varda-bread','Act III opening','A loaf for the sitter','Mara meets Sima in Goldsmiths’ Square. The two of them have just enough time to strike a bargain before the crowd turns.'],
- ['v2-watch-phone','Mobile','The order of battle','The portraits follow the turn order on a phone. Each command shows its cost, and Auto sits beside the camera controls.'],
+ ["v2-watch","Battle commands","Your turn at Glassfen","Mara starts with three action points. Move onto the causeway for one, then commit the rest to Guard before the Warden strikes."],
+ ["v2-watch-phone","Portrait","Glassfen on a phone","The portrait opens Mara’s field sheet. Each of the five orders shows what it costs, even on a narrow screen."],
+ ["v2-arts","Landscape","Choose an Art","Frost and Storm both cost two action points and two Focus. Bash leaves Mara’s Focus intact."],
+ ["mara-close","Mara","No Farther","Mara at the shrine, twelve seconds into the opening scene. Compare the light under her jaw, where her cheek meets the red scarf.","mara-original"],
+ ["north-scale","Act II map","The North Road","The Winter Scales stand just outside Loafbridge. As you win the northern battles, more of the road emerges from the clouds."],
+ ["north-select","Chapters","The Price of Bread","Choose a chapter to see the district and its objective, or switch to the painted map to follow the road.","north-original"],
+ ["north-battle","The Scales","The Winter Scales","Keep the grain stores intact for four rounds. The enemy comes up from the lower terraces."],
+ ["north-detail","Stonework","Winter stone","The same patch of the battlefield at F6, with the camera held in place. Look at the joints between the stones and the edges of the stairs.","north-before"],
+ ["varda-atlas","Act III map","A Queen for an Hour","Varda opens at Goldsmiths’ Square. The rest of the city comes into view as the party follows the river."],
+ ["varda-bread","Act III opening","A loaf for the sitter","Mara meets Sima in Goldsmiths’ Square. They have just enough time to strike a bargain before the crowd turns."],
+ ["varda-feast","The square","The Feast of Rain","Lift the gate chains at B4 and L4 before the seventh round ends."],
+ ["varda-council","The council","Eighteen Answers","Keep a hero at the lectern while Sera reads out the names of the tenants on Candle Row."],
+ ["indigo","Dye works","Indigo Tide","Close three vats before the colour reaches the drinking water. A well-aimed Frost can stop a spill from across the canal.","indigo-before"],
+ ["varda-wells","Cisterns","The Covered Wells","Either valve sends water racing along the fifth row. Lead the patrol into its path before you turn the wheel."],
+ ["varda-glass","Glasshouses","The Winter Garden","Turn the mirrors to catch a patrol in the beam. Steam blocks the light and ice makes it stronger."],
+ ["varda-hospice","Hospital","The White Sheet","Unfurl a sheet at two ward windows to guide the rescue boats into the hospital."],
+ ["veyra","Captain Veyra","The rider on the bridge","A frame from the opening of The Last Key. The captain’s riders command both lanes of Granary Bridge."],
+ ["varda-key","The Last Key","Granary Bridge","Block Veyra’s charges with both winches, then escort the patients to the chapel. Stay close or they will stop to wait for you."],
+ ["varda-courier","Dovecotes","The Last Delivery","Pass the packet from one hero to another before the old roofs give way."],
+ ["varda-salvage","Shipyard","The Salvage Bell","There is only time to hoist two loads. The bell, the ship’s papers and the oak chest lie on different parts of the sinking wharf."],
+ ["varda-toll","Customs","The Penny Gate","Defeat the toll captain, then climb to the brass mechanism to open the gate."],
  ['v2-4k','V2 in 4K','The gilded sluices','Compare the same frame with the fine surface detail switched on and off. Look at the statue, stonework and gold edging at full size.','v2-4k-base'],
  ['v1-4k','V1 in 4K','The timber crossing','Follow the plank grain, the seams in the paving stones and Mara’s shield. Both frames use the same camera and lighting.','v1-4k-base'],
  ['v2-market','Reedmarket','A stop at the river','Cross the bridge to buy supplies, or step inside the Dry Boot to hire a companion.'],
@@ -44,7 +60,7 @@ let active,original=false;
 const shot=$('#shot');
 function paint(){
  const [id,,title,description,old]=plates[active];
- const image=(original?old:id)+'.jpg';
+ const image=(original?old:id)+'.jpg?v=50';
  document.title=title+' · The Fallow Crown';
  const detail=old?.endsWith('-base');
  $('#story').textContent=description;$('#title').textContent=title+(original?(detail?' · Base texture':' · Earlier version'):'');

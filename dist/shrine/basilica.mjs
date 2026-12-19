@@ -1,6 +1,7 @@
 // The Drowned Bell · a broken east rose, flooded ambulatory and inlaid crossing.
 // Every walkable surface and rise is generated from the encounter's own cells.
 import * as T from './vendor/three.module.min.js';
+import {dressFace} from './road-craft.mjs';
 import {Forge,PI,TAU,sin,cos,min,max,rng,lerp,shift,add,mul,sub,spin,arc,dot,tint,rgb,clamp,unit,cross,up,
  STONE,METAL,GLOW,GLAZE,CLOTH,LEAF,WOOD,gold,gilt,brass,ivory} from './forge.mjs';
 
@@ -285,7 +286,9 @@ function nave(m,r,field){
   if(a.kind==='='){timber(m,r,p);continue}
   m.box(shift(p,0,-a.y/2-.181),[.987,a.y+.165,.987],r.pick(ashlar));
   const c=a.kind==='^'?tint(r.pick(marble),.79):r.pick(granite);
+  const head=m.tags.length;
   block(m,r,p,.997,.997,.142,c,0,.049);
+  dressFace(m,head,p);
   const limits=[];
   for(let j=0;j<4;j++){
    const b=lookUp(cells,a,j);

@@ -5,6 +5,7 @@ import {createVault,slots as v1slots,titleOf} from '../../shrine/vault.mjs';
 import {job,rank} from '../../shrine/jobs.mjs';
 import {parse,prefix} from '../acts/profile.mjs';
 import {keys,snapshot,describe,replaceCampaign,copyCompany} from './records.mjs';
+import {battleSettings,toggleSetting} from '../preferences.mjs';
 
 const $=q=>document.querySelector(q);
 const read=k=>localStorage.getItem(prefix+k);
@@ -38,13 +39,16 @@ function update(){
  badge.textContent=amount;
  badge.setAttribute('aria-label',amount+' unread');
  const prior=describe(snapshot()),point=bookmark('2');
+ // Finishing The Gilded Thresher points to the capital even before the
+ // first Act III order. A resumed earlier game still takes precedence.
+ const arrival=prior?.complete&&!point?.href;
  const state=point?.latest?point:prior;
  $('#start').hidden=!state;
  $('#new').classList.toggle('primary',!state);
  $('#save').disabled=!state;
  if(state){
-  $('#start').href=state.href;
-  $('#start small').textContent=state===point?point.title:state.dest.title+' · '+(state.pending.length?'Battle in progress':state.dest.act===2?'Act II':'Act I');
+  $('#start').href=arrival?'/varda/?v=2':state.href;
+  $('#start small').textContent=arrival?'Act III · A Queen for an Hour':state===point?point.title:state.dest.title+' · '+(state.pending.length?'Battle in progress':state.dest.act===2?'Act II':'Act I');
  }
 }
 function replace(data,href){
@@ -118,7 +122,26 @@ function slots(writing){
  leaves.insertAdjacentHTML('beforeend','<p class="fine">Each slot keeps your V2 company, supplies, battles and victories in this browser. Autosave never overwrites your manual saves.</p>');
 }
 function settings(){
- show('Settings','The Fallow Crown','<button class="setting" id="theme">'+icon('sound')+'Title music<b></b></button><button class="setting" id="tips">'+icon('info')+'How to play</button><p>Adjust battle speed, resolution and action camera in the battlefield menu.</p>');
+ const prefs=battleSettings();
+ const rows=[['sound','Battle sound','sound'],['cinema','Action camera','inspect'],['reduce','Reduced motion','pause'],['fast','Fast battles','play'],['quality','Resolution','sun']];
+ show('Settings','The Fallow Crown','<button class="setting" id="theme">'+icon('sound')+'Title music<b></b></button>'+
+  rows.map(([id,label,mark])=>'<button class="setting" data-pref="'+id+'">'+icon(mark)+'<span>'+label+'</span><b></b></button>').join('')+
+  '<button class="setting" id="tips">'+icon('info')+'How to play'+icon('right')+'</button>'+
+  '<p class="fine">Reduced motion shortens animations. Fast battles and reduced motion both skip camera cuts.</p>');
+ const controls=leaves.querySelectorAll('[data-pref]');
+ function paint(){
+  for(const b of controls){
+   const id=b.dataset.pref;
+   if(id!=='quality')b.setAttribute('aria-pressed',prefs[id]);
+   b.querySelector('b').textContent=id==='quality'?{auto:'Adaptive',low:'Performance',high:'High'}[prefs.quality]:prefs[id]?'On':'Off';
+  }
+ }
+ for(const b of controls)b.onclick=()=>{
+  const stored=toggleSetting(prefs,b.dataset.pref);
+  status(stored?'':'Settings could not be saved. Check device storage.');
+  paint();
+ };
+ paint();
  $('#theme').onclick=toggle;
  $('#tips').onclick=guide;
  indicate();
@@ -133,9 +156,18 @@ function indicate(){
   $('#theme').setAttribute('aria-pressed',!audio.paused);
  }
 }
+let titleMusic=get('title.music')==='on';
 async function toggle(){
- if(!audio.paused)return audio.pause();
- try{await audio.play()}catch{error('Music unavailable. Please try again.')}
+ if(!audio.paused)audio.pause();
+ else try{await audio.play()}catch{return error('Music unavailable. Please try again.')}
+ titleMusic=!audio.paused;
+ try{localStorage.setItem(prefix+'title.music',titleMusic?'on':'off')}
+ catch{status('Music settings will last until you leave this page.')}
+}
+function resumeMusic(event){
+ // Browsers may require a new gesture before playing the remembered theme.
+ if(event?.target?.closest?.('#sound,#theme'))return;
+ if(titleMusic&&audio.paused&&!document.hidden)audio.play().catch(()=>{});
 }
 for(const node of document.querySelectorAll('[data-icon]'))node.outerHTML=icon(node.dataset.icon);
 audio.volume=.44;
@@ -144,7 +176,7 @@ sound.onclick=toggle;
 $('#new').onclick=()=>{
  const fresh='/v2/scene/?battle=glassfen&when=in';
  if(keys.some(k=>get(k)!==null))confirmAction('Start a new game?','This replaces your V2 autosave, including all victories and unfinished battles. Your four manual saves stay intact.','New game',()=>replace(null,fresh));
- else location.assign(fresh);
+ else{earlierActs();location.assign(fresh)}
 };
 $('#guide').onclick=guide;
 $('#settings').onclick=settings;
@@ -157,5 +189,10 @@ $('#save').onclick=()=>{
 };
 addEventListener('pagehide',()=>audio.pause());
 addEventListener('pageshow',update);
+addEventListener('pageshow',resumeMusic);
+addEventListener('pointerdown',resumeMusic,{passive:true});
+addEventListener('keydown',resumeMusic);
 addEventListener('storage',update);
 update();
+$('#folio').inert=false;
+$('#folio').removeAttribute('aria-busy');

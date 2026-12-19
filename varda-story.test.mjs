@@ -4,6 +4,7 @@ import {existsSync} from 'node:fs';
 import {chapters,contracts,story} from './dist/varda/story.mjs';
 import {places,scenery,engraving} from './dist/varda/book-art.mjs';
 import {markup} from './dist/varda/book.mjs';
+import {markup as world} from './dist/varda/atlas.mjs';
 import {board,ids} from './dist/varda/maps.mjs';
 import {openCampaign} from './dist/varda/save.mjs';
 
@@ -49,7 +50,7 @@ for(const edition of ['1','2'])test('Edition '+edition+' keeps progress and rout
  const storage={getItem(){return null},setItem(){assert.fail('Reading the book must leave saves untouched')}};
  for(const c of chapters){
   const ctx=openCampaign('?v='+edition+'&screen=atlas&battle='+c.id,storage);
-  const view=(screen,changes={})=>markup({...ctx,screen,...changes});
+  const view=(screen,changes={})=> (screen==='atlas'?world:markup)({...ctx,screen,...changes});
   const full={wins:chapters.map(item=>item.id)};
   const after=view('atlas',full),before=view('atlas');
   assert.match(after,/Replay battle/);
@@ -65,7 +66,7 @@ for(const edition of ['1','2'])test('Edition '+edition+' keeps progress and rout
   const close=view('closing',full);
   assert.ok(close.includes('vb-spoken'));
   const next=story[story.indexOf(c)+1];
-  const destination=c.contract?ctx.link('contracts',c.id):next?ctx.link('opening',next.id):ctx.link('atlas',c.id);
+  const destination=c.contract?ctx.link('contracts',c.id):next?ctx.link('atlas',next.id,{from:c.id}):ctx.link('atlas',c.id);
   assert.ok(close.includes('href="'+destination.replaceAll('&','&amp;')+'"'),c.id);
   for(const [,url]of (after+close+view('diary',full)).matchAll(/href="(\/varda\/\?[^"]+)"/g)){
    const link=new URL(url.replaceAll('&amp;','&'),'https://example.test');

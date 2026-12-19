@@ -18,6 +18,65 @@ float rakeLight(vec3 position,vec3 sun,float height){
  vec3 uphill=dFdx(height)*cross(dy,normal)+dFdy(height)*cross(normal,dx);
  return clamp(-dot(uphill,sun)/max(1.e-14,dot(normal,normal)),-1.,1.);
 }
+// The northern road has a dressed face, a worn margin, and a deeper
+// fracture under the skim of snow. The edge follows the stone, the
+// drift crosses neighbouring stones. Work in pigment, before lighting.
+float terrace(inout vec3 base,vec2 local,vec3 p,vec4 wash,float body,vec3 sun,bool fine){
+ vec2 q=abs(local);
+ float lip=max(max(q.x,q.y),q.x+q.y-.43);
+ float width=max(fwidth(p.x),fwidth(p.z));
+ float focus=1.-smoothstep(.025,.075,width);
+ float cold=climate==6.?1.:climate==9.?.72:climate==15.?.53:climate==12.?.32:0.;
+ // The first pass only uses the pigment and paper already on the stone.
+ // Broad directional strokes remain visible on the compact phone pass.
+ vec4 grainy=wash-.5;
+ float worn=grainy.r*.68+grainy.g*.31+body*.85;
+ float shoulder=smoothstep(.315,.493,lip+worn*.18);
+ float drift=worn+.106*shoulder+.064*local.x;
+ float fracture=0.,quartz=0.,dust=0.,rake=0.;
+ float hd=min(1.,detailTier)*focus;
+ if(fine&&hd>0.){
+  // A long dry brush dragged across the bedding. Sample gradients before
+  // warping the contour, or the ridges bleed into one another at a tilt.
+  vec2 bed=mat2(.906,.423,-.423,.906)*p.xz;
+  vec2 uv=bed*vec2(.487,1.836)+vec2(.143,.76);
+  vec4 stroke=textureGrad(grain,uv,dFdx(uv),dFdy(uv))-.5;
+  drift+=hd*(.235*stroke.r+.087*stroke.g+.024*stroke.b);
+  // A fault turns at a hard angle, with a thinner spur beside it.
+  float seam=bed.y*1.183+.241*abs(fract(bed.x*1.417)-.5)+.081*grainy.r+
+             .041*stroke.r+.401*base.b;
+  float cut=incised(seam,.009)+.76*incised(seam+.127*abs(fract(bed.x*.87)-.5),.004);
+  float chalk=incised(seam-.014,.007);
+  float trace=hd*smoothstep(.352,.574,wash.r+.254*stroke.r+.091*grainy.g);
+  fracture=cut*trace;
+  quartz=chalk*trace;
+  dust=hd*(.22*stroke.r+.15*stroke.g+.082*stroke.b);
+  // The same contour supplies both the snow line and its fine cast edge.
+  rake=hd*rakeLight(p,sun,.007*smoothstep(-.084,.011,drift)+.012*stroke.r);
+ }
+ float cap=cold*smoothstep(-.109,.048,drift);
+ float ice=cold*smoothstep(-.088,-.018,drift)*(1.-smoothstep(-.017,.047,drift));
+ vec3 exposed=base*mix(vec3(1.),vec3(.527,.644,.774),cold);
+ // Scuffed slate, terracotta or jade, according to the court palette.
+ base=mix(exposed,base*vec3(1.061,1.052,1.044),cap);
+ base*=1.+clamp(.44*worn+dust+.153*rake,-.255,.221)-.24*shoulder*(1.-.53*cap);
+ base*=1.-.419*fracture*(1.-.47*cap);
+ base+=mix(vec3(.393,.286,.126),vec3(.274,.384,.407),cold)*quartz;
+ base+=vec3(.044,.092,.112)*ice;
+ // Dark arris paired with the return of light on its inward edge.
+ float rim=lip-.457+.056*worn+.008*grainy.g;
+ float wear=focus*smoothstep(.19,.58,wash.r-.22*grainy.g);
+ base*=1.-.262*wear*incised(rim,.009);
+ base+=vec3(.154,.137,.119)*wear*incised(rim+.016,.006);
+ // Varda uses small chips of brass in the mortar. The points catch
+ // the light near the court borders and dissolve at a distance.
+ if(climate==17.){
+  float goldDust=smoothstep(.71,.943,wash.b+.34*grainy.a);
+  float flake=goldDust*shoulder*focus*(.19+.81*hd);
+  base=mix(base,vec3(.96,.537,.115),.66*flake);
+ }
+ return cap*.68;
+}
 // Raking sunlight for a face of chiseled stone or a worn plank. Reuse the
 // atlas wash at its existing mip. The shadow and the warm lip separate in
 // opposite directions when the light moves across the grain. The shorter

@@ -1,10 +1,11 @@
 import {cells,cell} from './board.mjs';
+import {dressFace} from '../shrine/road-craft.mjs';
 import {Forge,PI,TAU,rng,mix,tint,METAL,GLAZE,STONE,arc} from '../shrine/forge.mjs';
 
 const alabaster=['d8c8bc','cabcbd','afb0bb','dfc9ad','bcaaa3','cec2cb','b0a9ab','ddcdb7','c3b4ab','cfbcad'];
 const gold='daa354',pale='f3ce80',lapis='204e63';
 export const MARBLE=0,TESSERA=1;
-function edging(m,x,y,z,w,d,depth,col,r,lip=.018){
+function edging(m,x,y,z,w,d,depth,col,r,lip=.018,origin=[x,y,z]){
  const a=w/2,b=d/2;
  const tall=d>.5;
  const cut=[0,1,2,3].map(()=>r(.009,tall&&r()<.21?.152:.047));
@@ -27,7 +28,9 @@ function edging(m,x,y,z,w,d,depth,col,r,lip=.018){
  const level=(e,dy)=>profile.map(([u,v,nx,nz,q])=>
   [x+u-e*nx*q,y+dy,z+v-e*nz*q]);
  const top=level(lip,0),edge=level(0,-lip*.79),base=level(0,-depth);
+ const head=m.tags.length;
  m.fan(top,col,MARBLE);
+ dressFace(m,head,origin);
  m.join(top,edge,()=>tint(col,r(.87,1.08)),MARBLE);
  m.join(edge,base,()=>tint(col,r(.79,.92)),MARBLE);
 }
@@ -37,7 +40,8 @@ function stair(m,t,r){
  m.box([x,(base-.19)*.5,z],[.995,base+.19,.995],'675c58');
  for(let i=0;i<5;i++){
   const zi=z+(i-2)*.2,top=y+rise*(2-i)*.202;
-  edging(m,x,top,zi,.993,.197,.133,r.pick(alabaster),r,.012);
+  // The five flat treads share the grain of a single marble course.
+  edging(m,x,top,zi,.993,.197,.133,r.pick(alabaster),r,.012,t.p);
   m.box([x,top-.026,zi+.098],[.94,.014,.006],gold,METAL);
   if(i===2)m.box([x,top+.001,zi],[.991,.002,.013],gold,METAL);
  }

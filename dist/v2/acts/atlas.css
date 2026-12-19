@@ -20,13 +20,12 @@ header{
 }
 .brand,.extra,nav,nav :is(button,a){display:flex;align-items:center}
 .brand{font-size:clamp(18px,1.65vw,36px);gap:.58em;letter-spacing:.018em;white-space:nowrap}
-.brand img{width:clamp(39px,5.8vh,76px);height:auto}
 .extra{gap:.5em;font-weight:600;color:var(--pale)}
 .extra svg{color:var(--gold)}
 nav{height:var(--header);gap:clamp(4px,.7vw,24px);font-size:clamp(16px,1.32vw,29px)}
 nav :is(button,a){height:100%;padding:0 clamp(14px,2vw,50px);position:relative;color:var(--pale);justify-content:center}
-nav :is(button,a)[aria-pressed=true]{color:var(--gold);background:linear-gradient(#c4873300,#dfa24c21);box-shadow:inset 0 -3px var(--gold)}
-nav :is(button,a)[aria-pressed=true]:after{content:"";position:absolute;bottom:-5px;width:9px;height:9px;background:var(--gold);border:1px solid #43331d;transform:rotate(45deg)}
+nav a.chosen{color:var(--gold);background:linear-gradient(#c4873300,#dfa24c21);box-shadow:inset 0 -3px var(--gold)}
+nav a.chosen:after{content:"";position:absolute;bottom:-5px;width:9px;height:9px;background:var(--gold);border:1px solid #43331d;transform:rotate(45deg)}
 nav :is(button,a):hover,.extra:hover,#read:hover{color:var(--gold)}
 main{display:grid;grid-template-columns:var(--ledge) 1fr;flex:1;min-height:0}
 .ledger{padding:clamp(21px,4vh,67px) 0 max(env(safe-area-inset-bottom),2.4vh) max(0px,env(safe-area-inset-left));background:radial-gradient(ellipse at 4% 10%,#33485766,transparent 70%),repeating-linear-gradient(45deg,#fff1c804 0 1px,transparent 1px 4px),#081620;display:flex;flex-direction:column;min-width:0;border-right:1px solid #c29955;box-shadow:5px 0 20px #0004;z-index:1}
@@ -97,7 +96,6 @@ dt{color:var(--gold);font-weight:680;margin-top:.73em}
  :root{--ledge:315px;--gap:17px}
  .extra{font-size:15px}
  .brand{font-size:17px}
- .brand img{width:34px}
  .entries button{padding-inline:11px;gap:8px}
  nav :is(button,a){padding-inline:12px}
  .label{letter-spacing:.084em}
@@ -109,11 +107,10 @@ dt{color:var(--gold);font-weight:680;margin-top:.73em}
 @media(max-width:760px) and (orientation:portrait),(max-width:550px){
  :root{--header:45px}
  header{flex-wrap:wrap;padding-top:max(10px,env(safe-area-inset-top));padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right))}
- nav{order:3;width:100%;padding-top:4px}
+ nav{order:3;width:100%;padding-top:2px}
  nav :is(button,a){flex:1;font-size:15px}
  .extra{font-size:14px;gap:5px}
  .brand{font-size:clamp(14px,4.1vw,19px);gap:6px}
- .brand img{width:30px}
  main{display:flex;flex-direction:column}
  article{order:-1}
  .story{padding:clamp(145px,42vw,232px) max(22px,env(safe-area-inset-left)) 23px}
@@ -135,7 +132,6 @@ dt{color:var(--gold);font-weight:680;margin-top:.73em}
  .mini{width:64px}
 }
 @media(max-width:359px){
- .brand img{width:26px}
  .extra{font-size:13px}
  .story{padding-inline:17px}
  .story .label{font-size:11px;gap:6px;letter-spacing:.044em}
@@ -176,7 +172,6 @@ dt{color:var(--gold);font-weight:680;margin-top:.73em}
  .entries .mini,.extra span{display:none}
  .brand,.extra,nav{font-size:14px}
  nav :is(button,a){padding-inline:9px}
- .brand img{width:27px}
  h2{font-size:19px}
  .label,.chapter .label{font-size:11px;letter-spacing:.055em}
  .actions{gap:10px}
@@ -226,6 +221,54 @@ nav :is(button,a){white-space:nowrap}
  nav :is(button,a){flex:1 0 auto;font-size:clamp(13px,3.8vw,16px)}
 }
 @media(min-width:551px) and (max-width:660px) and (orientation:landscape){
- .brand{font-size:0}
+ .brand{font-size:14px}
  nav{flex:1;justify-content:space-evenly}
+}
+
+/* The three maps are always one step away. The gilded arrows turn
+   just the chapter list, never the player's current campaign. */
+header{background:#081821;min-height:calc(var(--header) + env(safe-area-inset-top))}
+.brand{font-size:clamp(20px,2.05vw,45px);min-height:44px}
+.back,.turn-list button,.extra{
+ display:flex;align-items:center;justify-content:center;clip-path:var(--cut);
+ isolation:isolate;position:relative;background:linear-gradient(148deg,#ffe199,#936135 59%,#edc06b);color:var(--gold)
+}
+.back,.turn-list button{width:clamp(40px,4.2vw,59px);height:clamp(40px,4.2vw,59px)}
+.back:before,.turn-list button:before,.extra:before{
+ content:"";position:absolute;inset:1.5px;z-index:-1;clip-path:inherit;background:linear-gradient(137deg,#223442,#06141f 85%)
+}
+.back .sigil,.turn-list .sigil,.extra .sigil{width:56%;height:56%;stroke:none}
+.brand:hover .back,.turn-list button:hover,.extra:hover{filter:brightness(1.26)}
+nav>span{font:700 clamp(12px,1.1vw,19px) Source,sans-serif;text-transform:uppercase;letter-spacing:.18em;color:var(--gold);margin-right:.55em}
+.extra{
+ position:absolute;top:clamp(19px,3.5vh,50px);right:clamp(21px,2.3vw,50px);font-weight:680;
+ background:linear-gradient(121deg,#ffe199,#ab7138,#f7cc78);padding:0 .9em;min-height:44px;color:var(--parchment)
+}
+.extra .sigil{width:1.36em;height:1.36em}
+.turn-list{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;margin:.56em 0 .84em}
+.turn-list h2{text-align:center;margin:0;font-size:clamp(20px,1.59vw,32px);text-wrap:balance}
+.turn-list button{width:clamp(40px,3.1vw,51px);height:clamp(40px,3.1vw,51px)}
+.entries .mini:has(svg){display:grid;place-items:center;background:radial-gradient(circle,#19485a,#0c2029 74%);box-shadow:inset 0 0 0 1px #bc8e51}
+.entries .mini svg{width:60%;height:74%;stroke-width:2.6;color:#ffdc90}
+@media(max-width:1050px){
+ .chapter{padding-inline:14px}
+ .turn-list h2{font-size:19px}
+}
+@media(max-width:760px) and (orientation:portrait),(max-width:550px){
+ header{padding-top:max(4px,env(safe-area-inset-top))}
+ .brand{font-size:20px;align-items:center;gap:.53em}
+ .extra{font-size:14px;min-height:40px;top:14px;right:14px}
+ .turn-list h2{font-size:21px}
+ .turn-list{margin:.3em 0 .5em}
+ nav>span{margin-right:0}
+ .back{width:38px;height:38px}
+}
+@media(max-height:589px) and (min-width:551px) and (orientation:landscape){
+ .brand{font-size:clamp(14px,2.2vw,20px)}
+ .extra{top:7px;right:9px;min-height:36px;font-size:14px}
+ .turn-list{margin:3px 0 5px;gap:4px}
+ .turn-list h2{font-size:16px}
+ .turn-list button,.back{width:36px;height:36px}
+ .chapter{padding-inline:10px}
+ nav>span{font-size:11px;letter-spacing:.09em}
 }

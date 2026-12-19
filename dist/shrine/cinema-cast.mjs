@@ -54,7 +54,7 @@ function gauntlet(art,actor){
 
 // Solve a wrist target in torso space. Keep the elbow below the shoulder
 // for the private gestures, unlike the braced pose used for a sword strike.
-function handAt(arm,target,amount,roll=0){
+export function handAt(arm,target,amount,roll=0){
  const {shoulder,elbow,hand,sign}=arm;
  const a=-elbow.position.y,b=-hand.position.y;
  const ray=V(...target).sub(shoulder.position),d=clamp(ray.length(),Math.abs(a-b)+.0001,a+b-.0001);
@@ -75,7 +75,7 @@ function gesture(a,shot,verb,t,time){
  const {id,arms,neck,torso}=a;
  if(id==='thorn')return;
  const beat=ease(t),hold=beat*(1-smooth(.79,1,t));
- const speaking=names[id]===shot.caption?.speaker;
+ const speaking=(a.speaker||names[id])===shot.caption?.speaker;
  const answer=sin(PI*t)*(speaking?.061:.014);
  neck.rotation.x+=answer*(.57*sin(6.8*time)+.63*sin(3.43*time));
  neck.rotation.y+=answer*sin(1.48*time+.9);
@@ -114,8 +114,10 @@ export async function makeCast(art,reel,board,profile){
  const crew={},foes=['mire','extra','thorn'],slots=Object.keys(reel.cast);
  const monster=slots.some(key=>foes.includes(key));
  const road=board.spawns!=null;
+ const varda=reel.act===3?await import('../varda/film-cast.mjs'):null;
  for(const id of slots){
-  if(id==='mara'){
+  if(varda)crew[id]=await varda.player(art,id,profile,board);
+  else if(id==='mara'){
    crew.mara=soldier(id,art);
    if(profile){
     const {wardrobe}=await import('./wardrobe.mjs');
@@ -123,7 +125,7 @@ export async function makeCast(art,reel,board,profile){
    }
   }else if(!foes.includes(id))crew[id]=(await import('./companions.mjs')).recruit(id,art);
  }
- if(monster){
+ if(monster&&!varda){
   const [{dressWarden},{dressSentry},{thornback}]=await Promise.all([
    import('./warden.mjs'),import('./sentry.mjs'),import('./thorn.mjs')
   ]);
@@ -138,7 +140,8 @@ export async function makeCast(art,reel,board,profile){
  const mark=at=>{
   if(Array.isArray(at))return at;
   const tile=at==='home'?board.home:at==='goal'?board.goal||board.seats?.heart:at;
-  return shift(board.point(tile),0,board.cell(tile).kind==='='?.033:.008);
+  const cell=board.cell(tile);
+  return shift(board.point(tile),0,cell.kind==='='||cell.glyph==='='?.033:.008);
  };
  // Precompute walk end marks so that a jump in the timeline always gives
  // exactly the same composition as watching the whole cut.
@@ -148,7 +151,7 @@ export async function makeCast(art,reel,board,profile){
   for(const [id,action] of Object.entries(shot.act??{})){
    if(action[0]!=='walk')continue;
    const a=mark(here[id][0]),b=mark(action[1]);
-   remembered[id]=[action[1],Math.atan2(b[0]-a[0],b[2]-a[2])];
+   remembered[id]=[action[1],action[2]??Math.atan2(b[0]-a[0],b[2]-a[2])];
   }
   return here;
  });
@@ -165,17 +168,19 @@ export async function makeCast(art,reel,board,profile){
     pose.pos=lerp(p,dest,k);
     pose.travel=Math.hypot(dx,dz)*k;
     pose.yaw=angle(yaw,Math.atan2(dx,dz),smooth(0,.22,t));
+    if(verb[2]!=null)pose.yaw=angle(pose.yaw,verb[2],smooth(.69,.986,t));
     if(Math.abs(dest[1]-p[1])>.39)pose.pos[1]=mix(p[1],dest[1],dest[1]>p[1]?smooth(0,.58,k):smooth(.42,1,k));
-    event={actor:id,kind:'move'};
+    event={actor:a.id,kind:'move'};
    }else if(draw||guard){
     k=draw?.322*smooth(.024,.83,t):smooth(0,.75,t);
-    event={actor:id,kind:draw?'arrow':'guard',guard:'parry'};
+    event={actor:a.id,kind:draw?'arrow':'guard',guard:'parry'};
    }
-   a.root.visible=!shot.hide?.includes(id)&&!['warning','page','sign'].includes(shot.relic);
+   a.root.visible=shot.event!=='release'&&!shot.hide?.includes(id)&&!['warning','page','sign'].includes(shot.relic);
    if(!a.root.visible)continue;
    a.root.position.set(...pose.pos);a.root.rotation.y=pose.yaw;
+   if(a.perform){a.perform(shot,verb,t,time);continue}
    animate(a,time,event,k,pose);
-   if(a.sword)a.sword.visible=verb!=='scar'&&verb!=='reach'&&!(reel.phase==='out'&&id==='mara');
+   if(a.sword)a.sword.visible=!a.civilian&&verb!=='scar'&&verb!=='reach'&&!(reel.phase==='out'&&id==='mara');
    if(a.guard)a.guard.visible=reel.phase!=='out'||id!=='mara';
    gesture(a,shot,verb,t,time);
    if(id==='mara')articulate?.(verb,t);

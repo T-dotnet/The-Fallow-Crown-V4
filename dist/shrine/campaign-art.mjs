@@ -5,5 +5,5 @@ const media='https://fallow-crown-cinema.lagpostadi.chatgpt.site/atlas/';
 export function campaignArt(key){
  const name='atlas-'+key+'.webp';
  if(hosted&&key!=='glassfen'&&key!=='reedmarket')return media+name;
- return new URL('./art/'+name,import.meta.url).href;
+ return '/shrine/art/'+name;
 }

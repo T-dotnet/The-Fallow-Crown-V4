@@ -140,8 +140,8 @@ test('Companion order, local training and equipment survive a battle snapshot',(
  const s=r.start(p);
  p.bag.salt=0;p.party.reverse();p.varda.length=0;
  assert.deepEqual(heroes(s).map(u=>[u.name,u.at]),[['Mara','H9'],['Lida','F10'],['Marko','J10']]);
- assert.deepEqual(r.options(s,'torch').filter(o=>o.group==='art').map(o=>o.id),['hour','ember','dressing']);
- assert.deepEqual(r.options(s,'marshal').filter(o=>o.group==='art').map(o=>o.id),['hour','bash','hook']);
+ assert.deepEqual(r.options(s,'torch').filter(o=>o.group==='art').map(o=>o.id),['hour','ember','dressing','sunder','steal','skin']);
+ assert.deepEqual(r.options(s,'marshal').filter(o=>o.group==='art').map(o=>o.id),['hour','bash','hook','sunder','steal','skin']);
  const mara=get(s);
  assert.deepEqual([mara.hp,mara.max,mara.power],[38,38,12]);
  assert.deepEqual(mara.uses,{writ:2,harvest:1,deluge:1});

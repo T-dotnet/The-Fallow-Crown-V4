@@ -16,6 +16,13 @@ scripts = json.loads(subprocess.check_output(['node',here/'script.mjs']))
 # British Isles and North American language packs. Blends are for the
 # fictional cast. No recordings of the player or impersonations are used.
 cast = {
+ "Sima":("bf_lily","bf_alice",.35,1.03),
+ "Councillor":("bm_daniel","bm_george",.33,.93),
+ "Sela":("bf_lily","bf_isabella",.55,.89),
+ "Marko":("am_michael","am_onyx",.41,.93),
+ "Lida":("af_kore","af_bella",.47,.98),
+ "Veyra":("bf_alice","bf_isabella",.3,.87),
+ "Surveyor":("bm_fable","bm_lewis",.56,.99),
  "Boatman":("bm_fable","bm_george",.36,.91),
  "Mara":("bf_emma","bf_isabella",.18,.92),
  "Fen Warden":("bm_george","bm_daniel",.21,.95),
@@ -39,11 +46,13 @@ session=rt.InferenceSession(str(models/'kokoro-v1.0.int8.onnx'),sess_options=cfg
 k=Kokoro.from_session(session,str(models/'voices-v1.0.bin'))
 for clip in scripts:
  for part in clip['lines']:
-  key,speaker,seconds=part['id'],part['speaker'],part['duration']
+  key,speaker,seconds=part['id'],part['speaker'],part.get('duration',0)
   if sys.argv[1:] and not any(key.startswith(s) for s in sys.argv[1:]): continue
   first,second,amount,speed=cast[speaker]
   style=(1.-amount)*k.get_voice_style(first)+amount*k.get_voice_style(second)
   line=part["line"].replace("’","'").replace('—',', ').replace('Vesna','Vessna').replace('Tovin','Tohvin')
+  if os.environ.get('VARDA_VOICE'):
+   line=line.replace('Veyra','Vaira').replace('Sela','Sella').replace('Sera','Serra').replace('Ivo','Eevo').replace('Lida','Leeda').replace('Ana','Anna')
   lang='en-gb' if first.startswith('b') else 'en-us'
   if clip['id'].endswith('-out'):speed-=.045
   stamp=hashlib.sha256(json.dumps([line,cast[speaker],speed]).encode()).hexdigest()

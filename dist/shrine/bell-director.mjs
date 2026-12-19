@@ -1,5 +1,5 @@
 import {point,field} from './basilica-board.mjs';
-import {boardFrame,frame,glide,blendShot,shotPulse,arrival,place,walk,casting,aidView} from './director.mjs';
+import {boardFrame,frame,glide,battleShot,blendShot,shotPulse,arrival,place,walk,casting,aidView} from './director.mjs';
 import {add,mul,lerp,shift,clamp,smooth,mix,cos,sin,PI} from './forge.mjs';
 
 // The queen is substantially taller than the playable field. Frame her
@@ -21,7 +21,7 @@ export function reliquary(giant,id,ratio,orbit,zoom,lift){
  const yaw=(id==='hammer'?-.4:id==='censer'?.38:-.22)+orbit;
  return frame(shift(p,0,lift),Math.max(span,span*.72*ratio)/zoom,yaw,face?.109:id==='heart'?.14:.314);
 }
-export function bellScene(giant,wide,s,e,poses,t,ratio,power,hold){
+export function bellScene(giant,wide,s,e,poses,t,ratio,power,hold,options){
  if(!e||e.kind==='weather')return wide;
  wide=arrival(wide,s,e,t);
  if(!power)return wide;
@@ -97,6 +97,7 @@ export function bellScene(giant,wide,s,e,poses,t,ratio,power,hold){
  const kick=smooth(.413,.46,t)*(1-smooth(.46,.598,t))*(controlled?.061:.029);
  aim=shift(aim,kick*.45,-kick,0);
  const shot=frame(aim,Math.max(span,minHeight*ratio),yaw,pitch);
+ if(!hold)return battleShot(wide,shot,s,e,t,ratio,power,bearing,options);
  const pulse=shotPulse(e,t,hold);
  return blendShot(wide,shot,power*pulse*(walk(k)?.65:1),e,bearing);
 }

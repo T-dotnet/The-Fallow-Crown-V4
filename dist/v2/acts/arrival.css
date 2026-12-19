@@ -1,0 +1,62 @@
+/* Hold the curtain until the route is known so the Queen and a winter
+   painting do not compete for the same request and decode budget. */
+#load[data-curtain],#load[data-winter]{
+ background:radial-gradient(ellipse at 50% 19%,#23505d,#122e40 45%,#060f1c 94%);
+}
+#load[data-winter]{
+ position:fixed;isolation:isolate;overflow:auto;grid-template-columns:minmax(0,1fr);
+ padding:max(5vmin,14px + env(safe-area-inset-top)) max(6vw,16px + env(safe-area-inset-right))
+  max(7vmin,19px + env(safe-area-inset-bottom)) max(6vw,16px + env(safe-area-inset-left));
+}
+#load .winter-paint{
+ position:absolute;inset:0;z-index:-2;pointer-events:none;
+ margin:0;width:100%;height:100%;object-fit:cover;border-radius:0
+}
+#load[data-winter]::before{
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(0deg,#041220f2,transparent 49%),
+  radial-gradient(ellipse at 7% 96%,#04101fe3 9%,transparent 62%)
+}
+#load[data-winter]::after{
+ content:"";position:fixed;inset:max(10px,2vmin);pointer-events:none;
+ border:1px solid #ffdf91b0;outline:1px solid #d69b4f91;outline-offset:4px;
+ box-shadow:0 0 0 max(12px,2.1vmin) #02091254,inset 0 0 6vmin #0409146b
+}
+#load[data-winter] .crossing{
+ place-self:end start;max-width:100%;grid-template-columns:auto minmax(0,1fr);
+ padding:0;color:#fff5db;text-shadow:0 2px 5px #030911,0 0 16px #040b17
+}
+#load[data-winter] .crossing h1{
+ text-wrap:balance;font-size:clamp(28px,min(5.25vw,8.2vh),100px);line-height:1.08
+}
+#load[data-winter] .crossing p{font-size:clamp(11px,1.9vmin,18px);letter-spacing:.15em}
+#load[data-winter] .crossing img{width:clamp(46px,10.3vmin,124px)}
+/* The three contract illustrations are smaller diary leaves. Give the
+   entire 16:9 painting a gilt frame above its title at a bounded width. */
+#load[data-folio]{align-content:center;row-gap:clamp(18px,4vmin,52px)}
+#load[data-folio]::before{
+ background:repeating-linear-gradient(55deg,transparent 0 4px,#edbf5b08 4px 5px)
+}
+#load[data-folio] .winter-paint{
+ position:static;z-index:0;width:min(100%,94dvh,960px);height:auto;aspect-ratio:16/9;
+ object-fit:contain;border:1px solid #fae4a7;outline:1px solid #c3934e;outline-offset:5px;
+ box-shadow:0 13px 34px #020d19aa
+}
+#load[data-folio] .crossing{place-self:center}
+#load[data-folio] .crossing h1{font-size:clamp(26px,min(4.2vw,7vh),62px)}
+@media(min-resolution:1.5dppx){#load[data-folio] .winter-paint{max-width:640px}}
+@media(min-resolution:2dppx){#load[data-folio] .winter-paint{max-width:480px}}
+@media(min-resolution:3dppx){#load[data-folio] .winter-paint{max-width:320px}}
+@media(orientation:portrait){
+ #load[data-winter]:not([data-folio]) .winter-paint{height:75%}
+ #load[data-winter]:not([data-folio])::before{
+  background:linear-gradient(0deg,#051423 25%,#051423cd 32%,transparent 57%)
+ }
+ #load[data-winter] .crossing{justify-self:center;display:flex;flex-direction:column;text-align:center}
+ #load[data-winter] .crossing img{margin-bottom:1.3em;width:clamp(44px,14vw,96px)}
+ #load[data-winter] .crossing h1{margin-top:.19em;font-size:clamp(27px,8.55vw,72px)}
+}
+@media(max-height:520px){
+ #load[data-folio] .winter-paint{width:min(100%,max(116px,calc((100dvh - 170px)*1.77)))}
+ #load[data-winter] .crossing span{margin-top:10px;padding-top:6px}
+}

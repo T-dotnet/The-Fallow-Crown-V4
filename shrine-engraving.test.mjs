@@ -6,6 +6,7 @@ import {engravingSize,engrave,compactSize} from './dist/shrine/handcut.mjs';
 test('engraving follows the actual desktop raster including Retina density, caps and adaptive scale',()=>{
  const level=(w,h,opts={})=>textureDetail(rasterSize(w,h,opts),opts.coarse);
  assert.equal(level(1280,720),0);
+ for(const [w,h] of [[800,600],[1024,576],[1055,979]])assert.equal(level(w,h,{mode:'high'}),.75);
  assert.equal(level(1920,1080),1);
  assert.equal(level(1920,1080,{ratio:2,mode:'high'}),2);
  assert.equal(level(1920,1080,{ratio:2,mode:'low'}),0);
@@ -40,7 +41,7 @@ test('touch relief follows physical pixel density and drops out of the performan
   assert.ok(level(...size,'auto',3,.68)<auto);
   assert.equal(level(...size,'balanced'),0);
   assert.equal(level(...size,'low'),0);
-  assert.equal(level(...size,'high',1),0);
+  assert.ok(level(...size,'high',1)>.3);
  }
  for(const ratio of [1,1.25,1.5,2,3]){
   const monitor=rasterSize(1920,1080,{ratio,mode:'high'});
@@ -59,5 +60,28 @@ test('compact cuts are drawn directly into a quarter-megabyte phone plate',()=>{
    shade+=compact[j]<117; light+=compact[j]>139;
   }
   assert.ok(shade>180&&light>180);
+ }
+});
+
+test('real desktop and touch plates resolve new marks at source density',async()=>{
+ const {largeSize,mobileSize,engravingPlate}=await import('./dist/shrine/handcut.mjs');
+ const size=(w,h,ratio,coarse,mode='high',limit=8192)=>{
+  const setting=rasterSize(w,h,{ratio,coarse,mode,limit});
+  return engravingPlate(setting,coarse,limit,surfaceDetail(setting,coarse));
+ };
+ assert.equal(size(1920,1080,2,false),2048);
+ assert.equal(size(1280,720,1,false),1024);
+ assert.equal(size(1920,1080,1,false),1024);
+ assert.equal(size(1440,900,2,false,'auto'),2048);
+ assert.equal(size(1440,900,2,false,'low'),0);
+ assert.equal(size(390,844,3,true),512);
+ assert.equal(size(390,844,3,true,'auto'),256);
+ assert.equal(size(390,844,3,true,'low'),0);
+ for(const n of [largeSize,mobileSize]){
+  const texture=engrave(n);
+  assert.equal(texture.byteLength,n*n*4);
+  const changes=[0,0,0,0];
+  for(let i=4;i<texture.length;i++)if(texture[i]!==texture[i-4])changes[i%4]++;
+  assert.ok(changes.every(count=>count>n*n*.016),changes.join());
  }
 });

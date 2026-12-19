@@ -34,9 +34,10 @@ export function describe(data){
  const recent=pending.find(c=>c.id===data.last)||pending[0];
  const wins=data.victories.length;
  if(!wins&&!recent&&!data.profile)return null;
- const dest=recent||story.find(c=>!data.victories.includes(c.id))||story[0];
+ const unfinished=story.find(c=>!data.victories.includes(c.id));
+ const dest=recent||unfinished||story.at(-1);
  const href=!recent?'/v2/map/?battle='+dest.id:dest.id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+dest.id;
- return {dest,href,wins,pending,profile:data.profile&&normalizeCompany(data.profile,data.victories)};
+ return {dest,href,wins,pending,complete:!recent&&!unfinished,profile:data.profile&&normalizeCompany(data.profile,data.victories)};
 }
 export function replaceCampaign(data,store){
  try{

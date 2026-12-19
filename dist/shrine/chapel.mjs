@@ -107,7 +107,7 @@ function gearTabs(p,slot){
       icon(type==='weapon'?'sword':'guard')+'<span><small>'+(type==='weapon'?'Weapon':'Shield')+'</small>'+
       '<strong>'+escapeText(item(p[type]).name)+'</strong></span></button>').join('')+'</div>';
 }
-function gearPage(p,slot,id){
+function gearPage(p,slot,id,chapter){
   const list=equipment.filter(k=>k.slot===slot);
   const group=north=>{
     const pieces=list.filter(k=>isWinter(k.drop)===north);
@@ -125,9 +125,9 @@ function gearPage(p,slot,id){
         '</small></span></button>';
     }).join('');
   };
-  // Lead with the northern rewards as soon as the Bell falls. Keep the two
-  // groups in a stable order while trying and equipping pieces.
-  const north=unlocked(p,'founder');
+  // The village can belong to a different act from the active battle.
+  // In battle retain the original progression-based ordering.
+  const north=chapter?isWinter(chapter):unlocked(p,'founder');
   return '<div class="cp-gear-lead"><span>Earned across all jobs</span>'+jp(totalJP(p))+'</div>'+
     group(north)+group(!north);
 }
@@ -147,7 +147,7 @@ function bottom(p,tab,slot,id){
     action('equip',id,jobSlot?'Equip job':'Equip','equip','cp-green');
 }
 
-export function createChapel(send){
+export function createChapel(send,chapter){
   const panel=document.createElement('section');
   panel.className='fc-chapel';
   panel.setAttribute('aria-label','Mara Venn · Jobs, skills and gear');
@@ -194,7 +194,7 @@ export function createChapel(send){
     const position=positionKey();
     panel.dataset.tab=tab;
     panel.dataset.job=selected;
-    const body=tab==='job'?jobPage(profile,selected):tab==='skills'?skillsPage(profile,selected):gearPage(profile,gear,pieces[gear]);
+    const body=tab==='job'?jobPage(profile,selected):tab==='skills'?skillsPage(profile,selected):gearPage(profile,gear,pieces[gear],chapter);
     panel.innerHTML=header(profile,tab)+
       (tab==='gear'?gearTabs(profile,gear):emblems(profile,selected,tab==='skills'))+
       '<div class="cp-scroll" data-position="'+position+'">'+body+'</div>'+

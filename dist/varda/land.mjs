@@ -52,7 +52,7 @@ function screens({p:[x,y,z],width,depth,height},cells,view){
 }
 const raised=(state,id,clip)=>{
  const e=clip?.event;
- if(e?.to===id&&['beacon','ring','interact'].includes(e.kind))return smooth(.12,.79,clip.progress);
+ if(e?.to===id&&(['beacon','interact'].includes(e.kind)||e.kind==='ring'&&(!e.order||['beacon','seal'].includes(e.order))))return smooth(.12,.79,clip.progress);
  return +(state.bells??state.done??[]).includes(id);
 };
 

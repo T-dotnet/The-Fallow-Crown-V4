@@ -9,9 +9,10 @@
 <meta name="description" content="Fight through the Flood Ledger and the Price of Bread.">
 <link rel="icon" href="../shrine/art/crown.svg">
 <link rel="apple-touch-icon" href="../shrine/art/touch.png">
-<link rel="preload" href="../shrine/art/first-light.webp" as="image" fetchpriority="high">
+<link rel="modulepreload" href="acts/arrival.mjs">
 <link rel="stylesheet" href="screen.css">
 <link rel="stylesheet" href="illumination.css">
+<link rel="stylesheet" href="acts/arrival.css">
 <link rel="preload" href="../shrine/vendor/cinzel.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../shrine/vendor/source.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -27,7 +28,7 @@
  <div class="sr" id="voice" aria-live="polite"></div>
 </main>
 <dialog id="paper"></dialog>
-<div id="load" role="status">
+<div id="load" role="status" data-curtain>
  <div class="crossing">
   <img src="../shrine/art/crown.svg" alt="">
   <p>The Fallow Crown</p>
@@ -36,5 +37,9 @@
   <noscript>To play, enable JavaScript in your browser.</noscript>
  </div>
 </div>
+<script type="module">
+ import {arrival} from './acts/arrival.mjs';
+ arrival(document.getElementById('load'),new URLSearchParams(location.search).get('battle'));
+</script>
 <script type="module" src="main.mjs"></script>
 </body></html>

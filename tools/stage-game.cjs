@@ -1,0 +1,34 @@
+// Compact the site's game modules, keeping the repository and offline build readable.
+// Run against a fresh Sites staging tree with esbuild 0.25+ on NODE_PATH.
+// The renderer and CSS keep their module URLs, relative asset paths and licenses.
+const fs=require('node:fs');
+const path=require('node:path');
+const esbuild=require('esbuild');
+const target=process.argv[2]&&fs.realpathSync(process.argv[2]);
+if(!target||path.basename(target)!=='dist'||!fs.existsSync(path.join(target,'..','.openai'))||
+ target===fs.realpathSync(path.resolve(__dirname,'../dist'))){
+ throw Error('Pass the dist directory of the game Sites staging tree.');
+}
+function* walk(folder){
+ for(const entry of fs.readdirSync(folder,{withFileTypes:true})){
+  const file=path.join(folder,entry.name);
+  if(entry.isDirectory()&&entry.name!=='vendor')yield* walk(file);
+  else if(entry.isFile()&&/\.(mjs|css)$/.test(entry.name))yield file;
+ }
+}
+let bytes=0,files=0;
+for(const folder of ['shrine','varda','v2']){
+ for(const file of walk(path.join(target,folder))){
+  const text=fs.readFileSync(file,'utf8');
+  const {code,warnings}=esbuild.transformSync(text,{loader:file.endsWith('.css')?'css':'js',
+   sourcefile:file,legalComments:'inline',target:'es2022',charset:'utf8',minify:true});
+  if(warnings.length)console.warn(path.relative(target,file),warnings.map(w=>w.text));
+  const saved=Buffer.byteLength(text)-Buffer.byteLength(code);
+  if(saved<=0)continue;
+  // Some staging trees share hard links to the original asset store.
+  fs.writeFileSync(file+'.mini',code,{flag:'wx'});
+  fs.renameSync(file+'.mini',file);
+  files++;bytes+=saved;
+ }
+}
+console.log('Compacted',files,'files and saved',bytes,'bytes.');

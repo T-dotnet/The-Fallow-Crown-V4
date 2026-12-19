@@ -2,7 +2,7 @@
 // square. A tiny mitred lip catches the edge light without obscuring picks.
 import {TAU,PI,arc,shift,sin,tint,blend,smooth,STONE,METAL,WOOD,GLAZE,GLOW,CLOTH,LEAF,
  gold,gilt,brass,ink} from '../shrine/forge.mjs';
-import {local,slab,star,strut,oak,inlay,cord,rush} from '../shrine/road-craft.mjs';
+import {local,slab,dressFace,star,strut,oak,inlay,cord,rush} from '../shrine/road-craft.mjs';
 
 const sides=[-1,1],edges=[[0,1],[1,0],[0,-1],[-1,0]];
 function span(ctx,tile){
@@ -94,6 +94,7 @@ function pavement(ctx,tile){
  const {base:m,r,k,board}=ctx,{p,kind,id,x,y,z,col,row}=tile;
  const walls=r.pick(k.wall),colour=r.pick(k.stone);
  m.box([x,y*.5-.14,z],[.989,y+.049,.989],walls);
+ const start=m.tags.length;
  if(board.id==='courier'||board.id==='salvage'){
   const roof=board.id==='courier';
   for(let i=0;i<5;i++){
@@ -121,11 +122,21 @@ function pavement(ctx,tile){
    star(m,shift(p,0,.006),.144,gilt,8,'xz');
   }
  }
+ dressFace(m,start,p);
  for(const [dx,dz] of edges){
   const near=board.cell(board.near(id,dx,dz)),a=Math.atan2(dx,dz),P=local(p,a);
   const height=y-(near?.y??-.11);
   if(height<.22)continue;
+  // A low quay ends in two shallow treads where the stone meets the
+  // water. Keep them clear of a breakable span and the centre of a cell.
   if(near&&board.stair(id,near.id))stairs(ctx,P,a,height);
+  else if(near?.kind==='water'&&tile.links.includes(near.id)){
+   for(const j of [1,2]){
+    const depth=.129,mid=.498+depth*(j-.5),down=j*height/3;
+    m.box(P(0,-down-.083,mid),[.756,.166,depth],k.stone[j],STONE,a);
+    m.box(P(0,-down-.018,mid+depth*.506),[.758,.027,.017],j===1?brass:k.lacquer,GLAZE,a);
+   }
+  }
   else if(!near||!tile.links.includes(near.id))border(ctx,P,a,height,!near||height>.54);
  }
  if(kind==='beacon'||kind==='rune'){

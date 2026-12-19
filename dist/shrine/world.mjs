@@ -1,9 +1,9 @@
-import {densityChanges} from './resolution.mjs';
+import {densityChanges,villageQuality} from './resolution.mjs';
 import {makePaint} from './lacquer.mjs';
 import {group,add,mul,smooth,clamp} from './forge.mjs';
 import {axes,blendView} from './director.mjs';
 
-export async function makeWorld(canvas,reduce=false,quality='auto'){
+export async function makeWorld(canvas,reduce=false,quality){
  const art=await makePaint(canvas);
  const maps=new Map();
  let scene=null,kind='',current='',view=null,from=null,desired,first=0,token=0,prev=0;
@@ -38,7 +38,7 @@ export async function makeWorld(canvas,reduce=false,quality='auto'){
  function size(){
   if(!scene)return;
   const w=innerWidth,h=innerHeight,ratio=w/h;
-  art.resize(w,h,1,quality);
+  art.resize(w,h,1,current==='map'?quality:villageQuality(w,h,quality));
   const preset=scene.close?.[current]||scene.view;
   const overview=current==='map'||current==='town';
   const head=document.querySelector('.world-head')?.getBoundingClientRect()?.bottom||0;
@@ -121,5 +121,5 @@ export async function makeWorld(canvas,reduce=false,quality='auto'){
  document.addEventListener('visibilitychange',request);
  densityChanges(()=>{from=null;update()});
  window.addEventListener('resize',()=>{from=null;update()});
- return {...(single?{pose:take=>render(0,true,take)}:{}),screen,update,magnify,settings(p){quality=p.quality;reduce=p.reduce;update()}};
+ return {...(single?{pose:take=>render(0,true,take)}:{}),screen,update,magnify,settings(p){quality=p.quality??quality;reduce=p.reduce??reduce;update()}};
 }

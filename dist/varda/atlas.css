@@ -1,0 +1,37 @@
+/* Varda uses the same painted stage and navigation as the river road. */
+#vm-menu{
+ inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ margin:auto;transform:none;width:min(94vw,456px);height:fit-content;max-height:calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ max-width:calc(100vw - 18px - env(safe-area-inset-left) - env(safe-area-inset-right));
+ padding:18px;color:var(--cream);flex-direction:column;
+ border:1px solid var(--gold);outline:1px solid #eac06e66;outline-offset:-6px;
+ background:linear-gradient(125deg,#331a23,#152a36 37%,#081620);
+ box-shadow:0 14px 45px #04090c99;scrollbar-width:thin
+}
+#vm-menu header{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;gap:8px}
+#vm-menu h2{font-size:clamp(18px,2vw,26px);color:var(--cream)}
+#vm-menu nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#vm-menu nav .cut{justify-content:flex-start;padding:9px 13px;min-height:48px;font-size:17px}
+#vm-menu nav .cut:last-child:nth-child(odd){grid-column:1/-1;justify-content:center}
+#vm-menu header button{padding:0}
+body[data-page=map] .world-head .compact{width:auto}
+/* Keep the same gilt, clipped corners when there is only room for the numeral. */
+.indices.illuminated .atlas .site,.indices.illuminated .atlas .site:before{
+ border-radius:0;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)
+}
+.indices.illuminated .atlas .site.picked:before{inset:2px}
+.indices.illuminated .atlas .site:focus-visible:before{inset:4px}
+@media(max-width:460px),(max-height:420px){
+ #vm-menu{padding:13px}
+ #vm-menu header{margin-bottom:9px}
+ #vm-menu nav .cut{font-size:15px;padding:7px 9px;min-height:40px;gap:5px}
+}
+@media(max-height:300px) and (orientation:landscape){
+ #vm-menu header{margin-bottom:5px}
+ #vm-menu nav{gap:4px}
+ #vm-menu nav .cut{min-height:33px}
+}
+@media(max-width:360px) and (orientation:portrait){
+ .world-foot .actions .cut{font-size:14px;padding-inline:4px;gap:3px}
+ .world-foot .actions .primary .sigil{display:none}
+}

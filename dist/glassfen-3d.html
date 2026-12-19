@@ -27,9 +27,26 @@
 <script type="module">
 // Resolve the chapter from the two small indexes while the renderer loads.
 // Neither the painting nor its download is a prerequisite for play.
-const veil=document.querySelector('#veil');
-const id=new URLSearchParams(location.search).get('battle');
-Promise.all([import('./shrine/winter-index.mjs'),import('./shrine/chronicle.mjs')]).then(([{isWinter,winterNames},{chapters,acts}])=>{
+const veil=document.querySelector('#veil'),rescue=document.querySelector('#rescue');
+const qs=new URLSearchParams(location.search),id=qs.get('battle'),back=qs.get('back');
+const destinations={title:'title screen',map:'act map',town:'town',tavern:'tavern',market:'market',contracts:'contracts'};
+const fitting=qs.get('panel')==='jobs'&&Object.hasOwn(destinations,back);
+if(fitting){
+ // The 3D wardrobe can borrow a different battle's stage. Show Mara and
+ // keep the way back to the village independent of that battle.
+ const source=qs.get('from')||id;
+ const home=new URLSearchParams({screen:back});
+ if(source)home.set('chapter',source);
+ rescue.href='./crown.html?'+home;
+ rescue.textContent='Return to '+destinations[back];
+ document.title='Jobs & gear · The Fallow Crown';
+ document.querySelector('#battle').setAttribute('aria-label','Jobs and gear');
+ veil.style.setProperty('--loading-painting','url("/shrine/art/mara.webp")');
+ veil.querySelector('small').textContent='Mara Venn';
+ veil.querySelector('h1').textContent='Jobs & gear';
+ veil.querySelector('#loading').textContent='Preparing the fitting room…';
+ veil.removeAttribute('data-pending');
+}else Promise.all([import('./shrine/winter-index.mjs'),import('./shrine/chronicle.mjs')]).then(([{isWinter,winterNames},{chapters,acts}])=>{
  const north=isWinter(id);
  const name=north?winterNames[id]:(chapters.find(c=>c.id===id)||chapters[0]).title;
  document.body.classList.toggle('winter',north);
@@ -45,8 +62,9 @@ Promise.all([import('./shrine/winter-index.mjs'),import('./shrine/chronicle.mjs'
  veil.removeAttribute('data-pending');
 }).catch(()=>veil.removeAttribute('data-pending'));
 import('./shrine/main.mjs').then(app=>app.mount()).catch(error=>{
- console.error(error);document.querySelector('#rescue').hidden=false;
+ console.error(error);rescue.hidden=false;
  document.querySelector('#progress').hidden=true;
- document.querySelector('#loading').textContent='The 3D scene could not load. Check WebGL or open the classic battle.';
+ document.querySelector('#loading').textContent=fitting?'The fitting room could not load. Check WebGL and try again.':
+  'The 3D scene could not load. Check WebGL or open the classic battle.';
 });
 </script></body></html>

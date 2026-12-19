@@ -10,14 +10,15 @@ const {makeScene,mainView}=await (varda?import('../varda/scene.mjs'):campaign?im
 import {motion} from './terrain-motion.mjs';
 import {duration} from './tempo.mjs';
 import {densityChanges} from '../shrine/resolution.mjs';
+import {battleResolution} from './battle-resolution.mjs';
 const {createHud}=await (varda?import('../varda/hud.mjs'):import('./hud.mjs'));
 import {clamp,sin,cos,lerp,mix,smooth,PI} from '../shrine/forge.mjs';
 import {createAudio} from '../shrine/audio.mjs';
+import {battleSettings,toggleSetting} from './preferences.mjs';
 
 const $=q=>document.querySelector(q);
 const canvas=$('#court'),loader=$('#load'),audio=createAudio();
 const params=new URLSearchParams(location.search),capture=params.has('capture');
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const log=!journey||capture?null:varda?(await import('../varda/save.mjs')).journal(ctx,rules):
  journal(mapId,rules,undefined,{company:true});
 if(campaign){
@@ -27,12 +28,16 @@ if(campaign){
 }
 const start=()=>log?log.restore():rules.start(varda?ctx.profile:journey?readProfile():undefined);
 const vm={state:start(),profile:journey?(log?.profile||ctx?.profile||readProfile()):null,earned:log?.earned||0,rewards:null,auto:false,mode:'move',target:'',cursor:'',pending:false,message:'',busy:false,
- high:!matchMedia('(pointer:coarse)').matches,fast:reduce,cinema:!reduce,reduce,sound:false};
+ ...battleSettings(ctx?.edition)};
+audio.setEnabled(vm.sound);
+addEventListener('pointerdown',audio.unlock,{passive:true});
+addEventListener('keydown',audio.unlock);
 const hud=varda?createHud(send,ctx,board,rules):createHud(send);
 const active=s=>s.units.find(a=>a.id===s.active);
 const living=(s,id)=>s.units.find(a=>a.at===id&&a.hp&&!a.safe&&!a.yielded);
-const sound={relief:'lantern',seal:'frost',relay:'plank',prism:'lightning',spill:'weather',hour:'beacon',harvest:'storm',deluge:'beacon',writ:'lantern',charge:'bash',decree:'lightning',hammer:'bash',hook:'spear',dressing:'lantern',oath:'beacon',salt:'lantern',balm:'lantern',tonic:'lantern',ring:'beacon',repair:'plank',pin:'arrow',volley:'arrow',fire:'ember',cleave:'strike',storm:'lightning',slam:'bash',tide:'weather',rally:'lantern',interrupt:'guard'};
+const sound={skin:'plank',steal:'lantern',sunder:'bash',relief:'lantern',seal:'frost',relay:'plank',prism:'lightning',spill:'weather',hour:'beacon',harvest:'storm',deluge:'beacon',writ:'lantern',charge:'bash',decree:'lightning',hammer:'bash',hook:'spear',dressing:'lantern',oath:'beacon',salt:'lantern',balm:'lantern',tonic:'lantern',ring:'beacon',repair:'plank',pin:'arrow',volley:'arrow',fire:'ember',cleave:'strike',storm:'lightning',slam:'bash',tide:'weather',rally:'lantern',interrupt:'guard'};
 let world,size=[0,0],dirty=true,stamp=0,play=null,clock=2.15,lastDraw=-Infinity;
+const display=battleResolution((w,h,scale,mode)=>world.resize(w,h,scale,mode));
 const cam={zoom:1,yaw:mainView.yaw,x:0,z:0};
 let bounds={},glide=null,locked=null,keyboard=false,lastCursor='',selection;
 function measure(){
@@ -161,6 +166,7 @@ function update(now){
   if(play.elapsed>=play.length)step();
  }
  if(!world)return;
+ if(display.frame(now,capture||vm.reduce||hud.paper.open))dirty=true;
  // A 48 Hz cutoff discards alternate animation frames on 60 Hz displays.
  // Follow the display during movement, keeping the idle water on its budget.
  const frameTime=capture?Infinity:play?0:vm.reduce?Infinity:vm.high?1000/26:1000/20;
@@ -171,6 +177,7 @@ function update(now){
  const state=play?.frame||vm.state;
  const target=vm.pending?vm.target:keyboard||legal().includes(vm.cursor)?vm.cursor:'';
  world.draw({state,time:clock,view:shot,clip,mode:vm.mode,target,reduce:vm.reduce,redraw:dirty,clean:vm.clean});
+ display.rendered(now);
  if(clip||dirty||moved)hud.place(vm,world,state,clip);
  dirty=false;lastDraw=now;lastCursor=vm.cursor;
 }
@@ -179,7 +186,7 @@ function resize(){
  if(!world)return;
  const changed=size[0]&&(size[0]!==canvas.clientWidth||size[1]!==canvas.clientHeight);
  size=[Math.max(1,canvas.clientWidth),Math.max(1,canvas.clientHeight)];
- world.resize(...size,1,vm.high?'high':'balanced');measure();dirty=true;
+ display.resize(...size,vm.quality);measure();dirty=true;
  if(changed&&!vm.busy)reveal(aimAt());
 }
 function paint(){
@@ -347,6 +354,7 @@ function send(id,key){
  if(id==='cancel'){resetChoice();return}
  if(id==='restart'){
   if(log&&!log.reset()&&log.resumed)return location.reload();
+  if(varda&&board.revision===1)return location.reload();
   const old=vm.state;
   vm.state=start();vm.rewards=null;vm.earned=0;vm.saveWarning='';
   if(log)vm.profile=log.profile;
@@ -356,11 +364,13 @@ function send(id,key){
  }
  if(cameraButton(id))return;
  if(['guide','controls','list','details','forecast','menu','conclusion','restart-check'].includes(id)){hud.overlay(id,vm,key);return}
- if(['sound','cinema','quality','fast'].includes(id)){
-  if(id==='sound'){vm.sound=!vm.sound;audio.setEnabled(vm.sound)}
-  if(id==='cinema'){vm.cinema=!vm.cinema;if(vm.cinema)vm.reduce=false}
-  if(id==='quality'){vm.high=!vm.high;resize()}
-  if(id==='fast')vm.fast=!vm.fast;
+ if(['sound','cinema','quality','fast','reduce'].includes(id)){
+  const reduced=vm.reduce,quality=vm.quality,sound=vm.sound;
+  if(!toggleSetting(vm,id,ctx?.edition))vm.message='Settings will last until you leave this battle.';
+  if(sound!==vm.sound)audio.setEnabled(vm.sound);
+  if(reduced!==vm.reduce||quality!==vm.quality)resize();
+  if(vm.reduce)glide=null;
+  dirty=true;
   hud.overlay('menu',vm);return;
  }
  if(vm.state.result){hud.overlay('conclusion',vm);return}
@@ -394,6 +404,7 @@ function send(id,key){
   return;
  }
  if(id==='tile')return choose(key);
+ if(varda&&id==='skin'&&key)return arm('skin',key);
  if(id==='confirm'&&vm.pending)return commit(vm.mode,vm.target);
  if(id==='bag'&&vm.state.bag)return resetChoice(vm.mode==='bag'?mode():'bag');
  if(id==='arts')return resetChoice(vm.mode==='arts'?mode():'arts');
@@ -416,6 +427,7 @@ bindControls(canvas,{
 addEventListener('resize',resize);
 document.fonts.ready.then(resize);
 document.addEventListener('visibilitychange',()=>{
+ display.pause();
  stamp=0;dirty=true;if(document.hidden&&vm.auto)stopAuto();
 });
 // Restored pages can still have the old party mounted in their GPU scene.
@@ -429,11 +441,13 @@ addEventListener('storage',e=>{
 });
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('The graphics context was interrupted.')});
 function fail(message){
+ if(varda)return ctx.loader.fail(message);
  loader.hidden=false;loader.innerHTML='<div><h1>'+titleOfBattle+'</h1><p>'+message+'</p><button>Reload</button> <a href="../visit/">Gallery</a></div>';
  loader.querySelector('button').onclick=()=>location.reload();
 }
 async function init(){
- world=await makeScene(canvas,vm.state);
+ if(varda)ctx.loader.step('scene');
+ world=await makeScene(canvas,vm.state,ctx?.loader.step);
  if(log?.resumed){
   vm.mode=mode();
   if(!varda&&!vm.state.timeline)vm.message='Saved formation · Restart for the new turn order and party.';
@@ -441,6 +455,7 @@ async function init(){
  if(log?.warning)vm.message=vm.saveWarning=log.warning;
  resize();paint();densityChanges(resize);
  update(performance.now());
+ if(varda)ctx.loader.step('ready');
  if(log&&!varda){discover(mapId);earlierActs()}
  loader.hidden=true;document.body.dataset.ready='true';
  if(capture)window.choir={vm,send,world,cam,view,resize,paint,render:()=>{dirty=true;update(performance.now())},get play(){return play},seek:t=>{if(play)play.elapsed=play.length*t;dirty=true;update(performance.now())}};

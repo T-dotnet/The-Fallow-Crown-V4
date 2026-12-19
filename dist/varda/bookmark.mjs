@@ -5,15 +5,23 @@ import {chapters} from './story.mjs';
 export function bookmark(edition,previous=0,storage){
  try{
   const store=storage||globalThis.localStorage,key='fallow.varda.'+edition;
-  const data=JSON.parse(store.getItem(key));
-  if(!data||data.version!==1||data.edition!==edition||!data.profile||!data.battles||
-     !Number.isSafeInteger(data.updated)||!data.updated)return null;
+  function read(suffix){
+   let entry;
+   try{entry=JSON.parse(store.getItem(key+suffix))}catch{return null}
+   const record=value=>value&&typeof value==='object'&&!Array.isArray(value);
+   return entry?.version===1&&entry.edition===edition&&record(entry.profile)&&record(entry.battles)&&
+    Number.isSafeInteger(entry.updated)&&entry.updated>0?entry:null;
+  }
+  const data=read(''),base='/varda/?v='+edition;
+  const links={save:base+'&screen=save&back=title',load:base+'&screen=load&back=title'};
+  // Copying a slot on first arrival does not create an autosave. Offer
+  // Load in that case, without silently treating the manual copy as Continue.
+  if(!data)return ['.1','.2','.3','.4'].some(read)?{...links,latest:false}:null;
   const chapter=chapters.find(c=>c.id===data.active);
   const pending=chapter&&Array.isArray(data.battles[chapter.id]?.orders)&&data.battles[chapter.id].orders.length;
-  const base='/varda/?v='+edition;
-  return {latest:data.updated>Math.max(previous,Number(store.getItem(key+'.earlier'))||0),
+  return {...links,latest:data.updated>Math.max(previous,Number(store.getItem(key+'.earlier'))||0),
    href:pending?base+'&screen=battle&battle='+chapter.id:base,
-   title:'Act III · '+(pending?chapter.title:'A Queen for an Hour'),save:base+'&screen=save',load:base+'&screen=load'};
+   title:'Act III · '+(pending?chapter.title:'A Queen for an Hour')};
  }catch{return null}
 }
 

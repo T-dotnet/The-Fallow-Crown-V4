@@ -1,5 +1,5 @@
 import {point,field} from './thresher-board.mjs';
-import {boardFrame,frame,glide,blendShot,shotPulse,arrival,place,walk,casting,aidView} from './director.mjs';
+import {boardFrame,frame,glide,battleShot,blendShot,shotPulse,arrival,place,walk,casting,aidView} from './director.mjs';
 import {add,sub,mul,lerp,shift,clamp,smooth,mix,cos,sin,PI} from './forge.mjs';
 
 const wheel=[[0,7.018,-5.072],[-1.53,6.41,-5.16],[1.53,6.41,-5.16],[-5.58,4.031,-4.43],[5.58,4.031,-4.43]];
@@ -63,7 +63,7 @@ function machine(giant,s,e,poses,t,ratio){
  const area=Math.max(span,(spread*2+2.923)*follow);
  return frame(look,Math.max(area,area*.658*ratio),yaw,pitch);
 }
-export function bellScene(giant,wide,s,e,poses,t,ratio,power,hold){
+export function bellScene(giant,wide,s,e,poses,t,ratio,power,hold,options){
  if(!e||e.kind==='weather')return wide;
  wide=arrival(wide,s,e,t);
  if(!power)return wide;
@@ -117,6 +117,7 @@ export function bellScene(giant,wide,s,e,poses,t,ratio,power,hold){
   const span=3.423-.316*swing+.857*high+.636*release+(split?.76:0);
   view=shot(mark,span,angle,.243-.119*swing+.103*release,Math.max(2.621,2.288+high));
  }
+ if(!hold)return battleShot(wide,view,s,e,t,ratio,power,bearing,options);
  const pulse=shotPulse(e,t,hold);
  return blendShot(wide,view,power*pulse*(walk(k)?.668:1),e,bearing);
 }
