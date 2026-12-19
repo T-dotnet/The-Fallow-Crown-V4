@@ -1,12 +1,15 @@
-import {aim,point,glassfen,campaign} from './edition.mjs';
+import {aim,point,glassfen,campaign,varda,lantern} from './edition.mjs';
 import {PI,clamp,sin,cos,smooth,mix,lerp} from '../shrine/forge.mjs';
 
 import {footprints} from '../shrine/footwork.mjs';
 import {cadence,passage} from '../shrine/cadence.mjs';
+import {train,running,wheel} from './effects-runner.mjs';
 
 const turn=(a,b)=>Math.atan2(sin(b-a),cos(b-a));
 const face=(a,b,t)=>a+turn(a,b)*t;
 const clocks=new WeakMap();
+// The two later campaigns also host V1 saves. Keep those performances intact.
+const company=!(varda||lantern)||new URLSearchParams(globalThis.location?.search).get('v')!=='1';
 // K6 shares its southeast corner with the ceremonial lamp. Plant the
 // company just northwest of centre and turn toward the eastern water.
 // This keeps their weapons clear without changing the square used by rules.
@@ -21,7 +24,8 @@ function clock(e){
  let c=clocks.get(e);
  if(c)return c;
  const path=e.path,n=path.length-1,marks=[0],headings=[];
- const runner=!e.forced&&['mara','ivo','sela','guard','healer','smith','scout'].includes(e.actor);
+ const runner=!e.forced&&(['mara','ivo','sela','guard','healer','smith','scout'].includes(e.actor)||
+  company&&(e.actor==='torch'||e.actor==='marshal'));
  const pace=runner?.36:({thorn:.268,mire:.453,knight:.49})[e.actor]||.43;
  const ramp=e.forced?.06:runner?.18:e.actor==='thorn'?.075:.11;
  for(let i=0;i<n;i++){
@@ -34,12 +38,12 @@ function clock(e){
   marks.push(marks[i]+step);
  }
  c={n,ramp,marks,headings,seconds:marks[n]+ramp};
- // Use the shared planted run on the open board. Keep the separate
- // closing turn when entering the lamp's offset corner, and the existing
- // forced displacements and enemy rigs. Only the wall clock is compressed.
+ // Cadence provides the shared contact times. The company stage also
+ // accounts for the weight transfer at the start, on stairs and at rest.
  if(runner&&n&&!atLamp(path[n])){
   c.points=path.map(point);
   c.plan=cadence(c.points);
+  if(company&&!['jump','lunge'].includes(e.order))c.seconds=train(c.plan,c.points,c.seconds);
  }
  clocks.set(e,c);
  return c;
@@ -88,7 +92,9 @@ export function walkPose(s,e,t,sea,facing,reduce=false,unit=null){
  if(plan){
   // Use the actual raised ice support for ankle height, but never retime
   // an already scheduled clip or the wake underneath its landing marks.
-  const {pos:p,yaw,travel,footing}=passage(plan,t,points,facing);
+  const sample=passage(plan,t,points,facing);
+  if(company)return running(sample);
+  const {pos:p,yaw,travel,footing}=sample;
   return {p,yaw,travel,footing};
  }
  const travel=walkTravel(e,t),i=Math.min(n-1,Math.floor(travel)),u=travel-i;
@@ -108,7 +114,8 @@ export function walkPose(s,e,t,sea,facing,reduce=false,unit=null){
  if(Math.abs(dy)>.29)p[1]=mix(a[1],b[1],dy>0?smooth(0,.58,u):smooth(.42,1,u));
  const final=i===n-1&&arrival!==undefined;
  if(final)yaw=face(yaw,arrival,smooth(.545,.888,u));
- const look=final?face(to,arrival,smooth(.196,.741,u)):face(to,next,smooth(.507,.969,u));
+ let look=final?face(to,arrival,smooth(.196,.741,u)):face(to,next,smooth(.507,.969,u));
+ if(company)({yaw,look}=wheel(p,points,headings,facing,travel,arrival));
  const bank=clamp(turn(yaw,look),-1,1)*smooth(0,.162,travel);
  const footing={points,facing,bank,arrival};
  if(final&&unit&&to!==arrival&&u>.42){

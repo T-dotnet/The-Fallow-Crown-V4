@@ -1,14 +1,11 @@
 import {soldier} from '../shrine/figures.mjs';
-import {recruit} from '../shrine/companions.mjs';
+import {createCompanion} from './recruits.mjs';
 import {wearJob} from '../shrine/vesture.mjs';
 import {wearGear} from '../shrine/gear.mjs';
-import {dressIvo} from './ivo.mjs';
-import {dressSela} from './sela.mjs';
 
 // The Choir and standalone scenes keep their original three leads. A
 // campaign's saved formation can be smaller, including Mara travelling alone.
 const original=[{id:'mara'},{id:'ivo'},{id:'sela'}];
-const roles={ivo:'archer',sela:'mage'};
 export function company(art,state){
  const heroes=state?state.units.filter(a=>a.side==='hero'):original;
  const units={};
@@ -25,10 +22,7 @@ export function company(art,state){
   }
   // Keep the rig's original id for the shared motion solver. In particular
   // Ivo's draw uses 'archer' and Sela's held staff uses 'mage'.
-  const ally=recruit(role||roles[id]||id,art);
-  if(id==='ivo')dressIvo(ally,art).root.scale.setScalar(.985);
-  if(id==='sela')dressSela(ally,art).root.scale.setScalar(.975);
-  units[id]=ally;
+  units[id]=createCompanion(role||id,art);
  }
  return units;
 }

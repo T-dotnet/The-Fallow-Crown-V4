@@ -1,3 +1,4 @@
+import {perform} from './performance.mjs';
 import {aim,cell,point} from './edition.mjs';
 import {impact,pulse,lift,place} from './effects-strokes.mjs';
 export {impact,pulse,lift,place};
@@ -73,7 +74,7 @@ function trace(unit,e,shot,bells,distance,height,blocked){
  for(let i=0;i<=14;i++){
   const t=.21+i*.035;
   if(unit.tick)unit.tick(2.15,false,{action:'attack',kind:e.kind,progress:t,bells,distance,height,blocked});
-  else animate(unit,2.15,shot,animationTime(e,t),{distance,height});
+  else animate(unit,2.15,shot,animationTime(e,t),{perform,distance,height});
   points.push({edge:place(blade,[0,length,0]),heel:place(blade,[0,length*.473,0])});
  }
  const result={event:e,points};
@@ -117,7 +118,7 @@ export function pose(units,s,e,t,moment,reduce,u){
   if(active&&!reduce&&shot.kind==='arrow'&&t>=release(e)&&t<.62){
    const before=release(e)-.000001;
    if(unit.tick)unit.tick(moment,false,{action:'attack',kind:e.kind,progress:before,distance,height:dy});
-   else animate(unit,moment,shot,before,{distance,height:dy});
+   else animate(unit,moment,shot,before,{perform,distance,height:dy});
    const shaft=unit.shaft||unit.nocked;
    sample={tail:place(shaft,[0,0,0]),tip:place(shaft,[0,0,unit.shaft?.788:.636])};
   }else if(active&&!reduce&&t>.225&&t<.71&&['strike','riposte','cleave','slam','hammer','hook','spear','lunge'].includes(attack(e))){
@@ -135,11 +136,12 @@ export function pose(units,s,e,t,moment,reduce,u){
    const kind=cut?'strike':e?.kind;
    const incoming=cut&&!struck?{kind,progress:t,dead:hit.dead}:null;
    unit.tick(moment,reduce,{action,bells,kind,progress,dead:a.hp<=0,distance,height:dy,
+    hitAngle:hit&&e.actor&&cell(e.from)&&a.at!==e.from?aim(a.at,e.from)-yaw:0,damage:hit?.damage??0,
     incoming,blocked,travel,footing,steps:move?e.path.length-1:0});
   }else{
    const guard=a.guard&&!(active&&e.kind==='parry')?'parry':null;
    animate(unit,moment,response(a,e,shot),active?animationTime(e,t):t,
-    {reduce,dead:a.hp<=0,guard,distance,height:dy,travel,footing,pos:p,yaw});
+    {perform,received:hit,bearingGuard:!!a.guard,riposte:active&&e.kind==='parry',reduce,dead:a.hp<=0,guard,distance,height:dy,travel,footing,pos:p,yaw});
   }
  }
  return sample;

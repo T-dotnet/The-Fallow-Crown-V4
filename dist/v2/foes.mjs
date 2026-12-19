@@ -2,6 +2,8 @@
 // camera cut, fast playback or a scrub through an attack gives the same pose.
 import * as T from '../shrine/vendor/three.module.min.js';
 import {bells} from './board.mjs';
+import {march} from './foes-march.mjs';
+import {pulse,loft,force,rebound} from './foes-beats.mjs';
 import {group,clamp,smooth,mix,TAU,PI,sin,cos} from '../shrine/forge.mjs';
 import {build,hand,boot,greave,thigh,sleeve,cuff,sides} from './foes-craft.mjs';
 import {casque,hood,cuirass,apron,flank,mantle} from './foes-vestments.mjs';
@@ -9,8 +11,6 @@ import {reliquary,seal,setIcon,glaive,bow,arrow,quiver} from './foes-arms.mjs';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const Q=(x=0,y=0,z=0)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ'));
 const down=V(0,-1),up=V(0,1),forward=V(0,0,1);
-const pulse=(t,a,b,c,d)=>smooth(a,b,t)*(1-smooth(c,d,t));
-const swing=(t,at,speed=32,decay=7)=>{const u=Math.max(t-at,0);return sin(u*speed)*Math.exp(-u*decay)*(1-smooth(.79,1,t))};
 const relative=(p,root)=>p.clone().sub(root.position).applyQuaternion(root.quaternion.clone().invert());
 const absolute=(p,root)=>p.clone().applyQuaternion(root.quaternion).add(root.position);
 const edge=(g,p,q)=>{g.position.copy(p);g.quaternion.copy(q)};
@@ -37,7 +37,7 @@ function chain(parent,origin,a,b){
 }
 // Analytic two-link IK, constrained to the manufactured length of each
 // segment. Pole vectors set the direction of the elbow and kneecap.
-function solve(chain,goal,pole,orientation){
+function solve(chain,goal,pole,orientation,guide=down){
  const {a,b,top,middle,end}=chain;
  const axis=goal.clone().sub(top.position);
  const L=clamp(axis.length(),Math.abs(a-b)+.0001,a+b-.0001);
@@ -48,7 +48,8 @@ function solve(chain,goal,pole,orientation){
  const bend=axis.clone().multiplyScalar(f).addScaledVector(pole.normalize(),Math.sqrt(Math.max(0,a*a-f*f)));
  const lower=axis.multiplyScalar(L).sub(bend).normalize();
  const joint=Q().setFromUnitVectors(down,lower);
- top.quaternion.setFromUnitVectors(down,bend.clone().normalize());
+ top.quaternion.setFromUnitVectors(guide,bend.clone().normalize());
+ if(guide!==down)top.quaternion.multiply(Q().setFromUnitVectors(down,guide));
  middle.quaternion.copy(top.quaternion).invert().multiply(joint);
  end.quaternion.copy(joint).invert().multiply(orientation);
  return bend.addScaledVector(lower,b).add(top.position);
@@ -102,35 +103,73 @@ function sample(archer,time,reduced,pose){
  const step=move?TAU*(pose.travel??(pose.steps??1)*t):0;
  const gait=move?pulse(t,0,.085,.91,1):0;
  const stride=sin(step)*gait;
- const pain=action==='hurt'?pulse(t,0,.15,.23,.95):0;
- const stun=action==='stun'?smooth(0,.18,t)*(1-.26*smooth(.28,.99,t)):0;
- const lift=(cleave||slam)?pulse(t,.02,.322,.337,.465):0;
+ const struck=action==='hurt'||action==='death';
+ const pain=struck?force(pose)*pulse(t,0,.15,.23,.877)*(1-drop):0;
+ const side=sin(pose.hitAngle||0)*pain,back=(1-cos(pose.hitAngle||0))*pain;
+ const thud=fallen?pulse(t,.736,.825,.832,.982):0;
+ const stun=action==='stun'?(kind==='interrupt'?smooth(0,.207,t)*(1-.26*smooth(.31,1,t)):.74):0;
+ const coil=(cleave||slam)?pulse(t,.001,.106,.118,.285):0;
+ const lift=cleave?pulse(t,.02,.322,.337,.465):slam?pulse(t,.037,.256,.295,.465):0;
  const contact=(cleave||slam)?pulse(t,.32,.465,.576,.937):0;
- const smash=(cleave||slam)?swing(t,.455,34,8):0;
+ const smash=(cleave||slam)?rebound(t,.455,34,8):0;
+ const absorb=slam?pulse(t,.46,.521,.535,.745):0;
+ const settle=(slam||cleave)?pulse(t,.607,.707,.733,.975):0;
  const brace=action==='guard'?pulse(t,0,.147,.647,.965):0;
- const loose=fire?pulse(t,.03,.301,.37,.693):0;
- const pull=fire?pulse(t,.071,.348,.367,.531):0;
- const recoil=fire?swing(t,.37,46,12):0;
+ const loose=fire?pulse(t,.03,.289,.444,.73):0;
+ const pull=fire?pulse(t,.089,.333,.371,.575):0;
+ const recoil=fire?rebound(t,.371,46,12):0;
+ const fetch=fire?pulse(t,.506,.659,.689,.832):0;
+ const aim=fire?loft(kind,pose.distance,pose.height):0;
  const raised=action==='win'?pulse(t,0,.42,.785,1):0;
  const lean=clamp((pose.height??0)/Math.max(1,pose.distance??1),-.73,.73);
- const hip=V(.019*stride-.034*contact+.041*pain,
-  .889+breath-.045*gait*Math.abs(cos(step))-.079*lift-.13*contact+.023*smash-.126*stun-.078*pain-.071*brace-.04*loose,
-  .02*stride+.148*contact-.07*lift-.042*pain+.03*loose);
+ const hip=V(.019*stride-.034*contact+.041*pain-.088*side+.048*coil-.026*fetch,
+  .889+breath-.045*gait*cos(step)**2-.079*lift-.13*contact-.018*smash-.126*stun-.078*pain-.071*brace-.04*loose
+   -.053*coil-.046*absorb-.035*settle-.017*fetch,
+  .02*stride+.148*contact-.07*lift-.042*pain+.03*loose+.076*back-.043*coil+.034*absorb-.024*settle);
  hip.lerp(V(-.06,.526,-.129),drop).lerp(V(-.028,.255,-.27),fall);
- const yaw=(archer?-.28:.082)+wind+.094*stride+.52*lift-.33*contact-.69*loose+.13*pain-.11*brace;
- const tilt=(archer?.108:.038)+.097*gait+.059*lift+.316*contact-.116*smash-.29*pain+.51*stun+.112*brace-.141*raised;
- const torso=Q(tilt,yaw,.02*stride-.144*lift+.079*smash-.13*pain+.032*loose);
+ hip.y+=.018*thud;
+ const yaw=(archer?-.28:.082)+wind+.094*stride+.52*lift-.33*contact-.69*loose+.13*pain-.11*brace
+  -.135*side-.118*coil-.089*fetch;
+ const tilt=(archer?.108:.038)+.097*gait+.059*lift+.316*contact-.092*smash-.29*pain+.51*stun+.112*brace-.141*raised
+  +.253*back+.081*absorb-.045*settle+.087*coil-.071*loose;
+ const torso=Q(tilt,yaw,.02*stride-.144*lift+.079*smash-.13*pain+.032*loose+.235*side+.035*fetch);
  torso.slerp(Q(.321,.055,-.125),drop).slerp(Q(-1.355,.015,.057),fall);
- const face=Q(.044+breath+.053*Math.sin(clock*1.2)*quiet+.44*stun-.19*pain+.12*lift-.20*contact-.12*raised-lean*loose,
-  -.64*yaw+wind*3+.07*stun+.08*contact,.067*wind+.095*pain-.052*stun);
- face.slerp(Q(.32,-.22,.11),drop).slerp(Q(.301,-.47,.112),fall);
+ const glance=quiet*(1-gait)*(1-loose)*(1-lift)*(1-contact)*(1-brace);
+ const inspect=glance*(pulse(clock%10,.68,1.15,1.92,2.89)-pulse(clock%10,5.88,6.39,6.81,8.1));
+ const face=Q(.044+breath+.053*sin(clock*1.2)*quiet+.44*stun-.19*pain+.12*lift-.20*contact-.12*raised
+   -.63*aim*loose+.143*back-.061*coil+.071*absorb-.063*fetch,
+  -.64*yaw+wind*3+.07*stun+.08*contact+.162*inspect+.241*loose-.132*side,
+  .067*wind+.095*pain-.052*stun+.138*side-.067*pull);
+ face.slerp(Q(.32,-.22,.11),drop).slerp(Q(.301+.117*thud,-.47,.112),fall);
  return {hip,torso,face,clock,wind,breath,step,gait,stride,pain,stun,lift,contact,smash,brace,loose,pull,recoil,
-  raised,fall,drop,fallen,cleave,slam,fire,lean,t};
+  raised,fall,drop,fallen,cleave,slam,fire,lean,coil,absorb,settle,aim,fetch,t};
 }
 function legsAndCloth(a,k){
  const {hip,torso,face,clock,wind,gait,step,stride,lift,contact,smash,drop,fall,pain,stun}=k;
+ // Lower the pelvis if the planted heel would overextend a knee.
+ // Solve both legs after applying the lower of the two reach limits.
+ const steps=a.limbs.map(({leg,foot,side},i)=>{
+  const boot=k.feet?.[i],swing=side*stride;
+  const support=gait*Math.max(0,side*cos(step));
+  const drive=side>0&&(k.slam||k.cleave);
+  const plant=drive?pulse(k.t,.218,.429,.629,.945):0;
+  const lift=drive?.095*sin(PI*smooth(.19,.44,k.t))+.072*sin(PI*smooth(.606,.977,k.t)):0;
+  const ankle=boot?V(boot.width,.093+boot.floor+boot.lift,boot.forward):
+   V(side*((a.shield?.315:.289)-.062*gait),.093+.154*support+lift,.131*side+.237*swing+.145*plant);
+  ankle.lerp(V(side*.263,.101,side>0?.258:-.42),drop).lerp(V(.271*side,.093,.436+.055*side),fall);
+  const target=boot?Q(boot.pitch,boot.turn,0):
+   Q(-.13*support-.87*lift,.29*side-.146*gait*side,side*.02*support).slerp(Q(-1.02,side*.34,-.13*side),fall);
+  if(boot||support||fall||lift)floor(foot,target,ankle,boot?boot.floor+boot.lift:0);
+  if(boot){
+   const dx=ankle.x-hip.x-side*.132,dz=ankle.z-hip.z-.008;
+   const limit=Math.sqrt(Math.max(.16,(leg.a+leg.b-.001)**2-dx*dx-dz*dz));
+   hip.y=Math.min(hip.y,ankle.y+limit);
+  }
+  return {ankle,target,swing};
+ });
  edge(a.body,hip,torso);a.head.quaternion.copy(face);
- const trail=(a.casework?.115:.22)+wind+.32*gait+.27*lift+.306*contact+.059*smash+.09*drop-.46*stun;
+ const trail=(a.casework?.115:.22)+wind+.32*gait+.27*lift+.306*contact+.059*smash+.09*drop-.46*stun
+  +.117*k.absorb-.064*k.settle+.059*k.fetch;
  a.cloak.rotation.set(trail,.111+wind*3+stride*.105,-.019+wind*2);
  a.cloak.position.set(0,.519,-.133);
  const fabric=a.fabric,geo=fabric.geometry.attributes.position;
@@ -154,24 +193,18 @@ function legsAndCloth(a,k){
   a.casework.rotation.set(-.184+fall*.39,-.24,.54+fall*.2);
   if(drop)settle(a.casework,a.body);
  }
- for(const {leg,foot,panel,tasset,side} of a.limbs){
-  const lead=side>0?1:0;
+ for(const [i,{leg,panel,tasset,side}] of a.limbs.entries()){
+  const {ankle,target,swing}=steps[i];
   leg.top.position.copy(hip).add(V(side*.132,0,.008));
-  const swing=side*stride,support=gait*Math.max(0,side*cos(step));
-  const kick=lead*contact-(1-lead)*lift;
-  const ankle=V(side*((a.shield?.315:.289)-.062*gait),.093+.154*support,.131*side+.237*swing+.118*kick);
-  ankle.lerp(V(side*.263,.101,side>0?.258:-.42),drop).lerp(V(.271*side,.093,.436+.055*side),fall);
-  const target=Q(-.13*support,.29*side-.146*gait*side,side*.02*support).slerp(Q(-1.02,side*.34,-.13*side),fall);
-  if(support||fall)floor(foot,target,ankle);
   solve(leg,ankle,V(side*.38,.085,1),target);
   panel.rotation.set(-.203-.335*(contact+stun)-.253*(gait+swing)-.468*drop+.498*fall,.135*side+wind,-side*(.064+.019*stride));
   panel.position.set(side*.07,.038,.157);if(drop)settle(panel,a.body);
   tasset.rotation.set(-.12-.212*(contact+stun)-.16*(gait+swing)-.53*drop,.166*side+.234*stride,side*(.163+.05*pain));
  }
 }
-function arm(a,side,p,q,pole){
+function arm(a,side,p,q,pole,guide){
  const b=a.body;
- const end=solve(a.limbs[side===-1?0:1].arm,relative(p,b),pole,b.quaternion.clone().invert().multiply(q));
+ const end=solve(a.limbs[side===-1?0:1].arm,relative(p,b),pole,b.quaternion.clone().invert().multiply(q),guide);
  return absolute(end,b);
 }
 function knight(a,k){
@@ -182,13 +215,14 @@ function knight(a,k){
  // Swing wide of the cuirass on the upswing. Draw the shield behind the
  // left hip at the end of a cleave so the glaive clears the painted face.
  const right=V(-.529-(cleave?.306:.166)*lift-.027*brace+.107*contact-.117*pain,
-  .078+.527*lift+.111*contact+breath-.052*stride+.079*raised,
+  .078+.527*lift+.111*contact+breath-.052*stride+.079*raised-.028*k.coil+.062*k.settle,
   .194+.219*contact+.113*brace-.052*stride-(cleave?.269:.141)*lift);
  const targetL=absolute(left,a.body).lerp(V(.459,.769,.377),drop).lerp(V(.53,.139,-.493),fall);
  const targetR=absolute(right,a.body).lerp(V(-.546,.646,.247),drop).lerp(V(-.471,.139,-.482),fall);
  const shield=Q(-.061+.093*brace-.155*contact-.27*stun-.075*pain,.286-.397*brace+.511*contact+.121*stride+wind,.081+.167*stun-.141*smash+.043*stride);
  shield.slerp(Q(-.44,.58,.22),drop).slerp(Q(-PI*.5,.31,0),fall);
- const blade=Q(-.777-.043*stride-.04*wind-(cleave?1.06:2.186)*lift-(cleave?.609:.083)*contact+.159*smash-.26*stun-1.33*raised-(cleave?lean*.47*contact:0),
+ const liftClear=k.slam?pulse(t,.496,.643,.712,.936):0;
+ const blade=Q(-.777-.043*stride-.04*wind-.204*liftClear-(cleave?1.06:2.186)*lift-(cleave?.609:.083)*contact+.159*smash-.26*stun-1.33*raised-(cleave?lean*.47*contact:0),
   -.121-(cleave?.155:.062)*lift+(cleave?2.36*sweep-.81*contact:.246*contact),-.329+(cleave?.25:.716)*contact+.252*lift+.228*pain);
  blade.slerp(Q(-1.32,-.39,-.179),drop).slerp(Q(-PI*.5,.164,0),fall);
  if(stun||drop)floor(a.shield,shield,targetL,.007);
@@ -214,22 +248,59 @@ function knight(a,k){
  }
  edge(a.shield,shieldPos,shield);edge(a.blade,bladePos,blade);
 }
+// Draw, release, reach over the shoulder and come around the quiver.
+// The pole follows the elbow around the shoulder, keeping it away from
+// the wrist axis. A fixed rear pole flips the sleeve during the return.
+const bowElbow=[
+ [0,-1,.31,-.27],[.196,-.7,-.7,-1],[.322,-.6,.2,-.7],[.45,-.9,1,0],
+ [.533,-1,-.2,-1],[.638,-1,-1,.2],[.708,-.6,-.8,-.4],[.783,-.6,-.6,-.28],
+ [.866,-1,-.6,-1],[.942,-1,.31,-.27]
+];
+function drawPole(t){
+ for(let i=1;i<bowElbow.length;i++){
+  const [start,x,y,z]=bowElbow[i-1],[end,u,v,w]=bowElbow[i];
+  if(t<end)return V(x,y,z).lerp(V(u,v,w),smooth(start,end,t));
+ }
+ return V(-1,.31,-.27);
+}
 function archer(a,k){
  const {clock,wind,stride,breath,loose,pull,recoil,pain,stun,drop,fall,raised,lean,t,fire}=k;
  const left=V(.506,.246+.027*stride+breath-.104*stun,.305-.053*stride);
  const right=V(-.025,.283-.033*stride+breath,.307+.047*stride);
- const aimY=1.48+lean*.32;
- const targetL=absolute(left,a.body).lerp(V(.039,aimY+.078+.068*recoil,.736),loose)
+ // The fingers come back to the cheek beside the hood. The bow arm
+ // rises to cast over a parapet, holding its line after the loose.
+ const nockAt=V(.058,1.483+.026*lean,.143);
+ const shelf=nockAt.clone().add(V(-.015,.555*sin(k.aim)+.036*recoil,.555*cos(k.aim)));
+ const targetL=absolute(left,a.body).lerp(shelf,loose)
   .lerp(V(.446,.529,.249),drop).lerp(V(.55,.126,-.448),fall);
- const targetR=absolute(right,a.body).lerp(V(-.083,.076+aimY,.137),pull)
+ if(fire){
+  const around=pulse(t,.414,.572,.824,.982);
+  const quiver=V(0,.711,0).applyQuaternion(a.casework.quaternion).add(a.casework.position);
+  right.lerp(V(-.093,.699,.195),pulse(t,.348,.451,.477,.577));
+  right.lerp(V(-.611,.739,.24),around).lerp(quiver,k.fetch);
+  nockAt.z-=.091*pulse(t,.371,.452,.487,.563);
+  nockAt.x-=.082*pulse(t,.371,.442,.453,.54);
+ }
+ const targetR=absolute(right,a.body).lerp(nockAt,pull)
   .lerp(V(-.34,.563,.257),drop).lerp(V(-.492,.143,-.402),fall);
  const bowPos=arm(a,1,targetL,Q(),V(.06,-1,-.24));
- const nock=arm(a,-1,targetR,Q(),V(-1,.31,-.27));
+ // Raising an elbow straight up would put it opposite the down axis
+ // of the model. Route the sleeve's rotation through the outer shoulder.
+ const opening=fire?pulse(t,.135,.292,.793,.971):0;
+ const guide=opening?down.clone().lerp(V(-.4,-.4,-.6),opening).normalize():down;
+ const nock=arm(a,-1,targetR,Q(),drawPole(fire?t:0),guide);
  const axis=bowPos.clone().sub(nock);
  const d=axis.length(),draw=axis.normalize();
  const direction=Q().setFromUnitVectors(forward,draw);
  direction.multiply(Q(0,0,-.26*(1-loose)-.11*recoil+.037*stride));
- const release=fire?pulse(t,.366,.435,.832,.963):0;
+ const release=fire?pulse(t,.371,.408,.852,.96):0;
+ // The returning hand crosses behind the shoulder. It no longer aims
+ // the bow or stretches its string until it brings a new arrow around.
+ if(release){
+  const rest=Q(-k.aim-.064*recoil,-.027,-.054*recoil)
+   .slerp(Q(.127,1.206,-.271),smooth(.458,.752,t));
+  direction.slerp(rest,release);
+ }
  const rest=smooth(.05,.81,fall);
  direction.slerp(Q(-.32,.68,.67),drop).slerp(Q(0,.419,-1.41),fall);
  a.limbs[1].arm.end.quaternion.multiply(direction.clone().slerp(Q(),rest));
@@ -239,7 +310,7 @@ function archer(a,k){
  a.stave.scale.y=clamp(Math.sqrt(Math.max(.172,.332-(drawLength-.115)**2))/.548,.73,1);
  if(drop)floor(a.stave,direction,bowPos,.016);
  edge(a.stave,bowPos,direction);
- const stringPoint=bowPos.clone().sub(draw.clone().multiplyScalar(drawLength));
+ const stringPoint=bowPos.clone().sub(forward.clone().applyQuaternion(direction).multiplyScalar(drawLength));
  if(drop>0)stringPoint.lerp(V(0,0,-.222).applyQuaternion(direction).add(bowPos),drop);
  for(let i=0;i<2;i++){
   const p=V(0,.548*sides[i]*a.stave.scale.y,-.106).applyQuaternion(direction).add(bowPos);
@@ -248,8 +319,13 @@ function archer(a,k){
   edge.scale.y=p.distanceTo(stringPoint);
   edge.quaternion.setFromUnitVectors(up,stringPoint.clone().sub(p).normalize());
  }
- a.shaft.visible=!(fire&&t>=.371&&t<.95)&&drop<.13;
- edge(a.shaft,nock,Q().setFromUnitVectors(forward,draw));
+ a.shaft.visible=!(fire&&t>=.371&&t<.697)&&drop<.13;
+ const arrow=Q().setFromUnitVectors(forward,draw);
+ if(fire&&t>=.697){
+  const fetch=Q().setFromUnitVectors(forward,V(-.24,-.842,.451).normalize());
+  arrow.copy(fetch.slerp(arrow.clone(),smooth(.724,.95,t)));
+ }
+ edge(a.shaft,nock,arrow);
 }
 export function enemy(art,kind){
  if(!['knight','cantor'].includes(kind))throw new Error('Unknown Choir foe '+kind);
@@ -261,6 +337,7 @@ export function enemy(art,kind){
  const actor={root,rig,...a};
  actor.tick=(time=0,reduce=false,pose={})=>{
   const k=sample(small,time+(actor.id==='west'?1.47:actor.id==='east'?3.796:0),reduce,pose??{});
+  if(k.gait)march(actor,pose,k);
   legsAndCloth(a,k);
   if(small)archer(a,k);
   else{

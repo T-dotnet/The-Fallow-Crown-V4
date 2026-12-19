@@ -123,6 +123,13 @@ function present(a,p){
 // Companion silhouettes carry through walking and casting. The ferryman
 // keeps his shield between him and the far bank, while the surgeon carries
 // her lamp high enough to read a face by its light.
+export function companionBase(a,clock,guard=null){
+ const p=stance(a,clock);
+ if(a.ally)companion(a,p);else if(a.id==='mara'&&!guard)survey(p,1);
+ if(guard)brace(p,1,guard);
+ return p;
+}
+
 function companion(a,p){
  const t=p.clock*PI/5,b=sin(3*t),c=sin(2*t+.45);
  const glance=beat(p.clock%10,2.1,2.65,3.54,4.2)-beat(p.clock%10,6,6.53,7.36,8.4);
@@ -273,6 +280,7 @@ function carry(a,p,pace){
 }
 
 function crossBoard(a,p,e,pose){
+ if(pose.footing.runner)return pose.footing.runner(a,p,e,pose,carry);
  const distance=pose.travel,route=pose.footing;
  const steps=route.points.length-1;
  const active=beat(distance,0,.273,steps-.384,steps);
@@ -1078,6 +1086,7 @@ export function animate(a,time,event=null,progress=1,options={}){
    recoil(p,(t-strikeAt)/(1-strikeAt),e.kind==='counter'&&id==='mara'?.27:['burn','poison'].includes(e.kind)?.55:1);
   }
  }
+ if(!reduce&&!freeze)options.perform?.(a,p,e,t,options);
  if(dead)collapse(p,collapseTime);
  plant(a,p,!reduce&&options.aside);reach(a,p);drape(a,p);bow(a,p);
 }

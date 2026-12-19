@@ -81,6 +81,7 @@ export function motion(s,e){
  }
  if(e.kind==='tide'){
   q.tide=e.tide;
+  for(const hero of q.units)if(hero.side==='hero'&&hero.guard)hero.guard=false;
   if(e.tide===2)for(const id of e.tiles)delete q.fire[id];
   if(q.units.some(u=>u.side==='hero'&&u.hp>0)){
    for(const map of [q.ice,q.fire,q.steam])for(const id in map)if(--map[id]<=0)delete map[id];

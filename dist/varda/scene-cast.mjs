@@ -91,7 +91,10 @@ function roleEvent(e,id,alias){
  if(!e)return null;
  const change=k=>k===id?alias:k===alias?'other':k;
  const event={...e,actor:change(e.actor),hits:e.hits.map(h=>({...h,id:change(h.id)}))};
- if(e.actor==='torch'&&e.kind==='ember')event.kind='lantern';
+ if(e.actor==='torch'&&e.kind==='ember'){
+  event.kind='lantern';
+  event.order??='ember';
+ }
  return event;
 }
 export function actors(board,units,s,e,t,time,reduce,art){
@@ -118,6 +121,7 @@ export function actors(board,units,s,e,t,time,reduce,art){
   if(!newcomer(u.id))continue;
   const local=roleEvent(shot,u.id,a.id);
   const part=pose({[a.id]:a},{...s,units:[{...u,id:a.id}]},local,t,time,reduce,art.u);
+  a.civicTick?.(u,e,t,time,reduce);
   if(part)sample=part;
  }
  if(!e)return {sample,units,event:null};

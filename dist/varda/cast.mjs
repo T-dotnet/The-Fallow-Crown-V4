@@ -1,8 +1,9 @@
+import {createCompanion} from '../v2/recruits.mjs';
 // Lida and Marko share the medic and shieldbearer skeletons. Their likenesses,
 // work clothes and tools are modelled on the joints, including the swinging hem.
 // This module also runs in the wardrobe, where there is no active battlefield.
 import {zero,arc,shift,cos,sin,PI,TAU,tint,METAL,STEEL,ENAMEL,
- BROCADE,CLOTH,LEATHER,WOOD,GLOW,FUR,brass,gold,gilt} from '../shrine/forge.mjs';
+ BROCADE,CLOTH,WOOD,GLOW,FUR,brass,gold,gilt} from '../shrine/forge.mjs';
 import {recruit as cut} from '../shrine/companions.mjs';
 import {clothPaint,coatGrid,textileUV} from '../shrine/companion-weave.mjs';
 import {lock} from '../shrine/foreshore-veyra-craft.mjs';
@@ -10,6 +11,7 @@ import {animate} from '../shrine/motion.mjs';
 import {engrave,remake,direct,drop,bezel,line,sides} from '../v2/glassfen/foes-craft.mjs';
 import {disc,wire,livery} from './cast-regalia.mjs';
 import {complexions as faces,features,portraitMaterial,shadeNeck} from './cast-portrait.mjs';
+import {rainBrim,bridgeShield,civicKit} from './civic-kit.mjs';
 export {dress} from './cast-regalia.mjs';
 
 const red='ca2c15',rust='771424',ink='15101b',blue='142447',river='33788e',
@@ -32,10 +34,10 @@ function likeness(m,role){
   }else{
    // Swept and forked above the gorget, with ochre in the curled tips.
    for(let i=0;i<6;i++){
-    const P=(x,y,z)=>X(x,y+.00195*i,z+.00068*i);
-    lock(m,[P(.001,.06,.102),P(.019,.058,.103),P(.038,.051,.093),
-      P(.051,.051+.0016*i,.085),P(.057,.064+.0012*i,.079)],
-     [.0033,.0054,.0046,.0028,.0007],tint(C.hair,.89+.065*i),i===4?C.glint:null,s,8,FUR);
+    const P=(x,y,z)=>X(x,y+.00146*i,z+.0011*sin(i*PI/5));
+    lock(m,[P(.002,.0615,.103),P(.014,.060,.106),P(.028,.055,.101),
+      P(.042,.054+.00085*i,.092),P(.054,.058+.0009*i,.084),P(.059-.0013*i,.07+.0007*i,.077)],
+     [.0018,.0036,.0035,.0024,.0014,.0002],tint(C.hair,.76+.087*i),i===4?C.glint:null,s,10,FUR);
    }
   }
  }
@@ -49,14 +51,12 @@ function likeness(m,role){
     P(.099,.089,-.09),P(.086,.101,-.17),P(.088,.113,-.126)],
     [.022,.025,.023,.018,.013,.008,.002],tint(C.hair,i%2?.91:1.17),i%3?C.glint:null,side,12,FUR);
   }
+  const cap=m.tags.length;
   m.lathe(zero,[[.164,.107,.114],[.225,.103,.119],[.258,.083,.095],[.27,.033,.047]],
-   i=>i===0?rust:red,BROCADE,19,0,.52);
+   i=>i===0?rust:red,BROCADE,20,0,.52);
+  coatGrid(m,cap,20,3,'brocade',{repeat:4});
   const hat=(a,r,h=0)=>[sin(a)*r,.179-.27*(r-.11)+h+.012*cos(3*a),cos(a)*r];
-  const brim=m.tags.length;
-  m.join(line(36,t=>hat(TAU*t,.102)),line(36,t=>hat(TAU*t,.154)),red,BROCADE,false);
-  coatGrid(m,brim,36,1,'brocade',{repeat:4});
-  wire(m,line(30,t=>hat(TAU*t,.154)),.006,gold);
-  wire(m,line(36,t=>hat(TAU*t,.143,-.0016)),.0019,brass);
+  rainBrim(m);
   for(let i=0;i<12;i++){
    const a=i*TAU/12;
    wire(m,[hat(a,.113,.006),[.109*sin(a),.22,.121*cos(a)],[.084*sin(a),.258,.097*cos(a)]],.0024,gold);
@@ -191,19 +191,8 @@ function knot(m,p,r){
   wire(m,line(24,t=>Q(.31+.52*cos(TAU*t),.58*sin(TAU*t),.103*cos(TAU*t*2+s*.84))),r*.068,s===1?cream:gold);
  }
 }
-function buckler(m){
- const P=(t,r,h=0)=>[sin(t)*.23*r,cos(t)*.27*r,.089-.081*r*r+h];
- const rim=(r,h)=>line(24,u=>P(TAU*u,r,h));
- m.fan(rim(1,-.041),ink,LEATHER,[0,0,-.045]);
- m.join(rim(1,-.041),rim(1,.012),brass,METAL,false);
- for(let i=0;i<7;i++)m.join(rim(i/7,0),rim((i+1)/7,0),i===6?gold:i===5?river:blue,i===6?METAL:ENAMEL,false);
- for(const r of [.731,.845,.988])wire(m,rim(r,.01),.006,gilt);
- for(let i=0;i<12;i++)disc(m,P(i*TAU/12,.914,.017),.009,gilt);
- knot(m,[0,0,.107],.136);
- for(const s of sides)wire(m,[[.017*s,.016,.103],[.103*s,.127,.064],[.129*s,.104,.059]],.007,gold);
-}
 export function recruit(id,art){
- if(!Object.hasOwn(faces,id))return cut(id,art);
+ if(!Object.hasOwn(faces,id))return createCompanion(id,art);
  const lamp=id==='torch';
  // Skip the original model’s portrait card and garment swatches. Each
  // replacement has its own portrait fitted to the new sculpt.
@@ -233,7 +222,7 @@ export function recruit(id,art){
  remake(a.sword,lamp?firebasket:boathook);
  a.sword.name=lamp?'Lida’s fire basket':'Marko’s river hook';
  a.sword.userData.tipY=lamp?.282:.751;
- if(!lamp)remake(a.guard,buckler);
+ if(!lamp)remake(a.guard,bridgeShield);
  engrave(direct(a.torso),m=>{
   const seam=line(19,t=>[.15*sin((t-.5)*PI),.378-.14*sin(t*PI),.149*sin(t*PI)+.018]);
   wire(m,seam,.011,gold);
@@ -241,6 +230,7 @@ export function recruit(id,art){
   if(lamp)drop(m,[0,.243,.174],.023,.049,orange);
   else knot(m,[0,.258,.182],.052);
  });
+ civicKit(a,lamp);
  animate(a,0);
  return a;
 }
