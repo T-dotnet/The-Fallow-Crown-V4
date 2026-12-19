@@ -1,5 +1,11 @@
 const $=q=>document.querySelector(q);
 const plates=[
+ ['v2-glassfen','Glassfen V2','The watch at Glassfen','Mara, Ivo and Sela can take the causeway below the Warden or climb to the rune that holds back the flood.'],
+ ['v2-phone','V2 on mobile','The eastern shrine','On a narrow screen the camera pulls back to show the rune, the crossing and the beacon.'],
+ ['jade-route','Route','Across the causeway','Teal tiles show where Mara can move. Follow the gold arrow to preview the path before committing.'],
+ ['ivo','Ivo','The next order','Mara has acted. Control passes to Ivo, who can move first or shoot from where he stands.'],
+ ['ember','Ember','Fire on the planks','A spark gathers in the palm, arcs over the water and spreads across the causeway. Four frames from one cast.'],
+ ['water-hd','HD detail','Beneath the falls','Look for the etched lines on the shield, the relief on the stone and the grain running along each plank.','water-before'],
  ['gilded-lightning','Lightning','Mara and the Warden','Lightning will take the Fen Warden from 14 to 7 HP. If Mara stays on the causeway, an arrow and venom will cost her 4 HP.','lightning'],
  ['gilded-orders','Orders','The eastern shrine','Mara has two orders. The amber beacon stands across the water, beyond the Fen Warden.','orders'],
  ['thorn-front','Thornback','Face to face','The Thornback lowers its armoured brow before a charge. Its tusks are bound in gold, its snout pierced with a brass ring.','thorn-original-front'],

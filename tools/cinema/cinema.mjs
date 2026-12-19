@@ -1,6 +1,7 @@
 const $=q=>document.querySelector(q);
 const films=[
- ['footsteps','The Glassfen Crossing','Walking study · 0:04','Mara climbs the shrine steps. Ivo takes the lower road across the wooden causeway.'],
+ ['footsteps','The Glassfen Crossing','Walk · 0:05','Mara crosses the oak causeway and climbs the shrine steps.'],
+ ['drowned-bell','The Drowned Bell','Act I · Boss fight · 0:54','Mara recognises a voice inside the bell. To free her mother she must break the halo, censer and heart.'],
  ['vesna','Vesna’s Reprieve','Summon · 0:06','Mara rings the bell for Queen Vesna. Its note strikes every enemy and restores her wounded companions.'],
  ['thresher-action','Reaping Hook','Act II · Boss fight · 0:08','A first look at the Gilded Thresher in combat. Dodge the hook, break the sickle with lightning and let Sela freeze the furnace.'],
  ['homecoming','Homecoming','Story and gameplay · 1:48',$('#story').textContent],
