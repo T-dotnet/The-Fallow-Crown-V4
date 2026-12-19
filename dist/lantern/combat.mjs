@@ -150,9 +150,10 @@ export function rules(b){
  function pattern(s,a,order,q){
   const call=echoes.find(x=>x.order===order);
   if(call){
-   const allies=['bastion','harbour'].includes(order);
+   const allies=['bastion','harbour','deluge'].includes(order);
    const targets=allies?squad(s):step.foes(s);
-   return {tiles:targets.map(x=>x.at),base:order==='river'?16:11,element:order==='river'?'physical':'fire',call};
+   const base=({vesna:b.boss?4:5,harvest:b.boss?5:7,river:16,summon:11})[order]||0;
+   return {tiles:targets.map(x=>x.at),targets,base,element:order==='summon'?'fire':'physical',call};
   }
   const tiles=['ember','frost','mend'].includes(order)?step.zone(q):[q];
   const base=({ember:12,pin:10,frost:11,mend:11,tonic:16})[order]??a.power;
@@ -160,27 +161,24 @@ export function rules(b){
   return {tiles,base,element};
  }
  function art(s,a,order,q,emit){
-  const {tiles,base,element,call}=pattern(s,a,order,q);
+  const {tiles,targets,base,element,call}=pattern(s,a,order,q);
   let hits=[];
   const healing=['tonic','mend','harbour'].includes(order);
   if(call){
    s.calls=s.calls.filter(x=>x!==order);
    if(order==='summon')s.call=false;
+   if(base)hits=targets.map(u=>school.echo(s,a,order,u,base,element));
   }
   if(order==='deluge'){
    hits=squad(s).map(u=>heal(u,8));unit(s,'mara').ward=true;
   }else if(order==='veyrahour'){
    s.intents=s.intents.filter(x=>x.actor==='field'||x.kind==='launch'||x.kind==='dive');
    for(const x of s.intents)if(x.kind==='dive'&&x.actor==='boss'){x.power=0;x.tiles=[];x.name='Safe landing'}
-  }else if(order==='vesna'||order==='harvest'){
-   const n=order==='vesna'?(b.boss?4:5):(b.boss?5:7);
-   hits=step.foes(s).map(u=>hit(s,u,n,'physical',a));
-   if(order==='vesna'){
-    const mara=unit(s,'mara'),hp=a.uses?.vesna?7:5;
-    if(mara.uses?.vesna)mara.uses.vesna=0;
-    hits.push(...squad(s).map(u=>heal(u,hp)));
-    mara.ward=true;
-   }
+  }else if(order==='vesna'){
+   const mara=unit(s,'mara'),hp=a.uses?.vesna?7:5;
+   if(mara.uses?.vesna)mara.uses.vesna=0;
+   hits.push(...squad(s).map(u=>heal(u,hp)));
+   mara.ward=true;
   }else if(healing){
    if(order==='tonic')s.supplies--;
    if(order==='harbour')s.fire={};
@@ -193,10 +191,8 @@ export function rules(b){
     if(s.fire[tile]){delete s.fire[tile];s.steam[tile]=2}
     s.ice[tile]=2;
    }
-   for(const u of step.foes(s))if(tiles.includes(u.at)){
-    hits.push(hit(s,u,base,element,a));
-    if((order==='pin'||order==='river')&&!b.boss)s.intents=s.intents.filter(x=>x.actor!==u.id);
-   }
+   if(!call)for(const u of step.foes(s))if(tiles.includes(u.at))hits.push(hit(s,u,base,element,a));
+   if((order==='pin'||order==='river')&&!b.boss)s.intents=s.intents.filter(x=>!hits.some(h=>h.id===x.actor));
    if(order==='summon'){
     const fallen=s.units.find(u=>u.side==='hero'&&!u.hp);
     if(fallen){
@@ -211,6 +207,7 @@ export function rules(b){
    }
    if(order==='strike')a.focus=Math.min(a.maxFocus,a.focus+1);
   }
+  if(call&&base)school.recover(a,hits);
   if(q!==a.at)a.face=b.aim(a.at,q);
   const name=call?.label||({strike:a.technique,ember:'Ember',pin:'Pin',frost:'Frost',mend:'Mend',tonic:'Tonic'})[order];
   const stopped=order==='veyrahour'?step.foes(s).map(u=>u.id):[];
@@ -340,6 +337,20 @@ export function rules(b){
   if(order==='undo')return blank('Return to '+q+' · Recover 1 AP');
   if(order==='use')return {text:x.label+' · '+at.name+' · '+price,tiles:[q]};
   const {tiles,base,element,call}=pattern(s,a,order,q);
+  if(call&&base&&a.loadout){
+   // A single echo can have different power at every distance. Include
+   // the caster's net recovery and any ally returned by the Phoenix.
+   const copy=snap(s);
+   let hits;
+   art(copy,unit(copy,a.id),order,q,e=>{hits=e.hits});
+   const report=hits.filter(h=>h.damage||unit(s,h.id).side==='enemy').map(h=>{
+    const v=unit(s,h.id);
+    return (v.side==='hero'?v.name.split(' ')[0]:h.at)+' '+(h.damage>0?'−'+h.damage:h.damage<0?'+'+(-h.damage):'0')+' HP';
+   });
+   if(order==='vesna')report.push('Ward Mara');
+   if(order==='river'&&!b.boss)report.push('Silence');
+   if(report.length)return {text:report.join(' · '),tiles};
+  }
   if(call)return {text:x.description||call.effect,tiles};
   if(a.loadout&&order!=='tonic')return school.preview(s,x,q);
   if(['mend','tonic'].includes(order)){

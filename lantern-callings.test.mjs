@@ -101,6 +101,58 @@ test('Vesna spends a single shared charge even when the Bellfounder trained it t
  assert.equal(mara(spent).uses.vesna,0);
 });
 
+test('All four damaging echoes use the caster’s distance and restore Last Rites once per defeat',()=>{
+ const r=game('quarry');
+ const training=restoreCompany({job:'ranger',trait:'mercy',learned:['mercy'],
+  xp:{warden:80,cantor:80,duelist:80,saint:80}});
+ const book={training,prior:['harvest','vesna'],cleared:['firebird','daybreak']};
+ for(const [id,base] of [['harvest',7],['vesna',5],['summon',11],['river',16]]){
+  const s=r.start(book),a=mara(s);
+  a.at='C8';a.hp=14;
+  unit(s,'mire').hp=1;
+  const before=structuredClone(s);
+  const planned=r.preview(s,id),e=play(r,s,id).events[0];
+  assert.deepEqual(s,before);
+  assert.deepEqual(planned.tiles,e.tiles);
+  assert.equal(e.hits.find(h=>h.id==='thorn').damage,base);
+  assert.equal(e.hits.find(h=>h.id==='extra').damage,base+2);
+  const gain=id==='vesna'?9:4;
+  assert.deepEqual(e.hits.filter(h=>h.id===a.id).map(h=>h.damage),[-gain]);
+  assert.equal(mara(e.frame).hp,14+gain);
+  assert.ok(planned.text.includes('F2 −'+(base+2)+' HP'));
+  assert.ok(planned.text.includes('Mara +'+gain+' HP'));
+  const ally=structuredClone(s);
+  ally.active='ivo';ally.timeline=ally.timeline.slice(ally.timeline.indexOf('ivo'));
+  const other=play(r,ally,id).events[0];
+  assert.equal(other.hits.find(h=>h.id==='extra').damage,base);
+  assert.equal(mara(other.frame).hp,id==='vesna'?19:14);
+ }
+ const s=r.start(book);
+ mara(s).hp=14;
+ unit(s,'mire').hp=unit(s,'extra').hp=1;
+ assert.equal(mara(play(r,s,'vesna').events[0].frame).hp,27);
+});
+
+test('Echo power precedes gem scaling, uses the ward before casting and leaves ordinary party calls intact',()=>{
+ const r=game('quarry');
+ const book={...trained('stargazer','','conjunction'),prior:['vesna','deluge'],
+  cleared:['firebird'],gems:{mara:{weapon:'fire1'}}};
+ const s=r.start(book),a=mara(s);
+ const plain=play(r,s,'vesna').events[0];
+ assert.equal(plain.hits.find(h=>h.id==='thorn').damage,5);
+ assert.ok(mara(plain.frame).ward);
+ a.ward=true;
+ const phoenix=play(r,s,'summon').events[0];
+ assert.equal(phoenix.hits.find(h=>h.id==='thorn').damage,Math.round((11+4+4)*1.5));
+ const legacy=r.start({...book,training:undefined});
+ assert.equal(play(r,legacy,'summon').events[0].hits.find(h=>h.id==='thorn').damage,Math.round(11*1.5));
+ const rain=r.start(book);
+ unit(rain,'ivo').hp=0;
+ const targets=[mara(rain).at,unit(rain,'sela').at];
+ assert.deepEqual(r.preview(rain,'deluge').tiles,targets);
+ assert.deepEqual(play(r,rain,'deluge').events[0].hits.map(h=>h.at),targets);
+});
+
 test('Training never replaces sockets, relics or the active company. Inspect reports the actual equipment',()=>{
  const r=game('quarry');
  const p={...trained('regent','whiteout','raiment',{weapon:'hornblade',shield:'fenhide'}),

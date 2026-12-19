@@ -54,7 +54,7 @@ export function jobShelf(host,p,list,id,skills,api){
   const label=name+' · '+(open?note:'Locked · '+hint);
   const key='j'+i;
   menu+=entry(key,name,art,note,open?'ready'+(learn?' learn':''):'locked',
-   masked?'':j.skills.map(s=>s.name+' '+s.description).join(' '),description,
+   masked?'':j.skills.map(s=>s.name+' '+(api.skillText?.(s.id)||s.description)).join(' '),description,
    masked||j.capital?'data-clue="'+i+'"':'aria-pressed="'+(j.id===id)+'"');
   return '<button type="button" class="arm-job '+h.job+(open?'':' locked')+'" '+data+' data-ref="'+key+
    '" aria-pressed="'+(j.id===id)+'" aria-label="'+esc(label)+'" title="'+esc(label)+'"'+(wearing?' data-equipped':'')+

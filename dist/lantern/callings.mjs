@@ -42,9 +42,12 @@ export function reduction(s,u,ranged){
 const burns=['ember','pyre'],cold=['frost','whiteout'],sky=['storm','tempest','polestar'];
 const elements=id=>burns.includes(id)?'fire':cold.includes(id)?'ice':sky.includes(id)?'storm':
  id==='strike'?'basic':'physical';
+function passive(u,v,kind,distance){
+ return addForce(u.loadout,{kind,distance,hp:u.hp,max:u.max,targetHP:v.hp,targetMax:v.max,light:u.light,ward:u.ward});
+}
 function force(b,s,u,id,to,v){
  const k=u.loadout,distance=b.dist(u.at,v.at),kind=id==='storm'?'lightning':id;
- const extra=addForce(k,{kind,distance,hp:u.hp,max:u.max,targetHP:v.hp,targetMax:v.max,light:u.light,ward:u.ward})+
+ const extra=passive(u,v,kind,distance)+
   winterBonus(u.lunged?{...u,moved:true}:u,{kind,actor:u.id,to},v);
  if(id==='counter')return extra+5+(k.trait==='vengeance'?5:k.trait==='riposte'?4:0);
  const charged=conducts(b,s,to);
@@ -138,6 +141,20 @@ function area(b,s,u,id,to,step){
 // Preview and execution share the whole transaction, including landing,
 // equipment boosts, elemental scaling, seals, self-damage and healing caps.
 export function techniques(b,step,{hit,heal,brand}){
+ // Echoes are shared by the party. Only the caster's own school applies,
+ // before gem scaling, without treating the Phoenix as an Ember spell.
+ function echo(s,u,id,v,base,element){
+  return hit(s,v,base+passive(u,v,id,b.dist(u.at,v.at)),element,u);
+ }
+ function recover(u,hits,n=0){
+  if(u.loadout?.trait==='mercy')n+=4*hits.filter(h=>h.dead&&h.id!==u.id).length;
+  if(!u.hp||!n)return;
+  // Vesna and a lightning circuit can already have changed the caster's
+  // health. Report one net change matching the final animation frame.
+  const h=hits.find(h=>h.id===u.id),restored=heal(u,n);
+  if(h){h.damage+=restored.damage;h.hp=u.hp}
+  else hits.push(restored);
+ }
  function cast(s,u,o,to,emit){
   const id=o.id,k=u.loadout,r=rite(id);
   if(u.uses[id]!=null)u.uses[id]--;
@@ -172,7 +189,6 @@ export function techniques(b,step,{hit,heal,brand}){
   let recovery=r?.heal||0;
   if(id==='sanctuary')recovery=12;
   if(k.weapon==='vesper'&&id==='strike'&&hits.some(h=>h.damage))recovery+=2;
-  if(k.trait==='mercy')recovery+=4*hits.filter(h=>h.dead&&h.id!==u.id).length;
   if(id==='rally'||id==='writ'){
    for(const v of s.units)if(v.side==='hero'&&v.hp&&tiles.includes(v.at)){
     const h=heal(v,id==='rally'?8:6);
@@ -183,13 +199,7 @@ export function techniques(b,step,{hit,heal,brand}){
     hits.push(h);
    }
   }
-  if(u.hp&&recovery){
-   // A caster caught in the current can also earn Last Rites. Report
-   // the net HP change once so each hit agrees with its animation frame.
-   const h=hits.find(h=>h.id===u.id),restored=heal(u,recovery);
-   if(h){h.damage+=restored.damage;h.hp=u.hp}
-   else hits.push(restored);
-  }
+  recover(u,hits,recovery);
   if(r?.cure&&u.poison){u.poison=0;effect.push('Venom cured')}
   if(id==='sanctuary'||r?.ward){u.ward=true;effect.push('Ward')}
   if(id==='lantern'||r?.light){
@@ -216,5 +226,5 @@ export function techniques(b,step,{hit,heal,brand}){
   if(!report.length&&cold.includes(o.id))report.push((s.fire[to]?'Douse fire at ':'Freeze water at ')+to);
   return {text:[e.text,...report,o.cost+' AP'].join(' · '),tiles:e.tiles,element:e.element,damage:Math.max(0,target?.damage||0)};
  }
- return {cast,preview};
+ return {cast,preview,echo,recover};
 }

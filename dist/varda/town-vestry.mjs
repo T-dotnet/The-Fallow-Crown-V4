@@ -35,7 +35,7 @@ export function vestry({press,go,link,commit,open,start='',fitting}){
  const bank=(amount)=>press('guide','',glyph('jp')+amount+' JP'+glyph('info'),'bank','aria-haspopup="dialog" aria-label="'+amount+' job points. Progress guide"');
  const tabs=()=>'<nav class="vestry-tabs" aria-label="'+(fitting?.title||'Royal Vestry')+'">'+Object.entries(titles).map(([id,title])=>
   press('tab',id,title,'section','aria-pressed="'+(tab===id)+'"')).join('')+'</nav>';
- const api={job,rank,unlocked,perk:perkText,available,totalJP,text:gearText};
+ const api={job,rank,unlocked,perk:perkText,skillText,available,totalJP,text:gearText};
  function picker(p){
   if(tab==='bag'||tab==='summons')return '';
   if(tab==='gear')return gearTabs('city',p,slot,item);

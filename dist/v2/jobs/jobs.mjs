@@ -47,7 +47,7 @@ const bank=id=>button('guide','',icon('jp')+profile.jp[id]+' JP'+icon('info'),'b
  'aria-label="'+profile.jp[id]+' unspent job points. How to earn JP" aria-haspopup="dialog"');
 const skillCount=j=>j.skills.filter(s=>profile.learned.includes(s.id)).length;
 const requirement=j=>j.id==='founder'?j.requirement:'Reach '+j.requirement;
-const api={job,unlocked,rank:(p,id)=>rankProgress(p,id).rank,perk:perkText,available,totalJP,text:gearText};
+const api={job,unlocked,rank:(p,id)=>rankProgress(p,id).rank,perk:perkText,skillText,available,totalJP,text:gearText};
 function jobChooser(){return jobShelf('v2',profile,jobs,selected,tab==='skills',api)}
 function jobPage(){
  const j=job(selected),s=signature(selected),open=unlocked(profile,selected);
