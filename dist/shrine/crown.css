@@ -47,12 +47,13 @@ body{background:var(--base);font:500 16px/1.26 var(--caption);color:var(--vanill
 .ic-info{max-width:min(445px,55vw);line-height:1.2;color:#fff2cc;text-shadow:0 1px 4px #010305}
 .ic-info span{font-size:clamp(13px,2.6vmin,18px)}
 @media(max-width:600px){.ic-body{align-items:flex-start;flex-direction:column}.ic-info{max-width:100%}.ic-info span{font-size:14px}.glass{padding:9px 12px}.ic-title{font-size:10px}.pin{font-size:11px;padding:2px 4px}.pin.focus b{display:none}#beat{gap:0 7px}#beat .sigil{font-size:22px}}
-@media(max-height:520px){.ic-head{top:max(6px,env(safe-area-inset-top))}.ic-body{bottom:max(6px,env(safe-area-inset-bottom))}.ic-info{width:35vw}.ic-info span{font-size:12px}.pin{font-size:10px;padding:1px 4px}.pin .sigil{width:11px;height:11px}}
+@media(max-height:520px){.ic-head{top:max(6px,env(safe-area-inset-top))}.ic-body{bottom:max(6px,env(safe-area-inset-bottom))}.ic-info span{font-size:12px}.pin{font-size:10px;padding:1px 4px}.pin .sigil{width:11px;height:11px}}
+@media(max-height:520px) and (orientation:landscape){.ic-info{width:35vw}}
 #growth{pointer-events:none;position:absolute;z-index:4;right:max(15px,env(safe-area-inset-right));top:max(82px,calc(75px + env(safe-area-inset-top)));background:linear-gradient(115deg,#183132f5,#061621f2);border:1px solid #dea455cc;padding:8px 11px;display:flex;align-items:center;gap:9px;color:#ffe8b7;font:600 14px/1.3 var(--caption);box-shadow:0 6px 19px #06141856}
 #growth .sigil{color:var(--gold);font-size:23px}
 #growth strong{display:block;color:#a1ecc9;font-weight:600}
-@media(max-width:720px) and (orientation:portrait){#growth{top:calc(114px + env(safe-area-inset-top));font-size:13px}}
-@media(max-height:500px) and (orientation:landscape){#growth{top:calc(54px + env(safe-area-inset-top));right:calc(68px + env(safe-area-inset-right));font-size:12px;padding:4px 8px}}
+@media(max-width:720px) and (orientation:portrait){#growth{font-size:13px}}
+@media(max-height:500px) and (orientation:landscape){#growth{font-size:12px;padding:4px 8px}}
 .pin.weak{background:#300c0cdb;border-color:#c77546;color:#ffddad;border-radius:4px;padding:3px 6px}
 .pin.weak .sigil{fill:none;color:#ffb179}
 .pin.weak.legal{background:#2b210cf0;border-color:#ffca66;color:#fff4ce}
@@ -67,12 +68,14 @@ body{background:var(--base);font:500 16px/1.26 var(--caption);color:var(--vanill
 
 
 .pin.ally{background:#063032ed;border-color:#80ccb9}.pin.ally .sigil{color:#8bf0cb}
-/* A view from the waterline in Act I, with the shrine left unobstructed. */
+/* Keep the foreground clear for the battle name as each act loads. */
+.winter #veil{--loading-painting:url(art/winter-peaks.webp)}
+#veil[data-pending]{--loading-painting:none}
 #veil{
  --leaf:#ecc06d;
  align-items:flex-start;justify-content:flex-end;text-align:left;isolation:isolate;
  padding:6vmin 6vw max(env(safe-area-inset-bottom),7.4vmin) max(env(safe-area-inset-left),6vw);
- background:linear-gradient(0deg,#020b13fd,transparent 41%),radial-gradient(ellipse at 2% 93%,#04121cf7,transparent 51%),url(art/ledger.webp) 50% 40%/cover no-repeat,#061720;
+ background:linear-gradient(0deg,#020b13fd,transparent 41%),radial-gradient(ellipse at 2% 93%,#04121cf7,transparent 51%),var(--loading-painting,url(art/ledger.webp)) 50% 40%/cover no-repeat,#061720;
 }
 #veil small{font-size:clamp(10px,1.8vmin,16px);text-shadow:0 1px 5px #000;display:flex;align-items:center;gap:12px;letter-spacing:.23em}
 #veil small b{color:#fff3bf;font-size:1.13em}

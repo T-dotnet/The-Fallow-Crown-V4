@@ -2,6 +2,8 @@ import {jobs,skill,signature,rank,job} from './jobs.mjs';
 import {icon} from './icons.mjs';
 import {cell,goal,thresher} from './board.mjs';
 import {threat,sealed} from './encounter.mjs';
+import {town} from './chronicle.mjs';
+import {winterTown} from './winter-index.mjs';
 
 const portrait = new URL('./art/mara.webp', import.meta.url).href;
 const names = {
@@ -169,8 +171,9 @@ function roster(vm,menu,ally){
   const count=Object.values(s.bag||{}).reduce((a,b)=>a+b,0);
   const contents=s.usedItem?'Item already used this turn':count+' item'+(count===1?'':'s')+' in your bag';
   const gather=!companions&&s.turn===1&&!s.moved&&!s.acted&&!s.usedItem&&vm.profile?.roster;
+  const hireLabel='Hire or assign companions in '+clearText(vm.chapter?.act===2?winterTown.name:town.name);
   const hire=gather?'<button type="button" class="bh-hire" data-do="book" data-value="town" '+
-    'aria-label="Hire or assign companions in Reedmarket" title="Hire or assign companions in Reedmarket">'+
+    'aria-label="'+hireLabel+'" title="'+hireLabel+'">'+
     icon('armor')+'<span>'+(gather.length?'Party':'Hire')+'</span></button>':'';
   return '<div class="bh-roster" role="group" aria-label="Party and supplies">'+companions+hire+
     (s.bag?'<button type="button" class="bh-pack" data-do="submenu" data-value="bag" aria-label="Bag · '+contents+
@@ -380,8 +383,16 @@ export function createHUD(container,send){
     const portrait=bottom.querySelector('.bh-mara')?.getBoundingClientRect();
     const roster=bottom.querySelector('.bh-roster');
     const party=roster&&getComputedStyle(roster).position==='absolute'?roster.getBoundingClientRect():null;
+    const top=Math.ceil(Math.max(h.bottom,tall?0:l.bottom)-c.top);
+    // The boss warning adds a row, and a phone rotation moves the lens.
+    // Keep JP gains clear of both, including when a long title wraps.
+    const growth=container.parentElement?.querySelector('#growth');
+    if(growth){
+      growth.style.top=top+6+'px';
+      growth.style.right=Math.max(15,right,tall?Math.ceil(c.right-l.left)+8:0)+'px';
+    }
     return {
-      top:Math.ceil(Math.max(h.bottom,tall?0:l.bottom)-c.top),
+      top,
       bottom:Math.ceil(c.bottom-Math.min(b.top,portrait?.height?portrait.top:b.top)),
       left:Math.max(left,Math.round(h.left-c.left)-12,party?Math.ceil(party.right-c.left)+4:0),
       right:Math.max(right,Math.round(c.right-(tall?l.left:h.right))+(tall?4:-12)),

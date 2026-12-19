@@ -422,10 +422,6 @@ dialog::backdrop{background:#030e18b8;backdrop-filter:blur(4px)}
  .illuminated .atlas{position:absolute;inset:0}
  .world-foot{grid-template-columns:1fr}
 }
-@media(max-height:540px) and (min-aspect-ratio:5/4){
- .indices.illuminated .atlas .site{width:26px;height:26px;min-height:26px}
- .indices.illuminated .atlas .site:not(.quay):after{font-size:12px}
-}
 @media(max-height:320px) and (orientation:landscape){
  .map-zoom{display:grid;grid-template-columns:repeat(2,32px);top:calc(var(--T) + 52px);transform:none}
  .map-zoom .seal:first-child{margin:0}
@@ -456,9 +452,12 @@ body:is([data-page="intro"],[data-page="closing"]) #veil{background:linear-gradi
  .turn-page{gap:4px}
  .turn-page .seal{width:37px;min-height:37px}
 }
-@media(max-width:540px){
+@media(max-width:540px) and (orientation:portrait){
  .turn-page{position:absolute;top:11px;right:var(--R)}
- body[data-page="map"] .quest .sup{padding-right:84px;font-size:10px}
+ body[data-page="map"] .quest .sup{font-size:10px}
+ /* The location arrows occupy both lines of the heading on a phone. */
+ .world-foot:has(.turn-page) .quest :is(.sup,h3){padding-right:86px}
+ .world-foot:has(.turn-page) .quest h3{font-size:clamp(17px,5.25vw,21px);min-height:26px}
  .travellers img{height:32px}
  .map-zoom .seal{width:32px;height:34px;min-height:34px}
 }
@@ -470,7 +469,6 @@ body:is([data-page="intro"],[data-page="closing"]) #veil{background:linear-gradi
 }
 @media(min-height:365px) and (max-height:540px) and (orientation:landscape){
  .map-zoom .seal,.turn-page .seal{width:36px;height:36px;min-height:36px}
- .indices.illuminated .atlas .site{width:32px;height:32px;min-height:32px}
 }
 body.no-map[data-page=map] #notice{top:calc(var(--T) + 52px);font-size:13px;padding:5px 10px;width:max-content;min-width:0}
 @media(orientation:portrait){
@@ -559,7 +557,7 @@ body[data-page="contracts"] #veil{background:linear-gradient(180deg,#0c1220f5,#0
  .expanded .recruit b{font-size:clamp(11.5px,1.71vw,16px);line-height:1.05}
  .expanded .recruit small{font-size:11.5px}
  .expanded .contract p{font-size:13px}
- .expanded .recruit .ribbon{font-size:10px;padding-bottom:1px}
+ .expanded .recruit .ribbon{font-size:10px;padding-bottom:1px;letter-spacing:.03em;gap:2px}
  .notices{top:calc(var(--T) + 46px);gap:10px;padding-top:7px}
  .notice-card{padding:6px;outline-offset:-4px}
  .notice-card .miniature{height:clamp(61px,24vh,110px);aspect-ratio:auto}
@@ -576,6 +574,23 @@ body[data-page="contracts"] #veil{background:linear-gradient(180deg,#0c1220f5,#0
  .cover .menu,.cover .menu.diary-link,.cover .twins .menu{min-height:33px;padding-block:3px}
  .cover .menu.diary-link{font-size:14px}
  .logotype h1{font-size:11.8vh}
+}
+/* Keep the map and tavern usable under mobile browser chrome. */
+@media (orientation:landscape) and (max-width:540px), (orientation:landscape) and (max-height:300px){
+ .world-head .compact span,.world-head .currency small,.expanded .recruit .ribbon .sigil{display:none}
+ .world-head .compact{width:35px;padding:4px}
+ .world-head .side,.world-head nav,.world-foot .actions{gap:5px}
+ .world-head h2,.world-foot h3{font-size:15px}
+ .world-foot .quest p{font-size:13px;line-height:1.13}
+ .world-foot .actions .cut{padding-inline:7px;gap:4px;font-size:13px}
+ .world-foot .roster :is(img,i){width:31px;height:31px}
+ .expanded .recruits{width:min(100%,max(540px,172vh))}
+ .indices.illuminated .atlas .site{min-height:28px;height:28px;width:28px}
+}
+@media (orientation:landscape) and (max-height:300px){
+ .cover-panel{gap:4px}
+ .logotype h1{font-size:min(4.5vw,9vh)}
+ .logotype h1 br{display:none}
 }
 @media(max-width:340px) and (orientation:portrait){
  .cover nav{gap:4px}

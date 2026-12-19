@@ -345,7 +345,7 @@
   .battle-hud.is-review .bh-unit {display:none}
   .bh-preview .bh-summary {border:none}
 }
-.battle-hud .bh-jobs{gap:7px;padding:0 12px;color:#ffe9b7;font:600 14px var(--bh-display);border-right:1px solid #bf914861}
+.battle-hud .bh-jobs{align-self:stretch;gap:7px;padding:0 12px;color:#ffe9b7;font:600 14px var(--bh-display);border-right:1px solid #bf914861}
 .bh-jobs .sigil{width:24px;height:24px}.bh-jobs:hover{background:#ffde9b21}
 @media(max-width:820px),(max-height:520px){.battle-hud .bh-jobs{padding:0 8px;gap:4px;font-size:12px}.bh-jobs .sigil{width:21px;height:21px}}
 @media(max-width:560px){.bh-jobs span{display:none}.battle-hud .bh-jobs{min-width:40px}}
@@ -450,7 +450,7 @@
 }
 @media (max-width:780px),(max-height:445px) {
   .is-bell .bh-jobs span {display:none}
-  .is-bell .bh-jobs {width:40px;height:40px}
+  .is-bell .bh-jobs {width:40px}
   .is-bell .bh-top {gap:4px 5px}
   .bh-bell-title .bh-objective strong {font-size:15px;padding-right:42px}
   .bh-bell-title .bh-objective>span {font-size:12px}
@@ -460,12 +460,13 @@
   .bh-part small .sigil {font-size:10px}
   .battle-hud .bh-part {gap:3px}
 }
-@media (max-width:675px) and (orientation:landscape) {
+@media (max-width:700px) and (orientation:landscape) {
   .bh-part .bh-relic {display:none}
   .battle-hud .bh-part {text-align:center}
   .bh-part small {justify-content:center}
   .is-bell .bh-top {grid-template-columns:auto minmax(221px,1fr) auto}
-  .bh-bell-title .bh-objective strong {font-size:14px}
+  .bh-bell-title .bh-title {min-width:0;flex-shrink:1}
+  .bh-bell-title .bh-objective strong {font-size:14px;white-space:normal;text-wrap:balance}
   .bh-bell-title .bh-objective>span {font-size:11.5px}
   .bh-intent {font-size:12px;gap:8px}
   .bh-intent-top strong {font-size:13px}
@@ -483,10 +484,7 @@
   .bh-bell-title .bh-objective strong {font-size:18px;padding-right:0}
   .bh-bell-title .bh-objective>span {font-size:13px}
   .bh-bell-title .bh-round {position:static;font:600 14px var(--bh-display)}
-  .bh-intent {width:100%;justify-content:space-between;padding:1px 7px;gap:5px;font-size:12px;min-height:32px}
-  .bh-intent-top strong {display:block;font-size:13px}
-  .bh-intent-tip {text-align:right}
-  .bh-intent-tip .bh-stop {display:block}
+  .bh-intent {width:100%}
   .bh-part .bh-relic {font-size:19px}
   .bh-part small {font-size:12px}
 }
@@ -507,7 +505,12 @@
   .bh-bell-title .bh-objective strong::after {display:none}
   .is-bell .bh-top {grid-template-columns:auto minmax(205px,1fr) auto}
 }
-@media (max-width:720px) and (orientation:portrait) {
+/* A short landscape viewport places the warning between both controls. */
+@media (max-width:720px) and (orientation:portrait), (max-width:560px) and (max-height:300px) and (orientation:landscape) {
+  .bh-intent {justify-content:space-between;padding:1px 7px;gap:5px;font-size:12px;min-height:32px}
+  .bh-intent-top strong {display:block;font-size:13px}
+  .bh-intent-tip {text-align:right}
+  .bh-intent-tip .bh-stop {display:block}
   .bh-base::before,.bh-stop::before {content:none}
 }
 
@@ -575,9 +578,13 @@
   .battle-hud .bh-command:has(>small) {gap:0}
 }
 @media (max-height:352px) and (orientation:landscape) {
-  .bh-roster {bottom:calc(45dvh - var(--bh-b))}
+  .bh-roster {bottom:calc(max(45dvh,140px) - var(--bh-b))}
   .bh-roster button {min-height:40px}
   .bh-companion>i {bottom:2px}
+}
+@media (max-height:300px) and (orientation:landscape) {
+  .bh-title .bh-objective strong {font-size:15px;letter-spacing:.025em}
+  .bh-title .bh-objective strong::after {display:none}
 }
 @media (max-width:720px) and (orientation:portrait) {
   .bh-roster {
