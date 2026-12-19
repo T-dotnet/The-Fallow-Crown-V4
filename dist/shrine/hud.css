@@ -920,3 +920,152 @@
  .bh-height{font-size:12px}
  .bh-hint .bh-targets{margin-left:-5px}
 }
+
+/* The original campaign keeps its own charges, menus and move/action
+   diamonds. The setting, hinges and standard use the shared gold leaf. */
+#hud .bh-tray{--coin:33px;--enamel:#325872}
+#hud .bh-command,#hud .bh-fieldkit button{isolation:isolate;gap:2px}
+#hud .bh-command::before,#hud .bh-command::after,#hud .bh-end:before,#hud .bh-end:after{display:none}
+#hud .bh-tray :is(.hinge,.illuminated,.cast-rim,.solar,.turn-frame,.turn-banner){pointer-events:none}
+#hud .hinge{position:absolute;top:7%;left:-4px;width:8px;height:86%;opacity:.7}
+#hud .illuminated{position:absolute;inset:0;margin:auto;width:min(98%,18vh);height:min(100%,12.8vh);z-index:-1}
+#hud .bh-glyph{
+ flex:none;display:grid;place-items:center;padding:0;width:var(--coin);max-width:calc(100% - 5px);aspect-ratio:1;
+}
+#hud .bh-glyph svg{position:absolute;inset:0;margin:auto;filter:drop-shadow(0 1px 1px #120a0c)}
+#hud .bh-glyph .cast-rim{width:100%;height:100%;color:var(--enamel)}
+#hud .bh-glyph .sigil{width:68%;height:68%;color:#ffe29c}
+#hud .bh-glyph b{right:-5px;top:-1px;box-shadow:0 0 0 1px #e6b453,0 1px 2px #0b0a11}
+#hud :is([data-value^=move],[data-value=jump],.bh-hire){--enamel:#1c625b}
+#hud :is([data-value=strike],[data-value=bash],[data-value=ember]){--enamel:#942621}
+#hud :is([data-value=magic],[data-value=arts],[data-value=lightning]){--enamel:#503371}
+#hud :is([data-value=guard],[data-value=counter],[data-value=parry],[data-value=dodge]){--enamel:#1f4470}
+#hud :is([data-current],.bh-pack[aria-expanded=true]){--enamel:#118978}
+#hud .bh-command:disabled{opacity:.92;color:#c8c4ba}
+#hud .bh-command:disabled .bh-glyph{filter:saturate(.15) brightness(.8)}
+#hud .bh-command:focus-visible,#hud .bh-end:focus-visible{outline:2px solid #fff1b0;outline-offset:-2px}
+#hud .bh-hp .sigil{display:none}
+#hud .bh-tray .bh-end{
+ align-self:center;isolation:isolate;flex-direction:column;padding:0;gap:1px;margin:0;min-width:60px;
+ height:55px;background:none;font:650 11px/1.1 var(--bh-display);text-align:center;color:#fff4d8;
+}
+#hud .turn-frame{position:absolute;inset:0;width:100%;height:100%;z-index:-1;filter:drop-shadow(0 2px 1px #160c12)}
+#hud .turn-banner{width:61%;height:16px;margin-top:-3px}
+#hud .bh-end span{max-width:80%;text-wrap:balance}
+#hud .bh-end[data-lethal] .turn-frame{filter:brightness(1.25) saturate(1.45) drop-shadow(0 0 4px #ff4b21)}
+#hud .bh-end[data-lethal] span{color:#fff4c8}
+#hud .bh-command:has(>small){--coin:25px;gap:1px}
+#hud .bh-pack,#hud .bh-hire{--coin:29px;isolation:isolate}
+#hud .bh-roster .hinge{display:none}
+
+/* Match the 4:5 painting's contained width even when clearPaint lowers
+   the portrait to reveal an order behind a shoulder. */
+#hud .bh-painted:has(.solar){container-type:size;isolation:isolate}
+#hud .bh-painted .solar{
+ --size:min(100cqw,calc(.8 * var(--bh-height,100cqh)));
+ position:absolute;width:var(--size);height:auto;bottom:calc(.305 * var(--size));left:50%;transform:translateX(-50%);z-index:-1;
+}
+@media(max-width:720px) and (orientation:portrait){
+ #hud .bh-painted .solar{--bh-height:119cqh}
+ #hud .bh-commands:has(>:nth-child(6)){--coin:27px}
+ #hud .bh-command .bh-label{line-height:1.04}
+ #hud .bh-command .hinge{width:6px;left:-3px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #hud .bh-roster :is(.bh-pack,.bh-hire){--coin:23px}
+ #hud .bh-tray{--coin:30px}
+ #hud .bh-tray .bh-end{width:69px}
+ #hud .bh-command:has(>small){--coin:21px}
+}
+@media(max-width:720px),(max-height:500px){
+ #hud .turn-frame .fronds{display:none}
+ #hud .bh-roster .illuminated{display:none}
+ #hud .bh-glyph b{font-size:10px;min-width:13px;height:13px;right:-4px}
+}
+@media(min-width:721px) and (min-height:501px){
+ #hud:not(.is-review){--bh-panel:clamp(128px,min(21.5vh,15vw),188px)}
+ #hud .bh-tray{--coin:clamp(37px,min(6.8vh,5.1vw),65px)}
+ #hud .bh-sprays use:is(:nth-child(2),:nth-child(3)){display:none}
+ #hud.is-duel .bh-impact{bottom:calc(var(--bh-respond) + var(--bh-ledge) + var(--bh-foot-safe))}
+ #hud .bh-tray .bh-command,#hud .bh-fieldkit button{font-size:clamp(13px,1.22vw,20px);font-weight:660}
+ #hud .bh-command:has(>small){--coin:clamp(29px,min(5.6vh,4vw),53px)}
+ #hud .bh-fieldkit :is(.bh-pack,.bh-hire){--coin:inherit;gap:2px;border:0;height:100%}
+ #hud .bh-fieldkit .hinge{display:block}
+ #hud .hinge{width:11px;left:-5.5px}
+ #hud .bh-painted .solar{left:0;transform:none}
+ #hud:not(.is-review) .bh-hp .sigil{display:inline;width:.8em;height:.8em;vertical-align:-.04em;color:var(--bh-jade);margin-right:.24em}
+ #hud .bh-tray .bh-end{
+  min-width:0;align-self:end;margin-bottom:var(--bh-ledge);height:calc(var(--bh-panel) - var(--bh-ledge) - 53px);
+  font-size:clamp(12px,1.24vw,20px)
+ }
+ #hud .turn-banner{width:55%;height:29%;margin-top:-6px}
+ #hud .bh-tray .bh-end span{max-width:90%}
+ #hud .bh-hint .bh-message{font-weight:590}
+ #hud .bh-hint .bh-cost{font-variant-numeric:tabular-nums}
+}
+@media(min-width:980px) and (min-height:501px){
+ #hud.has-rail .bh-tools .bh-jobs{width:auto;gap:6px;padding-inline:10px}
+ #hud.has-rail .bh-jobs span{display:block;font:650 13px/1.1 var(--caption)}
+ #hud.has-rail .bh-jobs em{font-size:12px}
+}
+/* When all eight field orders are legal, give each label room. */
+#hud .bh-commands:has(>:nth-child(7)) .bh-command[data-long]{flex-grow:1}
+@media(min-width:721px) and (max-width:850px) and (min-height:501px){
+ #hud.has-rail .bh-weather>div{padding-inline:5px}
+ #hud.has-rail .bh-weather .bh-sun{width:26px;height:26px}
+}
+@media(min-width:721px) and (min-height:501px) and (max-width:1100px){
+ #hud .bh-tray:has(.bh-command:nth-child(6)){
+  grid-template-columns:11% 16% minmax(0,1fr) auto 11%;--coin:clamp(31px,3.9vw,43px)
+ }
+ #hud .bh-tray:has(.bh-command:nth-child(6)) .bh-mara{width:10%}
+ #hud .bh-tray:has(.bh-command:nth-child(6)) .bh-person strong span{display:none}
+ #hud .bh-commands:has(>:nth-child(6)){padding-left:2px;gap:0;margin:0}
+ #hud .bh-commands:has(>:nth-child(6)) .bh-command{font-size:clamp(11px,1.44vw,15px);letter-spacing:0}
+ #hud .bh-tray:has(.bh-command:nth-child(6)) .bh-fieldkit button{min-width:44px;font-size:12px}
+ #hud .bh-tray:has(.bh-command:nth-child(6)) .bh-end{font-size:11px}
+}
+@media(orientation:portrait) and (max-width:355px){
+ #hud .bh-tools .bh-jobs{min-width:38px}
+}
+@media(orientation:landscape) and (max-height:500px) and (max-width:745px){
+ #hud:not(.is-review) .bh-tray{--bh-portrait:54px;padding-right:5px;gap:4px}
+ #hud .bh-tray .bh-unit{width:clamp(75px,17vw,109px)}
+ #hud .bh-tray .bh-end{width:59px;min-width:55px}
+ #hud .bh-tray :is(.bh-person strong span,.bh-location span,.bh-hp small){display:none}
+ #hud .bh-commands:has(>:nth-child(5)) .bh-seal{width:32px}
+ #hud:not(.is-review) .bh-tray:has(.bh-command:nth-child(5)){--bh-portrait:46px;padding-right:3px;gap:3px}
+ #hud .bh-tray:has(.bh-command:nth-child(5)) .bh-end{width:55px}
+ #hud .bh-tray:has(.bh-command:nth-child(5)) .bh-unit{width:71px}
+ #hud .bh-tray:has(.bh-command:nth-child(5)) .bh-hp span{display:none}
+ #hud .bh-commands:has(>:nth-child(5)) .bh-command{font-size:11px;letter-spacing:0}
+ #hud .bh-commands:has(>:nth-child(6)){--coin:27px}
+ #hud .bh-commands:has(>:nth-child(6)) .hinge{width:5px;left:-2.5px}
+}
+@media(orientation:landscape) and (max-height:352px){
+ #hud .bh-roster{bottom:calc(max(49dvh,150px) - var(--bh-b))}
+}
+@media(orientation:landscape) and (max-width:555px){
+ #hud .bh-commands:has(>:nth-child(6)){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #hud .bh-commands:has(>:nth-child(6)) .bh-command{min-height:44px;height:auto}
+}
+
+/* Preserve the notch margins and room for the camera in shallow windows. */
+@media(min-width:721px) and (max-width:780px) and (min-height:501px){
+ #hud.has-rail .bh-weather :is(.bh-sun,.sigil){display:none}
+ #hud.is-bell .bh-bell-title .bh-title{min-width:0;flex-shrink:1}
+ #hud.is-bell .bh-objective strong{white-space:normal;text-wrap:balance}
+ #hud.is-bell .bh-top{grid-template-columns:minmax(0,1fr) 36vw auto}
+}
+@media(orientation:landscape) and (max-height:375px){
+ #hud .bh-lens{display:grid;grid-template-columns:repeat(2,34px);gap:4px;top:49%}
+ #hud .bh-lens>.bh-seal{width:34px;height:34px}
+ #hud .bh-lens .bh-rack{grid-template-columns:repeat(4,34px);top:30%}
+ #hud .bh-rack .bh-seal{width:34px;height:34px}
+}
+@media(orientation:landscape) and (max-height:300px){
+ #hud .bh-roster{display:grid;grid-template-columns:repeat(2,48px);bottom:calc(50dvh - var(--bh-b))}
+ #hud .bh-roster .bh-pack{grid-column:1/-1}
+ #hud .bh-roster button{min-width:0;min-height:38px;justify-content:center}
+ #hud .bh-roster .bh-crest{display:none}
+}
