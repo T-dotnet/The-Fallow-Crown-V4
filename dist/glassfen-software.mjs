@@ -49,7 +49,7 @@ export function software(canvas,tiles,faceAlbedo,storybook=false) {
     if(transform){
      const x=Math.min(uv[0],uv[2],uv[4]),y=Math.min(uv[1],uv[3],uv[5]);
      const w=Math.max(uv[0],uv[2],uv[4])-x,h=Math.max(uv[1],uv[3],uv[5])-y;
-     ink={strength:mat===1?.41:texture==='figure'?(mat===8?(storybook?.74:.77):storybook?.68:.66):mat===3?(storybook?.67:.77):mat===0?(storybook?.76:.85):storybook&&mat===2?(sx>5?.39:.67):.78,mode:mat===1?'source-over':'overlay',pattern:patterns[mat===0?'earth':mat===1?'water':mat===3?'foliage':mat===6?'wood':mat===7?'cloth':mat===8?'steel':mat===9?'hide':'stone'],transform,bounds:[x-1,y-1,w+2,h+2]};
+     ink={strength:mat===1?.41:texture==='figure'?(mat===8?(storybook?.55:.77):storybook?.68:.66):mat===3?(storybook?.67:.77):mat===0?(storybook?.76:.85):storybook&&mat===2?(sx>5?.39:.67):.78,mode:mat===1?'source-over':'overlay',pattern:patterns[mat===0?'earth':mat===1?'water':mat===3?'foliage':mat===6?'wood':mat===7?'cloth':mat===8?'steel':mat===9?'hide':'stone'],transform,bounds:[x-1,y-1,w+2,h+2]};
     }
    }
    if(mat===11&&faceAlbedo?.naturalWidth){
@@ -76,11 +76,20 @@ export function software(canvas,tiles,faceAlbedo,storybook=false) {
         gg*(f*.94+.039+fill*.084)*(.99-.20*night)+.030+light*.042*(1-night)+pewter*.17,
         bb*(f*.93+.048+fill*.130)*(.93+.19*night)+.040+(1-light)*.027*(1-night)+pewter*.19):
       tint(rr*f*(1-.38*night)+.038+light*.055*(1-night),gg*f*(.99-.20*night)+.026+light*.018*(1-night),bb*f*(.86+.24*night)+.037+(1-light)*.026*(1-night));
-    const vertexInk=({j,l})=>lit(l,data[i+j*11+6],data[i+j*11+7],data[i+j*11+8]);
+    const vertexInk=({j,l})=>{
+      const at=i+j*11;
+      if(storybook&&mat===8){
+       const n0=unit(data.slice(at+3,at+6)),h0=unit(sub(sun,forward.map(v=>v*.48)));
+       const shine=Math.max(0,dot(n0,h0))**5*(1-night*.62);
+       const bias=(shine-pewter)*.24;
+       return lit(l,data[at+6]+bias,data[at+7]+bias,data[at+8]+bias);
+      }
+      return lit(l,data[at+6],data[at+7],data[at+8]);
+    };
     // Keep softness in the CPU fallback too. Only shade conspicuous faces to
     // avoid rebuilding thousands of transient gradients at planning zoom.
-    if((area>88&&(mat===0||mat===2||mat===3))||(mat===10&&area>13)){
-     const tone=j=>(mat===10?.73:.61)+Math.max(0,data[i+3+11*j]*sun[0]+data[i+4+11*j]*sun[1]+data[i+5+11*j]*sun[2])*(mat===10?.29:.52);
+    if((area>88&&(mat===0||mat===2||mat===3))||(mat===10&&area>13)||(storybook&&mat===8&&area>23)){
+     const tone=j=>(mat===10?.73:storybook&&mat===8?.58:.61)+Math.max(0,data[i+3+11*j]*sun[0]+data[i+4+11*j]*sun[1]+data[i+5+11*j]*sun[2])*(mat===10?.29:storybook&&mat===8?.57:.52);
      const order=[0,1,2].map(j=>({j,l:tone(j),t:(data[i+j*11+6]+data[i+j*11+7]+data[i+j*11+8])/3})).sort((a,b)=>(a.l*a.t)-(b.l*b.t));
      const first=order[0],last=order[2];
      if(Math.abs(last.l*last.t-first.l*first.t)>(mat===10?.0028:.012)){
@@ -102,7 +111,7 @@ export function software(canvas,tiles,faceAlbedo,storybook=false) {
    if(gradient){const [x,y,a,b,dark,light]=gradient;ink=context.createLinearGradient(x,y,a,b);ink.addColorStop(0,dark);ink.addColorStop(1,light);}
    context.fillStyle=ink;
    context.beginPath(); context.moveTo(xy[0],xy[1]);context.lineTo(xy[2],xy[3]);context.lineTo(xy[4],xy[5]);context.closePath();context.fill();
-   if(opacity===1&&mat!==4){context.lineWidth=mat===10||mat===11?.23:.60;context.strokeStyle=ink;context.stroke();}
+   if(opacity===1&&mat!==4){context.lineWidth=mat===10||mat===11||storybook&&mat===8?.23:.60;context.strokeStyle=ink;context.stroke();}
    if(face){
     // Slight sub-pixel overlap fills the antialiased gaps between adjacent
     // UV triangles without leaving a triangulation grid on the portrait.

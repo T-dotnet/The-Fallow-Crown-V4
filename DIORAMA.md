@@ -157,3 +157,10 @@ painted rock contact shade into the ground normals’ existing colour field.
 Storybook-only blended rock normals preserve the stone silhouettes but soften
 their facets. No map anchors, rules, saves, portrait texture, or default look
 were changed.
+
+**Raised armour:** Storybook metal panels now have an off-centre convex face,
+rolled rim and smooth normals. The chest has one continuous polished surface;
+overlapping shoulder plates and shield edges carry a few irregular chips and
+scratches instead of a uniform bright border. Reduced the steel atlas opacity
+and raised the leather belt and strap over the new metal. Original Mara,
+cloth, face and battle mechanics are unchanged.

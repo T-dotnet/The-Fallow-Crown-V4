@@ -8,7 +8,7 @@ const swatches=Object.fromEntries(Object.entries({
 }).map(([k,v])=>[k,color(v)]));
 
 const storySwatches={...swatches,...Object.fromEntries(Object.entries({
- dark:'24364e',iron:'41464e',steel:'a6aeb6',edge:'c3c4c0',brown:'544331',black:'282323',
+ dark:'24364e',iron:'41464e',steel:'9aa1a8',edge:'a5aaab',brown:'544331',black:'282323',
  red:'254fa8',fold:'142b64',gold:'ac8755',goldEdge:'d2b37c',blue:'2d4578',seam:'3e4659',trim:'a88e5a'
 }).map(([k,v])=>[k,color(v)]))};
 
@@ -39,6 +39,18 @@ export function maraPose({time=0,phase=1,path=false,strike=false,hit=false,dead=
  };
 }
 
+// Shaped metal has a rolled rim, a recessed edge and a continuous convex
+// face. The small crown is off-centre like a real hand-raised plate. Work in
+// body space so the form and all wear turn with the character.
+export function forgeProfile(vertices,rise=.017){
+ const center=vertices.reduce((r,p)=>add(r,scale(p,1/vertices.length)),[0,0,0]);
+ const peak=add(center,[-.008,.009,rise]);
+ return {
+  peak,
+  rims:[[1,0],[.94,.27],[.78,.74],[.44,.94]].map(([r,h])=>
+   vertices.map((p,j)=>add(lerp(center,p,r),[0,0,rise*h+(j%3===0?.0007:-.0003)*h])))
+ };
+}
 export function paintMara(m,origin,yaw,options){
  const pose=maraPose(options),c=options.storybook?storySwatches:swatches;
  const lean=pose.recoil-pose.impact*.14;
@@ -52,7 +64,51 @@ export function paintMara(m,origin,yaw,options){
   const Z=z*.86-y*lean;
   return [cx+X*co+Z*si,cy+Y,cz-X*si+Z*co];
  };
+ const forged=(vertices,colour,stroke)=>{
+  const width=Math.max(...vertices.map(v=>v[0]))-Math.min(...vertices.map(v=>v[0]));
+  const rise=Math.min(.035,Math.max(.009,width*.145));
+  const {peak,rims}=forgeProfile(vertices,rise),world=rims.map(r=>r.map(v=>P(...v)));
+  const face=unit(sub(P(0,.61,.09),P(0,.61,0))),polished=lerp(colour,c.edge,.58);
+  const N=vertices.length,centre=P(...peak);
+  const normals=world.map((ring,i)=>ring.map(p=>{
+    const radial=sub(p,centre),off=dotLocal(radial,face);
+    const tangent=sub(radial,scale(face,off));
+    return unit(add(face,scale(unit(tangent),[.63,.43,.25,.13][i])));
+  }));
+  function dotLocal(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+  const ink=(i,j)=>{
+    const w=vertices[j][0],h=vertices[j][1],d=(.64+.24*Math.cos(w*9+h*8));
+    if(i===0)return shade(colour,.68+.085*Math.cos(j*2.7));
+    if(i===1)return lerp(colour,polished,.25+.18*Math.cos(j*1.9));
+    if(i===2)return shade(colour,.89+.18*d);
+    return lerp(colour,polished,.11+d*.09);
+  };
+  const make=(a,b,c0,na,nb,nc,pigments)=>m.tri(a,b,c0,colour,8,1,[na,nb,nc],pigments);
+  for(let i=0;i<world.length-1;i++)for(let j=0;j<N;j++){
+   const k=(j+1)%N, a=world[i][j],b=world[i][k],d=world[i+1][j],e=world[i+1][k];
+   const na=normals[i][j],nb=normals[i][k],nd=normals[i+1][j],ne=normals[i+1][k];
+   make(a,b,e,na,nb,ne,[ink(i,j),ink(i,k),ink(i+1,k)]);
+   make(a,e,d,na,ne,nd,[ink(i,j),ink(i+1,k),ink(i+1,j)]);
+  }
+  for(let j=0;j<N;j++){
+   const k=(j+1)%N;
+   make(centre,world[3][j],world[3][k],face,normals[3][j],normals[3][k],[lerp(colour,polished,.19),ink(3,j),ink(3,k)]);
+   if(!stroke||width<.075||j%3===1)continue;
+   const shift=scale(face,.0017),a=add(lerp(world[1][j],world[1][k],.12),shift),b=add(lerp(world[1][j],world[1][k],.34+(j%4)*.06),shift);
+   const chipped=lerp(a,world[2][k],.17);
+   m.tri(a,b,add(chipped,shift),shade(stroke,.92),4,.72);
+  }
+  // Restrained broken scratches, cut into the lit surface instead of a
+  // repeating noise pattern. They never cross a rolled edge.
+  if(width>.115)for(let j=0;j<N;j+=2){
+    const k=(j+1)%N;
+    const A=lerp(centre,world[3][j],.38+.10*Math.sin(j+width)),B=lerp(A,world[3][k],.29);
+    const d=scale(face,.0019),line=add(A,d),tip=add(B,d);
+    m.tri(line,tip,add(lerp(line,tip,.27),[0,.0013,0]),lerp(colour,c.edge,.65),4,.45);
+  }
+ };
  const panel=(vertices,colour,stroke=null,material=2)=>{
+  if(options.storybook&&material===8)return forged(vertices,colour,stroke);
   const v=vertices.map(q=>P(...q)),cent=v.reduce((r,n)=>add(r,scale(n,1/v.length)),[0,0,0]);
   for(let i=0;i<v.length;i++){
     const j=(i+1)%v.length;
@@ -101,7 +157,7 @@ export function paintMara(m,origin,yaw,options){
   beam([x*1.07,.037+lift,z-.063],[x*1.07,.034+lift,z+.071],.046,.058,c.brown,7);
   beam([x*1.07,.034+lift,z+.070],[x*1.07,.027+lift,z+.108],.057,.042,c.black,7);
   const kz=z*.39+.026;
-  panel([[x-.045,.260+lift*.48,kz+.032],[x+.043,.268+lift*.48,kz+.033],[x+.040,.193+lift*.7,kz+.046],[x,.173+lift*.73,kz+.049],[x-.040,.193+lift*.7,kz+.047]],c.iron,c.edge);
+  panel([[x-.045,.260+lift*.48,kz+.032],[x+.043,.268+lift*.48,kz+.033],[x+.040,.193+lift*.7,kz+.046],[x,.173+lift*.73,kz+.049],[x-.040,.193+lift*.7,kz+.047]],c.iron,c.edge,options.storybook?8:2);
   strap([x,.196+lift*.68,kz+.053],[x,.091+lift,z+.042],.027,c.steel);
   for(let i=0;i<2;i++)beam([x-.043,(.10+i*.036)+lift,z+.042-i*.02],[x+.043,(.10+i*.036)+lift,z+.042-i*.02],.006,.006,c.brown,4);
  }
@@ -119,12 +175,12 @@ export function paintMara(m,origin,yaw,options){
  }
  for(let i=0;i<3;i++){
   const y=.402+i*.045+y0;
-  panel([[-.124,y+.038,.096],[0,y+.031,.137],[.124,y+.038,.097],[.101,y,.106],[0,y-.007,.136],[-.103,y,.114]],i%2?c.iron:c.seam,c.dark);
+  panel([[-.124,y+.038,.096],[0,y+.031,.137],[.124,y+.038,.097],[.101,y,.106],[0,y-.007,.136],[-.103,y,.114]],i%2?c.iron:c.seam,c.dark,options.storybook?8:2);
  }
  const chestY=.684+y0;
  panel([[-.146,chestY-.041,.085],[-.088,chestY+.028,.098],[0,chestY+.010,.154],[.085,chestY+.028,.096],[.147,chestY-.040,.084],
   [.119,chestY-.124,.079],[0,chestY-.161,.146],[-.120,chestY-.123,.079]],c.steel,c.edge,8);
- panel([[-.11,chestY-.049,.108],[0,chestY-.008,.157],[.107,chestY-.047,.111],[0,chestY-.074,.170]],c.iron,null,options.storybook?8:2);
+ if(!options.storybook)panel([[-.11,chestY-.049,.108],[0,chestY-.008,.157],[.107,chestY-.047,.111],[0,chestY-.074,.170]],c.iron);
  if(options.storybook){
   for(const side of [-1,1])for(let i=0;i<3;i++){
    const x=side*(.096+i*.010),y=chestY-.018-i*.019;
@@ -161,14 +217,15 @@ export function paintMara(m,origin,yaw,options){
  beam([-.055,.692,.156],[.123,.677,.106],.012,.013,c.fold,6);
  sphere([-.141,.693,.13],[.026,.041,.018],c.goldEdge,4);
  // Engraved central crown stamp.
- const crestZ=.171,crestY=.594+y0; const sig=[[-.041,crestY+.029,crestZ],[-.025,crestY-.014,crestZ],[.023,crestY-.014,crestZ],[.038,crestY+.029,crestZ],[.012,crestY+.013,crestZ],[0,crestY+.038,crestZ],[-.014,crestY+.013,crestZ],[-.041,crestY+.029,crestZ]];
+ const crestZ=options.storybook?.189:.171,crestY=.594+y0; const sig=[[-.041,crestY+.029,crestZ],[-.025,crestY-.014,crestZ],[.023,crestY-.014,crestZ],[.038,crestY+.029,crestZ],[.012,crestY+.013,crestZ],[0,crestY+.038,crestZ],[-.014,crestY+.013,crestZ],[-.041,crestY+.029,crestZ]];
  for(let i=1;i<sig.length;i++)beam(sig[i-1],sig[i],.0031,.0031,c.goldEdge,4);
- band(.439+y0,.148,.118,.028,c.brown);
- panel([[-.031,.433+y0,.130],[.032,.432+y0,.129],[.032,.478+y0,.131],[-.033,.477+y0,.131]],c.gold,c.goldEdge);
- beam([-.017,.460+y0,.139],[.015,.460+y0,.139],.004,.004,c.brown,4);
+ band(.439+y0,.148,options.storybook?.145:.118,.028,c.brown);
+ const buckleZ=options.storybook?.179:.130;
+ panel([[-.031,.433+y0,buckleZ],[.032,.432+y0,buckleZ-.001],[.032,.478+y0,buckleZ+.001],[-.033,.477+y0,buckleZ+.001]],c.gold,c.goldEdge);
+ beam([-.017,.460+y0,buckleZ+.009],[.015,.460+y0,buckleZ+.009],.004,.004,c.brown,4);
  sphere([-.147,.407,.038],[.035,.10,.060],c.brown,3);
  sphere([.135,.391,-.031],[.043,.08,.037],c.brown,6);
- strap([-.121,.695,.126],[.111,.461,.141],.010,c.brown);
+ strap([-.121,.695,options.storybook?.147:.126],[.111,.461,options.storybook?.191:.141],.010,c.brown);
  // The face is one continuous surface. Features follow its curvature
  // instead of being attached as separate spherical forms.
  tailoring([[.705+y0,.048,.045,-.012],[.737+y0,.041,.039,.006],[.769+y0,.038,.036,.014],[.790+y0,.037,.035,.016]],options.paintedFace?color('a86542'):shade(c.pale,.82),9,17);
@@ -296,10 +353,13 @@ export function paintMara(m,origin,yaw,options){
   const hand=[sx*(.239+(side===1?face*.72:-face*.49)),.401+face*1.22+y0,.112+pose.swing*sx+face*.36+pose.guard*.28];
   beam([sx*.139,.659+y0,0],elbow,.064,.043,c.dark);
   beam(elbow,hand,.047,.034,c.brown);
-  sphere(hand,[.035,.061,.041],c.black,8);
+  sphere(hand,[.035,.061,.041],c.black,options.storybook?9:8);
   for(let j=0;j<3;j++){
    const h=.680-j*.028+y0,x=(.164+j*.010)*sx;
-   panel([[x-.066,h+.018,.070],[x+.061,h+.010,.064],[x+.054,h-.034,.099],[x-.052,h-.032,.103]],j?c.iron:c.steel,c.edge,8);
+   const plate=options.storybook?[[x-.067,h+.002,.075],[x-.047,h+.018,.081],[x+.030,h+.018,.077],
+    [x+.066,h+.002,.071],[x+.057,h-.026,.103],[x+.026,h-.038,.110],[x-.040,h-.037,.109],[x-.063,h-.024,.098]]:
+    [[x-.066,h+.018,.070],[x+.061,h+.010,.064],[x+.054,h-.034,.099],[x-.052,h-.032,.103]];
+   panel(plate,j?lerp(c.iron,c.steel,options.storybook?.29:0):c.steel,c.edge,8);
   }
   const w=[hand[0],hand[1]+.060,hand[2]+.021];sphere(w,[.038,.086,.036],c.iron,5);
   if(side<0){
@@ -307,15 +367,15 @@ export function paintMara(m,origin,yaw,options){
    const outside=[[X-.100,H+.123,Z],[X+.098,H+.117,Z],[X+.126,H+.059,Z],[X+.086,H-.090,Z],[X,H-.160,Z],[X-.083,H-.092,Z],[X-.125,H+.055,Z]];
    for(const v of outside){v[0]=X+(v[0]-X)*.87;v[1]=H+(v[1]-H)*1.12;}
    panel(outside,c.dark,options.storybook?c.edge:c.gold,8);
-   panel(outside.map(([x,y,z])=>[X+(x-X)*.84,H+(y-H)*.84,z+.018]),c.blue,c.edge,8);
-   panel([[X,H+.103,Z+.033],[X+.051,H+.012,Z+.033],[X,H-.091,Z+.035],[X-.052,H+.011,Z+.033]],c.gold,c.goldEdge);
+   panel(outside.map(([x,y,z])=>[X+(x-X)*.84,H+(y-H)*.84,z+.018]),c.blue,options.storybook?null:c.edge,8);
+   panel([[X,H+.103,Z+(options.storybook?.046:.033)],[X+.051,H+.012,Z+(options.storybook?.048:.033)],[X,H-.091,Z+(options.storybook?.045:.035)],[X-.052,H+.011,Z+(options.storybook?.048:.033)]],c.gold,c.goldEdge);
    if(options.storybook)for(let i=0;i<outside.length;i++){
     const a=outside[i],b=outside[(i+1)%outside.length],t=.27+.14*Math.sin(i*2.13);
     const where=lerp(a,b,t),end=lerp(a,b,t+.22);
     where[2]+=.009;end[2]+=.009;
     beam(where,end,.0019,.0009,i%2?c.steel:c.iron,8);
    }
-   sphere([X,H+.008,Z+.051],[.026,.05,.024],c.steel,10);
+   sphere([X,H+.008,Z+(options.storybook?.071:.051)],[.026,.05,.024],c.steel,options.storybook?8:10);
    for(const [x,y,z] of outside)sphere([x*.2+X*.8,y*.2+H*.8,z+.027],[.008,.015,.008],c.edge,5);
   }else{
    const a=P(...hand),tip=P(hand[0]+.10+face*.60,hand[1]-.284+face*.39,hand[2]+.269+face*.27),axis=unit(sub(tip,a));
