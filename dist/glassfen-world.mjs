@@ -253,6 +253,23 @@ export function createWorld(weather='Clear'){
  // The ledges have a lit cleavage edge, a dark recess, and patchy moss on
  // their upper faces. Pitch and outline are picked continuously per stone.
  const blueSlate=color('575d70'),edgeInk=color('a09a9a'),lichen=color('939a73'),deepMoss=color('566650');
+ // Flecks sit against the actual rock triangles, never on a horizontal
+ // plane above a slope. Sparse clusters read as lichen rather than paint confetti.
+ function lichenBloom(a,b,c,seed,green){
+   const normal=unit(cross(sub(b,a),sub(c,a)));
+   if(normal[1]<-.1)return;
+   const ink=green?[color('495a3e'),color('7f8e57'),color('a5aa70')]:
+      [color('646c61'),color('a5a17e'),color('bcad84')];
+   const centerU=.24+.34*hash(seed,8101),centerV=.19+.20*hash(seed,8102);
+   const p=(u,v)=>add(add(a,add(scale(sub(b,a),u),scale(sub(c,a),v))),scale(normal,.0035));
+   for(let j=0;j<7;j++){
+     let u=centerU+(hash(seed,j+8111)-.5)*.51,v=centerV+(hash(seed,j+8118)-.5)*.47;
+     const r=.026+.055*hash(seed,j+8123),q=r*(.61+hash(seed,j+8131)*.55);
+     if(u<r||v<q||u+v+r+q>.98)continue;
+     const inkTone=ink[j===0?0:1+j%2],alpha=j===0?.73:.51+.22*hash(seed,j+8141);
+     m.quad(p(u-r,v),p(u-r*.17,v-q),p(u+r,v+q*.17),p(u+r*.13,v+q),inkTone,4,alpha);
+   }
+ }
  function slateOutcrop(center,dimensions,seed){
    const [rx,ry,rz]=dimensions,N=8;
    const theta=hash(seed,704)*Math.PI*2,cs=Math.cos(theta),sn=Math.sin(theta);
@@ -275,6 +292,8 @@ export function createWorld(weather='Clear'){
      const n=(j+1)%N, a=rings[k][j],b=rings[k][n],c=rings[k+1][n],d=rings[k+1][j];
      const colours=[ink(j,k),ink(n,k),ink(n,k+1),ink(j,k+1)];
      m.tri(a,c,b,tint,2,1,null,[colours[0],colours[2],colours[1]]);m.tri(a,d,c,tint,2,1,null,[colours[0],colours[3],colours[2]]);
+     if(k>3&&hash(seed+j*17,k+1245)>.84)
+       lichenBloom(a,d,c,seed*29+k*8+j,k>5&&hash(seed,j+52)>.43);
      if((k===1||k===4)&&hash(seed+k,j+51)>.48){
        const A=lerp(d,c,.18),B=lerp(d,c,.85),C=lerp(A,a,.42);
        const q=scale(unit(cross(sub(d,a),sub(c,a))),.004);
@@ -282,7 +301,10 @@ export function createWorld(weather='Clear'){
      }
    }
    const top=rings.at(-1),crest=add(center,[rx*.09,ry*.47,rz*.08]),cap=lerp(tint,deepMoss,.31+hash(seed,761)*.41);
-   for(let j=0;j<N;j++){const n=(j+1)%N;m.tri(crest,top[n],top[j],cap,2,1,null,[cap,ink(n,8),ink(j,8)]);}
+   for(let j=0;j<N;j++){
+     const n=(j+1)%N;m.tri(crest,top[n],top[j],cap,2,1,null,[cap,ink(n,8),ink(j,8)]);
+     if(hash(seed,j+8806)>.43)lichenBloom(crest,top[n],top[j],seed*18+j,true);
+   }
  }
  for(let i=0;i<860;i++){
   const x=mix(-6.48,6.48,hash(i,33)),z=mix(-4.65,4.65,hash(i,34)),h=height(x,z);
@@ -461,16 +483,21 @@ export function createWorld(weather='Clear'){
  function leafSpray(core,angle,len,width,drop,ink,seed){
    const dx=Math.cos(angle),dz=Math.sin(angle);
    const p=(u,v,h)=>add(core,[dx*u-dz*v,h,dz*u+dx*v]);
-   const ridge=p(len*.31,0,len*.11),bend=p(len*.68,0,-drop*.41),tip=p(len,0,-drop);
-   const lo=p(len*.36,-width,-drop*.22),hi=p(len*.38,width*.66,-drop*.19);
-   const lo2=p(len*.72,-width*.49,-drop*.58),hi2=p(len*.65,width*.56,-drop*.47);
-   const light=shade(ink,1.08+hash(seed,1511)*.15),dark=shade(ink,.72+hash(seed,1512)*.14);
+   const ridge=p(len*.27,0,len*.11),bend=p(len*.58,0,-drop*.28);
+   const neck=p(len*.83,0,-drop*.69),tip=p(len,-width*.04,-drop);
+   const a=p(len*.29,-width*.75,-drop*.11),b=p(len*.26,width*.79,-drop*.13);
+   const c=p(len*.60,-width*.83,-drop*.31),d=p(len*.58,width*.92,-drop*.41);
+   const e=p(len*.83,-width*.44,-drop*.72),f=p(len*.85,width*.39,-drop*.77);
+   const glint=lerp(shade(ink,1.14),color('b1a266'),.19+hash(seed,1511)*.17);
+   const shadeInk=lerp(shade(ink,.76),color('49614a'),.31);
    const normal=unit([.27,1,.20]);
-   const facet=(a,b,c,tone)=>m.tri(a,b,c,tone,3,1,[normal,normal,normal]);
-   facet(core,lo,ridge,dark);facet(core,ridge,hi,ink);
-   facet(lo,lo2,ridge,dark);facet(ridge,lo2,bend,ink);
-   facet(ridge,bend,hi,light);facet(bend,hi2,hi,ink);
-   facet(lo2,tip,bend,ink);facet(bend,tip,hi2,light);
+   const facets=(tri,paint)=>m.tri(...tri,ink,3,1,[normal,normal,normal],paint);
+   facets([core,a,ridge],[shadeInk,ink,glint]);facets([core,ridge,b],[shadeInk,glint,ink]);
+   facets([a,c,ridge],[ink,shadeInk,glint]);facets([ridge,c,bend],[glint,shadeInk,ink]);
+   facets([ridge,bend,b],[glint,ink,ink]);facets([bend,d,b],[ink,glint,ink]);
+   facets([c,e,bend],[shadeInk,ink,ink]);facets([bend,e,neck],[ink,ink,glint]);
+   facets([bend,neck,d],[ink,glint,glint]);facets([neck,f,d],[glint,ink,glint]);
+   facets([e,tip,neck],[ink,glint,glint]);facets([neck,tip,f],[glint,glint,ink]);
  }
  for(const [x,z,s] of trees){
   if(s>1){willow(x,z,s*1.17);continue;}
@@ -503,12 +530,12 @@ export function createWorld(weather='Clear'){
     leafSpray(branchTip,phi,.26*s,.066*s,.23*s,shade(leaves[j%leaves.length],.88),j+side);
    }
    const foliage=lerp(leaves[j%leaves.length],j%4===0?ochre:j%4===1?spruce:sage,.37);
-   for(let n=0;n<11;n++){
+   for(let n=0;n<12;n++){
     const theta=angle+(n-5)*.51+hash(j,n+61)*.50;
     const spread=(.02+.14*hash(n,j+72))*s;
     const base=add(top,[Math.cos(theta)*spread,(hash(j,n+88)-.5)*.33*s,Math.sin(theta)*spread]);
-    const length=(.17+.29*hash(n,j+81))*s;
-    const tone=lerp(foliage,leaves[(j+n)%leaves.length],.37);
+    const length=(.15+.22*hash(n,j+81))*s;
+    const tone=lerp(lerp(foliage,leaves[(j+n)%leaves.length],.37),n%3===0?spruce:sage,.27);
     leafSpray(base,theta,length,(.059+.052*hash(j,n+91))*s,(.09+.35*hash(n,j+95))*s,tone,j*11+n);
    }
   }

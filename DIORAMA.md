@@ -134,3 +134,9 @@ sheltered dark seams, lit cleavage edges and vertex-painted moss. Willow
 trunks and forks are continuous tapering meshes with varied lean, smaller
 offshoots and roots embedded against the existing height field. Ground
 paint, route locations and the cover rules are unchanged.
+
+**Restored direction:** The River Shrine layout was a local-only study and is
+not carried forward. The original battlefield remains intact. Rock lichen is
+painted on the actual stone faces including on slopes, with sparse broken
+pigment clusters. Willow sprays have rounded leaf edges and separate glazed
+undersides, tips and centres rather than flat angular sheets.
