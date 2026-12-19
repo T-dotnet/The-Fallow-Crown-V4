@@ -17,6 +17,10 @@ const link=(page,url,label,sign,style='',name=label)=>'<a href="'+esc(url)+'" cl
 const control=(action,label,sign,extra='')=>'<button type="button" class="seal" data-act="'+action+
  '" aria-label="'+label+'" title="'+label+'" '+extra+'>'+icon(sign)+'</button>';
 const firstOpen=ctx=>story.find(c=>!ctx.wins.includes(c.id))||story.at(-1);
+function chapterAddress(ctx,c){
+ const id=c.contract?firstOpen(ctx).id:c.id;
+ return ctx.edition==='1'?'/crown.html?screen=chapters&chapter='+id:'/v2/acts/#'+id;
+}
 const locked=(ctx,c)=>c.requires&&!ctx.wins.includes(c.requires)&&!ctx.pending.includes(c.id)&&!ctx.wins.includes(c.id);
 function route(ctx){
  const list=contracts.some(c=>c.id===ctx.id)?contracts:story;
@@ -27,11 +31,13 @@ function route(ctx){
 }
 function head(ctx,c){
  const wins=story.filter(entry=>ctx.wins.includes(entry.id)).length;
- return '<header class="world-head"><div class="side">'+link('menu',ctx.menu,'','left','seal back','Main menu')+
+ const classic=ctx.edition==='1';
+ return '<header class="world-head"><div class="side">'+link('menu',ctx.menu,'','left','seal back',classic?'Title screen':'Main menu')+
   '<div class="heading"><span class="sup">Act III · '+wins+' of '+story.length+' victories</span><h2>A Queen for an Hour</h2></div></div>'+
   '<nav aria-label="Campaign"><span class="currency" aria-label="'+ctx.profile.silver+' silver">'+
   '<i class="piece-of-silver" aria-hidden="true">✦</i>'+ctx.profile.silver+' <small>silver</small></span>'+
   link('jobs',ctx.link('jobs',c.id),'Jobs','jobs','cut compact','Jobs and gear')+
+  (classic?link('save',ctx.link('save',c.id),'','equip','seal','Save game'):'')+
   control('menu','Campaign menu','options','aria-haspopup="dialog" aria-controls="vm-menu"')+'</nav></header>';
 }
 function company(ctx,c){
@@ -43,8 +49,9 @@ function company(ctx,c){
  const road=ctx.edition==='1'?'/crown.html?screen=map&chapter='+previous:'/v2/map/?battle='+previous;
  const swap=c.contract?link('atlas',ctx.link('atlas',firstOpen(ctx).id),'Main road','left','cut volume-change'):
   link('previous',road,'Act II','left','cut volume-change','Act II map');
+ const select=ctx.edition==='1'?link('chapters',chapterAddress(ctx,c),'Chapter select','lantern','cut volume-change chapter-access'):'';
  return '<div class="map-links"><a class="travellers" data-page-link="tavern" aria-label="Manage companions in The Rain Barrel" href="'+
-   esc(ctx.link('tavern',c.id))+'">'+party+'</a>'+swap+'</div>';
+   esc(ctx.link('tavern',c.id))+'">'+party+'</a>'+select+swap+'</div>';
 }
 function locations(ctx,c,list,available,reveal){
  const pins=available.map(entry=>{
@@ -67,7 +74,7 @@ function foot(ctx,c,list,available){
  const pending=ctx.pending.includes(c.id),won=ctx.wins.includes(c.id),closed=locked(ctx,c);
  const action=closed?link('atlas',ctx.link('atlas',firstOpen(ctx).id),'Main road','left','primary cut'):
   link('battle',ctx.link(pending?'battle':'opening',c.id),pending?'Resume':won?'Replay':'Enter battle',
-   pending?'play':won?'replay':'strike','primary cut',pending?'Resume battle':won?'Replay battle':'Enter battle');
+   pending?'play':won&&ctx.edition==='2'?'replay':'strike','primary cut',pending?'Resume battle':won?'Replay battle':'Enter battle');
  const task=closed?'Complete '+story.find(entry=>entry.id===c.requires).title+' to take this contract.':c.brief;
  const step=available.length>1?'<div class="turn-page">'+control('prev-site','Previous location','left')+
   control('cycle','Next location','right')+'</div>':'';
@@ -76,15 +83,13 @@ function foot(ctx,c,list,available){
   task+'</p></div><div class="actions">'+step+link('town',ctx.link('town',c.id),town,'home','town cut')+action+'</div></footer>';
 }
 function menu(ctx,c){
- const chapter=c.contract?firstOpen(ctx).id:c.id;
- const chapters=ctx.edition==='1'?'/crown.html?screen=chapters&chapter='+chapter:'/v2/acts/#'+chapter;
  const destinations=[['diary','Field diary','quill'],['contracts','Contracts','loaf'],['save','Save game','equip'],['load','Load game','replay']];
  return '<dialog id="vm-menu" aria-labelledby="vm-caption"><header><h2 id="vm-caption">Campaign</h2>'+
   control('close','Close menu','close','autofocus')+'</header><nav aria-label="Campaign pages">'+
   destinations.map(([page,label,stamp])=>link(page,ctx.link(page,c.id),label,stamp,'cut')).join('')+
-  link('chapters',chapters,'Chapters','lantern','cut')+
-  (locked(ctx,c)?'':link('opening',ctx.link('opening',c.id),'Opening','play','cut'))+
-  (ctx.wins.includes(c.id)?link('closing',ctx.link('closing',c.id),'Ending','crown','cut'):'')+
+  link('chapters',chapterAddress(ctx,c),'Chapters','lantern','cut')+
+  (locked(ctx,c)?'':link('opening',ctx.link('opening',c.id,{back:'atlas'}),'Watch opening','play','cut'))+
+  (ctx.wins.includes(c.id)?link('closing',ctx.link('closing',c.id,{back:'atlas'}),'Watch ending','crown','cut'):'')+
   '</nav></dialog>';
 }
 export function markup(ctx,c=route(ctx).current,reveal=''){

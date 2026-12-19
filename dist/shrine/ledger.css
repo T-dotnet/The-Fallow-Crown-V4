@@ -945,3 +945,37 @@ body.no-map[data-page=town] .ports .site{min-width:min(17em,36vw);min-height:48p
 @media (max-width:540px){
  body.no-map[data-page=town] .ports{bottom:22%}
 }
+
+/* Village crossings share the header's actual bottom edge and safe insets. */
+.village-lane,.village-lens{display:flex;align-items:center;gap:7px}
+.village-lane{
+ position:absolute;left:var(--L);right:var(--R);top:calc(100% + clamp(10px,1.85vh,29px));
+ pointer-events:none;filter:drop-shadow(0 2px 6px #0008);
+}
+.village-lens{margin-left:auto;gap:4px}
+.village-lane .cut{font-size:clamp(16px,1.18vw,24px)}
+.no-map .village-lens{display:none}
+body[data-page=town]:not([data-view]) .ports [data-anchor=tavern]{translate:var(--tavern,none)}
+body[data-page=town]:not([data-view]) .ports [data-anchor=market]{translate:var(--market,none)}
+@media(max-width:780px){
+ .village-lane{gap:5px}
+ .village-lane .cut{font-size:14px;min-height:41px;padding:7px 10px;gap:5px}
+ .village-lens .seal{width:40px;height:40px;min-height:40px}
+ body[data-page=town]:not([data-view]) .ports .site{font-size:clamp(12px,3.39vw,16px);gap:4px;padding-inline:7px}
+ body[data-page=town]:not([data-view]) .ports .site small{font-size:clamp(11.5px,3.2vw,14px)}
+}
+@media(max-width:470px){
+ .village-lane{align-items:start}
+ .village-lens{flex-direction:column}
+ .village-lane .cut{padding-inline:8px}
+ body[data-page=town]:not([data-view]) .world-head .sup{font-size:10px;letter-spacing:.067em}
+}
+@media(max-width:365px){
+ .village-lane .cut .sigil{display:none}
+ body[data-page=town]:not([data-view]) .world-head .sup{font-size:9px;letter-spacing:.012em}
+ body[data-page=town]:not([data-view]) .ports .site i{display:none}
+}
+@media(max-height:449px){
+ .village-lane{top:calc(100% + 5px)}
+ .village-lane .cut,.village-lane .seal{min-height:38px;height:38px}
+}

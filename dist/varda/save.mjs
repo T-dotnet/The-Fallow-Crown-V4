@@ -34,7 +34,9 @@ function checked(value,edition){
   battles[id]={formation:restoreCompany(formation,formation.varda),orders,
    terrain:record.terrain===2?2:1,tactics:record.tactics===2?2:1};
  }
- return {version:1,edition,profile,battles,active:ids.includes(value.active)?value.active:'',
+ const active=ids.includes(value.active)?value.active:'';
+ const ending=active&&!battles[active]&&value.ending===active&&profile.varda.includes(active)?active:'';
+ return {version:1,edition,profile,battles,active,ending,
   updated:valid(value.updated)?value.updated:0,revision:valid(value.revision)?value.revision:0};
 }
 export function openCampaign(search='',memory){
@@ -47,9 +49,11 @@ export function openCampaign(search='',memory){
   catch{writable=false;return null}
  }
  let expected=read();
- const fresh=()=>({version:1,edition,profile:seed(edition,memory),battles:{},active:'',updated:0,revision:0});
+ const fresh=()=>({version:1,edition,profile:seed(edition,memory),battles:{},active:'',ending:'',updated:0,revision:0});
  let book=checked(parse(expected),edition)||fresh();
  const screen=screens.includes(params.get('screen'))?params.get('screen'):'atlas';
+ const back=['diary','atlas','chapters','battle'].includes(params.get('back'))?params.get('back'):'';
+ const capture=params.has('capture');
  const id=ids.includes(params.get('battle'))?params.get('battle'):book.battles[book.active]?book.active:
   story.find(c=>!book.profile.varda.includes(c.id))?.id||'feast';
  function link(page,selected=id,extra={}){
@@ -72,11 +76,16 @@ export function openCampaign(search='',memory){
  function save(profile){
   return object(profile)&&commit({...book,profile:restoreCompany(profile,book.profile.varda)});
  }
- function writeBattle(record,profile=book.profile){
+ function writeBattle(record,profile=book.profile,victory=false){
   const battles={...book.battles};
   if(record)battles[id]=record;
   else delete battles[id];
-  return commit({...book,profile,battles,active:id});
+  return commit({...book,profile,battles,active:id,ending:victory?id:''});
+ }
+ // The win and the return point travel together, even if the tab closes
+ // during the last animation. Watching a replay never advances this point.
+ function finishEnding(){
+  return screen==='closing'&&!capture&&!back&&book.ending===id&&commit({...book,ending:''});
  }
  function slot(n){
   return slots.includes(n)?checked(parse(read('.'+n)),edition):null;
@@ -93,11 +102,11 @@ export function openCampaign(search='',memory){
   return !!next&&commit(next);
  }
  const from=ids.includes(params.get('from'))?params.get('from'):'';
- return {edition,key,id,screen,from,back:params.get('back')==='diary'?'diary':'',capture:params.has('capture'),chapter:chapters.find(c=>c.id===id),chapters,link,
+ return {edition,key,id,screen,from,back,capture,chapter:chapters.find(c=>c.id===id),chapters,link,
   menu:edition==='1'?'/crown.html?screen=title':'/v2/menu/',slots,slot,copy,load,save,writeBattle,
   get writable(){return writable},get profile(){return book.profile},get active(){return book.active},
   get pending(){return Object.keys(book.battles)},get record(){return book.battles[id]},
-  get wins(){return book.profile.varda},get updated(){return book.updated}};
+  get wins(){return book.profile.varda},get updated(){return book.updated},get ending(){return book.ending},finishEnding};
 }
 
 // Rebuild a saved battle by applying the exact same orders to its original
@@ -153,7 +162,7 @@ export function journal(ctx,rules){
    const outcome=rewardCompany(profile,ctx.id,state.result,formation.job,earned,state.loot);
    profile=outcome.profile;award=outcome.rewards;
   }
-  if(!ctx.writeBattle(state.result?null:{formation,orders:next,terrain:ctx.record?.terrain??2,tactics:state.tactics},profile)){
+  if(!ctx.writeBattle(state.result?null:{formation,orders:next,terrain:ctx.record?.terrain??2,tactics:state.tactics},profile,state.result==='win')){
    // A retry after a storage failure must award this order only once.
    ({actor,earned,prior}=previous);
    return false;

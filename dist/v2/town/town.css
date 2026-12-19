@@ -342,3 +342,12 @@ body #notice {top:auto;bottom:var(--B);width:max-content;z-index:10}
 @media(prefers-reduced-motion:reduce){
  * {animation:none!important;transition:none!important}
 }
+
+/* Leave the chapter subtitle room to elide inside the bevel on phones. */
+@media(max-width:550px){
+ .world-foot .actions{grid-template-columns:1fr .91fr 1.15fr 1.36fr}
+ .world-foot .actions .cut{min-width:0;padding-inline:3px}
+ .world-foot .actions .cut .sigil{display:none}
+ .world-foot .actions #battle>span{min-width:0;text-align:left}
+ .world-foot .actions #battle small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+}

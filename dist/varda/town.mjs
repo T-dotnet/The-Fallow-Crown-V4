@@ -5,16 +5,16 @@ import {companionInfo,supplyText} from '../v2/acts/kit.mjs';
 import {candidates,exchange,headshot,newcomer,job,item,capitalGear,purseFor} from './gear.mjs';
 import {esc,glyph,standard,frieze,hourglass} from './hud-art.mjs';
 import {engraving,places} from './book-art.mjs';
-import {chain,seal} from './town-plates.mjs';
+import {seal} from './town-plates.mjs';
 import {vestry} from './town-vestry.mjs';
 import {workshop} from './workshop-ui.mjs';
 import {inlay} from './town-inlay.mjs';
-import {plaza,arcadeVault} from './town-arcade.mjs';
+import {plaza} from './town-arcade.mjs';
 import {viewSettings} from '../v2/preferences.mjs';
 
 const names={town:'Candle Arcade',market:'Gilt &amp; Glass',tavern:'The Rain Barrel',contracts:'Tavern contracts',jobs:'Royal Vestry',workshop:'The Gilt Hide'};
-const lines={town:'Varda · Act III',market:'Buy &amp; sell',tavern:'Recruit companions',contracts:'Optional missions',jobs:'Jobs &amp; gear',workshop:'Craft equipment'};
-const silver=n=>'<span class="silver">'+glyph('jp')+n+' <span>silver</span></span>';
+const lines={town:'Act III · Varda',market:'Buy &amp; sell',tavern:'Recruit companions',contracts:'Optional missions',jobs:'Jobs &amp; gear',workshop:'Craft equipment'};
+const silver=n=>'<span class="silver" aria-label="'+n+' silver" title="'+n+' silver"><i aria-hidden="true">✦</i>'+n+' <span>silver</span></span>';
 const ally=id=>candidates.find(c=>c.id===id);
 const likeness=id=>headshot(id)||'/shrine/art/ally-'+id+'.jpg';
 const face=id=>'<span class="cameo"><img draggable="false" src="'+likeness(id)+'" alt="">'+arch+'</span>';
@@ -30,7 +30,7 @@ export function mount(root,ctx){
  const available=contractList.filter(c=>wins.includes(c.requires)&&!wins.includes(c.id));
  const chapter=id=>chapters.find(c=>c.id===id);
  const show=id=>chapter(id)?.title;
- let p=ctx.profile,selected='torch',draw,timer;
+ let p=ctx.profile,selected=ally(new URLSearchParams(location.search).get('companion'))?.id||'torch',draw,timer;
  const $=q=>root.querySelector(q);
  const notice=(text,error=false)=>{
   const bar=$('.mn-note');
@@ -46,7 +46,7 @@ export function mount(root,ctx){
   refresh({focus,keep:true});
   notice(note);
  }
- const shortcuts=screen==='town'?['diary','menu']:screen==='tavern'?['market','jobs']:
+ const shortcuts=screen==='town'?['jobs','menu']:screen==='tavern'?['market','jobs']:
   screen==='jobs'?['market','tavern']:screen==='workshop'?['bag','gear']:screen==='contracts'?['town','jobs']:['tavern','jobs'];
  const quick=id=>{
   const [mark,text]={diary:['skill','Field diary'],menu:['crown','Menu'],town:['home','Town'],market:['trade','Market'],
@@ -57,7 +57,7 @@ export function mount(root,ctx){
  };
  const target=back==='atlas'?'Act III map':names[back];
  const top='<header class="mn-head">'+go(link(back),glyph('left')+'<span>'+target+'</span>','cut mn-back','aria-label="Back to '+target+'"')+
-  standard+'<div><small>'+lines[screen]+'</small><h1>'+title+'</h1></div>'+
+  (screen==='town'?'':standard)+'<div><small>'+lines[screen]+'</small><h1>'+title+'</h1></div>'+
   '<nav aria-label="Campaign"><div class="wallet"></div>'+shortcuts.map(quick).join('')+'</nav></header>';
  const tools=[['left','Turn left'],['right','Turn right'],['out','Zoom out'],['in','Zoom in'],['reset','Reset view']].map(([op,text])=>
   '<button data-turn="'+op+'" aria-label="'+text+'" title="'+text+'">'+glyph(op==='left'||op==='right'?'replay':op)+'</button>').join('');
@@ -66,8 +66,9 @@ export function mount(root,ctx){
   '<p class="reader" id="mn-controls">Drag to turn. Pinch or scroll to zoom. Use the arrows to turn or adjust height, plus and minus to zoom, and Home to reset.</p>'+
   '<div class="view-tools">'+tools+'</div>'+press('expand','',glyph('focus'),'expand cut','aria-label="Enlarge preview" aria-pressed="false"')+
   '<div class="mn-inset"></div><figcaption></figcaption></figure>';
- root.innerHTML='<div class="arcade '+screen+'">'+metal+(outside?plaza(campaignArt('feast')):'')+top+
-  '<div class="mn-main">'+(screen==='town'?arcadeVault():'')+(portrait?stage:'')+'<div class="mn-sheet"></div></div>'+
+ const island='<canvas class="mn-island" '+(screen==='town'?'role="img" aria-label="Candle Arcade, the merchants’ quays in Varda" aria-describedby="town-controls"':'aria-hidden="true"')+'></canvas>';
+ root.innerHTML='<div class="arcade '+screen+'">'+metal+(outside?plaza(campaignArt('feast'))+island:'')+top+
+  '<div class="mn-main">'+(portrait?stage:'')+'<div class="mn-sheet"></div></div>'+
   '<p role="status" class="mn-note"></p><dialog aria-labelledby="mn-prompt"></dialog></div>';
  if(outside){
   const field=$('.mn-field'),image=field.querySelector('img');
@@ -84,21 +85,27 @@ export function mount(root,ctx){
   return '<div class="company" role="group" aria-label="Deployed companions">'+[0,1].map(i=>{
    const c=ally(p.party[i]),ar='aria-label="'+(c?'View '+c.name:'Choose a companion')+'"';
    const contents=c?face(c.id):'<span aria-hidden="true">+</span>';
-   return screen==='tavern'?press('ally',c?.id||'torch',contents,'holder',ar):go(link('tavern'),contents,'holder',ar);
+   return screen==='tavern'?press('ally',c?.id||'torch',contents,'holder',ar):go(link('tavern',ctx.id,{companion:c?.id}),contents,'holder',ar);
   }).join('')+'</div>';
  }
  function town(){
-  const signs=['market','tavern','workshop','jobs'].map(id=>go(link(id),chain()+seal(id)+
-   '<span class="letter">'+names[id]+'<small>'+lines[id]+'</small></span>','hanging','data-shop="'+id+'"')).join('');
+  const signs=['workshop','jobs','tavern','market'].map(id=>go(link(id),seal(id)+
+   '<span>'+names[id]+'<small>'+lines[id]+'</small></span>','cut port','data-shop="'+id+'"')).join('');
+  const lens=[['in','Zoom in'],['out','Zoom out'],['reset','Reset view']].map(([op,title])=>
+   '<button class="cut" data-lens="'+op+'" aria-label="'+title+'" title="'+title+'">'+glyph(op)+'</button>').join('');
   const next=ctx.active&&pending.includes(ctx.active)?chapter(ctx.active):ctx.chapter;
   const resume=pending.includes(next.id);
   const action=resume?'Resume':wins.includes(next.id)?'Replay':'To battle';
   const destination=next.contract&&!wins.includes(next.requires)?go(link('atlas'),glyph('home')+'Act III map','cut primary'):
-   go(link('battle',next.id),glyph(resume?'play':'strike')+'<span>'+action+'<small>'+next.title+'</small></span>','cut primary');
-  return '<nav class="shops" aria-label="Candle Arcade">'+signs+'</nav>'+
+   go(link(resume?'battle':'opening',next.id),glyph(resume?'play':'strike')+'<span>'+action+'<small>'+next.title+'</small></span>','cut primary');
+  return '<p class="reader" id="town-controls">Drag or use arrow keys to pan. Pinch, scroll or use plus and minus to zoom. Home resets the view.</p>'+
+   '<div class="mn-crossing">'+quick('diary')+
+   go(link('contracts'),glyph('quill')+'Contracts'+(available.length?' <b>'+available.length+'</b>':''),'cut to-notices','aria-label="Tavern contracts"')+
+   '<div class="mn-lens" role="group" aria-label="Village view">'+lens+'</div></div>'+
+   '<nav class="shops" aria-label="Candle Arcade">'+signs+'</nav>'+
    '<footer class="landing">'+company()+'<div class="march"><small>Travelling company</small><b>'+p.party.length+' of 2 deployed</b></div>'+
-   go(link('contracts'),glyph('quill')+'<span>Contracts<small>'+(available.length?available.length+' open':'View notices')+'</small></span>','cut to-notices','aria-label="Tavern contracts"')+
-   destination+'</footer>';
+   '<nav aria-label="Village actions">'+go(link('tavern'),glyph('boot')+'Recruit')+go(link('market'),glyph('trade')+'Trade')+
+   go(link('atlas'),glyph('quill')+'Act III map')+destination+'</nav></footer>';
  }
  function market(){
   const list=supplies.map(i=>{
@@ -249,6 +256,11 @@ export function mount(root,ctx){
   choose(list[pos]);
  });
  refresh({reveal:screen==='jobs'&&setup.start.startsWith('gear')});
+ if(outside&&$('.mn-island').getContext('webgl2',{antialias:false,powerPreference:'high-performance'})){
+  return import('./town-relief.mjs').then(mod=>mod.relief($('.arcade'),ctx)).catch(error=>{
+   console.warn('Using the painted arcade',error);
+  });
+ }
  if(portrait)import('./town-model.mjs').then(mod=>mod.fitting(figure)).then(callback=>{
   draw=callback;
   showcase();

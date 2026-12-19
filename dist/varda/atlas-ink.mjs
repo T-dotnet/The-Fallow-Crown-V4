@@ -130,6 +130,51 @@ export function nightGold(covered){
  </defs><g opacity=".81">${marked(visible,'night')}</g>`;
 }
 
+// Acanthus and garnets on the outer edge of the 1672 × 941 city. This
+// shares the sky sheet so it stays above the fog, below all touch targets.
+export function borderGold(){
+ return `<defs>
+  <linearGradient id="va-brass" x2=".5" y2="1" spreadMethod="reflect">
+   <stop stop-color="#b45618"/><stop offset=".22" stop-color="#ffd471"/>
+   <stop offset=".55" stop-color="#ad4a12"/><stop offset=".82" stop-color="#ffde80"/><stop offset="1" stop-color="#a25022"/>
+  </linearGradient>
+  <pattern id="va-vine" patternUnits="userSpaceOnUse" width="104" height="32">
+   <rect width="104" height="32" fill="#10213d"/>
+   <path d="M-1 17Q25-8 52 17T105 17" fill="none" stroke="#ae5d1c" stroke-width="4"/>
+   <path d="M-1 16Q25-9 52 16T105 16" fill="none" stroke="#ffe082" stroke-width="1.8"/>
+   <g id="va-bud">
+    <path d="M1 16Q11 10 14 8L10 13Q19 9 32 11Q21 14 16 21L16 18Q7 19 1 16M21 24Q19 17 35 12L30 17Q40 12 50 16Q41 16 36 22L37 19Q28 20 21 24Z" fill="url(#va-brass)" stroke="#ffcc64" stroke-width=".72"/>
+    <path d="M6 16Q14 17 23 13M23 23Q27 17 41 16" fill="none" stroke="#ffe69b" stroke-width="1.2"/>
+    <path d="M10 22Q16 22 20 29Q15 30 10 22" fill="#bf411e" stroke="#f9b84b"/>
+    <circle cx="8" cy="22" r="2" fill="#fce392"/>
+   </g>
+   <use href="#va-bud" transform="translate(52 32) scale(1 -1)"/>
+  </pattern>
+  <g id="va-clasp">
+   <circle r="26" stroke="#552516" stroke-width="4" fill="#162539"/>
+   <circle r="24" stroke="url(#va-brass)" stroke-width="3.5" fill="none"/>
+   <circle r="21" stroke="#fff1b5" stroke-dasharray="1 3.12" stroke-width="1.8" fill="none"/>
+   ${repeat(8,i=>`<path transform="rotate(${i*45})" d="M0-5Q-10-11 0-20Q10-11 0-5L0-15Z" stroke="#ffcd69" fill="url(#va-brass)"/>`)}
+   <circle r="7.7" fill="#a62c1c" stroke="#ffd476" stroke-width="2"/>
+   <circle cx="-2.6" cy="-3" r="2" fill="#fff4b2"/>
+  </g>
+ </defs>
+ <g data-varda-border="">
+  <rect width="1672" height="32" fill="url(#va-vine)"/>
+  <rect width="1672" height="32" fill="url(#va-vine)" transform="translate(1672 941) rotate(180)"/>
+  <rect width="941" height="32" fill="url(#va-vine)" transform="translate(1672 0) rotate(90)"/>
+  <rect width="941" height="32" fill="url(#va-vine)" transform="translate(0 941) rotate(-90)"/>
+  <g fill="none" stroke="url(#va-brass)" stroke-width="5">
+   <rect x="3" y="3" width="1666" height="935"/>
+   <rect x="31" y="31" width="1610" height="879" stroke="#522112" stroke-width="9"/>
+   <rect x="31" y="31" width="1610" height="879"/>
+   <rect x="5" y="5" width="1662" height="931" stroke="#ffda84" stroke-width="1.4"/>
+   <rect x="30" y="30" width="1612" height="881" stroke="#ffe091" stroke-width="1.4" stroke-dasharray="4 2"/>
+  </g>
+  ${marked([[28,28],[1644,28],[1644,913],[28,913],[836,17,.62],[836,924,.62],[17,470,.62],[1655,470,.62]],'clasp')}
+ </g>`;
+}
+
 // The gold edge, red bole, tesserae and waystones follow one Bezier path.
 // Only the small moving glint is drawn into the animation canvas.
 export function roadGold({from,to,path,samples}){

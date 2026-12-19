@@ -132,7 +132,7 @@ function commissions(){
   return '<article class="notice-card"><div class="miniature" style="background-image:url('+art+'diary/'+c.id+'.webp)">'+
    '<span>'+icon(won?'confirm':'jp')+(won?'Fulfilled · ':'')+reward+' silver</span></div>'+
    '<div class="notice-copy"><span class="sup">'+patrons[i]+'</span><h2>'+c.title+'</h2><p>'+c.brief+'</p></div>'+
-   '<a class="cut primary" href="'+trip.battle+'">'+icon(trip.pending?'play':won?'replay':'strike')+
+   '<a class="cut primary" href="'+(trip.pending?trip.battle:'/v2/scene/?battle='+c.id+'&amp;when=in')+'">'+icon(trip.pending?'play':won?'replay':'strike')+
     (trip.pending?'Resume':won?'Replay':'Accept contract')+'</a></article>';
  }).join('')+'<p class="notice-foot">Optional battles · <a href="'+route.contracts+'">View in chapters</a></p></section>';
 }

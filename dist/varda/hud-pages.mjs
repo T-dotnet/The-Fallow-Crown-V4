@@ -185,6 +185,7 @@ function menu(vm,ctx){
   row('quality','Detail','sun',vm.quality==='auto'?'Adaptive':vm.high?'High':'Performance')+
   row('restart-check','Restart battle','replay')+
   '<p>Restart to bring your current party, gear and supplies into the field.</p>'+
+  (!vm.state.result&&!vm.saveWarning?link(here('opening',ctx.id,{back:'battle'}),'Watch opening','video'):'')+
   link(here('atlas'),'Act III atlas','quill')+link(here('diary'),'Adventure Diary','inspect')+
   link(here('save'),'Save campaign','sceptre')+link(here('load'),'Load campaign','reliquary')+
   link(ctx.menu,'Main menu','left');
@@ -204,8 +205,10 @@ function conclusion(vm,ctx){
  const s=vm.state,won=s.result==='win',party=s.units.filter(hero);
  const next=won&&!ctx.chapter.contract?ctx.chapters?.find(c=>!c.contract&&c.id!==ctx.chapter.id&&!ctx.wins.includes(c.id))?.id:undefined;
  return [won?'Victory':'Defeat','<h3>'+esc(ctx.chapter.title)+'</h3><p>'+clock(s)+' · '+party.filter(present).length+' of '+
-  party.length+' standing</p>'+rewards(vm.rewards)+
-  (won?link(ctx.link('closing'),'See what follows','video'):'<p>'+esc(ctx.chapter.brief)+'</p>')+
+  party.length+' standing</p>'+
+  (won?'<a class="row resolve" data-ending href="'+esc(ctx.link('closing'))+'">'+glyph('video')+
+   '<span>Continue · '+(ctx.id==='lastkey'?'Watch finale':'Watch ending')+'</span>'+glyph('right')+'</a>':'<p>'+esc(ctx.chapter.brief)+'</p>')+
+  rewards(vm.rewards)+
   link(ctx.link('atlas',next,won?{from:ctx.id}:{}),'Act III atlas','quill')+
   (won?link(ctx.link('workshop'),'The Gilt Hide · Workshop','skin'):'')+
   row('restart',won?'Play again':'Try again','replay')+company(vm,ctx)];

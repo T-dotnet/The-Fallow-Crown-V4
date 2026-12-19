@@ -82,8 +82,8 @@
 .arcade :is(.gate,.talent .mint){margin-top:.4em}
 .arcade footer .gate{margin-top:0;font-size:.95em}
 
-/* Goldsmiths' quarter. Four shop signs hang from the arcade beam. */
-.arcade .mn-plaza,.arcade .mn-vault{
+/* Goldsmiths' quarter. Hand-painted panorama for the quays. */
+.arcade .mn-plaza{
  position:absolute;inset:0;pointer-events:none;user-select:none;overflow:hidden;
 }
 .arcade .mn-plaza{--x:49%;--y:57%;z-index:-1;container-type:size}
@@ -96,42 +96,10 @@
 .arcade .mn-plaza.unavailable{background:url(varda.webp) left bottom / cover no-repeat}
 .arcade .mn-plaza.unavailable .mn-field{display:none}
 .arcade.town .mn-main,.arcade.town .mn-sheet{position:relative}
-.arcade .mn-vault{--arch:min(22vw,32vh)}
-.arcade .mn-lintel{
- position:absolute;width:max(870px,100%);top:0;left:50%;transform:translateX(-50%);
- z-index:1;filter:drop-shadow(0 .24em .19em #140510a6)
-}
-.arcade .mn-pier{position:absolute;width:var(--arch);inset:0 auto 0 0}
-.arcade .mn-pier.east{left:auto;right:0;transform:scaleX(-1)}
-.arcade .mn-post{position:absolute;left:0;top:calc(var(--arch) * .65);width:11.508%;height:calc(100% - var(--arch) * .65)}
-.arcade .mn-impost{position:absolute;top:0;left:0;width:100%}
 @media(prefers-reduced-motion:no-preference){
  .mn-field.lit .gp-glows{animation:gp-burn 3.7s ease-in-out infinite alternate}
  @keyframes gp-burn{0%,72%{opacity:.83}42%,100%{opacity:1}58%{opacity:.67}}
 }
-.arcade.town .mn-sheet{justify-content:space-between}
-.arcade .shops{display:flex;justify-content:space-evenly;align-items:flex-start;gap:1.35vw;padding:0 2.5vw}
-.arcade .hanging{
- --drop:clamp(60px,14vh,200px);display:flex;flex-direction:column;align-items:center;
- width:min(22vw,16.1em);position:relative;padding-top:var(--drop);gap:0;
- filter:drop-shadow(0 6px 7px #1a0b09ba);
-}
-.arcade .hanging:is(:nth-child(2),:nth-child(3)){--drop:clamp(91px,22vh,308px)}
-.arcade .chains{position:absolute;bottom:calc(100% - var(--drop) - 46px);height:calc(var(--drop) + 90px);min-height:120px;z-index:-1}
-.arcade .hanging .shop-seal{width:min(15vw,26vh);z-index:1}
-.arcade .letter{
- position:relative;isolation:isolate;width:100%;background:var(--metal);clip-path:var(--cut);margin-top:-.69em;
- padding:.8em .48em .62em;color:var(--cream);text-align:center;font:660 1.28em/1.12 var(--display);
-}
-.arcade .letter::before,.arcade .letter::after{content:"";position:absolute;inset:2px;background:linear-gradient(136deg,#48141f,#812025 70%,#52111b);clip-path:inherit;z-index:-1}
-.arcade .hanging:is(:nth-child(2),:nth-child(3)) .letter::before{background:linear-gradient(124deg,#16343a,#135149,#112630)}
-.arcade .letter::after{inset:5px;background:none;border-block:1px solid #fddc955e}
-.arcade .letter small{display:block;font:580 .73em/1.22 Source,sans-serif;color:#ffe1a6;margin-top:.27em}
-.arcade .landing{background:linear-gradient(94deg,#071420fa,#0e2433f5 58%,#381520f9);padding-bottom:max(var(--gap),env(safe-area-inset-bottom));border-bottom:0;justify-content:flex-start;border-top:1px solid var(--gold)}
-.arcade .march{display:flex;flex-direction:column;gap:.1em;margin-right:auto}
-.arcade .landing .cut{font-size:1.05em;min-width:9.68em;text-align:left;gap:.74em}
-.arcade .landing .cut small{display:block;text-transform:none;letter-spacing:0;font-size:.81em}
-.arcade .landing .cut .sigil{font-size:1.65em}
 
 /* Raised illuminated contract leaves with inset district views. */
 .arcade.contracts::after{background:#08101b98}
@@ -282,7 +250,6 @@
  .arcade .gallery{padding:.45em;gap:.15em}
  .arcade .candidate{flex-basis:3em}
  .arcade .candidate b,.arcade .candidate small{font-size:13px}
- .arcade .letter{font-size:1.14em}
  .arcade .mn-head{gap:.75em}
  .arcade .mn-head .cut{padding-inline:.75em}
  .arcade :is(.talent,.gear-option,.stock .supply){gap:.75em}
@@ -297,11 +264,8 @@
  .arcade .mn-head .hour-standard{width:2.8em;margin-bottom:-3em}
  .arcade .mn-head nav{gap:.46em}
  .arcade .mn-head nav .silver>span{display:none}
- .arcade .letter{font-size:1.09em}
- .arcade .hanging{width:22vw}
  .arcade .inn-tabs .cut{min-height:39px}
  .arcade .candidate b,.arcade .candidate small{font-size:12px}
- .arcade .landing .cut{min-width:0}
  .arcade .talent>.sigil{font-size:1.67em}
  .arcade .cut{padding-inline:.8em}
  .arcade .stock .supply{padding-block:.7em}
@@ -324,14 +288,6 @@
  .arcade .mn-head .cut{min-height:40px;width:40px}
  .arcade .mn-head h1{font-size:1.23em}
  .arcade .mn-head .hour-standard{width:2.4em}
- .arcade .landing{gap:.6em}
- .arcade .landing .cut{padding-block:.48em}
- .arcade .landing .to-notices{min-width:44px;padding-inline:.45em}
- .arcade .landing .to-notices span{display:none}
- .arcade .hanging{--drop:8vh;width:22vw}
- .arcade .hanging:is(:nth-child(2),:nth-child(3)){--drop:14vh}
- .arcade .hanging .shop-seal{width:min(17vw,28vh)}
- .arcade .letter{font-size:1.03em}
  .arcade:is(.tavern,.jobs,.workshop) .mn-main,.arcade.market .mn-sheet{grid-template-columns:minmax(0,1fr) max(55%,318px)}
  .arcade .bio,.arcade .inn-tabs,.arcade .gallery{padding-block:4px}
  .arcade .inn-tabs .cut,.arcade .bank{min-height:32px}
@@ -352,7 +308,6 @@
 @media(orientation:portrait) and (max-width:900px),(max-width:525px){
  .arcade{min-height:480px;--gap:8px}
  .arcade .mn-plaza{--x:36%;--y:59%}
- .arcade .mn-vault{--arch:min(40vw,27vh)}
  .arcade .mn-head .hour-standard{width:2.55em}
  .arcade:is(.tavern,.jobs,.workshop) .mn-main{grid-template-columns:minmax(0,1fr);grid-template-rows:36% minmax(0,1fr)}
  .arcade:is(.tavern,.jobs,.workshop) .mn-sheet,.arcade .stock{border-left:0;border-top:1px solid var(--gold);box-shadow:0 -5px 18px #050a16a6}
@@ -361,13 +316,6 @@
  .arcade .wallet .silver{gap:.22em}
  .arcade .mn-head .quick{width:38px;min-height:40px}
  .arcade .mn-head .mn-back{width:40px;min-height:40px}
- .arcade .landing .to-notices{min-width:44px;padding-inline:.45em}
- .arcade .landing .to-notices span{display:none}
- .arcade .shops{flex-direction:column;align-items:center;justify-content:safe center;flex:1;gap:min(2.3vh,34px);overflow:auto;min-height:0}
- .arcade .hanging{flex:none;flex-direction:row;justify-content:flex-start;width:min(88vw,29em);padding:0}
- .arcade .hanging .shop-seal{width:clamp(88px,14vh,139px);margin-right:-2em}
- .arcade .chains{display:none}
- .arcade .letter{text-align:left;margin:0;padding:.9em .8em .86em 2.42em;font-size:1.29em}
  .arcade.market .mn-sheet{grid-template-columns:minmax(0,1fr);grid-template-rows:29% minmax(0,1fr)}
  .arcade.market .mn-plaza{--x:18%;--y:60%}
  .arcade .trader{flex-direction:row;gap:1em;align-items:center;justify-content:center;padding-bottom:0;background:linear-gradient(90deg,#06132063,#080c19da 44%,#090e19db)}
@@ -398,10 +346,6 @@
  .arcade .mn-head .quick .sigil{font-size:1.2em}
  .arcade .wallet{font-size:.92em}
  .arcade .mn-head .wallet .silver{max-width:7ch}
- .arcade .landing{gap:.53em}
- .arcade .landing .march b{font-size:13px}
- .arcade .landing .march small{font-size:11px;letter-spacing:.02em}
- .arcade .landing .cut{font-size:.96em;padding-inline:.66em}
  .arcade .inn-tabs{padding-block:5px}
  .arcade .kit-slot,.arcade .section{font-size:.96em;min-height:44px}
  .arcade .candidate{flex-basis:40px}
@@ -418,7 +362,6 @@
  .arcade .candidate{flex-basis:37px}
  .arcade .candidate .cameo{max-width:34px}
  .arcade .candidate .cameo>.sigil{font-size:1.45em}
- .arcade .landing .march small,.arcade .landing .cut.primary .sigil{display:none}
  .arcade .mn-sheet .cut{min-width:0;padding-inline:.72em}
  .arcade .prices .cut{min-width:6.36em}
 }
@@ -531,9 +474,6 @@
  .arcade.workshop .mn-head h1{white-space:nowrap}
 }
 @media(max-height:560px),(max-width:730px) and (orientation:landscape){
- .arcade.town .shops{gap:1vw}
- .arcade .letter{font-size:clamp(12px,2vw,15px);padding-inline:.21em}
- .arcade .letter small{font-size:max(11px,.79em)}
  .arcade .pattern{padding:.3em .12em .42em;gap:.18em;display:grid;grid-template-columns:2.15em 1fr;grid-template-rows:1fr auto;text-align:left}
  .arcade .pattern .mn-inlay{grid-row:1/3;width:100%}
  .arcade .pattern b{font-size:.9em;line-height:1.04}
@@ -547,9 +487,6 @@
  .arcade .mn-materials>div{gap:.23em}
 }
 @media(orientation:portrait) and (max-height:695px),(max-width:525px) and (max-height:560px){
- .arcade .shops{gap:1.35vh}
- .arcade .letter{padding-block:.62em;font-size:1.18em}
- .arcade .hanging .shop-seal{width:min(14.5vh,100px)}
  .arcade.workshop:not(.large) .mn-main{grid-template-rows:27% minmax(0,1fr)}
  .arcade.workshop .pattern{display:flex;padding-block:.28em .41em;text-align:center}
  .arcade.workshop .pattern .mn-inlay{width:2.35em}
@@ -573,4 +510,141 @@
  .arcade .mn-ingredient b{font-size:.98em}
  .arcade .mn-artisan{padding-block:4px}
  .arcade .mn-artisan blockquote{font-size:.9em}
+}
+
+/* Shared village controls. The four enamel thresholds follow the geometry
+   of the quays, or frame the painted square if a context cannot be made. */
+.arcade .silver i{
+ font:700 .8em var(--display);width:1.34em;height:1.34em;display:grid;place-content:center;
+ background:radial-gradient(#ffe69e,#d39e47 68%,#886432);color:#704012;border:1px solid #f3cb76;
+ box-shadow:0 0 0 1px #93642c,inset 0 0 0 2px #b07e3f;border-radius:50%;
+}
+.arcade .mn-island{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;outline:0}
+.arcade[data-relief] .mn-island{opacity:1}
+.arcade[data-relief] .mn-plaza{display:none}
+.arcade.town[data-relief] .mn-island{pointer-events:auto;cursor:grab;touch-action:none}
+.arcade.town .mn-island:active{cursor:grabbing}
+.arcade.town .mn-island:focus-visible~.mn-main .shops{outline:2px solid var(--mint)}
+.arcade.town{--pad:clamp(12px,3vw,62px);--hit:clamp(44px,5.6dvh,78px);--gap:clamp(10px,1.78dvh,30px)}
+.arcade.town :is(.mn-head,.landing){
+ background:linear-gradient(110deg,#081827fb,#102332f5 65%,#071720f9);border-color:#c0965caa;gap:.76em;
+}
+.arcade.town .mn-head>div{line-height:1.13}
+.arcade.town .mn-head h1{font-size:1.79em}
+.arcade.town :is(.mn-head,.landing,.mn-crossing) .cut{font-size:.92em;white-space:nowrap}
+.arcade.town .mn-back,.arcade.town .mn-lens .cut{width:var(--hit);padding:0}
+.arcade.town .mn-back span{display:none}
+.arcade.town .mn-main{pointer-events:none}
+.arcade.town .mn-sheet :is(a,button,footer){pointer-events:auto}
+.arcade.town .mn-crossing,.arcade.town .mn-lens,.arcade.town .landing nav{display:flex;gap:.55em}
+.arcade.town .mn-crossing{padding:var(--gap) var(--right) 0 var(--left)}
+.arcade.town .mn-lens{margin-left:auto}
+.arcade.town:not([data-relief]) .mn-lens{display:none}
+.arcade.town .shops{flex:1;position:relative;margin:var(--gap) var(--right) var(--gap) var(--left)}
+.arcade.town .port{
+ position:absolute;transform:translate(-50%,-50%);width:min(14.3em,50% - 4px);min-height:max(46px,3.53em);
+ font:660 clamp(15px,1.5vw,33px)/1.16 var(--display);color:#fff1cd;padding:.46em .66em;
+ text-align:left;gap:.37em;filter:drop-shadow(0 .13em .18em #0d06128c);
+}
+.arcade.town .port:nth-child(odd){left:24%}
+.arcade.town .port:nth-child(even){left:76%}
+.arcade.town .port:nth-child(-n+2){top:19%}
+.arcade.town .port:nth-child(n+3){top:80%}
+.arcade.town .port::before{background:linear-gradient(117deg,#7e311d,#561918 76%,#341421)}
+.arcade.town [data-shop=market]::before{background:linear-gradient(117deg,#1a5650,#0e353b 75%,#092434)}
+.arcade.town [data-shop=jobs]::before{background:linear-gradient(117deg,#203a5a,#102943 81%,#152235)}
+.arcade.town [data-shop=workshop]::before{background:linear-gradient(117deg,#774221,#542816 78%,#351824)}
+.arcade.town .port::after{border:1px solid #edb75f66;clip-path:inherit}
+.arcade.town .port .shop-seal{width:2.67em;flex:none}
+.arcade.town .port small{display:block;color:#ffe6c2;font:560 max(12px,.779em)/1.19 Source,sans-serif;margin-top:.22em}
+.arcade.town .port:hover{filter:brightness(1.15)}
+.arcade.town .landing{justify-content:flex-start;gap:.7em;padding-block:var(--gap) max(var(--gap),env(safe-area-inset-bottom))}
+.arcade.town .march{display:flex;flex-direction:column;margin-right:auto}
+.arcade.town .march b{font:640 1.24em var(--display)}
+.arcade.town .holder{width:max(44px,2.87em);aspect-ratio:1}
+.arcade.town .holder .cameo,.arcade.town .holder>span:not(.cameo){
+ width:100%;height:100%;border-radius:50%;background:#1d2932;overflow:hidden;border:1px solid var(--gold);
+}
+.arcade.town .holder .cameo>img{clip-path:none;border-radius:50%;object-position:50% 24%}
+.arcade.town .holder .bh-arch{display:none}
+.arcade.town .landing .primary{padding-block:.34em;text-align:left}
+.arcade.town .landing .primary::before{background:linear-gradient(145deg,#9f391d,#702219 74%,#501519)}
+.arcade.town .landing .primary small{
+ display:block;font-size:.81em;font-weight:540;color:var(--cream);letter-spacing:0;text-transform:none;
+ max-width:17ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+@media(max-width:980px){
+ .arcade.town{--pad:15px;--gap:11px}
+ .arcade.town .mn-head h1{font-size:1.54em}
+ .arcade.town .landing nav{gap:.36em}
+ .arcade.town .landing .cut{padding-inline:.72em}
+ .arcade.town .march b{font-size:1.08em}
+ .arcade.town .march small{font-size:.68em}
+}
+@media(max-width:785px){
+ .arcade.town{--pad:10px;--gap:9px;--hit:44px}
+ .arcade.town .mn-head{gap:.55em}
+ .arcade.town .mn-head h1{font-size:1.38em}
+ .arcade.town .mn-head nav{gap:.4em}
+ .arcade.town .mn-head .cut{width:var(--hit);padding:0}
+ .arcade.town .mn-head .cut span,.arcade.town .silver span{display:none}
+ .arcade.town .wallet{padding-right:0}
+ .arcade.town .landing .cut:not(.primary) .sigil{display:none}
+ .arcade.town .mn-crossing,.arcade.town .mn-lens{gap:6px}
+ .arcade.town .mn-crossing>a{padding-inline:.72em}
+ .arcade.town .landing .cut{font-size:14px}
+}
+@media(max-width:640px) and (min-height:450px){
+ .arcade.town .landing{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 11px}
+ .arcade.town .landing nav{grid-column:1/-1;display:grid;grid-template-columns:1fr .9fr 1.18fr 1.31fr;gap:4px}
+ .arcade.town .landing .cut{min-width:0;padding-inline:.14em;white-space:normal}
+ .arcade.town .landing .primary .sigil{display:none}
+ .arcade.town .landing .primary span{min-width:0}
+ .arcade.town .landing .primary small{max-width:100%}
+ .arcade.town .march small{display:block;font-size:.76em}
+ .arcade.town .march b{font-size:1.11em}
+ .arcade.town .mn-head h1{font-size:1.26em}
+ .arcade.town .mn-head small{font-size:.71em}
+ .arcade.town .port{font-size:clamp(12px,3.49vw,17px);padding-inline:.3em;gap:.1em;min-height:4.04em}
+ .arcade.town .port .shop-seal{width:2.4em}
+ .arcade.town .port:nth-child(odd){left:25%}
+ .arcade.town .port:nth-child(even){left:75%}
+ .arcade.town .port:nth-child(-n+2){top:14%}
+ .arcade.town .port:nth-child(n+3){top:86%}
+}
+@media(max-width:445px){
+ .arcade.town .mn-head{gap:6px}
+ .arcade.town .mn-head h1{font-size:clamp(15px,4.57vw,20px);letter-spacing:-.029em}
+ .arcade.town .mn-crossing .quick span{display:none}
+ .arcade.town .mn-crossing .quick{width:var(--hit)}
+}
+@media(max-width:365px){
+ .arcade.town{--pad:6px}
+ .arcade.town .mn-head nav{gap:4px}
+ .arcade.town .mn-head h1{font-size:14px}
+ .arcade.town .mn-head small{font-size:10px}
+ .arcade.town .mn-crossing>a{font-size:13px;padding-inline:.51em}
+ .arcade.town .port .shop-seal{display:none}
+ .arcade.town .landing .cut{font-size:13px}
+ .arcade.town .port{text-align:center}
+}
+@media(max-height:449px){
+ .arcade.town{--hit:40px;--gap:5px;--pad:10px}
+ .arcade.town .mn-head h1{font-size:1.29em}
+ .arcade.town .mn-head small{font-size:.692em}
+ .arcade.town .mn-head .cut,.arcade.town .mn-crossing .cut{font-size:14px;min-height:40px}
+ .arcade.town .mn-crossing .cut{padding-block:0}
+ .arcade.town .port{min-height:44px;padding:.26em .49em;gap:.25em;width:min(13.65em,50% - 4px);font-size:14px}
+ .arcade.town .port .shop-seal{width:2.43em}
+ .arcade.town .port small{margin:0}
+ .arcade.town .landing .cut{font-size:14px;min-height:41px;padding-inline:.63em}
+ .arcade.town .march small{font-size:10px}
+ .arcade.town .march b{font-size:1em}
+ .arcade.town .holder{width:40px;min-width:40px;min-height:40px}
+}
+@media(max-height:449px) and (max-width:719px){
+ .arcade.town .march{display:none}
+ .arcade.town .landing nav{margin-left:auto}
+ .arcade.town .landing .cut{padding-inline:.71em}
+ .arcade.town .port{font-size:13px}
 }

@@ -46,7 +46,11 @@ async function boot(){
   root.insertAdjacentHTML('beforebegin','<div id="world" aria-hidden="true"></div><div id="veil"></div>');
  }
  const id=page==='atlas'?'atlas':['save','load'].includes(page)?'records':town?'town':'book';
- const styles=page==='atlas'?['../shrine/ledger','../v2/map/map',id]:[id];
+ const styles=[id];
+ if(page==='atlas'){
+  if(ctx.edition==='2')styles.unshift('../v2/map/map');
+  styles.unshift('../shrine/ledger');
+ }
  if(page==='opening'||page==='closing')styles.push('../shrine/cinema');
  const [{mount}]=await Promise.all([import('./'+id+'.mjs'),...styles.map(stylesheet)]);
  await mount(root,ctx);

@@ -1,5 +1,5 @@
 import {paintClouds,revealed} from './fog.mjs';
-import {districtGold,roadGold,nightGold} from './atlas-ink.mjs';
+import {districtGold,roadGold,nightGold,borderGold} from './atlas-ink.mjs';
 
 const W=1672,H=941;
 const sites={
@@ -8,12 +8,12 @@ const sites={
  courier:[368,160],salvage:[558,838],toll:[1053,282]
 };
 export const coords=Object.fromEntries(Object.entries(sites).map(([id,[x,y]])=>[id,[x/W,y/H]]));
-function layer(world,key){
+function layer(world,key,before=null){
  const canvas=document.createElement('canvas');
  canvas.setAttribute('aria-hidden','true');
  canvas.setAttribute('data-varda-'+key,'');
  Object.assign(canvas.style,{position:'absolute',top:'0',left:'0',pointerEvents:'none',display:'none'});
- world.append(canvas);
+ world.insertBefore(canvas,before);
  return canvas;
 }
 
@@ -81,7 +81,7 @@ function sky(world,mask){
   for(let r=-2;r<=2;r++)for(let c=-2;c<=2;c++)if(data[4*(center+c+r*stamp.width)+3]!==255)return false;
   return true;
  });
- return stars&&goldLayer(world,'stars',stars);
+ return goldLayer(world,'stars',stars+borderGold());
 }
 function illustration(world,visible,trails){
  const sheet=goldLayer(world,'roads',districtGold(visible)+trails.map(roadGold).join(''));
@@ -205,7 +205,7 @@ export function vardaPainting(world,ctx){
    resetLift();discovered=reveal;
    const before=document.createElement('canvas');
    paintClouds(before,visible.filter(id=>id!==reveal));
-   const frame=layer(world,'lift');
+   const frame=layer(world,'lift',stars);
    frame.width=W;frame.height=H;
    const [sx,sy]=sites[reveal],start=performance.now();
    lift={frame,before,x:sx,y:sy,start};

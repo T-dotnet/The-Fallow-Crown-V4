@@ -243,7 +243,7 @@ export function createHud(send,ctx,board,rules){
   paper.innerHTML=page(key,vm,ctx,board,rules,who,document.documentElement.clientHeight<=510);
   paper.setAttribute('aria-labelledby','page-title');
   if(!paper.open)paper.showModal();
-  const focus=paper.querySelector('[aria-pressed=true]')||paper.querySelector('button');
+  const focus=paper.querySelector('[data-ending],[aria-pressed=true]')||paper.querySelector('button');
   focus?.focus({preventScroll:true});
   paper.scrollTop=0;
  }

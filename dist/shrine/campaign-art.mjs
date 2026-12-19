@@ -4,6 +4,6 @@ const hosted=new URL(import.meta.url).hostname==='fallow-crown-glassfen-tactics.
 const media='https://fallow-crown-cinema.lagpostadi.chatgpt.site/atlas/';
 export function campaignArt(key){
  const name='atlas-'+key+'.webp';
- if(hosted&&key!=='glassfen'&&key!=='reedmarket')return media+name;
+ if(hosted)return media+name;
  return '/shrine/art/'+name;
 }

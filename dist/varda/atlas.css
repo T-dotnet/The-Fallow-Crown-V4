@@ -15,13 +15,28 @@
 #vm-menu nav .cut{justify-content:flex-start;padding:9px 13px;min-height:48px;font-size:17px}
 #vm-menu nav .cut:last-child:nth-child(odd){grid-column:1/-1;justify-content:center}
 #vm-menu header button{padding:0}
-body[data-page=map] .world-head .compact{width:auto}
-/* Keep the same gilt, clipped corners when there is only room for the numeral. */
-.indices.illuminated .atlas .site,.indices.illuminated .atlas .site:before{
+/* Classic uses the original ledger. Its navigation buttons are links here
+   so that returning to a chapter keeps the correct Varda save. */
+:where([data-version="1"]) .map-link{
+ display:inline-flex;align-items:center;justify-content:center;gap:.56em;
+ text-decoration:none;white-space:nowrap
+}
+[data-version="1"] .map-link:active{filter:brightness(.86)}
+[data-version="1"] .world-head h2{text-wrap:balance}
+@media(hover:hover){
+ [data-version="1"] :is(.map-link,.travellers):hover{filter:brightness(1.23);color:#fff7d4}
+}
+@media(max-width:690px) and (orientation:landscape){
+ [data-version="1"] .world-head .compact{width:35px;padding:4px}
+ [data-version="1"] .world-head .compact span{display:none}
+}
+body[data-version="2"] .world-head .compact{width:auto}
+/* Classic keeps the ledger's round seals. V2 uses clipped gilt corners. */
+.indices.illuminated[data-version="2"] .atlas .site,.indices.illuminated[data-version="2"] .atlas .site:before{
  border-radius:0;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)
 }
-.indices.illuminated .atlas .site.picked:before{inset:2px}
-.indices.illuminated .atlas .site:focus-visible:before{inset:4px}
+.indices.illuminated[data-version="2"] .atlas .site.picked:before{inset:2px}
+.indices.illuminated[data-version="2"] .atlas .site:focus-visible:before{inset:4px}
 @media(max-width:460px),(max-height:420px){
  #vm-menu{padding:13px}
  #vm-menu header{margin-bottom:9px}
@@ -35,4 +50,11 @@ body[data-page=map] .world-head .compact{width:auto}
 @media(max-width:360px) and (orientation:portrait){
  .world-foot .actions .cut{font-size:14px;padding-inline:4px;gap:3px}
  .world-foot .actions .primary .sigil{display:none}
+ /* Keep a single row at either zoom so the upper road does not move
+    under the chapter shortcut as the camera switches to numbered seals. */
+ [data-version="1"] .map-links{top:calc(var(--T) + 71px);flex-direction:row;align-items:center;gap:6px}
+ [data-version="1"] .map-links .volume-change{
+  width:60px;min-height:36px;padding:3px 4px;text-align:center;white-space:normal;font-size:13px;line-height:1.04
+ }
+ [data-version="1"] .map-links :is(.chapter-access,[data-page-link="atlas"]) .sigil{display:none}
 }

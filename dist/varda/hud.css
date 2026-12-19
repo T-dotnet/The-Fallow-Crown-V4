@@ -246,6 +246,7 @@ button:disabled,[aria-disabled=true]{opacity:.62;filter:grayscale(.68)}
 .ledger,.services a,.row,.report,.seats{gap:9px}
 .row,.report{width:100%;min-height:47px;border-block-end:1px solid #edc17847;text-align:left;padding:6px}
 .row span,.report>span:nth-child(2),.ledger strong{flex:1}
+#paper [data-ending]{min-height:46px;text-align:center;font-size:clamp(13px,3.8vw,16px)}
 .ledger{padding:7px 0 12px}
 .ledger strong{color:var(--gold)}
 .page-body .held{display:flex;gap:8px;align-items:center;padding:8px;background:#1d3b41;border-block:1px solid var(--hair)}

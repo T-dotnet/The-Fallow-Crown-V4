@@ -19,9 +19,10 @@ export function bookmark(edition,previous=0,storage){
   if(!data)return ['.1','.2','.3','.4'].some(read)?{...links,latest:false}:null;
   const chapter=chapters.find(c=>c.id===data.active);
   const pending=chapter&&Array.isArray(data.battles[chapter.id]?.orders)&&data.battles[chapter.id].orders.length;
+  const ending=chapter&&!pending&&data.ending===chapter.id&&Array.isArray(data.profile.varda)&&data.profile.varda.includes(chapter.id);
   return {...links,latest:data.updated>Math.max(previous,Number(store.getItem(key+'.earlier'))||0),
-   href:pending?base+'&screen=battle&battle='+chapter.id:base,
-   title:'Act III · '+(pending?chapter.title:'A Queen for an Hour')};
+   href:pending||ending?base+'&screen='+(pending?'battle':'closing')+'&battle='+chapter.id:base,
+   title:'Act III · '+(pending?chapter.title:ending?chapter.title+' · Ending':'A Queen for an Hour')};
  }catch{return null}
 }
 

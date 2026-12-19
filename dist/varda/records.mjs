@@ -19,7 +19,7 @@ export function mount(root,ctx){
   if(entry){
    const p=entry.profile;
    details='<strong>'+esc(title(entry))+'</strong><span>'+esc(job(p.job).name)+' · '+p.silver+' silver · '+
-    p.varda.length+'/10 victories</span><small>'+(order?'In battle · ':'')+esc(date(entry.updated))+'</small>';
+    p.varda.length+'/10 victories</span><small>'+(order?'In battle · ':entry.ending?'Ending · ':'')+esc(date(entry.updated))+'</small>';
   }
   return '<button class="leaf" data-slot="'+n+'" '+(!entry&&!saving?'disabled':'')+'>'+
    '<b>'+n+'</b><span>'+details+'</span>'+glyph(saving?'equip':'replay')+'</button>';
@@ -44,7 +44,7 @@ export function mount(root,ctx){
   }else{
    if(!ctx.load(n)){note.textContent='Could not load this record. Reload the atlas to see your latest save.';return}
    const id=focus(active);
-   location.replace(ctx.link(ctx.pending.includes(id)?'battle':'atlas',id));
+   location.replace(ctx.link(ctx.pending.includes(id)?'battle':ctx.ending===id?'closing':'atlas',id));
   }
  }
  function confirm(n){

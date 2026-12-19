@@ -43,13 +43,13 @@ function services(ctx,c){
 }
 
 function header(ctx,c){
- const diary=ctx.screen==='diary',scene=!diary,replay=scene&&ctx.back==='diary';
- const parent=replay?'diary':'atlas',backTo=replay?c:mapTarget(ctx,c);
+ const diary=ctx.screen==='diary',scene=!diary,replay=scene&&returnLink(ctx,c);
+ const backTo=mapTarget(ctx,c);
  const title=scene?c.title:'Field diary';
  const line=scene?(ctx.screen==='closing'?'Closing':'Opening')+' · '+c.location:
   'Mara Venn · '+count(ctx,chapters)+' notes';
  return '<header class="vb-head">'+
-  '<a class="vb-back" href="'+href(ctx,parent,backTo.id)+'" aria-label="'+(replay?'Field diary':'Campaign map')+'" data-page-link="'+parent+'">'+glyph('left')+'</a>'+standard+
+  '<a class="vb-back" href="'+(replay?esc(replay.url):href(ctx,'atlas',backTo.id))+'" aria-label="'+(replay?replay.label:'Campaign map')+'" data-page-link="'+(replay?ctx.back:'atlas')+'">'+glyph('left')+'</a>'+standard+
   '<div class="vb-heading"><span class="vb-label">'+line+'</span><h1>'+title+'</h1></div>'+
   (replay?'':'<nav aria-label="Campaign">'+(scene?'<a data-page-link="diary" aria-label="Field diary" href="'+href(ctx,'diary',c.id)+'">'+glyph('quill')+'<span>Field diary</span></a>':
    [['save','Save','equip'],['load','Load','replay'],['atlas','Map','home']].map(([s,label,icon])=>
@@ -101,8 +101,19 @@ function portrait(speaker){
  return '<div class="vb-speaker" aria-hidden="true">'+art+arch+'</div>';
 }
 
+// Replays are read-only. Derive every return URL from a known page and
+// chapter so even a shared preview can only return to a campaign screen.
+function returnLink(ctx,c){
+ if(ctx.back==='chapters'&&!c.contract)return {label:'Chapter select',icon:'quill',
+  url:ctx.edition==='1'?'/crown.html?screen=chapters&chapter='+c.id:'/v2/acts/#'+c.id};
+ if(ctx.back==='diary')return {label:'Field diary',icon:'quill',url:ctx.link('diary',c.id)};
+ if(ctx.back==='battle')return {label:'Return to battle',icon:'play',url:ctx.link('battle',c.id)};
+ if(ctx.back)return {label:'Campaign map',icon:'home',url:ctx.link('atlas',c.id)};
+}
 function departure(ctx,c){
- if(ctx.back==='diary')return link(ctx,'diary',c,'Field diary','quill','vb-primary');
+ const replay=returnLink(ctx,c);
+ if(replay)return '<a class="vb-action vb-primary" data-page-link="'+ctx.back+'" href="'+esc(replay.url)+'">'+
+  glyph(replay.icon)+'<span>'+replay.label+'</span></a>';
  if(ctx.screen==='opening')return play(ctx,c);
  if(c.contract)return link(ctx,'contracts',c,'Contracts','quill','vb-primary');
  const next=story[story.indexOf(c)+1];
@@ -111,7 +122,7 @@ function departure(ctx,c){
 }
 
 function scene(ctx,c){
- const closing=ctx.screen==='closing',replay=ctx.back==='diary';
+ const closing=ctx.screen==='closing',replay=!!ctx.back;
  if(locked(ctx,c)||closing&&!won(ctx,c))return '<section class="vb-missing">'+hourglass+
   '<h2>'+(closing?'Win '+c.title+' to unlock the ending.':c.contract?'Complete '+byId(c.requires).title+' to unlock the opening.':
    'Reach '+c.location+' to unlock the opening.')+'</h2>'+
@@ -132,7 +143,7 @@ function scene(ctx,c){
 function reader(root,ctx,c,signal){
  if(signal.aborted)return;
  const closing=ctx.screen==='closing',lines=closing?c.closing:c.opening;
- const replay=ctx.back==='diary';
+ const replay=!!ctx.back;
  const speech=root.querySelector('.vb-lines');
  if(!speech)return;
  const next=root.querySelector('[data-step="1"]'),prev=root.querySelector('[data-step="-1"]');
@@ -157,7 +168,7 @@ function reader(root,ctx,c,signal){
   const last=i===lines.length-1;
   if(replay){
    next.innerHTML=last?'Replay '+glyph('replay'):'Next '+glyph('play');
-   skip.textContent=last?'Diary':'Skip';
+   skip.textContent=last?'Close':'Skip';
   }else{
    const changeFocus=last&&[next,skip].includes(document.activeElement)||!last&&end.contains(document.activeElement);
    next.hidden=skip.hidden=last;end.hidden=!last;
@@ -187,7 +198,7 @@ export function markup(ctx,c=selected(ctx)){
 
 export async function mount(root,ctx){
  let c=selected(ctx);
- const diary=ctx.screen==='diary',replay=!diary&&ctx.back==='diary';
+ const diary=ctx.screen==='diary',replay=!diary&&!!ctx.back;
  const controller=new AbortController(),{signal}=controller;
  root.innerHTML=markup(ctx,c);
  function setTitle(){
@@ -246,13 +257,13 @@ export async function mount(root,ctx){
   window.addEventListener('resize',reveal,{signal});
   reveal();
  }else{
-  // A reel on a saved or shared diary URL may be the tab's first page.
-  // Only use Back if the previous document is this exact diary leaf.
+  // Only pop a history entry if we came from the exact replay source.
   function leave(a){
+   if(!replay&&ctx.screen==='closing')ctx.finishEnding();
    if(replay&&history.length>1&&document.referrer===a.href)history.back();
    else location.replace(a.href);
   }
-  if(replay)for(const a of root.querySelectorAll('[data-page-link="diary"]'))a.addEventListener('click',e=>{
+  for(const a of root.querySelectorAll(replay?'.vb-back,.vb-depart a':'.vb-depart a'))a.addEventListener('click',e=>{
    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
    e.preventDefault();leave(a);
   },{signal});
