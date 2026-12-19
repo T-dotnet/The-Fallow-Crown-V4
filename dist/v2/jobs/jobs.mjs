@@ -1,16 +1,17 @@
+import {jobShelf,gearShelf,gearTabs,requirements} from '../../shrine/armoury.mjs';
+import {emblem} from '../../shrine/treasure.mjs';
 import {
  jobs,job,signature,skill,skillJob,rankSteps,rankProgress,unlocked,mastered,canTrain,train,
  allGear,item,available,totalJP,equip,seals,bossCalls
 } from '../../shrine/jobs.mjs';
 import {supplies} from '../../shrine/provisions.mjs';
-import {winterTown,isWinter,winterNames} from '../../shrine/winter-index.mjs';
+import {winterTown,isWinter} from '../../shrine/winter-index.mjs';
 import {icon} from '../../shrine/icons.mjs';
-import {arch,metal,pennant} from '../../shrine/battle-ornaments.mjs';
+import {metal,pennant} from '../../shrine/battle-ornaments.mjs';
 import {readProfile,saveProfile,travel} from '../acts/profile.mjs';
 import {perkText,skillText,gearText,supplyText,signatureCost} from '../acts/kit.mjs';
 
 const $=q=>document.querySelector(q);
-const short={warden:'Warden',cantor:'Cantor',duelist:'Duelist',storm:'Oracle',saint:'Saint',founder:'Founder'};
 const marks={riposte:'counter',fireproof:'ember',reservoir:'magic',longlight:'lantern',vault:'jump',
  vengeance:'parry',grounded:'lightning',deepfreeze:'frost',purity:'sun',mercy:'health'};
 const stamp=id=>icon(marks[id]||id);
@@ -46,20 +47,8 @@ const bank=id=>button('guide','',icon('jp')+profile.jp[id]+' JP'+icon('info'),'b
  'aria-label="'+profile.jp[id]+' unspent job points. How to earn JP" aria-haspopup="dialog"');
 const skillCount=j=>j.skills.filter(s=>profile.learned.includes(s.id)).length;
 const requirement=j=>j.id==='founder'?j.requirement:'Reach '+j.requirement;
-function jobChooser(){
- return '<div role="group" aria-label="Preview a job" class="jobs">'+jobs.map(j=>{
-  const locked=!unlocked(profile,j.id),equipped=j.id===profile.job,master=mastered(profile,j.id);
-  const {rank}=rankProgress(profile,j.id);
-  const status=locked?'Locked · '+j.requirement:(equipped?'Equipped · ':'')+(master?'Mastered':'Rank '+rank);
-  const known=skillCount(j)+'/'+j.skills.length;
-  const caption=j.name+' · '+status+' · '+known+' skills learned';
-  const badge=locked?'lock':equipped?'confirm':master?'crown':'';
-  const art='<span class="arch">'+arch+icon('job-'+j.id)+
-   (badge?'<span class="seal '+badge+'">'+icon(badge)+'</span>':'')+'</span>';
-  return button('job',j.id,art+short[j.id]+(tab==='skills'?'<small>'+known+'</small>':''),
-   locked?'locked':'','aria-pressed="'+(selected===j.id)+'" title="'+caption+'" aria-label="'+caption+'"');
- }).join('')+'</div>';
-}
+const api={job,unlocked,rank:(p,id)=>rankProgress(p,id).rank,perk:perkText,available,totalJP,text:gearText};
+function jobChooser(){return jobShelf('v2',profile,jobs,selected,tab==='skills',api)}
 function jobPage(){
  const j=job(selected),s=signature(selected),open=unlocked(profile,selected);
  const {rank,xp,floor,next}=rankProgress(profile,selected);
@@ -71,7 +60,7 @@ function jobPage(){
   (next===null?' XP · Highest rank':' of '+next+' XP')+'"></progress>';
  const mastery=mastered(profile,selected)?'Mastered':skillCount(j)+'/'+j.skills.length+' skills learned · '+(next===null?'Rank 5 reached':'Requires rank 5');
  return '<div class="job"><div><div class="title"><h2>'+j.name+'</h2>'+bank(selected)+'</div>'+
-  (open?progress:'<p class="requirement">'+icon('lock')+requirement(j)+'</p>')+'</div>'+
+  (open?progress:requirements(profile,j,api))+'</div>'+
   '<div class="feature">'+icon('armor')+'<div><h3>Job bonus</h3><p>'+perkText(selected)+'</p></div></div>'+
   '<div class="feature signature">'+icon(s.id)+'<div><h3>'+s.name+'</h3><small>Signature · '+usage(s)+'</small><p>'+skillText(s.id)+'</p></div></div>'+
   '<div class="feature">'+icon('crown')+'<div><h3>Mastery</h3><p>'+mastery+'</p></div></div></div>';
@@ -110,39 +99,21 @@ function skillSlots(){
    s?'title="Find '+s.name+'"':'disabled');
  }).join('');
 }
-function gearChooser(){
- return '<div class="gear" role="group" aria-label="Gear slot">'+['weapon','shield'].map(type=>
-  button('gear',type,icon(type==='weapon'?'sword':'guard')+'<span><small>'+(type==='weapon'?'Weapon':'Shield')+
-   '</small><b>'+item(profile[type]).name+'</b></span>','slot','aria-pressed="'+(slot===type)+'"'+
-   (slot===type?' title="Show equipped '+type+'"':''))).join('')+'</div>';
-}
+function gearChooser(){return gearTabs('v2',profile,slot,item)}
 function gearPage(){
- const earned=totalJP(profile);
- function chapter(north){
-  const list=allGear.filter(g=>g.slot===slot&&isWinter(g.drop)===north);
-  const count=list.filter(g=>available(profile,g.id)).length;
-  const call=seals.find(a=>isWinter(a.drop)===north),has=bossCalls(profile).includes(call.id);
-  return '<h3 class="chapter">'+(north?'The Price of Bread':'The Flood Ledger')+'<span>'+count+' / '+list.length+'</span></h3>'+
-   '<div class="feature signature">'+icon(call.id)+'<div><h3>'+call.name+'</h3>'+
-    '<small>Summon · '+(has?'Arts · '+usage(call):'Defeat '+(north?'the Gilded Thresher':'the Drowned Bell'))+'</small>'+
-    '<p>'+call.description+'</p></div></div>'+
-   list.map(g=>{
-    const locked=!available(profile,g.id),worn=profile[slot]===g.id;
-    const source=g.drop==='bell'?'The Drowned Bell':winterNames[g.drop];
-    const state=locked?icon('lock')+g.requirement:worn?icon('confirm')+'Equipped':source||'Available';
-    return button('item',g.id,icon(g.id)+'<span><b>'+g.name+'</b><span>'+gearText(g.id)+'</span><small>'+state+'</small></span>',
-     'feature piece'+(locked?' locked':''),'aria-pressed="'+(piece===g.id)+'"');
-   }).join('');
- }
- const north=routes.north;
- return '<h2 class="visually-hidden">'+(slot==='weapon'?'Weapons':'Shields')+'</h2>'+
-  '<div class="earned"><span>Earned across all jobs</span>'+button('guide','',icon('jp')+earned+' JP'+icon('info'),'bank','aria-haspopup="dialog"')+'</div>'+
-  chapter(north)+chapter(!north);
+ const calls=seals.map(c=>{
+  const have=bossCalls(profile).includes(c.id);
+  return '<div class="feature signature">'+icon(c.id)+'<div><h3>'+c.name+'</h3><small>'+
+   (have?'Arts · '+usage(c):'Defeat '+(c.drop==='bell'?'the Drowned Bell':'the Gilded Thresher'))+
+   '</small><p>'+c.description+'</p></div></div>';
+ }).join('');
+ return gearShelf('v2',profile,allGear,slot,piece,routes.north,api)+
+  '<details class="arm-summons"><summary>'+icon('vesna')+'Summons · '+bossCalls(profile).length+' / '+seals.length+'</summary>'+calls+'</details>';
 }
 function bagPage(){
  return '<div class="lead"><div class="title"><h2>Supplies</h2><span class="silver">'+icon('trade')+profile.silver+' silver</span></div>'+
   '<p class="hint">Open Mara’s bag and select her tile. Use one item per round without spending AP.</p></div>'+
-  supplies.map(s=>'<article class="feature supply" data-supply="'+s.id+'">'+icon(s.id)+'<div><h3>'+s.name+'</h3><p>'+
+  supplies.map(s=>'<article class="feature supply" data-supply="'+s.id+'">'+emblem(s.id)+'<div><h3>'+s.name+'</h3><p>'+
    supplyText(s.id)+'</p><small>Buy '+s.cost+' · Sell '+s.sell+' silver</small></div>'+
    '<strong aria-label="'+profile.bag[s.id]+' in bag">× '+profile.bag[s.id]+'</strong></article>').join('');
 }
@@ -163,6 +134,7 @@ function footer(){
 // Redrawing the lists must preserve the reader's scroll position when a
 // point is spent and the keyboard user's focus when a button changes role.
 function render({keep=false,reveal=false,focus}={}){
+ if(job(selected)?.secret&&!unlocked(profile,selected))selected=profile.job;
  const top=keep?detail.scrollTop:0;
  const active=document.activeElement;
  const previous=active.dataset.do,id=active.dataset.value;
@@ -188,9 +160,9 @@ function render({keep=false,reveal=false,focus}={}){
   const chosen=detail.querySelector('.piece[aria-pressed=true]');
   // When crossing acts, show the equipped piece with its chapter heading
   // instead of leaving half of an unrelated locked item above it.
-  const head=chosen?.previousElementSibling;
+  const head=chosen?.closest('.arm-chapter')?.querySelector('.chapter');
   if(!keep&&chosen&&chosen.getBoundingClientRect().bottom>detail.getBoundingClientRect().bottom){
-   const include=head?.matches('.chapter')&&head.offsetHeight+chosen.offsetHeight<=detail.clientHeight;
+   const include=head&&chosen.getBoundingClientRect().bottom-head.getBoundingClientRect().top<=detail.clientHeight;
    (include?head:chosen).scrollIntoView({block:'start'});
   }else chosen?.scrollIntoView({block:'nearest'});
  }
@@ -279,7 +251,7 @@ panel.addEventListener('click',e=>{
  if(b)choose(b);
 });
 document.addEventListener('keydown',e=>{
- if(guide.open||e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey)return;
+ if(document.querySelector('.arm-index[open]')||guide.open||e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey)return;
  if(e.key==='Escape'){
   if(panel.inert){expand(false);$('#expand').focus()}
   else $('#back').click();

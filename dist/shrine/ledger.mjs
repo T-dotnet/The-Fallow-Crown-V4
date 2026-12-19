@@ -7,7 +7,8 @@ import {winterTown,isWinter,isContract,contractKey,winterFormation} from './wint
 import {northernChapters,winterRoute,contracts,openWinter,exploredWinter,nextWinter} from './winter-story.mjs';
 import {recordDiscovery,discoveries,unlockedPages} from './diary-progress.mjs';
 import {films,filmById} from './cinema-catalog.mjs';
-import {supplies,candidates,trade,tradeNote} from './provisions.mjs';
+import {candidates,trade,tradeNote} from './provisions.mjs';
+import {bulk,mount as mountExchange,provisions} from './exchange.mjs';
 import {preparing} from './battle-party.mjs';
 import {job,rank,totalJP} from './jobs.mjs';
 import {icon} from './icons.mjs';
@@ -271,7 +272,7 @@ async function previewChapter(){
 }
 const navHead=(label,small,dest='map',lane='')=>'<header class="world-head">'+
  '<div class="side">'+iconButton('back','left',dest==='title'?'Title screen':dest==='town'?'Back to '+town.name:dest==='inn'?'Back to '+town.tavern:'Act map')+heading(label,small)+'</div>'+
- '<nav>'+money(book.profile.silver)+button('jobs','Jobs','jobs','','compact').replace('<button','<button aria-label="Jobs and gear"')+iconButton('saves','equip','Save game')+iconButton('settings','options','Settings')+'</nav>'+lane+'</header>';
+ '<nav>'+(page==='market'?'':money(book.profile.silver))+button('jobs','Jobs','jobs','','compact').replace('<button','<button aria-label="Jobs and gear"')+iconButton('saves','equip','Save game')+iconButton('settings','options','Settings')+'</nav>'+lane+'</header>';
 const mapButton=(id,cls,name,chip)=>'<button type="button" data-anchor="'+id+'" data-act="site" data-val="'+id+'" class="site '+cls+'" aria-label="'+name.replace(/<[^>]*>/g,' ')+'">'+
  '<i>'+chip+'</i><span>'+name+'</span></button>';
 const zoom=()=>'<div class="map-zoom">'+(relief?iconButton('relief','jobs','Painted map'):'')+iconButton('north','reset',relief?'Recenter':'Map overview')+(!relief?iconButton('focus','targets','Center on '+space(selected)):'')+'</div>';
@@ -376,19 +377,21 @@ function notices(){
  }).join('')+'<p class="notice-foot">Optional battles · Your place on the main road stays open.</p></section>';
 }
 function exchange(){
- const p=book.profile,buy=edit==='buy';
- return navHead(town.market,town.name+' · supplies','town')+
- '<div class="exchange"><div class="store-tabs" role="group" aria-label="Trade direction">'+
- ['buy','sell'].map(k=>choice(k,k==='buy'?'Buy':'Sell',k==='buy'?'trade':'jp',edit===k).replace('<button','<button aria-pressed="'+(edit===k)+'"')).join('')+'</div>'+
- '<section class="wares" aria-label="Trade provisions">'+supplies.map(k=>{
-  const price=buy?k.cost:k.sell,order=buy?'Buy':'Sell',count=p.bag[k.id];
-  const reason=buy&&p.silver<price?'Need '+(price-p.silver)+' silver':!buy&&!count?'None to sell':'';
-  const label=order+' '+k.name+' for '+price+' silver'+(reason?' · '+reason:'');
-  return '<div class="ware"><span class="stock-seal">'+icon(k.id)+'</span><div><span class="sup">'+
-   (reason?'<em>'+reason+'</em> · ':'')+count+' in bag</span><h3>'+k.name+'</h3><p>'+k.description+'</p></div>'+
-   '<button class="cut primary" type="button" aria-label="'+label+'" title="'+label+'" data-act="'+edit+'" data-val="'+k.id+'"'+(reason?' disabled':'')+'>'+
-    order+'<span>'+coin+price+'</span></button></div>';
- }).join('')+'</section><div class="store-hint" role="status">Use one supply per turn without spending an action.</div></div>';
+ return navHead(town.market,town.name+' · supplies','town')+'<div class="exchange"></div>';
+}
+function provisionsCounter(){
+ mountExchange(root.querySelector('.exchange'),{
+  mode:edit,onMode:mode=>{edit=mode},read:()=>provisions(book.profile),
+  note:'One supply per turn. No action needed.',
+  trade(mode,id,n){
+   const result=bulk(book.profile,mode,id,n);
+   if(!result.ok)return result;
+   if(!store('town',{...book,map:selected,profile:result.next}))
+    return {ok:false,reason:'Could not save. Your bag and purse are unchanged.'};
+   audio.play('confirm');
+   return result;
+  }
+ });
 }
 const box=(title,eyebrow,inside)=>'<section class="book-panel"><header>'+iconButton('back','left','Back')+heading(title,eyebrow)+'</header><div class="leaves">'+inside+'</div></section>';
 function saves(writing){
@@ -474,6 +477,7 @@ async function render(keep=false){
  const previous=keep?document.activeElement?.dataset:null;
  villageSigns?.disconnect();
  root.innerHTML=views[page]();
+ if(page==='market')provisionsCounter();
  if(page==='town'&&globalThis.MutationObserver){
   villageSigns??=new MutationObserver(placeSigns);
   for(const node of root.querySelectorAll('.ports .site'))villageSigns.observe(node,{attributes:true,attributeFilter:['style']});
@@ -675,13 +679,13 @@ function command(key,v){
   return waiting;
  }
  if(key==='set'){if(page==='story')subject=Number(v);else edit=v;return render(true)}
- if(['buy','sell','hire','deploy','bench'].includes(key)){
+ if(['hire','deploy','bench'].includes(key)){
   const next=trade(p,key,v);
   if(p!==next){
    if(!store('town',{...book,map:selected,profile:next}))return;
    audio.play('confirm');
    render(true);
-   return receipt('.hire small,.store-hint',tradeNote(p,key,v));
+   return receipt('.hire small',tradeNote(p,key,v));
   }
   return tell(tradeNote(p,key,v));
  }

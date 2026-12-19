@@ -12,18 +12,36 @@
 /* On narrow phones keep enough room between the two rails for a full
    location name. The camera measures the rails to place edge markers. */
 @media(max-width:390px) and (orientation:portrait){
- [data-lantern-atlas][data-version="1"] :is(.map-links,.map-zoom){top:calc(var(--T) + 77px)}
  [data-lantern-atlas][data-version="1"] .map-links{flex-direction:column;align-items:flex-start}
  [data-lantern-atlas][data-version="1"] .map-links .volume-change{
   width:82px;min-height:36px;padding:3px 4px;white-space:normal;font-size:13px;line-height:1.04
  }
  [data-lantern-atlas][data-version="1"] .chapter-access .sigil{display:none}
-}
-@media(max-width:360px) and (orientation:portrait){
  [data-lantern-atlas][data-version="1"] .world-head .currency{display:none}
 }
 /* Edition two keeps the Jobs label on its compact campaign button. */
 @media(max-width:690px) and (orientation:landscape){
  [data-lantern-atlas][data-version="2"] .world-head button.compact{width:auto;padding-inline:10px}
  [data-lantern-atlas][data-version="2"] .world-head button.compact span{display:inline}
+}
+
+/* Keep Jobs identifiable beside the separate Reliquary on the classic map. */
+@media(max-width:700px),(max-aspect-ratio:4/5){
+ [data-lantern-atlas][data-version="1"] .world-head button.compact{
+  display:flex;flex-direction:column;justify-content:center;gap:1px;padding:1px;
+  width:39px;height:40px;font:620 12px/1 Source,sans-serif;letter-spacing:0
+ }
+ [data-lantern-atlas][data-version="1"] .world-head button.compact .sigil{width:17px;height:17px}
+ [data-lantern-atlas][data-version="1"] .world-head button.compact span{display:block}
+}
+
+/* An act title can span three lines on compact displays. Align both
+   upper rails below it so the party and camera remain tappable. */
+@media(max-width:760px) and (orientation:portrait){
+ [data-lantern-atlas][data-version="1"]{--rail-gap:104px}
+ [data-lantern-atlas] :is(.map-links,.map-zoom){top:calc(var(--T) + var(--rail-gap,77px))}
+ @supports (top:anchor(bottom)){
+  [data-lantern-atlas] .world-head{anchor-name:--lantern-title}
+  [data-lantern-atlas] :is(.map-links,.map-zoom){top:calc(anchor(--lantern-title bottom) + 7px)}
+ }
 }

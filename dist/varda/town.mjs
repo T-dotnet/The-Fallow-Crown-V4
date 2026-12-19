@@ -1,9 +1,10 @@
 import {campaignArt} from '../shrine/campaign-art.mjs';
 import {arch,metal} from '../shrine/battle-ornaments.mjs';
 import {supplies} from '../shrine/provisions.mjs';
+import {bulk,mount as mountExchange,provisions} from '../shrine/exchange.mjs';
 import {companionInfo,supplyText} from '../v2/acts/kit.mjs';
 import {candidates,exchange,headshot,newcomer,job,item,capitalGear,purseFor} from './gear.mjs';
-import {esc,glyph,standard,frieze,hourglass} from './hud-art.mjs';
+import {esc,glyph,standard,frieze} from './hud-art.mjs';
 import {engraving,places} from './book-art.mjs';
 import {seal} from './town-plates.mjs';
 import {vestry} from './town-vestry.mjs';
@@ -25,7 +26,8 @@ export function mount(root,ctx){
  const {screen,link,chapters,wins,pending,deployed}=ctx;
  const outside=screen==='town'||screen==='market';
  const back={town:'atlas',market:'town',tavern:'town',jobs:'town',workshop:'town',contracts:'tavern'}[screen];
- const title=names[screen],portrait=['tavern','jobs','workshop'].includes(screen);
+ const fitting=screen==='jobs'?ctx.fitting:null;
+ const title=fitting?.title||names[screen],portrait=['tavern','jobs','workshop'].includes(screen);
  const contractList=chapters.filter(c=>c.contract);
  const available=contractList.filter(c=>wins.includes(c.requires)&&!wins.includes(c.id));
  const chapter=id=>chapters.find(c=>c.id===id);
@@ -39,25 +41,26 @@ export function mount(root,ctx){
   bar.textContent=text;
   if(!error)timer=setTimeout(()=>bar.textContent='',3300);
  };
- function commit(next,note,focus){
+ function commit(next,note,focus,operation){
   if(next===p)return notice(note);
-  if(!ctx.save(next))return notice('Could not save. Reload this page to check the campaign before trying again.',true);
+  const saved=fitting?fitting.save(...operation):ctx.save(next);
+  if(!saved)return notice('Could not save. Reload this page to check the campaign before trying again.',true);
   p=ctx.profile;
   refresh({focus,keep:true});
   notice(note);
  }
  const shortcuts=screen==='town'?['jobs','menu']:screen==='tavern'?['market','jobs']:
-  screen==='jobs'?['market','tavern']:screen==='workshop'?['bag','gear']:screen==='contracts'?['town','jobs']:['tavern','jobs'];
+  fitting?Object.keys(fitting.links):screen==='jobs'?['market','tavern']:screen==='workshop'?['bag','gear']:screen==='contracts'?['town','jobs']:['tavern','jobs'];
  const quick=id=>{
-  const [mark,text]={diary:['skill','Field diary'],menu:['crown','Menu'],town:['home','Town'],market:['trade','Market'],
+  const [mark,text]=fitting?.links[id]||{diary:['skill','Field diary'],menu:['crown','Menu'],town:['home','Town'],market:['trade','Market'],
    tavern:['boot','Tavern'],jobs:['jobs','Jobs &amp; gear'],
    gear:['armor','Gear'],bag:['bag','Bag']}[id];
   const href=id==='menu'?ctx.menu:['gear','bag'].includes(id)?link('jobs')+'#'+id:link(id);
   return go(href,glyph(mark)+'<span>'+text+'</span>','cut quick','aria-label="'+text+'" title="'+text+'"');
  };
- const target=back==='atlas'?'Act III map':names[back];
+ const target=fitting?.target||(back==='atlas'?'Act III map':names[back]);
  const top='<header class="mn-head">'+go(link(back),glyph('left')+'<span>'+target+'</span>','cut mn-back','aria-label="Back to '+target+'"')+
-  (screen==='town'?'':standard)+'<div><small>'+lines[screen]+'</small><h1>'+title+'</h1></div>'+
+  (screen==='town'?'':standard)+'<div><small>'+(fitting?.subtitle||lines[screen])+'</small><h1>'+title+'</h1></div>'+
   '<nav aria-label="Campaign"><div class="wallet"></div>'+shortcuts.map(quick).join('')+'</nav></header>';
  const tools=[['left','Turn left'],['right','Turn right'],['out','Zoom out'],['in','Zoom in'],['reset','Reset view']].map(([op,text])=>
   '<button data-turn="'+op+'" aria-label="'+text+'" title="'+text+'">'+glyph(op==='left'||op==='right'?'replay':op)+'</button>').join('');
@@ -79,7 +82,7 @@ export function mount(root,ctx){
  }
  document.title=$('.mn-head h1').textContent+' · The Fallow Crown';
  const sheet=$('.mn-sheet'),dialog=$('dialog'),figure=$('figure');
- const setup={press,go,link,commit,open,dialog,start:location.hash.slice(1)};
+ const setup={press,go,link,commit,open,dialog,fitting,start:location.hash.slice(1)};
  const book=screen==='jobs'?vestry(setup):screen==='workshop'?workshop(setup):null;
  function company(){
   return '<div class="company" role="group" aria-label="Deployed companions">'+[0,1].map(i=>{
@@ -107,23 +110,28 @@ export function mount(root,ctx){
    '<nav aria-label="Village actions">'+go(link('tavern'),glyph('boot')+'Recruit')+go(link('market'),glyph('trade')+'Trade')+
    go(link('atlas'),glyph('quill')+'Act III map')+destination+'</nav></footer>';
  }
- function market(){
-  const list=supplies.map(i=>{
-   const quantity=p.bag[i.id];
-   const actions=['buy','sell'].map(op=>{
-    const quote=exchange(p,op,i.id),buy=op==='buy',price=buy?i.cost:i.sell,verb=buy?'Buy':'Sell';
-    return press(op,i.id,verb+' '+glyph('jp')+price,'cut '+(buy?'primary':''),
-     'aria-label="'+verb+' '+i.name+' for '+price+' silver"'+(quote.next===p?' disabled title="'+esc(quote.note)+'"':''));
-   }).join('');
-   return '<article class="supply">'+glyph(i.id)+'<div><h3>'+i.name+'</h3><p>'+supplyText(i.id)+'</p>'+
-    '<small>'+quantity+' in bag'+(p.silver<i.cost?' · Need '+(i.cost-p.silver)+' more silver':'')+'</small></div>'+
-    '<div class="prices">'+actions+'</div></article>';
-  }).join('');
+ function bagCount(){
   const total=supplies.reduce((count,i)=>count+p.bag[i.id],0);
+  return total+(total===1?' item':' items')+' in bag';
+ }
+ function market(){
   return '<aside class="trader">'+seal('market')+'<blockquote>“Bring back the bottle. My daughter painted that little gold cross by hand.”</blockquote>'+frieze+'</aside>'+
-   '<section class="stock"><div class="roll"><div class="heading"><h2>Provisions</h2>'+hourglass+'</div>'+list+
-   '<p class="fine">Mara can use one item per round. Selling removes one from the bag.</p></div>'+
-   '<footer><span>'+total+(total===1?' item':' items')+' in bag</span>'+go(link('atlas'),'Act III map'+glyph('right'),'cut primary')+'</footer></section>';
+   '<section class="stock"><div class="roll"><div class="provisions"></div></div>'+
+   '<footer><span data-count>'+bagCount()+'</span>'+go(link('atlas'),'Act III map'+glyph('right'),'cut primary')+'</footer></section>';
+ }
+ function provisionsCounter(){
+  mountExchange($('.stock .provisions'),{
+   read:()=>provisions(p,supplies,supplyText),
+   note:deployed.length?'Restart ongoing battles to apply changes.':'Mara can use one item per round.',
+   trade(mode,id,n){
+    const result=bulk(p,mode,id,n,exchange);
+    if(!result.ok)return result;
+    if(!ctx.save(result.next))return {ok:false,reason:'Could not save. Reload this page to check the campaign before trying again.'};
+    p=ctx.profile;
+    $('.stock [data-count]').textContent=bagCount();
+    return result;
+   }
+  });
  }
  function contracts(){
   const patrons={courier:'Lida Wick',salvage:'Marko Quay',toll:'Sera'};
@@ -198,10 +206,11 @@ export function mount(root,ctx){
   const el=document.activeElement;
   const key=el?.dataset.do?el.dataset.do+':'+el.dataset.id:null;
   const old=$('.roll'),top=keep?old?.scrollTop||0:0,left=$('.gallery')?.scrollLeft||0;
-  $('.wallet').innerHTML=silver(p.silver);
+  if(screen!=='market')$('.wallet').innerHTML=silver(p.silver);
   const warning=deployed.length&&portrait?
    '<p class="waiting">Restart ongoing battles to apply changes.</p>':'';
   sheet.innerHTML=(book?book.render(p):({town,market,contracts,tavern})[screen]())+warning;
+  if(screen==='market')provisionsCounter();
   const roll=$('.roll');
   if(roll)roll.scrollTop=top;
   const rail=$('.gallery');

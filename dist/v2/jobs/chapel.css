@@ -1,3 +1,4 @@
+@import url("/shrine/armoury.css");
 @font-face{font-family:Cinzel;src:url('/shrine/vendor/cinzel.woff2');font-weight:400 800;font-display:swap}
 @font-face{font-family:Source;src:url('/shrine/vendor/source.woff2');font-weight:200 900;font-display:swap}
 :root{
@@ -36,7 +37,7 @@ small{font-size:.86rem;color:var(--quiet);font-weight:580}
 .apply .sigil{color:var(--jade)}
 .cut:disabled{background:#8e7651;color:var(--quiet)}
 .cut:disabled:before{background:#13212a}
-main{display:grid;grid-template-columns:minmax(0,1fr) clamp(444px,44vw,940px);height:100vh;height:100dvh;min-height:315px;grid-template-rows:minmax(0,1fr)}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(444px,44vw,940px);height:100vh;height:100dvh;grid-template-rows:minmax(0,1fr)}
 
 /* The apse stays put while the right page scrolls. */
 figure{position:relative;isolation:isolate;overflow:hidden;background:#131f27 url('/shrine/art/mara.webp') center 30% / cover}
@@ -81,8 +82,8 @@ figure>#back,figure>#expand,#turn,.fallback,#trial,#notice{position:absolute;z-i
 .panel:before{position:absolute;content:"";inset:0 auto 0 0;width:5px;pointer-events:none;
  background:repeating-linear-gradient(114deg,#c9954a66 0 4px,#75553619 4px 7px,#fde69a65 7px 9px,#342b2166 9px 10px);
  border-right:1px solid #ae844e85}
-header,nav,#actions,.lead,.title,.levels,.feature,.earned,.requirement,.worn,.silver,.native,.piece small,dialog form{display:flex;align-items:center}
-header{gap:1.05em;padding:0 var(--pad);min-height:clamp(75px,11.8dvh,170px);background:linear-gradient(100deg,#2409095e,transparent 75%)}
+.panel>header,nav,#actions,.lead,.title,.levels,.feature,.earned,.requirement,.worn,.silver,.native,.piece small,dialog form{display:flex;align-items:center}
+.panel>header{gap:1.05em;padding:0 var(--pad);min-height:clamp(75px,11.8dvh,170px);background:linear-gradient(100deg,#2409095e,transparent 75%)}
 #banner{align-self:flex-start}
 .bh-metals{position:absolute;width:0;height:0}
 .bh-pennant{display:block;height:clamp(72px,10.9dvh,155px);width:auto;filter:drop-shadow(0 4px 5px #070a0c9e)}
@@ -159,7 +160,7 @@ progress::-moz-progress-bar{background:linear-gradient(90deg,#a06428,#fdd385)}
 .piece[aria-pressed=true]{background:linear-gradient(90deg,#25584682,#2e555529);box-shadow:inset 3px 0 var(--jade)}
 .supply strong{color:var(--cream);margin-left:auto;font-size:1.31rem;white-space:nowrap}
 .supply small{margin-top:.43em;color:var(--gold)}
-footer{border-top:1px solid #bf914f9e;background:linear-gradient(130deg,#0d222c,#07121b);box-shadow:0 -2px 16px #06132054;z-index:1}
+.panel>footer{border-top:1px solid #bf914f9e;background:linear-gradient(130deg,#0d222c,#07121b);box-shadow:0 -2px 16px #06132054;z-index:1}
 #actions{padding:var(--row) var(--pad);font-weight:620}
 #actions .cut{flex:none;min-height:clamp(46px,6.45dvh,86px)}
 [data-tab=skills] #actions{gap:0;padding:0}
@@ -194,7 +195,7 @@ dialog form button{width:var(--control);height:var(--control)}
 }
 @media(max-height:560px),(orientation:portrait) and (max-width:900px),(max-width:625px){
  :root{--edge:10px;--pad:14px;--row:8px;font-size:15px}
- header{position:absolute;clip-path:inset(50%);width:1px;height:1px;min-height:0;padding:0;overflow:hidden}
+ .panel>header{position:absolute;clip-path:inset(50%);width:1px;height:1px;min-height:0;padding:0;overflow:hidden}
  #guide{display:none}
  main{grid-template-columns:minmax(0,1fr) clamp(327px,51vw,438px)}
  nav button{min-height:44px;font-size:1rem;gap:.34em}
@@ -216,7 +217,7 @@ dialog form button{width:var(--control);height:var(--control)}
  #trial,#notice{font-size:.92rem}
 }
 @media(orientation:portrait) and (max-width:900px),(max-width:625px){
- main{grid-template-columns:minmax(0,1fr);grid-template-rows:39% minmax(0,1fr);min-height:510px}
+ main{grid-template-columns:minmax(0,1fr);grid-template-rows:39% minmax(0,1fr)}
  .panel{border-left:none;border-top:1px solid #e1ab60;padding:4px env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
  .panel:before{inset:0 0 auto 0;height:4px;width:auto;border-right:none;border-bottom:1px solid #ae844e85}
  .arch{max-width:48px}
@@ -261,8 +262,24 @@ dialog form button{width:var(--control);height:var(--control)}
  .arch{max-width:55px}
 }
 @media(max-width:625px) and (orientation:landscape){
- main{grid-template-columns:minmax(0,1fr) 56%;grid-template-rows:minmax(0,1fr);min-height:310px}
+ main{grid-template-columns:minmax(0,1fr) 56%;grid-template-rows:minmax(0,1fr)}
  .panel{padding-top:env(safe-area-inset-top)}
  .panel:before{display:none}
  body:not(.expanded) #trial{display:none}
+}
+/* On short phones, make space for deployment and save messages without
+   moving the selected action or its controls below the visible screen. */
+@media(orientation:portrait) and (max-height:600px){
+ body:not(.expanded) main:has(#pending:not([hidden]),#error:not(:empty)){grid-template-rows:min(39%,max(128px,100dvh - 323px)) minmax(0,1fr)}
+ body:not(.expanded) main:has(#pending:not([hidden])):has(#error:not(:empty)){grid-template-rows:min(39%,max(122px,100dvh - 363px)) minmax(0,1fr)}
+}
+@media(max-height:365px),(orientation:portrait) and (max-height:540px){
+ #pending,#error:not(:empty){padding-block:.24em}
+}
+@media(orientation:landscape) and (max-height:305px){
+ main:has(#error:not(:empty)) #notice{display:none}
+ #pending:not([hidden]):has(+#error:not(:empty)){
+  position:absolute;right:100%;width:calc(100vw - 100%);bottom:calc(var(--edge) + 49px);
+  padding:.44em max(var(--pad),env(safe-area-inset-left));background:#081622ed;text-align:center;pointer-events:none;
+ }
 }

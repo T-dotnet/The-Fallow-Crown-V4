@@ -1,6 +1,8 @@
 // Mount with ../varda/basics.css and ./village.css. Each village is a stop
 // on a chapter's route. Entering one never advances a chapter or a battle.
 import {icon} from '../shrine/icons.mjs';
+import {mount as mountExchange} from '../shrine/exchange.mjs';
+import {emblem} from '../shrine/treasure.mjs';
 import {acts,byId} from './story.mjs';
 import {inBattle} from './progress.mjs';
 import {offers,buy,sell,hire,party,purseFor} from './economy.mjs';
@@ -45,7 +47,7 @@ function facade(t){
   '<p class="sr" id="vh-gestures">Drag to pan. Pinch or scroll to zoom. Use left and right arrows to move, plus or minus to zoom and Home to reset.</p>'+
   '<header class="vh-head">'+button('back','','Back to Act '+t.volume.numeral+' map',icon('left')+'<span>Map</span>','vh-cut vh-back')+
   '<div class="vh-title"><small>Act '+t.volume.numeral+'<span> · '+t.volume.name+'</span></small><h1>'+t.name+'</h1></div>'+
-  '<nav aria-label="Campaign"><span class="vh-purse"></span>'+link('save','Save','equip')+link('diary','Diary','quill')+'</nav></header>'+
+  '<nav aria-label="Campaign"><span class="vh-purse"></span>'+link('jobs','Jobs','jobs')+link('save','Save','equip')+link('diary','Diary','quill')+'</nav></header>'+
   '<footer class="vh-foot"><span class="vh-company"></span>'+
   '<nav class="vh-viewtools" aria-label="Village view">'+camera('left','Look left')+camera('out','Zoom out')+
   camera('reset','Reset view')+camera('in','Zoom in')+camera('right','Look right')+'</nav>'+
@@ -54,16 +56,6 @@ function facade(t){
   '<p class="vh-status" role="status"></p></dialog>';
 }
 
-function fillCounter(stock){
- return stock.goods.map(g=>{
-  const local=g.local!==false,limit=g.owned>=g.limit,poor=stock.silver<g.price;
-  return '<article class="vh-good">'+seal(g.id,g.mark)+'<div><h3>'+g.name+'</h3><small>'+g.owned+' / '+g.limit+' owned</small>'+
-   '<p>'+g.description+'</p></div><div class="vh-trade">'+
-   (local?button('buy',g.id,'Buy '+g.name+' for '+g.price+' silver',limit?'Full':'Buy · '+g.price,'vh-main',limit||poor):
-    '<small>Sold in '+actsOfTown[g.act].name+'</small>')+
-   button('sell',g.id,'Sell '+g.name+' for '+g.sale+' silver','Sell · '+g.sale,'',!g.owned)+'</div></article>';
- }).join('');
-}
 function company(stock,selection){
  const first=stock.crew.find(c=>c.id===selection)||stock.crew[0];
  const spots=stock.party.length;
@@ -85,7 +77,7 @@ function company(stock,selection){
 
 export function mountVillage(root,ctx){
  const act=Number(ctx.act||byId(ctx.id)?.act),t=village(act),held=id=>ctx.book?inBattle(ctx.book.current?.battles?.[id]):id===ctx.id&&ctx.suspended;
- let profile=ctx.profile,stock,selected,section,review,returnFocus;
+ let profile=ctx.profile,stock,selected,section,review,returnFocus,counter,counterState;
  const frame=document.createElement('div');
  frame.className='vh-town';frame.dataset.act=String(act);frame.dataset.edition=String(ctx.edition);
  frame.innerHTML=facade(t);root.replaceChildren(frame);
@@ -111,34 +103,55 @@ export function mountVillage(root,ctx){
    '<div class="vh-writ"><small>Optional · 6 rounds'+(done?' · Completed':'')+'</small><strong>'+c.goal+'</strong><p>'+c.tip+'</p></div>'+
    '<p class="vh-reward">Victory reward '+coin(purseFor(id,done))+'</p>'+button('start',id,label,icon('play')+label,'vh-main')+'</article>';
  }
+ function reviewGoods(op,key,quantity){
+  // The local rules include nonlocal resale and the two-flask limit.
+  // Derive the full order before showing the receipt or saving anything.
+  let tx={ok:true,next:profile};
+  for(let i=0;i<quantity;i++){
+   tx=(op==='buy'?buy:sell)(tx.next,key,act);
+   if(!tx.ok)return tx;
+  }
+  counterState={mode:op,selected:key,quantity};
+  review={op,key,tx,quantity};returnFocus='[data-x=confirm]';
+  show('','[data-op=cancel]');leaf.scrollTop=0;
+ }
  function show(text='',focus=''){
+  counter?.destroy();counter=null;
+  const shopping=section==='shop'&&!review;
+  dialog.classList.toggle('vh-exchange',shopping);
   const site=t.sites.find(s=>s.id===section);
   const head=dialog.querySelector('header');
   head.innerHTML=seal(site.id)+'<div><small>'+site.task+'</small><h2 id="vh-desk-title">'+site.title+'</h2></div>'+
-   (section==='requests'?'':coin(stock.silver))+button('close','','Back to '+t.name,icon('close'));
+   (section==='requests'||shopping?'':coin(stock.silver))+button('close','','Back to '+t.name,icon('close'));
   const note=section!=='requests'&&ctx.suspended?'<p class="vh-suspended">Changes apply to new battles. Your current formation stays in play.</p>':'';
-  leaf.innerHTML=review?confirmation():note+(section==='inn'?company(stock,selected):section==='shop'?fillCounter(stock):requests());
+  leaf.innerHTML=review?confirmation():note+(section==='inn'?company(stock,selected):shopping?'<div class="vh-counter"></div>':requests());
+  if(shopping)counter=mountExchange($('.vh-counter'),{
+   ...counterState,
+   read:()=>({...stock,goods:stock.goods.map(g=>g.local?g:{...g,buyReason:'Buy this item in '+actsOfTown[g.act].name+'.'})}),
+   trade:reviewGoods
+  });
   status.textContent=text;
   if(!dialog.open)dialog.showModal();
   if(focus){
-   const target=leaf.querySelector(focus);
+   const target=leaf.querySelector(focus)||leaf.querySelector('.xc-row[aria-pressed=true]');
    if(target&&!target.disabled){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'})}
   }
  }
  function visit(id){
   if(id==='gems'||id==='relics'){ctx.go(id,ctx.id);return}
-  section=id;review=null;returnFocus='';
+  section=id;review=null;returnFocus='';counterState={};
   if(!selected)selected=stock.crew.find(c=>c.local)?.id||stock.crew[0]?.id;
   show();leaf.scrollTop=0;
  }
  function confirmation(){
-  const {op,key,tx}=review;
+  const {op,key,tx,quantity=1}=review;
   const hire=op==='hire',sell=op==='sell',entry=hire?crew(key):stock.goods.find(g=>g.id===key);
   const label=hire?'Hire':sell?'Sell':'Buy';
-  const delta=sell?entry.sale:-entry.price;
+  const delta=tx.next.silver-stock.silver;
   const line=hire?(tx.next.party.includes(key)?'Joins your camp on duty.':'Your camp is full. Assign this specialist at the inn.'):
-   'Owned '+entry.owned+' → '+(entry.owned+(sell?-1:1));
-  return '<section class="vh-confirm">'+(hire?face(key):seal(key,entry.mark))+'<h3>'+label+' '+entry.name+'?</h3>'+
+   'Owned '+entry.owned+' → '+tx.next.goods[key];
+  return '<section class="vh-confirm">'+(hire?face(key):'<span class="vh-piece">'+emblem(key)+'</span>')+
+   '<h3>'+label+' '+(quantity>1?quantity+' × ':'')+entry.name+'?</h3>'+
    '<p>'+entry.description+'</p><strong>'+line+'</strong><p>Silver '+stock.silver+' → '+(stock.silver+delta)+'</p>'+
    '<div>'+button('cancel','','Cancel')+button('commit','',label+' now',label+' · '+Math.abs(delta)+' silver','vh-main')+'</div></section>';
  }
@@ -152,6 +165,7 @@ export function mountVillage(root,ctx){
    status.textContent='Could not save. No changes were made. Reload the village to check your balance.';return;
   }
   profile=ctx.book?.profile||tx.next;
+  if(section==='shop')counterState.quantity=1;
   review=null;refresh();show(message,focus);
  }
  function actOn(op,key){
@@ -164,8 +178,8 @@ export function mountVillage(root,ctx){
   if(op==='select'){
    selected=key;return show('',selector(op,key));
   }
-  if(op==='buy'||op==='sell'||op==='hire'){
-   const tx=({buy,sell,hire})[op](profile,key,act);
+  if(op==='hire'){
+   const tx=hire(profile,key,act);
    if(!tx.ok){status.textContent=tx.reason;return}
    review={op,key,tx};returnFocus=selector(op,key);
    show('','[data-op=cancel]');leaf.scrollTop=0;return;
@@ -174,7 +188,8 @@ export function mountVillage(root,ctx){
    const {op,key,tx}=review,person=op==='hire';
    const name=person?crew(key).name:stock.goods.find(g=>g.id===key).name;
    const verb=person?'Hired':op==='buy'?'Bought':'Sold';
-   commit(tx,verb+' '+name+'.',person?selector('select',key):returnFocus);return;
+   const message=verb+' '+(review.quantity>1?review.quantity+' × ':'')+name+'.';
+   commit(tx,message,person?selector('select',key):'[data-x-item="'+key+'"]');return;
   }
   if(['deploy','bench','swap'].includes(op)){
    const target=op==='swap'?selected:key;
@@ -196,5 +211,5 @@ export function mountVillage(root,ctx){
   if(review){event.preventDefault();returnPanel()}
  },{signal:events.signal});
  refresh();
- return ()=>{events.abort();pan.destroy();if(dialog.open)dialog.close()};
+ return ()=>{events.abort();counter?.destroy();pan.destroy();if(dialog.open)dialog.close()};
 }

@@ -44,7 +44,7 @@
 .rq-panel,.rq-inventory,.rq-left,.rq-party,.rq-case,.rq-panel nav,.rq-calls,.rq-calls ol{
  display:grid;gap:var(--rq-gap);min-width:0
 }
-.rq-panel nav{grid-template-columns:1fr 1fr .75fr;gap:.55em}
+.rq-panel nav{grid-template-columns:1fr 1.1fr .82fr .72fr;gap:.55em}
 .rq-panel nav button{font-size:1.08em}
 .rq-panel nav small{color:var(--rq-green)}
 .rq-panel nav i{display:flex;width:1.45em}
@@ -150,8 +150,8 @@
  .reliquary{padding-inline:max(7px,env(safe-area-inset-left)) max(7px,env(safe-area-inset-right))}
  .reliquary .rq-head button .sigil{display:none}
  .reliquary .rq-head button{min-width:4em}
- .rq-panel nav{grid-template-columns:1fr 1.25fr .91fr}
- .rq-panel nav i{display:none}
+ .rq-panel nav{grid-template-columns:1fr 1.25fr .91fr .78fr}
+ .rq-panel nav :is(i,.sigil,small){display:none}
  .rq-altar{padding:.75em;gap:7px}
  .rq-copy p{font-size:15px}
  .rq-case .rq-medal{width:2.35em}

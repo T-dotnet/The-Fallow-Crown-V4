@@ -1,0 +1,219 @@
+/* Gilt icons sit on the same painted wood as the battle rail. The character's
+   view and camera belong to each edition and are unaffected by the library. */
+fc-armoury,.arm-index,.arm-slots{
+ --ink:#071727;--parchment:#fff0cc;--brass:#fcc46a;--mint:#92f2db;
+ --rule:#b9905059;--deep:#0a1928;--quiet:#d0c6aa;--scale:clamp(14px,1.11vw,26px);
+ --mosaic:repeating-linear-gradient(112deg,transparent 0 2px,#dfb0604d 2px 5px,transparent 6px 8px,#c284313a 8px 10px);
+ --inset:clamp(8px,1.1vw,23px);color:var(--parchment);
+ --sacred:'Cinzel',Georgia,serif;
+ font:600 var(--scale)/1.16 'Source','Source Sans 3',system-ui,sans-serif;
+}
+fc-armoury{display:block;min-width:0;container-type:inline-size}
+fc-armoury.arm-rack{flex:none;background:radial-gradient(ellipse at 35% 15%,#b6782921,transparent 65%),linear-gradient(122deg,#192a35,#0b1b2c 66%,#1f2230);border-bottom:1px solid var(--rule)}
+fc-armoury :is(button,span,i),.arm-index *,.arm-slots *{box-sizing:border-box}
+fc-armoury .arm-bar{display:flex;align-items:center;justify-content:space-between;gap:.4em;min-height:44px;padding:0 var(--inset);background:linear-gradient(90deg,#06111b9e,#10161d49);border-bottom:1px solid var(--rule)}
+fc-armoury .arm-bar>span{display:flex;gap:.65em;align-items:center}
+fc-armoury .arm-bar strong{font-weight:670;color:var(--parchment)}
+fc-armoury .arm-bar small{font-size:.93em;line-height:1.08;font-weight:570;color:var(--quiet);border-left:1px solid var(--rule);padding-left:.65em}
+.arm-flourish{width:3.45em;color:#e3b261}
+fc-armoury .arm-bar button.arm-find,.arm-index button{margin:0;border:0;cursor:pointer;background:none;display:flex;align-items:center;justify-content:center;font:inherit;color:var(--mint);padding:0;gap:.4em;min-height:44px;touch-action:manipulation}
+fc-armoury .arm-bar button.arm-find{min-width:2.9em;color:var(--mint);font-weight:700;white-space:nowrap}
+.arm-find:hover{text-decoration:underline}
+.arm-lens{width:1.22em;flex:none}
+fc-armoury.arm-rack div.arm-jobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:.37em .48em .5em;gap:.17em;white-space:normal;overflow:visible;align-items:stretch;justify-items:stretch;background:transparent;border:0;margin:0;max-height:none}
+fc-armoury div.arm-jobs button.arm-job{
+ --enamel:#131e2a;position:relative;display:flex;flex:none;align-items:center;justify-content:flex-start;flex-direction:row;gap:.35em;
+ min-width:0;width:auto;height:auto;max-width:none;min-height:max(44px,3.68em);padding:.18em .32em;
+ font:inherit;line-height:1.07;border:1px solid #d4a65a29;color:#f8e7c0;background:linear-gradient(115deg,#081624d6,#1b29349e);cursor:pointer;text-align:left;
+ clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
+}
+fc-armoury div.arm-jobs button.arm-job[aria-pressed=true]{background:radial-gradient(circle at 29% 60%,#b65426,#80251d 67%,#5b1516);border-color:#ffda7b;box-shadow:inset 0 -2px #f3b851;--enamel:#5b1817;color:#fff0cc}
+fc-armoury div.arm-jobs button.arm-job[data-equipped]:not([aria-pressed=true]){background:#103839;border-color:#79e5ca66}
+.arm-job>.arm-glyph{display:grid;position:relative;flex:none;width:2.48em;aspect-ratio:48/52;place-items:center;color:#d89c52}
+.arm-glyph>.arm-arch{position:absolute;inset:0;width:100%;height:100%}
+fc-armoury .arm-jobs .arm-glyph>.sigil{position:relative;width:1.96em;height:1.96em;font-size:inherit;color:#ffd279;margin-top:.19em;filter:drop-shadow(0 2px 1px #000b)}
+fc-armoury .arm-jobs button[data-locked]:not([aria-pressed=true]) .arm-glyph>.sigil{filter:saturate(.72);opacity:.76}
+fc-armoury .arm-jobs button[aria-pressed=true] .arm-glyph{color:#ffdf8c}
+fc-armoury .arm-job .arm-glyph .arm-mark{position:absolute;inset:auto -.23em -.06em auto;display:grid;place-items:center;font-size:inherit;aspect-ratio:1;width:1.19em;border:1px solid #b78a45;border-radius:50%;background:#0a1725}
+fc-armoury .arm-mark.confirm,fc-armoury .arm-mark.skill{background:#145248;border-color:#80e7c1}
+fc-armoury .arm-mark .sigil{font-size:.78em;color:#fad68c}
+fc-armoury .arm-mark:is(.confirm,.skill) .sigil{color:#97fade}
+fc-armoury .arm-jobs .arm-text{display:flex;min-width:0;flex-direction:column;gap:.22em;font-size:1em;font-weight:680;white-space:nowrap;letter-spacing:0}
+fc-armoury .arm-jobs .arm-text small{font:530 .81em/1.04 'Source','Source Sans 3',sans-serif;letter-spacing:0;color:#d5c5ab}
+fc-armoury .arm-jobs button[aria-pressed=true] small{color:#fff2d4}
+fc-armoury .arm-jobs button:not([aria-pressed=true])[data-locked]{color:#d4c8b6}
+fc-armoury .arm-jobs button:not([aria-pressed=true]):is(:hover,:focus-visible){background:#224049;color:#fff8dd;border-color:var(--mint)}
+fc-armoury button:focus-visible,.arm-index button:focus-visible,.arm-slots button:focus-visible{outline:2px solid var(--mint);outline-offset:-3px}
+.arm-needs{display:grid;gap:5px;margin:.65em 0 0;color:#ffcf84;font-size:.94em}
+.arm-needs span{display:flex;align-items:center;gap:.5em}
+.arm-needs span .sigil{font-size:1em;color:inherit}
+.arm-needs b{margin-left:auto;white-space:nowrap}
+.arm-needs span.done{color:#a3e9cb}
+/* Larger monitors keep all sixteen seals in view. A narrow or short page
+   switches to an icon rail with a dedicated, searchable index. */
+@container(max-width:455px){
+ fc-armoury div.arm-jobs button.arm-job{justify-content:center;gap:.22em;padding:.24em .11em}
+ fc-armoury div.arm-jobs .arm-glyph{width:2.1em}
+ fc-armoury div.arm-jobs .arm-glyph>.sigil{font-size:.87em}
+ fc-armoury div.arm-jobs .arm-text{font-size:.945em}
+ fc-armoury .arm-flourish{display:none}
+}
+@container(max-width:382px){
+ fc-armoury.arm-rack div.arm-jobs{grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;padding:.3em}
+ fc-armoury div.arm-jobs .arm-text{display:none}
+ fc-armoury div.arm-jobs button.arm-job{min-height:44px}
+}
+@container(max-width:321px){
+ fc-armoury .arm-bar small{display:none}
+}
+@media (max-height:820px),(orientation:portrait){
+ fc-armoury.arm-rack div.arm-jobs{grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;padding:.34em}
+ fc-armoury div.arm-jobs button.arm-job{flex-direction:column;justify-content:center;padding:.37em .08em;min-height:44px;gap:.35em}
+ fc-armoury div.arm-jobs button.arm-job .arm-text{font-size:.86em}
+ fc-armoury div.arm-jobs .arm-text small{display:none}
+}
+@media (max-height:660px),(orientation:portrait) and (max-height:1080px){
+ fc-armoury.arm-rack div.arm-jobs{display:flex;position:relative;scrollbar-width:thin;scrollbar-color:#b19352 #181d27;overflow-x:auto;overscroll-behavior:contain;scroll-snap-type:x proximity}
+ fc-armoury div.arm-jobs button.arm-job{min-width:max(49px,4em);scroll-snap-align:center}
+ fc-armoury div.arm-jobs button.arm-job .arm-text{display:flex;font-size:.88em}
+ fc-armoury div.arm-jobs .arm-glyph{width:2.15em}
+ fc-armoury div.arm-jobs .arm-glyph>.sigil{font-size:.9em}
+}
+@media(max-height:482px),(orientation:portrait) and (max-height:720px){
+ fc-armoury div.arm-jobs button.arm-job{flex-direction:row;min-width:auto;padding:.2em .5em}
+ fc-armoury div.arm-jobs .arm-glyph{width:1.9em}
+ fc-armoury div.arm-jobs .arm-glyph>.sigil{font-size:.75em}
+}
+@media(max-height:440px){
+ fc-armoury.arm-rack{display:flex;align-items:center}
+ fc-armoury.arm-rack .arm-bar{flex:none;padding:0 .45em}
+ fc-armoury.arm-rack .arm-bar>span{display:none}
+ fc-armoury.arm-rack .arm-bar>button.arm-find{min-width:44px;font-size:0}
+ fc-armoury.arm-rack .arm-lens{width:22px}
+}
+
+
+/* Two worn pieces stay in the header. Each item gets one illustrated row. */
+.arm-slots.arm-slots{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;background:var(--deep);padding:0;gap:0}
+.arm-slots.arm-slots button.arm-slot{display:flex;min-width:0;min-height:max(52px,4.3em);align-items:center;justify-content:flex-start;gap:.65em;padding:.45em var(--inset);font:inherit;text-align:left;background:linear-gradient(110deg,#101a24,#192832);border:1px solid var(--rule);color:var(--parchment);cursor:pointer}
+.arm-slots.arm-slots button.arm-slot[aria-pressed=true]{background:linear-gradient(110deg,#16413f,#142f38);box-shadow:inset 0 -3px var(--mint)}
+.arm-slots.arm-slots button.arm-slot span,.arm-pieces .arm-piece>span{min-width:0;display:flex;flex-direction:column;gap:.17em}
+.arm-slots.arm-slots .arm-slot b{font:650 1.06em/1.1 'Source','Source Sans 3',sans-serif;white-space:normal;overflow-wrap:anywhere}
+.arm-slots.arm-slots .arm-slot small{font-size:.91em;font-weight:550;color:var(--quiet)}
+.arm-slots.arm-slots .arm-slot[aria-pressed=true] small{color:var(--mint)}
+.arm-slots button.arm-slot .treasure,.arm-index .treasure,fc-armoury .arm-piece .treasure{width:3em;height:3em;flex:none;filter:drop-shadow(0 2px 3px #000a)}
+fc-armoury .arm-compare,fc-armoury .arm-equipped{display:flex;align-items:center;justify-content:flex-start;gap:.68em;padding:.75em var(--inset);background:linear-gradient(102deg,#1d2e36,#0a1a27);border-bottom:1px solid var(--rule);font-weight:540;line-height:1.24}
+fc-armoury .arm-equipped>.sigil{color:var(--mint)}
+fc-armoury .arm-compare>div{flex:1;align-self:stretch}
+fc-armoury .arm-compare>div>*{display:block;margin:0}
+fc-armoury .arm-compare strong{font-size:1.09em;font-weight:675;margin:.15em 0 .2em}
+fc-armoury .arm-compare small{font:700 .8em/1.08 'Source','Source Sans 3',sans-serif;color:var(--mint);text-transform:uppercase;letter-spacing:.09em}
+fc-armoury .arm-compare>div:last-child small,fc-armoury .arm-compare>.sigil{color:#ffd187}
+fc-armoury .arm-compare p{font:530 .98em/1.18 'Source','Source Sans 3',sans-serif;color:#eee6d7}
+fc-armoury .arm-chapter h3.chapter{display:flex;text-align:left;flex-direction:row;gap:.35em;justify-content:space-between;align-items:center;min-width:0;font:680 1.05em/1.18 var(--sacred);border:0;border-left:3px solid #be813d;margin:.6em 0 .28em;padding:.52em var(--inset);color:#ffd690;background:linear-gradient(90deg,#78392484,#3120296b)}
+fc-armoury .arm-chapter h3.chapter small{color:#dec69f;font:610 .93em/1 'Source','Source Sans 3',sans-serif}
+fc-armoury .arm-pieces{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px;padding:0 .38em .55em}
+fc-armoury .arm-pieces button.arm-piece{
+ position:relative;display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:.6em;min-height:max(55px,4.55em);height:auto;
+ width:100%;min-width:0;padding:.45em .6em;margin:0;border:1px solid #f5d99b25;box-shadow:none;opacity:1;
+ background:linear-gradient(123deg,#082232,#122432);color:#ffefcb;font:inherit;cursor:pointer}
+fc-armoury .arm-pieces button.arm-piece[aria-pressed=true]{background:linear-gradient(106deg,#1e4c49,#132a38);border-color:#85e6c3;box-shadow:inset 3px 0 #85e6c3}
+fc-armoury .arm-pieces button.arm-piece.locked[aria-pressed=true]{background:linear-gradient(125deg,#702719,#342331);border-color:#e7b05b;box-shadow:inset 3px 0 #ffd790}
+fc-armoury .arm-pieces button.arm-piece b{font:680 1.04em/1.1 'Source','Source Sans 3',sans-serif;display:block;color:#fff1d7;overflow-wrap:anywhere}
+fc-armoury .arm-pieces button.arm-piece small{display:flex;align-items:center;gap:.22em;white-space:normal;overflow-wrap:anywhere;font:540 .93em/1.16 'Source','Source Sans 3',sans-serif;color:var(--mint);margin:0}
+fc-armoury .arm-pieces button.arm-piece small .sigil{font-size:1em;color:inherit;flex:none}
+fc-armoury .arm-pieces button.arm-piece.locked small{color:#e4c6a4}
+fc-armoury .arm-pieces button.arm-piece:hover{border-color:#d09654;background-color:#244352}
+fc-armoury .arm-pieces button.arm-piece:hover .treasure{filter:brightness(1.15)}
+@container(max-width:442px){
+ fc-armoury .arm-pieces{grid-template-columns:1fr}
+ fc-armoury .arm-pieces button.arm-piece{min-height:55px}
+}
+@media(max-width:440px),(max-height:565px){
+ .arm-slots button.arm-slot .treasure{width:2.36em;height:2.36em}
+ .arm-slots.arm-slots button.arm-slot{gap:.28em;padding:.32em .6em}
+ .arm-slots.arm-slots .arm-slot b{font-size:1em}
+}
+dialog.arm-index{
+ position:fixed;inset:0;margin:auto;box-sizing:border-box;max-width:none;max-height:none;overflow:hidden;
+ width:min(94vw,calc(56 * var(--scale)));height:min(90dvh,calc(54 * var(--scale)));
+ padding:4px;border:1px solid #f9dd9a;box-shadow:0 0 0 3px #533a27,0 14px 80px #020912bf;
+ background:linear-gradient(110deg,#b28a4c,#f7d383 32%,#af7631 56%,#f9e3a3 87%,#78411d);color:#faedce;
+}
+dialog.arm-index:not([open]){display:none}
+dialog.arm-index::backdrop{background:#030b14bb;backdrop-filter:blur(4px)}
+.arm-index .arm-page{position:relative;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;height:100%;max-height:100%;background:radial-gradient(at 40% 0%,#274151,#0a1b29 58%,#081621)}
+.arm-index .arm-page>header,.arm-index .arm-page>footer{display:flex;align-items:center;justify-content:space-between;padding:.78em var(--inset);border:0;border-bottom:1px solid var(--rule);min-height:0;gap:.6em;background:linear-gradient(120deg,#6d231ff2,#39212b 44%,#121c28)}
+.arm-index .arm-page>footer{background:#0a1822;border-block:1px solid var(--rule);justify-content:center;text-align:center;line-height:1.25;color:#d7c5aa;font-size:.96em}
+.arm-index .arm-page>header small{display:flex;align-items:center;gap:.7em;font:690 .85em/1.1 'Source','Source Sans 3',sans-serif;letter-spacing:.15em;text-transform:uppercase;color:#ffcf77}
+.arm-index .arm-page>header h2{font:670 1.75em/1.25 var(--sacred);color:#fff0cd;margin:.08em 0 0;letter-spacing:.03em}
+.arm-index .arm-page>header button{min-width:44px;color:var(--brass);border:1px solid var(--rule)}
+.arm-index .arm-page>header .sigil{font-size:1.54em}
+.arm-index .arm-page label{display:flex;align-items:center;gap:.65em;margin:.75em var(--inset) .4em;background:#061522c7;border:1px solid var(--rule);padding-inline:.8em;color:var(--brass)}
+.arm-index .arm-page label:focus-within{border-color:var(--mint)}
+.arm-index .arm-page input{width:100%;min-width:0;height:44px;font:inherit;font-size:max(16px,1.08em);border:0;background:none;color:var(--parchment);outline:none}
+.arm-index .arm-page input::placeholder{color:#b9bebf;opacity:1}
+.arm-index .arm-page .arm-filters{display:flex;align-items:center;border-bottom:1px solid var(--rule);padding-inline:var(--inset);gap:.3em}
+.arm-index .arm-page .arm-filters>span{margin-left:auto;font-size:.93em;color:#e9c994;white-space:nowrap}
+.arm-index .arm-page .arm-filters button{color:#e6dbcb;padding:0 .8em;min-width:44px;min-height:44px;background:none;border:0;box-shadow:none;font-size:1em}
+.arm-index .arm-page .arm-filters button[aria-pressed=true]{color:var(--mint);box-shadow:inset 0 -3px;background:#68e3c30f}
+.arm-results{display:grid;grid-auto-rows:max-content;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;align-content:start;padding:var(--inset);min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cc9653 #0b1a27}
+.arm-index .arm-results button[data-entry]{display:flex;justify-content:flex-start;text-align:left;gap:.94em;padding:1em .9em;background:linear-gradient(107deg,#1b2d39,#13212d);border:1px solid #bda4714d;color:var(--parchment);font:inherit}
+.arm-index .arm-results button[aria-pressed=true]{background:linear-gradient(125deg,#214f47,#142c38);border-color:#87e4c5}
+.arm-index .arm-results button.arm-clue{background:linear-gradient(130deg,#6e271c,#422328);border-color:#ffc978}
+.arm-index .arm-results button:hover{border-color:#ecc57c}
+.arm-index .arm-results button>i{display:grid;place-items:center;flex:none;font-style:normal}
+.arm-index .arm-results button .sigil{font-size:2.8em;color:var(--brass)}
+.arm-results button span{display:flex;flex-direction:column;align-items:stretch;gap:.32em;line-height:1.21}
+.arm-results button b{font:650 1.1em/1.18 var(--sacred);color:#fff0ce}
+.arm-results button span small,.arm-results button em{font:520 1em/1.24 'Source','Source Sans 3',sans-serif;color:#e0e6e6}
+.arm-results button em{font-size:.94em;font-weight:680;color:var(--mint)}
+.arm-results button[data-filter=locked] em{color:#f4bb7b}
+.arm-index [hidden]{display:none!important}
+.arm-empty{grid-column:1/-1;text-align:center;align-self:center;padding:2em}
+.arm-empty button{margin:.6em auto}
+@media(max-width:674px){
+ .arm-results{grid-template-columns:1fr}
+ .arm-index .arm-page .arm-filters{gap:0}
+ .arm-index .arm-page .arm-filters button{padding:0 .54em;font-size:.97em}
+ .arm-index .arm-page .arm-filters>span{font-size:.86em}
+ dialog.arm-index{width:96vw}
+}
+@media(max-width:349px){.arm-index .arm-page .arm-filters>span{display:none}}
+@media(max-height:563px){
+ dialog.arm-index{height:96dvh;width:min(96vw,800px)}
+ .arm-index .arm-page{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr)}
+ .arm-index .arm-page>header{grid-column:2;grid-row:1;padding:0;border:0;background:transparent;margin-right:.4em}
+ .arm-index .arm-page>header>div,.arm-index .arm-page>footer{display:none}
+ .arm-index .arm-page>label{grid-column:1;grid-row:1;margin:.5em .6em 0}
+ .arm-index .arm-filters,.arm-results{grid-column:1/-1}
+}
+
+
+/* Keep both enchantments in sight without hiding a row under the header.
+   Fittings on very short screens keep the full comparison in normal flow. */
+fc-armoury.arm-gear[data-compare] .arm-compare{
+ position:sticky;z-index:2;top:0;box-shadow:0 4px 8px #03111d66
+}
+fc-armoury.arm-gear[data-compare] :is(.arm-piece,.chapter){scroll-margin-top:var(--arm-clearance)}
+fc-armoury .arm-compare>div{min-width:0;overflow-wrap:anywhere}
+fc-armoury .arm-compare>.sigil{flex:none;font-size:1.08em}
+fc-armoury.arm-gear .arm-chapter h3.chapter>span{margin-right:auto}
+.arm-summons{border-top:1px solid #d6a75b5c;color:#ffe3ad;margin-top:.25em}
+.arm-summons summary{cursor:pointer;display:flex;align-items:center;gap:.6em;list-style:none;min-height:48px;padding:0 .75em;font-weight:670}
+.arm-summons summary::-webkit-details-marker{display:none}
+.arm-summons summary .sigil{color:#f6c468;font-size:1.35em}
+.arm-summons summary::after{content:'';width:.5em;height:.5em;transform:rotate(45deg);border:solid currentColor;border-width:0 2px 2px 0;margin:-.22em .25em 0 auto}
+.arm-summons[open] summary::after{transform:rotate(225deg);margin-top:.2em}
+.arm-index .arm-results button[data-entry]{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.arm-index .arm-results button span{min-width:0}
+.arm-index .arm-results button .sigil{width:1em;height:1em}
+.arm-index .arm-results button[data-entry]:focus-visible{border-color:var(--mint)}
+.arm-index .arm-results button.arm-clue em{color:#ffdb90}
+.arm-index .arm-page>footer span{line-height:1.25}
+.arm-index .arm-page>header button[data-back]{min-width:44px;min-height:44px;aspect-ratio:1}
+@media(max-height:462px){
+ fc-armoury .arm-compare{padding:.45em var(--inset)}
+ fc-armoury .arm-compare small{font-size:.76em}
+ fc-armoury .arm-compare p{font-size:.92em}
+}

@@ -2,14 +2,15 @@
 // Pass --webgl to exercise the actual wardrobe, mosaic and articulated rig.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
-const base=process.argv.slice(2).find(arg=>arg.startsWith('http'))||'http://127.0.0.1:3000';
+const base=(process.argv.slice(2).find(arg=>arg.startsWith('http'))||process.env.BASE||'http://127.0.0.1:3000').replace(/\/$/,'');
 const real=process.argv.includes('--webgl');
 const fallback=`
 export function portrait(canvas){
  return ({job,weapon,shield})=>canvas.dataset.fitting=[job,weapon,shield].join('-');
 }`;
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',args:['--disable-gpu-watchdog','--enable-unsafe-swiftshader']});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',
+  args:real?['--disable-gpu-watchdog','--enable-unsafe-swiftshader']:['--disable-gpu','--disable-webgl']});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
   const errors=[];
@@ -127,17 +128,18 @@ export function portrait(canvas){
   assert.equal((await stored()).job,'cantor');
   assert.equal(await page.evaluate(()=>localStorage.getItem('fallow-crown:diary:v1')),'unchanged');
 
-  for(const [width,height] of [[320,568],[390,844],[667,375],[844,390],[1024,768],[1440,900]]){
+  for(const [width,height] of [[320,480],[320,568],[390,844],[480,320],[568,267],[667,375],[844,390],[1024,768],[1440,900]]){
    await page.setViewportSize({width,height});
    for(const section of ['jobs','skills','gear','bag']){
     await tab(section);
     const fit=await page.evaluate(()=>{
      const rect=q=>document.querySelector(q).getBoundingClientRect();
      const detail=document.querySelector('#detail');
-     return document.documentElement.scrollWidth<=innerWidth+1&&rect('footer').bottom<=innerHeight+1&&
-      detail.scrollWidth<=detail.clientWidth+1&&rect('#detail').height>=64&&rect('canvas').width>=120;
+     return {width:document.documentElement.scrollWidth,bottom:rect('.panel footer').bottom,
+      spill:detail.scrollWidth-detail.clientWidth,height:rect('#detail').height,canvas:rect('canvas').width};
     });
-    assert.ok(fit,[width,height,section].join(' '));
+    assert.ok(fit.width<=width+1&&fit.bottom<=height+1&&fit.spill<=1&&Math.round(fit.height)>=64&&fit.canvas>=120,
+     [width,height,section,JSON.stringify(fit)].join(' '));
    }
   }
   assert.deepEqual(errors,[]);

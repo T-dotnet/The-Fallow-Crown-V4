@@ -44,7 +44,8 @@ function head({list,volume,wins,classic,gems,back}){
   ' victories</span><h2>'+volume.name+'</h2></div></div><nav aria-label="Campaign">'+
   '<button type="button" data-page-link="gems" class="currency" aria-label="'+gems+' gems · Fit gems" title="'+fit+'">'+
   '<i aria-hidden="true"></i>'+gems+' <small>gems</small></button>'+
-  link('relics','Relics','jobs','cut compact','The Reliquary · Relics and summons')+
+  link('jobs','Jobs','jobs','cut compact','Jobs · Train skills and equip gear')+
+  link('relics','Relics','crown','cut compact','The Reliquary · Relics and summons')+
   (classic?link('save','','equip','seal','Save game'):'')+
   control('menu','Campaign menu','options','aria-haspopup="dialog" aria-controls="vm-menu"')+'</nav></header>';
 }

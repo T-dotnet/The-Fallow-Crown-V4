@@ -5,6 +5,7 @@ import {candidates,supplies,trade,tradeNote,purseVictory} from '../../shrine/pro
 import {icon} from '../../shrine/icons.mjs';
 import {readProfile,saveProfile,travel} from '../acts/profile.mjs';
 import {companionInfo,supplyText} from '../acts/kit.mjs';
+import {bulk,mount as mountExchange,provisions} from '../../shrine/exchange.mjs';
 import {showVillage,zoom} from './scene.mjs';
 
 const $=q=>document.querySelector(q);
@@ -17,7 +18,7 @@ const coin='<i aria-hidden="true" class="piece-of-silver">✦</i>';
 const silver=n=>'<span class="currency" aria-label="'+n+' silver">'+coin+n+' <small>silver</small></span>';
 const atlas=[...chapters,...northernChapters];
 const pages=['town','market','tavern','contracts'];
-let route,profile,town,page,selected,mode='buy',timer;
+let route,profile,town,page,selected,timer;
 const byKey=()=>new URLSearchParams(location.search);
 const nextBattle=()=>atlas.find(c=>c.id===route.id);
 const nameOf=k=>({town:town.name,tavern:town.tavern,market:town.market,contracts:'Tavern contracts'})[k];
@@ -32,7 +33,7 @@ function header(){
  return '<header class="world-head"><div class="side"><a class="seal" id="back" aria-label="'+label+'" title="'+label+'" '+
   (back?'data-screen="'+back+'" ':'')+'href="'+(back?route[back]:route.back)+'">'+icon('left')+'</a>'+
   '<div><span class="sup">'+(back?nameOf(back):district)+'</span><h1 tabindex="-1">'+nameOf(page)+'</h1></div></div>'+
-  '<nav aria-label="Campaign">'+silver(profile.silver)+
+  '<nav aria-label="Campaign">'+(page==='market'?'':silver(profile.silver))+
   '<a class="cut compact" id="jobs" href="'+route.jobs+'" aria-label="Jobs and gear" title="Jobs and gear">'+icon('jobs')+'<span>Jobs &amp; gear</span></a>'+
   '<a class="cut compact" id="menu" href="'+route.menu+'" aria-label="Main menu" title="Main menu">'+icon('crown')+'<span>Menu</span></a></nav></header>';
 }
@@ -105,23 +106,20 @@ function tavern(){
 }
 
 function market(){
- const buy=mode==='buy',action=buy?'Buy':'Sell';
- const tabs=['buy','sell'].map((k,i)=>'<button class="cut'+(mode===k?' chosen':'')+'" data-act="mode" data-val="'+k+
-  '" aria-pressed="'+(mode===k)+'">'+icon(i?'jp':'trade')+(i?'Sell':'Buy')+'</button>').join('');
- const stock=supplies.map(item=>{
-  const price=buy?item.cost:item.sell,n=profile.bag[item.id];
-  const issue=trade(profile,mode,item.id)===profile?tradeNote(profile,mode,item.id):'';
-  const title=action+' '+item.name+' for '+price+' silver';
-  return '<div class="ware"><span class="stock-seal">'+icon(item.id)+'</span>'+
-   '<div><span class="sup">'+n+' in bag</span><h3>'+item.name+'</h3><p>'+supplyText(item.id)+'</p>'+
-   (issue?'<em>'+issue+'</em>':'')+'</div>'+
-   '<button class="cut primary" data-act="'+mode+'" data-val="'+item.id+'" aria-label="'+title+'"'+(issue?' disabled':'')+'>'+
-   action+'<span>'+coin+price+'</span></button></div>';
- }).join('');
- return '<div class="exchange"><div class="store-tabs" role="group" aria-label="Trade direction">'+tabs+'</div>'+
-  '<section class="wares" aria-label="Provisions">'+stock+'</section>'+
-  '<div class="store-hint hint" role="status">Mara can use one supply per round.</div>'+
+ return '<div class="exchange"><div class="town-stock"></div>'+
   (route.deployed?'<p class="pending">Restart this battle to use newly bought supplies.</p>':'')+'</div>';
+}
+function provisionsCounter(){
+ mountExchange(root.querySelector('.town-stock'),{
+  read:()=>provisions(profile,supplies,supplyText),note:'Mara can use one supply per round.',
+  trade(op,id,n){
+   const result=bulk(profile,op,id,n);
+   if(!result.ok)return result;
+   const ok=saveProfile(result.next,profile);
+   profile=readProfile();
+   return ok?result:{ok:false,reason:'Could not save. Check device storage or changes in another tab, then try again.'};
+  }
+ });
 }
 
 function commissions(){
@@ -152,12 +150,13 @@ function render(keep=false){
  document.title=nameOf(page)+' · The Fallow Crown';
  clearTimeout(timer);notice.hidden=true;
  root.innerHTML=header()+templates[page]();
+ if(page==='market')provisionsCounter();
  if(keep){
   const pane=root.querySelector('.tavern,.exchange,.notices');
   if(pane)pane.scrollTop=old;
   const next=focused?root.querySelector(focused):previous&&[...root.querySelectorAll('[data-act],[data-screen]')].find(node=>
    node.dataset.act===previous.act&&node.dataset.val===previous.val&&node.dataset.screen===previous.screen);
-  if(next?.disabled)root.querySelector('.recruit.picked,.store-tabs .chosen')?.focus({preventScroll:true});
+  if(next?.disabled)root.querySelector('.recruit.picked,.xc-row[aria-pressed=true]')?.focus({preventScroll:true});
   else next?.focus({preventScroll:true});
  }else if(oldNorth!==undefined)root.querySelector('h1').focus({preventScroll:true});
  if(!keep||page==='town')showVillage(page,route.north);
@@ -216,7 +215,6 @@ root.addEventListener('click',e=>{
  if(screen){e.preventDefault();return visit(screen)}
  if(act==='visit')return visit(val);
  if(act==='zoom')return zoom({in:1.25,out:.8,reset:0}[val]);
- if(act==='mode'){mode=val;return render(true)}
  if(act==='candidate'){selected=val;return render(true)}
  if(act==='slot'){
   const waiting=company().filter(c=>!profile.party.includes(c.id));
@@ -224,7 +222,7 @@ root.addEventListener('click',e=>{
   return page==='tavern'?render(true):visit('tavern');
  }
  if(act==='swap')return chooseSwap(val);
- if(['buy','sell','hire','deploy','bench'].includes(act)){
+ if(['hire','deploy','bench'].includes(act)){
   commit(trade(profile,act,val),tradeNote(profile,act,val));
  }
 });

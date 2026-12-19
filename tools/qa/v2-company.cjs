@@ -57,12 +57,16 @@ const field=`
  assert.deepEqual((await data('profile')).party,['guard','mage']);
  await click('#back');
  await click('[data-act=visit][data-val=market]');
- await click('[data-act=buy][data-val=tonic]');
+ await click('[data-x-item=tonic]');
+ assert.equal((await data('profile')).silver,60);
+ await click('[data-x=confirm]');
  assert.equal((await data('profile')).silver,50);
  await click('#back');await click('#jobs');
  await p.waitForSelector('#detail > *');
  await click('[data-tab=bag]');assert.match(await p.locator('#detail').innerText(),/tonic/i);
- await click('#back');await click('#battle');await fieldReady();
+ await click('#back');await click('#battle');
+ await p.waitForURL('**/v2/scene/?battle=glassfen&when=in');
+ await click('[data-film=exit]');await fieldReady();
  assert.deepEqual(await p.locator('.initiative .party.friend').evaluateAll(a=>a.map(el=>el.dataset.key)),['mara','guard','sela']);
  assert.equal(await read('orders.glassfen'),null);
  await p.reload();await fieldReady();

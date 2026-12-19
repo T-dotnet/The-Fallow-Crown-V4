@@ -30,7 +30,7 @@ const skills={
  whiteout:'Freeze a cross around a foe within 4 tiles. Deal 5 to the target, 9 if wet, and 3 to adjacent foes.'
 };
 const gear={
- sceptre:'Storm, Ember, Frost, Sunburst, Tempest, Processional Fire, Whiteout and Pole Star deal 2 extra damage.',
+ sceptre:'Storm, Ember, Frost and offensive magic signatures deal 2 extra damage.',
  briar:'Guarded counters deal 4 extra damage.',
  rime:'Your Storm cannot hurt you. Take 4 less damage from attacks while on ice.',
  quill:'Storm deals 3 extra damage to each foe it hits.',

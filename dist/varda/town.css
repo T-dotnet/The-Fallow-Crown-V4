@@ -1,3 +1,4 @@
+@import url("/shrine/armoury.css");
 /* The brass fittings, embossed leather and standards follow the field book. */
 .arcade{
  --gold:#f1c271;--muted:#dccbb7;--cream:#ffedc7;--ivory:#f3e6d4;--mint:#a2f5d3;--line:#c6994f66;
@@ -48,7 +49,7 @@
  background:linear-gradient(100deg,#431921fa,#0d1d2cfa 52%,#122733fa);border-block:1px solid #e7b967;
 }
 .arcade .mn-head{z-index:2;padding-top:max(var(--gap),env(safe-area-inset-top));border-top:0;box-shadow:0 6px 16px #08050e55}
-.arcade .mn-head nav,.arcade .silver,.arcade .company,.arcade .party,.arcade .heading,.arcade .bank,.arcade .prices,.arcade .bounty,.arcade .inn-tabs,.arcade .meter,.arcade .stats{
+.arcade .mn-head nav,.arcade .silver,.arcade .company,.arcade .party,.arcade .heading,.arcade .bank,.arcade .bounty,.arcade .inn-tabs,.arcade .meter,.arcade .stats{
  display:flex;align-items:center;gap:.62em;
 }
 .arcade .mn-head nav{margin-left:auto}
@@ -144,17 +145,18 @@
 .arcade .trader blockquote{max-width:22em;font:inherit;font-weight:585;font-size:1.28em;color:var(--cream);padding:.48em 0;text-shadow:0 1px 5px #090b11}
 .arcade .hour-frieze{width:11em}
 .arcade .hour-seal{width:2.6em}
-.arcade .stock .heading,.arcade .bio,.arcade .inn-tabs{padding:var(--gap) var(--pad)}
-.arcade .stock .heading{padding-block:calc(var(--gap) * 1.45)}
-.arcade .stock .supply,.arcade .talent,.arcade .gear-option{display:flex;align-items:center;gap:1em;padding:calc(var(--gap) * 1.26) var(--pad);border-top:1px solid var(--line)}
-.arcade .stock .supply{padding-block:calc(var(--gap) * 1.55)}
-.arcade .stock .supply>.sigil,.arcade .talent>.sigil,.arcade .gear-option>.sigil{font-size:2.35em}
+.arcade.market .wallet{display:none}
+.arcade.market .stock .roll{display:flex;flex-direction:column;justify-content:safe center;padding:var(--gap)}
+.arcade.market .provisions{flex:none}
+@media (min-width:1100px) and (min-height:700px){
+ .arcade.market .stock{background:linear-gradient(90deg,#101a2cf5,#0c182ce8),var(--leather)}
+}
+.arcade .bio,.arcade .inn-tabs{padding:var(--gap) var(--pad)}
+.arcade .talent,.arcade .gear-option{display:flex;align-items:center;gap:1em;padding:calc(var(--gap) * 1.26) var(--pad);border-top:1px solid var(--line)}
+.arcade .talent>.sigil,.arcade .gear-option>.sigil{font-size:2.35em}
 .arcade .supply p,.arcade .talent p,.arcade .bio p{margin-top:.23em}
 .arcade .supply small{display:block;margin-top:.45em;color:var(--gold)}
-.arcade .prices,.arcade .supply strong{margin-left:auto}
-.arcade .prices{flex-direction:column;align-items:stretch;gap:.38em}
-.arcade .prices .cut{min-width:7em;padding:.42em .7em;gap:.32em;white-space:nowrap}
-.arcade .prices .sigil{font-size:1em}
+.arcade .supply strong{margin-left:auto}
 .arcade .fine{font-size:.94em;line-height:1.27;color:var(--muted);border-top:1px solid var(--line);padding:var(--gap) var(--pad)}
 
 /* The fitting room remains usable through context loss and on a slow link. */
@@ -252,7 +254,7 @@
  .arcade .candidate b,.arcade .candidate small{font-size:13px}
  .arcade .mn-head{gap:.75em}
  .arcade .mn-head .cut{padding-inline:.75em}
- .arcade :is(.talent,.gear-option,.stock .supply){gap:.75em}
+ .arcade :is(.talent,.gear-option){gap:.75em}
  .arcade .talent>.sigil{font-size:1.9em}
 }
 @media(max-width:880px),(max-height:560px){
@@ -268,8 +270,7 @@
  .arcade .candidate b,.arcade .candidate small{font-size:12px}
  .arcade .talent>.sigil{font-size:1.67em}
  .arcade .cut{padding-inline:.8em}
- .arcade .stock .supply{padding-block:.7em}
- .arcade .stock .heading{padding-block:var(--gap)}
+ .arcade.market .stock .roll{padding:3px}
 }
 @media(max-width:810px){
  .arcade .notices{display:flex;flex-direction:column;max-width:610px}
@@ -296,7 +297,6 @@
  .arcade .candidate b,.arcade .candidate small{font-size:11.5px}
  .arcade .candidate .cameo>.sigil{font-size:1.45em}
  .arcade .kit-slot,.arcade .section{min-height:40px}
- .arcade .prices .cut{min-height:40px}
  .arcade .trader blockquote{font-size:1.02em}
  .arcade .trader .shop-seal{width:23vh}
  .arcade .talent.learn>.sigil{display:none}
@@ -363,7 +363,6 @@
  .arcade .candidate .cameo{max-width:34px}
  .arcade .candidate .cameo>.sigil{font-size:1.45em}
  .arcade .mn-sheet .cut{min-width:0;padding-inline:.72em}
- .arcade .prices .cut{min-width:6.36em}
 }
 @media(max-width:370px),(orientation:portrait) and (max-height:640px){
  .arcade{font-size:14px;--gap:6px}
@@ -552,6 +551,25 @@
 .arcade.town .port:nth-child(n+3){top:80%}
 .arcade.town .port::before{background:linear-gradient(117deg,#7e311d,#561918 76%,#341421)}
 .arcade.town [data-shop=market]::before{background:linear-gradient(117deg,#1a5650,#0e353b 75%,#092434)}
+/* Keep the order visible alongside the district on low screens. The map
+   link can follow the order in the same scroller on very short phones. */
+@media (orientation:landscape) and (max-height:690px){
+ .arcade.market .mn-sheet{grid-template-columns:minmax(0,1fr) min(100%,max(530px,53vw))}
+ .arcade.market .stock .roll{padding:3px}
+ .arcade.market .trader{min-width:0;overflow:hidden}
+}
+@media (orientation:landscape) and (max-width:722px){
+ .arcade.market .trader>*{visibility:hidden}
+}
+@media (orientation:portrait) and (max-width:525px){
+ .arcade.market .mn-sheet{grid-template-rows:clamp(80px,100dvh - 701px,29%) minmax(0,1fr)}
+ .arcade.market .trader .shop-seal{max-height:85%;width:min(25vw,115px)}
+}
+@media (orientation:landscape) and (max-height:366px),(orientation:portrait) and (max-height:746px){
+ .arcade.market .stock{overflow:auto;scrollbar-width:thin;scrollbar-color:#986b3e #0e1e2e}
+ .arcade.market .stock .roll{overflow:visible;flex:none}
+ .arcade.market .stock footer{flex:none}
+}
 .arcade.town [data-shop=jobs]::before{background:linear-gradient(117deg,#203a5a,#102943 81%,#152235)}
 .arcade.town [data-shop=workshop]::before{background:linear-gradient(117deg,#774221,#542816 78%,#351824)}
 .arcade.town .port::after{border:1px solid #edb75f66;clip-path:inherit}

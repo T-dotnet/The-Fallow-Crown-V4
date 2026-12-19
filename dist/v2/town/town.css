@@ -99,19 +99,13 @@ body #notice {top:auto;bottom:var(--B);width:max-content;z-index:10}
 #swap small {display:block;color:var(--gold);font:500 .86em var(--body)}
 #swap .sigil {margin-left:auto}
 
-#folio .exchange {justify-self:end;margin-right:var(--R);width:min(41vw,640px);padding-block:var(--T) var(--B)}
+#folio .exchange {justify-self:end;margin-right:var(--R);width:min(47vw,700px);padding-block:var(--T) var(--B)}
 .exchange>* {flex-shrink:0}
-.ware {padding:clamp(17px,1.65vw,29px)}
-.ware p,.ware em,.store-hint {font-size:clamp(16px,1.23vw,23px)}
-.ware em {display:block;margin-top:4px}
-.ware h3 {font-size:clamp(19px,1.72vw,30px)}
-.ware .cut,.store-tabs .cut {font-size:clamp(17px,1.3vw,22px);min-height:clamp(48px,3.8vw,70px)}
-.ware .cut {min-width:6em}
 .store-hint {background:#0a1924f7}
 .notice-card .cut {min-height:45px}
 .notice-foot a {color:var(--green)}
 @media(max-width:1080px){
- #folio .exchange {width:max(46vw,410px)}
+ #folio .exchange {width:max(49vw,525px)}
  .world-foot .actions .cut {font-size:16px;padding-inline:14px}
  .world-foot .actions {gap:6px}
  #battle {min-width:7em}
@@ -191,14 +185,6 @@ body #notice {top:auto;bottom:var(--B);width:max-content;z-index:10}
  .hire small {grid-column:1/-1;font-size:clamp(13px,3.55vw,19px)}
  .hire .cut {font-size:clamp(15px,4.12vw,21px);padding:5px}
  #folio .exchange {width:min(100vw - var(--L) - var(--R),560px);margin:0;justify-self:center;justify-content:safe flex-end}
- .store-tabs {margin-bottom:7px}
- .ware {gap:10px;padding:clamp(12px,3.3vw,23px)}
- .ware .stock-seal {width:clamp(37px,11vw,60px)}
- .ware .cut,.store-tabs .cut {font-size:clamp(15px,4.1vw,21px);min-height:45px}
- .ware .cut {min-width:5.3em}
- .ware h3 {font-size:clamp(18px,4.8vw,25px)}
- .ware p,.ware em,.store-hint {font-size:clamp(14px,3.95vw,20px)}
- .store-hint {padding:12px 7px}
 }
 @media(max-height:770px) and (orientation:portrait){
  #folio .tavern {gap:8px;padding-top:8px}
@@ -227,9 +213,6 @@ body #notice {top:auto;bottom:var(--B);width:max-content;z-index:10}
  .hire .roster button {min-width:32px}
  .hire .roster :is(img,i) {width:30px;height:30px}
  .expanded .recruit .ribbon .sigil,.expanded .recruit.picked:after {display:none}
- .ware {padding:11px 8px;gap:8px}
- .ware .stock-seal {width:30px}
- .ware h3 {font-size:16px}
 }
 @media(orientation:landscape) and (max-height:570px), (orientation:landscape) and (max-width:740px){
  :root {--T:max(6px,env(safe-area-inset-top));--B:max(7px,env(safe-area-inset-bottom));--gutter:12px}
@@ -269,12 +252,7 @@ body #notice {top:auto;bottom:var(--B);width:max-content;z-index:10}
  .hire small {font-size:13px}
  .hire .roster button {min-height:32px}
  .hire .roster :is(img,i) {width:30px;height:30px}
- #folio .exchange {width:max(49vw,324px)}
- .ware {padding:7px 9px;gap:9px}
- .ware .cut,.store-tabs .cut {font-size:15px;min-height:38px}
- .ware .cut {min-width:5em}
- .ware h3 {font-size:16px}
- .ware p,.ware em,.store-hint {font-size:14px}
+ #folio .exchange {width:min(100vw - var(--L) - var(--R),max(60vw,525px));padding-block:3px}
  .store-hint {padding:8px}
  #swap {padding:12px 17px}
  #swap p {margin:3px 0 7px}
@@ -327,10 +305,6 @@ body #notice {top:auto;bottom:var(--B);width:max-content;z-index:10}
  .notice-foot {font-size:14px}
 }
 @media(orientation:landscape) and (max-height:360px){
- #folio .exchange {width:max(49vw,355px)}
- .ware {padding-block:4px}
- .ware p,.ware em {font-size:13px;margin-top:1px}
- .ware .sup {margin-bottom:1px;letter-spacing:.08em}
  .store-hint {padding-block:5px;font-size:13px}
  .recruit img,.expanded .recruit img {height:55px}
  .contract .deed-title {display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center}

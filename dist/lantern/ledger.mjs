@@ -42,7 +42,7 @@ function row(entry,i,saving){
 const rows=(slots,saving)=>[0,1,2,3].map(i=>row(slots[i],i,saving)).join('');
 function records(ctx){
  const saving=ctx.screen==='save',verb=saving?'Save':'Load',slots=ctx.slots();
- const note=saving?'Each slot keeps your crew, supplies, silver, gems, relics and unfinished battles together.':
+ const note=saving?'Each slot keeps your jobs, JP, gear, crew, supplies, silver, gems, relics and unfinished battles together.':
   slots.some(Boolean)?'Choose a slot to restore the company and its unfinished battles.':'No manual saves yet. Choose Save game from the campaign menu to make one.';
  return '<article class="ll-records"><header>'+back+'<div><p class="ll-label">Acts IV &amp; V · Version '+edition(ctx)+
   '</p><h1>'+verb+' game</h1></div>'+pennant+'</header>'+

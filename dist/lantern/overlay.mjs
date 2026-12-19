@@ -1,6 +1,8 @@
 // Load ./overlay.css after ./hud.css. The caller owns ui.open and routing.
 // Use one modal for the entire battle so a repaint never stacks dialogs.
 import {purseFor} from './economy.mjs';
+import {trainingReward} from './training.mjs';
+import {job} from '../varda/gear.mjs';
 import {details} from './details.mjs';
 import {esc,parts} from './hud-orders.mjs';
 import {glyph} from './hud-signs.mjs';
@@ -19,7 +21,7 @@ const top=(title,sub)=>'<header class="page-heading"><div><small>'+esc(sub)+'</s
 const levels={auto:'Adaptive',high:'Ultra',low:'Low'};
 const settings=[['sound','Sound','sound'],['reduce','Reduce motion','leaf'],['threats','Threats','enemy'],['grid','Grid','targets']];
 const navigation=[['save','Save','sceptre'],['load','Load','reliquary'],['diary','Diary','quill'],
- ['gems','Gems','magic'],['relics','Reliquary','crown'],['village','Village','home'],['atlas','Map','home']];
+ ['jobs','Jobs','jobs'],['gems','Gems','magic'],['relics','Reliquary','crown'],['village','Village','home'],['atlas','Map','home']];
 
 function settingsMarkup(){
  return '<div class="lo-options" role="group" aria-label="Battle settings">'+settings.map(([key,label,icon])=>
@@ -56,14 +58,14 @@ function check(c){
   '<button type="button" data-restart>'+glyph('replay')+'Restart</button></footer>';
 }
 const reward=(icon,label,text)=>'<div class="lo-reward"><i>'+icon+'</i><div><b>'+esc(label)+'</b><p>'+esc(text)+'</p></div></div>';
-function honours(c,profile,first){
+function honours(c,profile,first,points){
  if(!profile.cleared?.includes(c.id))return '<p class="lo-alert">This victory has not been saved.</p>';
  const gem=gems.find(g=>g.district===c.id),gift=prize(c.id);
  const purse=reward(glyph('sceptre'),purseFor(c.id,!first)+' silver','Purse · '+profile.silver+' silver');
  const jewel=gem?reward(gemArt(gem.id),'Gem · '+gem.name,'Fit this '+names[gem.element].toLowerCase()+' gem at the Jeweller.'):'';
  const relic=gift?reward(glyph(gift.mark),'Relic · '+gift.relic,gift.perk)+
   reward(glyph(gift.order),'Summon · '+gift.label,gift.effect):'';
- return '<section class="lo-spoils"><h3>'+(first?'New rewards':'Rewards earned')+'</h3>'+purse+jewel+relic+'</section>';
+ return '<section class="lo-spoils"><h3>'+(first?'New rewards':'Rewards earned')+'</h3>'+points+purse+jewel+relic+'</section>';
 }
 function result(s,c,win,profile,first,rules){
  const heroes=squad(s).length,round=Math.min(s.round,s.limit),next=byId(c.next);
@@ -72,8 +74,11 @@ function result(s,c,win,profile,first,rules){
   c.contract&&heroes?esc(rules.hint(s)):s.round>s.limit?'Time ran out after '+s.limit+' rounds.':'The company fell in round '+round+'.';
  const continuation=c.contract?'Return to '+c.subtitle:next?'Next · '+act(next)+' · '+next.title:'The final scene';
  const ferry=c.id==='seedvault'&&s.evacuated?'Ferries saved · '+s.evacuated+' of 2. Each hero gains '+(3*s.evacuated)+' HP at the dam.':'';
- const content=win?(ferry?'<p class="lo-ferry">'+ferry+'</p>':'')+honours(c,profile,first)+
-  '<p class="lo-next">'+esc(continuation)+'</p>':'<section class="lo-spoils"><h3>'+esc(c.goal)+'</h3><p>'+esc(c.tip)+'</p></section>';
+ const deployed=job(unit(s,'mara')?.loadout?.job||'warden');
+ const label=deployed.name+' · +'+trainingReward(win?'win':'loss')+' JP';
+ const points=reward(glyph('jobs'),label,'Open Jobs to learn skills.');
+ const content=win?(ferry?'<p class="lo-ferry">'+ferry+'</p>':'')+honours(c,profile,first,points)+
+  '<p class="lo-next">'+esc(continuation)+'</p>':'<section class="lo-spoils"><h3>'+esc(c.goal)+'</h3><p>'+esc(c.tip)+'</p>'+points+'</section>';
  const primary=win?route('ending',c.contract?'Finish request':next?'Play ending':'Watch finale','video','class="resolve" data-primary data-ending'):
   '<button type="button" class="resolve" data-primary data-restart>'+glyph('replay')+'Retry</button>';
  return '<div class="page-body"><header class="lo-banner"><small>'+act(c)+' · '+esc(c.title)+'</small><div>'+garland+

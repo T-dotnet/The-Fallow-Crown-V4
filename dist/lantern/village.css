@@ -126,15 +126,16 @@
  border-block:1px solid #d5a156ac;padding:.85em 1em;text-wrap:balance
 }
 .vh-writ strong {font-weight:660;font-size:1.07em}
-.vh-writ p,.vh-good p,.vh-profile p {color:#efdec5}
+.vh-writ p,.vh-profile p {color:#efdec5}
 .vh-reward {display:flex;gap:.62em;align-items:center}
-.vh-good {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.85em;padding:.61em .7em;
- background:linear-gradient(115deg,#1f3545ef,#08151fe8);border:1px solid #d0a8696b;border-radius:6px}
-.vh-good h3 {font-size:1.07em;text-wrap:wrap}
-.vh-good small {color:var(--vh-loam);font-size:.91em}
-.vh-good p {margin-top:.26em;font-size:.96em}
-.vh-trade {display:grid;gap:.3em;width:6.8em}
-.vh-trade small {text-align:center}
+.vh-town .vh-desk.vh-exchange {width:min(48em,calc(100vw - var(--left) - var(--right)))}
+.vh-exchange .vh-counter {flex:none}
+@media(orientation:landscape) and (max-height:345px){
+ .vh-town .vh-exchange .vh-leaf {padding-block:1px}
+ .vh-town .vh-desk.vh-exchange>header {padding-block:0}
+}
+.vh-confirm .vh-piece {width:5.2em;display:block;filter:drop-shadow(0 .2em .3em #040b17)}
+.vh-confirm .vh-piece>svg {width:100%;height:auto;display:block}
 .vh-strength {display:flex;align-items:center;justify-content:space-between;gap:.5em}
 .vh-strength strong {color:var(--vh-mint)}
 .vh-candidates {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.35em}
@@ -235,9 +236,6 @@
  .vh-desk>header>div small {font-size:12px;letter-spacing:.03em}
  .vh-desk h2 {font-size:clamp(16px,4.6vw,21px)}
  .vh-leaf {padding:.58em .4em}
- .vh-good {grid-template-columns:auto minmax(0,1fr);gap:.45em;padding:.55em}
- .vh-good .vh-seal {width:3.15em;height:3.15em}
- .vh-trade {grid-column:1/-1;grid-template-columns:1fr 1fr;align-items:center;gap:.42em;width:100%}
  .vh-profile {gap:.68em}
  .vh-profile .vh-face {width:5.3em;height:5.3em}
  .vh-profile h3 {font-size:1.06em}
@@ -275,9 +273,6 @@
  .vh-desk>header .vh-seal {width:2.6em;height:2.6em}
  .vh-town .vh-desk button {min-height:36px}
  .vh-leaf {padding:.43em .62em;gap:.4em}
- .vh-good {gap:.65em;padding:.35em .64em}
- .vh-good .vh-seal {width:2.85em;height:2.85em}
- .vh-good .vh-trade button {min-height:34px;padding:.26em .61em}
  .vh-town .vh-candidates button {flex-direction:row;font-size:14px;gap:.42em}
  .vh-candidates .vh-face {width:2.7em;height:2.7em}
  .vh-profile {gap:.7em;padding:4px 0}
@@ -312,3 +307,11 @@
  .vh-hire+.vh-suspended {grid-area:4/2;text-align:left}
  .vh-leaf:has(.vh-candidates)>.vh-suspended:first-child {grid-area:5/1/6/3}
 }
+
+/* These shortcuts share a rail so all five village doors stay in place. */
+@media(max-width:765px),(max-height:455px){
+ .vh-town .vh-head nav .vh-cut{flex-direction:column;gap:1px;padding:1px;min-height:41px}
+ .vh-town .vh-head nav .vh-cut span{display:block;font-size:12px;line-height:1}
+ .vh-town .vh-head nav .vh-cut .sigil{height:17px;width:17px}
+}
+.vh-town .vh-head .vh-back{flex-shrink:0}

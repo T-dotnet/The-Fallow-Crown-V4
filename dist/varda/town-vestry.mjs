@@ -1,4 +1,5 @@
-import {arch} from '../shrine/battle-ornaments.mjs';
+import {jobShelf,gearShelf,gearTabs,requirements} from '../shrine/armoury.mjs';
+import {emblem} from '../shrine/treasure.mjs';
 import {supplies} from '../shrine/provisions.mjs';
 import {perkText,skillText,gearText,supplyText,signatureCost} from '../v2/acts/kit.mjs';
 import {jobs,job,skill,skillJob,rank,rankSteps,totalJP,unlocked,allGear,capitalGear,workshopGear,item,available,calls,summons,writ,equip,train} from './gear.mjs';
@@ -6,13 +7,11 @@ import {glyph} from './hud-art.mjs';
 import {materials} from './workshop-ui.mjs';
 import {inlay} from './town-inlay.mjs';
 
-const short={warden:'Warden',cantor:'Cantor',duelist:'Duelist',storm:'Oracle',saint:'Saint',founder:'Bell',regent:'Regent'};
 const signs={riposte:'counter',fireproof:'ember',reservoir:'magic',longlight:'lantern',vault:'jump',
  vengeance:'parry',grounded:'lightning',deepfreeze:'frost',purity:'sun',mercy:'health'};
 const names={jobs:'Jobs',skills:'Skills',gear:'Gear',bag:'Bag',summons:'Summons'};
-const usage=s=>(s.id===writ.id?writ.cost:signatureCost(s.id))+' Focus · '+s.uses+(s.uses===1?' use':' uses');
+const cost=s=>s.id===writ.id?writ.cost:signatureCost(s.id);
 const equipped='<span class="mint">'+glyph('confirm')+'Equipped</span>';
-const requirement=j=>['founder','regent'].includes(j.id)?j.requirement:'Reach '+j.requirement;
 const badge=(icon,title,text,label='')=>'<article class="talent">'+glyph(icon)+'<div><h3>'+title+'</h3>'+
  (label?'<small>'+label+'</small>':'')+'<p>'+text+'</p></div></article>';
 const requirementForCall={
@@ -22,9 +21,11 @@ const requirementForCall={
  veyrahour:'Defeat Veyra in The Last Key.'
 };
 
-export function vestry({press,go,link,commit,open,start=''}){
- const linked=start.startsWith('gear-')?item(start.slice(5)):null;
- let tab=linked?'gear':['gear','bag','summons'].includes(start)?start:'jobs',selection,slot=linked?.slot||'weapon',piece=linked?.id;
+export function vestry({press,go,link,commit,open,start='',fitting}){
+ const titles=fitting?.tabs||names,catalogue=fitting?.gear||allGear;
+ const usage=s=>(fitting?.cost(s)??cost(s))+' Focus · '+s.uses+(s.uses===1?' use':' uses');
+ const linked=start.startsWith('gear-')?catalogue.find(g=>g.id===start.slice(5)):null;
+ let tab=linked?'gear':Object.hasOwn(titles,start)?start:'jobs',selection,slot=linked?.slot||'weapon',piece=linked?.id;
  const outfit=p=>tab==='gear'?{...p,[slot]:piece}:['jobs','skills'].includes(tab)?{...p,job:selection}:p;
  const caption=p=>{
   const q=outfit(p);
@@ -32,27 +33,20 @@ export function vestry({press,go,link,commit,open,start=''}){
   return trial?'Preview · '+trial.name:job(p.job).name+' · Rank '+rank(p);
  };
  const bank=(amount)=>press('guide','',glyph('jp')+amount+' JP'+glyph('info'),'bank','aria-haspopup="dialog" aria-label="'+amount+' job points. Progress guide"');
- const tabs=()=>'<nav class="vestry-tabs" aria-label="Royal Vestry">'+Object.entries(names).map(([id,title])=>
+ const tabs=()=>'<nav class="vestry-tabs" aria-label="'+(fitting?.title||'Royal Vestry')+'">'+Object.entries(titles).map(([id,title])=>
   press('tab',id,title,'section','aria-pressed="'+(tab===id)+'"')).join('')+'</nav>';
+ const api={job,rank,unlocked,perk:perkText,available,totalJP,text:gearText};
  function picker(p){
   if(tab==='bag'||tab==='summons')return '';
-  if(tab==='gear')return '<div class="tabs gear-tabs" role="group" aria-label="Equipment slot">'+
-   ['weapon','shield'].map(key=>press('slot',key,glyph(key==='weapon'?'sword':'guard')+
-   '<span><small>'+(key==='weapon'?'Weapon':'Shield')+'</small><b>'+item(p[key]).name+'</b></span>','kit-slot',
-   'aria-pressed="'+(slot===key)+'"')).join('')+'</div>';
-  return '<div class="gallery professions" role="group" aria-label="Choose a job">'+jobs.map(j=>{
-   const own=j.id===p.job,ready=unlocked(p,j.id),stamp=own?'confirm':ready?'':'lock';
-   const label=j.name+(own?' · Equipped':'')+' · '+(ready?'Rank '+rank(p,j.id):j.requirement);
-   return press('job',j.id,'<span class="cameo">'+glyph('job-'+j.id)+arch+(stamp?'<i>'+glyph(stamp)+'</i>':'')+'</span>'+
-    '<b>'+short[j.id]+'</b>','candidate'+(ready?'':' locked'),'aria-label="'+label+'" title="'+label+'" aria-pressed="'+(j.id===selection)+'"');
-  }).join('')+'</div>';
+  if(tab==='gear')return gearTabs('city',p,slot,item);
+  return jobShelf('city',p,jobs,selection,tab==='skills',api);
  }
  function jobBook(p){
   const j=job(selection),r=rank(p,j.id),xp=p.xp[j.id],base=rankSteps[r-1],next=rankSteps[r];
   const signature=j.skills[0],count=j.skills.filter(s=>p.learned.includes(s.id)).length;
   const note=unlocked(p,j.id)?'<div class="meter"><span>Rank '+r+'</span><progress aria-label="Rank '+r+'" max="'+
    (next?next-base:1)+'" value="'+(next?xp-base:1)+'"></progress><span>'+xp+(next?' / '+next:'')+' XP</span></div>':
-   '<p class="gate">'+glyph('lock')+requirement(j)+'</p>';
+   requirements(p,j,api);
   const header='<div class="bio"><div class="heading"><h2>'+j.name+'</h2>'+bank(p.jp[j.id])+'</div>'+note+'</div>';
   if(tab==='jobs')return header+badge('armor','Job bonus',perkText(j.id)||j.perk)+
    badge(signature.id,signature.name,skillText(signature.id)||signature.description,'Signature · '+usage(signature))+
@@ -72,23 +66,9 @@ export function vestry({press,go,link,commit,open,start=''}){
     '<div><h3>'+s.name+'</h3><small>'+type+note+'</small><p>'+(skillText(s.id)||s.description)+'</p></div>'+control+'</article>';
   }).join('');
  }
- function gearBook(p){
-  const list=allGear.filter(g=>g.slot===slot),ready=list.filter(g=>available(p,g.id)).length;
-  const section=(title,items)=>'<h3 class="band">'+title+'</h3>'+items.map(g=>{
-   const allowed=available(p,g.id);
-   const state=!allowed?glyph('lock')+g.requirement:p[slot]===g.id?glyph('confirm')+'Equipped':'Owned';
-   const icon=workshopGear.includes(g)?inlay(g.id):glyph(g.id);
-   return press('piece',g.id,icon+'<span><b>'+g.name+'</b><span>'+(gearText(g.id)||g.description)+
-    '</span><small>'+state+'</small></span>','gear-option'+(allowed?'':' locked'),'aria-pressed="'+(piece===g.id)+'"');
-  }).join('');
-  const capital=g=>capitalGear.includes(g);
-  return '<div class="heading earned"><span>'+ready+' / '+list.length+' owned · Lifetime</span>'+bank(totalJP(p))+'</div>'+
-   section('The Gilt Hide',list.filter(g=>workshopGear.includes(g)))+
-   section('A Queen for an Hour',list.filter(g=>capital(g)&&!workshopGear.includes(g)))+
-   section('The Flood Ledger',list.filter(g=>!g.drop||g.drop==='bell'))+
-   section('The Price of Bread',list.filter(g=>g.drop&&g.drop!=='bell'&&!capital(g)));
- }
+ function gearBook(p){return gearShelf('city',p,catalogue,slot,piece,true,api)}
  function bag(p){
+  if(fitting)return fitting.bag();
   const fittings=workshopGear.filter(g=>available(p,g.id)).map(g=>
    press('fitting',g.id,inlay(g.id)+'<span><b>'+g.name+'</b><small>'+(p[g.slot]===g.id?'Equipped':'View in Gear')+'</small></span>'+
     glyph('right'),'gear-option mn-fitting','aria-label="View '+g.name+' in Gear"')).join('');
@@ -117,6 +97,7 @@ export function vestry({press,go,link,commit,open,start=''}){
    return press('find',type,glyph(s?signs[s.id]||s.id:type==='active'?'magic':'trait')+
     '<span><small>'+label+'</small><b>'+(s?s.name:'Empty')+'</b></span>','kit-slot',s?'title="Find '+s.name+'"':'disabled');
   }).join('');
+  if(tab==='bag'&&fitting)return fitting.footer(go);
   if(tab==='bag')return go(link('workshop'),glyph('hammer')+'Workshop')+go(link('market'),glyph('trade')+'Visit shop','cut primary');
   if(tab==='summons')return '<span>'+summons(p).length+' / '+calls.length+' unlocked</span>'+go(link('atlas'),glyph('quill')+'Act III map','cut primary');
   const role=tab==='jobs',id=role?selection:piece,owned=role?unlocked(p,id):available(p,id);
@@ -127,20 +108,21 @@ export function vestry({press,go,link,commit,open,start=''}){
   if(owned)return back+press('equip',id,glyph('equip')+(role?'Equip job':'Equip'),'cut apply');
   if(role)return back+arts;
   const g=item(id),need=g.drop?g.requirement:(g.threshold-totalJP(p))+' JP to unlock';
-  if(g.drop==='workshop')return back+go(link('workshop')+'#'+g.id,glyph('hammer')+'The Gilt Hide','cut primary');
+  if(g.drop==='workshop'&&!fitting)return back+go(link('workshop')+'#'+g.id,glyph('hammer')+'The Gilt Hide','cut primary');
   return '<span class="gate">'+glyph('lock')+need+'</span>'+back;
  }
  function render(p){
   selection??=p.job;
+  if(job(selection)?.secret&&!unlocked(p,selection))selection=p.job;
   piece??=p[slot];
   const page=({jobs:jobBook,skills:jobBook,gear:gearBook,bag,summons:spirits})[tab];
-  return tabs()+picker(p)+'<section class="roll" tabindex="0" aria-label="'+names[tab]+' details">'+page(p)+
+  return tabs()+picker(p)+'<section class="roll" tabindex="0" aria-label="'+titles[tab]+' details">'+page(p)+
    '</section><footer class="foot-'+tab+'">'+footer(p)+'</footer>';
  }
  function choose(action,id,p,refresh){
   const chosen=tab==='gear'?'.gear-option[aria-pressed=true]':'.candidate[aria-pressed=true]';
   if(action==='guide')return open('Ranks &amp; training',
-   '<p>Mara earns job points (JP) for her battle job. Victory adds 16 JP and defeat adds 4. Finish the battle to collect them.</p>'+
+   (fitting?.guide||'<p>Mara earns job points (JP) for her battle job. Victory adds 16 JP and defeat adds 4. Finish the battle to collect them.</p>')+
    '<p>Each JP earned adds one XP. Spend the points on skills without losing your rank or the gear it unlocked.</p>'+
    '<ol>'+rankSteps.map((n,i)=>'<li>Rank '+(i+1)+' · '+n+' XP</li>').join('')+'</ol>'+
    '<p>Reach rank 5 and learn all three skills to master a job. Equip one extra signature and one trait. Summons are always available once earned.</p>');
@@ -167,14 +149,14 @@ export function vestry({press,go,link,commit,open,start=''}){
   if(action==='equip'){
    const key=tab==='jobs'?'job':slot;
    const name=tab==='jobs'?job(id).name:item(id).name;
-   return commit(equip(p,key,id),name+' equipped.',chosen);
+   return commit(equip(p,key,id),name+' equipped.',chosen,['equip',key,id]);
   }
   if(action==='learn'||action==='apply'||action==='remove'){
    const s=skill(id);
    const next=action==='learn'?train(p,id):equip(p,s.type,action==='apply'?id:'');
    const note=action==='learn'?'Learned '+s.name+' · −'+s.cost+' JP':s.name+(action==='apply'?' equipped.':' removed.');
    const focus='[data-skill="'+id+'"]'+(s.type==='active'&&selection===p.job?'':' button');
-   return commit(next,note,focus);
+   return commit(next,note,focus,action==='learn'?['train',id]:['equip',s.type,action==='apply'?id:'']);
   }
  }
  const illustration=()=>tab==='gear'&&workshopGear.includes(item(piece))?piece:null;

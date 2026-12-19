@@ -76,21 +76,20 @@ function altar(hero,item,worn){
   '<p>'+item.perk+'</p></div><div class="rq-switch">'+(note?'<p>'+note+'</p>':'')+
   (item.earned?action('equip',icon(same?'left':'confirm')+actionText):'<strong>'+icon('lock')+'Locked</strong>')+'</div></article>';
 }
-function ledger(calls,showJobs){
+function ledger(calls){
  return '<section class="rq-calls"><p>In Acts IV and V, open <b>Arts</b> on any hero’s turn. Each summon can be called once per battle.</p>'+
   '<ol>'+calls.map(o=>'<li class="'+(o.earned?'earned':'locked')+'">'+seal(o)+'<div><h2>'+o.label+'</h2>'+
    '<small>'+icon(o.earned?'confirm':'lock')+(o.earned?'Earned':'Locked')+' · Act '+o.source+'</small>'+
-   '<p>'+o.effect+'</p><strong>'+o.cost+'</strong></div></li>').join('')+'</ol>'+
-  (showJobs?action('jobs',icon('jobs')+'Act III jobs'):'')+'</section>';
+   '<p>'+o.effect+'</p><strong>'+o.cost+'</strong></div></li>').join('')+'</ol></section>';
 }
 
 export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,returnTo}){
  let current=profile,hero='mara',tab='relics';
  const initial=treasury(current).filter(o=>o.relic);
  let selected=relics(current)[hero]||initial.find(o=>o.earned)?.id||initial[0].id;
- const here=byId(id),fromVillage=returnTo==='village';
+ const here=byId(id),back=returnTo==='village'?'Village':returnTo==='jobs'?'Jobs':'Map';
  root.innerHTML='<section class="reliquary" aria-label="The Reliquary" data-edition="'+(Number(edition)===1?1:2)+'">'+workshop('reliquary')+'<div class="rq-body">'+
-  '<header class="rq-head">'+action('map',icon('left')+(fromVillage?'Village':'Map'))+
+  '<header class="rq-head">'+action('map',icon('left')+back)+
    '<div><small'+(suspended?' class="shop-note"':'')+'>'+(suspended?'Changes apply next battle.':here?'Act '+site(id):'Acts IV and V')+'</small><h1>The Reliquary</h1></div>'+action('battle',icon(suspended?'play':'strike')+(suspended?'Resume':returnTo==='battle'?'Return':'Battle'))+'</header>'+
   '<div class="rq-panel"></div><div class="rq-status" role="status" aria-live="polite"></div></div></section>';
  const screen=root.querySelector('.reliquary'),panel=screen.querySelector('.rq-panel'),status=screen.querySelector('.rq-status');
@@ -100,8 +99,9 @@ export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,r
   const before=screen.scrollTop;
   panel.innerHTML='<nav aria-label="Collection">'+action('relics','Relics <small>'+count(list)+'</small>',active(tab==='relics'))+
    action('summons','Summons <small>'+count(calls)+'</small>',active(tab==='summons'))+
-   action('gems','<i>'+gemArt('ice1')+'</i> Gems <small>'+gems+'</small>')+'</nav>'+
-   (tab==='summons'?ledger(calls,!!current.company):
+   action('gems','<i>'+gemArt('ice1')+'</i> Gems <small>'+gems+'</small>')+
+   action('jobs',icon('jobs')+'Jobs')+'</nav>'+
+   (tab==='summons'?ledger(calls):
     '<div class="rq-inventory"><div class="rq-left">'+company(gear,hero)+'<p>Choose a hero and a relic. Each hero carries one.</p>'+
      cabinet(list,selected)+'</div>'+altar(hero,choice,prize(gear[hero]))+'</div>');
   if(focus){
@@ -115,7 +115,7 @@ export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,r
   if(!button||!screen.contains(button))return;
   const {rq,key}=button.dataset;
   status.textContent='';
-  if((rq==='battle'&&returnTo==='battle')||(rq==='map'&&fromVillage)){go('back',id);return}
+  if((rq==='battle'&&returnTo==='battle')||(rq==='map'&&back!=='Map')){go('back',id);return}
   if(['map','battle','gems','jobs'].includes(rq)){go(rq,id);return}
   if(rq==='hero')hero=key;
   if(rq==='relic')selected=key;

@@ -17,6 +17,9 @@ const live=process.env.QA_WEBGL==='1';
   const ready=page=>p.waitForSelector('body[data-page="'+page+'"][data-ready=true]');
   const click=selector=>p.locator(selector).tap();
   const press=(act,val)=>click('[data-act="'+act+'"]'+(val?'[data-val="'+val+'"]':''));
+  const item=id=>click('[data-x-item="'+id+'"]');
+  const order=key=>click('[data-x="'+key+'"]');
+  const confirm=p.locator('[data-x=confirm]');
   const get=key=>p.evaluate(k=>localStorage.getItem(k),key);
   const saved=async()=>JSON.parse(await get('fallow.v2.profile'));
   const go=async(screen,north=false)=>{
@@ -30,12 +33,15 @@ const live=process.env.QA_WEBGL==='1';
   assert.equal(await saved(),null);
   assert.match(await p.locator('#jobs').getAttribute('href'),/battle=ford&back=town/);
   assert.equal(await p.locator('#atlas').getAttribute('href'),'/v2/acts/#ford');
-  assert.equal(await p.locator('#battle').getAttribute('href'),'/v2/acts/battle.html?battle=ford');
+  assert.equal(await p.locator('#battle').getAttribute('href'),'/v2/scene/?battle=ford&when=in');
   await press('visit','market');await ready('market');
-  await press('buy','tonic');
+  await item('tonic');await order('more');
+  assert.equal(await p.locator('[data-x-after]').textContent(),'80');
+  assert.equal(await saved(),null);
+  await order('less');await order('confirm');
   assert.equal((await saved()).silver,90);
   assert.equal((await saved()).bag.tonic,2);
-  await press('mode','sell');await press('sell','tonic');
+  await order('sell');await item('tonic');await order('confirm');
   assert.equal((await saved()).silver,95);
   assert.equal((await saved()).bag.tonic,1);
   await back('town');await press('visit','tavern');await ready('tavern');
@@ -56,11 +62,12 @@ const live=process.env.QA_WEBGL==='1';
   await p.reload();await ready('tavern');
   assert.equal((await saved()).silver,13);
   await back('town');await press('visit','market');await ready('market');
-  assert.ok(await p.locator('[data-act=buy][data-val=salt]').isDisabled());
-  await press('mode','sell');await press('sell','balm');
-  assert.ok(await p.locator('[data-act=sell][data-val=balm]').isDisabled());
+  await item('salt');assert.ok(await confirm.isDisabled());
+  assert.match(await p.locator('[data-x-reason]').textContent(),/Need 1 more silver/);
+  await order('sell');await item('balm');await order('confirm');
+  assert.ok(await confirm.isDisabled());
   assert.equal((await saved()).silver,17);
-  await press('mode','buy');
+  await order('buy');
   await p.evaluate(()=>{
    const set=Storage.prototype.setItem;
    Storage.prototype.setItem=function(key,value){
@@ -68,14 +75,14 @@ const live=process.env.QA_WEBGL==='1';
     return set.call(this,key,value);
    };
   });
-  await press('buy','salt');
-  assert.match(await p.locator('.hint').innerText(),/Could not save/);
+  await item('salt');await order('confirm');
+  assert.match(await p.locator('.xc-note').innerText(),/Could not save/);
   assert.equal((await saved()).silver,17);
-  await p.reload();await ready('market');await press('buy','salt');
+  await p.reload();await ready('market');await item('salt');await order('confirm');
   assert.equal((await saved()).silver,3);
   await back('town');await click('#crossing');await p.waitForURL(/region=2/);await ready('town');
   assert.match(await p.locator('h1').innerText(),/Loafbridge/i);
-  assert.equal(await p.locator('#battle').getAttribute('href'),'/v2/acts/battle.html?battle=ford');
+  assert.equal(await p.locator('#battle').getAttribute('href'),'/v2/scene/?battle=ford&when=in');
   await press('visit','tavern');await ready('tavern');
   assert.equal(await p.locator('.recruit').count(),6);
   assert.ok(await p.locator('[data-act=hire]').isDisabled());
@@ -88,7 +95,7 @@ const live=process.env.QA_WEBGL==='1';
    await p.setViewportSize({width,height});
    for(const screen of ['town','tavern','market','contracts']){
     await go(screen,true);
-    const clipped=await p.evaluate(()=>[...document.querySelectorAll('#folio a,#folio button,.world-head,.hire,.notice-card,.ware')].filter(n=>
+    const clipped=await p.evaluate(()=>[...document.querySelectorAll('#folio a,#folio button,.world-head,.hire,.notice-card,.fc-exchange')].filter(n=>
      n.offsetWidth&&(n.scrollWidth>n.clientWidth+3||n.getBoundingClientRect().right>innerWidth+2||n.getBoundingClientRect().left<-2)
     ).map(n=>n.textContent));
     assert.deepEqual(clipped,[],width+'×'+height+' '+screen);

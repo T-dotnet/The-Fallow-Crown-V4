@@ -1,4 +1,4 @@
-import {pages,entry,mainRoad,afterFilm,firstOfAct} from './journey.mjs';
+import {pages,entry,mainRoad,afterFilm,firstOfAct,preparePath} from './journey.mjs';
 import {byId,chapters} from './story.mjs';
 import {makeLoading} from './loading.mjs';
 import {progress,keyFor,inBattle} from './progress.mjs';
@@ -27,15 +27,15 @@ function stylesheet(file){
  });
 }
 const styles=screen==='map'?['../shrine/ledger',...(edition===2?['../v2/map/map']:[]),'../varda/atlas','atlas']:
- screen==='village'?['village']:battle?['hud','overlay','battle']:film?['cutscene']:screen==='gems'?['gems']:screen==='relics'?['reliquary']:['ledger'];
+ screen==='jobs'?['../varda/town','jobs']:screen==='village'?['village']:battle?['hud','overlay','battle']:film?['cutscene']:screen==='gems'?['gems']:screen==='relics'?['reliquary']:['ledger'];
 let cleanup,navigating=false;
 const bookPromise=Promise.all([import('./book.mjs'),import('../varda/save.mjs'),import('../varda/gear.mjs'),import('../v2/preferences.mjs')]);
-const moduleName=screen==='village'||prelude?screen:battle?'battle':film?'cutscene':screen==='map'?'atlas':screen==='gems'?'gems':screen==='relics'?'reliquary':'ledger';
+const moduleName=screen==='village'||screen==='jobs'||prelude?screen:battle?'battle':film?'cutscene':screen==='map'?'atlas':screen==='gems'?'gems':screen==='relics'?'reliquary':'ledger';
 const [page,[{openBook,formation},{openCampaign},{summons},{battleSettings}]]=await Promise.all([
  import('./'+moduleName+'.mjs'),bookPromise,...styles.map(stylesheet)
 ]);
-const inherited=summons(openCampaign('?v='+version).profile);
-const book=openBook(edition,{inherited,readonly:capture}),prefs=battleSettings(version);
+const training=openCampaign('?v='+version).profile;
+const book=openBook(edition,{inherited:summons(training),training,readonly:capture}),prefs=battleSettings(version);
 function link(screen,battle=id,extra={}){
  const params=new URLSearchParams({v:version,screen,battle});
  for(const [k,value] of Object.entries(extra))if(value)params.set(k,value);
@@ -46,13 +46,16 @@ const road=which=>mainRoad(which,book.profile,heldIds());
 const shelf=key=>shelfUrl(road(key));
 const shelfUrl=which=>edition===1?'/crown.html?screen=chapters&chapter='+which:'/v2/acts/#'+which;
 const varda=page=>'/varda/?v='+version+'&screen='+page+'&battle=lastkey';
+function preparation(to,which=id){
+ return link(to,which,preparePath(screen,to,q));
+}
 function returnUrl(which=id){
  if(back==='chapters')return shelf(which);
  if(back==='battle'&&book.current.battles[which])return link('battle',which);
  if(back==='diary')return link('diary',which);
  if(back==='village')return link('village',road(which));
- if(back==='relics')return link('relics',which,{back:q.get('via')==='village'?'village':''});
- return link('map',road(which));
+ if(back==='relics'||back==='jobs')return preparation(back,which);
+ return link('map',road(which),back==='map'?preparePath(screen,'back',q):{});
 }
 function leave(href,replace=false){
  if(navigating)return;
@@ -72,18 +75,18 @@ function go(to,which=id,options={}){
   if(screen==='ending')book.finish(id);
   return leave(link(...afterFilm(screen,id,book.profile,heldIds())),true);
  }
- if(to==='atlas'||to==='map')return leave(link('map',road(which),{back:battle?'battle':''}));
+ if(to==='atlas'||to==='map'){
+  if(screen==='relics'&&back==='map')return leave(returnUrl(which));
+  return leave(link('map',road(which),{back:battle?'battle':''}));
+ }
  if(to==='battle'||(screen==='village'&&to==='scene')){
   return leave(link(inBattle(book.current.battles[which])?'battle':'scene',which));
  }
  if(to==='prelude')return leave(link('prelude',firstOfAct(which),{back:screen,replay:'1',...options}));
  if(to==='scene'||to==='ending')return leave(link(to,which,battle?{}:{back:screen,replay:'1',...options}));
  if(to==='village')return leave(link(to,road(which)));
- if(to==='jobs'){
-  if(screen==='relics')return leave(varda('jobs'));
-  to='relics';
- }
- if(pages.includes(to))leave(link(to,which,{back:screen,via:screen==='relics'&&back==='village'?'village':''}));
+ if(['jobs','gems','relics'].includes(to))return leave(preparation(to,which));
+ if(pages.includes(to))leave(link(to,which,{back:screen}));
 }
 function ready(){
  if(loading)loading.finish();
@@ -120,6 +123,8 @@ if(battle){
   const field=road(id);
   cleanup=await page.mountVillage(root,{...ctx,id:field,act:chapter.act,update:book.write,back:()=>go('map',field),
    suspended:heldIds().some(k=>byId(k).act===chapter.act)});
+ }else if(screen==='jobs'){
+  cleanup=await page.mountJobs(root,{...ctx,act:chapter.act,heldIds:heldIds(),returnHref:returnUrl(),preparation});
  }else if(screen==='gems'){
   const dialog=page.mountGems(root,{suspended:ctx.suspended,returnTo:ctx.returnTo,loadout:book.profile.gems,cleared:book.profile.cleared,
    onChange:gems=>book.write({...book.profile,gems}),onClose:ctx.back});

@@ -1,3 +1,4 @@
+@import url("/shrine/armoury.css");
 /* Right wing of the character screen. Only this panel intercepts pointers.
    The rest of the stage stays clear so Mara can be turned in the light. */
 .fc-chapel {
@@ -11,8 +12,8 @@
   --cp-mosaic:repeating-linear-gradient(110deg,transparent 0 2px,#e6ac4d36 2px 6px,transparent 6px 7px,#edce9218 7px 10px);
   --cp-navy:linear-gradient(120deg,#1b2c33,#101c26 42%,#16252f);
   position:fixed;right:var(--cp-safe);top:var(--cp-top);bottom:var(--cp-base);margin-block:auto;
-  width:clamp(398px,38vw,500px);height:min(790px,100vh - var(--cp-top) - var(--cp-base));
-  height:min(790px,100dvh - var(--cp-top) - var(--cp-base));
+  width:clamp(398px,38vw,500px);height:min(942px,100vh - var(--cp-top) - var(--cp-base));
+  height:min(942px,100dvh - var(--cp-top) - var(--cp-base));
   display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;box-sizing:border-box;
   isolation:isolate;z-index:10;pointer-events:auto;padding:7px;overscroll-behavior:contain;
   color:#fff0d3;font:500 16px/1.26 'Source Sans 3',system-ui,sans-serif;
@@ -20,6 +21,11 @@
   filter:drop-shadow(0 10px 24px #02070c9e);
 }
 .fc-chapel[hidden] {display:none!important}
+/* This wing stops widening at 500px. Match the seals and gear to the
+   panel type, leaving the full-screen directory free to scale separately. */
+.fc-chapel :is(fc-armoury,.arm-slots) {
+  --scale:clamp(14px,1.11vw,16px);--inset:clamp(8px,1.1vw,16px);
+}
 .fc-chapel *,.fc-chapel *::after,.fc-chapel *::before {box-sizing:border-box}
 .fc-chapel::before,.fc-chapel::after,.cp-action::before,.cp-action::after,.cp-arch::before,.cp-arch::after {
   content:"";position:absolute;inset:0;z-index:-2;clip-path:var(--cp-cut);background:var(--cp-gilt);
@@ -338,19 +344,20 @@
   .cp-job {display:grid;grid-template-columns:minmax(0,1fr);align-content:space-between;min-height:100%}
 }
 @media (orientation:landscape) and (min-height:611px) and (max-height:720px) {
-  .cp-job {--cp-row:clamp(5px,12.5dvh - 75px,12px);padding-bottom:4px}
+  .cp-job {--cp-row:clamp(4px,12.5dvh - 80px,12px);padding-bottom:4px}
   .cp-identity {padding-block:6px}
   .cp-emblems {padding-block:5px}
   .cp-arch {height:50px}
   .cp-help {padding-top:2px}
   .cp-bottom {padding-block:7px}
 }
-@media (orientation:landscape) and (min-height:611px) and (max-height:639px) {
+@media (orientation:landscape) and (min-height:611px) and (max-height:743px) {
   .fc-chapel {--cp-top:max(7px,env(safe-area-inset-top));--cp-base:max(7px,env(safe-area-inset-bottom))}
+  .fc-chapel .arm-rack {--scale:14px}
   .cp-arch {height:45px}
 }
 @media (orientation:landscape) and (min-width:1101px) and (min-height:721px) {
-  .cp-job {--cp-row:clamp(7px,12.5dvh - 83px,15px)}
+  .cp-job {--cp-row:clamp(5px,12.5dvh - 90px,15px)}
 }
 @media (min-width:1101px) and (min-height:721px) and (max-height:830px) {
   .cp-identity {padding-block:10px}
@@ -358,6 +365,11 @@
   .cp-arch {height:60px}
   .cp-help {padding-top:3px}
   .cp-bottom {padding-block:10px}
+}
+/* Above 820px the shared rack expands from two rows to four. */
+@media (orientation:landscape) and (min-width:861px) and (min-height:821px) and (max-height:924px) {
+  .fc-chapel .cp-identity,.fc-chapel .cp-bottom {padding-block:8px}
+  .cp-job {--cp-row:clamp(5px,12.5dvh - 101px,15px)}
 }
 @media (orientation:landscape) and (max-height:435px),(orientation:portrait) and (max-height:725px) {
   .cp-scrollmark {right:5px}
