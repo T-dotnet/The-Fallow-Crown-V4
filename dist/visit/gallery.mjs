@@ -8,6 +8,7 @@ const painting=(title,poster,kind='Illustration')=>({title,poster,kind});
 const concept=(title,id)=>painting(title,'screens/'+id+'.jpg','Concept art');
 const trailer=film('Homecoming','homecoming');
 trailer.kind='Story and gameplay';
+if(location.hostname.endsWith('.chatgpt.site'))trailer.video='https://fallow-crown-cinema.lagpostadi.chatgpt.site/homecoming.mp4';
 const scene=id=>({...films.find(f=>f.id===id),kind:'Cutscene'});
 const gallery=[
  film('Glassfen','combat','glassfen',false),
