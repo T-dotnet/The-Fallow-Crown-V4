@@ -128,8 +128,8 @@ export function createGrid(art){
   }
   path.commit(j);
  }
- // Intersect every projected cell at its real height, then resolve overlaps
- // front to back. Screen-space circles are only a fallback for tiny hit areas.
+ // Intersect every projected cell at its real height. Two legal terraces
+ // may overlap, so a press on a tile's centre must beat the nearer edge.
  function pick(vm,x,y,view,strict=false,giant=null){
   const {s,choices={}}=vm;
   const tiles=[];
@@ -139,8 +139,9 @@ export function createGrid(art){
    const [px,py0,depth]=art.project([a.x,py(s,a.id),a.z]);
    const dx=(x-px)/size,dz=(y-py0)/(size*pitch);
    const d=Math.max(Math.abs(dx*cy+dz*sy),Math.abs(-dx*sy+dz*cy));
-   if(d<=.51||!strict&&choices[a.id]&&Math.hypot(x-px,y-py0)<18)
-    tiles.push({id:a.id,depth,d,at:d<=.515});
+   if(d>.51&&(strict||!choices[a.id]))continue;
+   const gap=Math.hypot(x-px,y-py0);
+   if(d<=.51||gap<18)tiles.push({id:a.id,depth,d,gap,at:d<=.515});
   }
   tiles.sort((a,b)=>Number(b.at)-Number(a.at)||(a.at?a.depth-b.depth:a.d-b.d));
   const units=[];
@@ -151,19 +152,25 @@ export function createGrid(art){
     for(const q of points){
      const [px,py0,depth]=art.project(q);
      const d=Math.hypot(x-px,y-py0);
-     if(d<Math.max(strict?12:19,size*(u.id==='halo'?.824:.739)))units.push({...u,depth,part:u.id});
+     if(d<Math.max(strict?12:19,size*(u.id==='halo'?.824:.739)))units.push({...u,depth,gap:d,part:u.id});
     }
     continue;
    }
    const p=point(u.at);p[1]=floorAt(s,u.at)+(u.id==='thorn'?.55:.75);
    const [px,py0,z]=art.project(p);
-   if(Math.abs(x-px)<Math.max(14,size*.33)&&Math.abs(y-py0)<Math.max(16,size*.55*cos(view.pitch)))units.push({...u,depth:z});
+   if(Math.abs(x-px)<Math.max(14,size*.33)&&Math.abs(y-py0)<Math.max(16,size*.55*cos(view.pitch)))units.push({...u,depth:z,gap:Math.hypot(x-px,y-py0)});
   }
-  units.sort((a,b)=>a.depth-b.depth);
-  const direct=tiles.find(t=>t.at&&choices[t.id]);
-  if(units[0]&&choices[units[0].at])return {id:units[0].at,part:units[0].part};
+  // Keep the large body and boss-part hit areas, but give precise taps
+  // near a character or lit tile centre priority over a neighbour's padding.
+  const radius=size*.25;
+  units.sort((a,b)=>Math.min(a.gap,radius)-Math.min(b.gap,radius)||a.depth-b.depth);
+  const unit=units[0];
+  let direct;
+  for(const p of tiles)if(p.at&&choices[p.id]&&(!direct||p.gap<direct.gap))direct=p;
+  if(unit&&choices[unit.at]&&(!direct||direct.id===unit.at||direct.d>.25||unit.gap<=direct.gap))
+   return {id:unit.at,part:unit.part};
   if(direct)return direct;
-  if(units[0])return {id:units[0].at,actor:units[0].id,part:units[0].part};
+  if(unit)return {id:unit.at,actor:unit.id,part:unit.part};
   return tiles.find(t=>choices[t.id])||tiles[0]||null;
  }
  return {update,pick};

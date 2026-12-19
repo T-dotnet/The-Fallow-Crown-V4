@@ -11,9 +11,9 @@ import {createHUD,partIcon} from './hud.mjs';
 import {createChambers} from './chambers.mjs';
 import {createAudio} from './audio.mjs';
 import {icon} from './icons.mjs';
-import {resetView,headings,direction,people,timeFor,axes,walk,casting} from './director.mjs';
+import {resetView,headings,direction,people,timeFor,axes,walk,casting,floorAt,tide} from './director.mjs';
 import {cell,field,goal,point,bell,road,mapId,thresher,winter} from './board.mjs';
-import {clamp,sin,cos,smooth,shift,add,mul,PI} from './forge.mjs';
+import {clamp,sin,cos,smooth,shift,add,mul,PI,dot,sub} from './forge.mjs';
 import {start,restore,configure,weather,targets,preview,issue,describe,foeAt,threat,sealed,objective,objectiveTiles,actionLabel} from './encounter.mjs';
 
 const $=s=>document.querySelector(s);
@@ -110,6 +110,20 @@ export async function mount(){
   forgetSelection();vm.mode=key;calculate();
   if(key.startsWith('use-')||key==='art-guard'||['parry','counter','dodge','beacon','lantern','sanctuary','rally','tempest','vesna'].includes(key))select(vm.s.at);
  }
+ // The target list and cycling arrows can reach tiles outside a zoomed
+ // view. Use the current command's camera, even before its first draw.
+ function revealTarget(id){
+  const {cam,insets,s}=vm;
+  if(cam.zoom<=1&&cam.pan.every(v=>v===0))return;
+  const view=stage.tacticalView(vm),{right,up}=axes(view.yaw,view.pitch);
+  const target=point(id);
+  target[1]=Math.max(floorAt(s,id),tide(s))+.046;
+  const delta=sub(target,view.look),scale=innerWidth/view.span;
+  const x=innerWidth*.5+dot(right,delta)*scale,y=innerHeight*.5-dot(up,delta)*scale;
+  if(Math.min(x-insets.left,innerWidth-insets.right-x,y-insets.top,innerHeight-insets.bottom-y)<3){
+   cam.zoom=Math.min(1,cam.zoom);cam.pan=[0,0,0];
+  }
+ }
  function select(id){
   if(vm.selected===id&&vm.review)return act(vm.mode,id);
   if(!vm.choices[id]){
@@ -121,7 +135,8 @@ export async function mount(){
    if(vm.review){forgetSelection();return refresh()}
    return note((vm.mode?'Out of reach · ':'')+id+' · '+describe(vm.s,id));
   }
-  vm.review=preview(vm.s,vm.mode,id);vm.selected=id;vm.status='';hud.close();refresh();
+  vm.review=preview(vm.s,vm.mode,id);vm.selected=id;vm.status='';
+  revealTarget(id);hud.close();refresh();
  }
  function part(id){
   const u=vm.s.foes.find(v=>v.id===id);
@@ -321,11 +336,7 @@ export async function mount(){
    case 'cycle':{
     if(!vm.review)return;
     const id=previewStep(vm.choices,vm.selected,value==='prev'?-1:1,point,stage.art.project);
-    if(id&&id!==vm.selected){
-     select(id);
-     const [x,y]=stage.art.project(point(id));
-     if(x<vm.insets.left+17||x>innerWidth-vm.insets.right-17||y<vm.insets.top+12||y>innerHeight-vm.insets.bottom-14)camera('reset');
-    }
+    if(id&&id!==vm.selected)select(id);
     return;
    }
    case 'confirm':if(vm.review){audio.play('confirm');act(vm.mode,vm.selected)}return;
@@ -388,7 +399,8 @@ export async function mount(){
  });
  window.addEventListener('pointerdown',()=>{if(vm.sound)audio.unlock()},{passive:true});
  window.addEventListener('keydown',e=>{
-  if(dialog.isOpen())return;
+  // Leave browser zoom, history and platform shortcuts to the browser.
+  if(dialog.isOpen()||e.ctrlKey||e.altKey||e.metaKey)return;
   if(vm.chapel){if(e.key==='Escape')send('leave');return}
   if(e.key==='Escape'&&vm.s.result){if(card.hidden)send('after');else send('result');return}
   if(e.key==='Escape'){e.preventDefault();return vm.busy?skip():send('cancel')}
@@ -396,7 +408,6 @@ export async function mount(){
   if(e.key==='Enter'&&vm.review&&e.target.tagName!=='BUTTON'){e.preventDefault();return send('confirm')}
   const cameraKey={ArrowLeft:'left',ArrowRight:'right',q:'left',e:'right','+':'in','=':'in','-':'out','0':'reset'}[e.key];
   if(cameraKey){e.preventDefault();return camera(cameraKey)}
-  if(e.ctrlKey||e.altKey||e.metaKey)return;
   if(e.key.toLowerCase()==='j'&&e.shiftKey)return send('jobs');
   const action={m:'move',j:'jump',s:'strike',b:'bash',l:'lightning',f:'frost',r:'ember',p:'parry',d:'dodge',c:'counter'}[e.key];
   if(action)choose(action);
@@ -503,6 +514,7 @@ export async function mount(){
  });
  canvas.addEventListener('contextmenu',e=>e.preventDefault());
  canvas.addEventListener('wheel',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
   e.preventDefault();
   const at={x:e.clientX,y:e.clientY};
   if(!vm.busy)zoomGesture(at,at,Math.exp(-clamp(e.deltaY,-260,260)*.00186));
