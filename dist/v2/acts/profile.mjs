@@ -9,6 +9,23 @@ export const prefix='fallow.v2.';
 export const battleIds=[...chapters.map(c=>c.id),...winterChapters];
 export const initialParty=['archer','mage'];
 export const parse=raw=>{try{return JSON.parse(raw)}catch{return null}};
+export const validOrders=list=>Array.isArray(list)&&list.length>0&&list.length<=1024&&list.every(a=>
+ Array.isArray(a)&&typeof a[0]==='string'&&(a[1]==null||typeof a[1]==='string'));
+
+// V2 and both Varda editions save a formation before an order is final.
+// A pick or a fully reversed move still gets the opening on the road.
+// Keep the original journal for deployment, explicit Load and Continue.
+export function inProgress(orders){
+ if(!validOrders(orders))return false;
+ let moved=false;
+ for(const [order] of orders){
+  if(order==='select')continue;
+  if(order==='undo'&&moved)moved=false;
+  else if(!moved&&(order==='move'||order==='jump'))moved=true;
+  else return true;
+ }
+ return moved;
+}
 export function stored(key,memory){
  try{return (memory||globalThis.localStorage).getItem(prefix+key)}catch{return null}
 }
@@ -70,10 +87,9 @@ export function travel(selected,origin){
  const list=parse(stored('orders.'+id));
  // A fresh entry or replay starts with the opening. Keep the direct field
  // URL for an explicit Back action, even before the first order is saved.
- const pending=Array.isArray(list)&&list.length>0&&list.length<=1024&&list.every(order=>
-  Array.isArray(order)&&typeof order[0]==='string'&&(order[1]==null||typeof order[1]==='string'));
+ const pending=inProgress(list),deployed=pending||validOrders(list);
  const launch=pending?battle:'/v2/scene/?battle='+id+'&when=in';
- return {id,north,town,jobs,atlas,map,menu,battle,pending,launch,
+ return {id,north,town,jobs,atlas,map,menu,battle,pending,deployed,launch,
   market:town+'&screen=market',tavern:town+'&screen=tavern',contracts:'/v2/acts/#honey',
   otherTown:stop('town',townBack,!north),back:{menu,atlas,map,battle,town,jobs}[source]};
 }

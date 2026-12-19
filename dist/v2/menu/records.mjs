@@ -2,13 +2,11 @@
 // replay older slots without a formation using their original rules.
 import {chapters} from '../../shrine/chronicle.mjs';
 import {winterRoute,contracts} from '../../shrine/winter-story.mjs';
-import {normalizeCompany,initialParty,parse,prefix} from '../acts/profile.mjs';
+import {normalizeCompany,initialParty,parse,prefix,validOrders} from '../acts/profile.mjs';
 import {writeCampaign} from '../acts/progress.mjs';
 const story=[...chapters,...winterRoute],all=[...story,...contracts];
 const ids=new Set(all.map(c=>c.id));
 const object=value=>value&&typeof value==='object'&&!Array.isArray(value);
-const valid=list=>Array.isArray(list)&&list.length>0&&list.length<=1024&&list.every(a=>
- Array.isArray(a)&&typeof a[0]==='string'&&(a[1]==null||typeof a[1]==='string'));
 export const keys=['profile','victories','last',...all.flatMap(c=>['orders.'+c.id,'formation.'+c.id])];
 export function snapshot(store){
  const get=k=>{try{return (store||globalThis.localStorage).getItem(prefix+k)}catch{return null}};
@@ -17,7 +15,7 @@ export function snapshot(store){
  if(object(profile))data.profile=normalizeCompany(profile,data.victories);
  for(const c of all){
   const key='orders.'+c.id,formation='formation.'+c.id,list=parse(get(key));
-  if(!valid(list))continue;
+  if(!validOrders(list))continue;
   data[key]=list;
   const original=parse(get(formation));
   if(object(original))data[formation]=normalizeCompany(original,original.cleared||data.victories);
@@ -30,7 +28,7 @@ export function describe(data){
  if(!data||!Array.isArray(data.victories)||data.victories.some(id=>!ids.has(id)))return null;
  if(data.profile!=null&&!object(data.profile))return null;
  const pending=all.filter(c=>data['orders.'+c.id]);
- if(pending.some(c=>!valid(data['orders.'+c.id])))return null;
+ if(pending.some(c=>!validOrders(data['orders.'+c.id])))return null;
  const recent=pending.find(c=>c.id===data.last)||pending[0];
  const wins=data.victories.length;
  if(!wins&&!recent&&!data.profile)return null;

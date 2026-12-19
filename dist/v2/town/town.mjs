@@ -60,7 +60,7 @@ function village(){
   '<div class="actions">'+villageLink('tavern',icon(sign)+'Recruit')+villageLink('market',icon('trade')+'Trade')+
   '<a id="atlas" class="cut" href="'+route.atlas+'">'+icon('quill')+'Chapters</a>'+
   '<a id="battle" class="cut primary" href="'+route.launch+'">'+icon('play')+'<span>'+(route.pending?'Resume':profile.cleared.includes(route.id)?'Replay':'Battle')+'<small>'+nextBattle().title+'</small></span></a></div>'+
-  (route.pending?'<p class="pending">'+pending+'</p>':'')+'</footer>';
+  (route.deployed?'<p class="pending">'+pending+'</p>':'')+'</footer>';
 }
 
 function company(){
@@ -101,7 +101,7 @@ function tavern(){
   '<div class="hire"><div>'+roster()+'<span>'+profile.party.length+' / 2</span></div>'+
   '<button class="cut primary" data-act="'+action+'" data-val="'+c.id+'"'+(short?' disabled':'')+'>'+icon(active?'undo':action==='swap'?'reset':'confirm')+label+'</button>'+
   '<small class="hint" role="status">'+hint+'</small></div></section>'+
-  (route.pending?'<p class="pending">'+pending+'</p>':'')+'</div>';
+  (route.deployed?'<p class="pending">'+pending+'</p>':'')+'</div>';
 }
 
 function market(){
@@ -121,7 +121,7 @@ function market(){
  return '<div class="exchange"><div class="store-tabs" role="group" aria-label="Trade direction">'+tabs+'</div>'+
   '<section class="wares" aria-label="Provisions">'+stock+'</section>'+
   '<div class="store-hint hint" role="status">Mara can use one supply per round.</div>'+
-  (route.pending?'<p class="pending">Restart this battle to use newly bought supplies.</p>':'')+'</div>';
+  (route.deployed?'<p class="pending">Restart this battle to use newly bought supplies.</p>':'')+'</div>';
 }
 
 function commissions(){

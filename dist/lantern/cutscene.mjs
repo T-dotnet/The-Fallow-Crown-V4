@@ -133,6 +133,10 @@ async function company(world,b,plan){
   const beat=reduce?0:Math.sin(Math.PI*p);
   if(pair){
    pair.tick(t,reduce,false,0);
+   // The working grip is shared with the quarry strike. Settle the
+   // shaft outwards around the grip so the iron clears his eyeline.
+   pair.mallet.rotation.z=-.98-beat*.053;
+   pair.mallet.rotation.x=.66+.07*beat;
    const head=pair.petar.getObjectByName('Petar · stonecutter');
    if(head&&shot.speaker==='Petar')head.rotation.x+=beat*(.072*Math.sin(t*4.1)-.063);
   }

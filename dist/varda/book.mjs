@@ -15,7 +15,7 @@ const nextChapter=ctx=>story.find(c=>!won(ctx,c))||story.at(-1);
 // The diary follows the road. A practice link may open a later battlefield
 // without making every intervening scene available for replay.
 function locked(ctx,c){
- if(won(ctx,c)||pending(ctx,c))return false;
+ if(won(ctx,c)||ctx.deployed.includes(c.id))return false;
  if(c.contract)return !ctx.wins.includes(c.requires);
  return (ctx.screen==='diary'||ctx.back==='diary')&&nextChapter(ctx)!==c;
 }

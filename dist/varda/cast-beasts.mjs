@@ -1,10 +1,12 @@
 // The four-leg solver owns the shoulder, jaw, tail and all four hooves.
 // These profiles are cut on those pivots so the original charge still lands.
 import {Forge,PI,TAU,sin,cos,zero,shift,tint,lerp,gold,gilt,brass,METAL,
- ENAMEL,FUR,HORN,STEEL,GLOW,LEATHER,BROCADE} from '../shrine/forge.mjs';
-import {direct,remake,drop,line,sides,bezel} from '../v2/glassfen/foes-craft.mjs';
+ ENAMEL,FUR,HORN,STEEL,LEATHER,BROCADE} from '../shrine/forge.mjs';
+import {direct,remake,line,sides,bezel} from '../v2/glassfen/foes-craft.mjs';
 import {wire} from './cast-regalia.mjs';
 import {prism} from './cast-helms.mjs';
+import {animalFace,faceEyes,faceJaw,eyeHeight} from './cast-muzzles.mjs';
+import {chamfron} from './cast-chamfron.mjs';
 
 const dark='211826',bone='ffecc4';
 const coats={
@@ -21,9 +23,13 @@ const coats={
 };
 
 function spiral(m,s,hydraulic){
- const p=t=>[s*(.136+.177*sin(t*2.19)),.119+(.198-.127*t)*sin(t*5.86),
-  .043+(.181-.077*t)*cos(t*5.86)];
+ const p=t=>[s*(.143+.177*sin(t*2.19)),.148+(.198-.127*t)*sin(t*5.86),
+  .018+(.181-.077*t)*cos(t*5.86)-.048*Math.max(0,1-4*t)**2];
  const radius=t=>.064*(1-t)+.004;
+ // The open end of each spiral fits into a chased socket on the skull.
+ const bed=[.116*s,.127,.093];
+ m.tube([bed,p(0),p(.061)],[.079,.074,.061],hydraulic?brass:'70401d',METAL,10);
+ m.rod(p(0),p(.022),.077,.075,gold,METAL,10,false);
  m.tube(line(21,p),line(21,radius),hydraulic?'ce7d37':bone,hydraulic?METAL:HORN,8);
  for(let i=1;i<16;i++){
   const t=i/19,r=radius(t)+.004;
@@ -56,49 +62,44 @@ function mane(m,wolf){
  }
 }
 function skull(m,id,colors,coat,ram){
- const [field,shade,trim]=colors,[fur,chin,width,nose]=coat;
+ const [field,shade,trim]=colors,[fur,chin]=coat;
  const lion=id==='feast',wolf=id==='glass',saluki=id==='courier',heavy=id==='cistern';
- const material=lion?'bb7022':fur;
- m.oval([0,.033,.065],[.17*width,.179,.208],material,FUR,16,8,.67);
- m.oval([0,-.031,nose-.111],[.108*width,.079,.128],chin,FUR,13,6,.73);
- m.oval([0,-.014,nose+.014],[.069*width,.041,.033],dark,LEATHER,9,5,.57);
+ animalFace(m,id,colors,coat,ram);
  if(lion||wolf)mane(m,wolf);
  for(const s of sides){
   const P=(x,y,z)=>[s*x,y,z];
   if(ram)spiral(m,s,heavy);
   else if(saluki||id==='hospice'){
    // Feathered, pendant ears, tied at the root on the messenger dogs.
-   for(let i=-1;i<3;i++){
-    const a=P(.117,.144,.079),b=P(.187,.083,.03*i);
-    const c=P(.214,-.034,.018*i-.048),d=P(.174,-.16+.023*i,-.128);
-    wire(m,[a,b,c,d],[.028,.036,.031,.002],i===2?chin:saluki?'774319':shade,FUR,6);
+   const ear=saluki?'7e391a':shade;
+   for(let i=-2;i<3;i++){
+    const a=P(.119,.135,.081),b=P(.185,.119,.076+.013*i);
+    const c=P(.226,.063,.036+.017*i),d=P(.237,-.048,-.048+.023*i);
+    const e=P(.2,-.171+.019*i,-.158+.015*i);
+    wire(m,[a,b,c,d,e],[.036,.035,.024,.029,.001],tint(ear,1+.109*i),FUR,6);
+    if(i%2===0)wire(m,[P(.238,.055,c[2]),shift(d,.028*s),e],[.002,.005,.0001],chin,FUR,4);
    }
-   m.rod(P(.153,.102,.033),P(.169,.079,.027),.062,.066,saluki?gold:shade,METAL,9);
+   const mount=P(.201,.096,.064);
+   m.rod(mount,shift(mount,.016*s,-.02,-.011),.059,.059,gold,METAL,9);
+   m.rod(shift(mount,.009*s,-.013,-.006),shift(mount,.013*s,-.017,-.009),.06,.06,field,ENAMEL,9,false);
   }else if(lion){
    m.oval(P(.154,.184,.04),[.079,.081,.051],gold,FUR,9,5);
    m.oval(P(.157,.185,.079),[.043,.052,.024],'6f2417',FUR,9,4);
   }else{
    const peak=wolf?P(.221,.353,-.057):id==='witness'?P(.251,.161,-.156):
     id==='toll'?P(.15,.289,-.03):P(.204,.251,-.146);
-   const ear=[P(.056,.124,.078),peak,P(.176,.062,.025)];
-   m.fan(ear,fur,FUR,P(.141,.147,-.041));
-   bezel(m,ear,P(.146,.166,.054),shade,chin);
-   wire(m,ear,[.014,.004,.013],fur,FUR);
+   // A curled outer ear, with a pale inner ridge and a dark return.
+   // Both sides converge at the tapered peak without reversing a tube.
+   const root=P(.056,.124,.078),base=P(.176,.062,.025);
+   const ear=[root,shift(lerp(root,peak,.478),-.027*s,.034,.018),peak,
+    shift(lerp(base,peak,.638),.019*s,.006,.028),base];
+   const middle=shift(lerp(lerp(root,base,.51),peak,.307),.019*s,0,.028);
+   const ring=(k,z)=>ear.map(p=>shift(lerp(p,middle,k),0,0,z));
+   m.fan(ear,fur,FUR,shift(middle,-.021*s,0,-.086));
+   m.join(ear,ring(.152,.014),i=>i<2?chin:fur,FUR);
+   m.join(ring(.152,.014),ring(.311,.006),i=>i<2?fur:chin,FUR);
+   m.fan(ring(.311,.006),shade,FUR,shift(middle,0,0,-.006));
   }
-  const ridge=[P(.031,.115,.244),P(.109*width,.109,.199),P(.172*width,.061,.085)];
-  wire(m,ridge,[.015,.017,.012],gold);
-  wire(m,[P(.039,.013,nose-.026),P(.088*width,.046,.214),P(.102*width,.116,.125)],
-   .011,shade,LEATHER);
-  // Recessed nostrils and the two sides of the chased cheek strap. Keep
-  // the orbit clear of the independently animated eyes and lower jaw.
-  const nostril=P(.033,-.009,nose+.042);
-  m.oval(nostril,[.014,.012,.005],'100d19',LEATHER,6,3);
-  wire(m,[P(.018,.001,nose+.045),P(.033,.009,nose+.041),P(.046,.003,nose+.038)],
-   [.001,.004,.002],chin,FUR,4);
-  const Q=(u,v,h=0)=>P((.156-v*.013+h)*width,.034+u*.05,.165+v*.027+h*.52);
-  bezel(m,[Q(1,0),Q(0,1),Q(-1,0),Q(0,-1)],Q(0,0,.014),field,gilt);
-  wire(m,[P(.16*width,.086,.142),Q(.6,0),Q(-.9,0),P(.134*width,-.061,.124)],
-   [.006,.004,.007,.009],gold,METAL,4);
   if(id==='toll'||id==='witness'){
    // A stamped brass witness or a weighted scale at the temple.
    const p=P(.17,.034,.11);
@@ -107,20 +108,11 @@ function skull(m,id,colors,coat,ram){
   }
   if(wolf)prism(m,P(.071,.124,.071),P(.123,.306,.066),.042,trim);
  }
- // All charges share the same gilded striking point on the brow.
- const tip=[0,.383,-.009],w=heavy?.13:saluki?.063:.102;
- const q=[[-w,.124,.114],[0,.105,.262],[w,.124,.114],[0,.179,-.043]];
- bezel(m,q,[0,.247,.132],field,gilt);
- const r=heavy?.072:lion?.051:.039;
- wire(m,[[0,.139,.201],[0,.223,.122],tip],[r,.86*r,.004],gilt,METAL,7);
- if(heavy){
-  m.rod([0,.327,.03],tip,.061,.05,brass,METAL,10);
-  m.rod([0,.37,0],tip,.064,.066,gilt,METAL,10);
- }else if(id==='dye'){
+ chamfron(m,id,colors,ram);
+ if(id==='dye'){
   for(const s of sides)wire(m,[[s*.037,.174,.13],[s*.105,.257,.048],[s*.079,.336,-.021]],
    [.014,.032,.002],trim,ENAMEL,6);
  }
- drop(m,[0,.154,.244],.031,.042,trim);
 }
 function harness(m,id,colors,coat,pack){
  const [field,shade,trim]=colors,[fur,,width,,plates]=coat;
@@ -263,20 +255,11 @@ function legs(a,id,[field,shade,trim],[fur,chin,width],ram){
 export function beast(a,id,colors,pack){
  if(id==='lastkey')id='toll';
  const coat=coats[id],ram=id==='cistern'||id==='salvage';
- const [,chin,width,nose]=coat;
  legs(a,id,colors,coat,ram);
  remake(direct(a.neck),m=>skull(m,id,colors,coat,ram));
- remake(a.eyes,m=>{
-  for(const s of sides){
-   const p=[.102*width*s,.044,.212];
-   m.oval(p,[.03,.021,.023],dark,FUR,8,5);
-   m.oval(shift(p,.006*s,0,.013),[.016,.011,.017],colors[2],GLOW,7,4);
-  }
- });
- remake(direct(a.jaw),m=>{
-  m.oval([0,.01,nose*.374],[.095*width,.042,nose*.392],chin,FUR,11,5);
-  for(const s of sides)m.rod([s*.072*width,.022,nose*.527],[s*.082*width,.074,nose*.619],.016,0,bone,HORN);
- });
+ a.eyes.position.y=eyeHeight;
+ remake(a.eyes,m=>faceEyes(m,id,colors,coat));
+ remake(direct(a.jaw),m=>faceJaw(m,coat,ram));
  remake(direct(a.body),m=>harness(m,id,colors,coat,pack));
  remake(direct(a.tail),m=>train(m,id,coat));
  a.neck.name=ram?'Toll ram · spiral horns':'Crown hound · gold muzzle';

@@ -1,3 +1,4 @@
+@import url('./shop.css');
 /* Lacquer, punched brass and a cabochon in the centre of a gilt sun. */
 dialog.gem-bench{
  --gb-gold:#ffda8d;--gb-line:#dba55287;--gb-milk:#fff3d5;
@@ -6,9 +7,7 @@ dialog.gem-bench{
  --gb-font:Cinzel,Georgia,serif;
  inset:0;position:fixed;box-sizing:border-box;height:100%;height:100dvh;width:100%;max-width:none;max-height:none;
  border:0;margin:0;overflow:auto;overscroll-behavior:contain;
- padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
- background:radial-gradient(ellipse at 45% -20%,#ad672a96,transparent 64%),
-  repeating-linear-gradient(135deg,#fdca8306 0 1px,transparent 1px 4px),linear-gradient(106deg,#261222,#34151c 38%,#0d1d28 85%);
+ padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right));
  font:550 clamp(16px,1.45vw,32px)/1.2 Source,system-ui,sans-serif;color:var(--gb-milk);
 }
 .gem-bench[open]{display:grid;align-items:safe center}
@@ -41,7 +40,7 @@ dialog.gem-bench{
 }
 .gb-heading{grid-template-columns:1fr auto;align-items:center;position:relative;padding-bottom:calc(var(--gb-gap)*.66);border-bottom:1px solid var(--gb-line)}
 .gb-heading::after{position:absolute;content:"";left:50%;width:10px;height:10px;bottom:-5.5px;background:#fcd480;transform:rotate(45deg);box-shadow:inset 3px 3px #997038}
-.gem-bench .gb-heading button{width:6em}
+.gem-bench .gb-heading button{width:min(6em,32vw)}
 .gb-kit{grid-template-rows:auto auto 1fr}
 .gb-heroes,.gb-slots,.gb-tray{gap:calc(var(--gb-gap)*.65)}
 .gb-heroes{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -94,7 +93,7 @@ dialog.gem-bench{
  .gb-sun{width:5.2em}
  .gb-sun i{display:none}
 }
-@media(max-height:660px){
+@media(max-height:660px),(max-width:519px) and (max-height:745px){
  dialog.gem-bench{font-size:15px;--gb-gap:5px}
  .gb-tray i{width:2em}
  .gb-sun{width:4em}
@@ -105,7 +104,7 @@ dialog.gem-bench{
  .gb-show p,.gb-note{font-size:.95em}
 }
 @media(max-height:405px) and (orientation:landscape){
- dialog.gem-bench{padding-block:4px;--gb-gap:4px}
+ dialog.gem-bench{--gb-gap:4px}
  .gem-bench .gb-tray button{padding-block:.22em}
  .gb-sun{width:3.7em}
  .gb-preview{padding:8px}
@@ -113,4 +112,24 @@ dialog.gem-bench{
 @media(prefers-reduced-motion:no-preference){
  .gb-sun svg+svg{animation:gb-set .22s ease-out both}
  @keyframes gb-set{from{transform:translateY(-7%) rotate(-9deg);opacity:.6}}
+}
+
+/* Keep the cut of each stone inside its bezel when the player enlarges
+   the text. The tray can fold into two columns on a narrow bench. */
+.gb-board,.gb-kit{grid-template-columns:minmax(0,1fr)}
+.gb-kit{container:stone-case / inline-size}
+.gb-heroes img{max-width:42%;min-width:0}
+.gb-tray i{max-width:90%}
+.gb-heroes button,.gb-slots button{flex-wrap:wrap}
+.gb-slots{grid-template-columns:repeat(2,minmax(0,1fr))}
+@container stone-case (max-width:16em){
+ .gb-heroes img{width:1.6em}
+ .gb-tray i{width:2.45em}
+ .gb-heroes button,.gb-slots button{flex-direction:column;text-align:center}
+}
+@container stone-case (max-width:13.75em){
+ .gb-tray{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-height:580px) and (orientation:portrait){
+ dialog.gem-bench[open]{--recess:46px}
 }

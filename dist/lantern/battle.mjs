@@ -12,6 +12,7 @@ import {makeOverlay} from './overlay.mjs';
 import {nextOrder} from './auto.mjs';
 import {unit,standing} from './roster.mjs';
 import {restore,formation} from './book.mjs';
+import {inBattle} from './progress.mjs';
 import {makeSound} from './sound.mjs';
 
 const extra={rebirth:2.83,shatter:1.51,hatch:1.75,launch:2.78,dive:2.51,peck:1.26,
@@ -29,7 +30,10 @@ const court='<canvas id="court" tabindex="0" aria-label="Battlefield. Tap a tile
 export async function playBattle(root,{book,prefs,edition,id,go,step,capture,ready}){
  if(id!==board.id)throw Error('Unmatched battlefield');
  const params=new URLSearchParams(location.search),key='fallow.lantern.view.'+edition;
- const record=!capture&&book.current.battles[id];
+ // Refit a pristine deployment after the Jeweller or Reliquary. Once an
+ // order affects play, replay it against the exact original loadout.
+ const held=!capture&&book.current.battles[id];
+ const record=inBattle(held)&&held;
  const saved=record&&restore(record,rules);
  if(record&&!saved)throw Error('This set of orders could not be resumed.');
  const start=saved?record.formation:formation(book.profile,id);

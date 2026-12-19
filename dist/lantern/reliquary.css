@@ -1,3 +1,4 @@
+@import url('./shop.css');
 @import url('../varda/basics.css');
 
 .reliquary{
@@ -6,9 +7,7 @@
  --rq-cut:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
  position:fixed;inset:0;width:100%;height:100%;height:100dvh;overflow:auto;overscroll-behavior:contain;pointer-events:auto;
  color:var(--rq-cream);isolation:isolate;scrollbar-color:#d7984c #081c2e;scrollbar-width:thin;
- padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
- background:radial-gradient(ellipse at 46% -10%,#b56529a6,transparent 59%),repeating-linear-gradient(45deg,#e5b65506 0 1px,transparent 1px 5px),
-  linear-gradient(145deg,#421622,#241320 50%,#0b2232);
+ padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right));
  font:535 clamp(16px,1.35vw,29px)/1.25 Source,system-ui,sans-serif;
 }
 .reliquary *{box-sizing:border-box}
@@ -217,4 +216,20 @@
  .rq-altar .rq-copy p,.rq-switch p{font-size:14px}
  .rq-switch button{min-height:38px;font-size:14px;padding:.32em .15em}
  .rq-status:empty{display:none}
+}
+
+/* A larger font can turn a two-word relic name into two full lines.
+   Move the enamel above its inscription before the words collide. */
+.rq-left{container:relic-case / inline-size}
+.rq-case .rq-medal{max-width:36%}
+@container relic-case (max-width:17.85em){
+ .reliquary .rq-case button{flex-direction:column;justify-content:center;text-align:center}
+ .rq-case .rq-medal{width:2.4em;max-width:none}
+ .rq-case small{justify-content:center}
+}
+@media(min-width:541px) and (max-width:840px) and (min-height:521px){
+ section.reliquary{--recess:clamp(90px,calc(100dvh - 50.8em - var(--sill)),29dvh)}
+}
+@media(max-width:540px) and (max-height:745px){
+ section.reliquary{--recess:clamp(48px,calc(100dvh - 36em - var(--sill)),21dvh)}
 }

@@ -17,14 +17,15 @@ if(output)require('node:fs').mkdirSync(output,{recursive:true});
  await page.evaluate(async()=>{
   const {mountGems}=await import('./gems.mjs');
   window.gear=null;window.closes=0;window.saves=0;
-  window.openBench=(cleared=[])=>{
-   window.end=mountGems(document.querySelector('#root'),{loadout:window.gear,cleared,onClose(){window.closes++},onChange(gear){if(window.fail)return false;window.saves++;window.gear=gear}});
+  window.openBench=(cleared=[],context={})=>{
+   window.end=mountGems(document.querySelector('#root'),{loadout:window.gear,cleared,...context,onClose(){window.closes++},onChange(gear){if(window.fail)return false;window.saves++;window.gear=gear}});
   };window.openBench();
-  await document.fonts.ready;
+  await Promise.all([document.fonts.ready,document.querySelector('.shop-mural img').decode()]);
  });
  const key=k=>page.locator('[data-gem="'+k+'"]');
  const tap=k=>key(k).tap();
  const note=()=>page.locator('.gb-note').innerText();
+ assert.match(await page.locator('.shop-mural img').getAttribute('src'),/\/art\/jeweller\.webp$/);
  async function inspect(label,shots=false){
   for(const [width,height] of [[390,844],[320,568],[568,320],[844,390],[896,414],[768,1024],[1280,720],[1920,1080],[3840,2160]]){
    await page.setViewportSize({width,height});
@@ -69,6 +70,10 @@ if(output)require('node:fs').mkdirSync(output,{recursive:true});
  await page.evaluate(()=>window.fail=true);
  await tap('ice1');await tap('fit');assert.match(await note(),/Could not save/);
  await page.keyboard.press('Escape');await page.waitForFunction(()=>window.closes===2);
+ await page.evaluate(()=>window.openBench([],{suspended:true,returnTo:'battle'}));
+ assert.equal(await key('done').innerText(),'Resume');
+ assert.match(await page.locator('.shop-note').innerText(),/next battle/i);
+ await page.evaluate(()=>window.end());
  await page.evaluate(()=>{window.openBench([]);window.end();window.end()});
  assert.deepEqual(await page.evaluate(()=>[window.closes,window.saves,document.querySelectorAll('dialog').length]),[2,7,0]);
  assert.deepEqual(errors,[]);

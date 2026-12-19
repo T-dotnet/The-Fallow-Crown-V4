@@ -6,9 +6,9 @@ import {story,contracts} from './story.mjs';
 
 const width=1672,height=941;
 const road=story.map(c=>c.id);
-export function revealed({wins=[],pending=[],id},currentId=id){
+export function revealed({wins=[],pending=[],deployed=[],id},currentId=id){
  const next=road.find(key=>!wins.includes(key));
- const known=key=>key===currentId||wins.includes(key)||pending.includes(key);
+ const known=key=>key===currentId||wins.includes(key)||pending.includes(key)||deployed.includes(key);
  const route=road.filter(key=>key===next||known(key));
  route.splice(1,0,'town');
  if(contracts.some(c=>c.id===currentId)){

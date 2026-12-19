@@ -20,16 +20,18 @@ const sizes=[[320,568],[360,640],[390,844],[430,932],[480,320],[568,320],[640,36
   await page.evaluate(async()=>{
    const {mountTreasury}=await import('./reliquary.mjs'),{previous,spoils,echoes}=await import('./honours.mjs');
    window.calls=echoes;
-   window.openTreasury=(edition,complete)=>{
+   window.openTreasury=(edition,complete,context={})=>{
     window.closeTreasury?.();window.fail=false;window.routes=[];window.saves=0;
     window.profile={company:{job:'duelist'},prior:complete?previous.map(o=>o.order):[],
      cleared:complete?spoils.map(o=>o.id):[],gems:{ivo:{armor:'ice1'}},relics:complete?{ivo:'rampart'}:{}};
-    window.closeTreasury=mountTreasury(document.querySelector('#root'),{edition,id:'firebird',profile:window.profile,
+    window.closeTreasury=mountTreasury(document.querySelector('#root'),{edition,id:'firebird',profile:window.profile,...context,
      save(next){if(window.fail)return false;window.profile=next;window.saves++;return true},
      go(...args){window.routes.push(args.join())}});
    };
-   window.openTreasury(2,true);await document.fonts.ready;
+   window.openTreasury(2,true);
+   await Promise.all([document.fonts.ready,document.querySelector('.shop-mural img').decode()]);
   });
+  assert.match(await page.locator('.shop-mural img').getAttribute('src'),/\/art\/reliquary\.webp$/);
   let cases=0,buttons=0;
   for(const [width,height] of sizes){
    const insets=width===390?{top:47,bottom:34,left:0,right:0}:width===844?{top:0,bottom:21,left:44,right:44}:{top:0,bottom:0,left:0,right:0};
@@ -72,6 +74,13 @@ const sizes=[[320,568],[360,640],[390,844],[430,932],[480,320],[568,320],[640,36
      if(labels.join()!==calls.map(o=>o.label).join())issues.push('summon order');
      for(const value of ['jobs','gems','battle','map'])press(value);
      if(routes.join('|')!=='jobs,firebird|gems,firebird|battle,firebird|map,firebird')issues.push('navigation');
+     for(const suspended of [false,true]){
+      openTreasury(edition,true,{returnTo:'battle',suspended});
+      if(!!q('.shop-note')!==suspended)issues.push('formation warning');
+      if(get('battle').innerText.trim()!==(suspended?'Resume':'Return'))issues.push('return label');
+      press('battle');
+      if(routes.join('|')!=='back,firebird')issues.push('battle return');
+     }
      return {n,issues};
     },edition);
     cases++;buttons+=n;

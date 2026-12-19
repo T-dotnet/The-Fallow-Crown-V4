@@ -7,7 +7,7 @@ import {story as city} from '../../varda/story.mjs';
 import {engraving,city as cityMap} from '../../varda/book-art.mjs';
 import {openCampaign} from '../../varda/save.mjs';
 import {laterBooks,laterShelf,lanternRoute} from '../../shrine/later-chapters.mjs';
-import {travel,readProfile} from './profile.mjs';
+import {travel,readProfile,inProgress,validOrders} from './profile.mjs';
 import {icon} from '../../shrine/icons.mjs';
 const $=q=>document.querySelector(q);
 const art='/shrine/art/';
@@ -28,13 +28,10 @@ const read=key=>{
   return Array.isArray(list)?list:[];
  }catch{return []}
 };
-const unfinished=c=>c.act>=4?lantern.pending(c.id):city.includes(c)?varda.pending.includes(c.id):read('orders.'+c.id).length>0;
+const unfinished=c=>c.act>=4?lantern.pending(c.id):city.includes(c)?varda.pending.includes(c.id):inProgress(read('orders.'+c.id));
 const plate=c=>city.includes(c)||winterRoute.includes(c)||c.id==='glassfen';
 const backup=c=>city.includes(c)?cityMap:art+(c.id==='glassfen'?'first-light.webp':bosses.includes(c.id)?'cinema-'+c.id+'-in.webp':'diary/'+c.id+'.webp');
 const backdrop=c=>c.mapArt||(plate(c)?campaignArt(c.id):backup(c));
-const launch=c=>c.act>=4?lantern.launch(c.id):city.includes(c)?varda.link(unfinished(c)?'battle':'opening',c.id):
- !unfinished(c)?'/v2/scene/?battle='+c.id+'&when=in':
- c.id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+c.id;
 const entries=$('.entries'),scene=$('dialog');
 $('#map').innerHTML=icon('targets')+'View map';
 $('.back').innerHTML=icon('left');
@@ -44,7 +41,7 @@ function maps(){
  // Act links always open the painted road. Choosing a practice encounter
  // from the list does not uncover intervening districts or change a save.
  for(const [i,list] of [chapters,winterRoute].entries()){
-  const c=list.includes(current)&&(complete.has(current.id)||unfinished(current))?current.id:firstOpen(list);
+  const c=list.includes(current)&&(complete.has(current.id)||validOrders(read('orders.'+current.id)))?current.id:firstOpen(list);
   document.querySelector('[data-act="'+(i+1)+'"]').href='/v2/map/?battle='+c;
  }
  document.querySelector('[data-act="3"]').href=city.includes(current)?varda.link('atlas',current.id):'/varda/?v=2';
@@ -113,9 +110,11 @@ function select(c,reveal=false){
  $('#jobs').href=routes.jobs;
  $('#jobs').innerHTML=icon('jobs')+(late?'Reliquary':'Jobs &amp; gear');
  $('#purse').textContent=late?'':(isCity?varda.profile:readProfile()).silver+' silver';
+ const resume=late||isCity?unfinished(c):routes.pending;
+ const launch=late?lantern.launch(c.id):isCity?varda.link(resume?'battle':'opening',c.id):routes.launch;
  document.querySelectorAll('.enter').forEach(a=>{
-  a.href=launch(c);
-  a.querySelector('span').textContent=unfinished(c)?'Resume':complete.has(c.id)?'Replay battle':'Enter battle';
+  a.href=launch;
+  a.querySelector('span').textContent=resume?'Resume':complete.has(c.id)?'Replay battle':'Enter battle';
  });
  document.title=c.title+' · The Fallow Crown';
  if(reveal){

@@ -4,7 +4,7 @@ import {chapters,story} from './story.mjs';
 import {rewardCompany,restoreCompany} from './gear.mjs';
 import {createVault} from '../shrine/vault.mjs';
 import {seals} from '../shrine/jobs.mjs';
-import {readProfile,parse,freshCompany} from '../v2/acts/profile.mjs';
+import {readProfile,parse,freshCompany,inProgress} from '../v2/acts/profile.mjs';
 import {orderJP,packOrder,replayOrder} from '../v2/acts/progress.mjs';
 
 const ids=chapters.map(c=>c.id),stock=['tonic','salt','balm'];
@@ -118,7 +118,8 @@ export function openCampaign(search='',memory){
  return {edition,key,id,screen,from,back,capture,chapter:chapters.find(c=>c.id===id),chapters,link,
   menu:edition==='1'?'/crown.html?screen=title':'/v2/menu/',slots,slot,copy,load,save,writeBattle,
   get writable(){return writable},get profile(){return book.profile},get active(){return book.active},
-  get pending(){return Object.keys(book.battles)},get record(){return book.battles[id]},
+  get deployed(){return Object.keys(book.battles)},get record(){return book.battles[id]},
+  get pending(){return Object.keys(book.battles).filter(key=>inProgress(book.battles[key].orders))},
   get wins(){return book.profile.varda},get updated(){return book.updated},get ending(){return book.ending},finishEnding};
 }
 

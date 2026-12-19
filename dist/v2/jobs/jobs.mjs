@@ -166,11 +166,11 @@ function render({keep=false,reveal=false,focus}={}){
  const top=keep?detail.scrollTop:0;
  const active=document.activeElement;
  const previous=active.dataset.do,id=active.dataset.value;
- const {back,pending,north}=routes;
+ const {back,deployed,north}=routes;
  $('#back').href=back;
  $('#back span').textContent=back===routes.battle?'Battle':back===routes.menu?'Main menu':
   back===routes.map?'Map':back===routes.town?north?winterTown.name:'Reedmarket':'Chapters';
- $('#pending').hidden=!pending;
+ $('#pending').hidden=!deployed;
  $('#equipped').textContent=job(profile.job).name+' · Rank '+rankProgress(profile).rank;
  for(const b of tabs)b.setAttribute('aria-pressed',tab===b.dataset.tab);
  panel.dataset.tab=tab;

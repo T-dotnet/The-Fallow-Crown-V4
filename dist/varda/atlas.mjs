@@ -22,7 +22,7 @@ function chapterAddress(ctx,c){
  const id=c.contract?firstOpen(ctx).id:c.id;
  return ctx.edition==='1'?'/crown.html?screen=chapters&chapter='+id:'/v2/acts/#'+id;
 }
-const locked=(ctx,c)=>c.requires&&!ctx.wins.includes(c.requires)&&!ctx.pending.includes(c.id)&&!ctx.wins.includes(c.id);
+const locked=(ctx,c)=>c.requires&&!ctx.wins.includes(c.requires)&&!ctx.deployed.includes(c.id)&&!ctx.wins.includes(c.id);
 function route(ctx){
  const list=contracts.some(c=>c.id===ctx.id)?contracts:story;
  const visible=revealed(ctx);

@@ -54,7 +54,7 @@ function pin(id,style,chip,label){
 function locations(){
  const {road:places,preview,town,selected}=view;
  const markers=places.map(c=>{
-  const busy=road.pending(c.id),done=road.won(c.id),locked=preview&&!busy;
+  const busy=road.pending(c.id),done=road.won(c.id),locked=preview&&!road.deployed(c.id);
   const status=busy?'in progress':locked?'locked':done?'complete':'available';
   const badge=busy?icon('play'):locked?icon('lock'):done?icon('confirm'):roman[view.list.indexOf(c)];
   const lift=c.id===reveal&&!prefs.reduce&&!capture?'arriving ':'';

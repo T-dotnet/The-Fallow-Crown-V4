@@ -112,7 +112,7 @@ test('V1 chapter links open the selected Act IV and V scenes and maps without ch
 });
 
 test('V1 recognises a pending Crown Dam and keeps it intact during a preview',async t=>{
- const record={edition:'1',version:1,profile:{cleared:['quarry']},battles:{daybreak:{orders:[]}}};
+ const record={edition:'1',version:1,profile:{cleared:['quarry']},battles:{daybreak:{orders:[['guard',null]]}}};
  const {root,location,command,data}=await open(t,'screen=chapters&chapter=quarry',undefined,record);
  assert.match(root.innerHTML,/Replay battle/);
  command('chapter-group','5');

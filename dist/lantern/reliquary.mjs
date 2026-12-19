@@ -1,5 +1,6 @@
 // Load ./reliquary.css alongside the existing page. This screen has its
 // own scroll region and uses the same prize ledger as battle preparation.
+import {arch,workshop} from './shop.mjs';
 import {icon} from '../shrine/icons.mjs';
 import {engraving,setting,gemArt} from './gems-art.mjs';
 import {heroes,inventory} from './gems-core.mjs';
@@ -70,7 +71,7 @@ function altar(hero,item,worn){
  const actionText=operation+names[hero];
  const note=!item.earned?'Clear this battle to win the relic and its summon.':
   [(item.owner?names[item.owner]+' wears this relic.':''),(!same&&worn?'Replaces '+worn.relic+'.':'')].filter(Boolean).join(' ');
- return '<article class="rq-altar" aria-live="polite" aria-atomic="true">'+
+ return '<article class="rq-altar" aria-live="polite" aria-atomic="true">'+arch+
   '<div class="rq-icon">'+engraving+seal(item)+'</div><div class="rq-copy"><small>Act '+item.source+'</small><h2>'+item.relic+'</h2>'+
   '<p>'+item.perk+'</p></div><div class="rq-switch">'+(note?'<p>'+note+'</p>':'')+
   (item.earned?action('equip',icon(same?'left':'confirm')+actionText):'<strong>'+icon('lock')+'Locked</strong>')+'</div></article>';
@@ -83,14 +84,14 @@ function ledger(calls,showJobs){
   (showJobs?action('jobs',icon('jobs')+'Act III jobs'):'')+'</section>';
 }
 
-export function mountTreasury(root,{profile,edition,save,go,id}){
+export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,returnTo}){
  let current=profile,hero='mara',tab='relics';
  const initial=treasury(current).filter(o=>o.relic);
  let selected=relics(current)[hero]||initial.find(o=>o.earned)?.id||initial[0].id;
  const here=byId(id);
- root.innerHTML='<section class="reliquary" aria-label="The Reliquary" data-edition="'+(Number(edition)===1?1:2)+'"><div class="rq-body">'+
+ root.innerHTML='<section class="reliquary" aria-label="The Reliquary" data-edition="'+(Number(edition)===1?1:2)+'">'+workshop('reliquary')+'<div class="rq-body">'+
   '<header class="rq-head">'+action('map',icon('left')+'Map')+
-   '<div><small>'+(here?'Act '+site(id):'Acts IV and V')+'</small><h1>The Reliquary</h1></div>'+action('battle',icon('strike')+'Battle')+'</header>'+
+   '<div><small'+(suspended?' class="shop-note"':'')+'>'+(suspended?'Changes apply next battle.':here?'Act '+site(id):'Acts IV and V')+'</small><h1>The Reliquary</h1></div>'+action('battle',icon(suspended?'play':'strike')+(suspended?'Resume':returnTo==='battle'?'Return':'Battle'))+'</header>'+
   '<div class="rq-panel"></div><div class="rq-status" role="status" aria-live="polite"></div></div></section>';
  const screen=root.querySelector('.reliquary'),panel=screen.querySelector('.rq-panel'),status=screen.querySelector('.rq-status');
  function draw(focus){
@@ -114,6 +115,7 @@ export function mountTreasury(root,{profile,edition,save,go,id}){
   if(!button||!screen.contains(button))return;
   const {rq,key}=button.dataset;
   status.textContent='';
+  if(rq==='battle'&&returnTo==='battle'){go('back',id);return}
   if(['map','battle','gems','jobs'].includes(rq)){go(rq,id);return}
   if(rq==='hero')hero=key;
   if(rq==='relic')selected=key;

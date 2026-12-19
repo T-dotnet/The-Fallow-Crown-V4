@@ -1,5 +1,6 @@
 import {heroes,sockets,opposite,gems,inventory,normalize,fit,damage,elementOf} from './gems-core.mjs';
 import {gemArt,glyph,setting,engraving} from './gems-art.mjs';
+import {arch,workshop} from './shop.mjs';
 export * from './gems-core.mjs';
 export {gemArt};
 
@@ -29,14 +30,16 @@ export function examples(before,slot,id){
  }));
 }
 
-export function mountGems(root,{loadout,cleared=[],onChange,onClose}={}){
+export function mountGems(root,{loadout,cleared=[],onChange,onClose,suspended=false,returnTo}={}){
  const available=new Set(inventory(cleared).map(g=>g.id));
  let gear=normalize(loadout,cleared),hero='mara',slot='weapon',selected=gear.mara.weapon||gems[0].id;
  const dialog=root.ownerDocument.createElement('dialog');
  dialog.className='gem-bench';
  dialog.setAttribute('aria-label','The jeweller’s bench');
- dialog.innerHTML='<div class="gb-board"><div class="gb-heading"><h1>The Jeweller</h1>'+
-  button('done','Done','Done')+'</div><div class="gb-work"></div></div>';
+ const back=returnTo==='battle'?(suspended?'Resume':'Return'):'Done';
+ dialog.innerHTML=workshop('jeweller')+'<div class="gb-board"><div class="gb-heading"><div><h1 tabindex="-1" autofocus>The Jeweller</h1>'+
+  (suspended?'<small class="shop-note">Changes apply next battle.</small>':'')+'</div>'+
+  button('done',returnTo==='battle'?(suspended?'Resume battle':'Return to battle'):'Done',back)+'</div><div class="gb-work"></div></div>';
  const work=dialog.querySelector('.gb-work');
  function render(message=''){
   const current=gear[hero][slot],chosen=stone(selected),e=chosen.element,kind=name(e);
@@ -69,7 +72,7 @@ export function mountGems(root,{loadout,cleared=[],onChange,onClose}={}){
   work.innerHTML='<div class="gb-kit"><div role="group" aria-label="Hero" class="gb-heroes">'+who+
    '</div><div role="group" aria-label="Socket" class="gb-slots">'+where+
    '</div><div role="group" aria-label="Choose a stone to preview" class="gb-tray">'+tray+
-   '</div></div><div class="gb-preview"><div class="gb-reading" aria-live="polite" aria-atomic="true">'+
+   '</div></div><div class="gb-preview">'+arch+'<div class="gb-reading" aria-live="polite" aria-atomic="true">'+
    '<div class="gb-show"><div class="gb-sun"><i>'+engraving+'</i>'+setting+gemArt(selected)+'</div><div><small>'+kind+' · '+name(slot)+
    '</small><h2>'+chosen.name+'</h2><p>'+info+'</p></div></div>'+
    '<div class="gb-sample"><small>'+(slot==='weapon'?'Basic hit':'Damage taken')+' · base 20</small>'+

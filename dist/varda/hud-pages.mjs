@@ -214,6 +214,8 @@ export function rewards(r,ctx){
 
 function conclusion(vm,ctx){
  const s=vm.state,won=s.result==='win',party=s.units.filter(hero);
+ const again=won&&!vm.saveWarning?link(ctx.link('opening'),'Play again','replay'):
+  row('restart',won?'Play again':'Try again','replay');
  const next=won&&!ctx.chapter.contract?ctx.chapters?.find(c=>!c.contract&&c.id!==ctx.chapter.id&&!ctx.wins.includes(c.id))?.id:undefined;
  return [won?'Victory':'Defeat','<h3>'+esc(ctx.chapter.title)+'</h3><p>'+clock(s)+' · '+party.filter(present).length+' of '+
   party.length+' standing</p>'+
@@ -223,7 +225,7 @@ function conclusion(vm,ctx){
   (won&&ctx.id==='lastkey'?link(lanternRoute(ctx.edition,'map','quarry'),'Act IV · The Uncounted Ward','home'):'')+
   link(ctx.link('atlas',next,won?{from:ctx.id}:{}),'Act III atlas','quill')+
   (won?link(ctx.link('workshop'),'The Gilt Hide · Workshop','skin'):'')+
-  row('restart',won?'Play again':'Try again','replay')+company(vm,ctx)];
+  again+company(vm,ctx)];
 }
 
 function guide(s,ctx,rules){

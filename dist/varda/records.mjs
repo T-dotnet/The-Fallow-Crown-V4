@@ -44,7 +44,7 @@ export function mount(root,ctx){
   }else{
    if(!ctx.load(n)){note.textContent='Could not load this record. Reload the atlas to see your latest save.';return}
    const id=focus(active);
-   location.replace(ctx.link(ctx.pending.includes(id)?'battle':ctx.ending===id?'closing':'atlas',id));
+   location.replace(ctx.link(ctx.deployed.includes(id)?'battle':ctx.ending===id?'closing':'atlas',id));
   }
  }
  function confirm(n){

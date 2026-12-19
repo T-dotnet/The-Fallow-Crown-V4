@@ -22,7 +22,7 @@ const press=(act,id,label,style='cut',attrs='')=>'<button class="'+style+'" data
 const go=(href,label,style='cut',attrs='')=>'<a href="'+esc(href)+'" class="'+style+'" '+attrs+'>'+label+'</a>';
 
 export function mount(root,ctx){
- const {screen,link,chapters,wins,pending}=ctx;
+ const {screen,link,chapters,wins,pending,deployed}=ctx;
  const outside=screen==='town'||screen==='market';
  const back={town:'atlas',market:'town',tavern:'town',jobs:'town',workshop:'town',contracts:'tavern'}[screen];
  const title=names[screen],portrait=['tavern','jobs','workshop'].includes(screen);
@@ -130,7 +130,7 @@ export function mount(root,ctx){
   // These are the same three districts the atlas reveals for the notices.
   const plates={courier:'witness',salvage:'feast',toll:'lastkey'};
   return '<section class="notices" aria-label="Optional missions">'+contractList.map(c=>{
-   const won=wins.includes(c.id),hold=pending.includes(c.id),ready=wins.includes(c.requires)||won||hold;
+   const won=wins.includes(c.id),hold=pending.includes(c.id),ready=wins.includes(c.requires)||won||deployed.includes(c.id);
    const loot=capitalGear.find(g=>g.drop===c.id);
    const reward=silver(purseFor(c.id,won))+(loot?'<span>'+glyph(loot.id)+loot.name+(won?' · owned':'')+'</span>':'');
    const action=ready?go(link(hold?'battle':'opening',c.id),
@@ -199,7 +199,7 @@ export function mount(root,ctx){
   const key=el?.dataset.do?el.dataset.do+':'+el.dataset.id:null;
   const old=$('.roll'),top=keep?old?.scrollTop||0:0,left=$('.gallery')?.scrollLeft||0;
   $('.wallet').innerHTML=silver(p.silver);
-  const warning=pending.length&&portrait?
+  const warning=deployed.length&&portrait?
    '<p class="waiting">Restart ongoing battles to apply changes.</p>':'';
   sheet.innerHTML=(book?book.render(p):({town,market,contracts,tavern})[screen]())+warning;
   const roll=$('.roll');
