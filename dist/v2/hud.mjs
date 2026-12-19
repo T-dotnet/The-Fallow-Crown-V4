@@ -1,18 +1,98 @@
+import {metal,pennant,arch,brocade,divider} from '../shrine/battle-ornaments.mjs';
+import {cell,bells,options,danger,hint,objective,targets,glassfen,focusHeight,titleOfBattle} from './edition.mjs';
 import {icon} from '../shrine/icons.mjs';
 import {afterOrder,describe,forecast,terrain,orderState,waterLevel} from './tactics.mjs';
-import {cell,bells} from './board.mjs';
-import {options,danger,hint,objective,targets} from './rules.mjs';
 const $=q=>document.querySelector(q);
 const portrait=id=>'../shrine/art/'+({mara:'mara.webp',ivo:'ally-archer.jpg',sela:'ally-mage.jpg'})[id];
 const hp=a=>'style="--hp:'+100*a.hp/a.max+'%"';
-const keys={controls:'info',focus:'targets','rotate-left':'replay','rotate-right':'replay',pin:'arrow',ring:'chime',repair:'mallet',arts:'ember',storm:'lightning',menu:'options',list:'quill',back:'left',view:'inspect',guide:'info'};
+const keys={controls:'info',focus:'targets','rotate-left':'replay','rotate-right':'replay',pin:'arrow',ring:'chime',channel:'tempest',repair:'mallet',arts:'ember',storm:'lightning',menu:'options',list:'quill',back:'left',view:'inspect',guide:'info'};
 const sigil=k=>icon(keys[k]||k);
 const btn=(id,label,pic=id)=>'<button class="mini" data-do="'+id+'" title="'+label+'" aria-label="'+label+'">'+sigil(pic)+'</button>';
 const row=(id,label,pic=id,tail='')=>'<button class="row" data-do="'+id+'">'+sigil(pic)+label+(tail?'<span>'+tail+'</span>':'')+'</button>';
 const tide=waterLevel;
 const name=(s,id)=>s.units.find(a=>a.id===id);
+const otherEncounter=()=>'<a class="other-encounter" href="'+(glassfen?'/v2/':'/v2/glassfen/')+'">'+
+ sigil(glassfen?'ring':'beacon')+'Play '+(glassfen?'The Sunken Choir':'Glassfen')+icon('right')+'</a>';
+
+function crossings(s){
+ if(!glassfen)return [];
+ const points=[];
+ if(!s.beacon)points.push({at:'K6',id:'beacon',title:'Amber beacon'});
+ if(!s.channelled)points.push({at:'F3',id:'channel',title:'Still water rune'});
+ for(const at of s.broken)points.push({at,id:'repair',title:'Broken timber span'});
+ return points;
+}
+
+function impact(s,event,h){
+ if(h.dodged)return 'Dodge';
+ const hp=h.heal?'+'+h.heal:h.damage?'−'+h.damage:'';
+ if(h.focus)return hp+(hp?' · ':'')+(h.focus>0?'+':'−')+Math.abs(h.focus)+' Focus';
+ if(hp)return hp;
+ if(event.kind==='ring'&&event.target==='channel')return 'Full';
+ if(event.kind==='rally')return h.id==='mara'||name(s,h.id)?.focus>=name(s,h.id)?.maxFocus?'Full':'+1 Focus';
+ return h.sealed?'Sealed':'Shield';
+}
+
+function guide(){
+ const first=glassfen?
+  '<p><b>Light the amber beacon at K6.</b> Get any hero onto K6 with an action left, then choose Light beacon. You can slip past the patrol.</p>':
+  '<p><b>Ring both bells, then defeat the Knight.</b> Reach a square beside each brass wheel at D4 and J4. Choose Ring bell to break a seal.</p>';
+ const crossing=glassfen?
+  '<h3>Two ways across</h3><p>Take the causeway through E6 and G6, or climb the steps at B5. On the high road, use Still water on F3 once to hold the next tide low and restore up to 2 Focus to each hero.</p>':'';
+ const water=glassfen?
+  'Fire breaks timber spans. Freeze the planks before the Sentry fires, or repair a lost span from the bank. Steam and stone shelters hide you from arrows. Storm travels through connected water and steam. Ice breaks the circuit.':
+  'Fire breaks wooden bridges. Repair one from an adjacent square. Freeze water to cross, thaw ice into steam to evade arrows, or send Storm through connected water. Every third round, reach dry ground or freeze a safe square.';
+ return first+crossing+
+  '<h3>One move and one action</h3><p>Choose any portrait. Tap a lit tile, then confirm. Arts spend Focus. A basic attack restores one Focus. Guard also restores one and ends that hero’s turn.</p>'+
+  '<h3>Read the red crosses</h3><p>Tap the round number to preview enemy plans. Mara’s Bash, Ivo’s Pin and Sela’s Frost can interrupt an attack. Guard halves damage and counters '+(glassfen?'the Warden or Thornback':'the Knight')+' up close.</p>'+
+  '<h3>Control the water</h3><p>'+water+'</p>'+
+  '<p>Each portrait has two marks. Jade means the hero can still move. Gold means they can still act. This battle is separate from campaign saves.</p>'+row('controls','Controls and shortcuts','move');
+}
+
+function conclusion(s){
+ const won=s.result==='win';
+ const standing=s.units.filter(u=>u.side==='hero'&&u.hp).length;
+ const title=glassfen?(won?'The beacon burns':'The watch went dark'):(won?'The bells answer':'The Choir fell silent');
+ const ending=glassfen?
+  (won?'An amber spark rises through the spray. One by one, the boatmen lift their lanterns and steer for Glassfen.':'The boats turn back into the mist. Try the steps by B5, or Pin the Sentry before the timber catches fire.'):
+  (won?'Mara lets the river through. Beyond the pale arches, a hundred little boats turn for home.':'The Knight still guards the crossing. Interrupt the Cantors or ring a wheel before they loose their arrows.');
+ const result=glassfen?(s.beacon?'Beacon lit':'Beacon dark')+(s.channelled?' · Rune read':''):s.bells.length+' of 2 bells';
+ const body='<p>'+ending+'</p><p>Round '+s.round+' · '+result+' · '+standing+(standing===1?' hero':' heroes')+' standing</p>'+
+  row('restart','Play again','replay')+otherEncounter()+'<a href="../visit/">The Fallow Crown</a>';
+ return {title,body};
+}
+
+function nextWater(s){
+ if(!glassfen)return s.nextTide===2?'Unfrozen low ground takes 4 damage.':'High water floods the court every third round.';
+ if(s.nextTide===2)return 'Leave the pools and causeway or freeze your footing to avoid 4 damage.';
+ if(s.nextTide===0&&s.tide!==2)return 'The rune holds back the flood.';
+ return s.channelled?'A wet square costs two steps.':'Use Still water at F3 to hold the next tide low.';
+}
+
+// Keep the pennants on the edges of their squares, away from a hero's
+// health bar and the centres of legal destinations. Work in CSS pixels
+// so the lead lines stay attached at every zoom and device resolution.
+function pinPoint(origin,occupied,tiles,rails){
+ const [x,y]=origin;
+ const {left,right,top,postBottom}=rails;
+ if(x<left-10||x>right+10||y<top-12||y>rails.bottom+14)return;
+ let best,score=Infinity;
+ for(const [dx,dy] of [[0,20],[0,-21],[29,7],[-29,7],[30,-16],[-30,-16],[0,38],[0,-40]]){
+  const u=Math.max(left+24,Math.min(right-24,x+dx));
+  const v=Math.max(top+13,Math.min(postBottom-13,y+dy));
+  const length=Math.hypot(u-x,v-y);
+  let cost=length+(length<13?34:0);
+  for(const [a,b] of occupied)if(Math.abs(u-a)<49&&Math.abs(v-b)<25)cost+=72;
+  for(const [a,b] of tiles)if(Math.abs(u-a)<23&&Math.abs(v-b)<13)cost+=24;
+  if(cost<score){score=cost;best=[u,v]}
+ }
+ occupied.push(best);
+ return best;
+}
+
 export function createHud(send){
  const top=$('#top'),tools=$('#tools'),dock=$('#dock'),paper=$('#paper'),markers=$('#marks'),beats=$('#beats'),notice=$('#voice');
+ top.insertAdjacentHTML('beforebegin',metal);
  const actions=e=>{
   const button=e.target.closest('button[data-do]');
   if(!button||button.disabled)return;
@@ -23,7 +103,7 @@ export function createHud(send){
  $('#play').addEventListener('click',actions);paper.addEventListener('click',actions);
  paper.addEventListener('click',e=>{if(e.target===paper)paper.close()});
  const positions=new Map();
- let seenCursor='',readout=null;
+ let seenCursor='',readout=null,rails=null;
  function read(vm,s){
   if(!readout||seenCursor===vm.cursor)return;
   seenCursor=vm.cursor;
@@ -45,16 +125,15 @@ export function createHud(send){
    if(t>.435&&t<.96)for(const h of clip.event.hits){
     const c=cell(h.at);if(!c)continue;
     const m=mark(h.id+'-hit','damage');
-    m.textContent=h.dodged?'Dodge':h.heal?'+'+h.heal:h.damage?'−'+h.damage:
-     clip.event.kind==='rally'?(h.id==='mara'||name(s,h.id)?.focus>=name(s,h.id)?.maxFocus?'Full':'+1 Focus'):
-     h.sealed?'Sealed':'Shield';
+    m.textContent=impact(s,clip.event,h);
     position(m,p([c.x,c.y+1.4+(t-.43)*.94,c.z]));
    }
    return;
   }
   if(vm.clean||s.result)return;
   read(vm,s);
-  const legal=targets(s,vm.mode),enemy=a=>a.side==='enemy';
+  const strikes=glassfen&&['','move','arts','beacon','repair','channel'].includes(vm.mode)?targets(s,'strike'):[];
+  const legal=targets(s,vm.mode),enemy=a=>a.side==='enemy',occupied=[];
   for(const u of s.units){
    if(!u.hp)continue;
    const cellPoint=cell(u.at),chosen=u.id===s.active;
@@ -63,17 +142,22 @@ export function createHud(send){
    const cut=s.intents.some(x=>x.actor===u.id&&x.interrupted);
    const m=mark(u.id,'marker'+(enemy(u)?'':' friend')+(chosen?' chosen':'')+(cut?' interrupted':''));
    m.dataset.do='tile';m.dataset.key=u.at;
+   m.classList.toggle('in-range',enemy(u)&&(legal.includes(u.at)||strikes.includes(u.at)));
    const text=u.name+', '+u.hp+' of '+u.max+' HP. '+u.at+(cut?', interrupted':'');
    if(text!==m.title){
     m.title=text;m.setAttribute('aria-label',text);
     m.innerHTML='<span>'+(cut?'Quiet':u.hp)+'</span><b class="line" '+hp(u)+'></b><i></i>';
    }
-   const pos=p([cellPoint.x,cellPoint.y+(u.id==='knight'?2.04:1.55),cellPoint.z]);
+   // The low horns sit just below the queen's mosaic. Anchor the tag to
+   // the armour, leaving the camera's taller focus point unchanged.
+   const pinHeight=u.id==='thorn'?1.0:focusHeight(u.id);
+   const pos=p([cellPoint.x,cellPoint.y+pinHeight,cellPoint.z]);
    if(destination&&legal.includes(destination)&&innerWidth<=720){
     const t=cell(destination),xy=p(t.p);
     if(Math.abs(xy[0]-pos[0])<35&&Math.abs(xy[1]-pos[1]+13)<32){m.hidden=true;continue}
    }
    position(m,pos);
+   occupied.push([pos[0],pos[1]-15]);
   }
   for(const id of bells){
    if(s.bells.includes(id))continue;
@@ -83,13 +167,37 @@ export function createHud(send){
   }
   const cueHint=vm.mode==='move'?hint(s).match(/\b[A-M]\d{1,2}\b/)?.[0]:null;
   const cue=vm.target||vm.cursor||cueHint;
-  if(cue&&legal.includes(cue)&&!bells.includes(cue)&&!s.units.some(u=>u.hp&&u.at===cue)){
+  const posts=crossings(s);
+  if(cue&&legal.includes(cue)&&!bells.includes(cue)&&!posts.some(o=>o.at===cue)&&!s.units.some(u=>u.hp&&u.at===cue)){
    const a=cell(cue),m=mark('cursor','tile focus');
    m.dataset.do='tile';m.dataset.key=cue;m.textContent=cue;
    const xy=p([a.x,Math.max(a.y,scene.art.u.sea.value)+.075,a.z]);
    m.classList.toggle('candidate',!vm.target&&cue===cueHint);
    // The small pennant must leave the centre of the tile touchable.
    position(m,[xy[0],xy[1]]);
+   occupied.push([xy[0],xy[1]-20]);
+  }
+  if(posts.length&&rails){
+   const floor=id=>{
+    const c=cell(id);
+    return p([c.x,Math.max(c.y,scene.art.u.sea.value)+.06,c.z]);
+   };
+   const centres=legal.map(floor);
+   for(const {at,id,title} of posts){
+    const origin=floor(at),point=pinPoint(origin,occupied,centres,rails);
+    if(!point)continue;
+    const m=mark('post-'+at,'tile post '+id+(cue===at&&legal.includes(at)?' aimed':''));
+    if(!m.dataset.key){
+     m.dataset.do='tile';m.dataset.key=at;
+     m.title=title+' · '+at;
+     m.setAttribute('aria-label',m.title);
+     m.innerHTML=sigil(id)+'<strong>'+at+'</strong>';
+    }
+    const dx=origin[0]-point[0],dy=origin[1]-point[1];
+    m.style.setProperty('--leader',Math.hypot(dx,dy)+'px');
+    m.style.setProperty('--angle',Math.atan2(-dx,dy)+'rad');
+    position(m,point);
+   }
   }
  }
  function render(vm){
@@ -97,9 +205,17 @@ export function createHud(send){
   const a=name(s,s.active);
   const items=options(s),arts=items.filter(o=>o.group==='art'),extra=items.filter(o=>o.group==='context');
   const party=s.units.filter(u=>u.side==='hero').map((u,i)=>
-   '<button class="party '+(a===u?'picked':'')+(u.moved&&u.acted?' spent':'')+'" data-do="select" data-key="'+u.id+'" aria-label="Select '+u.name+', '+u.hp+' HP, '+orderState(u)+'" aria-pressed="'+(a===u)+'" title="'+(i+1)+' · '+u.name+' · '+u.hp+' HP · '+orderState(u)+'" '+(!u.hp?'disabled':'')+'><img alt="" src="'+portrait(u.id)+'"><b '+hp(u)+'></b><small aria-hidden="true" class="allowance"><i class="'+(u.moved?'empty':'')+'"></i><i class="'+(u.acted?'empty':'')+'"></i></small></button>').join('');
-  top.innerHTML='<div><button class="seal" data-do="guide" aria-label="How to play">'+icon('crown')+'</button><div class="oath"><h1>The Sunken Choir</h1><p>◇ '+objective(s)+'</p></div></div>'+
-   '<div class="order">'+party+'<button class="round" data-do="forecast" title="Enemy plans and tide forecast (T)"><strong>Round '+s.round+'</strong><span>'+tide[s.tide]+'</span><i class="wave-meter" aria-hidden="true">'+[0,1,2].map(n=>'<i class="'+(n<=s.tide?'full':'')+'"></i>').join('')+'</i></button>'+btn('menu','Options')+'</div>';
+   '<button class="party '+(a===u?'picked':'')+(u.moved&&u.acted?' spent':'')+'" data-do="select" data-key="'+u.id+'" aria-label="Select '+u.name+', '+u.hp+' HP, '+orderState(u)+'" aria-pressed="'+(a===u)+'" title="'+(i+1)+' · '+u.name+' · '+u.hp+' HP · '+orderState(u)+'" '+(!u.hp?'disabled':'')+'><img alt="" src="'+portrait(u.id)+'">'+arch+'<b '+hp(u)+'></b><small aria-hidden="true" class="allowance"><i class="'+(u.moved?'empty':'')+'"></i><i class="'+(u.acted?'empty':'')+'"></i></small></button>').join('');
+  // The enemy paintings open the same square as a tap on the battlefield.
+  const watch=glassfen?s.units.filter(u=>u.side==='enemy'&&u.hp).map(u=>{
+   const art={mire:'warden',extra:'sentry',thorn:'thorn'}[u.id];
+   const label=u.name+' · '+u.at+' · '+u.hp+' HP';
+   return '<button class="party foe" data-do="tile" data-key="'+u.at+'" title="'+label+'" aria-label="'+label+'">'+
+    '<span class="effigy '+art+'"></span>'+arch+'<b '+hp(u)+'></b></button>';
+  }).join(''):'';
+  const rail=watch?'<div class="watch">'+divider+watch+'</div>':'';
+  top.innerHTML='<div><button class="seal" data-do="guide" aria-label="How to play">'+pennant+'</button><div class="oath"><h1>'+titleOfBattle+'</h1><p>◇ '+objective(s)+'</p></div></div>'+
+   '<div class="order">'+party+rail+'<button class="round" data-do="forecast" title="Enemy plans and tide forecast (T)"><strong>Round '+s.round+'</strong><span>'+tide[s.tide]+'</span><i class="wave-meter" aria-hidden="true">'+[0,1,2].map(n=>'<i class="'+(n<=s.tide?'full':'')+'"></i>').join('')+'</i></button>'+btn('menu','Options')+'</div>';
   tools.innerHTML=btn('in','Zoom in (+)')+btn('out','Zoom out (−)')+btn('rotate-left','Rotate left (Q)')+btn('rotate-right','Rotate right (E)')+
     btn('reset','Full battlefield (Home)')+btn('focus','Focus on a hero or target (F)')+btn('forecast','Enemy plans (T)','enemy')+btn('list','Choose by square (L)');
   const choice=items.find(o=>o.id===mode);
@@ -126,7 +242,7 @@ export function createHud(send){
    pre='<div class="hint">'+extra.map(o=>'<button class="'+(o.id==='undo'?'undo':'call')+'" data-do="'+o.id+'">'+sigil(o.id)+o.label+'</button>').join('')+
     '<span class="advice">'+message+'</span>'+next+'</div>';
   }
-  dock.innerHTML=pre+'<div class="stack"><button class="cap" data-do="details"><img class="portrait" src="'+portrait(a.id)+'" alt="">'+
+  dock.innerHTML=pre+'<div class="stack">'+brocade+'<button class="cap" data-hero="'+a.id+'" data-do="details"><img class="portrait" src="'+portrait(a.id)+'" alt="">'+
    '<span class="meter"><strong>'+a.name+' <small>'+a.at+'</small></strong><span>'+icon('health')+a.hp+' / '+a.max+'</span><i class="life" '+hp(a)+'></i><span class="focus" aria-label="'+a.focus+' focus">'+'◆'.repeat(a.focus)+'<small>'+'◇'.repeat(3-a.focus)+'</small></span></span></button>'+
    '<div class="tray">'+actions+'</div><button class="end" data-do="'+(s.result?'conclusion':'end')+'">'+(s.result?'Result':'End turn')+'</button></div>';
   readout=$('#inspect-tile');seenCursor=null;read(vm,s);
@@ -140,9 +256,14 @@ export function createHud(send){
     title='Orders for '+a.name;body=options(s).filter(x=>x.enabled).map(o=>row(o.id,o.label,o.id,o.cost?o.cost+' ◆':'')).join('');
    }else{
     title=action.label+' · '+a.name;
-    const warnings=danger(s);
-    body='<p>'+action.description+' Red tiles are threatened.</p><div class="tile-list">'+targets(s,vm.mode).map(id=>
-     '<button class="'+(warnings[id]?'danger':'')+'" data-do="tile" data-key="'+id+'">'+id+'</button>').join('')+'</div>';
+    const warnings=danger(s),posts=crossings(s);
+    body='<p>'+action.description+' Red tiles are threatened.</p><div class="tile-list">'+targets(s,vm.mode).map(id=>{
+     const point=posts.find(o=>o.at===id);
+     const subject=point?.title||s.units.find(u=>u.hp&&u.at===id)?.name||terrain(s,id);
+     const title=id+' · '+subject+(warnings[id]?' · Threatened':'');
+     return '<button class="'+(warnings[id]?'danger':'')+'" data-do="tile" data-key="'+id+'" title="'+title+'" aria-label="'+title+'">'+
+      (point?sigil(point.id):'')+id+'</button>';
+    }).join('')+'</div>';
    }
   }else if(key==='forecast'){
    const outcome=forecast(s);
@@ -153,35 +274,29 @@ export function createHud(send){
     const u=name(s,i.actor);if(!u?.hp)continue;
     body+='<h3>'+u.name+' <small>'+u.at+' · '+u.hp+' HP</small></h3><p>'+(i.interrupted?'Interrupted for this round.':'<b>'+i.label+'</b> · '+i.power+' damage<br>'+i.description+'</p><div class="zones">'+i.tiles.map(id=>'<span>'+id+'</span>').join('')+'</div>')+(i.interrupted?'</p>':'');
    }
-   body+='<p>Next tide · '+tide[s.nextTide]+'. '+(s.nextTide===2?'Unfrozen low ground takes 4 damage.':'High water floods the court every third round.')+'</p>';
+   body+='<p>Next tide · '+tide[s.nextTide]+'. '+nextWater(s)+'</p>';
   }else if(key==='guide'){
    title='How to play';
-   body='<p><b>Ring both bells, then defeat the Knight.</b> Reach a square beside each brass wheel at D4 and J4. Choose Ring bell to break a seal.</p>'+
-    '<h3>One move and one action</h3><p>Choose any portrait. Tap a lit tile, then Confirm. Select Arts to spend focus. A basic attack or Guard restores one focus. End turn lets the enemy act.</p>'+
-    '<h3>Read the red crosses</h3><p>Tap the round number for enemy plans. Mara’s Bash, Ivo’s Pin and Sela’s Frost can interrupt an attack. Guard halves damage and counters the Knight up close.</p>'+
-    '<h3>Control the water</h3><p>Fire breaks wooden bridges. Repair one from an adjacent square. Freeze water to cross, thaw ice into steam to evade arrows, or send Storm through connected water. Every third round, reach dry ground or freeze a safe square.</p>'+
-    '<p>Each portrait has two marks. Jade means the hero can still move. Gold means they can still act. This battle is separate from campaign saves.</p>'+row('controls','Controls and shortcuts','move');
+   body=guide();
   }else if(key==='controls'){
    title='Controls';
    body='<h3>Touch and mouse</h3><p>Choose a portrait or a hero. Tap a lit square to see the outcome. Tap the square again or use the green button to commit. Use × to cancel. The quill opens a list of reachable squares.</p>'+
     '<p>Drag to turn the battlefield. Once you zoom in, drag to pan. Pinch or scroll to zoom around a square. The reticle finds your hero or target. The circular arrow resets the view.</p>'+
     '<h3>Keyboard</h3><div class="bindings">'+[
-     ['1 · 2 · 3','Choose Mara, Ivo or Sela'],['Arrows','Move the cursor'],['[  ]','Cycle legal targets'],['Enter','Choose or confirm'],['Esc','Cancel or skip'],['M · X','Move or strike'],['C · G','Arts or guard'],['4 · 5','First or second Art'],['PgUp · PgDn','Cycle heroes'],['B','Ring a bell or repair'],['Z','Undo last move'],['L · T','Square list or forecast'],['End','Review the end of the turn'],['Q · E','Rotate'],['W A S D','Pan'],['+  −','Zoom'],['F · Home','Find target or reset view'],['H · ?','Controls or how to play']
+     ['1 · 2 · 3','Choose Mara, Ivo or Sela'],['Arrows','Move the cursor'],['[  ]','Cycle legal targets'],['Enter','Choose or confirm'],['Esc','Cancel or skip'],['M · X','Move or strike'],['C · G','Arts or guard'],['4 · 5','First or second Art'],['PgUp · PgDn','Cycle heroes'],['B',glassfen?'Light the beacon, read the rune or repair':'Ring a bell or repair'],['Z','Undo last move'],['L · T','Square list or forecast'],['End','Review the end of the turn'],['Q · E','Rotate'],['W A S D','Pan'],['+  −','Zoom'],['F · Home','Find target or reset view'],['H · ?','Controls or how to play']
     ].map(([k,v])=>'<div><kbd>'+k+'</kbd><span>'+v+'</span></div>').join('')+'</div>'+row('guide','How to play','guide');
   }else if(key==='details'){
    title=a.name+' · '+a.at;body='<div class="retainer"><img src="'+portrait(a.id)+'" alt=""><div><b>'+({mara:'Crown Warden',ivo:'Ranger',sela:'Tidecaller'}[a.id])+' · '+orderState(a)+'</b><br>'+terrain(s,a.at)+' · '+a.hp+'/'+a.max+' HP<br>'+a.focus+' focus · '+a.move+' move · '+a.range+' range</div></div>'+
-    options(s,a.id).filter(o=>['main','art'].includes(o.group)).map(o=>'<p class="tech">'+sigil(o.id)+'<span><b>'+o.label+(o.cost?' · '+o.cost+' focus':'')+'</b> '+o.description+'</span></p>').join('')+row('focus','Find '+a.name,'targets');
+    options(s,a.id).filter(o=>['main','art'].includes(o.group)).map(o=>'<p class="tech">'+sigil(o.id)+'<span><b>'+o.label+(o.cost?' · '+o.cost+' focus':'')+'</b> '+o.description+'</span></p>').join('')+row('reselect','Find '+a.name,'focus');
   }else if(key==='conclusion'){
-   title=s.result==='win'?'The bells answer':'The Choir fell silent';
-   body='<p>'+(s.result==='win'?'Mara lets the river through. Beyond the pale arches, a hundred little boats turn for home.':'The Knight still guards the crossing. Interrupt the Cantors or ring a wheel before they loose their arrows.')+'</p>'+
-    '<p>Round '+s.round+' · '+s.bells.length+' of 2 bells · '+s.units.filter(u=>u.side==='hero'&&u.hp).length+' heroes standing</p>'+
-    row('restart','Play again','replay')+'<a href="../visit/">The Fallow Crown</a>';
+   ({title,body}=conclusion(s));
   }else if(key==='restart-check'){
    title='Restart the encounter?';body='<p>Your orders from this battle will be cleared. Campaign saves are separate.</p>'+row('restart','Restart','replay');
   }else{
-   title='The Sunken Choir';body='<p>Version 2 · Standalone encounter</p>'+row('guide','How to play','guide')+row('controls','Controls and shortcuts','move')+row('sound','Sound',vm.sound?'sound':'muted',vm.sound?'On':'Off')+
+   title=titleOfBattle;body='<p>Version 2 · Standalone encounter</p>'+row('guide','How to play','guide')+row('controls','Controls and shortcuts','move')+row('sound','Sound',vm.sound?'sound':'muted',vm.sound?'On':'Off')+
     row('cinema','Action camera','video',vm.cinema?'On':'Off')+row('fast','Quick actions','charge',vm.fast?'On':'Off')+
-    row('quality','Detail','sun',vm.high?'High':'Balanced')+row('focus','Focus on a hero or target','targets')+row('reset','Full battlefield','reset')+row('restart-check','Restart encounter','replay')+'<a href="../visit/">Return to the mini-site</a>';
+    row('quality','Detail','sun',vm.high?'High':'Balanced')+row('reselect','Find '+a.name,'focus')+row('reset','Full battlefield','reset')+row('restart-check','Restart encounter','replay')+
+    otherEncounter()+'<a href="../visit/">Return to the mini-site</a>';
   }
   paper.innerHTML='<div class="read"><h2 id="modal-name">'+title+'</h2>'+btn('close','Close')+'</div>'+body;
   paper.setAttribute('aria-labelledby','modal-name');
@@ -193,12 +308,18 @@ export function createHud(send){
   const stack=dock.querySelector('.stack').getBoundingClientRect();
   const bar=tools.getBoundingClientRect();
   const short=h<=510;
-  const left=top.getBoundingClientRect().left;
+  const header=top.getBoundingClientRect();
+  const horizontal=bar.width>bar.height;
   // Keep the frame still when an order expands into a confirmation. The
   // extra row can occupy the same space as the hint and undo controls.
-  return {top:Math.ceil(top.getBoundingClientRect().bottom+3),
-   left:Math.max(6,left),right:Math.max(6,w-(w<=535?top:tools).getBoundingClientRect().right)+(w<=535?0:bar.width),
+  const b={top:Math.ceil((horizontal?bar.bottom:header.bottom)+3),
+   left:Math.max(6,header.left),right:Math.max(6,w-(horizontal?header.right:bar.left)),
    bottom:Math.ceil(h-stack.top+(short?33:w<=535?51:50))};
+  // The Arts tray and wrapped hints can sit higher than the fixed camera
+  // margin. Move pennants clear of the actual tray without moving the board.
+  rails={top:b.top,left:b.left,right:w-b.right,bottom:h-b.bottom,
+   postBottom:Math.min(h-b.bottom,dock.getBoundingClientRect().top-3)};
+  return b;
  }
  function busy(e){
   $('#play').classList.toggle('busy',!!e);

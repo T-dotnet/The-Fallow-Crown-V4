@@ -1,9 +1,13 @@
+import {aim,cell,point} from './edition.mjs';
 import * as T from '../shrine/vendor/three.module.min.js';
-import {aim,cell,point} from './board.mjs';
 import {animate} from '../shrine/motion.mjs';
-import {shift,sin,cos,smooth,lerp,PI} from '../shrine/forge.mjs';
+import {shift,sin,cos,smooth} from '../shrine/forge.mjs';
+import {support,walkPose,stanceYaw} from './effects-steps.mjs';
+export {moveSeconds} from './effects-steps.mjs';
 
 export const impact=.46;
+// Match the local boss used by the shared wrist and spear solver.
+export const shieldDepth=.136;
 export const release=e=>e.actor==='ivo'?.345:.371;
 export const pulse=(t,a,b,c,d)=>smooth(a,b,t)*(1-smooth(c,d,t));
 export const lift=(a,v)=>shift(a,0,v);
@@ -16,8 +20,14 @@ const role=id=>({ivo:'archer',sela:'mage'}[id]||id);
 export function attack(e){
  if(!e)return null;
  if(e.kind==='strike')return ({ivo:'arrow',sela:'staff'}[e.actor]||'strike');
- if(e.kind==='parry')return e.actor==='ivo'?'arrow':'riposte';
+ if(e.kind==='parry')return ({ivo:'arrow',sela:'staff'}[e.actor]||'riposte');
  return e.kind;
+}
+export function firstContact(e){
+ for(const id of e.tiles){
+  const hit=e.hits.find(h=>h.at===id);
+  if(hit)return hit;
+ }
 }
 export function shotEvent(e){
  if(!e)return null;
@@ -41,15 +51,17 @@ export function response(unit,e,shot){
 // the wrist rolls. Only the result is cached. It never changes with the camera,
 // frame rate or the direction in which a capture seeks through the animation.
 const tracks=new WeakMap();
-function trace(unit,e,shot,bells,distance,height){
+function trace(unit,e,shot,bells,distance,height,blocked){
  const cached=tracks.get(unit);
  if(cached?.event===e)return cached;
  const blade=unit.blade||unit.sword;
- const length=unit.blade?-1.273:unit.sword.userData.tipY||.844;
+ // The Thornback has a moving horn, not a held weapon.
+ if(!blade)return;
+ const length=unit.blade?-1.273:e.actor==='mire'?1.305:blade.userData.tipY||.844;
  const points=[];
  for(let i=0;i<=14;i++){
   const t=.21+i*.035;
-  if(unit.tick)unit.tick(2.15,false,{action:'attack',kind:e.kind,progress:t,bells,distance,height});
+  if(unit.tick)unit.tick(2.15,false,{action:'attack',kind:e.kind,progress:t,bells,distance,height,blocked});
   else animate(unit,2.15,shot,t,{distance,height});
   points.push({edge:place(blade,[0,length,0]),heel:place(blade,[0,length*.473,0])});
  }
@@ -60,28 +72,32 @@ function trace(unit,e,shot,bells,distance,height){
 
 export function pose(units,s,e,t,moment,reduce,u){
  let sample;
- const target=point(e?.to),shot=shotEvent(e);
+ const sea=u.sea.value,shot=shotEvent(e);
+ // The Warden commits to a lane. If someone closes the distance, his
+ // first victim is closer than the last square marked by the warning.
+ const thrust=e?.actor==='mire'&&e.kind==='cleave';
+ const contact=thrust&&firstContact(e);
+ const mark=contact?.at||e?.to,target=support(s,mark,sea);
+ const parry=contact?.guarded&&!contact.dead&&contact.id==='mara';
  const bells=e?.kind==='ring'&&t>=impact?[...s.bells,e.to]:s.bells;
  for(const a of s.units){
   const unit=units[a.id],active=e?.actor===a.id;
   const move=active&&e.kind==='move';
   const hit=e?.hits.find(h=>h.id===a.id);
-  let p=point(a.at),yaw=a.face,distance=1,dy=0,travel;
+  const blocked=active&&parry?'parry':null;
+  let p=support(s,a.at,sea),yaw=stanceYaw(a.at,a.face),distance=1,dy=0,travel,footing;
   if(move){
-   travel=(e.path.length-1)*(smooth(0,1,t)*.35+t*.65);
-   const i=Math.min(Math.floor(travel),e.path.length-2),start=e.path[i],end=e.path[i+1];
-   p=lerp(point(start),point(end),travel-i);p[1]+=.08*sin(PI*(travel-i));yaw=aim(start,end);
+   ({p,yaw,travel,footing}=walkPose(s,e,t,sea,a.face,reduce,unit));
    u.wake.value.set(p[0],p[2]);
-  }else if(active&&target&&cell(e.from)&&e.to!==e.from){
-   const orient=aim(e.from,e.to);
-   yaw+=Math.atan2(sin(orient-yaw),cos(orient-yaw))*smooth(0,.15,t);
+  }else if(active&&target&&cell(e.from)&&mark!==e.from){
+   const orient=aim(e.from,mark);
+   yaw+=Math.atan2(sin(orient-yaw),cos(orient-yaw))*(reduce?1:smooth(0,.15,t));
    dy=target[1]-p[1];distance=Math.hypot(target[0]-p[0],target[2]-p[2]);
   }else if(!reduce&&hit&&(hit.dodged||hit.guarded)&&!hit.dead&&!unit.tick&&e.actor){
    const orient=aim(a.at,e.from);
    yaw+=Math.atan2(sin(orient-yaw),cos(orient-yaw))*pulse(t,0,.24,.68,1);
-   dy=point(e.from)[1]-p[1];
+   dy=support(s,e.from,sea)[1]-p[1];
   }
-  if(s.ice[a.at])p=[p[0],Math.max(p[1],u.sea.value+.05),p[2]];
   unit.root.position.set(...p);unit.root.rotation.y=yaw;
   // The held shaft and the one in flight must coincide. Sample the wrist
   // immediately before release, even when playback jumps straight to impact.
@@ -92,7 +108,7 @@ export function pose(units,s,e,t,moment,reduce,u){
    const shaft=unit.shaft||unit.nocked;
    sample={tail:place(shaft,[0,0,0]),tip:place(shaft,[0,0,unit.shaft?.788:.636])};
   }else if(active&&!reduce&&t>.225&&t<.71&&['strike','riposte','cleave','slam'].includes(attack(e))){
-   sample=trace(unit,e,shot,bells,distance,dy);
+   sample=trace(unit,e,shot,bells,distance,dy,blocked);
   }
   if(unit.tick){
    const struck=hit?.damage>0&&t>=impact;
@@ -100,10 +116,16 @@ export function pose(units,s,e,t,moment,reduce,u){
    const action=a.hp<=0||struck&&hit.dead?'death':block?'guard':struck?'hurt':move?'move':
     active?(e.kind==='interrupt'?'stun':'attack'):s.intents.find(i=>i.actor===a.id&&i.interrupted)?'stun':'idle';
    const progress=a.hp<=0?1:struck&&!block?(t-impact)/(1-impact):t;
-   unit.tick(moment,reduce,{action,bells,kind:e?.kind,progress,dead:a.hp<=0,distance,height:dy,travel,steps:move?e.path.length-1:0});
+   // Open a path through the Warden's shield *before* the blade arrives.
+   // Continue the same solver at contact so a riposte cannot pop the wrist.
+   const cut=a.id==='mire'&&hit?.damage>0&&!block&&shot?.kind==='strike';
+   const kind=cut?'strike':e?.kind;
+   const incoming=cut&&!struck?{kind,progress:t,dead:hit.dead}:null;
+   unit.tick(moment,reduce,{action,bells,kind,progress,dead:a.hp<=0,distance,height:dy,
+    incoming,blocked,travel,footing,steps:move?e.path.length-1:0});
   }else{
    const guard=a.guard&&!(active&&e.kind==='parry')?'parry':null;
-   animate(unit,moment,response(a,e,shot),t,{reduce,dead:a.hp<=0,guard,distance,height:dy,travel});
+   animate(unit,moment,response(a,e,shot),t,{reduce,dead:a.hp<=0,guard,distance,height:dy,travel,footing,pos:p,yaw});
   }
  }
  return sample;

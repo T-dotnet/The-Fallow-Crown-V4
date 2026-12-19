@@ -1,8 +1,9 @@
-import {PI,shift,arc,sin,smooth,clamp} from '../shrine/forge.mjs';
-import {cell,point} from './board.mjs';
+import {cell,point,glassfen} from './edition.mjs';
+import {PI,shift,arc,sin,clamp} from '../shrine/forge.mjs';
 import {ignition} from './terrain-motion.mjs';
 import {paintBox,pearl,foil,gilt,ice,sea as aqua,scarlet,flame} from './effects-paint.mjs';
 import {attack,ground,lift,pulse} from './effects-motion.mjs';
+import {walkTravel} from './effects-steps.mjs';
 import {sparks,hitFX,ward,grain} from './effects-trails.mjs';
 import {bowShot,shot,slam,melee} from './effects-arms.mjs';
 import {frost,storm,rally,ringBell} from './effects-spells.mjs';
@@ -21,7 +22,22 @@ function crossing(f,e,t,sea){
 }
 function step(f,e,actor,t,sea){
  if(!actor||!e.path?.length)return;
- const u=(e.path.length-1)*(smooth(0,1,t)*.35+t*.65);
+ const u=walkTravel(e,t);
+ // Plant the bright edge of a wake beneath the boot making contact. It
+ // expands from the original point even as the actor strides onto dry land.
+ if(actor.walk?.marks&&!e.forced){
+  for(const mark of actor.walk.marks){
+   const v=(u-mark.on)/.48;
+   if(!mark.on||v<=0||v>=1||mark.y>sea+.015)continue;
+   const p=[mark.x,sea+.023,mark.z],k=sin(PI*v);
+   f.ring(p,.067+.338*v,.013,aqua,k*.76,18);
+   for(let i=0;i<6;i++){
+    const q=arc(p,i*2.39+mark.yaw,.06+v*.241,v*(1-v)*grain(i+mark.on)*.81);
+    f.line(lift(q,.036),q,.011,pearl,k*.82,k*.45);
+   }
+  }
+  return;
+ }
  const idx=Math.min(Math.floor(u),e.path.length-2);
  const start=e.path[idx],end=e.path[idx+1];
  if(Math.min(point(start)[1],point(end)[1])>sea+.015&&!e.forced)return;
@@ -70,8 +86,7 @@ export function makeEffects(art){
   const t=clamp(clip.progress),kind=attack(e),actor=units[e.actor],sea=u.sea.value;
   let tone=foil;
   if(bowShot(kind)){
-   shot(f,e,actor,t,sea,sample,ignition(s,e)?.mist);
-   tone=kind==='ember'||kind==='fire'?flame:kind==='pin'?aqua:foil;
+   tone=shot(f,e,actor,t,sea,sample,ignition(s,e)?.mist);
   }else if(kind==='slam'){
    slam(f,e,actor,t,sea,sample);tone=flame;
   }else if(['strike','bash','riposte','cleave'].includes(kind)){
@@ -81,7 +96,7 @@ export function makeEffects(art){
   }else if(kind==='storm'){
    storm(f,e,actor,t,sea);tone=ice;
   }else if(kind==='rally')rally(f,e,actor,t,sea);
-  else if(kind==='ring')ringBell(f,e,units.knight,t,sea);
+  else if(kind==='ring')ringBell(f,e,glassfen?actor:units.knight,t,sea);
   else if(kind==='move')step(f,e,actor,t,sea);
   else if(kind==='guard'){
    const home=ground(e.from,sea);

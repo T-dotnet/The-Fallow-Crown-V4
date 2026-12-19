@@ -1,30 +1,36 @@
+import {cells,cell,glassfen,focusHeight} from './edition.mjs';
 // Fit the marble court between the actual rails. Look and zoom always use
 // CSS pixels. Device resolution, MSAA and render scale do not affect aiming.
-import {cells,cell} from './board.mjs';
 import {clamp,sin,cos,smooth} from '../shrine/forge.mjs';
 
-export const homeAngle=-.092;
+export const homeAngle=glassfen?-.367:-.092;
 export function frameCourt(w,h,cam,bounds={}){
  const portrait=w/h<.91,short=h<=510;
  const top=bounds.top??(w<=535?113:short?51:76);
  const bottom=bounds.bottom??(short?98:w<=535?138:145);
  const left=bounds.left??7,right=bounds.right??(w>535?49:7);
  const {yaw,zoom}=cam,turn=Math.abs(sin(yaw-homeAngle)),rear=smooth(.3,-.67,cos(yaw));
- const pitch=(portrait?.735:short?.353:.393)+.199*rear+turn*.12;
+ const pitch=glassfen?(portrait?.633:short?.331:.376)+.228*rear+turn*.174:(portrait?.735:short?.353:.393)+.199*rear+turn*.12;
  const c=cos(yaw),s=sin(yaw),cv=cos(pitch),sv=sin(pitch);
  const half=.44*(Math.abs(s)+Math.abs(c));
  let west=Infinity,east=-Infinity,high=-Infinity,low=Infinity;
  for(const {id,x,y,z} of cells){
   const px=x*c-z*s,py=y*cv-(x*s+z*c)*sv;
   west=Math.min(west,px-half);east=Math.max(east,px+half);
-  high=Math.max(high,py+cv*(id==='G3'?2.08:1.47));
+  high=Math.max(high,py+cv*(glassfen?1.52:id==='G3'?2.08:1.47));
   low=Math.min(low,py-half*sv);
  }
- const head=short?9:portrait?13:24;
+ // The gilded apse rises behind the playable ridge. Let its crown reach
+ // into the clear space between the two HUD panels in the opening view.
+ if(glassfen){
+  const front=smooth(.28,.92,c),portraitLift=portrait?.99:short?.4:.81;
+  high=Math.max(high,5.08*cv-(2.02*s-3.68*c)*sv-(1-portraitLift)*.94*front);
+ }
+ const head=glassfen&&!portrait?short?-13:-21:short?9:portrait?13:24;
  const boxW=Math.max(w*.6,w-left-right),boxH=Math.max(68,h-top-bottom-head-3);
  // Limit extra empty sea at the foot of a portrait phone while leaving
  // enough depth above the loft for the bell and the painted mountains.
- const base=Math.max(portrait?13.85:15.26,(east-west)*w/boxW,(high-low)*w/boxH);
+ const base=Math.max(glassfen?(portrait?11.8:13.58):(portrait?13.85:15.26),(east-west)*w/boxW,(high-low)*w/boxH);
  const span=base/zoom,scale=base/w;
  const x=(east+west)*.5+(right-left)*.5*scale;
  const y=((high+low)*.5+(top+head-bottom-3)*.5*scale)/cv;
@@ -121,7 +127,7 @@ export function frameSquare(cam,size,bounds,id,sea,height=0,focus=false){
 // The orthographic projection is affine. Four samples determine the screen
 // axes for every square, including sloping stair treads and flooded planks.
 // Prioritize a tapped centre even on a steep terrace where cells overlap.
-export function readSquare(project,x,y,sea,state,legal=[]){
+export function readSquare(project,x,y,sea,state,legal=[],plate){
  const origin=project([0,0,0]);
  const axis=p=>{const q=project(p);return [q[0]-origin[0],q[1]-origin[1]]};
  const [xx,xy]=axis([1,0,0]),[yx,yy]=axis([0,1,0]),[zx,zy]=axis([0,0,1]);
@@ -131,7 +137,7 @@ export function readSquare(project,x,y,sea,state,legal=[]){
  let best=Infinity,choice=null;
  for(const a of cells){
   const raised=Math.max(a.y,sea)+.047;
-  const drop=a.kind==='bridge'?.232:a.kind==='ramp'||a.kind==='stair'?.145:0;
+  const drop=glassfen?0:a.kind==='bridge'?.232:a.kind==='ramp'||a.kind==='stair'?.145:0;
   const dx=x-sx(a,raised),dy=y-sy(a,raised);
   const covered=state?.broken?.includes(a.id);
   for(const sign of [-1,1]){
@@ -145,15 +151,18 @@ export function readSquare(project,x,y,sea,state,legal=[]){
   }
  }
  if(choice&&best<.12&&allowed.has(choice))return choice;
+ // A floating health bar or bell may cover a different square in the
+ // playable foreground. Its own order wins outside the painted centre.
+ if(plate)return plate;
  // A hit on an actual body also works. The projected shoulders retain their
  // width as the board rotates, and defeated figures never intercept taps.
  let target=null,dist=Infinity;
  const scale=Math.hypot(xx,zx);
  for(const u of state?.units||[]){
   if(!u.hp)continue;
-  const a=cell(u.at),h=Math.max(a.y,sea),feet=sy(a,h),head=sy(a,h+(u.id==='knight'?2.02:1.4));
+  const a=cell(u.at),h=Math.max(a.y,sea),feet=sy(a,h),head=sy(a,h+(glassfen?focusHeight(u.id)-.13:u.id==='knight'?2.02:1.4));
   const dx=x-sx(a,h),dy=y-Math.max(head,Math.min(feet,y));
-  const radius=Math.max(9,scale*(u.id==='knight'?.478:.267));
+  const radius=Math.max(9,scale*(u.id==='knight'||u.id==='thorn'?.478:.267));
   if(Math.hypot(dx,dy)>radius||y>feet+4)continue;
   const d=dx*dx+dy*dy;
   if(d<dist){dist=d;target=u.at}

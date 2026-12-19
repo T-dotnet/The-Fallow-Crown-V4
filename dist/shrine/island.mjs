@@ -59,11 +59,11 @@ function fallWall(m,p,ang,h){
   arcWall(m,F(0,-.55,.14),.31,.41,0,0,PI,.16,gold,ang,11,METAL);
  }
 }
-function base(m){
+function base(m,tidal){
  for(const t of field){
   const p=point(t.id);
   if(t.kind==='~')continue;
-  if(t.kind==='='){bridge(m,p,t.col-3);continue}
+  if(t.kind==='='){if(!tidal)bridge(m,p,t.col-3);continue}
   m.box(shift(p,0,-t.y*.5-.23),[1.006,t.y+.22,1.006],r.pick(rock));
   stone(m,p,1,1,.17,r.pick(slate),0,.055);
   for(let i=0;i<2;i++){
@@ -97,7 +97,7 @@ function base(m){
       stone(m,n,r(.38,.6),r(.21,.41),.65,r.pick(rock),ang+r(-.19,.19),.084);
      }
     }
-    if(r()<.37&&t.y>1)hanging(m,P(0,.04,.68),ang,.82);
+    if(!tidal&&r()<.37&&t.y>1)hanging(m,P(0,.04,.68),ang,.82);
     verge(m,P,open(neighbour(-dz,dx)),open(neighbour(dz,-dx)));
    }
   }
@@ -154,16 +154,18 @@ function brazier(m,p){
   m.rod(b,shift(b,r(-.079,.084),r(.24,.62),.031),r(.061,.098),.002,r.pick(['ff870d','ffce51','fff991']),GLOW,6);
  }
 }
-function details(m){
+function details(m,tidal){
  for(const [x,y,z,h,w] of [[-5.65,.53,3.25,1.15,.162],[-4.8,1.13,-1.14,1.26,.158],[5.79,1.82,-1.56,1.56,.156],[5.64,.28,3.25,.74,.128],[-3.12,.38,3.66,.47,.12]]){
+  if(tidal&&x===-4.8)continue;
   stone(m,[x,y,z],.82,.85,y+.1,'676262');column(m,[x,y,z],h,w);
  }
- brazier(m,[5.49,.47,2]);
+ if(!tidal)brazier(m,[5.49,.47,2]);
  stone(m,[5.53,.461,2],1.29,1.8,.72,'756653');
  for(const [x,y,z,h] of [[-2.75,1.26,-2.36,1.56],[5.62,1.22,-.02,2.47],[.34,2,-2.58,1.82],[5.2,2,-2.77,1.62]]){
   if(x>5.5)stone(m,[x,y,z],.46,.75,y+.12,r.pick(rock));
   pennant(m,[x,y,z],h,-.3,h<1.6);
  }
+ if(tidal)return;
  for(const t of field){
   if(t.kind==='r'&&t.id!=='B6')for(const s of [-1,1])reeds(m,shift(point(t.id),s*.32,0,-.28),.93);
  }
@@ -188,12 +190,15 @@ function details(m){
   leaf(m,c,arc(c,a,.076),.024,.34*sin(i),r.pick(autumn));
  }
 }
-export function buildIsland(art){
- const m=new Forge();base(m);const floor=m.bake(art.solids,art.paint);
- const garnish=new Forge();details(garnish);const decor=garnish.bake(art.solids,art.paint);
- const high=new Forge();tower(high);const bell=high.bake(art.solids,art.paint);
+// In the tidal encounter the crossing, willow, reed beds and beacon
+// are independently animated, so omit their fixed geometry.
+export function buildIsland(art,{tidal=false,towerAt}={}){
+ const m=new Forge();base(m,tidal);const floor=m.bake(art.solids,art.paint);
+ const garnish=new Forge();details(garnish,tidal);const decor=garnish.bake(art.solids,art.paint);
+ const high=new Forge();tower(high,towerAt);const bell=high.bake(art.solids,art.paint);
  const altar=new Forge();sanctuary(altar);
  const arch=altar.bake(art.solids,art.paint);
+ if(tidal)return {floor,arch,decor,bell};
  const canopy=new Forge();
  stone(canopy,[-6,.43,.29],1.41,1.32,.62,'534438',.5,.18);
  willow(canopy);
@@ -201,9 +206,9 @@ export function buildIsland(art){
  return {floor,arch,tree,decor,bell};
 }
 
-function tower(m){
- const p=[-1.85,1.27,-2.62],P=(x,y,z)=>shift(p,x,y,z);
- stone(m,p,1.38,1.38,1.55,r.pick(rock));
+function tower(m,p=[-1.85,1.27,-2.62]){
+ const P=(x,y,z)=>shift(p,x,y,z);
+ stone(m,p,1.38,1.38,p[1]+.28,r.pick(rock));
  for(let k=0;k<2;k++){
   const a=k===0?0:1.21,h=k===0?1.09:.77;
   for(const s of [-1,1])for(const t of [-1,1])column(m,P(s*.461,a,t*.46),h,.085);

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {cell} from './dist/v2/board.mjs';
 import {start,targets} from './dist/v2/rules.mjs';
-import {gestures,keyOrder,cycle,bindControls} from './dist/v2/controls.mjs';
+import {gestures,keyOrder,cycle,bindControls,tileOrder} from './dist/v2/controls.mjs';
 import {homeAngle,frameCourt,screenPoint,planePoint,panCourt,zoomCourt,turnCourt,
  frameSquare,stepSquare,readSquare} from './dist/v2/framing.mjs';
 
@@ -266,4 +266,39 @@ test('A wheel zoom uses canvas pixels and preserves native modifiers and HUD scr
  state.busy=true;
  assert.ok(!wheel(court).defaultPrevented);
  assert.equal(zooms.length,1);
+});
+
+test('The centre of a lit tile wins through health and bell labels only on legal targets',()=>{
+ const s=start();
+ const cases=[
+  [390,844,'G8','G10'],[320,568,'H7','H10'],
+  [844,390,'J3','J7'],[568,320,'D5','D4']
+ ];
+ for(const [w,h,id,plate] of cases){
+  const v=frameCourt(w,h,camera());
+  const project=p=>screenPoint(p,v,w,h),a=cell(id);
+  const [x,y]=project([a.x,a.y+.047,a.z]).map(Math.round);
+  assert.equal(readSquare(project,x,y,.02,s,[id],plate),id);
+  assert.equal(readSquare(project,x,y,.02,s,[],plate),plate);
+  assert.equal(readSquare(project,x+20,y+20,.02,s,[id],plate),plate);
+ }
+});
+
+test('A named HP label keeps its pointer coordinates for an unambiguous preview',()=>{
+ const {host,view,court,cue,commands}=controller();
+ for(const kind of ['marker','ring']){
+  cue.classList={contains:k=>k===kind};
+  host.fire('pointerdown',cue);
+  view.fire('pointerup',court);
+  const [order,p]=commands.at(-1);
+  assert.equal(order,'pick');
+  assert.equal(p.plate,true);
+  assert.equal(p.tile,'F7');
+  assert.deepEqual([p.x,p.y],[42,28]);
+  assert.equal(tileOrder(p,'H7'),'preview');
+  assert.equal(tileOrder(p,p.tile),'tile');
+  assert.equal(tileOrder(p,''),'cancel');
+  assert.equal(tileOrder({tile:''},'H7'),'tile');
+ }
+ assert.equal(commands.length,2);
 });

@@ -333,6 +333,11 @@ h1,h2,h3{font:600 24px/1.25 var(--serif)}
  .hint .advice{max-width:42vw;padding:3px 4px}
  #dock .aim .outlook{font-size:12px}
 }
+@media(min-width:536px) and (max-height:510px){
+ /* Reserve space for the camera rail on short landscape phones. */
+ #dock .hint,#dock .arts,#dock .aim{max-width:calc(100% - 92px)}
+ #dock .hint button{white-space:nowrap}
+}
 @media(max-width:650px){
  .meter strong small{display:none}.hint .next-hero{display:none}.hint .advice{max-width:53vw}
  #inspect-tile{display:none}
@@ -364,3 +369,82 @@ h1,h2,h3{font:600 24px/1.25 var(--serif)}
  .hint .advice{font-size:13px}.hint button{font-size:12px}.hint .call~.advice{display:none}
 }
 @media(max-width:360px){#top .order{gap:8px}.hint .call~.advice{display:none}#paper p{font-size:16px}.prophecy>div{font-size:14px}}
+
+/* Each version has a direct route to its companion encounter. */
+#paper .other-encounter{
+ display:flex;gap:12px;align-items:center;text-align:left;color:#fff4d3;min-height:54px;
+ margin-top:10px;padding:8px 13px;background:linear-gradient(112deg,#183d42,#122732);
+ clip-path:var(--c);border-block:1px solid var(--thin)
+}
+.other-encounter svg{width:24px;height:24px;color:var(--gilt);flex:none}
+.other-encounter svg:last-child{margin-left:auto;width:17px}
+#paper .other-encounter:focus-visible{background:#1d5957}
+#paper .tile-list svg{width:18px;height:18px;margin-right:3px;vertical-align:-3px;color:var(--gilt)}
+
+/* Glassfen. Keep the queen and the beacon clear of the inscription. */
+[data-encounter=glassfen] #load{
+ place-items:end start;
+ padding:0 max(var(--R),5vw) max(var(--B),7vh) max(var(--L),6vw);
+ background:linear-gradient(18deg,#040f19f2 3%,#08162087 30%,transparent 55%),
+  url(../shrine/art/first-light.webp) 72% 49%/cover
+}
+#load .crossing{
+ display:grid;grid-template-columns:auto 1fr;align-items:center;
+ column-gap:clamp(11px,1.3vw,26px);padding:0;text-align:left;background:none;
+ text-shadow:0 2px 6px #030713,0 0 25px #000
+}
+#load .crossing img{
+ grid-column:1;grid-row:1/3;width:clamp(51px,6.6vw,114px);margin:0;
+ outline:1px solid #e8bb68;outline-offset:3px;box-shadow:0 2px 16px #08080b80
+}
+#load .crossing p{font-size:clamp(11px,1.1vw,19px);font-weight:680;letter-spacing:.18em}
+#load .crossing h1{font-size:clamp(32px,5.1vw,88px);line-height:1.04;margin:3px 0 0}
+.crossing span{
+ grid-column:1/-1;display:flex;align-items:center;gap:10px;border-top:1px solid #dcb771bd;
+ margin-top:clamp(13px,1.22vw,22px);padding-top:10px;font-size:clamp(15px,1.23vw,21px)
+}
+.crossing span::before{
+ content:"";width:8px;height:8px;background:#ffe4a1;transform:rotate(45deg);
+ border:1px solid #382117;box-shadow:0 0 0 1px #ffcf7e,0 0 12px #ff7b32;margin-left:2px
+}
+.crossing noscript{grid-column:1/-1}
+@media(prefers-reduced-motion:no-preference){
+ .crossing span::before{animation:watch-fire 1.3s ease-in-out infinite alternate}
+ @keyframes watch-fire{from{opacity:.55}to{opacity:1;box-shadow:0 0 0 1px #ffcf7e,0 0 17px #ffb037}}
+}
+@media(orientation:portrait){
+ [data-encounter=glassfen] #load{background-position:center,75% 48%;padding-bottom:max(var(--B),9vh)}
+}
+[data-encounter=glassfen] .seal{
+ background:radial-gradient(closest-side,#672719,#481919 78%,#171923 79%);
+ color:#ffdf92;outline:1px solid #332418;outline-offset:1px
+}
+[data-encounter=glassfen] .seal svg{width:63%;height:63%;filter:drop-shadow(0 1px 5px #ff7d26a6)}
+[data-encounter=glassfen] .oath{background:linear-gradient(102deg,#06131cf7 60%,#143136ef)}
+[data-encounter=glassfen] .order{background:linear-gradient(122deg,#122831f7,#08161ff7)}
+[data-encounter=glassfen] .stack .portrait{outline:2px solid #d3a85e73}
+.hint .call[data-do=channel]{background:linear-gradient(30deg,#0d4649,#1e6764);color:#cafff1}
+.hint .call[data-do=beacon]{background:linear-gradient(30deg,#853315,#aa4317);color:#fff3bd}
+
+/* The rune, beacon and broken spans have different colours and silhouettes.
+   The lead ends on the precise landing even while the player orbits. */
+#marks .tile.post{
+ --trim:#ffdf93;--metal:#a3541e;display:flex;align-items:center;justify-content:center;gap:3px;
+ width:46px;height:24px;min-height:0;padding:0 2px 1px;border-radius:4px;
+ color:var(--trim);background:linear-gradient(28deg,#371315f7,#672719f7);
+ box-shadow:inset 0 0 0 1px var(--metal),0 1px 5px #030815b5;border-color:var(--trim);
+ font:700 13px/1 var(--mono);letter-spacing:.01em
+}
+#marks .tile.post::after{
+ content:"";position:absolute;left:50%;top:50%;width:1px;height:var(--leader);
+ background:linear-gradient(transparent 11px,var(--trim) 12px);transform-origin:top;
+ transform:rotate(var(--angle));filter:drop-shadow(0 1px 1px #000);pointer-events:none
+}
+#marks .tile.post svg{width:16px;height:16px}
+#marks .tile.post.channel{--trim:#9ff5e7;--metal:#1b6466;background:#082a32f5}
+#marks .tile.post.repair{--trim:#ffe4c5;--metal:#876039;background:#382614f5}
+#marks .tile.post.aimed{outline:2px solid #ffdc84;outline-offset:2px}
+@media(max-width:535px),(max-height:510px){
+ #marks .tile.post{width:39px;height:21px;font-size:12px;gap:2px}
+ #marks .tile.post svg{width:13px;height:13px}
+}

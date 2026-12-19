@@ -1,7 +1,6 @@
+import {cell,cells,targets,path,danger,glassfen} from './edition.mjs';
 // The glass inlay is part of the battlefield. One dynamic mesh for the entire court.
 import * as T from '../shrine/vendor/three.module.min.js';
-import {cell,cells} from './board.mjs';
-import {targets,path,danger} from './rules.mjs';
 const offset=[[-1,-1],[-1,1],[1,1],[-1,-1],[1,1],[1,-1]];
 const vertexShader=`
  varying vec2 v;
@@ -49,7 +48,8 @@ const fragmentShader=`
   float compact=smoothstep(.061,.115,pixel*density);
   float hint=sigil.x;
   bool lit=hint>.5,hero=hint>2.5&&hint<3.5,focus=hint>3.5;
-  bool warning=sigil.y>.5,route=sigil.z>.5;
+  bool warning=mod(sigil.y,2.)>.5,route=sigil.z>.5;
+  bool legal=sigil.y>1.5,hostile=sigil.y>3.5;
   float throb=compass.z;
 
   // The unlit grid is a hairline seam. The walkable edge carries a jade
@@ -57,12 +57,20 @@ const fragmentShader=`
   float rail=edge-.916;
   float inset=abs(q.x-.824)+abs(q.y-.824);
   if(lit){
-   float width=max(.021,.403*aa);
+   // A translucent bed and an indigo keyline survive the bright timber
+   // and spray on Glassfen's causeway without hiding the painted grain.
+   if(legal){
+    float field=1.-smoothstep(.902,.995,edge);
+    vec3 wash=hostile?wine:pigment*vec3(.51,.722,.81);
+    lay(wash,field*(.405+.149*edge));
+    lay(pigment,field*.158*smoothstep(.46,.871,edge));
+   }
+   float width=legal?.035+.5*aa:max(.021,.403*aa);
    if(route||focus||hero)width+=.009;
    float lip=rail+.059;
-   lay(ink,.747*cut(rail,width+.025,aa));
+   lay(ink,legal?.972*cut(rail,width+.045+.32*aa,aa):.747*cut(rail,width+.025,aa));
    lay(pigment,.982*cut(rail,width,aa));
-   lay(gold,.763*cut(lip,.011+.082*aa,aa));
+   if(!legal)lay(gold,.763*cut(lip,.011+.082*aa,aa));
    float ridge=1.-smoothstep(.049,.179,abs(rail));
    lay(pigment,.116*ridge);
    if(!warning){
@@ -72,6 +80,20 @@ const fragmentShader=`
   }else{
    lay(ink,.313*cut(rail,.016+.092*aa,aa));
    lay(leaf,.347*cut(rail+.027,.009+.06*aa,aa));
+  }
+
+  // An attackable foe wears a broken red halo and four inward points.
+  // A danger cross alone means the enemy plans to strike this square.
+  if(hostile){
+   float d=length(v)-(.739+.029*throb);
+   float width=clamp(fwidth(d),.008,.171);
+   float tooth=max(.401+1.97*small-large,large-.954);
+   lay(ink,cut(d,.115+.44*width,width));
+   lay(red,cut(d,.063+.33*width,width));
+   lay(leaf,cut(d,.038+.24*width,width)*smoothstep(.214,.532,small));
+   lay(wine,1.-smoothstep(.055,.123,tooth));
+   lay(leaf,1.-smoothstep(-.031,.054,tooth));
+   lay(red,1.-smoothstep(-.116,-.062,tooth));
   }
 
   // Join the incoming and outgoing bearings. A brass line outlined in
@@ -154,24 +176,29 @@ export function inlay(art){
  const mat=new T.ShaderMaterial({uniforms:{clock:art.u.clockTime,density},transparent:true,side:T.DoubleSide,
   depthWrite:false,premultipliedAlpha:true,forceSinglePass:true,vertexShader,fragmentShader});
  const mesh=new T.Mesh(g,mat);
- mesh.name='Choir · tactical inlay';
+ mesh.name=glassfen?'Glassfen · tactical inlay':'Choir · tactical inlay';
  mesh.frustumCulled=false;mesh.renderOrder=10;art.hidden.add(mesh);
- const jewel=[1,.72,.16],hot=[.966,.323,.119],silk=[.399,.927,.871],frost=[.198,.587,.974],jade=[.026,.627,.489],paper=[.83,.72,.49];
+ const jewel=[1,.72,.16],hot=[.966,.323,.119],silk=[.399,.927,.871],frost=[.198,.587,.974],jade=glassfen?[.094,.97,.84]:[.026,.627,.489],paper=[.83,.72,.49];
  return function update(s,mode,to,playing,clean){
   mesh.visible=!(clean||playing);if(!mesh.visible)return;
   density.value=Math.min(2.1,globalThis.devicePixelRatio||1);
   const dangerZones=danger(s),current=s.units.find(a=>a.id===s.active);
   const route=to&&mode==='move'?path(s,to):[],moves=new Set(mode?targets(s,mode):[]);
-  const color=mode==='move'?jade:['storm','frost'].includes(mode)?frost:mode==='rally'?silk:['ring','repair'].includes(mode)?jewel:hot;
+  const color=mode==='move'?jade:['storm','frost'].includes(mode)?frost:mode==='rally'?silk:['ring','repair','channel','beacon'].includes(mode)?jewel:hot;
+  const direct=glassfen&&['','move','arts','beacon','repair','channel'].includes(mode)?targets(s,'strike'):[];
+  const exposed=glassfen&&s.units.filter(a=>a.side==='enemy'&&a.hp&&(moves.has(a.at)||direct.includes(a.at))).map(a=>a.at);
   const sea=art.u.sea.value;
   let i=0;
   for(const a of cells){
    const self=current?.at===a.id,dest=moves.has(a.id),trail=route.indexOf(a.id),tip=to===a.id;
    // Show a ghost outline at the span's true pick position during repairs.
    if(s.broken.includes(a.id)&&!(mode==='repair'&&dest))continue;
-   const bell=a.kind==='bell'&&!s.bells.includes(a.id);
-   const pig=self||bell?jewel:trail>0?silk:dest?color:paper;
-   const tag=self?3:tip?4:trail>0?2:dest||bell?1:0;
+   const bell=glassfen?a.kind==='beacon'&&!s.beacon||a.kind==='rune'&&!s.channelled:a.kind==='bell'&&!s.bells.includes(a.id);
+   const hostile=glassfen&&exposed.includes(a.id);
+   const pig=hostile?hot:self||bell&&(!glassfen||!dest)?jewel:trail>0?silk:dest?color:paper;
+   // The danger bit stays independent of the legal action and enemy.
+   const flags=Number(!!dangerZones[a.id])+(hostile?4:glassfen&&dest?2:0);
+   const tag=self?3:tip?4:trail>0?2:dest||bell||hostile?1:0;
    let angle=0,bearing=0;
    if(trail>0){
     const prev=cell(route[trail-1]),next=cell(route[trail+1])||a;
@@ -181,9 +208,9 @@ export function inlay(art){
     bearing=turn>0?2:turn<0?3:1;
    }
    for(const [x,z] of offset){
-    const slant=a.kind==='bridge'?-z*.232:a.kind==='ramp'||a.kind==='stair'?-z*.145:0;
+    const slant=glassfen?0:a.kind==='bridge'?-z*.232:a.kind==='ramp'||a.kind==='stair'?-z*.145:0;
     pos.setXYZ(i,a.x+x*.5,Math.max(a.y+slant,sea)+.047,a.z+z*.5);
-    coord.setXY(i,x,z);tone.setXYZ(i,...pig);marks.setXYZW(i,tag,+!!dangerZones[a.id],bearing,angle);
+    coord.setXY(i,x,z);tone.setXYZ(i,...pig);marks.setXYZW(i,tag,flags,bearing,angle);
     i++;
    }
   }

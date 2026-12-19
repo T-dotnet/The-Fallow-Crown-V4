@@ -25,6 +25,12 @@ export function keyOrder(e,{busy,pending}){
  if(k==='4'||k==='5')return ['art',Number(k)-4];
  return Object.hasOwn(bindings,k)?[bindings[k]]:null;
 }
+// A tap through an overlapping label is ambiguous. It may show a
+// forecast, but even a repeat tap through the label cannot commit it.
+export function tileOrder(point,square){
+ if(!square)return 'cancel';
+ return point.plate&&point.tile!==square?'preview':'tile';
+}
 export function cycle(list,current,step){
  if(!list.length)return '';
  const i=list.indexOf(current);
@@ -98,16 +104,16 @@ const button=e=>e.target.closest?.('button[data-do]');
 export function bindControls(canvas,{enabled,state,command,zoom,pan,rotate,level,hover}){
  const root=canvas.closest('#play'),doc=canvas.ownerDocument,view=doc.defaultView;
  const fingers=gestures({zoom,pan,rotate,level});
- const presses=new Map(),suppressed=new WeakMap();
- let ignoreMarkersUntil=0;
+ const presses=new Map(),suppressed=new WeakSet();
  const overBoard=e=>e.target===canvas||!!marker(e);
  const point=e=>{
-  const r=canvas.getBoundingClientRect();
+  const r=canvas.getBoundingClientRect(),m=marker(e);
+  const plate=m?.classList?.contains('marker')||m?.classList?.contains('ring');
   return {id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top,type:e.pointerType,
-   button:e.button,shift:e.shiftKey,tile:marker(e)?.dataset.key};
+   button:e.button,shift:e.shiftKey,tile:m?.dataset.key,plate};
  };
  function stop(){
-  for(const press of presses.values())suppressed.set(press.node,performance.now()+600);
+  for(const press of presses.values())suppressed.add(press.node);
   fingers.clear();presses.clear();canvas.style.cursor='';
   hover(null);
  }
@@ -162,23 +168,23 @@ export function bindControls(canvas,{enabled,state,command,zoom,pan,rotate,level
   const id=e.pointerId,press=presses.get(id);
   if(press){
    if(press.moved||distance(press.p,point(e))>=threshold(press.p))
-    suppressed.set(press.node,performance.now()+600);
+    suppressed.add(press.node);
    presses.delete(id);
    return;
   }
   if(!fingers.has(id))return;
   const tap=fingers.up(point(e),e.type!=='pointerup');
-  ignoreMarkersUntil=performance.now()+600;
   if(!fingers.active)canvas.style.cursor='';
   if(!tap||!enabled()||state.busy)return;
   if(tap.cancel)command('cancel');
-  else if(tap.tile)command('tile',tap.tile);
+  else if(tap.tile&&!tap.point.plate)command('tile',tap.tile);
   else command('pick',tap.point);
  }
  function click(e){
   if(e.detail===0)return;
-  const now=performance.now();
-  if(marker(e)&&now<ignoreMarkersUntil||now<suppressed.get(button(e))){
+  // Marker taps are dispatched on pointerup. A synthetic click may
+  // arrive well after a slow frame, so a millisecond timeout is unsafe.
+  if(marker(e)||suppressed.has(button(e))){
    e.preventDefault();e.stopImmediatePropagation();
   }
  }

@@ -1,7 +1,8 @@
+import {cell,bells,glassfen} from './edition.mjs';
+import {fenRite} from './effects-fen.mjs';
 import {TAU,PI,add,sub,mul,cos,sin,arc,clamp,smooth,unit,cross,dot,shift,lerp,up,front,side} from '../shrine/forge.mjs';
-import {cell,bells} from './board.mjs';
 import {pearl,foil,gilt,ice,lapis,jade,sea as aqua} from './effects-paint.mjs';
-import {pulse,lift,impact,ground,place} from './effects-motion.mjs';
+import {pulse,lift,impact,ground,place,shieldDepth} from './effects-motion.mjs';
 import {ribbon,sparks,flight,lineOfFire,grain} from './effects-trails.mjs';
 
 function staff(f,e,sela,t,sea){
@@ -55,7 +56,9 @@ function bolt(f,start,end,t,seed,a,width,segments,branches=0){
 export function currentEdges(e){
  const seen=new Set(),edges=[];
  for(const id of e.tiles){
-  const next=cell(id).edges.find(neighbor=>seen.has(neighbor));
+  // Glassfen's pools follow the stair graph. A misty ledge may touch a
+  // lower square in plan without sharing a conducting surface with it.
+  const q=cell(id),next=(glassfen?q.links:q.edges).find(neighbor=>seen.has(neighbor));
   if(next)edges.push([next,id]);
   seen.add(id);
  }
@@ -189,7 +192,7 @@ export function frost(f,e,sela,t,sea,minor=false){
 }
 
 export function rally(f,e,caster,t,sea){
- const source=place(caster?.guard,[0,0,.157],lift(ground(e.from,sea),1.003));
+ const source=place(caster?.guard,[0,0,shieldDepth],lift(ground(e.from,sea),1.003));
  const p=lift(ground(e.to,sea),.097);
  const wind=pulse(t,.019,.287,.473,.679);
  const bloom=pulse(t,.278,.476,.697,.991);
@@ -227,7 +230,9 @@ export function rally(f,e,caster,t,sea){
  }
 }
 
-export function ringBell(f,e,knight,t,sea){
+export function ringBell(f,e,actor,t,sea){
+ if(glassfen)return fenRite(f,e,actor,t,sea);
+ const knight=actor;
  const home=ground(e.to,sea);
  const wheel=shift(home,0,.541,.204);
  const disk=knight?.seals?.[bells.indexOf(e.to)];

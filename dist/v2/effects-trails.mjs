@@ -1,6 +1,8 @@
 import {TAU,add,sub,mul,sin,arc,clamp,smooth,unit,shift,lerp,up,side} from '../shrine/forge.mjs';
 import {paper,foil,gilt,ice} from './effects-paint.mjs';
-import {pulse,lift,impact,ground,place} from './effects-motion.mjs';
+import {pulse,lift,impact,ground,place,shieldDepth} from './effects-motion.mjs';
+
+import {stancePoint} from './effects-steps.mjs';
 
 // A point on a ballistic trajectory. With a fixed time of flight, the
 // acceleration is constant. Both ends are exact even on the choir steps.
@@ -8,7 +10,7 @@ export function flight(a,b,u,h){
  return lift(lerp(a,b,u),4*h*u*(1-u));
 }
 export function lineOfFire(e,hit,sea){
- const p=ground(hit?.at||e.to,sea);
+ const p=hit?stancePoint(hit.at,ground(hit.at,sea)):ground(e.to,sea);
  if(hit?.dodged){
   const origin=ground(e.from,sea),d=unit(sub(p,origin));
   return shift(p,-.31*d[2],.93,.31*d[0]);
@@ -71,13 +73,14 @@ export function falling(f,e,h,t,sea){
 }
 export function ward(f,id,unit,body,t,guard,tone){
  const held=id==='knight'?unit?.shield:unit?.guard;
- const frontOfShield=place(held,[0,0,id==='knight'?.29:.16],body);
+ const face=id==='knight'?.29:id==='mara'?shieldDepth:.16;
+ const frontOfShield=place(held,[0,0,face],body);
  const p=held?frontOfShield:lift(body,.86);
  const a=guard?pulse(t,.06,.36,.72,.96):pulse(t,.33,.458,.53,.74);
  if(a<=0)return;
  const r=(id==='knight'?.67:.366)*(.73+.34*smooth(.14,.46,t)+.26*smooth(.47,.67,t));
- const x=held?unitAxis(held,frontOfShield,.24,0,id==='knight'?.29:.16):f.x;
- const y=held?unitAxis(held,frontOfShield,0,.24,id==='knight'?.29:.16):f.y;
+ const x=held?unitAxis(held,frontOfShield,.24,0,face):f.x;
+ const y=held?unitAxis(held,frontOfShield,0,.24,face):f.y;
  f.medallion(p,r,tone,a,.36*t,x,y);
  f.glow(p,r*.91,tone,a*.22);
  if(!guard)f.gleam(p,r*.62,foil,a,-.17);
@@ -100,7 +103,9 @@ export function hitFX(f,e,h,t,unit,sea,tone){
  if(!h.damage&&!h.guarded&&!h.sealed)return;
  const a=pulse(t,.415,.46,.49,.665);
  const hue=h.guarded||h.sealed?foil:tone;
- const dir=unitAxisToSource(e,p),c=add(p,mul(dir,h.id==='knight'?.3:.186));
+ const dir=unitAxisToSource(e,p);
+ const c=h.id==='mara'&&h.guarded&&!h.dead&&unit?.guard?
+  place(unit.guard,[0,0,shieldDepth]):add(p,mul(dir,h.id==='knight'?.3:.186));
  // Knocking sparks off the near face keeps wounds legible against opaque
  // armour without exposing light through the far side of the combatant.
  const q=add(c,mul(f.eye,.18));

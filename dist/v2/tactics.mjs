@@ -1,5 +1,4 @@
-import {cell} from './board.mjs';
-import {danger,preview,path,wet} from './rules.mjs';
+import {cell,danger,preview,path,wet,glassfen} from './edition.mjs';
 
 export const partyOf=s=>s.units.filter(u=>u.side==='hero');
 const hero=(s,id)=>s.units.find(u=>u.id===id);
@@ -13,7 +12,7 @@ export function terrain(s,id){
  if(s.fire[id])return 'Fire';
  if(s.steam[id])return 'Steam';
  if(c.kind==='bell'&&s.bells.includes(id))return 'Open seal';
- if(wet(s,id)&&c.kind!=='water')return 'Flooded court';
+ if(wet(s,id)&&c.kind!=='water')return glassfen?'Flooded causeway':'Flooded court';
  return c.name;
 }
 export function approach(s,id){

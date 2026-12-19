@@ -1,5 +1,4 @@
-import {cell,aim,point} from './board.mjs';
-import {wet} from './rules.mjs';
+import {cell,aim,point,wet,glassfen} from './edition.mjs';
 
 // The impact cross of a fire arrow is its damage area. Heat originates
 // at its centre, and can only spread through neighbouring blocks of ice.
@@ -22,9 +21,16 @@ export function motion(s,e){
  const unit=id=>q.units.find(u=>u.id===id);
  for(const hit of e.hits)unit(hit.id).hp=hit.hp;
  if(e.actor&&e.from!==e.to&&point(e.from)&&point(e.to))unit(e.actor).face=aim(e.from,e.to);
- if(e.kind==='move')unit(e.actor).at=e.to;
+ if(e.kind==='move'){
+  unit(e.actor).at=e.to;
+  if(e.path?.length>1)unit(e.actor).face=aim(e.path.at(-2),e.to);
+ }
  if(e.kind==='guard')unit(e.actor).guard=true;
- if(e.kind==='ring')q.bells.push(e.to);
+ if(e.kind==='ring'){
+  if(!glassfen)q.bells.push(e.to);
+  else if(e.target==='channel')q.channelled=true;
+  else q.beacon=true;
+ }
  if(e.kind==='interrupt')q.intents=s.intents.map(i=>i.actor===e.actor?{...i,interrupted:true}:i);
  if(e.kind==='repair')q.broken=q.broken.filter(p=>p!==e.to);
  if(e.kind==='break'){

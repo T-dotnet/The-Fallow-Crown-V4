@@ -1,10 +1,10 @@
+import {cell,bells,point,aim,rules,glassfen,contextActions,titleOfBattle,focusHeight} from './edition.mjs';
 import {frameCourt,screenPoint,readSquare,frameSquare,stepSquare,zoomCourt,turnCourt,panCourt} from './framing.mjs';
-import {bindControls,cycle} from './controls.mjs';
-import {makeScene,mainView} from './scene.mjs';
+import {bindControls,cycle,tileOrder} from './controls.mjs';
+const {makeScene,mainView}=await (glassfen?import('./glassfen/scene.mjs'):import('./scene.mjs'));
 import {motion} from './terrain-motion.mjs';
+import {moveSeconds} from './effects-motion.mjs';
 import {densityChanges} from '../shrine/resolution.mjs';
-import * as rules from './rules.mjs';
-import {cell,bells,point,aim} from './board.mjs';
 import {createHud} from './hud.mjs';
 import {clamp,sin,cos,lerp,mix,smooth,PI} from '../shrine/forge.mjs';
 import {createAudio} from '../shrine/audio.mjs';
@@ -37,12 +37,13 @@ function legal(){
  }
  return selection.list;
 }
-function atScreen({x,y}){
+function atScreen({x,y,tile,plate}){
+ if(tile&&!plate)return tile;
  const frame=view();
- return readSquare(p=>screenPoint(p,frame,...size),x,y,world.art.u.sea.value,vm.state,legal());
+ return readSquare(p=>screenPoint(p,frame,...size),x,y,world.art.u.sea.value,vm.state,legal(),tile);
 }
 function ground(p){
- const square=cell(p.tile||atScreen(p));
+ const square=cell(atScreen(p));
  return Math.max(square?.y??.35,world.art.u.sea.value);
 }
 function aimAt(){
@@ -50,7 +51,7 @@ function aimAt(){
 }
 function hover(p){
  if(!p&&keyboard)return false;
- const id=p&&world&&!vm.busy&&!vm.state.result&&!hud.paper.open?p.tile||atScreen(p):'';
+ const id=p&&world&&!vm.busy&&!vm.state.result&&!hud.paper.open?atScreen(p):'';
  vm.cursor=id||'';keyboard=false;
  return !!id&&(legal().includes(id)||!!living(vm.state,id)||bells.includes(id));
 }
@@ -75,7 +76,7 @@ function home(instant=false){
 }
 function reveal(id,focus=false){
  if(!cell(id))return;
- const hero=living(vm.state,id),height=hero?.id==='knight'?2.29:hero?1.77:.15;
+ const hero=living(vm.state,id),height=hero?focusHeight(hero.id)+.22:.15;
  if(focus)locked={id,sea:world.art.u.sea.value,height};
  else if(locked?.id!==id)locked=null;
  easeCamera(v=>{
@@ -128,7 +129,7 @@ function step(){
  if(play.event)play.frame=motion(play.frame,play.event);
  const e=play.queue.shift();
  if(!e){complete();return}
- play.event=e;play.elapsed=0;play.length=(events[e.kind]||1)*(e.kind==='move'?Math.max(1,e.path.length-1):1);
+ play.event=e;play.elapsed=0;play.length=e.kind==='move'?moveSeconds(e):(events[e.kind]||1);
  play.length*=vm.fast?.24:1;
  if(vm.reduce)play.length=Math.min(.36,play.length);
  hud.busy(e);
@@ -169,7 +170,7 @@ function paint(){
 }
 function mode(){
  const opts=rules.options(vm.state).filter(o=>o.enabled);
- return ['ring','repair','move','strike'].find(k=>opts.some(o=>o.id===k))||'';
+ return [...contextActions,'move','strike'].find(k=>opts.some(o=>o.id===k))||'';
 }
 function resetChoice(next=mode(),message=''){
  keyboard=false;vm.cursor='';
@@ -205,13 +206,17 @@ function choose(id){
  if(vm.pending&&!vm.target)return resetChoice();
  if(vm.pending&&vm.target===id)return commit(vm.mode,id);
  if(legal().includes(id))return arm(vm.mode,id);
- if(a?.side==='hero')return send('select',a.id);
- const context=['','move','ring','repair','arts'].includes(vm.mode);
+ const context=['','move',...contextActions,'arts'].includes(vm.mode);
  if(a?.side==='enemy'){
   if(context&&rules.targets(s,'strike').includes(id))return arm('strike',id);
   const attack=s.intents.find(i=>i.actor===a.id);
   return resetChoice(vm.mode,a.name+' · '+a.hp+' HP · '+(attack?.interrupted?'Interrupted':attack?.label||'Waiting'));
  }
+ if(glassfen&&context&&a?.id===s.active&&['K6','F3'].includes(id)){
+  const order=id==='K6'?'beacon':'channel';
+  if(rules.targets(s,order).includes(id))return arm(order,id);
+ }
+ if(a?.side==='hero')return send('select',a.id);
  if(bells.includes(id)){
   if(rules.targets(s,'ring').includes(id))return arm('ring',id);
   return resetChoice(vm.mode,s.bells.includes(id)?'This bell has already rung.':'Move next to '+id+' to ring it.');
@@ -259,8 +264,8 @@ function send(id,key){
   return;
  }
  if(id==='pick'){
-  const square=atScreen(key);
-  return send(square?'tile':'cancel',square);
+  const square=atScreen(key),order=tileOrder(key,square);
+  return order==='preview'?arm(vm.mode,square):send(order,square);
  }
  if(id==='close'){dirty=true;return}
  if(id==='cancel'){resetChoice();return}
@@ -286,9 +291,9 @@ function send(id,key){
   return;
  }
  if(id==='context'){
-  const action=rules.options(vm.state).find(o=>o.enabled&&['ring','repair'].includes(o.id));
+  const action=rules.options(vm.state).find(o=>o.enabled&&contextActions.includes(o.id));
   if(action)return send(action.id);
-  vm.message='Stand beside a bell or a broken bridge first.';paint();return;
+  vm.message=glassfen?'Stand on the rune or beacon, or beside a broken bridge.':'Stand beside a bell or a broken bridge first.';paint();return;
  }
  if(vm.sound)audio.play('select',.37);
  if(id==='select'||id==='reselect'){
@@ -304,7 +309,7 @@ function send(id,key){
  if(id==='undo')return commit(id);
  if(id==='guard'||id==='end')return arm(id);
  const tiles=rules.targets(vm.state,id);
- if(['ring','repair'].includes(id)&&tiles.length===1)return arm(id,tiles[0]);
+ if(contextActions.includes(id)&&tiles.length===1)return arm(id,tiles[0]);
  resetChoice(id,opt.description);
 }
 bindControls(canvas,{
@@ -319,7 +324,7 @@ document.fonts.ready.then(resize);
 document.addEventListener('visibilitychange',()=>{stamp=0;dirty=true});
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('The graphics context was interrupted.')});
 function fail(message){
- loader.hidden=false;loader.innerHTML='<div><h1>The Sunken Choir</h1><p>'+message+'</p><button>Reload</button> <a href="../visit/">Gallery</a></div>';
+ loader.hidden=false;loader.innerHTML='<div><h1>'+titleOfBattle+'</h1><p>'+message+'</p><button>Reload</button> <a href="../visit/">Gallery</a></div>';
  loader.querySelector('button').onclick=()=>location.reload();
 }
 async function init(){
@@ -327,6 +332,7 @@ async function init(){
  update(performance.now());
  loader.hidden=true;document.body.dataset.ready='true';
  if(capture)window.choir={vm,send,world,cam,view,resize,paint,render:()=>{dirty=true;update(performance.now())},get play(){return play},seek:t=>{if(play)play.elapsed=play.length*t;dirty=true;update(performance.now())}};
+ if(capture&&glassfen)window.glassfen2=window.choir;
  requestAnimationFrame(loop);
 }
 init().catch(err=>{console.error(err);fail('Unable to open WebGL. Check your connection and graphics settings.')});
