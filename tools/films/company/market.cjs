@@ -17,9 +17,17 @@ for(const dir of [stills,quay])fs.mkdirSync(dir,{recursive:true});
   const ready=async()=>{
    await p.waitForFunction(()=>document.body.dataset.ready==='true',null,{timeout:160000});
    await p.evaluate(async()=>{await document.fonts.ready;await Promise.all(Array.from(document.images).filter(m=>m.src).map(m=>m.decode()))});
+   // Let the transient purchase notice finish before photographing the
+   // deployed ribbon and silver balance. The game dismisses its own toast.
+   await p.waitForFunction(()=>document.querySelector('#notice')?.hidden!==false,null,{timeout:30000});
+   if(await p.evaluate(()=>document.body.classList.contains('no-map')))throw Error('Missing 3D town');
   };
   await ready();
   if(process.argv[2]!=='quay'){
+   const balance=async(silver,party)=>assert.deepEqual(await p.evaluate(()=>{
+    const {silver,party}=window.ledger.book.profile;
+    return {silver,party};
+   }),{silver,party});
    const take=async(name,selector)=>{
     if(selector)taps[name]=await p.evaluate(selector=>{
      const node=document.querySelector(selector);
@@ -34,12 +42,14 @@ for(const dir of [stills,quay])fs.mkdirSync(dir,{recursive:true});
      await ready();
     }
    };
+   await balance(100,[]);
    await take('market','[data-act="site"][data-val="tavern"]');
    await take('ivo','[data-act="hire"][data-val="archer"]');
+   await balance(62,['archer']);
    await take('ivo-joined','[data-act="candidate"][data-val="healer"]');
    await take('ana','[data-act="hire"][data-val="healer"]');
-   await take('ana-joined','[data-act="candidate"][data-val="guard"]');
-   await take('tovin');
+   await balance(20,['archer','healer']);
+   await take('ana-joined');
    fs.writeFileSync(path.join(stills,'taps.json'),JSON.stringify(taps));
   }
   if(process.argv[2]!=='ui'){
@@ -61,8 +71,9 @@ for(const dir of [stills,quay])fs.mkdirSync(dir,{recursive:true});
    for(let i=0;i<72;i++){
     const file=path.join(quay,String(i).padStart(4,'0')+'.jpg');
     if(fs.existsSync(file))continue;
-    const bytes=await p.evaluate(k=>window.quayFrame(k),i/71);
-    fs.writeFileSync(file,Buffer.from(bytes,'base64'));
+    const bytes=Buffer.from(await p.evaluate(k=>window.quayFrame(k),i/71),'base64');
+    assert.ok(bytes.length>5000,'Empty Reedmarket frame '+i);
+    fs.writeFileSync(file,bytes);
     if(i%12===0)console.log('Reedmarket',i+1,new Date().toISOString());
    }
   }

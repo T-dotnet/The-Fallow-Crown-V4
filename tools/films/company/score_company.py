@@ -8,7 +8,7 @@ All instruments and effects are local to the game, synthesized in Python.
 import json,sys
 from fractions import Fraction
 from functools import lru_cache
-from plan import REPO,WORK,BELL,FPS,at,LENGTH,BELL_CLIPS,START,DURATION
+from plan import REPO,WORK,BELL,FPS,at,LENGTH,BELL_CLIPS,START,DURATION,event_clip
 sys.path.insert(0,str(REPO/'tools/score'))
 import synth as s
 import effects as fx
@@ -145,11 +145,10 @@ def foley():
     if (BELL/'events.json').exists():
         for item in json.loads((BELL/'events.json').read_text()):
             frame=round(item['time']*FPS)
-            for name,start in BELL_CLIPS.items():
-                if start<=frame<start+DURATION[name]:
-                    adjusted=item['time']+(START[name]-start)/FPS
-                    cues.append({**item,'time':adjusted,'gain':.957})
-                    break
+            name=event_clip(frame)
+            if name:
+                adjusted=item['time']+(START[name]-BELL_CLIPS[name])/FPS
+                cues.append({**item,'time':adjusted,'gain':.957})
     else:
         for name,key in [('toll','toll'),('counter','slam'),('bolt','lightning'),('incense','incense'),('fist','strike'),('halo','strike'),('censer','lightning'),('judgment','judgment')]:
             cue(key,at(name))
@@ -161,13 +160,14 @@ def foley():
         hire=name in ('ivo','ana')
         cue('confirm' if hire or 'forecast' in name else 'select',pos,.82)
         if hire:fx.clink(stage,pos+.094,.067,6,.35)
-    for name,count in [('advance',2),('advance-sela',3)]:
-        for i in range(count):
-            cue('plank' if i==count-1 else 'move',at(name,.126+.34*i),.71,rate=1-.042*i)
+    # C6 is stone. Only Sela reaches the planks on D6.
+    for name,steps in [('advance',('move','move')),('advance-sela',('move','move','plank'))]:
+        for i,surface in enumerate(steps):
+            cue(surface,at(name,.126+.34*i),.71,rate=1-.042*i)
     cue('arrow',at('arrow'),1.03,duration=1.75)
     cue('arrow',at('ambush',-.099),1.02,rate=1.035)
     cue('poison',at('ambush',.754),.54)
-    cue('lantern',at('mend',.12),1.17,rate=.784)
+    cue('lantern',at('mend',.20),1.17,rate=.784)
     cue('frost',at('frost'),1.15,duration=2.25)
     for i,name in enumerate(['archer','healer','mage','guard','basilica','crown']):
         t=at(name)

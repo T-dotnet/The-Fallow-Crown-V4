@@ -15,6 +15,7 @@ node tools/films/company/crew.cjs
 node tools/films/company/market.cjs
 python3 -B tools/films/company/score_company.py
 python3 -B tools/films/company/film.py artwork
+python3 -B tools/films/company/verify.py footage
 python3 -B tools/films/company/film.py encode
 python3 -B tools/films/company/verify.py
 ```
@@ -23,6 +24,8 @@ The captures and title renderers reuse completed frames in the `company` working
 
 ## Timing
 
-The tavern hires Ivo and Ana in sequence. Ivo wounds the sentry and Ana heals the resulting injury. Sela and Tovin demonstrate their arts on separate passes. The native recruit controls, combat forecasts and character portraits are captured or read from the same project. The edit reuses only the opening and middle of the boss fight. It stops before the strike on the exposed heart.
+Mara hires Ivo and Ana in sequence at the Dry Boot. The two contracts take the purse from 100 silver to 62 and then 20. Ivo wounds the sentry. A return arrow and Venom cost Ivo five HP, which Ana restores. Sela and Tovin demonstrate their arts on separate passes. The native recruit controls, combat forecasts and character portraits come from the same project. The edit stops before the strike on the exposed heart.
 
 The score is in 6/8 with a 1.5-second bar. The oar strike, nine lantern chimes, wake and ward map to their animation times. The three seal breaks use the corresponding Drowned Bell combat events and their original sound layering.
+
+The final encode uses two H.264 passes, BT.709 video and a 48 kHz stereo AAC track. The first pass measures motion across the edit to reserve more detail for particle effects and the fight. The film verifier decodes every frame, measures the AAC loudness and true peak, and writes a contact sheet of all 36 cuts to `company/exported-scenes.jpg`.

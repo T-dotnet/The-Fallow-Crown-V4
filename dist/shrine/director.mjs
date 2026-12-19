@@ -1,4 +1,4 @@
-import {field,point,cell,aim,goal,dist,bell} from './board.mjs';
+import {field,point,cell,aim,goal,dist,bell,road} from './board.mjs';
 import {PI,TAU,sin,cos,clamp,smooth,mix,lerp,shift,add,mul,sub,dot,unit,spin} from './forge.mjs';
 import {sky} from './weather.mjs';
 
@@ -12,7 +12,9 @@ export const timeFor=e=>e.kind==='sanctuary'&&e.actor==='guard'?5.1:walk(e.kind)
 }[e.kind]||1)+(e.defeated.length?.42:0);
 export const angle=(a,b,k)=>a+Math.atan2(sin(b-a),cos(b-a))*k;
 export function headings(){
- const mara=bell?PI-.19:1.17;
+ const mara=bell?PI-.19:road?aim(road.home,road.spawns.mire):1.17;
+ if(road)return {mara,archer:mara+.26,guard:mara-.11,healer:mara+.19,mage:mara+.04,
+  ...Object.fromEntries(Object.entries(road.spawns).map(([id,tile])=>[id,aim(tile,road.home)]))};
  return {mara,archer:mara+.26,guard:mara-.11,healer:mara+.19,mage:mara+.04,
   ...(bell?{hammer:0,censer:0,halo:0,heart:0}:{mire:-1.27,extra:-.72,thorn:-.62})};
 }
@@ -109,6 +111,10 @@ export function blendView(a,b,t){
 }
 export function resetView(width,height){
  const portrait=height>width*1.14;
+ if(road){
+  const yaw={ford:-.459,ferry:.389,archive:-.321,kiln:-.405,gate:-.423}[road.id];
+  return {yaw,tilt:portrait?.635:height<540?.449:.555,zoom:1,pan:[0,0,0]};
+ }
  if(bell)return {yaw:portrait?-.39:-.198,tilt:portrait?.61:height<540?.462:.505,zoom:1,pan:[0,0,0]};
  return {yaw:portrait?-.965:-.312,tilt:portrait?.668:height<540?.38:.477,zoom:1,pan:[0,0,0]};
 }
@@ -121,21 +127,25 @@ export function tactical(cam,width,height,insets,at){
  const compact=height<540&&!portrait;
  const bounds=field.map(a=>[a.x,a.y,a.z]);
  // Include the face in the actual visible play area on a short phone.
- if(compact&&cos(yaw+.37)>.24)bounds.push([2.6,4.24,-3.95]);
+ if(road&&cos(yaw)>.33){
+  const crest={ford:[3.74,4.76,-2.929],ferry:[-4.74,4.54,-2.95],archive:[0,5.63,-3.7],kiln:[0,5.4,-3.25],gate:[0,5.21,-3.2]};
+  bounds.push(crest[road.id]);
+ }
+ if(!road&&compact&&cos(yaw+.37)>.24)bounds.push([2.6,4.24,-3.95]);
  const ext=axis=>{const values=bounds.map(v=>dot(v,axis));return [Math.min(...values),Math.max(...values)]};
  const [l,r]=ext(right),[b,t]=ext(up);
  const top=Math.max(0,insets.top-13),bottom=Math.max(0,insets.bottom-(portrait?3:12));
  const w=Math.max(.68,1-(insets.right+insets.left)/width);
  const h=Math.max(compact?.525:.48,1-(top+bottom)/height);
  const envelope=portrait?.94:1.26;
- const fit=Math.max((r-l+envelope)/w,(t-b+(portrait?2.16:compact?.53:1.92))*ratio/h);
+ const fit=Math.max((r-l+envelope)/w,(t-b+(road?(compact?.33:.79):portrait?2.16:compact?.53:1.92))*ratio/h);
  const disk=portrait?9.12:height<530?12.3:13.9;
  const span=Math.max(.88,Math.max(fit,disk)/zoom);
  const offsetX=(insets.right-insets.left)/width*.45,offsetY=(bottom-top)/width*.47;
  const focus=point(at);
  const follow=smooth(1,2.4,zoom);
  const cx=mix((l+r)*.5,dot(right,focus),follow)+offsetX*span;
- const cy=mix((b+t)*.5+(portrait?.76:compact?.04:.55),dot(up,focus)+.51,follow)-offsetY*span;
+ const cy=mix((b+t)*.5+(road?.05:portrait?.76:compact?.04:.55),dot(up,focus)+.51,follow)-offsetY*span;
  const base=[0,1.7,-.37];
  const look=add(add(base,mul(right,cx-dot(right,base))),mul(up,cy-dot(up,base)));
  return frame(add(look,pan),span,yaw,pitch);
@@ -181,7 +191,7 @@ function shoot(s,e,poses,t,ratio){
  }else if(['beacon','lantern','sanctuary','rally','renew'].includes(e.kind)){
   yaw=poses[e.actor].yaw-.83+t*.47;
   focus=shift(actor,0,.98);
-  if(e.kind==='beacon')focus=lerp(focus,[5.49,1.49,2],.44);
+  if(e.kind==='beacon')focus=lerp(focus,road?shift(point(e.to),0,.84):[5.49,1.49,2],.44);
   span=2.54+.81*t;pitch=.21-.12*sin(t*PI);
  }else if(casting(e.kind)||e.kind==='arrow'||e.attack==='arrow'){
   const arrow=e.kind==='arrow'||e.attack==='arrow';

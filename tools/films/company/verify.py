@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,re,subprocess
 from PIL import Image,ImageStat
-from plan import OUT,WORK,FPS,W,H,END,CUTS,START
+from plan import OUT,WORK,FPS,W,H,END,CUTS,START,DURATION,BELL,event_clip
 
 def command(*args):
     return subprocess.check_output(args)
@@ -23,10 +23,44 @@ def oath():
     command('ffmpeg','-hide_banner','-v','error','-threads','1','-xerror','-i',raw,'-f','null','-')
     print('Silent Oath master decoded cleanly.')
 
+def choreography():
+    # Check the capture manifest as well as the film. A valid 24 fps file can
+    # still contain a shot from the wrong turn or a stale companion loadout.
+    checks={
+        'advance':('archer','move','C6'),
+        'arrow':('archer','arrow','D3'),
+        'ambush':('extra','arrow','C6'),
+        'mend':('healer','rally','C6'),
+        'advance-sela':('mage','move','D6'),
+        'frost':('mage','frost','D3'),
+        'oath':('guard','sanctuary','B6')}
+    for name,expected in checks.items():
+        path=WORK/name
+        take=json.loads((path/'shots.json').read_text())
+        event=take['events'][take['index']]
+        assert take['name']==name and take['count']==DURATION[name]
+        assert tuple(event[key] for key in ('actor','kind','to'))==expected,(name,event)
+        assert event['actor']=='extra' or event['actor'] in take['party']
+        frames=[path/f'{i:04d}.jpg' for i in range(DURATION[name])]
+        for frame in frames:
+            with Image.open(frame) as im:assert im.size==(W,H),frame
+        assert len({frame.read_bytes() for frame in [frames[0],frames[len(frames)//2],frames[-1]]})==3,name
+    if (BELL/'events.json').exists():
+        seals=[]
+        for event in json.loads((BELL/'events.json').read_text()):
+            clip=event_clip(round(event['time']*FPS))
+            if clip:
+                assert event.get('kind')!='ruin'
+                seals.extend((clip,part) for part in event.get('defeated',[]))
+        assert seals==[('fist','hammer'),('halo','halo'),('censer','censer')],seals
+    print('All seven recorded actions and the three seal breaks match the cut.')
+
 def movie():
     raw=OUT/'gameplay-2.mp4'
     video,audio=probe(raw,END)
     assert 30000000<=raw.stat().st_size<=38000000
+    assert all(video.get(key)=='bt709' for key in ('color_space','color_transfer','color_primaries'))
+    assert video.get('color_range')=='tv'
     assert audio['codec_name']=='aac' and int(audio['sample_rate'])==48000
     assert audio['channels']==2 and abs(float(audio['duration'])-END/FPS)<.023
     with Image.open(OUT/'gameplay-2.jpg') as poster:
@@ -63,5 +97,7 @@ def movie():
 
 if __name__=='__main__':
     import sys
-    oath()
-    if 'oath' not in sys.argv:movie()
+    if 'footage' in sys.argv:choreography()
+    else:
+        oath()
+        if 'oath' not in sys.argv:movie()

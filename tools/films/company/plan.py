@@ -36,9 +36,22 @@ def at(name,offset=0):
     return START[name]/FPS + offset
 # The source recording is also 24 fps. Do not select the exposed heart
 # strike or ruin. Frame 501 is the last safe frame of the boss fight.
+# Hold the last toll frame during its fade. The outgoing frame is 336,
+# leaving frame 337 and the sound of the halo strike for the third act.
 BELL_CLIPS=dict(toll=284,arena=0,approach=35,counter=56,
                 **{'bolt-forecast':110},bolt=135,incense=186,
                 fist=238,halo=337,censer=386,judgment=445)
+SOURCE_LENGTH={**DURATION,'toll':53}
+def source_frame(name,i):
+    assert 0<=i<DURATION[name]
+    return BELL_CLIPS[name]+min(i,SOURCE_LENGTH[name]-1)
+def event_clip(source):
+    return next((name for name,start in BELL_CLIPS.items()
+                 if start<=source<start+SOURCE_LENGTH[name]),None)
+for name in BELL_CLIPS:
+    for frame in range(DURATION[name]):
+        index=source_frame(name,frame)
+        assert index<502 and event_clip(index)==name,('Overlapping footage or sound',name,index)
 if __name__=='__main__':
     for name,length in CUTS:
         print(f'{name:17s} {START[name]:4d}  {at(name):6.2f}  {length/FPS:6.2f}')

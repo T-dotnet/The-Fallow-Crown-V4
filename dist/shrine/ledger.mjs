@@ -12,8 +12,7 @@ const roman=['I','II','III','IV','V','VI','VII'];
 const art=id=>'./shrine/art/'+id;
 const q=new URLSearchParams(location.search);
 const pages=['title','map','town','market','tavern','save','load','settings','story','intro','closing'];
-const practice=['glassfen','bell'];
-const accessible=new Set(practice);
+const accessible=new Set(chapters.map(c=>c.id));
 const money=n=>'<span class="currency"><i aria-hidden="true">✦</i>'+n+' <small>silver</small></span>';
 const sym={archer:'arrow',guard:'guard',healer:'health',mage:'frost',tonic:'health',salt:'lightning',balm:'leaf'};
 const gem='<i class="lozenge"></i>';
@@ -96,7 +95,7 @@ function atlas(){
     seen(a.id)?icon('confirm'):opened(a.id)?roman[n]:icon('lock'))).join('')+
  mapButton('town','quay',town.name,icon('home'))+'</section>'+zoom()+
  '<footer class="world-foot"><div class="quest"><span class="sup">Battle '+roman[i]+' · '+c.location+'</span><h3>'+c.title+'</h3><p>'+
- (opened(id)||active?description:accessible.has(id)?'Complete '+chapters[i-1].title+' to reach this battle.':'This road will open in a later build.')+'</p></div>'+
+ (opened(id)||active?description:'Complete '+chapters[i-1].title+' to reach this battle.')+'</p></div>'+
  '<div class="actions">'+way+jump('town',town.name,'home','town')+
  (active?button('battle','Resume','play',id,'primary'):opened(id)?button('begin',won?'Replay':'Enter battle','strike',id,'primary'):id==='bell'?button('challenge','Practice','enemy','bell','primary'):button('cycle','Return','left'))+'</div></footer>';
 }
@@ -176,7 +175,7 @@ function artLoad(){
 }
 async function render(keep=false){
  const id=++sequence,live=['town','tavern','market','map'].includes(page);
- document.body.dataset.page=page;document.body.dataset.ready='false';
+ document.body.dataset.page=page;document.body.dataset.chapter=selected;document.body.dataset.ready='false';
  const paper=page==='map'&&!relief;
  if(page==='map'&&!mapped().includes(selected))selected=firstOpen();
  document.body.classList.toggle('illuminated',paper);

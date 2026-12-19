@@ -10,13 +10,13 @@ import {createChambers} from './chambers.mjs';
 import {createAudio} from './audio.mjs';
 import {icon} from './icons.mjs';
 import {resetView,headings,direction,people,timeFor,axes,walk,casting} from './director.mjs';
-import {cell,field,goal,point,bell} from './board.mjs';
+import {cell,field,goal,point,bell,road,mapId} from './board.mjs';
 import {clamp,sin,cos,smooth,shift,add,mul,PI} from './forge.mjs';
-import {start,restore,configure,weather,targets,preview,issue,describe,foeAt,threat,sealed} from './encounter.mjs';
+import {start,restore,configure,weather,targets,preview,issue,describe,foeAt,threat,sealed,objective,objectiveTiles,actionLabel} from './encounter.mjs';
 
 const $=s=>document.querySelector(s);
 const activity=[...candidates.flatMap(({id})=>['move-'+id,'art-'+id]),...supplies.map(v=>'use-'+v.id),...jobs.flatMap(j=>j.skills.filter(s=>s.type==='active').map(s=>s.id)),'move','jump','strike','bash','lightning','ember','frost','lantern','parry','counter','dodge','beacon'];
-const map=bell?'bell':'glassfen';
+const map=mapId;
 const isPart=id=>bell&&['hammer','halo','censer','heart'].includes(id);
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -31,13 +31,14 @@ const position=(node,x,y)=>{node.style.transform='translate3d('+Math.round(x)+'p
 export async function mount(){
  const canvas=$('#shrine'),intro=$('#veil'),pins=$('#pins'),card=$('#inspection'),movie=$('#cinematic'),beat=$('#beat');
  const qs=new URLSearchParams(location.search);
- if(bell){
-  document.title='The Fallow Crown · The Drowned Bell';
-  $('#veil h1').textContent='The Drowned Bell';
+ if(bell||road){
+  const name=chapter(map).title;
+  document.title='The Fallow Crown · '+name;
+  $('#veil h1').textContent=name;
   $('#battle').setAttribute('aria-label',document.title);
-  canvas.setAttribute('aria-label','The Drowned Bell. Drag to turn, pinch to zoom, or choose a destination in Targets.');
+  canvas.setAttribute('aria-label',name+'. Drag to turn, pinch to zoom, or choose a destination in Targets.');
  }
- const progress=k=>{$('#progress div').style.width=k*100+'%';$('#loading').textContent=k>.7?'Lighting the shrine':k>.34?'Gathering the guard':'Approaching the shrine'};
+ const progress=k=>{$('#progress div').style.width=k*100+'%';$('#loading').textContent=k>.7?'Kindling the lamps':k>.34?'Gathering the company':chapter(map).location};
  const audio=createAudio(),hud=createHUD($('#hud'),send),dialog=createChambers(send),chapel=createChapel(send);
  const stage=await makeStage(canvas,progress);
  const savedPrefs=read(prefKey),prefs=savedPrefs&&typeof savedPrefs==='object'?savedPrefs:{};
@@ -76,6 +77,7 @@ export async function mount(){
  }
  function calculate(auto=false){
   const s=vm.s;
+  vm.objective=objective(s)||vm.chapter.brief;vm.objectiveTiles=objectiveTiles(s);vm.actionLabel=actionLabel(s);
   const end=s.result?null:preview(s,'end');
   vm.warning=threat(s);vm.weather=weather(s);vm.risk=end?.risk??0;vm.allyRisk=end?.allyRisk||[];vm.canUndo=!!backup;
   const keys=Object.fromEntries(activity.map(key=>[key,targets(s,key)]));
@@ -126,7 +128,7 @@ export async function mount(){
   const e=timeline?.event,p=timeline?.progress;
   const hits=e?.damage.filter(d=>p>=(d.id===e.attacker&&e.kind==='counter'?.61:.46))||[];
   const stamp=vm.inspect||vm.clean||vm.s.result?'off':vm.busy?'hits'+hits.map(d=>d.id+d.amount).join():
-     JSON.stringify([vm.s.at,vm.s.hp,people(vm.s).map(v=>[v.id,v.at,v.hp]),vm.selected,vm.hover,vm.mode]);
+     JSON.stringify([vm.s.at,vm.s.hp,vm.objectiveTiles,people(vm.s).map(v=>[v.id,v.at,v.hp]),vm.selected,vm.hover,vm.mode]);
   if(stamp!==pinStamp){
    pinStamp=stamp;pins.replaceChildren();
    if(stamp==='off')return;
@@ -150,8 +152,11 @@ export async function mount(){
      n.innerHTML=icon(partyIcon[actor.id])+'<b>'+actor.name+'</b>'+actor.hp+'<i style="width:'+100*actor.hp/actor.max+'%"></i>';
      pins.append(n);
     }
-    if(!bell){const n=document.createElement('div');n.className='pin light';n.dataset.unit='beacon';
-    n.innerHTML=icon('beacon')+' K6';pins.append(n)}
+    if(!bell&&map!=='ford')for(const tile of vm.objectiveTiles){
+     if(road&&people(vm.s).some(a=>a.hp&&a.at===tile))continue;
+     const n=document.createElement('div');n.className='pin light';n.dataset.unit='beacon';n.dataset.tile=tile;
+     n.innerHTML=icon('beacon')+' '+tile;pins.append(n);
+    }
    }
   }
   for(const n of pins.children){
@@ -165,7 +170,7 @@ export async function mount(){
    }else if(isPart(id)){
     const offset=id==='halo'?[1.39,.18]:id==='heart'?[1.1,.13]:[id==='hammer'?-.78:.78,.62];
     xy=stage.art.project(shift(stage.giant.anchor(id),...offset));
-   }else xy=stage.art.project(id==='beacon'?[5.49,1.94,2]:shift(pose.pos,0,id==='thorn'?1.31:id==='mire'?1.68:1.55));
+   }else xy=stage.art.project(id==='beacon'?(road?shift(point(n.dataset.tile),0,.41):[5.49,1.94,2]):shift(pose.pos,0,id==='thorn'?1.31:id==='mire'?1.68:1.55));
    position(n,xy[0],xy[1]-(e?0:8));
   }
  }
@@ -211,7 +216,7 @@ export async function mount(){
    if(!saved)note('Device storage unavailable · progress is temporary');
    if(vm.s.result){
     audio.play(vm.s.result);dialog.open('result',vm);
-   }else if(vm.mode==='beacon')note('Use Light beacon to finish');
+   }else if(vm.mode==='beacon')note(vm.actionLabel+' · '+vm.s.at);
    return;
   }
   const seconds=timeFor(event),key=event.guard||event.kind;
@@ -222,7 +227,7 @@ export async function mount(){
   beat.innerHTML=(event.part&&!event.attack?partIcon(event.part):icon(key==='enemy-move'?'move':key))+'<strong></strong><span></span>';
   const itemName=supplies.find(a=>a.id===event.item)?.name;
   const artName=({guard:'The Ferryman’s Oath',archer:'Fen Arrow',healer:'Field Dressing',mage:'River Frost'})[event.actor];
-  beat.querySelector('strong').textContent=event.weather||itemName||(artName&&['sanctuary','arrow','rally','frost'].includes(event.kind)?artName:labels[key])||vm.chapter.title;
+  beat.querySelector('strong').textContent=(event.kind==='beacon'&&vm.actionLabel)||event.weather||itemName||(artName&&['sanctuary','arrow','rally','frost'].includes(event.kind)?artName:labels[key])||vm.chapter.title;
   beat.querySelector('span').textContent=event.text;
   $('#announcer').textContent=beat.textContent;
   needsFrame=true;
@@ -239,7 +244,7 @@ export async function mount(){
   card.hidden=false;
   card.innerHTML='<div class="ic-head">'+btn('return','Battlefield','left')+'<div class="ic-group">'+btn('previous','','left','Previous fighter')+btn('next','','right','Next fighter')+'</div></div>'+
   '<div class="ic-body"><div class="ic-info"><div class="ic-title">'+inspectName[id]+' · '+unit.hp+' / '+unit.max+' HP</div><div class="ic-name">'+unit.name+'</div><span>'+
-   (unit.tactic||(bell?'Break the fist, censer and halo to expose the heart. Avoid marked tiles or block the attack.':'Cross the causeway or take the high road. Light the amber beacon at K6.'))+'</span></div><div class="ic-group">'+btn('near','Close-up','in')+btn('far','Full view','out')+'</div></div>';
+   (unit.tactic||(bell?'Break the fist, censer and halo to expose the heart. Avoid marked tiles or block the attack.':vm.objective))+'</span></div><div class="ic-group">'+btn('near','Close-up','in')+btn('far','Full view','out')+'</div></div>';
   refresh();
  }
  function closeInspect(){card.hidden=true;vm.inspect='';refresh()}

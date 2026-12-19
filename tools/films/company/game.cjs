@@ -92,7 +92,7 @@ async function oath(){
  await session(false,p=>capture(p,{name:'oath',party:['guard','healer'],route:'art-guard.B6',actor:'guard',kind:'sanctuary',frames:123}));
  // A silent, ungraded master. The companion trailer has a distinct score.
  execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-threads','2','-framerate','24','-i',path.join(work,'oath','%04d.jpg'),
-  '-vf','scale=1280:720:in_range=full:out_range=tv:out_color_matrix=bt709','-pix_fmt','yuv420p',
+  '-vf','scale=1280:720:in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709','-pix_fmt','yuv420p',
   '-c:v','libx264','-threads','2','-preset','fast','-crf','15','-g','24','-movflags','+faststart',
   '-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-an',path.join(root,'oath-raw.mp4')]);
 }

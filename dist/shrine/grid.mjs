@@ -86,7 +86,7 @@ export function createGrid(art){
   const moving=mode.startsWith('move-');
   const ally=moving||mode.startsWith('art-')?s.allies?.find(a=>a.hp&&mode.endsWith('-'+a.id)):null;
   const origin=ally?.at||s.at,color=palette[moving?'move':mode];
-  const identity=enabled?[origin,s.turn,s.rune,warning.join(''),mode,selected,hover,Object.keys(choices).join(''),Object.keys(s.ice).join(''),review?.tiles.join('')].join('|'):'off';
+  const identity=enabled?[origin,s.turn,s.rune,vm.objectiveTiles?.join(),warning.join(''),mode,selected,hover,Object.keys(choices).join(''),Object.keys(s.ice).join(''),review?.tiles.join('')].join('|'):'off';
   if(stamp===identity)return;
   stamp=identity;
   if(!enabled){tiles.commit(0);path.commit(0);return}
@@ -96,8 +96,8 @@ export function createGrid(art){
   for(const a of field){
    const id=a.id;let tag=0,c='c9b791';
    if(a.kind==='~'&&!warning.includes(id)&&!s.ice[id]&&!choices[id]&&!review?.tiles.includes(id)&&id!==origin)continue;
-   if(!s.boss&&id===goal){tag=4;c='ffbe47'}
-   if(id===(s.boss?'F7':'F3')&&!s.rune){tag=4;c='78f5ed'}
+   if(!s.boss&&(vm.objectiveTiles||[goal]).includes(id)){tag=4;c='ffbe47'}
+   if(a.kind==='+'&&!s.rune){tag=4;c='78f5ed'}
    if(choices[id]){tag=1;c=color||'edd482'}
    if(steps.includes(id)||review?.tiles.includes(id)){tag=2;c=color||'ffda83'}
    if(id===origin){tag=4;c='ffe396'}

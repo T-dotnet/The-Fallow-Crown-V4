@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageOps
 import numpy as np
-from plan import W,H,END,FPS,OUT,WORK,BELL,CUTS,DURATION,START,BELL_CLIPS,at
+from plan import W,H,END,FPS,OUT,WORK,BELL,CUTS,DURATION,BELL_CLIPS,source_frame
 import illumination as art
 
 OUT.mkdir(parents=True,exist_ok=True)
@@ -74,9 +74,7 @@ def shot(name,t):
         if name=='quay':art.inntitle(im,t)
         return im
     if name in BELL_CLIPS:
-        i=BELL_CLIPS[name]+t
-        if name=='toll':i=min(i,336)
-        assert i<502
+        i=source_frame(name,t)
         im=load(BELL/(str(i).zfill(6)+'.jpg'))
         if name in ('fist','halo','censer'):art.seal(im,name,t)
         return im
@@ -118,44 +116,48 @@ def caption_file():
     # Keep caption timing on the shot boundaries. Descriptive captions
     # distinguish the written vow from the non-verbal sound design.
     script=[
-     (0,53,'[A great bell tolls. A shock wave crosses the nave.]'),
-     (55,126,'The Fallow Crown — The Company'),
-     (127,188,'[Water laps below the Dry Boot in Reedmarket.]'),
-     (190,277,'[Coins clink as Ivo and Ana join Mara.]'),
+     (0,53,'[A bell tolls. The nave shakes.]'),
+     (55,126,'The Fallow Crown\nThe Company'),
+     (127,188,'[Water laps at Reedmarket’s Dry Boot.]'),
+     (190,277,'[Coins clink. Ivo and Ana join Mara.]'),
      (281,339,'[Ivo crosses the stone landing.]'),
      (343,401,'Ivo Ash · Ranger\nFen Arrow'),
-     (404,467,'[A bowstring snaps. Ivo hits the ridge sentry.]'),
-     (468,498,'[An arrow hits Ivo.]'),
+     (404,467,'[Ivo’s arrow hits the ridge sentry.]'),
+     (468,498,'[Venom strikes Ivo.]'),
      (499,557,'Ana Vale · Field surgeon\nField Dressing'),
-     (561,622,'[Ana lifts her lamp. Chimes sound as Ivo heals.]'),
+     (561,622,'[Chimes. Ana restores five HP to Ivo.]'),
      (625,654,'[Boots on wood.]'),
      (655,712,'Sela Rill · Tidecaller\nRiver Frost'),
      (715,791,'[A rush of ice strikes the ridge sentry.]'),
      (793,867,'Tovin Reed · Ferryman\n“I count heads at both banks.”'),
      (870,911,'The Ferryman’s Oath'),
-     (912,953,'[An oar strikes. A golden boat rises.]'),
-     (954,1016,'[Nine lamps ring out. Light gathers around Mara.]'),
+     (912,953,'[An oar hits. A boat rises.]'),
+     (954,1016,'[Nine lamps chime. Gold shields Mara.]'),
      (1018,1079,'“Everyone who leaves with me comes home.”'),
-     (1081,1151,'The Drowned Bell · The royal basilica\nBreak the three seals.'),
-     (1153,1207,'[Mara advances across the flooded nave.]'),
-     (1209,1261,'[The Stone Fist falls. Mara counters.]'),
+     (1081,1151,'The Drowned Bell\nBreak the three seals.'),
+     (1153,1207,'[Mara crosses the flooded nave.]'),
+     (1209,1261,'[The fist slams down. Mara counters.]'),
      (1264,1337,'[Thunder cracks between the arms.]'),
-     (1339,1389,'[The censer swings through a sheet of flame.]'),
+     (1339,1389,'[The censer sweeps the nave in fire.]'),
      (1391,1435,'[The Stone Fist shatters.]'),
      (1437,1484,'[The Bell Halo breaks apart.]'),
      (1486,1543,'[Lightning splits the Censer.]'),
-     (1545,1599,'[A wordless choir rises over a final blast.]'),
-     (1602,1726,'The Fallow Crown — The Company\n[The last bell fades.]'),
+     (1545,1599,'[A choir rises over a final blast.]'),
+     (1602,1726,'The Fallow Crown · The Company\n[The last bell fades.]'),
     ]
     def ts(i):
         ms=round(i*1000/FPS)
         return f'00:{ms//60000:02d}:{ms//1000%60:02d}.{ms%1000:03d}'
-    chunks=['WEBVTT']
+    chunks=['WEBVTT','NOTE\nThe Fallow Crown · The Company\nEnglish descriptive captions. The party changes between plays.']
+    upper={55,127,190,281,343,404,499,561,655,715,793,870,1081,1153,1264,1602}
+    seals={1391,1437,1486}
     prev=-1
     for a,b,line in script:
         assert prev<=a<b<=END
         prev=b
-        chunks.append(ts(a)+' --> '+ts(b)+'\n'+line)
+        assert len(line)*FPS/(b-a)<18 and max(len(r) for r in line.splitlines())<=42,line
+        location=' line:12%' if a in upper else ' line:70%' if a in seals else ''
+        chunks.append(ts(a)+' --> '+ts(b)+location+'\n'+line)
     (OUT/'gameplay-2.vtt').write_text('\n\n'.join(chunks)+'\n')
 
 def verify_sources():
@@ -163,7 +165,7 @@ def verify_sources():
     for name,length in CUTS:
         if name in PAPER:continue
         if name in MOTION:paths=[WORK/name/(str(i).zfill(4)+'.jpg') for i in range(length)]
-        elif name in BELL_CLIPS:paths=[BELL/(str(BELL_CLIPS[name]+i).zfill(6)+'.jpg') for i in range(length)]
+        elif name in BELL_CLIPS:paths=[BELL/(str(source_frame(name,i)).zfill(6)+'.jpg') for i in range(length)]
         else:paths=[WORK/'hud'/(name+'.jpg')]
         errs=[p for p in paths if not p.exists() or p.stat().st_size<5000]
         if errs:missing.append((name,len(errs),str(errs[0])))
@@ -177,7 +179,8 @@ def encode_pass(number,partial):
        '-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-framerate',str(FPS),'-i','pipe:0']
     if number==2:command.extend(['-i',str(WORK/'both-banks.wav'),'-map','0:v:0','-map','1:a:0'])
     command.extend([
-       '-vf',f'scale={W}:{H}:out_color_matrix=bt709:out_range=tv,format=yuv420p',
+       '-vf',f'scale={W}:{H}:out_color_matrix=bt709:out_range=tv,format=yuv420p,'
+             'setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709',
        '-c:v','libx264','-b:v',os.environ.get('VIDEO_RATE','3780k'),'-maxrate','10400k','-bufsize','14200k',
        '-preset','medium','-profile:v','high','-level','3.1','-threads','2','-g',str(2*FPS),
        '-x264-params','aq-mode=3:aq-strength=0.82:qcomp=0.68:rc-lookahead=48',

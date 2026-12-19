@@ -15,16 +15,23 @@ import {animate} from './motion.mjs';
 import {thornback} from './thorn.mjs';
 import {createGrid} from './grid.mjs';
 import {people,tide,samplePose,cinematic,inspection,tactical,place,axes} from './director.mjs';
-import {point,cell,field,bell} from './board.mjs';
+import {point,cell,field,bell,road} from './board.mjs';
 import {group,clamp,smooth,mix,add,sub,dot,lerp,shift,mul,sin,cos} from './forge.mjs';
 
 export async function makeStage(canvas,progress=()=>{}){
  const art=await makePaint(canvas),{u}=art;
  progress(.46);
  const alternate=bell?await Promise.all([import('./basilica.mjs'),import('./colossus.mjs'),import('./bell-director.mjs'),import('./bell-fx.mjs')]):null;
- const wing=bell?{...art,solids:group(art.solids),hidden:group(art.hidden),actors:group(art.actors)}:art;
- const island=bell?alternate[0].buildBasilica(wing,field):buildIsland(art);
- const falls=bell?null:waterfalls(art);
+ const wing=bell||road?{...art,solids:group(art.solids),hidden:group(art.hidden),actors:group(art.actors)}:art;
+ let island;
+ if(road){
+  const {buildRoad}=await import('./road-islands.mjs');
+  const decorate=road.id==='ford'?(await import('./road-ford.mjs')).ford:
+   road.id==='ferry'?(await import('./road-ferry.mjs')).ferry:
+   road.id==='archive'?(await import('./road-archive.mjs')).archive:(await import('./road-heights.mjs')).heights;
+  island=buildRoad(wing,road,decorate);
+ }else island=bell?alternate[0].buildBasilica(wing,field):buildIsland(art);
+ const falls=bell||road?null:waterfalls(art);
  const giant=bell?alternate[1].colossus(wing):null;
  const camera=alternate?.[2];
  let apse=null;
@@ -54,10 +61,12 @@ export async function makeStage(canvas,progress=()=>{}){
   }
   const after=e?.frame||s;
   const active=e&&t>=.458?after:s;
-  if(bell){
+  if(bell||road){
    for(const g of [wing.solids,wing.hidden,wing.actors])g.visible=!fitting;
    if(fitting&&!apse)apse=fittingRoom(art);
    if(apse)apse.visible=fitting;
+  }
+  if(bell){
    const parts=Object.fromEntries(active.foes.map(u=>[u.id,u]));
    const event=e?{...e,kind:e.attack||e.kind,broken:e.defeated,target:place(s,e.origin?e.from:e.to)}:null;
    giant.update({time,parts,event,t,reduce});
@@ -72,7 +81,7 @@ export async function makeStage(canvas,progress=()=>{}){
   const {span,look,yaw,pitch}=view;
   const {toward}=axes(yaw,pitch);
   const close=span<5.24;
-  if(!bell){
+  if(!bell&&!road){
   island.arch.visible=dot(toward,sub([2.6,2.4,-3.96],look))<(close?.84:2.55)&&cos(yaw+.37)>-.32;
   island.bell.visible=dot(toward,sub([-1.85,2.23,-2.62],look))<(close?.5:2.31);
   island.tree.visible=dot(toward,sub([-5.3,1.53,-.01],look))<(close?.63:ratio<.87?2.43:3.98);
@@ -80,7 +89,7 @@ export async function makeStage(canvas,progress=()=>{}){
   if(fitting){
    island.arch.visible=true;island.bell.visible=false;island.tree.visible=false;island.decor.visible=false;
   }
-  }else if(!fitting)island.tick(time,view,reduce);
+  }else if(bell&&!fitting)island.tick(time,view,reduce);
   const alive=new Set();
   for(const [id,a] of Object.entries(units)){
    const pose=poses[id];
@@ -105,6 +114,13 @@ export async function makeStage(canvas,progress=()=>{}){
    u.flame.value.set(4.68,1.66,1.414);
    u.beacon.value=.75+.067*sin(time*6.33);
   }
+  let propStatus='';
+  if(road&&!fitting){
+   propStatus=island.tick(time,view,reduce,active);
+   const dusk={ford:.015,ferry:.855,archive:.31,kiln:.25,gate:.16}[road.id];
+   u.night.value=Math.max(dusk,u.night.value);
+   if(road.id==='ferry')u.veil.value=Math.max(.16,u.veil.value*.77);
+  }
   if(active.light){
    u.spell.value.set(...shift(poses.mara.pos,0,1.46));u.energy.value.set(.82,.43,.115);
   }
@@ -120,7 +136,7 @@ export async function makeStage(canvas,progress=()=>{}){
   grid.update(vm,time);
   falls?.(time,reduce);
   for(const update of effects)update(active,e,t,time,reduce,poses,view);
-  const vis=(fitting?JSON.stringify(vm.trial||vm.profile):'')+(bell?active.foes.map(a=>+!!a.hp).join(''):[island.arch,island.tree,island.bell,island.decor].map(o=>+o.visible).join(''))+[...alive].join('');
+  const vis=(fitting?JSON.stringify(vm.trial||vm.profile):'')+(road?propStatus:bell?active.foes.map(a=>+!!a.hp).join(''):[island.arch,island.tree,island.bell,island.decor].map(o=>+o.visible).join(''))+[...alive].join('');
   const refresh=lastVis!==vis||lastWeather!==active.turn;
   art.draw({...view,time,moving:!!e&&!reduce,redraw:refresh});
   lastVis=vis;lastWeather=active.turn;

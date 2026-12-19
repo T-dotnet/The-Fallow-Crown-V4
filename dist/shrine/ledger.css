@@ -424,3 +424,10 @@ body:is([data-page="intro"],[data-page="closing"]) #veil{background:linear-gradi
  .map-zoom{gap:2px}
 }
 body:is([data-page="save"],[data-page="load"]){background-image:url(art/ledger.webp);background-position:56% 40%}
+
+/* The framed paintings follow the actual events of the campaign. */
+body[data-page="closing"][data-chapter="ford"],
+body[data-page="intro"][data-chapter="ferry"]{background-image:url(art/flood.webp);background-position:66% 40%}
+body[data-page="closing"][data-chapter="ferry"]{background-image:url(art/rescue.webp);background-position:74% 40%}
+body[data-page="intro"][data-chapter="archive"],
+body[data-page="closing"][data-chapter="archive"]{background-image:url(art/ledger.webp);background-position:65% 40%}

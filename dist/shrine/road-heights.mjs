@@ -62,13 +62,13 @@ function flames(ctx,parent,sources,heat){
  }
  const obj=m.bake(parent,ctx.art.paint),pos=obj.geometry.attributes.position,rest=pos.array.slice();
  obj.name='Draft in the kiln';obj.geometry.boundingSphere.radius+=.35;
- let frame=-1;
+ let frame=-1,previousHeat=0;
  ctx.animate((t,view,reduce)=>{
   obj.visible=heat.value>.025;
   if(!parent.visible||!obj.visible)return;
   const next=reduce?0:Math.floor(t*24);
-  if(next===frame)return;
-  frame=next;
+  if(next===frame&&previousHeat===heat.value)return;
+  frame=next;previousHeat=heat.value;
   for(const {i,end,p,h,phase} of ranges){
    const q=frame*.32+phase,w1=sin(q),w2=sin(q*.71+.82),w3=sin(q*1.43);
    for(let j=i;j<end;j+=3){
@@ -461,10 +461,12 @@ function bellhouse(ctx,s,carrier){
 // The sheet is parameterized by time in free fall, rather than by distance.
 // Thin threads of cool opaque foam break the darker, transparent water.
 function flume(ctx,pier,x){
- const pos=[],uv=[],index=[],n=20;
- for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
-  const u=i/n,v=j/n;
-  pos.push(x+(u-.5)*(.802+.079*v),2.192-2.214*v*v,-1.726+(.896+.034*sin(u*30)+.021*cos(u*21))*v);
+ // Eight shallow courses carry the highlights over the lip and into free fall.
+ const pos=[],uv=[],index=[],n=20,run=8;
+ for(let j=0;j<=n+run;j++)for(let i=0;i<=n;i++){
+  const u=i/n,v=j<run?(j-run)*1.92/run:(j-run)/n,fall=max(v,0);
+  pos.push(x+(u-.5)*(.816+.068*fall),2.205-2.227*fall*fall,
+   -1.726+.896*v+(.034*sin(u*30)+.021*cos(u*21))*fall);
   uv.push(u,v);
   if(i&&j){
    const b=j*(n+1)+i;
@@ -485,8 +487,9 @@ function flume(ctx,pier,x){
     vec3 p=position;
     flow=uv;above=p.y-sea;
     float t=.67*uv.y-clock;
-    p.x+=.018*uv.y*sin(21.*t+7.*uv.x);
-    p.z+=.021*uv.y*sin(26.*t+13.*uv.x);
+    float fall=max(0.,uv.y);
+    p.x+=.018*fall*sin(21.*t+7.*uv.x);
+    p.z+=.021*fall*sin(26.*t+13.*uv.x);
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
    }`,
   fragmentShader:`
@@ -501,16 +504,18 @@ function flume(ctx,pier,x){
     vec3 ink=texture2D(grain,vec2(u*.39,t*.17)).rgb;
     float band=sin(28.*u+ink.x*2.7)+.62*cos(51.*u-ink.y*3.);
     vec3 fleck=texture2D(grain,vec2(u*.88+.019*band,t*.45)).rgb;
-    float edge=min(u,1.-u)+.17*(ink.r+fleck.g-1.)*(.29+v);
-    float crest=1.-smoothstep(.0,.13,v);
+    float edge=min(u,1.-u)+.17*(ink.r+fleck.g-1.)*(.29+max(0.,v));
+    float fall=smoothstep(-.08,.12,v);
+    float crest=1.-smoothstep(.0,.142,abs(v+.052*(fleck.x-.5)));
     float chalk=1.-smoothstep(.02,.38,above);
-    float lace=smoothstep(.53,.73,.11*band+.31*ink.b+.43*ink.r+.24*fleck.g);
+    float lace=smoothstep(.49,.71,.12*band+.31*ink.b+.43*ink.r+.24*fleck.g);
     float thread=smoothstep(.732,.813,.39*ink.y+.61*fleck.r);
     vec3 jade=mix(vec3(.055,.218,.253),vec3(.241,.521,.545),ink.x+band*.21);
-    float amount=clamp(.65*lace+.43*thread+.29*crest+.77*chalk+.5*(1.-smoothstep(.0,.084,edge)),0.,1.);
+    jade=mix(vec3(.108,.477,.505)+.16*ink.r,jade,fall);
+    float amount=clamp((.69*lace+.48*thread)*(.36+.64*fall)+.43*crest+.77*chalk+.54*(1.-smoothstep(.0,.094,edge)),0.,1.);
     vec3 color=mix(jade,vec3(.846,.945,.946),amount);
     color+=vec3(.12,.06,-.015)*max(0.,band)*.326;
-    gl_FragColor=vec4(color,smoothstep(-.044,.056,edge)*(.726+.261*amount));
+    gl_FragColor=vec4(color,smoothstep(-.044,.056,edge)*(.55+.293*fall+.151*amount));
    }`
  });
  const water=new T.Mesh(geo,mat);water.renderOrder=4;water.name='White water '+x;pier.add(water);

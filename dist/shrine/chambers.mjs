@@ -1,5 +1,5 @@
 import {icon} from './icons.mjs';
-import {cell,dist,elevation,goal} from './board.mjs';
+import {cell,dist,elevation,goal,field} from './board.mjs';
 import {describe,foeAt,preview,threat,sealed} from './encounter.mjs';
 
 const settings=[
@@ -33,7 +33,15 @@ const battle=vm=>vm.chapter?.title||(vm.s.boss?'The Drowned Bell':'Glassfen');
 const links={map:['Act map','beacon'],town:['Town','home'],save:['Save','end'],load:['Load','undo'],title:['Title','crown']};
 const book=key=>'<button type="button" data-order="book" data-id="'+key+'">'+icon(links[key][1])+'<span>'+links[key][0]+'</span></button>';
 const navigation='<nav class="ch-travel" aria-label="Campaign">'+Object.keys(links).map(book).join('')+'</nav>';
-function guide(s){
+function guide(vm){
+  const {s}=vm;
+  const tactics={
+   ford:'Defeat all three patrols. The captain can wade across the shallows. Wet enemies conduct lightning.',
+   ferry:'Reach B2 with Mara and spend an action to light the last lantern before turn 9. Use the bridges or freeze a passage.',
+   archive:'Reach F2 as Mara and spend an action to take the ledger. Return to F8 with the book.',
+   kiln:'Break a seal at C2 and I2. Each seal feeds the vents on its side. Frost quenches a vent.',
+   gate:'End two consecutive turns with Mara on F3. Guard against the patrol. Stepping off resets the wheel.'
+  };
   const jobTip='<p><b>Jobs and gear.</b> Use the Jobs emblem beside Sound. Moving earns 4 JP, an action earns 8, and a finishing blow earns 4 extra. Spending JP keeps your rank. Train a signature to equip it on a second job. A trait is passive once equipped.</p>';
   const orders='<p><b>Recruit companions.</b> Visit the tavern in Reedmarket to hire and assign up to two companions.</p>'+
     '<p><b>Give orders.</b> Each ally can move and take one action per turn. Tap their name to give orders. Tap Mara to return to her commands. End turn finishes the turn for everyone.</p>'+
@@ -44,8 +52,8 @@ function guide(s){
     '<p><b>Stop the next attack.</b> The lit badge marks the source. Break it or use Bash against the attacking seal to cancel this turn’s attack. Tap a badge to find a part.</p>'+
     '<p><b>Escape the marks.</b> Leave the marked tiles before you end your turn. Parry or counter the fist. Stand on ice to block the fire sweep. Both towers are safe from the toll.</p>'+
     '<p><b>Use the nave.</b> Lightning travels through connected water to the arms. The font at F7 restores up to 8 HP and one Lightning charge once. Melt ice or quench fire to make steam. Hide in it with your lantern out to avoid Last Judgment.</p>':
-    '<p><b>Light the beacon.</b> Reach '+goal+' on the eastern bank and spend an action to light it. You can leave enemies alive.</p>'+
-    '<p><b>Watch your footing.</b> High ground extends spell range. The rune at F3 restores up to 6 HP and one Lightning charge once. Leap from high ground or out of water.</p>'+
+    (s.road?'<p><b>'+battle(vm)+'.</b> '+tactics[s.road]+'</p>':'<p><b>Light the beacon.</b> Reach '+goal+' on the eastern bank and spend an action to light it. You can leave enemies alive.</p>')+
+    '<p><b>Watch your footing.</b> High ground extends spell range. The rune at '+field.find(a=>a.kind==='+').id+' restores up to 6 HP and one Lightning charge once. Leap from high ground or out of water.</p>'+
     '<p><b>Use the water.</b> Frost makes a path across water. Lightning travels through connected water and can hit Mara too.</p>'+
     '<p><b>Shape the field.</b> Ember ignites dry reeds and planks. Melt ice or quench fire to create steam cover. Lantern extends your reach but reveals you in cover.</p>'+
     '<p><b>React.</b> Parry blocks a melee blow. Counter takes half damage and strikes back. Dodge can evade an arrow and move Mara aside.</p>';
@@ -60,7 +68,7 @@ function options(vm){
   return title('Battle settings',battle(vm)+' · Turn '+vm.s.turn,'crown')+
     '<div class="ch-scroll"><div class="ch-settings">'+navigation+switches+
     '<div class="ch-quality" role="radiogroup" aria-label="Graphics quality"><span>Graphics quality</span>'+
-    '<div>'+quality+'</div></div>'+guide(vm.s)+'</div></div>'+
+    '<div>'+quality+'</div></div>'+guide(vm)+'</div></div>'+
     footer(button('ask','Restart','replay','ch-text'),
       '<a class="ch-gallery" href="/screens/" target="_blank" rel="noopener" aria-label="Open gallery in a new tab">Gallery '+
       '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2 14 13 3M5 3h8v8" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>',
@@ -75,7 +83,8 @@ function restart(vm){
 function result(vm){
   const {s}=vm,won=s.result==='win';
   const stats=[['Turns',s.turn],['Health',Math.max(0,s.hp)+' / '+(s.max??35)],[s.boss?'Parts broken':'Foes slain',s.foes.filter(f=>!f.hp).length+' / '+s.foes.length]];
-  const ending=s.boss?(won?'The Drowned Bell falls silent.':'Mara fell beneath the Drowned Bell.'):
+  const success={ford:'Mara recovers the sealed orders.',ferry:'Three lights guide the boats to shore.',archive:'Sera takes the ledger from Mara’s hands.',kiln:'Both seals break. The furnaces fall dark.',gate:'The sluice opens. The basilica stands revealed.'};
+  const ending=s.road?(won?success[s.road]:s.road==='ferry'&&s.turn>=9?'The ninth bell sounds. The jetty slips beneath the river.':'Mara fell at '+battle(vm)+'.'):s.boss?(won?'The Drowned Bell falls silent.':'Mara fell beneath the Drowned Bell.'):
     (won?'The amber beacon burns over Glassfen.':'Mara fell before she could light the beacon.');
   const spoils=won&&s.boss;
   const treasure=spoils?'<div class="ch-spoils"><div class="ch-relics">'+
@@ -104,7 +113,7 @@ function tileInfo(vm,id){
   const actor=s.allies?.find(a=>mode.endsWith('-'+a.id));
   const friend=id===s.at?{name:'Mara',hp:s.hp,max:s.max}:s.allies?.find(a=>a.hp&&a.at===id);
   const splash=mode==='lightning'&&s.foes.find(f=>f.hp>0&&review.tiles.includes(f.at));
-  const destination=!s.boss&&id===goal&&(mode==='move'||mode==='jump');
+  const destination=!s.boss&&(vm.objectiveTiles||[goal]).includes(id)&&(mode==='move'||mode==='jump');
   const [terrain,...notes]=describe(s,id).split(' · ');
   const name=foe?.name||friend?.name||terrain;
   const details=[];
@@ -128,7 +137,7 @@ function tileInfo(vm,id){
   const rank=destination||foe&&(foe.id===warning?.part||s.boss&&foe.id==='heart'&&!sealed(s))?0:foe?1:splash?2:tile.kind==='+'&&!s.rune?3:4;
   const risk=actor?review.allyRisk?.find(a=>a.id===actor.id)?.amount||0:review.risk;
   return {id,name,details:details.join(' · '),rank,steps,risk,
-    distance:dist(id,goal),mark:foe?'enemy':friend?'health':destination?'beacon':splash?'lightning':null};
+    distance:Math.min(...(vm.objectiveTiles?.length?vm.objectiveTiles:[goal]).map(g=>dist(id,g))),mark:foe?'enemy':friend?'health':destination?'beacon':splash?'lightning':null};
 }
 function targets(vm){
   const moving=walking(vm.mode);
@@ -142,7 +151,7 @@ function targets(vm){
     '<strong>'+(mark?icon(mark):'')+escapeText(name)+'</strong><span>'+escapeText(details)+'</span></span>'+
     '<span class="ch-risk'+(risk?' ch-loss':'')+'">'+
     (risk?(risk>=(actor?.hp??vm.s.hp)?'Lethal':'−'+risk+' HP'):'Safe')+'</span></button>').join('');
-  const heading=(actor?actor.name.split(' ')[0]+' · ':'')+(orders[vm.mode]||(moving?'Move':'Orders'))+' · '+choices.length+(choices.length===1?' target':' targets');
+  const heading=(actor?actor.name.split(' ')[0]+' · ':'')+((vm.mode==='beacon'&&vm.actionLabel)||orders[vm.mode]||(moving?'Move':'Orders'))+' · '+choices.length+(choices.length===1?' target':' targets');
   return title(moving?'Choose a tile':'Choose a target',heading,artMarks[vm.mode]||(actor?'move':vm.mode||'targets'))+
     '<div class="ch-scroll">'+(rows||'<p class="ch-prose">No targets in reach.</p>')+'</div>'+
     footer('<span class="ch-explain" id="ch-note">Expected HP loss for '+escapeText(actor?.name||'Mara')+' if you end the turn here</span>',button('close','Back','left'));
@@ -173,7 +182,7 @@ export function createChambers(send){
   function show(key){
     page=key;
     dialog.dataset.page=key;
-    dialog.dataset.encounter=model.s.boss?'bell':'glassfen';
+    dialog.dataset.encounter=model.s.boss?'bell':model.s.road||'glassfen';
     dialog.dataset.outcome=model.s.result||'';
     dialog.innerHTML=({targets,options,result,restart})[key](model);
     if(dialog.querySelector('#ch-note'))dialog.setAttribute('aria-describedby','ch-note');

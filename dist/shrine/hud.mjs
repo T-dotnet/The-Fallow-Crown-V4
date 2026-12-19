@@ -330,6 +330,7 @@ export function createHUD(container,send){
   }
   function update(model){
     vm=model;
+    names.beacon=vm.actionLabel||'Light beacon';
     container.classList.toggle('is-bell',!!vm.s.boss);
     const hidden=!!(vm.busy||vm.inspect||vm.s.result);
     container.hidden=hidden;
