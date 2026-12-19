@@ -15,6 +15,8 @@ Open [the title screen](http://127.0.0.1:8000/) or choose a route.
 
 | Route | Destination |
 | --- | --- |
+| `/prologue/?v=2&replay=1` | Watch A House in the Ring without starting a campaign. Close returns to the Adventure Diary. |
+| `/v3/glassfen/` | Standalone Glassfen preview with a carved shrine, reactive tides and independent progress |
 | `/v2/menu/` | V2 title screen, Continue, manual saves, Map, Chapters and Adventure Diary |
 | `/v2/glassfen/?journey=1` | V2 Glassfen with campaign progress and the initiative timeline |
 | `/v2/map/` | V2 painted atlas, revealed roads, villages, jobs and in-progress battles |
@@ -22,6 +24,10 @@ Open [the title screen](http://127.0.0.1:8000/) or choose a route.
 | `/varda/?v=1` | Act III in V1, with free party order |
 | `/varda/?v=2&screen=battle&battle=lastkey` | The Last Key, Veyra’s bridge and the two patients |
 | `/varda/?v=2&screen=tavern` | Varda’s Rain Barrel, including recruits and contracts |
+| `/lantern/?v=2&screen=map&battle=quarry` | Act IV, The Uncounted Ward |
+| `/lantern/?v=2&screen=village&battle=quarry` | Chalk Hollow |
+| `/lantern/?v=2&screen=map&battle=rampart` | Act V, The Fallow Crown |
+| `/lantern/?v=2&screen=village&battle=rampart` | Ferry Steps |
 | `/v2/acts/` | V2 chapter selection and tavern contracts |
 | `/v2/jobs/` | V2 jobs, skills, equipment and supplies |
 | `/v2/town/` | V2 Reedmarket, tavern and market |
@@ -53,6 +59,18 @@ In V1, tap an order and a tile, then tap the same tile or Confirm. The Targets l
 
 The game stores one autosave and four manual slots in this browser on this device. The first launch migrates saves from the standalone battles. Use a manual slot before starting a new campaign. The public URL and localhost have separate storage.
 
+## Opening and Adventure Diary
+
+Both title screens start a new game with **A House in the Ring**. The seven chapters follow Mara from her childhood in Varda to her return at Glassfen. Use the book to choose a chapter, or use the timeline to rewind. Skip takes you to **No Farther**, the opening for Glassfen. If interrupted, Continue returns to the film you were watching.
+
+The prologue uses a narrated English track, music and effects. It can be watched silently with captions. The player uses WebGL 2 for the moving sets and shows illustrated plates if a graphics context is unavailable. A replay from the Adventure Diary returns to the selected entry. To test this locally, run `BASE=http://127.0.0.1:8000 node tools/qa/prologue-controls.cjs` and `node tools/qa/prologue-diary.cjs http://127.0.0.1:8000` with Playwright and Chromium installed.
+
+## Jobs, gear and trade
+
+Mara has **14 regular jobs and two secret jobs**, with three skills per job. Jobs shows each prerequisite. Hour Regent opens in Act III. A secret job first offers a clue, then reveals its rank requirements after the matching boss trophy. Use **Find job** to search by name, bonus or skill, and **Can train** to see where to spend JP. Previewing an outfit leaves the current loadout in place. [Compare the fourteen regular outfits](https://fallow-crown-cinema.lagpostadi.chatgpt.site/dressing/).
+
+Open **Gear** to compare a replacement with the equipped piece. Search by name, effect or source. In a village shop, choose Buy or Sell and review the quantity, total and remaining silver before confirming.
+
 ## Act III · A Queen for an Hour
 
 Choose Act III from either chapter selector. The first visit takes a copy of the company from the earlier acts in that edition. Each edition keeps a separate Varda autosave and four Varda slots on this browser. To bring a newer company over, use **Load → Start from Acts I & II** in Varda. This replaces only the Act III autosave.
@@ -62,6 +80,14 @@ Travel through seven districts or take one of three contracts at the Rain Barrel
 Once per battle, choose **Arts → Turn the Hour** and select a fighter who left an empty, intact square. Confirm to send them back and cancel a pending enemy attack. Health and spent actions stay as they were. Auto leaves this choice to you.
 
 Serve `dist` locally, install Playwright in the test environment and set `CHROME_BIN` to the Chromium executable. Run `node tools/qa/varda.cjs http://127.0.0.1:8000` for the input and save journey with a lightweight renderer, and `node tools/qa/varda-fog.cjs http://127.0.0.1:8000` for the painted reveal.
+
+## Act IV · The Uncounted Ward
+
+Travel through Sunstone Quarry, the Rimeway and Stormlift to face the Phoenix at Lantern Gate. Visit Chalk Hollow to recruit specialists, trade at Masons’ Market, set elemental gems or take on The Broken Kiln.
+
+## Act V · The Fallow Crown
+
+Pursue Dask across Granary Bridge, the Seed Vault and the Crown Dam. Each victory grants an item and a summon. At Ferry Steps the Harbour Watch offers The Last Ferry, a separate rescue on the river. Change `v=2` to `v=1` on either late-act route to play the other edition.
 
 ## Source
 

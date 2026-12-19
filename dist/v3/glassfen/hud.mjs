@@ -6,6 +6,7 @@ import {waterLevel} from '../../v2/tactics.mjs';
 import {phoneBar} from '../../v2/phone-command.mjs';
 import {actionPoints,currentAP,turns} from '../../v2/campaign-hud.mjs';
 import {enamel,compass,illumination,arabesque} from './hud-icons.mjs';
+import {apseSummit} from './apse.mjs';
 
 const shortcuts={move:'M',strike:'X',arts:'C',bag:'V',guard:'G'};
 const faces={mara:'mara.webp',ivo:'ally-archer.jpg',sela:'ally-mage.jpg',mire:'diary/glassfen-mire.webp',extra:'diary/glassfen-extra.webp',thorn:'diary/glassfen-thorn.webp'};
@@ -136,11 +137,16 @@ export function createHud(send){
   tools.replaceChildren(kit);
  }
  function bounds(w,h){
-  const b=field.bounds(w,h);
+  let b=field.bounds(w,h);
   // The V2 phone layout can rebuild #tools when the device rotates.
-  if(!b||tools.contains(kit))return b;
-  tools.replaceChildren(kit);
-  return field.bounds(w,h);
+  if(b&&!tools.contains(kit)){
+   tools.replaceChildren(kit);
+   b=field.bounds(w,h);
+  }
+  // Only the wide-screen watch opens the central sky. Let the same
+  // camera fit used for the capital roofs see the crest of the apse.
+  if(b&&getComputedStyle(top).getPropertyValue('--g3-watch'))b.vista=apseSummit;
+  return b;
  }
  function overlay(key,vm,who){
   field.overlay(key,vm,who);

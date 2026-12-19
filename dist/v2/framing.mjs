@@ -11,7 +11,7 @@ export function frameCourt(w,h,cam,bounds={}){
  const left=bounds.left??7,right=bounds.right??(w>535?49:7);
  const {yaw,zoom}=cam,turn=Math.abs(sin(yaw-homeAngle)),rear=smooth(.3,-.67,cos(yaw));
  const clock=board.id==='lastkey',canopy=board.id==='feast';
- const vista=typeof board.vista==='function'?board.vista(w,h):board.vista;
+ const vista=bounds.vista??(typeof board.vista==='function'?board.vista(w,h):board.vista);
  const facade=clock||canopy||vista?smooth(.42,.92,cos(yaw)):0;
  const pitch=campaign?(portrait?.69:short?.423:.502-(clock?.036:.047)*facade)+.21*rear+turn*.14:glassfen?(portrait?.633:short?.331:.376)+.228*rear+turn*.174:(portrait?.735:short?.353:.393)+.199*rear+turn*.12;
  const c=cos(yaw),s=sin(yaw),cv=cos(pitch),sv=sin(pitch);
@@ -40,7 +40,9 @@ export function frameCourt(w,h,cam,bounds={}){
   // movement grid clear of the command rail at every camera angle.
   const [x,y,z]=vista||(clock?[2.337,7.914,-8.66]:[0,board.revision===1?5.78:7.3,-6.9]);
   const summit=y*cv-(x*s+z*c)*sv;
-  const room=portrait||short?0:smooth(1060,1380,w)*Math.max(0,Math.min(top+head-15,.1*h));
+  // A side-mounted turn order leaves the centre clear on small screens too.
+  const room=bounds.vista?Math.max(0,top+head-(short?6:15)):
+   portrait||short?0:smooth(1060,1380,w)*Math.max(0,Math.min(top+head-15,.1*h));
   const clear=boxH*floor/w-(high-low);
   const spare=Math.max(0,clear);
   const lift=Math.max(0,summit-high-spare*.5-room*Math.max(floor/w,(high-low)/boxH));
