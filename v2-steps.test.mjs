@@ -26,7 +26,7 @@ function actor(id){
  if(models[id])return models[id];
  const role={ivo:'archer',sela:'mage'}[id];
  const a=id==='mara'?soldier(id,art):role?recruit(role,art):enemy(art,id);
- if(!a.tick)a.root.scale.setScalar(id==='mara'?1:.93);
+ if(!a.tick)a.root.scale.setScalar(({mara:1,ivo:.985,sela:.975})[id]||.93);
  a.cape=null;a.tails=[];
  return models[id]=a;
 }
@@ -57,10 +57,21 @@ function sole(leg){
  for(let i=0;i<p.length;i+=3)y=Math.min(y,m[1]*p[i]+m[5]*p[i+1]+m[9]*p[i+2]+m[13]);
  return y;
 }
+// A rolling sole rotates about the heel or the toe. The ankle itself
+// translates through that roll, so check the edge bearing the weight.
+function plantError(a,foot,m){
+ const scale=a.root.scale.x;
+ const ankle=world(foot);
+ const pitch=Math.asin((ankle.y-foot.localToWorld(new T.Vector3(0,0,1)).y)/scale);
+ const pivot=pitch>m.pitch?.149:-.068;
+ const edge=foot.localToWorld(new T.Vector3(0,-.074,pivot));
+ const reach=scale*(pivot*Math.cos(m.pitch)-.074*Math.sin(m.pitch));
+ return Math.hypot(edge.x-m.x-Math.sin(m.yaw)*reach,edge.z-m.z-Math.cos(m.yaw)*reach);
+}
 function march(c){
- const {e}=c;
- const a=actor(e.actor);
- const n=(e.path.length-1)*18;
+ const {s,e}=c;
+ const a=actor(e.actor),facing=s.units.find(u=>u.id===e.actor).face;
+ const n=(e.path.length-1)*40;
  let count=0,xz=0,y=0,gap=99,pelvis=99;
  const times=new Set();
  for(let i=0;i<=n;i++){
@@ -69,11 +80,20 @@ function march(c){
   const local=leg=>a.root.worldToLocal(world(leg.foot));
   gap=Math.min(gap,local(a.legs[1]).x-local(a.legs[0]).x);
   pelvis=Math.min(pelvis,a.rig.position.y);
+  const now=walkPose(s,e,t,seaLevels[s.tide],facing).footing?.now;
   for(const m of a.walk?.marks||[]){
-   if(!m.on||a.walk.travel<m.on||a.walk.travel>m.off)continue;
-   const leg=a.legs[m.sign<0?0:1],p=world(leg.foot);
-   xz=Math.max(xz,Math.hypot(p.x-m.x,p.z-m.z));
-   y=Math.max(y,Math.abs(sole(leg)-m.y));
+   if(!m.on)continue;
+   const leg=a.legs[m.sign<0?0:1];
+   if(m.time!==undefined){
+    if(now<m.time||now>m.until)continue;
+    xz=Math.max(xz,plantError(a,leg.foot,m));
+    if(!m.pitch)y=Math.max(y,Math.abs(sole(leg)-m.y));
+   }else{
+    if(a.walk.travel<m.on||a.walk.travel>m.off)continue;
+    const p=world(leg.foot);
+    xz=Math.max(xz,Math.hypot(p.x-m.x,p.z-m.z));
+    y=Math.max(y,Math.abs(sole(leg)-m.y));
+   }
    times.add(m.on);
    count++;
   }
@@ -101,9 +121,11 @@ test('Both Glassfen approaches use the same path clock for the feet, turn and vi
   assert.equal(walkTravel(e,0),0);
   assert.equal(walkTravel(e,1),n);
   let u=0,prev=at(0);
-  for(let i=1;i<=n*50;i++){
-   const t=i/(n*50),p=at(t);
-   assert.ok(p.travel>u&&p.travel-u<.041,'a step skipped at '+e.path);
+  for(let i=1;i<=n*72;i++){
+   const t=i/(n*72),p=at(t);
+   // The runner holds the last few frames to settle both heels.
+   assert.ok(p.travel>=u&&p.travel-u<.041,'a step skipped at '+e.path);
+   assert.equal(p.travel,walkTravel(e,t),'wake diverged from runner');
    const yaw=p.yaw-prev.yaw;
    assert.ok(Math.abs(Math.atan2(Math.sin(yaw),Math.cos(yaw)))<.49,'turn snapped at '+e.path);
    u=p.travel;prev=p;
@@ -128,6 +150,44 @@ test('Both Glassfen approaches use the same path clock for the feet, turn and vi
  }
 });
 
+test('Mara, Ivo and Sela run between contacts with footfalls and water wakes on the same clock',()=>{
+ const path=['D6','E6','F6','G6','H6'];
+ for(const id of ['mara','ivo','sela']){
+  const s=start(),a=actor(id);
+  const e={kind:'move',actor:id,path,from:path[0],to:path.at(-1),tiles:path.slice(1),hits:[]};
+  const unit=s.units.find(u=>u.id===id);
+  unit.at=e.from;unit.face=Math.PI/2;
+  assert.ok(Math.abs(moveSeconds(e)-1.62)<1e-8);
+  const {plan}=walkPose(s,e,.5,seaLevels[0],unit.face).footing;
+  let flight=0;
+  for(const [i,m] of plan.marks.entries()){
+   assert.ok(Math.abs(walkTravel(e,m.time/plan.seconds)-m.on)<1e-8);
+   if(!m.run)continue;
+   const next=plan.marks[i+1];
+   assert.ok(m.until<next.time);
+   sample({s,e},(m.until+next.time)/2/plan.seconds);
+   flight=Math.max(flight,Math.min(...a.legs.map(sole))-point(e.from)[1]);
+  }
+  assert.ok(flight>.002,id+' never left the ground');
+  const ice=Object.fromEntries(path.map(tile=>[tile,1]));
+  const frozen=walkPose({...s,ice},e,.5,seaLevels[2],unit.face);
+  assert.equal(frozen.p[1],seaLevels[2]+.05);
+  assert.equal(frozen.travel,walkTravel(e,.5));
+  const contact=plan.marks[0].time/plan.seconds;
+  const flooded={...s,tide:2};
+  draw({s:flooded,e},contact-.01);
+  assert.equal(f.ink.vertices+f.light.vertices,0);
+  draw({s:flooded,e},contact+.01);
+  assert.ok(f.ink.vertices+f.light.vertices>0);
+  draw({s:{...flooded,ice},e},contact+.01);
+  assert.equal(f.ink.vertices+f.light.vertices,0);
+  assert.equal(walkPose(s,{...e,forced:true},.5,seaLevels[0],unit.face).footing,undefined);
+ }
+ for(const c of [find(ridge,'move','mire'),low.find(({e})=>e.kind==='move'&&e.to==='K6')]){
+  assert.equal(walkPose(c.s,c.e,.5,seaLevels[0],0).footing.plan,undefined);
+ }
+});
+
 test('World-space heels remain planted on straight, uphill, turning and downhill treads for the party and Warden',()=>{
  const steps=ridge.filter(({e})=>e.path&&!e.forced&&e.actor!=='thorn');
  for(const id of ['mara','ivo','mire','sela']){
@@ -135,7 +195,7 @@ test('World-space heels remain planted on straight, uphill, turning and downhill
   for(const sample of id==='mara'?[c,steps.at(-1)]:[c]){
    const m=march(sample);
    assert.ok(m.steps>=2*(sample.e.path.length-1));
-   assert.ok(m.xz<1e-6&&m.y<.002,id+' slipped a planted boot');
+   assert.ok(m.xz<1e-6&&m.y<.002,id+' slipped a planted boot '+JSON.stringify(m));
    assert.ok(m.gap>.09&&m.pelvis>.43,id+' lost leg clearance');
   }
  }

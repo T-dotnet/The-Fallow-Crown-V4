@@ -265,3 +265,37 @@ export function ringBell(f,e,actor,t,sea){
  }
  f.illuminate(path(c),foil,.671*wind+1.39*bloom);
 }
+
+// Cold filigree grows outward after the main strike. The staff's eight
+// rays return in Storm. Frost branches six ways like an ice crystal.
+export function afterglow(f,e,t,sea){
+ const frozen=e.kind==='frost',n=frozen?6:8;
+ const a=pulse(t,.445,.535,.64,.965);
+ if(a<.003)return;
+ const v=smooth(.442,.825,t);
+ const p=lift(ground(e.to,sea),.09);
+ for(let i=0;i<n;i++){
+  const k=TAU*i/n+.257;
+  if(frozen){
+   const start=arc(p,k,.14),end=arc(p,k,.18+.58*v);
+   f.line(start,end,.009,pearl,a,.48*a);
+   for(const side of [-1,1]){
+    const elbow=lerp(start,end,.56);
+    f.line(elbow,arc(elbow,k+side*.81,.20*v),.009,ice,a,.52*a);
+   }
+   // Slivers shed by each facet fall back into the frozen ground.
+   const u=clamp((t-.448-.035*grain(i))/.46);
+   const fleck=arc(p,k,.26+.61*u,.07+(2.35+grain(i))*u*(1-u));
+   f.gem(fleck,arc(fleck,k+u*5,.05,.074),.027,ice,pearl,sin(PI*u)*a,k+u*PI);
+  }else{
+   // The short returning leaders chase the impact pulse over the water.
+   const start=arc(p,k,.19+.10*v,.01);
+   const end=arc(p,k+.15,.36+.43*v,.03);
+   const knee=arc(p,k-.12,.29+.25*v,.066+sin(v*PI)*.12);
+   const glow=a*(.61+.32*cos(t*48+i));
+   f.line(start,knee,.017,ice,glow,glow*.77);
+   f.line(knee,end,.012,pearl,glow*.77,.08);
+   f.gleam(end,.092,foil,glow,k);
+  }
+ }
+}

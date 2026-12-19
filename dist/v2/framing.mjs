@@ -1,4 +1,4 @@
-import {cells,cell,glassfen,focusHeight} from './edition.mjs';
+import {campaign,board,cells,cell,glassfen,focusHeight} from './edition.mjs';
 // Fit the marble court between the actual rails. Look and zoom always use
 // CSS pixels. Device resolution, MSAA and render scale do not affect aiming.
 import {clamp,sin,cos,smooth} from '../shrine/forge.mjs';
@@ -10,26 +10,26 @@ export function frameCourt(w,h,cam,bounds={}){
  const bottom=bounds.bottom??(short?98:w<=535?138:145);
  const left=bounds.left??7,right=bounds.right??(w>535?49:7);
  const {yaw,zoom}=cam,turn=Math.abs(sin(yaw-homeAngle)),rear=smooth(.3,-.67,cos(yaw));
- const pitch=glassfen?(portrait?.633:short?.331:.376)+.228*rear+turn*.174:(portrait?.735:short?.353:.393)+.199*rear+turn*.12;
+ const pitch=campaign?(portrait?.69:short?.423:.502)+.21*rear+turn*.14:glassfen?(portrait?.633:short?.331:.376)+.228*rear+turn*.174:(portrait?.735:short?.353:.393)+.199*rear+turn*.12;
  const c=cos(yaw),s=sin(yaw),cv=cos(pitch),sv=sin(pitch);
  const half=.44*(Math.abs(s)+Math.abs(c));
  let west=Infinity,east=-Infinity,high=-Infinity,low=Infinity;
  for(const {id,x,y,z} of cells){
   const px=x*c-z*s,py=y*cv-(x*s+z*c)*sv;
   west=Math.min(west,px-half);east=Math.max(east,px+half);
-  high=Math.max(high,py+cv*(glassfen?1.52:id==='G3'?2.08:1.47));
+  high=Math.max(high,py+cv*(board.boss&&cell(id).kind==='boss'?3.15:glassfen?1.52:id==='G3'?2.08:1.47));
   low=Math.min(low,py-half*sv);
  }
  // The gilded apse rises behind the playable ridge. Let its crown reach
  // into the clear space between the two HUD panels in the opening view.
- if(glassfen){
+ if(glassfen&&!campaign){
   const front=smooth(.28,.92,c),portraitLift=portrait?.99:short?.4:.81;
   high=Math.max(high,5.08*cv-(2.02*s-3.68*c)*sv-(1-portraitLift)*.94*front);
  }
- const head=glassfen&&!portrait?short?-13:-21:short?9:portrait?13:24;
+ const head=glassfen&&!campaign&&!portrait?short?-13:-21:short?9:portrait?13:24;
  const boxW=Math.max(w*.6,w-left-right),boxH=Math.max(68,h-top-bottom-head-3);
  // Limit extra empty sea at the foot of a portrait phone while leaving
- // enough depth above the loft for the bell and the painted mountains.
+ // enough depth above the loft for the bell and the gold sky.
  const base=Math.max(glassfen?(portrait?11.8:13.58):(portrait?13.85:15.26),(east-west)*w/boxW,(high-low)*w/boxH);
  const span=base/zoom,scale=base/w;
  const x=(east+west)*.5+(right-left)*.5*scale;
@@ -66,10 +66,45 @@ export function stepSquare(id,key,yaw){
   .sort((a,b)=>(a.x-b.x)*dx+(a.z-b.z)*dz)[0]?.id;
 }
 
+// Pan in the projected axes, not the map axes. A fixed displacement in
+// world space can push almost the entire shrine off a rotated phone screen.
+// An overview leaves room for fine adjustments. Close views can reach both
+// ends of the court, including the highest landing behind the HUD.
+function settle(cam,size,bounds,dx=0,dz=0){
+ const [w,h]=size,area=safeRect(size,bounds);
+ const v=frameCourt(w,h,cam,bounds),c=cos(v.yaw),s=sin(v.yaw),sv=sin(v.pitch),cv=cos(v.pitch);
+ const reach=.067+.53*smooth(.98,1.94,cam.zoom);
+ const width=Math.max(80,area.right-area.left)*v.span/w;
+ const height=Math.max(80,area.bottom-area.top)*v.span/w;
+ const x=cam.x+dx,z=cam.z+dz;
+ let across=clamp(x*c-z*s,-width*cam.zoom*reach,width*cam.zoom*reach);
+ let down=clamp((x*s+z*c)*sv,-height*cam.zoom*reach,height*cam.zoom*reach);
+ if(cam.zoom>1.25){
+  // The bounding rectangle includes empty corners, especially at 45°.
+  // Keep at least one actual tread near the centre of the free viewport.
+  const cx=(v.look[0]-cam.x)*c-(v.look[2]-cam.z)*s+(area.x-w*.5)*v.span/w+across;
+  const cy=-v.look[1]*cv+(area.y-h*.5)*v.span/w+down;
+  let best=Infinity,du=0,dv=0;
+  for(const a of cells){
+   if(a.kind==='water')continue;
+   const u=a.x*c-a.z*s-cx;
+   const depth=(a.x*s+a.z*c)*sv-(a.y+.56)*cv-cy;
+   const ex=u-clamp(u,-width*.16,width*.16);
+   const ey=depth-clamp(depth,-height*.19,height*.19);
+   const d=ex*ex+ey*ey;
+   if(d<best){best=d;du=ex;dv=ey}
+   if(!d)break;
+  }
+  across+=du;down+=dv;
+ }
+ cam.x=across*c+down*s/sv;
+ cam.z=-across*s+down*c/sv;
+}
+
 export function panCourt(cam,size,bounds,dx,dy){
  const v=frameCourt(...size,cam,bounds);
  const scale=v.span/size[0],c=cos(cam.yaw),s=sin(cam.yaw),dz=dy/sin(v.pitch);
- slide(cam,-scale*(dx*c+dz*s),-scale*(-dx*s+dz*c));
+ settle(cam,size,bounds,-scale*(dx*c+dz*s),-scale*(-dx*s+dz*c));
 }
 
 // Hold the same physical point under the pinch centre. Applying translation
@@ -77,10 +112,10 @@ export function panCourt(cam,size,bounds,dx,dy){
 export function zoomCourt(cam,size,bounds,factor,level,from,to=from){
  const prev=frameCourt(...size,cam,bounds);
  cam.zoom=clamp(cam.zoom*factor,.72,3.35);
- if(!from)return;
+ if(!from)return settle(cam,size,bounds);
  const [x,z]=planePoint(from.x,from.y,level,prev,...size);
  const [tx,tz]=planePoint(to.x,to.y,level,frameCourt(...size,cam,bounds),...size);
- slide(cam,x-tx,z-tz);
+ settle(cam,size,bounds,x-tx,z-tz);
 }
 
 function safeRect([w,h],bounds){
@@ -98,7 +133,7 @@ export function turnCourt(cam,size,bounds,angle,focus){
  cam.yaw+=angle;
  if(cam.zoom<=1&&cam.x===0&&cam.z===0)return;
  const [tx,tz]=planePoint(x,y,.62,frameCourt(...size,cam,bounds),...size);
- slide(cam,gx-tx,gz-tz);
+ settle(cam,size,bounds,gx-tx,gz-tz);
 }
 
 // Keep an inspected square and the standing figure inside the free area
@@ -120,7 +155,8 @@ export function frameSquare(cam,size,bounds,id,sea,height=0,focus=false){
  if(!focus&&px>=area.left+margin&&px<=area.right-margin&&
   py>=area.top+Math.min(room*.8,tall+margin)&&py<=area.bottom-margin)return false;
  const [x,z]=planePoint(area.x,area.y+Math.min(room*.299,tall*.433),y,v,...size);
- slide(cam,q.x-x,q.z-z);
+ if(focus){cam.x+=q.x-x;cam.z+=q.z-z}
+ else settle(cam,size,bounds,q.x-x,q.z-z);
  return true;
 }
 

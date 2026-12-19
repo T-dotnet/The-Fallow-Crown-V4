@@ -3,7 +3,7 @@ import {field,point,goal} from './board.mjs';
 import {floorAt,tide,people,unitPlace} from './director.mjs';
 import {rgb,add,mul,cos,sin} from './forge.mjs';
 
-const palette={move:'23f9da',jump:'8abaff',strike:'ff7757',bash:'ff895c',lightning:'a8ceff',frost:'7ceaff',ember:'ff803a',
+const palette={move:'45e2c5',jump:'8abaff',strike:'ff7757',bash:'ff895c',lightning:'a8ceff',frost:'7ceaff',ember:'ff803a',
  'art-archer':'ff9567','art-mage':'7ceaff','art-healer':'87ffbc','art-guard':'ffd979'};
 const corner=[[-1,-1],[-1,1],[1,1],[-1,-1],[1,1],[1,-1]];
 const vertexShader=`
@@ -44,74 +44,66 @@ const fragmentShader=`
   float pulse=.5+.5*sin(current*3.);
   float danger=step(9.5,level);
   float tag=level-10.*danger;
-  float corner=abs(q.x-.747)+abs(q.y-.747);
+  float ends=smoothstep(.54,.8,side);
   float mask=below(cut-.987);
-  float band=.034+aa*.53;
-  float border=.913-aa*.56;
+  float band=.017+aa*.52;
+  float border=.935-aa*.56;
   if(tag<.5){
-   lay(tint,.17*stroke(cut-.949,.019));
+   lay(tint,.093*stroke(cut-.949,.014));
   }else if(tag>4.5&&tag<6.5){
    // Hostile targets use a broken ring and four inward-pointing spears.
    // Keep a red silhouette even when the target is selected in gold.
    float chosen=step(5.5,tag);
-   float radius=.80+.04*pulse;
-   float spear=max(.487+.072*chosen+1.94*side-edge,edge-.937);
-   float ring=stroke(r-radius,.053+.52*aa);
-   float rim=stroke(cut-border,band);
-   lay(vec3(.745,.025,.007),.43+.17*edge);
-   lay(ink,.94*stroke(cut-border,.084+aa));
-   lay(mix(scarlet,gold,chosen),rim);
-   lay(ink,.97*stroke(r-radius,.112+.54*aa));
+   float radius=.754+.019*pulse;
+   float spear=max(.501+.06*chosen+2.22*side-edge,edge-.915);
+   float ring=stroke(r-radius,.04+.46*aa);
+   lay(vec3(.745,.025,.007),(.13+.12*edge)*below(r-.929));
+   lay(ink,.87*stroke(r-radius,.078+.57*aa));
    lay(mix(scarlet,gold,chosen),ring);
-   lay(ivory,.93*ring*smoothstep(.36,.55,side));
-   lay(vec3(.34,.017,.01),below(spear-.106));
+   lay(ivory,.77*ring*smoothstep(.36,.55,side));
+   lay(vec3(.34,.017,.01),below(spear-.061));
    lay(ivory,below(spear));
-   lay(scarlet,below(spear+.098));
+   lay(scarlet,below(spear+.073));
   }else if(tag>3.5&&tag<4.5){
    // A distinct compass disk marks the current actor and objectives.
-   float point=max(.486+2.13*side-edge,edge-.89);
-   lay(ink,.88*stroke(r-.749,.098+.64*aa));
-   lay(tint,stroke(r-.749,.043+.61*aa));
-   lay(ink,below(point-.091));
+   float point=max(.581+2.15*side-edge,edge-.866);
+   lay(ink,.72*stroke(r-.723,.053+.49*aa));
+   lay(tint,stroke(r-.723,.027+.39*aa));
+   lay(ink,.81*below(point-.046));
    lay(tint,below(point));
   }else{
    float route=step(1.5,tag)*(1.-step(3.5,tag));
    float here=step(2.5,tag)*(1.-step(3.5,tag));
    vec3 enamel=mix(tint,gold,route);
    float rail=stroke(cut-border,band);
-   // Restrict the darker wash to playable tiles. Keep the centre translucent
-   // for planks, reeds, ice and water, with an ivory landing mark for taps.
-   lay(enamel*vec3(.48,.739,.85),.45+.177*edge+.054*pulse*route);
-   lay(enamel,.25*smoothstep(.58,.84,cut));
-   lay(ink,.9*stroke(cut-border,band+.046+.55*aa));
-   lay(mix(enamel,ivory,.11+.21*here),rail);
-   lay(ink,.95*below(corner-.163));
-   lay(mix(enamel,ivory,.84),below(corner-.109));
+   // Keep the grain visible through the middle of each square. A quiet
+   // continuous seam brightens just at the clipped corners and on a route.
+   float accent=max(ends,route);
+   float wash=.125+.102*edge+.058*small+.065*route;
+   lay(enamel*vec3(.46,.765,.81),wash);
+   lay(ink,(.52+.26*accent)*stroke(cut-border,band+.021+.28*aa));
+   lay(mix(enamel,ivory,.26*ends+.19*here),(.72+.26*accent)*rail);
    if(tag>6.5){
-    float axis=min(abs(q.x-q.y),2.*side);
-    // Eight-point star for an elemental cast.
-    float sigil=r-.175-.159*below(axis-.076);
-    lay(ink,.98*below(sigil-.056));
-    lay(ivory,below(sigil));
-   }else if(tag<1.5){
-    float diamond=q.x+q.y-.125-.05*small;
-    lay(ink,.85*below(diamond-.061));
-    lay(mix(enamel,ivory,.69),below(diamond));
+    // A single four-point glint marks an elemental cast.
+    float sigil=max(edge-.213,edge+2.28*side-.232);
+    lay(ink,.72*below(sigil-.044));
+    lay(ivory,.93*below(sigil));
    }
    if(here>.5){
-    float ring=r-.554-.041*pulse;
-    lay(ink,.88*stroke(ring,.113));
-    lay(ivory,stroke(ring,.053+.34*aa));
+    float ring=r-.554-.026*pulse;
+    lay(ink,.83*stroke(ring,.073+.44*aa));
+    lay(ivory,stroke(ring,.036+.32*aa));
    }
   }
   if(danger>.5){
    // The cross marks incoming damage, never a direct attack order.
    // Keep a traversable tile's outer edge and route colour visible.
-   float x=max(abs(q.x-q.y)-.082,edge-.451);
-   float line=cut-.70;
-   lay(vec3(.857,.034,.018),.28*below(line));
-   lay(ink,.87*max(stroke(line,.079),below(x-.058)));
-   lay(scarlet,stroke(line,.034+.39*aa));
+   float x=max(abs(q.x-q.y)-.058,edge-.279-.052*small);
+   float line=cut-.729;
+   float brackets=smoothstep(.362,.52,side);
+   lay(vec3(.857,.034,.018),.097*below(line));
+   lay(ink,.75*max(brackets*stroke(line,.056+.26*aa),below(x-.049)));
+   lay(scarlet,brackets*stroke(line,.032+.32*aa));
    lay(vec3(1.,.385,.087),below(x));
   }
   gl_FragColor=coat*mask;
@@ -188,7 +180,7 @@ export function createGrid(art){
     if(!d)continue;
     const cross=[dz/d,0,-dx/d];
     const p=(u,w)=>add([a[0]+u*dx,a[1]+u*(b[1]-a[1])+(mode==='jump'?.69*sin(u*Math.PI):0),a[2]+u*dz],mul(cross,w));
-    const w=under?.078:.04,final=i===steps.length-1;
+    const w=under?.056:.031,final=i===steps.length-1;
     const start=i===1?.225:-w,finish=final?.696:1+w;
     const count=mode==='jump'?12:1;
     for(let n=0;n<count;n++){
@@ -196,7 +188,7 @@ export function createGrid(art){
      [p(x,-w),p(y,-w),p(y,w),p(x,-w),p(y,w),p(x,w)].forEach(put);
     }
     if(final){
-     const base=under?.612:.646,wing=under?.192:.127;
+     const base=under?.612:.646,wing=under?.164:.119;
      [p(base,-wing),p(under?.997:.919,0),p(base,wing)].forEach(put);
     }
    }

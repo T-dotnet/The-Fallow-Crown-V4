@@ -4,6 +4,8 @@ import {paper,pearl,foil,gilt,ice,flame,wine,scarlet,sea as aqua} from './effect
 import {pulse,lift,impact,release,ground,place,shieldDepth,firstContact} from './effects-motion.mjs';
 import {ribbon,sparks,flight,lineOfFire,grain} from './effects-trails.mjs';
 
+import {kindle,fireTrail,emberHit} from './effects-ember.mjs';
+
 export const bowShot=kind=>['arrow','ember','pin','volley','fire'].includes(kind);
 
 export function flights(e,sea){
@@ -33,7 +35,8 @@ function arrow(f,p,direction,length,tone,a,fire){
  }
  if(fire)f.glow(p,.231,flame,.524*a);
 }
-export function shot(f,e,archer,t,sea,launch,mist){
+export function shot(f,e,archer,t,sea,launch,source){
+ const ember=e.kind==='ember',mist=source?.mist;
  const fire=e.kind==='ember'||e.kind==='fire',pin=e.kind==='pin';
  const venom=e.kind==='volley'&&e.actor==='extra';
  const tone=fire?flame:pin?aqua:venom?[.52,.94,.18]:foil;
@@ -47,6 +50,7 @@ export function shot(f,e,archer,t,sea,launch,mist){
   const arrowTip=handBow?archer?.nocked:archer?.shaft;
   const nock=arrowTip?.visible?place(arrowTip,[0,0,handBow?.636:.788]):socket;
   lamp=nock;
+  if(ember&&t<lead)kindle(f,nock,focus,t);
   f.gleam(nock,.17,tone,.92*focus,t*2);
   if(fire||pin||venom){
    f.glow(nock,.34,tone,.33*focus);
@@ -67,9 +71,13 @@ export function shot(f,e,archer,t,sea,launch,mist){
    // As the arrow reaches its mark the trailing glow catches up to it,
    // so there is no stationary beam from bow to victim after the hit.
    const end=smooth(.427,.582,t);
-   ribbon(f,at,tone,(1-end)*(fire?.96:i?.51:.76),fire?.059:.026,9,
+   if(!ember)ribbon(f,at,tone,(1-end)*(fire?.96:i?.51:.76),fire?.059:.026,9,
     Math.max(0,u-Math.min(.93,1.52/Math.max(.12,distance))*(1-end)),u);
    if(t<.546)arrow(f,p,d,length,tone,a,fire);
+   if(ember){
+    if(u<.23)kindle(f,p,1-smooth(0,.23,u),t);
+    fireTrail(f,at,d,u,distance,t);
+   }
    if(!i){
     lamp=p;
     f.gleam(p,fire?.23:pin?.2:.119,tone,.99*a,.73);
@@ -77,6 +85,11 @@ export function shot(f,e,archer,t,sea,launch,mist){
   }
  }
  const target=targets[0],burst=pulse(t,.406,.469,.495,.78);
+ if(ember){
+  if(t>=impact)emberHit(f,e,source,t,sea);
+  else f.illuminate(lamp,tone,.51*smooth(.112,lead,t)+.25*smooth(lead,impact,t));
+  return tone;
+ }
  if(fire&&t>=impact){
   const c=lift(ground(e.to,sea),.078);
   const spread=smooth(.447,.74,t);

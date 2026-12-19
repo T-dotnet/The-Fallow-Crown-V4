@@ -52,48 +52,38 @@ const fragmentShader=`
   bool legal=sigil.y>1.5,hostile=sigil.y>3.5;
   float throb=compass.z;
 
-  // The unlit grid is a hairline seam. The walkable edge carries a jade
-  // thread, a thin gold inner lip, and one raised lozenge at each corner.
-  float rail=edge-.916;
-  float inset=abs(q.x-.824)+abs(q.y-.824);
+  // Fine jade seams follow the terrain. Brighten the clipped ends
+  // instead of stamping a second frame and four jewels onto every tile.
+  float rail=edge-.932;
   if(lit){
-   // A translucent bed and an indigo keyline survive the bright timber
-   // and spray on Glassfen's causeway without hiding the painted grain.
+   float field=1.-smoothstep(.911,.997,edge);
    if(legal){
-    float field=1.-smoothstep(.902,.995,edge);
-    vec3 wash=hostile?wine:pigment*vec3(.51,.722,.81);
-    lay(wash,field*(.405+.149*edge));
-    lay(pigment,field*.158*smoothstep(.46,.871,edge));
+    vec3 wash=hostile?wine:pigment*vec3(.46,.765,.81);
+    lay(wash,field*(.125+.102*edge+.056*tiny));
    }
-   float width=legal?.035+.5*aa:max(.021,.403*aa);
-   if(route||focus||hero)width+=.009;
-   float lip=rail+.059;
-   lay(ink,legal?.972*cut(rail,width+.045+.32*aa,aa):.747*cut(rail,width+.025,aa));
-   lay(pigment,.982*cut(rail,width,aa));
-   if(!legal)lay(gold,.763*cut(lip,.011+.082*aa,aa));
-   float ridge=1.-smoothstep(.049,.179,abs(rail));
-   lay(pigment,.116*ridge);
-   if(!warning){
-    lay(bronze,.936*cut(inset,.102,aa));
-    lay(leaf,.987*cut(inset,.065,aa));
+   if(!hostile&&!hero){
+    float ends=smoothstep(.54,.8,small);
+    float width=.017+.268*aa+(route||focus?.009:0.);
+    float accent=route||focus?1.:ends;
+    lay(ink,(.56+.25*accent)*cut(rail,width+.021+.16*aa,aa));
+    lay(mix(pigment,leaf,.26*ends),(.78+.21*accent)*cut(rail,width,aa));
    }
   }else{
-   lay(ink,.313*cut(rail,.016+.092*aa,aa));
-   lay(leaf,.347*cut(rail+.027,.009+.06*aa,aa));
+   lay(ink,.18*cut(rail,.013+.071*aa,aa));
   }
 
   // An attackable foe wears a broken red halo and four inward points.
   // A danger cross alone means the enemy plans to strike this square.
   if(hostile){
-   float d=length(v)-(.739+.029*throb);
+   float d=length(v)-(.754+.019*throb);
    float width=clamp(fwidth(d),.008,.171);
-   float tooth=max(.401+1.97*small-large,large-.954);
-   lay(ink,cut(d,.115+.44*width,width));
-   lay(red,cut(d,.063+.33*width,width));
+   float tooth=max(.501+2.22*small-large,large-.915);
+   lay(ink,.87*cut(d,.078+.34*width,width));
+   lay(focus?gold:red,cut(d,.04+.28*width,width));
    lay(leaf,cut(d,.038+.24*width,width)*smoothstep(.214,.532,small));
-   lay(wine,1.-smoothstep(.055,.123,tooth));
+   lay(wine,1.-smoothstep(.032,.084,tooth));
    lay(leaf,1.-smoothstep(-.031,.054,tooth));
-   lay(red,1.-smoothstep(-.116,-.062,tooth));
+   lay(red,1.-smoothstep(-.094,-.042,tooth));
   }
 
   // Join the incoming and outgoing bearings. A brass line outlined in
@@ -119,12 +109,11 @@ const fragmentShader=`
   if(warning){
    float corner=lit?.742:.848;
    float hook=max(large,(q.x+q.y+.158)*.5)-corner;
-   float reach=.302+.057*tiny;
+   float reach=.247+.057*tiny;
    float ends=smoothstep(corner-reach-aa,corner-reach+aa,small);
-   float width=max(.037,.529*aa);
-   lay(wine,.958*ends*cut(hook,width+.026,aa));
+   float width=max(.029,.429*aa);
+   lay(wine,.836*ends*cut(hook,width+.026,aa));
    lay(red,.981*ends*cut(hook,width,aa));
-   lay(leaf,.779*ends*cut(hook+.048,.009+.067*aa,aa));
    vec2 local=route?course+vec2(.309,0.):v;
    vec2 x=abs(local);
    float radius=max(x.x,x.y);
@@ -136,12 +125,11 @@ const fragmentShader=`
    lay(leaf,.853*end*cut(d,bevel+.038,brim));
    lay(wine,.98*end*cut(d,bevel+.018,brim));
    lay(red,.988*end*cut(d,bevel,brim));
-   if(!route)lay(gold,.904*cut(x.x+x.y,.049,pixel));
   }
 
   // The acting unit stands in a ring. The destination has a separate
   // broken halo and four cardinal points, visible even on a threatened tile.
-  if(hero||focus){
+  if(hero||focus&&!hostile){
    float radius=length(v);
    float band=radius-(focus?.647:.568);
    float width=clamp(fwidth(radius),.006,.167);
@@ -156,7 +144,7 @@ const fragmentShader=`
     lay(gold,cut(point,.072,aa));
    }
   }
-  if(route){
+  if(route&&(focus||sigil.z>1.5)){
    float y=abs(advance.y);
    float chevron=advance.x+.817*y-.381-.026*throb;
    float w=clamp(fwidth(chevron),.007,.207);
@@ -178,7 +166,7 @@ export function inlay(art){
  const mesh=new T.Mesh(g,mat);
  mesh.name=glassfen?'Glassfen · tactical inlay':'Choir · tactical inlay';
  mesh.frustumCulled=false;mesh.renderOrder=10;art.hidden.add(mesh);
- const jewel=[1,.72,.16],hot=[.966,.323,.119],silk=[.399,.927,.871],frost=[.198,.587,.974],jade=glassfen?[.094,.97,.84]:[.026,.627,.489],paper=[.83,.72,.49];
+ const jewel=[1,.72,.16],hot=[.966,.323,.119],silk=[.399,.927,.871],frost=[.198,.587,.974],jade=glassfen?[.271,.886,.773]:[.026,.627,.489],paper=[.83,.72,.49];
  return function update(s,mode,to,playing,clean){
   mesh.visible=!(clean||playing);if(!mesh.visible)return;
   density.value=Math.min(2.1,globalThis.devicePixelRatio||1);

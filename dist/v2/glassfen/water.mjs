@@ -143,8 +143,8 @@ void main(){
  c=mix(c,lace,milk);
  c+=vec3(.72,.613,.222)*chime+energy*.46*exp(-1.41*length(q-spell.xz))*(1.+chop);
  c+=vec3(.035,.076,.084)*pulse*band(crossway.y,.68);
- c=mix(c,horizon*.825,smoothstep(7.05,7.71,farBank)*.56);
- gl_FragColor=vec4(c,(1.-sub*.524*(1.-.7*milk))*(1.-smoothstep(7.31,7.72,farBank)));
+ c=mix(c,horizon*.81,smoothstep(5.64,7.64,farBank)*.96);
+ gl_FragColor=vec4(c,(1.-sub*.524*(1.-.7*milk))*(1.-smoothstep(6.98,7.72,farBank)));
 }`;
 
 export function water(art){

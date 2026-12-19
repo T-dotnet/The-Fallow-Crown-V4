@@ -1,6 +1,6 @@
 import * as T from '../../shrine/vendor/three.module.min.js';
 import {Forge,TAU,sin,cos,rng,smooth,shift,arc} from '../../shrine/forge.mjs';
-import {cells,cell,bridges} from './board.mjs';
+import * as glassfen from './board.mjs';
 
 // Each material is one batch regardless of how many connected tiles burn,
 // freeze or vent. All pieces sit below the action grid where it meets ice.
@@ -138,7 +138,7 @@ function steam(){
  }
  return m;
 }
-function layer(art,label,geometry,mat,order){
+function layer(art,label,geometry,mat,order,{cells,cell}){
  const g=new T.InstancedBufferGeometry();
  for(const [key,value] of Object.entries(geometry.geometry().attributes))g.setAttribute(key,value);
  const attr=(name,size)=>{
@@ -167,13 +167,14 @@ function layer(art,label,geometry,mat,order){
  return {mesh,add,commit};
 }
 const PI2=TAU/4;
-export function hazards(art){
+export function hazards(art,board=glassfen){
+ const {cells,bridges}=board;
  const clock={value:0};
  const mat=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:{...art.u,time:clock},
   side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true});
- const floe=layer(art,'Cracked frost',ice(),mat,3);
- const coals=layer(art,'Fire on the reeds',fire(),mat,4);
- const mist=layer(art,'Steam above the shallows',steam(),mat,5);
+ const floe=layer(art,'Cracked frost',ice(),mat,3,board);
+ const coals=layer(art,'Fire on the reeds',fire(),mat,4,board);
+ const mist=layer(art,'Steam above the shallows',steam(),mat,5,board);
  function tick(t,reduce,state,clip){
   clock.value=t;
   const e=clip?.event,p=clip?.progress??0;
@@ -192,7 +193,7 @@ export function hazards(art){
    if(freezing){cold=Math.max(cold,k);fire*=1-k;steam*=1-k}
    if(melting){cold*=1-k;steam=Math.max(steam,k);fire*=1-k}
    if(inundated)fire*=1-k;
-   if(attack&&target&&!melting){
+   if((attack&&target||e?.ignite?.includes(id))&&!melting){
     steam*=1-k;
     if(!bridges.includes(id))fire=Math.max(fire,k);
     else fire=reduce?0:k*(1-smooth(.71,1,p));

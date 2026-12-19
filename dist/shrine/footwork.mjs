@@ -59,6 +59,7 @@ export function footprints(actor,route){
    imprint.y=mix(points[index][1],points[index+1][1],s.level);
    imprint.time=s.time;
    imprint.until=s.until;
+   imprint.run=s.run;
   }
   return marks;
  }

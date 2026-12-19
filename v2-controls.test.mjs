@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {cell} from './dist/v2/board.mjs';
+import {cell,cells} from './dist/v2/board.mjs';
 import {start,targets} from './dist/v2/rules.mjs';
 import {gestures,keyOrder,cycle,bindControls,tileOrder} from './dist/v2/controls.mjs';
 import {homeAngle,frameCourt,screenPoint,planePoint,panCourt,zoomCourt,turnCourt,
@@ -45,6 +45,46 @@ test('Rotating while zoomed preserves the centre of the unobstructed court',()=>
   zoomCourt(full,size,bounds,50);assert.equal(full.zoom,3.35);
   zoomCourt(full,size,bounds,.01);assert.equal(full.zoom,.72);
  }
+});
+
+test('Large drags, pinches and turns keep the battlefield in the overview',()=>{
+ const desktop={size:[1632,1514],bounds:{left:7,right:51,top:96,bottom:225}};
+ const land=cells.filter(a=>a.kind!=='water');
+ for(const {size,bounds} of [desktop,...shots]){
+  const [w,h]=size;
+  const visible=cam=>{
+   const v=frameCourt(w,h,cam,bounds);
+   return land.filter(a=>{
+    const [x,y]=screenPoint(a.p,v,w,h);
+    return x>=bounds.left&&x<=w-bounds.right&&y>=bounds.top&&y<=h-bounds.bottom;
+   }).length;
+  };
+  for(let i=0;i<8;i++){
+   const cam=camera(homeAngle+i*Math.PI/4,.85),dx=w*(i%2?-4:4),dy=h*(i%3?-4:4);
+   panCourt(cam,size,bounds,dx,dy);
+   assert.equal(visible(cam),land.length,'overview after dragging');
+   turnCourt(cam,size,bounds,Math.PI/4);
+   assert.equal(visible(cam),land.length,'overview after rotation');
+   zoomCourt(cam,size,bounds,4,.24,{x:w*.51,y:h*.49},{x:dx,y:dy});
+   assert.ok(visible(cam)>0,'close pinch');
+   panCourt(cam,size,bounds,-dx,-dy);
+   assert.ok(visible(cam)>0,'close pan');
+   turnCourt(cam,size,bounds,-Math.PI/3);
+   assert.ok(visible(cam)>0,'rotated corner');
+   zoomCourt(cam,size,bounds,.85/cam.zoom);
+   assert.equal(visible(cam),land.length,'button zoom restores the court');
+  }
+ }
+});
+
+test('Reversing a drag at the limit moves immediately and preserves the vertical position',()=>{
+ const size=[1632,1514],bounds={left:7,right:51,top:96,bottom:225};
+ const cam=camera(1.39,.85);
+ const position=()=>screenPoint(cell('G8').p,frameCourt(...size,cam,bounds),...size);
+ panCourt(cam,size,bounds,-9000,0);
+ const [x,y]=position();
+ panCourt(cam,size,bounds,13,0);
+ close(position(),[x+13,y],'reverse drag');
 });
 
 test('Focusing a hero, the Knight or the edge of a stair keeps feet and head in view across turns',()=>{

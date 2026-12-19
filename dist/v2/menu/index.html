@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07141b">
+<title>The Fallow Crown · Main Menu</title>
+<link rel="icon" href="/shrine/art/crown.svg">
+<link rel="preload" as="image" href="/visit/halo.webp">
+<link rel="preload" as="image" href="/visit/wordmark.webp">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/shrine/vendor/cinzel.woff2">
+<link rel="stylesheet" href="menu.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <defs>
+  <linearGradient id="leaf" x1="0" y1="0" x2=".9" y2=".5">
+   <stop stop-color="#ae6424"/><stop offset=".5" stop-color="#ffea98"/><stop offset="1" stop-color="#c88328"/>
+  </linearGradient>
+  <path id="sun" d="M0-14 2-5 8-8 5-2 14 0 5 2 8 8 2 5 0 14-2 5-8 8-5 2-14 0-5-2-8-8-2-5Z"/>
+  <g id="sprig">
+   <path d="M26 22Q42 6 72 14T117 12M40 17Q64 26 78 16" fill="none" stroke="#ecae50" stroke-width="1.7"/>
+   <path d="M32 17Q42 29 62 25Q53 17 32 17M46 12Q53 3 68 9Q57 16 46 12M75 16Q79 31 95 22Q82 23 75 16M91 16Q98 6 114 10Q101 17 91 16M113 13q15-7 26-2Z"/>
+   <path d="M63 25Q75 16 76 27Q71 34 63 25Z" fill="#c44c30" stroke="#ffdf85"/>
+  </g>
+ </defs>
+ <symbol id="corner" viewBox="0 0 142 142">
+  <g fill="url(#leaf)">
+   <use href="#sprig"/><use href="#sprig" transform="matrix(0 1 1 0 0 0)"/>
+   <path d="M14 50Q50 38 50 14M17 54Q47 50 54 17" stroke="#efbb62" fill="none"/>
+   <path d="M19 20Q40 20 42 42Q20 39 19 20"/>
+   <circle cx="18" cy="18" r="15" stroke="#f3c46e" fill="#142736"/>
+   <use href="#sun" transform="translate(18 18)"/><circle cx="18" cy="18" r="3" fill="#ac2b15"/>
+  </g>
+ </symbol>
+ <symbol id="wings" viewBox="0 0 312 50">
+  <g stroke="url(#leaf)" fill="none" stroke-width="1.4">
+   <path d="M0 36H99Q124 36 135 46M312 36H213Q188 36 177 46M65 30H100L124 34M247 30H212L188 34"/>
+   <path d="M132 14L145 24 156 5 167 24 180 14 171 37Q156 32 141 37Z" stroke-width="3"/>
+   <path d="M143 42Q156 37 169 42M55 30L49 35 55 40 61 35Z M257 30L263 35 257 40 251 35Z" stroke-width="2.5"/>
+  </g>
+  <g fill="#fbd887"><path d="M156 16L160 25 156 30 152 25Z"/><circle cx="156" cy="4" r="3"/><circle cx="132" cy="14" r="3"/><circle cx="180" cy="14" r="3"/></g>
+ </symbol>
+ <symbol id="play" viewBox="0 0 28 28"><path d="M6 4 22 14 6 24Z M12 12 15 14 12 16Z"/></symbol>
+ <symbol id="book" viewBox="0 0 28 28"><path d="M14 7Q8 3 3 5V22Q8 20 14 24Q20 20 25 22V5Q20 3 14 7V24M7 10 10 11M7 14 10 15M21 10 18 11M21 14 18 15"/></symbol>
+ <symbol id="bell" viewBox="0 0 28 28"><path d="M4 18H24M14 2V6M3 21C8 16 4 9 11 7Q14 5 17 7C24 9 20 16 25 21ZM11 23Q14 28 17 23M11 10Q9 11 9 14"/></symbol>
+ <symbol id="music" viewBox="0 0 28 28"><path d="M9 21V7L23 4V18M9 11 23 8"/><ellipse cx="6" cy="21" rx="3" ry="2.5"/><ellipse cx="20" cy="18" rx="3" ry="2.5"/></symbol>
+</svg>
+<div class="mural" aria-hidden="true"><img src="/visit/halo.webp" fetchpriority="high" alt=""></div>
+<div class="border" aria-hidden="true">
+ <svg><use href="#corner"/></svg><svg><use href="#corner"/></svg>
+ <svg><use href="#corner"/></svg><svg><use href="#corner"/></svg>
+</div>
+<main>
+ <h1><svg aria-hidden="true"><use href="#wings"/></svg><img src="/visit/wordmark.webp" alt="The Fallow Crown"></h1>
+ <nav aria-label="Main menu">
+  <a class="entry" id="start" href="/v2/glassfen/?journey=1">
+   <svg aria-hidden="true"><use href="#play"/></svg>
+   <span><b>Begin campaign</b><small>Act I · Glassfen</small></span>
+  </a>
+  <a class="entry" href="/v2/acts/"><svg aria-hidden="true"><use href="#book"/></svg><span><b>Choose chapter</b></span></a>
+  <a class="entry" href="/v2/"><svg aria-hidden="true"><use href="#bell"/></svg><span><b>The Sunken Choir</b><small>Standalone battle</small></span></a>
+ </nav>
+ <div class="utility">
+  <button id="guide"><span aria-hidden="true">?</span>How to play</button>
+  <button id="sound" aria-pressed="false"><svg aria-hidden="true"><use href="#music"/></svg>Music <span>off</span></button>
+ </div>
+</main>
+<audio loop preload="none" src="/shrine/sound/music.mp3"></audio>
+<dialog aria-labelledby="how">
+ <button id="close" aria-label="Close">×</button>
+ <h2 id="how">How to play</h2>
+ <p><b>Choose a hero.</b> Tap Mara, Ivo or Sela in the turn order. Each hero can move once and act once per round, in either order.</p>
+ <p><b>Read the ground.</b> Tap a highlighted tile to preview a move. Jade marks your movement range. Rings with inward points mark targets. Red crosses warn of incoming attacks. Check the forecast before confirming.</p>
+ <p><b>Use the tide.</b> Freeze a crossing with Frost, or cast Storm where water carries the charge. Guard when an enemy is preparing to strike.</p>
+ <p><b>Turn the view.</b> Drag to rotate and pinch or scroll to zoom. Use the quill to choose a target from a list.</p>
+ <p>Campaign orders save automatically in this browser when storage is available. The Sunken Choir is a separate battle.</p>
+ <button class="entry" id="return"><b>Back to menu</b></button>
+</dialog>
+<script type="module" src="menu.mjs"></script>
+</body>
+</html>

@@ -50,7 +50,7 @@ float ripples(float d,float t){
 }
 void main(){
  vec2 v=p.xz,q=vec2(abs(v.x),v.y);
- // Let the distant painted mountains meet a straight horizon even when
+ // Let the gilded vault meet a straight horizon even when
  // the battlefield is viewed across its diagonal.
  float horizonDistance=dot(-eye.xz,v)/max(.001,length(eye.xz));
  if(horizonDistance>7.64)discard;
@@ -112,7 +112,7 @@ void main(){
  c+=energy*.42*exp(-length(v-spell.xz)*1.59)*(1.+swell);
  // The viewer is looking over the near, deeper channel. It carries a
  // reflection of the gilded cupolas in long broken strokes. Only the
- // actual far shore meets the ochre haze of the mountain painting.
+ // actual far shore meets the ochre haze beneath the gold leaf.
  float depth=smoothstep(5.86,16.78,length(v)+.42*w);
  float bank=dot(v,vec2(eye.z,-eye.x))/max(.001,length(eye.xz));
  float channel=smoothstep(6.6,24.,-horizonDistance);
@@ -124,11 +124,11 @@ void main(){
  distant+=vec3(.988,.592,.187)*(leaf*.88+glimmer*.72*lightPath)*(.982-.366*channel);
  distant+=vec3(.191,.116,.039)*lightPath*(.286+.64*highlights);
  c=mix(c,distant,depth);
- c=mix(c,horizon*.86,smoothstep(7.11,7.77,horizonDistance)*.58);
+ c=mix(c,horizon*.81,smoothstep(5.67,7.64,horizonDistance)*.96);
  // Shallow inundation covers the court without losing its landmark or
  // changing the square to which the moving unit is anchored.
  float clarity=bottom*smoothstep(.137,.188,sea)*(1.-.49*froth);
- float edge=1.-smoothstep(7.21,7.64,horizonDistance);
+ float edge=1.-smoothstep(6.94,7.64,horizonDistance);
  gl_FragColor=vec4(c,(1.-.584*clarity)*edge);
 }`;
 

@@ -1,5 +1,5 @@
 import {metal,pennant,arch,brocade,divider} from '../shrine/battle-ornaments.mjs';
-import {cell,bells,options,danger,hint,objective,targets,glassfen,focusHeight,titleOfBattle} from './edition.mjs';
+import {campaign,journey,board,chapter,chapters,mapId,rules,cell,bells,options,danger,hint,objective,targets,glassfen,focusHeight,titleOfBattle} from './edition.mjs';
 import {icon} from '../shrine/icons.mjs';
 import {afterOrder,describe,forecast,terrain,orderState,waterLevel} from './tactics.mjs';
 const $=q=>document.querySelector(q);
@@ -11,11 +11,20 @@ const btn=(id,label,pic=id)=>'<button class="mini" data-do="'+id+'" title="'+lab
 const row=(id,label,pic=id,tail='')=>'<button class="row" data-do="'+id+'">'+sigil(pic)+label+(tail?'<span>'+tail+'</span>':'')+'</button>';
 const tide=waterLevel;
 const name=(s,id)=>s.units.find(a=>a.id===id);
+const menuLink='<a class="atlas-link" href="/v2/menu/">'+icon('quill')+'Main menu'+icon('right')+'</a>';
+const atlas=()=>'<a class="atlas-link" href="/v2/acts/'+(journey?'#'+mapId:'')+'">'+icon('quill')+'Acts I &amp; II'+icon('right')+'</a>';
 const otherEncounter=()=>'<a class="other-encounter" href="'+(glassfen?'/v2/':'/v2/glassfen/')+'">'+
  sigil(glassfen?'ring':'beacon')+'Play '+(glassfen?'The Sunken Choir':'Glassfen')+icon('right')+'</a>';
 
 function crossings(s){
  if(!glassfen)return [];
+ if(campaign){
+  const title=rules.actionLabel?.(s)||objective(s);
+  const points=(rules.objectiveTiles?.(s)||[]).filter(at=>cell(at)&&!s.units.some(a=>a.hp&&a.at===at))
+   .map(at=>({at,id:'beacon',title}));
+  for(const at of s.broken)if(!points.some(q=>q.at===at))points.push({at,id:'repair',title:'Broken span'});
+  return points;
+ }
  const points=[];
  if(!s.beacon)points.push({at:'K6',id:'beacon',title:'Amber beacon'});
  if(!s.channelled)points.push({at:'F3',id:'channel',title:'Still water rune'});
@@ -34,17 +43,17 @@ function impact(s,event,h){
 }
 
 function guide(){
- const first=glassfen?
+ const first=campaign?'<p><b>'+chapter.title+'</b> · '+chapter.location+'</p><p>'+chapter.brief+'</p>':glassfen?
   '<p><b>Light the amber beacon at K6.</b> Get any hero onto K6 with an action left, then choose Light beacon. You can slip past the patrol.</p>':
   '<p><b>Ring both bells, then defeat the Knight.</b> Reach a square beside each brass wheel at D4 and J4. Choose Ring bell to break a seal.</p>';
- const crossing=glassfen?
+ const crossing=campaign?'<h3>Field orders</h3><p>'+(board.boss?'Break the three outer parts before targeting the core. Each live part shows its next attack in the forecast.':chapter.tip||'Follow the marked squares. Keep an action available to interact with the objective.')+'</p>':glassfen?
   '<h3>Two ways across</h3><p>Take the causeway through E6 and G6, or climb the steps at B5. On the high road, use Still water on F3 once to hold the next tide low and restore up to 2 Focus to each hero.</p>':'';
  const water=glassfen?
   'Fire breaks timber spans. Freeze the planks before the Sentry fires, or repair a lost span from the bank. Steam and stone shelters hide you from arrows. Storm travels through connected water and steam. Ice breaks the circuit.':
   'Fire breaks wooden bridges. Repair one from an adjacent square. Freeze water to cross, thaw ice into steam to evade arrows, or send Storm through connected water. Every third round, reach dry ground or freeze a safe square.';
  return first+crossing+
   '<h3>One move and one action</h3><p>Choose any portrait. Tap a lit tile, then confirm. Arts spend Focus. A basic attack restores one Focus. Guard also restores one and ends that hero’s turn.</p>'+
-  '<h3>Read the red crosses</h3><p>Tap the round number to preview enemy plans. Mara’s Bash, Ivo’s Pin and Sela’s Frost can interrupt an attack. Guard halves damage and counters '+(glassfen?'the Warden or Thornback':'the Knight')+' up close.</p>'+
+  '<h3>Read the red crosses</h3><p>Tap the round number to preview enemy plans. Mara’s Bash, Ivo’s Pin and Sela’s Frost can interrupt an attack. Guard halves damage and counters '+(campaign?'a melee attack':glassfen?'the Warden or Thornback':'the Knight')+' up close.</p>'+
   '<h3>Control the water</h3><p>'+water+'</p>'+
   '<p>Each portrait has two marks. Jade means the hero can still move. Gold means they can still act. This battle is separate from campaign saves.</p>'+row('controls','Controls and shortcuts','move');
 }
@@ -52,17 +61,27 @@ function guide(){
 function conclusion(s){
  const won=s.result==='win';
  const standing=s.units.filter(u=>u.side==='hero'&&u.hp).length;
+ if(journey){
+  const route=chapters.filter(c=>!c.contract);
+  const next=won&&!chapter.contract&&route[route.findIndex(c=>c.id===mapId)+1];
+  const line=won?chapter.closing.map(v=>'<p><b>'+v.speaker+'</b> · '+v.line+'</p>').join(''):'<p>'+chapter.brief+'</p>';
+  return {title:won?chapter.title+' · Victory':'Defeat · '+chapter.title,
+   body:'<p>Round '+s.round+' · '+standing+' of 3 standing</p>'+line+
+    (next?'<a class="atlas-link" href="/v2/acts/#'+next.id+'">Continue to '+next.title+icon('right')+'</a>':'')+
+    atlas()+menuLink+row('restart','Play again','replay')};
+ }
  const title=glassfen?(won?'The beacon burns':'The watch went dark'):(won?'The bells answer':'The Choir fell silent');
  const ending=glassfen?
   (won?'An amber spark rises through the spray. One by one, the boatmen lift their lanterns and steer for Glassfen.':'The boats turn back into the mist. Try the steps by B5, or Pin the Sentry before the timber catches fire.'):
   (won?'Mara lets the river through. Beyond the pale arches, a hundred little boats turn for home.':'The Knight still guards the crossing. Interrupt the Cantors or ring a wheel before they loose their arrows.');
  const result=glassfen?(s.beacon?'Beacon lit':'Beacon dark')+(s.channelled?' · Rune read':''):s.bells.length+' of 2 bells';
  const body='<p>'+ending+'</p><p>Round '+s.round+' · '+result+' · '+standing+(standing===1?' hero':' heroes')+' standing</p>'+
-  row('restart','Play again','replay')+otherEncounter()+'<a href="../visit/">The Fallow Crown</a>';
+  row('restart','Play again','replay')+atlas()+menuLink+otherEncounter()+'<a href="/visit/">The Fallow Crown</a>';
  return {title,body};
 }
 
 function nextWater(s){
+ if(campaign)return objective(s);
  if(!glassfen)return s.nextTide===2?'Unfrozen low ground takes 4 damage.':'High water floods the court every third round.';
  if(s.nextTide===2)return 'Leave the pools and causeway or freeze your footing to avoid 4 damage.';
  if(s.nextTide===0&&s.tide!==2)return 'The rune holds back the flood.';
@@ -151,7 +170,8 @@ export function createHud(send){
    // The low horns sit just below the queen's mosaic. Anchor the tag to
    // the armour, leaving the camera's taller focus point unchanged.
    const pinHeight=u.id==='thorn'?1.0:focusHeight(u.id);
-   const pos=p([cellPoint.x,cellPoint.y+pinHeight,cellPoint.z]);
+   const anchor=board.boss&&scene.anchor?.(u.id);
+   const pos=anchor?p([anchor[0],anchor[1]+.46,anchor[2]]):p([cellPoint.x,cellPoint.y+pinHeight,cellPoint.z]);
    if(destination&&legal.includes(destination)&&innerWidth<=720){
     const t=cell(destination),xy=p(t.p);
     if(Math.abs(xy[0]-pos[0])<35&&Math.abs(xy[1]-pos[1]+13)<32){m.hidden=true;continue}
@@ -165,7 +185,7 @@ export function createHud(send){
    m.textContent='♢ '+id;m.dataset.do='tile';m.dataset.key=id;m.setAttribute('aria-label','Bell '+id);
    position(m,p([c.x,c.y+.38,c.z+.52]));
   }
-  const cueHint=vm.mode==='move'?hint(s).match(/\b[A-M]\d{1,2}\b/)?.[0]:null;
+  const cueHint=vm.mode==='move'?hint(s).match(/\b[A-Z]\d{1,2}\b/)?.[0]:null;
   const cue=vm.target||vm.cursor||cueHint;
   const posts=crossings(s);
   if(cue&&legal.includes(cue)&&!bells.includes(cue)&&!posts.some(o=>o.at===cue)&&!s.units.some(u=>u.hp&&u.at===cue)){
@@ -209,9 +229,11 @@ export function createHud(send){
   // The enemy paintings open the same square as a tap on the battlefield.
   const watch=glassfen?s.units.filter(u=>u.side==='enemy'&&u.hp).map(u=>{
    const art={mire:'warden',extra:'sentry',thorn:'thorn'}[u.id];
+   const portrait=board.boss?'<span class="effigy relic">'+sigil(({hammer:'bash',censer:'ember',halo:'storm',heart:'health'})[u.id]||'enemy')+'</span>':
+    campaign?'<img alt="" src="../shrine/art/diary/'+mapId+'-'+u.id+'.webp">':'<span class="effigy '+art+'"></span>';
    const label=u.name+' · '+u.at+' · '+u.hp+' HP';
    return '<button class="party foe" data-do="tile" data-key="'+u.at+'" title="'+label+'" aria-label="'+label+'">'+
-    '<span class="effigy '+art+'"></span>'+arch+'<b '+hp(u)+'></b></button>';
+    portrait+arch+'<b '+hp(u)+'></b></button>';
   }).join(''):'';
   const rail=watch?'<div class="watch">'+divider+watch+'</div>':'';
   top.innerHTML='<div><button class="seal" data-do="guide" aria-label="How to play">'+pennant+'</button><div class="oath"><h1>'+titleOfBattle+'</h1><p>◇ '+objective(s)+'</p></div></div>'+
@@ -291,12 +313,12 @@ export function createHud(send){
   }else if(key==='conclusion'){
    ({title,body}=conclusion(s));
   }else if(key==='restart-check'){
-   title='Restart the encounter?';body='<p>Your orders from this battle will be cleared. Campaign saves are separate.</p>'+row('restart','Restart','replay');
+   title='Restart the encounter?';body=(journey?'<p>Your saved orders for this battle will be cleared. Other battles keep their progress.</p>':'<p>Your orders from this battle will be cleared. Campaign saves are separate.</p>')+row('restart','Restart','replay');
   }else{
-   title=titleOfBattle;body='<p>Version 2 · Standalone encounter</p>'+row('guide','How to play','guide')+row('controls','Controls and shortcuts','move')+row('sound','Sound',vm.sound?'sound':'muted',vm.sound?'On':'Off')+
+   title=titleOfBattle;body='<p>Version 2 · '+(journey?'Campaign · '+titleOfBattle:'Standalone encounter')+'</p>'+row('guide','How to play','guide')+row('controls','Controls and shortcuts','move')+row('sound','Sound',vm.sound?'sound':'muted',vm.sound?'On':'Off')+
     row('cinema','Action camera','video',vm.cinema?'On':'Off')+row('fast','Quick actions','charge',vm.fast?'On':'Off')+
     row('quality','Detail','sun',vm.high?'High':'Balanced')+row('reselect','Find '+a.name,'focus')+row('reset','Full battlefield','reset')+row('restart-check','Restart encounter','replay')+
-    otherEncounter()+'<a href="../visit/">Return to the mini-site</a>';
+    atlas()+menuLink+otherEncounter()+'<a href="/visit/">Return to the mini-site</a>';
   }
   paper.innerHTML='<div class="read"><h2 id="modal-name">'+title+'</h2>'+btn('close','Close')+'</div>'+body;
   paper.setAttribute('aria-labelledby','modal-name');

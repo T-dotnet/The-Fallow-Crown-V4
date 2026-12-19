@@ -20,7 +20,7 @@ button svg{width:26px;height:26px;flex-shrink:0;pointer-events:none}
 p,h1,h2,h3{margin:0}
 h1,h2,h3{font:600 24px/1.25 var(--serif)}
 .sr{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
-#load{display:grid;place-items:center;background:linear-gradient(#0b1c3170,#0917238f 50%,#08151eeb),url(mountains.webp) 50% 40%/cover}
+#load{display:grid;place-items:center;background:linear-gradient(#0b1c3170,#0917238f 50%,#08151eeb),url(queen.webp) 50% 25%/cover}
 #load>div{text-align:center;background:radial-gradient(closest-side,#0c1722aa,transparent);text-shadow:0 1px 5px #090f13,0 0 24px #020e1c;padding:12px}
 #load h1{font-size:clamp(29px,4vw,73px);margin:7px 0 12px}
 #load img{width:clamp(60px,10vw,119px);display:block;margin:auto auto 15px;border-radius:50%}
@@ -371,14 +371,14 @@ h1,h2,h3{font:600 24px/1.25 var(--serif)}
 @media(max-width:360px){#top .order{gap:8px}.hint .call~.advice{display:none}#paper p{font-size:16px}.prophecy>div{font-size:14px}}
 
 /* Each version has a direct route to its companion encounter. */
-#paper .other-encounter{
+#paper :is(.other-encounter,.atlas-link){
  display:flex;gap:12px;align-items:center;text-align:left;color:#fff4d3;min-height:54px;
  margin-top:10px;padding:8px 13px;background:linear-gradient(112deg,#183d42,#122732);
  clip-path:var(--c);border-block:1px solid var(--thin)
 }
-.other-encounter svg{width:24px;height:24px;color:var(--gilt);flex:none}
-.other-encounter svg:last-child{margin-left:auto;width:17px}
-#paper .other-encounter:focus-visible{background:#1d5957}
+:is(.other-encounter,.atlas-link) svg{width:24px;height:24px;color:var(--gilt);flex:none}
+:is(.other-encounter,.atlas-link) svg:last-child{margin-left:auto;width:17px}
+#paper :is(.other-encounter,.atlas-link):focus-visible{background:#1d5957}
 #paper .tile-list svg{width:18px;height:18px;margin-right:3px;vertical-align:-3px;color:var(--gilt)}
 
 /* Glassfen. Keep the queen and the beacon clear of the inscription. */

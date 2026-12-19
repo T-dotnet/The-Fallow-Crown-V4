@@ -58,7 +58,7 @@ export function cadence(points,foe=false,shifts=[]){
    // tile centre a footprint. Leave space for the front foot at the stop.
    let end=i+1;
    while(end<n&&yaw[end]===yaw[i]&&Math.abs(rise(end))<=.075)end++;
-   const count=Math.max(2,Math.round((end-i)/.545));
+   const count=Math.max(2,Math.ceil((end-i)/.625));
    for(let j=1;j<=count;j++){
     const at=i+(end-i)*j/count+(end===n&&j<count?.071*j/(count-1):0);
     const index=Math.ceil(at)-1;
@@ -73,8 +73,13 @@ export function cadence(points,foe=false,shifts=[]){
  marks.push({...last,time:last.time+.336*rate,on:n-.042,pitch:0});
  for(const [i,m] of marks.entries()){
   const next=marks[i+1],after=marks[i+2];
-  m.off=after?mix(next.on,after.on,.155):n;
-  m.until=after?mix(next.time,after.time,.155):marks.at(-1).time+.214*rate;
+  // A short flight separates contacts on open ground. Keep a second
+  // boot on the stone through changes of level, pivots and the stop.
+  m.run=!!after && !m.pitch && !next.pitch && !after.pitch &&
+   Math.abs(lerpY(points,next)-lerpY(points,m))<.075 &&
+   yaw[m.index]===yaw[next.index] && !shifts[m.index+1];
+  m.off=m.run?mix(m.on,next.on,.78):after?mix(next.on,after.on,.155):n;
+  m.until=m.run?mix(m.time,next.time,.78):after?mix(next.time,after.time,.155):marks.at(-1).time+.214*rate;
   m.sign=(marks.length-i)%2?1:-1;
  }
  const seconds=marks.at(-1).until;
@@ -154,7 +159,12 @@ export function passage(plan,t,points,facing){
  const incline=j=>clamp((lerpY(points,marks[j])-lerpY(points,marks[j-1]))*3.82,-1,1);
  const grade=k<marks.length?mix(incline(k-1),incline(k),u):0;
  const active=beat(now/rate,.049,.542,seconds/rate-.528,seconds/rate);
- const footing={points,facing,plan,now,active,body,eye,trail,grade,weight,swing,turn,opening,
+ // Smooth the acceleration into and out of a run. Flight and loading
+ // use the same clock as the independent boot contacts below.
+ const running=j=>marks[j]?.run?1:0;
+ const run=k?mix(running(k-2),running(k-1),smooth(0,.4,u)):0;
+ const spring=run*(.014-.028*cos(2*PI*(u-.14)));
+ const footing={points,facing,plan,now,run,spring,active,body,eye,trail,grade,weight,swing,turn,opening,
   start:now/rate,remain:(seconds-now)/rate};
  return {pos,yaw:heading,travel,footing,moving:true};
 }
@@ -175,7 +185,11 @@ export function movingBoot(marks,sign,pose,size){
   old=mark;
  }
  const pivoting=old.pivot&&sign!==plan.marks[0].sign;
- const release=old.until??(pivoting?plan.marks[0].time+.062*rate:.261*rate);
+ // A trailing boot already behind the hip must push off sooner, or the
+ // forward drive would drag the pelvis down to reach the starting mark.
+ const launch=plan.marks[0],long=launch.at>.4&&launch.pitch===0;
+ const pushTime=long?launch.time-(sign>0?.178:.062)*rate:launch.time+.062*rate;
+ const release=old.until??(pivoting?pushTime:.261*rate);
  const u=next===old?0:clamp((now-release)/(next.time-release));
  let x=old.x,z=old.z,angle=old.yaw;
  const rotate=smooth(.42,2.1,Math.abs(turn));
@@ -192,7 +206,8 @@ export function movingBoot(marks,sign,pose,size){
  const remaining=(release-now)/rate;
  const dh=next.y-old.y;
  const heel=old.pivot?0:old.pitch||-.19;
- const liftOff=old.at===plan.n?0:old.pitch<0?.067:.474;
+ const push=old.run||pivoting&&long;
+ const liftOff=old.at===plan.n?0:old.pitch<0?.067:push?.626:.474;
  const landing=next.pitch||-.19;
  const a=smooth(0,.089,elapsed),b=smooth(.146,0,remaining);
  let pitch=mix(mix(heel,old.pitch,a),liftOff,b);
@@ -206,7 +221,7 @@ export function movingBoot(marks,sign,pose,size){
  const wave=sin(PI*u);
  const swing=smooth(0,1,u);
  if(u){
-  const point=dh<-.085?.507:dh>.085?.328:.614;
+  const point=dh<-.085?.507:dh>.085?.328:push?.96:.614;
   const high=mix(liftOff,point,smooth(0,.238,u));
   const flat=mix(high,dh<-.085?.214:-.098,smooth(.238,.763,u));
   pitch=mix(flat,landing,smooth(.763,1,u));
@@ -214,7 +229,7 @@ export function movingBoot(marks,sign,pose,size){
  }
  const height=dh>.085?smooth(0,old.pitch<0?.79:.912,u):dh<-.085?smooth(next.pitch?.397:.169,1,u):swing;
  const local=(mix(old.y,next.y,height)-pos[1])/size;
- const liftArc=wave*wave*(dh>.085?old.pitch<0?.097:old.pivot&&next.pitch<0?.109:.052:dh<-.085?next.pitch?.072:.039:.042);
+ const liftArc=wave*wave*(dh>.085?old.pitch<0?.097:old.pivot&&next.pitch<0?.109:.052:dh<-.085?next.pitch?.072:.039:push?.124-.056*sin(PI*(u-.5)):.042);
  lift+=Math.max(0,Math.min(liftArc+rise*(1-height),.29-local));
  if(old.pivot&&next.pitch<0)lift+=.052*beat(u,.686,.81,.9,1);
  // The free boot lags the knee when it leaves the ground, then reaches

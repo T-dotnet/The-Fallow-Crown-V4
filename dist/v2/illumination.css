@@ -77,3 +77,26 @@
  #dock .meter{position:relative}
  #dock .act{min-width:min(7vw,140px)}
 }
+
+#top .watch .relic{display:grid;place-items:center;background:linear-gradient(45deg,#5b1415,#a54120);color:#ffe49a}
+#top .watch .relic svg{height:55%;width:55%}
+[data-encounter=campaign] #top .oath h1{font-size:clamp(16px,1.74vw,31px)}
+[data-encounter=campaign] #top .oath p{font:600 clamp(13px,1.12vw,20px)/1.2 var(--mono)}
+[data-encounter=campaign] #top .oath{max-width:44vw}
+@media(max-width:1100px){
+ [data-encounter=campaign] #top .watch{display:none}
+}
+@media(max-width:720px){
+ [data-encounter=campaign] #top .oath h1{font-size:clamp(12px,2.8vw,16px)}
+ [data-encounter=campaign] #top .oath p{font-size:12px}
+}
+@media(max-width:535px){
+ [data-encounter=campaign] #top .oath{max-width:85vw}
+}
+@media(min-width:901px) and (min-height:531px){
+ #dock .cap:not([data-hero=mara]) .portrait{
+  border-radius:52% 52% 1% 1%;border:2px solid #e6ad55;outline:1px solid #f3d596;outline-offset:3px;
+  clip-path:polygon(50% 0,82% 15%,99% 36%,99% 100%,1% 100%,1% 36%,18% 15%);
+  transform:scale(1.16);transform-origin:bottom right;box-shadow:0 0 12px #100a07
+ }
+}

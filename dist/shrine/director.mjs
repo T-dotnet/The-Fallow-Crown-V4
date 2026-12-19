@@ -34,7 +34,7 @@ function walkClock(e,t=0){
 // path.slice(1), the destination surfaces, even at double speed.
 // Compress the playback clock, keeping IK, camera and footstep cues
 // sampled from the same normalized phase. Hooves already have a fast trot.
-const walkSpeed=e=>e.actor==='thorn'?1:1.5;
+const walkSpeed=e=>e.actor==='thorn'?1:2.1;
 export function footfalls(event,duration){
  const kind=event?.kind||event?.key,path=event?.path;
  if(!['move','enemy-move'].includes(kind)||!Array.isArray(path)||path.length<2||path.some(id=>!cell(id)))return [];

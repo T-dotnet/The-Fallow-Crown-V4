@@ -1,7 +1,8 @@
-import {cell,bells,point,aim,rules,glassfen,contextActions,titleOfBattle,focusHeight} from './edition.mjs';
+import {journal} from './acts/progress.mjs';
+import {campaign,board,journey,mapId,cell,bells,point,aim,rules,glassfen,contextActions,titleOfBattle,focusHeight} from './edition.mjs';
 import {frameCourt,screenPoint,readSquare,frameSquare,stepSquare,zoomCourt,turnCourt,panCourt} from './framing.mjs';
 import {bindControls,cycle,tileOrder} from './controls.mjs';
-const {makeScene,mainView}=await (glassfen?import('./glassfen/scene.mjs'):import('./scene.mjs'));
+const {makeScene,mainView}=await (campaign?import('./acts/scene.mjs'):glassfen?import('./glassfen/scene.mjs'):import('./scene.mjs'));
 import {motion} from './terrain-motion.mjs';
 import {moveSeconds} from './effects-motion.mjs';
 import {densityChanges} from '../shrine/resolution.mjs';
@@ -13,7 +14,13 @@ const $=q=>document.querySelector(q);
 const canvas=$('#court'),loader=$('#load'),audio=createAudio();
 const params=new URLSearchParams(location.search),capture=params.has('capture');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const vm={state:rules.start(),mode:'move',target:'',cursor:'',pending:false,message:'',busy:false,
+const log=journey&&!capture?journal(mapId,rules):null;
+if(campaign){
+ document.title=titleOfBattle+' · The Fallow Crown';
+ $('#play').setAttribute('aria-label',titleOfBattle);
+ $('#load h1').textContent=titleOfBattle;
+}
+const vm={state:log?log.restore():rules.start(),mode:'move',target:'',cursor:'',pending:false,message:'',busy:false,
  high:!matchMedia('(pointer:coarse)').matches,fast:reduce,cinema:!reduce,reduce,sound:false};
 const hud=createHud(send);
 const active=s=>s.units.find(a=>a.id===s.active);
@@ -39,6 +46,7 @@ function legal(){
 }
 function atScreen({x,y,tile,plate}){
  if(tile&&!plate)return tile;
+ if(board.boss&&!tile&&world.pick)return world.pick(x,y,vm.state,legal());
  const frame=view();
  return readSquare(p=>screenPoint(p,frame,...size),x,y,world.art.u.sea.value,vm.state,legal(),tile);
 }
@@ -146,7 +154,9 @@ function update(now){
   if(play.elapsed>=play.length)step();
  }
  if(!world)return;
- const frameTime=capture?Infinity:play?1000/48:vm.reduce?Infinity:vm.high?1000/26:1000/20;
+ // A 48 Hz cutoff discards alternate animation frames on 60 Hz displays.
+ // Follow the display during movement, keeping the idle water on its budget.
+ const frameTime=capture?Infinity:play?0:vm.reduce?Infinity:vm.high?1000/26:1000/20;
  const moved=vm.cursor!==lastCursor;
  if(!dirty&&!moved&&now-lastDraw<frameTime)return;
  const clip=play?{event:play.event,progress:clamp(play.elapsed/play.length)}:null;
@@ -185,6 +195,7 @@ function complete(){
 function commit(id,tile){
  const out=rules.apply(vm.state,id,tile||undefined);
  if(!out.ok){vm.message=out.reason;paint();return false}
+ if(log&&!log.record(id,tile,out.state))$('#voice').textContent='Progress could not be saved on this device.';
  if(!out.events.length){
   vm.state=out.state;resetChoice();
   if(id==='undo')reveal(active(vm.state)?.at);
@@ -212,9 +223,8 @@ function choose(id){
   const attack=s.intents.find(i=>i.actor===a.id);
   return resetChoice(vm.mode,a.name+' · '+a.hp+' HP · '+(attack?.interrupted?'Interrupted':attack?.label||'Waiting'));
  }
- if(glassfen&&context&&a?.id===s.active&&['K6','F3'].includes(id)){
-  const order=id==='K6'?'beacon':'channel';
-  if(rules.targets(s,order).includes(id))return arm(order,id);
+ if(glassfen&&context&&a?.id===s.active){
+  for(const order of contextActions)if(rules.targets(s,order).includes(id))return arm(order,id);
  }
  if(a?.side==='hero')return send('select',a.id);
  if(bells.includes(id)){
@@ -248,7 +258,7 @@ function cycleHero(step){
 }
 function chooseFromKeys(){
  if(vm.cursor)return choose(vm.cursor);
- const hint=rules.hint(vm.state).match(/\b[A-M]\d{1,2}\b/)?.[0];
+ const hint=rules.hint(vm.state).match(/\b[A-Z]\d{1,2}\b/)?.[0];
  const id=legal().includes(hint)?hint:legal()[0];
  if(id)return arm(vm.mode,id);
  hud.overlay('list',vm);
@@ -269,7 +279,7 @@ function send(id,key){
  }
  if(id==='close'){dirty=true;return}
  if(id==='cancel'){resetChoice();return}
- if(id==='restart'){vm.state=rules.start();home(true);resetChoice();return}
+ if(id==='restart'){log?.reset();vm.state=rules.start();home(true);resetChoice();return}
  if(cameraButton(id))return;
  if(['guide','controls','list','details','forecast','menu','conclusion','restart-check'].includes(id)){hud.overlay(id,vm,key);return}
  if(['sound','cinema','quality','fast'].includes(id)){
@@ -293,7 +303,7 @@ function send(id,key){
  if(id==='context'){
   const action=rules.options(vm.state).find(o=>o.enabled&&contextActions.includes(o.id));
   if(action)return send(action.id);
-  vm.message=glassfen?'Stand on the rune or beacon, or beside a broken bridge.':'Stand beside a bell or a broken bridge first.';paint();return;
+  vm.message=campaign?rules.objective(vm.state):glassfen?'Stand on the rune or beacon, or beside a broken bridge.':'Stand beside a bell or a broken bridge first.';paint();return;
  }
  if(vm.sound)audio.play('select',.37);
  if(id==='select'||id==='reselect'){
@@ -328,7 +338,7 @@ function fail(message){
  loader.querySelector('button').onclick=()=>location.reload();
 }
 async function init(){
- world=await makeScene(canvas);resize();paint();densityChanges(resize);
+ world=await makeScene(canvas);if(log?.resumed)vm.mode=mode();resize();paint();densityChanges(resize);
  update(performance.now());
  loader.hidden=true;document.body.dataset.ready='true';
  if(capture)window.choir={vm,send,world,cam,view,resize,paint,render:()=>{dirty=true;update(performance.now())},get play(){return play},seek:t=>{if(play)play.elapsed=play.length*t;dirty=true;update(performance.now())}};

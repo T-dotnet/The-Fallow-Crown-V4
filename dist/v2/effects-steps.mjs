@@ -1,7 +1,8 @@
-import {aim,point,glassfen} from './edition.mjs';
+import {aim,point,glassfen,campaign} from './edition.mjs';
 import {PI,clamp,sin,cos,smooth,mix,lerp} from '../shrine/forge.mjs';
 
 import {footprints} from '../shrine/footwork.mjs';
+import {cadence,passage} from '../shrine/cadence.mjs';
 
 const turn=(a,b)=>Math.atan2(sin(b-a),cos(b-a));
 const face=(a,b,t)=>a+turn(a,b)*t;
@@ -9,7 +10,7 @@ const clocks=new WeakMap();
 // K6 shares its southeast corner with the ceremonial lamp. Plant the
 // company just northwest of centre and turn toward the eastern water.
 // This keeps their weapons clear without changing the square used by rules.
-const atLamp=id=>glassfen&&id==='K6';
+const atLamp=id=>glassfen&&!campaign&&id==='K6';
 export const stanceYaw=(id,facing)=>atLamp(id)?PI/2:facing;
 export const stancePoint=(id,p)=>atLamp(id)?[p[0]-.22,p[1],p[2]-.21]:p;
 
@@ -20,8 +21,9 @@ function clock(e){
  let c=clocks.get(e);
  if(c)return c;
  const path=e.path,n=path.length-1,marks=[0],headings=[];
- const pace=({thorn:.268,mire:.453,knight:.49})[e.actor]||.43;
- const ramp=e.forced?.06:e.actor==='thorn'?.075:.11;
+ const runner=!e.forced&&['mara','ivo','sela'].includes(e.actor);
+ const pace=runner?.36:({thorn:.268,mire:.453,knight:.49})[e.actor]||.43;
+ const ramp=e.forced?.06:runner?.18:e.actor==='thorn'?.075:.11;
  for(let i=0;i<n;i++){
   const a=path[i],b=path[i+1];
   headings.push(aim(a,b));
@@ -32,14 +34,22 @@ function clock(e){
   marks.push(marks[i]+step);
  }
  c={n,ramp,marks,headings,seconds:marks[n]+ramp};
+ // Use the shared planted run on the open board. Keep the separate
+ // closing turn when entering the lamp's offset corner, and the existing
+ // forced displacements and enemy rigs. Only the wall clock is compressed.
+ if(runner&&n&&!atLamp(path[n])){
+  c.points=path.map(point);
+  c.plan=cadence(c.points);
+ }
  clocks.set(e,c);
  return c;
 }
 export const moveSeconds=e=>clock(e).seconds;
 export function walkTravel(e,t){
- const {n,ramp,marks,seconds}=clock(e);
+ const {n,ramp,marks,seconds,plan,points}=clock(e);
  if(t<=0||!n)return 0;
  if(t>=1)return n;
+ if(plan)return passage(plan,t,points,0).travel;
  const at=seconds*t;
  const elapsed=at<ramp?.5*at*at/ramp:
   at>seconds-ramp?marks[n]-.5*(seconds-at)**2/ramp:at-.5*ramp;
@@ -54,13 +64,19 @@ export function support(s,id,sea){
 }
 
 export function walkPose(s,e,t,sea,facing,reduce=false,unit=null){
- const {n,headings}=clock(e);
+ const {n,headings,plan}=clock(e);
  const points=e.path.map(id=>support(s,id,sea));
  const arrival=atLamp(e.to)?PI/2:undefined;
  facing=stanceYaw(e.from,facing);
  if(reduce||!n){
   const done=n&&t>=.5;
   return {p:points[done?n:0],yaw:done?arrival??headings[n-1]:facing,travel:done?n:0};
+ }
+ if(plan){
+  // Use the actual raised ice support for ankle height, but never retime
+  // an already scheduled clip or the wake underneath its landing marks.
+  const {pos:p,yaw,travel,footing}=passage(plan,t,points,facing);
+  return {p,yaw,travel,footing};
  }
  const travel=walkTravel(e,t),i=Math.min(n-1,Math.floor(travel)),u=travel-i;
  const a=points[i],b=points[i+1],p=lerp(a,b,u);

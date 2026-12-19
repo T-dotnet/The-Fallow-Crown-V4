@@ -1,12 +1,26 @@
-// Every V2 page chooses one immutable board as it loads. A fight always uses
-// the same cells for input, rendered geometry, abilities, and turn forecasts.
-export const glassfen=typeof document!=='undefined'&&document.documentElement?.dataset?.encounter==='glassfen';
-const [board,orders]=await Promise.all(glassfen?
- [import('./glassfen/board.mjs'),import('./glassfen/rules.mjs')]:
- [import('./board.mjs'),import('./rules.mjs')]);
+// One immutable survey per page, shared by actions, input and rendering.
+const page=globalThis.document?.documentElement?.dataset?.encounter;
+const params=new URLSearchParams(globalThis.location?.search);
+export const campaign=page==='campaign';
+export const glassfen=page==='glassfen'||campaign;
+export const journey=campaign||glassfen&&params.has('journey');
+async function encounter(){
+ if(campaign){
+  const {campaignBoard,campaignIds}=await import('./acts/boards.mjs');
+  const id=params.get('battle');
+  const map=campaignBoard(campaignIds.includes(id)?id:'ford');
+  const play=map.boss?(await import('./acts/bosses.mjs')).bossRules:(await import('./acts/roads.mjs')).roadRules;
+  return [map,play(map)];
+ }
+ return glassfen?Promise.all([import('./glassfen/board.mjs'),import('./glassfen/rules.mjs')]):
+  Promise.all([import('./board.mjs'),import('./rules.mjs')]);
+}
+export const [board,rules]=await encounter();
 export const {cell,cells,point,aim,bells,bridges}=board;
-export const {options,targets,danger,path,hint,objective,preview,wet}=orders;
-export const rules=orders;
+export const {options,targets,danger,path,hint,objective,preview,wet}=rules;
 export const contextActions=glassfen?['beacon','channel','repair']:['ring','repair'];
-export const titleOfBattle=glassfen?'Glassfen':'The Sunken Choir';
+export const mapId=campaign?board.id:glassfen?'glassfen':'choir';
+export const chapters=journey?[...(await import('../shrine/chronicle.mjs')).chapters,...(await import('../shrine/winter-story.mjs')).northernChapters]:[];
+export const chapter=chapters.find(c=>c.id===mapId);
+export const titleOfBattle=chapter?.title||(glassfen?'Glassfen':'The Sunken Choir');
 export const focusHeight=id=>id==='knight'?2.04:id==='thorn'?1.31:id==='mire'?1.86:1.55;

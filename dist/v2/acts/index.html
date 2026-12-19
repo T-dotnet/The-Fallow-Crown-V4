@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08141e">
+<title>The Fallow Crown · Campaign</title>
+<link rel="icon" href="/shrine/art/crown.svg">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/shrine/vendor/cinzel.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/shrine/vendor/source.woff2">
+<link rel="stylesheet" href="atlas.css">
+</head>
+<body>
+<svg hidden xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15M5 8l4 1M5 12l4 1M19 8l-4 1M19 12l-4 1"/></symbol>
+ <symbol id="bell" viewBox="0 0 24 24"><path d="M4 16h16M12 2v3M3 18c4-3 1-9 6-12q3-2 6 0c5 3 2 9 6 12ZM10 20q2 4 4 0M10 9q-2 1-2 4"/></symbol>
+ <symbol id="star" viewBox="0 0 28 28"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M14 0l2.5 9 7-4.5L19 11.5l9 2.5-9 2.5 4.5 7-7-4.5L14 28l-2.5-9-7 4.5 4.5-7L0 14l9-2.5-4.5-7 7 4.5zM14 9l-4 5 4 5 4-5z"/></symbol>
+ <symbol id="crown" viewBox="0 0 24 24"><path d="M5 17l-3-11 6 5 4-8 4 8 6-5-3 11ZM6 20h12M12 10v3"/></symbol>
+ <symbol id="win" viewBox="0 0 24 24"><path d="M12 1L2 12l10 11 10-11zM7 12l4 4 6-8"/></symbol>
+ <symbol id="next" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8M6 8l4 4-4 4"/></symbol>
+</svg>
+<header>
+ <a class="brand" href="/v2/menu/" aria-label="The Fallow Crown main menu"><img alt="" src="/shrine/art/crown.svg">The Fallow Crown</a>
+ <nav aria-label="Campaign">
+  <button data-section="0">Act I</button><button data-section="1">Act II</button><button data-section="2">Contracts</button>
+ </nav>
+ <a class="extra" href="/v2/" aria-label="The Sunken Choir"><svg><use href="#bell"/></svg><span>The Sunken</span> Choir</a>
+</header>
+<main>
+ <section class="ledger" aria-labelledby="act">
+  <div class="chapter">
+   <div class="label"><span id="volume"></span><span id="progress"></span></div>
+   <h2 id="act"></h2>
+   <div class="seals" aria-hidden="true"></div>
+  </div>
+  <div class="entries" aria-label="Encounters" role="group"></div>
+ </section>
+ <article aria-labelledby="title">
+  <div class="art"></div>
+  <div class="story">
+   <div class="label"><span id="number"></span><svg><use href="#star"/></svg><span id="place"></span></div>
+   <h1 id="title" aria-live="polite"></h1>
+   <p id="objective"></p>
+   <div class="actions">
+    <a class="enter"><span></span><svg><use href="#next"/></svg></a>
+    <button id="read"><svg><use href="#book"/></svg>Read scene</button>
+   </div>
+  </div>
+ </article>
+</main>
+<dialog aria-labelledby="scene-title">
+ <button id="close" aria-label="Close scene">×</button>
+ <div class="plate"></div>
+ <div class="page">
+  <div class="label" id="scene-act"></div>
+  <h2 id="scene-title"></h2>
+  <p id="preface"></p>
+  <dl></dl>
+  <a class="enter"><span></span><svg><use href="#next"/></svg></a>
+ </div>
+</dialog>
+<noscript>Enable JavaScript to explore the campaign.</noscript>
+<script type="module" src="atlas.mjs"></script>
+</body>
+</html>

@@ -78,3 +78,18 @@ test('The panorama returns to its starting point after a full turn',()=>{
   assert.ok(x[1]*.5+x[3]>.7);
  }
 });
+
+test('The gold sky meets the far bank at every tide, elevation and turn',()=>{
+ for(const aspect of [.46,1.28,1.6,2.2])for(const pitch of [.23,.54,.88]){
+  for(let i=0;i<8;i++){
+   const yaw=i*Math.PI/4,span=16.55,look=[.94,1.65,.36];
+   const trace=sea=>{
+    const [,scale,,start]=skyFrame({yaw,pitch,span,look},aspect,sea);
+    const far=7.64+look[0]*Math.sin(yaw)+look[2]*Math.cos(yaw);
+    const y=far*Math.sin(pitch)+(sea-look[1])*Math.cos(pitch);
+    return start+scale*y/(span/aspect);
+   };
+   assert.ok(Math.abs(trace(.032)-trace(.276))<1e-8);
+  }
+ }
+});

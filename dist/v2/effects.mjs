@@ -6,7 +6,7 @@ import {attack,ground,lift,pulse} from './effects-motion.mjs';
 import {walkTravel} from './effects-steps.mjs';
 import {sparks,hitFX,ward,grain} from './effects-trails.mjs';
 import {bowShot,shot,slam,melee} from './effects-arms.mjs';
-import {frost,storm,rally,ringBell} from './effects-spells.mjs';
+import {frost,storm,rally,ringBell,afterglow} from './effects-spells.mjs';
 
 function crossing(f,e,t,sea){
  const p=lift(ground(e.to,sea),.105);
@@ -86,15 +86,16 @@ export function makeEffects(art){
   const t=clamp(clip.progress),kind=attack(e),actor=units[e.actor],sea=u.sea.value;
   let tone=foil;
   if(bowShot(kind)){
-   tone=shot(f,e,actor,t,sea,sample,ignition(s,e)?.mist);
+   tone=shot(f,e,actor,t,sea,sample,ignition(s,e));
   }else if(kind==='slam'){
    slam(f,e,actor,t,sea,sample);tone=flame;
   }else if(['strike','bash','riposte','cleave'].includes(kind)){
    melee(f,e,actor,t,sea,kind,sample);tone=kind==='cleave'?flame:kind==='riposte'?aqua:foil;
   }else if(kind==='frost'||kind==='staff'){
    frost(f,e,actor,t,sea,kind==='staff');tone=ice;
+   if(kind==='frost')afterglow(f,e,t,sea);
   }else if(kind==='storm'){
-   storm(f,e,actor,t,sea);tone=ice;
+   storm(f,e,actor,t,sea);afterglow(f,e,t,sea);tone=ice;
   }else if(kind==='rally')rally(f,e,actor,t,sea);
   else if(kind==='ring')ringBell(f,e,glassfen?actor:units.knight,t,sea);
   else if(kind==='move')step(f,e,actor,t,sea);

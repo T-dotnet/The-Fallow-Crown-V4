@@ -144,7 +144,7 @@ test('Footfalls use the active ice sheet and disappear when the order ends',()=>
  assert.equal(a.walk,null);
 });
 
-test('On a straight walk the pelvis carries weight over each boot as the other knee swings through',()=>{
+test('Running has a loaded stance, an airborne phase and a balanced counter-swing',()=>{
  const a=soldier('mara',{}),s={...start(),at:'D6'};
  const path=['D6','E6','F6','G6'];
  const e={kind:'move',actor:'mara',path,from:path[0],to:path[3],hits:[],defeated:[]};
@@ -156,20 +156,24 @@ test('On a straight walk the pelvis carries weight over each boot as the other k
   const local=node=>a.root.worldToLocal(pos(node));
   const toe=a.legs[0].foot;
   const slope=toe.localToWorld(new Vector3(0,0,1)).y-pos(toe).y;
-  return {x:a.rig.position.x,y:a.rig.position.y,clearance:bootHeight(toe)-pose.pos[1],slope,
+  return {x:a.rig.position.x,y:a.rig.position.y,clearance:bootHeight(toe)-pose.pos[1],other:bootHeight(a.legs[1].foot)-pose.pos[1],slope,
    shield:local(a.guard).z,sword:local(a.arms[1].hand).z};
  };
  const hits=footfalls(e);
- const land=read(hits[0].time),other=read(hits[1].time);
- const passing=read((hits[0].time+hits[1].time)/2);
+ // Sample a full stride after launching from the asymmetrical rest pose.
+ const a0=hits[1].time,a1=hits[2].time;
+ const land=read(a0),other=read(a1);
+ const passing=read((a0+a1)/2),flight=read(a0+(a1-a0)*.9);
  assert.ok(passing.x>.018&&passing.y>land.y+.027&&passing.y>other.y+.027);
- assert.ok(passing.clearance>.026&&passing.clearance<.105);
+ assert.ok(passing.clearance>.075&&passing.clearance<.15&&passing.other<.003);
+ assert.ok(flight.clearance>.003&&flight.other>.003,'Both boots clear the ground between contacts');
  assert.ok(land.shield>other.shield+.11&&land.sword<other.sword-.14);
- assert.ok(read(hits[0].time+.055).slope<-.32,'Heel peels up after push-off');
- assert.ok(read(hits[1].time-.055).slope>.1,'Toe lifts before contact');
+ assert.ok(read(a0+.02).slope<-.32,'Heel peels up after push-off');
+ assert.ok(read(a1-.03).slope>.1,'Toe lifts before contact');
+ assert.ok(seconds>1.2&&seconds<1.4);
  for(let i=1;i<hits.length-1;i++){
   const interval=hits[i].time-hits[i-1].time;
-  assert.ok(interval>=.26&&interval<=.28,'Grounded quick step at normal combat speed');
+  assert.ok(interval>=.18&&interval<=.21,'Run at normal combat speed');
  }
 });
 

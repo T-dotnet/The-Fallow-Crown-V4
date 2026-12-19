@@ -1,6 +1,5 @@
+import {company} from '../company.mjs';
 import {makePaint} from '../../shrine/lacquer.mjs';
-import {soldier} from '../../shrine/figures.mjs';
-import {recruit} from '../../shrine/companions.mjs';
 import {skyline} from '../sanctuary-sky.mjs';
 import {inlay} from '../glass.mjs';
 import {pose} from '../effects-motion.mjs';
@@ -16,12 +15,9 @@ export const mainView=frameCourt(1280,800,{yaw:homeAngle,zoom:1,x:0,z:0});
 
 function cast(art){
  const units={
-  mara:soldier('mara',art),ivo:recruit('archer',art),sela:recruit('mage',art),
+  ...company(art),
   mire:enemy(art,'mire'),extra:enemy(art,'extra'),thorn:enemy(art,'thorn')
  };
- units.mara.root.scale.setScalar(1);
- units.ivo.root.scale.setScalar(.93);
- units.sela.root.scale.setScalar(.93);
  return units;
 }
 
@@ -41,10 +37,10 @@ export async function makeScene(canvas){
   const moment=reduce?2.45:time;
   u.focus.value=view.span<6?.32:.048;
   u.wake.value.set(-50,-50);
-  sky(view);
   // Sample the crossing first. All feet, spells and the inlaid tactical
   // grid must see the same interpolated water line during a tide change.
   for(const layer of layers)layer.tick(moment,view,reduce,s,clip);
+  sky(view);
   const sample=pose(units,s,clip?.event,clip?.progress??1,moment,reduce,u);
   effects.update(s,units,view,clip,reduce,sample);
   grid(s,mode,target,!!clip,clean);

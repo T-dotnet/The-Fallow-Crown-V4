@@ -27,7 +27,8 @@ export function motion(s,e){
  }
  if(e.kind==='guard')unit(e.actor).guard=true;
  if(e.kind==='ring'){
-  if(!glassfen)q.bells.push(e.to);
+  if(e.signal)Object.assign(q,e.signal);
+  else if(!glassfen)q.bells.push(e.to);
   else if(e.target==='channel')q.channelled=true;
   else q.beacon=true;
  }
@@ -40,6 +41,14 @@ export function motion(s,e){
  if(e.kind==='frost'){
   for(const id of e.tiles){
    delete q.fire[id];delete q.steam[id];q.ice[id]=2;
+  }
+ }
+ // Boss flame lanes affect several tiles after everybody has checked
+ // cover. Follow the resolved attack so fire never leaks into its margin.
+ if(e.kind==='incense'||e.kind==='frost'){
+  for(const id of e.ignite||[])q.fire[id]=2;
+  for(const id of e.mist||[]){
+   delete q.ice[id];delete q.fire[id];q.steam[id]=2;
   }
  }
  if(e.kind==='ember'||e.kind==='fire'){

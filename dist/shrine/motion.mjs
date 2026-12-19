@@ -215,7 +215,7 @@ function brace(p,amount,kind){
 }
 
 function carry(a,p,pace){
- const {active,grade,start,remain,body,eye,weight,swing,trail,turn,opening}=pace;
+ const {active,grade,start,remain,body,eye,weight,swing,trail,turn,opening,run=0,spring=0}=pace;
  const load=a.id==='guard'||a.id==='smith'||a.id==='mire';
  const steady=a.id==='healer'||a.id==='mage';
  const shield=a.id==='mara'||a.id==='guard';
@@ -233,24 +233,24 @@ function carry(a,p,pace){
  p.hipYaw=pelvis;
  p.hipRoll=tilt;
  p.x+=(load?.042:.036)*sway+.015*body+.029*pivot*Math.sign(turn);
- p.z+=.021*active+.018*stride-.027*brake;
- p.y+=(load?.013:.009)*sway*sway-(.026+.004*level)*counter*counter;
+ p.z+=(.021+.022*run)*active+.018*stride-.027*brake;
+ p.y+=spring+(.009+.004*load)*sway*sway-(.026+.004*level)*counter*counter;
  p.y-=.036*pivot+.021*brake+.014*active*Math.abs(stride);
- p.lean+=((steady?.04:load?.097:.074)+.122*stride)*active-.055*brake;
- p.pitch-=(.108+.178*stride)*active-.042*brake;
- const twist=(steady?.066:.101)*counter+.042*sway;
+ p.lean+=((steady?.04:load?.142:.126)+.076*run+.122*stride)*active-.055*brake;
+ p.pitch-=(.132+.068*run+.178*stride)*active-.042*brake;
+ const twist=(steady?.066:.118+.031*run)*counter+.042*sway;
  p.turn+=twist+body-pelvis;
  p.tilt-=tilt+.049*sway+.103*body;
  p.look+=eye-body-twist;
  p.roll+=.043*sway+.075*body;
  // Let the elbow lead the hand. The shield is carried close to the
  // ribs and the blade stays angled down beside the thigh through turns.
- const arm=.941*counter+.329*sway;
+ const arm=(1.057+.215*run)*counter+.256*sway;
  const low=.019*counter*counter-.014*sway;
  p.left.z+=(shield?.062:.128)*arm+.017*brake;
- p.left.y+=.023*active+low+.027*brake;
+ p.left.y+=(.042+.039*run)*active+low+.027*brake;
  p.hand.z-=(steady?.036:a.ranger?.091:.105)*arm-.029*brake;
- p.hand.y+=(steady?.012:.028)*active+.026*counter*counter+.015*sway;
+ p.hand.y+=(steady?.012:.054+.038*run)*active+.026*counter*counter+.015*sway;
  if(shield){
   p.shield.slerp(quat(-.108-.087*sway,-.584-.159*arm-.39*body,-.155+.061*arm),active);
  }
@@ -268,7 +268,7 @@ function carry(a,p,pace){
   p.sword.slerp(quat(.449+.118*arm-.196*stride,-.295,-.23),active);
  }else p.sword.multiply(quat(.113*arm-.14*stride,.028*sway,-.065*arm));
  p.trail=.58*trail;
- p.flex=smooth(0,.574,start)*smooth(0,.334,remain)*(.144+.045*stride)+.021*sway+.035*brake;
+ p.flex=smooth(0,.574,start)*smooth(0,.334,remain)*(.198+.05*run+.045*stride)+.021*sway+.035*brake;
  p.weight=active;
 }
 

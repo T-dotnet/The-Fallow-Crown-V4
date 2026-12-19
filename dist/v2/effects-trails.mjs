@@ -10,6 +10,7 @@ export function flight(a,b,u,h){
  return lift(lerp(a,b,u),4*h*u*(1-u));
 }
 export function lineOfFire(e,hit,sea){
+ if(hit?.anchor)return hit.anchor;
  const p=hit?stancePoint(hit.at,ground(hit.at,sea)):ground(e.to,sea);
  if(hit?.dodged){
   const origin=ground(e.from,sea),d=unit(sub(p,origin));
