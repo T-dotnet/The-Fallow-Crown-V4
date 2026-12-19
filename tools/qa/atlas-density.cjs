@@ -29,14 +29,17 @@ fs.mkdirSync(out,{recursive:true});
    });
    assert.equal(await page.getByRole('button',{name:'3D map',exact:true}).count(),0);
    assert.equal(await page.locator('.map-zoom button').count(),2);
+   if(chapter==='glassfen'){
+    await page.waitForFunction(()=>document.querySelectorAll('#atlas-plates img').length>=2&&[...document.querySelectorAll('#atlas-plates img')].every(e=>e.naturalWidth>1300&&e.style.opacity==='1'));
+   }
    const meta=await get();
    console.log(chapter,w,meta);
    assert.equal(meta[0],w*dpr);assert.equal(meta[2],0);
    const cap=name=>page.screenshot({path:out+'/'+chapter+'-'+w+'-'+name+'.png',timeout:180000});
    await cap('detail');
-   await page.locator('#engraving').evaluate(e=>e.style.visibility='hidden');
+   await page.locator('#engraving,#atlas-plates').evaluateAll(elements=>elements.forEach(e=>e.style.visibility='hidden'));
    await cap('original');
-   await page.locator('#engraving').evaluate(e=>e.style.visibility='');
+   await page.locator('#engraving,#atlas-plates').evaluateAll(elements=>elements.forEach(e=>e.style.visibility=''));
    await page.mouse.move(w*.48,h*.5);await page.mouse.wheel(0,-130);
    await page.waitForFunction(old=>Math.round(document.querySelector('#painted').getBoundingClientRect().width*devicePixelRatio)>old||document.querySelector('#painted').getBoundingClientRect().width>=innerWidth*3.1,meta[3]);
    await page.waitForSelector('#engraving:visible');
@@ -46,7 +49,7 @@ fs.mkdirSync(out,{recursive:true});
    const pan=await get();assert.ok(pan[5]<close[5]||pan[6]<close[6]);
    await page.locator('.map-zoom [data-act="north"]').click();
    await page.waitForSelector('#engraving:visible');
-   const all=await get();assert.ok(all[3]<close[3]);assert.equal(all[2],0);
+   const all=await get();assert.equal(await page.locator('#atlas-plates').isVisible(),false);assert.ok(all[3]<close[3]);assert.equal(all[2],0);
    if(w===816){
     await page.setViewportSize({width:1152,height:680});await page.waitForFunction(()=>document.querySelector('#engraving').width===2304);
     await page.locator('.map-zoom [data-act="focus"]').click();

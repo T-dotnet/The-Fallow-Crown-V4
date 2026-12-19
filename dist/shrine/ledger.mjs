@@ -1,4 +1,5 @@
 import {illuminations,explored} from './cartography.mjs';
+import {createPanels} from './atlas-plates.mjs';
 import {createVault,freshBook,chapter,titleOf,playUrl,hubUrl,resumeUrl,prefKey,slots} from './vault.mjs';
 import {chapters as south,acts,town as reedmarket} from './chronicle.mjs';
 import {winterTown,isWinter,isContract,contractKey,winterFormation} from './winter-index.mjs';
@@ -559,6 +560,7 @@ render();
 function paintedAtlas(){
  const image=document.createElement('img');image.alt='';image.id='painted';image.draggable=false;
  $('#world').append(image);
+ const plates=createPanels(image);
  let fx,coords,ready,active,detail,loading;
  const scenes=new Map();
  function edition(winter){
@@ -592,6 +594,7 @@ function paintedAtlas(){
   const x=(w-width)/2+left,y=a+(room-height)/2+top;
   Object.assign(image.style,{width:width+'px',height:height+'px',left:x+'px',top:y+'px'});
   detail?.place({x,y,w:width,h:height,top:a,bottom:b,mode:prefs.quality});
+  plates.place({x,y,w:width,h:height,top:a,bottom:b,winter:active});
   fx.place(x,y,width,height,{selected,reveal,cleared:book.profile.cleared,reduce:prefs.reduce,capture:q.has('capture'),quality:prefs.quality});
   const rail=$('.map-zoom')?.getBoundingClientRect();
   const crew=$('.map-links')?.getBoundingClientRect();
@@ -680,5 +683,5 @@ function paintedAtlas(){
   if(framed===null)update(true);else focus(framed,true);
  });
  densityChanges(()=>update(true));
- return {edition,update,magnify,focus,hide(){stop();fx?.hide();detail?.hide()},get ready(){return ready}};
+ return {edition,update,magnify,focus,hide(){stop();fx?.hide();plates.hide();detail?.hide()},get ready(){return ready}};
 }
