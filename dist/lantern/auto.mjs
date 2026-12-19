@@ -2,10 +2,13 @@
 // the player. Leave consumable items for manual orders in both editions.
 import {unit,squad} from './roster.mjs';
 import {opposite,elementOf} from './gems-core.mjs';
+import {weather} from '../v3/weather.mjs';
+import {weatherShots} from './auto-weather.mjs';
 export function nextOrder(s,r){
  if(!s||s.result)return null;
  const b=r.board,h=unit(s,s.active),danger=r.danger(s);
- const menu=Object.fromEntries(r.menu(s).filter(o=>o.enabled).map(o=>[o.id,o.tiles]));
+ const options=r.menu(s);
+ const menu=Object.fromEntries(options.filter(o=>o.enabled).map(o=>[o.id,o.tiles]));
  const action=(order,to)=>({order,to});
  if(menu.use)return action('use',menu.use[0]);
  const friends=squad(s);
@@ -50,6 +53,7 @@ export function nextOrder(s,r){
   if(b.boss)return u.id==='boss'?10:5;
   return u.power+(s.intents.find(x=>x.actor===u.id)?.tiles.includes(h.at)?7:0);
  }
+ const forecasts=weather(s,b)&&weatherShots(s,r,h,foes,priority,options);
  function attacks(q){
   const scores=[];
   for(const foe of foes)for(const key of ['strike','pin','frost','ember']){
@@ -68,7 +72,8 @@ export function nextOrder(s,r){
  const distance=foes.map(x=>distances(x.at)),plans=[];
  for(const q of choices){
   let score=0;
-  const moved=q!==h.at,capacity=h.ap-Number(moved),shot=capacity>=2?attacks(q):null;
+  const moved=q!==h.at,capacity=h.ap-Number(moved);
+  const shot=forecasts?forecasts(q):capacity>=2?attacks(q):null;
   if(important){
    score+=clampProgress(goal.dist(h.at)-goal.dist(q))*(b.id==='seedvault'?14:7);
    if(goal.dist(q)>goal.dist(h.at))score-=15;

@@ -2,7 +2,7 @@
 // Edition 1 gives each fighter a move and an action in any order. Edition 2
 // alternates actors through the existing three-AP initiative scheduler.
 import {initiative} from '../v2/acts/initiative.mjs';
-import {arts,autoTarget,emit,hurt,immune,movement,reason,renew,restore,venom} from '../v2/acts/arts.mjs';
+import {arts,autoTarget,emit,hurt,immune,movement,renew,restore,skipWeather,venom,weatherReport} from '../v2/acts/arts.mjs';
 import {castRite,commands,foes,formation,friends,isRite,occupant,party,present,ready,supportPatients,unit} from './combat-company.mjs';
 import {field} from './combat-field.mjs';
 import {mission} from './combat-missions.mjs';
@@ -39,8 +39,18 @@ export function rules(board,edition='2'){
    ice:{},fire:{},steam:{},intents:[],undo:null,hourUsed:false,loot:emptyLoot()};
   enemy.deploy(s);quest.setup(s);
   for(const v of s.units)v.echo=null;
-  enemy.plan(s);
+  player.register(s,profile);
+  plan(s);
   return s;
+ }
+ function plan(s){
+  enemy.plan(s);
+  player.forecast(s);
+ }
+ function resolve(s,events,i){
+  if(skipWeather(s,events,i))return;
+  enemy.resolve(s,events,i);
+  player.track(s);
  }
  function path(s,to){
   const u=unit(s,s.active);
@@ -56,9 +66,9 @@ export function rules(board,edition='2'){
  // The hour belongs to the company. It can be turned even if a fighter
  // spent their action first, and rewinds only the destination of a move.
  function blocked(s,u,o){
-  if(o?.id==='veyrahour')return reason(s,u,o)||
+  if(o?.id==='veyrahour')return player.blocked(s,u,o)||
    (s.intents.some(i=>!i.interrupted)?'':'No enemy orders left this round.');
-  if(o?.id!=='hour'||s.result||!u?.hp||u.side!=='hero')return reason(s,u,o);
+  if(o?.id!=='hour'||s.result||!u?.hp||u.side!=='hero')return player.blocked(s,u,o);
   return s.hourUsed?'The hour has already turned.':'';
  }
  function canReturn(s,v){
@@ -140,8 +150,9 @@ export function rules(board,edition='2'){
   return true;
  }
  function advance(s,events,skipAttacks=false){
+  player.track(s);
   if(!skipAttacks)for(const i of s.intents){
-   enemy.resolve(s,events,i);
+   resolve(s,events,i);
    if(finish(s,events))return;
   }
   venom(s,events);
@@ -175,7 +186,7 @@ export function rules(board,edition='2'){
   if(finish(s,events))return;
   renew(s,events);
   s.round++;s.active=party(s)[0].id;
-  if(!finish(s,events))enemy.plan(s);
+  if(!finish(s,events))plan(s);
  }
 
  function order(s,events,u,o,to){
@@ -190,6 +201,7 @@ export function rules(board,edition='2'){
    e.text='Turn the Hour · '+fighter.name+' '+to+' → '+origin+' · '+
     (e.cancelled?'Attack cancelled':'HP and actions unchanged');
    s.hourUsed=true;
+   player.track(s);
    return;
   }
   if(id==='relay'){
@@ -229,7 +241,7 @@ export function rules(board,edition='2'){
     const n=after.hp-u.hp;
     return !n?[]:[u.name+(!after.hp?' falls':n>0?' +'+n:' −'+-n)];
    });
-   return [...delta,objective(s)].join(' · ');
+   return [...delta,...weatherReport(events),objective(s)].join(' · ');
   }
   const e=events.find(e=>e.kind!=='move')||events[0],lines=[e.text];
   if(movement(id)&&danger(before)[e.to])lines.push('Targeted');
@@ -285,7 +297,7 @@ export function rules(board,edition='2'){
  }
  const base={start,options,targets,apply,preview:(s,id,to)=>apply(s,id==='round'?'end':id,to),
   path,wet,danger,hint,objective,objectiveTiles,actionLabel,aiGoals,
-  turns:{resolve:enemy.resolve,finish,advance,plan:enemy.plan}};
+  turns:{resolve,finish,advance,plan}};
  const game=second?initiative(base):base;
  // Ask the edition's resolver. After an attack the same hero can have
  // a move left in V1 or enough AP to collect a hide in V2.

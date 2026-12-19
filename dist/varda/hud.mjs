@@ -3,6 +3,7 @@ import {commandMetal,invokeCommand} from '../v2/command-art.mjs';
 import {phoneCommands} from '../v2/phone-command.mjs';
 import {campaign3} from '../v3/routes.mjs';
 import {header,focusAfterDraw} from '../v3/command/field.mjs';
+import {condition} from '../v3/command/weather.mjs';
 import {esc,glyph,life,portrait} from './hud-art.mjs';
 import {find,hasHide,initiative,clock,orders,parts,present,surface} from './hud-orders.mjs';
 import {fieldArt} from './plunder.mjs';
@@ -53,9 +54,9 @@ function classicWatch(s){
   '" title="'+esc(parts([u.name,u.at,u.hp+' HP']))+'">'+portrait(u)+life(u)+'</button>').join('');
  return '<div class="classic-watch">'+initiative(s)+(foes?divider+foes:'')+'</div>';
 }
-function heading(vm,ctx,rules){
+function heading(vm,ctx,rules,board){
  const s=vm.state;
- if(campaign3())return header({s,title:ctx.chapter.title,act:'III',objective:rules.objective(s).replace(/ · Round \d+\/\d+$/,''),
+ if(campaign3())return header({s,board,wet:rules.wet,title:ctx.chapter.title,act:'III',objective:rules.objective(s).replace(/ · Round \d+\/\d+$/,''),
   level:level[s.tide],links:{atlas:serviceLink(ctx,s,'atlas'),village:serviceLink(ctx,s,'town'),jobs:serviceLink(ctx,s,'jobs')},
   picture:portrait,choose:u=>u.hp&&!(u.acted&&u.moved)?'select':'details',jp:vm.earned&&!s.result?'+'+vm.earned+' JP':''});
  const link=(screen,mark,text)=>'<a href="'+esc(serviceLink(ctx,s,screen))+'">'+glyph(mark)+text+'</a>';
@@ -182,7 +183,7 @@ function markers(root,board,rules){
    if(!point)continue;
    const hit=legal.includes(u.at)||(vm.mode!=='relay'&&u.side==='enemy'&&attacks.includes(u.at));
    const cut=s.intents.some(i=>i.actor===u.id&&i.interrupted);
-   const state=parts([u.yielded&&'Yielded',cut&&'Interrupted',u.ward&&'Warded',u.guard&&'Guarding',
+   const state=parts([u.yielded&&'Yielded',cut&&'Interrupted',condition(s,board,u,rules.wet),u.ward&&'Warded',u.guard&&'Guarding',
     u.poison&&'Poisoned',u.light&&'Lantern',u.id===s.carrier&&'Carrying the packet']);
    const inspect=notes.units[u.id]&&u.side==='enemy'&&!vm.pending&&!hit&&(!vm.mode||vm.mode==='move');
    const label=parts([(inspect?'Inspect ':'')+u.name,u.hp+' / '+u.max+' HP',u.at,state,notes.units[u.id]]);
@@ -238,7 +239,7 @@ export function createHud(send,ctx,board,rules){
   play.classList.toggle('alternating',!!vm.state.timeline);
   play.classList.toggle('finished',!!vm.state.result);
   auto(vm.auto&&!vm.state.result);
-  top.innerHTML=heading(vm,ctx,rules);
+  top.innerHTML=heading(vm,ctx,rules,board);
   const view=orders(vm,board,rules);
   dock.innerHTML=view.html;
   notes=warnings(vm.state,board);
@@ -288,7 +289,7 @@ export function createHud(send,ctx,board,rules){
   for(const {i,at:device,title,counter} of notes.orders){
    if(at===device||u?.id===i.actor||i.tiles.includes(at))risks.push(parts([title,counter]));
   }
-  tile.textContent=parts([at,u&&u.name,u&&u.hp+' HP',vm.mode==='hour'&&u?.echo&&'Return to '+u.echo,surface(s,at,board,rules),...risks]);
+  tile.textContent=parts([at,u&&u.name,u&&u.hp+' HP',condition(s,board,u,rules.wet),vm.mode==='hour'&&u?.echo&&'Return to '+u.echo,surface(s,at,board,rules),...risks]);
  }
  return {render,busy,bounds,paper,overlay,auto,place,phoneCommand:phone.command};
 }

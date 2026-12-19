@@ -1,3 +1,4 @@
+@import url('../command/weather.css');
 /* Glassfen: lapis, beaten leaf and red silk. An open centre belongs to the
    board. Only the outermost instrument bounds affect camera framing. */
 :root[data-edition=v3] {

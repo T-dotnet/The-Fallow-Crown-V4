@@ -1,6 +1,7 @@
 // An activation belongs to one fighter. AP buy orders within it; Focus
 // powers arts across rounds. Enemy warnings stay on their original tiles
 // until that enemy's place in the line. There is no hidden retargeting.
+import {weatherReport,weatherStop} from './arts.mjs';
 const unit=(s,id)=>s.units.find(u=>u.id===id);
 const party=s=>s.units.filter(u=>u.hp&&u.side==='hero');
 const free=new Set(['undo','select','end','tonic','salt','balm','hour']);
@@ -64,7 +65,7 @@ export function initiative(rules){
   if(s.result){s.timeline=[];return}
   s.timeline=s.timeline.filter(id=>{
    const u=unit(s,id);
-   return u.hp&&(u.side==='hero'||s.intents.some(i=>i.actor===id&&!i.interrupted));
+   return u.hp&&(u.side==='hero'||s.intents.some(i=>i.actor===id&&(!i.interrupted||weatherStop(i))));
   });
  }
  function finishTurn(s,events){
@@ -108,7 +109,7 @@ export function initiative(rules){
  function pass(state,round){
   const events=[],s=structuredClone({...state,undo:null});
   do{finishTurn(s,events)}while(round&&!s.result&&s.round===state.round);
-  return accept(s,events,forecastLine(state,s));
+  return accept(s,events,[forecastLine(state,s),...weatherReport(events)].join(' · '));
  }
  function apply(state,id,to){
   if(!state.timeline||state.result)return rules.apply(state,id,to);
@@ -130,7 +131,10 @@ export function initiative(rules){
   // The underlying resolver also serves the legacy one-action format.
   // Here a quick order can leave enough AP for a second, distinct order.
   s.active=actor.id;
-  if(!u.ap||!u.hp)finishTurn(s,out.events);
+  if(!u.ap||!u.hp){
+   finishTurn(s,out.events);
+   out.summary=[out.summary,...weatherReport(out.events)].join(' · ');
+  }
   else{u.acted=false;prune(s)}
   return out;
  }

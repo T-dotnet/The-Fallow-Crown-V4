@@ -137,12 +137,13 @@ export async function makeScene(canvas,state,step=()=>{}){
  step('paint');
  const units=company(art,state);
  const v3=globalThis.document?.documentElement?.dataset?.edition==='v3';
- const [{court,giant,special},sky,valleys,tailor]=await Promise.all([
+ const [{court,giant,special},sky,valleys,tailor,weather]=await Promise.all([
   buildCourt(art,units),skyline(art),v3?import('../../v3/valleys/scene.mjs'):null,
-  v3?import('../../v3/glassfen/regalia.mjs'):null
+  v3?import('../../v3/glassfen/regalia.mjs'):null,v3?import('../../v3/weather-environment.mjs'):null
  ]);
  tailor?.regalia(art,units,state);
  const valley=valleys?.buildValley(art,board,court);
+ const air=weather?.makeAtmosphere(art,board);
  step('cast');
  const [summons]=await Promise.all([makeSummons(art,units,state,giant),...Object.values(units).map(a=>a.ready)]);
  const grid=inlay(art),effects=makeEffects(art),surface=hazards(art,board),marks=paintBox(art);
@@ -177,6 +178,7 @@ export async function makeScene(canvas,state,step=()=>{}){
   effects.update(s,units,view,fx,reduce,sample,moment);
   if(special)special(state,event,t,moment,reduce,null,view);
   summons.update(s,e,t,moment,reduce,view);
+  air?.(s,moment,view,reduce,clip);
   grid(s,mode,target,!!clip,clean);
   art.draw({...view,time:moment,moving:!!clip,redraw});
  }

@@ -8,6 +8,7 @@ import {travel} from './acts/profile.mjs';
 import {arch} from '../shrine/battle-ornaments.mjs';
 import {supplyText} from './acts/kit.mjs';
 import {route} from '../v3/routes.mjs';
+import {artCopy} from '../v3/command/weather.mjs';
 
 const url=s=>s.replaceAll('&','&amp;');
 const link=(to,pic,label)=>'<a href="'+url(to)+'">'+icon(pic)+label+'</a>';
@@ -96,8 +97,8 @@ export function orderPrice(o,s){
  return [ap,o.cost&&o.cost+' ◆',o.uses!=null&&o.uses+' left'].filter(Boolean).join(' · ')||'Free';
 }
 
-function entry(o,s,pic){
- const bag=o.group==='bag',detail=bag?[supplyText(o.id),o.reason].filter(Boolean).join(' '):o.reason||o.description;
+function entry(o,s,pic,board){
+ const bag=o.group==='bag',detail=bag?[supplyText(o.id),o.reason].filter(Boolean).join(' '):artCopy(s,board,o);
  const label=o.label;
  const cost=orderPrice(o,s);
  const info=label+' · '+cost.replace('◆','Focus')+'. '+detail;
@@ -105,7 +106,7 @@ function entry(o,s,pic){
   '<span><strong>'+label+'</strong><small>'+cost+'</small><span class="explain">'+detail+'</span></span></button>';
 }
 
-export function orders(vm,items,pic){
+export function orders(vm,items,pic,board){
  const {state:s,mode}=vm,bag=mode==='bag';
  const actor=s.units.find(u=>u.id===s.active),mara=s.units.find(u=>u.id==='mara');
  let list=items.filter(o=>o.group===(bag?'bag':'art'));
@@ -122,7 +123,7 @@ export function orders(vm,items,pic){
  return '<section class="field-orders '+(bag?'satchel':'artbook')+'" aria-label="'+label+'">'+
   '<header><strong>'+label+'</strong><span>'+subtitle+'</span>'+filigree+
   '<button data-do="cancel" title="Close '+label+' (Esc)" aria-label="Close '+label+'">'+icon('close')+'</button></header>'+
-  (list.length?'<div class="field-choices" data-count="'+list.length+'">'+list.map(o=>entry(o,s,pic)).join('')+'</div>':
+  (list.length?'<div class="field-choices" data-count="'+list.length+'">'+list.map(o=>entry(o,s,pic,board)).join('')+'</div>':
    bag?'<div class="field-stock">'+stock+'</div>':'')+'</section>';
 }
 

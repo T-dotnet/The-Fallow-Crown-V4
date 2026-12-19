@@ -48,10 +48,12 @@ function wardCast(s,e){
 export async function makeScene(canvas,state,step=()=>{}){
  const art=await makePaint(canvas,courtFinish),{u}=art;
  step('paint');
- const [units,court,sky,capital]=await Promise.all([
+ const v3=globalThis.document?.documentElement?.dataset?.edition==='v3';
+ const [units,court,sky,capital,weather]=await Promise.all([
   cast(art,board,state),buildLand(art,board),board.boss?null:skyline(art),
-  globalThis.document?.documentElement?.dataset?.edition==='v3'?import('../v3/capital/diorama.mjs'):null
+  v3?import('../v3/capital/diorama.mjs'):null,v3?import('../v3/weather-environment.mjs'):null
  ]);
+ const air=weather?.makeAtmosphere(art,board);
  step('cast');
  const [original,special,,district]=await Promise.all([
   makeSummons(art,units,state),directEffects(art,units,board,state),court.ready,capital?.diorama(art,board,court)
@@ -80,6 +82,7 @@ export async function makeScene(canvas,state,step=()=>{}){
   effects.update(s,frame.units,view,e?{event:frame.event,progress:t}:null,reduce,frame.sample,moment);
   original.update(wardCast(s,e),e,t,moment,reduce,view);
   special.update(s,e,t,moment,reduce,view);
+  air?.(s,moment,view,reduce,clip);
   grid(s,mode,target,!!clip,clean);
   art.draw({...view,time:moment,moving:!!clip,redraw});
  }

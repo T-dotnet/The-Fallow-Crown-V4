@@ -3,6 +3,7 @@ import {commandButton,endFrame,locket,purse,turnBanner} from '../v2/command-art.
 import {currentAP} from '../v2/campaign-hud.mjs';
 import {campaign3} from '../v3/routes.mjs';
 import {header,commandRow} from '../v3/command/field.mjs';
+import {artCopy,condition,skyReport,targetState} from '../v3/command/weather.mjs';
 import {opposite} from './gems-core.mjs';
 import {colours,names,byId} from './story.mjs';
 import {echoes} from './honours.mjs';
@@ -53,9 +54,9 @@ function ranks(s,rules){
  }).join('');
  return '<ol class="ranks'+(queue.length>6?' extended':'')+'" aria-label="Turn order">'+buttons+'</ol>';
 }
-export function heading({s,ui,rules,modern}){
+export function heading({s,ui,rules,modern,board,pane}){
  const chapter=byId(s.id),weak=opposite[chapter.element];
- if(campaign3())return header({s,act:chapter.act===4?'IV':'V',title:chapter.title,objective:rules.objective(s),
+ if(campaign3())return header({s,board,wet:rules.wet,forecastOpen:pane==='weather',act:chapter.act===4?'IV':'V',title:chapter.title,objective:rules.objective(s),
   level:'Weak to '+names[weak],weak:colours[weak],threats:!!ui.threats,picture:portrait,choose:u=>heroAction(s,rules,u)});
  const clock='Round '+s.round+(s.limit?' / '+s.limit:'');
  const links=modern?'<nav aria-label="Campaign">'+[['village','home','Village'],['jobs','jobs','Jobs'],['atlas','quill','Map']]
@@ -125,14 +126,14 @@ function palette(title,summary,body,extra=''){
  return '<section class="palette" aria-label="'+esc(title)+'"><header><b>'+esc(title)+'</b><span>'+esc(summary)+'</span>'+extra+
   cancel('Close '+esc(title))+'</header>'+body+'</section>';
 }
-function book({s,u,arts,items,pane}){
+function book({s,u,arts,items,pane,board}){
  const bag=pane==='bag',list=bag?items.filter(o=>o.id==='tonic'):arts;
  const summary=parts(u.ap+' AP',bag?s.supplies+' left':u.focus+' / '+u.maxFocus+' Focus',list.length>4&&list.length+' orders');
  const choices=list.map(o=>{
   const call=echoes.find(x=>x.order===o.id);
-  const hint=o.reason||o.description||call?.effect||help[o.id];
+  const hint=artCopy(s,board,o,o.reason||o.description||call?.effect||help[o.id]);
   const short=call?help[o.id]:u.loadout&&brief[o.id];
-  const detail=short&&!o.reason?'<span class="short">'+esc(short)+'</span><span class="full">'+esc(hint)+'</span>':esc(hint);
+  const detail=short&&!o.reason?'<span class="short">'+esc(artCopy(s,board,o,short))+'</span><span class="full">'+esc(hint)+'</span>':esc(hint);
   const left=o.uses!=null?'<b class="uses"> · '+o.uses+' left</b>':'';
   return '<button data-do="'+o.id+'" class="choice'+(call?' summon':'')+'" aria-disabled="'+!o.enabled+'"'+
    named(parts(o.label,price(o),hint))+'>'+glyph(o.id)+'<span><strong>'+esc(o.label)+'</strong><small>'+esc(price(o,true))+left+'</small>'+
@@ -140,11 +141,11 @@ function book({s,u,arts,items,pane}){
  }).join('');
  return palette(bag?'Bag':'Arts',summary,'<div class="choices" data-count="'+list.length+'">'+(choices||'<p>No orders available.</p>')+'</div>');
 }
-function squares({s,ui,board,current,targets}){
+function squares({s,ui,board,current,targets,rules}){
  const list=targets.map(tile=>{
   const fighter=standing(s,tile);
   const danger=s.intents.filter(i=>!i.interrupted&&i.tiles?.includes(tile)).map(i=>i.name).join(', ');
-  const detail=fighter?fighter.name+' · '+fighter.hp+' HP':board.cell(tile)?.name;
+  const detail=fighter?parts(fighter.name,fighter.hp+' HP',condition(s,board,fighter,rules.wet)):board.cell(tile)?.name;
   return '<button class="choice square" data-do="tile" data-key="'+tile+'" aria-pressed="'+(ui.target===tile)+'"><b>'+tile+'</b>'+
    '<span><strong>'+esc(detail)+'</strong>'+(danger?'<small>'+esc(danger)+'</small>':'')+'</span></button>';
  }).join('');
@@ -165,6 +166,7 @@ export function pending({current,targets,ui,u,message}){
 }
 export function panel(ctx){
  const {s,u,ui,rules,current,targets,items,pane,message}=ctx;
+ if(pane==='weather')return palette('Weather','Round '+s.round,skyReport(s,ctx.board,true));
  if(pane==='list')return squares(ctx);
  if(pane)return book(ctx);
  if(message)return '<div class="advice"><span>'+esc(message)+'</span><button data-do="cancel">Back</button></div>';
@@ -172,7 +174,7 @@ export function panel(ctx){
  if(ready){
   const {id,target}=ready;
   const preview=rules.preview(s,id,target);
-  const name=parts(current.label,target,price(current));
+  const name=parts(current.label,target,targetState(s,ctx.board,target,rules.wet,preview?.text||''),price(current));
   // Prices and tile names are already in the heading on aimed orders.
   const detail=(preview?.text||current.description||'').split(' · ').filter(x=>x!==target&&x!==current.label&&x!==current.cost+' AP').join(' · ');
   const risk=target&&s.intents.find(i=>!i.interrupted&&i.tiles?.includes(target));

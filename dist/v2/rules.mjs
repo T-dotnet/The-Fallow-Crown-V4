@@ -1,6 +1,8 @@
 // The Sunken Choir. No clock or random rolls. A preview is the very same
 // transaction used to commit an order, including an entire enemy phase.
-import {aim,bells,bridges,cell,cells,dist,spawn} from './board.mjs';
+import * as board from './board.mjs';
+import {battleClimate,describeWeather,markWeatherHit,skipWeather,weatherReport} from './acts/arts.mjs';
+const {aim,bells,bridges,cell,cells,dist,spawn}=board;
 
 const find = (s,id) => s.units.find(u => u.id === id);
 const alive = u => u.hp > 0;
@@ -13,6 +15,7 @@ const cross = id => [id,...cell(id).edges];
 const crossable = (s,id) => !!cell(id) && cell(id).kind !== 'bell' && !s.broken.includes(id);
 const water = (id,tide) => cell(id)?.kind === 'water' || (tide === 2 && cell(id)?.kind === 'court');
 export const wet = (s,id) => water(id,s.tide) && !s.ice[id];
+const climate = battleClimate(board,wet);
 const pace = (s,id) => wet(s,id) ? 2 : 1;
 
 function figure(id,name,kind,hp,move,range,power,side='hero') {
@@ -34,6 +37,7 @@ export function start() {
     ],
     broken:[], bells:[], ice:{}, fire:{}, steam:{}, intents:[]
   };
+  climate.register(s);
   plan(s);
   return s;
 }
@@ -114,7 +118,7 @@ function unavailable(s,u,id) {
   if (id==='move') return u.moved ? 'Already moved.' : '';
   if (u.acted) return 'Already acted.';
   if (u.focus<commands[id][2]) return 'Needs '+commands[id][2]+' focus.';
-  return '';
+  return climate.blocked(s,u,id);
 }
 
 function legal(s,u,id) {
@@ -239,6 +243,7 @@ function plan(s) {
       }
     }
   }
+  climate.forecast(s);
 }
 
 function event(events,kind,u,to,tiles,text) {
@@ -369,12 +374,15 @@ function playerOrder(s,events,u,id,to) {
         hurt(s,e,v,u.power+(above?2:0),u.id!=='sela');
       }
       if (id==='bash') hurt(s,e,v,6);
-      if (id==='pin') hurt(s,e,v,5,true);
-      if (id==='ember') hurt(s,e,v,6);
-      if (id==='storm') hurt(s,e,v,conducts(s,to)?10:7);
-      if (id==='frost') hurt(s,e,v,4);
+      if (['pin','ember','storm','frost'].includes(id)) {
+        const effect = climate.effect(s,id,v);
+        const power = id==='pin'?5:id==='ember'?6:id==='frost'?4:conducts(s,to)?10:7;
+        hurt(s,e,v,power+(effect?.bonus||0),id==='pin');
+        markWeatherHit(s,v,e.hits.at(-1),effect);
+      }
       if (id==='pin' || id==='bash' || id==='frost') interrupt(s,events,v);
     }
+    describeWeather(e);
     if (id==='ember') e.tiles = ignite(s,events,to) ?? e.tiles;
     if (id==='frost') {
       for (const p of tiles) {
@@ -388,7 +396,7 @@ function playerOrder(s,events,u,id,to) {
 
 function resolve(s,events,i) {
   const f = find(s,i.actor);
-  if (!alive(f) || i.interrupted) return;
+  if (!alive(f) || skipWeather(s,events,i) || i.interrupted) return;
   const e = event(events,i.kind,f,i.to,[...i.tiles],i.label);
   const counters = [];
   for (const u of party(s).filter(u=>i.tiles.includes(u.at))) {
@@ -428,6 +436,7 @@ function pursue(s,events) {
 }
 
 function advance(s,events) {
+  climate.track(s);
   for (const intent of s.intents) {
     resolve(s,events,intent);
     if (finish(s,events)) return;
@@ -470,7 +479,7 @@ function summary(s,after,events,id) {
       const hp = find(after,u.id).hp;
       return hp===u.hp ? '' : u.name+(hp ? ' −'+(u.hp-hp) : ' falls');
     }).filter(Boolean);
-    return (changes.length ? changes.join(' · ') : 'Party safe')+' · '+['Low water','Water rising','High water'][after.tide];
+    return [changes.join(' · ')||'Party safe',...weatherReport(events),['Low water','Water rising','High water'][after.tide]].join(' · ');
   }
   const [action] = events;
   const parts = [action.text];
@@ -517,6 +526,7 @@ export function apply(state,id,tile) {
   } else {
     const u = find(s,s.active);
     playerOrder(s,events,u,id,id==='guard'?u.at:tile);
+    climate.track(s);
     s.intents = s.intents.filter(i=>alive(find(s,i.actor)));
     if (id==='move') s.undo = copy(state);
     if (!finish(s,events) && !ready(u)) {

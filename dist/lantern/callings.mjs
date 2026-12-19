@@ -45,13 +45,13 @@ const elements=id=>burns.includes(id)?'fire':cold.includes(id)?'ice':sky.include
 function passive(u,v,kind,distance){
  return addForce(u.loadout,{kind,distance,hp:u.hp,max:u.max,targetHP:v.hp,targetMax:v.max,light:u.light,ward:u.ward});
 }
-function force(b,s,u,id,to,v){
+function force(b,s,u,id,to,v,soaked){
  const k=u.loadout,distance=b.dist(u.at,v.at),kind=id==='storm'?'lightning':id;
  const extra=passive(u,v,kind,distance)+
   winterBonus(u.lunged?{...u,moved:true}:u,{kind,actor:u.id,to},v);
  if(id==='counter')return extra+5+(k.trait==='vengeance'?5:k.trait==='riposte'?4:0);
  const charged=conducts(b,s,to);
- const power=rite(id)?ritePower(id,{distance,primary:v.at===to,wet:wet(b,s,v.at),wounded:v.hp<v.max}):({
+ const power=rite(id)?ritePower(id,{distance,primary:v.at===to,wet:wet(b,s,v.at)||soaked?.(s,v),wounded:v.hp<v.max}):({
   strike:u.power,bash:6,lunge:10,ember:12,frost:11,sunburst:v.at===to?6:4,
   tempest:wet(b,s,v.at)?10:6,storm:(charged?10:7)+(k.job==='storm'?charged?2:3:0)
  })[id];
@@ -140,7 +140,7 @@ function area(b,s,u,id,to,step){
 
 // Preview and execution share the whole transaction, including landing,
 // equipment boosts, elemental scaling, seals, self-damage and healing caps.
-export function techniques(b,step,{hit,heal,brand}){
+export function techniques(b,step,{hit,heal,brand,soaked}){
  // Echoes are shared by the party. Only the caster's own school applies,
  // before gem scaling, without treating the Phoenix as an Ember spell.
  function echo(s,u,id,v,base,element){
@@ -171,7 +171,7 @@ export function techniques(b,step,{hit,heal,brand}){
   const kind=kindFor[id]||id;
   if(kind!=='mend'&&kind!=='rally'){
    for(const v of step.foes(s))if(tiles.includes(v.at)){
-    hits.push(hit(s,v,force(b,s,u,id,to,v),element,u));
+    hits.push(hit(s,v,force(b,s,u,id,to,v,soaked),element,u,id));
     if(id==='bash'&&!b.boss&&s.intents.some(x=>x.actor===v.id)){
      s.intents=s.intents.filter(x=>x.actor!==v.id);effect.push('Interrupted');
     }

@@ -6,6 +6,7 @@ import {commandButton,endFrame,locket,purse,turnBanner} from '../v2/command-art.
 import {currentAP} from '../v2/campaign-hud.mjs';
 import {campaign3} from '../v3/routes.mjs';
 import {commandRow} from '../v3/command/field.mjs';
+import {artCopy,targetState} from '../v3/command/weather.mjs';
 import {supplies} from '../shrine/provisions.mjs';
 import {fieldArt} from './plunder.mjs';
 import {calls} from './gear.mjs';
@@ -131,16 +132,16 @@ export function after(vm,rules,board){
  return {title,detail,line,lethal,warning};
 }
 
-export function choice(o,s){
+export function choice(o,s,board){
  const summon=isSummon(o.id);
- const hint=o.reason||o.description,label=o.id==='end'?endLabel(s):o.label;
+ const hint=artCopy(s,board,o),label=o.id==='end'?endLabel(s):o.label;
  const text=parts([label,cost(o,s,true),hint]);
  return '<button class="choice'+(summon?' summon':o.id==='hour'?' hour':'')+'" data-do="'+esc(o.id)+'" title="'+esc(text)+'" aria-label="'+
   esc(text)+'" aria-disabled="'+!o.enabled+'">'+glyph(o.id)+'<span><strong>'+esc(label)+'</strong><small>'+
   esc(cost(o,s))+'</small><span class="explain">'+esc(hint)+'</span></span></button>';
 }
 
-function palette(vm,items,u){
+function palette(vm,items,u,board){
  const s=vm.state,bag=vm.mode==='bag';
  const list=items.filter(o=>o.group===(bag?'bag':'art')&&!fieldArt(o.id));
  // Keep the two clocks together in the first row on narrow screens.
@@ -154,9 +155,9 @@ function palette(vm,items,u){
  const empty=bag?supplies.map(o=>'<div>'+glyph(o.id)+esc(o.name)+' ×'+(s.bag[o.id]||0)+'</div>').join(''):'No Arts available.';
  return '<section class="palette" aria-label="'+title+'"><header><b>'+title+'</b><span>'+help+'</span>'+
   '<button data-do="cancel" aria-label="Close '+title+'">'+glyph('close')+'</button></header>'+
-  (list.length?'<div class="choices" data-count="'+list.length+'">'+list.map(o=>choice(o,s)).join('')+'</div>':
+  (list.length?'<div class="choices" data-count="'+list.length+'">'+list.map(o=>choice(o,s,board)).join('')+'</div>':
    '<div class="stock">'+empty+'</div>')+
-  (tools.length?'<div class="field-arts" role="group" aria-label="Spoils of battle">'+tools.map(o=>choice(o,s)).join('')+'</div>':'')+
+  (tools.length?'<div class="field-arts" role="group" aria-label="Spoils of battle">'+tools.map(o=>choice(o,s,board)).join('')+'</div>':'')+
   '</section>';
 }
 
@@ -203,6 +204,8 @@ export function orders(vm,board,rules){
  let panel,notice;
  if(vm.pending){
   const q=after(vm,rules,board);
+  const state=targetState(s,board,vm.target,rules.wet,q.title+' '+q.detail);
+  if(state)q.title+=' · '+state;
   const action=q.lethal?'Proceed':mode==='end'?endLabel(s):'Confirm';
   notice=parts([q.title,q.detail,q.line]);
   panel='<div class="aim'+(q.lethal?' fatal':q.warning?' warning':'')+'">'+
@@ -220,7 +223,7 @@ export function orders(vm,board,rules){
   panel='<div class="advice"><button data-do="list">'+glyph(mode)+'Targets</button><span>'+esc(notice)+
    '</span><button data-do="cancel" aria-label="Cancel order">'+glyph('close')+'</button></div>';
  }else if(mode==='arts'||mode==='bag'){
-  panel=palette(vm,items,u);
+  panel=palette(vm,items,u,board);
   notice=mode==='arts'?'Choose an Art':'Choose a supply';
  }else{
   const label=selected?.group==='art'||selected?.group==='bag'?selected.label:'';

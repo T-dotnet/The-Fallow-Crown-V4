@@ -4,6 +4,7 @@ import {route as editionURL} from '../../v3/routes.mjs';
 import {chapters} from '../../shrine/chronicle.mjs';
 import {winterRoute,contracts} from '../../shrine/winter-story.mjs';
 import {normalizeCompany,initialParty,parse,prefix,validOrders} from '../acts/profile.mjs';
+import {battleWeather} from '../../v3/weather.mjs';
 import {writeCampaign} from '../acts/progress.mjs';
 const story=[...chapters,...winterRoute],all=[...story,...contracts];
 const ids=new Set(all.map(c=>c.id));
@@ -20,7 +21,7 @@ export function snapshot(store){
   if(!validOrders(list))continue;
   data[key]=list;
   const original=parse(get(formation));
-  if(object(original))data[formation]=normalizeCompany(original,original.cleared||data.victories);
+  if(object(original))data[formation]=battleWeather(normalizeCompany(original,original.cleared||data.victories),original);
  }
  const last=get('last');
  if(ids.has(last))data.last=last;
@@ -79,7 +80,7 @@ export function replaceCampaign(data,store){
     updates['orders.'+id]=JSON.stringify(data['orders.'+id]);
     if(f!=null){
      if(!object(f))return false;
-     updates[key]=JSON.stringify(normalizeCompany(f,f.cleared||data.victories));
+     updates[key]=JSON.stringify(battleWeather(normalizeCompany(f,f.cleared||data.victories),f));
     }
    }
   }

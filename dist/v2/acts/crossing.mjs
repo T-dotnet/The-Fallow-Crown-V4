@@ -3,7 +3,7 @@
 // animation events and undo rules are shared across every crossing.
 import {danger as enemyDanger} from '../rules.mjs';
 import {book,deploy} from './kit.mjs';
-import {arts,autoTarget,counter,emit,gain,hurt,immune,movement,reason,renew,restore,venom} from './arts.mjs';
+import {arts,autoTarget,counter,emit,gain,hurt,immune,movement,renew,restore,skipWeather,venom,weatherReport} from './arts.mjs';
 
 export function crossingRules(board,mission){
 const {cell,cells,dist,aim,goal,spawn,bridges,causeway}=board;
@@ -43,6 +43,7 @@ function start(profile){
   units:[...units,
    enemy('mire','Fen Warden',28,2,3,10),enemy('extra','Ridge Sentry',15,0,7,6),
    enemy('thorn','Thornback',24,3,3,9)]};
+ player.register(s,profile);
  mission?.init(s);
  plan(s);
  return s;
@@ -88,7 +89,7 @@ function circuit(s,id){
 const player=arts(board,{wet,conducts,circuit,foes:enemies,interrupt:silence,ignite,freeze});
 const deck=u=>[...book(u),...special];
 function disabled(s,u,o){
- const why=reason(s,u,o);
+ const why=player.blocked(s,u,o);
  if(why)return why;
  if(o.id==='beacon'&&!(mission?mission.canSignal(s,u):u.at===goal))return mission?objective(s):'Stand on K6 to light the beacon.';
  if(o.id==='channel'&&(s.channelled||u.at!==rune))return s.channelled?'The rune is spent.':'Stand on '+rune+' to read the rune.';
@@ -197,6 +198,7 @@ function plan(s){
   else tell('cleave','Warden’s reach',to,tiles,f.power,
    'Wades two steps and thrusts along the marked lane. Guard beside him to parry.',!!route.length);
  }
+ player.forecast(s);
 }
 
 function step(events,u,road,forced=false){
@@ -284,7 +286,7 @@ function order(s,events,u,o,to){
 }
 
 function resolve(s,events,i){
- if(!i)return;
+ if(!i||skipWeather(s,events,i))return;
  shorten(s,events,[i]);
  const f=unit(s,i.actor);
  if(!f.hp||i.interrupted)return;
@@ -299,7 +301,10 @@ function resolve(s,events,i){
    path.push(p);
   }
   step(events,f,path);
-  if(f.trail)mission.freeze(s,path.filter(id=>wet(s,id)));
+  if(f.trail){
+   player.track(s);
+   mission.freeze(s,path.filter(id=>wet(s,id)));
+  }
  }
  if(f.at!==i.to)f.face=aim(f.at,i.to);
  const target=heroesUp(s).find(u=>u.at===i.to);
@@ -308,7 +313,7 @@ function resolve(s,events,i){
  for(const u of heroesUp(s))if(i.tiles.includes(u.at)){
   const dodge=ranged&&!!(s.steam[u.at]||cell(u.at).kind==='shelter');
   const h=hurt(s,e,u,i.power+(f.effect==='sleet'&&s.ice[u.at]?3:0),{dodge,ranged});
-  const poison=f.effect==='venom'||!f.effect&&i.kind==='volley';
+  const poison=f.effect==='venom'||!f.effect&&i.kind==='volley'&&!i.damp;
   if(h.damage&&!u.guard&&!(poison&&immune(u))){
    if(mission)mission.onHit(s,e,f,u,{restore,shift:to=>step(events,u,[u.at,to],true)});
    if(poison){
@@ -320,6 +325,7 @@ function resolve(s,events,i){
  }
  if(i.kind==='fire')ignite(s,events,e);
  if(mission)mission.onAttack(s,e,f,wet);
+ player.track(s);
  for(const u of parries){
   if(!f.hp)break;
   counter(s,events,u,f);
@@ -338,6 +344,7 @@ function finish(s,events){
 }
 const tideNames=['Low water','Water rising','High water'];
 function advance(s,events,skipAttacks=false){
+ player.track(s);
  if(!skipAttacks)for(const i of s.intents){
   resolve(s,events,i);
   if(finish(s,events))return;
@@ -384,7 +391,7 @@ function summary(before,s,events,id){
    const hp=unit(s,u.id).hp;
    return hp===u.hp?[]:[u.name+(hp>u.hp?' +'+(hp-u.hp):hp?' −'+(u.hp-hp):' falls')];
   });
-  return (changes.join(' · ')||'Party safe')+' · '+(events.find(e=>e.kind==='tide')?.text||tideNames[s.tide]);
+  return [changes.join(' · ')||'Party safe',...weatherReport(events),events.find(e=>e.kind==='tide')?.text||tideNames[s.tide]].join(' · ');
  }
  const action=id==='lunge'?events.find(e=>e.kind==='strike'):events[0],parts=[action.text],to=action.to;
  if(movement(id)){

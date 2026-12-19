@@ -1,3 +1,4 @@
+@import url('./command/weather.css');
 /* The title keeps the original painted panel. Four enamel corner fittings
    and a small edition mark frame it without shifting any of the controls. */
 html[data-campaign=true] {--crown-gold:#f6cb78;--crown-ink:#081824;--crown-red:#86251b;--crown-verdigris:#80e5cd}

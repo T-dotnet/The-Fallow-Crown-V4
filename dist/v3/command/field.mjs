@@ -2,6 +2,7 @@
 // This module only paints those values. No turns, inventory, or storage here.
 import {enamel,corner,crownFrame,nimbus} from './enamel.mjs';
 import {icon} from '../../shrine/icons.mjs';
+import {condition,conditionSeal,skyDial} from './weather.mjs';
 
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const parts=(...values)=>values.filter(Boolean).join(' · ');
@@ -10,7 +11,7 @@ const health=u=>'style="--v3-hp:'+Math.min(100,Math.max(0,100*u.hp/(u.max||1)))+
 const keys={move:'M',strike:'X',arts:'C',bag:'V',guard:'G'};
 const number=i=>i===0?'Now':i===1?'Next':String(i+1);
 
-export function turnStrip(s,picture,choose){
+export function turnStrip(s,picture,choose,board,wet){
  const party=!s.timeline||s.turnOrder==='party';
  const live=u=>u?.hp>0&&!u.safe;
  const ordered=s.timeline?.map(id=>s.units.find(u=>u.id===id)).filter(live);
@@ -21,19 +22,20 @@ export function turnStrip(s,picture,choose){
   const action=party&&hero?choose?.(u)||'details':'details';
   const ordinal=party?(active?'Now':!u.hp?'Fallen':!hero?'':u.maxAP?u.ap+' AP':u.acted&&u.moved?'Done':u.name.split(' ')[0]):number(i);
   const intent=s.intents?.find(a=>a.actor===u.id);
-  const condition=u.hp?(u.maxAP?u.ap+' AP':[!u.moved&&'Move',!u.acted&&'Action'].filter(Boolean).join(' + ')):'Fallen';
+  const status=board?condition(s,board,u,wet):'';
+  const allowance=u.hp?(u.maxAP?u.ap+' AP':[!u.moved&&'Move',!u.acted&&'Action'].filter(Boolean).join(' + ')):'Fallen';
   const title=(action==='select'?'Choose ':'Inspect ')+parts(!party&&(i>1?'Turn '+(i+1):ordinal),u.name,u.at,
-   u.hp+' / '+u.max+' HP',hero&&condition,intent?.interrupted?'Interrupted':intent?.label||intent?.name,
+   u.hp+' / '+u.max+' HP',hero&&allowance,status,intent?.interrupted?'Interrupted':intent?.label||intent?.name,
    action==='select'&&s.undo&&'Closes Undo');
   return '<li><button type="button" class="v3-seat" data-side="'+u.side+'" data-do="'+action+'" data-key="'+esc(u.id)+'"'+
    (active?' aria-current="step"':'')+(party&&hero?' aria-keyshortcuts="'+(i+1)+'"':'')+
    (u.hp?'':' data-fallen')+tip(title)+'><span class="v3-face">'+picture(u)+'</span>'+crownFrame+
-   '<i class="v3-thread" '+health(u)+'></i>'+(ordinal?'<small>'+esc(ordinal)+'</small>':'')+'</button></li>';
+   conditionSeal(status)+'<i class="v3-thread" '+health(u)+'></i>'+(ordinal?'<small>'+esc(ordinal)+'</small>':'')+'</button></li>';
  }).join('');
  return '<ol class="v3-turns" aria-label="'+(party?'Company and enemies':'Turn order this round')+'">'+buttons+'</ol>';
 }
 
-export function header({s,act,title,objective,level,links,picture,choose,jp,weak,threats,standalone}){
+export function header({s,act,title,objective,level,links,picture,choose,jp,weak,threats,standalone,board,wet,forecastOpen}){
  function nav(id,label,content,cls){
   const href=links?.[id];
   const control=href?'a href="'+esc(href)+'"':'button type="button" data-do="'+id+'"';
@@ -50,7 +52,7 @@ export function header({s,act,title,objective,level,links,picture,choose,jp,weak
   (mode?' aria-pressed="'+threats+'"':'')+tip(parts(round,level,mode?'Toggle threats':'Enemy plans and forecast'))+'>'+
   (weak?'<i style="--v3-stone:'+esc(weak)+'"></i>':enamel('tide'))+
   '<span><strong>'+esc(round)+'</strong><small>'+esc(level)+'</small></span></button>';
- return '<section class="v3-placehead">'+map+'</section>'+turnStrip(s,picture,choose)+
+ return '<section class="v3-placehead">'+map+'</section>'+turnStrip(s,picture,choose,board,wet)+skyDial(s,board,mode,forecastOpen)+
   '<section class="v3-watch">'+travel+weather+'<button type="button" data-do="menu" class="v3-menu"'+tip('Battle menu')+'>'+enamel('menu')+'</button></section>';
 }
 

@@ -1,4 +1,5 @@
 import {byId,chapters} from './story.mjs';
+import {battleWeather} from '../v3/weather.mjs';
 import {wins,journey,release,keyFor,validOrder,validOrders} from './progress.mjs';
 import {normalize} from './gems-core.mjs';
 import {previous,relics} from './honours.mjs';
@@ -40,7 +41,7 @@ export function formation(profile,id,edition){
  // A recorded formation freezes its own initiative rules. Untagged orders
  // in a legacy V1 save still replay against their original alternating queue.
  if(String(edition)==='1'||(edition==null&&profile.turnOrder==='party'))p.turnOrder='party';
- return {...p,pursuit:{...traces,broken}};
+ return battleWeather({...p,pursuit:{...traces,broken}},edition==null?profile:undefined);
 }
 export function award(profile,s){
  if(s.result!=='win'||!valid(s.id))return profile;
@@ -67,7 +68,7 @@ function normalizeBook(data,v){
 }
 export function restore(record,rules){
  if(!record)return null;
- let s=rules.start(record.formation);
+ let s=rules.start(battleWeather(record.formation,record.formation));
  for(const [order,to] of record.orders){
   const a=rules.apply(s,order,to);
   if(!a.ok||a.state.result)return null;

@@ -4,6 +4,7 @@ import {commandButton,commandMetal,endButton,invokeCommand,locket} from './comma
 import {phoneCommands} from './phone-command.mjs';
 import {route as destination,campaign3} from '../v3/routes.mjs';
 import {header,commandRow,focusAfterDraw} from '../v3/command/field.mjs';
+import {artCopy,condition,skyReport,targetState} from '../v3/command/weather.mjs';
 import {iconEdition,campaign,journey,board,chapter,mapId,rules,cell,bells,options,danger,hint,objective,targets,glassfen,focusHeight,titleOfBattle} from './edition.mjs';
 import {icon} from '../shrine/icons.mjs';
 import {afterOrder,describe,forecast,terrain,orderState,waterLevel} from './tactics.mjs';
@@ -18,6 +19,7 @@ const btn=(id,label,pic=id)=>'<button class="mini" data-do="'+id+'" title="'+lab
 const row=(id,label,pic=id,tail='')=>'<button class="row" data-do="'+id+'">'+sigil(pic)+label+(tail?'<span>'+tail+'</span>':'')+'</button>';
 const tide=waterLevel;
 const name=(s,id)=>s.units.find(a=>a.id===id);
+const exposure=(s,u)=>condition(s,board,u,rules.wet);
 const menuLink='<a class="atlas-link" href="'+destination('/v2/menu/')+'">'+icon('quill')+'Main menu'+icon('right')+'</a>';
 const diaryLink='<a class="atlas-link" href="'+destination('/v2/diary/')+'">'+icon('quill')+'Adventure Diary'+icon('right')+'</a>';
 const atlas=()=>'<a class="atlas-link" href="'+destination('/v2/acts/'+(journey?'#'+mapId:''))+'">'+icon('quill')+'Chapter select'+icon('right')+'</a>';
@@ -164,9 +166,10 @@ function picture(unit){
 }
 function folio(s,u){
  const info=dossier(s,u);
+ const climate=exposure(s,u);
  const tabs=s.units.map(unit=>'<button type="button" data-do="details" data-key="'+unit.id+'" title="'+unit.name+' · '+unit.at+'" aria-label="View details for '+unit.name+'" aria-pressed="'+(unit===u)+'" class="'+unit.side+(unit.hp?'':' fallen')+'">'+picture(unit)+'</button>').join('');
  const identity='<header class="identity '+u.side+'"><div class="likeness">'+picture(u)+'</div><div>'+
-  '<span class="rank">'+info.subtitle+'</span><strong>'+info.title+'</strong><div class="vital">'+icon('health')+u.hp+' / '+u.max+' HP</div>'+
+  '<span class="rank">'+info.subtitle+'</span><strong>'+info.title+'</strong><div class="vital">'+icon('health')+u.hp+' / '+u.max+' HP'+(climate?' · '+climate:'')+'</div>'+
   '<div class="pool" '+hp(u)+'></div></div></header>';
  const tables=info.sections.map(section=>'<section><h3>'+section.title+'</h3><dl>'+section.rows.filter(r=>r.label!=='Health').map(({label,value})=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('')+'</dl></section>').join('');
  const locate=u.hp?'<button data-do="'+(u.id===s.active&&!s.timeline?'reselect':'locate')+'" data-key="'+u.id+'">'+sigil('focus')+'Find '+u.name+'</button>':'';
@@ -196,7 +199,8 @@ export function createHud(send){
  function read(vm,s){
   if(!readout||seenCursor===vm.cursor)return;
   seenCursor=vm.cursor;
-  const report=describe(s,vm.cursor);
+  const unit=s.units.find(u=>u.hp&&u.at===vm.cursor);
+  const report=[describe(s,vm.cursor),exposure(s,unit)].filter(Boolean).join(' · ');
   readout.textContent=report;
   readout.hidden=!report;
  }
@@ -232,7 +236,8 @@ export function createHud(send){
    const m=mark(u.id,'marker'+(enemy(u)?'':' friend')+(chosen?' chosen':'')+(cut?' interrupted':''));
    m.dataset.do='tile';m.dataset.key=u.at;
    m.classList.toggle('in-range',enemy(u)&&(legal.includes(u.at)||strikes.includes(u.at)));
-   const text=u.name+', '+u.hp+' of '+u.max+' HP. '+u.at+(cut?', interrupted':'');
+   const state=exposure(s,u);
+   const text=u.name+', '+u.hp+' of '+u.max+' HP. '+u.at+(cut?', interrupted':'')+(state?', '+state:'');
    if(text!==m.title){
     m.title=text;m.setAttribute('aria-label',text);
     m.innerHTML='<span>'+(cut?'Quiet':u.hp)+'</span><b class="line" '+hp(u)+'></b><i></i>';
@@ -316,7 +321,7 @@ export function createHud(send){
     portrait+arch+'<b '+hp(u)+'></b></button>';
   }).join(''):'';
   const rail=watch?'<div class="watch">'+divider+watch+'</div>':'';
-  top.innerHTML=third?header({s,title:titleOfBattle,act:chapter?.act===2?'II':'I',objective:objective(s),level:tide[s.tide],
+  top.innerHTML=third?header({s,board,wet:rules.wet,title:titleOfBattle,act:chapter?.act===2?'II':'I',objective:objective(s),level:tide[s.tide],
    links:journey?{atlas:field.mapHref(mapId),village:route.town,jobs:route.jobs}:{atlas:destination('/v2/acts/')},
    standalone:!journey,picture,choose:u=>u.hp&&!(u.acted&&u.moved)?'select':'details',jp:journey&&field.battleCredit(vm)}):
    '<div class="heading">'+standard+'<div class="oath">'+
@@ -342,16 +347,18 @@ export function createHud(send){
   let pre='',message=vm.message||hint(s);
   if(vm.pending){
    const q=afterOrder(s,mode,target);
+   const state=targetState(s,board,target,rules.wet,q.title+' '+q.copy);
+   if(state)q.title+=' · '+state;
    const confirm=mode==='end'?(q.lethal?'End anyway':'End turn'):choice?.label?.length>12?'Confirm':choice?.label||'Confirm';
    const next=turns?field.handoff(s,q):'';
    pre='<div class="aim'+(q.lethal?' lethal':q.warning?' risky':'')+'">'+btn('cancel','Cancel order (Esc)','close')+
     '<span class="outlook"><b>'+q.title+'</b>'+q.copy+(next?'<small>'+next+'</small>':'')+'</span><button title="Confirm order (Enter)" class="confirm" data-do="confirm">'+confirm+'</button></div>';
    message=q.title+'. '+q.copy+' '+next;
   }else if(s.bag&&(mode==='arts'||mode==='bag')){
-   pre=field.orders(vm,items,sigil);
+   pre=field.orders(vm,items,sigil,board);
    message=mode==='bag'?'Bag. One item per round.':'Arts. Choose a command.';
   }else if(mode==='arts'){
-   pre='<div class="arts">'+arts.map(o=>'<button data-do="'+o.id+'" aria-disabled="'+!o.enabled+'">'+sigil(o.id)+'<span><strong>'+o.label+' <small>'+o.cost+' ◆</small></strong>'+(o.reason||o.description)+'</span></button>').join('')+'</div>';
+   pre='<div class="arts">'+arts.map(o=>'<button data-do="'+o.id+'" aria-disabled="'+!o.enabled+'">'+sigil(o.id)+'<span><strong>'+o.label+' <small>'+o.cost+' ◆</small></strong>'+artCopy(s,board,o)+'</span></button>').join('')+'</div>';
   }else if(!s.result){
    const orders=s.units.filter(u=>u.hp&&u.side==='hero'&&(!u.moved||!u.acted));
    const other=orders.some(u=>u.id!==s.active);
@@ -382,7 +389,8 @@ export function createHud(send){
     const warnings=danger(s),posts=crossings(s);
     body='<p>'+action.description+' Red tiles are threatened.</p><div class="tile-list">'+targets(s,vm.mode).map(id=>{
      const point=posts.find(o=>o.at===id);
-     const subject=point?.title||s.units.find(u=>u.hp&&u.at===id)?.name||terrain(s,id);
+     const occupant=s.units.find(u=>u.hp&&u.at===id);
+     const subject=point?.title||occupant&&[occupant.name,exposure(s,occupant)].filter(Boolean).join(' · ')||terrain(s,id);
      const title=id+' · '+subject+(warnings[id]?' · Threatened':'');
      return '<button class="'+(warnings[id]?'danger':'')+'" data-do="tile" data-key="'+id+'" title="'+title+'" aria-label="'+title+'">'+
       (point?sigil(point.id):'')+id+'</button>';
@@ -390,8 +398,9 @@ export function createHud(send){
    }
   }else if(key==='forecast'){
    const outcome=forecast(s);
-   title='Enemy plans';
-   body='<div class="forecast-head"><strong>'+(s.timeline?'If everyone ends now':'If you end now')+'</strong><span>Round '+s.round+' · '+tide[s.tide]+'</span></div>'+
+   const sky=skyReport(s,board);
+   title=sky?'Round forecast':'Enemy plans';
+   body=sky+'<div class="forecast-head"><strong>'+(s.timeline?'If everyone ends now':'If you end now')+'</strong><span>Round '+s.round+' · '+tide[s.tide]+'</span></div>'+
     '<div class="prophecy">'+outcome.reports.map(r=>'<div class="'+(r.falls?'fatal':r.loss?'cost':'')+'"><img alt="" src="'+portrait(r.id)+'"><span><b>'+r.name+' · '+r.at+'</b><br>'+r.from+' → '+r.to+' HP</span><strong>'+(r.falls?'Falls':r.loss?'−'+r.loss+' HP':'Safe')+'</strong></div>').join('')+'</div>';
    const first=s.timeline?.find(id=>name(s,id)?.side==='enemy');
    for(const i of intents){

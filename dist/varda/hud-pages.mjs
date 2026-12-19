@@ -2,6 +2,7 @@
 // projected round never selects a hero, spends AP or replaces an undo.
 import {esc,frieze,glyph,life,portrait} from './hud-art.mjs';
 import {allowance,choice,clock,cost,find,forecast,hasHide,hero,isSummon,parts,present,surface} from './hud-orders.mjs';
+import {condition,skyReport} from '../v3/command/weather.mjs';
 import {job,item,skill,candidates,rank,calls} from './gear.mjs';
 import {labels} from './workshop.mjs';
 import {fieldArt,spoils} from './plunder.mjs';
@@ -100,7 +101,7 @@ function details(s,u,board,rules,short){
  const end=live&&rules.preview(s,'round');
  const after=end?.ok&&find(end.state,u.id);
  const soon=after&&(after.safe?'Safe':after.hp?parts([after.hp+' HP',after.at!==u.at&&after.at]):'Falls');
- const status=parts([allowance(s,u),u.guard&&'Guarding',u.ward&&'Ward',u.light&&'Lantern',u.poison&&'Poisoned']);
+ const status=parts([allowance(s,u),condition(s,board,u,rules.wet),u.guard&&'Guarding',u.ward&&'Ward',u.light&&'Lantern',u.poison&&'Poisoned']);
  const threats=live&&allied(u)?rules.danger(s)[u.at]||[]:[];
  const danger=threats.map(z=>z.label).join(', ');
  const turn=s.timeline?.indexOf(u.id);
@@ -137,7 +138,7 @@ function targets(vm,board,rules){
  const legal=action?.enabled?rules.targets(s,mode):[];
  if(!legal.length){
   return ['Orders · '+find(s,s.active).name,'<p>Choose an available order to see its targets.</p><div class="list-orders">'+
-   items.filter(o=>o.enabled).map(o=>choice(o,s)).join('')+'</div>'];
+   items.filter(o=>o.enabled).map(o=>choice(o,s,board)).join('')+'</div>'];
  }
  if(mode==='hour'||fieldArt(mode)){
   return [action.label,'<p>'+esc(action.description)+'</p><div class="squares echoes">'+legal.map(id=>{
@@ -151,7 +152,7 @@ function targets(vm,board,rules){
  return [action.label+' · '+find(s,s.active).name,'<p>'+esc(action.description)+' Red marks warn of danger.</p><div class="squares">'+
   legal.map(id=>{
    const occupant=s.units.find(u=>present(u)&&u.at===id);
-   const what=occupant?.name||surface(s,id,board,rules);
+   const what=occupant?parts([occupant.name,condition(s,board,occupant,rules.wet)]):surface(s,id,board,rules);
    const risk=risks[id]?.map(i=>tactic(s,i,board)?.tip||i.label).join(', ');
    const label=parts([id,what,objective.includes(id)&&'Objective',risk]);
    return '<button class="'+(risk?'risk':'')+'" data-do="tile" data-key="'+id+'" title="'+esc(label)+'" aria-label="'+esc(label)+'">'+
@@ -271,7 +272,7 @@ export function page(key,vm,ctx,board,rules,who,short=false){
  const s=vm.state,u=find(s,who)||find(s,s.active)||s.units[0];
  const views={
   menu:()=>[ctx.chapter.title,menu(vm,ctx)],list:()=>targets(vm,board,rules),
-  forecast:()=>['Round forecast',plans(s,rules,board)],details:()=>['Unit details',details(s,u,board,rules,short)],
+  forecast:()=>['Round forecast',skyReport(s,board)+plans(s,rules,board)],details:()=>['Unit details',details(s,u,board,rules,short)],
   conclusion:()=>conclusion(vm,ctx),guide:()=>['How to play',guide(s,ctx,rules)],controls:()=>['Controls',controls()],
   'restart-check':()=>['Restart battle?','<p>Start again with your current party and equipment. This clears your orders, unbanked JP and battle loot. Spent items stay spent.</p>'+row('restart','Restart','replay')+row('close','Keep playing','left')]
  };

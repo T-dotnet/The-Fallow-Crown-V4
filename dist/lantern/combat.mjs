@@ -6,6 +6,8 @@ import {threats} from './intents.mjs';
 import {byId,limits} from './story.mjs';
 import * as errand from './village-tactics.mjs';
 import {fireproof,reduction,techniques,network} from './callings.mjs';
+import {registerWeather,trackWet,soaked} from '../v3/weather.mjs';
+import {weatherArts} from './weather-arts.mjs';
 
 const snap=structuredClone;
 const unique=list=>[...new Set(list)];
@@ -21,12 +23,18 @@ const strength=(order,base,q,u)=>order==='hammer'&&u.at!==q?5:base;
 export function rules(b){
  const id=b.id,bird=id==='firebird',late=final(id);
  const enemies=b.boss?[...arms,'boss']:['mire','extra','thorn'];
- const step=ways(b),hazard=threats(b,step);
- const school=techniques(b,step,{hit,heal,brand});
+ const wet=(s,q)=>b.cell(q)?.kind==='water'&&!s.ice[q];
+ const sky=weatherArts(b,wet);
+ const step=ways(b,sky.blocked),hazard=threats(b,step);
+ const school=techniques(b,step,{hit,heal,brand,soaked:(s,u)=>soaked(s,b,u,wet)});
  function thaw(s){
   if(id!=='rimeway')return;
   s.frozen=b.crossings.flatMap((row,i)=>s.round%2===i||s.bells.includes(b.sluices[i])?row:[]);
   s.broken=b.causeway.filter(q=>!s.frozen.includes(q));
+ }
+ function conditions(s){
+  trackWet(s,b,wet);
+  if(sky.raining(s))s.fire={};
  }
  function schedule(s){
   const heroes=heroSlots(s),alive=key=>unit(s,key).hp>0;
@@ -40,11 +48,12 @@ export function rules(b){
  }
  function start(profile={}){
   const s=honours(encounter(b,profile),profile);
+  registerWeather(s,b,profile);
   // The deployment, not the current menu, determines how its orders replay.
   // Untagged journals in either edition predate free party order.
   if(freeOrder(profile))s.turnOrder='party';
   if(unit(s,'mara').uses?.vesna&&!s.calls.includes('vesna'))s.calls.unshift('vesna');
-  thaw(s);schedule(s);return s;
+  conditions(s);thaw(s);schedule(s);return s;
  }
  function targets(s,order){
   return order==='select'?ready(s).map(u=>u.at):step.targets(s,order);
@@ -56,10 +65,10 @@ export function rules(b){
  }
  // Every number in a target card comes from the same calculation as the hit.
  const melee=(v,u)=>['Hammer','Gore','Bite','Hook','Bastion','Winch','Reaper','Judgment','The Crown'].includes(v.technique)&&step.near(v.at,u.at);
- function amount(s,u,base,element,source={}){
+ function amount(s,u,base,element,source={},bonus=0){
   if(!u?.hp)return 0;
-  let n=damage(base,element,source,u);
-  if(!n||u.ward)return 0;
+  let n=damage(base,element,source,u)+bonus;
+  if(n<=0||u.ward)return 0;
   if(u.loadout&&source.side==='enemy')n=Math.max(0,n-reduction(s,u,!melee(source,u)));
   if(u.guard)n=Math.ceil(n*.38);
   if(u.side==='hero'){
@@ -68,11 +77,15 @@ export function rules(b){
   }
   return clamp(n,0,u.hp-floor(s,u));
  }
- function hit(s,u,base,element,source){
-  const n=amount(s,u,base,element,source);
+ function hit(s,u,base,element,source,order){
+  const effect=sky.adjust(s,order,u,element,source);
+  if(effect)element=effect.element;
+  const n=amount(s,u,base,element,source,effect?.bonus);
   const h={id:u.id,at:u.at,to:u.at,hp:u.hp-n,damage:n,guarded:!!(u.ward||u.guard),dead:u.hp<=n,element:attackElement(element,source)};
   u.ward=false;u.hp=h.hp;
+  sky.resolve(s,u,h,effect);
   if(!u.hp){
+   if(u.frozen)u.frozen=false;
    s.intents=s.intents.filter(x=>x.actor!==u.id);
    s.timeline=s.timeline.filter(key=>key!==u.id);
   }
@@ -83,6 +96,7 @@ export function rules(b){
   return {id:u.id,at:u.at,to:u.at,hp:u.hp,damage:-amount,dead:false};
  }
  function brand(s,tiles){
+  if(sky.raining(s))return;
   for(const q of tiles){
    if(s.ice[q]||b.cell(q).kind==='water'||b.crossings?.flat().includes(q)){
     delete s.ice[q];s.steam[q]=2;
@@ -206,14 +220,18 @@ export function rules(b){
   }else if(order==='oath'){
    standing(s,q).ward=true;
   }else{
+   // Judge every splash target on the ground it occupied before this cast.
+   if(!call)for(const u of step.foes(s))if(tiles.includes(u.at))hits.push(hit(s,u,strength(order,base,q,u),element,a,order));
    if(order==='ember')brand(s,tiles);
    if(order==='frost')for(const tile of tiles){
     if(s.fire[tile]){delete s.fire[tile];s.steam[tile]=2}
     s.ice[tile]=2;
    }
-   if(!call)for(const u of step.foes(s))if(tiles.includes(u.at))hits.push(hit(s,u,strength(order,base,q,u),element,a));
    if(order==='storm'&&tiles.includes(a.at))hits.push(hit(s,a,5,'physical'));
-   if(interrupts(order)&&!b.boss)s.intents=s.intents.filter(x=>!hits.some(h=>h.id===x.actor));
+   if(interrupts(order)&&!b.boss){
+    if(sky.applies(s,order))for(const h of hits)if(s.intents.some(x=>x.actor===h.id))h.interrupted=true;
+    s.intents=s.intents.filter(x=>!hits.some(h=>h.id===x.actor));
+   }
    if(order==='summon'){
     const fallen=s.units.find(u=>u.side==='hero'&&!u.hp);
     if(fallen){
@@ -232,6 +250,14 @@ export function rules(b){
   if(q!==a.at)a.face=b.aim(a.at,q);
   const stopped=order==='veyrahour'?step.foes(s).map(u=>u.id):[];
   emit({stopped,kind:call?'summon':order,actor:a.id,order,from:a.at,to:q,hits,tiles,element:attackElement(element,a),text:label});
+ }
+ function cast(s,a,option,to,emit){
+  const id=option.id;
+  const action=a.loadout&&id!=='tonic'&&!s.calls.includes(id)?school.cast:art;
+  action(s,a,option,to,e=>{
+   if(sky.applies(s,id))sky.describe(e);
+   emit(e);
+  });
  }
 
  function enemy(s,x,emit){
@@ -286,8 +312,10 @@ export function rules(b){
  function newRound(s,emit){
   const env=s.intents.find(x=>x.actor==='field');
   if(env){enemy(s,env,emit);settle(s,emit);if(s.result)return}
+  trackWet(s,b,wet);
   age(s.fire);age(s.ice);age(s.steam);
   s.round++;s.tide=id==='seedvault'||id==='mooring'?Math.min(2,Math.floor(s.round/2)):(s.round-1)%3;
+  conditions(s);
   if(lost(s)||b.contract&&errand.loss(b,s)){settle(s,emit);return}
   if(bird)for(const key of nests){
    const u=unit(s,key);
@@ -317,7 +345,7 @@ export function rules(b){
  }
  function finishTurn(s,a,emit){
   a.ap=0;a.acted=true;s.undo=null;
-  if(a.hp&&s.fire[a.at]&&!fireproof(a)){
+  if(a.hp&&s.fire[a.at]&&!fireproof(a)&&!sky.raining(s)){
    const h=hit(s,a,4,'fire');
    emit({kind:'burn',actor:a.id,from:a.at,to:a.at,tiles:[a.at],hits:[h],text:'Burn · −'+h.damage});
    settle(s,emit);if(s.result)return;
@@ -341,7 +369,10 @@ export function rules(b){
    }
    const x=s.intents.find(x=>x.actor===key);
    s.intents=s.intents.filter(y=>y.actor!==key);
-   if(x)enemy(s,x,emit);
+   if(u.frozen){
+    u.frozen=false;
+    emit({kind:'interrupt',order:'freeze',actor:key,from:u.at,to:u.at,tiles:[u.at],text:u.name+' · Frozen · turn skipped'});
+   }else if(x)enemy(s,x,emit);
    s.timeline=s.timeline.filter(k=>k!==key);
    settle(s,emit);
   }
@@ -356,7 +387,7 @@ export function rules(b){
   const price=x.cost+' AP',at=b.cell(q);
   if(order==='move'||order==='jump'){
    const risks=s.intents.filter(o=>o.tiles.includes(q)).map(o=>o.name);
-   const burn=s.fire[q]&&!fireproof(a);
+   const burn=s.fire[q]&&!fireproof(a)&&!sky.raining(s);
    if(id==='rimeway'&&s.frozen.includes(q)&&!s.bells.includes(b.sluices[b.crossings.findIndex(row=>row.includes(q))]))risks.push('Thaws next round');
    const label=step.stations(s).find(c=>step.near(q,c));
    const desc=risks.length||burn?[...risks,...(burn?['Burn']:[])].join(' · '):label?step.verb(s,label)+' within reach':at.name;
@@ -366,6 +397,12 @@ export function rules(b){
   if(order==='end')return blank(freeOrder(s)?'End the party’s round. All remaining AP expire and enemies act.':'Pass to the next fighter. Unspent AP will expire.');
   if(order==='undo')return blank('Return to '+q+' · Recover 1 AP');
   if(order==='use')return {text:x.label+' · '+at.name+' · '+price,tiles:[q]};
+  if(sky.applies(s,order)){
+   const copy=snap(s);
+   let event;
+   cast(copy,unit(copy,a.id),x,q,e=>{event=e});
+   return sky.preview(s,x,q,event);
+  }
   const {tiles,base,element,call}=pattern(s,a,order,q);
   if(call&&base&&a.loadout){
    // A single echo can have different power at every distance. Include
@@ -417,7 +454,10 @@ export function rules(b){
   const x=step.menu(original).find(o=>o.id===order);
   if(!x?.enabled)return fail(x?.reason||'Unknown order');
   const s=snap(original),a=unit(s,s.active),events=[];
-  const emit=e=>events.push({order:e.kind,hits:[],tiles:[],...e,frame:snap(s)});
+  const emit=e=>{
+   if((e.kind==='move'&&e.order!=='undo')||e.hits?.some(h=>h.at!==h.to)||e.order==='summon')trackWet(s,b,wet);
+   events.push({order:e.kind,hits:[],tiles:[],...e,frame:snap(s)});
+  };
   if(!to)to=order==='tonic'&&x.tiles.includes(a.at)?a.at:x.tiles.length===1?x.tiles[0]:undefined;
   if(!x.tiles.includes(to))return fail('Choose a valid tile');
   const from=a.at;
@@ -426,6 +466,7 @@ export function rules(b){
   if(order==='move'||order==='jump'){
    const path=order==='jump'?[to]:step.path(original,to);
    s.undo={id:a.id,at:a.at,face:a.face,focus:a.focus,path};
+   if(a.wetUntil!=null)s.undo.wetUntil=a.wetUntil;
    if(order==='jump')s.undo.jump=true;
    if(b.cell(to).kind==='rune')a.focus=Math.min(a.maxFocus,a.focus+1);
    a.moved=true;a.face=b.aim(path.at(-2)||a.at,to);a.at=to;
@@ -433,17 +474,17 @@ export function rules(b){
   }else if(order==='undo'){
    const prev=s.undo,path=[prev.at,...prev.path.slice(0,-1)].reverse();
    Object.assign(a,{at:prev.at,moved:false,face:prev.face,focus:prev.focus,ap:a.ap+1});s.undo=null;
+   if(prev.wetUntil!=null)a.wetUntil=prev.wetUntil;
+   else delete a.wetUntil;
    emit({kind:'move',order,actor:a.id,from,to,path:[from,...path],tiles:path,text:'Move undone'});
   }else if(order==='guard'||order==='end'){
    if(order==='guard'){a.guard=true;a.focus=Math.min(a.maxFocus,a.focus+1)}
    emit({kind:order,actor:a.id,from,to,text:order==='guard'?a.name+' braces':freeOrder(s)?'End round':'End turn'});
   }else if(order==='use')interact(s,a,to,emit);
-  else if(a.loadout&&order!=='tonic'&&!s.calls.includes(order))school.cast(s,a,x,to,emit);
-  else art(s,a,x,to,emit);
+  else cast(s,a,x,to,emit);
   settle(s,emit);
   if(!s.result&&(!a.hp||a.ap<=0||order==='end'))advance(s,emit,order==='end'&&freeOrder(s));
   return {ok:true,state:s,events,summary:events.map(e=>e.text).join(' · ')};
  }
- const wet=(s,q)=>b.cell(q)?.kind==='water'&&!s.ice[q];
  return {start,apply,preview,wet,...step,...hazard,targets,board:b};
 }

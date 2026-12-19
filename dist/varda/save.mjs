@@ -1,4 +1,5 @@
 import {route as editionURL} from '../v3/routes.mjs';
+import {battleWeather} from '../v3/weather.mjs';
 // One record per edition keeps the town, campaign and unfinished battles
 // together. No writes or migrations to the first two acts' records.
 import {chapters,story} from './story.mjs';
@@ -61,7 +62,7 @@ function checked(value,edition){
   const record=value.battles[id];
   if(!object(record)||!validOrders(record.orders)||!object(record.formation))continue;
   const {formation,orders}=record;
-  battles[id]={formation:restoreCompany(formation,formation.varda),orders,
+  battles[id]={formation:battleWeather(restoreCompany(formation,formation.varda),formation),orders,
    terrain:record.terrain===2?2:1,tactics:record.tactics===2?2:1,contracts:record.contracts===2?2:1};
  }
  const active=ids.includes(value.active)?value.active:'';
@@ -208,7 +209,7 @@ export function journal(ctx,rules){
  function restore(){
   const rec=ctx.record;
   orders=[];rewards=null;earned=prior=0;warning='';
-  formation=rec?.formation||ctx.profile;
+  formation=rec?.formation||battleWeather(ctx.profile);
   let start=formation;
   if(rec){
    const bag={...ctx.profile.bag};
@@ -228,7 +229,7 @@ export function journal(ctx,rules){
    orders=rec.orders;
   }catch{
    warning='This battle could not be restored. Restart to save new orders.';
-   formation=ctx.profile;s=rules.start(formation);actor=s.active;earned=prior=0;
+   formation=battleWeather(ctx.profile);s=rules.start(formation);actor=s.active;earned=prior=0;
   }
   return s;
  }

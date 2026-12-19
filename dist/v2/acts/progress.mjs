@@ -4,6 +4,7 @@
 import {jobs,unlocked,allGear,available,bossCalls} from '../../shrine/jobs.mjs';
 import {purseVictory,supplies} from '../../shrine/provisions.mjs';
 import {prefix,readProfile,normalizeCompany,victories,parse} from './profile.mjs';
+import {battleWeather} from '../../v3/weather.mjs';
 
 const supply=new Set(supplies.map(i=>i.id));
 const enemy=new Set(['extra','mire','thorn','hammer','censer','halo','heart']);
@@ -88,7 +89,8 @@ export function journal(id,rules,memory,{company=false}={}){
    if(!Array.isArray(list)||list.length>1024)throw Error('Order limit');
    const old=company&&list.length?parse(raw(loadout)):null;
    // A journal from a pre-AP build still uses its original turn sequence.
-   formation=!company?undefined:!list.length?profile:old?normalizeCompany(old,old.cleared||profile.cleared):undefined;
+   formation=!company?undefined:!list.length?battleWeather(profile):
+    old?battleWeather(normalizeCompany(old,old.cleared||profile.cleared),old):undefined;
    let start=formation;
    if(formation&&list.length){
     const bag={...profile.bag};
@@ -109,7 +111,7 @@ export function journal(id,rules,memory,{company=false}={}){
    orders=list;
    return state;
   }catch{
-   reset();formation=profile||undefined;
+   reset();formation=battleWeather(profile)||undefined;
    const s=rules.start(formation);
    actor=s.active;earned=undoJP=0;
    return s;

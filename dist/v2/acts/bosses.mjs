@@ -4,7 +4,7 @@ import * as bell from '../../shrine/boss-rules.mjs';
 import * as thresher from '../../shrine/thresher-rules.mjs';
 import {danger} from '../rules.mjs';
 import {book,deploy} from './kit.mjs';
-import {arts,autoTarget,counter,emit,hurt,movement,reason,renew,restore} from './arts.mjs';
+import {arts,autoTarget,counter,emit,hurt,movement,renew,restore,skipWeather,weatherReport} from './arts.mjs';
 
 const unit=(s,id)=>s.units.find(u=>u.id===id);
 const at=(s,id)=>s.units.find(u=>u.hp&&u.at===id);
@@ -40,6 +40,7 @@ export function bossRules(board){
    units:[...units,
     ...giant.start().foes.map(f=>({...f,side:'enemy',kind:f.id,move:0,range:0,power:0,
      focus:0,maxFocus:0,guard:false,moved:false,acted:false,face:aim(f.at,spawn.mara)}))]};
+  player.register(s,profile);
   plan(s,'halo');
   return s;
  }
@@ -54,12 +55,14 @@ export function bossRules(board){
   s.intent={part,at:target.at,rays};
   const w=giant.threat({foes:parts(s),intent:s.intent,ice:s.ice});
   s.intents=[];
-  if(!w)return;
-  const description=part==='heart'?'Step off the mark or use steam. The core cannot be interrupted.':
-   part==='hammer'?'Move, interrupt the limb or Guard to parry.':w.note;
-  s.intents.push({actor:part,from:source.at,kind:w.kind,to:w.at,tiles:w.tiles,power:w.damage,
-   label:w.name,description,rays,pattern:w.pattern,interrupted:false});
-  source.face=aim(source.at,w.at);source.power=w.damage;
+  if(w){
+   const description=part==='heart'?'Step off the mark or use steam. The core cannot be interrupted.':
+    part==='hammer'?'Move, interrupt the limb or Guard to parry.':w.note;
+   s.intents.push({actor:part,from:source.at,kind:w.kind,to:w.at,tiles:w.tiles,power:w.damage,
+    label:w.name,description,rays,pattern:w.pattern,interrupted:false});
+   source.face=aim(source.at,w.at);source.power=w.damage;
+  }
+  player.forecast(s);
  }
  function check(s,events){
   const alive=party(s);
@@ -113,7 +116,7 @@ export function bossRules(board){
  const player=arts(board,{wet,conducts,circuit,foes:exposed,ignite,freeze,visit,
   interrupt:(s,events,f)=>interrupt(s,events,f.id)});
  function legal(s,u,o){
-  if(reason(s,u,o))return [];
+  if(player.blocked(s,u,o))return [];
   if(o.id==='move')return [...routes(s,u).keys()];
   if(self(o.id))return [u.at];
   return player.legal(s,u,o);
@@ -128,7 +131,7 @@ export function bossRules(board){
   const u=unit(s,who);
   if(s.result||!u?.hp||u.side!=='hero')return [];
   return deck(u).flatMap(o=>{
-   const why=reason(s,u,o)||(!legal(s,u,o).length?'Nothing in reach.':'');
+   const why=player.blocked(s,u,o)||(!legal(s,u,o).length?'Nothing in reach.':'');
    return why&&o.group==='context'?[]:[{...o,enabled:!why,reason:why}];
   });
  }
@@ -163,7 +166,7 @@ export function bossRules(board){
  }
 
  function resolve(s,events,i){
-  if(!i||i.interrupted||!unit(s,i.actor)?.hp)return;
+  if(!i||skipWeather(s,events,i)||i.interrupted||!unit(s,i.actor)?.hp)return;
   const f=unit(s,i.actor),e=emit(events,i.kind,f,i.to,i.tiles,i.label,at(s,i.to)?.id||i.to);
   e.part=f.id;e.attack=i.kind;e.rays=i.rays;
   const parry=[];
@@ -189,6 +192,7 @@ export function bossRules(board){
   }
  }
  function advance(s,events,skipAttacks=false){
+  player.track(s);
   // The current warning belongs to a particular part. If fire finishes
   // it now, no other limb can inherit the already telegraphed attack.
   const burning=[...exposed(s),...party(s)].filter(u=>s.fire[u.at]);
@@ -237,7 +241,7 @@ export function bossRules(board){
     const hp=unit(s,v.id).hp;
     return hp===v.hp?[]:[v.name+(hp>v.hp?' +'+(hp-v.hp):hp?' −'+(v.hp-hp):' falls')];
    });
-   return (hits.join(' · ')||'Party safe')+' · '+waterNames[s.tide];
+   return [hits.join(' · ')||'Party safe',...weatherReport(events),waterNames[s.tide]].join(' · ');
   }
   const e=id==='lunge'?events.find(e=>e.kind==='strike'):events[0],info=[e.text];
   if(movement(id)){
@@ -268,7 +272,7 @@ export function bossRules(board){
    return ok(u.id===state.active?state:{...copy(state),active:u.id},[],u.name);
   }
   const actor=unit(state,state.active),o=lookup(actor,id);
-  const why=reason(state,actor,o);
+  const why=player.blocked(state,actor,o);
   if(why)return fail(why);
   if(id==='undo')return ok(copy(state.undo),[],'Move undone');
   if(tile==null&&autoTarget(o))tile=actor.at;

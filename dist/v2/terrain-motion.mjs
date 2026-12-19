@@ -1,4 +1,5 @@
-import {cell,aim,point,wet,glassfen} from './edition.mjs';
+import {board,cell,aim,point,wet,glassfen} from './edition.mjs';
+import {trackWet} from '../v3/weather.mjs';
 
 // The impact cross of a fire arrow is its damage area. Heat originates
 // at its centre, and can only spread through neighbouring blocks of ice.
@@ -23,12 +24,18 @@ export function motion(s,e){
   const target=unit(hit.id);
   target.hp=hit.hp;
   if(hit.yielded)target.yielded=true;
+  if(hit.frozen){
+   target.frozen=true;
+   q.intents=q.intents.map(i=>i.actor===hit.id&&!i.interrupted?{...i,frozen:true,interrupted:true}:i);
+  }
  }
+ if(e.order==='freeze')unit(e.actor).frozen=false;
  if(e.actor&&e.from!==e.to&&point(e.from)&&point(e.to))unit(e.actor).face=aim(e.from,e.to);
  if(e.kind==='move'){
   unit(e.actor).at=e.to;
   if(e.safe)unit(e.actor).safe=true;
   if(e.path?.length>1)unit(e.actor).face=aim(e.path.at(-2),e.to);
+  if(s.weatherVersion===1)trackWet(q,board,wet);
  }
  if(e.kind==='guard')unit(e.actor).guard=true;
  // Carry equipment changes across the intervening clips of a single order.

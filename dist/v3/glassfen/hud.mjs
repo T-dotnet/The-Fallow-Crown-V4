@@ -1,7 +1,8 @@
 // Glassfen keeps the same controller, previews, markers, accessibility
 // announcements and combat rules. Only the permanent instruments change.
 import {createHud as fieldHud} from '../../v2/hud.mjs';
-import {options,objective} from '../../v2/edition.mjs';
+import {options,objective,board,rules} from '../../v2/edition.mjs';
+import {condition,conditionSeal,skyDial} from '../command/weather.mjs';
 import {waterLevel} from '../../v2/tactics.mjs';
 import {phoneBar} from '../../v2/phone-command.mjs';
 import {actionPoints,currentAP,turns} from '../../v2/campaign-hud.mjs';
@@ -23,14 +24,15 @@ export function initiative(s){
   '<ol aria-label="Turn order this round">'+actors.map((u,i)=>{
    const intent=s.intents.find(p=>p.actor===u.id);
    const turn=!i?'Now':i===1?'Next':'Turn '+(i+1);
-   const msg=turn+' · '+u.name+' · '+u.at+' · '+u.hp+' HP · '+(intent?intent.label:u.ap+' AP');
+   const state=condition(s,board,u,rules.wet);
+   const msg=turn+' · '+u.name+' · '+u.at+' · '+u.hp+' HP · '+(intent?intent.label:u.ap+' AP')+(state?' · '+state:'');
    return '<li class="g3-'+u.side+'"><button data-do="details" data-key="'+u.id+'" title="'+msg+'" aria-label="Inspect '+msg+'"'+(i?'':' aria-current="step"')+'>'+
-    portrait(u.id)+'<i '+hp(u)+'></i><small>'+(i<2?turn:i+1)+'</small></button></li>';
+    portrait(u.id)+conditionSeal(state)+'<i '+hp(u)+'></i><small>'+(i<2?turn:i+1)+'</small></button></li>';
   }).join('')+'</ol></section>';
 }
 function header(s){
  return '<button class="g3-objective" data-do="guide" aria-keyshortcuts="?" title="How to play · Glassfen"><span class="g3-silk">'+enamel('beacon')+'</span>'+
-  '<span><strong>Glassfen</strong><span>'+objective(s)+'</span></span></button>'+initiative(s)+
+  '<span><strong>Glassfen</strong><span>'+objective(s)+'</span></span></button>'+initiative(s)+skyDial(s,board)+
   '<section class="g3-settings"><button class="g3-tide" data-do="forecast" '+tip('Enemy plans · '+waterLevel[s.tide]+' · Round '+s.round)+'>'+
   enamel('wave')+'<span><b>Round '+s.round+'</b>'+waterLevel[s.tide]+'</span></button>'+
   (s.result?'':'<button class="g3-auto" data-do="auto" aria-keyshortcuts="Shift+A" '+tip('Auto battle (Shift + A) · Never uses supplies')+'>'+enamel('auto')+'Auto</button>')+

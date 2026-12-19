@@ -60,8 +60,11 @@ export async function makeScene(canvas,state,step=()=>{}){
  step('paint');
  const {buildLand}=await (final(board.id)?import('./finale-land.mjs'):import('./land.mjs'));
  const miniature=globalThis.document?.documentElement?.dataset?.edition==='v3';
- const [cast,court,islands]=await Promise.all([createCast(art,board,state),buildLand(art,board),
-  miniature?import('../v3/finale/islands.mjs').then(m=>m.makeIslands(art,board)):null]);
+ const gallery=globalThis.document?.documentElement?.dataset?.gallery==='summons';
+ const [cast,court,islands,weather]=await Promise.all([createCast(art,board,state),buildLand(art,board),
+  miniature?import('../v3/finale/islands.mjs').then(m=>m.makeIslands(art,board)):null,
+  miniature&&!gallery?import('../v3/weather-environment.mjs'):null]);
+ const air=weather?.makeAtmosphere(art,board);
  step('cast');
  const {litany,varda}=await earlier(art,cast.units,state);
  const elemental=makeElemental(art,board,cast.units);
@@ -98,6 +101,7 @@ export async function makeScene(canvas,state,step=()=>{}){
    if(show.root.visible)show.update(marks,s,e,t,moment,view);
   }
   marks.finish();
+  air?.(s,moment,view,reduce,clip,!!afterPose);
   grid(threats?s:{...s,intents:[]},mode,target,!!clip,clean||!lines);
   art.draw({...view,time:moment,moving:!!clip,redraw});
  }

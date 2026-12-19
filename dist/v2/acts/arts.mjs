@@ -4,6 +4,7 @@
 import {protection,winterBonus} from '../../shrine/winter-gear.mjs';
 import {vesnaHeal} from '../../shrine/jobs.mjs';
 import {rite,selfRite,ritePower,addForce,armour} from '../../shrine/callings.mjs';
+import {elemental,elementOf,raining,registerWeather,soaked,trackWet,weather} from '../../v3/weather.mjs';
 
 const party=s=>s.units.filter(u=>u.hp&&u.side==='hero');
 const occupant=(s,p)=>s.units.find(u=>u.hp&&u.at===p);
@@ -136,11 +137,90 @@ export function counter(s,events,u,foe){
  recover(e,u);
 }
 
+// Ordinary interruptions leave the queue immediately. A weather stop
+// lives until the affected actor's own slot so it can play exactly once.
+export const weatherStop=i=>i.frozen||i.doused;
+export function skipWeather(s,events,i){
+ if(!i||!weatherStop(i))return false;
+ const f=s.units.find(u=>u.id===i.actor);
+ if(f?.hp&&!f.yielded){
+  if(i.frozen)f.frozen=false;
+  const text=i.frozen?f.name+' frozen · Turn lost':i.label+' extinguished by rain';
+  emit(events,'interrupt',f,f.at,[f.at],text,f.id).order=i.frozen?'freeze':'doused';
+ }
+ return true;
+}
+export function weatherReport(events){
+ return events.filter(e=>e.order==='freeze'||e.order==='doused').map(e=>e.text);
+}
+function iceWarning(i){
+ if(!i||i.interrupted)return;
+ i.frozen=i.interrupted=true;
+ i.description='Frozen · Loses this turn.';
+}
+
+// The standalone Choir resolves its own seals and armour. It uses the
+// same weather, hit markers and turn losses as the travelling company.
+export function battleClimate(board,wet){
+ const track=s=>trackWet(s,board,wet);
+ const register=(s,profile)=>registerWeather(s,board,profile);
+ function blocked(s,u,id){
+  if(elementOf(id)!=='fire')return '';
+  const cast=elemental(s,board,id,u,wet);
+  return cast.blocked?cast.note||'Rain puts out fire.':'';
+ }
+ function effect(s,id,f){
+  if(elementOf(id)&&weather(s,board))return {...elemental(s,board,id,f,wet),soaked:soaked(s,board,f,wet)};
+ }
+ function forecast(s){
+  const sky=weather(s,board);
+  if(!sky)return;
+  track(s);
+  const rain=raining(sky);
+  if(rain)for(const p of Object.keys(s.fire))delete s.fire[p];
+  for(const i of s.intents){
+   if(i.interrupted)continue;
+   // A furnace casts pure flame. A damp bow still fires a real arrow.
+   if(rain&&(i.kind==='incense'||i.order==='firewheel')){
+    i.doused=i.interrupted=true;
+    i.description='Rain puts out the flames.';
+    continue;
+   }
+   if(rain&&i.kind==='fire'){
+    i.kind='volley';i.damp=true;
+    i.label='Damp arrow';
+    i.description='Rain puts out the flame. '+(i.order==='cinders'?i.description:'The arrow can still hit.');
+   }
+   if(s.units.some(f=>f.id===i.actor&&f.frozen))iceWarning(i);
+  }
+ }
+ return {track,register,blocked,effect,forecast};
+}
+export function markWeatherHit(s,f,hit,effect){
+ if(!effect)return;
+ if(effect.bonus)hit.bonus=effect.bonus;
+ if(effect.soaked)hit.soaked=true;
+ // The core and the mounted marshal keep their special interrupt
+ // rules. A late frost on an ordinary foe holds for its next warning.
+ if(effect.freeze&&f.hp&&!['heart','boss'].includes(f.id)){
+  f.frozen=hit.frozen=true;
+  iceWarning(s.intents.find(i=>i.actor===f.id));
+ }
+}
+export function describeWeather(e){
+ const boosts=[...new Set(e.hits.filter(h=>h.bonus).map(h=>h.bonus>0?'+'+h.bonus:'−'+-h.bonus))];
+ if(boosts.length)e.text+=' · '+boosts.join('/')+' damage';
+ if(e.hits.some(h=>h.frozen))e.text+=' · Frozen';
+}
+
 export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,visit}){
  const {cell,cells,dist,aim}=board;
  const open=(s,p)=>!s.broken.includes(p)&&!occupant(s,p);
  const cross=p=>[p,...cell(p).edges];
  const landing=(s,u,to)=>cell(u.at).links.find(p=>open(s,p)&&cell(p).links.includes(to));
+ const climate=battleClimate(board,wet);
+ const {track,register,forecast}=climate;
+ const blocked=(s,u,o)=>reason(s,u,o)||climate.blocked(s,u,o.id);
  function legal(s,u,o){
   const {id,range}=o;
   const within=p=>dist(u.at,p)<=range;
@@ -171,6 +251,7 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
   if(id!=='lunge')u.moved=true;
   if(u.loadout)u.travelled=true;
   u.face=aim(path.at(-2),to);u.at=to;
+  track(s);
   if(id!=='lunge')visit?.(s,events,u);
   return e;
  }
@@ -201,8 +282,9 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
   if(id==='strike')gain(u);
   for(const f of foes(s))if(e.tiles.includes(f.at)){
    const distance=dist(u.at,f.at);
+   const effect=climate.effect(s,id,f);
    let power;
-   if(call)power=ritePower(id,{primary:f.at===to,distance,wet:wet(s,f.at),wounded:f.hp<f.max});
+   if(call)power=ritePower(id,{primary:f.at===to,distance,wet:effect?.soaked||wet(s,f.at),wounded:f.hp<f.max});
    else switch(id){
     case 'strike':power=u.power+(cell(u.at).y>cell(to).y+.2?2:0);break;
     case 'bash':case 'ember':power=6;break;
@@ -223,9 +305,11 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
    const physical=['pin','hammer','hook','lunge'].includes(id)||id==='strike'&&!['sela','healer'].includes(u.id);
    const shield=physical&&f.id==='mire'&&!s.intents.find(i=>i.actor===f.id)?.interrupted&&
     Math.cos(aim(f.at,e.from)-f.face)>.7;
-   hurt(s,e,f,power+bonus(u,id,to,f,distance),{shield});
-   if(['pin','bash','frost','hook'].includes(id))interrupt(s,events,f);
+   const hit=hurt(s,e,f,power+bonus(u,id,to,f,distance)+(effect?.bonus||0),{shield});
+   markWeatherHit(s,f,hit,effect);
+   if(!hit.frozen&&['pin','bash','frost','hook'].includes(id))interrupt(s,events,f);
   }
+  if(elementOf(id))describeWeather(e);
   recover(e,u);
   if(charged)for(const v of party(s))if(e.tiles.includes(v.at)&&(s.boss||v.id==='mara'&&u===v)){
    hurt(s,e,v,5,{source:v===u?'lightning':'current'});
@@ -236,6 +320,7 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
    // damage cross of Processional Fire and record thaw separately.
    const footprint=e.tiles;
    ignite(s,events,e);
+   track(s);
    if(call)e.tiles=footprint;
   }
   if(call){
@@ -287,5 +372,5 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
    restore(e,u,12);u.ward=true;e.text+=' · Ward';
   }else attack(s,events,u,o,e);
  }
- return {legal,move,order};
+ return {legal,move,order,blocked,track,register,forecast};
 }

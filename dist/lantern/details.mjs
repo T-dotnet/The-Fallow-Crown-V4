@@ -11,6 +11,7 @@ import {esc,parts,life,price,help} from './hud-orders.mjs';
 import {job,item,skill} from '../varda/gear.mjs';
 import {gearText,perkText,skillText} from '../v2/acts/kit.mjs';
 import {fireproof} from './callings.mjs';
+import {condition as exposure,artCopy} from '../v3/command/weather.mjs';
 
 const heading=text=>'<h3>'+text+'</h3>';
 const stat=(label,value)=>'<div><dt>'+label+'</dt><dd>'+esc(value)+'</dd></div>';
@@ -33,7 +34,8 @@ const rank=(s,u)=>{
 function condition(s,u,board,rules){
  const cell=board.cell(u.at);
  const airborne=s.airborne&&birdParts.includes(u.id);
- const statuses=parts(u.guard&&'Guarding',u.ward&&'Ward · Next hit blocked',u.light&&'Lantern · '+u.light+' turns',airborne&&'In flight · Out of reach',
+ const climate=exposure(s,board,u,rules.wet);
+ const statuses=parts(climate==='Frozen'?'Frozen · Misses next turn':climate,u.guard&&'Guarding',u.ward&&'Ward · Next hit blocked',u.light&&'Lantern · '+u.light+' turns',airborne&&'In flight · Out of reach',
   u.id==='boss'&&rules.sealed(s)&&'Protected',u.moved&&!u.acted&&'Already moved');
  const ground=parts(u.at,cell?.name,cell?.kind==='shelter'&&u.side==='hero'&&'2 less damage per hit',
   s.ice[u.at]&&'Ice',s.steam[u.at]&&'Steam',s.frozen.includes(u.at)&&'Frozen crossing');
@@ -86,7 +88,7 @@ function equipment(u){
  return heading('Equipment')+heirlooms+sockets+entry(glyph(relic?.mark||'crown'),'Relic · '+(relic?.relic||'None'),relic?.perk);
 }
 
-function skills(s,u,rules){
+function skills(s,u,rules,board){
  if(!u.hp||s.result)return '';
  // Inspecting an ally must never alter the queue or grant that unit AP.
  const options=rules.options(u.id===s.active?s:{...s,active:u.id});
@@ -95,7 +97,8 @@ function skills(s,u,rules){
  const arts=group(true).map(o=>{
   const summon=echoes.find(x=>x.order===o.id);
   const reason=u.id===s.active&&o.reason;
-  return entry(glyph(o.id),o.label,reason||o.description||summon?.effect||help[o.id],'<b class="ld-fee">'+esc(price(o))+'</b>');
+  const detail=artCopy(s,board,o,reason||o.description||summon?.effect||help[o.id]);
+  return entry(glyph(o.id),o.label,detail,'<b class="ld-fee">'+esc(price(o))+'</b>');
  }).join('');
  return heading('Orders')+'<div class="ld-orders">'+moves+'</div>'+arts;
 }
@@ -121,5 +124,5 @@ export function details(s,id,board,rules){
  const active=unit(s,s.active);
  const turn=!s.result&&active&&u!==active?note(active.name+' remains in command · '+active.ap+' AP'):'';
  return '<article class="ld-sheet">'+intro+stats+turn+condition(s,u,board,rules)+defence+info+note(u.tactic)+
-  (hero?calling(u)+equipment(u)+companySupport(s)+skills(s,u,rules):'')+'</article>';
+  (hero?calling(u)+equipment(u)+companySupport(s)+skills(s,u,rules,board):'')+'</article>';
 }

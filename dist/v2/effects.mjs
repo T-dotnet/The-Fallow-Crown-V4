@@ -1,4 +1,4 @@
-import {cell,point,glassfen} from './edition.mjs';
+import {board,cell,point,glassfen,wet} from './edition.mjs';
 import {PI,shift,arc,sin,clamp,side,front} from '../shrine/forge.mjs';
 import {ignition} from './terrain-motion.mjs';
 import {paintBox,pearl,foil,gilt,ice,jade,sea as aqua,scarlet,flame} from './effects-paint.mjs';
@@ -10,6 +10,7 @@ import {cast} from './effects-ember.mjs';
 import {frost,storm,tempest,rally,renew,ringBell,afterglow} from './effects-spells.mjs';
 import {calling} from './effects-callings.mjs';
 import {spellBrush} from '../v3/command/spells.mjs';
+import {weatherFX} from '../v3/command/weather-fx.mjs';
 
 function crossing(f,e,t,sea){
  const p=lift(ground(e.to,sea),.105);
@@ -113,13 +114,18 @@ function triumph(f,s,t,sea){
 // forward control use the same normalized clock as the rigs and damage cues.
 export function makeEffects(art){
  const f=paintBox(art),u=art.u;
- const brush=globalThis.document?.documentElement?.dataset?.edition==='v3'?spellBrush(art,cell):null;
+ const v3=globalThis.document?.documentElement?.dataset?.edition==='v3';
+ const brush=v3?spellBrush(art,cell):null,climate=v3?weatherFX(art,board,wet):null;
+ function finish(s,units,clip,reduce,time){
+  climate?.(f,s,units,clip,reduce,time);
+  f.finish();
+ }
  function update(s,units,view,clip,reduce,sample,time=0){
   f.begin(view);
   u.energy.value.set(0,0,0);u.spell.value.set(0,1,0);u.hit.value=0;
   const e=clip?.event;
   if(!e&&!reduce)statuses(f,s,units,time,u.sea.value);
-  if(!e||!cell(e.to)||reduce)return f.finish();
+  if(!e||!cell(e.to)||reduce)return finish(s,units,clip,reduce,time);
   const t=clamp(clip.progress),kind=attack(e),actor=units[e.actor],sea=u.sea.value;
   let tone=foil;
   if(schoolArt(e))tone=calling(f,s,e,actor,t,sea);
@@ -151,7 +157,7 @@ export function makeEffects(art){
    ward(f,e.actor,actor,home,t,true,aqua);
    f.illuminate(lift(home,.83),aqua,.51*sin(PI*t));
   }else if(kind==='repair'||kind==='break')crossing(f,e,t,sea);
-  else if(kind==='interrupt')breakNote(f,e,t,sea);
+  else if(kind==='interrupt'&&!(v3&&(e.order==='freeze'||e.order==='doused')))breakNote(f,e,t,sea);
   else if(kind==='win')triumph(f,s,t,sea);
   else if(kind==='burn'||kind==='venom'){
    tone=kind==='venom'?jade:flame;
@@ -159,7 +165,7 @@ export function makeEffects(art){
   }else if(kind==='tide')tone=ice;
   for(const h of e.hits)hitFX(f,e,h,t,units[h.id],sea,tone);
   brush?.(f,s,e,actor,kind,t,sea);
-  f.finish();
+  finish(s,units,clip,reduce,time);
  }
  return {update,ink:f.ink,light:f.light};
 }

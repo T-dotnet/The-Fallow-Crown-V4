@@ -5,7 +5,7 @@ import * as errand from './village-tactics.mjs';
 import {orders,fireproof,network} from './callings.mjs';
 import {companion} from './companions.mjs';
 
-export function ways(b){
+export function ways(b,blocked){
  const id=b.id,dist=b.dist,bird=id==='firebird',late=final(id);
  const near=(a,c)=>a===c||b.cell(a)?.links.includes(c);
  const remaining=s=>b.controls.filter(q=>!s.bells.includes(q));
@@ -89,7 +89,7 @@ export function ways(b){
   const from=a.at,close=(u,r)=>dist(from,u.at)<=r,marked=(r)=>living.filter(u=>close(u,r)).map(u=>u.at);
   const only=[from],opts=[];
   function put(id,label,cost,tiles,reason,focus=0,group='main'){
-   const why=a.ap<cost?'Need '+cost+' AP':a.focus<focus?'Need '+focus+' Focus':!tiles.length?reason:'';
+   const why=blocked?.(s,id,a)||(a.ap<cost?'Need '+cost+' AP':a.focus<focus?'Need '+focus+' Focus':!tiles.length?reason:'');
    opts.push({id,label,cost,focus,group,tiles:why?[]:tiles,enabled:!why,reason:why});
    return opts.at(-1);
   }

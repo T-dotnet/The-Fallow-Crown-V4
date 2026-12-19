@@ -1,6 +1,7 @@
 // One decision at a time. Use the legal targets and forecasts the player can
 // see, then discard the plan. A new warning, casualty or manual order can
 // change the route before the same hero spends their remaining AP.
+import {weather,raining,elementOf} from '../v3/weather.mjs';
 const actor=(s,id)=>s.units.find(u=>u.id===id);
 const living=(s,side)=>s.units.filter(u=>u.side===side&&u.hp);
 const movement=id=>id==='move'||id==='jump';
@@ -190,7 +191,14 @@ function utility(s,u,allies,foes,plan,o,tile,outcome){
    if(foe){
     value+=h.damage*(foe.store===foe.at?4:plan.priority.includes(foe)?1.8:1);
     if(h.dead)value+=7+prevention(s,allies,foe);
-    if((o.id==='ember'||o.id==='pyre')&&state.fire[foe.at]&&!s.fire[foe.at])value+=2.3;
+    // A frozen actor can be several initiative places away. Its lost
+    // action only appears in this forecast if its turn has arrived.
+    // Score that interruption once, even when it follows the cast.
+    if(h.frozen&&!foe.frozen&&!h.dead){
+     value+=2;
+     if(!events.some(e=>e.kind==='interrupt'&&e.actor===h.id))value+=prevention(s,allies,foe);
+    }
+    if(!h.soaked&&(o.id==='ember'||o.id==='pyre')&&state.fire[foe.at]&&!s.fire[foe.at])value+=2.3;
    }else{
     const patient=actor(s,h.id);
     value+=h.heal*(patient.hp<=patient.max*.45?1.1:.52)+(h.focus||0)*.6;
@@ -209,7 +217,11 @@ export function autoOrder(s,rules,board){
  const u=actor(s,s.active);
  if(!u?.hp)return null;
  const allies=living(s,'hero'),foes=living(s,'enemy').filter(f=>!s.sealed||f.id!=='heart');
- const menu=rules.options(s),possible=menu.filter(o=>o.enabled&&!prohibited.has(o.id)&&o.group!=='bag');
+ // Range estimates consider orders that could open after a move. A wet
+ // bow may still fire, but moving closer cannot relight a fire spell.
+ const damp=raining(weather(s,board));
+ const menu=rules.options(s).filter(o=>!damp||elementOf(o.id)!=='fire');
+ const possible=menu.filter(o=>o.enabled&&!prohibited.has(o.id)&&o.group!=='bag');
  const has=id=>possible.some(o=>o.id===id);
  const end={id:'end',tile:u.at},guard=has('guard')?{id:'guard',tile:u.at}:end;
  for(const id of ['beacon','ring'])if(has(id)){

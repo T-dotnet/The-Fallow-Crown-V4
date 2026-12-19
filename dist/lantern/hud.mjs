@@ -3,6 +3,7 @@
 import {metal} from '../shrine/battle-ornaments.mjs';
 import {commandMetal} from '../v2/command-art.mjs';
 import {phoneCommands} from '../v2/phone-command.mjs';
+import {campaign3} from '../v3/routes.mjs';
 import {echoes} from './honours.mjs';
 import {unit} from './roster.mjs';
 import {glyph} from './hud-signs.mjs';
@@ -58,14 +59,15 @@ export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,
   beats.textContent=ui.busy?ui.hint||'Resolving order':'';
   if(!ui.busy&&!ui.auto&&!s.result){
    dock.innerHTML=panel(ctx)+rail(ctx);
-   voice.textContent=parts(ctx.u.name,ctx.u.ap+' AP',(ctx.pane?dock.querySelector('header'):dock.firstElementChild).innerText);
+   const notice=ctx.pane&&ctx.pane!=='weather'?dock.querySelector('header'):dock.firstElementChild;
+   voice.textContent=parts(ctx.u.name,ctx.u.ap+' AP',notice.innerText);
   }else{
    if(!dock.children.length)dock.innerHTML=rail(ctx);
    voice.textContent=beats.textContent;
   }
   if(move&&!ui.open&&!ui.busy&&!ui.auto&&!s.result){
    const match=[...root.querySelectorAll('[data-do]')].find(b=>(b.dataset.do===key||key==='select'&&b.dataset.do==='details')&&b.dataset.key===focus.dataset.key);
-   const next=ctx.pane?$('.palette button[aria-disabled=false],.square')||$('.palette [data-do=cancel]'):
+   const next=ctx.pane==='weather'?$('.sky-report'):ctx.pane?$('.palette button[aria-disabled=false],.square')||$('.palette [data-do=cancel]'):
     key==='tile'||key===ctx.current?.id?$('[data-do=confirm]')||match||$('.aim [data-do=list]'):match;
    (next||$('[data-do="move"]'))?.focus({preventScroll:true});
   }
@@ -108,7 +110,7 @@ export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,
   if(id==='details'){inspect(key);return true}
   if(['atlas','village','jobs'].includes(id)){go(id,board.id);return true}
   if(['menu','auto','grid','forecast'].includes(id)){toggle(id==='forecast'?'threats':id);return true}
-  if(['list','bag','arts'].includes(id)){
+  if(['list','bag','arts'].includes(id)||id==='weather'&&campaign3()&&s.weatherVersion===1){
    ctx.pane=ctx.pane===id?'':id;ctx.message='';paint();return true;
   }
   if(id==='cancel'){

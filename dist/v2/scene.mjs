@@ -1,4 +1,5 @@
 import {company} from './company.mjs';
+import * as board from './board.mjs';
 import {skyline} from './sanctuary-sky.mjs';
 import {makePaint} from '../shrine/lacquer.mjs';
 import {enemy} from './foes.mjs';
@@ -22,7 +23,10 @@ export async function makeScene(canvas,_state,step=()=>{}){
  step('paint');
  const {u}=art,court=courtyard(art),vault=sanctuary(art),units=cast(art),grid=inlay(art),effects=makeEffects(art);
  step('cast');
- const [sky]=await Promise.all([skyline(art),court.ready,vault.ready,...Object.values(units).map(a=>a.ready)]);
+ const v3=globalThis.document?.documentElement?.dataset?.edition==='v3';
+ const [sky,weather]=await Promise.all([skyline(art),v3?import('../v3/weather-environment.mjs'):null,
+  court.ready,vault.ready,...Object.values(units).map(a=>a.ready)]);
+ const air=weather?.makeAtmosphere(art,board);
  step('effects');
  function resize(w,h,q=1,mode){art.resize(w,h,q,mode)}
  function draw({state:s,mode='',target='',time=2.2,view=mainView,clip=null,reduce=false,clean=false,redraw=false}){
@@ -33,6 +37,7 @@ export async function makeScene(canvas,_state,step=()=>{}){
   court.tick(moment,view,reduce,s,clip);sky(view);vault.tick(moment,view,reduce,s,clip);
   const sample=pose(units,s,clip?.event,clip?.progress??1,moment,reduce,u);
   effects.update(s,units,view,clip,reduce,sample);
+  air?.(s,moment,view,reduce,clip);
   grid(s,mode,target,!!clip,clean);
   art.draw({...view,time:moment,moving:!!clip,redraw});
  }
