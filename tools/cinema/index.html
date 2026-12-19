@@ -25,9 +25,11 @@ button img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover;margin-bo
 .shelf:empty{margin:0}
 :focus-visible{outline:2px solid #ffe6a1;outline-offset:3px}
 @media(max-width:600px){header img{width:102px}.heading{align-items:flex-start;flex-direction:column;gap:0}body{background-position:76% 10%}main{width:94vw}p{font-size:17px}}
+header nav{justify-content:center;gap:clamp(16px,3vw,42px)}
+@media(max-width:505px){header{flex-wrap:wrap;row-gap:0}header nav{flex-basis:100%;order:1;border-top:1px solid #bc85464a;justify-content:space-around}header{padding-bottom:0}}
 </style></head>
 <body><main>
-<header><a href="https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/visit/"><img src="wordmark.webp" alt="The Fallow Crown"></a><a href="field/">Glassfen</a><a href="https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/demo.html">Play demo <span aria-hidden="true" style="font:1.04em system-ui,sans-serif;margin-left:.25em">↗</span></a></header>
+<header><a href="https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/visit/"><img src="wordmark.webp" alt="The Fallow Crown"></a><nav aria-label="Gallery"><a href="field/">Glassfen</a><a href="dressing/">Wardrobe</a></nav><a href="https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/demo.html">Play demo <span aria-hidden="true" style="font:1.04em system-ui,sans-serif;margin-left:.25em">↗</span></a></header>
 <div class="heading"><h1 id="title">Homecoming</h1><small id="category">Story and gameplay · 1:48</small></div>
 <video controls playsinline preload="metadata" id="film" aria-labelledby="title" poster="homecoming.jpg" src="homecoming.mp4"><track kind="captions" src="homecoming.vtt" srclang="en" label="English"></video>
 <p id="story">Six years after the flood, Mara follows a dead queen’s orders back to the valley. See all seven battlefields of Act I, from the amber beacon at Glassfen to the Drowned Bell.</p>

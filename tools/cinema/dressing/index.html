@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="theme-color" content="#071922">
+ <title>The Wardrobe · The Fallow Crown</title>
+ <meta name="description" content="Compare Mara Venn’s fourteen field outfits and meet the company of The Fallow Crown in close-up portraits and full armour.">
+ <link rel="icon" href="../crown.svg">
+ <link rel="preload" href="../cinzel.woff2" as="font" type="font/woff2" crossorigin>
+ <link rel="stylesheet" href="dressing.css">
+ <script type="module" src="dressing.mjs"></script>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" class="defs">
+ <defs>
+  <linearGradient id="leaf" x2=".12" y2="1">
+   <stop stop-color="#9e6b32"/><stop offset=".21" stop-color="#ffdc83"/><stop offset=".45" stop-color="#fff4c4"/>
+   <stop offset=".79" stop-color="#bc7a35"/><stop offset="1" stop-color="#edbd66"/>
+  </linearGradient>
+  <symbol id="sprig" viewBox="0 0 128 34">
+   <g fill="url(#leaf)">
+    <path d="M0 17l76-1.1q16-1.3 17-9-2 12-20 11.3zm62 0 10-3 8 3-8 3zM100 16Q85 16 86 4q10 1 14 12m-1 3q-10 9-19 4 6-7 19-4m4-3Q94 4 103 0q-1 9 5 12m4 3q3-12 13-9-9 1-8 9m1 3q4-5 10 0-6 6-10 0"/>
+    <path d="M108 11l2 4 5 1-4 3 .3 5-4-3-5 2 2-5-3-4 5 1z"/>
+   </g>
+   <path d="M70 17c23 0 22-17 12-13-3 1-3 4 0 4M93 17c12 2 13 17 22 13 5-2 3-8-1-6" fill="none" stroke="#e7ba6e"/>
+  </symbol>
+  <symbol id="arrow" viewBox="0 0 44 44">
+   <path d="M8 22h26M21 11l13 11-13 11" fill="none" stroke="url(#leaf)" stroke-width="2.2"/>
+   <path d="M7 22 4 18h6l4 4-4 4H4zm22 0 5-4 5 4-5 4z" fill="url(#leaf)"/>
+  </symbol>
+  <symbol id="corner" viewBox="0 0 62 62">
+   <path d="M62 9H25q-4 0-5-5H4v16q5 1 5 5v37M53 11H11v42" fill="none" stroke="#c69148"/>
+   <path d="M17 8q10-8 22-5-9 5-22 5m20 0 8-3 17 3zm-29 9Q0 27 3 39q5-9 5-22m0 20-3 8 3 17zM8 0l3 5 5 3-5 3-3 5-3-5-5-3 5-3z" fill="url(#leaf)"/>
+   <path d="m8 4 4 4-4 4-4-4z" fill="#821f1b"/>
+  </symbol>
+  <symbol id="brooch" viewBox="-32 -29 64 58">
+   <g stroke="url(#leaf)" fill="#112831">
+    <path d="M-31 0Q-12-1-8-19L0-28 8-19Q12-1 31 0 12 1 8 19L0 28-8 19Q-12 1-31 0Z"/>
+    <path d="M-23 0-12-5-11-12-5-11 0-21 5-11 11-12 12-5 23 0 12 5 11 12 5 11 0 21-5 11-11 12-12 5Z" fill="#662119"/>
+    <circle r="10" stroke-width="2"/>
+    <circle r="6.6" fill="#107c76"/><circle r="2" cx="-2" cy="-2" fill="#8eeacf" stroke="none"/>
+   </g>
+   <path fill="url(#leaf)" d="M0-18 2-12-2-12ZM0 18 2 12-2 12ZM18 0 12 2 12-2ZM-18 0-12 2-12-2Z"/>
+  </symbol>
+  <symbol id="compare" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.5">
+   <path d="M2 20V9a4 4 0 0 1 8 0v11zm16 0V9a4 4 0 0 1 8 0v11zM14 1v22"/>
+  </symbol>
+ </defs>
+</svg>
+<header>
+ <a class="home" href="../"><img src="../wordmark.webp" alt="The Fallow Crown films"></a>
+ <h1><svg aria-hidden="true"><use href="#sprig"/></svg>The Wardrobe<svg class="flip" aria-hidden="true"><use href="#sprig"/></svg></h1>
+ <nav aria-label="More galleries"><a href="../action/">Action</a><a href="../plates/">Five acts</a></nav>
+</header>
+<main>
+ <div class="controls">
+  <nav class="tabs" aria-label="Collections">
+   <a id="jobs" href="#jobs/warden">Mara’s jobs</a>
+   <a id="company" href="#company/mara">Company</a>
+  </nav>
+  <button type="button" id="pair" aria-pressed="false"><svg aria-hidden="true"><use href="#compare"/></svg>Compare</button>
+ </div>
+ <nav id="views" aria-label="Camera angle" hidden></nav>
+ <section id="book" aria-label="Portraits">
+  <figure>
+   <a class="frame" target="_blank" rel="noopener">
+    <img class="shot" alt="" draggable="false" fetchpriority="high">
+    <svg aria-hidden="true" class="corner"><use href="#corner"/></svg><svg aria-hidden="true" class="corner"><use href="#corner"/></svg>
+    <svg aria-hidden="true" class="corner"><use href="#corner"/></svg><svg aria-hidden="true" class="corner"><use href="#corner"/></svg>
+    <svg aria-hidden="true" class="brooch"><use href="#brooch"/></svg>
+    <span class="expand" aria-hidden="true"></span>
+   </a>
+   <figcaption>
+    <div class="turns">
+     <button class="turn prev" type="button"><svg class="flip" aria-hidden="true"><use href="#arrow"/></svg></button>
+     <div class="heading">
+      <p class="position"></p>
+      <h2></h2>
+      <select hidden></select>
+     </div>
+     <button class="turn next" type="button"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+    </div>
+    <p class="tag"></p>
+    <p class="caption"></p>
+   </figcaption>
+  </figure>
+  <nav id="minis" aria-label="Choose an outfit"></nav>
+ </section>
+ <p id="spoken" aria-live="polite" aria-atomic="true"></p>
+</main>
+<footer>
+ <nav aria-label="Play The Fallow Crown">
+  <a id="play" href="https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v2/jobs/?battle=glassfen&amp;back=menu">Open fitting room<i aria-hidden="true"></i></a>
+  <svg aria-hidden="true"><use href="#brooch"/></svg>
+  <a href="https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/lantern/?v=2&amp;screen=scene&amp;battle=mooring">Play The Last Ferry<i aria-hidden="true"></i></a>
+ </nav>
+ <p>In the fitting room, drag to turn Mara. Pinch or scroll to zoom.</p>
+</footer>
+<noscript>Enable JavaScript to browse the portraits.</noscript>
+</body>
+</html>
