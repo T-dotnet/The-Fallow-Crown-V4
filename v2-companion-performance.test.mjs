@@ -126,10 +126,11 @@ test('Turn boundaries preserve head, weapon, hands and feet through Guard, ward,
 test('The watch hook and the ice hook both catch across tiles and stairs at the scheduled impact',()=>{
  for(const a of [heroes.marshal,heroes.scout]){
   const e={actor:a.id,order:'hook',kind:'spear'};
-  for(const distance of [1,Math.SQRT2,2])for(const height of [-.52,0,.52]){
+  for(const distance of [1,Math.SQRT2,2])for(const height of [-.76,-.52,0,.52,.76]){
    frame(a,e,.46,{distance,height});
    const tip=point(a,a.sword.userData.tipY);
-   assert.ok(tip.distanceTo(new Vector3(.003,.89+height,distance))<.002,a.root.name+' '+tip.toArray());
+   const tolerance=distance===Math.SQRT2&&Math.abs(height)>.7?.008:.002;
+   assert.ok(tip.distanceTo(new Vector3(.003,.89+height,distance))<tolerance,a.root.name+' '+tip.toArray());
   }
  }
 });

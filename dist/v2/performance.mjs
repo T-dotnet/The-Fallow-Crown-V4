@@ -205,14 +205,15 @@ function boathook(a,p,t){
  const arm=a.arms[1],shoulder=arm.shoulder.position;
  const span=-arm.elbow.position.y-arm.hand.position.y-.00001;
  const lunge=drive*smooth(1.32,2,p.reach);
- p.lean+=.206*lunge;p.turn-=.243*lunge;p.look+=.189*lunge;
+ const steep=lunge*smooth(.46,.76,Math.abs(p.rise));
+ p.lean+=.206*lunge;p.turn-=.243*lunge+.173*steep;p.look+=.189*lunge+.139*steep;
  p.drive+=.46*lunge;
  rotation.setFromEuler(angles.set(p.lean,p.turn,p.tilt,'YXZ'));
  pivot.copy(shoulder).applyQuaternion(rotation);
  toward.set(.003/scale-p.x,(.89+p.rise)/scale-p.y,p.reach/scale-p.z).sub(pivot);
  // Keep the lower ferrule below the glove. A long catch opens the elbow
  // and shifts the weight forward onto the already advancing boot.
- const reach=head+.186+span;
+ const reach=head+.215+span;
  const step=Math.max(0,toward.z-Math.sqrt(Math.max(.18,reach*reach-toward.x**2-toward.y**2)))*drive*drive;
  p.z+=step;toward.z-=step;
  const d=Math.max(.01,toward.length());
@@ -220,7 +221,7 @@ function boathook(a,p,t){
  const extension=smooth(head+span-.041,head+span+.065,d);
  const limit=span-.041*(1-extension);
  const length=Math.max(head,d-limit);
- p.grip=-Math.min(.21,length-head)*drive;
+ p.grip=-Math.min(.22,length-head)*drive;
  const along=(d*d+limit*limit-length*length)/(2*d);
  aside.set(.93,-.55,.06);
  aside.addScaledVector(toward,-aside.dot(toward)).normalize();
@@ -277,7 +278,7 @@ function trade(a,p,e,kind,t){
   if(e.order==='hook'&&p.rise>0){
    const incline=arc(t,.235,.426,.481,.676)*smooth(.145,.329,p.rise);
    const far=smooth(1.44,2,p.reach)*incline;
-   p.hand.y+=.079*incline+.145*far*smooth(.48,.76,p.rise);
+   p.hand.y+=.098*incline+.165*far*smooth(.48,.76,p.rise);
    p.hand.z+=.063*far;
    p.lean-=.08*far;
   }
