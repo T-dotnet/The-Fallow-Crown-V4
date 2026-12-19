@@ -32,12 +32,15 @@ function walkClock(e,t=0){
 
 // The sound follows the heel or the diagonal hoof pair. 'index' addresses
 // path.slice(1), the destination surfaces, even at double speed.
+// Compress the playback clock, keeping IK, camera and footstep cues
+// sampled from the same normalized phase. Hooves already have a fast trot.
+const walkSpeed=e=>e.actor==='thorn'?1:1.5;
 export function footfalls(event,duration){
  const kind=event?.kind||event?.key,path=event?.path;
  if(!['move','enemy-move'].includes(kind)||!Array.isArray(path)||path.length<2||path.some(id=>!cell(id)))return [];
  const {seconds,times,ramp,marks}=walkClock(event.kind?event:{...event,kind});
  const n=path.length-1,hits=[];
- const rate=duration>0?duration/seconds:1;
+ const rate=duration>0?duration/seconds:1/walkSpeed(event);
  if(marks)return marks.map(({time,index,pitch},i)=>({
   time:time*rate,index,stair:!!pitch,landing:i===marks.length-1
  }));
@@ -52,7 +55,7 @@ export function footfalls(event,duration){
  hits.at(-1).landing=true;
  return hits;
 }
-export const timeFor=e=>e.kind==='vesna'?5.8:e.kind==='sanctuary'&&e.actor==='guard'?5.1:walk(e.kind)&&e.kind!=='jump'?walkClock(e).seconds:({
+export const timeFor=e=>e.kind==='vesna'?5.8:e.kind==='sanctuary'&&e.actor==='guard'?5.1:walk(e.kind)&&e.kind!=='jump'?walkClock(e).seconds/walkSpeed(e):({
  slam:1.86,incense:2.12,toll:2.24,judgment:2.36,ruin:3.4,
  strike:1.45,bash:1.51,lightning:2.08,frost:1.86,ember:1.73,charge:1.52,spear:1.59,arrow:1.58,
  parry:1.62,counter:1.88,dodge:1.35,defeat:1.85,beacon:2.28,jump:1.26,

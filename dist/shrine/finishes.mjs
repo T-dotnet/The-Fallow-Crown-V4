@@ -1,7 +1,36 @@
+// Measure the actual drawing buffer, which can differ from the CSS
+// viewport on Retina screens. Back off as Auto reduces resolution.
+export function carvingStrength({x,y,mode,detailed},coarse){
+ if(coarse||!detailed||!(mode==='high'||mode==='auto'))return 0;
+ return Math.max(0,Math.min(1,(x*y-1920000)/980000));
+}
+
 // Punched sheet brass, translucent glaze and fabric grain. Coordinates are
 // taken before rig transforms, so tool marks stay put as a weapon turns.
 // Each band fades before its period drops below two device pixels.
 export const finishes=`
+uniform float carving;
+// An almond leaf with a punched seed and a raised rim. The punch repeats
+// in staggered rows, inside each plate's own unposed coordinate system.
+// Leave the silhouette clean once the die is less than ten pixels across.
+vec3 damascene(vec3 c,vec2 p,vec3 wire,float key,float strength){
+ vec2 pitch=fwidth(p);
+ float footprint=max(pitch.x,pitch.y);
+ float weight=strength*(1.-smoothstep(.039,.096,footprint));
+ if(weight<=0.)return c;
+ vec2 q=p;
+ q.x+=.5*mod(floor(p.y+.5),2.);
+ vec2 a=fract(q+.5)-.5;
+ float leaf=abs(a.x)+1.75*a.y*a.y-.252;
+ float spine=abs(a.x)+max(.0,abs(a.y)-.156);
+ float seed=length(a*vec2(1.,1.32))-.054;
+ float aa=max(.007,.61*footprint);
+ float channel=min(abs(leaf),min(spine,abs(seed)));
+ float cut=1.-smoothstep(.007,.027+aa,channel);
+ float lip=1.-smoothstep(.004,.018+aa,abs(leaf-.049));
+ float bevel=clamp(.58+.96*a.y-.85*a.x,.12,1.);
+ return c*(1.-weight*.54*cut)+wire*weight*(.47+.61*key)*(.48*lip*bevel+.12*cut);
+}
 float fibre(float phase){
  float f=fwidth(phase);
  return sin(phase)*(1.-smoothstep(1.09,3.04,f));

@@ -1,4 +1,4 @@
-import {finishes} from './finishes.mjs';
+import {finishes,carvingStrength} from './finishes.mjs';
 import {stonework} from './stonework.mjs';
 import {rasterSize} from './resolution.mjs';
 import * as T from './vendor/three.module.min.js';
@@ -137,7 +137,7 @@ void main(){
   c+=vec3(.018,.089,.092)*wet*(.66+.3*cos(world.x*10.+world.z*5.+clockTime*2.));
   float scuff=smoothstep(.199,.322,tooth+fleck*.21+.48*reliefMark+.344*d);
   c+=vec3(.382,.249,.119)*scuff*(.36+.7*key);
-  if(engraving>.5&&reflection<.5)c=tablet(c,brush.xy,sheet,col,wash,key,wet,powder,top,wood,lime);
+  if(engraving>.5&&reflection<.5)c=tablet(c,brush.xy,sheet,col,wash,key,wet,powder,top,wood,lime,world,sun,d);
  }else if(mode<1.5){
   relief=.744;
   // Ochre bole shows through broken leaf. Bright bevels follow the sun.
@@ -185,10 +185,12 @@ void main(){
    relief=.78;c=hideFinish(base,light,brush.xy,mark,fres,key);
   }else if(mode<13.5){
    relief=.66;c=enamelFinish(base,light,mark,fres,gloss,sunValue);
+   if(carving>.0&&reflection<.5)c=damascene(c,brush.xy*vec2(14.,10.),vec3(.986,.757,.36),key,.84*carving);
   }else if(mode<14.5){
    relief=.8;c=silk(base,light,brush.xy,mark,fres,key);
   }else if(mode<15.5){
    relief=.83;c=steelFinish(base,light,brush.xy,mark,n,fres,gloss,sunValue);
+   if(carving>.0&&reflection<.5)c=damascene(c,brush.xy*vec2(17.,12.),vec3(.755,.875,.94),key,.60*carving);
   }else if(mode<16.5){
    relief=.73;c=furFinish(base,light,brush.xy,mark,fres,key);
   }else if(mode<17.5){
@@ -462,7 +464,7 @@ export async function makePaint(canvas){
  const sunMatrix=new T.Matrix4().multiplyMatrices(light.projectionMatrix,light.matrixWorldInverse);
  const air=new T.Color();
  const u={
-  sun:U(sun),eye:U(new T.Vector3()),sunMatrix:U(sunMatrix),shadowInk:U(shadow.depthTexture),bias:U(1/sm),
+  carving:U(0),sun:U(sun),eye:U(new T.Vector3()),sunMatrix:U(sunMatrix),shadowInk:U(shadow.depthTexture),bias:U(1/sm),
   deepTint:U(new T.Vector3()),shoalTint:U(new T.Vector3()),
   engraving:U(1),climate:U(0),horizon:U(new T.Vector3(.055,.108,.122)),clockTime:U(0),grain:U(paper()),sea:U(0),night:U(0),tide:U(0),veil:U(0),reflection:U(0),
   flame:U(new T.Vector3(5.49,1.54,2)),beacon:U(1),spell:U(new T.Vector3()),energy:U(new T.Vector3()),
@@ -487,6 +489,7 @@ export async function makePaint(canvas){
   const setting=rasterSize(width,height,{ratio:window.devicePixelRatio,coarse,mode,scale:quality,limit});
   const {x,y,detailed,samples}=setting;
   u.engraving.value=detailed&&(!coarse||mode==='high')?1:0;
+  u.carving.value=carvingStrength(setting,coarse);
   if(w===width&&h===height&&last?.x===x&&last?.y===y&&last.detailed===detailed&&last.samples===samples&&last.mode===setting.mode)return;
   w=width;h=height;
   if(last&&(surface.resolveDepthBuffer!==detailed||surface.samples!==samples))surface.dispose();

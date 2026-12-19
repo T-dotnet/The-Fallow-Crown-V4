@@ -1,3 +1,4 @@
+import {nextOrder,quickAttack} from './relay.mjs';
 import {densityChanges,qualityMode} from './resolution.mjs';
 import {demo,demoReturn} from './edition.mjs';
 import {recordDiscovery} from './diary-progress.mjs';
@@ -97,14 +98,20 @@ export async function mount(){
  function forgetSelection(){
   vm.selected='';vm.hover='';vm.review=null;vm.status='';clearTimeout(statusTimer);
  }
- function calculate(auto=false){
+ function calculate(auto=false,after=null){
   const s=vm.s;
   vm.objective=objective(s)||vm.chapter.brief;vm.objectiveTiles=objectiveTiles(s);vm.actionLabel=actionLabel(s);
   const end=s.result?null:preview(s,'end');
   vm.endReview=end;vm.warning=threat(s);vm.weather=weather(s);vm.risk=end?.risk??0;vm.allyRisk=end?.allyRisk||[];vm.canUndo=!!backup;
   const keys=Object.fromEntries(activity.map(key=>[key,targets(s,key)]));
   vm.actions=Object.fromEntries(activity.map(key=>[key,Object.keys(keys[key]).length>0]));
-  if(auto||!vm.actions[vm.mode])vm.mode=['beacon','strike','move','jump'].find(k=>vm.actions[k])||'';
+  if(after!==null)vm.mode=nextOrder(s,vm.actions,after);
+  else if(auto||!vm.actions[vm.mode])vm.mode=['beacon','strike','move','jump'].find(k=>vm.actions[k])||'';
+  // After a move without a melee target, show a legal ranged attack.
+  // This only lights the grid. Casting still needs a target and confirmation.
+  if(after!==null&&!vm.mode&&!s.acted&&s.moved&&s.foes.some(f=>f.hp&&keys.lightning[f.at]))vm.mode='lightning';
+  const mover=vm.mode==='move'?'strike':vm.mode.startsWith('move-')?'art-'+vm.mode.slice(5):'';
+  vm.attackTiles=s.foes.filter(f=>f.hp&&(keys[mover]||keys[vm.mode])?.[f.at]).map(f=>f.at);
   vm.choices=keys[vm.mode]||{};vm.targetCount=Object.keys(vm.choices).length;
   refresh();
  }
@@ -167,7 +174,8 @@ export async function mount(){
    if(id===vm.s.at&&vm.actions.beacon)return choose('beacon');
    const enemy=foeAt(vm.s,id),ally=allyAt(vm.s,id);
    if(ally)return readFighter(ally.id);
-   if(enemy&&vm.actions.strike&&targets(vm.s,'strike')[id]){choose('strike');return select(id,true)}
+   const attack=enemy&&quickAttack(vm.s,vm.mode,id,targets);
+   if(attack&&vm.actions[attack]){choose(attack);return select(id,true)}
    if(enemy||id===vm.s.at)return readFighter(enemy?.id||'mara');
    if(vm.review){forgetSelection();return refresh()}
    return note((vm.mode?'Out of reach · ':'')+id+' · '+describe(vm.s,id));
@@ -183,6 +191,7 @@ export async function mount(){
   holdView();
   if(vm.choices[u.at])return select(u.at,true);
   if(id==='heart'&&sealed(vm.s))return readFighter(id);
+  if(vm.mode.startsWith('move-')||vm.mode.startsWith('art-'))return select(u.at,true);
   for(const key of ['strike','lunge','sunburst','lightning']){
    if(vm.actions[key]&&targets(vm.s,key)[u.at]){choose(key);return select(u.at,true)}
   }
@@ -208,15 +217,19 @@ export async function mount(){
      if(!actor.hp)continue;
      const n=document.createElement('div'),focus=vm.selected===actor.at||vm.hover===actor.at;
      n.dataset.unit=actor.id;
+     const targetable=vm.attackTiles?.includes(actor.at);
+     const commander=vm.s.allies.find(a=>vm.mode.endsWith('-'+a.id))?.id||'mara';
+     if(targetable)n.dataset.attack='true';
+     if(actor.id===commander)n.dataset.command='true';
      if(isPart(actor.id)){
-      const legal=vm.choices[actor.at];
+      const legal=vm.choices[actor.at]||targetable;
       if(!legal&&!focus&&actor.id!==vm.warning?.part)continue;
       n.className='pin weak'+(focus?' focus':'')+(legal?' legal':'');
       n.innerHTML=partIcon(actor.id)+'<b>'+actor.name+'</b>'+actor.hp;
       pins.append(n);continue;
      }
      n.className='pin'+(actor.id==='mara'?' home':vm.s.allies.some(a=>a.id===actor.id)?' home ally':'')+(focus?' focus':'');
-     n.innerHTML=icon(partyIcon[actor.id])+'<b>'+actor.name+'</b>'+actor.hp+'<i style="width:'+100*actor.hp/actor.max+'%"></i>';
+     n.innerHTML=icon(targetable?'targets':partyIcon[actor.id])+'<b>'+actor.name+'</b>'+actor.hp+'<i style="width:'+100*actor.hp/actor.max+'%"></i>';
      pins.append(n);
     }
     if(!bell&&map!=='ford')for(const tile of vm.objectiveTiles){
@@ -275,7 +288,7 @@ export async function mount(){
   const data=stage.draw(vm,displayClock,timeline);
   pinArt(data);needsFrame=false;return data;
  }
- let queue=[],finalState=null,nextProfile=null;
+ let queue=[],finalState=null,nextProfile=null,issued='';
  const toast=document.createElement('div');toast.id='growth';toast.setAttribute('role','status');toast.hidden=true;$('#battle').append(toast);
  let toastEnd;
  function growth(prev,profile){
@@ -301,7 +314,7 @@ export async function mount(){
   }
   toast.hidden=true;
   forgetSelection();vm.busy=true;hud.close();
-  finalState=response.state;queue=response.events.slice();
+  issued=key;finalState=response.state;queue=response.events.slice();
   refresh();advance();
  }
  function advance(){
@@ -311,7 +324,9 @@ export async function mount(){
    vm.s=finalState;finalState=null;vm.busy=false;movie.hidden=true;
    const prev=vm.profile;vm.profile=nextProfile;nextProfile=null;growth(prev,vm.profile);
    if(!demo&&vm.s.result==='win')recordDiscovery(map,{victory:true});
-   const saved=save();calculate(true);
+   const saved=save();calculate(true,issued);
+   const acting=vm.s.allies.find(a=>vm.mode.endsWith('-'+a.id));
+   if(acting)$('#announcer').textContent=acting.name+' · '+(vm.mode.startsWith('move-')?'Move':acting.art);
    if(!saved)note('Device storage unavailable · progress is temporary');
    if(vm.s.result){
     audio.play(vm.s.result);dialog.open('result',vm);
@@ -440,8 +455,9 @@ export async function mount(){
    case 'camera':return camera(value);
    case 'cancel':if(vm.inspect||vm.details)return closeInspect();if(hud.close())return;
     if(vm.s.allies.some(a=>vm.mode.endsWith('-'+a.id)))holdView();
-    audio.play('cancel');forgetSelection();return calculate(true);
-   case 'undo':if(!backup)return;vm.s=backup.s;vm.heads=backup.heads;vm.profile=backup.profile;backup=null;toast.hidden=true;forgetSelection();save();return calculate(true);
+    const keepAlly=vm.review&&vm.s.allies.some(a=>vm.mode.endsWith('-'+a.id));
+    audio.play('cancel');forgetSelection();return calculate(!keepAlly);
+   case 'undo':if(!backup)return;vm.mode=backup.key;vm.heldView=null;vm.s=backup.s;vm.heads=backup.heads;vm.profile=backup.profile;backup=null;toast.hidden=true;forgetSelection();save();return calculate();
    case 'options':case 'targets':return dialog.open(cmd,vm);
    case 'sound':case 'cinema':case 'reduce':case 'fast':case 'quality':{
     vm[cmd]=cmd==='quality'?value:!vm[cmd];
@@ -545,7 +561,8 @@ export async function mount(){
   const cameraKey={ArrowLeft:'left',ArrowRight:'right',q:'left',e:'right','+':'in','=':'in','-':'out','0':'reset'}[e.key];
   if(cameraKey){e.preventDefault();return camera(cameraKey)}
   if(e.key.toLowerCase()==='j'&&e.shiftKey)return send('jobs');
-  const action={m:'move',j:'jump',s:'strike',b:'bash',l:'lightning',f:'frost',r:'ember',p:'parry',d:'dodge',c:'counter'}[e.key];
+  const unit=vm.s.allies.find(a=>vm.mode.endsWith('-'+a.id));
+  const action={m:unit?'move-'+unit.id:'move',j:'jump',s:unit?'art-'+unit.id:'strike',b:'bash',l:'lightning',f:'frost',r:'ember',p:'parry',d:'dodge',c:'counter'}[e.key];
   if(action){hud.close();choose(action)}
   if(e.key==='t'&&vm.targetCount)send('targets');
   if(e.key==='u')send('undo');
@@ -715,7 +732,7 @@ export async function mount(){
  });
  canvas.addEventListener('webglcontextrestored',()=>location.reload());
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();intro.hidden=false;$('#loading').textContent='Restoring the shrine…';$('#rescue').hidden=false});
- calculate(true);resize();audio.setEnabled(vm.sound);
+ calculate(true,backup?.key||'');resize();audio.setEnabled(vm.sound);
  await Promise.all([document.fonts.ready,stage.prepareAllies?.(vm.s)]);resize();progress(1);
  if(qs.get('panel')==='jobs')send('jobs',qs.get('tab')||'job');
  else if(qs.has('focus')&&people(vm.s).some(a=>a.id===qs.get('focus')))inspect(qs.get('focus'),true);

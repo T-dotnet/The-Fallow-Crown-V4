@@ -8,7 +8,16 @@ float incised(float phase,float radius){
  return (1.-smoothstep(max(.0,radius-.46*w),radius+.58*w,abs(fract(phase+.5)-.5)))*
          (1.-smoothstep(.26,.65,w));
 }
-vec3 tablet(vec3 c,vec2 p,vec2 cell,vec3 col,vec4 wash,float key,float wet,float snow,bool top,bool wood,bool lime){
+// Lift the ridges in the actual painted grain. Reconstruct the slope in
+// world space so the lit edge stays on the sunward side during an orbit.
+// This reuses the filtered atlas colour, without a second height map.
+float rakeLight(vec3 position,vec3 sun,float height){
+ vec3 dx=dFdx(position),dy=dFdy(position);
+ vec3 normal=cross(dx,dy);
+ vec3 uphill=dFdx(height)*cross(dy,normal)+dFdy(height)*cross(normal,dx);
+ return clamp(-dot(uphill,sun)/max(1.e-14,dot(normal,normal)),-1.,1.);
+}
+vec3 tablet(vec3 c,vec2 p,vec2 cell,vec3 col,vec4 wash,float key,float wet,float snow,bool top,bool wood,bool lime,vec3 position,vec3 sun,float body){
  vec2 pixel=fwidth(p);
  float focus=1.-smoothstep(.012,.036,max(pixel.x,pixel.y));
  float close=1.-smoothstep(.004,.016,min(pixel.x,pixel.y));
@@ -62,6 +71,24 @@ vec3 tablet(vec3 c,vec2 p,vec2 cell,vec3 col,vec4 wash,float key,float wet,float
   }
   if(lime)c+=vec3(.065,.033,.011)*focus*smoothstep(.09,.27,stroke);
  }
+ if(carving>.0){
+  // Derive most of the slope from the broader underpainting. The top
+  // grain alone can resolve down to a single pixel at a low sun angle.
+  float rake=rakeLight(position,sun,body*.019+stroke*.006+wash.w*.004);
+  float relief=focus*close*carving*(1.-snow*.81)*(.42+.82*key);
+  c*=1.+rake*relief*(wood?.22:.23);
+  // Paired flakes of quartz follow the stone's bedding. Iron staining
+  // comes through at the broken edge. Leave the pale blocks smooth.
+  if(!wood&&!lime){
+   float bed=q.y*11.83+.79*wash.x+.39*sin(q.x*8.4+salt.x)+.28*body;
+   float joint=incised(bed,.022);
+   float crystal=incised(bed-.053,.017);
+   float outcrop=smoothstep(.48,.72,wash.x-.94*body-.56*stroke);
+   float ledge=outcrop*relief;
+   c*=1.-.31*joint*ledge;
+   c+=mix(vec3(.212,.167,.107),vec3(.17,.24,.27),wet)*crystal*ledge;
+  }
+ }
  return max(vec3(0.),c);
 }
 vec3 giltCut(vec3 c,vec2 p,float lithic,float gloss,float key,float warmth){
@@ -72,6 +99,7 @@ vec3 giltCut(vec3 c,vec2 p,float lithic,float gloss,float key,float warmth){
  float mark=.156*d.r+.12*d.g+.115*d.b+.28*d.w+.025*polish-.045*abs(lithic);
  vec3 colour=mix(vec3(.647,.833,.96),vec3(1.,.839,.423),warmth);
  float chisel=smoothstep(.195,.48,d.g+.31*d.y+.344*d.w);
+ if(carving>.0)c=damascene(c,p*vec2(22.,16.),colour,key,.51*carving);
  return c*(1.+mark*fine)+colour*chisel*fine*(.073+.102*gloss+.039*key);
 }
 // Don't lay another tile grid over the face. The miniature already contains

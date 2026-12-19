@@ -374,6 +374,10 @@ function hint(vm,menu){
   else if(s.boss)Object.assign(cues,{bash:'Bash the marked part to interrupt',ember:'Burn an exposed part or melt ice',frost:'Freeze water or block incense',lightning:'Strike a part or electrify the pool'});
   const ally=activeAlly(vm);
   if(ally)cues[mode]=mode.startsWith('move-')?ally.name.split(' ')[0]+' · Choose a tile':roles[ally.id][3];
+  if(moving(mode)&&mode!=='jump'){
+    const strike=vm.attackTiles?.length;
+    cues[mode]=strike?'Teal · Move   Red · Attack':'Move to a teal tile';
+  }
   const inventory=s.usedItem?'One item used · More next turn':groups.bag.some(k=>vm.actions[k])?'One free item per turn':
     Object.values(s.bag||{}).some(Boolean)?'No supplies needed':demo?'Bag empty':'Bag empty · Restock in town';
   const msg=menu?menu==='bag'?inventory:menu==='magic'?'Choose a spell':menu==='arts'?'Choose a job ability':'Choose a reaction':

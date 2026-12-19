@@ -169,7 +169,7 @@ test('On a straight walk the pelvis carries weight over each boot as the other k
  assert.ok(read(hits[1].time-.055).slope>.1,'Toe lifts before contact');
  for(let i=1;i<hits.length-1;i++){
   const interval=hits[i].time-hits[i-1].time;
-  assert.ok(interval>=.384&&interval<=.5,'Brisk walking cadence');
+  assert.ok(interval>=.26&&interval<=.28,'Grounded quick step at normal combat speed');
  }
 });
 

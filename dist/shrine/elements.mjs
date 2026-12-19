@@ -38,7 +38,7 @@ void main(){
   float h=uv.x;
   float t=time*(7.1+1.6*cos(phase))+phase;
   float wave=t-h*3.4;
-  q.x+=h*(.049*sin(wave)+.011*cos(wave*2.7)+.035);
+  q.x+=h*(.057*sin(wave)+.016*cos(wave*2.7)+.049*h);
   q.z+=h*(.032*cos(wave*.84)+.015*sin(t*.4));
   q.y*=smoothstep(.0,.17+.084*abs(cos(phase)),age)*
        (1.+.156*sin(t)+.096*sin(1.48*t-h*.6)+.14*sin(time*4.+base.x*2.));
@@ -122,15 +122,22 @@ void main(){
  }else if(mode<2.5){
   // Orange leaf edges, an ivory heart, and overlapping gold brush marks.
   float h=st.x;
-  float l=.5+.5*cos(st.y+time*5.7+h*4.);
-  vec3 base=mix(vec3(.78,.206,.051),vec3(1.,.926,.51),smoothstep(.0,.24,h));
-  base=mix(base,vec3(.94,.239,.045),smoothstep(.28,.89,h+l*.16));
-  c=base*paint+vec3(.165,.082,.026)*l;
-  float brush=smoothstep(.18,.67,.95-h+N.x*.28+l*.11);
-  c+=vec3(.16,.092,.127)*brush;
+  // The glaze follows rising, irregular streaks of pigment; keep the
+  // flame tips dark enough to read against the gilded shrine.
+  float l=.5+.5*cos(st.y+time*5.7-h*4.);
+  vec2 uv=vec2(world.x+world.z*.71,world.y-.47*time);
+  vec3 grainy=texture2D(grain,uv*vec2(1.36,.44)).rgb-.5;
+  float stroke=h+grainy.g*.26+grainy.r*.15+.088*N.x-.109*l;
+  vec3 base=mix(vec3(.88,.107,.013),vec3(1.,.976,.67),smoothstep(-.16,.18,stroke));
+  base=mix(base,vec3(1.,.52,.029),smoothstep(.21,.45,stroke));
+  base=mix(base,vec3(.91,.073,.016),smoothstep(.56,.83,stroke));
+  float fleck=smoothstep(.17,.31,grainy.r+.32*grainy.g);
+  c=base*mix(paint,vec3(1.),.38)+vec3(.113,.193,.077)*fleck;
  }else if(abs(mode-4.)<.25){
-  float ember=texture2D(grain,world.xz*1.07).g;
-  a*=(1.-smoothstep(.05,1.,length(st)))*(.62+ember*.74);
+  vec3 ash=texture2D(grain,world.xz*1.07).rgb;
+  float coal=smoothstep(.48,.77,ash.g+.09*sin(6.*time+ash.r*11.));
+  c=mix(vec3(.165,.036,.026),paint,coal)+vec3(.08,.28,.06)*smoothstep(.71,.89,ash.r);
+  a*=(1.-smoothstep(.05,1.,length(st)))*(.88+ash.g*.31);
  }else if(abs(mode-5.)<.25){
   vec3 fog=texture2D(grain,st*.28+vec2(.01,-.076)*time+world.xz*.34).rgb;
   float density=length(st)+(fog.r-.5)*.51+(fog.g-.5)*.25;

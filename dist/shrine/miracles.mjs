@@ -2,6 +2,7 @@ import * as T from './vendor/three.module.min.js';
 import {PI,TAU,sin,cos,clamp,smooth,add,sub,mul,lerp,shift,arc,unit,cross,rng} from './forge.mjs';
 import {axes,place,tide} from './director.mjs';
 import {field} from './board.mjs';
+import {ember,steam,frostBloom} from './cinders.mjs';
 import {sky} from './weather.mjs';
 
 const pulse=(t,a,b,c,d)=>smooth(a,b,t)*(1-smooth(c,d,t));
@@ -17,12 +18,12 @@ const target=(s,id)=>{const a=place(s,id);a[1]=max(a[1],tide(s))+.063;return a};
 
 // One additive pass for all brush strokes, cathedral rays, embers and rain.
 // World-space strips do not change shape when the camera orbits the scene.
-export function strokes(art){
- const stride=9,raw=new Float32Array(stride*32640);
+export function strokes(art,pigment=false){
+ const stride=9,raw=new Float32Array(stride*(pigment?6144:32640));
  const geometry=new T.BufferGeometry(),stream=new T.InterleavedBuffer(raw,stride).setUsage(T.DynamicDrawUsage);
  for(const [key,n,off] of [['position',3,0],['tone',4,3],['uv',2,7]])geometry.setAttribute(key,new T.InterleavedBufferAttribute(stream,n,off));
  const material=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,forceSinglePass:true,
-  blending:T.AdditiveBlending,
+  blending:pigment?T.NormalBlending:T.AdditiveBlending,
   vertexShader:`
   varying vec2 f;varying vec4 c;attribute vec4 tone;
   void main(){c=tone;f=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
@@ -33,7 +34,7 @@ export function strokes(art){
    gl_FragColor=vec4(c.rgb,c.a*d*d);
   }`});
  const mesh=new T.Mesh(geometry,material);
- mesh.frustumCulled=false;mesh.renderOrder=14;art.hidden.add(mesh);
+ mesh.frustumCulled=false;mesh.renderOrder=pigment?12:14;art.hidden.add(mesh);
  let i=0,X,Y,Z;
  function v(p,c,opacity,u=0,y=0){
   raw[i++]=p[0];raw[i++]=p[1];raw[i++]=p[2];raw[i++]=c[0];raw[i++]=c[1];raw[i++]=c[2];raw[i++]=opacity;raw[i++]=u;raw[i++]=y;
@@ -93,7 +94,9 @@ export function strokes(art){
  }
  function flush(){
   const n=Math.min(i,raw.length);
+  mesh.visible=n>0;
   geometry.setDrawRange(0,n/stride);
+  if(!n)return;
   stream.clearUpdateRanges();stream.addUpdateRange(0,n);stream.needsUpdate=true;
  }
  return {glow,flash,ray,quad,ring,bolt,setup,flush};
@@ -104,7 +107,7 @@ export function miracles(art,units,giant=null,island=null){
   const seat=giant&&s.foes.find(v=>v.at===id&&e.hits.includes(v.id));
   return seat?giant.anchor(seat.id):target(s,id);
  };
- const ink=strokes(art),{glow,flash,ray,quad,ring,bolt}=ink;
+ const paint=strokes(art,true),ink=strokes(art),{glow,flash,ray,quad,ring,bolt}=ink;
  const {u}=art;
  function sigil(p,r,c,t,n,op,vertical=false){
   if(op<.005)return;
@@ -305,7 +308,7 @@ export function miracles(art,units,giant=null,island=null){
   flash(shift(base,0,1.51),.204,tint,pulse(t,.36,.51,.56,.817));
  }
  return (s,e,t,time,reduce,poses,view)=>{
-  ink.setup(view);
+  ink.setup(view);paint.setup(view);
   const k=e?.kind,oath=k==='sanctuary'&&e.actor==='guard';
   shrine(s,reduce?0:time,poses,!oath||reduce||t>=.974);
   if(island?.glints)lamps(reduce?2.16:time,reduce);
@@ -313,7 +316,7 @@ export function miracles(art,units,giant=null,island=null){
   if(!e||reduce||oath||!spellTint[k]){
    if(k==='weather'&&e.weather==='Storm'&&!reduce)u.hit.value=.53*pulse(t,.26,.33,.37,.59);
    if(k==='renew'&&!reduce)renew(e,poses[e.actor].pos,t);
-   ink.flush();return;
+   paint.flush();ink.flush();return;
   }
   const c=spellTint[k],here=poses[e.actor].pos,weapon=units[e.actor].sword;
   const top=weapon.localToWorld(new T.Vector3(0,weapon.userData.tipY??.841,0)).toArray();
@@ -328,8 +331,21 @@ export function miracles(art,units,giant=null,island=null){
   u.energy.value.set(...mul(c,.55*wind+.86*power+.75*flare));
   u.hit.value=flare*(flashTime?.8:.32);
   aura(shift(here,0,.036),c,time*1.5,wind,.92);
-  flash(top,.22*wind,c,wind,t*PI);
-  glow(top,.44,.49,c,.35*wind);
+  if(k!=='ember'){
+   flash(top,.22*wind,c,wind,t*PI);
+   glow(top,.44,.49,c,.35*wind);
+  }
+  const quench=(k==='ember'||k==='frost')&&!!e.frame?.steam?.[e.to];
+  if(k==='ember'){
+   const spread=e.tiles.filter(id=>id!==e.to&&e.frame?.fire?.[id]).map(id=>aimAt(s,id,e));
+   ember(paint,ink,view,top,b,spread,t,quench);
+  }
+  if(quench&&t>=.45){
+   steam(paint,ink,b,t);
+   u.energy.value.set(...mul(sea,.38*power));
+  }
+  paint.flush();
+  if(k==='ember'||(quench&&t>=.45)){ink.flush();return}
   if(support){
    if(e.actor==='healer')mend(top,shift(poses[e.healedId]?.pos??b,0,.89),t);
    aura(b,c,time*1.4,power,1+.32*fly);
@@ -347,13 +363,13 @@ export function miracles(art,units,giant=null,island=null){
   }else{
    if(t>.256&&t<.494){
     const strength=pulse(t,.256,.32,.458,.494);
-    flash(launch,k==='ember'?.346:.17,c,strength,t*10);
+    flash(launch,.17,c,strength,t*10);
     glow(launch,.306,.32,c,.93*strength);
     if(k!=='lightning')for(let j=0;j<3;j++){
      let prev=launch;
      for(let i=1;i<13;i++){
       const v=i/13,f=clamp(fly-.34*v);
-      const q=arc(shift(lerp(top,b,f),0,(k==='ember'?.829:.531)*sin(f*PI)),f*16+j*TAU/3,.062*sin(PI*f));
+      const q=arc(shift(lerp(top,b,f),0,.531*sin(f*PI)),f*16+j*TAU/3,.062*sin(PI*f));
       ray(prev,q,.029*(1-v),j===1?white:c,(1-v)*strength,.86);
       prev=q;
      }
@@ -383,8 +399,9 @@ export function miracles(art,units,giant=null,island=null){
     sigil(loc,.42+.45*fly,c,t*2,16,power*.91);
     if(t>.43){
      const age=(t-.43)/.56;
+     if(k==='frost')frostBloom(ink,loc,age);
      ring(loc,.52+1.42*sqrt(age),.022*(1-age),c,.91*(1-age));
-     scatter(p,age,c,k==='ember'?1.23:.98,54,k==='frost');
+     scatter(p,age,c,.98,54,k==='frost');
     }
    }
    if(k!=='tempest')for(const [i,id] of e.tiles.entries()){
@@ -392,7 +409,11 @@ export function miracles(art,units,giant=null,island=null){
     if(id===e.to)continue;
     const age=clamp((t-.423-i*.011)/.448);
     if(age<=0||age>=1)continue;
-    if(flashTime){bolt(b,p,.027,c,1-age,seed+i*3,false);glow(p,.49,.41,c,1-age)}
+    if(k==='frost')frostBloom(ink,p,age);
+    if(flashTime){
+     bolt(b,p,.027,c,1-age,seed+i*3,false);glow(p,.49,.41,c,1-age);
+     flash(shift(p,0,.073),.23,sea,pulse(age,0,.08,.19,.52),i);
+    }
     ring(p,.53*sqrt(age),.015,c,1-age);
     scatter(p,age,c,.41,12,k==='frost');
    }
