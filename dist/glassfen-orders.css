@@ -1,0 +1,108 @@
+/* War table: a restrained slate and copper frame with an explicit target preview. */
+:root{--ink:#eeedf2;--muted:#b1bbcc;--metal:#2c3548;--bright:#fff;--ice:#9be2dd;--copper:#f0bb83;background:#101521;font-family:system-ui,sans-serif}
+.top{display:grid;grid-template-columns:1fr auto 1fr;height:57px;background:#111726;border-bottom:1px solid #53628065}
+.brand{font-family:Georgia,serif!important;color:#e3c79f;font-size:.73rem}
+.top-scene{display:flex;align-items:center;gap:12px;color:#eaedf5}
+.top-scene span{color:#a7b6cf;font-size:.65rem;letter-spacing:.13em;text-transform:uppercase}
+.top-scene strong{font:400 1.28rem Georgia,serif;border-left:1px solid #56647d;padding-left:12px}
+.top>a{justify-self:end;color:#b9c9de}
+.field{background:radial-gradient(ellipse at 42% 34%,#607182,#3b495d 51%,#1e2c42 90%)}
+.field::before{opacity:.33;filter:blur(19px) saturate(.48);background-image:linear-gradient(180deg,#2331433d,#101624e4),url('art/glassfen.webp')}
+.field .mission-hud{top:18px;left:22px;right:auto;display:grid;grid-template-columns:26px minmax(0,1fr);align-content:start;column-gap:9px;
+ width:min(340px,41%);background:linear-gradient(100deg,#151b2fee,#1926379c 65%,transparent);
+ padding:12px;border:0;border-left:2px solid #9bdad7;border-radius:0;text-shadow:0 1px 5px #0e162a}
+.mission-hud .order-head{grid-column:2;padding:0}
+.mission-hud .objective-symbol{grid-column:1;grid-row:1/3;font-size:1.75rem;color:#aadfdd;align-self:center;line-height:1}
+.mission-hud h2{grid-column:2;font:600 .99rem/1.2 system-ui,sans-serif;margin:3px 0 2px;color:#f7fbff}
+.mission-hud p{grid-column:2;color:#d4dfeb;font-size:.74rem;max-width:37ch}
+.mission-hud .weather{grid-column:2;color:#b8c5d6}
+.mission-hud .round,.mission-hud .weather span{color:#aadfdd;font-weight:650}
+.mission-hud .weather strong{color:#dbe4ef}
+.battle-dock{border-top:1px solid #677b9b;background:linear-gradient(100deg,#182032,#131a28 58%,#172135);gap:clamp(12px,2vw,28px);align-items:start}
+.battle-dock .turn-banner{border:1px solid #728cb58c;border-bottom:0;background:#1a293e;color:white;letter-spacing:.015em}
+.turn-banner strong{font:700 .88rem system-ui,sans-serif}.turn-banner .turn-glyph{color:var(--ice)}
+.turn-banner #turn-guide{color:#cbd8e8}
+.battle-dock .turn-banner[data-turn="enemy"]{background:#472638;border-color:#c27890;color:#fff4f5}
+.selected-unit .hero .unit-mark{color:#b4d7dc}.unit-mark svg{fill:#4c879337}
+.selected-unit .hero h3{color:#f4f9ff}
+.selected-unit .hero .overline{color:#a9d8db}
+.selected-unit .hero span{color:#c7e0e6}
+.selected-unit .resources .ok,.selected-unit .resources .ok::before{color:#a4dedc}
+.command-label,.order-kicker{font-size:.64rem;letter-spacing:.15em;font-weight:750;text-transform:uppercase;color:#b3c8e5;margin:0 0 6px}
+.command-tabs{border:0;gap:4px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.battle-dock .command-tabs button{font:700 .76rem system-ui,sans-serif;letter-spacing:0;text-transform:none;
+ border:1px solid #50637e;border-radius:5px;background:#243047;color:#d3dceb;min-height:45px;padding:4px 2px}
+.command-tabs button svg{color:#9bc5dc}
+.battle-dock .command-tabs button[aria-pressed="true"]{background:#345969;color:#fff;border-color:#95d9d9}
+.battle-dock .command-center .commands button{background:#bac7e90a;border:1px solid #607493a5;border-radius:4px;min-height:36px;color:#ebf1f8}
+.battle-dock .command-center .commands button[aria-pressed="true"]{background:#92d8d516;border-color:#9cdddd}
+.command-center .commands svg{color:#8ed2d3}
+.command-center .status{color:#bbc9dd;font-size:.74rem}
+.target-list,.target-list summary{color:#b8e4e6}
+.target-list .targets{background:#192637;border:1px solid #6c8cae}
+.target-list .targets button{background:#9cd8dc14;color:#e9ffff}
+.order-review{border-left:1px solid #63809981;min-width:0;padding:0 0 0 15px;height:100%}
+.order-review[data-selected="true"]{border-left-color:#9cdddd}
+.order-review strong{font:650 .96rem/1.24 system-ui,sans-serif;display:block;color:#f2f7ff}
+.order-review p{margin:5px 0 0;font-size:.74rem;line-height:1.34;color:#c5d3e2}
+.order-review #order-warning{color:#ffd09d;font-weight:680}
+.order-buttons{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.order-buttons[hidden]{display:none}
+.order-buttons button,.dock-side .end{border-radius:4px;min-height:42px;font:700 .76rem system-ui,sans-serif;letter-spacing:0;text-transform:none;padding-inline:9px}
+.order-buttons #order-clear{border:1px solid #6e8aa9;background:none;color:#dae6f5}
+.order-buttons #order-confirm{border:1px solid #cefdf7;background:#a0e3de;color:#15232c}
+.dock-side .end,.dock-side .end:not(:disabled):hover{background:#e2bf9b;border-color:#caa681;color:#201b26}
+.dock-side details summary{color:#bccce3}.dock-side details[open]{background:#233149;border-color:#607b98}
+.camera button,.camera select{border-radius:4px;border-color:#8399b3a5;background:#162135eb}
+.map-key .mint{color:#c1dfab}
+.action-caption{border-left-color:#9cdddd!important;background:linear-gradient(90deg,#17263bef,transparent)!important}
+.action-caption span{color:#a7dfdf}
+@media(min-width:1000px){
+ .layout{min-height:calc(100svh - 57px)}
+ .field{height:clamp(680px,calc(100svh - 57px),1040px)}
+ .field canvas,.field .pin-layer{height:calc(100% - 166px)}
+ .battle-dock{grid-template-columns:minmax(155px,1.05fr) minmax(270px,2.4fr) minmax(180px,1.5fr) minmax(112px,.85fr);padding:11px 22px 13px}
+ .field .camera,.field .map-key,.field .leave-frame:not([hidden]){bottom:193px}
+}
+@media(min-width:851px) and (max-width:999px){
+ .battle-dock{grid-template-columns:minmax(135px,1fr) minmax(245px,2fr) minmax(170px,1.2fr) minmax(99px,.75fr);padding-inline:13px;gap:13px}
+ .field .camera,.field .map-key,.field .leave-frame:not([hidden]){bottom:193px}
+}
+@media(max-width:850px){
+ .top{height:47px;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding-inline:10px}
+ .top>.brand{display:none}.top-scene{gap:7px}.top-scene strong{padding-left:7px;font-size:1.1rem}
+ .field{height:clamp(319px,45svh,575px)}
+ .field .mission-hud{top:10px;left:8px;width:min(60%,350px);padding:6px;grid-template-columns:15px 1fr;column-gap:5px}
+ .mission-hud .objective-symbol{font-size:1.14rem}.mission-hud h2{font-size:.78rem}
+ .mission-hud p{font-size:.64rem}.mission-hud .weather span,.mission-hud .weather strong{display:inline}
+ .battle-dock{gap:7px 10px;padding:8px 10px 12px}
+ .battle-dock .turn-banner{margin:-3px 0 0;padding:3px;grid-column:1/-1}
+ .selected-unit .hero,.selected-unit .resources{margin-bottom:0}
+ .command-label{display:none}
+ .battle-dock .order-review{grid-row:4;grid-column:1/-1;min-height:0;padding:6px 0 0;border-left:0;border-top:1px solid #7595af69}
+ .battle-dock .order-review:not([data-selected="true"]){display:none}
+ .order-review[data-selected="true"]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px}
+ .order-review .order-kicker,.order-review strong,.order-review p{grid-column:1;margin:0}
+ .order-review .order-buttons{grid-column:2;grid-row:1/5;justify-content:end;align-items:center;margin:0;gap:4px;max-width:132px}
+ .order-buttons button{min-height:44px}
+}
+
+/* An in-world backdrop, with the live diorama in front rather than a grey void. */
+.field::before{inset:-12px;background-position:center 25%;filter:blur(8px) saturate(.72);opacity:.69;
+ background-image:linear-gradient(180deg,#2c2d4545 0%,#20263da0 36%,#101623ed 100%),url('art/glassfen.webp')}
+.field[data-weather="Storm"]::before{opacity:.41;filter:blur(11px) saturate(.47) hue-rotate(15deg)}
+.field[data-weather="Fog"]::before{opacity:.49;filter:blur(13px) saturate(.37)}
+.field:not([data-weather="Storm"]) .look{box-shadow:inset 0 0 105px 12px #29202e76}
+.field:not([data-weather="Storm"]){background:radial-gradient(ellipse at 32% 30%,#9a735c,#4c3f56 60%,#222f45)}
+
+/* Warm key light and cool fill, like a painted model lit from one side. */
+.field:not([data-weather="Storm"]){
+ background:radial-gradient(ellipse at 29% 27%,#ad805b,#514354 55%,#202c42 88%);
+}
+.field:not([data-weather="Storm"]) .grain{opacity:.23;mix-blend-mode:overlay}
+.field[data-weather="Storm"] .grain{opacity:.13}
+.field .tilt-focus{mask-image:linear-gradient(to bottom,#000 0%,#0007 9%,transparent 23%,transparent 74%,#000a 92%,#000 100%)}
+.field[data-shot="inspect"] .tilt-focus,.field[data-shot="action"] .tilt-focus{
+ mask-image:linear-gradient(to bottom,#000 0%,#0007 12%,transparent 32%,transparent 76%,#0009 94%,#000 100%);
+}
+.field:is(.is-inspecting,.is-cinematic) .map-key{visibility:hidden}

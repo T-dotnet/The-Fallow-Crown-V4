@@ -1,0 +1,230 @@
+import {field,point,cell,aim,goal,dist,bell} from './board.mjs';
+import {PI,TAU,sin,cos,clamp,smooth,mix,lerp,shift,add,mul,sub,dot,unit,spin} from './forge.mjs';
+import {sky} from './weather.mjs';
+
+export const walk=k=>['move','jump','enemy-move'].includes(k);
+export const casting=k=>['lightning','ember','frost','lantern','beacon','rally','sunburst','tempest','sanctuary'].includes(k);
+export const timeFor=e=>e.kind==='sanctuary'&&e.actor==='guard'?5.1:walk(e.kind)&&e.kind!=='jump'?.39*(e.path.length-1)+.07:({
+ slam:1.86,incense:2.12,toll:2.24,judgment:2.36,ruin:3.4,
+ strike:1.45,bash:1.51,lightning:2.08,frost:1.86,ember:1.73,charge:1.52,spear:1.59,arrow:1.58,
+ parry:1.62,counter:1.88,dodge:1.35,defeat:1.85,beacon:2.28,jump:1.26,
+ lunge:1.59,sunburst:1.971,tempest:2.55,rally:1.44,sanctuary:2.18,renew:.72,lantern:1.48,guard:.74,burn:.73,poison:.7,weather:1.36
+}[e.kind]||1)+(e.defeated.length?.42:0);
+export const angle=(a,b,k)=>a+Math.atan2(sin(b-a),cos(b-a))*k;
+export function headings(){
+ const mara=bell?PI-.19:1.17;
+ return {mara,archer:mara+.26,guard:mara-.11,healer:mara+.19,mage:mara+.04,
+  ...(bell?{hammer:0,censer:0,halo:0,heart:0}:{mire:-1.27,extra:-.72,thorn:-.62})};
+}
+export const people=s=>[{id:'mara',at:s.at,hp:s.hp,max:s.max,name:'Mara Venn'},...(s.allies||[]),...s.foes];
+export const tide=s=>sky(s).storm?(s.boss?.451:.335):0;
+export function floorAt(s,id){
+ const t=cell(id),y=t.y;
+ if(s.ice[id])return Math.max(y+(t.kind==='='?.071:0),tide(s)+.038);
+ return y+(t.kind==='='?.048:0);
+}
+export function place(s,id){
+ const p=point(id);p[1]=floorAt(s,id);return p;
+}
+// Derive every pose from a resolver event so a movie, a replay and a live
+// command use the same positions, footfall distances, reactions and damage.
+export function direction(e,prev){
+ const next={...prev};
+ if(e.kind==='lunge')next[e.actor]=aim(e.landing,e.to);
+ else if(e.path&&walk(e.kind))next[e.actor]=aim(e.path.at(-2),e.to);
+ else if(e.origin){
+  next[e.attacker]=aim(e.origin,e.from);
+  next.mara=aim(e.kind==='dodge'?e.to:e.from,e.origin);
+ }else if(e.from!==e.to){
+  next[e.actor]=aim(e.from,e.to);
+  if(!casting(e.kind))for(const id of e.hits){
+   // A marked cross or wave can strike several people on different tiles.
+   const at=e.damage?.find(hit=>hit.id===id)?.at||e.to;
+   if(at!==e.from)next[id]=aim(at,e.from);
+  }
+ }
+ return next;
+}
+export function samplePose(s,e,t,heads=headings()){
+ const peopleHere=people(s),map={};
+ const dest=e?direction(e,heads):heads;
+ for(const u of peopleHere){
+  const pos=place(s,u.at);
+  // Old saves only have Mara's heading and the original enemy headings.
+  const facing=heads[u.id]??heads.mara??0;
+  const a=map[u.id]={pos,yaw:angle(facing,dest[u.id]??facing,smooth(0,.177,t)),dead:!u.hp,guard:u.id==='mara'?s.guard:null};
+  if(!e)continue;
+  const active=u.id===e.actor;
+  const attacked=e.attacker===u.id||e.hits.includes(u.id);
+  if(e.kind==='guard'&&active)a.guard=e.guard;
+  if(active||attacked){
+   const b=active?e.origin||e.to:e.from;
+   const v=place(s,b);
+   a.height=v[1]-pos[1];a.distance=Math.hypot(pos[0]-v[0],pos[2]-v[2]);
+   if(!a.distance)a.distance=1;
+  }
+  if(e.kind==='lunge'&&(active||attacked)){
+   const tile=place(s,e.landing),victim=place(s,e.to);
+   a.height=(victim[1]-tile[1])*(active?1:-1);a.distance=1;
+   if(active){
+    const flight=smooth(.049,.341,t);
+    a.pos=lerp(pos,tile,flight);a.pos[1]+=.218*sin(flight*PI);
+    a.yaw=angle(aim(e.from,e.landing),aim(e.landing,e.to),smooth(.169,.364,t));
+   }
+  }else if(active&&e.path?.length>1){
+   const p=e.path,n=p.length-1,leap=e.kind==='jump',evade=e.kind==='dodge';
+   const k=leap?clamp((t-.119)/.64):evade?smooth(.191,.633,t):t;
+   const distance=k*n,i=Math.min(n-1,Math.floor(distance)),u=distance-i;
+   const here=place(s,p[i]),there=place(s,p[i+1]);
+   a.pos=lerp(here,there,u);a.travel=distance;a.moving=!evade;
+   if(leap||evade)a.pos[1]+=4*k*(1-k)*(evade?.14:.74+Math.abs(a.height)*.26);
+   else {
+    const dy=there[1]-here[1];
+    // Stair treads project into the lower cell. Feet crest the upper lip
+    // halfway across the edge, with the same profile when descending.
+    if(Math.abs(dy)>.29)a.pos[1]=mix(here[1],there[1],dy>0?smooth(0,.58,u):smooth(.42,1,u));
+   }
+   if(!evade){
+    const from=i?aim(p[i-1],p[i]):facing,to=aim(p[i],p[i+1]);
+    a.yaw=angle(from,to,smooth(0,.18,u));
+    if(i+1<n)a.yaw=angle(a.yaw,aim(p[i+1],p[i+2]),.47*smooth(.79,1,u));
+    if(i&&u<.18)a.yaw=angle(from,to,.47+.53*smooth(0,.18,u));
+   }else a.yaw=angle(aim(e.from,e.origin),dest[e.actor],k);
+  }
+  if(e.push?.id===u.id){
+   const p=smooth(.451,.815,t);
+   a.pos=lerp(pos,place(e.frame,e.push.to),p);a.pos[1]+=.156*sin(PI*p);
+  }
+ }
+ return map;
+}
+
+export const frame=(look,span,yaw,pitch)=>({look,span,yaw,pitch});
+export const axes=(yaw,pitch)=>({
+ right:[cos(yaw),0,-sin(yaw)],up:[-sin(yaw)*sin(pitch),cos(pitch),-cos(yaw)*sin(pitch)],
+ toward:[sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)]
+});
+export function blendView(a,b,t){
+ return frame(lerp(a.look,b.look,t),Math.exp(mix(Math.log(a.span),Math.log(b.span),t)),angle(a.yaw,b.yaw,t),mix(a.pitch,b.pitch,t));
+}
+export function resetView(width,height){
+ const portrait=height>width*1.14;
+ if(bell)return {yaw:portrait?-.39:-.198,tilt:portrait?.61:height<540?.462:.505,zoom:1,pan:[0,0,0]};
+ return {yaw:portrait?-.965:-.312,tilt:portrait?.668:height<540?.38:.477,zoom:1,pan:[0,0,0]};
+}
+export function tactical(cam,width,height,insets,at){
+ const ratio=width/height,portrait=ratio<.87;
+ const {yaw,tilt,zoom,pan}=cam;
+ const back=smooth(.15,-.68,cos(yaw));
+ const pitch=clamp(tilt+back*.46,.285,1.31);
+ const {right,up}=axes(yaw,pitch);
+ const compact=height<540&&!portrait;
+ const bounds=field.map(a=>[a.x,a.y,a.z]);
+ // Include the face in the actual visible play area on a short phone.
+ if(compact&&cos(yaw+.37)>.24)bounds.push([2.6,4.24,-3.95]);
+ const ext=axis=>{const values=bounds.map(v=>dot(v,axis));return [Math.min(...values),Math.max(...values)]};
+ const [l,r]=ext(right),[b,t]=ext(up);
+ const top=Math.max(0,insets.top-13),bottom=Math.max(0,insets.bottom-(portrait?3:12));
+ const w=Math.max(.68,1-(insets.right+insets.left)/width);
+ const h=Math.max(compact?.525:.48,1-(top+bottom)/height);
+ const envelope=portrait?.94:1.26;
+ const fit=Math.max((r-l+envelope)/w,(t-b+(portrait?2.16:compact?.53:1.92))*ratio/h);
+ const disk=portrait?9.12:height<530?12.3:13.9;
+ const span=Math.max(.88,Math.max(fit,disk)/zoom);
+ const offsetX=(insets.right-insets.left)/width*.45,offsetY=(bottom-top)/width*.47;
+ const focus=point(at);
+ const follow=smooth(1,2.4,zoom);
+ const cx=mix((l+r)*.5,dot(right,focus),follow)+offsetX*span;
+ const cy=mix((b+t)*.5+(portrait?.76:compact?.04:.55),dot(up,focus)+.51,follow)-offsetY*span;
+ const base=[0,1.7,-.37];
+ const look=add(add(base,mul(right,cx-dot(right,base))),mul(up,cy-dot(up,base)));
+ return frame(add(look,pan),span,yaw,pitch);
+}
+export function inspection(pose,id,ratio,rotation,zoom,up){
+ const head=zoom>=1.55,beast=id==='thorn',dead=pose.dead;
+ const y=dead?.21:beast?(head?.7:.53):head?1.11:.691;
+ const wide=dead?2:head?(beast?1.42:.88):beast?2.21:2.39;
+ return frame(shift(pose.pos,0,y+up),Math.max(wide,(dead?1.15:head?.73:beast?1.5:1.97)*ratio)/(head?zoom/1.94:zoom),
+  pose.yaw+(beast?.52:-.526)+rotation,dead?.473:head?.084:.19);
+}
+// Ana raises the lamp, then the light settles on the injured figure. Hold
+// both in a two-shot at arm's length and track across longer distances.
+export function aidView(e,poses,t,ratio){
+ const caster=poses[e.actor],recipient=poses[e.healedId||'mara'];
+ const from=shift(caster.pos,0,.91),to=shift(recipient.pos,0,.83);
+ const d=Math.hypot(...sub(to,from)),near=1-smooth(1.05,2.52,d);
+ const follow=mix(.26*near,1-.23*near,smooth(.23,.486,t));
+ const focus=shift(lerp(from,to,follow),0,.14*sin(PI*follow));
+ const side=caster.yaw-PI/2;
+ const yaw=angle(side+(cos(side)<0?PI:0),-.37,.19)+.21*(t-.5);
+ const span=2.69+near*.87*d+sin(PI*follow)*.45*d;
+ return frame(focus,Math.max(span,2.14*ratio),yaw,.209+.112*sin(PI*follow));
+}
+function shoot(s,e,poses,t,ratio){
+ if(e.actor==='healer'&&e.kind==='rally'&&e.healedId!==e.actor)return aidView(e,poses,t,ratio);
+ const a=place(s,e.from),b=place(s,e.origin||e.to);
+ const dir=e.from===e.to?poses[e.actor].yaw:aim(e.from,e.origin||e.to);
+ const spinDir=cos(dir-PI/2)>=0?1:-1;
+ let yaw=dir-PI/2*spinDir; // keep the camera clear of the upper retaining wall
+ if(Math.abs(cos(yaw))<.32)yaw+=sin(yaw)>0?-.35:.35;
+ const side=sin(dir-yaw)>=0?1:-1;
+ const fright=e.defeated.length?smooth(.51,.89,t):0;
+ const pan=.13*sin(t*PI);
+ const actor=poses[e.actor].pos;
+ const high=Math.abs(b[1]-a[1]);
+ const d=e.kind==='lunge'?2-smooth(.06,.34,t):Math.hypot(a[0]-b[0],a[2]-b[2]);
+ let focus=shift(lerp(a,b,.47),0,.746),span=2.69,pitch=.21;
+ if(e.kind==='tempest'){
+  const loc=e.tiles.map(point).reduce(add,[0,0,0]);
+  focus=lerp(shift(actor,0,.98),shift(mul(loc,1/Math.max(1,e.tiles.length)),0,.54),smooth(.19,.42,t));
+  span=2.82+smooth(.185,.451,t)*8.4;pitch=.47;yaw=-.312+.17*t;
+ }else if(['beacon','lantern','sanctuary','rally','renew'].includes(e.kind)){
+  yaw=poses[e.actor].yaw-.83+t*.47;
+  focus=shift(actor,0,.98);
+  if(e.kind==='beacon')focus=lerp(focus,[5.49,1.49,2],.44);
+  span=2.54+.81*t;pitch=.21-.12*sin(t*PI);
+ }else if(casting(e.kind)||e.kind==='arrow'||e.attack==='arrow'){
+  const arrow=e.kind==='arrow'||e.attack==='arrow';
+  const launch=arrow&&e.origin?b:a,land=arrow&&e.origin?a:b;
+  const follow=smooth(arrow?.314:.274,.465,t);
+  yaw+=side*(.35-.57*follow);
+  if(d>2.12){
+   const travel=sin(follow*PI);
+   focus=shift(lerp(launch,land,follow),0,mix(1.02,arrow?.74:.59,follow)+.47*travel);
+   span=mix(2.42,arrow?2.92:3.88,follow)+travel*Math.min(2,d*.4);
+   pitch=mix(.19,arrow?.26:.47,follow);
+  }else{
+   focus=shift(lerp(launch,land,.29+.3*follow),0,.84);
+   span=2.69+d*.68;pitch=.25+.18*follow;
+  }
+ }else if(walk(e.kind)){
+  focus=shift(actor,0,.66);
+  span=e.kind==='enemy-move'?6.9:5.27;pitch=.419;
+  yaw-=side*(.55-.25*t);
+ }else if(['poison','burn','guard'].includes(e.kind)){
+  focus=shift(actor,0,.755);
+  yaw=poses[e.actor].yaw-.54+.23*t;span=2.38;pitch=.16;
+ }else{
+  yaw+=side*(.414-.67*t);
+  const hit=sin(PI*smooth(.115,.854,t));
+  const contact=poses[e.attacker||e.actor].pos;
+  const victim=poses[e.attacker?'mara':e.hits[0]]?.pos||b;
+  focus=shift(lerp(contact,victim,.49),0,.746-.059*hit);
+  span=2.91-.58*hit+high*.49+Math.max(0,d-1);
+  pitch=.218-.112*hit+.202*fright+.08*high;
+ }
+ if(fright){
+  const body=e.defeated.map(id=>poses[id].pos).reduce(add,[0,0,0]);
+  focus=lerp(focus,shift(mul(body,1/e.defeated.length),0,.294),.646*fright);span+=.309*fright;pitch+=.165*fright;
+ }
+ const safe=Math.max(1.78,1.965+high*.34-fright*.11);
+ return frame(focus,Math.max(span,safe*ratio*(1-.067*sin(t*PI))),yaw,clamp(pitch,.084,.906));
+}
+export function cinematic(wide,s,e,poses,t,ratio,power=1,hold=false){
+ if(!e||!power||e.kind==='weather')return wide;
+ const shot=shoot(s,e,poses,t,ratio);
+ const walkPower=e.kind==='enemy-move'?.51:e.kind==='move'?.62:1;
+ const pulse=hold?1:smooth(0,.225,t)*(1-smooth(e.defeated.length?.887:.795,1,t));
+ const k=power*walkPower*pulse;
+ return blendView(wide,shot,k);
+}

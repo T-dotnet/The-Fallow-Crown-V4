@@ -1,0 +1,106 @@
+/* Painted glass: no permanent command bar. Only the interactive islands take clicks. */
+.layout{position:relative;min-height:0;isolation:isolate}
+.layout .field{height:clamp(660px,calc(100svh - 57px),1040px)}
+.layout .field canvas,.layout .field .pin-layer{height:100%}
+.layout .field .camera{right:18px;top:17px;bottom:auto}
+.layout .field .map-key{bottom:14px;left:15px}
+.layout .field .focus-caption{bottom:34px}
+.layout .field .action-caption{bottom:42px}
+.layout .field .leave-frame:not([hidden]){bottom:38px}
+.battle-dock{
+ position:absolute;z-index:5;left:var(--mara-hud-x,18px);top:var(--mara-hud-y,230px);bottom:auto;right:auto;
+ width:296px;max-width:calc(100% - 24px);display:block;padding:0;
+ margin:0;border:1px solid #d6edf57d;border-radius:13px;
+ background:
+  linear-gradient(115deg,#d9e7fa18,transparent 36%,#2b728737 100%),
+  radial-gradient(ellipse at 0% 5%,#8c777c62,transparent 68%),#182332cc;
+ backdrop-filter:blur(14px) saturate(1.17);
+ -webkit-backdrop-filter:blur(14px) saturate(1.17);
+ box-shadow:0 12px 35px #0e162a83,inset 0 1px 14px #c7e4f61f;
+ transition:opacity .15s ease;
+}
+.battle-dock::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.29;
+ background:
+  linear-gradient(132deg,transparent 3%,#ffffff24 6%,transparent 18%,#fdc58d22 36%,transparent 51%),
+  url("data:image/svg+xml,%3Csvg viewBox='0 0 140 140' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='paper'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.6' filter='url(%23paper)'/%3E%3C/svg%3E");mix-blend-mode:soft-light}
+.battle-dock:has(#orders-body[hidden]){width:115px}
+.battle-dock .orders-toggle{
+ position:relative;display:flex;align-items:center;justify-content:space-between;width:100%;padding:0 12px;min-height:38px;
+ border:0;border-radius:inherit;background:transparent;color:#fff4df;font:700 .76rem system-ui;letter-spacing:.045em}
+.battle-dock .orders-toggle:hover{background:#dae4ee1e}
+#orders-toggle-symbol{font-size:1.04rem;color:#c5e1e9}
+#orders-body{position:relative;display:grid;grid-template-columns:1fr;gap:7px;padding:0 9px 9px;min-width:0}
+#orders-body[hidden]{display:none}
+.battle-dock .turn-banner{position:static;transform:none;padding:3px 4px;justify-content:space-between;gap:4px;
+ background:#0f273b57;border:0;border-radius:3px;margin:0;color:#eafdff}
+.battle-dock .turn-banner .turn-glyph{display:none}
+.battle-dock .turn-banner strong{font-size:.77rem}
+.battle-dock .turn-banner #turn-guide{font-size:.65rem;overflow:hidden;text-overflow:ellipsis}
+.battle-dock .selected-unit .hero{margin:0;padding:0;gap:6px}
+.battle-dock .selected-unit .hero .unit-mark{flex-basis:32px}
+.battle-dock .unit-mark svg{width:28px;height:31px}
+.battle-dock .selected-unit .hero h3{font-size:1.04rem}
+.battle-dock .selected-unit .hero .overline{display:none}
+.battle-dock .selected-unit .resources{margin:0 0 0 37px}
+.battle-dock .selected-unit .resources span{padding-block:0;font-size:.62rem}
+.battle-dock .command-tabs{gap:4px}
+.battle-dock .command-tabs button{min-height:40px;padding-inline:0;color:#e6f0f8;background:#c7e8ff0e;border-color:#accbe37a;font-size:.73rem}
+.battle-dock .command-tabs button[aria-pressed=true]{background:#78bed641;color:#fff;border-color:#bcf5f6}
+.battle-dock .command-tabs button svg{margin-right:2px;width:13px}
+.battle-dock .command-center .commands button{min-height:35px;background:#d8eaff13;color:#f2fbff}
+.battle-dock .command-center .tactical{padding:1px 0 0;margin-top:3px}
+.battle-dock .command-center .status{font-size:.67rem;color:#d5e0ee}
+.battle-dock .target-list summary{min-height:29px;font-size:.66rem}
+.battle-dock .order-review{height:auto;border:0;border-top:1px solid #b1deea67;padding:7px 0 0}
+.battle-dock .order-review:not([data-selected=true]){display:none}
+.battle-dock .order-kicker{display:none}
+.battle-dock .order-review strong{font-size:.8rem}
+.battle-dock .order-review p{font-size:.67rem;margin-top:3px}
+.battle-dock .order-buttons{margin-top:5px}
+.battle-dock .order-buttons button{min-height:36px}
+.battle-dock .dock-side{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:4px 8px}
+.battle-dock .dock-side .end{grid-row:1/3;min-height:39px}
+.battle-dock .dock-side .replay-action{grid-row:3;grid-column:1/-1;min-height:30px}
+.battle-dock .dock-side details{padding:1px 3px;margin:0}
+.battle-dock .dock-side details summary{color:#d8eafa;font-size:.69rem}
+.battle-dock:has(.dock-side details[open]) .dock-side details[open]{
+ position:absolute;z-index:2;bottom:0;right:calc(100% + 15px);width:209px;padding:8px;
+ background:#213147ef;border:1px solid #abc8e2a1;border-radius:7px}
+.layout[data-hud-side="right"] .battle-dock:has(.dock-side details[open]) .dock-side details[open]{right:auto;left:calc(100% + 15px)}
+.battle-dock .dock-side .mission-settings label{display:block;font-size:.75rem}
+.layout:has(.field.is-cinematic) .battle-dock{opacity:0;visibility:hidden;pointer-events:none}
+.layout:has(.field.is-inspecting) .battle-dock{opacity:.79}
+.layout:has(.field.is-inspecting) .battle-dock:hover,.layout:has(.field.is-inspecting) .battle-dock:focus-within{opacity:1}
+@media(min-width:851px){
+ .battle-dock:has(.order-review[data-selected=true]){margin-top:-17px}
+ .battle-dock:has(.dock-side details[open]) .dock-side details[open]{
+  right:0;left:auto;bottom:calc(100% + 9px)
+ }
+ .layout[data-hud-side="right"] .battle-dock:has(.dock-side details[open]) .dock-side details[open]{
+  right:0;left:auto;
+ }
+}
+@media(max-width:850px){
+ .layout .field{height:clamp(585px,calc(100svh - 47px),770px)}
+ .layout .field canvas,.layout .field .pin-layer{height:calc(100% - 136px)}
+ .layout .field .mission-hud{top:12px}
+ .layout .field .camera{top:auto;bottom:14px;right:9px}
+ .layout .field .map-key{bottom:23px}
+ .layout .field .action-caption{bottom:94px}
+ .layout .field .focus-caption{bottom:57px}
+ .battle-dock{left:10px;right:auto;bottom:66px;top:auto;width:min(318px,calc(100% - 20px))}
+ .battle-dock:has(#orders-body[hidden]){width:115px}
+ .battle-dock .orders-toggle{min-height:38px}
+ .battle-dock .command-tabs button,.battle-dock .command-center .commands button{min-height:42px}
+ .battle-dock .dock-side .end{min-height:44px}
+ .battle-dock .order-buttons button{min-height:44px}
+ .battle-dock .turn-banner{grid-row:auto}
+ .battle-dock .dock-side .end{grid-row:1/3}
+ .battle-dock .order-review[data-selected=true]{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-row:auto}
+ .battle-dock .order-review .order-buttons{max-width:146px}
+ .battle-dock:has(.dock-side details[open]) .dock-side details[open],
+ .layout[data-hud-side="right"] .battle-dock:has(.dock-side details[open]) .dock-side details[open]{
+  bottom:calc(100% + 8px);left:0;right:auto;width:min(250px,100%)
+ }
+}
+@media(prefers-reduced-motion:reduce){.battle-dock{transition:none}}

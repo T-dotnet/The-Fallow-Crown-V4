@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Fallow Crown · Glassfen</title>
+<meta name="theme-color" content="#0c1a21"><meta name="description" content="Guide Mara Venn through a flooded shrine in this turn-based tactical battle.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/svg+xml" href="./shrine/art/crown.svg">
+<link rel="apple-touch-icon" href="./shrine/art/touch.png">
+<link rel="preload" href="./shrine/art/ledger.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" href="./shrine/crown.css"><link rel="stylesheet" href="./shrine/hud.css"><link rel="stylesheet" href="./shrine/chambers.css"><link rel="stylesheet" href="./shrine/chapel.css">
+<link rel="modulepreload" href="./shrine/vendor/three.core.min.js">
+<link rel="modulepreload" href="./shrine/vendor/three.module.min.js">
+</head><body>
+<main id="battle" aria-label="The Fallow Crown · Glassfen">
+ <canvas id="shrine" tabindex="0" aria-label="Glassfen battlefield. Drag to turn, pinch to zoom, or choose a destination in Targets."></canvas>
+ <div id="pins"></div>
+ <div id="hud"></div>
+ <div id="cinematic" hidden><div id="beat" role="status"></div><button id="skip">Skip</button></div>
+ <div id="inspection" hidden></div>
+ <div id="announcer" class="sr" role="status"></div>
+ <div id="veil">
+ <small>Act I <b>✦</b> The Flood Ledger</small><h1>Glassfen</h1><div id="progress"><div></div></div><p id="loading" role="status">Crossing the eastern shallows</p>
+ <a id="rescue" href="glassfen-classic.html?look=storybook&amp;enemy=warden" hidden>Open the classic battle</a>
+ <noscript>Play requires JavaScript.</noscript></div>
+</main>
+<script type="module">
+import('./shrine/main.mjs').then(app=>app.mount()).catch(error=>{
+ console.error(error);document.querySelector('#rescue').hidden=false;
+ document.querySelector('#progress').hidden=true;
+ document.querySelector('#loading').textContent='The 3D scene could not load. Check WebGL or open the classic battle.';
+});
+</script></body></html>

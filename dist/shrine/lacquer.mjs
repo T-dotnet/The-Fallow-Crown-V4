@@ -1,0 +1,433 @@
+import * as T from './vendor/three.module.min.js';
+import {rng,clamp,add,mul,cos,sin,PI} from './forge.mjs';
+
+const common=`
+uniform float clockTime,sea,tide,veil,night;
+uniform sampler2D grain,atlas;
+uniform vec3 flame,spell,energy;
+uniform vec2 wake;
+float sat(float v){return clamp(v,0.,1.);}
+// Six hand-painted 512px cells. Mirror the boundaries and take derivatives
+// before wrapping so the seams do not choose a blurry mip level.
+vec3 swatch(vec2 cell,vec2 uv){
+ vec2 tile=fract(uv*.5)*2.-1.;
+ vec2 tc=(cell+.976-abs(tile)*.952)/vec2(3.,2.);
+ vec2 slope=sign(tile)*vec2(-.952/3.,.952/2.);
+ return textureGrad(atlas,vec2(tc.x,1.-tc.y),dFdx(uv)*slope,dFdy(uv)*slope).rgb;
+}
+vec3 mist(vec3 c,vec3 p){
+ float distanceXZ=length(p.xz*.94);
+ float farBank=smoothstep(5.5,17.,distanceXZ);
+ float h=exp(-max(0.,p.y-.1)*1.13);
+ vec3 air=mix(vec3(.055,.108,.122),vec3(.11,.18,.28),night);
+ float opacity=clamp(farBank*.87+veil*(.14+.24*h),0.,.94);
+ // Finish the fade before the water plane ends in low-angle shots.
+ return mix(c,air+vec3(.32,.33,.32)*veil,mix(opacity,1.,smoothstep(16.,28.,distanceXZ)));
+}
+`;
+const vert=`
+attribute vec3 pigment;
+attribute float surface;
+varying vec3 world,norm,col,brush;
+varying vec2 st;
+varying float mode;
+varying vec4 sunCoord;
+uniform mat4 sunMatrix;
+uniform float clockTime;
+void main(){
+ mode=surface;st=uv;col=pigment;
+ // Choose the grain plane before rig transforms, so the weave follows
+ // the arm when the character lifts a shield or turns to parry.
+ brush.xy=abs(normal.y)>.68?position.xz:(abs(normal.z)>.66?position.xy:position.zy);
+ brush.z=position.y*475.+position.x*36.;
+ vec4 q=modelMatrix*vec4(position,1.);
+ // Account for nonuniform scales on the rig and return to world space.
+ norm=normalize((vec4(normalMatrix*normal,0.)*viewMatrix).xyz);
+ if(abs(mode-2.)<.1){
+  float w=clockTime*1.6+q.x*.94+q.z;
+  q.x+=.028*sin(w)*(.45+.5*sin(q.y*3.+clockTime*.8));
+  q.y+=.018*cos(w+q.y*2.);
+ }
+ world=q.xyz;
+ sunCoord=sunMatrix*vec4(world+norm*.004,1.);
+ gl_Position=projectionMatrix*viewMatrix*q;
+}
+`;
+const frag=common+`
+uniform sampler2D faceMap,enemyMap,queenMap,shadowInk;
+uniform float reflection,bias,beacon;
+uniform vec3 sun,eye;
+varying vec3 world,norm,col,brush;
+varying vec2 st;
+varying float mode;
+varying vec4 sunCoord;
+float shade(vec3 coord,float ndl){
+ vec3 d=coord*.5+.5;
+ if(any(greaterThan(abs(d.xy-.5),vec2(.5))))return 1.;
+ float test=d.z-.00029-(1.-ndl)*.00077;
+ vec2 k=vec2(1.05,.46)*bias;
+ float s=step(test,texture2D(shadowInk,d.xy+k).r)+step(test,texture2D(shadowInk,d.xy-k).r)+
+ step(test,texture2D(shadowInk,d.xy+vec2(-k.y,k.x)).r)+step(test,texture2D(shadowInk,d.xy+vec2(k.y,-k.x)).r);
+ return mix(s*.25,1.,smoothstep(.48,.50,max(abs(d.x-.5),abs(d.y-.5))));
+}
+vec3 localLight(vec3 N,vec3 p,vec3 source,vec3 power,float range){
+ vec3 ray=source-p;
+ float d=dot(ray,ray);
+ return power*(.29+.76*sat(dot(N,ray*inversesqrt(d+.0001))))/(1.+range*d);
+}
+void main(){
+ if(reflection>.5 && world.y<sea-.015)discard;
+ vec3 n=normalize(norm);
+ if(dot(n,eye)<0.)n=-n;
+ float lit=dot(n,sun);
+ float up=sat(n.y);
+ float ndl=sat(lit);
+ float sunValue=shade(sunCoord.xyz,ndl);
+ float side=max(0.,dot(n,vec3(.58,.33,-.74)));
+ float gloss=sat(dot(n,normalize(sun+eye)));
+ float fres=1.-sat(dot(n,eye));
+ vec3 base=col;
+ vec4 wash=texture2D(grain,brush.xy*.364);
+ float tooth=wash.y-.5;
+ float fleck=wash.z-.5;
+ float broad=wash.x-.5;
+ float edge=wash.w-.5;
+ float facing=smoothstep(-.04,.16,lit+tooth*.23);
+ float key=(.16*facing+.84*ndl)*sunValue;
+ vec3 light=mix(vec3(.397,.464,.523),vec3(.424,.546,.744),night)
+   +vec3(.136,.134,.127)*up+side*vec3(.098,.134,.174);
+ light+=mix(vec3(.984,.735,.401),vec3(.39,.367,.384),night)*key;
+ vec3 c;
+ float relief=1.;
+ if(mode<.5||abs(mode-7.)<.25){
+  // Rough slate, old timber and pale limestone.
+  bool top=abs(n.y)>.68;
+  bool wood=mode>6.;
+  bool lime=!wood&&col.r>.555&&col.r>col.b*1.08;
+  vec2 sheet=wood?vec2(2.,0.):lime?vec2(2.,1.):vec2(1.,0.);
+  vec2 uv=brush.xy*(wood?vec2(1.01,.219):top?vec2(.407,.353):vec2(.493,.259))+broad*.023;
+  uv+=col.rg*vec2(1.914,3.713);
+  vec3 pigment=swatch(sheet,uv);
+  float d=dot(pigment,vec3(.32,.51,.17))-(wood?.274:lime?.362:.291);
+  float toothMark=(wood?1.75:1.62)*d+.376*broad+.429*tooth+.224*fleck;
+  float reliefMark=wood?.0:1.13*edge;
+  float glaze=clamp(.951+toothMark+reliefMark,.25,1.60);
+  float ochre=wood?.0:smoothstep(.069,.197,pigment.r-pigment.b);
+  base=mix(base,vec3(.71,.373,.108),ochre*.194);
+  base*=glaze;
+  float wet=1.-smoothstep(.0,.44,world.y-sea+tooth*.268);
+  c=base*light*(1.-wet*.34);
+  c+=vec3(.126,.19,.19)*smoothstep(.757,.97,gloss+tooth*.23)*sunValue*(.10+wet);
+  c+=vec3(.018,.089,.092)*wet*(.66+.3*cos(world.x*10.+world.z*5.+clockTime*2.));
+  float scuff=smoothstep(.199,.322,tooth+fleck*.21+.48*reliefMark+.344*d);
+  c+=vec3(.382,.249,.119)*scuff*(.36+.7*key);
+ }else if(mode<1.5){
+  relief=.744;
+  // Ochre bole shows through broken leaf. Bright bevels follow the sun.
+  float strip=sin(n.x*6.+n.z*4.+n.y*3.+tooth*.95)*.5+.5;
+  float glint=smoothstep(.865,.995,gloss+.118*tooth)*sunValue;
+  float buff=smoothstep(.685,.96,strip)*.212 + up*.092;
+  float wear=smoothstep(.119,.299,-tooth-.22*fleck-.31*broad-.38*edge);
+  float warm=smoothstep(.031,.248,base.r-base.b);
+  // Rare cool verdigris in worn, sheltered patches of brass.
+  float patina=warm*smoothstep(.192,.331,-broad-tooth*.39)*(.45+.55*wear);
+  base=mix(base,vec3(.362,.143,.044),wear*.719*warm);
+  c=base*light*(.801+buff+.441*tooth+.231*fleck+.317*broad+.61*edge);
+  c+=vec3(1.,.809,.481)*(.46*glint+.176*fres*fres+.083*pow(strip,10.))*(.48+.52*sunValue);
+  c+=vec3(.324,.147,.019)*warm*(.191+.36*sunValue);
+  c=mix(c,vec3(.143,.364,.326)*(.74+.39*sunValue),patina*.58);
+  c+=vec3(1.,.792,.415)*smoothstep(.217,.304,tooth+.23*fleck+.26*edge)*(.17+.37*sunValue);
+ }else if(mode<2.5){
+  relief=.43;
+  c=base*(vec3(.742,.682,.643)+(.356*sunValue+.438*key)*vec3(1.,.91,.73))*(1.+.31*tooth+.22*broad);
+  c+=vec3(.469,.245,.051)*key*fres*fres;
+ }else if(mode<3.5){
+  relief=0.;
+  c=base*(1.15+.09*sin(clockTime*6.+world.x*4.));
+ }else if(mode<4.5){
+  relief=.7;
+  float thread=sin(brush.z)*(1.-smoothstep(1.2,3.15,fwidth(brush.z)));
+  c=base*light*(1.+.319*tooth+.16*fleck+.18*broad+.056*thread);
+ }else if(mode<5.5||abs(mode-9.)<.2){
+  relief=0.;
+  vec3 paint=mode<5.5?texture2D(faceMap,st).rgb:texture2D(enemyMap,st).rgb;
+  base=mix(base,paint,sat((.51-abs(st.x-.5))*9.));
+  c=base*mix(light,vec3(1.045,1.025,1.02),.81)+vec3(.07,.04,.025)*key;
+ }else if(mode<6.5){
+  relief=.11;
+  c=texture2D(queenMap,st).rgb;
+  c*=mix(light,vec3(1.,.94,.90),.66);c+=.07*max(.0,tooth);
+ }else if(mode>10.5){
+  relief=.11;
+  c=base*(.84+.21*sin(world.y*10.+clockTime*6.+world.x*45.)+.2*wash.y);
+ }else{
+  relief=mode>9.5?.11:.84;
+  c=base*mix(light,vec3(1.07,1.04,1.),mode>9.5?.6:.18)*(.98+.11*tooth+(mode>9.5?0.:.25*broad+.27*tooth+.49*edge));
+ }
+ c+=vec3(.98,.671,.269)*(1.-night*.62)*pow(fres,3.)*sunValue*sat(.28+lit)*.58;
+ // Roll off sunlit stone before adding spell and lantern light.
+ c-=max(c-.73,0.)*.539*relief;
+ c+=localLight(n,world,flame,vec3(.65,.27,.055)*beacon,2.4);
+ c+=localLight(n,world,spell,energy,2.6);
+ c=mix(c,c*vec3(.72,.86,1.04),night*.68);
+ // Alpha masks relief in the finishing pass. The mirror needs opacity.
+ gl_FragColor=vec4(mist(c,world),reflection>.5?1.:relief);
+}
+`;
+const seaVertex=`
+uniform mat4 sunMatrix;
+varying vec3 p,shadowCoord;
+void main(){
+ p=(modelMatrix*vec4(position,1.)).xyz;
+ shadowCoord=(sunMatrix*vec4(p,1.)).xyz*.5+.5;
+ gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+}
+`;
+const seaFragment=common+`
+uniform sampler2D mirror,shadowInk;
+uniform vec2 viewport;
+uniform vec3 eye;
+uniform float beacon,unitPixels;
+varying vec3 p,shadowCoord;
+float rip(vec2 v,vec2 o){
+ float d=length(v-o);
+ return max(0.,1.-d)*smoothstep(.79,1.,sin(d*39.-clockTime*4.));
+}
+void main(){
+ vec2 uv=gl_FragCoord.xy/viewport;
+ vec2 v=p.xz;
+ float t=clockTime;
+ vec2 axis=normalize(eye.xz);
+ vec2 side=vec2(-axis.y,axis.x);
+ vec3 n=texture2D(grain,v*vec2(.135,.102)+vec2(.015*t,-.021*t)).rgb;
+ vec3 b=texture2D(grain,v*vec2(.57,.74)+vec2(-.024*t,.041*t)+n.x*.09).rgb;
+ // Blue strokes drift with the tide as the camera turns. At low
+ // resolution, reuse the small ripples in place of another atlas lookup.
+ vec2 flow=v*vec2(.238,.492)+vec2(.016*t,-.072*t)+n.x*.118;
+ float chop=unitPixels>0.?(swatch(vec2(0.,1.),flow).g-.279)*1.84:(b.y-.5);
+ float swell=sin(v.y*27.4+v.x*3.1+n.x*29.+b.x*9.+t*1.46);
+ float wave=swell*.414+sin(v.y*48.+b.x*9.-t*1.6)*.188+(b.g-.5)*.51+chop*.78;
+ float ring=rip(v,wake)*.84+rip(v,vec2(-.35,-.32))+rip(v,vec2(1.49,-.29));
+ vec2 uvR=clamp(vec2(uv.x,1.-uv.y)+vec2((b.x-.5)*.026+.004*wave,wave*.016+ring*.014+chop*.015)*(1.+tide*.64),.001,.999);
+ vec4 reflected=texture2D(mirror,uvR);
+ float edge=smoothstep(.02,.22,reflected.a);
+ // Narrow horizontal strokes break up the reflection. The sun's shadow
+ // map also darkens the water under bridges and along the lee shore.
+ float daylight=step(shadowCoord.z-.0004,texture2D(shadowInk,shadowCoord.xy).r);
+ float rim=max(abs(shadowCoord.x-.5),abs(shadowCoord.y-.5));
+ daylight=mix(daylight,1.,smoothstep(.453,.5,rim));
+ vec3 deep=mix(vec3(.012,.061,.084),vec3(.029,.247,.257),smoothstep(.075,.991,n.x+wave*.049));
+ deep+=vec3(.023,.026,.021)*b.y+vec3(.093,.193,.173)*chop;
+ vec3 c=mix(deep,reflected.rgb*vec3(.79,.842,.941)+deep*.29,edge*(.666+.274*chop));
+ c*=.649+.351*daylight;
+ float trail=exp(-abs(dot(v-flame.xz,side)+wave*.183+chop*.55)*3.25)*smoothstep(-.2,.7,dot(v-flame.xz,axis));
+ float sparkle=smoothstep(.283,.657,wave+chop*.743);
+ float scum=smoothstep(.107,.336,chop+.284*(b.y-.5));
+ float left=exp(-abs(v.x+5.4+sin(v.y*.77))*.793);
+ c+=vec3(.127,.305,.301)*(sparkle*.559*max(.1,n.y)+.293*scum)*(.4+.6*daylight);
+ c+=vec3(.261,.538,.527)*ring;
+ float sunStreak=(.687*sparkle+.471*scum)*left*daylight;
+ float fireStreak=trail*beacon*(.186+sparkle*1.58+.716*scum);
+ c+=vec3(1.,.61,.163)*sunStreak+vec3(1.37,.694,.091)*fireStreak;
+ c+=energy*.47*exp(-length(v-spell.xz)*1.34)*(1.+wave+scum);
+ c*=mix(vec3(1.),vec3(.71,.81,1.04),night);
+ // Near the far edge a depth sample can cross from water into sky.
+ // Fade the contact mask before that edge to avoid a dark horizon line.
+ float bank=1.-smoothstep(9.,15.,length(v));
+ gl_FragColor=vec4(mist(c,p),bank);
+}
+`;
+const finishVertex=`
+varying vec2 tex;
+void main(){tex=uv;gl_Position=vec4(position.xy,0.,1.);}
+`;
+const finishFragment=`
+varying vec2 tex;
+uniform sampler2D picture,sceneDepth;
+uniform float hit,focus,unitPixels,depthRange;
+uniform vec2 pixel;
+// Orthographic depth is linear. Opposite samples cancel on inclined faces,
+// while concave joints and feet get a short, cool contact shadow.
+float hollow(vec2 axis,float radius,float center){
+ vec2 offset=axis*radius*pixel;
+ vec2 z=vec2(texture2D(sceneDepth,tex+offset).r,texture2D(sceneDepth,tex-offset).r);
+ vec2 dz=(center-z)*depthRange;
+ float scale=radius/unitPixels;
+ vec2 horizon=dz*inversesqrt(dz*dz+scale*scale);
+ vec2 near=1.-smoothstep(vec2(.28),vec2(.83),abs(dz));
+ return max(0.,dot(horizon,near)-.088);
+}
+void main(){
+ vec2 v=tex*2.-1.;
+ float edge=smoothstep(.48,1.,abs(v.y));
+ vec4 ink=texture2D(picture,tex);
+ vec3 c=ink.rgb;
+ float grit=fract(52.982*.987*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+ if(unitPixels>0.){
+  float center=texture2D(sceneDepth,tex).r;
+  float r=clamp(unitPixels*.114,4.,17.)*(.52+.58*grit);
+  float a=hollow(vec2(1.,0.),2.,center)+hollow(vec2(0.,1.),2.,center);
+  float b=hollow(vec2(.707,.707),r,center)+hollow(vec2(-.707,.707),r,center);
+  float contact=clamp(.171*a+.145*b,0.,.535)*ink.a;
+  c*=1.-contact*vec3(1.,.934,.832);
+ }
+ vec3 halo=textureLod(picture,tex,3.).rgb;
+ vec3 wide=textureLod(picture,tex,4.7).rgb;
+ float tilt=focus*edge*.66;
+ c=mix(c,textureLod(picture,tex,1.85).rgb,tilt);
+ c+=max(halo-.64,0.)*.29+max(wide-.57,0.)*.18;
+ c=(c-.34)*1.084+.34;
+ float l=dot(c,vec3(.26,.65,.09));
+ c=mix(vec3(l),c,1.07);
+ c*=1.-.18*smoothstep(.21,1.32,dot(v,v));
+ c+=vec3(.01,.012,.022);
+ c+=(grit-.5)*.024;
+ c=mix(c,c*vec3(.78,.89,1.08)+.07,hit*.65);
+ gl_FragColor=vec4(c,1.);
+}
+`;
+// Three independent frequencies of tileable paper grain. Generated once on load.
+function paper(){
+ const n=256,r=rng(321802),a=new Uint8Array(n*n*4);
+ const layer=g=>{const f=Array.from({length:g*g},()=>r());
+  return (i,j)=>{
+   const u=i*g/n,v=j*g/n,x=Math.floor(u),y=Math.floor(v),fx=u-x,fy=v-y;
+   const at=(s,t)=>f[(t%g)*g+s%g];
+   return ((1-fx)*at(x,y)+fx*at(x+1,y))*(1-fy)+fy*((1-fx)*at(x,y+1)+fx*at(x+1,y+1));
+  };
+ };
+ const [base,a1,a2,a3,a4]=[5,12,24,64,126].map(layer);
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+  const k=(i*n+j)*4;
+  a[k]=Math.floor((base(j,i)*.56+a1(j,i)*.25+a2(j,i)*.14+a3(j,i)*.05)*255);
+  a[k+1]=Math.floor((a2(j,i)*.21+a3(j,i)*.39+a4(j,i)*.40)*255);
+  a[k+2]=Math.floor(r()*255);a[k+3]=128;
+ }
+ // A signed network of fissures. One lip of each fracture catches light.
+ // The mip chain folds the fine chisel marks into the pigment at distance.
+ const mark=(x,y,v)=>{
+  const k=((Math.round(y)&(n-1))*n+(Math.round(x)&(n-1)))*4+3;
+  a[k]=clamp(a[k]+v,0,255);
+ };
+ for(let i=0;i<32;i++){
+  let x=r(0,n),y=r(0,n),angle=r(0,PI*2);
+  const steps=r(4,17);
+  for(let j=0;j<steps;j++){
+   angle+=r(-.666,.666);
+   const dx=cos(angle),dy=sin(angle),l=r(1,9);
+   for(let p=0;p<l;p++){
+    x+=dx;y+=dy;
+    const k=r(.33,1)*sin(PI*(j+.5)/(steps+.5));
+    mark(x-dy,y+dx,116*k);mark(x,y,-179*k);
+    if(r()<.24)mark(x+dy,y-dx,-116*k);
+   }
+  }
+ }
+ const map=new T.DataTexture(a,n,n);
+ map.wrapS=map.wrapT=T.RepeatWrapping;map.generateMipmaps=true;
+ map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;map.needsUpdate=true;
+ return map;
+}
+const tex=async url=>{
+ const map=await new T.TextureLoader().loadAsync(new URL(url,import.meta.url).href);
+ map.anisotropy=4;return map;
+};
+const orth=()=>new T.OrthographicCamera(-1,1,1,-1,.1,90);
+const pass=()=>new T.WebGLRenderTarget(1,1,{depthBuffer:true});
+const U=value=>({value});
+export async function makePaint(canvas){
+ const gl=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance'});
+ gl.autoClear=false;gl.info.autoReset=false;
+ const stage=new T.Scene(),camera=orth(),lower=orth(),light=orth();
+ const [faceMap,enemyMap,queenMap,atlas]=await Promise.all(['art/mara-face.webp','../art/fen-warden-albedo.webp','art/queen.webp','../art/glassfen-storybook-materials.webp'].map(tex));
+ const surface=pass(),mirror=pass(),shadow=pass();
+ surface.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);
+ const sm=Math.min(gl.capabilities.maxTextureSize,2048);
+ shadow.setSize(sm,sm);shadow.depthTexture=new T.DepthTexture(sm,sm,T.UnsignedIntType);
+ const depth=new T.MeshDepthMaterial({side:T.DoubleSide});
+ const sun=new T.Vector3(-.84,1,.43).normalize();
+ light.position.copy(sun).multiplyScalar(23);light.lookAt(0,0,0);
+ light.left=-9;light.right=9;light.top=9;light.bottom=-9;light.far=45;
+ light.updateProjectionMatrix();light.updateMatrixWorld();
+ const sunMatrix=new T.Matrix4().multiplyMatrices(light.projectionMatrix,light.matrixWorldInverse);
+ const air=new T.Color();
+ const u={
+  sun:U(sun),eye:U(new T.Vector3()),sunMatrix:U(sunMatrix),shadowInk:U(shadow.depthTexture),bias:U(1/sm),
+  clockTime:U(0),grain:U(paper()),sea:U(0),night:U(0),tide:U(0),veil:U(0),reflection:U(0),
+  flame:U(new T.Vector3(5.49,1.54,2)),beacon:U(1),spell:U(new T.Vector3()),energy:U(new T.Vector3()),
+  faceMap:U(faceMap),enemyMap:U(enemyMap),queenMap:U(queenMap),atlas:U(atlas),
+  mirror:U(mirror.texture),viewport:U(new T.Vector2()),wake:U(new T.Vector2(-50,-50)),
+  sceneDepth:U(surface.depthTexture),unitPixels:U(1),depthRange:U(camera.far-camera.near),
+  picture:U(surface.texture),hit:U(0),focus:U(.27),pixel:U(new T.Vector2())
+ };
+ const program=(vertexShader,fragmentShader,rest={})=>new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader,side:T.DoubleSide,...rest});
+ const paint=program(vert,frag);
+ const water=new T.Mesh(new T.PlaneGeometry(90,90),program(seaVertex,seaFragment));
+ water.rotation.x=-PI/2;water.renderOrder=3;stage.add(water);
+ const finish=new T.Scene(),fCam=orth();
+ const quad=new T.Mesh(new T.PlaneGeometry(2,2),program(finishVertex,finishFragment,{depthTest:false,depthWrite:false}));
+ quad.frustumCulled=false;finish.add(quad);
+ surface.samples=2;surface.texture.generateMipmaps=true;surface.texture.minFilter=T.LinearMipmapLinearFilter;
+ let w=0,h=0,ratio=0;
+ function resize(width,height,quality=1){
+  // Keep MSAA at every quality level. Performance mode uses a smaller
+  // sun map and skips resolving and filtering the multisampled depth.
+  const detailed=quality>.75;
+  surface.resolveDepthBuffer=detailed;
+  const px=Math.min(window.devicePixelRatio||1,1.85,Math.sqrt(2300000/(width*height)))*quality;
+  if(w===width&&h===height&&ratio===px)return;
+  w=width;h=height;ratio=px;
+  const x=Math.max(2,Math.round(w*px)),y=Math.max(2,Math.round(h*px));
+  gl.setSize(x,y,false);
+  const size=detailed?sm:Math.min(sm,1024);
+  shadow.setSize(size,size);u.bias.value=1/size;
+  const scale=detailed?.39:.32;
+  surface.setSize(x,y);mirror.setSize(Math.ceil(x*scale),Math.ceil(y*scale));
+  lastStamp='';lastShadow=-1;
+  u.viewport.value.set(x,y);u.pixel.value.set(1/x,1/y);
+ }
+ function place(cam,look,span,yaw,pitch){
+  const dir=[sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)];
+  cam.position.set(...add(look,mul(dir,27)));
+  cam.lookAt(...look);
+  cam.left=-span/2;cam.right=span/2;cam.top=span*h/w/2;cam.bottom=-cam.top;
+  cam.updateProjectionMatrix();cam.updateMatrixWorld();
+  u.eye.value.set(...dir);
+ }
+ function project(p){
+  const v=new T.Vector3(...p).applyMatrix4(camera.matrixWorldInverse).applyMatrix4(camera.projectionMatrix);
+  return [(v.x+1)*w*.5,(1-v.y)*h*.5,v.z];
+ }
+ const hidden=new T.Group();stage.add(hidden);
+ const solids=new T.Group();stage.add(solids);
+ const actors=new T.Group();stage.add(actors);
+ let lastStamp='',lastReflection=-1,lastShadow=-1;
+ function draw({look,span,yaw,pitch,time,moving=false,redraw=false}){
+  gl.info.reset();
+  const level=u.sea.value;
+  water.position.y=level;
+  u.clockTime.value=time;
+  u.unitPixels.value=surface.resolveDepthBuffer?u.viewport.value.x/span:0;
+  const stamp=[...look,span,yaw,pitch,level].map(x=>x.toFixed(4)).join('_');
+  hidden.visible=false;water.visible=false;
+  gl.setClearColor(0,0);
+  if(lastShadow<0||moving||redraw||time-lastShadow>.24){
+   stage.overrideMaterial=depth;gl.setRenderTarget(shadow);gl.clear();gl.render(stage,light);stage.overrideMaterial=null;
+   lastShadow=time;
+  }
+  if(stamp!==lastStamp||redraw||moving||time-lastReflection>.28){
+   place(lower,[look[0],2*level-look[1],look[2]],span,yaw,-pitch);
+   u.reflection.value=1;gl.setRenderTarget(mirror);gl.clear();gl.render(stage,lower);
+   u.reflection.value=0;lastStamp=stamp;lastReflection=time;
+  }
+  place(camera,look,span,yaw,pitch);
+  hidden.visible=true;water.visible=true;
+  // Low cinematic views may see past the end of the water plane.
+  // Fill the horizon with the same colour as the distant haze.
+  const n=u.night.value,v=u.veil.value;
+  air.setRGB(.055+.055*n+.32*v,.108+.072*n+.33*v,.122+.158*n+.32*v);
+  gl.setRenderTarget(surface);gl.setClearColor(air,1);gl.clear();gl.render(stage,camera);
+  gl.setRenderTarget(null);gl.clear();gl.render(finish,fCam);
+ }
+ return {gl,stage,paint,actors,solids,hidden,camera,place,water,u,resize,draw,project};
+}
