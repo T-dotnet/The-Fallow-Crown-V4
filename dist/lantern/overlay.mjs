@@ -58,6 +58,22 @@ function check(c){
   '<button type="button" data-restart>'+glyph('replay')+'Restart</button></footer>';
 }
 const reward=(icon,label,text)=>'<div class="lo-reward"><i>'+icon+'</i><div><b>'+esc(label)+'</b><p>'+esc(text)+'</p></div></div>';
+function progress(s,win,settlement){
+ const earned=settlement?.training;
+ if(settlement&&!earned)return '';
+ const school=job(earned?.id||unit(s,'mara')?.loadout?.job||'warden');
+ const gain=earned?.gain??trainingReward(win?'win':'loss');
+ const label=school.name+' · '+(gain?'+'+gain+' JP':'JP limit reached');
+ const mark=glyph('job-'+school.id);
+ if(!earned)return reward(mark,label,'Open Jobs to learn skills.');
+ const {from,to,remaining,opened}=earned;
+ const level=to>from?'Rank up · '+from+' → '+to:'Rank '+to;
+ const next=remaining?remaining+' XP to rank '+(to+1):'Highest rank';
+ const unlocks=opened.length?'<p class="lo-unlocks"><strong>'+(opened.length===1?'New job':'New jobs')+'</strong> '+
+  opened.map((id,i)=>'<span>'+esc(job(id).name)+(i<opened.length-1?',':'')+'</span>').join(' ')+'</p>':'';
+ return '<div class="lo-reward lo-training"><i>'+mark+'</i><div><b>'+esc(label)+'</b><p>'+
+  (to>from?'<strong>'+level+'</strong>':level)+' · '+next+'</p>'+unlocks+'</div></div>';
+}
 function honours(c,profile,first,points){
  if(!profile.cleared?.includes(c.id))return '<p class="lo-alert">This victory has not been saved.</p>';
  const gem=gems.find(g=>g.district===c.id),gift=prize(c.id);
@@ -67,18 +83,18 @@ function honours(c,profile,first,points){
   reward(glyph(gift.order),'Summon · '+gift.label,gift.effect):'';
  return '<section class="lo-spoils"><h3>'+(first?'New rewards':'Rewards earned')+'</h3>'+points+purse+jewel+relic+'</section>';
 }
-function result(s,c,win,profile,first,rules){
+function result(s,c,win,profile,first,rules,settlement){
  const heroes=squad(s).length,round=Math.min(s.round,s.limit),next=byId(c.next);
  const title=win?'Victory':'Defeat';
  const caption=win?parts('Round '+round,heroes+' '+(heroes===1?'hero':'heroes')+' standing'):
   c.contract&&heroes?esc(rules.hint(s)):s.round>s.limit?'Time ran out after '+s.limit+' rounds.':'The company fell in round '+round+'.';
  const continuation=c.contract?'Return to '+c.subtitle:next?'Next · '+act(next)+' · '+next.title:'The final scene';
  const ferry=c.id==='seedvault'&&s.evacuated?'Ferries saved · '+s.evacuated+' of 2. Each hero gains '+(3*s.evacuated)+' HP at the dam.':'';
- const deployed=job(unit(s,'mara')?.loadout?.job||'warden');
- const label=deployed.name+' · +'+trainingReward(win?'win':'loss')+' JP';
- const points=reward(glyph('jobs'),label,'Open Jobs to learn skills.');
- const content=win?(ferry?'<p class="lo-ferry">'+ferry+'</p>':'')+honours(c,profile,first,points)+
-  '<p class="lo-next">'+esc(continuation)+'</p>':'<section class="lo-spoils"><h3>'+esc(c.goal)+'</h3><p>'+esc(c.tip)+'</p>'+points+'</section>';
+ const warning=settlement?.saved===false?'<p class="lo-alert" role="alert">Could not save this result. Job progress and rewards are unconfirmed.</p>':'';
+ const points=progress(s,win,settlement);
+ const content=win?warning||((ferry?'<p class="lo-ferry">'+ferry+'</p>':'')+honours(c,profile,first,points)+
+  '<p class="lo-next">'+esc(continuation)+'</p>'):
+  '<section class="lo-spoils">'+(warning||points)+'<h3>'+esc(c.goal)+'</h3><p>'+esc(c.tip)+'</p></section>';
  const primary=win?route('ending',c.contract?'Finish request':next?'Play ending':'Watch finale','video','class="resolve" data-primary data-ending'):
   '<button type="button" class="resolve" data-primary data-restart>'+glyph('replay')+'Retry</button>';
  return '<div class="page-body"><header class="lo-banner"><small>'+act(c)+' · '+esc(c.title)+'</small><div>'+garland+
@@ -113,7 +129,7 @@ export function makeOverlay(root,{edition,board,rules,go,toggle,restart,close}){
   open=ui.open;lastState=s;lastUnit=key;lastProfile=profile;lastFirst=ui.firstWin;
   if(rebuild){
    checking=false;
-   if(outcome())show(result(s,chapter,open==='win',profile,ui.firstWin,rules),open);
+   if(outcome())show(result(s,chapter,open==='win',profile,ui.firstWin,rules,ui.settlement),open);
    else if(open==='details'){
     const person=unit(s,key)||unit(s,s.active)||s.units[0];
     show(top('Unit details',chapter.title)+'<div class="page-body">'+details(s,person.id,board,rules)+'</div>',open);

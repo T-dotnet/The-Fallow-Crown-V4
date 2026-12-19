@@ -2,9 +2,10 @@
 // together. No writes or migrations to the first two acts' records.
 import {chapters,story} from './story.mjs';
 import {rewardCompany,restoreCompany} from './gear.mjs';
+import {carryTraining} from './training-transfer.mjs';
 import {createVault} from '../shrine/vault.mjs';
 import {seals} from '../shrine/jobs.mjs';
-import {readProfile,parse,freshCompany,inProgress} from '../v2/acts/profile.mjs';
+import {readProfile,parse,freshCompany,inProgress,stored} from '../v2/acts/profile.mjs';
 import {orderJP,packOrder,replayOrder} from '../v2/acts/progress.mjs';
 
 const ids=chapters.map(c=>c.id),stock=['tonic','salt','balm'];
@@ -24,16 +25,19 @@ function seed(edition,memory){
  }
  return restoreCompany(p,[]);
 }
-// A return visit to an earlier act can earn a boss seal after the company
-// reached Varda. Import only those victories into the checked town copy.
-// Deployed formations, including those in manual slots, keep their own kit.
-function inheritSeals(book,edition,memory){
- if(!book||book.profile.trophies.length===seals.length)return book;
+// Catch up the live town copy only. Journeys, purses and the formations
+// alongside recorded orders belong to their own act and save slot.
+function inherit(book,edition,memory){
+ if(!book)return book;
  const p=earlier(edition,memory);
- if(p)for(const {drop} of seals){
+ if(!p)return book;
+ for(const {drop} of seals){
   if(!book.profile.trophies.includes(drop)&&(p.trophies.includes(drop)||p.cleared.includes(drop)))
    book.profile.trophies.push(drop);
  }
+ // A V2 wins-only ledger estimates starter JP for a fresh journey. It
+ // proves the seals, but has no training record to merge into a live one.
+ if(edition==='1'||object(parse(stored('profile',memory))))book.profile=carryTraining(book.profile,p);
  return book;
 }
 function checked(value,edition){
@@ -63,7 +67,7 @@ export function openCampaign(search='',memory){
  }
  let expected=read();
  const fresh=()=>({version:1,edition,profile:seed(edition,memory),battles:{},active:'',ending:'',updated:0,revision:0});
- let book=inheritSeals(checked(parse(expected),edition),edition,memory)||fresh();
+ let book=inherit(checked(parse(expected),edition),edition,memory)||fresh();
  const screen=screens.includes(params.get('screen'))?params.get('screen'):'atlas';
  const back=['diary','atlas','chapters','battle'].includes(params.get('back'))?params.get('back'):'';
  const capture=params.has('capture');
@@ -111,7 +115,7 @@ export function openCampaign(search='',memory){
   }catch{return false}
  }
  function load(n){
-  const next=n==='import'?fresh():inheritSeals(slot(n),edition,memory);
+  const next=n==='import'?fresh():inherit(slot(n),edition,memory);
   return !!next&&commit(next);
  }
  const from=ids.includes(params.get('from'))?params.get('from'):'';

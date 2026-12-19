@@ -75,14 +75,18 @@ export function openBook(edition,{memory,inherited=[],training,readonly=false}={
  function read(k){try{return store().getItem(k)}catch{available=false;return null}}
  let last=read(key);
  const check=data=>normalizeBook(decode(data),v);
- function inherit(data){
+ function inherit(data,firstFitting=false){
   const p=data.profile;
   p.prior=merge(p.prior,prior(inherited));
-  p.training=inheritTraining(p.training,training,p.cleared);
+  p.training=inheritTraining(p.training,training,p.cleared,firstFitting);
   return data;
  }
- let book=inherit(check(last)||{version:release,edition:v,profile:cleanProfile(),battles:{},active:'',ending:'',updated:0,revision:0});
- function commit(next,keep=false){
+ // Starting a chapter film records a discovery before the first fitting.
+ // Keep this provenance on the autosave only, until any other write.
+ const saved=decode(last),initial=normalizeBook(saved,v);
+ let filmOnly=!initial||saved.filmOnly===true&&!initial.active&&!initial.profile.cleared.length&&!Object.keys(initial.battles).length;
+ let book=inherit(initial||{version:release,edition:v,profile:cleanProfile(),battles:{},active:'',ending:'',updated:0,revision:0},filmOnly);
+ function commit(next,keep=false,film=false){
   const record=normalizeBook({...next,updated:Date.now(),revision:book.revision+1},v);
   if(!record)return false;
   if(readonly){book=record;return true}
@@ -90,19 +94,19 @@ export function openBook(edition,{memory,inherited=[],training,readonly=false}={
    const saved=read(key);
    if(available&&saved!==last)return false;
    if(!available)throw Error('Storage unavailable');
-   const value=JSON.stringify(record);
-   store().setItem(key,value);last=value;book=record;return true;
+   const value=JSON.stringify(film&&filmOnly?{...record,filmOnly:true}:record);
+   store().setItem(key,value);last=value;book=record;filmOnly=film&&filmOnly;return true;
   }catch{
    // A failed autosave must not end combat. Keep the live order history
    // available to export to a slot, without overwriting the other tab.
-   if(keep)book=record;
+   if(keep){book=record;filmOnly=film&&filmOnly}
    return false;
   }
  }
  function seen(id){
   if(!valid(id))return false;
   if(book.profile.reached.includes(id))return true;
-  return commit({...book,profile:{...book.profile,reached:[...book.profile.reached,id]}},true);
+  return commit({...book,profile:{...book.profile,reached:[...book.profile.reached,id]}},true,true);
  }
  function checkpoint(id,start,orders,s){
   if(!valid(id)||s?.id!==id||!Array.isArray(orders)||!dictionary(start))return false;

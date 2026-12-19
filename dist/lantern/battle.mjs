@@ -12,6 +12,7 @@ import {makeOverlay} from './overlay.mjs';
 import {nextOrder} from './auto.mjs';
 import {unit,standing} from './roster.mjs';
 import {restore,formation} from './book.mjs';
+import {trainingSummary} from './training.mjs';
 import {inBattle} from './progress.mjs';
 import {makeSound} from './sound.mjs';
 
@@ -72,7 +73,11 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   el.textContent=text+' · Dismiss';
  }
  function checkpoint(s){
-  if(!capture&&!book.checkpoint(id,start,log,s))warning('Could not autosave. Check storage or other open tabs.');
+  if(capture)return;
+  const held=s.result&&book.current.battles[id],before=book.profile.training;
+  const saved=book.checkpoint(id,start,log,s);
+  if(s.result)ui.settlement={saved,training:saved&&held?trainingSummary(before,book.profile.training,held.formation):null};
+  if(!saved)warning('Could not autosave. Check storage or other open tabs.');
  }
  function restart(){
   const setup=formation(book.profile,id);
