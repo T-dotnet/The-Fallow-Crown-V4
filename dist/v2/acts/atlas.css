@@ -184,3 +184,6 @@ dt{color:var(--gold);font-weight:680;margin-top:.73em}
  .enter{padding-inline:11px;gap:6px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+.page .watch{display:inline-flex;align-items:center;min-height:44px;gap:10px;color:var(--teal);font-weight:680}
+.page .watch:hover{color:var(--gold)}

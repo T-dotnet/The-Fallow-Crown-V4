@@ -1,3 +1,4 @@
+import {dossier} from './dossier.mjs';
 import {metal,pennant,arch,brocade,divider} from '../shrine/battle-ornaments.mjs';
 import {campaign,journey,board,chapter,chapters,mapId,rules,cell,bells,options,danger,hint,objective,targets,glassfen,focusHeight,titleOfBattle} from './edition.mjs';
 import {icon} from '../shrine/icons.mjs';
@@ -55,7 +56,7 @@ function guide(){
   '<h3>One move and one action</h3><p>Choose any portrait. Tap a lit tile, then confirm. Arts spend Focus. A basic attack restores one Focus. Guard also restores one and ends that hero’s turn.</p>'+
   '<h3>Read the red crosses</h3><p>Tap the round number to preview enemy plans. Mara’s Bash, Ivo’s Pin and Sela’s Frost can interrupt an attack. Guard halves damage and counters '+(campaign?'a melee attack':glassfen?'the Warden or Thornback':'the Knight')+' up close.</p>'+
   '<h3>Control the water</h3><p>'+water+'</p>'+
-  '<p>Each portrait has two marks. Jade means the hero can still move. Gold means they can still act. This battle is separate from campaign saves.</p>'+row('controls','Controls and shortcuts','move');
+  '<p>Each portrait has two marks. Jade means the hero can still move. Gold means they can still act. '+(journey?'Orders save in this browser.':'This battle is separate from campaign saves.')+'</p>'+row('controls','Controls and shortcuts','move');
 }
 
 function conclusion(s){
@@ -64,9 +65,10 @@ function conclusion(s){
  if(journey){
   const route=chapters.filter(c=>!c.contract);
   const next=won&&!chapter.contract&&route[route.findIndex(c=>c.id===mapId)+1];
-  const line=won?chapter.closing.map(v=>'<p><b>'+v.speaker+'</b> · '+v.line+'</p>').join(''):'<p>'+chapter.brief+'</p>';
+  const line='<p>'+chapter.brief+'</p>';
   return {title:won?chapter.title+' · Victory':'Defeat · '+chapter.title,
-   body:'<p>Round '+s.round+' · '+standing+' of 3 standing</p>'+line+
+   body:'<p>Round '+s.round+' · '+standing+' of 3 standing</p>'+
+    (won?'<a class="atlas-link" href="/v2/scene/?battle='+mapId+'&amp;when=out">'+icon('video')+'Watch closing scene'+icon('right')+'</a>':line)+
     (next?'<a class="atlas-link" href="/v2/acts/#'+next.id+'">Continue to '+next.title+icon('right')+'</a>':'')+
     atlas()+menuLink+row('restart','Play again','replay')};
  }
@@ -76,7 +78,7 @@ function conclusion(s){
   (won?'Mara lets the river through. Beyond the pale arches, a hundred little boats turn for home.':'The Knight still guards the crossing. Interrupt the Cantors or ring a wheel before they loose their arrows.');
  const result=glassfen?(s.beacon?'Beacon lit':'Beacon dark')+(s.channelled?' · Rune read':''):s.bells.length+' of 2 bells';
  const body='<p>'+ending+'</p><p>Round '+s.round+' · '+result+' · '+standing+(standing===1?' hero':' heroes')+' standing</p>'+
-  row('restart','Play again','replay')+atlas()+menuLink+otherEncounter()+'<a href="/visit/">The Fallow Crown</a>';
+  row('restart','Play again','replay')+atlas()+'<a class="atlas-link" href="/v2/diary/">'+icon('quill')+'Adventure Diary'+icon('right')+'</a>'+menuLink+otherEncounter()+'<a href="/visit/">The Fallow Crown</a>';
  return {title,body};
 }
 
@@ -109,6 +111,25 @@ function pinPoint(origin,occupied,tiles,rails){
  return best;
 }
 
+// Reading a unit is independent of the active hero and any pending order.
+function folio(s,u){
+ const info=dossier(s,u);
+ const picture=unit=>{
+  if(unit.side==='hero')return '<img src="'+portrait(unit.id)+'" alt="">';
+  if(!glassfen)return sigil(unit.id==='knight'?'bash':'arrow');
+  if(board.boss)return sigil(({hammer:'bash',censer:'ember',halo:'storm',heart:'health'})[unit.id]||'enemy');
+  return '<img src="../shrine/art/diary/'+mapId+'-'+unit.id+'.webp" alt="">';
+ };
+ const tabs=s.units.map(unit=>'<button type="button" data-do="details" data-key="'+unit.id+'" title="'+unit.name+' · '+unit.at+'" aria-label="View details for '+unit.name+'" aria-pressed="'+(unit===u)+'" class="'+unit.side+(unit.hp?'':' fallen')+'">'+picture(unit)+'</button>').join('');
+ const identity='<header class="identity '+u.side+'"><div class="likeness">'+picture(u)+'</div><div>'+
+  '<span class="rank">'+info.subtitle+'</span><strong>'+info.title+'</strong><div class="vital">'+icon('health')+u.hp+' / '+u.max+' HP</div>'+
+  '<div class="pool" '+hp(u)+'></div></div></header>';
+ const tables=info.sections.map(section=>'<section><h3>'+section.title+'</h3><dl>'+section.rows.filter(r=>r.label!=='Health').map(({label,value})=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('')+'</dl></section>').join('');
+ const locate=u.hp?'<button data-do="'+(u.id===s.active?'reselect':'locate')+'" data-key="'+u.id+'">'+sigil('focus')+'Find '+u.name+'</button>':'';
+ return '<nav class="portraits" aria-label="Inspect combatants">'+tabs+'</nav>'+identity+
+  '<div class="pages">'+tables+'</div><footer>'+locate+'<button data-do="close">'+icon('left')+'Return to battle</button></footer>';
+}
+
 export function createHud(send){
  const top=$('#top'),tools=$('#tools'),dock=$('#dock'),paper=$('#paper'),markers=$('#marks'),beats=$('#beats'),notice=$('#voice');
  top.insertAdjacentHTML('beforebegin',metal);
@@ -116,7 +137,7 @@ export function createHud(send){
   const button=e.target.closest('button[data-do]');
   if(!button||button.disabled)return;
   const {do:id,key}=button.dataset;
-  if(paper.open)paper.close();
+  if(paper.open&&id!=='details')paper.close();
   send(id,key);
  };
  $('#play').addEventListener('click',actions);paper.addEventListener('click',actions);
@@ -264,7 +285,7 @@ export function createHud(send){
    pre='<div class="hint">'+extra.map(o=>'<button class="'+(o.id==='undo'?'undo':'call')+'" data-do="'+o.id+'">'+sigil(o.id)+o.label+'</button>').join('')+
     '<span class="advice">'+message+'</span>'+next+'</div>';
   }
-  dock.innerHTML=pre+'<div class="stack">'+brocade+'<button class="cap" data-hero="'+a.id+'" data-do="details"><img class="portrait" src="'+portrait(a.id)+'" alt="">'+
+  dock.innerHTML=pre+'<div class="stack">'+brocade+'<button class="cap" data-hero="'+a.id+'" data-do="details" aria-label="View details for '+a.name+'" title="View details (I)"><img class="portrait" src="'+portrait(a.id)+'" alt="">'+
    '<span class="meter"><strong>'+a.name+' <small>'+a.at+'</small></strong><span>'+icon('health')+a.hp+' / '+a.max+'</span><i class="life" '+hp(a)+'></i><span class="focus" aria-label="'+a.focus+' focus">'+'◆'.repeat(a.focus)+'<small>'+'◇'.repeat(3-a.focus)+'</small></span></span></button>'+
    '<div class="tray">'+actions+'</div><button class="end" data-do="'+(s.result?'conclusion':'end')+'">'+(s.result?'Result':'End turn')+'</button></div>';
   readout=$('#inspect-tile');seenCursor=null;read(vm,s);
@@ -294,7 +315,7 @@ export function createHud(send){
     '<div class="prophecy">'+outcome.reports.map(r=>'<div class="'+(r.falls?'fatal':r.loss?'cost':'')+'"><img alt="" src="'+portrait(r.id)+'"><span><b>'+r.name+' · '+r.at+'</b><br>'+r.from+' → '+r.to+' HP</span><strong>'+(r.falls?'Falls':r.loss?'−'+r.loss+' HP':'Safe')+'</strong></div>').join('')+'</div>';
    for(const i of intents){
     const u=name(s,i.actor);if(!u?.hp)continue;
-    body+='<h3>'+u.name+' <small>'+u.at+' · '+u.hp+' HP</small></h3><p>'+(i.interrupted?'Interrupted for this round.':'<b>'+i.label+'</b> · '+i.power+' damage<br>'+i.description+'</p><div class="zones">'+i.tiles.map(id=>'<span>'+id+'</span>').join('')+'</div>')+(i.interrupted?'</p>':'');
+    body+='<button class="row plan-unit" data-do="details" data-key="'+u.id+'">'+u.name+' <small>'+u.at+' · '+u.hp+' HP</small><span>Details ›</span></button><p>'+(i.interrupted?'Interrupted for this round.':'<b>'+i.label+'</b> · '+i.power+' damage<br>'+i.description+'</p><div class="zones">'+i.tiles.map(id=>'<span>'+id+'</span>').join('')+'</div>')+(i.interrupted?'</p>':'');
    }
    body+='<p>Next tide · '+tide[s.nextTide]+'. '+nextWater(s)+'</p>';
   }else if(key==='guide'){
@@ -303,26 +324,27 @@ export function createHud(send){
   }else if(key==='controls'){
    title='Controls';
    body='<h3>Touch and mouse</h3><p>Choose a portrait or a hero. Tap a lit square to see the outcome. Tap the square again or use the green button to commit. Use × to cancel. The quill opens a list of reachable squares.</p>'+
-    '<p>Drag to turn the battlefield. Once you zoom in, drag to pan. Pinch or scroll to zoom around a square. The reticle finds your hero or target. The circular arrow resets the view.</p>'+
+    '<p>Drag to pan. Turn with two fingers, right-drag or Shift-drag. Pinch or scroll to zoom around a square. The reticle finds your hero or target. The circular arrow resets the view.</p>'+
     '<h3>Keyboard</h3><div class="bindings">'+[
-     ['1 · 2 · 3','Choose Mara, Ivo or Sela'],['Arrows','Move the cursor'],['[  ]','Cycle legal targets'],['Enter','Choose or confirm'],['Esc','Cancel or skip'],['M · X','Move or strike'],['C · G','Arts or guard'],['4 · 5','First or second Art'],['PgUp · PgDn','Cycle heroes'],['B',glassfen?'Light the beacon, read the rune or repair':'Ring a bell or repair'],['Z','Undo last move'],['L · T','Square list or forecast'],['End','Review the end of the turn'],['Q · E','Rotate'],['W A S D','Pan'],['+  −','Zoom'],['F · Home','Find target or reset view'],['H · ?','Controls or how to play']
+     ['1 · 2 · 3','Choose Mara, Ivo or Sela'],['Arrows','Move the cursor'],['[  ]','Cycle legal targets'],['Enter','Choose or confirm'],['Esc','Cancel or skip'],['M · X','Move or strike'],['C · G','Arts or guard'],['4 · 5','First or second Art'],['PgUp · PgDn','Cycle heroes'],['B',glassfen?'Light the beacon, read the rune or repair':'Ring a bell or repair'],['Z','Undo last move'],['L · T','Square list or forecast'],['I','View unit details'],['End','Review the end of the turn'],['Q · E','Rotate'],['W A S D','Pan'],['+  −','Zoom'],['F · Home','Find target or reset view'],['H · ?','Controls or how to play']
     ].map(([k,v])=>'<div><kbd>'+k+'</kbd><span>'+v+'</span></div>').join('')+'</div>'+row('guide','How to play','guide');
   }else if(key==='details'){
-   title=a.name+' · '+a.at;body='<div class="retainer"><img src="'+portrait(a.id)+'" alt=""><div><b>'+({mara:'Crown Warden',ivo:'Ranger',sela:'Tidecaller'}[a.id])+' · '+orderState(a)+'</b><br>'+terrain(s,a.at)+' · '+a.hp+'/'+a.max+' HP<br>'+a.focus+' focus · '+a.move+' move · '+a.range+' range</div></div>'+
-    options(s,a.id).filter(o=>['main','art'].includes(o.group)).map(o=>'<p class="tech">'+sigil(o.id)+'<span><b>'+o.label+(o.cost?' · '+o.cost+' focus':'')+'</b> '+o.description+'</span></p>').join('')+row('reselect','Find '+a.name,'focus');
+   title='Unit details';body=folio(s,a);
   }else if(key==='conclusion'){
    ({title,body}=conclusion(s));
   }else if(key==='restart-check'){
    title='Restart the encounter?';body=(journey?'<p>Your saved orders for this battle will be cleared. Other battles keep their progress.</p>':'<p>Your orders from this battle will be cleared. Campaign saves are separate.</p>')+row('restart','Restart','replay');
   }else{
-   title=titleOfBattle;body='<p>Version 2 · '+(journey?'Campaign · '+titleOfBattle:'Standalone encounter')+'</p>'+row('guide','How to play','guide')+row('controls','Controls and shortcuts','move')+row('sound','Sound',vm.sound?'sound':'muted',vm.sound?'On':'Off')+
+   title=titleOfBattle;body='<p>Version 2 · '+(journey?'Campaign · '+titleOfBattle:'Standalone encounter')+'</p>'+row('details','View details','view')+row('guide','How to play','guide')+row('controls','Controls and shortcuts','move')+row('sound','Sound',vm.sound?'sound':'muted',vm.sound?'On':'Off')+
     row('cinema','Action camera','video',vm.cinema?'On':'Off')+row('fast','Quick actions','charge',vm.fast?'On':'Off')+
     row('quality','Detail','sun',vm.high?'High':'Balanced')+row('reselect','Find '+a.name,'focus')+row('reset','Full battlefield','reset')+row('restart-check','Restart encounter','replay')+
-    atlas()+menuLink+otherEncounter()+'<a href="/visit/">Return to the mini-site</a>';
+    atlas()+'<a class="atlas-link" href="/v2/diary/">'+icon('quill')+'Adventure Diary'+icon('right')+'</a>'+menuLink+otherEncounter()+'<a href="/visit/">Return to the mini-site</a>';
   }
+  paper.classList.toggle('folio',key==='details');
   paper.innerHTML='<div class="read"><h2 id="modal-name">'+title+'</h2>'+btn('close','Close')+'</div>'+body;
   paper.setAttribute('aria-labelledby','modal-name');
   if(!paper.open)paper.showModal();
+  if(key==='details')paper.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
   paper.scrollTop=0;
  }
  function bounds(w,h){

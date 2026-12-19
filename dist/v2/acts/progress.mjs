@@ -53,3 +53,19 @@ export function journal(id,rules,memory){
  }
  return {restore,record,reset,get resumed(){return orders.length>0}};
 }
+
+// Discovery outlives campaign resets and manual save changes. Keep the
+// diary separate from both the battle journals and V1's adventure book.
+export function discover(id,memory){
+ if(typeof id!=='string'||!id)return false;
+ try{
+  const store=memory||globalThis.localStorage,key='fallow.v2.seen';
+  let old=[];
+  try{old=JSON.parse(store.getItem(key)||'[]')}catch(err){if(!(err instanceof SyntaxError))throw err}
+  const seen=new Set(Array.isArray(old)?old.filter(v=>typeof v==='string'):[]);
+  if(!seen.has(id)){
+   seen.add(id);store.setItem(key,JSON.stringify([...seen]));
+  }
+  return true;
+ }catch{return false}
+}

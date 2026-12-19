@@ -1,4 +1,4 @@
-import {cadence,sampleAction} from './timing.mjs';
+import {cadence,sampleAction,battleSeconds} from './timing.mjs';
 import {nextOrder,quickAttack} from './relay.mjs';
 import {densityChanges,qualityMode} from './resolution.mjs';
 import {demo,demoReturn} from './edition.mjs';
@@ -17,6 +17,7 @@ import {createHUD,partIcon} from './hud.mjs';
 import {createChambers} from './chambers.mjs';
 import {createAudio} from './audio.mjs';
 import {icon} from './icons.mjs';
+import {dossier} from './dossier.mjs';
 import {makeGlance} from './glance.mjs';
 import {resetView,headings,direction,people,timeFor,axes,walk,casting,floorAt,tide,place} from './director.mjs';
 import {cell,field,goal,point,bell,road,mapId,thresher,winter} from './board.mjs';
@@ -345,8 +346,8 @@ export async function mount(){
    }else if(vm.mode==='beacon')note(vm.actionLabel+' · '+vm.s.at);
    return;
   }
-  const seconds=timeFor(event)/(vm.fast?2:1),key=event.guard||event.kind;
-  timeline={event,seconds:vm.reduce?.255:seconds,progress:0,start:null};
+  const seconds=battleSeconds(event,timeFor(event),vm),key=event.guard||event.kind;
+  timeline={event,seconds,progress:0,start:null};
   const soundKind=({rally:'lantern',renew:'lantern',sanctuary:'beacon',lunge:'strike',sunburst:'ember',tempest:'lightning'})[event.kind];
   audio.playEvent(soundKind||vm.reduce?{...event,kind:soundKind||event.kind,reduced:vm.reduce}:event,timeline.seconds);
   movie.hidden=false;
@@ -364,18 +365,27 @@ export async function mount(){
   while(timeline){if(queue.length)vm.heads=direction(timeline.event,vm.heads);else break;timeline.event=queue.shift()}
   advance();needsFrame=true;
  }
- function inspect(id,model=false){
+ function inspect(id,model=false,focus='return',zoom=1){
   const unit=people(vm.s).find(v=>v.id===id);
   if(!unit)return;
   holdView();
-  hud.close();vm.details=id;vm.inspect=model?id:'';vm.orbit=0;vm.closeZoom=1;vm.lift=0;vm.hover='';
-  card.hidden=false;
-  card.innerHTML='<div class="ic-head">'+btn('return','Battlefield','left')+'<div class="ic-group">'+btn('previous','','left','Previous fighter')+btn('next','','right','Next fighter')+'</div></div>'+
-  '<div class="ic-body"><div class="ic-info"><div class="ic-title">'+inspectName[id]+' · '+unit.hp+' / '+unit.max+' HP</div><div class="ic-name">'+unit.name+'</div><span>'+
-   (unit.tactic||(thresher?'Break the sickle, furnace and fan to expose the drive. The font at H9 restores your strength.':bell?'Break the fist, censer and halo to expose the heart. Avoid marked tiles or block the attack.':vm.objective))+'</span></div><div class="ic-group">'+btn('near','Close-up','in')+btn('far','View model','inspect')+'</div></div>';
+  hud.close();vm.details=id;vm.inspect=model?id:'';vm.orbit=0;vm.closeZoom=zoom;vm.lift=0;vm.hover='';
+  card.hidden=false;card.classList.toggle('reading',!model);
+  card.setAttribute('role','dialog');card.setAttribute('aria-label',unit.name+' · '+(model?'View model':'Details'));
+  const controls=btn('near','Close-up','in')+btn('far','View model','inspect');
+  const head='<div class="ic-head">'+btn('return','Battlefield','left')+'<div class="ic-group">'+btn('previous','','left','Previous fighter')+btn('next','','right','Next fighter')+'</div></div>';
+  card.innerHTML=head+(model?
+   '<div class="ic-body"><div class="ic-info"><div class="ic-title">'+inspectName[id]+' · '+unit.hp+' / '+unit.max+' HP</div><div class="ic-name">'+unit.name+'</div></div><div class="ic-group">'+btn('record','Details','info')+(zoom>1?btn('far','View model','out'):btn('near','Close-up','in'))+'</div></div>':
+   dossier(vm,unit,inspectName[id])+'<div class="di-controls">'+controls+'</div>');
   refresh();
+  if(!model||focus!=='return')card.querySelector('[data-inspect="'+focus+'"]')?.focus({preventScroll:true});
  }
- function closeInspect(){card.hidden=true;vm.inspect='';vm.details='';refresh()}
+ function closeInspect(){
+  const wasReading=!!vm.details;
+  card.hidden=true;card.classList.remove('reading');card.removeAttribute('role');card.removeAttribute('aria-label');
+  vm.inspect='';vm.details='';refresh();
+  if(wasReading)canvas.focus({preventScroll:true});
+ }
  function frameFighter(){
   const {cam}=vm;
   if(cam.explore||cam.zoom<=1.05||!cam.pan.some(Boolean)||vm.inspect||vm.review)return;
@@ -518,8 +528,9 @@ export async function mount(){
   const k=ev.target.closest('button')?.dataset.inspect;if(!k)return;
   if(k==='result'||k==='restart')return send(k);
   if(k==='return')return closeInspect();
-  if(k==='near'||k==='far'){vm.inspect=vm.details;vm.closeZoom=k==='near'?2:1;vm.lift=0;needsFrame=true;return}
-  const ids=people(vm.s).filter(v=>!bell||v.hp).map(a=>a.id);inspect(ids[(ids.indexOf(vm.details)+(k==='next'?1:-1)+ids.length)%ids.length],!!vm.inspect);
+  if(k==='record')return inspect(vm.details);
+  if(k==='near'||k==='far')return inspect(vm.details,true,'record',k==='near'?2:1);
+  const ids=people(vm.s).filter(v=>!bell||v.hp).map(a=>a.id);inspect(ids[(ids.indexOf(vm.details)+(k==='next'?1:-1)+ids.length)%ids.length],!!vm.inspect,k);
  });
  $('#skip').addEventListener('click',skip);
  densityChanges(()=>{budget.reset();quality=1;resize()});

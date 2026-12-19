@@ -1,0 +1,18 @@
+import {chapters} from '../../shrine/chronicle.mjs';
+import {northernChapters,winterRoute} from '../../shrine/winter-story.mjs';
+import {filmById} from '../../shrine/cinema-catalog.mjs';
+const story=[...chapters,...winterRoute];
+const catalogue=[...chapters,...northernChapters];
+
+export function sceneRoute(query){
+ const params=new URLSearchParams(query);
+ const chapter=catalogue.find(c=>c.id===params.get('battle'));
+ if(!chapter)return null;
+ const id=chapter.id,out=params.get('when')==='out',diary=params.get('back')==='diary';
+ const film=filmById(id+(out?'-out':'-in'));
+ const i=story.indexOf(chapter);
+ const next=i<0?id:story[i+1]?.id||id;
+ const destination=diary?'/v2/diary/'+(params.get('edition')==='complete'?'?edition=complete':'')+'#'+id+(out?'-out':'-in'):out?'/v2/acts/#'+next:
+  id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+id;
+ return {chapter,id,out,diary,film,destination,lines:out?chapter.closing:chapter.opening};
+}

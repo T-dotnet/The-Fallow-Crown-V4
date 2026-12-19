@@ -181,7 +181,7 @@ test('Keyboard orders respect confirmation, motion, native controls and modifier
 const contact=(id,x,y,extra={})=>({id,x,y,type:'touch',button:0,...extra});
 function rig(){
  const calls=[];
- const g=gestures({pan:(...p)=>calls.push(['pan',...p]),rotate:dx=>calls.push(['rotate',dx]),
+ const g=gestures({pan:(...p)=>calls.push(['pan',...p]),rotate:(...p)=>calls.push(['rotate',...p]),
   zoom:(...p)=>calls.push(['zoom',...p]),level:p=>{calls.push(['height',p]);return 1.24}});
  return {g,calls};
 }
@@ -190,24 +190,38 @@ test('A small wobble still taps a named marker, but drags never place orders',()
  const a=contact(3,60,80,{tile:'F7'}),b=contact(3,64,78),c=contact(3,99,70);
  g.down(a);g.move(b);assert.deepEqual(g.up(b),{point:a,tile:'F7'});
  g.down(a);g.move(c);g.move(a);assert.equal(g.up(a),null);
- assert.deepEqual(calls,[['rotate',39],['rotate',-39]]);
+ assert.deepEqual(calls,[['pan',39,-10],['pan',-39,10]]);
  g.down(a);assert.equal(g.up(c),null);
  g.down(a);assert.equal(g.up(a,true),null);
  assert.equal(g.up(a),null);
  g.down(a);g.clear();assert.equal(g.active,false);assert.equal(g.up(a),null);
 });
 
-test('Close drags pan and right drag rotates while stationary right-click cancels',()=>{
+test('Primary, middle and Alt drags pan, while Shift and right drags orbit',()=>{
  const {g,calls}=rig();
- const start=(button,shift=false)=>contact(1,60,80,{type:'mouse',button,shift});
+ const start=(button,shift=false,alt=false)=>contact(1,60,80,{type:'mouse',button,shift,alt});
  const end=contact(1,70,75,{type:'mouse'});
- for(const [button,shift,zoomed] of [[0,true,false],[0,false,true],[1,false,false],[2,false,true]]){
-  g.down(start(button,shift),zoomed);g.move(end);assert.equal(g.up(end),null);
+ for(const p of [start(0),start(1),start(0,false,true),start(0,true),start(2)]){
+  g.down(p);g.move(end);assert.equal(g.up(end),null);
  }
- assert.deepEqual(calls,[['pan',10,-5],['pan',10,-5],['pan',10,-5],['rotate',10]]);
- g.down(start(2),true);assert.deepEqual(g.up(start(2)),{cancel:true});
+ assert.deepEqual(calls,[['pan',10,-5],['pan',10,-5],['pan',10,-5],['rotate',10],['rotate',10]]);
+ g.down(start(2));assert.deepEqual(g.up(start(2)),{cancel:true});
  g.down(start(1));assert.equal(g.up(start(1)),null);
  assert.equal(g.down(start(4)),false);
+});
+
+test('Two-finger twist ignores wobble, crosses the angle seam smoothly and releases into pan',()=>{
+ const {g,calls}=rig(),p=a=>contact(2,130+90*Math.cos(a),100+90*Math.sin(a));
+ g.down(contact(1,130,100));g.down(p(3.06));
+ g.move(p(3.13));
+ assert.equal(calls.filter(c=>c[0]==='rotate').length,0);
+ g.move(p(3.21));g.move(p(3.34));
+ const turns=calls.filter(c=>c[0]==='rotate');
+ assert.equal(turns.length,2);
+ assert.ok(turns.every(c=>c[1]===0&&c[2]>0&&c[2]<.14));
+ assert.equal(g.up(p(3.34)),null);
+ g.move(contact(1,136,96));assert.deepEqual(calls.at(-1),['pan',6,-4]);
+ assert.equal(g.up(contact(1,136,96)),null);
 });
 
 test('A pinch never selects a tile, including cancellation or an extra finger',()=>{
@@ -306,6 +320,34 @@ test('A wheel zoom uses canvas pixels and preserves native modifiers and HUD scr
  state.busy=true;
  assert.ok(!wheel(court).defaultPrevented);
  assert.equal(zooms.length,1);
+});
+
+test('Drag mode is stable across zoom levels and large wheel spikes stay bounded',()=>{
+ const {host,view,court,state,pans,zooms}=controller();
+ for(const zoom of [.72,1,1.09,1.1,2.6]){
+  state.zoom=zoom;
+  host.fire('pointerdown',court,1,10,10);
+  view.fire('pointermove',court,1,34,24);
+  view.fire('pointerup',court,1,34,24);
+  assert.deepEqual(pans.at(-1),[24,14]);
+ }
+ assert.equal(pans.length,5);
+ for(const deltaY of [-1,-120,-8000,8000]){
+  host.fire('wheel',court,1,130,80,{deltaMode:0,deltaY});
+ }
+ const [fine,normal,big,out]=zooms.map(args=>args[0]);
+ assert.ok(fine>1&&fine<normal&&normal<big&&big<1.19);
+ assert.ok(Math.abs(big*out-1)<1e-8);
+ assert.ok(zooms.every(args=>args[4]==='wheel'));
+});
+
+test('Orbiting a close view keeps a constant unit scale through a full turn',()=>{
+ const size=[1440,900],bounds={left:7,right:52,top:84,bottom:154};
+ const cam=camera(homeAngle,1.71),span=frameCourt(...size,cam,bounds).span;
+ for(let i=0;i<64;i++){
+  turnCourt(cam,size,bounds,Math.PI/32);
+  assert.ok(Math.abs(frameCourt(...size,cam,bounds).span-span)<1e-7);
+ }
 });
 
 test('The centre of a lit tile wins through health and bell labels only on legal targets',()=>{

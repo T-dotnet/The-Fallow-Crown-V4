@@ -100,3 +100,50 @@
   transform:scale(1.16);transform-origin:bottom right;box-shadow:0 0 12px #100a07
  }
 }
+
+/* The battlefield register uses the same painted seals as the command rail. */
+#paper.folio{width:min(94vw,850px);padding:0 22px 0;background:radial-gradient(ellipse at 28% 4%,#213849,transparent 65%),#081520;border-radius:4px}
+#paper.folio .read{position:sticky;top:0;z-index:3;margin:0 -17px;padding:4px 12px;background:#0c1825fa;border-bottom:1px solid var(--thin)}
+#paper.folio .read h2{font-size:19px;letter-spacing:.08em}
+.folio .portraits{display:flex;justify-content:center;gap:clamp(4px,1vw,13px);padding:14px 0}
+.folio .portraits button,.folio .likeness{border:1px solid var(--gilt);background:#0a1420;overflow:hidden;border-radius:50% 50% 4px 4px;display:grid;place-items:center;color:var(--jade)}
+.folio .portraits button{width:clamp(33px,10vw,49px);aspect-ratio:4/5}
+.folio .portraits .enemy,.folio .identity.enemy .likeness{color:#ffce84;background:#651e16;border-color:#ee8559}
+.folio .portraits .hero+.enemy{margin-left:2%}
+.folio .portraits .fallen{filter:grayscale(.93)}
+.folio .portraits button[aria-pressed=true]{border-color:#fff5be;box-shadow:0 0 0 2px #ffc563,0 0 18px #efa93e91;transform:translateY(-3px)}
+.folio .portraits img,.folio .likeness img{width:100%;height:100%;object-fit:cover;min-height:0}
+.folio .identity{display:flex;align-items:center;gap:18px;padding:12px 5%;border-block:1px solid var(--thin);background:linear-gradient(100deg,#0e393de0,transparent),repeating-linear-gradient(125deg,#f0bf6808 0 1px,transparent 1px 4px)}
+.folio .identity.enemy{background:linear-gradient(100deg,#6e231e,transparent)}
+.folio .likeness{width:92px;height:105px;flex:none;box-shadow:0 0 0 3px #0c1519,0 0 0 4px #d0934c}
+.folio .likeness svg{width:55px;height:55px}
+.folio .rank{color:var(--gilt);font-weight:660;letter-spacing:.05em}
+.folio .identity strong{display:block;font:700 clamp(20px,3vw,32px)/1.3 var(--serif)}
+.folio .vital{display:flex;gap:6px;align-items:center;font-weight:700}
+.folio .vital svg{color:#f8754f;width:17px;height:17px}
+.folio .pool{margin-top:4px;width:min(180px,39vw);height:8px;border:1px solid #c99a57;transform:skew(-17deg);background:linear-gradient(90deg,#67dec0 var(--hp),#040d14 0)}
+.folio .enemy .pool{background:linear-gradient(90deg,#f76b48 var(--hp),#040d14 0)}
+.folio .pages{display:grid;grid-template-columns:2fr 3fr;gap:0 25px;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.folio .pages section:nth-child(2){grid-column:2;grid-row:1/span 3}
+#paper.folio h3{font-size:17px;letter-spacing:.04em}
+.folio dl{margin:0}
+.folio dl>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:.4em 0;border-top:1px solid #ecc17035}
+.folio dt{font-weight:650;color:#96ddce;flex:none;max-width:41%}
+.folio dd{margin:0;text-align:right}
+.folio section:nth-child(2) dt{width:23%}
+.folio section:nth-child(2) dd{text-align:left;flex:1}
+.folio footer{display:flex;justify-content:space-between;gap:6px;position:sticky;bottom:0;margin-top:16px;border-top:1px solid var(--thin);background:#091522fa;padding:8px 0}
+.folio footer button{display:flex;align-items:center;gap:7px;color:var(--jade);min-height:44px;font-weight:650}
+.folio footer button:last-child{margin-left:auto;color:#fff2cb;clip-path:var(--c);background:linear-gradient(115deg,#a94223,#67211b);padding:0 14px}
+#paper .plan-unit{color:var(--gilt);font-weight:700;flex-wrap:wrap}
+#paper .plan-unit span{color:var(--jade)}
+@media(max-width:680px){
+ #paper.folio{padding:0 13px}
+ #paper.folio .read{margin:0 -9px}
+ .folio .pages{display:block}
+ .folio .identity{gap:12px;padding:12px 5px}
+ .folio .likeness{width:65px;height:80px}
+ .folio .rank,.folio footer button{font-size:15px}
+ .folio footer button:last-child{padding:0 8px}
+ .folio footer button svg{width:18px}
+}

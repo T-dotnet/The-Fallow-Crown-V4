@@ -1,7 +1,7 @@
 // The same semantic orders drive the HUD, direct picks and keyboard.
 const bindings={
  m:'move',x:'strike',c:'arts',g:'guard',b:'context',z:'undo',end:'end',
- t:'forecast',l:'list',f:'focus',home:'reset',q:'rotate-left',e:'rotate-right',
+ i:'details',t:'forecast',l:'list',f:'focus',home:'reset',q:'rotate-left',e:'rotate-right',
  pageup:'prev-hero',pagedown:'next-hero','[':'prev-target',']':'next-target',
  '+':'in','=':'in','-':'out','?':'guide',h:'controls'
 };
@@ -49,17 +49,19 @@ export function gestures({pan,rotate,zoom,level}){
  let press;
  function pair(){
   const [a,b]=contacts.values();
-  return {span:Math.max(16,distance(a,b)),mid:centre(a,b)};
+  return {span:Math.max(16,distance(a,b)),mid:centre(a,b),angle:Math.atan2(b.y-a.y,b.x-a.x)};
  }
- function down(p,close){
+ function down(p){
   if(contacts.size>=2||contacts.has(p.id)||![0,1,2].includes(p.button))return false;
   contacts.set(p.id,p);
   if(contacts.size===1){
-   const pan=p.button===1||p.button===0&&(close||p.shift);
+   // Never change the drag tool under a hand as the zoom crosses 1×.
+   const pan=p.button===1||p.button===0&&(!p.shift||p.alt);
    press={start:p,last:p,moved:false,pan};
   }else{
    press.moved=true;
    press.pinch=pair();
+   press.twist=0;press.turning=false;
    press.y=level(press.pinch.mid);
   }
   return true;
@@ -69,8 +71,24 @@ export function gestures({pan,rotate,zoom,level}){
   contacts.set(p.id,p);
   if(press.pinch){
    const a=press.pinch,b=pair();
-   if(Math.abs(b.span-a.span)<.25&&distance(b.mid,a.mid)<.25)return;
+   const change=b.angle-a.angle;
+   const delta=Math.atan2(Math.sin(change),Math.cos(change));
+   if(Math.abs(b.span-a.span)<.25&&distance(b.mid,a.mid)<.25&&Math.abs(delta)<.003)return;
    zoom(b.span/a.span,a.mid,b.mid,press.y);
+   // Ignore natural wrist wobble while pinching. Crossed contacts have
+   // no reliable bearing, so start a fresh turn once they separate.
+   if(Math.min(a.span,b.span)<36||Math.abs(delta)>Math.PI/2){
+    press.turning=false;press.twist=0;
+   }else if(press.turning){
+    if(delta)rotate(0,delta);
+   }else{
+    press.twist+=delta;
+    const slack=.113;
+    if(Math.abs(press.twist)>slack){
+     press.turning=true;
+     rotate(0,press.twist-Math.sign(press.twist)*slack);
+    }
+   }
    press.pinch=b;
    return;
   }
@@ -110,7 +128,7 @@ export function bindControls(canvas,{enabled,state,command,zoom,pan,rotate,level
   const r=canvas.getBoundingClientRect(),m=marker(e);
   const plate=m?.classList?.contains('marker')||m?.classList?.contains('ring');
   return {id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top,type:e.pointerType,
-   button:e.button,shift:e.shiftKey,tile:m?.dataset.key,plate};
+   button:e.button,shift:e.shiftKey,alt:e.altKey,tile:m?.dataset.key,plate};
  };
  function stop(){
   for(const press of presses.values())suppressed.add(press.node);
@@ -141,7 +159,7 @@ export function bindControls(canvas,{enabled,state,command,zoom,pan,rotate,level
    if(node)presses.set(p.id,{node,p,moved:true});
    return;
   }
-  if(state.busy||!fingers.down(p,state.zoom>1.09))return;
+  if(state.busy||!fingers.down(p))return;
   hover(null);
   if(e.cancelable)e.preventDefault();
   canvas.focus({preventScroll:true});
@@ -199,8 +217,12 @@ export function bindControls(canvas,{enabled,state,command,zoom,pan,rotate,level
   if(!enabled()||state.busy||!overBoard(e)||e.ctrlKey||e.metaKey||fingers.active)return;
   e.preventDefault();
   const p=point(e),scale=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;
-  const amount=Math.max(-260,Math.min(260,e.deltaY*scale));
-  zoom(Math.exp(-amount*.00158),p,p,level(p));
+  // Retain fine trackpad deltas. A coarse mechanical detent or a page
+  // scroll should never lurch halfway through the zoom range.
+  const delta=e.deltaY*scale;
+  if(!delta)return;
+  const amount=.168*Math.tanh(delta*.0094);
+  zoom(Math.exp(-amount),p,p,level(p),'wheel');
  },{passive:false});
  view.addEventListener('keydown',e=>{
   if(!enabled()||fingers.active)return;

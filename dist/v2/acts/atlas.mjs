@@ -100,6 +100,7 @@ $('#read').onclick=()=>{
  const c=current;
  $('#scene-act').textContent=volume.label+' · '+volume.title;
  $('#scene-title').textContent=c.title;
+ $('.watch').href='/v2/scene/?battle='+c.id+'&when=in';
  $('#preface').textContent=volume.list[0]===c?volume.summary:volume.epigraph||volume.summary;
  const shots=c.contract?'diary/'+c.id:'cinema-'+c.id+'-in';
  $('.plate').style.backgroundImage='url('+art+shots+'.webp)';

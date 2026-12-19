@@ -1,10 +1,10 @@
-import {journal} from './acts/progress.mjs';
+import {journal,discover} from './acts/progress.mjs';
 import {campaign,board,journey,mapId,cell,bells,point,aim,rules,glassfen,contextActions,titleOfBattle,focusHeight} from './edition.mjs';
 import {frameCourt,screenPoint,readSquare,frameSquare,stepSquare,zoomCourt,turnCourt,panCourt} from './framing.mjs';
 import {bindControls,cycle,tileOrder} from './controls.mjs';
 const {makeScene,mainView}=await (campaign?import('./acts/scene.mjs'):glassfen?import('./glassfen/scene.mjs'):import('./scene.mjs'));
 import {motion} from './terrain-motion.mjs';
-import {moveSeconds} from './effects-motion.mjs';
+import {duration} from './tempo.mjs';
 import {densityChanges} from '../shrine/resolution.mjs';
 import {createHud} from './hud.mjs';
 import {clamp,sin,cos,lerp,mix,smooth,PI} from '../shrine/forge.mjs';
@@ -25,9 +25,6 @@ const vm={state:log?log.restore():rules.start(),mode:'move',target:'',cursor:'',
 const hud=createHud(send);
 const active=s=>s.units.find(a=>a.id===s.active);
 const living=(s,id)=>s.units.find(a=>a.at===id&&a.hp);
-const events={strike:1.26,guard:.54,parry:1.16,frost:1.64,storm:1.84,pin:1.18,bash:1.32,
- ring:1.54,move:.35,repair:1.05,interrupt:.48,volley:1.22,cleave:1.36,fire:1.24,slam:1.55,
- tide:.89,break:1.17,burn:.62,rally:1.63,ember:1.48,win:1.8,loss:1.62};
 const sound={ring:'beacon',repair:'plank',pin:'arrow',volley:'arrow',fire:'ember',cleave:'strike',storm:'lightning',slam:'bash',tide:'weather',rally:'lantern',interrupt:'guard'};
 let world,size=[0,0],dirty=true,stamp=0,play=null,clock=2.15,lastDraw=-Infinity;
 const cam={zoom:1,yaw:mainView.yaw,x:0,z:0};
@@ -63,17 +60,18 @@ function hover(p){
  vm.cursor=id||'';keyboard=false;
  return !!id&&(legal().includes(id)||!!living(vm.state,id)||bells.includes(id));
 }
-function easeCamera(adjust,duration=205){
+function easeCamera(adjust,duration=205,wheel=false){
  const next={...(glide?.to||cam)};
  if(adjust(next)===false)return;
  if(capture||vm.reduce||!duration){
   Object.assign(cam,next);glide=null;
- }else glide={from:{...cam},to:next,at:performance.now(),duration};
+ }else glide={from:{...cam},to:next,at:performance.now(),duration,wheel};
  dirty=true;
 }
 function cameraStep(now){
  if(!glide)return;
- const {from,to,at,duration}=glide,t=smooth(0,duration,now-at);
+ const {from,to,at,duration,wheel}=glide;
+ const t=wheel?1-(1-clamp((now-at)/duration))**3:smooth(0,duration,now-at);
  for(const key of ['zoom','yaw','x','z'])cam[key]=mix(from[key],to[key],t);
  if(t>=1)glide=null;
  dirty=true;
@@ -96,8 +94,12 @@ function manual(adjust,orbit=false){
  if(!orbit)locked=null;
  glide=null;adjust(cam);dirty=true;
 }
-function zoom(factor,from,to,level){
- manual(v=>zoomCourt(v,size,bounds,factor,level,from,to));
+function zoom(factor,from,to,level,source){
+ const change=v=>zoomCourt(v,size,bounds,factor,level,from,to);
+ if(source==='wheel'){
+  locked=null;
+  easeCamera(change,100,true);
+ }else manual(change);
 }
 function cameraButton(id){
  if(id==='reset')home();
@@ -137,9 +139,7 @@ function step(){
  if(play.event)play.frame=motion(play.frame,play.event);
  const e=play.queue.shift();
  if(!e){complete();return}
- play.event=e;play.elapsed=0;play.length=e.kind==='move'?moveSeconds(e):(events[e.kind]||1);
- play.length*=vm.fast?.24:1;
- if(vm.reduce)play.length=Math.min(.36,play.length);
+ play.event=e;play.elapsed=0;play.length=duration(e,vm);
  hud.busy(e);
  if(vm.sound)audio.play(sound[e.kind]||e.kind,play.length);
  dirty=true;
@@ -278,6 +278,12 @@ function send(id,key){
   return order==='preview'?arm(vm.mode,square):send(order,square);
  }
  if(id==='close'){dirty=true;return}
+ if(id==='locate'){
+  const u=vm.state.units.find(u=>u.id===key);
+  if(u?.hp)reveal(u.at,true);
+  return;
+ }
+ if(id==='details'&&!key)key=living(vm.state,vm.target||vm.cursor)?.id||vm.state.active;
  if(id==='cancel'){resetChoice();return}
  if(id==='restart'){log?.reset();vm.state=rules.start();home(true);resetChoice();return}
  if(cameraButton(id))return;
@@ -327,7 +333,7 @@ bindControls(canvas,{
  state:{get busy(){return vm.busy},get pending(){return vm.pending},get zoom(){return cam.zoom}},
  command:send,zoom,hover,level:ground,
  pan:(dx,dy)=>manual(v=>panCourt(v,size,bounds,dx,dy)),
- rotate:dx=>manual(v=>turnCourt(v,size,bounds,-dx*5/size[0],locked),true)
+ rotate:(dx,angle)=>manual(v=>turnCourt(v,size,bounds,angle??(-dx*3.25/size[0]),locked),true)
 });
 addEventListener('resize',resize);
 document.fonts.ready.then(resize);
@@ -340,6 +346,7 @@ function fail(message){
 async function init(){
  world=await makeScene(canvas);if(log?.resumed)vm.mode=mode();resize();paint();densityChanges(resize);
  update(performance.now());
+ if(log)discover(mapId);
  loader.hidden=true;document.body.dataset.ready='true';
  if(capture)window.choir={vm,send,world,cam,view,resize,paint,render:()=>{dirty=true;update(performance.now())},get play(){return play},seek:t=>{if(play)play.elapsed=play.length*t;dirty=true;update(performance.now())}};
  if(capture&&glassfen)window.glassfen2=window.choir;

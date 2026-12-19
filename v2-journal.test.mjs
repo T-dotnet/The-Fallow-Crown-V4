@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {journal} from './dist/v2/acts/progress.mjs';
+import {journal,discover} from './dist/v2/acts/progress.mjs';
 import {campaignIds,campaignBoard} from './dist/v2/acts/boards.mjs';
 import {roadRules} from './dist/v2/acts/roads.mjs';
 import {bossRules} from './dist/v2/acts/bosses.mjs';
@@ -130,4 +130,14 @@ test('Resume remembers the last battle played even if another journal is reset',
  assert.equal(memory.getItem(last),'kiln');
  journal('kiln',rulesFor('kiln'),memory).reset();
  assert.equal(memory.getItem(last),null);
+});
+
+test('Diary visits survive a restart without writing a victory or V1 save',()=>{
+ const memory=store();
+ memory.setItem('fallow.v2.seen','{');
+ for(const id of ['glassfen','ford','glassfen'])assert.equal(discover(id,memory),true);
+ journal('glassfen',glassfen,memory).reset();
+ assert.deepEqual(JSON.parse(memory.getItem('fallow.v2.seen')),['glassfen','ford']);
+ assert.equal(memory.getItem(completed),null);
+ assert.equal(discover('ford',{getItem(){throw Error('Storage unavailable')}}),false);
 });

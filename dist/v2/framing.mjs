@@ -70,10 +70,10 @@ export function stepSquare(id,key,yaw){
 // world space can push almost the entire shrine off a rotated phone screen.
 // An overview leaves room for fine adjustments. Close views can reach both
 // ends of the court, including the highest landing behind the HUD.
-function settle(cam,size,bounds,dx=0,dz=0){
+function settle(cam,size,bounds,dx=0,dz=0,v=frameCourt(...size,cam,bounds)){
  const [w,h]=size,area=safeRect(size,bounds);
- const v=frameCourt(w,h,cam,bounds),c=cos(v.yaw),s=sin(v.yaw),sv=sin(v.pitch),cv=cos(v.pitch);
- const reach=.067+.53*smooth(.98,1.94,cam.zoom);
+ const c=cos(v.yaw),s=sin(v.yaw),sv=sin(v.pitch),cv=cos(v.pitch);
+ const reach=.067+.53*smooth(.85,1.97,cam.zoom);
  const width=Math.max(80,area.right-area.left)*v.span/w;
  const height=Math.max(80,area.bottom-area.top)*v.span/w;
  const x=cam.x+dx,z=cam.z+dz;
@@ -104,7 +104,7 @@ function settle(cam,size,bounds,dx=0,dz=0){
 export function panCourt(cam,size,bounds,dx,dy){
  const v=frameCourt(...size,cam,bounds);
  const scale=v.span/size[0],c=cos(cam.yaw),s=sin(cam.yaw),dz=dy/sin(v.pitch);
- settle(cam,size,bounds,-scale*(dx*c+dz*s),-scale*(-dx*s+dz*c));
+ settle(cam,size,bounds,-scale*(dx*c+dz*s),-scale*(-dx*s+dz*c),v);
 }
 
 // Hold the same physical point under the pinch centre. Applying translation
@@ -114,8 +114,9 @@ export function zoomCourt(cam,size,bounds,factor,level,from,to=from){
  cam.zoom=clamp(cam.zoom*factor,.72,3.35);
  if(!from)return settle(cam,size,bounds);
  const [x,z]=planePoint(from.x,from.y,level,prev,...size);
- const [tx,tz]=planePoint(to.x,to.y,level,frameCourt(...size,cam,bounds),...size);
- settle(cam,size,bounds,x-tx,z-tz);
+ const view=frameCourt(...size,cam,bounds);
+ const [tx,tz]=planePoint(to.x,to.y,level,view,...size);
+ settle(cam,size,bounds,x-tx,z-tz,view);
 }
 
 function safeRect([w,h],bounds){
@@ -129,11 +130,20 @@ export function turnCourt(cam,size,bounds,angle,focus){
   return frameSquare(cam,size,bounds,focus.id,focus.sea,focus.height,true);
  }
  const {x,y}=safeRect(size,bounds);
- const [gx,gz]=planePoint(x,y,.62,frameCourt(...size,cam,bounds),...size);
+ const prev=frameCourt(...size,cam,bounds);
+ const [gx,gz]=planePoint(x,y,.62,prev,...size);
  cam.yaw+=angle;
  if(cam.zoom<=1&&cam.x===0&&cam.z===0)return;
- const [tx,tz]=planePoint(x,y,.62,frameCourt(...size,cam,bounds),...size);
- settle(cam,size,bounds,gx-tx,gz-tz);
+ const view=frameCourt(...size,cam,bounds);
+ // Keep the scale of a close-up steady as the long axis crosses the
+ // screen. At overview distance, retain the full-board fit at each yaw.
+ if(cam.zoom>1.09){
+  const base=view.span*cam.zoom;
+  cam.zoom=clamp(base/prev.span,1.09,3.35);
+  view.span=base/cam.zoom;
+ }
+ const [tx,tz]=planePoint(x,y,.62,view,...size);
+ settle(cam,size,bounds,gx-tx,gz-tz,view);
 }
 
 // Keep an inspected square and the standing figure inside the free area
@@ -156,7 +166,7 @@ export function frameSquare(cam,size,bounds,id,sea,height=0,focus=false){
   py>=area.top+Math.min(room*.8,tall+margin)&&py<=area.bottom-margin)return false;
  const [x,z]=planePoint(area.x,area.y+Math.min(room*.299,tall*.433),y,v,...size);
  if(focus){cam.x+=q.x-x;cam.z+=q.z-z}
- else settle(cam,size,bounds,q.x-x,q.z-z);
+ else settle(cam,size,bounds,q.x-x,q.z-z,v);
  return true;
 }
 

@@ -26,3 +26,13 @@ export function sampleAction(clip,now){
  clip.progress=Math.min(1,Math.max(prior,elapsed-lag)/duration);
  return clip.progress;
 }
+
+// Battle timing is independent of travel. Stretch the whole performance
+// so the blow, reaction, camera and audio still share a contact frame.
+const slower=new Set(['strike','bash','lightning','frost','ember','charge','spear','arrow',
+ 'parry','counter','dodge','defeat','lunge','sunburst','tempest','guard','lantern','rally',
+ 'beacon','renew','slam','incense','toll','judgment']);
+export function battleSeconds(e,seconds,{fast,reduce}){
+ if(reduce)return .255;
+ return seconds*(slower.has(e.kind)?1.2:1)/(fast?2:1);
+}
