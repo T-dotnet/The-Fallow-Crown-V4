@@ -3,7 +3,7 @@
 import {metal,pennant} from '../shrine/battle-ornaments.mjs';
 import {flourish,medallion} from '../shrine/diary-ink.mjs';
 import {icon} from '../shrine/icons.mjs';
-import {acts,byId,chapters,ending,names} from './story.mjs';
+import {acts,byId,chapters,contracts,ending,names} from './story.mjs';
 import {inventory,opposite} from './gems-core.mjs';
 import {gemArt} from './gems-art.mjs';
 import {portrait} from './hud-signs.mjs';
@@ -14,7 +14,8 @@ import {battlePainting} from './loading.mjs';
 
 const ordinal=['I','II','III','IV'];
 const actName=c=>'Act '+(c.act===4?'IV':'V');
-const number=c=>'Battle '+ordinal[c.number-1];
+const number=c=>c.contract?'Village request':'Battle '+ordinal[c.number-1];
+const fields=acts.flatMap(({act})=>[...chapters,...contracts].filter(c=>c.act===act));
 const valid=list=>Array.isArray(list)?list:[];
 const victories=p=>chapters.filter(c=>valid(p?.cleared).includes(c.id));
 const back='<button class="ll-back" type="button" data-do="back" aria-label="Back">'+icon('left')+'</button>';
@@ -23,7 +24,7 @@ const date=value=>Number.isFinite(value)&&Number.isFinite(new Date(value).getTim
  new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'Saved game';
 
 function focus(entry){
- return byId(entry.active)||byId(entry.ending)||chapters.find(c=>entry.battles?.[c.id])||
+ return byId(entry.active)||byId(entry.ending)||fields.find(c=>entry.battles?.[c.id])||
   chapters.find(c=>!valid(entry.profile?.cleared).includes(c.id))||chapters.at(-1);
 }
 function row(entry,i,saving){
@@ -41,7 +42,7 @@ function row(entry,i,saving){
 const rows=(slots,saving)=>[0,1,2,3].map(i=>row(slots[i],i,saving)).join('');
 function records(ctx){
  const saving=ctx.screen==='save',verb=saving?'Save':'Load',slots=ctx.slots();
- const note=saving?'Each slot keeps your gems, relics and unfinished battles together.':
+ const note=saving?'Each slot keeps your crew, supplies, silver, gems, relics and unfinished battles together.':
   slots.some(Boolean)?'Choose a slot to restore the company and its unfinished battles.':'No manual saves yet. Choose Save game from the campaign menu to make one.';
  return '<article class="ll-records"><header>'+back+'<div><p class="ll-label">Acts IV &amp; V · Version '+edition(ctx)+
   '</p><h1>'+verb+' game</h1></div>'+pennant+'</header>'+
@@ -62,20 +63,24 @@ function access(profile,c){
  const won=valid(profile?.cleared).includes(c.id);
  return {won,known:won||valid(profile?.reached).includes(c.id)};
 }
+function prologue(profile,c){
+ const first=chapters.find(entry=>entry.act===c.act);
+ return fields.some(entry=>entry.act===c.act&&access(profile,entry).known)?first.id:'';
+}
 function leaves(profile,current){
  return '<nav class="ll-index" aria-label="Field notes">'+acts.map(act=>
   '<div><h2 class="ll-label">Act '+act.numeral+'<span> · '+act.name+'</span></h2><div class="ll-tabs">'+
-  chapters.filter(c=>c.act===act.act).map(c=>{
+  fields.filter(c=>c.act===act.act).map(c=>{
    const {won,known}=access(profile,c);
    const title=known?c.title:number(c);
    const status=won?'Complete':known?'Opening available':'Locked';
    return '<button type="button" data-leaf="'+c.id+'" aria-current="'+(current===c?'page':'false')+'" aria-label="'+
-    actName(c)+' · '+title+' · '+status+'"><span class="ll-number">'+ordinal[c.number-1]+'</span>'+
+    actName(c)+' · '+title+' · '+status+'"><span class="ll-number">'+(c.contract?icon('quill'):ordinal[c.number-1])+'</span>'+
     (known?illumination(c,true):'<span class="ll-hidden">'+icon('lock')+'</span>')+
     '<span class="ll-name">'+title+'</span>'+(won?icon('confirm'):'')+'</button>';
   }).join('')+'</div></div>').join('')+'</nav>';
 }
-function films(c,known,won){
+function films(c,known,won,intro){
  function link(page,word,open,hint){
   const description=open?'Watch film':hint;
   return '<button type="button" data-do="'+page+'" '+(open?'':'disabled ')+
@@ -83,13 +88,14 @@ function films(c,known,won){
    '<span><strong>'+word+'</strong><small>'+description+'</small></span></button>';
  }
  return '<div class="ll-films" role="group" aria-label="Chapter films">'+
-  link('scene','Opening',known,'Reach this battle')+link('ending','Ending',won,'Win this battle')+'</div>';
+  link('prelude',actName(c)+' intro',intro,'Enter this act')+
+  link('scene','Opening',known,c.contract?'Start request':'Enter battle')+link('ending','Ending',won,c.contract?'Win request':'Win battle')+'</div>';
 }
 
 // Read names, emblems, affinities and tactics from the same roster as the
 // battlefield. Matching wings, eggs and support arms share a single note.
 function field(c){
- const units=encounter((c.act===4?board:finalBoard)(c.id)).units.filter(u=>u.side==='enemy');
+ const units=encounter((c.act===4||c.contract?board:finalBoard)(c.id)).units.filter(u=>u.side==='enemy');
  const groups=new Map();
  for(const u of units){
   if(!groups.has(u.weapon))groups.set(u.weapon,[]);
@@ -118,18 +124,20 @@ function leaf(profile,c){
    '<blockquote>“'+line+'”<cite>'+speaker+'</cite></blockquote></section>'+field(c);
  }else{
   inside='<section class="ll-sealed">'+medallion('seal',true)+'<p class="ll-label">'+actName(c)+' · Locked</p>'+
-   '<h2 id="ll-title">'+title+'</h2><p>Enter this battle from the map or Chapter Select to reveal the painting, opponents and opening film. Win the battle to unlock its ending.</p>'+flourish+'</section>';
+   '<h2 id="ll-title">'+title+'</h2><p>'+(c.contract?'Take the request in '+c.subtitle+' to see its opening. Complete the request to unlock the ending.':
+    'Enter this battle from the map or Chapter Select to reveal the painting, opponents and opening film. Win the battle to unlock its ending.')+'</p>'+flourish+'</section>';
  }
- return '<div class="ll-paper" role="region" tabindex="0" aria-labelledby="ll-title">'+inside+'</div>'+films(c,known,won);
+ return '<div class="ll-paper" role="region" tabindex="0" aria-labelledby="ll-title">'+inside+'</div>'+films(c,known,won,prologue(profile,c));
 }
 function diary(ctx,c){
  const count=chapters.filter(entry=>access(ctx.profile,entry).known).length;
+ const requests=contracts.filter(entry=>access(ctx.profile,entry).known).length;
  return '<header>'+back+pennant+'<div><p class="ll-label">Mara Venn · '+count+' / '+chapters.length+
-  ' entries</p><h1>Field diary</h1></div><button class="ll-earlier" type="button" data-do="earlier" aria-label="Earlier acts · Field diary">'+
+  ' entries<span class="ll-requests"> · '+requests+' / '+contracts.length+' requests</span></p><h1>Field diary</h1></div><button class="ll-earlier" type="button" data-do="earlier" aria-label="Earlier acts · Field diary">'+
   icon('quill')+'<span>Acts I–III</span></button></header><div class="ll-volume">'+leaves(ctx.profile,c)+
   '<article class="ll-page">'+leaf(ctx.profile,c)+'</article></div>';
 }
-const initial=ctx=>byId(ctx.id)||chapters.findLast(c=>access(ctx.profile,c).known)||chapters[0];
+const initial=ctx=>byId(ctx.id)||fields.findLast(c=>access(ctx.profile,c).known)||chapters[0];
 export function ledgerMarkup(ctx){
  const book=ctx.screen==='diary';
  return '<section class="ll-shell '+(book?'ll-book':'ll-saves')+'">'+metal+
@@ -200,9 +208,10 @@ export function mountLedger(root,ctx){
     else $('.ll-paper').scrollTop=0;
     $(page==='foes'?'[data-do="entry"]':'[data-do="foes"]').focus({preventScroll:true});
    }
-   else if(page==='scene'||page==='ending'){
+   else if(['prelude','scene','ending'].includes(page)){
     const {known,won}=access(ctx.profile,current);
-    if(page==='scene'?known:won)ctx.go(page,current.id);
+    const id=page==='prelude'?prologue(ctx.profile,current):(page==='scene'?known:won)&&current.id;
+    if(id)ctx.go(page,id,{back:'diary',replay:'1'});
    }
   }else if(page==='confirm')confirm();
   else if(page==='cancel'){pending=null;modal.close()}
@@ -213,7 +222,7 @@ export function mountLedger(root,ctx){
   if(e.key==='Escape'){e.preventDefault();ctx.back();return}
   if(!book||!e.target.closest?.('[data-leaf]'))return;
   const step=['ArrowRight','ArrowDown'].includes(e.key)?1:['ArrowLeft','ArrowUp'].includes(e.key)?-1:0;
-  if(step){e.preventDefault();select(chapters[(chapters.indexOf(current)+step+chapters.length)%chapters.length])}
+  if(step){e.preventDefault();select(fields[(fields.indexOf(current)+step+fields.length)%fields.length])}
  },{signal});
  document.title=(book?'Field diary':saving?'Save game':'Load game')+' · The Fallow Crown';
  if(book)$('[data-leaf="'+current.id+'"]').scrollIntoView({block:'nearest',inline:'nearest'});

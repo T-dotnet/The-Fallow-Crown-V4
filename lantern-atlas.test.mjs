@@ -90,7 +90,10 @@ for(const {act,numeral,name} of acts){
    assert.ok(links(sidebar).includes(act===4?'nextAct':'previousAct'));
    for(const page of ['chapters','diary','save','load','menu','scene','ending','previousAct'])assert.ok(links(menu).includes(page),page);
    assert.equal(links(menu).includes('nextAct'),act===4);
-   assert.deepEqual(links(footer),['gems','battle']);
+   assert.deepEqual(links(footer),['village','battle']);
+   assert.ok(links(header).includes('gems'));
+   assert.ok(links(menu).includes('prelude'));
+   assert.match(footer,act===4?/Chalk Hollow/:/Ferry Steps/);
    assert.ok(footer.includes(chapter.title)&&footer.includes(chapter.goal));
    assert.match(footer,/<span class="sup">Battle [IV]+ · [^·<]+<\/span>/);
    assert.doesNotMatch(html,/undefined|NaN/);

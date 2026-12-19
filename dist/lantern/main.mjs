@@ -1,3 +1,4 @@
+import {pages,entry,mainRoad,afterFilm,firstOfAct} from './journey.mjs';
 import {byId,chapters} from './story.mjs';
 import {makeLoading} from './loading.mjs';
 import {progress,keyFor,inBattle} from './progress.mjs';
@@ -5,15 +6,17 @@ import {progress,keyFor,inBattle} from './progress.mjs';
 const url=new URL(location.href),q=url.searchParams;
 const edition=q.get('v')==='1'?1:2,version=String(edition);
 const chosen=q.get('battle'),capture=q.has('capture');
-const pages=['map','atlas','battle','scene','ending','diary','save','load','gems','relics'];
-const screen=pages.includes(q.get('screen'))&&q.get('screen')!=='atlas'?q.get('screen'):'map';
-const resume=progress(edition);
-const id=byId(chosen)?.id||resume.active||chapters.find(c=>!resume.cleared.includes(c.id))?.id||'daybreak';
-const chapter=byId(id),film=screen==='scene'||screen==='ending',battle=screen==='battle';
+const replay=q.has('replay'),back=q.get('back'),resume=progress(edition);
+const routeId=byId(chosen)?.id||resume.active||chapters.find(c=>!resume.cleared.includes(c.id))?.id||'daybreak';
+const {page:screen,battle:id}=entry(q.get('screen'),routeId,{replay,capture,arrived:q.get('arrived')==='1'});
+const chapter=byId(id),prelude=screen==='prelude';
+const film=prelude||screen==='scene'||screen==='ending',battle=screen==='battle';
 const root=document.getElementById('folio'),load=document.getElementById('load');
 const loading=battle||film?makeLoading(load,{edition,id}):null;
-const back=q.get('back'),replay=q.has('replay');
-if(chosen!==id){q.set('battle',id);history.replaceState(history.state,'',url)}
+if(chosen!==id||prelude){
+ q.set('battle',id);if(prelude)q.set('screen','prelude');
+ history.replaceState(history.state,'',url);
+}
 document.title=chapter.title+' · The Fallow Crown';
 Object.assign(document.body.dataset,{version,page:screen,chapter:id});
 function stylesheet(file){
@@ -24,10 +27,10 @@ function stylesheet(file){
  });
 }
 const styles=screen==='map'?['../shrine/ledger',...(edition===2?['../v2/map/map']:[]),'../varda/atlas','atlas']:
- battle?['hud','overlay','battle']:film?['cutscene']:screen==='gems'?['gems']:screen==='relics'?['reliquary']:['ledger'];
+ screen==='village'?['village']:battle?['hud','overlay','battle']:film?['cutscene']:screen==='gems'?['gems']:screen==='relics'?['reliquary']:['ledger'];
 let cleanup,navigating=false;
 const bookPromise=Promise.all([import('./book.mjs'),import('../varda/save.mjs'),import('../varda/gear.mjs'),import('../v2/preferences.mjs')]);
-const moduleName=battle?'battle':film?'cutscene':screen==='map'?'atlas':screen==='gems'?'gems':screen==='relics'?'reliquary':'ledger';
+const moduleName=screen==='village'||prelude?screen:battle?'battle':film?'cutscene':screen==='map'?'atlas':screen==='gems'?'gems':screen==='relics'?'reliquary':'ledger';
 const [page,[{openBook,formation},{openCampaign},{summons},{battleSettings}]]=await Promise.all([
  import('./'+moduleName+'.mjs'),bookPromise,...styles.map(stylesheet)
 ]);
@@ -38,21 +41,25 @@ function link(screen,battle=id,extra={}){
  for(const [k,value] of Object.entries(extra))if(value)params.set(k,value);
  return '/lantern/?'+params;
 }
-const shelf=which=>edition===1?'/crown.html?screen=chapters&chapter='+which:'/v2/acts/#'+which;
+const heldIds=()=>Object.keys(book.current.battles).filter(k=>inBattle(book.current.battles[k]));
+const road=which=>mainRoad(which,book.profile,heldIds());
+const shelf=key=>shelfUrl(road(key));
+const shelfUrl=which=>edition===1?'/crown.html?screen=chapters&chapter='+which:'/v2/acts/#'+which;
 const varda=page=>'/varda/?v='+version+'&screen='+page+'&battle=lastkey';
 function returnUrl(which=id){
  if(back==='chapters')return shelf(which);
  if(back==='battle'&&book.current.battles[which])return link('battle',which);
  if(back==='diary')return link('diary',which);
- if(back==='relics')return link('relics',which);
- return link('map',which);
+ if(back==='village')return link('village',road(which));
+ if(back==='relics')return link('relics',which,{back:q.get('via')==='village'?'village':''});
+ return link('map',road(which));
 }
-function leave(href){
+function leave(href,replace=false){
  if(navigating)return;
  navigating=true;
- location.assign(href);
+ if(replace)location.replace(href);else location.assign(href);
 }
-function go(to,which=id){
+function go(to,which=id,options={}){
  if(!byId(which))which=id;
  if(to==='back')return leave(screen==='map'&&back!=='battle'?shelf(which):returnUrl(which));
  if(to==='menu')return leave(edition===1?'/crown.html?screen=title':'/v2/menu/');
@@ -61,20 +68,22 @@ function go(to,which=id){
  if(to==='nextAct')return leave(link('map','rampart'));
  if(to==='previousAct')return leave(chapter.act===4?varda('atlas'):link('map','firebird'));
  if(to==='finished'){
-  if(replay)return leave(returnUrl(which));
-  if(screen==='scene')return leave(link('battle',which));
-  book.finish(id);
-  const next=chapters[chapters.indexOf(chapter)+1];
-  return leave(link('map',next?.id||id,{from:id}));
+  if(replay)return leave(returnUrl(which),true);
+  if(screen==='ending')book.finish(id);
+  return leave(link(...afterFilm(screen,id,book.profile,heldIds())),true);
  }
- if(to==='atlas'||to==='map')return leave(link('map',which,{back:battle?'battle':''}));
- if(to==='battle')return leave(link(inBattle(book.current.battles[which])?'battle':'scene',which));
- if(to==='scene'||to==='ending')return leave(link(to,which,battle?{}:{back:screen,replay:'1'}));
+ if(to==='atlas'||to==='map')return leave(link('map',road(which),{back:battle?'battle':''}));
+ if(to==='battle'||(screen==='village'&&to==='scene')){
+  return leave(link(inBattle(book.current.battles[which])?'battle':'scene',which));
+ }
+ if(to==='prelude')return leave(link('prelude',firstOfAct(which),{back:screen,replay:'1',...options}));
+ if(to==='scene'||to==='ending')return leave(link(to,which,battle?{}:{back:screen,replay:'1',...options}));
+ if(to==='village')return leave(link(to,road(which)));
  if(to==='jobs'){
   if(screen==='relics')return leave(varda('jobs'));
   to='relics';
  }
- if(pages.includes(to))leave(link(to,which,{back:screen}));
+ if(pages.includes(to))leave(link(to,which,{back:screen,via:screen==='relics'&&back==='village'?'village':''}));
 }
 function ready(){
  if(loading)loading.finish();
@@ -85,7 +94,8 @@ function ready(){
 function resumeSlot(index){
  if(!book.load(index))return false;
  const which=book.active;
- leave(link(book.current.ending?'ending':book.current.battles[which]?'battle':'map',which));return true;
+ const restore=book.current.ending?'ending':inBattle(book.current.battles[which])?'battle':byId(which).contract?'village':'map';
+ leave(link(restore,which));return true;
 }
 if(loading)loading.step('hud');
 const ctx={edition,id,profile:book.profile,suspended:inBattle(book.current.battles[id]),returnTo:back,book,go,prefs,step:loading?.step,ready,capture,back:()=>go('back')};
@@ -95,7 +105,8 @@ if(battle){
  cleanup=await page.playBattle(root,ctx);
 }else if(film){
  if(!replay)book.seen(id);
- cleanup=await page.playScene(root,{...ctx,profile:formation(book.profile,id),reduce:prefs.reduce,sound:prefs.sound,ending:screen==='ending'});
+ const play=prelude?page.playPrelude:page.playScene;
+ cleanup=await play(root,{...ctx,profile:formation(book.profile,id),reduce:prefs.reduce,sound:prefs.sound,ending:screen==='ending'});
 }else{
  if(screen==='map'){
   const held=Object.fromEntries(Object.entries(book.current.battles).filter(([,b])=>inBattle(b)));
@@ -105,6 +116,10 @@ if(battle){
     q.set('battle',key);history.replaceState(history.state,'',url);
     document.title=byId(key).title+' · The Fallow Crown';
    }});
+ }else if(screen==='village'){
+  const field=road(id);
+  cleanup=await page.mountVillage(root,{...ctx,id:field,act:chapter.act,update:book.write,back:()=>go('map',field),
+   suspended:heldIds().some(k=>byId(k).act===chapter.act)});
  }else if(screen==='gems'){
   const dialog=page.mountGems(root,{suspended:ctx.suspended,returnTo:ctx.returnTo,loadout:book.profile.gems,cleared:book.profile.cleared,
    onChange:gems=>book.write({...book.profile,gems}),onClose:ctx.back});

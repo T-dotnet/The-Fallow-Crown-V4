@@ -3,6 +3,7 @@ import {wins,journey,release,keyFor} from './progress.mjs';
 import {normalize} from './gems-core.mjs';
 import {previous,relics} from './honours.mjs';
 import {unit,arms} from './roster.mjs';
+import {inventory,purseFor} from './economy.mjs';
 
 const valid=id=>!!byId(id);
 const prior=data=>previous.filter(x=>data?.includes?.(x.order)).map(x=>x.order);
@@ -14,7 +15,7 @@ function cleanProfile(p={}){
  const gear={cleared,reached,prior:prior(p.prior),relics:relics({...p,cleared}),gems:normalize(p.gems,cleared)};
  const old=p.pursuit??{};
  const broken=which=>arms.filter(key=>Array.isArray(old[which])&&old[which].includes(key));
- return {...gear,pursuit:{
+ return {...gear,...inventory(p),pursuit:{
   phoenix:cleared.includes('firebird'),
   rampart:cleared.includes('rampart')?broken('rampart'):[],
   seedvault:cleared.includes('seedvault')?broken('seedvault'):[],
@@ -35,7 +36,8 @@ export function award(profile,s){
   pursuit[s.id]=merge(pursuit[s.id],arms.filter(key=>unit(s,key)?.hp===0));
   if(s.id==='seedvault')pursuit.rescued=Math.max(pursuit.rescued,s.evacuated||0);
  }
- return cleanProfile({...p,cleared:[...p.cleared,s.id],pursuit});
+ const silver=Math.min(Number.MAX_SAFE_INTEGER,p.silver+purseFor(s.id,p.cleared.includes(s.id)));
+ return cleanProfile({...p,silver,cleared:[...p.cleared,s.id],pursuit});
 }
 function normalizeBook(data,v){
  if(!journey(data)||String(data.edition)!==String(v)||!dictionary(data.profile)||!dictionary(data.battles))return null;
@@ -94,6 +96,9 @@ export function openBook(edition,{memory,inherited=[],readonly=false}={}){
  }
  function checkpoint(id,start,orders,s){
   if(!valid(id)||s.id!==id)return false;
+  // The last order may be delivered twice before the victory film opens.
+  // A real rematch always records the new deployment before the first move.
+  if(s.result==='win'&&book.ending===id&&!book.battles[id])return true;
   const battles={...book.battles};
   if(s.result)delete battles[id];
   else battles[id]={formation:start,orders};

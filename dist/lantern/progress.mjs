@@ -1,8 +1,9 @@
-import {chapters,byId} from './story.mjs';
+import {chapters,contracts,byId} from './story.mjs';
 export const release=1;
 export const keyFor=v=>'fallow.lantern.'+(String(v)==='1'?1:2);
 const entry=id=>!!byId(id);
-export const wins=list=>chapters.map(x=>x.id).filter(id=>Array.isArray(list)&&list.includes(id));
+const fields=[...chapters,...contracts].map(x=>x.id);
+export const wins=list=>Array.isArray(list)?fields.filter(id=>list.includes(id)):[];
 export const journey=value=>value?.version===release&&value.profile&&value.battles&&typeof value.battles==='object';
 // A board is recorded on first paint, before any orders are given. The
 // only reversible order is a move followed immediately by its undo.

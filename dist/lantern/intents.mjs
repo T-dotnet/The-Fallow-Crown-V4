@@ -1,4 +1,5 @@
 import {standing,unit,squad,arms,nests,birdParts} from './roster.mjs';
+import {warning} from './village-tactics.mjs';
 
 // Plan once, at the end of the previous round. Actors may change position
 // before the blow falls. A telegraph never rotates under a moving player.
@@ -107,6 +108,10 @@ export function threats(b,steps){
    }
    aim(u,u.technique==='Hook'?'hook':'attack',to,tiles,u.affinity,u.power,u.technique,from);
    list.at(-1).path=path;
+  }
+  if(b.contract){
+   const pending=warning(b,s);
+   if(pending)list.push(pending);
   }
   if(id==='stormlift')env('Lightning',b.conductors.concat(b.bridges.filter(q=>(cell(q).col<6)===(round%2===1))),'storm',7);
   if(id==='seedvault')env('Flood',area(c=>c.level<=Math.min(3,Math.floor((round+1)/2))&&!b.controls.includes(c.id)),'ice',5);

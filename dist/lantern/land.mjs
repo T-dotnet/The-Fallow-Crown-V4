@@ -7,6 +7,18 @@ import {paving} from './land-road.mjs';
 import {atmosphere} from './land-air.mjs';
 
 const districts={
+ kiln:{
+  workshop:()=>import('./land-kiln.mjs'),peak:[0,7.81,-7.23],kind:'firebird',
+  dusk:.23,mist:.052,horizon:'4e3c38',sunrise:'ffb260',sky:'576a80',deep:'132937',shoal:'296863',
+  stone:['bd8c6e','a67a5b','bc9974','b68a68','a88466'],wall:['674539','754536','522c27','96523a'],
+  lacquer:'18615e',leaf:'ffd989',flame:[0,4.12,-5.45]
+ },
+ mooring:{
+  workshop:()=>import('./land-mooring.mjs'),peak:[-.82,6.4,-6.85],kind:'quarry',act:'Ferry Steps',
+  dusk:.52,mist:.058,horizon:'38274c',sunrise:'e57d57',sky:'333359',deep:'09182c',shoal:'14616a',
+  stone:['736968','9e8482','806e70','958178','837673'],wall:['27384a','413748','49303a','444452'],
+  lacquer:'254b58',leaf:'ffe1a9',flame:[.09,1.7,-5.76]
+ },
  quarry:{
   workshop:()=>import('./land-quarry.mjs'),peak:[.786,7.05,-6.578],
   dusk:.052,mist:.034,horizon:'2d5e64',sunrise:'e3a261',sky:'5a897f',deep:'13384a',shoal:'387e7c',

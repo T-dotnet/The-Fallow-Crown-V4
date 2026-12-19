@@ -9,7 +9,7 @@ import {inventory} from './gems-core.mjs';
 import {paintingFor,illuminate} from './atlas-paint.mjs';
 
 const roman=['I','II','III','IV'];
-const town='The Jeweller';
+const town=volume=>volume.act===4?'Chalk Hollow':'Ferry Steps';
 const fit='The Jeweller · Fit gems';
 const link=(page,label,sign,style='',name=label)=>'<button type="button" class="map-link '+style+
  '" data-page-link="'+page+'" aria-label="'+name+'" title="'+name+'">'+icon(sign)+(label?'<span>'+label+'</span>':'')+'</button>';
@@ -70,13 +70,13 @@ function locations({available,held,wins,volume},c,reveal){
    '" aria-label="'+title+', '+state+'"><i>'+badge+'</i><span>'+title+'</span></button>';
  }).join('');
  return '<section class="atlas" aria-label="Act '+volume.numeral+' locations">'+pins+
-  '<button type="button" class="site quay" data-act="site" data-anchor="town" data-val="town" data-page-link="gems" aria-label="'+
-  fit+'"><i>'+icon('home')+'</i><span>'+town+'</span></button></section>'+
+  '<button type="button" class="site quay" data-act="site" data-anchor="town" data-val="town" data-page-link="village" aria-label="'+
+  town(volume)+' · Village"><i>'+icon('home')+'</i><span>'+town(volume)+'</span></button></section>'+
   '<div class="map-zoom" role="group" aria-label="Map view">'+control('north','Map overview','reset')+
   control('focus','Center on '+c.title,'targets')+'</div>';
 }
 
-function foot({available,held,wins,classic},c){
+function foot({available,held,wins,classic,volume},c){
  const busy=held.has(c.id),won=wins.includes(c.id);
  const action=link('battle',busy?'Resume':won?'Replay':'Enter battle',busy?'play':won&&!classic?'replay':'strike',
   'primary cut',busy?'Resume battle':won?'Replay battle':'Enter battle');
@@ -84,7 +84,7 @@ function foot({available,held,wins,classic},c){
   control('cycle','Next location','right')+'</div>':'';
  return '<footer class="world-foot"><div class="quest" aria-live="polite" aria-atomic="true"><span class="sup">'+
   'Battle '+roman[c.number-1]+' · '+c.subtitle.replace(/^[IV]+ · /,'')+'</span><h3>'+c.title+'</h3><p>'+
-  c.goal+'</p></div><div class="actions">'+step+link('gems',town,'home','town cut',fit)+action+'</div></footer>';
+  c.goal+'</p></div><div class="actions">'+step+link('village',town(volume),'home','town cut',town(volume)+' · Village')+action+'</div></footer>';
 }
 
 function menu({wins,volume,pending,list},c){
@@ -93,7 +93,7 @@ function menu({wins,volume,pending,list},c){
   ['save','Save game','equip'],['load','Load game','replay'],
   ['previousAct',volume.act===4?'Act III map':'Act IV map','left']];
  if(volume.act===4)destinations.push(['nextAct','Act V map','right']);
- destinations.push(['scene','Watch opening','play']);
+ destinations.push(['prelude','Act '+volume.numeral+' introduction','video'],['scene','Watch opening','play']);
  if(wins.includes(c.id))destinations.push(['ending','Watch ending','crown']);
  destinations.push(['menu','Title screen','crown']);
  return '<dialog id="vm-menu" aria-labelledby="vm-caption"><header><h2 id="vm-caption">Campaign</h2>'+
@@ -117,7 +117,7 @@ export async function mountAtlas(root,ctx){
  root.insertAdjacentHTML('beforebegin','<div id="world" aria-hidden="true"></div><div id="veil"></div>');
  const plate=paintingFor(volume.act,list,road.isolated);
  let c=current,departed=road.departed,reveal=departed?c.id:'';
- const space=id=>id==='town'?fit:list.find(entry=>entry.id===id)?.title;
+ const space=id=>id==='town'?town(volume):list.find(entry=>entry.id===id)?.title;
  const painting=paintedAtlas(root,()=>({
   selected:c.id,chapters:list,cleared:wins,reveal,departed,space,roman,prefs,capture
  }),{src:plate.src,first:list[0].id,create:world=>illuminate(world,plate)});

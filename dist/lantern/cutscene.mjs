@@ -35,6 +35,7 @@ export function scenePlan(id,ending=false){
 // Place the company on the dry southern apron. At daybreak the river
 // covers that apron, so Sera and Mara move to the western bank instead.
 function marks(b,plan){
+ if(plan.marks)return plan.marks;
  const west=plan.id==='daybreak'&&plan.ending;
  const left=west?'C6':b.party[0],right=west?'E6':b.party[1];
  const lead=west?'D6':b.home;
@@ -42,9 +43,17 @@ function marks(b,plan){
   Petar:[plan.id==='rimeway'?left:right,plan.id==='rimeway'?.85:-.38],
   Ivo:[left,.43],Sela:[right,-.55],Tovin:[left,.61],Sera:[plan.id==='firebird'?right:left,plan.id==='firebird'?-.6:.37]};
 }
+// Village commissions share the same stage, using the workshop, its first
+// control and the far bank instead of the fixed vistas on the main road.
+function workshopViews(b){
+ const [x,y,z]=b.point(b.home),[a,h,c]=b.vista??[x,y+3,z-6];
+ const [i,j,k]=b.point(b.controls?.[0]??b.home);
+ return [[(a+x)/2,(h+y)/2,(c+z)/2,7.4,8.35,-.31,.37],
+  [i,j+.56,k,2.43,2.56,.44,.48],[a-1.02,h-.37,c+2.8,4.82,5.3,-.35,.14]];
+}
 export function sceneView(b,plan,shot,p,aspect,reduce=false){
  const {id,ending}=plan,subject=shot.speaker;
- const [opening,detail,release]=views[id];
+ const [opening,detail,release]=views[id]??workshopViews(b);
  const focus=shot.index===1&&p>.61&&shot.duration>4;
  const egg=id==='firebird'&&!ending&&shot.index===2&&p>.59;
  const vista=ending&&id==='daybreak'&&shot.index===2&&p>.72;
@@ -103,7 +112,7 @@ function stageState(b,plan,s){
 
 // Reuse Petar's mallet and the archivist's rolled vellum. Only build a
 // guest's rig on the days they speak. All nodes share the scene lifetime.
-async function company(world,b,plan){
+async function company(world,b,plan,direct){
  const {art,cast}=world;
  if(!art?.actors||!cast?.heroes)return;
  const speaks=name=>plan.shots.some(s=>s.speaker===name);
@@ -129,6 +138,7 @@ async function company(world,b,plan){
  for(const [name,actor] of Object.entries(guests))place(name,actor.root);
  if(pair)place('Petar',pair.petar);
  const actors={Mara:cast.heroes.mara,Ivo:cast.heroes.ivo,Sela:cast.heroes.sela,...guests};
+ const gesture=direct?await direct({world,b,plan,slots,pair,actors}):null;
  return (shot,p,t,reduce)=>{
   const beat=reduce?0:Math.sin(Math.PI*p);
   if(pair){
@@ -157,6 +167,7 @@ async function company(world,b,plan){
    a.torso.rotation.x+=beat*(name==='Sera'?.092:.049);
    if(name==='Tovin'&&plan.id==='firebird')a.arms[0].shoulder.rotation.x-=.43*beat;
   }
+  gesture?.(shot,p,t,reduce);
  };
 }
 
@@ -254,7 +265,7 @@ function frame(root,plan,edition,reduce){
  const {chapter,shots,duration,id,ending}=plan;
  const dialog=document.createElement('dialog');
  dialog.className='cinema lantern-film is-ready'+(reduce?' is-reduced':'');
- dialog.dataset.filmId=id+(ending?'-out':'-in');
+ dialog.dataset.filmId=plan.filmId??id+(ending?'-out':'-in');
  dialog.dataset.edition=String(edition);
  dialog.tabIndex=-1;dialog.open=true;
  dialog.setAttribute('aria-label',chapter.title+' · Cutscene');
@@ -287,8 +298,9 @@ export function scenePainting(id,view=globalThis){
 
 // Completion belongs to the route controller. Disposing a player, including
 // during a route replacement, must never write a victory or advance a film.
-export async function playScene(root,{id,edition='2',ending=false,profile,go,reduce,sound=false,step,ready}={}){
- const plan=scenePlan(id,ending);
+export async function playScene(root,{id,edition='2',ending=false,profile,go,reduce,sound=false,step,ready}={},direction){
+ const plan=direction?.plan??scenePlan(id,ending);
+ const camera=direction?.view??sceneView;
  step?.('scene');
  if(!root||typeof document==='undefined'||typeof window==='undefined'){
   ready?.();return ()=>{};
@@ -373,7 +385,7 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
   q('.cine-track').style.setProperty('--played',100*time/plan.duration+'%');
   if(!reduce)flash.style.opacity=String(paused||drag?0:Math.max(0,1-(plan.duration-time)/.47));
   if(!world)return;
-  const view=sceneView(b,plan,shot,p,aspect,reduce);
+  const view=camera(b,plan,shot,p,aspect,reduce);
   const moment=reduce?2.47:time+.81;
   // Reduced motion holds a composition between cuts. Insert shots still
   // change with the script, even when their voice continues unbroken.
@@ -466,7 +478,7 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
   state=stageState(b,plan,editionScene.rules.start(profile??{}));
   const w=await stage.makeScene(canvas,state,x=>{if(!signal.aborted&&!still)step?.(x)});
   if(signal.aborted||still)w.dispose();
-  else{world=w;act=await company(world,b,plan)}
+  else{world=w;act=await company(world,b,plan,direction?.cast)}
  }
  // Match the earlier acts' deadline for a stalled context. A late scene
  // cannot take the screen back once the chapter painting is visible.

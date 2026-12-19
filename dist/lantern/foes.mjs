@@ -3,6 +3,8 @@
 import {clamp,smooth} from '../shrine/forge.mjs';
 
 const fields={
+ kiln:{thorn:'wolf',mire:'mason',extra:'sentinel'},
+ mooring:{thorn:'eel',mire:'duelist',extra:'kite'},
  quarry:{thorn:'bull',mire:'mason',extra:'sentinel'},
  rimeway:{thorn:'wolf',mire:'duelist',extra:'crane'},
  stormlift:{thorn:'eel',mire:'coil',extra:'kite'}

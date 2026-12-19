@@ -1,5 +1,6 @@
 // Load ./overlay.css after ./hud.css. The caller owns ui.open and routing.
 // Use one modal for the entire battle so a repaint never stacks dialogs.
+import {purseFor} from './economy.mjs';
 import {details} from './details.mjs';
 import {esc,parts} from './hud-orders.mjs';
 import {glyph} from './hud-signs.mjs';
@@ -18,7 +19,7 @@ const top=(title,sub)=>'<header class="page-heading"><div><small>'+esc(sub)+'</s
 const levels={auto:'Adaptive',high:'Ultra',low:'Low'};
 const settings=[['sound','Sound','sound'],['reduce','Reduce motion','leaf'],['threats','Threats','enemy'],['grid','Grid','targets']];
 const navigation=[['save','Save','sceptre'],['load','Load','reliquary'],['diary','Diary','quill'],
- ['gems','Gems','magic'],['relics','Reliquary','crown'],['atlas','Map','home']];
+ ['gems','Gems','magic'],['relics','Reliquary','crown'],['village','Village','home'],['atlas','Map','home']];
 
 function settingsMarkup(){
  return '<div class="lo-options" role="group" aria-label="Battle settings">'+settings.map(([key,label,icon])=>
@@ -58,25 +59,26 @@ const reward=(icon,label,text)=>'<div class="lo-reward"><i>'+icon+'</i><div><b>'
 function honours(c,profile,first){
  if(!profile.cleared?.includes(c.id))return '<p class="lo-alert">This victory has not been saved.</p>';
  const gem=gems.find(g=>g.district===c.id),gift=prize(c.id);
+ const purse=reward(glyph('sceptre'),purseFor(c.id,!first)+' silver','Purse · '+profile.silver+' silver');
  const jewel=gem?reward(gemArt(gem.id),'Gem · '+gem.name,'Fit this '+names[gem.element].toLowerCase()+' gem at the Jeweller.'):'';
  const relic=gift?reward(glyph(gift.mark),'Relic · '+gift.relic,gift.perk)+
   reward(glyph(gift.order),'Summon · '+gift.label,gift.effect):'';
- return '<section class="lo-spoils"><h3>'+(first?'New rewards':'Rewards earned')+'</h3>'+jewel+relic+'</section>';
+ return '<section class="lo-spoils"><h3>'+(first?'New rewards':'Rewards earned')+'</h3>'+purse+jewel+relic+'</section>';
 }
-function result(s,c,win,profile,first){
+function result(s,c,win,profile,first,rules){
  const heroes=squad(s).length,round=Math.min(s.round,s.limit),next=byId(c.next);
  const title=win?'Victory':'Defeat';
  const caption=win?parts('Round '+round,heroes+' '+(heroes===1?'hero':'heroes')+' standing'):
-  s.round>s.limit?'Time ran out after '+s.limit+' rounds.':'The company fell in round '+round+'.';
- const continuation=next?'Next · '+act(next)+' · '+next.title:'The final scene';
+  c.contract&&heroes?esc(rules.hint(s)):s.round>s.limit?'Time ran out after '+s.limit+' rounds.':'The company fell in round '+round+'.';
+ const continuation=c.contract?'Return to '+c.subtitle:next?'Next · '+act(next)+' · '+next.title:'The final scene';
  const ferry=c.id==='seedvault'&&s.evacuated?'Ferries saved · '+s.evacuated+' of 2. Each hero gains '+(3*s.evacuated)+' HP at the dam.':'';
  const content=win?(ferry?'<p class="lo-ferry">'+ferry+'</p>':'')+honours(c,profile,first)+
   '<p class="lo-next">'+esc(continuation)+'</p>':'<section class="lo-spoils"><h3>'+esc(c.goal)+'</h3><p>'+esc(c.tip)+'</p></section>';
- const primary=win?route('ending',next?'Play ending':'Watch finale','video','class="resolve" data-primary data-ending'):
+ const primary=win?route('ending',c.contract?'Finish request':next?'Play ending':'Watch finale','video','class="resolve" data-primary data-ending'):
   '<button type="button" class="resolve" data-primary data-restart>'+glyph('replay')+'Retry</button>';
  return '<div class="page-body"><header class="lo-banner"><small>'+act(c)+' · '+esc(c.title)+'</small><div>'+garland+
   '<h2 id="lo-title">'+title+'</h2></div><strong>'+caption+'</strong></header>'+content+'</div>'+
-  '<footer>'+primary+route('atlas','Map','home')+'</footer>';
+  '<footer>'+primary+(c.contract?route('village','Village','home'):route('atlas','Map','home'))+'</footer>';
 }
 
 export function makeOverlay(root,{edition,board,rules,go,toggle,restart,close}){
@@ -106,7 +108,7 @@ export function makeOverlay(root,{edition,board,rules,go,toggle,restart,close}){
   open=ui.open;lastState=s;lastUnit=key;lastProfile=profile;lastFirst=ui.firstWin;
   if(rebuild){
    checking=false;
-   if(outcome())show(result(s,chapter,open==='win',profile,ui.firstWin),open);
+   if(outcome())show(result(s,chapter,open==='win',profile,ui.firstWin,rules),open);
    else if(open==='details'){
     const person=unit(s,key)||unit(s,s.active)||s.units[0];
     show(top('Unit details',chapter.title)+'<div class="page-body">'+details(s,person.id,board,rules)+'</div>',open);

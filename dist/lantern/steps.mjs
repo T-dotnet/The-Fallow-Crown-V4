@@ -1,12 +1,14 @@
 import {echoes,previous} from './honours.mjs';
 import {standing,unit,squad,arms,birdParts,final} from './roster.mjs';
 import {limits,byId} from './story.mjs';
+import * as errand from './village-tactics.mjs';
 
 export function ways(b){
  const id=b.id,dist=b.dist,bird=id==='firebird',late=final(id);
  const near=(a,c)=>a===c||b.cell(a)?.links.includes(c);
  const remaining=s=>b.controls.filter(q=>!s.bells.includes(q));
  function stations(s){
+  if(b.contract)return errand.stations(b,s);
   if(bird||id==='rampart')return [];
   const keys=remaining(s);
   if(id==='quarry')return keys.slice(0,1);
@@ -43,11 +45,13 @@ export function ways(b){
  const foes=s=>s.units.filter(u=>u.hp>0&&u.side==='enemy'&&!(s.airborne&&birdParts.includes(u.id)));
  const sealed=s=>id==='rampart'?arms.some(key=>unit(s,key).hp):id==='daybreak'&&remaining(s).length>0;
  function verb(s,q){
+  if(b.contract)return errand.verb(b,q);
   if(id==='rimeway')return b.workers.includes(q)?'Rescue':'Sluice';
   if(id==='stormlift')return q===b.hoist?'Ground':'Charge';
   return ({quarry:'Fracture',seedvault:'Cast off',daybreak:'Release'})[id]||'Use';
  }
  function objective(s){
+  if(b.contract)return errand.objective(b,s);
   const count=s.bells.length,body=unit(s,'boss');
   if(id==='quarry')return (stations(s)[0]?'Fracture '+stations(s)[0]:'Faults open')+' · '+count+'/3';
   if(id==='rimeway')return 'Sluices '+b.sluices.filter(q=>s.bells.includes(q)).length+'/2 · Cutters '+b.workers.filter(q=>s.bells.includes(q)).length+'/2';
@@ -58,6 +62,7 @@ export function ways(b){
   return 'Dask · '+body.hp+' HP → '+limits[id]+' HP';
  }
  function hint(s){
+  if(s.result==='loss'&&b.contract&&errand.loss(b,s))return errand.loss(b,s);
   if(s.result)return s.result==='win'?'Victory':s.round>s.limit?'Time ran out':'The company has fallen';
   const a=unit(s,s.active);
   const now=stations(s).find(q=>near(a.at,q));
@@ -65,6 +70,7 @@ export function ways(b){
   const risk=s.intents.find(x=>x.tiles.includes(a.at));
   if(risk&&!a.guard)return risk.name+' threatens '+a.at+' · Move or Guard';
   if(s.fire[a.at])return 'Leave the flames at '+a.at+' before ending your turn.';
+  if(b.contract)return errand.hint(b,s);
   if(bird)return s.airborne?'Strike the nests while the bird circles.':'Break a wing to stop its burning wind.';
   if(id==='rampart'&&sealed(s))return 'Break the supports at E3 and G3 to expose Dask.';
   if(id==='daybreak'&&sealed(s))return 'Free both keystones before striking Dask.';

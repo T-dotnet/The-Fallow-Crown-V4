@@ -1,5 +1,6 @@
 import {normalize} from './gems-core.mjs';
-import {limits} from './story.mjs';
+import {limits,byId} from './story.mjs';
+import {fieldKit} from './economy.mjs';
 
 const company=[
  ['mara','Mara Venn',42,11,1,5,'Close in to use her sword. Ember sets a cross of tiles on fire.'],
@@ -8,6 +9,16 @@ const company=[
 ];
 // The position of each workshop enemy, role and motion rig use the same key.
 export const residents={
+ kiln:[
+  ['mire','Mason foreman',23,8,2,3,'Hammer','His hammer can catch two people in a line. Approach from different sides.'],
+  ['extra','Kiln glass',17,7,5,2,'Prism','The lens draws a beam across the kiln floor. Storm cracks its casing.'],
+  ['thorn','Ash wolf',18,6,1,5,'Bite','The wolf hunts the wounded. Keep a healer near the apprentices.']
+ ],
+ mooring:[
+  ['mire','Wharf bailiff',24,8,2,3,'Hook','His hook can pull you away from a cart. Guard to hold your ground.'],
+  ['extra','Wind kite',17,7,5,3,'Sky lance','Its forked lance also strikes beside its target. Leave a gap between the carts.'],
+  ['thorn','Water eel',19,7,2,4,'Arc','An arc can jump between nearby heroes. Earth blunts the storm.']
+ ],
  quarry:[
   ['mire','Chalk mason',25,9,2,3,'Hammer','A hammer strike runs through a second square. Move off the fault before it lands.'],
   ['extra','Lens of salt',19,7,6,0,'Prism','A suspended crystal refracts a beam down the terraces. Attack with storm to shatter it.'],
@@ -30,7 +41,8 @@ export const squad=s=>s.units.filter(u=>u.side==='hero'&&u.hp>0);
 export const unit=(s,id)=>s.units.find(u=>u.id===id);
 export const standing=(s,at)=>s.units.find(u=>u.hp>0&&u.at===at&&!(s.airborne&&birdParts.includes(u.id)));
 export const final=id=>Object.hasOwn(limits,id);
-export function encounter(board,{gems={},cleared=[],pursuit={}}={}){
+export function encounter(board,profile={}){
+ const {gems={},cleared=[],pursuit={}}=profile;
  const id=board.id,late=final(id),bird=id==='firebird';
  const fits=normalize(gems,cleared),units=[];
  function add([key,name,max,power,range,move,weapon,tactic],affinity,extra={}){
@@ -68,9 +80,10 @@ export function encounter(board,{gems={},cleared=[],pursuit={}}={}){
     'Break this side to cancel its attacks. A broken part starts the next encounter at half strength.'],affinity);
    if(id!=='rampart'&&pursuit.broken?.includes(key))part.hp=Math.ceil(hp*.5);
   }
- }else for(const data of residents[id])add(data,({quarry:'earth',rimeway:'ice',stormlift:'storm'})[id]);
+ }else for(const data of residents[id])add(data,byId(id).element);
  return {id,units,round:1,active:'mara',result:null,boss:board.boss,airborne:false,phase:0,eggsUsed:0,
   tide:0,fire:{},ice:{},steam:{},bells:[],broken:[],frozen:[],charged:[],intents:[],timeline:[],undo:null,
-  supplies:2,call:late&&(cleared.includes('firebird')||pursuit.phoenix===true),rescued,evacuated:0,
-  limit:({quarry:9,rimeway:10,stormlift:9,firebird:14,rampart:8,seedvault:8,daybreak:10})[id]};
+  ...fieldKit(units,profile),call:late&&(cleared.includes('firebird')||pursuit.phoenix===true),rescued,evacuated:0,
+  ...(id==='kiln'?{buried:[]}:{}),
+  limit:({kiln:6,mooring:6,quarry:9,rimeway:10,stormlift:9,firebird:14,rampart:8,seedvault:8,daybreak:10})[id]};
 }

@@ -5,7 +5,7 @@ import {step,painting,fail} from '../shrine/arrival-frame.mjs';
 // A wide viewport keeps the horizon and the face above the inscription.
 const focus={
  quarry:[36,43],rimeway:[76,42],stormlift:[40,40],firebird:[50,36],
- rampart:[39,41],seedvault:[71,43],daybreak:[50,39]
+ rampart:[39,41],seedvault:[71,43],daybreak:[50,39],kiln:[49,43],mooring:[56,42]
 };
 export function battlePainting(id){
  const [x,y]=focus[id];

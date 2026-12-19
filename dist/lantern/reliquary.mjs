@@ -88,9 +88,9 @@ export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,r
  let current=profile,hero='mara',tab='relics';
  const initial=treasury(current).filter(o=>o.relic);
  let selected=relics(current)[hero]||initial.find(o=>o.earned)?.id||initial[0].id;
- const here=byId(id);
+ const here=byId(id),fromVillage=returnTo==='village';
  root.innerHTML='<section class="reliquary" aria-label="The Reliquary" data-edition="'+(Number(edition)===1?1:2)+'">'+workshop('reliquary')+'<div class="rq-body">'+
-  '<header class="rq-head">'+action('map',icon('left')+'Map')+
+  '<header class="rq-head">'+action('map',icon('left')+(fromVillage?'Village':'Map'))+
    '<div><small'+(suspended?' class="shop-note"':'')+'>'+(suspended?'Changes apply next battle.':here?'Act '+site(id):'Acts IV and V')+'</small><h1>The Reliquary</h1></div>'+action('battle',icon(suspended?'play':'strike')+(suspended?'Resume':returnTo==='battle'?'Return':'Battle'))+'</header>'+
   '<div class="rq-panel"></div><div class="rq-status" role="status" aria-live="polite"></div></div></section>';
  const screen=root.querySelector('.reliquary'),panel=screen.querySelector('.rq-panel'),status=screen.querySelector('.rq-status');
@@ -115,7 +115,7 @@ export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,r
   if(!button||!screen.contains(button))return;
   const {rq,key}=button.dataset;
   status.textContent='';
-  if(rq==='battle'&&returnTo==='battle'){go('back',id);return}
+  if((rq==='battle'&&returnTo==='battle')||(rq==='map'&&fromVillage)){go('back',id);return}
   if(['map','battle','gems','jobs'].includes(rq)){go(rq,id);return}
   if(rq==='hero')hero=key;
   if(rq==='relic')selected=key;

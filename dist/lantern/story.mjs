@@ -36,12 +36,26 @@ const places=[
 export const chapters=places.map(([id,title,subtitle,element,goal,tip,one,line,two,reply],i)=>({
  id,title,subtitle,element,goal,tip,act:i<4?4:5,number:i<4?i+1:i-3,opening:[[one,line],[two,reply]],next:places[i+1]?.[0]
 }));
-export const byId=id=>chapters.find(c=>c.id===id);
+// Village requests have their own seals. A contract cannot advance the
+// story or change the health carried between the three battles with Dask.
+export const contracts=[
+ {id:'kiln',contract:true,act:4,number:0,element:'earth',title:'The Broken Kiln',subtitle:'Chalk Hollow',
+  goal:'Rescue two apprentices and open the high vent.',
+  tip:'Reach two of the three apprentices before the rockfalls. Watch the marked ground and vent the kiln by the end of round six.',
+  opening:[['Sela','Three knocks. One from each of the stones.'],['Mara','They’re answering each other. Keep tapping, Sela. I’ll go in.']]},
+ {id:'mooring',contract:true,act:5,number:0,element:'storm',title:'The Last Ferry',subtitle:'Ferry Steps',
+  goal:'Load both carts and cast off.',
+  tip:'Load the first cart by round three and both by round five. Release the ferry before the end of round six.',
+  opening:[['Ivo','Katya’s turned the ferry round. She’s coming back for the families.'],['Mara','Those carts hold everything they own. Get them down to the quay.']]}
+];
+export const byId=id=>chapters.find(c=>c.id===id)??contracts.find(c=>c.id===id);
 export const colours={earth:'#ecba76',ice:'#a0f1ff',storm:'#ceb7ff',fire:'#ff9465'};
 export const names={earth:'Earth',ice:'Ice',storm:'Storm',fire:'Fire'};
 export const title=id=>byId(id)?.title;
 export const limits={rampart:88,seedvault:39,daybreak:1};
 export const ending={
+ kiln:[['Sela','I can hear them counting. Anya, Dima, Fedya.'],['Mara','Give Zlata her hammer. There’s a roof to put back on.']],
+ mooring:[['Ivo','The last cart had an apple tree in it. Roots tied up in a shirt.'],['Mara','Ask Katya to save a cutting for Candle Row.']],
  quarry:[['Petar','There. Hollow bronze. The sound goes all the way to the lift.'],['Mara','Bring me the end of it.']],
  rimeway:[['Sela','That was both of them. I can feel their feet on the ice.'],['Petar','Until today there were no names on the bell roll. Start with theirs.']],
  stormlift:[['Ivo','One thread of copper and the whole cliff can hear us.'],['Mara','Keep the line open. I’ll take it across the gate.']],

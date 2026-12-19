@@ -36,10 +36,11 @@ export function mountGems(root,{loadout,cleared=[],onChange,onClose,suspended=fa
  const dialog=root.ownerDocument.createElement('dialog');
  dialog.className='gem-bench';
  dialog.setAttribute('aria-label','The jeweller’s bench');
- const back=returnTo==='battle'?(suspended?'Resume':'Return'):'Done';
+ const back=returnTo==='battle'?(suspended?'Resume':'Return'):returnTo==='village'?'Village':returnTo==='relics'?'Relics':returnTo==='map'?'Map':'Done';
+ const backLabel=returnTo==='battle'?(suspended?'Resume battle':'Return to battle'):back==='Done'?back:'Back to '+back.toLowerCase();
  dialog.innerHTML=workshop('jeweller')+'<div class="gb-board"><div class="gb-heading"><div><h1 tabindex="-1" autofocus>The Jeweller</h1>'+
   (suspended?'<small class="shop-note">Changes apply next battle.</small>':'')+'</div>'+
-  button('done',returnTo==='battle'?(suspended?'Resume battle':'Return to battle'):'Done',back)+'</div><div class="gb-work"></div></div>';
+  button('done',backLabel,back)+'</div><div class="gb-work"></div></div>';
  const work=dialog.querySelector('.gb-work');
  function render(message=''){
   const current=gear[hero][slot],chosen=stone(selected),e=chosen.element,kind=name(e);

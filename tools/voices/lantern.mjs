@@ -5,11 +5,15 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {readFileSync,statSync} from 'node:fs';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {chapters,ending} from '../../dist/lantern/story.mjs';
+import {preludes} from '../../dist/lantern/prelude-lines.mjs';
+import {chapters,ending,contracts} from '../../dist/lantern/story.mjs';
 
-export const exchange=chapters.flatMap(c=>['in','out'].map(phase=>{
- const key=c.id+'-'+phase,dialogue=phase==='out'?ending[c.id]:c.opening;
- assert.match(key,/^[a-z][a-z0-9-]*-(?:in|out)$/);
+const films=[...chapters,...contracts];
+const phases=c=>preludes[c.id]?['in','out','prelude']:['in','out'];
+const read=(c,phase)=>phase==='prelude'?preludes[c.id]:phase==='out'?ending[c.id]:c.opening;
+export const exchange=films.flatMap(c=>phases(c).map(phase=>{
+ const key=c.id+'-'+phase,dialogue=read(c,phase);
+ assert.match(key,/^[a-z][a-z0-9-]*-(?:in|out|prelude)$/);
  assert.ok(dialogue?.length,'Missing exchange for '+key);
  return {id:'lantern-'+key,lines:dialogue.map(([speaker,line],index)=>{
   assert.ok(speaker&&line,'Empty line in '+key);
@@ -36,7 +40,7 @@ const durations={
 ${rows.join(',\n')}
 };
 export function voiceClip(id,ending=false,index=0){
- const key=id+(ending===true||ending==='out'||ending==='ending'?'-out':'-in');
+ const key=id+(ending==='prelude'?'-prelude':ending===true||ending==='out'||ending==='ending'?'-out':'-in');
  const duration=durations[key]?.[index];
  if(!Number.isInteger(index)||!duration)return null;
  const url=new URL('./'+key+'-'+(index+1)+'.mp3',import.meta.url).href;
@@ -50,10 +54,10 @@ async function verify(){
  const module=new URL('index.mjs',base);
  const {voiceClip}=await import(module.href);
  const lengths={};let total=0,bytes=0;
- for(const c of chapters)for(const closing of [false,true]){
-  const script=closing?ending[c.id]:c.opening;
+ for(const c of films)for(const closing of phases(c)){
+  const script=read(c,closing);
   for(const [i,[speaker]] of script.entries()){
-   const key=c.id+(closing?'-out-':'-in-')+(i+1);
+   const key=c.id+'-'+closing+'-'+(i+1);
    const {url,duration}=voiceClip(c.id,closing,i);
    const path=fileURLToPath(url);
    assert.equal(url,new URL(key+'.mp3',base).href);

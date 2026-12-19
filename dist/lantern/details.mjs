@@ -1,5 +1,6 @@
 // Read-only content for the battle dialog. A forecast reports the plan
 // as drawn on the board. Guard, movement and other orders can still change it.
+import {goods,crew} from './economy.mjs';
 import {unit,birdParts,squad} from './roster.mjs';
 import {gems,opposite} from './gems-core.mjs';
 import {gemArt} from './gems-art.mjs';
@@ -76,6 +77,14 @@ function skills(s,u,rules){
  }).join('');
  return heading('Orders')+'<div class="ld-orders">'+moves+'</div>'+arts;
 }
+function companySupport(s){
+ const kit=goods.filter(g=>s.goods?.[g.id]>0).map(g=>entry(glyph(g.mark),
+  g.name+(s.goods[g.id]>1?' ×'+s.goods[g.id]:''),g.description));
+ const active=crew.flatMap((c,i)=>s.party?.includes(c.id)?
+  [entry('<i class="ld-support" style="background-position:'+i%2*100+'% '+Math.floor(i/2)*100+'%" aria-hidden="true"></i>',
+   parts(c.name,c.role),c.description)]:[]);
+ return active.length||kit.length?heading('Travelling company')+active.join('')+kit.join(''):'';
+}
 export function details(s,id,board,rules){
  const u=unit(s,id);
  if(!u)return '<p>No fighter here.</p>';
@@ -88,5 +97,5 @@ export function details(s,id,board,rules){
   chip(opposite[type],'Weak to '+names[opposite[type]]+' ×1.5')+'</div>';
  const info=hero?(u.hp&&!s.result?inbound(s,u):''):plan(s,u);
  return '<article class="ld-sheet">'+intro+stats+condition(s,u,board,rules)+defence+info+note(u.tactic)+
-  (hero?equipment(u)+skills(s,u,rules):'')+'</article>';
+  (hero?equipment(u)+companySupport(s)+skills(s,u,rules):'')+'</article>';
 }

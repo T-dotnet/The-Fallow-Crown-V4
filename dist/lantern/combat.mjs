@@ -4,6 +4,7 @@ import {honours,echoes} from './honours.mjs';
 import {ways} from './steps.mjs';
 import {threats} from './intents.mjs';
 import {byId,limits} from './story.mjs';
+import * as errand from './village-tactics.mjs';
 
 const snap=structuredClone;
 const unique=list=>[...new Set(list)];
@@ -97,19 +98,24 @@ export function rules(b){
     if(id==='daybreak'){s.breached=true;emit({kind:'breach',actor:'boss',from:b.spawn.boss,to:b.home,tiles:[...b.controls],text:'The Crown opens'})}
     s.result='win';
    }
+  }else if(b.contract){
+   if(s.bells.includes(b.goal))s.result='win';
+   else if(errand.loss(b,s))s.result='loss';
   }else if(step.remaining(s).length===0)s.result='win';
   if(!s.result&&lost(s))s.result='loss';
   if(s.result){
    s.undo=null;s.timeline=[];s.intents=[];
    const f=b.boss?b.spawn.boss:s.bells.at(-1)||b.home;
-   emit({kind:s.result,actor:b.boss?'boss':s.active,from:f,to:f,text:s.result==='loss'?(s.round>s.limit?'Time ran out':'The company fell'):id==='daybreak'?'The river is free':byId(id).title+' · Victory'});
+   const loss=b.contract&&errand.loss(b,s)||(s.round>s.limit?'Time ran out':'The company fell');
+   emit({kind:s.result,actor:b.boss?'boss':s.active,from:f,to:f,text:s.result==='loss'?loss:id==='daybreak'?'The river is free':byId(id).title+' · Victory'});
   }
  }
  function interact(s,a,q,emit){
   const verb=step.verb(s,q),tiles=[q],hits=[];
   s.bells.push(q);
   let kind='use',text=b.cell(q).name+' · '+verb;
-  if(id==='quarry'){
+  if(b.contract)text=errand.interact(b,s,q);
+  else if(id==='quarry'){
    kind='fracture';
    const site=b.cell(q);
    for(const c of b.cells)if(c.id!==q&&c.row===site.row&&Math.abs(c.level-site.level)<=1&&c.kind!=='shelter')tiles.push(c.id);
@@ -230,6 +236,8 @@ export function rules(b){
    }
    hits.push(h);
   }
+  const collapse=id==='kiln'&&x.actor==='field';
+  if(collapse)s.buried.push(x.to);
   if(x.kind==='launch')s.airborne=true;
   if(x.kind==='dive'&&x.actor==='boss'){
    s.airborne=false;
@@ -237,14 +245,15 @@ export function rules(b){
   }
   if(blast)brand(s,unique([...x.tiles,...hits.map(h=>h.to)]));
   if(u&&!b.boss&&u.at!==x.to)u.face=b.aim(u.at,x.to);
-  emit({...x,from:u?.at||x.from,hits,text:x.name+(hits.length?' · '+hits.map(h=>h.damage?'−'+h.damage:'Blocked').join(' · '):x.power?' · Miss':'')});
+  const text=collapse?x.name+' · '+b.cell(x.to).name+' cut off':x.name;
+  emit({...x,from:u?.at||x.from,hits,text:text+(hits.length?' · '+hits.map(h=>h.damage?'−'+h.damage:'Blocked').join(' · '):x.power&&!collapse?' · Miss':'')});
  }
  function newRound(s,emit){
   const env=s.intents.find(x=>x.actor==='field');
   if(env){enemy(s,env,emit);settle(s,emit);if(s.result)return}
   age(s.fire);age(s.ice);age(s.steam);
-  s.round++;s.tide=id==='seedvault'?Math.min(2,Math.floor(s.round/2)):(s.round-1)%3;
-  if(lost(s)){settle(s,emit);return}
+  s.round++;s.tide=id==='seedvault'||id==='mooring'?Math.min(2,Math.floor(s.round/2)):(s.round-1)%3;
+  if(lost(s)||b.contract&&errand.loss(b,s)){settle(s,emit);return}
   if(bird)for(const key of nests){
    const u=unit(s,key);
    if(u.hp&&u.egg&&--u.hatch===0){

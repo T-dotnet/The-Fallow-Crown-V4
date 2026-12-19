@@ -168,14 +168,16 @@ function migrate(birds,time,view,reduce,c,s,cp,sp){
   const dep=x*s+z*c,across=x*c-z*s;
   const end=far?13.3:10.5;
   let k=opacity*smooth(0,1.5,age)*smooth(end,end-1.55,age)*smooth(2.6,4.2,-dep);
-  // No silhouette should fall over a unit, even looking along a diagonal.
+  // Let the architecture occlude the birds naturally. As the camera turns
+  // away, mask any flight path that would come in front of a playable tile.
   const low=y*cp-dep*sp-size*.93;
   for(const tile of cells){
    if(!k)break;
    const dx=Math.abs(across-(tile.x*c-tile.z*s))-.72-size*.93;
    if(dx>.28)continue;
-   const dy=low-((tile.y+1.57)*cp-(tile.x*s+tile.z*c-.72)*sp);
-   k=Math.min(k,smooth(0,.28,Math.max(dx,dy)));
+   const d=tile.x*s+tile.z*c;
+   const dy=low-((tile.y+1.57)*cp-(d-.72)*sp);
+   k=Math.min(k,smooth(0,.28,Math.max(dx,dy,d-.72-dep-size*.93)));
   }
   const fold=drive*smooth(-.14,.91,cos(ph));
   flight.setXYZW(i,x,y,z,size);
@@ -188,7 +190,7 @@ function migrate(birds,time,view,reduce,c,s,cp,sp){
 }
 
 export function shallows(art){
- const banks=[bank(art,-4.36,-4.74,124,2),bank(art,6.89,-1.38,440,1),
+ const banks=[bank(art,-4.36,-4.74,124,2),bank(art,7.97,-1.38,440,1),
   bank(art,7.1,4.12,337,0),bank(art,-6.58,.55,732,0)];
  const birds=flock(art);
  function tick(time,view,reduce){

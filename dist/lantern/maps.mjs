@@ -3,6 +3,7 @@
 // Ascents are explicit. Neighbours separated by a cliff can exchange arrows
 // across that edge, but only a staircase or a ramp carries a walking figure.
 import {buildRoadBoard} from '../shrine/road-board.mjs';
+import {villages} from './village-maps.mjs';
 
 const surveys={
  quarry:{
@@ -101,6 +102,7 @@ const surveys={
 };
 
 export const ids=Object.freeze(Object.keys(surveys));
+export const villageIds=Object.freeze(Object.keys(villages));
 const kinds={'.':'stone','%':'shelter','^':'lookout','+':'rune','~':'water','=':'bridge',r:'reeds','*':'beacon','!':'beacon'};
 const freeze=Object.freeze,list=(a=[])=>freeze([...a]);
 const words=s=>list(s?s.split(' '):[]),rows=(a=[])=>list(a.map(words));
@@ -108,8 +110,9 @@ const cache=new Map();
 
 export function board(id){
  if(cache.has(id))return cache.get(id);
- if(!ids.includes(id))throw new RangeError('Unknown lantern encounter '+id);
- const d=surveys[id],boss=id==='firebird',width=d.levels[0].length,height=d.levels.length;
+ const contract=villageIds.includes(id);
+ if(!contract&&!ids.includes(id))throw new RangeError('Unknown lantern encounter '+id);
+ const d=contract?villages[id]:surveys[id],boss=id==='firebird',width=d.levels[0].length,height=d.levels.length;
  const goals=list(Object.keys(d.sites)),goal=goals.at(-1);
  const controls=goals,ramps=rows(d.ramps),crossings=rows(d.crossings),lanes=rows(d.lanes);
  const marks={...d.marks};
@@ -129,7 +132,8 @@ export function board(id){
  const party=list(d.party),spawn=freeze({mara:d.home,ivo:party[0],sela:party[1],...d.spawns});
  const anchors=id==='quarry'?controls:list(),sluices=id==='rimeway'?list(controls.slice(0,2)):list();
  const workers=id==='rimeway'?list(controls.slice(2)):list(),relays=id==='stormlift'?list(controls.slice(0,3)):list();
- const map=freeze({...raw,revision:1,width,height,boss,contract:false,party,spawn,spawns:freeze(d.spawns),
+ const map=freeze({...raw,revision:1,width,height,boss,contract,party,spawn,spawns:freeze(d.spawns),
+  ...(contract?{apprentices:id==='kiln'?list(controls.slice(0,-1)):list(),cargo:rows(d.cargo)}:{}),
   positions,cells,field:cells,cell,point:key=>cell(key)?.p,types:freeze(raw.types),plan:list(raw.plan),
   stairs:list(raw.stairs.map(list)),bridges,causeway,ramps,goals,controls,bells:controls,
   anchors,sluices,workers,crossings,relays,hoist:relays.length?goal:undefined,conductors:words(d.conductors),

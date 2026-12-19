@@ -36,21 +36,29 @@ for(const folder of ['shrine','varda','v2','lantern','v3','prologue']){
   files++;bytes+=saved;
  }
 }
-// The game and cinema archives each have a 256 MiB limit. Serve this film
-// from the same cinema host as the other clips. Leave the source tree and
-// the local, offline edition (including its captions) entirely self-contained.
+// The game and cinema archives each have a 256 MiB limit. The web
+// gallery points at verified full-resolution cinema copies. The offline
+// version retains all the films and captions next to the HTML.
 const screen=path.join(target,'screens','index.html');
-const film='gameplay-teaser.mp4',inGallery=path.join(target,'screens',film);
-if(fs.existsSync(screen)&&fs.existsSync(inGallery)){
- const published='https://fallow-crown-cinema.lagpostadi.chatgpt.site/'+film;
- const media=path.resolve(target,'..','..','fallow-crown-cinema','dist',film);
- if(!fs.existsSync(media)||!fs.readFileSync(inGallery).equals(fs.readFileSync(media))){
-  throw Error('Stage and verify the full-resolution cinema teaser before shipping the game.');
+if(fs.existsSync(screen)){
+ const doc=fs.readFileSync(screen,'utf8'),omit=[];
+ let html=doc;
+ for(const film of ['gameplay-teaser.mp4','story-trailer.mp4']){
+  const published='https://fallow-crown-cinema.lagpostadi.chatgpt.site/'+film;
+  const staged=path.join(target,'screens',film);
+  const original=fs.existsSync(staged)?staged:path.resolve(__dirname,'../dist/screens',film);
+  const media=path.resolve(target,'..','..','fallow-crown-cinema','dist',film);
+  if(!fs.existsSync(media)||!fs.readFileSync(original).equals(fs.readFileSync(media))){
+   throw Error('Stage and verify the full-resolution cinema copy of '+film+' before shipping the game.');
+  }
+  html=html.replaceAll('"'+film+'"','"'+published+'"');
+  if(!html.includes(published))throw Error('Cannot find '+film+' in the gallery');
+  if(fs.existsSync(staged))omit.push(staged);
  }
- const html=fs.readFileSync(screen,'utf8').replaceAll('"'+film+'"','"'+published+'"');
- if(!html.includes(published))throw Error('Cannot find the teaser in the gallery');
- fs.writeFileSync(screen+'.stage',html,{flag:'wx'});
- fs.renameSync(screen+'.stage',screen);
- fs.unlinkSync(inGallery);
+ if(html!==doc){
+  fs.writeFileSync(screen+'.stage',html,{flag:'wx'});
+  fs.renameSync(screen+'.stage',screen);
+ }
+ for(const file of omit)fs.unlinkSync(file);
 }
 console.log('Compacted',files,'files and saved',bytes,'bytes.');

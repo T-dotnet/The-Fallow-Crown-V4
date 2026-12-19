@@ -38,6 +38,6 @@ export const {options,targets,danger,path,hint,objective,preview,wet}=rules;
 export const contextActions=lantern?['use']:varda?['beacon','relay','channel','repair']:glassfen?['beacon','channel','repair']:['ring','repair'];
 export const mapId=campaign?board.id:glassfen?'glassfen':'choir';
 export const chapters=lantern?(await import('../lantern/story.mjs')).chapters:varda?(await import('../varda/story.mjs')).chapters:journey?[...(await import('../shrine/chronicle.mjs')).chapters,...(await import('../shrine/winter-story.mjs')).northernChapters]:[];
-export const chapter=chapters.find(c=>c.id===mapId);
+export const chapter=lantern?(await import('../lantern/story.mjs')).byId(mapId):chapters.find(c=>c.id===mapId);
 export const titleOfBattle=chapter?.title||(glassfen?'Glassfen':'The Sunken Choir');
 export const focusHeight=id=>varda&&id==='boss'?2.55:id==='knight'?2.04:id==='thorn'?1.31:id==='mire'?1.86:1.55;
