@@ -13,24 +13,9 @@ const high=Boolean(+process.env.QA_HIGH);
 const webp=+process.env.QA_WEBP||0;
 const out=process.env.QA_SHOTS;
 if(out)mkdirSync(out,{recursive:true});
-const all=[];
-function register(edition,id,route){
- all.push({key:edition+':'+id,id,edition,route:route+(route.includes('?')?'&':'?')+'capture&new=1'});
-}
 (async()=>{
- const {winterChapters}=await import('../../dist/shrine/winter-index.mjs');
- const {roadIds}=await import('../../dist/shrine/road-board.mjs');
- const {ids}=await import('../../dist/varda/maps.mjs');
- const {campaignIds}=await import('../../dist/v2/acts/boards.mjs');
- register(2,'choir','/v2/');
- for(const id of ['glassfen',...roadIds,'bell',...winterChapters]){
-  register(1,id,'/glassfen-3d.html?battle='+id);
-  if(id!=='glassfen')assert.ok(campaignIds.includes(id),id+' missing in V2');
-  register(2,id,id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+id);
- }
- for(const id of ids)for(const v of [1,2])register(v,id,'/varda/?v='+v+'&screen=battle&battle='+id);
- const filter=process.argv.slice(2),tour=filter.length?filter.map(k=>all.find(x=>x.key===k)):all;
- assert.ok(tour.length&&tour.every(Boolean),'Unknown or empty tour');
+ const {battleRoutes}=await import('./battle-routes.mjs');
+ const tour=battleRoutes(process.argv.slice(2));
  console.log('Checking',tour.length,'encounters at',width,height,dpr,'touch',touch);
  const failures=[];
  const browser=await chromium.launch({executablePath:process.env.BROWSER||'/usr/bin/chromium',
@@ -46,7 +31,7 @@ function register(edition,id,route){
    page.on('console',m=>{if(m.type()==='error'||/VALIDATE_STATUS|INVALID_OPERATION|shader failed/i.test(m.text()))errors.push(m.text().slice(0,320))});
    page.setDefaultTimeout(240000);
    try{
-    await page.goto(base+route,{waitUntil:'domcontentloaded'});
+    await page.goto(base+route+(route.includes('?')?'&':'?')+'capture&new=1',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.choir?.world||window.glassfen?.stage||document.querySelector('#rescue:not([hidden]),#load > div:not(#rescue) > button')?.getClientRects().length);
     const info=await page.evaluate(async high=>{
      const g=window.glassfen,app=window.choir||g;

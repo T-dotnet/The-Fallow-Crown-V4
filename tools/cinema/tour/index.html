@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="theme-color" content="#071720">
+ <title>Battlefields · The Fallow Crown</title>
+ <meta name="description" content="Explore all three acts of The Fallow Crown through gameplay stills. Compare each battlefield across both editions, including tavern contracts and the standalone Sunken Choir.">
+ <link rel="icon" href="../crown.svg">
+ <link rel="stylesheet" href="tour.css">
+ <script type="module" src="tour.mjs"></script>
+</head>
+<body>
+<svg class="metal" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="leaf" x2=".12" y2="1">
+   <stop stop-color="#97602d"/><stop offset=".24" stop-color="#ffda84"/>
+   <stop offset=".44" stop-color="#fef2b9"/><stop offset=".76" stop-color="#c38740"/>
+   <stop offset="1" stop-color="#f4ce7b"/>
+  </linearGradient>
+  <g id="palmette" fill="url(#leaf)">
+   <path d="M0 15Q-3 11 0 7Q3 11 0 15M0 16Q-1 10-7 11Q-5 15 0 16M0 16Q1 10 7 11Q5 15 0 16M0 17l2.8 2.5L0 22l-2.8-2.5z"/>
+  </g>
+  <symbol id="sprig" viewBox="0 0 122 30">
+   <g fill="url(#leaf)">
+    <path d="M0 15l62-.8q11 0 21-6Q73 17 62 16ZM93 15q-9-3-10-10 8 1 10 10m0 2q-14-2-18 3 11 2 18-3m9-3q2-10 12-10-8 4-6 10t-6 0M96 15Q88 5 98 0q-3 5-2 15"/>
+    <path d="M108 15q8-6 14 0-6 6-14 0M49 15l7-3 7 3-7 3z"/>
+   </g>
+   <path d="M62 15c27 0 22 13 39 12 9-.5 7-10 2-7-2 1-.6 4 1 3M62 15q7 0 13-7t15-3M97 17Q82 6 88 3" fill="none" stroke="url(#leaf)"/>
+   <use href="#palmette" transform="translate(98 0)"/>
+  </symbol>
+  <symbol id="corner" viewBox="0 0 68 68">
+   <path fill="none" stroke="#c59950" d="M67 8H25Q22 7 21 3H3v18q4 1 5 4v42M10.5 57V10.5H57"/>
+   <path fill="url(#leaf)" d="m9 0 4 5-4 4-5-4zm-4 4 4 5-4 4-5-4zm3 5h8l-3 3-1.6 3L8 14ZM18 7l21-5q-3 6-21 5m20 .8L48 5l20 3zm-31 10L2 39q6-3 5-21m.8 20L5 48l3 20z"/>
+   <path fill="#842d22" stroke="#f6d37c" d="M7.5 3 12 7.5 7.5 12 3 7.5z"/>
+  </symbol>
+  <symbol id="arrow" viewBox="0 0 48 48">
+   <path d="M7 24h32M25 12l14 12-14 12" stroke="url(#leaf)" stroke-width="2.3" fill="none"/>
+   <path d="m8 24 10-5-3 5 3 5zM31 24l7-4 5 4-5 4z" fill="url(#leaf)"/>
+  </symbol>
+  <symbol id="star" viewBox="0 0 24 24">
+   <path d="m12 0 2.5 7L20 4l-3 5.5L24 12l-7 2.5 3 5.5-5.5-3-2.5 7-2.5-7L4 20l3-5.5L0 12l7-2.5L4 4l5.5 3z" fill="url(#leaf)"/>
+   <path d="M12 8l4 4-4 4-4-4z" fill="#6f251d"/>
+  </symbol>
+ </defs>
+</svg>
+<header>
+ <img class="mark" src="../wordmark.webp" alt="The Fallow Crown">
+ <h1><svg aria-hidden="true"><use href="#sprig"/></svg>Battlefields<svg class="flip" aria-hidden="true"><use href="#sprig"/></svg></h1>
+ <nav aria-label="Cinema"><a href="../">Films</a><a href="../field/">Gallery</a></nav>
+</header>
+<main>
+ <nav class="book" aria-label="Battlefield index">
+  <div class="acts" aria-label="Story acts" role="group">
+   <a href="#glassfen-v2">Act I</a><a href="#scales-v2">Act II</a><a href="#feast-v2">Act III</a>
+  </div>
+  <div class="contents">
+   <h2 id="volume"></h2>
+   <div class="rule"><svg aria-hidden="true"><use href="#star"/></svg></div>
+   <div id="index"></div>
+   <h3>Standalone</h3>
+   <a class="entry bonus" href="#choir-v2"><svg aria-hidden="true"><use href="#star"/></svg>The Sunken Choir<small>V2</small></a>
+  </div>
+ </nav>
+ <div class="frame" aria-busy="true">
+  <a id="picture" target="_blank" rel="noopener" aria-label="Open full-resolution image in a new tab"></a>
+  <span id="notice" role="status">Loading capture…</span>
+  <svg aria-hidden="true"><use href="#corner"/></svg><svg class="flip" aria-hidden="true"><use href="#corner"/></svg>
+  <svg aria-hidden="true"><use href="#corner"/></svg><svg aria-hidden="true"><use href="#corner"/></svg>
+ </div>
+ <section class="caption" aria-labelledby="name">
+  <a id="previous" class="turn" aria-keyshortcuts="ArrowLeft" aria-label="Previous battlefield"><svg class="flip" aria-hidden="true"><use href="#arrow"/></svg></a>
+  <div class="text" aria-live="polite" aria-atomic="true">
+   <p id="location"></p><h2 id="name"></h2>
+   <p id="brief"></p>
+  </div>
+  <div class="compare">
+   <div class="edition" role="group" aria-label="Game edition">
+    <button type="button" data-v="1">V1</button><button type="button" data-v="2">V2</button>
+   </div>
+   <a id="full" target="_blank" rel="noopener">Full size <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 14 2M5 2h9v9" fill="none" stroke="currentColor" stroke-width="1.65"/></svg></a>
+  </div>
+  <a id="next" class="turn" aria-keyshortcuts="ArrowRight" aria-label="Next battlefield"><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+ </section>
+</main>
+<noscript>Enable JavaScript to browse the battlefields.</noscript>
+</body>
+</html>
