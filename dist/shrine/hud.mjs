@@ -1,7 +1,6 @@
 import {jobs,skill,signature,rank,job} from './jobs.mjs';
 import {icon} from './icons.mjs';
-import {metal,pennant,arch,divider,gildedSun,brocade,judgment} from './battle-ornaments.mjs';
-import {commandMetal,rim,hinge,halo,panel,tome,purse,endFrame,turnBanner} from '../v2/command-art.mjs';
+import {metal,pennant,arch,divider,gildedSun,brocade,judgment,orderFrame} from './battle-ornaments.mjs';
 import {cell,goal,mapId,thresher} from './board.mjs';
 import {threat,sealed,issue} from './encounter.mjs';
 import {town} from './chronicle.mjs';
@@ -72,15 +71,14 @@ const seal = (label,cmd,art=cmd,value='',extra='') =>
 
 function tools(vm){
   const {sound}=vm;
-  return '<div class="bh-tools">'+(vm.profile?'<button type="button" class="bh-jobs" data-do="jobs" aria-keyshortcuts="Shift+J" aria-label="Jobs, skills and gear · '+vm.profile.jp[vm.profile.job]+' JP" title="Jobs, skills and gear · Shift+J">'+icon('jobs')+'<span>Jobs<em>'+vm.profile.jp[vm.profile.job]+' JP</em></span></button>':'')+seal(sound?'Mute audio':'Enable audio','sound',sound?'sound':'muted','',
+  return '<div class="bh-tools">'+(vm.profile?'<button type="button" class="bh-jobs" data-do="jobs" aria-label="Jobs, skills and gear" title="Jobs, skills and gear">'+icon('jobs')+'<span>Jobs<em>'+vm.profile.jp[vm.profile.job]+' JP</em></span></button>':'')+seal(sound?'Mute audio':'Enable audio','sound',sound?'sound':'muted','',
       'aria-pressed="'+!!sound+'"')+seal('Options','options')+'</div>';
 }
 const mapLink='<small class="bh-map-link">Map</small>';
-// These are the original campaign bindings. The enamel is shared artwork only.
-const hotkeys={move:'M',jump:'J',strike:'S',bash:'B',lightning:'L',frost:'F',ember:'R',parry:'P',dodge:'D',counter:'C'};
-function coin(mark,charge){
-  return '<span class="bh-glyph" aria-hidden="true">'+rim+mark+(charge!=null?'<b>'+charge+'</b>':'')+'</span>';
-}
+const satchel='<svg class="sigil" viewBox="0 0 32 32" width="1em" height="1em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">'+
+  '<path d="M10 9V7a6 5 0 0 1 12 0v2m-18 2 3-3h18l3 3 2 14-4 3H6l-4-3Z"/>'+
+  '<path d="M5 10 8 17l8 3 8-3 3-7M8 18v7m16-7v7"/>'+
+  '<path d="m16 13 4 5-4 6-4-6Z" fill="#681916"/><path d="M16 16v4" stroke="#ffe8aa"/></svg>';
 function weatherDial(vm,compact=false){
   const {s,weather={}}=vm;
   const {phase='Dusk',weather:sky='Clear',next,remaining,text}=weather;
@@ -214,10 +212,10 @@ function roster(vm,menu,ally){
   const hireLabel='Hire or assign companions in '+clearText(vm.chapter?.act===2?winterTown.name:town.name);
   const hire=gather?'<button type="button" class="bh-hire" data-do="book" data-value="town" '+
     'aria-label="'+hireLabel+'" title="'+hireLabel+'">'+
-    hinge+coin(icon('armor'))+'<span>'+(gather.length?'Party':'Hire')+'</span></button>':'';
+    icon('armor')+'<span>'+(gather.length?'Party':'Hire')+'</span></button>':'';
   return '<div class="bh-roster'+(railFor(vm)?' bh-fieldkit':'')+'" role="group" aria-label="Party and supplies">'+companions+hire+
     (s.bag?'<button type="button" class="bh-pack" data-do="submenu" data-value="bag" aria-label="Bag · '+contents+
-      '" title="'+contents+'" aria-expanded="'+(menu==='bag')+'">'+hinge+(menu==='bag'?panel:'')+coin(purse)+
+      '" title="'+contents+'" aria-expanded="'+(menu==='bag')+'">'+satchel+
       '<span>Bag<small>'+(s.usedItem?'✓':count)+'</small></span></button>':'')+'</div>';
 }
 function readout(vm,menu){
@@ -236,14 +234,14 @@ function readout(vm,menu){
   ].filter(Boolean);
   const who=ally?.id||'mara';
   const emblem='<button type="button" data-do="inspect" data-value="'+who+'" class="bh-mara" aria-label="'+
-    details+'" title="'+details+'"><span class="bh-painted">'+(ally||review?'':halo)+inscription(who,face(who))+'</span>';
+    details+'" title="'+details+'"><span class="bh-painted">'+inscription(who,face(who))+'</span>';
   const tile=clearText(unit.at)+' · '+clearText(label)+(node?' · Height '+node.level:'');
   const pipState=(unit.moved?'Move spent':'Move ready')+', '+(unit.acted?'Action spent':'Action ready');
   const remaining=unit.moved?unit.acted?'Done':'Act left':unit.acted?'Move left':'Ready';
   return '<div class="bh-unit">'+emblem+'</button>'+
     '<div class="bh-health"><button type="button" class="bh-details" data-do="details" data-value="'+(ally?.id||'mara')+'" aria-label="'+
     details+' · '+tile+' · '+pipState+'" title="'+details+' · '+tile+' · '+pipState+'"></button><div class="bh-person"><strong>'+
-    clearText(ally?.name||'Mara Venn').replace(/ (.+)/,'<span> $1</span>')+'</strong><span class="bh-hp">'+icon('health')+
+    clearText(ally?.name||'Mara Venn').replace(/ (.+)/,'<span> $1</span>')+'</strong><span class="bh-hp">'+
     hp+'<span> / '+max+'<small> HP</small></span></span></div>'+
     '<div class="bh-meter" role="meter" aria-label="'+(ally?clearText(ally.name):'Mara')+'’s health" aria-valuenow="'+hp+
     '" aria-valuemin="0" aria-valuemax="'+max+'"><span style="width:'+100*hp/max+'%"></span>'+
@@ -264,16 +262,13 @@ function actionButton(vm,key,menu){
   const unavailable=!category&&!vm.actions[key];
   const reason=item?vm.s.usedItem?'Item spent':!charge?'Empty':'Full':
     ally?ally.acted?'Spent':charge===0?'Empty':'No target':'Spent';
-  const shortcut=key.startsWith('move-')?'M':ally?'S':hotkeys[key];
-  const detail=item?supplies[item][1]:ally?roles[ally.id][3]:skill(shown)?.description||
-    (category&&!active?category.filter(id=>vm.actions[id]).map(id=>names[id]).join(', '):'');
+  const detail=item?supplies[item][1]:ally?roles[ally.id][3]:'';
   const title=names[key]+(key!==shown?' · '+names[shown]+' selected':'')+(detail?' · '+detail:'')+
     (charge!=null?' · '+charge+' left':'')+(unavailable?' · '+reason:'');
   return '<button class="bh-command" type="button" data-do="'+(category?'submenu':'choose')+'" data-value="'+key+
-    '" aria-label="'+clearText(title)+'" title="'+clearText(title)+(shortcut?' ('+shortcut+')':'')+'" '+
-    (shortcut?'aria-keyshortcuts="'+shortcut+'" ':'')+(category?'aria-expanded="'+(key===menu)+'"':'aria-pressed="'+active+'"')+
-    (active?' data-current':'')+(unavailable?' disabled':'')+(names[shown].length>7?' data-long':'')+'>'+hinge+(active?panel:'')+
-    coin(shown==='magic'?tome:icon(emblem),charge)+
+    '" aria-label="'+title+'" title="'+title+'" '+(category?'aria-expanded="'+(key===menu)+'"':'aria-pressed="'+active+'"')+
+    (active?' data-current':'')+(unavailable?' disabled':'')+(names[shown].length>7?' data-long':'')+'>'+(active?orderFrame:'')+
+    '<span class="bh-glyph">'+icon(emblem)+(charge!=null?'<b>'+charge+'</b>':'')+'</span>'+
     '<span class="bh-label">'+names[shown]+'</span>'+
     (unavailable?'<small>'+reason+'</small>':item?'<small>'+['+10 HP','+1 spells','+6 · Cure'][groups.bag.indexOf(key)]+'</small>':'')+'</button>';
 }
@@ -291,15 +286,15 @@ function commands(vm,menu){
        })].filter(Boolean);
   const back=family.length?seal('Back to commands','back','left'):ally?
     '<button type="button" data-do="cancel" class="bh-command" aria-label="Return to Mara">'+
-    coin(icon('crown'))+'<span class="bh-label">Mara</span></button>':'';
+    '<span class="bh-glyph">'+icon('crown')+'</span><span class="bh-label">Mara</span></button>':'';
   const ready=!ally&&!menu&&(s.allies||[]).find(a=>a.hp&&allyReady(vm,a));
   const empty=!choices.length ? '<div class="bh-complete">Orders complete</div>' : '';
   return '<div class="bh-commands" role="group" aria-label="'+(names[menu] || 'Orders')+'">'+
     back+choices.map(k=>actionButton(vm,k,menu)).join('')+
     (empty&&ready?'<button class="bh-command" data-do="choose" data-value="'+
-      (actions['move-'+ready.id]?'move-':'art-')+ready.id+'">'+coin(icon(roles[ready.id][2]))+
-      '<span class="bh-label">Command '+clearText(ready.name)+'</span></button>':empty)+'</div>'+
-    '<button class="bh-end" data-do="end" type="button" aria-keyshortcuts="Shift+Enter"'+(vm.endReview?.lethal?' data-lethal title="Ending the turn now loses this battle" aria-label="End turn · Defeat predicted"':' title="Preview the enemy turn · Shift+Enter"')+'>'+endFrame+turnBanner+'<span>End turn</span></button>';
+      (actions['move-'+ready.id]?'move-':'art-')+ready.id+'"><span class="bh-glyph">'+icon(roles[ready.id][2])+
+      '</span><span class="bh-label">Command '+clearText(ready.name)+'</span></button>':empty)+'</div>'+
+    '<button class="bh-end" data-do="end" type="button"'+(vm.endReview?.lethal?' data-lethal title="Ending the turn now loses this battle" aria-label="End turn · Defeat predicted"':'')+'>'+icon('end')+'<span>End turn</span></button>';
 }
 // Use the same deterministic order resolver as combat. Only damage inflicted
 // by this order belongs on the red health strip. Incoming retaliation and
@@ -404,7 +399,7 @@ function hint(vm,menu){
 export function createHUD(container,send){
   container.classList.add('battle-hud');
   const cameraButton=([v,label])=>seal(label,'camera',v,v,v==='focus'?'aria-keyshortcuts="Home"':'');
-  container.innerHTML=metal+commandMetal+'<header class="bh-top"></header>'+
+  container.innerHTML=metal+'<header class="bh-top"></header>'+
     '<div class="bh-lens" role="group" aria-label="Battle controls">'+
     camera.slice(2,4).map(cameraButton).join('')+
     seal('Camera rotation and zoom','lenses','inspect','','aria-expanded="false" aria-controls="bh-rack"')+
@@ -528,7 +523,7 @@ export function createHUD(container,send){
     if(!paint||paint.w!==innerWidth||paint.h!==innerHeight){
       const edge=bottom.querySelector('.bh-tray').getBoundingClientRect().top;
       const wings=[...bottom.querySelectorAll('.bh-painted')].map(e=>({
-        img:e.querySelector('img'),sun:e.querySelector('.solar'),rect:e.getBoundingClientRect(),size:0,
+        img:e.querySelector('img'),rect:e.getBoundingClientRect(),size:0,
       })).filter(({rect})=>rect.height&&rect.top<edge-8);
       paint={w:innerWidth,h:innerHeight,wings,edge};
     }
@@ -551,11 +546,7 @@ export function createHUD(container,send){
       let top=rect.top;
       for(const [x,y,r]of marks)if(y<edge+15&&x+r>rect.left&&x-r<rect.right)top=Math.max(top,y);
       const size=Math.max(0,Math.floor(rect.bottom-top));
-      if(size!==wing.size||!img.style.maxHeight){
-        img.style.maxHeight=size+'px';
-        if(wing.sun)wing.sun.style.setProperty('--bh-height',size+'px');
-        wing.size=size;
-      }
+      if(size!==wing.size||!img.style.maxHeight){img.style.maxHeight=size+'px';wing.size=size}
     }
   }
   return {update,insets,close,clearPaint};

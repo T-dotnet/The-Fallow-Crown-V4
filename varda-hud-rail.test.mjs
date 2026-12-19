@@ -10,27 +10,35 @@ import {likeness,esc} from './dist/varda/hud-art.mjs';
 function setup(edition){
  const roster=['torch','marshal'],profile=restoreCompany({job:'regent',roster,party:roster},ids);
  const map=board('feast'),api=rules(map,edition),state=api.start(profile);
- const render=(s=state,mode='move')=>orders({state:s,profile,mode},map,api).html.split('class="stack gilded').at(1);
+ const render=(s=state,mode='move')=>orders({state:s,profile,mode},map,api).html.split('class="stack ').at(1);
  return {api,state,render};
 }
 
 for(const edition of ['1','2']){
  const turns=edition==='2';
- test('Act III V'+edition+' uses the five enamel seals, engraved separators and portrait for each active hero',()=>{
+ test(turns?'Act III V2 shows five enamel seals and each active hero':'Act III V1 preserves the classic portrait, flat orders and End round control',()=>{
   const {render,state}=setup(edition);
   for(const u of state.units.filter(u=>u.side==='hero')){
    const html=render({...state,active:u.id});
+   if(!turns){
+    assert.ok(html.startsWith('classic"'));
+    assert.ok(html.includes('src="'+(u.id==='mara'?'/shrine/art/combat-mara.webp':esc(likeness(u)))+'"'));
+    assert.ok(html.includes('bh-order-frame')&&html.includes('End round'));
+    assert.ok(!html.includes(rim)&&!html.includes(turnBanner));
+    assert.ok(html.indexOf('data-do="guard"')<html.indexOf('data-do="bag"'));
+    continue;
+   }
    assert.ok(html.includes(halo)&&html.includes('src="'+esc(likeness(u))+'"'));
    assert.ok(html.includes('data-do="details" data-key="'+u.id+'"'));
    assert.ok(html.includes('aria-label="'+u.focus+' of '+u.maxFocus+' Focus"'));
    assert.ok(html.includes(turnBanner)&&html.includes(endFrame));
-   assert.ok(html.includes(turns?'End turn':'End round'));
+   assert.ok(html.includes('End turn'));
    assert.equal(html.split(hinge).length-1,5);
    assert.equal(html.split(rim).length-1,5);
    assert.equal(html.split(panel).length-1,1);
    assert.ok(html.includes(tome)&&html.includes(purse));
    const keys=Array.from(html.matchAll(/aria-keyshortcuts="([A-Z])"/g),m=>m[1]);
-   assert.equal(keys.join(''),turns?'MXCVG':'MXCGV');
+   assert.equal(keys.join(''),'MXCVG');
   }
  });
 
@@ -41,7 +49,8 @@ for(const edition of ['1','2']){
   const before=structuredClone(moved);
   const html=render(moved,'hour');
   assert.match(html,/data-do="move"[^>]*aria-disabled="true"/);
-  assert.match(html,/data-do="arts"[^>]*Turn the Hour[^>]*aria-pressed="true"/);
+  assert.match(html,/data-do="arts"[^>]*aria-pressed="true"/);
+  if(turns)assert.match(html,/data-do="arts"[^>]*Turn the Hour/);
   assert.match(html,/sigil-hour/);
   if(turns){
    assert.match(html,/2 \/ 3 AP/);
