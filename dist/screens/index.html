@@ -3,92 +3,129 @@
 <style>
 @font-face{font-family:Cinzel;src:url(../shrine/vendor/cinzel.woff2)}@font-face{font-family:Source;src:url(../shrine/vendor/source.woff2)}
 *{box-sizing:border-box}body{margin:auto;max-width:1280px;padding:clamp(16px,4vw,48px);background:#09171d radial-gradient(ellipse at 75% 0,#223439,transparent 58%) no-repeat;color:#fff4d8;min-height:100vh;font:18px Source,system-ui}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 24px}h1,figcaption{font-family:Cinzel,Georgia;font-weight:400}h1{font-size:clamp(28px,5.4vw,66px);margin:7px 0 0;line-height:1.04}small{font:600 clamp(10px,1vw,13px) Source,system-ui;letter-spacing:.23em;color:#e3b570}header a{color:#121e23;background:linear-gradient(110deg,#cf974d,#ffe1a0,#d0964a);padding:11px 22px;font:600 16px Source,system-ui;text-decoration:none;white-space:nowrap;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px)}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:22px}figure{margin:0}figure.wide{grid-column:1/-1}figure a{display:block;overflow:hidden}img,video{width:100%;border:1px solid #bc8e52a8;display:block;transition:filter .25s}a:hover img{filter:brightness(1.12)}figcaption{padding:10px 0 3px;letter-spacing:.04em;display:flex;align-items:center;gap:10px;font-size:clamp(15px,2vw,20px)}figcaption:before{content:'';height:6px;width:6px;transform:rotate(45deg);background:#eebd72}p{margin:8px 0 20px;font-size:16px;line-height:1.35;color:#dbcdb5}a{color:#f9d793}
+
+:root{color-scheme:dark;scroll-padding-top:12px}
+h2{grid-column:1/-1;font:400 clamp(24px,4vw,36px) Cinzel,Georgia;margin:24px 0 0;padding-top:16px;border-top:1px solid #c2945445}
+nav{display:flex;flex-wrap:wrap;gap:8px 18px;font:600 16px Source,serif;margin:12px 0 22px}
+nav a,a{text-decoration-color:#c49c5866;text-underline-offset:.25em}nav a{min-height:40px;padding:10px 0}
+a:focus-visible,video:focus-visible{outline:2px solid #ffdc8c;outline-offset:4px}figure{min-width:0}
+img{height:auto}figure video{aspect-ratio:16/9;background:#081015;object-fit:contain}
+figcaption{line-height:1.26}figcaption::before{flex:none}
+figure figcaption a{overflow:visible}
+.guide{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.guide article{align-self:center;max-width:510px;padding-right:2vw}
+.guide h3{margin:0 0 12px;color:#edc07c;font:400 25px Cinzel,serif}
+.guide p{max-width:46ch;font-size:clamp(17px,2vw,21px);line-height:1.43}
+.guide .phones{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.phones img{max-height:534px;width:auto;max-width:100%;margin:auto}
+.phones figcaption{justify-content:center;font:600 16px Source,system-ui}
+#films{border:0;padding:0;margin:0}
+#village{margin-top:5px}
+@media(max-width:720px){body{padding:18px 14px}header{margin-bottom:20px}header a{padding:12px 14px}main{gap:16px}.guide{grid-template-columns:1fr}.guide p{max-width:none;margin-bottom:12px}.guide article{max-width:none}.guide .phones{gap:10px}nav{gap:2px 15px;margin-bottom:12px}}
 </style></head>
 <body><header><div><small>THE FALLOW CROWN</small><h1>The Flood Ledger</h1></div><a href="../crown.html">Play ↗</a></header>
-<p><a href="../crown.html?screen=map">Explore the map</a> · <a href="../crown.html?screen=town">Visit Reedmarket</a> · <a href="../crown.html?screen=tavern">Hire allies</a> · <a href="../glassfen-3d.html?battle=bell">Challenge the queen</a> or <a href="../glassfen-3d.html">return to Glassfen</a>. <a href="../glassfen-3d.html?panel=jobs">Choose a job, learn skills and equip Mara in Glassfen.</a> Tap any scene for the full image.</p>
+<nav aria-label="Gallery"><a href="#films">Films</a><a href="#village">Reedmarket</a><a href="#encounters">Battles</a><a href="#company">Companions</a><a href="#atlas">Map</a><a href="#boss">Boss</a><a href="#jobs">Jobs &amp; gear</a></nav>
 <main>
-<figure class="wide"><video controls playsinline preload="none" poster="story-teaser.jpg" src="story-teaser.mp4"><track kind="captions" src="story-teaser.vtt" srclang="en" label="English"></video><figcaption><a href="story-teaser.mp4">The East Light · Story teaser · 26 seconds</a></figcaption></figure>
-<figure class="wide"><video controls playsinline preload="none" poster="gameplay-teaser.jpg" src="gameplay-teaser.mp4"><track kind="captions" src="gameplay-teaser.vtt" srclang="en" label="English"></video><figcaption><a href="gameplay-teaser.mp4">Gameplay teaser · 26 seconds</a></figcaption></figure>
-<h2 style="grid-column:1/-1;font:400 clamp(24px,4vw,36px) Cinzel;margin:12px 0 0" id="encounters">The road beyond Glassfen</h2>
-<figure><a href="ford-battle.jpg"><img loading="lazy" decoding="async" src="ford-battle.jpg" alt="Alder Ford · Take back the orders from the patrol"></a><figcaption>Alder Ford</figcaption><p>Take back the orders from the patrol. <a style="display:inline" href="../glassfen-3d.html?battle=ford">Play now ↗</a></p></figure>
-<figure><a href="ferry-battle.jpg"><img loading="lazy" decoding="async" src="ferry-battle.jpg" alt="Three Lanterns · Call the rescue boats before turn nine"></a><figcaption>Three Lanterns</figcaption><p>Call the rescue boats before turn nine. <a style="display:inline" href="../glassfen-3d.html?battle=ferry">Play now ↗</a></p></figure>
-<figure><a href="archive-battle.jpg"><img loading="lazy" decoding="async" src="archive-battle.jpg" alt="The Salt Archive · Recover the ledger and get it home"></a><figcaption>The Salt Archive</figcaption><p>Recover the ledger and get it home. <a style="display:inline" href="../glassfen-3d.html?battle=archive">Play now ↗</a></p></figure>
-<figure><a href="kiln-battle.jpg"><img loading="lazy" decoding="async" src="kiln-battle.jpg" alt="The Kiln Steps · Break the two fire seals"></a><figcaption>The Kiln Steps</figcaption><p>Break the two fire seals. <a style="display:inline" href="../glassfen-3d.html?battle=kiln">Play now ↗</a></p></figure>
-<figure><a href="gate-battle.jpg"><img loading="lazy" decoding="async" src="gate-battle.jpg" alt="Lantern Gate · Hold the sluice for two consecutive turns"></a><figcaption>Lantern Gate</figcaption><p>Hold the sluice for two consecutive turns. <a style="display:inline" href="../glassfen-3d.html?battle=gate">Play now ↗</a></p></figure>
-<figure><a href="bell-play.jpg"><img loading="lazy" src="bell-play.jpg" alt="Mara faces the Drowned Bell"></a><figcaption>The Drowned Bell</figcaption><p>Shatter the three seals to expose the heart.</p></figure>
-<h2 style="grid-column:1/-1;font:400 clamp(24px,4vw,36px) Cinzel;margin:12px 0 0" id="company">On the road with Ivo and Sela</h2>
-<figure><a href="ford-company.jpg"><img loading="lazy" decoding="async" src="ford-company.jpg" alt="Alder Ford · The company"></a><figcaption>Alder Ford · The company</figcaption></figure>
-<figure><a href="ford-action.jpg"><img loading="lazy" decoding="async" src="ford-action.jpg" alt="Alder Ford · Lightning strikes the hound"></a><figcaption>Alder Ford · Lightning strikes the hound</figcaption></figure>
-<figure><a href="ferry-company.jpg"><img loading="lazy" decoding="async" src="ferry-company.jpg" alt="Three Lanterns · The company"></a><figcaption>Three Lanterns · The company</figcaption></figure>
-<figure><a href="ferry-action.jpg"><img loading="lazy" decoding="async" src="ferry-action.jpg" alt="Three Lanterns · Sela’s river frost"></a><figcaption>Three Lanterns · Sela’s river frost</figcaption></figure>
-<figure><a href="archive-company.jpg"><img loading="lazy" decoding="async" src="archive-company.jpg" alt="The Salt Archive · The company"></a><figcaption>The Salt Archive · The company</figcaption></figure>
-<figure><a href="archive-action.jpg"><img loading="lazy" decoding="async" src="archive-action.jpg" alt="The Salt Archive · Ivo at the vault"></a><figcaption>The Salt Archive · Ivo at the vault</figcaption></figure>
-<figure><a href="kiln-company.jpg"><img loading="lazy" decoding="async" src="kiln-company.jpg" alt="The Kiln Steps · The company"></a><figcaption>The Kiln Steps · The company</figcaption></figure>
-<figure><a href="kiln-action.jpg"><img loading="lazy" decoding="async" src="kiln-action.jpg" alt="The Kiln Steps · The first seal"></a><figcaption>The Kiln Steps · The first seal</figcaption></figure>
-<figure><a href="gate-company.jpg"><img loading="lazy" decoding="async" src="gate-company.jpg" alt="Lantern Gate · The company"></a><figcaption>Lantern Gate · The company</figcaption></figure>
-<figure><a href="gate-action.jpg"><img loading="lazy" decoding="async" src="gate-action.jpg" alt="Lantern Gate · Blades at the wheel"></a><figcaption>Lantern Gate · Blades at the wheel</figcaption></figure>
+<h2 id="films">Films</h2>
+<figure><video controls playsinline preload="none" poster="story-teaser.jpg" src="story-teaser.mp4"><track kind="captions" src="story-teaser.vtt" srclang="en" label="English"></video><figcaption><a href="story-teaser.mp4">The East Light · Story teaser · 26 seconds</a></figcaption></figure>
+<figure><video controls playsinline preload="none" poster="gameplay-teaser.jpg" src="gameplay-teaser.mp4"><track kind="captions" src="gameplay-teaser.vtt" srclang="en" label="English"></video><figcaption><a href="gameplay-teaser.mp4">Gameplay teaser · 26 seconds</a></figcaption></figure>
+<h2 id="village">A first visit to Reedmarket</h2>
+<figure class="wide"><video controls playsinline preload="none" poster="village.jpg" src="village.mp4"><track kind="captions" src="village.vtt" srclang="en" label="English"></video><figcaption><a href="village.mp4">From the inn to the first fight · 32 seconds</a></figcaption></figure>
+<section class="guide" aria-label="A starting party">
+<article>
+<h3>How to spend 100 silver</h3>
+<p>Enter <a href="../crown.html?screen=town">Reedmarket</a> from the Act I map. At <a href="../crown.html?screen=tavern">The Dry Boot</a>, hire Ivo for 38 silver and Sela for 44. Ivo can shoot across five tiles. Sela can freeze water. Your first two hires join the field party automatically.</p>
+<p>At the <a href="../crown.html?screen=market">Ferry Exchange</a>, spend the remaining 18 on an Amber Tonic for healing and Willow Balm for poison. Tap Sell to trade back supplies.</p>
+<p>Return to the <a href="../crown.html?screen=map">map</a> and enter Glassfen. Each ally can move and use a skill each turn. Revisit the inn to change your party.</p>
+</article><div class="phones">
+<figure><a href="tavern-phone.jpg"><img width="780" height="1688" loading="lazy" src="tavern-phone.jpg" alt="The Dry Boot with Ivo and Sela deployed"></a><figcaption>Recruitment</figcaption></figure>
+<figure><a href="market-phone.jpg"><img width="780" height="1688" loading="lazy" src="market-phone.jpg" alt="Browsing supplies with 18 silver at the Ferry Exchange"></a><figcaption>Trading</figcaption></figure>
+</div></section>
+<h2 id="encounters">The road beyond Glassfen</h2>
+<figure><a href="ford-battle.jpg"><img width="1360" height="820" loading="lazy" decoding="async" src="ford-battle.jpg" alt="Alder Ford · Take back the orders from the patrol"></a><figcaption>Alder Ford</figcaption><p>Take back the orders from the patrol. <a style="display:inline" href="../glassfen-3d.html?battle=ford">Play now ↗</a></p></figure>
+<figure><a href="ferry-battle.jpg"><img width="1360" height="820" loading="lazy" decoding="async" src="ferry-battle.jpg" alt="Three Lanterns · Call the rescue boats before turn nine"></a><figcaption>Three Lanterns</figcaption><p>Call the rescue boats before turn nine. <a style="display:inline" href="../glassfen-3d.html?battle=ferry">Play now ↗</a></p></figure>
+<figure><a href="archive-battle.jpg"><img width="1360" height="820" loading="lazy" decoding="async" src="archive-battle.jpg" alt="The Salt Archive · Recover the ledger and get it home"></a><figcaption>The Salt Archive</figcaption><p>Recover the ledger and get it home. <a style="display:inline" href="../glassfen-3d.html?battle=archive">Play now ↗</a></p></figure>
+<figure><a href="kiln-battle.jpg"><img width="1360" height="820" loading="lazy" decoding="async" src="kiln-battle.jpg" alt="The Kiln Steps · Break the two fire seals"></a><figcaption>The Kiln Steps</figcaption><p>Break the two fire seals. <a style="display:inline" href="../glassfen-3d.html?battle=kiln">Play now ↗</a></p></figure>
+<figure><a href="gate-battle.jpg"><img width="1360" height="820" loading="lazy" decoding="async" src="gate-battle.jpg" alt="Lantern Gate · Hold the sluice for two consecutive turns"></a><figcaption>Lantern Gate</figcaption><p>Hold the sluice for two consecutive turns. <a style="display:inline" href="../glassfen-3d.html?battle=gate">Play now ↗</a></p></figure>
+<figure><a href="bell-play.jpg"><img width="1280" height="800" loading="lazy" src="bell-play.jpg" alt="Mara faces the Drowned Bell"></a><figcaption>The Drowned Bell</figcaption><p>Shatter the three seals to expose the heart. <a style="display:inline" href="../glassfen-3d.html?battle=bell">Play now ↗</a></p></figure>
+<figure class="wide"><a href="patrols.jpg"><img width="2550" height="2220" loading="lazy" decoding="async" src="patrols.jpg" alt="The 3D garrisons of the ford, ferry, archive, kilns and gate"></a><figcaption>The five patrols · Character studies</figcaption></figure>
+<h2 id="company">On the road with Ivo and Sela</h2>
+<figure><a href="ford-company.jpg"><img width="1360" height="820" loading="lazy" decoding="async" src="ford-company.jpg" alt="Alder Ford · The company"></a><figcaption>Alder Ford · The company</figcaption></figure>
+<figure><a href="ford-action.jpg"><img width="1360" height="820" loading="lazy" decoding="async" src="ford-action.jpg" alt="Alder Ford · Lightning strikes the hound"></a><figcaption>Alder Ford · Lightning strikes the hound</figcaption></figure>
+<figure><a href="ferry-company.jpg"><img width="1360" height="820" loading="lazy" decoding="async" src="ferry-company.jpg" alt="Three Lanterns · The company"></a><figcaption>Three Lanterns · The company</figcaption></figure>
+<figure><a href="ferry-action.jpg"><img width="1360" height="820" loading="lazy" decoding="async" src="ferry-action.jpg" alt="Three Lanterns · Sela’s river frost"></a><figcaption>Three Lanterns · Sela’s river frost</figcaption></figure>
+<figure><a href="archive-company.jpg"><img width="1360" height="820" loading="lazy" decoding="async" src="archive-company.jpg" alt="The Salt Archive · The company"></a><figcaption>The Salt Archive · The company</figcaption></figure>
+<figure><a href="archive-action.jpg"><img width="1360" height="820" loading="lazy" decoding="async" src="archive-action.jpg" alt="The Salt Archive · Ivo at the vault"></a><figcaption>The Salt Archive · Ivo at the vault</figcaption></figure>
+<figure><a href="kiln-company.jpg"><img width="1360" height="820" loading="lazy" decoding="async" src="kiln-company.jpg" alt="The Kiln Steps · The company"></a><figcaption>The Kiln Steps · The company</figcaption></figure>
+<figure><a href="kiln-action.jpg"><img width="1360" height="820" loading="lazy" decoding="async" src="kiln-action.jpg" alt="The Kiln Steps · The first seal"></a><figcaption>The Kiln Steps · The first seal</figcaption></figure>
+<figure><a href="gate-company.jpg"><img width="1360" height="820" loading="lazy" decoding="async" src="gate-company.jpg" alt="Lantern Gate · The company"></a><figcaption>Lantern Gate · The company</figcaption></figure>
+<figure><a href="gate-action.jpg"><img width="1360" height="820" loading="lazy" decoding="async" src="gate-action.jpg" alt="Lantern Gate · Blades at the wheel"></a><figcaption>Lantern Gate · Blades at the wheel</figcaption></figure>
+<h2 id="atlas"><a href="../crown.html?screen=map">The valley map</a></h2>
 <figure class="wide"><video controls playsinline preload="none" poster="first-road.jpg" src="map-motion.mp4"></video><figcaption><a href="map-motion.mp4">The clouds part · The road to Alder Ford</a></figcaption></figure>
-<figure><a href="kiln-scenery.jpg"><img src="kiln-scenery.jpg" alt="The three ceramic furnace domes above the ember terraces"></a><figcaption>The kilns · Scenery preview</figcaption></figure>
-<figure><a href="gate-scenery.jpg"><img src="gate-scenery.jpg" alt="Sluice wheel and two gold capped towers flanking the waterfall"></a><figcaption>Lantern Gate · Scenery preview</figcaption></figure>
-<figure class="wide"><a href="ford-reveal.jpg"><img loading="lazy" src="ford-reveal.jpg" alt="The campaign view moves to the next crossing"></a><figcaption>Alder Ford · The next crossing</figcaption></figure>
-<figure class="wide"><a href="title.jpg"><img loading="lazy" decoding="async" src="title.jpg" alt="The Fallow Crown · Title and main menu"></a><figcaption>The Fallow Crown · Title and main menu</figcaption></figure>
-<figure><a href="intro-act1.jpg"><img loading="lazy" decoding="async" src="intro-act1.jpg" alt="Act I · The Warden’s order"></a><figcaption>Act I · The Warden’s order</figcaption></figure>
-<figure><a href="ledger-loading.jpg"><img loading="lazy" decoding="async" src="ledger-loading.jpg" alt="Loading · The Flood Ledger"></a><figcaption>Loading · The Flood Ledger</figcaption></figure>
-<figure class="wide"><a href="first-road.jpg"><img loading="lazy" decoding="async" src="first-road.jpg" alt="The starting stretch of the campaign, Glassfen and the river market"></a><figcaption>The first crossing · Glassfen and Reedmarket</figcaption></figure>
-<figure><a href="map-clouds.jpg"><img loading="lazy" decoding="async" src="map-clouds.jpg" alt="The Act I map, with gilded clouds over distant regions"></a><figcaption>Unexplored land · Act I</figcaption></figure>
-<figure><a href="company-close.jpg"><img loading="lazy" decoding="async" src="company-close.jpg" alt="Mara, Tovin and Ana at the bridge"></a><figcaption>The company at the bridge</figcaption></figure>
-<figure class="wide"><a href="recruits-in-glassfen.jpg"><img loading="lazy" decoding="async" src="recruits-in-glassfen.jpg" alt="Mara with Tovin Reed and Ana Vale facing three enemies on the Glassfen grid"></a><figcaption>Glassfen · The company deployed</figcaption></figure>
-<figure><a href="ferryman.jpg"><img loading="lazy" decoding="async" src="ferryman.jpg" alt="Tovin’s guardian at the oar"></a><figcaption>The Ferryman’s Oath · Summon</figcaption></figure>
-<figure><a href="oath-ward.jpg"><img loading="lazy" decoding="async" src="oath-ward.jpg" alt="A golden circle surrounds Mara"></a><figcaption>The ward · Mara under protection</figcaption></figure>
-<figure class="wide"><a href="act1.jpg" ><img loading="lazy" decoding="async" src="act1.jpg" alt="The Flood Ledger · Full map preview"></a><figcaption>The Flood Ledger · Full map preview</figcaption></figure>
-<figure class="wide"><a href="recruit.jpg"><img loading="lazy" decoding="async" src="recruit.jpg" alt="The Dry Boot · Recruit a company"></a><figcaption>The Dry Boot · Recruit a company</figcaption></figure>
-<figure><a href="oath.jpg"><img loading="lazy" decoding="async" src="oath.jpg" alt="The Ferryman’s Oath · In-engine summon preview"></a><figcaption>The Ferryman’s Oath · In-engine summon preview</figcaption></figure>
-<figure><a href="blessing.jpg"><img loading="lazy" decoding="async" src="blessing.jpg" alt="The blessing · In-engine preview"></a><figcaption>The blessing · In-engine preview</figcaption></figure>
-<figure><a href="save.jpg"><img loading="lazy" decoding="async" src="save.jpg" alt="Manual saves and autosave"></a><figcaption>Manual saves and autosave</figcaption></figure>
-<figure><a href="load.jpg"><img loading="lazy" decoding="async" src="load.jpg" alt="Load game"></a><figcaption>Load game</figcaption></figure>
-<figure class="wide"><video controls playsinline preload="metadata" poster="bell-fire.jpg" src="bell.mp4"></video><figcaption><a href="bell.mp4">The Drowned Bell · 27 seconds of gameplay</a></figcaption></figure>
-<figure class="wide"><a href="allies.jpg"><img loading="lazy" decoding="async" src="allies.jpg" alt="Ivo, Tovin, Ana and Sela with bow, ferry shield, lamp and tidal staff"></a><figcaption>Companions · portraits and action poses</figcaption></figure>
-<figure class="wide"><a href="atlas.jpg"><img loading="lazy" decoding="async" src="atlas.jpg" alt="The roads and waters of the five-act story's first valley"></a><figcaption>The Flood Ledger · 3D relief</figcaption></figure>
-<figure class="wide"><a href="town.jpg"><img loading="lazy" decoding="async" src="town.jpg" alt="The Dry Boot and Ferry Exchange joined by a footbridge"></a><figcaption>Reedmarket · inns and trade</figcaption></figure>
-<figure class="wide"><a href="bell-play.jpg"><img loading="lazy" decoding="async" src="bell-play.jpg" alt="The Drowned Bell · opening turn"></a><figcaption>The Drowned Bell · opening turn</figcaption></figure>
-<figure><a href="bell-counter.jpg"><img loading="lazy" decoding="async" src="bell-counter.jpg" alt="Stonefall · Mara counters"></a><figcaption>Stonefall · Mara counters</figcaption></figure>
-<figure><a href="bell-fire.jpg"><img loading="lazy" decoding="async" src="bell-fire.jpg" alt="Burning Incense"></a><figcaption>Burning Incense</figcaption></figure>
-<figure><a href="bell-bolt.jpg"><img loading="lazy" decoding="async" src="bell-bolt.jpg" alt="Lightning · the flooded nave"></a><figcaption>Lightning · the flooded nave</figcaption></figure>
-<figure><a href="bell-toll.jpg"><img loading="lazy" decoding="async" src="bell-toll.jpg" alt="Drowned Toll"></a><figcaption>Drowned Toll</figcaption></figure>
-<figure><a href="bell-beam.jpg"><img loading="lazy" decoding="async" src="bell-beam.jpg" alt="Last Judgment · the heart exposed"></a><figcaption>Last Judgment · the heart exposed</figcaption></figure>
-<figure><a href="bell-break.jpg"><img loading="lazy" decoding="async" src="bell-break.jpg" alt="Breaking the Stone Fist"></a><figcaption>Breaking the Stone Fist</figcaption></figure>
-<figure class="wide"><a href="rewards.jpg"><img loading="lazy" decoding="async" src="rewards.jpg" alt="Mara holds the crown blade and heart reliquary beneath Queen Vesna’s mosaic"></a><figcaption>The queen’s relics · equipped</figcaption></figure>
-<figure><a href="vesperbrand.jpg"><img loading="lazy" decoding="async" src="vesperbrand.jpg" alt="Vesperbrand blade"></a><figcaption>Vesperbrand · restores life on strike</figcaption></figure>
-<figure><a href="reliquary.jpg"><img loading="lazy" decoding="async" src="reliquary.jpg" alt="Heart Reliquary shield"></a><figcaption>Heart Reliquary · immunity to burning</figcaption></figure>
-<figure class="wide"><a href="relics.jpg"><img loading="lazy" decoding="async" src="relics.jpg" alt="The unlocked gear selection on the published game"></a><figcaption>Jobs &amp; gear · rewards from the fight</figcaption></figure>
-<figure class="wide"><a href="bell.jpg"><img loading="lazy" decoding="async" src="bell.jpg" alt="Mara faces the towering bell queen in a flooded basilica"></a><figcaption>First sculpt · the queen in her basilica</figcaption></figure>
-<figure class="wide"><a href="bell-face.jpg"><img loading="lazy" decoding="async" src="bell-face.jpg" alt="Tears of blue glass beneath her golden halo"></a><figcaption>The drowned queen</figcaption></figure>
-<figure class="wide"><video controls playsinline preload="metadata" poster="parry.jpg" src="combat.mp4"></video><figcaption><a href="combat.mp4">Watch Glassfen combat · 19 seconds</a></figcaption></figure>
-<figure><a href="jobs.jpg"><img loading="lazy" decoding="async" src="jobs.jpg" alt="Jobs · Crown Warden"></a><figcaption>Jobs · Crown Warden</figcaption></figure>
-<figure><a href="sabre.jpg"><img loading="lazy" decoding="async" src="sabre.jpg" alt="Weapon · Ash sabre"></a><figcaption>Weapon · Ash sabre</figcaption></figure>
-<figure><a href="cantor.jpg"><img loading="lazy" decoding="async" src="cantor.jpg" alt="Vesper Cantor"></a><figcaption>Vesper Cantor</figcaption></figure>
-<figure><a href="mirror.jpg"><img loading="lazy" decoding="async" src="mirror.jpg" alt="Shield · Moon mirror"></a><figcaption>Shield · Moon mirror</figcaption></figure>
-<figure><a href="storm.jpg"><img loading="lazy" decoding="async" src="storm.jpg" alt="Tempest Oracle"></a><figcaption>Tempest Oracle</figcaption></figure>
-<figure><a href="saint.jpg"><img loading="lazy" decoding="async" src="saint.jpg" alt="Icon Saint"></a><figcaption>Icon Saint</figcaption></figure>
-<figure><a href="duelist.jpg"><img loading="lazy" decoding="async" src="duelist.jpg" alt="Ash Duelist"></a><figcaption>Ash Duelist</figcaption></figure>
-<figure><a href="skills.jpg"><img loading="lazy" decoding="async" src="skills.jpg" alt="Training · JP"></a><figcaption>Training · JP</figcaption></figure>
-<figure><a href="portjob.jpg"><img loading="lazy" decoding="async" src="portjob.jpg" alt="Mobile · job selection"></a><figcaption>Mobile · job selection</figcaption></figure>
-<figure><a href="portgear.jpg"><img loading="lazy" decoding="async" src="portgear.jpg" alt="Mobile · equipment"></a><figcaption>Mobile · equipment</figcaption></figure>
-<figure class="wide"><a href="battle.jpg"><img loading="lazy" decoding="async" src="battle.jpg" alt="The crossing · turn one"></a><figcaption>The crossing · turn one</figcaption></figure>
-<figure><a href="lightning.jpg"><img loading="lazy" decoding="async" src="lightning.jpg" alt="Lightning · the Fen Warden"></a><figcaption>Lightning · the Fen Warden</figcaption></figure>
-<figure><a href="parry.jpg"><img loading="lazy" decoding="async" src="parry.jpg" alt="Parry · spear against shield"></a><figcaption>Parry · spear against shield</figcaption></figure>
-<figure><a href="attack.jpg"><img loading="lazy" decoding="async" src="attack.jpg" alt="Mara’s strike"></a><figcaption>Mara’s strike</figcaption></figure>
-<figure><a href="defeat.jpg"><img loading="lazy" decoding="async" src="defeat.jpg" alt="The Warden falls"></a><figcaption>The Warden falls</figcaption></figure>
-<figure><a href="ember.jpg"><img loading="lazy" decoding="async" src="ember.jpg" alt="Ember · burning timber"></a><figcaption>Ember · burning timber</figcaption></figure>
-<figure><a href="frost.jpg"><img loading="lazy" decoding="async" src="frost.jpg" alt="Frost · the flooded path"></a><figcaption>Frost · the flooded path</figcaption></figure>
-<figure><a href="counter.jpg"><img loading="lazy" decoding="async" src="counter.jpg" alt="Counterattack"></a><figcaption>Counterattack</figcaption></figure>
-<figure><a href="charge.jpg"><img loading="lazy" decoding="async" src="charge.jpg" alt="Thornback charges"></a><figcaption>Thornback charges</figcaption></figure>
-<figure><a href="warrior.jpg"><img loading="lazy" decoding="async" src="warrior.jpg" alt="Mara Venn"></a><figcaption>Mara Venn</figcaption></figure>
-<figure><a href="face.jpg"><img loading="lazy" decoding="async" src="face.jpg" alt="The scar"></a><figcaption>The scar</figcaption></figure>
-<figure><a href="warden.jpg"><img loading="lazy" decoding="async" src="warden.jpg" alt="Fen Warden"></a><figcaption>Fen Warden</figcaption></figure>
-<figure><a href="sentry.jpg"><img loading="lazy" decoding="async" src="sentry.jpg" alt="Ridge Sentry"></a><figcaption>Ridge Sentry</figcaption></figure>
-<figure><a href="thornback.jpg"><img loading="lazy" decoding="async" src="thornback.jpg" alt="Thornback"></a><figcaption>Thornback</figcaption></figure>
-<figure><a href="landscape.jpg"><img loading="lazy" decoding="async" src="landscape.jpg" alt="Phone · landscape"></a><figcaption>Phone · landscape</figcaption></figure>
-<figure><a href="portrait.jpg"><img loading="lazy" decoding="async" src="portrait.jpg" alt="Phone · portrait"></a><figcaption>Phone · portrait</figcaption></figure>
-<figure><a href="move.jpg"><img loading="lazy" decoding="async" src="move.jpg" alt="Planning a route"></a><figcaption>Planning a route</figcaption></figure>
+<figure><a href="kiln-scenery.jpg"><img width="1232" height="844" loading="lazy" src="kiln-scenery.jpg" alt="The three ceramic furnace domes above the ember terraces"></a><figcaption>The kilns · Scenery preview</figcaption></figure>
+<figure><a href="gate-scenery.jpg"><img width="1232" height="844" loading="lazy" src="gate-scenery.jpg" alt="Sluice wheel and two gold capped towers flanking the waterfall"></a><figcaption>Lantern Gate · Scenery preview</figcaption></figure>
+<figure class="wide"><a href="ford-reveal.jpg"><img width="1440" height="976" loading="lazy" src="ford-reveal.jpg" alt="The campaign view moves to the next crossing"></a><figcaption>Alder Ford · The next crossing</figcaption></figure>
+<figure class="wide"><a href="title.jpg"><img width="1400" height="842" loading="lazy" decoding="async" src="title.jpg" alt="The Fallow Crown · Title and main menu"></a><figcaption>The Fallow Crown · Title and main menu</figcaption></figure>
+<figure><a href="intro-act1.jpg"><img width="1400" height="842" loading="lazy" decoding="async" src="intro-act1.jpg" alt="Act I · The Warden’s order"></a><figcaption>Act I · The Warden’s order</figcaption></figure>
+<figure><a href="ledger-loading.jpg"><img width="1400" height="842" loading="lazy" decoding="async" src="ledger-loading.jpg" alt="Loading · The Flood Ledger"></a><figcaption>Loading · The Flood Ledger</figcaption></figure>
+<figure class="wide"><a href="first-road.jpg"><img width="1440" height="976" loading="lazy" decoding="async" src="first-road.jpg" alt="The starting stretch of the campaign, Glassfen and the river market"></a><figcaption>The first crossing · Glassfen and Reedmarket</figcaption></figure>
+<figure><a href="map-clouds.jpg"><img width="1440" height="976" loading="lazy" decoding="async" src="map-clouds.jpg" alt="The Act I map, with gilded clouds over distant regions"></a><figcaption>Unexplored land · Act I</figcaption></figure>
+<figure><a href="company-close.jpg"><img width="1440" height="860" loading="lazy" decoding="async" src="company-close.jpg" alt="Mara, Tovin and Ana at the bridge"></a><figcaption>The company at the bridge</figcaption></figure>
+<figure class="wide"><a href="recruits-in-glassfen.jpg"><img width="1440" height="860" loading="lazy" decoding="async" src="recruits-in-glassfen.jpg" alt="Mara with Tovin Reed and Ana Vale facing three enemies on the Glassfen grid"></a><figcaption>Glassfen · The company deployed</figcaption></figure>
+<figure><a href="ferryman.jpg"><img width="1440" height="860" loading="lazy" decoding="async" src="ferryman.jpg" alt="Tovin’s guardian at the oar"></a><figcaption>The Ferryman’s Oath · Summon</figcaption></figure>
+<figure><a href="oath-ward.jpg"><img width="1440" height="860" loading="lazy" decoding="async" src="oath-ward.jpg" alt="A golden circle surrounds Mara"></a><figcaption>The ward · Mara under protection</figcaption></figure>
+<figure class="wide"><a href="act1.jpg" ><img width="1400" height="842" loading="lazy" decoding="async" src="act1.jpg" alt="The Flood Ledger · Full map preview"></a><figcaption>The Flood Ledger · Full map preview</figcaption></figure>
+<figure class="wide"><a href="recruit.jpg"><img width="1400" height="842" loading="lazy" decoding="async" src="recruit.jpg" alt="The Dry Boot · Recruit a company"></a><figcaption>The Dry Boot · Recruit a company</figcaption></figure>
+<figure><a href="oath.jpg"><img width="1320" height="836" loading="lazy" decoding="async" src="oath.jpg" alt="The Ferryman’s Oath · In-engine summon preview"></a><figcaption>The Ferryman’s Oath · In-engine summon preview</figcaption></figure>
+<figure><a href="blessing.jpg"><img width="1320" height="836" loading="lazy" decoding="async" src="blessing.jpg" alt="The blessing · In-engine preview"></a><figcaption>The blessing · In-engine preview</figcaption></figure>
+<figure><a href="save.jpg"><img width="1400" height="842" loading="lazy" decoding="async" src="save.jpg" alt="Manual saves and autosave"></a><figcaption>Manual saves and autosave</figcaption></figure>
+<figure><a href="load.jpg"><img width="1400" height="842" loading="lazy" decoding="async" src="load.jpg" alt="Load game"></a><figcaption>Load game</figcaption></figure>
+<h2 id="boss"><a href="../glassfen-3d.html?battle=bell">The Drowned Bell</a></h2>
+<figure class="wide"><video controls playsinline preload="none" poster="bell-fire.jpg" src="bell.mp4"></video><figcaption><a href="bell.mp4">The Drowned Bell · 27 seconds of gameplay</a></figcaption></figure>
+<figure class="wide"><a href="allies.jpg"><img width="1360" height="806" loading="lazy" decoding="async" src="allies.jpg" alt="Ivo, Tovin, Ana and Sela with bow, ferry shield, lamp and tidal staff"></a><figcaption>Companions · portraits and action poses</figcaption></figure>
+<figure class="wide"><a href="atlas.jpg"><img width="1920" height="1080" loading="lazy" decoding="async" src="atlas.jpg" alt="The roads and waters of the five-act story's first valley"></a><figcaption>The Flood Ledger · 3D relief</figcaption></figure>
+<figure class="wide"><a href="town.jpg"><img width="1400" height="842" loading="lazy" decoding="async" src="town.jpg" alt="The Dry Boot and Ferry Exchange joined by a footbridge"></a><figcaption>Reedmarket · inns and trade</figcaption></figure>
+<figure class="wide"><a href="bell-play.jpg"><img width="1280" height="800" loading="lazy" decoding="async" src="bell-play.jpg" alt="The Drowned Bell · opening turn"></a><figcaption>The Drowned Bell · opening turn</figcaption></figure>
+<figure><a href="bell-counter.jpg"><img width="1160" height="700" loading="lazy" decoding="async" src="bell-counter.jpg" alt="Stonefall · Mara counters"></a><figcaption>Stonefall · Mara counters</figcaption></figure>
+<figure><a href="bell-fire.jpg"><img width="1160" height="700" loading="lazy" decoding="async" src="bell-fire.jpg" alt="Burning Incense"></a><figcaption>Burning Incense</figcaption></figure>
+<figure><a href="bell-bolt.jpg"><img width="1160" height="700" loading="lazy" decoding="async" src="bell-bolt.jpg" alt="Lightning · the flooded nave"></a><figcaption>Lightning · the flooded nave</figcaption></figure>
+<figure><a href="bell-toll.jpg"><img width="1160" height="700" loading="lazy" decoding="async" src="bell-toll.jpg" alt="Drowned Toll"></a><figcaption>Drowned Toll</figcaption></figure>
+<figure><a href="bell-beam.jpg"><img width="1160" height="700" loading="lazy" decoding="async" src="bell-beam.jpg" alt="Last Judgment · the heart exposed"></a><figcaption>Last Judgment · the heart exposed</figcaption></figure>
+<figure><a href="bell-break.jpg"><img width="1160" height="700" loading="lazy" decoding="async" src="bell-break.jpg" alt="Breaking the Stone Fist"></a><figcaption>Breaking the Stone Fist</figcaption></figure>
+<figure class="wide"><a href="rewards.jpg"><img width="1920" height="1196" loading="lazy" decoding="async" src="rewards.jpg" alt="Mara holds the crown blade and heart reliquary beneath Queen Vesna’s mosaic"></a><figcaption>The queen’s relics · equipped</figcaption></figure>
+<figure><a href="vesperbrand.jpg"><img width="1370" height="1590" loading="lazy" decoding="async" src="vesperbrand.jpg" alt="Vesperbrand blade"></a><figcaption>Vesperbrand · restores life on strike</figcaption></figure>
+<figure><a href="reliquary.jpg"><img width="1920" height="1196" loading="lazy" decoding="async" src="reliquary.jpg" alt="Heart Reliquary shield"></a><figcaption>Heart Reliquary · immunity to burning</figcaption></figure>
+<figure class="wide"><a href="relics.jpg"><img width="1160" height="700" loading="lazy" decoding="async" src="relics.jpg" alt="The unlocked gear selection on the published game"></a><figcaption>Jobs &amp; gear · rewards from the fight</figcaption></figure>
+<figure class="wide"><a href="bell.jpg"><img width="1272" height="802" loading="lazy" decoding="async" src="bell.jpg" alt="Mara faces the towering bell queen in a flooded basilica"></a><figcaption>First sculpt · the queen in her basilica</figcaption></figure>
+<figure class="wide"><a href="bell-face.jpg"><img width="1100" height="870" loading="lazy" decoding="async" src="bell-face.jpg" alt="Tears of blue glass beneath her golden halo"></a><figcaption>The drowned queen</figcaption></figure>
+<figure class="wide"><video controls playsinline preload="none" poster="parry.jpg" src="combat.mp4"></video><figcaption><a href="combat.mp4">Watch Glassfen combat · 19 seconds</a></figcaption></figure>
+<h2 id="jobs"><a href="../glassfen-3d.html?panel=jobs">Jobs &amp; gear</a></h2>
+<figure><a href="jobs.jpg"><img width="1260" height="792" loading="lazy" decoding="async" src="jobs.jpg" alt="Jobs · Crown Warden"></a><figcaption>Jobs · Crown Warden</figcaption></figure>
+<figure><a href="sabre.jpg"><img width="1260" height="792" loading="lazy" decoding="async" src="sabre.jpg" alt="Weapon · Ash sabre"></a><figcaption>Weapon · Ash sabre</figcaption></figure>
+<figure><a href="cantor.jpg"><img width="1260" height="792" loading="lazy" decoding="async" src="cantor.jpg" alt="Vesper Cantor"></a><figcaption>Vesper Cantor</figcaption></figure>
+<figure><a href="mirror.jpg"><img width="1260" height="792" loading="lazy" decoding="async" src="mirror.jpg" alt="Shield · Moon mirror"></a><figcaption>Shield · Moon mirror</figcaption></figure>
+<figure><a href="storm.jpg"><img width="1260" height="792" loading="lazy" decoding="async" src="storm.jpg" alt="Tempest Oracle"></a><figcaption>Tempest Oracle</figcaption></figure>
+<figure><a href="saint.jpg"><img width="1260" height="792" loading="lazy" decoding="async" src="saint.jpg" alt="Icon Saint"></a><figcaption>Icon Saint</figcaption></figure>
+<figure><a href="duelist.jpg"><img width="1260" height="792" loading="lazy" decoding="async" src="duelist.jpg" alt="Ash Duelist"></a><figcaption>Ash Duelist</figcaption></figure>
+<figure><a href="skills.jpg"><img width="1260" height="792" loading="lazy" decoding="async" src="skills.jpg" alt="Training · JP"></a><figcaption>Training · JP</figcaption></figure>
+<figure><a href="portjob.jpg"><img width="390" height="844" loading="lazy" decoding="async" src="portjob.jpg" alt="Mobile · job selection"></a><figcaption>Mobile · job selection</figcaption></figure>
+<figure><a href="portgear.jpg"><img width="390" height="844" loading="lazy" decoding="async" src="portgear.jpg" alt="Mobile · equipment"></a><figcaption>Mobile · equipment</figcaption></figure>
+<h2 id="moves"><a href="../glassfen-3d.html">Glassfen</a></h2>
+<figure class="wide"><a href="battle.jpg"><img width="1152" height="648" loading="lazy" decoding="async" src="battle.jpg" alt="The crossing · turn one"></a><figcaption>The crossing · turn one</figcaption></figure>
+<figure><a href="lightning.jpg"><img width="1152" height="648" loading="lazy" decoding="async" src="lightning.jpg" alt="Lightning · the Fen Warden"></a><figcaption>Lightning · the Fen Warden</figcaption></figure>
+<figure><a href="parry.jpg"><img width="1152" height="648" loading="lazy" decoding="async" src="parry.jpg" alt="Parry · spear against shield"></a><figcaption>Parry · spear against shield</figcaption></figure>
+<figure><a href="attack.jpg"><img width="1152" height="648" loading="lazy" decoding="async" src="attack.jpg" alt="Mara’s strike"></a><figcaption>Mara’s strike</figcaption></figure>
+<figure><a href="defeat.jpg"><img width="1152" height="648" loading="lazy" decoding="async" src="defeat.jpg" alt="The Warden falls"></a><figcaption>The Warden falls</figcaption></figure>
+<figure><a href="ember.jpg"><img width="1152" height="648" loading="lazy" decoding="async" src="ember.jpg" alt="Ember · burning timber"></a><figcaption>Ember · burning timber</figcaption></figure>
+<figure><a href="frost.jpg"><img width="1152" height="648" loading="lazy" decoding="async" src="frost.jpg" alt="Frost · the flooded path"></a><figcaption>Frost · the flooded path</figcaption></figure>
+<figure><a href="counter.jpg"><img width="1152" height="648" loading="lazy" decoding="async" src="counter.jpg" alt="Counterattack"></a><figcaption>Counterattack</figcaption></figure>
+<figure><a href="charge.jpg"><img width="1152" height="648" loading="lazy" decoding="async" src="charge.jpg" alt="Thornback charges"></a><figcaption>Thornback charges</figcaption></figure>
+<figure><a href="warrior.jpg"><img width="1280" height="840" loading="lazy" decoding="async" src="warrior.jpg" alt="Mara Venn"></a><figcaption>Mara Venn</figcaption></figure>
+<figure><a href="face.jpg"><img width="1280" height="840" loading="lazy" decoding="async" src="face.jpg" alt="The scar"></a><figcaption>The scar</figcaption></figure>
+<figure><a href="warden.jpg"><img width="840" height="980" loading="lazy" decoding="async" src="warden.jpg" alt="Fen Warden"></a><figcaption>Fen Warden</figcaption></figure>
+<figure><a href="sentry.jpg"><img width="1280" height="840" loading="lazy" decoding="async" src="sentry.jpg" alt="Ridge Sentry"></a><figcaption>Ridge Sentry</figcaption></figure>
+<figure><a href="thornback.jpg"><img width="1280" height="840" loading="lazy" decoding="async" src="thornback.jpg" alt="Thornback"></a><figcaption>Thornback</figcaption></figure>
+<figure><a href="landscape.jpg"><img width="844" height="390" loading="lazy" decoding="async" src="landscape.jpg" alt="Phone · landscape"></a><figcaption>Phone · landscape</figcaption></figure>
+<figure><a href="portrait.jpg"><img width="390" height="844" loading="lazy" decoding="async" src="portrait.jpg" alt="Phone · portrait"></a><figcaption>Phone · portrait</figcaption></figure>
+<figure><a href="move.jpg"><img width="390" height="844" loading="lazy" decoding="async" src="move.jpg" alt="Planning a route"></a><figcaption>Planning a route</figcaption></figure>
 </main></body></html>
