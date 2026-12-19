@@ -7,6 +7,11 @@ const swatches=Object.fromEntries(Object.entries({
  hair:'4c3b35',bone:'e0d1a2',blue:'456265',seam:'485356',trim:'a77d50',scar:'8e6358'
 }).map(([k,v])=>[k,color(v)]));
 
+const storySwatches={...swatches,...Object.fromEntries(Object.entries({
+ dark:'24364e',iron:'41464e',steel:'a6aeb6',edge:'c3c4c0',brown:'544331',black:'282323',
+ red:'254fa8',fold:'142b64',gold:'ac8755',goldEdge:'d2b37c',blue:'2d4578',seam:'3e4659',trim:'a88e5a'
+}).map(([k,v])=>[k,color(v)]))};
+
 const wrap=(n,t=1)=>((n%t)+t)%t;
 export function maraPose({time=0,phase=1,path=false,strike=false,hit=false,dead=false,inspect=false,spell=false,defense=null}={}) {
  const speed=path?2.45:0;
@@ -35,7 +40,7 @@ export function maraPose({time=0,phase=1,path=false,strike=false,hit=false,dead=
 }
 
 export function paintMara(m,origin,yaw,options){
- const pose=maraPose(options),c=swatches;
+ const pose=maraPose(options),c=options.storybook?storySwatches:swatches;
  const lean=pose.recoil-pose.impact*.14;
  const [cx,cy,cz]=origin,co=Math.cos(yaw),si=Math.sin(yaw);
  const fall=pose.collapse*1.48;
@@ -119,7 +124,13 @@ export function paintMara(m,origin,yaw,options){
  const chestY=.684+y0;
  panel([[-.146,chestY-.041,.085],[-.088,chestY+.028,.098],[0,chestY+.010,.154],[.085,chestY+.028,.096],[.147,chestY-.040,.084],
   [.119,chestY-.124,.079],[0,chestY-.161,.146],[-.120,chestY-.123,.079]],c.steel,c.edge,8);
- panel([[-.11,chestY-.049,.108],[0,chestY-.008,.157],[.107,chestY-.047,.111],[0,chestY-.074,.170]],c.iron);
+ panel([[-.11,chestY-.049,.108],[0,chestY-.008,.157],[.107,chestY-.047,.111],[0,chestY-.074,.170]],c.iron,null,options.storybook?8:2);
+ if(options.storybook){
+  for(const side of [-1,1])for(let i=0;i<3;i++){
+   const x=side*(.096+i*.010),y=chestY-.018-i*.019;
+   m.smoothBlob(P(x,y,.111-i*.003),[.008,.012,.007],c.edge,8,7+i,4);
+  }
+ }
  // Ox-blood mantle with folded panels and a stitched hem.
  const w=pose.cape;
  const capeTop=[[-.188,.703,-.050],[-.102,.750,-.088],[0,.765,-.129],[.110,.747,-.091],[.164,.691,-.06]];

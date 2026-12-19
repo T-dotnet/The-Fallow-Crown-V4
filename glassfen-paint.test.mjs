@@ -32,4 +32,8 @@ test('landscape atlas changes only environment surfaces and keeps high-resolutio
  assert.equal(tiles.steel.width,256);
  assert.equal(tiles.steel.stamps[0][0],prior);
  assert.equal(paintTiles(document,null,null,prior,null).wood.stamps[0][0],prior);
+ const story=paintTiles(document,null,null,prior,landscape,true);
+ assert.equal(story.steel.width,512);
+ assert.equal(story.steel.stamps[0][0],landscape);
+ assert.equal(story.steel.stamps[0][1],1033);
 });

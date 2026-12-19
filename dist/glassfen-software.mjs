@@ -3,10 +3,10 @@
 import {brushAffine,groundTexturePeriod} from './glassfen-paint.mjs';
 import {dot,sub,unit,clamp} from './glassfen-world.mjs';
 
-export function software(canvas,tiles,faceAlbedo) {
+export function software(canvas,tiles,faceAlbedo,storybook=false) {
  const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)return null;
  const layer=document.createElement('canvas'),painter=layer.getContext('2d',{alpha:true});
- const sun=unit([-3,4,2]);
+ const sun=unit(storybook?[-3,5,4]:[-3,4,2]);
  const patterns=Object.fromEntries(Object.entries(tiles).map(([k,v])=>{
   const pattern=painter.createPattern(v,'repeat');
   if(v.width>128&&typeof DOMMatrix==='function')pattern?.setTransform(new DOMMatrix().scale(128/v.width));
@@ -49,7 +49,7 @@ export function software(canvas,tiles,faceAlbedo) {
     if(transform){
      const x=Math.min(uv[0],uv[2],uv[4]),y=Math.min(uv[1],uv[3],uv[5]);
      const w=Math.max(uv[0],uv[2],uv[4])-x,h=Math.max(uv[1],uv[3],uv[5])-y;
-     ink={strength:mat===1?.41:texture==='figure'?(mat===8?.77:.66):mat===3?.77:mat===0?.85:.78,mode:mat===1?'source-over':'overlay',pattern:patterns[mat===0?'earth':mat===1?'water':mat===3?'foliage':mat===6?'wood':mat===7?'cloth':mat===8?'steel':mat===9?'hide':'stone'],transform,bounds:[x-1,y-1,w+2,h+2]};
+     ink={strength:mat===1?.41:texture==='figure'?(mat===8?(storybook?.91:.77):storybook?.78:.66):mat===3?.77:mat===0?.85:storybook&&mat===2&&sx>5?.33:.78,mode:mat===1?'source-over':'overlay',pattern:patterns[mat===0?'earth':mat===1?'water':mat===3?'foliage':mat===6?'wood':mat===7?'cloth':mat===8?'steel':mat===9?'hide':'stone'],transform,bounds:[x-1,y-1,w+2,h+2]};
     }
    }
    if(mat===11&&faceAlbedo?.naturalWidth){

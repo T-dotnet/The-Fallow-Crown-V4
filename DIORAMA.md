@@ -140,3 +140,13 @@ not carried forward. The original battlefield remains intact. Rock lichen is
 painted on the actual stone faces including on slopes, with sparse broken
 pigment clusters. Willow sprays have rounded leaf edges and separate glazed
 undersides, tips and centres rather than flat angular sheets.
+
+**Storybook look** (`glassfen-3d.html?look=storybook`) takes broad cues from
+the supplied puppet-film poster: hammered pewter, woven cobalt, golden woods
+and textured blue light. It uses original 3D geometry, the existing portrait
+and the exact same playable locations. No poster art, lettering, or characters
+are included. The generated material sheet
+`dist/art/glassfen-storybook-materials.webp` is a six-cell orthographic atlas:
+ochre ground, slate, carved bark, blue river, autumn canopy and hammered metal.
+The plain URL preserves the previous look. The optional treatment shares saves
+since it does not change the campaign or any action.

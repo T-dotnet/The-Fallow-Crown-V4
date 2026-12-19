@@ -5,6 +5,8 @@ import {createRenderer} from './glassfen-render.mjs';
 
 const $=id=>document.getElementById(id);
 const saveKey='fallow-crown:glassfen:3d:v1';
+const storybook=new URLSearchParams(location.search).get('look')==='storybook';
+if(storybook)document.documentElement.dataset.look='storybook';
 const activeMedia=matchMedia('(prefers-reduced-motion: reduce)');
 const captions={move:'Move',jump:'Leap',strike:'Strike',lightning:'Lightning',frost:'Frost',ember:'Ember',lantern:'Lantern',beacon:'Light beacon',parry:'Parry',dodge:'Dodge',counter:'Counter'};
 const hints={
@@ -82,9 +84,9 @@ try{
  finishes.src=new URL('./art/glassfen-finishes.webp',import.meta.url).href;
  faceAlbedo.src=new URL('./art/mara-illustrated-albedo.webp',import.meta.url).href;
  styleAtlas.src=new URL('./art/glassfen-illustrated-materials.webp',import.meta.url).href;
- landscapeAtlas.src=new URL('./art/glassfen-landscape-brushwork.webp',import.meta.url).href;
+ landscapeAtlas.src=new URL(storybook?'./art/glassfen-storybook-materials.webp':'./art/glassfen-landscape-brushwork.webp',import.meta.url).href;
  await Promise.race([Promise.allSettled([atlas.decode(),finishes.decode(),faceAlbedo.decode(),styleAtlas.decode(),landscapeAtlas.decode()]),new Promise(resolve=>setTimeout(resolve,2500))]);
- renderer=createRenderer($('diorama'),pins,atlas,finishes,faceAlbedo,styleAtlas,landscapeAtlas);
+ renderer=createRenderer($('diorama'),pins,atlas,finishes,faceAlbedo,styleAtlas,landscapeAtlas,storybook);
  if(!renderer)fallback();
 }catch(e){fallback();console.warn('3D renderer unavailable:',e.message);}
 $('diorama').addEventListener('scene-fallback',fallback);

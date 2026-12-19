@@ -124,7 +124,6 @@ export class Mesh {
   }
  }
 }
-const grass=color('69704a'), moss=color('4e6147'), sand=color('927553'), stone=color('757580'), wall=color('575163'), reed=color('ad875b'), wood=color('71523f'), leaves=['667753','8b915f','55684c','9c8b52','718462'].map(color);
 const lilac=color('b3888d'), darkSoil=color('383732'), foam=color('8fb7af'), pond=color('354f52');
 const trees=[[-2.1,-3.76,1.06],[-.65,-3.93,.74],[-5.65,-2.54,.68],[2.5,-3.87,.56],[5.3,-1.88,.5],[-5.65,3,.44],
  [-4.25,-3.80,.54],[3.58,-3.54,.45],[5.52,3.54,.43],
@@ -137,9 +136,14 @@ const rim=(x,z)=>extent(x,z)>0;
 const groundNormal=([x,_,z])=>unit([height(x-.04,z)-height(x+.04,z),.08,height(x,z-.04)-height(x,z+.04)]);
 const P=(x,z)=>[x,height(x,z),z];
 const trail=(x,z)=>Object.keys(mark).some(k=>!isBoard(k)&&Math.hypot(mark[k][0]-x,mark[k][1]-z)<.55);
-export function createWorld(weather='Clear'){
+export function createWorld(weather='Clear',storybook=false){
+ const grass=storybook?color('7a7741'):color('69704a'),moss=storybook?color('4c6542'):color('4e6147');
+ const sand=storybook?color('b29a6f'):color('927553'),stone=storybook?color('626c73'):color('757580');
+ const wall=storybook?color('4b5864'):color('575163'),wood=storybook?color('695144'):color('71523f');
+ const reed=storybook?color('bf9b57'):color('ad875b');
+ const leaves=storybook?['c49c38','e3b951','9d752f','cda347','a59044'].map(color):['667753','8b915f','55684c','9c8b52','718462'].map(color);
  const m=new Mesh(),step=.255,xi=56,zi=42,x0=-7.14,z0=-5.355;
- const yWater=waterline(weather),waterColor=color(weather==='Storm'?'2e4a5b':'304e59');
+ const yWater=waterline(weather),waterColor=color(weather==='Storm'?'2e4a5b':storybook?'325d7f':'304e59');
  const clip=(tri,above)=>{
   const keep=p=>above?p[1]>=yWater:p[1]<yWater,pts=[];
   for(let i=0;i<tri.length;i++){
@@ -149,8 +153,9 @@ export function createWorld(weather='Clear'){
   }
   return above?pts:pts.map(([x,_,z])=>[x,yWater,z]);
  };
- const sage=color('86956a'),ochre=color('b79760'),violet=color('686078'),spruce=color('395951');
- const silt=color('497670'),deep=color('2d465f'),reflection=color('9e9c79');
+ const sage=color(storybook?'b3a452':'86956a'),ochre=color(storybook?'d7a544':'b79760'),
+  violet=color(storybook?'525f69':'686078'),spruce=color(storybook?'4a6549':'395951');
+ const silt=color(storybook?'4c7694':'497670'),deep=color(storybook?'2f4d72':'2d465f'),reflection=color(storybook?'8eacc3':'9e9c79');
  // Broad pigment pools bind props, banks and cliff strata into the same
  // palette. These are vertex washes, continuous across triangle edges.
  const pigment=(p,col,mat)=>{
@@ -502,8 +507,9 @@ export function createWorld(weather='Clear'){
  for(const [x,z,s] of trees){
   if(s>1){willow(x,z,s*1.17);continue;}
   const bendX=(hash(x,z+7)-.5)*.49,bendZ=(hash(z,x+9)-.5)*.42,lean=hash(x+83,z);
-  const y=height(x,z)-.06,a=[x,y,z],b=[x+(.12+bendX)*s,y+.91*s,z+(.07+bendZ)*s],
-   c=[x+(-.10+bendX*1.7)*s,y+(1.40+lean*.18)*s,z+bendZ*1.35*s];
+  const tall=storybook?1.18+lean*.37:1;
+  const y=height(x,z)-.06,a=[x,y,z],b=[x+(.12+bendX)*s,y+.91*s*tall,z+(.07+bendZ)*s],
+   c=[x+(-.10+bendX*1.7)*s,y+(1.40+lean*.18)*s*tall,z+bendZ*1.35*s];
   const sweep=add(lerp(a,b,.48),[-.08*s,.015*s,.026*s]);
   bough([a,sweep,b,c],[.153,.108,.077,.032].map(r=>r*s),wood,x+z,10);
   for(let j=0;j<8;j++){
@@ -537,6 +543,21 @@ export function createWorld(weather='Clear'){
     const length=(.15+.22*hash(n,j+81))*s;
     const tone=lerp(lerp(foliage,leaves[(j+n)%leaves.length],.37),n%3===0?spruce:sage,.27);
     leafSpray(base,theta,length,(.059+.052*hash(j,n+91))*s,(.09+.35*hash(n,j+95))*s,tone,j*11+n);
+   }
+  }
+ }
+ if(storybook){
+  for(let i=0;i<20;i++){
+   const x=mix(-5.65,5.63,hash(i,3116)),z=mix(-4.38,-3.95,hash(i,3118));
+   if(!rim(x,z)||trail(x,z))continue;
+   const h=height(x,z),r=.030+.031*hash(i,3120),rise=.92+.97*hash(i,3122);
+   const p=[x,h-.04,z],q=add(p,[.094*hash(i,3131),rise,0]);
+   bough([p,lerp(p,q,.50),q],[r,r*.83,r*.28],lerp(wood,stone,.27),i+1700,7);
+   for(let j=0;j<4;j++){
+    const angle=j*1.67+hash(i,j+3160),u=lerp(p,q,.71+j*.09);
+    const v=add(u,[.25*Math.cos(angle),.19,.25*Math.sin(angle)]);
+    bough([u,v],[r*.44,r*.075],wood,i+j,5);
+    for(let n=0;n<3;n++)leafSpray(v,angle+n*.71,.18,.056,.112,leaves[(i+j+n)%leaves.length],i*13+j+n);
    }
   }
  }

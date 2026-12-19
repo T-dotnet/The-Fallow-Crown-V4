@@ -27,14 +27,14 @@ function tile(parent,names,name){
  }
  return c;
 }
-export function paintTiles(document,atlas,finishes,illustrated,landscape){
+export function paintTiles(document,atlas,finishes,illustrated,landscape,storybook=false){
  const fallback=['earth','stone','wood','cloth','water','steel','foliage','hide'];
  const illustratedNames=['earth','stone','wood','water','foliage','steel'];
  const sheets=[
   {source:atlas,names:fallback.slice(0,4),cols:2},
   {source:finishes,names:fallback.slice(4),cols:2},
   {source:illustrated,names:illustratedNames,cols:3},
-  {source:landscape,names:illustratedNames.slice(0,5),cols:3,density:2}
+  {source:landscape,names:storybook?illustratedNames:illustratedNames.slice(0,5),cols:3,density:2}
  ];
  const tiles=Object.fromEntries(fallback.map(name=>[name,tile(document,fallback,name)]));
  for(const {source,names,cols,density=1} of sheets){
@@ -53,6 +53,20 @@ export function paintTiles(document,atlas,finishes,illustrated,landscape){
   }
  }
  return tiles;
+}
+
+// Grey-blue fibre crosshatching leaves the garment dye in the mesh, so
+// the same wool swatch follows both the cobalt face and the shadowed folds.
+export function brushedWool(document){
+ const c=document.createElement('canvas'),N=256,rng=random(193407);
+ c.width=c.height=N;const ctx=c.getContext('2d');
+ ctx.fillStyle='#777b86';ctx.fillRect(0,0,N,N);
+ for(let y=0;y<N;y+=4)for(let x=0;x<N;x+=5){
+   const bright=(x/5+y/4)%2===0;
+   ctx.fillStyle=bright?'rgba(234,236,231,.25)':'rgba(34,40,58,.38)';
+   ctx.fillRect(x+(rng()-.5)*.8,y+(rng()-.5)*.65,bright?4.3:1.55,bright?1.4:3.85);
+ }
+ return c;
 }
 
 // A unique painted ground sheet for this battlefield. Feathered overlapping

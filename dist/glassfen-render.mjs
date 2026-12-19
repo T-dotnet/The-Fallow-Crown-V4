@@ -1,7 +1,7 @@
 import {floatOrders} from './glassfen-hud.mjs';
 import {paintMara} from './glassfen-mara.mjs';
 import {lensPlan} from './glassfen-lens.mjs';
-import {groundPaint,groundTexturePeriod,paintTiles} from './glassfen-paint.mjs';
+import {brushedWool,groundPaint,groundTexturePeriod,paintTiles} from './glassfen-paint.mjs';
 import {software} from './glassfen-software.mjs';
 import {Mesh,createWorld,location,movePoint,color,shade,add,sub,cross,dot,unit,scale,lerp,clamp} from './glassfen-world.mjs';
 
@@ -154,13 +154,14 @@ function figurine(m,u,p,time,style){
  }
 }
 const fav=[color('d8f6ab'),color('ffd579'),color('a5dcf2'),color('ff8d4a')];
-export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtlas,landscapeAtlas){
+export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtlas,landscapeAtlas,storybook=false){
  const gl=canvas.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:false});
  let cpu,uni,attrs,land,water,dynamic,put,draw;
- const tiles=paintTiles(document,atlas,finishes,styleAtlas,landscapeAtlas);
+ const tiles=paintTiles(document,atlas,finishes,styleAtlas,landscapeAtlas,storybook);
+ if(storybook)tiles.cloth=brushedWool(document);
  tiles.earth=groundPaint(document,tiles.earth);
  let staticV=[];
- if(!gl){cpu=software(canvas,tiles,faceAlbedo);if(!cpu)return null;}
+ if(!gl){cpu=software(canvas,tiles,faceAlbedo,storybook);if(!cpu)return null;}
  if(gl){
  const compile=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
  const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);
@@ -218,9 +219,9 @@ export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtla
   basis={eye,right,up,forward,sx,sy};
   const nightGoal=phase.includes('ight')?.94:phase==='Dusk'?.18:0;
   night+=(nightGoal-night)*.055;fog+=((weather==='Fog'?1:weather==='Storm'?.54:.17)-fog)*.045;
-  if(weather!==lastSky){staticV=createWorld(weather);waterV=[];if(gl)put(land,staticV);waterCount=0;lastSky=weather;}
+  if(weather!==lastSky){staticV=createWorld(weather,storybook);waterV=[];if(gl)put(land,staticV);waterCount=0;lastSky=weather;}
   if(gl){
-   for(const [k,v] of Object.entries({eye,right,up,forward,sun:unit([-3,4,2]),ambient:color(weather==='Storm'?'576a79':'626071')}))gl.uniform3fv(uni[k],v);
+   for(const [k,v] of Object.entries({eye,right,up,forward,sun:unit(storybook?[-3,5,4]:[-3,4,2]),ambient:color(weather==='Storm'?'576a79':storybook?'91b3c9':'626071')}))gl.uniform3fv(uni[k],v);
    gl.uniform2f(uni.screen,sx,sy);gl.uniform1f(uni.time,reduce?0:nowSec);
    gl.uniform1f(uni.night,night);gl.uniform1f(uni.storm,weather==='Storm'?1:0);gl.uniform1f(uni.fog,fog);
    gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -303,7 +304,7 @@ export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtla
    if(u.id==='mara'){
     const a=fx?.from?location(fx.from):location(u.at),b=(fx?.to??fx?.at)?location(fx.to??fx.at):location(u.at);
     const f=angle??((caster&&fx?.from&&fx.from!==(fx.to??fx.at))?Math.atan2(b[0]-a[0],b[2]-a[2]):inspect==='mara'?.58:.42);
-    paintMara(mesh,p,f,{time:reduce?0:nowSec,phase:progress,path:move&&!reduce,strike:caster&&impact&&progress<1&&!reduce,hit:hit&&!reduce,dead:u.hp<=0,inspect:inspect==='mara',paintedFace:!!faceAlbedo?.naturalWidth&&distance<.42,spell:caster&&['lightning','frost','ember','lantern','beacon'].includes(actionKind)&&progress<1&&!reduce,defense:caster&&['parry','dodge','counter'].includes(actionKind)&&progress<1?actionKind:null});
+    paintMara(mesh,p,f,{storybook,time:reduce?0:nowSec,phase:progress,path:move&&!reduce,strike:caster&&impact&&progress<1&&!reduce,hit:hit&&!reduce,dead:u.hp<=0,inspect:inspect==='mara',paintedFace:!!faceAlbedo?.naturalWidth&&distance<.42,spell:caster&&['lightning','frost','ember','lantern','beacon'].includes(actionKind)&&progress<1&&!reduce,defense:caster&&['parry','dodge','counter'].includes(actionKind)&&progress<1?actionKind:null});
    }else{
     figurine(mesh,u,p,reduce?0:nowSec,{phase:progress,path:move?fx.path:null,angle,hit:hit&&!reduce,defeated:fx?.defeated?.includes(u.id),swing:caster&&impact&&progress<1&&!reduce});
    }

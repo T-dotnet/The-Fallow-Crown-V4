@@ -332,3 +332,15 @@
  .battle-dock .command-center{grid-row:3}
  .field .leave-frame:not([hidden]){bottom:34px}
 }
+
+/* An optional art treatment, not a new map or a replacement for the existing look. */
+html[data-look="storybook"] .field[data-weather="Clear"]:not(.no3d){
+ background:radial-gradient(ellipse at 29% 15%,#91c3df 0%,#558db6 45%,#294964 100%);
+}
+html[data-look="storybook"] .field[data-weather="Clear"]:not(.no3d)::before{
+ background:linear-gradient(180deg,#c1d9e75a 0%,transparent 52%,#1b385d8f 100%);opacity:.75;filter:none;
+}
+html[data-look="storybook"] .field[data-weather="Clear"] .look{
+ box-shadow:inset 0 0 110px #1a2e535e;
+}
+html[data-look="storybook"] .grain{opacity:.26}
