@@ -1,3 +1,4 @@
+import {paintWardenChest,paintWardenShoulder,paintWardenVambrace} from './glassfen-warden-armor.mjs';
 import {add,clamp,color,cross,lerp,scale,shade,sub,unit} from './glassfen-world.mjs';
 
 // Mara: dry-brushed steel, waxed oxblood linen, dark leather and weathered brass.
@@ -179,19 +180,13 @@ export function paintMara(m,origin,yaw,options){
   panel([[f*.038,.420+y0,.119],[f*.098,.418+y0,.111],[f*.105,.256+y0,.095+flutter],inner],c.red,null,7);
   beam(inner,edge,.003,.003,c.trim,4);
  }
- for(let i=0;i<3;i++){
+ if(!fen)for(let i=0;i<3;i++){
   const y=.402+i*.045+y0;
   panel([[-.124,y+.038,.096],[0,y+.031,.137],[.124,y+.038,.097],[.101,y,.106],[0,y-.007,.136],[-.103,y,.114]],i%2?c.iron:c.seam,c.dark,options.storybook?8:2);
  }
  const chestY=.684+y0;
  if(fen){
-  panel([[-.155,chestY-.037,.082],[-.103,chestY+.023,.098],[-.021,chestY+.026,.151],
-   [.064,chestY+.014,.119],[.143,chestY-.030,.090],[.120,chestY-.118,.098],[.041,chestY-.146,.142],
-   [-.069,chestY-.133,.122],[-.139,chestY-.107,.091]],c.steel,c.edge,8);
-  for(const s of [-1,1])for(let i=0;i<3;i++){
-   const x=s*(.075+.013*i),y=chestY-.053-.026*i,z=.136-.014*i;
-   sphere([x,y,z],[.008,.015,.006],c.goldEdge,8);
-  }
+  paintWardenChest(m,P,y0);
  }else panel([[-.146,chestY-.041,.085],[-.088,chestY+.028,.098],[0,chestY+.010,.154],[.085,chestY+.028,.096],[.147,chestY-.040,.084],
   [.119,chestY-.124,.079],[0,chestY-.161,.146],[-.120,chestY-.123,.079]],c.steel,c.edge,8);
  if(!options.storybook)panel([[-.11,chestY-.049,.108],[0,chestY-.008,.157],[.107,chestY-.047,.111],[0,chestY-.074,.170]],c.iron);
@@ -241,22 +236,14 @@ export function paintMara(m,origin,yaw,options){
  }
  // Engraved central crown stamp.
  const crestZ=options.storybook?.189:.171,crestY=.594+y0; const sig=[[-.041,crestY+.029,crestZ],[-.025,crestY-.014,crestZ],[.023,crestY-.014,crestZ],[.038,crestY+.029,crestZ],[.012,crestY+.013,crestZ],[0,crestY+.038,crestZ],[-.014,crestY+.013,crestZ],[-.041,crestY+.029,crestZ]];
- if(fen){
-  // Riveted three-reed badge rather than Mara’s royal crown.
-  for(const stem of [-1,0,1]){
-   const A=[-.020+stem*.014,crestY-.021,crestZ+.012],B=[-.019+stem*.019,crestY+.012,crestZ+.015];
-   const T=[-.012+stem*.026,crestY+.039-Math.abs(stem)*.008,crestZ+.009];
-   beam(A,B,.0021,.0017,c.goldEdge,8);beam(B,T,.0019,.00065,c.goldEdge,8);
-  }
-  beam([-.048,crestY-.005,crestZ+.016],[.012,crestY-.005,crestZ+.016],.0025,.002,c.gold,8);
- }else for(let i=1;i<sig.length;i++)beam(sig[i-1],sig[i],.0031,.0031,c.goldEdge,4);
+ if(!fen)for(let i=1;i<sig.length;i++)beam(sig[i-1],sig[i],.0031,.0031,c.goldEdge,4);
  band(.439+y0,.148,options.storybook?.145:.118,.028,c.brown);
  const buckleZ=options.storybook?.179:.130;
  panel([[-.031,.433+y0,buckleZ],[.032,.432+y0,buckleZ-.001],[.032,.478+y0,buckleZ+.001],[-.033,.477+y0,buckleZ+.001]],c.gold,c.goldEdge);
  beam([-.017,.460+y0,buckleZ+.009],[.015,.460+y0,buckleZ+.009],.004,.004,c.brown,4);
  sphere([-.147,.407,.038],[.035,.10,.060],c.brown,3);
  sphere([.135,.391,-.031],[.043,.08,.037],c.brown,6);
- strap([-.121,.695,options.storybook?.147:.126],[.111,.461,options.storybook?.191:.141],.010,c.brown);
+ if(!fen)strap([-.121,.695,options.storybook?.147:.126],[.111,.461,options.storybook?.191:.141],.010,c.brown);
  // The face is one continuous surface. Features follow its curvature
  // instead of being attached as separate spherical forms.
  tailoring([[.705+y0,.048,.045,-.012],[.737+y0,.041,.039,.006],[.769+y0,.038,.036,.014],[.790+y0,.037,.035,.016]],options.paintedFace?color(fen?'89583f':'a86542'):shade(c.pale,.82),9,17);
@@ -399,14 +386,16 @@ export function paintMara(m,origin,yaw,options){
   beam([sx*.139,.659+y0,0],elbow,.064,.043,c.dark);
   beam(elbow,hand,.047,.034,c.brown);
   sphere(hand,[.035,.061,.041],c.black,options.storybook?9:8);
-  for(let j=0;j<3;j++){
+  if(fen)paintWardenShoulder(m,P,sx,y0,face);
+  else for(let j=0;j<3;j++){
    const h=.680-j*.028+y0,x=(.164+j*.010)*sx;
    const plate=options.storybook?[[x-.067,h+.002,.075],[x-.047,h+.018,.081],[x+.030,h+.018,.077],
     [x+.066,h+.002,.071],[x+.057,h-.026,.103],[x+.026,h-.038,.110],[x-.040,h-.037,.109],[x-.063,h-.024,.098]]:
     [[x-.066,h+.018,.070],[x+.061,h+.010,.064],[x+.054,h-.034,.099],[x-.052,h-.032,.103]];
    panel(plate,j?lerp(c.iron,c.steel,options.storybook?.29:0):c.steel,c.edge,8);
   }
-  const w=[hand[0],hand[1]+.060,hand[2]+.021];sphere(w,[.038,.086,.036],c.iron,5);
+  if(fen)paintWardenVambrace(m,P,elbow,hand,sx);
+  else {const w=[hand[0],hand[1]+.060,hand[2]+.021];sphere(w,[.038,.086,.036],c.iron,5);}
   if(side<0){
    const H=hand[1]+.12,Z=hand[2]+.069, X=hand[0]-.028;
    if(fen){
