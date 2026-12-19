@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#081821">
+<title>Glassfen · V2 and V3 · The Fallow Crown</title>
+<meta name="description" content="Compare five matching views from the two Glassfen builds. Drag across the flooded shrine, inspect the company and play either version.">
+<link rel="icon" href="/shrine/art/crown.svg">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/shrine/vendor/cinzel.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/shrine/vendor/source.woff2">
+<link rel="stylesheet" href="folio.css">
+<script type="module" src="compare.mjs"></script>
+</head>
+<body>
+<header>
+ <div class="brand"><img width="46" height="46" src="/shrine/art/crown.svg" alt=""><div>The Fallow Crown</div></div>
+ <nav aria-label="Play Glassfen">
+  <a href="/v2/glassfen/?journey=1">Play V2</a>
+  <a class="hot" href="/v3/glassfen/">Play V3</a>
+ </nav>
+</header>
+<main>
+ <div class="head">
+  <h1>Glassfen <span>V2 <i>✦</i> V3</span></h1>
+  <div class="modes" role="group" aria-label="Compare editions">
+   <button type="button" data-mode="v2" aria-pressed="false">V2</button>
+   <button type="button" data-mode="split" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 1v22M9 5H2v14h7m6 0h7V5h-7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Split</button>
+   <button type="button" data-mode="v3" aria-pressed="false">V3</button>
+  </div>
+ </div>
+ <div class="layout">
+  <figure>
+   <div id="frame" data-mode="split" aria-busy="true">
+    <div id="panes">
+     <img id="old" src="v2-crossing.webp" alt="V2 Glassfen. A flooded shrine under a gold sky." width="1920" height="1248" fetchpriority="high" draggable="false">
+     <img id="new" src="v3-crossing.webp" alt="V3 Glassfen. A crowned arch rises above a brighter river." width="1920" height="1248" fetchpriority="high" draggable="false">
+    </div>
+    <div id="left" class="tag">V2</div><div id="right" class="tag">V3</div>
+    <div id="rule" aria-hidden="true"><span><svg viewBox="0 0 32 32"><path d="M12 10l-6 6 6 6m8-12 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+    <input type="range" min="0" max="100" step="1" value="50" aria-label="Amount of V2 shown" aria-describedby="hint">
+    <button id="enlarge" type="button" aria-label="Enlarge comparison" title="Enlarge comparison"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <div id="wait" role="status" hidden>Loading both views…</div>
+    <div id="error" hidden><p>These views couldn’t load together.</p><button type="button">Retry</button></div>
+   </div>
+   <figcaption>
+    <span id="hint">Drag the line to compare.</span>
+    <span class="originals">Full size <a id="raw2" href="v2-crossing.webp">V2</a> <a id="raw3" href="v3-crossing.webp">V3</a></span>
+   </figcaption>
+  </figure>
+  <aside>
+   <nav id="views" aria-label="Camera views">
+    <a href="#crossing" aria-current="true"><span>I</span>Crossing</a>
+    <a href="#apse"><span>II</span>Mosaic</a>
+    <a href="#route"><span>III</span>Route</a>
+    <a href="#party"><span>IV</span>Heroes</a>
+    <a href="#warden"><span>V</span>Warden</a>
+   </nav>
+   <div id="note" aria-live="polite" aria-atomic="true">
+    <h2>The flooded shrine</h2>
+    <p>Look below the waterfalls. In V3, pale currents spread around the bridge and reeds break up the open water.</p>
+   </div>
+  </aside>
+ </div>
+ <noscript><p>For the interactive split view, enable JavaScript. You can also open the two full-size images above.</p></noscript>
+ <section class="about" aria-label="About the builds">
+  <p><b>V2 · Campaign</b>Play all five acts. Glassfen uses your campaign party and picks up a saved battle if you have one.</p>
+  <p><b>V3 · Standalone</b>Play Glassfen with the starting party, revised artwork and battle controls. Your campaign save stays separate.</p>
+ </section>
+ <footer>The same opening turn, camera and animation time in both builds. Captured at 1920 × 1248 with the interface hidden.</footer>
+</main>
+</body>
+</html>
