@@ -7,10 +7,11 @@ import {phoneBar} from '../../v2/phone-command.mjs';
 import {actionPoints,currentAP,turns} from '../../v2/campaign-hud.mjs';
 import {enamel,compass,illumination,arabesque} from './hud-icons.mjs';
 import {apseSummit} from './apse.mjs';
+import {faces as portraits} from './plates.mjs';
 
 const shortcuts={move:'M',strike:'X',arts:'C',bag:'V',guard:'G'};
 const faces={mara:'mara.webp',ivo:'ally-archer.jpg',sela:'ally-mage.jpg',mire:'diary/glassfen-mire.webp',extra:'diary/glassfen-extra.webp',thorn:'diary/glassfen-thorn.webp'};
-const portrait=id=>'<span class="g3-face" data-unit="'+id+'" style="background-image:url(../shrine/art/'+faces[id]+')"></span>';
+const portrait=id=>'<span class="g3-face" data-unit="'+id+'" style="background-image:url('+(portraits?.[id]||'../shrine/art/'+faces[id])+')"></span>';
 const hp=u=>'style="--hp:'+Math.max(0,100*u.hp/u.max)+'%"';
 const tip=label=>'title="'+label+'" aria-label="'+label+'"';
 

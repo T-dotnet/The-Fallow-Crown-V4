@@ -5,7 +5,7 @@ import {phoneCommands} from './phone-command.mjs';
 import {iconEdition,campaign,journey,board,chapter,mapId,rules,cell,bells,options,danger,hint,objective,targets,glassfen,focusHeight,titleOfBattle} from './edition.mjs';
 import {icon} from '../shrine/icons.mjs';
 import {afterOrder,describe,forecast,terrain,orderState,waterLevel} from './tactics.mjs';
-const field=journey||iconEdition?await import('./campaign-hud.mjs'):null;
+import * as field from './campaign-hud.mjs';
 const route=journey?field.destinations(mapId):null;
 const $=q=>document.querySelector(q);
 const portrait=id=>'../shrine/art/'+(id==='mara'?'mara.webp':'ally-'+({ivo:'archer',sela:'mage'}[id]||id)+'.jpg');
