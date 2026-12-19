@@ -1,12 +1,13 @@
 // The two high races return water to the river. The valve sheds pressure
 // across the fifth row, exposing the low walk. A separate, smaller outfall
 // opens to either side of the central bridge once the controls are free.
-import {PI,TAU,cos,sin,zero,shift,STONE,METAL,WOOD,GLAZE,GLOW,ink,gold,gilt,brass} from '../shrine/forge.mjs';
-import {strut,lantern,ray,star,arch,stamp} from '../shrine/road-craft.mjs';
+import {PI,TAU,cos,sin,zero,shift,rng,STONE,METAL,WOOD,GLAZE,GLOW,ink,gold,gilt,brass} from '../shrine/forge.mjs';
+import {strut,lantern,ray,star,arch,stamp,tassels} from '../shrine/road-craft.mjs';
 import {both,band,plaque} from '../shrine/winter-trim.mjs';
 import {icon} from '../shrine/foreshore-bridge-stone.mjs';
 import {pour} from '../shrine/winter-stream.mjs';
 import {pier,archway} from './land-craft.mjs';
+import {rosette} from './land-guilds.mjs';
 
 // Use the same parabolic water ribbons and stippled crest as the northern
 // weir. The whole ribbon scales about its lip, including the foam at its foot.
@@ -96,6 +97,7 @@ function arcade(ctx){
 
 function pressure(ctx,s,id){
  const {r,k,landmark,make,mechanism,board,updates}=ctx;
+ const worn=rng(3571+s*251);
  // Leave enough straight pipe between the upper elbow and the spout
  // for the four collars, even on the shallower first survey.
  const h=Math.max(3.1,board.cell('G1').y+1.245);
@@ -120,11 +122,36 @@ function pressure(ctx,s,id){
    strut(m,lamp,[0,h,z],.018,brass);lantern(m,lamp,1.148);
   }
  };
- for(const n of both)landmark('Side vaults · '+id,[s*7.439,0,-.476+2.621*n],1.371,3.496,h+.22,m=>{
+ // A second gauge is set into the end of the pressure house, keeping
+ // the water marks visible when the near colonnade cuts away.
+ function gauge(m,z){
+  const p=[0,.571,z];
+  m.box(shift(p,0,(h-.649)*.5),[.872,h-.649,.082],k.lacquer,GLAZE);
+  rosette(m,shift(p,0,h-1.331,.053),.338,k.leaf);
+  for(let i=0;i<11;i++){
+   const y=.169+i*(h-1.963)/11;
+   m.box(shift(p,0,y,.053),[i%3?.146:.369,.034,.026],i%3?brass:gilt,METAL);
+  }
+  for(const a of both){
+   const q=shift(p,a*.465);
+   strut(m,q,shift(q,0,h-.552),.046,gold);
+   tassels(m,worn,shift(q,0,h-.591,.106),worn(.737,1.461),['286052','4c8162','86a044','749348'],7);
+  }
+ }
+ for(const n of both)landmark('Side vaults · '+id,[s*7.439,0,-.476+2.621*n],1.395,3.833,h+.22,m=>{
   bay(m,-.874,true);bay(m,.874,true);
+  if(n>0)gauge(m,1.768);
  });
  const plant=landmark('Pressure house · '+id,[s*7.439,0,-.476],2.19,1.751,h+.311,m=>{
   bay(m,0,false);
+  gauge(m,.897);
+  // Seven stripes on the float correspond to the paddle spokes. The
+  // float travels up the guide rods as its pipe loses pressure.
+  for(const a of both){
+   strut(m,[a*.372,.539,0],[a*.372,h-.35,0],.043,gold);
+   strut(m,[0,.539,a*.369],[0,h-.35,a*.369],.04,brass);
+  }
+  for(const y of [.571,h-.519])m.rod([0,y,0],[0,y+.112,0],.483,.451,k.lacquer,GLAZE,12);
   const bend=[[-.49,h-.143],[-.829,h-.331],[-1.071,h-1.021],[-1.071,1.222],[-1.138,.973],[-1.415,.869]];
   m.tube(bend.map(([x,y])=>[s*x,y,0]),.158,brass,METAL,11);
   for(const y of [1.226,1.19+(h-2.38)*.33,1.19+(h-2.38)*.67,h-1.106])band(m,[-s*1.071,y,0],.194,.094,gold,11);
@@ -133,6 +160,18 @@ function pressure(ctx,s,id){
    m.tube([[s*.319,h-.316,n*1.714],[-s*.431,h-.258,n*1.457],[-s*.929,h-.486,n*.403],
     [-s*1.061,h-.984,0]],.071,gold,METAL,8);
   }
+ });
+ const bob=make('Float · '+id,zero,m=>{
+  const rows=m.lathe(zero,[[0,.137],[.171,.319],[.236,.341],[.568,.343],[.631,.316],[.816,.14]],
+   j=>j===2?'a44b24':j===0||j===4?brass:gilt,METAL,14);
+  for(let i=0;i<14;i+=2){
+   strut(m,rows[1][i],rows[4][i],.022,gold);
+   strut(m,rows[2][i+1],rows[3][i+1],.035,'8ad9c6',GLOW,4);
+  }
+ },plant);
+ mechanism(id,(a,t)=>{
+  bob.position.y=.764+(h-2.343)*a+.032*cos(t*1.981+s);
+  bob.rotation.y=a*TAU/7;
  });
  const jet=make('Spillway · '+id,[-s*1.474,.857,0],m=>{
   for(let i=0;i<10;i++){

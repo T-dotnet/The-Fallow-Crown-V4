@@ -1,10 +1,99 @@
 // The dry dock is higher than the old landing. The two slewing cranes
 // share a receiving platform, with a separate berth for each cargo.
-import {PI,zero,shift,sin,cos,mix,smooth,METAL,WOOD,GLAZE,CLOTH,BROCADE,
+import {PI,zero,shift,sin,cos,mix,smooth,rng,lerp,METAL,WOOD,GLAZE,CLOTH,BROCADE,
  gold,gilt,ivory,brass} from '../shrine/forge.mjs';
 import {strut,oak,cord,lantern,star} from '../shrine/road-craft.mjs';
 import {both,band,plaque} from '../shrine/winter-trim.mjs';
 import {pier,wheel} from './land-craft.mjs';
+import {cask} from './land-estuary.mjs';
+
+// The storm took one of the customs cutters. Its red sail, brass eyes
+// and shallow draught survive in the broken ribs east of the dry dock.
+function wreck({landmark}){
+ const r=rng(73992);
+ landmark('The stranded cutter',[7.918,0,-.531],3.179,5.62,3.829,m=>{
+  const rib=(i,j,s)=>{
+   const u=i/7,w=j/4;
+   return [.36*u+s*(.116+.756*Math.sqrt(w)*(1-u*u)),.094+.38*u*u+.889*w+s*.317*w,u*(1.976+.347*w)];
+  };
+  for(let i=-7;i<=7;i++)for(const s of both){
+   const count=s===1||Math.abs(i)>4?4:Math.ceil(r(.476,2.84));
+   m.tube(Array.from({length:count+1},(_,j)=>rib(i,j,s)),.052,r.pick(oak),WOOD,5);
+   if(i===7)continue;
+   for(let j=0;j<count;j++)
+    m.quad(rib(i,j,s),rib(i+1,j,s),rib(i+1,j+1,s),rib(i,j+1,s),j===3?'9f291d':r.pick(oak),j===3?GLAZE:WOOD);
+   if(count===4)strut(m,rib(i,4,s),rib(i+1,4,s),.041,gold);
+   if(count<4)strut(m,rib(i,count-1,s),shift(rib(i,count,s),-.121,.085),.031,oak[2],WOOD);
+  }
+  for(const s of both){
+   strut(m,rib(7,0,s),rib(7,4,s),.058,gold);
+   m.oval(rib(6,3,s),[.109,.124,.137],gilt,METAL,7,4);
+  }
+  const mast=[.608,3.562,-.31],foot=[-.06,.093,-.41];
+  m.rod(foot,mast,.084,.048,oak[2],WOOD,7);
+  for(const s of both)cord(m,mast,rib(s*6,4,1),.017,.183);
+  const spar=shift(mast,0,-.277);
+  const a=shift(spar,-1.548,-.419),b=shift(spar,.611,.127);
+  strut(m,a,b,.054,gold,METAL,6);
+  const sail=(i,j)=>shift(lerp(a,b,i/12),j*.162,-j*(1.513-.623*i/12),.313*sin(PI*j)+j*.311+.053*sin(i*2*j));
+  for(let i=0;i<12;i++){
+   const n=[6,7,7,6,5,3,3,2,4,6,7,7][i];
+   for(let j=0;j<n;j++)m.quad(sail(i,j/7),sail(i+1,j/7),sail(i+1,(j+1)/7),sail(i,(j+1)/7),
+    j===1||i===1||i===10?gold:i%2?'98261a':'711f1c',CLOTH);
+   if(i!==11)m.tri(sail(i,n/7),sail(i+1,n/7),sail(i+.471,(n+r(.38,1.67))/7),'912319',CLOTH);
+  }
+  cord(m,a,rib(6,3,-1),.012,.362);
+ });
+}
+
+function stocks({landmark,k}){
+ const r=rng(32871);
+ landmark('Pitch shed',[-7.627,0,-1.374],2.982,4.873,3.348,m=>{
+  pier(m,r,k,zero,2.594,4.144,.428);
+  for(let i=0;i<13;i++)m.box([0,.492,i*.298-1.8],[2.719,.139,.283],r.pick(oak),WOOD);
+  for(const s of both){
+   for(const z of [-1.716,.577]){
+    const x=s*1.184;
+    strut(m,[x,.55,z],[x,2.446,z],.082,oak[0],WOOD,6);
+    strut(m,[x,.967,z],[x-s*.624,2.297,z],.049,oak[2],WOOD,5);
+   }
+   for(let j=0;j<12;j++){
+    const x=(j-5.5)*.231;
+    m.quad([x-.114,2.39,-.583+s*1.43],[x+.114,2.39,-.583+s*1.43],
+     [x+.114,2.964,-.583],[x-.114,2.964,-.583],j%3===0?'224f56':k.lacquer,GLAZE);
+   }
+   strut(m,[-1.408,2.39,-.583+s*1.43],[1.408,2.39,-.583+s*1.43],.052,gold);
+  }
+  strut(m,[-1.417,2.967,-.583],[1.417,2.967,-.583],.055,gilt);
+  for(let i=0;i<4;i++)for(let j=0;j<=i;j++){
+   const p=[(j-i*.5)*.316,1.51-i*.269,-1.631];
+   const q=shift(p,0,0,1.791+r(-.121,.153));
+   m.rod(p,q,.15,.144,r.pick(oak),WOOD,8);
+   m.rod(q,shift(q,0,0,.018),.116,.111,'c69356',WOOD,7);
+  }
+  for(let i=-1;i<2;i++)cask(m,r,[i*.624,.561,r(.772,1.421)],r(.224,.293),i===0);
+  lantern(m,[-.911,1.819,.539],.892,true,k.lacquer);
+  // An anchor waiting for a new stock. The chain alternates edge-on
+  // and face-on links between two tarred piles on the low breakwater.
+  const ring=[.336,2.137,.911];
+  strut(m,shift(ring,0,.265),ring,.019,brass);
+  m.ring(ring,.085,.126,gilt,METAL,15,'xy');
+  strut(m,ring,shift(ring,0,-.747),.049,brass);
+  for(const s of both){
+   const point=shift(ring,s*.35,-.481);
+   m.tube([shift(ring,0,-.747),shift(ring,.239*s,-.66),point],.039,brass,METAL,5);
+   m.tri(shift(point,s*.038,.112),shift(point,-.124*s,-.046),shift(point,.052*s,-.089),gilt,METAL);
+  }
+  for(const x of [-1.19,1.19]){
+   m.rod([x,-.174,2.058],[x,1.072,2.058],.107,.088,oak[0],WOOD,8);
+   m.rod([x,.974,2.058],[x,1.012,2.058],.104,.105,gold,METAL,8);
+  }
+  for(let i=0;i<21;i++){
+   const p=[(i-10)*.111,.938-.211*sin(PI*i/20),2.058];
+   m.ring(p,.044,.068,i%2?gold:brass,METAL,8,i%2?'xy':'xz');
+  }
+ });
+}
 
 function ship(ctx,deck){
  const {r,landmark,make,updates}=ctx;
@@ -174,6 +263,8 @@ function crane(ctx,s,ship,deck,loads){
 }
 
 export function shipyard(ctx){
+ wreck(ctx);
+ stocks(ctx);
  const deck=ctx.board.cell('E1').y+.093;
  const hull=ship(ctx,deck),loads=ctx.board.goals.map((id,i)=>cargo(ctx,i));
  crane(ctx,-1,hull,deck,loads.slice(0,2));

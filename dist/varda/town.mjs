@@ -9,6 +9,8 @@ import {chain,seal} from './town-plates.mjs';
 import {vestry} from './town-vestry.mjs';
 import {workshop} from './workshop-ui.mjs';
 import {inlay} from './town-inlay.mjs';
+import {plaza,arcadeVault} from './town-arcade.mjs';
+import {viewSettings} from '../v2/preferences.mjs';
 
 const names={town:'Candle Arcade',market:'Gilt &amp; Glass',tavern:'The Rain Barrel',contracts:'Tavern contracts',jobs:'Royal Vestry',workshop:'The Gilt Hide'};
 const lines={town:'Varda · Act III',market:'Buy &amp; sell',tavern:'Recruit companions',contracts:'Optional missions',jobs:'Jobs &amp; gear',workshop:'Craft equipment'};
@@ -20,8 +22,8 @@ const press=(act,id,label,style='cut',attrs='')=>'<button class="'+style+'" data
 const go=(href,label,style='cut',attrs='')=>'<a href="'+esc(href)+'" class="'+style+'" '+attrs+'>'+label+'</a>';
 
 export function mount(root,ctx){
- root.style.setProperty('--market-view','url("'+campaignArt('feast')+'")');
  const {screen,link,chapters,wins,pending}=ctx;
+ const outside=screen==='town'||screen==='market';
  const back={town:'atlas',market:'town',tavern:'town',jobs:'town',workshop:'town',contracts:'tavern'}[screen];
  const title=names[screen],portrait=['tavern','jobs','workshop'].includes(screen);
  const contractList=chapters.filter(c=>c.contract);
@@ -64,9 +66,16 @@ export function mount(root,ctx){
   '<p class="reader" id="mn-controls">Drag to turn. Pinch or scroll to zoom. Use the arrows to turn or adjust height, plus and minus to zoom, and Home to reset.</p>'+
   '<div class="view-tools">'+tools+'</div>'+press('expand','',glyph('focus'),'expand cut','aria-label="Enlarge preview" aria-pressed="false"')+
   '<div class="mn-inset"></div><figcaption></figcaption></figure>';
- root.innerHTML='<div class="arcade '+screen+'">'+metal+top+
-  '<div class="mn-main">'+(portrait?stage:'')+'<div class="mn-sheet"></div></div>'+
+ root.innerHTML='<div class="arcade '+screen+'">'+metal+(outside?plaza(campaignArt('feast')):'')+top+
+  '<div class="mn-main">'+(screen==='town'?arcadeVault():'')+(portrait?stage:'')+'<div class="mn-sheet"></div></div>'+
   '<p role="status" class="mn-note"></p><dialog aria-labelledby="mn-prompt"></dialog></div>';
+ if(outside){
+  const field=$('.mn-field'),image=field.querySelector('img');
+  const fallback=()=>field.parentElement.classList.add('unavailable');
+  if(image.complete&&!image.naturalWidth)fallback();
+  else image.addEventListener('error',fallback,{once:true});
+  if(!ctx.capture&&!viewSettings(ctx.edition).reduce)field.classList.add('lit');
+ }
  document.title=$('.mn-head h1').textContent+' · The Fallow Crown';
  const sheet=$('.mn-sheet'),dialog=$('dialog'),figure=$('figure');
  const setup={press,go,link,commit,open,dialog,start:location.hash.slice(1)};

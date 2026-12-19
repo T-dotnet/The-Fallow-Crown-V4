@@ -1,10 +1,45 @@
-import {PI,TAU,arc,shift,zero,sin,cos,lerp,tint,smooth,METAL,GLAZE,WOOD,LEAF,CLOTH,GLOW,ivory,gold,
+import {PI,TAU,arc,shift,zero,sin,cos,lerp,tint,smooth,rng,METAL,GLAZE,WOOD,LEAF,CLOTH,GLOW,ivory,gold,
  gilt,brass,ink} from '../shrine/forge.mjs';
-import {strut,star,stamp,ray,lantern,pennon,oak,crag} from '../shrine/road-craft.mjs';
+import {strut,star,stamp,ray,lantern,pennon,oak,crag,tassels} from '../shrine/road-craft.mjs';
 import {both,marine,ridge,cupola,rime,aperture,jade,russet} from '../shrine/winter-trim.mjs';
 import {crossKey} from '../shrine/foreshore-bridge-stone.mjs';
 import {pier,gate,shrine,silk,lamp} from './land-craft.mjs';
 import {skiff} from './land-water.mjs';
+import {spruce,tooth,cypress} from '../shrine/winter-wilds.mjs';
+import {rosette,waterWindows} from './land-guilds.mjs';
+import {tree} from './land-estuary.mjs';
+
+// The canal freezes last under the nursery. Pines and exposed roots crowd
+// the two feeder streams, but leave the two orange trees in the light.
+function nursery({landmark,base:m}){
+ const r=rng(19485);
+ for(const s of both){
+  landmark('Winter pines',[s*7.891,0,-3.011],3.263,4.43,4.991,t=>{
+   for(const [dx,z,h,w] of [[.339,-1.018,3.336,.912],[-.561,-.253,1.554,.718],[.46,.841,1.049,.789]]){
+    const p=[dx*s,0,z];
+    tooth(t,r,p,w,h*.687);
+    spruce(t,r,shift(p,0,h*.639),h*.827,h*.193);
+   }
+   for(const [x,z,h] of [[-.371,-1.217,3.519],[.973,.096,2.319],[.073,.213,3.138],[-.402,.836,1.962]]){
+    const p=[x*s,.317,z];
+    crag(t,r,p,1.107,.933,.57,r.pick(rime));
+    spruce(t,r,p,h,h*.194);
+   }
+   for(let i=0;i<8;i++){
+    const a=i*PI/4,p=arc(zero,a,1.097,.121);
+    tooth(t,r,p,r(.186,.398),r(.494,1.335));
+   }
+  });
+  for(let j=0;j<5;j++){
+   const p=[s*(6.321+j*.393),.264+.108*cos(3*j),1.265+j*.207];
+   crag(m,r,p,.813,.873,.58,r.pick(rime));
+   for(let n=0;n<3;n++){
+    const tip=arc(p,n*2.43,.248,r(.096,.328));
+    m.rod(arc(p,n*2.43,.17,-.163),tip,r(.078,.136),0,n===1?'599cb4':'a5e1ed',GLAZE,5,false);
+   }
+  }
+ }
+}
 
 function orangeTree(m,r,p,k=1){
  stamp(m,p,0,k,t=>{
@@ -151,6 +186,7 @@ function sunWheel(ctx,id,side){
 }
 export function glass(ctx){
  const {k,r,board,make,landmark,mechanism,base:m}=ctx;
+ nursery(ctx);
  const gateId=board.goal;
  gate(ctx,gateId,[.477,0,-6.041],{w:1.61,h:1.489,ice:true});
  for(const s of both){
@@ -158,6 +194,8 @@ export function glass(ctx){
   landmark('Orchard',[s*7.312,0,.191],1.186,1.496,2.695,t=>{
    pier(t,r,k,zero,1.179,1.49,.794);
    orangeTree(t,r,[0,.794,0],1.289);
+   rosette(t,[0,.432,.719],.219,k.lacquer);
+   for(const sign of both)strut(t,[sign*.415,.058,.713],[sign*.415,.697,.713],.051,gold,METAL,6);
   });
   const id=board.goals[s<0?0:1],p=shift(board.point(id),s*.233,0,-.236);
   sunWheel(ctx,id,s);
@@ -191,6 +229,35 @@ export function glass(ctx){
   const x=r(-7.4,7.4),z=r(2.301,5.55);
   if(Math.abs(x)<4.237)continue;
   crag(m,r,[x,r(.213,.458),z],r(.422,1.134),r(.316,.763),.541,r.pick(rime));
+ }
+}
+
+// The two lay chapels share a physic garden. A walled bed of feverfew
+// and the convent fruit tree run down to the ferry approach.
+function physicGarden({landmark,k}){
+ const r=rng(99224);
+ const flowers=['e2a950','ffdf81','f5e9c8','e6832e','e8d895'];
+ for(const s of both){
+  const p=s<0?[-6.788,0,-4.875]:[6.506,0,-6.055];
+  landmark(s<0?'The sisters’ apricot':'Cypress close',p,4.482,3.791,4.883,m=>{
+   pier(m,r,k,zero,2.942,2.026,.727);
+   m.box([0,.773,0],[2.576,.151,1.887],k.stone[2]);
+   m.box([0,.852,0],[2.413,.054,1.734],'5b3c2c');
+   if(s<0)tree(m,r,[0,.825,0],1.006,true);
+   else for(let i=-1;i<=1;i++)cypress(m,r,[i*.78,.841,i*.286],i===0?3.852:i<0?2.707:3.145);
+   for(let i=-4;i<=4;i++){
+    const q=[i*.317,.872,.961];
+    m.box(q,[.307,.137,.167],i%2?ivory:k.lacquer,GLAZE);
+    tassels(m,r,q,r(.316,.687),i%2?flowers:['437047','659145','557338'],4);
+    const root=shift(q,0,-.026,-.278);
+    for(let j=0;j<7;j++){
+     const tip=arc(root,j*2.4,.14,r(.114,.26));
+     m.tri(root,shift(tip,-.061,-.078),tip,j%2?'4b7844':'748e38',LEAF);
+     if(j%3)star(m,tip,.067,r.pick(flowers),6,'xy',CLOTH);
+    }
+   }
+   waterWindows(m,[0,.15,.981],4,2.217,.429,k.lacquer);
+  });
  }
 }
 
@@ -242,6 +309,12 @@ function ward(ctx,id,p,side){
   pier(m,r,k,zero,w,1.685,plinth);
   const pos=(x,y,z=0)=>[x,plinth+y,z];
   m.box(pos(0,.862),[w-.131,1.718,1.401],r.pick(k.stone));
+  for(const hand of both)stamp(m,pos(hand*(w-.127)*.5,0),hand*PI*.5,1,t=>{
+   waterWindows(t,[0,.274,0],2,1.202,.989,colour);
+   m.box(pos(hand*(w-.074)*.5,.14),[.078,.119,1.451],colour,GLAZE);
+   rosette(t,[0,1.432,.039],.181,colour);
+   for(const sign of both)strut(t,[sign*.643,.033,.024],[sign*.643,1.703,.024],.036,brass);
+  });
   m.box(pos(0,.143,.697),[w-.112,.21,.056],k.lacquer,GLAZE);
   m.box(pos(0,1.736),[w+.024,.071,1.514],gold,METAL);
   if(centre){
@@ -314,6 +387,7 @@ function ward(ctx,id,p,side){
 }
 export function hospice(ctx){
  const {board,r,k,base:m,mechanism,landmark}=ctx;
+ physicGarden(ctx);
  ward(ctx,board.goals[0],[-8.218,0,-1.427],-1);
  ward(ctx,board.goals[1],[0,0,-5.956],0);
  ward(ctx,board.goals[2],[7.808,0,-3.064],1);

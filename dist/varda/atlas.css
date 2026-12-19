@@ -1,4 +1,5 @@
 /* Varda uses the same painted stage and navigation as the river road. */
+#world :is([data-varda-roads],[data-varda-stars]){position:absolute;display:none;pointer-events:none;user-select:none;overflow:hidden}
 #vm-menu{
  inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
  margin:auto;transform:none;width:min(94vw,456px);height:fit-content;max-height:calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));

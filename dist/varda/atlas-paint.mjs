@@ -1,4 +1,5 @@
 import {paintClouds,revealed} from './fog.mjs';
+import {districtGold,roadGold,nightGold} from './atlas-ink.mjs';
 
 const W=1672,H=941;
 const sites={
@@ -38,29 +39,70 @@ const sluices=[[303,188,44],[335,194,59],[708,590,38],[805,590,48],[890,590,40],
 // Radial light on an engraved route and a single travelling fleck. Sample
 // once per street so the lights move at a steady speed along each bend.
 function trace([from,to,points]){
- const path=new Path2D(),samples=[];
+ let path='M'+points[0].join(' ');
+ const samples=[];
  for(let i=1;i<points.length;i++){
   const a=points[i-1],b=points[i],c=points[i+1]||b;
   const end=c===b?b:[(b[0]+c[0])/2,(b[1]+c[1])/2];
   const start=samples.at(-1)||a;
+  path+='Q'+b.join(' ')+' '+end.join(' ');
   const n=Math.ceil((Math.hypot(start[0]-b[0],start[1]-b[1])+Math.hypot(end[0]-b[0],end[1]-b[1]))/3);
   for(let j=0;j<=n;j++){
    const t=j/n,z=1-t;
    const pair=[0,1].map(k=>z*z*start[k]+2*t*z*b[k]+t*t*end[k]);
-   if(!samples.length)path.moveTo(...pair);else path.lineTo(...pair);
    samples.push(pair);
   }
  }
  return {from,to,path,samples};
 }
-function illumination(canvas,visible){
+export function mappedRoads(visible){
+ return streets.filter(([a,b])=>visible.includes(a)&&visible.includes(b)).map(trace);
+}
+function goldLayer(world,key,art){
+ const sheet=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ sheet.setAttribute('viewBox','0 0 '+W+' '+H);
+ sheet.setAttribute('aria-hidden','true');
+ sheet.setAttribute('focusable','false');
+ sheet.setAttribute('data-varda-'+key,'');
+ sheet.innerHTML=art;
+ world.append(sheet);
+ return sheet;
+}
+function sky(world,mask){
+ // Read a small alpha survey once. An ornament needs a clear margin on
+ // all sides, so none can straddle a gold cut when a district opens.
+ const stamp=document.createElement('canvas');
+ stamp.width=Math.ceil(W/8);stamp.height=Math.ceil(H/8);
+ const g=stamp.getContext('2d');
+ g.drawImage(mask,0,0,W/8,H/8);
+ const {data}=g.getImageData(0,0,stamp.width,stamp.height);
+ const stars=nightGold((x,y)=>{
+  const center=Math.floor(x/8)+Math.floor(y/8)*stamp.width;
+  for(let r=-2;r<=2;r++)for(let c=-2;c<=2;c++)if(data[4*(center+c+r*stamp.width)+3]!==255)return false;
+  return true;
+ });
+ return stars&&goldLayer(world,'stars',stars);
+}
+function illustration(world,visible,trails){
+ const sheet=goldLayer(world,'roads',districtGold(visible)+trails.map(roadGold).join(''));
+ const roads=Array.from(sheet.querySelectorAll('[data-road]'));
+ function place(x,y,width,height,selected,cleared){
+  Object.assign(sheet.style,{display:'block',width:width+'px',height:height+'px',left:x+'px',top:y+'px'});
+  for(const [index,{from,to}] of trails.entries()){
+   const on=selected===from||selected===to;
+   const opacity=on?'1':cleared.includes(to)?'.76':'.45';
+   if(roads[index].getAttribute('opacity')!==opacity)roads[index].setAttribute('opacity',opacity);
+  }
+ }
+ return {place,hide:()=>sheet.style.display='none'};
+}
+function illumination(canvas,visible,trails){
  const g=canvas.getContext('2d'),sample=document.createElement('canvas');
  sample.width=sample.height=100;
  const brush=sample.getContext('2d'),sun=brush.createRadialGradient(50,50,0,50,50,50);
  sun.addColorStop(0,'#fff9bd');sun.addColorStop(.24,'#ffd856af');
  sun.addColorStop(.58,'#ff93163c');sun.addColorStop(1,'#ff8a0000');
  brush.fillStyle=sun;brush.fillRect(0,0,100,100);
- const trails=streets.filter(([a,b])=>visible.includes(a)&&visible.includes(b)).map(trace);
  function glow(x,y,r,a){
   g.globalAlpha=a;g.drawImage(sample,x-r,y-r,2*r,2*r);
  }
@@ -74,7 +116,7 @@ function illumination(canvas,visible){
   }
   g.closePath();g.fill();
  }
- function draw(time,selected,cleared,still){
+ function draw(time,selected,still){
   g.clearRect(0,0,W,H);
   for(const [x,y,r] of lamps){
    const flicker=.67+.15*Math.sin(x+time*3.68)+.12*Math.cos(y+time*5.3);
@@ -89,13 +131,8 @@ function illumination(canvas,visible){
     g.beginPath();g.moveTo(left,top);g.lineTo(left+Math.cos(i),top+7);g.stroke();
    }
   }
-  for(const {from,to,path,samples} of trails){
-   const on=selected===from||selected===to,won=cleared.includes(to);
-   const pigment=on?1:won?.77:.43;
-   for(const [size,colour,amount] of [[6,'#441d0a',.58],[4,'#ffc142',.79],[1.8,'#fff7af',.93]]){
-    g.strokeStyle=colour;g.lineWidth=size;g.globalAlpha=amount*pigment;g.stroke(path);
-   }
-   if(still||!on)continue;
+  if(!still)for(const {from,to,samples} of trails){
+   if(selected!==from&&selected!==to)continue;
    const u=(time*.22+.32)%1;
    const [x,y]=samples[Math.floor((samples.length-1)*u)];
    star(x,y,8+2*Math.sin(time*4.1),Math.min(1,u*8,(1-u)*8));
@@ -118,10 +155,13 @@ function illumination(canvas,visible){
 // glowing road across hidden terrain. Zoom only changes canvas placement.
 export function vardaPainting(world,ctx){
  const visible=revealed(ctx);
+ const trails=mappedRoads(visible);
+ const ink=illustration(world,visible,trails);
  const lights=layer(world,'lights'),clouds=layer(world,'clouds');
- const art=illumination(lights,visible);
+ const art=illumination(lights,visible,trails);
  paintClouds(clouds,visible);
- let selected='',cleared=[],scale=0,still=false,shown=false;
+ const stars=sky(world,clouds);
+ let selected='',scale=0,still=false,shown=false;
  let lift=null,discovered='',request=0,stamp=0;
  function resetLift(){
   if(!lift)return;
@@ -146,7 +186,7 @@ export function vardaPainting(world,ctx){
   if(!shown||still||!world.isConnected)return;
   if(now-stamp>39||!stamp){
    stamp=now;
-   art.draw(now/1000,selected,cleared,false);
+   art.draw(now/1000,selected,false);
    if(lift)part(now);
   }
   request=requestAnimationFrame(tick);
@@ -156,7 +196,9 @@ export function vardaPainting(world,ctx){
   const freeze=!!(snapshot.reduce||snapshot.capture);
   const dirty=!shown||selected!==snapshot.selected||still!==freeze||scale!==scaleNext;
   if(scale!==scaleNext){scale=scaleNext;art.resize(scale)}
-  selected=snapshot.selected;cleared=snapshot.cleared||[];still=freeze;
+  selected=snapshot.selected;still=freeze;
+  ink.place(x,y,width,height,selected,snapshot.cleared||[]);
+  if(stars)Object.assign(stars.style,{display:'block',width:width+'px',height:height+'px',left:x+'px',top:y+'px'});
   const reveal=snapshot.reveal;
   if(still)resetLift();
   else if(reveal&&reveal!==discovered&&visible.includes(reveal)&&reveal!=='town'){
@@ -173,12 +215,13 @@ export function vardaPainting(world,ctx){
    if(canvas)Object.assign(canvas.style,{display:'block',width:width+'px',height:height+'px',transform:'translate3d('+x+'px,'+y+'px,0)'});
   }
   shown=true;
-  if(dirty)art.draw(still?3.75:performance.now()/1000,selected,cleared,still);
+  if(dirty)art.draw(still?3.75:performance.now()/1000,selected,still);
   if(!request&&!still)request=requestAnimationFrame(tick);
  }
  function hide(){
   shown=false;cancelAnimationFrame(request);request=0;
-  resetLift();lights.style.display=clouds.style.display='none';
+  resetLift();ink.hide();lights.style.display=clouds.style.display='none';
+  if(stars)stars.style.display='none';
  }
  return {coords,place,hide};
 }
