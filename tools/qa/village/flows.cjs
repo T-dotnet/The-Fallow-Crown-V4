@@ -28,8 +28,8 @@ const host=(process.env.QA_BASE||'http://127.0.0.1:3000')+'/crown.html',pref='fa
  await tap('back',null,'title');await tap('new',null,'intro');await shot('intro');
  await tap('next');await tap('next');assert.match(await targeter('next').innerText(),/Begin battle/i);
  await p.keyboard.press('Escape');await ready('map');assert.equal(await p.locator('[data-act=site]').count(),2);
- await tap('north');await tap('focus');await tap('relief');assert(await p.locator('body.no-map').count());await tap('relief');assert(await p.locator('body.illuminated').count());
- log('PASS 320x568 title, settings and intro. Speed round-trip, unrelated settings unchanged, fallback map toggle and fresh fog.');
+ await tap('north');await tap('focus');assert.equal(await p.locator('.map-zoom button').count(),2);assert(await p.locator('body.illuminated').count());
+ log('PASS 320x568 title, settings and intro. Speed round-trip, unrelated settings unchanged, focus and overview and fresh fog.');
  await tap('go','town','town');await tap('site','tavern','tavern');assert(!await p.locator('#notice').isVisible());
  await tap('hire','archer');await tap('candidate','guard');await tap('hire','guard');
  let s=await save();assert.deepEqual(s.profile.party,['archer','guard']);assert.equal(s.profile.silver,22);

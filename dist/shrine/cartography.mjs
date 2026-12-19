@@ -457,8 +457,11 @@ export function illuminations(parent,theme=river){
   const flags=lit*128+(selected+1)*4+2*Number(still)+Number(capture);
   // Fixed backing resolution while dragging or zooming. No texture
   // reallocations on pinch, and no work while browsing another panel.
-  const next=scale||min(1,max(.55,innerWidth*(window.devicePixelRatio||1)/width));
-  if(next!==scale){
+  const high=options.quality==='high',ratio=window.devicePixelRatio||1;
+  const next=high?min(1.65,max(1,Math.ceil(innerWidth*ratio*1.6/width*4)/4)):min(1,max(.55,innerWidth*ratio/width));
+  const resized=next!==scale;
+  if(resized){
+   stage=-1;bank=null;opening=null;clouds=null;
    scale=next;plate.width=Math.round(width*scale);plate.height=Math.round(height*scale);
    g.setTransform(plate.width/width,0,0,plate.height/height,0,0);
    g.lineCap='round';g.lineJoin='round';
@@ -466,7 +469,7 @@ export function illuminations(parent,theme=river){
   visit(options.reveal);
   plate.style.width=w+'px';plate.style.height=h+'px';plate.style.transform='translate3d('+x+'px,'+y+'px,0)';
   if(!enabled)plate.style.display='block';
-  if(!enabled||flags!==lastFlags)draw(capture?3.752:time);
+  if(resized||!enabled||flags!==lastFlags)draw(capture?3.752:time);
   lastFlags=flags;enabled=true;
   if(still||capture)pause();else run();
  }

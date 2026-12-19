@@ -42,7 +42,7 @@ let candidate='archer',subject=0,edit='buy',line=0,noticeTimer=0,sequence=0,worl
 function readPrefs(){
  try{const p=JSON.parse(localStorage.getItem(prefKey));return p&&typeof p==='object'&&!Array.isArray(p)?p:{}}catch{return {}}
 }
-import {qualityMode} from './resolution.mjs';
+import {qualityMode,densityChanges} from './resolution.mjs';
 const prefs=readPrefs();
 prefs.quality=qualityMode(prefs.quality);
 prefs.reduce??=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -133,7 +133,7 @@ const navHead=(label,small,dest='map')=>'<header class="world-head">'+
  '<nav>'+money(book.profile.silver)+button('jobs','Jobs','jobs','','compact').replace('<button','<button aria-label="Jobs and gear"')+iconButton('saves','equip','Save game')+iconButton('settings','options','Settings')+'</nav></header>';
 const mapButton=(id,cls,name,chip)=>'<button type="button" data-anchor="'+id+'" data-act="site" data-val="'+id+'" class="site '+cls+'" aria-label="'+name.replace(/<[^>]*>/g,' ')+'">'+
  '<i>'+chip+'</i><span>'+name+'</span></button>';
-const zoom=()=>'<div class="map-zoom">'+(north?'':iconButton('relief',relief?'jobs':'armor',relief?'Painted map':'3D map'))+iconButton('closer','in','Zoom in')+iconButton('farther','out','Zoom out')+iconButton('north','reset',relief?'Recenter':'Map overview')+(!relief?iconButton('focus','targets','Center on '+space(selected)):'')+'</div>';
+const zoom=()=>'<div class="map-zoom">'+(relief?iconButton('relief','jobs','Painted map'):'')+iconButton('north','reset',relief?'Recenter':'Map overview')+(!relief?iconButton('focus','targets','Center on '+space(selected)):'')+'</div>';
 function atlas(){
  const c=chapter(selected),id=c.id,i=chapters.indexOf(c),won=seen(id),active=pending(id);
  const preview=north&&!seen('bell');
@@ -530,12 +530,16 @@ render();
 function paintedAtlas(){
  const image=document.createElement('img');image.alt='';image.id='painted';image.draggable=false;
  $('#world').append(image);
- let fx,coords,ready,active;
+ let fx,coords,ready,active,detail,loading;
  const scenes=new Map();
  function edition(winter){
   if(active===winter)return;
   fx?.hide();stop();fingers.clear();lastWidth=0;
   active=winter;
+  if(!loading)loading=import('./atlas-detail.mjs').then(({engraving})=>{
+   detail=engraving(image);update();
+  }).catch(()=>{});
+  detail?.hide();
   image.src=art(winter?'winter-atlas.webp':'atlas.webp');
   ready=image.decode().catch(()=>{});
   if(!scenes.has(winter))scenes.set(winter,illuminations($('#world'),winter?northernAtlas:undefined));
@@ -558,7 +562,8 @@ function paintedAtlas(){
   left=Math.max(-limitX,Math.min(limitX,left));top=Math.max(-limitY,Math.min(limitY,top));
   const x=(w-width)/2+left,y=a+(room-height)/2+top;
   Object.assign(image.style,{width:width+'px',height:height+'px',left:x+'px',top:y+'px'});
-  fx.place(x,y,width,height,{selected,reveal,cleared:book.profile.cleared,reduce:prefs.reduce,capture:q.has('capture')});
+  detail?.place({x,y,w:width,h:height,top:a,bottom:b,mode:prefs.quality});
+  fx.place(x,y,width,height,{selected,reveal,cleared:book.profile.cleared,reduce:prefs.reduce,capture:q.has('capture'),quality:prefs.quality});
   const rail=$('.map-zoom')?.getBoundingClientRect();
   const crew=$('.map-links')?.getBoundingClientRect();
   const nodes=[...root.querySelectorAll('.atlas .site')];
@@ -645,5 +650,6 @@ function paintedAtlas(){
   if(!document.body.classList.contains('illuminated'))return;
   if(framed===null)update(true);else focus(framed,true);
  });
- return {edition,update,magnify,focus,hide(){stop();fx?.hide()},get ready(){return ready}};
+ densityChanges(()=>update(true));
+ return {edition,update,magnify,focus,hide(){stop();fx?.hide();detail?.hide()},get ready(){return ready}};
 }

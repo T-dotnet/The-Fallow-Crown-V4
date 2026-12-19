@@ -36,7 +36,7 @@ const target='/tmp/hub-mir/' + (process.argv[2]||'latest');fs.mkdirSync(target,{
  log('PASS All four saved slots available without scrolling at the five widths.');
  await go('intro');await shot('intro');
  await go('story');await tap('set','4');await shot('story');await go('settings');await tap('pref','fast');await tap('pref','quality');await tap('pref','quality');await shot('settings');
- await go('map');await tap('relief');await shot('fallback');
+ await go('map');await tap('north');await shot('overview');
  assert.deepEqual(errors,[]);log('PASS No uncaught exceptions.');
  }catch(e){await p.screenshot({path:target+'/fail.jpg'});throw e}finally{await b.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});
