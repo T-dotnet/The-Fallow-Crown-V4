@@ -15,26 +15,47 @@ const directions=[[1,0],[0,-1],[-1,0],[0,1]];
 // A broken run of steeply inclined beds with undercut shoulders. Brush
 // strokes follow the actual inclined faces far down into the blue shade.
 function fault(m,r,P,k,h,depth,shelf){
- const rows=[],d=r(-.14,.11),n=5;
+ const rows=[],snowline=[],d=r(-.14,.11),n=5;
  for(let j=0;j<=n;j++){
   const x=j===0?-.51:j===n?.51:(j/n-.5)+r(-.069,.068);
   const a=r(.031,.28),b=r(.41,.84),z=r(.06,.68)*depth;
-  rows.push([P(x,-.073,.45),P(x,-.093,.486+z*.54),P(x+d*a,-.09-a*h,.49+z),
-   P(x+d*b,-b*h-.08,.5+depth*r(.1,.85)),P(x+d,-h-.21,.47+depth*r(.05,1))]);
+  const row=[P(x,-.073,.45),P(x,-.093,.486+z*.54),P(x+d*a,-.09-a*h,.49+z),
+   P(x+d*b,-b*h-.08,.5+depth*r(.1,.85)),P(x+d,-h-.21,.47+depth*r(.05,1))];
+  if(shelf){
+   // Roll the snow forward over a blue ice lens. The inner seam bites
+   // into the slab's bevel, below every walkable face and its inlay.
+   const rim=.518+z*.893,fall=.039+.104*a;
+   row[0]=P(x,-.024,.483);
+   row[1]=P(x,-fall,rim);
+   row[2]=P(x+d*a,-Math.max(.191,.09+a*h),.49+z);
+   const lip=P(x,-fall-.041-.14*a,rim-.018);
+   snowline.push({lip,tip:P(x+d*.138,-.135-h*(.153+.63*a),rim+.061),fold:P(x,-fall-.032,rim+.022)});
+  }
+  rows.push(row);
  }
  for(let i=0;i<n;i++){
   const A=rows[i],B=rows[i+1],c=r.pick(k.edges);
   for(let j=0;j<4;j++){
-   const upper=j===0&&shelf?shelf:tint(c,[1.36,1.12,.91,.72][j]);
-   m.tri(A[j],B[j],B[j+1],upper);
-   m.tri(A[j],B[j+1],A[j+1],tint(upper,r(.73,1.13)));
+   const glaze=shelf&&j===1;
+   const u=glaze?snowline[i].lip:A[j],v=glaze?snowline[i+1].lip:B[j];
+   const upper=j===0&&shelf?shelf:glaze?blend(c,'62b4d5',.64):tint(c,[1.36,1.12,.91,.72][j]);
+   if(glaze)m.quad(A[1],B[1],v,u,i%2?'b7d8e9':'def0eb',GLAZE);
+   m.tri(u,v,B[j+1],upper);
+   m.tri(u,B[j+1],A[j+1],tint(upper,r(.73,1.13)));
    if((j===1||j===2)&&r()<.72){
-    const edge=lerp(A[j],B[j],r(.041,.15));
+    const edge=lerp(u,v,r(.041,.15));
     const offset=q=>shift(q,0,.007);
-    m.tri(offset(A[j]),offset(edge),offset(lerp(A[j+1],B[j+1],.13)),r()<.29?gold:tint(c,1.49),GLAZE);
+    m.tri(offset(u),offset(edge),offset(lerp(A[j+1],B[j+1],.13)),r()<.29?gold:tint(c,1.49),GLAZE);
    }
   }
-  if(i%2&&depth>.19){
+  if(shelf&&i%2&&(depth>.19||h>.69)){
+   // Broken, unequal pendants share a submerged root with the shelf.
+   const {tip,fold,lip}=snowline[i],left=lerp(A[1],rows[i-1][1],.234),right=lerp(A[1],B[1],.361);
+   m.tri(left,fold,tip,'e6f7ef',GLAZE);
+   m.tri(fold,right,tip,'81bbd2',GLAZE);
+   m.tri(right,lip,tip,'4676a4',GLAZE);
+   m.tri(lip,left,tip,'6c98af',GLAZE);
+  }else if(i%2&&depth>.19){
    const b=lerp(A[1],A[2],.087);
    m.rod(b,lerp(A[2],A[3],.48),.016,0,k.lining,GLAZE,3,false);
   }
@@ -59,7 +80,12 @@ function stairway(m,r,P,k,h,a){
   const y=-j*h/n,z=.497+(j-.48)*.526/n,w=.533/n;
   const c=r.pick(treads);
   m.box(P(0,y-.103,z),[.898,.204,w],c,STONE,a);
-  m.box(P(0,y-.018,z+w*.51),[.897,.032,.011],j%3===0?gold:k.lining,GLAZE,a);
+  // The tread edge is two visible folds, with a worn bevel over a
+  // recessed riser. Omit the former hidden back and sides of the strip.
+  const lip=(x,drop,reach)=>P(x,y-drop,z+w*.5+reach);
+  const L=lip(-.448,.016,.012),R=lip(.448,.016,.012);
+  m.quad(lip(-.448,.002,-.012),lip(.448,.002,-.012),R,L,j%3===0?gold:k.lining,GLAZE);
+  m.quad(L,R,lip(.448,.043,.003),lip(-.448,.043,.003),tint(c,.72),STONE);
   for(const s of both)m.box(P(s*.445,y-.07,z),[.096,.224,w],r.pick(k.edges),STONE,a);
  }
  for(const s of both)strut(m,P(.443*s,.021,.5),P(.443*s,.021-h,1.023),.013,gilt,METAL,4);

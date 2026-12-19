@@ -4,6 +4,7 @@ import * as T from './vendor/three.module.min.js';
 import {Forge,PI,TAU,sin,cos,mix,clamp,add,sub,mul,lerp,shift,unit,cross,zero,rng,
   METAL,CLOTH,GLAZE,WOOD,SKIN,ENEMY,gold,gilt,brass,ivory} from './forge.mjs';
 
+import {boot,shoulder as pauldron,loft} from './patrol-armour.mjs';
 import {LEATHER,ENAMEL,BROCADE,STEEL} from './materials.mjs';
 
 const ink='0e1e21',black='132826',jade='255248',sage='719383',mist='a1b99a',
@@ -15,9 +16,18 @@ const ribbon=(m,n,p,c,tag=CLOTH)=>{
   m.join(left,right,c,tag,false);
 };
 function gem(m,p,r,c=scarlet){
-  m.oval(p,[r,r*1.17,r*.48],gold,METAL,9,4);
-  m.oval(shift(p,0,0,r*.39),[r*.69,r*.82,r*.36],c,c===brass?METAL:ENAMEL,7,5);
-  m.oval(shift(p,-r*.23,r*.3,r*.72),[r*.12,r*.12,r*.044],cream,SKIN,5,3);
+  // Cut a cabochon into its own bezel. Only the exposed face catches
+  // the light, leaving enough geometry for the eyes and cheekbones.
+  const stone=(k,z)=>Array.from({length:r<.01?6:10},(_,i)=>{
+    const t=TAU*i/(r<.01?6:10);
+    return shift(p,r*k*sin(t),r*1.17*k*cos(t),r*z);
+  });
+  const rim=stone(1,.17),edge=stone(.76,.39),top=stone(.39,.65);
+  m.join(stone(.83,-.46),rim,brass,METAL);
+  m.join(rim,edge,gold,METAL);
+  m.join(edge,top,c,c===brass?METAL:ENAMEL);
+  m.fan(top,c,c===brass?METAL:ENAMEL,shift(p,0,0,r*.74));
+  if(r>=.01)m.tri(shift(p,-r*.34,r*.12,r*.69),shift(p,-r*.25,r*.43,r*.68),shift(p,-r*.08,r*.28,r*.72),cream,SKIN);
 }
 function band(m,y,h,x,z,c,tag=METAL,tilt=0){
   m.lathe(zero,[[y,x,z],[y+h,x,z]],c,tag,14,0,.32,
@@ -35,7 +45,10 @@ function vane(m,from,to,axis,width,curve,colors,trim=gold,n=10){
     const a=i/n,b=(i+1)/n;
     const cut=i>0&&i<n-1&&(i+(d===1?1:0))%3===0;
     const edge=cut?d*.66:d;
-    m.quad(p(a,0),p(a,edge),p(b,d),p(b,0),colors[d<0?0:1],CLOTH);
+    const colour=colors[d<0?0:1];
+    if(!i)m.tri(from,p(b,d),p(b,0),colour,CLOTH);
+    else if(i===n-1)m.tri(p(a,0),p(a,edge),to,colour,CLOTH);
+    else m.quad(p(a,0),p(a,edge),p(b,d),p(b,0),colour,CLOTH);
     if(cut)m.tri(p(a,0),p(a+.006,edge),p(b-.04,d*.8),colors[2]||trim,METAL);
   }
   metal(m,row(n,t=>p(t,0)),row(n,t=>width*(.073-.063*t)),trim,4);
@@ -105,60 +118,73 @@ function portrait(paint){
     uniforms:{...paint.uniforms,enemyMap:{value:map}},side:T.DoubleSide});
 }
 function face(m){
-  const profile=[[0,.019,.022,.061],[.009,.035,.041,.046],[.027,.052,.059,.03],
-    [.047,.063,.071,.016],[.074,.07,.08,.008],[.093,.079,.087,.003],
-    [.115,.079,.09,0],[.138,.08,.098,-.004],[.177,.08,.091,-.006],
-    [.208,.073,.079,-.016],[.242,.026,.032,-.023]];
+  // Portrait coordinates stay in millimetres. Rings are concentrated at
+  // the eyelids, lips and bridge, with only four facets inside each side
+  // of the hood. The UVs still sample the same painted features.
+  const profile=[[0,.02,.028,.054],[.008,.034,.049,.04],[.018,.046,.058,.032],
+    [.03,.058,.065,.023],[.05,.066,.073,.016],[.072,.072,.08,.009],
+    [.095,.079,.087,.004],[.115,.079,.09,0],[.138,.08,.098,-.004],
+    [.177,.08,.091,-.006],[.208,.073,.079,-.016],[.242,.026,.032,-.023]];
   const p=(t,y)=>{
     let i=0;while(i<profile.length-2&&profile[i+1][0]<y)i++;
     const a=profile[i],b=profile[i+1],f=clamp((y-a[0])/(b[0]-a[0]));
     const d=j=>mix(a[j],b[j],f),x=d(1)*sin(t);
     const bulge=(x0,y0,w,h)=>Math.exp(-(((Math.abs(x)-x0)/w)**2+((y-y0)/h)**2));
-    const fit=.028*bulge(0,.078,.012,.011)+.016*bulge(0,.093,.01,.025)
-      +.008*bulge(.012,.074,.006,.008)-.009*bulge(.036,.115,.021,.014)
-      +.006*bulge(.035,.132,.029,.008)+.009*bulge(.05,.091,.022,.017)
-      +.008*bulge(0,.047,.021,.006)+.006*bulge(0,.039,.014,.005);
-    return [x,y,d(3)+d(2)*cos(t)+fit*clamp(cos(t))];
+    const nose=.018*bulge(0,.079,.012,.011)+.015*bulge(0,.099,.012,.028)
+      +.01*bulge(.011,.074,.008,.006)-.004*bulge(.008,.07,.006,.003);
+    const socket=-.011*bulge(.034,.116,.023,.015)+.006*bulge(.032,.114,.014,.008)
+      +.004*bulge(.035,.123,.017,.003)+.005*bulge(.039,.132,.029,.009);
+    const cheek=.009*bulge(.049,.092,.024,.019)-.004*bulge(.044,.058,.015,.013);
+    const mouth=.006*bulge(.006,.048,.018,.004)+.005*bulge(0,.041,.015,.004)
+      -.002*bulge(0,.045,.018,.002)-.003*bulge(0,.033,.012,.005);
+    const facing=clamp(cos(t));
+    return [x,y+.018*(1-facing)**2*clamp(1-y/.055),d(3)+d(2)*cos(t)+(nose+socket+cheek+mouth)*facing];
   };
-  const grid=row(32,h=>row(32,u=>{
-    const t=(u-.5)*TAU,y=h*.242,q=p(t,y);
-    const n=unit(cross(sub(p(t+.018,y),p(t-.018,y)),sub(p(t,y+.001),p(t,y-.001))));
+  const levels=[0,.007,.013,.021,.029,.034,.038,.041,.045,.049,.053,.062,.068,.071,.074,
+    .078,.082,.087,.094,.101,.107,.111,.115,.119,.123,.128,.134,.143,.157,.181,.21,.242];
+  const grid=levels.map(y=>Array.from({length:33},(_,i)=>{
+    const u=(i-16)/12;
+    const t=PI*.5*u*(1+.23*(u*u-1));
+    const angle=Math.abs(u)>1?(i-16-Math.sign(u)*8)*PI/8:t;
+    const q=p(angle,y);
+    const n=unit(cross(sub(p(angle+.02,y),p(angle-.02,y)),sub(p(angle,y+.001),p(angle,y-.001))));
     return {q,n,uv:[.5+q[0]/.256,y/.256]};
   }));
-  for(let j=0;j<32;j++)for(let i=0;i<32;i++){
+  for(let j=0;j<levels.length-1;j++)for(let i=0;i<32;i++){
     const a=[grid[j][i],grid[j][i+1],grid[j+1][i+1],grid[j+1][i]];
-    m.quad(...a.map(v=>v.q),'b66c45',i>=8&&i<24?ENEMY:SKIN,a.map(v=>v.n),a.map(v=>v.uv));
+    m.quad(...a.map(v=>v.q),'b66c45',i>=4&&i<28?ENEMY:SKIN,a.map(v=>v.n),a.map(v=>v.uv));
   }
-  m.fan(grid[0].map(v=>v.q),'9b523a',SKIN);
+  m.fan(grid[0].slice(0,-1).map(v=>v.q),'9b523a',SKIN,[0,.006,.036]);
 }
-function hood(m){
+function hood(m,neck){
   face(m);
-  m.oval([0,.103,-.026],[.099,.129,.094],'24191b',GLAZE,17,9,.76);
+  m.oval([0,.103,-.026],[.099,.129,.094],'24191b',GLAZE,14,7,.82);
   // Folded, open oval. Its rim drops below the jaw and tapers into a long
   // hood behind the occiput. A narrow, upturned visor leaves the eyes clear.
   const rings=[
-    [.096,.119,.101,.063],[.108,.133,.105,.07],[.119,.139,.108,.056],
-    [.131,.154,.107,.002],[.135,.153,.104,-.055],[.121,.139,.095,-.117],
-    [.093,.128,.088,-.165],[.029,.073,.092,-.198],[.004,.003,.138,-.232]
+    [.095,.117,.101,.061],[.105,.13,.103,.071],[.113,.137,.106,.059],
+    [.127,.151,.107,.012],[.13,.153,.104,-.047],[.114,.14,.097,-.114],
+    [.082,.113,.093,-.158],[.035,.063,.103,-.19],[.004,.003,.128,-.216]
   ];
   const section=(j,t)=>{
     const [x,y,h,z]=rings[j],k=clamp(1-j/5);
-    const fold=.004*sin(7*t+j*.21);
+    const fold=(.002+.004*sin(j*PI/8))*sin(7*t+j*.32);
     return [(x+fold)*sin(t),h+(y+fold)*cos(t),z+.056*k*Math.max(0,cos(t))+.009*sin(t*4+.2*j)];
   };
   const rows=rings.map((_,j)=>row(28,t=>section(j,t*TAU)));
-  for(let i=1;i<rows.length;i++){
-    const c=[ink,brass,sage,jade,'346559','24493f','15372f',ink][i-1];
-    m.join(rows[i-1],rows[i],c,i===2?METAL:i===1||i>6?CLOTH:BROCADE,false);
-  }
+  m.join(rows[0],rows[1],ink,CLOTH,false);
+  m.join(rows[1],rows[2],brass,METAL,false);
+  loft(m,rows.slice(2),i=>[sage,jade,'346559','24493f','15372f',ink][i],BROCADE);
   metal(m,rows[1],.004,gold);
+  // A dark turned hem joins the gold seam to the velvet lining.
+  m.join(rows[0],rows[0].map(p=>shift(p,0,0,-.029)),black,CLOTH,false);
   for(const s of [-1,1]){
     const f=(x,y,z)=>[x*s,y,z];
     // Narrow, rolled seams turn across the crown behind the plumes.
     for(let i=0;i<2;i++){
       const path=Array.from({length:6},(_,k)=>{
         const t=s*(.22+i*.81+.055*k);
-        return shift(section(k+2,t),s*.001,.001,-.002);
+        return shift(section(k+2,t),s*.003,.003,-.002);
       });
       m.tube(path,[.001,.003,.003,.002,.0016,.0004],i?'477a68':'608977',CLOTH,5);
     }
@@ -191,8 +217,9 @@ function hood(m){
   }
   m.panel([[0,.138,.139],[-.029,.185,.127],[0,.232,.124],[.029,.185,.127]],gold,METAL,.012,brass);
   m.panel([[0,.157,.144],[-.022,.186,.134],[0,.217,.132],[.022,.186,.134]],jade,ENAMEL,.005);
-  gem(m,[0,.186,.14],.014);
+  gem(m,[0,.186,.136],.014);
   // A forked crest sweeps back from a small enamel pin on the bow side.
+  neck.userData.crestStart=m.tags.length;
   for(const [x,y,z,w,c,light,bend] of [
     [.065,.298,-.318,.038,jade,sage,.011],[.118,.39,-.296,.057,red,scarlet,.039],
     [.171,.374,-.209,.033,'cd2e14','ff5722',.037],[.213,.311,-.185,.033,ivory,cream,.041],
@@ -274,13 +301,13 @@ function quiver(m){
   m.fan(form(.99,.058),ink,WOOD);
   for(let j=0;j<8;j++){
     const t=j*PI*.25;
-    metal(m,row(8,u=>q(.16+.62*u,.051*sin(t+u*.36),.061*cos(t+u*.36))),.002,brass,4);
+    metal(m,row(4,u=>q(.16+.62*u,.051*sin(t+u*.36),.061*cos(t+u*.36))),.002,brass,4);
   }
   for(let i=0;i<7;i++){
     const a=TAU*i/7,b=i===6?.006:.041,x=sin(a)*b,z=cos(a)*b;
     const end=1.39+.083*cos(i*3.1)+.038*sin(i*.69);
     const shaft=u=>q(mix(.94,end,u),x*(1+.51*u),z*(1+.51*u));
-    m.rod(shaft(0),shaft(1),.005,.0046,ivory,WOOD,6);
+    m.rod(shaft(0),shaft(1),.005,.0046,ivory,WOOD,6,false);
     for(const s of [-1,1]){
       const q=(u,v)=>shift(shaft(u),s*v*.014,s*v*.008,.005*v);
       m.quad(q(.46,0),q(.58,1),q(.964,1),q(.91,0),i%3===0?cream:i%3===1?red:scarlet,CLOTH);
@@ -290,35 +317,25 @@ function quiver(m){
   }
 }
 function shoulder(m,s){
-  const guard=s>0;
-  m.lathe(zero,[[-.223,.048,.048],[-.177,.059,.059],[-.131,.058,.065],[-.084,.07,.07],[.01,.066,.073],[.047,.042,.044]],
-    j=>[ink,'345947',sage,'436851',jade][j],BROCADE,12,0,.53,(v,a)=>shift(v,0,sin(3*a)*.009));
-  for(let i=0;i<3;i++)band(m,-.191+i*.014,.014,.063,.065,[ivory,red,ivory][i],CLOTH,-.009);
-  const x=s*.019;
-  for(let j=0;j<(guard?3:2);j++){
-    const r=(guard?.079:.072)-j*.003;
-    const h=-.115+j*.043+(guard?0:.043);
-    m.lathe([x,h,0],[[0,r,r+.012],[.007,r+.003,r+.014],[.014,r,r+.01],[.048,r-.004,r+.009],[.062,r-.018,r-.003]],
-      i=>[gold,brass,j===1?jade:ink,'34594d'][i],j===1?ENAMEL:STEEL,14,0,.54,(v,a)=>shift(v,0,-s*.029*sin(a)));
-  }
-  m.lathe([x,0,0],[[-.019,.083,.086],[-.011,.086,.091],[.023,.081,.083],[.046,.067,.067],[.067,.035,.04]],
-    i=>[gold,black,jade,'4b705d'][i],ENAMEL,14,0,.26,(v,a)=>shift(v,0,-s*.021*sin(a)));
+  pauldron(m,s,true);
+  const guard=s>0,x=s*.016;
   for(let j=-2;j<=2;j++){
     const a=PI*.5*s+j*.44,n=[sin(a),0,cos(a)];
     const p=(r,h)=>shift(mul(n,r),x,h,0);
-    const length=.072-j*j*.006+(guard?.029:0);
-    vane(m,p(.085,.012),p(.087,-length),[cos(a),0,-sin(a)],.019,mul(n,.012),
+    const length=.114-j*j*.008+(guard?.036:0);
+    vane(m,p(.072,.012),p(.092,-length),[cos(a),0,-sin(a)],.022,mul(n,.022),
       j%2?[sage,mist]:[ivory,cream],gold,6);
   }
-  gem(m,[x+.032*s,.012,.081],.012);
 }
 function bracer(m,s){
   m.oval(zero,[.049,.049,.048],black,STEEL,10,5);
-  m.lathe(zero,[[-.201,.035,.036],[-.153,.038,.038],[-.063,.051,.053],[-.021,.053,.054]],ivory,CLOTH,12);
-  for(let j=0;j<8;j++){
-    const x=.037+j*.00266;
-    band(m,-.193+j*.019,.0175,x,x+.003,[ivory,'c99654',cream,'c8ac72'][j%4],CLOTH,.015*cos(j*.76));
-  }
+  // One overlapping linen binding follows the taper of the forearm.
+  const wraps=Array.from({length:10},(_,i)=>{
+    const r=.036+.017*sin(i*.163);
+    return [-.202+.02*i,r,r+.003];
+  });
+  m.lathe(zero,wraps,i=>[ivory,'c99654',cream,'c8ac72'][i%4],CLOTH,12,0,.83,
+    (q,t,i)=>shift(q,0,.007*cos(i*.63)*sin(t)),false);
   for(const y of [-.187,-.168,-.057]){
     const x=.042+(y+.187)*.136;
     band(m,y,.011,x,x+.002,y===-.168?gold:hide,y===-.168?METAL:LEATHER);
@@ -328,7 +345,7 @@ function bracer(m,s){
     return [sin(a)*r,-.161+t*.135-.014*Math.abs(u),cos(a)*r];
   };
   ribbon(m,11,(t,u)=>p((u+1)*.5,t*2-1),ink,STEEL);
-  for(const sign of [-1,1])metal(m,row(8,t=>p(t,sign)),.003,gold);
+  for(const sign of [-1,1])metal(m,[p(0,sign),p(1,sign)],.003,gold);
   vane(m,p(.081,0),p(.97,0),[.92,0,-.39*s],.021,[s*.004,0,.009],[sage,cream],gold,7);
 }
 function leggings(m,shin){
@@ -338,29 +355,19 @@ function leggings(m,shin){
     band(m,-.229,.028,.06,.069,hide,LEATHER,.01);
     band(m,-.207,.004,.062,.071,gold,METAL,.01);return;
   }
-  m.lathe(zero,[[-.283,.04,.044],[-.216,.039,.045],[-.161,.043,.05],[-.059,.052,.059],[-.018,.054,.057]],ink,CLOTH,12);
-  m.oval([0,0,.037],[.059,.058,.049],jade,ENAMEL,10,5,.44);
-  for(let i=0;i<6;i++)band(m,-.264+i*.016,.014,.043+i*.0009,.049+i*.0009,
-    [ivory,'bb945e',cream,ivory,'c3a36a',cream][i],CLOTH,.009*cos(i));
+  m.lathe(zero,[[-.283,.04,.044],[-.25,.042,.048],[-.231,.043,.048],[-.216,.042,.046],
+    [-.198,.044,.048],[-.18,.045,.05],[-.161,.047,.053],[-.12,.052,.062,0,-.005],
+    [-.077,.054,.063,0,-.005],[-.036,.049,.059],[-.009,.046,.053]],
+    i=>[ink,ivory,'bb945e',cream,ivory,'c3a36a'][i]||ink,CLOTH,12,0,.86,
+    (q,t,i)=>shift(q,0,i>0&&i<6?.007*sin(t):0),false);
+  m.oval([0,0,.037],[.058,.058,.049],jade,ENAMEL,12,5,.87);
   for(let i=0;i<2;i++)band(m,-.162+.079*i,.018,.051+.006*i,.057+.01*i,hide,LEATHER,i?.008:-.009);
   const point=(t,u)=>[(.047+.015*t)*sin(u*1.21),-.202+.204*t+.023*Math.abs(u),(.059+.029*t)*cos(u*1.21)];
-  for(let i=0;i<8;i++)ribbon(m,7,(t,u)=>point(t,(i+.5+u*.5)*.25-1),i<4?ink:black,STEEL);
-  for(const s of [-1,1])metal(m,row(9,t=>point(t,s)),.003,brass);
-  metal(m,row(8,t=>point(t,0)),.003,gold);
-  vane(m,[0,.044,.078],[0,-.081,.082],[1,0,0],.024,[0,.001,.023],[gold,gilt],brass,7);
+  loft(m,[0,.45,1].map(t=>row(10,u=>point(t,2*u-1))),(i,j)=>j<5?ink:black,STEEL);
+  for(const s of [-1,1])metal(m,[point(0,s),point(1,s)],.003,brass);
+  metal(m,[point(0,0),point(1,0)],.003,gold);
+  vane(m,[0,.042,.071],[0,-.081,.074],[1,0,0],.024,[0,.001,.019],[gold,gilt],brass,7);
   band(m,-.26,.012,.047,.054,gold);
-}
-function shoe(m,s){
-  // Separate heel and welt around a long, turned-up leather toe.
-  m.lathe([0,0,.039],[[-.073,.052,.109],[-.061,.057,.118],[-.054,.058,.118],
-    [-.042,.057,.115],[-.024,.055,.106,0,-.002],[-.003,.05,.077,0,-.019],[.026,.047,.059,0,-.036]],
-    j=>[ink,'78492b',hide,'492c24',hide,'33241d'][j],LEATHER,14,0,.37,
-    (v,a,i,j)=>shift(v,0,(j<5?.023:.007)*Math.max(0,cos(a))**5));
-  m.lathe([0,0,.102],[[-.046,.044,.058],[-.034,.046,.062],[-.028,.045,.061],[-.017,.041,.046]],
-    i=>[brass,gold,black][i],METAL,12,0,.35,(v,a)=>shift(v,0,.022*cos(a)));
-  m.tube([[-.046,-.034,.06],[-.033,-.006,.07],[0,.001,.074],[.033,-.006,.07],[.046,-.034,.06]],
-    .007,russet,LEATHER,6);
-  gem(m,[s*.035,-.007,.065],.008,brass);
 }
 function coat(m){
   m.lathe(zero,[[-.151,.168,.126],[-.048,.136,.111],[.039,.114,.092]],ink,CLOTH,18);
@@ -470,7 +477,7 @@ export function dressSentry(a,art){
   if(!a.ranger||a.root.userData.ridgeSentry)return a;
   remodel(directMesh(a.rig),coat);
   remodel(directMesh(a.torso),m=>{harness(m);quiver(m)});
-  remodel(directMesh(a.neck),hood,portrait(art.paint),.85);
+  remodel(directMesh(a.neck),m=>hood(m,a.neck),portrait(art.paint),.85);
   remodel(a.cape,cloak,gauze(art.paint));
   for(const arm of a.arms){
     remodel(directMesh(arm.shoulder),m=>shoulder(m,arm.sign));
@@ -479,7 +486,7 @@ export function dressSentry(a,art){
   for(const leg of a.legs){
     remodel(directMesh(leg.thigh),m=>leggings(m,false));
     remodel(directMesh(leg.shin),m=>leggings(m,true));
-    remodel(directMesh(leg.foot),m=>shoe(m,leg.sign));
+    remodel(directMesh(leg.foot),m=>boot(m,leg.sign,true));
   }
   remodel(a.sword,recurved);
   if(a.strings)a.sword.geometry.setDrawRange(0,a.sword.geometry.attributes.position.count-30);

@@ -2,7 +2,8 @@
 // recurves and the two steel points that flank the ibises on her sleeves.
 import {PI,TAU,zero,sin,cos,shift,lerp,rgb,group,
  METAL,CLOTH,WOOD,GLOW} from '../../shrine/forge.mjs';
-import {LEATHER,ENAMEL,STEEL,BROCADE} from '../../shrine/materials.mjs';
+import {shoulder} from '../../shrine/patrol-armour.mjs';
+import {LEATHER,ENAMEL,STEEL} from '../../shrine/materials.mjs';
 import {sides,gilt,brass,gold,copper,teal,jade,lapis,red,wine,coal,cream,
  line,wire,reflect,drop,bezel,reed,engrave,remake,direct} from './foes-craft.mjs';
 
@@ -41,11 +42,7 @@ function ibis(m){
 function flight(m,s){
  const F=reflect(s);
  const draw=s>0;
- m.lathe(zero,[[-.223,.048,.048],[-.186,.062,.059],[-.132,.058,.068],[-.062,.07,.07],[.01,.066,.073],[.047,.042,.044]],
-  i=>[lapis,'457d6a','5a8777','345e4a',teal][i],BROCADE,12,0,.57);
- for(const y of [-.189,-.163])m.rod([0,y,0],[0,y+.008,0],.064,.065,gold,METAL,10,false);
- m.lathe(F(.02,0,0),[[-.094,.078,.094],[-.082,.083,.101],[-.021,.096,.105],[.029,.089,.092],[.067,.037,.04]],
-  i=>[brass,lapis,teal,coal][i],STEEL,12,0,.46,(p,a)=>shift(p,0,-s*.021*sin(a)));
+ shoulder(m,s,true);
  for(let j=0;j<5;j++){
   const t=j/4;
   const a=F(.037+.025*t,.023-.014*t,.072-.139*t);
@@ -61,7 +58,6 @@ function flight(m,s){
    m.tri(P(0,h,.64),P(.731*d,h+.13,.34),P(0,h+.053,.62),d<0?gold:cream,METAL);
   }
  }
- drop(m,F(.061,.012,.09),.015,.026,red);
 }
 
 function bow(m){

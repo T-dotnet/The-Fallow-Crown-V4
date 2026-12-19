@@ -60,19 +60,13 @@ function livery(actor,p){
  });
 }
 
-// The captain's comb ends in a strip of cut horsehair. Leave the bronze
-// socket in place for the company crest. The sentry plumes are tied to the
-// pin above her right ear; keep the braided quills in the alder company.
+// V2 appends a bronze aureole or an ibis after the Glassfen crest.
+// The model records the first removable vertex before either is added.
+// The alder company's archers keep the original braided quills.
 function changeCrest(a,id){
- const g=direct(a.neck).geometry,{position:v,surface:s}=g.attributes;
- if(!a.ranger){
-  let count=s.count;
-  while(count&&(s.array[count-1]===CLOTH||s.array[count-1]===FUR))count--;
-  if(count>0)g.setDrawRange(0,count);
- }else if(id!=='ford'){
-  for(let i=0;i<v.count;i+=3)if(abs(v.getX(i)-.104)<.00001&&abs(v.getY(i)-.185)<.00001&&abs(v.getZ(i)-.068)<.00001){
-   g.setDrawRange(0,i);break;
-  }
+ const {crestStart}=a.neck.userData;
+ if(Number.isInteger(crestStart)&&(!a.ranger||id!=='ford')){
+  direct(a.neck).geometry.setDrawRange(0,crestStart);
  }
 }
 

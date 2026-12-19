@@ -106,8 +106,16 @@ export function iceRafts(ctx,n=55){
    const w=r(.121,.631),y=r(.044,.183);
    if(board.field.some(tile=>Math.hypot(tile.x-x,tile.z-z)<w+.89))continue;
    const ring=Array.from({length:7},(_,j)=>arc([x,y,z],a+j*TAU/7,w*r(.576,1.16),r(-.011,.023)));
-   const lip=ring.map(p=>shift(p,0,-.038)),base=ring.map(p=>shift(p,0,-.291));
-   m.fan(ring,r.pick(rime));m.join(ring,lip,'b6edf7',GLAZE);m.join(lip,base,'4ea2be',GLAZE);
+   // Leave a white crust on a bevelled, broken rim. The blue ice splays
+   // out below the waterline and the broad top slopes toward a fracture.
+   const centre=[x,y,z],hue=r.pick(rime);
+   const lip=ring.map((p,j)=>shift(p,0,-.032-.016*(j%3)));
+   const crust=ring.map((p,j)=>shift(lerp(p,centre,j===2?.267:.09),0,.017));
+   const base=ring.map(p=>shift(lerp(p,centre,-.087),0,-.291));
+   const breakAt=lerp(centre,crust[4],.34);
+   for(let j=0;j<7;j++)m.tri(crust[j],crust[(j+1)%7],breakAt,j===1||j===2?tint(hue,.871):hue);
+   m.join(crust,lip,j=>j%3?'b6edf7':'e0f2f2',GLAZE);
+   m.join(lip,base,j=>j===2?'3b7391':'4ea2be',GLAZE);
   }
  });
  // Rafts never block a sight line.

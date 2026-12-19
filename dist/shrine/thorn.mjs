@@ -3,7 +3,7 @@
 import {Forge,group,TAU,PI,sin,cos,clamp,smooth,mix,add,sub,mul,lerp,shift,zero,unit,METAL,GLAZE,gold,gilt,brass} from './forge.mjs';
 
 import {skull,gaze,jaw as muzzle} from './thorn-head.mjs';
-import {fluted} from './thorn-craft.mjs';
+import {fluted,lock} from './thorn-craft.mjs';
 import {fittings,hoof,gaiter,plume} from './thorn-coat.mjs';
 import {LEATHER,ENAMEL,BROCADE,STEEL,SCALE} from './materials.mjs';
 
@@ -105,7 +105,10 @@ function limb(art,parent,side,front){
  const thigh=group(parent),shank=group(thigh),foot=group(shank);
  const f=front?1:-1;
  meshed(art,thigh,zero,m=>{
-  solid(m,skin,[0,-.091,0],[.112,.173,.125]);
+  // The hind haunch fills the back of the plate. A leaner foreleg
+  // leaves a hollow behind the raised knee as the boar winds up.
+  m.lathe(zero,[[-.268,.051,.063],[-.213,.086,.09,0,-f*.012],
+   [-.136,.108,front?.11:.135,0,f*.019],[-.04,.113,.118],[.046,.079,.092]],skin,SCALE,8,0,.52);
   m.lathe(zero,[[-.157,.112,.117],[-.136,.122,.131],[-.015,.134,.15],[.043,.118,.136],[.086,.068,.084]],i=>[gold,blue,azure,ink][i],SCALE,10,0,.42);
   const P=(x,y,z)=>[side*x,y,z];
   plate(m,[P(.123,.041,0),P(.11,-.032,.121),P(.091,-.154,.074),P(.119,-.2,0),P(.091,-.154,-.074),P(.11,-.032,-.121)],P(.154,-.06,0),ink,gold);
@@ -118,10 +121,15 @@ function limb(art,parent,side,front){
   bead(m,Q(0,.51),.012,gilt);
  });
  meshed(art,shank,zero,m=>{
-  solid(m,skin,[0,-.092,0],[.078,.151,.078],8,5);
+  m.lathe(zero,[[-.24,.051,.057],[-.183,.068,.07],[-.11,.064,.074,0,-f*.01],
+   [-.035,.083,.089],[.04,.064,.071]],skin,SCALE,8,0,.61);
   m.lathe(zero,[[-.183,.079],[-.167,.089],[-.131,.079],[-.068,.092],[-.05,.094]],j=>[gold,ink,blue,brass][j],STEEL,9);
   solid(m,bronze,[0,-.004,.047*f],[.081,.082,.054],8,4,METAL);
   gaiter(m,side);
+  for(let i=-2;i<=2;i++){
+   const q=[.069*side,-.166,i*.025];
+   lock(m,q,shift(q,.026*side,-.068-.011*cos(i),-.022),[side,.06,.31],.017,hide,.168);
+  }
  });
  meshed(art,foot,zero,hoof);
  return {thigh,shank,foot,side,front};

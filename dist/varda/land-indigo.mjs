@@ -6,6 +6,7 @@ import {PI,TAU,zero,arc,shift,cos,sin,tint,smooth,METAL,WOOD,GLAZE,GLOW,CLOTH,FO
 import {strut,stamp,star,ray,lantern} from '../shrine/road-craft.mjs';
 import {both,band,plaque,aperture,marine,russet,ridge} from '../shrine/winter-trim.mjs';
 import {pier,archway} from './land-craft.mjs';
+import {lanternRoof,rosette,waterWindows} from './land-guilds.mjs';
 
 // One opaque draw per stream, including the painted flurries at the foot.
 // Travel time in uv.y runs from zero at the lip to one at the waterline.
@@ -165,6 +166,54 @@ function reel(m){
  plaque(m,[0,0,.204],.158,'68192c',8);
 }
 
+// Reserve a hank of undyed silk at the winding end of every loom.
+// Both the wooden core and the layers of thread have their own profile.
+function bobbin(m,p,size,hue){
+ stamp(m,p,0,size,t=>{
+  t.lathe(zero,[[0,.108],[.034,.111],[.051,.043],[.293,.043],[.306,.112],[.341,.106]],
+   j=>j===2?'6a2920':gold,WOOD,6);
+  t.lathe(zero,[[.039,.069],[.07,.104],[.127,.098],[.21,.106],[.26,.099],[.301,.061]],
+   j=>j===2?tint(hue,.852):hue,CLOTH,7,0,.3);
+  for(let i=0;i<3;i++){
+   const a=[-.083,.074+i*.059,.067];
+   strut(t,a,shift(a,.165,.04,.003),.008,tint(hue,1.38),CLOTH,3);
+  }
+ });
+}
+
+// The suspended warp threads end at the same spindle that turns beside
+// the race. A casting of the winding wheel crowns the opposite window.
+function windingLoft(m){
+ for(const s of both){
+  const x=-.214+s*1.246;
+  m.lathe([x,2.459,-.248],[[0,.257],[.126,.261],[.181,.211],[.226,.206]],j=>j===1?brass:gold,METAL,8);
+  if(s<0){
+   const p=[x,2.661,-.248];
+   for(let i=-1;i<=1;i++)bobbin(m,shift(p,i*.142,0,.082*i),.781+i*.148,['be2b18','fff2c4','6f2a84'][i+1]);
+   for(const i of [-1,0,1]){
+    const q=[x+.142*i,2.849+.049*i,-.151+.082*i];
+    const fold=[x+.142*i,2.488,.681];
+    m.tube([q,shift(fold,0,.122,-.061),fold,[-1.267+i*.041,2.024,.748]],
+     .012,i?'e6a845':'fff3c2',CLOTH,4);
+   }
+  }else lanternRoof(m,[x,2.657,-.248],.659,['482876','3a3583','16386b','156777']);
+  // Pierced brackets below the gold cornice.
+  for(let j=-1;j<=1;j++){
+   const p=[x+j*.161,2.187,.595];
+   m.rod(shift(p,0,-.175),p,.032,.077,j?brass:gold,METAL,5);
+  }
+ }
+ rosette(m,[1.06,1.992,.566],.143,'9e231e',8);
+ for(let i=-1;i<=1;i++)bobbin(m,[1.069+i*.149,.564,.496],.63,['af2620','fff1c7','e29925'][i+1]);
+ for(const s of both){
+  const x=s<0?-1.813:1.382;
+  stamp(m,[x,0,-.046],s*PI/2,1,t=>{
+   waterWindows(t,[0,.681,.012],2,.918,1.318,'163d60');
+   t.box([0,.62,.021],[1.083,.072,.085],gilt,METAL);
+  });
+ }
+}
+
 function factory(ctx){
  const {k,r,board,landmark,make,mechanism}=ctx;
  const x=board.cell('G3').x,z=board.cell('G3').z-2.246;
@@ -218,6 +267,7 @@ function factory(ctx){
   for(const s of both)strut(m,[s*.506,1.425,-.272],[s*.506,1.425,.619],.066,gold);
   plaque(m,[0,1.799,-.29],.254,'763073',8);
   dome(m,r,[-.164,2.438,-.095]);
+  windingLoft(m);
  });
  house.position.x=x;
  const wheel=make('Silk winding wheel',[-1.267,1.167,.759],reel,house);
@@ -230,7 +280,7 @@ function factory(ctx){
 
 // Gold brocade stitched onto the same pleated surface as the silk. The
 // top edge stays pinned to the rail while the deep folds catch the wind.
-function cloth(m,x,width,length,colour,phase){
+function cloth(m,x,width,length,colour,phase,motif){
  const p=(u,v,relief=0)=>[x+width*(u-.5)+.123*v*v,
   -length*v+.044*sin(PI*u)*v+.041*sin(PI*4*u+phase)*v*v,
   relief+.331*sin(2.573*v)+.074*sin(12*u+phase+2*v)*v];
@@ -246,13 +296,75 @@ function cloth(m,x,width,length,colour,phase){
  for(const side of both){
   const u=.5+.436*side;
   for(let i=0;i<9;i++)strut(m,p(u,i/9,.01),p(u,(i+1)/9,.01),.011,gold,CLOTH,3);
+  // Double lozenges are stitched to the pleats. Their centres stand
+  // clear of the diagonal folds, even when seen from below.
+  for(let i=0;i<5;i++){
+   const a=.188+.155*i;
+   const q=(x,y)=>p(.5+side*(.366+x),a+y,.027);
+   m.quad(q(0,-.047),q(.041,0),q(0,.047),q(-.041,0),i%2?gilt:'fceed1',CLOTH);
+  }
  }
- for(let i=0;i<8;i++){
-  const mark=(j,r)=>p(.5+r*cos(j*PI/4),.49+r*.559*sin(j*PI/4),.029);
-  m.quad(mark(i,.093),mark(i-.5,.175),mark(i,i%2?.26:.349),mark(i+.5,.175),gilt,CLOTH);
+ if(motif===0){
+  for(let i=0;i<8;i++){
+   const mark=(j,r)=>p(.5+r*cos(j*PI/4),.49+r*.559*sin(j*PI/4),.029);
+   m.quad(mark(i,.093),mark(i-.5,.175),mark(i,i%2?.26:.349),mark(i+.5,.175),gilt,CLOTH);
+  }
+ }else{
+  // The dyers hang one madder leaf and one spray of weld to either
+  // side of the imperial star. The stems follow the cloth's curve.
+  for(let i=0;i<9;i++){
+   const a=.257+.052*i;
+   strut(m,p(.5,a,.03),p(.5,a+.052,.03),.012,gilt,CLOTH,4);
+   for(const s of both)if(i%2){
+    const v=.5+s*(.182+.092*sin(i*.711));
+    const q=(x,y)=>p(x,.5+(y-.5)*motif,.037);
+    m.quad(q(.5,a),q(.5+s*.094,a-.065),q(v,a-.098),q(.5+s*.172,a+.01),gilt,CLOTH);
+   }
+  }
  }
  const middle=p(.5,.49,.051);
  star(m,middle,width*.106,'572348',8,'xy',CLOTH);
+}
+
+// The gable on the main workshops faces the river. The smaller side
+// sheds have open drying yards bounded by two tall ventilation stacks.
+function roof(m,width,line,anchor,crimson){
+ const c=crimson?'154663':'672547',side=anchor==='B3'||anchor==='M4';
+ const gable=side?.494:.931;
+ const top=line+(side?.761:1.091);
+ const y=line+.113,z=.073;
+ m.box([0,y+.132,-.349],[width-.186,.281,.514],c,GLAZE);
+ m.box([0,y+.26,-.349],[width-.143,.054,.627],gold,METAL);
+ for(const s of both){
+  const eave=[s*gable,y+.147,z],peak=[0,top,z];
+  m.tri(eave,[0,y+.147,z],peak,c,GLAZE);
+  m.quad(eave,peak,shift(peak,0,0,-.697),shift(eave,0,0,-.697),crimson?'19526d':'982819',GLAZE);
+  strut(m,eave,peak,.046,gilt);
+  for(let j=1;j<6;j++){
+   const q=shift(peak,s*gable*j/6,(eave[1]-top)*j/6);
+   strut(m,q,shift(q,0,0,-.697),.017,gold,METAL,4);
+  }
+  const x=s*(.5*width-.287);
+  const size=side?.84:.484;
+  const p=[x,line+.172,-.312];
+  stamp(m,p,0,size,t=>{
+   t.box([0,.285,0],[.453,.638,.428],'804437');
+   for(let j=0;j<3;j++){
+    t.box([0,.167+j*.191,0],[.466,.052,.442],j?brass:gold,METAL);
+    t.box([0,.083+j*.191,.219],[.298,.079,.018],'281d35',GLAZE);
+   }
+   t.lathe([0,.606,0],[[0,.331],[.101,.337],[.197,.171],[.342,.081]],
+    j=>j===1?c:gilt,METAL,8);
+   t.rod([0,.896,0],[0,1.201,0],.066,0,gilt,METAL,6);
+  });
+  const start=side?.55:.951;
+  for(let i=0;i<(side?4:3);i++){
+   const x=s*(start+.077+i*.163);
+   m.box([x,y+.151,-.082],[.081,.138,.02],i%2?'ffae39':'ffc883',GLOW);
+  }
+ }
+ strut(m,[-gable,y+.156,z],[gable,y+.156,z],.048,gilt);
+ rosette(m,[0,y+(side?.314:.43),z+.038],side?.132:.262,crimson?'dc421d':'16a8a4',10);
 }
 
 function gallery(ctx,x,z,yaw,anchor,width,height,crimson){
@@ -260,8 +372,10 @@ function gallery(ctx,x,z,yaw,anchor,width,height,crimson){
  const foot=board.cell(anchor).y+.126,line=foot+height;
  const dyestuffs=crimson?['f69a12','b01229','651789']:['ad1124','f59e0a','b52b3a'];
  const d=1.294,c=cos(yaw),sine=Math.abs(sin(yaw));
- const gallery=landmark('Brocade court · '+anchor,[x,0,z],width*c+d*sine,width*sine+d*c,line+.356,m=>{
+ const gallery=landmark('Brocade court · '+anchor,[x,0,z],width*c+d*sine,width*sine+d*c,line+1.223,m=>{
   pier(m,r,k,zero,width,1.161,foot);
+  if(foot>.847)waterWindows(m,[0,.219,.524],4,width-.231,foot-.537,'463175');
+  roof(m,width,line,anchor,crimson);
   m.box([0,foot+.443*height,-.348],[width-.111,.886*height,.373],r.pick(k.wall));
   m.box([0,line-.304,-.349],[width-.037,.116,.425],k.lacquer,GLAZE);
   ridge(m,r,[0,line-.251,-.35],width,.857,.331,crimson?russet:marine,false);
@@ -271,16 +385,23 @@ function gallery(ctx,x,z,yaw,anchor,width,height,crimson){
    for(const h of [.144,height-.172])band(m,shift(a,0,h),.084,.063,gold,7);
    strut(m,shift(b,0,-.497),[edge,line-.136,-.373],.031,brass);
    lantern(m,b,.718,true,k.lacquer);
+   stamp(m,[edge+s*.069,foot,-.321],s*PI/2,1,t=>{
+    waterWindows(t,[0,.126,.023],1,.421,height-.791,'93432c');
+    rosette(t,[0,height-.437,.081],.156,'31247a');
+   });
   }
   strut(m,[-width*.491,line,.144],[width*.491,line,.144],.034,gilt);
   for(let i=-1;i<=1;i++){
    const q=[i*width*.291,foot,.274];
-   m.lathe(q,[[0,.137],[.161,.201],[.292,.099],[.318,.124]],n=>n===2?gold:dyestuffs[i+1],GLAZE,8);
+   m.lathe(q,[[0,.137],[.161,.201],[.234,.181],[.292,.099],[.318,.124],[.337,.086]],
+    n=>n===1||n===3?gold:dyestuffs[i+1],GLAZE,10);
+   for(const s of both)m.tube([shift(q,s*.178,.163),shift(q,s*.243,.221),shift(q,s*.226,.288),shift(q,s*.116,.289)],.017,gold,METAL,5);
+   if(i!==1)for(const s of both)bobbin(m,shift(q,width*.145+s*.083,0,.072),.682+s*.073,s<0?'fff1d4':dyestuffs[i+1]);
   }
  });
  gallery.rotation.y=yaw;
  const silk=make('Brocade · '+anchor,[0,line-.021,.149],m=>{
-  for(let i=-1;i<=1;i++)cloth(m,i*width*.291,width*.265,height-(i===0?.422:.728),dyestuffs[i+1],x+i);
+  for(let i=-1;i<=1;i++)cloth(m,i*width*.291,width*.265,height-(i===0?.422:.728),dyestuffs[i+1],x+i,i);
  },gallery);
  updates.push(t=>{
   silk.rotation.x=-.049+.081*sin(t*1.933+x)+.041*cos(t*1.177+z);

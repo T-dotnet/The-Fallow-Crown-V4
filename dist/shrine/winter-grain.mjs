@@ -1,14 +1,16 @@
 import {PI,TAU,sin,shift,arc,lerp,zero,METAL,WOOD,STONE,CLOTH,GLAZE,LEAF,gold,gilt,brass,ivory} from './forge.mjs';
 import {slab,arch,ray,strut,star,stamp,pillar,lantern,pennon,crag,oak} from './road-craft.mjs';
-import {both,chalk,rime,russet,dusk,marine,ochre,oxblood,snow,blue,amber,hoop,disc,band,cone,aperture,ridge,cupola,plaque,wheat,sack,brazier,quay,mount} from './winter-trim.mjs';
+import {both,chalk,rime,russet,dusk,marine,ochre,oxblood,blue,amber,hoop,disc,band,cone,aperture,ridge,plaque,sack,brazier,quay,mount} from './winter-trim.mjs';
 import {ridgeBank,copse,cypress,iceRafts} from './winter-wilds.mjs';
 import {pour} from './winter-stream.mjs';
 import {cereal} from './winter-ground.mjs';
+import {apse,roofLip,pediment,balance,claim,granaryDome,granaryGates,loadingLoft,grainPallet} from './winter-weighhouse.mjs';
 
 function scalesHall(ctx){
  const {r,prop,animate}=ctx,p=[0,1.608,-6.14];
  quay(ctx,p,4.78,1.805);
- const hall=prop('House of measures',p,1.477,3.151,m=>{
+ const hall=prop('House of measures',p,1.477,3.619,m=>{
+  apse(m);
   for(const s of both){
    // Paired front columns carry an open, gilded arch. The low eaves and
    // the clay tiles still catch the setting sun under their coat of snow.
@@ -47,48 +49,34 @@ function scalesHall(ctx){
    for(let i=0;i<14;i++){
     const x=i/14,u=(i+1)/14;
     const F=(x,z)=>[s*x*2.483,3.144-.783*x,z];
-    const y=r(.19,.729);
+    const y=.47*y0+.53*r(.19,.729);
     m.quad(F(x,-.952),F(u,-.952),F(u,.913),F(x,.913),r.pick(russet),GLAZE);
-    const A=F(x,y0),B=F(u,y),lip=.027;
-    m.quad(shift(F(x,-.935),0,lip),shift(F(u,-.935),0,lip),shift(B,0,lip),shift(A,0,lip),r.pick(rime));
-    m.quad(A,B,shift(B,0,lip),shift(A,0,lip),snow);
+    roofLip(m,F,i,x,u,y0,y,r.pick(rime));
     strut(m,F(x,-.93),F(x,.933),.017,brass);
     y0=y;
     strut(m,F(x,.933),F(u,.933),.042,gold);
    }
   }
-  plaque(m,[0,2.833,.77],.186,oxblood);
+  pediment(m);
   // The axis is fixed to the hall. The yoke, articulated suspension
-  // chains and shallow brass pans rotate independently about their joints.
+  // chains and brass bowls rotate independently about their joints.
   const scale=[0,0,.315];
   m.lathe(scale,[[0,.46],[.101,.49],[.151,.409],[.228,.376],[.281,.242],[.368,.09],[1.735,.081],[1.883,.118],[2.001,.053]],(j,i)=>j===2?blue:i%2?gold:gilt,METAL,14);
   for(const y of [.286,.474,1.523,1.791])band(m,shift(scale,0,y),.132,.071,gilt);
   cone(m,shift(scale,0,1.93),.306,.101);
-  star(m,[0,2.191,.335],.185,gilt,8);
+  const gauge=[0,1.716,.365];
+  m.ring(gauge,.412,.577,blue,GLAZE,16,'xy',1.084,2.058);
+  for(let i=-4;i<=4;i++){
+   const a=PI/2+i*.112;
+   strut(m,ray(gauge,i%2?.487:.443,a,.009),ray(gauge,.566,a,.009),i===0?.022:.011,gilt,METAL,4);
+  }
   for(const s of both)lantern(m,[s*2.226,0,.729],.876,true,blue);
  });
  const origin=[0,1.716,.421];
- const bar=mount(ctx,hall,'The balance',origin,m=>{
-  for(const s of both){
-   const line=[[0,0,0],[.241*s,.128,0],[.49*s,.076,0],[.781*s,.013,0],[.919*s,.092,0],[1.023*s,.022,0]];
-   m.tube(line,[.098,.068,.071,.036,.056,.029],gold,METAL,8);
-   m.tube(line.map(p=>shift(p,0,.033,.032)),.017,gilt,METAL,4);
-   m.oval([1.023*s,0,0],[.064,.066,.059],gilt,METAL,7,3);
-  }
-  plaque(m,[0,0,.093],.166,oxblood,8);
- });
+ const bar=mount(ctx,hall,'The balance',origin,balance);
  animate(t=>{bar.rotation.z=.068+.041*sin(t*1.17)});
  for(const s of both){
-  const pan=mount(ctx,bar,'Claim pan',[1.023*s,0,0],m=>{
-   for(let j=0;j<3;j++)strut(m,zero,arc(zero,j*TAU/3+.21,.392,-.81),.014,gilt,METAL,4);
-   m.lathe(zero,[[-1.001,.121],[-.936,.272],[-.846,.38],[-.787,.425]],(j,i)=>j===2?gilt:i%2?gold:'da8a23',METAL,16);
-   band(m,[0,-.838,0],.429,.064,gilt);
-   m.ring([0,-.779,0],.001,.36,'a45320',GLAZE,16);
-   for(let j=0;j<(s>0?16:6);j++){
-    const q=arc(zero,j*2.39,r(.02,.277),r(-.758,-.704));
-    m.oval(q,[.046,.028,.034],r.pick(ochre),GLAZE,5,2);
-   }
-  });
+  const pan=mount(ctx,bar,'Claim pan',[1.023*s,0,0],m=>claim(m,r,s,ochre));
   animate(t=>{pan.rotation.z=-bar.rotation.z});
  }
  for(const s of both)ctx.lamp(hall,shift(p,s*2.226,.216,.729),.659);
@@ -96,7 +84,7 @@ function scalesHall(ctx){
 function lookout(ctx,p,s){
  const {r,prop}=ctx;
  quay(ctx,p,1.73,1.691);
- const tower=prop('Winter granary',p,.823,2.689,m=>{
+ const tower=prop('Winter granary',p,.823,3.046,m=>{
   m.lathe(zero,[[0,.801],[.171,.824],[.272,.763],[1.425,.71],[1.492,.826],[1.618,.866]],
    (j,i)=>j===1||j===4?gold:j===2?r.pick(chalk):r.pick(marine),STONE,8,PI/8);
   for(let i=0;i<8;i++){
@@ -106,7 +94,7 @@ function lookout(ctx,p,s){
     aperture(b,r,zero,.367,1.09,i===0||i===1||i===7?amber:blue,dusk);
    });
   }
-  cupola(m,r,[0,1.535,0],.826,marine);
+  granaryDome(m,r);
   band(m,[0,1.529,0],.921,.089);
   for(const side of both)sack(m,r,[side*.499,.009,.68],.177,-.15);
   pennon(m,r,[.94*s,0,.13],1.626,.31*s,oxblood);
@@ -115,19 +103,16 @@ function lookout(ctx,p,s){
 }
 function reserve(ctx,p,s){
  const {r}=ctx;
- const b=ctx.prop('Royal storehouse',p,1.052,1.893,m=>{
-  m.box([0,.607,0],[1.913,1.221,1.187],r.pick(chalk));
-  m.box([0,.116,0],[2.01,.227,1.214],r.pick(dusk));
-  for(let i=0;i<6;i++)m.box([i*.099-.247,.497,.612],[.094,.972,.068],r.pick(oak),WOOD);
-  for(const h of [.236,.772])m.box([0,h,.658],[.63,.068,.031],brass,METAL);
+ const b=ctx.prop('Royal storehouse',p,1.052,2.149,m=>{
+  granaryGates(m,r,chalk,dusk);
   for(const a of both){
    aperture(m,r,[a*.659,.354,.616],.265,.528);
    strut(m,[a*.887,0,.62],[a*.887,1.193,.62],.071,brass,METAL,5);
    sack(m,r,[a*.648,0,.884],.147,a*.198);
   }
   m.box([0,1.214,0],[2.124,.106,1.387],gold,METAL);
-  plaque(m,[0,1.079,.718],.211,oxblood);
   ridge(m,r,[0,1.288,0],2.228,1.612,.526);
+  loadingLoft(m);
  },s*.04);
  ctx.lamp(b,shift(p,.659,.67,.637),.413);
 }
@@ -142,11 +127,13 @@ export function scales(ctx){
   copse(ctx,s*7.929,-2.116,2.842,4);
   copse(ctx,s*8.224,1.116,1.621,3);
   copse(ctx,s*5.854,4.183,s<0?1.236:1.886,3);
-  const tile=s<0?'E7':'K7',q=board.point(tile);
-  for(const a of both)sack(m,r,shift(q,.347*a,0,-.333),.137,a*.227);
+  const tile=s<0?'E7':'K7',q=board.point(tile),first=m.tags.length;
+  grainPallet(m,q,s);
+  for(const a of both)sack(m,r,shift(q,.217*a-.086*s,.076,-.357),.131,a*.227);
+  ctx.section(first,shift(q,0,.351),.5,.5);
   // The stamps on all three reserve sacks go dark as the stock falls.
   for(let j=0;j<3;j++){
-   const obj=mount(ctx,ctx.art.solids,'Crown grain',shift(q,s*.42,0,-.009+j*.153),b=>sack(b,r,zero,.079,s*.286));
+   const obj=mount(ctx,ctx.art.solids,'Crown grain',shift(q,s*.389,.081,-.181+j*.183),b=>sack(b,r,zero,.096,s*.286));
    ctx.animate((t,v,reduce,state)=>{obj.visible=(state?.stock??3)>j});
   }
   const fire=[s*3.86,.521,5.034];

@@ -3,12 +3,13 @@
 import {Forge,PI,TAU,sin,cos,shift,lerp,zero,rng,tint,blend,
         METAL,CLOTH,WOOD,MOSAIC,GLOW} from './forge.mjs';
 
+import {boot,shoulder as pauldron,loft} from './patrol-armour.mjs';
 import {LEATHER,ENAMEL,BROCADE,STEEL,FUR} from './materials.mjs';
 
 const iron='242732',black='11151e',umber='47332b',bronze='735038',copper='a96932',
       gold='d79948',leaf='f8ca75',ruby='ae2017',oxblood='561620',velvet='801822',hide='48251e';
 const signs=[-1,1];
-const band=(m,points,r,c=gold)=>m.tube(points,r,c,METAL,5);
+const band=(m,points,r,c=gold)=>m.tube(points,r,c,METAL,4);
 const rim=(m,points,r,c)=>band(m,[...points,points[0]],r,c);
 // Small gilded nail heads need only eight reflecting facets each.
 function stud(m,v,r,c=gold){
@@ -27,11 +28,11 @@ function hammered(m,path,c=iron,edge=bronze,depth=.009){
  m.fan(inner,c,c===iron?STEEL:c==='391c21'?ENAMEL:METAL,shift(center,0,0,depth));
 }
 
-function helmet(m){
+function helmet(m,neck){
  // Riveted skull, fluted and swept into a narrow crest socket.
  const shape=[[.061,.099,.098,0,-.008],[.125,.104,.108],[.16,.101,.103],
               [.187,.09,.093],[.218,.066,.071],[.235,.037,.046],[.244,.018,.028]];
- m.lathe(zero,shape,(j,i)=>j<1?black:[iron,'32323a','393035',iron][i%4],STEEL,24,0,.6);
+ m.lathe(zero,shape,(j,i)=>j<1?black:[iron,'32323a','393035',iron][i%4],STEEL,24,0,.84);
  for(let i=0;i<12;i++){
   const t=TAU*i/12;
   const path=shape.slice(1).map(([y,x,z])=>[(x+.001)*sin(t),y,(z+.001)*cos(t)]);
@@ -52,36 +53,71 @@ function helmet(m){
  m.oval([0,.086,.051],[.091,.055,.063],'080913',CLOTH,16,6);
  for(const s of signs){
   const pt=(x,y,z)=>[x*s,y,z];
-  const cheek=[pt(.096,.126,.055),pt(.108,.105,.006),pt(.105,.026,-.008),pt(.077,-.016,.047),pt(.064,.024,.085),pt(.069,.09,.084)];
-  hammered(m,cheek,umber,copper);
-  rim(m,cheek,.0034,gold);
-  m.rod(pt(.092,.099,.038),pt(.112,.099,.038),.021,.018,copper,METAL,12);
+  // Fit the bevor over the bridge of the nose and roll the bottom
+  // under a narrow chin. Both halves meet on the same centreline.
+  const section=(u,row,d=0)=>{
+   const [h,width,depth,cut,rise]=row;
+   return pt(u*width,h+rise*u**1.65,depth-cut*u**1.7+d);
+  };
+  const rows=[
+   [.085,.092,.132,.067,.018],[.08,.092,.134,.067,.018],
+   [.062,.091,.135,.073,.014],[.039,.087,.132,.072,.011],
+   [.013,.074,.124,.071,.012],[-.007,.061,.114,.061,.023],
+   [-.013,.06,.109,.059,.023],[-.008,.048,.077,.04,.026]
+  ];
+  const plate=rows.map(row=>Array.from({length:11},(_,i)=>section(i/10,row)));
+  loft(m,plate,(i,j)=>i===0?copper:i===5?gold:i===6?black:j>7?'303039':iron,STEEL);
+  // The underside turns back into the lining. Behind the cheek guard
+  // these laps meet the rear neck splints, even in profile.
+  const side=plate.map(row=>row.at(-1));
+  m.join(side,side.map(([x,y,z])=>[x*1.12,y+.022,z-.044]),umber,STEEL,false);
+  m.join(plate[7],plate[7].map(([x,y])=>[x,y+.028,.018]),black,CLOTH,false);
+  band(m,plate[0],.0027,bronze);
+  // Recessed breathing slots alternate with chased flutes. Their ribs
+  // follow the same stations as the cheeks, tapering toward the chin.
+  for(let i=0;i<4;i++){
+   const u=.188+i*.188;
+   const at=(j,f,d)=>section(u+.055*f,rows[j],d);
+   const cut=[at(1,0,.001),at(2,-.8,.002),at(3,-.67,.002),at(4,0,.001),at(3,.72,.002),at(2,.85,.002)];
+   const rim=cut.map(p=>lerp(p,at(2,0,.004),.17));
+   m.join(cut,rim,i%2?bronze:copper,METAL);
+   m.fan(rim,black,STEEL,at(3,0,.003));
+   m.fan([at(1,1,.001),at(2,1.74,.002),at(4,1,.001),at(2,.66,.002)],
+    i?copper:gold,METAL,at(2,1.2,.007));
+  }
+  const temple=[pt(.102,.12,.037),pt(.111,.086,.009),pt(.1,.032,.005),
+   pt(.073,.002,.047),pt(.064,.019,.08),pt(.082,.059,.077),pt(.09,.099,.061)];
+  hammered(m,temple,umber,bronze,.008);
+  band(m,temple.slice(1,6),.0032,gold);
+  m.fan([pt(.098,.087,.046),pt(.096,.052,.039),pt(.077,.021,.069),pt(.088,.056,.073)],
+   gold,METAL,pt(.1,.057,.063));
+  m.rod(pt(.091,.099,.038),pt(.112,.099,.038),.021,.018,copper,METAL,12);
   m.rod(pt(.112,.099,.038),pt(.115,.099,.038),.013,.011,gold,METAL,9);
   stud(m,pt(.115,.099,.038),.007,ruby);
-  const brow=[pt(0,.154,.112),pt(.054,.161,.099),pt(.097,.154,.055),
-              pt(.112,.119,.021),pt(.08,.121,.092),pt(.042,.114,.117),pt(0,.101,.128)];
-  hammered(m,brow,'4b3531',gold,.007);
-  band(m,brow.slice(3),[.003,.005,.006,.007],gold);
-  band(m,brow.slice(0,3),.0035,copper);
-  for(const [x,y,z] of [[.024,.134,.117],[.055,.141,.098],[.083,.139,.074]])stud(m,pt(x,y,z),.004,leaf);
-  const jaw=[pt(0,.084,.132),pt(.046,.092,.116),pt(.077,.101,.09),
-             pt(.087,.054,.074),pt(.063,.008,.071),pt(0,-.022,.104)];
-  hammered(m,jaw,iron,bronze,.013);
-  band(m,jaw.slice(0,3),.0035,copper);
-  band(m,jaw.slice(3),.004,gold);
-  m.tri(pt(.016,.095,.123),pt(.062,.11,.099),pt(.039,.097,.114),'f24616',GLOW);
-  m.tri(pt(.025,.097,.123),pt(.049,.104,.111),pt(.037,.098,.118),'ffbe61',GLOW);
-  for(let i=0;i<4;i++){
-   const k=i/4,x=.017+.061*k,z=.135-.034*k;
-   band(m,[pt(x,.072+.012*k,z),pt(x*.94,.048+.014*k,z-.005),pt(x*.71,.005+.036*k,z-.021)],[.001,.0035,.001],i?bronze:gold);
-  }
-  // Raised wings frame the long nasal.
-  const feather=[pt(.006,.121,.128),pt(.019,.151,.117),pt(.052,.185,.092),pt(.032,.145,.116)];
-  m.fan(feather,gold,METAL,pt(.024,.146,.119));
+  // An arched brow overhangs the dark eye recess. The wing tips and
+  // ruby are seated on the metal, including in a profile close-up.
+  const brow=[
+   [pt(0,.104,.133),pt(.028,.111,.128),pt(.049,.117,.116),pt(.068,.121,.101),pt(.087,.122,.079),pt(.108,.111,.041)],
+   [pt(0,.11,.136),pt(.029,.117,.13),pt(.051,.123,.118),pt(.07,.127,.103),pt(.088,.128,.079),pt(.109,.118,.041)],
+   [pt(0,.133,.127),pt(.029,.14,.123),pt(.051,.146,.111),pt(.071,.148,.091),pt(.09,.144,.067),pt(.106,.137,.038)],
+   [pt(0,.157,.11),pt(.028,.161,.107),pt(.051,.163,.096),pt(.07,.162,.08),pt(.086,.158,.058),pt(.097,.154,.032)]
+  ];
+  loft(m,brow,j=>[gold,'4b3531',umber][j],METAL);
+  m.join(brow[0],brow[0].map(v=>shift(v,0,0,-.024)),bronze,METAL,false);
+  band(m,brow[3],.0032,copper);
+  for(const [x,y,z] of [[.028,.131,.127],[.055,.138,.109],[.078,.138,.088]])stud(m,pt(x,y,z),.004,leaf);
+  m.tri(pt(.016,.095,.124),pt(.061,.11,.1),pt(.037,.096,.116),'f24616',GLOW);
+  m.tri(pt(.025,.097,.124),pt(.049,.104,.112),pt(.037,.098,.119),'ffbe61',GLOW);
+  const feather=[pt(.005,.12,.138),pt(.018,.152,.119),pt(.054,.181,.083),pt(.032,.144,.119)];
+  m.fan(feather,leaf,METAL,pt(.026,.146,.123));
  }
- hammered(m,[[0,.221,.074],[.016,.156,.118],[.009,.095,.139],[0,.044,.141],
-             [-.009,.095,.139],[-.016,.156,.118]],gold,bronze,.011);
- lozenge(m,[0,.15,.13],.012,.021,ruby,.008);
+ const spine=[[0,.216,.07],[.019,.159,.112],[.012,.106,.139],[.011,.061,.138],[0,.015,.128],
+              [-.011,.061,.138],[-.012,.106,.139],[-.019,.159,.112]];
+ m.join(spine,spine.map(v=>shift(v,0,0,-.015)),bronze,METAL);
+ m.fan(spine,gold,METAL,[0,.103,.15]);
+ const jewel=[[0,.18,.103],[.013,.151,.123],[0,.131,.14],[-.013,.151,.123]];
+ m.join(jewel,jewel.map(v=>shift(v,0,0,-.015)),bronze,METAL);
+ m.fan(jewel,ruby,ENAMEL,[0,.157,.136]);
  // A red horsehair fan with separately tapered locks and an arched bronze comb.
  const anchor=(t,d,x=0)=>[x,.15+cos(t)*d,-.019+sin(t)*d];
  const row=d=>Array.from({length:17},(_,j)=>anchor(1.02-2.65*j/16,d));
@@ -93,12 +129,13 @@ function helmet(m){
  }
  // Joined cuts of horsehair. Each bundle tapers back and varies just
  // slightly in length so the silhouette breaks without gaps between locks.
+ neck.userData.crestStart=m.tags.length;
  const rand=rng(439);
  const locks=Array.from({length:37},(_,i)=>{
   const t=i/36,angle=.97-t*2.53;
-  const length=.161+.046*sin(t*PI)+rand(-.004,.005);
+  const length=.161+.046*sin(t*PI)+rand(-.009,.009);
   const p=(u,side)=>{
-   const width=.022+.004*sin(u*PI)+.002*cos(i*PI);
+   const width=.018+.006*sin(u*PI)+.004*cos(4*t*PI)+.003*cos(i*PI);
    const v=anchor(angle-u*(.12+.32*t),.106+u*(length-.106),side*width);
    return shift(v,0,-.031*u*u*t,-.012*u);
   };
@@ -199,7 +236,7 @@ function breastplate(m){
  m.lathe(zero,[[-.033,.136,.096],[.147,.117,.091],[.286,.162,.116],
                 [.37,.15,.097],[.46,.079,.077]],black,CLOTH,16);
  m.lathe(zero,[[.008,.145,.112],[.016,.147,.114],[.067,.14,.109],[.074,.136,.106]],
-          j=>[copper,hide,bronze][j],LEATHER,18);
+          j=>[copper,hide,bronze][j],LEATHER,18,0,.65,null,false);
  for(let i=-3;i<=3;i++){
   const t=i*.44;
   m.box([.145*sin(t),.042,.115*cos(t)],[i===0?.077:.018,.059,.011],i===0?copper:bronze,METAL,t);
@@ -211,12 +248,12 @@ function breastplate(m){
   const y=.068+i*.042,r=.139+.01*i;
   const warp=(p,t)=>shift(p,0,.017*Math.abs(sin(t))-.019*cos(t*2),0);
   m.lathe([0,y,0],[[0,r,r*.788],[.007,r+.003,r*.805],[.019,r,.788*r],[.069,r-.006,r*.771]],
-     j=>j===0?copper:j===1?bronze:i===1?'303039':iron,STEEL,18,0,.3,warp,false);
+     j=>j===0?copper:j===1?bronze:i===1?'303039':iron,STEEL,18,0,.69,warp,false);
  }
  const ribs=[[.18,.148,.126],[.189,.157,.132],[.204,.159,.133],
              [.26,.181,.147],[.32,.19,.139],[.361,.179,.116],[.396,.123,.093],[.418,.077,.072]];
  const shell=(p,t,i,j)=>shift(p,0,-.045*Math.pow(Math.max(cos(t),0),6)*(1-j/7),.007*cos(2*t));
- m.lathe(zero,ribs,j=>[gold,bronze,'343138',iron,'302e35',bronze,black][j],STEEL,24,0,.53,shell,false);
+ m.lathe(zero,ribs,j=>[gold,bronze,'343138',iron,'302e35',bronze,black][j],STEEL,24,0,.84,shell,false);
  const at=(t,j,d=0)=>{
   const [y,x,z]=ribs[j];
   return shell([(x+d)*sin(t),y,(z+d)*cos(t)],t,0,j);
@@ -255,37 +292,14 @@ function breastplate(m){
  }
 }
 
-function shoulders(m,s){
- m.rod(zero,[0,-.224,0],.073,.052,black,CLOTH,10);
- for(let i=0;i<3;i++){
-  const y=i*.045-.129,r=.092-i*.002;
-  const warp=(p,t)=>shift(p,s*.018,-s*.032*sin(t)+.008*cos(3*t),0);
-  m.lathe([0,y,0],[[0,r,r+.012],[.006,r+.003,r+.014],[.017,r+.001,r+.012],[.068,r-.01,r]],
-     j=>[copper,bronze,i%2?'3b3234':iron][j],STEEL,16,0,.36,warp,false);
-  for(let k=-2;k<=2;k++){
-   const t=s*PI*.5+.52*k;
-   stud(m,warp([(r+.001)*sin(t),y+.015,(r+.015)*cos(t)],t),.0048,gold);
-  }
- }
- const profile=[[-.049,.101],[-.04,.113],[-.032,.113],[-.018,.107],[.029,.102],[.067,.076],[.076,.045],[.078,.011]];
- const cap=(p,t)=>shift(p,s*.022,-.032*s*sin(t)+.003*cos(5*t),0);
- m.lathe(zero,profile,j=>[bronze,gold,bronze,iron,'403238',copper,bronze][j],STEEL,18,0,.44,cap);
- for(let i=-3;i<=3;i++){
-  const t=i*.4+s*PI/2;
-  const pt=(a,d,r)=>cap([r*sin(a),d,r*cos(a)],a);
-  const blade=[pt(t,-.024,.112),pt(t-.13,.024,.104),pt(t,.072,.062),pt(t+.13,.024,.104)];
-  m.fan(blade,i%2?bronze:copper,METAL,pt(t,.026,.119));
- }
-}
-
 // Each limb is one continuous draw. Keep the original joint planes so the
 // spear hand, boot sole and fitted shield can follow the existing rig.
 function binding(m,y,h,x,z,c,tag=METAL){
  m.lathe(zero,[[y,x,z],[y+h,x,z]],c,tag,12,0,.24,null,false);
 }
 function bracer(m,s){
- m.oval(zero,[.059,.056,.058],iron,STEEL,9,5);
- m.lathe(zero,[[-.187,.042,.042],[-.08,.059,.063],[-.023,.064,.068]],hide,LEATHER,12);
+ m.oval(zero,[.059,.056,.058],iron,STEEL,9,5,.73);
+ m.lathe(zero,[[-.196,.04,.042],[-.14,.048,.05],[-.08,.059,.063],[-.023,.064,.068]],hide,LEATHER,12,0,.79,null,false);
  for(const y of [-.18,-.147,-.053]){
   const r=.048+(y+.18)*.14;
   binding(m,y,.013,r,r+.004,copper);
@@ -304,11 +318,18 @@ function bracer(m,s){
  for(const v of [.17,.84])stud(m,p(0,v,.004),.005,leaf);
 }
 function greave(m,s){
- m.lathe(zero,[[-.248,.053,.059],[-.178,.047,.061],[-.079,.066,.082],[-.013,.067,.073]],
-  '44352a',LEATHER,12,0,.34);
- m.oval([0,0,.05],[.069,.072,.062],iron,STEEL,10,5,.32);
- lozenge(m,[0,.004,.106],.041,.051,gold,.013);
- lozenge(m,[0,.004,.116],.021,.031,ruby,.009);
+ // Follow the calf into the ankle. A domed kneecop joins the front
+ // of the shin and carries an inset lozenge on its central ridge.
+ m.lathe(zero,[[-.248,.05,.056],[-.181,.046,.059],[-.131,.061,.076,0,-.007],
+  [-.083,.065,.084,0,-.006],[-.042,.061,.078],[-.01,.057,.065]],'44352a',LEATHER,12,0,.86,null,false);
+ const rows=[[-.064,.036,.034],[-.056,.05,.048],[-.035,.063,.056],[.004,.069,.064],
+  [.037,.064,.059],[.054,.056,.049],[.062,.046,.035],[.069,.011,.012]];
+ m.lathe([0,0,.046],rows,i=>[bronze,gold,'343138',iron,'303039',gold,bronze][i],STEEL,12,0,.81,
+  (p,t,i)=>shift(p,0,(i<3?-.008:.006)*cos(t),.004*cos(2*t)));
+ const frame=[[0,.055,.096],[.042,.006,.093],[0,-.05,.098],[-.042,.006,.093]];
+ const edge=frame.map(p=>lerp(p,[0,.003,.128],.5));
+ m.join(frame,edge,gold,METAL);
+ m.fan(edge,ruby,ENAMEL,[0,.004,.122]);
  for(const y of [-.22,-.074]){
   const r=y===-.22?.056:.068;
   binding(m,y,.019,r,r+.015,bronze);
@@ -317,31 +338,15 @@ function greave(m,s){
  }
  const p=(t,u)=>{
   const a=u*1.155;
-  return [sin(a)*(.056+.014*t),-.213+.152*t+.023*Math.abs(u),cos(a)*(.074+.015*t)];
+  return [sin(a)*(.056+.014*t+.003*sin(PI*t)),-.213+.152*t+.023*Math.abs(u),cos(a)*(.074+.015*t)];
  };
- for(let i=-3;i<3;i++)m.quad(p(0,i/3),p(1,i/3),p(1,(i+1)/3),p(0,(i+1)/3),
-  i%2?iron:'303039',STEEL);
- for(const u of [-1,0,1])band(m,[p(0,u),p(1,u)],u?.002:.004,u?copper:gold);
+ loft(m,[0,.54,1].map(t=>Array.from({length:9},(_,i)=>p(t,i/4-1))),
+  (j,i)=>i%2?iron:'303039',STEEL);
+ for(const u of [-1,0,1])band(m,[p(0,u),p(.54,u),p(1,u)],u?.002:.004,u?copper:gold);
  for(const d of signs)for(const y of [.23,.52]){
   m.tri(p(y,0),p(y+.26,d*.5),p(y+.17,0),gold,METAL);
  }
 }
-function boot(m,s){
- const center=[0,0,.043];
- m.lathe(center,[[-.074,.061,.116],[-.058,.064,.115],[-.052,.065,.115],[-.048,.065,.114],
-  [-.014,.059,.096,0,-.01],[.018,.054,.064,0,-.036]],j=>[black,bronze,umber,hide,'44251d'][j],LEATHER,12);
- m.oval([0,-.039,.114],[.056,.032,.048],iron,STEEL,10,5,.3);
- for(let i=0;i<2;i++){
-  const line=Array.from({length:7},(_,k)=>{
-   const a=PI*(k/6-.5),r=.062-.003*i;
-   return [sin(a)*r,-.048+cos(a)*(.034+.014*i),.111-.034*i];
-  });
-  band(m,line,.003,i?bronze:gold);
- }
- binding(m,-.009,.014,.056,.078,oxblood,LEATHER);
- stud(m,[.044*s,.002,.048],.009,copper);
-}
-
 function surcoat(m){
  m.lathe(zero,[[-.226,.184,.146],[-.137,.167,.134],[.024,.131,.103]],oxblood,BROCADE,20,0,.29,
   (p,t)=>shift(p,0,.012*sin(t*4),.011*sin(t*6)));
@@ -444,13 +449,13 @@ function replace(mesh,make){
 export function dressWarden(a,art){
  if(a.id!=='mire')return a;
  const skin=g=>g.children.find(c=>c.isMesh);
- replace(skin(a.neck),helmet);
+ replace(skin(a.neck),m=>helmet(m,a.neck));
  replace(skin(a.torso),breastplate);
  replace(skin(a.rig),surcoat);
  replace(a.cape,cloak);
  replace(a.sword,spear);
  for(const {shoulder,elbow,sign} of a.arms){
-  replace(skin(shoulder),m=>shoulders(m,sign));
+  replace(skin(shoulder),m=>pauldron(m,sign));
   replace(skin(elbow),m=>bracer(m,sign));
   skin(elbow).scale.set(.91,1,.91);
  }

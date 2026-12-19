@@ -2,6 +2,7 @@
 // the neck. The lower lip and both ivory tusks follow the articulated jaw.
 import {TAU,PI,sin,cos,rng,shift,lerp,blend,METAL,GLOW} from './forge.mjs';
 import {FUR,HORN,LEATHER,ENAMEL} from './materials.mjs';
+import {nostril,mandible} from './beast-carving.mjs';
 import {both,mirror,fluted,inset,lock,lozenge,leaf,gilt,brass,shade,navy,teal,dark,red,ivory}
  from './thorn-craft.mjs';
 
@@ -13,7 +14,7 @@ function snout(m){
  const face=(x,y,d=0)=>[x,-.045+y,.319-.307*y-.792*x*x+d];
  const oval=Array.from({length:18},(_,i)=>{
   const t=TAU*i/18;
-  return face(.117*cos(t)*(1-.123*sin(t)),.059*sin(t));
+  return face(.117*cos(t)*(1-.123*sin(t)),.059*sin(t)-.006*cos(4*t));
  });
  const back=oval.map(([x,y,z])=>[.73*x,y-.004,z-.091]);
  m.join(back,oval.map(p=>shift(p,0,0,-.017)),i=>i%4?'47252b':'60332b',LEATHER);
@@ -21,11 +22,12 @@ function snout(m){
  m.fan(oval,'593037',LEATHER,face(0,0,.005));
  for(const s of both){
   const at=(u,v,d)=>face(s*(.055+u),.003+v+.236*u,d);
-  const lip=Array.from({length:11},(_,i)=>at(.033*cos(i*TAU/11),.025*sin(i*TAU/11),.006));
-  const hollow=lip.map(p=>lerp(p,at(.001,-.004,.012),.248));
-  m.join(lip,hollow,i=>i<5?'ab6961':'321b21',LEATHER);
-  m.fan(hollow,black,LEATHER,at(.001,-.005,.008));
-  m.tri(at(-.03,.026,.008),at(-.019,.031,.009),at(.022,.031,.007),'cc8270',LEATHER);
+  nostril(m,at,.031,.023,'8c4a40');
+  // The boar roots through the reeds with the same cheek every time.
+  // A pair of pale, healed scratches interrupts that side of the muzzle.
+  if(s<0)for(const y of [.028,.036]){
+   m.tri(at(-.038,y,.011),at(-.032,y+.006,.011),at(-.011,y+.003,.011),'bc7762',LEATHER);
+  }
   for(let i=0;i<5;i++){
    const x=.074+.017*(i%3);
    m.rod(face(s*x,-.027-i*.003,.002),face(s*(x+.022),-.031-i*.006,.006),.0025,0,
@@ -73,11 +75,13 @@ function cheek(m,s,rand){
  inset(m,[p(.144,.108,-.038),p(.259,.147,-.046),p(.31,.154,-.118),
   p(.279,.069,-.111),p(.212,.022,-.076),p(.157,.012,-.06)],p(.237,.09,-.019),'452527',FUR,brass);
  m.tri(p(.181,.074,-.021),p(.272,.127,-.066),p(.227,.057,-.033),'8d3f32',LEATHER);
- for(let i=0;i<28;i++){
-  const u=i/27;
-  const root=p(.155+rand(-.014,.018),.099-.181*u,.064+rand(-.053,.066));
-  const tip=p(rand(.217,.314)-.027*u,root[1]-rand(.043,.098),root[2]-rand(.106,.182));
-  lock(m,root,tip,[s*.76,.37,.62],rand(.017,.039),blend(dark,'aa5b32',rand(.08,.51)),rand(.087,.37));
+ // The guard hairs overlap in two sweeps, following the jowl past the
+ // cheek-piece. Leave the tips of the ears free above the heavier locks.
+ for(let i=0;i<24;i++){
+  const u=(i%12)/11,high=i<12;
+  const root=p(.16+rand(-.012,.013),.095-.174*u,high?.109:.047);
+  const tip=p((high?.241:.287)+rand(-.019,.018),root[1]-.052-.047*u,root[2]-.164+rand(-.02,.021));
+  lock(m,root,tip,[s*.76,.37,.62],rand(.018,.033),blend(dark,'a9532e',rand(.13,.42)),.16);
  }
  // Vermilion cheek-piece with a rolled edge, studs and a slung silk tie.
  const path=[p(.062,.001,.241),p(.127,-.022,.222),p(.206,.008,.135),
@@ -106,7 +110,11 @@ function cheek(m,s,rand){
   P(.133,.083,.212),P(.137,.103,.207),[brass,gilt,leaf,brass]);
  // Horns splay first and curl inwards at their tips. The inner channel
  // stays dark, distinct from the white, upward-curving lower tusks.
- fluted(m,[p(.121,.108,.034),p(.158,.157,.052),p(.208,.181,.067),p(.252,.196,.053),
+ const root=p(.121,.108,.034),bend=p(.158,.157,.052);
+ // A rolled socket beds each horn in the chamfron. The second sweep
+ // also supports the forked rack carried by the older boar in V2.
+ m.tube([shift(root,-.019*s,-.022),root,lerp(root,bend,.46)],[.067,.083,.079],shade,LEATHER,10);
+ fluted(m,[root,bend,p(.208,.181,.067),p(.252,.196,.053),
   p(.297,.215,.014),p(.32,.259,-.047),p(.321,.307,-.108),p(.294,.351,-.175)],
   [.077,.078,.064,.053,.041,.028,.016,.001]);
  const knot=[p(.14,.154,.111),p(.142,.193,.094),p(.178,.222,.039),p(.205,.207,-.028)];
@@ -128,11 +136,11 @@ export function skull(m){
  m.fan(back,black,LEATHER);
  for(const s of both){
   const P=mirror(s);
-  for(let i=0;i<32;i++){
-   const k=i/32;
-   const a=P(.045+k*.144,.108-k*.164,.212-k*.123+rand(0,.034));
-   lock(m,a,shift(a,s*rand(.022,.071),-.073+rand(-.03,.026),-.028),[s*.635,.22,.93],
-    rand(.01,.022),blend(dark,'935333',rand(.233,.893)),.161);
+  for(let i=0;i<21;i++){
+   const k=i/21;
+   const a=P(.056+k*.128,.097-k*.156,.201-k*.107+rand(0,.017));
+   lock(m,a,shift(a,s*rand(.025,.061),-.046+rand(-.024,.014),-.054),[s*.635,.22,.93],
+    rand(.011,.021),blend(dark,'935333',rand(.26,.62)),.116);
   }
   cheek(m,s,rand);
  }
@@ -142,27 +150,26 @@ export function skull(m){
 export function gaze(m){
  for(const s of both){
   const at=(x,y,z=0)=>[s*(.132+x),.017+y,.231-.352*x-.327*y+z];
-  const rim=[at(-.048,-.008),at(-.029,.013),at(.011,.026),at(.043,.024),
-   at(.061,.015),at(.036,-.006),at(.017,-.018),at(-.017,-.023)];
+  const rim=[at(-.048,-.008),at(-.031,.009),at(-.011,.02),at(.011,.026),at(.043,.024),
+   at(.061,.015),at(.036,-.006),at(.017,-.018),at(-.003,-.021),at(-.027,-.018)];
   m.fan(rim,black,LEATHER,at(0,0,.002));
   const iris=rim.map(p=>lerp(p,at(.004,.001,.025),.24));
-  m.fan(iris,'f47b0b',GLOW,at(.003,.002,.013));
+  m.fan(iris,'da580e',GLOW,at(.003,.002,.013));
   for(let j=0;j<12;j++){
    const q=(i,r,z)=>at(.001+r*cos(i*TAU/12),r*.915*sin(i*TAU/12),z);
    m.tri(q(j,.018,.012),q(j+1,.018,.012),at(.001,0,.021),j%3?'ffe28c':'f6aa26',GLOW);
    m.tri(at(.009*cos(j*TAU/12),.016*sin(j*TAU/12),.017),
     at(.009*cos((j+1)*TAU/12),.016*sin((j+1)*TAU/12),.017),at(0,0,.024),black,LEATHER);
   }
-  m.oval(at(-.007,.009,.023),[.0058,.0056,.004],'fff9dc',GLOW,5,3);
-  m.oval(at(.007,-.008,.022),[.0029,.0025,.0029],ivory,GLOW,4,2);
+  for(const [x,y,r,c] of [[-.007,.009,.0056,'fff9dc'],[.007,-.008,.0027,ivory]]){
+   m.fan(Array.from({length:6},(_,i)=>at(x+r*cos(i*PI/3),y+r*sin(i*PI/3),.024)),c,GLOW);
+  }
  }
 }
 
 export function jaw(m){
  const rand=rng(7213);
- m.oval([0,-.021,.119],[.131,.063,.135],umber,FUR,11,5);
- m.oval([0,.021,.134],[.115,.021,.117],'511923',LEATHER,9,4);
- m.oval([0,.022,.184],[.077,.018,.063],'a44036',LEATHER,9,4);
+ mandible(m,.134,.254,umber,1.28);
  for(const s of both){
   const p=mirror(s);
   // A broad paired sweep, almost white at the exposed tip. Keep the
@@ -176,7 +183,7 @@ export function jaw(m){
   m.rod(lerp(a,b,.58),b,.055,.055,gilt,METAL,9,false);
   for(let i=0;i<4;i++){
    const x=.074-.017*i,z=.187+.012*i;
-   m.rod(p(x,.013,z),p(x,.049,z+.001),.01,.001,ivory,HORN,5,false);
+   m.rod(p(x,.005,z),p(x,.049,z+.001),.01,0,ivory,HORN,6,false);
   }
   for(let i=0;i<15;i++){
    const x=rand(.018,.091),z=rand(.085,.186);

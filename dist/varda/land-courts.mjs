@@ -3,18 +3,20 @@ import {lantern,strut,stamp,oak,pillar,star} from '../shrine/road-craft.mjs';
 import {both,marine,ridge,russet,cupola,jade,aperture,plaque} from '../shrine/winter-trim.mjs';
 import {icon,crossKey,arcade} from '../shrine/foreshore-bridge-stone.mjs';
 import {pier,archway,gate,shrine,silk,lamp} from './land-craft.mjs';
-import {pavilion,barge} from './land-festival.mjs';
+import {pavilion,barge,wares} from './land-festival.mjs';
+import {lanternRoof,rosette,waterWindows} from './land-guilds.mjs';
 
 function booth(ctx,p,yaw,colour,level){
  const {r,k}=ctx;
- const obj=ctx.landmark('Goldsmith’s table',p,2.67,2.09,level+1.96,t=>{
+ const obj=ctx.landmark('Goldsmith’s table',p,2.79,2.09,level+2.365,t=>{
   pier(t,r,k,zero,2.513,1.48,level);
+  for(const s of both)stamp(t,[s*1.194,0,0],s*PI/2,1,b=>waterWindows(b,[0,.264,0],2,1.31,level-.671,'134b4b'));
   stamp(t,[0,level-1.051,0],0,1,m=>{
    m.box([0,1.334,.022],[1.96,.555,.751],'7e361e',WOOD);
    m.box([0,1.624,.06],[2.042,.066,.836],k.lacquer,CLOTH);
    for(let j=-4;j<=4;j++){
     const x=j*.198;
-    m.ring([x,1.665,r(.141,.322)],.021,.079,gilt,METAL,12);
+    m.ring([x,1.665,r(-.285,-.121)],.021,.079,gilt,METAL,12);
     m.box([x,1.369,.417],[.078,.406,.021],j%2?gold:'c53414',METAL);
    }
    for(const s of both){
@@ -23,10 +25,11 @@ function booth(ctx,p,yaw,colour,level){
     lantern(m,[s*.782,1.657,.182],.702);
    }
    silk(m,r,[0,2.805,-.482],2.243,1.116,.479,colour,'ffe1ad');
+   wares(m,p[0]>0);
    for(let i=-2;i<=2;i++){
     const x=.312*i,y=2.083-.101*cos(2.52*i);
-    strut(m,[x,2.503,.178],[x,y,.292],.009,brass);
-    plaque(m,[x,y,.292],i%2?.111:.129,i%2?'183e41':'9a2d16',8);
+    strut(m,[x,2.603,-.244],[x,y,-.149],.009,brass);
+    plaque(m,[x,y,-.149],i%2?.111:.129,i%2?'183e41':'9a2d16',8);
    }
   });
  });
@@ -107,10 +110,68 @@ function readingDesk(ctx){
  });
 }
 
+// One little house per wax seal. Nine on each eave stand above the
+// three light banks, so a reading changes the lamps, never the roll.
+function houses(m,h,s){
+ const centre=2.44*s;
+ for(let j=-4;j<=4;j++){
+  const x=centre+j*.34,y=h+1.613;
+  const p=(a,b,d=0)=>[x+a,y+b,.899+d];
+  m.panel([p(-.147,0),p(0,-.171),p(.147,0),p(.147,.139),p(-.147,.139)],
+   j%3===0?'941e18':'1a3561',GLAZE,.067,brass);
+  for(const t of both)strut(m,p(0,-.153,.014),p(.136*t,-.008,.014),.014,gilt,METAL,4);
+  rosette(m,p(0,.025,.022),.087,j%2?ivory:'b62819',5);
+ }
+ // Small bell towers pierce the roof on either side of the clerks' loft.
+ const b=[s*3.616,h+1.87,-.038];
+ m.box(b,[.765,.741,.897],'9f917c');
+ lanternRoof(m,shift(b,0,.326),.671,['a52713','702313','cc491d','91210e']);
+ const p=[s*1.994,h+1.835,.31];
+ m.box(shift(p,0,.251),[.97,.484,.713],'ebcea2');
+ for(const k of [-1,0,1]){
+  const q=shift(p,.274*k,.046,.379);
+  m.box(shift(q,0,.164),[.183,.328,.047],'18375c',GLAZE);
+  m.box(shift(q,0,.175,.026),[.077,.239,.016],k?'ffa431':'ffe7a1',GLOW);
+ }
+ for(const t of both){
+  const end=shift(p,t*.573,.461,.436),peak=shift(p,0,.799,.436);
+  m.tri(end,shift(p,0,.448,.436),peak,'173657',GLAZE);
+  m.quad(end,peak,shift(peak,0,0,-.811),shift(end,0,0,-.811),'8e2215',GLAZE);
+  strut(m,end,peak,.031,gilt);
+ }
+ rosette(m,shift(p,0,.567,.464),.113,'c63711');
+}
+
+// The chancery keeps rolled deeds behind its water gate. Two tied
+// scrolls, a pendant seal and a split ivory quill flank each lit window.
+function deeds(m,h){
+ waterWindows(m,[0,.254,.911],3,1.674,h-.611,'425575');
+ for(const s of both){
+  stamp(m,[s*.903,0,0],s*PI/2,1,t=>waterWindows(t,[0,.254,0],3,1.674,h-.611,'425575'));
+  const x=.572*s;
+  m.box([x,h+.228,.699],[.419,.084,.418],'76442a',WOOD);
+  for(const i of both){
+   const p=[x+.079*i,h+.241,.747],end=shift(p,.027*i,i<0?.584:.439,.085);
+   strut(m,p,end,.073,ivory,CLOTH,8);
+   m.rod(lerp(p,end,.457),lerp(p,end,.592),.079,.079,'ad2516',BROCADE,8);
+   m.rod(lerp(p,end,.98),end,.074,.072,gold,METAL,8);
+  }
+  rosette(m,[x,h+.218,.914],.098,'9d2417',6);
+  const q=[x,h+.698,.767],tip=shift(q,s*.278,.643,-.089);
+  strut(m,q,tip,.017,brass);
+  for(let j=0;j<9;j++){
+   const a=j/9,b=(j+.86)/9;
+   const edge=u=>shift(lerp(q,tip,u),s*.083*sin(PI*u),.049*sin(PI*u),.027);
+   m.quad(lerp(q,tip,a),lerp(q,tip,b),edge(b),edge(a),ivory,CLOTH);
+   m.tri(lerp(q,tip,a),lerp(q,tip,b),shift(edge(b),-s*.167*sin(PI*b),.066),'d4a867',CLOTH);
+  }
+ }
+}
+
 export function witness(ctx){
  const {r,k,board,landmark,make,updates}=ctx;
  const h=board.cell('G1').y+.021;
- const hall=landmark('The eighteen houses',[0,0,-6.176],8.39,2.291,h+2.799,m=>{
+ const hall=landmark('The eighteen houses',[0,0,-6.176],8.39,2.291,h+3.559,m=>{
   pier(m,r,k,zero,8.226,2.286,h);
   // Deep loggias finish on each side of the protruding central shrine.
   // Project the red eaves over the fluted columns, leaving room for the
@@ -128,6 +189,9 @@ export function witness(ctx){
      [1.723,.116,1.597,ivory,STONE]])m.box([centre,h+y,.028],[3.174,rise,d],c,mat);
    for(let i=0;i<16;i++)m.box([centre+(i-7.5)*.19,h+1.715,.835],[.096,.083,.107],brass,METAL);
    ridge(m,r,[centre,h+1.778,.054],3.134,1.688,.413,russet,false);
+   houses(m,h,s);
+   stamp(m,[s*4.044,0,0],s*PI/2,1,t=>waterWindows(t,[0,.248,0],3,2.046,h-.641,'3b506c'));
+   waterWindows(m,[s*3.324,.256,1.085],2,1.289,h-.728,'344965');
    standard(m,s);
   }
   function standard(t,s){
@@ -159,7 +223,28 @@ export function witness(ctx){
     strut(m,a,shift(a,0,0,-2.056),.023,'c55a32',GLAZE,4);
    }
   }
-  plaque(m,[0,h+2.245,1.029],.229,'7f1d1e',12);
+  // A raised codex with a ruby binding sits above the archivist.
+  const seal=[0,h+2.666,.997];
+  m.rod(shift(seal,0,0,-.192),seal,.46,.463,'102242',GLAZE,24);
+  m.ring(shift(seal,0,0,.013),.41,.483,gold,METAL,32,'xy');
+  for(let i=0;i<15;i++){
+   const a=i*PI/14,p=r=>shift(seal,r*cos(a),r*sin(a),.03);
+   m.rod(p(.444),p(i%2?.553:.644),.048,0,gilt,METAL,6);
+  }
+  for(const s of both){
+   const p=(u,y,z=0)=>shift(seal,.328*u*s,.061*sin(PI*u)+y,.079+.041*sin(PI*u)+z);
+   for(let i=0;i<6;i++){
+    const u=i/6,v=(i+1)/6;
+    m.quad(p(u,-.222),p(v,-.222),p(v,.202),p(u,.202),ivory,CLOTH);
+    if(i>0&&i<5)for(let j=0;j<4;j++){
+     const y=.101-j*.07;
+     m.quad(p(u,y,.008),p(v,y,.008),p(v,y+.025,.008),p(u,y+.025,.008),j?ink:'b11f18',GLAZE);
+    }
+   }
+   strut(m,p(1,-.241),p(1,.212),.021,gilt);
+  }
+  strut(m,shift(seal,0,-.258,.085),shift(seal,0,.196,.085),.031,'ae1f19',BROCADE);
+  rosette(m,[0,h+2.191,1.028],.156,'7f1d1e',10);
  });
  for(let j=0;j<3;j++){
   const lights=make('Names '+(6*j+1)+'–'+(6*j+6),[(j-1)*2.372,h,.979],m=>{
@@ -178,9 +263,10 @@ export function witness(ctx){
  readingDesk(ctx);
  for(const s of both){
   const q=[s*5.702,0,-4.117],level=board.cell(s<0?'C2':'K2').y-.156;
-  landmark('Chancery of petitions',q,1.986,1.947,level+3.144,t=>{
+  landmark('Chancery of petitions',q,1.986,1.988,level+3.144,t=>{
    pier(t,r,k,zero,1.946,1.93,level);
    shrine(t,r,k,[0,level,0],.886,russet,false);
+   deeds(t,level);
    for(let i=0;i<2;i++)strut(t,[s*(i-.5)*.57,.043,.951],[s*(i-.5)*.57,level,.951],.036,brass);
   });
   lamp(ctx,[s*5.816,0,.738],.949);
