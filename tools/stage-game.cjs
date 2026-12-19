@@ -20,7 +20,8 @@ function* walk(folder){
 }
 const changed=new Set(process.argv.slice(3).map(p=>p.replace(/^dist\//,'')));
 let bytes=0,files=0;
-for(const folder of ['shrine','varda','v2']){
+for(const folder of ['shrine','varda','v2','lantern']){
+ if(!fs.existsSync(path.join(target,folder)))continue;
  for(const file of walk(path.join(target,folder))){
   if(changed.size&&!changed.has(path.relative(target,file)))continue;
   const text=fs.readFileSync(file,'utf8');
@@ -34,5 +35,22 @@ for(const folder of ['shrine','varda','v2']){
   fs.renameSync(file+'.mini',file);
   files++;bytes+=saved;
  }
+}
+// The game and cinema archives each have a 256 MiB limit. Serve this film
+// from the same cinema host as the other clips. Leave the source tree and
+// the local, offline edition (including its captions) entirely self-contained.
+const screen=path.join(target,'screens','index.html');
+const film='gameplay-teaser.mp4',inGallery=path.join(target,'screens',film);
+if(fs.existsSync(screen)&&fs.existsSync(inGallery)){
+ const published='https://fallow-crown-cinema.lagpostadi.chatgpt.site/'+film;
+ const media=path.resolve(target,'..','..','fallow-crown-cinema','dist',film);
+ if(!fs.existsSync(media)||!fs.readFileSync(inGallery).equals(fs.readFileSync(media))){
+  throw Error('Stage and verify the full-resolution cinema teaser before shipping the game.');
+ }
+ const html=fs.readFileSync(screen,'utf8').replaceAll('"'+film+'"','"'+published+'"');
+ if(!html.includes(published))throw Error('Cannot find the teaser in the gallery');
+ fs.writeFileSync(screen+'.stage',html,{flag:'wx'});
+ fs.renameSync(screen+'.stage',screen);
+ fs.unlinkSync(inGallery);
 }
 console.log('Compacted',files,'files and saved',bytes,'bytes.');

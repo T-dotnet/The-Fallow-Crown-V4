@@ -69,7 +69,7 @@ if(out)mkdirSync(out,{recursive:true});
     if(out&&webp){
      const cdp=await page.context().newCDPSession(page);
      const {data}=await cdp.send('Page.captureScreenshot',{format:'webp',quality:webp,fromSurface:true,
-      captureBeyondViewport:false});
+      captureBeyondViewport:true,clip:{x:0,y:0,width,height,scale:process.env.DISPLAY?dpr:1}});
      const bytes=Buffer.from(data,'base64'),extended=bytes.toString('ascii',12,16)==='VP8X';
      const pixels=extended?[bytes.readUIntLE(24,3)+1,bytes.readUIntLE(27,3)+1]:
       [bytes.readUInt16LE(26)&16383,bytes.readUInt16LE(28)&16383];
@@ -86,6 +86,7 @@ if(out)mkdirSync(out,{recursive:true});
       for(let i=0;i<p.length;i+=4)colours.add((p[i]>>4)*256+(p[i+1]>>4)*16+(p[i+2]>>4));
       return colours.size;
      },data);
+     if(variety<=64)writeFileSync(out+'/'+edition+'-'+id+'-failed.webp',bytes);
      assert.ok(variety>64,'Missing scene, only '+variety+' centre colours');
      info.colours=variety;
      writeFileSync(out+'/'+edition+'-'+id+'.webp',bytes);
