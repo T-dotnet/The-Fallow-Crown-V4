@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as shrine from './dist/shrine/jobs.mjs';
 import * as company from './dist/varda/gear.mjs';
-import {jobList} from './dist/shrine/armoury.mjs';
+import {jobList,fittingLink} from './dist/shrine/armoury.mjs';
 import {pathData,steps,pageFor} from './dist/shrine/job-paths.mjs';
 import {skillText} from './dist/v2/acts/kit.mjs';
 
@@ -81,4 +81,15 @@ test('A partial company retains previous training even when an earlier job is st
  const additional={...legacy.xp,warden:48};
  assert.ok(rows({xp:additional})[index('corsair')].open);
  for(const j of badges)assert.equal(rows({xp:{[j.id]:120}})[index(j.id)].xp,0);
+});
+
+test('Wardrobe links select the requested public outfit and can never reveal either secret job',()=>{
+ const list=jobList(shrine.jobs);
+ for(const j of all){
+  const fragment='job-'+j.id;
+  assert.equal(fittingLink(list,fragment),j.id==='regent'||j.secret?undefined:j.id);
+  assert.equal(fittingLink(all,fragment),j.secret?undefined:j.id);
+ }
+ for(const source of [null,'','gear-hornblade','job-','job-unknown','job-__proto__','job-duelist/','job-<em>'])
+  assert.equal(fittingLink(all,source),undefined);
 });

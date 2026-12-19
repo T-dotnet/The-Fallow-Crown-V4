@@ -27,6 +27,10 @@ const template=(t,body,chart)=>'<template data-index="'+t+'"'+(chart?' data-path
 const entry=(key,name,art,status,tag,words,summary,extra='')=>
  '<button type="button" data-entry="'+key+'" data-filter="'+tag+'" data-words="'+esc(words)+'" '+extra+'>'+
  '<i>'+art+'</i><span><b>'+esc(name)+'</b><small>'+esc(summary)+'</small><em>'+esc(status)+'</em></span></button>';
+// Only a public outfit can be addressed directly from the Wardrobe.
+// This returns a selection, never an instruction to equip or spend JP.
+export const fittingLink=(jobs,fragment)=>fragment?.startsWith('job-')?
+ jobs.find(j=>!j.secret&&!j.capital&&j.id===fragment.slice(4))?.id:undefined;
 export function jobList(jobs){
  const shown=jobs.filter(j=>!j.secret);
  if(!shown.some(j=>j.id==='regent'))shown.push(sealed);

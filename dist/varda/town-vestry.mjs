@@ -1,4 +1,4 @@
-import {jobShelf,gearShelf,gearTabs,requirements} from '../shrine/armoury.mjs';
+import {jobShelf,gearShelf,gearTabs,requirements,fittingLink} from '../shrine/armoury.mjs';
 import {emblem} from '../shrine/treasure.mjs';
 import {supplies} from '../shrine/provisions.mjs';
 import {perkText,skillText,gearText,supplyText,signatureCost} from '../v2/acts/kit.mjs';
@@ -25,7 +25,7 @@ export function vestry({press,go,link,commit,open,start='',fitting}){
  const titles=fitting?.tabs||names,catalogue=fitting?.gear||allGear;
  const usage=s=>(fitting?.cost(s)??cost(s))+' Focus · '+s.uses+(s.uses===1?' use':' uses');
  const linked=start.startsWith('gear-')?catalogue.find(g=>g.id===start.slice(5)):null;
- let tab=linked?'gear':Object.hasOwn(titles,start)?start:'jobs',selection,slot=linked?.slot||'weapon',piece=linked?.id;
+ let tab=linked?'gear':Object.hasOwn(titles,start)?start:'jobs',selection=fittingLink(jobs,start),slot=linked?.slot||'weapon',piece=linked?.id;
  const outfit=p=>tab==='gear'?{...p,[slot]:piece}:['jobs','skills'].includes(tab)?{...p,job:selection}:p;
  const caption=p=>{
   const q=outfit(p);

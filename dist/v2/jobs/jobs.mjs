@@ -1,4 +1,4 @@
-import {jobShelf,gearShelf,gearTabs,requirements} from '../../shrine/armoury.mjs';
+import {jobShelf,gearShelf,gearTabs,requirements,fittingLink} from '../../shrine/armoury.mjs';
 import {emblem} from '../../shrine/treasure.mjs';
 import {
  jobs,job,signature,skill,skillJob,rankSteps,rankProgress,unlocked,mastered,canTrain,train,
@@ -22,7 +22,7 @@ const tabFromURL=()=>{
  const id=location.hash.slice(1)||new URLSearchParams(location.search).get('tab');
  return tabs.some(b=>b.dataset.tab===id)?id:'jobs';
 };
-let profile=readProfile(),routes=travel(),tab=tabFromURL(),selected=profile.job;
+let profile=readProfile(),routes=travel(),tab=tabFromURL(),selected=fittingLink(jobs,location.hash.slice(1))||profile.job;
 let slot='weapon',piece=profile[slot],dress,timer;
 const outfit=()=>tab==='gear'?{...profile,[slot]:piece}:tab==='bag'?profile:{...profile,job:selected};
 
@@ -271,7 +271,12 @@ document.addEventListener('keydown',e=>{
  choose(group[target]);
 });
 addEventListener('pageshow',e=>{if(e.persisted)refresh()});
-addEventListener('hashchange',()=>{tab=tabFromURL();render({reveal:tab==='gear'})});
+addEventListener('hashchange',()=>{
+ tab=tabFromURL();
+ const look=fittingLink(jobs,location.hash.slice(1));
+ if(look)selected=look;
+ render({reveal:tab==='gear'});
+});
 addEventListener('storage',e=>{
  if(!e.key||['fallow.v2.profile','fallow.v2.victories','fallow.v2.orders.'+routes.id].includes(e.key)){
   refresh();

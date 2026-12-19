@@ -31,3 +31,11 @@ export const company=[
 export const views={face:'Portrait',side:'Profile',gear:'Full kit',reverse:'Back'};
 export const source=(item,angle)=>item.id+(angle?'-'+angle:'')+'.webp';
 export const miniature=item=>item.id+'-medal.webp';
+
+// A fitting link selects an outfit only. Hour Regent belongs to the Royal Vestry.
+const game='https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site';
+export function fittingHref(item){
+ const id=jobs.find(j=>j===item)?.id;
+ const route=id==='regent'?'/varda/?v=2&screen=jobs&battle=feast':'/v2/jobs/?battle=glassfen&back=menu';
+ return game+route+(id?'#job-'+id:'');
+}
