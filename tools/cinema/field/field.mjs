@@ -1,5 +1,17 @@
 const $=q=>document.querySelector(q);
 const plates=[
+ ['v2-watch','Initiative','At the foot of the shrine','V2 · Mara has three action points. It costs one to move, leaving two for a guard before the Warden acts.'],
+ ['varda-atlas','Act III atlas','A Queen for an Hour','First look at Varda. Seven districts span the flooded city, from the goldsmiths’ stalls to the bridge held by Captain Veyra.'],
+ ['varda-feast','Act III battle','The Feast of Rain','V2 · Open the gates at B4 and L4 in seven rounds. A hero can lift the chain from one of the neighbouring steps.'],
+ ['varda-bread','Act III opening','A loaf for the sitter','Mara meets Sima in Goldsmiths’ Square. The two of them have just enough time to strike a bargain before the crowd turns.'],
+ ['v2-watch-phone','Mobile','The order of battle','The portraits follow the turn order on a phone. Each command shows its cost, and Auto sits beside the camera controls.'],
+ ['v2-4k','V2 in 4K','The gilded sluices','Compare the same frame with the fine surface detail switched on and off. Look at the statue, stonework and gold edging at full size.','v2-4k-base'],
+ ['v1-4k','V1 in 4K','The timber crossing','Follow the plank grain, the seams in the paving stones and Mara’s shield. Both frames use the same camera and lighting.','v1-4k-base'],
+ ['v2-market','Reedmarket','A stop at the river','Cross the bridge to buy supplies, or step inside the Dry Boot to hire a companion.'],
+ ['v2-dry-boot','Recruitment','The Dry Boot','Two companions can march beside Mara. Recruit a new ally, then choose who stays behind in reserve.'],
+ ['v2-fitting','Jobs & gear','Fitting the Crown Warden','Turn Mara in the fitting room to inspect her armour. Changing her job unlocks different ways to fight.'],
+ ['v1-chapter','V1 chapters','The Eastern Shrine','Open a chapter, replay its first scene or pick one of the optional tavern contracts.'],
+ ['v1-auto','Auto battle','At your command','V1 · Let the party play on its own. Stop after the current action to take over. Auto leaves the contents of your bag alone.'],
  ['v2-menu','Title','The Fallow Crown','Begin at Glassfen or return to the last battle you played.'],
  ['v2-acts','Chapters','The Flood Ledger','Choose a chapter, read its opening scene or venture north to the winter roads of Act II.'],
  ['v2-glassfen','Glassfen V2','The watch at Glassfen','Mara, Ivo and Sela can take the causeway below the Warden or climb to the rune that holds back the flood.'],
@@ -34,9 +46,11 @@ function paint(){
  const [id,,title,description,old]=plates[active];
  const image=(original?old:id)+'.jpg';
  document.title=title+' · The Fallow Crown';
- $('#story').textContent=description;$('#title').textContent=title+(original?' · Earlier version':'');
- $('#compare').hidden=!old;$('#compare').textContent=original?'See update':'See original';
- $('#size').textContent='';
+ const detail=old?.endsWith('-base');
+ $('#story').textContent=description;$('#title').textContent=title+(original?(detail?' · Base texture':' · Earlier version'):'');
+ $('#compare').hidden=!old;$('#compare').textContent=detail?(original?'Show surface detail':'Hide surface detail'):original?'See update':'See original';
+ $('#size').textContent='Loading…';
+ shot.onerror=()=>{$('#size').textContent='Could not load image'};
  shot.onload=()=>{$('#size').textContent=shot.naturalWidth+' × '+shot.naturalHeight};
  shot.src=image;shot.alt=title;$('#zoom').href=$('#full').href=image;
  document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===active)));
