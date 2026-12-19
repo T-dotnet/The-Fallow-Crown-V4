@@ -1,3 +1,4 @@
+import {route as editionURL} from '../v3/routes.mjs';
 // Each shot is tied to the spoken cue that motivates the cut. Timings are
 // absolute so a jump by keyboard, a seek, and natural playback agree.
 import {cues,leaves,duration,current} from './cues.mjs';
@@ -42,7 +43,7 @@ export function pathFor(query){
  const book=edition==='1'?'/crown.html?screen=diary':'/v2/diary/';
  const diary=book+(complete?(edition==='1'?'&':'?')+'edition=complete':'')+'#prologue';
  const next=edition==='1'?'/crown.html?screen=intro&chapter=glassfen':'/v2/scene/?battle=glassfen&when=in';
- return {edition,replay,href:replay?diary:next,key:'fallow.prologue.seen.'+edition};
+ return {edition,replay,href:editionURL(replay?diary:next),key:'fallow.prologue.seen.'+edition};
 }
 
 // A restored tab must not send a different New Game past its prologue.
@@ -60,7 +61,7 @@ export function handoff(route){
  const entry=checkpoint();
  return ()=>{
   const current=checkpoint();
-  if(current!==undefined&&entry!==undefined&&current!==entry)return first?'/crown.html':'/v2/menu/';
+  if(current!==undefined&&entry!==undefined&&current!==entry)return first?'/crown.html':editionURL('/v2/menu/');
   try{localStorage.setItem(route.key,'1')}catch{}
   return route.href;
  };

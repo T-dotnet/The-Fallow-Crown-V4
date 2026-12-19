@@ -7,6 +7,7 @@ import {winterTown} from '../shrine/winter-index.mjs';
 import {travel} from './acts/profile.mjs';
 import {arch} from '../shrine/battle-ornaments.mjs';
 import {supplyText} from './acts/kit.mjs';
+import {route} from '../v3/routes.mjs';
 
 const url=s=>s.replaceAll('&','&amp;');
 const link=(to,pic,label)=>'<a href="'+url(to)+'">'+icon(pic)+label+'</a>';
@@ -19,14 +20,15 @@ export const destinations=mapId=>travel(mapId,'battle');
 
 // Keep the current pin when leaving a battle. Only a story victory
 // reveals the road to the following chapter. Contracts are side trips.
-export const mapURL=id=>'/v2/map/?battle='+encodeURIComponent(id)+'&amp;back=battle';
+export const mapHref=id=>route('/v2/map/?battle='+encodeURIComponent(id)+'&back=battle');
+export const mapURL=id=>url(mapHref(id));
 export function nextChapter(chapters,id){
  const road=chapters.filter(c=>!c.contract);
  const index=road.findIndex(c=>c.id===id);
  if(index<0)return null;
  const next=road[index+1];
- if(!next)return id==='thresh'?{href:'/varda/?v=2',title:'Act III · A Queen for an Hour'}:null;
- return {href:'/v2/map/?battle='+encodeURIComponent(next.id)+'&amp;from='+encodeURIComponent(id),title:next.title};
+ if(!next)return id==='thresh'?{href:route('/varda/?v=2'),title:'Act III · A Queen for an Hour'}:null;
+ return {href:route('/v2/map/?battle='+encodeURIComponent(next.id)+'&amp;from='+encodeURIComponent(id)),title:next.title};
 }
 
 // Two enameled sprigs flank a raised cross. The outer gold follows the
@@ -60,6 +62,9 @@ export function fieldLinks(vm,route){
  const text=pending(vm)||balance(vm,id);
  return '<nav class="field-links" aria-label="Campaign">'+link(route.town,'home','Village')+
   link(route.jobs,'job-'+(id||'warden'),'Jobs'+(text?'<span>'+text+'</span>':''))+'</nav>';
+}
+export function battleCredit(vm){
+ return pending(vm)||balance(vm,onDuty(vm));
 }
 
 export function companyLinks(vm,route){

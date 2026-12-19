@@ -1,4 +1,5 @@
 import {metal} from '../shrine/battle-ornaments.mjs';
+import {saveEdition} from '../v3/routes.mjs';
 import {job} from './gear.mjs';
 import {glyph,standard,frieze,esc} from './hud-art.mjs';
 import {story} from './story.mjs';
@@ -33,7 +34,7 @@ export function mount(root,ctx){
  }
  root.innerHTML='<section class="records">'+metal+
   '<article><header><a href="'+esc(back)+'" aria-label="'+label+'">'+glyph('left')+'</a>'+
-  '<div><p>Act III · Version '+ctx.edition+'</p><h1>'+verb+' game</h1></div>'+standard+'</header>'+
+  '<div><p>Act III · '+saveEdition(ctx.edition)+'</p><h1>'+verb+' game</h1></div>'+standard+'</header>'+
   autosave+'<div class="slots">'+ctx.slots.map(row).join('')+'</div>'+
   '<p class="rec-note" role="status">'+(saving?'Each slot keeps your party, silver and unfinished battles together.':'Varda autosaves after each order. Loading a manual slot replaces only your Act III autosave.')+'</p>'+
   (!saving?'<button class="import" data-slot="import">'+glyph('crown')+'Start from Acts I &amp; II</button>':'')+
@@ -59,7 +60,7 @@ export function mount(root,ctx){
   modal.returnValue='';
   modal.querySelector('h2').textContent=restart?'Start Act III again?':saving?'Replace slot '+n+'?':'Load slot '+n+'?';
   modal.querySelector('p').textContent=restart?
-   'Copy your current V'+ctx.edition+' company from the earlier acts and begin in Goldsmiths’ Square. This replaces the Act III autosave only. Manual saves are kept.':
+   'Copy your company from the earlier acts and begin in Goldsmiths’ Square. This replaces the Act III autosave only. Manual saves are kept.':
    saving?'Your current Varda campaign will replace this copy of '+title(ctx.slot(n))+'.':
     'This replaces your current Act III autosave. Your manual saves and the earlier acts are kept.';
   modal.querySelector('.yes').textContent=restart?'Start Act III':saving?'Replace':'Load';

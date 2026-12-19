@@ -6,8 +6,9 @@
  const kind=script.dataset.passage;
  const q=new URLSearchParams(location.search);
  const edition=kind==='crown'||script.dataset.version==='1'||(kind==='chapter'&&q.get('v')==='1')?1:2;
- const title=edition===1?'/crown.html?screen=title':'/v2/menu/';
- const chapters=edition===1?'/crown.html?screen=chapters':'/v2/acts/';
+ const prefix=document.documentElement?.dataset?.campaign==='true'?'/v3/':'/v2/';
+ const title=edition===1?'/crown.html?screen=title':prefix+'menu/';
+ const chapters=edition===1?'/crown.html?screen=chapters':prefix+'acts/';
  const screen=q.get('screen')||'';
  const onTitle=kind==='title'||kind==='crown'&&(!screen||screen==='title');
  const labels={title:'The Fallow Crown',chapters:'Chapter select',map:'Campaign map',atlas:'Campaign map',

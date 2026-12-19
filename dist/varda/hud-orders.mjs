@@ -4,6 +4,8 @@ import {esc,glyph,life,likeness,portrait} from './hud-art.mjs';
 import {brocade,orderFrame} from '../shrine/battle-ornaments.mjs';
 import {commandButton,endFrame,locket,purse,turnBanner} from '../v2/command-art.mjs';
 import {currentAP} from '../v2/campaign-hud.mjs';
+import {campaign3} from '../v3/routes.mjs';
+import {commandRow} from '../v3/command/field.mjs';
 import {supplies} from '../shrine/provisions.mjs';
 import {fieldArt} from './plunder.mjs';
 import {calls} from './gear.mjs';
@@ -160,12 +162,13 @@ function palette(vm,items,u){
 
 function toolbar(vm,items,u){
  const {state:s,mode}=vm;
+ const third=campaign3();
  const arts=items.filter(o=>o.group==='art');
  const hour=arts.find(o=>o.id==='hour');
  const pick=items.find(o=>o.id===mode);
  const prices=arts.filter(o=>o.id!=='hour'||o.enabled).map(o=>o.ap);
  const lo=Math.min(...prices),hi=Math.max(...prices);
- const slots=s.timeline?['move','strike','arts','bag','guard']:['move','strike','arts','guard','bag'];
+ const slots=s.timeline||third?['move','strike','arts','bag','guard']:['move','strike','arts','guard','bag'];
  const list=slots.map(id=>{
   const o=items.find(o=>o.id===id);
   const art=id==='arts',bag=id==='bag';
@@ -177,10 +180,11 @@ function toolbar(vm,items,u){
   const hint=parts([label,s.timeline&&selected&&pick.label,ap,o?.reason||o?.description,ready&&'Turn the Hour ready']);
   const pressed=id===mode||!!selected,enabled=art||bag||o?.enabled;
   const mark=selected?pick.id:ready?'hour':id;
-  if(s.timeline)return commandButton(id,esc(label),esc(hint),pressed,!!enabled,mark==='arts'||mark==='bag'?'':glyph(mark),ap);
+  if(s.timeline||third)return commandButton(id,esc(label),esc(hint),pressed,!!enabled,mark==='arts'||mark==='bag'?'':glyph(mark),ap);
   return '<button data-do="'+id+'" aria-pressed="'+pressed+'" aria-disabled="'+!enabled+'" title="'+esc(hint)+'">'+
    (pressed?orderFrame:'')+(mark==='bag'?purse:glyph(mark))+'<span>'+esc(label)+'</span></button>';
  }).join('');
+ if(third)return commandRow({u,picture:portrait(u),commands:list,round:!s.timeline});
  const subject=parts([u.name,u.at,u.hp+' HP',allowance(s,u),u.focus+' Focus']);
  const classic=!s.timeline;
  const name=classic&&u.id==='mara'?'Mara<span class="surname"> Venn</span>':esc(u.name);

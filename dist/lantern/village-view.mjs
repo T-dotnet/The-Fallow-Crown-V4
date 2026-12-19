@@ -15,7 +15,7 @@ export function panorama(root,sites,home,enter){
  const surface=root.querySelector('.vh-view'),field=surface.querySelector('.vh-paint'),art=field.querySelector('img');
  const controls=root.querySelector('.vh-viewtools'),signs=[...field.querySelectorAll('.vh-sign')];
  const abort=new AbortController(),listen=(el,key,fn,options)=>el.addEventListener(key,fn,{signal:abort.signal,...options});
- let ratio=16/9,frame=null,w=0,h=0,base=null,swallow=false;
+ let ratio=16/9,frame=null,w=0,h=0,base=null,swallow=false,live;
  const pointers=new Map();
  function paint(u,v,z){
   frame=compose(w,h,ratio,z,u,v);
@@ -35,6 +35,7 @@ export function panorama(root,sites,home,enter){
    const x=frame.x+frame.width*sites[i].x;
    el.classList.toggle('vh-at-edge',cropped&&(x<edge||x>w-edge));
   });
+  live?.move(w,h,frame);
  }
  function resize(){
   const {width,height}=surface.getBoundingClientRect();
@@ -116,5 +117,27 @@ export function panorama(root,sites,home,enter){
  listen(art,'load',resize);
  const observer=new ResizeObserver(resize);
  observer.observe(surface);resize();
+ // Keep the illustrated shops operable through every loading state, and
+ // share the panorama transform with the relief. The canvas never handles
+ // input and can disappear at any point without orphaning an open shop.
+ const festival=globalThis.document?.documentElement?.dataset?.edition==='v3';
+ if(festival&&new URLSearchParams(globalThis.location?.search).get('view')!=='paint'){
+  const original=sites;
+  const locate=points=>{
+   sites=points?original.map(site=>({...site,...points[site.id]})):original;
+   signs.forEach((el,i)=>{
+    el.style.setProperty('--site-x',100*sites[i].x+'%');
+    el.style.top=100*sites[i].y+'%';
+   });
+   if(frame)paint(frame.u,frame.v,frame.z);
+  };
+  import('../v3/settlements/relief.mjs').then(async ({illuminate})=>{
+   if(abort.signal.aborted)return;
+   live=await illuminate(root,surface,art,abort.signal,locate);
+   if(live&&frame)live.move(w,h,frame);
+  }).catch(error=>{
+   if(!abort.signal.aborted)console.warn('Using the village painting.',error);
+  });
+ }
  return {view,destroy(){abort.abort();observer.disconnect()}};
 }

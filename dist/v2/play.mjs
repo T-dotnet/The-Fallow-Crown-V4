@@ -6,11 +6,12 @@ import {bindControls,cycle,tileOrder} from './controls.mjs';
 import {motion} from './terrain-motion.mjs';
 import {duration} from './tempo.mjs';
 import {rite} from '../shrine/callings.mjs';
-import {battleFocus,followAction} from './action-camera.mjs';
+import {battleFocus,followAction,manualBeat} from './action-camera.mjs';
+import {makeOptics} from '../v3/lens/controls.mjs';
 import {support} from './effects-steps.mjs';
 import {mobileDisplay,densityChanges} from '../shrine/resolution.mjs';
 import {battleResolution} from './battle-resolution.mjs';
-import {clamp,sin,cos,lerp,mix,smooth,PI} from '../shrine/forge.mjs';
+import {clamp,sin,cos,mix,smooth,PI} from '../shrine/forge.mjs';
 import {createAudio} from '../shrine/audio.mjs';
 import {battleSettings,toggleSetting} from './preferences.mjs';
 
@@ -42,10 +43,14 @@ let world,size=[0,0],dirty=true,stamp=0,play=null,clock=2.15,lastDraw=-Infinity;
 const display=battleResolution((w,h,scale,mode)=>world.resize(w,h,scale,mode));
 const cam={zoom:1,yaw:mainView.yaw,x:0,z:0};
 let bounds={},glide=null,locked=null,keyboard=false,lastCursor='',selection;
+const optics=makeOptics(cam,vm,()=>{dirty=true},{capture,refit(){
+ if(locked&&!glide)frameSquare(cam,size,bounds,locked.id,locked.sea,locked.height,true);
+}});
 const focus=battleFocus();
 let phone=false,displayed=null,measured=false;
 function measure(){
  const next=hud.bounds(...size);
+ optics?.mount();
  // Hiding the order rail during Auto and victory changes its DOM box.
  // Preserve the original fit, remeasuring on rotation and manual input.
  if(next&&(!measured||!vm.auto&&!vm.state.result)){bounds=next;measured=true}
@@ -152,20 +157,11 @@ function actionView(base,clip,s){
  if(!play.auto&&summon(e))return world.summonView(s,e,t,size[0]/size[1],base);
  const from=point(e.from),to=point(e.to);
  if(!from||!to)return base;
- const [w,h]=size,r=w/h,dist=Math.hypot(to[0]-from[0],to[2]-from[2]);
+ const [w,h]=size,r=w/h;
  if(play.auto||ctx?.edition==='1')return tacticalBeat(base,e,t,from,to,r,{
   auto:play.auto,zoom:cam.zoom,enemy:s.units.find(u=>u.id===e.actor)?.side!=='hero'
  });
- const k=smooth(0,.27,t)*(1-smooth(.71,1,t));
- const swing=Math.sin(t*Math.PI)-.48;
- const focus=lerp(from,to,dist>3?smooth(.14,.61,t)*.73+.14:.48);
- const toward=aim(e.from,e.to);
- const side=cos(toward-base.yaw+PI/2)>0?1:-1;
- const angle=toward+side*PI/2;
- const yaw=base.yaw+Math.atan2(sin(angle-base.yaw),cos(angle-base.yaw))*.46*k;
- const span=Math.max(4.5+Math.min(dist,4)*.68,3.98*r);
- focus[1]+=1+.23*swing;
- return {look:lerp(base.look,focus,k),span:base.span*Math.pow(span/base.span,k),yaw,pitch:mix(base.pitch,.31,k)};
+ return manualBeat(base,from,to,t,aim(e.from,e.to),r);
 }
 function step(){
  if(!play)return;
@@ -181,6 +177,7 @@ function update(now){
  if(document.hidden)return;
  const dt=stamp?clamp((now-stamp)*.001,0,.115):0;stamp=now;
  cameraStep(now);
+ if(optics?.step(now))dirty=true;
  if(!capture)clock+=dt;
  if(play&&!capture){
   play.elapsed+=dt;
@@ -199,9 +196,11 @@ function update(now){
   (play?.auto||vm.fast||!summon(clip?.event));
  if(!follow&&settling)focus.reset();
  const shot=follow?followView(tactical,clip,state):clip?actionView(tactical,clip,play.frame):tactical;
- displayed=shot;
+ displayed=optics?optics.frame(shot,{board,world,state,clip,base:tactical,width:size[0],height:size[1],
+  manual:!phone&&!follow&&!play?.auto&&clip&&!summon(clip.event),
+  selected:vm.pending&&vm.target,locked:locked?.id}):shot;
  const target=vm.pending?vm.target:keyboard||legal().includes(vm.cursor)?vm.cursor:'';
- world.draw({state,time:clock,view:shot,clip,mode:vm.mode,target,reduce:vm.reduce,redraw:dirty,clean:vm.clean});
+ world.draw({state,time:clock,view:displayed,clip,mode:vm.mode,target,reduce:vm.reduce,redraw:dirty,clean:vm.clean});
  display.rendered(now);
  if(clip||dirty||moved||settling)hud.place(vm,world,state,clip);
  dirty=false;lastDraw=now;lastCursor=vm.cursor;

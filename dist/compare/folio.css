@@ -62,6 +62,7 @@ h2{font-size:1.25rem;color:var(--gold);margin-bottom:.49em}
 #note p,.about p{color:#e1e4dc;font-weight:470}
 .about{margin-top:clamp(12px,2vh,32px);border-top:1px solid #e6bd744d;display:grid;grid-template-columns:repeat(2,1fr);gap:4%;padding:1.35rem 0}
 .about b{display:block;color:var(--gold);font:680 1.1em/1.2 var(--display);margin-bottom:.45em}
+.about a{color:var(--gold);text-decoration:underline;text-underline-offset:.2em}
 footer{padding:1em 0 2rem;border-top:1px solid #e6bd742e;font-size:.91em;color:#a6c1c8}
 body.expanded{overflow:hidden}
 .expanded figure{position:fixed;inset:0;z-index:5;display:grid;place-content:center;background:#040d14f7;padding:env(safe-area-inset-top) var(--margin) env(safe-area-inset-bottom)}

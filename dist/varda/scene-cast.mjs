@@ -32,6 +32,8 @@ export async function cast(art,board,state){
    equipmentPose(units[u.id],u,null,0);
   }
  }
+ if(globalThis.document?.documentElement?.dataset?.edition==='v3')
+  (await import('../v3/glassfen/regalia.mjs')).regalia(art,units,state);
  await Promise.all(Object.values(units).map(a=>a.ready));
  return units;
 }

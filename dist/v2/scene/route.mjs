@@ -1,3 +1,4 @@
+import {route as editionURL} from '../../v3/routes.mjs';
 import {chapters} from '../../shrine/chronicle.mjs';
 import {northernChapters,winterRoute} from '../../shrine/winter-story.mjs';
 import {filmById} from '../../shrine/cinema-catalog.mjs';
@@ -16,5 +17,5 @@ export function sceneRoute(query){
  const after=chapter.contract?'/v2/acts/#'+id:id==='thresh'?'/varda/?v=2':'/v2/map/?battle='+next+'&from='+id;
  const destination=preview?'/v2/acts/#'+id:diary?'/v2/diary/'+(params.get('edition')==='complete'?'?edition=complete':'')+'#'+id+(out?'-out':'-in'):out?after:
   id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+id;
- return {chapter,id,out,diary,preview,film,destination,lines:out?chapter.closing:chapter.opening};
+ return {chapter,id,out,diary,preview,film,destination:editionURL(destination),lines:out?chapter.closing:chapter.opening};
 }

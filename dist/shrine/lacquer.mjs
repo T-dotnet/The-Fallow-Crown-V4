@@ -3,6 +3,7 @@ import {engrave,engravingPlate} from './handcut.mjs';
 import {stonework,reflectedLight} from './stonework.mjs';
 import {iconWork,markFacings} from './icon-work.mjs';
 import {mobileDisplay,rasterSize,surfaceDetail} from './resolution.mjs';
+import {aperture,guardLimit,lensShader} from '../v3/lens/optics.mjs';
 import * as T from './vendor/three.module.min.js';
 import {rng,clamp,add,mul,cos,sin,PI} from './forge.mjs';
 
@@ -405,11 +406,12 @@ const finishVertex=`
 varying vec2 tex;
 void main(){tex=uv;gl_Position=vec4(position.xy,0.,1.);}
 `;
-const finishFragment=`
+const finishFragment=optical=>`
 varying vec2 tex;
 uniform sampler2D picture,sceneDepth;
 uniform float hit,focus,unitPixels,depthRange,detailTier;
 uniform vec2 pixel;
+${optical?lensShader():''}
 // Orthographic depth is linear. Opposite samples cancel on inclined faces,
 // while concave joints and feet get a short, cool contact shadow.
 float hollow(vec2 axis,float radius,float center){
@@ -457,7 +459,7 @@ void main(){
  vec3 difference=ink.rgb-mid;
  float inkEdge=dot(abs(difference),vec3(.27,.59,.14));
  c+=difference*(.12*detail+.074*max(0.,detailTier-1.))*(1.-smoothstep(.052,.173,inkEdge));
- c=mix(c,mid,tilt);
+ ${optical?'if(lensSpec.y<0.)c=mix(c,mid,tilt);else c=developLens(c,ink.rgb);':'c=mix(c,mid,tilt);'}
  // Diffuse the warm halo into neighbouring shadow while keeping detail
  // inside bright chalk and exposed gilt. The sky and emissive heads carry
  // zero relief and retain their painted colour.
@@ -524,9 +526,11 @@ const tex=async url=>{
  map.anisotropy=4;return map;
 };
 const orth=()=>new T.OrthographicCamera(-1,1,1,-1,.1,90);
+const eyeDistance=27;
 const pass=()=>new T.WebGLRenderTarget(1,1,{depthBuffer:true});
 const U=value=>({value});
 export async function makePaint(canvas,finishLayer=''){
+ const optical=globalThis.document?.documentElement?.dataset?.edition==='v3';
  const gl=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance'});
  gl.autoClear=false;gl.info.autoReset=false;
  const stage=new T.Scene(),camera=orth(),lower=orth(),light=orth();
@@ -555,12 +559,17 @@ export async function makePaint(canvas,finishLayer=''){
   sceneDepth:U(surface.depthTexture),unitPixels:U(1),depthRange:U(camera.far-camera.near),
   picture:U(surface.texture),hit:U(0),focus:U(.27),pixel:U(new T.Vector2())
  };
+ if(optical)Object.assign(u,{
+  lensPlane:U(new T.Vector4()),lensFrame:U(new T.Vector4()),
+  lensSpec:U(new T.Vector3(1,-1,eyeDistance-camera.near)),
+  lensGuards:U(new Float32Array(3*guardLimit)),lensCount:U(0)
+ });
  const program=(vertexShader,fragmentShader,rest={})=>new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader,side:T.DoubleSide,...rest});
  const paint=program(vert,finishLayer?paintSource(finishLayer):frag);
  const water=new T.Mesh(new T.PlaneGeometry(90,90),program(seaVertex,seaFragment));
  water.rotation.x=-PI/2;water.renderOrder=3;stage.add(water);
  const finish=new T.Scene(),fCam=orth();
- const quad=new T.Mesh(new T.PlaneGeometry(2,2),program(finishVertex,finishFragment,{depthTest:false,depthWrite:false}));
+ const quad=new T.Mesh(new T.PlaneGeometry(2,2),program(finishVertex,finishFragment(optical),{depthTest:false,depthWrite:false}));
  quad.frustumCulled=false;finish.add(quad);
  surface.samples=2;surface.texture.generateMipmaps=true;surface.texture.minFilter=T.LinearMipmapLinearFilter;
  const context=gl.getContext();
@@ -590,8 +599,9 @@ export async function makePaint(canvas,finishLayer=''){
   }
   if(w===width&&h===height&&last?.x===x&&last?.y===y&&last.detailed===detailed&&last.samples===samples&&last.mode===setting.mode)return;
   w=width;h=height;
-  if(last&&(surface.resolveDepthBuffer!==detailed||surface.samples!==samples))surface.dispose();
-  surface.resolveDepthBuffer=detailed;
+  const resolve=detailed||optical;
+  if(last&&(surface.resolveDepthBuffer!==resolve||surface.samples!==samples))surface.dispose();
+  surface.resolveDepthBuffer=resolve;
   surface.samples=samples;
   last=setting;
   gl.setSize(x,y,false);
@@ -606,7 +616,7 @@ export async function makePaint(canvas,finishLayer=''){
  }
  function place(cam,look,span,yaw,pitch){
   const dir=[sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)];
-  cam.position.set(...add(look,mul(dir,27)));
+  cam.position.set(...add(look,mul(dir,eyeDistance)));
   cam.lookAt(...look);
   cam.left=-span/2;cam.right=span/2;cam.top=span*h/w/2;cam.bottom=-cam.top;
   cam.updateProjectionMatrix();cam.updateMatrixWorld();
@@ -620,7 +630,7 @@ export async function makePaint(canvas,finishLayer=''){
  const solids=new T.Group();stage.add(solids);
  const actors=new T.Group();stage.add(actors);
  let lastStamp='',lastReflection=-1,lastShadow=-1,marked=false;
- function draw({look,span,yaw,pitch,time,moving=false,redraw=false}){
+ function draw({look,span,yaw,pitch,time,moving=false,redraw=false,focusBand}){
   // Land is complete by the first draw. Actors, labels and effects
   // retain their own UVs, including equipment made of the same metal.
   if(!marked&&u.detailTier.value>.58&&solids.children.length){
@@ -630,7 +640,20 @@ export async function makePaint(canvas,finishLayer=''){
   const level=u.sea.value;
   water.position.y=level;
   u.clockTime.value=time;
-  u.unitPixels.value=surface.resolveDepthBuffer?u.viewport.value.x/span:0;
+  u.unitPixels.value=last?.detailed?u.viewport.value.x/span:0;
+  if(optical){
+   // Unrelated films can use their original finish. A battle explicitly
+   // passes null to keep the planning grid sharp all the way to its edges.
+   u.lensSpec.value.y=focusBand===undefined?-1:0;
+   if(focusBand){
+    const {plane,radius,feather,guards}=focusBand;
+    u.lensPlane.value.fromArray(plane);
+    u.lensFrame.value.set(span,span*h/w,cos(pitch),sin(pitch));
+    u.lensSpec.value.set(feather,aperture(radius,last,coarse),eyeDistance-camera.near);
+    u.lensCount.value=guards.length/3;
+    if(guards.length)u.lensGuards.value.set(guards);
+   }
+  }
   const stamp=[...look,span,yaw,pitch,level].map(x=>x.toFixed(4)).join('_');
   hidden.visible=false;water.visible=false;
   gl.setClearColor(0,0);

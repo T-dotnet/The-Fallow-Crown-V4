@@ -10,6 +10,7 @@ test('the comparison has a matched full-size render from each build for every vi
  assert.deepEqual(links,Object.keys(views));
  assert.match(html,/href="\/v2\/glassfen\/\?journey=1"/);
  assert.match(html,/href="\/v3\/glassfen\/"/);
+ assert.match(html,/href="\/v3\/">Play V3</);
  for(const key of links){
   assert.equal(viewKey('#'+key),key);
   const pair=[2,3].map(v=>read('v'+v+'-'+key+'.webp'));

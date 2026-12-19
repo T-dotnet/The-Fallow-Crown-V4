@@ -142,7 +142,9 @@ function toggle(){
 }
 function seek(to){
  if(disposed)return;
- position=Math.min(duration,Math.max(0,to));
+ // Resting a finger at the end of the bar is still a preview. Complete
+ // on playback or Next, so a paused player can return to an earlier cue.
+ position=Math.min(scrub?duration-.001:duration,Math.max(0,to));
  if(position>=duration){leave();return}
  anchor=performance.now();attempted=true;
  mix.seek(position);

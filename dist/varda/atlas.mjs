@@ -1,3 +1,4 @@
+import {route as editionURL} from '../v3/routes.mjs';
 // The Act III road uses the painted camera and controls of Acts I and II.
 // Neither changing a pin nor opening the map can grant a discovery.
 import {paintedAtlas,mapControls,mapKey} from '../shrine/painted-atlas.mjs';
@@ -22,7 +23,7 @@ const control=(action,label,sign,extra='')=>'<button type="button" class="seal" 
 const firstOpen=ctx=>story.find(c=>!ctx.wins.includes(c.id))||story.at(-1);
 function chapterAddress(ctx,c){
  const id=c.contract?firstOpen(ctx).id:c.id;
- return ctx.edition==='1'?'/crown.html?screen=chapters&chapter='+id:'/v2/acts/#'+id;
+ return ctx.edition==='1'?'/crown.html?screen=chapters&chapter='+id:editionURL('/v2/acts/#'+id);
 }
 const menuLabel=ctx=>ctx.edition==='1'?'Title screen':'Main menu';
 function previous(ctx,c){
@@ -55,7 +56,7 @@ function head(ctx,c){
 }
 function previousMap(ctx){
  const previous=winterStory.find(id=>!ctx.profile.cleared?.includes(id))||'thresh';
- return ctx.edition==='1'?'/crown.html?screen=map&chapter='+previous:'/v2/map/?battle='+previous;
+ return ctx.edition==='1'?'/crown.html?screen=map&chapter='+previous:editionURL('/v2/map/?battle='+previous);
 }
 const ward=ctx=>lanternRoute(ctx.edition,'map','quarry');
 function company(ctx,c){

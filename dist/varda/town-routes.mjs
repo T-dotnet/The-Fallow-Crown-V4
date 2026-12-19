@@ -1,3 +1,4 @@
+import {route as editionURL} from '../v3/routes.mjs';
 import {story} from './story.mjs';
 
 const pages=['town','tavern','market','contracts','jobs','workshop','diary'];
@@ -23,6 +24,7 @@ export function battleAction(ctx,id){
 export function townRoutes(ctx,search,view=()=>''){
  const query=new URLSearchParams(search);
  const origin=ctx.back!==ctx.screen&&['chapters','atlas','diary','battle','closing'].includes(ctx.back)?ctx.back:'';
+ const field=['battle','closing'].includes(origin)?ctx.returnTo?.id:undefined;
  const from=origin==='atlas'&&query.get('from')==='chapters'?'chapters':undefined;
  const seen=new Set([ctx.screen]),trail=[];
  for(const token of (query.get('via')||'').split('.',pages.length)){
@@ -34,8 +36,10 @@ export function townRoutes(ctx,search,view=()=>''){
  function visit(page,path,id=ctx.id,extra={},restore){
   const params={back:origin||undefined,from,via:path.map(name).join('.')||undefined,...extra};
   if(page==='tavern'&&restore)params.companion=restore;
-  if(page==='diary')return ctx.link(page,restore||id,params);
-  return ctx.link(page,id,params)+(page!=='tavern'&&restore?'#'+restore:'');
+  // Browsing another district in the diary never moves the party. Keep
+  // the selected leaf in the trail and the field in each shop address.
+  if(page==='diary')return ctx.link(page,restore||id,{...params,returnBattle:field});
+  return ctx.link(page,field||id,params)+(page!=='tavern'&&restore?'#'+restore:'');
  }
  function link(page,id,extra){
   if(page==='atlas'&&(origin==='chapters'||from))return ctx.link(page,id,{back:'chapters',...extra});
@@ -51,9 +55,9 @@ export function townRoutes(ctx,search,view=()=>''){
   if(last)return visit(last.page,trail.slice(0,-1),ctx.id,{},last.view);
   if(back==='chapters'){
    const current=ctx.chapter.contract?story.find(c=>!ctx.wins.includes(c.id))||story.at(-1):ctx.chapter;
-   return ctx.edition==='1'?'/crown.html?screen=chapters&chapter='+current.id:'/v2/acts/#'+current.id;
+   return ctx.edition==='1'?'/crown.html?screen=chapters&chapter='+current.id:editionURL('/v2/acts/#'+current.id);
   }
-  return ctx.link(back,ctx.id,{back:from});
+  return ctx.link(back,field||ctx.id,{back:from});
  }
  return {link,back,returnHref:previous()};
 }

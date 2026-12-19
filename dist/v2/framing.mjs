@@ -1,7 +1,10 @@
-import {campaign,board,cells,cell,glassfen,focusHeight} from './edition.mjs';
+import {campaign,board,cells,cell,glassfen,focusHeight,lantern} from './edition.mjs';
 // Fit the marble court between the actual rails. Look and zoom always use
 // CSS pixels. Device resolution, MSAA and render scale do not affect aiming.
 import {clamp,sin,cos,smooth} from '../shrine/forge.mjs';
+import {campaign3} from '../v3/routes.mjs';
+import {valleyVista} from '../v3/valleys/vistas.mjs';
+import {capitalVista} from '../v3/capital/vistas.mjs';
 
 export const homeAngle=glassfen?-.367:-.092;
 export function frameCourt(w,h,cam,bounds={}){
@@ -11,9 +14,12 @@ export function frameCourt(w,h,cam,bounds={}){
  const left=bounds.left??7,right=bounds.right??(w>535?49:7);
  const {yaw,zoom}=cam,turn=Math.abs(sin(yaw-homeAngle)),rear=smooth(.3,-.67,cos(yaw));
  const clock=board.id==='lastkey',canopy=board.id==='feast';
- const vista=bounds.vista??(typeof board.vista==='function'?board.vista(w,h):board.vista);
+ const summit=campaign3()&&campaign&&!lantern&&board.revision!==1?
+  capitalVista(board.id)??valleyVista(board.id):undefined;
+ const vista=summit??bounds.vista??(typeof board.vista==='function'?board.vista(w,h):board.vista);
  const facade=clock||canopy||vista?smooth(.42,.92,cos(yaw)):0;
- const pitch=campaign?(portrait?.69:short?.423:.502-(clock?.036:.047)*facade)+.21*rear+turn*.14:glassfen?(portrait?.633:short?.331:.376)+.228*rear+turn*.174:(portrait?.735:short?.353:.393)+.199*rear+turn*.12;
+ let pitch=campaign?(portrait?.69:short?.423:.502-(clock?.036:.047)*facade)+.21*rear+turn*.14:glassfen?(portrait?.633:short?.331:.376)+.228*rear+turn*.174:(portrait?.735:short?.353:.393)+.199*rear+turn*.12;
+ if(cam.tilt)pitch=Math.min(1.24,pitch+(portrait?.163:.231)*cam.tilt);
  const c=cos(yaw),s=sin(yaw),cv=cos(pitch),sv=sin(pitch);
  const half=.44*(Math.abs(s)+Math.abs(c));
  let west=Infinity,east=-Infinity,high=-Infinity,low=Infinity;

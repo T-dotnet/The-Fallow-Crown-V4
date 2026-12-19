@@ -79,6 +79,19 @@ function clearance(a){
  }
 }
 
+test('A campaign job keeps its own hood and shoulders while companions keep their V3 ornaments',()=>{
+ const art={actors:new Group(),paint:new MeshBasicMaterial({side:DoubleSide})};
+ const state=start();
+ state.units.find(a=>a.id==='mara').loadout={job:'cantor'};
+ const units=company(art,state),before=meshes(units.mara);
+ const archer=units.ivo||units.archer;
+ const count=meshes(archer).size;
+ regalia(art,units,state);
+ assert.equal(meshes(units.mara).size,before.size);
+ assert.equal(meshes(archer).size,count+3);
+ assert.ok(ornaments(archer).every(item=>item.name.includes('Willow')));
+});
+
 for(const phone of [false,true]){
  test('V3 Glassfen keeps faces, weapon contacts and pivots clear on '+(phone?'phones':'desktop'),()=>{
   const art={actors:new Group(),paint:new MeshBasicMaterial({side:DoubleSide}),

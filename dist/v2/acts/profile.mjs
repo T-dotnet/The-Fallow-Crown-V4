@@ -1,3 +1,4 @@
+import {campaignPath,route} from '../../v3/routes.mjs';
 // V2 owns its saves. The two games share the same checked profile schema,
 // equipment, rank gates and prices, never a writable localStorage key.
 import {createProfile,restoreProfile,reward} from '../../shrine/jobs.mjs';
@@ -86,7 +87,7 @@ export function travel(selected,origin){
  const from=['town','jobs'].includes(source)?parent:source;
  const region=!selected&&q.get('region');
  const north=['1','2'].includes(region)?region==='2':isWinter(id);
- const here=globalThis.location?.pathname||'';
+ const here=campaignPath();
  // A map can itself be a detour from a field. Keep that original field
  // through a shop, a fitting or a trip across the river.
  const onMap=here.includes('/v2/map/');
@@ -94,10 +95,10 @@ export function travel(selected,origin){
  const field=q.get('return')||(onMap?q.get('battle'):null);
  const mapBack=viaMap==='battle'&&battleIds.includes(field)?'battle':viaMap==='chapters'?'chapters':'';
  const trail=mapBack?'&via='+mapBack+(mapBack==='battle'?'&return='+field:''):'';
- const stop=(where,back,n=north)=>'/v2/'+where+'/?battle='+id+'&back='+back+
+ const stop=(where,back,n=north)=>route('/v2/'+where+'/')+'?battle='+id+'&back='+back+
   (back!==from?'&from='+from:'')+(n===isWinter(id)?'':'&region='+(n?2:1))+trail;
- const atlas='/v2/acts/#'+id,map='/v2/map/?battle='+id+trail.replace('&via=','&back='),menu='/v2/menu/';
- const battle=id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+id;
+ const atlas=route('/v2/acts/#'+id),map=route('/v2/map/?battle='+id+trail.replace('&via=','&back=')),menu=route('/v2/menu/');
+ const battle=route(id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+id);
  // Keep the walk through the village separate from the original map or
  // battlefield. The only route from Jobs to the market is the Bag tab.
  const rooms=['town','tavern',...(north?['contracts']:[]),'market','jobs'];
@@ -139,8 +140,8 @@ export function travel(selected,origin){
  // A fresh entry or replay starts with the opening. Keep the direct field
  // URL for an explicit Back action, even before the first order is saved.
  const pending=inProgress(list),deployed=pending||validOrders(list);
- const launch=pending?battle:'/v2/scene/?battle='+id+'&when=in';
+ const launch=pending?battle:route('/v2/scene/?battle='+id+'&when=in');
  return {id,north,atlas,map,menu,battle,pending,deployed,launch,back,backRoom,
   town:visit('town'),jobs:visit('jobs'),market:visit('market'),tavern:visit('tavern'),
-  notices:visit('contracts'),contracts:'/v2/acts/#honey',otherTown:stop('town',from,!north)};
+  notices:visit('contracts'),contracts:route('/v2/acts/#honey'),otherTown:stop('town',from,!north)};
 }

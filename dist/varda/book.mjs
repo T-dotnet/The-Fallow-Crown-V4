@@ -1,3 +1,4 @@
+import {route as editionURL} from '../v3/routes.mjs';
 // One field diary for both editions. The reader owns the current leaf and the
 // current line of dialogue. Only the campaign controller can write a save.
 import {metal,arch} from '../shrine/battle-ornaments.mjs';
@@ -62,10 +63,10 @@ function header(ctx,c,routes){
   '</nav>')+'</header>';
 }
 
-function listOfLeaves(ctx,c){
+function listOfLeaves(ctx,c,routes){
  return '<nav class="vb-leaves" aria-label="Field notes">'+[story,contracts].map((group,i)=>
   '<h2 class="vb-label">'+(i?'The Rain Barrel':'A Queen for an Hour')+'</h2>'+
-  group.map(entry=>'<a href="'+href(ctx,'diary',entry.id)+'" data-choose="'+entry.id+'" aria-label="'+esc(entry.title+', '+status(ctx,entry))+'" aria-current="'+(c===entry?'page':'false')+'">'+
+  group.map(entry=>'<a href="'+esc(routes.link('diary',entry.id))+'" data-choose="'+entry.id+'" aria-label="'+esc(entry.title+', '+status(ctx,entry))+'" aria-current="'+(c===entry?'page':'false')+'">'+
    '<span>'+ordinal(entry)+'</span>'+engraving(entry.id)+'<strong>'+entry.title+'</strong>'+statusMark(ctx,entry)+'</a>').join('')
  ).join('')+'</nav>';
 }
@@ -110,7 +111,7 @@ function portrait(speaker){
 // chapter so even a shared preview can only return to a campaign screen.
 function returnLink(ctx,c){
  if(ctx.back==='chapters'&&!c.contract)return {label:'Chapter select',icon:'quill',
-  url:ctx.edition==='1'?'/crown.html?screen=chapters&chapter='+c.id:'/v2/acts/#'+c.id};
+  url:ctx.edition==='1'?'/crown.html?screen=chapters&chapter='+c.id:editionURL('/v2/acts/#'+c.id)};
  if(ctx.back==='diary')return {label:'Field diary',icon:'quill',url:ctx.link('diary',c.id)};
  if(ctx.back==='battle')return {label:'Return to battle',icon:'play',url:ctx.link('battle',c.id)};
  if(ctx.back)return {label:'Campaign map',icon:'home',url:ctx.link('atlas',c.id)};
@@ -204,7 +205,7 @@ function reader(root,ctx,c,signal){
 export function markup(ctx,c=selected(ctx),routes){
  const diary=ctx.screen==='diary';
  if(diary)routes??=townRoutes(ctx,'',()=>c.id);
- const contents=diary?listOfLeaves(ctx,c)+leaf(ctx,c):scene(ctx,c);
+ const contents=diary?listOfLeaves(ctx,c,routes)+leaf(ctx,c):scene(ctx,c);
  return '<div class="vb vb-'+ctx.screen+'">'+metal+header(ctx,c,routes)+
   '<div class="vb-body">'+contents+'</div>'+(diary?services(ctx,mapTarget(ctx,c),routes):'')+'</div>';
 }

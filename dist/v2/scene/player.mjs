@@ -1,3 +1,4 @@
+import {route as editionURL} from '../../v3/routes.mjs';
 import {playFilm} from '../../shrine/cinema.mjs';
 import {icon} from '../../shrine/icons.mjs';
 import {discover} from '../acts/progress.mjs';
@@ -68,15 +69,15 @@ function illustrate({chapter,id,lines,out,diary,preview},leave){
 }
 
 function show(){
- if(!route){location.replace('/v2/acts/');return}
+ if(!route){location.replace(editionURL('/v2/acts/'));return}
  const {id,diary,preview,film,chapter,destination}=route;
  document.title=(film?.title||chapter.title)+' · The Fallow Crown';
  const back=document.querySelector('#cover a');
- back.href=diary?destination:'/v2/acts/#'+id;
+ back.href=diary?destination:editionURL('/v2/acts/#'+id);
  back.textContent=diary?'Back to diary':'Back to chapters';
  if(!diary&&!preview)discover(id);
  const finish=!route.out&&id==='glassfen'&&!diary&&!preview?enterGlassfen():null;
- const leave=()=>location.replace(finish?.()===false?'/v2/menu/':destination);
+ const leave=()=>location.replace(finish?.()===false?editionURL('/v2/menu/'):destination);
  async function present(){
   if(film){
    try{

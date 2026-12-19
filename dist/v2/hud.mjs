@@ -2,6 +2,8 @@ import {dossier} from './dossier.mjs';
 import {metal,pennant,arch,brocade,divider} from '../shrine/battle-ornaments.mjs';
 import {commandButton,commandMetal,endButton,invokeCommand,locket} from './command-art.mjs';
 import {phoneCommands} from './phone-command.mjs';
+import {route as destination,campaign3} from '../v3/routes.mjs';
+import {header,commandRow,focusAfterDraw} from '../v3/command/field.mjs';
 import {iconEdition,campaign,journey,board,chapter,mapId,rules,cell,bells,options,danger,hint,objective,targets,glassfen,focusHeight,titleOfBattle} from './edition.mjs';
 import {icon} from '../shrine/icons.mjs';
 import {afterOrder,describe,forecast,terrain,orderState,waterLevel} from './tactics.mjs';
@@ -16,8 +18,9 @@ const btn=(id,label,pic=id)=>'<button class="mini" data-do="'+id+'" title="'+lab
 const row=(id,label,pic=id,tail='')=>'<button class="row" data-do="'+id+'">'+sigil(pic)+label+(tail?'<span>'+tail+'</span>':'')+'</button>';
 const tide=waterLevel;
 const name=(s,id)=>s.units.find(a=>a.id===id);
-const menuLink='<a class="atlas-link" href="/v2/menu/">'+icon('quill')+'Main menu'+icon('right')+'</a>';
-const atlas=()=>'<a class="atlas-link" href="/v2/acts/'+(journey?'#'+mapId:'')+'">'+icon('quill')+'Chapter select'+icon('right')+'</a>';
+const menuLink='<a class="atlas-link" href="'+destination('/v2/menu/')+'">'+icon('quill')+'Main menu'+icon('right')+'</a>';
+const diaryLink='<a class="atlas-link" href="'+destination('/v2/diary/')+'">'+icon('quill')+'Adventure Diary'+icon('right')+'</a>';
+const atlas=()=>'<a class="atlas-link" href="'+destination('/v2/acts/'+(journey?'#'+mapId:''))+'">'+icon('quill')+'Chapter select'+icon('right')+'</a>';
 const mapLink=()=>journey?'<a class="atlas-link" href="'+field.mapURL(mapId)+'">'+icon('targets')+'Campaign map'+icon('right')+'</a>':'';
 const standard=journey?
  '<a class="seal" href="'+field.mapURL(mapId)+'" title="Open campaign map" aria-label="Campaign map">'+pennant+'</a>':
@@ -26,7 +29,7 @@ function heading(vm){
  const text='<h1>'+titleOfBattle+(journey?' <small>Map ›</small>':'')+'</h1><p>◇ '+objective(vm.state)+'</p>';
  return journey?'<a class="field-map" href="'+field.mapURL(mapId)+'" title="Open campaign map">'+text+'</a>'+field.fieldLinks(vm,route):text;
 }
-const otherEncounter=()=>'<a class="other-encounter" href="'+(glassfen?'/v2/':'/v2/glassfen/')+'">'+
+const otherEncounter=()=>'<a class="other-encounter" href="'+destination(glassfen?'/v2/':'/v2/glassfen/')+'">'+
  sigil(glassfen?'ring':'beacon')+'Play '+(glassfen?'The Sunken Choir':'Glassfen')+icon('right')+'</a>';
 
 function crossings(s){
@@ -81,14 +84,14 @@ function conclusion(vm){
  const standing=s.units.filter(u=>u.side==='hero'&&u.hp).length;
  if(journey){
   const replay=won&&!vm.saveWarning?
-   '<a class="atlas-link" href="/v2/scene/?battle='+mapId+'&amp;when=in">'+icon('replay')+'Play again'+icon('right')+'</a>':
+   '<a class="atlas-link" href="'+destination('/v2/scene/?battle='+mapId+'&amp;when=in')+'">'+icon('replay')+'Play again'+icon('right')+'</a>':
    row('restart','Play again','replay');
   const line='<p>'+chapter.brief+'</p>';
   return {title:won?chapter.title+' · Victory':'Defeat · '+chapter.title,
    body:'<p>Round '+s.round+' · '+standing+' of '+s.units.filter(u=>u.side==='hero').length+' standing</p>'+
     field.earnings(vm.rewards)+
-    (won?'<a class="atlas-link" href="/v2/scene/?battle='+mapId+'&amp;when=out">'+icon('video')+'Continue · Closing scene'+icon('right')+'</a>':line)+
-    (won?'<a class="atlas-link" href="/v2/map/?'+(chapter.contract?'from=':'battle=')+mapId+'">Return to map'+icon('right')+'</a>':mapLink())+
+    (won?'<a class="atlas-link" href="'+destination('/v2/scene/?battle='+mapId+'&amp;when=out')+'">'+icon('video')+'Continue · Closing scene'+icon('right')+'</a>':line)+
+    (won?'<a class="atlas-link" href="'+destination('/v2/map/?'+(chapter.contract?'from=':'battle=')+mapId)+'">Return to map'+icon('right')+'</a>':mapLink())+
     field.companyLinks(vm,route)+atlas()+menuLink+replay};
  }
  const title=glassfen?(won?'The beacon burns':'The watch went dark'):(won?'The bells answer':'The Choir fell silent');
@@ -97,7 +100,7 @@ function conclusion(vm){
   (won?'Mara lets the river through. Beyond the pale arches, a hundred little boats turn for home.':'The Knight still guards the crossing. Interrupt the Cantors or ring a wheel before they loose their arrows.');
  const result=glassfen?(s.beacon?'Beacon lit':'Beacon dark')+(s.channelled?' · Rune read':''):s.bells.length+' of 2 bells';
  const body='<p>'+ending+'</p><p>Round '+s.round+' · '+result+' · '+standing+(standing===1?' hero':' heroes')+' standing</p>'+
-  row('restart','Play again','replay')+atlas()+'<a class="atlas-link" href="/v2/diary/">'+icon('quill')+'Adventure Diary'+icon('right')+'</a>'+menuLink+otherEncounter()+'<a href="/visit/">The Fallow Crown</a>';
+  row('restart','Play again','replay')+atlas()+diaryLink+menuLink+otherEncounter()+'<a href="/visit/">The Fallow Crown</a>';
  return {title,body};
 }
 
@@ -172,6 +175,7 @@ function folio(s,u){
 }
 
 export function createHud(send){
+ const third=campaign3();
  const top=$('#top'),tools=$('#tools'),dock=$('#dock'),paper=$('#paper'),markers=$('#marks'),beats=$('#beats'),notice=$('#voice');
  const phone=phoneCommands(tools);
  top.insertAdjacentHTML('beforebegin',metal+commandMetal);
@@ -294,15 +298,16 @@ export function createHud(send){
   }
  }
  function render(vm){
+  const focus=third?focusAfterDraw(document):null;
   const {state:s,mode,target}=vm;
   auto(vm.auto&&!s.result);
   const a=name(s,s.active),turns=!!s.timeline;
   $('#play').classList.toggle('turns',turns);
   const items=options(s),arts=items.filter(o=>o.group==='art'),extra=items.filter(o=>o.group==='context');
-  const party=turns?'':s.units.filter(u=>u.side==='hero').map((u,i)=>
+  const party=third||turns?'':s.units.filter(u=>u.side==='hero').map((u,i)=>
    '<button class="party '+(a===u?'picked':'')+(u.moved&&u.acted?' spent':'')+'" data-do="select" data-key="'+u.id+'" aria-label="Select '+u.name+', '+u.hp+' HP, '+orderState(u)+'" aria-pressed="'+(a===u)+'" title="'+(i+1)+' · '+u.name+' · '+u.hp+' HP · '+orderState(u)+'" '+(!u.hp?'disabled':'')+'><img alt="" src="'+portrait(u.id)+'">'+arch+'<b '+hp(u)+'></b><small aria-hidden="true" class="allowance"><i class="'+(u.moved?'empty':'')+'"></i><i class="'+(u.acted?'empty':'')+'"></i></small></button>').join('');
   // The enemy paintings open the same square as a tap on the battlefield.
-  const watch=glassfen&&!turns?s.units.filter(u=>u.side==='enemy'&&u.hp).map(u=>{
+  const watch=!third&&glassfen&&!turns?s.units.filter(u=>u.side==='enemy'&&u.hp).map(u=>{
    const art={mire:'warden',extra:'sentry',thorn:'thorn'}[u.id];
    const portrait=board.boss?'<span class="effigy relic">'+sigil(({hammer:'bash',censer:'ember',halo:'storm',heart:'health'})[u.id]||'enemy')+'</span>':
     campaign?'<img alt="" src="../shrine/art/diary/'+mapId+'-'+u.id+'.webp">':'<span class="effigy '+art+'"></span>';
@@ -311,7 +316,10 @@ export function createHud(send){
     portrait+arch+'<b '+hp(u)+'></b></button>';
   }).join(''):'';
   const rail=watch?'<div class="watch">'+divider+watch+'</div>':'';
-  top.innerHTML='<div class="heading">'+standard+'<div class="oath">'+
+  top.innerHTML=third?header({s,title:titleOfBattle,act:chapter?.act===2?'II':'I',objective:objective(s),level:tide[s.tide],
+   links:journey?{atlas:field.mapHref(mapId),village:route.town,jobs:route.jobs}:{atlas:destination('/v2/acts/')},
+   standalone:!journey,picture,choose:u=>u.hp&&!(u.acted&&u.moved)?'select':'details',jp:journey&&field.battleCredit(vm)}):
+   '<div class="heading">'+standard+'<div class="oath">'+
    heading(vm)+'</div></div>'+(turns?field.timeline(s,picture):'')+
    '<div class="order">'+party+rail+'<button class="round" data-do="forecast" title="Enemy plans and tide forecast (T)"><strong>Round '+s.round+'</strong><span>'+tide[s.tide]+'</span><i class="wave-meter" aria-hidden="true">'+[0,1,2].map(n=>'<i class="'+(n<=s.tide?'full':'')+'"></i>').join('')+'</i></button>'+btn('menu','Options')+'</div>';
   phone.render(btn('in','Zoom in (+)')+btn('out','Zoom out (−)')+btn('rotate-left','Rotate left (Q)')+btn('rotate-right','Rotate right (E)')+
@@ -328,7 +336,8 @@ export function createHud(send){
    const label=armed&&!s.bag?choice.label:obj.label;
    const price=turns?field.actionPoints(id,obj,arts,choice):'';
    const glyph=armed?sigil(choice.id):id==='bag'||id==='arts'?'':sigil(id);
-   return commandButton(id,label,obj.reason||obj.label,on,obj.enabled,glyph,price);
+   const detail=third?[obj.label,armed&&choice.label,armed&&choice.cost&&choice.cost+' Focus',obj.reason||obj.description].filter(Boolean).join(' · '):obj.reason||obj.label;
+   return commandButton(id,label,detail,on,obj.enabled,glyph,price);
   }).join('');
   let pre='',message=vm.message||hint(s);
   if(vm.pending){
@@ -352,13 +361,15 @@ export function createHud(send){
     '<span class="advice">'+message+'</span>'+next+'</div>';
   }
   const stats=a.name+' · '+a.hp+' of '+a.max+' HP · '+(turns?a.ap+' of '+a.maxAP+' AP · ':'')+a.focus+' of '+a.maxFocus+' Focus';
-  dock.innerHTML=pre+'<div class="stack gilded">'+brocade+'<button class="cap" data-hero="'+a.id+'" data-do="details" aria-label="View details for '+stats+'" title="View details (I)">'+
+  if(third)dock.innerHTML=pre+commandRow({u:a,picture:picture(a),commands:actions,done:!!s.result,round:!turns});
+  else dock.innerHTML=pre+'<div class="stack gilded">'+brocade+'<button class="cap" data-hero="'+a.id+'" data-do="details" aria-label="View details for '+stats+'" title="View details (I)">'+
    locket(a.id,portrait(a.id))+
    '<span class="meter"><strong>'+a.name+' <small>'+a.at+'</small></strong><span>'+icon('health')+a.hp+' / '+a.max+'</span><i class="life" '+hp(a)+'></i>'+
    (turns?field.currentAP(a):'')+'<span class="focus" aria-label="'+a.focus+' of '+a.maxFocus+' Focus">'+'◆'.repeat(a.focus)+'<small>'+'◇'.repeat(a.maxFocus-a.focus)+'</small></span></span></button>'+
    '<div class="tray">'+actions+'</div>'+endButton(s.result)+'</div>';
   readout=$('#inspect-tile');seenCursor=null;read(vm,s);
   notice.textContent=a.name+'. '+(turns?a.ap+' AP. ':'')+message;
+  focus?.();
  }
  function overlay(key,vm,who){
   const s=vm.state,a=name(s,who||s.active),intents=s.intents,action=options(s).find(o=>o.id===vm.mode);
@@ -408,16 +419,17 @@ export function createHud(send){
   }else if(key==='restart-check'){
    title='Restart the encounter?';body=(journey?'<p>Replay with your current party, gear and supplies. This clears the orders and unbanked JP for this battle. Spent items stay spent.</p>':'<p>Your orders from this battle will be cleared. Campaign saves are separate.</p>')+row('restart','Restart','replay');
   }else{
-   const company=journey?mapLink()+field.companyLinks(vm,route)+(!s.result&&(!s.bag||field.destinations(mapId).deployed)?'<p class="resume-note">Restart to use your current party, gear and supplies.</p>':''):'<p>Version 2 · Standalone encounter</p>';
+   const company=journey?mapLink()+field.companyLinks(vm,route)+(!s.result&&(!s.bag||field.destinations(mapId).deployed)?'<p class="resume-note">Restart to use your current party, gear and supplies.</p>':''):'<p>Version '+(third?'3':'2')+' · Standalone encounter</p>';
    const autoplay=s.result?'':row('auto','Auto battle',vm.auto?'pause':'play',vm.auto?'On':'Off')+
     '<p class="auto-note">Plays turns without using supplies. Stop at any time, even during an animation.</p>';
    title=titleOfBattle;body=company+autoplay+row('details','View details','view')+row('guide','How to play','guide')+row('controls','Controls and shortcuts','move')+row('sound','Sound',vm.sound?'sound':'muted',vm.sound?'On':'Off')+
     row('cinema','Action camera','video',vm.cinema?'On':'Off')+row('fast','Quick actions','charge',vm.fast?'On':'Off')+
     row('reduce','Reduce motion','leaf',vm.reduce?'On':'Off')+row('quality','Detail','sun',vm.quality==='auto'?'Adaptive':vm.high?'High':'Performance')+
     row('reselect','Find '+a.name,'focus')+row('reset','Full battlefield','reset')+row('restart-check','Restart encounter','replay')+
-    atlas()+'<a class="atlas-link" href="/v2/diary/">'+icon('quill')+'Adventure Diary'+icon('right')+'</a>'+menuLink+otherEncounter()+'<a href="/visit/">Return to the mini-site</a>';
+    atlas()+diaryLink+menuLink+otherEncounter()+'<a href="/visit/">Return to the mini-site</a>';
   }
   paper.classList.toggle('folio',key==='details');
+  if(third)paper.dataset.page=key;
   paper.innerHTML='<div class="read"><h2 id="modal-name">'+title+'</h2>'+(journey?field.filigree:'')+btn('close','Close')+'</div>'+body;
   paper.setAttribute('aria-labelledby','modal-name');
   if(!paper.open)paper.showModal();

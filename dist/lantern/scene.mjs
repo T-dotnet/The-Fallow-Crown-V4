@@ -59,7 +59,9 @@ export async function makeScene(canvas,state,step=()=>{}){
  const art=await makePaint(canvas,courtFinish),{u}=art;
  step('paint');
  const {buildLand}=await (final(board.id)?import('./finale-land.mjs'):import('./land.mjs'));
- const [cast,court]=await Promise.all([createCast(art,board,state),buildLand(art,board)]);
+ const miniature=globalThis.document?.documentElement?.dataset?.edition==='v3';
+ const [cast,court,islands]=await Promise.all([createCast(art,board,state),buildLand(art,board),
+  miniature?import('../v3/finale/islands.mjs').then(m=>m.makeIslands(art,board)):null]);
  step('cast');
  const {litany,varda}=await earlier(art,cast.units,state);
  const elemental=makeElemental(art,board,cast.units);
@@ -81,6 +83,7 @@ export async function makeScene(canvas,state,step=()=>{}){
   u.sea.value=.032;u.tide.value=.11;u.wake.value.set(-50,-50);
   u.night.value=court.dusk;u.veil.value=court.mist;
   court.update(moment,s,view,reduce,clip);
+  islands?.update(moment,s,view,reduce,clip,!afterPose);
   surface.tick(moment,reduce,s,clip);
   const frame=cast.update(s,e,t,moment,reduce,view);
   afterPose?.();

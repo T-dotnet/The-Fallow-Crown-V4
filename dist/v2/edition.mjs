@@ -1,12 +1,14 @@
 // One immutable survey per page, shared by actions, input and rendering.
+import {campaign3} from '../v3/routes.mjs';
 const page=globalThis.document?.documentElement?.dataset?.encounter;
 const params=new URLSearchParams(globalThis.location?.search);
-export const iconEdition=page==='glassfen'&&globalThis.document?.documentElement?.dataset?.edition==='v3';
+export const illuminated=page==='glassfen'&&globalThis.document?.documentElement?.dataset?.edition==='v3';
+export const iconEdition=illuminated&&!campaign3();
 export const lantern=page==='lantern';
 export const varda=page==='varda';
 export const campaign=page==='campaign'||varda||lantern;
 export const glassfen=page==='glassfen'||campaign;
-export const journey=campaign||glassfen&&!iconEdition&&params.has('journey');
+export const journey=campaign||glassfen&&!iconEdition&&(campaign3()||params.has('journey'));
 async function encounter(){
  if(lantern){
   const {survey}=await import('../lantern/survey.mjs');

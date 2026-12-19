@@ -22,7 +22,7 @@ export function preparePath(screen,to,query){
  const result=Object.fromEntries(left.slice(0,flags.length).map((step,i)=>[flags[i],step]));
  // A trip to the Jeweller from the inn returns to the same counter.
  const panel=villagePanel(query.get('panel'));
- if(panel&&(to==='village'||left.includes('village')))result.panel=panel;
+ if(panel&&(to==='village'||to==='back'&&trail[1]==='village'||left.includes('village')))result.panel=panel;
  const battle=byId(query.get('returnBattle'));
  if(battle&&(left.includes('battle')||left.includes('ending')))result.returnBattle=battle.id;
  return result;

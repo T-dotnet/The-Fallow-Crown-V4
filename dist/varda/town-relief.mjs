@@ -38,9 +38,11 @@ export function placard(id,[x,y],{left,top,width,height},w,h){
 
 export async function relief(el,ctx){
  const market=ctx.screen==='market',canvas=el.querySelector('.mn-island');
- const prefs=viewSettings(ctx.edition);
+ const festival=globalThis.document?.documentElement?.dataset?.edition==='v3';
+ const prefs=viewSettings(ctx.edition,festival?'high':undefined);
  const art=await makePaint(canvas,courtFinish);
- const scene=buildTown(art),u=art.u;
+ const base=buildTown(art),u=art.u;
+ const scene=festival?(await import('../v3/settlements/river.mjs')).people(art,base,3):base;
  const head=el.querySelector('.mn-head'),foot=el.querySelector('.landing'),shops=el.querySelector('.shops');
  const points=new Map();
  const events=new AbortController(),on=(node,type,fn,opts)=>node.addEventListener(type,fn,{...opts,signal:events.signal});

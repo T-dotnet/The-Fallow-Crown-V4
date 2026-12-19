@@ -1,6 +1,11 @@
-import {cell,cells,targets,path,danger,glassfen} from './edition.mjs';
+import {cell,cells,targets,path,danger,glassfen,board,rules,illuminated,contextActions,lantern,varda} from './edition.mjs';
+import {campaign3} from '../v3/routes.mjs';
 // The glass inlay is part of the battlefield. One dynamic mesh for the entire court.
 import * as T from '../shrine/vendor/three.module.min.js';
+// Glassfen has its own survey and art direction. Do not fetch campaign
+// geometry, or compile its shaders, on the older and standalone pages.
+const campaignPaint=!illuminated&&campaign3()&&globalThis.document?.documentElement?.dataset?.edition==='v3'
+ ?await import('../v3/command/inlay.mjs'):null;
 const offset=[[-1,-1],[-1,1],[1,1],[-1,-1],[1,1],[1,-1]];
 const vertexShader=`
  varying vec2 v;
@@ -157,6 +162,7 @@ const fragmentShader=`
  }`;
 
 export function inlay(art){
+ if(campaignPaint)return campaignPaint.inlay(art,board,rules,{contextActions,lantern,varda});
  const g=new T.BufferGeometry(),n=cells.length*6;
  const attr=(name,size)=>{const a=new T.BufferAttribute(new Float32Array(n*size),size);g.setAttribute(name,a);a.setUsage(T.DynamicDrawUsage);return a};
  const pos=attr('position',3),coord=attr('uv',2),tone=attr('tone',3),marks=attr('marks',4);

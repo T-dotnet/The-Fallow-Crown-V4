@@ -1,6 +1,7 @@
 // The field diary and four manual slots share the binding of the earlier
 // volumes. Storage and navigation belong to the edition that opened it.
 import {metal,pennant} from '../shrine/battle-ornaments.mjs';
+import {saveEdition} from '../v3/routes.mjs';
 import {flourish,medallion} from '../shrine/diary-ink.mjs';
 import {icon} from '../shrine/icons.mjs';
 import {acts,byId,chapters,contracts,ending,names} from './story.mjs';
@@ -47,7 +48,7 @@ function records(ctx){
  const auto=!saving&&ctx.autosave&&byId(ctx.autosave.active);
  const note=saving?'Each slot keeps your jobs, JP, gear, crew, supplies, silver, gems, relics and unfinished battles together.':
   slots.some(Boolean)?'Choose a slot to restore the company and its unfinished battles.':'No manual saves yet. Choose Save game from the campaign menu to make one.';
- return '<article class="ll-records"><header>'+back+'<div><p class="ll-label">Acts IV &amp; V · Version '+edition(ctx)+
+ return '<article class="ll-records"><header>'+back+'<div><p class="ll-label">Acts IV &amp; V · '+saveEdition(edition(ctx))+
   '</p><h1>'+verb+' game</h1></div>'+pennant+'</header>'+
   (auto?'<button type="button" class="ll-auto" data-do="resume">'+icon('play')+'<span>Resume autosave<small>'+auto.title+' · '+date(ctx.autosave.updated)+'</small></span></button>':'')+
   '<div class="ll-slots" role="group" aria-label="Manual saves">'+rows(slots,saving)+'</div>'+

@@ -48,12 +48,13 @@ function wardCast(s,e){
 export async function makeScene(canvas,state,step=()=>{}){
  const art=await makePaint(canvas,courtFinish),{u}=art;
  step('paint');
- const [units,court,sky]=await Promise.all([
-  cast(art,board,state),buildLand(art,board),board.boss?null:skyline(art)
+ const [units,court,sky,capital]=await Promise.all([
+  cast(art,board,state),buildLand(art,board),board.boss?null:skyline(art),
+  globalThis.document?.documentElement?.dataset?.edition==='v3'?import('../v3/capital/diorama.mjs'):null
  ]);
  step('cast');
- const [original,special]=await Promise.all([
-  makeSummons(art,units,state),directEffects(art,units,board,state),court.ready
+ const [original,special,,district]=await Promise.all([
+  makeSummons(art,units,state),directEffects(art,units,board,state),court.ready,capital?.diorama(art,board,court)
  ]);
  step('effects');
  const grid=inlay(art),surface=hazards(art,board),effects=makeEffects(art),marks=paintBox(art);
@@ -71,7 +72,8 @@ export async function makeScene(canvas,state,step=()=>{}){
   u.wake.value.set(-50,-50);
   u.night.value=court.dusk;u.veil.value=court.mist;
   court.update(moment,s,view,reduce,clip);
-  sky?.(view);
+  district?.tick(moment,s,view,reduce,clip);
+  sky?.(district?.river?.(view)??view);
   surface.tick(moment,reduce,s,clip);
   seals(marks,s,view,clip,moment,clean,u.sea.value,mode,target);
   const frame=actors(board,units,s,e,t,moment,reduce,art);

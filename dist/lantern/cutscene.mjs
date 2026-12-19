@@ -407,9 +407,12 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
  }
  function loop(now){
   raf=0;if(!playing())return;
-  time+=Math.max(0,(now-(stamp??now))/1000);stamp=now;
+  // A slow first shader compile or a suspended tab must not skip whole
+  // speeches. Resync the voice to the displayed line after a long frame.
+  const elapsed=Math.max(0,(now-(stamp??now))/1000);stamp=now;
+  time+=Math.min(.4,elapsed);
   if(time>=plan.duration){finish();return}
-  if(now-lastDraw>=1000/(still||reduce?16:32)){draw();lastDraw=now}
+  if(now-lastDraw>=1000/(still||reduce?16:32)){draw(false,elapsed>.4);lastDraw=now}
   raf=requestAnimationFrame(loop);
  }
  function resume(){
@@ -498,7 +501,7 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
   const current=()=>!signal.aborted&&take===generation;
   const progress=key=>{if(current()&&!started)step?.(key)};
   try{
-   if(!direction?.stage&&!window.WebGL2RenderingContext){fallback();return}
+   if((!direction?.stage||direction.requiresWebGL)&&!window.WebGL2RenderingContext){fallback();return}
    const stage=direction?.stage??(await import('./film-stage.mjs')).makeFilmStage;
    if(!current())return;
    const built=direction?.stage?await stage(canvas,progress):await stage(canvas,plan,profile,progress,direction?.cast);

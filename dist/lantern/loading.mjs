@@ -1,3 +1,4 @@
+import {route as editionURL} from '../v3/routes.mjs';
 import {acts,byId,chapters} from './story.mjs';
 import {step,painting,fail} from '../shrine/arrival-frame.mjs';
 
@@ -24,7 +25,7 @@ export function makeLoading(root,{edition,id,reduce}={}){
  const v=String(edition)==='1'?'1':'2';
  const chapter=byId(id)??chapters[0],act=acts.find(a=>a.act===chapter.act);
  const {image,crop,portrait}=battlePainting(chapter.id);
- const url='/lantern/?'+new URLSearchParams({v,screen:'map',battle:chapter.id});
+ const url=editionURL('/lantern/?'+new URLSearchParams({v,screen:'map',battle:chapter.id}));
  root.id='load';root.classList.add('battle-arrival');
  root.hidden=false;root.innerHTML=markup;
  delete root.dataset.curtain;delete root.dataset.saver;

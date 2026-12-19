@@ -1,3 +1,4 @@
+import {route as editionURL} from '../v3/routes.mjs';
 // The title screen can return to Act III without reading or migrating the
 // whole campaign. Only recognised chapter IDs can enter the return URL.
 import {chapters,story} from './story.mjs';
@@ -13,7 +14,7 @@ export function bookmark(edition,previous=0,storage){
    return entry?.version===1&&entry.edition===edition&&record(entry.profile)&&record(entry.battles)&&
     Number.isSafeInteger(entry.updated)&&entry.updated>0&&entry.updated<=8640000000000000?entry:null;
   }
-  const data=read(''),base='/varda/?v='+edition;
+  const data=read(''),base=editionURL('/varda/?v='+edition);
   const links={save:base+'&screen=save&back=title',load:base+'&screen=load&back=title'};
   // Copying a slot on first arrival does not create an autosave. Offer
   // Load in that case, without silently treating the manual copy as Continue.

@@ -1,6 +1,8 @@
 // Small enamel inlays for the V2 battlefield. Paint servers and the
 // pierced border are shared by every button, including the standalone
 // battles. Their labels and costs always remain real HTML.
+import {campaign3} from '../v3/routes.mjs';
+import {orderButton} from '../v3/command/field.mjs';
 const gold='url(#bh-leaf)';
 const svg=(name,box,art,stretch=false)=>'<svg aria-hidden="true" focusable="false" class="'+name+'" viewBox="'+box+'"'+
  (stretch?' preserveAspectRatio="none"':'')+'>'+art+'</svg>';
@@ -95,6 +97,7 @@ export const tome=svg('sigil sigil-arts','-24 -24 48 48',`
 
 // Keep the same art, shortcut and costs on every V2 battlefield.
 export function commandButton(id,label,title,pressed,enabled,glyph,price=''){
+ if(campaign3())return orderButton(id,label,title,pressed,enabled,glyph,price);
  const key={move:'M',strike:'X',arts:'C',guard:'G',bag:'V'}[id];
  return '<button data-do="'+id+'" title="'+title+' ('+key+')" aria-keyshortcuts="'+key+'" aria-disabled="'+!enabled+'" aria-pressed="'+pressed+'" class="act'+(pressed?' on':'')+'">'+
   hinge+(pressed?panel:'')+'<i class="gem">'+rim+(glyph||(id==='bag'?purse:tome))+'</i><span>'+label+'</span>'+

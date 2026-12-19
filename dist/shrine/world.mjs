@@ -3,7 +3,7 @@ import {makePaint} from './lacquer.mjs';
 import {group,add,mul,smooth,clamp} from './forge.mjs';
 import {axes,blendView} from './director.mjs';
 
-export async function makeWorld(canvas,reduce=false,quality){
+export async function makeWorld(canvas,reduce=false,quality,decorateTown){
  const art=await makePaint(canvas);
  const maps=new Map();
  let scene=null,kind='',current='',view=null,from=null,desired,first=0,token=0,prev=0;
@@ -26,7 +26,8 @@ export async function makeWorld(canvas,reduce=false,quality){
    for(const node of layers)node.visible=false;
    // The inn and market share their town's terrain. Publish the build
    // before its backdrop downloads so a second door can reuse it.
-   const obj=builder(layer);
+   const base=builder(layer);
+   const obj=decorateTown&&next!=='atlas'?decorateTown(layer,base,north?2:1):base;
    maps.set(next,{...obj,layers});
   }
   const stage=maps.get(next);

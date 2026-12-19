@@ -1,3 +1,4 @@
+import {route as editionURL} from '../v3/routes.mjs';
 // Title Continue and manual loads should agree on the destination. Visiting
 // either menu must leave the company, deployed orders and discoveries alone.
 import {byId,chapters} from './story.mjs';
@@ -42,7 +43,7 @@ export function lanternBookmark(edition,storage){
    return data;
   }catch{return null}
  }
- const data=read(),base='/lantern/?v='+v+'&screen=';
+ const data=read(),base=editionURL('/lantern/?v='+v+'&screen=');
  const url=(page,id)=>base+page+(id?'&battle='+id:'')+'&back=title';
  // Older film-only records are discoveries with no return location. A
  // manual copy can also exist before a player has started an autosave.

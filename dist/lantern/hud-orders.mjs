@@ -1,6 +1,8 @@
 import {brocade,divider,orderFrame,gildedSun,pennant} from '../shrine/battle-ornaments.mjs';
 import {commandButton,endFrame,locket,purse,turnBanner} from '../v2/command-art.mjs';
 import {currentAP} from '../v2/campaign-hud.mjs';
+import {campaign3} from '../v3/routes.mjs';
+import {header,commandRow} from '../v3/command/field.mjs';
 import {opposite} from './gems-core.mjs';
 import {colours,names,byId} from './story.mjs';
 import {echoes} from './honours.mjs';
@@ -53,6 +55,8 @@ function ranks(s,rules){
 }
 export function heading({s,ui,rules,modern}){
  const chapter=byId(s.id),weak=opposite[chapter.element];
+ if(campaign3())return header({s,act:chapter.act===4?'IV':'V',title:chapter.title,objective:rules.objective(s),
+  level:'Weak to '+names[weak],weak:colours[weak],threats:!!ui.threats,picture:portrait,choose:u=>heroAction(s,rules,u)});
  const clock='Round '+s.round+(s.limit?' / '+s.limit:'');
  const links=modern?'<nav aria-label="Campaign">'+[['village','home','Village'],['jobs','jobs','Jobs'],['atlas','quill','Map']]
   .map(([id,mark,label])=>'<button data-do="'+id+'">'+glyph(mark)+label+'</button>').join('')+'</nav>':'';
@@ -93,6 +97,7 @@ export function rail({s,u,ui,modern,arts,items,current,pane}){
    (pressed?orderFrame:'')+(seal||(bag?purse:glyph('arts')))+'<span>'+esc(label)+'</span></button>';
  }).join('');
  const end=items.find(o=>o.id==='end');
+ if(campaign3())return commandRow({u,picture:portrait(u),commands:list,round:s.turnOrder==='party',canEnd:!!end?.enabled});
  return '<div class="stack '+(modern?'gilded':'classic')+'">'+brocade+actor(u,modern)+'<div class="tray">'+list+'</div>'+
   '<button class="end" data-do="end" aria-disabled="'+!end?.enabled+'" aria-keyshortcuts="End">'+
   (modern?endFrame+turnBanner:glyph('end'))+'<span>'+(s.turnOrder==='party'?'End round':'End turn')+'</span></button></div>';

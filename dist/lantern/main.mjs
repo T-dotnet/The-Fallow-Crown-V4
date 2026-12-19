@@ -1,3 +1,4 @@
+import {route as editionURL} from '../v3/routes.mjs';
 import {pages,entry,mainRoad,afterFilm,firstOfAct,preparePath,villagePanel} from './journey.mjs';
 import {resumePoint} from './bookmark.mjs';
 import {byId,chapters} from './story.mjs';
@@ -37,7 +38,7 @@ const [page,[{openBook,formation},{openCampaign},{summons},{battleSettings,filmS
 ]);
 const training=openCampaign('?v='+version).profile;
 const book=openBook(edition,{inherited:summons(training),training,readonly:capture||film&&replay}),prefs=battleSettings(version);
-const title=edition===1?'/crown.html?screen=title':'/v2/menu/';
+const title=edition===1?'/crown.html?screen=title':editionURL('/v2/menu/');
 const origin=byId(q.get('returnBattle'))?.id;
 // A battle can have ended in another tab while its map was open.
 // Only advertise a return to a battle or film that still exists.
@@ -58,13 +59,13 @@ function link(screen,battle=id,extra={}){
  const params=new URLSearchParams({v:version,screen,battle});
  if(screen==='battle'&&(film||book.current.battles[battle]))params.set('arrived','1');
  for(const [k,value] of Object.entries(extra))if(value)params.set(k,value);
- return '/lantern/?'+params;
+ return editionURL('/lantern/?'+params);
 }
 const heldIds=()=>Object.keys(book.current.battles).filter(k=>inBattle(book.current.battles[k]));
 const road=which=>mainRoad(which,book.profile,heldIds());
 const shelf=key=>shelfUrl(road(key));
-const shelfUrl=which=>edition===1?'/crown.html?screen=chapters&chapter='+which:'/v2/acts/#'+which;
-const varda=page=>'/varda/?v='+version+'&screen='+page+'&battle=lastkey';
+const shelfUrl=which=>edition===1?'/crown.html?screen=chapters&chapter='+which:editionURL('/v2/acts/#'+which);
+const varda=page=>editionURL('/varda/?v='+version+'&screen='+page+'&battle=lastkey');
 function preparation(to,which=id){
  if(battle){
   // A request has no pin on the map. Carry its own ID even when the

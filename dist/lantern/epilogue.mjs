@@ -70,5 +70,5 @@ export function epiloguePainting(shot,view=globalThis){
 export function epilogue({root,prefs={},sound=prefs.sound??true,reduce=prefs.reduce,...ctx}={}){
  const stage=async(canvas,step)=>(await import('./epilogue-stage.mjs')).makeEpilogue(canvas,step);
  return playScene(root,{...ctx,id:'daybreak',ending:true,sound,reduce},
-  {plan:epiloguePlan(),view:epilogueView,painting:epiloguePainting,stage});
+  {plan:epiloguePlan(),view:epilogueView,painting:epiloguePainting,stage,requiresWebGL:true});
 }

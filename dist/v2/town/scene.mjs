@@ -2,7 +2,8 @@ import {campaignArt} from '../../shrine/campaign-art.mjs';
 // The illustrated plate doubles as the backdrop while the relief loads.
 // View preferences belong to this edition, independent of the campaign.
 import {viewSettings} from '../preferences.mjs';
-const prefs=viewSettings();
+const festival=globalThis.document?.documentElement?.dataset?.edition==='v3';
+const prefs=viewSettings('2',festival?'high':undefined);
 const canvas=document.querySelector('#realm'),body=document.body;
 const painting=document.querySelector('#quay img');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -39,6 +40,7 @@ const positionSigns=new MutationObserver(()=>{
  document.querySelector('.ports').style.setProperty('--east',shift-west+'px');
 });
 export async function showVillage(screen,north){
+ if(festival&&screen==='contracts')screen='town';
  const turn=++sequence;
  positionSigns.disconnect();
  if(currentNorth!==north){
@@ -61,7 +63,10 @@ export async function showVillage(screen,north){
    world?.screen('');
    active='';body.dataset.view='paint';
   }else{
-   engine??=import('../../shrine/world.mjs').then(m=>m.makeWorld(canvas,prefs.reduce,prefs.quality));
+   engine??=import('../../shrine/world.mjs').then(async m=>{
+    const decorate=festival?(await import('../../v3/settlements/river.mjs')).people:undefined;
+    return m.makeWorld(canvas,prefs.reduce,prefs.quality,decorate);
+   });
    world=await engine;
    await document.fonts.ready;
    if(turn!==sequence||failed)return;

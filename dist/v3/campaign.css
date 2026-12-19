@@ -1,0 +1,54 @@
+/* The title keeps the original painted panel. Four enamel corner fittings
+   and a small edition mark frame it without shifting any of the controls. */
+html[data-campaign=true] {--crown-gold:#f6cb78;--crown-ink:#081824;--crown-red:#86251b;--crown-verdigris:#80e5cd}
+html[data-campaign=true] :is(button,a,summary):focus-visible {
+ outline:3px solid #fff4bc;outline-offset:3px;
+ filter:drop-shadow(0 1px 3px #20110b) drop-shadow(0 0 6px #ffc45ecc)
+}
+.cover .illuminated-frame{
+ position:absolute;z-index:2;inset:10px;overflow:hidden;pointer-events:none;
+ box-shadow:inset 0 0 0 1px #e0b56d4a,inset 0 0 25px #21111042;
+}
+.illuminated-frame i{
+ position:absolute;top:0;left:0;width:clamp(54px,8.7vmin,128px);aspect-ratio:1;
+ background:url(corner.svg) 0 0/contain no-repeat;filter:drop-shadow(0 2px 3px #1a0806);
+}
+.illuminated-frame i:nth-child(2){left:auto;right:0;transform:scaleX(-1)}
+.illuminated-frame i:nth-child(3){top:auto;bottom:0;transform:scaleY(-1)}
+.illuminated-frame i:nth-child(4){inset:auto 0 0 auto;transform:rotate(180deg)}
+.cover .logotype{position:relative}
+.cover .logotype .rule:after{display:none}
+.edition-seal{
+ display:grid;place-items:center;position:absolute;bottom:0;left:50%;transform:translate(-50%,50%);
+ width:4.7em;height:1.55em;isolation:isolate;color:#ffe9bb;
+ font:650 clamp(12px,1.43vh,19px)/1 var(--serif);letter-spacing:.1em;
+ --notch:polygon(0 50%,17% 0,83% 0,100% 50%,83% 100%,17% 100%);
+ clip-path:var(--notch);background:linear-gradient(112deg,#9b6325,#fff2ac 38%,#e0a455 74%,#ffea9e)
+}
+.edition-seal:before{content:"";position:absolute;inset:1.5px 2px;clip-path:var(--notch);z-index:-1;
+ background:radial-gradient(ellipse at 29% 14%,#3c4c50,#101f2a 64%)}
+.cover .menu.primary:before{
+ background:linear-gradient(127deg,#bd4a26,#8a2c1c 48%,#5f1714);
+ box-shadow:inset 0 0 1.5em #34130455,inset 0 1px #ffcb768f
+}
+.cover .menu.primary,.cover .menu{letter-spacing:.025em}
+.cover .menu:focus-visible{outline-offset:1px}
+#panel #optic-note{padding:9px 13px;font-size:.95em;color:#ffdea4;border-inline-start:2px solid #efb95b96;background:#0916217a}
+#panel #optic b{color:var(--crown-verdigris)}
+#panel #optic b:after{content:"↻";padding-inline-start:.5em;color:var(--crown-gold)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .cover .menu{transition:filter .18s ease,transform .18s ease}
+ .cover .menu:hover{transform:translateY(-1px);filter:brightness(1.14)}
+ .cover .menu:active{transform:translateY(1px)}
+}
+@media(max-width:680px),(max-height:620px){
+ .cover .edition-seal{position:fixed;inset:max(24px,env(safe-area-inset-top)) auto auto max(25px,env(safe-area-inset-left));
+  transform:none;font-size:12px}
+ .cover .logotype{filter:none}
+ .cover .illuminated-frame{inset:5px}
+ .illuminated-frame i{width:37px}
+}
+@media(max-height:500px){
+ .cover .edition-seal{inset:13px auto auto 29px}
+ .illuminated-frame i{width:29px}
+}

@@ -6,6 +6,7 @@ import {battleResolution} from '../v2/battle-resolution.mjs';
 import {densityChanges} from '../shrine/resolution.mjs';
 import {toggleSetting} from '../v2/preferences.mjs';
 import {makeLens} from './lens.mjs';
+import {makeOptics} from '../v3/lens/controls.mjs';
 import {approachDuration,approachView,shouldApproach,stageApproach} from './approach.mjs';
 import {makeHud} from './hud.mjs';
 import {parts} from './hud-orders.mjs';
@@ -198,8 +199,11 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  }
  function render(now=performance.now()){
   const state=run?.state||ui.state;
+  if(optics?.step(now))dirty=true;
   const home=lens.sample(state,clip,clock,now);
-  const view=approach?approachView(board,state,home,size[0]/size[1],elapsed/approachDuration):home;
+  const shot=approach?approachView(board,state,home,size[0]/size[1],elapsed/approachDuration):home;
+  const view=optics?optics.frame(shot,{board,world,state,clip,approach:!!approach,base:lens.tactical,
+   width:size[0],height:size[1],manual:lens.manual,selected:ui.target,locked:lens.locked}):shot;
   world.draw({state,view,clip,time:clock,mode:approach?'':ui.mode,target:approach?'':ui.target||ui.cursor,
    threats:!approach&&ui.threats,lines:!approach&&ui.grid,reduce:ui.reduce,
    redraw:!!approach||dirty||lens.sliding,clean:!!approach||ui.clean});
@@ -231,7 +235,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
    if(elapsed>=approachDuration)arrive(true);
   }else if(!ui.open)update(dt);
   const resized=buffer.frame(now,!!ui.open||ui.reduce&&!ui.busy);
-  if(!approach&&!dirty&&!resized&&!run&&!lens.sliding&&(ui.reduce||now-last<33))return;
+  if(!approach&&!dirty&&!resized&&!run&&!lens.sliding&&!optics?.moving&&(ui.reduce||now-last<33))return;
   render(now);buffer.rendered(now);
  }
  let choices;
@@ -320,6 +324,8 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  const {makeScene}=await import('./scene.mjs');
  world=await makeScene(canvas,ui.state,step);
  const lens=makeLens(world,board,ui,active,changed);
+ const optics=makeOptics(lens.cam,ui,changed,{capture,refit:lens.refit});
+ optics?.mount();
  marks=makeMarks(root.querySelector('#marks'),board,rules,world);
  buffer=battleResolution(world.resize);
  if(shouldApproach({capture,held,reduce:ui.reduce,cinema:ui.cinema})){

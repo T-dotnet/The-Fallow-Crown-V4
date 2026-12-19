@@ -136,7 +136,13 @@ export async function makeScene(canvas,state,step=()=>{}){
  const art=await makePaint(canvas),{u}=art;
  step('paint');
  const units=company(art,state);
- const [{court,giant,special},sky]=await Promise.all([buildCourt(art,units),skyline(art)]);
+ const v3=globalThis.document?.documentElement?.dataset?.edition==='v3';
+ const [{court,giant,special},sky,valleys,tailor]=await Promise.all([
+  buildCourt(art,units),skyline(art),v3?import('../../v3/valleys/scene.mjs'):null,
+  v3?import('../../v3/glassfen/regalia.mjs'):null
+ ]);
+ tailor?.regalia(art,units,state);
+ const valley=valleys?.buildValley(art,board,court);
  step('cast');
  const [summons]=await Promise.all([makeSummons(art,units,state,giant),...Object.values(units).map(a=>a.ready)]);
  const grid=inlay(art),effects=makeEffects(art),surface=hazards(art,board),marks=paintBox(art);
@@ -161,7 +167,7 @@ export async function makeScene(canvas,state,step=()=>{}){
   }
   court.tick(moment,view,reduce,state);
   planks(s,e,t,reduce);
-  sky(view);
+  sky(valley?.tick(moment,view,reduce,state)??view);
   surface.tick(moment,reduce,s,clip);
   seals(marks,s,view,moment,clean,clip,tide);
   const event=giant&&bossFrame(giant,state,e,t,moment,reduce);

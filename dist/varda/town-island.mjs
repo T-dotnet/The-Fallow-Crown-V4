@@ -12,12 +12,14 @@ import {fitPanels} from './land-finish.mjs';
 const blue='183c57',ruby='93201e',green='11524b';
 const chalk=['a8907a','b09c7c','b3a084','cfbc91','c5b187'];
 const k={wall:['867165','a18167','b18f73','725858'],stone:chalk,lacquer:blue};
+const festival=()=>globalThis.document?.documentElement?.dataset?.edition==='v3';
 export const townView={look:[0,2.68,.42],span:17.55,yaw:-.079,pitch:.344};
 export const marketView={look:[4.2,2.09,2.49],span:8.78,yaw:-.33,pitch:.266};
 export const anchors={workshop:[-4.79,3.79,-3.3],jobs:[4.84,3.82,-3.35],
  tavern:[-4.39,.49,4.93],market:[4.52,.49,4.92]};
 
 function neighbour(m,p,coat,wimple){
+ if(festival())return;
  const P=local(p);
  m.lathe(p,[[0,.132],[.038,.127],[.302,.081],[.433,.112],[.463,.061]],
   j=>j===0?gold:coat,CLOTH,7);
@@ -207,7 +209,7 @@ function skiff(m){
   m.rod([0,.715,s*.798],[0,.903,s*.798],.069,0,gilt,METAL,6);
  }
  neighbour(m,[0,.111,0],blue,ivory);
- strut(m,[-.541,.029,-.681],[.093,.645,.24],.026,oak[3],WOOD);
+ if(!festival())strut(m,[-.541,.029,-.681],[.093,.645,.24],.026,oak[3],WOOD);
 }
 
 // Look past the merchants and the waterway continues. The old mint's
@@ -285,5 +287,5 @@ export function buildTown(art){
    boat.rotation.z=.056*sin(t*1.203+i);
   }
  }
- return {anchors,tick};
+ return festival()?{anchors,tick,skiffs}:{anchors,tick};
 }

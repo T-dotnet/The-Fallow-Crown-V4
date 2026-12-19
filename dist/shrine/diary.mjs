@@ -1,3 +1,4 @@
+import {route as editionURL} from '../v3/routes.mjs';
 // Mounted by the title ledger. Nothing in this view advances the campaign.
 import {diaryStore,unlockedPages} from './diary-progress.mjs';
 import {campaignPages,projectPages,selectPages,tally} from './diary-pages.mjs';
@@ -14,7 +15,7 @@ export function diaryCounts(book,films){
 const defaults=()=>({section:'all',act:0,filter:'all',query:'',search:false});
 const compact='(max-width:720px), (max-height:499px)';
 const gestureSpace=el=>!el.closest('button, input, select, dialog');
-export const prologueReplay=(edition,complete=false)=>'/prologue/?v='+edition+'&replay=1'+(complete?'&edition=complete':'');
+export const prologueReplay=(edition,complete=false)=>editionURL('/prologue/?v='+edition+'&replay=1'+(complete?'&edition=complete':''));
 
 export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
  const {discoveries,markRead,toggleBookmark,isTemporary,key,complete,edition}=diaryStore();

@@ -1,3 +1,4 @@
+import {route as editionURL} from '../../v3/routes.mjs';
 // A V2 slot holds the current treasury and each deployed party. We can
 // replay older slots without a formation using their original rules.
 import {chapters} from '../../shrine/chronicle.mjs';
@@ -42,7 +43,7 @@ export function describe(data){
  const opening=!recent&&!wins&&!data.last&&scene(data.opening)?data.opening:null;
  const href=opening==='prologue'?'/prologue/?v=2':opening==='glassfen'?'/v2/scene/?battle=glassfen&when=in':
   !recent?'/v2/map/?battle='+dest.id:dest.id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+dest.id;
- return {dest,href,opening,wins,pending,complete:!recent&&!unfinished,profile:data.profile&&normalizeCompany(data.profile,data.victories)};
+ return {dest,href:editionURL(href),opening,wins,pending,complete:!recent&&!unfinished,profile:data.profile&&normalizeCompany(data.profile,data.victories)};
 }
 // If a slot is loaded in another tab, finishing this scene must not clear
 // its checkpoint. Ordinary chapter launches require no save writes.

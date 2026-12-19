@@ -78,6 +78,8 @@ export async function createCast(art,b,s){
  const kit=unit(s,'mara')?.loadout;
  const heroes=company(art,{units:s.units.filter(u=>!civic(u)).map(u=>u.id==='mara'?{...u,loadout:null}:u)});
  if(kit)dress(heroes.mara,art,kit);
+ if(globalThis.document?.documentElement?.dataset?.edition==='v3')
+  (await import('../v3/glassfen/regalia.mjs')).regalia(art,heroes,s);
  const guests=s.units.filter(civic);
  if(guests.length){
   const {recruit}=await import('../varda/cast.mjs');

@@ -1,0 +1,50 @@
+/* Share the small enamel lens between Glassfen's flyout and the campaign
+   instruments. Its hit area occupies the full slot in either orientation. */
+#play #tools #v3-lens {container-type:inline-size}
+#play #tools #v3-lens .v3-lens-toggle,
+#play #tools #g3-kit #camera-tray .v3-lens-toggle {
+ display:flex;align-items:center;justify-content:center;flex-direction:row;gap:3px;
+ position:relative;box-sizing:border-box;width:100%;height:100%;min-width:0;min-height:0;
+ padding:0;border:1px solid #e4ba7270;border-radius:10px;overflow:visible;
+ color:#fff3d4;background:linear-gradient(180deg,#203f58,#102342);
+ box-shadow:inset 0 0 0 2px #0e1e36, inset 0 1px 5px #ffe0ad4a;
+ font:inherit;font-family:var(--mono,Source,sans-serif);font-weight:600;line-height:1;text-align:center;letter-spacing:0;
+ text-transform:none;touch-action:manipulation;cursor:pointer;pointer-events:auto;
+}
+#play #tools :is(#v3-lens,#g3-kit #camera-tray) .v3-lens-toggle[data-mode=diorama] {
+ background:linear-gradient(180deg,#2c7976,#153b48);border-color:#f7d58a
+}
+#play #tools :is(#v3-lens,#g3-kit #camera-tray) .v3-lens-toggle:is(:focus-visible,:hover) {
+ border-color:#ffe6b4;box-shadow:inset 0 0 0 2px #0b182f,inset 0 0 11px #8cd8c840
+}
+#play #tools :is(#v3-lens,#g3-kit #camera-tray) .v3-lens-toggle:focus-visible {
+ outline:2px solid #fff3d4;outline-offset:1px
+}
+#play #tools :is(#v3-lens,#g3-kit #camera-tray) .v3-lens-toggle svg {
+ display:block;flex:none;width:21px;height:21px;color:#f7d58a
+}
+#play #tools #v3-lens .v3-lens-toggle {
+ display:grid;grid-template-areas:"stamp legend" "stamp mode";
+ grid-template-columns:max-content max-content;grid-template-rows:max-content max-content;
+ align-content:center;justify-items:center;gap:2px 3px
+}
+#play #tools #v3-lens .v3-lens-toggle svg {grid-area:stamp}
+#play #tools #v3-lens .v3-lens-name {display:contents;font-size:13px}
+#play #tools #v3-lens .v3-lens-name span {grid-area:mode}
+#play #tools #v3-lens .v3-lens-name small {
+ grid-area:legend;color:#ffdf9f;letter-spacing:.08em;text-transform:uppercase;font-size:10px
+}
+/* On a narrow rail fit the lens mark next to its caption, then give
+   the mode name the full second line. Retain both words on a phone. */
+@container (max-width:76px) {
+ #play #tools #v3-lens .v3-lens-toggle {grid-template-areas:"stamp legend" "mode mode";gap:1px 2px}
+ #play #tools #v3-lens .v3-lens-toggle svg {width:clamp(13px,30cqi,18px);height:auto}
+ #play #tools #v3-lens .v3-lens-name {font-size:clamp(10px,24.5cqi,13px)}
+ #play #tools #v3-lens .v3-lens-name small {text-transform:none;letter-spacing:0;font-size:clamp(10px,20cqi,12px)}
+}
+#play #tools #g3-kit #camera-tray .v3-lens-toggle {
+ grid-column:1/-1;height:42px;font-size:16px;gap:8px
+}
+#play #tools #g3-kit #camera-tray .v3-lens-name small {
+ font:inherit;font-weight:500;color:#ffdb91;margin-right:6px
+}

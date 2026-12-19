@@ -10,7 +10,7 @@ export function makeScene(canvas,state,step){
  return world(canvas,state,step,{
   inlay,
   build(art,parts){
-   regalia(art,parts.units);
+   regalia(art,parts.units,state);
    vigil(art,parts.units);
    const river=flood(art,parts),birds=shallows(art),apse=buildApse(art,parts.vault.arch);
    return {tick(...args){river.tick(...args);birds.tick(...args);apse.tick(...args)},dispose(){apse.dispose()},light(time,view){

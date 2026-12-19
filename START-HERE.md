@@ -1,6 +1,6 @@
 # The Fallow Crown
 
-Play [The Flood Ledger](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/) or [open the gallery](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/screens/). The repository keeps the original game history. The static game runs in a mobile or desktop browser with WebGL 2.
+Play the [V3 campaign](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/), [The Flood Ledger](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/) or [open the gallery](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/screens/). The repository keeps the original game history. The static game runs in a mobile or desktop browser with WebGL 2.
 
 ## Run locally
 
@@ -21,6 +21,11 @@ Open [the title screen](http://127.0.0.1:8000/) or choose a route.
 | `/v2/scene/?battle=ford&when=in&back=chapters` | Preview the Alder Ford opening, then return to Chapters |
 | `/lantern/?v=2&screen=scene&battle=firebird&replay=1&back=chapters` | Watch the Phoenix entrance without changing the campaign |
 | `/lantern/?v=2&screen=prelude&battle=rampart&replay=1&back=chapters` | Watch the Act V introduction |
+| `/v3/` | All five acts in V3, with shared campaign saves, animated villages and illustrated battle controls |
+| `/v3/first/?journey=1` | Resume campaign Glassfen directly in V3 |
+| `/v3/acts/` | Choose an act, read the story, watch an opening or visit a village |
+| `/v3/varda/?v=3&screen=town` | Visit the Candle Arcade |
+| `/v3/lantern/?v=3&screen=village&battle=rampart` | Visit Ferry Steps |
 | `/v3/glassfen/` | Standalone Glassfen preview with a carved shrine, reactive tides and independent progress |
 | `/v2/menu/` | V2 title screen, Continue, manual saves, Map, Chapters and Adventure Diary |
 | `/v2/glassfen/?journey=1` | V2 Glassfen with campaign progress and the initiative timeline |
@@ -54,9 +59,13 @@ Open [the title screen](http://127.0.0.1:8000/) or choose a route.
 | `/glassfen-classic.html?look=storybook&enemy=warden&compare=1&focus=mire` | Earlier Fen Warden study |
 | `/alder-ford.html` | Earlier riverbank study |
 
-Both editions have **Auto** by the camera controls. Press **Shift+A** to toggle it or **Esc** to stop after the current order. Auto spends no supplies, pauses when the page is hidden and starts off after every load.
+V2 and V3 share the same company, chapter progress and saves in this browser. You can change editions between turns. The standalone Glassfen demo has its own progress.
 
-On the V2 campaign timeline, a hero has 3 action points (AP) per round. A move costs 1 AP, most attacks cost 2 and Guard spends the balance. The next enemy acts as soon as the hero runs out of AP or passes. Inspect other portraits without skipping the current turn. A saved battle keeps its deployed gear and party when you visit the village. Finish or restart that encounter to field the new team. Battles saved before initiative keep their original turn rules until then.
+In V3 use **Settings → Battle lens** or the lens control in battle. **Action** keeps the field sharp for planning and softens distant scenery in close shots. **Diorama** tilts the field and keeps the foreground and far shore soft. **Sharp** keeps every distance in focus. You can still rotate, pan and zoom with any lens.
+
+All editions have **Auto** by the camera controls. Press **Shift+A** to toggle it or **Esc** to stop after the current order. Auto spends no supplies, pauses when the page is hidden and starts off after every load.
+
+On the V2 and V3 campaign timeline, a hero has 3 action points (AP) per round. A move costs 1 AP, most attacks cost 2 and Guard spends the balance. The next enemy acts as soon as the hero runs out of AP or passes. Inspect other portraits without skipping the current turn. A saved battle keeps its deployed gear and party when you visit the village. Finish or restart that encounter to field the new team. Battles saved before initiative keep their original turn rules until then.
 
 **Load game → Copy V1 company** on the V2 menu copies a chosen V1 save from this browser. This replaces the V2 autosave after confirmation. V1 remains independent, and battles in progress stay in their original edition.
 
@@ -70,7 +79,7 @@ Fresh campaign entries include an animated film for each of the 29 story battles
 
 The last two acts also have their own prologues and a short camera move across the live board. Tap the field to end this move without spending an order. The final victory leads to **One More Line**. Choose a film in the diary or chapter selector to replay it without replacing the active battle.
 
-Both title screens start a new game with **A House in the Ring**. The seven chapters follow Mara from her childhood in Varda to her return at Glassfen. Use the book to choose a chapter, or use the timeline to rewind. Skip takes you to **No Farther**, the opening for Glassfen. If interrupted, Continue returns to the film you were watching.
+All three title screens start a new game with **A House in the Ring**. The seven chapters follow Mara from her childhood in Varda to her return at Glassfen. Use the book to choose a chapter, or use the timeline to rewind. Skip takes you to **No Farther**, the opening for Glassfen. If interrupted, Continue returns to the film you were watching.
 
 The prologue uses a narrated English track, music and effects. It can be watched silently with captions. The player uses WebGL 2 for the moving sets and shows illustrated plates if a graphics context is unavailable. A replay from the Adventure Diary returns to the selected entry. To test this locally, run `BASE=http://127.0.0.1:8000 node tools/qa/prologue-controls.cjs` and `node tools/qa/prologue-diary.cjs http://127.0.0.1:8000` with Playwright and Chromium installed.
 
@@ -83,6 +92,10 @@ Open **Gear** to compare a replacement with the equipped piece. Search by name, 
 The public Wardrobe shows only the regular jobs. A link such as [Quay Corsair](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v2/jobs/?battle=glassfen&back=menu#job-corsair) selects the outfit for preview. Only **Equip job** changes the loadout. Later acts can credit missing training or gear when you return from an earlier chapter. An encounter already in progress keeps the outfit and formation it started with.
 
 Run `node tools/qa/job-campaign.mjs` to take a fresh company through all five acts in both editions. The script changes jobs between encounters, trains skills with earned JP and checks that all 16 jobs can enter battle without a repeat win.
+
+Generate the V3 campaign pages from their common source with `node tools/stage-journey.mjs`. Verify them with `node tools/stage-journey.mjs --check`. The standalone demo is built with `tools/stage-v3.cjs` and uses its own entry page.
+
+Run `node tools/qa/v3-cinema.mjs --geometry` to check film controls and stages, `node tools/qa/diorama.mjs` to check camera framing and `node tools/qa/v3-navigation.cjs` with LinkeDOM installed to check title and chapter navigation.
 
 Run `node tools/qa/campaign-media.mjs` to check the opening and ending timelines and their local media. Run `node tools/qa/varda-openings.mjs` and `node tools/qa/lantern-openings.mjs` to exercise the 3D stages, cast and camera paths for Acts III–V. The optional `tools/qa/compare.cjs` script renders matched Glassfen frames using a native OpenGL ES context. Its header lists the capture dependencies.
 

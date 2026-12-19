@@ -1,3 +1,5 @@
+import {campaign3,route as editionURL} from '../../v3/routes.mjs';
+import {readLens,nextLens,storeLens} from '../../v3/lens/settings.mjs';
 import {campaignBookmarks,earlierActs} from '../../varda/bookmark.mjs';
 import {unread} from '../diary/progress.mjs';
 import {icon} from '../../shrine/icons.mjs';
@@ -11,6 +13,7 @@ const $=q=>document.querySelector(q);
 const read=k=>localStorage.getItem(prefix+k);
 function get(k){try{return read(k)}catch{return null}}
 const panel=$('#panel'),leaves=$('.leaves'),audio=$('audio'),sound=$('#sound');
+const version='V2 and V3';
 const status=text=>$('#status').textContent=text;
 function show(title,subtitle,html){
  $('#panel-title').textContent=title;
@@ -49,14 +52,14 @@ function update(){
  // first Act III order. A resumed earlier game still takes precedence.
  const arrival=prior?.complete&&!varda?.href&&!latest;
  const state=latest||prior;
- $('#map').href=latest?.map||(arrival?'/varda/?v=2':'/v2/map/');
+ $('#map').href=editionURL(latest?.map||(arrival?'/varda/?v=2':'/v2/map/'));
  const selected=latest?.chapter||(arrival?'feast':prior?.dest.id);
- $('#chapters').href='/v2/acts/'+(selected?'#'+selected:'');
+ $('#chapters').href=editionURL('/v2/acts/')+(selected?'#'+selected:'');
  $('#start').hidden=!state;
  $('#new').classList.toggle('primary',!state);
  $('#save').disabled=!state;
  if(state){
-  $('#start').href=arrival?'/varda/?v=2':state.href;
+  $('#start').href=arrival?editionURL('/varda/?v=2'):state.href;
   $('#start small').textContent=arrival?'Act III · A Queen for an Hour':latest?latest.title:state.opening==='prologue'?'Prologue':state.dest.title+' · '+(state.pending.length?'Battle in progress':state.dest.act===2?'Act II':'Act I');
  }
 }
@@ -73,18 +76,18 @@ function imports(){
  intro.id='copy-v1';intro.className='setting';
  intro.innerHTML=icon('crown')+'Copy V1 company'+icon('right');
  intro.onclick=()=>{
-  show('Copy V1 company','From this browser','<p>Bring your victories, jobs, skills, companions, equipment, supplies and silver into V2. Ivo and Sela join your roster. Battles in progress stay in V1.</p>');
+  show('Copy V1 company','From this browser','<p>Bring your victories, jobs, skills, companions, equipment, supplies and silver into '+version+'. Ivo and Sela join your roster. Battles in progress stay in V1.</p>');
   for(const [slot,book] of copies){
    const row=document.createElement('button'),source=slot==='auto'?'Autosave':'Slot '+slot;
    const data=copyCompany(book),p=data.profile;
    row.className='slot from-v1';
    row.innerHTML='<i>'+icon('job-'+p.job)+'</i><div class="entry"><span class="sup">V1 · '+source+'</span><h3>'+titleOf(book.map)+'</h3><span>'+p.cleared.length+' won · '+job(p.job).name+' · Rank '+rank(p)+'</span></div><div class="date">'+p.silver+' silver<b>Copy</b></div>';
    row.onclick=()=>confirmAction('Copy V1 '+source.toLowerCase()+'?',
-    'This replaces your V2 autosave, including ongoing battles. Your V1 game and all manual saves will stay intact.',
-    'Copy company',()=>replace(data,'/v2/acts/#'+book.map));
+    'This replaces your '+version+' autosave, including ongoing battles. Your V1 game and all manual saves will stay intact.',
+    'Copy company',()=>replace(data,editionURL('/v2/acts/#'+book.map)));
    leaves.append(row);
   }
-  const back=document.createElement('button');back.className='setting';back.innerHTML=icon('left')+'Back to V2 saves';
+  const back=document.createElement('button');back.className='setting';back.innerHTML=icon('left')+'Back to '+version+' saves';
   back.onclick=()=>slots(false);leaves.append(back);
  };
  leaves.append(intro);
@@ -120,7 +123,7 @@ function slots(writing){
     }catch{return error('Unable to save. Check available storage.')}
     slots(true);status('Campaign saved in slot '+i+'.');
    };
-   if(raw!==null)confirmAction('Overwrite slot '+i+'?','Your current V2 campaign will replace this manual save.','Overwrite',save);
+   if(raw!==null)confirmAction('Overwrite slot '+i+'?','Your current '+version+' campaign will replace this manual save.','Overwrite',save);
    else save();
   };
   leaves.append(row);
@@ -138,15 +141,17 @@ function slots(writing){
   leaves.prepend(row);
  }
  if(!writing)imports();
- leaves.insertAdjacentHTML('beforeend','<p class="fine">Each slot keeps your V2 company, supplies, battles and victories in this browser. Autosave never overwrites your manual saves.</p>');
+ leaves.insertAdjacentHTML('beforeend','<p class="fine">Each slot keeps your '+version+' company, supplies, battles and victories in this browser. Autosave never overwrites your manual saves.</p>');
 }
 function settings(){
  const prefs=battleSettings();
  const rows=[['sound','Battle sound','sound'],['cinema','Action camera','inspect'],['reduce','Reduced motion','pause'],['fast','Fast battles','play'],['quality','Resolution','sun']];
  show('Settings','The Fallow Crown','<button class="setting" id="theme">'+icon('sound')+'Title music<b></b></button>'+
   rows.map(([id,label,mark])=>'<button class="setting" data-pref="'+id+'">'+icon(mark)+'<span>'+label+'</span><b></b></button>').join('')+
+  (campaign3()?'<button class="setting" id="optic">'+icon('inspect')+'<span>Battle lens</span><b aria-live="polite"></b></button>':'')+
   '<button class="setting" id="tips">'+icon('info')+'How to play'+icon('right')+'</button>'+
-  '<p class="fine">Reduced motion shortens animations. Fast battles and reduced motion both skip camera cuts.</p>');
+  (campaign3()?'<p class="fine" id="optic-note"></p>':'')+
+  '<p class="fine">Reduced motion shortens animations and turns off action shots.</p>');
  const controls=leaves.querySelectorAll('[data-pref]');
  function paint(){
   for(const b of controls){
@@ -161,6 +166,24 @@ function settings(){
   paint();
  };
  paint();
+ const lens=$('#optic');
+ if(lens){
+  const describe=()=>{
+   const mode=readLens();
+   lens.querySelector('b').textContent={action:'Action',diorama:'Diorama',sharp:'Sharp'}[mode];
+   $('#optic-note').textContent={
+    action:'Keep the board sharp while planning. Soften distant scenery during close-ups.',
+    diorama:'Tilt the battlefield and bring the figures into focus like a miniature.',
+    sharp:'Keep the entire battlefield sharp, even during close-ups.'
+   }[mode];
+  };
+  lens.onclick=()=>{
+   const saved=storeLens(nextLens(readLens()));
+   status(saved?'':'Could not save your lens choice. Check device storage.');
+   describe();
+  };
+  describe();
+ }
  $('#theme').onclick=toggle;
  $('#tips').onclick=guide;
  indicate();
@@ -195,7 +218,7 @@ sound.onclick=toggle;
 $('#new').onclick=()=>{
  const fresh={profile:freshCompany(),victories:[],opening:'prologue'};
  const href=describe(fresh).href;
- if(keys.some(key=>get(key)!==null))return confirmAction('Start a new game?','This replaces your V2 autosave for Acts I and II. Acts III–V and all manual saves stay intact.','New game',()=>replace(fresh,href));
+ if(keys.some(key=>get(key)!==null))return confirmAction('Start a new game?','This replaces your '+version+' autosave for Acts I and II. Acts III–V and all manual saves stay intact.','New game',()=>replace(fresh,href));
  // Private browsing may allow play without persistent storage.
  if(replaceCampaign(fresh))earlierActs();
  location.assign(href);

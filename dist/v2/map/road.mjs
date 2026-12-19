@@ -1,3 +1,4 @@
+import {route as editionURL} from '../../v3/routes.mjs';
 // Resolve a painted route from a read-only V2 snapshot. A chapter started
 // through Chapter Select may have its own pin beyond the clouds. It never
 // grants an intervening victory or advances the illuminated road.
@@ -10,7 +11,7 @@ import {snapshot} from '../menu/records.mjs';
 
 const all=[...river,...winterRoute,...contracts];
 const chapter=id=>all.find(c=>c.id===id);
-const battle=id=>id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+id;
+const battle=id=>editionURL(id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+id);
 export const roman=['I','II','III','IV','V','VI','VII','VIII'];
 
 export function mapRoad(search='',memory){
@@ -29,7 +30,7 @@ export function mapRoad(search='',memory){
  const latest=chapter(saved.last)&&deployed(saved.last)?saved.last:all.find(c=>deployed(c.id))?.id;
  const fallback=from&&won(from)?frontier(campaign):latest||frontier(campaign);
  const chapters=params.get('back')==='chapters';
- const backTo=id=>returnId?battle(returnId):chapters?'/v2/acts/#'+(chapter(id)?.id||'glassfen'):'/v2/menu/';
+ const backTo=id=>returnId?battle(returnId):editionURL(chapters?'/v2/acts/#'+(chapter(id)?.id||'glassfen'):'/v2/menu/');
  function address(id){
   const query=new URLSearchParams({battle:id});
   if(returnId){
@@ -38,7 +39,7 @@ export function mapRoad(search='',memory){
   }
   if(chapters)query.set('back','chapters');
   if(params.has('capture'))query.set('capture','1');
-  return '/v2/map/?'+query;
+  return editionURL('/v2/map/?'+query);
  }
  function select(id){
   const north=isWinter(id),list=north?winterRoute:river;
@@ -56,7 +57,7 @@ export function mapRoad(search='',memory){
   const busy=pending(c.id),done=won(c.id),locked=preview&&!deployed(c.id)&&!(c.contract&&done);
   const primary=busy?{label:'Resume',icon:'play',url:battle(c.id)}:
    locked?{label:'Act I map',icon:'left',url:address(frontier(river))}:
-   {label:done?'Replay':'Enter battle',icon:done?'replay':'strike',url:'/v2/scene/?battle='+c.id+'&when=in'};
+   {label:done?'Replay':'Enter battle',icon:done?'replay':'strike',url:editionURL('/v2/scene/?battle='+c.id+'&when=in')};
   const caption=locked?'Defeat the Drowned Bell to unlock Act II.':c.brief;
   const location=(c.contract?'Contract ':'Battle ')+roman[number]+' · '+c.location;
   const points=available.map(entry=>entry.id);

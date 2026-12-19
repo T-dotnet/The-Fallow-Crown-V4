@@ -1,3 +1,4 @@
+import {route as editionURL} from '../v3/routes.mjs';
 // One record per edition keeps the town, campaign and unfinished battles
 // together. No writes or migrations to the first two acts' records.
 import {chapters,story} from './story.mjs';
@@ -85,15 +86,19 @@ export function openCampaign(search='',memory){
  const capture=params.has('capture');
  const id=ids.includes(params.get('battle'))?params.get('battle'):book.battles[book.active]?book.active:
   story.find(c=>!book.profile.varda.includes(c.id))?.id||'feast';
+ // In a diary entered through the Arcade, "battle" is the selected
+ // leaf. Keep the original district through page turns and reloads.
+ const field=params.get('returnBattle');
+ const home=screen==='diary'&&ids.includes(field)?field:id;
  // Reopening an old victory detour after the film has played goes to
  // the district map. A query parameter cannot unlock a missing ending.
  if(params.get('back')==='closing'&&!['opening','closing','battle','atlas'].includes(screen))
-  back=book.ending===id?'closing':'atlas';
+  back=book.ending===home?'closing':'atlas';
  // A map pin can change independently of the field that opened the map.
  // Shops and film previews use Back themselves, so carry the outer return
  // in "from" during those visits. Never accept an arbitrary return URL.
- const direct=services.includes(screen)&&['battle','closing'].includes(back);
- const origin=direct?id:params.get('returnBattle'),sourcePage=direct?back:params.get(screen==='atlas'?'back':'from');
+ const direct=(services.includes(screen)||screen==='diary')&&['battle','closing'].includes(back);
+ const origin=direct?home:field,sourcePage=direct?back:params.get(screen==='atlas'?'back':'from');
  const returnTo=ids.includes(origin)&&(direct||screen==='atlas'||['atlas','diary'].includes(back))&&
   (sourcePage==='battle'||sourcePage==='closing'&&book.ending===origin)?
   {page:book.ending===origin?'closing':'battle',id:origin}:null;
@@ -108,6 +113,9 @@ export function openCampaign(search='',memory){
  function link(page,selected=id,extra={}){
   const q=new URLSearchParams({v:edition,screen:screens.includes(page)?page:'atlas',battle:ids.includes(selected)?selected:id});
   const detour=services.includes(page);
+  // The Arcade handles its own Back link. A replay or a records page
+  // reached from the diary returns through the map instead.
+  const leaveArcade=screen==='diary'&&extra.back!==back;
   if(detour&&!extra.back&&['battle','atlas'].includes(screen)){
    q.set('back',screen);
    if(screen==='atlas'&&back==='chapters')q.set('from','chapters');
@@ -116,13 +124,13 @@ export function openCampaign(search='',memory){
   if(returnTo&&extra.returnBattle!==null){
    if(page==='atlas'&&!extra.back){
     q.set('back',returnTo.page);q.set('returnBattle',returnTo.id);
-   }else if(!direct&&(detour||page==='diary'||['opening','closing'].includes(page)&&['atlas','diary'].includes(extra.back))){
+   }else if((!direct||leaveArcade)&&(detour||page==='diary'||['opening','closing'].includes(page)&&['atlas','diary'].includes(extra.back))){
     q.set('back',extra.back||'atlas');
     q.set('from',returnTo.page);q.set('returnBattle',returnTo.id);
    }
   }
   for(const [name,value] of Object.entries(extra))if(!q.has(name)&&value!=null)q.set(name,value);
-  return '/varda/?'+q;
+  return editionURL('/varda/?'+q);
  }
  function commit(next){
   if(!writable)return false;
@@ -178,7 +186,7 @@ export function openCampaign(search='',memory){
  }
  const from=ids.includes(params.get('from'))?params.get('from'):'';
  return {edition,key,id,screen,from,back,returnTo,nextBattle,capture,chapter:chapters.find(c=>c.id===id),chapters,link,
-  menu:edition==='1'?'/crown.html?screen=title':'/v2/menu/',slots,slot,copy,load,save,writeBattle,
+  menu:edition==='1'?'/crown.html?screen=title':editionURL('/v2/menu/'),slots,slot,copy,load,save,writeBattle,
   get writable(){return writable},get profile(){return book.profile},get active(){return book.active},
   get deployed(){return Object.keys(book.battles)},get record(){return book.battles[id]},
   get pending(){return Object.keys(book.battles).filter(key=>inProgress(book.battles[key].orders))},

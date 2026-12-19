@@ -1,3 +1,4 @@
+import {route as editionURL} from '../../v3/routes.mjs';
 import {paintedAtlas,mapControls,mapKey} from '../../shrine/painted-atlas.mjs';
 import {viewSettings} from '../preferences.mjs';
 import {icon} from '../../shrine/icons.mjs';
@@ -10,7 +11,7 @@ const capture=new URLSearchParams(location.search).has('capture');
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 const prefs=viewSettings();
 document.body.classList.toggle('still',prefs.reduce||capture);
-const link=(href,label,sign,style='',name=label)=>'<a href="'+href+'" class="map-link '+style+
+const link=(href,label,sign,style='',name=label)=>'<a href="'+editionURL(href)+'" class="map-link '+style+
  '" aria-label="'+name+'" title="'+name+'">'+icon(sign)+(label?'<span>'+label+'</span>':'')+'</a>';
 const control=(action,label,sign)=>'<button type="button" class="seal" data-act="'+action+
  '" aria-label="'+label+'" title="'+label+'">'+icon(sign)+'</button>';

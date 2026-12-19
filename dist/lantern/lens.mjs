@@ -23,7 +23,7 @@ function spectacle(b,s,e,ratio,mobile){
 const home=()=>({yaw:homeAngle,zoom:1,x:0,z:0});
 export function makeLens(world,board,ui,actor,refresh){
  const focus=battleFocus(),cam=home();
- let size=[1280,800],bounds={},glide,locked,time=0;
+ let size=[1280,800],bounds={},glide,locked,time=0,tactical,manual;
  const view=()=>frameCourt(...size,cam,bounds);
  function resize(dim,insets){
   if(size[0]!==dim[0]||size[1]!==dim[1])focus.reset();
@@ -36,6 +36,9 @@ export function makeLens(world,board,ui,actor,refresh){
   const height=1.52;
   locked=zoom?{id:at,sea:.032,height}:null;
   ease(next=>frameSquare(next,size,bounds,at,.032,height,zoom));
+ }
+ function refit(){
+  if(locked&&!glide)frameSquare(cam,size,bounds,locked.id,locked.sea,locked.height,true);
  }
  function ease(change,length=185){
   const next={...(glide?.to||cam)};
@@ -77,10 +80,11 @@ export function makeLens(world,board,ui,actor,refresh){
   time=clock;
   if(glide){
    const k=smooth(0,1,(now-glide.at)/glide.length);
-   for(const key of Object.keys(cam))cam[key]=mix(glide.from[key],glide.to[key],k);
+   for(const key of ['zoom','yaw','x','z'])cam[key]=mix(glide.from[key],glide.to[key],k);
    if(k>=1)glide=null;
   }
   const base=view(),e=clip?.event,t=clip?.progress;
+  tactical=base;manual=false;
   if(ui.reduce||!ui.cinema||s.result){focus.reset();return base}
   const [width,height]=size,ratio=width/height;
   const mobile=mobileDisplay()||width<740||height<505;
@@ -93,9 +97,11 @@ export function makeLens(world,board,ui,actor,refresh){
   }
   if(focus.live)focus.reset();
   if(!e||!board.cell(e.from)||!board.cell(e.to)||['move','guard','end','win','loss'].includes(e.kind))return base;
+  manual=!ui.auto&&!mobile;
   return tacticalBeat(base,e,t,board.point(e.from),board.point(e.to),ratio,{
    auto:ui.auto,zoom:cam.zoom,enemy:s.units.find(a=>a.id===e.actor)?.side!=='hero'
   });
  }
- return {cam,view,button,resize,pan,zoom,rotate,toSquare,sample,reset:focus.reset,get sliding(){return !!glide}};
+ return {cam,view,button,resize,pan,zoom,rotate,toSquare,sample,refit,reset:focus.reset,get sliding(){return !!glide},
+  get tactical(){return tactical},get manual(){return manual},get locked(){return locked?.id}};
 }

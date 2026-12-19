@@ -1,6 +1,8 @@
 import {divider,gildedSun,metal,pennant} from '../shrine/battle-ornaments.mjs';
 import {commandMetal,invokeCommand} from '../v2/command-art.mjs';
 import {phoneCommands} from '../v2/phone-command.mjs';
+import {campaign3} from '../v3/routes.mjs';
+import {header,focusAfterDraw} from '../v3/command/field.mjs';
 import {esc,glyph,life,portrait} from './hud-art.mjs';
 import {find,hasHide,initiative,clock,orders,parts,present,surface} from './hud-orders.mjs';
 import {fieldArt} from './plunder.mjs';
@@ -53,6 +55,9 @@ function classicWatch(s){
 }
 function heading(vm,ctx,rules){
  const s=vm.state;
+ if(campaign3())return header({s,title:ctx.chapter.title,act:'III',objective:rules.objective(s).replace(/ · Round \d+\/\d+$/,''),
+  level:level[s.tide],links:{atlas:serviceLink(ctx,s,'atlas'),village:serviceLink(ctx,s,'town'),jobs:serviceLink(ctx,s,'jobs')},
+  picture:portrait,choose:u=>u.hp&&!(u.acted&&u.moved)?'select':'details',jp:vm.earned&&!s.result?'+'+vm.earned+' JP':''});
  const link=(screen,mark,text)=>'<a href="'+esc(serviceLink(ctx,s,screen))+'">'+glyph(mark)+text+'</a>';
  const jp=vm.earned&&!s.result?' · +'+vm.earned+' JP':'';
  return '<div class="chapter"><a class="atlas-mark" href="'+esc(serviceLink(ctx,s,'atlas'))+'" aria-label="Open Act III map" title="Open Act III map">'+pennant+'</a>'+
@@ -229,6 +234,7 @@ export function createHud(send,ctx,board,rules){
   play.classList.toggle('automatic',!!enabled);
  }
  function render(vm){
+  const focus=campaign3()?focusAfterDraw(document):null;
   play.classList.toggle('alternating',!!vm.state.timeline);
   play.classList.toggle('finished',!!vm.state.result);
   auto(vm.auto&&!vm.state.result);
@@ -239,6 +245,7 @@ export function createHud(send,ctx,board,rules){
   $('#voice').textContent=parts([view.notice,advise(vm,notes,top,dock)]);
   field.prepare(vm,notes);
   zones=rules.danger(vm.state);lastCursor=null;
+  focus?.();
  }
  function overlay(key,vm,who){
   paper.dataset.page=key;

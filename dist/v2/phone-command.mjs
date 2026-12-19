@@ -1,4 +1,6 @@
 import {icon} from '../shrine/icons.mjs';
+import {campaign3} from '../v3/routes.mjs';
+import {toolLayout,viewTools} from '../v3/command/field.mjs';
 
 const moves=[
  ['in','Zoom in','in','+'],['out','Zoom out','out','-'],['focus','Focus','targets','F','Focus on hero or target'],
@@ -20,8 +22,10 @@ export function phoneBar(finished=false){
 // The flyout has no scrim. A press on a square closes it without consuming
 // the first pointer of a tap, drag or two-finger gesture.
 export function phoneCommands(tools,edition='2'){
- const doc=tools.ownerDocument;
- let phone=false,desktop='',finished=false,opened=null;
+ const doc=tools.ownerDocument,third=campaign3();
+ const lensHost=third?doc.createElement('span'):null;
+ if(lensHost){lensHost.id='v3-lens';tools.append(lensHost)}
+ let phone=third,desktop='',finished=false,opened=null,painted=false;
  function outside(event){
   if(!opened?.contains(event.target)&&!event.target.closest?.('[data-do="camera"]'))close();
  }
@@ -56,10 +60,33 @@ export function phoneCommands(tools,edition='2'){
  }
  function render(markup,done=false){
   close();
+  if(third){
+   // Keep the lens, its listeners and the current focus through every order.
+   if(painted&&finished===!!done)return;
+   finished=!!done;painted=true;
+   tools.dataset.v3Tools='side';
+   tools.innerHTML=viewTools(moves.map(([key,label,mark,...rest])=>[key,label,icon(mark),...rest]),finished);
+   tools.append(lensHost);
+   return;
+  }
   desktop=markup;finished=!!done;
   tools.innerHTML=phone?phoneBar(finished):desktop;
  }
  function layout(w,h,header,stack){
+  if(third){
+   const {type,unit,y}=toolLayout(w,h,header,stack);
+   tools.dataset.v3Tools=type;
+   tools.style.setProperty('--v3-tool-h',unit+'px');
+   tools.style.setProperty('--v3-tools-y',y+'px');
+   const play=tools.closest('#play');
+   const sky=Math.ceil(header.bottom)+(type==='row'?unit+10:5);
+   play?.style.setProperty('--v3-sky',sky+'px');
+   play?.style.setProperty('--v3-above',Math.max(84,Math.floor(stack.top-sky-10))+'px');
+   // A narrow field puts the instruments in a row. Its order sheet can
+   // use that row's space while the instruments are hidden.
+   play?.style.setProperty('--v3-sheet',Math.max(84,Math.floor(stack.top-header.bottom-14))+'px');
+   return;
+  }
   if(edition!=='2')return;
   const small=w<=665||w<=980&&h<=510;
   if(small!==phone){

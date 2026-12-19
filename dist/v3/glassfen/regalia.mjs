@@ -169,7 +169,7 @@ function mount(art,joint,draw,name,small,sign){
 
 // Geometry is built once per rig, using the existing paint and pivots. The
 // initial renderer-detail uniform is unset until after the cast is built.
-export function regalia(art,units){
+export function regalia(art,units,state){
  const canvas=art.gl?.domElement;
  const w=canvas?.clientWidth||globalThis.innerWidth||Infinity;
  const h=canvas?.clientHeight||globalThis.innerHeight||Infinity;
@@ -179,6 +179,10 @@ export function regalia(art,units){
   ['ivo','archer',cockade,leaves,'Ivo · Willow and amber'],
   ['sela','mage',iceComb,rime,'Sela · Winter stars']
  ]){
+  // The travelling Warden shares the demo's harness. Other jobs have
+  // their own hoods, crowns and pauldrons, which occupy these sockets.
+  const job=id==='mara'&&state?.units?.find(u=>u.id==='mara')?.loadout?.job;
+  if(job&&job!=='warden')continue;
   const a=units[id]||units[role];
   if(!a||a.id!==role||dressed.has(a))continue;
   mount(art,a.neck,head,title,small);

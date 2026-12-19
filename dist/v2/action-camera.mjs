@@ -1,5 +1,20 @@
 import {makeActionFocus} from '../shrine/action-focus.mjs';
-import {lerp,mix,smooth} from '../shrine/forge.mjs';
+import {lerp,mix,smooth,sin,cos,PI} from '../shrine/forge.mjs';
+
+// Original desktop tracking move, shared by manual V2 and V3 play.
+// The optical fit can then protect either end of a particularly long shot.
+export function manualBeat(base,from,to,t,toward,ratio){
+ const dist=Math.hypot(to[0]-from[0],to[2]-from[2]);
+ const k=smooth(0,.27,t)*(1-smooth(.71,1,t));
+ const swing=Math.sin(t*Math.PI)-.48;
+ const focus=lerp(from,to,dist>3?smooth(.14,.61,t)*.73+.14:.48);
+ const side=cos(toward-base.yaw+PI/2)>0?1:-1;
+ const angle=toward+side*PI/2;
+ const yaw=base.yaw+Math.atan2(sin(angle-base.yaw),cos(angle-base.yaw))*.46*k;
+ const span=Math.max(4.5+Math.min(dist,4)*.68,3.98*ratio);
+ focus[1]+=1+.23*swing;
+ return {look:lerp(base.look,focus,k),span:base.span*Math.pow(span/base.span,k),yaw,pitch:mix(base.pitch,.31,k)};
+}
 
 // V1 shares these controllers in the later acts and retains its own
 // restrained desktop camera. Touch devices still use their fixed cuts.

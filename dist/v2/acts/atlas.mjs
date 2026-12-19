@@ -1,3 +1,4 @@
+import {route as editionURL} from '../../v3/routes.mjs';
 import {acts,chapters} from '../../shrine/chronicle.mjs';
 import {winterRoute,contracts} from '../../shrine/winter-story.mjs';
 import {winterTown} from '../../shrine/winter-index.mjs';
@@ -42,7 +43,7 @@ function maps(){
  // from the list does not uncover intervening districts or change a save.
  for(const [i,list] of [chapters,winterRoute].entries()){
   const c=list.includes(current)&&(complete.has(current.id)||validOrders(read('orders.'+current.id)))?current.id:firstOpen(list);
-  document.querySelector('[data-act="'+(i+1)+'"]').href='/v2/map/?battle='+c+'&back=chapters';
+  document.querySelector('[data-act="'+(i+1)+'"]').href=editionURL('/v2/map/?battle='+c+'&back=chapters');
  }
  document.querySelector('[data-act="3"]').href=varda.link('atlas',city.includes(current)?current.id:varda.id,{back:'chapters'});
  for(const {act} of laterBooks)document.querySelector('[data-act="'+act+'"]').href=lantern.map(act,current.id);
@@ -162,7 +163,7 @@ $('#read').onclick=()=>{
  $('#scene-title').textContent=c.title;
  $('#scene-play').textContent='Watch opening';
  $('.watch').href=c.mapArt?lantern.preview(c.id):city.includes(c)?varda.link('opening',c.id,{back:'chapters'}):
-  '/v2/scene/?battle='+c.id+'&when=in&back=chapters';
+  editionURL('/v2/scene/?battle='+c.id+'&when=in&back=chapters');
  $('#preface').textContent=volume.list[0]===c?volume.summary:volume.epigraph||volume.summary;
  const shots=c.contract?'diary/'+c.id:'cinema-'+c.id+'-in';
  $('.plate').style.backgroundImage='url('+(c.mapArt||plate(c)?backdrop(c):art+shots+'.webp')+')';

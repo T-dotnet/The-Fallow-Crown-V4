@@ -1,3 +1,4 @@
+import {route as editionURL} from '../v3/routes.mjs';
 // Both chapter shelves read the same seven entries. No battle, scene or
 // storage writer belongs in a chapter preview.
 import {acts,chapters} from '../lantern/story.mjs';
@@ -20,7 +21,7 @@ export const laterChapter=id=>list.find(c=>c.id===id);
 export function lanternRoute(edition,screen,id,replay=false){
  const c=laterChapter(id);
  if(!c)return;
- return '/lantern/?v='+(String(edition)==='1'?1:2)+'&screen='+screen+'&battle='+c.id+
+ return editionURL('/lantern/?v='+(String(edition)==='1'?1:2))+'&screen='+screen+'&battle='+c.id+
   (replay?'&replay=1':'')+(replay||['map','gems','relics','village','jobs'].includes(screen)?'&back=chapters':'');
 }
 export function laterShelf(edition,memory){
