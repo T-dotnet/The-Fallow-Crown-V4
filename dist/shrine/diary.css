@@ -222,7 +222,7 @@
  display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;
  padding:clamp(28px,4.7cqw,46px) clamp(28px,6.7cqw,64px) 25px;gap:clamp(15px,3cqw,28px);
 }
-.di-entry header{display:grid;gap:5px;text-align:center;padding:0 6%;width:100%}
+.di-entry header{display:grid;gap:5px;text-align:center;padding:0 max(6%,47px);width:100%}
 .di-entry h2,.di-sealed h2{font-size:clamp(24px,5.1cqw,44px);line-height:1.13;font-weight:650;letter-spacing:.01em;text-wrap:balance;color:#123533}
 .di-entry .di-label{font-size:clamp(11px,1.9cqw,15px);letter-spacing:.146em}
 .di-caption{display:flex;align-items:center;justify-content:center;gap:.45em;font:600 clamp(15px,2.52cqw,20px)/1.2 var(--body);color:#775021}
@@ -325,7 +325,7 @@
  .di-entry.di-enemies .di-picture{width:min(86%,36dvh,350px)}
  .di-parts{grid-template-columns:repeat(2,minmax(0,1fr))}
  .di-links>div:last-child{grid-template-columns:1fr}
- .di-entry header{padding:0 12%}
+ .di-entry header{padding:0 max(12%,47px)}
 }
 @container di-reader (max-width:515px){
  .diary .di-pager :is(.di-prev,.di-next) span{display:none}
@@ -408,7 +408,7 @@ body.still .diary .di-picture:hover img{transform:none}
  .di-row-name strong{font-size:clamp(17px,4.6cqw,22px)}
  .di-row-name small{font-size:15px}
  .di-entry{padding:25px max(21px,5.5cqw) 14px;gap:17px}
- .di-entry header{padding:0 13%}
+ .di-entry header{padding:0 max(13%,48px)}
  .diary .di-ribbon{right:5.5%;width:44px;height:53px}
  .di-ribbon .di-glyph{width:21px;height:21px}
  .di-pager{padding-block:3px 6px}
@@ -467,7 +467,6 @@ body.still .diary .di-picture:hover img{transform:none}
  .diary .di-tab{font-size:12px}
  .di-choose select{font-size:14px;padding-left:4px}
  .di-selects,.di-tools{gap:4px}
- .di-entry header{padding-inline:14%}
  .di-entry header h2{font-size:22px}
 }
 @media (max-height:640px) and (orientation:portrait){
@@ -514,7 +513,7 @@ body.still .diary .di-picture:hover img{transform:none}
   grid-template-columns:44% minmax(0,1fr);gap:10px 24px;align-items:start;
   padding:21px 5% 12px;
  }
- .di-entry header{grid-area:1/2;padding:0 12% 0 0;text-align:left;gap:2px}
+ .di-entry header{grid-area:1/2;padding:0 max(12%,46px) 0 0;text-align:left;gap:2px}
  .di-entry h2{font-size:clamp(20px,3vw,26px)}
  .di-entry .di-label{font-size:12px}
  .di-caption{justify-content:flex-start;font-size:15px}
@@ -556,6 +555,7 @@ body.still .diary .di-picture:hover img{transform:none}
  .di-tools{padding:2px 4%}
  .diary .di-row{grid-template-columns:49px minmax(0,1fr) auto}
  .di-row-name strong{font-size:16px}
+ .di-entry .di-label{letter-spacing:.075em}
 }
 @media (max-height:365px) and (orientation:landscape){
  .di-contents .di-letter{display:none}

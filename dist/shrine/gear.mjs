@@ -5,6 +5,7 @@ import {
  Forge,PI,TAU,sin,cos,shift,tint,blend,zero,
  METAL,WOOD,GLOW,gold,gilt,brass,ivory
 } from './forge.mjs';
+import {winterWeapons,winterShields} from './winter-smith.mjs';
 
 const both=[-1,1];
 const ink='111d30',enamel='1d3f60',leather='4b2421',bronze='844520',
@@ -472,6 +473,14 @@ function reliquary(m){
 
 export function wearGear(a,art,{weapon='sword',shield='sun'}={}){
  if(a.id!=='mara')return a;
+ if(Object.hasOwn(winterWeapons,weapon)){
+  replace(a.sword,m=>{grip(m,weapon==='nightstar'||weapon==='quill');winterWeapons[weapon](m)});
+  a.sword.userData.winter=true;
+  // Align the cutting edge with the wrist. The fall solver undoes this
+  // turn before setting the broad face down against the ground.
+  gripRoll(a.sword,-.9);
+ }
+ if(Object.hasOwn(winterShields,shield))replace(a.guard,winterShields[shield]);
  if(weapon==='sabre')replace(a.sword,sabre);
  if(weapon==='vesper')replace(a.sword,vesper);
  if(weapon==='sceptre'){
@@ -484,11 +493,14 @@ export function wearGear(a,art,{weapon='sword',shield='sun'}={}){
  if(weapon==='sabre'||weapon==='sceptre'||weapon==='vesper'){
   // Keep the sceptre's outer sun rays clear of the stone during the fall.
   const roll=weapon==='sabre'?-.94:weapon==='vesper'?-.995:-.9;
-  a.sword.geometry.rotateY(roll);
-  a.sword.userData.gearRoll=roll;
+  gripRoll(a.sword,roll);
  }
  if(shield==='kite')replace(a.guard,kite);
  if(shield==='mirror')replace(a.guard,mirror);
  if(shield==='reliquary')replace(a.guard,reliquary);
  return a;
+}
+function gripRoll(mesh,roll){
+ mesh.geometry.rotateY(roll);
+ mesh.userData.gearRoll=roll;
 }

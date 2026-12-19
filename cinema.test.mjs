@@ -5,7 +5,13 @@ import {chapters} from './dist/shrine/chronicle.mjs';
 import {winterRoute} from './dist/shrine/winter-story.mjs';
 import {filmById,films,playFilm} from './dist/shrine/cinema.mjs';
 import {reelById,shotAt} from './dist/shrine/cinema-catalog.mjs';
-import {cameraAt} from './dist/shrine/cinema-stage.mjs';
+import * as T from './dist/shrine/vendor/three.module.min.js';
+import {cameraAt,machineAt} from './dist/shrine/cinema-stage.mjs';
+import {colossus as bell} from './dist/shrine/colossus.mjs';
+import {colossus as thresh} from './dist/shrine/thresher-rig.mjs';
+import * as granary from './dist/shrine/thresher-board.mjs';
+import {makeCast} from './dist/shrine/cinema-cast.mjs';
+import {relics} from './dist/shrine/cinema-relics.mjs';
 
 const route=[...chapters,...winterRoute];
 const bosses=new Set(['bell','thresh']);
@@ -95,4 +101,57 @@ test('every film has its own 800×450 scene capture and all sound cues are on di
 test('missing films and headless journal reads never open a player',async()=>{
  assert.equal(await playFilm('unknown'),'unavailable');
  assert.equal(await playFilm('bell-in'),'unavailable');
+});
+
+const theatre=()=>({paint:new T.MeshBasicMaterial(),actors:new T.Group(),hidden:new T.Group(),
+ u:{beacon:{value:1},flame:{value:new T.Vector3()}}});
+
+test('both boss collapses rewind from an empty floor to a complete crown and face',()=>{
+ for(const [id,build] of [['bell-out',bell],['thresh-out',thresh]]){
+  const giant=build(theatre()),reel=reelById(id);
+  const [opening,next]=reel.shots;
+  const sample=t=>{
+   machineAt(giant,reel,opening,2+t,t,[0,0,0]);
+   assert.ok(giant.root.visible);
+   giant.root.updateMatrixWorld(true);
+   let count=0;
+   giant.root.traverseVisible(node=>{
+    if(node.isMesh)count++;
+    assert.ok(node.matrixWorld.elements.every(Number.isFinite));
+   });
+   return {count,face:giant.anchor('face')};
+  };
+  const intact=sample(.02);
+  sample(.23);
+  const fallen=sample(.985);
+  assert.ok(intact.count>fallen.count,id);
+  assert.ok(intact.face[1]-fallen.face[1]>2,id);
+  machineAt(giant,reel,next,4,.02,[0,0,0]);
+  assert.equal(giant.root.visible,false);
+  assert.deepEqual(sample(.02),intact);
+ }
+});
+
+test('seeking through the Thresher confession restores gestures and leaves no stray props',async()=>{
+ const reel=reelById('thresh-out'),art=theatre(),cast=await makeCast(art,reel,granary);
+ const props=relics(art,reel,cast.crew),mara=cast.crew.mara;
+ const sample=(shot,t)=>{
+  const time=shot.start+t*shot.duration;
+  cast.update(shot,t,time);
+  const anchors=props.update(shot,t,time);
+  art.actors.updateMatrixWorld(true);
+  art.actors.traverseVisible(n=>assert.ok(n.matrixWorld.elements.every(Number.isFinite)));
+  return {anchors,hand:mara.arms[1].hand.matrixWorld.toArray(),visible:mara.root.visible};
+ };
+ const confession=reel.shots.find(s=>s.act?.mara==='scar');
+ const scar=sample(confession,.62);
+ assert.ok(scar.visible);
+ assert.notDeepEqual(scar.hand,sample(confession,.04).hand);
+ for(const name of ['page','warning','sign']){
+  const shot=reel.shots.find(s=>s.relic===name);
+  const frame=sample(shot,.61);
+  assert.equal(frame.visible,false);
+  assert.deepEqual(Object.keys(frame.anchors),[name==='warning'?'rope':'ledger']);
+  assert.deepEqual(sample(confession,.62),scar);
+ }
 });

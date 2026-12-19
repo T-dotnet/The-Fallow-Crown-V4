@@ -2,6 +2,7 @@
 // neck. The original portrait, hair, hands, weapon sockets and rig stay put.
 import {Forge,PI,TAU,sin,cos,mix,clamp,lerp,shift,mul,add,sub,unit,cross,zero,
   METAL,CLOTH,GLAZE,SKIN,brass,gold,gilt,ivory} from './forge.mjs';
+import * as foundry from './foundry.mjs';
 
 const white='fff2cd',pearl='f2deb0',cream='cfae71',ink='111924',bronze='91502a';
 const ruby='c31c10',vermilion='f63913',oxblood='75110d',teal='09a19c',light='79f1dc';
@@ -11,7 +12,8 @@ const dyes={
   cantor:{base:ivory,edge:gold,bright:gilt,trim:ocean,field:'168685',shade:'ad8751',gem:teal},
   duelist:{base:coal,edge:bronze,bright:gold,trim:leather,field:russet,shade:jet,gem:vermilion},
   storm:{base:midnight,edge:steel,bright:silver,trim:'312c5e',field:azure,shade:'0f132b',gem:ice},
-  saint:{base:white,edge:gold,bright:gilt,trim:oxblood,field:ruby,shade:'c98736',gem:ruby}
+  saint:{base:white,edge:gold,bright:gilt,trim:oxblood,field:ruby,shade:'c98736',gem:ruby},
+  founder:{base:'153345',edge:gold,bright:gilt,trim:'73274e',field:'155963',shade:'321933',gem:'64e4cb'}
 };
 const row=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n));
 const strip=(m,n,p,c,tag=CLOTH)=>m.join(row(n,t=>p(t,-1)),row(n,t=>p(t,1)),c,tag,false);
@@ -471,7 +473,9 @@ const shell=node=>node.children.find(child=>child.isMesh);
 
 export function wearJob(a,art,jobId){
   if(a.id!=='mara'||!Object.hasOwn(dyes,jobId))return a;
+  const north=jobId==='founder';
   const head=new Forge();
+  if(north)foundry.belfry(head);
   if(jobId==='cantor')hood(head);
   if(jobId==='duelist')topknot(head);
   if(jobId==='storm')diadem(head,true);
@@ -480,16 +484,16 @@ export function wearJob(a,art,jobId){
   // or UVs are copied, moved or repainted when changing the headdress.
   const headScale=shell(a.neck).scale;
   head.bake(a.neck,art.paint).scale.copy(headScale);
-  replace(shell(a.torso),m=>chest(m,jobId));
-  replace(shell(a.rig),m=>skirt(m,jobId));
-  replace(a.cape,m=>cape(m,jobId));
-  a.tails.forEach((v,i)=>replace(v,m=>streamer(m,jobId,i)));
+  replace(shell(a.torso),north?foundry.cuirass:m=>chest(m,jobId));
+  replace(shell(a.rig),north?foundry.apron:m=>skirt(m,jobId));
+  replace(a.cape,north?foundry.mantle:m=>cape(m,jobId));
+  a.tails.forEach((v,i)=>replace(v,m=>north?foundry.sash(m,i):streamer(m,jobId,i)));
   for(const arm of a.arms){
-    replace(shell(arm.shoulder),m=>shoulder(m,jobId,arm.sign));
+    replace(shell(arm.shoulder),m=>north?foundry.shoulder(m,arm.sign):shoulder(m,jobId,arm.sign));
     replace(shell(arm.elbow),m=>bracer(m,jobId));
   }
   for(const leg of a.legs){
-    replace(shell(leg.thigh),m=>thigh(m,jobId,leg.sign));
+    replace(shell(leg.thigh),m=>north?foundry.thigh(m,leg.sign):thigh(m,jobId,leg.sign));
     replace(shell(leg.shin),m=>shin(m,jobId));
   }
   return a;

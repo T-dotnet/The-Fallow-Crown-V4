@@ -60,7 +60,7 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
   animate($('.di-contents'),-1);focus('.di-head h1');
  }
  function pocket(index){
-  view='pocket';header();
+  seq++;view='pocket';header();
   const items=draw.mementos(record,pages);
   kept=index??items.findLastIndex(i=>i.earned);
   spread.innerHTML=draw.keepsakes(items,kept);

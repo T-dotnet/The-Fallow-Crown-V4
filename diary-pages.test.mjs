@@ -52,9 +52,12 @@ test('each cinematic has its own recollection, poster and clock, in story order'
  assert.deepEqual(scenes.map(p=>p.id),films.map(f=>f.id));
  assert.equal(new Set(scenes.map(p=>p.lore)).size,scenes.length);
  for(const p of scenes){
+  const film=films.find(f=>f.id===p.id);
   assert(p.lore?.length>45,p.id);
   assert.match(p.duration,/^\d+:[0-5]\d$/);
-  assert.equal(p.src,films.find(f=>f.id===p.id).poster);
+  const [minutes,seconds]=p.duration.split(':').map(Number);
+  assert.equal(60*minutes+seconds,Math.floor(film.duration),p.id);
+  assert.equal(p.src,film.poster);
  }
  assert.deepEqual(scenes.filter(p=>p.id.endsWith('-out')).map(p=>p.id),['bell-out','thresh-out']);
 });

@@ -39,8 +39,8 @@ export function wardrobe(art,units){
   units.mara=cache.get(key);
   art.actors.add(units.mara.root);
   current=key;
-  // Keep the five class previews and the last two equipment combinations warm.
-  if(cache.size>7){
+  // Keep all six job previews and the last two equipment combinations warm.
+  if(cache.size>8){
    const expired=cache.keys().next().value;
    if(expired===key)return;
    const a=cache.get(expired);cache.delete(expired);

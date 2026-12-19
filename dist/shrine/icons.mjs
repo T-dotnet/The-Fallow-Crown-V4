@@ -59,7 +59,7 @@ const left = f('M2 13 12 4 12 10.1C23.8 7.7 30.5 12.2 30.5 17.3C30.5 22.1 25 25.
 const options = petals(8,f('M13.5 6.2 14.5 1.7 17.5 1.7 18.5 6.2Z'))+ring(16,16,10.6,2.3)+ring(16,16,5.7,1.8)+gem(16,16,2.7,3.7,light);
 const close = f('M5.8 3.8 16 14.2 26.2 3.8 28.2 5.8 17.8 16 28.2 26.2 26.2 28.2 16 17.8 5.8 28.2 3.8 26.2 14.2 16 3.8 5.8Z');
 // The job seals read from their silhouettes first. Port and starboard cuts
-// share the same engraving so the five emblems still hold up at 20 pixels.
+// share the same engraving so these emblems still hold up at 20 pixels.
 const pair = shapes => shapes+g('translate(32 0) scale(-1 1)',shapes);
 const spur = f('M2 5Q8 10.1 12 9L11.8 13.4Q4 13.2 2 5ZM3.2 12.2 11 15V18.4Q5.2 17.8 3.2 12.2ZM6 18.6 11.6 20V23.7Z');
 const warden = pair(spur)+
@@ -137,7 +137,50 @@ const vesper=ring(16,12.4,8.52,1.42)+petals(8,gem(16,3.8,1.05,2.4),22.5)+sword+
  gem(16,11,1.16,6.11,jade)+gem(16,20,2.36,2.15,jade)+star(6.7,7,2.1,3,light);
 const reliquary=ring(16,16,12.25,2.5)+ring(16,16,9.3,.96)+petals(8,gem(16,3.8,1.28,2.4,light))+
  gem(16,16,7.36,10)+gem(16,16,5.63,8.42,ruby)+gem(16,16,2.61,4.87,light)+s('M4 20 9 23 23 9 28 12',1.22);
-const icons={vesper,reliquary,
+// The foundry's three-lobed bell and the queen's halo are separate seals.
+// Each piece of winter gear echoes the outline of its hand model.
+const foundryBell=ring(16,5.1,3.2,2.1)+
+ f('M4 23 7.3 18 8.5 11Q10 6 16 6Q22 6 23.5 11L24.7 18 28 23 28 25H4Z')+
+ f('M7.8 22 10 18 11 12Q12 8 16 8Q20 8 21 12L22 18 24.2 22Z',ink)+
+ pair(f('M7 25 3 21 1 17 2 11 3.8 17.4 6.7 20.1Z'))+
+ s('M8.8 19.7H23.2M12.1 12.2 11 17',1.25,light)+gem(16,15,3.4,5.2)+gem(16,15,1.9,3.5,ruby)+
+ f('M12.2 26.4H19.8Q16 34.7 12.2 26.4Z',light);
+const vesna=ring(16,14.4,10.45,1.6)+pair(f('M1.2 12.3 5.3 16.4 6 21.7 3.6 19.7ZM1.8 23.1 7.3 20.5 14.8 26.4 13 30.4 5.4 28.1Z'))+
+ f('M16 9Q22.2 9.3 22 14.7L21 18.9 16 22.8 11 18.9 10 14.7Q9.8 9.3 16 9Z',light)+
+ s('M11.9 15.4 14.3 16M20.1 15.4 17.7 16',1.3,ink)+f('M9 10 7 3 13 7 16 .3 19 7 25 3 23 10Z')+
+ gem(16,7.8,1.9,3,ruby)+star(16,26.8,4,5.1,jade)+pair(gem(8.7,18.3,1.3,3.6,jade));
+const aftertone=halo+pair(s('M11.3 9Q4.3 16 11.3 23',2.2))+star(16,16,6.6,13,light)+gem(16,16,2.6,4,ruby);
+const watchlight=shield+g('translate(5.8 5) scale(.64)',flame);
+const pavise=f('M5 6Q16-2 27 6V27L16 31 5 27Z')+f('M7 7Q16 1 25 7V25L16 28.3 7 25Z',ink)+
+ s('M16 7V26',1.2)+pair(f('M9.3 9Q14 9.6 15.2 14.6 10 14.2 9.3 9ZM9 15Q14 15.7 15.2 20.1 10 19.9 9 15ZM10 21Q14.3 20.9 15.2 24.9 11 24.6 10 21Z'))+
+ gem(16,8.4,1.8,3.4,light);
+const hook=f('M2 12.1Q10-4 23 4Q31 10 26 19L22 24 16 20 21 15Q24 10 20 8Q13 4 2 12.1Z')+
+ f('M2 12Q11 .3 20.5 5.4Q12 4.1 2 12Z',light)+s('M18.5 21 10.1 29',3.3)+gem(10,28,2.4,3.2,light)+gem(20.3,19.5,2.1,3.4,ruby);
+const briar=petals(7,f('M10 6 13 3 16 0 17 5 22 7 17 9Z'))+
+ ring(16,16,9,2.5)+f('M15.9 12Q9.1 7 9 16 9.5 23 16 23 22.6 23 23 16 22.9 7 15.9 12Z',ruby)+
+ f('M10.8 10.2 15 11 17 7 18 11 22 9 19 14 16 13 13 15Z',jade)+star(13.6,15.7,2.5,3.8,light);
+const rime=petals(6,f('M16 .4 20.8 6.5 18.5 10 16 13 13.5 10 11.2 6.5Z')+
+ f('M16 3 17.3 7 16 14Z',ink))+gem(16,16,6,6,jade)+gem(16,16,3,5,light);
+const mallet=g('rotate(37 16 16)',f('M13.9 12H18L17.6 30H14.4Z')+
+ f('M4 5H28V17H4ZM1.6 4H5V18H1.6ZM27 4H30.4V18H27Z')+
+ f('M5.8 7H26.2V15H5.8Z',ink)+ring(16,11,5.1,1.7)+gem(16,11,2.8,4.2,ruby)+s('M8 7V15M24 7V15',1.25,light)+gem(16,27,3,2.3));
+const quill=f('M6 22Q6 6 29 1L27 10 21 12 26 12Q22 21 10 23Z')+
+ f('M9 20Q11 8 26 4L24 9 17 13 22 14Q16 20 9 20Z',jade)+s('M4 28 12 18 22 9',1.7,ink)+s('M3 29 12 18',2.4)+gem(8,23,2.2,3,ruby);
+const chime=ring(16,16,13,1.6)+g('translate(3 3) scale(.81)',foundryBell)+s('M18 1 15 12 20 14 13 23 15 31',2.2,ink);
+const sickle=f('M6 13Q7-2 20 2Q35 8 24 22L20 26 15 20Q30 10 18 6 12 4 6 13Z')+
+ s('M18 23 11 30',3.5)+gem(18,21,3.3,4.4,ruby)+star(14.5,13.2,5.7,6.1,light)+s('M24 17Q30 10 23 5',1.3,ink);
+const sheaf=petals(12,f('M14.4 6V1H17.6V6Z'))+ring(16,16,11.9,2.3)+ring(16,16,8.3,1.1,ruby)+
+ pair(f('M10 10Q14 11 15 15 10 14 10 10ZM10 15Q14 16 15 20 10 19 10 15ZM12 21H16L13 24Z'))+
+ gem(16,11.4,1.7,4,light)+s('M16 13V22M11 20H21',1.6,light);
+const hexagon=s('M16 2 28 9V23L16 30 4 23V9Z',2.1);
+const comb=hexagon+pair(f('M15.2 14Q12 5 7 11 5.7 16 13 17 6.1 19 10.7 23 14.5 22 15.2 18Z',light))+
+ f('M13 14Q16 8 19 14L18.6 22 16 26 13.4 22Z')+s('M13 16H19M13 20H19',1.65,ink)+gem(16,10.3,2.2,2.7,ruby);
+const lance=s('M3 29 22 10',2.6)+f('M30.8 1.2 25.8 13.1 17.9 14.1 19.1 6.2Z')+
+ f('M27 5 23 10 19 11Z',ink)+f('M16 14Q23 19 29 17L25 21 29 24Q22 25 14 17Z',ruby)+gem(15.7,15.6,2.3,3.3,light);
+const nightstar=s('M16 16V29',2.6)+ring(16,11,7.4,1.6)+star(16,11,7.9,10.9,light)+gem(16,11,2.2,3.5,jade)+
+ pair(f('M1.3 9Q7 17 15 17V23Q3 21 1.3 9Z'))+gem(16,28,3,3.6,ruby);
+const icons={vesper,reliquary,vesna,aftertone,watchlight,founder:foundryBell,'job-founder':foundryBell,
+ pavise,hook,briar,rime,mallet,quill,chime,sickle,sheaf,comb,lance,nightstar,
  rally,sunburst,lunge,tempest,sanctuary,jobs,jp,trait,equip,lock,skill,
  'job-warden':warden,'job-cantor':cantor,'job-duelist':duelist,'job-storm':oracle,'job-saint':saint,
  warden,cantor,duelist,oracle,saint,sword,sabre,sceptre,kite,mirror,

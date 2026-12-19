@@ -35,7 +35,7 @@ const activeAlly=vm=>vm.s.allies?.find(a=>'move-'+a.id===vm.mode||'art-'+a.id===
 const moving=mode=>mode==='move'||mode==='jump'||mode.startsWith('move-');
 const allyReady=(vm,a)=>vm.actions['move-'+a.id]||vm.actions['art-'+a.id];
 const allyRisk=(vm,a)=>(vm.review?.allyRisk??vm.allyRisk)?.find(r=>r.id===a.id)?.amount??0;
-for(const entry of jobs){const k=signature(entry.id);names[k.id]=k.name}
+for(const entry of jobs){const k=signature(entry.id);names[k.id]=k.id==='vesna'?'Vesna':k.name}
 const groups = {
   arts:jobs.map(j=>signature(j.id).id),
   magic:['lightning','frost','ember','lantern'],

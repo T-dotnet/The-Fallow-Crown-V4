@@ -1,3 +1,4 @@
+import {spoilsFor} from './winter-gear.mjs';
 import {icon} from './icons.mjs';
 import {cell,dist,elevation,goal,field} from './board.mjs';
 import {describe,foeAt,preview,threat,sealed} from './encounter.mjs';
@@ -89,10 +90,11 @@ function result(vm){
   const success={ford:'Mara recovers the sealed orders.',ferry:'Three lights guide the boats to shore.',archive:'Sera takes the ledger from Mara’s hands.',kiln:'Both seals break. The furnaces fall dark.',gate:'The sluice opens. The basilica stands revealed.'};
   const ending=vm.chapter?.act===2?won?vm.chapter.success:!s.hp?'Mara fell at '+battle(vm)+'.':vm.objective+' · The objective was lost.':s.road?(won?success[s.road]:s.road==='ferry'&&s.turn>=9?'The ninth bell sounds. The jetty slips beneath the river.':'Mara fell at '+battle(vm)+'.'):s.boss?(won?'The Drowned Bell falls silent.':'Mara fell beneath the Drowned Bell.'):
     (won?'The amber beacon burns over Glassfen.':'Mara fell before she could light the beacon.');
-  const spoils=won&&s.boss&&!s.thresher;
+  const loot=s.boss&&!s.thresher?[{id:'vesper',name:'Vesperbrand'},{id:'reliquary',name:'Heart Reliquary'}]:spoilsFor(vm.chapter?.id);
+  const spoils=won&&loot.length>0;
   const treasure=spoils?'<div class="ch-spoils"><div class="ch-relics">'+
-    '<strong>'+icon('vesper')+'Vesperbrand</strong><strong>'+icon('reliquary')+'Heart Reliquary</strong></div>'+
-    '<span>Relics unlocked · Equip in Jobs &amp; gear</span></div>':'';
+    loot.map(k=>'<strong>'+icon(k.id)+escapeText(k.name)+'</strong>').join('')+'</div>'+
+    '<span>'+(s.boss&&!s.thresher?'Bellfounder and relics':loot.length===1?'Equipment':'Relics')+' unlocked · Equip in Jobs &amp; gear</span></div>':'';
   const jp=vm.profile?(vm.earnings?'+'+vm.earnings+' silver · ':'')+vm.profile.jp[vm.profile.job]+' JP available':'';
   return '<div class="ch-mural">'+dismiss('Review the battlefield')+'</div>'+
     '<div class="ch-scroll"><section class="ch-result">'+

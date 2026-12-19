@@ -37,7 +37,7 @@ export function progress(pages,edition=false){
 function cover(enlarge=false){
  return `<div class="di-cover">
   <div class="di-plate">
-   <img alt="A kingfisher on a brass key, framed in gold, wheat and reeds" src="./shrine/art/diary.webp" draggable="false" fetchpriority="high">
+   <img alt="A kingfisher on a gilded key, framed in gold, wheat and reeds" src="./shrine/art/diary.webp" draggable="false" fetchpriority="high">
    <i class="di-glint"></i><i class="di-glint"></i><i class="di-glint"></i>
   </div>
   ${button(enlarge?'enlarge-cover':'pocket',glyph(enlarge?'expand':'reliquary')+

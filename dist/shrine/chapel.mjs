@@ -1,10 +1,11 @@
 import {icon} from './icons.mjs';
+import {isWinter,winterNames} from './winter-index.mjs';
 import {
   jobs,job,skill,skillJob,signature,rankProgress,unlocked,mastered,canTrain,
   allGear as equipment,item,available,totalJP,
 } from './jobs.mjs';
 
-const shortNames={warden:'Warden',cantor:'Cantor',duelist:'Duelist',storm:'Storm',saint:'Saint'};
+const shortNames={warden:'Warden',cantor:'Cantor',duelist:'Duelist',storm:'Storm',saint:'Saint',founder:'Founder'};
 const skillArt={
   riposte:'counter',fireproof:'ember',reservoir:'magic',longlight:'lantern',vault:'jump',
   vengeance:'parry',grounded:'lightning',deepfreeze:'frost',purity:'sun',mercy:'health',
@@ -63,8 +64,8 @@ function jobPage(p,id){
     '<div class="cp-track" role="progressbar" aria-label="Rank progress" aria-valuenow="'+Math.round(percent)+
       '" aria-valuetext="'+xp+(next==null?' XP · Highest rank':' of '+next+' XP')+'"><i style="width:'+percent+'%"></i></div>'+
     '<p class="cp-story">'+escapeText(j.description)+'</p>'+
-    '<div class="cp-perk">'+icon('armor')+'<div><strong>Job bonus</strong> '+escapeText(j.perk)+'</div></div>'+
-    '<div class="cp-gift">'+sigil(sig.id)+'<div><strong>'+escapeText(sig.name)+'</strong><small>Signature</small>'+
+    '<div class="cp-perk">'+icon(id==='founder'?'bash':'armor')+'<div><strong>Job bonus</strong> '+escapeText(j.perk)+'</div></div>'+
+    '<div class="cp-gift">'+sigil(sig.id)+'<div><strong>'+escapeText(sig.name)+'</strong><small>Signature · '+sig.uses+(sig.uses===1?' use':' uses')+'</small>'+
     '<p>'+escapeText(sig.description)+'</p></div></div>'+
     '<div class="cp-mastery">'+icon('crown')+'<div><strong>'+(masteredHere?'Mastered':'Mastery')+'</strong> '+
       learned+'/'+j.skills.length+' skills · '+(rank>=5?'Rank 5 reached':'Requires rank 5')+'</div></div>'+
@@ -73,7 +74,7 @@ function jobPage(p,id){
 function skillsPage(p,id){
   const j=job(id),locked=!unlocked(p,id);
   const lead=locked?'<p class="cp-unlock">'+icon('lock')+escapeText(j.requirement)+'</p>':
-    '<p class="cp-explain">Each job grants its signature. Learn it to use it with other jobs.</p>';
+    '<p class="cp-explain">Equip this job to use its signature for free. Learn it to use it with other jobs.</p>';
   const list=j.skills.map(k=>{
     const known=p.learned.includes(k.id),can=canTrain(p,k.id),worn=p[k.type]===k.id;
     const hint=k.type==='active'?'Signature': 'Trait';
@@ -107,16 +108,28 @@ function gearTabs(p,slot){
       '<strong>'+escapeText(item(p[type]).name)+'</strong></span></button>').join('')+'</div>';
 }
 function gearPage(p,slot,id){
-  return '<div class="cp-gear-lead"><span>Earned across all jobs</span>'+jp(totalJP(p))+'</div>'+
-    equipment.filter(k=>k.slot===slot).map(k=>{
+  const list=equipment.filter(k=>k.slot===slot);
+  const group=north=>{
+    const pieces=list.filter(k=>isWinter(k.drop)===north);
+    const count=pieces.filter(k=>available(p,k.id)).length;
+    return '<div class="cp-catalog">'+icon(north?'job-founder':'job-warden')+
+      '<strong>'+(north?'The Price of Bread':'The Flood Ledger')+'</strong><span>'+count+' / '+pieces.length+'</span></div>'+
+     pieces.map(k=>{
       const locked=!available(p,k.id),worn=p[slot]===k.id;
       const state=locked?'Locked':worn?'Equipped':'Available';
+      const source=locked?k.requirement:k.drop==='bell'?'The Drowned Bell':winterNames[k.drop];
       return '<button type="button" class="cp-piece" data-cp="item" data-value="'+k.id+'" aria-pressed="'+(id===k.id)+'">'+
         '<span class="cp-weapon">'+icon(k.id)+'</span><span class="cp-copy"><strong>'+escapeText(k.name)+'</strong>'+
         '<span>'+escapeText(k.description)+'</span><small class="'+(locked?'cp-locked':'')+'">'+
-        (locked?icon('lock'):worn?icon('confirm'):'')+state+(locked?' · '+escapeText(k.requirement):'')+
+        (locked?icon('lock'):worn?icon('confirm'):'')+state+(source?' · '+escapeText(source):'')+
         '</small></span></button>';
     }).join('');
+  };
+  // Lead with the northern rewards as soon as the Bell falls. Keep the two
+  // groups in a stable order while trying and equipping pieces.
+  const north=unlocked(p,'founder');
+  return '<div class="cp-gear-lead"><span>Earned across all jobs</span>'+jp(totalJP(p))+'</div>'+
+    group(north)+group(!north);
 }
 function bottom(p,tab,slot,id){
   if(tab==='skills')return slots(p);
@@ -125,7 +138,7 @@ function bottom(p,tab,slot,id){
     (jobSlot?action('tab','skills','View skills','magic','cp-green'):action('leave','','Done','confirm','cp-green'));
   const ready=jobSlot?unlocked(p,id):available(p,id);
   if(!ready){
-    const requirement=jobSlot?'Reach '+job(id).requirement:
+    const requirement=jobSlot?(id==='founder'?'':'Reach ')+job(id).requirement:
       item(id).drop?item(id).requirement:(item(id).threshold-totalJP(p))+' JP to unlock';
     return '<span class="cp-requirement">'+icon('lock')+'<span>'+escapeText(requirement)+'</span></span>'+
       action('revert','','Revert','undo');
@@ -264,7 +277,7 @@ export function createChapel(send){
       else selected=profile.job;
     }
     draw();syncModel();
-    if(cmd==='item')panel.querySelector('.cp-piece[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+    if(cmd==='item'||cmd==='revert')panel.querySelector('.cp-piece[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
     if(cmd==='slot'){
       const row=panel.querySelector('[data-skill="'+profile[value]+'"]');
       row?.querySelector('button')?.focus({preventScroll:true});

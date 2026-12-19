@@ -105,7 +105,7 @@ function gesture(a,shot,verb,t,time){
   handAt(arms[1],[.123,.387,.376],hold,-.39);
  }else if(verb==='scar'){
   neck.rotation.x+=.103*hold;neck.rotation.z-=.107*hold;
-  handAt(arms[1],[.097,.442,.122],hold,-.49);
+  handAt(arms[1],[.089,.414,.145],hold,-.49);
  }
  if(shot.relic==='slip'&&id==='archer')handAt(arms[0],[-.103,.277,.266],.82+.17*hold,.59);
 }

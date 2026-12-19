@@ -18,7 +18,7 @@ const breath={
  title:'A Single Breath',
  cast:{mara:['F6',3.08]},
  shots:[
-  {duration:3.6,from:[[.09,2.22,-1.86],0,6.12,.34,.199],to:[[0,.16,.29],0,4.17,-.23,.43],machine:'ruin',ring:'water',cue:'ruin'},
+  {duration:3.6,from:['face',.08,4.25,.285,.134],to:[[0,.16,.29],0,5.63,-.23,.43],machine:'ruin',ring:'water',cue:'ruin'},
   {duration:4.4,from:['mara',1.16,1.61,3.59,.05,.106],to:['mara',1.24,1.16,3.34,.04,.05],
    line:['Mara','Six years. I’d forgotten the sound of her drawing breath.'],act:{mara:'lower'}},
   {duration:4.8,line:0,from:[[0,1.06,.08],0,6.4,-1.03,.1],to:['icon',.08,3.62,-.528,.075],relic:'ascend',ring:'icon',cue:'lantern',fit:.622},
@@ -45,7 +45,7 @@ const ink={
  title:'Under My Name',
  cast:{mara:['H9',-1.11],archer:['F9',1.17]},
  shots:[
-  {duration:3.8,from:['heart',.04,4.65,.294,.175],to:[[0,1.068,-1.52],0,11.06,-.164,.357],machine:'ruin',ring:'water',cue:'ruin'},
+  {duration:3.8,from:['drum',1.72,6.37,.294,.175],to:[[0,1.068,-1.52],0,11.06,-.164,.357],machine:'ruin',ring:'heart',cue:'ruin'},
   {duration:5.61,line:0,from:['archer',.97,3.38,.14,.123,-.168],to:['archer',1.15,1.52,.788,.056,-.065],act:{archer:'lower'},relic:'slip'},
   {duration:3.46,from:['rope',-.19,2.41,.577,.232],to:['rope',.268,2.73,.13,.166],relic:'warning',cue:'arrow',ring:'rope'},
   {duration:4.02,line:1,from:['mara',1.065,2.34,-.099,.116,.167],to:['mara',1.26,1.05,-.534,.039,.096],act:{mara:'scar'}},

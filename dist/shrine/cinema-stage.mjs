@@ -70,14 +70,19 @@ export function cameraAt(shot,t,ratio,locate,short=false){
  const look=add(add(focus,mul(right,-span*x)),mul(up,-y*span/ratio));
  return {look,yaw,pitch,span,width};
 }
-function machine(giant,reel,shot,time,t,impact){
+export function machineAt(giant,reel,shot,time,t,impact){
  if(!giant)return;
  const ruin=shot.machine==='ruin';
  giant.root.visible=reel.phase==='in'||ruin;
  if(!giant.root.visible)return;
  giant.root.position.set(0,0,0);
  const parts=ruin?{hammer:{hp:0},censer:{hp:0},halo:{hp:0},heart:{hp:0}}:{};
- giant.update({parts,time,t,event:{kind:shot.machine,target:impact}});
+ // Replay the final break, then follow the shell sinking into the floor.
+ // The combat rig's ruin pose starts after its detachable parts have gone.
+ const fracture=ruin&&t<.42;
+ const event=fracture?{kind:'strike',broken:['halo','heart'],hits:['halo','heart']}:{kind:shot.machine,target:impact};
+ const beat=!ruin?t:fracture?mix(.33,1,t/.42):(t-.42)/.58;
+ giant.update({parts,time,t:beat,event});
  if(shot.machine==='rise')giant.root.position.y=-3.27*(1-smooth(0,.84,t));
 }
 function release(art){
@@ -126,7 +131,7 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
    const t=reduce?({sign:.995,ascend:.82,sink:.71}[shot.relic]??.53):clamp(progress);
    const time=shot.start+t*shot.duration+2.18;
    const poses=cast.update(shot,t,time);
-   machine(giant,reel,shot,time,t,impact);
+   machineAt(giant,reel,shot,time,t,impact);
    const lightTime=shot.relic==='watch'?.965:['page','sign','dawn'].includes(shot.relic)?.087:undefined;
    u.night.value=lightTime??island.dusk??dusk[reel.battle]??.22;
    u.veil.value=reel.battle==='ferry'?.168:shot.relic==='warning'?.20:.022;

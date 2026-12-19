@@ -595,7 +595,7 @@ function reach(a,p){
   if(blade)bladeDirection(a,p,{shoulder,elbow,hand},goal,chest);
   // The sentry's recurve and the Warden's deep shield rim extend beyond the
   // glove. Roll them flat and let the hand rest at their true ground height.
-  if(p.drop&&(a.fen&&a.ranger===blade||a.ally)){
+  if(p.drop&&(a.fen&&a.ranger===blade||a.ally||a.id==='mara'&&a.sword.userData.winter)){
    const up=UP.clone().applyQuaternion(local);
    const minY=clearance(hand,chest.clone().multiply(facing));
    goal.addScaledVector(up,max(0,minY-up.dot(goal)-rig.position.y));

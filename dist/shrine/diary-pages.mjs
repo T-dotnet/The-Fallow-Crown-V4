@@ -52,7 +52,7 @@ const signs={
 };
 const stage=(act,index,contract)=>actName(act)+' · '+(contract?'Contract ':'Battle ')+(index+1);
 const time=seconds=>{
- const t=Math.max(0,Math.round(Number(seconds)||0));
+ const t=Math.max(0,Math.floor(Number(seconds)||0));
  return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
 };
 

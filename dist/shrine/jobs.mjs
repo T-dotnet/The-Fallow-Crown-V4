@@ -1,4 +1,6 @@
 import {freshPurse,restorePurse,profileField} from './provisions.mjs';
+import {winterDrops} from './winter-gear.mjs';
+export {protection as aegis} from './winter-gear.mjs';
 // The first skill is native to each job. Training that signature unlocks
 // it as a secondary art, while traits must always be learned and equipped.
 const active=(id,name,cost,uses,description)=>({id,name,cost,uses,description,type:'active'});
@@ -45,11 +47,19 @@ export const jobs=[
    trait('purity','Purity',20,'Venom cannot poison you.'),
    trait('mercy','Last Rites',32,'Recover 4 HP for each foe you defeat.')
   ]
+ },{
+  id:'founder',name:'Bellfounder',description:'Recast the bronze of the broken seals. Call Vesna to the field.',
+  perk:'Shield bash deals 3 extra damage to its target.',
+  skills:[
+   active('vesna','Vesna’s Reprieve',48,1,'Hit every foe for 5 damage or each exposed boss part for 4. Heal each living ally and Mara for 5 HP. Block the next attack on Mara.'),
+   trait('aftertone','Aftertone',24,'While a ward protects you, Strike and Lightning deal 2 extra damage.'),
+   trait('watchlight','Watchlight',32,'While your lantern is lit, take 2 less damage from attacks.')
+  ]
  }
 ];
 const gates={
  warden:[],cantor:[['warden',2]],duelist:[['warden',3]],
- storm:[['cantor',3]],saint:[['duelist',3],['cantor',2]]
+ storm:[['cantor',3]],saint:[['duelist',3],['cantor',2]],founder:[]
 };
 export const rankSteps=Object.freeze([0,24,48,80,120]);
 export const job=id=>jobs.find(j=>j.id===id);
@@ -57,7 +67,8 @@ export const skillJob=id=>jobs.find(j=>j.skills.some(s=>s.id===id));
 export const skill=id=>skillJob(id)?.skills.find(s=>s.id===id);
 export const signature=id=>job(id)?.skills.find(s=>s.type==='active');
 for(const j of jobs){
- j.requirement=gates[j.id].map(([id,r])=>job(id).name+' rank '+r).join(' + ')||'Starting job';
+ j.requirement=j.id==='founder'?'Defeat the Drowned Bell':
+  gates[j.id].map(([id,r])=>job(id).name+' rank '+r).join(' + ')||'Starting job';
 }
 export const equipment=[
  ['sword','Dawnblade','weapon',0,'The Warden’s ceremonial sword.'],
@@ -74,7 +85,7 @@ export const relics=[
  {id:'vesper',name:'Vesperbrand',slot:'weapon',description:'Strike deals 2 extra damage and restores 2 HP.'},
  {id:'reliquary',name:'Heart Reliquary',slot:'shield',description:'Immune to burning. Below half health, take 3 less damage from attacks.'}
 ].map(r=>({...r,drop:'bell',requirement:'Defeat the Drowned Bell'}));
-export const allGear=[...equipment,...relics];
+export const allGear=[...equipment,...relics,...winterDrops];
 export const item=id=>allGear.find(i=>i.id===id);
 export function mend(p,e){
  if(p.loadout?.weapon!=='vesper'||e.kind!=='strike'||!e.damage.length)return '';
@@ -83,8 +94,6 @@ export function mend(p,e){
  p.hp+=gain;e.heal=(e.heal||0)+gain;
  return ' · Vesperbrand +'+gain+' HP';
 }
-export const aegis=(s,source)=>s.loadout?.shield==='reliquary'?
- source==='burn'?100:(s.hp*2<s.max&&['spear','arrow','charge','slam','incense','toll','judgment'].includes(source)?3:0):0;
 const defaults={job:'warden',active:'',trait:'',weapon:'sword',shield:'sun'};
 const counters=()=>Object.fromEntries(jobs.map(j=>[j.id,0]));
 const points=n=>Number.isSafeInteger(n)&&n>=0?n:0;
@@ -97,9 +106,11 @@ export function createProfile(){
 // Partial legacy saves can have balances without the preceding ranks.
 // Retain those balances, but only count them once that job opens.
 export const totalJP=p=>jobs.reduce((sum,j)=>unlocked(p,j.id)?plus(sum,points(p.xp[j.id])):sum,0);
+const hasClear=(p,id)=>Array.isArray(p.cleared)&&p.cleared.includes(id)||
+ (id==='bell'||id==='thresh')&&Array.isArray(p.trophies)&&p.trophies.includes(id);
 export function available(p,id){
  const k=item(id);
- return !!k&&(k.drop?Array.isArray(p.trophies)&&p.trophies.includes(k.drop):totalJP(p)>=k.threshold);
+ return !!k&&(k.drop?hasClear(p,k.drop):totalJP(p)>=k.threshold);
 }
 export function rank(p,id=p.job){
  if(!job(id))return 0;
@@ -111,6 +122,7 @@ export function rankProgress(p,id=p.job){
  return {rank:r,xp:points(p.xp[id]),floor:rankSteps[r-1]??0,next:rankSteps[r]??null};
 }
 export function unlocked(p,id){
+ if(id==='founder')return hasClear(p,'bell');
  return !!job(id)&&gates[id].every(([branch,needed])=>unlocked(p,branch)&&rank(p,branch)>=needed);
 }
 export function mastered(p,id=p.job){
@@ -153,6 +165,10 @@ export function restoreProfile(raw){
  const field=key=>profileField(saved,key);
  const counter=(key,id)=>profileField(field(key),id);
  const arts=field('learned'),trophies=field('trophies');
+ // Rebuild chapter records before testing whether a learned Bellfounder
+ // art is legit. The old standalone encounters recorded only a trophy.
+ Object.assign(p,restorePurse(saved));
+ if(Array.isArray(trophies))p.trophies=[...new Set(trophies.filter(id=>id==='bell'||id==='thresh'))];
  const learned=Array.isArray(arts)?[...new Set(arts.filter(id=>skill(id)))]:[];
  const accepted=new Set();
  // Jobs are listed in prerequisite order. A malformed record cannot turn
@@ -175,8 +191,6 @@ export function restoreProfile(raw){
   p.xp[id]=earned;
   p.jp[id]=Number.isSafeInteger(bank)&&bank>=0?Math.min(bank,earned-spent):earned-spent;
  }
- Object.assign(p,restorePurse(saved));
- if(Array.isArray(trophies)&&trophies.includes('bell'))p.trophies=['bell'];
  p.learned=learned.filter(id=>accepted.has(id));
  for(const slot of Object.keys(defaults))p=equip(p,slot,field(slot));
  return p;
@@ -203,6 +217,7 @@ export function reward(p,event){
  // Credit exactly the same gain to both counters, even at their upper limit.
  const gain=Math.min(amount,Number.MAX_SAFE_INTEGER-p.xp[p.job]);
  const add=counts=>({...counts,[p.job]:plus(counts[p.job],gain)});
- const firstBell=event.kind==='win'&&event.boss===true&&!p.trophies.includes('bell');
- return {...p,trophies:firstBell?[...p.trophies,'bell']:p.trophies,jp:add(p.jp),xp:add(p.xp)};
+ const trophy=event.thresher===true?'thresh':'bell';
+ const first=event.kind==='win'&&event.boss===true&&!p.trophies.includes(trophy);
+ return {...p,trophies:first?[...p.trophies,trophy]:p.trophies,jp:add(p.jp),xp:add(p.xp)};
 }

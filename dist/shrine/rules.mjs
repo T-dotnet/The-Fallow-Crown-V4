@@ -1,3 +1,4 @@
+import {winterBonus} from './winter-gear.mjs';
 // The crossing and the campaign roads share one deterministic resolver. Each
 // instance owns its board, encounter objectives and enemy definitions.
 import {vesnaArt} from './vesna-art.mjs';
@@ -224,6 +225,7 @@ export function createRules(board,mission){
   if(hurtAlly(s,e,id,amount))return;
   const u=id==='mara'?s:s.foes.find(f=>f.id===id);
   if(!u||!u.hp||amount<=0)return;
+  if(id!=='mara')amount+=winterBonus(s,e,u);
   if(id==='mara'){
    const source=e.kind==='counter'?e.attack:e.kind;
    amount-=aegis(s,source);if(amount<=0)return;
@@ -339,7 +341,7 @@ export function createRules(board,mission){
   s.acted=true;
   if(guards.includes(key)){
    s.guard=key;e.kind='guard';e.guard=key;
-   e.text={parry:'Block the next melee attack',dodge:'Evade one attack and sidestep',counter:'Take half melee damage and deal '+counterPower(s)+' back'}[key];
+   e.text={parry:'Block the next melee attack',dodge:'Evade one attack and sidestep',counter:'Take half melee damage and deal '+(counterPower(s)+(s.loadout?.shield==='briar'?4:0))+' back'}[key];
   }else if(key==='beacon'){
    e.text=mission.signal(s);
   }else if(artIds.includes(key))useArt(s,e,path);
@@ -443,7 +445,7 @@ export function createRules(board,mission){
   if(s.ward){
    s.ward=false;
    const e=event('parry','mara',to,from);
-   e.attacker=enemy.id;e.origin=from;e.attack=kind;e.warded=true;e.text='Sanctuary · attack blocked';
+   e.attacker=enemy.id;e.origin=from;e.attack=kind;e.warded=true;e.text='Ward · attack blocked';
    return e;
   }
   const stance=s.guard;

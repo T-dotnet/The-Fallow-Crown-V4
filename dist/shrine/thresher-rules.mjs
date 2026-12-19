@@ -1,3 +1,4 @@
+import {winterBonus} from './winter-gear.mjs';
 // The Gilded Thresher. A warning locks its target AND geometry when the axle
 // advances. In particular a hit that takes the drive below half power never
 // turns this round's four rays into eight after somebody has already moved.
@@ -227,6 +228,7 @@ function damage(s,e,id,n){
  if(hurtAlly(s,e,id,n))return;
  const unit=id==='mara'?s:part(s,id);
  if(!unit?.hp||id!=='mara'&&!vulnerable(s,unit))return;
+ if(id!=='mara')n+=winterBonus(s,e,unit);
  if(id==='mara'){
   const source=e.kind==='counter'?e.attack:e.kind;
   n-=aegis(s,source);if(n<=0)return;
@@ -336,7 +338,7 @@ function playerAction(s,key,id,path){
  const warning=threat(s);
  if(guards.includes(key)){
   s.guard=key;e.kind='guard';e.guard=key;
-  e.text={parry:'Block the sickle',counter:'Counter the sickle for '+(trait(s,'vengeance')?10:7),dodge:'Evade one attack and sidestep'}[key];
+  e.text={parry:'Block the sickle',counter:'Counter the sickle for '+((trait(s,'vengeance')?10:7)+(s.loadout?.shield==='briar'?4:0)),dodge:'Evade one attack and sidestep'}[key];
  }else if(arts.includes(key))useArt(s,e,path);
  else if(spells.includes(key))cast(s,e);
  else{
@@ -393,7 +395,7 @@ function special(s,w){
   reaction.attacker=f.id;reaction.origin=f.at;reaction.attack=w.kind;reaction.part=f.id;
   reaction.tiles=w.tiles;reaction.mark=w.at;
   if(s.ward){
-   s.ward=false;reaction.warded=true;reaction.text='Sanctuary · attack blocked';return finish(reaction);
+   s.ward=false;reaction.warded=true;reaction.text='Ward · attack blocked';return finish(reaction);
   }
   s.guard=null;
   if(defend==='dodge'){
