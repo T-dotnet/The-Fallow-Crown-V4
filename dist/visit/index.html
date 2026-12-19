@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<base href="../">
+<title>The Fallow Crown · A tactical RPG of oaths and rising waters</title>
+<meta name="theme-color" content="#06151d">
+<meta name="description" content="Lead Mara across a kingdom under water. Watch the trailer, explore the art and play The Fallow Crown in your browser.">
+<meta property="og:title" content="The Fallow Crown">
+<meta property="og:description" content="A tactical RPG of oaths and rising waters.">
+<meta property="og:image" content="https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/visit/halo.webp">
+<meta property="og:type" content="website">
+<link rel="icon" href="shrine/art/crown.svg">
+<link rel="apple-touch-icon" href="shrine/art/touch.png">
+<link rel="preload" href="visit/halo.webp" as="image">
+<link rel="preload" href="visit/wordmark.webp" as="image">
+<link rel="preload" href="shrine/vendor/cinzel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="visit/guild.css">
+<link rel="stylesheet" href="shrine/cinema.css">
+</head>
+<body>
+<header>
+ <a class="brand" href="visit/" aria-label="The Fallow Crown home">
+ <svg viewBox="0 0 64 48" aria-hidden="true"><defs><linearGradient id="leaf" x1="0" x2="0.5" y2="1"><stop stop-color="#ae5413"/><stop offset=".44" stop-color="#ffe2a0"/><stop offset="1" stop-color="#db8e26"/></linearGradient></defs>
+ <path fill="url(#leaf)" d="m32 1 4.4 8.5-2.9 5Q35 33 45 30q6-2 7-11l-4-4 7-8 2 10-3 3-3 15q-18-5-38 0l-3-15-3-3L9 7l7 8-4 4q1 10 7 11 10 3 11.5-15.5l-3-5Z M13 38q18-5 38 0l.5 4q-18-6-39 0Z"/>
+ <path stroke="#eab866" fill="none" stroke-width="1.5" d="M10 44Q31 38 54 44M23 23v-9m18 9v-9m-21 4h6m12 0h6"/></svg>
+ </a>
+ <nav aria-label="Media"><a href="visit/#gameplay" data-shelf="gameplay">Gameplay</a><i></i><a href="visit/#cutscenes" data-shelf="cutscenes">Cutscenes</a><i></i><a href="visit/#art" data-shelf="art">Art</a></nav>
+ <a class="play" href="crown.html">Play game <svg viewBox="0 0 25 15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M1 7.5h22M16 1l7 6.5-7 6.5"/></svg></a>
+</header>
+<main>
+ <section class="hero" aria-labelledby="name">
+  <img src="visit/halo.webp" alt="" class="halo" width="1902" height="827" fetchpriority="high">
+  <div class="crest">
+   <h1 id="name"><img src="visit/wordmark.webp" width="1260" height="636" alt="The Fallow Crown" fetchpriority="high"></h1>
+   <p>A tactical RPG of oaths and rising waters.</p>
+   <div class="actions">
+    <button id="wish" aria-pressed="false" aria-describedby="wish-info"><svg viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13 21.6 3.25 12C-3 4.4 6.5-2.2 12 4.5l1 1.15L14 4.5C19.5-2.2 29 4.4 22.75 12Z"/></svg><span>Wishlist</span></button>
+    <button id="watch"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 9.5V23L23 16Z" fill="currentColor"/></svg>Watch trailer</button>
+   </div>
+   <div id="wish-info" class="sr">Save this game to your wishlist in this browser.</div>
+   <div id="notice" role="status"></div>
+  </div>
+  <div class="seam" aria-hidden="true"><i></i></div>
+ </section>
+ <section class="library" aria-labelledby="label">
+  <div class="rule"><h2 id="label" aria-live="polite">Gameplay</h2><i></i>
+  <button class="prev" aria-label="Previous in collection"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg></button>
+  <button class="next" aria-label="Next in collection"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button>
+  </div>
+  <div id="reel" role="group" aria-labelledby="label"></div>
+  <noscript><a href="screens/">Browse gameplay footage and art</a></noscript>
+ </section>
+</main>
+<footer><a href="crown.html?screen=diary&amp;edition=complete">Adventure Diary</a><i></i><a href="screens/">All films &amp; images</a><i></i><button id="share">Share</button></footer>
+<dialog id="viewer" aria-labelledby="caption">
+ <div class="box"><div class="bar"><h2 id="caption"></h2><button class="dismiss" aria-label="Close viewer">×</button></div><div class="stage"></div>
+ <div class="tools"><button class="backward" aria-label="Previous item">‹</button><span id="kind"></span><button class="forward" aria-label="Next item">›</button></div></div>
+</dialog>
+<dialog id="copy" aria-labelledby="share-title"><h2 id="share-title">Share The Fallow Crown</h2>
+ <input type="url" aria-label="Link to the game" readonly><button>Close</button>
+</dialog>
+<script type="module" src="visit/gallery.mjs"></script>
+</body>
+</html>
