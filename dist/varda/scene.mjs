@@ -9,6 +9,7 @@ import {makeEffects} from '../v2/effects.mjs';
 import {makeSummons} from '../v2/effects-summons.mjs';
 import {paintBox,gilt,foil,ice,jade,wine} from '../v2/effects-paint.mjs';
 import {buildLand} from './land.mjs';
+import {courtFinish} from './land-finish.mjs';
 import {cast,actors} from './scene-cast.mjs';
 import {directEffects} from './effects.mjs';
 import {glimpse} from './effects-hour.mjs';
@@ -45,7 +46,7 @@ function wardCast(s,e){
  return {...s,units:s.units.map(a=>a.side==='neutral'&&a.at===e.to&&!a.safe?{...a,side:'hero'}:a)};
 }
 export async function makeScene(canvas,state,step=()=>{}){
- const art=await makePaint(canvas),{u}=art;
+ const art=await makePaint(canvas,courtFinish),{u}=art;
  step('paint');
  const [units,court,sky]=await Promise.all([
   cast(art,board,state),buildLand(art,board),board.boss?null:skyline(art)

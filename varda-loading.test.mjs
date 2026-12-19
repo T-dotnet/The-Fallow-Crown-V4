@@ -78,7 +78,7 @@ test('The gold line advances only at completed stages. A context loss restores t
 });
 test('Rendering milestones follow actual texture, cast and light setup',()=>{
  const source=readFileSync(new URL('./dist/varda/scene.mjs',import.meta.url),'utf8');
- const stages=['await makePaint(canvas)',"step('paint')",'cast(art,board,state)',"step('cast')",'court.ready',"step('effects')"];
+ const stages=['await makePaint(canvas,courtFinish)',"step('paint')",'cast(art,board,state)',"step('cast')",'court.ready',"step('effects')"];
  let previous=-1;
  for(const id of stages){
   const found=source.indexOf(id);

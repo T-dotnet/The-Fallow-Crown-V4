@@ -59,7 +59,7 @@ void main(){
  gl_Position=projectionMatrix*viewMatrix*q;
 }
 `;
-const frag=common+finishes+stonework+`
+const paintSource=(finishLayer='')=>common+finishes+stonework+`
 uniform sampler2D faceMap,enemyMap,queenMap,shadowInk;
 uniform float reflection,bias,beacon;
 uniform vec3 sun,eye;
@@ -221,7 +221,7 @@ void main(){
  #ifdef PORTRAIT_GLAZE
  if(reflection<.5 && mode>3.5)c=portraitGlaze(c,mode,base,brush.xy,wash,n,fres,key,gloss,lit,world,eye);
  #endif
- // Roll off sunlit stone before adding spell and lantern light.
+${finishLayer} // Roll off sunlit stone before adding spell and lantern light.
  c-=max(c-.73,0.)*.539*relief;
  c+=localLight(n,world,flame,vec3(.65,.27,.055)*beacon,2.4);
  c+=localLight(n,world,spell,energy,2.6);
@@ -230,6 +230,7 @@ void main(){
  gl_FragColor=vec4(mist(c,world),reflection>.5?1.:relief);
 }
 `;
+const frag=paintSource();
 const seaVertex=`
 uniform mat4 sunMatrix;
 varying vec3 p,shadowCoord;
@@ -504,7 +505,7 @@ const tex=async url=>{
 const orth=()=>new T.OrthographicCamera(-1,1,1,-1,.1,90);
 const pass=()=>new T.WebGLRenderTarget(1,1,{depthBuffer:true});
 const U=value=>({value});
-export async function makePaint(canvas){
+export async function makePaint(canvas,finishLayer=''){
  const gl=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance'});
  gl.autoClear=false;gl.info.autoReset=false;
  const stage=new T.Scene(),camera=orth(),lower=orth(),light=orth();
@@ -534,7 +535,7 @@ export async function makePaint(canvas){
   picture:U(surface.texture),hit:U(0),focus:U(.27),pixel:U(new T.Vector2())
  };
  const program=(vertexShader,fragmentShader,rest={})=>new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader,side:T.DoubleSide,...rest});
- const paint=program(vert,frag);
+ const paint=program(vert,finishLayer?paintSource(finishLayer):frag);
  const water=new T.Mesh(new T.PlaneGeometry(90,90),program(seaVertex,seaFragment));
  water.rotation.x=-PI/2;water.renderOrder=3;stage.add(water);
  const finish=new T.Scene(),fCam=orth();

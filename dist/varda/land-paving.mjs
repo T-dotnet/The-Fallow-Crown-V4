@@ -94,7 +94,6 @@ function pavement(ctx,tile){
  const {base:m,r,k,board}=ctx,{p,kind,id,x,y,z,col,row}=tile;
  const walls=r.pick(k.wall),colour=r.pick(k.stone);
  m.box([x,y*.5-.14,z],[.989,y+.049,.989],walls);
- const start=m.tags.length;
  if(board.id==='courier'||board.id==='salvage'){
   const roof=board.id==='courier';
   for(let i=0;i<5;i++){
@@ -103,12 +102,23 @@ function pavement(ctx,tile){
    if(roof)strut(m,shift(q,.085,.074,.491),shift(q,.085,.074,-.491),.023,tint(colour,1.15),GLAZE,5);
   }
  }else if(board.id==='dye'||board.id==='toll'){
+  // Staggered courses are separate dressed stones. Project the wear
+  // contour from each brick centre, leaving the game square unchanged.
   for(let j=0;j<3;j++){
    const n=(j+row)%2?1:2;
-   for(let i=0;i<n;i++)slab(m,r,shift(p,(i+.5)/n-.5,0,(j-1)/3),1/n-.008,.328,.16,blend(colour,r.pick(k.stone),.61),0,.025);
+   for(let i=0;i<n;i++){
+    const q=shift(p,(i+.5)/n-.5,0,(j-1)/3),start=m.tags.length;
+    slab(m,r,q,1/n-.008,.328,.16,blend(colour,r.pick(k.stone),.61),0,.025);
+    for(let v=start;v<m.tags.length;v++)if(m.norm[v*3+1]>.999){
+     m.uv[2*v]=2+n*(m.pos[3*v]-q[0]);
+     m.uv[2*v+1]=2+3*(m.pos[3*v+2]-q[2]);
+    }
+   }
   }
  }else{
+  const start=m.tags.length;
   slab(m,r,p,.993,.993,.15,colour,0,.065);
+  dressFace(m,start,p);
   // Small porphyry knots sit in the corners shared by four flagstones.
   if(['feast','witness','glass'].includes(board.id)){
    for(const dx of sides)for(const dz of sides){
@@ -122,7 +132,6 @@ function pavement(ctx,tile){
    star(m,shift(p,0,.006),.144,gilt,8,'xz');
   }
  }
- dressFace(m,start,p);
  for(const [dx,dz] of edges){
   const near=board.cell(board.near(id,dx,dz)),a=Math.atan2(dx,dz),P=local(p,a);
   const height=y-(near?.y??-.11);

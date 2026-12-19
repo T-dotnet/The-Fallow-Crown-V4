@@ -4,6 +4,7 @@ import {Forge,group,rng,cos,sin,rgb,smooth} from '../shrine/forge.mjs';
 import {pave} from './land-paving.mjs';
 import {banks} from './land-banks.mjs';
 import {weather} from './land-weather.mjs';
+import {fitPanels} from './land-finish.mjs';
 
 function palette(dusk,horizon,deep,shoal,stone,wall,lacquer,leaf,air,flame){
  return {dusk,horizon,deep,shoal,stone:stone.split(' '),wall:wall.split(' '),
@@ -59,6 +60,7 @@ const raised=(state,id,clip)=>{
 async function bridge(art,k){
  const source=await import('../shrine/foreshore-bridge.mjs');
  const land=source.build(art);
+ fitPanels(land.root,art.paint);
  return {...k,root:land.root,floor:land.walk,mist:.058,update(time,state,view,reduce,clip){
   const e=clip?.event;
   land.tick(time,view,reduce,{done:state.bells??state.done,
@@ -93,6 +95,7 @@ export async function buildLand(art,board){
  banks(ctx);
  const floor=base.bake(root,art.paint);
  floor.name='Walkable terraces';
+ fitPanels(root,art.paint);
  weather(ctx);
  let key='';
  function update(time,state,view,reduce,clip){

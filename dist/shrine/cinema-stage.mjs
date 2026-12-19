@@ -102,7 +102,8 @@ function release(art){
 }
 
 export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,signal}={}){
- const art=await makePaint(canvas);
+ const finishLayer=reel.act===3?(await import('../varda/land-finish.mjs')).courtFinish:'';
+ const art=await makePaint(canvas,finishLayer);
  let lens,disposed=false;
  function dispose(){
   if(disposed)return;
