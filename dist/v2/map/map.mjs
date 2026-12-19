@@ -1,4 +1,4 @@
-import {paintedAtlas} from '../../shrine/painted-atlas.mjs';
+import {paintedAtlas,mapControls,mapKey} from '../../shrine/painted-atlas.mjs';
 import {viewSettings} from '../preferences.mjs';
 import {icon} from '../../shrine/icons.mjs';
 import {travel} from '../acts/profile.mjs';
@@ -18,14 +18,14 @@ const safe=url=>url.replaceAll('&','&amp;');
 let view=road.initial,departed=road.departed,reveal=road.reveal;
 const space=id=>id==='town'?view.town.name:view.list.find(c=>c.id===id)?.title;
 const painting=paintedAtlas(root,()=>({
- selected:view.selected,chapters:view.list,cleared:view.lit,reveal,departed,space,roman,prefs,capture
+ selected:view.selected,preferred:road.returnId||road.initial.id,chapters:view.list,cleared:view.lit,reveal,departed,space,roman,prefs,capture
 }));
 
 function head(routes){
  const {act,north,progress,list}=view,returning=road.returnId;
  const balance=road.profile.silver;
  return '<header class="world-head"><div class="side">'+
-  link(road.back,'','left','seal back',returning?'Back to battle':'Main menu')+
+  link(road.backTo(view.id),'','left','seal back',returning?'Back to battle':road.chapters?'Chapter select':'Main menu')+
   '<div class="heading"><span class="sup">Act '+(north?'II':'I')+' · '+progress+' of '+list.length+
   ' victories</span><h2>'+act.title+'</h2></div></div>'+
   '<nav aria-label="Campaign"><span class="currency" aria-label="'+balance+' silver">'+
@@ -62,8 +62,7 @@ function locations(){
  }).join('');
  return '<section class="atlas" aria-label="Act '+(view.north?'II':'I')+' locations">'+markers+
   pin('town','quay',icon('home'),town.name)+'</section>'+
-  '<div class="map-zoom" role="group" aria-label="Map view">'+control('north','Map overview','reset')+
-  control('focus','Center on '+space(selected),'targets')+'</div>';
+  mapControls(space(selected));
 }
 
 function foot(routes){
@@ -92,7 +91,7 @@ async function render(initial=false){
   painting.focus(departed||selected,true);
   if(road.crossing&&!capture&&!prefs.reduce)document.getElementById('world').classList.add('crossing');
  }else painting.update();
- await Promise.all([document.fonts.ready,painting.ready]);
+ if(capture)await Promise.all([document.fonts.ready,painting.ready]);
  if(revision!==generation)return;
  painting.update();
  painting.focus(selected,initial&&!departed);
@@ -123,16 +122,8 @@ root.addEventListener('click',e=>{
 });
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented)return;
- const key=e.key;
- if(key==='Escape')location.assign(road.back);
- else if(key==='Home')painting.focus();
- else if(key==='End')painting.focus(view.selected);
- else if(key==='+'||key==='=')painting.magnify(1.28);
- else if(key==='-'||key==='_')painting.magnify(1/1.28);
- else if(key==='ArrowRight'||key==='ArrowDown')choose(view.cycle(1));
- else if(key==='ArrowLeft'||key==='ArrowUp')choose(view.cycle(-1));
- else return;
- e.preventDefault();
+ if(e.key==='Escape'){e.preventDefault();location.assign(road.backTo(view.id))}
+ else mapKey(e,painting,view.selected,step=>choose(view.cycle(step)));
 });
 motion.addEventListener('change',()=>{
  document.body.classList.toggle('still',prefs.reduce||capture);

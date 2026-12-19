@@ -1,12 +1,14 @@
 import {board,rules} from '../v2/edition.mjs';
 import {duration} from '../v2/tempo.mjs';
-import {bindControls,cycle} from '../v2/controls.mjs';
-import {stepSquare} from '../v2/framing.mjs';
+import {bindControls,cycle,tileOrder} from '../v2/controls.mjs';
+import {readSquare,stepSquare} from '../v2/framing.mjs';
 import {battleResolution} from '../v2/battle-resolution.mjs';
 import {densityChanges} from '../shrine/resolution.mjs';
 import {toggleSetting} from '../v2/preferences.mjs';
 import {makeLens} from './lens.mjs';
+import {approachDuration,approachView,shouldApproach,stageApproach} from './approach.mjs';
 import {makeHud} from './hud.mjs';
+import {parts} from './hud-orders.mjs';
 import {makeMarks} from './marks.mjs';
 import {makeOverlay} from './overlay.mjs';
 import {nextOrder} from './auto.mjs';
@@ -26,7 +28,7 @@ export function seconds(e,settings){
 }
 const fields=['guard','end','undo'];
 const court='<canvas id="court" tabindex="0" aria-label="Battlefield. Tap a tile to preview, then confirm. Drag to pan, twist to turn and pinch to zoom. Press L for a tile list."></canvas>'+
- '<div id="marks"></div><div id="hud"></div><div id="overlay"></div>';
+ '<div id="marks"></div><div id="hud"></div><div id="inspect-tile" hidden></div><div id="overlay"></div>';
 
 export async function playBattle(root,{book,prefs,edition,id,go,step,capture,ready}){
  if(id!==board.id)throw Error('Unmatched battlefield');
@@ -37,8 +39,9 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  const record=inBattle(held)&&held;
  const saved=record&&restore(record,rules);
  if(record&&!saved)throw Error('This set of orders could not be resumed.');
- const start=saved?record.formation:formation(book.profile,id);
+ const start=saved?record.formation:formation(book.profile,id,edition);
  const log=saved?[...record.orders]:[];
+ let selection;
  const ui={...prefs,mode:'move',target:'',cursor:'',open:'',unit:'',clean:capture&&params.has('clean'),
   auto:false,reduce:prefs.reduce,busy:false,hint:'',threats:true,grid:true,capture,state:saved||rules.start(start)};
  try{
@@ -50,12 +53,12 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   pending:{get:()=>!!ui.target||fields.includes(ui.mode)}
  });
  root.innerHTML=court;
- const canvas=root.querySelector('#court'),listen=new AbortController(),{signal}=listen;
+ const canvas=root.querySelector('#court'),tileInfo=root.querySelector('#inspect-tile'),listen=new AbortController(),{signal}=listen;
  const sound=makeSound({edition,enabled:ui.sound,board});
  const active=()=>unit(ui.state,ui.state.active)||ui.state.units[0];
  const changed=()=>{dirty=true};
  let dirty=true,raf=0,last=0,previous=0,next=0,clock=2.31,size=[0,0],bounds={},run=null,clip=null,stopped=false;
- let world,marks,buffer,controls,watch;
+ let world,marks,buffer,controls,watch,approach,elapsed=0;
  const hud=makeHud(root.querySelector('#hud'),{edition,board,rules,order,select,go,camera:button=>lens.button(button),toggle,inspect});
  const modal=makeOverlay(root.querySelector('#overlay'),{edition,board,rules,go,toggle,restart,close});
  const refresh=()=>{
@@ -77,10 +80,13 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   const held=s.result&&book.current.battles[id],before=book.profile.training;
   const saved=book.checkpoint(id,start,log,s);
   if(s.result)ui.settlement={saved,training:saved&&held?trainingSummary(before,book.profile.training,held.formation):null};
-  if(!saved)warning('Could not autosave. Check storage or other open tabs.');
+  if(!saved){
+   ui.auto=false;
+   warning('Could not autosave. Check storage or other open tabs.');
+  }
  }
  function restart(){
-  const setup=formation(book.profile,id);
+  const setup=formation(book.profile,id,edition);
   if(!book.checkpoint(id,setup,[],rules.start(setup))){
    close();warning('Could not restart. Check storage or other open tabs.');return;
   }
@@ -88,7 +94,8 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  }
  function inspect(id){
   if(ui.auto||ui.busy||ui.state.result)return;
-  ui.unit=unit(ui.state,id)?.id||ui.state.active;ui.open='details';refresh();
+  ui.unit=unit(ui.state,id)?.id||standing(ui.state,ui.target||ui.cursor)?.id||ui.state.active;
+  ui.open='details';refresh();
  }
  function close(){
   ui.open='';ui.unit='';previous=0;refresh();
@@ -96,12 +103,12 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  function toggle(name){
   if(name==='auto'){
    if(ui.state.result)return;
-   ui.auto=!ui.auto;ui.hint=run?ui.hint:'';ui.target=ui.cursor='';
+   ui.auto=!ui.auto;ui.hint=run?ui.hint:'';ui.target=ui.cursor='';ui.mode='move';
    if(!ui.auto)lens.reset();
    next=clock+.15;refresh();return;
   }
   if(name==='skip'){if(run)done();return}
-  if(name==='menu'){ui.open='menu';refresh();return}
+  if(name==='menu'||name==='guide'){ui.guide=name==='guide';ui.open='menu';refresh();return}
   if(['threats','grid'].includes(name)){
    ui[name]=!ui[name];
    try{localStorage.setItem(key,JSON.stringify({grid:ui.grid,threats:ui.threats}))}catch{}
@@ -130,7 +137,17 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   // Resolve and record the whole command, including the enemy response,
   // before animating it. A hidden tab can never pay for one action twice.
   ui.firstWin=!book.profile.cleared.includes(id);
-  log.push([name,to??null]);checkpoint(result.state);
+  // Browsing the party cannot fill the save. Preserve a switch that closed
+  // Undo, even if the player immediately returns to the previous fighter.
+  if(name==='select'){
+   selection??={index:log.length,base:ui.state.undo?null:ui.state.active};
+   log.length=selection.index;
+   if(to!==selection.base)log.push([name,to]);
+  }else{
+   selection=null;
+   log.push([name,to??null]);
+  }
+  checkpoint(result.state);
   run={state:ui.state,result,queue:[...result.events],elapsed:0};
   ui.busy=true;ui.target=ui.cursor='';
   advance();
@@ -148,7 +165,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   run=null;clip=null;
   ui.busy=false;ui.hint='';ui.mode='move';ui.cursor=ui.target='';
   if(ui.state.result){ui.auto=false;ui.open=ui.state.result}
-  else if(!rules.targets(ui.state,'move').length){
+  else if(!ui.state.undo&&!rules.targets(ui.state,'move').length){
    const actions=rules.menu(ui.state).filter(x=>x.enabled);
    ui.mode=actions.find(x=>x.id==='use')?.id||actions.find(x=>x.id==='strike')?.id||'move';
   }
@@ -181,25 +198,57 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  }
  function render(now=performance.now()){
   const state=run?.state||ui.state;
-  const view=lens.sample(state,clip,clock,now);
-  world.draw({state,view,clip,time:clock,mode:ui.mode,target:ui.target||ui.cursor,threats:ui.threats,
-   lines:ui.grid,reduce:ui.reduce,redraw:dirty||lens.sliding,clean:ui.clean});
-  marks(state,ui,clip,size,bounds);
+  const home=lens.sample(state,clip,clock,now);
+  const view=approach?approachView(board,state,home,size[0]/size[1],elapsed/approachDuration):home;
+  world.draw({state,view,clip,time:clock,mode:approach?'':ui.mode,target:approach?'':ui.target||ui.cursor,
+   threats:!approach&&ui.threats,lines:!approach&&ui.grid,reduce:ui.reduce,
+   redraw:!!approach||dirty||lens.sliding,clean:!!approach||ui.clean});
+  if(!approach)marks(state,ui,clip,size,bounds);
+  const tile=!approach&&!clip&&!ui.auto&&!ui.open&&!ui.pending&&!ui.clean&&board.cell(ui.cursor);
+  tileInfo.hidden=!tile;
+  if(tile){
+   const here=standing(state,ui.cursor);
+   const threats=state.intents.filter(i=>i.tiles.includes(ui.cursor)).map(i=>i.name);
+   const text=parts(ui.cursor,here?.name||tile.name,here&&here.hp+' HP',...threats);
+   if(tileInfo.textContent!==text)tileInfo.textContent=text;
+  }
   dirty=false;last=now;
+ }
+ function arrive(natural){
+  approach(natural);approach=null;
+  changed();
+  if(!natural){sound.unlock();render()}
  }
  function tick(now){
   if(stopped)return;
   raf=requestAnimationFrame(tick);
   if(document.hidden||ui.open&&!dirty){previous=0;buffer.pause();return}
-  const dt=previous?Math.max(0,Math.min(.1,(now-previous)/1000)):0;
+  const delta=previous?Math.max(0,(now-previous)/1000):0;
+  const dt=Math.min(.1,delta);
   previous=now;
-  if(!ui.open)update(dt);
+  if(approach){
+   elapsed+=delta;clock+=dt;
+   if(elapsed>=approachDuration)arrive(true);
+  }else if(!ui.open)update(dt);
   const resized=buffer.frame(now,!!ui.open||ui.reduce&&!ui.busy);
-  if(!dirty&&!resized&&!run&&!lens.sliding&&(ui.reduce||now-last<33))return;
+  if(!approach&&!dirty&&!resized&&!run&&!lens.sliding&&(ui.reduce||now-last<33))return;
   render(now);buffer.rendered(now);
  }
- function legal(){return fields.includes(ui.mode)?[]:rules.targets(ui.state,ui.mode)}
- function under(p){return p.tile||world.pick(p.x,p.y,ui.state,legal())}
+ let choices;
+ function legal(){
+  if(choices?.state!==ui.state||choices.mode!==ui.mode){
+   const list=fields.includes(ui.mode)?[]:rules.targets(ui.state,ui.mode);
+   choices={state:ui.state,mode:ui.mode,list};
+  }
+  return choices.list;
+ }
+ function under(p){
+  if(!p.tile)return world.pick(p.x,p.y,ui.state,legal());
+  if(!p.plate)return p.tile;
+  // An overlapping health plate can hide a reachable square. A tap
+  // through the plate may preview that square, never spend an order.
+  return readSquare(world.art.project,p.x,p.y,.032,null,legal(),p.tile);
+ }
  function hover(p){
   const next=p&&!ui.auto&&!ui.busy&&!ui.open?under(p):'';
   if(ui.cursor!==next){ui.cursor=next||'';changed()}
@@ -207,10 +256,13 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  }
  function tap(at,preview=false){
   const atUnit=standing(ui.state,at),mode=ui.mode;
+  if(hud.hasPanel()){hud.command('cancel');return}
   if(at&&legal().includes(at)){
    if(ui.target===at&&!preview)order(mode,at);
    else select(mode,at);
-  }else if(mode==='move'&&atUnit?.side==='enemy'&&rules.targets(ui.state,'strike').includes(at))select('strike',at);
+  }else if(preview)return;
+  else if(atUnit?.side==='hero'&&atUnit.id!==ui.state.active)hud.command('select',atUnit.id);
+  else if(mode==='move'&&atUnit?.side==='enemy'&&rules.targets(ui.state,'strike').includes(at))select('strike',at);
   else if(mode==='move'&&rules.targets(ui.state,'use').includes(at))select('use',at);
   else if(atUnit)inspect(atUnit.id);
   else hud.command('cancel');
@@ -218,23 +270,49 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  function command(id,key){
   if(id==='stop-auto'||id==='skip'){hud.command(id);return}
   if(ui.auto||ui.busy||ui.open||ui.state.result)return;
-  if(id==='pick')return tap(under(key),key.plate);
-  if(id==='tile'||id==='choose')return tap(key||ui.cursor);
+  if(id==='pick'){
+   const at=under(key);
+   return tap(at,tileOrder(key,at)==='preview');
+  }
+  if(id==='tile')return tap(key);
+  if(id==='choose'){
+   if(ui.cursor)return tap(ui.cursor);
+   const at=legal()[0];
+   return at?select(ui.mode,at):hud.command('list');
+  }
   if(id==='cursor'){
    const at=stepSquare(ui.cursor||ui.target||active().at,key,lens.cam.yaw);
-   if(at){ui.cursor=at;lens.toSquare(at);changed()}
+   if(at){
+    if(hud.hasPanel())hud.command('cancel');
+    ui.mode=fields.includes(ui.mode)?'move':ui.mode;
+    ui.target='';ui.cursor=at;
+    const fighter=standing(ui.state,at);
+    ui.hint=parts(at,fighter?.name||board.cell(at)?.name,legal().includes(at)&&'Enter to preview');
+    lens.toSquare(at);refresh();
+   }
    return;
   }
   if(id==='next-target'||id==='prev-target'){
-   const tile=cycle(legal(),ui.target,id==='next-target'?1:-1);
+   const tile=cycle(legal(),ui.target||ui.cursor,id==='next-target'?1:-1);
    if(tile)select(ui.mode,tile);
    return;
   }
   if(id==='pan')return lens.pan(({a:65,d:-65})[key]||0,({w:65,s:-65})[key]||0);
-  if(id==='hero')return inspect(ui.state.units.filter(a=>a.side==='hero')[key]?.id);
+  if(id==='hero'){
+   const hero=ui.state.units.filter(a=>a.side==='hero')[key];
+   if(hero)return hud.command('select',hero.id);
+   return;
+  }
+  if(id==='prev-hero'||id==='next-hero'){
+   const dir=id==='next-hero'?1:-1,s=ui.state;
+   if(s.turnOrder!=='party')return inspect(cycle(s.timeline,s.active,dir));
+   const at=cycle(rules.targets(s,'select'),active().at,dir);
+   if(at&&at!==active().at)return hud.command('select',standing(s,at)?.id);
+   return;
+  }
   if(id==='art')return hud.command(rules.menu(ui.state).filter(x=>x.group==='art')[key]?.id);
   if(id==='context')return hud.command('use');
-  if(['guide','controls'].includes(id))return toggle('menu');
+  if(['guide','controls'].includes(id))return toggle('guide');
   if(id==='cancel'&&!ui.target&&ui.mode==='move')return toggle('menu');
   hud.command(id);
  }
@@ -244,15 +322,28 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  const lens=makeLens(world,board,ui,active,changed);
  marks=makeMarks(root.querySelector('#marks'),board,rules,world);
  buffer=battleResolution(world.resize);
- controls=bindControls(canvas,{state:ui,command,hover,pan:lens.pan,zoom:lens.zoom,rotate:lens.rotate,
-  level:p=>Math.max(.032,board.cell(under(p))?.y??.35),enabled:()=>!stopped&&!ui.open});
+ if(shouldApproach({capture,held,reduce:ui.reduce,cinema:ui.cinema})){
+  approach=stageApproach(root,canvas,ui,()=>arrive(false));
+ }
+ controls=bindControls(canvas,{state:ui,command,hover,pan:lens.pan,zoom:lens.zoom,
+  rotate:(dx,angle)=>lens.rotate(angle??(-dx*3.25/size[0])),
+  level:p=>Math.max(.032,board.cell(under(p))?.y??.35),enabled:()=>!stopped&&!approach&&!ui.open});
+ root.querySelector('#marks').addEventListener('click',e=>{
+  const marker=e.target.closest('button[data-do="tile"]');
+  if(marker&&e.detail===0)command('tile',marker.dataset.key);
+ },{signal});
  addEventListener('pointerdown',sound.unlock,{passive:true,signal});
  addEventListener('keydown',sound.unlock,{signal});
  addEventListener('resize',resize,{signal});
  watch=densityChanges(resize);
- document.addEventListener('visibilitychange',()=>{previous=0;sound.pause(document.hidden)},{signal});
+ document.addEventListener('visibilitychange',()=>{
+  previous=0;sound.pause(document.hidden);
+  if(document.hidden&&ui.auto)toggle('auto');
+ },{signal});
+ document.fonts.ready.then(()=>{if(!stopped)resize()});
  canvas.addEventListener('webglcontextlost',e=>{
   e.preventDefault();stopped=true;sound.pause(true);
+  approach?.();approach=null;
   warning('Display interrupted. Reload to resume.');
  },{signal});
  canvas.addEventListener('webglcontextrestored',()=>location.reload(),{signal});
@@ -264,6 +355,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
    seek(dt){update(dt);render()},get clip(){return clip},get shown(){return run?.state||ui.state}};
  }else raf=requestAnimationFrame(tick);
  return ()=>{
+  approach?.();root.classList.remove('arrived');
   stopped=true;cancelAnimationFrame(raf);listen.abort();watch();controls();hud.destroy();
   modal.destroy();sound.dispose();world.dispose();
  };

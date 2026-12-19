@@ -5,6 +5,12 @@ import {goldLeaf} from './atlas-ink.mjs';
 // The label hangs below each landmark so the camera can keep its art clear.
 const ward={
  src:new URL('./art/ward.webp',import.meta.url).href,
+ // Keep both masons' haloes and the village visible at the first stop.
+ // The later stops need room for the domes, pulleys and the phoenix.
+ bounds:{
+  quarry:[138,386,865,842],rimeway:[1120,429,1535,823],
+  stormlift:[205,45,674,419],firebird:[960,43,1578,482]
+ },
  seals:[[354,725],[811,510],[1300,551],[449,289],[1256,315]],
  labels:[[348,778],[795,576],[1321,735],[449,372],[1258,435]],
  roads:[
@@ -18,6 +24,10 @@ const ward={
 };
 const dam={
  src:new URL('./art/dam.webp',import.meta.url).href,
+ bounds:{
+  rampart:[212,398,994,851],seedvault:[1085,278,1558,727],
+  daybreak:[516,40,1070,431]
+ },
  seals:[[584,651],[960,464],[1320,507],[800,183]],
  labels:[[449,755],[938,545],[1320,659],[800,373]],
  roads:[

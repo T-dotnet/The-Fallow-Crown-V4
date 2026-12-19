@@ -45,3 +45,10 @@
   [data-lantern-atlas] :is(.map-links,.map-zoom){top:calc(anchor(--lantern-title bottom) + 7px)}
  }
 }
+/* On a low, wide screen the stacked buttons cover the mason's face.
+   The cloud bank above the quarry has room for a single row. */
+@media(orientation:landscape) and (max-height:540px) and (min-width:540px){
+ [data-lantern-atlas]:is([data-chapter=quarry],[data-chapter=rampart]) .map-links{
+  flex-direction:row;align-items:center
+ }
+}

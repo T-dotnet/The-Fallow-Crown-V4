@@ -134,8 +134,8 @@ test('Replay buttons choose the correct opening film and return to the diary wit
  });
  globalThis.window=new EventTarget();
  globalThis.document={};
- const back={back:'diary',replay:'1'};
  for(const c of [...chapters,...contracts]){
+  const back={back:'diary',replay:'1',returnLeaf:c.id};
   const film=c.act===4?'quarry':'rampart',calls=[];
   let click;
   const root={
@@ -144,12 +144,14 @@ test('Replay buttons choose the correct opening film and return to the diary wit
   };
   const ctx={...actions,screen:'diary',id:c.id,profile:{cleared:[c.id]},go:(...args)=>calls.push(args)};
   const close=mountLedger(root,ctx);
-  for(const page of ['prelude','scene','ending'])click({target:{closest:()=>({dataset:{do:page}})}});
-  assert.deepEqual(calls,[['prelude',film,back],['scene',c.id,back],['ending',c.id,back]]);
+  for(const page of ['prelude','scene','ending','epilogue'])click({target:{closest:()=>({dataset:{do:page}})}});
+  const expected=[['prelude',film,back],['scene',c.id,back],['ending',c.id,back]];
+  if(c.id==='daybreak')expected.push(['epilogue',c.id,back]);
+  assert.deepEqual(calls,expected);
   close();
   calls.length=0;
   const locked=mountLedger(root,{...ctx,profile:{}});
-  for(const page of ['prelude','scene','ending'])click({target:{closest:()=>({dataset:{do:page}})}});
+  for(const page of ['prelude','scene','ending','epilogue'])click({target:{closest:()=>({dataset:{do:page}})}});
   assert.deepEqual(calls,[]);
   locked();
  }

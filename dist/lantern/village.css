@@ -315,3 +315,99 @@
  .vh-town .vh-head nav .vh-cut .sigil{height:17px;width:17px}
 }
 .vh-town .vh-head .vh-back{flex-shrink:0}
+
+/* The inn's two lists have their own counters. Keep the route back and
+   the list switch outside the scrolling leaf, even in a short landscape. */
+.vh-desk>header {flex-wrap:wrap}
+.vh-town .vh-desk .vh-return {gap:.18em;padding:0 .61em;min-width:44px}
+.vh-groups {display:grid;grid-template-columns:1fr 1fr;gap:.43em;flex-basis:100%}
+.vh-town .vh-groups [aria-pressed=true]:before {background:var(--vh-texture),linear-gradient(125deg,#215d56,#0d3439)}
+.vh-town .vh-groups [aria-pressed=true] {background:var(--vh-mint)}
+.vh-town .vh-field {width:min(47em,calc(100vw - var(--left) - var(--right)))}
+.vh-advice {font-size:.92em;color:#e6d9c0;text-wrap:pretty}
+.vh-seats {display:flex;align-items:center;gap:.64em;min-height:44px;border-bottom:1px solid #d5a15666;padding-bottom:.47em}
+.vh-seats>span {display:flex;align-items:center;gap:.33em}
+.vh-seats b {display:grid;place-items:center;min-width:1.55em;aspect-ratio:1;border:1px solid #cc9957;border-radius:50%;color:var(--vh-loam)}
+.vh-town .vh-seats button {margin-left:auto;font-size:.95em}
+.vh-town .vh-travellers {grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35em}
+.vh-town .vh-travellers button {padding:.56em .2em;font-size:.96em;min-width:0}
+.vh-travellers .vh-active small,.vh-stats {color:var(--vh-mint)}
+.vh-portrait {width:3.26em;height:3.26em;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px #281123,0 0 0 2px #e5b35d}
+.vh-member {display:grid;align-content:start;gap:.6em;min-width:0}
+.vh-member .vh-profile {gap:.75em;padding:.35em 0;align-items:start}
+.vh-member .vh-portrait,.vh-confirm .vh-portrait {width:5.7em;height:6.7em;border-radius:49% 49% 8px 8px}
+.vh-member .vh-stats {font-size:.94em;color:var(--vh-loam)}
+.vh-member .vh-hire button {flex:1}
+.vh-member details {border-top:1px solid #e8bf735c;color:#efdec5}
+.vh-member summary {padding:.64em 0;min-height:44px;cursor:pointer;font-weight:650;color:var(--vh-loam)}
+.vh-member details p {margin-bottom:.55em}
+.vh-member details b {color:var(--vh-cream)}
+.vh-town .vh-head .vh-back {width:auto;padding-inline:.57em;gap:.18em}
+.vh-town .vh-head .vh-back span,.vh-town .vh-foot .vh-company button>span+span {display:block}
+@media(min-width:710px),(min-width:495px) and (max-height:455px){
+ .vh-field .vh-leaf {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.14fr);
+  grid-template-areas:'note note' 'strength member' 'seats member' 'list member';
+  grid-template-rows:auto auto auto 1fr;gap:.48em .92em
+ }
+ .vh-field .vh-leaf>.vh-suspended {grid-area:note}
+ .vh-field .vh-strength {grid-area:strength}
+ .vh-field .vh-seats {grid-area:seats}
+ .vh-field .vh-travellers {grid-area:list;align-content:start}
+ .vh-field .vh-member {grid-area:member;border-left:1px solid #d5a15666;padding-left:.9em}
+}
+@media(max-width:765px),(max-height:455px){
+ .vh-town .vh-head .vh-back {flex-direction:column;min-width:42px;padding:1px;gap:0;min-height:41px}
+ .vh-town .vh-head .vh-back span {font-size:12px}
+ .vh-town .vh-head .vh-back .sigil {width:17px;height:17px}
+ .vh-town .vh-foot .vh-company small {display:none}
+ .vh-town .vh-journey small {max-width:9em}
+}
+@media(max-width:535px){
+ .vh-town .vh-desk>header .vh-seal {display:none}
+ .vh-town .vh-desk .vh-return {min-width:45px;padding:2px .4em;flex-direction:column;gap:0;font-size:13px}
+ .vh-town .vh-desk .vh-return .sigil {height:17px;width:17px}
+ .vh-desk>header>div {flex:1;min-width:0}
+ .vh-desk h2 {overflow-wrap:anywhere}
+ .vh-town .vh-travellers button {font-size:14px}
+ .vh-travellers .vh-portrait {width:2.6em;height:2.6em}
+ .vh-field .vh-strength,.vh-seats {font-size:14px}
+ .vh-seats {gap:.48em}
+ .vh-town .vh-seats button {padding:.4em .62em}
+ .vh-member .vh-portrait {width:4.7em;height:5.65em}
+ .vh-member .vh-profile {gap:.6em}
+ .vh-member .vh-hire button {font-size:15px}
+ .vh-town .vh-foot .vh-company .vh-heroes {display:none}
+ .vh-town .vh-foot .vh-company .vh-cut {min-width:4.5em}
+ .vh-town .vh-foot {grid-template-columns:auto auto minmax(0,1fr)}
+ .vh-town .vh-foot .vh-journey {max-width:100%}
+ .vh-town .vh-foot .vh-journey button {max-width:100%;overflow-wrap:anywhere}
+}
+@media(max-height:455px) and (min-width:495px){
+ .vh-town .vh-inn {width:min(48em,calc(100vw - var(--left) - var(--right)))}
+ .vh-town .vh-inn>header {gap:.33em;flex-wrap:nowrap}
+ .vh-inn>header .vh-seal,.vh-inn>header .vh-silver small,.vh-inn>header>div small {display:none}
+ .vh-inn>header h2 {font-size:1.04em}
+ .vh-inn>header .vh-groups {flex:0 0 auto;gap:.18em}
+ .vh-town .vh-groups button {font-size:14px;padding:.3em .48em}
+ .vh-town .vh-desk .vh-return {flex-direction:column;gap:0;font-size:12px;padding:0 .35em}
+ .vh-town .vh-field .vh-strength,.vh-town .vh-field .vh-seats {font-size:13px}
+ .vh-field .vh-strength span {display:inline}
+ .vh-town .vh-field .vh-leaf {gap:.29em .5em;font-size:14px}
+ .vh-town .vh-field .vh-seats {min-height:0;gap:.39em;padding-bottom:.21em}
+ .vh-town .vh-field .vh-seats button {padding:.21em .45em}
+ .vh-town .vh-field .vh-travellers {max-height:unset;overflow:visible;gap:.2em}
+ .vh-town .vh-field .vh-travellers button {flex-direction:column;font-size:13px;gap:.25em;padding:.35em .1em}
+ .vh-travellers .vh-portrait {width:2.14em;height:2.14em}
+ .vh-member .vh-portrait {width:3.8em;height:4.6em}
+ .vh-member .vh-hire button {padding:.36em;font-size:14px}
+ .vh-member .vh-profile {display:grid;grid-area:auto;gap:.54em}
+ .vh-member .vh-hire {grid-area:auto}
+ .vh-field .vh-member {padding-left:.54em;gap:.4em}
+ .vh-member .vh-advice {font-size:.9em}
+}
+@media(max-height:335px) and (min-width:455px){
+ .vh-inn:not(.vh-field) .vh-advice {grid-area:5/1/6/3}
+ .vh-inn:not(.vh-field) .vh-leaf>.vh-suspended:first-child {grid-area:6/1/7/3}
+ .vh-town .vh-field .vh-leaf>.vh-suspended:first-child {grid-area:note}
+}

@@ -2,6 +2,7 @@
 // storage writer belongs in a chapter preview.
 import {acts,chapters} from '../lantern/story.mjs';
 import {progress} from '../lantern/progress.mjs';
+import {pendingFilm} from '../lantern/bookmark.mjs';
 import {battlePainting} from '../lantern/loading.mjs';
 
 function entry(c){
@@ -20,13 +21,20 @@ export function lanternRoute(edition,screen,id,replay=false){
  const c=laterChapter(id);
  if(!c)return;
  return '/lantern/?v='+(String(edition)==='1'?1:2)+'&screen='+screen+'&battle='+c.id+
-  (replay?'&replay=1':'')+(replay||['map','gems','relics'].includes(screen)?'&back=chapters':'');
+  (replay?'&replay=1':'')+(replay||['map','gems','relics','village','jobs'].includes(screen)?'&back=chapters':'');
 }
-export function laterShelf(edition){
- const save=progress(edition);
- const pending=id=>save.pending.includes(id),won=id=>save.cleared.includes(id);
+export function laterShelf(edition,memory){
+ const save=progress(edition,memory);
+ const won=id=>save.cleared.includes(id);
+ const film=pendingFilm(save,won(save.active),save.pending.includes(save.active));
+ const pending=id=>save.pending.includes(id)||!!film&&save.active===id;
  return {...save,pending,won,
-  launch:id=>lanternRoute(edition,pending(id)?'battle':'scene',id),
+  launch(id){
+   if(!laterChapter(id))return;
+   const resume=save.active===id&&film;
+   const page=resume||(pending(id)?'battle':'scene');
+   return lanternRoute(edition,page,id)+(resume==='scene'?'&arrived=1':'');
+  },
   preview:id=>lanternRoute(edition,'scene',id,true),
   map(act,id){
    const entries=laterBooks.find(b=>b.act===act).list;

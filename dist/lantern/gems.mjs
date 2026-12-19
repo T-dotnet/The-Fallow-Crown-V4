@@ -1,10 +1,10 @@
 import {heroes,sockets,opposite,gems,inventory,normalize,fit,damage,elementOf} from './gems-core.mjs';
 import {gemArt,glyph,setting,engraving} from './gems-art.mjs';
 import {arch,workshop} from './shop.mjs';
+import {equipmentPlaces,openPlaceHint,returnLabel} from './kit-seats.mjs';
 export * from './gems-core.mjs';
 export {gemArt};
 
-const faces={mara:'mara.webp',ivo:'ally-archer.jpg',sela:'ally-mage.jpg'};
 const places={quarry:'Sunstone Quarry',rimeway:'The Rimeway',stormlift:'Stormlift',firebird:'Lantern Gate'};
 const name=id=>id==='armor'?'Armour':id[0].toUpperCase()+id.slice(1);
 const stone=id=>gems.find(g=>g.id===id);
@@ -30,13 +30,15 @@ export function examples(before,slot,id){
  }));
 }
 
-export function mountGems(root,{loadout,cleared=[],onChange,onClose,suspended=false,returnTo}={}){
+export function mountGems(root,{profile,loadout=profile?.gems,cleared=profile?.cleared||[],onChange,onClose,suspended=false,returnTo}={}){
  const available=new Set(inventory(cleared).map(g=>g.id));
+ const members=equipmentPlaces(profile);
+ const holderLabel=({h,s})=>members[h].name+'’s '+name(s).toLowerCase();
  let gear=normalize(loadout,cleared),hero='mara',slot='weapon',selected=gear.mara.weapon||gems[0].id;
  const dialog=root.ownerDocument.createElement('dialog');
  dialog.className='gem-bench';
  dialog.setAttribute('aria-label','The jeweller’s bench');
- const back=returnTo==='battle'?(suspended?'Resume':'Return'):returnTo==='village'?'Village':returnTo==='relics'?'Relics':returnTo==='jobs'?'Jobs':returnTo==='map'?'Map':'Done';
+ const back=returnTo==='battle'?(suspended?'Resume':'Battle'):returnLabel(returnTo,'Done');
  const backLabel=returnTo==='battle'?(suspended?'Resume battle':'Return to battle'):back==='Done'?back:'Back to '+back.toLowerCase();
  dialog.innerHTML=workshop('jeweller')+'<div class="gb-board"><div class="gb-heading"><div><h1 tabindex="-1" autofocus>The Jeweller</h1>'+
   (suspended?'<small class="shop-note">Changes apply next battle.</small>':'')+'</div>'+
@@ -45,11 +47,12 @@ export function mountGems(root,{loadout,cleared=[],onChange,onClose,suspended=fa
  function render(message=''){
   const current=gear[hero][slot],chosen=stone(selected),e=chosen.element,kind=name(e);
   const wearing=holder(gear,selected),locked=!available.has(selected),same=selected===current;
-  const target=wearing?name(wearing.h)+'’s '+name(wearing.s).toLowerCase():'';
+  const target=wearing?holderLabel(wearing):'';
   const who=heroes.map(h=>{
-   const equipped=sockets.filter(s=>gear[h][s]).length;
-   return button(h,name(h)+', '+equipped+' of 2 sockets filled',
-    '<img alt="" src="/shrine/art/'+faces[h]+'"><span>'+name(h)+'</span>',h===hero);
+   const equipped=sockets.filter(s=>gear[h][s]).length,{name,portrait,place,empty}=members[h];
+   const image=empty?'<b class="gb-open" aria-hidden="true">+</b>':'<img alt="" src="'+portrait+'">';
+   return button(h,name+', '+(empty?'open':place)+', '+equipped+' of 2 sockets filled',
+    image+'<span>'+name+'<small>'+(empty?'Open':place)+'</small></span>',h===hero);
   }).join('');
   const where=sockets.map(s=>{
    const id=gear[hero][s],label=stone(id)?.name||'Empty';
@@ -58,10 +61,10 @@ export function mountGems(root,{loadout,cleared=[],onChange,onClose,suspended=fa
   }).join('');
   const tray=gems.map(g=>{
    const owner=holder(gear,g.id),open=available.has(g.id);
-   const status=owner?name(owner.h)+'’s '+name(owner.s).toLowerCase():open?'Free':'Locked';
+   const status=owner?holderLabel(owner):open?'Free':'Locked';
    return button(g.id,g.name+', '+name(g.element)+', '+status,
     '<i class="'+(open?'gb-free':'gb-locked')+'">'+gemArt(g.id)+(open?'':glyph.lock)+'</i>'+
-    '<span>'+name(g.element)+'<small>'+(owner?name(owner.h):status)+'</small></span>',selected===g.id);
+    '<span>'+name(g.element)+'<small>'+(owner?members[owner.h].name:status)+'</small></span>',selected===g.id);
   }).join('');
   const info=slot==='weapon'?'Basic hits become '+kind+'. All '+kind+' damage dealt ×1.5.':'Take half damage from '+kind+' attacks.';
   const note=locked?'Clear '+places[chosen.district]+' to unlock.':message||(same?'Fitted to '+target+'.':wearing?'Moves from '+target+'.':'Free to fit.');
@@ -69,7 +72,8 @@ export function mountGems(root,{loadout,cleared=[],onChange,onClose,suspended=fa
    const tone=row.now===row.then?'even':(row.then>row.now)===(slot==='weapon')?'gain':'loss';
    return '<div><small>'+row.label+'</small>'+row.now+' → <b class="gb-'+tone+'">'+row.then+'</b></div>';
   }).join('');
-  const action=same?'Fitted':locked?'Locked':(wearing?'Move to ':'Fit to ')+name(hero);
+  const recipient=members[hero];
+  const action=same?'Fitted':locked?'Locked':(wearing?'Move to ':'Fit to ')+recipient.name;
   work.innerHTML='<div class="gb-kit"><div role="group" aria-label="Hero" class="gb-heroes">'+who+
    '</div><div role="group" aria-label="Socket" class="gb-slots">'+where+
    '</div><div role="group" aria-label="Choose a stone to preview" class="gb-tray">'+tray+
@@ -77,8 +81,8 @@ export function mountGems(root,{loadout,cleared=[],onChange,onClose,suspended=fa
    '<div class="gb-show"><div class="gb-sun"><i>'+engraving+'</i>'+setting+gemArt(selected)+'</div><div><small>'+kind+' · '+name(slot)+
    '</small><h2>'+chosen.name+'</h2><p>'+info+'</p></div></div>'+
    '<div class="gb-sample"><small>'+(slot==='weapon'?'Basic hit':'Damage taken')+' · base 20</small>'+
-   '<div class="gb-grid">'+table+'</div></div><p class="gb-note">'+note+'</p></div>'+
-   '<div class="gb-actions">'+button('remove','Remove gem from '+name(hero)+'’s '+name(slot).toLowerCase(),'Remove')+
+   '<div class="gb-grid">'+table+'</div></div><p class="gb-note">'+note+(recipient.empty?' '+openPlaceHint:'')+'</p></div>'+
+   '<div class="gb-actions">'+button('remove','Remove gem from '+recipient.name+'’s '+name(slot).toLowerCase(),'Remove')+
    button('fit',action,action)+'</div></div>';
   work.querySelector('[data-gem=remove]').disabled=!current;
   work.querySelector('[data-gem=fit]').disabled=same||locked;

@@ -1,5 +1,5 @@
 // The companion AI sees the same current orders, paths and telegraphs as
-// the player. No pre-recorded solution, bonus movement or hidden damage.
+// the player. Leave consumable items for manual orders in both editions.
 import {unit,squad} from './roster.mjs';
 import {opposite,elementOf} from './gems-core.mjs';
 export function nextOrder(s,r){
@@ -16,12 +16,11 @@ export function nextOrder(s,r){
  const threat=q=>(danger[q]||0)+(s.fire[q]?3:0);
  const cases=b.crossings||[];
  const risks=q=>threat(q)+(s.frozen.includes(q)&&cases.some((keys,i)=>keys.includes(q)&&!s.bells.includes(b.sluices[i]))?9:0);
- if(menu.summon&&(friends.length<3||foes.length>=2))return action('summon');
+ if(menu.summon&&(s.units.some(u=>u.side==='hero'&&!u.hp)||foes.length>=2))return action('summon');
  if(menu.river&&foes.length>=2)return action('river');
  if(menu.harbour&&hurt.length>=2)return action('harbour');
  if(menu.vesna&&hurt.length&&foes.length>=2)return action('vesna');
  if(menu.harvest&&foes.length>=3)return action('harvest');
- if(menu.tonic&&h.hp<9&&menu.tonic.includes(h.at))return action('tonic',h.at);
  if(menu.mend&&hurt.length&&menu.mend.some(q=>hurt.some(u=>q===u.at))){
   return action('mend',menu.mend.find(q=>hurt.some(u=>q===u.at)));
  }
@@ -87,7 +86,6 @@ export function nextOrder(s,r){
  const best=plans.sort((a,c)=>c.score-a.score)[0];
  if(best.q!==h.at)return action('move',best.q);
  if(best.shot)return action(best.shot.order,best.shot.to);
- if(menu.tonic&&hurt.some(u=>menu.tonic.includes(u.at)))return action('tonic',hurt.find(u=>menu.tonic.includes(u.at)).at);
  if(menu.bastion&&friends.some(u=>risks(u.at)>7))return action('bastion');
  return action(menu.guard?'guard':'end');
 }

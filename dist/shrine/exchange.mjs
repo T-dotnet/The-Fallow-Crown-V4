@@ -100,13 +100,13 @@ function order({item,q,mark},mode){
   (label?'<div class="xc-small">'+esc(label)+'</div>':'')+'</div></div>'+
   (q.limit>1?'<div class="xc-step" role="group" aria-label="Quantity">'+
    '<span class="xc-caption">Quantity</span><button type="button" data-x="less" aria-label="Decrease quantity">−</button>'+
-   '<input type="number" inputmode="numeric" step="1" min="1" max="'+q.max+'" aria-label="Quantity to '+mode+'">'+
+   '<input type="number" inputmode="numeric" enterkeyhint="next" step="1" min="1" max="'+q.max+'" aria-label="Quantity to '+mode+'">'+
    '<button type="button" data-x="more" aria-label="Increase quantity">+</button>'+
    '<button type="button" data-x="max" aria-label="Maximum quantity">Max</button></div>':'')+
   '<div class="xc-totals"><span><span class="xc-caption">Owned</span><span data-x-owned></span></span>'+
   '<span><span class="xc-caption">Total</span><span data-x-total></span></span>'+
   '<span><span class="xc-caption"><span>Silver </span>after</span><span data-x-after></span></span></div>'+
-  '<div class="xc-warning" data-x-reason></div>'+
+  '<div class="xc-warning" role="status" data-x-reason></div>'+
   '<button class="xc-confirm" type="button" data-x="confirm">'+op+'</button>';
 }
 
@@ -187,7 +187,11 @@ export function mount(container,{read,trade,mode='buy',selected,quantity=1,note=
   }
   button('ready').textContent=mode==='buy'?'Can afford':'Can sell';
   const scroll=list.scrollTop;
-  list.innerHTML=rows.map(row).join('')||'<div class="xc-none">No matching items.</div>';
+  const empty=search.value.trim()?'No matching items. Try another name.':
+   filter==='owned'?'You own none of these items. Choose All to see the stock.':
+   filter==='ready'?(mode==='buy'?'Nothing affordable right now.':'Nothing to sell right now.')+' Choose All to see prices.':
+   'No items available.';
+  list.innerHTML=rows.map(row).join('')||'<div class="xc-none" role="status">'+empty+'</div>';
   list.scrollTop=scroll;
   choose(rows.find(r=>r.item.id===selected)??rows[0],focus);
  }
@@ -227,7 +231,10 @@ export function mount(container,{read,trade,mode='buy',selected,quantity=1,note=
   if(key==='confirm'){if(current)submit(e.detail===0);return}
   if(['more','less','max'].includes(key)){
    const max=current.q.max;
-   quantity=Math.min(max,Math.max(1,key==='max'?max:quantity+(key==='more'?1:-1)));
+   // A pasted fraction should not leave both step buttons stepping through
+   // invalid prices. Each points to the nearest whole unit in that direction.
+   const next=key==='max'?max:key==='more'?Math.floor(quantity)+1:Math.ceil(quantity)-1;
+   quantity=Math.min(max,Math.max(1,next||1));
    status.textContent=note;terms();
    if(b.disabled&&e.detail===0)$('.xc-step input').focus({preventScroll:true});
    return;
@@ -248,6 +255,12 @@ export function mount(container,{read,trade,mode='buy',selected,quantity=1,note=
  });
  root.addEventListener('keydown',e=>{
   if(busy||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.key==='Enter'&&e.repeat&&e.target===button('confirm')){e.preventDefault();return}
+  if(e.key==='Enter'&&e.target===$('.xc-step input')){
+   e.preventDefault();e.stopPropagation();
+   if(!button('confirm').disabled)button('confirm').focus();
+   return;
+  }
   const group=e.target.closest('.xc-tabs,.xc-filters');
   if(group){
    const buttons=[...group.querySelectorAll('button:enabled')],i=buttons.indexOf(e.target);

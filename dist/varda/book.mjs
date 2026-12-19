@@ -5,6 +5,7 @@ import {signature} from '../shrine/diary-ink.mjs';
 import {lanternRoute} from '../shrine/later-chapters.mjs';
 import {esc,glyph,standard,hourglass} from './hud-art.mjs';
 import {headshot} from './town-faces.mjs';
+import {townRoutes} from './town-routes.mjs';
 import {chapters,story,contracts} from './story.mjs';
 import {engraving,roman,city,captain,scenery} from './book-art.mjs';
 
@@ -34,23 +35,25 @@ const statusMark=(ctx,c)=>mark(ctx,c)?'<i class="vb-mark vb-'+mark(ctx,c)+'">'+g
 const play=(ctx,c)=>link(ctx,'battle',c,playLabel(ctx,c),pending(ctx,c)?'play':won(ctx,c)?'replay':'strike','vb-primary');
 const selected=ctx=>byId(ctx.chapter?.id||ctx.id)||byId(ctx.active)||story.find(c=>!won(ctx,c))||story[0];
 
-function services(ctx,c){
+function services(ctx,c,routes){
  const destinations=[['town','Candle Arcade','Town','home'],['tavern','The Rain Barrel','Tavern','loaf'],
   ['contracts','Contracts','Contracts','quill'],['jobs','Jobs & gear','Jobs','jobs']];
  return '<nav class="vb-services" aria-label="Company">'+destinations.map(([screen,name,short,art])=>
-  '<a href="'+href(ctx,screen,c.id)+'" data-page-link="'+screen+'" aria-label="'+name+'">'+glyph(art)+
+  '<a href="'+esc(routes.link(screen,c.id))+'" data-page-link="'+screen+'" aria-label="'+name+'">'+glyph(art)+
   '<span class="vb-wide">'+name+'</span><span class="vb-mini">'+short+'</span></a>').join('')+
   '<span class="vb-purse"><i aria-hidden="true">✦</i>'+esc(ctx.profile.silver)+' silver</span></nav>';
 }
 
-function header(ctx,c){
+function header(ctx,c,routes){
  const diary=ctx.screen==='diary',scene=!diary,replay=scene&&returnLink(ctx,c);
  const backTo=mapTarget(ctx,c);
+ const village=diary&&routes.back==='town';
+ const previous=replay||(village?{url:routes.returnHref,label:'Candle Arcade'}:{url:ctx.link('atlas',backTo.id),label:'Campaign map'});
  const title=scene?c.title:'Field diary';
  const line=scene?(ctx.screen==='closing'?'Closing':'Opening')+' · '+c.location:
   'Mara Venn · '+count(ctx,chapters)+' notes';
  return '<header class="vb-head">'+
-  '<a class="vb-back" href="'+(replay?esc(replay.url):href(ctx,'atlas',backTo.id))+'" aria-label="'+(replay?replay.label:'Campaign map')+'" data-page-link="'+(replay?ctx.back:'atlas')+'">'+glyph('left')+'</a>'+standard+
+  '<a class="vb-back" href="'+esc(previous.url)+'" aria-label="'+previous.label+'" data-page-link="'+(replay?ctx.back:village?'town':'atlas')+'">'+glyph('left')+'</a>'+standard+
   '<div class="vb-heading"><span class="vb-label">'+line+'</span><h1>'+title+'</h1></div>'+
   (replay?'':'<nav aria-label="Campaign">'+(scene?'<a data-page-link="diary" aria-label="Field diary" href="'+href(ctx,'diary',c.id)+'">'+glyph('quill')+'<span>Field diary</span></a>':
    [['save','Save','equip'],['load','Load','replay'],['atlas','Map','home']].map(([s,label,icon])=>
@@ -192,18 +195,20 @@ function reader(root,ctx,c,signal){
  turn(0);
 }
 
-export function markup(ctx,c=selected(ctx)){
+export function markup(ctx,c=selected(ctx),routes){
  const diary=ctx.screen==='diary';
+ if(diary)routes??=townRoutes(ctx,'',()=>c.id);
  const contents=diary?listOfLeaves(ctx,c)+leaf(ctx,c):scene(ctx,c);
- return '<div class="vb vb-'+ctx.screen+'">'+metal+header(ctx,c)+
-  '<div class="vb-body">'+contents+'</div>'+(diary?services(ctx,mapTarget(ctx,c)):'')+'</div>';
+ return '<div class="vb vb-'+ctx.screen+'">'+metal+header(ctx,c,routes)+
+  '<div class="vb-body">'+contents+'</div>'+(diary?services(ctx,mapTarget(ctx,c),routes):'')+'</div>';
 }
 
 export async function mount(root,ctx){
  let c=selected(ctx);
  const diary=ctx.screen==='diary',replay=!diary&&!!ctx.back;
  const controller=new AbortController(),{signal}=controller;
- root.innerHTML=markup(ctx,c);
+ const routes=diary?townRoutes(ctx,location.search,()=>c.id):null;
+ root.innerHTML=markup(ctx,c,routes);
  function setTitle(){
   document.title=c.title+(diary?' · Field diary':'')+' · The Fallow Crown';
  }
@@ -237,10 +242,11 @@ export async function mount(root,ctx){
    c=next;
    for(const b of buttons)b.setAttribute('aria-current',b===button?'page':'false');
    root.querySelector('.vb-page').outerHTML=leaf(ctx,c);
+   const district=mapTarget(ctx,c).id;
    for(const a of root.querySelectorAll('.vb-head [data-page-link],.vb-services [data-page-link]')){
-    a.href=ctx.link(a.dataset.pageLink,mapTarget(ctx,c).id);
+    a.href=routes.link(a.dataset.pageLink,district);
    }
-   history.replaceState(history.state,'',ctx.link(ctx.screen,c.id));
+   history.replaceState(history.state,'',routes.link(ctx.screen,c.id));
    setTitle();labelFilms();reveal();
   }
   for(const button of buttons)button.addEventListener('click',e=>{

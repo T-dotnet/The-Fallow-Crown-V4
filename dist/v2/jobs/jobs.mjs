@@ -140,8 +140,9 @@ function render({keep=false,reveal=false,focus}={}){
  const previous=active.dataset.do,id=active.dataset.value;
  const {back,deployed,north}=routes;
  $('#back').href=back;
- $('#back span').textContent=back===routes.battle?'Battle':back===routes.menu?'Main menu':
-  back===routes.map?'Map':back===routes.town?north?winterTown.name:'Reedmarket':'Chapters';
+ const room={town:north?winterTown.name:'Reedmarket',tavern:'Tavern',market:'Market',contracts:'Contracts'}[routes.backRoom];
+ $('#back span').textContent=room||(back===routes.battle?'Battle':back===routes.menu?'Main menu':
+  back===routes.map?'Map':'Chapters');
  $('#pending').hidden=!deployed;
  $('#equipped').textContent=job(profile.job).name+' · Rank '+rankProgress(profile).rank;
  for(const b of tabs)b.setAttribute('aria-pressed',tab===b.dataset.tab);

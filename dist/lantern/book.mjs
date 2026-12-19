@@ -1,8 +1,9 @@
 import {byId,chapters} from './story.mjs';
-import {wins,journey,release,keyFor} from './progress.mjs';
+import {wins,journey,release,keyFor,validOrder,validOrders} from './progress.mjs';
 import {normalize} from './gems-core.mjs';
 import {previous,relics} from './honours.mjs';
 import {unit,arms} from './roster.mjs';
+import {travellers,fielded} from './companions.mjs';
 import {inventory,purseFor} from './economy.mjs';
 import {train,equip} from '../varda/gear.mjs';
 import {verifiedTraining,inheritTraining,settleTraining} from './training.mjs';
@@ -10,8 +11,7 @@ import {verifiedTraining,inheritTraining,settleTraining} from './training.mjs';
 const valid=id=>!!byId(id);
 const prior=data=>previous.filter(x=>data?.includes?.(x.order)).map(x=>x.order);
 const dictionary=v=>v&&typeof v==='object'&&!Array.isArray(v);
-const validOrder=x=>Array.isArray(x)&&x.length===2&&typeof x[0]==='string'&&x[0].length>0&&x[0].length<=20&&
- (x[1]===null||typeof x[1]==='string'&&x[1].length<=5);
+const locations=new Set(['map','village','jobs','gems','relics','prelude','scene','battle','ending','epilogue']);
 const decode=data=>{try{return JSON.parse(data)}catch{return null}};
 const merge=(a,b)=>[...new Set([...a,...b])];
 function cleanProfile(p={}){
@@ -20,6 +20,8 @@ function cleanProfile(p={}){
  // Absence selects the original rules for an unfinished pre-training battle.
  // Only the live profile is seeded when a book or manual slot is opened.
  if(Object.hasOwn(p,'training'))gear.training=verifiedTraining(p.training);
+ if(Array.isArray(p.travellers))gear.travellers=travellers(p);
+ if(Array.isArray(p.fielded))gear.fielded=fielded(p);
  const old=p.pursuit??{};
  const broken=which=>arms.filter(key=>Array.isArray(old[which])&&old[which].includes(key));
  return {...gear,...inventory(p),pursuit:{
@@ -31,9 +33,12 @@ function cleanProfile(p={}){
 }
 // A rewind of the bridge can never remove a crew rescued at the vault.
 // Save separate damage for each phase so a broken arm cannot travel backwards.
-export function formation(profile,id){
+export function formation(profile,id,edition){
  const p=cleanProfile(profile),traces=p.pursuit;
  const broken=id==='daybreak'?traces.seedvault:id==='seedvault'?traces.rampart:[];
+ // A recorded formation freezes its own initiative rules. Untagged orders
+ // in a legacy V1 save still replay against their original alternating queue.
+ if(String(edition)==='1'||(edition==null&&profile.turnOrder==='party'))p.turnOrder='party';
  return {...p,pursuit:{...traces,broken}};
 }
 export function award(profile,s){
@@ -50,12 +55,13 @@ function normalizeBook(data,v){
  if(!journey(data)||String(data.edition)!==String(v)||!dictionary(data.profile)||!dictionary(data.battles))return null;
  const battles={};
  for(const [id,b] of Object.entries(data.battles)){
-  if(!valid(id)||!dictionary(b?.formation)||!Array.isArray(b.orders)||b.orders.length>512||!b.orders.every(validOrder))return null;
+  if(!valid(id)||!dictionary(b?.formation)||!validOrders(b.orders))return null;
   battles[id]={formation:formation(b.formation,id),orders:b.orders.map(([order,to])=>[order,to])};
  }
  const profile=cleanProfile(data.profile),active=valid(data.active)?data.active:'';
  const ending=data.ending===active&&profile.cleared.includes(active)&&!battles[active]?active:'';
- return {version:release,edition:v,profile,battles,active,ending,
+ const screen=active&&locations.has(data.screen)?data.screen:'';
+ return {version:release,edition:v,profile,battles,active,ending,screen,
   updated:Number.isSafeInteger(data.updated)?data.updated:0,revision:Number.isSafeInteger(data.revision)?data.revision:0};
 }
 export function restore(record,rules){
@@ -78,14 +84,24 @@ export function openBook(edition,{memory,inherited=[],training,readonly=false}={
  function inherit(data,firstFitting=false){
   const p=data.profile;
   p.prior=merge(p.prior,prior(inherited));
+  // A visit to an earlier town can add a recruit to the travelling party.
+  // Preserve a deliberate bench or swap and never change a held formation.
+  const first=!Array.isArray(p.travellers);
+  const coming=travellers({travellers:training?.roster});
+  p.travellers=merge(travellers(p),coming);
+  // A map or story preview leaves the first deployment open to changes
+  // made back in Varda. A local fitting or battle fixes the lineup.
+  if((firstFitting||first&&!Array.isArray(p.fielded))&&Array.isArray(training?.party)&&coming.length)
+   p.fielded=fielded({...p,fielded:training.party});
+  else p.fielded=fielded(p);
   p.training=inheritTraining(p.training,training,p.cleared,firstFitting);
   return data;
  }
  // Starting a chapter film records a discovery before the first fitting.
  // Keep this provenance on the autosave only, until any other write.
  const saved=decode(last),initial=normalizeBook(saved,v);
- let filmOnly=!initial||saved.filmOnly===true&&!initial.active&&!initial.profile.cleared.length&&!Object.keys(initial.battles).length;
- let book=inherit(initial||{version:release,edition:v,profile:cleanProfile(),battles:{},active:'',ending:'',updated:0,revision:0},filmOnly);
+ let filmOnly=!initial||saved.filmOnly===true&&!initial.profile.cleared.length&&!Object.keys(initial.battles).length;
+ let book=inherit(initial||{version:release,edition:v,profile:cleanProfile(),battles:{},active:'',ending:'',screen:'',updated:0,revision:0},filmOnly);
  function commit(next,keep=false,film=false){
   const record=normalizeBook({...next,updated:Date.now(),revision:book.revision+1},v);
   if(!record)return false;
@@ -108,6 +124,20 @@ export function openBook(edition,{memory,inherited=[],training,readonly=false}={
   if(book.profile.reached.includes(id))return true;
   return commit({...book,profile:{...book.profile,reached:[...book.profile.reached,id]}},true,true);
  }
+ function visit(screen,id){
+  if(!locations.has(screen)||!valid(id))return false;
+  // Returning from another tab, viewing a replay, or reloading a saved
+  // page must not steal Continue or dismiss a pending victory.
+  if(readonly||book.ending||book.active===id&&book.screen===screen)return true;
+  if(screen==='ending'||screen==='epilogue'&&(id!=='daybreak'||!book.profile.cleared.includes(id)))return false;
+  return commit({...book,active:id,screen},true,true);
+ }
+ function finish(id){
+  if(book.ending!==id)return true;
+  const c=byId(id);
+  return commit({...book,active:c.next||id,ending:'',
+   screen:c.contract?'village':id==='daybreak'?'epilogue':'map'},true);
+ }
  function checkpoint(id,start,orders,s){
   if(!valid(id)||s?.id!==id||!Array.isArray(orders)||!dictionary(start))return false;
   // The last order may be delivered twice before the victory film opens.
@@ -128,7 +158,8 @@ export function openBook(edition,{memory,inherited=[],training,readonly=false}={
   }
   const profile=award({...book.profile,reached:[...book.profile.reached,id]},s);
   if(s.result&&held)profile.training=settleTraining(book.profile.training,held.formation,s.result);
-  return commit({...book,profile,battles,active:id,ending:s.result==='win'?id:''},true);
+  const ending=s.result==='win'?id:'';
+  return commit({...book,profile,battles,active:id,ending,screen:ending?'ending':s.result?'map':'battle'},true);
  }
  const safe=i=>Number.isInteger(i)&&i>=0&&i<4;
  const slot=i=>key+'.slot.'+(i+1);
@@ -136,8 +167,10 @@ export function openBook(edition,{memory,inherited=[],training,readonly=false}={
  function save(i,which){
   if(!safe(i)||readonly)return false;
   try{
-   const active=valid(which)?which:book.active;
-   store().setItem(slot(i),JSON.stringify({...book,active,ending:book.ending===active?active:'',updated:Date.now()}));return true;
+   // A selected map pin is only a preview while the victory film is due.
+   const active=book.ending||(valid(which)?which:book.active);
+   store().setItem(slot(i),JSON.stringify({...book,active,screen:book.active===active?book.screen:'',
+    ending:book.ending===active?active:'',updated:Date.now()}));return true;
   }catch{return false}
  }
  function load(i){
@@ -149,7 +182,7 @@ export function openBook(edition,{memory,inherited=[],training,readonly=false}={
   const p=book.profile,next=action(p.training,...args);
   return next!==p.training&&commit({...book,profile:{...p,training:next}});
  }
- return {seen,checkpoint,save,load,slots,finish:id=>book.ending!==id||commit({...book,ending:''},true),
+ return {seen,visit,checkpoint,save,load,slots,finish,
   train:id=>change(train,id),equip:(slot,id)=>change(equip,slot,id),
   write:profile=>dictionary(profile)&&commit({...book,profile:{...profile,training:book.profile.training}}),
   get profile(){return book.profile},

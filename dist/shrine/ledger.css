@@ -195,8 +195,8 @@ dialog::backdrop{background:#030e18b8;backdrop-filter:blur(4px)}
  .quest .sup{font-size:11px}
  .map-zoom{top:calc(var(--T) + 68px)}
  .site{font-size:13px;min-height:29px;padding:5px 7px;gap:4px}
- .atlas .site:not(.quay):not(.picked) i .sigil{display:none}
- .atlas .site:not(.quay):not(.picked) i{width:8px;font-size:10px}
+ body:not(.illuminated) .atlas .site:not(.quay):not(.picked) i .sigil{display:none}
+ .atlas .site:not(.quay):not(.picked) i{font-size:10px}
  .atlas .site.locked:not(.picked) i{display:none}
  .atlas .site i{width:12px}
  .ports .site{font-size:15px;max-width:46vw;padding:9px 10px;gap:7px}
@@ -377,22 +377,68 @@ dialog::backdrop{background:#030e18b8;backdrop-filter:blur(4px)}
 }
 .recruit img{aspect-ratio:1/1}
 #painted{display:none;position:absolute;touch-action:none;cursor:grab;box-shadow:0 10px 32px #000a}
-.illuminated #folio{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
-.illuminated #world{background:radial-gradient(ellipse at 50% 50%,#26323a,#07121b 80%)}
+.illuminated #folio{--map-chip:34px;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.illuminated #world{background:radial-gradient(ellipse at 50% 50%,#26323a,#07121b 80%);touch-action:none;cursor:grab}
+.illuminated #world:active,.illuminated #painted:active{cursor:grabbing}
 .illuminated #painted{display:block}
 .illuminated #realm{display:none}
 .illuminated .world-foot,.illuminated .world-head{background:#081620}
-.illuminated .atlas .site{transform:translate(-50%,-12%);background:linear-gradient(170deg,#ffdfa4,#c89453,#f6df92);font-family:var(--serif);font-size:clamp(12px,1vw,18px);font-weight:600;min-height:31px}
+.illuminated .atlas .site{transform:translate(-50%,-12%);background:linear-gradient(170deg,#ffdfa4,#c89453,#f6df92);font-family:var(--serif);font-size:clamp(12px,1vw,18px);font-weight:600;min-height:31px;touch-action:none}
 .illuminated .site.locked{color:#f4d296}
 .illuminated .site:before{background:#091720f7}
 .illuminated .site.quay:before{background:#0d3534fa}
 .illuminated .site.picked:before{background:#812817}
 .map-zoom .seal:first-child{margin-bottom:5px}
-.indices.illuminated .atlas .site{min-height:32px;height:32px;width:32px;border-radius:50%;padding:0;gap:0;clip-path:none;transform:translate(-50%,-30%);box-shadow:0 0 0 2px #14212a,0 5px 12px #0009}
-.indices.illuminated .site:before{border-radius:50%;clip-path:none}
-.indices.illuminated .atlas .site span,.indices.illuminated .atlas .site:not(.quay) i{display:none}
-.indices.illuminated .atlas .site:not(.quay):after{content:attr(data-n);font-size:14px;letter-spacing:-.03em}
-.indices.illuminated .site.picked{outline:2px solid #fff4bf;outline-offset:1px}
+.illuminated .atlas .site.index{min-height:var(--map-chip);height:var(--map-chip);width:var(--map-chip);border-radius:50%;padding:0;gap:0;clip-path:none;transform:translate(-50%,-30%);box-shadow:0 0 0 2px #14212a,0 5px 12px #0009}
+.illuminated .atlas .site.index:before{border-radius:50%;clip-path:none}
+.illuminated .atlas .site.index span,.illuminated .atlas .site.index:not(.quay) i{display:none}
+.illuminated .atlas .site.index:not(.quay):after{content:attr(data-n);font-size:14px;letter-spacing:-.03em}
+.illuminated .atlas .site.index.picked{outline:2px solid #fff4bf;outline-offset:1px}
+.illuminated .atlas .site.cleared:not(.picked):before{background:#0e3434}
+.illuminated .atlas .site.resumable:not(.picked):before{background:#105057}
+.illuminated .atlas .site.resumable .sigil,.illuminated .atlas .site.resumable:after{color:#fff2ad}
+.illuminated .atlas .site.picked{background:linear-gradient(145deg,#fff5c3,#f1b34f,#fff3bf);filter:drop-shadow(0 2px 3px #081217c4)}
+.illuminated .atlas .site.objective{background:#ffdf89}
+.illuminated .atlas .site.objective:before{inset:2px}
+.illuminated .atlas .site:focus-visible:before{inset:3px}
+.illuminated .atlas .site.bearing{color:#291914;background:#ffdea0;filter:drop-shadow(0 2px 3px #07111eb5)}
+.illuminated .atlas .site.bearing:not(.picked):before{background:linear-gradient(155deg,#fff0b8,#e8b65f)}
+.illuminated .atlas .site.bearing i{position:relative;color:transparent}
+.illuminated .atlas .site.bearing i .sigil{visibility:hidden}
+.illuminated .atlas .site.bearing i:after,.illuminated .atlas .site.bearing.index:not(.quay):after{
+ content:"";position:absolute;inset:0;margin:auto;width:12px;height:12px;
+ clip-path:polygon(0 32%,53% 32%,53% 0,100% 50%,53% 100%,53% 68%,0 68%);
+ background:#592416;transform:rotate(var(--bearing))
+}
+/* Name both views for touch screens. A bright Center leads back from a
+   free pan even if the current seal has gone entirely off the screen. */
+.illuminated .map-zoom{gap:6px;filter:drop-shadow(0 2px 4px #030c15aa)}
+.illuminated .map-zoom .seal{
+ display:flex;flex-direction:column;gap:1px;margin:0;width:68px;height:49px;min-height:44px;
+ padding:2px;font:620 13px/1.1 var(--body);--diamond:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px)
+}
+.illuminated .map-zoom .seal .sigil{width:20px;height:20px}
+.illuminated .map-zoom[data-view=overview] [data-act=north]:before,
+.illuminated .map-zoom[data-view=center] [data-act=focus]:before{background:linear-gradient(145deg,#205556,#102c33)}
+.illuminated .map-zoom.away [data-act=focus]:before{background:linear-gradient(145deg,#a84127,#651c15)}
+.illuminated .map-zoom.away [data-act=focus]{background:#ffde8a;opacity:1}
+@media(pointer:coarse){
+ .illuminated #folio{--map-chip:36px}
+ .illuminated .atlas .site{min-height:36px}
+}
+@media(max-width:700px),(max-height:540px){
+ .illuminated .map-zoom{gap:4px}
+ .illuminated .map-zoom .seal{width:60px;height:43px;min-height:42px;font-size:12px}
+ .illuminated .map-zoom .seal .sigil{width:18px;height:18px}
+}
+@media(max-width:360px) and (orientation:portrait){
+ .illuminated .map-zoom{flex-direction:column}
+}
+@media(max-height:320px) and (orientation:landscape){
+ .illuminated .map-zoom{display:flex;flex-direction:row}
+ .illuminated .map-zoom .seal{height:36px;min-height:36px}
+ .illuminated .map-zoom .seal .sigil{width:15px;height:15px}
+}
 @media(min-height:541px) and (max-width:980px) and (orientation:landscape){
  .map-zoom{top:50%;transform:translateY(-50%);flex-direction:column}
 }
@@ -567,7 +613,7 @@ body[data-page="contracts"] #veil{background:linear-gradient(180deg,#0c1220f5,#0
  .world-foot .actions .cut{padding-inline:7px;gap:4px;font-size:13px}
  .world-foot .roster :is(img,i){width:31px;height:31px}
  .expanded .recruits{width:min(100%,max(540px,172vh))}
- .indices.illuminated .atlas .site{min-height:28px;height:28px;width:28px}
+ .illuminated #folio{--map-chip:30px}
 }
 @media (orientation:landscape) and (max-height:300px){
  .cover-panel{gap:4px}
@@ -634,6 +680,97 @@ body[data-page=town] .world-foot:before{top:0;bottom:auto}
  .hire .roster{gap:2px}
  .hire .roster button{min-width:30px}
  .ports .site i,.ports .site .sigil{width:1.27em;height:1.27em}
+}
+
+/* Shared village controls. The party order determines the starting tiles. */
+.world-head .village-purse,.hire .village-order{
+ min-height:44px;padding:4px 11px;gap:8px;font-size:16px;font-weight:600;
+ border:1px solid var(--rule);border-radius:4px;background:linear-gradient(130deg,#203746,#0a1926);
+}
+.world-head .village-purse .currency{font-size:1.04em;margin:0}
+.tavern>*{flex-shrink:0}
+.tavern .pending{padding:.43em .85em;background:#061522e8;color:#ffdda4;text-align:center}
+.stats{display:flex;gap:5px 13px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:clamp(14px,1.17vw,20px);font-weight:620;color:var(--green)}
+.stats span{white-space:nowrap}
+.hire .village-order{padding:3px 8px;gap:6px;max-width:7.7em;font-size:14px;line-height:1.1}
+.village-order span:first-child{font:500 24px/1 var(--body);color:var(--gold)}
+.hire .hint{line-height:1.2;text-wrap:pretty;max-width:17em;justify-self:center}
+.hire .roster button{min-width:40px;min-height:42px}
+.hire .cut{max-width:100%;text-wrap:balance}
+@media(max-width:1020px),(max-height:570px){
+ .world-head .village-purse{padding:2px 6px;flex-direction:column;justify-content:center;gap:1px;min-width:44px;min-height:40px;font-size:13px;line-height:1}
+ .world-head .village-purse .currency{font-size:14px;gap:4px}
+ .world-head .village-purse .currency small,.village-order span+span{display:none}
+ .hire .village-order{padding:3px;min-width:40px;min-height:40px}
+ .hire>div{gap:6px}
+ .hire .roster{gap:2px}
+ .hire .roster button{min-width:36px;min-height:40px}
+ .stats{font-size:14px;margin-top:6px;gap:3px 10px}
+}
+@media(max-width:740px){
+ .hire .hint{max-width:none;font-size:14px}
+ .hire{min-width:0}
+ .hire .cut{min-width:0;gap:5px;line-height:1.15}
+ body:is([data-page=town],[data-page=tavern],[data-page=contracts]) .world-head :is(.side,.side>div){min-width:0}
+ body:is([data-page=town],[data-page=tavern],[data-page=contracts]) .world-head :is(h1,h2,.sup){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:380px){
+ .hire .cut .sigil{display:none}
+ .hire .roster button{min-width:33px}
+ .hire>div{gap:3px}
+ .hire .hint{font-size:13px}
+}
+@media(orientation:portrait) and (max-height:700px){
+ .contract,.expanded .contract{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+ .contract .hire{grid-row:1;margin:0 0 3px}
+ .contract .skill{margin:0;padding:5px 0 0;border-left:none;border-top:1px solid var(--rule)}
+ .stats{margin-top:4px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .hire .hint,.stats{font-size:13px}
+ .stats{margin-top:3px}
+}
+
+/* Supply prices open an order for review. Swaps name both occupied slots. */
+dialog:has(.village-sheet){width:min(540px,93vw);max-width:93vw;padding:clamp(13px,3vw,26px);overscroll-behavior:contain}
+.village-sheet{flex-shrink:0;width:100%;font-size:clamp(15px,1.17vw,18px)}
+.village-sheet header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.village-sheet .currency{margin:0;font-size:1.05em}
+.village-sheet h2{font-size:clamp(20px,5vw,27px);outline:0}
+.village-sheet p{margin:.5em 0 .85em;line-height:1.22}
+.village-sheet header+p{text-align:left}
+.village-sheet button{padding:.5em .75em;width:100%}
+.village-sheet button:focus-visible:before{inset:3px;background:#1a4350}
+.village-sheet #cancel{margin-top:12px}
+.village-sheet [data-out]{text-align:left;justify-content:flex-start;font:600 clamp(17px,1.56vw,21px) var(--serif)}
+.village-sheet [data-out]+button{margin-top:8px}
+.village-sheet [data-out] img{width:49px;height:49px;object-fit:cover;border-radius:50%;border:1px solid var(--gold)}
+.village-sheet [data-out] small{display:block;color:var(--gold);font:500 .84em var(--body)}
+.village-sheet [data-out] .sigil{margin-left:auto}
+.village-sheet ul{margin:0;padding:0;list-style:none;border-top:1px solid var(--rule)}
+.village-sheet li{
+ display:grid;grid-template-columns:45px minmax(0,1fr) auto;gap:7px 12px;align-items:center;
+ text-align:left;padding-block:12px;border-bottom:1px solid var(--rule)
+}
+.bag-art>svg{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 2px #030b13)}
+.village-sheet li b{font:650 .96em var(--body);color:var(--green);white-space:nowrap}
+.village-sheet li small{display:block;color:#e3ddcb;font-size:.95em;line-height:1.25;margin-top:3px}
+.bag-trade{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.bag-trade button{padding:.4em .64em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bag-trade button:first-child{color:#ffe2a3}
+.bag-trade button+button{color:var(--green)}
+@media(max-width:500px){
+ .village-sheet li{grid-template-columns:40px minmax(0,1fr);padding-block:9px}
+ .bag-trade{grid-column:1/-1}
+ .village-sheet [data-out]{padding:.55em}
+ .village-sheet [data-out] img{width:41px;height:41px}
+}
+@media(max-height:500px){
+ dialog:has(.village-sheet){padding:12px 17px}
+ .village-sheet p{margin:3px 0 7px}
+ .village-sheet [data-out],.village-sheet #cancel{padding:5px 12px}
+ .village-sheet [data-out] img{width:37px;height:37px}
+ .village-sheet li{padding-block:6px}
 }
 
 /* The chapter index uses the same battle miniatures as the diary. */

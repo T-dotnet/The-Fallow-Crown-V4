@@ -5,17 +5,22 @@ import {ways} from './steps.mjs';
 import {threats} from './intents.mjs';
 import {byId,limits} from './story.mjs';
 import * as errand from './village-tactics.mjs';
-import {fireproof,reduction,techniques} from './callings.mjs';
+import {fireproof,reduction,techniques,network} from './callings.mjs';
 
 const snap=structuredClone;
 const unique=list=>[...new Set(list)];
 const age=table=>{for(const q of Object.keys(table))if(--table[q]<=0)delete table[q]};
 const lost=s=>!squad(s).length||s.round>s.limit;
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+const freeOrder=s=>s.turnOrder==='party';
+const heroSlots=s=>s.units.filter(u=>u.side==='hero').map(u=>u.id);
+const ready=s=>freeOrder(s)&&!s.result?squad(s).filter(u=>u.ap&&s.timeline.includes(u.id)):[];
+const interrupts=order=>['bash','hook','pin','river'].includes(order);
+const strength=(order,base,q,u)=>order==='hammer'&&u.at!==q?5:base;
 
 export function rules(b){
  const id=b.id,bird=id==='firebird',late=final(id);
- const sequence=b.boss?['mara','left','ivo','right','sela','boss']:['mara','mire','ivo','extra','sela','thorn'];
+ const enemies=b.boss?[...arms,'boss']:['mire','extra','thorn'];
  const step=ways(b),hazard=threats(b,step);
  const school=techniques(b,step,{hit,heal,brand});
  function thaw(s){
@@ -24,15 +29,25 @@ export function rules(b){
   s.broken=b.causeway.filter(q=>!s.frozen.includes(q));
  }
  function schedule(s){
-  const alive=key=>unit(s,key).hp>0;
+  const heroes=heroSlots(s),alive=key=>unit(s,key).hp>0;
+  // Keep the original initiative slots, including the places vacated by
+  // fallen companions. In party order all surviving heroes go first.
+  const sequence=freeOrder(s)?[...heroes,...enemies]:
+   enemies.flatMap((key,i)=>heroes[i]?[heroes[i],key]:[key]);
   s.timeline=sequence.filter(alive);
   if(bird)s.timeline.push(...nests.filter(key=>alive(key)&&!unit(s,key).egg));
   s.intents=hazard.plan(s);
  }
  function start(profile={}){
   const s=honours(encounter(b,profile),profile);
+  // The deployment, not the current menu, determines how its orders replay.
+  // Untagged journals in either edition predate free party order.
+  if(freeOrder(profile))s.turnOrder='party';
   if(unit(s,'mara').uses?.vesna&&!s.calls.includes('vesna'))s.calls.unshift('vesna');
   thaw(s);schedule(s);return s;
+ }
+ function targets(s,order){
+  return order==='select'?ready(s).map(u=>u.at):step.targets(s,order);
  }
  function floor(s,u){
   if(u.id!=='boss'||!late)return 0;
@@ -90,7 +105,8 @@ export function rules(b){
     if(egg){
      egg.hp=0;egg.cracked=true;body.hp=22;s.eggsUsed++;
      if(!s.timeline.includes('boss')){
-      const p=s.timeline.indexOf('sela');
+      // Rebirth cannot cut in front of a hero who has yet to act.
+      const p=freeOrder(s)?s.timeline.findLastIndex(key=>!nests.includes(key)):s.timeline.indexOf(heroSlots(s).at(-1));
       if(p>=0)s.timeline.splice(p+1,0,'boss');
       else s.timeline.push('boss');
       s.intents.push(...hazard.plan(s).filter(x=>x.actor==='boss'));
@@ -155,15 +171,17 @@ export function rules(b){
    const base=({vesna:b.boss?4:5,harvest:b.boss?5:7,river:16,summon:11})[order]||0;
    return {tiles:targets.map(x=>x.at),targets,base,element:order==='summon'?'fire':'physical',call};
   }
-  const tiles=['ember','frost','mend'].includes(order)?step.zone(q):[q];
-  const base=({ember:12,pin:10,frost:11,mend:11,tonic:16})[order]??a.power;
-  const element=({ember:'fire',pin:'storm',frost:'ice'})[order]||'basic';
+  const tiles=order==='storm'?network(b,s,q):['ember','frost','mend','hammer'].includes(order)?step.zone(q):[q];
+  const base=({ember:12,pin:10,frost:11,mend:11,tonic:16,bash:8,hook:8,hammer:11,dressing:10,
+   storm:wet(s,q)||s.steam[q]?10:7})[order]??a.power;
+  const element=({ember:'fire',pin:'storm',frost:'ice',storm:'storm',bash:'physical',hook:'physical',hammer:'physical'})[order]||'basic';
   return {tiles,base,element};
  }
- function art(s,a,order,q,emit){
+ function art(s,a,option,q,emit){
+  const {id:order,label}=option;
   const {tiles,targets,base,element,call}=pattern(s,a,order,q);
   let hits=[];
-  const healing=['tonic','mend','harbour'].includes(order);
+  const healing=['tonic','mend','harbour','dressing'].includes(order);
   if(call){
    s.calls=s.calls.filter(x=>x!==order);
    if(order==='summon')s.call=false;
@@ -185,14 +203,17 @@ export function rules(b){
    hits=squad(s).filter(u=>tiles.includes(u.at)).map(u=>heal(u,order==='harbour'?15:base));
   }else if(order==='bastion'){
    for(const u of squad(s))u.ward=true;
+  }else if(order==='oath'){
+   standing(s,q).ward=true;
   }else{
    if(order==='ember')brand(s,tiles);
    if(order==='frost')for(const tile of tiles){
     if(s.fire[tile]){delete s.fire[tile];s.steam[tile]=2}
     s.ice[tile]=2;
    }
-   if(!call)for(const u of step.foes(s))if(tiles.includes(u.at))hits.push(hit(s,u,base,element,a));
-   if((order==='pin'||order==='river')&&!b.boss)s.intents=s.intents.filter(x=>!hits.some(h=>h.id===x.actor));
+   if(!call)for(const u of step.foes(s))if(tiles.includes(u.at))hits.push(hit(s,u,strength(order,base,q,u),element,a));
+   if(order==='storm'&&tiles.includes(a.at))hits.push(hit(s,a,5,'physical'));
+   if(interrupts(order)&&!b.boss)s.intents=s.intents.filter(x=>!hits.some(h=>h.id===x.actor));
    if(order==='summon'){
     const fallen=s.units.find(u=>u.side==='hero'&&!u.hp);
     if(fallen){
@@ -209,9 +230,8 @@ export function rules(b){
   }
   if(call&&base)school.recover(a,hits);
   if(q!==a.at)a.face=b.aim(a.at,q);
-  const name=call?.label||({strike:a.technique,ember:'Ember',pin:'Pin',frost:'Frost',mend:'Mend',tonic:'Tonic'})[order];
   const stopped=order==='veyrahour'?step.foes(s).map(u=>u.id):[];
-  emit({stopped,kind:call?'summon':order,actor:a.id,order,from:a.at,to:q,hits,tiles,element:attackElement(element,a),text:name});
+  emit({stopped,kind:call?'summon':order,actor:a.id,order,from:a.at,to:q,hits,tiles,element:attackElement(element,a),text:label});
  }
 
  function enemy(s,x,emit){
@@ -254,6 +274,15 @@ export function rules(b){
   emit({...x,from:u?.at||x.from,hits,text:text+(hits.length?' · '+hits.map(h=>h.damage?'−'+h.damage:'Blocked').join(' · '):x.power&&!collapse?' · Miss':'')});
   if(counter?.hp&&u.hp)school.cast(s,counter,{id:'counter',label:'Counter'},u.at,emit);
  }
+ function beginTurn(u,emit){
+  u.guard=false;
+  if(u.light)u.light--;
+  if(u.relic==='seedvault')heal(u,4);
+  if(u.loadout?.job==='saint'&&u.hp<u.max){
+   const h=heal(u,2);
+   emit({kind:'mend',order:'recovery',actor:u.id,from:u.at,to:u.at,tiles:[u.at],hits:[h],text:'Icon Saint · +'+(-h.damage)+' HP'});
+  }
+ }
  function newRound(s,emit){
   const env=s.intents.find(x=>x.actor==='field');
   if(env){enemy(s,env,emit);settle(s,emit);if(s.result)return}
@@ -280,11 +309,13 @@ export function rules(b){
   for(const u of squad(s)){
    u.ap=u.maxAP;u.moved=false;u.acted=false;
    if(u.lunged)delete u.lunged;
+   // The entire party readies once. Re-selecting a fighter cannot refresh
+   // their relic, shorten Lantern or grant another start-of-turn heal.
+   if(freeOrder(s))beginTurn(u,emit);
   }
   schedule(s);
  }
- function advance(s,emit){
-  const a=unit(s,s.active);
+ function finishTurn(s,a,emit){
   a.ap=0;a.acted=true;s.undo=null;
   if(a.hp&&s.fire[a.at]&&!fireproof(a)){
    const h=hit(s,a,4,'fire');
@@ -292,6 +323,10 @@ export function rules(b){
    settle(s,emit);if(s.result)return;
   }
   s.timeline=s.timeline.filter(key=>key!==a.id);
+ }
+ function advance(s,emit,endRound){
+  const round=s.round;
+  finishTurn(s,unit(s,s.active),emit);
   // Dead actors leave the queue immediately. Turn order never grants two
   // activations to a revived hero in the same round.
   while(!s.result){
@@ -300,13 +335,8 @@ export function rules(b){
    if(!u?.hp){s.timeline.shift();continue}
    s.active=key;
    if(u.side==='hero'){
-    u.guard=false;
-    if(u.light)u.light--;
-    if(u.relic==='seedvault')heal(u,4);
-    if(u.loadout?.job==='saint'&&u.hp<u.max){
-     const h=heal(u,2);
-     emit({kind:'mend',order:'recovery',actor:u.id,from:u.at,to:u.at,tiles:[u.at],hits:[h],text:'Icon Saint · +'+(-h.damage)+' HP'});
-    }
+    if(endRound&&round===s.round){finishTurn(s,u,emit);continue}
+    if(!freeOrder(s))beginTurn(u,emit);
     return;
    }
    const x=s.intents.find(x=>x.actor===key);
@@ -333,7 +363,7 @@ export function rules(b){
    return {text:q+' · '+desc+' · '+price,tiles:order==='jump'?[q]:step.path(s,q)};
   }
   if(order==='guard')return {text:a.loadout?'Brace against wind, reduce damage and counter adjacent melee attacks.':'Brace against wind and reduce damage until your next turn.',tiles:[a.at]};
-  if(order==='end')return blank('Pass to the next fighter. Unspent AP will expire.');
+  if(order==='end')return blank(freeOrder(s)?'End the party’s round. All remaining AP expire and enemies act.':'Pass to the next fighter. Unspent AP will expire.');
   if(order==='undo')return blank('Return to '+q+' · Recover 1 AP');
   if(order==='use')return {text:x.label+' · '+at.name+' · '+price,tiles:[q]};
   const {tiles,base,element,call}=pattern(s,a,order,q);
@@ -342,7 +372,7 @@ export function rules(b){
    // the caster's net recovery and any ally returned by the Phoenix.
    const copy=snap(s);
    let hits;
-   art(copy,unit(copy,a.id),order,q,e=>{hits=e.hits});
+   art(copy,unit(copy,a.id),x,q,e=>{hits=e.hits});
    const report=hits.filter(h=>h.damage||unit(s,h.id).side==='enemy').map(h=>{
     const v=unit(s,h.id);
     return (v.side==='hero'?v.name.split(' ')[0]:h.at)+' '+(h.damage>0?'−'+h.damage:h.damage<0?'+'+(-h.damage):'0')+' HP';
@@ -353,21 +383,37 @@ export function rules(b){
   }
   if(call)return {text:x.description||call.effect,tiles};
   if(a.loadout&&order!=='tonic')return school.preview(s,x,q);
-  if(['mend','tonic'].includes(order)){
+  if(order==='oath')return {text:'Ward '+standing(s,q).name+' against the next hit · '+price,tiles};
+  if(['mend','tonic','dressing'].includes(order)){
    return {text:'Restore up to '+base+' HP · '+price,tiles};
   }
   const affected=step.foes(s).filter(u=>tiles.includes(u.at));
   const target=affected.find(u=>u.at===q)||affected[0];
-  if(!target)return {text:'Douse the fire at '+q,tiles};
-  const n=amount(s,target,base,element,a);
+  if(!target)return {text:(s.fire[q]?'Douse the fire at ':'Freeze water at ')+q,tiles};
+  const dealt=u=>amount(s,u,strength(order,base,q,u),element,a);
+  const n=dealt(target);
   const text=n?target.name+' · −'+n+' HP · '+(n===target.hp?'Defeat':price):'Protected · '+step.objective(s);
   const others=affected.filter(u=>u!==target);
-  const extra=others.length?' · '+others.map(u=>u.name+' −'+amount(s,u,base,element,a)).join(' · '):'';
-  return {text:text+extra,tiles,damage:n,element:attackElement(element,a)};
+  const extra=others.map(u=>u.name+' −'+dealt(u));
+  if(order==='storm'&&tiles.includes(a.at))extra.push(a.name+' −'+amount(s,a,5,'physical')+' HP');
+  if(interrupts(order)&&!b.boss&&s.intents.some(x=>x.actor===target.id))extra.push('Interrupt');
+  return {text:[text,...extra].join(' · '),tiles,damage:n,element:attackElement(element,a)};
  }
  function apply(original,order,to){
   const fail=reason=>({ok:false,state:original,events:[],reason,summary:reason});
   if(!original||original.id!==id||original.result)return fail('Battle over');
+  if(order==='select'){
+   if(!freeOrder(original))return fail('It’s '+unit(original,original.active).name+'’s turn.');
+   const available=ready(original),hero=available.find(u=>u.id===to||u.at===to);
+   if(!hero)return fail('Choose a hero with AP left.');
+   // Keep the unselected heroes in formation order. Consecutive selections
+   // can then be journalled as one, even when returning to the first hero.
+   const state=snap(original);
+   state.active=hero.id;state.undo=null;
+   state.timeline=[hero.id,...available.filter(u=>u!==hero).map(u=>u.id),
+    ...original.timeline.filter(key=>unit(original,key).side==='enemy')];
+   return {ok:true,state,events:[],summary:hero.name};
+  }
   const x=step.menu(original).find(o=>o.id===order);
   if(!x?.enabled)return fail(x?.reason||'Unknown order');
   const s=snap(original),a=unit(s,s.active),events=[];
@@ -390,14 +436,14 @@ export function rules(b){
    emit({kind:'move',order,actor:a.id,from,to,path:[from,...path],tiles:path,text:'Move undone'});
   }else if(order==='guard'||order==='end'){
    if(order==='guard'){a.guard=true;a.focus=Math.min(a.maxFocus,a.focus+1)}
-   emit({kind:order,actor:a.id,from,to,text:order==='guard'?a.name+' braces':'End turn'});
+   emit({kind:order,actor:a.id,from,to,text:order==='guard'?a.name+' braces':freeOrder(s)?'End round':'End turn'});
   }else if(order==='use')interact(s,a,to,emit);
   else if(a.loadout&&order!=='tonic'&&!s.calls.includes(order))school.cast(s,a,x,to,emit);
-  else art(s,a,order,to,emit);
+  else art(s,a,x,to,emit);
   settle(s,emit);
-  if(!s.result&&(!a.hp||a.ap<=0||order==='end'))advance(s,emit);
+  if(!s.result&&(!a.hp||a.ap<=0||order==='end'))advance(s,emit,order==='end'&&freeOrder(s));
   return {ok:true,state:s,events,summary:events.map(e=>e.text).join(' · ')};
  }
  const wet=(s,q)=>b.cell(q)?.kind==='water'&&!s.ice[q];
- return {start,apply,preview,wet,...step,...hazard,board:b};
+ return {start,apply,preview,wet,...step,...hazard,targets,board:b};
 }

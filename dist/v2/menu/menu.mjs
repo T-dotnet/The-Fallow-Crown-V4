@@ -1,4 +1,4 @@
-import {bookmark,earlierActs} from '../../varda/bookmark.mjs';
+import {campaignBookmarks,earlierActs} from '../../varda/bookmark.mjs';
 import {unread} from '../diary/progress.mjs';
 import {icon} from '../../shrine/icons.mjs';
 import {createVault,slots as v1slots,titleOf} from '../../shrine/vault.mjs';
@@ -26,11 +26,17 @@ function error(text){
 }
 function confirmAction(title,body,ok,run){
  const modal=$('#question');
+ const before=keys.map(get),epoch=get('epoch');
  $('#prompt').textContent=title;
  $('#question p').textContent=body;
  $('#question .primary').textContent=ok;
  modal.returnValue='';
- modal.onclose=()=>{if(modal.returnValue==='yes')run()};
+ modal.onclose=()=>{
+  if(modal.returnValue!=='yes')return;
+  if(get('epoch')!==epoch||keys.some((key,i)=>get(key)!==before[i]))
+   return error('The autosave changed. Please choose again.');
+  run();
+ };
  modal.showModal();
 }
 function update(){
@@ -38,17 +44,20 @@ function update(){
  badge.hidden=!amount;
  badge.textContent=amount;
  badge.setAttribute('aria-label',amount+' unread');
- const prior=describe(snapshot()),point=bookmark('2');
+ const prior=describe(snapshot()),{varda,latest}=campaignBookmarks('2');
  // Finishing The Gilded Thresher points to the capital even before the
  // first Act III order. A resumed earlier game still takes precedence.
- const arrival=prior?.complete&&!point?.href;
- const state=point?.latest?point:prior;
+ const arrival=prior?.complete&&!varda?.href&&!latest;
+ const state=latest||prior;
+ $('#map').href=latest?.map||(arrival?'/varda/?v=2':'/v2/map/');
+ const selected=latest?.chapter||(arrival?'feast':prior?.dest.id);
+ $('#chapters').href='/v2/acts/'+(selected?'#'+selected:'');
  $('#start').hidden=!state;
  $('#new').classList.toggle('primary',!state);
  $('#save').disabled=!state;
  if(state){
   $('#start').href=arrival?'/varda/?v=2':state.href;
-  $('#start small').textContent=arrival?'Act III · A Queen for an Hour':state===point?point.title:state.opening==='prologue'?'Prologue':state.dest.title+' · '+(state.pending.length?'Battle in progress':state.dest.act===2?'Act II':'Act I');
+  $('#start small').textContent=arrival?'Act III · A Queen for an Hour':latest?latest.title:state.opening==='prologue'?'Prologue':state.dest.title+' · '+(state.pending.length?'Battle in progress':state.dest.act===2?'Act II':'Act I');
  }
 }
 function replace(data,href){
@@ -93,9 +102,15 @@ function slots(writing){
   const progress=state?state.wins+' '+(state.wins===1?'victory':'victories')+' · '+state.pending.length+' ongoing'+(state.profile?' · '+state.profile.silver+' silver':''):'';
   row.innerHTML='<i>'+[icon('replay'),'I','II','III','IV'][i]+'</i><div class="entry"><span class="sup">'+label+'</span><h3>'+caption+'</h3><span>'+progress+'</span></div><div class="date">'+stamp+'<b>'+action+'</b></div>';
   row.onclick=()=>{
-   if(!i)return location.assign(state.href);
+   if(!i){
+    const active=describe(snapshot());
+    return active?location.assign(active.href):slots(false);
+   }
    if(get(key)!==raw){slots(writing);return status('This slot changed. Please choose again.')}
-   if(!writing)return confirmAction('Load slot '+i+'?','This replaces your V2 autosave, including all battles in progress and victories. Your four manual saves stay intact.','Load game',()=>replace(data,state.href));
+   if(!writing)return confirmAction('Load slot '+i+'?','This replaces your Acts I and II autosave. Your other acts and all manual saves stay intact.','Load game',()=>{
+    if(get(key)!==raw){slots(false);return status('This slot changed. Please choose again.')}
+    replace(data,state.href);
+   });
    const save=()=>{
     const current=snapshot();
     if(!describe(current))return error('No active campaign to save.');
@@ -110,12 +125,16 @@ function slots(writing){
   };
   leaves.append(row);
  }
- const point=bookmark('2');
- if(point){
+ const points=campaignBookmarks('2'),action=writing?'save':'load';
+ for(const [key,label,mark] of [['lantern','Acts IV &amp; V · The Fallow Crown','lantern'],['varda','Act III · A Queen for an Hour','crown']]){
+  if(!points[key]?.[action])continue;
   const row=document.createElement('button');
   row.className='setting';
-  row.innerHTML=icon('crown')+'Act III · A Queen for an Hour'+icon('right');
-  row.onclick=()=>location.assign(writing?point.save:point.load);
+  row.innerHTML=icon(mark)+label+icon('right');
+  row.onclick=()=>{
+   const href=campaignBookmarks('2')[key]?.[action];
+   if(href)location.assign(href);else slots(writing);
+  };
   leaves.prepend(row);
  }
  if(!writing)imports();
@@ -175,14 +194,10 @@ audio.onplay=audio.onpause=indicate;
 sound.onclick=toggle;
 $('#new').onclick=()=>{
  const fresh={profile:freshCompany(),victories:[],opening:'prologue'};
- const href=describe(fresh).href,previous=keys.map(get),epoch=get('epoch');
- if(previous.some(value=>value!==null))return confirmAction('Start a new game?','This replaces your V2 autosave, including all victories and unfinished battles. Your four manual saves stay intact.','New game',()=>{
-  if(get('epoch')!==epoch||keys.some((key,i)=>get(key)!==previous[i]))return error('The autosave changed. Please choose New game again.');
-  replace(fresh,href);
- });
+ const href=describe(fresh).href;
+ if(keys.some(key=>get(key)!==null))return confirmAction('Start a new game?','This replaces your V2 autosave for Acts I and II. Acts III–V and all manual saves stay intact.','New game',()=>replace(fresh,href));
  // Private browsing may allow play without persistent storage.
- replaceCampaign(fresh);
- earlierActs();
+ if(replaceCampaign(fresh))earlierActs();
  location.assign(href);
 };
 $('#guide').onclick=guide;
@@ -190,8 +205,8 @@ $('#settings').onclick=settings;
 $('#close').onclick=()=>panel.close();
 $('#load').onclick=()=>slots(false);
 $('#save').onclick=()=>{
- const point=bookmark('2');
- if(point?.latest)return location.assign(point.save);
+ const {latest}=campaignBookmarks('2');
+ if(latest)return location.assign(latest.save);
  slots(true);
 };
 addEventListener('pagehide',()=>audio.pause());

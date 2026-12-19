@@ -10,12 +10,18 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/shrine/vendor/source.woff2">
 <link rel="stylesheet" href="/shrine/ledger.css">
 <link rel="stylesheet" href="map.css">
+<noscript><link rel="stylesheet" href="/shrine/noscript.css"></noscript>
 </head>
 <body class="illuminated" data-page="map" data-ready="false">
 <div id="world" aria-hidden="true"></div>
 <div id="veil"></div>
 <main id="folio" aria-label="Campaign map"></main>
-<noscript>Enable JavaScript to explore the campaign map.</noscript>
+<noscript><div id="no-script">
+ <strong>The Fallow Crown</strong>
+ <p>Enable JavaScript and reload this page to play. You can also watch gameplay without JavaScript.</p>
+ <a href="/visit/">Visit the gallery</a>
+</div></noscript>
+<script defer src="/shrine/passage.js" data-passage="map"></script>
 <script type="module" src="map.mjs"></script>
 </body>
 </html>

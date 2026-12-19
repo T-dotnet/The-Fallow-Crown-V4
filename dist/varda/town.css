@@ -186,6 +186,11 @@
 /* The recruit and job selectors use the same arched enamel portrait. */
 .arcade .inn-tabs{font-size:1.06em}
 .arcade .inn-tabs .cut{font-size:.9em;min-height:40px}
+.arcade .mn-browse{display:flex;align-items:center;text-align:center;gap:.22em}
+.arcade .mn-browse b{font-size:.94em;line-height:1.14}
+.arcade .mn-browse small{display:block;color:var(--gold);font-variant-numeric:tabular-nums}
+.arcade .mn-browse .mn-cycle{width:var(--hit);height:var(--hit);background:#091824a1;border:1px solid var(--line);clip-path:var(--cut)}
+.arcade .mn-browse .mn-cycle:hover{border-color:var(--gold);background:#401c24}
 .arcade .gallery{display:flex;gap:.28em;overflow:auto;scrollbar-width:thin;background:#06141cc9;border-block:1px solid var(--line);padding:.54em .64em}
 .arcade .candidate{flex:1 0 3.66em;min-width:0;flex-direction:column;gap:.25em;padding:.23em .12em .44em}
 .arcade .candidate b,.arcade .candidate small{font-size:.84em;line-height:1.04;white-space:nowrap}
@@ -531,8 +536,7 @@
 .arcade.town .mn-head>div{line-height:1.13}
 .arcade.town .mn-head h1{font-size:1.79em}
 .arcade.town :is(.mn-head,.landing,.mn-crossing) .cut{font-size:.92em;white-space:nowrap}
-.arcade.town .mn-back,.arcade.town .mn-lens .cut{width:var(--hit);padding:0}
-.arcade.town .mn-back span{display:none}
+.arcade.town .mn-lens .cut{width:var(--hit);padding:0}
 .arcade.town .mn-main{pointer-events:none}
 .arcade.town .mn-sheet :is(a,button,footer){pointer-events:auto}
 .arcade.town .mn-crossing,.arcade.town .mn-lens,.arcade.town .landing nav{display:flex;gap:.55em}
@@ -665,4 +669,69 @@
  .arcade.town .landing nav{margin-left:auto}
  .arcade.town .landing .cut{padding-inline:.71em}
  .arcade.town .port{font-size:13px}
+}
+
+/* Keep the destination visible next to each arrow, even in the compact
+   header. The whole enamel button, including the caption, is tappable. */
+.arcade .mn-mini{display:none}
+.arcade .mn-head>div,.arcade .wallet{min-width:0}
+.arcade .mn-head .cut{flex:none}
+@media(max-width:880px),(max-height:560px){
+ .arcade .mn-head .cut{flex-direction:column;gap:2px;min-width:44px;min-height:44px;padding:3px}
+ .arcade .mn-head .cut.mn-back{width:auto;padding-inline:7px}
+ .arcade .mn-head .cut span.mn-mini{display:block;font:650 12px/1 Source,sans-serif;letter-spacing:0}
+ .arcade .mn-head .cut .sigil{font-size:18px}
+ .arcade .mn-head nav{flex:none}
+ .arcade .mn-head .wallet .silver{max-width:8ch}
+ .arcade .mn-sheet .waiting{font-size:12px;padding-block:4px}
+ .arcade.tavern .gallery{scroll-snap-type:x proximity;scrollbar-color:#b9955d #142230}
+ .arcade.tavern .candidate{scroll-snap-align:center;min-width:54px}
+}
+@media(max-width:400px){
+ .arcade .mn-head .cut{min-width:40px}
+ .arcade .mn-head .cut.mn-back{padding-inline:5px}
+ .arcade .mn-head .cut span.mn-mini{font-size:11px}
+ .arcade .mn-head .wallet .silver{max-width:6ch}
+ .arcade .mn-head small{letter-spacing:.015em}
+ .arcade .mn-head .hour-standard{display:none}
+ .arcade .mn-head h1{white-space:normal}
+}
+@media(max-width:370px),(orientation:landscape) and (max-width:668px){
+ .arcade .inn-tabs{gap:4px;padding-inline:7px}
+ .arcade .mn-browse{gap:2px}
+ .arcade .mn-browse .mn-cycle{width:40px;height:40px}
+ .arcade .mn-browse b{font-size:13px}
+ .arcade .inn-tabs .cut{font-size:13px;padding-inline:.6em}
+ .arcade.workshop .mn-head h1{white-space:normal}
+}
+@media(max-width:445px){
+ .arcade.town .mn-crossing .quick{flex-direction:column;gap:1px;padding:0}
+ .arcade.town .mn-crossing .quick .mn-mini{display:block;font-size:11px}
+}
+@media(orientation:landscape) and (max-height:449px){
+ .arcade{min-height:0;--gap:5px}
+ .arcade .mn-head .cut{min-height:40px}
+ .arcade:is(.tavern,.jobs,.workshop):not(.large) .mn-main{
+  grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) min(100%,max(55%,318px))
+ }
+ .arcade.market .mn-sheet{grid-template-rows:minmax(0,1fr)}
+ .arcade.town .port:nth-child(-n+2){top:25%}
+ .arcade.town .port:nth-child(n+3){top:75%}
+}
+@media(orientation:landscape) and (max-height:449px) and (max-width:525px){
+ .arcade.town .company,.arcade.town .landing .primary .sigil{display:none}
+ .arcade.town .landing nav{width:100%;margin:0;justify-content:space-between}
+ .arcade.town .landing .cut{padding-inline:.5em}
+ .arcade:not(.large) figure[data-scene=ready] .view-tools{display:none}
+ .arcade:not(.large) figcaption{max-width:calc(100% - 12px);bottom:6px}
+ .arcade .mn-head .hour-standard{display:none}
+}
+/* On the shortest displays there is no useful room for a third scroll
+   area between the picker and its actions. Scroll the whole sheet instead. */
+@media(orientation:landscape) and (max-height:355px),(orientation:portrait) and (max-height:540px){
+ .arcade:is(.tavern,.jobs,.workshop) .mn-sheet{
+  overflow-y:auto;overscroll-behavior:contain;scroll-padding-bottom:72px;scrollbar-width:thin;scrollbar-color:#bc8b53 #14202a
+ }
+ .arcade:is(.tavern,.jobs,.workshop) .mn-sheet .roll{flex:1 0 auto;overflow:visible}
+ .arcade:is(.tavern,.jobs,.workshop) .mn-sheet footer{position:sticky;bottom:0;z-index:1}
 }

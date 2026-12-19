@@ -5,15 +5,16 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {readFileSync,statSync} from 'node:fs';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+import {lastLeaf} from '../../dist/lantern/epilogue-lines.mjs';
 import {preludes} from '../../dist/lantern/prelude-lines.mjs';
 import {chapters,ending,contracts} from '../../dist/lantern/story.mjs';
 
 const films=[...chapters,...contracts];
-const phases=c=>preludes[c.id]?['in','out','prelude']:['in','out'];
-const read=(c,phase)=>phase==='prelude'?preludes[c.id]:phase==='out'?ending[c.id]:c.opening;
+const phases=c=>preludes[c.id]?['in','out','prelude']:c.id==='daybreak'?['in','out','epilogue']:['in','out'];
+const read=(c,phase)=>phase==='epilogue'?lastLeaf:phase==='prelude'?preludes[c.id]:phase==='out'?ending[c.id]:c.opening;
 export const exchange=films.flatMap(c=>phases(c).map(phase=>{
  const key=c.id+'-'+phase,dialogue=read(c,phase);
- assert.match(key,/^[a-z][a-z0-9-]*-(?:in|out|prelude)$/);
+ assert.match(key,/^[a-z][a-z0-9-]*-(?:in|out|prelude|epilogue)$/);
  assert.ok(dialogue?.length,'Missing exchange for '+key);
  return {id:'lantern-'+key,lines:dialogue.map(([speaker,line],index)=>{
   assert.ok(speaker&&line,'Empty line in '+key);
@@ -40,7 +41,7 @@ const durations={
 ${rows.join(',\n')}
 };
 export function voiceClip(id,ending=false,index=0){
- const key=id+(ending==='prelude'?'-prelude':ending===true||ending==='out'||ending==='ending'?'-out':'-in');
+ const key=id+(ending==='epilogue'?'-epilogue':ending==='prelude'?'-prelude':ending===true||ending==='out'||ending==='ending'?'-out':'-in');
  const duration=durations[key]?.[index];
  if(!Number.isInteger(index)||!duration)return null;
  const url=new URL('./'+key+'-'+(index+1)+'.mp3',import.meta.url).href;

@@ -6,6 +6,7 @@ import {emblem} from '../shrine/treasure.mjs';
 import {acts,byId} from './story.mjs';
 import {inBattle} from './progress.mjs';
 import {offers,buy,sell,hire,party,purseFor} from './economy.mjs';
+import {companions,companion,travellers,fielded,changeTraveller,likeness} from './companions.mjs';
 import {seal,penny} from './village-gold.mjs';
 import {panorama} from './village-view.mjs';
 
@@ -24,13 +25,14 @@ export function village(act){
  const volume=acts.find(v=>v.act===Number(act))||acts[0];
  const t=actsOfTown[volume.act];
  const signs=[
-  ['Inn',t.inn,'Recruit crew'],['Shop',t.shop,'Buy &amp; sell'],['Requests',t.board,'Local request'],
-  ['Jeweller','The Jeweller','Fit gems'],['Reliquary','The Reliquary','Equip summons']
+  ['Inn',t.inn,'Party &amp; camp'],['Shop',t.shop,'Buy &amp; sell'],['Requests',t.board,'Local request'],
+  ['Jeweller','The Jeweller','Fit gems'],['Reliquary','The Reliquary','Equip relics']
  ];
  return {...t,volume,sites:signs.map(([short,title,task],i)=>({id:siteIds[i],short,title,task,x:t.points[i][0],y:t.points[i][1],door:t.doors[i]}))};
 }
 const coin=n=>'<span class="vh-silver" aria-label="'+n+' silver" title="'+n+' silver">'+penny+n+' <small>silver</small></span>';
 const face=id=>'<span class="vh-face" aria-hidden="true" data-face="'+id+'"></span>';
+const portrait=id=>'<img class="vh-portrait" src="'+likeness(id)+'" alt="">';
 const button=(op,key,label,content=label,classes='',disabled=false)=>'<button type="button" class="'+classes+'" data-op="'+op+'" data-key="'+key+
  '" aria-label="'+label+'" title="'+label+'"'+(disabled?' disabled':'')+'>'+content+'</button>';
 const place=(s,spot)=>'<button type="button" data-site="'+s.id+'" title="'+s.title+' · '+s.task+'" aria-label="'+s.title+' · '+s.task+'"'+
@@ -39,13 +41,14 @@ const place=(s,spot)=>'<button type="button" data-site="'+s.id+'" title="'+s.tit
 const link=(key,label,symbol)=>button('route',key,label,icon(symbol)+'<span>'+label+'</span>','vh-cut');
 const camera=(key,label,mark=key)=>'<button type="button" data-lens="'+key+'" title="'+label+'" aria-label="'+label+'">'+icon(mark)+'</button>';
 
-function facade(t){
+function facade(t,from){
+ const back=from==='chapters'?'Chapters':from==='title'?'Title':from==='battle'?'Battle':from==='ending'?'Ending':'Map';
  const src=new URL('./art/'+t.painting+'.webp',import.meta.url).href;
  return '<div class="vh-view" aria-label="'+t.place+'" role="group" tabindex="0" aria-describedby="vh-gestures">'+
   '<div class="vh-paint"><img src="'+src+'" alt="" draggable="false" fetchpriority="high">'+
   t.sites.map(s=>place(s,true)).join('')+'</div></div><span class="vh-rim" aria-hidden="true"></span>'+
   '<p class="sr" id="vh-gestures">Drag to pan. Pinch or scroll to zoom. Use left and right arrows to move, plus or minus to zoom and Home to reset.</p>'+
-  '<header class="vh-head">'+button('back','','Back to Act '+t.volume.numeral+' map',icon('left')+'<span>Map</span>','vh-cut vh-back')+
+  '<header class="vh-head">'+button('back','',back==='Map'?'Back to Act '+t.volume.numeral+' map':back==='Ending'?'Play ending':'Back to '+back,icon('left')+'<span>'+back+'</span>','vh-cut vh-back')+
   '<div class="vh-title"><small>Act '+t.volume.numeral+'<span> · '+t.volume.name+'</span></small><h1>'+t.name+'</h1></div>'+
   '<nav aria-label="Campaign"><span class="vh-purse"></span>'+link('jobs','Jobs','jobs')+link('save','Save','equip')+link('diary','Diary','quill')+'</nav></header>'+
   '<footer class="vh-foot"><span class="vh-company"></span>'+
@@ -56,7 +59,7 @@ function facade(t){
   '<p class="vh-status" role="status"></p></dialog>';
 }
 
-function company(stock,selection){
+function camp(stock,selection){
  const first=stock.crew.find(c=>c.id===selection)||stock.crew[0];
  const spots=stock.party.length;
  const line=stock.crew.map(c=>'<button type="button" data-op="select" data-key="'+c.id+'" aria-pressed="'+(c===first)+'">'+
@@ -68,6 +71,7 @@ function company(stock,selection){
   !first.hired?button('hire',first.id,hireLabel,'Hire · '+first.price+' silver','vh-main',first.price>stock.silver):
   spots<2?button('deploy',first.id,'Assign '+first.name,'Assign to camp','vh-main'):'<strong>Choose someone to relieve</strong>'+replace;
  return '<div class="vh-strength"><span>Camp specialists</span><strong>'+spots+' / 2 on duty</strong></div>'+
+  '<p class="vh-advice">Specialists help from camp. Both companion places stay available.</p>'+
   '<nav class="vh-candidates" aria-label="Camp specialists">'+line+'</nav>'+
   '<div class="vh-profile">'+face(first.id)+'<div><small>'+first.role+' · '+actsOfTown[first.act].name+'</small>'+
   '<h3>'+first.name+'</h3><p>'+first.bio+'</p><p class="vh-effect">'+first.description+'</p></div></div>'+
@@ -75,12 +79,49 @@ function company(stock,selection){
   (!first.hired&&first.price>stock.silver?'<p class="vh-suspended">You need '+(first.price-stock.silver)+' more silver. Win a battle or complete a local request.</p>':'');
 }
 
+// Show the two durable equipment places even when Mara sets out on her
+// own. The same order is used by the Jeweller and the Reliquary.
+export function fieldParty(profile,selection){
+ const current=fielded(profile),known=travellers(profile);
+ const first=companion(selection)||companion(current[0]||known[0])||companions[0];
+ const {recruit:key,name,fullName,cost}=first;
+ const hired=known.includes(key),active=current.includes(key);
+ const seats=[0,1].map(i=>{
+  const member=companion(current[i]);
+  return '<span><b>'+(i+1)+'</b> '+(member?.name||'Open')+'</span>';
+ }).join('');
+ const switcher=current.length===2?button('switch','','Switch companion places','Switch places'):'';
+ const line=companions.map(ally=>{
+  const seat=current.indexOf(ally.recruit);
+  const state=seat>=0?'Place '+(seat+1):known.includes(ally.recruit)?'Reserve':ally.cost+' silver';
+  return '<button type="button" data-op="inspect" data-key="'+ally.recruit+'" aria-label="'+ally.fullName+' · '+state+
+   '" aria-pressed="'+(first===ally)+'"'+(seat>=0?' class="vh-active"':'')+'>'+portrait(ally.id)+
+   '<span>'+ally.name+'<small>'+state+'</small></span></button>';
+ }).join('');
+ const choice=!hired?button('recruit',key,'Hire '+fullName+' for '+cost+' silver','Hire · '+cost+' silver','vh-main',profile.silver<cost):
+  active?button('reserve',key,'Move '+fullName+' to reserve','Move to reserve'):
+  current.length<2?button('field',key,'Deploy '+fullName,'Deploy '+name,'vh-main'):
+  current.map(id=>button('replace',id,'Replace '+companion(id).name+' with '+name,'Replace '+companion(id).name)).join('');
+ const arts=first.arts.map(o=>'<p><b>'+o.label+'</b> · '+o.cost+' AP · '+o.focus+' Focus<br>'+o.description+'</p>').join('');
+ return '<div class="vh-strength"><span>Fight beside Mara</span><strong>'+current.length+' / 2 companions</strong></div>'+
+  '<div class="vh-seats">'+seats+switcher+'</div>'+
+  '<nav class="vh-candidates vh-travellers" aria-label="Travelling companions">'+line+'</nav>'+
+  '<article class="vh-member"><div class="vh-profile">'+portrait(key)+'<div><small>'+first.role+'</small>'+
+  '<h3>'+fullName+'</h3><p class="vh-stats">'+first.hp+' HP · Move '+first.move+' · Range '+first.range+' · Power '+first.power+'</p>'+
+  '<p class="vh-effect">'+first.description+'</p></div></div>'+
+  '<div class="vh-hire">'+choice+'</div>'+
+  (!hired&&cost>profile.silver?'<p class="vh-suspended">You need '+(cost-profile.silver)+' more silver. Win a battle or complete a local request.</p>':'')+
+  '<p class="vh-advice">Gems and relics stay with each numbered place.</p>'+
+  '<details><summary>'+first.arts.map(o=>o.label).join(' · ')+'</summary>'+arts+'<p>'+first.bio+'</p></details></article>';
+}
+
 export function mountVillage(root,ctx){
  const act=Number(ctx.act||byId(ctx.id)?.act),t=village(act),held=id=>ctx.book?inBattle(ctx.book.current?.battles?.[id]):id===ctx.id&&ctx.suspended;
  let profile=ctx.profile,stock,selected,section,review,returnFocus,counter,counterState;
+ let group='party',inspected=fielded(profile)[0]||travellers(profile)[0];
  const frame=document.createElement('div');
  frame.className='vh-town';frame.dataset.act=String(act);frame.dataset.edition=String(ctx.edition);
- frame.innerHTML=facade(t);root.replaceChildren(frame);
+ frame.innerHTML=facade(t,ctx.returnTo);root.replaceChildren(frame);
  const $=q=>frame.querySelector(q),dialog=$('dialog'),leaf=$('.vh-leaf'),status=$('.vh-status');
  const pan=panorama(frame,t.sites,t.sites[2].x,visit);
  document.title=t.name+' · The Fallow Crown';
@@ -89,16 +130,17 @@ export function mountVillage(root,ctx){
  function refresh(){
   stock=offers(profile,act);
   $('.vh-purse').innerHTML=coin(stock.silver);
-  const portraits=['mara.webp','ally-archer.jpg','ally-mage.jpg'].map(name=>'<img src="/shrine/art/'+name+'" alt="">').join('');
-  $('.vh-company').innerHTML=button('open','inn','Visit the inn · '+stock.party.length+' of 2 camp specialists',
-   '<span class="vh-heroes">'+portraits+'</span><span>Company<small>Camp · '+stock.party.length+' / 2</small></span>','vh-cut');
-  const chapter=byId(ctx.id),label=held(ctx.id)?'Resume':profile.cleared.includes(ctx.id)?'Replay':'To battle';
+  const allies=fielded(profile),portraits=['mara',...allies].map(portrait).join('');
+  $('.vh-company').innerHTML=button('open','party','Manage party · '+allies.length+' companions · '+stock.party.length+' camp specialists',
+   '<span class="vh-heroes">'+portraits+'</span><span>Party<small>Camp · '+stock.party.length+' / 2</small></span>','vh-cut');
+  const chapter=byId(ctx.id),label=ctx.book?.current?.ending===ctx.id?'Play ending':
+   held(ctx.id)?'Resume':profile.cleared.includes(ctx.id)?'Replay':'To battle';
   $('.vh-journey').innerHTML=button('start',ctx.id,label+' · '+chapter.title,
    icon('play')+'<span>'+label+'<small>'+chapter.title+'</small></span>','vh-cut vh-main');
  }
  function requests(){
   const id=t.request,c=byId(id),done=profile.cleared.includes(id),resume=held(id);
-  const label=resume?'Resume request':done?'Replay request':'Take request';
+  const label=ctx.book?.current?.ending===id?'Finish request':resume?'Resume request':done?'Replay request':'Take request';
   return '<article class="vh-request"><div><small>'+t.patron+'</small><h3>'+c.title+'</h3><blockquote>“'+t.plea+'”</blockquote></div>'+
    '<div class="vh-writ"><small>Optional · 6 rounds'+(done?' · Completed':'')+'</small><strong>'+c.goal+'</strong><p>'+c.tip+'</p></div>'+
    '<p class="vh-reward">Victory reward '+coin(purseFor(id,done))+'</p>'+button('start',id,label,icon('play')+label,'vh-main')+'</article>';
@@ -117,14 +159,20 @@ export function mountVillage(root,ctx){
  }
  function show(text='',focus=''){
   counter?.destroy();counter=null;
-  const shopping=section==='shop'&&!review;
+  const shopping=section==='shop'&&!review,inn=section==='inn'&&!review;
   dialog.classList.toggle('vh-exchange',shopping);
+  dialog.classList.toggle('vh-inn',inn);
+  dialog.classList.toggle('vh-field',inn&&group==='party');
   const site=t.sites.find(s=>s.id===section);
   const head=dialog.querySelector('header');
-  head.innerHTML=seal(site.id)+'<div><small>'+site.task+'</small><h2 id="vh-desk-title">'+site.title+'</h2></div>'+
-   (section==='requests'||shopping?'':coin(stock.silver))+button('close','','Back to '+t.name,icon('close'));
+  const tabs=inn?'<nav class="vh-groups" aria-label="Inn">'+[['party','Party',fielded(profile).length],['camp','Camp',stock.party.length]]
+   .map(([id,title,count])=>'<button type="button" data-op="group" data-key="'+id+'" aria-pressed="'+(group===id)+'">'+title+' · '+count+'/2</button>').join('')+'</nav>':'';
+  head.innerHTML=button(review?'cancel':'close','',review?'Back to '+site.title:'Back to '+t.name,icon('left')+'<span>Back</span>','vh-return')+
+   seal(site.id)+'<div><small>'+site.task+'</small><h2 id="vh-desk-title">'+site.title+'</h2></div>'+
+   (section==='requests'||shopping?'':coin(stock.silver))+tabs;
   const note=section!=='requests'&&ctx.suspended?'<p class="vh-suspended">Changes apply to new battles. Your current formation stays in play.</p>':'';
-  leaf.innerHTML=review?confirmation():note+(section==='inn'?company(stock,selected):shopping?'<div class="vh-counter"></div>':requests());
+  leaf.innerHTML=review?confirmation():note+(inn?(group==='party'?fieldParty(profile,inspected):camp(stock,selected)):
+   shopping?'<div class="vh-counter"></div>':requests());
   if(shopping)counter=mountExchange($('.vh-counter'),{
    ...counterState,
    read:()=>({...stock,goods:stock.goods.map(g=>g.local?g:{...g,buyReason:'Buy this item in '+actsOfTown[g.act].name+'.'})}),
@@ -139,19 +187,23 @@ export function mountVillage(root,ctx){
  }
  function visit(id){
   if(id==='gems'||id==='relics'){ctx.go(id,ctx.id);return}
+  if(id==='party'||id==='camp'){group=id;id='inn'}
+  if(!['inn','shop','requests'].includes(id))return;
   section=id;review=null;returnFocus='';counterState={};
   if(!selected)selected=stock.crew.find(c=>c.local)?.id||stock.crew[0]?.id;
+  ctx.setPanel?.(section==='inn'?group:section);
   show();leaf.scrollTop=0;
  }
  function confirmation(){
   const {op,key,tx,quantity=1}=review;
-  const hire=op==='hire',sell=op==='sell',entry=hire?crew(key):stock.goods.find(g=>g.id===key);
-  const label=hire?'Hire':sell?'Sell':'Buy';
+  const ally=op==='recruit',person=op==='hire'||ally,entry=ally?companion(key):person?crew(key):stock.goods.find(g=>g.id===key);
+  const label=person?'Hire':op==='sell'?'Sell':'Buy';
   const delta=tx.next.silver-stock.silver;
-  const line=hire?(tx.next.party.includes(key)?'Joins your camp on duty.':'Your camp is full. Assign this specialist at the inn.'):
+  const line=ally?(tx.next.fielded.includes(key)?'Joins Mara in battle.':'Joins the reserve. Choose who to replace at the inn.'):
+   person?(tx.next.party.includes(key)?'Joins your camp on duty.':'Your camp is full. Assign this specialist at the inn.'):
    'Owned '+entry.owned+' → '+tx.next.goods[key];
-  return '<section class="vh-confirm">'+(hire?face(key):'<span class="vh-piece">'+emblem(key)+'</span>')+
-   '<h3>'+label+' '+(quantity>1?quantity+' × ':'')+entry.name+'?</h3>'+
+  return '<section class="vh-confirm">'+(ally?portrait(key):person?face(key):'<span class="vh-piece">'+emblem(key)+'</span>')+
+   '<h3>'+label+' '+(quantity>1?quantity+' × ':'')+(entry.fullName||entry.name)+'?</h3>'+
    '<p>'+entry.description+'</p><strong>'+line+'</strong><p>Silver '+stock.silver+' → '+(stock.silver+delta)+'</p>'+
    '<div>'+button('cancel','','Cancel')+button('commit','',label+' now',label+' · '+Math.abs(delta)+' silver','vh-main')+'</div></section>';
  }
@@ -175,21 +227,37 @@ export function mountVillage(root,ctx){
   if(op==='open')return visit(key);
   if(op==='close')return dialog.close();
   if(op==='cancel')return returnPanel();
+  if(op==='group'){
+   visit(key);
+   dialog.querySelector(selector(op,key))?.focus({preventScroll:true});return;
+  }
+  if(op==='inspect'){
+   inspected=key;return show('',selector(op,key));
+  }
   if(op==='select'){
    selected=key;return show('',selector(op,key));
   }
-  if(op==='hire'){
-   const tx=hire(profile,key,act);
+  if(op==='hire'||op==='recruit'){
+   const tx=op==='hire'?hire(profile,key,act):changeTraveller(profile,'hire',key);
    if(!tx.ok){status.textContent=tx.reason;return}
    review={op,key,tx};returnFocus=selector(op,key);
    show('','[data-op=cancel]');leaf.scrollTop=0;return;
   }
   if(op==='commit'&&review){
-   const {op,key,tx}=review,person=op==='hire';
-   const name=person?crew(key).name:stock.goods.find(g=>g.id===key).name;
-   const verb=person?'Hired':op==='buy'?'Bought':'Sold';
+   const {op,key,tx}=review,ally=op==='recruit',person=op==='hire';
+   const name=ally?companion(key).fullName:person?crew(key).name:stock.goods.find(g=>g.id===key).name;
+   const verb=person||ally?'Hired':op==='buy'?'Bought':'Sold';
    const message=verb+' '+(review.quantity>1?review.quantity+' × ':'')+name+'.';
-   commit(tx,message,person?selector('select',key):'[data-x-item="'+key+'"]');return;
+   commit(tx,message,ally?selector('inspect',key):person?selector('select',key):'[data-x-item="'+key+'"]');return;
+  }
+  if(['switch','replace','field','reserve'].includes(op)){
+   const action={switch:'switch',replace:'swap',field:'deploy',reserve:'bench'}[op];
+   const target=op==='replace'||op==='switch'?inspected:key;
+   const tx=changeTraveller(profile,action,target,key);
+   const name=companion(target)?.name;
+   const line=op==='switch'?'Companions switched places.':op==='reserve'?name+' moved to reserve.':
+    op==='replace'?name+' replaces '+companion(key).name+'.':name+' joined the party.';
+   return commit(tx,line,op==='switch'?'[data-op=switch]':selector('inspect',target));
   }
   if(['deploy','bench','swap'].includes(op)){
    const target=op==='swap'?selected:key;
@@ -210,6 +278,8 @@ export function mountVillage(root,ctx){
  dialog.addEventListener('cancel',event=>{
   if(review){event.preventDefault();returnPanel()}
  },{signal:events.signal});
+ dialog.addEventListener('close',()=>{if(!dialog.open)ctx.setPanel?.('')},{signal:events.signal});
  refresh();
+ if(['party','camp','shop','requests'].includes(ctx.panel))visit(ctx.panel);
  return ()=>{events.abort();counter?.destroy();pan.destroy();if(dialog.open)dialog.close()};
 }

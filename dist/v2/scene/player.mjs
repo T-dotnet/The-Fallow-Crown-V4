@@ -67,26 +67,33 @@ function illustrate({chapter,id,lines,out,diary,preview},leave){
  if(preferences.sound)play();
 }
 
-async function show(){
+function show(){
  if(!route){location.replace('/v2/acts/');return}
  const {id,diary,preview,film,chapter,destination}=route;
  document.title=(film?.title||chapter.title)+' · The Fallow Crown';
  const back=document.querySelector('#cover a');
- back.href=destination;
+ back.href=diary?destination:'/v2/acts/#'+id;
+ back.textContent=diary?'Back to diary':'Back to chapters';
  if(!diary&&!preview)discover(id);
  const finish=!route.out&&id==='glassfen'&&!diary&&!preview?enterGlassfen():null;
  const leave=()=>location.replace(finish?.()===false?'/v2/menu/':destination);
- if(finish)back.onclick=event=>{event.preventDefault();leave()};
- if(film){
-  try{
-   // The standard replay mode loops on the last Next press. This route
-   // instead returns to its caller on both completion and Skip.
-   const endLabel=preview?'Back to chapters':diary?'Back to diary':undefined;
-   const result=await playFilm(film.id,{prefs:preferences,onSound:remember,endLabel});
-   if(result==='aborted')return;
-   if(result!=='unavailable')return leave();
-  }catch(error){console.warn('Opening the illustrated conversation.',error)}
+ async function present(){
+  if(film){
+   try{
+    const endLabel=preview||diary?back.textContent:undefined;
+    const result=await playFilm(film.id,{prefs:preferences,onSound:remember,endLabel});
+    if(result==='aborted')return;
+    if(result!=='unavailable')return leave();
+   }catch(error){console.warn('Opening the illustrated conversation.',error)}
+  }
+  illustrate(route,leave);
  }
- illustrate(route,leave);
+ // pagehide disposes the film and its 3D context. Forward can restore
+ // this document without running the module again. Reopen the film with
+ // the original checkpoint so a newly loaded game remains untouched.
+ addEventListener('pageshow',event=>{
+  if(event.persisted&&!document.querySelector('dialog[open]'))present();
+ });
+ present();
 }
 show();

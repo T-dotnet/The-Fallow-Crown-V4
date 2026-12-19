@@ -1,10 +1,11 @@
 // Load ../shrine/ledger.css, then ../v2/map/map.css (edition 2 only),
 // ../varda/atlas.css and ./atlas.css. Pass <main id="folio"> as root.
 // This page shares the original map's camera, glints, cloud bank and controls.
-import {paintedAtlas} from '../shrine/painted-atlas.mjs';
+import {paintedAtlas,mapControls,mapKey} from '../shrine/painted-atlas.mjs';
 import {icon} from '../shrine/icons.mjs';
 import {viewSettings} from '../v2/preferences.mjs';
 import {acts,chapters} from './story.mjs';
+import {bySeat} from './companions.mjs';
 import {inventory} from './gems-core.mjs';
 import {paintingFor,illuminate} from './atlas-paint.mjs';
 
@@ -18,7 +19,7 @@ const control=(action,label,sign,extra='')=>'<button type="button" class="seal" 
 
 // Practice, bookmarks and battles in progress may be beyond the current
 // frontier. Keep those seals without upgrading any intervening battles.
-export function route({act,chapter,profile={},edition,from,back,heldIds=[]}){
+export function route({act,chapter,profile={},edition,from,back,ending,heldIds=[]}){
  const volume=acts.find(entry=>entry.act===Number(act))||acts[0];
  const list=chapters.filter(c=>c.act===volume.act);
  const wins=Array.isArray(profile.cleared)?profile.cleared:[];
@@ -32,14 +33,15 @@ export function route({act,chapter,profile={},edition,from,back,heldIds=[]}){
  const isolated=available.filter(c=>c.number>frontier.number).map(c=>c.id);
  const prior=list[current.number-2]?.id;
  const departed=current===frontier&&prior&&from===prior&&wins.includes(prior)&&!wins.includes(current.id)?prior:'';
- return {list,current,frontier,available,isolated,volume,wins,pending,held,departed,back,
+ const party=['mara','ivo','sela'].map(seat=>bySeat(profile,seat)).filter(Boolean);
+ return {list,current,frontier,available,isolated,volume,wins,pending,held,departed,back,ending,party,
   gems:inventory(wins).length,classic:String(edition)==='1'};
 }
 
 function head({list,volume,wins,classic,gems,back}){
  const victories=list.filter(c=>wins.includes(c.id)).length;
  return '<header class="world-head"><div class="side">'+
-  link('back','','left','seal back',back==='battle'?'Return to battle':'Chapter select')+
+  link('back','','left','seal back',back==='ending'?'Play ending':back==='battle'?'Return to battle':back==='title'?'Title screen':'Chapter select')+
   '<div class="heading"><span class="sup">Act '+volume.numeral+' · '+victories+' of '+list.length+
   ' victories</span><h2>'+volume.name+'</h2></div></div><nav aria-label="Campaign">'+
   '<button type="button" data-page-link="gems" class="currency" aria-label="'+gems+' gems · Fit gems" title="'+fit+'">'+
@@ -50,14 +52,14 @@ function head({list,volume,wins,classic,gems,back}){
   control('menu','Campaign menu','options','aria-haspopup="dialog" aria-controls="vm-menu"')+'</nav></header>';
 }
 
-function company({classic,volume,wins}){
- const party=['mara.webp','ally-archer.jpg','ally-mage.jpg'].map(file=>'<img src="/shrine/art/'+file+'" alt="">').join('');
+function company({classic,volume,wins,party}){
+ const portraits=party.map(hero=>'<img src="'+hero.portrait+'" alt="'+hero.name+'">').join('');
  const select=classic?link('chapters','Chapter select','lantern','cut volume-change chapter-access'):'';
  const next=volume.act===4&&wins.includes('firebird');
  const shortcut=next?link('nextAct','Act V','right','cut volume-change','Act V map'):
   link('previousAct',volume.act===4?'Act III':'Act IV','left','cut volume-change',volume.act===4?'Act III map':'Act IV map');
  return '<div class="map-links"><button type="button" class="travellers" data-page-link="gems" aria-label="Fit the company’s gems" title="'+
-  fit+'">'+party+'</button>'+select+shortcut+'</div>';
+  fit+'">'+portraits+'</button>'+select+shortcut+'</div>';
 }
 
 function locations({available,held,wins,volume},c,reveal){
@@ -73,13 +75,13 @@ function locations({available,held,wins,volume},c,reveal){
  return '<section class="atlas" aria-label="Act '+volume.numeral+' locations">'+pins+
   '<button type="button" class="site quay" data-act="site" data-anchor="town" data-val="town" data-page-link="village" aria-label="'+
   town(volume)+' · Village"><i>'+icon('home')+'</i><span>'+town(volume)+'</span></button></section>'+
-  '<div class="map-zoom" role="group" aria-label="Map view">'+control('north','Map overview','reset')+
-  control('focus','Center on '+c.title,'targets')+'</div>';
+  mapControls(c.title);
 }
 
-function foot({available,held,wins,classic,volume},c){
+function foot({available,held,wins,classic,volume,ending},c){
  const busy=held.has(c.id),won=wins.includes(c.id);
- const action=link('battle',busy?'Resume':won?'Replay':'Enter battle',busy?'play':won&&!classic?'replay':'strike',
+ const action=ending===c.id?link('battle','Play ending','video','primary cut'):
+  link('battle',busy?'Resume':won?'Replay':'Enter battle',busy?'play':won&&!classic?'replay':'strike',
   'primary cut',busy?'Resume battle':won?'Replay battle':'Enter battle');
  const step=available.length>1?'<div class="turn-page">'+control('prev-site','Previous location','left')+
   control('cycle','Next location','right')+'</div>':'';
@@ -120,8 +122,8 @@ export async function mountAtlas(root,ctx){
  let c=current,departed=road.departed,reveal=departed?c.id:'';
  const space=id=>id==='town'?town(volume):list.find(entry=>entry.id===id)?.title;
  const painting=paintedAtlas(root,()=>({
-  selected:c.id,chapters:list,cleared:wins,reveal,departed,space,roman,prefs,capture
- }),{src:plate.src,first:list[0].id,create:world=>illuminate(world,plate)});
+  selected:c.id,preferred:road.pending,chapters:list,cleared:wins,reveal,departed,space,roman,prefs,capture
+ }),{src:plate.src,first:list[0].id,bounds:plate.bounds,create:world=>illuminate(world,plate)});
  const $=q=>root.querySelector(q);
  function render(){
   root.innerHTML=markup(road,c,!capture&&!prefs.reduce?reveal:'');
@@ -144,7 +146,9 @@ export async function mountAtlas(root,ctx){
  const back=()=>ctx.go('back',road.back==='battle'&&road.pending?road.pending:c.id);
  render();
  painting.edition(volume.act);
- await Promise.all([document.fonts.ready,painting.ready]);
+ // The map uses design coordinates, so selecting a chapter, opening the
+ // village and going back need not wait for a large image to decode.
+ if(capture)await Promise.all([document.fonts.ready,painting.ready]);
  painting.magnify(0);
  if(departed)painting.focus(departed,true);
  painting.focus(c.id,!departed);
@@ -172,16 +176,8 @@ export async function mountAtlas(root,ctx){
  },{signal});
  window.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented)return;
-  const key=e.key;
-  if(key==='Escape')back();
-  else if(key==='Home')painting.focus();
-  else if(key==='End')painting.focus(c.id);
-  else if(key==='+'||key==='=')painting.magnify(1.28);
-  else if(key==='-'||key==='_')painting.magnify(1/1.28);
-  else if(key==='ArrowRight'||key==='ArrowDown')cycle(1);
-  else if(key==='ArrowLeft'||key==='ArrowUp')cycle(-1);
-  else return;
-  e.preventDefault();
+  if(e.key==='Escape'){e.preventDefault();back()}
+  else mapKey(e,painting,c.id,cycle);
  },{signal});
  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{
   body.classList.toggle('still',prefs.reduce||capture);

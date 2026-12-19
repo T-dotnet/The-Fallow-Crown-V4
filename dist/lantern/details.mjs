@@ -23,6 +23,11 @@ const rank=(s,u)=>{
  if(u.egg)return 'Hatches in '+u.hatch+(u.hatch===1?' round':' rounds');
  if(s.result)return 'Battle over';
  const turn=s.timeline.indexOf(u.id);
+ if(s.turnOrder==='party'){
+  if(turn===-1)return 'Turn finished';
+  if(u.side==='enemy')return 'Enemy phase';
+  return u.id===s.active?'In command':'Ready this round';
+ }
  return turn===-1?'Turn finished':turn===0?'Acting now':turn===1?'Next to act':'Turn '+(turn+1);
 };
 function condition(s,u,board,rules){
@@ -106,13 +111,15 @@ export function details(s,id,board,rules){
  const u=unit(s,id);
  if(!u)return '<p>No fighter here.</p>';
  const hero=u.side==='hero',type=u.affinity;
- const intro='<header class="portrait-row">'+portrait(u)+'<div><small>'+esc(parts(hero?'Company':names[type],rank(s,u)))+
+ const intro='<header class="portrait-row">'+portrait(u)+'<div><small>'+esc(parts(hero?u.role||'Company':names[type],rank(s,u)))+
   '</small><h2>'+esc(u.name)+'</h2><b>'+glyph('health')+u.hp+' / '+u.max+' HP</b>'+life(u)+'</div></header>';
  const stats='<dl class="ld-stats">'+(hero?stat('AP',u.ap+' / '+u.maxAP)+stat('Focus',u.focus+' / '+u.maxFocus):'')+
   stat('Power',u.power)+stat('Range',u.range)+stat('Move',u.move)+'</dl>';
  const defence=hero?'':'<div class="ld-defence">'+chip(type,'Resists '+names[type]+' ×0.5')+
   chip(opposite[type],'Weak to '+names[opposite[type]]+' ×1.5')+'</div>';
  const info=hero?(u.hp&&!s.result?inbound(s,u):''):plan(s,u);
- return '<article class="ld-sheet">'+intro+stats+condition(s,u,board,rules)+defence+info+note(u.tactic)+
+ const active=unit(s,s.active);
+ const turn=!s.result&&active&&u!==active?note(active.name+' remains in command · '+active.ap+' AP'):'';
+ return '<article class="ld-sheet">'+intro+stats+turn+condition(s,u,board,rules)+defence+info+note(u.tactic)+
   (hero?calling(u)+equipment(u)+companySupport(s)+skills(s,u,rules):'')+'</article>';
 }

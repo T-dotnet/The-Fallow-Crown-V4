@@ -32,14 +32,14 @@ function recorded(plan,lines,phase){
  assert.equal(plan.duration,time);
 }
 for(const id of ['quarry','rampart']){
- test(id+' opens with its own voiced act introduction before the original exchange',()=>{
+ test(id+' opens with its own voiced act introduction before the chapter exchange',()=>{
   const plan=preludePlan(id),chapter=byId(id);
   assert.equal(plan.filmId,id+'-prelude');
   assert.equal(plan.chapter.subtitle,acts.find(c=>c.act===chapter.act).name);
   assert.ok(plan.duration>=32&&plan.duration<=45);
   recorded(plan,preludes[id],'prelude');
   recorded(scenePlan(id),chapter.opening,'in');
-  assert.equal(chapter.opening.length,2);
+  assert.equal(chapter.opening.length,id==='quarry'?5:7);
  });
  test(id+' cuts are seekable and hold still within a shot under reduced motion',()=>{
   const plan=preludePlan(id),b=survey(id);

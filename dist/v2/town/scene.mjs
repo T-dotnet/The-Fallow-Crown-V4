@@ -6,7 +6,8 @@ const prefs=viewSettings();
 const canvas=document.querySelector('#realm'),body=document.body;
 const painting=document.querySelector('#quay img');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const paintedOnly=new URLSearchParams(location.search).get('view')==='paint';
+const params=new URLSearchParams(location.search);
+const paintedOnly=params.get('view')==='paint',capture=params.has('capture');
 let engine,world,failed=false,sequence=0,active='',currentNorth;
 
 function available(){
@@ -39,7 +40,6 @@ const positionSigns=new MutationObserver(()=>{
 });
 export async function showVillage(screen,north){
  const turn=++sequence;
- body.dataset.ready='false';
  positionSigns.disconnect();
  if(currentNorth!==north){
   currentNorth=north;
@@ -48,6 +48,13 @@ export async function showVillage(screen,north){
   painting.decoding='async';
   painting.src=campaignArt(body.dataset.village);
   body.style.setProperty('--plate','url("'+painting.src+'")');
+ }
+ // The illustrated village already has working doors and controls. Give
+ // it a frame before asking for a GPU context or importing the relief.
+ body.dataset.ready=capture?'false':'true';
+ if(!capture&&!engine&&!failed&&!paintedOnly&&screen!=='contracts'&&globalThis.requestAnimationFrame){
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  if(turn!==sequence)return;
  }
  try{
   if(screen==='contracts'||!available()){
@@ -66,11 +73,10 @@ export async function showVillage(screen,north){
     const ready=await world.screen(screen,north);
     if(!ready||turn!==sequence||failed)return;
     active=screen;body.dataset.view='relief';zoomed=false;
-   }else world.update();
+   }
+   world.update();
   }
-  await document.fonts.ready;
-  if(turn!==sequence||failed)return;
-  body.dataset.ready='true';
+  if(capture&&turn===sequence)body.dataset.ready='true';
  }catch(err){
   if(turn!==sequence)return;
   console.warn('Using the village painting.',err);

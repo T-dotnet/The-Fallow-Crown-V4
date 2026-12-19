@@ -20,8 +20,8 @@
 .map-links .volume-change.varda:before{background:linear-gradient(108deg,#882917,#4c1820)}
 .illuminated .site.resumable:before{background:linear-gradient(125deg,#106061,#0a282e)}
 .illuminated .site.resumable.picked:before{background:linear-gradient(125deg,#a93b25,#631719)}
-.indices.illuminated .site.cleared:not(.picked):before{background:#0e3a35}
-.indices.illuminated .site:focus-visible{outline:3px solid white;outline-offset:3px}
+.illuminated .site.index.cleared:not(.picked):before{background:#0e3a35}
+.illuminated .site.index:focus-visible{outline:3px solid white;outline-offset:3px}
 #painted:active{cursor:grabbing}
 @media(prefers-reduced-motion:no-preference){
  .crossing{animation:crossing .84s ease-out both}

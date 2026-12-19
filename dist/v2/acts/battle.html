@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="../shrine/arrival.css">
 <link rel="preload" href="../shrine/vendor/cinzel.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../shrine/vendor/source.woff2" as="font" type="font/woff2" crossorigin>
+<noscript><link rel="stylesheet" href="/shrine/noscript.css"></noscript>
 </head>
 <body>
 <main id="play" aria-label="The two acts">
@@ -35,9 +36,14 @@
   <div id="progress" role="progressbar" aria-label="Opening the battlefield"><div></div></div>
   <p id="loading" role="status">Preparing the battlefield…</p>
   <nav id="rescue" aria-label="Loading options" hidden><button type="button">Try again</button><a href="../visit/">Gallery</a></nav>
-  <noscript>To play, enable JavaScript in your browser.</noscript>
  </div>
 </div>
+<noscript><div id="no-script">
+ <strong>The Fallow Crown</strong>
+ <p>Enable JavaScript and reload this page to play. You can also watch gameplay without JavaScript.</p>
+ <a href="/visit/">Visit the gallery</a>
+</div></noscript>
+<script defer src="/shrine/passage.js" data-passage="battle"></script>
 <script type="module">
  import {boot} from './acts/arrival.mjs';
  boot(document.getElementById('load'),new URLSearchParams(location.search).get('battle'),()=>import('./main.mjs'));

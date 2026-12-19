@@ -2,7 +2,8 @@ import {echoes,previous} from './honours.mjs';
 import {standing,unit,squad,arms,birdParts,final} from './roster.mjs';
 import {limits,byId} from './story.mjs';
 import * as errand from './village-tactics.mjs';
-import {orders,fireproof} from './callings.mjs';
+import {orders,fireproof,network} from './callings.mjs';
+import {companion} from './companions.mjs';
 
 export function ways(b){
  const id=b.id,dist=b.dist,bird=id==='firebird',late=final(id);
@@ -96,10 +97,26 @@ export function ways(b){
   put('strike',a.technique,2,living.filter(u=>range(a,from,u.at)).map(u=>u.at),'No enemy in reach');
   if(a.loadout)orders(b,s,a,living,friends,blocks,put);
   else if(a.id==='mara')put('ember','Ember',2,marked(4),'No foe within 4',1,'art');
-  if(a.id==='ivo')put('pin','Pin',2,marked(7),'No foe within 7',1,'art');
-  if(a.id==='sela'){
-   put('frost','Frost',2,[...new Set([...marked(5),...Object.keys(s.fire).filter(q=>dist(from,q)<=5)])],'No foe or fire within 5',1,'art');
-   put('mend','Mend',2,friends.filter(u=>close(u,5)&&u.hp<u.max).map(u=>u.at),'No wounded ally within 5',1,'art');
+  else for(const {id,label,cost,focus,group,range,description} of companion(a.recruit||a.id)?.arts||[]){
+   let tiles=marked(range),reason='No foe within '+range;
+   if(id==='oath'||id==='mend'||id==='dressing'){
+    tiles=friends.filter(u=>close(u,range)&&(id==='oath'?!u.ward:u.hp<u.max)).map(u=>u.at);
+    reason=(id==='oath'?'No unwarded ally within ':'No wounded ally within ')+range;
+   }else if(id==='bash'||id==='hammer'){
+    tiles=tiles.filter(q=>near(from,q));
+    reason='No adjacent foe';
+   }else if(id==='frost'){
+    const cold=b.cells.filter(c=>dist(from,c.id)<=range&&!s.broken.includes(c.id)&&
+     (s.fire[c.id]||c.kind==='water'&&!s.ice[c.id]));
+    tiles=[...new Set([...tiles,...cold.map(c=>c.id)])];
+    reason='No foe, fire or water within '+range;
+   }else if(id==='storm'){
+    const current=living.flatMap(u=>network(b,s,u.at)).filter(q=>dist(from,q)<=range);
+    tiles=[...new Set(current)];
+   }
+   const option=put(id,label,cost,tiles,reason,focus,group);
+   option.range=range;
+   option.description=description;
   }
   for(const call of echoes)if(s.calls.includes(call.order)){
    const early=previous.includes(call);
@@ -112,7 +129,7 @@ export function ways(b){
   put('tonic','Tonic',1,s.supplies?friends.filter(u=>close(u,2)&&u.hp<u.max).map(u=>u.at):[],s.supplies?'No wounded ally within 2':'No tonics left');
   if(stations(s).length)put('use',verb(s,adj[0]||stations(s)[0]),1,adj,'Move beside the marked site');
   put('guard','Guard',a.ap,only,'');
-  put('end','End turn',0,only,'');
+  put('end',s.turnOrder==='party'?'End round':'End turn',0,only,'');
   if(s.undo?.id===a.id)put('undo','Undo move',0,[s.undo.at],'');
   return opts;
  }

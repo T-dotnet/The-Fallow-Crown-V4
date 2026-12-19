@@ -11,6 +11,7 @@ import {encounter} from './roster.mjs';
 import {board} from './maps.mjs';
 import {finalBoard} from './finale-maps.mjs';
 import {battlePainting} from './loading.mjs';
+import {resumePoint} from './bookmark.mjs';
 
 const ordinal=['I','II','III','IV'];
 const actName=c=>'Act '+(c.act===4?'IV':'V');
@@ -31,8 +32,9 @@ function row(entry,i,saving){
  let details='<strong>Empty slot</strong>';
  if(entry){
   const c=focus(entry),p=entry.profile;
-  const pending=entry.battles?.[c.id];
-  const state=pending?'In battle':entry.ending===c.id?'Ending':actName(c);
+  const place={village:'Village',gems:'Jeweller',relics:'Reliquary',jobs:'Jobs &amp; Gear',prelude:'Introduction',scene:'Opening',epilogue:'Epilogue'};
+  const located=resumePoint(entry).screen;
+  const state=entry.ending===c.id?'Ending':place[located]||(located==='battle'?'In battle':actName(c));
   details='<strong>'+c.title+'</strong><span>'+state+' · '+victories(p).length+'/'+chapters.length+
    ' victories · '+inventory(p?.cleared).length+' gems</span><small>'+date(entry.updated)+'</small>';
  }
@@ -42,10 +44,12 @@ function row(entry,i,saving){
 const rows=(slots,saving)=>[0,1,2,3].map(i=>row(slots[i],i,saving)).join('');
 function records(ctx){
  const saving=ctx.screen==='save',verb=saving?'Save':'Load',slots=ctx.slots();
+ const auto=!saving&&ctx.autosave&&byId(ctx.autosave.active);
  const note=saving?'Each slot keeps your jobs, JP, gear, crew, supplies, silver, gems, relics and unfinished battles together.':
   slots.some(Boolean)?'Choose a slot to restore the company and its unfinished battles.':'No manual saves yet. Choose Save game from the campaign menu to make one.';
  return '<article class="ll-records"><header>'+back+'<div><p class="ll-label">Acts IV &amp; V · Version '+edition(ctx)+
   '</p><h1>'+verb+' game</h1></div>'+pennant+'</header>'+
+  (auto?'<button type="button" class="ll-auto" data-do="resume">'+icon('play')+'<span>Resume autosave<small>'+auto.title+' · '+date(ctx.autosave.updated)+'</small></span></button>':'')+
   '<div class="ll-slots" role="group" aria-label="Manual saves">'+rows(slots,saving)+'</div>'+
   '<p role="status" aria-atomic="true">'+note+'</p>'+flourish+'</article>'+
   '<dialog aria-labelledby="ll-question" aria-describedby="ll-reason"><h2 id="ll-question"></h2>'+
@@ -87,9 +91,11 @@ function films(c,known,won,intro){
    'aria-label="'+word+' · '+description+'">'+icon(open?'play':'lock')+
    '<span><strong>'+word+'</strong><small>'+description+'</small></span></button>';
  }
- return '<div class="ll-films" role="group" aria-label="Chapter films">'+
+ const last=c.id==='daybreak'&&won;
+ return '<div class="ll-films'+(last?' ll-finale':'')+'" role="group" aria-label="Chapter films">'+
   link('prelude',actName(c)+' intro',intro,'Enter this act')+
-  link('scene','Opening',known,c.contract?'Start request':'Enter battle')+link('ending','Ending',won,c.contract?'Win request':'Win battle')+'</div>';
+  link('scene','Opening',known,c.contract?'Start request':'Enter battle')+link('ending','Ending',won,c.contract?'Win request':'Win battle')+
+  (last?link('epilogue','Epilogue',true):'')+'</div>';
 }
 
 // Read names, emblems, affinities and tactics from the same roster as the
@@ -200,6 +206,7 @@ export function mountLedger(root,ctx){
   if(!b||b.disabled)return;
   const {leaf,slot,do:page}=b.dataset;
   if(page==='back')ctx.back();
+  else if(page==='resume'&&!book&&!saving&&ctx.autosave)ctx.load();
   else if(book){
    if(leaf)select(byId(leaf));
    else if(page==='earlier')ctx.go(page,current.id);
@@ -208,10 +215,10 @@ export function mountLedger(root,ctx){
     else $('.ll-paper').scrollTop=0;
     $(page==='foes'?'[data-do="entry"]':'[data-do="foes"]').focus({preventScroll:true});
    }
-   else if(['prelude','scene','ending'].includes(page)){
+   else if(['prelude','scene','ending','epilogue'].includes(page)){
     const {known,won}=access(ctx.profile,current);
     const id=page==='prelude'?prologue(ctx.profile,current):(page==='scene'?known:won)&&current.id;
-    if(id)ctx.go(page,id,{back:'diary',replay:'1'});
+    if(id&&(page!=='epilogue'||current.id==='daybreak'))ctx.go(page,id,{back:'diary',replay:'1',returnLeaf:current.id});
    }
   }else if(page==='confirm')confirm();
   else if(page==='cancel'){pending=null;modal.close()}

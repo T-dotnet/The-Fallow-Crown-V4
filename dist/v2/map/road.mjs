@@ -28,13 +28,15 @@ export function mapRoad(search='',memory){
  const frontier=list=>list.find(c=>!won(c.id))?.id||list.at(-1).id;
  const latest=chapter(saved.last)&&deployed(saved.last)?saved.last:all.find(c=>deployed(c.id))?.id;
  const fallback=from&&won(from)?frontier(campaign):latest||frontier(campaign);
- const back=returnId?battle(returnId):'/v2/menu/';
+ const chapters=params.get('back')==='chapters';
+ const backTo=id=>returnId?battle(returnId):chapters?'/v2/acts/#'+(chapter(id)?.id||'glassfen'):'/v2/menu/';
  function address(id){
   const query=new URLSearchParams({battle:id});
   if(returnId){
    query.set('back','battle');
    if(returnId!==id)query.set('return',returnId);
   }
+  if(chapters)query.set('back','chapters');
   if(params.has('capture'))query.set('capture','1');
   return '/v2/map/?'+query;
  }
@@ -72,5 +74,5 @@ export function mapRoad(search='',memory){
  // A move from one painted plate to another has no shared coordinates.
  const departed=arrived?from:'',reveal=arrived?initial.id:'';
  const crossing=from==='bell'&&won('bell')&&initial.id==='scales';
- return {initial,select,back,address,returnId,won,pending,deployed,cleared,profile,departed,reveal,crossing};
+ return {initial,select,back:backTo(initial.id),backTo,chapters,address,returnId,won,pending,deployed,cleared,profile,departed,reveal,crossing};
 }

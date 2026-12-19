@@ -2,6 +2,30 @@ import {illuminations} from './cartography.mjs';
 import {createPanels} from './atlas-plates.mjs';
 import {northernAtlas,winterAnchors} from './winter-cartography.mjs';
 import {densityChanges} from './resolution.mjs';
+import {activePin,atlasFrame,atlasPins,openingBounds,riverAnchors} from './atlas-view.mjs';
+import {icon} from './icons.mjs';
+
+export function mapControls(name){
+ const tool=(action,caption,label,sign,key)=>'<button type="button" class="seal" data-act="'+action+
+  '" aria-label="'+label+'" aria-keyshortcuts="'+key+'" title="'+label+' ('+key+')">'+
+  icon(sign)+'<span>'+caption+'</span></button>';
+ return '<div class="map-zoom" role="group" aria-label="Map view">'+
+  tool('north','Overview','Map overview','reset','Home')+tool('focus','Center','Center on '+name,'targets','End')+'</div>';
+}
+
+export function mapKey(e,camera,id,cycle){
+ if(e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented)return false;
+ switch(e.key){
+  case 'Home':camera.focus();break;
+  case 'End':camera.focus(id);break;
+  case '+':case '=':camera.magnify(1.28);break;
+  case '-':case '_':camera.magnify(1/1.28);break;
+  case 'ArrowRight':case 'ArrowDown':cycle(1);break;
+  case 'ArrowLeft':case 'ArrowUp':cycle(-1);break;
+  default:return false;
+ }
+ e.preventDefault();return true;
+}
 
 // Each painted route uses the same camera, gesture handling and pin layout.
 // A later act can supply its own painting, coordinates and fog.
@@ -9,13 +33,14 @@ export function paintedAtlas(root,read,plate){
  const $=q=>document.querySelector(q);
  const art=id=>new URL('./art/'+id,import.meta.url).href;
  const image=document.createElement('img');image.alt='';image.id='painted';image.draggable=false;
+ image.fetchPriority='high';image.decoding='async';
  $('#world').append(image);
  const plates=plate&&!plate.panels?null:createPanels(image,plate?.panels);
  let fx,coords,ready,active,detail,loading;
  const scenes=new Map();
  function edition(winter){
   if(active===winter)return;
-  fx?.hide();stop();fingers.clear();lastWidth=0;
+  fx?.hide();stop();fingers.clear();lastWidth=0;framed=null;
   active=winter;
   if(!loading)loading=import('./atlas-detail.mjs').then(({engraving})=>{
    detail=engraving(image);update();
@@ -28,15 +53,14 @@ export function paintedAtlas(root,read,plate){
    return;
   }
   if(!scenes.has(winter))scenes.set(winter,illuminations($('#world'),winter?northernAtlas:undefined));
-  fx=scenes.get(winter);coords=winter?winterAnchors:river;
+  fx=scenes.get(winter);coords=winter?winterAnchors:riverAnchors;
  }
- const river={glassfen:[.157,.792],town:[.407,.853],ford:[.693,.776],ferry:[.823,.568],
-  archive:[.525,.57],kiln:[.2,.537],gate:[.357,.410],bell:[.636,.374]};
  let zoom=1,left=0,top=0,frame=0,framed=null,lastWidth=0;
+ let sizes=new WeakMap(),fontChange=false;
  const fingers=new Map();
  function update(resized=false){
   if(!document.body.classList.contains('illuminated'))return;
-  const {selected,reveal,cleared,prefs,capture,chapters,roman,space}=read();
+  const {selected,preferred,reveal,cleared,prefs,capture,chapters,roman,space}=read();
   const w=innerWidth,h=innerHeight;
   const a=$('.world-head')?.getBoundingClientRect()?.bottom||0,b=$('.world-foot')?.getBoundingClientRect()?.top||h;
   const room=b-a;
@@ -50,69 +74,69 @@ export function paintedAtlas(root,read,plate){
   Object.assign(image.style,{width:width+'px',height:height+'px',left:x+'px',top:y+'px'});
   detail?.place({x,y,w:width,h:height,top:a,bottom:b,mode:prefs.quality});
   const nodes=[...root.querySelectorAll('.atlas .site')];
+  const objective=activePin(nodes,preferred);
   plates?.place({x,y,w:width,h:height,top:a,bottom:b,winter:active,still:capture||prefs.reduce,mode:prefs.quality,selected,
    known:plate?.known||(active?new Set(nodes.map(n=>n.dataset.anchor)):null)});
   fx.place(x,y,width,height,{selected,reveal,cleared,reduce:prefs.reduce,capture,quality:prefs.quality});
-  const rail=$('.map-zoom')?.getBoundingClientRect();
+  const tools=$('.map-zoom'),rail=tools?.getBoundingClientRect();
   const crew=$('.map-links')?.getBoundingClientRect();
   // Keep the painting full bleed. Only the interactive seals need to
   // clear the screen insets reserved by the outer folio.
   const edges=getComputedStyle(root);
   const west=parseFloat(edges.paddingLeft)||0,east=w-(parseFloat(edges.paddingRight)||0);
-  // Edge clamping can bring two long names together on a short phone.
-  // Measure first, then switch to the numbered seals only if necessary.
-  function place(compact){
-   document.body.classList.toggle('indices',compact);
-   const sizes=nodes.map(node=>[node.offsetWidth*.5+3,node.offsetHeight]);
-   const boxes=[];
-   for(const [i,node] of nodes.entries()){
-    const id=node.dataset.anchor,coord=coords[id],px=x+coord[0]*width,py=y+coord[1]*height;
-    const [half,high]=sizes[i],pad=high*(compact?.30:.12);
-    if(px<0||px>w||py<a||py>b){node.style.visibility='hidden';continue}
-    let t=Math.max(a+2,Math.min(b-high-4,py-pad));
-    const hits=r=>r&&t+high>r.top-3&&t<r.bottom+3;
-    if(hits(rail)&&rail.width>=w*.46)t=rail.bottom+5;
-    const min=hits(crew)?crew.right+4:west,max=hits(rail)?rail.left-5:east;
-    let mid=Math.max(min+half,Math.min(max-half,px));
-    if(!compact&&boxes.some(p=>Math.abs(p.mid-mid)<p.half+half&&t<p.end&&p.t<t+high+3))return false;
-    // At overview scale two nearby docks can be closer than one seal.
-    // Nudge only a crowded marker and leave the painting in map space.
-    if(compact){
-     const row=boxes.filter(p=>t+high>p.t+3&&t<p.end-6);
-     const clear=x=>x>=min+half&&x<=max-half&&row.every(p=>Math.abs(p.mid-x)>=p.half+half-4);
-     if(!clear(mid)){
-      const sides=row.flatMap(p=>[p.mid-p.half-half+3,p.mid+p.half+half-3]);
-      mid=sides.filter(clear).sort((x,y)=>Math.abs(x-mid)-Math.abs(y-mid))[0]??mid;
-     }
-    }
-    boxes.push({mid,half,t,end:t+high+3});
-    node.style.left=mid+'px';node.style.top=t+pad+'px';node.style.visibility='';
+  const area={left:west+3,right:east-3,top:a+2,bottom:b-4,width:w};
+  const chip=parseFloat(edges.getPropertyValue('--map-chip'))||32;
+  // Measure each caption once per layout, even when it is hidden under
+  // a number at overview scale. Pinch and drag need no font remeasurement.
+  for(const node of nodes)if(!sizes.has(node))node.classList.remove('index');
+  const points=nodes.map(node=>{
+   const id=node.dataset.anchor,[u,v]=coords[id];
+   const current=node===objective&&id!==selected;
+   const fresh=!sizes.has(node);
+   if(fresh){
+    sizes.set(node,{width:node.offsetWidth,height:node.offsetHeight});
     const n=chapters.findIndex(c=>c.id===id);
     if(n>=0)node.dataset.n=roman[n];
-    node.title=space(id);
    }
-   return true;
+   if(fresh||node.classList.contains('objective')!==current){
+    const label=node.getAttribute('aria-label')||space(id);
+    node.classList.toggle('objective',current);
+    node.title=current?'Current objective · '+label:label;
+    if(current)node.setAttribute('aria-description','Current objective');
+    else node.removeAttribute('aria-description');
+   }
+   return {id,x:x+u*width,y:y+v*height,selected:id===selected,objective:current,...sizes.get(node)};
+  });
+  const positions=atlasPins(points,area,[rail,crew],chip,width<665);
+  for(const node of nodes){
+   const id=node.dataset.anchor,box=positions.get(id);
+   node.style.visibility=box?'':'hidden';
+   if(!box)continue;
+   node.classList.toggle('index',box.compact);
+   node.classList.toggle('bearing',box.bearing!==null);
+   if(box.bearing!==null)node.style.setProperty('--bearing',box.bearing+'rad');
+   node.style.left=box.x+'px';node.style.top=box.y+'px';
   }
-  if(!place(width<665))place(true);
+  if(tools){
+   tools.dataset.view=zoom===1?'overview':framed===selected?'center':'free';
+   tools.classList.toggle('away',!positions.has(selected));
+  }
  }
- const stop=()=>{cancelAnimationFrame(frame);frame=0};
+ const stop=()=>{cancelAnimationFrame(frame);frame=0;fontChange=false};
  function focus(id,instant=false){
   stop();
-  if((id&&!coords[id])||!image.width)return;
+  // The camera is defined in design coordinates even before the first
+  // image byte arrives. Slow decoding must not strand us in overview.
+  if(!document.body.classList.contains('illuminated')||!coords||(id&&!coords[id]))return;
   const {departed,prefs,capture}=read();
   framed=id||'';
-  const [u,v]=coords[id]||[.5,.67];
-  const aspect=innerWidth/innerHeight;
   const room=($('.world-foot')?.getBoundingClientRect().top||innerHeight)-($('.world-head')?.getBoundingClientRect().bottom||0);
   const first=plate?id===plate.first:id==='glassfen'||id==='scales';
-  const target=!id?1:aspect<.84?Math.min(3.2,Math.max(2.33,1.53*room/innerWidth)):
-   Math.min(3.18,Math.max(first?2.08:1.9,innerWidth/room*(first?1.01:.88)));
-  const w=Math.min(innerWidth,room*1672/941)*target;
-  const h=w*941/1672;
-  // Keep the selected seal above the quest panel even at maximum zoom.
-  const offset=Math.min((first?.075:.17)*h,Math.max(0,room*.5-36));
-  const z=zoom,ox=left,oy=top,endX=(.5-u)*w,endY=(.5-v)*h+offset;
-  const start=performance.now(),duration=departed?1590:910;
+  const bounds=plate?plate.bounds?.[id]:openingBounds[id];
+  const {zoom:target,left:endX,top:endY}=atlasFrame({width:innerWidth,height:innerHeight,room,anchor:coords[id],first,bounds});
+  const z=zoom,ox=left,oy=top;
+  const start=performance.now(),duration=departed?1590:480;
+  if(!departed&&target===z&&ox===endX&&oy===endY)instant=true;
   function slide(now){
    const t=instant||prefs.reduce||capture?1:Math.min(1,Math.max(0,(now-start)/duration));
    const k=t*t*t*(t*(t*6-15)+10);
@@ -120,6 +144,10 @@ export function paintedAtlas(root,read,plate){
    left=ox+(endX-ox)*k;top=oy+(endY-oy)*k;
    update();
    if(t<1)frame=requestAnimationFrame(slide);
+   else{
+    frame=0;
+    if(fontChange)focus(id,true);
+   }
   }
   slide(start);
  }
@@ -138,22 +166,56 @@ export function paintedAtlas(root,read,plate){
   }
   update();
  }
- const distance=()=>{const [a,b]=[...fingers.values()];return b?Math.hypot(a.x-b.x,a.y-b.y):0};
- image.addEventListener('pointerdown',e=>{stop();image.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})});
- image.addEventListener('pointermove',e=>{
-  const p=fingers.get(e.pointerId);if(!p)return;
-  framed=null;
-  const before=distance(),[a,b]=fingers.values(),anchor=b&&{x:(a.x+b.x)/2,y:(a.y+b.y)/2};
-  left+=(e.clientX-p.x)/fingers.size;top+=(e.clientY-p.y)/fingers.size;
-  p.x=e.clientX;p.y=e.clientY;
-  if(before)magnify(distance()/before,anchor);else update();
- });
- image.addEventListener('lostpointercapture',e=>fingers.delete(e.pointerId));
- image.addEventListener('wheel',e=>{e.preventDefault();magnify(Math.exp(-Math.max(-180,Math.min(180,e.deltaY))*.002),e)},{passive:false});
- window.addEventListener('resize',()=>{
-  if(!document.body.classList.contains('illuminated'))return;
-  if(framed===null)update(true);else focus(framed,true);
- });
+ // Keep a drag continuous across the margin and the pins. A short tap on
+ // a pin still selects it, but a pinch starting on a village never enters it.
+ let dragging=false;
+ const world=$('#world');
+ const surface=e=>document.body.classList.contains('illuminated')&&
+  (world.contains(e.target)?world:e.target.closest('.atlas .site'));
+ const distance=()=>{const [a,b]=fingers.values();return b?Math.hypot(a.x-b.x,a.y-b.y):0};
+ for(const layer of [world,root]){
+  layer.addEventListener('pointerdown',e=>{
+   const target=surface(e);
+   if(!target||e.button!==0||fingers.size>=2)return;
+   target.setPointerCapture(e.pointerId);
+   dragging=!!fingers.size;
+   fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  });
+  layer.addEventListener('pointermove',e=>{
+   const p=fingers.get(e.pointerId);if(!p)return;
+   const dx=e.clientX-p.x,dy=e.clientY-p.y;
+   if(!dragging&&Math.hypot(dx,dy)<(e.pointerType==='touch'?7:3))return;
+   stop();framed=null;dragging=true;
+   const before=distance(),[a,b]=fingers.values(),anchor=b&&{x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+   left+=dx/fingers.size;top+=dy/fingers.size;
+   p.x=e.clientX;p.y=e.clientY;
+   if(before)magnify(distance()/before,anchor);else update();
+  });
+  for(const event of ['pointerup','pointercancel','lostpointercapture']){
+   layer.addEventListener(event,e=>fingers.delete(e.pointerId));
+  }
+  layer.addEventListener('wheel',e=>{
+   if(!surface(e)||e.ctrlKey||!e.deltaY)return;
+   e.preventDefault();
+   magnify(Math.exp(-Math.max(-180,Math.min(180,e.deltaY))*.002),{x:e.clientX,y:e.clientY});
+  },{passive:false});
+ }
+ root.addEventListener('click',e=>{
+  if(dragging&&e.detail&&surface(e)){e.preventDefault();e.stopImmediatePropagation()}
+ },true);
+ // A font swap can change both the caption widths and the objective
+ // height. Keep a travelling camera moving until its arrival finishes.
+ function reframe(fonts){
+  if(active===undefined||!document.body.classList.contains('illuminated'))return;
+  sizes=new WeakMap();
+  if(fonts&&frame){fontChange=true;update(true);return}
+  if(framed!==null)return focus(framed,true);
+  const tools=$('.map-zoom'),located=tools&&!tools.classList.contains('away');
+  update(true);
+  if(located&&tools.classList.contains('away'))focus(read().selected,true);
+ }
+ document.fonts.addEventListener?.('loadingdone',()=>reframe(true));
+ window.addEventListener('resize',()=>reframe(false));
  densityChanges(()=>update(true));
- return {edition,update,magnify,focus,hide(){stop();fx?.hide();plates?.hide();detail?.hide()},get ready(){return ready}};
+ return {edition,update,magnify,focus,hide(){stop();fingers.clear();fx?.hide();plates?.hide();detail?.hide()},get ready(){return ready}};
 }

@@ -43,20 +43,47 @@ function action(e,b,s){
  if(convert.has(e))return convert.get(e);
  const kit=unit(s,'mara')?.loadout;
  const reach=kit&&e.actor==='mara'&&e.kind==='strike'&&e.order==='strike'&&b.dist(e.from,e.to)>1;
- const kind=reach?'spear':({mend:'lantern',charge:'repair',use:'repair',fracture:'repair',hook:'snare',end:'rest',summon:'sanctuary'})[e.kind]||e.kind;
- const order=e.order==='hook'?'snare':e.order==='undo'&&s.undo?.jump?'jump':e.order;
+ // Ice Hook is a hero's polearm attack. The harpooner's pull is drawn
+ // separately by the district's elemental pass.
+ const snare=e.kind==='hook'&&unit(s,e.actor)?.side==='enemy';
+ const lamp=e.actor==='torch'&&({strike:'lamp',ember:'cast'})[e.kind];
+ const kind=reach?'spear':snare?'snare':lamp||({mend:'lantern',charge:'repair',use:'repair',fracture:'repair',end:'rest',summon:'sanctuary'})[e.kind]||e.kind;
+ const order=snare?'snare':e.order==='undo'&&s.undo?.jump?'jump':e.order;
  // The ledger records healing as negative damage. The motion rig uses
  // separate channels, including when a single order both harms and mends.
  const event={...e,order,kind,hits:e.hits.map(h=>h.damage<0?{...h,damage:kit?0:h.damage,heal:-h.damage}:h)};
+ if(order==='oath')event.target=s.units.find(a=>a.hp&&a.at===e.to)?.id;
  convert.set(e,event);
  return event;
+}
+
+// Lida and Marko share the healer and guard skeletons. Map their actor and
+// hit ids only for the duration of their own pose so Ana and Tovin can
+// stand beside them. Keep one animation clock per order, even while seeking.
+const civic=u=>u.id==='torch'||u.id==='marshal';
+function localMotion(id,alias){
+ const cache=new WeakMap();
+ const change=k=>k===id?alias:k===alias?'other':k;
+ return e=>{
+  if(!e)return null;
+  if(!cache.has(e))cache.set(e,{...e,actor:change(e.actor),
+   kind:e.actor==='torch'&&e.order==='ember'?'lantern':e.kind,
+   hits:e.hits.map(h=>({...h,id:change(h.id)}))});
+  return cache.get(e);
+ };
 }
 export async function createCast(art,b,s){
  // Use a bare rig first. The capital fitting includes the older wardrobe
  // and must be the sole owner of the coat, coronet and weapon sockets.
  const kit=unit(s,'mara')?.loadout;
- const heroes=company(art,kit?{units:s.units.map(u=>u.id==='mara'?{...u,loadout:null}:u)}:s);
+ const heroes=company(art,{units:s.units.filter(u=>!civic(u)).map(u=>u.id==='mara'?{...u,loadout:null}:u)});
  if(kit)dress(heroes.mara,art,kit);
+ const guests=s.units.filter(civic);
+ if(guests.length){
+  const {recruit}=await import('../varda/cast.mjs');
+  for(const {id} of guests)heroes[id]=recruit(id,art);
+ }
+ const roles=guests.map(({id})=>({id,rig:heroes[id],local:localMotion(id,heroes[id].id)}));
  const foes=await makeFoes(art,b,s);
  const bird=b.id==='firebird'?(await import('./bird-actor.mjs')).makeBird(art,b):null;
  const crown=final(b.id)?await (await import('./crown.mjs')).makeCrown(art,b):null;
@@ -64,8 +91,14 @@ export async function createCast(art,b,s){
  const units={...heroes,...foes};
  function update(s,e,t,time,reduce,view){
   const sea=art.u.sea.value;
-  const party={...s,units:s.units.filter(a=>a.side==='hero')},motion=action(e,b,s);
-  const sample=pose(heroes,party,motion,t,time,reduce,art.u);
+  const party={...s,units:s.units.filter(a=>a.side==='hero'&&!civic(a))},motion=action(e,b,s);
+  let sample=pose(heroes,party,motion,t,time,reduce,art.u);
+  for(const {id,rig,local} of roles){
+   const u=unit(s,id);
+   const solo={...s,units:[{...u,id:rig.id}]};
+   sample=pose({[rig.id]:rig},solo,local(motion),t,time,reduce,art.u)??sample;
+   rig.civicTick?.(u,e,t,time,reduce);
+  }
   for(const h of e?.hits||[]){
    const m=heroes[h.id];
    if(!m||!h.to||h.to===h.at)continue;

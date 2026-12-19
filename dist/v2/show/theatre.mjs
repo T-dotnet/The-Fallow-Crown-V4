@@ -117,7 +117,11 @@ export function viewpoint(plan,w,h,{hero,action,zoom=1,lift=0,pan=0}){
  const single=levels===1;
  const high=action==='strike'||action==='art'||action==='dodge';
  const staff=hero==='scout'&&(action==='hit'||action==='defeat');
- const space=single?(staff?2.74:high?2.36:2.085):2.63+(levels-1)*2.026;
+ // Leave room for Borin to lift the mill hammer over his head and for
+ // Zora's entire spear as it swings sideways during a dodge.
+ const hammer=hero==='smith'&&(action==='strike'||action==='art');
+ const long=hero==='scout'||hero==='smith';
+ const space=single?(staff?2.74:hammer?2.55:high?2.39:long?2.17:2.085):2.63+(levels-1)*2.026;
  const weapon=hero==='scout'&&action==='dodge'?3.76:
   action==='defeat'||staff?2.77:high?2.929:2.38;
  const breadth=single?weapon:shape==='wide'?10.56:6.53;
@@ -125,7 +129,8 @@ export function viewpoint(plan,w,h,{hero,action,zoom=1,lift=0,pan=0}){
  const span=Math.max(breadth,space*w/h)/zoom;
  const half=(levels-1)*rise*.5,limit=Math.max(0,zoom-1)/zoom;
  const maxPan=limit*breadth*.52,maxLift=limit*space*.55;
- const y=1+(single?(staff?1.01:high?.89:.761):.772)+half;
+ const centre=staff?1.01:hammer?.993:high?.901:long?.798:.761;
+ const y=1+(single?centre:.772)+half;
  return {look:[clamp(pan,-maxPan,maxPan),y+clamp(lift+(single?.346:0)*limit,-maxLift,maxLift),0],
   span,yaw:0,pitch:.153};
 }

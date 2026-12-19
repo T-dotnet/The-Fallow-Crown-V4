@@ -45,6 +45,9 @@ dialog.gem-bench{
 .gb-heroes,.gb-slots,.gb-tray{gap:calc(var(--gb-gap)*.65)}
 .gb-heroes{grid-template-columns:repeat(3,minmax(0,1fr))}
 .gb-heroes img{width:2.5em;aspect-ratio:4/5;object-fit:cover;object-position:50% 24%;border:1px solid var(--gb-gold);border-radius:60% 60% 12% 12%}
+.gb-heroes .gb-open{display:grid;place-items:center;width:1.75em;aspect-ratio:4/5;color:var(--gb-gold);border:1px dashed currentColor;border-radius:60% 60% 12% 12%}
+.gb-heroes button small{font-size:.77em;font-weight:575}
+.gb-heroes button>span{min-width:0;white-space:nowrap}
 .gb-slots{grid-template-columns:1fr 1fr}
 .gem-bench .gb-slots svg{width:2.15em}
 .gb-tray{
@@ -123,7 +126,7 @@ dialog.gem-bench{
 .gb-heroes button,.gb-slots button{flex-wrap:wrap}
 .gb-slots{grid-template-columns:repeat(2,minmax(0,1fr))}
 @container stone-case (max-width:16em){
- .gb-heroes img{width:1.6em}
+ .gb-heroes img,.gb-heroes .gb-open{width:1.6em}
  .gb-tray i{width:2.45em}
  .gb-heroes button,.gb-slots button{flex-direction:column;text-align:center}
 }

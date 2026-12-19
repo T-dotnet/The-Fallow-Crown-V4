@@ -32,11 +32,11 @@
 }
 body[data-version="2"] .world-head .compact{width:auto}
 /* Classic keeps the ledger's round seals. V2 uses clipped gilt corners. */
-.indices.illuminated[data-version="2"] .atlas .site,.indices.illuminated[data-version="2"] .atlas .site:before{
+.illuminated[data-version="2"] .atlas .site.index,.illuminated[data-version="2"] .atlas .site.index:before{
  border-radius:0;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)
 }
-.indices.illuminated[data-version="2"] .atlas .site.picked:before{inset:2px}
-.indices.illuminated[data-version="2"] .atlas .site:focus-visible:before{inset:4px}
+.illuminated[data-version="2"] .atlas .site.index.picked:before{inset:2px}
+.illuminated[data-version="2"] .atlas .site.index:focus-visible:before{inset:4px}
 @media(max-width:460px),(max-height:420px){
  #vm-menu{padding:13px}
  #vm-menu header{margin-bottom:9px}

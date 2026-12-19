@@ -139,7 +139,7 @@ function campaign(v){
   const c=later(),r=finalRules(survey(id));
   const job=royal.jobs.filter(j=>!used.has(j.id))[0]?.id||priorities[i%priorities.length];
   if(c.profile.training.job!==job)assert.ok(c.equip('job',job));
-  const start=formation(c.profile,id),orders=[];
+  const start=formation(c.profile,id,v),orders=[];
   let state=r.start(start);
   assert.equal(state.units.find(u=>u.id==='mara').loadout.job,job);
   assert.ok(c.checkpoint(id,start,orders,state));

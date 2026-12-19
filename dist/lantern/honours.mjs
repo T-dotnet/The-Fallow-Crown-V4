@@ -26,7 +26,7 @@ export function attach(profile,key,id){
 export function honours(s,profile){
  const fit=relics(profile);
  for(const a of s.units.filter(a=>a.side==='hero')){
-  a.relic=fit[a.id];
+  a.relic=fit[a.seat||a.id];
   if(a.relic==='firebird'){a.hp+=6;a.max+=6}
   if(a.relic==='daybreak'){a.ap++;a.maxAP++}
  }

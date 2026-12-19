@@ -4,27 +4,27 @@ import {byId,limits} from './story.mjs';
 // each departure. Silver and kit never change during an order or its undo.
 export const goods=[
  {id:'flask',name:'Spare flask',mark:'tonic',act:4,price:16,sale:8,limit:2,
-  description:'Carry one extra Tonic into every battle. Each restores 16 HP.'},
+  description:'Carry one extra Tonic into every battle. Each restores up to 16 HP.'},
  {id:'grip',name:'Chalkskin grip',mark:'strike',act:4,price:28,sale:14,limit:1,
   description:'Mara gains 1 base damage on every sword Strike.'},
  {id:'lens',name:'Riverglass lens',mark:'targets',act:5,price:30,sale:15,limit:1,
-  description:'Sela gains 1 base damage on every Staff attack.'},
+  description:'The companion in Place 2 gains 1 base damage on basic attacks.'},
  {id:'boots',name:'Deck boots',mark:'boot',act:5,price:34,sale:17,limit:1,
-  description:'Ivo gains 1 Move on every turn.'}
+  description:'The companion in Place 1 gains 1 Move.'}
 ];
 export const crew=[
  {id:'mason',name:'Pavel Flint',role:'Mason',mark:'mallet',act:4,price:36,
   bio:'Pavel cut the keystones under the palace. He fits a sliver of each one inside Mara’s shield.',
   description:'Mara starts each battle with 4 extra HP.'},
  {id:'signaller',name:'Edda Reed',role:'Signaller',mark:'arrow',act:4,price:44,
-  bio:'From the top of the quarry crane, Edda calls the wind to Ivo with a pair of red flags.',
-  description:'Ivo’s Arrow reaches 1 tile farther.'},
+  bio:'From the top of the quarry crane, Edda signals each change of wind with a pair of red flags.',
+  description:'Basic attacks from Place 1 reach 1 tile farther.'},
  {id:'medic',name:'Mila White',role:'Ferry medic',mark:'health',act:5,price:48,
   bio:'Mila kept the last ferry afloat through the winter. Her linen rolls are dry even in a flood.',
-  description:'Ivo and Sela each start with 3 extra HP.'},
+  description:'Each deployed companion starts with 3 extra HP.'},
  {id:'pilot',name:'Luka Vale',role:'River pilot',mark:'lantern',act:5,price:56,
   bio:'Luka knows every bend by the sound it makes. The crew falls quiet when he points his lamp.',
-  description:'Every hero starts each battle with 1 extra Focus.'}
+  description:'Each hero starts with 1 extra Focus, up to their maximum.'}
 ];
 export function purseFor(id,repeat=false){
  const chapter=byId(id);
@@ -94,12 +94,13 @@ export function fieldKit(units,profile){
  const has=id=>party.includes(id);
  for(const u of units){
   if(u.side!=='hero')continue;
-  const hp=u.id==='mara'?(has('mason')?4:0):(has('medic')?3:0);
+  const seat=u.seat||u.id;
+  const hp=seat==='mara'?(has('mason')?4:0):(has('medic')?3:0);
   u.max+=hp;u.hp+=hp;
   if(has('pilot'))u.focus=Math.min(u.maxFocus,u.focus+1);
-  if(u.id==='ivo'){u.move+=goods.boots;if(has('signaller'))u.range++}
-  if(u.id==='mara')u.power+=goods.grip;
-  if(u.id==='sela')u.power+=goods.lens;
+  if(seat==='ivo'){u.move+=goods.boots;if(has('signaller'))u.range++}
+  if(seat==='mara')u.power+=goods.grip;
+  if(seat==='sela')u.power+=goods.lens;
  }
  return {goods,roster,party,supplies:2+goods.flask};
 }

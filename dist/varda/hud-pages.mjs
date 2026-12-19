@@ -160,6 +160,16 @@ function targets(vm,board,rules){
 }
 
 const haul=loot=>Object.keys(labels).filter(id=>loot?.[id]>0).map(id=>labels[id]+' × '+loot[id]);
+// A committed victory has no journal to return to. Keep the pending film
+// through detours, even when the player opens a reward from the results.
+export function serviceLink(ctx,state,screen,selected=ctx.id,extra={}){
+ const ending=state?.result==='win'&&ctx.ending===ctx.id;
+ if(screen==='atlas'){
+  const back=ending?'closing':state?.result?'':'battle';
+  return ctx.link(screen,selected,back?{...extra,back,origin:ctx.id}:extra);
+ }
+ return ctx.link(screen,ctx.id,ending?{back:'closing'}:{});
+}
 function fieldLoot(s){
  const found=parts([...haul(s.loot),s.loot?.silver&&s.loot.silver+' silver']);
  return found&&!s.result?'<p class="held">'+glyph('steal')+'<span><b>Win to keep</b> · '+esc(found)+'</span></p>':'';
@@ -171,8 +181,8 @@ function company(vm,ctx){
  const bank=p.jp?.[id]||0;
  return '<div class="ledger">'+glyph('job-'+id)+'<strong>'+esc(title)+' · Rank '+rank(p,id)+'</strong><b>'+bank+' JP</b></div>'+
   (vm.earned&&!vm.state.result?'<p>+'+vm.earned+' JP this battle. Finish to keep them.</p>':'')+
-  fieldLoot(vm.state)+'<nav class="services"><a href="'+esc(ctx.link('town'))+'">'+glyph('home')+'<span>Candle Arcade<small>Town · '+p.silver+' silver</small></span></a>'+
-  '<a href="'+esc(ctx.link('jobs'))+'">'+glyph('jobs')+'<span>Jobs &amp; gear<small>Train and equip</small></span></a></nav>';
+  fieldLoot(vm.state)+'<nav class="services"><a href="'+esc(serviceLink(ctx,vm.state,'town'))+'">'+glyph('home')+'<span>Candle Arcade<small>Town · '+p.silver+' silver</small></span></a>'+
+  '<a href="'+esc(serviceLink(ctx,vm.state,'jobs'))+'">'+glyph('jobs')+'<span>Jobs &amp; gear<small>Train and equip</small></span></a></nav>';
 }
 
 function menu(vm,ctx){
@@ -180,7 +190,8 @@ function menu(vm,ctx){
  const here=ctx.link;
  const auto=vm.state.result?'':toggle('auto','Auto battle',vm.auto?'pause':'play')+
   '<p>Auto never spends supplies. Stop at any time, even during an animation.</p>';
- return company(vm,ctx)+auto+link(here('workshop'),'The Gilt Hide · Workshop','skin')+
+ const visit=screen=>serviceLink(ctx,vm.state,screen);
+ return company(vm,ctx)+auto+link(visit('workshop'),'The Gilt Hide · Workshop','skin')+
   row('details','Unit details')+row('guide','How to play')+row('controls','Controls','move')+
   toggle('sound','Sound',vm.sound?'sound':'muted')+toggle('cinema','Action camera','video')+
   toggle('fast','Quick actions','charge')+toggle('reduce','Reduce motion','leaf')+
@@ -188,8 +199,8 @@ function menu(vm,ctx){
   row('restart-check','Restart battle','replay')+
   '<p>Restart to bring your current party, gear and supplies into the field.</p>'+
   (!vm.state.result&&!vm.saveWarning?link(here('opening',ctx.id,{back:'battle'}),'Watch opening','video'):'')+
-  link(here('atlas'),'Act III atlas','quill')+link(here('diary'),'Adventure Diary','inspect')+
-  link(here('save'),'Save campaign','sceptre')+link(here('load'),'Load campaign','reliquary')+
+  link(visit('atlas'),'Act III atlas','quill')+link(here('diary'),'Adventure Diary','inspect')+
+  link(visit('save'),'Save campaign','sceptre')+link(visit('load'),'Load campaign','reliquary')+
   link(ctx.menu,'Main menu','left');
 }
 
@@ -204,7 +215,7 @@ export function rewards(r,ctx,s){
  // rank or an item. Each seal leads straight to its page in the Vestry.
  const lance=item('keylance').name,hour=calls.find(a=>a.id==='veyrahour').label;
  const royal=ctx?.id==='lastkey'&&(ctx.wins?.includes('lastkey')||r.summons.includes(hour));
- const gift=(tab,id,name,note)=>'<a class="row" href="'+esc(ctx.link('jobs')+'#'+tab)+'">'+glyph(id)+
+ const gift=(tab,id,name,note)=>'<a class="row" href="'+esc(serviceLink(ctx,s,'jobs')+'#'+tab)+'">'+glyph(id)+
   '<span><b>'+name+'</b><br><small>'+note+'</small></span>'+glyph('right')+'</a>';
  const honours=royal?gift('summons','veyrahour','Summon · '+hour,'Ready in Arts. Stop enemy orders for the rest of a round.')+
   gift('gear-keylance','keylance',(r.items.includes(lance)?'New gear':'Gear')+' · '+lance,
@@ -227,8 +238,8 @@ function conclusion(vm,ctx){
    '<span>Continue · '+(ctx.id==='lastkey'?'Watch finale':'Watch ending')+'</span>'+glyph('right')+'</a>':'<p>'+esc(battleBrief(ctx.chapter,s).brief)+'</p>')+
   rewards(vm.rewards,won?ctx:null,s)+
   (won&&ctx.id==='lastkey'?link(lanternRoute(ctx.edition,'map','quarry'),'Act IV · The Uncounted Ward','home'):'')+
-  link(ctx.link('atlas',next,won?{from:ctx.id}:{}),'Act III atlas','quill')+
-  (won?link(ctx.link('workshop'),'The Gilt Hide · Workshop','skin'):'')+
+  link(serviceLink(ctx,s,'atlas',next,won?{from:ctx.id}:{}),'Act III atlas','quill')+
+  (won?link(serviceLink(ctx,s,'workshop'),'The Gilt Hide · Workshop','skin'):'')+
   again+company(vm,ctx)];
 }
 

@@ -4,7 +4,7 @@ import {phoneCommands} from '../v2/phone-command.mjs';
 import {esc,glyph,life,portrait} from './hud-art.mjs';
 import {find,hasHide,initiative,clock,orders,parts,present,surface} from './hud-orders.mjs';
 import {fieldArt} from './plunder.mjs';
-import {page,tactic} from './hud-pages.mjs';
+import {page,tactic,serviceLink} from './hud-pages.mjs';
 
 const mini=(id,title,word='')=>'<button data-do="'+id+'" title="'+title+'" aria-label="'+title+'">'+glyph(id)+word+'</button>';
 const camera=mini('in','Zoom in')+mini('out','Zoom out')+mini('rotate-left','Turn left (Q)')+mini('rotate-right','Turn right (E)')+
@@ -53,9 +53,9 @@ function classicWatch(s){
 }
 function heading(vm,ctx,rules){
  const s=vm.state;
- const link=(screen,mark,text)=>'<a href="'+esc(ctx.link(screen))+'">'+glyph(mark)+text+'</a>';
+ const link=(screen,mark,text)=>'<a href="'+esc(serviceLink(ctx,s,screen))+'">'+glyph(mark)+text+'</a>';
  const jp=vm.earned&&!s.result?' · +'+vm.earned+' JP':'';
- return '<div class="chapter"><a class="atlas-mark" href="'+esc(ctx.link('atlas'))+'" aria-label="Open Act III map" title="Open Act III map">'+pennant+'</a>'+
+ return '<div class="chapter"><a class="atlas-mark" href="'+esc(serviceLink(ctx,s,'atlas'))+'" aria-label="Open Act III map" title="Open Act III map">'+pennant+'</a>'+
   '<div><h1>'+esc(ctx.chapter.title)+'</h1><p>'+esc(rules.objective(s).replace(/ · Round \d+\/\d+$/,''))+'</p><nav aria-label="Campaign">'+
   link('town','home','Town')+link('jobs','jobs','Jobs'+jp)+link('atlas','quill','Atlas')+'</nav></div></div>'+
   (s.timeline?initiative(s):classicWatch(s))+'<div class="round"><button data-do="forecast" title="Round forecast (T)" aria-label="Forecast · '+clock(s)+'">'+

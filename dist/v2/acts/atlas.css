@@ -187,6 +187,11 @@ dt{color:var(--gold);font-weight:680;margin-top:.73em}
 .story{padding-bottom:max(4vh,28px,env(safe-area-inset-bottom))}
 .company{display:flex;width:fit-content;max-width:100%;align-items:center;gap:clamp(8px,1.4vw,36px);border-top:1px solid var(--thread);padding-top:.2em;margin-top:clamp(12px,2.6vh,32px);font-size:clamp(16px,1.23vw,27px)}
 .company a{display:flex;align-items:center;min-height:44px;gap:.45em;font-weight:620;white-space:nowrap}
+.company a[hidden]{display:none}
+.company a[hidden]+a:before{display:none}
+.company:has(#late-town:not([hidden])){width:min(100%,21em);justify-content:space-between;gap:4px}
+.company:has(#late-town:not([hidden])) a:before{display:none}
+.company:has(#late-town:not([hidden])) a{min-width:44px;justify-content:center}
 .company .sigil{width:1.38em;height:1.38em;stroke:none;color:var(--gold)}
 .company a:hover,.company a:focus-visible{color:var(--teal)}
 .company a+a:before,#purse:before{display:block;content:"";width:5px;height:5px;transform:rotate(45deg);background:#ab8447;margin-right:.63em}

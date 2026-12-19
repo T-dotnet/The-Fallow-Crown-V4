@@ -42,7 +42,14 @@ test('Each Lantern dialogue line has a distinct local recording and enough capti
   }
   assert.equal(duration,elapsed);
  }
- assert.equal(files.size,28);
+ assert.equal(files.size,90);
+ for(const id of ['firebird','daybreak']){
+  const opening=scenePlan(id),ending=scenePlan(id,true);
+  assert.notEqual(opening.title,ending.title);
+  assert.ok(opening.duration>27);
+  assert.equal(ending.shots.length,11);
+  assert.ok(ending.duration>38);
+ }
 });
 
 test('Every Lantern camera is seekable across orientations with steady reduced-motion shots',()=>{

@@ -2,12 +2,8 @@ import {normalize} from './gems-core.mjs';
 import {limits,byId} from './story.mjs';
 import {fieldKit} from './economy.mjs';
 import {prepare} from './callings.mjs';
+import {bySeat} from './companions.mjs';
 
-const company=[
- ['mara','Mara Venn',42,11,1,5,'Close in to use her sword. Ember sets a cross of tiles on fire.'],
- ['ivo','Ivo',31,7,6,6,'Take the high ground to extend an arrow’s range. Pin can interrupt a soldier’s warning.'],
- ['sela','Sela',30,7,4,5,'Frost cools scorched ground. Mend reaches a group of wounded allies.']
-];
 // The position of each workshop enemy, role and motion rig use the same key.
 export const residents={
  kiln:[
@@ -47,16 +43,20 @@ export function encounter(board,profile={}){
  const id=board.id,late=final(id),bird=id==='firebird';
  const fits=normalize(gems,cleared),units=[];
  function add([key,name,max,power,range,move,weapon,tactic],affinity,extra={}){
-  const hero=!affinity,site=board.spawn[key];
+  const hero=!affinity,site=board.spawn[extra.seat||key];
   const u={id:key,name,at:site,hp:max,max,power,range,move,technique:weapon,weapon,tactic,affinity,side:hero?'hero':'enemy',
    ap:hero?3:0,maxAP:hero?3:0,focus:hero?3:0,maxFocus:hero?4:0,guard:false,acted:false,moved:false,
    face:hero?Math.PI:board.aim(site,board.home),...extra};
   units.push(u);return u;
  }
  const rescued=late&&id==='daybreak'?Math.max(0,Math.min(2,pursuit.rescued|0)):0;
- for(const [key,name,hp,power,range,move,tip] of company){
-  const u=add([key,name,hp+rescued*3,power,range,move,({mara:'Strike',ivo:'Arrow',sela:'Staff'})[key],tip],null,{...fits[key]});
-  if(key==='mara')prepare(u,profile.training);
+ for(const seat of ['mara','ivo','sela']){
+  const hero=bySeat(profile,seat);
+  if(!hero)continue;
+  const {id,name,fullName,hp,power,range,move,technique,description,recruit,role}=hero;
+  const member=recruit?{seat,kind:id,recruit,role}:{};
+  const u=add([id,recruit?name:fullName,hp+rescued*3,power,range,move,technique,description],null,{...fits[seat],...member});
+  if(id==='mara')prepare(u,profile.training);
  }
  if(bird){
   add(['boss','The Phoenix',84,14,16,0,'Sunfall','Leaves the perch to dive. An intact egg can revive the phoenix.'], 'fire');

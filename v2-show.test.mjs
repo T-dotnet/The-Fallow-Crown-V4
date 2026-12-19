@@ -106,4 +106,61 @@ test('The stage samples all nine live V2 rigs with independent weapons, hips and
   assert.equal(Object.values(rigs).filter(r=>r.root.visible).length,1);
   assert.ok(rigs[h.id].root.visible);
  }
+ // The ends of these long weapons can travel further than the actor's
+ // entire body. Test the actual mesh on wide and narrow default views.
+ const vertex=new Vector3();
+ for(const [hero,action,width,height] of [
+  ['smith','strike',1260,693],['smith','art',1260,693],
+  ['scout','hit',1260,693],['scout','dodge',375,418],['scout','defeat',375,418]
+ ]){
+  for(const t of [.15,.235,.355,.46,.54,.66,.72,.879,1]){
+   const view=stage.frame({hero,action,width,height,t});
+   const weapon=rigs[hero].sword;
+   weapon.updateWorldMatrix(true,false);
+   const coords=weapon.geometry.attributes.position;
+   for(let i=0;i<coords.count;i+=8){
+    vertex.fromBufferAttribute(coords,i).applyMatrix4(weapon.matrixWorld);
+    const y=(vertex.y-view.look[1])*Math.cos(view.pitch)-vertex.z*Math.sin(view.pitch);
+    assert.ok(2*Math.abs(y)<view.span*height/width,hero+' '+action+' vertical margin at '+t);
+    assert.ok(2*Math.abs(vertex.x)<view.span,hero+' '+action+' horizontal margin at '+t);
+   }
+  }
+ }
+});
+
+test('A direct clean-view link restores the main menu and retry if WebGL cannot start',async t=>{
+ const nodes=new Map();
+ function element(){
+  const attributes=new Map(),classes=new Set();
+  return {children:[],dataset:{},style:{setProperty(){}},addEventListener(key,fn){this[key]=fn},
+   append(child){this.children.push(child)},insertAdjacentHTML(){},
+   setAttribute(key,value){attributes.set(key,value)},getAttribute:key=>attributes.get(key),
+   classList:{toggle:(key,flag)=>flag?classes.add(key):classes.delete(key),contains:key=>classes.has(key)}};
+ }
+ function get(key){
+  if(!nodes.has(key))nodes.set(key,element());
+  return nodes.get(key);
+ }
+ const body=get('body');
+ get('signature').parentElement=element();
+ get('retry').hidden=true;
+ let reloads=0,attempted=false;
+ get('canvas').getContext=()=>{attempted=true;return null};
+ globalThis.document={body,documentElement:element(),addEventListener(){},createElement:element,
+  getElementById:get,querySelector:get,querySelectorAll:()=>[]};
+ globalThis.location={search:'?clean=1&hero=all',reload(){reloads++}};
+ globalThis.matchMedia=()=>({matches:false,addEventListener(){}});
+ t.mock.method(console,'error',()=>{});
+ try{
+  await import('./dist/v2/show/player.mjs');
+  assert.ok(attempted);
+  assert.equal(body.classList.contains('clean'),false);
+  assert.equal(body.dataset.ready,'false');
+  assert.equal(get('screen').getAttribute('aria-busy'),'false');
+  assert.equal(get('retry').hidden,false);
+  get('retry').click();
+  assert.equal(reloads,1);
+ }finally{
+  delete globalThis.document;delete globalThis.location;delete globalThis.matchMedia;
+ }
 });

@@ -99,5 +99,5 @@ export function workshop({press,go,link,commit,open,dialog,start}){
    refresh({focus:active});
   }
  }
- return {outfit,caption,render,choose,illustration:p=>pattern(p).id};
+ return {outfit,caption,render,choose,illustration:p=>pattern(p).id,fragment:()=>selected?.id};
 }

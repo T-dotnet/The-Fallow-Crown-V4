@@ -101,6 +101,13 @@ function draw(now){
 }
 
 function loading(text){
+ // A clean capture normally hides Menu. Never strand a player there if
+ // graphics fail or the WebGL context is lost while the camera is open.
+ if(broken){
+  state.clean=false;
+  $('clean').disabled=true;
+  update();
+ }
  $('curtain').hidden=false;
  $('loading').textContent=text;
  $('screen').setAttribute('aria-busy','true');
@@ -159,6 +166,7 @@ function reel(){
  if(state.reel&&!state.playing)play();else update();
 }
 function clean(){
+ if(broken)return;
  state.clean=!state.clean;
  update();
  canvas.focus({preventScroll:true});
@@ -215,7 +223,7 @@ const keys={
 document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey||guide.open||e.defaultPrevented)return;
  const input=e.target.closest('input,select');
- if(input&&(!['Escape','?','[',']','f','e','a',' '].includes(e.key)||e.target=== $('signature')&&e.key===' '))return;
+ if(input&&(!['Escape','?','[',']','f','e','a',' '].includes(e.key)||e.target===$('signature')&&e.key===' '))return;
  if(/^\d$/.test(e.key)){
   e.preventDefault();choose(heroes[Number(e.key)-1]?.id||'all');return;
  }
@@ -235,6 +243,7 @@ try{
   loading('The stage will return when graphics resume.');
  },()=>{
   broken=false;
+  $('clean').disabled=false;
   assemble();
  });
  await assemble();

@@ -6,7 +6,7 @@ import {phoneCommands} from '../v2/phone-command.mjs';
 import {echoes} from './honours.mjs';
 import {unit} from './roster.mjs';
 import {glyph} from './hud-signs.mjs';
-import {heading,panel,rail,pending} from './hud-orders.mjs';
+import {heading,panel,rail,pending,heroAction,parts} from './hud-orders.mjs';
 
 const lenses={in:'Zoom in',out:'Zoom out','rotate-left':'Rotate left','rotate-right':'Rotate right',reset:'Full field',focus:'Focus'};
 const buttons=Object.entries({...lenses,list:'Tiles',auto:'Auto battle'}).map(([id,title])=>
@@ -16,13 +16,13 @@ const viewKeys=['mode','target','auto','busy','hint','open','threats','grid','re
 export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,inspect}){
  const modern=Number(edition)===2,doc=root.ownerDocument,play=root.closest('#play');
  doc.body.dataset.version=modern?'2':'1';
- play.classList.toggle('alternating',modern);
  root.innerHTML=metal+commandMetal+'<header id="top"></header><div id="tools" role="group" aria-label="View and tactics"></div>'+
   '<div id="dock"></div><div id="beats"><span></span><button data-do="skip">Skip</button></div>'+
-  '<button class="stop" data-do="stop-auto" hidden>Stop auto</button><span class="sr" aria-live="polite" aria-atomic="true"></span>';
+  '<button class="stop" data-do="stop-auto" hidden aria-keyshortcuts="Escape Shift+A">'+glyph('pause')+'Stop auto</button>'+
+  '<span class="sr" aria-live="polite" aria-atomic="true"></span>';
  const $=q=>root.querySelector(q);
  const top=$('#top'),tools=$('#tools'),dock=$('#dock'),stop=$('.stop'),voice=$('.sr'),beats=$('#beats span');
- const phone=phoneCommands(tools);
+ const phone=phoneCommands(tools,String(edition));
  phone.render(buttons);
  let ctx,previous,boundsCache;
  function bounds(w=doc.documentElement.clientWidth,h=doc.documentElement.clientHeight){
@@ -47,6 +47,7 @@ export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,
   const {s,ui}=ctx;
   const focus=doc.activeElement;
   const key=focus?.dataset.do,move=key&&root.contains(focus)&&!tools.contains(focus);
+  play.classList.toggle('alternating',s.turnOrder!=='party');
   const headingHTML=heading(ctx);
   if(previous!==headingHTML){top.innerHTML=previous=headingHTML}
   play.classList.toggle('automatic',!!ui.auto);
@@ -57,13 +58,13 @@ export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,
   beats.textContent=ui.busy?ui.hint||'Resolving order':'';
   if(!ui.busy&&!ui.auto&&!s.result){
    dock.innerHTML=panel(ctx)+rail(ctx);
-   voice.textContent=(ctx.pane?dock.querySelector('header'):dock.firstElementChild).innerText;
+   voice.textContent=parts(ctx.u.name,ctx.u.ap+' AP',(ctx.pane?dock.querySelector('header'):dock.firstElementChild).innerText);
   }else{
    if(!dock.children.length)dock.innerHTML=rail(ctx);
    voice.textContent=beats.textContent;
   }
   if(move&&!ui.open&&!ui.busy&&!ui.auto&&!s.result){
-   const match=[...root.querySelectorAll('[data-do]')].find(b=>b.dataset.do===key&&b.dataset.key===focus.dataset.key);
+   const match=[...root.querySelectorAll('[data-do]')].find(b=>(b.dataset.do===key||key==='select'&&b.dataset.do==='details')&&b.dataset.key===focus.dataset.key);
    const next=ctx.pane?$('.palette button[aria-disabled=false],.square')||$('.palette [data-do=cancel]'):
     key==='tile'||key===ctx.current?.id?$('[data-do=confirm]')||match||$('.aim [data-do=list]'):match;
    (next||$('[data-do="move"]'))?.focus({preventScroll:true});
@@ -97,8 +98,15 @@ export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,
   if(ui.busy||ui.auto||s.result)return false;
   if(phone.command(id))return true;
   if(Object.hasOwn(lenses,id)){camera(id);return true}
+  if(id==='select'){
+   const action=heroAction(s,rules,unit(s,key));
+   if(!action)return false;
+   if(action==='select')order('select',key);
+   else inspect(key);
+   return true;
+  }
   if(id==='details'){inspect(key);return true}
-  if(id==='atlas'){go('atlas',board.id);return true}
+  if(['atlas','village','jobs'].includes(id)){go(id,board.id);return true}
   if(['menu','auto','grid','forecast'].includes(id)){toggle(id==='forecast'?'threats':id);return true}
   if(['list','bag','arts'].includes(id)){
    ctx.pane=ctx.pane===id?'':id;ctx.message='';paint();return true;
@@ -153,5 +161,5 @@ export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,
   root.removeEventListener('click',click);
   doc.removeEventListener('keydown',escape,true);
  }
- return Object.assign(draw,{bounds,command,destroy});
+ return Object.assign(draw,{bounds,command,destroy,hasPanel:()=>!!(ctx?.pane||ctx?.message)});
 }

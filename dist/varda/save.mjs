@@ -19,9 +19,10 @@ const validOrders=o=>Array.isArray(o)&&o.length>0&&o.length<=1024&&o.every(a=>Ar
 const earlier=(edition,memory)=>edition==='1'?createVault(memory).get()?.profile:readProfile(memory);
 function seed(edition,memory){
  const p=earlier(edition,memory)||freshCompany();
- // A solo traveller can take two volunteers into the first battle.
- if(!p.party.length){
-  p.roster=[...new Set([...p.roster,'archer','mage'])];
+ // Offer volunteers to a new traveller. An existing company can
+ // deliberately leave both places empty to take Mara into battle alone.
+ if(!p.roster.length){
+  p.roster=['archer','mage'];
   p.party=['archer','mage'];
  }
  return restoreCompany(p,[]);
@@ -40,8 +41,13 @@ function inherit(book,edition,memory){
  // Do not pay its reward again or change this town's district victories.
  for(const id of p.cleared)if(heirlooms.has(id)&&!book.profile.cleared.includes(id))book.profile.cleared.push(id);
  // A V2 wins-only ledger estimates starter JP for a fresh journey. It
- // proves the seals, but has no training record to merge into a live one.
- if(edition==='1'||object(parse(stored('profile',memory))))book.profile=carryTraining(book.profile,p);
+ // proves the seals, but has no record of training or hires.
+ if(edition==='1'||object(parse(stored('profile',memory)))){
+  book.profile=carryTraining(book.profile,p);
+  // Later hires at an earlier inn join the reserve. Keep the local
+  // lineup, including any empty places, and all deployed parties intact.
+  book.profile.roster=[...new Set([...book.profile.roster,...p.roster])];
+ }
  return book;
 }
 function checked(value,edition){
@@ -73,12 +79,37 @@ export function openCampaign(search='',memory){
  const fresh=()=>({version:1,edition,profile:seed(edition,memory),battles:{},active:'',ending:'',updated:0,revision:0});
  let book=inherit(checked(parse(expected),edition),edition,memory)||fresh();
  const screen=screens.includes(params.get('screen'))?params.get('screen'):'atlas';
- const back=['diary','atlas','chapters','battle'].includes(params.get('back'))?params.get('back'):'';
+ let back=['diary','atlas','chapters','battle'].includes(params.get('back'))?params.get('back'):'';
  const capture=params.has('capture');
  const id=ids.includes(params.get('battle'))?params.get('battle'):book.battles[book.active]?book.active:
   story.find(c=>!book.profile.varda.includes(c.id))?.id||'feast';
+ // Reopening an old victory detour after the film has played goes to
+ // the district map. A query parameter cannot unlock a missing ending.
+ if(params.get('back')==='closing'&&!['opening','closing','battle','atlas'].includes(screen))
+  back=book.ending===id?'closing':'atlas';
+ // A map pin can change independently of the field that opened the map.
+ // Shops and film previews use Back themselves, so carry the outer return
+ // in "from" during those visits. Never accept an arbitrary return URL.
+ const origin=params.get('origin'),sourcePage=params.get(screen==='atlas'?'back':'from');
+ const returnTo=ids.includes(origin)&&(screen==='atlas'||['atlas','diary'].includes(back))&&
+  (sourcePage==='battle'||sourcePage==='closing'&&book.ending===origin)?{page:sourcePage,id:origin}:null;
+ if(screen==='atlas'&&['battle','closing'].includes(sourcePage))back=returnTo?.page||'';
  function link(page,selected=id,extra={}){
   const q=new URLSearchParams({v:edition,screen:screens.includes(page)?page:'atlas',battle:ids.includes(selected)?selected:id});
+  const detour=['town','jobs','workshop','tavern','market','contracts','save','load'].includes(page);
+  if(detour&&!extra.back&&['battle','atlas'].includes(screen)){
+   q.set('back',screen);
+   if(screen==='atlas'&&back==='chapters')q.set('from','chapters');
+  }
+  if(screen==='atlas'&&page==='atlas'&&back==='chapters'&&!extra.back)q.set('back','chapters');
+  if(returnTo&&extra.origin!==null){
+   if(page==='atlas'&&!extra.back){
+    q.set('back',returnTo.page);q.set('origin',returnTo.id);
+   }else if(detour||page==='diary'||['opening','closing'].includes(page)&&['atlas','diary'].includes(extra.back)){
+    q.set('back',extra.back||'atlas');
+    q.set('from',returnTo.page);q.set('origin',returnTo.id);
+   }
+  }
   for(const [name,value] of Object.entries(extra))if(!q.has(name)&&value!=null)q.set(name,value);
   return '/varda/?'+q;
  }
@@ -111,10 +142,11 @@ export function openCampaign(search='',memory){
  function slot(n){
   return slots.includes(n)?checked(parse(read('.'+n)),edition):null;
  }
- function copy(n){
+ function copy(n,position){
   if(!slots.includes(n)||read()!==expected||!writable)return false;
   try{
-   source().setItem(key+'.'+n,JSON.stringify({...book,updated:Date.now()}));
+   const active=book.ending||(ids.includes(position)?position:book.active);
+   source().setItem(key+'.'+n,JSON.stringify({...book,active,updated:Date.now()}));
    return true;
   }catch{return false}
  }
@@ -123,7 +155,7 @@ export function openCampaign(search='',memory){
   return !!next&&commit(next);
  }
  const from=ids.includes(params.get('from'))?params.get('from'):'';
- return {edition,key,id,screen,from,back,capture,chapter:chapters.find(c=>c.id===id),chapters,link,
+ return {edition,key,id,screen,from,back,returnTo,capture,chapter:chapters.find(c=>c.id===id),chapters,link,
   menu:edition==='1'?'/crown.html?screen=title':'/v2/menu/',slots,slot,copy,load,save,writeBattle,
   get writable(){return writable},get profile(){return book.profile},get active(){return book.active},
   get deployed(){return Object.keys(book.battles)},get record(){return book.battles[id]},

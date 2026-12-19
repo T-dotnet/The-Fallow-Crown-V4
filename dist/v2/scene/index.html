@@ -11,9 +11,10 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="shrine/vendor/source.woff2">
 <link rel="stylesheet" href="shrine/cinema.css">
 <link rel="stylesheet" href="v2/scene/player.css">
+<noscript><link rel="stylesheet" href="/shrine/noscript.css"></noscript>
 </head>
 <body>
-<main id="cover"><img src="shrine/art/crown.svg" alt=""><h1>The Fallow Crown</h1><a href="/v2/acts/">Return to the campaign</a></main>
+<main id="cover"><img src="shrine/art/crown.svg" alt=""><h1>The Fallow Crown</h1><p role="status">Preparing the scene…</p><a href="/v2/acts/">Back to chapters</a></main>
 <template id="script"><dialog class="cinema is-ready illustrated" id="folio" aria-labelledby="chapter">
  <div class="cine-picture" aria-hidden="true"></div><div class="cine-shade"></div>
  <header class="cine-head">
@@ -34,5 +35,11 @@
   </div>
  </div>
 </dialog></template>
+<noscript><div id="no-script">
+ <strong>The Fallow Crown</strong>
+ <p>Enable JavaScript and reload this page to play. You can also watch gameplay without JavaScript.</p>
+ <a href="/visit/">Visit the gallery</a>
+</div></noscript>
+<script defer src="/shrine/passage.js" data-passage="scene"></script>
 <script type="module" src="v2/scene/player.mjs"></script>
 </body></html>

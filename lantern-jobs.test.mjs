@@ -90,6 +90,7 @@ for(const edition of [1,2])test('Edition '+edition+' · the shared fitting room 
 
 test('Only earned Varda workshop pieces enter the directory. The travelling kit lists the actual active heroes, goods and crew',()=>{
  const empty=openBook(1,{readonly:true});
+ assert.match(fieldBag(empty.profile),/Ivo · Place 1[\s\S]*Sela · Place 2/);
  const locked=shelf(empty,'gear-watchblade');
  assert.equal(locked.preview().weapon,'sword');
  assert.doesNotMatch(locked.draw(),/Watch sword|Gilt Hide|Craft at/);
@@ -99,8 +100,8 @@ test('Only earned Varda workshop pieces enter the directory. The travelling kit 
   gems:{ivo:{armor:'ice1'}},relics:{sela:'firebird'},cleared:['firebird']};
  assert.ok(book.write(loadout));
  const kit=shelf(book,'bag');
- for(const label of ['Tonic × 3','Riverglass lens','Luka Vale','Rime Pearl','Ashen Plume','Mara','Ivo','Sela'])assert.ok(kit.draw().includes(label),label);
- assert.doesNotMatch(fieldBag(book.profile),/Pavel Flint|Lida Wick|Tonic × 24|workshop|Market/);
+ for(const label of ['Tonic × 3','Riverglass lens','Luka Vale','Rime Pearl','Ashen Plume','Mara','Lida · Place 1','Place 2 · Open','village inn'])assert.ok(kit.draw().includes(label),label);
+ assert.doesNotMatch(fieldBag(book.profile),/Pavel Flint|Ivo|Sela|Tonic × 24|workshop|Market/);
  const catalogue=room(book).gear.map(g=>g.id);
  assert.ok(catalogue.includes('watchblade')&&catalogue.includes('fenhide'));
  assert.ok(!catalogue.includes('watchshield')&&!catalogue.includes('hornblade'));

@@ -29,14 +29,18 @@ function frame(reel,replay){
   '<div class="cine-head"><div class="cine-brand">'+medallion()+'<div><small>'+chapter+'</small><h2>'+reel.title+'</h2></div></div>'+
    '<div class="cine-tools">'+button('voice','Mute English dialogue','','EN')+button('sound','Enable music and effects','muted')+button('exit',exit,'',exit)+'</div></div>'+
   button('listen','Enable English dialogue','sound','Tap for voices')+
-  '<div class="cine-foot"><div class="cine-lines" role="status" aria-atomic="true" aria-live="polite">'+
+  '<div class="cine-foot"><div class="cine-delay" hidden><span role="status">Loading the 3D scene…</span>'+
+   button('illustrated','Play illustrated version','quill','Play illustrated version')+'</div>'+
+   '<div class="cine-lines" role="status" aria-atomic="true" aria-live="polite">'+
    '<strong></strong><blockquote></blockquote></div>'+
    '<div class="cine-controls">'+button('prev','Previous','left')+button('pause','Pause','pause')+
    '<div class="cine-track"><div class="cine-bar" aria-hidden="true">'+
    reel.shots.slice(1).map(s=>'<i style="left:'+100*s.start/reel.duration+'%"></i>').join('')+
    '</div><input type="range" min="0" max="'+reel.duration+'" step="0.05" value="0" aria-label="Cutscene position"></div>'+
    '<time></time>'+advance+'</div></div>';
- dialog.querySelector('.cine-picture').style.backgroundImage='url("'+reel.poster+'")';
+ // The same poster is used from /crown.html, /visit/ and /v2/scene/.
+ const poster=new URL(reel.poster,new URL('../',import.meta.url));
+ dialog.querySelector('.cine-picture').style.backgroundImage='url("'+poster.href+'")';
  return dialog;
 }
 
@@ -45,10 +49,15 @@ function frame(reel,replay){
 export async function playFilm(id,options={}){
  return playReel(reelById(id),options);
 }
+async function buildStage(canvas,reel,settings){
+ if(!window.WebGL2RenderingContext)return;
+ const {makeFilmStage}=await import('./cinema-stage.mjs');
+ if(!settings.signal.aborted)return makeFilmStage(canvas,reel,settings);
+}
 
 // Campaigns can supply a reel without loading every other act's cast or
 // introducing story spoilers into the unlocked diary catalogue.
-export async function playReel(reel,options={}){
+export async function playReel(reel,options={},prepare=buildStage){
  if(!reel||typeof document==='undefined')return 'unavailable';
  const {signal,replay=false,profile,prefs={}}=options;
  if(signal?.aborted)return 'aborted';
@@ -58,6 +67,7 @@ export async function playReel(reel,options={}){
  const picture=query('.cine-picture'),canvas=query('canvas'),foot=query('.cine-foot');
  const caption=query('.cine-lines'),text=query('blockquote'),speaker=query('.cine-lines strong');
  const timer=query('time'),track=query('.cine-track'),slider=query('input'),flash=query('.cine-flash');
+ const delay=query('.cine-delay'),loading=new AbortController();
  const action=key=>query('[data-film="'+key+'"]');
  const lifecycle=new AbortController(),listen=(el,key,fn,opts={})=>
   el.addEventListener(key,fn,{...opts,signal:lifecycle.signal});
@@ -68,7 +78,7 @@ export async function playReel(reel,options={}){
  function close(result){
   if(done)return;
   done=true;closeCurrent=null;
-  lifecycle.abort();cancelAnimationFrame(raf);clearTimeout(stallTimer);cancelRecovery();
+  lifecycle.abort();loading.abort();cancelAnimationFrame(raf);clearTimeout(stallTimer);cancelRecovery();
   if(dialog.open)dialog.close();
   dialog.remove();
   score.stop();stage?.dispose();stage=null;
@@ -91,7 +101,7 @@ export async function playReel(reel,options={}){
   action('listen').hidden=!retry&&state!=='blocked';
   if(recovery&&(state==='ready'||retry||state==='off'))finishRecovery(state==='ready');
  }
- function playing(){return ready&&!paused&&!document.hidden&&!drag&&!done&&!recovery}
+ function playing(){return ready&&(stage||still)&&!paused&&!document.hidden&&!drag&&!done&&!recovery}
  function cancelRecovery(){
   clearTimeout(recovery?.timer);recovery=null;
  }
@@ -134,7 +144,7 @@ export async function playReel(reel,options={}){
  }
  function fallback(){
   if(still)return;
-  still=true;canvas.hidden=true;
+  still=true;loading.abort();canvas.hidden=true;
   stage?.dispose();stage=null;
   dialog.classList.add('is-still');
  }
@@ -202,6 +212,7 @@ export async function playReel(reel,options={}){
  }
  function control(key){
   if(key==='exit')close(replay?'closed':'skipped');
+  if(key==='illustrated'&&!still&&!stage){fallback();start()}
   if(key==='sound'){score.toggle();sound();resume()}
   if(key==='listen'||key==='voice'&&score.speech.state==='unavailable')retryVoices();
   else if(key==='voice'){score.speech.toggle();score.prime();sound()}
@@ -215,7 +226,13 @@ export async function playReel(reel,options={}){
  }
  function start(){
   if(done)return;
-  clearTimeout(stallTimer);
+  // Next and scrubbing can preview captions during loading. Hold the
+  // selected shot until its stage arrives or the player chooses stills.
+  delay.hidden=!!stage||still;
+  if(delay.hidden){
+   clearTimeout(stallTimer);
+   if(ready)previous=null;
+  }
   ready=true;
   canvas.hidden=!stage;
   dialog.classList.add('is-ready');
@@ -260,19 +277,23 @@ export async function playReel(reel,options={}){
  listen(window,'pagehide',()=>close('aborted'));
  if(signal)listen(signal,'abort',()=>close('aborted'));
  listen(canvas,'webglcontextlost',()=>{
-  if(done)return;
-  fallback();if(!ready)start();
- });
- // Keep Skip, Pause and text navigation responsive while the GPU starts up.
- // On a slow connection the still can carry the subtitles until 3D is ready.
- stallTimer=setTimeout(start,12000);
- import('./cinema-stage.mjs').then(async({makeFilmStage})=>{
   if(done||still)return;
-  const world=await makeFilmStage(canvas,reel,{profile,prefs,reduce,signal:lifecycle.signal});
+  const pending=!stage;
+  fallback();if(pending)start();
+ });
+ // Slow downloads should never consume a film behind its title card.
+ stallTimer=setTimeout(()=>{
+  dialog.removeAttribute('aria-busy');
+  delay.hidden=false;
+ },12000);
+ async function open(){
+  const world=await prepare(canvas,reel,{profile,prefs,reduce,signal:loading.signal});
   if(done||still){world?.dispose();return}
-  stage=world;start();
- }).catch(error=>{
-  if(done)return;
+  if(world)stage=world;else fallback();
+  start();
+ }
+ open().catch(error=>{
+  if(done||still)return;
   console.warn('Playing cutscene from its still.',error);
   fallback();start();
  });

@@ -54,12 +54,22 @@ export function normalizeCompany(raw,wins=[]){
 export function readProfile(memory){
  return normalizeCompany(parse(stored('profile',memory)),victories(memory));
 }
+// A successful village purchase or new fitting also returns the player to
+// Acts I–II, without touching any later company's saves.
+export function earlierActs(storage){
+ try{
+  const store=storage||globalThis.localStorage;
+  const key='fallow.varda.2';
+  if(store.getItem(key)||store.getItem('fallow.lantern.2'))store.setItem(key+'.earlier',String(Date.now()));
+ }catch{}
+}
 export function saveProfile(next,previous,memory){
  try{
   const current=readProfile(memory);
   if(previous&&JSON.stringify(current)!==JSON.stringify(previous))return false;
   const p=normalizeCompany(next,current.cleared);
   (memory||globalThis.localStorage).setItem(prefix+'profile',JSON.stringify(p));
+  earlierActs(memory);
   return true;
  }catch{return false}
 }
@@ -76,20 +86,61 @@ export function travel(selected,origin){
  const from=['town','jobs'].includes(source)?parent:source;
  const region=!selected&&q.get('region');
  const north=['1','2'].includes(region)?region==='2':isWinter(id);
- const stop=(where,back,n=north)=>'/v2/'+where+'/?battle='+id+'&back='+back+
-  (back!==from?'&from='+from:'')+(n===isWinter(id)?'':'&region='+(n?2:1));
  const here=globalThis.location?.pathname||'';
- const townBack=!selected&&here.includes('/v2/jobs/')&&source!=='town'?'jobs':from;
- const jobsBack=!selected&&here.includes('/v2/town/')&&source!=='jobs'?'town':from;
- const town=stop('town',townBack),jobs=stop('jobs',jobsBack);
- const atlas='/v2/acts/#'+id,map='/v2/map/?battle='+id,menu='/v2/menu/';
+ // A map can itself be a detour from a field. Keep that original field
+ // through a shop, a fitting or a trip across the river.
+ const onMap=here.includes('/v2/map/');
+ const viaMap=from==='map'&&q.get(onMap?'back':'via');
+ const field=q.get('return')||(onMap?q.get('battle'):null);
+ const mapBack=viaMap==='battle'&&battleIds.includes(field)?'battle':viaMap==='chapters'?'chapters':'';
+ const trail=mapBack?'&via='+mapBack+(mapBack==='battle'?'&return='+field:''):'';
+ const stop=(where,back,n=north)=>'/v2/'+where+'/?battle='+id+'&back='+back+
+  (back!==from?'&from='+from:'')+(n===isWinter(id)?'':'&region='+(n?2:1))+trail;
+ const atlas='/v2/acts/#'+id,map='/v2/map/?battle='+id+trail.replace('&via=','&back='),menu='/v2/menu/';
  const battle=id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+id;
+ // Keep the walk through the village separate from the original map or
+ // battlefield. The only route from Jobs to the market is the Bag tab.
+ const rooms=['town','tavern',...(north?['contracts']:[]),'market','jobs'];
+ const screen=q.get('screen');
+ const current=selected?'':here.includes('/v2/jobs/')?'jobs':here.includes('/v2/town/')?
+  rooms.includes(screen)&&screen!=='jobs'?screen:'town':'';
+ const path=[];
+ if(current){
+  for(const room of (q.get('path')||'').split('.',rooms.length)){
+   if(!rooms.includes(room)||path.includes(room))break;
+   path.push(room);
+  }
+  // Accept existing bookmarks from before individual shop returns.
+  if(!path.length){
+   if(current==='jobs'&&source==='town')path.push('town');
+   else if(current!=='jobs'&&source==='jobs')path.push('jobs');
+   else if(!q.has('back')&&current!=='jobs'&&current!=='town'){
+    path.push('town');
+    if(current==='contracts')path.push('tavern');
+   }
+  }
+ }
+ function roomURL(room,steps,bag=false){
+  const jobs=room==='jobs',prior=steps.at(-1);
+  const back=prior==='jobs'?'jobs':jobs&&prior?'town':from;
+  return stop(jobs?'jobs':'town',back)+(jobs||room==='town'?'':'&screen='+room)+
+   (steps.length?'&path='+steps.join('.'):'')+(bag?'&tab=bag':'');
+ }
+ const backRoom=path.at(-1);
+ const back=backRoom?roomURL(backRoom,path.slice(0,-1),backRoom==='jobs'):{menu,atlas,map,battle}[from];
+ function visit(room){
+  // The market can open Jobs, and the Bag can reopen the market.
+  // A second visit to Jobs must unwind that detour instead of looping.
+  if(room===backRoom&&current!=='jobs')return back;
+  if(room===current)return roomURL(room,path);
+  return roomURL(room,current?[...path,current]:[]);
+ }
  const list=parse(stored('orders.'+id));
  // A fresh entry or replay starts with the opening. Keep the direct field
  // URL for an explicit Back action, even before the first order is saved.
  const pending=inProgress(list),deployed=pending||validOrders(list);
  const launch=pending?battle:'/v2/scene/?battle='+id+'&when=in';
- return {id,north,town,jobs,atlas,map,menu,battle,pending,deployed,launch,
-  market:town+'&screen=market',tavern:town+'&screen=tavern',contracts:'/v2/acts/#honey',
-  otherTown:stop('town',townBack,!north),back:{menu,atlas,map,battle,town,jobs}[source]};
+ return {id,north,atlas,map,menu,battle,pending,deployed,launch,back,backRoom,
+  town:visit('town'),jobs:visit('jobs'),market:visit('market'),tavern:visit('tavern'),
+  notices:visit('contracts'),contracts:'/v2/acts/#honey',otherTown:stop('town',from,!north)};
 }

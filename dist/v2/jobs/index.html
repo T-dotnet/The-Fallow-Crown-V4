@@ -10,6 +10,7 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/shrine/vendor/source.woff2">
 <link rel="stylesheet" href="chapel.css">
 <link rel="modulepreload" href="portrait.mjs">
+<noscript><link rel="stylesheet" href="/shrine/noscript.css"></noscript>
 </head>
 <body>
 <main inert aria-busy="true">
@@ -65,7 +66,12 @@
   <p>Preview any job, weapon or shield. Choose Equip to save it for new battles. Restart an ongoing battle to change Mara’s loadout.</p>
  </div>
 </dialog>
-<noscript>Enable JavaScript to choose jobs and gear.</noscript>
+<noscript><div id="no-script">
+ <strong>The Fallow Crown</strong>
+ <p>Enable JavaScript and reload this page to play. You can also watch gameplay without JavaScript.</p>
+ <a href="/visit/">Visit the gallery</a>
+</div></noscript>
+<script defer src="/shrine/passage.js" data-passage="jobs"></script>
 <script type="module" src="jobs.mjs"></script>
 </body>
 </html>

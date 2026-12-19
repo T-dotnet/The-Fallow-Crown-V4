@@ -18,13 +18,25 @@ export async function makeWorld(canvas,reduce=false,quality){
   const sequence=++token;
   if(!next){setStage('');current='';view=null;return}
   if(!maps.has(next)){
-   const layer={...art,solids:group(art.solids),actors:group(art.actors),hidden:group(art.hidden)};
    const builder=next==='atlas'?(await import('./atlas.mjs')).buildAtlas:
     next==='loafbridge'?(await import('./loafbridge.mjs')).buildTown:(await import('./reedmarket.mjs')).buildTown;
    if(sequence!==token)return;
+   const layer={...art,solids:group(art.solids),actors:group(art.actors),hidden:group(art.hidden)};
+   const layers=[layer.solids,layer.actors,layer.hidden];
+   for(const node of layers)node.visible=false;
+   // The inn and market share their town's terrain. Publish the build
+   // before its backdrop downloads so a second door can reuse it.
    const obj=builder(layer);
-   await obj.ready;
-   maps.set(next,{...obj,layers:[layer.solids,layer.actors,layer.hidden]});
+   maps.set(next,{...obj,layers});
+  }
+  const stage=maps.get(next);
+  try{await stage.ready}
+  catch(error){
+   if(maps.get(next)===stage){
+    maps.delete(next);
+    for(const node of stage.layers)node.removeFromParent();
+   }
+   throw error;
   }
   if(sequence!==token)return;
   const jump=next!==kind||!current;

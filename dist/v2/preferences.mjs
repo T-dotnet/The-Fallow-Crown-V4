@@ -24,6 +24,9 @@ function resolve(data){
   fast:typeof data.fast==='boolean'?data.fast:system};
 }
 export function battleSettings(edition='2'){return resolve(read(edition))}
+// Films have their own English narration toggle. Score and effects respect
+// an explicit mute, even on the first film of a new act.
+export const filmSound=(edition='2')=>read(edition).sound!==false;
 export function viewSettings(edition='2',defaultQuality){
  const prefs=read(edition);
  const system=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');

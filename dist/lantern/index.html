@@ -15,6 +15,7 @@
 <link rel="modulepreload" href="../shrine/arrival-frame.mjs">
 <link rel="modulepreload" href="story.mjs">
 <link rel="modulepreload" href="main.mjs">
+<noscript><link rel="stylesheet" href="/shrine/noscript.css"></noscript>
 </head>
 <body>
 <main id="folio" aria-busy="true"></main>
@@ -25,6 +26,12 @@
   <nav id="rescue" aria-label="Loading options" hidden><button type="button">Try again</button><a>Chapter select</a></nav>
  </div>
 </div>
+<noscript><div id="no-script">
+ <strong>The Fallow Crown</strong>
+ <p>Enable JavaScript and reload this page to play. You can also watch gameplay without JavaScript.</p>
+ <a href="/visit/">Visit the gallery</a>
+</div></noscript>
+<script defer src="/shrine/passage.js" data-passage="chapter"></script>
 <script type="module">
  const params=new URLSearchParams(location.search);
  const load=document.getElementById('load');

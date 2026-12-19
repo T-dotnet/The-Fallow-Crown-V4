@@ -2,6 +2,8 @@ import {icon} from '../shrine/icons.mjs';
 import {arch} from '../shrine/battle-ornaments.mjs';
 import {echoes} from './honours.mjs';
 import {colours} from './story.mjs';
+import {likeness} from './companions.mjs';
+export {likeness};
 
 // Each hostile seal echoes a silhouette on the board. The broken crown and
 // the firebird appear only in the centre of their respective triptychs.
@@ -17,12 +19,11 @@ const eel=seal('<path d="M11 8Q15 4 25 9L19 16Q9 9 7 16C7 21 28 11 27 22Q27 29 9
 const signs={Hammer:'mallet',Prism:'targets',Gore:ox,Hook:'spear',Hail:feather,Bite:wolf,Discharge:'lightning',
  'Sky lance':'armor',Arc:eel,Sunfall:phoenix,'Cinder wind':feather,Bastion:'guard',Winch:'replay',Reaper:'strike'};
 const symbols={...Object.fromEntries(echoes.map(o=>[o.order,o.mark])),arts:'magic',pin:'arrow',mend:'health',use:'lantern',menu:'options',list:'quill',auto:'play',
- focus:'targets',writ:'quill','rotate-left':'replay','rotate-right':'replay'};
+ focus:'targets',writ:'quill',oath:'guard',dressing:'health',hammer:'mallet','rotate-left':'replay','rotate-right':'replay'};
 export const glyph=id=>id==='summon'?phoenix:icon(symbols[id]||id);
-export const likeness=id=>'/shrine/art/'+({mara:'mara.webp',ivo:'ally-archer.jpg',sela:'ally-mage.jpg'})[id];
 export function portrait(u){
  const sign=u.technique==='Spark'?phoenix:signs[u.weapon]||'crown';
- const face=u.side==='hero'?'<img alt="" src="'+likeness(u.id)+'">':
+ const face=u.side==='hero'?'<img alt="" draggable="false" src="'+likeness(u.id)+'">':
   '<span class="effigy" style="--enamel:'+colours[u.affinity]+'">'+(sign.startsWith('<')?sign:icon(sign))+'</span>';
  return '<span class="vault" data-face="'+u.id+'">'+face+arch+'</span>';
 }

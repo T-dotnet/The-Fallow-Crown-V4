@@ -9,6 +9,7 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/shrine/vendor/cinzel.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/shrine/vendor/source.woff2">
 <link rel="stylesheet" href="atlas.css">
+<noscript><link rel="stylesheet" href="/shrine/noscript.css"></noscript>
 </head>
 <body>
 <svg hidden xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -55,6 +56,8 @@
     <button id="read"><svg><use href="#book"/></svg>Story</button>
    </div>
    <div class="company" role="group" aria-label="Prepare company">
+    <a id="late-town" hidden>Village</a>
+    <a id="late-jobs" hidden>Jobs</a>
     <a id="village" href="/v2/town/"></a>
     <a id="jobs" href="/v2/jobs/"></a>
     <span id="purse"></span>
@@ -74,7 +77,12 @@
   <a class="enter"><span></span><svg><use href="#next"/></svg></a>
  </div>
 </dialog>
-<noscript>Enable JavaScript to explore the campaign.</noscript>
+<noscript><div id="no-script">
+ <strong>The Fallow Crown</strong>
+ <p>Enable JavaScript and reload this page to play. You can also watch gameplay without JavaScript.</p>
+ <a href="/visit/">Visit the gallery</a>
+</div></noscript>
+<script defer src="/shrine/passage.js" data-passage="chapters"></script>
 <script type="module" src="atlas.mjs"></script>
 </body>
 </html>

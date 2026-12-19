@@ -40,11 +40,11 @@ export function objective(b,s){
 export function hint(b,s){
  const sites=stations(b,s);
  if(b.id==='kiln'){
-  if(sites[0]===b.goal)return 'Vent the kiln at '+b.goal+' to stop the rockfalls.';
-  return 'Reach '+sites.join(' or ')+'. Rescue cancels the fall on that ledge.';
+  if(sites[0]===b.goal)return 'Stand beside '+b.goal+' and spend 1 AP to open the vent by round 6.';
+  return 'Rescue at '+sites.join(' or ')+'. Stand beside a ledge with 1 AP to spare.';
  }
- if(sites[0]===b.goal)return 'Cut the rope at '+b.goal+' before the end of round 6.';
- return sites.map(q=>verb(b,q)+' at '+q).join(' or ')+'. Loading protects that pier.';
+ if(sites[0]===b.goal)return 'Stand beside '+b.goal+' and spend 1 AP to cast off by round 6.';
+ return sites.map(q=>verb(b,q)+' at '+q).join(' or ')+'. Load a family by round '+(loaded(b,s)?5:3)+'.';
 }
 
 // An active collapse always centres on the same ledge. A cart that has
@@ -69,7 +69,7 @@ export function interact(b,s,q){
  const next=warning(b,s);
  s.intents=s.intents.filter(x=>x.actor!=='field');
  if(next)s.intents.push(next);
- if(b.id==='kiln')return q===b.goal?'Vent open · All three safe':b.cell(q).name+' rescued · '+saved(b,s)+' safe';
+ if(b.id==='kiln')return (q===b.goal?'Vent open':b.cell(q).name+' rescued')+' · '+saved(b,s)+' safe';
  if(q===b.goal)return 'Both families aboard · The ferry leaves';
  const track=b.cargo.find(([start])=>start===q);
  return track?'Cart at '+track[1]+' · Load at the slip':'Family aboard · '+loaded(b,s)+'/2';

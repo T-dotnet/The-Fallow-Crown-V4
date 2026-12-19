@@ -42,9 +42,9 @@ function maps(){
  // from the list does not uncover intervening districts or change a save.
  for(const [i,list] of [chapters,winterRoute].entries()){
   const c=list.includes(current)&&(complete.has(current.id)||validOrders(read('orders.'+current.id)))?current.id:firstOpen(list);
-  document.querySelector('[data-act="'+(i+1)+'"]').href='/v2/map/?battle='+c;
+  document.querySelector('[data-act="'+(i+1)+'"]').href='/v2/map/?battle='+c+'&back=chapters';
  }
- document.querySelector('[data-act="3"]').href=city.includes(current)?varda.link('atlas',current.id):'/varda/?v=2';
+ document.querySelector('[data-act="3"]').href=varda.link('atlas',city.includes(current)?current.id:varda.id,{back:'chapters'});
  for(const {act} of laterBooks)document.querySelector('[data-act="'+act+'"]').href=lantern.map(act,current.id);
 }
 function buildList(book){
@@ -103,12 +103,17 @@ function select(c,reveal=false){
  $('#objective').textContent=c.brief;
  const isCity=city.includes(c),late=c.act>=4;
  const routes=late?{map:lantern.map(c.act,c.id),town:lanternRoute(2,'gems',c.id),jobs:lanternRoute(2,'relics',c.id)}:
-  isCity?{map:varda.link('atlas',c.id),town:varda.link('town',c.id),jobs:varda.link('jobs',c.id)}:travel(c.id,'atlas');
- $('#map').href=routes.map;
+  isCity?{map:varda.link('atlas',c.id,{back:'chapters'}),town:varda.link('town',c.id,{back:'chapters'}),jobs:varda.link('jobs',c.id,{back:'chapters'})}:travel(c.id,'atlas');
+ $('#map').href=late||isCity?routes.map:routes.map+'&back=chapters';
+ $('#late-town').hidden=$('#late-jobs').hidden=!late;
+ if(late){
+  $('#late-town').href=lanternRoute(2,'village',c.id);
+  $('#late-jobs').href=lanternRoute(2,'jobs',c.id);
+ }
  $('#village').href=routes.town;
- $('#village').innerHTML=icon('home')+(late?'The Jeweller':isCity?'Candle Arcade':routes.north?'Loafbridge':'Reedmarket');
+ $('#village').innerHTML=late?'Gems':icon('home')+(isCity?'Candle Arcade':routes.north?'Loafbridge':'Reedmarket');
  $('#jobs').href=routes.jobs;
- $('#jobs').innerHTML=icon('jobs')+(late?'Reliquary':'Jobs &amp; gear');
+ $('#jobs').innerHTML=late?'Relics':icon('jobs')+'Jobs &amp; gear';
  $('#purse').textContent=late?'':(isCity?varda.profile:readProfile()).silver+' silver';
  const resume=late||isCity?unfinished(c):routes.pending;
  const launch=late?lantern.launch(c.id):isCity?varda.link(resume?'battle':'opening',c.id):routes.launch;
@@ -128,7 +133,10 @@ function first(list){
 function restore(){
  varda=openCampaign('?v=2');
  lantern=laterShelf(2);
- complete=new Set([...read('victories'),...varda.wins,...lantern.cleared]);
+ // The Broken Kiln request and Act I's Kiln Steps share a local ID.
+ // Only the numbered late chapters belong to this shelf.
+ const later=laterBooks.flatMap(b=>b.list).filter(c=>lantern.won(c.id));
+ complete=new Set([...read('victories'),...varda.wins,...later.map(c=>c.id)]);
  volume=null;
  select(all.find(c=>c.id===location.hash.slice(1))||first(all.filter(c=>!c.contract)));
 }
@@ -152,7 +160,7 @@ $('#read').onclick=()=>{
  const c=current;
  $('#scene-act').textContent=volume.label+' · '+volume.title;
  $('#scene-title').textContent=c.title;
- $('#scene-play').textContent=c.mapArt?'Read opening':'Watch opening';
+ $('#scene-play').textContent='Watch opening';
  $('.watch').href=c.mapArt?lantern.preview(c.id):city.includes(c)?varda.link('opening',c.id,{back:'chapters'}):
   '/v2/scene/?battle='+c.id+'&when=in&back=chapters';
  $('#preface').textContent=volume.list[0]===c?volume.summary:volume.epigraph||volume.summary;

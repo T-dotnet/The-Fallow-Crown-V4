@@ -34,7 +34,7 @@ function quarry({pair,actors,world}){
  const head=pair.petar.getObjectByName('Petar · stonecutter');
  const swing=counter(pair,world.art.paint);
  // The shear and the empty gallery are the first subjects in the picture.
- for(const id of ['thorn','mire','extra'])world.cast.units[id].root.visible=false;
+ for(const id of ['thorn','mire','extra'])if(world.cast.units[id])world.cast.units[id].root.visible=false;
  return ({index:i},p,t,still)=>{
   if(still)p=.5;
   const beat=sin(PI*p),look=i===2?smooth(.67,1,p):i===3||i===4?1:i===5?1-smooth(.44,.89,p):0;

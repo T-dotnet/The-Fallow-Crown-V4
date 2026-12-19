@@ -8,7 +8,7 @@ import {lockZoom,aimBadge,previewStep,packLabels,holdMillis,holdMotion,frameBudg
 import {draggingTogether,frameActor,pinchZoom} from './zoom.mjs';
 import {arrowTarget,bindOrderPresses,cameraFrame,captionPick,turnRate,wheelStep} from './controls.mjs';
 import {reversal} from './reversal.mjs';
-import {createVault,freshBook,chapter,prefKey,hubUrl} from './vault.mjs';
+import {createVault,freshBook,chapter,prefKey,autoKey,hubUrl,hubTrail} from './vault.mjs';
 import {purseVictory,supplies,candidates} from './provisions.mjs';
 import {allyAt} from './battle-party.mjs';
 import {createChapel} from './chapel.mjs';
@@ -78,7 +78,7 @@ export async function mount(){
  if(opening)progress(.9);
  const savedPrefs=demo?null:read(prefKey),prefs=savedPrefs&&typeof savedPrefs==='object'?savedPrefs:{};
  const fresh=qs.get('new')==='1';
- const vault=demo?null:createVault(),book=vault?.get()||freshBook();
+ const vault=demo?null:createVault(undefined,{guardAutosave:true}),book=vault?.get()||freshBook();
  const prior=fresh?null:book.battles[map];
  const profile=book.profile;
  if(!inHub&&!demo)recordDiscovery(map,{victory:prior?.s.result==='win'});
@@ -92,13 +92,31 @@ export async function mount(){
  let backup=reversal(prior?.undo,vm,{restore,configure,issue}),timeline=null,needsFrame=true,pinStamp='',statusTimer=0,displayClock=2.14,lastFrame=0,lastTime=0;
  let manual=false,quality=1,cameraMove=null;
  const budget=frameBudget(),frameDue=cadence();
+ function newerSave(){
+  // Reloading this battle could itself replace Continue after a slot
+  // load in another tab. Let the title read the new destination instead.
+  manual=true;vm.auto=false;
+  dialog.close();chapel.close();glance.close();
+  for(const layer of $('#battle').children)if(layer!==intro)layer.inert=true;
+  $('#veil h1').textContent='Campaign updated';
+  $('#loading').textContent='Your save changed in another tab. Return to the title to continue from the latest save.';
+  $('#progress').hidden=true;
+  const link=$('#rescue');
+  link.href=hubUrl('title');link.textContent='Return to title';link.hidden=false;
+  intro.hidden=false;link.focus();
+ }
+ function write(snapshot){
+  if(demo||vault.put(snapshot))return true;
+  if(vault.stale)newerSave();
+  return false;
+ }
  const save=(where='battle')=>{
   book.profile=vm.profile;
   // A visit to the fitting room from town must not start a fight or
   // replace the Continue destination with a different chapter.
   if(!inHub||prior)book.battles[map]={s:vm.s,heads:vm.heads,...(backup?{undo:backup}:{})};
   if(!inHub){book.map=map;book.where=where}
-  return demo||vault.put(book);
+  return write(book);
  };
  function resize(reset=false){
   if(vm.chapel)vm.dock=chapel.insets();
@@ -337,7 +355,9 @@ export async function mount(){
    // else. Even at high zoom the first frame stays where the last one ended.
    const previous=!manual&&!vm.reduce&&!vm.s.result&&stage.tacticalView(vm);
    if(vm.s.result)vm.auto=false;
-   const saved=save();calculate(true,issued);
+   const saved=save();
+   if(vault?.stale)return;
+   calculate(true,issued);
    const handoff=previous&&tacticalHandoff(previous,stage.tacticalView(vm));
    if(handoff){
     vm.heldView=previous;
@@ -460,6 +480,7 @@ export async function mount(){
   stopAuto();note('Auto battle paused · Choose the next order.');
  }
  function send(cmd,value){
+  if(vault?.stale)return;
   if(cmd==='auto')return toggleAuto();
   if(vm.auto&&!['camera','skip'].includes(cmd))stopAuto();
   if(glance.visible){glance.close();if(cmd==='cancel')return}
@@ -472,7 +493,7 @@ export async function mount(){
    chapel.close();vm.trial=null;vm.chapel=false;vm.closeZoom=1;vm.lift=0;vm.orbit=0;
    if(inHub){
     const from=chapter(qs.get('from')||book.map).id;
-    return location.assign(hubUrl(qs.get('back'),from));
+    return location.assign(hubUrl(qs.get('back'),from,null,hubTrail(qs)));
    }
    closeInspect();calculate(true);
    if(vm.s.result)dialog.open('result',vm);
@@ -481,7 +502,12 @@ export async function mount(){
   if(cmd==='equip'||cmd==='train'){
    const next=cmd==='equip'?equip(vm.profile,value.slot,value.id):train(vm.profile,value);
    if(next!==vm.profile){
-    vm.profile=next;vm.s=configure(vm.s,next);backup=null;save();audio.play('confirm');chapel.open(next);needsFrame=true;
+    vm.profile=next;vm.s=configure(vm.s,next);backup=null;
+    const saved=save();
+    if(vault?.stale)return;
+    if(saved)audio.play('confirm');
+    else note('Device storage unavailable · progress is temporary');
+    chapel.open(next);needsFrame=true;
    }
    return;
   }
@@ -497,7 +523,9 @@ export async function mount(){
     if(!['map','town','save','load','title','continue'].includes(value))return;
     if(value==='continue'&&vm.s.result!=='win')return;
     const dest=value==='continue'?'closing':value;
-    if(!save(dest==='closing'?'closing':'battle')&&dest!=='load')return note('Device storage unavailable · cannot leave safely');
+    const saved=save(dest==='closing'?'closing':'battle');
+    if(vault.stale)return;
+    if(!saved&&dest!=='load')return note('Device storage unavailable · cannot leave safely');
     location.assign(hubUrl(dest,map,'battle'));return;
    }
    case 'part':return part(value);
@@ -610,7 +638,7 @@ export async function mount(){
  }
  window.addEventListener('keydown',e=>{
   // Leave browser zoom, history and platform shortcuts to the browser.
-  if(dialog.isOpen()||presses.active||e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented||
+  if(vault?.stale||dialog.isOpen()||presses.active||e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented||
    e.isComposing||e.target?.isContentEditable||e.target?.closest?.('input,textarea,select'))return;
   if(e.repeat&&['Enter',' ','Escape','1','2','3','u'].includes(e.key)){e.preventDefault();return}
   if((e.key==='Enter'||e.key===' ')&&e.target.closest?.('button,a,[role=button]'))return;
@@ -799,10 +827,10 @@ export async function mount(){
  // A confirmed order has already been resolved. Save its final frame if the
  // phone backgrounds the page during the camera cut, even on the last blow.
  function saveInterruptedOrder(){
-  if(!finalState||!nextProfile||demo||inHub||!vm.busy)return;
+  if(!finalState||!nextProfile||demo||inHub||vault.stale||!vm.busy)return;
   const events=timeline?[timeline.event,...queue]:queue;
   const heads=events.reduce((h,e)=>direction(e,h),vm.heads);
-  vault.put({...book,profile:nextProfile,map,where:'battle',battles:{...book.battles,
+  write({...book,profile:nextProfile,map,where:'battle',battles:{...book.battles,
    [map]:{s:finalState,heads,...(backup?{undo:backup}:{})}}});
  }
  window.addEventListener('pagehide',saveInterruptedOrder);
@@ -821,8 +849,17 @@ export async function mount(){
  if(qs.get('panel')==='jobs')send('jobs',qs.get('tab')||'job');
  else if(qs.has('focus')&&people(vm.s).some(a=>a.id===qs.get('focus')))inspect(qs.get('focus'),true);
  paint();intro.hidden=true;document.body.dataset.ready='true';
+ if(vault){
+  window.addEventListener('storage',e=>{
+   if(vault.stale||e.key&&e.key!==autoKey)return;
+   if(!vault.isCurrent()&&vault.stale)newerSave();
+  });
+  if(!vault.isCurrent()&&vault.stale)return newerSave();
+ }
  if(!inHub){
-  if(!save())note('Device storage unavailable · progress is temporary');
+  const saved=save();
+  if(vault?.stale)return;
+  if(!saved)note('Device storage unavailable · progress is temporary');
   if(fresh){
    const url=new URL(location.href);url.searchParams.delete('new');
    history.replaceState(null,'',url);

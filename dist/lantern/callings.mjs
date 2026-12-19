@@ -60,7 +60,7 @@ function force(b,s,u,id,to,v){
 }
 const wet=(b,s,q)=>b.cell(q).kind==='water'&&!s.ice[q];
 const conducts=(b,s,q)=>wet(b,s,q)||!!s.steam[q];
-function network(b,s,q,depth=Infinity){
+export function network(b,s,q,depth=Infinity){
  const found=new Map([[q,0]]);
  const accepts=depth===Infinity?conducts:wet;
  if(accepts(b,s,q))for(const [at,n] of found){

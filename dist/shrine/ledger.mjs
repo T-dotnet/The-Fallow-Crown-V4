@@ -1,19 +1,20 @@
 import {campaignArt} from './campaign-art.mjs';
 import {explored} from './cartography.mjs';
-import {paintedAtlas} from './painted-atlas.mjs';
-import {createVault,freshBook,chapter,titleOf,playUrl,hubUrl,resumeUrl,prefKey,slots} from './vault.mjs';
+import {paintedAtlas,mapControls,mapKey} from './painted-atlas.mjs';
+import {createVault,freshBook,normalize,chapter,titleOf,playUrl,hubUrl,hubTrail,resumeUrl,prefKey,slots} from './vault.mjs';
 import {chapters as south,acts,town as reedmarket} from './chronicle.mjs';
-import {winterTown,isWinter,isContract,contractKey,winterFormation} from './winter-index.mjs';
+import {winterTown,isWinter,isContract,contractKey} from './winter-index.mjs';
 import {northernChapters,winterRoute,contracts,openWinter,exploredWinter,nextWinter} from './winter-story.mjs';
 import {recordDiscovery,discoveries,unlockedPages} from './diary-progress.mjs';
 import {films,filmById} from './cinema-catalog.mjs';
 import {candidates,trade,tradeNote} from './provisions.mjs';
 import {bulk,mount as mountExchange,provisions} from './exchange.mjs';
+import {company,hiring,chooseSwap,positionControl,swapPlaces,navigateCompany,purse,openBag} from './village-party.mjs';
 import {preparing} from './battle-party.mjs';
 import {job,rank,totalJP} from './jobs.mjs';
 import {icon} from './icons.mjs';
 import {chapterCorners} from './battle-ornaments.mjs';
-import {bookmark} from '../varda/bookmark.mjs';
+import {campaignBookmarks} from '../varda/bookmark.mjs';
 import {story as capitalRoad} from '../varda/story.mjs';
 import {openCampaign} from '../varda/save.mjs';
 import {laterBooks,laterChapter,laterShelf} from './later-chapters.mjs';
@@ -56,20 +57,21 @@ const iconButton=(id,sign,title)=>'<button type="button" class="seal" data-act="
 const heading=(label,small)=>'<div class="heading"><span class="sup">'+small+'</span><h2>'+label+'</h2></div>';
 const portraits=p=>'<div class="roster" role="group" aria-label="Deployed companions">'+[0,1].map(n=>{
  const id=p.party[n],ally=candidates.find(c=>c.id===id);
- const label=ally?'View '+ally.name:'Choose a companion for slot '+(n+1);
+ const label=ally?'View '+ally.name+' · Slot '+(n+1):'Choose a companion for slot '+(n+1);
  return '<button data-act="companion" data-val="'+n+'" title="'+label+'" aria-label="'+label+'">'+
   (ally?'<img alt="" src="'+art('ally-'+id+'.jpg')+'">':'<i aria-hidden="true">+</i>')+'</button>';
 }).join('')+'</div>';
 const painting=paintedAtlas(root,()=>({
- selected,reveal,departed,chapters,space,roman,cleared:book.profile.cleared,prefs,capture:q.has('capture')
+ selected,preferred:trail.return||book.map,reveal,departed,chapters,space,roman,cleared:book.profile.cleared,prefs,capture:q.has('capture')
 }));
 let followRoad=false,departed='',reveal='';
 let current=vault.get(),book=current||freshBook();
 let page=pages.includes(q.get('screen'))?q.get('screen'):'title';
 let selected=selectedId(page,q.get('chapter')||(q.get('act')==='2'?'scales':book.map));
 let back=q.get('back')||'title';
+let trail=hubTrail(q);
 let relief=q.get('map')==='relief';
-let candidate='archer',subject=0,edit='buy',line=0,noticeTimer=0,sequence=0,world,worldReady;
+let candidate='archer',subject=0,edit='buy',marketItem,line=0,noticeTimer=0,sequence=0,world,worldReady;
 function readPrefs(){
  try{const p=JSON.parse(localStorage.getItem(prefKey));return p&&typeof p==='object'&&!Array.isArray(p)?p:{}}catch{return {}}
 }
@@ -141,17 +143,28 @@ function manualRecord(){
  if(['map','town','market','tavern','contracts'].includes(back))return {...book,where:back,map:selected};
  return book;
 }
+function checkedSlot(slot,apply){
+ const expected=JSON.stringify(vault.get(slot));
+ return ()=>{
+  const latest=vault.get();
+  if(JSON.stringify(normalize(latest))!==JSON.stringify(normalize(current))||JSON.stringify(vault.get(slot))!==expected){
+   current=latest;book=latest||freshBook();render(true);
+   return tell('A save changed. Review the updated records and choose again.');
+  }
+  apply();
+ };
+}
 function confirmChoice(prompt,body,ok,run){
  modal.innerHTML='<form method="dialog"><div class="crest">'+icon('crown')+'</div><h2>'+prompt+'</h2><p>'+body+'</p><footer><button value="no" autofocus>Cancel</button><button value="yes" class="primary">'+ok+'</button></footer></form>';
  modal.returnValue='';modal.onclose=()=>{if(modal.returnValue==='yes')run()};modal.showModal();
 }
 const linework=()=>'<div class="ornament"><i></i>'+icon('crown')+'<i></i></div>';
-const capital=()=>bookmark('1',current?.updated);
+const bookmarks=()=>campaignBookmarks('1',current?.updated);
 const arrived=point=>!point?.href&&current?.where==='map'&&current.map==='thresh'&&seen('thresh')&&seen('bell');
 function front(){
- const point=capital();
- const ready=current||point?.latest;
- const resume=arrived(point)?'Act III · A Queen for an Hour':point?.latest?point.title:current?(book.where==='prologue'?'Prologue':book.where==='battle'?titleOf(book.map)+' · '+battleStatus(book.battles[book.map]?.s):
+ const {varda,latest}=bookmarks();
+ const ready=current||latest;
+ const resume=latest?latest.title:arrived(varda)?'Act III · A Queen for an Hour':current?(book.where==='prologue'?'Prologue':book.where==='battle'?titleOf(book.map)+' · '+battleStatus(book.battles[book.map]?.s):
   book.where==='contracts'?'Tavern contracts':['town','market','tavern'].includes(book.where)?personAt(book.map).name:volume(book.map)):'';
  const index=discoveries(book),unread=unlockedPages(index).size-index.read.length;
  const diaryName='Adventure Diary'+(unread>0?'<i class="unread" aria-label="'+unread+' unread">'+unread+'</i>':'');
@@ -160,7 +173,8 @@ function front(){
   '<nav aria-label="Main menu">'+
   (ready?button('resume','Continue<small>'+resume+'</small>','play','','menu primary'):'')+
   button('new','New game','crown','','menu'+(!ready?' primary':''))+
-  jump('chapters','Chapter select','lantern','menu')+
+  (ready?'<div class="twins">'+jump('map','Map','targets','menu')+jump('chapters','Chapter select','','menu')+'</div>':
+   jump('chapters','Chapter select','lantern','menu'))+
   '<div class="twins">'+button('go','Save game','equip','save','menu',!ready)+jump('load','Load game','replay','menu')+'</div>'+
   jump('diary',diaryName,'','menu diary-link')+
   jump('settings','Settings','options','menu')+
@@ -197,6 +211,7 @@ function chapterMap(act){
  const chosen=list.some(c=>c.id===selected)&&(visible.includes(selected)||pending(selected));
  const active=list.find(c=>c.id===book.map&&pending(c.id))||list.find(c=>pending(c.id));
  selected=chosen?selected:active?.id||firstOpen(northern);
+ trail={via:'chapters'};
  relief=false;
  go('map');
 }
@@ -213,7 +228,7 @@ function chapterSelect(){
   '<header class="chapter-head">'+iconButton('back','left','Title screen')+'<h1>Chapter select</h1>'+
   '<nav aria-label="Campaign maps"><span class="sup">Maps</span>'+
   volumes.slice(0,2).map((group,i)=>'<button type="button" data-act="chapter-map" data-val="'+(i+1)+'" aria-label="'+group.name+' map">'+icon(group.icon)+group.name+'</button>').join('')+
-  '<button type="button" data-act="varda" aria-label="Act III map">'+icon('crown')+'Act III</button>'+
+  '<button type="button" data-act="chapter-map" data-val="3" aria-label="Act III map">'+icon('crown')+'Act III</button>'+
   laterBooks.map(b=>'<button type="button" data-act="chapter-map" data-val="'+b.act+'" aria-label="'+b.name+' map">'+icon(b.icon)+b.name+'</button>').join('')+'</nav>'+
   iconButton('music',prefs.sound?'sound':'muted',prefs.sound?'Mute music':'Enable music')+'</header>'+
   '<section class="chapter-index" aria-labelledby="volume-name">'+
@@ -270,12 +285,16 @@ async function previewChapter(){
   '<button autofocus>Close</button></form>';
  modal.showModal();modal.scrollTop=0;
 }
+const backLabel=dest=>trail.via===page&&trail.return?'Back to battle':
+ page==='map'&&trail.via==='chapters'?'Chapter select':
+ dest==='title'?'Title screen':dest==='town'?'Back to '+town.name:dest==='inn'?'Back to '+town.tavern:'Act map';
 const navHead=(label,small,dest='map',lane='')=>'<header class="world-head">'+
- '<div class="side">'+iconButton('back','left',dest==='title'?'Title screen':dest==='town'?'Back to '+town.name:dest==='inn'?'Back to '+town.tavern:'Act map')+heading(label,small)+'</div>'+
- '<nav>'+(page==='market'?'':money(book.profile.silver))+button('jobs','Jobs','jobs','','compact').replace('<button','<button aria-label="Jobs and gear"')+iconButton('saves','equip','Save game')+iconButton('settings','options','Settings')+'</nav>'+lane+'</header>';
-const mapButton=(id,cls,name,chip)=>'<button type="button" data-anchor="'+id+'" data-act="site" data-val="'+id+'" class="site '+cls+'" aria-label="'+name.replace(/<[^>]*>/g,' ')+'">'+
+ '<div class="side">'+iconButton('back','left',backLabel(dest))+heading(label,small)+'</div>'+
+ '<nav>'+(page==='market'?'':['town','tavern','contracts'].includes(page)?purse(book.profile):money(book.profile.silver))+button('jobs','Jobs','jobs','','compact').replace('<button','<button aria-label="Jobs and gear"')+iconButton('saves','equip','Save game')+iconButton('settings','options','Settings')+'</nav>'+lane+'</header>';
+const mapButton=(id,cls,name,chip,status='')=>'<button type="button" data-anchor="'+id+'" data-act="site" data-val="'+id+'" class="site '+cls+
+ '"'+(cls.includes('picked')?' aria-current="location"':'')+' aria-label="'+name.replace(/<[^>]*>/g,' ')+(status?', '+status:'')+'">'+
  '<i>'+chip+'</i><span>'+name+'</span></button>';
-const zoom=()=>'<div class="map-zoom">'+(relief?iconButton('relief','jobs','Painted map'):'')+iconButton('north','reset',relief?'Recenter':'Map overview')+(!relief?iconButton('focus','targets','Center on '+space(selected)):'')+'</div>';
+const zoom=()=>relief?'<div class="map-zoom">'+iconButton('relief','jobs','Painted map')+iconButton('north','reset','Recenter')+'</div>':mapControls(space(selected));
 function atlas(){
  const c=chapter(selected),id=c.id,i=chapters.indexOf(c),won=seen(id),active=inProgress(id);
  const preview=north&&!seen('bell');
@@ -295,10 +314,11 @@ function atlas(){
  return navHead(acts[north?1:0].title,'Act '+number+' · '+wins+' of '+chapters.length+' victories','title')+
  '<div class="map-links">'+company+jump('chapters','Chapter select','lantern','volume-change chapter-access')+swap+'</div>'+
  '<section class="atlas" aria-label="Act '+number+' locations">'+chapters.map((a,n)=>!visible.includes(a.id)?'':
-   mapButton(a.id,(a.id===reveal&&!prefs.reduce&&!q.has('capture')?'arriving ':'')+(a.id===id?'picked ':'')+(seen(a.id)?'cleared':reachable(a.id)?'open':'locked'),a.title,
-    seen(a.id)?icon('confirm'):reachable(a.id)?roman[n]:icon('lock'))).join('')+
+   mapButton(a.id,(a.id===reveal&&!prefs.reduce&&!q.has('capture')?'arriving ':'')+(a.id===id?'picked ':'')+(inProgress(a.id)?'resumable':seen(a.id)?'cleared':reachable(a.id)?'open':'locked'),a.title,
+    inProgress(a.id)?icon('play'):seen(a.id)?icon('confirm'):reachable(a.id)?roman[n]:icon('lock'),
+    inProgress(a.id)?'in progress':seen(a.id)?'complete':reachable(a.id)?'available':'locked')).join('')+
  mapButton('town','quay',town.name,icon('home'))+'</section>'+zoom()+
- '<footer class="world-foot"><div class="quest"><span class="sup">Battle '+roman[i]+' · '+c.location+'</span><h3>'+c.title+'</h3><p>'+hint+'</p></div>'+
+ '<footer class="world-foot"><div class="quest" aria-live="polite" aria-atomic="true"><span class="sup">Battle '+roman[i]+' · '+c.location+'</span><h3>'+c.title+'</h3><p>'+hint+'</p></div>'+
  '<div class="actions">'+way+jump('town',town.name,'home','town')+primary+'</div></footer>';
 }
 function port(){
@@ -332,16 +352,10 @@ function placeSigns(){
  });
  for(const [id,x,y] of corrections.filter(Boolean))ports.style.setProperty('--'+id,x+'px '+y+'px');
 }
-function prospective(p){
- const available=candidates.filter(k=>!winterFormation.includes(k.id)||north||p.roster.includes(k.id));
- if(north)available.sort((a,b)=>Number(winterFormation.includes(b.id))-Number(winterFormation.includes(a.id)));
- return available;
-}
 function inn(){
- const p=book.profile,present=prospective(p);
- const c=present.find(o=>o.id===candidate)||present[0],owned=p.roster.includes(c.id),active=p.party.includes(c.id),full=p.party.length>=2;
- const order=active?'bench':owned?'deploy':'hire';
- const label=active?'Move to reserve':owned?full?'Party full':'Deploy':'Hire · '+c.cost+' silver';
+ const p=book.profile,present=company(p,north);
+ const c=present.find(o=>o.id===candidate)||present[0];
+ const {hired,active,short,action,label,hint}=hiring(p,c);
  return navHead(town.tavern,town.name+' · companions','town')+
  '<div class="tavern'+(present.length>4?' expanded':'')+'">'+
  (north?'<div class="inn-sign"><span class="sup">Companions</span>'+jump('contracts','Tavern contracts','jp','call')+'</div>':'')+
@@ -356,9 +370,11 @@ function inn(){
    '<b>'+k.name+'</b><small>'+icon(sym[k.id])+k.title+'</small></button>';
  }).join('')+'</section>'+
   '<section class="contract" aria-live="polite"><div class="deed"><div class="deed-title"><span class="sup">'+c.title+' · '+c.hp+' HP</span><h2>'+c.name+'</h2></div>'+
-  '<p>'+(owned?'“'+c.oath+'”':c.bio)+'</p></div><div class="skill"><strong>'+icon(sym[c.id])+c.ability+'</strong><p>'+c.description+'</p></div>'+
-  '<div class="hire"><div>'+portraits(p)+'<span>'+p.party.length+' / 2</span></div>'+button(order,label,active?'undo':'confirm',c.id,'primary',owned&&!active&&full||!owned&&p.silver<c.cost)+
-  '<small>'+(owned&&!active&&full?'Choose a portrait to free a slot.':!owned&&p.silver<c.cost?'Need '+(c.cost-p.silver)+' more silver.':full&&!owned?'New hires wait in reserve.':'Party changes apply at battle start.')+'</small></div></section></div>';
+  '<p>'+(hired?'“'+c.oath+'”':c.bio)+'</p></div><div class="skill"><strong>'+icon(sym[c.id])+c.ability+'</strong><p>'+c.description+'</p>'+
+  '<div class="stats"><span>Move '+(c.stride??3)+'</span><span>Range '+c.range+'</span><span>'+(c.uses===null?'Unlimited':c.uses+' uses')+'</span></div></div>'+
+  '<div class="hire"><div>'+portraits(p)+positionControl(p)+'</div>'+button(action,label,active?'undo':action==='swap'?'reset':'confirm',c.id,'primary',short)+
+  '<small class="hint" role="status">'+hint+'</small></div></section>'+
+  (inProgress(selected)?'<p class="pending">Restart this battle to use a new party.</p>':'')+'</div>';
 }
 function notices(){
  const patrons=['Borin · winter colonies','Zora · flour convoy','Tovin · night ferry'];
@@ -379,23 +395,44 @@ function notices(){
 function exchange(){
  return navHead(town.market,town.name+' · supplies','town')+'<div class="exchange"></div>';
 }
+// A village action must not overwrite progress made in another tab between
+// reading the price or choosing a companion and committing the change.
+function saveVillage(profile){
+ const latest=vault.get();
+ if(!latest&&vault.blocked&&current)return 'Could not read the autosave. Check device storage and try again.';
+ if(JSON.stringify(normalize(latest))!==JSON.stringify(normalize(current))){
+  current=latest;book=latest||freshBook();
+  return 'The autosave changed. Review the updated party and purse, then try again.';
+ }
+ if(!store('town',{...book,map:selected,profile}))return 'Could not save. Your party and purse are unchanged.';
+}
+function saveCompany(next,message){
+ const error=saveVillage(next);
+ render(true);
+ if(error)return tell(error);
+ audio.play('confirm');
+ receipt('.hire .hint',message);
+}
 function provisionsCounter(){
  mountExchange(root.querySelector('.exchange'),{
-  mode:edit,onMode:mode=>{edit=mode},read:()=>provisions(book.profile),
+  mode:edit,selected:marketItem,onMode:mode=>{edit=mode},read:()=>provisions(book.profile),
   note:'One supply per turn. No action needed.',
   trade(mode,id,n){
    const result=bulk(book.profile,mode,id,n);
    if(!result.ok)return result;
-   if(!store('town',{...book,map:selected,profile:result.next}))
-    return {ok:false,reason:'Could not save. Your bag and purse are unchanged.'};
+   const reason=saveVillage(result.next);
+   if(reason)return {ok:false,reason};
    audio.play('confirm');
    return result;
   }
  });
+ marketItem=undefined;
 }
 const box=(title,eyebrow,inside)=>'<section class="book-panel"><header>'+iconButton('back','left','Back')+heading(title,eyebrow)+'</header><div class="leaves">'+inside+'</div></section>';
 function saves(writing){
- const link=capital()?button(writing?'save-capital':'load-capital','Act III · A Queen for an Hour','crown','','setting'):'';
+ const {varda,lantern}=bookmarks();
+ const link=(varda?.[writing?'save':'load']?button(writing?'save-capital':'load-capital','Act III · A Queen for an Hour','crown','','setting'):'')+
+  (lantern?.[writing?'save':'load']?button(writing?'save-lantern':'load-lantern','Acts IV &amp; V · The Fallow Crown','lantern','','setting'):'');
  return box(writing?'Save game':'Load game','Device storage',link+slots.map((key,i)=>{
   const v=vault.get(key),auto=key==='auto';
   const date=v?.updated?new Date(v.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
@@ -438,6 +475,36 @@ function artLoad(){
  if(!worldReady)worldReady=import('./world.mjs').then(mod=>mod.makeWorld($('#realm'),prefs.reduce,prefs.quality));
  return worldReady;
 }
+let villageView='',lostContext=false;
+$('#realm')?.addEventListener('webglcontextlost',()=>{
+ lostContext=true;villageView='';
+ world?.screen('');
+ if(page==='map'&&relief){relief=false;render()}
+ else if(['town','tavern','market'].includes(page))document.body.classList.toggle('no-map',true);
+});
+async function showVillage(id){
+ const key=page+'/'+north;
+ if(villageView===key)return world.update();
+ villageView='';
+ document.body.classList.toggle('no-map',true);
+ if(lostContext||q.get('view')==='paint')return;
+ // A slow GPU or a blocked WebGL context must never hide the shop doors.
+ if(!world&&!q.has('capture')&&globalThis.requestAnimationFrame)
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ if(id!==sequence||lostContext)return;
+ try{
+  world=await artLoad();
+  if(id!==sequence||lostContext)return;
+  const ready=await world.screen(page,north);
+  if(id!==sequence||lostContext||!ready)return;
+  document.body.classList.remove('no-map');
+  villageView=key;world.update();placeSigns();
+ }catch(err){
+  if(id!==sequence)return;
+  villageView='';document.body.classList.toggle('no-map',true);
+  console.warn('Using the village painting.',err);
+ }
+}
 // A film can always fall back to the illustrated dialogue, including on a
 // device without WebGL. The diary reuses the same player without entering a
 // chapter or taking ownership of the current save.
@@ -467,6 +534,8 @@ async function render(keep=false){
  document.body.dataset.act=edition;
  const id=++sequence,live=['town','tavern','market','map'].includes(page);
  const paper=page==='map'&&!relief;
+ const village=live&&page!=='map';
+ if(!village)villageView='';
  if(paper)painting.edition(north);
  document.body.dataset.page=page;document.body.dataset.chapter=selected;document.body.dataset.ready='false';
  document.body.classList.toggle('illuminated',paper);
@@ -498,7 +567,7 @@ async function render(keep=false){
  if(previous?.act){
   const match=Array.from(root.querySelectorAll('button[data-act]')).find(el=>el.dataset.act===previous.act&&
    (previous.act==='chapter-group'?el.dataset.step===previous.step:el.dataset.val===previous.val));
-  (match||(['bench','deploy','hire'].includes(previous.act)&&root.querySelector('.hire button'))||null)?.focus({preventScroll:true});
+  (match||(['bench','deploy','hire','swap'].includes(previous.act)&&root.querySelector('.hire .cut'))||null)?.focus({preventScroll:true});
  }
  if(paper){
   world?.screen('');document.body.classList.remove('no-map');
@@ -507,6 +576,10 @@ async function render(keep=false){
    painting.magnify(0);
    painting.focus(departed||selected,true);
   }
+ }else if(village){
+  const ready=showVillage(id);
+  if(q.has('capture'))await ready;
+  else document.body.dataset.ready='true';
  }else if(live){
   if(!keep)document.body.classList.add('loading');
   try{
@@ -524,14 +597,16 @@ async function render(keep=false){
  }else world?.screen('');
  if(id!==sequence)return;
  document.body.classList.remove('loading');
- await document.fonts.ready;
+ // Start a campaign film before custom fonts finish downloading. Showing
+ // the fallback script first used to let a tap bypass its entire opening.
+ if(q.has('capture')||!paper&&!['intro','closing'].includes(page))await document.fonts.ready;
  if(paper){
-  await painting.ready;
+  if(q.has('capture'))await painting.ready;
   if(id!==sequence)return;
   painting.update();
   if(followRoad||!keep)painting.focus(selected,!followRoad);
   followRoad=false;departed='';reveal='';
- }else if(live)world?.update();
+ }else if(live&&id===sequence&&(!village||villageView))world?.update();
  if(id!==sequence)return;
  document.body.dataset.ready='true';
  if(line===0&&(page==='intro'||page==='closing')){
@@ -545,6 +620,8 @@ async function render(keep=false){
 }
 function url(){
  const url=new URL(location.href);
+ for(const key of ['via','return'])url.searchParams.delete(key);
+ for(const [key,value] of Object.entries(trail))url.searchParams.set(key,value);
  url.searchParams.set('screen',page);url.searchParams.set('chapter',selected);
  if(page!=='diary')url.searchParams.delete('edition');
  if(['settings','save','load','story','diary'].includes(page))url.searchParams.set('back',back);
@@ -555,6 +632,8 @@ function go(to,remember=true){
  if(!pages.includes(to))return;
  endFilm();
  if(page==='chapters'&&modal.open)modal.close();
+ if(to==='title'||to==='chapters')trail={};
+ if(to==='map'&&trail.via==='town')trail.via='map';
  if(page==='chapters'&&to==='title'&&chapterEntry(selected).act>=3)selected=book.map;
  if(to==='contracts'&&!isWinter(selected))to='tavern';
  if(to==='closing'&&!seen(selected)||to==='intro'&&!reachable(selected)&&!chapterOpening())to='map';
@@ -568,6 +647,8 @@ function go(to,remember=true){
 }
 function leave(){
  if(page==='title')return;
+ if(page===trail.via&&trail.return)return location.assign(playUrl(trail.return));
+ if(page==='map'&&trail.via==='chapters')return go('chapters');
  if(page==='diary')return go('title');
  if(page==='contracts')return go('tavern');
  if(page==='intro'&&chapterOpening())return go('chapters');
@@ -593,17 +674,19 @@ function resumeRecord(entry){
  location.assign(resumeUrl(entry));
 }
 function finish(){
+ const latest=vault.get();
  if(page==='intro'){
   // Repeat the read after the film in case another tab played a turn.
   // Hand the board its intact save, including heading, gear and Undo.
-  const latest=vault.get(),saved=latest?.battles[selected]?.s;
+  const saved=latest?.battles[selected]?.s;
   if(chapterOpening()||saved&&!saved.result)
    return location.replace(playUrl(selected,{fresh:!!saved?.result}));
-  // A slot restored while Glassfen was playing owns the campaign now.
-  if(selected==='glassfen'&&current?.where==='intro'&&latest&&JSON.stringify(latest)!==JSON.stringify(current))
-   return location.replace(hubUrl('title'));
-  return begin(selected,true);
  }
+ // Opening a new battle or revealing the next map writes the autosave.
+ // A slot restored while either film played owns the campaign now.
+ if(JSON.stringify(normalize(latest))!==JSON.stringify(normalize(current)))
+  return location.replace(hubUrl('title'));
+ if(page==='intro')return begin(selected,true);
  if(page==='closing'){
   if(isContract(selected)&&seen('bell')){
    if(!store('contracts',{...book,map:selected})&&current)return;
@@ -625,7 +708,12 @@ function finish(){
 }
 function command(key,v){
  const p=book.profile;
- if(filmController)return;
+ if(filmController){
+  // The dialogue is already readable while the player module downloads.
+  // A deliberate Skip or Next owns the transition, even if it arrives late.
+  if(!['intro','closing'].includes(page)||!['skip','next'].includes(key)||document.querySelector('.cinema[open]'))return;
+  endFilm();
+ }
  if(key==='music'||key==='pref'){
   const option=key==='music'?'sound':v;
   prefs[option]=option==='quality'?{auto:'high',high:'low',low:'auto'}[prefs.quality]:!prefs[option];
@@ -634,10 +722,22 @@ function command(key,v){
   return render(true);
  }
  audio.play(key==='back'?'cancel':'select');
- if(key==='go'&&v==='save'&&page==='title'&&capital()?.latest)return location.assign(capital().save);
+ if(key==='go'&&page==='title'&&['map','chapters','save'].includes(v)){
+  const saved=vault.get();
+  if(saved)current=book=saved;
+  const {varda,latest}=bookmarks();
+  if(v==='save'&&latest)return location.assign(latest.save);
+  if(v==='map'){
+   if(latest)return location.assign(latest.map);
+   if(arrived(varda))return location.assign('/varda/?v=1');
+   selected=book.map;
+  }
+  if(v==='chapters')selected=latest?.chapter||(arrived(varda)?'feast':book.map);
+ }
  if(key==='go')return go(v);
  if(page==='chapters'){
   if(key==='chapter-map'&&(v==='1'||v==='2'))return chapterMap(v);
+  if(key==='chapter-map'&&v==='3')return location.assign(city().link('atlas',chapterEntry(selected).act===3?selected:city().id,{back:'chapters'}));
   if(key==='chapter-map'&&(v==='4'||v==='5'))return location.assign(lantern().map(Number(v),selected));
   if(key==='chapter-group'){
    const group=volumes[Number(v)];
@@ -662,6 +762,7 @@ function command(key,v){
  if(key==='back')return leave();
  if(key==='site'){
   if(['town','market','tavern'].includes(v))return go(v);
+  if(page==='map'&&!relief&&selected===v)return painting.focus(selected);
   selected=v;history.replaceState(null,'',url());followRoad=!relief;return render(true);
  }
  if(key==='relief'&&!north){relief=!relief;return render()}
@@ -674,7 +775,7 @@ function command(key,v){
  }
  if(key==='candidate'){candidate=v;return render(true)}
  if(key==='companion'&&['town','tavern'].includes(page)){
-  const available=prospective(p).filter(k=>!p.party.includes(k.id));
+  const available=company(p,north).filter(k=>!p.party.includes(k.id));
   candidate=p.party[Number(v)]||available.find(k=>p.roster.includes(k.id))?.id||available[0]?.id||candidate;
   if(page==='town')return go('tavern');
   const waiting=render(true);
@@ -682,14 +783,14 @@ function command(key,v){
   return waiting;
  }
  if(key==='set'){if(page==='story')subject=Number(v);else edit=v;return render(true)}
+ if(key==='bag'&&['town','tavern','contracts'].includes(page)){
+  return openBag(modal,provisions(p),town.market,(mode,id)=>{edit=mode;marketItem=id;go('market')});
+ }
+ if(page==='tavern'&&key==='swap')return chooseSwap(modal,p,v,c=>c.hp,saveCompany);
+ if(page==='tavern'&&key==='reorder'&&p.party.length===2)return saveCompany(swapPlaces(p),'Companions switched places.');
  if(['hire','deploy','bench'].includes(key)){
   const next=trade(p,key,v);
-  if(p!==next){
-   if(!store('town',{...book,map:selected,profile:next}))return;
-   audio.play('confirm');
-   render(true);
-   return receipt('.hire small',tradeNote(p,key,v));
-  }
+  if(p!==next)return saveCompany(next,tradeNote(p,key,v));
   return tell(tradeNote(p,key,v));
  }
  if(key==='new'){
@@ -700,23 +801,35 @@ function command(key,v){
    if(!store('prologue',fresh)&&(current||previous))return;
    location.assign(resumeUrl(fresh));
   };
-  if(current||previous)return confirmChoice('Start a new game?','This replaces your autosave. Your four manual slots will stay intact.','New game',restart);
+  if(current||previous)return confirmChoice('Start a new game?','This replaces your Acts I and II autosave. Acts III–V and all manual saves stay intact.','New game',restart);
   return restart();
  }
  if(key==='varda')return location.assign(page==='chapters'&&chapterEntry(selected).act===3?city().link('atlas',selected):'/varda/?v=1');
  if(key==='save-capital'||key==='load-capital')return location.assign('/varda/?v=1&screen='+(key==='save-capital'?'save':'load')+(back==='title'?'&back=title':''));
+ if(key==='save-lantern'||key==='load-lantern'){
+  const href=bookmarks().lantern?.[key==='save-lantern'?'save':'load'];
+  return href?location.assign(href):render(true);
+ }
  if(key==='resume'){
   // The prologue and the opening may have finished in a different tab.
   const latest=vault.get();
   if(latest)current=book=latest;
-  const point=capital();
-  if(arrived(point))return location.assign('/varda/?v=1');
-  if(point?.latest)return location.assign(point.href);
+  const points=bookmarks();
+  if(points.latest)return location.assign(points.latest.href);
+  if(arrived(points.varda))return location.assign('/varda/?v=1');
   return resumeRecord(current);
  }
  if(key==='challenge'&&v==='bell')return location.assign(hubUrl('intro',v,'chapters'));
- if(key==='begin'){back=page;selected=v;return go('intro')}
- if(key==='battle')return begin(v);
+ if(key==='begin'||key==='battle'){
+  // A slot load or a first order in another tab can change the meaning
+  // of a map pin or contract after its button has been drawn.
+  const latest=vault.get();
+  if(current&&!latest&&vault.blocked)return tell('Could not read the autosave. Check device storage and try again.');
+  if(current||latest){current=latest;book=latest||freshBook()}
+  if(!accessible.has(v)||!reachable(v))return render(true);
+  if(inProgress(v))return begin(v);
+  back=page;selected=v;return go('intro');
+ }
  if(key==='next'){if(line>=chapter(selected)[page==='closing'?'closing':'opening'].length-1)return finish();line++;return render()}
  if(key==='skip')return finish();
  if(key==='saves'){if(!current&&!store('map'))return;return go('save')}
@@ -726,21 +839,21 @@ function command(key,v){
   // A live battle owns its loadout and Undo. Otherwise use the chapter
   // the player is visiting, without moving the saved Continue destination.
   const stage=pending(book.map)?book.map:selected;
-  return location.assign(playUrl(stage,{panel:'jobs',back:page})+'&from='+selected);
+  return location.assign(playUrl(stage,{panel:'jobs',back:page})+'&'+new URLSearchParams({from:selected,...trail}));
  }
  if(key==='save'&&v!=='auto'&&current){
   const record=manualRecord();
-  const save=()=>{
+  const save=checkedSlot(v,()=>{
    if(!vault.put(record,v))return tell('This device could not save the game.');
    render(true);receipt('.fine','Saved in slot '+v+'.');
-  };
+  });
   if(vault.get(v))return confirmChoice('Replace slot '+v+'?','The previous progress in this slot will be replaced.','Save',save);
   return save();
  }
  if(key==='load'&&vault.get(v)){
   if(v==='auto')return resumeRecord(vault.get());
-  const read=()=>{const loaded=vault.load(v);if(loaded)resumeRecord(loaded);else tell('This device could not restore the save.')};
-  if(current)return confirmChoice('Load slot '+v+'?','This replaces the current autosave with your progress in this slot.','Load',read);
+  const read=checkedSlot(v,()=>{const loaded=vault.load(v);if(loaded)resumeRecord(loaded);else tell('This device could not restore the save.')});
+  if(current)return confirmChoice('Load slot '+v+'?','This replaces your Acts I and II autosave. Your other acts and all manual saves stay intact.','Load',read);
   return read();
  }
 }
@@ -749,7 +862,9 @@ root.addEventListener('click',e=>{
 });
 window.addEventListener('pointerdown',()=>{if(prefs.sound)audio.unlock()},{passive:true});
 window.addEventListener('keydown',e=>{
- if(modal.open||page==='diary'||filmController||document.querySelector('.cinema[open]'))return;
+ if(modal.open||page==='diary'||filmController&&!['intro','closing'].includes(page)||document.querySelector('.cinema[open]'))return;
+ if(page==='tavern')navigateCompany(e,root,id=>command('candidate',id));
+ if(page==='map'&&!relief&&mapKey(e,painting,selected,step=>command(step>0?'cycle':'prev-site')))return;
  if(page==='chapters'&&e.target.dataset?.act==='chapter-pick'){
   const list=chapterVolume().list,i=list.indexOf(chapterEntry(e.target.dataset.val));
   const target={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:list.length-1}[e.key];
@@ -767,13 +882,23 @@ window.addEventListener('keydown',e=>{
  }
 });
 window.addEventListener('popstate',()=>{
+ if(modal.open&&modal.querySelector('.village-sheet'))modal.close();
  const url=new URL(location.href);
  const screen=url.searchParams.get('screen')||'title';
  selected=selectedId(screen,url.searchParams.get('chapter')||book.map);
  back=url.searchParams.get('back')||'title';
+ trail=hubTrail(url.searchParams);
  go(pages.includes(screen)?screen:'title',false);
 });
 window.addEventListener('resize',revealChapter);
+window.addEventListener('storage',e=>{
+ if(e.key&&!e.key.startsWith('fallow-crown:ledger:')&&e.key!=='fallow.varda.1'&&e.key!=='fallow.lantern.1')return;
+ cityBook=lanternBook=undefined;
+ if(!['title','chapters'].includes(page)||modal.open||filmController)return;
+ const latest=vault.get();
+ if(latest||!vault.blocked){current=latest;book=latest||freshBook()}
+ render(true);
+});
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 region();
 if(page==='contracts'&&!north)page='tavern';

@@ -9,4 +9,10 @@
 #play:has(dialog[open]) #hud button{pointer-events:none}
 #play.finished #marks{display:none}
 #play #hud #beats:has(span:empty){visibility:hidden}
+#play.approaching :is(#hud,#marks){visibility:hidden;opacity:0}
+#play.approaching #court{cursor:pointer}
+@keyframes court-arrival{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ #play.arrived :is(#hud,#marks){animation:court-arrival .18s ease-out}
+}
 @media(prefers-reduced-motion:reduce){#play *{scroll-behavior:auto}}

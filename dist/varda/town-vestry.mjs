@@ -21,11 +21,14 @@ const requirementForCall={
  veyrahour:'Defeat Veyra in The Last Key.'
 };
 
-export function vestry({press,go,link,commit,open,start='',fitting}){
+export function vestry({press,go,link,commit,open,start='',fitting,returnHref}){
  const titles=fitting?.tabs||names,catalogue=fitting?.gear||allGear;
  const usage=s=>(fitting?.cost(s)??cost(s))+' Focus · '+s.uses+(s.uses===1?' use':' uses');
  const linked=start.startsWith('gear-')?catalogue.find(g=>g.id===start.slice(5)):null;
- let tab=linked?'gear':Object.hasOwn(titles,start)?start:'jobs',selection=fittingLink(jobs,start),slot=linked?.slot||'weapon',piece=linked?.id;
+ const training=start.startsWith('skills-')&&!fitting;
+ let tab=linked?'gear':training?'skills':Object.hasOwn(titles,start)?start:'jobs',
+  selection=fittingLink(jobs,training?'job-'+start.slice(7):start),slot=linked?.slot||'weapon',piece=linked?.id;
+ const fragment=()=>tab==='gear'?'gear-'+piece:tab==='jobs'?'job-'+selection:tab==='skills'?'skills-'+selection:tab;
  const outfit=p=>tab==='gear'?{...p,[slot]:piece}:['jobs','skills'].includes(tab)?{...p,job:selection}:p;
  const caption=p=>{
   const q=outfit(p);
@@ -104,7 +107,7 @@ export function vestry({press,go,link,commit,open,start='',fitting}){
   const current=p[role?'job':slot]===id;
   const back=press('revert','',glyph('undo')+'Revert');
   const arts=press('view','skills',glyph('skill')+'Skills','cut primary');
-  if(current)return equipped+(role?arts:go(link('town'),glyph('confirm')+'Done','cut primary'));
+  if(current)return equipped+(role?arts:go(returnHref||link('town'),glyph('confirm')+'Done','cut primary'));
   if(owned)return back+press('equip',id,glyph('equip')+(role?'Equip job':'Equip'),'cut apply');
   if(role)return back+arts;
   const g=item(id),need=g.drop?g.requirement:(g.threshold-totalJP(p))+' JP to unlock';
@@ -160,5 +163,5 @@ export function vestry({press,go,link,commit,open,start='',fitting}){
   }
  }
  const illustration=()=>tab==='gear'&&workshopGear.includes(item(piece))?piece:null;
- return {outfit,caption,render,choose,illustration};
+ return {outfit,caption,render,choose,illustration,fragment};
 }

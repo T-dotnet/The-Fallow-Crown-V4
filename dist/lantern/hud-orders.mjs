@@ -1,5 +1,6 @@
-import {brocade,orderFrame,gildedSun,pennant} from '../shrine/battle-ornaments.mjs';
+import {brocade,divider,orderFrame,gildedSun,pennant} from '../shrine/battle-ornaments.mjs';
 import {commandButton,endFrame,locket,purse,turnBanner} from '../v2/command-art.mjs';
+import {currentAP} from '../v2/campaign-hud.mjs';
 import {opposite} from './gems-core.mjs';
 import {colours,names,byId} from './story.mjs';
 import {echoes} from './honours.mjs';
@@ -11,27 +12,52 @@ export const parts=(...xs)=>xs.filter(Boolean).join(' · ');
 const named=text=>' title="'+esc(text)+'" aria-label="'+esc(text)+'"';
 export const life=u=>'<i class="life '+u.side+'" style="--hp:'+100*u.hp/u.max+'%"></i>';
 export const price=(o,short=false)=>parts(o.cost!=null&&o.cost+' AP',o.focus&&o.focus+(short?' ◆':' Focus'));
-const describe=u=>parts(u.name,u.at,u.hp+' / '+u.max+' HP',u.side==='hero'&&u.ap+' AP',u.guard&&'Guarded');
+const describe=u=>parts(u.name,u.at,u.hp+' / '+u.max+' HP',u.side==='hero'&&u.ap+' AP',u.guard&&'Guarded',u.ward&&'Warded',u.light&&'Lantern');
 const who=u=>'<button class="actor cap" data-do="details" data-key="'+u.id+'" data-hero="'+u.id+'"'+named('Inspect '+parts(describe(u),u.focus+' Focus'))+'>';
 const stock=u=>u.ap+' / '+u.maxAP+' AP';
 const cancel=label=>'<button data-do="cancel" aria-label="'+label+'">'+glyph('close')+'</button>';
 
-function ranks(s,modern){
+// Unmarked saves, including older V1 deployments, follow the original
+// initiative queue. Reading a portrait never advances that queue.
+export function heroAction(s,rules,u){
+ if(!u||s.result)return '';
+ return s.turnOrder==='party'&&u.side==='hero'&&u.id!==s.active&&u.hp&&
+  rules.targets(s,'select').includes(u.at)?'select':'details';
+}
+function company(s,rules){
+ const heroes=s.units.filter(u=>u.side==='hero').map((u,i)=>{
+  const action=heroAction(s,rules,u),active=u.id===s.active,spent=!u.hp||!u.ap;
+  const role=!u.hp?'Fallen':spent?'Turn finished':active?'In command':'Ready';
+  const title=parts((action==='select'?'Choose ':'Inspect ')+describe(u),role,s.undo&&action==='select'&&'Closes Undo');
+  const pips=Array.from({length:u.maxAP},(_,j)=>'<i'+(u.hp&&j<u.ap?'':' class="spent"')+'></i>').join('');
+  return '<li><button data-do="'+action+'" data-key="'+u.id+'" class="hero'+(spent?' spent':'')+'"'+named(title)+
+   ' aria-keyshortcuts="'+(i+1)+'"'+(active?' aria-current="step"':'')+'>'+portrait(u)+life(u)+
+   '<span class="tokens" aria-hidden="true">'+pips+'</span>'+(active?glyph('crown'):'')+'</button></li>';
+ }).join('');
+ const enemies=s.timeline.map(id=>unit(s,id)).filter(u=>u?.side==='enemy'&&u.hp>0);
+ const foes=enemies.map(u=>'<li><button data-do="details" data-key="'+u.id+'" class="enemy"'+
+  named('Inspect '+parts(describe(u),s.intents.find(a=>a.actor===u.id)?.name))+'>'+portrait(u)+life(u)+'</button></li>').join('');
+ return '<div class="classic-watch"><ol class="ranks" aria-label="Choose a ready hero">'+heroes+'</ol>'+
+  (foes?divider+'<ol class="ranks foes'+(enemies.length>3?' extended':'')+'" aria-label="Enemy phase">'+foes+'</ol>':'')+'</div>';
+}
+function ranks(s,rules){
+ if(s.turnOrder==='party')return company(s,rules);
  const queue=s.timeline.map(id=>unit(s,id)).filter(u=>u?.hp>0);
  const buttons=queue.map((u,i)=>{
   const label=i<2?['Now','Next'][i]:i+1;
   const tip=parts(label,describe(u),s.intents.find(a=>a.actor===u.id)?.name);
   return '<li><button data-do="details" data-key="'+u.id+'" class="'+u.side+'"'+named('Inspect '+tip)+
-   (i?'':' aria-current="step"')+'>'+portrait(u)+life(u)+(!modern&&!i?glyph('crown'):'')+'<small>'+label+'</small></button></li>';
+   (i?'':' aria-current="step"')+'>'+portrait(u)+life(u)+'<small>'+label+'</small></button></li>';
  }).join('');
- const list='<ol class="ranks'+(queue.length>6?' extended':'')+'" aria-label="Turn order">'+buttons+'</ol>';
- return modern?list:'<div class="classic-watch">'+list+'</div>';
+ return '<ol class="ranks'+(queue.length>6?' extended':'')+'" aria-label="Turn order">'+buttons+'</ol>';
 }
 export function heading({s,ui,rules,modern}){
  const chapter=byId(s.id),weak=opposite[chapter.element];
  const clock='Round '+s.round+(s.limit?' / '+s.limit:'');
+ const links=modern?'<nav aria-label="Campaign">'+[['village','home','Village'],['jobs','jobs','Jobs'],['atlas','quill','Map']]
+  .map(([id,mark,label])=>'<button data-do="'+id+'">'+glyph(mark)+label+'</button>').join('')+'</nav>':'';
  return '<div class="chapter"><button class="atlas-mark" data-do="atlas"'+named('Open Act '+(chapter.act===4?'IV':'V')+' map')+'>'+pennant+'</button>'+
-  '<div><h1>'+esc(chapter.title)+'</h1><p>'+esc(rules.objective(s))+'</p></div></div>'+ranks(s,modern)+
+  '<div><h1>'+esc(chapter.title)+'</h1><p>'+esc(rules.objective(s))+'</p>'+links+'</div></div>'+ranks(s,rules)+
   '<div class="round"><button data-do="forecast" aria-pressed="'+!!ui.threats+'"'+named(parts(clock,'Enemies weak to '+names[weak],'Toggle threats'))+'>'+
   (modern?'':gildedSun)+'<strong>'+clock+'</strong><small style="color:'+colours[weak]+'">Weak to '+names[weak]+'</small></button>'+
   '<button data-do="menu"'+named('Battle menu')+'>'+glyph('menu')+'</button></div>';
@@ -44,11 +70,11 @@ function actor(u,modern){
  const name=esc(u.name.split(' ')[0])+(classic&&u.id==='mara'?'<span class="surname"> Venn</span>':'');
  return who(u)+locket(u.id,classic&&u.id==='mara'?'/shrine/art/combat-mara.webp':likeness(u.id))+
   '<span class="meter"><strong>'+name+' <em>'+u.at+'</em></strong><b>'+glyph('health')+u.hp+' / '+u.max+'</b>'+life(u)+
-  (classic?'<small class="remaining">'+stock(u)+'</small>':'<span class="reserve"><b class="ap-stock">'+stock(u)+'</b></span>')+
+  (classic?'<small class="remaining">'+stock(u)+'</small>':currentAP(u))+
   '<span class="focus" aria-label="'+u.focus+' of '+u.maxFocus+' Focus">'+'◆'.repeat(u.focus)+'<i>'+
   '◇'.repeat(Math.max(0,u.maxFocus-u.focus))+'</i></span></span></button>';
 }
-export function rail({u,ui,modern,arts,items,current,pane}){
+export function rail({s,u,ui,modern,arts,items,current,pane}){
  const slots=modern?['move','strike','arts','bag','guard']:['move','strike','arts','guard','bag'];
  const fees=arts.map(o=>o.cost).filter(Number.isFinite),lo=Math.min(...fees),hi=Math.max(...fees);
  const list=slots.map(id=>{
@@ -69,7 +95,7 @@ export function rail({u,ui,modern,arts,items,current,pane}){
  const end=items.find(o=>o.id==='end');
  return '<div class="stack '+(modern?'gilded':'classic')+'">'+brocade+actor(u,modern)+'<div class="tray">'+list+'</div>'+
   '<button class="end" data-do="end" aria-disabled="'+!end?.enabled+'" aria-keyshortcuts="End">'+
-  (modern?endFrame+turnBanner:glyph('end'))+'<span>End turn</span></button></div>';
+  (modern?endFrame+turnBanner:glyph('end'))+'<span>'+(s.turnOrder==='party'?'End round':'End turn')+'</span></button></div>';
 }
 
 export const help={

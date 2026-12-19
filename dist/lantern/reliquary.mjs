@@ -6,10 +6,8 @@ import {engraving,setting,gemArt} from './gems-art.mjs';
 import {heroes,inventory} from './gems-core.mjs';
 import {previous,echoes,prize,attach,relics} from './honours.mjs';
 import {byId} from './story.mjs';
+import {equipmentPlaces,openPlaceHint,returnLabel} from './kit-seats.mjs';
 
-const names={mara:'Mara',ivo:'Ivo',sela:'Sela'};
-const faces={mara:'mara.webp',ivo:'ally-archer.jpg',sela:'ally-mage.jpg'};
-const badges={mara:'sword',ivo:'arrow',sela:'frost'};
 const sources={bell:'I · The Drowned Bell',thresh:'II · The Gilded Thresher',glass:'III · The Winter Garden',lastkey:'III · The Last Key'};
 const site=id=>sources[id]||(byId(id).act===4?'IV':'V')+' · '+byId(id).title;
 const valid=(list,key)=>Array.isArray(list)&&list.includes(key);
@@ -51,26 +49,29 @@ const insets={firebird:phoenix,rampart:clasp,seedvault:sheaf,daybreak:dawn};
 const seal=o=>'<i class="rq-medal rq-'+o.id+'" aria-hidden="true">'+setting+
  (o.relic?'<svg viewBox="0 0 100 100">'+insets[o.id]+'</svg>':icon(o.mark))+'</i>';
 
-function company(gear,selected){
- return '<div class="rq-party" role="group" aria-label="Choose a hero">'+heroes.map(h=>{
-  const worn=prize(gear[h]);
-  return action('hero','<span class="rq-face"><img src="/shrine/art/'+faces[h]+'" alt=""><i>'+icon(badges[h])+'</i></span>'+
-   '<span class="rq-name">'+names[h]+'<small>'+(worn?.relic||'Empty')+'</small></span>',active(selected===h)+' data-key="'+h+'"');
+function company(gear,selected,members){
+ return '<div class="rq-party" role="group" aria-label="Choose a hero or place">'+heroes.map((h,index)=>{
+  const {name,mark,portrait,place,empty}=members[h],worn=prize(gear[h])?.relic;
+  const image=empty?'<b class="rq-open">+</b>':'<img src="'+portrait+'" alt="">';
+  const number=index&&!empty?'<b class="rq-place">'+index+'</b>':'';
+  return action('hero','<span class="rq-face" aria-hidden="true">'+image+number+'<i>'+icon(mark)+'</i></span>'+
+   '<span class="rq-name">'+name+'<small>'+(worn||(empty?'Open':'Empty'))+'</small></span>',
+   active(selected===h)+' data-key="'+h+'" aria-label="'+name+', '+(empty?'open':place)+', '+(worn||'no relic')+'"');
  }).join('')+'</div>';
 }
-function cabinet(list,selected){
+function cabinet(list,selected,members){
  return '<div class="rq-case" role="group" aria-label="Choose a relic">'+list.map(o=>{
-  const tag=o.earned?(o.owner?names[o.owner]:'Available'):'Locked';
+  const tag=o.earned?(o.owner?members[o.owner].name:'Available'):'Locked';
   return action('relic',seal(o)+'<span>'+o.relic+'<small>'+(o.earned?'':icon('lock'))+tag+'</small></span>',
    'data-key="'+o.id+'" '+active(selected===o.id)+' data-state="'+(o.earned?'open':'locked')+'"');
  }).join('')+'</div>';
 }
-function altar(hero,item,worn){
- const same=item.owner===hero;
+function altar(hero,item,worn,members){
+ const same=item.owner===hero,owner=members[item.owner],recipient=members[hero];
  const operation=same?'Remove from ':item.owner?'Move to ':'Equip on ';
- const actionText=operation+names[hero];
- const note=!item.earned?'Clear this battle to win the relic and its summon.':
-  [(item.owner?names[item.owner]+' wears this relic.':''),(!same&&worn?'Replaces '+worn.relic+'.':'')].filter(Boolean).join(' ');
+ const actionText=operation+recipient.name;
+ const note=[!item.earned?'Clear this battle to win the relic and its summon.':owner?'Assigned to '+owner.name+'.':'',
+  item.earned&&!same&&worn?'Replaces '+worn.relic+'.':'',recipient.empty?openPlaceHint:''].filter(Boolean).join(' ');
  return '<article class="rq-altar" aria-live="polite" aria-atomic="true">'+arch+
   '<div class="rq-icon">'+engraving+seal(item)+'</div><div class="rq-copy"><small>Act '+item.source+'</small><h2>'+item.relic+'</h2>'+
   '<p>'+item.perk+'</p></div><div class="rq-switch">'+(note?'<p>'+note+'</p>':'')+
@@ -85,12 +86,16 @@ function ledger(calls){
 
 export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,returnTo}){
  let current=profile,hero='mara',tab='relics';
+ const members=equipmentPlaces(profile);
  const initial=treasury(current).filter(o=>o.relic);
  let selected=relics(current)[hero]||initial.find(o=>o.earned)?.id||initial[0].id;
- const here=byId(id),back=returnTo==='village'?'Village':returnTo==='jobs'?'Jobs':'Map';
+ const here=byId(id),fromBattle=returnTo==='battle',back=fromBattle?'Map':returnLabel(returnTo);
+ const mapButton=action('map',icon(fromBattle?'quill':'left')+back);
+ const battleButton=action('battle',icon(fromBattle?'left':suspended?'play':'strike')+(suspended?'Resume':'Battle'),
+  'aria-label="'+(suspended?'Resume battle':fromBattle?'Return to battle':'Enter battle')+'"');
  root.innerHTML='<section class="reliquary" aria-label="The Reliquary" data-edition="'+(Number(edition)===1?1:2)+'">'+workshop('reliquary')+'<div class="rq-body">'+
-  '<header class="rq-head">'+action('map',icon('left')+back)+
-   '<div><small'+(suspended?' class="shop-note"':'')+'>'+(suspended?'Changes apply next battle.':here?'Act '+site(id):'Acts IV and V')+'</small><h1>The Reliquary</h1></div>'+action('battle',icon(suspended?'play':'strike')+(suspended?'Resume':returnTo==='battle'?'Return':'Battle'))+'</header>'+
+  '<header class="rq-head">'+(fromBattle?battleButton:mapButton)+
+   '<div><small'+(suspended?' class="shop-note"':'')+'>'+(suspended?'Changes apply next battle.':here?'Act '+site(id):'Acts IV and V')+'</small><h1>The Reliquary</h1></div>'+(fromBattle?mapButton:battleButton)+'</header>'+
   '<div class="rq-panel"></div><div class="rq-status" role="status" aria-live="polite"></div></div></section>';
  const screen=root.querySelector('.reliquary'),panel=screen.querySelector('.rq-panel'),status=screen.querySelector('.rq-status');
  function draw(focus){
@@ -102,8 +107,8 @@ export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,r
    action('gems','<i>'+gemArt('ice1')+'</i> Gems <small>'+gems+'</small>')+
    action('jobs',icon('jobs')+'Jobs')+'</nav>'+
    (tab==='summons'?ledger(calls):
-    '<div class="rq-inventory"><div class="rq-left">'+company(gear,hero)+'<p>Choose a hero and a relic. Each hero carries one.</p>'+
-     cabinet(list,selected)+'</div>'+altar(hero,choice,prize(gear[hero]))+'</div>');
+    '<div class="rq-inventory"><div class="rq-left">'+company(gear,hero,members)+'<p>Choose a hero and a relic. Relics stay with each numbered place.</p>'+
+     cabinet(list,selected,members)+'</div>'+altar(hero,choice,prize(gear[hero]),members)+'</div>');
   if(focus){
    const next=panel.querySelector('[data-rq="'+focus.rq+'"]'+(focus.key?'[data-key="'+focus.key+'"]':''));
    next?.focus({preventScroll:true});
@@ -130,11 +135,16 @@ export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,r
     status.scrollIntoView({block:'nearest'});return;
    }
    current=next;
-   status.textContent=names[hero]+(worn?' removed ':' equipped ')+prize(selected).relic+'.';
+   status.textContent=prize(selected).relic+(worn?' removed from ':' assigned to ')+members[hero].name+'.';
   }
   draw(button.dataset);
  }
+ function escape(e){
+  if(e.key!=='Escape'||e.repeat||e.defaultPrevented||e.metaKey||e.altKey||e.ctrlKey)return;
+  e.preventDefault();go('back',id);
+ }
  draw();
  screen.addEventListener('click',send);
- return ()=>{screen.removeEventListener('click',send);screen.remove()};
+ root.ownerDocument?.addEventListener('keydown',escape);
+ return ()=>{root.ownerDocument?.removeEventListener('keydown',escape);screen.removeEventListener('click',send);screen.remove()};
 }

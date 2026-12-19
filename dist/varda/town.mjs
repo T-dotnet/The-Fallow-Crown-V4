@@ -11,6 +11,7 @@ import {vestry} from './town-vestry.mjs';
 import {workshop} from './workshop-ui.mjs';
 import {inlay} from './town-inlay.mjs';
 import {plaza} from './town-arcade.mjs';
+import {townRoutes} from './town-routes.mjs';
 import {viewSettings} from '../v2/preferences.mjs';
 
 const names={town:'Candle Arcade',market:'Gilt &amp; Glass',tavern:'The Rain Barrel',contracts:'Tavern contracts',jobs:'Royal Vestry',workshop:'The Gilt Hide'};
@@ -23,9 +24,8 @@ const press=(act,id,label,style='cut',attrs='')=>'<button class="'+style+'" data
 const go=(href,label,style='cut',attrs='')=>'<a href="'+esc(href)+'" class="'+style+'" '+attrs+'>'+label+'</a>';
 
 export function mount(root,ctx){
- const {screen,link,chapters,wins,pending,deployed}=ctx;
+ const {screen,chapters,wins,pending,deployed}=ctx;
  const outside=screen==='town'||screen==='market';
- const back={town:'atlas',market:'town',tavern:'town',jobs:'town',workshop:'town',contracts:'tavern'}[screen];
  const fitting=screen==='jobs'?ctx.fitting:null;
  const title=fitting?.title||names[screen],portrait=['tavern','jobs','workshop'].includes(screen);
  const contractList=chapters.filter(c=>c.contract);
@@ -33,6 +33,8 @@ export function mount(root,ctx){
  const chapter=id=>chapters.find(c=>c.id===id);
  const show=id=>chapter(id)?.title;
  let p=ctx.profile,selected=ally(new URLSearchParams(location.search).get('companion'))?.id||'torch',draw,timer;
+ const view=()=>screen==='tavern'?selected:book?.fragment()||'';
+ const {back,link,returnHref}=fitting?{link:ctx.link,returnHref:ctx.link('town')}:townRoutes(ctx,location.search,view);
  const $=q=>root.querySelector(q);
  const notice=(text,error=false)=>{
   const bar=$('.mn-note');
@@ -49,19 +51,26 @@ export function mount(root,ctx){
   refresh({focus,keep:true});
   notice(note);
  }
- const shortcuts=screen==='town'?['jobs','menu']:screen==='tavern'?['market','jobs']:
-  fitting?Object.keys(fitting.links):screen==='jobs'?['market','tavern']:screen==='workshop'?['bag','gear']:screen==='contracts'?['town','jobs']:['tavern','jobs'];
+ const exits={town:['jobs','menu'],tavern:['jobs','market'],jobs:['market','tavern'],
+  workshop:['bag','gear'],contracts:['town','jobs','tavern'],market:['jobs','tavern']};
+ // Keep a direct route to the square on deep links, without duplicating Back.
+ const shortcuts=fitting?Object.keys(fitting.links):screen==='town'?exits.town:
+  [...new Set(['town',...exits[screen]])].filter(id=>id!==back).slice(0,2);
  const quick=id=>{
   const [mark,text]=fitting?.links[id]||{diary:['skill','Field diary'],menu:['crown','Menu'],town:['home','Town'],market:['trade','Market'],
    tavern:['boot','Tavern'],jobs:['jobs','Jobs &amp; gear'],
    gear:['armor','Gear'],bag:['bag','Bag']}[id];
   const href=id==='menu'?ctx.menu:['gear','bag'].includes(id)?link('jobs')+'#'+id:link(id);
-  return go(href,glyph(mark)+'<span>'+text+'</span>','cut quick','aria-label="'+text+'" title="'+text+'"');
+  const short=id==='jobs'?'Jobs':id==='diary'?'Diary':text;
+  return go(href,glyph(mark)+'<span>'+text+'</span><span class="mn-mini">'+short+'</span>','cut quick','aria-label="'+text+'" title="'+text+'"');
  };
- const target=fitting?.target||(back==='atlas'?'Act III map':names[back]);
- const top='<header class="mn-head">'+go(link(back),glyph('left')+'<span>'+target+'</span>','cut mn-back','aria-label="Back to '+target+'"')+
+ const target=fitting?.target||{atlas:'Act III map',chapters:'Chapter select',battle:'Battle',closing:'Ending',diary:'Field diary'}[back]||names[back];
+ const shortTarget={atlas:'Map',chapters:'Chapters',battle:'Battle',closing:'Ending',diary:'Diary',town:'Town',jobs:'Jobs',market:'Market',
+  workshop:'Forge',contracts:'Contracts',tavern:'Tavern'}[back]||fitting?.target||'Back';
+ const top='<header class="mn-head">'+go(returnHref,glyph('left')+'<span>'+target+'</span><span class="mn-mini">'+shortTarget+'</span>',
+  'cut mn-back','aria-label="Back to '+target+'" title="Back to '+target+'"')+
   (screen==='town'?'':standard)+'<div><small>'+(fitting?.subtitle||lines[screen])+'</small><h1>'+title+'</h1></div>'+
-  '<nav aria-label="Campaign"><div class="wallet"></div>'+shortcuts.map(quick).join('')+'</nav></header>';
+  '<nav aria-label="Campaign"></nav></header>';
  const tools=[['left','Turn left'],['right','Turn right'],['out','Zoom out'],['in','Zoom in'],['reset','Reset view']].map(([op,text])=>
   '<button data-turn="'+op+'" aria-label="'+text+'" title="'+text+'">'+glyph(op==='left'||op==='right'?'replay':op)+'</button>').join('');
  const stage='<figure data-scene="loading"><img class="portrait-art" alt="">'+
@@ -82,7 +91,7 @@ export function mount(root,ctx){
  }
  document.title=$('.mn-head h1').textContent+' · The Fallow Crown';
  const sheet=$('.mn-sheet'),dialog=$('dialog'),figure=$('figure');
- const setup={press,go,link,commit,open,dialog,fitting,start:location.hash.slice(1)};
+ const setup={press,go,link,commit,open,dialog,fitting,returnHref,start:location.hash.slice(1)};
  const book=screen==='jobs'?vestry(setup):screen==='workshop'?workshop(setup):null;
  function company(){
   return '<div class="company" role="group" aria-label="Deployed companions">'+[0,1].map(i=>{
@@ -96,10 +105,11 @@ export function mount(root,ctx){
    '<span>'+names[id]+'<small>'+lines[id]+'</small></span>','cut port','data-shop="'+id+'"')).join('');
   const lens=[['in','Zoom in'],['out','Zoom out'],['reset','Reset view']].map(([op,title])=>
    '<button class="cut" data-lens="'+op+'" aria-label="'+title+'" title="'+title+'">'+glyph(op)+'</button>').join('');
-  const next=ctx.active&&pending.includes(ctx.active)?chapter(ctx.active):ctx.chapter;
+  const next=ctx.chapter;
   const resume=pending.includes(next.id);
   const action=resume?'Resume':wins.includes(next.id)?'Replay':'To battle';
-  const destination=next.contract&&!wins.includes(next.requires)?go(link('atlas'),glyph('home')+'Act III map','cut primary'):
+  const destination=next.contract&&!resume&&!wins.includes(next.id)&&!wins.includes(next.requires)?
+   go(link('contracts'),glyph('lock')+'View contract','cut primary'):
    go(link(resume?'battle':'opening',next.id),glyph(resume?'play':'strike')+'<span>'+action+'<small>'+next.title+'</small></span>','cut primary');
   return '<p class="reader" id="town-controls">Drag or use arrow keys to pan. Pinch, scroll or use plus and minus to zoom. Home resets the view.</p>'+
    '<div class="mn-crossing">'+quick('diary')+
@@ -122,7 +132,7 @@ export function mount(root,ctx){
  function provisionsCounter(){
   mountExchange($('.stock .provisions'),{
    read:()=>provisions(p,supplies,supplyText),
-   note:deployed.length?'Restart ongoing battles to apply changes.':'Mara can use one item per round.',
+   note:deployed.length?'Supplies are available when you resume.':'Mara can use one item per round.',
    trade(mode,id,n){
     const result=bulk(p,mode,id,n,exchange);
     if(!result.ok)return result;
@@ -168,7 +178,11 @@ export function mount(root,ctx){
   }).join('');
   const arts=kit.arts.map(a=>'<div class="talent">'+glyph(a.id)+'<div><h3>'+a.label+' <small>· '+a.cost+' Focus</small></h3>'+
    '<p>'+a.description+'</p></div></div>').join('');
-  return '<div class="inn-tabs"><b>Companions</b>'+go(link('contracts'),glyph('quill')+'Contracts'+(available.length?' · '+available.length:''),'cut')+'</div>'+
+  const browse='<div class="mn-browse" role="group" aria-label="Browse companions">'+
+   press('browse','previous',glyph('left'),'mn-cycle','aria-label="Previous companion" title="Previous companion"')+
+   '<b>Companions<small>'+(candidates.indexOf(c)+1)+' / '+candidates.length+'</small></b>'+
+   press('browse','next',glyph('right'),'mn-cycle','aria-label="Next companion" title="Next companion"')+'</div>';
+  return '<div class="inn-tabs">'+browse+go(link('contracts'),glyph('quill')+'Contracts'+(available.length?' · '+available.length:''),'cut')+'</div>'+
    '<div class="gallery" role="group" aria-label="Companions">'+rail+'</div>'+
    '<section aria-label="Companion details" class="roll" tabindex="0"><div class="bio"><small>'+c.title+'</small><h2>'+c.name+'</h2>'+
    '<p>'+c.bio+'</p>'+(hired?'<blockquote>“'+c.oath+'”</blockquote>':'')+'</div>'+
@@ -202,23 +216,39 @@ export function mount(root,ctx){
   }
   draw?.(fit);
  }
- function refresh({focus,keep=false,reveal=false}={}){
+ function refresh({focus,keep=false,reveal=false,initial=false}={}){
   const el=document.activeElement;
   const key=el?.dataset.do?el.dataset.do+':'+el.dataset.id:null;
   const old=$('.roll'),top=keep?old?.scrollTop||0:0,left=$('.gallery')?.scrollLeft||0;
-  if(screen!=='market')$('.wallet').innerHTML=silver(p.silver);
+  const panelTop=keep?sheet.scrollTop:0;
   const warning=deployed.length&&portrait?
-   '<p class="waiting">Restart ongoing battles to apply changes.</p>':'';
+   '<p class="waiting">Restart ongoing battles to change party, gear or skills.</p>':'';
   sheet.innerHTML=(book?book.render(p):({town,market,contracts,tavern})[screen]())+warning;
+  $('.mn-head nav').innerHTML=(screen==='market'?'':'<div class="wallet">'+silver(p.silver)+'</div>')+shortcuts.map(quick).join('');
+  if(portrait&&!fitting&&!initial){
+   // The browser's own Back and refresh should reopen the same preview.
+   const url=new URL(location.href);
+   if(screen==='tavern')url.searchParams.set('companion',selected);
+   else url.hash=view();
+   if(url.href!==location.href)history.replaceState(history.state,'',url);
+  }
   if(screen==='market')provisionsCounter();
   const roll=$('.roll');
   if(roll)roll.scrollTop=top;
+  sheet.scrollTop=panelTop;
   const rail=$('.gallery');
   if(rail)rail.scrollLeft=left;
   const next=focus?sheet.querySelector(focus):[...sheet.querySelectorAll('button:enabled')].find(b=>b.dataset.do+':'+b.dataset.id===key);
   next?.focus({preventScroll:true});
   if(reveal||focus)(next||sheet.querySelector('.gear-option[aria-pressed=true]'))?.scrollIntoView({block:'nearest',inline:'nearest'});
-  if(rail)rail.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(rail){
+   const chosen=rail.querySelector('[aria-pressed=true]');
+   if(chosen){
+    const tile=chosen.getBoundingClientRect(),area=rail.getBoundingClientRect();
+    if(tile.left<area.left)rail.scrollLeft-=area.left-tile.left;
+    else if(tile.right>area.right)rail.scrollLeft+=tile.right-area.right;
+   }
+  }
   showcase();
  }
  function expand(on){
@@ -235,6 +265,11 @@ export function mount(root,ctx){
   if(act==='expand')return expand(!sheet.inert);
   if(act==='close')return dialog.close();
   if(book)return book.choose(act,id,p,refresh);
+  if(act==='browse'){
+   const index=candidates.indexOf(ally(selected)),count=candidates.length;
+   selected=candidates[(index+count+(id==='next'?1:-1))%count].id;
+   return refresh();
+  }
   if(act==='ally'){selected=id;return refresh()}
   if(act==='swap')return open('Deploy '+ally(id).name,'<p>Who will move to reserve?</p>'+p.party.map(out=>
    press('replace',out,face(out)+ally(out).name+' '+glyph('right'),'swap-row')).join(''));
@@ -247,13 +282,15 @@ export function mount(root,ctx){
   if(b)choose(b);
  });
  document.addEventListener('keydown',e=>{
-  if(dialog.open||e.defaultPrevented||e.metaKey||e.altKey||e.ctrlKey)return;
+  if(dialog.open||e.target.closest?.('dialog[open]')||e.defaultPrevented||e.metaKey||e.altKey||e.ctrlKey)return;
   if(e.key==='Escape'){
+   if(e.repeat||e.target.matches?.('input[type=search]')&&e.target.value)return;
+   e.preventDefault();
    if(sheet.inert){expand(false);$('.expand').focus()}
    else $('.mn-back').click();
    return;
   }
-  const el=e.target.closest('button[aria-pressed]');
+  const el=e.target.closest?.('button[data-do][aria-pressed]');
   if(!el||!sheet.contains(el))return;
   const list=[...sheet.querySelectorAll('button[data-do="'+el.dataset.do+'"][aria-pressed]')];
   const n=list.indexOf(el),vertical=el.dataset.do==='piece';
@@ -264,13 +301,21 @@ export function mount(root,ctx){
   list[pos].focus({preventScroll:true});
   choose(list[pos]);
  });
- refresh({reveal:screen==='jobs'&&setup.start.startsWith('gear')});
- if(outside&&$('.mn-island').getContext('webgl2',{antialias:false,powerPreference:'high-performance'})){
-  return import('./town-relief.mjs').then(mod=>mod.relief($('.arcade'),ctx)).catch(error=>{
+ refresh({initial:true,reveal:screen==='jobs'&&setup.start.startsWith('gear')});
+ // Open the painted village immediately. A slow or unavailable 3D context
+ // should never hold the controls behind the campaign loading screen.
+ if(outside&&globalThis.WebGL2RenderingContext){
+  import('./town-relief.mjs').then(mod=>{
+   if($('.mn-island').getContext('webgl2',{antialias:false,powerPreference:'high-performance'}))
+    return mod.relief($('.arcade'),ctx);
+  }).catch(error=>{
    console.warn('Using the painted arcade',error);
   });
  }
- if(portrait)import('./town-model.mjs').then(mod=>mod.fitting(figure)).then(callback=>{
+ if(portrait&&!globalThis.WebGL2RenderingContext){
+  figure.dataset.scene='unavailable';
+  $('canvas').removeAttribute('tabindex');
+ }else if(portrait)import('./town-model.mjs').then(mod=>mod.fitting(figure)).then(callback=>{
   draw=callback;
   showcase();
  }).catch(error=>{

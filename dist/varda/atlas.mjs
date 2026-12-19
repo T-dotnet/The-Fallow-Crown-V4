@@ -1,6 +1,6 @@
 // The Act III road uses the painted camera and controls of Acts I and II.
 // Neither changing a pin nor opening the map can grant a discovery.
-import {paintedAtlas} from '../shrine/painted-atlas.mjs';
+import {paintedAtlas,mapControls,mapKey} from '../shrine/painted-atlas.mjs';
 import {vardaPanels} from '../shrine/atlas-plates.mjs';
 import {viewSettings} from '../v2/preferences.mjs';
 import {winterStory} from '../shrine/winter-index.mjs';
@@ -9,6 +9,7 @@ import {lanternRoute} from '../shrine/later-chapters.mjs';
 import {story,contracts} from './story.mjs';
 import {city,roman} from './book-art.mjs';
 import {revealed} from './fog.mjs';
+import {vardaPainting} from './atlas-paint.mjs';
 import {headshot} from './town-faces.mjs';
 import {esc} from './hud-art.mjs';
 
@@ -22,6 +23,15 @@ function chapterAddress(ctx,c){
  const id=c.contract?firstOpen(ctx).id:c.id;
  return ctx.edition==='1'?'/crown.html?screen=chapters&chapter='+id:'/v2/acts/#'+id;
 }
+const menuLabel=ctx=>ctx.edition==='1'?'Title screen':'Main menu';
+function previous(ctx,c){
+ if(ctx.returnTo){
+  const {page,id}=ctx.returnTo;
+  return {href:ctx.link(page,id),label:page==='closing'?'Return to ending':'Return to battle'};
+ }
+ if(ctx.back==='chapters')return {href:chapterAddress(ctx,c),label:'Chapter select'};
+ return {href:ctx.menu,label:menuLabel(ctx)};
+}
 const locked=(ctx,c)=>c.requires&&!ctx.wins.includes(c.requires)&&!ctx.deployed.includes(c.id)&&!ctx.wins.includes(c.id);
 function route(ctx){
  const list=contracts.some(c=>c.id===ctx.id)?contracts:story;
@@ -33,7 +43,8 @@ function route(ctx){
 function head(ctx,c){
  const wins=story.filter(entry=>ctx.wins.includes(entry.id)).length;
  const classic=ctx.edition==='1';
- return '<header class="world-head"><div class="side">'+link('menu',ctx.menu,'','left','seal back',classic?'Title screen':'Main menu')+
+ const back=previous(ctx,c);
+ return '<header class="world-head"><div class="side">'+link('menu',back.href,'','left','seal back',back.label)+
   '<div class="heading"><span class="sup">Act III · '+wins+' of '+story.length+' victories</span><h2>A Queen for an Hour</h2></div></div>'+
   '<nav aria-label="Campaign"><span class="currency" aria-label="'+ctx.profile.silver+' silver">'+
   '<i class="piece-of-silver" aria-hidden="true">✦</i>'+ctx.profile.silver+' <small>silver</small></span>'+
@@ -72,8 +83,7 @@ function locations(ctx,c,list,available,reveal){
  return '<section class="atlas" aria-label="'+(c.contract?'Tavern contracts':'Act III locations')+'">'+pins+
   '<button type="button" class="site quay" data-act="site" data-anchor="town" data-val="town" aria-label="'+town+'"><i>'+
   icon('home')+'</i><span>'+town+'</span></button></section>'+
-  '<div class="map-zoom" role="group" aria-label="Map view">'+control('north','Map overview','reset')+
-  control('focus','Center on '+c.title,'targets')+'</div>';
+  mapControls(c.title);
 }
 function foot(ctx,c,list,available){
  const pending=ctx.pending.includes(c.id),won=ctx.wins.includes(c.id),closed=locked(ctx,c);
@@ -93,6 +103,7 @@ function menu(ctx,c){
   control('close','Close menu','close','autofocus')+'</header><nav aria-label="Campaign pages">'+
   destinations.map(([page,label,stamp])=>link(page,ctx.link(page,c.id),label,stamp,'cut')).join('')+
   link('chapters',chapterAddress(ctx,c),'Chapters','lantern','cut')+
+  (ctx.returnTo?link('menu',ctx.menu,menuLabel(ctx),'left','cut'):'')+
   (ctx.wins.includes('lastkey')?link('previous',previousMap(ctx),'Act II map','left','cut'):'')+
   link('nextAct',ward(ctx),'Act IV map','right','cut')+
   (locked(ctx,c)?'':link('opening',ctx.link('opening',c.id,{back:'atlas'}),'Watch opening','play','cut'))+
@@ -105,7 +116,6 @@ export function markup(ctx,c=route(ctx).current,reveal=''){
 }
 
 export async function mount(root,ctx){
- const {vardaPainting}=await import('./atlas-paint.mjs');
  const {list,available,current}=route(ctx);
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const prefs=viewSettings(ctx.edition);
@@ -116,7 +126,7 @@ export async function mount(root,ctx){
  let reveal=departed?c.id:'';
  const space=id=>id==='town'?town:list.find(entry=>entry.id===id)?.title;
  const painting=paintedAtlas(root,()=>({
-  selected:c.id,chapters:list,cleared:ctx.wins,reveal,departed,space,roman,prefs,capture
+  selected:c.id,preferred:ctx.active,chapters:list,cleared:ctx.wins,reveal,departed,space,roman,prefs,capture
  }),{src:city,first:'feast',panels:vardaPanels,known:new Set(revealed(ctx)),create:world=>vardaPainting(world,ctx)});
  const $=q=>root.querySelector(q);
  const controller=new AbortController(),{signal}=controller;
@@ -140,7 +150,7 @@ export async function mount(root,ctx){
  const cycle=step=>choose(available[(available.indexOf(c)+step+available.length)%available.length]);
  render();
  painting.edition('varda');
- await Promise.all([document.fonts.ready,painting.ready]);
+ if(capture)await Promise.all([document.fonts.ready,painting.ready]);
  painting.magnify(0);
  if(departed)painting.focus(departed,true);
  painting.focus(c.id,!departed);
@@ -161,16 +171,8 @@ export async function mount(root,ctx){
  },{signal});
  window.addEventListener('keydown',e=>{
   if($('#vm-menu').open||e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented)return;
-  const key=e.key;
-  if(key==='Escape')location.assign(ctx.menu);
-  else if(key==='Home')painting.focus();
-  else if(key==='End')painting.focus(c.id);
-  else if(key==='+'||key==='=')painting.magnify(1.28);
-  else if(key==='-'||key==='_')painting.magnify(1/1.28);
-  else if(key==='ArrowRight'||key==='ArrowDown')cycle(1);
-  else if(key==='ArrowLeft'||key==='ArrowUp')cycle(-1);
-  else return;
-  e.preventDefault();
+  if(e.key==='Escape'){e.preventDefault();if(!e.repeat)location.assign(previous(ctx,c).href)}
+  else mapKey(e,painting,c.id,cycle);
  },{signal});
  motion.addEventListener('change',()=>{
   document.body.classList.toggle('still',prefs.reduce||capture);

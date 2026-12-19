@@ -1,3 +1,4 @@
+import {soundtrack} from './film-score.mjs';
 import {byId,ending as conclusions,limits} from './story.mjs';
 import {voiceClip} from './voices/index.mjs';
 import {icon} from '../shrine/icons.mjs';
@@ -11,9 +12,16 @@ const views={
  rimeway:[[0,2.34,-2.7,8.9,8.3,.31,.29],[-5,2.1,-3.94,1.67,2.58,-.22,.28],[-1.37,.35,1.49,4.6,4.9,-.52,.59]],
  stormlift:[[.4,3.99,-4.72,8.4,9.8,.27,.26],[0,6.13,-6.13,3.94,3.01,-.38,.06],[.37,1.87,1.68,1.3,1.91,-.51,.28]],
  firebird:[[0,5.73,-2.65,8.9,11.2,-.2,.13],[0,7.78,-2.14,2.65,3.78,.29,.07],[1.58,3.39,-6.5,5.39,6.62,-.23,.17]],
- rampart:[[.05,2.81,-2.64,6.08,8.84,-.26,.34],[-.446,3.11,-3.99,1.32,1.46,-.19,.27],[0,2.99,-3.49,4.54,4.84,.44,.32]],
+ rampart:[[.05,2.81,-2.64,6.08,8.84,-.26,.34],[-.446,3.27,-3.99,1.32,1.46,-.19,.27],[0,2.99,-3.49,4.54,4.84,.44,.32]],
  seedvault:[[-1.92,2.9,-2.93,9.54,9.27,-.52,.35],[-6,1.19,0,2.79,3.67,.48,.33],[5.51,3.16,-6.25,4.1,5.71,.23,.18]],
  daybreak:[[0,4.28,-3.45,8.04,10.86,.27,.35],[-.12,3.92,-3.31,4.69,5.39,-.44,.26],[0,1.43,1.05,6.3,7.99,-.24,.73]]
+};
+// Give each exchange a title distinct from the map objective.
+const titles={
+ quarry:['The Old Aqueduct','The Other End'],rimeway:['Two Taps','The Back of the Book'],
+ stormlift:['A Yard Short','The Last Hook'],firebird:['A Fistful of Ash','One More Crossing'],
+ rampart:['A Line for Petar','Room for an Answer'],seedvault:['The Dry Sacks','An Hour for the Pears'],
+ daybreak:['Six Feet Short','Half a Page'],kiln:['Three Knocks','The Roof'],mooring:['The Carts','An Apple Tree']
 };
 const notes={Mara:1.20,Tovin:1.28,Ivo:1.16,Sela:1.15,Petar:1.21,Sera:1.20};
 const smooth=t=>t*t*(3-2*t);
@@ -21,21 +29,26 @@ export function scenePlan(id,ending=false){
  const chapter=byId(id);
  if(!chapter)throw new RangeError('Unknown Lantern chapter '+id);
  const lines=ending?conclusions[id]:chapter.opening;
- const shots=[{index:0,start:0,duration:1.84}];
+ const shots=[{index:0,start:0,duration:ending?2.16:id==='firebird'||limits[id]?3.24:2.82}];
  let duration=shots[0].duration;
  lines.forEach(([speaker,line],i)=>{
   const clip=voiceClip(id,ending,i);
-  const length=Math.max(clip.duration+.24,line.length/18,2.64)+(i===lines.length-1?.72:0);
+  const strike=id==='firebird'&&ending&&i===5;
+  const length=Math.max(clip.duration+(strike?1.83:.24),line.length/18,2.64)+(i===lines.length-1?.72:0);
   shots.push({index:i+1,start:duration,duration:length,speaker,line,clip});
   duration+=length;
  });
- return {id,ending,chapter,shots,duration};
+ return {id,ending,chapter,shots,duration,title:titles[id][Number(ending)]};
 }
 
 // Place the company on the dry southern apron. At daybreak the river
 // covers that apron, so Sera and Mara move to the western bank instead.
 function marks(b,plan){
  if(plan.marks)return plan.marks;
+ if(plan.id==='firebird'&&plan.ending)return {
+  Mara:['F10',.74],Petar:['G10',Math.PI/2],Tovin:['I10',-1.11],Sera:['J10',-.79],
+  Ivo:['G10',.45],Sela:['I10',-.77]
+ };
  const west=plan.id==='daybreak'&&plan.ending;
  const left=west?'C6':b.party[0],right=west?'E6':b.party[1];
  const lead=west?'D6':b.home;
@@ -51,28 +64,76 @@ function workshopViews(b){
  return [[(a+x)/2,(h+y)/2,(c+z)/2,7.4,8.35,-.31,.37],
   [i,j+.56,k,2.43,2.56,.44,.48],[a-1.02,h-.37,c+2.8,4.82,5.3,-.35,.14]];
 }
+// Cuts are part of the seekable exchange. Even when the camera is
+// locked, the listener can look from a speaker to the thing they name.
+const cutaways={
+ 'quarry-in':{2:[.462,[-4.056,1.278,4.259,.918,1.06,.116,.614]],3:[.48,2],5:[.54,1]},'quarry-out':{1:[.54,2],5:[.59,0]},
+ 'rimeway-in':{1:[.54,1],3:[.5,[5,1.17,-2.5,2.36,2.94,.39,.357]]},'rimeway-out':{1:[.61,2]},
+ 'stormlift-in':{1:[.54,[-.744,1.356,4.093,.91,1.125,.34,.231]],3:[.47,0],5:[.54,1]},'stormlift-out':{1:[.48,2],5:[.57,1]},
+ 'firebird-in':{1:[.58,1],2:[.51,0],5:[.49,[0,1.44,1,1.64,2.14,.37,.25]],6:[.54,[-5,2.21,-1,1.74,2.13,-.41,.2]]},
+ 'firebird-out':{1:[.47,2],3:[.56,[.79,1.374,4.18,1.23,1.38,-.72,.24]],
+  5:[.51,[.419,1.56,3.951,1.21,1.43,.2,.17]],6:[.43,[-.27,1.604,3.99,2.2,1.93,-.117,.19]],
+  7:[0,2],8:[.6,2],10:[.51,[.19,1.46,1.07,5.67,4.8,.24,.68]]},
+ 'rampart-in':{1:[.53,1],6:[.6,2]},'rampart-out':{3:[.54,2],5:[.62,0]},
+ 'seedvault-in':{1:[.54,1],3:[.62,[6.01,1.291,.08,2.533,2.67,-.427,.456]],4:[.47,2],5:[.61,0]},'seedvault-out':{1:[.61,2],4:[.48,1]},
+ 'daybreak-in':{3:[.49,1],4:[.47,0],7:[.62,[-4,2.36,-1.5,2.24,2.34,.33,.32]],8:[.59,[.213,1.49,3.8,1.142,1.34,.198,.203]]},
+ 'daybreak-out':{2:[.52,0],3:[0,2],7:[.56,[-4.59,2.671,-.114,.95,1.18,.2,1.063]],
+  8:[0,[-4.59,2.686,-.114,.99,1.19,.25,1.17]],10:[.7,0]},
+ 'kiln-in':{1:[.58,1]},'kiln-out':{2:[.57,2]},
+ 'mooring-in':{1:[.54,1]},'mooring-out':{1:[.61,2]}
+};
+// The opening move travels from a story landmark towards the conflict.
+// The final view is also the starting point for the later wide insert.
+const approach={
+ quarry:[3.02,1.45,-1.71,-.34],rimeway:[-3.59,-.76,1.48,.37],
+ stormlift:[-3.13,1.21,-.78,-.31],firebird:[.43,1.27,1.82,.448],
+ rampart:[-1.42,-.95,2.25,-.4],seedvault:[-2.47,-.642,2.31,.45],
+ daybreak:[1.71,2.17,-1.02,-.407],kiln:[-2.69,-1.54,1.61,.39],mooring:[1.52,-2.15,2.21,-.379]
+};
 export function sceneView(b,plan,shot,p,aspect,reduce=false){
  const {id,ending}=plan,subject=shot.speaker;
- const [opening,detail,release]=views[id]??workshopViews(b);
- const focus=shot.index===1&&p>.61&&shot.duration>4;
- const egg=id==='firebird'&&!ending&&shot.index===2&&p>.59;
- const vista=ending&&id==='daybreak'&&shot.index===2&&p>.72;
+ const frames=views[id]??workshopViews(b);
+ const insert=cutaways[id+(ending?'-out':'-in')]?.[shot.index];
+ const focus=insert&&p>=insert[0];
  let x,y,z,w,h,yaw,pitch;
- const u=reduce?.5:smooth(focus?(p-.61)/.39:egg?(p-.59)/.41:vista?(p-.72)/.28:p);
- if(!subject||focus||egg||vista){
-  const wide=ending&&id==='firebird'?[1.1,3.7,-4.7,8,9,.36,.25]:opening;
-  const scene=egg?[0,1.44,1,1.64,2.14,.37,.25]:vista?opening:!subject?wide:ending?release:detail;
+ const u=reduce?.5:smooth(focus?(p-insert[0])/(1-insert[0]):insert?p/insert[0]:p);
+ if(!subject||focus){
+  const wide=ending&&id==='firebird'?[1.1,3.7,-4.7,8,9,.36,.25]:frames[0];
+  const scene=focus?(Array.isArray(insert[1])?insert[1]:frames[insert[1]]):wide;
   [x,y,z,w,h,yaw,pitch]=scene;
+  if(!ending&&id==='firebird'&&focus&&!reduce){
+   // Follow the launch through its bank, then cut wide enough to see
+   // both the crest of the dive and the shadow crossing the gate.
+   if(shot.index===1){
+    const rise=smooth(Math.max(0,Math.min(1,(p-.612)/.248)));
+    const bank=Math.sin(Math.PI*smooth(Math.max(0,Math.min(1,(p-.603)/.357))));
+    x-=2.38*bank;y+=2.42*rise;z+=2.22*rise;
+    w+=2.09*rise+.67*bank;h+=1.38*rise;
+   }
+   if(shot.index===2){
+    y+=2.03-.75*u;h+=1.62;w+=.86;
+   }
+  }
+  if(!subject&&!ending){
+   const [dx,dy,dz,arc]=approach[id],offset=reduce?0:1-u;
+   // The crest projects almost two world units above the head joint.
+   if(id==='firebird'){w=11.2;h=12.9}
+   x+=dx*offset;y+=dy*offset;z+=dz*offset;
+   yaw+=arc*offset;pitch+=.069*offset;
+   const span=Math.max(w,h*aspect)*(.946-.267*offset);
+   return {look:[x,y-.012*span/aspect,z],span,yaw,pitch};
+  }
   const sign=yaw<0?-1:1;
   yaw+=sign*(u-.5)*.21;
   pitch+=.054*(.5-u);
-  const span=Math.max(w,h*aspect)*(vista?.88+.28*u:1.084-.13*u);
-  return {look:[x,y-(subject?.094:.012)*span/aspect,z],span,yaw,pitch};
+  const retreat=ending&&shot===plan.shots.at(-1);
+  const span=Math.max(w,h*aspect)*(retreat?.91+.28*u:1.084-.13*u);
+  return {look:[x,y-(subject?.114:.012)*span/aspect,z],span,yaw,pitch};
  }
  if(subject==='Dask'){
   [x,y,z]=b.point(b.spawn.boss);
   y+=ending?1.87:2.092;z+=ending?.79:.215;
-  yaw=(id==='rampart'?-.26:.31)+.14*u;pitch=ending?.067:.087;
+  yaw=(id==='rampart'?-.26:.31)+.14*u+(shot.index>3?-.17:0);pitch=ending?.067:.087;
   w=1.69;h=1.81;
  }else{
   const [tile,face]=marks(b,plan)[subject];
@@ -82,14 +143,14 @@ export function sceneView(b,plan,shot,p,aspect,reduce=false){
   x+=offset*Math.cos(face);y+=notes[subject];z-=offset*Math.sin(face);
   yaw=face-sign*(.48-.19*u);
   pitch=.105-.044*u;
-  w=.96;h=1.12;
+  w=shot.index%3===0?1.23:.975;h=shot.index%3===0?1.49:1.12;
  }
  // Place eyes above the captions on a phone. A wider screen can reveal
  // shoulders and some of the setting without cropping the crown or hood.
  const span=Math.max(w,h*aspect)*(1.084-.164*u);
  return {look:[x,y-(aspect>2?.169:.127)*span/aspect,z],span,yaw,pitch};
 }
-function stageState(b,plan,s){
+export function stageState(b,plan,s){
  const slots=marks(b,plan);
  s.intents=[];
  for(const u of s.units){
@@ -112,7 +173,7 @@ function stageState(b,plan,s){
 
 // Reuse Petar's mallet and the archivist's rolled vellum. Only build a
 // guest's rig on the days they speak. All nodes share the scene lifetime.
-async function company(world,b,plan,direct){
+export async function company(world,b,plan,direct){
  const {art,cast}=world;
  if(!art?.actors||!cast?.heroes)return;
  const speaks=name=>plan.shots.some(s=>s.speaker===name);
@@ -130,7 +191,7 @@ async function company(world,b,plan,direct){
   guests.Tovin.root.scale.setScalar(1);
   guests.Tovin.sword.visible=false;
  }
- if(speaks('Sera'))guests.Sera=(await import('../varda/film-residents.mjs')).resident('scribe',art);
+ if(speaks('Sera')&&plan.id!=='firebird')guests.Sera=(await import('../varda/film-residents.mjs')).resident('scribe',art);
  function place(name,root){
   const [tile,face]=slots[name];
   root.position.set(...b.point(tile));root.rotation.y=face;used.add(tile);
@@ -138,8 +199,9 @@ async function company(world,b,plan,direct){
  for(const [name,actor] of Object.entries(guests))place(name,actor.root);
  if(pair)place('Petar',pair.petar);
  const actors={Mara:cast.heroes.mara,Ivo:cast.heroes.ivo,Sela:cast.heroes.sela,...guests};
- const gesture=direct?await direct({world,b,plan,slots,pair,actors}):null;
- return (shot,p,t,reduce)=>{
+ const stage={world,b,plan,slots,pair,actors};
+ const gesture=direct?await direct(stage):(await import('./film-actors.mjs')).directScene(stage);
+ return (shot,p,t,reduce,view)=>{
   const beat=reduce?0:Math.sin(Math.PI*p);
   if(pair){
    pair.tick(t,reduce,false,0);
@@ -157,8 +219,12 @@ async function company(world,b,plan,direct){
    }else{
     a.root.visible=!used.has(slots[name][0]);
     if(!a.root.visible)continue;
+    // The battle renderer caches a still pose. Re-sample it before adding
+    // the film's gesture, or a resize / seek would keep tilting the head.
+    if(reduce&&!world.board)animate(a,t);
    }
    if(a.sword)a.sword.visible=false;
+   if(name==='Tovin'&&a.guard&&!plan.ending&&!direct)a.guard.visible=true;
    if(a.guard&&plan.ending&&name==='Mara')a.guard.visible=false;
    if(shot.speaker!==name||!a.neck)continue;
    const lookUp=plan.id==='firebird'||plan.id==='stormlift';
@@ -167,115 +233,31 @@ async function company(world,b,plan,direct){
    a.torso.rotation.x+=beat*(name==='Sera'?.092:.049);
    if(name==='Tovin'&&plan.id==='firebird')a.arms[0].shoulder.rotation.x-=.43*beat;
   }
-  gesture?.(shot,p,t,reduce);
+  gesture?.(shot,p,t,reduce,view);
  };
-}
-
-// Both recordings are short and independently seekable. Only a deliberate
-// retry restarts a line. Delayed decodes follow the player's latest seek.
-function soundtrack(plan,sound,read,notify,signal){
- const key='fallow.cinema.english.1',buffers=new Map(),pending=new Set(),missing=new Set();
- const score=new URL('../shrine/sound/music.mp3',import.meta.url).href;
- let ctx,voice,music,spoken=true,failed=false;
- try{spoken=localStorage.getItem(key)!=='off'}catch{}
- function stop(source){
-  if(source){try{source.stop()}catch{}source.disconnect()}
- }
- function quiet(){stop(voice);stop(music);voice=music=null}
- function source(track,offset,bed=false){
-  const node=ctx.createBufferSource();
-  node.buffer=track;node.loop=bed;
-  if(bed){
-   const gain=ctx.createGain();gain.gain.value=.115;
-   node.connect(gain);gain.connect(ctx.destination);
-   node.onended=()=>gain.disconnect();
-  }else node.connect(ctx.destination);
-  node.start(0,offset);
-  return node;
- }
- function sync(reset=false){
-  if(signal.aborted)return;
-  // A failed first recording can be retried during the establishing shot.
-  const requested=read().shot.clip?.url??plan.shots[1].clip.url;
-  const state=!spoken?'off':failed||ctx?.state==='closed'||missing.has(requested)?'unavailable':
-   ctx?.state!=='running'?'blocked':buffers.has(requested)?'ready':'loading';
-  notify(state,sound);
-  // The notification may restore the first frame of a spoken line.
-  const {playing,shot,time}=read(),url=shot.clip?.url;
-  if(!playing||ctx?.state!=='running'){quiet();return}
-  if(reset||!sound){stop(music);music=null}
-  const bed=buffers.get(score);
-  if(sound&&bed&&!music)music=source(bed,time%bed.duration,true);
-  if(reset||!spoken||voice?.buffer!==buffers.get(url)){stop(voice);voice=null}
-  const track=buffers.get(url);
-  if(spoken&&track&&!voice&&time-shot.start<track.duration)voice=source(track,Math.max(0,time-shot.start));
- }
- async function load(url){
-  if(pending.has(url)||buffers.has(url)||missing.has(url))return;
-  pending.add(url);
-  try{
-   const r=await fetch(url,{signal});
-   if(!r.ok)throw Error('Missing audio');
-   const buffer=await ctx.decodeAudioData(await r.arrayBuffer());
-   if(!signal.aborted)buffers.set(url,buffer);
-  }catch{missing.add(url)}
-  pending.delete(url);sync();
- }
- function prime(){
-  if(signal.aborted)return;
-  if(!spoken&&!sound){sync();return}
-  if(!ctx||ctx.state==='closed'){
-   if(ctx){ctx.onstatechange=null;quiet()}
-   try{
-    const Audio=window.AudioContext||window.webkitAudioContext;
-    ctx=new Audio();failed=false;
-    ctx.onstatechange=()=>sync();
-   }catch{ctx=null;failed=true;sync();return}
-  }
-  if(ctx.state!=='running'){
-   try{ctx.resume()?.catch(()=>{})}catch{}
-  }
-  if(spoken)for(const s of plan.shots)if(s.clip)load(s.clip.url);
-  if(sound)load(score);
-  sync();
- }
- signal.addEventListener('abort',()=>{
-  quiet();buffers.clear();
-  if(ctx){ctx.onstatechange=null;ctx.close().catch(()=>{})}
- },{once:true});
- function retry(){
-  if(!spoken||signal.aborted)return;
-  for(const s of plan.shots)if(s.clip)missing.delete(s.clip.url);
-  prime();
- }
- return {sync,prime,retry,quiet,toggle(keyName){
-  if(keyName==='voice'){
-   spoken=!spoken;
-   try{localStorage.setItem(key,spoken?'on':'off')}catch{}
-   if(spoken)return retry();
-  }else if(keyName==='sound')sound=!sound;
-  prime();
- }};
 }
 
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const button=(cmd,title,glyph,label='')=>'<button type="button" data-film="'+cmd+'" aria-label="'+title+'" title="'+title+'">'+
  (glyph?icon(glyph):'')+(label?'<span>'+label+'</span>':'')+'</button>';
-function frame(root,plan,edition,reduce){
+function frame(root,plan,edition,reduce,replay){
+ const exit=replay?'Close':'Skip';
  const {chapter,shots,duration,id,ending}=plan;
  const dialog=document.createElement('dialog');
  dialog.className='cinema lantern-film is-ready'+(reduce?' is-reduced':'');
  dialog.dataset.filmId=plan.filmId??id+(ending?'-out':'-in');
- dialog.dataset.edition=String(edition);
+ dialog.dataset.edition=String(edition);dialog.dataset.renderer='loading';
  dialog.tabIndex=-1;dialog.open=true;
- dialog.setAttribute('aria-label',chapter.title+' · Cutscene');
+ dialog.setAttribute('aria-label',(plan.title||chapter.title)+' · Cutscene');
  dialog.innerHTML='<div class="cine-picture" aria-hidden="true"><canvas></canvas></div>'+
   '<div class="cine-flash"></div><div class="cine-shade"></div>'+
   '<div class="cine-head"><div class="cine-brand"><div class="cine-seal">'+icon('sun')+'</div><div>'+
-  '<small>Act '+(chapter.act===4?'IV':'V')+' · '+chapter.title+'</small><h2>'+chapter.subtitle+'</h2></div></div>'+
-  '<div class="cine-tools">'+button('voice','Mute English dialogue','','EN')+button('sound','Enable music','muted')+
-  button('exit','Skip','','Skip')+'</div></div>'+button('listen','Enable English dialogue','sound','Tap for voices')+
-  '<div class="cine-foot"><div class="cine-lines" role="status" aria-atomic="true" aria-live="polite" hidden>'+
+  '<small>Act '+(chapter.act===4?'IV':'V')+' · '+chapter.title+'</small><h2>'+(plan.title||chapter.subtitle)+'</h2></div></div>'+
+  '<div class="cine-tools">'+button('voice','Mute English dialogue','','EN')+button('sound','Enable music and effects','muted')+
+  button('exit',exit,'',exit)+'</div></div>'+button('listen','Enable English dialogue','sound','Tap for voices')+
+  '<div class="cine-foot"><div class="cine-delay" hidden><span role="status">Loading the 3D scene…</span>'+
+  button('illustrated','Play illustrated version','quill','Play illustrated version')+'</div>'+
+  '<div class="cine-lines" role="status" aria-atomic="true" aria-live="polite" hidden>'+
   '<strong></strong><blockquote></blockquote></div><div class="cine-controls">'+
   button('prev','Restart','replay')+button('pause','Pause','pause')+
   '<div class="cine-track"><div class="cine-bar" aria-hidden="true">'+
@@ -298,7 +280,7 @@ export function scenePainting(id,view=globalThis){
 
 // Completion belongs to the route controller. Disposing a player, including
 // during a route replacement, must never write a victory or advance a film.
-export async function playScene(root,{id,edition='2',ending=false,profile,go,reduce,sound=false,step,ready}={},direction){
+export async function playScene(root,{id,edition='2',ending=false,profile,go,reduce,sound=false,step,ready,replay=false}={},direction){
  const plan=direction?.plan??scenePlan(id,ending);
  const camera=direction?.view??sceneView;
  step?.('scene');
@@ -306,14 +288,14 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
   ready?.();return ()=>{};
  }
  reduce??=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
- const dialog=frame(root,plan,edition,reduce),q=sel=>dialog.querySelector(sel);
- const canvas=q('canvas'),caption=q('.cine-lines'),timer=q('time'),slider=q('input'),flash=q('.cine-flash');
+ const dialog=frame(root,plan,edition,reduce,replay),q=sel=>dialog.querySelector(sel);
+ const canvas=q('canvas'),caption=q('.cine-lines'),timer=q('time'),slider=q('input'),flash=q('.cine-flash'),delay=q('.cine-delay');
  const action=cmd=>q('[data-film="'+cmd+'"]');
  const life=new AbortController(),{signal}=life;
  const listen=(el,key,fn)=>el.addEventListener(key,fn,{signal});
- let world,b,state,act,started=false,paused=false,drag=false,raf=0,stamp=null,lastDraw=-1,heldView;
- let time=0,shot=plan.shots[0],displayed,aspect=1,still=false,recovery;
- function playing(){return started&&!paused&&!drag&&!recovery&&!document.hidden&&!signal.aborted}
+ let world,generation=0,started=false,paused=false,drag=false,raf=0,stamp=null,lastDraw=-1,heldView;
+ let time=0,shot=plan.shots[0],displayed,aspect=1,still=false,waiting=false,illustrated=false,recovery;
+ function playing(){return started&&!waiting&&!paused&&!drag&&!recovery&&!document.hidden&&!signal.aborted}
  function change(cmd,label,glyph,words=false){
   const el=action(cmd);
   if(el.title===label)return;
@@ -324,11 +306,12 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
   const voice=action('voice');
   voice.dataset.state=status;voice.setAttribute('aria-pressed',String(!['off','unavailable'].includes(status)));
   change('voice',status==='off'?'Enable English dialogue':status==='unavailable'?'Retry English dialogue':'Mute English dialogue');
-  change('sound',music?'Mute music':'Enable music',music?'sound':'muted');
+  change('sound',music?'Mute music and effects':'Enable music and effects',music?'sound':'muted');
+  action('sound').setAttribute('aria-pressed',String(music));
   change('listen',status==='unavailable'?'Retry voices':'Tap for voices','sound',true);
   action('listen').hidden=status!=='blocked'&&status!=='unavailable';
   if(recovery&&['ready','off','unavailable'].includes(status))finishRecovery(status==='ready');
- },signal);
+ },signal,edition);
  function cancelRecovery(){
   clearTimeout(recovery?.timer);recovery=null;
  }
@@ -342,7 +325,7 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
   if(action('voice').dataset.state==='off')return;
   // Hold only a spoken line. A missing connection must not trap the
   // player here, and a later seek always supersedes this request.
-  if(started&&shot.clip&&!recovery){
+  if(started&&!waiting&&shot.clip&&!recovery){
    cancelAnimationFrame(raf);score.quiet();
    recovery={shot,timer:setTimeout(()=>{cancelRecovery();resume()},4000)};
   }
@@ -357,35 +340,50 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
   if(signal.aborted)return;
   cleanup();go?.('finished',id);
  }
- function fallback(error){
-  if(still||signal.aborted)return;
-  still=true;
+ function hold(value){
+  const release=waiting&&!value;
+  const refocus=release&&document.activeElement===action('illustrated');
+  waiting=value;delay.hidden=!value;
+  dialog.classList.toggle('is-waiting',value);
+  if(refocus)dialog.focus({preventScroll:true});
+  if(release&&started)resume();
+ }
+ function fallback(error,pending=false){
+  if(signal.aborted)return;
   if(error)console.warn('Playing Lantern dialogue over the chapter painting.',error);
+  still=true;
   canvas.hidden=true;
-  dialog.classList.add('is-still');
+  dialog.classList.toggle('is-still',!pending);
+  dialog.dataset.renderer=pending?'loading':'painting';
   resize();
-  world?.dispose();world=null;
+  if(!pending){world?.dispose();world=null}
+  hold(pending);
  }
  function draw(force=false,seeked=false){
   shot=plan.shots.findLast(s=>s.start<=time);
   const p=Math.min(1,(time-shot.start)/shot.duration),changed=displayed!==shot;
   if(changed){
    displayed=shot;dialog.dataset.shot=String(shot.index);
+   if(still&&direction?.painting)resize();
+   if(shot.place)q('.cine-brand small').textContent='Epilogue · '+shot.place;
    caption.hidden=!shot.line;
    q('.cine-lines strong').textContent=shot.speaker??'';
    q('blockquote').textContent=shot.line??'';
    change('prev',shot.index?'Previous':'Restart',shot.index?'left':'replay');
-   change('next',shot===plan.shots.at(-1)?'Continue':'Next','right',true);
-   if(!reduce&&shot.line&&playing())caption.animate?.([{opacity:.45},{opacity:1}],{duration:170});
+   change('next',shot===plan.shots.at(-1)?replay?'Close':'Continue':'Next','right',true);
+   if(!reduce&&shot.line&&playing()&&!seeked)caption.animate?.([{opacity:.45},{opacity:1}],{duration:170});
   }
   if(changed||seeked)score.sync(seeked);
   slider.value=String(time);
   const elapsed=clock(time)+' / '+clock(plan.duration);
   if(timer.textContent!==elapsed){timer.textContent=elapsed;slider.setAttribute('aria-valuetext',elapsed)}
   q('.cine-track').style.setProperty('--played',100*time/plan.duration+'%');
-  if(!reduce)flash.style.opacity=String(paused||drag?0:Math.max(0,1-(plan.duration-time)/.47));
+  if(!reduce){
+   const fadeIn=1-time/.57,fadeOut=1-(plan.duration-time)/(plan.fadeOut||.51);
+   flash.style.opacity=String(waiting||paused||drag?0:Math.max(0,fadeIn,fadeOut));
+  }
   if(!world)return;
-  const view=camera(b,plan,shot,p,aspect,reduce);
+  const view=camera(world.board,plan,shot,p,aspect,reduce);
   const moment=reduce?2.47:time+.81;
   // Reduced motion holds a composition between cuts. Insert shots still
   // change with the script, even when their voice continues unbroken.
@@ -395,12 +393,11 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
    heldView=key;
   }
   try{
-   world.draw({state,time:moment,view,reduce,clean:true,threats:false,lines:false,redraw:true,
-    afterPose:()=>act?.(shot,p,moment,reduce)});
+   world.draw({shot,p,time:moment,view,reduce});
   }catch(error){fallback(error)}
  }
  function resize(){
-  if(still){Object.assign(q('.cine-picture').style,scenePainting(id,window));return}
+  if(still){Object.assign(q('.cine-picture').style,direction?.painting?.(shot,window)??scenePainting(id,window));return}
   if(!world)return;
   const w=Math.max(1,dialog.clientWidth),h=Math.max(1,dialog.clientHeight);
   aspect=w/h;
@@ -423,6 +420,7 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
  }
  function seek(at){
   if(at>=plan.duration&&!drag){finish();return}
+  if(!started&&!world&&!still){fallback(null,true);openCurtain?.()}
   const held=!!recovery;
   cancelRecovery();
   time=Math.max(0,Math.min(plan.duration-.001,at));stamp=null;
@@ -431,6 +429,10 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
  }
  function control(cmd){
   if(cmd==='exit'){finish();return}
+  if(cmd==='illustrated'&&waiting){
+   illustrated=true;generation++;
+   fallback();return;
+  }
   if(cmd==='listen'||cmd==='voice'&&action('voice').dataset.state==='unavailable')retryVoices();
   else if(cmd==='voice'||cmd==='sound')score.toggle(cmd);
   if(cmd==='pause'){
@@ -468,29 +470,66 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
  listen(document,'visibilitychange',resume);
  listen(window,'resize',resize);
  listen(window,'pagehide',cleanup);
- listen(canvas,'webglcontextlost',()=>fallback());
+ // Keep Skip reachable even while the arrival frame covers the player.
+ const cover=root.ownerDocument?.querySelector('#load.battle-arrival:not([hidden])');
+ const shortcut=cover&&action('exit').cloneNode(true);
+ if(shortcut){
+  dialog.inert=true;
+  shortcut.className='lantern-film-skip';
+  cover.append(shortcut);
+  listen(shortcut,'click',finish);
+  listen(window,'keydown',event=>{
+   if(!started&&event.key==='Escape'){event.preventDefault();finish()}
+  });
+  signal.addEventListener('abort',()=>shortcut.remove(),{once:true});
+ }
+ // A slow stage leaves the clock parked at the start, or the user's
+ // selected caption. A deliberate illustrated play bypasses late results.
+ let openCurtain;
+ listen(canvas,'webglcontextlost',event=>{
+  if(illustrated)return;
+  event?.preventDefault?.();generation++;
+  fallback();openCurtain?.();
+ });
+ listen(canvas,'webglcontextrestored',()=>{if(!signal.aborted&&!illustrated)setup()});
  score.prime();
  async function setup(){
-  const [editionScene,stage]=await Promise.all([import('../v2/edition.mjs'),import('./scene.mjs')]);
-  if(signal.aborted||still)return;
-  b=editionScene.board;
-  if(b.id!==id)throw Error('The active survey does not match the requested chapter.');
-  state=stageState(b,plan,editionScene.rules.start(profile??{}));
-  const w=await stage.makeScene(canvas,state,x=>{if(!signal.aborted&&!still)step?.(x)});
-  if(signal.aborted||still)w.dispose();
-  else{world=w;act=await company(world,b,plan,direction?.cast)}
+  const take=++generation;
+  const current=()=>!signal.aborted&&take===generation;
+  const progress=key=>{if(current()&&!started)step?.(key)};
+  try{
+   if(!direction?.stage&&!window.WebGL2RenderingContext){fallback();return}
+   const stage=direction?.stage??(await import('./film-stage.mjs')).makeFilmStage;
+   if(!current())return;
+   const built=direction?.stage?await stage(canvas,progress):await stage(canvas,plan,profile,progress,direction?.cast);
+   if(!current()){built?.dispose();return}
+   if(!built){fallback();return}
+   const joining=still;
+   world=built;still=false;
+   // Size and paint behind the illustration, then reveal a complete frame.
+   resize();
+   if(still||!current())return;
+   if(!started)draw(true);
+   if(still||!current())return;
+   canvas.hidden=false;
+   dialog.classList.toggle('is-still',false);
+   dialog.dataset.renderer='3d';
+   hold(false);
+   if(joining&&!reduce)canvas.animate?.([{opacity:0},{opacity:1}],{duration:420});
+  }catch(error){if(current())fallback(error)}
  }
- // Match the earlier acts' deadline for a stalled context. A late scene
- // cannot take the screen back once the chapter painting is visible.
  let timeout;
- const limit=new Promise(resolve=>{
-  timeout=setTimeout(()=>{fallback();resolve()},12000);
-  signal.addEventListener('abort',()=>resolve(),{once:true});
+ const curtain=new Promise(resolve=>{
+  openCurtain=resolve;
+  timeout=setTimeout(()=>{if(!world&&!still)fallback(null,true);resolve()},12000);
+  signal.addEventListener('abort',resolve,{once:true});
  });
- try{await Promise.race([setup(),limit])}catch(error){fallback(error)}
- clearTimeout(timeout);
+ await Promise.race([setup(),curtain]);
+ clearTimeout(timeout);openCurtain=null;
+ if(shortcut){shortcut.remove();dialog.inert=false}
  if(signal.aborted)return cleanup;
- resize();draw(true);started=true;
+ if(still)draw(true);
+ started=true;
  ready?.();dialog.focus({preventScroll:true});resume();
  return cleanup;
 }

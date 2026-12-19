@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="./shrine/arrival.css">
 <link rel="modulepreload" href="./shrine/vendor/three.core.min.js">
 <link rel="modulepreload" href="./shrine/vendor/three.module.min.js">
+<noscript><link rel="stylesheet" href="/shrine/noscript.css"></noscript>
 </head><body>
 <main id="battle" aria-label="The Fallow Crown">
  <canvas id="shrine" tabindex="0" aria-label="Battlefield. Drag to turn, pinch to zoom, or choose a destination in Targets."></canvas>
@@ -25,9 +26,15 @@
  <div id="progress" role="progressbar" aria-label="Opening the battlefield"><div></div></div>
  <p id="loading" role="status">Preparing the battlefield…</p>
  <a id="rescue" href="glassfen-classic.html?look=storybook&amp;enemy=warden" hidden>Open the classic battle</a>
- <noscript>Play requires JavaScript.</noscript></div>
+</div>
  </div>
 </main>
+<noscript><div id="no-script">
+ <strong>The Fallow Crown</strong>
+ <p>Enable JavaScript and reload this page to play. You can also watch gameplay without JavaScript.</p>
+ <a href="/visit/">Visit the gallery</a>
+</div></noscript>
+<script defer src="/shrine/passage.js" data-passage="battle" data-version="1"></script>
 <script type="module">
 // The illustrated opening starts separately from the renderer. Images
 // never delay the first turn, even when the atlas is unavailable.

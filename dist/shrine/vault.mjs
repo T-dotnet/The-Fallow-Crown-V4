@@ -8,6 +8,7 @@ const chapters=[...south,...northernChapters];
 export const oldKey='fallow-crown:glassfen:shrine:v2',prefKey=oldKey+':prefs';
 export const slots=Object.freeze(['auto','1','2','3','4']);
 const prefix='fallow-crown:ledger:v3:';
+export const autoKey=prefix+'auto';
 const routes=new Set(chapters.map(c=>c.id));
 const states=new Set(['title','map','town','market','tavern','battle','prologue','intro','closing','contracts']);
 const object=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
@@ -51,15 +52,29 @@ export function normalize(raw){
   book.where=book.battles[book.map]?'battle':'map';
  return book;
 }
-export function createVault(memory){
- let blocked=false;
+export function createVault(memory,{guardAutosave=false}={}){
+ let blocked=false,stale=false,expected;
  function source(){
   if(memory)return memory;
   return globalThis.localStorage;
  }
  function read(key){
-  try{const v=source().getItem(key);return v?JSON.parse(v):null}
+  try{
+   const v=source().getItem(key);
+   // Follow the first autosave opened by this battle, then only its own
+   // successful writes. Reading a newer result never adopts its revision.
+   if(guardAutosave&&key===autoKey&&expected===undefined)expected=v??null;
+   return v?JSON.parse(v):null;
+  }
   catch(e){if(!(e instanceof SyntaxError))blocked=true;return null}
+ }
+ function isCurrent(){
+  if(!guardAutosave)return true;
+  if(stale||expected===undefined)return false;
+  try{
+   stale=(source().getItem(autoKey)??null)!==expected;
+   return !stale;
+  }catch{blocked=true;return false}
  }
  function migrate(){
   const fall=read(oldKey)||read('fallow-crown:glassfen:3d:v1'),bell=read(oldKey+':bell');
@@ -85,10 +100,15 @@ export function createVault(memory){
  }
  function put(book,slot='auto'){
   if(!book||!slots.includes(slot))return false;
+  if(slot==='auto'&&!isCurrent())return false;
   const save={...book,updated:Date.now()};
   try{
-   source().setItem(prefix+slot,JSON.stringify(save));
-   if(slot==='auto')book.updated=save.updated;
+   const value=JSON.stringify(save);
+   source().setItem(prefix+slot,value);
+   if(slot==='auto'){
+    book.updated=save.updated;
+    if(guardAutosave)expected=value;
+   }
    blocked=false;return true;
   }catch{blocked=true;return false}
  }
@@ -97,7 +117,7 @@ export function createVault(memory){
   if(!book||!put(book))return null;
   return book;
  }
- return {get,put,load,get blocked(){return blocked}};
+ return {get,put,load,isCurrent,get blocked(){return blocked},get stale(){return stale}};
 }
 export function playUrl(id,options={}){
  const q=new URLSearchParams();
@@ -107,10 +127,19 @@ export function playUrl(id,options={}){
  if(options.back)q.set('back',options.back);
  return './glassfen-3d.html'+(q.size?'?'+q:'');
 }
-export function hubUrl(where='title',id,back){
+// Browsing a second pin or hiring at the inn must not change which
+// battlefield the Back button returns to. Only carry known destinations.
+export function hubTrail(q){
+ const via=q.get('via')||(q.get('back')==='battle'&&['map','town'].includes(q.get('screen'))?q.get('screen'):'');
+ const id=q.get('return')||q.get('chapter');
+ if(via==='chapters')return {via};
+ return ['map','town'].includes(via)&&routes.has(id)?{via,return:id}:{};
+}
+export function hubUrl(where='title',id,back,trail={}){
  const q=new URLSearchParams({screen:where});
  if(routes.has(id))q.set('chapter',id);
  if(back)q.set('back',back);
+ for(const [key,value] of Object.entries(trail))q.set(key,value);
  return './crown.html?'+q;
 }
 export const resumeUrl=book=>book.where==='prologue'?'/prologue/?v=1':book.where==='battle'&&book.battles[book.map]?
