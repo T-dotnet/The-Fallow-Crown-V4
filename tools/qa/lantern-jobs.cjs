@@ -67,7 +67,16 @@ async function test(browser,v){
    if(!c.save({...c.profile,xp:{warden:72},jp:{warden:72},silver:434,bag:{tonic:44}}))throw Error('Could not set up the earlier campaign');
    return localStorage.getItem(c.key);
   },v);
-  await inspect(page,'.world-head button');
+  for(const width of [320,375,390,393,428,540]){
+   await page.setViewportSize({width,height:844});
+   await inspect(page,'.world-head button');
+   const gap=await page.evaluate(()=>{
+    const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+    return Math.min(rect('.map-links').top,rect('.map-zoom').top)-rect('.world-head').bottom;
+   });
+   assert.ok(gap>=0,'Map tools obscured at '+width+' px');
+  }
+  await page.setViewportSize(normal);
   await goto('[data-page-link=jobs]','jobs');
   assert.equal(await book(),null,'Viewing Jobs should not write an autosave');
   assert.equal(await page.locator('.wallet .silver').getAttribute('aria-label'),'48 silver');

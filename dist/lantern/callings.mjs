@@ -35,7 +35,7 @@ export function reduction(s,u,ranged){
  const k=u.loadout;
  if(!k)return 0;
  return armour(k,{...u,ranged})+protection({...u,moved:u.moved||u.lunged,ice:s.ice},ranged?'arrow':'spear')+
-  (k.job==='warden'?1:0)+(k.shield==='watchshield'?1:k.shield==='ringguard'&&ranged?3:
+  (k.job==='warden'?1:0)+(k.shield==='rainshield'?2:k.shield==='watchshield'?1:k.shield==='ringguard'&&ranged?3:
    k.shield===(ranged?'mirror':'kite')?2:0);
 }
 

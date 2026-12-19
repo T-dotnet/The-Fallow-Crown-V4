@@ -268,6 +268,30 @@ test('Company recovery, elemental gear, Bastion and job defences resolve once in
  assert.ok(!play(f,covered,'end').events.some(e=>e.kind==='burn'));
 });
 
+test('Rain Glass carries its protection into both later acts and stacks once with Warden and High Wall',()=>{
+ for(const [id,tile,kind,base] of [['firebird','G8','gust',9],['daybreak','H4','decree',15]]){
+  const r=game(id);
+  for(const shield of ['sun','rainshield'])for(const lit of [false,true]){
+   const training=restoreCompany({shield,xp:{warden:80,mason:32},trait:'highwall',learned:['highwall']},['salvage']);
+   const s=r.start({training}),a=mara(s);
+   assert.equal(a.loadout.shield,shield);
+   assert.equal(a.loadout.trait,'highwall');
+   a.at=tile;a.light=lit?3:0;
+   if(id==='daybreak'){
+    for(const key of ['ivo','sela',...arms])unit(s,key).hp=0;
+    s.timeline=['mara','boss'];
+   }
+   s.intents=r.plan(s);
+   const attack=play(r,s,'end').events.find(e=>e.kind===kind);
+   const loss=attack.hits.find(h=>h.id===a.id).damage;
+   assert.equal(loss,base-1-(shield==='rainshield'?2:0)-(lit?3:0),id+' '+shield+' '+lit);
+  }
+ }
+ const r=game('quarry'),s=r.start({training:restoreCompany({shield:'rainshield'},['salvage'])});
+ s.fire[mara(s).at]=2;
+ assert.equal(play(r,s,'end').events.find(e=>e.kind==='burn').hits[0].damage,4);
+});
+
 test('Both villages still demand their own goals and the complete route stays winnable with a school',()=>{
  for(const [i,id] of [...ids,...villageIds,...finalIds].entries()){
   const r=game(id),p=trained(jobs[(i*5)%jobs.length].id,'masonward','vault',{weapon:'keylance'});

@@ -17,7 +17,7 @@ const route=(v,id,screen='battle')=>base+'/lantern/?'+new URLSearchParams({v,scr
 
 function harness(){
  const screen=new URL(location.href).searchParams.get('screen');
- if(!['battle','scene','ending'].includes(screen))return;
+ if(!['battle','scene','prelude','ending'].includes(screen))return;
  const stats=window.qa={frames:0,auto:0,marks:0,energy:0,commands:[]};
  window.CPURenderer=class{
   constructor({canvas}){
@@ -111,7 +111,7 @@ async function ready(page,v,id,screen='battle'){
   url.searchParams.get('battle')===id&&url.searchParams.get('screen')===screen);
  await page.waitForSelector('body[data-ready=true][data-page='+screen+'][data-chapter='+id+'],#rescue:not([hidden])',{state:'attached'});
  assert.ok(await page.locator('body[data-ready=true][data-version="'+v+'"]').count(),id+' '+screen+' could not open');
- if(screen==='scene'||screen==='ending'){
+ if(screen==='scene'||screen==='prelude'||screen==='ending'){
   assert.equal(await page.locator('.lantern-film.is-still').count(),0,id+' '+screen+' fell back to a painting');
   assert.ok(await page.evaluate(()=>window.qa.frames>0),id+' '+screen+' has no frame');
  }
@@ -157,10 +157,15 @@ async function play(page,v,i,errors){
  assert.equal(result.notice,'');
  assert.equal(result.title,'Victory');
  assert.equal(result.label,'New rewards');
- assert.deepEqual(result.rewards,gifts[i]);
+ const purse=i>=3?40:28;
+ assert.deepEqual(result.rewards,['+24 JP',purse+' silver',...gifts[i]]);
  assert.ok(result.auto>10&&result.frames>=result.auto&&result.commands.length>3,'Auto did not run');
  const won=await read(page,v);
  assert.equal(won.edition,v);
+ const job=form.training.job;
+ assert.equal(won.profile.training.jp[job],before.profile.training.jp[job]+24);
+ assert.equal(won.profile.training.xp[job],before.profile.training.xp[job]+24);
+ assert.equal(won.profile.silver,before.profile.silver+purse);
  assert.equal(won.active,id);assert.equal(won.ending,id);
  assert.ok(!won.battles[id]);
  assert.deepEqual(won.profile.cleared,boards.slice(0,i+1));
@@ -183,6 +188,10 @@ async function play(page,v,i,errors){
  assert.equal(saved.ending,'');assert.deepEqual(saved.profile,won.profile);
  if(i+1===boards.length)return;
  await press(page,'[data-page-link=battle]');
+ if(next==='rampart'){
+  await ready(page,v,next,'prelude');
+  await press(page,'[data-film-id="rampart-prelude"] [data-film=exit]');
+ }
  await ready(page,v,next,'scene');
  await press(page,'[data-film-id="'+next+'-in"] [data-film=exit]');
 }
@@ -250,7 +259,7 @@ async function calls(page,v){
     await install(page,errors);
     if(process.env.QA_FILMS_ONLY){
      const selected=process.env.QA_FILMS_ONLY==='1'?boards:process.env.QA_FILMS_ONLY.split(',');
-     for(const id of selected)for(const screen of ['scene','ending']){
+     for(const id of selected)for(const screen of ['quarry','rampart'].includes(id)?['prelude','scene','ending']:['scene','ending']){
       assert.ok(boards.includes(id));
       await page.goto(route(v,id,screen)+'&replay=1',{waitUntil:'domcontentloaded'});
       await ready(page,v,id,screen);
