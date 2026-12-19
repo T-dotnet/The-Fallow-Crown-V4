@@ -36,7 +36,9 @@ export function createHud(send){
    if(t>.435&&t<.96)for(const h of clip.event.hits){
     const c=cell(h.at);if(!c)continue;
     const m=mark(h.id+'-hit','damage');
-    m.textContent=h.dodged?'Dodge':h.heal?'+'+h.heal:h.damage?'−'+h.damage:'Shield';
+    m.textContent=h.dodged?'Dodge':h.heal?'+'+h.heal:h.damage?'−'+h.damage:
+     clip.event.kind==='rally'?(h.id==='mara'||name(s,h.id)?.focus>=name(s,h.id)?.maxFocus?'Full':'+1 Focus'):
+     h.sealed?'Sealed':'Shield';
     position(m,p([c.x,c.y+1.4+(t-.43)*.94,c.z]));
    }
    return;
@@ -88,9 +90,13 @@ export function createHud(send){
   let pre='',message=vm.message||hint(s);
   if(vm.pending){
    const q=preview(s,mode,target||undefined);
-   const summary=q.summary;
-   pre='<div class="aim">'+btn('cancel','Cancel','close')+'<span><b>'+(target||choice?.label||'')+'</b>'+summary+'</span><button class="confirm" data-do="confirm">Confirm</button></div>';
-   message=summary;
+   const label=target||choice?.label||'';
+   const lastOrder=mode==='end';
+   const fallen=lastOrder&&s.units.some(u=>u.hp&&u.side==='hero'&&!name(q.state,u.id)?.hp);
+   const summary=target?q.summary.replace(' · '+target+' · ',' · ').replace(' → '+target,'').replace(/ · [A-M]\d+$/,''):q.summary;
+   const body=summary===label?'':summary;
+   pre='<div class="aim'+(fallen?' lethal':'')+'">'+btn('cancel','Cancel','close')+'<span><b>'+label+'</b>'+body+'</span><button class="confirm" data-do="confirm">'+(fallen?'End anyway':'Confirm')+'</button></div>';
+   message=q.summary;
   }else if(mode==='arts'){
    pre='<div class="arts">'+arts.map(o=>'<button data-do="'+o.id+'" aria-disabled="'+!o.enabled+'">'+sigil(o.id)+'<span><strong>'+o.label+' <small>'+o.cost+' ◆</small></strong>'+(o.reason||o.description)+'</span></button>').join('')+'</div>';
   }else if(!s.result){
@@ -147,9 +153,21 @@ export function createHud(send){
   if(!paper.open)paper.showModal();
   paper.scrollTop=0;
  }
+ function bounds(w,h){
+  if($('#play').classList.contains('busy')||!dock.querySelector('.stack'))return null;
+  const stack=dock.querySelector('.stack').getBoundingClientRect();
+  const bar=tools.getBoundingClientRect();
+  const short=h<=510;
+  const left=top.getBoundingClientRect().left;
+  // Keep the frame still when an order expands into a confirmation. The
+  // extra row can occupy the same space as the hint and undo controls.
+  return {top:Math.ceil(top.getBoundingClientRect().bottom+3),
+   left:Math.max(6,left),right:Math.max(6,w-(w<=535?top:tools).getBoundingClientRect().right)+(w<=535?0:bar.width),
+   bottom:Math.ceil(h-stack.top+(short?33:w<=535?51:50))};
+ }
  function busy(e){
   $('#play').classList.toggle('busy',!!e);
   beats.innerHTML=e?'<span class="banner">'+e.text+'</span><button data-do="skip">Skip</button>':'';
  }
- return {render,overlay,busy,place,paper};
+ return {render,overlay,busy,place,paper,bounds};
 }

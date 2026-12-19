@@ -1,0 +1,403 @@
+// Each household's embroidered wool, damask, leather and chased metal share one
+// 512 × 768 cloth sheet. UVs belong to the cut of the garment, before either
+// the skeleton or the wind moves it. No sprite overlays or extra draw calls.
+import * as T from './vendor/three.module.min.js';
+import {Forge,GLAZE,PI,TAU,sin,cos,rng} from './forge.mjs';
+
+const swatches={
+ cloak:[0,0,512,512],brocade:[0,512,256,256],stole:[256,512,128,256],
+ etch:[384,512,128,256]
+};
+const dye={
+ // Ground, shade, border, silk, couching, stone and a second thread.
+ archer:['265339','112f25','934824','9eb263','edc669','c75827','cc8143'],
+ guard:['234361','112437','882f21','8faeb8','f8ca75','f47832','58989e'],
+ healer:['e8d4a0','9f7243','972320','935135','fff3bb','b22218','b53c23'],
+ mage:['163f7d','161a41','38858d','78cadd','f8d57d','43ede8','46aaba'],
+ smith:['a72b15','531d1b','66291c','e88136','f7c95f','fa9b45','edbb63'],
+ scout:['10534f','0b2736','d37a20','76afb0','ffe08c','ffc049','ef9d4c']
+};
+const cavity='#331416',glint='#fff5bd';
+const speck=(ctx,x,y,r,c)=>{
+ ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+};
+function line(ctx,d,c,w=1){
+ ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke(new Path2D(d));
+}
+function shape(ctx,d,c){
+ ctx.fillStyle=c;ctx.fill(new Path2D(d));
+}
+function repeat(ctx,n,fn){
+ for(let i=0;i<n;i++){ctx.save();ctx.rotate(TAU*i/n);fn(i);ctx.restore()}
+}
+function mirror(ctx,fn){
+ for(const s of [-1,1]){ctx.save();ctx.scale(s,1);fn(s);ctx.restore()}
+}
+function lozenge(ctx,x,y,r,c){
+ ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r*.71,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r*.71,y);ctx.closePath();
+ ctx.fillStyle=c;ctx.fill();
+}
+function halo(ctx,r,c,w){
+ ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.stroke();
+}
+function knot(ctx,x,y,c,d){
+ ctx.save();ctx.translate(x,y);
+ repeat(ctx,4,()=>{
+  shape(ctx,'M0 -3C-6 -5 -4 -10 0 -12C4 -10 6 -5 0 -3',c);
+  line(ctx,'M0 -3L0 -8',d,1.3);
+ });
+ lozenge(ctx,0,0,3.8,c);ctx.restore();
+}
+// The medallion on Borin's cape and the swallow on Zora's are already
+// embossed in 3D. Their grounds leave the silhouette of the raised work clear.
+function crest(ctx,id,colors){
+ const [ground,shade,border,silk,gold,jewel,accent]=colors;
+ const bright=id==='healer'?border:gold;
+ const outline=(d,c,w)=>{line(ctx,d,shade,w+3);line(ctx,d,c,w)};
+ const fill=(d,c)=>{line(ctx,d,shade,3.5);shape(ctx,d,c)};
+ if(id==='archer'){
+  // Rowan leaves and the arrow that once cut the bell rope.
+  mirror(ctx,()=>{
+   outline('M2 62Q80 13 45 -48',bright,3);
+   for(let i=0;i<5;i++){
+    ctx.save();ctx.translate([10,27,42,50,53][i],[55,38,19,-3,-26][i]);ctx.rotate(.91-.34*i);
+    fill('M0 0Q-11 -15 -3 -28Q8 -16 0 0',i%2?bright:accent);
+    fill('M2 -1Q10 -17 22 -21Q22 -7 2 -1',i%2?accent:bright);
+    line(ctx,'M0 0L-2 -18 M1 -2L16 -15',shade,1.6);ctx.restore();
+   }
+   for(const [x,y] of [[22,3],[32,-7],[21,-16]]){
+    speck(ctx,x,y,6,shade);speck(ctx,x,y,4.7,jewel);speck(ctx,x-1,y-2,1.6,gold);
+   }
+  });
+  outline('M0 50L0 -53',glint,4);
+  fill('M0 -82L-14 -44L0 -51L14 -44Z',bright);
+  for(let i=0;i<4;i++)mirror(ctx,()=>{ctx.save();ctx.translate(0,i*7+25);
+   shape(ctx,'M0 0L12 -8L12 -2L0 6Z',bright);ctx.restore()});
+ }else if(id==='guard'){
+  for(let i=0;i<3;i++){
+   ctx.save();ctx.translate(0,37+i*11);ctx.scale(1-.17*i,1);
+   outline('M-65 0 Q-49 -10 -32 0T0 0T32 0T65 0',i===1?glint:accent,4);ctx.restore();
+  }
+  mirror(ctx,()=>{
+   outline('M-44 10L45 -39',gold,3.3);
+   fill('M31 -33L49 -52L66 -51L58 -36L33 -30Z',gold);
+   line(ctx,'M30 -31L58 -46',shade,1.9);
+  });
+  fill('M-77 -5Q0 21 77 -5L46 21Q0 33 -46 21Z',bright);
+  line(ctx,'M-63 2Q0 24 63 2',shade,3.5);
+  outline('M0 -7L0 -76',gold,4);
+  fill('M3 -72L3 -21L37 -21Z',silk);
+  fill('M-5 -59Q-41 -44 -35 -21L-4 -21Z',glint);
+  shape(ctx,'M0 -75L32 -83L24 -73L33 -65L1 -64Z',jewel);
+ }else if(id==='mage'){
+  // Crescent moon and ripples of the tideglass.
+  fill('M-54 -49C-56 34 56 34 54 -49C96 47 -96 47 -54 -49Z',glint);
+  repeat(ctx,8,i=>{
+   shape(ctx,i%2?'M-6 0L0 -29L6 0Z':'M-6 0L0 -45L6 0Z',i%2?gold:silk);
+  });
+  speck(ctx,0,0,13,shade);speck(ctx,0,0,8,jewel);speck(ctx,-2,-3,3,glint);
+  for(const x of [-32,0,32]){
+   ctx.save();ctx.translate(x,x===0?66:49);
+   fill('M0 -17Q20 11 0 14Q-20 11 0 -17',silk);lozenge(ctx,0,4,6,glint);ctx.restore();
+  }
+  mirror(ctx,()=>{lozenge(ctx,29,-43,7,glint);lozenge(ctx,16,-61,4,jewel)});
+ }else if(id==='healer'){
+  // The cut pomegranate on Ana's medicine pouch.
+  fill('M0 -31C-48 -54 -72 22 -31 45Q0 66 31 45C72 22 48 -54 0 -31Z',border);
+  fill('M-11 -30L-25 -56L-7 -50L0 -73L7 -50L25 -56L11 -30Z',border);
+  line(ctx,'M0 -26L0 46 M0 6L34 -16 M0 6L-34 -16',gold,3);
+  mirror(ctx,()=>{
+   for(const [x,y] of [[11,-14],[17,-27],[31,-23],[15,11],[31,2],[36,19],[15,32],[25,24]])lozenge(ctx,x,y,7,gold);
+   outline('M3 62Q82 42 61 -26',bright,2);
+   shape(ctx,'M55 27Q43 -6 75 -39Q79 -10 55 27',border);
+   shape(ctx,'M45 42Q68 17 89 9Q83 28 45 42',accent);
+   shape(ctx,'M22 58Q59 39 68 45Q52 64 22 58',border);
+  });
+ }else{
+  repeat(ctx,8,()=>lozenge(ctx,0,70,6,accent));
+  halo(ctx,77,silk,2);
+ }
+}
+function field(ctx,id,p){
+ const [,shade,,silk,gold,,accent]=p;
+ const wave='M-32 31Q-32 0 0 -32Q32 0 32 31M-32 31Q0 12 32 31';
+ // A repeat keyed to the body's seams. Brightest knots sit at the centre of
+ // the diamonds and the herringbone dies away underneath them.
+ ctx.save();ctx.globalAlpha=.37;
+ for(let j=0;j<=4;j++)for(let i=-1;i<=4;i++){
+  ctx.save();ctx.translate((i+(j%2)*.5)*64,j*64);
+  line(ctx,wave,shade,4);line(ctx,wave,silk,1.7);
+  mirror(ctx,()=>{
+   line(ctx,'M0 24Q22 12 19 -1C16 -13 3 -5 8 3Q13 8 15 0',silk,2.1);
+   shape(ctx,'M0 19Q10 10 4 3Q-3 9 0 19',accent);
+  });
+  if(id==='mage'||id==='scout')lozenge(ctx,0,-13,7,gold);
+  else if(id==='guard'||id==='archer')shape(ctx,'M0 -6L-6 -15L0 -24L6 -15Z',gold);
+  else {ctx.save();ctx.translate(0,-14);ctx.scale(.55,.55);knot(ctx,0,0,gold,shade);ctx.restore()}
+  ctx.restore();
+ }
+ ctx.restore();
+}
+function border(ctx,width,h,p){
+ const [,shade,edge,silk,bright,jewel]=p;
+ ctx.save();ctx.fillStyle=edge;ctx.fillRect(-width/2,0,width,h);
+ ctx.fillStyle=shade;ctx.globalAlpha=.45;ctx.fillRect(-width/2,0,width,h);ctx.globalAlpha=1;
+ mirror(ctx,()=>{
+  const x=width/2-3;
+  for(const [d,c,w] of [[0,bright,3],[-3,shade,1.5],[-5,silk,1],[-9,bright,1]]){
+   ctx.fillStyle=c;ctx.fillRect(x+d,0,w,h);
+  }
+  for(let k=0;k<h;k+=9)speck(ctx,x-6,k,1.2,bright);
+ });
+ const n=Math.max(2,Math.round(h/width)),l=h/n;
+ for(let i=0;i<n;i++){
+  ctx.save();ctx.translate(0,(i+.5)*l);ctx.scale((width-21)/30,l/42);
+  mirror(ctx,()=>{
+   line(ctx,'M0 -21 Q23 -9 0 4Q-4 -2 0 -8',bright,1.88);
+   shape(ctx,'M1 14Q2 6 13 2L8 10Z',silk);
+  });
+  lozenge(ctx,0,0,6,bright);lozenge(ctx,0,0,3,jewel);
+  ctx.restore();
+ }
+ ctx.restore();
+}
+function cloak(ctx,id,p){
+ const [main,shade,edge,silk,gold,jewel,accent]=p;
+ const mage=id==='mage',winter=id==='smith'||id==='scout';
+ ctx.fillStyle=main;ctx.fillRect(0,0,512,512);
+ // Broad shadows and highlights are tied to the pleats. These stay
+ // attached underneath the shorter moving glints supplied by the shader.
+ const r=rng(769+id.charCodeAt(0));
+ ctx.save();
+ for(let j=-1;j<10;j++)for(let i=-1;i<10;i++){
+  ctx.save();ctx.translate((i+j%2*.5)*64,j*57);
+  ctx.globalAlpha=.24;
+  line(ctx,'M0 -54Q30 -33 32 0Q0 18 -32 0Q-30 -33 0 -54',shade,3.4);
+  line(ctx,'M0 -55Q30 -34 32 -1Q0 17 -32 -1Q-30 -34 0 -55',silk,1.6);
+  mirror(ctx,()=>{
+   line(ctx,'M1 -3Q22 -9 16 -26Q5 -37 6 -17Q15 -15 12 -23',silk,2);
+   shape(ctx,'M3 -5Q13 -16 22 -7Q13 -3 3 -5',accent);
+  });
+  if(mage)lozenge(ctx,0,-36,8,gold);
+  else knot(ctx,0,-36,silk,shade);
+  ctx.restore();
+ }
+ for(let i=0;i<80;i++){
+  const stripe=Math.floor(i/20),x=stripe*128+r(3,104),y=r(-50,73),w=r(1.7,15);
+  ctx.globalAlpha=r(.026,.102);ctx.fillStyle=i%3===0?silk:shade;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x-4,188,x+28,297,x+20,512);
+  ctx.lineTo(x+20+w,511);ctx.bezierCurveTo(x+13+w,348,x+w,168,x+w,y+35);ctx.fill();
+ }
+ const sweep=ctx.createLinearGradient(0,0,0,512);sweep.addColorStop(0,shade+'ee');sweep.addColorStop(.58,shade+'14');sweep.addColorStop(1,shade+'80');
+ ctx.globalAlpha=1;ctx.fillStyle=sweep;ctx.fillRect(0,0,512,512);ctx.restore();
+ for(const x of [22,490]){ctx.save();ctx.translate(x,0);border(ctx,44,512,p);ctx.restore()}
+ ctx.save();ctx.translate(0,490);ctx.rotate(-PI/2);border(ctx,45,512,p);ctx.restore();
+ ctx.save();ctx.translate(256,winter?230:250);
+ ctx.scale(1,winter?.692:.666);
+ // Radiating silk couching. Winter pieces remain open for their brasswork.
+ const radius=winter?181:132;
+ ctx.save();ctx.globalAlpha=.64;
+ repeat(ctx,32,i=>{
+  const y=radius+(i%2?8:28);
+  ctx.strokeStyle=i%2?silk:gold;ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.moveTo(0,radius-6);ctx.lineTo(0,y);ctx.stroke();
+  lozenge(ctx,0,y,i%2?3:5,gold);
+ });
+ ctx.restore();
+ if(!winter){
+  ctx.fillStyle=shade+'ce';ctx.beginPath();ctx.arc(0,0,117,0,TAU);ctx.fill();
+  for(const [radius,color,w] of [[95,silk,1.6],[100,gold,3],[112,edge,11],[119,gold,3],[125,shade,2],[129,gold,1.4]])halo(ctx,radius,color,w);
+  repeat(ctx,32,i=>lozenge(ctx,0,111,i%2?4:6.4,i%2?gold:glint));
+ }else{halo(ctx,radius-9,shade,3);halo(ctx,radius-12,gold,2)}
+ crest(ctx,id,p);ctx.restore();
+ // Tied palms at each side, above the heavier embroidered bottom band.
+ ctx.save();ctx.translate(256,0);
+ mirror(ctx,()=>{
+  line(ctx,'M12 428Q140 412 201 345',shade,5);
+  line(ctx,'M12 428Q140 412 201 345',gold,2.5);
+  for(let i=0;i<8;i++){
+   ctx.save();ctx.translate(37+21*i,422-i*3-i*i*.77);ctx.rotate(-i*.118);
+   shape(ctx,'M0 0Q-14 -8 -10 -17Q7 -12 0 0',i%2?silk:gold);
+   shape(ctx,'M4 3Q14 5 17 14Q6 16 4 3',i%2?gold:accent);ctx.restore();
+  }
+  lozenge(ctx,0,426,12,gold);
+ });
+ ctx.restore();
+ for(const x of [23,489])knot(ctx,x,490,gold,jewel);
+}
+function stole(ctx,id,p){
+ const [,shade,border,silk,gold,jewel,accent]=p;
+ ctx.globalAlpha=.91;ctx.fillStyle=id==='healer'?border:shade;ctx.fillRect(0,0,128,256);ctx.globalAlpha=1;
+ ctx.save();ctx.translate(64,0);
+ mirror(ctx,()=>{
+  line(ctx,'M58 0L58 179L0 245',gold,3.8);
+  line(ctx,'M49 0L49 172L0 229',id==='healer'?accent:silk,2);
+  for(let j=0;j<20;j++)lozenge(ctx,53,j*8+9,3,gold);
+  for(let i=0;i<6;i++)lozenge(ctx,8+i*7,225-i*8,3.5,gold);
+  if(id==='archer'){
+   // An upright shaft with arrow-shaped rowan leaves.
+   for(let j=0;j<4;j++){
+    ctx.save();ctx.translate(0,61+27*j);
+    shape(ctx,'M0 17Q21 20 34 -15Q14 -13 0 17',j%2?silk:gold);
+    line(ctx,'M0 17L26 -4',shade,2);ctx.restore();
+   }
+   line(ctx,'M0 49L0 155',gold,3);shape(ctx,'M0 11L13 57L0 47Z',accent);
+  }else if(id==='mage'){
+   line(ctx,'M28 0L28 69Q28 104 0 120',silk,2.1);
+   line(ctx,'M12 0L12 87',gold,1.8);
+   shape(ctx,'M0 145Q48 128 38 78Q32 125 0 126Z',gold);
+   for(let j=0;j<3;j++)lozenge(ctx,20+5*j,91-22*j,7,glint);
+   shape(ctx,'M0 74L16 99L0 106Z',jewel);
+  }else if(id==='guard'){
+   for(let i=0;i<4;i++){
+    ctx.save();ctx.translate(0,56+i*21);
+    line(ctx,'M0 16Q17 0 31 1Q36 -14 25 -15 Q16 -13 23 -6',i%2?gold:accent,3.1);ctx.restore();
+   }
+   lozenge(ctx,0,45,19,jewel);lozenge(ctx,0,45,12,gold);
+  }else if(id==='healer'){
+   line(ctx,'M4 13Q38 44 31 64Q23 88 17 122',gold,2.8);
+   for(let i=0;i<3;i++){ctx.save();ctx.translate(5*i,-9*i);
+    shape(ctx,'M16 123Q11 104 34 95Q37 109 16 123',i%2?accent:gold);ctx.restore()}
+   lozenge(ctx,0,66,21,gold);lozenge(ctx,0,66,7,border);
+  }else if(id==='smith'){
+   line(ctx,'M38 0L38 102L0 142',accent,3.3);
+   line(ctx,'M26 0L26 95L0 121',border,5.1);
+   for(let i=0;i<4;i++)lozenge(ctx,0,38+i*20,7,i%2?gold:jewel);
+   for(let i=0;i<6;i++)speck(ctx,33,i*16,2.8,gold);
+  }else{
+   line(ctx,'M0 62Q20 33 41 36',silk,3);
+   for(let j=0;j<3;j++){
+    ctx.save();ctx.translate(0,78+j*17);ctx.scale(1-j*.21,1);
+    shape(ctx,'M0 7Q33 -18 44 -15Q33 -2 0 18',j%2?gold:accent);ctx.restore();
+   }
+   lozenge(ctx,0,51,17,gold);
+  }
+  line(ctx,'M3 145L28 171L0 204',silk,1.6);
+ });
+ lozenge(ctx,0,174,25,gold);lozenge(ctx,0,174,20,shade);
+ ctx.restore();
+}
+function etch(ctx){
+ ctx.scale(1,2);
+ // Dark and light lips of chasing. Fine lines fade to the local dye when
+ // viewed from the combat camera.
+ ctx.globalAlpha=.62;
+ for(let i=0;i<4;i++){
+  ctx.save();ctx.translate(i*32+16,24);ctx.scale(.75,.8);
+  line(ctx,'M-21 -12Q-21 25 0 51Q21 25 21 -12',cavity,6);
+  line(ctx,'M-21 -15Q-21 23 0 48Q21 23 21 -15',glint,3);
+  lozenge(ctx,0,11,12,cavity);lozenge(ctx,0,9,7,glint);ctx.restore();
+ }
+ for(let i=0;i<=8;i++){lozenge(ctx,i*16,92,9,cavity);lozenge(ctx,i*16,90,6,glint)}
+ ctx.fillStyle=cavity;ctx.fillRect(0,104,128,5);ctx.fillStyle=glint;ctx.fillRect(0,103,128,2);
+ ctx.globalAlpha=1;
+}
+function sheet(id){
+ const canvas=document.createElement('canvas');
+ canvas.width=512;canvas.height=768;
+ const ctx=canvas.getContext('2d');
+ if(!ctx)return;
+ const p=dye[id].map(c=>'#'+c);
+ ctx.lineCap=ctx.lineJoin='round';
+ for(const [k,fn] of Object.entries({cloak,brocade:field,stole,etch})){
+  const [x,y,w,h]=swatches[k];
+  ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();fn(ctx,id,p);ctx.restore();
+ }
+ const result=new T.CanvasTexture(canvas);
+ result.name=id+' · goldwork';result.flipY=false;result.anisotropy=4;
+ return result;
+}
+
+// Only dressed panels use the extra sampler. A whole mesh may have
+// untreated metal, cloth, jewels, a painted face and hair, in a single draw.
+// UV.x ∈ [2,3] indexes goldwork, [4,5] follows a swept hair curl.
+const dyeLayer=`
+ float giltThread=0.;
+ if(st.x>3.5){
+  float vane=st.x*50.2655+1.68*sin(st.y*5.7)+sin(st.y*17.3)*.52;
+  float stria=sin(vane)+.52*sin(vane*2.+1.2);
+  float mask=1.-smoothstep(.75,3.8,fwidth(vane));
+  float nap=.84+.18*sin(st.y*3.14159)+.22*mask*stria;
+  float sheen=smoothstep(.57,.915,gloss+.069*stria)*sunValue;
+  base*=nap;
+  base+=vec3(.205,.143,.094)*sheen*mask*(.93+.47*stria);
+ }else if(st.x>1.5){
+  vec4 thread=texture2D(vesture,st-vec2(2.,0.));
+  float silk=smoothstep(.48,.94,thread.r)*smoothstep(.05,.41,thread.r-thread.b);
+  giltThread=thread.a*silk;
+  base=mix(base,thread.rgb,thread.a);
+ }
+ // The old dye settles in the coarse valleys of the weave, on the model
+ // rather than the screen. A second fine pass catches worn leather edges.
+ if(mode>.5&&mode<1.5||mode>3.5&&mode<4.5){
+  vec3 slub=texture2D(grain,brush.xy*2.7+col.gb*1.63).rgb-.5;
+  float leather=smoothstep(.022,.14,col.r-col.g)*smoothstep(.022,.12,col.g-col.b);
+  if(mode<1.5){
+   float pit=smoothstep(.15,.38,-slub.y-.26*slub.z);
+   base*=1.+.26*slub.y+.12*slub.z-.35*pit;
+   base+=vec3(.24,.159,.079)*smoothstep(.17,.34,slub.x+.63*slub.y);
+  }else{
+   float cord=(brush.x*511.+abs(fract(brush.y*79.)-.5)*8.8);
+   float thread=cos(cord)*(1.-smoothstep(1.3,3.45,fwidth(cord)));
+   base*=1.+.36*slub.y+.204*slub.z+.582*slub.x+.067*thread;
+   base+=leather*vec3(.156,.071,.022)*smoothstep(.16,.3,slub.y+.36*slub.z);
+  }
+ }`;
+const touch=`
+ c+=giltThread*vec3(.92,.693,.372)*(.065+.23*gloss*gloss+.075*fres);
+`;
+export function clothPaint(id,source){
+ if(!globalThis.document||!source?.isShaderMaterial)return source;
+ const texture=sheet(id);
+ if(!texture)return source;
+ const fragmentShader='uniform sampler2D vesture;\n'+source.fragmentShader
+    .replace('vec3 c;\n float relief=1.;',dyeLayer+'\n vec3 c;\n float relief=1.;')
+    .replace('// Roll off sunlit',touch+'\n // Roll off sunlit');
+ return new T.ShaderMaterial({
+  uniforms:{...source.uniforms,vesture:{value:texture}},
+  vertexShader:source.vertexShader,fragmentShader,side:T.DoubleSide
+ });
+}
+export function textileUV(kind,u,v){
+ const [x,y,width,height]=swatches[kind];
+ // A few pixels of bleed prevent a bright line at the back seam.
+ return [2+(x+3+(width-6)*u)/512,(y+3+(height-6)*v)/768];
+}
+const indices=[0,1,2,0,2,3];
+function face(m,start,corners){
+ for(let i=0;i<6;i++){
+  const p=corners[indices[i]];
+  m.uv[(start+i)*2]=p[0];m.uv[(start+i)*2+1]=p[1];
+ }
+}
+export function coatGrid(m,first,n,rows,kind,{repeat=1,cape=false}={}){
+ const width=n/repeat;
+ for(let j=0;j<rows;j++){
+  const y=cape?j/rows:1-j/rows;
+  const z=cape?(j+1)/rows:1-(j+1)/rows;
+  for(let i=0;i<n;i++){
+   const k=first+(cape?i*rows+j:j*n+i)*6;
+   // Wrap across the spine so the painted front stays continuous.
+   const x=(cape?i:(i+Math.floor(n/2))%width)/width,b=x+1/width;
+   face(m,k,[textileUV(kind,x,y),textileUV(kind,b,y),textileUV(kind,b,z),textileUV(kind,x,z)]);
+  }
+ }
+}
+export function tailored(m,kind,repeat,...args){
+ const start=m.tags.length,result=m.lathe(...args);
+ coatGrid(m,start,result[0].length,result.length-1,kind,{repeat});
+ return result;
+}
+// The head sculpt still provides the facial UVs. Here we only unfold the
+// tubes that form the locks, so a strand can run uninterrupted to its tip.
+export class Coiffure extends Forge{
+ tube(path,width,color,material,sides=6,closed=false){
+  const first=this.tags.length;
+  super.tube(path,width,color,material,sides,closed);
+  if(material!==GLAZE||sides<5||closed||path.length<5)return;
+  for(let i=0;i<path.length-1;i++)for(let j=0;j<sides;j++){
+   const u=4+j/sides,v=4+(j+1)/sides,a=(i+1)/(path.length-1),b=i/(path.length-1);
+   face(this,first+(i*sides+j)*6,[[u,a],[v,a],[v,b],[u,b]]);
+  }
+ }
+}

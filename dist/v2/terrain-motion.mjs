@@ -25,6 +25,7 @@ export function motion(s,e){
  if(e.kind==='move')unit(e.actor).at=e.to;
  if(e.kind==='guard')unit(e.actor).guard=true;
  if(e.kind==='ring')q.bells.push(e.to);
+ if(e.kind==='interrupt')q.intents=s.intents.map(i=>i.actor===e.actor?{...i,interrupted:true}:i);
  if(e.kind==='repair')q.broken=q.broken.filter(p=>p!==e.to);
  if(e.kind==='break'){
   q.broken.push(e.to);

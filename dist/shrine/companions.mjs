@@ -7,6 +7,8 @@ import {winterCompanions} from './winter-company.mjs';
 import {glove} from './vestments.mjs';
 import {animate} from './motion.mjs';
 import {facePaint,portrait} from './companion-faces.mjs';
+import {clothPaint,Coiffure,coatGrid,textileUV,tailored} from './companion-weave.mjs';
+import {shawl,waist,spaulder,fleece,flyaways,lacing,fittings} from './companion-tailoring.mjs';
 
 const ink='111c24',hide='452622',mahogany='754026',stitch='d79356',bone='fff2ca';
 const cuts={
@@ -49,7 +51,9 @@ function robe(m,id,p){
  const rows=[0,.18,.79,.904,.935,.98,1].map(f=>row(24,t=>q(f,t*TAU)));
  for(let j=1;j<rows.length;j++){
   const c=[0,p.shade,p.main,p.main,gold,p.trim,brass][j];
+  const first=m.tags.length;
   m.join(rows[j-1],rows[j],i=>j===2&&i%4===0?p.shade:c,j===4||j===6?METAL:CLOTH,false);
+  if(j===2)coatGrid(m,first,24,1,'brocade',{repeat:4});
  }
  for(let i=0;i<8;i++){
   const a=(i+.5)*TAU/8,tip=q(.85,a);
@@ -57,12 +61,24 @@ function robe(m,id,p){
  }
  const half=id==='guard'?.078:id==='smith'?.104:.057;
  const skirt=[[-half,.024,.118],[half,.024,.118],[half*1.16,-length*.68,.174],[0,-length*.986,.19],[-half*1.16,-length*.68,.174]];
+ const bib=m.tags.length;
  m.panel(skirt,id==='healer'?p.trim:id==='smith'?'873323':p.shade,CLOTH,.006);
- wire(m,[...skirt,skirt[0]],.004,gold);
- sigil(m,[0,-length*.62,.184],half*.63,p.trim);
+ for(let i=bib;i<bib+skirt.length*3;i++){
+  const uv=textileUV('stole',.5+m.pos[i*3]/(half*2.35),(.024-m.pos[i*3+1])/(.024+length));
+  m.uv[i*2]=uv[0];m.uv[i*2+1]=uv[1];
+ }
+ wire(m,[...skirt,skirt[0]],.0036,gold);
+ const token=[0,-length*.62,.18];
+ gem(m,token,id==='smith'?.015:.011,p.trim);
+ for(const side of [-1,1])wire(m,[shift(token,.016*side,.018,-.003),shift(token,.027*side,.004,.004),shift(token,0,-.034,.009)],.0024,brass);
 }
 function mantle(m,id,p){
- if(winterCuts[id])return winterCape(m,id,p);
+ const start=m.tags.length;
+ if(winterCuts[id]){
+  winterCape(m,id,p);
+  coatGrid(m,start,28,20,'cloak',{cape:true});
+  return;
+ }
  const P=(u,v)=>{
   const x=2*u-1,w=id==='guard'?.245:.295;
   const pleat=.025*sin(25*u+v*1.54);
@@ -76,15 +92,15 @@ function mantle(m,id,p){
   const c=edge?gold:j===10||i===1||i===22?p.trim:i%6<2?p.light:p.main;
   m.quad(P(a,h),P(b,h),P(b,k),P(a,k),c,edge?METAL:CLOTH);
  }
- for(let i=1;i<8;i++){
-  const u=i/8,at=(a,b)=>shift(P(u+a,b),0,0,-.008);
-  m.quad(at(0,.824),at(.026,.747),at(0,i%2?.67:.487),at(-.026,.747),gilt,METAL);
- }
+ coatGrid(m,start,24,12,'cloak',{cape:true});
+ // A rolled edge uses real depth at the silhouette of the swaying cape.
+ for(const x of [0,1])wire(m,row(12,y=>P(x,y)),.0032,brass);
+ wire(m,row(24,x=>P(x,1)),.0033,gold);
 }
 function coat(m,id,p){
  const heavy=id==='guard',archer=id==='archer';
  const shape=[[-.012,.131,.102],[.071,.114,.092],[.176,.122,.098],[.252,.15,.117],[.309,.157,.111],[.374,.141,.097],[.4,.083,.061]];
- m.lathe(zero,shape,heavy?p.shade:p.main,heavy?METAL:CLOTH,18,0,.5);
+ tailored(m,heavy?'etch':'brocade',2,zero,shape,heavy?p.shade:p.main,heavy?METAL:CLOTH,18,0,.5);
  m.lathe(zero,[[.375,.049,.044],[.46,.044,.042],[.51,.039,.037]],p.skin,SKIN,12,0,.7);
  // Cloth gathers under a leather belt, with a bright line of studs to
  // keep the waist readable in the wide tactical view.
@@ -97,7 +113,7 @@ function coat(m,id,p){
  if(heavy){
   for(let i=0;i<4;i++){
    const h=.085+i*.05,x=.131+i*.012,z=.105+i*.009;
-   m.lathe(zero,[[h,x,z],[h+.005,x+.003,z+.003],[h+.062,x+.005,z]],
+   tailored(m,'etch',2,zero,[[h,x,z],[h+.005,x+.003,z+.003],[h+.062,x+.005,z]],
     k=>k?i%2?p.shade:p.main:gold,METAL,16,0,.33,(q,a)=>shift(q,0,-.019*cos(a)));
   }
   for(const s of [-1,1]){
@@ -115,9 +131,9 @@ function coat(m,id,p){
   }
   if(id!=='smith'&&id!=='mage'){
    const strap=[[.127,.37,.075],[.101,.309,.116],[.052,.239,.133],[-.008,.185,.126],[-.088,.118,.098],[-.146,.033,.061]].map(([x,y,z])=>[x*side,y,z]);
-   ribbon(m,strap,.021,hide);
+   ribbon(m,strap,.022,hide);lacing(m,strap);
    const brooch=strap[2];
-   sigil(m,shift(brooch,0,0,.009),.033,p.trim,8);
+   gem(m,shift(brooch,0,0,.009),.016,p.trim);
   }else if(id==='mage'){
    for(let i=0;i<3;i++){
     const cord=row(16,u=>[(u-.5)*.24,.311-.117*sin(PI*u)-i*.027,.079+.055*sin(PI*u)]);
@@ -127,15 +143,12 @@ function coat(m,id,p){
    sigil(m,[0,.197,.15],.048,p.trim,8);
   }
  }
- for(let i=0;i<(winterCuts[id]?1:3);i++){
-  const y=.333+i*.033,x=.172-i*.016,z=.139-i*.013;
-  m.lathe(zero,[[y,x*.88,z*.88],[y+.019,x,z],[y+.042,x*.95,z*.97],[y+.052,x*.8,z*.74]],
-   (j,k)=>j===0&&i===0?gold:[p.shade,id==='guard'?p.trim:p.main,id==='healer'?p.main:p.light][i],
-   CLOTH,22,0,.53,(q,a)=>shift(q,0,.017*sin(a*2+i)-(.049-i*.015)*cos(a),.007*sin(4*a)));
- }
- const pin=id==='guard'?.129:-.118;
- if(winterCuts[id])winterKit(m,id);
- else sigil(m,[pin,.36,.105],.041,p.trim,id==='mage'?8:6);
+ if(winterCuts[id]){
+  m.lathe(zero,[[.308,.143,.121],[.34,.174,.139],[.383,.158,.121],[.408,.101,.091]],
+   (j,k)=>j===0?brass:j===1?p.shade:p.main,CLOTH,22,0,.53,(q,a)=>shift(q,0,.017*sin(a*2)-.049*cos(a),.007*sin(4*a)));
+  winterKit(m,id);fleece(m,id);
+ }else shawl(m,id);
+ waist(m,id,p);
  if(id==='archer')quiver(m);
  if(id==='healer')satchel(m,p);
 }
@@ -146,20 +159,27 @@ function sleeve(m,s,id,p){
  if(thick||id==='archer'){
   for(let i=0;i<(thick?3:2);i++){
    const y=-.157+i*.058,w=.076+i*.008;
-   m.lathe(zero,[[y,w,w+.013],[y+.011,w+.001,w+.014],[y+.048,w-.003,w+.009],[y+.079,w-.028,w-.011]],
+   tailored(m,'etch',2,zero,[[y,w,w+.013],[y+.011,w+.001,w+.014],[y+.048,w-.003,w+.009],[y+.079,w-.028,w-.011]],
     j=>j===0?gold:id==='smith'?['354454','56616b','b4361c'][i]:i===0?p.shade:thick?p.main:mahogany,thick?METAL:CLOTH,12,0,.34,warp);
   }
-  sigil(m,[.018*s,thick?-.019:-.079,thick?.104:.094],.036,p.trim,8);
+  spaulder(m,s,id,p);
  }else{
-  m.lathe(zero,[[-.188,.051,.056],[-.17,.071,.074],[-.091,.081,.088],[-.028,.085,.084],[.034,.061,.061],[.048,.025,.039]],(j,i)=>j<1?p.trim:i%4?p.main:p.light,CLOTH,16,0,.48,warp);
+  tailored(m,'brocade',2,zero,[[-.188,.051,.056],[-.17,.071,.074],[-.091,.081,.088],[-.028,.085,.084],[.034,.061,.061],[.048,.025,.039]],(j,i)=>j<1?p.trim:i%4?p.main:p.light,CLOTH,16,0,.48,warp);
   for(const h of [-.148,-.137])m.lathe(zero,[[h,.083,.086],[h+.005,.084,.085]],light?p.trim:gold,METAL,16,0,.21,warp,false);
-  sigil(m,[.021*s,-.067,.091],.042,p.trim,light?6:8);
+  if(id==='scout'||id==='mage'&&s>0)spaulder(m,s,id,p);
+  else{
+   for(let i=0;i<5;i++){
+    const a=PI*.5*s+(i-2)*.41;
+    const q=(t,h,r)=>warp([r*sin(a+t),h,(r+.006)*cos(a+t)],a+t);
+    m.quad(q(-.099,-.129,.085),q(0,-.093,.083),q(.099,-.129,.085),q(0,-.139,.083),light?p.trim:gilt,light?CLOTH:METAL);
+   }
+  }
  }
 }
 function bracer(m,id,p){
  const guard=id==='guard'||id==='smith',cloth=id==='healer';
  m.oval(zero,[.048,.043,.053],p.shade,CLOTH,9,5);
- m.lathe(zero,[[-.181,.037,.04],[-.113,.044,.047],[-.056,.054,.055],[-.012,.051,.057]],
+ tailored(m,'etch',2,zero,[[-.181,.037,.04],[-.113,.044,.047],[-.056,.054,.055],[-.012,.051,.057]],
    id==='smith'?'44515b':guard?p.main:cloth?p.main:id==='archer'?mahogany:p.shade,guard?METAL:CLOTH,12,0,.25);
  for(const h of [-.18,-.147,-.046]){
   const r=.038+(h+.18)*.14;band(m,h,.012,r+.002,r+.004,h===-.147?p.trim:gold,cloth?CLOTH:METAL);
@@ -172,10 +192,13 @@ function legwear(m,k,id,p){
   band(m,-.25,.013,.06,.074,mahogany,CLOTH);
  }else if(k==='shin'){
   const guard=id==='guard',outer=guard?METAL:CLOTH;
-  m.lathe(zero,[[-.266,.046,.054],[-.199,.045,.06],[-.092,.056,.073],[-.029,.056,.06]],guard?p.main:hide,outer,12,0,.39);
+  tailored(m,'etch',2,zero,[[-.266,.046,.054],[-.199,.045,.06],[-.092,.056,.073],[-.029,.056,.06]],guard?p.main:hide,outer,12,0,.39);
   for(const [h,r] of [[-.251,.046],[-.191,.046],[-.105,.056],[-.082,.058]])band(m,h,.013,r+.002,r+.018,h===-.105?p.trim:gold,h===-.105?CLOTH:METAL);
   m.oval([0,0,.04],[.06,.067,.057],guard?brass:p.shade,outer,10,5);
-  sigil(m,[0,-.008,.097],.036,p.trim);
+  const shield=[[0,.036,.091],[.036,.01,.095],[.024,-.027,.089],[0,-.055,.083],[-.024,-.027,.089],[-.036,.01,.095]];
+  m.panel(shield,id==='guard'||id==='smith'?p.shade:hide,METAL,.006);
+  wire(m,[...shield,shield[0]],.0033,brass);
+  m.quad([0,.027,.093],[.018,0,.102],[0,-.04,.096],[-.018,0,.102],id==='scout'||id==='archer'?mahogany:gold,METAL);
  }else{
   m.lathe([0,0,.034],[[-.074,.055,.11],[-.053,.055,.11],[-.017,.055,.103,0,-.005],[.025,.049,.069,0,-.032]],j=>j===0?'20191a':hide,WOOD,12);
   m.oval([0,-.035,.112],[.052,.031,.044],id==='guard'?brass:mahogany,id==='guard'?METAL:CLOTH,9,5);
@@ -226,6 +249,11 @@ function longbow(m){
    const leaf=[q,shift(q,.036,s*.012,.029),shift(q,.046,s*.079,.048),shift(q,.002,s*.046,.026)];
    m.panel(leaf,i%2?'689044':'2c7040',GLAZE,.008,gold);
    wire(m,[q,leaf[2]],.0026,gilt);
+   for(let j=1;j<=3;j++){
+    const f=j*.2;
+    const notch=shift(lerp(q,leaf[2],f),0,0,.003);
+    for(const k of [1,3])wire(m,[notch,shift(lerp(leaf[k],leaf[2],f),0,0,.003)],.0016,'a0b35b');
+   }
   }
   gem(m,shift(path[2],0,0,.022),.017,'c36021');
  }
@@ -296,7 +324,7 @@ function lantern(m,p){
  line(m,[0,-.116,0],[0,.228,0],.017,hide,WOOD);
  for(const h of [-.122,.089,.147])band(m,h,.023,.024,.024,gold);
  m.oval([0,-.119,0],[.027,.027,.031],gold,METAL);
- m.lathe(zero,[[.146,.018],[.196,.072],[.219,.053],[.229,.029]],i=>i===1?p.shade:gold,METAL,8);
+ tailored(m,'etch',2,zero,[[.146,.018],[.196,.072],[.219,.053],[.229,.029]],i=>i===1?p.shade:gold,METAL,8);
  m.lathe(zero,[[.225,.03],[.266,.057],[.306,.057],[.364,.021]],'ffbf64',GLOW,8);
  for(let i=0;i<6;i++){
   const a=i*TAU/6;
@@ -328,14 +356,15 @@ export function recruit(id,art){
  if(!p)throw new Error('Unknown companion '+id);
  const root=group(art.actors),rig=group(root,[0,.635,0]),torso=group(rig),neck=group(torso,[0,id==='guard'||id==='smith'?.455:.446,.002]);
  root.name=p.name;root.scale.setScalar(p.size);
- const bake=(joint,f,material=art.paint,pos=zero)=>{
-  const m=new Forge();f(m);return m.bake(joint,material,pos);
+ const work=clothPaint(id,art.paint);
+ const bake=(joint,f,material=work,pos=zero)=>{
+  const m=joint===neck?new Coiffure():new Forge();f(m);return m.bake(joint,material,pos);
  };
  const make=(joint,f)=>bake(joint,m=>f(m,id,p));
  make(rig,robe).scale.set(p.width,1,p.width);
  make(torso,coat).scale.set(p.width,1,p.width);
  const cape=make(torso,mantle),arms=[],legs=[];
- const head=bake(neck,m=>portrait(m,id,p),facePaint(id,art.paint));
+ const head=bake(neck,m=>{portrait(m,id,p);flyaways(m,id)},facePaint(id,work));
  head.scale.setScalar(id==='guard'||id==='smith'?.874:.829);
  for(const sign of [-1,1]){
   const thigh=group(rig,[sign*.077,0,0]),shin=group(thigh,[0,-.3,0]),foot=group(shin,[0,-.28,0]);
@@ -348,12 +377,12 @@ export function recruit(id,art){
   arms.push({shoulder,elbow,hand,sign});
  }
  const weapon={archer:longbow,guard:oar,healer:lantern,mage:tideglass,smith:millHammer,scout:iceHook}[id];
- const sword=bake(arms[1].hand,m=>weapon(m,p));
+ const sword=bake(arms[1].hand,m=>{weapon(m,p);if(id!=='archer')fittings(m,id,p)});
  sword.userData.tipY=p.tip;
  if(id==='guard')sword.name='Tovin’s oar';
  if(id==='smith')sword.name='Borin’s mill hammer';
  if(id==='scout')sword.name='Zora’s ice hook';
- const guard=id==='guard'?bake(arms[0].hand,ferry,art.paint,[-.019,0,.066]):null;
+ const guard=id==='guard'?bake(arms[0].hand,ferry,work,[-.019,0,.066]):null;
  const a={id,root,rig,torso,neck,cape,legs,arms,sword,guard,ready:head.material?.userData?.ready,tails:[],ally:true,ranger:id==='archer',fen:id==='scout'};
  animate(a,0);return a;
 }

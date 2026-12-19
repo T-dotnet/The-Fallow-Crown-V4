@@ -1,0 +1,262 @@
+import {TAU,PI,add,sub,mul,cos,sin,arc,clamp,smooth,unit,cross,dot,shift,lerp,up,front,side} from '../shrine/forge.mjs';
+import {cell,bells} from './board.mjs';
+import {pearl,foil,gilt,ice,lapis,jade,sea as aqua} from './effects-paint.mjs';
+import {pulse,lift,impact,ground,place} from './effects-motion.mjs';
+import {ribbon,sparks,flight,lineOfFire,grain} from './effects-trails.mjs';
+
+function staff(f,e,sela,t,sea){
+ const gem=place(sela?.sword,[0,sela?.sword?.userData.tipY||.694,0],lift(ground(e.from,sea),1.25));
+ const wind=pulse(t,.018,.287,.39,.632);
+ const tone=e.kind==='storm'?lapis:ice;
+ f.gleam(gem,.248+.055*wind,pearl,wind,.37+t*1.63);
+ f.glow(gem,.38,tone,wind*.52);
+ if(wind>.05){
+  f.medallion(gem,.292+.138*wind,ice,wind*.89,.21+t*2.7,f.x,f.y);
+  for(let i=0;i<5;i++){
+   const k=i*TAU/5-t*4.45;
+   const at=u=>arc(gem,k+u*1.75,.41-.357*u,(u-1)*(.22+.39*grain(i)));
+   ribbon(f,at,tone,wind*.66,.011,7);
+  }
+ }
+ return {gem,wind};
+}
+
+// A branch is stable within a shot, including while seeking. Its joints carry
+// a slow transverse oscillation instead of jumping to random new pixels.
+function bolt(f,start,end,t,seed,a,width,segments,branches=0){
+ if(a<=.003)return;
+ const scale=Math.min(.57,Math.hypot(...sub(start,end))*.113);
+ const at=i=>{
+  if(i===0)return start;
+  if(i===segments)return end;
+  const u=i/segments;
+  const amp=scale*(.48+.38*sin(PI*u));
+  const k=seed+3*i;
+  const w=v=>.89*(grain(v)-.5)+.172*sin(31*t+v*1.26);
+  return shift(lerp(start,end,u),w(k)*amp,w(k+1)*amp*.53,w(k+2)*amp);
+ };
+ let p=start;
+ for(let i=1;i<=segments;i++){
+  const q=at(i);
+  const x=width*(.85+.28*grain(seed+i));
+  f.line(p,q,x*6.93,lapis,.247*a,.272*a,1);
+  f.line(p,q,x*2.96,ice,.577*a,.66*a,.96);
+  f.line(p,q,x,pearl,.99*a,.98*a,.6);
+  if(branches&&i%4===2&&i<segments-1){
+   const q2=shift(q,scale*2.86*(grain(seed+i)-.5),-.7,scale*(grain(i+4)-.5));
+   bolt(f,q,q2,t,seed+21*i,a*.91,width*.39,6);
+  }
+  p=q;
+ }
+}
+
+// The rules enumerate a connected current. A spanning tree avoids drawing
+// double arcs where two fronts meet, and never shortcuts across dry stones.
+export function currentEdges(e){
+ const seen=new Set(),edges=[];
+ for(const id of e.tiles){
+  const next=cell(id).edges.find(neighbor=>seen.has(neighbor));
+  if(next)edges.push([next,id]);
+  seen.add(id);
+ }
+ return edges;
+}
+
+export function storm(f,e,sela,t,sea){
+ const {gem,wind}=staff(f,e,sela,t,sea);
+ const center=lift(ground(e.to,sea),.074);
+ const target=lineOfFire(e,e.hits.find(h=>h.at===e.to),sea);
+ const rise=pulse(t,.19,.32,.42,.611);
+ const flash=pulse(t,.392,.463,.509,.662);
+ const branch=pulse(t,.45,.51,.671,.863);
+ const release=smooth(.294,.455,t);
+ const start=shift(center,-.57,5.25,.25);
+ const node=flight(gem,target,release,.6);
+ if(rise>0){
+  // The travelling charge draws a thread from the real tideglass tip.
+  const path=u=>flight(gem,target,u,.6);
+  ribbon(f,path,lapis,.94*rise,.052,16,Math.max(0,release-.69),release,pearl);
+  f.gleam(node,.31,ice,rise);
+  f.ring(center,.37+.12*release,.015,ice,rise*.89,24);
+ }
+ if(flash>0){
+  const boltEnd=lerp(start,center,smooth(.38,.458,t));
+  bolt(f,start,boltEnd,t,211,flash,.035,18,1);
+  // A fork reaches around the shield rim and rejoins the same impact tile.
+  // Leave the central face and the Queen's enamel legible during the strike.
+  const branch=shift(target,-.727,.595,.457);
+  const split=lerp(start,center,.369);
+  const at=smooth(.411,.488,t);
+  bolt(f,split,lerp(split,branch,at),t,343,flash*.94,.021,8);
+  if(at>.73)bolt(f,branch,lerp(branch,center,smooth(.73,1,at)),t,812,flash*.96,.018,8);
+  f.glow(boltEnd,1.12,lapis,flash*.439,.998);
+  f.gleam(add(target,mul(f.eye,.212)),.57,pearl,.76*flash,-.29);
+  sparks(f,center,t-impact,ice,22,1.18,.327);
+ }
+ const echo=pulse(t,.39,.49,.59,.924);
+ f.medallion(center,.497+.453*smooth(.37,.855,t),ice,echo,-.7*t);
+ if(branch>0){
+  for(const [i,[a,b]] of currentEdges(e).entries()){
+   const p=lift(ground(a,sea),.123),q=lift(ground(b,sea),.128);
+   const v=clamp((t-.427-Math.min(i,36)*.00181)*6.13);
+   if(v>0)bolt(f,p,lerp(p,q,v),t,73+i*19,branch*.91,.014,5);
+   f.glow(q,.336,lapis,branch*.31,.133);
+  }
+  for(const [i,h] of e.hits.entries()){
+   const mark=lineOfFire(e,h,sea),pad=lift(ground(h.at,sea),.113);
+   for(const s of [-1,1]){
+    const q=shift(mark,s*.205,0,.137);
+    bolt(f,shift(pad,s*.367),q,t,71+i*7+s,branch,.019,7);
+   }
+   f.ring(pad,.37,.017,ice,.92*branch,18);
+  }
+ }
+ const tone=lerp(lapis,ice,.44+flash*.35);
+ f.illuminate(t<.443?node:lift(center,.65),tone,.592*wind+1.714*flash+.67*branch,.361*flash);
+}
+
+// A cut crystal with a blue foot, a clear shaft and six uneven faces.
+// Cull the far facets before blending to keep the near edges knife sharp.
+function shard(f,base,tip,r,a,angle){
+ if(a<.03)return;
+ const axis=unit(sub(tip,base)),x=unit(cross(axis,side)),y=cross(x,axis);
+ const across=t=>add(mul(x,r*cos(t)),mul(y,r*sin(t)));
+ const dark=[.026,.156,.41],deep=[.071,.39,.61],blue=[.123,.61,.855],frost=[.61,.91,.93];
+ const edge=(t,q,w)=>add(lerp(base,tip,q),mul(across(t),w));
+ const shoulder=t=>edge(t,.49+.146*sin(t*2+.39),1);
+ for(let i=0;i<6;i++){
+  const t=angle+TAU*i/6,k=t+TAU/6;
+  if(dot(across((t+k)/2),f.eye)<-r*.27)continue;
+  const p=shoulder(t),q=shoulder(k),u=edge(t,.0,.61),v=edge(k,.0,.61);
+  const c=[frost,deep,blue,frost,blue,deep][i];
+  const d=i%2?dark:deep;
+  f.ink.facet(u,v,p,d,dark,c,.91*a);
+  f.ink.facet(v,q,p,dark,blue,c,.91*a);
+  f.ink.facet(p,q,tip,c,i%2?deep:frost,pearl,.92*a);
+  f.line(p,tip,.0056,pearl,.565*a,.275*a);
+  f.line(p,q,.004,ice,.543*a,.395*a);
+  if(i%2===0){
+   const h=lerp(p,q,.24);
+   f.light.tri(h,lerp(q,h,.73),lerp(tip,h,.151),pearl,.39*a);
+   f.light.tri(p,h,lerp(u,p,.214),ice,.43*a);
+   f.line(lerp(p,u,.37),lerp(q,v,.19),.0042,foil,.61*a,.067*a);
+  }
+ }
+}
+
+export function frost(f,e,sela,t,sea,minor=false){
+ const {gem,wind}=staff(f,e,sela,t,sea);
+ const end=lineOfFire(e,e.hits.find(h=>h.at===e.to),sea);
+ const u=clamp((t-.253)/(.46-.253));
+ const strength=pulse(t,.233,.31,.464,.576);
+ const core=flight(gem,end,u,.318);
+ if(strength>0){
+  for(let i=0;i<3;i++){
+   const path=v=>arc(flight(gem,end,v,.318),i*TAU/3+v*4.6,sin(v*PI)*.17);
+   ribbon(f,path,i===0?pearl:ice,strength*.87,i===0?.049:.028,15,Math.max(0,u-.77),u,pearl);
+  }
+  f.gleam(core,minor?.239:.437,ice,strength,t*2);
+  const axis=unit(sub(end,gem));
+  f.gem(add(core,mul(axis,-.26)),add(core,mul(axis,.074)),.069,lapis,ice,strength,t*5.7);
+ }
+ const wave=pulse(t,.427,.515,.678,.969);
+ const home=lift(ground(e.to,sea),.087);
+ if(wave>0){
+  const radius=(minor?.54:.786)*(.71+.33*smooth(.412,.72,t));
+  f.medallion(home,radius,ice,wave,-.42*t,side,front,6);
+  for(const [i,id] of e.tiles.entries()){
+   const p=lift(ground(id,sea),.02);
+   const a=pulse(t,.426+i*.014,.557+i*.012,.63,.94);
+   if(a<=0)continue;
+   if(i>0){
+    ribbon(f,s=>flight(home,lift(p,.07),s,.207),ice,.77*a,.032,11,0,smooth(.428,.58,t),pearl);
+    f.ring(lift(p,.067),.38*a,.021,ice,a*.84,6);
+   }
+   const n=minor?5:i===0?10:4;
+   for(let j=0;j<n;j++){
+    const seed=grain(i*47+j),angle=TAU*(j/n+seed*.032)+.13;
+    const root=arc(p,angle,.181+seed*.112,0);
+    const h=(.34+seed*.76)*(i>0?.68:minor?.71:1.04);
+    const tip=arc(root,angle,a*(.094+seed*.126),h*a);
+    shard(f,root,tip,(.067+seed*.077)*a,a,angle);
+    if(j%2===0)f.gleam(tip,.116,pearl,a*.956,angle);
+   }
+  }
+  f.glow(lift(home,.26),.839,ice,.34*wave,.641);
+  sparks(f,home,t-impact,pearl,minor?8:21,1,.43);
+ }
+ f.illuminate(t<impact?core:lift(home,.46),ice,(minor?.72:1)*(.376*wind+.714*strength+1.184*wave));
+}
+
+export function rally(f,e,caster,t,sea){
+ const source=place(caster?.guard,[0,0,.157],lift(ground(e.from,sea),1.003));
+ const p=lift(ground(e.to,sea),.097);
+ const wind=pulse(t,.019,.287,.473,.679);
+ const bloom=pulse(t,.278,.476,.697,.991);
+ const u=smooth(.229,.458,t);
+ f.gleam(source,.39,foil,wind,.72*t);
+ f.glow(source,.446,aqua,.264*wind);
+ const flow=v=>flight(source,lift(p,1.123),v,.39);
+ ribbon(f,flow,jade,.94*wind,.041,12,Math.max(0,u-.77),u,foil);
+ f.illuminate(flow(u),lerp(gilt,jade,.566),.756*wind+1.17*bloom);
+ if(!bloom)return;
+ const r=(.57+.422*smooth(.29,.718,t));
+ f.medallion(p,r,jade,bloom,.655*t);
+ for(const [i,h] of e.hits.entries()){
+  const pos=lift(ground(h.at,sea),.093),q=clamp((t-.302-i*.023)/.644);
+  const a=sin(PI*q);
+  if(a<=0)continue;
+  const head=lift(pos,1.21+.344*q);
+  const glow=h.heal?jade:foil;
+  const cx=[cos(.33),sin(.33),0],cy=[0,0,1];
+  f.ring(head,.301,.014,foil,a*.946,28,cx,cy);
+  f.ring(head,.246,.007,glow,a,28,cx,cy);
+  f.glow(lift(pos,.29),.72,glow,a*.251,.707);
+  if(h.at!==e.to)ribbon(f,v=>flight(p,pos,v,.298),glow,.93*a,.041,13,0,smooth(0,.3,q));
+  for(let n=0;n<3;n++){
+   const path=v=>arc(pos,n*TAU/3+v*3.41+t*1.15,.42+.094*sin(v*PI),v*1.341);
+   const stop=Math.min(1,1.42*q);
+   ribbon(f,path,glow,a*.913,.021,12,Math.max(0,1.42*q-.51),stop,foil);
+   f.gleam(path(stop),.079,foil,a);
+  }
+  for(let n=0;n<12;n++){
+   const theta=n*2.39+q*1.44;
+   const base=arc(pos,theta,.293+grain(n+4)*.277,(.334+grain(n)*1.417)*q);
+   f.gem(base,arc(base,theta,.051,.113),.028,jade,foil,a,theta);
+  }
+ }
+}
+
+export function ringBell(f,e,knight,t,sea){
+ const home=ground(e.to,sea);
+ const wheel=shift(home,0,.541,.204);
+ const disk=knight?.seals?.[bells.indexOf(e.to)];
+ const broken=place(disk,[0,0,.04],lift(ground(e.hits[0].at,sea),.912));
+ const wind=pulse(t,.026,.29,.45,.673),bloom=pulse(t,.354,.489,.677,.959);
+ const c=smooth(.227,impact,t);
+ const path=u=>flight(wheel,broken,u,.86);
+ f.gleam(wheel,.326,foil,wind,-t*2.55);
+ f.medallion(wheel,.489+.192*wind,gilt,wind,t*1.879,side,up);
+ for(let i=0;i<3;i++){
+  const s=clamp((t-.159-i*.132)/.487),a=sin(s*PI);
+  f.ring(wheel,.431+s*.78,.018,foil,.72*a,36,side,up);
+  f.ring(lift(home,.071),.344+s*1.196,.024,aqua,.64*a,36);
+ }
+ const wash=1-smooth(.462,.727,t);
+ ribbon(f,path,gilt,wind*.741,.049,22,1-wash,c);
+ for(const sign of [-1,1]){
+  const at=v=>arc(path(v),sign*1.57+v*9,.162*sin(v*PI));
+  ribbon(f,at,aqua,.79*wind,.021,20,1-wash,c);
+ }
+ f.gleam(path(c),.42,foil,wind,.76);
+ if(bloom>0){
+  f.gleam(broken,.54,foil,bloom,-.43);
+  sparks(f,broken,t-impact,foil,26,1.04,.459);
+  for(let i=0;i<10;i++){
+   const u=clamp((t-impact)/.49),k=i*2.39;
+   const base=arc(broken,k,u*.61,(1.298+grain(i)-2.38*u)*u);
+   f.gem(base,shift(base,.043,.115),.052,gilt,i%2?foil:aqua,sin(u*PI),k+u*5);
+  }
+ }
+ f.illuminate(path(c),foil,.671*wind+1.39*bloom);
+}

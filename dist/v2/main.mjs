@@ -1,3 +1,4 @@
+import {frameCourt,planePoint,screenPoint,readSquare,slide} from './framing.mjs';
 import {makeScene,mainView} from './scene.mjs';
 import {motion} from './terrain-motion.mjs';
 import * as rules from './rules.mjs';
@@ -22,15 +23,23 @@ const sound={ring:'beacon',repair:'plank',pin:'arrow',volley:'arrow',fire:'ember
 let world,size=[0,0],dirty=true,previous=0,stamp=0,play=null,clock=2.15,lastDraw=-Infinity;
 const cam={zoom:1,yaw:mainView.yaw,x:0,z:0};
 function home(){Object.assign(cam,{zoom:1,yaw:mainView.yaw,x:0,z:0});dirty=true}
-function view(){
- const [w,h]=size,r=w/h,portrait=r<.91,short=h<=510;
- const turn=Math.abs(sin(cam.yaw-mainView.yaw)),rear=smooth(.3,-.67,cos(cam.yaw));
- const pitch=(portrait?.62:short?.4:.39)+.22*rear+turn*.12;
- const d=Math.min(.57,Math.max(0,turn*.42)+rear*.28);
- const span=Math.max(portrait?14.9:16.5,(short?10.26:9.55)*r)*(1+d*.3)/cam.zoom;
- const top=portrait?117:short?51:76,bot=short?103:w<535?139:clamp(w*.075+78,140,196);
- const y=(portrait?1.5:1.64)-(bot-top)*.415*span/w;
- return {look:[cam.x,y,cam.z-(portrait?0:.19)],yaw:cam.yaw,pitch,span};
+let bounds={};
+function measure(){
+ const next=hud.bounds(...size);
+ if(next)bounds=next;
+}
+function view(){return frameCourt(...size,cam,bounds)}
+function atScreen(x,y){
+ return readSquare(world.art.project,x,y,world.art.u.sea.value,vm.state,rules.targets(vm.state,vm.mode));
+}
+function reveal(id){
+ const square=cell(id);if(!square||cam.zoom<=1)return;
+ const [w,h]=size,v=view(),[x,y]=screenPoint(square.p,v,w,h);
+ if(x<bounds.left+8||x>w-bounds.right-8||y<bounds.top+16||y>h-bounds.bottom-13){
+  // Preserve the player's facing and scale when selecting via the list.
+  const goal=planePoint(w*.5,(bounds.top+h-bounds.bottom)*.5,square.y,v,w,h);
+  slide(cam,square.x-goal[0],square.z-goal[1]);dirty=true;
+ }
 }
 function actionView(base,clip,s){
  const {event:e,progress:t}=clip;
@@ -70,7 +79,7 @@ function update(now){
   if(play.elapsed>=play.length)step();
  }
  if(!world)return;
- const frameTime=play?1000/48:vm.reduce||capture?Infinity:vm.high?1000/26:1000/20;
+ const frameTime=capture?Infinity:play?1000/48:vm.reduce?Infinity:vm.high?1000/26:1000/20;
  if(!dirty&&now-lastDraw<frameTime)return;
  const clip=play?{event:play.event,progress:clamp(play.elapsed/play.length)}:null;
  const tactical=view(),shot=clip?actionView(tactical,clip,play.frame):tactical;
@@ -84,16 +93,17 @@ function resize(){
  if(!world)return;
  size=[canvas.clientWidth,canvas.clientHeight];
  const scale=Math.min(1,Math.sqrt((vm.high?2130000:940000)/(size[0]*size[1]*Math.min(1.85,devicePixelRatio)**2)));
- world.resize(...size,Math.max(.5,scale));dirty=true;
+ world.resize(...size,Math.max(.5,scale));measure();dirty=true;
 }
 function paint(){
- hud.render(vm);dirty=true;
+ hud.render(vm);measure();dirty=true;
 }
 function mode(){
  const opts=rules.options(vm.state).filter(o=>o.enabled);
  return ['ring','repair','move','strike'].find(k=>opts.some(o=>o.id===k))||'';
 }
 function resetChoice(next=mode(),message=''){
+ focused='';
  vm.mode=next;vm.target='';vm.pending=false;vm.message=message;paint();
 }
 function complete(){
@@ -112,7 +122,7 @@ function commit(id,tile){
 function arm(id,target){
  const q=rules.preview(vm.state,id,target||undefined);
  if(!q.ok){vm.message=q.reason;paint();return}
- vm.pending=true;vm.target=target||'';vm.mode=id;vm.message='';paint();
+ vm.pending=true;vm.target=target||'';vm.mode=id;vm.message='';paint();reveal(target);
 }
 function choose(id){
  if(!cell(id))return;
@@ -135,7 +145,7 @@ function choose(id){
 }
 function send(id,key){
  if(!world)return;
- if(id==='skip'&&play){complete();return}
+ if(id==='skip'&&play){audio.skip?.();complete();return}
  if(play)return;
  if(vm.sound)audio.play('select',.37);
  if(['close','cancel'].includes(id)){resetChoice();return}
@@ -151,7 +161,7 @@ function send(id,key){
  if(id==='in'||id==='out'){zoom(id==='in'?1.25:.8);return}
  if(id==='reset'){home();return}
  if(vm.state.result){hud.overlay('conclusion',vm);return}
- if(id==='select')return commit('select',key);
+ if(id==='select'){commit('select',key);reveal(active(vm.state).at);return}
  if(id==='tile')return choose(key);
  if(id==='confirm'&&vm.pending)return commit(vm.mode,vm.target);
  if(id==='arts')return resetChoice(vm.mode==='arts'?mode():'arts');
@@ -164,35 +174,49 @@ function send(id,key){
  if(['ring','repair'].includes(id)&&legal.length===1)return arm(id,legal[0]);
  resetChoice(id,opt.description);
 }
-function zoom(f){
+function zoom(f,from,to=from){
+ const prev=view();
  cam.zoom=clamp(cam.zoom*f,.7,2.95);
  if(cam.zoom<=1.05){cam.x=cam.z=0}
+ else if(from){
+  const level=drag?.plane??cell(atScreen(from.x,from.y))?.y??.35;
+  const [x,z]=planePoint(from.x,from.y,level,prev,...size);
+  const target=planePoint(to.x,to.y,level,view(),...size);
+  slide(cam,x-target[0],z-target[1]);
+ }
  dirty=true;
 }
 const contacts=new Map();
 let drag=null;
 function separation(){const [a,b]=contacts.values();return a&&b?Math.max(2,Math.hypot(a.x-b.x,a.y-b.y)):0}
+function midpoint(){
+ const [a,b]=contacts.values();
+ return {x:(a.x+b.x)*.5,y:(a.y+b.y)*.5};
+}
 const pointer=e=>({x:e.clientX,y:e.clientY});
 canvas.addEventListener('pointerdown',e=>{
- if(vm.busy||!world)return;
+ if(vm.busy||!world||contacts.size>=2||e.button!==0)return;
  canvas.setPointerCapture(e.pointerId);contacts.set(e.pointerId,pointer(e));
  if(contacts.size===1)drag={...pointer(e),last:pointer(e),moved:false};
- else if(drag){drag.moved=true;drag.distance=separation()}
+ else if(drag){
+  drag.moved=true;drag.distance=separation();drag.centre=midpoint();
+  drag.plane=cell(atScreen(drag.centre.x,drag.centre.y))?.y??.35;
+ }
 });
 canvas.addEventListener('pointermove',e=>{
  if(!contacts.has(e.pointerId)||!drag)return;
  const p=pointer(e);contacts.set(e.pointerId,p);
  if(contacts.size>=2){
-  const next=separation();if(drag.distance)zoom(next/drag.distance);
+  const next=separation(),centre=midpoint();if(drag.distance)zoom(next/drag.distance,drag.centre,centre);drag.centre=centre;
   drag.distance=next;drag.last=p;return;
  }
  if(!drag.moved&&Math.hypot(p.x-drag.x,p.y-drag.y)<6)return;
  drag.moved=true;
  const dx=p.x-drag.last.x,dy=p.y-drag.last.y;drag.last=p;
  if(cam.zoom>1.09||e.shiftKey){
-  const scale=view().span/size[0],c=cos(cam.yaw),s=sin(cam.yaw);
-  cam.x=clamp(cam.x-scale*(dx*c+dy*s*1.52),-6,6);
-  cam.z=clamp(cam.z-scale*(-dx*s+dy*c*1.52),-5,5);
+  const v=view(),scale=v.span/size[0],c=cos(cam.yaw),s=sin(cam.yaw);
+  const dz=dy/sin(v.pitch);
+  slide(cam,-scale*(dx*c+dz*s),-scale*(-dx*s+dz*c));
  }else cam.yaw-=dx*5/size[0];
  dirty=true;
 });
@@ -201,13 +225,16 @@ function up(e){
  contacts.delete(e.pointerId);
  if(contacts.size){drag.last=[...contacts.values()][0];drag.distance=0;return}
  if(drag&&!drag.moved&&e.type==='pointerup'){
-  const id=world.pick(e.clientX,e.clientY);
+  const id=atScreen(e.clientX,e.clientY);
   if(id)send('tile',id);else send('cancel');
  }
  drag=null;
 }
 for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,up);
-canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0012))},{passive:false});
+canvas.addEventListener('wheel',e=>{
+ if(e.ctrlKey||e.metaKey||!world||vm.busy)return;
+ e.preventDefault();zoom(Math.exp(-e.deltaY*.0012),pointer(e));
+},{passive:false});
 let focused='';
 addEventListener('keydown',e=>{
  if(hud.paper.open||e.altKey||e.metaKey||e.ctrlKey)return;
@@ -223,10 +250,11 @@ addEventListener('keydown',e=>{
   e.preventDefault();
   const c=cell(focused)||cell(active(vm.state).at);
   const next=cells.find(x=>x.x===c.x+dir[0]&&x.z===c.z+dir[1]);
-  if(next){focused=next.id;vm.pending=false;vm.target=focused;vm.message=focused+' · '+next.name;paint()}
+  if(next){focused=next.id;vm.pending=false;vm.target=focused;vm.message=focused+' · '+next.name;paint();reveal(next.id)}
  }
 });
 addEventListener('resize',resize);
+document.fonts.ready.then(resize);
 document.addEventListener('visibilitychange',()=>{stamp=0;dirty=true});
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('The graphics context was interrupted.')});
 function fail(message){

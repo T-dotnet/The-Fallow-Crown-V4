@@ -236,3 +236,6 @@ h1,h2,h3{font:600 24px/1.25 var(--serif)}
  .hint button{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.aim.lethal{background:#461813f7;border-color:#ffc17a;color:#fff4d8}
+.aim.lethal .confirm:before{background:linear-gradient(40deg,#851d14,#c44d22)}
+@media(max-width:535px){.aim.lethal span{max-width:44vw}.aim.lethal .confirm{white-space:normal;max-width:26vw}}
