@@ -29,3 +29,15 @@ test('end state preview does not prematurely finish the mission',()=>{
  assert.equal(forecastOrder(state,'beacon','beacon').end,'win');
  assert.equal(state.result,null);
 });
+
+test('forecast resolves enemy movement, venom and armed reactions without spending them',()=>{
+ const s=start();s.foes[0].at='plank3';s.hp=4;
+ const copy=structuredClone(s);
+ const risk=forecastOrder(s,'move','plank1');
+ assert.match(risk.warning,/Spit \+ Venom · 4 HP lost · Lethal/);
+ assert.equal(risk.end,null);
+ assert.deepEqual(s,copy);
+ s.guard='dodge';s.acted=true;
+ assert.equal(forecastOrder(s,'move','plank1').warning,'');
+ assert.equal(s.guard,'dodge');
+});

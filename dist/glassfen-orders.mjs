@@ -1,4 +1,5 @@
-import { act,foeAt,mapFor,wet,coverAt,elevationAt } from './glassfen-engine.mjs';
+import {react} from "./glassfen-reactions.mjs";
+import { end,act,foeAt,mapFor,wet,coverAt,elevationAt } from './glassfen-engine.mjs';
 
 // Produce the forecast with the same rules as committing the action, but on a copy.
 export function forecastOrder(state,mode,id){
@@ -20,9 +21,21 @@ export function forecastOrder(state,mode,id){
   const dealt=event.damage.reduce((sum,h)=>sum+h.amount,0);
   note=(dealt?dealt+' damage to '+(event.damage.length===1?'1 enemy':event.damage.length+' enemies'):'No enemy in the affected area')+
    (wet(state,id)?' · '+event.tiles.length+' flooded tiles':'');
- }else if(mode==='frost')note='Freeze '+event.tiles.length+' '+(event.tiles.length===1?'tile':'tiles')+' for two turns';
- else if(mode==='ember')note='Ignite this reed tile for two turns';
+ }else if((mode==='frost'&&state.fire[id])||(mode==='ember'&&state.ice[id]))note=event.text+(wet(next,id)?' Floodwater conducts lightning again.':'');
+ else if(mode==='frost')note='Freeze '+event.tiles.length+' '+(event.tiles.length===1?'tile':'tiles')+' for two turns';
+ else if(mode==='ember')note='Burn until the storm or for two turns · 3 damage to Mara or Mirelings, 5 to Thornbacks';
  else if(mode==='lantern')note='Longer spell range and easier for enemies to spot Mara';
  else if(mode==='beacon')note='Light the beacon to complete the mission';
- return {title,note,warning:next.hp<state.hp?'Mara will take '+(state.hp-next.hp)+' damage.':'',tiles:event.tiles??event.path??[],end:next.result};
+ const warnings=[];
+ if(next.hp<state.hp)warnings.push('Mara will take '+(state.hp-next.hp)+' damage.');
+ const result=next.result;
+ if(!result){
+  const before=next.hp;
+  const events=end(next,{react});
+  const sources=events.filter(e=>e.damage>0&&e.kind!=='enemy-burn')
+   .map(e=>({burn:'Fire',spit:'Spit',charge:'Charge',poison:'Venom',counter:'Counter'}[e.kind]));
+  if(before>next.hp)warnings.push('If you end here: '+sources.join(' + ')+' · '+(before-next.hp)+' HP lost'+(next.hp===0?' · Lethal':''));
+  else if(mode==='move'||mode==='jump')note+=' · No incoming damage';
+ }
+ return {title,note,warning:warnings.join(' '),tiles:event.tiles??event.path??[],end:result};
 }

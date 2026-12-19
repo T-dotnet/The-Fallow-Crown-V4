@@ -1,3 +1,4 @@
+import {buildGrid} from './glassfen-grid.mjs';
 export const nodes={
  camp:{label:'Camp landing',x:160,y:411,to:['start'],kind:'peat'},
  start:{label:'Fork in the trail',x:236,y:343,to:['camp','plank1','stairs'],kind:'peat'},
@@ -24,8 +25,9 @@ export const expandedNodes={
  crown:{label:'Crown Lookout',to:['lookout','ledge'],kind:'ridge',elevation:'High lookout',reach:1},
  alcove:{label:'Stone Alcove',to:['ledge','steps'],kind:'ridge',cover:'Rock shelter'}
 };
-export const mapFor=s=>s?.map==='canopy'?expandedNodes:nodes;
-export const coverAt=(s,id=s.at)=>mapFor(s)[id]?.cover??null;
+export const gridNodes=buildGrid(expandedNodes);
+export const mapFor=s=>s?.grid?gridNodes:s?.map==='canopy'?expandedNodes:nodes;
+export const coverAt=(s,id=s.at)=>s.steam?.[id]?'Steam':mapFor(s)[id]?.cover??null;
 export const hiddenInCover=s=>Boolean(coverAt(s)&&!s.light);
 export const elevationAt=(s,id=s.at)=>mapFor(s)[id]?.elevation??null;
 export const enemies={
@@ -77,8 +79,9 @@ export function available(s,k,id){
  if(k==='beacon')return id==='beacon'&&s.at===id;
  if(!s.charge[k])return false;
  if(k==='lightning')return d<=(w==='Fog'||(night&&!s.light)?2:3)+(map[s.at].reach??0)&&(wet(s,id)||!!foeAt(s,id));
- if(k==='frost')return d<=3&&wet(s,id);
- if(k==='ember')return d<=3&&w!=='Storm'&&map[id].kind==='reeds'&&!s.fire[id];
+ if(k==='frost')return d<=3&&(wet(s,id)||Boolean(s.map==='canopy'&&s.fire[id]));
+ if(k==='ember')return d<=3&&!s.fire[id]&&(s.map==='canopy'&&!!s.ice[id]||
+   w!=='Storm'&&(map[id].kind==='reeds'||s.map==='canopy'&&map[id].kind==='plank'));
  if(k==='lantern')return id===s.at;
  return false;
 }
@@ -93,8 +96,13 @@ export function act(s,k,id){
  const a={kind:k,at:id,tiles:[id],hits:[],damage:[],text:''};
  if(k==='strike'){const enemy=foeAt(s,id),damage=Math.min(enemy.hp,8);enemy.hp-=damage;a.hits.push(enemy.id);a.damage.push({id:enemy.id,at:enemy.at,amount:damage});a.text=enemy.hp===0?enemy.name+' is defeated.':'Mara strikes for '+damage+'.';}
  if(k==='lightning'){a.tiles=shockPath(s,id);for(const e of s.foes)if(e.hp>0&&a.tiles.includes(e.at)){const damage=Math.min(e.hp,7);e.hp-=damage;a.hits.push(e.id);a.damage.push({id:e.id,at:e.at,amount:damage});}if(a.tiles.length>1&&a.tiles.includes(s.at))s.hp-=5;const down=s.foes.filter(e=>!e.hp&&a.hits.includes(e.id));a.text=(a.tiles.length>1?'Lightning arcs along the flooded boardwalk.':'Lightning hits the target.')+(down.length?' '+down.map(e=>e.name).join(', ')+(down.length===1?' is':' are')+' defeated.':a.damage.length?' Deals '+a.damage.reduce((n,d)=>n+d.amount,0)+' damage.':'')+(a.tiles.includes(s.at)&&a.tiles.length>1?' Mara takes 5 damage.':'');}
+ if((k==='frost'&&s.fire[id])||(k==='ember'&&s.ice[id])){
+  delete s.fire[id];delete s.ice[id];(s.steam??={})[id]=s.turn+2;
+  a.text=(k==='ember'?'Ice melts. ':'Fire extinguished. ')+'Steam provides cover for two turns unless the lantern is lit.';
+  return a;
+ }
  if(k==='frost'){a.tiles=[id,...map[id].to.filter(n=>wet(s,n))];for(const n of a.tiles)s.ice[n]=s.turn+2;a.text='A temporary ice route opens for two turns.';}
- if(k==='ember'){s.fire[id]=s.turn+2;a.text='Dry reeds catch fire. Thornbacks avoid the burning bank.';}
+ if(k==='ember'){s.fire[id]=s.turn+2;a.text=map[id].label+' burns. Thornbacks avoid fire.';}
  if(k==='lantern'){s.light=s.turn+3;a.text='Lantern lit. Longer spell range, but Mirelings can spot you farther away.';}
  if(k==='beacon'){s.result='win';a.text='The beacon is lit. Glassfen’s night crossing is secured.';}
  if(s.hp<=0){s.hp=0;s.result='loss';}
@@ -117,15 +125,21 @@ export function end(s,{frames=false,react=null}={}){
   if(range(e.at,s.at,s)<=reach){
    const kind=isMire?'spit':'charge',amount=isMire?2:5;
    const response=react?.(s,e,kind,amount);
-   if(response)emit(response);
-   else{const damage=Math.min(s.hp,amount);s.hp-=damage;if(isMire)s.poison=2;emit({kind,id:e.id,at:e.at,to:s.at,damage});}
+   if(response)emit({...response,attacker:e.id,origin:response.kind==="parry"?response.to:response.from});
+   else{const damage=Math.min(s.hp,amount);s.hp-=damage;if(isMire)s.poison=2;emit({kind,id:e.id,from:e.at,at:e.at,to:s.at,damage});}
    if(s.hp<=0)break;
   }
  }
+ if(s.map==='canopy'&&s.fire[s.at]&&s.hp>0){
+  const damage=Math.min(3,s.hp);s.hp-=damage;emit({kind:'burn',id:'mara',at:s.at,damage});
+ }
  if(s.poison&&s.hp>0){const damage=Math.min(2,s.hp);s.hp-=damage;s.poison--;emit({kind:'poison',to:s.at,damage});}
  s.turn++; s.moved=s.acted=false; if(s.light<=s.turn)s.light=0;
- if(forecast(s).weather==='Storm')s.fire={};
- for(const a of [s.ice,s.fire])for(const id of Object.keys(a))if(a[id]<=s.turn)delete a[id];
+ if(forecast(s).weather==='Storm'){
+  if(s.map==='canopy')for(const id of Object.keys(s.fire))(s.steam??={})[id]=s.turn+1;
+  s.fire={};
+ }
+ for(const a of [s.ice,s.fire,s.steam??{}])for(const id of Object.keys(a))if(a[id]<=s.turn)delete a[id];
  if(s.hp<=0){s.hp=0;s.result='loss';}
  return logs;
 }

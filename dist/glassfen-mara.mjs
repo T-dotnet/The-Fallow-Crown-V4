@@ -31,17 +31,21 @@ export function maraPose({time=0,phase=1,path=false,strike=false,hit=false,dead=
   const z=stance?.15-.30*f:-.15+.30*(f*f*(3-2*f));
   return {z:path?z:side*.026,lift:path&&!stance?.068*Math.sin(f*Math.PI):0};
  };
- const anticipation=strike?Math.sin(Math.PI*clamp(phase*3.1))*.18:0;
- const impact=strike?Math.sin(Math.PI*clamp((phase-.22)*1.5))*.35:0;
- const collapse=dead?Math.min(1,phase*1.95):0;
+ const ease=(a,b)=>{const u=clamp((phase-a)/(b-a));return u*u*(3-2*u)};
+ const pulse=(a,b,c,d)=>ease(a,b)*(1-ease(c,d));
+ const anticipation=strike?.21*pulse(0,.19,.19,.36):0;
+ const impact=strike?.33*pulse(.20,.36,.44,.78):0;
+ const collapse=dead?ease(.49,.83)+.044*pulse(.80,.86,.86,.96):0;
+ const guard=defense==='parry'?.255*pulse(.04,.27,.46,.82):defense==='counter'?.17*pulse(0,.19,.27,.41):0;
+ const dodge=defense==='dodge'?.24*pulse(.06,.32,.49,.87):0;
+ const cut=strike?pulse(.27,.48,.56,.91):0;
+ const buckle=dead?.16*ease(.32,.54):0;
  return {
-  step,anticipation,impact,collapse,
-  recoil:hit?.135*Math.sin(Math.PI*phase):0,
-  body:relax+(path?Math.abs(Math.sin(cycle*Math.PI*2))*.018:0),
+  step,anticipation,impact,collapse,cut,buckle,guard,dodge,
+  recoil:hit||dead?.16*pulse(.32,.44,.45,.72):0,
+  body:(dead?0:relax)+(path?Math.abs(Math.sin(cycle*Math.PI*2))*.018:0)-buckle-.28*dodge-.17*guard,
   swing:path?Math.sin(cycle*Math.PI*2)*.13:0,
-  cape:Math.sin(time*(inspect?1.7:2.2))*.022+(path?.07:0),
-  guard:defense==='parry'?Math.sin(Math.PI*clamp(phase*1.25))*.25:0,
-  dodge:defense==='dodge'?Math.sin(Math.PI*phase)*.22:0,
+  cape:Math.sin(time*(inspect?1.7:2.2))*.022+(path?.07:0)+.17*cut+.18*dodge,
   cast:spell?Math.sin(Math.PI*clamp(phase*1.20))*.27:0
  };
 }
@@ -159,11 +163,11 @@ export function paintMara(m,origin,yaw,options){
  const y0=pose.body;
  for(const side of [-1,1]){
   const {z,lift}=pose.step(side),x=side*.095;
-  const hip=[x,.410+y0,0], knee=[x*1.14,.229+lift*.48,z*.39+.026], ankle=[x*1.08,.079+lift,z-.02];
+  const hip=[x,.410+y0,0], knee=[x*1.14,.229+lift*.48,z*.39+.026+pose.buckle*.85], ankle=[x*1.08,.079+lift,z-.02];
   beam(hip,knee,.061,.047,c.dark);beam(knee,ankle,.046,.036,c.black);
   beam([x*1.07,.037+lift,z-.063],[x*1.07,.034+lift,z+.071],.046,.058,c.brown,7);
   beam([x*1.07,.034+lift,z+.070],[x*1.07,.027+lift,z+.108],.057,.042,c.black,7);
-  const kz=z*.39+.026;
+  const kz=z*.39+.026+pose.buckle*.85;
   panel([[x-.045,.260+lift*.48,kz+.032],[x+.043,.268+lift*.48,kz+.033],[x+.040,.193+lift*.7,kz+.046],[x,.173+lift*.73,kz+.049],[x-.040,.193+lift*.7,kz+.047]],c.iron,c.edge,options.storybook?8:2);
   strap([x,.196+lift*.68,kz+.053],[x,.091+lift,z+.042],.027,c.steel);
   for(let i=0;i<2;i++)beam([x-.043,(.10+i*.036)+lift,z+.042-i*.02],[x+.043,(.10+i*.036)+lift,z+.042-i*.02],.006,.006,c.brown,4);
@@ -383,6 +387,13 @@ export function paintMara(m,origin,yaw,options){
   const sx=side,face=sx===1?pose.impact-pose.anticipation+pose.cast:pose.guard;
   const elbow=[sx*(.213+(side===1?face*.29:-face*.25)),.526+face*.63+y0,.052+pose.swing*sx*.52+pose.guard*.46];
   const hand=[sx*(.239+(side===1?face*.72:-face*.49)),.401+face*1.22+y0,.112+pose.swing*sx+face*.36+pose.guard*.28];
+  if(side===1){
+   hand[0]-=.41*pose.cut+.68*pose.guard;
+   hand[1]+=.16*pose.cut+.97*pose.guard+1.6*pose.anticipation;
+   hand[2]+=.19*pose.cut+.53*pose.guard;
+   elbow[0]-=.20*pose.cut;
+   elbow[2]+=.13*pose.cut;
+  }
   beam([sx*.139,.659+y0,0],elbow,.064,.043,c.dark);
   beam(elbow,hand,.047,.034,c.brown);
   sphere(hand,[.035,.061,.041],c.black,options.storybook?9:8);
@@ -436,7 +447,8 @@ export function paintMara(m,origin,yaw,options){
    panel([[x+.046,y+H+.019,z+.024],[x+.098,y+H+.100,z+.024],[x+.068,y+H+.165,z+.029],[x+.029,y+H+.091,z+.033]],c.steel,c.edge,8);
    beam([x+.069,y+H+.041,z+.045],[x+.080,y+H+.119,z+.048],.003,.0014,c.edge,8,5);
   }else{
-   const a=P(...hand),tip=P(hand[0]+.10+face*.60,hand[1]-.284+face*.39,hand[2]+.269+face*.27),axis=unit(sub(tip,a));
+   const a=P(...hand),aim=P(hand[0]+.10+face*.60-.49*pose.cut-1.6*pose.guard,hand[1]-.284+face*.39+2.7*pose.anticipation+1.9*pose.guard+.24*pose.cut,hand[2]+.269+face*.27-.83*pose.anticipation),
+   axis=unit(sub(aim,a)),tip=add(a,scale(axis,.41));
    const side=unit(cross(axis,[0,.1,1])),faceVec=unit(cross(axis,side)), base=add(a,scale(axis,.041));
    const inside=add(a,scale(axis,-.079));
    m.beam(inside,base,.018,.014,c.brown,2,7);

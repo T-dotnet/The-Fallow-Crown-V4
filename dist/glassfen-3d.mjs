@@ -12,10 +12,10 @@ if(storybook)document.documentElement.dataset.look='storybook';
 const activeMedia=matchMedia('(prefers-reduced-motion: reduce)');
 const captions={move:'Move',jump:'Leap',strike:'Strike',lightning:'Lightning',frost:'Frost',ember:'Ember',lantern:'Lantern',beacon:'Light beacon',parry:'Parry',dodge:'Dodge',counter:'Counter'};
 const hints={
- move:'Select a mint marker to preview the route.',jump:'Leap from floodwater or the ridge to a dry landing.',
+ move:'Tap a jade tile to plan a move.',jump:'Leap from floodwater or the ridge to a dry landing.',
  strike:'Pick an adjacent enemy.',lightning:'Choose an enemy or floodwater. Connected water can shock Mara too.',
- frost:'Freeze a flooded tile and its flooded neighbours for two turns.',
- ember:'Choose dry reeds. Fire cannot catch in a storm.',lantern:'Light Mara’s lantern. It makes her easier to spot.',
+ frost:'Freeze connected tiles or quench fire for steam cover.',
+ ember:'Burn dry boards or reeds. Melt ice to create steam.',lantern:'Light Mara’s lantern. It makes her easier to spot.',
  beacon:'Light the amber beacon on the far bank.'
 };
 const iconPaths={
@@ -44,18 +44,23 @@ $('tech-toggle').addEventListener('click',()=>toggleTech(!techOpen));
 const timings={defeat:1550,move:480,jump:1040,strike:1220,lightning:1470,frost:1200,ember:1230,lantern:900,beacon:1220,parry:1190,dodge:1150,counter:1350,'enemy-move':415,charge:930,spit:960,poison:310,'enemy-burn':340,weather:475};
 const effects=Object.fromEntries(['land','water','storm'].map(k=>[k,new Audio('art/sound/'+k+'.mp3')]));
 for(const value of Object.values(effects)){value.volume=.26;value.preload='none';}
+function freshBattle(){
+ const state={...G.start('dusk','canopy'),grid:true};
+ state.foes.push({...G.enemies.mire,name:'Ridge sentry',hp:7,max:7,id:'extra',at:'slope2'});
+ return state;
+}
 const read=()=>{
  try{
   const {s}=JSON.parse(localStorage.getItem(saveKey));
-  if(G.expandedNodes[s.at]&&Number.isInteger(s.turn)&&s.turn>0&&Number.isFinite(s.hp)&&Array.isArray(s.foes)&&s.foes.every(f=>G.expandedNodes[f.at]&&Number.isFinite(f.hp))&&s.charge&&s.ice&&s.fire)return {...s,map:'canopy'};
+  if(G.gridNodes[s.at]&&Number.isInteger(s.turn)&&s.turn>0&&Number.isFinite(s.hp)&&Array.isArray(s.foes)&&s.foes.every(f=>G.gridNodes[f.at]&&Number.isFinite(f.hp))&&s.charge&&s.ice&&s.fire)return {...s,map:'canopy',grid:true};
  }catch{}
- return G.start('dusk','canopy');
+ return freshBattle();
 };
 function nextAction(state){
  if(state.result)return '';
  if(state.at==='beacon'&&!state.acted)return 'beacon';
  if(!state.moved&&(G.moves(state).size||G.jumpTargets(state).size))return G.moves(state).size?'move':'jump';
- if(Object.keys(G.expandedNodes).some(id=>G.available(state,'strike',id)))return 'strike';
+ if(Object.keys(G.gridNodes).some(id=>G.available(state,'strike',id)))return 'strike';
  return '';
 }
 const categories={move:['move','jump'],attack:['strike','beacon'],magic:['lightning','frost','ember','lantern'],defend:defenses};
@@ -63,7 +68,7 @@ const categoryOf=k=>Object.keys(categories).find(t=>categories[t].includes(k));
 let selected=null,order=null;
 let s=read(),mode=nextAction(s),tab=categoryOf(mode)||'move',notice=s.result==='win'?'The beacon is lit.':s.result?'Mara fell before reaching the beacon.':'',busy=false,zoom=false,fx=null,targets={},renderer,sequence=0,preview=null,inspect='',portrait=false,lastAction=null,unfreeze=null;
 const save=state=>{try{localStorage.setItem(saveKey,JSON.stringify({s:state}));}catch{}};
-const loc=id=>G.expandedNodes[id]?.label??'Unknown';
+const loc=id=>G.gridNodes[id]?.label??'Unknown';
 function announce(text){if($('status').textContent!==text)$('status').textContent=text;}
 function setText(id,text){if($(id).textContent!==text)$(id).textContent=text;}
 function pin(text,kind){
@@ -74,7 +79,7 @@ function pin(text,kind){
 }
 const pins={mara:pin('Mara','player'),mire:pin('','health'),thorn:pin('','health'),extra:pin('','health'),beacon:pin('Amber beacon','goal')};
 for(const [id,kind] of [['hollow','shelter'],['alcove','shelter'],['cairn','high'],['crown','high']]){
- pins[id]=pin(G.expandedNodes[id].label,'terrain-pin '+kind);
+ pins[id]=pin(G.gridNodes[id].label,'terrain-pin '+kind);
 }
 function fallback(){
  $('field').classList.add('no3d');$('fallback').hidden=false;
@@ -121,7 +126,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(unfreeze)unfreez
 function allTargets(key) {
  if(busy||s.result)return {};
  if(key==='move'||key==='jump')return Object.fromEntries(key==='move'?G.moves(s):G.jumpTargets(s));
- return Object.fromEntries(Object.keys(G.expandedNodes).filter(at=>G.available(s,key,at)).map(at=>[at,[at]]));
+ return Object.fromEntries(Object.keys(G.gridNodes).filter(at=>G.available(s,key,at)).map(at=>[at,[at]]));
 }
 function button(label,attr,onClick){
  const b=document.createElement('button');b.type='button';b.textContent=label;
@@ -143,12 +148,13 @@ function updateOrder(){
 }
 function selectOrder(id,keyboard=false){
  if(!Object.hasOwn(targets,id)||busy||s.result)return;
- selected=id;preview=null;updateOrder();
+ selected=id;preview=null;toggleTech(false);updateOrder();
  if(order){
   if($('orders-body').hidden)$('orders-toggle').click();
   $('target-list').open=false;
   setText('order-announcement',[order.title,order.note,order.warning].filter(Boolean).join('. '));
   if(keyboard)$('order-confirm').focus();
+  $('order-confirm').scrollIntoView({block:'nearest'});
  }
 }
 function cancelOrder(focus=false){
@@ -170,8 +176,16 @@ function update(){
    owner==='Enemy turn'?'Resolving enemy actions':busy?'Action in progress':s.moved&&s.acted?'Ready to end turn':s.moved?'Choose an action':s.acted?'Mara can still move':'Move or choose an action');
  const noTarget=s.result?'':s.moved&&s.acted?'Mara is ready to end the turn.':s.acted?'Mara can still move.':'Select an action or end the turn.';
  announce(notice||hints[mode]||noTarget);
+ const here=G.mapFor(s)[s.at];
+ const surface=s.fire[s.at]?'Fire':s.ice[s.at]?'Ice':s.steam?.[s.at]?'Steam':G.wet(s,s.at)?'Flood':here.label;
+ setText('terrain',surface);
+ const forecast=structuredClone(s);
+ if(!busy&&!s.result)G.end(forecast,{react});
+ const risk=s.hp-forecast.hp;
+ $('danger').hidden=!risk;
+ setText('danger',risk?'End turn here · −'+risk+' HP'+(!forecast.hp?' · Lethal':''):'');
  const list=$('resources');list.replaceChildren();
- for(const [text,ready] of [...(G.hiddenInCover(s)?[['In cover',true]]:G.coverAt(s)?[['Lantern exposed',false]]:[]),...(G.elevationAt(s)?[[G.elevationAt(s),true]]:[]),...(s.guard?[[captions[s.guard]+' ready',true]]:[]),...(s.poison?[['Venom · '+s.poison+' rounds',false]]:[])]){
+ for(const [text,ready] of [...(G.hiddenInCover(s)?[['In cover',true]]:G.coverAt(s)?[['Lantern exposed',false]]:[]),...(G.elevationAt(s)?[[G.elevationAt(s),true]]:[]),...(s.guard?[[captions[s.guard]+' ready',true]]:[]),...(s.poison?[['Venom · '+s.poison+(s.poison===1?' round':' rounds'),false]]:[])]){
   const tag=document.createElement('span');tag.textContent=text;if(ready)tag.className='ok';list.append(tag);
  }
  targets=allTargets(mode);
@@ -238,7 +252,8 @@ function audio(key){if(!$('sound').checked||!effects[key])return;const a=effects
 function clearAction(){$('field').classList.remove('is-cinematic');$('action-caption').hidden=true;}
 function visual(event,actor,duration=timings[event.kind]||310){
  const ms=activeMedia.matches?Math.min(duration,110):duration;
- fx={...event,actor,t0:performance.now(),duration:ms};
+ const fallen=s.hp<=0&&event.damage?'mara':event.kind==='enemy-burn'&&s.foes.some(u=>u.id===actor&&!u.hp)?actor:null;
+ fx={...event,fallen,actor,t0:performance.now(),duration:ms};
  const shot=($('cinema').checked||event.gallery)&&!activeMedia.matches&&fx.at!==undefined&&!['move','enemy-move','weather'].includes(event.kind);
  $('field').classList.toggle('is-cinematic',shot);
  const spellName={strike:'Sword strike',lightning:'Lightning',ember:'Ember',frost:'Frost',jump:'Leap',lantern:'Light lantern',beacon:'Light the beacon',parry:'Parry',counter:'Counterattack',dodge:'Dodge',defeat:'Defeat',charge:'Charge',spit:'Venom spit',poison:'Venom','enemy-burn':'Burning'};
@@ -287,6 +302,7 @@ async function end(){
   const foe=s.foes.find(f=>f.id===e.id);
   notice=e.defended?(e.kind==='parry'?'Mara parries the '+e.foe+' attack.':e.kind==='dodge'?'Mara dodges the '+e.foe+' attack.':'Mara counters for '+e.retaliation+' and takes '+e.damage+' damage.') :
    e.kind==='enemy-move'?(foe?.name??'Enemy')+' moves to '+loc(e.path.at(-1))+'.':
+   e.kind==='burn'?'Fire costs Mara '+e.damage+' HP.':
    e.kind==='poison'?'Venom costs Mara '+e.damage+' HP.':
    e.kind==='enemy-burn'?(foe?.name??'Enemy')+' takes '+e.damage+' fire damage.':
    (foe?.name??'Enemy')+(e.kind==='spit'?' spits Venom':' charges')+' for '+e.damage+' damage.';
@@ -300,26 +316,29 @@ async function end(){
  fx=null;busy=false;clearAction();mode=nextAction(s);tab=categoryOf(mode)||'move';$('owner').dataset.enemy='false';update();
 }
 function restart(){
- sequence++;unfreeze?.();toggleTech(false);$('extras').open=false;busy=false;s=G.start('dusk','canopy');mode='move';tab='move';notice='';fx=null;lastAction=null;focusOn('');clearAction();$('owner').dataset.enemy='false';save(s);update();
+ sequence++;unfreeze?.();toggleTech(false);$('extras').open=false;busy=false;s=freshBattle();mode='move';tab='move';notice='';fx=null;lastAction=null;focusOn('');clearAction();$('owner').dataset.enemy='false';save(s);update();
 }
 const gallery=[
- ['strike','Strike'],['lightning','Lightning'],['parry','Parry'],['dodge','Dodge'],['counter','Counterattack'],['defeat','Defeat']
+ ['strike','Strike'],['lightning','Lightning'],['frost','Frost'],['ember','Ember'],['parry','Parry'],['dodge','Dodge'],['counter','Counterattack'],['defeat','Defeat']
 ];
 for(const [kind,label] of gallery)$('gallery-actions').append(button(label,{'data-demo':kind},()=>previewAction(kind,label)));
 async function previewAction(kind,label){
  if(busy)return;
  if(inspect)focusOn('');
  const ticket=++sequence,original=s,text=notice;
- const rehearsal=G.start('dusk','canopy');rehearsal.at='start';rehearsal.foes[0].at='plank1';rehearsal.foes[1].at='west';
- const target=['strike','lightning','defeat'].includes(kind)?'plank1':kind==='counter'?'stairs':'start';
+ const rehearsal={...G.start('dusk','canopy'),grid:true};rehearsal.at='start';rehearsal.foes[0].at='plank1';rehearsal.foes[1].at='west';
+ const target=['strike','lightning','frost','ember','defeat'].includes(kind)?'plank1':kind==='counter'?'stairs':'start';
  const from=['parry','dodge'].includes(kind)?'plank1':'start';
  const actor='mara';
  if(kind==='defeat'){rehearsal.foes[0].hp=0;}
  if(kind==='counter'){rehearsal.foes[1].at='stairs';rehearsal.foes[1].hp=11;}
  if(kind==='lightning'){rehearsal.turn=4;rehearsal.foes[0].at='plank2';}
+ if(kind==='frost'){rehearsal.turn=4;rehearsal.ice={plank1:6,plank2:6};}
+ if(kind==='ember')rehearsal.fire.plank1=3;
  if(kind==='dodge')rehearsal.at='camp';
- s=rehearsal;busy=true;notice=label+' · animation preview';update();
- const e={kind,from,at:target,to:kind==='dodge'?'camp':target,gallery:true,
+ if(kind==='parry'||kind==='dodge'){rehearsal.foes[0].at='reeds';rehearsal.foes[1].at='plank1';}
+ $('extras').open=false;s=rehearsal;busy=true;notice=label+' · animation preview';update();
+ const e={kind,from,at:target,to:kind==='dodge'?'camp':target,gallery:true,defended:defenses.includes(kind),attacker:defenses.includes(kind)?"thorn":null,origin:"start",
    tiles:kind==='lightning'?['plank1','plank2','plank3','plank4']:[],
    path:kind==='dodge'?['start','camp']:undefined,
    hits:kind==='strike'||kind==='lightning'?['mire']:kind==='counter'?['thorn']:[],

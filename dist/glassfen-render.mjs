@@ -1,3 +1,4 @@
+import {radiance,particles,drawGrid} from './glassfen-effects.mjs';
 import {paintMireling} from './glassfen-mireling.mjs';
 import {floatOrders} from './glassfen-hud.mjs';
 import {paintMara} from './glassfen-mara.mjs';
@@ -22,7 +23,7 @@ const fragment=`
 precision mediump float;
 varying vec3 V,N,C;
 varying float M,A,D;
-uniform vec3 sun,ambient;
+uniform vec3 sun,ambient,beaconLight,spellPoint,spellRGB; uniform highp vec3 forward;
 uniform float time,night,storm,fog;
 uniform sampler2D earthPaint,stonePaint,woodPaint,clothPaint,waterPaint,steelPaint,foliagePaint,facePaint;
 uniform float painted,finished,craft,castAtlas;
@@ -93,6 +94,19 @@ void main(){
   outc=mix(outc,outc*vec3(.62,.79,1.13),night*.79);
   outc+=vec3(.11,.065,.028)*sunlit*(1.-night);
  }
+ // Cool reflected skylight on silhouettes, amber light around the beacon.
+ if(craft>.5){
+   float edge=1.-clamp(abs(dot(normal,forward)),0.,1.);
+   outc+=vec3(.11,.15,.18)*edge*edge*edge*(.5+.5*night);
+   vec3 lamp=beaconLight-V;
+   float glow=max(0.,dot(normal,normalize(lamp)))/(1.+3.*dot(lamp,lamp));
+   outc+=vec3(.68,.32,.08)*glow*(.62+night);
+   float cloud=sin(V.x*.92+time*.12+sin(V.z*1.6))*.5+.5;
+   outc*=1.-.12*cloud*(1.-night)*top;
+ }
+ vec3 delta=spellPoint-V;
+ float strength=(.36+.84*max(0.,dot(normal,normalize(delta))))/(1.+1.8*dot(delta,delta));
+ outc=outc*(1.-.18*length(spellRGB))+spellRGB*strength;
  outc=mix(outc,ambient,clamp((D-13.)*.018*fog,0.,.31));
  gl_FragColor=vec4(max(outc,0.),A);
 }`;
@@ -200,7 +214,7 @@ export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtla
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.generateMipmap(gl.TEXTURE_2D);gl.uniform1i(gl.getUniformLocation(program,name+'Paint'),i);
  }
- uni=Object.fromEntries(['eye','right','up','forward','screen','sun','ambient','time','night','storm','fog'].map(k=>[k,gl.getUniformLocation(program,k)]));
+ uni=Object.fromEntries(['spellPoint','spellRGB','beaconLight','eye','right','up','forward','screen','sun','ambient','time','night','storm','fog'].map(k=>[k,gl.getUniformLocation(program,k)]));
  attrs=Object.fromEntries(['p','n','c','mat','a'].map(k=>[k,gl.getAttribLocation(program,k)]));
  land=gl.createBuffer();water=gl.createBuffer();dynamic=gl.createBuffer();
  gl.bindBuffer(gl.ARRAY_BUFFER,land);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(staticV),gl.STATIC_DRAW);
@@ -245,13 +259,25 @@ export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtla
   night+=(nightGoal-night)*.055;fog+=((weather==='Fog'?1:weather==='Storm'?.54:.17)-fog)*.045;
   if(weather!==lastSky){staticV=createWorld(weather,storybook);waterV=[];if(gl)put(land,staticV);waterCount=0;lastSky=weather;}
   if(gl){
-   for(const [k,v] of Object.entries({eye,right,up,forward,sun:unit(storybook?[-3,5,4]:[-3,4,2]),ambient:color(weather==='Storm'?'576a79':storybook?'91b3c9':'626071')}))gl.uniform3fv(uni[k],v);
+   const light=radiance(fx,progress,reduce);
+   for(const [k,v] of Object.entries({spellPoint:light.origin,spellRGB:light.rgb,beaconLight:add(location("beacon"),[0,.62,0]),eye,right,up,forward,sun:unit(storybook?[-3,5,4]:[-3,4,2]),ambient:color(weather==='Storm'?'576a79':storybook?'91b3c9':'626071')}))gl.uniform3fv(uni[k],v);
    gl.uniform2f(uni.screen,sx,sy);gl.uniform1f(uni.time,reduce?0:nowSec);
    gl.uniform1f(uni.night,night);gl.uniform1f(uni.storm,weather==='Storm'?1:0);gl.uniform1f(uni.fog,fog);
    gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    draw(land,staticV.length);draw(water,waterCount);
   }
   let mesh=new Mesh();projected=new Map();
+  const grid=s.grid&&!inspect&&!fx&&(mode==='move'||mode==='jump');
+  if(grid){
+   drawGrid(mesh,s,targets,preview,(id,center,corners)=>{
+    const xy=screenPoint(center);xy.poly=corners.map(screenPoint);projected.set(id,xy);
+   });
+   if(gl){
+    gl.disable(gl.DEPTH_TEST);put(dynamic,mesh.data);draw(dynamic,mesh.data.length);
+    gl.enable(gl.DEPTH_TEST);mesh=new Mesh();
+   }
+  }
+  particles(mesh,fx,progress,s,reduce);
   if(!inspect&&preview&&targets[preview]){
    const path=targets[preview];
    const drawPath=(mode==='move'||mode==='jump')&&path.length>1;
@@ -273,7 +299,7 @@ export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtla
     mesh.disk([x,height+.095,z],.320,affected,4,.86,.349);
    }
   }
-  for(const [id,p] of Object.entries(inspect?{}:targets)){
+  for(const [id,p] of Object.entries(inspect||grid?{}:targets)){
    const v=location(id);const settled=(s.ice[id]||weather==='Storm'&&id.startsWith('plank'))?Math.max(.56,v[1]):v[1];
    const ground=[v[0],settled+.073,v[2]];
    const accent=mode==='move'||mode==='jump'?fav[0]:fav[1];
@@ -305,8 +331,16 @@ export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtla
   [...s.foes,{id:'mara',hp:s.hp,max:35,at:s.at}];
   for(const u of units){
    const caster=fx?.actor===u.id,move=fx?.path&&caster&&progress<1,
-    hit=(fx?.hits?.includes(u.id)||fx?.to===u.at&&u.id==='mara')&&progress<1;
-   let p=move?movePoint(fx.path,progress):location(u.at);
+    hit=(fx?.hits?.includes(u.id)||fx?.to===u.at&&u.id==='mara'&&!fx.defended&&fx.actor!=='mara')&&progress<1;
+   const dodge=move&&fx.kind==='dodge',step=dodge?clamp((progress-.17)/.46):progress;
+   let p=move?movePoint(fx.path,dodge?step*step*(3-2*step):step):location(u.at);
+   if(dodge&&!reduce)p=add(p,[0,.14*Math.sin(Math.PI*step),0]);
+   const rush=(caster&&fx.kind==='charge')||(fx?.attacker===u.id&&u.sprite==='thornback');
+   const victim=rush?location(fx.defended?fx.origin:fx.to):null;
+   if(rush&&!reduce)p=lerp(p,victim,.65*Math.exp(-((progress-.37)**2)/.027));
+   if(caster&&['strike','counter'].includes(fx.kind)&&!reduce)
+    p=lerp(p,location(fx.at),.42*Math.exp(-((progress-.42)**2)/.033));
+   const phase=u.hp>0?progress:!reduce&&(fx?.defeated?.includes(u.id)||fx?.fallen===u.id)?progress:1;
    if(u.id==='mara'){
     mesh.disk(add(p,[0,.018,0]),.145,fav[0],4,.92,.19);
     if(!fx&&!isTaking&&!portrait){
@@ -321,6 +355,11 @@ export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtla
      }
     }
    }
+   // The cast shadow tracks the feet, including the ground path of a leap.
+   if(storybook&&u.hp>0)for(let k=1;k<=6;k++){
+    const offset=k*(u.sprite==='thornback'?.049:.067);
+    mesh.disk(add(p,[offset,.011+k*.001,-offset*1.23]),.17-k*.009,color('172336'),4,.096*(1-night*.62));
+   }
    for(let k=0;k<3;k++)mesh.disk(add(p,[.035*k,.014+.003*k,.027*k]),(u.sprite==='thornback'?.37:.25)-k*.037,color('171a19'),4,.16+k*.036);
    if(move&&fx.kind==='jump'&&!reduce)p=add(p,[0,Math.sin(progress*Math.PI)*.82,0]);
    const path=fx?.path;if(move&&path.length>1){
@@ -330,22 +369,22 @@ export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtla
    const impact=actionKind==='strike'||actionKind==='counter';
    if(u.id==='mara'){
     const a=fx?.from?location(fx.from):location(u.at),b=(fx?.to??fx?.at)?location(fx.to??fx.at):location(u.at);
-    const f=angle??((caster&&fx?.from&&fx.from!==(fx.to??fx.at))?Math.atan2(b[0]-a[0],b[2]-a[2]):inspect==='mara'?.58:.42);
-    paintMara(mesh,p,f,{storybook,time:reduce?0:nowSec,phase:progress,path:move&&!reduce,strike:caster&&impact&&progress<1&&!reduce,hit:hit&&!reduce,dead:u.hp<=0,inspect:inspect==='mara',paintedFace:!!faceAlbedo?.naturalWidth&&distance<.42,spell:caster&&['lightning','frost','ember','lantern','beacon'].includes(actionKind)&&progress<1&&!reduce,defense:caster&&['parry','dodge','counter'].includes(actionKind)&&progress<1?actionKind:null});
+    const f=actionKind==='parry'?Math.atan2(a[0]-b[0],a[2]-b[2]):angle??((caster&&fx?.from&&fx.from!==(fx.to??fx.at))?Math.atan2(b[0]-a[0],b[2]-a[2]):inspect==='mara'?.58:.42);
+    paintMara(mesh,p,f,{storybook,time:reduce||u.hp<=0?0:nowSec,phase,path:move&&!reduce,strike:caster&&impact&&progress<1&&!reduce,hit:hit&&!reduce,dead:u.hp<=0,inspect:inspect==='mara',paintedFace:!!faceAlbedo?.naturalWidth&&distance<.42,spell:caster&&['lightning','frost','ember','lantern','beacon'].includes(actionKind)&&progress<1&&!reduce,defense:!reduce&&caster&&['parry','dodge','counter'].includes(actionKind)&&progress<1?actionKind:null});
    }else{
     if(fenWarden&&u.sprite==='mireling'){
      const attack=actionKind==='spit'&&caster&&progress<1&&!reduce;
      const target=attack&&(fx.to??fx.at)?location(fx.to??fx.at):null;
      const direction=angle??(target?Math.atan2(target[0]-p[0],target[2]-p[2]):inspect===u.id?.58:-1.6);
-     paintMara(mesh,p,direction,{variant:'fen',storybook:true,time:reduce?0:nowSec,phase:progress,path:move&&!reduce,
+     paintMara(mesh,p,direction,{variant:'fen',storybook:true,time:reduce||u.hp<=0?0:nowSec,phase,path:move&&!reduce,
       hit:hit&&!reduce,spell:attack,dead:u.hp<=0,inspect:inspect===u.id,paintedFace:!!mirePaint?.naturalWidth&&distance<.42});
     }else if(mireStudy&&u.sprite==='mireling'){
      const attack=actionKind==='spit'&&caster&&progress<1&&!reduce;
      const target=attack&&fx.to?location(fx.to):null;
      const direction=angle??(target?Math.atan2(target[0]-p[0],target[2]-p[2]):inspect===u.id?.57:-1.6);
-     paintMireling(mesh,p,direction,{time:reduce?0:nowSec,phase:progress,path:move&&!reduce,hit:hit&&!reduce,
+     paintMireling(mesh,p,direction,{time:reduce||u.hp<=0?0:nowSec,phase,path:move&&!reduce,hit:hit&&!reduce,
       spit:attack,dead:u.hp<=0,inspect:inspect===u.id,painted:Boolean(mirePaint?.naturalWidth)});
-    }else figurine(mesh,u,p,reduce?0:nowSec,{phase:progress,path:move?fx.path:null,angle,hit:hit&&!reduce,defeated:fx?.defeated?.includes(u.id),swing:caster&&impact&&progress<1&&!reduce});
+    }else figurine(mesh,u,p,reduce?0:nowSec,{phase,path:move?fx.path:null,angle:rush?Math.atan2(victim[0]-p[0],victim[2]-p[2]):angle,hit:hit&&!reduce,defeated:phase<1&&u.hp<=0,swing:caster&&impact&&progress<1&&!reduce});
    }
    pin(u.id,u.hp<=0||inspect?null:screenPoint(add(p,[0,u.sprite==='thornback'?.84:u.id==='mara'?1.04:.75,0])),u.hp,u.max);
   }
@@ -410,6 +449,10 @@ export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtla
   const fill=node.firstElementChild;if(fill&&max)fill.style.width=clamp(hp/max)*100+'%';
  }
  return {kind:gl?'webgl':'canvas-3d',render,turn:delta=>{goalYaw+=delta;},pick(x,y){
-  let best=null,near=40;for(const [id,p] of projected){const d=Math.hypot((p[0]-x)*.86,p[1]-y);if(d<near){best=id;near=d;}}return best;
+  let best=null,near=w<650?23:34;for(const [id,p] of projected){if(p.poly){
+    const edges=p.poly.map(([a,b],i)=>{const [c,d]=p.poly[(i+1)%4];return (x-a)*(d-b)-(y-b)*(c-a)});
+    if(edges.every(v=>v>=0)||edges.every(v=>v<=0))return id;
+   }
+   const d=Math.hypot((p[0]-x)*.86,p[1]-y);if(d<near){best=id;near=d;}}return best;
  }};
 }

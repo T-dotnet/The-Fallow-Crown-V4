@@ -1,3 +1,4 @@
+import {additions} from './glassfen-grid.mjs';
 import {expandedNodes as nodes} from './glassfen-engine.mjs';
 export const mark = {
  camp:[-5.3,3.8],start:[-4.45,2.1],plank1:[-2.95,1.67],plank2:[-1.10,1.68],
@@ -5,7 +6,7 @@ export const mark = {
  stairs:[-5.12,.08],west:[-4.68,-1.82],crest:[-2.8,-3.02],lookout:[-.55,-3.08],ledge:[1.65,-2.97],steps:[3.48,-1.28],
  hollow:[-4.92,-3.22],cairn:[-2.67,-4.05],crown:[.18,-4.10],alcove:[3.60,-2.62]
 };
-const isBoard=id=>nodes[id].kind==='plank';
+const isBoard=id=>nodes[id]?.kind==='plank';
 export const boardY=.44;
 export const clamp=(n,lo=0,hi=1)=>Math.max(lo,Math.min(hi,n));
 export const mix=(a,b,t)=>a+(b-a)*t;
@@ -30,7 +31,7 @@ export function height(x,z){
  return -.24+land+mound*.53+topography;
 }
 export function location(id) {
- const [x,z]=mark[id];return [x,isBoard(id)?boardY:height(x,z)+.065,z];
+ const [x,z]=mark[id]??additions[id].xz;return [x,isBoard(id)?boardY:height(x,z)+.065,z];
 }
 export const point=(x,z)=>[x,height(x,z),z];
 const hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453; return s-Math.floor(s);};

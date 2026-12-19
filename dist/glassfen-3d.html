@@ -17,12 +17,12 @@
  <p class="fallback" id="fallback" hidden>3D isn’t available in this browser. You can still play using the location buttons.</p>
  </div>
  <aside class="battle-dock" aria-label="Battle commands">
- <button type="button" class="orders-toggle" id="orders-toggle" aria-expanded="true" aria-controls="orders-body"><span>Orders</span><span id="orders-toggle-symbol" aria-hidden="true">−</span></button>
+ <button type="button" class="orders-toggle" id="orders-toggle" aria-expanded="true" aria-controls="orders-body"><span id="terrain">Orders</span><span id="orders-toggle-symbol" aria-hidden="true">−</span></button>
  <div id="orders-body">
  <div class="turn-banner" id="turn-banner"><span class="turn-glyph" aria-hidden="true">◆</span><strong id="owner" role="status"></strong><span id="turn-guide"></span></div>
  <div class="selected-unit"><div class="hero"><div class="unit-mark" aria-hidden="true"><svg viewBox="0 0 42 46"><path d="M21 2 39 12v22L21 44 3 34V12Z M21 9 23 19l9-3-5 12H15l-5-12 9 3Z M16 33h10"/></svg></div><div class="unit-stats"><span class="overline">Warden</span><h3>Mara Venn</h3><span id="health"></span><meter id="meter" aria-label="Mara's health" min="0" max="35"></meter></div></div>
  <div class="resources" id="resources" aria-label="Turn resources"></div></div>
- <div class="command-center">
+ <div id="danger" hidden></div><div class="command-center">
   <div class="action-rail" role="group" aria-label="Orders this turn">
    <div id="quick-orders" class="quick-orders" role="group" aria-label="Available actions"></div>
    <button id="tech-toggle" class="rail-icon" type="button" aria-expanded="false" aria-controls="technique-groups"><span data-glyph="techniques" aria-hidden="true"></span><span>Techniques</span></button>

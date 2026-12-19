@@ -20,7 +20,7 @@ export function lensPlan({s,fx,inspect,portrait=false,progress,zoom,cinema,reduc
   }
  }
  const action=cinema&&fx&&combat.has(fx.kind)&&!reduce&&progress<1;
- if(!action)return {target:wide,zoom:normalScale,pitch:11.2,yaw:0,impact:0,push:0,view:'board'};
+ if(!action)return {target:wide,zoom:normalScale,pitch:12.4,yaw:-.17,impact:0,push:0,view:'board'};
  const from=location(fx.from??(fx.actor==='mara'?s.at:fx.at)??s.at);
  const to=location(fx.to??fx.at??fx.path?.at(-1)??s.at);
  const distant=Math.hypot(to[0]-from[0],to[2]-from[2]);
@@ -32,11 +32,11 @@ export function lensPlan({s,fx,inspect,portrait=false,progress,zoom,cinema,reduc
  // First establish the exchange, then cut tighter around the point of impact.
  const hitHold=easing((progress-.24)/.16)*(1-easing((progress-.66)/.18));
  const establish=distant>2.6?.58:distant>1.3?.40:.32;
- const close=aspect<.9?.20:isSpell?.21:.235;
+ const close=aspect<.9?.20:isSpell?.182:.207;
  const frameStart=lerp(from,to,distant>3?.70:.58);
  const frameHit=lerp(from,to,isSpell||fx.kind==='defeat'?.96:isMelee?.72:.69);
  const frame=add(lerp(frameStart,frameHit,hitHold),[0,fx.kind==='jump'?.50:.44,0]);
  const lensScale=establish+(close-establish)*hitHold;
- return {target:lerp(wide,frame,push),zoom:normalScale+(lensScale-normalScale)*push-impact*.022,pitch:11.2-5.8*push,
-  yaw:.36*push,impact,push,view:'action'};
+ return {target:lerp(wide,frame,push),zoom:normalScale+(lensScale-normalScale)*push-impact*.022,pitch:12.4-7.6*push,
+  yaw:-.17+(.42+.23*hitHold)*push,impact,push,view:'action'};
 }
