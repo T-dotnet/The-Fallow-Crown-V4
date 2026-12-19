@@ -1,0 +1,115 @@
+/* The command rail. Enamel on the selected seal, pale metal on a spent
+   one. The entire column, including its cost, responds to touch. */
+#dock .stack.gilded{--edge:6px;--coin:38px;--enamel:#24455e;--leaf-light:#ffe19a;
+ --jade-lit:#aaf7e0;gap:6px;padding-block:var(--edge)}
+#dock .stack.gilded .tray{align-items:stretch;justify-content:center;gap:0;min-width:0}
+#dock .stack.gilded .act{flex:1 1 0;min-width:0;align-items:center;justify-content:center;isolation:isolate;
+ padding:6px 0;gap:3px;font-weight:665;line-height:1;filter:none;color:#fff1cf}
+#dock .act>span{max-width:100%;overflow-wrap:anywhere}
+#dock .act>svg,#dock .stack.gilded .end>svg,#dock .solar{position:absolute;pointer-events:none}
+#dock .act .hinge{left:-4px;top:6%;width:8px;height:88%;opacity:.65}
+#dock .act .illuminated{top:-1px;left:0;z-index:-1;width:100%;height:calc(100% + 2px)}
+#dock .stack.gilded .act .gem{width:var(--coin);height:var(--coin);display:grid;place-items:center;
+ transform:none;box-shadow:none;background:none;border:0;position:relative;color:var(--leaf-light);font-style:normal}
+#dock .stack.gilded .act .gem svg{position:absolute;transform:none;pointer-events:none}
+#dock .stack.gilded .gem .cast-rim{width:100%;height:100%;color:var(--enamel);filter:drop-shadow(0 2px 1px #070812)}
+#dock .stack.gilded .gem .sigil{width:67%;height:67%;color:inherit;filter:drop-shadow(0 1px 1px #180d0f)}
+#dock .stack.gilded .gem .sigil-arts,#dock .stack.gilded .gem .sigil-bag{width:70%;height:70%}
+#dock .act[data-do=move]{--enamel:#185e5c}
+#dock .act[data-do=strike]{--enamel:#92221d}
+#dock .act[data-do=arts]{--enamel:#45316c}
+#dock .act[data-do=bag]{--enamel:#34545f}
+#dock .act[data-do=guard]{--enamel:#1f4470;--sigil-ink:#142936;--sigil-jade:#9cf8ea}
+#dock .stack.gilded .act.on{--enamel:#119485;color:#fff8d9}
+#dock .stack.gilded .act.on .gem{color:#fff1ad;filter:drop-shadow(0 0 5px #84fbe954)}
+#dock .stack.gilded .act small{color:var(--leaf-light);line-height:1.04;letter-spacing:.01em}
+#dock .stack.gilded .act.on small{color:var(--jade-lit)}
+#dock .stack.gilded .act[aria-disabled=true]{opacity:1;color:#b5b6bc}
+#dock .stack.gilded .act[aria-disabled=true] .gem{filter:grayscale(.88) brightness(.82)}
+#dock .stack.gilded .act[aria-disabled=true] small{color:#afaeb7}
+#dock .stack.gilded .act[aria-disabled=true] .illuminated{opacity:.4;filter:grayscale(.75)}
+#dock .act kbd{top:calc(var(--coin)*.5 - 2px);right:9%;border-radius:0;background:#091724cc;
+ font-weight:620;border-color:#e4bd755e;color:#f9d98e}
+#dock .stack.gilded .end{flex:none;clip-path:none;background:none;position:relative;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;gap:1px;padding:0;font-weight:675;height:62px;isolation:isolate}
+#dock .stack.gilded .end:before{display:none}
+#dock .stack.gilded .end .turn-frame{inset:0;width:100%;height:100%;z-index:-1;filter:drop-shadow(0 2px 1px #130e11)}
+#dock .stack.gilded .end .turn-banner{position:relative;width:69%;height:24px;margin-top:-4px}
+#dock .stack.gilded .end span{line-height:1.08;text-wrap:balance}
+#dock .cap{position:relative;border:0}
+#dock .locket{position:relative;width:58px;aspect-ratio:1;flex:none;display:block;isolation:isolate;pointer-events:none}
+#dock .solar{left:-23%;top:-23%;width:146%;height:auto;z-index:-1}
+#dock .locket picture{display:block;position:relative;width:100%;height:100%}
+#dock .locket .portrait{width:100%;height:100%;object-fit:cover;border:1px solid #ffe3aa;outline:none;
+ border-radius:50%;box-shadow:0 0 0 2px #6e331c}
+#dock .cap .meter{position:relative}
+#dock .cap .meter .life{transform:none;clip-path:polygon(3px 0,100% 0,calc(100% - 3px) 100%,0 100%);
+ border:0;background:var(--leaf);padding:1px;height:8px}
+#dock .cap .meter .life:before{width:100%;background:linear-gradient(90deg,transparent var(--hp),#411f25 var(--hp)),
+ linear-gradient(#c6f8d1,#43c8a8 40%,#127467)}
+#dock .stack.gilded :is(.act,.cap,.end):focus-visible{outline:2px solid #fff3b6;outline-offset:-1px;
+ box-shadow:0 0 0 2px #162124,0 0 12px #ffda676b}
+@media(hover:hover){
+ #dock .stack.gilded .act:not([aria-disabled=true]):hover{color:white;background:radial-gradient(closest-side,#ba9b4833,transparent)}
+ #dock .stack.gilded .act:not([aria-disabled=true]):hover .gem{filter:brightness(1.24) drop-shadow(0 0 3px #e39b38)}
+}
+@media(min-width:901px) and (min-height:531px){
+ #dock .stack.gilded{--edge:7px;--coin:clamp(52px,4.57vw,76px);--art:clamp(109px,11.4vw,180px);
+  padding-inline:0 clamp(12px,1.8vw,35px);gap:clamp(9px,1.2vw,22px)}
+ #dock .stack.gilded .cap{align-self:stretch;padding-left:calc(var(--art) + .8vw);padding-right:0;gap:0}
+ #dock .cap .locket{position:absolute;left:calc(var(--art)*.17);width:calc(var(--art)*.67)}
+ #dock .cap:not([data-hero=mara]) .locket{width:calc(var(--coin) + 12px);left:calc(var(--art)/2);transform:translateX(-50%)}
+ #dock .cap[data-hero=mara] .locket{left:0;bottom:calc(-1 * var(--edge));width:var(--art);aspect-ratio:4/5}
+ #dock .cap[data-hero=mara] .solar{top:-6%;left:0;width:100%}
+ #dock .cap[data-hero=mara] .portrait{box-shadow:none;border-radius:0;border:none;object-fit:contain}
+ #dock .cap .meter{width:clamp(98px,11.2vw,173px)}
+ #dock .cap .meter strong small{font-size:max(12px,.58em);color:#ffe0ab}
+ #dock .stack.gilded .act{font-size:clamp(16px,1.44vw,24px);padding-block:7px;gap:3px}
+ #dock .stack.gilded .act .hinge{width:13px;left:-6.5px}
+ #dock .stack.gilded .act small{font-size:clamp(13px,1.07vw,18px)}
+ #dock .stack.gilded .act .illuminated{top:-2px;width:95%;left:2.5%;height:calc(100% + 4px)}
+ #dock .stack.gilded .end{width:clamp(116px,11.7vw,192px);height:clamp(75px,7vw,124px);font-size:clamp(14px,1.35vw,22px)}
+ #dock .stack.gilded .end .turn-banner{width:55%;height:30%;margin-top:-6px}
+ #dock .stack.gilded .end span{white-space:nowrap}
+}
+@media(max-width:900px),(max-height:530px){
+ #dock .stack.gilded{width:100%;gap:5px;padding-inline:8px}
+ #dock .stack.gilded .act{font-size:clamp(13px,1.78vw,16px)}
+ #dock .stack.gilded .end{width:clamp(82px,12vw,106px);font-size:13px}
+ #dock .stack.gilded .end .turn-frame .fronds{display:none}
+ #dock .stack.gilded .cap{padding-right:4px;gap:11px}
+ #dock .cap .locket{width:47px;margin-left:5px}
+}
+@media(max-width:764px),(max-height:510px){
+ #dock .stack.gilded{--coin:33px;--edge:4px}
+ #dock .stack.gilded .act{padding-block:5px;gap:2px;font-size:13px}
+ #dock .stack.gilded .act .hinge{width:6px;left:-3px}
+ #dock .stack.gilded .end{font-size:12px}
+ #dock .stack.gilded .end .turn-banner{height:20px}
+}
+@media(max-width:665px){
+ #dock .cap .locket{display:none}
+}
+@media(max-width:535px){
+ #dock .stack.gilded{--coin:32px;padding-inline:5px;gap:4px}
+ #dock .stack.gilded .act .hinge{width:4px;left:-2px;opacity:.55}
+ #dock .stack.gilded .end{width:54px}
+ #dock .stack.gilded .end .turn-banner{height:16px}
+ #dock .stack.gilded .act small{font-size:11px}
+ #dock .stack.gilded .cap{padding-right:0}
+}
+@media(max-width:365px){
+ #dock .stack.gilded{--coin:29px;padding-inline:4px;gap:3px}
+ #dock .stack.gilded .act{font-size:12px}
+ #dock .stack.gilded .end{width:44px;font-size:11px}
+ #dock .stack.gilded .act small{font-size:10.5px}
+}
+@media(max-height:330px) and (orientation:landscape){
+ #dock .stack.gilded{--edge:3px;--coin:28px}
+ #dock .stack.gilded .act{padding-block:4px}
+ #dock .stack.gilded .end{height:56px}
+}
+@media(max-height:296px) and (orientation:landscape){
+ #dock .stack.gilded .act{padding-block:2px}
+ #dock .cap .meter{gap:1px}
+}

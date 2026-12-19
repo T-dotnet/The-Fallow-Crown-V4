@@ -61,7 +61,11 @@ if(isMainThread){
    for(const e of response.events){
     result.events++;
     const descriptor={id,key,cmd,round:s.turn,kind:e.kind,actor:e.actor,from:e.from,to:e.to};
-    const origin=s.allies.find(a=>a.id===e.actor&&action.endsWith('-'+a.id))?.at||s.at;
+    // A companion command stays with that fighter until control actually
+    // changes hands. Compare both ends of every clip with the same actor.
+    const tracked=s.allies.find(a=>a.hp&&action.endsWith('-'+a.id));
+    const origin=tracked?.at||s.at;
+    const destination=e.frame.allies.find(a=>a.hp&&a.id===tracked?.id)?.at||e.frame.at;
     const duration=D.timeFor(e),steps=Math.ceil(duration*30);
     const previous=[];
     const time=[...new Set([...Array.from({length:steps+1},(_,i)=>i/steps),.46,.61])].sort((a,b)=>a-b);
@@ -85,8 +89,8 @@ if(isMainThread){
       }
       previous[j]=shot;
       const {right,up}=D.axes(shot.yaw,shot.pitch);
-      if(t===1&&origin!==e.frame.at)for(const zoom of [1.32,1.32**2,3.55]){
-       const next=tactical(zoom,e.frame.at);
+      if(t===1)for(const zoom of [1.32,1.32**2,3.55]){
+       const next=tactical(zoom,destination);
        const args=[tactical(zoom,origin),s,e,poses,t,ratio,1,false];
        const ending=alt?alt.bellScene(giant,...args):D.cinematic(...args);
        const delta=sub(ending.look,next.look);

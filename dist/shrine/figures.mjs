@@ -2,7 +2,7 @@ import {mantle,pauldron,glove,scarf,surcoat} from './vestments.mjs';
 import {sunShield,crownSword} from './crown-work.mjs';
 import {scaleRelief,belt,tabard,vambrace,greave,boot} from './cuirass.mjs';
 import {STEEL,LEATHER} from './materials.mjs';
-import {likeness} from './likeness.mjs';
+import {likeness,throat} from './likeness.mjs';
 import * as T from './vendor/three.module.min.js';
 import {Forge,PI,TAU,sin,cos,rng,add,sub,mul,lerp,arc,shift,spin,tint,blend,group,STONE,METAL,GLOW,WOOD,MOSAIC,LEAF,CLOTH,FOAM,gold,gilt,brass,ink,ivory,red,unit,cross,front,side,up,zero,clamp,smooth,FACE,SKIN,ENEMY} from './forge.mjs';
 import {point,cell,aim} from './board.mjs';
@@ -68,7 +68,8 @@ function body(m,fen,ranger){
  }
  m.lathe(zero,[[.267,.186,.139],[.318,.211,.14],[.374,.18,.109],[.391,.12,.094]],fen?'383039':blue,METAL,15,0,.44);
  fillet(m,.28,.198,.145,.013,gold);fillet(m,.365,.193,.117,.012,gold);
- m.lathe(zero,[[.373,.062,.062],[.47,.061,.061],[.52,.053,.05]],fen?'926146':'b3734d',SKIN,10);
+ if(fen)m.lathe(zero,[[.373,.062,.062],[.47,.061,.061],[.52,.053,.05]],'926146',SKIN,10);
+ else throat(m,true);
  if(fen)for(let i=0;i<3;i++){
   const h=.373+i*.024;
   m.lathe(zero,[[h,.16-i*.017,.113],[h+.032,.163-i*.018,.121],[h+.058,.13-i*.019,.095]],fen?['671916','892419','ae301b'][i]:['9f1810','c5210c','ff4018'][i],CLOTH,18,i*.23,.66,(v,a)=>shift(v,0,.014*sin(2*a+i*.72)-.027*cos(a)));

@@ -126,7 +126,9 @@ export async function makeStage(canvas,progress=()=>{}){
   u.veil.value=mix(sky(s).fog?.63:0,sky(after).fog?.63:0,weather)*(bell?.5:1);
   u.wake.value.set(poses.mara.pos[0],poses.mara.pos[2]);
   u.energy.value.set(0,0,0);u.spell.value.set(0,0,0);
-  u.hit.value=0;u.focus.value=close?.54:.235;
+  // Fade in the close lens through the same range on both legs of a
+  // camera move. A binary switch made the background blink into blur.
+  u.hit.value=0;u.focus.value=mix(.235,.54,smooth(6.2,4.28,span));
   u.beacon.value=(active.result==='win'?1.91:.84)+.08*sin(4*time);
   if(bell){
    u.flame.value.set(4.68,1.66,1.414);

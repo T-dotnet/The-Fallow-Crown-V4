@@ -50,14 +50,25 @@ export function likeness(m){
  const shell=Array.from({length:H+1},(_,j)=>Array.from({length:N+1},(_,i)=>pt(i,j)));
  for(let j=0;j<H;j++)for(let i=0;i<N;i++){
   const q=[shell[j][i],shell[j][i+1],shell[j+1][i+1],shell[j+1][i]];
-  m.quad(...q.map(o=>o.p),'ad7045',i>=12&&i<36?FACE:SKIN,q.map(o=>o.n),q.map(o=>o.uv));
+  if(i>=12&&i<36){
+   m.quad(...q.map(o=>o.p),'ad7045',FACE,q.map(o=>o.n),q.map(o=>o.uv));
+  }else{
+   // Carry the deep plane of the jaw behind the ear. The frontal
+   // projection of the portrait should never wrap up under the chin.
+   for(const index of [0,1,2,0,2,3]){
+    const {p,n,uv}=q[index];
+    const plane=smooth(.011,.092,p[1]+.22*p[2]);
+    const col=blend('6f301d','b86237',plane);
+    m.v(p,n,tint(col,.86+.14*smooth(-.034,.005,p[2])),SKIN,uv);
+   }
+  }
  }
- m.fan(shell[0].map(o=>o.p),'80422e',SKIN);
+ m.fan(shell[0].map(o=>o.p),'6f301d',SKIN);
  // The ears end behind the visible helix so there is no seam across the cheek.
  for(const s of [-1,1]){
   const ear=(x,y,z)=>[x*s,y,z];
-  m.oval(ear(.078,.095,.002),[.012,.025,.013],'945037',SKIN,9,6,.86);
-  curve(m,[ear(.081,.073,.008),ear(.089,.09,.009),ear(.092,.119,.003),ear(.081,.123,.001),ear(.077,.116,.012)],[.003,.0035,.004,.003,.001],'c38150',SKIN);
+  m.oval(ear(.078,.095,.002),[.012,.025,.013],'9e492a',SKIN,12,7,.86);
+  curve(m,[ear(.081,.073,.008),ear(.089,.09,.009),ear(.092,.119,.003),ear(.081,.123,.001),ear(.077,.116,.012)],[.003,.0035,.004,.003,.001],'af5b35',SKIN);
   m.oval(ear(.083,.067,.005),[.004,.008,.004],gilt,METAL,7,5,.75);
   m.rod(ear(.083,.063,.005),ear(.083,.044,.005),.0014,.001,gilt,METAL,6);
   m.oval(ear(.083,.045,.005),[.0037,.008,.0037],'ac3316',METAL,5,4);
@@ -106,4 +117,40 @@ export function likeness(m){
   m.oval(p,[.0029,.005,.0028],gilt,METAL,5,4);
  }
  m.rod(pin(-.018,0),pin(.04,0),.0025,.0018,gold,METAL,7);
+}
+
+// The portrait moves about the atlas at y=.465. The nape belongs to the
+// torso, with its top inside the skull so turning never exposes an end cap.
+// The colour of the throat shares the jaw's deep ochres and reflected red
+// from the collar, with the hollow below the chin kept in soft shadow.
+export function throat(m,scaled=false){
+ const profile=[
+  [.369,.059,.049,-.004,'6d2a1c'],[.406,.047,.041,-.004,'863721'],
+  [.425,.042,.039,-.005,'a24929'],[.442,.039,.037,-.006,'a2502e'],
+  [.458,.038,.036,-.008,'984728'],[.469,.039,.036,-.009,'874125'],
+  [.481,.042,.038,-.009,'77361f'],[.494,.043,.040,-.008,'944724'],
+  [.508,.036,.034,-.006,'a95430'],[.522,.026,.027,-.005,'994324']
+ ];
+ const scale=scaled?[.83,1.055,.84]:[1,1,1],count=28;
+ const rings=profile.map(([h,w,d,z,clay],j)=>Array.from({length:count},(_,i)=>{
+  const a=TAU*i/count,f=cos(a),s=sin(a);
+  const k=clamp((h-.412)/.08);
+  const tendon=Math.exp(-((f-.81+.69*k)**2)/.027)*smooth(.394,.431,h)*(1-smooth(.48,.515,h));
+  const ridge=.0022*tendon;
+  const y=h+.005*(1-f)*smooth(.424,.467,h);
+  const p=[(w+ridge)*s/scale[0],y/scale[1],(z+(d+ridge)*f)/scale[2]];
+  const shade=.88+.12*f+.086*tendon-.2*smooth(.44,.476,h)*smooth(-.07,.73,f);
+  const c=tint(blend(clay,'c36137',.24*Math.abs(s)*smooth(.429,.472,h)),shade);
+  return {p,c};
+ }));
+ for(let j=0;j<rings.length;j++)for(let i=0;i<count;i++){
+  const ring=rings[j];
+  const side=sub(ring[(i+1)%count].p,ring[(i+count-1)%count].p);
+  const rise=sub((rings[j+1]||ring)[i].p,(rings[j-1]||ring)[i].p);
+  ring[i].n=unit(cross(side,rise));
+ }
+ for(let j=1;j<rings.length;j++)for(let i=0;i<count;i++){
+  const a=rings[j-1],b=rings[j],u=(i+1)%count;
+  for(const v of [a[i],a[u],b[u],a[i],b[u],b[i]])m.v(v.p,v.n,v.c,SKIN,[.33,.22]);
+ }
 }

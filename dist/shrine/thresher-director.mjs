@@ -1,5 +1,5 @@
 import {point,field} from './thresher-board.mjs';
-import {boardFrame,frame,blendShot,shotPulse,arrival,place,walk,casting,aidView} from './director.mjs';
+import {boardFrame,frame,glide,blendShot,shotPulse,arrival,place,walk,casting,aidView} from './director.mjs';
 import {add,sub,mul,lerp,shift,clamp,smooth,mix,cos,sin,PI} from './forge.mjs';
 
 const wheel=[[0,7.018,-5.072],[-1.53,6.41,-5.16],[1.53,6.41,-5.16],[-5.58,4.031,-4.43],[5.58,4.031,-4.43]];
@@ -38,7 +38,7 @@ function machine(giant,s,e,poses,t,ratio){
  if(e.origin&&!victims.includes('mara'))victims.push('mara');
  const hit=victims.length?middle(victims.map(id=>shift(poses[id].pos,0,.739))):center;
  const spread=victims.length?Math.max(...victims.map(id=>Math.hypot(...sub(poses[id].pos,hit)))):0;
- const follow=smooth(.212,.454,t),release=smooth(.572,.91,t);
+ const follow=glide((t-.126)/.328),release=smooth(.572,.91,t);
  const focus=lerp(center,hit,victims.length?.819:.096);
  const cut=k==='slam',fire=k==='incense',wind=k==='toll';
  const angle=cut?-.641:fire?.475:wind?-.36:.526;
@@ -58,8 +58,8 @@ function machine(giant,s,e,poses,t,ratio){
   pitch=.135+follow*(fire?.382:wind?.364:.479)+.116*release;
   span=mix(fire?4.686:wind?5.936:4.382,fire?8.423:wind?9.817:8.096,follow)+.88*release;
  }
- const shake=smooth(.413,.454,t)*(1-smooth(.462,.676,t))*(cut?.104:.061);
- look=shift(look,shake*cos(109*t),shake*sin(124*t));
+ const shake=smooth(.414,.456,t)*(1-smooth(.456,.598,t))*(cut?.068:.042);
+ look=shift(look,shake*.48,-shake);
  const area=Math.max(span,(spread*2+2.923)*follow);
  return frame(look,Math.max(area,area*.658*ratio),yaw,pitch);
 }
@@ -99,13 +99,16 @@ export function bellScene(giant,wide,s,e,poses,t,ratio,power,hold){
  }else if(casting(k)||k==='arrow'){
   const pool=e.hits.filter(id=>!ally(id)).map(id=>giant.anchor(id));
   const end=pool.length?middle(pool):target;
-  const u=smooth(k==='arrow'?.315:.259,.466,t),travel=sin(PI*u);
-  const mark=shift(lerp(origin,end,u),0,.563*travel);
+  const u=glide((t-.135)/.33),travel=sin(PI*u);
+  const mark=shift(lerp(origin,end,.17+.83*u),0,.19*travel);
   const n=pool.length>1?12.483:tool?.id==='halo'?5.416:4.431;
-  const a=mix(origin[0]>.25?.516:-.656,targetX>0?.32:-.32,u)-.136*t;
-  view=shot(mark,mix(3.043,n,u)+2.171*travel,a,.186+.095*u+.29*Number(!tool)*u);
+  const a=mix(origin[0]>.25?.41:-.46,targetX>0?.32:-.32,u)-.136*t;
+  view=shot(mark,n+.73*(1-u),a,.186+.095*u+.29*Number(!tool)*u);
  }else{
-  const high=Math.abs(origin[1]-target[1]),side=point(e.landing||e.from)[0]-targetX;
+  // Keep the fall of a broken wheel in the shot without tying the focal
+  // length to its recoil. Use the intact rig's height above this tile.
+  const rest=tool?.id==='halo'?3.39:tool?.id==='heart' ? .81 : tool?1.16:.377;
+  const high=Math.abs(origin[1]-place(s,e.to)[1]-rest),side=point(e.landing||e.from)[0]-targetX;
   const angle=(Math.abs(side)<.16?.851:side>0?.444:-.444)*(1-.39*t);
   // A melee blow lands on the bearing below the falcon. Keep the hero in
   // the lower half of the frame while the wheel splinters overhead.

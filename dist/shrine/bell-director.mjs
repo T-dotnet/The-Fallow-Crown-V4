@@ -1,5 +1,5 @@
 import {point,field} from './basilica-board.mjs';
-import {boardFrame,frame,blendShot,shotPulse,arrival,place,walk,casting,aidView} from './director.mjs';
+import {boardFrame,frame,glide,blendShot,shotPulse,arrival,place,walk,casting,aidView} from './director.mjs';
 import {add,mul,lerp,shift,clamp,smooth,mix,cos,sin,PI} from './forge.mjs';
 
 // The queen is substantially taller than the playable field. Frame her
@@ -36,7 +36,7 @@ export function bellScene(giant,wide,s,e,poses,t,ratio,power,hold){
  const targetX=point(e.to)[0];
  const victim=s.foes.find(v=>v.at===e.to&&v.hp);
  const hit=victim?giant.anchor(victim.id):shift(place(s,e.to),0,.25);
- const lift=smooth(k==='arrow'?.314:.27,.466,t),ease=smooth(.54,.91,t),swing=sin(PI*t);
+ const lift=glide((t-.135)/.33),ease=smooth(.54,.91,t),swing=sin(PI*t);
  let aim=origin,yaw=-.48,pitch=.23,span=3,minHeight=2.18;
  if(k==='ruin'){
   aim=lerp([0,3.98,-2],[0,1.57,-1.23],smooth(.23,.89,t));yaw=.38-.68*t;
@@ -44,7 +44,7 @@ export function bellScene(giant,wide,s,e,poses,t,ratio,power,hold){
  }else if(controlled){
   const impact=shift(place(s,e.origin?e.from:e.to),0,.71);
   const queen=giant.anchor(k==='toll'?'face':e.part);
-  const follow=smooth(.252,.472,t);
+  const follow=glide((t-.158)/.314);
   // The target marker was placed last round. Mara may have left it while
   // an ally caught the blow. Give the struck party priority in the frame.
   const struck=e.hits.filter(member);
@@ -77,21 +77,25 @@ export function bellScene(giant,wide,s,e,poses,t,ratio,power,hold){
   const pool=e.hits.filter(id=>s.foes.some(part=>part.id===id));
   const end=pool.length>1?mul(pool.map(id=>giant.anchor(id)).reduce(add,[0,0,0]),1/pool.length):hit;
   const travel=sin(lift*PI);
-  aim=lerp(origin,end,lift);aim[1]+=.41*travel;
-  span=mix(3.21,pool.length>1?9.47:k==='arrow'?4.37:5.34,lift)+travel*2.08;
-  yaw=mix(origin[0]>.25?.75:-.86,targetX>0?.32:-.32,lift)-.22*t;
+  aim=lerp(origin,end,.17+.83*lift);aim[1]+=.16*travel;
+  const width=pool.length>1?9.47:k==='arrow'?4.37:5.34;
+  span=width+.71*(1-lift);
+  yaw=mix(origin[0]>.25?.46:-.53,targetX>0?.32:-.32,lift)-.16*t;
   pitch=.19+lift*(pool.length>1?.266:.152);minHeight=span*.625;
  }else{
   const side=point(e.landing||e.from)[0]-targetX;
-  const high=Math.abs(origin[1]-hit[1]);
+  // Aim at the live joint, but size the lens from its resting height.
+  // Following every recoil in both focus and span produces a second zoom.
+  const rest=victim?.id==='halo'?4.08:victim?.id==='heart'?1.16:victim ? .82 : .25;
+  const high=Math.abs(origin[1]-place(s,e.to)[1]-rest);
   yaw=(side>0?.51:-.51)*(1-.48*t);
   if(Math.abs(side)<.16)yaw=.84-.33*t;
   aim=lerp(origin,hit,.35+.19*lift+.18*ease);
   span=4.27-.61*swing+high*.57+.61*ease;
   pitch=.231-.164*swing+.13*ease;minHeight=Math.max(2.28,1.73+high);
  }
- const kick=smooth(.423,.456,t)*(1-smooth(.462,.676,t))*(controlled?.095:.046);
- aim=shift(aim,kick*cos(t*92),kick*sin(t*131),0);
+ const kick=smooth(.413,.46,t)*(1-smooth(.46,.598,t))*(controlled?.061:.029);
+ aim=shift(aim,kick*.45,-kick,0);
  const shot=frame(aim,Math.max(span,minHeight*ratio),yaw,pitch);
  const pulse=shotPulse(e,t,hold);
  return blendShot(wide,shot,power*pulse*(walk(k)?.65:1),e,bearing);

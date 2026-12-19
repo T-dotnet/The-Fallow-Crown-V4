@@ -1,3 +1,4 @@
+import {throat} from './likeness.mjs';
 // Bellfounder. Worn copper, violet damask, saffron silk and turquoise glass.
 // The open belfry and fluted shoulder cops echo Vesna's broken mould. Every
 // piece is forged in joint space, leaving Mara's portrait and hands intact.
@@ -81,7 +82,7 @@ function wrap(m,h,r,z,colors,twist){
 }
 export function cuirass(m){
  m.lathe(zero,[[0,.121,.092],[.133,.096,.083],[.278,.147,.117],[.36,.138,.093],[.42,.071,.06]],purple,BROCADE,17);
- m.lathe(zero,[[.359,.056,.055],[.468,.05,.05],[.505,.045,.043]],'ac643f',SKIN,12);
+ throat(m);
  // Overlapping hammered courses. Alternating ribs pick up the forge light.
  for(let j=0;j<4;j++){
   const r=[.12,.117,.141,.155][j],z=[.094,.099,.125,.131][j];

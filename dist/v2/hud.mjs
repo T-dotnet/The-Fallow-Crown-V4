@@ -1,5 +1,6 @@
 import {dossier} from './dossier.mjs';
 import {metal,pennant,arch,brocade,divider} from '../shrine/battle-ornaments.mjs';
+import {commandButton,commandMetal,endButton,invokeCommand,locket} from './command-art.mjs';
 import {campaign,journey,board,chapter,chapters,mapId,rules,cell,bells,options,danger,hint,objective,targets,glassfen,focusHeight,titleOfBattle} from './edition.mjs';
 import {icon} from '../shrine/icons.mjs';
 import {afterOrder,describe,forecast,terrain,orderState,waterLevel} from './tactics.mjs';
@@ -170,7 +171,7 @@ function folio(s,u){
 
 export function createHud(send){
  const top=$('#top'),tools=$('#tools'),dock=$('#dock'),paper=$('#paper'),markers=$('#marks'),beats=$('#beats'),notice=$('#voice');
- top.insertAdjacentHTML('beforebegin',metal);
+ top.insertAdjacentHTML('beforebegin',metal+commandMetal);
  $('#play').classList.toggle('journey',journey);
  paper.classList.toggle('journey',journey);
  const stop=document.createElement('button');
@@ -180,13 +181,7 @@ export function createHud(send){
   stop.hidden=!enabled;
   $('#play').classList.toggle('automatic',!!enabled);
  }
- const actions=e=>{
-  const button=e.target.closest('button[data-do]');
-  if(!button||button.disabled)return;
-  const {do:id,key}=button.dataset;
-  if(paper.open&&id!=='details')paper.close();
-  send(id,key);
- };
+ const actions=e=>invokeCommand(e.target.closest('button[data-do]'),paper,send);
  $('#play').addEventListener('click',actions);paper.addEventListener('click',actions);
  paper.addEventListener('click',e=>{if(e.target===paper)paper.close()});
  const positions=new Map();
@@ -327,9 +322,10 @@ export function createHud(send){
    if(!obj)return '';
    const armed=id==='arts'&&choice?.group==='art'||id==='bag'&&choice?.group==='bag';
    const on=id===mode||armed;
-   const key={move:'M',strike:'X',arts:'C',guard:'G',bag:'V'}[id],label=armed&&!s.bag?choice.label:obj.label;
-   const price=turns?'<small>'+field.actionPoints(id,obj,arts,choice)+'</small>':'';
-   return '<button data-do="'+id+'" title="'+(obj.reason||obj.label)+' ('+key+')" aria-disabled="'+!obj.enabled+'" aria-pressed="'+on+'" class="act'+(on?' on':'')+'"><i class="gem">'+sigil(armed?choice.id:id)+'</i><span>'+label+'</span>'+price+'<kbd aria-hidden="true">'+key+'</kbd></button>';
+   const label=armed&&!s.bag?choice.label:obj.label;
+   const price=turns?field.actionPoints(id,obj,arts,choice):'';
+   const glyph=armed?sigil(choice.id):id==='bag'||id==='arts'?'':sigil(id);
+   return commandButton(id,label,obj.reason||obj.label,on,obj.enabled,glyph,price);
   }).join('');
   let pre='',message=vm.message||hint(s);
   if(vm.pending){
@@ -352,10 +348,12 @@ export function createHud(send){
    pre='<div class="hint">'+extra.map(o=>'<button class="'+(o.id==='undo'?'undo':'call')+'" data-do="'+o.id+'">'+sigil(o.id)+o.label+(o.ap?' · '+o.ap+' AP':'')+'</button>').join('')+
     '<span class="advice">'+message+'</span>'+next+'</div>';
   }
-  dock.innerHTML=pre+'<div class="stack">'+brocade+'<button class="cap" data-hero="'+a.id+'" data-do="details" aria-label="View details for '+a.name+'" title="View details (I)"><img class="portrait" src="'+portrait(a.id)+'" alt="">'+
+  const stats=a.name+' · '+a.hp+' of '+a.max+' HP · '+(turns?a.ap+' of '+a.maxAP+' AP · ':'')+a.focus+' of '+a.maxFocus+' Focus';
+  dock.innerHTML=pre+'<div class="stack gilded">'+brocade+'<button class="cap" data-hero="'+a.id+'" data-do="details" aria-label="View details for '+stats+'" title="View details (I)">'+
+   locket(a.id,portrait(a.id))+
    '<span class="meter"><strong>'+a.name+' <small>'+a.at+'</small></strong><span>'+icon('health')+a.hp+' / '+a.max+'</span><i class="life" '+hp(a)+'></i>'+
    (turns?field.currentAP(a):'')+'<span class="focus" aria-label="'+a.focus+' of '+a.maxFocus+' Focus">'+'◆'.repeat(a.focus)+'<small>'+'◇'.repeat(a.maxFocus-a.focus)+'</small></span></span></button>'+
-   '<div class="tray">'+actions+'</div><button class="end" data-do="'+(s.result?'conclusion':'end')+'">'+(s.result?'Result':'End turn')+'</button></div>';
+   '<div class="tray">'+actions+'</div>'+endButton(s.result)+'</div>';
   readout=$('#inspect-tile');seenCursor=null;read(vm,s);
   notice.textContent=a.name+'. '+(turns?a.ap+' AP. ':'')+message;
  }
@@ -412,7 +410,8 @@ export function createHud(send){
     '<p class="auto-note">Plays turns without using supplies. Stop at any time, even during an animation.</p>';
    title=titleOfBattle;body=company+autoplay+row('details','View details','view')+row('guide','How to play','guide')+row('controls','Controls and shortcuts','move')+row('sound','Sound',vm.sound?'sound':'muted',vm.sound?'On':'Off')+
     row('cinema','Action camera','video',vm.cinema?'On':'Off')+row('fast','Quick actions','charge',vm.fast?'On':'Off')+
-    row('quality','Detail','sun',vm.high?'High':'Balanced')+row('reselect','Find '+a.name,'focus')+row('reset','Full battlefield','reset')+row('restart-check','Restart encounter','replay')+
+    row('reduce','Reduce motion','leaf',vm.reduce?'On':'Off')+row('quality','Detail','sun',vm.quality==='auto'?'Adaptive':vm.high?'High':'Performance')+
+    row('reselect','Find '+a.name,'focus')+row('reset','Full battlefield','reset')+row('restart-check','Restart encounter','replay')+
     atlas()+'<a class="atlas-link" href="/v2/diary/">'+icon('quill')+'Adventure Diary'+icon('right')+'</a>'+menuLink+otherEncounter()+'<a href="/visit/">Return to the mini-site</a>';
   }
   paper.classList.toggle('folio',key==='details');
@@ -430,14 +429,18 @@ export function createHud(send){
   if(journey)$('#play').style.setProperty('--header-end',Math.ceil(header.bottom+4)+'px');
   const bar=tools.getBoundingClientRect();
   const horizontal=bar.width>bar.height;
+  // In a shallow window the Arts sheet temporarily hides the camera
+  // buttons. Keep the previous margins until the sheet closes.
+  const prior=!bar.width&&rails?.width===w&&rails.height===h?rails:null;
+  const edge=bar.width&&!horizontal?bar.left:prior?.right??header.right;
   // Keep the frame still when an order expands into a confirmation. The
   // extra row can occupy the same space as the hint and undo controls.
-  const b={top:Math.ceil((horizontal?bar.bottom:header.bottom)+3),
-   left:Math.max(6,header.left),right:Math.max(6,w-(horizontal?header.right:bar.left)),
+  const b={top:prior?.top??Math.ceil((horizontal?bar.bottom:header.bottom)+3),
+   left:Math.max(6,header.left),right:Math.max(6,w-edge),
    bottom:Math.ceil(h-stack.top+(short?33:w<=535?51:50))};
   // The Arts tray and wrapped hints can sit higher than the fixed camera
   // margin. Move pennants clear of the actual tray without moving the board.
-  rails={top:b.top,left:b.left,right:w-b.right,bottom:h-b.bottom,
+  rails={width:w,height:h,top:b.top,left:b.left,right:w-b.right,bottom:h-b.bottom,
    postBottom:Math.min(h-b.bottom,dock.getBoundingClientRect().top-3)};
   return b;
  }

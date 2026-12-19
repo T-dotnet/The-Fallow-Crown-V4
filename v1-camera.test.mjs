@@ -142,6 +142,10 @@ if(isMainThread){
   const e={kind:'arrow',hits:['heart'],actor:'mara',from:s.at,to:B.goal,defeated:[]};
   const aim=x=>boss.bellScene({anchor:()=>[x,2,-1]},wide,s,e,poses,.468,w/h,1,false);
   assert.ok(Math.abs(aim(-.001).yaw-aim(.001).yaw)<.01,'Joint sway flipped the shoulder on impact');
+  const hit={...e,kind:'strike'};
+  const lens=y=>boss.bellScene({anchor:()=>[0,y,-1]},wide,s,hit,poses,.46,w/h,1,false);
+  assert.equal(lens(1.9).span,lens(2.6).span,'A joint recoil changed magnification on contact');
+  assert.notEqual(lens(1.9).look[1],lens(2.6).look[1],'The impact lost its live target');
  }
  const pose={pos:[0,0,0],yaw:1};
  const lenses=['mara','thorn','fallen'].map(unit=>zoom=>D.inspection({...pose,dead:unit==='fallen'},unit,w/h,0,zoom,0));

@@ -1,4 +1,5 @@
-/* Reuse the campaign's engraved icons without changing the combat hit boxes. */
+@import url('./command-rail.css');
+/* Shared campaign enamel, pennants and inlaid controls. */
 .bh-metals{position:absolute;width:0;height:0;pointer-events:none}
 #play{--leaf:linear-gradient(107deg,#ae712c,#ffe398 31%,#bd8336 52%,#ffeaab 78%,#985524)}
 #top .seal{
@@ -34,11 +35,7 @@
 #dock .stack{position:relative;isolation:isolate;box-shadow:none;background:#081625;border:none;border-radius:0}
 .bh-brocade{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .bh-brocade use,.bh-brocade g{display:none}
-#dock .act .gem{transform:none;background:none;border:0;box-shadow:none;color:#f6c16c}
-#dock .gem svg{transform:none;filter:drop-shadow(0 1px 3px #070e18);width:100%;height:100%;color:inherit}
-#dock .act.on .gem,#dock .act.on{color:#a7f4df;filter:drop-shadow(0 0 5px #44d4bb55)}
-#dock .act.on:before{content:"";position:absolute;inset:-3px 0 auto;height:2px;background:linear-gradient(90deg,transparent,#ffe08c,transparent)}
-#dock .end,.aim .confirm{background:var(--leaf)}
+.aim .confirm{background:var(--leaf)}
 #dock .meter .life,.party b{border-radius:0}
 .party:not(.foe) b:before,.meter .life:before{background:linear-gradient(#b3f8ce,#35ad93 40%,#147166)}
 .meter .life{transform:skewX(-24deg)}
@@ -52,16 +49,6 @@
  .watch .bh-rail-star{width:22px;height:46px}
  #top .party{height:clamp(46px,4.5vw,71px)}
  #dock{bottom:max(0px,env(safe-area-inset-bottom))}
- #dock .stack{width:min(98%,1610px);justify-content:space-between;padding:12px 2vw 14px 1vw;background:transparent}
- #dock .cap{position:relative;min-width:25%;justify-content:flex-end}
- #dock .cap[data-hero=mara] .portrait{opacity:0}
- #dock .cap[data-hero=mara]:before{
-  content:"";position:absolute;pointer-events:none;inset:-32% 58% -14px -1vw;
-  background:url(../shrine/art/combat-mara.webp) left bottom/contain no-repeat;
- }
- #dock .act{min-width:7vw}
- #dock .gem{width:clamp(33px,3.2vw,54px);height:clamp(33px,3.2vw,54px)}
- #dock .act kbd{right:0;top:6px}
  .bh-brocade>use:nth-of-type(-n+2){display:block}
 }
 /* Keep faces above the health bar at tactical scale. */
@@ -74,10 +61,7 @@
 #top .foe .effigy{background-blend-mode:normal;box-shadow:inset 0 -12px 14px #940f0aba}
 #top .seal .bh-pennant{top:max(-12px,calc(-1 * var(--T)))}
 @media(min-width:901px) and (min-height:531px){
- #dock .stack{width:calc(100% + var(--L) + var(--R));padding-inline:3vw}
- #dock .cap[data-hero=mara]:before{inset:-55% 55% -14px -3vw}
- #dock .meter{position:relative}
- #dock .act{min-width:min(7vw,140px)}
+ #dock .stack{width:calc(100% + var(--L) + var(--R))}
 }
 
 #top .watch .relic{display:grid;place-items:center;background:linear-gradient(45deg,#5b1415,#a54120);color:#ffe49a}
@@ -95,14 +79,6 @@
 @media(max-width:535px){
  [data-encounter=campaign] #top .oath{max-width:85vw}
 }
-@media(min-width:901px) and (min-height:531px){
- #dock .cap:not([data-hero=mara]) .portrait{
-  border-radius:52% 52% 1% 1%;border:2px solid #e6ad55;outline:1px solid #f3d596;outline-offset:3px;
-  clip-path:polygon(50% 0,82% 15%,99% 36%,99% 100%,1% 100%,1% 36%,18% 15%);
-  transform:scale(1.16);transform-origin:bottom right;box-shadow:0 0 12px #100a07
- }
-}
-
 /* The battlefield register uses the same painted seals as the command rail. */
 #paper.folio{width:min(94vw,850px);padding:0 22px 0;background:radial-gradient(ellipse at 28% 4%,#213849,transparent 65%),#081520;border-radius:4px}
 #paper.folio .read{position:sticky;top:0;z-index:3;margin:0 -17px;padding:4px 12px;background:#0c1825fa;border-bottom:1px solid var(--thin)}
@@ -497,8 +473,8 @@
  .turns #top .seal{width:34px;height:36px}
  .turns #top .order{align-self:start}
  .turns #top .order .round{padding-inline:5px}
- .turns #tools{display:grid;grid-template-columns:repeat(2,auto);left:auto;right:var(--R);top:calc(var(--T) + 58px);transform:none}
- .turns:has(.field-orders) #tools{display:none}
+ #play:not(.busy) #tools{display:grid;grid-template-columns:repeat(2,auto);left:auto;right:var(--R);top:calc(var(--T) + 58px);transform:none}
+ #play:has(.field-orders,.arts) #tools{display:none}
  .turns:has(.field-orders) #top .oath p{display:none}
  .turns #dock .field-orders{width:100%}
  #dock .field-choices:not([data-count="1"],[data-count="2"],[data-count="3"]){grid-template-columns:repeat(4,minmax(0,1fr))}

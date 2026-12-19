@@ -187,14 +187,34 @@ export function blendView(a,b,t){
 // Integrate a smooth velocity ramp at each end of the camera move. Both
 // velocity and acceleration vanish as the player regains control. Keep
 // the middle of the ramp at a steady speed instead of rushing through it.
-function glide(t){
+export function glide(t){
  const r=.29,u=clamp(t),x=Math.min(u,1-u),k=x/r;
  const distance=(x<r?r*k*k*k*(1-.5*k):x-.5*r)/(1-r);
  return u<.5?distance:1-distance;
 }
+// The next portrait or a differently sized command tray can change the
+// tactical view, even with the same player zoom. Interpolate the actual
+// visible frames instead of silently changing a pinch or pan setting.
+export function tacticalHandoff(from,to){
+ const {right,up}=axes(from.yaw,from.pitch),delta=sub(to.look,from.look);
+ const travel=Math.hypot(dot(delta,right),dot(delta,up))/Math.min(from.span,to.span);
+ const distance=travel+Math.abs(Math.log(to.span/from.span));
+ if(distance<1e-6)return null;
+ const duration=clamp(200+435*Math.sqrt(distance),235,740);
+ return {duration,at:t=>t<=0?from:t>=1?to:blendView(from,to,glide(t))};
+}
 export function shotPulse(e,t,hold){
  if(hold)return 1;
  const seconds=timeFor(e);
+ // Let the lens travel through the wind-up. A fixed half-second push
+ // reached full magnification while the projectile was still leaving
+ // the bow, then had to pull back and zoom in a second time on impact.
+ // Reserve a steady interval for the hit (.46) and any riposte (.61).
+ if(!walk(e.kind)&&seconds>=1.35){
+  const enter=clamp(.99/seconds,.36,.445);
+  const exit=clamp(1.04/seconds,.35,e.kind==='counter'?.385:.428);
+  return glide(t/enter)*glide((1-t)/exit);
+ }
  // A single step or damage tick can be over in a few frames. Leave the
  // map steady there. Longer shots still reach full framing before impact.
  const strength=smooth(.56,1.44,seconds);
@@ -209,6 +229,26 @@ export function blendShot(wide,shot,t,e,bearing=0){
  if(t<=0)return wide;
  const orbit=angle(wide.yaw,bearing,1)-wide.yaw;
  const sweep=angle(bearing,shot.yaw,1)-bearing;
+ if(!walk(e.kind)&&timeFor(e)>=1.35){
+  // Keep a deliberate tabletop rotation. A reversed board used to turn
+  // almost half a revolution and immediately turn all the way back.
+  const yaw=wide.yaw+t*1.36*Math.tanh((orbit+sweep)/1.36);
+  const pitch=mix(wide.pitch,shot.pitch,t);
+  // A tall phone fits much more world into its tactical lens. Ease off
+  // the largest pushes without changing a closer player's framing.
+  const scale=Math.log(wide.span/shot.span),limit=Math.log(6);
+  const zoom=scale<=limit?scale:limit+.16*Math.tanh((scale-limit)/.16);
+  const span=wide.span*Math.exp(-zoom*t);
+  if(t>=1)return frame(shot.look,span,yaw,pitch);
+  // Keep the subject on a direct screen-space path even while rotating
+  // and tilting. Interpolating the world focus alone draws a hook when
+  // a fighter stands far from the centre of a rotated board.
+  const a=axes(wide.yaw,wide.pitch),b=axes(yaw,pitch);
+  const delta=sub(shot.look,wide.look);
+  const offset=add(add(mul(b.right,dot(delta,a.right)),mul(b.up,dot(delta,a.up))),
+   mul(b.toward,dot(delta,a.toward)));
+  return frame(sub(shot.look,mul(offset,(1-t)*span/wide.span)),span,yaw,pitch);
+ }
  const limit=Math.min(PI,timeFor(e)*(walk(e.kind)?.34:.91));
  const yaw=wide.yaw+(clamp(orbit,-limit,limit)+sweep)*t;
  const span=Math.exp(mix(Math.log(wide.span),Math.log(shot.span),t));
@@ -303,11 +343,11 @@ export function aidView(e,poses,t,ratio){
  const caster=poses[e.actor],recipient=poses[e.healedId||'mara'];
  const from=shift(caster.pos,0,.91),to=shift(recipient.pos,0,.83);
  const d=Math.hypot(...sub(to,from)),near=1-smooth(1.05,2.52,d);
- const follow=mix(.26*near,1-.23*near,smooth(.23,.486,t));
+ const follow=mix(.26*near,1-.23*near,glide((t-.14)/.346));
  const focus=shift(lerp(from,to,follow),0,.14*sin(PI*follow));
  const side=Math.atan2(to[0]-from[0],to[2]-from[2])-PI/2;
  const yaw=angle(side+(cos(side)<0?PI:0),-.37,.19)+.21*(t-.5);
- const span=2.69+near*.87*d+sin(PI*follow)*.45*d;
+ const span=2.84+near*.87*d+(1-follow)*.17*d;
  return frame(focus,Math.max(span,2.14*ratio),yaw,.209+.112*sin(PI*follow));
 }
 function shoot(s,e,poses,t,ratio){
@@ -337,13 +377,14 @@ function shoot(s,e,poses,t,ratio){
  }else if(casting(e.kind)||e.kind==='arrow'||e.attack==='arrow'){
   const arrow=e.kind==='arrow'||e.attack==='arrow';
   const launch=arrow&&e.origin?b:a,land=arrow&&e.origin?a:b;
-  const follow=smooth(arrow?.314:.274,.465,t);
-  yaw+=side*(.35-.57*follow);
+  // Lead the missile. The shooter and intended landing are known before
+  // release, so the camera needn't race the projectile across the field.
+  const follow=glide((t-.148)/.317);
+  yaw+=side*(.195-.314*follow);
   if(d>2.12){
-   const travel=sin(follow*PI);
-   focus=shift(lerp(launch,land,follow),0,mix(1.02,arrow?.74:.59,follow)+.47*travel);
-   span=mix(2.42,arrow?2.92:3.88,follow)+travel*Math.min(2,d*.4);
-   pitch=mix(.19,arrow?.26:.47,follow);
+   focus=shift(lerp(launch,land,.20+.77*follow),0,mix(1,arrow?.74:.63,follow)+.12*sin(follow*PI));
+   span=(arrow?3.05:3.88)+(1-follow)*Math.min(.93,d*.16);
+   pitch=mix(.22,arrow?.26:.47,follow);
   }else{
    focus=shift(lerp(launch,land,.29+.3*follow),0,.84);
    span=2.69+d*.68;pitch=.25+.18*follow;
@@ -356,7 +397,7 @@ function shoot(s,e,poses,t,ratio){
   focus=shift(actor,0,.755);
   bearing=dir-.54;yaw=bearing+.23*t;span=2.38;pitch=.16;
  }else{
-  yaw+=side*(.414-.67*t);
+  yaw+=side*(.265-.43*t);
   const hit=sin(PI*smooth(.115,.854,t));
   const contact=poses[e.attacker||e.actor].pos;
   const victim=poses[e.attacker?'mara':e.hits[0]]?.pos||b;

@@ -1,3 +1,4 @@
+import {throat} from './likeness.mjs';
 // Mara's field vestments. These are cut for the existing shoulders, hips and
 // neck. The original portrait, hair, hands, weapon sockets and rig stay put.
 import {Forge,PI,TAU,sin,cos,mix,clamp,lerp,shift,mul,add,sub,unit,cross,zero,
@@ -192,7 +193,7 @@ function chest(m,id){
     [.329,.153,.104],[.373,.137,.089],[.408,.074,.056]];
   m.lathe(zero,skin,j=>j<2?d.trim:d.base,duel?LEATHER:BROCADE,20,0,.58,
     (v,a,i,j)=>shift(v,0,(j===5?.008:.004)*sin(a*3),.003*cos(a*8)));
-  m.lathe(zero,[[.359,.056,.055],[.468,.05,.05],[.505,.045,.043]],'ac643f',SKIN,12);
+  throat(m);
   // The throat wrap is separate from the wide mantle, keeping the jaw
   // clear while Mara turns toward a target on either side of the stairs.
   const cowl=duel?[oxblood,ruby,vermilion,'d72b10',ruby]:
