@@ -340,12 +340,12 @@ function shoulder(m,id,s){
 function bracer(m,id){
   const d=dyes[id],duel=id==='duelist',storm=id==='storm';
   m.oval(zero,[.048,.052,.049],d.shade,duel?LEATHER:STEEL,9,5);
-  courses(m,zero,[[-.197,.035,.038],[-.16,.041,.046],[-.089,.049,.054],[-.034,.053,.058],[-.021,.052,.056]],
+  courses(m,zero,[[-.174,.026,.028],[-.153,.04,.045],[-.089,.049,.054],[-.034,.053,.058],[-.021,.052,.056]],
     i=>i===3?d.edge:duel?leather:storm?midnight:d.base,
     duel?[LEATHER,LEATHER,LEATHER,METAL]:[STEEL,STEEL,STEEL,METAL],12,0,.44);
   for(let i=0;i<(duel?5:3);i++){
     const t=i/(duel?4:2),r=.041+.016*t;
-    ring(m,-.179+.128*t,r,r+.004,duel?.016:.01,i===1?d.trim:d.edge,i===1?LEATHER:METAL,duel?.016*cos(4*i):0);
+    ring(m,-.158+.107*t,r,r+.004,duel?.014:.01,i===1?d.trim:d.edge,i===1?LEATHER:METAL,duel?.011*cos(4*i):0);
   }
   if(!duel)kite(m,[0,-.1,.059],.06,.023,d.gem,d.edge);
 }

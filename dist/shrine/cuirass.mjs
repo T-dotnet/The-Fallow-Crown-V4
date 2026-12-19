@@ -105,8 +105,8 @@ export function tabard(m){
 // of gold clasps the wrist. The palm and the elbow joint stay unobstructed.
 export function vambrace(m,sign){
  m.oval(zero,[.059,.056,.058],'576f7f',STEEL,10,5);
- m.lathe(zero,[[-.19,.042,.044],[-.163,.044,.047],[-.129,.052,.057],[-.047,.062,.066],[-.022,.062,.066]],
-  i=>['532217','68351f','20354b',night][i],LEATHER,12);
+ m.lathe(zero,[[-.174,.031,.032],[-.161,.04,.043],[-.152,.044,.047],[-.129,.052,.057],[-.047,.062,.066],[-.022,.062,.066]],
+  i=>['47221b','532217','68351f','20354b',night][i],LEATHER,12,0,.42);
  const P=(u,t,h=0)=>{
   const angle=(.58+u*1.536)*sign,top=.024*(1-u*u);
   return [(.051+.021*t+h)*sin(angle),-.158+.104*t+top*t,(.056+.019*t+h)*cos(angle)];
@@ -118,14 +118,21 @@ export function vambrace(m,sign){
   band(m,(t,k)=>P(k<0?a:b,t),3,[brass,gold,sky,sky,navy,navy,jade][j],j===6?ENAMEL:j<2?METAL:STEEL);
  }
  for(const v of [0,.935])band(m,(t,k)=>P(2*t-1,v+.03*k,.0027),16,v?gilt:gold);
+ // Turn the lower rim into the leather backing. From below, the sword
+ // arm can expose the entire underside of this plate in a single swing.
+ band(m,(t,k)=>P(2*t-1,k<0?-.03:-.011,k<0?.0027:-.016),16,brass);
  for(const s of both){
+  band(m,(t,k)=>P(s,t,k<0?-.016:0),3,brass);
   facet(m,P(0,.11,.005),P(.316*s,.559,.005),P(.54*s,.794,.005),P(.202*s,.626,.005),
     P(.241*s,.572,.008),gold,honey,brass);
  }
  facet(m,P(0,.214,.005),P(.104,.499,.005),P(0,.854,.005),P(-.104,.499,.005),
    P(0,.487,.009),gilt,gold,'bd8035');
- for(const h of [-.185,-.169])m.lathe(zero,[[h,.047,.051],[h+.006,.047,.051]],
-   h<-.18?brass:gold,METAL,12,0,.37,null,false);
+ for(const h of [-.164,-.153]){
+  const r=h<-.16?.042:.046;
+  m.lathe(zero,[[h,r-.006,r-.003],[h+.002,r,r+.004],[h+.007,r,r+.004],[h+.008,r-.002,r+.002]],
+   j=>[brass,h<-.16?gold:brass,gilt][j],METAL,12,0,.37,null,false);
+ }
 }
 
 export function greave(m,s){

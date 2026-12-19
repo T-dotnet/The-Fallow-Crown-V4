@@ -3,6 +3,7 @@ import {sunShield,crownSword} from './crown-work.mjs';
 import {scaleRelief,belt,tabard,vambrace,greave,boot} from './cuirass.mjs';
 import {STEEL,LEATHER} from './materials.mjs';
 import {likeness,throat} from './likeness.mjs';
+import {gauntlet} from './mara-gauntlet.mjs';
 import * as T from './vendor/three.module.min.js';
 import {Forge,PI,TAU,sin,cos,rng,add,sub,mul,lerp,arc,shift,spin,tint,blend,group,STONE,METAL,GLOW,WOOD,MOSAIC,LEAF,CLOTH,FOAM,gold,gilt,brass,ink,ivory,red,unit,cross,front,side,up,zero,clamp,smooth,FACE,SKIN,ENEMY} from './forge.mjs';
 import {point,cell,aim} from './board.mjs';
@@ -233,7 +234,7 @@ export function soldier(id,art){
    m.lathe(zero,[[-.187,.042,.042],[-.08,.059,.063],[-.023,.064,.068]],fen?'43352c':blue,METAL,10);
    for(const y of [-.18,-.147,-.053])fillet(m,y,.048+(y+.18)*.14,.052+(y+.18)*.14,.012,gold);
   });
-  make(hand,zero,m=>glove(m,sign));
+  make(hand,zero,m=>fen?glove(m,sign):gauntlet(m,sign));
   shoulder.children[1].scale.set(.79,1,.79);elbow.children[1].scale.set(.81,1,.82);hand.children[0].scale.setScalar(.85);
   arms.push({shoulder,elbow,hand,sign});
  }
