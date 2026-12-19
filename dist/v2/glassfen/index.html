@@ -12,6 +12,8 @@
 <link rel="preload" href="../shrine/art/first-light.webp" as="image" fetchpriority="high">
 <link rel="stylesheet" href="screen.css">
 <link rel="stylesheet" href="illumination.css">
+<link rel="modulepreload" href="acts/arrival.mjs">
+<link rel="stylesheet" href="../shrine/arrival.css">
 <link rel="preload" href="../shrine/vendor/cinzel.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../shrine/vendor/source.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -27,14 +29,18 @@
  <div class="sr" id="voice" aria-live="polite"></div>
 </main>
 <dialog id="paper"></dialog>
-<div id="load" role="status">
+<div id="load" class="battle-arrival" data-curtain>
  <div class="crossing">
-  <img src="../shrine/art/crown.svg" alt="">
-  <p>The Fallow Crown</p>
-  <h1>Glassfen</h1>
-  <span>Preparing the crossing…</span>
+  <small>The Fallow Crown</small>
+  <h1></h1>
+  <div id="progress" role="progressbar" aria-label="Opening the battlefield"><div></div></div>
+  <p id="loading" role="status">Preparing the battlefield…</p>
+  <nav id="rescue" aria-label="Loading options" hidden><button type="button">Try again</button><a href="../visit/">Gallery</a></nav>
   <noscript>To play, enable JavaScript in your browser.</noscript>
  </div>
 </div>
-<script type="module" src="main.mjs"></script>
+<script type="module">
+ import {boot} from './acts/arrival.mjs';
+ boot(document.getElementById('load'),'glassfen',()=>import('./main.mjs'));
+</script>
 </body></html>

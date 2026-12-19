@@ -1,40 +1,28 @@
-import {campaignArt} from '../../shrine/campaign-art.mjs';
-import {isWinter,isContract,winterNames} from '../../shrine/winter-index.mjs';
+import {arrival as paintArrival} from '../../shrine/arrival.mjs';
+export {step} from '../../shrine/arrival.mjs';
 
-// Follow the painted landmarks on the northern map. A portrait crop can
-// show less than a quarter of the wide warning rope and thresher plates.
-const crops={
- scales:'44% 45%',furrow:'66% 51%',orchard:'63% 52%',weir:'54% 41%',
- mill:'53% 36%',letter:'50% 42%',rope:'48% 61%',thresh:'59% 46%'
-};
-
-// Start independently of the 3D imports. An unavailable painting must
-// never delay the first turn or replace the game's recovery controls.
 export function arrival(load,id){
- if(!isWinter(id)){
-  delete load.dataset.curtain;
-  return;
- }
- const contract=isContract(id);
- const diary='/shrine/art/diary/'+id+'.webp';
- const image=load.ownerDocument.createElement('img');
- image.alt='';image.className='winter-paint';
- image.fetchPriority='high';image.decoding='async';
- image.style.objectPosition=crops[id]||'center';
- load.dataset.winter=id;
- delete load.dataset.curtain;
- load.querySelector('.crossing h1').textContent=winterNames[id];
- load.querySelector('.crossing p').textContent=contract?'Act II · Tavern contract':'Act II · The Price of Bread';
- const folio=()=>{
-  if(load.hidden||!image.isConnected)return;
-  load.dataset.folio='';
-  image.onerror=()=>image.remove();
-  image.src=diary;
- };
- load.prepend(image);
- if(contract)folio();
- else{
-  image.onerror=folio;
-  image.src=campaignArt(id);
+ const campaign=load.ownerDocument.documentElement?.dataset.encounter==='campaign';
+ return paintArrival(load,id,campaign?'ford':undefined);
+}
+
+export function fail(load,message){
+ load.hidden=false;
+ const play=load.ownerDocument.getElementById('play');
+ if(play)play.inert=true;
+ load.querySelector('#progress').hidden=true;
+ load.querySelector('#loading').textContent=message;
+ const rescue=load.querySelector('#rescue');
+ rescue.hidden=false;
+ rescue.querySelector('button').onclick=()=>location.reload();
+}
+
+// Start the renderer without waiting for painting download or decode.
+export async function boot(load,id,start){
+ arrival(load,id);
+ try{await start()}
+ catch(error){
+  console.error(error);
+  fail(load,'The battlefield could not open. Check your connection and try again.');
  }
 }

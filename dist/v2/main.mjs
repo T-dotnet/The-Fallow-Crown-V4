@@ -1,3 +1,4 @@
+import {step as stepLoad,fail as failLoad} from './acts/arrival.mjs';
 import {earlierActs} from '../varda/bookmark.mjs';
 import {readProfile} from './acts/profile.mjs';
 import {journal,discover} from './acts/progress.mjs';
@@ -35,6 +36,9 @@ audio.setEnabled(vm.sound);
 addEventListener('pointerdown',audio.unlock,{passive:true});
 addEventListener('keydown',audio.unlock);
 const hud=varda?createHud(send,ctx,board,rules):createHud(send);
+loader.dataset.reduce=String(vm.reduce);
+const advance=varda?ctx.loader.step:stage=>stepLoad(loader,stage);
+advance('hud');
 const active=s=>s.units.find(a=>a.id===s.active);
 const living=(s,id)=>s.units.find(a=>a.at===id&&a.hp&&!a.safe&&!a.yielded);
 const sound={skin:'plank',steal:'lantern',sunder:'bash',relief:'lantern',seal:'frost',relay:'plank',prism:'lightning',spill:'weather',hour:'beacon',harvest:'storm',deluge:'beacon',writ:'lantern',charge:'bash',decree:'lightning',hammer:'bash',hook:'spear',dressing:'lantern',oath:'beacon',salt:'lantern',balm:'lantern',tonic:'lantern',ring:'beacon',repair:'plank',pin:'arrow',volley:'arrow',fire:'ember',cleave:'strike',storm:'lightning',slam:'bash',tide:'weather',rally:'lantern',interrupt:'guard'};
@@ -468,12 +472,11 @@ addEventListener('storage',e=>{
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('The graphics context was interrupted.')});
 function fail(message){
  if(varda)return ctx.loader.fail(message);
- loader.hidden=false;loader.innerHTML='<div><h1>'+titleOfBattle+'</h1><p>'+message+'</p><button>Reload</button> <a href="../visit/">Gallery</a></div>';
- loader.querySelector('button').onclick=()=>location.reload();
+ failLoad(loader,message);
 }
 async function init(){
- if(varda)ctx.loader.step('scene');
- world=await makeScene(canvas,vm.state,ctx?.loader.step);
+ advance('scene');
+ world=await makeScene(canvas,vm.state,advance);
  if(log?.resumed){
   vm.mode=mode();
   if(!varda&&!vm.state.timeline)vm.message='Saved formation · Restart for the new turn order and party.';
@@ -481,7 +484,7 @@ async function init(){
  if(log?.warning)vm.message=vm.saveWarning=log.warning;
  resize();paint();densityChanges(resize);
  update(performance.now());
- if(varda)ctx.loader.step('ready');
+ advance('ready');
  if(log&&!varda){discover(mapId);earlierActs()}
  loader.hidden=true;document.body.dataset.ready='true';
  if(capture)window.choir={vm,send,world,cam,view,resize,paint,render:()=>{dirty=true;update(performance.now())},get play(){return play},seek:t=>{if(play)play.elapsed=play.length*t;dirty=true;update(performance.now())}};

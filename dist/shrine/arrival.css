@@ -1,0 +1,114 @@
+/* The painted opening from Glassfen. The title, gilt frame and illuminated
+   line follow crown.css in both editions, independently of the battle HUD. */
+:is(#load,#veil).battle-arrival{
+ --leaf:#ecc06d;
+ position:fixed;inset:0;z-index:200;width:100%;height:100%;height:100dvh;
+ isolation:isolate;overflow:auto;overscroll-behavior:none;
+ display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;justify-content:safe end;
+ margin:0;padding:max(6vmin,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right))
+  max(7.4vmin,env(safe-area-inset-bottom)) max(6vw,env(safe-area-inset-left));
+ background:var(--district,none) var(--crop,50% 40%)/cover no-repeat,#061720;
+ color:#fff2cf;font:500 16px/1.26 Source,"Source Sans 3",system-ui,sans-serif;text-align:left;
+}
+:is(#load,#veil).battle-arrival .battle-paint{
+ display:block;position:absolute;inset:0;z-index:-2;pointer-events:none;
+ margin:0;width:100%;height:100%;max-width:none;max-height:none;
+ object-fit:cover;object-position:var(--crop,50% 40%);
+ border:0;border-radius:0;outline:none;box-shadow:none;
+}
+:is(#load,#veil).battle-arrival::before{
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ border:0;outline:none;box-shadow:none;
+ background:linear-gradient(0deg,#020b13fd,transparent 41%),radial-gradient(ellipse at 2% 93%,#04121cf7,transparent 51%);
+}
+:is(#load,#veil).battle-arrival::after{
+ content:"";position:fixed;inset:max(9px,2vmin);pointer-events:none;
+ border:1px solid #fcdc89b8;outline:1px solid #ce8c4790;outline-offset:4px;
+ box-shadow:0 0 0 20px #080f185b,inset 0 0 9vmin #090d17ba;
+}
+:is(#load,#veil).battle-arrival .crossing{
+ display:flex;flex:none;flex-direction:column;align-items:inherit;width:100%;
+ text-align:inherit;padding:0;gap:0;color:inherit;background:none;text-shadow:none;
+}
+:is(#load,#veil).battle-arrival .crossing small{
+ display:flex;align-items:center;gap:12px;letter-spacing:.23em;text-transform:uppercase;
+ font:600 clamp(10px,1.8vmin,16px) Source,"Source Sans 3",system-ui,sans-serif;color:#ffda8b;
+ text-shadow:0 1px 5px #000;
+}
+:is(#load,#veil).battle-arrival small b{color:#fff3bf;font-size:1.13em}
+:is(#load,#veil).battle-arrival .crossing h1{
+ color:inherit;font:600 clamp(32px,8vmin,89px)/1.07 Cinzel,Georgia,serif;
+ margin:1vmin 0 2.85vmin;text-shadow:0 3px 13px #050910;text-wrap:balance;
+}
+:is(#load,#veil).battle-arrival[data-curtain] .crossing h1:empty{display:none}
+:is(#load,#veil).battle-arrival #loading{
+ font:500 clamp(14px,2.1vmin,20px)/1.26 Source,"Source Sans 3",system-ui,sans-serif;
+ color:#ede2bb;max-width:440px;margin:2.2vmin 0 0;padding:0;text-shadow:0 1px 3px #010811;
+ letter-spacing:normal;text-transform:none;
+}
+:is(#load,#veil).battle-arrival #progress{
+ width:min(calc(100% - 18px),clamp(185px,42vmin,446px));height:2px;
+ position:relative;background:#b7854188;margin:0 0 0 9px;
+}
+:is(#load,#veil).battle-arrival #progress::before,:is(#load,#veil).battle-arrival #progress::after{
+ content:"";position:absolute;top:-3px;background:var(--leaf);width:8px;height:8px;
+ transform:rotate(45deg);box-shadow:0 0 0 2px #281e18,0 0 0 3px #ffd67b;
+}
+:is(#load,#veil).battle-arrival #progress::before{left:-6px}
+:is(#load,#veil).battle-arrival #progress::after{right:-6px}
+:is(#load,#veil).battle-arrival #progress div{
+ height:100%;width:10%;transition:none;box-shadow:0 0 11px #f1a94d;
+ background:linear-gradient(90deg,#dba451,#fff8ae);position:relative;
+}
+:is(#load,#veil).battle-arrival #progress div::after{
+ content:"";width:7px;height:7px;position:absolute;right:0;top:-2.5px;
+ transform:rotate(45deg);background:#fffeda;box-shadow:0 0 9px 2px #ffc765;
+}
+@media(prefers-reduced-motion:no-preference){
+ :is(#load,#veil).battle-arrival #progress div{transition:width .34s}
+}
+:is(#load,#veil).battle-arrival[data-reduce=true] #progress div{transition:none}
+@media(max-height:520px) and (orientation:landscape){
+ :is(#load,#veil).battle-arrival .crossing #progress div{transition:none}
+}
+@media(max-aspect-ratio:1/1){
+ :is(#load,#veil).battle-arrival{
+  align-items:center;text-align:center;background-position:var(--portrait-crop,var(--crop,60.7% 40%));
+  padding:max(6vw,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right))
+   max(10vw,25px + env(safe-area-inset-bottom)) max(6vw,env(safe-area-inset-left));
+ }
+ :is(#load,#veil).battle-arrival .battle-paint{object-position:var(--portrait-crop,var(--crop,60.7% 40%))}
+ :is(#load,#veil).battle-arrival #progress{width:70vw;margin-left:0}
+ :is(#load,#veil).battle-arrival .crossing h1{font-size:clamp(27px,min(7.5vh,11vw),66px);margin:1.6vmin 0 4.5vmin}
+ :is(#load,#veil).battle-arrival #loading{margin:4.5vmin 0 0}
+}
+/* The inscription keeps its full height, even when recovery controls appear.
+   Smaller diary paintings take the remaining space at their native ratio. */
+:is(#load,#veil).battle-arrival[data-folio]{
+ justify-content:safe center;gap:clamp(16px,4vmin,42px);
+ background:radial-gradient(ellipse at 50% 19%,#23505d,#122e40 45%,#060f1c 94%);
+}
+:is(#load,#veil).battle-arrival[data-folio] .battle-paint{
+ position:static;z-index:0;align-self:center;flex:0 1 auto;min-height:0;
+ width:auto;max-width:min(100%,var(--folio-width,960px));height:auto;aspect-ratio:16/9;
+ object-fit:contain;border:1px solid #fae4a7;outline:1px solid #c3934e;outline-offset:5px;
+ box-shadow:0 13px 34px #020d19aa;
+}
+:is(#load,#veil).battle-arrival[data-folio] .crossing{align-items:center;text-align:center}
+:is(#load,#veil).battle-arrival[data-folio] .crossing h1{font-size:clamp(26px,min(4.2vw,7vh),62px)}
+:is(#load,#veil).battle-arrival[data-folio] #progress{margin-left:0}
+@media(min-resolution:1.5dppx){:is(#load,#veil).battle-arrival[data-folio]{--folio-width:640px}}
+@media(min-resolution:2dppx){:is(#load,#veil).battle-arrival[data-folio]{--folio-width:480px}}
+@media(min-resolution:3dppx){:is(#load,#veil).battle-arrival[data-folio]{--folio-width:320px}}
+
+/* Keep the return path touchable if a module or graphics context fails. */
+#load #rescue:not([hidden]){
+ display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px;
+}
+#load #rescue :is(button,a){
+ display:inline-flex;align-items:center;min-height:44px;margin:0;padding:.62em 1em;
+ color:#ffe7b0;text-decoration:none;background:#0d1b29;border:1px solid #c68d4b;
+ font:640 1em/1.15 Source,"Source Sans 3",system-ui,sans-serif;
+}
+#load #rescue button{background:#8c2223}
+#load #rescue :is(button,a):focus-visible{outline:3px solid #9de8d5;outline-offset:-5px}

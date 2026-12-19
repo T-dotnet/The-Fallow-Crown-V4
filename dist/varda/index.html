@@ -10,6 +10,7 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../shrine/vendor/cinzel.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../shrine/vendor/source.woff2">
 <link rel="stylesheet" href="basics.css">
+<link rel="stylesheet" href="../shrine/arrival.css">
 <link rel="stylesheet" href="loading.css">
 <link rel="modulepreload" href="loading.mjs">
 <link rel="modulepreload" href="main.mjs">
@@ -33,15 +34,19 @@
 </template>
 <div id="load">
  <div class="crossing">
-  <div class="arrival-seal" aria-hidden="true"><img src="../shrine/art/crown.svg" width="64" height="64" alt=""></div>
-  <p>The Fallow Crown · Act III</p>
-  <h1>A Queen for an Hour</h1>
+  <small>Act III <b>✦</b> A Queen for an Hour</small>
+  <h1>The Fallow Crown</h1>
   <div id="progress" role="progressbar" aria-label="Opening the battlefield" hidden><div></div></div>
-  <span id="loading" role="status">Entering Varda…</span>
+  <p id="loading" role="status">Entering Varda…</p>
   <nav id="rescue" aria-label="Loading options" hidden><button>Try again</button><a href="./">Act III atlas</a></nav>
   <noscript>To play, enable JavaScript in your browser.</noscript>
  </div>
 </div>
+<script>
+ // Set the battle curtain before the first paint, even on a slow link.
+ if(new URLSearchParams(location.search).get('screen')==='battle')
+  document.getElementById('load').classList.add('battle-arrival');
+</script>
 <script type="module">
  const load=document.getElementById('load'),params=new URLSearchParams(location.search);
  try{
@@ -53,6 +58,7 @@
  }catch(error){
   // A failed module transfer can prevent the campaign's error handler starting.
   console.error(error);
+  load.querySelector('#progress').hidden=true;
   load.querySelector('#loading').textContent='Varda could not load. Check your connection and try again.';
   const rescue=load.querySelector('#rescue');
   rescue.hidden=false;

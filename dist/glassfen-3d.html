@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/svg+xml" href="./shrine/art/crown.svg">
 <link rel="apple-touch-icon" href="./shrine/art/touch.png">
-<link rel="modulepreload" href="./shrine/winter-index.mjs">
-<link rel="modulepreload" href="./shrine/chronicle.mjs">
+<link rel="modulepreload" href="./shrine/arrival.mjs">
 <link rel="stylesheet" href="./shrine/crown.css"><link rel="stylesheet" href="./shrine/hud.css"><link rel="stylesheet" href="./shrine/battle-panels.css"><link rel="stylesheet" href="./shrine/chambers.css"><link rel="stylesheet" href="./shrine/chapel.css">
+<link rel="stylesheet" href="./shrine/arrival.css">
 <link rel="modulepreload" href="./shrine/vendor/three.core.min.js">
 <link rel="modulepreload" href="./shrine/vendor/three.module.min.js">
 </head><body>
@@ -20,13 +20,17 @@
  <div id="inspection" hidden></div>
  <div id="announcer" class="sr" role="status"></div>
  <div id="veil" data-pending>
- <small></small><h1>The Fallow Crown</h1><div id="progress"><div></div></div><p id="loading" role="status">Gathering the company</p>
+ <div class="crossing">
+ <small>The Fallow Crown</small><h1></h1>
+ <div id="progress" role="progressbar" aria-label="Opening the battlefield"><div></div></div>
+ <p id="loading" role="status">Preparing the battlefield…</p>
  <a id="rescue" href="glassfen-classic.html?look=storybook&amp;enemy=warden" hidden>Open the classic battle</a>
  <noscript>Play requires JavaScript.</noscript></div>
+ </div>
 </main>
 <script type="module">
-// Resolve the chapter from the two small indexes while the renderer loads.
-// Neither the painting nor its download is a prerequisite for play.
+// The illustrated opening starts separately from the renderer. Images
+// never delay the first turn, even when the atlas is unavailable.
 const veil=document.querySelector('#veil'),rescue=document.querySelector('#rescue');
 const qs=new URLSearchParams(location.search),id=qs.get('battle'),back=qs.get('back');
 const destinations={title:'title screen',map:'act map',town:'town',tavern:'tavern',market:'market',contracts:'contracts'};
@@ -44,23 +48,18 @@ if(fitting){
  veil.style.setProperty('--loading-painting','url("/shrine/art/mara.webp")');
  veil.querySelector('small').textContent='Mara Venn';
  veil.querySelector('h1').textContent='Jobs & gear';
+ veil.querySelector('#progress').setAttribute('aria-label','Opening the fitting room');
  veil.querySelector('#loading').textContent='Preparing the fitting room…';
  veil.removeAttribute('data-pending');
-}else Promise.all([import('./shrine/winter-index.mjs'),import('./shrine/chronicle.mjs')]).then(([{isWinter,winterNames},{chapters,acts}])=>{
- const north=isWinter(id);
- const name=north?winterNames[id]:(chapters.find(c=>c.id===id)||chapters[0]).title;
- document.body.classList.toggle('winter',north);
- document.title='The Fallow Crown · '+name;
- document.querySelector('#battle').setAttribute('aria-label',document.title);
- const act=veil.querySelector('small');
- if(north)act.textContent='Act II · '+acts[1].title;
- else{
-  const mark=document.createElement('b');mark.textContent='✦';
-  act.replaceChildren('Act I',mark,acts[0].title);
- }
- veil.querySelector('h1').textContent=name;
- veil.removeAttribute('data-pending');
-}).catch(()=>veil.removeAttribute('data-pending'));
+}else{
+ veil.classList.add('battle-arrival');
+ import('./shrine/arrival.mjs').then(({arrival})=>{
+  const chapter=arrival(veil,id,'glassfen');
+  document.body.classList.toggle('winter',chapter.act===2);
+  document.title='The Fallow Crown · '+chapter.title;
+  document.querySelector('#battle').setAttribute('aria-label',document.title);
+ }).catch(console.error).finally(()=>veil.removeAttribute('data-pending'));
+}
 import('./shrine/main.mjs').then(app=>app.mount()).catch(error=>{
  console.error(error);rescue.hidden=false;
  document.querySelector('#progress').hidden=true;

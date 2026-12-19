@@ -65,6 +65,11 @@ body{background:var(--base);font:500 16px/1.26 var(--caption);color:var(--vanill
 #progress div{background:linear-gradient(90deg,#dba451,#fff8ae);position:relative}
 #progress div:after{content:'';width:7px;height:7px;position:absolute;right:0;top:-2.5px;transform:rotate(45deg);background:#fffeda;box-shadow:0 0 9px 2px #ffc765}
 #veil #rescue{padding:10px}
+#veil:not(.battle-arrival)>.crossing{display:contents}
+#veil.battle-arrival #rescue:not([hidden]){
+ display:inline-flex;align-items:center;min-height:44px;margin-top:12px;
+ padding:.62em 1em;color:#ffe7b0;background:#0d1b29;border:1px solid #c68d4b;
+}
 
 
 .pin.ally{background:#063032ed;border-color:#80ccb9}.pin.ally .sigil{color:#8bf0cb}

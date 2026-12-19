@@ -17,10 +17,13 @@ function cast(art){
  }
  return list;
 }
-export async function makeScene(canvas){
+export async function makeScene(canvas,_state,step=()=>{}){
  const art=await makePaint(canvas);
+ step('paint');
  const {u}=art,court=courtyard(art),vault=sanctuary(art),units=cast(art),grid=inlay(art),effects=makeEffects(art);
+ step('cast');
  const [sky]=await Promise.all([skyline(art),court.ready,vault.ready,...Object.values(units).map(a=>a.ready)]);
+ step('effects');
  function resize(w,h,q=1,mode){art.resize(w,h,q,mode)}
  function draw({state:s,mode='',target='',time=2.2,view=mainView,clip=null,reduce=false,clean=false,redraw=false}){
   const moment=reduce?2.45:time;

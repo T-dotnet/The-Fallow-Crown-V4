@@ -22,14 +22,17 @@ function cast(art,state){
  return units;
 }
 
-export async function makeScene(canvas,state){
+export async function makeScene(canvas,state,step=()=>{}){
  const art=await makePaint(canvas),{u}=art;
+ step('paint');
  const panorama=skyline(art),vault=architecture(art),units=cast(art,state);
+ step('cast');
  const court=crossing(art),garden=grove(art),lamp=beacon(art);
  const grid=inlay(art),effects=makeEffects(art);
  const layers=[court,vault,garden,lamp];
  const [sky,summons]=await Promise.all([panorama,makeSummons(art,units,state),
   ...layers.map(a=>a.ready),...Object.values(units).map(a=>a.ready)]);
+ step('effects');
  u.climate.value=1;
  u.horizon.value.set(.81,.702,.505);
  u.veil.value=.033;

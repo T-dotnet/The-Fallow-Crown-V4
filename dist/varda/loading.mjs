@@ -1,50 +1,54 @@
 import {campaignArt} from '../shrine/campaign-art.mjs';
-// The portrait stays separate from the camera and save code so the loader can
-// paint the right district while the rest of the campaign is still in flight.
 import {chapters} from './story.mjs';
-import {engraving,scenery} from './book-art.mjs';
+import {city,places} from './book-art.mjs';
 
+// The first three milestones keep the location visible while the HUD
+// and scene modules arrive. Later milestones come from the renderer.
 const stages={
- entry:'Entering Varda…',
- hud:'Preparing the battlefield…',
- scene:'Mixing the colours…',
- paint:'Gathering the company…',
- cast:'Kindling the lamps…',
- effects:'Raising the standard…',
+ entry:'',hud:'',scene:'',
+ paint:'Gathering the company',
+ cast:'Kindling the lamps',
+ effects:'Raising the standard',
  ready:'Ready'
 };
 const order=Object.keys(stages);
 
-// The chapter paintings have different aspect ratios. On a tall screen
-// keep the stalls, vats and palace gates in the narrow strip above the title.
-const focus={
+// The contracts occupy the western dovecotes, the market quay and the
+// customs gate in three existing close-ups. Follow their atlas positions.
+const portraits={
  feast:'36% 58%',witness:'49% 59%',dye:'63% 50%',cistern:'47% 50%',
- glass:'46% 27%',hospice:'49% 34%',lastkey:'76% 39%'
+ glass:'46% 27%',hospice:'49% 34%',lastkey:'76% 39%',
+ courier:'65% 23%',salvage:'88% 84%',toll:'23% 46%'
 };
-export function district(chapter){
- const id=chapter.id;
- const [image,crop]=focus[id]?[campaignArt(id),focus[id]]:scenery(id);
- return {image,crop,mark:engraving(id),city:image.endsWith('/varda.webp')};
+const districts={courier:'witness',salvage:'feast',toll:'lastkey'};
+export function district({id}){
+ return {image:campaignArt(districts[id]||id),crop:portraits[id]};
 }
 
 function paint(load,chapter,edition){
  if(load.dataset.district===chapter.id)return;
- const {image,crop,mark,city}=district(chapter);
+ const {image,crop}=district(chapter);
  load.dataset.district=chapter.id;
  load.dataset.edition=edition;
- load.dataset.city=String(city);
- load.style.setProperty('--district','url("'+image+'")');
- load.style.setProperty('--crop',crop);
- load.style.setProperty('--bank',crop.split(' ')[0]);
- load.querySelector('.arrival-seal').innerHTML=mark;
+ if(chapter.contract)load.querySelector('small').innerHTML='Act III <b>✦</b> Tavern contract';
  load.querySelector('h1').textContent=chapter.title;
- const title=load.querySelector('p');
- if(edition==='1')title.innerHTML='Act III <b>✦</b> A Queen for an Hour';
- else title.textContent='Act III · '+chapter.location;
+ load.querySelector('#loading').textContent=chapter.location;
+ load.querySelector('#progress').hidden=false;
+ const plate=load.ownerDocument.createElement('img');
+ plate.alt='';plate.className='battle-paint';
+ plate.fetchPriority='high';plate.decoding='async';plate.style.objectPosition=crop;
+ // Neither a slow connection nor missing artwork can delay the first turn.
+ plate.onerror=()=>{
+  if(load.hidden||!plate.isConnected)return;
+  plate.onerror=()=>plate.remove();
+  plate.style.objectPosition=places[chapter.id].detail;
+  plate.src=city;
+ };
+ load.prepend(plate);
+ plate.src=image;
 }
 
-// A bookmark without a known battle must wait for the save adapter's choice.
-// Never request two different paintings for a single visit.
+// A bookmark without a known battle waits for the save adapter's choice.
 export function begin(load,params){
  if(params.get('screen')!=='battle')return;
  const chapter=chapters.find(c=>c.id===params.get('battle'));
@@ -63,7 +67,7 @@ export function entry(load,ctx){
   bar.setAttribute('aria-valuemax',order.length);
   bar.setAttribute('aria-valuenow',index+1);
   bar.firstElementChild.style.width=(index+1)*100/order.length+'%';
-  status.textContent=ctx.edition==='1'&&index<=2?ctx.chapter.location:stages[stage];
+  status.textContent=stages[stage]||ctx.chapter.location;
  }
  function fail(message){
   failed=true;

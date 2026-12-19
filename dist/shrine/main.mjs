@@ -13,6 +13,7 @@ import {allyAt} from './battle-party.mjs';
 import {createChapel} from './chapel.mjs';
 import {equip,train,reward,unlocked,jobs,job,rank,allGear as equipment,available} from './jobs.mjs';
 import {makeStage} from './theatre.mjs';
+import {step as arrivalStep} from './arrival.mjs';
 import {createHUD,partIcon} from './hud.mjs';
 import {createChambers} from './chambers.mjs';
 import {createAudio} from './audio.mjs';
@@ -47,14 +48,23 @@ export async function mount(){
  const inHub=qs.get('panel')==='jobs'&&['title','map','town','tavern','market','contracts'].includes(qs.get('back'));
  if(!inHub&&(bell||road)){
   const name=chapter(map).title;
-  if(winter){$('#veil small').textContent='Act II · The Price of Bread';document.body.classList.add('winter')}
+  if(winter)document.body.classList.add('winter');
   document.title='The Fallow Crown · '+name;
   $('#veil h1').textContent=name;
   $('#battle').setAttribute('aria-label',document.title);
   canvas.setAttribute('aria-label',name+'. Drag to turn, pinch to zoom, or choose a destination in Targets.');
  }
- const progress=k=>{$('#progress div').style.width=k*100+'%';$('#loading').textContent=k>.7?'Kindling the lamps':inHub?'Preparing the fitting room…':k>.34?'Gathering the company':chapter(map).location};
+ const opening=!demo&&!inHub;
+ const progress=k=>{
+  if(opening)return arrivalStep(intro,k>=1?'ready':k>=.9?'effects':k>.7?'cast':'paint');
+  $('#progress div').style.width=k*100+'%';
+  $('#loading').textContent=k>.7?'Kindling the lamps':inHub?'Preparing the fitting room…':k>.34?'Gathering the company':chapter(map).location;
+ };
  const audio=createAudio(),hud=createHUD($('#hud'),send),dialog=createChambers(send);
+ if(opening){
+  intro.dataset.reduce=String(read(prefKey)?.reduce===true);
+  arrivalStep(intro,'hud');
+ }
  const chapel=createChapel(send,inHub?qs.get('from')||map:undefined);
  const glance=makeGlance($('#battle'),hud,inspect);
  function readFighter(id){
@@ -62,7 +72,9 @@ export async function mount(){
   if(!actor||vm.busy||vm.inspect||vm.details||vm.s.result)return;
   glance.show(actor,id==='mara'||vm.s.allies.some(a=>a.id===id));
  }
+ if(opening)arrivalStep(intro,'scene');
  const stage=await makeStage(canvas,progress);
+ if(opening)progress(.9);
  const savedPrefs=demo?null:read(prefKey),prefs=savedPrefs&&typeof savedPrefs==='object'?savedPrefs:{};
  const fresh=qs.get('new')==='1';
  const vault=demo?null:createVault(),book=vault?.get()||freshBook();
@@ -514,6 +526,8 @@ export async function mount(){
     card.hidden=false;card.innerHTML='<div class="ic-head">'+btn('result','Battle result','crown')+btn('restart','Fight again','replay')+'</div>';return;
    case 'result':return dialog.open('result',vm);
    case 'restart':
+    if(winter&&!demo&&vm.s.result==='win'&&vault.get()?.battles[map]?.s.result==='win')
+     return location.assign(hubUrl('intro',map,'chapters'));
     card.hidden=true;vm.earnings=0;vm.s=start(vm.profile);vm.heads=headings();vm.inspect='';backup=null;forgetSelection();camera('reset');save();calculate(true);return;
   }
  }

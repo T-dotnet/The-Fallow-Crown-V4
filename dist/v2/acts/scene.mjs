@@ -132,12 +132,15 @@ function bossFrame(giant,state,e,t,time,reduce){
  return event;
 }
 
-export async function makeScene(canvas,state){
+export async function makeScene(canvas,state,step=()=>{}){
  const art=await makePaint(canvas),{u}=art;
+ step('paint');
  const units=company(art,state);
  const [{court,giant,special},sky]=await Promise.all([buildCourt(art,units),skyline(art)]);
+ step('cast');
  const [summons]=await Promise.all([makeSummons(art,units,state,giant),...Object.values(units).map(a=>a.ready)]);
  const grid=inlay(art),effects=makeEffects(art),surface=hazards(art,board),marks=paintBox(art);
+ step('effects');
  const planks=timber(court.floor),dusk=court.dusk??washes[board.id]?.[0]??.34;
  const anchor=id=>giant&&Object.hasOwn(board.raw.seats,id)?giant.anchor(id):undefined;
  let width=1,lens=mainView;

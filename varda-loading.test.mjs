@@ -11,30 +11,69 @@ function shell(){
   setAttribute(key,value){this.attributes[key]=value}
  };
  const assets=[];
- return {dataset:{},querySelector,assets,style:{setProperty(k,s){if(k==='--district')assets.push(s)}}};
+ return {dataset:{},querySelector,assets,
+  ownerDocument:{getElementById(){},createElement(tag){
+   assert.equal(tag,'img');
+   return {style:{},set src(value){assets.push(value)},remove(){this.isConnected=false}};
+  }},
+  prepend(image){this.plate=image;image.isConnected=true}
+ };
 }
 const ctx=(edition,chapter,screen='battle')=>({edition,chapter,screen,
  menu:edition==='1'?'/crown.html?screen=title':'/v2/menu/',link:page=>'/varda/?v='+edition+'&screen='+page+'&battle='+chapter.id});
 
-test('Each Varda battle loads its own existing plate and inscription in both editions',()=>{
+test('Each Varda battle shows one high-priority plate and the same inscription in both editions',()=>{
+ const locations={courier:'witness',salvage:'feast',toll:'lastkey'};
  for(const chapter of chapters){
-  const {crop,image,mark}=district(chapter);
+  const {crop,image}=district(chapter);
   assert.ok(existsSync(new URL('./dist'+image,import.meta.url)),image);
-  if(!chapter.contract)assert.equal(image,'/shrine/art/atlas-'+chapter.id+'.webp');
+  assert.equal(image,'/shrine/art/atlas-'+(locations[chapter.id]||chapter.id)+'.webp');
   assert.match(crop,/^[\d.]+% [\d.]+%$/);
-  assert.doesNotMatch(mark,/undefined|NaN/);
   for(const v of ['1','2']){
    const load=shell();
    begin(load,new URLSearchParams({screen:'battle',v,battle:chapter.id}));
    assert.equal(load.querySelector('h1').textContent,chapter.title);
    entry(load,ctx(v,chapter));
-   assert.deepEqual(load.assets,['url("'+image+'")']);
+   assert.deepEqual(load.assets,[image]);
+   assert.equal(load.plate.fetchPriority,'high');
+   assert.equal(load.plate.decoding,'async');
+   assert.equal(load.plate.style.objectPosition,crop);
    assert.equal(load.dataset.edition,v);
-   if(v==='1'){
-    assert.match(load.querySelector('p').innerHTML,/Act III .*✦.* A Queen for an Hour/);
-    assert.equal(load.querySelector('#loading').textContent,chapter.location);
-   }else assert.ok(load.querySelector('p').textContent.includes(chapter.location));
+   if(chapter.contract)assert.equal(load.querySelector('small').innerHTML,'Act III <b>✦</b> Tavern contract');
+   assert.equal(load.querySelector('#loading').textContent,chapter.location);
   }
+ }
+});
+test('Varda uses the shared battle arrival and keeps the Act I inscription, frame and gold rule',()=>{
+ const html=readFileSync(new URL('./dist/varda/index.html',import.meta.url),'utf8');
+ assert.match(html,/href="\.\.\/shrine\/arrival\.css"/);
+ assert.match(html,/<small>Act III <b>✦<\/b> A Queen for an Hour<\/small>/);
+ assert.match(html,/<p id="loading" role="status">/);
+ assert.doesNotMatch(html,/arrival-seal/);
+ const style=readFileSync(new URL('./dist/shrine/arrival.css',import.meta.url),'utf8');
+ assert.match(style,/clamp\(32px,8vmin,89px\)/);
+ assert.match(style,/max-aspect-ratio:1\/1/);
+ assert.match(style,/width:70vw/);
+ assert.match(style,/inset:max\(9px,2vmin\)/);
+ // hud.css loads after this sheet and limits generic #load images to 25vw.
+ assert.match(style,/:is\(#load,#veil\)\.battle-arrival \.battle-paint\{[^}]*max-width:none/);
+});
+test('Missing paint can fall back to the local city once and never starts work after entry',()=>{
+ const chapter=chapters.find(c=>c.id==='dye');
+ const load=shell();
+ const status=entry(load,ctx('1',chapter));
+ load.plate.onerror();
+ assert.deepEqual(load.assets,['/shrine/art/atlas-dye.webp','/varda/varda.webp']);
+ load.plate.onerror();
+ assert.equal(load.plate.isConnected,false);
+ status.step('cast');
+ assert.equal(load.querySelector('#loading').textContent,'Kindling the lamps');
+ for(const hidden of [true,false]){
+  const late=shell();
+  entry(late,ctx('2',chapter));
+  if(hidden)late.hidden=true;else late.plate.remove();
+  late.plate.onerror();
+  assert.equal(late.assets.length,1);
  }
 });
 test('A direct link waits for a valid saved battle, and non-battle routes request no extra painting',()=>{
