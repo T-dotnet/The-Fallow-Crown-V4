@@ -11,7 +11,7 @@ export function inBattle(record){
  const log=record?.orders;
  if(!Array.isArray(log))return false;
  for(let i=0;i<log.length;i+=2){
-  if(log[i]?.[0]!=='move'||log[i+1]?.[0]!=='undo')return true;
+  if(!['move','jump'].includes(log[i]?.[0])||log[i+1]?.[0]!=='undo')return true;
  }
  return false;
 }

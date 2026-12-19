@@ -32,12 +32,12 @@ function freeze(p){
  return Object.freeze(p);
 }
 
-test('six jobs have distinct native signatures and portable learned skills',()=>{
+test('the fifteen travelling jobs have distinct native signatures and portable learned skills',()=>{
  const p=createProfile();
  const ids=jobs.flatMap(j=>j.skills.map(s=>s.id));
- assert.deepEqual(jobs.map(j=>j.id),['warden','cantor','duelist','storm','saint','founder']);
+ assert.deepEqual(jobs.map(j=>j.id),['warden','cantor','duelist','storm','saint','founder','ranger','censer','scribe','mender','lancer','corsair','mason','dancer','stargazer']);
  assert.equal(new Set(ids).size,ids.length);
- assert.deepEqual(jobs.map(j=>signature(j.id).id),['rally','sunburst','lunge','tempest','sanctuary','vesna']);
+ assert.deepEqual(jobs.map(j=>signature(j.id).id),['rally','sunburst','lunge','tempest','sanctuary','vesna','reedshot','pyre','whiteout','poultice','sunpike','ransom','masonward','nightreel','polestar']);
  assert.deepEqual(jobs.filter(j=>unlocked(p,j.id)).map(j=>j.id),['warden']);
  for(const j of jobs){
   assert.ok(j.name&&j.description&&j.perk&&j.requirement);
@@ -78,7 +78,7 @@ test('the first authentic move and action pay for a skill, then jobs and gear op
  assert.equal(totalJP(p),88);
 });
 
-test('Glassfen replays open both branches and all five Act I jobs, keeping the Bellfounder locked',()=>{
+test('Glassfen replays open both original branches and their new specialties, keeping the Bellfounder locked',()=>{
  const first=replay(createProfile()).p;
  const cantor=replay(equip(first,'job','cantor')).p;
  assert.ok(unlocked(cantor,'storm'));
@@ -86,10 +86,15 @@ test('Glassfen replays open both branches and all five Act I jobs, keeping the B
  const duelist=replay(equip(first,'job','duelist')).p;
  assert.ok(!unlocked(duelist,'storm')&&!unlocked(duelist,'saint'));
  const veteran=replay(equip(cantor,'job','duelist')).p;
- assert.deepEqual(jobs.filter(j=>unlocked(veteran,j.id)).map(j=>j.id),['warden','cantor','duelist','storm','saint']);
+ assert.deepEqual(jobs.filter(j=>unlocked(veteran,j.id)).map(j=>j.id),['warden','cantor','duelist','storm','saint','ranger','censer','mender','lancer','mason']);
  const winner=reward(veteran,{kind:'win',boss:true});
+ const ranger=replay(equip(winner,'job','ranger')).p;
+ const founder=replay(equip(ranger,'job','founder')).p;
+ const storm=replay(equip(founder,'job','storm')).p;
+ const scribe=replay(equip(storm,'job','scribe')).p;
+ const all=reward(scribe,{kind:'win',boss:true,thresher:true});
  for(const j of jobs){
-  const entered=equip(j.id==='founder'?winner:veteran,'job',j.id);
+  const entered=equip(all,'job',j.id);
   assert.equal(entered.job,j.id);
   assert.deepEqual(activeSkills(entered),[signature(j.id)]);
   const result=replay(entered);

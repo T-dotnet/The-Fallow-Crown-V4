@@ -4,15 +4,22 @@ import {normalize} from './gems-core.mjs';
 import {previous,relics} from './honours.mjs';
 import {unit,arms} from './roster.mjs';
 import {inventory,purseFor} from './economy.mjs';
+import {train,equip} from '../varda/gear.mjs';
+import {verifiedTraining,inheritTraining,settleTraining} from './training.mjs';
 
 const valid=id=>!!byId(id);
 const prior=data=>previous.filter(x=>data?.includes?.(x.order)).map(x=>x.order);
 const dictionary=v=>v&&typeof v==='object'&&!Array.isArray(v);
+const validOrder=x=>Array.isArray(x)&&x.length===2&&typeof x[0]==='string'&&x[0].length>0&&x[0].length<=20&&
+ (x[1]===null||typeof x[1]==='string'&&x[1].length<=5);
 const decode=data=>{try{return JSON.parse(data)}catch{return null}};
 const merge=(a,b)=>[...new Set([...a,...b])];
 function cleanProfile(p={}){
  const cleared=wins(p.cleared),reached=wins(merge(wins(p.reached),cleared));
  const gear={cleared,reached,prior:prior(p.prior),relics:relics({...p,cleared}),gems:normalize(p.gems,cleared)};
+ // Absence selects the original rules for an unfinished pre-training battle.
+ // Only the live profile is seeded when a book or manual slot is opened.
+ if(Object.hasOwn(p,'training'))gear.training=verifiedTraining(p.training);
  const old=p.pursuit??{};
  const broken=which=>arms.filter(key=>Array.isArray(old[which])&&old[which].includes(key));
  return {...gear,...inventory(p),pursuit:{
@@ -43,10 +50,8 @@ function normalizeBook(data,v){
  if(!journey(data)||String(data.edition)!==String(v)||!dictionary(data.profile)||!dictionary(data.battles))return null;
  const battles={};
  for(const [id,b] of Object.entries(data.battles)){
-  if(!valid(id)||!dictionary(b?.formation)||!Array.isArray(b.orders)||b.orders.length>512||
-   b.orders.some(x=>!Array.isArray(x)||x.length!==2||typeof x[0]!=='string'||x[0].length>20||
-     !(x[1]===null||typeof x[1]==='string'&&x[1].length<=5)))return null;
-  battles[id]={formation:formation(b.formation,id),orders:b.orders};
+  if(!valid(id)||!dictionary(b?.formation)||!Array.isArray(b.orders)||b.orders.length>512||!b.orders.every(validOrder))return null;
+  battles[id]={formation:formation(b.formation,id),orders:b.orders.map(([order,to])=>[order,to])};
  }
  const profile=cleanProfile(data.profile),active=valid(data.active)?data.active:'';
  const ending=data.ending===active&&profile.cleared.includes(active)&&!battles[active]?active:'';
@@ -63,7 +68,7 @@ export function restore(record,rules){
  }
  return s;
 }
-export function openBook(edition,{memory,inherited=[],readonly=false}={}){
+export function openBook(edition,{memory,inherited=[],training,readonly=false}={}){
  const v=String(edition)==='1'?1:2,key=keyFor(v);
  const store=()=>memory??globalThis.localStorage;
  let available=true;
@@ -71,7 +76,10 @@ export function openBook(edition,{memory,inherited=[],readonly=false}={}){
  let last=read(key);
  const check=data=>normalizeBook(decode(data),v);
  function inherit(data){
-  data.profile.prior=merge(data.profile.prior,prior(inherited));return data;
+  const p=data.profile;
+  p.prior=merge(p.prior,prior(inherited));
+  p.training=inheritTraining(p.training,training,p.cleared);
+  return data;
  }
  let book=inherit(check(last)||{version:release,edition:v,profile:cleanProfile(),battles:{},active:'',ending:'',updated:0,revision:0});
  function commit(next,keep=false){
@@ -79,7 +87,9 @@ export function openBook(edition,{memory,inherited=[],readonly=false}={}){
   if(!record)return false;
   if(readonly){book=record;return true}
   try{
-   if(read(key)!==last||!available)throw Error('Saved in another tab');
+   const saved=read(key);
+   if(available&&saved!==last)return false;
+   if(!available)throw Error('Storage unavailable');
    const value=JSON.stringify(record);
    store().setItem(key,value);last=value;book=record;return true;
   }catch{
@@ -95,14 +105,25 @@ export function openBook(edition,{memory,inherited=[],readonly=false}={}){
   return commit({...book,profile:{...book.profile,reached:[...book.profile.reached,id]}},true);
  }
  function checkpoint(id,start,orders,s){
-  if(!valid(id)||s.id!==id)return false;
+  if(!valid(id)||s?.id!==id||!Array.isArray(orders)||!dictionary(start))return false;
   // The last order may be delivered twice before the victory film opens.
-  // A real rematch always records the new deployment before the first move.
-  if(s.result==='win'&&book.ending===id&&!book.battles[id])return true;
+  // A settled battle stays closed after the film or a reload, including
+  // a loss. Only a new deployment can open a paid rematch.
+  const held=book.battles[id];
+  if(s.result&&s.result!=='win'&&s.result!=='loss')return false;
+  if(s.result&&!held&&(s.result!=='win'||book.profile.cleared.includes(id)))return true;
+  // A stale final order must not cash in a different deployment. Only
+  // the next committed move can settle the stored order history.
+  if(s.result&&held&&(orders.length!==held.orders.length+1||!validOrder(orders.at(-1))||
+   held.orders.some(([name,to],i)=>orders[i]?.[0]!==name||orders[i]?.[1]!==to)))return false;
   const battles={...book.battles};
   if(s.result)delete battles[id];
-  else battles[id]={formation:start,orders};
+  else{
+   const deployment=held&&orders.length?held.formation:{...start,training:book.profile.training};
+   battles[id]={formation:deployment,orders};
+  }
   const profile=award({...book.profile,reached:[...book.profile.reached,id]},s);
+  if(s.result&&held)profile.training=settleTraining(book.profile.training,held.formation,s.result);
   return commit({...book,profile,battles,active:id,ending:s.result==='win'?id:''},true);
  }
  const safe=i=>Number.isInteger(i)&&i>=0&&i<4;
@@ -120,7 +141,13 @@ export function openBook(edition,{memory,inherited=[],readonly=false}={}){
   const data=check(read(slot(i)));
   return !!data&&commit(inherit(data));
  }
+ function change(action,...args){
+  const p=book.profile,next=action(p.training,...args);
+  return next!==p.training&&commit({...book,profile:{...p,training:next}});
+ }
  return {seen,checkpoint,save,load,slots,finish:id=>book.ending!==id||commit({...book,ending:''},true),
-  write:profile=>commit({...book,profile}),get profile(){return book.profile},
+  train:id=>change(train,id),equip:(slot,id)=>change(equip,slot,id),
+  write:profile=>dictionary(profile)&&commit({...book,profile:{...profile,training:book.profile.training}}),
+  get profile(){return book.profile},
   get current(){return book},get active(){return book.active||chapters.find(c=>!book.profile.cleared.includes(c.id))?.id||'daybreak'}};
 }

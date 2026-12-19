@@ -86,6 +86,22 @@ function survey(p,amount){
  p.shield.slerp(quat(-.147,-.725+.024*sway,-.178),amount);
 }
 
+// Fitting marks for the trades. An open stance shows the tool pouch or
+// badge, a quarter turn shows a cape. Tilt the blade upright only where it
+// clears the headdress. These marks never enter a field animation.
+// spread, dip, turn, lean, cant, gaze, shield (x,y,z), hand (x,y,z), blade pitch
+const fittings={
+ ranger:    [.171,.034,-.482,.077,.028,-.014,  -.346,.142,.188, .333,.092,.139,2.258],
+ censer:    [.142,.009,-.261,.014,-.026,-.078, -.328,.117,.184, .291,.118,.208,.518],
+ scribe:    [.139,.012,-.384,.026,-.048,.013,  -.34,.179,.167,  .307,.159,.206,.351],
+ mender:    [.134,.016,-.327,.048,.016,.007,   -.351,.091,.145, .304,.113,.144,2.35],
+ lancer:    [.166,.011,-.532,.012,-.028,-.104, -.314,.192,.223, .349,.134,.189,.161],
+ corsair:   [.178,.039,-.575,.068,.044,-.052,  -.349,.16,.199,  .337,.109,.188,2.019],
+ mason:     [.187,.046,-.316,.082,.007,-.031,  -.32,.168,.193,  .296,.091,.226,2.167],
+ dancer:    [.167,.022,-.46,.021,.073,-.082,   -.364,.162,.194, .373,.189,.174,2.139],
+ stargazer: [.132,.007,-.254,.004,-.036,-.118, -.362,.118,.181, .326,.141,.211,.419]
+};
+
 // On the wardrobe dais Mara turns her shoulders towards the visitor.
 // The shield hangs from the bent left arm, leaving the belt, split skirt
 // and sword hand visible. The same grips survive a full orbit of the model.
@@ -98,6 +114,20 @@ function present(a,p){
  const breath=sin(3*phase),weight=sin(phase-.85);
  const gaze=beat(p.clock%10,2.1,2.8,3.8,4.87)-.72*beat(p.clock%10,6.6,7.37,8.15,9.24);
  const settle=sin(3*phase-.79);
+ if(Object.hasOwn(fittings,job)){
+  const [spread,dip,turn,lean,cant,nod,lx,ly,lz,hx,hy,hz,blade]=fittings[job];
+  const pitch=staff&&blade>1?.396:blade;
+  p.display=spread;
+  p.x=.012+.009*weight;p.y-=dip;p.z=-.012;
+  p.turn=turn+.019*weight;p.tilt=cant+.009*weight;p.lean=lean+.012*breath;
+  p.look=-.436-p.turn+.167*gaze+.019*weight;
+  p.pitch=nod-p.lean+.018*settle-.043*gaze;p.roll=-p.tilt*.7+.014*weight;
+  p.left.set(lx,ly+.009*settle,lz);
+  p.shield.copy(quat(.089+.016*settle,-.598,.081-cant));
+  p.hand.set(hx,hy+.009*breath,hz+.012*weight);
+  p.sword.copy(quat(pitch+.021*settle,(pitch>1?.838:.52)+.032*weight,pitch>1?.043:-.171));
+  return;
+ }
  p.display=duel?.18:heavy?.157:.129;
  p.x=(duel?.023:heavy?-.019:.018)+.009*weight;
  p.y-=(duel?.051:heavy?.023:.008);
@@ -959,6 +989,25 @@ function drape(a,p){
  }
  flutter(a.cape,false);
  a.tails?.forEach((tail,i)=>flutter(tail,true,i));
+ // The Duelist's ties share a mesh with the bun. Lay just the free ends
+ // onto the floor and restore their original cut on replay or recovery.
+ if(a.bunTies&&(settle||a.bunTies.folded)){
+  const {dress,original}=a.bunTies,attr=dress.geometry.attributes.position;
+  const out=attr.array.subarray(-original.length);
+  out.set(original);
+  a.bunTies.folded=!!settle;
+  if(settle){
+   const n=yAxis.clone().applyQuaternion(inv(a.neck.quaternion)).multiply(dress.scale);
+   const height=a.rig.position.y+yAxis.dot(a.neck.position),invLength=1/n.lengthSq();
+   for(let i=0;i<out.length;i+=3){
+    const y=height+n.x*out[i]+n.y*out[i+1]+n.z*out[i+2];
+    if(y>=.006)continue;
+    const lift=(.006-y)*invLength;
+    out[i]+=lift*n.x;out[i+1]+=lift*n.y;out[i+2]+=lift*n.z;
+   }
+  }
+  attr.needsUpdate=true;
+ }
  // The sentry has long split cloth panels below the belt. Let the hem
  // fold against the stone as she kneels, then restore it on restart.
  if(a.ranger){
@@ -1034,7 +1083,13 @@ export function animate(a,time,event=null,progress=1,options={}){
  // pose. A new live event always resamples the complete rig.
  const reaction=active&&['parry','counter','dodge'].includes(e.kind);
  const guard=reaction?null:active&&e.kind==='guard'?e.guard:options.guard;
- const held=freeze?'down':reduce?a.fitting?'portrait':guard||'standing':null;
+ // A fitting can replace the clothes on a stationary rig. Sample the new
+ // stance once even when the preview never advances the animation clock.
+ let held=freeze?'down':reduce?guard||'standing':null;
+ if(reduce&&!freeze&&a.fitting){
+  const {job,weapon,shield}=a.fitting;
+  held=`portrait/${job}/${weapon}/${shield}/${a.cape?.geometry.id}`;
+ }
  if(held&&heldPoses.get(a)===held)return;
  heldPoses.set(a,held);
  const clock=reduce||freeze?0:time+({mara:0,mire:1.75,extra:3.34,archer:4.7,guard:7.23,mage:2.17,healer:5.86,smith:8.61,scout:3.98}[id]||0);

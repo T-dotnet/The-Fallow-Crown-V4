@@ -1,5 +1,6 @@
 import {cadence,sampleAction,battleSeconds} from './timing.mjs';
 import {nextOrder,quickAttack} from './relay.mjs';
+import {selfRite,rites} from './callings.mjs';
 import {densityChanges,qualityMode} from './resolution.mjs';
 import {demo,demoReturn} from './edition.mjs';
 import {recordDiscovery} from './diary-progress.mjs';
@@ -166,7 +167,7 @@ export async function mount(){
   if(vm.s.allies.some(a=>key.endsWith('-'+a.id)||vm.mode.endsWith('-'+a.id)))holdView();
   cameraMove=null;
   forgetSelection();vm.mode=key;calculate();
-  if(key.startsWith('use-')||key==='art-guard'||['parry','counter','dodge','beacon','lantern','sanctuary','rally','tempest','vesna','harvest'].includes(key))select(vm.s.at,key==='art-guard'||key==='beacon');
+  if(key.startsWith('use-')||key==='art-guard'||selfRite(key)||['parry','counter','dodge','beacon','lantern','sanctuary','rally','tempest','vesna','harvest'].includes(key))select(vm.s.at,key==='art-guard'||key==='beacon');
  }
  // The target list and cycling arrows can reach tiles outside a zoomed
  // view. Use the current command's camera, even before its first draw.
@@ -210,7 +211,7 @@ export async function mount(){
   if(vm.choices[u.at])return select(u.at,true);
   if(id==='heart'&&sealed(vm.s))return readFighter(id);
   if(vm.mode.startsWith('move-')||vm.mode.startsWith('art-'))return select(u.at,true);
-  for(const key of ['strike','lunge','sunburst','lightning']){
+  for(const key of ['strike','lunge','sunburst',...Object.keys(rites),'lightning']){
    if(vm.actions[key]&&targets(vm.s,key)[u.at]){choose(key);return select(u.at,true)}
   }
   return readFighter(id);
@@ -359,7 +360,7 @@ export async function mount(){
   beat.innerHTML=(event.part&&!event.attack?partIcon(event.part):icon(key==='enemy-move'?'move':key))+'<strong></strong><span></span>';
   const itemName=supplies.find(a=>a.id===event.item)?.name;
   const artName=({smith:'Mill Hammer',scout:'Ice Hook',guard:'The Ferryman’s Oath',archer:'Fen Arrow',healer:'Field Dressing',mage:'River Frost'})[event.actor];
-  beat.querySelector('strong').textContent=event.title||(event.kind==='beacon'&&vm.actionLabel)||event.weather||itemName||(artName&&['sanctuary','arrow','rally','frost','strike','spear'].includes(event.kind)?artName:labels[key])||vm.chapter.title;
+  beat.querySelector('strong').textContent=event.title||(event.kind==='beacon'&&vm.actionLabel)||event.weather||itemName||(artName&&['sanctuary','arrow','rally','frost','strike','spear'].includes(event.kind)?artName:labels[key])||battleArt(key)?.name||vm.chapter.title;
   beat.querySelector('span').textContent=event.text;
   $('#announcer').textContent=beat.textContent;
   needsFrame=true;

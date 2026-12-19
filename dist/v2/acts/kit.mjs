@@ -1,6 +1,7 @@
 // The village, job book and battlefield use one set of V2 descriptions.
 // Prices, training, provenance and signature use limits belong to the V1 ledger.
 import {activeSkills,item,job,battleArt,skill,bossCalls} from '../../shrine/jobs.mjs';
+import {rite} from '../../shrine/callings.mjs';
 import {candidates,supplies} from '../../shrine/provisions.mjs';
 import {start,options} from '../rules.mjs';
 
@@ -24,10 +25,12 @@ const skills={
  purity:'Venom cannot poison you or drain your Focus.',
  mercy:'Recover 4 HP for each foe you defeat.',
  aftertone:'While warded, Strike and Storm deal 2 extra damage.',
- watchlight:'While your lantern is lit, take 2 less damage from attacks.'
+ watchlight:'While your lantern is lit, take 2 less damage from attacks.',
+ axis:'Deal 2 extra damage with Storm and Pole Star.',
+ whiteout:'Freeze a cross around a foe within 4 tiles. Deal 5 to the target, 9 if wet, and 3 to adjacent foes.'
 };
 const gear={
- sceptre:'Storm, Ember, Frost, Sunburst and Tempest deal 2 extra damage.',
+ sceptre:'Storm, Ember, Frost, Sunburst, Tempest, Processional Fire, Whiteout and Pole Star deal 2 extra damage.',
  briar:'Guarded counters deal 4 extra damage.',
  rime:'Your Storm cannot hurt you. Take 4 less damage from attacks while on ice.',
  quill:'Storm deals 3 extra damage to each foe it hits.',
@@ -42,11 +45,11 @@ const remedies={
 const signatures={
  rally:[3,2],sunburst:[3,4],lunge:[2,2],tempest:[3,0],sanctuary:[3,0],vesna:[3,0],harvest:[3,0]
 };
-export const perkText=id=>perks[id]??'';
+export const perkText=id=>perks[id]??job(id)?.perk??'';
 export const skillText=id=>skills[id]??battleArt(id)?.description??'';
 export const gearText=id=>gear[id]??item(id)?.description??'';
 export const supplyText=id=>remedies[id]??'';
-export const signatureCost=id=>signatures[id]?.[0]??0;
+export const signatureCost=id=>rite(id)?.cost??signatures[id]?.[0]??0;
 
 const base=start(),heroes=base.units.filter(u=>u.side==='hero');
 const common=Object.fromEntries(heroes.flatMap(u=>options(base,u.id)
@@ -78,7 +81,7 @@ export function companionInfo(candidateId){
  return {...kit,name:candidate.name.split(' ')[0],arts:kit.arts.map(o=>({...o}))};
 }
 
-const signatureArt=id=>art(id,battleArt(id).name,...signatures[id],skillText(id));
+const signatureArt=id=>art(id,battleArt(id).name,signatureCost(id),rite(id)?.range??signatures[id][1],skillText(id));
 const lantern=art('lantern','Lantern',1,0,'Extend Storm, Frost and Ember by 1 tile for 3 rounds.');
 const jump=art('jump','Leap',0,2,skillText('vault'));
 const bag=supplies.map(({id,name})=>({id,label:name,group:'bag',range:0,cost:0,description:supplyText(id)+' One item per round. No action needed.'}));

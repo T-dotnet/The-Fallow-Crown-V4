@@ -2,9 +2,19 @@ import {field,point,cell,aim,bell,road,mapId,stairs} from './board.mjs';
 import {PI,sin,cos,clamp,smooth,mix,lerp,shift,add,mul,sub,dot} from './forge.mjs';
 import {sky} from './weather.mjs';
 import {cadence,passage} from './cadence.mjs';
+import {rite} from './callings.mjs';
 
 export const walk=k=>['move','jump','enemy-move'].includes(k);
-export const casting=k=>['lightning','ember','frost','lantern','beacon','rally','sunburst','tempest','sanctuary','vesna','harvest'].includes(k);
+export const casting=k=>!!rite(k)||['lightning','ember','frost','lantern','beacon','rally','sunburst','tempest','sanctuary','vesna','harvest'].includes(k);
+// A phone cut holds a stable event reference for its entire shot. Alias
+// only here, leaving the order, XP, announcement and replay untouched.
+const takes=new WeakMap();
+export function stageEvent(e){
+ const art=rite(e?.kind);
+ if(!art)return e;
+ if(!takes.has(e))takes.set(e,{...e,kind:art.motion,rite:e.kind});
+ return takes.get(e);
+}
 const plans=new WeakMap();
 function walkClock(e,t=0){
  if(e.actor!=='thorn'){
@@ -60,7 +70,7 @@ export const timeFor=e=>e.kind==='harvest'?5.4:e.kind==='vesna'?5.8:e.kind==='sa
  strike:1.45,bash:1.51,lightning:2.08,frost:1.86,ember:1.73,charge:1.52,spear:1.59,arrow:1.58,
  parry:1.62,counter:1.88,dodge:1.35,defeat:1.85,beacon:2.28,jump:1.26,
  lunge:1.59,sunburst:1.971,tempest:2.55,rally:1.44,sanctuary:2.18,renew:.72,lantern:1.48,guard:.74,burn:.73,poison:.7,weather:1.36
-}[e.kind]||1)+(e.defeated.length?.42:0);
+}[rite(e.kind)?.motion||e.kind]||1)+(e.defeated.length?.42:0);
 export const angle=(a,b,k)=>a+Math.atan2(sin(b-a),cos(b-a))*k;
 export function headings(){
  const mara=bell?PI-.19:road?aim(road.home,road.spawns.mire):1.17;

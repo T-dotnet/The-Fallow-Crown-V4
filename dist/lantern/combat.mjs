@@ -5,6 +5,7 @@ import {ways} from './steps.mjs';
 import {threats} from './intents.mjs';
 import {byId,limits} from './story.mjs';
 import * as errand from './village-tactics.mjs';
+import {fireproof,reduction,techniques} from './callings.mjs';
 
 const snap=structuredClone;
 const unique=list=>[...new Set(list)];
@@ -16,6 +17,7 @@ export function rules(b){
  const id=b.id,bird=id==='firebird',late=final(id);
  const sequence=b.boss?['mara','left','ivo','right','sela','boss']:['mara','mire','ivo','extra','sela','thorn'];
  const step=ways(b),hazard=threats(b,step);
+ const school=techniques(b,step,{hit,heal,brand});
  function thaw(s){
   if(id!=='rimeway')return;
   s.frozen=b.crossings.flatMap((row,i)=>s.round%2===i||s.bells.includes(b.sluices[i])?row:[]);
@@ -29,6 +31,7 @@ export function rules(b){
  }
  function start(profile={}){
   const s=honours(encounter(b,profile),profile);
+  if(unit(s,'mara').uses?.vesna&&!s.calls.includes('vesna'))s.calls.unshift('vesna');
   thaw(s);schedule(s);return s;
  }
  function floor(s,u){
@@ -37,10 +40,12 @@ export function rules(b){
   return limits[id];
  }
  // Every number in a target card comes from the same calculation as the hit.
+ const melee=(v,u)=>['Hammer','Gore','Bite','Hook','Bastion','Winch','Reaper','Judgment','The Crown'].includes(v.technique)&&step.near(v.at,u.at);
  function amount(s,u,base,element,source={}){
   if(!u?.hp)return 0;
   let n=damage(base,element,source,u);
   if(!n||u.ward)return 0;
+  if(u.loadout&&source.side==='enemy')n=Math.max(0,n-reduction(s,u,!melee(source,u)));
   if(u.guard)n=Math.ceil(n*.38);
   if(u.side==='hero'){
    if(u.relic==='rampart')n-=3;
@@ -171,8 +176,10 @@ export function rules(b){
    const n=order==='vesna'?(b.boss?4:5):(b.boss?5:7);
    hits=step.foes(s).map(u=>hit(s,u,n,'physical',a));
    if(order==='vesna'){
-    hits.push(...squad(s).map(u=>heal(u,5)));
-    unit(s,'mara').ward=true;
+    const mara=unit(s,'mara'),hp=a.uses?.vesna?7:5;
+    if(mara.uses?.vesna)mara.uses.vesna=0;
+    hits.push(...squad(s).map(u=>heal(u,hp)));
+    mara.ward=true;
    }
   }else if(healing){
    if(order==='tonic')s.supplies--;
@@ -228,6 +235,7 @@ export function rules(b){
   if(x.kind==='advance')return;
   const victims=squad(s).filter(h=>x.tiles.includes(h.at));
   const blast=x.kind==='gust',to=blast||x.kind==='hook'?hazard.force(s,x):{};
+  const counter=victims.find(v=>v.loadout&&v.guard&&u&&melee(u,v));
   const hits=[];
   for(const v of victims){
    const h=hit(s,v,x.power,x.element,u);
@@ -247,6 +255,7 @@ export function rules(b){
   if(u&&!b.boss&&u.at!==x.to)u.face=b.aim(u.at,x.to);
   const text=collapse?x.name+' · '+b.cell(x.to).name+' cut off':x.name;
   emit({...x,from:u?.at||x.from,hits,text:text+(hits.length?' · '+hits.map(h=>h.damage?'−'+h.damage:'Blocked').join(' · '):x.power&&!collapse?' · Miss':'')});
+  if(counter?.hp&&u.hp)school.cast(s,counter,{id:'counter',label:'Counter'},u.at,emit);
  }
  function newRound(s,emit){
   const env=s.intents.find(x=>x.actor==='field');
@@ -273,13 +282,14 @@ export function rules(b){
   }
   for(const u of squad(s)){
    u.ap=u.maxAP;u.moved=false;u.acted=false;
+   if(u.lunged)delete u.lunged;
   }
   schedule(s);
  }
  function advance(s,emit){
   const a=unit(s,s.active);
   a.ap=0;a.acted=true;s.undo=null;
-  if(s.fire[a.at]&&a.relic!=='firebird'){
+  if(a.hp&&s.fire[a.at]&&!fireproof(a)){
    const h=hit(s,a,4,'fire');
    emit({kind:'burn',actor:a.id,from:a.at,to:a.at,tiles:[a.at],hits:[h],text:'Burn · −'+h.damage});
    settle(s,emit);if(s.result)return;
@@ -294,7 +304,12 @@ export function rules(b){
    s.active=key;
    if(u.side==='hero'){
     u.guard=false;
+    if(u.light)u.light--;
     if(u.relic==='seedvault')heal(u,4);
+    if(u.loadout?.job==='saint'&&u.hp<u.max){
+     const h=heal(u,2);
+     emit({kind:'mend',order:'recovery',actor:u.id,from:u.at,to:u.at,tiles:[u.at],hits:[h],text:'Icon Saint · +'+(-h.damage)+' HP'});
+    }
     return;
    }
    const x=s.intents.find(x=>x.actor===key);
@@ -312,20 +327,21 @@ export function rules(b){
   if(!q&&x.tiles.length===1)q=x.tiles[0];
   if(!x.tiles.includes(q))return blank(order==='move'?step.hint(s):x.label+' · Choose a target');
   const price=x.cost+' AP',at=b.cell(q);
-  if(order==='move'){
+  if(order==='move'||order==='jump'){
    const risks=s.intents.filter(o=>o.tiles.includes(q)).map(o=>o.name);
-   const burn=s.fire[q]&&a.relic!=='firebird';
+   const burn=s.fire[q]&&!fireproof(a);
    if(id==='rimeway'&&s.frozen.includes(q)&&!s.bells.includes(b.sluices[b.crossings.findIndex(row=>row.includes(q))]))risks.push('Thaws next round');
    const label=step.stations(s).find(c=>step.near(q,c));
    const desc=risks.length||burn?[...risks,...(burn?['Burn']:[])].join(' · '):label?step.verb(s,label)+' within reach':at.name;
-   return {text:q+' · '+desc+' · '+price,tiles:step.path(s,q)};
+   return {text:q+' · '+desc+' · '+price,tiles:order==='jump'?[q]:step.path(s,q)};
   }
-  if(order==='guard')return {text:'Brace against wind and reduce damage until your next turn.',tiles:[a.at]};
+  if(order==='guard')return {text:a.loadout?'Brace against wind, reduce damage and counter adjacent melee attacks.':'Brace against wind and reduce damage until your next turn.',tiles:[a.at]};
   if(order==='end')return blank('Pass to the next fighter. Unspent AP will expire.');
   if(order==='undo')return blank('Return to '+q+' · Recover 1 AP');
   if(order==='use')return {text:x.label+' · '+at.name+' · '+price,tiles:[q]};
   const {tiles,base,element,call}=pattern(s,a,order,q);
-  if(call)return {text:call.effect,tiles};
+  if(call)return {text:x.description||call.effect,tiles};
+  if(a.loadout&&order!=='tonic')return school.preview(s,x,q);
   if(['mend','tonic'].includes(order)){
    return {text:'Restore up to '+base+' HP · '+price,tiles};
   }
@@ -350,12 +366,13 @@ export function rules(b){
   const from=a.at;
   a.ap-=x.cost;a.focus-=x.focus;
   if(order!=='undo')s.undo=null;
-  if(order==='move'){
-   const path=step.path(original,to);
+  if(order==='move'||order==='jump'){
+   const path=order==='jump'?[to]:step.path(original,to);
    s.undo={id:a.id,at:a.at,face:a.face,focus:a.focus,path};
+   if(order==='jump')s.undo.jump=true;
    if(b.cell(to).kind==='rune')a.focus=Math.min(a.maxFocus,a.focus+1);
    a.moved=true;a.face=b.aim(path.at(-2)||a.at,to);a.at=to;
-   emit({kind:order,actor:a.id,from,to,path:[from,...path],tiles:path,text:a.name+' · '+to});
+   emit({kind:'move',order,actor:a.id,from,to,path:[from,...path],tiles:path,text:a.name+' · '+to});
   }else if(order==='undo'){
    const prev=s.undo,path=[prev.at,...prev.path.slice(0,-1)].reverse();
    Object.assign(a,{at:prev.at,moved:false,face:prev.face,focus:prev.focus,ap:a.ap+1});s.undo=null;
@@ -364,9 +381,10 @@ export function rules(b){
    if(order==='guard'){a.guard=true;a.focus=Math.min(a.maxFocus,a.focus+1)}
    emit({kind:order,actor:a.id,from,to,text:order==='guard'?a.name+' braces':'End turn'});
   }else if(order==='use')interact(s,a,to,emit);
+  else if(a.loadout&&order!=='tonic'&&!s.calls.includes(order))school.cast(s,a,x,to,emit);
   else art(s,a,order,to,emit);
   settle(s,emit);
-  if(!s.result&&(a.ap<=0||order==='end'))advance(s,emit);
+  if(!s.result&&(!a.hp||a.ap<=0||order==='end'))advance(s,emit);
   return {ok:true,state:s,events,summary:events.map(e=>e.text).join(' · ')};
  }
  const wet=(s,q)=>b.cell(q)?.kind==='water'&&!s.ice[q];

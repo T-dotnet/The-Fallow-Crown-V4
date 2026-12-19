@@ -203,7 +203,7 @@ export function rules(board,edition='2'){
   if(movement(id)||id==='lunge')u.echo=u.at;
   if(id==='move')return player.move(s,events,u,path(s,to),id);
   if(id==='beacon')return quest.operate(s,events,u,to);
-  if(isRite(id))return castRite(s,events,u,o);
+  if(isRite(id))return castRite(s,events,u,o,dist);
   if(id==='channel'){
    const e=emit(events,'ring',u,u.at,[u.at],'Still water · Party +2 Focus','channel');
    e.signal={channelled:true};u.acted=true;s.channelled=true;s.nextTide=0;

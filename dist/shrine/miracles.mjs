@@ -5,6 +5,7 @@ import {field} from './board.mjs';
 import {ember,steam,frostBloom} from './cinders.mjs';
 import {sky} from './weather.mjs';
 import {spellLight,radiance} from './spell-light.mjs';
+import {tincture,illuminations} from './job-light.mjs';
 
 const pulse=(t,a,b,c,d)=>smooth(a,b,t)*(1-smooth(c,d,t));
 const fract=x=>x-Math.floor(x);
@@ -319,27 +320,29 @@ export function miracles(art,units,giant=null,island=null){
    if(k==='renew'&&!reduce)renew(e,poses[e.actor].pos,t);
    paint.flush();ink.flush();return;
   }
-  const c=spellTint[k],here=poses[e.actor].pos,weapon=units[e.actor].sword;
+  const c=tincture[e.rite]||spellTint[k],here=poses[e.actor].pos,weapon=units[e.actor].sword;
   const top=weapon.localToWorld(new T.Vector3(0,weapon.userData.tipY??.841,0)).toArray();
   const b=k==='beacon'&&!s.road?[5.49,1.244,2]:aimAt(s,e.to,e),seed=Math.floor(t*40)+6702;
   const wind=pulse(t,.031,.238,.348,.474),fly=smooth(.269,.46,t);
-  const flashTime=k==='lightning'||k==='tempest';
+  const flashTime=k==='lightning'&&!e.rite||k==='tempest';
   const power=pulse(t,.346,.456,.521,.957);
   const flare=pulse(t,.412,.455,.484,.644);
-  const launch=shift(lerp(top,b,fly),0,(k==='ember'?.829:.531)*sin(fly*PI));
+  const impact=e.rite&&k==='lightning'?shift(b,0,.39):b;
+  const launch=shift(lerp(top,impact,fly),0,(k==='ember'?.829:.531)*sin(fly*PI));
   const support=['rally','sanctuary','lantern','beacon'].includes(k);
   // Keep the contact continuous as the orb rises into the blast.
   const pool=lerp(launch,shift(b,0,support?.86:.57),smooth(.447,.547,t));
   spellLight(u,pool,c,.55*wind+.86*power+.75*flare);
   u.hit.value=flare*(flashTime?.8:.32);
   aura(shift(here,0,.036),c,time*1.5,wind,.92);
+  if(e.rite)illuminations(ink,e,t,top,b,here,launch,impact,fly);
   if(k!=='ember'){
    flash(top,.22*wind,c,wind,t*PI);
    glow(top,.44,.49,c,.35*wind);
   }
   const quench=(k==='ember'||k==='frost')&&!!e.frame?.steam?.[e.to];
   if(k==='ember'){
-   const spread=e.tiles.filter(id=>id!==e.to&&e.frame?.fire?.[id]).map(id=>aimAt(s,id,e));
+   const spread=e.tiles.filter(id=>id!==e.to&&(e.rite==='pyre'?e.damage.some(d=>d.at===id):e.frame?.fire?.[id])).map(id=>aimAt(s,id,e));
    ember(paint,ink,view,top,b,spread,t,quench);
   }
   if(quench&&t>=.45){

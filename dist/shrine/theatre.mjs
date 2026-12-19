@@ -17,7 +17,7 @@ import {soldier} from './figures.mjs';
 import {animate} from './motion.mjs';
 import {thornback} from './thorn.mjs';
 import {createGrid} from './grid.mjs';
-import {people,tide,samplePose,cinematic,arrival,inspection,tactical,place,axes} from './director.mjs';
+import {people,tide,samplePose,cinematic,arrival,inspection,tactical,place,axes,stageEvent} from './director.mjs';
 import {point,cell,field,bell,road,thresher,winter} from './board.mjs';
 import {group,clamp,smooth,mix,add,sub,dot,lerp,shift,mul,sin,cos} from './forge.mjs';
 
@@ -84,7 +84,7 @@ export async function makeStage(canvas,progress=()=>{}){
  }
  function draw(vm,time,play=null,hold=false,override=null){
   const {s,heads,inspect,cam,insets,reduce}=vm;
-  const e=play?.event,t=play?.progress??1;
+  const e=stageEvent(play?.event),t=play?.progress??1;
   if(s.allies?.some(a=>!units[a.id]))prepareAllies(s);
   const poses=samplePose(s,e,t,heads);
   const fitting=!!vm.chapel;

@@ -10,6 +10,7 @@ const ctx=varda?(await import('../varda/main.mjs')).ctx:null;
 const {makeScene,mainView}=await (iconEdition?import('../v3/glassfen/scene.mjs'):varda?import('../varda/scene.mjs'):campaign?import('./acts/scene.mjs'):glassfen?import('./glassfen/scene.mjs'):import('./scene.mjs'));
 import {motion} from './terrain-motion.mjs';
 import {duration} from './tempo.mjs';
+import {rite} from '../shrine/callings.mjs';
 import {makeActionFocus} from '../shrine/action-focus.mjs';
 import {support} from './effects-steps.mjs';
 import {mobileDisplay,densityChanges} from '../shrine/resolution.mjs';
@@ -178,7 +179,7 @@ function step(){
  if(!e){complete();return}
  play.event=e;play.elapsed=0;play.length=duration(e,vm);
  hud.busy(e);
- if(vm.sound)audio.play(sound[e.order]||e.order||sound[e.kind]||e.kind,play.length);
+ if(vm.sound)audio.play(rite(e.order)?.motion||sound[e.order]||e.order||sound[e.kind]||e.kind,play.length);
  dirty=true;
 }
 function update(now){

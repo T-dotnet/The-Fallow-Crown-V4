@@ -73,8 +73,13 @@
 @media(min-width:666px) and (max-width:900px) and (min-height:511px){
  #hud #tools :is([data-do=in],[data-do=out]){display:grid}
 }
-#hud .explain .short{display:none}
+#hud .explain .short,#hud .choice .uses{display:none}
 @media(max-width:900px),(max-height:560px){
- #hud .explain .short{display:inline}
+ #hud .explain .short,#hud .choice .uses{display:inline}
+ #hud .choice .uses{font-weight:600;color:var(--gold);white-space:nowrap}
  #hud .explain .full{display:none}
+}
+@media(max-height:355px) and (min-width:455px){
+ #hud .palette .choices:not(.squares) .choice{padding-block:4px;min-height:46px}
+ #hud .palette .choice small,#hud .palette .choice .explain{margin-top:1px}
 }

@@ -12,13 +12,14 @@ import {
 function trainedProfile(){
   let p=createProfile();
   for(const j of jobs){
+    if(j.id==='stargazer')p=reward(p,{kind:'win',boss:true,thresher:true});
     if(j.id==='founder')p=reward(p,{kind:'win',boss:true});
     assert.ok(unlocked(p,j.id));
     p=equip(p,'job',j.id);
     for(let i=0;i<8;i++)p=reward(p,{kind:'win'});
     for(const skill of j.skills)p=train(p,skill.id);
   }
-  assert.equal(p.learned.length,18);
+  assert.equal(p.learned.length,45);
   return equip(p,'job','warden');
 }
 const trained=trainedProfile();

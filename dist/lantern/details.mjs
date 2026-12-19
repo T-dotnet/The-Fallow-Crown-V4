@@ -8,6 +8,9 @@ import {names,colours} from './story.mjs';
 import {prize,echoes} from './honours.mjs';
 import {portrait,glyph} from './hud-signs.mjs';
 import {esc,parts,life,price,help} from './hud-orders.mjs';
+import {job,item,skill} from '../varda/gear.mjs';
+import {gearText,perkText,skillText} from '../v2/acts/kit.mjs';
+import {fireproof} from './callings.mjs';
 
 const heading=text=>'<h3>'+text+'</h3>';
 const stat=(label,value)=>'<div><dt>'+label+'</dt><dd>'+esc(value)+'</dd></div>';
@@ -25,13 +28,13 @@ const rank=(s,u)=>{
 function condition(s,u,board,rules){
  const cell=board.cell(u.at);
  const airborne=s.airborne&&birdParts.includes(u.id);
- const statuses=parts(u.guard&&'Guarding',u.ward&&'Ward · Next hit blocked',airborne&&'In flight · Out of reach',
+ const statuses=parts(u.guard&&'Guarding',u.ward&&'Ward · Next hit blocked',u.light&&'Lantern · '+u.light+' turns',airborne&&'In flight · Out of reach',
   u.id==='boss'&&rules.sealed(s)&&'Protected',u.moved&&!u.acted&&'Already moved');
  const ground=parts(u.at,cell?.name,cell?.kind==='shelter'&&u.side==='hero'&&'2 less damage per hit',
   s.ice[u.at]&&'Ice',s.steam[u.at]&&'Steam',s.frozen.includes(u.at)&&'Frozen crossing');
  const fire=u.hp&&s.fire[u.at]&&u.side==='hero';
  return '<div class="ld-ground">'+esc(ground)+(statuses?'<strong>'+esc(statuses)+'</strong>':'')+'</div>'+
-  (fire?note(u.relic==='firebird'?'Standing fire cannot harm this hero.':'Standing fire burns this hero at turn end.',u.relic!=='firebird'):'');
+  (fire?note(fireproof(u)?'Standing fire cannot harm this hero.':'Standing fire burns this hero at turn end.',!fireproof(u)):'');
 }
 
 function inbound(s,u){
@@ -52,16 +55,30 @@ function plan(s,u){
  return heading('Next order')+entry(glyph('enemy'),name,route,power?chip(element,parts(power+' power',names[element])):'')+marks;
 }
 
+function calling(u){
+ const k=u.loadout;
+ if(!k)return '';
+ const school=job(k.job),trait=skill(k.trait);
+ const native=school.skills.find(o=>o.type==='active');
+ const signatures=[native,skill(k.active)].filter((o,i)=>o&&(!i||o!==native)).map((o,i)=>
+  entry(glyph(o.id),parts(i?'Secondary':'Signature',o.name),parts(u.uses[o.id]+' / '+o.uses+' uses',skillText(o.id)||o.description))).join('');
+ return heading('Job')+entry(glyph('armor'),school.name,perkText(k.job)||school.perk)+
+  (trait?entry(glyph('crown'),trait.name,skillText(trait.id)||trait.description):'')+signatures;
+}
 function equipment(u){
  const sockets=['weapon','armor'].map(key=>{
   const gem=gems.find(g=>g.id===u[key]),weapon=key==='weapon';
-  const label=weapon?'Weapon':'Armour';
+  const label=u.loadout?(weapon?'Weapon gem':'Armour gem'):(weapon?'Weapon':'Armour');
   const detail=gem&&(names[gem.element]+(weapon?' strikes · Matching attacks ×1.5':' damage taken ×0.5'));
   return entry(gem?'<i class="ld-gem">'+gemArt(gem.id)+'</i>':glyph(weapon?'strike':'armor'),
    label+' · '+(gem?.name||'Empty socket'),detail);
  }).join('');
  const relic=prize(u.relic);
- return heading('Equipment')+sockets+entry(glyph(relic?.mark||'crown'),'Relic · '+(relic?.relic||'None'),relic?.perk);
+ const heirlooms=u.loadout?['weapon','shield'].map(slot=>{
+  const g=item(u.loadout[slot]);
+  return entry(glyph(slot==='weapon'?'strike':'guard'),g.name,gearText(g.id)||g.description);
+ }).join(''):'';
+ return heading('Equipment')+heirlooms+sockets+entry(glyph(relic?.mark||'crown'),'Relic · '+(relic?.relic||'None'),relic?.perk);
 }
 
 function skills(s,u,rules){
@@ -73,7 +90,7 @@ function skills(s,u,rules){
  const arts=group(true).map(o=>{
   const summon=echoes.find(x=>x.order===o.id);
   const reason=u.id===s.active&&o.reason;
-  return entry(glyph(o.id),o.label,reason||summon?.effect||help[o.id],'<b class="ld-fee">'+esc(price(o))+'</b>');
+  return entry(glyph(o.id),o.label,reason||o.description||summon?.effect||help[o.id],'<b class="ld-fee">'+esc(price(o))+'</b>');
  }).join('');
  return heading('Orders')+'<div class="ld-orders">'+moves+'</div>'+arts;
 }
@@ -97,5 +114,5 @@ export function details(s,id,board,rules){
   chip(opposite[type],'Weak to '+names[opposite[type]]+' ×1.5')+'</div>';
  const info=hero?(u.hp&&!s.result?inbound(s,u):''):plan(s,u);
  return '<article class="ld-sheet">'+intro+stats+condition(s,u,board,rules)+defence+info+note(u.tactic)+
-  (hero?equipment(u)+companySupport(s)+skills(s,u,rules):'')+'</article>';
+  (hero?calling(u)+equipment(u)+companySupport(s)+skills(s,u,rules):'')+'</article>';
 }

@@ -1,6 +1,7 @@
 import {normalize} from './gems-core.mjs';
 import {limits,byId} from './story.mjs';
 import {fieldKit} from './economy.mjs';
+import {prepare} from './callings.mjs';
 
 const company=[
  ['mara','Mara Venn',42,11,1,5,'Close in to use her sword. Ember sets a cross of tiles on fire.'],
@@ -54,7 +55,8 @@ export function encounter(board,profile={}){
  }
  const rescued=late&&id==='daybreak'?Math.max(0,Math.min(2,pursuit.rescued|0)):0;
  for(const [key,name,hp,power,range,move,tip] of company){
-  add([key,name,hp+rescued*3,power,range,move,({mara:'Strike',ivo:'Arrow',sela:'Staff'})[key],tip],null,{...fits[key]});
+  const u=add([key,name,hp+rescued*3,power,range,move,({mara:'Strike',ivo:'Arrow',sela:'Staff'})[key],tip],null,{...fits[key]});
+  if(key==='mara')prepare(u,profile.training);
  }
  if(bird){
   add(['boss','The Phoenix',84,14,16,0,'Sunfall','Leaves the perch to dive. An intact egg can revive the phoenix.'], 'fire');

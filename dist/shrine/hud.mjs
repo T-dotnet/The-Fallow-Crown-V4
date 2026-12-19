@@ -1,4 +1,5 @@
 import {artIds,battleArt,rank,job} from './jobs.mjs';
+import {rite} from './callings.mjs';
 import {icon} from './icons.mjs';
 import {metal,pennant,arch,divider,gildedSun,brocade,judgment,orderFrame} from './battle-ornaments.mjs';
 import {cell,goal,mapId,thresher} from './board.mjs';
@@ -52,6 +53,8 @@ const moving=mode=>mode==='move'||mode==='jump'||mode.startsWith('move-');
 const allyReady=(vm,a)=>vm.actions['move-'+a.id]||vm.actions['art-'+a.id];
 const allyRisk=(vm,a)=>(vm.review?.allyRisk??vm.allyRisk)?.find(r=>r.id===a.id)?.amount??0;
 for(const id of artIds)names[id]=id==='vesna'?'Vesna':id==='harvest'?'Thresher':battleArt(id).name;
+// Keep the full titles in the accessible labels and in the order forecast.
+const shortArt={pyre:'Pyre',poultice:'Remedy',ransom:'Ransom',nightreel:'Reel'};
 const groups = {
   arts:artIds,
   magic:['lightning','frost','ember','lantern'],
@@ -255,6 +258,7 @@ function readout(vm,menu){
 function actionButton(vm,key,menu){
   const category=groups[key], active=category?category.includes(vm.mode):key===vm.mode;
   const shown=active&&category?vm.mode:key;
+  const label=shortArt[shown]||names[shown];
   const emblem=shown==='arts'?'skill':symbol[shown]||shown;
   const item=key.startsWith('use-')?key.slice(4):'';
   const ally=key.startsWith('art-')?activeAlly(vm):null;
@@ -267,9 +271,9 @@ function actionButton(vm,key,menu){
     (charge!=null?' · '+charge+' left':'')+(unavailable?' · '+reason:'');
   return '<button class="bh-command" type="button" data-do="'+(category?'submenu':'choose')+'" data-value="'+key+
     '" aria-label="'+title+'" title="'+title+'" '+(category?'aria-expanded="'+(key===menu)+'"':'aria-pressed="'+active+'"')+
-    (active?' data-current':'')+(unavailable?' disabled':'')+(names[shown].length>7?' data-long':'')+'>'+(active?orderFrame:'')+
+    (active?' data-current':'')+(unavailable?' disabled':'')+(label.length>7?' data-long':'')+'>'+(active?orderFrame:'')+
     '<span class="bh-glyph">'+icon(emblem)+(charge!=null?'<b>'+charge+'</b>':'')+'</span>'+
-    '<span class="bh-label">'+names[shown]+'</span>'+
+    '<span class="bh-label">'+label+'</span>'+
     (unavailable?'<small>'+reason+'</small>':item?'<small>'+['+10 HP','+1 spells','+6 · Cure'][groups.bag.indexOf(key)]+'</small>':'')+'</button>';
 }
 
@@ -340,7 +344,8 @@ function review(vm){
   const walking=moving(mode);
   const location=walking || !target || mode.startsWith('use-') ? '' : ' · '+target;
   const kind=groups.guard.includes(mode)?'Guard':mode==='beacon'?'Objective':
-    groups.bag.includes(mode)?'Bag':groups.magic.includes(mode)&&r.title===action?'Magic':action;
+    groups.bag.includes(mode)?'Bag':groups.magic.includes(mode)&&r.title===action?'Magic':
+    groups.arts.includes(mode)&&r.title===action?'Art':action;
   // The rules also describe the terrain in the movement note. Print its name only once.
   const terrain=cell(target)?.name;
   const note=walking&&terrain && r.title===terrain+' '+target
@@ -370,6 +375,7 @@ function hint(vm,menu){
     lunge:'Choose a foe two tiles away',sunburst:'Choose a foe within four tiles',move:'Choose a tile', jump:'Choose a landing', strike:'Choose an enemy', bash:'Choose an enemy to push',
     ember:'Ignite reeds or timber, or melt ice', frost:'Freeze water or douse fire', lightning:'Strike an enemy or electrify water',
   };
+  if(rite(mode)?.range)cues[mode]='Choose a foe within '+rite(mode).range+' tiles';
   if(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)cues.move='Tap or hold a tile';
   if(s.thresher)Object.assign(cues,{bash:'Bash the marked tool',ember:'Heat a tool or melt ice',frost:'Block the furnace with ice',lightning:'Electrify the channel'});
   else if(s.boss)Object.assign(cues,{bash:'Bash the marked part to interrupt',ember:'Burn an exposed part or melt ice',frost:'Freeze water or block incense',lightning:'Strike a part or electrify the pool'});

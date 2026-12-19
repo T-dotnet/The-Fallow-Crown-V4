@@ -17,7 +17,7 @@ const eel=seal('<path d="M11 8Q15 4 25 9L19 16Q9 9 7 16C7 21 28 11 27 22Q27 29 9
 const signs={Hammer:'mallet',Prism:'targets',Gore:ox,Hook:'spear',Hail:feather,Bite:wolf,Discharge:'lightning',
  'Sky lance':'armor',Arc:eel,Sunfall:phoenix,'Cinder wind':feather,Bastion:'guard',Winch:'replay',Reaper:'strike'};
 const symbols={...Object.fromEntries(echoes.map(o=>[o.order,o.mark])),arts:'magic',pin:'arrow',mend:'health',use:'lantern',menu:'options',list:'quill',auto:'play',
- focus:'targets','rotate-left':'replay','rotate-right':'replay'};
+ focus:'targets',writ:'quill','rotate-left':'replay','rotate-right':'replay'};
 export const glyph=id=>id==='summon'?phoenix:icon(symbols[id]||id);
 export const likeness=id=>'/shrine/art/'+({mara:'mara.webp',ivo:'ally-archer.jpg',sela:'ally-mage.jpg'})[id];
 export function portrait(u){

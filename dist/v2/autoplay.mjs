@@ -177,6 +177,9 @@ function utility(s,u,allies,foes,plan,o,tile,outcome){
  if(o.id==='channel')return 4+allies.reduce((n,a)=>n+Math.min(2,a.maxFocus-a.focus),0);
  if(o.id==='oath')return s.intents.some(i=>!i.interrupted&&i.tiles.includes(tile))?8:2;
  if(o.id==='sanctuary')value+=4;
+ if((o.id==='masonward'||o.id==='nightreel')&&!u.ward&&
+    s.intents.some(i=>!i.interrupted&&i.tiles.includes(u.at)))value+=6;
+ if(o.id==='poultice'&&u.poison)value+=4;
  for(const e of events){
   if(e.kind==='interrupt'){
    value+=prevention(s,allies,actor(s,e.actor));
@@ -187,7 +190,7 @@ function utility(s,u,allies,foes,plan,o,tile,outcome){
    if(foe){
     value+=h.damage*(foe.store===foe.at?4:plan.priority.includes(foe)?1.8:1);
     if(h.dead)value+=7+prevention(s,allies,foe);
-    if(o.id==='ember'&&state.fire[foe.at]&&!s.fire[foe.at])value+=2.3;
+    if((o.id==='ember'||o.id==='pyre')&&state.fire[foe.at]&&!s.fire[foe.at])value+=2.3;
    }else{
     const patient=actor(s,h.id);
     value+=h.heal*(patient.hp<=patient.max*.45?1.1:.52)+(h.focus||0)*.6;

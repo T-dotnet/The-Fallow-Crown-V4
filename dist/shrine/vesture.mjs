@@ -7,12 +7,17 @@ import {ENAMEL,LEATHER,BROCADE,STEEL} from './materials.mjs';
 import {courses} from './gilding.mjs';
 import {embroidery,satin} from './embroidery.mjs';
 import * as foundry from './foundry.mjs';
+import {soldier} from './figures.mjs';
+import {guildDyes} from './vesture-craft.mjs';
+import {guilds} from './vesture-guilds.mjs';
+import * as patterns from './vesture-patterns.mjs';
 
 const white='fff2cd',pearl='f2deb0',cream='cfae71',ink='111924',bronze='91502a';
 const ruby='c31c10',vermilion='f63913',oxblood='75110d',teal='09a19c',light='79f1dc';
 const ocean='115460',midnight='151d40',azure='2f427b',steel='748dae',silver='c9e6f4',ice='87e1fa';
 const leather='642b19',russet='994125',coal='271d20',jet='1f1b1e';
 const dyes={
+  ...guildDyes,
   cantor:{base:ivory,edge:gold,bright:gilt,trim:ocean,field:'168685',shade:'ad8751',gem:teal},
   duelist:{base:coal,edge:bronze,bright:gold,trim:leather,field:russet,shade:jet,gem:vermilion},
   storm:{base:midnight,edge:steel,bright:silver,trim:'312c5e',field:azure,shade:'0f132b',gem:ice},
@@ -113,11 +118,13 @@ function topknot(m){
     m.rod(from,to,.002,.003,gilt,METAL,6);
     disk(m,to,.01,s>0?russet:ruby);
   }
+  const ties=m.pos.length;
   for(let i=0;i<2;i++){
     const d=i*.019;
     strip(m,12,(t,v)=>[-.048-.067*t+.035*t*t+d,.212+.016*v-.14*t+.017*sin(6*t),-.129-.207*t+.067*i*t],
       i?ruby:vermilion);
   }
+  return ties;
 }
 function diadem(m,storm){
   const metal=storm?silver:gold,edge=storm?steel:brass,c=storm?midnight:ivory;
@@ -196,13 +203,14 @@ function chest(m,id){
   throat(m);
   // The throat wrap is separate from the wide mantle, keeping the jaw
   // clear while Mara turns toward a target on either side of the stairs.
-  const cowl=duel?[oxblood,ruby,vermilion,'d72b10',ruby]:
+  const cowl=guilds[id]?[d.shade,d.trim,d.base,d.trim,d.edge]:duel?[oxblood,ruby,vermilion,'d72b10',ruby]:
     storm?[midnight,azure,'52618c','28326b',steel]:
     saint?[cream,ivory,white,pearl,gold]:[ocean,teal,'26ac9f','107875',gold];
   m.lathe(zero,[[.361,.087,.086],[.39,.097,.097],[.411,.089,.092],
     [.424,.091,.088],[.447,.066,.071],[.452,.064,.068]],
     j=>cowl[j],BROCADE,20,0,.56,(v,a,i,j)=>shift(v,0,(.014-.0019*j)*sin(2*a+.42*j)-.004*cos(a)));
-  if(duel){
+  if(guilds[id])guilds[id].torso(m,d);
+  else if(duel){
     // Buckled leather cuirass. The sword shoulder is left free.
     for(let i=0;i<4;i++){
       const h=.062+i*.055,r=.114+i*i*.004,z=.093+i*i*.0035;
@@ -305,6 +313,7 @@ function shoulder(m,id,s){
   m.lathe(zero,[[-.223,.047,.051],[-.179,.055,.057],[-.131,.064,.067],[-.043,.069,.075],[.029,.056,.061]],
     j=>j%2?d.trim:d.base,duel?CLOTH:BROCADE,12,0,.53,(v,a)=>shift(v,0,.009*sin(3*a)));
   ring(m,-.177,.062,.064,.012,d.edge,METAL,.009);
+  if(guilds[id])return guilds[id].shoulder(m,s,d);
   if(storm){
     for(let j=0;j<2;j++){
       const h=-.089+.053*j;
@@ -364,9 +373,11 @@ function shin(m,id){
 }
 function skirt(m,id){
   const d=dyes[id],duel=id==='duelist',storm=id==='storm',saint=id==='saint';
+  const field=guilds[id];
+  const short=id==='ranger'||id==='mason'||id==='corsair';
   const cut=(u,k)=>{
     const a=TAU*u,t=k*(duel?.63:1);
-    const depth=duel?.12+.103*(.5+.5*sin(a*2+1)):.183+.084*(1-cos(a))+.028*cos(6*a);
+    const depth=short?.169+.071*(1-cos(a))+.022*cos(4*a):duel?.12+.103*(.5+.5*sin(a*2+1)):.183+.084*(1-cos(a))+.028*cos(6*a);
     const pleat=.007*(1+sin(a*10+k));
     return [(.119+.088*t+pleat)*sin(a),.024-depth*k,(.096+.072*t+pleat)*cos(a)];
   };
@@ -376,11 +387,33 @@ function skirt(m,id){
   }
   cord(m,row(32,u=>cut(u,1)),.005,d.edge);
   if(duel)return;
-  const main=(u,v)=>[v*(.063+.017*u),.016-(storm?.287:.33)*u+.055*Math.abs(v)*u**5,
+  const broad=id==='mason',long=id==='stargazer'||id==='censer';
+  const main=(u,v)=>[v*((broad?.104:.063)+.017*u)+(id==='dancer'?-.067*u:0),
+    .016-(storm?.287:long?.362:short&&!broad?.242:.33)*u+.055*Math.abs(v)*u**5,
     .118+.111*u+.009*sin(u*PI)+.004*cos(4*v+u)];
-  for(let i=0;i<8;i++)strip(m,8,(t,k)=>main(t,(i+.5+k*.5)/4-1),i===0||i===7?d.edge:saint?ivory:d.field,i===0||i===7?METAL:BROCADE);
+  for(let i=0;i<8;i++)strip(m,8,(t,k)=>main(t,(i+.5+k*.5)/4-1),i===0||i===7?d.edge:saint?ivory:d.field,i===0||i===7?METAL:broad?LEATHER:BROCADE);
   cord(m,row(10,t=>main(1,t*2-1)),.004,d.bright);
   for(const s of [-1,1])cord(m,row(8,t=>main(t,.758*s)),.0026,d.bright);
+  if(field){
+    const emblem=shift(main(.519,0),0,0,.009);
+    if(broad){
+      for(const s of [-1,1]){
+        const rim=row(8,t=>shift(main(.217+.37*t,.65*s),0,0,.009));
+        cord(m,rim,.006,leather);disk(m,rim[0],.008,gold);
+      }
+      const ridge=row(8,t=>shift(main(.36+.061*sin(PI*t),1.3*t-.65),0,0,.011));
+      cord(m,ridge,.007,leather);cord(m,ridge.map(v=>shift(v,0,0,.005)),.002,gold);
+    }else{
+      const count=id==='stargazer'?8:id==='lancer'?12:id==='dancer'?6:4;
+      for(const s of [-1,1]){
+        const tape=row(9,t=>shift(main(.101+.771*t,s*(.503-.314*cos(2*PI*t))),0,0,.004));
+        cord(m,tape,.0028,d.bright);
+      }
+      star(m,emblem,.043,d.bright,count);
+    }
+    disk(m,shift(emblem,0,0,.006),.014,d.gem,d.edge);
+    return;
+  }
   for(let j=0;j<3;j++){
     const pt=(t,s,h=.005)=>shift(main(.25+.24*j+.098*t,.48*s),0,0,h);
     const plate=(r,h)=>[pt(-r,0,h),pt(0,r,h),pt(r,0,h),pt(0,-r,h)];
@@ -414,7 +447,8 @@ function thigh(m,id,s){
     const a=-.1+3.41*u,flute=.009*sin(u*29+t*1.1);
     const x=(.052+.103*t+flute)*sin(a),z=(.101+.068*t+flute)*cos(a);
     const h=.314+.089*sin(PI*u)+.056*u+(id==='storm'?.055*cos(4*PI*u):.012*sin(9*u));
-    return [s*(x+.021*t),.013-h*t,z];
+    const length=id==='ranger'||id==='mason'?.57:id==='corsair'?.714:id==='dancer'?s>0?.653:1.084:id==='stargazer'?1.103:1;
+    return [s*(x+.021*t),.013-h*t*length,z];
   };
   for(let i=0;i<16;i++){
     const c=i<2?d.field:i%5===0?d.shade:d.base;
@@ -427,6 +461,7 @@ function thigh(m,id,s){
   cord(m,row(8,t=>point(0,t)),.003,d.edge);
 }
 function cape(m,id){
+  if(guilds[id])return patterns.mantle(m,id,dyes[id]);
   const d=dyes[id],duel=id==='duelist',storm=id==='storm',saint=id==='saint';
   const cloth=(u,k)=>{
     const bias=duel?-.19:-.055;
@@ -490,6 +525,7 @@ function cape(m,id){
   }
 }
 function streamer(m,id,i){
+  if(guilds[id])return patterns.streamer(m,id,dyes[id],i);
   const duel=id==='duelist',storm=id==='storm',saint=id==='saint',d=dyes[id];
   const side=duel?-1:i===0?-1:1;
   const point=(u,k)=>{
@@ -517,19 +553,49 @@ function replace(mesh,sculpt){
 }
 const shell=node=>node.children.find(child=>child.isMesh);
 
+// Keep just the fitted ornament. Varda may replace its geometry in place
+// for the Hour Regent, so even fitting Saint again needs a clean crown.
+const headdresses=new WeakMap();
+function restoreWarden(a){
+  // Most previews use separate, cached actors. Only a direct switch back
+  // to Warden needs fresh cloth. Avoid retaining the original geometry on
+  // every job and avoid copying a cape that may already be mid-stride.
+  const plain=soldier('mara',{});
+  const garments=u=>[shell(u.rig),shell(u.torso),u.cape,...u.tails,
+    ...u.arms.flatMap(arm=>[shell(arm.shoulder),shell(arm.elbow)]),
+    ...u.legs.flatMap(leg=>[shell(leg.thigh),shell(leg.shin)])];
+  const fresh=garments(plain);
+  garments(a).forEach((mesh,i)=>{
+    mesh.geometry.dispose();
+    mesh.geometry=fresh[i].geometry;
+    mesh.scale.copy(fresh[i].scale);
+  });
+}
 export function wearJob(a,art,jobId){
-  if(a.id!=='mara'||!Object.hasOwn(dyes,jobId))return a;
+  if(a.id!=='mara'||jobId!=='warden'&&!Object.hasOwn(dyes,jobId))return a;
+  const prior=headdresses.get(a);
+  if(prior){
+    if(a.bunTies)delete a.bunTies;
+    prior.removeFromParent();prior.geometry.dispose();headdresses.delete(a);
+  }
+  if(jobId==='warden'){
+    if(prior)restoreWarden(a);
+    return a;
+  }
   const north=jobId==='founder';
   const head=new Forge();
+  if(guilds[jobId])guilds[jobId].head(head,dyes[jobId]);
   if(north)foundry.belfry(head);
   if(jobId==='cantor')hood(head);
-  if(jobId==='duelist')topknot(head);
+  const ties=jobId==='duelist'?topknot(head):0;
   if(jobId==='storm')diadem(head,true);
   if(jobId==='saint'){diadem(head,false);halo(head)}
   // Use the likeness scale rather than the actor scale. No portrait vertices
   // or UVs are copied, moved or repainted when changing the headdress.
   const headScale=shell(a.neck).scale;
-  head.bake(a.neck,art.paint).scale.copy(headScale);
+  const dress=head.bake(a.neck,art.paint);
+  dress.scale.copy(headScale);headdresses.set(a,dress);
+  if(ties)a.bunTies={dress,original:dress.geometry.attributes.position.array.slice(ties)};
   replace(shell(a.torso),north?foundry.cuirass:m=>chest(m,jobId));
   replace(shell(a.rig),north?foundry.apron:m=>skirt(m,jobId));
   replace(a.cape,north?foundry.mantle:m=>cape(m,jobId));

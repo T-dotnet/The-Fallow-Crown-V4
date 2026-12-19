@@ -1,6 +1,7 @@
 import {soldier} from './figures.mjs';
 import {wearJob} from './vesture.mjs';
 import {wearGear} from './gear.mjs';
+import {dress as dressRegent} from '../varda/cast-regalia.mjs';
 import {axes,frame} from './director.mjs';
 import {add,shift,mul,Forge,gold,brass,gilt,METAL,TAU,arc} from './forge.mjs';
 
@@ -36,14 +37,16 @@ export function wardrobe(art,units){
   }
   units.mara.root.removeFromParent();
   if(!cache.has(key)){
-   const a=soldier('mara',art);wearJob(a,art,p.job);wearGear(a,art,p);
+   const a=soldier('mara',art);
+   if(p.job==='regent')dressRegent(a,art,p);
+   else {wearJob(a,art,p.job);wearGear(a,art,p)}
    cache.set(key,a);
   }
   units.mara=cache.get(key);
   units.mara.fitting=show?p:null;
   art.actors.add(units.mara.root);
   current=key;
-  // Keep all six job previews and the last two equipment combinations warm.
+  // Keep the last eight fittings warm when browsing the collection.
   if(cache.size>8){
    const expired=cache.keys().next().value;
    if(expired===key)return;

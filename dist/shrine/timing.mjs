@@ -1,3 +1,4 @@
+import {rite} from './callings.mjs';
 // Keep idle frames on a 60 Hz time grid. Rounding every gap independently
 // made 60 Hz screens fall to 20 fps when timestamps straddled the cutoff.
 export function cadence(){
@@ -34,5 +35,5 @@ const slower=new Set(['strike','bash','lightning','frost','ember','charge','spea
  'beacon','renew','slam','incense','toll','judgment']);
 export function battleSeconds(e,seconds,{fast,reduce}){
  if(reduce)return .255;
- return seconds*(slower.has(e.kind)?1.2:1)/(fast?2:1);
+ return seconds*(slower.has(rite(e.kind)?.motion||e.kind)?1.2:1)/(fast?2:1);
 }

@@ -2,6 +2,7 @@
 import {bell,cell,mapId} from './board.mjs';
 import {wet} from './encounter.mjs';
 import {footfalls} from './director.mjs';
+import {rite} from './callings.mjs';
 
 const bellAttacks={slam:1.86,incense:2.12,toll:2.24,judgment:2.36};
 const bellEffects={...bellAttacks,ruin:3.4,break:1};
@@ -96,7 +97,8 @@ function impactCue(name,duration){
 // even when a short dodge interrupts the longer warning movement.
 export function eventCues(event,seconds){
   if(!event)return [];
-  const input=event.kind||event.key;
+  const order=event.kind||event.key;
+  const input=order==='reedshot'?'arrow':order==='sunpike'?'spear':rite(order)?.motion||order;
   // Full and fast performances have the same concert pitch. Reduced
   // motion resolves in a quarter second, so leave a single glass note.
   const harvest=input==='harvest';

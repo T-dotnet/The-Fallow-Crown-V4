@@ -1,3 +1,4 @@
+import {callingIcons} from './calling-icons.mjs';
 // The same three points, incised lozenges and split halo repeat on the shrine.
 // No paint-server IDs. Multiple copies can be safely mounted in the same HUD.
 const brass = 'currentColor';
@@ -245,6 +246,7 @@ const icons={boot,loaf,trade,tonic,salt,balm,vesper,reliquary,vesna,aftertone,wa
 };
 icons.mute=icons.muted;
 icons.healthPotion=icons.health;
+Object.assign(icons,callingIcons(icons,{f,s,g,ring,gem,star,petals,pair,ink,light,ruby,jade}));
 export function icon(name){
  const key=Object.hasOwn(icons,name)?name:'info';
  return `<svg xmlns="http://www.w3.org/2000/svg" class="sigil sigil-${key}" aria-hidden="true" focusable="false" width="1em" height="1em" viewBox="0 0 32 32" stroke-linecap="round" stroke-linejoin="round">${icons[key]}</svg>`;

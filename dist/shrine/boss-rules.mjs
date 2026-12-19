@@ -1,4 +1,5 @@
-import {winterBonus} from './winter-gear.mjs';
+import {rite} from './callings.mjs';
+import {artTargets,performArt,force,incoming,elemental,counterOffer,counterPower} from './job-orders.mjs';
 // The Drowned Bell. The encounter owns one locked warning per round.
 // Destroying its source cancels the attack. It never silently retargets.
 import {cell,field,home,seats,dist} from './basilica-board.mjs';
@@ -145,6 +146,7 @@ export function reach(s,key='lightning'){
  if(key==='strike'||key==='bash')return 1;
  if(key==='tempest')return 20;
  if(key==='sunburst')return 4;
+ if(rite(key))return rite(key).range;
  if(!spells.includes(key)||key==='lantern')return 0;
  const t=cell(s.at);
  return (key==='lightning'?5:4)+Number(role(s,'cantor'))+Number(t.level>=3)+
@@ -203,6 +205,7 @@ export function targets(s,key){
  }
  if(arts.includes(key)){
   if(!s.charge[key]||!knowsArt(s.loadout,key))return out;
+  if(rite(key))return artTargets(s,key,foes,dist);
   if(['rally','sanctuary','tempest','vesna','harvest'].includes(key))out[s.at]=[s.at];
   if(key==='sunburst')for(const f of foes)if(dist(s.at,f.at)<=4)out[f.at]=[f.at];
   if(key==='lunge')for(const f of foes){
@@ -232,9 +235,10 @@ function damage(s,e,id,n){
  if(hurtAlly(s,e,id,n))return;
  const unit=id==='mara'?s:part(s,id);
  if(!unit?.hp||id!=='mara'&&!vulnerable(s,unit))return;
- if(id!=='mara')n+=winterBonus(s,e,unit);
+ if(id!=='mara')n+=force(s,e,unit,dist);
  if(id==='mara'){
   const source=e.kind==='counter'?e.attack:e.kind;
+  n=incoming(s,e,source,n);
   n-=aegis(s,source);if(n<=0)return;
   if(source==='burn'&&trait(s,'fireproof')||source==='lightning'&&trait(s,'grounded'))return;
   if(['slam','toll','incense','judgment'].includes(source)){
@@ -299,7 +303,8 @@ function cast(s,e){
   if(wet(s,id))e.tiles=Object.keys(paths(id,trait(s,'deepfreeze')?3:2,to=>wet(s,to)));
   else e.tiles=[id,...cell(id).links.filter(at=>frozenLane(s,at)&&!s.fire[at])];
   for(const at of e.tiles){delete s.steam[at];s.ice[at]=s.turn+2}
-  e.text='Ice · '+e.tiles.length+(e.tiles.length===1?' tile':' tiles')+' · blocks incense';return;
+  const hit=elemental(s,e,foes,damage,report);
+  e.text='Ice · '+e.tiles.length+(e.tiles.length===1?' tile':' tiles')+' · blocks incense'+hit;return;
  }
  e.tiles=[id,...cell(id).links.filter(at=>flammable(s,at)&&!s.ice[at])];
  for(const at of e.tiles){delete s.steam[at];s.fire[at]=s.turn+2}
@@ -311,6 +316,7 @@ function useArt(s,e,path){
  s.charge[key]--;
  if(key==='vesna')return vesnaArt(s,e,damage);
  if(key==='harvest')return harvestArt(s,e,damage);
+ if(rite(key))return performArt(s,e,{foes:exposed(s),cell,dist,wet,damage,report,power});
  if(key==='rally'||key==='sanctuary'){
   heal(s,e,key==='rally'?8:12);
   if(key==='sanctuary')s.ward=true;else s.poison=0;
@@ -341,7 +347,8 @@ function playerAction(s,key,id,path){
  const warning=threat(s);
  if(guards.includes(key)){
   s.guard=key;e.kind='guard';e.guard=key;
-  e.text={parry:'Block the fist',counter:'Counter the fist for '+((trait(s,'vengeance')?10:7)+(s.loadout?.shield==='briar'?4:0)),dodge:'Evade one attack and sidestep'}[key];
+  e.text=key==='counter'?'Counter the fist for '+counterOffer(s,dist):
+   key==='parry'?'Block the fist':'Evade one attack and sidestep';
  }else if(arts.includes(key))useArt(s,e,path);
  else if(spells.includes(key))cast(s,e);
  else{
@@ -406,8 +413,8 @@ function special(s,w){
    if(reaction.to!==tile)reaction.path=[tile,reaction.to];
    s.at=reaction.to;reaction.text='Evaded '+w.name;font(s,reaction);
   }else if(defend==='counter'){
-   damage(s,reaction,f.id,trait(s,'vengeance')?10:7);
-   damage(s,reaction,'mara',Math.ceil(w.damage/2));reaction.text=report(reaction);
+   damage(s,reaction,f.id,counterPower(s));
+   damage(s,reaction,'mara',w.damage);reaction.text=report(reaction);
   }else{
    if(trait(s,'riposte'))damage(s,reaction,f.id,4);
    reaction.text='Parried '+w.name+(reaction.damage.length?' · '+report(reaction):'');

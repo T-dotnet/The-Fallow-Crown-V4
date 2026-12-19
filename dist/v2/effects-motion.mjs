@@ -1,4 +1,5 @@
 import {perform} from './performance.mjs';
+import {rite} from '../shrine/callings.mjs';
 import {aim,cell,point} from './edition.mjs';
 import {impact,pulse,lift,place} from './effects-strokes.mjs';
 export {impact,pulse,lift,place};
@@ -16,12 +17,15 @@ export const ground=(id,sea)=>{
 };
 const role=id=>({ivo:'archer',sela:'mage'}[id]||id);
 const weapons={ivo:'arrow',sela:'staff',scout:'spear',healer:'lamp'};
+export const schoolArt=e=>e.actor==='mara'&&rite(e.order);
 export function attack(e){
  if(!e)return null;
  // V2 orders share resolution kinds. Pick the performance by the
  // actual order and weapon, so Mara casts Ember and Ivo shoots it.
  if(e.kind==='move')return e.order==='jump'?'jump':'move';
  if(e.kind==='ember'&&e.actor==='mara')return 'cast';
+ const motion=schoolArt(e)?.motion;
+ if(motion)return motion==='lightning'?'storm':motion;
  if(['oath','dressing','hammer','hook','lantern','sunburst','lunge','tempest',
      'sanctuary','vesna','harvest','tonic','balm','salt','recovery','venom'].includes(e.order))return e.order;
  if(e.kind==='strike'||e.kind==='parry')return weapons[e.actor]||(e.kind==='strike'?'strike':'riposte');

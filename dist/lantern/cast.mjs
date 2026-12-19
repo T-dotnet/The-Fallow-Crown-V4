@@ -2,6 +2,7 @@ import {mix,lerp,smooth,sin,cos,shift} from '../shrine/forge.mjs';
 import {pose,ground} from '../v2/effects-motion.mjs';
 import {walkPose} from '../v2/effects-steps.mjs';
 import {company} from '../v2/company.mjs';
+import {dress} from '../varda/cast-regalia.mjs';
 import {makeFoes,poseFoe} from './foes.mjs';
 import {unit,arms,birdParts,final} from './roster.mjs';
 
@@ -37,24 +38,33 @@ function stageFoes(foes,b,s,e,t,time,reduce,sea){
  }
 }
 const convert=new WeakMap();
-function action(e){
+function action(e,b,s){
  if(!e)return null;
  if(convert.has(e))return convert.get(e);
- const kind=({mend:'lantern',charge:'repair',use:'repair',fracture:'repair',hook:'snare',end:'rest',summon:'sanctuary'})[e.kind]||e.kind;
- const order=e.order==='hook'?'snare':e.order;
- const event={...e,order,kind,hits:e.hits.map(h=>h.damage<0?{...h,heal:-h.damage}:h)};
+ const kit=unit(s,'mara')?.loadout;
+ const reach=kit&&e.actor==='mara'&&e.kind==='strike'&&e.order==='strike'&&b.dist(e.from,e.to)>1;
+ const kind=reach?'spear':({mend:'lantern',charge:'repair',use:'repair',fracture:'repair',hook:'snare',end:'rest',summon:'sanctuary'})[e.kind]||e.kind;
+ const order=e.order==='hook'?'snare':e.order==='undo'&&s.undo?.jump?'jump':e.order;
+ // The ledger records healing as negative damage. The motion rig uses
+ // separate channels, including when a single order both harms and mends.
+ const event={...e,order,kind,hits:e.hits.map(h=>h.damage<0?{...h,damage:kit?0:h.damage,heal:-h.damage}:h)};
  convert.set(e,event);
  return event;
 }
 export async function createCast(art,b,s){
- const heroes=company(art,s),foes=await makeFoes(art,b,s);
+ // Use a bare rig first. The capital fitting includes the older wardrobe
+ // and must be the sole owner of the coat, coronet and weapon sockets.
+ const kit=unit(s,'mara')?.loadout;
+ const heroes=company(art,kit?{units:s.units.map(u=>u.id==='mara'?{...u,loadout:null}:u)}:s);
+ if(kit)dress(heroes.mara,art,kit);
+ const foes=await makeFoes(art,b,s);
  const bird=b.id==='firebird'?(await import('./bird-actor.mjs')).makeBird(art,b):null;
  const crown=final(b.id)?await (await import('./crown.mjs')).makeCrown(art,b):null;
  crown?.root.position.set(...b.point(b.spawn.boss));
  const units={...heroes,...foes};
  function update(s,e,t,time,reduce,view){
   const sea=art.u.sea.value;
-  const party={...s,units:s.units.filter(a=>a.side==='hero')},motion=action(e);
+  const party={...s,units:s.units.filter(a=>a.side==='hero')},motion=action(e,b,s);
   const sample=pose(heroes,party,motion,t,time,reduce,art.u);
   for(const h of e?.hits||[]){
    const m=heroes[h.id];

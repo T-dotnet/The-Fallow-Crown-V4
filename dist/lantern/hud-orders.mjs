@@ -79,6 +79,17 @@ export const help={
  mend:'Heal nearby allies.',tonic:'Restore health.',summon:'11 fire to all foes. Revive one.',
  bastion:'Shield each hero for one hit.',harbour:'Heal all 15 HP. Douse fire.',river:'16 to all foes. Silence troops.'
 };
+// The full description remains on the accessible label and the fighter's
+// sheet. Short trays keep range or effect, price and remaining uses together.
+const brief={
+ rally:'Heal a cross · 8 HP',sunburst:'Burst · 6 / 4 nearby',lunge:'Step and hit for 10',
+ tempest:'All foes · 6 or 10 wet',sanctuary:'12 HP and ward',writ:'All allies · +6 HP',
+ reedshot:'8 or 12 if wounded',pyre:'Burn · 7 / 4 nearby',whiteout:'Freeze a cross',
+ poultice:'12 HP and light',sunpike:'14 at exactly 3 tiles',ransom:'Hit for 7 · Heal 5',
+ masonward:'Ward and light',nightreel:'2-tile ring and ward',polestar:'12 / 6 nearby',
+ bash:'Interrupt a soldier',ember:'Ignite a cross',frost:'Freeze a cross',
+ storm:'Chains through water',lantern:'+1 spell range',jump:'Leap 2 tiles'
+};
 function palette(title,summary,body,extra=''){
  return '<section class="palette" aria-label="'+esc(title)+'"><header><b>'+esc(title)+'</b><span>'+esc(summary)+'</span>'+extra+
   cancel('Close '+esc(title))+'</header>'+body+'</section>';
@@ -89,9 +100,11 @@ function book({s,u,arts,items,pane}){
  const choices=list.map(o=>{
   const call=echoes.find(x=>x.order===o.id);
   const hint=o.reason||o.description||call?.effect||help[o.id];
-  const detail=call&&!o.reason&&help[o.id]?'<span class="short">'+esc(help[o.id])+'</span><span class="full">'+esc(hint)+'</span>':esc(hint);
+  const short=call?help[o.id]:u.loadout&&brief[o.id];
+  const detail=short&&!o.reason?'<span class="short">'+esc(short)+'</span><span class="full">'+esc(hint)+'</span>':esc(hint);
+  const left=o.uses!=null?'<b class="uses"> · '+o.uses+' left</b>':'';
   return '<button data-do="'+o.id+'" class="choice'+(call?' summon':'')+'" aria-disabled="'+!o.enabled+'"'+
-   named(parts(o.label,price(o),hint))+'>'+glyph(o.id)+'<span><strong>'+esc(o.label)+'</strong><small>'+esc(price(o,true))+'</small>'+
+   named(parts(o.label,price(o),hint))+'>'+glyph(o.id)+'<span><strong>'+esc(o.label)+'</strong><small>'+esc(price(o,true))+left+'</small>'+
    '<span class="explain">'+detail+'</span></span></button>';
  }).join('');
  return palette(bag?'Bag':'Arts',summary,'<div class="choices" data-count="'+list.length+'">'+(choices||'<p>No orders available.</p>')+'</div>');

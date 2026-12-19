@@ -1,4 +1,5 @@
-import {winterBonus} from './winter-gear.mjs';
+import {rite} from './callings.mjs';
+import {artTargets,performArt,force,incoming,elemental,counterOffer,counterPower} from './job-orders.mjs';
 // The crossing and the campaign roads share one deterministic resolver. Each
 // instance owns its board, encounter objectives and enemy definitions.
 import {vesnaArt,harvestArt} from './vesna-art.mjs';
@@ -11,7 +12,6 @@ import {sky} from './weather.mjs';
 const bonus=(s,id)=>s.loadout?.trait===id;
 const calling=(s,id)=>s.loadout?.job===id;
 const power=s=>s.loadout?.weapon==='sceptre'?2:0;
-const counterPower=s=>bonus(s,'vengeance')?10:7;
 const shrine={
  enemies:[
   {id:'mire',name:'Fen Warden',at:'I6',hp:14,tactic:'Closes two tiles and strikes with a spear. Can wade on the flooded causeway.'},
@@ -138,6 +138,7 @@ export function createRules(board,mission){
   if(key.startsWith('art-'))return s.allies.find(a=>a.id===key.slice(4))?.range??0;
   if(key==='move')return calling(s,'duelist')?4:3;
   if(key==='sunburst')return 4;
+  if(rite(key))return rite(key).range;
   if(key==='lunge')return 2;
   if(key==='tempest')return 20;
   if(key==='jump')return 2;
@@ -204,6 +205,7 @@ export function createRules(board,mission){
   if(artIds.includes(key)){
    const kit=s.loadout;
    if(!s.charge[key]||!knowsArt(kit,key))return out;
+   if(rite(key))return artTargets(s,key,s.foes,dist);
    if(key==='vesna'||key==='rally'||key==='sanctuary'||(key==='tempest'||key==='harvest')&&s.foes.some(alive))out[s.at]=[s.at];
    if(key==='sunburst')for(const f of s.foes)if(f.hp&&dist(s.at,f.at)<=4)out[f.at]=[f.at];
    if(key==='lunge')for(const f of s.foes){
@@ -228,10 +230,12 @@ export function createRules(board,mission){
  function damage(s,e,id,amount){
   if(hurtAlly(s,e,id,amount))return;
   const u=id==='mara'?s:s.foes.find(f=>f.id===id);
-  if(!u||!u.hp||amount<=0)return;
-  if(id!=='mara')amount+=winterBonus(s,e,u);
+  if(!u||!u.hp)return;
+  if(id!=='mara')amount+=force(s,e,u,dist);
+  if(amount<=0)return;
   if(id==='mara'){
    const source=e.kind==='counter'?e.attack:e.kind;
+   amount=incoming(s,e,source,amount);
    amount-=aegis(s,source);if(amount<=0)return;
    if(source==='burn'&&bonus(s,'fireproof')||source==='lightning'&&bonus(s,'grounded'))return;
    if(['spear','charge','arrow'].includes(source)){
@@ -305,18 +309,20 @@ export function createRules(board,mission){
    const span=bonus(s,'deepfreeze')?3:2;
    e.tiles=mission.renewIce&&s.ice[id]?Object.keys(paths(id,span,at=>s.ice[at]||wet(s,at))):waterArea(s,id,span);
    for(const at of e.tiles){delete s.steam[at];s.ice[at]=s.turn+2}
-   e.text='Ice path · '+e.tiles.length+(e.tiles.length===1?' tile':' tiles')+' for 2 turns';return;
+   e.text='Ice path · '+e.tiles.length+(e.tiles.length===1?' tile':' tiles')+' for 2 turns'+
+    elemental(s,e,s.foes,damage,damageText);return;
   }
   e.tiles=[id,...cell(id).links.filter(at=>flammable(s,at)&&!s.ice[at])];
   for(const at of e.tiles){delete s.steam[at];s.fire[at]=s.turn+2}
-  if(power(s))for(const f of s.foes)if(f.hp&&e.tiles.includes(f.at))damage(s,e,f.id,power(s));
-  e.text='Fire · 3 damage each turn, 5 to '+unitNames.thorn+(e.damage.length?' · '+damageText(e):'');
+  e.text='Fire · 3 damage each turn, 5 to '+unitNames.thorn+
+   elemental(s,e,s.foes,damage,damageText,power(s));
  }
  function useArt(s,e,path){
   const key=e.kind;
   s.charge[key]--;
   if(key==='vesna')return vesnaArt(s,e,damage);
   if(key==='harvest')return harvestArt(s,e,damage);
+  if(rite(key))return performArt(s,e,{foes:s.foes,cell,dist,wet,damage,report:damageText,power});
   if(key==='rally'||key==='sanctuary'){
    e.heal=Math.min(s.max-s.hp,key==='rally'?8:12);s.hp+=e.heal;
    if(key==='sanctuary')s.ward=true;else s.poison=0;
@@ -346,7 +352,8 @@ export function createRules(board,mission){
   s.acted=true;
   if(guards.includes(key)){
    s.guard=key;e.kind='guard';e.guard=key;
-   e.text={parry:'Block the next melee attack',dodge:'Evade one attack and sidestep',counter:'Take half melee damage and deal '+(counterPower(s)+(s.loadout?.shield==='briar'?4:0))+' back'}[key];
+   e.text=key==='counter'?'Take half melee damage and deal '+counterOffer(s)+' back':
+    key==='parry'?'Block the next melee attack':'Evade one attack and sidestep';
   }else if(key==='beacon'){
    e.text=mission.signal(s);
   }else if(artIds.includes(key))useArt(s,e,path);
@@ -461,7 +468,7 @@ export function createRules(board,mission){
     e.to=sidestep(s);e.tiles=[e.to];if(e.to!==s.at)e.path=[s.at,e.to];s.at=e.to;
     e.text='Evaded '+enemy.name;rune(s,e);
    }else if(stance==='counter'){
-    damage(s,e,enemy.id,counterPower(s));damage(s,e,'mara',Math.ceil(amount/2));
+    damage(s,e,enemy.id,counterPower(s));damage(s,e,'mara',amount);
     e.text=damageText(e);
    }else{
     if(bonus(s,'riposte'))damage(s,e,enemy.id,4);

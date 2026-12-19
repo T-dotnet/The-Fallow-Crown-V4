@@ -11,6 +11,8 @@ import {roadBoard,roadIds} from './road-board.mjs';
 import {roadRules} from './road-rules.mjs';
 import {winterBoard,winterIds} from './winter-boards.mjs';
 import {winterRules} from './winter-rules.mjs';
+import {rite} from './callings.mjs';
+import {signature} from './jobs.mjs';
 
 function encounter(s){
  if(s.thresher)return [granary,thresh];
@@ -125,6 +127,9 @@ function actions(s,rules,p){
  if(s.acted)return [];
  if(rules.targets(s,'beacon')[s.at])return [order('beacon',s.at)];
  const keys=['strike','bash','lunge','sunburst','tempest','vesna','harvest','lightning','ember','sanctuary','rally'];
+ for(const key of [signature(s.loadout?.job)?.id,s.loadout?.active]){
+  if(rite(key)&&!keys.includes(key))keys.push(key);
+ }
  const out=[];
  for(const id of keys){
   if(s.charge[id]===0||id==='rally'&&s.hp===s.max&&!s.poison)continue;
@@ -164,6 +169,9 @@ function score(s,next,p){
  for(const f of p.foes){
   const enemy=next.foes.find(u=>u.id===f.id);
   n+=(f.hp-enemy.hp)*(p.priority(f)?2.2:1.7)+(enemy.hp?0:6);
+  // Taking the record or seal requires defeating its keeper. A one-HP
+  // keeper can otherwise keep Mara dodging away from the same stair.
+  if(!enemy.hp&&p.hunt&&p.goals.includes(f.at)&&(s.road==='rope'||s.road==='orchard'))n+=18;
  }
  for(const a of s.allies){
   if(!a.hp)continue;

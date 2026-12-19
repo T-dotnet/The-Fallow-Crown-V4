@@ -1,3 +1,4 @@
+import {schools} from './callings.mjs';
 import {freshPurse,restorePurse,profileField} from './provisions.mjs';
 import {winterDrops} from './winter-gear.mjs';
 export {protection as aegis} from './winter-gear.mjs';
@@ -57,9 +58,11 @@ export const jobs=[
   ]
  }
 ];
+jobs.push(...schools);
 const gates={
  warden:[],cantor:[['warden',2]],duelist:[['warden',3]],
- storm:[['cantor',3]],saint:[['duelist',3],['cantor',2]],founder:[]
+ storm:[['cantor',3]],saint:[['duelist',3],['cantor',2]],founder:[],
+ ...Object.fromEntries(schools.map(j=>[j.id,j.need]))
 };
 export const rankSteps=Object.freeze([0,24,48,80,120]);
 export const job=id=>jobs.find(j=>j.id===id);
@@ -67,7 +70,9 @@ export const skillJob=id=>jobs.find(j=>j.skills.some(s=>s.id===id));
 export const skill=id=>skillJob(id)?.skills.find(s=>s.id===id);
 export const signature=id=>job(id)?.skills.find(s=>s.type==='active');
 for(const j of jobs){
+ j.need=gates[j.id];
  j.requirement=j.id==='founder'?'Defeat the Drowned Bell':
+  (j.secret?(j.secret.trophy==='bell'?'Defeat the Drowned Bell':'Defeat the Gilded Thresher')+' + ':'')+
   gates[j.id].map(([id,r])=>job(id).name+' rank '+r).join(' + ')||'Starting job';
 }
 export const equipment=[
@@ -137,6 +142,8 @@ export function rankProgress(p,id=p.job){
 }
 export function unlocked(p,id){
  if(id==='founder')return hasClear(p,'bell');
+ const secret=job(id)?.secret;
+ if(secret&&!hasClear(p,secret.trophy))return false;
  return !!job(id)&&gates[id].every(([branch,needed])=>unlocked(p,branch)&&rank(p,branch)>=needed);
 }
 export function mastered(p,id=p.job){

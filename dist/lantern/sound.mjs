@@ -9,11 +9,14 @@ const element={ice:'frost',earth:'bash',storm:'lightning',fire:'ember'};
 const foe={Hammer:'bash',Prism:'beacon',Gore:'charge',Hook:'spear',Hail:'frost',Bite:'strike',
  'Sky lance':'spear',Discharge:'lightning',Arc:'lightning'};
 const effect={guard:'guard',pin:'arrow',frost:'frost',ember:'ember',mend:'lantern',tonic:'lantern',
+ rally:'lantern',parry:'strike',bash:'bash',storm:'lightning',
  end:'confirm',burn:'burn',charge:'lightning',fracture:'slam',thaw:'break',hook:'spear',shatter:'break',
  hatch:'lantern',gust:'ember',peck:'arrow-fast',launch:'weather',dive:'slam',rebirth:'beacon',
  decree:'toll',sweep:'spear',breach:'ruin',win:'win',loss:'loss'};
 const seals={summon:'ember',bastion:'judgment',harbour:'beacon',river:'ruin',
  vesna:'vesna',harvest:'bash',deluge:'beacon',veyrahour:'toll'};
+const school={reedshot:'arrow',sunpike:'spear',ransom:'spear',masonward:'beacon',
+ nightreel:'strike',sunburst:'ember',writ:'beacon'};
 
 export function soundCues(e,s,board,seconds){
  s=e.frame||s||{};
@@ -55,7 +58,7 @@ export function soundCues(e,s,board,seconds){
   const span=spans[key],rate=span?Math.max(.81,Math.min(1.24,span/length)):1;
   add(key,span?hit-span*.46/rate:0,gain,rate);
  }
- const primary=call?seals[call]:kind==='strike'?({ivo:'arrow',sela:'lantern'})[e.actor]||'strike':
+ const primary=call?seals[call]:e.actor==='mara'&&Object.hasOwn(school,e.order)?school[e.order]:kind==='strike'?({ivo:'arrow',sela:'lantern'})[e.actor]||'strike':
   kind==='use'?({rimeway:'frost',seedvault:'plank',daybreak:'break'})[id]||'beacon':
   kind==='attack'?foe[e.name]||element[e.element]:kind==='surge'?(id==='seedvault'?'weather':element[e.element]):
   kind==='dive'&&e.power===0?'weather':effect[kind];

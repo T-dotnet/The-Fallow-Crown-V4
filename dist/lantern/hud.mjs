@@ -126,7 +126,7 @@ export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,
   if(!o.enabled){ctx.message=o.label+' · '+(o.reason||'Unavailable');paint();return true}
   ctx.message='';
   if(id==='undo')order(id);
-  else if(id==='use'||id==='tonic'||echoes.some(x=>x.order===id)){
+  else if(id==='use'||id==='tonic'||o.group==='art'&&o.range===0||echoes.some(x=>x.order===id)){
    const sites=rules.targets(s,id);
    if(sites.length===1)choose(id,sites[0]);
    else if(id==='tonic'&&sites.includes(u.at))choose(id,u.at);

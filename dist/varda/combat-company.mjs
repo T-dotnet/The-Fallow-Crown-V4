@@ -2,7 +2,7 @@
 // the equipped kit and remaining uses, never a reference to the town save.
 import {createProfile} from '../shrine/jobs.mjs';
 import {book,deploy,companionInfo} from '../v2/acts/kit.mjs';
-import {emit,hurt,restore} from '../v2/acts/arts.mjs';
+import {callingBonus,emit,hurt,restore} from '../v2/acts/arts.mjs';
 import {calls,item,job,newcomer,skill,summons,writ} from './gear.mjs';
 
 // Vesna uses her existing damage, healing and ward resolver. A native
@@ -67,7 +67,7 @@ export function commands(u){
  return deck;
 }
 
-export function castRite(s,events,u,o){
+export function castRite(s,events,u,o,dist){
  u.focus-=o.cost;u.acted=true;u.uses[o.id]--;
  if(o.id==='veyrahour'){
   const stopped=s.intents.filter(i=>!i.interrupted);
@@ -84,7 +84,7 @@ export function castRite(s,events,u,o){
  const e=emit(events,attack?'storm':'rally',u,u.at,targets.map(t=>t.at),o.label,u.id);
  e.order=o.id;
  if(attack){
-  for(const foe of targets)hurt(s,e,foe,foe.id==='boss'?5:7);
+  for(const foe of targets)hurt(s,e,foe,(foe.id==='boss'?5:7)+callingBonus(u,o.id,dist(u.at,foe.at),foe));
   const fallen=e.hits.filter(h=>h.dead).length;
   if(fallen&&u.loadout.trait==='mercy')restore(e,u,fallen*4);
  }else{

@@ -1,0 +1,158 @@
+// Every seal has a different outline. Keep the fine cuts inside a bold
+// silhouette so that the distinctive part survives the small battle tray.
+// The same dies are used for gilding and glass in the older shrine seals.
+export function callingIcons(old,{f,s,g,ring,gem,star,petals,pair,ink,light,ruby,jade}){
+ const sea='#197d83',scarlet='#b72823',lapis='#203f68';
+ const dot=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
+ const stone=(x,y,w,h,c)=>gem(x,y,w,h)+gem(x,y,w*.59,h*.67,c);
+ const disc=(x,y,r,c)=>dot(x,y,r,c)+ring(x,y,r,1.6);
+ const enamel=(path,c,w=1.65)=>f(path,c)+s(path,w);
+ const scaled=(x,y,k,mark)=>g('translate('+x+' '+y+') scale('+k+')',mark);
+ const ice=petals(6,s('M16 4V16M12.4 6.7 16 10 19.6 6.7',2.1,jade))+
+  gem(16,16,4.8,5,light)+gem(16,16,2.2,2.9,sea);
+ const reed=f('M12 30Q10 17 2 14Q2 24 12 30ZM13 29Q13 18 22 12Q21 22 13 29Z',jade)+
+  s('M12 28 7 20M13 28 18 19',1.2,sea);
+
+ // Fen Ranger. A living rush sits inside the recurved bow.
+ const ranger=s('M10 3 5 16 10 29',1.4,light)+
+  f('M8 1Q14 5 19 5Q26 6 26 16Q26 26 19 27Q14 27 8 31L11 25Q22 25 22 16Q22 7 11 7Z')+
+  s('M16 6Q23 7 24 13M16 26Q23 25 24 19',1,ink)+
+  s('M11 8 13 27',1.8)+s('M10 6 11 12',3.9)+s('M10 6 11 11',1.6,ruby)+
+  reed+s('M3 16H25',3.4,ink)+s('M3 16H27',1.5,light)+
+  f('M31 16 23 12 24 16 23 20Z')+gem(25.7,16,2,1.55,scarlet);
+
+ // Censer Keeper. Three chains, a pierced lid and a pendant coal.
+ const censer=pair(s('M15 4 6 19',1.55)+
+  f('M5 15Q-2 11 6 6Q9 4 6 1Q13 4 6 9Q3 11 5 15Z',jade))+
+  ring(16,3.7,2.45,1.65)+s('M16 6V13',1.65)+
+  enamel('M7 19Q9 12 16 10Q23 12 25 19L21 25H11Z',lapis)+
+  s('M6 19H26M10 24H22',2)+pair(gem(11,16,1.16,1.6,light)+gem(6,20,1.84,2.83,ruby))+
+  stone(16,15,3,4.5,ruby)+stone(16,27,3.1,4,jade)+
+  s('M12 21.5H20',1.3,jade);
+
+ // Rime Scribe. The quill's icy vane crosses a rolled manuscript.
+ const scribe=enamel('M5 6H20L17 24Q17 29 12 29H4Q7 27 6 23Z',lapis)+
+  f('M3 4H21L19 9H3Q.3 6.5 3 4ZM8 24H20Q23 28 19 30H4Q8 28 8 24Z')+
+  s('M5 6H16M10 27H19',1.3,ink)+scaled(3,9,.46,ice)+
+  s('M14 23 27 5',3.8,ink)+
+  enamel('M15 20Q15 6 28.6 3.6L28 10 24 13H28Q25 19 15 20Z',sea)+
+  s('M13 23 25 8',1.9,light)+gem(25,24,1.8,3.1,jade);
+
+ // Field Mender. The bright serpent winds round a flowering staff.
+ const mender=pair(enamel('M14 15Q12 5 2 6Q2 14 14 15Z',sea)+
+  s('M13 15 6 9',1.45,jade))+
+  f('M14 8H18L17 28 16 31 15 28Z')+stone(16,6,4.6,5,ruby)+
+  s('M21 26C21 21 10 24 10 19S23 18 23 13',4.7,ink)+
+  s('M21 26C21 21 10 24 10 19S23 18 23 13',2.8,light)+
+  f('M18 13 22 10 26 11 24 15H20Z',ruby)+dot(22.8,12.3,.93,ink)+
+  pair(gem(5.2,21,1.75,3.6,jade));
+
+ // Sun Lancer. The banner streams away from the sun and steel.
+ const lancer=disc(16,13,8.6,scarlet)+
+  pair(f('M7 9 4 4 10 7ZM5 12 1 9 4 15ZM5 16 1 18 7 19ZM10 4 12 1 13 4Z'))+
+  f('M14.4 14H17.6V28H14.4Z')+
+  enamel('M16 1 21 12 16 17 11 12Z',ink)+
+  f('M16 3 16 14 12.9 11.8Z',light)+s('M11 16H21',2.1)+
+  enamel('M15 17Q9 22 3 20L5 24 2 28Q11 28 15 22Z',sea,1.35)+
+  s('M5 25Q10 25 13 21',1.22,jade)+stone(16,27.8,2.4,3.6,ruby);
+
+ // Quay Corsair. The pennant crosses an anchor like a knife.
+ const corsair=ring(16,5.8,4.2,2.4)+gem(16,5.7,1.53,1.86,jade)+
+  f('M14 9H18L18.5 24Q24 23 25 18L21 19 29 12 31 22 28.2 20Q25 27 16 31Q7 27 3.8 20L1 22 3 12 11 19 7 18Q8 23 13.5 24Z')+
+  s('M16 15V27',1.2,ink)+
+  enamel('M5 9Q13 14 23 7L28 6 26 10 29 12Q25 11 21 14Q11 20 5 9Z',scarlet,1.3)+
+  s('M11 13Q18 14 24 9',1.24,ruby)+stone(16,25,3,3.7,sea);
+
+ // Stone Mason. A square-headed hammer under the open arch.
+ const mason=enamel('M2 25V14A14 13 0 0 1 30 14V25H25V14A9 8.4 0 0 0 7 14V25Z',lapis)+
+  pair(s('M2 16H7M2 21H7M5 6 9 10',1.25))+
+  stone(16,4.6,3.4,4.2,ruby)+
+  g('rotate(34 16 20)',s('M16 17V31',3.3)+
+   enamel('M8 12H22L25 17 22 19H8Z',sea)+s('M11 12V19M19 12V19',1.6,light))+
+  s('M3 29H7M20 29H29',2.15);
+
+ // Veil Dancer. Cut-out eyes in red silk above a sweep of turquoise.
+ const dancer=pair(f('M1 8Q6 4 12 8L16 12V21Q10 24 5 18Z')+
+  f('M4 9Q11 8 15 14V19Q8 21 4 9Z',scarlet)+
+  f('M6 11Q12 11 13.3 16Q8 16 6 11Z',ink)+
+  s('M5 8Q10 7 14 12',1.21,light)+gem(5,21,1.6,2.4,ruby))+
+  stone(16,6.2,3.9,5.4,jade)+
+  enamel('M8 17Q18 26 30 17C25 29 15 21 13 31Q7 26 8 17Z',sea,1.4)+
+  s('M11 22Q13 24 20 23M12 26 16 24',1.25,jade);
+
+ // Star Witness. Tilted equator, vertical meridian and a blazing pole.
+ const stargazer=disc(16,14,10.7,lapis)+
+  s('M16 3Q4 14 16 25Q28 14 16 3Z',1.43,jade)+
+  g('rotate(-28 16 14)',s('M3 12C-6 22 38 21 29 12',2.05))+
+  star(16,13,6.7,8.9,light)+gem(16,13,2.15,3,ruby)+
+  f('M14 24H18L19 27 25 29 26 31H6L7 29 13 27Z')+
+  gem(5,4,1.5,2.8,jade)+gem(27,23,1.4,2.5,jade);
+
+ const regent=pair(f('M2 10Q8 14 10 19Q3 18 2 10ZM3 20 10 22 7 26Z'))+
+  enamel('M8 7H24Q24 13 18 17Q24 21 24 28H8Q8 21 14 17Q8 13 8 7Z',ink)+
+  f('M11 11H21L16 17ZM10 26 16 20 22 26Z',jade)+
+  s('M16 16V22',1.28,light)+f('M5 2 12 5 16 1 20 5 27 2 24 9H8ZM6 27H26L28 30H4Z')+
+  gem(16,6,2.72,3,ruby)+s('M10 29H22',1.15,ink);
+
+ const secret=pair(f('M8 18 3 30 9 28 12 31 16 20Z',scarlet)+
+  s('M7 26 10 20',1.27,ruby))+
+  enamel('M16 1 20 4 25 4 26 9 30 13 27 17 26 22 20 23 16 27 12 23 6 22 5 17 2 13 6 9 7 4 12 4Z',lapis)+
+  ring(16,14,9.1,1.27)+
+  f('M8 11Q12 8 16 12Q20 8 24 11L20 17 16 16 12 17Z',light)+
+  pair(f('M11 12 15 14 13 15Z',ink))+gem(16,20,1.85,2.32,ruby);
+
+ // The signatures carry a piece of their seal into the target preview.
+ const reedshot=s('M2 15 12 9M17 26 24 19',1.7,jade)+
+  s('M4 26 24 8',2.9)+s('M4 26 24 8',1,light)+
+  enamel('M17 7 28.7 3.3 25 15 23 9Z',sea)+
+  f('M3 28 4 20 11 14 9 22 17 21 10 27Z')+
+  f('M3 28 9 22 16 22 10 27Z',ruby)+star(24.6,7.6,2.4,3.3,light);
+ const pyre=scaled(2.1,-.4,.87,old.ember)+
+  pair(f('M14 29Q7 20 1 20Q2 26 14 29ZM4 12 6 18 1 16Z',ruby))+
+  f('M1 27 24 20 30 22 8 30Z')+
+  s('M4 21 27 28',4.3,ink)+s('M4 21 27 28',2.2,light)+
+  gem(16,24.4,2.1,3.7,ruby);
+ const whiteout=petals(4,f('M16 1 19 6 16 9 13 6Z')+gem(16,5,1.2,2,lapis))+
+  disc(16,16,8.6,lapis)+ice+
+  pair(f('M2 10Q3 3 12 3L8 6 12 7Z',light)+gem(5,23,1.6,2.4,ruby));
+ const poultice=pair(enamel('M15 22Q5 21 2 11Q12 12 15 22Z',sea)+
+  s('M7 16 12 20',1.28,jade))+star(16,10,7.2,9.3,light)+gem(16,10,2.36,3.9,ruby)+
+  enamel('M4 19 16 16 28 19 25 27 16 30 7 27Z',scarlet)+
+  f('M14 19H18V21.5H21V25H18V28H14V25H11V21.5H14Z',light);
+ const sunpike=scaled(9,-.4,.74,old.sunburst)+dot(21,11.4,4.7,scarlet)+
+  s('M3 29 22 10',6,ink)+s('M3 29 21 11',3.2)+
+  enamel('M24 8 20 18 14 18 14 12Z',scarlet)+s('M14 18 21 11',1.31,light)+
+  f('M6 24 2 19 4 9 7 16 11 20Z',ruby)+gem(4,28,2.7,2.7,light);
+ const ransom=enamel('M13 3Q18 6 25 3L22 10C33 20 31 28 18 29C5 29 4 20 16 10Z',sea)+
+  s('M14 10H24',2.35)+disc(19.1,20.2,6,ink)+gem(19.1,20.2,3.3,4.6,light)+
+  s('M3 3Q2 14 11 19L7 28',4.1,ink)+f('M3 2Q4 12 14 16L10 21Q.2 15 3 2Z')+
+  s('M4 16 13 22M9 20 5 28',2.38)+gem(5,27.6,2.34,3.02,ruby);
+ const masonward=enamel('M5 4H10V9H13V3H19V9H22V4H27V14L24 17 27 27 16 31 5 27 8 17 5 14Z',lapis)+
+  s('M6 13H26M8 17H24',1.37)+
+  f('M11 27V22A5 5 0 0 1 21 22V27L16 29Z')+
+  gem(16,23.3,2.9,4.3,ruby)+star(16,22.7,2.4,3.7,light)+
+  pair(gem(2.6,17.8,1.8,4.3,jade));
+ const nightreel=petals(2,enamel('M4 22C-3 11 9-1 21 4L24 1 27 11 18 10 20 7C11 4 3 13 4 22Z',sea,1.28)+
+  gem(7,12,1.94,3,ruby))+
+  f('M17 8Q11 15 22 18Q15 25 10 17Q8 10 17 8Z',light)+star(20,13,3.6,5,ruby);
+ const polestar=petals(4,f('M11.7 12 2 2 14.2 9Z',jade))+
+  f('M16 .5 20 11.7 31.5 16 20 20.3 16 31.5 12 20.3 .5 16 12 11.7Z')+
+  petals(4,f('M16 4 16 16 12.9 12.9Z',lapis))+
+  disc(16,16,5.2,scarlet)+star(16,16,5.3,6.44,light);
+
+ const jobs={ranger,censer,scribe,mender,lancer,corsair,mason,dancer,stargazer,regent,secret};
+ const named=Object.fromEntries(Object.entries(jobs).map(([id,mark])=>['job-'+id,mark]));
+ const skills={reedshot,pyre,whiteout,poultice,sunpike,ransom,masonward,nightreel,polestar};
+ const traits={
+  keeneye:old.inspect,skirmish:old.arrow+star(7,8,3.4,5,jade),
+  incense:old.fog,coalheart:enamel('M16 29Q2 17 2 11Q4 0 16 7Q28 0 30 11Q30 17 16 29Z',scarlet)+scaled(7,6,.56,old.ember),
+  rimebite:old.rime,snowblind:old.inspect+scaled(6,6,.625,ice),
+  fervour:f('M16 29Q2 17 2 11Q4 0 16 7Q28 0 30 11Q30 17 16 29Z')+
+   f('M16 7 20 17 16 15 12 17Z',scarlet)+s('M16 12V23M11 18H21',2.22,ink),
+  vigilance:old.watchlight,pointblank:old.parry,phalanx:old.pavise,
+  cutpurse:old.sabre,brine:old.salt,mortar:old.mallet,highwall:old.armor,
+  veilstep:old.dodge,crescent:f('M25 3A14 14 0 1 0 28 25Q5 26 25 3Z')+star(22,14,7,8,jade),
+  conjunction:old.mirror,axis:old.nightstar
+ };
+ return {...jobs,...named,...skills,...traits};
+}

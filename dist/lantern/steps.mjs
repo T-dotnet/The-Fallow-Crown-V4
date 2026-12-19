@@ -2,6 +2,7 @@ import {echoes,previous} from './honours.mjs';
 import {standing,unit,squad,arms,birdParts,final} from './roster.mjs';
 import {limits,byId} from './story.mjs';
 import * as errand from './village-tactics.mjs';
+import {orders,fireproof} from './callings.mjs';
 
 export function ways(b){
  const id=b.id,dist=b.dist,bird=id==='firebird',late=final(id);
@@ -39,6 +40,7 @@ export function ways(b){
  function path(s,q){return routes(s)[q]||[]}
  function range(u,from,to){
   if(u.range===1)return near(from,to);
+  if(u.loadout)return dist(from,to)<=u.range;
   const delta=b.cell(from).level-b.cell(to).level;
   return dist(from,to)<=u.range+(delta>=2?1:0);
  }
@@ -69,7 +71,7 @@ export function ways(b){
   if(now)return verb(s,now)+' at '+now+' · 1 AP';
   const risk=s.intents.find(x=>x.tiles.includes(a.at));
   if(risk&&!a.guard)return risk.name+' threatens '+a.at+' · Move or Guard';
-  if(s.fire[a.at])return 'Leave the flames at '+a.at+' before ending your turn.';
+  if(s.fire[a.at]&&!(a.loadout&&fireproof(a)))return 'Leave the flames at '+a.at+' before ending your turn.';
   if(b.contract)return errand.hint(b,s);
   if(bird)return s.airborne?'Strike the nests while the bird circles.':'Break a wing to stop its burning wind.';
   if(id==='rampart'&&sealed(s))return 'Break the supports at E3 and G3 to expose Dask.';
@@ -88,10 +90,12 @@ export function ways(b){
   function put(id,label,cost,tiles,reason,focus=0,group='main'){
    const why=a.ap<cost?'Need '+cost+' AP':a.focus<focus?'Need '+focus+' Focus':!tiles.length?reason:'';
    opts.push({id,label,cost,focus,group,tiles:why?[]:tiles,enabled:!why,reason:why});
+   return opts.at(-1);
   }
   put('move','Move',1,a.moved?[]:Object.keys(routes(s)),a.moved?'Already moved':'No open route');
   put('strike',a.technique,2,living.filter(u=>range(a,from,u.at)).map(u=>u.at),'No enemy in reach');
-  if(a.id==='mara')put('ember','Ember',2,marked(4),'No foe within 4',1,'art');
+  if(a.loadout)orders(b,s,a,living,friends,blocks,put);
+  else if(a.id==='mara')put('ember','Ember',2,marked(4),'No foe within 4',1,'art');
   if(a.id==='ivo')put('pin','Pin',2,marked(7),'No foe within 7',1,'art');
   if(a.id==='sela'){
    put('frost','Frost',2,[...new Set([...marked(5),...Object.keys(s.fire).filter(q=>dist(from,q)<=5)])],'No foe or fire within 5',1,'art');
@@ -99,7 +103,11 @@ export function ways(b){
   }
   for(const call of echoes)if(s.calls.includes(call.order)){
    const early=previous.includes(call);
-   put(call.order,call.label,early?2:3,only,'',early?3:2,'art');
+   const option=put(call.order,call.label,early?2:3,only,'',early?3:2,'art');
+   if(call.order==='vesna'&&a.uses?.vesna){
+    option.description=call.effect.replace('5 HP','7 HP');
+    option.uses=1;
+   }
   }
   put('tonic','Tonic',1,s.supplies?friends.filter(u=>close(u,2)&&u.hp<u.max).map(u=>u.at):[],s.supplies?'No wounded ally within 2':'No tonics left');
   if(stations(s).length)put('use',verb(s,adj[0]||stations(s)[0]),1,adj,'Move beside the marked site');

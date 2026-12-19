@@ -3,6 +3,7 @@
 // always recorded alongside the order that spent Focus or a provision.
 import {protection,winterBonus} from '../../shrine/winter-gear.mjs';
 import {vesnaHeal} from '../../shrine/jobs.mjs';
+import {rite,selfRite,ritePower,addForce,armour} from '../../shrine/callings.mjs';
 
 const party=s=>s.units.filter(u=>u.hp&&u.side==='hero');
 const occupant=(s,p)=>s.units.find(u=>u.hp&&u.at===p);
@@ -12,7 +13,7 @@ const aliases={oath:'rally',dressing:'rally',hammer:'bash',hook:'strike',lantern
  sanctuary:'rally',lunge:'strike',sunburst:'storm',tempest:'storm',vesna:'storm',harvest:'storm',
  tonic:'rally',balm:'rally',salt:'rally'};
 export const movement=id=>id==='move'||id==='jump';
-export const autoTarget=o=>o.group==='bag'||self.includes(o.id);
+export const autoTarget=o=>o.group==='bag'||self.includes(o.id)||selfRite(o.id);
 export const gain=(u,n=1)=>{u.focus=Math.max(0,Math.min(u.maxFocus,u.focus+n))};
 
 export function emit(events,kind,u,to,tiles,text,target=to){
@@ -61,11 +62,11 @@ export function hurt(s,e,u,power,{ranged,dodge=false,shield=false,source=e.kind}
   const {shield:gear,job}=u.loadout;
   // Guard also sets "moved" when a hero stayed put. Equipment such as the
   // Baker's Pavise depends on movement itself, not the remaining order.
-  const armour=protection({...u,moved:u.travelled,ice:s.ice},attack?(ranged?'arrow':'spear'):source);
-  force-=armour;
+  force-=protection({...u,moved:u.travelled,ice:s.ice},attack?(ranged?'arrow':'spear'):source);
   if(s.loot&&gear==='fenhide'&&source==='poison')force=0;
   if(source==='burn'&&trait(u,'fireproof')||source==='lightning'&&trait(u,'grounded'))force=0;
   if(attack){
+   force-=armour(u.loadout,{ranged,hp:u.hp,max:u.max,light:u.light});
    if(s.loot&&gear==='watchshield')force--;
    if(s.loot&&ranged&&gear==='ringguard')force-=3;
    if(job==='warden')force--;
@@ -109,14 +110,18 @@ export function renew(s,events){
  }
 }
 
-function bonus(u,id,to,target){
+export function callingBonus(u,kind,distance,target){
+ return u.loadout?addForce(u.loadout,{kind,distance,hp:u.hp,max:u.max,
+  targetHP:target.hp,targetMax:target.max,ward:u.ward,light:u.light}):0;
+}
+function bonus(u,id,to,target,distance){
  if(!u.loadout)return 0;
  const kind=id==='storm'?'lightning':id==='parry'?'counter':id;
- const extra=winterBonus({...u,moved:u.travelled},{kind,actor:u.id,to},target);
+ const extra=winterBonus({...u,moved:u.travelled},{kind,actor:u.id,to},target)+callingBonus(u,kind,distance,target);
  const {weapon}=u.loadout;
  if(id==='strike'&&['sabre','vesper'].includes(weapon))return extra+2;
  if(id==='parry')return extra+(trait(u,'vengeance')?5:trait(u,'riposte')?4:0);
- if(['storm','ember','frost','sunburst','tempest'].includes(id)&&weapon==='sceptre')return extra+2;
+ if(['storm','ember','frost','sunburst','tempest','pyre','whiteout','polestar'].includes(id)&&weapon==='sceptre')return extra+2;
  return extra;
 }
 function recover(e,u){
@@ -127,7 +132,7 @@ function recover(e,u){
 }
 export function counter(s,events,u,foe){
  const e=emit(events,'parry',u,foe.at,[foe.at],u.name+(s.boss?' counters':' parries'),foe.id);
- hurt(s,e,foe,5+bonus(u,'parry',foe.at,foe));
+ hurt(s,e,foe,5+bonus(u,'parry',foe.at,foe,1));
  recover(e,u);
 }
 
@@ -170,6 +175,9 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
   return e;
  }
  function area(s,u,id,to){
+  const call=rite(id);
+  if(call?.area==='ring')return foes(s).filter(f=>dist(u.at,f.at)<=2).map(f=>f.at);
+  if(call?.area==='cross')return cross(to).filter(p=>!s.broken.includes(p));
   if(id==='storm')return circuit(s,to);
   if(id==='tempest'||id==='harvest')return foes(s).map(f=>f.at);
   if(id==='vesna')return [...foes(s),...party(s)].map(v=>v.at);
@@ -188,11 +196,14 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
  }
  function attack(s,events,u,o,e){
   const {id}=o,{to}=e;
+  const call=rite(id);
   const charged=id==='storm'&&conducts(s,to);
   if(id==='strike')gain(u);
   for(const f of foes(s))if(e.tiles.includes(f.at)){
+   const distance=dist(u.at,f.at);
    let power;
-   switch(id){
+   if(call)power=ritePower(id,{primary:f.at===to,distance,wet:wet(s,f.at),wounded:f.hp<f.max});
+   else switch(id){
     case 'strike':power=u.power+(cell(u.at).y>cell(to).y+.2?2:0);break;
     case 'bash':case 'ember':power=6;break;
     case 'pin':power=5;break;
@@ -212,15 +223,29 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
    const physical=['pin','hammer','hook','lunge'].includes(id)||id==='strike'&&!['sela','healer'].includes(u.id);
    const shield=physical&&f.id==='mire'&&!s.intents.find(i=>i.actor===f.id)?.interrupted&&
     Math.cos(aim(f.at,e.from)-f.face)>.7;
-   hurt(s,e,f,power+bonus(u,id,to,f),{shield});
+   hurt(s,e,f,power+bonus(u,id,to,f,distance),{shield});
    if(['pin','bash','frost','hook'].includes(id))interrupt(s,events,f);
   }
   recover(e,u);
   if(charged)for(const v of party(s))if(e.tiles.includes(v.at)&&(s.boss||v.id==='mara'&&u===v)){
    hurt(s,e,v,5,{source:v===u?'lightning':'current'});
   }
-  if(id==='frost')freeze(s,events,e);
-  if(id==='ember')ignite(s,events,e);
+  if(id==='frost'||id==='whiteout')freeze(s,events,e);
+  if(id==='ember'||id==='pyre'){
+   // Ember may replace its footprint with the melting ice. Keep the
+   // damage cross of Processional Fire and record thaw separately.
+   const footprint=e.tiles;
+   ignite(s,events,e);
+   if(call)e.tiles=footprint;
+  }
+  if(call){
+   // Only the caster receives these boons, once per order, even when a
+   // ring catches no enemies. A shorter light must not cut a vigil short.
+   if(call.heal&&u.hp<u.max)restore(e,u,call.heal);
+   if(call.cure&&u.poison){u.poison=0;e.text+=' · Venom cleared'}
+   if(call.ward){u.ward=true;e.text+=' · Ward'}
+   if(call.light){u.light=Math.max(u.light||0,call.light);e.text+=' · Lantern for '+u.light+' rounds'}
+  }
   if(id==='vesna'){
    for(const v of party(s))restore(e,v,s.legacyVesna?5:vesnaHeal(u.loadout));
    u.ward=true;
@@ -232,8 +257,10 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
   if(id==='jump')return move(s,events,u,[u.at,to],id);
   if(id==='lunge')move(s,events,u,[u.at,landing(s,u,to)],id).aim=to;
   const who=occupant(s,to);
-  const e=emit(events,aliases[id]||id,u,to,area(s,u,id,to),o.label+' · '+to,who?.id||to);
-  if(aliases[id])e.order=id;
+  const motion=rite(id)?.motion;
+  const kind=motion==='lightning'?'storm':aliases[motion]||motion||aliases[id]||id;
+  const e=emit(events,kind,u,to,area(s,u,id,to),o.label+' · '+to,who?.id||to);
+  if(motion||aliases[id])e.order=id;
   if(o.group==='bag'){
    s.bagUsed=true;s.bag[id]--;
    restore(e,u,id==='tonic'?10:id==='balm'?6:0,id==='salt'?2:0);

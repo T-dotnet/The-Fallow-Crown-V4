@@ -70,9 +70,10 @@ test('saturated earnings keep spent JP spent and still grant a first Bell trophy
  assert.deepEqual(reload(first),first);
 });
 
-test('the 18 arts retain their owner balances and secondary slots after training, trade and reload',()=>{
+test('the 45 travelling arts retain their owner balances and secondary slots after training, trade and reload',()=>{
  let p=createProfile();
  for(const role of jobs){
+  if(role.id==='stargazer')p=reward(p,{...win,boss:true,thresher:true});
   if(role.id==='founder')p=reward(p,{...win,boss:true});
   p=equip(p,'job',role.id);
   assert.equal(p.job,role.id);

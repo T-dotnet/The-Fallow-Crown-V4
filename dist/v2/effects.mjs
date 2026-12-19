@@ -2,12 +2,13 @@ import {cell,point,glassfen} from './edition.mjs';
 import {PI,shift,arc,sin,clamp,side,front} from '../shrine/forge.mjs';
 import {ignition} from './terrain-motion.mjs';
 import {paintBox,pearl,foil,gilt,ice,jade,sea as aqua,scarlet,flame} from './effects-paint.mjs';
-import {attack,ground,lift,pulse} from './effects-motion.mjs';
+import {attack,ground,lift,pulse,schoolArt} from './effects-motion.mjs';
 import {walkTravel} from './effects-steps.mjs';
 import {sparks,hitFX,ward,grain} from './effects-trails.mjs';
 import {bowShot,shot,slam,melee,toolImpact} from './effects-arms.mjs';
 import {cast} from './effects-ember.mjs';
 import {frost,storm,tempest,rally,renew,ringBell,afterglow} from './effects-spells.mjs';
+import {calling} from './effects-callings.mjs';
 
 function crossing(f,e,t,sea){
  const p=lift(ground(e.to,sea),.105);
@@ -119,7 +120,8 @@ export function makeEffects(art){
   if(!e||!cell(e.to)||reduce)return f.finish();
   const t=clamp(clip.progress),kind=attack(e),actor=units[e.actor],sea=u.sea.value;
   let tone=foil;
-  if(['cast','lamp','sunburst'].includes(kind)){
+  if(schoolArt(e))tone=calling(f,s,e,actor,t,sea);
+  else if(['cast','lamp','sunburst'].includes(kind)){
    tone=cast(f,e,actor,t,sea,kind,ignition(s,e));
   }else if(bowShot(kind)){
    tone=shot(f,e,actor,t,sea,sample,ignition(s,e));

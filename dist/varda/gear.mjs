@@ -7,7 +7,7 @@ import {chapters} from './story.mjs';
 export {headshot} from './town-faces.mjs';
 
 export const marks={
- torch:'lantern',marshal:'hook',regent:'crown','job-regent':'crown',writ:'quill',
+ torch:'lantern',marshal:'hook',writ:'quill',
  valor:'strike',raiment:'armor',harvest:'sickle',deluge:'vesna',veyrahour:'crown',edict:'vesper',rainshield:'mirror',keylance:'lance',
  fenhide:'armor',ringguard:'reliquary',hornblade:'sabre',watchblade:'sword',watchshield:'guard'
 };
@@ -19,7 +19,7 @@ export const calls=[
  art('veyrahour','Veyra’s Hour',1,'Stop all remaining enemy orders this round, even the captain’s. The tide and hazards continue.')
 ];
 export const writ=art('writ','Royal Writ',2,'Heal each living ally, including Mara, for 6 HP.');
-const regent={
+export const regent={
  id:'regent',name:'Hour Regent',requirement:'Clear The Covered Wells',
  description:'Wear the circlet of earth. Send aid to every ward.',
  perk:'Begin battle with 2 more HP and raise maximum HP by 2.',
@@ -57,7 +57,7 @@ export const capitalGear=[
  ...workshopGear
 ];
 export const allGear=[...old.allGear,...capitalGear];
-export const jobs=[...old.jobs,regent];
+export const jobs=[...old.jobs.filter(j=>!j.secret),regent,...old.jobs.filter(j=>j.secret)];
 export const job=id=>id==='regent'?regent:old.job(id);
 export const skillJob=id=>regent.skills.some(s=>s.id===id)?regent:old.skillJob(id);
 export const skill=id=>skillJob(id)?.skills.find(s=>s.id===id);
