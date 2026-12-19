@@ -45,11 +45,14 @@
  </section>
  <section class="library" aria-labelledby="label">
   <div class="rule"><h2 id="label">Gallery</h2><i></i>
-  <button class="prev" aria-label="Previous in collection"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg></button>
-  <button class="next" aria-label="Next in collection"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button>
+  <span id="folio" aria-live="polite" aria-atomic="true"></span>
+  <button class="prev" aria-label="Previous in collection" aria-controls="reel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg></button>
+  <button class="next" aria-label="Next in collection" aria-controls="reel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button>
   </div>
-  <div id="reel" role="group" aria-labelledby="label"></div>
-  <noscript><a href="screens/combat.mp4">Watch the Glassfen battle</a></noscript>
+  <div id="reel" role="group" aria-roledescription="carousel" aria-labelledby="label"></div>
+  <noscript><video controls playsinline preload="none" poster="screens/glassfen.jpg" src="screens/combat.mp4" aria-label="Glassfen gameplay">
+    <a href="screens/combat.mp4">Watch the Glassfen battle</a>
+  </video></noscript>
  </section>
  <section id="story" aria-labelledby="summons">
    <div class="chronicle-plate">
@@ -83,13 +86,26 @@
 </main>
 <footer><span>First encounter <i></i> Glassfen</span><button id="share">Share</button></footer>
 <dialog id="viewer" aria-labelledby="caption">
- <div class="box"><div class="bar"><h2 id="caption"></h2><button class="dismiss" aria-label="Close viewer">×</button></div><div class="stage"></div>
- <div class="tools"><button class="backward" aria-label="Previous item">‹</button><span id="kind"></span><button class="forward" aria-label="Next item">›</button></div></div>
+ <div class="box">
+  <div class="bar">
+   <h2 id="caption"></h2>
+   <button class="zoom" hidden aria-label="Zoom in" aria-pressed="false" aria-controls="plate">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6.5 10h7"/><path class="plus" d="M10 6.5v7"/></svg>
+   </button>
+   <button class="dismiss" aria-label="Close viewer">×</button>
+  </div>
+  <div class="stage" id="plate"></div>
+  <div class="tools">
+   <button class="backward" aria-label="Previous item">‹</button>
+   <span id="kind" aria-live="polite"></span>
+   <button class="forward" aria-label="Next item">›</button>
+  </div>
+ </div>
 </dialog>
 <dialog id="copy" aria-labelledby="share-title"><h2 id="share-title">Share The Fallow Crown</h2>
  <input type="url" aria-label="Link to the demo site" readonly><button>Close</button>
 </dialog>
 <script type="module" src="visit/company.mjs"></script>
-<script type="module" src="visit/gallery.mjs?edition=company1"></script>
+<script type="module" src="visit/gallery.mjs?edition=gallery2"></script>
 </body>
 </html>

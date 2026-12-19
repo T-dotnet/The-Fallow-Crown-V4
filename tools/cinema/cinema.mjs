@@ -1,0 +1,26 @@
+const $=q=>document.querySelector(q);
+const films=[
+ ['footsteps','The Glassfen Crossing','Walking study · 0:04','Mara climbs the shrine steps. Ivo takes the lower road across the wooden causeway.'],
+ ['vesna','Vesna’s Reprieve','Summon · 0:06','Mara rings the bell for Queen Vesna. Its note strikes every enemy and restores her wounded companions.'],
+ ['thresher-action','Reaping Hook','Act II · Boss fight · 0:08','A first look at the Gilded Thresher in combat. Dodge the hook, break the sickle with lightning and let Sela freeze the furnace.'],
+ ['homecoming','Homecoming','Story and gameplay · 1:48',$('#story').textContent],
+];
+function choose(){
+ const film=films.find(([id])=>'#'+id===location.hash)||films.find(([id])=>id==='homecoming')||films[0];
+ const [id,title,category,story]=film;
+ document.title=title+' · The Fallow Crown';
+ $('#title').textContent=title;$('#category').textContent=category;$('#story').textContent=story;
+ const v=$('#film');
+ if(v.getAttribute('src')!==id+'.mp4'){
+  v.pause();v.poster=id+'.jpg';v.src=id+'.mp4';v.querySelector('track').src=id+'.vtt';v.load();
+ }
+ $('#open').href=id+'.mp4';
+ document.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.id===id)));
+}
+if(films.length>1)for(const [id,title] of films){
+ const button=document.createElement('button');button.dataset.id=id;
+ const cover=new Image();cover.src=id+'.jpg';cover.alt='';button.append(cover,title);
+ button.onclick=()=>{location.hash=id;choose();$('#film').scrollIntoView({block:'center'});$('#film').play().catch(()=>{})};
+ $('.shelf').append(button);
+}
+addEventListener('hashchange',choose);choose();
