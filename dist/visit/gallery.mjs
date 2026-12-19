@@ -13,6 +13,7 @@ const collections={
   film('Glassfen','combat','glassfen',false),
   film('Reedmarket','village','town'),
   film('The Drowned Bell','bell','bell-face',false),
+  film('The Crossing','gameplay-1'),
   film('The Company','gameplay-2','recruits-in-glassfen'),
   film('The Eastern Shrine','gameplay-teaser'),
   film('The Flood Ledger','map-motion','first-road',false),

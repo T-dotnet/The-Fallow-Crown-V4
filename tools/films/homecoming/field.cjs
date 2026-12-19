@@ -3,11 +3,11 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const routes=require('../../qa/road-playthroughs.json');
-const root=process.env.FILM_DIR||'/tmp/films',work=path.join(root,'homecoming','live');
+const root=process.env.FILM_DIR||'/tmp/films';
 const base=process.env.BASE||'http://127.0.0.1:3000';
 const run=process.argv.slice(2);
-const party=['archer','mage'];
-const takes={
+
+const homecoming={
  ford:[
   {key:'alder',n:60,cam:[[[-.97,1.51,-.82],14.88,-.638,.529],[[.14,1.38,.13],9.79,-.261,.429]]},
   {key:'fire',n:57,route:'move.D5 ember.G5',event:'ember',to:'G5',hold:true}],
@@ -29,7 +29,8 @@ const takes={
   {key:'landing',n:71,party:[],cam:[[[.031,.382,1.222],7.48,.254,.198],[[-3.73,1.16,2.02],3.382,.539,.189]]},
   {key:'shrine',n:50,party:[],cam:[[[2.71,3.137,-3.824],4.82,-.203,.107],[[.32,1.9,-1.2],12.316,-.342,.385]]}]
 };
-async function capture(){
+async function capture({takes=homecoming,folder='homecoming',party=['archer','mage']}={}){
+ const work=path.join(root,folder,'live');
  const w=+(process.env.CAPTURE_WIDTH||1152);
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',headless:!process.env.DISPLAY,
   args:['--no-sandbox','--disable-gpu-watchdog','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--ignore-gpu-blocklist',
@@ -56,7 +57,7 @@ async function capture(){
    vm.quality='high';vm.reduce=false;vm.cinema=true;glassfen.resize(true);
    const stock={};
    for(const take of clips){
-    const profile=(take.party||party).reduce((p,k)=>trade(p,'hire',k),createProfile());
+    const profile=(take.party||party).reduce((p,k)=>trade(p,'hire',k),{...createProfile(),silver:280});
     let s=rules.start(profile),heads=headings(),clock=2.14;
     const shots=[];
     for(const cmd of take.route?take.route.split(' '):[]){
@@ -101,4 +102,5 @@ async function capture(){
  }
  }finally{await browser.close()}
 }
-capture().catch(error=>{console.error(error);process.exitCode=1});
+module.exports=capture;
+if(require.main===module)capture().catch(error=>{console.error(error);process.exitCode=1});
