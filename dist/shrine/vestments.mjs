@@ -3,6 +3,7 @@ import {PI,sin,cos,lerp,shift,smooth,zero,METAL,CLOTH,gold,gilt,brass,ivory} fro
 import {LEATHER,STEEL,BROCADE,ENAMEL} from './materials.mjs';
 import {jewel,facet} from './crown-work.mjs';
 import {embroidery} from './embroidery.mjs';
+import {fieldWrap} from './mara-wrap.mjs';
 const leather='592918',earth='743623',indigo='192c42',agate='128891';
 function cabochon(m,center,r,glass=agate) {
  const P=(x,y,z=0)=>shift(center,x*r,y*r,z*r);
@@ -22,19 +23,7 @@ function strip(m,n,at,c,tag=CLOTH){
  for(let i=0;i<n;i++)m.quad(at(i/n,-1),at(i/n,1),at((i+1)/n,1),at((i+1)/n,-1),c,tag);
 }
 export function mantle(m){
- // Padded stand collar and three folds wrapped on the bias. Keep the chin clear.
- m.lathe(zero,[[.354,.129,.111],[.416,.111,.11],[.438,.066,.075]],'a41509',CLOTH,18);
- for(let i=0;i<3;i++){
-  const h=.34+i*.028;
-  const R=.155-i*.026;
-  const P=(p,a)=>shift(p,.008*cos(a*3+i),.016*sin(a*2+.87*i)-.028*cos(a)-.016*sin(a+i*.76),.008*sin(3*a+i));
-  const rows=m.lathe(zero,[[h,R*.93,.104-i*.007],[h+.013,R+.007,.134-i*.015],[h+.034,R,.133-i*.014],[h+.056,R-.028,.098-i*.008]],j=>[['8c140d','b61d0d','952010'],['a8190f','d9210c','b31c09'],['be2616','eb3016','de2811']][i][j],i===1?BROCADE:CLOTH,24,0,.68,P);
-  if(i===2){
-   const thread=f=>rows[1].map((v,j)=>shift(lerp(v,rows[2][j],f),.0014*sin(j*PI/12),0,.0014*cos(j*PI/12)));
-   m.join(thread(.207),thread(.34),'f8833b',CLOTH);
-   m.join(thread(.095),thread(.147),'711618',CLOTH);
-  }
- }
+ fieldWrap(m);
  // The travelling mantle hangs over the shield shoulder and across the sternum.
  const shawl=(u,v)=>{
   const t=-2.2+3.01*u+.07*v,s=Math.sin(PI*u);

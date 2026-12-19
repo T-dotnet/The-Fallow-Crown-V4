@@ -1,6 +1,7 @@
 import {finishes,carvingStrength} from './finishes.mjs';
 import {engrave,engravingPlate} from './handcut.mjs';
 import {stonework,reflectedLight} from './stonework.mjs';
+import {iconWork,markFacings} from './icon-work.mjs';
 import {mobileDisplay,rasterSize,surfaceDetail} from './resolution.mjs';
 import * as T from './vendor/three.module.min.js';
 import {rng,clamp,add,mul,cos,sin,PI} from './forge.mjs';
@@ -61,7 +62,7 @@ void main(){
  gl_Position=projectionMatrix*viewMatrix*q;
 }
 `;
-const paintSource=(finishLayer='')=>common+finishes+stonework+`
+const paintSource=(finishLayer='')=>common+finishes+stonework+iconWork+`
 uniform sampler2D faceMap,enemyMap,queenMap,shadowInk;
 uniform float reflection,bias,beacon;
 uniform vec3 sun,eye;
@@ -153,6 +154,8 @@ void main(){
   c+=vec3(.382,.249,.119)*scuff*(.36+.7*key);
   if(detailTier>0.&&reflection<.5)c=surfaceLight(c,world,n,sun,key,wash,d,wet,powder,wood,top);
   if(engraving>.5&&reflection<.5)c=tablet(c,brush.xy,sheet,col,wash,key,wet,powder,top,wood,lime,world,sun,d);
+  if(detailTier>.58&&reflection<.5&&!wood&&abs(st.x)>1.49&&abs(st.y)>1.49)
+   c=mineralLeaf(c,brush.xy,wash,d,key,wet,powder);
  }else if(mode<1.5){
   relief=.744;
   // Ochre bole shows through broken leaf. Bright bevels follow the sun.
@@ -216,6 +219,7 @@ void main(){
  }else if(mode>10.5){
   relief=.11;
   c=base*(.84+.21*sin(world.y*10.+clockTime*6.+world.x*45.)+.2*wash.y);
+  if(detailTier>.58&&reflection<.5)c=millStream(c,world,wash,abs(n.y),key);
  }else{
   relief=mode>9.5?.11:.84;
   c=base*mix(light,vec3(1.07,1.04,1.),mode>9.5?.6:.18)*(.98+.11*tooth+(mode>9.5?0.:.25*broad+.27*tooth+.49*edge));
@@ -224,6 +228,9 @@ void main(){
  #ifdef PORTRAIT_GLAZE
  if(reflection<.5 && mode>3.5)c=portraitGlaze(c,mode,base,brush.xy,wash,n,fres,key,gloss,lit,world,eye);
  #endif
+ if(detailTier>.58&&reflection<.5&&(abs(mode-1.)<.1||abs(mode-8.)<.1)&&
+    ((st.x>4.&&st.y>4.)||(st.x<-2.&&st.y<-2.)))
+  c=chasedPanel(c,st,wash,col,key,gloss,world,sun,mode<1.5);
 ${finishLayer} // Roll off sunlit stone before adding spell and lantern light.
  c-=max(c-.73,0.)*.539*relief;
  c+=localLight(n,world,flame,vec3(.65,.27,.055)*beacon,2.4);
@@ -375,6 +382,15 @@ void main(){
   float aa=clamp(fwidth(whorl)*.082,.014,.21);
   float foil=1.-smoothstep(.0,.031+aa,nib);
   float gilding=smoothstep(.535,.82,n.y+.16*b.x+.081*wave);
+  if(detailTier>.58){
+   // Break the compass rings into short raised strokes in the current.
+   // Use the same broad wash as the reflections, never screen-space noise.
+   float sweep=dot(v,vec2(.529,3.42))+.916*n.x+.192*swell-.163*t;
+   float crest=curl(sweep,.041);
+   float turn=smoothstep(.58,.857,detailTier);
+   float taper=smoothstep(.289,.671,.613*n.x+.36*b.y+.153*wave);
+   foil=mix(foil,crest*taper,.883*turn);
+  }
   c+=vec3(.81,.469,.074)*foil*gilding*smoothstep(5.12,7.85,bankDistance)*(.86-.79*edge);
  }
  c+=energy*.47*exp(-length(v-spell.xz)*1.34)*(1.+wave+scum);
@@ -603,8 +619,13 @@ export async function makePaint(canvas,finishLayer=''){
  const hidden=new T.Group();stage.add(hidden);
  const solids=new T.Group();stage.add(solids);
  const actors=new T.Group();stage.add(actors);
- let lastStamp='',lastReflection=-1,lastShadow=-1;
+ let lastStamp='',lastReflection=-1,lastShadow=-1,marked=false;
  function draw({look,span,yaw,pitch,time,moving=false,redraw=false}){
+  // Land is complete by the first draw. Actors, labels and effects
+  // retain their own UVs, including equipment made of the same metal.
+  if(!marked&&u.detailTier.value>.58&&solids.children.length){
+   markFacings(solids,paint);marked=true;
+  }
   gl.info.reset();
   const level=u.sea.value;
   water.position.y=level;
