@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Group,Vector3,MeshBasicMaterial,Triangle,Box3} from './dist/shrine/vendor/three.module.min.js';
 import {board,ids} from './dist/lantern/maps.mjs';
 import {buildLand,vista} from './dist/lantern/land.mjs';
+import {rules} from './dist/lantern/combat.mjs';
 
 const opening={look:[0,1.8,0],yaw:-.367,pitch:.502,span:18};
 const surfaces={
@@ -58,6 +59,26 @@ function snapshot(root){
  return a;
 }
 const event=(kind,to,progress=.5)=>({event:{kind,to},progress});
+// Resolve a first interaction through the actual battle API. The frame
+// embedded in the event already contains the post-interaction state.
+function interaction(b){
+ const line={
+  quarry:'move:D9 ember:C6 move:G9 pin:C6 move:H9 frost:G7 move:I9 ember:G7 move:J8 use:J8',
+  rimeway:'move:C5 use:C4',
+  stormlift:'move:H8 use:G8',
+  firebird:'move:H8 strike:H7'
+ }[b.id];
+ const battle=rules(b);
+ let s=battle.start();
+ for(const order of line.split(' ')){
+  const out=battle.apply(s,...order.split(':'));
+  assert.ok(out.ok,order+' · '+out.reason);
+  const event=out.events.find(e=>e.order==='use'||e.kind==='shatter');
+  if(event)return {event,progress:.5};
+  s=out.state;
+ }
+ assert.fail('No interaction occurred at '+b.id);
+}
 
 for(const id of ids)test('Uncounted Ward · '+id+' geometry, control playback and cutaways',async()=>{
  const {b,u,art,land,render,get,initial}=await inspect(id);
@@ -93,6 +114,7 @@ for(const id of ids)test('Uncounted Ward · '+id+' geometry, control playback an
  render(stillState,event('beacon',b.controls[0]),true,70);
  assert.deepEqual(snapshot(root),frozen,'reduced motion ignores wall clock and intermediate footage');
  initial();
+ const clip=interaction(b),state=clip.event.frame;
  if(id==='quarry'){
   const anchor=get('Fault · J8'),load=get('Quarry · crystal cradle'),y=load.position.y;
   render({},event('fracture','J8'));
@@ -104,6 +126,11 @@ for(const id of ids)test('Uncounted Ward · '+id+' geometry, control playback an
   assert.ok(load.position.y>y&&load.position.y<y+.36);
   render({bells:b.anchors});
   assert.ok(load.position.y>y+1&&get('Quarry · running lines').scale.y>0);
+  render(state,clip);
+  assert.ok(anchor.scale.y<1&&anchor.scale.y>.13);
+  render(state);
+  assert.ok(anchor.scale.y<.14);
+  assert.deepEqual(get('Sunstone · open fault').position.toArray(),b.point('C5'));
  }else if(id==='rimeway'){
   const north=get('Rime span · C4'),south=get('Rime span · K7'),jet=get('Icefall · C4');
   assert.ok(!north.visible&&!south.visible);
@@ -117,6 +144,10 @@ for(const id of ids)test('Uncounted Ward · '+id+' geometry, control playback an
   assert.ok(Math.abs(jet.position.y*(1-jet.scale.y)-u.sea.value)<1e-6);
   render({bells:['C4'],broken:b.crossings[0],frozen:b.crossings[1]});
   assert.ok(!north.visible&&south.visible);
+  render(state,clip);
+  assert.ok(north.visible&&south.visible&&north.position.y<b.cell('F4').y);
+  render(state);
+  assert.equal(north.position.y,b.cell('F4').y);
  }else if(id==='stormlift'){
   const cage=get('Hanging lift'),y=cage.position.y,chain=get('Hoist · chains');
   const previous=chain.scale.y;
@@ -124,6 +155,9 @@ for(const id of ids)test('Uncounted Ward · '+id+' geometry, control playback an
   assert.ok(get('Current · G5').visible&&!get('Current · C3').visible);
   assert.ok(cage.position.y>y+.74&&chain.scale.y<previous&&chain.scale.y>0);
   assert.ok(Math.abs(cage.position.y+1.746+chain.scale.y-5.87)<1e-6);
+  render(state,clip);
+  assert.ok(cage.position.y>y&&cage.position.y<y+.266);
+  assert.ok(b.conductors.every(q=>get('Current · '+q).visible));
  }else{
   const wheel=get('Lantern Gate · hollow bronze wheel'),p=wheel.geometry.attributes.position;
   for(let i=0;i<p.count;i++)assert.ok(Math.hypot(p.getX(i),p.getY(i))>2.78,'open wheel');
@@ -141,6 +175,16 @@ for(const id of ids)test('Uncounted Ward · '+id+' geometry, control playback an
   const stopped=wheel.rotation.z;
   render({bells:b.nests},null,false,4);
   assert.equal(wheel.rotation.z,stopped);
+  render(state,clip);
+  const midway=wheel.rotation.z;
+  render(state);
+  assert.ok(wheel.rotation.z<midway&&midway<angle);
+  const released=wheel.rotation.z,egg=state.units.find(u=>u.at===clip.event.to&&u.egg);
+  render(state,{event:{kind:'rebirth',from:egg.at,to:b.spawn.boss},progress:.5});
+  assert.equal(wheel.rotation.z,midway);
+  Object.assign(egg,{egg:false,cracked:false,hp:4});
+  render(state);
+  assert.equal(wheel.rotation.z,released,'a hatched chick still releases its tooth');
  }
  initial();
  assert.deepEqual(snapshot(root),start,'undo restores machinery and water');

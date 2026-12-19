@@ -130,7 +130,7 @@ function hoist(ctx){
  updates.push((t,state,v,still,clip)=>{
   const e=clip?.event,closed=state.bells??[];
   let n=board.relays.filter(id=>closed.includes(id)).length;
-  if(e?.kind==='beacon'&&board.relays.includes(e.to))
+  if((e?.kind==='beacon'||e?.kind==='charge')&&board.relays.includes(e.to))
    n+=smooth(.133,.803,clip.progress)-Number(closed.includes(e.to));
   lift.position.y=3.141+.266*n+.048*sin(t*1.749);
   lift.rotation.z=.018*sin(t*1.884);
@@ -201,7 +201,8 @@ function relays(ctx){
    }
   });
   updates.push((t,s)=>{
-   sparks.visible=!!s.charged?.includes(id);
+   sparks.visible=!!(s.charged?.includes(id)||s.intents?.some(x=>
+    x.actor==='field'&&x.element==='storm'&&x.tiles.includes(id)));
    sparks.rotation.y=t*.749;
    sparks.scale.y=.925+.179*sin(4.21*t);
   });

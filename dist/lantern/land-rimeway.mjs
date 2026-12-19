@@ -131,14 +131,17 @@ function crossing(ctx,house,index){
    }
   }
  });
- control(id,(open,t,broken,state)=>{
+ control(id,(open,t,broken,state,opening)=>{
   gate.position.y=lip+.983*(1-open);
   valve.rotation.z=s*(.751+open*2.712);
   stream.scale.set(1-.826*open,1-art.u.sea.value/lip,1-.391*open);
   stream.visible=house.visible;
   const frozen=tiles.some(q=>state.frozen?.includes(q));
   const intact=!tiles.some(q=>state.broken?.includes(q));
-  const raised=intact?(frozen?1:open):0;
+  // Locking a thawed crossing lifts it with the gate. A frozen span
+  // already carries the party and must never sink during the turn.
+  const raised=opening&&state.round!=null&&state.round%2!==b.sluices.indexOf(id)?
+   open:intact?(frozen?1:open):0;
   plate.visible=raised>.001;
   plate.position.y=-.207+raised*(b.cell(tiles[0]).y+.207);
  });

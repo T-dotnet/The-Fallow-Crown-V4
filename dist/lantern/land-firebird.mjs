@@ -106,10 +106,15 @@ function highWheel(ctx){
  });
  const circlet=make('Lantern Gate · hollow bronze wheel',[0,centre[1],0],wheel,weir);
  updates.push((t,state,v,still,clip)=>{
-  const e=clip?.event,done=state.bells??[];
-  let count=board.nests.filter(id=>done.includes(id)).length;
-  if(['shatter','hatch'].includes(e?.kind)&&board.nests.includes(e.to))
-   count+=smooth(.14,.76,clip.progress)-Number(done.includes(e.to));
+  const e=clip?.event,turn=e?.kind==='rebirth'?e.from:
+   e?.kind==='shatter'||e?.kind==='hatch'?e.to:null;
+  let count=0;
+  for(const id of board.nests){
+   // A hatched chick survives, but the egg it came from has already
+   // released its tooth. Rebirth consumes an egg at the source tile.
+   if(turn===id)count+=smooth(.14,.76,clip.progress);
+   else if(state.bells?.includes(id)||state.units?.some(u=>u.at===id&&(u.cracked||u.egg===false)))count++;
+  }
   // Take up one tooth with each stroke. The race loses its pull as
   // the nests fail. Undo and seeking both reconstruct the same angle.
   const pull=(state.result?0:1-count/3)*.114*sin(t*.724);

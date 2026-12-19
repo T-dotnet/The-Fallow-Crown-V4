@@ -219,6 +219,7 @@ export function rules(b){
    }
    if(x.kind==='advance'||u.at!==x.from&&b.dist(u.at,x.to)>u.range)return;
   }
+  if(x.kind==='advance')return;
   const victims=squad(s).filter(h=>x.tiles.includes(h.at));
   const blast=x.kind==='gust',to=blast||x.kind==='hook'?hazard.force(s,x):{};
   const hits=[];

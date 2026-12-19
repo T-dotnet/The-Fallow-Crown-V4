@@ -12,10 +12,14 @@ here = path(__file__).resolve().parent
 models = path(os.environ.get("KOKORO_DIR", "."))
 work = models / 'takes'
 work.mkdir(exist_ok=True, parents=True)
-scripts = json.loads(subprocess.check_output(['node',here/'script.mjs']))
+lantern = bool(os.environ.get('LANTERN_VOICE'))
+scripts = json.loads(subprocess.check_output(['node',here/('lantern.mjs' if lantern else 'script.mjs')]))
 # British Isles and North American language packs. Blends are for the
 # fictional cast. No recordings of the player or impersonations are used.
 cast = {
+ # Keep the two returning Foreshore voices from Three Last Gates.
+ "Petar":("am_puck","am_echo",.27,.734),
+ "Dask":("am_onyx","am_fenrir",.14,.886),
  "Borin":("am_onyx","am_echo",.32,.958),
  "Zora":("bf_lily","bf_emma",.31,1.04),
  "Sima":("bf_lily","bf_alice",.35,1.03),
@@ -53,10 +57,10 @@ for clip in scripts:
   first,second,amount,speed=cast[speaker]
   style=(1.-amount)*k.get_voice_style(first)+amount*k.get_voice_style(second)
   line=part["line"].replace("’","'").replace('—',', ').replace('Vesna','Vessna').replace('Tovin','Tohvin')
-  if os.environ.get('VARDA_VOICE'):
+  if os.environ.get('VARDA_VOICE') or lantern:
    line=line.replace('Veyra','Vaira').replace('Sela','Sella').replace('Sera','Serra').replace('Ivo','Eevo').replace('Lida','Leeda').replace('Ana','Anna')
   lang='en-gb' if first.startswith('b') else 'en-us'
-  if clip['id'].endswith('-out'):speed-=.045
+  if clip['id'].endswith('-out') and speaker!='Petar':speed-=.045
   stamp=hashlib.sha256(json.dumps([line,cast[speaker],speed]).encode()).hexdigest()
   track=work/(key+'.wav')
   manifest=work/(key+'.txt')

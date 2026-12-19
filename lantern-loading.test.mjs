@@ -30,10 +30,11 @@ function shell({saveData=false,preference=false}={}){
  return root;
 }
 
-test('Both editions use one atlas plate with distinct wide and narrow views for each late battle',()=>{
+test('Both editions use seven dedicated battle paintings at native scale and position each phone crop',()=>{
+ const focus=[36,76,40,50,39,71,50];
  for(const edition of [1,'2']){
-  const wide=new Set(),phone=new Set();
-  for(const c of chapters){
+  const plates=new Set();
+  for(const [i,c] of chapters.entries()){
    const root=shell(),get=root.querySelector;
    const controller=makeLoading(root,{edition,id:c.id,reduce:true});
    const act=acts.find(a=>a.act===c.act);
@@ -45,9 +46,13 @@ test('Both editions use one atlas plate with distinct wide and narrow views for 
    assert.equal(get('h1').textContent,c.title);
    assert.equal(get('#loading').textContent,c.subtitle);
    const frame=get('.arrival-detail');
-   wide.add(frame.style['--crop']);phone.add(frame.style['--portrait-crop']);
-   assert.ok(frame.style['--detail']>1);
-   const url=new URL('./dist/lantern/art/'+(c.act===4?'ward':'dam')+'.webp',import.meta.url);
+   const [x,y]=frame.style['--crop'].split(' ');
+   assert.equal(x,'50%');
+   assert.ok(parseInt(y)>=30&&parseInt(y)<=55);
+   assert.equal(frame.style['--portrait-crop'],focus[i]+'% '+y);
+   assert.equal(frame.style['--detail'],1);
+   const url=new URL('./dist/lantern/art/'+c.id+'.webp',import.meta.url);
+   plates.add(url.href);
    assert.ok(existsSync(url));
    assert.deepEqual(root.assets,[url.href]);
    assert.equal(frame.plate.fetchPriority,'high');
@@ -67,7 +72,7 @@ test('Both editions use one atlas plate with distinct wide and narrow views for 
    assert.equal(get('#loading').textContent,'Lost context');
    assert.equal(root.hidden,false);
   }
-  assert.equal(wide.size,chapters.length);assert.equal(phone.size,chapters.length);
+  assert.equal(plates.size,7);
  }
 });
 test('Only completed phases advance the line and stale controllers cannot close a new arrival',()=>{

@@ -1,5 +1,5 @@
-"""Lay recorded lines into one mono, gapless MP3 per in-engine cutscene."""
-import os
+"""Lay dialogue into one mono MP3 per film, or per selectable Lantern line."""
+import os, math
 os.environ['OPENBLAS_NUM_THREADS']='1'
 os.environ['OMP_NUM_THREADS']='1'
 from pathlib import Path
@@ -11,10 +11,22 @@ import json
 
 root = Path(__file__).resolve().parents[2]
 work = Path(os.environ.get("KOKORO_DIR", ".")) / "takes"
-dest = root / 'dist/shrine/sound/dialogue'
+lantern = bool(os.environ.get('LANTERN_VOICE'))
+dest = root / ('dist/lantern/voices' if lantern else 'dist/shrine/sound/dialogue')
 dest.mkdir(exist_ok=True, parents=True)
-scripts = json.loads(sp.check_output(['node',root/'tools/voices/script.mjs']))
+script = root/'tools/voices'/('lantern.mjs' if lantern else 'script.mjs')
+scripts = json.loads(sp.check_output(['node',script]))
 rate = 24000
+if lantern:
+    # Each tap advances a complete performance. Leave a little air either
+    # side, including the full stone reflection, without speeding up a take.
+    def one_line(p):
+        sr, data = wavfile.read(work / (p['id']+'.wav'), mmap=True)
+        assert sr == rate and data.ndim == 1
+        seconds = math.ceil((len(data)/sr + .66)*100)/100
+        return dict(id=p['id'].removeprefix('lantern-'), duration=seconds,
+                    lines=[dict(p, start=0, duration=seconds)])
+    scripts = [one_line(p) for scene in scripts for p in scene['lines']]
 base = ['ffmpeg','-hide_banner','-loglevel','error','-y','-threads','1']
 pcm = ['-f','f32le','-ar',str(rate),'-ac','1']
 def ffmpeg(x,args):
@@ -75,6 +87,7 @@ for film in scripts:
     target=dest / (film['id']+'.mp3')
     # Mono 24 kHz dialogue. Keep both acts' original encodes unchanged.
     quality=['-b:a','48k'] if os.environ.get('WINTER_VOICE') or film['id'].startswith('varda-') else ['-q:a','2']
+    if lantern: quality=['-b:a','64k']
     ffmpeg(main,['-c:a','libmp3lame',*quality,'-map_metadata','-1','-write_xing','1',str(target)])
     # Check what actually ships, including the final caption in each film.
     out=np.frombuffer(sp.check_output(base+['-i',str(target)]+pcm+['pipe:1']),'<f4')
@@ -84,4 +97,10 @@ for film in scripts:
         hi=round((p['start']+p['duration'])*rate)
         assert db(rms(out[lo:hi])) > -27 and db(rms(out[lo:lo+2000])) < -49
     print(film['id'],len(film['lines']),'lines',len(out)/rate,'s',db(np.max(np.abs(out))),'dBFS',flush=True)
-print('Verified',total,'lines across',len(scripts),'films.')
+if lantern:
+    durations = {clip['id']:clip['duration'] for clip in scripts}
+    api = sp.check_output(['node',script,'--api'],input=json.dumps(durations).encode())
+    (dest/'index.mjs').write_bytes(api)
+    print('Lantern dialogue index ready.',total,'verified clips.')
+else:
+    print('Verified',total,'lines across',len(scripts),'films.')

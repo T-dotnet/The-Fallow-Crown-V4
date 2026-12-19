@@ -138,6 +138,32 @@ test('No timer or fallen company can leave Auto waiting for a turn',()=>{
  }
 });
 
+test('Auto accepts a manual handoff with a move to undo or a single surviving hero',()=>{
+ for(const id of road){
+  const r=game(id),s=r.start();
+  const moved=run(r,s,['move',r.targets(s,'move')[0]]);
+  assert.ok(moved.undo);
+  const {order,to}=nextOrder(moved,r);
+  assert.ok(!['move','undo'].includes(order));
+  assert.equal(play(r,moved,order,to).state.undo,null);
+ }
+ const r=game('seedvault');
+ const start=r.start({cleared:['quarry','rimeway','rampart'],prior:['harvest'],relics:{mara:'rampart'},
+  pursuit:{broken:['left','right']},gems:{mara:{weapon:'ice1'},ivo:{weapon:'ice2'},sela:{weapon:'earth1',armor:'earth2'}}});
+ let s=run(r,start,['bastion'],['end'],['end'],['guard'],['guard'],['end']);
+ assert.deepEqual(squad(s).map(u=>u.id),['mara']);
+ // A late handoff may legitimately end in a timeout. The surviving
+ // fighter must still be able to finish each turn and leave the battle.
+ const cap=(s.limit-s.round+1)*unit(s,'mara').maxAP;
+ for(let n=0;n<cap&&!s.result;n++){
+  const {order,to}=nextOrder(s,r);
+  s=play(r,s,order,to).state;
+ }
+ assert.ok(['win','loss'].includes(s.result));
+ if(s.result==='loss')assert.ok(s.round>s.limit||!squad(s).length);
+ assert.equal(nextOrder(s,r),null);
+});
+
 test('A rune refunds one Focus and undo restores the actual approach, AP, facing and Focus',()=>{
  const r=game('quarry'),s=r.start(),mara=unit(s,'mara');
  const failed=r.apply(s,'move',unit(s,'ivo').at);

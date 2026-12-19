@@ -162,5 +162,11 @@ export function makeBird(art,board){
   for(const g of meshes)g.dispose();
   for(const m of materials)m.dispose();
  }
- return {update,dispose};
+ // Keep the label and the touch target on the same animated bone.
+ const joints={boss:root.getObjectByName('Head'),left:root.getObjectByName('Left Wrist'),right:root.getObjectByName('Right Wrist')};
+ const tip=root.position.clone();
+ function anchor(key){
+  return joints[key]?.getWorldPosition(tip).toArray();
+ }
+ return {update,dispose,anchor};
 }

@@ -84,11 +84,12 @@ export async function makeLand(art,board,k){
   updates.push((t,s,v,still,clip)=>{
    const e=clip?.event;
    let open=+(s.bells??[]).includes(id),broken=+(s.broken??[]).includes(id);
-   if(e?.to===id){
-    if(e.kind==='beacon')open=smooth(.12,.82,clip.progress);
-    if(e.kind==='fracture')broken=smooth(.08,.76,clip.progress);
+   const opening=e?.to===id&&(e.order==='use'||e.kind==='beacon'||e.kind==='charge'||e.kind==='use');
+   if(opening)open=smooth(.12,.82,clip.progress);
+   if(e?.to===id&&e.kind==='fracture'){
+    open=0;broken=smooth(.08,.76,clip.progress);
    }
-   fn(open,t,broken,s);
+   fn(open,t,broken,s,opening);
   });
  }
  const ctx={art,board,root,r,base,k,make,landmark,control,updates,vents:[]};
