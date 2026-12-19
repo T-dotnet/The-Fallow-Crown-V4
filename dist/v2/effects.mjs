@@ -9,6 +9,7 @@ import {bowShot,shot,slam,melee,toolImpact} from './effects-arms.mjs';
 import {cast} from './effects-ember.mjs';
 import {frost,storm,tempest,rally,renew,ringBell,afterglow} from './effects-spells.mjs';
 import {calling} from './effects-callings.mjs';
+import {spellBrush} from '../v3/command/spells.mjs';
 
 function crossing(f,e,t,sea){
  const p=lift(ground(e.to,sea),.105);
@@ -112,6 +113,7 @@ function triumph(f,s,t,sea){
 // forward control use the same normalized clock as the rigs and damage cues.
 export function makeEffects(art){
  const f=paintBox(art),u=art.u;
+ const brush=globalThis.document?.documentElement?.dataset?.edition==='v3'?spellBrush(art,cell):null;
  function update(s,units,view,clip,reduce,sample,time=0){
   f.begin(view);
   u.energy.value.set(0,0,0);u.spell.value.set(0,1,0);u.hit.value=0;
@@ -156,6 +158,7 @@ export function makeEffects(art){
    for(const hit of e.hits)sparks(f,lift(ground(hit.at,sea),.143),t-.218,tone,13,.83,.622);
   }else if(kind==='tide')tone=ice;
   for(const h of e.hits)hitFX(f,e,h,t,units[h.id],sea,tone);
+  brush?.(f,s,e,actor,kind,t,sea);
   f.finish();
  }
  return {update,ink:f.ink,light:f.light};

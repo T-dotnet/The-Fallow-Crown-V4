@@ -7,6 +7,10 @@ import {heroes,inventory} from './gems-core.mjs';
 import {previous,echoes,prize,attach,relics} from './honours.mjs';
 import {byId} from './story.mjs';
 import {equipmentPlaces,openPlaceHint,returnLabel} from './kit-seats.mjs';
+import {campaign3} from '../v3/routes.mjs';
+
+const accents=globalThis.document?.documentElement?.dataset?.edition==='v3'?
+ import('../v3/settlements/accent.mjs').catch(()=>null):null;
 
 const sources={bell:'I · The Drowned Bell',thresh:'II · The Gilded Thresher',glass:'III · The Winter Garden',lastkey:'III · The Last Key'};
 const site=id=>sources[id]||(byId(id).act===4?'IV':'V')+' · '+byId(id).title;
@@ -77,15 +81,19 @@ function altar(hero,item,worn,members){
   '<p>'+item.perk+'</p></div><div class="rq-switch">'+(note?'<p>'+note+'</p>':'')+
   (item.earned?action('equip',icon(same?'left':'confirm')+actionText):'<strong>'+icon('lock')+'Locked</strong>')+'</div></article>';
 }
-function ledger(calls){
+function ledger(calls,id){
+ const viewer=campaign3()?'/v3/summons/?back=relics&amp;from='+(byId(id)?.id||'quarry'):'';
  return '<section class="rq-calls"><p>In Acts IV and V, open <b>Arts</b> on any hero’s turn. Each summon can be called once per battle.</p>'+
   '<ol>'+calls.map(o=>'<li class="'+(o.earned?'earned':'locked')+'">'+seal(o)+'<div><h2>'+o.label+'</h2>'+
    '<small>'+icon(o.earned?'confirm':'lock')+(o.earned?'Earned':'Locked')+' · Act '+o.source+'</small>'+
-   '<p>'+o.effect+'</p><strong>'+o.cost+'</strong></div></li>').join('')+'</ol></section>';
+   '<p>'+o.effect+'</p><strong>'+o.cost+'</strong>'+
+   (viewer?'<a class="rq-watch" aria-label="Watch '+o.label+'" href="'+viewer+'#'+o.order+'">'+icon('play')+'Watch</a>':'')+
+   '</div></li>').join('')+'</ol></section>';
 }
 
 export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,returnTo}){
- let current=profile,hero='mara',tab='relics';
+ const selectedPanel=new URLSearchParams(globalThis.location?.search).get('panel');
+ let current=profile,hero='mara',tab=campaign3()&&(selectedPanel==='summons'||globalThis.location?.hash==='#summons')?'summons':'relics';
  const members=equipmentPlaces(profile);
  const initial=treasury(current).filter(o=>o.relic);
  let selected=relics(current)[hero]||initial.find(o=>o.earned)?.id||initial[0].id;
@@ -106,7 +114,7 @@ export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,r
    action('summons','Summons <small>'+count(calls)+'</small>',active(tab==='summons'))+
    action('gems','<i>'+gemArt('ice1')+'</i> Gems <small>'+gems+'</small>')+
    action('jobs',icon('jobs')+'Jobs')+'</nav>'+
-   (tab==='summons'?ledger(calls):
+   (tab==='summons'?ledger(calls,id):
     '<div class="rq-inventory"><div class="rq-left">'+company(gear,hero,members)+'<p>Choose a hero and a relic. Relics stay with each numbered place.</p>'+
      cabinet(list,selected,members)+'</div>'+altar(hero,choice,prize(gear[hero]),members)+'</div>');
   if(focus){
@@ -119,12 +127,23 @@ export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,r
   const button=event.target.closest('button[data-rq]');
   if(!button||!screen.contains(button))return;
   const {rq,key}=button.dataset;
+  let fitted=false;
   status.textContent='';
   if((rq==='battle'&&returnTo==='battle')||(rq==='map'&&back!=='Map')){go('back',id);return}
   if(['map','battle','gems','jobs'].includes(rq)){go(rq,id);return}
   if(rq==='hero')hero=key;
   if(rq==='relic')selected=key;
-  if(rq==='relics'||rq==='summons')tab=rq;
+  if(rq==='relics'||rq==='summons'){
+   tab=rq;
+   if(campaign3()&&globalThis.history?.replaceState&&globalThis.location?.href){
+    // Keep an originating village panel in the query when following
+    // a gallery link. Returning from a preview reopens the same list.
+    const here=new URL(location.href);
+    if(here.searchParams.get('panel')==='summons')here.searchParams.delete('panel');
+    here.hash=tab==='summons'?'summons':'';
+    history.replaceState(history.state,'',here);
+   }
+  }
   if(rq==='equip'){
    const worn=relics(current)[hero]===selected;
    const next={...current,relics:attach(current,hero,worn?null:selected)};
@@ -134,10 +153,12 @@ export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,r
     status.textContent='Could not save. Equipment is unchanged.';
     status.scrollIntoView({block:'nearest'});return;
    }
+   fitted=!worn&&next.relics[hero]===selected;
    current=next;
    status.textContent=prize(selected).relic+(worn?' removed from ':' assigned to ')+members[hero].name+'.';
   }
   draw(button.dataset);
+  if(fitted)accents?.then(m=>m?.play(panel,'relic'));
  }
  function escape(e){
   if(e.key!=='Escape'||e.repeat||e.defaultPrevented||e.metaKey||e.altKey||e.ctrlKey)return;

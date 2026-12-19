@@ -9,6 +9,9 @@ import {bulk,mount as mountExchange,provisions} from '../../shrine/exchange.mjs'
 import {company,hiring,chooseSwap,positionControl,swapPlaces,navigateCompany,purse,openBag} from '../../shrine/village-party.mjs';
 import {showVillage,zoom} from './scene.mjs';
 
+const accents=globalThis.document?.documentElement?.dataset?.edition==='v3'?
+ import('../../v3/settlements/accent.mjs').catch(()=>null):null;
+
 const $=q=>document.querySelector(q);
 const root=$('#folio'),modal=$('#swap'),notice=$('#notice');
 const art='/shrine/art/';
@@ -167,9 +170,11 @@ function receipt(text,error=false){
  },3600);
 }
 function commit(next,message){
+ const before=profile;
  const changed=next!==profile,ok=!changed||saveProfile(next,profile);
  render(true);
  receipt(ok?message:'Could not save. Check device storage or changes in another tab, then try again.',!ok||!changed);
+ if(changed&&ok)accents?.then(m=>m?.afterSave(root,before,next));
 }
 
 function visit(k){

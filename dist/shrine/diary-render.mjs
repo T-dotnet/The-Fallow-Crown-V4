@@ -1,4 +1,5 @@
 import {acts} from './chronicle.mjs';
+import {campaign3} from '../v3/routes.mjs';
 import {sections,actName,tally} from './diary-pages.mjs';
 import {flourish,corners,signature,glyph,medallion} from './diary-ink.mjs';
 
@@ -69,6 +70,8 @@ export function contents(pages,temporary,edition=false){
   <nav aria-label="Table of contents">
    ${button('chronicles',medallion('seal',true)+'<span class="di-chapter"><span>Chronicles</span></span><span class="di-num">I – V</span>'+glyph('next'),'chapter-link',name('Chronicles'))}
    ${rows}
+   ${campaign3()?'<a class="di-chapter-link di-summons" href="/v3/summons/?back=diary'+(edition?'&amp;edition=complete':'')+'">'+
+    medallion('crown',true)+'<span class="di-chapter"><span>Summon Gallery</span></span><span class="di-num">'+glyph('play')+'</span>'+glyph('next')+'</a>':''}
   </nav>
   <div class="di-quick">
    ${button('new',glyph('light')+'New <strong>'+unread+'</strong>','sift',name('New pages, '+unread))}

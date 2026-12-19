@@ -11,6 +11,9 @@ import {metal,pennant} from '../../shrine/battle-ornaments.mjs';
 import {readProfile,saveProfile,travel} from '../acts/profile.mjs';
 import {perkText,skillText,gearText,supplyText,signatureCost} from '../acts/kit.mjs';
 
+const accents=globalThis.document?.documentElement?.dataset?.edition==='v3'?
+ import('../../v3/settlements/accent.mjs').catch(()=>null):null;
+
 const $=q=>document.querySelector(q);
 const marks={riposte:'counter',fireproof:'ember',reservoir:'magic',longlight:'lantern',vault:'jump',
  vengeance:'parry',grounded:'lightning',deepfreeze:'frost',purity:'sun',mercy:'health'};
@@ -193,9 +196,11 @@ function commit(next,message,focus){
   return;
  }
  $('#error').textContent='';
+ const before=profile;
  profile=readProfile();
  render({keep:true,reveal:tab==='gear',focus});
  announce(message);
+ accents?.then(m=>m?.afterSave(document,before,next));
 }
 
 const guide=$('dialog');

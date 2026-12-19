@@ -52,3 +52,16 @@ html[data-campaign=true] :is(button,a,summary):focus-visible {
  .cover .edition-seal{inset:13px auto auto 29px}
  .illuminated-frame i{width:29px}
 }
+/* The gallery is a viewing room. Its link carries no progress count. */
+html[data-campaign=true] .di-contents nav:has(.di-summons){
+ grid-template-rows:repeat(6,minmax(clamp(44px,6dvh,55px),1fr));
+ max-height:492px;flex-shrink:0;
+}
+html[data-campaign=true] .diary a.di-summons{
+ align-items:center;color:var(--di-maroon);text-decoration:none
+}
+html[data-campaign=true] .diary a.di-summons:focus-visible{outline:2px solid #ab3821;outline-offset:-3px}
+html[data-campaign=true] .cover-foot .summons-link{color:#ffdc94}
+@media(max-width:360px) {
+ html[data-campaign=true] .cover-foot .quiet{font-size:13px;padding-inline:9px}
+}

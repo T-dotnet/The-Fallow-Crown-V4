@@ -2,6 +2,9 @@ import {heroes,sockets,opposite,gems,inventory,normalize,fit,damage,elementOf} f
 import {gemArt,glyph,setting,engraving} from './gems-art.mjs';
 import {arch,workshop} from './shop.mjs';
 import {equipmentPlaces,openPlaceHint,returnLabel} from './kit-seats.mjs';
+
+const accents=globalThis.document?.documentElement?.dataset?.edition==='v3'?
+ import('../v3/settlements/accent.mjs').catch(()=>null):null;
 export * from './gems-core.mjs';
 export {gemArt};
 
@@ -100,7 +103,7 @@ export function mountGems(root,{profile,loadout=profile?.gems,cleared=profile?.c
  dialog.addEventListener('click',event=>{
   const button=event.target.closest('button[data-gem]');
   if(!button||button.disabled)return;
-  let key=button.dataset.gem,message='';
+  let key=button.dataset.gem,message='',fitted=false;
   if(key==='done')return close();
   if(heroes.includes(key)||sockets.includes(key)){
    if(heroes.includes(key))hero=key;else slot=key;
@@ -114,12 +117,14 @@ export function mountGems(root,{profile,loadout=profile?.gems,cleared=profile?.c
      selected=gear[hero][slot];
      message=stone(selected).name+' returned to the case.';
     }
+    fitted=key==='fit'&&!!onChange&&gear[hero][slot]!==selected&&next[hero][slot]===selected;
     gear=next;
    }
    key=selected;
   }else return;
   render(message);
   work.querySelector('[data-gem="'+key+'"]').focus({preventScroll:true});
+  if(fitted)accents?.then(m=>m?.play(work,'gem'));
  });
  render();
  root.append(dialog);

@@ -2,6 +2,9 @@
 import {supplies,trade as single} from './provisions.mjs';
 import {emblem} from './treasure.mjs';
 
+const accents=globalThis.document?.documentElement?.dataset?.edition==='v3'?
+ import('../v3/settlements/accent.mjs').catch(()=>null):null;
+
 const ceiling=Number.MAX_SAFE_INTEGER;
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -222,6 +225,7 @@ export function mount(container,{read,trade,mode='buy',selected,quantity=1,note=
   busy=false;root.removeAttribute('aria-busy');search.disabled=false;
   reset();render(read(),keyboard&&doc.activeElement===doc.body);
   status.textContent=result?.ok?(result.message||receipt(mode,item,before)):(result?.reason||'Trade unavailable.');
+  if(result?.ok)accents?.then(m=>m?.play(root,mode));
  }
  root.addEventListener('click',e=>{
   const b=e.target.closest('button');

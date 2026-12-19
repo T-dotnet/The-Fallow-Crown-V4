@@ -46,11 +46,54 @@ async function page(href,small){
  await import(module.href);
  return $;
 }
+async function checkGallery(){
+ const {contents}=await import('../../dist/shrine/diary-render.mjs');
+ const {mountTreasury}=await import('../../dist/lantern/reliquary.mjs');
+ const {returnLink,catalogue}=await import('../../dist/v3/summons/catalogue.mjs');
+ const panel=document.createElement('main');
+ document.body.append(panel);
+ for(const complete of [false,true]){
+  panel.innerHTML=contents([],false,complete);
+  const uri=newURL(panel.querySelector('.di-summons').href);
+  assert.equal(uri.pathname,'/v3/summons/');
+  assert.equal(returnLink(uri.search).href,'/v3/diary/'+(complete?'?edition=complete':''));
+ }
+ const initial='/v3/lantern/?v=3&screen=relics&battle=rampart&panel=inn';
+ const context={profile:{cleared:[]},id:'rampart',edition:2,save:assert.fail,go:assert.fail};
+ location.href=base+initial;
+ mountTreasury(panel,context);
+ panel.querySelector('[data-rq=summons]').click();
+ assert.equal(location.href,base+initial+'#summons');
+ const calls=()=>[...panel.querySelectorAll('a.rq-watch')];
+ const orders=new Set(catalogue.map(x=>x.order));
+ const previews=calls().map(a=>newURL(a.href));
+ assert.equal(previews.length,8);
+ for(const link of previews){
+  assert.equal(link.pathname,'/v3/summons/');
+  assert.ok(orders.delete(link.hash.slice(1)),link.href);
+  assert.equal(returnLink(link.search).href,'/v3/lantern/?v=3&screen=relics&battle=rampart&panel=summons');
+ }
+ location.href=base+returnLink(previews[0].search).href;
+ mountTreasury(panel,context);
+ assert.equal(calls().length,previews.length);
+ panel.querySelector('[data-rq=relics]').click();
+ assert.ok(!location.searchParams.has('panel'));
+ assert.equal(calls().length,0);
+ document.documentElement.dataset.campaign='false';
+ for(const edition of [1,2]){
+  assert.ok(!contents([],false,true).includes('di-summons'));
+  mountTreasury(panel,{...context,edition});
+  panel.querySelector('[data-rq=summons]').click();
+  assert.equal(calls().length,0);
+ }
+ panel.remove();
+}
 async function run(small){
  book.clear();destination=null;
  let $=await page('/v3/',small);
  assert.ok($('#start').hidden&&$('#save').disabled);
  assert.ok(!$('.cover-foot a[href="/v2/"]'));
+ assert.equal($('.summons-link').href,'/v3/summons/');
  $('#settings').click();
  assert.ok($('#panel').open);
  for(const label of ['Action','Diorama','Sharp','Action']){
@@ -111,7 +154,8 @@ async function run(small){
   next.click();
  }
  assert.equal(entries.size,32);
- assert.deepEqual(book,before,'Chapter browsing cannot modify progress');
+ await checkGallery();
+ assert.deepEqual(book,before,'Chapter browsing and summon previews cannot modify progress');
  console.log(small?'Phone':'Desktop',entries.size,'chapter entries, all maps, village and jobs links, story previews, lens, title and save/load');
 }
 (async()=>{for(const small of [false,true]) await run(small)})().catch(err=>{console.error(err);process.exitCode=1});

@@ -40,6 +40,7 @@ function pageHTML(source){
   (battles.has(source)?style('command/command')+style('lens/lens'):'');
  html=html.replace('</head>',styles+'</head>');
  if(source===title)html=html
+  .replace('<div class="cover-foot">','<div class="cover-foot"><a class="cut quiet summons-link" href="/v3/summons/" aria-label="Summon Gallery"><span data-icon="vesna"></span>Summons</a>')
   .replace('<div class="cover-portrait"></div>','<div class="cover-portrait"></div><div class="illuminated-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>')
   .replace('<div class="rule"></div>','<div class="rule"></div><span class="edition-seal" aria-label="Version 3">V3</span>')
   .replace('<p><b>Turn the view.</b>', '<p><b>Choose a lens.</b> Use the camera controls to cycle through Action, Diorama and Sharp. Action keeps the two combatants in focus. Diorama tilts the battlefield. Sharp keeps the whole scene clear.</p>\n <p><b>Turn the view.</b>');

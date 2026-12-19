@@ -14,6 +14,9 @@ import {plaza} from './town-arcade.mjs';
 import {townRoutes,battleAction} from './town-routes.mjs';
 import {viewSettings} from '../v2/preferences.mjs';
 
+const accents=globalThis.document?.documentElement?.dataset?.edition==='v3'?
+ import('../v3/settlements/accent.mjs').catch(()=>null):null;
+
 const names={town:'Candle Arcade',market:'Gilt &amp; Glass',tavern:'The Rain Barrel',contracts:'Tavern contracts',jobs:'Royal Vestry',workshop:'The Gilt Hide'};
 const lines={town:'Act III · Varda',market:'Buy &amp; sell',tavern:'Recruit companions',contracts:'Optional missions',jobs:'Jobs &amp; gear',workshop:'Craft equipment'};
 const silver=n=>'<span class="silver" aria-label="'+n+' silver" title="'+n+' silver"><i aria-hidden="true">✦</i>'+n+' <span>silver</span></span>';
@@ -45,11 +48,13 @@ export function mount(root,ctx){
  };
  function commit(next,note,focus,operation){
   if(next===p)return notice(note);
+  const before=p;
   const saved=fitting?fitting.save(...operation):ctx.save(next);
   if(!saved)return notice('Could not save. Reload this page to check the campaign before trying again.',true);
   p=ctx.profile;
   refresh({focus,keep:true});
   notice(note);
+  accents?.then(m=>m?.afterSave(root,before,next));
  }
  const exits={town:['jobs','menu'],tavern:['jobs','market'],jobs:['market','tavern'],
   workshop:['bag','gear'],contracts:['town','jobs','tavern'],market:['jobs','tavern']};

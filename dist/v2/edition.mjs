@@ -13,7 +13,9 @@ async function encounter(){
  if(lantern){
   const {survey}=await import('../lantern/survey.mjs');
   const {rules}=await import('../lantern/combat.mjs');
-  const field=survey(params.get('battle'));
+  // The viewing room stages performances on a private copy of the
+  // quarry. A return address must never swap out that survey.
+  const field=survey(globalThis.document?.documentElement?.dataset?.gallery==='summons'?'quarry':params.get('battle'));
   return [field,rules(field)];
  }
  if(varda){

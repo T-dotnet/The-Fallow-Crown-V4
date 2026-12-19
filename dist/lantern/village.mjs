@@ -10,6 +10,9 @@ import {companions,companion,travellers,fielded,changeTraveller,likeness} from '
 import {seal,penny} from './village-gold.mjs';
 import {panorama} from './village-view.mjs';
 
+const accents=globalThis.document?.documentElement?.dataset?.edition==='v3'?
+ import('../v3/settlements/accent.mjs').catch(()=>null):null;
+
 const actsOfTown={
  4:{name:'Chalk Hollow',painting:'chalk-hollow',inn:'The Red Chisel',shop:'Masons’ Market',board:'Masons’ Guild',request:'kiln',
     patron:'Zlata · Master mason',plea:'Three apprentices went back for the moulds. The roof is coming down.',
@@ -217,8 +220,10 @@ export function mountVillage(root,ctx){
    status.textContent='Could not save. No changes were made. Reload the village to check your balance.';return;
   }
   profile=ctx.book?.profile||tx.next;
+  const action=review?.op;
   if(section==='shop')counterState.quantity=1;
   review=null;refresh();show(message,focus);
+  if(action)accents?.then(m=>m?.play(dialog,action==='recruit'?'hire':action));
  }
  function actOn(op,key){
   if(op==='back')return ctx.back();
