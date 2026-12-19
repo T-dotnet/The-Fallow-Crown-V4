@@ -1,5 +1,5 @@
 // The Last Key · lamellar coat, the officer's seal and the keys of office.
-import {Forge,PI,TAU,sin,cos,rng,zero,shift,mix,tint,
+import {Forge,PI,TAU,sin,cos,rng,zero,shift,mix,tint,blend,smooth,
   METAL,GLAZE,CLOTH,SKIN} from './forge.mjs';
 import {leaf,light,bole,black,blue,deep,hilite,red,darkRed,hide,sides,
   seal,star,lily,reflect,wire,line} from './foreshore-veyra-craft.mjs';
@@ -22,6 +22,27 @@ function scales(m,surface,cols,rows,seed){
   m.quad(P(.495,.183,.008),P(.358,.316,.008),P(.495,.46,.008),P(.636,.316,.008),light,METAL);
  }
 }
+function neck(m){
+ // The lower part of the throat is bound into the coat. Interleave it
+ // with the rotating jaw so the hollow beneath the chin survives a bow.
+ const rows=[[.438,.085,.066,0,.009],[.48,.073,.062,0,.011],[.511,.063,.058,0,.012],
+  [.535,.057,.055,0,.014],[.551,.055,.053,0,.015],[.566,.056,.051,0,.014],
+  [.578,.057,.053,0,.015],[.598,.055,.054,0,.017],[.625,.041,.04,0,.015]];
+ const muscle=(a,t)=>Math.exp(-(((cos(a)-.15-.53*(1-t))/.17)**2));
+ const first=m.pos.length;
+ m.lathe(zero,rows,skin,SKIN,28,0,.97,(v,a,i,j)=>{
+  const t=j/8,c=cos(a),lift=smooth(.19,.785,t);
+  const tendon=.0031*muscle(a,t)*sin(t*PI);
+  return shift(v,tendon*sin(a),.006*(1-c)*lift,tendon*c);
+ });
+ // A continuous wash across the throat follows its curved silhouette.
+ for(let i=first;i<m.pos.length;i+=3){
+  const y=m.pos[i+1],a=Math.atan2(m.pos[i],m.pos[i+2]-.014);
+  const t=smooth(.436,.636,y),warm=.32+.61*smooth(.47,.523,y)-.54*smooth(.524,.56,y);
+  const colour=tint(blend('813822',skin,warm),.965+.051*cos(a)+.076*muscle(a,t));
+  for(let k=0;k<3;k++)m.tone[i+k]=colour[k];
+ }
+}
 function coat(m){
  const rows=[[.016,.172,.131],[.088,.143,.112],[.156,.136,.112],[.218,.142,.126],
   [.277,.158,.146],[.337,.179,.159],[.395,.187,.134],[.456,.172,.113],[.501,.104,.074]];
@@ -33,8 +54,7 @@ function coat(m){
  };
  scales(m,p,19,7,1518);
  for(let j=1;j<=6;j++)wire(m,line(36,u=>p(u,j/7,.009)),.0027,j%2?leaf:cord,METAL,4);
- m.lathe(zero,[[.439,.08,.063,0,.01],[.493,.059,.059,0,.012],[.582,.058,.055,0,.015],[.64,.055,.061,0,.027]],
-  (j,i)=>i===1||i===15?'e7975f':skin,SKIN,16,0,.84);
+ neck(m);
  // Folded red mantle with two fastenings and a narrow gold braid.
  const mantle=(a,v)=>{
   const f=sin(14*v+3*a),c=cos(a);
@@ -47,6 +67,14 @@ function coat(m){
   m.join(row(i),row(i+1),[leaf,blood,red,'ed2a22',blood,darkRed,red,'ed3225',red,blood][i],i?BROCADE:METAL,false);
  }
  for(const v of [.151,.86])wire(m,line(36,t=>mantle(t*TAU,v)),v===.151?.0038:.0047,v===.151?leaf:blood);
+ // Gilt piping follows the seam back under the cloak. Narrow stitches
+ // pick up the raised lip without obscuring its folded red silhouette.
+ const hem=(a,v)=>shift(mantle(a,v),.0025*sin(a),.001,.0025*cos(a));
+ wire(m,line(36,t=>hem(t*TAU,.967)),.0023,leaf,METAL,4);
+ for(let i=-12;i<=12;i++){
+  const a=i*.126;
+  m.rod(hem(a-.029,.882),hem(a+.025,.956),.0017,.0012,i%3?leaf:light,METAL,3,false);
+ }
  for(let i=-6;i<=6;i++){
   const a=i*.211;
   star(m,(x,y)=>shift(mantle(a+.046*x,.111+.079*y),.004*sin(a),.003,.004*cos(a)),4);

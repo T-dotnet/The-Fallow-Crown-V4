@@ -1,11 +1,11 @@
 // The civilian wardrobe hangs on the campaign joints. The outer garments,
 // castings and tools are made for the person in front of the lens.
-import {Forge,PI,TAU,zero,sin,cos,shift,arc,tint,CLOTH,WOOD,METAL,SKIN,FUR,BROCADE,brass,gold,gilt} from '../shrine/forge.mjs';
+import {Forge,PI,TAU,zero,sin,cos,shift,arc,tint,CLOTH,WOOD,METAL,FUR,BROCADE,brass,gold,gilt} from '../shrine/forge.mjs';
 import {recruit} from '../shrine/companions.mjs';
 import {lock} from '../shrine/foreshore-veyra-craft.mjs';
 import {direct,engrave,remake,sides,line} from '../v2/glassfen/foes-craft.mjs';
 import {wire,livery,disc} from './cast-regalia.mjs';
-import {features,portraitMaterial} from './cast-portrait.mjs';
+import {features,portraitMaterial,shadeNeck} from './cast-portrait.mjs';
 
 const ivory='fff1cf',lapis='183c71',sage='a2a76c',plum='781527',coal='201421';
 const roles={
@@ -27,29 +27,33 @@ function feather(m){
 function head(m,id){
  const clerk=id==='scribe',girl=id==='baker',elder=id==='council';
  const feminine=clerk||girl;
- features(m,feminine);
+ features(m,id);
  const shade=clerk?coal:elder?'72625e':girl?'6d2719':'3d261e';
  const highlight=clerk?'c9bba5':elder?'efdcb5':girl?'c06b3b':'744434';
  m.oval([0,.145,-.051],[.114,.117,.102],shade,FUR,17,8);
  for(const s of sides){
   const Q=(x,y,z)=>[x*s,y,z];
-  m.oval(Q(.092,.089,.009),[.014,.023,.015],feminine?'a35338':'b86c44',SKIN,9,5);
   for(let j=0;j<5;j++){
-   const x=j*.005;
-   const points=[Q(.004,.213+x,.061),Q(.061,.185+x,.072),Q(.088,.155+x,.049),
-    Q(.099+x,.113,.028),Q(.093+x,girl?.087:.053,.04),Q(.081+x,girl?.067:.017,.064)];
-   lock(m,points,[.021,.021,.019,.012,.009,.001],tint(shade,.8+j*.09),j%2?highlight:null,s,14,FUR);
+   const x=j*.005,ripple=sin(j*3.81+s*.83);
+   const points=[Q(.012,.168+x,.055),Q(.054,.166+x*.7,.077),Q(.086,.147+x,.049),
+    Q(.099+x,.113,.028),Q(.093+x,girl?.087:.066,.04),
+    Q(.079+x,(girl?.063:.041)+.009*ripple,.056),
+    Q(.087+x,(girl?.071:.024)+.011*ripple,.061+.005*ripple)];
+   lock(m,points,[.019,.021,.019,.012,.009,.005,.001],tint(shade,.8+j*.09),j%2?highlight:null,s,14,FUR);
   }
   if(clerk){
    const p=Q(.104,.052,.053);
    m.ring(p,.011,.015,gilt,METAL,13,'xy');
    disc(m,shift(p,0,-.016),.007,ivory);
   }else if(elder||!feminine){
-   const length=elder?.087:.036;
+   const length=elder?.081:.031;
    for(let j=0;j<8;j++){
-    const x=.008*j;
-    lock(m,[Q(.069-x,.052-j*.002,.062+x*.5),Q(.059-x,.016,.074+x*.5),Q(.049-x*.78,-length,.085)],
-     [.011,.014,.001],shade,j%2?highlight:null,s,8,FUR);
+    const x=j/7,wave=sin(j*3.42+s*.65),tip=.008+.034*(1-x);
+    const y=-length*(.53+.47*x)+wave*.007;
+    lock(m,[Q(.074-.066*x,.061-.031*x,.048+.035*x),Q(.058-.052*x,.029-.011*x,.071+.029*x),
+     Q(.047-.043*x,.004,.065+.034*x),Q(tip+.003*wave,y*.71,.072+.02*x),
+     Q(tip-.006+.006*wave,y,.063+.017*x)],
+     [.009,.013,.013,.009,.001],tint(shade,.97+.12*wave),j%2?highlight:null,s,10,FUR);
    }
   }
  }
@@ -66,21 +70,25 @@ function head(m,id){
   const cloth=girl?ivory:elder?plum:sage;
   m.lathe(zero,[[.183,.12,.123],[.197,.135,.137],[.227,.143,.131],[.261,.118,.122],[.281,.064,.067],[.289,.007,.012]],
    j=>j===0?(girl?'d59a63':gold):cloth,BROCADE,21,0,.38);
+  const brim=(a,h)=>[(.12+h)*sin(a),.183+h,(.124+h)*cos(a)];
+  for(const h of [0,.014])wire(m,line(28,t=>brim(t*TAU,h)),.0027,girl?'c68d43':gilt);
   for(let i=0;i<14;i++){
    const a=TAU*i/14;
+   const P=(x,y)=>brim(a+x,.007+y);
+   m.quad(P(-.067,0),P(0,.005),P(.067,0),P(0,-.005),girl?ivory:cloth,BROCADE);
    wire(m,[arc(zero,a,.122,.192),arc(zero,a,.145,.225),arc(zero,a,.112,.264),arc(zero,a,.023,.288)],
     [.004,.006,.004,.001],girl?'e6cfa2':elder?gold:'687755',CLOTH);
   }
   if(elder)disc(m,[0,.218,.136],.018,gilt);
  }
 }
-function complexion(paint,id,feminine){
- const mat=portraitMaterial(paint,feminine?'torch':'marshal');
+function complexion(paint,id){
+ const mat=portraitMaterial(paint,id);
  if(mat===paint)return mat;
  const g=mat.uniforms.enemyMap.value.image.getContext('2d');
  // Fine creases, flour, and the archivist's ink, in the portrait's
  // original millimetre chart. Each head owns its canvas texture.
- g.setTransform(1.5,0,0,-1.5,192,384);
+ g.setTransform(2,0,0,-2,256,512);
  const stroke=(colour,path,width=1.3)=>{g.strokeStyle='#'+colour;g.lineWidth=width;g.stroke(new Path2D(path))};
  if(id==='baker'){
   for(let i=0;i<24;i++)stroke('ffefcf6e','M'+(16+i*.79)+' '+(81+5*cos(i*2.7))+'l8 4',2.3);
@@ -140,9 +148,10 @@ export function resident(id,art){
  a.root.scale.setScalar(scale);a.sword.visible=false;
  const face=direct(a.neck);
  livery(a.root,colour,shade,trim);
+ shadeNeck(direct(a.torso),id,a.neck.position.y);
  remake(face,m=>head(m,id));
  face.scale.set(id==='council'?1.09:id==='baker'?.95:1,id==='baker'?.93:1,.991);
- face.material=complexion(art.paint,id,id==='scribe'||id==='baker');
+ face.material=complexion(art.paint,id);
  clothes(a,id);keepsake(a,id,art);
  return a;
 }

@@ -2,8 +2,8 @@
 // of the cheeks share millimetre coordinates. The profile remains sculpted
 // when the camera travels past the edge of the painted front.
 import * as T from './vendor/three.module.min.js';
-import {TAU,sin,cos,zero,rng,mix,clamp,unit,cross,sub,shift,
-  SKIN,ENEMY,METAL,GLAZE} from './forge.mjs';
+import {TAU,sin,cos,zero,rng,clamp,shift,METAL,GLAZE} from './forge.mjs';
+import {sculpt,ear} from './court-sculpt.mjs';
 import {line,wire,reflect,seal,star,sides,lock,leaf,light,bole,deep,
  blue,red,darkRed,carve,joint,flutter} from './foreshore-veyra-craft.mjs';
 import {ENAMEL,FUR,STEEL} from './materials.mjs';
@@ -15,6 +15,7 @@ function complexion(paint){
  const card=document.createElement('canvas');
  card.width=card.height=768;
  const g=card.getContext('2d'),r=rng(31732);
+ if(!g)return paint;
  g.setTransform(2.4,0,0,-2.4,384,768);
  function wash(col,x,y,w,h){
   g.save();g.translate(x,y);g.scale(w,h);
@@ -30,6 +31,7 @@ function complexion(paint){
  wash('ffbf78',-12,112,43,91);wash('fac18d',-4,17,34,19);
  wash('68211dcd',2,36,29,6);wash('27101adc',0,193,118,48);
  wash('ffcb84ad',-10,167,42,18);
+ wash('723626da',0,-4,98,17);
  for(const s of sides){
   g.save();g.scale(s,1);
   wash('983527bd',67,98,36,45);wash('cd533ea6',49,109,33,24);
@@ -89,42 +91,36 @@ function complexion(paint){
   g.fillStyle=i%2?'#30081219':'#fff0c51f';
   g.fillRect(x,y,r(.21,1.9),r(.32,1.1));
  }
- const map=new T.CanvasTexture(card);map.anisotropy=4;
- return new T.ShaderMaterial({vertexShader:paint.vertexShader,fragmentShader:paint.fragmentShader,
+ const map=new T.CanvasTexture(card);map.anisotropy=4;map.name='Veyra · portrait';
+ const portrait=new T.ShaderMaterial({vertexShader:paint.vertexShader,fragmentShader:paint.fragmentShader,
   uniforms:{...paint.uniforms,enemyMap:{value:map}},side:T.DoubleSide});
+ portrait.addEventListener('dispose',()=>map.dispose());
+ return portrait;
 }
 function likeness(m){
- // Width, depth and setback along the jaw, beneath the eye and to the brow.
- const profile=[[0,24,39,58],[11,44,52,54],[28,62,69,39],[51,76,88,22],
-  [82,84,102,6],[103,91,109,2],[118,97,113,0],[138,97,112,0],
-  [159,98,119,-1],[177,98,122,-3],[212,99,113,-9],[243,91,102,-17],
+ // Keep the 320 mm portrait registered to the eyes, cheek seam and mouth.
+ // The nape rolls into the mantle behind the turn of the jaw.
+ const profile=[[-38,22,21,-13],[-26,34,32,-12],[-16,42,42,-7],[-9,45,53,-2],
+  [-5,42,61,5],[-2,37,66,16],[0,33,69,24],[6,38,73,28],[13,46,76,30],
+  [28,62,83,25],[51,76,93,17],[82,84,104,4],[103,91,109,2],[118,97,113,0],
+  [138,97,112,0],[159,98,119,-1],[177,98,122,-3],[212,99,113,-9],[243,91,102,-17],
   [269,65,73,-20],[286,36,43,-17],[291,10,16,-14]];
- const P=(u,y)=>{
-  let i=0;while(i<profile.length-2&&profile[i+1][0]<y)i++;
-  const lo=profile[i],hi=profile[i+1],f=clamp((y-lo[0])/(hi[0]-lo[0]));
-  const v=k=>mix(lo[k],hi[k],f);
-  const x=v(1)*sin(u),a=Math.abs(x);
-  const hill=(w,h,rx,ry)=>Math.exp(-(((a-w)/rx)**2+((y-h)/ry)**2));
-  const brow=9*hill(34,158,29,9)-11*hill(41,137,29,13)+15*hill(60,110,27,17);
-  const nose=39*hill(0,94,15,12)+25*hill(0,117,13,31)+10*hill(16,91,8,7);
-  const lips=8*hill(0,59,25,5.5)+9*hill(0,49,22,6)+7*hill(0,18,26,13);
-  return [x/1000,y/1000,(v(3)+v(2)*cos(u)+clamp(cos(u))*(nose+brow+lips))/1000];
+ const levels=[-38,-26,-16,-9,-5,-2,0,3,7,12,17,22,28,36,40,44,48,51,54,57,60,
+  63,66,70,76,81,85,89,92,95,99,104,110,116,121,125,128,131,134,137,140,143,
+  146,149,152,155,159,163,168,173,181,192,207,225,243,257,269,281,288,291];
+ const relief=(x,y,signedX)=>{
+  const hill=(w,h,rx,ry)=>Math.exp(-(((x-w)/rx)**2+((y-h)/ry)**2));
+  const brow=8*hill(34,158,29,11)-11*hill(41,137,27,13)+13*hill(60,110,26,21);
+  const lids=5*hill(37,136,16,6)+2*hill(37,144,17,3)-1.6*hill(37,147,18,2.9);
+  const nose=27*hill(0,95,15,13)+18*hill(0,118,13,29)+10*hill(15,91,8,7)-3*hill(10,87,4,3);
+  const lips=7*hill(6,60,19,5)+8*hill(0,49,22,6)-2*hill(0,55,19,2)+6*hill(0,18,26,13);
+  const scar=signedX>0?hill(41+(y-63)*.5,92,3.4,21):0;
+  return brow+lids+nose+lips-.98*scar;
  };
- const face=line(42,t=>line(40,q=>{
-  const u=(q-.5)*TAU,y=291*t,v=P(u,y);
-  const n=unit(cross(sub(P(u+.013,y),P(u-.013,y)),sub(P(u,y+.61),P(u,y-.61))));
-  return {v,n,uv:[.5+v[0]/.32,y/320]};
- }));
- for(let i=0;i<40;i++)for(let j=0;j<42;j++){
-  const row=[face[j][i],face[j][i+1],face[j+1][i+1],face[j+1][i]];
-  m.quad(...row.map(t=>t.v),bronze,i<10||i>=30?SKIN:ENEMY,row.map(t=>t.n),row.map(t=>t.uv));
- }
- m.fan(face[0].slice(0,-1).map(o=>o.v),bronze,SKIN);
+ sculpt(m,{profile,levels,relief,grid:320,skin:bronze,shadow:'733526'});
  for(const s of sides){
   const F=reflect(s);
-  m.oval(F(.098,.105,-.003),[.019,.032,.019],bronze,SKIN,10,5);
-  wire(m,[F(.102,.11,.015),F(.112,.13,.012),F(.117,.117,-.004),F(.105,.078,.003)],
-   [.003,.005,.006,.003],'d58153',SKIN);
+  ear(m,s,.099,.105,-.003,bronze,'763222');
   m.oval(F(.109,.077,.011),[.007,.009,.006],light,METAL,6,3);
   wire(m,line(14,t=>F(.11+.003*cos(t*TAU),.057+.018*cos(t*TAU),.008+.015*sin(t*TAU))),.0026,leaf);
  }
