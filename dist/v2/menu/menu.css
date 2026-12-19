@@ -34,8 +34,6 @@ a.cut:hover{filter:brightness(1.22)}
  .diary-link .unread{font-size:11px}
 }
 
-.cover .company-links .menu:before{background:linear-gradient(112deg,#173445,#0b202e 80%)}
-.cover .company-links .sigil{color:#ffd485}
 #panel .from-v1 .entry{min-width:0;line-height:1.1}
 #copy-v1{margin-top:12px;border-block:1px solid var(--bronze,#906e40)}
 #copy-v1 .sigil:last-child{margin-left:auto}

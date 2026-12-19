@@ -43,6 +43,7 @@ const field=`
  const fieldReady=()=>p.waitForSelector('#play .initiative');
  await menu();
  assert.equal(await p.isVisible('#start'),false);
+ assert.equal(await p.locator('nav #village,nav #jobs,nav a[href*="/v2/jobs/"],nav a[href*="/v2/town/"]').count(),0);
  await click('#chapters');await p.waitForSelector('.entries [data-id=glassfen]');
  await click('nav [data-section="1"]');await p.waitForSelector('.entries [data-id=scales]');
  assert.match(await p.locator('#village').innerText(),/Loafbridge/);
@@ -59,6 +60,7 @@ const field=`
  await click('[data-act=buy][data-val=tonic]');
  assert.equal((await data('profile')).silver,50);
  await click('#back');await click('#jobs');
+ await p.waitForSelector('#detail > *');
  await click('[data-tab=bag]');assert.match(await p.locator('#detail').innerText(),/tonic/i);
  await click('#back');await click('#battle');await fieldReady();
  assert.deepEqual(await p.locator('.initiative .party.friend').evaluateAll(a=>a.map(el=>el.dataset.key)),['mara','guard','sela']);

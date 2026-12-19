@@ -2,7 +2,7 @@ import {unread} from '../diary/progress.mjs';
 import {icon} from '../../shrine/icons.mjs';
 import {createVault,slots as v1slots,titleOf} from '../../shrine/vault.mjs';
 import {job,rank} from '../../shrine/jobs.mjs';
-import {travel,parse,prefix} from '../acts/profile.mjs';
+import {parse,prefix} from '../acts/profile.mjs';
 import {keys,snapshot,describe,replaceCampaign,copyCompany} from './records.mjs';
 
 const $=q=>document.querySelector(q);
@@ -37,9 +37,6 @@ function update(){
  badge.textContent=amount;
  badge.setAttribute('aria-label',amount+' unread');
  const state=describe(snapshot());
- const routes=travel(state?.dest.id||'glassfen','menu');
- $('#village').href=routes.town;
- $('#jobs').href=routes.jobs;
  $('#start').hidden=!state;
  $('#new').classList.toggle('primary',!state);
  $('#save').disabled=!state;
