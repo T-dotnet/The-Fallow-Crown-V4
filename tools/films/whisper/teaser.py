@@ -45,10 +45,10 @@ dead six years.
 00:00:12.840 --> 00:00:14.690
 Fen Warden: I know.
 
-00:00:15.170 --> 00:00:17.530
+00:00:15.170 --> 00:00:17.530 line:3%
 Fen Warden: I heard her give the order
 
-00:00:17.550 --> 00:00:20.390
+00:00:17.550 --> 00:00:20.390 line:3%
 this morning.
 
 00:00:20.840 --> 00:00:24.950
@@ -111,7 +111,8 @@ def shoot(work,shot):
 
 def join(work,out):
     cue=work/'score.wav'
-    if not cue.exists():
+    sources=(Path(__file__).with_name('score.py'),Path(__file__).resolve().parents[2]/'score'/'synth.py')
+    if not cue.exists() or any(p.stat().st_mtime>cue.stat().st_mtime for p in sources):
         from score import score
         score(cue)
     listing=work/'edit.ffconcat'
@@ -121,7 +122,7 @@ def join(work,out):
     temp=work/'finished.mp4'
     sp.run(['ffmpeg','-v','error','-hide_banner','-y','-threads','1',
             '-f','concat','-safe','1','-i',str(listing),'-i',str(cue),
-            '-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac',
+            '-map','0:v:0','-map','1:a:0','-c:v','copy','-aspect','16:9','-c:a','aac',
             '-b:a','192k','-ac','2','-ar','48000','-movflags','+faststart',
             '-metadata','title=The Fallow Crown • The East Light',
             '-metadata','comment=Story teaser',str(temp)],check=True)

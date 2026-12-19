@@ -170,27 +170,30 @@ def verify_sources():
     if missing:raise RuntimeError('Missing footage '+str(missing))
     if not (WORK/'both-banks.wav').exists():raise RuntimeError('Score missing')
 
-def master():
-    verify_sources()
-    caption_file()
-    target=OUT/'gameplay-2.mp4'
-    partial=WORK/'company-cut.mp4'
+def encode_pass(number,partial):
+    # The panels and score cards barely move. The wake, frost and explosions
+    # need most of the available bits, so measure the entire edit first.
     command=['ffmpeg','-hide_banner','-nostdin','-v','error','-y','-threads','1','-filter_threads','1',
-       '-f','rawvideo','-pix_fmt','rgb24','-s','1280x720','-framerate','24','-i','pipe:0',
-       '-i',str(WORK/'both-banks.wav'),'-map','0:v:0','-map','1:a:0',
-       '-vf','scale=1280:720:out_color_matrix=bt709:out_range=tv,format=yuv420p',
-       '-c:v','libx264','-b:v',os.environ.get('VIDEO_RATE','3760k'),'-maxrate','6100k','-bufsize','8300k',
-       '-preset','medium','-profile:v','high','-level','3.1','-threads','2','-g','48',
+       '-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-framerate',str(FPS),'-i','pipe:0']
+    if number==2:command.extend(['-i',str(WORK/'both-banks.wav'),'-map','0:v:0','-map','1:a:0'])
+    command.extend([
+       '-vf',f'scale={W}:{H}:out_color_matrix=bt709:out_range=tv,format=yuv420p',
+       '-c:v','libx264','-b:v',os.environ.get('VIDEO_RATE','3780k'),'-maxrate','10400k','-bufsize','14200k',
+       '-preset','medium','-profile:v','high','-level','3.1','-threads','2','-g',str(2*FPS),
+       '-x264-params','aq-mode=3:aq-strength=0.82:qcomp=0.68:rc-lookahead=48',
        '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',
+       '-pass',str(number),'-passlogfile',str(WORK/'rate')])
+    if number==1:command.extend(['-an','-f','null',os.devnull])
+    else:command.extend([
        '-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-movflags','+faststart',
        '-metadata','title=The Fallow Crown — The Company','-metadata','artist=The Fallow Crown',
-       '-metadata','comment=Gameplay film II. Original score: Both Banks.',str(partial)]
+       '-metadata','comment=Gameplay film II. Original score: Both Banks.',str(partial)])
     output=subprocess.Popen(command,stdin=subprocess.PIPE)
     count=0
     try:
         prior=BLACK
         for name,n in CUTS:
-            print(f'{count/FPS:6.2f}s   {name:16s}  {time.strftime("%H:%M:%S")}',flush=True)
+            print(f'Pass {number}   {count/FPS:6.2f}s   {name:16s}  {time.strftime("%H:%M:%S")}',flush=True)
             for i in range(n):
                 im=transition(name,i,shot(name,i),prior)
                 assert im.mode=='RGB' and im.size==(W,H)
@@ -202,14 +205,21 @@ def master():
         output.kill();output.wait()
         raise
     assert count==END
+
+def master():
+    verify_sources()
+    caption_file()
+    target=OUT/'gameplay-2.mp4'
+    partial=WORK/'company-cut.mp4'
+    for number in [1,2]:encode_pass(number,partial)
     info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(partial)]))
     video,sound=info['streams']
     assert video['codec_name']=='h264' and video['nb_frames']==str(END)
     assert video['avg_frame_rate']=='24/1' and (video['width'],video['height'])==(W,H)
-    assert sound['codec_name']=='aac' and sound['channels']==2 and float(sound['duration'])==72
+    assert sound['codec_name']=='aac' and sound['channels']==2 and abs(float(sound['duration'])-END/FPS)<.023
     with open(partial,'rb') as f:header=f.read(256)
     assert b'moov' in header
-    print(count,'frames,',partial.stat().st_size,'bytes',flush=True)
+    print(END,'frames,',partial.stat().st_size,'bytes',flush=True)
     partial.replace(target)
 
 def overview():
