@@ -57,7 +57,13 @@ const seen=id=>book.profile.cleared.includes(id);
 const pending=id=>book.battles[id]?.s&&!book.battles[id].s.result;
 const opened=id=>isWinter(id)?openWinter(id,book.profile.cleared):
  id==='glassfen'||seen(south[south.findIndex(c=>c.id===id)-1]?.id);
-const mapped=()=>north?exploredWinter(book.profile.cleared):explored(book.profile.cleared);
+function mapped(){
+ const sites=(north?exploredWinter:explored)(book.profile.cleared);
+ // A direct battle link can lead past the fog. Its Resume pin belongs to
+ // that fight alone and must not unlock the intervening chapters.
+ for(const {id} of chapters)if(pending(id)&&!sites.includes(id))sites.push(id);
+ return sites;
+}
 const firstOpen=(northern=north)=>northern?nextWinter(book.profile.cleared):south.find(c=>!seen(c.id))?.id||'bell';
 function region(){
  const next=isWinter(selected);
@@ -128,23 +134,29 @@ const mapButton=(id,cls,name,chip)=>'<button type="button" data-anchor="'+id+'" 
 const zoom=()=>'<div class="map-zoom">'+(north?'':iconButton('relief',relief?'jobs':'armor',relief?'Painted map':'3D map'))+iconButton('closer','in','Zoom in')+iconButton('farther','out','Zoom out')+iconButton('north','reset',relief?'Recenter':'Map overview')+(!relief?iconButton('focus','targets','Center on '+space(selected)):'')+'</div>';
 function atlas(){
  const c=chapter(selected),id=c.id,i=chapters.indexOf(c),won=seen(id),active=pending(id);
+ const preview=north&&!seen('bell');
+ const reachable=key=>opened(key)||pending(key);
  const description=active?'Turn '+num(book.battles[id].s.turn)+' · '+num(book.battles[id].s.hp)+' HP · '+c.brief:c.brief;
+ const hint=reachable(id)?description:preview?'Defeat the Drowned Bell to unlock Act II.':
+  'Complete '+(chapters[i-1]?.title||'The Drowned Bell')+' to reach this battle.';
+ const primary=active?button('battle','Resume','play',id,'primary'):
+  preview?button('volume','Act I map','left','1','primary'):
+  opened(id)?button('begin',won?'Replay':'Enter battle','strike',id,'primary'):
+  id==='bell'?button('challenge','Practice','enemy','bell','primary'):button('cycle','Return','left');
  const visible=mapped(),wins=chapters.filter(a=>visible.includes(a.id)&&seen(a.id)).length,p=book.profile;
  const company=p.party.length?'<button type="button" class="travellers" data-act="go" data-val="tavern" title="Manage companions" aria-label="Manage companions in '+town.tavern+'"><img src="'+art('mara.webp')+'" alt="Mara">'+p.party.map(id=>'<img alt="'+candidates.find(c=>c.id===id).name+'" src="'+art('ally-'+id+'.jpg')+'">').join('')+'</button>':'';
  const way=visible.length>2?'<div class="turn-page">'+iconButton('prev-site','left','Previous location')+iconButton('cycle','right','Next location')+'</div>':'';
  const number=north?'II':'I';
- const swap=seen('bell')?'<button type="button" class="cut volume-change" data-act="volume" data-val="'+(north?'1':'2')+'">'+
+ const swap=seen('bell')||(preview&&active)?'<button type="button" class="cut volume-change" data-act="volume" data-val="'+(north?'1':'2')+'">'+
   icon(north?'left':'right')+'<span>Act '+(north?'I':'II')+'</span></button>':'';
  return navHead(acts[north?1:0].title,'Act '+number+' · '+wins+' of '+chapters.length+' victories','title')+
  '<div class="map-links">'+company+swap+'</div>'+
  '<section class="atlas" aria-label="Act '+number+' locations">'+chapters.map((a,n)=>!visible.includes(a.id)?'':
-   mapButton(a.id,(a.id===reveal&&!prefs.reduce&&!q.has('capture')?'arriving ':'')+(a.id===id?'picked ':'')+(seen(a.id)?'cleared':opened(a.id)?'open':'locked'),a.title,
-    seen(a.id)?icon('confirm'):opened(a.id)?roman[n]:icon('lock'))).join('')+
+   mapButton(a.id,(a.id===reveal&&!prefs.reduce&&!q.has('capture')?'arriving ':'')+(a.id===id?'picked ':'')+(seen(a.id)?'cleared':reachable(a.id)?'open':'locked'),a.title,
+    seen(a.id)?icon('confirm'):reachable(a.id)?roman[n]:icon('lock'))).join('')+
  mapButton('town','quay',town.name,icon('home'))+'</section>'+zoom()+
- '<footer class="world-foot"><div class="quest"><span class="sup">Battle '+roman[i]+' · '+c.location+'</span><h3>'+c.title+'</h3><p>'+
- (opened(id)||active?description:'Complete '+(chapters[i-1]?.title||'The Drowned Bell')+' to reach this battle.')+'</p></div>'+
- '<div class="actions">'+way+jump('town',town.name,'home','town')+
- (active?button('battle','Resume','play',id,'primary'):opened(id)?button('begin',won?'Replay':'Enter battle','strike',id,'primary'):id==='bell'?button('challenge','Practice','enemy','bell','primary'):button('cycle','Return','left'))+'</div></footer>';
+ '<footer class="world-foot"><div class="quest"><span class="sup">Battle '+roman[i]+' · '+c.location+'</span><h3>'+c.title+'</h3><p>'+hint+'</p></div>'+
+ '<div class="actions">'+way+jump('town',town.name,'home','town')+primary+'</div></footer>';
 }
 function port(){
  return navHead(town.name,north?'The winter mills':'The river district')+
@@ -389,11 +401,13 @@ function resumeRecord(entry){
 function finish(){
  if(page==='intro')return begin(selected,true);
  if(page==='closing'){
-  if(isContract(selected)){
+  if(isContract(selected)&&seen('bell')){
    if(!store('contracts',{...book,map:selected})&&current)return;
    return go('contracts');
   }
-  const dest=firstOpen(north||selected==='bell');
+  // Finishing a standalone northern fight before the Bell returns to the
+  // current Act I objective, keeping the victory and any earned equipment.
+  const dest=firstOpen(seen('bell')&&(north||selected==='bell'));
   if(!store('map',{...book,map:dest})&&current)return;
   if(chapters.indexOf(chapter(dest))===chapters.indexOf(chapter(selected))+1){
    followRoad=true;departed=selected;reveal=dest;
@@ -415,7 +429,9 @@ function command(key,v){
  if(key==='go')return go(v);
  if(key==='volume'){
   if(v==='2'&&!seen('bell'))return;
-  selected=firstOpen(v==='2');return go('map');
+  selected=firstOpen(v==='2');
+  if(north&&!seen('bell')&&isWinter(book.map)&&!pending(book.map))store('map',{...book,map:selected});
+  return go('map');
  }
  if(key==='back')return leave();
  if(key==='site'){

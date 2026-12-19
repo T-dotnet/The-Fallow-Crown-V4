@@ -16,10 +16,18 @@ export const titleOf=id=>chapter(id).title;
 export function freshBook(){
  return {version:3,updated:0,profile:createProfile(),map:'glassfen',where:'map',battles:{}};
 }
+// Standalone victories used the trophy list before the campaign had an
+// atlas. A replay may already have replaced the winning battlefield. Copy
+// only validated trophies and never award silver or infer earlier victories.
+function savedProfile(raw){
+ const profile=restoreProfile(raw);
+ for(const id of profile.trophies)if(!profile.cleared.includes(id))profile.cleared.push(id);
+ return profile;
+}
 export function normalize(raw){
  if(!object(raw)||raw.version!==3||!object(raw.profile)||!object(raw.battles))return null;
  const book=freshBook();
- book.profile=restoreProfile(raw.profile);
+ book.profile=savedProfile(raw.profile);
  book.updated=Number.isSafeInteger(raw.updated)&&raw.updated>0&&raw.updated<=8640000000000000?raw.updated:0;
  if(routes.has(raw.map))book.map=raw.map;
  if(states.has(raw.where))book.where=raw.where;
@@ -33,7 +41,7 @@ export function normalize(raw){
   book.battles[id]={s:structuredClone(entry.s),heads};
   if(object(entry.undo)&&object(entry.undo.s)&&object(entry.undo.profile)){
    const {key,to,s,profile,heads:before}=entry.undo;
-   if(typeof key==='string'&&typeof to==='string')book.battles[id].undo={key,to,s:structuredClone(s),profile:restoreProfile(profile),
+   if(typeof key==='string'&&typeof to==='string')book.battles[id].undo={key,to,s:structuredClone(s),profile:savedProfile(profile),
     heads:Object.fromEntries(Object.entries(before||{}).filter(([,v])=>Number.isFinite(v)))};
   }
  }
@@ -55,13 +63,13 @@ export function createVault(memory){
   const growth=read(prefKey+':growth')||bell?.profile||fall?.profile;
   if(!fall&&!bell&&!growth)return null;
   const v=freshBook();
-  v.profile=restoreProfile(growth);
+  v.profile=savedProfile(growth);
   if(fall)v.battles.glassfen={s:fall.s??fall,heads:fall.heads||{}};
   if(bell)v.battles.bell={s:bell.s??bell,heads:bell.heads||{}};
   for(const [name,b] of Object.entries(v.battles)){
    if(b.s.result==='win'&&!v.profile.cleared.includes(name))v.profile.cleared.push(name);
   }
-  if(v.profile.cleared.includes('bell'))v.profile.trophies=['bell'];
+  if(v.profile.cleared.includes('bell')&&!v.profile.trophies.includes('bell'))v.profile.trophies.push('bell');
   if(bell&&!fall)v.map='bell';
   if(v.battles[v.map])v.where='battle';
   return v;

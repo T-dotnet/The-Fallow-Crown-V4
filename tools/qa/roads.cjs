@@ -1,19 +1,22 @@
 // Serve dist/ locally and install Playwright with Chromium, then run
-// node tools/qa/roads.cjs [base URL] [both|desktop|phone] [last chapter]
+// node tools/qa/roads.cjs [base URL] [both|desktop|phone] [last chapter|preview]
+// The separate preview run starts from public northern links before Act I.
+// The full route runs from New game to the earned diary, with all three
+// contracts before the Thresher. QA_SHOTS=all keeps the full camera shot
+// list. The default saves a representative set. QA_SHOTS=none saves errors only.
 // Optional env: CHROMIUM (system binary), QA_OUT (screenshot directory).
-// For a test server with an untrusted HTTPS certificate, QA_ALLOW_TEST_CERT=1
-// applies only to the disposable browser contexts created by this script.
-// Capture pauses the game's own clock. We issue normal orders through its
-// controls, skip their animations, and seek one real action in each new fight.
+// QA_ALLOW_TEST_CERT=1 accepts an untrusted HTTPS certificate on a test
+// server only in the temporary browser contexts created here.
+// Capture pauses the game's own clock. Playwright clicks (or taps) the real
+// controls. We skip the intervening animations and seek one shot per road.
 // Never seed or edit a profile, battle, save file or list of unlocked chapters.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {chromium}=require('playwright');
-const routes=require('./road-playthroughs.json');
-const ids=Object.keys(routes),party=['archer','mage'];
-const [base='http://127.0.0.1:3000',device='both',through='bell']=process.argv.slice(2);
-assert.ok(ids.includes(through),'Unknown chapter '+through);
+const [base='http://127.0.0.1:3000',device='both',through='thresh']=process.argv.slice(2);
 assert.ok(['both','desktop','phone'].includes(device),'Choose desktop, phone or both');
+const shots=process.env.QA_SHOTS||'sample';
+assert.ok(['sample','all','none'].includes(shots),'Choose sample, all or none');
 const out=process.env.QA_OUT||os.tmpdir();
 const desktop={width:1360,height:820},portrait={width:390,height:844},landscape={width:844,height:390};
 fs.mkdirSync(out,{recursive:true});
@@ -24,6 +27,10 @@ const dialog=(key,value)=>'dialog[open] button[data-order="'+key+'"]'+(value?'[d
 const gear=(key,value)=>'button[data-cp="'+key+'"]'+(value?'[data-value="'+value+'"]':'');
 
 async function campaign(browser,phone){
+ const {south,southParty,north,ids,routes,team,trophies}=await import('./roads-fixture.mjs');
+ const {winterStory,winterContracts,isContract,isWinter,contractKey}=await import('../../dist/shrine/winter-index.mjs');
+ const {winterDrops,spoilsFor}=await import('../../dist/shrine/winter-gear.mjs');
+ assert.ok(through==='preview'||ids.includes(through),'Unknown chapter '+through);
  const label=phone?'phone':'desktop';
  const ctx=await browser.newContext({
   viewport:phone?portrait:desktop,
@@ -32,7 +39,7 @@ async function campaign(browser,phone){
  });
  const p=await ctx.newPage(),errors=[];
  const log=(...args)=>console.log(label,Math.round(performance.now()/1000)+'s',...args);
- p.setDefaultTimeout(45000);p.setDefaultNavigationTimeout(180000);
+ p.setDefaultTimeout(90000);p.setDefaultNavigationTimeout(180000);
  p.on('pageerror',e=>errors.push(e.message));
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,320))});
  p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
@@ -45,7 +52,12 @@ async function campaign(browser,phone){
   url.searchParams.set('capture','1');history.replaceState(null,'',url);
  });
  const record=(slot='auto')=>p.evaluate(slot=>JSON.parse(localStorage.getItem('fallow-crown:ledger:v3:'+slot)),slot);
- const click=selector=>phone?p.locator(selector).tap():p.locator(selector).click();
+ let inputs=0,orders=0,films=0;
+ const click=async selector=>{
+  const loc=p.locator(selector);
+  if(phone)await loc.tap();else await loc.click();
+  inputs++;
+ };
  const wait=async page=>{
   await p.waitForFunction(page=>{
    const body=document.body;
@@ -59,11 +71,14 @@ async function campaign(browser,phone){
   await click(button(key,value));if(page)await wait(page);
  };
  const shot=async(id,suffix='')=>{
+  if(id!=='failure'&&shots!=='all'&&(shots==='none'||suffix||![
+   'archive','relics','scales','furrow','recruits-north','mill','gorge','thresh','complete','diary'
+  ].includes(id)))return;
   const file='road-qa-'+id+suffix+(phone?'-phone':'')+'.jpg';
-  await p.screenshot({path:path.join(out,file),type:'jpeg',quality:95,animations:'disabled',timeout:120000});
+  await p.screenshot({path:path.join(out,file),type:'jpeg',quality:shots==='all'?95:78,animations:'disabled',timeout:180000});
   log(file);
  };
- async function battle(id){
+ async function battle(id,company=team(id)){
   await wait('battle');
   const url=new URL(p.url());
   assert.equal(url.searchParams.get('battle')||'glassfen',id);
@@ -76,12 +91,14 @@ async function campaign(browser,phone){
   const saved=await record();
   assert.equal(state.id,id);assert.equal(saved.map,id);assert.equal(saved.where,'battle');
   assert.deepEqual(saved.battles[id].s,state.s);assert.deepEqual(saved.profile,state.profile);
-  assert.deepEqual(state.s.allies.map(a=>a.id),id==='glassfen'?[]:party);
-  assert.equal(state.s.road??(state.s.boss?'bell':'glassfen'),id);
+  assert.deepEqual(state.s.allies.map(a=>a.id),company);
+  assert.deepEqual(state.profile.party,company);
+  assert.equal(state.s.road??(state.s.thresher?'thresh':state.s.boss?'bell':'glassfen'),id);
   assert.ok(state.objective&&state.title);
   return state;
  }
  async function recruit(){
+  const party=southParty;
   log('Reedmarket');await tap('go','town','town');await tap('site','tavern','tavern');
   for(const id of party){
    if(!(await p.locator(button('hire',id)).count()))await tap('candidate',id,'tavern');
@@ -94,66 +111,162 @@ async function campaign(browser,phone){
   await tap('back',null,'town');await tap('go','map','map');
   log('Recruited Ivo and Sela');
  }
- // Exercise real touch/click handling for each opening move and objective.
+ // Each spoken scene has its own modal. Wait for it before using Skip or
+ // the underlying illustrated dialogue can race the async player import.
+ async function story(id,ending=false){
+  if(ending?!['bell','thresh'].includes(id):isContract(id)){
+   await tap('skip');return;
+  }
+  const reel=id+(ending?'-out':'-in');
+  const film='dialog.cinema[open][data-film-id="'+reel+'"]';
+  await click(film+' [data-film="exit"]');films++;
+ }
  async function uiOrder(cmd){
   const [key,to]=cmd.split('.');
-  if(key.startsWith('move-'))await click('button[data-person="'+key.slice(5)+'"]');
-  else await click(hud('choose',key));
+  if(key==='end'){await click(hud('end'));orders++;return}
+  if(key.startsWith('move-')||key.startsWith('art-')){
+   await click('button[data-person="'+key.split('-')[1]+'"]');
+   if(await p.evaluate(()=>window.glassfen.vm.mode)!==key)
+    await click('.bh-commands '+hud('choose',key));
+  }else{
+   const group=['parry','counter','dodge'].includes(key)?'guard':
+    ['lightning','ember','frost','lantern'].includes(key)?'magic':key==='vesna'?'arts':'';
+   if(group&&await p.locator(hud('submenu',group)).count())await click(hud('submenu',group));
+   await click(hud('choose',key));
+  }
   if(to){await click(hud('targets'));await click(dialog('tile',to))}
+  const review=await p.evaluate(()=>{
+   const {vm}=window.glassfen;
+   return vm.review&&{mode:vm.mode,target:vm.selected};
+  });
+  assert.equal(review?.mode,key,cmd+' did not reach review');
+  if(to)assert.equal(review.target,to);
   await click(hud('confirm'));
-  const started=await p.evaluate(()=>window.glassfen.play()?.event.kind);
-  assert.equal(started,key.startsWith('move-')?'move':key,cmd+' did not start');
+  const started=await p.evaluate(()=>{
+   const e=window.glassfen.play()?.event;
+   return e&&{kind:e.guard||e.kind,actor:e.actor};
+  });
+  const [action,ally]=key.split('-');
+  const anim={archer:'arrow',mage:'frost',smith:'strike',scout:'spear'};
+  assert.deepEqual(started,{kind:action==='art'?anim[ally]:action,actor:ally||'mara'},cmd+' did not start');
+  orders++;
  }
- async function fastOrder(cmd){
-  await p.evaluate(cmd=>{
-   const {vm,send,play}=window.glassfen;
-   const [key,to]=cmd.split('.');
-   if(vm.s.result||vm.busy)throw Error('Unexpected end or busy before '+cmd);
-   if(key==='end')send('end');
-   else{
-    send('choose',key);if(to)send('tile',to);
-    if(!vm.review||vm.mode!==key||to&&vm.selected!==to)
-     throw Error('Rejected '+cmd+' on turn '+vm.s.turn+' from '+vm.s.at);
-    send('confirm');
-    if(!play())throw Error('Missing animation for '+cmd);
-   }
-  },cmd);
- }
- async function restoreLedger(){
-  // Save just after the pickup. Resume, advance a turn, then load the manual
-  // slot. All three views must agree on the return objective, charges and JP.
-  const before=await record(),entry=before.battles.archive;
-  assert.ok(entry.s.ledger&&entry.s.acted);assert.equal(entry.s.at,'F2');
+ // Restore an acquired ledger and then a boss turn after a spent summon.
+ // Both autosave and manual load must agree on progress, skill charges,
+ // warnings, the company roster and the purse.
+ async function restoreTurn(id,number){
+  const before=await record(),entry=before.battles[id];
+  assert.ok(entry.s.acted);
+  if(id==='archive'){assert.ok(entry.s.ledger);assert.equal(entry.s.at,'F2')}
+  else{assert.ok(entry.s.ward&&entry.s.thresher);assert.equal(entry.s.charge.vesna,0)}
   await click(hud('options'));await click(dialog('book','save'));await wait('save');
-  await tap('save','1','save');
-  const slot=await record('1');
-  assert.equal(slot.where,'battle');assert.equal(slot.map,'archive');
+  await tap('save',number,'save');
+  const slot=await record(number);
+  assert.equal(slot.where,'battle');assert.equal(slot.map,id);
   assert.deepEqual(slot.profile,before.profile);assert.deepEqual(slot.battles,before.battles);
   await tap('back');
-  const resumed=await battle('archive');
-  assert.deepEqual(resumed.s,entry.s);assert.match(resumed.objective,/F8/);
+  const resumed=await battle(id);
+  assert.deepEqual(resumed.s,entry.s);
+  if(id==='archive')assert.match(resumed.objective,/F8/);
   await click(hud('end'));await p.evaluate(()=>window.glassfen.skip());
-  assert.equal((await record()).battles.archive.s.turn,entry.s.turn+1);
+  assert.equal((await record()).battles[id].s.turn,entry.s.turn+1);
   await click(hud('options'));await click(dialog('book','load'));await wait('load');
-  await tap('load','1');await click('#question[open] [value="yes"]');
-  const restored=await battle('archive');
+  await tap('load',number);await click('#question[open] [value="yes"]');
+  const restored=await battle(id);
   assert.deepEqual(restored.s,entry.s);assert.deepEqual(restored.profile,before.profile);
-  assert.match(restored.objective,/F8/);assert.deepEqual(await record('1'),slot);
-  log('Loaded the Salt Archive manual save on turn',restored.s.turn);
+  assert.equal(restored.objective,resumed.objective);assert.deepEqual(await record(number),slot);
+  log('Loaded the',id,'manual save on turn',restored.s.turn);
  }
- async function relics(){
-  const result=await p.locator('dialog[open]').innerText();
-  assert.match(result,/Vesperbrand/i);assert.match(result,/Heart Reliquary/i);
+ const tab=id=>click('.cp-tabs '+gear('tab',id));
+ async function equipPiece(slot,id){
+  await click(gear('gear',slot));
+  await click(gear('item',id));await click(gear('equip',id));
+  assert.equal((await record()).profile[slot],id);
+ }
+ async function equipJob(id){
+  await tab('job');await click(gear('job',id));await click(gear('equip',id));
+  assert.equal((await record()).profile.job,id);
+ }
+ async function rewards(id){
+  const loot=id==='bell'?['Vesperbrand','Heart Reliquary']:spoilsFor(id).map(k=>k.name);
+  const names=await p.locator('dialog[open] .ch-relics strong').allTextContents();
+  assert.deepEqual(names,loot);
+  if(!['bell','scales','furrow','gorge','thresh'].includes(id))return;
   await click(dialog('jobs','gear'));
-  await click(gear('item','vesper'));await click(gear('equip','vesper'));
-  await click(gear('gear','shield'));
-  await click(gear('item','reliquary'));await click(gear('equip','reliquary'));
-  await p.evaluate(()=>window.glassfen.paint());await shot('relics');
+  if(id==='bell'){
+   await equipPiece('weapon','vesper');await equipPiece('shield','reliquary');
+   await p.evaluate(()=>window.glassfen.paint());await shot('relics');
+   if(through!=='bell'){
+    // Keep the original damage curve while testing the new class.
+    await equipPiece('weapon','sword');await equipPiece('shield','sun');
+    await equipJob('founder');
+   }
+   log('Both relics equipped and Bellfounder unlocked');
+  }else if(id==='scales'){
+   await equipPiece('shield','pavise');await tab('skills');
+   const points=(await record()).profile.jp.founder;
+   await click(gear('train','vesna'));
+   assert.equal((await record()).profile.jp.founder,points-48);
+  }else if(id==='furrow'){
+   await tab('skills');
+   for(const skill of ['aftertone','watchlight'])await click(gear('train',skill));
+   for(const skill of ['watchlight','vesna'])await click(gear('apply',skill));
+   assert.match(await p.locator(gear('job','founder')).getAttribute('aria-label'),/Mastered/i);
+   await equipJob('warden');
+   const {profile}=await record();
+   assert.equal(profile.trait,'watchlight');assert.equal(profile.active,'vesna');
+   log('Mastered Bellfounder and carried Vesna and Watchlight to Warden');
+  }else if(id==='gorge'){
+   await equipPiece('shield','chime');await equipJob('founder');
+  }else{
+   for(const slot of ['weapon','shield']){
+    await click(gear('gear',slot));
+    for(const piece of winterDrops.filter(k=>k.slot===slot)){
+     const row=p.locator(gear('item',piece.id));
+     assert.equal(await row.locator('.cp-locked').count(),0,piece.id+' is still locked');
+     assert.ok((await row.innerText()).toLowerCase().includes(piece.name.toLowerCase()),piece.name+' missing');
+    }
+    await equipPiece(slot,slot==='weapon'?'sickle':'sheaf');
+   }
+   log('All 12 Act II rewards unlocked, Harvest Moon and Last Sheaf equipped');
+  }
   await click(gear('leave')+'.cp-close');
-  const after=await record();
-  assert.equal(after.profile.weapon,'vesper');assert.equal(after.profile.shield,'reliquary');
-  assert.deepEqual(after.profile.trophies,['bell']);
-  log('Both relics equipped');
+ }
+ async function loafbridge(hire){
+  await tap('go','town','town');await tap('go','tavern','tavern');
+  for(const id of hire?north:southParty){
+   await tap('candidate',id,'tavern');await tap(hire?'hire':'bench',id,'tavern');
+  }
+  const {profile}=await record();
+  assert.deepEqual(profile.party,hire?north:[]);
+  assert.deepEqual(profile.roster,hire?[...southParty,...north]:southParty);
+  assert.equal(profile.silver,hire?226:284);
+  if(hire){await shot('recruits-north');log('Recruited Borin and Zora at Loafbridge')}
+  if(!hire){
+   await tap('go','contracts','contracts');
+   await contracts();
+   await tap('back',null,'tavern');
+  }
+  await tap('back',null,'town');await tap('go','map','map');
+ }
+ async function contracts(){
+  const {profile}=await record();
+  for(const id of winterContracts){
+   const b=p.locator(button('begin',id));
+   assert.equal(await b.isEnabled(),profile.cleared.includes(contractKey[id]));
+   const text=profile.cleared.includes(id)?'Replay':profile.cleared.includes(contractKey[id])?'Accept contract':'Locked';
+   assert.equal((await b.textContent()).trim(),text);
+  }
+ }
+ async function mapCheck(){
+  const {profile}=await record();
+  const act=profile.cleared.includes('bell')?winterStory:Object.keys(south);
+  const next=act.find(c=>!profile.cleared.includes(c))||act.at(-1);
+  const revealed=await p.locator('[data-anchor]:not([data-anchor="town"])').evaluateAll(nodes=>nodes.map(n=>n.dataset.anchor));
+  assert.deepEqual(revealed,act.slice(0,act.indexOf(next)+1),'Atlas did not reveal the next destination');
+  assert.equal(await p.locator('body').getAttribute('data-chapter'),next);
+  assert.equal(await p.locator(button('begin',next)).count(),1);
+  return next;
  }
  async function fight(id,index){
   const route=routes[id],actions=(route.party||route.solo).split(' ');
@@ -161,11 +274,16 @@ async function campaign(browser,phone){
   log(opening.title,opening.objective);
   assert.equal(opening.s.turn,1);assert.equal(opening.s.result,null);
   assert.deepEqual(opening.profile.cleared,ids.slice(0,index));
-  assert.deepEqual(opening.profile.trophies,[]);
+  assert.deepEqual(opening.profile.trophies,trophies(ids.slice(0,index)));
+  if(!team(id).length){
+   const label='Hire or assign companions in '+(isWinter(id)?'Loafbridge':'Reedmarket');
+   assert.equal(await p.locator('.bh-hire').getAttribute('aria-label'),label);
+   assert.equal(await p.locator('.bh-hire').getAttribute('title'),label);
+  }
   assert.equal(await p.locator('button[data-person]').count(),opening.s.allies.length);
   await shot(id);
   if(route.action){
-   if(!phone){
+   if(!phone&&shots==='all'){
     await p.setViewportSize({width:1280,height:720});
     await p.evaluate(()=>{window.glassfen.resize(true);window.glassfen.paint()});
     await shot(id,'-film');
@@ -175,7 +293,7 @@ async function campaign(browser,phone){
   }
   let captured=false;
   for(const [i,cmd] of actions.entries()){
-   if(!i||cmd==='beacon')await uiOrder(cmd);else await fastOrder(cmd);
+   try{await uiOrder(cmd)}catch(error){log(id,'order',i+1,cmd);throw error}
    if(cmd===route.action&&!captured){
     await p.evaluate(progress=>{
      const app=window.glassfen;
@@ -185,53 +303,113 @@ async function campaign(browser,phone){
     await shot(id,'-action');captured=true;
    }
    await p.evaluate(()=>window.glassfen.skip());
-   if(id==='archive'&&cmd==='beacon')await restoreLedger();
+   if(id==='archive'&&cmd==='beacon')await restoreTurn(id,'1');
+   if(id==='thresh'&&cmd==='vesna')await restoreTurn(id,'2');
   }
   assert.equal(captured,!!route.action);
   const win=await record(),s=win.battles[id].s;
   assert.equal(s.result,'win',id+' did not end in a victory');
   assert.ok(s.hp>0&&s.allies.every(a=>a.hp>0),'A companion was lost at '+id);
   assert.deepEqual(win.profile.cleared,ids.slice(0,index+1));
-  assert.ok(win.profile.jp.warden>opening.profile.jp.warden);
-  assert.equal(win.profile.silver-opening.profile.silver,id==='bell'?50:36);
-  assert.deepEqual(win.profile.trophies,id==='bell'?['bell']:[]);
-  if(id==='ford'||id==='bell')assert.ok(s.foes.every(f=>!f.hp));
+  const job=opening.profile.job;
+  assert.ok(win.profile.jp[job]>opening.profile.jp[job]);
+  assert.equal(win.profile.silver-opening.profile.silver,id==='thresh'?80:id==='bell'?50:36);
+  assert.deepEqual(win.profile.trophies,trophies(ids.slice(0,index+1)));
+  if(id==='ford'||s.boss)assert.ok(s.foes.every(f=>!f.hp));
   if(id==='ferry')assert.ok(s.at==='B2'&&s.turn<9);
   if(id==='archive')assert.ok(s.ledger&&s.at==='F8');
   if(id==='kiln')assert.deepEqual(s.seals,['C2','I2']);
   if(id==='gate')assert.equal(s.held,2);
   assert.equal(await p.locator('dialog[open][data-page="result"]').count(),1);
-  log(id,'won on turn',s.turn,'HP',s.hp,'JP',win.profile.jp.warden,'silver',win.profile.silver);
-  if(id==='bell')await relics();
+  log(id,'won on turn',s.turn,'HP',s.hp,'allies',s.allies.map(a=>a.hp),job,'JP',win.profile.jp[job],'silver',win.profile.silver);
+  await rewards(id);
   await click(dialog('continue'));await wait('closing');
-  await tap('skip',null,'map');
-  const next=ids[index+1]||'bell';
-  assert.equal((await record()).map,next);
-  const revealed=await p.locator('[data-anchor]:not([data-anchor="town"])').evaluateAll(nodes=>nodes.map(n=>n.dataset.anchor));
-  assert.deepEqual(revealed,ids.slice(0,index+2),'Atlas did not reveal the next destination');
+  await story(id,true);await wait(isContract(id)?'contracts':'map');
+  if(isContract(id)){
+   assert.equal((await record()).where,'contracts');
+   await contracts();
+  }else{
+   assert.equal((await record()).map,await mapCheck());
+  }
   assert.deepEqual(errors,[]);
  }
+ async function preview(){
+  const site=base.replace(/\/$/,'');
+  await p.goto(site+'/crown.html?screen=map&chapter=scales');await wait('map');
+  assert.match(await p.locator('.world-foot').innerText(),/Drowned Bell/i);
+  await tap('volume','1','map');
+  assert.equal(await mapCheck(),'glassfen');
+  assert.equal((await record()).map,'glassfen');
+  for(const id of ['thresh','honey']){
+   log('Direct link',id);
+   await p.goto(site+'/glassfen-3d.html?battle='+id);
+   await battle(id,[]);
+   for(const [i,cmd] of routes[id].solo.split(' ').entries()){
+    await uiOrder(cmd);await p.evaluate(()=>window.glassfen.skip());
+    if(id==='thresh'&&!i){
+     const before=await record();
+     await click(hud('options'));await click(dialog('book','map'));await wait('map');
+     assert.equal(await p.locator(button('battle',id)).count(),1);
+     assert.deepEqual(await p.locator('.atlas .site:not(.quay)').evaluateAll(rows=>rows.map(r=>r.dataset.anchor)),['scales','thresh']);
+     await tap('volume','1','map');
+     assert.equal(await mapCheck(),'glassfen');
+     await tap('back',null,'title');await tap('resume');
+     const resumed=await battle(id,[]);
+     assert.deepEqual(resumed.s,before.battles[id].s);
+     log('Preserved the unfinished direct battle when returning to Act I');
+    }
+   }
+   assert.equal((await record()).battles[id].s.result,'win');
+   await click(dialog('continue'));await wait('closing');
+   await story(id,true);await wait('map');
+   const book=await record();
+   assert.equal(book.where,'map');assert.equal(book.map,'glassfen');
+   assert.deepEqual(book.profile.trophies,['thresh']);
+   assert.deepEqual(book.profile.cleared,id==='thresh'?['thresh']:['thresh','honey']);
+   assert.equal(await mapCheck(),'glassfen');
+   log('Direct victory',id,'returned to the first Act I objective');
+  }
+  assert.deepEqual(errors,[]);log('PASS direct previews',{orders,inputs,films});
+ }
  try{
+  if(through==='preview')return await preview();
   log('New game');await p.goto(base.replace(/\/$/,'')+'/crown.html');await wait('title');
   await tap('new',null,'intro');
   for(const [i,id] of ids.entries()){
    if(i){
     if(phone)await p.setViewportSize(i%2?landscape:portrait);
+    if(id==='honey'){
+     await tap('go','tavern','tavern');await tap('go','contracts','contracts');await contracts();
+    }else if(id==='thresh'){
+     await tap('back',null,'tavern');await tap('back',null,'town');await tap('go','map','map');
+     assert.equal(await mapCheck(),'thresh');
+    }
     await tap('begin',id,'intro');
    }
-   log('Entering',id);await tap('skip');await fight(id,i);
+   log('Entering',id);await story(id);await fight(id,i);
    if(!i)await recruit();
    if(id===through)break;
+   if(id==='bell'||id==='scales')await loafbridge(id==='scales');
   }
-  if(through==='bell'){
-   const book=await record();
-   assert.deepEqual(book.profile.cleared,ids);assert.deepEqual(book.profile.trophies,['bell']);
-   assert.equal(book.profile.silver,284);assert.equal(book.where,'map');
+  if(through==='bell'||through==='thresh'){
+   const book=await record(),complete=through==='thresh';
+   const victories=complete?ids:Object.keys(south);
+   assert.deepEqual(book.profile.cleared,victories);assert.deepEqual(book.profile.trophies,trophies(victories));
+   assert.equal(book.profile.silver,complete?630:284);assert.equal(book.where,'map');
    await shot('complete');
+   if(complete){
+    assert.equal(films,17);
+    await tap('back',null,'title');await tap('go','diary','diary');
+    assert.equal(await p.locator('.di-progress strong').textContent(),'87');
+    assert.equal(new URL(p.url()).searchParams.has('edition'),false);
+    assert.deepEqual(await record(),book);
+    await shot('diary');log('Earned diary 87/87');
+   }
   }
-  assert.deepEqual(errors,[]);log('PASS through',through);
+  assert.deepEqual(errors,[]);log('PASS through',through,{orders,inputs,films});
  }catch(e){
   console.error(label,p.url(),errors);
+  console.error(await p.evaluate(()=>document.body.innerText.slice(0,1200)).catch(()=>''));
   await shot('failure').catch(()=>{});
   throw e;
  }finally{await ctx.close()}
