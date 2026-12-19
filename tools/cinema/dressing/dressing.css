@@ -204,3 +204,81 @@ footer p{color:#c1c5b8;font-size:clamp(15px,1.06vw,18px);text-wrap:balance}
  footer nav{justify-content:space-evenly;gap:8px}
  footer a{font-size:11px}
 }
+
+/* The facing pages use the same gold rule and foliate frame as the portraits. */
+#skills{gap:.55em;min-width:5em;padding:0 .4em;font:inherit;border-bottom:1px solid #ce92588c}
+#skills svg{width:1.4em}
+#skills:hover{border-color:var(--leaf)}
+#guide{
+ width:min(560px,94vw);height:fit-content;max-height:94dvh;max-width:none;overflow:hidden;
+ border:1px solid #edc16b;color:#ffefd5;margin:auto;padding:4px;
+ background:linear-gradient(112deg,#532d1d,#eac684 20%,#8e5522 36%,#f6d894 63%,#704023);
+ box-shadow:0 0 0 3px #081820,0 0 0 4px #ab753a,0 18px 72px #000d;
+ font:500 clamp(16px,1.2vw,21px)/1.27 Source,Georgia,serif;text-align:left;
+}
+#guide::backdrop{background:#010d18ce;backdrop-filter:blur(7px)}
+html:has(#guide[open]){overflow:hidden}
+[data-pair] #guide{width:min(1000px,95vw)}
+#guide .binding{
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:calc(94dvh - 10px);
+ border:1px solid #141b21;background:radial-gradient(ellipse at 50% 0,#5942245c,transparent 65%),linear-gradient(115deg,#142b39,#071728);
+}
+.guide-top{display:flex;align-items:center;gap:8px;padding:.36em .6em .36em 1.1em;
+ background:var(--line) center bottom/100% 1px no-repeat,linear-gradient(135deg,#761f1ab0,#07192be0 85%)}
+#guide-title{margin:0;padding:0;flex:1;font-size:1.32em}
+#guide-title:after{display:none}
+.guide-top button{width:44px;height:44px;flex:none}
+.guide-top svg{width:1.35em}
+.sheets{
+ display:grid;grid-template-columns:minmax(0,1fr);overflow:auto;touch-action:pan-y;overscroll-behavior:contain;
+ scrollbar-width:thin;scrollbar-color:#cf9d52 #15252c;scroll-padding-block:.65em;
+}
+.sheets:focus-visible{outline:2px solid #86f7dd;outline-offset:-3px}
+[data-pair] .sheets{grid-template-columns:repeat(2,minmax(0,1fr))}
+.leaf{grid-row:span 7;display:grid;grid-template-rows:subgrid;padding:.1em 1.35em 1em;min-width:0}
+.leaf+.leaf{border-left:1px solid #e5b76462}
+.leaf>div{border-bottom:1px solid #c38e4c44;padding:.58em 0;overflow-wrap:anywhere}
+.guide-name{display:flex;align-items:center;gap:1em}
+.guide-name h3,.guide-label,.try{font:600 1em/1.27 Cinzel,Georgia,serif;color:var(--leaf);margin:0}
+.guide-name h3{font-size:1.17em;color:#fff3cf}
+.guide-name img{width:100%;height:100%;object-fit:cover;transform-origin:50% 18%;transform:scale(2.85)}
+.guide-name .portrait{
+ flex:none;width:3.25em;aspect-ratio:1/1;display:block;overflow:hidden;
+ border-radius:50% 50% 4% 4%;border:1px solid var(--leaf);box-shadow:0 0 0 3px #7f4d29;
+}
+.guide-label{margin-bottom:.18em}
+.guide-cost{color:#90e6d4;font-size:.96em;margin-top:.21em;font-weight:650}
+.guide-note{padding:.76em 1.2em;text-align:center;font-size:.94em;color:#e6d9c5;
+ background:var(--line) center top/100% 1px no-repeat,#071725;text-wrap:balance}
+.try{margin-top:.72em;align-self:end;background:linear-gradient(115deg,#962d15,#5c1414);border:1px solid #ebb75e;color:#fff3d6;
+ box-shadow:inset 0 0 0 3px #691c17,inset 0 0 0 4px #e5ae624d}
+.try:hover{filter:brightness(1.17)}
+@media(max-width:750px){
+ #jobs span{display:none}
+ .controls{gap:1.4vw}
+ #skills{gap:.3em;min-width:0;padding:0 1.3vw}
+ .tabs a,#pair{padding:0 1.9vw}
+ #guide-title{font-size:1.12em}
+ .guide-top{padding:0 .2em 0 .75em}
+ .leaf{padding-inline:.86em}
+ [data-pair] .leaf{padding-inline:.56em;font-size:.96em}
+ [data-pair] .guide-name{display:grid;align-content:start;justify-items:center;text-align:center;gap:.48em}
+ [data-pair] .guide-name .portrait{width:2.6em}
+ [data-pair] .guide-name h3{font-size:1.02em}
+ .guide-note{padding:.56em}
+}
+@media(max-width:370px){
+ #pair svg,#skills svg{display:none}
+ [data-pair] #guide-title{font-size:.98em}
+}
+@media(max-height:480px){
+ .guide-top{padding-block:0}
+ .guide-note{padding:.28em .7em;font-size:.9em}
+}
+@media(min-height:481px){
+ .guide-name{position:sticky;top:0;background:linear-gradient(110deg,#192f3b 10%,#1d2b32);margin-inline:-.58em;padding-inline:.58em;z-index:1}
+}
+@media(max-height:480px) and (min-width:550px){
+ [data-pair] .guide-name{display:flex;justify-content:flex-start;text-align:left}
+ [data-pair] .guide-name .portrait{width:2em}
+}

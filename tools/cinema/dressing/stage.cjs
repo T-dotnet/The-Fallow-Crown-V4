@@ -12,6 +12,8 @@ async function stage(){
  for(const name of ['index.html','dressing.css','dressing.mjs','portraits.mjs']){
   files.set(name,await readFile(join(__dirname,name)));
  }
+ const {renderCatalogue}=await import('./catalogue.mjs');
+ files.set('guide.mjs',Buffer.from(renderCatalogue()));
  const renders=[];
  for(const item of [...jobs,...company]){
   const outfit=jobs.includes(item);

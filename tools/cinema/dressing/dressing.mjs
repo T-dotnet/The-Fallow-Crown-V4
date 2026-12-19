@@ -1,4 +1,5 @@
-import {jobs,company,views,source,miniature} from './portraits.mjs';
+import {jobs,company,views,source,miniature,fittingHref} from './portraits.mjs';
+import guide from './guide.mjs';
 
 const $=selector=>document.querySelector(selector);
 const groups={jobs,company},angles=$('#views'),minis=$('#minis'),pair=$('#pair');
@@ -10,6 +11,7 @@ const panes=[first,second].map(figure=>{
   tag:find('.tag'),position:find('.position'),caption:find('.caption'),prev:find('.prev'),next:find('.next')};
 });
 const saved={jobs:[jobs[0],jobs[1]],company:[company[0],company[1]]};
+const guideButton=$('#skills'),book=$('#guide'),sheets=book.querySelector('.sheets');
 let group,angle='face',paired=false,active=0;
 const list=()=>groups[group],current=()=>saved[group],people=()=>group==='company';
 const offset=(item,delta)=>list()[(list().indexOf(item)+delta+list().length)%list().length];
@@ -20,6 +22,7 @@ function route(key,items,compare=paired,view=angle){
  return '#'+parts.join('/');
 }
 function enter(){
+ if(book.open)book.close();
  const [which,id,other,view]=location.hash.slice(1).split('/');
  group=Object.hasOwn(groups,which)?which:'jobs';
  const a=list().find(i=>i.id===id)||list()[0];
@@ -32,6 +35,7 @@ function enter(){
  }
  active=0;
  draw();
+ if(which==='jobs'&&a.id===id&&(b?view==='skills':other==='skills'))guideButton.click();
 }
 function mark(link,on){
  if(on)link.setAttribute('aria-current','true');
@@ -39,6 +43,11 @@ function mark(link,on){
 }
 function target(side){
  active=side;
+ const selected=people()?null:current()[side];
+ const play=$('#play');
+ play.href=fittingHref(selected);
+ if(selected)play.setAttribute('aria-label','Open fitting room · '+selected.name);
+ else play.removeAttribute('aria-label');
  for(const [n,pane] of panes.entries())pane.figure.toggleAttribute('data-active',n===side);
 }
 function setItem(side,item){
@@ -73,6 +82,7 @@ function draw(){
  document.body.toggleAttribute('data-pair',paired);
  pair.setAttribute('aria-pressed',paired);
  angles.hidden=!people();
+ guideButton.hidden=people();
  for(const [key,items] of Object.entries(saved)){
   const tab=$('#'+key);
   tab.href=route(key,items);mark(tab,key===group);
@@ -155,11 +165,70 @@ for(const [i,pane] of panes.entries()){
  frame.addEventListener('click',e=>{if(e.detail&&performance.now()<ignoreUntil)e.preventDefault()});
 }
 window.addEventListener('keydown',e=>{
- if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('select'))return;
+ if(book.open||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('select'))return;
  if(e.key==='Escape'&&paired){pair.click();pair.focus();return}
  if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
  e.preventDefault();
  step(paired&&e.shiftKey?1-active:active,e.key==='ArrowRight'?1:-1);
+});
+
+// The portraits remain selected when returning from a single or paired guide.
+function leaf(item){
+ const entry=guide[item.id];
+ const sheet=document.createElement('section');
+ sheet.className='leaf';
+ sheet.setAttribute('aria-label',item.name);
+ const title=document.createElement('div');
+ title.className='guide-name';
+ const img=new Image(),h=document.createElement('h3');
+ img.src=miniature(item);img.alt='';
+ h.textContent=item.name;
+ const portrait=document.createElement('span');
+ portrait.className='portrait';
+ portrait.append(img);
+ title.append(portrait,h);
+ sheet.append(title);
+ const field=(k,body,meta)=>{
+  const box=document.createElement('div'),key=document.createElement('p'),value=document.createElement('p');
+  key.className='guide-label';
+  key.textContent=k;
+  value.textContent=body;
+  box.append(key,value);
+  if(meta){
+   const note=document.createElement('p');
+   note.className='guide-cost';note.textContent=meta;
+   box.append(note);
+  }
+  sheet.append(box);
+ };
+ field('Unlock',entry.gate);
+ field('Job bonus',entry.bonus);
+ for(const [i,skill] of entry.skills.entries()){
+  const cost=skill.jp+' JP';
+  const orders=entry.focus+' Focus · '+entry.uses+(entry.uses===1?' use':' uses');
+  field(skill.name,skill.info,i?'Trait · '+cost:orders+' · '+cost);
+ }
+ const link=document.createElement('a');
+ link.className='try';
+ link.textContent='Try on';
+ link.setAttribute('aria-label','Try on '+item.name);
+ link.href=fittingHref(item);
+ sheet.append(link);
+ return sheet;
+}
+guideButton.addEventListener('click',()=>{
+ if(people())return;
+ $('#guide-title').textContent=paired?'Compare battle skills':'Battle skills';
+ sheets.replaceChildren(...current().slice(0,paired?2:1).map(leaf));
+ book.showModal();
+ history.replaceState(null,'',route(group,current())+'/skills');
+ sheets.scrollTop=0;
+});
+book.querySelector('.guide-top button').onclick=()=>book.close();
+book.addEventListener('click',e=>{if(e.target===book)book.close()});
+book.addEventListener('close',()=>{
+ const path=route(group,current());
+ if(!book.open&&location.hash===path+'/skills')history.replaceState(null,'',path);
 });
 window.addEventListener('hashchange',enter);
 enter();
