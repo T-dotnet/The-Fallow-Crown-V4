@@ -4,11 +4,12 @@ import {chapters,story} from './story.mjs';
 import {rewardCompany,restoreCompany} from './gear.mjs';
 import {carryTraining} from './training-transfer.mjs';
 import {createVault} from '../shrine/vault.mjs';
-import {seals} from '../shrine/jobs.mjs';
+import {allGear,seals} from '../shrine/jobs.mjs';
 import {readProfile,parse,freshCompany,inProgress,stored} from '../v2/acts/profile.mjs';
 import {orderJP,packOrder,replayOrder} from '../v2/acts/progress.mjs';
 
 const ids=chapters.map(c=>c.id),stock=['tonic','salt','balm'];
+const heirlooms=new Set(allGear.map(g=>g.drop).filter(id=>id&&!seals.some(s=>s.drop===id)));
 const valid=n=>Number.isSafeInteger(n)&&n>=0;
 const screens=['atlas','opening','closing','diary','battle','town','market','tavern','contracts','jobs','workshop','save','load'];
 const slots=['1','2','3','4'];
@@ -35,6 +36,9 @@ function inherit(book,edition,memory){
   if(!book.profile.trophies.includes(drop)&&(p.trophies.includes(drop)||p.cleared.includes(drop)))
    book.profile.trophies.push(drop);
  }
+ // Ordinary winter heirlooms use the earlier chapter clear as proof.
+ // Do not pay its reward again or change this town's district victories.
+ for(const id of p.cleared)if(heirlooms.has(id)&&!book.profile.cleared.includes(id))book.profile.cleared.push(id);
  // A V2 wins-only ledger estimates starter JP for a fresh journey. It
  // proves the seals, but has no training record to merge into a live one.
  if(edition==='1'||object(parse(stored('profile',memory))))book.profile=carryTraining(book.profile,p);

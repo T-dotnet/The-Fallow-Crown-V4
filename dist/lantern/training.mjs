@@ -29,8 +29,11 @@ export function inheritTraining(current,earlier,cleared,firstFitting=false){
  const union=key=>[...new Set([...current[key],...source[key]])];
  // Returning to earn a missing seal must not reset the local loadout,
  // refund spent points or replace a formation that's already deployed.
+ // Captured gear can be consumed at the forge. Mirror the remaining
+ // stock from Varda so reopening an old slot never restores spent gear.
+ const {blade,shield}=source.materials;
  const local={...current,cleared:union('cleared'),trophies:union('trophies'),
-  varda:union('varda'),crafted:union('crafted')};
+  varda:union('varda'),crafted:union('crafted'),materials:{...current.materials,blade,shield}};
  return verifiedTraining(carryTraining(local,source,firstFitting));
 }
 
