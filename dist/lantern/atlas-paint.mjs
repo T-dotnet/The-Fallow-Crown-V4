@@ -1,3 +1,6 @@
+import {illuminations} from '../shrine/cartography.mjs';
+import {goldLeaf} from './atlas-ink.mjs';
+
 // Roads, seals and cloud boundaries are inked on the 1672 × 941 paintings.
 // The label hangs below each landmark so the camera can keep its art clear.
 const ward={
@@ -99,5 +102,19 @@ export function paintingFor(act,list,isolated=[]){
  sites.splice(1,0,'town');
  const coords=Object.fromEntries(sites.map((id,i)=>[id,[base.labels[i][0]/1672,base.labels[i][1]/941]]));
  const tide=base.lifts.map((_,level)=>contour(...list.slice(1).map((c,i)=>i>=level&&!isolated.includes(c.id))));
- return {...base,rose:false,coords,sites,tide};
+ return {...base,act,rose:false,coords,sites,tide};
+}
+
+// The sheet is always below the animated road, opacifying clouds and
+// victory seals. At overview scale the original brushwork stands alone.
+export function illuminate(world,plate){
+ world.insertAdjacentHTML('beforeend',goldLeaf(plate.act));
+ const sheet=world.lastElementChild,lights=illuminations(world,plate);
+ function place(x,y,w,h,options){
+  const opacity=Math.min(.86,Math.max(0,(w/Math.min(innerWidth,innerHeight*1672/941)-1)*1.68));
+  Object.assign(sheet.style,{display:opacity?'block':'none',opacity,
+   width:w+'px',height:h+'px',left:x+'px',top:y+'px'});
+  lights.place(x,y,w,h,options);
+ }
+ return {coords:plate.coords,place,hide(){sheet.style.display='none';lights.hide()}};
 }

@@ -3,10 +3,28 @@ import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {route,markup} from './dist/lantern/atlas.mjs';
 import {paintingFor} from './dist/lantern/atlas-paint.mjs';
+import {goldLeaf} from './dist/lantern/atlas-ink.mjs';
 import {acts,chapters} from './dist/lantern/story.mjs';
 
 const anchors=html=>Array.from(html.matchAll(/data-anchor="([^"]+)"/g),m=>m[1]);
 const links=html=>Array.from(html.matchAll(/data-page-link="([^"]+)"/g),m=>m[1]);
+test('Close-up gilding is a separate, non-interactive sheet for each original painting',()=>{
+ const paintings=acts.map(({act})=>{
+  const list=chapters.filter(c=>c.act===act);
+  const regular=paintingFor(act,list),practice=paintingFor(act,list,[list.at(-1).id]);
+  const svg=goldLeaf(regular.act);
+  assert.equal(svg,goldLeaf(practice.act));
+  assert.notDeepEqual(regular.tide,practice.tide);
+  assert.match(svg,/viewBox="0 0 1672 941"/);
+  assert.match(svg,/aria-hidden="true"/);
+  assert.match(svg,/pointer-events:none/);
+  assert.doesNotMatch(svg,/NaN|undefined|Infinity|<(?:image|script|animate|text)\b|href=/);
+  assert.match(svg,/<path d="M/);
+  return svg;
+ });
+ assert.notEqual(paintings[0],paintings[1]);
+});
+
 for(const {act,numeral,name} of acts){
  const list=chapters.filter(c=>c.act===act),ids=list.map(c=>c.id);
  test('Act '+numeral+' reveals the next painted district and only plays its arrival on a fresh victory',()=>{

@@ -8,6 +8,7 @@ import {northernChapters,winterRoute,contracts,openWinter,exploredWinter,nextWin
 import {recordDiscovery,discoveries,unlockedPages} from './diary-progress.mjs';
 import {films,filmById} from './cinema-catalog.mjs';
 import {supplies,candidates,trade,tradeNote} from './provisions.mjs';
+import {preparing} from './battle-party.mjs';
 import {job,rank,totalJP} from './jobs.mjs';
 import {icon} from './icons.mjs';
 import {chapterCorners} from './battle-ornaments.mjs';
@@ -85,9 +86,13 @@ function savePrefs(option){
 }
 const seen=id=>book.profile.cleared.includes(id);
 const pending=id=>book.battles[id]?.s&&!book.battles[id].s.result;
+// The board saves as soon as it loads, even via a standalone practice link.
+// Keep that pin visible, but only offer Resume once someone has taken an order.
+const inProgress=id=>pending(id)&&!preparing(book.battles[id].s);
 const chapterOpening=()=>back==='chapters'&&accessible.has(selected);
 const opened=id=>isWinter(id)?openWinter(id,book.profile.cleared):
  id==='glassfen'||seen(south[south.findIndex(c=>c.id===id)-1]?.id);
+const reachable=id=>opened(id)||pending(id);
 function mapped(){
  const sites=(north?exploredWinter:explored)(book.profile.cleared);
  // A direct battle link can lead past the fog. Its Resume pin belongs to
@@ -165,7 +170,7 @@ const num=n=>Number.isSafeInteger(n)&&n>=0?n:1;
 const battleStatus=s=>s?.result==='win'?'Victory':s?.result==='loss'?'Defeat':'Turn '+num(s?.turn);
 const chapterVolume=()=>volumes.find(v=>v.list.includes(chapterEntry(selected)));
 const chapterWon=c=>c.act>=4?lantern().won(c.id):c.act===3?city().wins.includes(c.id):seen(c.id);
-const chapterPending=c=>c.act>=4?lantern().pending(c.id):c.act===3?city().pending.includes(c.id):pending(c.id);
+const chapterPending=c=>c.act>=4?lantern().pending(c.id):c.act===3?city().pending.includes(c.id):inProgress(c.id);
 const chosenRow=()=>root.querySelector('.chapter-list [aria-pressed="true"]');
 function revealChapter(){
  if(page==='chapters')chosenRow()?.scrollIntoView({block:'nearest'});
@@ -249,7 +254,7 @@ function playChapter(){
   return location.assign(ctx.link(ctx.pending.includes(selected)?'battle':'opening',selected));
  }
  const state=vault.get()?.battles[selected]?.s;
- if(!state||state.result==='win')return location.assign(hubUrl('intro',selected,'chapters'));
+ if(!state||state.result==='win'||preparing(state))return location.assign(hubUrl('intro',selected,'chapters'));
  location.assign(playUrl(selected,{fresh:!!state?.result}));
 }
 async function previewChapter(){
@@ -271,21 +276,20 @@ const mapButton=(id,cls,name,chip)=>'<button type="button" data-anchor="'+id+'" 
  '<i>'+chip+'</i><span>'+name+'</span></button>';
 const zoom=()=>'<div class="map-zoom">'+(relief?iconButton('relief','jobs','Painted map'):'')+iconButton('north','reset',relief?'Recenter':'Map overview')+(!relief?iconButton('focus','targets','Center on '+space(selected)):'')+'</div>';
 function atlas(){
- const c=chapter(selected),id=c.id,i=chapters.indexOf(c),won=seen(id),active=pending(id);
+ const c=chapter(selected),id=c.id,i=chapters.indexOf(c),won=seen(id),active=inProgress(id);
  const preview=north&&!seen('bell');
- const reachable=key=>opened(key)||pending(key);
  const description=active?'Turn '+num(book.battles[id].s.turn)+' · '+num(book.battles[id].s.hp)+' HP · '+c.brief:c.brief;
  const hint=reachable(id)?description:preview?'Defeat the Drowned Bell to unlock Act II.':
   'Complete '+(chapters[i-1]?.title||'The Drowned Bell')+' to reach this battle.';
  const primary=active?button('battle','Resume','play',id,'primary'):
+  reachable(id)?button('begin',won?'Replay':'Enter battle','strike',id,'primary'):
   preview?button('volume','Act I map','left','1','primary'):
-  opened(id)?button('begin',won?'Replay':'Enter battle','strike',id,'primary'):
   id==='bell'?button('challenge','Practice','enemy','bell','primary'):button('cycle','Return','left');
  const visible=mapped(),wins=chapters.filter(a=>visible.includes(a.id)&&seen(a.id)).length,p=book.profile;
  const company=p.party.length?'<button type="button" class="travellers" data-act="go" data-val="tavern" title="Manage companions" aria-label="Manage companions in '+town.tavern+'"><img src="'+art('mara.webp')+'" alt="Mara">'+p.party.map(id=>'<img alt="'+candidates.find(c=>c.id===id).name+'" src="'+art('ally-'+id+'.jpg')+'">').join('')+'</button>':'';
  const way=visible.length>2?'<div class="turn-page">'+iconButton('prev-site','left','Previous location')+iconButton('cycle','right','Next location')+'</div>':'';
  const number=north?'II':'I';
- const swap=seen('bell')||(preview&&active)?'<button type="button" class="cut volume-change" data-act="volume" data-val="'+(north?'1':'2')+'">'+
+ const swap=seen('bell')||(preview&&pending(id))?'<button type="button" class="cut volume-change" data-act="volume" data-val="'+(north?'1':'2')+'">'+
   icon(north?'left':'right')+'<span>Act '+(north?'I':'II')+'</span></button>':'';
  return navHead(acts[north?1:0].title,'Act '+number+' · '+wins+' of '+chapters.length+' victories','title')+
  '<div class="map-links">'+company+jump('chapters','Chapter select','lantern','volume-change chapter-access')+swap+'</div>'+
@@ -359,7 +363,7 @@ function notices(){
  const patrons=['Borin · winter colonies','Zora · flour convoy','Tovin · night ferry'];
  return navHead('Tavern contracts',town.tavern,'inn')+
  '<section class="notices" aria-label="Optional contracts">'+contracts.map((c,i)=>{
-  const busy=pending(c.id),done=seen(c.id),open=opened(c.id)||busy;
+  const busy=inProgress(c.id),done=seen(c.id),open=reachable(c.id);
   const label=busy?'Resume':done?'Replay':'Accept contract';
   const task=open?c.brief:'Complete '+titleOf(contractKey[c.id])+' to hear this rumour.';
   const caption=busy?'Turn '+num(book.battles[c.id].s.turn):done?'Fulfilled · 24 silver':'36 silver';
@@ -549,7 +553,7 @@ function go(to,remember=true){
  if(page==='chapters'&&modal.open)modal.close();
  if(page==='chapters'&&to==='title'&&chapterEntry(selected).act>=3)selected=book.map;
  if(to==='contracts'&&!isWinter(selected))to='tavern';
- if(to==='closing'&&!seen(selected)||to==='intro'&&!opened(selected)&&!chapterOpening())to='map';
+ if(to==='closing'&&!seen(selected)||to==='intro'&&!reachable(selected)&&!chapterOpening())to='map';
  clearTimeout(noticeTimer);note.hidden=true;
  if(remember&&['settings','save','load','story','diary'].includes(to))back=page;
  if(to==='map'&&!current&&page!=='chapters'&&remember){selected=firstOpen(isWinter(selected));store('map',{...book,map:selected})}
@@ -585,13 +589,14 @@ function resumeRecord(entry){
  location.assign(resumeUrl(entry));
 }
 function finish(){
- // Chapter Select also permits practice beyond the current frontier. Let the
- // board own its first save, including any fight resumed since the film began.
- if(page==='intro'&&chapterOpening()){
-  const result=vault.get()?.battles[selected]?.s.result;
-  return location.replace(playUrl(selected,{fresh:!!result}));
+ if(page==='intro'){
+  // Repeat the read after the film in case another tab played a turn.
+  // Hand the board its intact save, including heading, gear and Undo.
+  const saved=vault.get()?.battles[selected]?.s;
+  if(chapterOpening()||saved&&!saved.result)
+   return location.replace(playUrl(selected,{fresh:!!saved?.result}));
+  return begin(selected,true);
  }
- if(page==='intro')return begin(selected,true);
  if(page==='closing'){
   if(isContract(selected)&&seen('bell')){
    if(!store('contracts',{...book,map:selected})&&current)return;
@@ -697,7 +702,7 @@ function command(key,v){
   if(point?.latest)return location.assign(point.href);
   return resumeRecord(current);
  }
- if(key==='challenge')return begin(v);
+ if(key==='challenge'&&v==='bell')return location.assign(hubUrl('intro',v,'chapters'));
  if(key==='begin'){back=page;selected=v;return go('intro')}
  if(key==='battle')return begin(v);
  if(key==='next'){if(line>=chapter(selected)[page==='closing'?'closing':'opening'].length-1)return finish();line++;return render()}
@@ -761,7 +766,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 region();
 if(page==='contracts'&&!north)page='tavern';
 if(page==='closing'&&!seen(selected))page='map';
-if(page==='intro'&&!opened(selected)&&!chapterOpening())page='map';
+if(page==='intro'&&!reachable(selected)&&!chapterOpening())page='map';
 if(['market','tavern','town','map','contracts'].includes(page)&&!current)
  store(page==='map'?'map':'town',{...book,map:selected});
 if(q.has('capture'))window.ledger={get book(){return book},get world(){return world},go,render,command};

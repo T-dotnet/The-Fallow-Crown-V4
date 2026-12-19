@@ -2,12 +2,11 @@
 // ../varda/atlas.css and ./atlas.css. Pass <main id="folio"> as root.
 // This page shares the original map's camera, glints, cloud bank and controls.
 import {paintedAtlas} from '../shrine/painted-atlas.mjs';
-import {illuminations} from '../shrine/cartography.mjs';
 import {icon} from '../shrine/icons.mjs';
 import {viewSettings} from '../v2/preferences.mjs';
 import {acts,chapters} from './story.mjs';
 import {inventory} from './gems-core.mjs';
-import {paintingFor} from './atlas-paint.mjs';
+import {paintingFor,illuminate} from './atlas-paint.mjs';
 
 const roman=['I','II','III','IV'];
 const town='The Jeweller';
@@ -121,7 +120,7 @@ export async function mountAtlas(root,ctx){
  const space=id=>id==='town'?fit:list.find(entry=>entry.id===id)?.title;
  const painting=paintedAtlas(root,()=>({
   selected:c.id,chapters:list,cleared:wins,reveal,departed,space,roman,prefs,capture
- }),{src:plate.src,first:list[0].id,create:world=>({...illuminations(world,plate),coords:plate.coords})});
+ }),{src:plate.src,first:list[0].id,create:world=>illuminate(world,plate)});
  const $=q=>root.querySelector(q);
  function render(){
   root.innerHTML=markup(road,c,!capture&&!prefs.reduce?reveal:'');
