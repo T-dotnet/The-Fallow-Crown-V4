@@ -17,6 +17,9 @@ const name=(s,id)=>s.units.find(a=>a.id===id);
 const menuLink='<a class="atlas-link" href="/v2/menu/">'+icon('quill')+'Main menu'+icon('right')+'</a>';
 const atlas=()=>'<a class="atlas-link" href="/v2/acts/'+(journey?'#'+mapId:'')+'">'+icon('quill')+'Chapter select'+icon('right')+'</a>';
 const mapLink=()=>journey?'<a class="atlas-link" href="'+field.mapURL(mapId)+'">'+icon('targets')+'Campaign map'+icon('right')+'</a>':'';
+const standard=journey?
+ '<a class="seal" href="'+field.mapURL(mapId)+'" title="Open campaign map" aria-label="Campaign map">'+pennant+'</a>':
+ '<button class="seal" data-do="guide" aria-label="How to play">'+pennant+'</button>';
 function heading(vm){
  const text='<h1>'+titleOfBattle+(journey?' <small>Map ›</small>':'')+'</h1><p>◇ '+objective(vm.state)+'</p>';
  return journey?'<a class="field-map" href="'+field.mapURL(mapId)+'" title="Open campaign map">'+text+'</a>'+field.fieldLinks(vm,route):text;
@@ -310,7 +313,7 @@ export function createHud(send){
     portrait+arch+'<b '+hp(u)+'></b></button>';
   }).join(''):'';
   const rail=watch?'<div class="watch">'+divider+watch+'</div>':'';
-  top.innerHTML='<div class="heading"><button class="seal" data-do="guide" aria-label="How to play">'+pennant+'</button><div class="oath">'+
+  top.innerHTML='<div class="heading">'+standard+'<div class="oath">'+
    heading(vm)+'</div></div>'+(turns?field.timeline(s,picture):'')+
    '<div class="order">'+party+rail+'<button class="round" data-do="forecast" title="Enemy plans and tide forecast (T)"><strong>Round '+s.round+'</strong><span>'+tide[s.tide]+'</span><i class="wave-meter" aria-hidden="true">'+[0,1,2].map(n=>'<i class="'+(n<=s.tide?'full':'')+'"></i>').join('')+'</i></button>'+btn('menu','Options')+'</div>';
   tools.innerHTML=btn('in','Zoom in (+)')+btn('out','Zoom out (−)')+btn('rotate-left','Rotate left (Q)')+btn('rotate-right','Rotate right (E)')+

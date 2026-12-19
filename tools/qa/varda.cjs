@@ -40,7 +40,7 @@ const field=`
    }else{
     assert.equal(await p.locator('nav a[href^="/v2/town/"],nav a[href^="/v2/jobs/"]').count(),0);
     await tap('#map');await p.waitForURL('**/v2/map/');
-    await p.waitForSelector('.atlas');
+    await p.waitForSelector('body[data-ready=true] .site.quay');
     await p.goto(base+title);await tap('#chapters');await tap('a.varda');
    }
    await view('atlas');

@@ -5,6 +5,8 @@
  position:relative;border:none;background:none;box-shadow:none;outline:none;
  border-radius:0;filter:drop-shadow(0 3px 4px #080c17b8)
 }
+#top a.seal{pointer-events:auto;cursor:pointer;touch-action:manipulation}
+#top a.seal:is(:focus-visible,:hover){filter:brightness(1.15) drop-shadow(0 3px 5px #100e15)}
 #top .seal:focus-visible{outline:2px solid var(--cream)}
 #top .seal .bh-pennant{position:absolute;top:calc(-1 * var(--T));width:100%;height:145%;left:0;filter:none}
 #top .oath{background:linear-gradient(95deg,#081420f2,#071420bf 70%,transparent);border-color:transparent;text-shadow:0 2px 4px #000}
