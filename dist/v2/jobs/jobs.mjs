@@ -284,6 +284,9 @@ for(const n of document.querySelectorAll('[data-icon]'))n.outerHTML=icon(n.datas
 render({reveal:tab==='gear'});
 $('main').inert=false;
 $('main').removeAttribute('aria-busy');
+if(tab==='jobs'&&!location.hash&&new URLSearchParams(location.search).get('tab')==='paths'){
+ $('[data-arm-paths]')?.click();
+}
 
 // A slow or unsupported WebGL context must never block the inventory.
 try{

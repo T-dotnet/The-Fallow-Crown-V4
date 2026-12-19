@@ -2,6 +2,7 @@
 // screen may try on a piece, equip an item or spend JP. The directory finds
 // existing controls and returns focus to those controls on selection.
 import {icon} from './icons.mjs';
+import {pathData,showPaths,pathIcon} from './job-paths.mjs';
 import {emblem} from './treasure.mjs';
 import {isWinter,winterNames} from './winter-index.mjs';
 
@@ -20,8 +21,9 @@ const hosts={
  city:{job:'candidate',group:'gallery professions',piece:'gear-option',data:(k,id)=>'data-do="'+(k==='item'?'piece':k)+'" data-id="'+id+'"'}
 };
 const lookup=(h,key,text)=>'<button type="button" class="arm-find" data-arm-open="'+key+'" aria-haspopup="dialog">'+find+text+'</button>';
-const ribbon=(h,key,title,n,cta)=>'<div class="arm-bar"><span>'+filigree+'<strong>'+title+'</strong><small>'+n+'</small></span>'+lookup(h,key,cta)+'</div>';
-const template=(t,body)=>'<template data-index="'+t+'">'+body+'</template>';
+const paths='<button type="button" class="arm-find arm-route" data-arm-paths aria-haspopup="dialog" aria-label="Job paths" title="Job paths">'+pathIcon+'Paths</button>';
+const ribbon=(h,key,title,n,cta)=>'<div class="arm-bar"><span>'+filigree+'<strong>'+title+'</strong><small>'+n+'</small></span>'+(key==='job'?paths:'')+lookup(h,key,cta)+'</div>';
+const template=(t,body,chart)=>'<template data-index="'+t+'"'+(chart?' data-paths="'+esc(JSON.stringify(chart))+'"':'')+'>'+body+'</template>';
 const entry=(key,name,art,status,tag,words,summary,extra='')=>
  '<button type="button" data-entry="'+key+'" data-filter="'+tag+'" data-words="'+esc(words)+'" '+extra+'>'+
  '<i>'+art+'</i><span><b>'+esc(name)+'</b><small>'+esc(summary)+'</small><em>'+esc(status)+'</em></span></button>';
@@ -65,7 +67,7 @@ export function jobShelf(host,p,list,id,skills,api){
  return '<fc-armoury class="arm-rack arm-'+host+'" data-reading="'+(skills?'skills':'jobs')+'">'+
   ribbon(h,'job',n+' of '+all.length+' unlocked',secrets+' secret','Find job')+
   '<div class="arm-jobs '+h.group+'" role="group" aria-label="Preview a job">'+tiles+'</div>'+
-  template('job',menu)+'</fc-armoury>';
+  template('job',menu,pathData(all,p,id,api))+'</fc-armoury>';
 }
 
 export function gearTabs(host,p,slot,item){
@@ -220,10 +222,10 @@ if(globalThis.customElements&&!customElements.get('fc-armoury')){
   constructor(){
    super();
    this.addEventListener('click',e=>{
-    const b=e.target.closest('[data-arm-open],[data-arm-clue]');
+    const b=e.target.closest('[data-arm-open],[data-arm-clue],[data-arm-paths]');
     if(!b||this.box?.open)return;
     e.preventDefault();e.stopPropagation();
-    this.box=library(this,b);
+    this.box=b.hasAttribute('data-arm-paths')?showPaths(this,b):library(this,b);
    });
    this.addEventListener('keydown',e=>{
     const button=e.target.closest('.arm-job,.arm-piece');
