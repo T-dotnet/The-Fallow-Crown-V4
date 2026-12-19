@@ -1,10 +1,55 @@
 import {field,point,cell,aim,bell,road} from './board.mjs';
 import {PI,sin,cos,clamp,smooth,mix,lerp,shift,add,mul,sub,dot} from './forge.mjs';
 import {sky} from './weather.mjs';
+import {treads} from './footwork.mjs';
 
 export const walk=k=>['move','jump','enemy-move'].includes(k);
 export const casting=k=>['lightning','ember','frost','lantern','beacon','rally','sunburst','tempest','sanctuary','vesna'].includes(k);
-export const timeFor=e=>e.kind==='vesna'?5.8:e.kind==='sanctuary'&&e.actor==='guard'?5.1:walk(e.kind)&&e.kind!=='jump'?.39*(e.path.length-1)+.07:({
+// Reserve time for the extra tread on a tall riser. Build and shed
+// forward speed at the ends, with the same timing on a reverse path.
+function walkClock(e,t=0){
+ const foe=e.kind==='enemy-move',n=e.path.length-1;
+ const ramp=foe?.08:.12;
+ const times=[0];
+ for(let i=0;i<n;i++){
+  const rise=Math.abs(cell(e.path[i+1])?.y-cell(e.path[i])?.y);
+  const step=(foe?.42:.49)+(rise>.29?foe?.1:.13:0);
+  times.push(times[i]+step);
+ }
+ const seconds=times[n]+ramp;
+ if(t<=0||t>=1)return {seconds,times,ramp,travel:t<=0?0:n};
+ const now=t*seconds;
+ const elapsed=now<ramp?.5*now*now/ramp:
+  now>seconds-ramp?times[n]-.5*(seconds-now)**2/ramp:now-.5*ramp;
+ let i=0;
+ while(i+1<n&&elapsed>=times[i+1])i++;
+ return {seconds,travel:i+(elapsed-times[i])/(times[i+1]-times[i])};
+}
+
+// Invert the travel clock at the actual supporting heel or diagonal
+// hoof pair. 'index' addresses path.slice(1), the destination surfaces.
+export function footfalls(event,duration){
+ const kind=event?.kind||event?.key,path=event?.path;
+ if(!['move','enemy-move'].includes(kind)||!Array.isArray(path)||path.length<2||path.some(id=>!cell(id)))return [];
+ const {seconds,times,ramp}=walkClock({kind,path});
+ const state=event.frame||event;
+ const points=path.map(id=>state.ice?place(state,id):point(id));
+ const n=path.length-1,hits=[];
+ const rate=duration>0?duration/seconds:1;
+ function strike(index,on,stair){
+  const u=mix(times[index],times[index+1],on-index);
+  const time=u<ramp*.5?Math.sqrt(2*ramp*u):
+   times[n]-u<ramp*.5?seconds-Math.sqrt(2*ramp*(times[n]-u)):u+.5*ramp;
+  hits.push({time:time*rate,index,stair,landing:false});
+ }
+ if(event.actor==='thorn'){
+  // poseThorn offsets the diagonal pairs by .16 and .66 cycles.
+  for(let i=0;i<3*n;i++)strike(Math.floor(i/3),(.34+i*.5)/1.5,false);
+ }else treads(points,(index,at,on,off,pitch)=>strike(index,on,!!pitch));
+ hits.at(-1).landing=true;
+ return hits;
+}
+export const timeFor=e=>e.kind==='vesna'?5.8:e.kind==='sanctuary'&&e.actor==='guard'?5.1:walk(e.kind)&&e.kind!=='jump'?walkClock(e).seconds:({
  slam:1.86,incense:2.12,toll:2.24,judgment:2.36,ruin:3.4,
  strike:1.45,bash:1.51,lightning:2.08,frost:1.86,ember:1.73,charge:1.52,spear:1.59,arrow:1.58,
  parry:1.62,counter:1.88,dodge:1.35,defeat:1.85,beacon:2.28,jump:1.26,
@@ -76,7 +121,7 @@ export function samplePose(s,e,t,heads=headings()){
   }else if(active&&e.path?.length>1){
    const p=e.path,n=p.length-1,leap=e.kind==='jump',evade=e.kind==='dodge';
    const k=leap?clamp((t-.119)/.64):evade?smooth(.191,.633,t):t;
-   const distance=k*n,i=Math.min(n-1,Math.floor(distance)),u=distance-i;
+   const distance=leap||evade?k*n:walkClock(e,t).travel,i=Math.min(n-1,Math.floor(distance)),u=distance-i;
    const here=place(s,p[i]),there=place(s,p[i+1]);
    a.pos=lerp(here,there,u);a.travel=distance;a.moving=!evade;
    if(leap||evade)a.pos[1]+=4*k*(1-k)*(evade?.14:.74+Math.abs(a.height)*.26);
@@ -93,6 +138,12 @@ export function samplePose(s,e,t,heads=headings()){
     a.yaw=angle(from,to,smooth(0,pivot,u));
     if(i+1<n)a.yaw=angle(a.yaw,aim(p[i+1],p[i+2]),.47*smooth(.79,1,u));
     if(i&&u<.18)a.yaw=angle(from,to,.47+.53*smooth(0,.18,u));
+    if(a.footing){
+     // Eyes and shoulders pick up a turn one pace before the hips.
+     const next=i+1<n?aim(p[i+1],p[i+2]):to;
+     const look=angle(to,next,smooth(.507,.969,u));
+     a.footing.bank=clamp(angle(a.yaw,look,1)-a.yaw,-1,1)*smooth(0,.162,distance);
+    }
    }else a.yaw=angle(aim(e.from,e.origin),dest[e.actor],k);
   }
   if(e.push?.id===u.id){

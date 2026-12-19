@@ -1,4 +1,7 @@
 import {Forge,PI,TAU,sin,cos,rng,add,sub,mul,lerp,arc,shift,spin,tint,blend,group,STONE,METAL,GLOW,WOOD,MOSAIC,LEAF,CLOTH,FOAM,gold,gilt,brass,ink,ivory,red} from './forge.mjs';
+import {pier,ear,palmette,diadem,verge,sluice} from './lapidary.mjs';
+import {corbels,bronzeBell,tileRoof} from './belfry.mjs';
+import {plank,pierPost,stringer} from './causeway.mjs';
 import {willow,hanging,reeds,pennant,leaf} from './garden.mjs';
 import {cell,field,point,near,stairs,stair} from './glassfen-board.mjs';
 const slate=['495463','535965','636269','4b5864','605f64','585967','4a5261'];
@@ -14,16 +17,10 @@ const stone=(m,p,w,d,h,c,yaw=0,ch=.065)=>{
  const top=ring(0,.962),bevel=ring(-Math.min(ch*.48,h*.27),1);
  m.fan(top,c);m.join(top,bevel,tint(c,1.26));m.join(bevel,ring(-h,.98),tint(c,.75));
 };
-function vine(m,p,w,h,ang,col=gold){
- const P=(x,y)=>add(p,spin([x*w,y*h,0],ang));
- m.quad(P(-.02,0),P(.02,0),P(.012,.98),P(-.012,.98),col,METAL);
- m.quad(P(.0,.76),P(.083,.91),P(0,1.04),P(-.083,.91),gilt,METAL);
- for(const sign of [-1,1])for(let i=0;i<3;i++){
-  const y=.07+i*.21;
-  m.quad(P(0,y),P(sign*.15,y+.136),P(sign*.32,y+.18),P(sign*.24,y+.093),col,METAL);
- }
+function vine(m,p,w,h,ang){
+ ear(m,(x,y,z=0)=>add(p,spin([x*w,y*h,z*w],ang)));
 }
-function arcWall(m,p,R,outer,h,a0,a1,thick,c,rot=0,n=16,material=STONE){
+function arcWall(m,p,R,outer,h,a0,a1,thick,c,rot=0,n=16,material=STONE,carve=null){
  for(let j=0;j<n;j++){
   const at=(a,k,z)=>add(p,spin([k*cos(a),h+k*sin(a),z],rot));
   const A=a0+(a1-a0)*(j+.012)/n,B=a0+(a1-a0)*(j+.988)/n;
@@ -31,43 +28,35 @@ function arcWall(m,p,R,outer,h,a0,a1,thick,c,rot=0,n=16,material=STONE){
   const color=Array.isArray(c)?r.pick(c):c;
   m.quad(...edge(0),color,material);m.quad(...edge(-thick).reverse(),color,material);
   m.join(edge(0),edge(-thick),tint(color,.8),material);
+  carve?.(m,at,A,B,R);
  }
 }
-function column(m,p,h,w,broken=false){
- const v=(y)=>shift(p,0,y);
- for(const [a,b,k,c] of [[.055,.11,2.9,'998571'],[.13,.061,2.55,ivory],[h-.07,.14,2.63,'caac80']])m.box(v(a),[k*w,b,k*w],c);
- m.lathe(p,[[.15,w*1.3],[.22,w],[h*.76,w*.84],[h-.18,w*1.24],[h-.10,w*1.27]],r.pick(marble),0,12,0,.26,(q,a,i,j)=>broken&&j>1?shift(q,0,w*(cos(a)*.58+r(-.1,.1))):q);
- for(let i=0;i<10;i++){
-  const t=TAU*i/10;
-  m.rod(arc(p,t,w*.95,.22),arc(p,t,w*.8,h-.21),w*.134,w*.12,i%3===0?'836d5d':'c6ab87',STONE,5,false);
- }
- for(const y of [.205,h-.24,h-.125])
-  m.lathe(v(y),[[0,w*1.19],[.035,w*1.29],[.058,w*1.18]],gold,METAL,12);
+function column(m,p,h,w,yaw=0){
+ pier(m,p,h,w,r.pick(marble),yaw);
 }
 function bridge(m,p,k){
  for(let i=0;i<7;i++){
   const q=shift(p,(i-3)/7,r(-.013,.014),r(-.047,.047));
-  m.box(q,[r(.123,.14),.089,r(.9,1.07)],r.pick(['855835','634839','784827','91643f']),WOOD,r(-.021,.021));
-  for(const z of [-.36,.36])m.box(shift(q,0,.046,z),[.03,.009,.03],brass,METAL);
+  plank(m,q,r(.123,.14),r(.9,1.07),r.pick(['855835','634839','784827','91643f']),r(-.021,.021),k*7+i);
  }
  for(const sign of [-1,1]){
   const a=shift(p,-.5,-.21,.51*sign);
-  m.box(shift(a,.5,.136),[1.04,.118,.074],'543420',WOOD);
-  for(const i of k===4?[0,1]:[0]){
-   const b=shift(a,i);m.rod(shift(b,0,-.16),shift(b,0,.54),.072,.061,'643c23',WOOD,7);
-   for(let j=0;j<3;j++)m.rod(shift(b,0,.38+j*.028),shift(b,0,.405+j*.028),.079,.077,'c19a5e',0,8);
-  }
-  m.tube(Array.from({length:8},(_,j)=>shift(a,j/7,.4-sin(PI*j/7)*.105)),.014,'bd925b',0,4);
+  stringer(m,a,sign);
+  for(const i of k===4?[0,1]:[0])pierPost(m,shift(a,i),sign);
  }
 }
 function fallWall(m,p,ang,h){
  const F=(x,y,z)=>add(p,spin([x,y,z],ang));
- m.box(F(0,-h/2,0),[1.01,h+.26,.12],'313847',0,ang);
+ // Keep the coping below the playing surface, even on a level camera.
+ m.box(F(0,-h/2-.121,0),[1.01,h+.018,.12],'313847',STONE,ang);
+ const edge=(y,z)=>[F(-.5,y,z),F(.5,y,z)];
+ m.join(edge(-.029,-.006),edge(-.059,.067),'65606a',STONE,false);
+ m.join(edge(-.059,.067),edge(-.117,.067),'524d58',STONE,false);
+ m.join(edge(-.117,.067),edge(-.146,.035),'373844',STONE,false);
  if(h>1.3){
-  m.box(F(0,-.61,.083),[.64,1.19,.028],'183441',0,ang);
+  sluice(m,F,h);
   vine(m,F(0,-1.14,.11),.73,.79,ang);
   arcWall(m,F(0,-.55,.14),.31,.41,0,0,PI,.16,gold,ang,11,METAL);
-  for(const x of [-.364,.364])m.box(F(x,-h*.5-.27,.093),[.084,h-.48,.08],gold,METAL,ang);
  }
 }
 function base(m){
@@ -84,8 +73,10 @@ function base(m){
     m.tri(a,shift(a,.01,0,-.007),flat(p,x,z,.002),k===2?gold:'363947',k===2?1:0);
    }
   }
+  const neighbour=(x,z)=>cell(near(t.id,x,z));
+  const open=b=>!b||b.kind==='~'||(b.y<t.y-.33&&!stair(b.id,t.id));
   for(const [dx,dz] of [[1,0],[0,1],[-1,0],[0,-1]]){
-   const b=cell(near(t.id,dx,dz)),ang=Math.atan2(dx,dz),P=(x,y,z)=>add(p,spin([x,y,z],ang));
+   const b=neighbour(dx,dz),ang=Math.atan2(dx,dz),P=(x,y,z)=>add(p,spin([x,y,z],ang));
    if(b&&b.y<t.y&&stair(b.id,t.id)){
     const n=b.level===t.level-1?4:6;
     for(let i=1;i<n;i++){
@@ -95,7 +86,7 @@ function base(m){
      for(const sign of [-1,1])stone(m,P(sign*.429,y+.05,z),.102,.67/n,.32,r.pick(marble),ang,.016);
     }
    }
-   if(!b||b.kind==='~'||(b.y<t.y-.33&&!stair(b.id,t.id))){
+   if(open(b)){
     if(t.y>1&&(dz===1||dx===1)&&(t.col+t.row)%2===0)fallWall(m,P(0,0,.49),ang,t.y);
     else for(let j=0;j<3;j++){
      const x=(j-1)*.32;
@@ -105,9 +96,7 @@ function base(m){
      }
     }
     if(r()<.37&&t.y>1)hanging(m,P(0,.04,.68),ang,.82);
-    m.box(P(0,.009,.435),[1,.021,.105],brass,METAL,ang);
-    for(const z of [.365,.49])m.box(P(0,.012,z),[1,.012,.014],gold,METAL,ang);
-    for(let i=0;i<6;i++)m.box(P((i-2.5)/6,.022,.435),[.057,.008,.057],gilt,METAL,ang+PI/4);
+    verge(m,P,open(neighbour(-dz,dx)),open(neighbour(dz,-dx)));
    }
   }
  }
@@ -132,16 +121,16 @@ function sanctuary(m){
  m.quad(P(-R,-.7),P(R,-.7),P(R,.52),P(-R,.52),ivory,MOSAIC,null,[[0,.054],[1,.054],[1,.437],[0,.437]]);
  for(const [a,b] of [[.009,.8],[.84,2.75],[2.76,3.14]]){
   arcWall(m,P(0,0,.073),R-.03,R+.081,.52,a,b,.51,gold,yaw,Math.ceil(10*(b-a)),METAL);
-  arcWall(m,P(0,0,.095),R+.08,R+.28,.52,a,b,.57,marble,yaw,Math.ceil(7*(b-a)));
+  arcWall(m,P(0,0,.095),R+.08,R+.28,.52,a,b,.57,marble,yaw,Math.ceil(7*(b-a)),STONE,palmette);
   arcWall(m,P(0,0,.13),R+.28,R+.32,.52,a,b,.6,ivory,yaw,Math.ceil(10*(b-a)));
  }
- for(let i=0;i<65;i++)m.rod(at(PI*i/64,R+.01,.072),at(PI*i/64,R+.01,.098),.024,.018,gilt,METAL,5);
+ diadem(m,at,R);
  for(const s of [-1,1]){
-  column(m,P(s*2.091,-.45,.12),1.24,.166);
-  column(m,P(s*2.26,-.47),1.85,.115);
+  column(m,P(s*2.091,-.45,.12),1.24,.166,yaw);
+  column(m,P(s*2.26,-.47),1.85,.115,yaw);
   for(let i=0;i<2;i++){
    const off=s*(2.68+i*.93);
-   column(m,P(off+s*.461,-.47),1.85,.115);
+   column(m,P(off+s*.461,-.47),1.85,.115,yaw);
    arcWall(m,P(off,0,.028),.355,.5,1.33,0,PI,.28,marble,yaw,9);
    arcWall(m,P(off,0,.05),.331,.355,1.33,0,PI,.28,gold,yaw,9,METAL);
   }
@@ -192,8 +181,9 @@ function details(m){
   const p=point(t.id),a=r(0,TAU),dist=r(.28,.61);
   const c=arc(p,a,dist,.03);
   if(Math.abs(c[0]-p[0])>.5||Math.abs(c[2]-p[2])>.5)continue;
-  const n=arc(c,a,.07);
-  m.tri(n,arc(c,a-1.6,.026),arc(c,a+1.6,.028),r.pick(autumn),LEAF);
+  // Fold a center vein into the scattered leaves. They still use the
+  // same per-vertex wind and the same random positions as the canopy.
+  leaf(m,c,arc(c,a,.076),.024,.34*sin(i),r.pick(autumn));
  }
 }
 export function buildIsland(art){
@@ -213,21 +203,20 @@ function tower(m){
  const p=[-1.85,1.27,-2.62],P=(x,y,z)=>shift(p,x,y,z);
  stone(m,p,1.38,1.38,1.55,r.pick(rock));
  for(let k=0;k<2;k++){
-  const a=k===0?0:1.04,h=k===0?1.09:.94;
+  const a=k===0?0:1.21,h=k===0?1.09:.77;
   for(const s of [-1,1])for(const t of [-1,1])column(m,P(s*.461,a,t*.46),h,.085);
   if(!k)m.box(P(0,.48,0),[.83,1,.85],'7b6c60');
   for(let i=0;i<4;i++){
-   const yaw=i*PI/2;
-   arcWall(m,arc(p,yaw,.51,a+h-.17),.296,.425,0,0,PI,.156,marble,yaw,9);
+   const yaw=i*PI/2,spring=arc(p,yaw,.51,a+h-.455);
+   arcWall(m,spring,.296,.425,0,0,PI,.156,marble,yaw,9);
+   corbels(m,spring,yaw);
   }
-  for(const [y,w,c] of [[-.047,1.23,brass],[.017,1.24,ivory],[.089,1.12,'8a5431']])m.box(P(0,a+h+y,0),[w,.062,w],c);
+  for(const [y,w,c,mat] of [[-.045,1.23,brass,METAL],[.021,1.24,ivory,STONE],[.087,1.12,'8a5431',WOOD]])
+   m.box(P(0,a+h+y,0),[w,.066,w],c,mat);
  }
- m.lathe(p,[[1.25,.269],[1.29,.29],[1.33,.24],[1.46,.16],[1.64,.145],[1.7,.067],[1.85,.046]],gold,METAL,12);
- m.oval(P(0,1.215,0),[.065,.075,.065],gold,METAL);
- m.lathe(p,[[2.14,.86],[2.25,.74],[2.45,.44],[2.73,.093]],i=>['733124','a64219','9d3314'][i],0,4,PI/4);
- for(let i=0;i<4;i++)m.rod(arc(p,i*PI/2+PI/4,.86,2.147),P(0,2.736,0),.026,.018,gold,METAL,6);
- m.rod(P(0,2.69,0),P(0,3.06,0),.052,.008,gold,METAL);
- pennant(m,P(0,0,.61),1.14,-.27,true);
+ bronzeBell(m,P(0,.066,0));
+ tileRoof(m,p);
+ pennant(m,P(0,0,.669),1.111,-.13,true);
 }
 
 // Other encounters only need the painted apse when visiting the fitting room.

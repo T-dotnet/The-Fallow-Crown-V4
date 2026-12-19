@@ -179,7 +179,29 @@ const lance=s('M3 29 22 10',2.6)+f('M30.8 1.2 25.8 13.1 17.9 14.1 19.1 6.2Z')+
  f('M27 5 23 10 19 11Z',ink)+f('M16 14Q23 19 29 17L25 21 29 24Q22 25 14 17Z',ruby)+gem(15.7,15.6,2.3,3.3,light);
 const nightstar=s('M16 16V29',2.6)+ring(16,11,7.4,1.6)+star(16,11,7.9,10.9,light)+gem(16,11,2.2,3.5,jade)+
  pair(f('M1.3 9Q7 17 15 17V23Q3 21 1.3 9Z'))+gem(16,28,3,3.6,ruby);
-const icons={vesper,reliquary,vesna,aftertone,watchlight,founder:foundryBell,'job-founder':foundryBell,
+// The signs on the quays and the three supply seals also identify their
+// matching actions inside the tavern, exchange and battle satchel.
+const boot=f('M5 4H20L18 16 24 20 29 21 30 25 6 25 8 15Z')+
+ f('M4 3H21L20 8H5ZM5 26H30V28H16L12 27V29H5Z',light)+
+ s('M8 9H18M9 17 17 16M14 23 19 18M21 19 17 23',1.55,ink)+gem(13,13,3,3.8,ink)+gem(13,13,1.3,1.8,ruby);
+const loaf=f('M2 20C2 4 28 3 30 19L29 24Q16 30 3 24Z')+
+ s('M3 22Q16 28 29 22M8 15 11 19M13 11 17 17M19 11 23 16',2,ink)+
+ s('M5 15Q6 10 14 9',1.6,light)+gem(25,20,1.3,1.8,ruby);
+const trade=s('M16 5V27M5 10 16 7 27 10M10 28H22',2.2)+gem(16,6,3,4,light)+gem(16,6,1.6,2.1,ruby)+
+ pair(s('M2 18 6 10 11 18',1.4)+f('M.8 18H12Q7 29 .8 18Z',light))+gem(16,26,3.7,3.5);
+const tonic=f('M11 3H21V6H11ZM12 7H20V11C32 18 27 29 21 30H11C5 29 0 18 12 11Z')+
+ f('M14 8H18V12C28 17 27 26 20 28H12C5 25 6 17 14 12Z',ink)+
+ f('M8 19Q12 17 16 19T24 19Q24 28 16 28T8 19',ruby)+star(16,20,5,6,light)+
+ s('M10 16Q12 14 14 14M12 5H20',1.4,light);
+const salt=f('M2 11 10 5 17 12 23 3 30 12 27 25 17 30 6 27Z')+
+ f('M4 12 10 8 15 14 10 24ZM18 14 23 6 28 13 25 23 17 27Z',ink)+
+ f('M11 9 10 23 5 13ZM24 8 27 13 23 22 17 26Z',jade)+
+ f('M13 2H21L16 11H21L10 26 13 15H9Z',light)+gem(26,3,2,2.8);
+const balm=f('M5 17H27L25 28Q16 32 7 28ZM3 14H29V18H3Z')+
+ f('M8 19H24L23 26Q16 29 9 26Z',ink)+
+ f('M15 14Q5 13 4 4 13 3 15 14ZM16 12Q18 2 28 2 26 12 16 12Z',jade)+
+ s('M10 9 16 15 22 8M9 16H23',1.35,light)+gem(16,23,4,3.7)+gem(16,23,1.7,1.8,jade);
+const icons={boot,loaf,trade,tonic,salt,balm,vesper,reliquary,vesna,aftertone,watchlight,founder:foundryBell,'job-founder':foundryBell,
  pavise,hook,briar,rime,mallet,quill,chime,sickle,sheaf,comb,lance,nightstar,
  rally,sunburst,lunge,tempest,sanctuary,jobs,jp,trait,equip,lock,skill,
  'job-warden':warden,'job-cantor':cantor,'job-duelist':duelist,'job-storm':oracle,'job-saint':saint,

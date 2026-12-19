@@ -55,22 +55,35 @@ async function characterControls(p,phone){
   const {x,y,width,height}=await p.locator(selector).boundingBox();
   return [x+width/2,y+height/2];
  };
+ const glance=async(unit,before)=>{
+  const panel=p.locator('#unit-glance');
+  assert.ok(await panel.isVisible(),'Missing readout for '+unit);
+  assert.equal(await panel.getAttribute('data-unit'),unit);
+  assert.ok(await p.locator('#hud').isVisible());
+  assert.ok(!await p.evaluate(()=>window.glassfen.vm.details||window.glassfen.vm.inspect));
+  await same(before,'non-blocking readout for '+unit,true);
+ };
  const initial=await snapshot(true);
  await double(initial,await p.evaluate(()=>window.fighterXY('B6')),'Mara on the board');
+ await glance('mara',initial);
+ await press('[data-glance=details]');
  assert.equal(await p.evaluate(()=>window.glassfen.vm.details),'mara');
  await same(initial,'details card',true);
  await press('[data-inspect="next"]');await same(initial,'next details');
  await press('[data-inspect="return"]');
  for(const unit of ['mara','archer',await p.evaluate(()=>window.glassfen.vm.s.foes[0].id)]){
   await double(initial,await center('#pins .pin[data-unit="'+unit+'"]'),unit+' health badge');
-  assert.equal(await p.evaluate(()=>window.glassfen.vm.details),unit);
-  await press('[data-inspect="return"]');await same(initial,'health badge return');
+  await glance(unit,initial);
+  await press('[data-glance=close]');await same(initial,'health badge return');
+  assert.ok(!await p.locator('#unit-glance').isVisible());
  }
  await p.keyboard.press('ArrowRight');await p.keyboard.press('=');await p.keyboard.press('=');
  const zoomed=await snapshot(true);
  assert.ok(zoomed.cam.zoom>1.5);
  for(const sel of ['.bh-mara','.bh-details']){
   await double(zoomed,await center(sel),sel);
+  await glance('mara',zoomed);
+  await press('[data-glance=details]');
   assert.equal(await p.evaluate(()=>window.glassfen.vm.details),'mara');
   await same(zoomed,'portrait details',true);
   await press('[data-inspect="return"]');await same(zoomed,'return');
@@ -92,7 +105,8 @@ async function characterControls(p,phone){
  const focused=await snapshot(true);
  assert.ok(focused.cam.zoom>=2.4);
  assert.equal(focused.view.tracking.at,await p.evaluate(()=>window.glassfen.vm.s.allies[0].at));
- await press('.bh-details');await same(focused,'ally details',true);
+ await press('.bh-details');await glance('archer',focused);
+ await press('[data-glance=details]');await same(focused,'ally details',true);
  await press('[data-inspect="near"]');
  assert.equal(await p.evaluate(()=>window.glassfen.vm.inspect),'archer');
  const close=await snapshot(true);

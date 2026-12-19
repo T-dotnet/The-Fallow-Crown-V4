@@ -6,7 +6,7 @@ from synth import np,OUT,R,rms
 
 def verify():
     js=(OUT.parent/'audio.mjs').read_text(encoding='utf-8')
-    expected=set(KEYS)|set(BELL)|{'music','ambient'}
+    expected=set(KEYS)|set(BELL)|{'music','ambient','vesna','vesna-fast'}
     actual={p.stem for p in OUT.glob('*.mp3')}
     assert actual==expected,(expected-actual,actual-expected)
     for k in expected:
@@ -30,8 +30,11 @@ def verify():
             assert mono>.64,(k,mono)
             if k=='break':
                 assert rms(a[:R//16])>rms(a),k
-        if k in ('defeat','jump','strike','bash','spear','lightning','ember','frost','arrow','charge','counter','parry','beacon') or (k in BELL and k!='break'):
-            for fraction in ([.785] if k=='defeat' else [.46,.61] if k=='counter' else [.76] if k=='jump' else [.46]):
+        if k in ('move','enemy-move','plank','skate','wade','earth','powder','hoof'):
+            tick=round(R*.117)
+            assert rms(a[tick:tick+R//22])>rms(a[:tick])*1.4,k
+        if k in ('defeat','jump','strike','bash','spear','lightning','ember','frost','arrow','arrow-fast','charge','counter','counter-fast','parry','beacon') or (k in BELL and k!='break'):
+            for fraction in ([.785] if k=='defeat' else [.46,.61] if k.startswith('counter') else [.76] if k=='jump' else [.46]):
                 tick=round(R*NOMINAL[k]*fraction)
                 impact=rms(a[tick:tick+R//14])
                 base=rms(a[:max(1,tick-R//12)])

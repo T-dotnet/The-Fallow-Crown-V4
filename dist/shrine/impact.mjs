@@ -278,7 +278,7 @@ function steps(ink,a,e,t){
  const current=a.root.position,travel=t*count;
  if(a.walk?.event===e){
   for(const foot of a.walk.marks){
-   const q=(travel-foot.on)*2.87;
+   const q=(a.walk.travel-foot.on)*2.87;
    if(!foot.on||q<0||q>1)continue;
    const id=route[Math.round(foot.at)];
    const wet=cell(id)?.kind==='~'&&!e.frame?.ice?.[id];

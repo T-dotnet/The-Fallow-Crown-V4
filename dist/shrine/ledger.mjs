@@ -21,8 +21,9 @@ const accessible=new Set([...south,...northernChapters].map(c=>c.id));
 let north=false,chapters=south,town=reedmarket,filmController,unbindDiary;
 const personAt=id=>isWinter(id)?winterTown:reedmarket;
 const volume=id=>isWinter(id)?'Act II · '+acts[1].title:'Act I · '+acts[0].title;
-const money=n=>'<span class="currency"><i aria-hidden="true">✦</i>'+n+' <small>silver</small></span>';
-const sym={smith:'bash',scout:'lunge',archer:'arrow',guard:'guard',healer:'health',mage:'frost',tonic:'health',salt:'lightning',balm:'leaf'};
+const coin='<i class="piece-of-silver" aria-hidden="true">✦</i>';
+const money=n=>'<span class="currency" title="'+n+' silver" aria-label="'+n+' silver">'+coin+n+' <small>silver</small></span>';
+const sym={smith:'bash',scout:'lunge',archer:'arrow',guard:'guard',healer:'health',mage:'frost'};
 const gem='<i class="lozenge"></i>';
 const button=(k,label,sign='',value='',cls='',disabled=false)=>
  '<button type="button" class="cut '+cls+'" data-act="'+k+'" data-val="'+value+'"'+(disabled?' disabled':'')+'>'+(sign?icon(sign):'')+'<span>'+label+'</span></button>';
@@ -30,7 +31,12 @@ const jump=(id,label,mark='',cls='')=>button('go',label,mark,id,cls);
 const choice=(id,label,mark,active)=>button('set',label,mark,id,active?'chosen':'');
 const iconButton=(id,sign,title)=>'<button type="button" class="seal" data-act="'+id+'" title="'+title+'" aria-label="'+title+'">'+icon(sign)+'</button>';
 const heading=(label,small)=>'<div class="heading"><span class="sup">'+small+'</span><h2>'+label+'</h2></div>';
-const portraits=p=>'<div class="roster">'+[0,1].map(n=>p.party[n]?'<img alt="'+candidates.find(c=>c.id===p.party[n]).name+'" src="'+art('ally-'+p.party[n]+'.jpg')+'">':'<i>+</i>').join('')+'</div>';
+const portraits=p=>'<div class="roster" role="group" aria-label="Deployed companions">'+[0,1].map(n=>{
+ const id=p.party[n],ally=candidates.find(c=>c.id===id);
+ const label=ally?'View '+ally.name:'Choose a companion for slot '+(n+1);
+ return '<button data-act="companion" data-val="'+n+'" title="'+label+'" aria-label="'+label+'">'+
+  (ally?'<img alt="" src="'+art('ally-'+id+'.jpg')+'">':'<i aria-hidden="true">+</i>')+'</button>';
+}).join('')+'</div>';
 const painting=paintedAtlas();
 let followRoad=false,departed='',reveal='';
 let current=vault.get(),book=current||freshBook();
@@ -161,31 +167,41 @@ function atlas(){
  '<div class="actions">'+way+jump('town',town.name,'home','town')+primary+'</div></footer>';
 }
 function port(){
+ const sign=north?'loaf':'boot';
  return navHead(town.name,north?'The winter mills':'The river district')+
  '<section class="ports" aria-label="'+town.name+' shops">'+
- mapButton('tavern','quay',town.tavern+'<small>Recruit allies</small>',icon('jobs'))+
- mapButton('market','quay',town.market+'<small>Buy &amp; sell</small>',icon('equip'))+'</section>'+
+ mapButton('tavern','quay',town.tavern+'<small>Recruit allies</small>',icon(sign))+
+ mapButton('market','quay',town.market+'<small>Buy &amp; sell</small>',icon('trade'))+'</section>'+
  '<footer class="world-foot"><div class="side">'+portraits(book.profile)+'<div class="quest"><span class="sup">Travelling company</span><h3>'+book.profile.party.length+' of 2 deployed</h3></div></div>'+
- '<div class="actions">'+jump('tavern','Recruit','jobs')+jump('market','Trade','equip')+jump('map','Act map','right','primary')+'</div></footer>';
+ '<div class="actions">'+jump('tavern','Recruit',sign)+jump('market','Trade','trade')+jump('map','Act map','right','primary')+'</div></footer>';
+}
+function prospective(p){
+ const available=candidates.filter(k=>!winterFormation.includes(k.id)||north||p.roster.includes(k.id));
+ if(north)available.sort((a,b)=>Number(winterFormation.includes(b.id))-Number(winterFormation.includes(a.id)));
+ return available;
 }
 function inn(){
- const p=book.profile,present=candidates.filter(k=>!winterFormation.includes(k.id)||north||p.roster.includes(k.id));
- if(north)present.sort((a,b)=>Number(winterFormation.includes(b.id))-Number(winterFormation.includes(a.id)));
+ const p=book.profile,present=prospective(p);
  const c=present.find(o=>o.id===candidate)||present[0],owned=p.roster.includes(c.id),active=p.party.includes(c.id),full=p.party.length>=2;
  const order=active?'bench':owned?'deploy':'hire';
  const label=active?'Move to reserve':owned?full?'Party full':'Deploy':'Hire · '+c.cost+' silver';
  return navHead(town.tavern,town.name+' · companions','town')+
  '<div class="tavern'+(present.length>4?' expanded':'')+'">'+
  (north?'<div class="inn-sign"><span class="sup">Companions</span>'+jump('contracts','Tavern contracts','jp','call')+'</div>':'')+
- '<section class="recruits" aria-label="Recruit companions">'+present.map(k=>
-  '<button class="recruit '+(k.id===c.id?'picked':'')+'" data-act="candidate" data-val="'+k.id+'" aria-pressed="'+(k.id===c.id)+'">'+
-  '<div class="effigy"><img src="'+art('ally-'+k.id+'.jpg')+'" alt="'+k.name+'">'+
-  (p.party.includes(k.id)?'<span class="ribbon">'+icon('confirm')+'Deployed</span>':p.roster.includes(k.id)?'<span class="ribbon gold">Reserve</span>':'')+'</div>'+
-  '<b>'+k.name+'</b><small>'+icon(sym[k.id])+k.title+'</small></button>').join('')+'</section>'+
+ '<section class="recruits" aria-label="Recruit companions">'+present.map(k=>{
+  const fielded=p.party.includes(k.id),hired=p.roster.includes(k.id);
+  const state=fielded?'Deployed':hired?'Reserve':k.cost+' silver';
+  return '<button class="recruit '+(k.id===c.id?'picked':'')+'" data-act="candidate" data-val="'+k.id+'" aria-pressed="'+(k.id===c.id)+
+   '" aria-label="'+k.name+' · '+k.title+' · '+k.hp+' HP · '+state+'">'+
+   '<div class="effigy"><img src="'+art('ally-'+k.id+'.jpg')+'" alt="">'+
+   (hired?'<span class="ribbon'+(fielded?'':' gold')+'">'+(fielded?icon('confirm'):'')+state+'</span>':
+    '<span class="retainer'+(p.silver<k.cost?' short':'')+'">'+coin+k.cost+'</span>')+'</div>'+
+   '<b>'+k.name+'</b><small>'+icon(sym[k.id])+k.title+'</small></button>';
+ }).join('')+'</section>'+
   '<section class="contract" aria-live="polite"><div class="deed"><div class="deed-title"><span class="sup">'+c.title+' · '+c.hp+' HP</span><h2>'+c.name+'</h2></div>'+
   '<p>'+(owned?'“'+c.oath+'”':c.bio)+'</p></div><div class="skill"><strong>'+icon(sym[c.id])+c.ability+'</strong><p>'+c.description+'</p></div>'+
   '<div class="hire"><div>'+portraits(p)+'<span>'+p.party.length+' / 2</span></div>'+button(order,label,active?'undo':'confirm',c.id,'primary',owned&&!active&&full||!owned&&p.silver<c.cost)+
-  '<small>'+(owned&&!active&&full?'Move someone to reserve first.':!owned&&p.silver<c.cost?'Need '+(c.cost-p.silver)+' more silver.':full&&!owned?'New hires wait in reserve.':'Party changes apply at battle start.')+'</small></div></section></div>';
+  '<small>'+(owned&&!active&&full?'Choose a portrait to free a slot.':!owned&&p.silver<c.cost?'Need '+(c.cost-p.silver)+' more silver.':full&&!owned?'New hires wait in reserve.':'Party changes apply at battle start.')+'</small></div></section></div>';
 }
 function notices(){
  const patrons=['Borin · winter colonies','Zora · flour convoy','Tovin · night ferry'];
@@ -206,11 +222,16 @@ function notices(){
 function exchange(){
  const p=book.profile,buy=edit==='buy';
  return navHead(town.market,town.name+' · supplies','town')+
- '<div class="exchange"><div class="store-tabs">'+choice('buy','Buy','equip',buy)+choice('sell','Sell','jp',!buy)+'</div>'+
+ '<div class="exchange"><div class="store-tabs" role="group" aria-label="Trade direction">'+
+ ['buy','sell'].map(k=>choice(k,k==='buy'?'Buy':'Sell',k==='buy'?'trade':'jp',edit===k).replace('<button','<button aria-pressed="'+(edit===k)+'"')).join('')+'</div>'+
  '<section class="wares" aria-label="Trade provisions">'+supplies.map(k=>{
-  const price=buy?k.cost:k.sell;
-  return '<div class="ware">'+icon(sym[k.id])+'<div><span class="sup">'+p.bag[k.id]+' in bag</span><h3>'+k.name+'</h3><p>'+k.description+'</p></div>'+
-  button(edit,(buy?'Buy':'Sell')+' · '+price,'',k.id,'primary',buy?p.silver<price:p.bag[k.id]===0)+'</div>';
+  const price=buy?k.cost:k.sell,order=buy?'Buy':'Sell',count=p.bag[k.id];
+  const reason=buy&&p.silver<price?'Need '+(price-p.silver)+' silver':!buy&&!count?'None to sell':'';
+  const label=order+' '+k.name+' for '+price+' silver'+(reason?' · '+reason:'');
+  return '<div class="ware"><span class="stock-seal">'+icon(k.id)+'</span><div><span class="sup">'+
+   (reason?'<em>'+reason+'</em> · ':'')+count+' in bag</span><h3>'+k.name+'</h3><p>'+k.description+'</p></div>'+
+   '<button class="cut primary" type="button" aria-label="'+label+'" title="'+label+'" data-act="'+edit+'" data-val="'+k.id+'"'+(reason?' disabled':'')+'>'+
+    order+'<span>'+coin+price+'</span></button></div>';
  }).join('')+'</section><div class="store-hint" role="status">Use one supply per turn without spending an action.</div></div>';
 }
 const box=(title,eyebrow,inside)=>'<section class="book-panel"><header>'+iconButton('back','left','Back')+heading(title,eyebrow)+'</header><div class="leaves">'+inside+'</div></section>';
@@ -449,6 +470,14 @@ function command(key,v){
   return command('site',sites[(sites.indexOf(chapter(selected))+step+sites.length)%sites.length].id);
  }
  if(key==='candidate'){candidate=v;return render(true)}
+ if(key==='companion'&&['town','tavern'].includes(page)){
+  const available=prospective(p).filter(k=>!p.party.includes(k.id));
+  candidate=p.party[Number(v)]||available.find(k=>p.roster.includes(k.id))?.id||available[0]?.id||candidate;
+  if(page==='town')return go('tavern');
+  const waiting=render(true);
+  root.querySelector('.recruit.picked')?.scrollIntoView({block:'nearest'});
+  return waiting;
+ }
  if(key==='set'){if(page==='story')subject=Number(v);else edit=v;return render(true)}
  if(['buy','sell','hire','deploy','bench'].includes(key)){
   const next=trade(p,key,v);

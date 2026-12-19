@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import {Vector3} from './dist/shrine/vendor/three.module.min.js';
 import {group} from './dist/shrine/forge.mjs';
 import {soldier} from './dist/shrine/figures.mjs';
+import {recruit} from './dist/shrine/companions.mjs';
 import {dressWarden} from './dist/shrine/warden.mjs';
 import {wardrobe} from './dist/shrine/wardrobe.mjs';
 import {jobs,createProfile} from './dist/shrine/jobs.mjs';
 import {start,issue} from './dist/shrine/rules.mjs';
-import {headings,samplePose,axes,place} from './dist/shrine/director.mjs';
+import {headings,samplePose,axes,place,footfalls,timeFor} from './dist/shrine/director.mjs';
 import {animate} from './dist/shrine/motion.mjs';
 import {footprints,sampleBoot} from './dist/shrine/footwork.mjs';
 
@@ -129,6 +130,84 @@ test('Footfalls use the active ice sheet and disappear when the order ends',()=>
  assert.equal(a.walk,null);
  sample(a,null,1,{});
  assert.equal(a.walk,null);
+});
+
+test('The hips rise over the planted boot while the other toe swings past',()=>{
+ const a=soldier('mara',{}),s=start();
+ const path=['B6','B5','B4','C4'];
+ const e={kind:'move',actor:'mara',path,from:path[0],to:path[3],hits:[],defeated:[]};
+ const seconds=timeFor(e);
+ const read=time=>{
+  const t=time/seconds;
+  const pose=samplePose(s,e,t,{mara:Math.PI}).mara;
+  sample(a,e,t,pose,time);
+  const local=node=>a.root.worldToLocal(pos(node));
+  const toe=a.legs[0].foot;
+  const slope=toe.localToWorld(new Vector3(0,0,1)).y-pos(toe).y;
+  return {x:a.rig.position.x,y:a.rig.position.y,clearance:bootHeight(toe)-pose.pos[1],slope,
+   shield:local(a.guard).z,sword:local(a.arms[1].hand).z};
+ };
+ const hits=footfalls(e);
+ const land=read(hits[0].time),other=read(hits[1].time);
+ const passing=read((hits[0].time+hits[1].time)/2);
+ assert.ok(passing.x>.016&&passing.y>land.y+.032&&passing.y>other.y+.032);
+ assert.ok(passing.clearance>.075&&passing.clearance<.16);
+ assert.ok(land.shield>other.shield+.14&&land.sword<other.sword-.14);
+ assert.ok(read(hits[0].time+.055).slope<-.1,'Heel peels up after push-off');
+ assert.ok(read(hits[1].time-.055).slope>.1,'Toe lifts before contact');
+});
+
+test('The walking clock matches every heel on Mara, six companions and both human opponents',()=>{
+ const path=['B6','B5','B4','C4'],from=path[0],to=path[3];
+ for(const id of ['mara','archer','guard','healer','mage','smith','scout','mire','extra']){
+  const foe=['mire','extra'].includes(id),ally=!foe&&id!=='mara';
+  const a=ally?recruit(id,{}):soldier(id,{});
+  const e={kind:foe?'enemy-move':'move',actor:id,path,from,to,hits:[],defeated:[]};
+  const actor={id,hp:3,at:from};
+  const s={...start(),foes:foe?[actor]:[],allies:ally?[actor]:[]};
+  const heads={[id]:1.21},seconds=timeFor(e);
+  const marks=footfalls(e),fast=footfalls(e,seconds/2);
+  assert.equal(marks.length,7);
+  assert.deepEqual(marks.map(m=>m.index),[0,0,1,1,1,2,2]);
+  assert.deepEqual(marks.filter(m=>m.stair).map(m=>m.index),[1]);
+  assert.equal(marks.filter(m=>m.landing).length,1);
+  assert.ok(marks.at(-1).landing);
+  for(const [i,{time}] of marks.entries()){
+   assert.ok(Math.abs(fast[i].time*2-time)<1e-8);
+   const t=time/seconds,pose=samplePose(s,e,t,heads)[id];
+   sample(a,e,t,pose,time);
+   const mark=a.walk.marks[i+2];
+   assert.ok(Math.abs(pose.travel-mark.on)<1e-7,id+' step '+i+' missed the sound');
+   const foot=a.legs.find(l=>l.sign===mark.sign).foot;
+   const v=pos(foot);
+   assert.ok(Math.hypot(v.x-mark.x,v.z-mark.z)<.002,id+' moved off a plant');
+   assert.ok(Math.abs(bootHeight(foot)-mark.y)<.004,id+' sole missed the stone');
+  }
+  const pose=samplePose(s,e,1,heads)[id];
+  sample(a,e,1,pose,seconds);
+  const feet=a.legs.map(l=>pos(l.foot));
+  sample(a,null,1,pose,seconds);
+  assert.ok(a.legs.every((leg,i)=>feet[i].distanceTo(pos(leg.foot))<.001),id+' shuffled after stopping');
+ }
+});
+
+test('Footfalls account for the final half-step downhill, speed, and Thorn’s diagonal hoof pairs',()=>{
+ const path=['B4','B5','B6'];
+ const e={kind:'enemy-move',actor:'mire',path,from:path[0],to:path[2],hits:[],defeated:[]};
+ const s={...start(),foes:[{id:'mire',hp:5,at:path[0]}]};
+ assert.equal(footfalls(e).length,5);
+ const one={...e,path:path.slice(0,2),to:path[1]},last=footfalls(one).at(-1);
+ const travel=samplePose(s,one,last.time/timeFor(one)).mire.travel;
+ assert.ok(Math.abs(travel-.943)<1e-7);
+ assert.ok(timeFor(one)>timeFor({...one,path:path.slice(1)}));
+ assert.ok(footfalls(e,.255).every(h=>h.time>0&&h.time<.255));
+ assert.deepEqual(footfalls({...e,kind:'jump'}),[]);
+ const hooves=footfalls({...e,actor:'thorn'});
+ assert.equal(hooves.length,6);
+ for(const [i,hit] of hooves.entries()){
+  const {travel}=samplePose(s,e,hit.time/timeFor(e)).mire;
+  assert.ok(Math.abs(travel*1.5-.34-i*.5)<1e-7);
+ }
 });
 
 test('Mara’s shield meets the attacking spear on stairs and on level ground',()=>{

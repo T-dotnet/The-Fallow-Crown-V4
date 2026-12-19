@@ -1,7 +1,7 @@
 import {jobs,skill,signature,rank,job} from './jobs.mjs';
 import {icon} from './icons.mjs';
-import {cell,goal,thresher} from './board.mjs';
-import {threat,sealed} from './encounter.mjs';
+import {cell,goal,mapId,thresher} from './board.mjs';
+import {threat,sealed,issue} from './encounter.mjs';
 import {town} from './chronicle.mjs';
 import {winterTown} from './winter-index.mjs';
 
@@ -14,9 +14,9 @@ const names = {
   bag:'Bag',arts:'Arts',
 };
 const supplies={
-  tonic:['Tonic','Restore 10 HP','health'],
-  salt:['Salt','Restore 1 Lightning and 1 Frost charge','lightning'],
-  balm:['Balm','Restore 6 HP and cure venom','leaf'],
+  tonic:['Tonic','Restore 10 HP','tonic'],
+  salt:['Salt','Restore 1 Lightning and 1 Frost charge','salt'],
+  balm:['Balm','Restore 6 HP and cure venom','balm'],
 };
 const roles={
   smith:['Millwright','Hammer','bash','Hit a foe and those around it'],
@@ -142,6 +142,34 @@ function bellHeader(vm){
       '<span class="bh-intent-tip"><b>'+condition+'</b>'+(w?' · '+(w.pattern||patterns[w.kind]):'')+
       '<span class="bh-stop">'+stop+'</span></span></div>'+tools(vm);
 }
+const face=id=>id==='mara'?portrait:new URL('./art/ally-'+id+'.jpg',import.meta.url).href;
+function foeFace(vm,f){
+  if(vm.s.boss)return partIcon(f.id);
+  if(!['mire','extra','thorn'].includes(f.id))return icon('strike');
+  const route=mapId;
+  const src=new URL('./art/diary/'+route+'-'+f.id+'.webp',import.meta.url).href;
+  return '<img src="'+src+'" alt="" draggable="false">';
+}
+// Player orders are freely interleaved. The portraits represent living enemies,
+// not a speculative initiative sequence. Readiness follows actual legal orders.
+function phase(vm){
+  const {s}=vm;
+  const mara=Object.entries(vm.actions).some(([k,v])=>v&&!k.includes('-'));
+  const ready=Number(mara)+(s.allies||[]).filter(a=>a.hp&&allyReady(vm,a)).length;
+  const foes=s.foes.filter(f=>f.hp>0);
+  const remaining=ready?ready+' ready':'Orders spent';
+  const heading=foes.length+(foes.length===1?' foe':' foes');
+  const medals=foes.map(f=>{
+    const title=clearText(f.name+' · '+f.at+' · '+f.hp+' / '+f.max+' HP');
+    return '<button type="button" class="bh-watch" data-do="details" data-value="'+f.id+
+      '" aria-label="'+title+'" title="'+title+'"'+(vm.selected===f.at?' aria-current="true"':'')+'>'+
+      '<span>'+foeFace(vm,f)+'</span><i style="--health:'+100*f.hp/f.max+'%"></i></button>';
+  }).join('');
+  return '<div class="bh-phase"><div class="bh-watchline" role="group" aria-label="Your turn · '+remaining+' · '+heading+'">'+
+    '<div class="bh-playing"><strong>Your turn</strong><small>'+remaining+'</small></div>'+
+    '<span class="bh-versus" aria-hidden="true"></span>'+
+    '<span class="bh-hostiles">'+heading+'</span>'+medals+'</div></div>';
+}
 function header(vm){
   const {s}=vm;
   if(s.boss)return bellHeader(vm);
@@ -150,7 +178,7 @@ function header(vm){
     '<button class="bh-title" type="button" data-do="book" data-value="map" title="Open Act map">')+
     '<span class="bh-standard" aria-hidden="true">'+icon('beacon')+'</span>'+
     '<span class="bh-objective"><strong>'+clearText(vm.chapter?.title||'Glassfen')+(demo?' · Demo':mapLink)+'</strong><span>'+objective+'</span></span></button>'+
-    '<div class="bh-headend">'+weatherDial(vm)+tools(vm)+'</div>';
+    phase(vm)+'<div class="bh-headend">'+weatherDial(vm)+tools(vm)+'</div>';
 }
 function roster(vm,menu,ally){
   const {s}=vm;
@@ -165,7 +193,7 @@ function roster(vm,menu,ally){
     return '<button class="bh-companion" type="button" aria-pressed="'+active+'" data-person="'+a.id+
       '" data-do="'+(active?'cancel':'choose')+'" data-value="'+(active?'':key)+'" aria-label="'+
       clearText(label)+'" title="'+clearText(label)+'"'+(!ready&&!active?' disabled':'')+'>'+
-      '<span class="bh-crest">'+icon(roles[a.id][2])+'</span>'+
+      '<span class="bh-crest" style="background-image:url('+face(a.id)+')" aria-hidden="true"></span>'+
       '<span class="bh-friend"><b>'+clearText(a.name.split(' ')[0])+'</b>'+
       '<small>'+(a.hp?a.hp+(risk?'':' HP'):'Fallen')+(risk?'<em>−'+risk+'</em>':'')+'</small></span>'+
       '<i><span style="width:'+100*a.hp/a.max+'%"></span></i></button>';
@@ -196,12 +224,14 @@ function readout(vm,menu){
     s.guard?names[s.guard]:'',
     s.light?'Lantern':'',s.ward?'Ward':'',
   ].filter(Boolean);
-  const emblem=ally?'<button type="button" class="bh-mara bh-role" data-do="cancel" aria-label="Return to Mara" title="Return to Mara">'+icon(roles[ally.id][2]):
-    '<button type="button" data-do="inspect" data-value="mara" class="bh-mara" aria-label="Inspect Mara Venn" title="Inspect Mara Venn">'+
-    '<img src="'+portrait+'" alt="" draggable="false">';
+  const who=ally?.id||'mara';
+  const emblem='<button type="button" data-do="inspect" data-value="'+who+'" class="bh-mara" aria-label="'+
+    details+'" title="'+details+'"><img src="'+face(who)+'" alt="" draggable="false">';
+  const tile=clearText(unit.at)+' · '+clearText(label)+(node?' · Height '+node.level:'');
+  const pipState=(unit.moved?'Move spent':'Move ready')+', '+(unit.acted?'Action spent':'Action ready');
   return '<div class="bh-unit">'+emblem+nimbus()+'</button>'+
     '<div class="bh-health"><button type="button" class="bh-details" data-do="details" data-value="'+(ally?.id||'mara')+'" aria-label="'+
-    details+'" title="'+details+'"></button><div class="bh-person"><strong>'+
+    details+' · '+tile+' · '+pipState+'" title="'+details+' · '+tile+' · '+pipState+'"></button><div class="bh-person"><strong>'+
     clearText(ally?.name||'Mara Venn').replace(/ (.+)/,'<span> $1</span>')+'</strong><span class="bh-hp">'+
     hp+'<span> / '+max+' HP</span></span></div>'+
     '<div class="bh-meter" role="meter" aria-label="'+(ally?clearText(ally.name):'Mara')+'’s health" aria-valuenow="'+hp+
@@ -209,7 +239,7 @@ function readout(vm,menu){
     '<i style="left:'+100*(hp-risk)/max+'%;width:'+100*risk/max+'%"></i></div>'+
     '<div class="bh-foot"><span class="bh-location">'+clearText(unit.at)+'<span> · '+clearText(ally?roles[ally.id][0]:label)+'</span></span>'+
     (badges.length?'<span class="bh-badges">'+clearText(badges.join(' · '))+'</span>':
-      '<span class="bh-pips" aria-label="'+(unit.moved?'Move spent':'Move ready')+', '+(unit.acted?'Action spent':'Action ready')+
+      '<span class="bh-pips" aria-label="'+pipState+
       '"><i class="'+(unit.moved?'spent':'')+'"></i><i class="'+(unit.acted?'spent':'')+'"></i></span>')+
       '</div></div>'+roster(vm,menu,ally)+'</div>';
 }
@@ -257,6 +287,41 @@ function commands(vm,menu){
       '</span><span class="bh-label">Command '+clearText(ready.name)+'</span></button>':empty)+'</div>'+
     '<button class="bh-end" data-do="end" type="button"'+(vm.endReview?.lethal?' data-lethal title="Ending the turn now loses this battle" aria-label="End turn · Defeat predicted"':'')+'>'+icon('end')+'<span>End turn</span></button>';
 }
+// Use the same deterministic order resolver as combat. Only damage inflicted
+// by this order belongs on the red health strip. Incoming retaliation and
+// environmental damage remain in the separate rule-generated warning.
+function opposition(vm){
+  const {s,mode,selected,review}=vm;
+  if(mode==='end'||!selected||!review||!s.foes.some(f=>f.hp&&(f.at===selected||review.tiles?.includes(f.at))))return null;
+  const result=issue(s,mode,selected);
+  if(!result)return null;
+  const hits=s.foes.flatMap(f=>{
+    if(!f.hp)return [];
+    const after=result.state.foes.find(v=>v.id===f.id);
+    const hp=Math.max(0,after?.hp??0);
+    return hp<f.hp?[{foe:f,hp,loss:f.hp-hp}]:[];
+  });
+  return hits.find(v=>v.foe.at===selected)||hits[0]||null;
+}
+function duel(vm,hit,action,note){
+  const {foe:f,hp,loss}=hit;
+  const {review:r,mode}=vm;
+  const title=f.name+' · '+f.at+' · '+f.hp+' to '+hp+' HP';
+  // Keep the rules' own descriptions for multi-target spells, pushes,
+  // interruptions, surfaces and overkill. Suppress only the exact duplicate.
+  const extra=note===f.name+' −'+loss+' HP'?'':note;
+  return '<div class="bh-summary bh-duel" aria-live="polite">'+
+    '<div class="bh-impact"><span class="bh-skill">'+icon(symbol[mode]||mode)+clearText(action)+'</span>'+
+    '<strong>−'+loss+'<small> HP</small></strong></div>'+
+    '<div class="bh-opponent" aria-label="'+clearText(title)+'">'+
+    '<span class="bh-enemy-art">'+foeFace(vm,f)+'</span>'+
+    '<div class="bh-summary-title"><strong>'+clearText(f.name)+'</strong><span>'+clearText(f.at)+'</span></div>'+
+    '<div class="bh-after"><b>'+f.hp+'</b><i aria-hidden="true">→</i><b>'+hp+' HP</b>'+
+      (hp?'':'<em>'+(vm.s.boss?'Break':'KO')+'</em>')+'</div>'+
+    '<div class="bh-opponent-bar" aria-hidden="true" style="--start:'+100*f.hp/f.max+'%;--finish:'+100*hp/f.max+'%"></div></div>'+
+    (extra?'<div class="bh-note">'+clearText(extra)+'</div>':'')+
+    (r.warning?'<div class="bh-warning">'+clearText(r.warning)+'</div>':'')+'</div>';
+}
 function review(vm){
   const {review:r,mode}=vm;
   const ending=mode==='end'&&r.lethal;
@@ -271,16 +336,21 @@ function review(vm){
   const note=walking&&terrain && r.title===terrain+' '+target
     ? r.note.split(' · ').filter(part=>part!==terrain).join(' · ')
     : r.note;
-  return '<div class="bh-preview'+(ending?' bh-ending':'')+'"><div class="bh-summary" aria-live="polite">'+
+  const destination=walking&&cell(target);
+  const height=destination?'<small class="bh-height">Height '+destination.level+'</small>':'';
+  const hit=opposition(vm);
+  const summary=hit?duel(vm,hit,action,note):'<div class="bh-summary" aria-live="polite">'+
     '<div class="bh-summary-title"><span>'+clearText(kind+location)+'</span>'+
-    '<strong>'+clearText(r.title)+'</strong></div>'+
+    '<strong>'+clearText(r.title)+'</strong>'+height+'</div>'+
     (note?'<div class="bh-note">'+clearText(note)+'</div>':'')+
-    (r.warning?'<div class="bh-warning">'+clearText(r.warning)+'</div>':'')+
-    '</div><div class="bh-decision">'+
+    (r.warning?'<div class="bh-warning">'+clearText(r.warning)+'</div>':
+      walking?'<div class="bh-safe">No incoming damage</div>':'')+
+    '</div>';
+  return '<div class="bh-preview'+(ending?' bh-ending':'')+'">'+summary+'<div class="bh-decision">'+
     (vm.targetCount>1?'<div class="bh-cycle">'+
       '<button data-do="cycle" data-value="prev" aria-label="Previous target">'+icon('left')+'</button>'+
       '<button data-do="cycle" data-value="next" aria-label="Next target">'+icon('right')+'</button></div>':'')+
-    '<button data-do="cancel" type="button" class="bh-cancel">'+icon('cancel')+'<span>Cancel</span></button>'+
+    '<button data-do="cancel" type="button" class="bh-cancel" aria-label="Cancel">'+icon('cancel')+'<span>Cancel</span></button>'+
     '<button data-do="confirm" type="button" class="bh-confirm" aria-label="'+(ending?'End turn and lose the battle':'Confirm '+clearText(action))+'">'+
     icon('confirm')+'<span>'+(ending?'End turn':'Confirm')+'</span></button></div></div>';
 }
@@ -372,7 +442,7 @@ export function createHUD(container,send){
       return;
     }
     if(cmd==='back'){close();return}
-    if(cmd!=='camera'&&cmd!=='sound')menu='';
+    if(!['camera','sound','inspect','details'].includes(cmd))menu='';
     send(cmd,value);
   });
   // The lens sits at the right edge. Include its visible footprint, plus device cutouts.

@@ -14,13 +14,24 @@ player’s sound button and `unlock()` on pointer down for browser audio
 permission. Call `setEnabled(false)` to mute and `stop()` on teardown.
 
 - Use `playEvent(event, durationSeconds)` once when a resolver event starts.
-  Keep the event’s `path`, `frame`, `attacker` and `defeated` fields. The
-  player chooses footsteps from the surface, handles a delayed counter and
-  times the impact of a falling character to the animation.
+  Keep the event’s `actor`, `path`, `frame`, `attacker` and `defeated` fields.
+  Pass the animation duration after applying speed and reduced motion.
+  The player follows the actual footsteps, the second blow in a counter
+  and the impact of a falling character.
 - Use `play('select')`, `play('confirm')`, `play('cancel')`, `play('win')`
   or `play('loss')` for cues outside the combat timeline.
 - For animation timings pass seconds from the actual capture or animation.
   Cue files include their reverberation tails and often run past the animation.
+
+The movement rig and sound scheduler share the same tread positions.
+The first 117 ms of each recording lead into the heel strike. In a fast
+turn the player trims this lead-in to keep each contact on its frame.
+An interrupted order drops pending steps while already sounded notes
+decay. Reduced motion plays one short landing. Thorn’s hooves strike in
+diagonal pairs. Armour, stones, soil, snow, ice, water and boards have
+separate recordings. Arrow release and impact occur at 34.5% and 46%
+of the action. The return blow of a counter occurs at 61%. Separate fast
+performances keep both accents in time.
 
 The Drowned Bell uses the same music and ambience. Only the boss map
 preloads its six additional effects. Pass the original resolver event to
@@ -49,6 +60,7 @@ below regenerate and check those files.
 python3 -B tools/score/score.py
 python3 -B tools/score/effects.py
 python3 -B tools/score/bell.py
+python3 -B tools/score/vesna.py
 python3 -B tools/score/verify.py
 ```
 
@@ -66,15 +78,16 @@ node tools/score/check-browser.cjs http://localhost:3000/
 Save an array of timed events as JSON. Times and durations are in seconds
 relative to the start of the video. An event with a `defeated` array
 automatically cues the fall. For a manually timed fall, `"key":"defeat"`
-starts the raw sound immediately. For movement, boss attacks, defensive
-reactions and defeats, the mixer calls the game's event scheduler using
-Node. Keep `frame.boss` on movement events so the mixer uses the correct
-tile map even for recordings that combine both encounters.
+starts the raw sound immediately. For game events the mixer calls the
+game's event scheduler using Node. Preserve `actor`, `frame.road`,
+`frame.boss` and `frame.thresher` when combining footage from multiple
+encounters. Older lists that omit the actor retain their original
+one-step-per-tile rhythm.
 
 ```json
 [
   {"time":0.1,"key":"select"},
-  {"time":0.5,"kind":"move","duration":0.74,"path":["C6","D6","E6"],"frame":{"turn":2,"ice":{"E6":4}}},
+  {"time":0.5,"kind":"move","actor":"mara","duration":1.1,"path":["C6","D6","E6"],"frame":{"turn":2,"ice":{"E6":4}}},
   {"time":1.8,"kind":"counter","duration":1.88,"attacker":"thorn","defeated":["thorn"]}
 ]
 ```

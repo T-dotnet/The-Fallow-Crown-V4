@@ -1,5 +1,8 @@
 import {Forge,PI,TAU,sin,cos,rng,add,sub,mul,lerp,arc,shift,spin,tint,blend,group,STONE,METAL,GLOW,WOOD,MOSAIC,LEAF,CLOTH,FOAM,gold,gilt,brass,ink,ivory,red,unit,cross,front,side,up} from './forge.mjs';
 
+import {BROCADE} from './materials.mjs';
+import {embroidery} from './embroidery.mjs';
+
 const r=rng(257731);
 const reds=['af2412','dc300b','bf2611','fb5416','6f1516','f8560f','ef4111','88201a'];
 const bark=['41232a','301c22','3e2420','23161a','562c1f'];
@@ -107,18 +110,36 @@ export function pennant(m,p,h,angle=0,short=false){
   m.rod(F(0,y,0),F(0,y+.021,0),.035,.035,gilt,METAL,7);
  }
  const w=.59,l=short?.73:1.04,fray=Array.from({length:13},()=>r(0,.15));
- const cloth=(i,j)=>F(w*(i/12-.5)+.22*j*j,-.116-j*(l+(j>.95?fray[i]:0)),.053+.053*sin(i*.92+j*3)+j*.16);
+ // A close hem actually wraps over the rod. The folds deepen below it.
+ const cloth=(i,j)=>{
+  const wave=Math.min(1,.119+j*3.74);
+  return F(w*(i/12-.5)+.22*j*j,-.116-j*(l+(j>.95?fray[i]:0)),.016+wave*(.037+.053*sin(i*.92+j*3))+j*.16);
+ };
  for(let i=0;i<12;i++)for(let j=0;j<8;j++){
   const t=j/8,v=(j+1)/8,c=i===0||i===11?'782017':i===1||i===10?'bf561e':red;
-  m.quad(cloth(i,t),cloth(i+1,t),cloth(i+1,v),cloth(i,v),c,CLOTH);
+  m.quad(cloth(i,t),cloth(i+1,t),cloth(i+1,v),cloth(i,v),c,i<2||i>9?CLOTH:BROCADE);
  }
- const rune=(a,b)=>shift(cloth(6+a,b),0,0,.024);
- for(const [a,b,c,d] of [[0,.22,0,.69],[-3,.38,3,.38],[-2,.29,0,.41],[2,.29,0,.41],[0,.57,-2,.53],[0,.57,2,.53]]){
-  m.rod(rune(a,b),rune(c,d),.014,.013,gilt,METAL,4);
+ // Sew the old forked ear onto the folded banner. A straight bar used
+ // to vanish into the second fold, leaving its tip floating in mid-air.
+ const sew=embroidery(m,12,8,(x,y)=>cloth(x*12,y));
+ sew([[.481,.259],[.519,.259],[.51,.682],[.49,.682]],gilt,-.004);
+ sew([[.5,.161],[.555,.228],[.5,.293],[.445,.228]],gilt,-.0052);
+ sew([[.5,.188],[.523,.227],[.5,.253],[.477,.227]],'90351d',-.0066,CLOTH);
+ for(const s of [-1,1]){
+  const arm=(path,c,z=-.005)=>sew(path.map(([x,y])=>[.5+s*x,y]),c,z);
+  arm([[.009,.399],[.103,.346],[.191,.296],[.155,.359],[.012,.435]],gilt);
+  arm([[.012,.557],[.113,.504],[.195,.503],[.143,.544],[.009,.588]],gilt);
+  arm([[.119,.371],[.24,.36],[.296,.381],[.225,.4],[.056,.405]],gold,-.0031);
+  arm([[.334,.08],[.355,.087],[.355,.811],[.334,.82]],'edb254',-.003);
+  for(const y of [.143,.437,.736])arm([[.371,y],[.412,y-.034],[.442,y],[.412,y+.034]],gold);
+  for(const x of [.139,.269]){
+   m.rod(F(x*s,-.133,.017),F(x*s,-.092,.014),.018,.015,brass,METAL,5);
+  }
+  m.rod(F(.331*s,-.11,0),F(.388*s,-.11,0),.035,.007,gold,METAL,5);
  }
- let prev=[F(.032,-.09,.042),F(.032,-.17,.042)];
+ let prev=[F(.016,-.036,.022),F(.016,-.091,.022)];
  for(let i=1;i<16;i++){
-  const top=F(.042+i*.068,.058*sin(i*.72)+i*.009-.097,.124*sin(i*.57));
+  const top=F(.042+i*.068,.048*sin(i*.72)+i*.009-.048,.063+.108*sin(i*.57));
   const next=[top,shift(top,0,-.114*(1-i/16),0)];
   m.quad(...prev,next[1],next[0],i%3===0?'c22411':red,CLOTH);prev=next;
  }

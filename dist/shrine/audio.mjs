@@ -1,13 +1,15 @@
 // No downloads or AudioContext until the player turns on sound.
-import {bell,cell} from './board.mjs';
+import {bell,cell,mapId} from './board.mjs';
 import {wet} from './encounter.mjs';
+import {footfalls} from './director.mjs';
 
 const bellAttacks={slam:1.86,incense:2.12,toll:2.24,judgment:2.36};
 const bellEffects={...bellAttacks,ruin:3.4,break:1};
 const breakRate={hammer:.84,censer:1.054,halo:1.18,heart:.926};
 export const cueSeconds = Object.freeze({
   ...bellEffects,vesna:5.8,'vesna-fast':2.9,
-  move:.37, 'enemy-move':.37, plank:.37, skate:.37, wade:.37,
+  move:.37, 'enemy-move':.37, plank:.37, skate:.37, wade:.37, hoof:.37, earth:.37, powder:.37,
+  'arrow-fast':.79,'counter-fast':.94,
   jump:1.26, strike:1.45, bash:1.51,
   lightning:2.08, frost:1.86, ember:1.73, lantern:1, guard:1, beacon:2.28,
   charge:1.52, spear:1.59, arrow:1.58, parry:1.62, dodge:1.35, counter:1.88,
@@ -15,11 +17,14 @@ export const cueSeconds = Object.freeze({
 });
 const loopSeconds = {music:90, ambient:30};
 const ui = new Set(['select','confirm','cancel']);
-const footsteps=new Set(['move','enemy-move','plank','skate','wade']);
+const footsteps=new Set(['move','enemy-move','plank','skate','wade','hoof','earth','powder']);
+const contactCues=new Set(['strike','spear','bash','charge','counter','parry','arrow','jump',
+  'lightning','ember','frost','lantern','beacon']);
 export const preloadCues = Object.freeze(['music','ambient','select','confirm','move','enemy-move','strike','lightning',
   ...(bell?['slam','incense','toll','judgment','break','ruin']:[]),
   'spear','arrow','cancel','guard','plank','charge','parry','counter','dodge','bash','jump','ember','frost','skate','wade',
-  'lantern','burn','poison','weather','beacon','defeat','win','loss','vesna','vesna-fast']);
+  'lantern','burn','poison','weather','beacon','defeat','win','loss','vesna','vesna-fast',
+  'hoof','earth','powder','counter-fast','arrow-fast']);
 const aliases = {spit:'arrow','enemy-burn':'burn','enemy-strike':'spear',death:'defeat',
   lunge:'strike',rally:'lantern',renew:'lantern',tempest:'lightning',sunburst:'ember',sanctuary:'beacon'};
 const decibels = x => Math.pow(10,x/20);
@@ -30,12 +35,59 @@ export function pathCues(event){
   const kind=event.kind || event.key;
   if((kind!=='move'&&kind!=='enemy-move')||!Array.isArray(event.path))return [];
   const frame=event.frame || event;
-  const surface={ice:frame.ice||{},turn:frame.turn};
+  const surface={ice:frame.ice||{},turn:frame.turn,road:frame.road,boss:frame.boss};
   return event.path.slice(1,17).map(id=>{
     if(surface.ice[id])return 'skate';
     if(wet(surface,id))return 'wade';
     return cell(id)?.kind==='='?'plank':kind;
   });
+}
+
+// effects.py places every heel transient 117ms into its recording. The
+// pre-roll is a scuff or a splash. Trim it on a quick step, never the hit.
+const footAt=.117;
+const voicesByBoot={
+  mara:[.966,1.04],guard:[.91,1.06],smith:[.928,1.06],mire:[.863,1.13],
+  archer:[1.08,.86],extra:[1.049,.93],mage:[1.093,.79],healer:[1.116,.78],
+  scout:[1.031,.9],thorn:[.958,1.047]
+};
+const variations=[.979,1.027,.968,1.013,1.042,.994];
+const heavy=new Set(['mara','mire','guard','smith']);
+function walkingCues(event,seconds,surfaces){
+  const actor=event.actor;
+  const marks=footfalls(event,seconds);
+  if(!marks.length)return [];
+  const [pitch,level]=voicesByBoot[actor]||[1,1];
+  const reduced=event.reduced||seconds===.255;
+  const hits=reduced?[{...marks.at(-1),time:(seconds||.255)*.57}]:marks;
+  const turn=event.frame?.turn||event.turn||1;
+  return hits.map(({time,index,stair,landing},i)=>{
+    const tile=cell(event.path[index+1]),surface=surfaces[index];
+    let key=surface;
+    if(surface==='move'||surface==='enemy-move'){
+      const soft=tile.kind==='r'||tile.kind==='.'&&['furrow','orchard','honey'].includes(mapId);
+      key=actor==='thorn'?'hoof':mapId==='scales'&&tile.kind==='.'?'powder':
+        soft?'earth':heavy.has(actor)?'enemy-move':'move';
+    }else if(actor==='thorn'&&i%2&&!landing)key='hoof';
+    const variation=variations[(i+turn+actor.length)%variations.length];
+    const rate=pitch*variation*(landing?.973:stair?1.048:1);
+    const gain=level*(landing?1.086:stair?.79:i%2?.857:.978)*(reduced?.81:1);
+    const shift=time-footAt/rate;
+    return {key,duration:cueSeconds.move,rate,gain,
+      delay:Math.max(0,shift),offset:Math.max(0,-shift*rate)};
+  });
+}
+
+// Keep the attack on the same frame at full speed, 2× and with a longer
+// fatal follow-through. Two-point performances need both musical accents
+// in time, so use their short recordings when the battle runs at 2×.
+function impactCue(name,duration){
+  const paired=name==='arrow'||name==='counter';
+  const key=paired&&duration<cueSeconds[name]*.72?name+'-fast':name;
+  const nominal=cueSeconds[key];
+  const rate=Math.max(.76,Math.min(1.31,nominal/duration));
+  const shift=(key==='jump'?.76:.46)*(duration-nominal/rate);
+  return {key,duration,rate,delay:Math.max(0,shift),offset:Math.max(0,-shift*rate)};
 }
 
 // Schedule the same layers for the Web Audio player and tools/score/mix.py.
@@ -51,6 +103,11 @@ export function eventCues(event,seconds){
   const key=input==='vesna'&&seconds>0&&seconds<4.35?'vesna-fast':aliases[input]||input;
   const steps=pathCues(event);
   if(steps.length){
+    if(event.actor){
+      const cues=walkingCues(event,seconds,steps);
+      if(cues.length)return cues;
+    }
+    // Older film manifests have a tile list but no actor or gait.
     const spacing=seconds>0?seconds/steps.length:cueSeconds.move;
     return steps.map((key,i)=>({key,duration:cueSeconds.move,delay:i*spacing}));
   }
@@ -65,8 +122,9 @@ export function eventCues(event,seconds){
     layers.push({key:attack,duration,rate,delay:Math.max(0,shift),offset:Math.max(0,-shift*rate),
       gain:reaction ? .72 : 1,linked:reaction});
   }
-  if(reaction)layers.push({key,duration,gain:.84});
-  else if(!Object.hasOwn(bellAttacks,key)&&key!=='defeat')layers.push({key,duration});
+  const cue=contactCues.has(key)?impactCue(key,duration):{key,duration};
+  if(reaction)layers.push({...cue,gain:.84});
+  else if(!Object.hasOwn(bellAttacks,key)&&key!=='defeat')layers.push(cue);
 
   const down=event.defeated||[];
   const broken=down.filter(id=>Object.hasOwn(breakRate,id));
@@ -83,16 +141,17 @@ export function eventCues(event,seconds){
     const strike=key==='counter'&&fallen.includes(event.attacker) ? .61 : .46;
     const left=duration*(1-strike);
     const rate=Math.max(.76,Math.min(1.45,1/left));
-    const delay=Math.max(0,duration*strike+.785*(left-1/rate));
-    layers.push({key:'defeat',duration:left,delay,gain:.9,rate,linked:true});
+    const shift=duration*strike+.785*(left-1/rate);
+    layers.push({key:'defeat',duration:left,delay:Math.max(0,shift),offset:Math.max(0,-shift*rate),
+      gain:.9,rate,linked:true});
   }
   return layers;
 }
 
 export function createAudio(){
   let ctx, bus, musicBus, active=false, enabled=false, lastUI=-1, step=0;
-  let generation=0, take=0, loading=false, bound=false;
-  const actions=new Map();
+  let generation=0, take=0, passage=0, loading=false, bound=false;
+  const actions=new Map(), pendingFeet=new Map();
   const buffers=new Map(), voices=new Set(), beds=new Map(), positions=new Map();
   const wanted=()=>enabled && active && !document.hidden;
   function load(key) {
@@ -157,7 +216,7 @@ export function createAudio(){
     for(const node of voices){
       try{node.stop(ctx.currentTime+.052)}catch{}
     }
-    voices.clear();actions.clear();beds.clear();lastUI=-1;
+    voices.clear();actions.clear();pendingFeet.clear();beds.clear();lastUI=-1;
     const rev=generation;
     setTimeout(()=>{
       if(rev===generation&&!active&&ctx?.state==='running')ctx.suspend().catch(()=>{});
@@ -215,6 +274,7 @@ export function createAudio(){
     if(isUI&&key==='select'&&now-lastUI<.058)return;
     if(isUI)lastUI=now;
     const walk=footsteps.has(key);
+    const planned=walk&&forceRate>0,route=passage;
     const nominal=cueSeconds[key];
     const duration=Number.isFinite(seconds)&&seconds>0?seconds:nominal;
     const count=walk?Math.min(16,Math.max(1,Math.round(duration/nominal))):1;
@@ -222,7 +282,7 @@ export function createAudio(){
     const rate=forceRate||(walk||isUI||duration<.45||key==='win'||key==='loss'?1:Math.max(.74,Math.min(1.43,nominal/duration)));
     const begin=now+.007+delay;
     load(key).then(buffer=>{
-      if(!buffer||rev!==generation||!wanted()||(!isUI&&shot!==take))return;
+      if(!buffer||rev!==generation||!wanted()||(!isUI&&shot!==take)||planned&&route!==passage)return;
       if(!isUI&&!walk&&!linked){
         ramp(musicBus.gain,decibels(key==='win'||key==='loss'?-7:-2.7),.09);
         musicBus.gain.setTargetAtTime(1,ctx.currentTime+Math.max(.3,duration*.54),.44);
@@ -230,12 +290,14 @@ export function createAudio(){
       for(let i=0;i<count;i++){
         const when=begin+spacing*i;
         const late=Math.max(0,ctx.currentTime-when);
-        if(late>(isUI ? .12 : Math.min(.48,spacing*.36))||voices.size>20)continue;
+        const contact=planned?when+(footAt-offset)/rate:0;
+        if(planned&&ctx.currentTime>contact)continue;
+        if(late>(isUI ? .12 : Math.min(.48,spacing*.36))||voices.size>=20)continue;
         const source=ctx.createBufferSource(), gain=ctx.createGain();
-        const v=walk?[.966,1.036,.993,1.062,.975,1.012][step++%6]:isUI ? .974+Math.random()*.05:rate;
+        const v=walk&&!planned?[.966,1.036,.993,1.062,.975,1.012][step++%6]:isUI ? .974+Math.random()*.05:rate;
         source.buffer=buffer;
         source.playbackRate.value=v;
-        const volume=level*(walk?(step%2 ? .79 : .68):.88);
+        const volume=level*(planned?.74:walk?(step%2 ? .79 : .68):.88);
         const start=Math.max(when,ctx.currentTime);
         if(offset>.002){
           gain.gain.setValueAtTime(0,start);
@@ -243,7 +305,11 @@ export function createAudio(){
         }else gain.gain.value=volume;
         source.connect(gain);gain.connect(bus);
         if(!isUI)actions.set(source,gain);
-        voices.add(source);source.onended=()=>{voices.delete(source);actions.delete(source);source.disconnect();gain.disconnect();};
+        if(planned)pendingFeet.set(source,contact);
+        voices.add(source);source.onended=()=>{
+          voices.delete(source);actions.delete(source);pendingFeet.delete(source);
+          source.disconnect();gain.disconnect();
+        };
         source.start(start,Math.min(buffer.duration,offset+late*v));
       }
     });
@@ -251,6 +317,14 @@ export function createAudio(){
   function play(key,seconds){trigger(key,seconds);}
   function playEvent(event,seconds){
     if(!event||!enabled)return;
+    // Let a heel that already landed ring out, but never let a slow
+    // download or an interrupted walk play steps in the next order.
+    passage++;
+    for(const [source,contact] of pendingFeet){
+      if(contact<=ctx.currentTime)continue;
+      try{source.stop(ctx.currentTime)}catch{}
+    }
+    pendingFeet.clear();
     for(const cue of eventCues(event,seconds)){
       trigger(cue.key,cue.duration,cue.delay,cue.gain,cue.rate,cue.offset,cue.linked);
     }
@@ -262,9 +336,10 @@ export function createAudio(){
     if(!ctx||!active)return;
     for(const [node,gain] of actions){
       ramp(gain.gain,0,.026);
-      try{node.stop(ctx.currentTime+.029)}catch{}
+      const pending=pendingFeet.get(node)>ctx.currentTime;
+      try{node.stop(ctx.currentTime+(pending?0:.029))}catch{}
     }
-    actions.clear();
+    actions.clear();pendingFeet.clear();
     ramp(musicBus.gain,1,.109);
   }
   return {unlock,setEnabled,play,playEvent,skip,stop};

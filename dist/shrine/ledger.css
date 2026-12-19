@@ -46,7 +46,7 @@ h2{font-size:clamp(24px,2.4vw,36px)}h3{font-size:clamp(21px,1.72vw,28px)}
 .actions{flex-shrink:0}
 .actions .cut{padding-inline:1.38em;font-size:clamp(16px,1.3vw,20px)}
 .currency{display:inline-flex;align-items:center;gap:.35em;color:#ffe1a0;font-size:1.15em;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;margin-right:.53em}
-.currency i{font:700 .8em var(--serif);width:1.34em;height:1.34em;display:inline-grid;place-content:center;background:radial-gradient(#ffe69e,#d39e47 68%,#886432);color:#704012;border:1px solid #f3cb76;box-shadow:0 0 0 1px #93642c,inset 0 0 0 2px #b07e3f;border-radius:50%}
+.currency i,.piece-of-silver{font:700 .8em var(--serif);width:1.34em;height:1.34em;display:inline-grid;place-content:center;background:radial-gradient(#ffe69e,#d39e47 68%,#886432);color:#704012;border:1px solid #f3cb76;box-shadow:0 0 0 1px #93642c,inset 0 0 0 2px #b07e3f;border-radius:50%}
 .currency small{font-size:.77em;font-weight:500;color:#e3c88a}
 .site{position:absolute;transform:translate(-50%,0);min-height:34px;padding:6px 12px 6px 8px;display:flex;gap:8px;font:650 clamp(13px,1.22vw,21px)/1.1 var(--body);white-space:nowrap;color:#fff4da;--diamond:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)}
 .site i{font:700 .87em var(--serif);width:1.3em;height:1.3em;display:inline-flex;align-items:center;justify-content:center;color:#ffdd86}
@@ -601,4 +601,76 @@ body[data-page="contracts"] #veil{background:linear-gradient(180deg,#0c1220f5,#0
  body[data-page="tavern"] .world-head .sup{display:none}
  body[data-page="tavern"] .world-head h2{font-size:13px}
  body[data-page="tavern"] .tavern.expanded{top:calc(var(--T) + 71px)}
+}
+
+/* The quays. Distinct signs on the buildings match their footer controls. */
+body:is([data-page=town],[data-page=tavern],[data-page=market]) .world-head:after,
+body[data-page=town] .world-foot:before{
+ content:"";position:absolute;inset:auto 0 0;height:3px;pointer-events:none;
+ background:repeating-linear-gradient(110deg,transparent 0 2px,#e6ac4d36 2px 6px,transparent 6px 7px,#edce9218 7px 10px)
+}
+body[data-page=town] .world-foot:before{top:0;bottom:auto}
+.ports .site{filter:drop-shadow(0 3px 4px #07141eb5)}
+.ports .site:before{box-shadow:inset 0 0 0 3px #0e181988,inset 0 0 0 4px #b89a643d}
+.ports .site[data-anchor=tavern]:before{background:linear-gradient(110deg,#823b27,#451b1a)}
+.ports .site[data-anchor=tavern] :is(.sigil,small){color:#ffe5a7}
+.ports .site i{width:1.5em;height:1.5em}
+.ports .site .sigil{width:1.5em;height:1.5em}
+.roster button{border-radius:50%;min-width:34px;min-height:34px}
+.roster button:hover :is(img,i),.roster button:focus-visible :is(img,i){opacity:1;box-shadow:0 0 0 2px #fee6a0,0 0 12px #ecb45877}
+.roster i{opacity:.9;border-style:dashed;font:600 19px var(--body)}
+
+/* Gilded portrait arches and clear prices before a recruit is selected. */
+.recruit .effigy{border-radius:50% 50% 2px 2px/33% 33% 2px 2px;border-color:#c59958b5}
+.recruit .effigy:after{content:"";position:absolute;inset:2px;border:1px solid #f1c77855;border-radius:inherit;pointer-events:none}
+.recruit.picked .effigy,.recruit.picked .effigy:after{border-color:#ffe3a2}
+.recruit.picked{background:radial-gradient(ellipse at 50% 88%,#924026,#451d1c 36%,#121d26 80%)}
+.recruit.picked:after{content:"";position:absolute;bottom:4px;right:5px;width:7px;height:7px;background:#ffe4a1;border:1px solid #704124;transform:rotate(45deg);box-shadow:0 0 0 1px #ffe4a1}
+.retainer{position:absolute;right:4px;bottom:4px;display:flex;align-items:center;gap:6px;padding:4px 8px;
+ border:1px solid #b98f54;background:#0a1a24f2;color:#fff4cf;font-size:clamp(13px,1.17vw,17px);font-weight:650;font-variant-numeric:tabular-nums}
+.retainer.short,.ware em{color:#ffb79b;font-style:normal}
+.recruit b{font-weight:650}
+.recruit small{color:#f5e1bc}
+.contract{background:radial-gradient(ellipse at 7% 0,#29425055,transparent 59%),linear-gradient(118deg,#112938f5,#06151efc)}
+.contract .skill strong .sigil{color:#f8bf71}
+.hire .roster{gap:4px}
+.hire .roster button{min-width:36px;min-height:36px}
+.hire .cut{min-height:44px}
+
+/* Provision seals carry over to the combat bag. */
+.wares{box-shadow:inset 0 0 0 1px #dca35f80;border:1px solid #dca35f7a;border-bottom:0}
+.exchange .store-tabs .chosen:before{background:linear-gradient(125deg,#2a6255,#123533);box-shadow:inset 0 -3px #b1e6bf}
+.store-tabs .chosen,.store-tabs .chosen .sigil{color:#c1f5d9}
+.ware{gap:clamp(11px,1.23vw,17px);padding:clamp(14px,1.6vw,22px);background:linear-gradient(102deg,#172e3cf7,#091924fa)}
+.ware .stock-seal{
+ flex:none;display:grid;place-items:center;width:clamp(43px,4.2vw,55px);aspect-ratio:1;border-radius:50%;
+ border:1px solid #bd9756;background:radial-gradient(ellipse at 45% 88%,#70463180,transparent 70%),#0a1c29;
+ box-shadow:inset 0 0 0 3px #071827,inset 0 0 0 4px #d0974761,0 3px 8px #0006
+}
+.stock-seal .sigil{width:68%;height:68%;color:#ffd590}
+.ware .cut{min-width:94px;min-height:44px;font-variant-numeric:tabular-nums;gap:8px}
+.ware .cut span{display:inline-flex;align-items:center;gap:5px}
+.ware .cut:disabled{opacity:.72}
+.ware .cut:disabled:before{background:#15232f;box-shadow:none}
+.ware .sup{letter-spacing:.11em}
+.store-hint{border:1px solid #dca35f7a;border-top:0;color:#ebdfc9}
+@media (max-width:740px),(max-height:540px){
+ .retainer{font-size:12px;padding:3px 5px;gap:4px}
+ .ware{gap:9px;padding:11px}
+ .ware .cut{font-size:15px;min-width:80px;padding-inline:8px;gap:6px}
+ .ware .stock-seal{width:39px}
+}
+@media (orientation:landscape) and (max-height:540px){
+ .retainer{font-size:11px;bottom:2px;right:2px}
+ .hire .cut,.ware .cut,.store-tabs .cut{min-height:38px}
+ .hire .roster button{min-width:32px;min-height:32px}
+ .ware{padding:7px 10px}
+ .ware .stock-seal{width:33px}
+}
+@media (max-width:359px),(orientation:landscape) and (max-width:660px){
+ .hire .roster{gap:2px}
+ .hire .roster button{min-width:30px}
+ .ware .stock-seal{width:31px}
+ .ware{gap:7px;padding-inline:8px}
+ .ports .site i,.ports .site .sigil{width:1.27em;height:1.27em}
 }

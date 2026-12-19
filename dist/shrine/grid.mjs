@@ -159,8 +159,11 @@ export function createGrid(art){
    const p=point(u.at);p[1]=floorAt(s,u.at)+(u.id==='thorn'?.55:.75);
    const [px,py0,z]=art.project(p);
    const dx=Math.abs(x-px),dy=Math.abs(y-py0),height=size*cos(view.pitch);
+   // The broad hit area helps on bare terrain. A lit square under a
+   // shoulder or weapon must still accept taps right up to its edge.
+   const core=dx<=Math.max(2.5,size*.115)&&dy<=height*(y<py0?.51:.36);
    if(dx<Math.max(14,size*.33)&&dy<Math.max(16,height*.55))
-    units.push({...u,depth:z,gap:Math.hypot(dx,dy),bodyGap:Math.hypot(dx,Math.max(0,dy-height*.25))});
+    units.push({...u,depth:z,gap:Math.hypot(dx,dy),core});
   }
   // Keep the large body and boss-part hit areas, but give precise taps
   // near a character or lit tile centre priority over a neighbour's padding.
@@ -171,7 +174,7 @@ export function createGrid(art){
   for(const p of tiles)if(p.at&&choices[p.id]&&(!direct||p.gap<direct.gap))direct=p;
   // A fighter's torso often covers the edge of a lit tile on the row behind.
   // Keep the square's centre tappable but never turn a body tap into a move.
-  if(unit&&direct&&direct.gap>1&&(unit.bodyGap??unit.gap)<direct.gap)
+  if(unit&&direct&&direct.gap>1&&(unit.core||unit.part&&unit.gap<direct.gap))
    return {id:unit.at,actor:unit.id,part:unit.part};
   if(unit&&choices[unit.at]&&(!direct||direct.id===unit.at||direct.d>.25||unit.gap<=direct.gap))
    return {id:unit.at,part:unit.part};

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {arrowTarget,cameraFrame} from './dist/shrine/controls.mjs';
+import {arrowTarget,cameraFrame,turnRate,wheelStep} from './dist/shrine/controls.mjs';
 import {start,targets} from './dist/shrine/rules.mjs';
 import {createProfile} from './dist/shrine/jobs.mjs';
 import {place,tactical,resetView,axes,people} from './dist/shrine/director.mjs';
@@ -28,6 +28,18 @@ test('A sparse legal set opens a preview once, then stops at the edge',()=>{
  assert.equal(arrowTarget({},'A','ArrowDown',project),'');
 });
 
+test('Sideways trackpad swipes turn the camera without coupling vertical jitter to zoom',()=>{
+ const swipe=(deltaX,deltaY,deltaMode=0)=>wheelStep({deltaX,deltaY,deltaMode},740);
+ assert.deepEqual(swipe(53,5),{orbit:53,ratio:1});
+ assert.deepEqual(swipe(-3,.5),{orbit:-3,ratio:1});
+ assert.deepEqual(swipe(2,64),swipe(0,4,1));
+ assert.deepEqual(swipe(0,1,2),swipe(0,260));
+ assert.equal(swipe(0,-153).orbit,0);
+ assert.ok(swipe(0,-153).ratio>1.3);
+ assert.equal(turnRate(1),.008);
+ assert.ok(.004<turnRate(3.55)&&turnRate(3.55)<turnRate(1));
+});
+
 test('Discrete camera moves settle exactly, crossing the yaw seam by the short arc',()=>{
  const from={yaw:3.12,tilt:.5,zoom:1,pan:[-1,2,3]};
  const to={yaw:-3.12,tilt:.8,zoom:2.4,pan:[1,0,0]};
@@ -44,23 +56,27 @@ test('Discrete camera moves settle exactly, crossing the yaw seam by the short a
  }
 });
 
-test('Tapping a torso on the opening move grid selects the fighter instead of the terrace behind it',()=>{
+test('Tapping a face or torso on the move grid selects the fighter instead of the terrace behind it',()=>{
  const s=start({...createProfile(),party:['archer','mage']});
  assert.equal(s.allies.length,2);
  const choices=targets(s,'move');
- for(const [w,h,bars] of [
+ for(const [w,h,bars,turn=0,zoom=1] of [
   [390,844,{top:155,bottom:241,left:0,right:0}],
-  [1100,720,{top:54,bottom:144,left:90,right:61}]
+  [1100,720,{top:54,bottom:144,left:90,right:61}],
+  [832,767,{top:53,bottom:125,left:91,right:58},1,2.4],
+  [832,767,{top:53,bottom:125,left:91,right:58},7,1.32]
  ]){
-  const lens=tactical(resetView(w,h),w,h,bars,s.at);
+  const cam=resetView(w,h);cam.yaw+=turn*Math.PI/4;cam.zoom=zoom;
+  const lens=tactical(cam,w,h,bars,s.at);
   const a=axes(lens.yaw,lens.pitch);
   const project=p=>{
    const d=sub(p,lens.look);
    return [w/2+w*dot(a.right,d)/lens.span,h/2-w*dot(a.up,d)/lens.span,-dot(d,a.toward)];
   };
   const grid=createGrid({hidden:group(),gl:{domElement:{clientWidth:w}},project});
-  for(const u of people(s)){
-   const [x,y]=project(shift(place(s,u.at),0,u.id==='thorn'?.55:.75));
+  for(const u of people(s))for(const dy of [0,.37,.49]){
+   const [x,y]=project(shift(place(s,u.at),0,dy+(u.id==='thorn'?.55:.75)));
+   if(x<bars.left||x>w-bars.right||y<bars.top||y>h-bars.bottom)continue;
    const hit=grid.pick({s,choices},Math.round(x),Math.round(y),lens);
    assert.equal(hit?.id,u.at,w+' × '+h+' '+u.id);
   }

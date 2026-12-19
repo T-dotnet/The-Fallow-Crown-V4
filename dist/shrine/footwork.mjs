@@ -18,7 +18,8 @@ export function footprints(actor,route){
  function mark(at,yaw,on,off,neutral=false,pitch=0){
   const i=Math.min(n-1,Math.floor(at)),u=at-i;
   const a=points[i],b=points[i+1];
-  const lateral=size*sign*(neutral?.134+.008*rest:.11);
+  const stance=.134+.008*rest+(actor.id==='guard'?.027*.69:0);
+  const lateral=size*sign*(neutral?stance:.11);
   const reach=neutral?size*(-sign*.09+rest*(sign>0?-.068:.016)):0;
   const x=mix(a[0],b[0],u)+cos(yaw)*lateral+sin(yaw)*reach;
   const z=mix(a[2],b[2],u)-sin(yaw)*lateral+cos(yaw)*reach;
@@ -35,30 +36,38 @@ export function footprints(actor,route){
  mark(0,facing,0,rise(0)>.29?.108:.226,true);
  mark(0,facing,0,0,true);
  sign=lead;
+ treads(points,(i,at,on,off,pitch)=>{
+  const yaw=bearing(points[i],points[i+1]);
+  const corner=at===i+1&&i+1<n;
+  mark(at,corner?arc(yaw,bearing(points[i+1],points[i+2]),.5):yaw,on,off,at===n,pitch);
+ });
+ mark(n,bearing(points[n-1],points[n]),n,n,true);
+ return marks;
+}
+
+// The visual rig and the sound layer must agree on every touchdown.
+// 'at' locates the imprint, 'on' and 'off' bracket its time in path tiles.
+export function treads(points,plant){
+ const n=points.length-1;
+ const rise=i=>points[i+1][1]-points[i][1];
  for(let i=0;i<n;i++){
-  const yaw=bearing(points[i],points[i+1]),dy=rise(i);
+  const dy=rise(i);
   if(dy>.29){
    // The treads project into the low tile. Plant halfway up before
    // carrying the other knee over the lip of the upper terrace.
-   mark(i+.226,yaw,i+.205,i+.307,false,-.47);
-   mark(i+.64,yaw,i+.46,i+.716);
+   plant(i,i+.226,i+.205,i+.307,-.47);
+   plant(i,i+.64,i+.46,i+.716);
   }else if(dy<-.29){
-   mark(i+.36,yaw,i+.244,i+.54);
-   mark(i+.774,yaw,i+.656,i+.818,false,.39);
+   plant(i,i+.36,i+.244,i+.54);
+   plant(i,i+.774,i+.656,i+.818,.39);
   }else{
    // On a sill, stay on the upper edge until the other foot has cleared it.
-   mark(i+(dy>.07?.583:dy<-.07?.379:.488),yaw,i+.253,i+.728);
+   plant(i,i+(dy>.07?.583:dy<-.07?.379:.488),i+.253,i+.728);
   }
   const landing=i+(dy<-.29?.943:.769);
-  if(i+1<n){
-   const next=bearing(points[i+1],points[i+2]);
-   mark(i+1,arc(yaw,next,.5),landing,i+1+(rise(i+1)>.29?.108:.226));
-  }else{
-   mark(n,yaw,Math.max(landing,n-(sign<0?.185:.23)),n,true);
-   mark(n,yaw,n,n,true);
-  }
+  if(i+1<n)plant(i,i+1,landing,i+1+(rise(i+1)>.29?.108:.226));
+  else plant(i,n,Math.max(landing,n-.196),n);
  }
- return marks;
 }
 
 // Sample each foot independently. A higher landing is cleared early, a
@@ -93,8 +102,11 @@ export function sampleBoot(marks,sign,pose,scale){
  const arcHeight=sin(PI*t);
  // On a switchback the same boot can pass straight from one high tread
  // to the next while the hips drop into the valley between them.
- const rise=Math.min(.157-Math.min(.041,Math.abs(dh)*.13),Math.max(.024,.394-floor));
- const lift=rise*arcHeight*arcHeight+pivot*(1-k);
+ const rise=Math.min(.106+Math.min(.04,Math.abs(dh)*.12),Math.max(.024,.394-floor));
+ // First peel the heel away, then draw the toe up to clear the edge.
+ // The support leg straightens as the free ankle passes underneath.
+ const pass=arcHeight*arcHeight;
+ const lift=rise*pass+pivot*(1-k);
  // Swing around the supporting shin on an inside corner. Lateral shaping
  // vanishes at both ends of a step, so the actual plants never drift.
  const width=cos(yaw)*x-sin(yaw)*z;
@@ -102,8 +114,8 @@ export function sampleBoot(marks,sign,pose,scale){
  return {
   width:sign*Math.max(sign*width,room),
   forward:sin(yaw)*x+cos(yaw)*z,
-  floor,lift,
+  floor,lift,pass,
   turn:arc(angle,b.yaw,k)-yaw,
-  pitch:mix(a.pitch,b.pitch,k)+.356*sin(2*PI*t)*arcHeight
+  pitch:mix(a.pitch,b.pitch,k)+sin(2*PI*t)*arcHeight*(.429-.176*k)
  };
 }

@@ -133,6 +133,33 @@ def render(name):
         if heavy:a.add(.188,plate(350,.21,True),.28)
         a.add(.249,friction(.149,540,2360,.016,.047,.31),.21)
         finish(-23,-6,.12)
+    elif name=='hoof':
+        # A diagonal pair carries the weight together. The near split hoof
+        # strikes a fraction before the far one, with a second, harder edge.
+        a=Track(.424)
+        for at,f,level,pan in [(.117,59,1.14,-.27),(.144,81,.69,.32)]:
+            a.add(at,lump(.211,f),level,pan)
+            a.add(at,plate(5.36*f,.166,True),.68*level,pan)
+            a.add(at+.009,plate(9.27*f,.132,True),.42*level,pan)
+            a.add(at+.014,friction(.109,397,3290,.002,.025,.51),.31*level,pan)
+        grit(a,.148,.089,7,.121)
+        save(name,a.reverb(.113,0),-22.7,-5.7,rate=96)
+    elif name in ['earth','powder']:
+        # Soil gives under the heel. Powder includes a layer of fine
+        # compression fractures that close up as the ball takes the load.
+        ice=name=='powder'
+        a=Track(.473)
+        a.add(.043,friction(.134,194,872,.042,.054,.46),.134,-.08)
+        a.add(.117,lump(.189,76 if ice else 63),.871,.07)
+        a.add(.118,friction(.146,116,1187,.004,.046,.73),.46,.06)
+        a.add(.148,friction(.18,1567,7017 if ice else 4143,.012,.067,.65),.176 if ice else .097,-.26)
+        for i in range(24 if ice else 12):
+            at=.117+.163*ran()**1.8
+            a.add(at,friction(ran(.018,.056),1110,8820 if ice else 3420,.001,.009,.32),
+                  ran(.028,.122),ran(-.39,.39))
+        if ice:a.add(.161,plate(481,.147,True),.135,.19)
+        else:grit(a,.162,.076,7,.156,0,True)
+        save(name,a.reverb(.074,0),-23.8,-6.8,rate=96)
     elif name=='plank':
         # A hollow heel, flexing boards, then a short rope strain under the toe.
         a=Track(.58)
@@ -235,26 +262,32 @@ def render(name):
         a.add(hit,lump(.74,58),1.33,-.1)
         grit(a,hit,.181,23,.81)
         finish(-16.3,-2.2)
-    elif name=='arrow':
-        a=Track(1.57)
-        hit=1.58*.46
-        a.add(.015,friction(.404,192,1323,.148,.106,.45),.12,.33)
+    elif name in ['arrow','arrow-fast']:
+        # The visible nock leaves the string at .345 and arrives at .46.
+        # Retain the pitch of the string in both performances.
+        duration=.79 if name=='arrow-fast' else 1.58
+        release=duration*.345
+        hit=duration*.46
+        a=Track(hit+.8432)
+        a.add(.015,friction(release-.014,192,1323,.148,.106,.45),.12,.33)
         t=tline(.313)
         twang=(chirp(t,433,165,.026)+.33*chirp(t,644,349,.029))*np.exp(-t/.053)*gate(t,.001,.054)
-        a.add(.351,twang,.51,.32)
-        a.add(.353,plate(349,.24,True),.75,.28)
-        a.add(.356,friction(.147,711,6994,.001,.019,.77),.44)
-        air(a,.406,.368,.249,-1)
+        a.add(release,twang,.51,.32)
+        a.add(release+.002,plate(349,.24,True),.75,.28)
+        a.add(release+.005,friction(.147,711,6994,.001,.019,.77),.44)
+        air(a,release+.012,hit-release+.021,.249,-1)
         a.add(hit,plate(461,.14,True),1.22,-.23)
         a.add(hit,lump(.28,109),1.11,-.16)
         a.add(hit+.019,friction(.22,440,5211,.002,.048,.61),.38)
         clink(a,hit+.061,.123,5,-.22)
         finish(-18.5)
-    elif name in ['parry','counter']:
-        counter=name=='counter'
-        a=Track(2.28 if counter else 1.96)
-        hit=(1.88 if counter else 1.62)*.46
-        foot(a,.133,.62,85)
+    elif name in ['parry','counter','counter-fast']:
+        counter=name.startswith('counter')
+        fast=name=='counter-fast'
+        duration=.94 if fast else 1.88 if counter else 1.62
+        a=Track(1.54 if fast else 2.28 if counter else 1.96)
+        hit=duration*.46
+        foot(a,.082 if fast else .133,.62,85)
         rush(a,hit,.8,-1)
         a.add(hit,lump(.24,100),1.63)
         a.add(hit,friction(.17,432,9870,.0007,.017,.41),.97)
@@ -263,8 +296,8 @@ def render(name):
         a.add(hit+.022,bell(1086,1.14,.093,.65),.23,-.17)
         snow(a,hit+.022,.093,.32,12)
         if counter:
-            second=1.88*.61
-            air(a,second-.214,.247,.46)
+            second=duration*.61
+            air(a,second-(.108 if fast else .214),.14 if fast else .247,.46)
             strike(a,second,1.39,.24,.89)
             a.add(second+.12,plate(281,.28,True),.44)
         else:
@@ -404,7 +437,7 @@ def noiseburst(d,lo,hi):
     t=tline(d)
     return noise(len(t),lo,hi)*np.exp(-t/(d*.245))*gate(t,.0019,d*.29)
 
-KEYS='select confirm cancel move enemy-move plank wade skate strike lightning spear parry dodge bash jump counter frost ember charge arrow guard burn poison weather defeat lantern beacon win loss'.split()
+KEYS='select confirm cancel move enemy-move hoof earth powder plank wade skate strike lightning spear parry dodge bash jump counter counter-fast frost ember charge arrow arrow-fast guard burn poison weather defeat lantern beacon win loss'.split()
 if __name__=='__main__':
     import sys
     for name in sys.argv[1:] or KEYS+['ambient']:

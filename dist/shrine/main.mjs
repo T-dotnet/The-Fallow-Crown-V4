@@ -15,6 +15,7 @@ import {createHUD,partIcon} from './hud.mjs';
 import {createChambers} from './chambers.mjs';
 import {createAudio} from './audio.mjs';
 import {icon} from './icons.mjs';
+import {makeGlance} from './glance.mjs';
 import {resetView,headings,direction,people,timeFor,axes,walk,casting,floorAt,tide,place} from './director.mjs';
 import {cell,field,goal,point,bell,road,mapId,thresher,winter} from './board.mjs';
 import {clamp,sin,cos,smooth,shift,add,mul,PI,dot,sub} from './forge.mjs';
@@ -50,6 +51,12 @@ export async function mount(){
  }
  const progress=k=>{$('#progress div').style.width=k*100+'%';$('#loading').textContent=k>.7?'Kindling the lamps':k>.34?'Gathering the company':chapter(map).location};
  const audio=createAudio(),hud=createHUD($('#hud'),send),dialog=createChambers(send),chapel=createChapel(send);
+ const glance=makeGlance($('#battle'),hud,inspect);
+ function readFighter(id){
+  const actor=people(vm.s).find(unit=>unit.id===id);
+  if(!actor||vm.busy||vm.inspect||vm.details||vm.s.result)return;
+  glance.show(actor,id==='mara'||vm.s.allies.some(a=>a.id===id));
+ }
  const stage=await makeStage(canvas,progress);
  const savedPrefs=demo?null:read(prefKey),prefs=savedPrefs&&typeof savedPrefs==='object'?savedPrefs:{};
  const fresh=qs.get('new')==='1';
@@ -154,14 +161,14 @@ export async function mount(){
   cameraMove=null;
   if(vm.mode==='end')return send('cancel');
   const fighter=onBoard&&people(vm.s).some(a=>a.hp&&a.at===id);
-  if(fighter)holdView();
+  if(fighter&&vm.choices[id])holdView();
   if(vm.selected===id&&vm.review)return fighter?undefined:act(vm.mode,id);
   if(!vm.choices[id]){
    if(id===vm.s.at&&vm.actions.beacon)return choose('beacon');
    const enemy=foeAt(vm.s,id),ally=allyAt(vm.s,id);
-   if(ally)return inspect(ally.id);
+   if(ally)return readFighter(ally.id);
    if(enemy&&vm.actions.strike&&targets(vm.s,'strike')[id]){choose('strike');return select(id,true)}
-   if(enemy||id===vm.s.at)return inspect(enemy?.id||'mara');
+   if(enemy||id===vm.s.at)return readFighter(enemy?.id||'mara');
    if(vm.review){forgetSelection();return refresh()}
    return note((vm.mode?'Out of reach · ':'')+id+' · '+describe(vm.s,id));
   }
@@ -175,11 +182,11 @@ export async function mount(){
   if(!u.hp)return note(u.name+' · destroyed');
   holdView();
   if(vm.choices[u.at])return select(u.at,true);
-  if(id==='heart'&&sealed(vm.s))return inspect(id);
+  if(id==='heart'&&sealed(vm.s))return readFighter(id);
   for(const key of ['strike','lunge','sunburst','lightning']){
    if(vm.actions[key]&&targets(vm.s,key)[u.at]){choose(key);return select(u.at,true)}
   }
-  return inspect(id);
+  return readFighter(id);
  }
  let healthLabels=[];
  function pinArt(data){
@@ -252,8 +259,9 @@ export async function mount(){
   for(const label of healthLabels){
    const dx=Math.abs(x-Math.round(label.x)),dy=Math.abs(y-Math.round(label.y));
    if(dx>label.w/2||dy>label.h/2)continue;
-   // Preserve the exact centre of a lit square under the edge of a badge.
-   if(hit?.gap<=1&&vm.choices[hit.id]&&Math.hypot(dx,dy)>1)continue;
+   // When tapping a lit tile under the label, favour the badge only
+   // inside its centre. The icon's decorative ends must not steal moves.
+   if(hit?.at&&vm.choices[hit.id]&&Math.hypot(dx,dy)>Math.min(label.h*.33,Math.max(1,hit.gap*.45)))continue;
    const id=label.node.dataset.unit;
    return people(vm.s).find(unit=>unit.id===id&&unit.hp);
   }
@@ -308,7 +316,7 @@ export async function mount(){
   const seconds=timeFor(event)/(vm.fast?2:1),key=event.guard||event.kind;
   timeline={event,seconds:vm.reduce?.255:seconds,progress:0,start:null};
   const soundKind=({rally:'lantern',renew:'lantern',sanctuary:'beacon',lunge:'strike',sunburst:'ember',tempest:'lightning'})[event.kind];
-  audio.playEvent(soundKind?{...event,kind:soundKind}:event,event.kind==='vesna'?timeline.seconds:seconds);
+  audio.playEvent(soundKind||vm.reduce?{...event,kind:soundKind||event.kind,reduced:vm.reduce}:event,timeline.seconds);
   movie.hidden=false;
   beat.innerHTML=(event.part&&!event.attack?partIcon(event.part):icon(key==='enemy-move'?'move':key))+'<strong></strong><span></span>';
   const itemName=supplies.find(a=>a.id===event.item)?.name;
@@ -373,6 +381,7 @@ export async function mount(){
   hud.close();refresh();
  }
  function send(cmd,value){
+  if(glance.visible){glance.close();if(cmd==='cancel')return}
   if(cmd!=='camera')cameraMove=null;
   if(cmd==='try'){
    vm.trial=value?{...vm.profile,[value.slot]:value.id}:null;
@@ -422,7 +431,7 @@ export async function mount(){
    case 'end':return finishTurn();
    case 'tile':return select(value);
    case 'field':return select(value,true);
-   case 'inspect':case 'details':return inspect(value);
+   case 'inspect':case 'details':return readFighter(value);
    case 'camera':return camera(value);
    case 'cancel':if(vm.inspect||vm.details)return closeInspect();if(hud.close())return;
     if(vm.s.allies.some(a=>vm.mode.endsWith('-'+a.id)))holdView();
@@ -510,6 +519,11 @@ export async function mount(){
  window.addEventListener('keydown',e=>{
   // Leave browser zoom, history and platform shortcuts to the browser.
   if(dialog.isOpen()||e.ctrlKey||e.altKey||e.metaKey||e.target?.isContentEditable)return;
+  if(glance.visible&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+   if(e.key.toLowerCase()==='i'){e.preventDefault();return glance.open()}
+   if(e.key==='Escape'){e.preventDefault();return glance.close()}
+   if(!e.target?.closest?.('#unit-glance')&&!['Tab','Shift'].includes(e.key))glance.close();
+  }
   if(vm.chapel){if(e.key==='Escape')send('leave');return}
   if(e.key==='Escape'&&vm.s.result){if(card.hidden)send('after');else send('result');return}
   if(e.key==='Escape'){e.preventDefault();return vm.busy?skip():send('cancel')}

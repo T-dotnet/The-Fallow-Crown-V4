@@ -14,10 +14,10 @@ from bell import NOMINAL as BELL
 NOMINAL=dict(move=.37,jump=1.26,strike=1.45,bash=1.51,lightning=2.08,frost=1.86,
              ember=1.73,beacon=2.28,charge=1.52,spear=1.59,arrow=1.58,parry=1.62,
              dodge=1.35,counter=1.88,defeat=1)
-WALK=('move','enemy-move','plank','skate','wade')
+WALK=('move','enemy-move','plank','skate','wade','hoof','earth','powder')
 NOMINAL.update(dict.fromkeys(WALK,.37))
 NOMINAL.update(BELL)
-NOMINAL.update({'vesna':5.8, 'vesna-fast':2.9})
+NOMINAL.update({'vesna':5.8, 'vesna-fast':2.9, 'arrow-fast':.79, 'counter-fast':.94})
 ALIAS={'spit':'arrow','death':'defeat','enemy-burn':'burn','enemy-strike':'spear',
        'lunge':'strike','rally':'lantern','renew':'lantern','tempest':'lightning',
        'sunburst':'ember','sanctuary':'beacon'}
@@ -34,27 +34,28 @@ def repeat(x,n,offset=0):
     return np.tile(x,((n+p+len(x)-1)//len(x),1))[p:p+n]
 def schedule(timeline):
     """Expand game events with the same timing and terrain as live playback.
-    Separate module contexts allow one video to contain clips from both maps.
+    Separate module contexts allow one video to cover several campaign maps.
     Raw key-only sound lists continue to work without Node.
     """
     plans = [[{}] for cue in timeline]
-    groups = {False: [], True: []}
+    groups = {}
     for i, cue in enumerate(timeline):
         key = cue.get('key', cue.get('kind'))
         if cue.get('linked') or not (cue.get('path') or cue.get('defeated') or
-            cue.get('attack') or key == 'vesna' or key in BELL or cue.get('kind') == 'defeat'):
+            cue.get('attack') or key == 'vesna' or key in BELL or cue.get('kind')):
             continue
-        boss = bool((cue.get('frame') or {}).get('boss') or cue.get('boss'))
-        groups[boss].append(i)
+        frame = cue.get('frame') or {}
+        boss = frame.get('boss') or cue.get('boss')
+        thresher = frame.get('thresher') or cue.get('thresher')
+        board = 'thresh' if thresher else 'bell' if boss else frame.get('road') or cue.get('road') or 'glassfen'
+        groups.setdefault(board, []).append(i)
     script="""import {readFileSync} from 'node:fs';
-const {bell,events}=JSON.parse(readFileSync(0,'utf8'));
-globalThis.location={search:bell?'?battle=bell':''};
+const {board,events}=JSON.parse(readFileSync(0,'utf8'));
+globalThis.location={search:'?battle='+encodeURIComponent(board)};
 const {eventCues}=await import('./audio.mjs');
 console.log(JSON.stringify(events.map(e=>eventCues(e,e.duration))));"""
-    for boss, indices in groups.items():
-        if not indices:
-            continue
-        data = dict(bell=boss, events=[timeline[i] for i in indices])
+    for board, indices in groups.items():
+        data = dict(board=board, events=[timeline[i] for i in indices])
         result = json.loads(subprocess.check_output(
             ['node','--input-type=module','-e',script],cwd=OUT.parent,
             input=json.dumps(data).encode()))
@@ -96,7 +97,9 @@ def mix(timeline,seconds,file,offset):
             if trim>0:
                 src=src[round(trim*R):]
             t0=at+i*duration/count
-            if walk:
+            if walk and 'rate' in cue:
+                level=.74
+            elif walk:
                 rate=(.966,1.036,.993,1.062,.975,1.012)[step%6]
                 step+=1
                 level=.79 if step%2 else .68

@@ -204,33 +204,57 @@ function brace(p,amount,kind){
 function crossBoard(a,p,e,pose){
  const distance=pose.travel,route=pose.footing;
  const steps=route.points.length-1;
- const active=beat(distance,0,.235,steps-.238,steps);
+ const active=beat(distance,0,.273,steps-.384,steps);
  const marks=footprints(a,route);
- a.walk={event:e,marks};
+ a.walk={event:e,marks,travel:distance};
  p.feet=a.legs.map(leg=>sampleBoot(marks,leg.sign,pose,a.root.scale.x));
  // Transfer weight over the supporting boot and swing the opposite arm.
  // Follow the slope under this stride instead of the route's final height.
  const i=Math.min(steps-1,Math.floor(distance));
  const dy=route.points[i+1][1]-route.points[i][1];
  const slope=clamp(dy*1.6,-1,1)*sin(PI*(distance-i));
- const swing=clamp((p.feet[1].forward-p.feet[0].forward)*2.34,-1,1)*active;
+ const [left,right]=p.feet;
+ const bank=route.bank||0;
+ // Under a straight leg the pelvis rises and shifts over the planted
+ // heel. On double support it sinks, with both knees taking the weight.
+ const over=(left.pass-right.pass)*active;
+ const bend=(1-left.pass-right.pass)*active;
+ const swing=clamp((right.forward-left.forward)*2.02,-1,1)*active;
+ const brake=sin(PI*clamp((distance-steps+.452)/.452))**2;
+ const load=a.id==='guard'||a.id==='smith'||a.id==='mire';
+ const steady=a.id==='healer'||a.id==='mage';
+ const shield=a.id==='mara'||a.id==='guard';
  p.weight=active;
- p.x+=.028*swing;
- p.y-=active*(.07-.042*swing*swing+.033*Math.abs(slope));
- p.lean+=(.128+.124*slope)*active;
- p.pitch-=(.098+.282*slope)*active;
- p.turn+=.18*swing;
- p.tilt-=.041*swing;
- p.look-=.128*swing;
- p.left.z+=.101*swing;
- p.hand.z-=.105*swing;
- p.hand.y+=.104*active;p.left.y+=.045*active;
+ p.x+=(load?.037:.03)*over+.009*swing+.023*bank;
+ p.y-=(.011+.028*Math.abs(slope))*active+(load?.042:.052)*bend+.013*brake;
+ p.lean+=((steady?.061:load?.119:.096)+.124*slope)*active-.058*brake;
+ p.pitch-=(.058+.26*slope)*active-.03*brake;
+ p.turn+=(steady?.09:.14)*swing+.045*over+.11*bank;
+ p.tilt-=.036*over+.019*swing+.088*bank;
+ p.look+=.41*bank-.117*swing-.034*over;
+ p.roll+=.026*over+.038*bank;
+ // A shield swings less freely than an empty glove. Trail the shield
+ // rim behind the elbow, then take up the last step with both wrists.
+ p.left.z+=(shield?.057:.118)*swing+.031*brake;
+ p.left.y+=.036*active-.024*over+.014*brake;
+ p.hand.z-=(steady?.034:a.ranger?.065:.092)*swing-.036*brake;
+ p.hand.y+=(steady?.015:.067)*active+.018*over+.019*swing*swing;
+ if(shield){
+  p.shield.slerp(quat(-.079-.061*over,-.467-.116*swing,-.152+.075*swing),active*.81);
+ }
  if(a.id==='mara'){
   // Carry the edge behind the hip, clear of the stair rising in front.
-  p.sword.slerp(quat(1.828-.138*slope,2.16,-.089),active);
-  p.shield.slerp(quat(-.079,-.359,-.168),active*.76);
+  p.sword.slerp(quat(2.067-.17*slope+.076*over,2.541+.133*swing,-.089),active);
+ }else if(a.ranger){
+  p.sword.slerp(quat(.237+.111*swing,.366,-.495),active);
+ }else if(steady){
+  p.sword.slerp(quat(-p.lean+.037*over,-.139,-.086),active);
+ }else if(a.fen){
+  p.sword.slerp(quat(.449+.118*swing-.196*slope,-.295,-.23),active);
+ }else{
+  p.sword.multiply(quat(.093*swing-.14*slope,.021*over,-.043*swing));
  }
- p.flex=active*(.241+.064*slope);
+ p.flex=active*(.269+.064*slope)+.052*over+.103*brake;
 }
 
 function stride(p,event,t,travel){
