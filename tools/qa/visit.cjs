@@ -25,6 +25,13 @@ fs.mkdirSync(out,{recursive:true});
     const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
    })]);
    console.log(w,report);assert.equal(report[0],0);assert.ok(report.slice(1).every(Boolean));
+   if([1487,390,320,844].includes(w)){
+    await page.evaluate(()=>document.querySelector('#story').scrollIntoView({block:'end'}));
+    await snap('story-'+w);
+    assert.equal(await get('.prologue').getAttribute('href'),'demo.html');
+    assert.equal(await get('.chapter').evaluate(el=>el.scrollWidth-el.clientWidth),0);
+    await page.evaluate(()=>scrollTo(0,0));
+   }
   }
   await get('#wish').click();await page.reload();await get('.item').first().waitFor();
   assert.equal(await get('#wish').getAttribute('aria-pressed'),'true');

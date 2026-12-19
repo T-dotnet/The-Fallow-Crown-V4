@@ -16,7 +16,7 @@
 <link rel="preload" href="visit/halo.webp" as="image">
 <link rel="preload" href="visit/wordmark.webp" as="image">
 <link rel="preload" href="shrine/vendor/cinzel.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="visit/guild.css">
+<link rel="stylesheet" href="visit/guild.css?edition=glassfen2">
 <link rel="stylesheet" href="shrine/cinema.css">
 </head>
 <body>
@@ -51,6 +51,18 @@
   <div id="reel" role="group" aria-labelledby="label"></div>
   <noscript><a href="screens/combat.mp4">Watch the Glassfen battle</a></noscript>
  </section>
+ <section id="story" aria-labelledby="summons">
+   <div class="chronicle-plate">
+    <img width="1672" height="941" loading="lazy" decoding="async" src="shrine/art/first-light.webp" alt="A small boat approaches the queen’s gilded icon at the flooded shrine of Glassfen">
+   </div>
+   <div class="chapter">
+    <div class="first"><span aria-hidden="true">✦</span> About the game</div>
+    <h2 id="summons">The queen spoke<br>this morning.</h2>
+    <p>She’s been dead six years. When Mara Venn returns from exile, the beacon at Glassfen is dark. The Warden swears he heard Mara’s mother order him to put it out.</p>
+    <p>Lead Mara’s company in turn-based battles across a flooded kingdom. Freeze a channel to cross it, or send lightning through the water. Between battles, recruit allies, change jobs and spend Job Points to learn new skills.</p>
+    <a class="prologue" href="demo.html">Play the first encounter <span aria-hidden="true">→</span></a>
+   </div>
+ </section>
 </main>
 <footer><span>First encounter <i></i> Glassfen</span><button id="share">Share</button></footer>
 <dialog id="viewer" aria-labelledby="caption">
@@ -60,6 +72,6 @@
 <dialog id="copy" aria-labelledby="share-title"><h2 id="share-title">Share The Fallow Crown</h2>
  <input type="url" aria-label="Link to the demo site" readonly><button>Close</button>
 </dialog>
-<script type="module" src="visit/gallery.mjs"></script>
+<script type="module" src="visit/gallery.mjs?edition=glassfen2"></script>
 </body>
 </html>

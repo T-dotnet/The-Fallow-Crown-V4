@@ -42,8 +42,9 @@ let candidate='archer',subject=0,edit='buy',line=0,noticeTimer=0,sequence=0,worl
 function readPrefs(){
  try{const p=JSON.parse(localStorage.getItem(prefKey));return p&&typeof p==='object'&&!Array.isArray(p)?p:{}}catch{return {}}
 }
+import {qualityMode} from './resolution.mjs';
 const prefs=readPrefs();
-if(!['auto','low','high'].includes(prefs.quality))prefs.quality='auto';
+prefs.quality=qualityMode(prefs.quality);
 prefs.reduce??=matchMedia('(prefers-reduced-motion: reduce)').matches;
 prefs.cinema=prefs.cinema!==false;prefs.fast=prefs.fast===true;prefs.sound=prefs.sound===true;
 audio.setEnabled(prefs.sound);

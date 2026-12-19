@@ -1,3 +1,4 @@
+import {densityChanges} from './resolution.mjs';
 import {makePaint} from './lacquer.mjs';
 import {group,add,mul,smooth,clamp} from './forge.mjs';
 import {axes,blendView} from './director.mjs';
@@ -37,7 +38,7 @@ export async function makeWorld(canvas,reduce=false,quality='auto'){
  function size(){
   if(!scene)return;
   const w=innerWidth,h=innerHeight,ratio=w/h;
-  art.resize(w,h,quality==='low'?.68:quality==='high'?1:.93);
+  art.resize(w,h,1,quality);
   const preset=scene.close?.[current]||scene.view;
   const overview=current==='map'||current==='town';
   const head=document.querySelector('.world-head')?.getBoundingClientRect()?.bottom||0;
@@ -117,6 +118,7 @@ export async function makeWorld(canvas,reduce=false,quality='auto'){
   e.preventDefault();magnify(Math.exp(-clamp(e.deltaY,-200,200)*.00183));
  },{passive:false});
  document.addEventListener('visibilitychange',request);
+ densityChanges(()=>{from=null;update()});
  window.addEventListener('resize',()=>{from=null;update()});
  return {screen,update,magnify,settings(p){quality=p.quality;reduce=p.reduce;update()}};
 }

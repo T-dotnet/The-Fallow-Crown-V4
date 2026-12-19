@@ -52,7 +52,7 @@ export async function makeStage(canvas,progress=()=>{}){
  }];
  if(bell)effects.push(alternate[3].bellFX(wing,units,giant));
  effects.push(oath.update,vesna.update);
- function resize(w,h,q){width=w;height=h;art.resize(w,h,q)}
+ function resize(w,h,q,mode){width=w;height=h;art.resize(w,h,q,mode)}
  function tacticalView(vm){
   const ally=vm.s.allies?.find(a=>a.hp&&vm.mode?.endsWith('-'+a.id));
   return (bell?camera.bellView:tactical)(vm.cam,width,height,vm.insets,ally?.at||vm.s.at);

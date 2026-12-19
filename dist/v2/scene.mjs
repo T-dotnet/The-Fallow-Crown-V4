@@ -23,7 +23,7 @@ export async function makeScene(canvas){
  const art=await makePaint(canvas);
  const {u}=art,court=courtyard(art),vault=sanctuary(art),units=cast(art),grid=inlay(art),effects=makeEffects(art);
  const [sky]=await Promise.all([skyline(art),court.ready,vault.ready,...Object.values(units).map(a=>a.ready)]);
- function resize(w,h,q=1){art.resize(w,h,q)}
+ function resize(w,h,q=1,mode){art.resize(w,h,q,mode)}
  function draw({state:s,mode='',target='',time=2.2,view=mainView,clip=null,reduce=false,clean=false,redraw=false}){
   const moment=reduce?2.45:time;
   u.climate.value=1;u.night.value=0;u.horizon.value.set(.82,.76,.61);u.deepTint.value.set(.015,.23,.265);u.shoalTint.value.set(.04,.55,.49);

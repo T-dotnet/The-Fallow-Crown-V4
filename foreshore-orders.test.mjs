@@ -236,3 +236,31 @@ test('Each lock drains a section. Neither seed pier nor Dask’s key can be skip
  assert.ok(!apply(granary,armed,'interact','J4').ok);
  assert.match(options(granary,armed).find(c=>c.id==='interact').reason,/Dask/);
 });
+
+test('Mara can carry the wire back across the frozen race with both allies standing',()=>{
+ const s=play(quarry,[
+  ['move','J10'],['select','archer'],['move','G6'],['art','H5'],['end'],
+  ['move','J5'],['art','L3'],['select','archer'],['attack','H5'],['end'],
+  ['move','L4'],['interact','L4'],['select','archer'],['move','H4'],['attack','L3'],['select','mage'],['move','E7'],['attack','G5'],['end'],
+  ['move','J7'],['guard'],['end'],
+  ['move','H10'],['select','archer'],['guard'],['select','mage'],['guard'],['end'],
+  ['move','D9'],['end'],
+  ['move','C8'],['interact','C8'],
+ ]);
+ assert.equal(s.bearer,'mara');
+ assert.equal(s.turn,7);
+ assert.equal(s.result,'win');
+ assert.ok(s.units.filter(u=>u.side==='hero').every(u=>u.hp));
+});
+
+test('Opening the western lock first still leaves time to save both seed cargos',()=>{
+ const s=play(granary,[
+  ['move','H5'],['interact','G5'],['select','archer'],['move','D7'],['attack','F3'],['select','mage'],['move','K6'],['attack','J3'],['end'],
+  ['art','H3'],['select','archer'],['move','B6'],['interact','B6'],['select','mage'],['move','N8'],['interact','N8'],['end'],
+  ['attack','H4'],['move','G4'],['select','archer'],['move','D4'],['art','H3'],['select','mage'],['move','L5'],['interact','L4'],['end'],
+  ['move','I3'],['attack','H3'],['select','archer'],['attack','H3'],['select','mage'],['move','J4'],['end'],
+  ['attack','H3'],['select','mage'],['interact','J4'],
+ ]);
+ assert.equal(s.result,'win');
+ assert.deepEqual(s.done,['G5','B6','N8','L4','J4']);
+});

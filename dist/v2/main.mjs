@@ -1,6 +1,7 @@
 import {frameCourt,planePoint,screenPoint,readSquare,slide} from './framing.mjs';
 import {makeScene,mainView} from './scene.mjs';
 import {motion} from './terrain-motion.mjs';
+import {densityChanges} from '../shrine/resolution.mjs';
 import * as rules from './rules.mjs';
 import {cell,bells,cells,point,aim} from './board.mjs';
 import {createHud} from './hud.mjs';
@@ -92,8 +93,7 @@ function loop(now){update(now);requestAnimationFrame(loop)}
 function resize(){
  if(!world)return;
  size=[canvas.clientWidth,canvas.clientHeight];
- const scale=Math.min(1,Math.sqrt((vm.high?2130000:940000)/(size[0]*size[1]*Math.min(1.85,devicePixelRatio)**2)));
- world.resize(...size,Math.max(.5,scale));measure();dirty=true;
+ world.resize(...size,1,vm.high?'high':'balanced');measure();dirty=true;
 }
 function paint(){
  hud.render(vm);measure();dirty=true;
@@ -262,7 +262,7 @@ function fail(message){
  loader.querySelector('button').onclick=()=>location.reload();
 }
 async function init(){
- world=await makeScene(canvas);resize();paint();
+ world=await makeScene(canvas);resize();paint();densityChanges(resize);
  update(performance.now());
  loader.hidden=true;document.body.dataset.ready='true';
  if(capture)window.choir={vm,send,world,cam,view,resize,paint,render:()=>{dirty=true;update(performance.now())},get play(){return play},seek:t=>{if(play)play.elapsed=play.length*t;dirty=true;update(performance.now())}};

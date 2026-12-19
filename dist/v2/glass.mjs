@@ -1,67 +1,157 @@
 // The glass inlay is part of the battlefield. One dynamic mesh for the entire court.
 import * as T from '../shrine/vendor/three.module.min.js';
-import {cell,cells,point} from './board.mjs';
+import {cell,cells} from './board.mjs';
 import {targets,path,danger} from './rules.mjs';
 const offset=[[-1,-1],[-1,1],[1,1],[-1,-1],[1,1],[1,-1]];
+const vertexShader=`
+ varying vec2 v;
+ varying vec3 pigment;
+ varying vec3 sigil;
+ varying vec3 compass;
+ uniform float clock;
+ attribute vec3 tone;
+ attribute vec4 marks;
+ void main(){
+  v=uv;pigment=tone;sigil=marks.xyz;
+  compass=vec3(sin(marks.w),cos(marks.w),.5+.5*sin(clock*2.7));
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ }`;
+const fragmentShader=`
+ varying vec2 v;
+ varying vec3 pigment;
+ varying vec3 sigil;
+ varying vec3 compass;
+ const vec3 bronze=vec3(.183,.109,.068);
+ const vec3 ink=vec3(.027,.088,.101);
+ const vec3 gold=vec3(1.,.773,.317);
+ const vec3 leaf=vec3(1.,.923,.642);
+ const vec3 wine=vec3(.353,.052,.054);
+ const vec3 red=vec3(.877,.148,.073);
+ vec4 layer=vec4(0.);
+
+ // Composite fine, opaque details only where the stone is engraved.
+ void lay(vec3 colour,float a){
+  layer=mix(layer,vec4(colour,1.),clamp(a,0.,1.));
+ }
+ float cut(float distance,float width,float aa){
+  float w=max(aa*.535,.002);
+  return (1.-smoothstep(max(0.,width-w),width+w,abs(distance)))*min(1.,width/w);
+ }
+
+ void main(){
+  vec2 q=abs(v);
+  float large=max(q.x,q.y),small=min(q.x,q.y);
+  float edge=max(large,(q.x+q.y+.147)*.5);
+  float aa=clamp(fwidth(edge),.003,.168);
+  float pixel=clamp(max(fwidth(v.x),fwidth(v.y)),.004,.219);
+  float tiny=smoothstep(.058,.155,pixel);
+  float hint=sigil.x;
+  bool lit=hint>.5,hero=hint>2.5&&hint<3.5,focus=hint>3.5;
+  bool warning=sigil.y>.5,route=sigil.z>.5;
+  float throb=compass.z;
+
+  // The unlit grid is a hairline seam. The walkable edge carries a jade
+  // thread, a thin gold inner lip, and one raised lozenge at each corner.
+  float rail=edge-.916;
+  float inset=abs(q.x-.824)+abs(q.y-.824);
+  if(lit){
+   float width=max(.021,.403*aa);
+   if(route||focus||hero)width+=.009;
+   float lip=rail+.059;
+   lay(ink,.747*cut(rail,width+.025,aa));
+   lay(pigment,.982*cut(rail,width,aa));
+   lay(gold,.763*cut(lip,.011+.082*aa,aa));
+   float ridge=1.-smoothstep(.049,.179,abs(rail));
+   lay(pigment,.116*ridge);
+   if(!warning){
+    lay(bronze,.936*cut(inset,.102,aa));
+    lay(leaf,.987*cut(inset,.065,aa));
+   }
+  }else{
+   lay(ink,.313*cut(rail,.016+.092*aa,aa));
+   lay(leaf,.347*cut(rail+.027,.009+.06*aa,aa));
+  }
+
+  // Warnings have their own inner brackets. The centre X remains legible
+  // over both water and gold. On a route, move it behind the path chevron.
+  vec2 forward=compass.xy;
+  vec2 course=vec2(dot(v,forward),dot(v,vec2(forward.y,-forward.x)));
+  if(warning){
+   float corner=lit?.742:.848;
+   float hook=max(large,(q.x+q.y+.158)*.5)-corner;
+   float reach=.302+.057*tiny;
+   float ends=smoothstep(corner-reach-aa,corner-reach+aa,small);
+   float width=max(.037,.529*aa);
+   lay(wine,.958*ends*cut(hook,width+.026,aa));
+   lay(red,.981*ends*cut(hook,width,aa));
+   lay(leaf,.779*ends*cut(hook+.048,.009+.067*aa,aa));
+   vec2 local=route?course+vec2(.309,0.):v;
+   vec2 x=abs(local);
+   float radius=max(x.x,x.y);
+   float size=route?.159+.039*tiny:.218+.056*tiny;
+   float d=(x.x-x.y)*.7071;
+   float brim=clamp(fwidth(d),.007,.173);
+   float end=1.-smoothstep(size-.026,size+.018+.42*pixel,radius);
+   float bevel=max(.023+.009*tiny,brim*.419);
+   lay(leaf,.853*end*cut(d,bevel+.038,brim));
+   lay(wine,.98*end*cut(d,bevel+.018,brim));
+   lay(red,.988*end*cut(d,bevel,brim));
+   if(!route)lay(gold,.904*cut(x.x+x.y,.049,pixel));
+  }
+
+  // The acting unit stands in a ring. The destination has a separate
+  // broken halo and four cardinal points, visible even on a threatened tile.
+  if(hero||focus){
+   float radius=length(v);
+   float band=radius-(focus?.647:.568);
+   float width=clamp(fwidth(radius),.006,.167);
+   float split=focus?smoothstep(.062,.164,abs(q.x-q.y)):1.;
+   lay(bronze,split*cut(band,.052+.195*width,width));
+   lay(gold,split*cut(band,.027+.143*width,width));
+   lay(leaf,split*(.59+.33*throb)*cut(band+.029,.012+.08*width,width));
+   if(focus){
+    float point=abs(large-.692)+.869*small;
+    lay(ink,cut(point,.173,aa));
+    lay(leaf,cut(point,.129,aa));
+    lay(gold,cut(point,.072,aa));
+   }
+  }
+  if(route){
+   float y=abs(course.y);
+   float chevron=course.x+.817*y-.381-.026*throb;
+   float w=clamp(fwidth(chevron),.007,.207);
+   float end=1.-smoothstep(.313,.398+.11*tiny,y);
+   lay(ink,end*cut(chevron,.126+.131*w,w));
+   lay(gold,end*cut(chevron,.081+.09*w,w));
+   lay(leaf,end*cut(chevron-.021,.039+.07*w,w));
+  }
+  gl_FragColor=layer;
+ }`;
+
 export function inlay(art){
  const g=new T.BufferGeometry(),n=cells.length*6;
  const attr=(name,size)=>{const a=new T.BufferAttribute(new Float32Array(n*size),size);g.setAttribute(name,a);a.setUsage(T.DynamicDrawUsage);return a};
  const pos=attr('position',3),coord=attr('uv',2),tone=attr('tone',3),marks=attr('marks',4);
- const mat=new T.ShaderMaterial({uniforms:{clock:art.u.clockTime},transparent:true,side:T.DoubleSide,depthWrite:false,
- vertexShader:`
-  varying vec2 v; varying vec3 pigment; varying vec4 sigil;
-  attribute vec3 tone; attribute vec4 marks;
-  void main(){v=uv;pigment=tone;sigil=marks;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
- `,fragmentShader:`
- varying vec2 v; varying vec3 pigment; varying vec4 sigil;
- uniform float clock;
- void main(){
-  vec2 q=abs(v); float sq=max(q.x,q.y), r=length(v);
-  float aa=clamp(fwidth(sq),.005,.06);
-  float edge=max(sq,(q.x+q.y+.084)*.5);
-  float mask=1.-smoothstep(.97-aa,.97+aa,edge);
-  float border=smoothstep(.907-aa,.925+aa,edge);
-  float inlay=1.-smoothstep(.006,.026+aa,abs(edge-.779));
-  float diamond=1.-smoothstep(.078,.106+aa,abs(q.x-.826)+abs(q.y-.826));
-  float ring=1.-smoothstep(.02,.044+aa,abs(r-.78));
-  float pulse=.5+.5*sin(clock*3.1);
-  float hint=sigil.x;
-  vec3 c=pigment;
-  float a=.09*border+.10*diamond;
-  if(hint>.5)a=.146+.145*sq+.64*border+diamond+.18*inlay*step(.61,min(q.x,q.y));
-  if(hint>1.5)a+=.13*inlay+.10+.14*pulse;
-  if(hint>2.5)a+=ring;
-  if(sigil.y>.5){
-   float outside=step(.51,sq);
-   float mark=(1.-smoothstep(.027,.047+aa,abs(q.x-q.y)))*(1.-smoothstep(.27,.44,sq));
-   float rim=hint>.5?inlay:border;
-   float coverage=clamp(.65+rim+mark+diamond-.57*step(.5,hint),0.,1.);
-   c=mix(c,mix(vec3(1.,.04,.008),vec3(1.,.29,.035),mark),coverage);
-   a=max(a,.18+.12*sq+.77*rim+.29*outside*inlay+.78*mark+.5*diamond);
-  }
-  if(sigil.z>.5){
-   float x=dot(v,vec2(sin(sigil.w),cos(sigil.w)));
-   float y=abs(dot(v,vec2(cos(sigil.w),-sin(sigil.w))));
-   float arrow=(1.-smoothstep(.15,.16+aa,abs(x-.345+y*.82-.06*sin(clock*3.))))*(1.-smoothstep(.43,.48,y));
-   c=mix(c,vec3(.69,1.,.95),arrow);a+=arrow;
-  }
-  gl_FragColor=vec4(c,mask*min(1.,a));
- }`});
- const mesh=new T.Mesh(g,mat);mesh.frustumCulled=false;mesh.renderOrder=10;art.hidden.add(mesh);
- const jewel=[1,.72,.16],hot=[1,.19,.037],silk=[.19,.972,1],frost=[.3,.57,1],aqua=[.035,.856,.81],paper=[.83,.72,.49];
+ const mat=new T.ShaderMaterial({uniforms:{clock:art.u.clockTime},transparent:true,side:T.DoubleSide,
+  depthWrite:false,premultipliedAlpha:true,forceSinglePass:true,vertexShader,fragmentShader});
+ const mesh=new T.Mesh(g,mat);
+ mesh.name='Choir · tactical inlay';
+ mesh.frustumCulled=false;mesh.renderOrder=10;art.hidden.add(mesh);
+ const jewel=[1,.72,.16],hot=[.966,.323,.119],silk=[.399,.927,.871],frost=[.198,.587,.974],jade=[.026,.627,.489],paper=[.83,.72,.49];
  return function update(s,mode,to,playing,clean){
   mesh.visible=!(clean||playing);if(!mesh.visible)return;
   const dangerZones=danger(s),current=s.units.find(a=>a.id===s.active);
   const route=to&&mode==='move'?path(s,to):[],moves=new Set(mode?targets(s,mode):[]);
-  const color=mode==='move'?aqua:['storm','frost'].includes(mode)?frost:mode==='rally'?silk:['ring','repair'].includes(mode)?jewel:hot;
+  const color=mode==='move'?jade:['storm','frost'].includes(mode)?frost:mode==='rally'?silk:['ring','repair'].includes(mode)?jewel:hot;
   const sea=art.u.sea.value;
   let i=0;
   for(const a of cells){
-   if(s.broken.includes(a.id))continue;
    const self=current?.at===a.id,dest=moves.has(a.id),trail=route.indexOf(a.id),tip=to===a.id;
+   // Show a ghost outline at the span's true pick position during repairs.
+   if(s.broken.includes(a.id)&&!(mode==='repair'&&dest))continue;
    const bell=a.kind==='bell'&&!s.bells.includes(a.id);
    const pig=self||bell?jewel:trail>0?silk:dest?color:paper;
-   const tag=self?3:tip||trail>0?2:dest||bell?1:0;
+   const tag=self?3:tip?4:trail>0?2:dest||bell?1:0;
    let angle=0;
    if(trail>0){const prev=cell(route[trail-1]);angle=Math.atan2(a.x-prev.x,a.z-prev.z)}
    for(const [x,z] of offset){

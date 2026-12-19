@@ -1,3 +1,4 @@
+import {rasterSize} from './resolution.mjs';
 import * as T from './vendor/three.module.min.js';
 import {rng,clamp,add,mul,cos,sin,PI} from './forge.mjs';
 
@@ -424,20 +425,23 @@ export async function makePaint(canvas){
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),program(finishVertex,finishFragment,{depthTest:false,depthWrite:false}));
  quad.frustumCulled=false;finish.add(quad);
  surface.samples=2;surface.texture.generateMipmaps=true;surface.texture.minFilter=T.LinearMipmapLinearFilter;
- let w=0,h=0,ratio=0;
- function resize(width,height,quality=1){
-  // Keep MSAA at every quality level. Performance mode uses a smaller
-  // sun map and skips resolving and filtering the multisampled depth.
-  const detailed=quality>.75;
+ const context=gl.getContext();
+ const limit=Math.min(gl.capabilities.maxTextureSize,context.getParameter(context.MAX_RENDERBUFFER_SIZE),...context.getParameter(context.MAX_VIEWPORT_DIMS));
+ const coarse=window.matchMedia?.('(pointer:coarse)').matches??false;
+ let w=0,h=0,last=null;
+ function resize(width,height,quality=1,mode='auto'){
+  const setting=rasterSize(width,height,{ratio:window.devicePixelRatio,coarse,mode,scale:quality,limit});
+  const {x,y,detailed,samples}=setting;
+  if(w===width&&h===height&&last?.x===x&&last?.y===y&&last.detailed===detailed&&last.samples===samples)return;
+  w=width;h=height;
+  if(last&&(surface.resolveDepthBuffer!==detailed||surface.samples!==samples))surface.dispose();
   surface.resolveDepthBuffer=detailed;
-  const px=Math.min(window.devicePixelRatio||1,1.85,Math.sqrt(2300000/(width*height)))*quality;
-  if(w===width&&h===height&&ratio===px)return;
-  w=width;h=height;ratio=px;
-  const x=Math.max(2,Math.round(w*px)),y=Math.max(2,Math.round(h*px));
+  surface.samples=samples;
+  last=setting;
   gl.setSize(x,y,false);
   const size=detailed?sm:Math.min(sm,1024);
   shadow.setSize(size,size);u.bias.value=1/size;
-  const scale=detailed?.39:.32;
+  const scale=detailed?Math.min(.46,Math.sqrt(1500000/(x*y))):.32;
   surface.setSize(x,y);mirror.setSize(Math.ceil(x*scale),Math.ceil(y*scale));
   lastStamp='';lastShadow=-1;
   u.viewport.value.set(x,y);u.pixel.value.set(1/x,1/y);

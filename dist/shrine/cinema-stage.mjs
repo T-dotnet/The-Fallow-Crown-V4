@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import {qualityMode} from './resolution.mjs';
 import {makePaint} from './lacquer.mjs';
 import {axes} from './director.mjs';
 import {add,sub,mul,lerp,mix,clamp,smooth,shift,sin,cos,dot} from './forge.mjs';
@@ -122,7 +123,7 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
   function resize(w,h){
    if(disposed||w<1||h<1)return;
    aspect=w/h;short=h<506;
-   art.resize(w,h,prefs.quality==='high'?1:prefs.quality==='low'?.68:.89);
+   art.resize(w,h,1,qualityMode(prefs.quality));
   }
   function draw(shot,progress){
    if(disposed)return;

@@ -1,0 +1,38 @@
+// 3D surfaces are in physical pixels. Hit tests, HUD labels and camera
+// projections stay in CSS pixels. A single budget applies to the whole stage.
+const modes=new Set(['auto','high','balanced','low']);
+export function rasterSize(w,h,{ratio=1,coarse=false,mode='auto',scale=1,limit=8192}={}){
+ const width=Math.max(2,Number(w)||2),height=Math.max(2,Number(h)||2);
+ const native=Math.min(3,Math.max(1,Number(ratio)||1));
+ const q=modes.has(mode)?mode:'auto';
+ // Mobile limits include iPads with desktop-size viewports. High is fixed.
+ // Auto starts at full 2× Retina density on a 16-inch MacBook Pro.
+ const area=coarse?
+   {high:4200000,auto:2600000,balanced:1450000,low:870000}[q]:
+   {high:5120*2880,auto:3840*2160,balanced:2560*1440,low:1920*1080}[q];
+ const density=q==='low'?1:q==='balanced'?(coarse?1.8:1.5):q==='high'?3:coarse?2.35:2;
+ const adaptive=q==='auto'?Math.max(.68,Math.min(1,scale||1)):1;
+ const top=Math.max(2,Math.min(8192,limit||8192));
+ const px=Math.min(native,density,top/width,top/height,Math.sqrt(area/(width*height)))*adaptive;
+ const x=Math.max(2,Math.round(px*width)),y=Math.max(2,Math.round(px*height));
+ // At large sizes use the native pixel grid. In particular avoid a second
+ // multisample color + depth copy of an entire 5K screen on integrated GPUs.
+ const samples=x*y>4400000?0:2;
+ const detailed=q!=='low'&&(!coarse||q==='high'||adaptive>.75);
+ return {x,y,px,samples,detailed,mode:q};
+}
+export function densityChanges(refresh){
+ if(typeof window==='undefined'||typeof window.matchMedia!=='function')return ()=>{};
+ let query;
+ function watch(){
+  query=window.matchMedia('(resolution: '+(window.devicePixelRatio||1)+'dppx)');
+  query.addEventListener('change',change,{once:true});
+ }
+ function change(){watch();refresh()}
+ watch();
+ return ()=>query.removeEventListener('change',change);
+}
+
+export function qualityMode(preference,coarse=globalThis.matchMedia?.('(pointer:coarse)').matches??false){
+ return ['low','auto','high'].includes(preference)?preference:coarse?'auto':'high';
+}

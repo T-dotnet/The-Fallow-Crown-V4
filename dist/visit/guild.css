@@ -154,3 +154,22 @@ footer{justify-content:space-between;align-items:center;padding-top:1.5em}
 footer span{display:inline-flex;align-items:center;gap:1em}
 footer span i{display:inline-block}
 @media(max-width:480px){.play{min-width:116px;font-size:12px}.media-type{font-size:11px}footer{font-size:11px}}
+
+#story{position:relative;display:grid;grid-template-columns:52% 48%;align-items:stretch;isolation:isolate;border-block:1px solid #bd8f435e;overflow:hidden;background:radial-gradient(ellipse at 68% 50%,#16272b,#07131b 77%),url(grain.svg)}
+.chronicle-plate{position:relative;overflow:hidden;min-height:clamp(390px,34vw,790px)}
+.chronicle-plate img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:55% 52%;mask-image:linear-gradient(to right,#000 73%,transparent)}
+.chapter{width:100%;max-width:51em;align-self:center;justify-self:start;padding:clamp(28px,3.8vw,82px) 7vw clamp(26px,3.8vw,82px) 1vw}
+.first{display:flex;align-items:center;gap:12px;color:#edbd6c;font-size:clamp(12px,.96vw,19px);font-weight:600;letter-spacing:.21em;text-transform:uppercase}
+.first:after{content:"";flex:1;height:1px;background:linear-gradient(to right,#bb8738ad,transparent 90%)}
+.first span{font-size:1.55em}
+.chapter h2{color:#ffe7ac;margin:.42em 0;letter-spacing:.035em;font:550 clamp(30px,3.15vw,70px)/1.07 var(--serif)}
+.chapter p{max-width:51ch;margin:1.02em 0 0;color:#ffeed9;font:normal 420 clamp(17px,1.35vw,25px)/1.43 var(--body);text-wrap:pretty}
+.prologue{display:inline-flex;align-items:center;gap:14px;color:#ffd589;min-height:44px;margin-top:1.04em;border-bottom:1px solid #d59d4080;font-weight:600;font-size:clamp(14px,1.03vw,20px);letter-spacing:.08em}
+.prologue:hover{color:#fff3ce;border-color:#fff3ce}
+.prologue span{font-size:1.6em}
+@media(max-width:940px){#story{grid-template-columns:46% 54%}.chapter{padding-right:4vw}.chapter h2{font-size:3.74vw}.chronicle-plate img{object-position:59% 50%}}
+@media(max-width:680px){
+ #story{display:block}.chronicle-plate{min-height:0;height:65vw}.chronicle-plate img{mask-image:linear-gradient(#000 65%,transparent)}
+ .chapter{position:relative;margin-top:-8vw;padding:0 6vw 7vw}.chapter h2{font-size:clamp(25px,7vw,37px)}
+ .chapter p{font-size:18px}.prologue{font-size:clamp(13px,3.6vw,17px)}
+}

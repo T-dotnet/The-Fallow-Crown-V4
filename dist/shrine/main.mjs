@@ -1,6 +1,8 @@
+import {densityChanges,qualityMode} from './resolution.mjs';
 import {demo,demoReturn} from './edition.mjs';
 import {recordDiscovery} from './diary-progress.mjs';
 import {lockZoom,aimBadge,previewStep,packLabels,holdMillis,holdMotion,frameBudget} from './touch.mjs';
+import {draggingTogether,frameActor,pinchZoom} from './zoom.mjs';
 import {reversal} from './reversal.mjs';
 import {createVault,freshBook,chapter,prefKey,hubUrl} from './vault.mjs';
 import {purseVictory,supplies,candidates} from './provisions.mjs';
@@ -12,7 +14,7 @@ import {createHUD,partIcon} from './hud.mjs';
 import {createChambers} from './chambers.mjs';
 import {createAudio} from './audio.mjs';
 import {icon} from './icons.mjs';
-import {resetView,headings,direction,people,timeFor,axes,walk,casting,floorAt,tide} from './director.mjs';
+import {resetView,headings,direction,people,timeFor,axes,walk,casting,floorAt,tide,place} from './director.mjs';
 import {cell,field,goal,point,bell,road,mapId,thresher,winter} from './board.mjs';
 import {clamp,sin,cos,smooth,shift,add,mul,PI,dot,sub} from './forge.mjs';
 import {start,restore,configure,weather,targets,preview,issue,describe,foeAt,threat,sealed,objective,objectiveTiles,actionLabel} from './encounter.mjs';
@@ -60,7 +62,7 @@ export async function mount(){
  const vm={profile,chapter:chapter(map),objective:chapter(map).brief,
   s:prior?configure({...restore(prior),bag:{...profile.bag}},profile):start(profile),heads,cam:resetView(innerWidth,innerHeight),mode:'move',selected:'',hover:'',status:'',review:null,
   choices:{},actions:{},inspect:'',orbit:0,closeZoom:1,lift:0,busy:false,sound:prefs.sound===true,cinema:prefs.cinema!==false,
-  fast:prefs.fast===true,reduce:prefs.reduce??matchMedia('(prefers-reduced-motion: reduce)').matches,quality:['auto','low','high'].includes(prefs.quality)?prefs.quality:'auto',
+  fast:prefs.fast===true,reduce:prefs.reduce??matchMedia('(prefers-reduced-motion: reduce)').matches,quality:qualityMode(prefs.quality),
   insets:{left:0,right:0,top:0,bottom:0}};
  let backup=reversal(prior?.undo,vm,{restore,configure,issue}),timeline=null,needsFrame=true,pinStamp='',statusTimer=0,displayClock=2.14,lastFrame=0,lastTime=0;
  let manual=false,quality=1;
@@ -77,7 +79,7 @@ export async function mount(){
   if(vm.chapel)vm.dock=chapel.insets();
   if(reset)vm.cam=resetView(innerWidth,innerHeight);
   quality=vm.quality==='low'?.65:vm.quality==='high'?1:Math.min(1,quality);
-  stage.resize(innerWidth,innerHeight,quality);
+  stage.resize(innerWidth,innerHeight,quality,vm.quality);
   // The confirmation tray replaces the party panel. Re-measuring here
   // moves the selected square under the finger when mobile chrome changes
   // height, or when the renderer lowers its internal resolution.
@@ -122,7 +124,7 @@ export async function mount(){
   const delta=sub(target,view.look),scale=innerWidth/view.span;
   const x=innerWidth*.5+dot(right,delta)*scale,y=innerHeight*.5-dot(up,delta)*scale;
   if(Math.min(x-insets.left,innerWidth-insets.right-x,y-insets.top,innerHeight-insets.bottom-y)<3){
-   cam.zoom=Math.min(1,cam.zoom);cam.pan=[0,0,0];
+   cam.zoom=Math.min(1,cam.zoom);cam.pan=[0,0,0];delete cam.explore;
   }
  }
  function select(id){
@@ -286,6 +288,13 @@ export async function mount(){
   refresh();
  }
  function closeInspect(){card.hidden=true;vm.inspect='';refresh()}
+ function frameFighter(){
+  const {cam}=vm;
+  if(cam.explore||cam.zoom<=1.05||!cam.pan.some(Boolean)||vm.inspect||vm.review)return;
+  const view=stage.tacticalView(vm);
+  const feet=place(vm.s,view.tracking?.at||vm.s.at);
+  cam.pan=frameActor(cam.pan,view,innerWidth,innerHeight,vm.insets,feet);
+ }
  function camera(cmd,n=1){
   const c=vm.cam;
   if(cmd==='reset')vm.cam=resetView(innerWidth,innerHeight);
@@ -293,8 +302,9 @@ export async function mount(){
   if(cmd==='in'||cmd==='out'||cmd==='scale'){
    const k=cmd==='in'?1.32:cmd==='out'?1/1.32:n;
    if(vm.inspect)vm.closeZoom=clamp(vm.closeZoom*k,.67,2.7);
-   else{c.zoom=clamp(c.zoom*k,.75,3.55);if(c.zoom<=1.05)c.pan=[0,0,0]}
+   else{c.zoom=clamp(c.zoom*k,.75,3.55);if(c.zoom<=1.05){c.pan=[0,0,0];delete c.explore}}
   }
+  if(cmd!=='scale')frameFighter();
   vm.hover='';needsFrame=true;
  }
  function send(cmd,value){
@@ -393,6 +403,7 @@ export async function mount(){
   const ids=people(vm.s).filter(v=>!bell||v.hp).map(a=>a.id);inspect(ids[(ids.indexOf(vm.inspect)+(k==='next'?1:-1)+ids.length)%ids.length]);
  });
  $('#skip').addEventListener('click',skip);
+ densityChanges(()=>{budget.reset();quality=1;resize()});
  let priorSize=[innerWidth,innerHeight];
  window.addEventListener('resize',()=>{
   endTouches();
@@ -418,10 +429,17 @@ export async function mount(){
   if(e.key==='u')send('undo');
  });
  const cursors=new Map(),badge=aimBadge($('#battle'));
- let suppress=false,aiming=false,aimed='',timer=0,lastAim=null;
+ let suppress=false,aiming=false,aimed='',timer=0,lastAim=null,pinch=null;
  function pairs(){
   const [a,b]=[...cursors.values()];if(!b)return null;
   return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)};
+ }
+ function anchorPinch(){
+  const pair=pairs();
+  if(!pair){pinch=null;return}
+  for(const p of cursors.values()){p.a=p.x;p.b=p.y}
+  pinch={...pair,zoom:vm.inspect?vm.closeZoom:vm.cam.zoom,pan:vm.cam.pan,
+   explore:vm.cam.explore,view:vm.inspect?null:stage.tacticalView(vm)};
  }
  function stopAim(){
   clearTimeout(timer);
@@ -429,7 +447,7 @@ export async function mount(){
   aiming=false;aimed='';lastAim=null;
  }
  function endTouches(){
-  cursors.clear();suppress=true;stopAim();
+  cursors.clear();pinch=null;suppress=true;stopAim();
  }
  function trackAim(x,y){
   const hit=stage.pick(vm,x,y);
@@ -444,12 +462,16 @@ export async function mount(){
  }
  function zoomGesture(from,to,ratio){
   if(vm.inspect)return camera('scale',ratio);
-  const before=stage.tacticalView(vm);
-  const old=vm.cam.pan;
+  const before=from.view||stage.tacticalView(vm);
+  const {cam}=vm,old=from.pan||cam.pan;
+  const dragging=from!==to&&draggingTogether(...cursors.values());
   camera('scale',ratio);
-  vm.cam.pan=old;
+  if(cam.zoom<=1.05&&!dragging)return;
+  if(dragging||from.explore)cam.explore=true;
+  cam.pan=old;
   const after=stage.tacticalView(vm);
-  vm.cam.pan=lockZoom(old,before,after,from,to,innerWidth,innerHeight);
+  cam.pan=lockZoom(old,before,after,from,to,innerWidth,innerHeight);
+  frameFighter();
  }
  canvas.addEventListener('pointerdown',e=>{
   if(vm.busy||dialog.isOpen())return;
@@ -457,6 +479,7 @@ export async function mount(){
   const p={x:e.clientX,y:e.clientY,a:e.clientX,b:e.clientY,start:e.timeStamp,limit:e.pointerType==='touch'?9:5};
   cursors.set(e.pointerId,p);
   suppress=cursors.size>1;
+  if(suppress)anchorPinch();
   stopAim();
   if(e.pointerType==='touch'&&!suppress&&!vm.inspect&&!vm.s.result&&vm.targetCount){
    timer=setTimeout(()=>{
@@ -471,6 +494,7 @@ export async function mount(){
  function pan(dx,dy){
   const rate=stage.view.span/innerWidth;
   const {right,up}=axes(stage.view.yaw,stage.view.pitch);
+  vm.cam.explore=true;
   vm.cam.pan=add(vm.cam.pan,add(mul(right,-dx*rate),mul(up,dy*rate))).map((v,i)=>clamp(v,i===1?-3:-5,i===1?3:5));
  }
  canvas.addEventListener('pointermove',e=>{
@@ -478,18 +502,19 @@ export async function mount(){
   const p=cursors.get(e.pointerId);
   if(p){
    if(aiming&&holdMotion(p,e)!=='drag'){p.x=e.clientX;p.y=e.clientY;trackAim(p.x,p.y);return}
-   const dx=e.clientX-p.x,dy=e.clientY-p.y,before=pairs();
+   const dx=e.clientX-p.x,dy=e.clientY-p.y;
    if(Math.hypot(e.clientX-p.a,e.clientY-p.b)>p.limit)suppress=true;
    if(!suppress)return;
    stopAim();p.x=e.clientX;p.y=e.clientY;
-   if(before){
+   if(pinch){
     const after=pairs();
-    zoomGesture(before,after,after.d/Math.max(1,before.d));
+    zoomGesture(pinch,after,pinchZoom(pinch,after)/(vm.inspect?vm.closeZoom:vm.cam.zoom));
    }else if(vm.inspect){vm.orbit-=dx*.009;vm.lift=clamp(vm.lift+dy*.002,-.34,.24)}
    else if(e.buttons===2||e.shiftKey)pan(dx,dy);
    else{
     vm.cam.yaw-=dx*.008;
     vm.cam.tilt=clamp(vm.cam.tilt+dy*.004,.32,1.19);
+    frameFighter();
    }
    vm.hover='';needsFrame=true;
   }else if(e.pointerType==='mouse'&&!vm.inspect){
@@ -503,6 +528,7 @@ export async function mount(){
  window.addEventListener('blur',endTouches);
  canvas.addEventListener('pointerup',e=>{
   const p=cursors.get(e.pointerId);cursors.delete(e.pointerId);
+  if(pinch)anchorPinch();
   const held=aiming&&p&&e.timeStamp-p.start>=holdMillis;
   const target=held?stage.pick(vm,e.clientX,e.clientY)?.id:'';
   stopAim();
