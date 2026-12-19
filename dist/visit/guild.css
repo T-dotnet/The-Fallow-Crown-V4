@@ -173,3 +173,42 @@ footer span i{display:inline-block}
  .chapter{position:relative;margin-top:-8vw;padding:0 6vw 7vw}.chapter h2{font-size:clamp(25px,7vw,37px)}
  .chapter p{font-size:18px}.prologue{font-size:clamp(13px,3.6vw,17px)}
 }
+
+#company{isolation:isolate;position:relative;display:grid;grid-template-columns:44% 54%;gap:2%;align-items:center;padding:clamp(50px,5.75vw,129px) 5vw clamp(60px,6.45vw,145px) 6.25vw;border-bottom:1px solid #ca924b81;background:linear-gradient(115deg,#061721 14%,#102631 55%,#111b24);overflow:hidden}
+#company:before{content:"";z-index:-1;position:absolute;inset:0;background:linear-gradient(to right,#071822 10%,#07182265),url(../shrine/art/ledger.webp) center 62%/cover;opacity:.14}
+.retinue h2{color:#ffe7ac;margin:.45em 0;letter-spacing:.025em;font:550 clamp(38px,3.54vw,76px)/1.07 var(--serif)}
+.retinue>p{margin:0;max-width:45ch;text-wrap:pretty;font:430 clamp(17px,1.35vw,25px)/1.42 var(--body)}
+.companions{display:flex;gap:clamp(7px,1vw,22px);margin-top:clamp(22px,2.1vw,38px)}
+.companions button{color:#eee3c5;width:clamp(45px,5.12vw,114px);position:relative;display:grid;gap:9px;justify-items:center;place-content:start center;font:550 clamp(14px,1.05vw,22px)/1.2 var(--body)}
+.companions img{box-sizing:border-box;display:block;width:100%;height:auto;aspect-ratio:1;border:1px solid #cca366;outline:1px solid #dbc47677;outline-offset:2px;border-radius:50%;filter:saturate(.6) brightness(.77);transition:filter .25s ease}
+.companions button:hover img,.companions [aria-pressed=true] img{filter:none;outline-color:#ffd36c;box-shadow:0 0 23px #d071124d}
+.companions [aria-pressed=true]{color:#ffda8b}
+.companions [aria-pressed=true]:after{content:"";background:#ffde81;position:absolute;top:-6px;left:calc(50% - 4px);width:8px;height:8px;transform:rotate(45deg);border:1px solid #64421a}
+.likeness{display:flex;align-items:center;gap:2.4vw;position:relative;min-width:0}
+.gilding{position:relative;border-radius:48% 48% 1px 1px / 36% 36% 1px 1px;flex:0 0 42%;border:1px solid #bd893c;outline:1px solid #e8c572;outline-offset:5px;aspect-ratio:2/3;background:#aa6326;box-shadow:0 0 0 8px #08161f,0 0 0 9px #bb843d8a,0 10px 24px #040f17cc}
+.gilding img{display:block;width:100%;height:100%;position:absolute;object-fit:cover;border-radius:inherit}
+.gilding:after{content:"✦";width:1.55em;height:1.55em;display:grid;place-items:center;position:absolute;top:-1em;left:50%;transform:translateX(-50%);background:#122731;color:#ffdd88;border-radius:50%;border:1px solid #efba68;font-size:clamp(16px,1.63vw,34px);line-height:1;box-shadow:0 0 0 3px #142329,0 0 0 4px #d59545}
+.entry{min-width:0;padding-right:2vw;flex:1}
+.soldier{font:650 clamp(12px,.94vw,21px)/1.2 var(--body);color:#eec46f;text-transform:uppercase;letter-spacing:.18em}
+.entry h3{margin:.32em 0 .45em;font:600 clamp(23px,2.15vw,45px)/1.17 var(--serif);color:#ffedc5}
+.entry blockquote{margin:0;min-height:6.4em;font:italic 400 clamp(18px,1.52vw,33px)/1.3 Georgia,serif;text-wrap:pretty;color:#fff4de}
+.entry .gift{margin:1em 0 0;border-top:1px solid #d5ab5966;min-height:5.2em;display:flex;gap:.68em;padding:1em 0 0;font:440 clamp(16px,1.19vw,22px)/1.24 var(--body);color:#f4e3bf;align-items:flex-start}
+.entry .gift svg{width:1.74em;height:1.74em;flex:none;color:#facc79}
+.gift b{display:block;color:#ffcf74;font-weight:650;margin-bottom:.13em}
+@media(max-width:1050px){
+ #company{gap:4%;grid-template-columns:44% 52%;padding-inline:4vw}
+ .likeness{gap:2.5vw}.entry{padding-right:0}.entry blockquote{min-height:7.8em}.entry .gift{min-height:6.5em}
+ .retinue h2{font-size:3.75vw}.companions button{width:13%}.companions{justify-content:space-between}
+}
+@media(max-width:790px){
+ #company{gap:40px;display:flex;flex-direction:column;align-items:stretch;padding:9vw 6vw}
+ .retinue h2{font-size:clamp(31px,6.9vw,44px)}.retinue h2 br{display:none}.retinue h2 br:after{content:' '}.retinue h2{max-width:14ch}
+ .retinue>p{max-width:57ch;font-size:18px}.companions{gap:2.3vw}.companions button{flex:1;min-width:0;padding-block:2px;max-width:83px}
+ .likeness{gap:6.5vw}.entry blockquote{min-height:5.2em;font-size:clamp(17px,3.45vw,24px)}
+ .entry .gift{min-height:5em}.gilding{flex-basis:39%;margin-left:5px}.entry h3{font-size:clamp(21px,5vw,36px)}
+}
+@media(max-width:470px){
+ .retinue h2 br{display:block}.entry blockquote{font-size:17px;min-height:7.8em}.entry .gift{min-height:6.8em;font-size:15px;gap:7px}.entry .gift svg{width:20px;height:20px}
+ .companions button{font-size:13px}.gilding{aspect-ratio:2/3.2}.soldier{font-size:11px;letter-spacing:.12em}
+}
+@media(max-width:354px){.entry blockquote{font-size:16px;min-height:9.1em}.entry .gift svg{display:none}.entry h3{font-size:20px}.companions button{font-size:12px}}

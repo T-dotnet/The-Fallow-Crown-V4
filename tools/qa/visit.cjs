@@ -30,6 +30,20 @@ fs.mkdirSync(out,{recursive:true});
     await snap('story-'+w);
     assert.equal(await get('.prologue').getAttribute('href'),'demo.html');
     assert.equal(await get('.chapter').evaluate(el=>el.scrollWidth-el.clientWidth),0);
+    const members=get('[data-companion]');
+    assert.equal(await members.count(),6);
+    await get('#company').scrollIntoViewIfNeeded();
+    for(let i=0;i<6;i++){
+     const choice=members.nth(i);await choice.click();
+     assert.equal(await choice.getAttribute('aria-pressed'),'true');
+     assert.equal((await choice.getAttribute('aria-label')).split(',')[0],await get('.entry h3').textContent());
+     await get('.gilding img').evaluate(i=>i.decode());
+     assert.equal(await get('#company').evaluate(el=>el.scrollWidth-el.clientWidth),0);
+    }
+    await members.nth(5).press('ArrowRight');
+    assert.equal(await get('.entry h3').textContent(),'Ivo Ash');
+    await get('#company').scrollIntoViewIfNeeded();
+    await snap('company-'+w);
     await page.evaluate(()=>scrollTo(0,0));
    }
   }

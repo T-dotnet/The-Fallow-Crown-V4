@@ -150,6 +150,7 @@ $('#share').onclick=async()=>{
 };
 function route(){
  const [category,id]=location.hash.slice(1).split('/');
+ if(['story','company'].includes(category)){document.getElementById(category).scrollIntoView({block:'start',behavior:'instant'});return}
  let target=category==='cutscenes'?gallery.findIndex(c=>c.id===(id||'bell-in')):
   category==='art'?gallery.findIndex(c=>c.kind==='Illustration'):
   category==='vesna'?gallery.findIndex(c=>c.title==='Vesna’s Reprieve'):0;

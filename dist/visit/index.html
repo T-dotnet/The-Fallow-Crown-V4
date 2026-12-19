@@ -16,7 +16,7 @@
 <link rel="preload" href="visit/halo.webp" as="image">
 <link rel="preload" href="visit/wordmark.webp" as="image">
 <link rel="preload" href="shrine/vendor/cinzel.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="visit/guild.css?edition=glassfen2">
+<link rel="stylesheet" href="visit/guild.css?edition=company1">
 <link rel="stylesheet" href="shrine/cinema.css">
 </head>
 <body>
@@ -63,6 +63,23 @@
     <a class="prologue" href="demo.html">Play the first encounter <span aria-hidden="true">→</span></a>
    </div>
  </section>
+ <section id="company" aria-labelledby="company-title">
+  <div class="retinue">
+   <div class="first"><span aria-hidden="true">✦</span> Mara’s company</div>
+   <h2 id="company-title">Who will cross <br>with you?</h2>
+   <p>Find recruits at the taverns in Reedmarket and Loafbridge. Take two into battle with Mara. A ferryman can shield her on an exposed bridge. A Tidecaller can freeze the river and give her a way around it.</p>
+   <div class="companions" role="group" aria-label="Meet the six recruits"></div>
+  </div>
+  <div class="likeness">
+   <div class="gilding" aria-hidden="true"><img src="shrine/art/ally-archer.jpg" width="627" height="627" loading="lazy" decoding="async" alt=""></div>
+   <div class="entry" aria-live="polite" aria-atomic="true">
+    <div class="soldier">Ranger</div>
+    <h3>Ivo Ash</h3>
+    <blockquote>“Show me the windows with people behind them. I’ll mind my aim.”</blockquote>
+    <p class="gift">Arrow · Shoot a foe up to five tiles away.</p>
+   </div>
+  </div>
+ </section>
 </main>
 <footer><span>First encounter <i></i> Glassfen</span><button id="share">Share</button></footer>
 <dialog id="viewer" aria-labelledby="caption">
@@ -72,6 +89,7 @@
 <dialog id="copy" aria-labelledby="share-title"><h2 id="share-title">Share The Fallow Crown</h2>
  <input type="url" aria-label="Link to the demo site" readonly><button>Close</button>
 </dialog>
-<script type="module" src="visit/gallery.mjs?edition=glassfen2"></script>
+<script type="module" src="visit/company.mjs"></script>
+<script type="module" src="visit/gallery.mjs?edition=company1"></script>
 </body>
 </html>
