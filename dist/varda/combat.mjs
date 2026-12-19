@@ -283,8 +283,20 @@ export function rules(board,edition='2'){
  const base={start,options,targets,apply,preview:(s,id,to)=>apply(s,id==='round'?'end':id,to),
   path,wet,danger,hint,objective,objectiveTiles,actionLabel,aiGoals,
   turns:{resolve:enemy.resolve,finish,advance,plan:enemy.plan}};
- if(!second)return base;
- const game=initiative(base);
+ const game=second?initiative(base):base;
+ // Ask the edition's resolver. After an attack the same hero can have
+ // a move left in V1 or enough AP to collect a hide in V2.
+ function fieldHint(s){
+  if(!s.result){
+   const hide=game.targets(s,'skin')[0];
+   const theft=hide?[]:game.targets(s,'steal');
+   if((hide||theft.length)&&!game.targets(s,'beacon').length){
+    const budget=second&&unit(s,s.active).ap===1?'1 AP left · ':'';
+    return budget+'Arts · '+(hide?'Take hide at '+hide:'Steal at '+theft.join(' or '))+'.';
+   }
+  }
+  return game.hint(s);
+ }
  // A fresh Act III launch always uses its edition, even with no town save.
- return {...game,start:(profile={})=>game.start(profile||{})};
+ return {...game,hint:fieldHint,start:second?(profile={})=>game.start(profile||{}):start};
 }
