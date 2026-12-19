@@ -1,13 +1,20 @@
 import {add,clamp,lerp,location} from './glassfen-world.mjs';
 const easing=x=>{x=clamp(x);return x*x*(3-2*x);};
 const combat=new Set(['strike','lightning','frost','ember','lantern','beacon','jump','spit','charge','parry','dodge','counter','defeat']);
-export function lensPlan({s,fx,inspect,portrait=false,progress,zoom,cinema,reduce,aspect}){
+export function referenceShot({inspect,portrait,aspect,compare}){
+ if(!compare||!['mara','mire'].includes(inspect))return null;
+ return {target:add(location('hollow'),[0,portrait?.865:.47,0]),
+  zoom:portrait?(aspect<1?.065:.070):(aspect<1?.160:.193),pitch:portrait?2.65:4.7,
+  yaw:.61,impact:0,push:1,view:'inspect'};
+}
+export function lensPlan({s,fx,inspect,portrait=false,progress,zoom,cinema,reduce,aspect,compare=false,fenWarden=false}){
+ const reference=referenceShot({inspect,portrait,aspect,compare});if(reference)return reference;
  const wide=s.map==='canopy'?[0,1.26,-.45]:[0,.57,.10], normalScale=s.map==='canopy'?(zoom?.88:1.085):(zoom?.80:1);
  if(inspect){
   const u=inspect==='mara'?{at:s.at}:s.foes.find(v=>v.id===inspect);
   if(u){
    const face=portrait&&(inspect==='mara'||inspect==='mire');
-   return {target:add(location(u.at),[0,face?(inspect==='mara'?.865:.69):inspect==='thorn'?.33:.47,0]),
+   return {target:add(location(u.at),[0,face?(inspect==='mara'||fenWarden&&inspect==='mire'?.865:.69):inspect==='thorn'?.33:.47,0]),
     zoom:face?(aspect<1?.065:.070):(aspect<1?.160:.193),pitch:face?2.65:4.7,
     yaw:.61,impact:0,push:1,view:'inspect'};
   }

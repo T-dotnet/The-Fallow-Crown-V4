@@ -12,6 +12,12 @@ const storySwatches={...swatches,...Object.fromEntries(Object.entries({
  red:'254fa8',fold:'142b64',gold:'ac8755',goldEdge:'d2b37c',blue:'2d4578',seam:'3e4659',trim:'a88e5a'
 }).map(([k,v])=>[k,color(v)]))};
 
+const fenSwatches={...storySwatches,...Object.fromEntries(Object.entries({
+ dark:'414838',iron:'4f4841',steel:'8d7863',edge:'b09a7d',brown:'544135',black:'2b2926',
+ red:'6c7549',fold:'394731',gold:'836647',goldEdge:'ad8c62',pale:'a9795c',skinShade:'855845',
+ blue:'4c5141',hair:'392c27',seam:'484238',trim:'a3966b'
+}).map(([k,v])=>[k,color(v)]))};
+
 const wrap=(n,t=1)=>((n%t)+t)%t;
 export function maraPose({time=0,phase=1,path=false,strike=false,hit=false,dead=false,inspect=false,spell=false,defense=null}={}) {
  const speed=path?2.45:0;
@@ -52,16 +58,16 @@ export function forgeProfile(vertices,rise=.017){
  };
 }
 export function paintMara(m,origin,yaw,options){
- const pose=maraPose(options),c=options.storybook?storySwatches:swatches;
+ const fen=options.variant==='fen',pose=maraPose(options),c=fen?fenSwatches:options.storybook?storySwatches:swatches;
  const lean=pose.recoil-pose.impact*.14;
  const [cx,cy,cz]=origin,co=Math.cos(yaw),si=Math.sin(yaw);
  const fall=pose.collapse*1.48;
  const ff=Math.cos(fall),fs=Math.sin(fall);
  const P=(x,y,z)=>{
   // The miniature is wiry and grounded, not a toy with oversized limbs.
-  const taper=y>.76?.82:y>.40?.79:.85;
+  const taper=fen?(y>.76?.89:y>.40?.87:.87):y>.76?.82:y>.40?.79:.85;
   const X=x*taper*ff+y*1.08*fs+pose.dodge*(.38+y*.60),Y=Math.max(.014,y*1.08*ff-x*taper*fs-pose.dodge*.19);
-  const Z=z*.86-y*lean;
+  const Z=z*(fen?.92:.86)-y*lean+(fen&&y>.56?Math.min(.018,(y-.56)*.055):0);
   return [cx+X*co+Z*si,cy+Y,cz-X*si+Z*co];
  };
  const forged=(vertices,colour,stroke)=>{
@@ -178,10 +184,18 @@ export function paintMara(m,origin,yaw,options){
   panel([[-.124,y+.038,.096],[0,y+.031,.137],[.124,y+.038,.097],[.101,y,.106],[0,y-.007,.136],[-.103,y,.114]],i%2?c.iron:c.seam,c.dark,options.storybook?8:2);
  }
  const chestY=.684+y0;
- panel([[-.146,chestY-.041,.085],[-.088,chestY+.028,.098],[0,chestY+.010,.154],[.085,chestY+.028,.096],[.147,chestY-.040,.084],
+ if(fen){
+  panel([[-.155,chestY-.037,.082],[-.103,chestY+.023,.098],[-.021,chestY+.026,.151],
+   [.064,chestY+.014,.119],[.143,chestY-.030,.090],[.120,chestY-.118,.098],[.041,chestY-.146,.142],
+   [-.069,chestY-.133,.122],[-.139,chestY-.107,.091]],c.steel,c.edge,8);
+  for(const s of [-1,1])for(let i=0;i<3;i++){
+   const x=s*(.075+.013*i),y=chestY-.053-.026*i,z=.136-.014*i;
+   sphere([x,y,z],[.008,.015,.006],c.goldEdge,8);
+  }
+ }else panel([[-.146,chestY-.041,.085],[-.088,chestY+.028,.098],[0,chestY+.010,.154],[.085,chestY+.028,.096],[.147,chestY-.040,.084],
   [.119,chestY-.124,.079],[0,chestY-.161,.146],[-.120,chestY-.123,.079]],c.steel,c.edge,8);
  if(!options.storybook)panel([[-.11,chestY-.049,.108],[0,chestY-.008,.157],[.107,chestY-.047,.111],[0,chestY-.074,.170]],c.iron);
- if(options.storybook){
+ if(options.storybook&&!fen){
   for(const side of [-1,1])for(let i=0;i<3;i++){
    const x=side*(.096+i*.010),y=chestY-.018-i*.019;
    m.smoothBlob(P(x,y,.111-i*.003),[.008,.012,.007],c.edge,8,7+i,4);
@@ -189,8 +203,8 @@ export function paintMara(m,origin,yaw,options){
  }
  // Ox-blood mantle with folded panels and a stitched hem.
  const w=pose.cape;
- const capeTop=[[-.188,.703,-.050],[-.102,.750,-.088],[0,.765,-.129],[.110,.747,-.091],[.164,.691,-.06]];
- const capeHem=[[-.248,.160,-.156-w],[-.16,.112,-.232-w],[-.053,.104,-.252-w],[.062,.137,-.208-w],[.131,.176,-.163-w]];
+ const capeTop=fen?[[-.21,.713,-.022],[-.144,.756,-.085],[-.042,.765,-.129],[.075,.722,-.104],[.149,.661,-.039]]:[[-.188,.703,-.050],[-.102,.750,-.088],[0,.765,-.129],[.110,.747,-.091],[.164,.691,-.06]];
+ const capeHem=fen?[[-.259,.304,-.153-w],[-.165,.238,-.229-w],[-.048,.154,-.254-w],[.062,.193,-.209-w],[.143,.311,-.155-w]]:[[-.248,.160,-.156-w],[-.16,.112,-.232-w],[-.053,.104,-.252-w],[.062,.137,-.208-w],[.131,.176,-.163-w]];
  // Layered drapery uses a continuous fold surface, with slim hanging tails.
  const clothP=(u,v)=>{
   const t=u*4,i=Math.min(3,Math.floor(t)),f=t-i;
@@ -213,12 +227,29 @@ export function paintMara(m,origin,yaw,options){
    if(i%2===0)m.beam(clothP(u,.925),clothP(u,.963),.002,.002,c.gold,2,3);
   }
  }
- beam([-.169,.692,.050],[-.051,.695,.155],.020,.011,c.red,6);
- beam([-.055,.692,.156],[.123,.677,.106],.012,.013,c.fold,6);
- sphere([-.141,.693,.13],[.026,.041,.018],c.goldEdge,4);
+ if(fen){
+  // The collar folds sit above the raised cuirass instead of cutting through it.
+  for(let i=0;i<7;i++){
+   const t=i/7,u=(i+1)/7,pos=k=>[-.085+k*.161,.737+y0-.025*Math.sin(k*Math.PI),.080+.023*Math.sin(k*Math.PI)];
+   beam(pos(t),pos(u),.012,.012,i%3?c.fold:c.red,7);
+  }
+  sphere([-.066,.715+y0,.103],[.015,.031,.011],c.goldEdge,8);
+ }else{
+  beam([-.169,.692,.050],[-.051,.695,.155],.020,.011,c.red,6);
+  beam([-.055,.692,.156],[.123,.677,.106],.012,.013,c.fold,6);
+  sphere([-.141,.693,.13],[.026,.041,.018],c.goldEdge,4);
+ }
  // Engraved central crown stamp.
  const crestZ=options.storybook?.189:.171,crestY=.594+y0; const sig=[[-.041,crestY+.029,crestZ],[-.025,crestY-.014,crestZ],[.023,crestY-.014,crestZ],[.038,crestY+.029,crestZ],[.012,crestY+.013,crestZ],[0,crestY+.038,crestZ],[-.014,crestY+.013,crestZ],[-.041,crestY+.029,crestZ]];
- for(let i=1;i<sig.length;i++)beam(sig[i-1],sig[i],.0031,.0031,c.goldEdge,4);
+ if(fen){
+  // Riveted three-reed badge rather than Mara’s royal crown.
+  for(const stem of [-1,0,1]){
+   const A=[-.020+stem*.014,crestY-.021,crestZ+.012],B=[-.019+stem*.019,crestY+.012,crestZ+.015];
+   const T=[-.012+stem*.026,crestY+.039-Math.abs(stem)*.008,crestZ+.009];
+   beam(A,B,.0021,.0017,c.goldEdge,8);beam(B,T,.0019,.00065,c.goldEdge,8);
+  }
+  beam([-.048,crestY-.005,crestZ+.016],[.012,crestY-.005,crestZ+.016],.0025,.002,c.gold,8);
+ }else for(let i=1;i<sig.length;i++)beam(sig[i-1],sig[i],.0031,.0031,c.goldEdge,4);
  band(.439+y0,.148,options.storybook?.145:.118,.028,c.brown);
  const buckleZ=options.storybook?.179:.130;
  panel([[-.031,.433+y0,buckleZ],[.032,.432+y0,buckleZ-.001],[.032,.478+y0,buckleZ+.001],[-.033,.477+y0,buckleZ+.001]],c.gold,c.goldEdge);
@@ -228,9 +259,13 @@ export function paintMara(m,origin,yaw,options){
  strap([-.121,.695,options.storybook?.147:.126],[.111,.461,options.storybook?.191:.141],.010,c.brown);
  // The face is one continuous surface. Features follow its curvature
  // instead of being attached as separate spherical forms.
- tailoring([[.705+y0,.048,.045,-.012],[.737+y0,.041,.039,.006],[.769+y0,.038,.036,.014],[.790+y0,.037,.035,.016]],options.paintedFace?color('a86542'):shade(c.pale,.82),9,17);
+ tailoring([[.705+y0,.048,.045,-.012],[.737+y0,.041,.039,.006],[.769+y0,.038,.036,.014],[.790+y0,.037,.035,.016]],options.paintedFace?color(fen?'89583f':'a86542'):shade(c.pale,.82),9,17);
  panel([[-.063,.720+y0,.048],[0,.707+y0,.079],[.064,.717+y0,.049],[.053,.759+y0,.051],[0,.750+y0,.076],[-.052,.757+y0,.053]],c.fold,null,7);
- const sy=y0-.013,profile=[
+ const sy=y0-.013,profile=fen?[
+  [.780,.031,.028,.034],[.790,.038,.038,.034],[.802,.048,.045,.029],[.815,.053,.049,.027],
+  [.834,.057,.055,.025],[.850,.060,.057,.022],[.867,.061,.057,.019],[.882,.060,.058,.013],
+  [.898,.057,.054,.007],[.915,.049,.049,.002],[.935,.029,.031,.000],[.945,.005,.006,0]
+ ]:[
   [.780,.023,.027,.039],[.790,.029,.035,.038],[.802,.039,.043,.033],
   [.815,.049,.048,.029],[.834,.056,.053,.025],[.850,.059,.055,.022],
   [.867,.060,.055,.019],[.882,.058,.056,.012],[.898,.055,.053,.008],
@@ -264,14 +299,14 @@ export function paintMara(m,origin,yaw,options){
     c.skinShade,.14*(1-clamp((y-.79)/.14))),.995+glaze);
  };
  // Front projection calibrated to the painting’s brow, eyes, lips and chin.
- const landmarks=[[.780,1049],[.795,985],[.812,879],[.835,779],[.855,579],[.87,506],[.902,297],[.945,180]];
+ const landmarks=fen?(options.portraitMarks??[[.780,1213],[.795,1090],[.812,944],[.835,798],[.855,589],[.87,529],[.902,300],[.945,82]]):[[.780,1049],[.795,985],[.812,879],[.835,779],[.855,579],[.87,506],[.902,297],[.945,180]];
  const paintUV=(y,a)=>{
   const [x]=skin(y,a);let i=0;
   while(i<landmarks.length-2&&y>landmarks[i+1][0])i++;
   const [lo,v0]=landmarks[i],[hi,v1]=landmarks[i+1];
   const v=(v0+(v1-v0)*clamp((y-lo)/(hi-lo)))/1254;
   const front=clamp((Math.sin(a)-.27)/.54);
-  return [clamp(.50+x*4.05,.17,.83),v,front*front*(3-2*front)];
+  return [clamp(.50+x*(fen?4.65:4.05),.17,.83),v,front*front*(3-2*front)];
  };
  const mapped=options.paintedFace===true, S=mapped?28:options.inspect?36:20,T=mapped?25:options.inspect?28:16;
  for(let j=0;j<T;j++)for(let i=0;i<S;i++){
@@ -279,7 +314,7 @@ export function paintMara(m,origin,yaw,options){
   const ps=[faceP(y,a),faceP(y,b),faceP(z,b),faceP(z,a)];
   const ns=[faceNormal(y,a),faceNormal(y,b),faceNormal(z,b),faceNormal(z,a)];
   const tint=mapped?paintUV:skinTone;
-  const cs=[tint(y,a),tint(y,b),tint(z,b),tint(z,a)],material=mapped?11:10;
+  const cs=[tint(y,a),tint(y,b),tint(z,b),tint(z,a)],material=mapped?(fen?13:11):10;
   m.tri(ps[0],ps[1],ps[2],c.pale,material,1,[ns[0],ns[1],ns[2]],[cs[0],cs[1],cs[2]]);
   m.tri(ps[0],ps[2],ps[3],c.pale,material,1,[ns[0],ns[2],ns[3]],[cs[0],cs[2],cs[3]]);
  }
@@ -325,12 +360,12 @@ export function paintMara(m,origin,yaw,options){
  if(mapped){
   // Let the illustrated hairline show. The rear volume is one shallow cap,
   // with a small tied bundle rather than two large lobes.
-  m.smoothBlob(P(0,.903+sy,-.032),[.062,.085,.043],color('573627'),10,11,14);
-  m.smoothBlob(P(.005,.849+sy,-.075),[.025,.060,.027],color('4a3027'),10,7,10);
+  m.smoothBlob(P(0,.903+sy,-.032),[.062,.085,.043],color(fen?'332821':'573627'),10,11,14);
+  if(!fen)m.smoothBlob(P(.005,.849+sy,-.075),[.025,.060,.027],color('4a3027'),10,7,10);
   for(let i=0;i<5;i++){
    const x=-.044+i*.022;
    const p=[x,.929+sy,-.008],q=[x*.81+.008,.939+sy,-.029],r=[x*.59+.018,.914+sy,-.066];
-   const co=shade(color('62402b'),1+.07*Math.sin(i));
+   const co=shade(color(fen?'433329':'62402b'),1+.07*Math.sin(i));
    beam(p,q,.005,.006,co,7);beam(q,r,.006,.003,co,7);
   }
  }else{
@@ -342,10 +377,20 @@ export function paintMara(m,origin,yaw,options){
    beam(p,q,.0042,.0055,ink,7);beam(q,r,.0056,.0048,ink,7);beam(r,t,.0044,.003,ink,5);
   }
  }
- beam([-.055,.892+sy,.041],[-.061,.854+sy,.030],.012,.006,c.hair,7);
- beam([.056,.883+sy,.031],[.059,.809+sy,-.003],.010,.006,c.hair,7);
- beam([.049,.874+sy,-.062],[.057,.778+sy,-.106],.018,.011,c.hair,7);
- sphere([.066,.775+sy,-.114],[.012,.025,.014],c.gold,8);
+ if(fen){
+  for(const z of [-1,1]){
+   const x=z*.057;
+   sphere([x,.846+sy,.012],[.009,.030,.010],c.skinShade,10);
+   beam([x*.95,.895+sy,.025],[x*1.04,.862+sy,-.008],.007,.0026,c.hair,7);
+  }
+ }else{
+  beam([-.055,.892+sy,.041],[-.061,.854+sy,.030],.012,.006,c.hair,7);
+  beam([.056,.883+sy,.031],[.059,.809+sy,-.003],.010,.006,c.hair,7);
+ }
+ if(!fen){
+  beam([.049,.874+sy,-.062],[.057,.778+sy,-.106],.018,.011,c.hair,7);
+  sphere([.066,.775+sy,-.114],[.012,.025,.014],c.gold,8);
+ }
  // Layered pauldrons, leather vambraces, hand-shaped shield and bronze inlay.
  for(const side of [-1,1]){
   const sx=side,face=sx===1?pose.impact-pose.anticipation+pose.cast:pose.guard;
@@ -364,6 +409,23 @@ export function paintMara(m,origin,yaw,options){
   const w=[hand[0],hand[1]+.060,hand[2]+.021];sphere(w,[.038,.086,.036],c.iron,5);
   if(side<0){
    const H=hand[1]+.12,Z=hand[2]+.069, X=hand[0]-.028;
+   if(fen){
+    const R=.113,ring=(r,z,n)=>Array.from({length:n},(_,i)=>{
+     const a=i/n*6.283185;return [X+Math.cos(a)*r*(.97+.019*Math.cos(i*4.1)),H+Math.sin(a)*r*1.04,z];
+    });
+    const rim=ring(R,Z,16),leather=ring(R*.85,Z+.015,16);
+    panel(rim,c.gold,c.edge,8);
+    panel(leather,c.blue,null,8);
+    sphere([X,H,Z+.064],[.035,.059,.022],c.iron,8);
+    for(let i=0;i<8;i++){
+     const a=i/8*6.283185,p=[X+Math.cos(a)*R*.77,H+Math.sin(a)*R*.80,Z+.045];
+     sphere(p,[.007,.013,.008],c.edge,8);
+    }
+    for(let j=0;j<3;j++){
+     const x=X-.044+j*.017,y=H-.073+j*.016;
+     beam([x,y,Z+.043],[x+.043,y+.014,Z+.046],.0016,.0008,c.goldEdge,8);
+    }
+   }else{
    const outside=[[X-.100,H+.123,Z],[X+.098,H+.117,Z],[X+.126,H+.059,Z],[X+.086,H-.090,Z],[X,H-.160,Z],[X-.083,H-.092,Z],[X-.125,H+.055,Z]];
    for(const v of outside){v[0]=X+(v[0]-X)*.87;v[1]=H+(v[1]-H)*1.12;}
    panel(outside,c.dark,options.storybook?c.edge:c.gold,8);
@@ -377,6 +439,13 @@ export function paintMara(m,origin,yaw,options){
    }
    sphere([X,H+.008,Z+(options.storybook?.071:.051)],[.026,.05,.024],c.steel,options.storybook?8:10);
    for(const [x,y,z] of outside)sphere([x*.2+X*.8,y*.2+H*.8,z+.027],[.008,.015,.008],c.edge,5);
+   }
+  }else if(fen){
+   const [x,y,z]=hand,H=.30+face*.22;
+   beam([x-.05,y-.37,z-.03],[x+.06,y+H,z+.02],.011,.010,c.brown,6,9);
+   beam([x+.056,y+H-.042,z+.02],[x+.064,y+H+.034,z+.02],.016,.013,c.gold,8,7);
+   panel([[x+.046,y+H+.019,z+.024],[x+.098,y+H+.100,z+.024],[x+.068,y+H+.165,z+.029],[x+.029,y+H+.091,z+.033]],c.steel,c.edge,8);
+   beam([x+.069,y+H+.041,z+.045],[x+.080,y+H+.119,z+.048],.003,.0014,c.edge,8,5);
   }else{
    const a=P(...hand),tip=P(hand[0]+.10+face*.60,hand[1]-.284+face*.39,hand[2]+.269+face*.27),axis=unit(sub(tip,a));
    const side=unit(cross(axis,[0,.1,1])),faceVec=unit(cross(axis,side)), base=add(a,scale(axis,.041));

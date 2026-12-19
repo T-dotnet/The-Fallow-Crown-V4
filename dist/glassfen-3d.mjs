@@ -7,6 +7,7 @@ const $=id=>document.getElementById(id);
 const saveKey='fallow-crown:glassfen:3d:v1';
 const params=new URLSearchParams(location.search),storybook=params.get('look')==='storybook';
 const mireStudy=storybook&&params.get('enemy')==='study';
+const fenWarden=storybook&&params.get('enemy')==='warden',compare=fenWarden&&params.get('compare')==='1';
 if(storybook)document.documentElement.dataset.look='storybook';
 const activeMedia=matchMedia('(prefers-reduced-motion: reduce)');
 const captions={move:'Move',jump:'Leap',strike:'Strike',lightning:'Lightning',frost:'Frost',ember:'Ember',lantern:'Lantern',beacon:'Light beacon',parry:'Parry',dodge:'Dodge',counter:'Counter'};
@@ -80,15 +81,15 @@ function fallback(){
  for(const id of ['left','right','zoom','cinema','focus-unit'])$(id).disabled=true;
 }
 try{
- const atlas=new Image(),finishes=new Image(),faceAlbedo=new Image(),styleAtlas=new Image(),landscapeAtlas=new Image(),mirePaint=mireStudy?new Image():null;
+ const atlas=new Image(),finishes=new Image(),faceAlbedo=new Image(),styleAtlas=new Image(),landscapeAtlas=new Image(),mirePaint=(mireStudy||fenWarden)?new Image():null;
  atlas.src=new URL('./art/glassfen-gouache-atlas.webp',import.meta.url).href;
  finishes.src=new URL('./art/glassfen-finishes.webp',import.meta.url).href;
  faceAlbedo.src=new URL('./art/mara-illustrated-albedo.webp',import.meta.url).href;
  styleAtlas.src=new URL('./art/glassfen-illustrated-materials.webp',import.meta.url).href;
  landscapeAtlas.src=new URL(storybook?'./art/glassfen-storybook-materials.webp':'./art/glassfen-landscape-brushwork.webp',import.meta.url).href;
- if(mirePaint)mirePaint.src=new URL('./art/mireling-carved-albedo.webp',import.meta.url).href;
+ if(mirePaint)mirePaint.src=new URL(fenWarden?'./art/fen-warden-albedo.webp':'./art/mireling-carved-albedo.webp',import.meta.url).href;
  await Promise.race([Promise.allSettled([atlas.decode(),finishes.decode(),faceAlbedo.decode(),styleAtlas.decode(),landscapeAtlas.decode(),...(mirePaint?[mirePaint.decode()]:[])]),new Promise(resolve=>setTimeout(resolve,2500))]);
- renderer=createRenderer($('diorama'),pins,atlas,finishes,faceAlbedo,styleAtlas,landscapeAtlas,storybook,mirePaint,mireStudy);
+ renderer=createRenderer($('diorama'),pins,atlas,finishes,faceAlbedo,styleAtlas,landscapeAtlas,storybook,mirePaint,mireStudy,fenWarden);
  if(!renderer)fallback();
 }catch(e){fallback();console.warn('3D renderer unavailable:',e.message);}
 $('diorama').addEventListener('scene-fallback',fallback);
@@ -97,10 +98,14 @@ $('right').onclick=()=>renderer?.turn(.23);
 function focusOn(id){
  inspect=id;portrait=false;$('focus-unit').value=id;$('field').dataset.portrait='false';
  $('zoom').setAttribute('aria-pressed',String(!inspect&&zoom));$('zoom').setAttribute('aria-label',inspect?'Zoom in on the face':'Toggle map zoom');$('zoom').textContent=!inspect&&zoom?'−':'+';
- const u=id==='mara'?{at:s.at,name:'Mara Venn'}:s.foes.find(f=>f.id===id);
+ const u=id==='mara'?{at:s.at,name:'Mara Venn'}:
+  s.foes.find(f=>f.id===id)??(compare&&id==='mire'?{at:'hollow',name:'Mireling'}:null);
  $('field').classList.toggle('is-inspecting',Boolean(id&&u));
  $('focus-caption').hidden=!u;
- if(u){setText('focus-name',u.name);setText('focus-place',loc(u.at));}
+ if(u){
+  setText('focus-name',id==='mire'&&fenWarden?'Fen Warden':u.name);
+  setText('focus-place',compare&&['mara','mire'].includes(id)?'Willow Hollow · matched framing':loc(u.at));
+ }
 }
 $('focus-unit').addEventListener('change',e=>focusOn(e.target.value));
 $('zoom').onclick=()=>{
@@ -358,13 +363,15 @@ let last=0;
 function frame(now){
  if(renderer&&now-last>31){
   const {phase,weather}=G.forecast(s);
-  renderer.render({s,phase,weather,targets,mode,fx,now,zoom,preview:preview??selected,order,inspect,portrait,cinema:$('cinema').checked||!!fx?.gallery,reduce:activeMedia.matches});last=now;
+  renderer.render({s,phase,weather,targets,mode,fx,now,zoom,preview:preview??selected,order,inspect,portrait,compare,cinema:$('cinema').checked||!!fx?.gallery,reduce:activeMedia.matches});last=now;
  }
  requestAnimationFrame(frame);
 }
 document.body.dataset.renderer=renderer?.kind??'fallback';
 update();
-if(mireStudy&&params.get('focus')==='mire'&&s.foes.some(u=>u.id==='mire')){
- focusOn('mire');$('zoom').click();
+const initial=params.get('focus');
+if((mireStudy||fenWarden)&&initial==='mire'&&(compare||s.foes.some(u=>u.id==='mire'))||
+   compare&&initial==='mara'){
+ focusOn(initial);$('zoom').click();
 }
 requestAnimationFrame(frame);

@@ -44,8 +44,8 @@ void main(){
   vec2 uv=clamp(C.xy,vec2(.01),vec2(.99));
   if(castAtlas>.5)uv.x=uv.x*.5+(M>11.5?.5:0.);
   if(M>11.5){
-   vec3 etched=mix(vec3(.32,.28,.21),texture2D(facePaint,uv).rgb,C.z);
-   gl_FragColor=vec4(etched*(.79+.24*sunlit)*mix(vec3(1.,.99,.96),vec3(.69,.78,.91),night*.72),A);return;
+   vec3 etched=mix(M>12.5?vec3(.50,.32,.23):vec3(.32,.28,.21),texture2D(facePaint,uv).rgb,C.z);
+   gl_FragColor=vec4(etched*((M>12.5?.88:.79)+.24*sunlit)*mix(vec3(1.,.99,.96),vec3(.69,.78,.91),night*.72),A);return;
   }
   vec3 skin=mix(vec3(.64,.42,.29),texture2D(facePaint,uv).rgb,C.z);
   gl_FragColor=vec4(skin*(.91+.14*sunlit)*mix(vec3(1.,.98,.97),vec3(.78,.85,1.),night*.65),A);return;
@@ -169,7 +169,7 @@ function figurine(m,u,p,time,style){
  }
 }
 const fav=[color('d8f6ab'),color('ffd579'),color('a5dcf2'),color('ff8d4a')];
-export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtlas,landscapeAtlas,storybook=false,mirePaint=null,mireStudy=false){
+export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtlas,landscapeAtlas,storybook=false,mirePaint=null,mireStudy=false,fenWarden=false){
  const gl=canvas.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:false});
  let cpu,uni,attrs,land,water,dynamic,put,draw;
  const tiles=paintTiles(document,atlas,finishes,styleAtlas,landscapeAtlas,storybook);
@@ -184,7 +184,7 @@ export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtla
  gl.useProgram(program);
  gl.uniform1f(gl.getUniformLocation(program,'craft'),storybook?1:0);
  let faceSheet=faceAlbedo;
- if(mireStudy&&mirePaint?.naturalWidth){
+ if((mireStudy||fenWarden)&&mirePaint?.naturalWidth){
    const atlas=document.createElement('canvas');atlas.width=1024;atlas.height=512;
    const a=atlas.getContext('2d');
    if(faceAlbedo?.naturalWidth)a.drawImage(faceAlbedo,0,0,512,512);
@@ -217,14 +217,14 @@ export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtla
  let shownHUD=null;
  let w=1,h=1,yaw=-.14,goalYaw=yaw,distance=1,goalDistance=1,focus=[0,.58,.04],basis,projected=new Map(),waterCount=0,waterV=[],lastSky='',night=0,fog=0,pitch=11.2,broken=false;
  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();broken=true;canvas.dispatchEvent(new Event('scene-fallback'));});
- function render({s,weather,phase,targets,mode,fx,now,zoom,preview,order,inspect,portrait,cinema,reduce}){
+ function render({s,weather,phase,targets,mode,fx,now,zoom,preview,order,inspect,portrait,compare=false,cinema,reduce}){
   if(broken)return;
   const cw=canvas.clientWidth,ch=canvas.clientHeight;if(cw<2||ch<2)return;
   const dpr=Math.min(devicePixelRatio,1.75);
   if(w!==cw||h!==ch||canvas.width!==Math.round(cw*dpr)){w=cw;h=ch;canvas.width=Math.round(cw*dpr);canvas.height=Math.round(ch*dpr);gl?.viewport(0,0,canvas.width,canvas.height);}
   const nowSec=now/1000,elapsed=fx?(now-fx.t0)/fx.duration:1,progress=fx?.frame??clamp(elapsed);
   const aspect=w/h;
-  const shot=lensPlan({s,fx,inspect,portrait,progress,zoom,cinema,reduce,aspect});
+  const shot=lensPlan({s,fx,inspect,portrait,progress,zoom,cinema,reduce,aspect,compare,fenWarden});
   const smooth=reduce?1:shot.view==='action'?.51:.16;
   focus=lerp(focus,shot.target,smooth);goalDistance=shot.zoom;
   distance+=(goalDistance-distance)*smooth;yaw+=((goalYaw+shot.yaw)-yaw)*smooth;
@@ -299,7 +299,10 @@ export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtla
   }
   mesh.rock(add(posGoal,[0,.58,0]),[.123*glow,.26*glow,.115*glow],color('ffc66d'),5,6);
   mesh.disk(add(posGoal,[0,.017,0]),.47,color('dcb275'),4,.20);
-  const units=[...s.foes,{id:'mara',hp:s.hp,max:35,at:s.at}];
+  const comparePortrait=compare&&['mara','mire'].includes(inspect);
+ const units=comparePortrait?[inspect==='mara'?{id:'mara',hp:35,max:35,at:'hollow'}:
+  {id:'mire',sprite:'mireling',hp:11,max:11,at:'hollow'}]:
+  [...s.foes,{id:'mara',hp:s.hp,max:35,at:s.at}];
   for(const u of units){
    const caster=fx?.actor===u.id,move=fx?.path&&caster&&progress<1,
     hit=(fx?.hits?.includes(u.id)||fx?.to===u.at&&u.id==='mara')&&progress<1;
@@ -330,7 +333,13 @@ export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtla
     const f=angle??((caster&&fx?.from&&fx.from!==(fx.to??fx.at))?Math.atan2(b[0]-a[0],b[2]-a[2]):inspect==='mara'?.58:.42);
     paintMara(mesh,p,f,{storybook,time:reduce?0:nowSec,phase:progress,path:move&&!reduce,strike:caster&&impact&&progress<1&&!reduce,hit:hit&&!reduce,dead:u.hp<=0,inspect:inspect==='mara',paintedFace:!!faceAlbedo?.naturalWidth&&distance<.42,spell:caster&&['lightning','frost','ember','lantern','beacon'].includes(actionKind)&&progress<1&&!reduce,defense:caster&&['parry','dodge','counter'].includes(actionKind)&&progress<1?actionKind:null});
    }else{
-    if(mireStudy&&u.sprite==='mireling'){
+    if(fenWarden&&u.sprite==='mireling'){
+     const attack=actionKind==='spit'&&caster&&progress<1&&!reduce;
+     const target=attack&&(fx.to??fx.at)?location(fx.to??fx.at):null;
+     const direction=angle??(target?Math.atan2(target[0]-p[0],target[2]-p[2]):inspect===u.id?.58:-1.6);
+     paintMara(mesh,p,direction,{variant:'fen',storybook:true,time:reduce?0:nowSec,phase:progress,path:move&&!reduce,
+      hit:hit&&!reduce,spell:attack,dead:u.hp<=0,inspect:inspect===u.id,paintedFace:!!mirePaint?.naturalWidth&&distance<.42});
+    }else if(mireStudy&&u.sprite==='mireling'){
      const attack=actionKind==='spit'&&caster&&progress<1&&!reduce;
      const target=attack&&fx.to?location(fx.to):null;
      const direction=angle??(target?Math.atan2(target[0]-p[0],target[2]-p[2]):inspect===u.id?.57:-1.6);

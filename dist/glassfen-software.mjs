@@ -52,8 +52,8 @@ export function software(canvas,tiles,faceAlbedo,storybook=false,enemyFace=null)
      ink={strength:mat===1?.41:texture==='figure'?(mat===8?(storybook?.55:.77):storybook?.68:.66):mat===3?(storybook?.67:.77):mat===0?(storybook?.76:.85):storybook&&mat===2?(sx>5?.39:.67):.78,mode:mat===1?'source-over':'overlay',pattern:patterns[mat===0?'earth':mat===1?'water':mat===3?'foliage':mat===6?'wood':mat===7?'cloth':mat===8?'steel':mat===9?'hide':'stone'],transform,bounds:[x-1,y-1,w+2,h+2]};
     }
    }
-   const image=mat===12?enemyFace:mat===11?faceAlbedo:null;
-   if(mat===12||image?.naturalWidth){
+   const image=mat>=12?enemyFace:mat===11?faceAlbedo:null;
+   if(mat>=12||image?.naturalWidth){
     const uv=[];let alpha=0;
     for(let j=0;j<3;j++){
      const at=i+j*11+6;uv.push(data[at]*(image?.naturalWidth??1),data[at+1]*(image?.naturalHeight??1));alpha+=data[at+2]/3;
@@ -63,7 +63,7 @@ export function software(canvas,tiles,faceAlbedo,storybook=false,enemyFace=null)
     const transform=area>1?brushAffine(uv,xy):null;
     // A soft key light keeps the unpainted side blended with the projection.
     const shine=.86+.19*Math.max(0,dot(normal,sun));
-    values.push({xy,d:d/3,fill:mat===12?tint(.32*shine,.28*shine,.21*shine):tint(.65*shine,.43*shine,.3*shine),opacity,mat,face:image?.naturalWidth&&transform&&alpha>.009?{transform,alpha,image}:null});
+    values.push({xy,d:d/3,fill:mat===13?tint(.50*shine,.32*shine,.23*shine):mat===12?tint(.32*shine,.28*shine,.21*shine):tint(.65*shine,.43*shine,.3*shine),opacity,mat,face:image?.naturalWidth&&transform&&alpha>.009?{transform,alpha,image}:null});
     continue;
    }
    if(mat===1){const freq=Math.sin(data[i]*4.7+data[i+2]*10.9)*.010; r=(r+data[i+17]+data[i+28])/3*(.82-night*.21)+freq;g=(g+data[i+18]+data[i+29])/3*(.89-night*.22)+freq;b=(b+data[i+19]+data[i+30])/3*(.97-night*.15)+freq;}
@@ -112,7 +112,7 @@ export function software(canvas,tiles,faceAlbedo,storybook=false,enemyFace=null)
    if(gradient){const [x,y,a,b,dark,light]=gradient;ink=context.createLinearGradient(x,y,a,b);ink.addColorStop(0,dark);ink.addColorStop(1,light);}
    context.fillStyle=ink;
    context.beginPath(); context.moveTo(xy[0],xy[1]);context.lineTo(xy[2],xy[3]);context.lineTo(xy[4],xy[5]);context.closePath();context.fill();
-   if(opacity===1&&mat!==4){context.lineWidth=mat===10||mat===11||mat===12||storybook&&mat===8?.23:.60;context.strokeStyle=ink;context.stroke();}
+   if(opacity===1&&mat!==4){context.lineWidth=mat===10||mat===11||mat>=12||storybook&&mat===8?.23:.60;context.strokeStyle=ink;context.stroke();}
    if(face){
     // Slight sub-pixel overlap fills the antialiased gaps between adjacent
     // UV triangles without leaving a triangulation grid on the portrait.

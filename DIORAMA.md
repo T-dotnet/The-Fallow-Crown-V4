@@ -174,3 +174,15 @@ blends to the wrapped edge. It is not a flat character card. The layered
 waxed cloth, harness, long stride and spit wind-up use the normal combat
 render loop and change no damage, collision, saves or routes. Thornback and
 the default enemy models remain unchanged.
+
+**Fen Warden:** `?look=storybook&enemy=warden` replaces the prototype
+Mireling art with an original humanoid antagonist built on Mara’s
+pose, continuous face and forged-plate system. His bronze brigandine,
+irregular olive half-cloak, circular buckler, reed badge and polearm are
+separate pieces, not a reskin of Mara’s shield-and-sword silhouette.
+`&compare=1&focus=mara` and `&compare=1&focus=mire` put the chosen model
+in the identical Willow Hollow studio frame without modifying the save.
+Switch to Battlefield to play against the new model using the existing
+Mireling’s rules. The separately generated `dist/art/fen-warden-albedo.webp`
+is an orthographic gouache face study of a weathered adult ferryman; it
+moves with the sculpt. Both earlier looks are preserved.
