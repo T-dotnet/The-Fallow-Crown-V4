@@ -23,3 +23,13 @@ The capture writes `tavern-phone.jpg`, `market-phone.jpg` and a `village-takes` 
 ## Optional patrol gallery
 
 With the same server and environment, run `node tools/qa/patrols.cjs`. This renders the 15 road enemies from their game models in one WebGL scene with gallery lighting, labels and plinths. The result is `patrols.jpg`.
+
+## Small-screen regression checks
+
+Serve the game from port 3000 or set QA_BASE. Use a disposable browser
+profile. The checks create local saves in an isolated browser context.
+
+* Run `node tools/qa/village/flows.cjs` for recruitment, purchases, deliberate storage failure, manual slots, loading and preferences.
+* Run `node tools/qa/village/maps.cjs` for painted route labels in compact viewports.
+* Run `node tools/qa/village/latest.cjs` for the focused UI regression matrix.
+* Run `node tools/qa/village/real.cjs` with a graphical display for the live WebGL scenes and the 3D atlas.

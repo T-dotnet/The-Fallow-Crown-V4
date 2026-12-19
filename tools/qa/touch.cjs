@@ -1,6 +1,7 @@
 // Run against a local dist server with Playwright and Chromium:
 // node tools/qa/touch.cjs [base URL] [all|gate|archive|live|mobile|desktop]
 // CHROMIUM can name a system binary, QA_OUT overrides the screenshot folder.
+// QA_ALLOW_TEST_CERT=1 is only for a test deployment with an untrusted cert.
 // QA_WIDTHS=320,667 limits the capture matrix when retesting specific devices.
 // Only real taps, buttons and multitouch input issue orders. In capture mode
 // we can inspect the camera and pause/finish an animation for reproducibility.
@@ -17,7 +18,8 @@ const widths=process.env.QA_WIDTHS?.split(',').map(Number);
 const active=viewport=>!widths||widths.includes(viewport.width);
 if(widths)assert.ok(widths.every(width=>[...phones,desktop].some(v=>v.width===width)),'Unknown QA_WIDTHS entry');
 const root=base.replace(/\/$/,'')+'/';
-const options={hasTouch:true,isMobile:true,deviceScaleFactor:1,reducedMotion:'no-preference'};
+const options={hasTouch:true,isMobile:true,deviceScaleFactor:1,reducedMotion:'no-preference',
+ ignoreHTTPSErrors:process.env.QA_ALLOW_TEST_CERT==='1'};
 const log=(...args)=>console.log(Math.round(performance.now()/1000)+'s',...args);
 const hud=(k,v)=>'button[data-do="'+k+'"]'+(v?'[data-value="'+v+'"]':'');
 const dialog=(k,v)=>'dialog[open] button[data-order="'+k+'"]'+(v?'[data-id="'+v+'"]':'');

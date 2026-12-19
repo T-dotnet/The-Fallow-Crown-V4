@@ -368,6 +368,9 @@ dialog::backdrop{background:#030e18b8;backdrop-filter:blur(4px)}
 }
 /* On narrow handsets, give the whole third line to the job and turn. */
 @media(orientation:portrait) and (max-width:460px){
+ /* On the relief the two northern labels sit on the same ridge. */
+ body:not(.illuminated,.no-map) .atlas .site{padding-inline:5px}
+ body:not(.illuminated,.no-map) .atlas .site:not(.quay,.picked) i{display:none}
  .slot{display:grid;grid-template-columns:1fr auto;gap:2px 6px;padding:9px 11px;min-height:60px}
  .slot>i{display:none}
  .slot .entry{display:contents}
