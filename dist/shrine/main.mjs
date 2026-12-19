@@ -258,7 +258,7 @@ export async function mount(){
   const seconds=timeFor(event)/(vm.fast?2:1),key=event.guard||event.kind;
   timeline={event,seconds:vm.reduce?.255:seconds,progress:0,start:null};
   const soundKind=({rally:'lantern',renew:'lantern',sanctuary:'beacon',lunge:'strike',sunburst:'ember',tempest:'lightning'})[event.kind];
-  audio.playEvent(soundKind?{...event,kind:soundKind}:event,seconds);
+  audio.playEvent(soundKind?{...event,kind:soundKind}:event,event.kind==='vesna'?timeline.seconds:seconds);
   movie.hidden=false;
   beat.innerHTML=(event.part&&!event.attack?partIcon(event.part):icon(key==='enemy-move'?'move':key))+'<strong></strong><span></span>';
   const itemName=supplies.find(a=>a.id===event.item)?.name;
@@ -270,6 +270,7 @@ export async function mount(){
  }
  function skip(){
   if(!timeline)return;
+  audio.skip?.();
   while(timeline){if(queue.length)vm.heads=direction(timeline.event,vm.heads);else break;timeline.event=queue.shift()}
   advance();needsFrame=true;
  }
@@ -530,7 +531,7 @@ export async function mount(){
  canvas.addEventListener('webglcontextrestored',()=>location.reload());
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();intro.hidden=false;$('#loading').textContent='Restoring the shrine…';$('#rescue').hidden=false});
  calculate(true);resize();audio.setEnabled(vm.sound);
- await document.fonts.ready;resize();progress(1);
+ await Promise.all([document.fonts.ready,stage.prepareAllies?.(vm.s)]);resize();progress(1);
  if(qs.get('panel')==='jobs')send('jobs',qs.get('tab')||'job');
  else if(qs.has('focus')&&people(vm.s).some(a=>a.id===qs.get('focus')))inspect(qs.get('focus'));
  paint();intro.hidden=true;document.body.dataset.ready='true';

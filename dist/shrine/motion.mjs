@@ -314,6 +314,34 @@ function loose(p,t,height,distance){
  p.nocked=t>=.09&&t<.345;p.snap=kick;p.flex=.07*hold;
 }
 
+// The Bellfounder kneels on the call, raises the sword to sound the
+// answering bell, then catches the returning note on the shield.
+function reprieve(p,t){
+ const bow=beat(t,.004,.087,.201,.427);
+ const high=beat(t,.058,.163,.381,.46);
+ const fast=beat(t,.372,.46,.553,.721),recoil=damp(t,.459,61,21);
+ const receive=beat(t,.568,.703,.836,.998);
+ p.y-=.162*bow+.068*fast+.042*receive;
+ p.z+=.046*bow+.129*fast-.059*receive;
+ p.drive+=.74*bow+1.013*fast+.266*receive;
+ p.lean+=.161*bow-.276*high+.198*fast-.051*receive;
+ p.pitch+=.169*bow-.372*high-.176*receive;
+ p.turn+=.251*bow-.092*high-.437*fast+.542*receive;
+ p.look+=-.153*bow+.274*fast-.36*receive;
+ p.tilt+=.084*high-.068*fast+.062*recoil;
+ p.hand.lerp(V(.119,.329,.261),bow);
+ p.sword.slerp(quat(.237,-.137,-.025),bow);
+ p.hand.lerp(V(.253,.691,.142),high);
+ p.sword.slerp(quat(.079,.217,-.123),high);
+ p.hand.lerp(V(.221,.231,.419),fast);
+ p.sword.slerp(quat(1.547+.178*recoil,.116,-.042),fast);
+ p.hand.lerp(V(.363,.257,.152),receive);
+ p.sword.slerp(quat(.403,.729,-.256),receive);
+ p.left.lerp(V(-.368,.176,.09),bow+fast);
+ p.left.lerp(V(-.183,.322,.269),receive);
+ p.shield.slerp(quat(-.327,-.237,.231),receive);
+ p.flex+=.082*bow+.481*fast+.138*receive;
+}
 function magic(p,t,key){
  const gather=beat(t,.005,.212,.255,.463),blast=beat(t,.202,.429,.484,.791);
  const wave=beat(t,.39,.55,.656,.97),kick=damp(t,.452,34,8);
@@ -762,6 +790,7 @@ export function animate(a,time,event=null,progress=1,options={}){
    else if(kind==='bash')shieldAttack(p,t,height);
    else if(kind==='spear')thrust(p,t,distance,height,e.attacker===id&&e.kind!=='dodge'?e.kind:null);
    else if(kind==='arrow'||kind==='spit')loose(p,t,height,distance);
+   else if(kind==='vesna')reprieve(p,t);
    else if(id==='guard'&&kind==='sanctuary')ferryman(p,t);
    else if(['lightning','ember','frost','lantern','beacon','rally','sanctuary','tempest','sunburst'].includes(kind)){
     magic(p,t,kind);

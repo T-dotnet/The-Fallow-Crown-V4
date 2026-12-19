@@ -16,7 +16,7 @@ function trim(m,p,a,b,r,c,mat=METAL,thickness=.02){
 
 // The tesserae from Glassfen follow a sculpted death mask, including the bridge,
 // eyelids, cheek planes and philtrum. Sections in source portrait coordinates.
-function effigy(m,scars){
+export function effigy(m,scars){
  const rows=[
  // y, half width, depth, outer rim, nose ridge, orbital depth, cheek
  [101,12,.29,.26,0,0,0],[119,53,.34,.15,0,0,0],[142,74,.38,.095,0,0,0],
@@ -139,7 +139,7 @@ function nimbus(m,r,sector){
   m.oval(point(c,1.237,.072),[.048,.052,.042],gilt,METAL,6,3);
  }
 }
-function bell(m){
+export function bell(m){
  const p=zero;
  m.lathe(p,[[-.405,.14],[-.38,.198],[-.354,.192],[-.324,.16],[-.25,.134],[-.12,.117],[-.072,.09],[-.048,.048],[-.024,.048],[0,.027]],j=>[bronze,gold,gilt,brass,gold,gold,gilt,brass,gilt][j],METAL,12);
  m.rod([0,-.031,0],[0,.039,-.184],.034,.029,bronze,METAL,6);

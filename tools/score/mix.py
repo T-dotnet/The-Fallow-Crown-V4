@@ -17,6 +17,7 @@ NOMINAL=dict(move=.37,jump=1.26,strike=1.45,bash=1.51,lightning=2.08,frost=1.86,
 WALK=('move','enemy-move','plank','skate','wade')
 NOMINAL.update(dict.fromkeys(WALK,.37))
 NOMINAL.update(BELL)
+NOMINAL.update({'vesna':5.8, 'vesna-fast':2.9})
 ALIAS={'spit':'arrow','death':'defeat','enemy-burn':'burn','enemy-strike':'spear',
        'lunge':'strike','rally':'lantern','renew':'lantern','tempest':'lightning',
        'sunburst':'ember','sanctuary':'beacon'}
@@ -41,7 +42,7 @@ def schedule(timeline):
     for i, cue in enumerate(timeline):
         key = cue.get('key', cue.get('kind'))
         if cue.get('linked') or not (cue.get('path') or cue.get('defeated') or
-            cue.get('attack') or key in BELL or cue.get('kind') == 'defeat'):
+            cue.get('attack') or key == 'vesna' or key in BELL or cue.get('kind') == 'defeat'):
             continue
         boss = bool((cue.get('frame') or {}).get('boss') or cue.get('boss'))
         groups[boss].append(i)

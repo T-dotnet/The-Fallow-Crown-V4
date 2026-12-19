@@ -1,5 +1,6 @@
 import {recruit} from './companions.mjs';
 import {makeOath} from './oath.mjs';
+import {makeVesna} from './vesna.mjs';
 import {sky} from './weather.mjs';
 import {wardrobe,portraitView,dais} from './wardrobe.mjs';
 import {miracles} from './miracles.mjs';
@@ -44,22 +45,30 @@ export async function makeStage(canvas,progress=()=>{}){
  let width=1,height=1,view,lastWeather='',lastVis='';
  if(!bell){dressWarden(units.mire,art);dressSentry(units.extra,art)}
  if(road)(await import('./road-foes.mjs')).dressPatrol(art,units,road);
- const surface=elements(wing),attack=impacts(wing,units,giant),oath=makeOath(art);
+ const surface=elements(wing),attack=impacts(wing,units,giant),oath=makeOath(art),vesna=makeVesna(art,units,giant);
  const effects=[miracles(wing,units,giant,island),(s,e,t,time,reduce)=>{
   surface(s,time,reduce);
   attack(e,t,time,reduce);
  }];
  if(bell)effects.push(alternate[3].bellFX(wing,units,giant));
- effects.push(oath.update);
+ effects.push(oath.update,vesna.update);
  function resize(w,h,q){width=w;height=h;art.resize(w,h,q)}
  function tacticalView(vm){
   const ally=vm.s.allies?.find(a=>a.hp&&vm.mode?.endsWith('-'+a.id));
   return (bell?camera.bellView:tactical)(vm.cam,width,height,vm.insets,ally?.at||vm.s.at);
  }
+ function prepareAllies(s){
+  const waits=[];
+  for(const {id} of s.allies||[]){
+   if(!units[id])units[id]=recruit(id,art);
+   if(units[id].ready)waits.push(units[id].ready);
+  }
+  return Promise.all(waits);
+ }
  function draw(vm,time,play=null,hold=false,override=null){
   const {s,heads,inspect,cam,insets,reduce}=vm;
   const e=play?.event,t=play?.progress??1;
-  for(const a of s.allies||[])if(!units[a.id])units[a.id]=recruit(a.id,art);
+  if(s.allies?.some(a=>!units[a.id]))prepareAllies(s);
   const poses=samplePose(s,e,t,heads);
   const fitting=!!vm.chapel;
   dress(vm.trial||vm.profile,fitting);
@@ -82,6 +91,7 @@ export async function makeStage(canvas,progress=()=>{}){
   const normal=tacticalView(vm);
   view=override||(fitting?portraitView(width,height,vm.dock,vm.closeZoom,vm.lift):bell&&inspect&&s.foes.some(u=>u.id===inspect)?camera.reliquary(giant,inspect,ratio,vm.orbit,vm.closeZoom,vm.lift):
      inspect?inspection(poses[inspect],inspect,ratio,vm.orbit,vm.closeZoom,vm.lift):
+     e?.kind==='vesna'&&vm.cinema&&!reduce?vesna.camera(s,e,t,ratio,poses,normal):
      e?.kind==='sanctuary'&&e.actor==='guard'&&vm.cinema&&!reduce?oath.camera(s,e,t,ratio,poses,normal):
      bell?camera.bellScene(giant,normal,s,e,poses,t,ratio,+!!(vm.cinema&&!reduce),hold):
      cinematic(normal,s,e,poses,t,ratio,+!!(vm.cinema&&!reduce),hold));
@@ -149,5 +159,5 @@ export async function makeStage(canvas,progress=()=>{}){
   lastVis=vis;lastWeather=active.turn;
   return {view,poses,active};
  }
- return {draw,resize,art,units,island,effects,giant,tacticalView,pick:(vm,x,y,strict)=>grid.pick(vm,x,y,view,strict,giant),get view(){return view}};
+ return {draw,resize,prepareAllies,art,units,island,effects,giant,tacticalView,pick:(vm,x,y,strict)=>grid.pick(vm,x,y,view,strict,giant),get view(){return view}};
 }

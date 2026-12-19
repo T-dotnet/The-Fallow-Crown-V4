@@ -6,7 +6,7 @@ const bellAttacks={slam:1.86,incense:2.12,toll:2.24,judgment:2.36};
 const bellEffects={...bellAttacks,ruin:3.4,break:1};
 const breakRate={hammer:.84,censer:1.054,halo:1.18,heart:.926};
 export const cueSeconds = Object.freeze({
-  ...bellEffects,
+  ...bellEffects,vesna:5.8,'vesna-fast':2.9,
   move:.37, 'enemy-move':.37, plank:.37, skate:.37, wade:.37,
   jump:1.26, strike:1.45, bash:1.51,
   lightning:2.08, frost:1.86, ember:1.73, lantern:1, guard:1, beacon:2.28,
@@ -19,7 +19,7 @@ const footsteps=new Set(['move','enemy-move','plank','skate','wade']);
 export const preloadCues = Object.freeze(['music','ambient','select','confirm','move','enemy-move','strike','lightning',
   ...(bell?['slam','incense','toll','judgment','break','ruin']:[]),
   'spear','arrow','cancel','guard','plank','charge','parry','counter','dodge','bash','jump','ember','frost','skate','wade',
-  'lantern','burn','poison','weather','beacon','defeat','win','loss']);
+  'lantern','burn','poison','weather','beacon','defeat','win','loss','vesna','vesna-fast']);
 const aliases = {spit:'arrow','enemy-burn':'burn','enemy-strike':'spear',death:'defeat',
   lunge:'strike',rally:'lantern',renew:'lantern',tempest:'lightning',sunburst:'ember',sanctuary:'beacon'};
 const decibels = x => Math.pow(10,x/20);
@@ -45,7 +45,10 @@ export function pathCues(event){
 export function eventCues(event,seconds){
   if(!event)return [];
   const input=event.kind||event.key;
-  const key=aliases[input]||input;
+  // Full and fast performances have the same concert pitch. Reduced
+  // motion resolves in a quarter second, so leave a single glass note.
+  if(input==='vesna'&&seconds>0&&seconds<.5)return [{key:'select',duration:seconds,gain:.81}];
+  const key=input==='vesna'&&seconds>0&&seconds<4.35?'vesna-fast':aliases[input]||input;
   const steps=pathCues(event);
   if(steps.length){
     const spacing=seconds>0?seconds/steps.length:cueSeconds.move;
@@ -88,7 +91,8 @@ export function eventCues(event,seconds){
 
 export function createAudio(){
   let ctx, bus, musicBus, active=false, enabled=false, lastUI=-1, step=0;
-  let generation=0, loading=false, bound=false;
+  let generation=0, take=0, loading=false, bound=false;
+  const actions=new Map();
   const buffers=new Map(), voices=new Set(), beds=new Map(), positions=new Map();
   const wanted=()=>enabled && active && !document.hidden;
   function load(key) {
@@ -153,7 +157,7 @@ export function createAudio(){
     for(const node of voices){
       try{node.stop(ctx.currentTime+.052)}catch{}
     }
-    voices.clear();beds.clear();lastUI=-1;
+    voices.clear();actions.clear();beds.clear();lastUI=-1;
     const rev=generation;
     setTimeout(()=>{
       if(rev===generation&&!active&&ctx?.state==='running')ctx.suspend().catch(()=>{});
@@ -206,7 +210,7 @@ export function createAudio(){
     if(!Object.hasOwn(cueSeconds,key)||!enabled||document.hidden)return;
     if(!active)unlock();
     if(!ctx||!active)return;
-    const now=ctx.currentTime, rev=generation;
+    const now=ctx.currentTime, rev=generation, shot=take;
     const isUI=ui.has(key);
     if(isUI&&key==='select'&&now-lastUI<.058)return;
     if(isUI)lastUI=now;
@@ -218,7 +222,7 @@ export function createAudio(){
     const rate=forceRate||(walk||isUI||duration<.45||key==='win'||key==='loss'?1:Math.max(.74,Math.min(1.43,nominal/duration)));
     const begin=now+.007+delay;
     load(key).then(buffer=>{
-      if(!buffer||rev!==generation||!wanted())return;
+      if(!buffer||rev!==generation||!wanted()||(!isUI&&shot!==take))return;
       if(!isUI&&!walk&&!linked){
         ramp(musicBus.gain,decibels(key==='win'||key==='loss'?-7:-2.7),.09);
         musicBus.gain.setTargetAtTime(1,ctx.currentTime+Math.max(.3,duration*.54),.44);
@@ -238,7 +242,8 @@ export function createAudio(){
           gain.gain.linearRampToValueAtTime(volume,start+.016);
         }else gain.gain.value=volume;
         source.connect(gain);gain.connect(bus);
-        voices.add(source);source.onended=()=>{voices.delete(source);source.disconnect();gain.disconnect();};
+        if(!isUI)actions.set(source,gain);
+        voices.add(source);source.onended=()=>{voices.delete(source);actions.delete(source);source.disconnect();gain.disconnect();};
         source.start(start,Math.min(buffer.duration,offset+late*v));
       }
     });
@@ -250,5 +255,17 @@ export function createAudio(){
       trigger(cue.key,cue.duration,cue.delay,cue.gain,cue.rate,cue.offset,cue.linked);
     }
   }
-  return {unlock,setEnabled,play,playEvent,stop};
+  function skip(){
+    // A skipped summon may still be decoding or have a seal scheduled
+    // several seconds ahead. Keep the two looping beds undisturbed.
+    take++;
+    if(!ctx||!active)return;
+    for(const [node,gain] of actions){
+      ramp(gain.gain,0,.026);
+      try{node.stop(ctx.currentTime+.029)}catch{}
+    }
+    actions.clear();
+    ramp(musicBus.gain,1,.109);
+  }
+  return {unlock,setEnabled,play,playEvent,skip,stop};
 }
