@@ -175,6 +175,40 @@ test('an ally ward protects Mara while allied damage and healing remain independ
  assert.equal(aid.state.allies[1].hp,14);
 });
 
+test('a last-seal counter survives on Last Rites and Judgment waits for the following round',()=>{
+ const s=start({...createProfile(),trait:'mercy'});s.hp=3;
+ part(s,'hammer').hp=7;part(s,'censer').hp=part(s,'halo').hp=0;
+ const guard=check(s,'counter');
+ assert.equal(guard.info.risk,4);assert.equal(guard.info.remainingHp,3);
+ assert.equal(guard.info.lethal,false);
+ const response=check(guard.state,'end');
+ assert.deepEqual(response.events.map(e=>e.kind),['counter']);
+ assert.deepEqual(response.info.tiles,threat(s).tiles);
+ assert.match(response.events[0].text,/Heart exposed/);
+ assert.doesNotMatch(response.events[0].text,/stopped/);
+ assert.equal(threat(response.state).kind,'judgment');
+ assert.equal(check(response.state,'end').info.lethal,true);
+ const smoke={...response.state,steam:{F8:4}};
+ assert.equal(check(smoke,'end').info.remainingHp,3);
+ assert.equal(check(smoke,'lantern').info.lethal,true);
+});
+
+test('Sela can insulate the flooded party before Lightning, including a companion at lethal HP',()=>{
+ const s=start(company());s.turn=4;s.at='F4';s.intent={part:'halo',at:s.at};
+ s.allies[0].at='E5';s.allies[0].hp=4;s.allies[1].at='G5';
+ const bolt=check(s,'lightning.F5');
+ assert.equal(bolt.info.risk,12);
+ assert.deepEqual(bolt.info.allyRisk.map(r=>[r.id,r.amount,r.lethal]),
+  [['archer',4,true],['mage',5,false]]);
+ assert.deepEqual(targets(bolt.state,'art-archer'),{});
+ assert.deepEqual(targets(bolt.state,'move-archer'),{});
+ const frozen=check(s,'art-mage.F5');
+ assert.deepEqual(Object.keys(frozen.state.ice).sort(),['E5','F4','F5','G5']);
+ assert.equal(issue(frozen.state,'lightning','F5'),null);
+ assert.deepEqual(check(frozen.state,'lightning.C4').info.allyRisk,[]);
+ assert.equal(frozen.state.allies[1].charges,2);
+});
+
 test('a won party battle persists both relics and the one-time first-clear reward through a slot load',()=>{
  let p=company(),s=start(p);
  const base=p.silver;

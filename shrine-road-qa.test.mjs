@@ -169,13 +169,19 @@ test('Three Lanterns · arriving on the last turn still permits a rescue before 
  }
  while(!s.result&&s.turn<8)s=api.issue(s,'end').state;
  assert.equal(s.turn,8);
+ const detour=command(api,s,'move','C3').state;
+ assert.match(api.preview(detour,'end').note,/out of reach/);
  const last=command(api,s,'move','B2').state;
  const loaded=api.restore(JSON.stringify(last));
  const closing=api.preview(loaded,'end');
  assert.equal(closing.lethal,true);
  assert.ok(closing.remainingHp>0);
+ assert.match(closing.note,/before ending/);
  assert.match(closing.warning,/ninth bell/);
  assert.equal(command(api,loaded,'end').state.result,'loss');
+ const spent=command(api,loaded,'parry').state;
+ assert.equal(api.preview(spent,'beacon'),null);
+ assert.match(api.preview(spent,'end').note,/No action left/);
  const signal=api.preview(loaded,'beacon');
  assert.equal(signal.lethal,false);
  assert.equal(signal.risk,0);

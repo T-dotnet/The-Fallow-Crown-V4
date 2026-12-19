@@ -294,7 +294,7 @@ function hint(vm,menu){
     (canUndo?seal('Undo move','undo'):'')+
     (msg?'<span class="bh-message" role="status">'+clearText(msg)+'</span>':'')+
     (cost?'<strong class="bh-cost" title="Mara’s expected damage if you end the turn here">'+
-      (ally?'Mara −'+risk+' HP':'−'+risk+' HP if you end here')+'</strong>':'')+
+      (ally?'Mara −'+risk+' HP':'−'+risk+' HP<span class="bh-end-cost"> if you end here</span>')+'</strong>':'')+
     (list?'<button type="button" class="bh-targets" data-do="targets" aria-label="List available targets'+(targetCount?' · '+targetCount:'')+'" title="List available targets">'+
        icon('targets')+'<span>Targets'+(targetCount?' · '+targetCount:'')+'</span></button>':'')+
     '</div>';

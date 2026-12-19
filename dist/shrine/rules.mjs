@@ -503,6 +503,9 @@ export function createRules(board,mission){
   if(!own(choices,id))return null;
   const state=clone(s),events=[];
   const emit=e=>{
+   // Last Rites can trigger on either side's turn. A rune or Vesperbrand
+   // may already have described the total recovered on this same hit.
+   if(e.heal&&e.defeated.length&&!e.text.includes('+'+e.heal+' HP'))e.text+=' · Last Rites +'+e.heal+' HP';
    if(!state.result)mission.after?.(state,e);
    e.frame=clone(state);events.push(e);
   };
@@ -533,11 +536,13 @@ export function createRules(board,mission){
   if(lethal)warnings.push(mission.lossWarning?.(outcome)||'Lethal');
   const allyRisk=partyRisk(s,[...order.events,...(enemyTurn?.events??[])],warnings);
   let note=e?.text??'';
-  if(e?.heal&&e.defeated.length&&!note.includes('+'+e.heal+' HP'))note+=' · +'+e.heal+' HP';
   if(key==='move')note=wet(s,id)?'Wade · conductive water':(e.path.length-1)+(e.path.length===2?' step':' steps')+' · '+note;
   if(guards.includes(key)){
    const reaction=enemyTurn?.events.find(ev=>ev.kind===key&&!ev.warded);
-   if(reaction)note=key==='dodge'&&reaction.path?'Evade '+unitNames[reaction.attacker]+' · sidestep to '+reaction.to:reaction.text;
+   if(key==='dodge'&&reaction?.path){
+    note='Evade '+unitNames[reaction.attacker]+' · sidestep to '+reaction.to;
+    if(!s.rune&&reaction.frame.rune)note+=' · '+reaction.text;
+   }else if(reaction)note=reaction.text;
    else note+=' · no trigger here';
   }
   if(key==='end')note=mission.endNote?.(s,order.state)||(incoming||allyRisk.length?'Resolve enemy actions':'No incoming damage');

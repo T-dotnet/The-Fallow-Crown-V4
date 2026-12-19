@@ -1,6 +1,8 @@
 // Serve dist/ locally and install Playwright with Chromium, then run
 // node tools/qa/roads.cjs [base URL] [both|desktop|phone] [last chapter]
 // Optional env: CHROMIUM (system binary), QA_OUT (screenshot directory).
+// For a test server with an untrusted HTTPS certificate, QA_ALLOW_TEST_CERT=1
+// applies only to the disposable browser contexts created by this script.
 // Capture pauses the game's own clock. We issue normal orders through its
 // controls, skip their animations, and seek one real action in each new fight.
 // Never seed or edit a profile, battle, save file or list of unlocked chapters.
@@ -25,7 +27,8 @@ async function campaign(browser,phone){
  const label=phone?'phone':'desktop';
  const ctx=await browser.newContext({
   viewport:phone?portrait:desktop,
-  deviceScaleFactor:1,isMobile:phone,hasTouch:phone,reducedMotion:'no-preference'
+  deviceScaleFactor:1,isMobile:phone,hasTouch:phone,reducedMotion:'no-preference',
+  ignoreHTTPSErrors:process.env.QA_ALLOW_TEST_CERT==='1'
  });
  const p=await ctx.newPage(),errors=[];
  const log=(...args)=>console.log(label,Math.round(performance.now()/1000)+'s',...args);
@@ -37,7 +40,8 @@ async function campaign(browser,phone){
  // each navigation without intercepting requests or changing chapter IDs.
  await p.addInitScript(()=>{
   const url=new URL(location.href);
-  if(!/\/(crown|glassfen-3d)\.html$/.test(url.pathname))return;
+  // Static hosting may canonicalize /crown.html to /crown before this runs.
+  if(!/\/(crown|glassfen-3d)(?:\.html)?\/?$/.test(url.pathname))return;
   url.searchParams.set('capture','1');history.replaceState(null,'',url);
  });
  const record=(slot='auto')=>p.evaluate(slot=>JSON.parse(localStorage.getItem('fallow-crown:ledger:v3:'+slot)),slot);
@@ -159,8 +163,8 @@ async function campaign(browser,phone){
   assert.deepEqual(opening.profile.cleared,ids.slice(0,index));
   assert.deepEqual(opening.profile.trophies,[]);
   assert.equal(await p.locator('button[data-person]').count(),opening.s.allies.length);
+  await shot(id);
   if(route.action){
-   await shot(id);
    if(!phone){
     await p.setViewportSize({width:1280,height:720});
     await p.evaluate(()=>{window.glassfen.resize(true);window.glassfen.paint()});

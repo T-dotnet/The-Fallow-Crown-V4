@@ -55,7 +55,13 @@ function ferry({goal}){
    s.result='loss';
    return {title:'Ninth bell',text:'The jetty is underwater. The boats cannot reach the shore.'};
   },
-  endNote:s=>s.turn===bell-1?'Last chance to light the lantern at '+goal:'',
+  endNote(s,next){
+   if(s.turn!==bell-1||!next.hp)return '';
+   if(s.acted)return 'No action left to light the lantern';
+   if(s.at===goal)return 'Light the lantern before ending the turn';
+   if(s.moved)return 'The lantern at '+goal+' is out of reach';
+   return 'Reach '+goal+' and light the lantern this turn';
+  },
   lossWarning:s=>s.hp?'The ninth bell ends the rescue':''
  };
 }

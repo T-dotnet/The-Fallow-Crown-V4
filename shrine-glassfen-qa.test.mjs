@@ -106,6 +106,25 @@ test('Glassfen · Reprisal advertises the same counter damage that it deals',()=
  }
 });
 
+test('Glassfen · defence forecasts include Last Rites and a rune reached by sidestepping',()=>{
+ const counter=start(kit({trait:'mercy'}));
+ counter.at='H6';counter.hp=11;counter.foes=counter.foes.slice(0,1);counter.foes[0].hp=4;
+ const blow=issue(step(counter,'counter'),'end').events[0];
+ const reaction=preview(counter,'counter');
+ assert.equal(reaction.remainingHp,13);
+ assert.equal(reaction.risk,2);
+ assert.equal(reaction.note,blow.text);
+ assert.match(reaction.note,/Last Rites \+4 HP/);
+ const dodge=start(kit());
+ dodge.at='E3';dodge.hp=11;dodge.foes=dodge.foes.slice(0,1);dodge.foes[0].at='D3';
+ const evade=preview(dodge,'dodge');
+ const stepAside=issue(step(dodge,'dodge'),'end').events[0];
+ assert.equal(evade.remainingHp,17);
+ assert.match(evade.note,/sidestep to F3/);
+ assert.match(evade.note,/\+6 HP · \+1 lightning/);
+ assert.ok(evade.note.includes(stepAside.text));
+});
+
 test('Glassfen · Vesperbrand and Last Rites show one capped healing total',()=>{
  for(const hp of [11,30,34,35]){
   const s=start(kit({trait:'mercy',weapon:'vesper'}));
