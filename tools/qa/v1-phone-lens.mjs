@@ -192,7 +192,7 @@ if(isMainThread){
     }
     const view=focus.follow(base,{
      time,width:w,height:h,insets,point:id=>B.cell(id)?D.place(s,id):null,
-     units:cast,surfaces:B.field,anchor:giant?.anchor,event:e,auto,finished:!!s.result&&!e,passing
+     party:!!s.allies?.length,units:cast,surfaces:B.field,anchor:giant?.anchor,event:e,auto,finished:!!s.result&&!e,passing
     });
     if(![...view.look,view.span,view.yaw,view.pitch].every(Number.isFinite)||view.span<=0)assert.fail(JSON.stringify(where()));
     const {right,up}=D.axes(view.yaw,view.pitch),ppu=w/view.span;

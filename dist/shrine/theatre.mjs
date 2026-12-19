@@ -105,7 +105,7 @@ export async function makeStage(canvas,progress=()=>{}){
    const cast=people(s);
    view=focus.follow(e?arrival(normal,s,e,t):normal,{
     time,width,height,insets,point:id=>cell(id)?place(s,id):null,
-    units:cast,surfaces:field,anchor:giant?.anchor,passing:passingRoom(e,poses,cast,cell),
+    party:!!s.allies?.length,units:cast,surfaces:field,anchor:giant?.anchor,passing:passingRoom(e,poses,cast,cell),
     event:e,auto:lens.auto,finished:!!s.result&&!e
    });
   }else{

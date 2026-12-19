@@ -129,12 +129,15 @@ function usable(view,cast,rect){
   Math.abs((a.l+a.r)*.5-x)*scale<rect.W*.19&&Math.abs((a.b+a.t)*.5-y)*scale<rect.H*.21;
 }
 
-function obstructions(cast,{surfaces=[],units=[],point,passing}){
+function obstructions(cast,{surfaces=[],units=[],point,passing,event,party}){
+ // The Thornback's snout extends into the next fighter's silhouette.
+ const beast=party&&event.hits?.includes('thorn')&&cast.find(a=>a.id==='thorn')?.feet;
  const blockers=passing?.slice()||[];
  for(const a of units){
   if(a.safe||a.yielded||!a.hp||cast.some(u=>u.id===a.id||u.at===a.at))continue;
   const pos=point(a.at);
-  if(pos)blockers.push([pos,a.id==='boss'?2.25:1.65,.51]);
+  if(pos)blockers.push([pos,a.id==='boss'?2.25:1.65,
+   beast&&Math.hypot(beast[0]-pos[0],beast[2]-pos[2])<1.01?.72:.51]);
  }
  for(const {x,y,z} of surfaces){
   if(cast.some(u=>y>u.feet[1]+.21))blockers.push([[x,y,z],0,.66]);
