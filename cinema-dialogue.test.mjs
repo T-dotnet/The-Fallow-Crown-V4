@@ -13,7 +13,7 @@ test('each captioned reel ships a dialogue track',()=>{
   assert.equal(bytes.subarray(0,3).toString(),'ID3');
   assert.ok(bytes.length>8000*n,id);
  }
- assert.equal(lines,58);
+ assert.equal(lines,90);
 });
 test('a late decode follows seeks, respects silent shots and releases all voices',async t=>{
  const oldFetch=globalThis.fetch;

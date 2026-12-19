@@ -16,6 +16,8 @@ scripts = json.loads(subprocess.check_output(['node',here/'script.mjs']))
 # British Isles and North American language packs. Blends are for the
 # fictional cast. No recordings of the player or impersonations are used.
 cast = {
+ "Borin":("am_onyx","am_echo",.32,.958),
+ "Zora":("bf_lily","bf_emma",.31,1.04),
  "Sima":("bf_lily","bf_alice",.35,1.03),
  "Councillor":("bm_daniel","bm_george",.33,.93),
  "Sela":("bf_lily","bf_isabella",.55,.89),

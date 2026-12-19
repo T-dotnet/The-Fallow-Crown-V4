@@ -17,7 +17,7 @@ const cities={glassfen:{id:'reedmarket',title:town.name,act:1},bell:{id:'loafbri
 const art=name=>'./shrine/art/diary/'+name+'.webp';
 export const actName=n=>'Act '+(n===2?'II':'I');
 
-// Small notes on the obverse of the scene miniatures. The two codas are
+// Small notes on the obverse of the scene miniatures. The codas are
 // independent pages. No line on an opening leaf assumes the battle is won.
 const memories={
  'glassfen-in':'The boatman handed me the ash pole. He had cut a notch in it every year I grew. My thumb went straight to the last one.',
@@ -29,14 +29,27 @@ const memories={
  'bell-in':'When I was ill, she would sit beside my bed and stir the broth until I opened my mouth. I know that hand. I know it even in stone.',
  'bell-out':'She drew one breath. I had a whole speech ready for her and in the space of that breath I was six years old again.',
  'scales-in':'I took the two deeds to the window and held them up together. One field. Two very different ways to go hungry.',
+ 'scales-out':'Ana showed me how to slip the point of a needle under the crown. Three stitches and the whole thing came away in her hand.',
  'furrow-in':'Every survey I ever signed put a blue wash over this valley. I have a grain of wheat in my boot.',
+ 'furrow-out':'I ran a finger over the cuts in the post. For each one I could name the town where I had spent that winter.',
  'orchard-in':'Ripe enough to split the skin, and a quiet orchard. Where I grew up you could hear the birds in the trees from three streets away.',
+ 'orchard-out':'Sera put her finger on Candle Row and mine on the granary. We followed the money until our hands met in the orchard.',
  'weir-in':'There’s a ring in the wall polished bare along one edge. Give a rope enough winters and it will draw you a map of the river.',
+ 'weir-out':'Tovin tied a knot for me the way his grandfather taught him. It settled into the groove so neatly I hated to undo it.',
  'mill-in':'I counted the turns between each glimpse of the red seal. On the fifth I caught myself holding my breath.',
+ 'mill-out':'Mother always closed the loops of her letters twice. Even with the ink running I could make out the little knot in the word famine.',
  'letter-in':'The paymaster keeps a clean desk. My first day as an apprentice I was told you could judge a man by that.',
+ 'letter-out':'I turned the page by the other corner. Sera had to remind me to breathe before I blew away the print in the flour.',
  'rope-in':'Ivo knows every perch along this gorge. He points out the clear shots with two fingers. I’ve seen that small gesture all winter.',
+ 'rope-out':'My mother’s death certificate was dated the day after the order for the mould. I made Sera read me both dates again.',
  'thresh-in':'The gears took up the slack one by one. Beside me Ivo folded the paper smaller and smaller until it fitted inside his fist.',
- 'thresh-out':'I took the watch alone. At first light I cut a fresh nib and made two lines. His hand shook a little. Mine shook more.'
+ 'thresh-out':'I took the watch alone. At first light I cut a fresh nib and made two lines. His hand shook a little. Mine shook more.',
+ 'honey-in':'Borin took my mitten off and set my knuckles against the wood. I felt the bees answer long before I heard them.',
+ 'honey-out':'I asked Borin the going rate for a good latch. He held his hands a jar’s width apart and then, very slowly, moved them wider.',
+ 'saltroad-in':'Zora’s flags were still flying on the ridge. Down in the hollow the cart tracks were filling with snow as fast as we could walk.',
+ 'saltroad-out':'Six bakers, each with his own little shovel. I stood in the doorway and let the heat of the ovens melt the snow in my hair.',
+ 'gorge-in':'I tried to strike a match in the lee of my cloak. Tovin cupped his hands around mine and told me to count the gusts.',
+ 'gorge-out':'We sat with our boots over the edge. From up there you could see the two fires in the water come apart with every stroke of an oar.'
 };
 
 // These phrases replace undiscovered names and illustrations. They describe
@@ -73,12 +86,12 @@ export function catalogue(films=[]){
    pages.push({...base,id,section:'cutscenes',title:film.title,sign:'play',
     kind:after?'After the battle':boss?'Before the battle':'Opening scene',duration:time(film.duration),
     src:film.poster||art(battle),position:film.position||'50% 45%',lore:memories[id],
-    reach:after?'Win the last battle of '+actName(act)+' to unlock this scene.':reach,
+    reach:after?(contract?'Complete contract '+(index+1)+' at The Crooked Loaf in Act II.':'Win battle '+(index+1)+' of '+actName(act)+'.'):reach,
     clue:after?'After the battle':signs[battle]});
   }
-  if(!contract)movie('in');
+  movie('in');
+  movie('out');
   if(boss){
-   movie('out');
    pages.push({...base,id:battle+'-boss',section:'bosses',title:site,kind:'Boss',sign:'crown',src:art(battle)});
   }else for(const role of patrol){
    const id=battle+'-'+role;

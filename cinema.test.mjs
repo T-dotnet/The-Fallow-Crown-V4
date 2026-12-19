@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
 import {chapters} from './dist/shrine/chronicle.mjs';
-import {winterRoute} from './dist/shrine/winter-story.mjs';
+import {northernChapters} from './dist/shrine/winter-story.mjs';
 import {filmById,films,playFilm} from './dist/shrine/cinema.mjs';
 import {reelById,shotAt} from './dist/shrine/cinema-catalog.mjs';
 import * as T from './dist/shrine/vendor/three.module.min.js';
@@ -13,12 +13,12 @@ import * as granary from './dist/shrine/thresher-board.mjs';
 import {makeCast} from './dist/shrine/cinema-cast.mjs';
 import {relics} from './dist/shrine/cinema-relics.mjs';
 
-const route=[...chapters,...winterRoute];
+const route=[...chapters,...northernChapters];
 const bosses=new Set(['bell','thresh']);
 const asset=path=>new URL(path,new URL('./dist/',import.meta.url));
-test('the diary can order the two acts, with a second film only for a defeated boss',()=>{
- const ids=route.flatMap(({id})=>bosses.has(id)?[id+'-in',id+'-out']:[id+'-in']);
- assert.equal(ids.length,17);
+test('the diary orders the first act, both phases of each winter battle and all three contracts',()=>{
+ const ids=route.flatMap(({id})=>bosses.has(id)||northernChapters.some(c=>c.id===id)?[id+'-in',id+'-out']:[id+'-in']);
+ assert.equal(ids.length,30);
  assert.deepEqual(films.map(f=>f.id),ids);
  assert.equal(new Set(films.map(f=>f.title)).size,ids.length);
  for(const film of films){

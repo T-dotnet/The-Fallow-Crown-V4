@@ -81,6 +81,7 @@ function savePrefs(option){
 }
 const seen=id=>book.profile.cleared.includes(id);
 const pending=id=>book.battles[id]?.s&&!book.battles[id].s.result;
+const chapterOpening=()=>back==='chapters'&&accessible.has(selected);
 const opened=id=>isWinter(id)?openWinter(id,book.profile.cleared):
  id==='glassfen'||seen(south[south.findIndex(c=>c.id===id)-1]?.id);
 function mapped(){
@@ -235,12 +236,16 @@ function chooseChapter(id){
 // Enter the same standalone route as a direct link. The battle owns its first
 // save after the board loads, and restores any unfinished fight on that board.
 function playChapter(){
- if(chapterEntry(selected).act===3)return location.assign(city().link('battle',selected));
- const result=vault.get()?.battles[selected]?.s.result;
- location.assign(playUrl(selected,{fresh:!!result}));
+ if(chapterEntry(selected).act===3){
+  const ctx=city();
+  return location.assign(ctx.link(ctx.pending.includes(selected)?'battle':'opening',selected));
+ }
+ const state=vault.get()?.battles[selected]?.s;
+ if(!state||state.result==='win')return location.assign(hubUrl('intro',selected,'chapters'));
+ location.assign(playUrl(selected,{fresh:!!state?.result}));
 }
 async function previewChapter(){
- if(chapterEntry(selected).act===3)return location.assign(city().link('opening',selected));
+ if(chapterEntry(selected).act===3)return location.assign(city().link('opening',selected,{back:'chapters'}));
  const c=chapter(selected),key=c.id+'-in';
  if(filmById(key)&&await watch(key,true)!=='unavailable')return;
  if(page!=='chapters'||c.id!==selected)return;
@@ -250,9 +255,9 @@ async function previewChapter(){
   '<button autofocus>Close</button></form>';
  modal.showModal();modal.scrollTop=0;
 }
-const navHead=(label,small,dest='map')=>'<header class="world-head">'+
+const navHead=(label,small,dest='map',lane='')=>'<header class="world-head">'+
  '<div class="side">'+iconButton('back','left',dest==='title'?'Title screen':dest==='town'?'Back to '+town.name:dest==='inn'?'Back to '+town.tavern:'Act map')+heading(label,small)+'</div>'+
- '<nav>'+money(book.profile.silver)+button('jobs','Jobs','jobs','','compact').replace('<button','<button aria-label="Jobs and gear"')+iconButton('saves','equip','Save game')+iconButton('settings','options','Settings')+'</nav></header>';
+ '<nav>'+money(book.profile.silver)+button('jobs','Jobs','jobs','','compact').replace('<button','<button aria-label="Jobs and gear"')+iconButton('saves','equip','Save game')+iconButton('settings','options','Settings')+'</nav>'+lane+'</header>';
 const mapButton=(id,cls,name,chip)=>'<button type="button" data-anchor="'+id+'" data-act="site" data-val="'+id+'" class="site '+cls+'" aria-label="'+name.replace(/<[^>]*>/g,' ')+'">'+
  '<i>'+chip+'</i><span>'+name+'</span></button>';
 const zoom=()=>'<div class="map-zoom">'+(relief?iconButton('relief','jobs','Painted map'):'')+iconButton('north','reset',relief?'Recenter':'Map overview')+(!relief?iconButton('focus','targets','Center on '+space(selected)):'')+'</div>';
@@ -284,12 +289,34 @@ function atlas(){
 }
 function port(){
  const sign=north?'loaf':'boot';
- return navHead(town.name,north?'The winter mills':'The river district')+
+ const across=north||seen('bell')?button('visit-town','Visit '+(north?reedmarket:winterTown).name,'home'):'';
+ const controls='<div class="village-lane">'+across+(north?jump('contracts','Contracts','quill'):'')+
+  '<div class="village-lens" role="group" aria-label="Village view">'+iconButton('closer','in','Zoom in')+
+  iconButton('farther','out','Zoom out')+iconButton('north','reset','Reset view')+'</div></div>';
+ return navHead(town.name,north?'Act II · Winter mills':'Act I · River district','map',controls)+
  '<section class="ports" aria-label="'+town.name+' shops">'+
- mapButton('tavern','quay',town.tavern+'<small>Recruit allies</small>',icon(sign))+
+ mapButton('tavern','quay',town.tavern+'<small>Recruit companions</small>',icon(sign))+
  mapButton('market','quay',town.market+'<small>Buy &amp; sell</small>',icon('trade'))+'</section>'+
  '<footer class="world-foot"><div class="side">'+portraits(book.profile)+'<div class="quest"><span class="sup">Travelling company</span><h3>'+book.profile.party.length+' of 2 deployed</h3></div></div>'+
  '<div class="actions">'+jump('tavern','Recruit',sign)+jump('market','Trade','trade')+jump('map','Act map','right','primary')+'</div></footer>';
+}
+// The paint engine projects both signs again on every pan. Keep them in
+// separate halves of the quay and below the portable zoom controls.
+let villageSigns;
+function placeSigns(){
+ if(page!=='town')return;
+ const ports=root.querySelector('.ports'),lane=root.querySelector('.village-lane');
+ if(!ports||!lane)return;
+ const top=lane.getBoundingClientRect().bottom+5;
+ const bottom=root.querySelector('.world-foot').getBoundingClientRect().top-4;
+ const corrections=[...ports.children].map(el=>{
+  const x=parseFloat(el.style.left),y=parseFloat(el.style.top);
+  if(!Number.isFinite(x)||!Number.isFinite(y))return null;
+  const west=el.dataset.anchor==='tavern';
+  const dx=(west?Math.min(0,innerWidth/2-x-el.offsetWidth/2-3):Math.max(0,innerWidth/2-x+el.offsetWidth/2+3));
+  return [el.dataset.anchor,dx,Math.min(bottom-el.offsetHeight,Math.max(top,y))-y];
+ });
+ for(const [id,x,y] of corrections.filter(Boolean))ports.style.setProperty('--'+id,x+'px '+y+'px');
 }
 function prospective(p){
  const available=candidates.filter(k=>!winterFormation.includes(k.id)||north||p.roster.includes(k.id));
@@ -432,7 +459,12 @@ async function render(keep=false){
  const scrollPane='.tavern,.exchange,.leaves,.notices,.chapter-list';
  const oldScroll=keep&&root.querySelector(scrollPane)?.scrollTop;
  const previous=keep?document.activeElement?.dataset:null;
+ villageSigns?.disconnect();
  root.innerHTML=views[page]();
+ if(page==='town'&&globalThis.MutationObserver){
+  villageSigns??=new MutationObserver(placeSigns);
+  for(const node of root.querySelectorAll('.ports .site'))villageSigns.observe(node,{attributes:true,attributeFilter:['style']});
+ }
  if(page==='diary'){
   world?.screen('');
   try{
@@ -487,7 +519,7 @@ async function render(keep=false){
  document.body.dataset.ready='true';
  if(line===0&&(page==='intro'||page==='closing')){
   const victory=page==='closing',film=selected+(victory?'-out':'-in');
-  recordDiscovery(selected,{victory});
+  if(victory||!chapterOpening())recordDiscovery(selected,{victory});
   if(filmById(film)){
    const result=await watch(film);
    if(id===sequence&&['ended','skipped'].includes(result))finish();
@@ -508,7 +540,7 @@ function go(to,remember=true){
  if(page==='chapters'&&modal.open)modal.close();
  if(page==='chapters'&&to==='title'&&chapterEntry(selected).act===3)selected=book.map;
  if(to==='contracts'&&!isWinter(selected))to='tavern';
- if(to==='closing'&&!seen(selected)||to==='intro'&&!opened(selected))to='map';
+ if(to==='closing'&&!seen(selected)||to==='intro'&&!opened(selected)&&!chapterOpening())to='map';
  clearTimeout(noticeTimer);note.hidden=true;
  if(remember&&['settings','save','load','story','diary'].includes(to))back=page;
  if(to==='map'&&!current&&page!=='chapters'&&remember){selected=firstOpen(isWinter(selected));store('map',{...book,map:selected})}
@@ -521,6 +553,7 @@ function leave(){
  if(page==='title')return;
  if(page==='diary')return go('title');
  if(page==='contracts')return go('tavern');
+ if(page==='intro'&&chapterOpening())return go('chapters');
  if(['intro','closing'].includes(page)&&isContract(selected))return go('contracts');
  if(['market','tavern'].includes(page))return go('town');
  if(page==='town'||page==='intro'||page==='closing')return go('map');
@@ -543,6 +576,12 @@ function resumeRecord(entry){
  location.assign(resumeUrl(entry));
 }
 function finish(){
+ // Chapter Select also permits practice beyond the current frontier. Let the
+ // board own its first save, including any fight resumed since the film began.
+ if(page==='intro'&&chapterOpening()){
+  const result=vault.get()?.battles[selected]?.s.result;
+  return location.replace(playUrl(selected,{fresh:!!result}));
+ }
  if(page==='intro')return begin(selected,true);
  if(page==='closing'){
   if(isContract(selected)&&seen('bell')){
@@ -588,6 +627,10 @@ function command(key,v){
   if(key==='chapter-play')return playChapter();
   if(key==='chapter-scene')return previewChapter();
  }
+ if(key==='visit-town'&&page==='town'&&(north||seen('bell'))){
+  selected=firstOpen(!north);
+  return go('town');
+ }
  if(key==='volume'){
   if(v==='2'&&!seen('bell'))return;
   selected=firstOpen(v==='2');
@@ -630,7 +673,7 @@ function command(key,v){
  if(key==='new'){
   const restart=()=>{
    if(!store('map',freshBook())&&current)return;
-   selected='glassfen';go('intro');
+   back='title';selected='glassfen';go('intro');
    if(!current)tell('Device storage unavailable. This game cannot be saved.');
   };
   if(current)return confirmChoice('Start a new game?','This replaces your autosave. Your four manual slots will stay intact.','New game',restart);
@@ -645,7 +688,7 @@ function command(key,v){
   return resumeRecord(current);
  }
  if(key==='challenge')return begin(v);
- if(key==='begin'){selected=v;return go('intro')}
+ if(key==='begin'){back=page;selected=v;return go('intro')}
  if(key==='battle')return begin(v);
  if(key==='next'){if(line>=chapter(selected)[page==='closing'?'closing':'opening'].length-1)return finish();line++;return render()}
  if(key==='skip')return finish();
@@ -708,7 +751,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 region();
 if(page==='contracts'&&!north)page='tavern';
 if(page==='closing'&&!seen(selected))page='map';
-if(page==='intro'&&!opened(selected))page='map';
+if(page==='intro'&&!opened(selected)&&!chapterOpening())page='map';
 if(['market','tavern','town','map','contracts'].includes(page)&&!current)
  store(page==='map'?'map':'town',{...book,map:selected});
 if(q.has('capture'))window.ledger={get book(){return book},get world(){return world},go,render,command};

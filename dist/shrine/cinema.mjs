@@ -127,7 +127,7 @@ export async function playReel(reel,options={}){
    caption.hidden=!phrase;
    speaker.textContent=phrase?.speaker??'';text.textContent=phrase?.line??'';
    const last=shot===reel.shots.at(-1);
-   const endLabel=replay?'Replay':reel.phase==='in'?'Begin battle':'Continue';
+   const endLabel=replay?'Replay':options.endLabel||(reel.phase==='in'?'Begin battle':'Continue');
    change('next',last?endLabel:'Next',last&&replay?'replay':'right',true);
    change('prev',shot.index?'Previous':'Restart',shot.index?'left':'replay');
    if(playing())score.play(shot,at);

@@ -58,12 +58,15 @@ const base=(process.argv[2]||'http://127.0.0.1:3000').replace(/\/$/,'');
  assert.equal(await page.evaluate(()=>window.done),'closed');
  const verified=await page.evaluate(async()=>{
   const {films,reelById}=await import('/shrine/cinema-catalog.mjs');
+  const {chapters}=await import('/varda/story.mjs');
+  const {reel}=await import('/varda/films.mjs');
+  const all=[...films.map(f=>reelById(f.id)),...chapters.flatMap(c=>[reel(c,'in'),reel(c,'out')])];
   const context=new AudioContext(),samples=[];
-  for(const film of films){
+  for(const film of all){
    const buffer=await context.decodeAudioData(await (await fetch('/shrine/sound/dialogue/'+film.id+'.mp3')).arrayBuffer());
    const src=buffer.getChannelData(0);
    if(Math.abs(buffer.duration-film.duration)>.09)throw Error('duration '+film.id);
-   for(const s of reelById(film.id).shots){
+   for(const s of film.shots){
     const from=Math.round(s.start*buffer.sampleRate),to=Math.min(src.length,Math.round((s.start+s.duration)*buffer.sampleRate));
     let sum=0;
     for(let i=from;i<to;i++)sum+=src[i]*src[i];
@@ -73,9 +76,9 @@ const base=(process.argv[2]||'http://127.0.0.1:3000').replace(/\/$/,'');
    }
   }
   await context.close();
-  return {films:films.length,captions:samples.length,minimum:Math.min(...samples)};
+  return {films:all.length,captions:samples.length,minimum:Math.min(...samples)};
  });
- console.log(verified);assert.equal(verified.captions,58);assert.equal(verified.films,17);
+ console.log(verified);assert.equal(verified.captions,168);assert.equal(verified.films,50);
  const check=async()=>{
   const failures=await page.evaluate(()=>[...document.querySelectorAll('dialog.cinema button:not([hidden])')].filter(el=>{
    const b=el.getBoundingClientRect();
@@ -84,7 +87,7 @@ const base=(process.argv[2]||'http://127.0.0.1:3000').replace(/\/$/,'');
   }).map(e=>e.dataset.film));
   assert.deepEqual(failures,[]);
  };
- for(const [w,h,id] of [[320,568,'thresh-out'],[568,320,'bell-out'],[390,844,'scales-in'],[844,390,'thresh-in'],[1366,800,'bell-in']]){
+ for(const [w,h,id] of [[320,568,'thresh-out'],[568,320,'bell-out'],[390,844,'scales-in'],[375,667,'honey-in'],[667,375,'orchard-out'],[844,390,'thresh-in'],[1366,800,'bell-in']]){
   await page.setViewportSize({width:w,height:h});
   await film(id);
   await page.locator('dialog.cinema.is-ready').waitFor();

@@ -1,6 +1,6 @@
 # English dialogue
 
-The cast of The Fallow Crown has 136 spoken lines in 37 in-engine films. The voices are synthetic performances generated locally with Kokoro-82M. Speaker blends in `record.py` give each fictional character a distinct voice. No microphone or online speech service is used during playback.
+The cast of The Fallow Crown has 168 spoken lines in 50 in-engine films. The voices are synthetic performances generated locally with Kokoro-82M. Speaker blends in `record.py` give each fictional character a distinct voice. No microphone or online speech service is used during playback.
 
 The EN button or V controls voices. The speaker button or M controls music and effects. Captions stay on. The EN preference is kept on the device independently of save slots, including in the complete diary preview. If the browser requires a gesture, tap **Tap for voices**. Replay a line with Previous or use the timeline.
 
@@ -18,6 +18,19 @@ The first command reads the actual spoken text and the shot lengths from the gam
 
 The last command needs Playwright and a static server serving dist. It plays and seeks in Chromium at phone and desktop sizes and independently decodes every shipped MP3 with Web Audio. It uses the illustrated fallback to isolate the sound controls from the GPU.
 
+
+## Act II endings and tavern contracts
+
+The seven new endings before the Thresher and the three contracts use 32 takes across 13 short films. The performances set the pace of each shot. With the model directory exported, run the following commands in order.
+
+```sh
+WINTER_VOICE=record python3 tools/voices/record.py
+WINTER_VOICE=record python3 tools/voices/timing.py
+WINTER_VOICE=mix python3 tools/voices/mix.py
+node --test winter-film-routes.test.mjs cinema-dialogue.test.mjs
+```
+
+To refresh the stills, serve the game on port 9044 and run `QA_SHOTS=/tmp/winter-stills node tools/qa/winter-portraits.cjs` with a WebGL-capable Chromium. Check each shot before copying the WebP files to `dist/shrine/art`.
 
 ## Act III
 

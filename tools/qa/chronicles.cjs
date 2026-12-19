@@ -43,7 +43,7 @@ fs.mkdirSync(out,{recursive:true});
   assert.equal(await page.evaluate(()=>JSON.stringify({...localStorage})),before);
   await page.goto(base+'/crown.html?screen=diary&edition=complete');await get('.di-contents').waitFor();
   await tap('[data-d=chronicles]');await tap('.di-era[data-key="4"]');await tap('.di-back');
-  assert.match(await get('.di-progress').textContent(),/87\s*\/\s*87/);
+  assert.match(await get('.di-progress').textContent(),/100\s*\/\s*100/);
   assert.deepEqual(errors,[]);
   console.log('Chronicles in both editions, progress preserved.');
  }finally{await browser.close()}

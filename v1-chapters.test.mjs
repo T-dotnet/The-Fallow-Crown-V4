@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {chapters} from './dist/shrine/chronicle.mjs';
 import {winterRoute,contracts} from './dist/shrine/winter-story.mjs';
-import {createVault,freshBook,playUrl,slots} from './dist/shrine/vault.mjs';
+import {createVault,freshBook,hubUrl,playUrl,slots} from './dist/shrine/vault.mjs';
 import {start} from './dist/shrine/rules.mjs';
 import {winterRules} from './dist/shrine/winter-rules.mjs';
 import {story} from './dist/varda/story.mjs';
@@ -14,12 +14,16 @@ async function open(t,query='',book){
  const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
  if(book)for(const slot of slots)createVault(storage).put(structuredClone(book),slot);
  const location=new URL('https://game.test/crown.html?capture&'+query);
- location.assign=url=>location.next=url;
+ location.assign=location.replace=url=>location.next=url;
  const visit=(_,title,url)=>location.href=url;
  const element=()=>({dataset:{},style:{setProperty(){}},setAttribute(){},addEventListener(){},querySelector(){},after(){},
   append(el){el.parentElement=this},showModal(){this.open=true},close(){this.open=false}});
  const root=element(),dialog=element(),body={...element(),classList:{toggle(){},remove(){}}};
- const document={body,fonts:{ready:Promise.resolve()},createElement:element,
+ // Hold the automatic player at the font barrier. The illustrated script
+ // and its Skip button exercise the very same navigation as film completion.
+ const ready=/screen=(intro|closing|contracts)/.test(query)?new Promise(()=>{}):Promise.resolve();
+ const createElement=tag=>tag==='dialog'?{...element(),querySelector:element,showModal:undefined,remove(){},classList:{toggle(){}}}:element();
+ const document={body,fonts:{ready},createElement,
   querySelector:q=>q==='#folio'?root:q==='#question'?dialog:element()};
  const env={location,document,localStorage:storage,window:element(),cancelAnimationFrame(){},matchMedia:()=>({matches:false}),
   history:{pushState:visit,replaceState:visit}};
@@ -48,12 +52,12 @@ test('Chapter select keeps the V1 battle list separate from the three map shortc
    assert.equal(location.searchParams.get('chapter'),c.id);
    assert.ok(root.innerHTML.includes(c.brief));
    if(group===winterRoute)assert.ok(root.innerHTML.includes('/shrine/art/atlas-'+c.id+'.webp'));
-   assert.ok(root.innerHTML.includes(c.contract?'Read opening':'Watch opening'));
+   assert.ok(root.innerHTML.includes('Watch opening'));
    for(const [,src]of root.innerHTML.matchAll(/<img [^>]*src="([^"]+)"/g)){
     assert.ok(existsSync(new URL('./dist/'+src,import.meta.url)),src);
    }
    command('chapter-play');
-   assert.equal(location.next,playUrl(c.id));
+   assert.equal(location.next,hubUrl('intro',c.id,'chapters'));
   }
  }
  assert.equal(data.size,0,'The selector itself must never create a save or discovery');
@@ -69,9 +73,9 @@ test('The Act III list opens all seven V1 battles and scenes without changing ei
   assert.equal(body.dataset.chapter,c.id);
   assert.ok(root.innerHTML.includes(c.brief));
   assert.ok(root.innerHTML.includes('/shrine/art/atlas-'+c.id+'.webp'));
-  for(const [key,screen] of [['chapter-play','battle'],['chapter-scene','opening'],['varda','atlas']]){
+  for(const [key,screen] of [['chapter-play','opening'],['chapter-scene','opening'],['varda','atlas']]){
    await command(key);
-   assert.equal(location.next,'/varda/?v=1&screen='+screen+'&battle='+c.id);
+   assert.equal(location.next,'/varda/?v=1&screen='+screen+'&battle='+c.id+(key==='chapter-scene'?'&back=chapters':''));
   }
  }
  command('chapter-group','2');
@@ -98,12 +102,15 @@ test('Unfinished fights resume, completed fights replay and lost fights retry wi
  book.profile.cleared=['glassfen'];
  book.battles.glassfen={s:{...start(book.profile),result:'win'}};
  book.battles.weir={s:{...winterRules('weir').start(book.profile),turn:5,hp:25}};
+ book.battles.orchard={s:{...winterRules('orchard').start(book.profile),result:'win'}};
+ book.profile.cleared.push('orchard');
  book.battles.gorge={s:{...winterRules('gorge').start(book.profile),result:'loss'}};
  const {command,root,data,location}=await open(t,'screen=chapters',book);
  const saved=new Map(data);
  for(const [group,id,label,details,fresh]of [
   ['0','glassfen','Replay battle','1 / 7 complete',true],
   ['1','weir','Resume','Turn 5 · 25 HP',false],
+  ['1','orchard','Replay battle','Complete',true],
   ['2','gorge','Retry battle','Defeat',true]
  ]){
   command('chapter-group',group);
@@ -111,7 +118,62 @@ test('Unfinished fights resume, completed fights replay and lost fights retry wi
   assert.ok(root.innerHTML.includes(label),label);
   assert.ok(root.innerHTML.includes(details),details);
   command('chapter-play');
-  assert.equal(location.next,playUrl(id,{fresh}));
+  assert.equal(location.next,label==='Replay battle'?hubUrl('intro',id,'chapters'):playUrl(id,{fresh}));
  }
  assert.deepEqual(data,saved);
 });
+
+for(const c of [...chapters,...winterRoute,...contracts]){
+ test('V1 Chapter Select hands '+c.id+' to its own board without advancing the campaign',async t=>{
+  const {command,root,data,location,body}=await open(t,'screen=intro&chapter='+c.id+'&back=chapters');
+  assert.equal(body.dataset.page,'intro');
+  assert.ok(root.innerHTML.includes(c.opening[0].line));
+  command('skip');
+  assert.equal(location.next,playUrl(c.id));
+  assert.equal(data.size,0);
+ });
+}
+
+test('V1 victory replay requests a fresh board only after the opening',async t=>{
+ const book=freshBook();
+ book.profile.cleared.push('honey');
+ book.battles.honey={s:{...winterRules('honey').start(book.profile),result:'win'}};
+ const {command,data,location}=await open(t,'screen=intro&chapter=honey&back=chapters',book);
+ const saved=new Map(data);
+ for(const line of contracts[0].opening)command('next');
+ assert.equal(location.next,playUrl('honey',{fresh:true}));
+ assert.deepEqual(data,saved);
+});
+
+test('V1 Loafbridge opens the right script for each contract and resumes unfinished work directly',async t=>{
+ const book=freshBook();
+ book.profile.cleared=['bell','orchard','mill','honey'];
+ book.battles.saltroad={s:{...winterRules('saltroad').start(book.profile),turn:4}};
+ const {command,body,root,location}=await open(t,'screen=contracts&chapter=honey',book);
+ for(const c of contracts){
+  const ongoing=c.id==='saltroad',action=ongoing?'battle':'begin';
+  assert.ok(root.innerHTML.includes('data-act="'+action+'" data-val="'+c.id+'"'));
+  command(action,c.id);
+  if(!ongoing){
+   assert.equal(body.dataset.page,'intro');
+   assert.ok(root.innerHTML.includes(c.opening[0].line));
+   command('skip');
+  }
+  assert.equal(location.next,playUrl(c.id,{fresh:!ongoing}));
+  command('go','contracts');
+ }
+ assert.equal(createVault().get().battles.saltroad.s.turn,4);
+});
+
+for(const c of [winterRoute.at(-1),...contracts]){
+ test('V1 finishes '+c.id+' in '+(c.contract?'Loafbridge':'Varda'),async t=>{
+  const book=freshBook();
+  book.profile.cleared=['bell',c.id];
+  const {command,root,body,location}=await open(t,'screen=closing&chapter='+c.id+'&back=battle',book);
+  assert.equal(body.dataset.page,'closing');
+  assert.ok(root.innerHTML.includes(c.closing[0].line));
+  command('skip');
+  if(c.contract)assert.equal(body.dataset.page,'contracts');
+  else assert.equal(location.next,'/varda/?v=1');
+ });
+}

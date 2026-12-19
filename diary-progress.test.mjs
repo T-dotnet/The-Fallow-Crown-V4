@@ -35,7 +35,7 @@ test('restore only the chapters in a legacy book and keep discoveries when chang
  assert.deepEqual(progress.victories,['glassfen','ferry','honey']);
  const pages=unlockedPages(progress);
  assert(pages.has('reedmarket')&&pages.has('honey-thorn')&&pages.has('ford-in'));
- assert(!pages.has('honey-in')&&!pages.has('gate')&&!pages.has('loafbridge'));
+ assert(pages.has('honey-in')&&pages.has('honey-out')&&!pages.has('gate')&&!pages.has('loafbridge'));
  first.markRead('ford-in');
  const other=createDiaryStore(memory);
  other.toggleBookmark('ford-in');
@@ -51,7 +51,7 @@ test('all pages have a known unlock, including both village notes and all three 
  const store=createDiaryStore(storage());
  for(const id of battles)store.recordDiscovery(id,{victory:true});
  const pages=unlockedPages(store.discoveries());
- assert.equal(pages.size,17+48+2+20);
+ assert.equal(pages.size,30+48+2+20);
  for(const id of pages)store.markRead(id);
  assert.equal(store.discoveries().read.length,pages.size);
 });

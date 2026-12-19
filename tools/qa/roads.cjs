@@ -146,7 +146,7 @@ async function campaign(browser,phone){
  // Each spoken scene has its own modal. Wait for it before using Skip or
  // the underlying illustrated dialogue can race the async player import.
  async function story(id,ending=false){
-  if(ending?!['bell','thresh'].includes(id):isContract(id)){
+  if(ending&&id!=='bell'&&!isWinter(id)){
    await tap('skip');return;
   }
   const reel=id+(ending?'-out':'-in');
@@ -376,6 +376,10 @@ async function campaign(browser,phone){
   if(isContract(id)){
    assert.equal((await record()).where,'contracts');
    await contracts();
+  }else if(id==='thresh'){
+   assert.match(new URL(p.url()).pathname,/^\/varda\/?$/);
+   assert.equal((await record()).map,'thresh');
+   assert.equal(await p.locator('body').getAttribute('data-version'),'1');
   }else{
    assert.equal((await record()).map,await mapCheck());
   }
@@ -535,12 +539,12 @@ async function campaign(browser,phone){
    assert.equal(book.profile.silver,complete?630:284);assert.equal(book.where,'map');
    await shot('complete');
    if(complete){
-    assert.equal(films,17);
-    await tap('back');await title();await tap('go','diary','diary');
-    assert.equal(await p.locator('.di-progress strong').textContent(),'87');
+    assert.equal(films,30);
+    await click('[data-page-link="menu"]');await title();await tap('go','diary','diary');
+    assert.equal(await p.locator('.di-progress strong').textContent(),'100');
     assert.equal(new URL(p.url()).searchParams.has('edition'),false);
     assert.deepEqual(await record(),book);
-    await shot('diary');log('Earned diary 87/87');
+    await shot('diary');log('Earned diary 100/100');
    }
   }
   assert.deepEqual(errors,[]);log('PASS through',through,{orders,inputs,films});

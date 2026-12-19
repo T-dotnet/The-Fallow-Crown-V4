@@ -1,7 +1,7 @@
 import {dossier} from './dossier.mjs';
 import {metal,pennant,arch,brocade,divider} from '../shrine/battle-ornaments.mjs';
 import {commandButton,commandMetal,endButton,invokeCommand,locket} from './command-art.mjs';
-import {campaign,journey,board,chapter,chapters,mapId,rules,cell,bells,options,danger,hint,objective,targets,glassfen,focusHeight,titleOfBattle} from './edition.mjs';
+import {campaign,journey,board,chapter,mapId,rules,cell,bells,options,danger,hint,objective,targets,glassfen,focusHeight,titleOfBattle} from './edition.mjs';
 import {icon} from '../shrine/icons.mjs';
 import {afterOrder,describe,forecast,terrain,orderState,waterLevel} from './tactics.mjs';
 const field=journey?await import('./campaign-hud.mjs'):null;
@@ -79,15 +79,16 @@ function conclusion(vm){
  const won=s.result==='win';
  const standing=s.units.filter(u=>u.side==='hero'&&u.hp).length;
  if(journey){
-  const next=won&&field.nextChapter(chapters,mapId);
+  const replay=won&&!vm.saveWarning?
+   '<a class="atlas-link" href="/v2/scene/?battle='+mapId+'&amp;when=in">'+icon('replay')+'Play again'+icon('right')+'</a>':
+   row('restart','Play again','replay');
   const line='<p>'+chapter.brief+'</p>';
   return {title:won?chapter.title+' · Victory':'Defeat · '+chapter.title,
    body:'<p>Round '+s.round+' · '+standing+' of '+s.units.filter(u=>u.side==='hero').length+' standing</p>'+
     field.earnings(vm.rewards)+
-    (won?'<a class="atlas-link" href="/v2/scene/?battle='+mapId+'&amp;when=out">'+icon('video')+'Watch closing scene'+icon('right')+'</a>':line)+
-    (next?'<a class="atlas-link" href="'+next.href+'">Continue to '+next.title+icon('right')+'</a>':
-      won&&chapter.contract?'<a class="atlas-link" href="/v2/map/?from='+mapId+'">Return to map'+icon('right')+'</a>':mapLink())+
-    field.companyLinks(vm,route)+atlas()+menuLink+row('restart','Play again','replay')};
+    (won?'<a class="atlas-link" href="/v2/scene/?battle='+mapId+'&amp;when=out">'+icon('video')+'Continue · Closing scene'+icon('right')+'</a>':line)+
+    (won?'<a class="atlas-link" href="/v2/map/?'+(chapter.contract?'from=':'battle=')+mapId+'">Return to map'+icon('right')+'</a>':mapLink())+
+    field.companyLinks(vm,route)+atlas()+menuLink+replay};
  }
  const title=glassfen?(won?'The beacon burns':'The watch went dark'):(won?'The bells answer':'The Choir fell silent');
  const ending=glassfen?

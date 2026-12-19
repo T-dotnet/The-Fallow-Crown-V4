@@ -526,7 +526,7 @@ export async function mount(){
     card.hidden=false;card.innerHTML='<div class="ic-head">'+btn('result','Battle result','crown')+btn('restart','Fight again','replay')+'</div>';return;
    case 'result':return dialog.open('result',vm);
    case 'restart':
-    if(winter&&!demo&&vm.s.result==='win'&&vault.get()?.battles[map]?.s.result==='win')
+    if(!demo&&vm.s.result==='win'&&vault.get()?.battles[map]?.s.result==='win')
      return location.assign(hubUrl('intro',map,'chapters'));
     card.hidden=true;vm.earnings=0;vm.s=start(vm.profile);vm.heads=headings();vm.inspect='';backup=null;forgetSelection();camera('reset');save();calculate(true);return;
   }

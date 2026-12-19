@@ -119,6 +119,15 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
   lens=optics(art,reel);
   const {u}=art;
   const active={turn:1,held:0,foes:[{hp:1}],seals:[],stock:3,braked:false,result:null,ice:{},fire:{}};
+  // A northern ending visits the field after the player's choice. The mill
+  // has stopped, the convoy has arrived and both signal fires are alight.
+  if(reel.act===2&&reel.phase==='out'&&!giant){
+   active.result='win';active.foes=[];
+   if(reel.battle==='mill')active.braked=true;
+   if(reel.battle==='gorge')active.lit=board.goals;
+   if(reel.battle==='saltroad')active.wagon=board.convoy.length-1;
+   if(reel.battle==='honey')active.hives=['C5','G2'];
+  }
   const dispatch=art.solids.getObjectByName('Misfiled dispatch');
   const impact=reel.battle==='bell'?[-1.46,.482,1.57]:[.06,.159,.3];
   let aspect=1,short=false,lastShot,lastTime=-Infinity;

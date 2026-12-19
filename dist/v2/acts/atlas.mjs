@@ -30,7 +30,9 @@ const unfinished=c=>city.includes(c)?varda.pending.includes(c.id):read('orders.'
 const plate=c=>city.includes(c)||winterRoute.includes(c)||c.id==='glassfen';
 const backup=c=>city.includes(c)?cityMap:art+(c.id==='glassfen'?'first-light.webp':bosses.includes(c.id)?'cinema-'+c.id+'-in.webp':'diary/'+c.id+'.webp');
 const backdrop=c=>plate(c)?campaignArt(c.id):backup(c);
-const launch=c=>city.includes(c)?varda.link(unfinished(c)?'battle':'opening',c.id):c.id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+c.id;
+const launch=c=>city.includes(c)?varda.link(unfinished(c)?'battle':'opening',c.id):
+ !unfinished(c)?'/v2/scene/?battle='+c.id+'&when=in':
+ c.id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+c.id;
 const entries=$('.entries'),scene=$('dialog');
 $('#map').innerHTML=icon('targets')+'View map';
 $('.back').innerHTML=icon('left');
@@ -144,7 +146,8 @@ $('#read').onclick=()=>{
  const c=current;
  $('#scene-act').textContent=volume.label+' · '+volume.title;
  $('#scene-title').textContent=c.title;
- $('.watch').href=city.includes(c)?varda.link('opening',c.id):'/v2/scene/?battle='+c.id+'&when=in';
+ $('.watch').href=city.includes(c)?varda.link('opening',c.id,{back:'chapters'}):
+  '/v2/scene/?battle='+c.id+'&when=in&back=chapters';
  $('#preface').textContent=volume.list[0]===c?volume.summary:volume.epigraph||volume.summary;
  const shots=c.contract?'diary/'+c.id:'cinema-'+c.id+'-in';
  $('.plate').style.backgroundImage='url('+(plate(c)?backdrop(c):art+shots+'.webp')+')';

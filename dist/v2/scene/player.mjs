@@ -15,7 +15,7 @@ function remember(on){
 
 // Chapters without a filmed scene use the same conversations as the campaign.
 // They stay on each line until advanced, including on tiny screens.
-function illustrate({chapter,id,lines,out,diary},leave){
+function illustrate({chapter,id,lines,out,diary,preview},leave){
  document.body.append(document.querySelector('#script').content.cloneNode(true));
  const dialog=document.querySelector('#folio'),at=s=>dialog.querySelector(s);
  const portrait={Mara:'mara.webp',Vesna:'queen.webp',Ana:'ally-healer.jpg',Tovin:'ally-guard.jpg',
@@ -43,7 +43,7 @@ function illustrate({chapter,id,lines,out,diary},leave){
   at('strong').textContent=speaker;at('blockquote').textContent=line;
   at('.pages').innerHTML=lines.map((_,i)=>'<i class="'+(i<=index?'lit':'')+'"></i>').join('');
   back.disabled=index===0;
-  const label=index<lines.length-1?'Next':diary?'Diary':out?'Continue':'Begin battle';
+  const label=index<lines.length-1?'Next':preview?'Chapters':diary?'Diary':out?'Continue':'Begin battle';
   advance.innerHTML=icon('right')+'<span>'+label+'</span>';
  }
  function stop(){ambience.pause();dialog.close();leave()}
@@ -68,16 +68,17 @@ function illustrate({chapter,id,lines,out,diary},leave){
 
 async function show(){
  if(!route){location.replace('/v2/acts/');return}
- const {id,diary,film,chapter,destination}=route;
+ const {id,diary,preview,film,chapter,destination}=route;
  document.title=(film?.title||chapter.title)+' · The Fallow Crown';
  document.querySelector('#cover a').href=destination;
- if(!diary)discover(id);
+ if(!diary&&!preview)discover(id);
  const leave=()=>location.replace(destination);
  if(film){
   try{
    // The standard replay mode loops on the last Next press. This route
    // instead returns to its caller on both completion and Skip.
-   const result=await playFilm(film.id,{prefs:preferences,onSound:remember});
+   const endLabel=preview?'Back to chapters':diary?'Back to diary':undefined;
+   const result=await playFilm(film.id,{prefs:preferences,onSound:remember,endLabel});
    if(result==='aborted')return;
    if(result!=='unavailable')return leave();
   }catch(error){console.warn('Opening the illustrated conversation.',error)}
