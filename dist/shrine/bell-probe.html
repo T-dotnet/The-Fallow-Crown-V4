@@ -1,0 +1,26 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="art/crown.svg"><style>body{margin:0;background:#142327}canvas{display:block;width:100vw;height:100dvh}</style><canvas></canvas><script type=module>
+import {makePaint} from './lacquer.mjs';
+import {soldier} from './figures.mjs';
+import {animate} from './motion.mjs';
+import {colossus} from './colossus.mjs';
+import {buildBasilica} from './basilica.mjs';
+import {field,point,seats,home} from './basilica-board.mjs';
+const a=await makePaint(document.querySelector('canvas'));
+const island=buildBasilica(a,field),boss=colossus(a),mara=soldier('mara',a);
+const q=new URLSearchParams(location.search);
+const number=(k,d)=>q.has(k)?Number(q.get(k)):d;
+const opt={look:[number('x',0),number('y',2.24),number('z',-.1)],span:number('span',15.18),yaw:number('yaw',-.19),pitch:number('pitch',.469),time:2.4};
+a.resize(innerWidth,innerHeight);
+const units={mara};mara.root.position.set(...point(home));mara.root.rotation.y=2.69;
+a.u.flame.value.set(15,1,1);a.u.beacon.value=0;a.u.night.value=.32;
+const parts=Object.fromEntries(Object.keys(seats).map((id,i)=>[id,{hp:[16,14,12,20][i],max:[16,14,12,20][i],id,at:seats[id]}]));
+function render(options={},event=null,t=0){
+ const v={...opt,...options},time=v.time;
+ island.tick?.(time,v,false);animate(mara,time);
+ boss.update({time,parts,event,t,reduce:false});
+ a.draw({...v,redraw:true});
+}
+render();
+window.inspectView={a,island,opt,units,boss,parts,render};console.log(JSON.stringify(a.gl.info.render));
+document.body.dataset.ready='true';
+</script>

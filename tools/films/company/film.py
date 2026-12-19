@@ -1,0 +1,225 @@
+"""Frame compositor, edit, caption writer and browser-ready encoder."""
+import os
+for key in ('OPENBLAS_NUM_THREADS','OMP_NUM_THREADS','MKL_NUM_THREADS'):
+    os.environ[key]='1'
+import sys,json,time,subprocess
+from functools import lru_cache
+from pathlib import Path
+from PIL import Image,ImageDraw,ImageOps
+import numpy as np
+from plan import W,H,END,FPS,OUT,WORK,BELL,CUTS,DURATION,START,BELL_CLIPS,at
+import illumination as art
+
+OUT.mkdir(parents=True,exist_ok=True)
+WORK.mkdir(parents=True,exist_ok=True)
+PAPER=[*art.ROLES,'home','basilica','crown']
+MOTION=['advance','advance-sela','arrow','mend','ambush','frost','oath','quay']
+BLACK=Image.new('RGB',(W,H),(1,4,9))
+
+@lru_cache(maxsize=24)
+def still(name):
+    return load(WORK/'hud'/(name+'.jpg'))
+
+def load(file):
+    with Image.open(file) as original:
+        im=original.convert('RGB') if original.mode!='RGB' else original.copy()
+    if im.size!=(W,H):
+        im=ImageOps.fit(im,(W,H),method=Image.Resampling.LANCZOS)
+    return im
+
+def artframe(name,t):
+    if name in art.ROLES:return art.card(name,t)
+    if name=='home':return art.home(t)
+    if name=='basilica':return art.basilica(t)
+    return art.endcard(t)
+
+def artwork():
+    for name in PAPER:
+        print('Illuminating',name,flush=True)
+        dst=WORK/'cards'/name;dst.mkdir(parents=True,exist_ok=True)
+        for t in range(DURATION[name]):
+            target=dst/(str(t).zfill(4)+'.jpg')
+            if target.is_file() and target.stat().st_size>5000:continue
+            artframe(name,t).save(target,quality=97,subsampling=0)
+    art.endcard(43,True).save(OUT/'gameplay-2.jpg',quality=96,subsampling=0,optimize=True)
+
+@lru_cache(maxsize=16)
+def click(name):
+    path=WORK/'hud'/(name+'.json') if name.endswith('-forecast') else WORK/'hud/taps.json'
+    if not path.exists():return None
+    data=json.loads(path.read_text())
+    if isinstance(data,dict):
+        if name=='ana-joined':return None
+        return data.get(name)
+    return data
+
+def hud(name,t):
+    im=still(name).copy();n=DURATION[name]
+    point=click(name)
+    if point and n-t<=10:
+        k=(10-n+t)/10
+        x,y=point
+        draw=ImageDraw.Draw(im,'RGBA')
+        draw.ellipse(art.circ((x,y),11+33*k),outline=(*art.PALE,int(205*(1-k))),width=2)
+        draw.ellipse(art.circ((x,y),6+27*k),outline=(*art.GILT,int(143*(1-k))),width=1)
+        art.place(im,art.shine(22),(x,y),.86*art.gate(k,0,.32,.49,1))
+    return im
+
+def shot(name,t):
+    if name in PAPER:
+        paper=WORK/'cards'/name/(str(t).zfill(4)+'.jpg')
+        return load(paper) if paper.exists() else artframe(name,t)
+    if name in MOTION:
+        im=load(WORK/name/(str(t).zfill(4)+'.jpg'))
+        if name=='quay':art.inntitle(im,t)
+        return im
+    if name in BELL_CLIPS:
+        i=BELL_CLIPS[name]+t
+        if name=='toll':i=min(i,336)
+        assert i<502
+        im=load(BELL/(str(i).zfill(6)+'.jpg'))
+        if name in ('fist','halo','censer'):art.seal(im,name,t)
+        return im
+    return hud(name,t)
+
+@lru_cache(maxsize=3)
+def radial(x):
+    y,u=np.ogrid[0:H,0:W]
+    a=np.arctan2(y-357,u-x)
+    d=np.sqrt((u-x)**2+(y-357)**2)
+    edge=d+9*np.sin(12*a)+3*np.cos(31*a)
+    return Image.fromarray(np.uint8(np.clip(edge*.235,0,254)))
+
+def open_icon(im,prior,k,name):
+    x=322 if name in ('archer','healer','basilica') else W-322
+    z=art.ease(k)*285-10
+    mask=radial(x)
+    body=mask.point(lambda n:max(0,min(255,(z-n+2)*17)))
+    beam=mask.point(lambda n:round(139*max(0,1-abs(n-z)/2)**2))
+    out=Image.composite(im,prior,body)
+    out.paste((255,211,113),(0,0,W,H),beam)
+    return out
+
+def transition(name,t,im,prior):
+    if name=='toll':
+        a=art.gate(t,0,7,44,54)
+        return Image.blend(BLACK,im,a) if a<1 else im
+    if name=='quay' and t<8:return Image.blend(BLACK,im,art.ease(t/8))
+    if name=='crown':
+        if t<10:return Image.blend(prior,im,art.ease((t+1)/10))
+        if t>=103:return Image.blend(im,BLACK,art.ease((t-103)/23))
+    if name=='home' and t<7:return Image.blend(prior,im,art.ease((t+1)/7))
+    if name in (*art.ROLES,'basilica') and t<10:return open_icon(im,prior,(t+1)/10,name)
+    if name in ('market','march-forecast','advance-sela','ward-forecast','arena') and t<5:
+        return Image.blend(prior,im,art.ease((t+1)/5))
+    return im
+
+def caption_file():
+    # Keep caption timing on the shot boundaries. Descriptive captions
+    # distinguish the written vow from the non-verbal sound design.
+    script=[
+     (0,53,'[A great bell tolls. A shock wave crosses the nave.]'),
+     (55,126,'The Fallow Crown — The Company'),
+     (127,188,'[Water laps below the Dry Boot in Reedmarket.]'),
+     (190,277,'[Coins clink as Ivo and Ana join Mara.]'),
+     (281,339,'[Ivo crosses the stone landing.]'),
+     (343,401,'Ivo Ash · Ranger\nFen Arrow'),
+     (404,467,'[A bowstring snaps. Ivo hits the ridge sentry.]'),
+     (468,498,'[An arrow hits Ivo.]'),
+     (499,557,'Ana Vale · Field surgeon\nField Dressing'),
+     (561,622,'[Ana lifts her lamp. Chimes sound as Ivo heals.]'),
+     (625,654,'[Boots on wood.]'),
+     (655,712,'Sela Rill · Tidecaller\nRiver Frost'),
+     (715,791,'[A rush of ice strikes the ridge sentry.]'),
+     (793,867,'Tovin Reed · Ferryman\n“I count heads at both banks.”'),
+     (870,911,'The Ferryman’s Oath'),
+     (912,953,'[An oar strikes. A golden boat rises.]'),
+     (954,1016,'[Nine lamps ring out. Light gathers around Mara.]'),
+     (1018,1079,'“Everyone who leaves with me comes home.”'),
+     (1081,1151,'The Drowned Bell · The royal basilica\nBreak the three seals.'),
+     (1153,1207,'[Mara advances across the flooded nave.]'),
+     (1209,1261,'[The Stone Fist falls. Mara counters.]'),
+     (1264,1337,'[Thunder cracks between the arms.]'),
+     (1339,1389,'[The censer swings through a sheet of flame.]'),
+     (1391,1435,'[The Stone Fist shatters.]'),
+     (1437,1484,'[The Bell Halo breaks apart.]'),
+     (1486,1543,'[Lightning splits the Censer.]'),
+     (1545,1599,'[A wordless choir rises over a final blast.]'),
+     (1602,1726,'The Fallow Crown — The Company\n[The last bell fades.]'),
+    ]
+    def ts(i):
+        ms=round(i*1000/FPS)
+        return f'00:{ms//60000:02d}:{ms//1000%60:02d}.{ms%1000:03d}'
+    chunks=['WEBVTT']
+    prev=-1
+    for a,b,line in script:
+        assert prev<=a<b<=END
+        prev=b
+        chunks.append(ts(a)+' --> '+ts(b)+'\n'+line)
+    (OUT/'gameplay-2.vtt').write_text('\n\n'.join(chunks)+'\n')
+
+def verify_sources():
+    missing=[]
+    for name,length in CUTS:
+        if name in PAPER:continue
+        if name in MOTION:paths=[WORK/name/(str(i).zfill(4)+'.jpg') for i in range(length)]
+        elif name in BELL_CLIPS:paths=[BELL/(str(BELL_CLIPS[name]+i).zfill(6)+'.jpg') for i in range(length)]
+        else:paths=[WORK/'hud'/(name+'.jpg')]
+        errs=[p for p in paths if not p.exists() or p.stat().st_size<5000]
+        if errs:missing.append((name,len(errs),str(errs[0])))
+    if missing:raise RuntimeError('Missing footage '+str(missing))
+    if not (WORK/'both-banks.wav').exists():raise RuntimeError('Score missing')
+
+def master():
+    verify_sources()
+    caption_file()
+    target=OUT/'gameplay-2.mp4'
+    partial=WORK/'company-cut.mp4'
+    command=['ffmpeg','-hide_banner','-nostdin','-v','error','-y','-threads','1','-filter_threads','1',
+       '-f','rawvideo','-pix_fmt','rgb24','-s','1280x720','-framerate','24','-i','pipe:0',
+       '-i',str(WORK/'both-banks.wav'),'-map','0:v:0','-map','1:a:0',
+       '-vf','scale=1280:720:out_color_matrix=bt709:out_range=tv,format=yuv420p',
+       '-c:v','libx264','-b:v',os.environ.get('VIDEO_RATE','3760k'),'-maxrate','6100k','-bufsize','8300k',
+       '-preset','medium','-profile:v','high','-level','3.1','-threads','2','-g','48',
+       '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',
+       '-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-movflags','+faststart',
+       '-metadata','title=The Fallow Crown — The Company','-metadata','artist=The Fallow Crown',
+       '-metadata','comment=Gameplay film II. Original score: Both Banks.',str(partial)]
+    output=subprocess.Popen(command,stdin=subprocess.PIPE)
+    count=0
+    try:
+        prior=BLACK
+        for name,n in CUTS:
+            print(f'{count/FPS:6.2f}s   {name:16s}  {time.strftime("%H:%M:%S")}',flush=True)
+            for i in range(n):
+                im=transition(name,i,shot(name,i),prior)
+                assert im.mode=='RGB' and im.size==(W,H)
+                output.stdin.write(im.tobytes());count+=1
+            prior=im
+        output.stdin.close()
+        if output.wait()!=0:raise RuntimeError('Video encoding failed')
+    except BaseException:
+        output.kill();output.wait()
+        raise
+    assert count==END
+    info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(partial)]))
+    video,sound=info['streams']
+    assert video['codec_name']=='h264' and video['nb_frames']==str(END)
+    assert video['avg_frame_rate']=='24/1' and (video['width'],video['height'])==(W,H)
+    assert sound['codec_name']=='aac' and sound['channels']==2 and float(sound['duration'])==72
+    with open(partial,'rb') as f:header=f.read(256)
+    assert b'moov' in header
+    print(count,'frames,',partial.stat().st_size,'bytes',flush=True)
+    partial.replace(target)
+
+def overview():
+    contact=Image.new('RGB',(4*320,9*180))
+    for k,(name,length) in enumerate(CUTS):
+        try:im=shot(name,round(length*.46))
+        except FileNotFoundError:continue
+        contact.paste(im.resize((320,180),Image.Resampling.LANCZOS),((k%4)*320,(k//4)*180))
+    contact.save(WORK/'overview.jpg',quality=92)
+
+if __name__=='__main__':
+    command=sys.argv[1] if len(sys.argv)>1 else 'encode'
+    {'encode':master,'check':verify_sources,'captions':caption_file,'artwork':artwork,'overview':overview}[command]()

@@ -1,0 +1,18 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#142327}canvas{display:block;width:100vw;height:100dvh}</style><canvas></canvas><script type=module>
+import {makePaint} from './lacquer.mjs';
+import {buildIsland} from './island.mjs';
+const a=await makePaint(document.querySelector('canvas'));
+const island=buildIsland(a);
+import {soldier} from "./figures.mjs";import {point} from "./board.mjs";
+const units={};
+for(const [id,tile,yaw] of [["mara","B6",1.17],["mire","I6",-1.27],["extra","D3",-.72]]){const f=units[id]=soldier(id,a);f.root.position.set(...point(tile));f.root.rotation.y=yaw;}
+import {animate} from "./motion.mjs";import {thornback} from "./thorn.mjs";
+units.thorn=thornback(a);units.thorn.root.position.set(...point("H2"));units.thorn.root.rotation.y=-.62;for(const u of Object.values(units))animate(u,2);
+const q=new URLSearchParams(location.search);
+const number=(k,d)=>q.has(k)?Number(q.get(k)):d;
+const opt={look:[number('x',0),number('y',1.93),number('z',-.2)],span:number('span',14.24),yaw:number('yaw',-.302),pitch:number('pitch',.443),time:1};
+a.resize(innerWidth,innerHeight);
+a.draw(opt);
+window.inspectView={a,island,opt,units};console.log(JSON.stringify(a.gl.info.render));
+document.body.dataset.ready='true';
+</script>

@@ -485,7 +485,9 @@ export function createRules(board,mission){
   const notice=mission.round?.(s,sky);
   if(notice||previous!==sky.weather){
    const shift=event('weather','mara',s.at,s.at);
-   shift.text=notice?.text??sky.text;shift.weather=notice?.title??sky.weather;emit(shift);
+   shift.text=notice?.text??sky.text;shift.weather=notice?.title??sky.weather;
+   if(notice?.tiles)shift.tiles=notice.tiles;
+   emit(shift);
   }
  }
  function issue(s,key,id=s.at){
