@@ -116,6 +116,18 @@ export function catalogue(films=[]){
  return pages;
 }
 
+// The separate New Game film precedes the chapter reels. It has no battle
+// of its own and must never stand in for Glassfen's opening.
+export function campaignPages(films){
+ return [{
+  id:'prologue',battle:'prologue',act:1,route:'Prologue',site:'Varda',section:'cutscenes',
+  title:'A House in the Ring',kind:'Prologue',sign:'play',duration:'2:49',
+  src:'/prologue/home.webp',position:'48% 50%',clue:'A mark in red ink',
+  reach:'Watch the prologue in a new game or reach Glassfen.',
+  lore:'His knife left a little hollow in the paper. I could shut my eyes and find my way home with just the tip of my finger.'
+ },...catalogue(films)];
+}
+
 export function projectPages(pages,record,notes){
  const found=unlockedPages(record);
  return pages.map(page=>{

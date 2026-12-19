@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="theme-color" content="#07131a">
+ <title>A House in the Ring · The Fallow Crown</title>
+ <link rel="icon" href="data:,">
+ <link rel="preload" as="font" href="/shrine/vendor/cinzel.woff2" type="font/woff2" crossorigin>
+ <link rel="preload" as="image" href="map.webp">
+ <link rel="stylesheet" href="/shrine/cinema.css">
+ <link rel="stylesheet" href="player.css">
+ <script type="module" src="player.mjs"></script>
+</head>
+<body>
+ <dialog open class="cinema" aria-label="A House in the Ring · Prologue" data-film-id="prologue">
+  <div class="cine-picture" aria-hidden="true"><img src="map.webp" alt=""><canvas></canvas></div>
+  <div class="cine-flash"></div><div class="cine-shade"></div>
+  <div class="cine-opening">
+   <div class="frontispiece">
+    <div class="rose" aria-hidden="true"></div>
+    <small>The Fallow Crown &ensp; · &ensp; Prologue</small>
+    <strong>A House in the Ring</strong>
+    <div class="rule" aria-hidden="true"></div>
+    <div id="consent" hidden>
+     <button id="listen" type="button">Play with sound</button>
+     <button id="silent" type="button">Watch silently</button>
+    </div>
+   </div>
+  </div>
+  <header class="cine-head">
+   <div class="cine-brand"><div class="rose" aria-hidden="true"></div><div>
+    <small id="folio">Prologue</small><h2 id="title">The map</h2>
+   </div></div>
+   <div class="cine-tools">
+    <button type="button" id="index" aria-label="Chapters" title="Chapters" aria-haspopup="dialog">
+     <svg aria-hidden="true" class="sigil" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M16 9Q10 4 2 6V26Q10 24 16 29Q22 24 30 26V6Q22 4 16 9V29M6 11L12 12M6 16L12 17M6 21L12 22"/><path d="M23 9Q23 15 19 16Q23 17 23 23Q24 17 28 16Q24 15 23 9Z" fill="currentColor" stroke="none"/></svg>
+    </button>
+    <button type="button" data-film="sound" id="sound" aria-label="Mute"></button>
+    <button type="button" data-film="exit" id="skip">Skip</button>
+   </div>
+  </header>
+  <button type="button" data-film="listen" id="recover" hidden>Retry sound</button>
+  <footer class="cine-foot">
+   <div class="cine-lines" aria-live="polite" aria-atomic="true" hidden><strong></strong><blockquote></blockquote></div>
+   <div class="cine-controls">
+    <button type="button" data-film="prev" id="prev" aria-label="Previous chapter" title="Previous chapter"></button>
+    <button type="button" data-film="pause" id="pause" aria-label="Pause"></button>
+    <div class="cine-track">
+     <div class="cine-bar" aria-hidden="true"></div>
+     <input type="range" min="0" step="0.01" value="0" aria-label="Prologue position">
+    </div>
+    <time></time>
+    <button type="button" data-film="next" id="next" aria-label="Next chapter"></button>
+   </div>
+  </footer>
+ </dialog>
+ <dialog id="chapters" aria-labelledby="chapters-title">
+  <div class="book-heading"><h2 id="chapters-title">A House in the Ring</h2><button id="close" type="button" aria-label="Close chapters" autofocus></button></div>
+  <ol></ol>
+ </dialog>
+ <noscript>This story needs JavaScript for playback. <a href="/crown.html">Return to the title screen</a></noscript>
+</body></html>

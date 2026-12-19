@@ -1,6 +1,9 @@
 import {winterFilms} from '../../dist/shrine/cinema-winter.mjs';
 import {aftermath,mixAftermath} from './aftermath.mjs';
-if(process.env.AFTERMATH_VOICE==='record'){
+if(process.env.PROLOGUE_VOICE){
+ const {cues,duration}=await import('../../dist/prologue/cues.mjs');
+ console.log(JSON.stringify([{id:'prologue',duration,lines:cues}]));
+}else if(process.env.AFTERMATH_VOICE==='record'){
  console.log(JSON.stringify(aftermath));
 }else{
 const {films,reelById}=await import('../../dist/shrine/cinema-catalog.mjs');

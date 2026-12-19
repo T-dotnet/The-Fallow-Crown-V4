@@ -1,12 +1,12 @@
 // Mounted by the title ledger. Nothing in this view advances the campaign.
 import {diaryStore,unlockedPages} from './diary-progress.mjs';
-import {catalogue,projectPages,selectPages,tally} from './diary-pages.mjs';
+import {campaignPages,projectPages,selectPages,tally} from './diary-pages.mjs';
 import * as draw from './diary-render.mjs';
 import {glyph} from './diary-ink.mjs';
 
 export function diaryCounts(book,films){
  const record=diaryStore().discoveries(book),found=unlockedPages(record);
- return tally(catalogue(films).map(page=>({
+ return tally(campaignPages(films).map(page=>({
   found:found.has(page.id),unread:found.has(page.id)&&!record.read.includes(page.id)
  })));
 }
@@ -14,13 +14,14 @@ export function diaryCounts(book,films){
 const defaults=()=>({section:'all',act:0,filter:'all',query:'',search:false});
 const compact='(max-width:720px), (max-height:499px)';
 const gestureSpace=el=>!el.closest('button, input, select, dialog');
+export const prologueReplay=(edition,complete=false)=>'/prologue/?v='+edition+'&replay=1'+(complete?'&edition=complete':'');
 
 export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
- const {discoveries,markRead,toggleBookmark,isTemporary,key,complete}=diaryStore();
+ const {discoveries,markRead,toggleBookmark,isTemporary,key,complete,edition}=diaryStore();
  const controller=new AbortController(),{signal}=controller;
  const onePage=matchMedia(compact),less=matchMedia('(prefers-reduced-motion: reduce)');
  const reduced=()=>less.matches||document.body.classList.contains('still');
- const leaves=catalogue(films);
+ const leaves=campaignPages(films);
  let notes={places:{},enemies:{},giants:{}},ready=false;
  let record=discoveries(book),pages=projectPages(leaves,record,notes);
  let view='home',state=defaults(),selected='',reading=false,playing=false;
@@ -54,6 +55,10 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
   $('.di-progress').innerHTML=draw.progress(pages,complete);
  }
  function home(){
+  // V1 keeps its menu in this document. Drop the film fragment only
+  // when the reader leaves the index, so refreshing a replay still works.
+  if(view==='index'&&edition===1&&page(location.hash.slice(1))?.section==='cutscenes')
+   history.replaceState(history.state,'',location.pathname+location.search);
   seq++;view='home';reading=false;selected='';state=defaults();
   project(discoveries(book));header();
   spread.innerHTML=draw.contents(pages,isTemporary(),complete);
@@ -133,10 +138,10 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
  }
  // A filtered set of unread leaves is a reading queue. Keep it stable while
  // turning pages even as the book records them. Re-filter on returning to it.
- function filter({keep=false,reset=true,consume=true}={}){
+ function filter({keep=false,reset=true,consume=true,reader=false}={}){
   queue=selectPages(pages,state).map(p=>p.id);
   if(!keep||!queue.includes(selected))selected=queue.find(id=>page(id).found)||queue[0]||'';
-  reading=false;if(consume)readSelected();header();redrawList(reset);renderPage();
+  reading=reader&&!!selected;if(consume)readSelected();header();redrawList(reset);renderPage();
   if(!onePage.matches||keep)revealRow();
  }
  function displayIndex(options={}){
@@ -227,7 +232,10 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
   const p=page(selected);
   if(playing||!p?.found||p.section!=='cutscenes'||!onReplay)return;
   readSelected();updateRow();playing=true;
-  try{await onReplay(p.id)}
+  try{
+   if(p.id==='prologue')location.assign(prologueReplay(edition,complete));
+   else await onReplay(p.id);
+  }
   catch{if(!signal.aborted)announce('The scene could not play. Try again.',true)}
   finally{
    playing=false;
@@ -332,18 +340,23 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
   }
  });
  listen(window,'storage',e=>{
-  if(e.key!==key||playing||glass.open)return;
+  const prologue=!complete&&e.key==='fallow.prologue.seen.'+edition;
+  if(playing||glass.open||e.key!==key&&!prologue)return;
   project(discoveries(book));
   if(view==='home')home();
   else if(view==='pocket')pocket(kept);
   else if(view==='chronicles')header();
   else{
-   const opened=reading;
-   filter({keep:true,reset:false});
-   reading=opened&&!!selected;header();
+   const focused=$('.di-rollers')?.contains(document.activeElement);
+   filter({keep:true,reset:false,reader:reading});
+   if(focused)focus('.di-rollers h2');
   }
  });
  home();
+ // Film links reopen the same leaf and focus its heading, including in
+ // the one-page mobile reader. A locked link still shows the sealed page.
+ const film=location.hash.slice(1);
+ if(page(film)?.section==='cutscenes')void browse('cutscenes','all',film);
  return ()=>{
   seq++;controller.abort();resize.disconnect();clearTimeout(noticeTimer);
   if(glass.open)glass.close();

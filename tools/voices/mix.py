@@ -12,7 +12,8 @@ import json
 root = Path(__file__).resolve().parents[2]
 work = Path(os.environ.get("KOKORO_DIR", ".")) / "takes"
 lantern = bool(os.environ.get('LANTERN_VOICE'))
-dest = root / ('dist/lantern/voices' if lantern else 'dist/shrine/sound/dialogue')
+prologue = bool(os.environ.get('PROLOGUE_VOICE'))
+dest = root / ('dist/prologue' if prologue else 'dist/lantern/voices' if lantern else 'dist/shrine/sound/dialogue')
 dest.mkdir(exist_ok=True, parents=True)
 script = root/'tools/voices'/('lantern.mjs' if lantern else 'script.mjs')
 scripts = json.loads(sp.check_output(['node',script]))
@@ -59,7 +60,7 @@ def line(phrase):
     # Short stone reflections. The trapped queen's voice returns through glass.
     is_queen = phrase['speaker']=='Vesna'
     echoes = [(.027,.058),(.056,-.041),(.099,.029),(.142,.017)]
-    if is_queen: echoes += [(.112,.128),(.154,.071),(.21,-.055),(.275,.055),(.36,.028)]
+    if is_queen and not prologue: echoes += [(.112,.128),(.154,.071),(.21,-.055),(.275,.055),(.36,.028)]
     original=x.copy()
     x=np.pad(x,(0,round(rate*echoes[-1][0])))
     for t,v in echoes:
@@ -87,7 +88,7 @@ for film in scripts:
     target=dest / (film['id']+'.mp3')
     # Mono 24 kHz dialogue. Keep both acts' original encodes unchanged.
     quality=['-b:a','48k'] if os.environ.get('WINTER_VOICE') or os.environ.get('AFTERMATH_VOICE') or film['id'].startswith('varda-') else ['-q:a','2']
-    if lantern: quality=['-b:a','64k']
+    if lantern or prologue: quality=['-b:a','64k']
     ffmpeg(main,['-c:a','libmp3lame',*quality,'-map_metadata','-1','-write_xing','1',str(target)])
     # Check what actually ships, including the final caption in each film.
     out=np.frombuffer(sp.check_output(base+['-i',str(target)]+pcm+['pipe:1']),'<f4')

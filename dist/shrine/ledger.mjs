@@ -151,7 +151,7 @@ const arrived=point=>!point?.href&&current?.where==='map'&&current.map==='thresh
 function front(){
  const point=capital();
  const ready=current||point?.latest;
- const resume=arrived(point)?'Act III · A Queen for an Hour':point?.latest?point.title:current?(book.where==='battle'?titleOf(book.map)+' · '+battleStatus(book.battles[book.map]?.s):
+ const resume=arrived(point)?'Act III · A Queen for an Hour':point?.latest?point.title:current?(book.where==='prologue'?'Prologue':book.where==='battle'?titleOf(book.map)+' · '+battleStatus(book.battles[book.map]?.s):
   book.where==='contracts'?'Tavern contracts':['town','market','tavern'].includes(book.where)?personAt(book.map).name:volume(book.map)):'';
  const index=discoveries(book),unread=unlockedPages(index).size-index.read.length;
  const diaryName='Adventure Diary'+(unread>0?'<i class="unread" aria-label="'+unread+' unread">'+unread+'</i>':'');
@@ -401,8 +401,8 @@ function saves(writing){
   const date=v?.updated?new Date(v.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
   const battle=v?.battles[v?.map]?.s;
   const village=personAt(v?.map);
-  const place=v?({town:village.name,tavern:village.tavern,market:village.market,contracts:'Tavern contracts'}[v.where]||titleOf(v.map)):'Empty slot';
-  const label=(auto?'Autosave':'Slot '+i)+(v?.where==='map'?' · Map':['intro','closing'].includes(v?.where)?' · Story':'');
+  const place=v?({prologue:'Prologue',town:village.name,tavern:village.tavern,market:village.market,contracts:'Tavern contracts'}[v.where]||titleOf(v.map)):'Empty slot';
+  const label=(auto?'Autosave':'Slot '+i)+(v?.where==='map'?' · Map':['prologue','intro','closing'].includes(v?.where)?' · Story':'');
   const info=v?job(v.profile.job).name+' · '+v.profile.silver+' silver'+(battle&&v.where==='battle'?' · '+battleStatus(battle)+' · '+num(battle.hp)+' HP':''):'';
   return '<button class="slot" data-act="'+(writing?'save':'load')+'" data-val="'+key+'"'+
   ((writing&&(auto||!current)||!writing&&!v)?' disabled':'')+'><i>'+(auto?icon('replay'):roman[i-1])+'</i>'+
@@ -596,9 +596,12 @@ function finish(){
  if(page==='intro'){
   // Repeat the read after the film in case another tab played a turn.
   // Hand the board its intact save, including heading, gear and Undo.
-  const saved=vault.get()?.battles[selected]?.s;
+  const latest=vault.get(),saved=latest?.battles[selected]?.s;
   if(chapterOpening()||saved&&!saved.result)
    return location.replace(playUrl(selected,{fresh:!!saved?.result}));
+  // A slot restored while Glassfen was playing owns the campaign now.
+  if(selected==='glassfen'&&current?.where==='intro'&&latest&&JSON.stringify(latest)!==JSON.stringify(current))
+   return location.replace(hubUrl('title'));
   return begin(selected,true);
  }
  if(page==='closing'){
@@ -690,17 +693,22 @@ function command(key,v){
   return tell(tradeNote(p,key,v));
  }
  if(key==='new'){
+  const previous=vault.get();
   const restart=()=>{
-   if(!store('map',freshBook())&&current)return;
-   back='title';selected='glassfen';go('intro');
-   if(!current)tell('Device storage unavailable. This game cannot be saved.');
+   if(JSON.stringify(vault.get())!==JSON.stringify(previous))return tell('The autosave changed. Please choose New game again.');
+   const fresh={...freshBook(),where:'prologue'};
+   if(!store('prologue',fresh)&&(current||previous))return;
+   location.assign(resumeUrl(fresh));
   };
-  if(current)return confirmChoice('Start a new game?','This replaces your autosave. Your four manual slots will stay intact.','New game',restart);
+  if(current||previous)return confirmChoice('Start a new game?','This replaces your autosave. Your four manual slots will stay intact.','New game',restart);
   return restart();
  }
  if(key==='varda')return location.assign(page==='chapters'&&chapterEntry(selected).act===3?city().link('atlas',selected):'/varda/?v=1');
  if(key==='save-capital'||key==='load-capital')return location.assign('/varda/?v=1&screen='+(key==='save-capital'?'save':'load')+(back==='title'?'&back=title':''));
  if(key==='resume'){
+  // The prologue and the opening may have finished in a different tab.
+  const latest=vault.get();
+  if(latest)current=book=latest;
   const point=capital();
   if(arrived(point))return location.assign('/varda/?v=1');
   if(point?.latest)return location.assign(point.href);
@@ -771,6 +779,9 @@ region();
 if(page==='contracts'&&!north)page='tavern';
 if(page==='closing'&&!seen(selected))page='map';
 if(page==='intro'&&!reachable(selected)&&!chapterOpening())page='map';
+// The separate prologue hands off to the regular opening. Remember that
+// handoff before the first frame so an interruption resumes Glassfen.
+if(page==='intro'&&selected==='glassfen'&&!chapterOpening()&&current?.where==='prologue')store('intro');
 if(['market','tavern','town','map','contracts'].includes(page)&&!current)
  store(page==='map'?'map':'town',{...book,map:selected});
 if(q.has('capture'))window.ledger={get book(){return book},get world(){return world},go,render,command};

@@ -4,12 +4,7 @@ import {createDiaryStore,battles,unlockedPages} from '../../shrine/diary-progres
 export {unlockedPages};
 const complete=new URLSearchParams(globalThis.location?.search).get('edition')==='complete';
 const key=complete?'fallow.v2.preview':'fallow.v2.diary';
-const storage=()=>complete?sessionStorage:localStorage;
-const memory={
- getItem(){return storage().getItem(key)},
- setItem(_,value){storage().setItem(key,value)}
-};
-const store={...createDiaryStore(memory,{complete}),key};
+const store=createDiaryStore(null,{complete,edition:2,key});
 export const diaryStore=()=>store;
 function read(suffix){
  try{
@@ -18,6 +13,7 @@ function read(suffix){
  }catch{return []}
 }
 export function currentBook(){
+ if(complete)return {};
  const visited=new Set(read('seen'));
  const played=battles.filter(id=>visited.has(id)||read('orders.'+id).length);
  return {profile:{cleared:read('victories')},battles:Object.fromEntries(played.map(id=>[id,{}]))};

@@ -3,7 +3,7 @@ import {unread} from '../diary/progress.mjs';
 import {icon} from '../../shrine/icons.mjs';
 import {createVault,slots as v1slots,titleOf} from '../../shrine/vault.mjs';
 import {job,rank} from '../../shrine/jobs.mjs';
-import {parse,prefix} from '../acts/profile.mjs';
+import {parse,prefix,freshCompany} from '../acts/profile.mjs';
 import {keys,snapshot,describe,replaceCampaign,copyCompany} from './records.mjs';
 import {battleSettings,toggleSetting} from '../preferences.mjs';
 
@@ -48,7 +48,7 @@ function update(){
  $('#save').disabled=!state;
  if(state){
   $('#start').href=arrival?'/varda/?v=2':state.href;
-  $('#start small').textContent=arrival?'Act III · A Queen for an Hour':state===point?point.title:state.dest.title+' · '+(state.pending.length?'Battle in progress':state.dest.act===2?'Act II':'Act I');
+  $('#start small').textContent=arrival?'Act III · A Queen for an Hour':state===point?point.title:state.opening==='prologue'?'Prologue':state.dest.title+' · '+(state.pending.length?'Battle in progress':state.dest.act===2?'Act II':'Act I');
  }
 }
 function replace(data,href){
@@ -89,7 +89,7 @@ function slots(writing){
   row.disabled=writing?!i:!state;
   const stamp=state&&Number.isFinite(data.updated)?new Date(data.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
   const action=writing?(!i?'Automatic':raw!==null?'Overwrite':'Save'):state?'Load':'';
-  const caption=state?state.dest.title:i&&raw!==null?'Unreadable save':'Empty slot';
+  const caption=state?.opening==='prologue'?'Prologue':state?state.dest.title:i&&raw!==null?'Unreadable save':'Empty slot';
   const progress=state?state.wins+' '+(state.wins===1?'victory':'victories')+' · '+state.pending.length+' ongoing'+(state.profile?' · '+state.profile.silver+' silver':''):'';
   row.innerHTML='<i>'+[icon('replay'),'I','II','III','IV'][i]+'</i><div class="entry"><span class="sup">'+label+'</span><h3>'+caption+'</h3><span>'+progress+'</span></div><div class="date">'+stamp+'<b>'+action+'</b></div>';
   row.onclick=()=>{
@@ -174,9 +174,16 @@ audio.volume=.44;
 audio.onplay=audio.onpause=indicate;
 sound.onclick=toggle;
 $('#new').onclick=()=>{
- const fresh='/v2/scene/?battle=glassfen&when=in';
- if(keys.some(k=>get(k)!==null))confirmAction('Start a new game?','This replaces your V2 autosave, including all victories and unfinished battles. Your four manual saves stay intact.','New game',()=>replace(null,fresh));
- else{earlierActs();location.assign(fresh)}
+ const fresh={profile:freshCompany(),victories:[],opening:'prologue'};
+ const href=describe(fresh).href,previous=keys.map(get),epoch=get('epoch');
+ if(previous.some(value=>value!==null))return confirmAction('Start a new game?','This replaces your V2 autosave, including all victories and unfinished battles. Your four manual saves stay intact.','New game',()=>{
+  if(get('epoch')!==epoch||keys.some((key,i)=>get(key)!==previous[i]))return error('The autosave changed. Please choose New game again.');
+  replace(fresh,href);
+ });
+ // Private browsing may allow play without persistent storage.
+ replaceCampaign(fresh);
+ earlierActs();
+ location.assign(href);
 };
 $('#guide').onclick=guide;
 $('#settings').onclick=settings;

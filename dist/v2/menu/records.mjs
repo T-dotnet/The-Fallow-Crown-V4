@@ -7,7 +7,8 @@ import {writeCampaign} from '../acts/progress.mjs';
 const story=[...chapters,...winterRoute],all=[...story,...contracts];
 const ids=new Set(all.map(c=>c.id));
 const object=value=>value&&typeof value==='object'&&!Array.isArray(value);
-export const keys=['profile','victories','last',...all.flatMap(c=>['orders.'+c.id,'formation.'+c.id])];
+export const keys=['profile','victories','last','opening',...all.flatMap(c=>['orders.'+c.id,'formation.'+c.id])];
+const scene=value=>value==='prologue'||value==='glassfen';
 export function snapshot(store){
  const get=k=>{try{return (store||globalThis.localStorage).getItem(prefix+k)}catch{return null}};
  const data={victories:[]},wins=parse(get('victories')),profile=parse(get('profile'));
@@ -22,6 +23,8 @@ export function snapshot(store){
  }
  const last=get('last');
  if(ids.has(last))data.last=last;
+ const opening=get('opening');
+ if(scene(opening))data.opening=opening;
  return data;
 }
 export function describe(data){
@@ -34,8 +37,28 @@ export function describe(data){
  if(!wins&&!recent&&!data.profile)return null;
  const unfinished=story.find(c=>!data.victories.includes(c.id));
  const dest=recent||unfinished||story.at(-1);
- const href=!recent?'/v2/map/?battle='+dest.id:dest.id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+dest.id;
- return {dest,href,wins,pending,complete:!recent&&!unfinished,profile:data.profile&&normalizeCompany(data.profile,data.victories)};
+ // Only New game creates the checkpoint. Older saves with an empty ledger
+ // still resume on the map, and deployed orders always take precedence.
+ const opening=!recent&&!wins&&!data.last&&scene(data.opening)?data.opening:null;
+ const href=opening==='prologue'?'/prologue/?v=2':opening==='glassfen'?'/v2/scene/?battle=glassfen&when=in':
+  !recent?'/v2/map/?battle='+dest.id:dest.id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+dest.id;
+ return {dest,href,opening,wins,pending,complete:!recent&&!unfinished,profile:data.profile&&normalizeCompany(data.profile,data.victories)};
+}
+// If a slot is loaded in another tab, finishing this scene must not clear
+// its checkpoint. Ordinary chapter launches require no save writes.
+export function enterGlassfen(memory){
+ try{
+  const store=memory||globalThis.localStorage,key=prefix+'opening';
+  if(!scene(store.getItem(key))||!describe(snapshot(store))?.opening)return;
+  const epoch=store.getItem(prefix+'epoch');
+  store.setItem(key,'glassfen');
+  return ()=>{
+   try{
+    if(store.getItem(prefix+'epoch')!==epoch)return false;
+    if(store.getItem(key)==='glassfen')store.removeItem(key);
+   }catch{}
+  };
+ }catch{}
 }
 export function replaceCampaign(data,store){
  try{
@@ -48,6 +71,7 @@ export function replaceCampaign(data,store){
   if(state){
    updates.victories=JSON.stringify([...new Set(data.victories)]);
    if(state.profile)updates.profile=JSON.stringify(state.profile);
+   if(state.opening)updates.opening=state.opening;
    if(ids.has(data.last))updates.last=data.last;
    for(const {id} of state.pending){
     const key='formation.'+id,f=data[key];

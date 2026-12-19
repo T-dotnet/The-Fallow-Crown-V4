@@ -58,7 +58,7 @@ export function contents(pages,temporary,edition=false){
  }).join('');
  const inscription=edition?'<strong>Complete edition</strong> · Your game stays unchanged.':
   temporary?'Device storage unavailable. New notes will last only on this page.':
-  found?'Discoveries stay in this book across your saves.':'Enter Glassfen to make your first discoveries.';
+  found?'Discoveries stay in this book across your saves.':'Watch the prologue or enter Glassfen to begin.';
  return cover()+frame(`<div class="di-contents">
   <div class="di-letter">
    <div class="di-label">From the hand of</div>

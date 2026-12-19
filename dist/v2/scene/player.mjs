@@ -1,6 +1,7 @@
 import {playFilm} from '../../shrine/cinema.mjs';
 import {icon} from '../../shrine/icons.mjs';
 import {discover} from '../acts/progress.mjs';
+import {enterGlassfen} from '../menu/records.mjs';
 import {sceneRoute} from './route.mjs';
 import {viewSettings} from '../preferences.mjs';
 
@@ -70,9 +71,12 @@ async function show(){
  if(!route){location.replace('/v2/acts/');return}
  const {id,diary,preview,film,chapter,destination}=route;
  document.title=(film?.title||chapter.title)+' · The Fallow Crown';
- document.querySelector('#cover a').href=destination;
+ const back=document.querySelector('#cover a');
+ back.href=destination;
  if(!diary&&!preview)discover(id);
- const leave=()=>location.replace(destination);
+ const finish=!route.out&&id==='glassfen'&&!diary&&!preview?enterGlassfen():null;
+ const leave=()=>location.replace(finish?.()===false?'/v2/menu/':destination);
+ if(finish)back.onclick=event=>{event.preventDefault();leave()};
  if(film){
   try{
    // The standard replay mode loops on the last Next press. This route

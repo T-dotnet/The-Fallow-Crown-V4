@@ -13,15 +13,4 @@ if(!HTMLScriptElement.supports?.('importmap')){
    if(film)location.assign('/v2/scene/?battle='+film.battle+'&when='+film.phase+'&back=diary'+(new URLSearchParams(location.search).get('edition')==='complete'?'&edition=complete':''));
   }
  });
- // Reopen the same miniature on return from a scene.
- const film=filmById(location.hash.slice(1));
- if(film){
-  const observer=new MutationObserver(()=>{
-   const row=host.querySelector('.di-row[data-key="'+film.id+'"]');
-   if(row){observer.disconnect();row.click()}
-  });
-  observer.observe(host.querySelector('.di-book'),{childList:true,subtree:true});
-  host.querySelector('[data-key="cutscenes"]').click();
-  setTimeout(()=>observer.disconnect(),5000);
- }
 }

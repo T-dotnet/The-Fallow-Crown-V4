@@ -9,7 +9,7 @@ export const oldKey='fallow-crown:glassfen:shrine:v2',prefKey=oldKey+':prefs';
 export const slots=Object.freeze(['auto','1','2','3','4']);
 const prefix='fallow-crown:ledger:v3:';
 const routes=new Set(chapters.map(c=>c.id));
-const states=new Set(['title','map','town','market','tavern','battle','intro','closing','contracts']);
+const states=new Set(['title','map','town','market','tavern','battle','prologue','intro','closing','contracts']);
 const object=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 export const chapter=id=>chapters.find(c=>c.id===id)||chapters[0];
 export const titleOf=id=>chapter(id).title;
@@ -46,6 +46,9 @@ export function normalize(raw){
   }
  }
  if(book.where==='battle'&&!book.battles[book.map])book.where='map';
+ // A legacy book or a real battlefield must never be sent back to the prologue.
+ if(book.where==='prologue'&&(book.map!=='glassfen'||book.profile.cleared.length||Object.keys(book.battles).length))
+  book.where=book.battles[book.map]?'battle':'map';
  return book;
 }
 export function createVault(memory){
@@ -110,5 +113,5 @@ export function hubUrl(where='title',id,back){
  if(back)q.set('back',back);
  return './crown.html?'+q;
 }
-export const resumeUrl=book=>book.where==='battle'&&book.battles[book.map]?
+export const resumeUrl=book=>book.where==='prologue'?'/prologue/?v=1':book.where==='battle'&&book.battles[book.map]?
  playUrl(book.map):hubUrl(book.where==='title'?'map':book.where,book.map);
