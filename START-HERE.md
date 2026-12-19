@@ -73,6 +73,8 @@ Open **Gear** to compare a replacement with the equipped piece. Search by name, 
 
 The public Wardrobe shows only the regular jobs. A link such as [Quay Corsair](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v2/jobs/?battle=glassfen&back=menu#job-corsair) selects the outfit for preview. Only **Equip job** changes the loadout. Later acts can credit missing training or gear when you return from an earlier chapter. An encounter already in progress keeps the outfit and formation it started with.
 
+Run `node tools/qa/job-campaign.mjs` to take a fresh company through all five acts in both editions. The script changes jobs between encounters, trains skills with earned JP and checks that all 16 jobs can enter battle without a repeat win.
+
 To check the fitting room, run the following from the repository root while the local server is running. The browser scripts use Playwright in a new Chromium profile. Set `BROWSER` if Chromium is installed outside `/usr/bin/chromium`.
 
 ```sh
