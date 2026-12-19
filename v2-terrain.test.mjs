@@ -4,6 +4,8 @@ import * as T from './dist/shrine/vendor/three.module.min.js';
 import {cell,cells,bridges,bells} from './dist/v2/board.mjs';
 import {start,apply} from './dist/v2/rules.mjs';
 import {build,level} from './dist/v2/terrain.mjs';
+import {runningWater} from './dist/v2/terrain-water.mjs';
+import {motion} from './dist/v2/terrain-motion.mjs';
 
 const art={
  solids:new T.Group(),actors:new T.Group(),hidden:new T.Group(),
@@ -34,7 +36,7 @@ test('The Sunken Choir builds bounded mobile batches with finite vertex data',()
   if(o.isMesh)faces+=attributes.position.count/3;
   for(const key in attributes){
    const v=attributes[key];
-   assert.equal(v.count,attributes.position.count);
+   assert.equal(v.count,v.isInstancedBufferAttribute?cells.length:attributes.position.count);
    assert.ok(v.array.every(Number.isFinite),o.name+' '+key);
   }
   o.geometry.computeBoundingSphere();
@@ -51,7 +53,7 @@ test('All 115 square centres coincide with the physical stone, wooden planks or 
  const samples=new Map();
  // Bin by triangle centroid bounds and evaluate only cell centres inside
  // the projected triangle. This avoids hundreds of whole-scene ray casts.
- const q=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
+ const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
  const read=o=>{
   if(!o.geometry||!o.visible||!o.isMesh)return;
   const pos=o.geometry.attributes.position;
@@ -145,4 +147,144 @@ test('Courtyard replay remains deterministic across flood, frost and ambient ani
  set(s,null,false,2);
  assert.deepEqual(pose(scene),active);
  assert.equal(JSON.stringify(s),before);
+});
+
+test('A crest sweeps the court in both directions, with bell ripples local to each wheel',()=>{
+ const s=start();
+ const {floodFront,chime}=art.water.material.uniforms;
+ const crest=(tide,progress,reduce=false)=>{
+  set(s,{event:{kind:'tide',tide},progress},reduce);
+  return floodFront.value;
+ };
+ assert.ok(crest(2,0)<cell('D7').z);
+ assert.ok(crest(2,.35)<crest(2,.57));
+ assert.ok(crest(2,1)>cell('G11').z);
+ assert.ok(crest(0,0)>cell('G11').z);
+ assert.ok(crest(0,.35)>crest(0,.57));
+ assert.ok(crest(0,1)<cell('D7').z);
+ close(art.u.sea.value,.02);
+ assert.ok(crest(2,.2,true)>cell('G11').z);
+ close(art.u.sea.value,.19);
+ for(const to of bells){
+  const clip={event:{kind:'ring',to},progress:.6};
+  set(s,clip);
+  close(chime.value.x,cell(to).x);close(chime.value.y,cell(to).z);
+  assert.ok(chime.value.z>0&&chime.value.z<1);
+  set(s,clip,true);
+  close(chime.value.z,0);
+ }
+});
+
+test('Dismissing a courtyard restores its host water without disposing shared assets',()=>{
+ const water=new T.Mesh(new T.PlaneGeometry(12,8),new T.ShaderMaterial());
+ water.renderOrder=27;
+ const {geometry,material}=water;
+ const hidden=new T.Group();
+ let disposed=0;
+ geometry.addEventListener('dispose',()=>disposed++);
+ material.addEventListener('dispose',()=>disposed++);
+ art.paint.addEventListener('dispose',()=>disposed++);
+ const layer=runningWater({...art,water,hidden});
+ assert.notEqual(water.material,material);assert.notEqual(water.geometry,geometry);
+ assert.ok(hidden.getObjectByName('Rowan in the outer channel'));
+ layer.dispose();layer.dispose();
+ assert.equal(water.renderOrder,27);assert.equal(hidden.children.length,0);
+ assert.equal(water.material,material);assert.equal(water.geometry,geometry);
+ assert.equal(disposed,0);
+});
+
+function order(s,command){
+ const result=apply(s,...command.split(' '));
+ assert.ok(result.ok,command+' '+(result.reason??''));
+ return result;
+}
+const follow=route=>route.split(',').reduce((s,cmd)=>order(s,cmd.trim()).state,start());
+const pools=()=>{
+ const {steam,embers}=world.hazards;
+ return {
+  steam:steam.visible?steam.geometry.instanceCount:0,
+  fire:embers.visible?embers.geometry.instanceCount:0,
+  ice:world.ice.bucket.filter(mesh=>mesh.visible).length
+ };
+};
+
+test('Frost on a cantor survives the interrupt and keeps the original playback state intact',()=>{
+ const s=follow('move F7, guard, move J7, pin J3, move D6');
+ const original=structuredClone(s);
+ const {state,events}=order(s,'frost D3');
+ assert.deepEqual(events.map(e=>e.kind),['frost','interrupt']);
+ set(s,{event:events[0],progress:.93});
+ const frozen=pools();
+ assert.equal(frozen.ice,Object.keys(state.ice).length);
+ assert.ok(frozen.ice>0);
+ const frame=motion(s,events[0]);
+ set(frame,{event:events[1],progress:.55});
+ assert.deepEqual(pools(),frozen);
+ assert.deepEqual(frame.ice,state.ice);
+ assert.deepEqual(s,original);
+});
+
+test('A fire arrow melts protected planks into steam before the next volley',()=>{
+ const s=follow('select sela, frost D6');
+ const {events,state}=order(s,'end');
+ let frame=s;
+ for(const e of events){
+  if(e.kind==='fire'){
+   assert.equal(e.to,'D6');
+   set(frame,{event:e,progress:.974});
+   assert.deepEqual(pools(),{ice:0,steam:5,fire:0});
+  }
+  if(e.kind==='volley'){
+   set(frame,{event:e,progress:.35});
+   assert.deepEqual(pools(),{ice:0,steam:5,fire:0});
+   assert.ok(!frame.broken.includes('D6'));
+  }
+  frame=motion(frame,e);
+ }
+ assert.deepEqual(frame.steam,state.steam);
+ assert.equal(state.steam.D6,1);
+});
+
+test('Playback matches the outcome for dry, flooded and frozen terrain under Ember',()=>{
+ for(const route of [
+  'select ivo,ember H7,end',
+  'select ivo,ember H9,end,end',
+  'select sela,frost H9,select ivo,ember H9,end',
+  'select sela,frost H9,select ivo,ember H9,end,select ivo,ember H9',
+  'select ivo,ember H9,select sela,frost H9,end',
+  'end,move F7,guard,move J7,guard,move D7,repair D6,end'
+ ]){
+  let s=start();
+  for(const cmd of route.split(',')){
+   const {events,state}=order(s,cmd);
+   const from=structuredClone(s);
+   const frame=events.reduce((q,e)=>{
+    set(q,{event:e,progress:.61});
+    const next=motion(q,e);
+    set(next,null);
+    assert.deepEqual(pools(),{
+     steam:Object.keys(next.steam).length,
+     fire:Object.keys(next.fire).length,
+     ice:Object.keys(next.ice).length
+    });
+    return next;
+   },s);
+   for(const key of ['fire','steam','ice','broken','tide']){
+    assert.deepEqual(frame[key],state[key],route+' '+cmd+' '+key);
+   }
+   assert.deepEqual(s,from);
+   s=state;
+  }
+ }
+});
+
+test('Herons clear the shallows before the plume forms and return as steam expires',()=>{
+ const s=follow('select ivo, move I9');
+ const {events,state}=order(s,'ember L7');
+ assert.equal(state.steam.L7,2);
+ set(s,{event:events[0],progress:.31});
+ assert.ok(world.birds.every(b=>b.root.position.y>.1));
+ set(state);assert.ok(world.birds.every(b=>!b.root.visible));
+ set({...state,steam:{L7:1}},{event:{kind:'tide',tide:1},progress:.96});
+ assert.ok(world.birds.every(b=>b.root.visible));
 });

@@ -199,8 +199,9 @@ export function mantle(m,archer){
   previous=row;
  }
  // Embroider the back. Shallow raised satin thread stands proud of folds.
- const starCenter=[0,-.34,-.201];
- star(m,starCenter,.134,leaf);
- m.ring(starCenter,.091,.099,gold,METAL,18,'xy');
+ const starCenter=[0,-.34,archer?-.187:-.169];
+ m.rod(starCenter,shift(starCenter,0,0,.099),.097,.078,archer?wine:blue,CLOTH,14);
+ star(m,shift(starCenter,0,0,-.007),.134,leaf);
+ m.ring(shift(starCenter,0,0,-.004),.091,.099,gold,METAL,18,'xy');
  jewel(m,shift(starCenter,0,0,-.013),.032,.073,archer?fire:sea,-.008);
 }

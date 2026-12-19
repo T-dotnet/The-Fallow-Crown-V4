@@ -1,6 +1,6 @@
 import * as T from '../shrine/vendor/three.module.min.js';
-import {METAL,CLOTH,GLAZE,WOOD,MOSAIC,TAU,sin,cos,shift,lerp,zero,PI} from '../shrine/forge.mjs';
-import {iron,steel,bone,gold,leaf,brass,blue,red,wine,hide,sides,rod,wire,loop,jewel,stud,star,rosette,fringe} from './foes-craft.mjs';
+import {METAL,CLOTH,GLOW,GLAZE,WOOD,MOSAIC,TAU,sin,cos,shift,lerp,zero,PI} from '../shrine/forge.mjs';
+import {dark,iron,steel,bone,gold,leaf,brass,blue,red,wine,hide,sides,rod,wire,loop,disc,jewel,stud,star,rosette,fringe} from './foes-craft.mjs';
 
 export function reliquary(m){
  // A convex processional icon, curved once around the arm and once over
@@ -59,21 +59,43 @@ export function reliquary(m){
   m.fan([shift(a,-.009),b,shift(a,.009)],leaf,METAL,shift(lerp(a,b,.55),0,0,.011));
  }
  rosette(m,p(0,.633,.051),.052);
- for(let i=-2;i<=2;i++){
-  const x=i*.079;
-  star(m,p(x,-.546+.027*Math.abs(i),.046),.045,leaf);
+ star(m,p(0,-.518,.046),.047,leaf);
+ for(const side of sides){
+  // The sockets stay visible after their corresponding seals break.
+  const site=p(side*.151,-.518,.038);
+  disc(m,site,.098,brass,.012,16);
+  disc(m,shift(site,0,0,.012),.086,dark,.009,16);
+  m.ring(shift(site,0,0,.024),.08,.099,leaf,METAL,18,'xy');
+  wire(m,[[-.024,.078],[.017,.022],[-.016,-.016],[.012,-.08]].map(([x,y])=>shift(site,x*side,y,.024)),.007,brass);
  }
  const rimline=Array.from({length:13},(_,i)=>p((i-6)*.04,-.656+.049*((i-6)/6)**2,.043));
  wire(m,rimline,.011,gold);
  fringe(m,p(-.206,-.608,.052),p(.206,-.608,.052),9,.008);
  for(const side of sides)stud(m,p(side*.228,-.614,.04),.025,leaf);
 }
+export function seal(m){
+ const path=Array.from({length:22},(_,i)=>{
+  const t=TAU*i/22;
+  const r=.079+.005*cos(11*t)+.002*sin(6*t);
+  return [r*cos(t),r*sin(t),.012];
+ });
+ m.join(path,path.map(p=>shift(p,0,0,-.019)),wine,GLAZE);
+ m.fan(path,'b21f12',GLAZE,[0,0,.026]);
+ m.ring([0,0,.022],.052,.058,'ff9949',METAL,18,'xy');
+ for(const d of sides){
+  const v=[d*.022,-.051,.004];
+  m.panel([v,shift(v,d*.03),shift(v,d*.051,-.071),shift(v,d*.026,-.058),shift(v,d*.018,-.073)],wine,CLOTH,.006,gold);
+ }
+ star(m,[0,0,.025],.057,leaf);
+ jewel(m,[0,0,.029],.015,.021,'fffddb',.006,GLOW);
+}
 // Keep the paint shader and all lighting uniforms from the shared stage.
 // Only the icon sampler differs. A missing texture retains the original
 // campaign portrait. No shader material clones or duplicated shadow maps.
 export function setIcon(art,panel){
  if(typeof document==='undefined'||!art.paint?.uniforms)return Promise.resolve();
- return new T.TextureLoader().loadAsync(new URL('./queen.webp',import.meta.url).href).then(texture=>{
+ art.queenIcon??=new T.TextureLoader().loadAsync(new URL('./queen.webp',import.meta.url).href);
+ return art.queenIcon.then(texture=>{
   texture.anisotropy=4;
   const source=art.paint;
   panel.material=new T.ShaderMaterial({vertexShader:source.vertexShader,fragmentShader:source.fragmentShader,
@@ -119,9 +141,14 @@ export function glaive(m){
 }
 export function bow(m){
  for(const side of sides){
-  const arc=[[0,.078,.004],[0,.143,.05],[0,.267,.064],[0,.379,.007],[0,.457,-.093],[0,.548,-.106],[0,.595,-.075]].map(([x,y,z])=>[x,y*side,z]);
+  const arc=[[0,.078,.004],[0,.143,.063],[0,.274,.114],[0,.395,.051],[0,.47,-.111],[0,.548,-.106],[0,.637,-.037]].map(([x,y,z])=>[x,y*side,z]);
   m.tube(arc,[.028,.03,.031,.026,.021,.019,.011],hide,WOOD,7);
   for(const s of sides)wire(m,arc.map((a,i)=>shift(a,s*.017*(1-i*.069),0,.012)),.007,gold);
+  for(const sign of sides){
+   const p=[.029*sign,.518*side,-.107],end=[.018*sign,.627*side,-.024];
+   m.tri(p,end,[.015*sign,.588*side,-.106],leaf,METAL);
+   stud(m,p,.014,gold);
+  }
   for(const i of [1,3,5])m.rod(arc[i],lerp(arc[i],arc[i+1],.26),.032,.029,brass,METAL,7);
   for(const i of [2,4])stud(m,shift(arc[i],-.014,0,.012),.021,leaf);
   jewel(m,shift(arc[1],0,0,.031),.028,.051,leaf);

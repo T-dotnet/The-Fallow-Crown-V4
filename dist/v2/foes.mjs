@@ -1,10 +1,11 @@
 // The Sunken Choir. All poses are sampled from the encounter clock, so a
 // camera cut, fast playback or a scrub through an attack gives the same pose.
 import * as T from '../shrine/vendor/three.module.min.js';
+import {bells} from './board.mjs';
 import {group,clamp,smooth,mix,TAU,PI,sin,cos} from '../shrine/forge.mjs';
 import {build,hand,boot,greave,thigh,sleeve,cuff,sides} from './foes-craft.mjs';
 import {casque,hood,cuirass,apron,flank,mantle} from './foes-vestments.mjs';
-import {reliquary,setIcon,glaive,bow,arrow,quiver} from './foes-arms.mjs';
+import {reliquary,seal,setIcon,glaive,bow,arrow,quiver} from './foes-arms.mjs';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const Q=(x=0,y=0,z=0)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ'));
 const down=V(0,-1),up=V(0,1),forward=V(0,0,1);
@@ -74,7 +75,8 @@ function equip(art,rig,archer){
  if(!archer){
   const blade=build(rig,art,glaive,'Twin sun glaive');
   const shield=build(rig,art,reliquary,'The hallowed shield');
-  return {body,head,cloak,limbs,fabric,blade,shield,ready:setIcon(art,shield)};
+  const seals=sides.map((s,i)=>build(shield,art,seal,'Seal '+bells[i],[s*.151,-.518,.252]));
+  return {body,head,cloak,limbs,fabric,blade,shield,seals,ready:setIcon(art,shield)};
  }
  const casework=build(body,art,quiver,'Kingfisher quiver',[-.094,.086,-.209]);
  casework.rotation.set(-.3,-.24,.54);
@@ -128,7 +130,8 @@ function sample(archer,time,reduced,pose){
 function legsAndCloth(a,k){
  const {hip,torso,face,clock,wind,gait,step,stride,lift,contact,smash,drop,fall,pain,stun}=k;
  edge(a.body,hip,torso);a.head.quaternion.copy(face);
- a.cloak.rotation.set(-.255-wind-.32*gait-.27*lift-.306*contact-.059*smash-.09*drop,.111+wind*3+stride*.105,-.019+wind*2);
+ const trail=(a.casework?.115:.22)+wind+.32*gait+.27*lift+.306*contact+.059*smash+.09*drop-.46*stun;
+ a.cloak.rotation.set(trail,.111+wind*3+stride*.105,-.019+wind*2);
  a.cloak.position.set(0,.519,-.133);
  const fabric=a.fabric,geo=fabric.geometry.attributes.position;
  // Project the hem onto the stone as the upper body sinks to its knees.
@@ -147,8 +150,8 @@ function legsAndCloth(a,k){
   geo.needsUpdate=changed||a.flex;a.flex=changed;
  }
  if(a.casework){
-  a.casework.position.set(-.094,.086,-.209);
-  a.casework.rotation.set(-.3+fall*.39,-.24,.54+fall*.2);
+  a.casework.position.set(-.094,.086,-.331-.125*gait);
+  a.casework.rotation.set(-.184+fall*.39,-.24,.54+fall*.2);
   if(drop)settle(a.casework,a.body);
  }
  for(const {leg,foot,panel,tasset,side} of a.limbs){
@@ -156,7 +159,7 @@ function legsAndCloth(a,k){
   leg.top.position.copy(hip).add(V(side*.132,0,.008));
   const swing=side*stride,support=gait*Math.max(0,side*cos(step));
   const kick=lead*contact-(1-lead)*lift;
-  const ankle=V(side*(.273-.062*gait),.093+.154*support,.131*side+.237*swing+.118*kick);
+  const ankle=V(side*((a.shield?.315:.289)-.062*gait),.093+.154*support,.131*side+.237*swing+.118*kick);
   ankle.lerp(V(side*.263,.101,side>0?.258:-.42),drop).lerp(V(.271*side,.093,.436+.055*side),fall);
   const target=Q(-.13*support,.29*side-.146*gait*side,side*.02*support).slerp(Q(-1.02,side*.34,-.13*side),fall);
   if(support||fall)floor(foot,target,ankle);
@@ -174,16 +177,20 @@ function arm(a,side,p,q,pole){
 function knight(a,k){
  const {hip,torso,stride,wind,breath,pain,stun,lift,contact,smash,brace,raised,drop,fall,cleave,t,lean}=k;
  const sweep=cleave?pulse(t,.315,.571,.639,.97):0;
- const left=V(.403-.241*brace+.163*contact,.203+breath+.098*brace+.1*lift-.032*stun+.045*stride,.388+.102*brace-.176*contact+.046*stride);
- const right=V(-.422+.082*lift-.027*brace,.078+.527*lift+.111*contact+breath-.052*stride+.079*raised,
-  .194+.219*contact+.113*brace-.052*stride);
+ const left=V(.463-.277*brace+.103*contact,.11+breath+.188*brace+.133*lift+.067*stun+.045*stride,
+  .391+.102*brace-.176*contact+.046*stride-.395*sweep);
+ // Swing wide of the cuirass on the upswing. Draw the shield behind the
+ // left hip at the end of a cleave so the glaive clears the painted face.
+ const right=V(-.529-(cleave?.306:.166)*lift-.027*brace+.107*contact-.117*pain,
+  .078+.527*lift+.111*contact+breath-.052*stride+.079*raised,
+  .194+.219*contact+.113*brace-.052*stride-(cleave?.269:.141)*lift);
  const targetL=absolute(left,a.body).lerp(V(.459,.769,.377),drop).lerp(V(.53,.139,-.493),fall);
- const targetR=absolute(right,a.body).lerp(V(-.479,.646,.247),drop).lerp(V(-.471,.139,-.482),fall);
- const shield=Q(-.109+.144*brace-.132*contact-.27*stun-.075*pain,.286-.397*brace+.511*contact+.121*stride+wind,.081+.167*stun-.141*smash+.043*stride);
+ const targetR=absolute(right,a.body).lerp(V(-.546,.646,.247),drop).lerp(V(-.471,.139,-.482),fall);
+ const shield=Q(-.061+.093*brace-.155*contact-.27*stun-.075*pain,.286-.397*brace+.511*contact+.121*stride+wind,.081+.167*stun-.141*smash+.043*stride);
  shield.slerp(Q(-.44,.58,.22),drop).slerp(Q(-PI*.5,.31,0),fall);
- const blade=Q(-.829-.043*stride-.04*wind-(cleave?1.06:1.961)*lift-(cleave?.557:.031)*contact+.159*smash-.26*stun-1.33*raised-(cleave?lean*.47*contact:0),
-  -.121-.622*lift+(cleave?2.36*sweep-.81*contact:.246*contact),-.329+(cleave?.25:.716)*contact-.289*lift-.14*pain);
- blade.slerp(Q(-1.32,-.39,-.339),drop).slerp(Q(-PI*.5,.164,0),fall);
+ const blade=Q(-.777-.043*stride-.04*wind-(cleave?1.06:2.186)*lift-(cleave?.609:.083)*contact+.159*smash-.26*stun-1.33*raised-(cleave?lean*.47*contact:0),
+  -.121-(cleave?.155:.062)*lift+(cleave?2.36*sweep-.81*contact:.246*contact),-.329+(cleave?.25:.716)*contact+.252*lift+.228*pain);
+ blade.slerp(Q(-1.32,-.39,-.179),drop).slerp(Q(-PI*.5,.164,0),fall);
  if(stun||drop)floor(a.shield,shield,targetL,.007);
  const shieldPos=arm(a,1,targetL,shield,V(1,-.83,-.27));
  const bladePos=arm(a,-1,targetR,blade,V(-1,-.685,-.39));
@@ -194,13 +201,23 @@ function knight(a,k){
  const bladeRest=V(-.816,.073,-.026);
  shieldPos.lerp(shieldRest,release);bladePos.lerp(bladeRest,release);
  if(drop||stun)floor(a.shield,shield,shieldPos,.007);
- if(drop||contact||stun||pain||stride)floor(a.blade,blade,bladePos,.013);
+ if(drop)floor(a.blade,blade,bladePos,.013);
+ else {
+  const tip=V(0,-1.273,0).applyQuaternion(blade);
+  if(tip.y+bladePos.y<.02){
+   const axis=tip.clone().cross(up).normalize();
+   const turn=Math.acos(clamp((bladePos.y-.02)/1.273,-1,1))-Math.acos(clamp(-tip.y/1.273,-1,1));
+   const before=blade.clone();
+   blade.premultiply(Q().setFromAxisAngle(axis,turn));
+   a.limbs[0].arm.end.quaternion.multiply(before.invert().multiply(blade));
+  }
+ }
  edge(a.shield,shieldPos,shield);edge(a.blade,bladePos,blade);
 }
 function archer(a,k){
  const {clock,wind,stride,breath,loose,pull,recoil,pain,stun,drop,fall,raised,lean,t,fire}=k;
- const left=V(.362,.298+.027*stride+breath-.112*stun,.221-.053*stride);
- const right=V(-.196,.248-.033*stride+breath,.281+.047*stride);
+ const left=V(.506,.246+.027*stride+breath-.104*stun,.305-.053*stride);
+ const right=V(-.025,.283-.033*stride+breath,.307+.047*stride);
  const aimY=1.48+lean*.32;
  const targetL=absolute(left,a.body).lerp(V(.039,aimY+.078+.068*recoil,.736),loose)
   .lerp(V(.446,.529,.249),drop).lerp(V(.55,.126,-.448),fall);
@@ -211,10 +228,11 @@ function archer(a,k){
  const axis=bowPos.clone().sub(nock);
  const d=axis.length(),draw=axis.normalize();
  const direction=Q().setFromUnitVectors(forward,draw);
- direction.multiply(Q(0,0,-.17*(1-loose)-.11*recoil+.037*stride));
+ direction.multiply(Q(0,0,-.26*(1-loose)-.11*recoil+.037*stride));
  const release=fire?pulse(t,.366,.435,.832,.963):0;
  const rest=smooth(.05,.81,fall);
  direction.slerp(Q(-.32,.68,.67),drop).slerp(Q(0,.419,-1.41),fall);
+ a.limbs[1].arm.end.quaternion.multiply(direction.clone().slerp(Q(),rest));
  bowPos.lerp(V(.706,.087,-.227),rest);
 
  const drawLength=mix(d,.229,release);
@@ -242,9 +260,16 @@ export function enemy(art,kind){
  const a=equip(art,rig,small);
  const actor={root,rig,...a};
  actor.tick=(time=0,reduce=false,pose={})=>{
-  const k=sample(small,time+(actor.id==='west'?1.47:actor.id==='east'?3.796:0),reduce,pose);
+  const k=sample(small,time+(actor.id==='west'?1.47:actor.id==='east'?3.796:0),reduce,pose??{});
   legsAndCloth(a,k);
-  if(small)archer(a,k);else knight(a,k);
+  if(small)archer(a,k);
+  else{
+   knight(a,k);
+   for(const [i,disk] of a.seals.entries()){
+    const broken=pose?.bells?.includes(bells[i]);
+    disk.visible=!broken;
+   }
+  }
  };
  actor.tick(0);
  return actor;

@@ -1,5 +1,5 @@
 import {cells,cell} from './board.mjs';
-import {Forge,PI,TAU,cos,sin,rng,mix,shift,tint,blend,METAL,GLAZE,STONE,arc} from '../shrine/forge.mjs';
+import {Forge,PI,TAU,rng,mix,tint,METAL,GLAZE,STONE,arc} from '../shrine/forge.mjs';
 
 const alabaster=['d8c8bc','cabcbd','afb0bb','dfc9ad','bcaaa3','cec2cb','b0a9ab','ddcdb7','c3b4ab','cfbcad'];
 const gold='daa354',pale='f3ce80',lapis='204e63';

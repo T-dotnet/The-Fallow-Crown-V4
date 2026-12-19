@@ -1,6 +1,7 @@
 import * as T from '../shrine/vendor/three.module.min.js';
 import {cell} from './board.mjs';
-import {Forge,arc,add,sub,mul,cos,sin,TAU,smooth,rng,tint,shift} from '../shrine/forge.mjs';
+import {ignition} from './terrain-motion.mjs';
+import {Forge,arc,add,cos,sin,TAU,smooth,rng,shift} from '../shrine/forge.mjs';
 
 const iceVertex=`
 attribute vec3 pigment;
@@ -75,6 +76,7 @@ export function iceSheets(art){
  function tick(t,reduce,state,clip){
   const event=clip?.event;
   const ids=new Set(Object.keys(state?.ice||{}));
+  const thaw=ignition(state,event)?.mist;
   if(event?.kind==='frost')for(const id of event.tiles)ids.add(id);
   let index=0;
   for(const id of ids){
@@ -83,7 +85,7 @@ export function iceSheets(art){
    const hit=event?.tiles?.includes(id);
    let k=1;
    if(hit&&event.kind==='frost')k=smooth(.278,.72,clip.progress);
-   if(hit&&event.kind==='ember')k=1-smooth(.412,.866,clip.progress);
+   if(thaw?.includes(id))k=1-smooth(.412,.866,clip.progress);
    if(reduce)k=+(k>.5);
    if(k<.001)continue;
    const slope=tile.kind==='bridge'?.463:tile.kind==='ramp'?.237:tile.kind==='stair'?.313:0;

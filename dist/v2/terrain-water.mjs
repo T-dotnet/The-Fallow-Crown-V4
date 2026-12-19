@@ -5,12 +5,25 @@ import {point} from './board.mjs';
 // The mirror, sun and depth buffers are the ones already made by makePaint.
 // A drawing of the masonry in the water shader keeps foam in contact with
 // the four mouths of the falls, the steps and the flooded lip of the court.
+const waterVertex=`
+uniform mat4 sunMatrix;
+varying vec3 p,shadowCoord;
+void main(){
+ // An exceptionally tall screen at maximum zoom-out can see past the near
+ // plane. Only the far corners of the subdivided sheet need clamping.
+ p=(modelMatrix*vec4(position*1.65,1.)).xyz;
+ shadowCoord=(sunMatrix*vec4(p,1.)).xyz*.5+.5;
+ gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+ gl_Position.z=max(gl_Position.z,-.999*gl_Position.w);
+}`;
+
 const waterFragment=`
 uniform sampler2D grain,mirror,shadowInk;
 uniform vec3 horizon,energy,spell,eye;
 uniform float sea,clockTime,unitPixels,reflection,agitation;
 uniform vec2 viewport,wake;
-uniform vec3 bridgeSplash;
+uniform vec3 bridgeSplash,chime;
+uniform float floodFront;
 varying vec3 p,shadowCoord;
 
 float block(vec2 v,vec2 origin,vec2 span){
@@ -27,7 +40,9 @@ float wall(vec2 q){
  float g=block(q,vec2(0.,4.),vec2(4.5,.5));
  float h=block(q,vec2(0.,5.),vec2(3.5,.5));
  float court=min(min(e,f),min(g,h));
- return min(min(a,b),min(c,min(min(d,court)+smoothstep(.15,.19,sea),q.y+2.5)));
+ float choir=min(block(q,vec2(0.,-3.),vec2(5.5,.5)),block(q,vec2(0.,-4.),vec2(4.5,.5)));
+ choir=min(choir,block(q,vec2(0.,-5.),vec2(3.5,.5)));
+ return min(min(a,b),min(c,min(min(d,court)+smoothstep(.15,.19,sea),choir)));
 }
 float ripples(float d,float t){
  float crest=sin(d*42.7-t*5.7);
@@ -44,6 +59,11 @@ void main(){
  vec4 base=texture2D(grain,noiseUV);
  vec4 comb=texture2D(grain,v*vec2(.294,.719)+vec2(-.024,.23)*t+base.r*.135);
  float rough=base.g+.59*(comb.g-.5);
+ float court=step(1.499,v.y)*step(abs(v.x),min(6.5,8.5-floor(v.y+.5)))*step(v.y,5.501);
+ float bottom=max(court,1.-step(.0,block(q,vec2(3.,1.),vec2(.496,.497))));
+ float crest=floodFront-v.y+.32*cos(q.x*2.7+.35*t)+.64*(base.r-.5)+.19*(comb.g-.5);
+ if(bottom>.5 && crest<-.05)discard;
+ float bore=bottom*(1.-smoothstep(.0,.56,abs(crest)));
  float w=sin(v.y*23.5+v.x*5.13+base.r*34.+base.g*5.+comb.r*8.31-t*1.46);
  float swell=.216*w+.149*sin(v.y*56.+comb.g*6.28+t*2.7)+.81*(rough-.5);
  float wakeWave=ripples(length(v-wake),t);
@@ -51,6 +71,8 @@ void main(){
  float splash=bridgeSplash.z;
  float wakeDist=length(delta);
  float shock=(1.-smoothstep(.0,.11,abs(wakeDist-splash*.86)))*sin(splash*3.141592);
+ float distanceToChime=length(v-chime.xy);
+ float brass=sin(chime.z*3.141592)*(1.-smoothstep(.02,.096,abs(distanceToChime-chime.z*6.)));
  float shore=wall(q);
  float tall=block(q,vec2(2.,-1.97),vec2(.42,.062));
  float shortFall=block(q,vec2(4.29,-.162),vec2(.31,.041));
@@ -83,17 +105,28 @@ void main(){
  white=max(white,1.-smoothstep(.111,.593,spray+.354*(rough-.5)));
  float filament=sin(21.*spray+.84*t+base.r*7.+comb.g*4.);
  float froth=clamp(white+.23*eddy*smoothstep(.47,.82,base.g)+
-   eddy*.47*smoothstep(.69,.98,filament)+wakeWave*.394+shock*.84,0.,1.);
+   eddy*.47*smoothstep(.69,.98,filament)+wakeWave*.394+shock*.84+bore*(.96+.48*(rough-.5)),0.,1.);
  vec3 whitewash=mix(vec3(.48,.767,.799),vec3(.957,.985,.99),clamp(rough+.143*filament,0.,1.));
  c=mix(c,whitewash,froth);
+ c+=brass*vec3(1.,.72,.24);
  c+=energy*.42*exp(-length(v-spell.xz)*1.59)*(1.+swell);
- float distanceXZ=length(v);
- vec3 farColour=mix(vec3(.112,.302,.325),horizon,smoothstep(8.7,18.,distanceXZ));
- c=mix(c,farColour,smoothstep(7.84,16.9,distanceXZ));
+ // The viewer is looking over the near, deeper channel. It carries a
+ // reflection of the gilded cupolas in long broken strokes. Only the
+ // actual far shore meets the ochre haze of the mountain painting.
+ float depth=smoothstep(5.86,16.78,length(v)+.42*w);
+ float bank=dot(v,vec2(eye.z,-eye.x))/max(.001,length(eye.xz));
+ float channel=smoothstep(6.6,24.,-horizonDistance);
+ float lightPath=pow(max(0.,cos(bank*1.32+.25*bands+.081*v.y)),6.);
+ float glimmer=smoothstep(.633,.82,comb.g+.17*rough+.089*w);
+ vec3 distant=mix(vec3(.024,.121,.169),vec3(.074,.302,.328),base.r+rough*.13+.137*swell);
+ distant=mix(distant,distant*vec3(.64,.559,.678),channel);
+ distant+=vec3(.047,.128,.127)*(highlights+.23*rough);
+ distant+=vec3(.988,.592,.187)*(leaf*.88+glimmer*.72*lightPath)*(.982-.366*channel);
+ distant+=vec3(.191,.116,.039)*lightPath*(.286+.64*highlights);
+ c=mix(c,distant,depth);
+ c=mix(c,horizon*.86,smoothstep(7.11,7.77,horizonDistance)*.58);
  // Shallow inundation covers the court without losing its landmark or
  // changing the square to which the moving unit is anchored.
- float court=step(1.499,v.y)*step(abs(v.x),min(6.5,8.5-floor(v.y+.5)))*step(v.y,5.501);
- float bottom=max(court,1.-step(.0,block(q,vec2(3.,1.),vec2(.496,.497))));
  float clarity=bottom*smoothstep(.137,.188,sea)*(1.-.49*froth);
  float edge=1.-smoothstep(7.21,7.64,horizonDistance);
  gl_FragColor=vec4(c,(1.-.584*clarity)*edge);
@@ -175,19 +208,33 @@ function cataracts(art,uniforms){
 export function runningWater(art){
  if(!art.water?.material||!art.hidden)return null;
  const agitation={value:0},bridgeSplash={value:new T.Vector3(-43,-45,0)};
- const uniforms={...art.u,agitation,bridgeSplash};
- const vertexShader=art.water.material.vertexShader;
- const previous=art.water.material;
- const water=new T.ShaderMaterial({vertexShader,fragmentShader:waterFragment,side:T.FrontSide,
+ const floodFront={value:9};
+ const chime={value:new T.Vector3(-43,-45,0)};
+ const uniforms={...art.u,agitation,bridgeSplash,floodFront,chime};
+ const previous=art.water.material,order=art.water.renderOrder;
+ const previousGeometry=art.water.geometry;
+ const sheet=new T.PlaneGeometry(90,90,22,22);
+ art.water.geometry=sheet;
+ const water=new T.ShaderMaterial({vertexShader:waterVertex,fragmentShader:waterFragment,side:T.FrontSide,
   uniforms,transparent:true,depthWrite:true});
  art.water.material=water;art.water.renderOrder=-2;
  const {obj,foam}=cataracts(art,uniforms);
  const {beads,drift}=droplets(art,uniforms);
+ const rowan=fallenRowan(art,uniforms);
  function tick(time,reduce,state,clip){
   agitation.value=reduce?.25:state?.tide===1?.45:state?.tide===2?1:0;
   foam.position.y=art.u.sea.value+(reduce?0:.016*sin(time*4.53));
   drift.position.set(.079*sin(time*.45),art.u.sea.value,.105*cos(time*.33));
   const e=clip?.event;
+  floodFront.value=9;
+  if(!reduce&&e?.kind==='tide'){
+   if(e.tide===2)floodFront.value=.16+6.5*clamp((clip.progress-.116)/.812);
+   if(e.tide===0)floodFront.value=6.66-6.5*clamp(clip.progress/.78);
+  }
+  if(!reduce&&e?.kind==='ring'){
+   const [x,,z]=point(e.to);
+   chime.value.set(x,z,clamp((clip.progress-.1)*1.12));
+  }else chime.value.set(-20,-20,0);
   if(!reduce&&e?.kind==='break'){
    const [x,,z]=point(e.to);
    bridgeSplash.value.set(x,z,clamp((clip.progress-.26)*1.352));
@@ -196,10 +243,15 @@ export function runningWater(art){
    bridgeSplash.value.set(x,z,clamp(.843*clip.progress));
   }else bridgeSplash.value.set(-20,-20,0);
  }
+ let disposed=false;
  function dispose(){
-  art.water.material=previous;art.water.renderOrder=3;water.dispose();
-  for(const node of [obj,foam,beads,drift]){node.removeFromParent();node.geometry.dispose()}
-  obj.material.dispose();beads.material.dispose();
+  if(disposed)return;
+  disposed=true;
+  if(art.water.geometry===sheet)art.water.geometry=previousGeometry;
+  if(art.water.material===water){art.water.material=previous;art.water.renderOrder=order}
+  sheet.dispose();water.dispose();
+  for(const node of [obj,foam,beads,drift,rowan]){node.removeFromParent();node.geometry.dispose()}
+  obj.material.dispose();beads.material.dispose();rowan.material.dispose();
  }
  return {tick,dispose};
 }
@@ -260,4 +312,72 @@ function droplets(art,uniforms){
  const drift=leaves.bake(art.hidden,art.paint);
  drift.name='Leaves adrift';
  return {beads,drift};
+}
+
+// The outer channel occupies a large part of tall phone screens. Drifting
+// rowan clusters are built in world space so the leaves circle with the
+// island instead of remaining glued to the player's screen.
+const leafVertex=`
+attribute float surface;
+attribute vec3 pigment;
+uniform float sea,clockTime;
+uniform vec3 eye;
+varying vec3 wax;
+varying float opacity;
+void main(){
+ float phase=abs(surface);
+ float t=clockTime*.42+phase;
+ vec3 q=position;
+ q.x+=.128*sin(t)+.076*sin(.557*t);
+ q.z+=.188*cos(.72*t)+.104*cos(t*.81+phase);
+ q.y+=sea+.002;
+ float dist=dot(-eye.xz,q.xz)/max(.001,length(eye.xz));
+ opacity=(surface<0.?.49:1.)*(1.-smoothstep(5.96,7.52,dist));
+ wax=pigment*(.904+.116*sin(t+phase));
+ gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);
+}`;
+const leafFragment=`
+varying vec3 wax;
+varying float opacity;
+void main(){
+ gl_FragColor=vec4(wax,opacity);
+}`;
+function fallenRowan(art,uniforms){
+ const leaf=new Forge(),r=rng(78443311);
+ function cluster(x,z,count,spread){
+  const angle=r(0,TAU),phase=r(.05,TAU);
+  for(let i=0;i<count;i++){
+   const a=angle+r(-2,2);
+   const length=r(.081,.283),w=length*r(.187,.358);
+   const bend=r(-.86,.86),long=r(-1.26,1.26)*spread;
+   const across=r(-.32,.32)*spread;
+   const dx=long*cos(angle)+across*sin(angle),dz=long*sin(angle)-across*cos(angle);
+   const p=(u,v,h=0)=>[x+dx+u*cos(a)+v*sin(a),h,z+dz-u*sin(a)+v*cos(a)];
+   const c=r.pick(['c53314','a51a0e','e13213','ed580f','c81612','dc3415','f5932b']);
+   const d=phase+.223*bend+.36*long;
+   const seed=d+1;
+   const tail=p(0,-length*.54,.004),tip=p(w*bend,length*.53,.033),mid=p(0,0,.023);
+   leaf.quad(p(-w*1.27,0),p(0,length*.62),p(w*1.29,.017),p(.03,-length*.52),'041e2a',-seed);
+   for(const s of [-1,1]){
+    const edge=p(w*s,.006,.008);
+    leaf.tri(tail,mid,edge,tint(c,s>0?.83:1.04),seed);
+    leaf.tri(edge,mid,tip,tint(c,s>0?1:1.16),seed);
+   }
+   if(i%4===0)leaf.tri(mid,p(.011,.013,.028),tip,'e7ae4e',seed);
+  }
+ }
+ for(const [distance,count] of [[8.39,7],[12.28,8],[17.31,7],[22.96,6]]){
+  const start=r(.28,.65);
+  for(let j=0;j<count;j++){
+   const angle=start+TAU*j/count;
+   const d=distance+r(-.55,.55);
+   cluster(sin(angle)*d,cos(angle)*d,Math.floor(r(7,25)),r(.73,1.56));
+  }
+ }
+ cluster(-.21,10.614,9,1.33);
+ const material=new T.ShaderMaterial({uniforms,vertexShader:leafVertex,fragmentShader:leafFragment,
+  side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true});
+ const mesh=leaf.bake(art.hidden,material);
+ mesh.name='Rowan in the outer channel';mesh.renderOrder=1;
+ return mesh;
 }

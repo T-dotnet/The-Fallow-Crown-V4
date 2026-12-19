@@ -1,4 +1,4 @@
-import {Forge,group,shift,PI,TAU,cos,sin,tint,smooth,mix,GLAZE,METAL,CLOTH} from '../shrine/forge.mjs';
+import {Forge,group,shift,TAU,cos,sin,tint,smooth,mix,GLAZE,METAL,CLOTH} from '../shrine/forge.mjs';
 import {cell} from './board.mjs';
 
 const warm='fff5d5',wing='dfded5',slate='7c98a9',ink='223549',feet='775839';
@@ -65,12 +65,16 @@ function heron(art,x,z,yaw,scale,index){
  function flight(s,clip){
   const e=clip?.event;
   const near=!!s?.units?.some(u=>u.hp&&(e?.kind!=='move'||u.id!==e.actor)&&close(u.at));
-  const ice=Object.keys(s?.ice||{}).some(close);
-  if(e?.kind==='tide'&&!near&&!ice){
-   if(e.tide===2)return smooth(.08+index*.077,.922,clip.progress);
-   if(e.tide===0)return 1-smooth(.036,.915,clip.progress);
+  let blocked=0;
+  for(const zone of [s?.ice,s?.steam,s?.fire]){
+   for(const id in zone)if(close(id))blocked=Math.max(blocked,zone[id]);
   }
-  if(near||ice||s?.tide===2)return 1;
+  if(e?.kind==='tide'&&!near){
+   const away=s?.tide===2||blocked>0,remain=e.tide===2||blocked>1;
+   if(!away&&remain)return smooth(.08+index*.077,.922,clip.progress);
+   if(away&&!remain)return 1-smooth(.036,.915,clip.progress);
+  }
+  if(near||blocked||s?.tide===2)return 1;
   if(e?.kind==='move'){
    const a=close(e.from),b=close(e.to);
    if(a&&b)return 1;
@@ -79,6 +83,7 @@ function heron(art,x,z,yaw,scale,index){
    if(e.path?.some(close))return smooth(.01,.36,clip.progress)*(1-smooth(.65,.94,clip.progress));
   }
   if(e?.kind==='frost'&&e.tiles?.some(close))return smooth(.02,.84,clip.progress);
+  if((e?.kind==='fire'||e?.kind==='ember')&&close(e.to))return smooth(.08,.71,clip.progress);
   return 0;
  }
  function tick(t,reduce,s,clip){

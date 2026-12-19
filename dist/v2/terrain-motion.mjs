@@ -1,0 +1,54 @@
+import {cell,aim,point} from './board.mjs';
+import {wet} from './rules.mjs';
+
+// The impact cross of a fire arrow is its damage area. Heat originates
+// at its centre, and can only spread through neighbouring blocks of ice.
+export function ignition(s,e){
+ const tile=cell(e?.to);
+ if(!tile||!['fire','ember'].includes(e.kind)||tile.kind==='bell'||s.broken?.includes(e.to))return null;
+ const ice=s.ice||{};
+ if(ice[e.to])return {mist:[e.to,...tile.edges.filter(id=>ice[id])]};
+ if(wet(s.ice?s:{...s,ice},e.to))return {mist:[e.to]};
+ if(tile.kind==='bridge')return {planks:e.to};
+ return {fire:e.to};
+}
+
+// The authoritative next state is committed only after the event queue
+// finishes. Advance visible terrain between clips without mutating either
+// that state or the tactical preview on which the animation started.
+export function motion(s,e){
+ const q={...s,units:s.units.map(u=>({...u})),bells:s.bells.slice(),broken:s.broken.slice(),
+  fire:{...s.fire},ice:{...s.ice},steam:{...s.steam}};
+ const unit=id=>q.units.find(u=>u.id===id);
+ for(const hit of e.hits)unit(hit.id).hp=hit.hp;
+ if(e.actor&&e.from!==e.to&&point(e.from)&&point(e.to))unit(e.actor).face=aim(e.from,e.to);
+ if(e.kind==='move')unit(e.actor).at=e.to;
+ if(e.kind==='guard')unit(e.actor).guard=true;
+ if(e.kind==='ring')q.bells.push(e.to);
+ if(e.kind==='repair')q.broken=q.broken.filter(p=>p!==e.to);
+ if(e.kind==='break'){
+  q.broken.push(e.to);
+  delete q.steam[e.to];
+ }
+ if(e.kind==='frost'){
+  for(const id of e.tiles){
+   delete q.fire[id];delete q.steam[id];q.ice[id]=2;
+  }
+ }
+ if(e.kind==='ember'||e.kind==='fire'){
+  const source=ignition(s,e);
+  if(source?.fire||source?.planks)delete q.steam[e.to];
+  if(source?.fire)q.fire[source.fire]=2;
+  for(const id of source?.mist||[]){
+   delete q.ice[id];delete q.fire[id];q.steam[id]=2;
+  }
+ }
+ if(e.kind==='tide'){
+  q.tide=e.tide;
+  if(e.tide===2)for(const id of e.tiles)delete q.fire[id];
+  if(q.units.some(u=>u.side==='hero'&&u.hp>0)){
+   for(const map of [q.ice,q.fire,q.steam])for(const id in map)if(--map[id]<=0)delete map[id];
+  }
+ }
+ return q;
+}

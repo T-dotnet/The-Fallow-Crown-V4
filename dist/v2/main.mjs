@@ -1,4 +1,5 @@
 import {makeScene,mainView} from './scene.mjs';
+import {motion} from './terrain-motion.mjs';
 import * as rules from './rules.mjs';
 import {cell,bells,cells,point,aim} from './board.mjs';
 import {createHud} from './hud.mjs';
@@ -47,20 +48,6 @@ function actionView(base,clip,s){
  const span=Math.max(4.5+Math.min(dist,4)*.68,3.98*r);
  focus[1]+=1+.23*swing;
  return {look:lerp(base.look,focus,k),span:base.span*Math.pow(span/base.span,k),yaw,pitch:mix(base.pitch,.31,k)};
-}
-function motion(s,e){
- const q={...s,units:s.units.map(u=>({...u})),bells:s.bells.slice(),broken:s.broken.slice(),fire:{...s.fire}};
- const unit=id=>q.units.find(u=>u.id===id);
- for(const hit of e.hits)unit(hit.id).hp=hit.hp;
- if(e.actor&&e.from!==e.to&&point(e.from)&&point(e.to))unit(e.actor).face=aim(e.from,e.to);
- if(e.kind==='move')unit(e.actor).at=e.to;
- if(e.kind==='guard')unit(e.actor).guard=true;
- if(e.kind==='ring')q.bells.push(e.to);
- if(e.kind==='repair')q.broken=q.broken.filter(p=>p!==e.to);
- if(e.kind==='break')q.broken.push(e.to);
- if(e.kind==='tide')q.tide=e.tide;
- if(e.kind==='fire')q.fire[e.to]=2;
- return q;
 }
 function step(){
  if(!play)return;

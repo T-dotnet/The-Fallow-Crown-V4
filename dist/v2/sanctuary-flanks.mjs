@@ -1,4 +1,4 @@
-import {Forge,PI,TAU,sin,cos,rng,shift,arc,METAL,WOOD,GLAZE,gold,gilt,brass} from '../shrine/forge.mjs';
+import {Forge,PI,TAU,sin,cos,rng,shift,arc,METAL,WOOD,GLAZE,LEAF,gold,gilt,brass} from '../shrine/forge.mjs';
 import {arch} from './sanctuary-vaults.mjs';
 
 const stone=['c0aba0','ead6b4','dbbea4','c8c0b9','c4bcb5','96888b'];
@@ -44,7 +44,7 @@ function steps(m,R,s){
 export function rowanBank(){
  const m=new Forge(),R=rng(79);
  steps(m,R,-1);
- const y=.62;
+
  // The tree is held by an eroded octagonal well. Exposed roots straddle its rim.
  m.lathe([-7.35,0,-.873],[[-.61,.987],[.24,.971],[.334,.987],[.431,.861],[.546,.927],[.636,.958]],
   (i,j)=>i===1?blue:i===2?'896233':stone[(i+j)%stone.length],0,8,PI/8);
@@ -81,6 +81,25 @@ export function rowanBank(){
  nook.box([0,.992,-.046],[.047,.661,.037],gold,METAL);
  nook.box([0,1.114,-.046],[.306,.043,.039],gilt,METAL);
  m.stamp(nook,[-7.326,0,.741],.37);
+ // Spilled coping stones and ivy frame the narrow basin on the left.
+ // Stay behind z=-2.5 so even the highest block cannot hide an order.
+ for(let i=0;i<23;i++){
+  const d=R(.061,.244),x=R(-6.48,-5.61),z=R(-4.54,-2.84);
+  const p=[x,R(-.029,.085),z];
+  m.oval(p,[d,d*R(.438,.994),d*.729],R.pick(['56523e','595848','777268','5a5945','bcad86']),0,6,3,.149);
+ }
+ m.box([-6.065,.228,-3.951],[.827,.281,.266],R.pick(stone),0,-.254);
+ m.box([-6.191,.401,-4.062],[.277,.305,.236],R.pick(stone),0,-.279);
+ for(let i=0;i<7;i++){
+  const drop=R(.35,1.083),p=[R(-6.61,-5.573),1.264,-4.585];
+  const stem=Array.from({length:11},(_,j)=>shift(p,.081*sin(j*.65+i),-drop*j/10,.089*sin(j*.329)));
+  m.tube(stem,.009,'575327',WOOD,4);
+  for(let j=0;j<stem.length;j++){
+   const k=j%2?1:-1,q=stem[j],h=R(.064,.142),w=h*.651;
+   m.quad(q,shift(q,w*k,-.011,.021),shift(q,w*k*1.527,-h,.028),shift(q,-.015*k,-h*.472,.015),
+    R.pick(['72672b','677332','957937','456136','9c933a']),LEAF);
+  }
+ }
  return m;
 }
 export function cairns(sign){

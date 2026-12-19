@@ -1,5 +1,5 @@
 import * as T from '../shrine/vendor/three.module.min.js';
-import {sin,cos,PI,clamp} from '../shrine/forge.mjs';
+import {sin,cos,PI,clamp,smooth} from '../shrine/forge.mjs';
 
 // The mountains are a distant painted panorama. A physical wall at the
 // horizon would slice through the taller arches as the camera passes them.
@@ -33,7 +33,9 @@ const frag=`
  // Tall phone views see beyond the top edge of the painting. Continue the
  // tessellated gold, with scattered eight-point stars above the peaks.
  vec3 highVault(vec2 p){
-  vec2 f=abs(fract(p*vec2(4.,3.))-.5)*2.;
+  vec2 s=vec2(p.x*3.+.24*p.y,p.y*3.+.21*sin(p.x*6.283185));
+  s+=.029*vec2(cos(p.y*18.),sin(p.x*62.83185));
+  vec2 f=abs(fract(s)-.5)*2.;
   vec3 metal=texture2D(image,vec2(.431,.861)+f*vec2(.156,.136)).rgb;
   vec2 v=p*vec2(5.,2.25);
   vec2 cell=floor(v);
@@ -58,6 +60,18 @@ const frag=`
   float vapor=.45+.21*cos(q.x*50.2655+clock*.081)+.34*sin(q.x*87.9646-clock*.131);
   c=mix(c,vec3(.785,.842,.88),.083+.175*mist+.089*mist*vapor);
   c*=vec3(1.+.041*gold,1.,1.-.065*gold);
+  float shelter=smoothstep(.824,1.493,q.y);
+  c=mix(c,vec3(.132,.176,.266)+.261*c,shelter*.699);
+  if(q.y>.705){
+   vec2 flecks=vec2(q.x*29.,q.y*21.);
+   vec2 index=floor(flecks);
+   float seed=sin(dot(index,vec2(4.341,13.119)));
+   vec2 center=vec2(.5)+vec2(seed,cos(seed*29.31))*.333;
+   vec2 local=abs(fract(flecks)-center);
+   float pulse=.68+.28*sin(clock*1.531+seed*77.);
+   float flake=1.-smoothstep(.013,.099,local.x+local.y*.725);
+   c+=vec3(.395,.399,.304)*flake*pulse*smoothstep(.705,.967,q.y);
+  }
   gl_FragColor=vec4(c,0.);
  }`;
 
@@ -70,9 +84,14 @@ export function skyFrame(view,aspect){
  // At tactical scale a band of mist lands at the far terrace and a thin
  // field of leaf sits over the mountains. Follow the eye in the water shader.
  const scale=clamp(5.89+.081*(span-16.55)+.165*Math.max(0,height-10),4.4,9.3);
+ // A tall viewport includes the whole roof. Raise the mountain silhouettes
+ // into the empty band above it, without scaling the individual arches.
+ const tall=smooth(11,30,height)*smooth(1.02,.52,aspect);
+ const vertical=scale*(1.+.301*tall);
+ const width=scale*(2.444-.748*tall);
  const u=.47-yaw/PI+across*.023;
- const v=.395-bank/scale;
- return [span/(scale*2.444),height/scale,u,v];
+ const v=.395-.111*tall-bank/vertical;
+ return [span/width,height/vertical,u,v];
 }
 export async function skyline(art){
  const image=await new T.TextureLoader().loadAsync(new URL('./mountains.webp',import.meta.url).href);

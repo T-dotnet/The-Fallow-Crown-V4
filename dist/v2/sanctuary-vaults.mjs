@@ -146,8 +146,13 @@ export function greatBell(){
   m.rod(v(0,-1.172,.661),v(0,-.764,.541),.022,.016,gold,METAL,4,false);
   m.rod(v(-.089,-.852,.579),v(.089,-.852,.579),.016,.016,gold,METAL,4,false);
  }
- m.lathe(p,[[-1.78,.036],[-1.734,.046],[-1.7,.08],[-1.654,.108],[-1.568,.083],[-1.511,.046],[-.32,.031]],brass,METAL,14);
  for(let i=-1;i<=1;i++)m.tube(Array.from({length:10},(_,j)=>[i*.13,-.206+.203*sin(PI*j/9),.145*cos(PI*j/9)]),.031,brass,METAL,5);
+ return m;
+}
+export function clapper(){
+ const m=new Forge();
+ m.lathe([0,0,0],[[-1.48,.038],[-1.449,.061],[-1.426,.055],[-1.38,.047],[-1.35,.098],[-1.272,.121],
+  [-1.183,.074],[-1.117,.05],[0,.032]],i=>i===2||i===6?gold:brass,METAL,14);
  return m;
 }
 export function beam(){

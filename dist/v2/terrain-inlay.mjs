@@ -1,4 +1,4 @@
-import {Forge,arc,shift,PI,TAU,rng,sin,cos,mix,tint,GLAZE,METAL} from '../shrine/forge.mjs';
+import {Forge,arc,shift,PI,TAU,rng,sin,cos,tint,GLAZE,METAL} from '../shrine/forge.mjs';
 import {cell,cells} from './board.mjs';
 
 const gold='daa04e',light='f2c578',blue='224965',lapis='263966';
@@ -99,8 +99,46 @@ function parapet(m,r,length=1){
  }
 }
 
+// On rotation the high choir cuts away, exposing the undercroft. These
+// shuttered windows sit beneath the same stone course as the north stairs.
+function undercroft(m,r){
+ const pt=(a,d,z)=>[d*cos(a),.58+d*sin(a),z];
+ m.box([0,.53,.013],[.972,1.067,.026],r.pick(['705949','817465','73635b']));
+ for(const side of [-1,1]){
+  for(let i=0;i<5;i++){
+   const y=.106+.211*i;
+   const w=.155+(i%2?.049:0);
+   m.box([side*(.483-w*.5),y,.042],[w,.203,r(.059,.134)],r.pick(limestone));
+  }
+  m.box([side*.346,.554,.092],[.244,.092,.147],gold,METAL);
+  m.box([side*.346,.608,.084],[.27,.048,.154],r.pick(limestone));
+  m.box([side*.341,.267,.092],[.119,.47,.12],r.pick(limestone));
+  m.box([side*.341,.371,.156],[.027,.262,.011],light,METAL);
+ }
+ m.box([0,.301,.048],[.579,.561,.044],'102838',GLAZE);
+ m.ring([0,.58,.07],0,.286,'102838',GLAZE,17,'xy',0,PI);
+ for(let j=0;j<9;j++){
+  const a=PI*(j+.018)/9,b=PI*(j+.982)/9;
+  const h=r(.128,.16);
+  const col=r.pick(limestone);
+  const rad=j===4?.459:.422;
+  m.quad(pt(a,.282,h),pt(a,rad,h),pt(b,rad,h),pt(b,.282,h),col);
+  m.quad(pt(a,.282,.051),pt(a,.282,h),pt(b,.282,h),pt(b,.282,.051),tint(col,.71));
+  m.quad(pt(a,rad,h),pt(a,rad,.017),pt(b,rad,.017),pt(b,rad,h),tint(col,.86));
+  m.quad(pt(a,.3,h+.001),pt(a,.316,h+.001),pt(b,.316,h+.001),pt(b,.3,h+.001),r.pick(tesserae),METAL);
+ }
+ m.ring([0,.564,.073],.148,.168,gold,METAL,16,'xy');
+ const cross=r.pick([light,gold,'b58d50']);
+ m.box([0,.435,.096],[.046,.762,.049],cross,METAL);
+ m.box([0,.564,.092],[.468,.054,.041],cross,METAL);
+ m.box([0,.34,.094],[.213,.032,.046],gold,METAL);
+ m.ring([0,.564,.123],0,.064,light,METAL,8,'xy');
+ m.ring([0,.564,.126],0,.044,'9b3118',GLAZE,8,'xy');
+}
+
 export function inlays(){
  const m=new Forge(),r=rng(8812);
+ const rear=rng(1703);
  const key=(p,angle,length=.93,width)=>{
   const a=new Forge();runningKey(a,r,length,width);m.stamp(a,p,angle);
  };
@@ -147,6 +185,10 @@ export function inlays(){
    if(t.kind==='terrace'&&z===-1&&dz===1&&Math.abs(x)===4)continue;
    if(t.kind==='high'&&z===-3&&Math.abs(x)===2)continue;
    if(t.kind==='court'&&dz===-1&&Math.abs(x)<=1)continue;
+   if(t.kind==='high'&&dz!==1){
+    const bay=new Forge();undercroft(bay,rear);
+    m.stamp(bay,[x+.498*dx,.005,z+.498*dz],angle);
+   }
    const trim=new Forge();parapet(trim,r,.973);
    m.stamp(trim,[x+.493*dx,y,z+.493*dz],angle);
    if(r()<.74&&Math.abs(x)>2.7&&z<3.6)key([x+.38*dx,y+.002,z+.38*dz],angle,.822,.053);

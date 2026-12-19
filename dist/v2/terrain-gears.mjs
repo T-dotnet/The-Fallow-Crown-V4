@@ -1,5 +1,5 @@
 import {point} from './board.mjs';
-import {Forge,group,rng,shift,PI,TAU,sin,cos,smooth,clamp,WOOD,METAL,GLOW,GLAZE} from '../shrine/forge.mjs';
+import {Forge,group,rng,PI,TAU,sin,cos,smooth,clamp,WOOD,METAL,GLOW,GLAZE} from '../shrine/forge.mjs';
 
 const gold='daa04c',light='ffda83',bronze='956034',iron='48362c',oak='92613d';
 const wood=['9a6746','b0774c','936346','915737','a57958','855637'];

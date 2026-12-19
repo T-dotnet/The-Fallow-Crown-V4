@@ -1,6 +1,5 @@
-import {Forge,group,PI,TAU,rng,sin,cos,tint,blend,arc,shift,spin,add,sub,mul,lerp,
- METAL,GLAZE,LEAF,CLOTH,WOOD} from '../shrine/forge.mjs';
-import {cell,cells} from './board.mjs';
+import {Forge,PI,TAU,rng,sin,tint,arc,shift,spin,add,METAL,GLAZE,LEAF,CLOTH,WOOD} from '../shrine/forge.mjs';
+import {cells} from './board.mjs';
 import {candles} from './sanctuary-votives.mjs';
 
 const bronze='9e6d3d',gold='ddb35e';
@@ -8,7 +7,6 @@ const blue='233c5d';
 const leafPigment=['d73412','b82613','ec4d19','ad1a0d','ef5a18','971c14','ce1808','ff8627'];
 const greens=['69692b','787438','505c32','787634','857332','4e4e25','5f682d'];
 const chips=['b8ab9f','aea392','e3ccb1','a68f78','9e8159','968677','d2b793'];
-const at=(p,dx,dz,dy=0)=>[p[0]+dx,p[1]+dy,p[2]+dz];
 
 function plinth(m,p,width,height,r){
  const w=width,d=.266,h=height;

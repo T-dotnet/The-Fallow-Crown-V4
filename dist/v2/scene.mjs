@@ -62,7 +62,7 @@ export async function makeScene(canvas){
     const hit=e?.hits.find(h=>h.id===a.id&&h.damage);
     const struck=hit&&t>=.46;
     const action=a.hp<=0||struck&&hit.dead?'death':struck?'hurt':move?'move':active?(e.kind==='interrupt'?'stun':'attack'):s.intents.find(i=>i.actor===a.id&&i.interrupted)?'stun':'idle';
-    unit.tick(moment,reduce,{action,kind:e?.kind,progress:a.hp<=0?1:struck?(t-.46)/.54:t,dead:a.hp<=0,distance,height:dy,steps:move?e.path.length-1:0});
+    unit.tick(moment,reduce,{action,bells:s.bells,kind:e?.kind,progress:a.hp<=0?1:struck?(t-.46)/.54:t,dead:a.hp<=0,distance,height:dy,steps:move?e.path.length-1:0});
    }else animate(unit,moment,event,t,{reduce,dead:a.hp<=0,guard:a.guard?'parry':null,distance,height:dy});
   }
   grid(s,mode,target,!!clip,clean);
