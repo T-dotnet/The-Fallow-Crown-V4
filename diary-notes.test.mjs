@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {places,enemies,giants} from './dist/shrine/diary-notes.mjs';
+import {catalogue,projectPages,selectPages} from './dist/shrine/diary-pages.mjs';
 import {chapters,town} from './dist/shrine/chronicle.mjs';
 import {winterChapters,winterTown} from './dist/shrine/winter-index.mjs';
 import * as fen from './dist/shrine/rules.mjs';
@@ -57,6 +58,26 @@ test('Boss leaves follow the actual attack cycle and show each part as it appear
   state=api.issue(state,'end').state;
   assert.equal(api.threat(state).part,core.id);
   assert.equal(api.sealed(state),false);
+ }
+});
+
+test('Search can find each fighter and every boss attack by its in-game name before victory',()=>{
+ const visited=[...patrols,...bosses].map(([id])=>id);
+ const pages=projectPages(catalogue(),{visited,victories:[],read:[],pinned:[]},{places,enemies,giants});
+ for(const [id,foe] of Object.entries(enemies)){
+  const found=selectPages(pages,{section:'enemies',query:foe.name}).find(p=>p.id===id);
+  assert.equal(found?.title,foe.name);
+  assert.equal(found?.hp,foe.hp);
+ }
+ for(const [id,api] of bosses){
+  const s=api.start();
+  for(const [i,foe] of s.foes.entries()){
+   s.intent={part:foe.id,at:s.at};
+   const {name}=api.threat(s);
+   const hits=selectPages(pages,{section:'bosses',query:name});
+   assert.ok(hits.some(p=>p.battle===id&&p.parts[i].tactic.includes(name)),name);
+   foe.hp=0;
+  }
  }
 });
 
@@ -126,4 +147,31 @@ test('The towers let Mara strike the Halo safely and Frost at H5 stops the Fan',
  s.intent={part:'halo',at:s.at};
  assert.ok(thresh.threat(s).tiles.includes(s.at));
  assert.equal(thresh.threat(thresh.issue(s,'frost','H5').state),null);
+});
+
+test('Ice amplifies the Glass Bowman’s shot and can melt before the mill spray lands',()=>{
+ function shot(id,turn,at,onIce){
+  const api=winterRules(id),s=api.start();
+  s.turn=turn;
+  s.at=at;
+  if(onIce)s.ice[at]=turn+2;
+  for(const foe of s.foes)if(foe.id!=='extra')foe.hp=0;
+  const {events}=api.issue(s,'end');
+  return events.flatMap(e=>e.damage.map(hit=>[e.kind,hit.amount]));
+ }
+ assert.deepEqual(shot('weir',1,'L4',false),[['arrow',4]]);
+ assert.deepEqual(shot('weir',1,'L4',true),[['arrow',7]]);
+ assert.deepEqual(shot('mill',1,'K5',true),[['arrow',3],['weather',4]]);
+ assert.deepEqual(shot('mill',4,'K5',true),[['arrow',3]]);
+});
+
+test('The two boss arenas conduct Lightning to both outer parts from a dry approach',()=>{
+ for(const [api,bank,pool] of [[bell,'F6','F5'],[thresh,'G7','G6']]){
+  const s=api.start();
+  s.at=bank;
+  assert.equal(api.wet(s,bank),false);
+  const {events,state}=api.issue(s,'lightning',pool);
+  assert.deepEqual(events[0].hits,['hammer','censer']);
+  assert.equal(state.hp,s.hp);
+ }
 });

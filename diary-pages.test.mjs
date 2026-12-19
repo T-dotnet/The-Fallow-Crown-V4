@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {catalogue,selectPages,projectPages,tally,sections} from './dist/shrine/diary-pages.mjs';
 import {createDiaryStore,diaryKey,completeDiaryKey,isCompleteEdition,unlockedPages} from './dist/shrine/diary-progress.mjs';
 import {films} from './dist/shrine/cinema-catalog.mjs';
+import * as notes from './dist/shrine/diary-notes.mjs';
 import {mementos,rows,reader} from './dist/shrine/diary-render.mjs';
 
 const pages=catalogue(films);
-const notes={enemies:{'glassfen-mire':{name:'Fen Warden',hp:14,lore:'In the shallows.',tactic:'Parry.'}},giants:{},places:{}};
 function storage(){
  const data=new Map();
  return {data,getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value)};
@@ -73,7 +73,7 @@ test('a hidden name, foe stat, tactical note or search term cannot reveal a lock
  }
  assert.doesNotMatch(rows(sealed,''),/<img|Fen Warden|Parry/);
  const visited=projectPages(pages,store.recordDiscovery('glassfen'),notes);
- assert.equal(selectPages(visited,{query:'WaRDeN parry'})[0]?.id,'glassfen-mire');
+ assert.equal(selectPages(visited,{query:'WaRDeN lightning'})[0]?.id,'glassfen-mire');
  assert.equal(selectPages(visited,{act:2,filter:'found'}).length,0);
  assert.equal(selectPages(visited,{filter:'locked'}).length,82);
  assert.deepEqual(tally(visited),{total:87,found:5,unread:5});

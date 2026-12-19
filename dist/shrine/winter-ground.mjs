@@ -228,7 +228,7 @@ export function carve(ctx){
   const first=ctx.base.tags.length;
   flagstone(ctx,t);
   const height=t.kind==='%'?.323:t.kind==='r'?.372:ctx.board.bridges.includes(t.id)?.42:0;
-  ctx.section(first,[t.x,t.y+height,t.z],.54,.54);
+  ctx.section(first,[t.x,t.y+height,t.z],.54,.54,t.id);
  }
  hanging(ctx);
 }

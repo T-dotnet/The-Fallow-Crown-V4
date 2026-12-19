@@ -159,7 +159,7 @@ export function miracles(art,units,giant=null,island=null){
  }
  function shrine(s,time,poses,ward){
   if(!s.boss&&!s.road&&island?.decor?.visible!==false)beacon(s,time);
-  if(well&&!s.rune){
+  if(well&&!s.rune&&!island?.cutTiles?.has(well.id)){
    const f=target(s,well.id);
    sigil(f,.314,sea,time*.52,8,.7);
    glow(shift(f,0,.083),.49,.29,sea,.19+.072*cos(time*3.1));

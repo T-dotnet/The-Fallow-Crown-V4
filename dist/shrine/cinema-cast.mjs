@@ -1,13 +1,56 @@
 import * as T from './vendor/three.module.min.js';
 import {soldier} from './figures.mjs';
 import {animate} from './motion.mjs';
-import {clamp,smooth,lerp,shift,mix,sin,cos,PI} from './forge.mjs';
+import {Forge,group,gold,gilt,brass,CLOTH,METAL,zero,clamp,smooth,lerp,shift,mix,sin,cos,PI} from './forge.mjs';
 
 const V=(...xyz)=>new T.Vector3(...xyz);
 const down=V(0,-1,0);
 const names={mara:'Mara',archer:'Ivo',guard:'Tovin',healer:'Ana',mage:'Sela',smith:'Borin',scout:'Zora',mire:'Fen Warden'};
 const ease=t=>smooth(.06,.68,t);
 const angle=(a,b,t)=>a+Math.atan2(sin(b-a),cos(b-a))*t;
+
+// Mara uncurls her gauntlet for Vesna. The same hand traces her scar
+// in the granary, with just the index finger extended.
+function gauntlet(art,actor){
+ const {hand}=actor.arms[1],grip=hand.children[0],open=group(hand);
+ const m=new Forge(),leather='6e3624',steel='627482';
+ m.oval([0,0,.013],[.026,.041,.046],leather,CLOTH,10,6);
+ m.oval([.011,.002,.018],[.018,.036,.034],steel,METAL,9,5);
+ m.rod([0,0,-.021],[0,0,-.014],.037,.036,brass,METAL,12);
+ m.rod([0,0,-.014],[0,0,-.011],.037,.037,gilt,METAL,12);
+ m.oval([.029,.001,.02],[.004,.012,.013],gold,METAL,7,3);
+ m.bake(open,art.paint);
+ const fingers=[.067,.073,.065,.052].map((length,i)=>{
+  const joint=group(open,[0,.029-i*.019,.041-i*i*.001]);
+  const tip=group(joint,[0,0,length*.52]);
+  for(const [bone,k] of [[joint,.52],[tip,.48]]){
+   const limb=new Forge(),d=length*k;
+   limb.rod(zero,[0,0,d],.0104,.0087,leather,CLOTH,7);
+   limb.oval([0,0,d],[.0085,.0086,.009],leather,CLOTH,7,4);
+   limb.rod([.002,0,.002],[.002,0,.58*d],.0108,.0101,i?steel:brass,METAL,8);
+   limb.bake(bone,art.paint);
+  }
+  return {joint,tip};
+ });
+ const thumb=group(open,[-.011,.024,-.004]),side=new Forge();
+ side.tube([zero,[-.018,.017,.024],[-.016,.028,.051]],[.018,.015,.011],leather,CLOTH,8);
+ side.oval([-.016,.028,.051],[.011,.011,.012],leather,CLOTH,7,4);
+ side.bake(thumb,art.paint);
+ return (verb,t)=>{
+  const touch=verb==='scar';
+  open.visible=touch||verb==='reach';grip.visible=!open.visible;
+  if(!open.visible)return;
+  const lift=ease(t)*(1-smooth(.79,1,t));
+  open.rotation.x=(touch?-1.41:-.22)*lift;
+  thumb.rotation.x=.24*(1-lift);
+  for(const [i,{joint,tip}] of fingers.entries()){
+   const fan=lift*(touch&&i?.14:1);
+   const bend=1.38-fan*(1.34-i*.034);
+   joint.rotation.set((i-1.6)*.13*fan,-bend,0);
+   tip.rotation.y=-1.24*bend;
+  }
+ };
+}
 
 // Solve a wrist target in torso space. Keep the elbow below the shoulder
 // for the private gestures, unlike the braced pose used for a sword strike.
@@ -62,7 +105,7 @@ function gesture(a,shot,verb,t,time){
   handAt(arms[1],[.123,.387,.376],hold,-.39);
  }else if(verb==='scar'){
   neck.rotation.x+=.103*hold;neck.rotation.z-=.107*hold;
-  handAt(arms[1],[.093,.486,.106],hold,-.49);
+  handAt(arms[1],[.097,.442,.122],hold,-.49);
  }
  if(shot.relic==='slip'&&id==='archer')handAt(arms[0],[-.103,.277,.266],.82+.17*hold,.59);
 }
@@ -90,6 +133,7 @@ export async function makeCast(art,reel,board,profile){
   if(road)(await import('./road-foes.mjs')).dressPatrol(art,crew,board);
   for(const id of foes)if(crew[id]&&!slots.includes(id))crew[id].root.visible=false;
  }
+ const articulate=reel.shots.some(s=>['reach','scar'].includes(s.act?.mara))?gauntlet(art,crew.mara):null;
  const mark=at=>{
   if(Array.isArray(at))return at;
   const tile=at==='home'?board.home:at==='goal'?board.goal||board.seats?.heart:at;
@@ -133,6 +177,7 @@ export async function makeCast(art,reel,board,profile){
    if(a.sword)a.sword.visible=verb!=='scar'&&verb!=='reach'&&!(reel.phase==='out'&&id==='mara');
    if(a.guard)a.guard.visible=reel.phase!=='out'||id!=='mara';
    gesture(a,shot,verb,t,time);
+   if(id==='mara')articulate?.(verb,t);
   }
   return poses;
  }

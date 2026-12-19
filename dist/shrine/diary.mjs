@@ -51,7 +51,7 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
   const short=view==='index'&&onePage.matches&&reading;
   host.dataset.view=view;host.classList.toggle('di-reading',reading);
   $('.di-back span').textContent=view==='home'?'Main menu':short?'Index':'Contents';
-  $('.di-progress').innerHTML=draw.progress(pages);
+  $('.di-progress').innerHTML=draw.progress(pages,complete);
  }
  function home(){
   seq++;view='home';reading=false;selected='';state=defaults();
@@ -80,11 +80,43 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
   area.innerHTML=draw.rows(list,selected)||draw.empty(state);
   area.scrollTop=before;
  }
+ // Keep loaded thumbnails, focus and scroll position when an annotation or
+ // selection changes. Rebuilding the list here would flash the illustrations.
+ function updateRow(){
+  const p=page(selected),row=$('.di-row[data-key="'+selected+'"]');
+  if(!p||!row)return;
+  $('.di-row[aria-current="true"]')?.setAttribute('aria-current','false');
+  row.setAttribute('aria-current','true');
+  row.title=draw.rowLabel(p);row.setAttribute('aria-label',row.title);
+  row.querySelector('.di-bits').innerHTML=draw.rowMarks(p);
+ }
+ function moreState(){
+  const area=$('.di-rollers'),more=$('.di-more');
+  if(!area||!more)return;
+  const max=area.scrollHeight-area.clientHeight;
+  more.hidden=max<=5;
+  const top=max-area.scrollTop<7;
+  area.classList.toggle('di-scrolled',area.scrollTop>8);
+  if(more.classList.contains('di-to-top')===top)return;
+  more.classList.toggle('di-to-top',top);
+  more.querySelector('span').textContent=top?'Top':'More';
+  more.title=top?'Back to the top of this page':'Read further down this page';
+  more.setAttribute('aria-label',more.title);
+ }
+ function more(){
+  const area=$('.di-rollers');
+  const top=$('.di-more').classList.contains('di-to-top')?0:area.scrollTop+area.clientHeight*.8;
+  area.scrollTo({top,behavior:reduced()?'instant':'smooth'});
+ }
+ const resize=new ResizeObserver(moreState);
  function renderPage(dir=0){
+  resize.disconnect();
   const pane=$('.di-pane'),p=page(selected);
   pane.innerHTML=draw.reader(p,pages);
   if(p){
    $('.di-pager').innerHTML=draw.pager(queue.indexOf(selected),queue.length);
+   resize.observe($('.di-rollers'));resize.observe($('.di-rollers article'));
+   moreState();
    if(dir)animate($('.di-rollers'),dir);
   }
  }
@@ -94,10 +126,10 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
  }
  // A filtered set of unread leaves is a reading queue. Keep it stable while
  // turning pages even as the book records them. Re-filter on returning to it.
- function filter({keep=false,reset=true}={}){
+ function filter({keep=false,reset=true,consume=true}={}){
   queue=selectPages(pages,state).map(p=>p.id);
   if(!keep||!queue.includes(selected))selected=queue.find(id=>page(id).found)||queue[0]||'';
-  reading=false;readSelected();header();redrawList(reset);renderPage();
+  reading=false;if(consume)readSelected();header();redrawList(reset);renderPage();
   if(!onePage.matches||keep)revealRow();
  }
  function displayIndex(options={}){
@@ -126,7 +158,7 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
  function open(id,dir=1,control=''){
   if(!queue.includes(id))return;
   selected=id;reading=true;
-  readSelected();header();redrawList();renderPage(dir);revealRow();
+  readSelected();header();updateRow();renderPage(dir);revealRow();
   if(control==='row'&&!onePage.matches)focus('.di-row[aria-current="true"]');
   else if(control==='prev'||control==='next')focus('.di-'+control);
   else focus('.di-rollers h2');
@@ -167,10 +199,11 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
  }
  function pin(){
   if(!page(selected)?.found)return;
+  readSelected();
   project(toggleBookmark(selected));
   const p=page(selected);
   $('.di-ribbon').outerHTML=draw.ribbon(p);
-  focus('.di-ribbon');redrawList();
+  focus('.di-ribbon');updateRow();
   announce((p.pinned?'Bookmark added':'Bookmark removed')+(isTemporary()?' · This session only':''),true);
  }
  function part(index){
@@ -185,7 +218,7 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
  async function replay(){
   const p=page(selected);
   if(playing||!p?.found||p.section!=='cutscenes'||!onReplay)return;
-  playing=true;
+  readSelected();updateRow();playing=true;
   try{await onReplay(p.id)}
   catch{if(!signal.aborted)announce('The scene could not play. Try again.',true)}
   finally{
@@ -223,6 +256,7 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
    case 'open':return open(value,queue.indexOf(value)<queue.indexOf(selected)?-1:1,'row');
    case 'related':if(page(value)?.found)return browse(page(value).section,'all',value);return;
    case 'list':return index();
+   case 'more':return more();
    case 'pin':return pin();
    case 'part':return part(Number(value));
    case 'replay':return replay();
@@ -249,9 +283,10 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
  });
  listen(host,'input',e=>{
   if(e.target.matches('.di-tools input')){
-   state.query=e.target.value;filter();
+   state.query=e.target.value;filter({consume:false});
   }
  });
+ listen(host,'scroll',e=>{if(e.target.matches('.di-rollers'))moreState()},{capture:true,passive:true});
  listen(window,'keydown',e=>{
   if(playing||document.querySelector('dialog[open]')||e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==='Escape'){
@@ -300,7 +335,7 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
  });
  home();
  return ()=>{
-  seq++;controller.abort();clearTimeout(noticeTimer);
+  seq++;controller.abort();resize.disconnect();clearTimeout(noticeTimer);
   if(glass.open)glass.close();
   host.remove();
  };

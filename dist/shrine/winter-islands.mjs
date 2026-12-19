@@ -1,5 +1,5 @@
 // The Price of Bread. Board points are the source of truth for every walk,
-// step and bridge. Only the scenery beyond that footprint can be cut away.
+// step and bridge. Only inspection can cut away a walkable terrace.
 import {Box3,BufferAttribute,DynamicDrawUsage} from './vendor/three.module.min.js';
 import {Forge,rng,sin,rgb} from './forge.mjs';
 import {axes} from './director.mjs';
@@ -84,7 +84,7 @@ function cuts(q,halfX,halfZ,target,right,slope){
  const near=depth-halfZ*Math.abs(x)-halfX*Math.abs(z);
  return q[1]>target[1]+.151+Math.max(0,near)*slope;
 }
-function floorCuts(geometry,sections){
+function floorCuts(geometry,sections,cutTiles){
  const size=geometry.attributes.position.count;
  let indices=null,last=[];
  return (target,right,slope)=>{
@@ -97,7 +97,9 @@ function floorCuts(geometry,sections){
     geometry.setIndex(indices);
    }
    let start=0,n=0;
+   cutTiles.clear();
    for(const a of skip){
+    if(a.tile)cutTiles.add(a.tile);
     for(let i=start;i<a.first;i++)indices.array[n++]=i;
     start=a.end;
    }
@@ -112,15 +114,15 @@ function floorCuts(geometry,sections){
 
 export function buildWinter(art,board){
  const k=provinces[board.id],r=rng(k.seed),base=new Forge(),props=[],updates=[],glints=[];
- const sections=[];
+ const sections=[],cutTiles=new Set();
  const centres=board.field.map(tile=>board.point(tile.id));
  const {u}=art;
  u.climate.value=k.climate;u.horizon.value.set(...rgb(k.sky));
  u.deepTint?.value.set(...rgb(k.deep));u.shoalTint?.value.set(...rgb(k.shoal));
  const ctx={art,board,k,r,base,glints,
-  section(first,p,halfX,halfZ){
+  section(first,p,halfX,halfZ,tile){
    const end=base.tags.length;
-   if(end>first)sections.push({first,end,p,halfX,halfZ});
+   if(end>first)sections.push({first,end,p,halfX,halfZ,tile});
   },
   // World-space anchor at the foot of the object, model in local coordinates.
   prop(name,p,radius,h,make,yaw=0,scale=1){
@@ -135,7 +137,7 @@ export function buildWinter(art,board){
  carve(ctx);k.paint(ctx);
  const floor=base.bake(art.solids,art.paint);
  floor.name=board.id+' terraces';
- const trim=floorCuts(floor.geometry,sections);
+ const trim=floorCuts(floor.geometry,sections,cutTiles);
  for(const prop of props){
   const {min,max}=new Box3().setFromObject(prop.mesh);
   prop.top=[(max.x+min.x)/2,max.y,(max.z+min.z)/2];
@@ -154,5 +156,5 @@ export function buildWinter(art,board){
   for(const fn of updates)fn(t,view,reduce,state);
   return stamp;
  }
- return {floor,tick,props,glints,dusk:k.dusk};
+ return {floor,tick,props,glints,cutTiles,dusk:k.dusk};
 }

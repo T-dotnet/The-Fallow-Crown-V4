@@ -90,7 +90,10 @@ export async function playFilm(id,options={}){
  function toggle(){
   paused=!paused;
   change('pause',paused?'Play':'Pause',paused?'play':'pause');
-  if(paused)flash.style.opacity='0';
+  if(paused){
+   flash.style.opacity='0';
+   caption.getAnimations?.().forEach(animation=>animation.cancel());
+  }
   dialog.classList.toggle('is-paused',paused);resume();
  }
  function fallback(){
@@ -110,9 +113,11 @@ export async function playFilm(id,options={}){
    caption.hidden=!phrase;
    speaker.textContent=phrase?.speaker??'';text.textContent=phrase?.line??'';
    const last=shot===reel.shots.at(-1);
-   change('next',last?replay?'Close':reel.phase==='in'?'Begin battle':'Continue':'Next','right',true);
+   const endLabel=replay?'Replay':reel.phase==='in'?'Begin battle':'Continue';
+   change('next',last?endLabel:'Next',last&&replay?'replay':'right',true);
+   change('prev',shot.index?'Previous':'Restart',shot.index?'left':'replay');
    if(playing())score.play(shot,at);
-   if(!reduce&&phrase)caption.animate?.([{opacity:0},{opacity:1}],{duration:225});
+   if(!reduce&&phrase&&playing())caption.animate?.([{opacity:.25},{opacity:1}],{duration:195});
   }
   if(force||changed||playhead-lastUI>.075){
    slider.value=String(playhead);lastUI=playhead;
@@ -156,7 +161,9 @@ export async function playFilm(id,options={}){
   if(key==='exit')close(replay?'closed':'skipped');
   if(key==='sound'){score.toggle();sound();resume()}
   if(key==='pause')toggle();
-  if(key==='next'||key==='prev')skip(key==='next'?1:-1);
+  if(key==='next'&&replay&&previous===reel.shots.at(-1)){
+   seek(0);if(paused)toggle();
+  }else if(key==='next'||key==='prev')skip(key==='next'?1:-1);
  }
  function resize(){
   stage?.resize(dialog.clientWidth,dialog.clientHeight);draw(true);

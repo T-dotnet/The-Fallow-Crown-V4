@@ -84,7 +84,7 @@ export const places={
  thresh:{
   biome:'Granary millrace',
   lore:'Grain has lodged in a crack between two flagstones. The shoots lie flat each time the great fan turns. Between strokes they stand up again.',
-  tactic:'Cast Lightning into the open channel to strike both outer tools. H9 restores up to 8 HP and one Lightning charge on your first visit.'
+  tactic:'Cast Lightning into the channel to strike both outer tools. Your first visit to H9 restores up to 8 HP and one Lightning charge.'
  },
  honey:{
   biome:'Almond terraces',
@@ -134,7 +134,7 @@ export const enemies={
  'glassfen-mire':{
   name:'Fen Warden',hp:14,
   lore:'He carries my mother’s face under a little arch on his shield. When he lifts it against me I can see where a thumb has worn the gold away.',
-  tactic:'He can wade along the flooded causeway. Wait on dry stone and cast Lightning into the water when he steps in.'
+  tactic:'Parry his spear at close quarters. When he wades along the flooded causeway, cast Lightning into the water from dry stone.'
  },
  'glassfen-extra':{
   name:'Ridge Sentry',hp:8,
@@ -290,7 +290,7 @@ export const enemies={
  'mill-extra':{
   name:'Cinder Archer',hp:12,
   lore:'She lit her arrow from a coal in a broken cup. It still had a little blue flower on the handle and a chip where a lip would rest.',
-  tactic:'A fire arrow melts ice into steam. Move out of the marked jets if she can strip away your ice before the spray.'
+  tactic:'Outside a storm, a fire arrow can melt your ice into steam before the spray hits. Move out of the marked jets.'
  },
  'mill-thorn':{
   name:'Mill Ox',hp:19,

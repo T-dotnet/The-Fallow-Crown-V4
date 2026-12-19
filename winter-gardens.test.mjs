@@ -32,6 +32,7 @@ test('The Wick Archer and Ridge Ibex stay visible on a low orbit. Exiting restor
    const view=inspection({pos,yaw},actor,1.78,i*TAU/8,zoom,0);
    island.tick(2,view,false,s,pos);
    cut||=g.drawRange.count<g.attributes.position.count;
+   if(id==='rope'&&i===0)assert.ok(island.cutTiles.has(board.field.find(t=>t.kind==='+').id));
    art.solids.updateMatrixWorld(true);
    const ray=new Raycaster(face,new Vector3(...axes(view.yaw,view.pitch).toward)),hits=[];
    art.solids.traverseVisible(o=>{if(o.isMesh)o.raycast(ray,hits)});
@@ -39,6 +40,7 @@ test('The Wick Archer and Ridge Ibex stay visible on a low orbit. Exiting restor
   }
   assert.ok(cut);
   assert.equal(island.tick(2,wide,false,s),initial);
+  assert.equal(island.cutTiles.size,0);
   assert.equal(g.drawRange.count,g.attributes.position.count);
   assert.ok(g.index.array.every((value,i)=>value===i));
  }

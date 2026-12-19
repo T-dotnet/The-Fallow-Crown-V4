@@ -36,6 +36,7 @@
 .di-progress{justify-self:end;display:flex;align-items:center;gap:.65em;white-space:nowrap;line-height:1;font-size:1.03em}
 .di-progress strong{color:var(--di-light)}
 .di-progress small{font-size:.92em}
+.di-progress .di-edition{display:none}
 .di-wheel{display:grid;place-items:center;width:2em;height:2em;border-radius:50%;background:radial-gradient(closest-side,#0b2228 87%,transparent 89%),conic-gradient(#fee392 0 var(--pct),#c58d464d var(--pct) 100%)}
 .di-book{
  --di-edge:10px;--di-spine:50%;position:relative;display:grid;grid-template-columns:var(--di-spine) minmax(0,1fr);
@@ -124,7 +125,7 @@
 .di-chapter-link>.di-glyph,.di-chapter-link>.sigil{color:#784124}
 .di-gem{display:inline-block;width:.67em;height:.67em;background:linear-gradient(115deg,#ffd478,#d64419 45%,#812619 65%,#cc732b);transform:rotate(45deg);border:1px solid #f9cc77;box-shadow:0 0 0 1px #985c2f,0 0 5px #ec832680}
 .di-quick{display:flex;justify-content:space-evenly;align-items:center}
-.diary .di-sift,.diary .di-small-cover{min-height:44px;gap:.46em;padding:0 6px;font-weight:650;color:#56291c}
+.diary .di-sift{min-height:44px;gap:.46em;padding:0 6px;font-weight:650;color:#56291c}
 .di-sift strong{color:var(--di-maroon);font-size:1.13em}
 .di-sift:first-child:after{content:'';height:1.3em;width:1px;background:var(--di-rule);margin-left:clamp(.3em,2.1vw,31px)}
 .di-hint{color:#6b4932;font-size:clamp(13px,1.1vw,17px);text-wrap:balance}
@@ -139,7 +140,6 @@
 .di-token[aria-pressed=true]{border-bottom-color:var(--di-maroon)}
 .di-pocket article{display:grid;justify-items:center;gap:clamp(10px,2dvh,20px)}
 .di-pocket article>.di-coin,.di-sealed .di-coin{width:clamp(84px,15dvh,164px);box-shadow:inset 0 0 12px #fff3,0 8px 14px #3a200d55,0 0 0 2px #90592e,0 0 0 5px #e6b866,0 0 0 7px #ab744b88}
-.diary .di-small-cover{display:none}
 /* Left-hand index. A choice at the top and the active row have distinct
    silhouettes, so colour is never the only indication of position. */
 .diary[data-view=index] .di-book{--di-spine:max(326px,37%)}
@@ -216,7 +216,8 @@
    illustration, field notes, anatomy and cross-references scroll as one. */
 .di-reader{container:di-reader / inline-size}
 .di-pane{height:100%;position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto}
-.di-rollers{height:100%;isolation:isolate;overscroll-behavior:contain}
+.di-rollers{position:relative;height:100%;isolation:isolate;overscroll-behavior:contain}
+.di-rollers.di-scrolled{mask-image:linear-gradient(transparent 8px,black 32px)}
 .di-entry{
  display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;
  padding:clamp(28px,4.7cqw,46px) clamp(28px,6.7cqw,64px) 25px;gap:clamp(15px,3cqw,28px);
@@ -284,8 +285,12 @@
 .di-ribbon .di-glyph{position:relative;width:24px;height:24px}
 .diary .di-paper .di-ribbon:focus-visible:before{inset:0 5px 8px}
 .di-pager{display:flex;justify-content:space-between;align-items:center;margin:0 clamp(20px,5.5cqw,57px);padding:3px 4px 10px;border-top:1px solid var(--di-rule)}
+.di-pager>div{display:flex;align-items:center;gap:clamp(4px,1.3cqw,16px)}
 .diary .di-pager button{min-height:44px;min-width:44px;gap:.36em;font-weight:650;color:#60291e;font-size:clamp(15px,2.4cqw,19px);padding:0 4px}
 .diary .di-pager .di-list-tab{font:650 clamp(14px,2.3cqw,20px)/1 var(--body);color:#1d3d3a;gap:.54em;letter-spacing:.06em}
+.diary .di-pager .di-more{color:#1d3d3a;font-size:clamp(15px,2.3cqw,19px);gap:.08em}
+.di-more:before{content:'';height:1.04em;width:1px;background:var(--di-rule);margin-right:clamp(3px,1.35cqw,14px)}
+.di-more.di-to-top .di-glyph{transform:rotate(180deg)}
 .di-sealed{display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;gap:clamp(14px,4.1cqw,39px);padding:40px 10% 26px;min-height:100%}
 .di-sealed .di-coin{margin-block:14px}
 .di-sealed p{font:italic 400 clamp(18px,3.2cqw,26px)/1.3 var(--di-copy);color:#493520;text-wrap:balance}
@@ -322,7 +327,7 @@
  .di-links>div:last-child{grid-template-columns:1fr}
  .di-entry header{padding:0 12%}
 }
-@container di-reader (max-width:375px){
+@container di-reader (max-width:515px){
  .diary .di-pager :is(.di-prev,.di-next) span{display:none}
 }
 @media (prefers-reduced-motion:reduce){
@@ -403,7 +408,7 @@ body.still .diary .di-picture:hover img{transform:none}
  .di-row-name strong{font-size:clamp(17px,4.6cqw,22px)}
  .di-row-name small{font-size:15px}
  .di-entry{padding:25px max(21px,5.5cqw) 14px;gap:17px}
- .di-entry header{padding:0 11%}
+ .di-entry header{padding:0 13%}
  .diary .di-ribbon{right:5.5%;width:44px;height:53px}
  .di-ribbon .di-glyph{width:21px;height:21px}
  .di-pager{padding-block:3px 6px}
@@ -559,4 +564,10 @@ body.still .diary .di-picture:hover img{transform:none}
  .di-pocket article h3{font-size:18px}
  .di-pocket article p{font-size:16px;line-height:1.18}
  .di-pocket>.di-label{font-size:11px}
+}
+@media (max-height:345px) and (orientation:landscape){
+ .di-hint{display:none}
+ .di-contents{padding-block:10px}
+ .di-progress{text-align:right}
+ .di-progress small.di-edition{display:block;font-size:12px;margin-top:3px}
 }

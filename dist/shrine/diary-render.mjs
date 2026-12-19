@@ -28,19 +28,20 @@ export function shell(){
  </section>`;
 }
 
-export function progress(pages){
+export function progress(pages,edition=false){
  const {found,total}=tally(pages);
  return `<span class="di-wheel" style="--pct:${100*found/total}%">${glyph('skill')}</span>
-  <span><strong>${found}</strong> / ${total}<small> Pages</small></span>`;
+  <span><strong>${found}</strong> / ${total}<small> Pages</small>${edition?'<small class="di-edition">Complete edition</small>':''}</span>`;
 }
 
-function cover(){
+function cover(enlarge=false){
  return `<div class="di-cover">
   <div class="di-plate">
    <img alt="A kingfisher on a brass key, framed in gold, wheat and reeds" src="./shrine/art/diary.webp" draggable="false" fetchpriority="high">
    <i class="di-glint"></i><i class="di-glint"></i><i class="di-glint"></i>
   </div>
-  ${button('pocket',glyph('reliquary')+'<span>Keepsakes</span>'+glyph('next'),'pocket-tab')}
+  ${button(enlarge?'enlarge-cover':'pocket',glyph(enlarge?'expand':'reliquary')+
+    '<span>'+(enlarge?'View painting':'Keepsakes')+'</span>'+glyph('next'),'pocket-tab')}
  </div>`;
 }
 
@@ -87,7 +88,7 @@ export function keepsakes(items,index){
  const item=items[index];
  const list=items.map((m,i)=>button('token',medallion(m.earned?m.sign:'seal',m.earned),
   'token',id(i)+' '+name(m.earned?m.title:'Sealed keepsake '+(i+1))+' aria-pressed="'+(i===index)+'"')).join('');
- return cover().replace('data-d="pocket"','data-d="enlarge-cover"').replace('<span>Keepsakes</span>','<span>View painting</span>')+
+ return cover(true)+
   frame(`<div class="di-pocket">
    <div class="di-label">Inside the cover</div>
    <h2 tabindex="-1">Keepsakes</h2>
@@ -99,7 +100,6 @@ export function keepsakes(items,index){
    </article>
    ${flourish}
    <div class="di-label">${items.filter(m=>m.earned).length} of ${items.length} collected</div>
-   ${button('enlarge-cover',glyph('expand')+'<span>View painting</span>','small-cover')}
   </div>`,'di-relics');
 }
 
@@ -126,30 +126,32 @@ export function indexPanel(state){
   <div class="di-list" aria-label="${title(section)}"></div>
  </aside>`;
 }
-const img=(p,lazy=false)=>`<img draggable="false" alt="" src="${esc(p.src)}" style="object-position:${esc(p.position||'50% 50%')}" ${lazy?'loading="lazy" decoding="async"':'fetchpriority="high"'}>`;
+const img=(p,priority='high')=>`<img draggable="false" alt="" src="${esc(p.src)}" style="object-position:${esc(p.position||'50% 50%')}" ${priority==='lazy'?'loading="lazy" decoding="async"':'fetchpriority="'+priority+'"'}>`;
 const tag=p=>p.section==='cutscenes'?p.duration:p.section==='enemies'?p.hp+' HP':p.biome||p.kind;
-function thumbnail(p){
- return `<span class="di-thumb di-${p.section}">${p.found?img(p,true):glyph('lock')}</span>`;
+function thumbnail(p,priority='lazy'){
+ return `<span class="di-thumb di-${p.section}">${p.found?glyph(p.sign)+img(p,priority):glyph('lock')}</span>`;
 }
+export const rowLabel=p=>(p.found?'':'Locked · ')+p.title+', '+p.route+(p.unread?', new':'')+(p.pinned?', bookmarked':'');
+export const rowMarks=p=>(p.unread?newGem:'')+(p.pinned?glyph('marked'):'');
 export function rows(list,selected){
  if(!list.length)return '';
  let last='';
- return list.map(p=>{
-  const group=p.found?p.route+' · '+p.site:p.route;
+ return list.map((p,i)=>{
+  const group=p.found&&p.title!==p.site?p.route+' · '+p.site:p.route;
   const heading=last===group?'':`<div class="di-route">${esc(group)}</div>`;
   last=group;
-  return heading+button('open',`${thumbnail(p)}<span class="di-row-name">
+  return heading+button('open',`${thumbnail(p,i<6||p.id===selected?'auto':'lazy')}<span class="di-row-name">
    <strong>${esc(p.title)}</strong><small>${p.found?esc(tag(p)):'Locked · '+title(p.section)}</small>
    <small class="di-mini-route">${esc(p.found?p.site:p.route)}</small></span>
-   <span class="di-bits">${p.unread?newGem:''}${p.pinned?glyph('marked'):''}</span>`,
+   <span class="di-bits">${rowMarks(p)}</span>`,
    'row'+(p.found?'':' di-unknown'),id(p.id)+' aria-current="'+(p.id===selected)+'" '+
-    name((p.found?'':'Locked · ')+p.title+', '+p.route+(p.unread?', new':'')+(p.pinned?', bookmarked':'')));
+    name(rowLabel(p)));
  }).join('');
 }
 export function empty(state){
  const [head,text]=state.query?['No matching pages','Try a shorter word or clear your filters.']:
   state.filter==='pinned'?['No bookmarks here','Open a discovery and tap its ribbon to keep it here.']:
-  state.filter==='new'?['No new pages here','A gold star marks each new entry in the index.']:
+  state.filter==='new'?['No new pages here','A gold diamond marks each new entry in the index.']:
   ['No pages here','Clear the filters to see the rest of your diary.'];
  return `<div class="di-empty">${glyph('skill')}<strong>${head}</strong><p>${text}</p>${button('reset','Show all pages','reset')}</div>`;
 }
@@ -188,7 +190,7 @@ function sealed(p){
 function pageBody(p,pages,active){
  if(!p.found)return sealed(p);
  const movie=p.section==='cutscenes',foe=p.section==='enemies';
- const heading=p.section==='biomes'?p.route:actName(p.act)+' · '+p.site;
+ const heading=p.section==='biomes'?p.route:actName(p.act)+' · '+(p.section==='bosses'?p.location:p.site);
  const label=movie?p.kind+' · '+p.duration:foe?p.kind+' · '+p.hp+' HP':
   p.section==='bosses'?p.won?'Boss defeated':'Boss encounter':p.biome;
  const action=movie?button('replay',img(p)+'<span class="di-play">'+glyph('play')+'Replay cutscene</span>',
@@ -219,7 +221,7 @@ export function ribbon(p){
 export function reader(p,pages,active=0){
  if(!p)return `<div class="di-idle">${medallion('key')}${flourish}</div>`;
  return `<div class="di-rollers" tabindex="0" role="region" aria-label="${esc(p.title)}">
-  ${pageBody(p,pages,active)}</div>${ribbon(p)}<footer class="di-pager"></footer>`;
+  ${ribbon(p)}${pageBody(p,pages,active)}</div><footer class="di-pager"></footer>`;
 }
 export function paper(){
  return frame('<div class="di-pane"></div>','di-reader');
@@ -227,6 +229,7 @@ export function paper(){
 export function pager(index,total){
  const disabled=total<2?' disabled':'';
  return button('prev',glyph('prev')+'<span>Previous</span>','prev',name('Previous page')+disabled)+
-  button('list',glyph('index')+'<span>'+count(index+1)+' / '+count(total)+'</span>','list-tab',name('Back to index'))+
+  '<div>'+button('list',glyph('index')+'<span>'+count(index+1)+' / '+count(total)+'</span>','list-tab',name('Back to index'))+
+  button('more',glyph('arc')+'<span>More</span>','more','hidden '+name('Read further down this page'))+'</div>'+
   button('next','<span>Next</span>'+glyph('next'),'next',name('Next page')+disabled);
 }
