@@ -47,23 +47,28 @@ function bone(m,shaft,arm){
  }
 }
 
+// A hooked leading edge rises out of the wrist. Tiered quills turn back
+// from the second finger and spiral down into the inner flight feathers.
 const pennons=[
- [2.569,.19,.331,.117],[2.631,.159,.027,.139],[2.583,.125,-.344,.163],[2.467,.103,-.717,.177],
- [2.304,.066,-1.072,.189],[2.088,.014,-1.429,.211],[1.864,-.014,-1.725,.218],
- [1.614,-.053,-1.944,.223],[1.319,-.098,-2.065,.23],[1.026,-.128,-2.14,.231],
- [.722,-.144,-2.142,.222],[.429,-.148,-2.09,.215]
+ [2.671,.594,.312,.113],[2.913,.51,-.109,.145],[2.854,.414,-.577,.177],[2.807,.309,-1.017,.194],
+ [2.588,.177,-1.413,.206],[2.391,.072,-1.764,.214],[2.053,-.034,-2.071,.227],
+ [1.762,-.091,-2.286,.224],[1.433,-.129,-2.369,.222],[1.091,-.165,-2.367,.221],
+ [.748,-.172,-2.234,.223],[.438,-.158,-2.121,.202]
 ];
+const lengths=[.667,.789,.697,.866,.783,.977,.91,.961,.808,.883,.951,.726];
+export function primaryTip(i,broken=false){
+ const [x,y,z]=pennons[i],k=broken?lengths[i]:1;
+ return [x*k,y-.47*(1-k),z*k];
+}
 function flights(m,broken=false){
- const lengths=[.667,.789,.697,.866,.783,.977,.91,.961,.808,.883,.951,.726];
  for(let i=pennons.length-1;i>=0;i--){
-  const [x,y,z,w]=pennons[i],k=i/(pennons.length-1);
+  const w=pennons[i][3],k=i/(pennons.length-1);
   const p=[.505*(1-k),.057-.103*k,.029-.204*k];
   const eye=i>1&&i<10&&(!broken||lengths[i]>.843);
   const burn=i<2||i>9;
   const color=broken?{base:'6d1927',mid:'512039',tip:i%3?'191329':'d12d14'}:burn?{base:'691538',mid:'af1b21',tip:'ff6819'}:night;
-  const f=broken?lengths[i]:1;
-  plume(m,p,[x*f,y-.47*(1-f),z*f],w,dorsal,{...color,
-   detail:2,eye,shaft:broken?'a33e20':true,twist:.182-.239*k,bend:[-.132*k,.122-.064*k,-.129*(1-k)],seed:i});
+  plume(m,p,primaryTip(i,broken),w,dorsal,{...color,
+   detail:2,eye,shaft:broken?'a33e20':true,twist:.244-.262*k,bend:[-.118*k,-.077+.126*k,.099-.138*k],seed:i});
  }
 }
 function hand(m){
@@ -82,8 +87,8 @@ function hand(m){
   const n=[0,s,0];
   for(let i=0;i<11;i++){
    const [x,y,z,w]=pennons[i];
-   plume(m,[.086+.22*(1-i/10),.052+.086*s,-.042],[x*.595,(y+.131)*.75+s*.189,z*.626],w*.966+.034,n,
-    {...(i%3?mantle:fire),shaft:true,detail:1,bend:[-.086,s*.089,.035],seed:i});
+   plume(m,[.086+.22*(1-i/10),.052+.086*s,-.042],[x*.575,(y+.053)*.394+.074+s*.189,z*.579],w*.966+.034,n,
+    {...(i%3?mantle:fire),shaft:true,detail:1,bend:[-.086,s*.086,.071],seed:i});
   }
   for(let i=0;i<8;i++){
    const u=i/7,ang=PI*(.032+.551*u);
@@ -141,23 +146,23 @@ export function wings(root,paint){
    const swing=sin(cycle+s*.042),drag=sin(cycle-.72+s*.05);
    const damage=broken?.25+.047*sin(t*4.9):0;
    const pitch=mix(.358,.133,flight)-.119*dive+.029*phase;
-   const roll=.312-.187*flight+.721*swing*flap+pulse+hit*.318;
-   const bank=roll-.132-.113*swing*flap+.335*drag*flap+hit*.104;
-   arm.rotation.set(mix(-.89,pitch,open),mix(.78,.248,open),mix(1.19,roll,open)-damage*.475,'XZY');
+   const roll=.555-.27*flight+.654*swing*flap+pulse+hit*.318;
+   const bank=roll-.612+.223*flight-.092*swing*flap+.323*drag*flap+hit*.104;
+   arm.rotation.set(mix(-.89,pitch,open),mix(.677,.323,open),mix(1.19,roll,open)-damage*.475,'XZY');
    arm.scale.z=.603+.397*open;
    tip.set(upper,0,0).applyQuaternion(arm.quaternion);
    fore.position.copy(tip);
-   fore.rotation.set(mix(-.89,pitch,open),mix(-.87,-.296,open),mix(-1.18,bank,open)-damage*.72,'XZY');
+   fore.rotation.set(mix(-.89,pitch,open),mix(-.706,-.381,open),mix(-1.18,bank,open)-damage*.72,'XZY');
    fore.scale.z=.567+.433*open;
    tip.set(lower,0,0).applyQuaternion(fore.quaternion).add(fore.position);
    hand.position.copy(tip);fan.position.copy(tip);
-   const yaw=mix(1.427,.045,open)+.182*flap*drag+.067*dive;
-   const twist=mix(-.742,pitch+.064,open);
-   const sweep=mix(1.318,bank+.047+.208*flap*sin(cycle-1.18),open)-damage;
+   const yaw=mix(1.427,.118,open)+.182*flap*drag+.067*dive;
+   const twist=mix(-.742+.144*fall,pitch+.064,open);
+   const sweep=mix(1.318,bank+.321-.16*flight+.241*flap*sin(cycle-1.18),open)-damage;
    hand.rotation.set(twist,yaw,sweep,'XZY');
    fan.rotation.set(twist+.052*flap*drag,yaw+.059*flap*sin(cycle-.95),sweep+.054*flap*sin(cycle-1.32)+pulse*.71,'XZY');
    hand.scale.z=.442+.558*open;fan.scale.z=.436+.564*open;
-   fan.geometry=broken?torn:intact;
+   fan.geometry=broken?torn:intact;fan.userData.broken=broken;
   }
  };
 }

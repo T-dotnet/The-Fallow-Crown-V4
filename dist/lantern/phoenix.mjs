@@ -21,7 +21,7 @@ export function makePhoenix(art){
   const pitch=.731*flight+.101*dive-.074*cry-.119*hit+.509*fall-.037*pulse*cos(cycle);
   chest.position.set(0,1.878+breath+.067*pulse*sin(cycle-.96)-.08*hit-.594*fall,-.04-.103*hit+.209*fall);
   chest.rotation.x=pitch;
-  shoulder.set(.648,.467,.036).applyQuaternion(chest.quaternion).add(chest.position);
+  shoulder.set(.571,.467,.036).applyQuaternion(chest.quaternion).add(chest.position);
   mask.move(time,state,pitch);
   train(time,state,pitch);
   span(shoulder,time,state);

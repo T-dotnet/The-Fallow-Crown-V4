@@ -1,3 +1,4 @@
+@import url('./phone-command.css');
 /* The command rail. Enamel on the selected seal, pale metal on a spent
    one. The entire column, including its cost, responds to touch. */
 #dock .stack.gilded{--edge:6px;--coin:38px;--enamel:#24455e;--leaf-light:#ffe19a;

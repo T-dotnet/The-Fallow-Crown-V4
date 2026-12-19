@@ -1,6 +1,7 @@
 import {dossier} from './dossier.mjs';
 import {metal,pennant,arch,brocade,divider} from '../shrine/battle-ornaments.mjs';
 import {commandButton,commandMetal,endButton,invokeCommand,locket} from './command-art.mjs';
+import {phoneCommands} from './phone-command.mjs';
 import {campaign,journey,board,chapter,mapId,rules,cell,bells,options,danger,hint,objective,targets,glassfen,focusHeight,titleOfBattle} from './edition.mjs';
 import {icon} from '../shrine/icons.mjs';
 import {afterOrder,describe,forecast,terrain,orderState,waterLevel} from './tactics.mjs';
@@ -172,6 +173,7 @@ function folio(s,u){
 
 export function createHud(send){
  const top=$('#top'),tools=$('#tools'),dock=$('#dock'),paper=$('#paper'),markers=$('#marks'),beats=$('#beats'),notice=$('#voice');
+ const phone=phoneCommands(tools);
  top.insertAdjacentHTML('beforebegin',metal+commandMetal);
  $('#play').classList.toggle('journey',journey);
  paper.classList.toggle('journey',journey);
@@ -312,9 +314,9 @@ export function createHud(send){
   top.innerHTML='<div class="heading">'+standard+'<div class="oath">'+
    heading(vm)+'</div></div>'+(turns?field.timeline(s,picture):'')+
    '<div class="order">'+party+rail+'<button class="round" data-do="forecast" title="Enemy plans and tide forecast (T)"><strong>Round '+s.round+'</strong><span>'+tide[s.tide]+'</span><i class="wave-meter" aria-hidden="true">'+[0,1,2].map(n=>'<i class="'+(n<=s.tide?'full':'')+'"></i>').join('')+'</i></button>'+btn('menu','Options')+'</div>';
-  tools.innerHTML=btn('in','Zoom in (+)')+btn('out','Zoom out (−)')+btn('rotate-left','Rotate left (Q)')+btn('rotate-right','Rotate right (E)')+
+  phone.render(btn('in','Zoom in (+)')+btn('out','Zoom out (−)')+btn('rotate-left','Rotate left (Q)')+btn('rotate-right','Rotate right (E)')+
     btn('reset','Full battlefield (Home)')+btn('focus','Focus on a hero or target (F)')+btn('forecast','Enemy plans (T)','enemy')+btn('list','Choose by square (L)')+
-    (s.result?'':'<button class="mini" data-do="auto" aria-label="Auto battle" aria-keyshortcuts="Shift+A" title="Auto battle (Shift + A) · Never uses supplies">'+icon('play')+'Auto</button>');
+    (s.result?'':'<button class="mini" data-do="auto" aria-label="Auto battle" aria-keyshortcuts="Shift+A" title="Auto battle (Shift + A) · Never uses supplies">'+icon('play')+'Auto</button>'),s.result);
   const choice=items.find(o=>o.id===mode);
   const slots=s.bag?['move','strike','arts','bag','guard']:['move','strike','arts','guard'];
   const actions=s.result?'':slots.map(id=>{
@@ -427,6 +429,7 @@ export function createHud(send){
   const stack=dock.querySelector('.stack').getBoundingClientRect();
   const short=h<=510;
   const header=top.getBoundingClientRect();
+  phone.layout(w,h,header,stack);
   if(journey)$('#play').style.setProperty('--header-end',Math.ceil(header.bottom+4)+'px');
   const bar=tools.getBoundingClientRect();
   const horizontal=bar.width>bar.height;
@@ -450,5 +453,5 @@ export function createHud(send){
   if(e&&readout)readout.hidden=true;
   beats.innerHTML=e?'<span class="banner">'+e.text+'</span><button data-do="skip">Skip</button>':'';
  }
- return {render,overlay,busy,place,paper,bounds,auto};
+ return {render,overlay,busy,place,paper,bounds,auto,phoneCommand:phone.command};
 }

@@ -359,6 +359,7 @@ function automate(now){
 }
 function send(id,key){
  if(!world)return;
+ if(hud.phoneCommand(id))return;
  if(id==='stop-auto'||id==='auto'&&vm.auto)return stopAuto('Manual control');
  if(id==='auto')return enableAuto();
  if(vm.auto&&!['skip','pan','focus','reset','in','out','rotate-left','rotate-right'].includes(id))stopAuto();

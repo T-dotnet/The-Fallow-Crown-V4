@@ -75,7 +75,8 @@ export function feet(root,paint){
    const swing=.241+.627*tucked-1.129*rake+step;
    const bend=-.448+2.523*tucked-.439*rake+step;
    const lift=.278*sin(PI*flight);
-   upper.position.set(.486+.096*rake,1.309+.156*flight+lift-.232*fall,-.04-.264*tucked+.339*rake);
+   upper.scale.set(.847,1,.911);
+   upper.position.set(.414+.143*rake,1.309+.156*flight+lift-.232*fall,-.04-.264*tucked+.339*rake);
    upper.rotation.x=swing;
    lower.position.copy(upper.position);
    lower.position.y-=.713*cos(swing)-.072*fall;

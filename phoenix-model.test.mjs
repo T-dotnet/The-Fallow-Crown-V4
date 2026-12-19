@@ -13,6 +13,12 @@ function sample(t,state){
 }
 const box=node=>new Box3().setFromObject(node,true);
 const width=node=>box(node).getSize(new Vector3()).x;
+function wingWidth(){
+ const span=new Box3();
+ for(const side of ['Left','Right'])for(const bone of ['Humerus','Ulna','Wrist','Primaries'])
+  span.union(box(part(side+' '+bone)));
+ return span.getSize(new Vector3()).x;
+}
 const vertex=(node,x=0,y=0,z=0)=>new Vector3(x,y,z).applyMatrix4(node.matrixWorld);
 const close=(a,b,e=1e-5)=>assert.ok(Math.abs(a-b)<e,a+' ≠ '+b);
 
@@ -56,15 +62,29 @@ test('The perched firebird balances on its talons, faces +Z and fans both wings 
  sample(0);
  assert.equal(root.parent,art.solids);
  const rest=box(root);
- assert.ok(width(root)>3&&width(root)<4);
- assert.ok(rest.max.y>4.2&&rest.max.y<4.55);
+ assert.ok(wingWidth()>3&&wingWidth()<4);
+ assert.ok(rest.max.y>4.91&&rest.max.y<5.19);
  assert.ok(vertex(part('Lower beak')).z>0);
  assert.ok(vertex(part('Tail')).z<0);
  for(const s of ['Left','Right'])close(box(part(s+' talons')).min.y,0,.001);
  sample(.2,{spread:1});
- assert.ok(width(root)>9.8&&width(root)<10.6);
+ assert.ok(wingWidth()>9.8&&wingWidth()<10.6);
  const [left,core,right]=silhouette(-.367,.69);
  assert.ok(left>1020&&right>1020&&core>2000,JSON.stringify({left,core,right}));
+});
+
+test('The extended crest, almond eyes and split train remain readable above the armour',()=>{
+ sample(.2,{spread:1});
+ const skull=part('Head'),train=part('Silken streamers');
+ assert.ok(vertex(skull).y-vertex(part('Neck')).y>1.2);
+ assert.ok(width(part('Heart of the gate'))<1.86);
+ assert.ok(box(part('Flame diadem')).min.z<vertex(skull).z-1.25);
+ assert.ok(box(part('Lower beak')).max.z<vertex(skull).z+.72);
+ assert.ok(width(part('Sun eyes'))>4*box(part('Sun eyes')).getSize(new Vector3()).y);
+ assert.ok(width(train)>5.2&&box(train).min.y>0);
+ const back=box(train).min.z;
+ sample(.9,{flight:1});
+ assert.ok(width(train)>7&&box(train).min.z<back-1.9);
 });
 
 test('Joint attachments stay seated through liftoff, wrist flexion, diving and impact',()=>{
@@ -85,9 +105,9 @@ test('Joint attachments stay seated through liftoff, wrist flexion, diving and i
  sample(.984,{flight:1});
  assert.ok(high-box(part('Right Primaries')).min.y>6);
  sample(.3,{flight:1,beat:0});
- assert.ok(width(root)>10&&box(part('Golden streamer')).min.z<-4.7);
+ assert.ok(wingWidth()>10&&box(part('Golden streamer')).min.z<-4.7);
  sample(.3,{flight:1,dive:.5});
- assert.ok(width(root)<8);
+ assert.ok(wingWidth()<8);
  assert.ok(box(part('Right talons')).max.z<-.8);
  sample(.3,{flight:1,dive:1});
  assert.ok(box(part('Right talons')).min.z>1);
@@ -138,7 +158,7 @@ test('Shared painted geometry remains finite and within the mobile boss budget',
    if(!brokenLeft){batches++;faces+=n.geometry.attributes.position.count/3}
   });
  }
- assert.ok(batches<=28&&faces<=56000,{batches,faces});
+ assert.ok(batches<=29&&faces<=60000,{batches,faces});
  const a=new Vector3(),b=new Vector3(),c=new Vector3();
  for(const geometry of meshes){
   const {position,normal,surface}=geometry.attributes;

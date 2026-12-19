@@ -1,6 +1,7 @@
 import {group,TAU,sin,cos,clamp,mix,unit,shift,lerp,tint,FUR,GLOW,METAL} from '../shrine/forge.mjs';
 import {piece,cabochon,foil,sides,mantle,fire,sun,night,sea,light,gold,brass,lapis} from './phoenix-gold.mjs';
 import {plume} from './phoenix-plume.mjs';
+import {streamerTrain} from './phoenix-train.mjs';
 
 const breast=[
  [-.99,.209,.319,0,-.21],[-.802,.508,.56,0,-.185],[-.54,.714,.807,0,-.108],
@@ -8,8 +9,9 @@ const breast=[
  [.656,.653,.715,0,.176],[.841,.466,.533,0,.268],[.947,.325,.354,0,.366]
 ];
 const cape=[
- [-.318,.576,.486,0,-.082],[-.087,.557,.539],[.166,.523,.526,0,.096],
- [.42,.446,.458,0,.209],[.621,.421,.401,0,.336],[.791,.281,.288,0,.433]
+ [-.318,.481,.454,0,-.061],[-.087,.457,.464,0,.078],[.136,.406,.451,0,.109],
+ [.364,.322,.369,0,.043],[.614,.272,.293,0,-.019],[.831,.247,.273,0,-.027],
+ [1.049,.254,.281,0,.072],[1.218,.283,.267,0,.239],[1.369,.229,.219,0,.374]
 ];
 // Shingled contour feathers follow the varying cross sections of the
 // keel and neck. Their tips stand clear of the tier immediately below.
@@ -23,11 +25,11 @@ function pelt(m,profile,rows,neck){
   for(let i=0;i<count;i++){
    const a=(i+(row%2)*.5)*TAU/count;
    const v=cos(a),s=sin(a),n=unit([s,.063,v]);
-   const from=loc(row,a,.038),to=loc(row-2,a+.081*s,neck?.157:.144);
+   const from=loc(row,a,.038),to=loc(row-2,a+.081*s,neck?.101:.144);
    to[1]-=.073+.049*sin(31*i+row)+.063*v;
    const wing=neck?v>-.35?(v>.67?sun:fire):mantle:v>.28?(v>.69&&row>3?sun:fire):row<5?night:mantle;
    plume(m,from,to,width,n,{...wing,detail:v>.32&&row%2===0?1:0,shaft:i%3!==1||v>.351,seed:i+row,
-    bend:[.104*s,-.017,.102*v],twist:.131*s});
+    bend:[(neck?.061:.104)*s,-.017,(neck?.063:.102)*v],twist:.131*s});
   }
  }
 }
@@ -61,12 +63,12 @@ function breastplate(m){
 }
 
 function ruff(m){
- pelt(m,cape,[[2,13,.167],[3,15,.164],[4,14,.146],[5,13,.144]],true);
+ pelt(m,cape,[[2,13,.162],[3,13,.145],[4,12,.132],[5,11,.109],[6,11,.098],[7,12,.106],[8,12,.106]],true);
  for(const s of sides)for(let i=0;i<6;i++){
   const k=i/5;
-  const p=[s*(.358+.057*k),.582-.33*k,.377-.182*k];
-  const b=[s*(.626+.178*k),.114-.217*k,-.253-.285*k];
-  plume(m,p,b,.115,[.832*s,.088,.549],{...(i%2?fire:sun),detail:1,shaft:true,seed:i,bend:[.07*s,-.04,.033]});
+  const p=[s*(.193+.142*k),1.162-.947*k,.296-.225*k];
+  const b=[s*(.365+.181*k),.602-.792*k,-.401-.175*k];
+  plume(m,p,b,.092,[.832*s,.088,.549],{...(i%2?fire:sun),detail:1,shaft:true,seed:i,bend:[.07*s,-.04,.033]});
  }
 }
 
@@ -84,17 +86,19 @@ function train(m){
   {...(i%2?fire:sun),shaft:true,bend:[.061,.165,.02],seed:i});
 }
 export function body(parent,neck,paint){
- piece(parent,paint,'Heart of the gate',breastplate);
+ piece(parent,paint,'Heart of the gate',breastplate).scale.set(.82,1,.907);
  piece(neck,paint,'Fire ruff',ruff);
  const tail=group(parent,[0,-.386,-.767]);
  tail.name='Tail';
+ const streamers=streamerTrain(tail,paint);
  const west=piece(tail,paint,'Left train',train),east=west.clone();tail.add(east);
- east.name='Right train';west.scale.x=-1;
+ east.name='Right train';west.scale.x=-.856;east.scale.x=.856;
  const axis=piece(tail,paint,'Golden streamer',m=>{
   for(let i=0;i<3;i++)plume(m,[0,.368-.161*i,-.144],[0,.21-.123*i,-1.309-i*1.185],.196,[0,1,0],{
    ...(i===2?sea:i?fire:sun),detail:2,eye:i===2,shaft:true,bend:[0,.383-.087*i,0],seed:i});
  });
- return (t,{flight,dive,spread,fall,cry,cycle,beat},pitch)=>{
+ return (t,state,pitch)=>{
+  const {flight,dive,spread,fall,cry,cycle,beat}=state;
   const splay=clamp(spread*.55+flight*.45-.642*dive+.2*cry);
   const sway=sin(1.31*t)*.056+flight*beat*.139*sin(cycle-1.1);
   tail.rotation.set(-pitch+mix(-.418,-.109,flight)+.215*fall+.061*cry+sway*.641,sway*.627,.14*sway,'YXZ');
@@ -102,5 +106,6 @@ export function body(parent,neck,paint){
   west.rotation.y=splay*.203;east.rotation.y=-splay*.203;
   axis.scale.z=1+.157*flight+.015*sin(t*1.274);
   axis.rotation.x=.031*sin(t*1.174)-.056*flight*beat*cos(cycle);
+  streamers(t,state);
  };
 }

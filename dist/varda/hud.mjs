@@ -1,5 +1,6 @@
 import {divider,gildedSun,metal,pennant} from '../shrine/battle-ornaments.mjs';
 import {commandMetal,invokeCommand} from '../v2/command-art.mjs';
+import {phoneCommands} from '../v2/phone-command.mjs';
 import {esc,glyph,life,portrait} from './hud-art.mjs';
 import {find,hasHide,initiative,clock,orders,parts,present,surface} from './hud-orders.mjs';
 import {fieldArt} from './plunder.mjs';
@@ -214,7 +215,8 @@ export function createHud(send,ctx,board,rules){
  play.insertAdjacentHTML('beforebegin',metal+commandMetal);
  play.insertAdjacentHTML('beforeend','<button hidden class="stop" data-do="stop-auto" aria-keyshortcuts="Escape Shift+A" title="Stop auto battle (Esc)">'+glyph('pause')+'Stop auto</button>');
  const stop=play.querySelector('.stop');
- tools.innerHTML=camera;
+ const phone=phoneCommands(tools,ctx.edition);
+ phone.render(camera);
  let box=null;
  const actions=e=>invokeCommand(e.target.closest('button[data-do]'),paper,send);
  play.addEventListener('click',actions);
@@ -256,7 +258,9 @@ export function createHud(send,ctx,board,rules){
   if(!stack||play.classList.contains('performing'))return null;
   const header=top.getBoundingClientRect();
   play.style.setProperty('--head',Math.ceil(header.bottom)+'px');
-  const nav=tools.getBoundingClientRect(),bar=stack.getBoundingClientRect();
+  const bar=stack.getBoundingClientRect();
+  phone.layout(w,h,header,bar);
+  const nav=tools.getBoundingClientRect();
   const short=h<=510,small=w<680||short;
   const inset={top:Math.ceil(header.bottom+5),left:Math.ceil(header.left),
    right:Math.ceil(w-header.right),bottom:Math.ceil(h-bar.top+(short?39:small?55:65))};
@@ -279,5 +283,5 @@ export function createHud(send,ctx,board,rules){
   }
   tile.textContent=parts([at,u&&u.name,u&&u.hp+' HP',vm.mode==='hour'&&u?.echo&&'Return to '+u.echo,surface(s,at,board,rules),...risks]);
  }
- return {render,busy,bounds,paper,overlay,auto,place};
+ return {render,busy,bounds,paper,overlay,auto,place,phoneCommand:phone.command};
 }

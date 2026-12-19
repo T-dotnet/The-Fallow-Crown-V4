@@ -13,7 +13,7 @@ function bill(m){
   [.602,-.153,.182,.267],[.706,-.161,.151,.217],[.797,-.192,.104,.167],
   [.855,-.244,.067,.125],[.868,-.293,.043,.068],[.853,-.347,.021,.043],[.813,-.392,.006,.012]];
  const rows=profile.map(([z,y,w,h])=>{
-  const pt=(k,v)=>[k*w,y+v*h,z];
+  const pt=(k,v)=>[k*w*.818,-.019+.82*(y+v*h),.267+(z-.267)*.802];
   return [pt(-1,.072),pt(-.949,.386),pt(-.714,.712),pt(-.348,.921),pt(0,1),pt(.348,.921),pt(.714,.712),
    pt(.949,.386),pt(1,.072),pt(.958,0),pt(.28,.036),pt(-.28,.036),pt(-.958,0)];
  });
@@ -24,10 +24,10 @@ function bill(m){
  m.fan(rows.at(-1),ink,HORN);
  m.tube(rows.slice(1,-2).map(row=>row[4]),[.018,.02,.018,.015,.012,.008,.005],light,METAL,5);
  for(const s of sides){
-  const n=unit([s,.31,.268]),offset=basis(n),p=[s*.217,-.007,.499];
+  const n=unit([s,.31,.268]),offset=basis(n),p=[s*.163,-.036,.486];
   const ring=(r,h)=>Array.from({length:10},(_,i)=>{
    const t=TAU*i/10;
-   return offset(p,s*.064*r*cos(t),r*(.028*sin(t)+.013*cos(t)),h);
+   return offset(p,s*.049*r*cos(t),r*(.023*sin(t)+.011*cos(t)),h);
   });
   const outer=ring(1.28,-.019),lip=ring(1,.003),hole=ring(.743,.001);
   m.join(outer,lip,light,HORN);m.join(lip,hole,brass,HORN);
@@ -72,18 +72,18 @@ function face(m){
    plume(m,a,b,.097,[.72*s,.11,.683],{...(i<2?night:mantle),detail:1,shaft:i%2===0,bend:[s*.084,-.033,.041],seed:i});
   }
   const p=eyePoint(s),N=eyeNormal(s),pt=basis(N);
-  const eye=(x,y,h)=>pt(p,s*x,y+.241*x,h-.972*(x*x+y*y));
+  const eye=(x,y,h)=>pt(p,s*x,y+.207*x,h-.972*(x*x+y*y));
   const band=(w,h,d)=>Array.from({length:18},(_,i)=>{
    const t=TAU*i/18;
-   return eye(w*cos(t),h*sin(t)*(.821+.179*Math.abs(sin(t))),d);
+   return eye(w*cos(t),h*sin(t)*(.334+.666*Math.abs(sin(t))),d);
   });
-  const a=band(.224,.144,-.031),b=band(.2,.134,.019),c=band(.155,.096,.038);
+  const a=band(.251,.132,-.031),b=band(.217,.102,.019),c=band(.171,.077,.038);
   m.join(a,b,i=>i<9?'8d1d11':gold,HORN);m.join(b,c,mask,ENAMEL);m.fan(c,ink,ENAMEL,eye(0,0,.044));
-  const arch=[[-.193,.01,.023],[-.131,.063,.053],[-.036,.088,.06],[.086,.094,.054],[.184,.091,.037],[.26,.106,.012]];
+  const arch=[[-.186,-.008,.011],[-.131,.052,.027],[-.036,.087,.034],[.086,.078,.031],[.184,.039,.025],[.292,.095,.004]];
   const rim=arch.map(([x,y])=>eye(x,y,.057));
   m.tube(rim,arch.map(r=>r[2]),'b72b13',FUR,8,true);
-  m.tube(arch.map(([x,y])=>eye(x,y-.016,.095)),[.012,.024,.027,.024,.017,.003],light,METAL,6,true);
-  m.tube([eye(-.133,-.025,.042),eye(-.076,-.086,.047),eye(.023,-.099,.045),eye(.15,-.04,.032)],
+  m.tube(arch.map(([x,y])=>eye(x,y-.006,.082)),[.007,.015,.017,.017,.01,.002],light,METAL,6,true);
+  m.tube([eye(-.154,-.016,.042),eye(-.076,-.068,.047),eye(.023,-.081,.045),eye(.164,-.013,.032)],
    [.005,.014,.017,.005],'ff971d',METAL,5);
   plume(m,[s*.376,.218,.251],[s*.74,.439,-.371],.129,[s*.51,.5,.7],{...fire,detail:1,shaft:true,bend:[s*.077,.021,.109]});
   const brow=[.214*s,.206,.37];
@@ -110,14 +110,15 @@ function eyes(m){
  for(const s of sides){
   const p=eyePoint(s);p[1]=0;
   const pt=basis(eyeNormal(s));
-  const ring=(r,w,h)=>Array.from({length:16},(_,j)=>{
+  const ring=(r,w,h,fold)=>Array.from({length:16},(_,j)=>{
    const a=j*TAU/16;
-   return pt(p,r*w*cos(a)-s*.019,r*sin(a)-.012,h);
+   const x=r*w*cos(a),y=r*sin(a)*(1-fold+fold*Math.abs(sin(a)));
+   return pt(p,x-s*.012,y+.21*x*s-.009,h-x*x*.58);
   });
-  const rim=ring(.084,1.071,.042),iris=ring(.073,1.027,.064),pupil=ring(.041,.871,.078);
+  const rim=ring(.075,1.955,.042,.757),iris=ring(.063,1.627,.064,.44),pupil=ring(.046,.794,.078,.09);
   m.join(rim,iris,'df941f',METAL);
-  m.join(iris,pupil,i=>i%4===0?'e1ffff':i<8?'1aeaca':'5cbcea',GLOW);
-  m.fan(pupil,'0c0b1c',ENAMEL,pt(p,-s*.019,-.011,.084));
+  m.join(iris,pupil,i=>i%7===0?'c5ffff':i<8?'0accb0':'5ee5fc',GLOW);
+  m.fan(pupil,'0c0b1c',ENAMEL,pt(p,-s*.012,-.009,.084));
   m.oval(pt(p,-s*.019-.019,.014,.085),[.014,.016,.013],'fffee9',GLOW,6,3);
   m.oval(pt(p,-s*.019+.021,-.029,.083),[.006,.006,.006],'b9ffff',GLOW,5,3);
  }
@@ -126,11 +127,11 @@ function eyes(m){
 function diadem(m){
  for(let i=-3;i<=3;i++){
   const k=Math.abs(i),s=Math.sign(i);
-  const a=[i*.078,.022,.078-k*.03],b=[s*(.193*k+.031),.884-k*.129,-.542-.108*k];
+  const a=[i*.078,.022,.078-k*.03],b=[s*(.254*k+.031),.928-k*.238,-1.846+.166*k];
   plume(m,a,b,.135-k*.011,[s*.289,.568,.769],{...(k===2?mantle:fire),detail:2,shaft:true,seed:k,
-   bend:[s*.031,.112,.084],twist:i*.034});
-  const c=[s*(.178*k+.023),.799-k*.119,-.412-.108*k];
-  plume(m,shift(a,0,0,.062),c,.064,[0,.523,.846],{...sun,shaft:'fff3b5',detail:1,mat:GLOW,bend:[0,.117,.092]});
+   bend:[s*.085,.441-k*.048,.046],twist:i*.065});
+  const c=[s*(.206*k+.023),1.056-k*.199,-1.121+.146*k];
+  plume(m,shift(a,0,0,.062),c,.064,[0,.523,.846],{...sun,shaft:'fff3b5',detail:1,mat:GLOW,bend:[0,.313-k*.034,.092]});
  }
  for(const s of sides)for(let i=0;i<3;i++){
   const a=[s*(.069+.066*i),.056,.176-.082*i];
@@ -156,26 +157,28 @@ function nimbus(m){
 }
 
 export function head(parent,paint){
- const neck=group(parent,[0,.63,.311]),skull=group(neck,[0,.716,.417]);
+ const neck=group(parent,[0,.622,.257]),skull=group(neck,[0,1.316,.365]);
+ skull.scale.set(.84,.887,.87);
  neck.name='Neck';skull.name='Head';
  piece(skull,paint,'Falcon mask',face);
- const jaw=piece(skull,paint,'Lower beak',lowerBill,[0,-.148,.239]);
+ const jaw=piece(skull,paint,'Lower beak',lowerBill,[0,-.14,.245]);
+ jaw.scale.set(.818,.82,.802);
  const gaze=piece(skull,paint,'Sun eyes',eyes,[0,.083,0]);
  const crown=piece(skull,paint,'Flame diadem',diadem,[0,.278,-.061]);
  const halo=piece(skull,paint,'Sun wheel',nimbus,[0,.018,-.605]);
  return {neck,skull,move(t,{flight,dive,hit,fall,cry,phase,cycle,beat},pitch){
   const roar=clamp(cry+.25*hit),vigil=sin(t*.794)*.094;
   const track=flight*beat*sin(cycle-.42);
-  neck.rotation.set(.065*flight+.127*dive-.176*hit-.112*roar+.086*fall+.017*sin(t*1.61),vigil*.511,hit*.074);
-  skull.rotation.set(-pitch*.84-neck.rotation.x+.063+.122*dive-.288*roar+.469*fall-.027*track,vigil*(1-dive)+.034*sin(t*1.64),-.046*cos(.99*t)-.19*fall,'YXZ');
+  neck.rotation.set(.065*flight+.127*dive-.176*hit-.112*roar+.712*fall+.017*sin(t*1.61),vigil*.511,hit*.074);
+  skull.rotation.set(-pitch*.84-neck.rotation.x+.063+.122*dive-.288*roar+.469*fall-.027*track,vigil*(1-dive)+.034*sin(t*1.64),-.046*cos(.99*t)-.19*fall+.063*track,'YXZ');
   jaw.rotation.x=.019+.018*(.5+.5*sin(t*2.12))+.516*roar+.059*hit;
   const flash=t%4.39;
   const blink=smooth(3.719,3.781,flash)*(1-smooth(3.817,3.968,flash));
   gaze.scale.y=Math.max(.018,(1-.964*blink)*(1-.61*hit)*(1-fall));
   gaze.visible=fall<.91;
-  crown.rotation.x=-.048+sin(t*1.7)*.029-.176*flight-.15*dive+.112*cry-.39*fall;
-  crown.rotation.z=.048*sin(t*1.13+track)+.158*hit;
-  const pulse=.986+.01*cos(t*2.11)+.041*phase+.063*cry;
+  crown.rotation.x=-.032+sin(t*1.7)*.029-.114*flight-.083*dive+.112*cry-.272*fall;
+  crown.rotation.z=.048*sin(t*1.13+track)+.158*hit-.072*track;
+  const pulse=1.049+.01*cos(t*2.11)+.041*phase+.063*cry;
   halo.scale.setScalar(pulse*(1-.227*fall));
   halo.rotation.x=-skull.rotation.x*.166;halo.rotation.z=.056*sin(t*.631)+phase*PI/12;
   halo.visible=fall<.827;
