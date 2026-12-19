@@ -227,7 +227,7 @@ void music(){
  section(Bow,88.36,1.48,74,.046f,.4f,.76f,-1.78f);
  breathInto(89.98,1.53f,.041f);
 
- // 100 bpm in double time, broken into 1.8 s phrases at the picture cuts.
+ // A last acceleration into 1.72 s bars across the picture cuts.
  // The last leading note has no release until the title.
  int roots[]={43,39,36,38};
  for(int i=0;i<4;i++){

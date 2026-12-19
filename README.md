@@ -4,6 +4,22 @@ An original, painterly tactical RPG about Mara Venn and a drowned kingdom.
 
 [Play on mobile or desktop](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/) · [Open the campaign map](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/crown?screen=map) · [Watch gameplay](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/screens/)
 
+## Play an encounter
+
+You can play through the campaign in order or test a battle directly. Opening a battle changes the Continue destination. Make a manual save first to keep your place.
+
+| Act I | Goal |
+| --- | --- |
+| [Glassfen](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/glassfen-3d) | Cross the flooded shrine and light the beacon. |
+| [Alder Ford](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/glassfen-3d?battle=ford) | Recover the orders by defeating the patrol. |
+| [Three Lanterns](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/glassfen-3d?battle=ferry) | Light the last lantern before turn nine. |
+| [The Salt Archive](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/glassfen-3d?battle=archive) | Take the ledger and return to the entrance. |
+| [The Kiln Steps](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/glassfen-3d?battle=kiln) | Break two fire seals while avoiding the vents. |
+| [Lantern Gate](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/glassfen-3d?battle=gate) | Hold the high wheel for two turns in a row. |
+| [The Drowned Bell](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/glassfen-3d?battle=bell) | Break the three moving seals and destroy the heart. |
+
+[Story teaser](dist/screens/story-teaser.mp4) · [Gameplay teaser](dist/screens/gameplay-teaser.mp4) · [Map reveal](dist/screens/map-motion.mp4)
+
 ## Run the game
 
 Use any local HTTP server to serve the static `dist` directory. No build step is needed.
@@ -21,3 +37,5 @@ The campaign and its combat renderer live in `dist/shrine`. The library and font
 ## Development
 
 See [START-HERE.md](START-HERE.md) for routes and controls, [STORY.md](STORY.md) for the five acts including spoilers, and [the sound notes](tools/score/README.md) for the original score. Run the tests from the project root with `node --test`.
+
+The full campaign check in [tools/qa/roads.cjs](tools/qa/roads.cjs) uses Playwright and Chromium. Run `node tools/qa/roads.cjs http://127.0.0.1:8000 both` while the local server is running.

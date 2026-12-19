@@ -21,6 +21,11 @@ Open [the title screen](http://127.0.0.1:8000/) or choose a route.
 | `/crown.html?screen=market` | Trade supplies at Ferry Exchange |
 | `/glassfen-3d.html` | Glassfen |
 | `/glassfen-3d.html?panel=jobs` | Jobs, skills and equipment |
+| `/glassfen-3d.html?battle=ford` | Alder Ford · Recover the orders by defeating the patrol. |
+| `/glassfen-3d.html?battle=ferry` | Three Lanterns · Light the last lantern before turn nine. |
+| `/glassfen-3d.html?battle=archive` | The Salt Archive · Take the ledger and return to the entrance. |
+| `/glassfen-3d.html?battle=kiln` | The Kiln Steps · Break two fire seals while avoiding the vents. |
+| `/glassfen-3d.html?battle=gate` | Lantern Gate · Hold the high wheel for two turns in a row. |
 | `/glassfen-3d.html?battle=bell` | The Drowned Bell, including practice before reaching the basilica |
 | `/screens/` | Gameplay videos and stills |
 | `/glassfen-classic.html?look=storybook&enemy=warden&compare=1&focus=mire` | Earlier Fen Warden study |

@@ -79,7 +79,10 @@ async function campaign(browser,phone){
  }
  async function recruit(){
   log('Reedmarket');await tap('go','town','town');await tap('site','tavern','tavern');
-  for(const id of party){await tap('candidate',id,'tavern');await tap('hire',id,'tavern')}
+  for(const id of party){
+   if(!(await p.locator(button('hire',id)).count()))await tap('candidate',id,'tavern');
+   await tap('hire',id,'tavern');
+  }
   const {profile}=await record();
   assert.deepEqual(profile.party,party);assert.deepEqual(profile.roster,party);
   assert.equal(profile.silver,54); // 100 + 36 for Glassfen − 38 for Ivo − 44 for Sela
@@ -141,7 +144,8 @@ async function campaign(browser,phone){
   await click(gear('item','vesper'));await click(gear('equip','vesper'));
   await click(gear('gear','shield'));
   await click(gear('item','reliquary'));await click(gear('equip','reliquary'));
-  await click(gear('leave'));
+  await p.evaluate(()=>window.glassfen.paint());await shot('relics');
+  await click(gear('leave')+'.cp-close');
   const after=await record();
   assert.equal(after.profile.weapon,'vesper');assert.equal(after.profile.shield,'reliquary');
   assert.deepEqual(after.profile.trophies,['bell']);
@@ -237,7 +241,7 @@ async function campaign(browser,phone){
     ...(headless?['--use-angle=swiftshader']:['--ignore-gpu-blocklist','--use-gl=angle','--use-angle=gl'])]
  });
  try{
-  if(device!=='phone')await campaign(browser,false);
   if(device!=='desktop')await campaign(browser,true);
+  if(device!=='phone')await campaign(browser,false);
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});
