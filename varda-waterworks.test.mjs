@@ -70,6 +70,13 @@ for(const legacy of [true,false])test('A crane aligns the hook, hoists each of t
  const {map,get,draw}=await studio('salvage',legacy);
  const dock=get('Half-built keel');
  assert.ok(dock.visible);
+ const bell=get('Shipwright’s pennant'),start=bell.position.y;
+ draw({},opening(map.goals[0],.849));
+ assert.ok(Math.abs(bell.rotation.z)>.3&&bell.position.y>start);
+ draw({bells:[map.goals[0]]},opening(map.goals[0],.849),true);
+ almost(bell.rotation.z,0);almost(bell.position.y,start+.603);
+ draw();
+ almost(bell.rotation.z,0);almost(bell.position.y,start);
  const starts=map.goals.map(id=>get(map.cell(id).name).position.clone());
  for(const [i,id] of map.goals.entries()){
   const side=i===2?1:-1,hook=get('Hoist hook · '+side),jib=get('Slewing jib · '+side);

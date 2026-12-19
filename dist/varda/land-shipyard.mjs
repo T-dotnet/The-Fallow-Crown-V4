@@ -95,6 +95,25 @@ function stocks({landmark,k}){
  });
 }
 
+// The watch bell and pennant share a traveller on the mast. Each landing
+// raises it one notch. The bell mouth clears the first load at rest.
+function watchBell(m){
+ m.box([0,0,-.177],[.127,.166,.492],oak[1],WOOD);
+ m.box([0,0,-.327],[.277,.079,.117],gold,METAL);
+ m.ring([0,-.117,0],.072,.109,gilt,METAL,13,'xy');
+ m.lathe(zero,[[-.861,.357],[-.824,.402],[-.776,.394],[-.734,.334],
+  [-.627,.281],[-.574,.272],[-.375,.239],[-.313,.262],[-.243,.193],[-.194,.079]],
+  j=>[brass,gilt,gold,brass,gilt,'b36729',gold,brass,gilt][j],METAL,20,0,.31);
+ m.lathe(zero,[[-.763,.343],[-.714,.326],[-.672,.306]],j=>j?gilt:'145653',GLAZE,20);
+ m.rod([0,-.851,0],[0,-.941,0],.043,.037,brass,METAL,6);
+ m.oval([0,-.947,0],[.087,.098,.087],gold,METAL,9,5);
+ star(m,[0,-.477,.269],.125,gilt,8);
+ for(const s of both){
+  m.rod([s*.104,0,-.327],[s*.104,-.712,-.327],.024,.024,gold,METAL,5);
+  m.box([s*.104,-.715,-.327],[.067,.592,.045],'174e51',BROCADE);
+ }
+}
+
 function ship(ctx,deck){
  const {r,landmark,make,updates}=ctx;
  const hull=landmark('Half-built keel',[0,0,-6.114],7.418,3.276,deck+2.562,m=>{
@@ -137,22 +156,33 @@ function ship(ctx,deck){
    for(const s of both)strut(m,[x,deck-.832,1.398],[x+s*.661,deck-.072,1.398],.063,oak[1],WOOD);
    plaque(m,[x,deck-.156,1.634],.143,'1d4857',8);
   }
-  strut(m,[0,deck,-.267],[0,deck+2.456,-.267],.064,oak[3],WOOD,7);
+  strut(m,[0,deck,.998],[0,deck+2.456,.998],.064,oak[3],WOOD,7);
+  for(const s of both){
+   strut(m,[s*.427,deck,.998],[0,deck+.721,.998],.042,oak[1],WOOD);
+   cord(m,[0,deck+2.42,.998],[s*1.46,deck+.113,.67],.012,.039);
+  }
+  m.oval([0,deck+2.465,.998],[.084,.091,.084],gilt,METAL,7,4);
  });
- const flag=make('Shipwright’s pennant',[0,deck+1.197,-.224],m=>{
+ const flag=make('Shipwright’s pennant',[0,deck+1.197,1.368],m=>{
+  watchBell(m);
   for(let i=0;i<10;i++){
-   const p=(u,h)=>[u*1.238,-h*(.553-u*.183)+.052*sin(u*5),.092*sin(u*8)+u*.157];
+   const p=(u,h)=>[u*1.238,-h*(.508-u*.183)+.052*sin(u*5),-.355+.092*sin(u*8)+u*.157];
    const a=i/10,b=(i+1)/10;
    m.quad(p(a,0),p(b,0),p(b,1),p(a,1),i===9?'d18a31':'a62615',BROCADE);
   }
-  star(m,[.307,-.215,.171],.149,gilt,7);
+  star(m,[.499,-.175,-.254],.119,gilt,7);
  },hull);
  updates.push((time,s,v,still,clip)=>{
   const secured=s.bells??s.done??[],event=clip?.event;
-  let count=secured.length;
-  if(!still&&event?.order==='beacon')count+=smooth(.712,.967,clip.progress)-Number(secured.includes(event.to));
+  let count=secured.length,swing=0;
+  if(!still&&event?.order==='beacon'){
+   const t=smooth(.704,.997,clip.progress);
+   count+=t-Number(secured.includes(event.to));
+   swing=.413*sin(3*PI*t)*sin(PI*t);
+  }
   flag.position.y=deck+1.197+Math.min(2,count)*.603;
-  flag.rotation.y=.057*sin(2.031*time);
+  flag.rotation.y=.043*sin(2.031*time);
+  flag.rotation.z=swing;
  });
  return hull;
 }
@@ -186,7 +216,7 @@ function cargo(ctx,index){
 function crane(ctx,s,ship,deck,loads){
  const {r,k,landmark,make,updates,board}=ctx;
  const foot=board.cell(s<0?'C2':'K2').y+.148;
- const high=foot+3.105,park=-s*(PI/2+.119);
+ const high=foot+2.85,park=-s*(PI/2+.119);
  const base=[s*3.416,0,-4.951],pivot=[s*2.85,high,.503],x=base[0]+pivot[0],z=base[2]+pivot[2];
  const tower=landmark('Keel crane',base,7.795,1.772,high+1.217,m=>{
   pier(m,r,k,[pivot[0],0,pivot[2]],1.489,1.416,foot);

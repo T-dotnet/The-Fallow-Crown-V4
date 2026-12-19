@@ -1,6 +1,6 @@
 import {PI,TAU,arc,shift,zero,sin,cos,lerp,tint,smooth,rng,METAL,GLAZE,WOOD,LEAF,CLOTH,GLOW,ivory,gold,
  gilt,brass,ink} from '../shrine/forge.mjs';
-import {strut,star,stamp,ray,lantern,pennon,oak,crag,tassels} from '../shrine/road-craft.mjs';
+import {strut,star,stamp,ray,lantern,oak,crag,tassels} from '../shrine/road-craft.mjs';
 import {both,marine,ridge,cupola,rime,aperture,jade,russet} from '../shrine/winter-trim.mjs';
 import {crossKey} from '../shrine/foreshore-bridge-stone.mjs';
 import {pier,gate,shrine,silk,lamp} from './land-craft.mjs';
@@ -8,6 +8,7 @@ import {skiff} from './land-water.mjs';
 import {spruce,tooth,cypress} from '../shrine/winter-wilds.mjs';
 import {rosette,waterWindows} from './land-guilds.mjs';
 import {tree} from './land-estuary.mjs';
+import {arcade,crest,laundry} from './land-cloister.mjs';
 
 // The canal freezes last under the nursery. Pines and exposed roots crowd
 // the two feeder streams, but leave the two orange trees in the light.
@@ -238,7 +239,7 @@ function physicGarden({landmark,k}){
  const r=rng(99224);
  const flowers=['e2a950','ffdf81','f5e9c8','e6832e','e8d895'];
  for(const s of both){
-  const p=s<0?[-6.788,0,-4.875]:[6.506,0,-6.055];
+  const p=s<0?[-7.171,0,-5.282]:[7.229,0,-5.857];
   landmark(s<0?'The sisters’ apricot':'Cypress close',p,4.482,3.791,4.883,m=>{
    pier(m,r,k,zero,2.942,2.026,.727);
    m.box([0,.773,0],[2.576,.151,1.887],k.stone[2]);
@@ -332,6 +333,7 @@ function ward(ctx,id,p,side){
   m.box(pos(0,.446,.794),[1.113,.167,.325],r.pick(k.stone));
   m.box(pos(0,.542,.806),[1.176,.046,.349],gold,METAL);
   ridge(m,r,pos(0,1.789),w+.149,1.646,.481,russet,false);
+  crest(m,pos(0,2.113,.883));
   for(const s of both)strut(m,pos(s*.475,.503,.982),pos(s*.475,1.625,.982),.026,gilt);
   strut(m,pos(-.614,1.61,.983),pos(.614,1.61,.983),.028,brass);
   const x=(side||1)*(w/2-.174);
@@ -392,13 +394,12 @@ export function hospice(ctx){
  ward(ctx,board.goals[1],[0,0,-5.956],0);
  ward(ctx,board.goals[2],[7.808,0,-3.064],1);
  for(const s of both){
-  const x=s*4.208,z=s<0?-4.782:-5.773;
-  landmark('Hospital chapel',[x,0,z],1.859,1.691,3.871,t=>{
+  const chapel=landmark('Hospital chapel',[s*4.208,0,-5.442],4.583,2.659,3.989,t=>{
+   arcade(t,s);
    pier(t,r,k,zero,1.885,1.864,.782);
    shrine(t,r,k,[0,.781,0],.967,s<0?marine:jade,s<0);
-   pennon(t,r,[s*.798,.774,.683],1.881,-s*.344);
   });
-  lamp(ctx,[s*6.714,0,1.96],.712,.882);
+  laundry(ctx,chapel,s);
   lamp(ctx,[s*1.84,0,4.786],.552,.636);
  }
  for(const [i,p] of [[0,[-6.848,0,2.978]],[1,[1.114,0,4.576]],[2,[7.927,0,1.467]]]){

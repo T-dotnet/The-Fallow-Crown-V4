@@ -340,6 +340,12 @@ export function board(id,legacy=false){
  freeze(positions);
  const cell=key=>positions[key],marked=glyph=>list(cells.filter(c=>c.glyph===glyph).map(c=>c.id));
  const spawn=freeze({mara:def.home,ivo:party[0],sela:party[1],...def.spawns});
+ // Only reserve skyline above the eastern jib when there is room to
+ // spare. Small and short screens retain the full-size movement grid.
+ if(id==='salvage'){
+  const jib=list([6.266,cell('K2').y+3.73,-4.448]);
+  raw={...raw,vista:(w,h)=>w>=1024&&h>=680?jib:undefined};
+ }
  const map=freeze({...raw,revision,party,spawn,spawns:freeze(def.spawns),boss,contract:['courier','salvage','toll'].includes(id),
   width,height,plan:list(raw.plan),types:freeze(raw.types),cells,field:cells,positions,cell,point:key=>cell(key)?.p,
   goals,controls,bells:controls,exit:boss?goal:undefined,evacuees:list(def.evacuees),charge:list(def.charge),

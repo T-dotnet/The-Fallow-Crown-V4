@@ -60,8 +60,11 @@ for(const [id,match,budget,moving] of districts)test(id+' · tidal banks clear t
   assert.ok(triangles<70000,id+' triangles '+triangles);
   assert.ok(meshes<=budget,id+' meshes '+meshes);
   assert.equal(fronts.length,id==='courier'?3:2);
+  const skyline=land.root.children.filter(o=>['Hospital chapel','Half-built keel','Keel crane'].includes(o.name));
+  assert.equal(skyline.length,id==='hospice'?2:id==='salvage'?3:0);
+  fronts.push(...skyline);
   const hidden=new Set();
-  for(const pitch of [.423,.502,.69])for(let i=0;i<12;i++){
+  for(const pitch of [.423,.455,.502,.69])for(let i=0;i<12;i++){
    view.pitch=pitch;view.yaw=-.367+i*Math.PI/6;
    draw(1.47);
    for(const o of fronts){
@@ -75,6 +78,15 @@ for(const [id,match,budget,moving] of districts)test(id+' · tidal banks clear t
   for(const o of fronts)if(new Box3().setFromObject(o).max.y>2)
    assert.ok(hidden.has(o),o.name+' must cut away when facing the viewer');
   view.yaw=-.367;
+  if(id==='hospice'){
+   const curtains=skyline.map(o=>o.getObjectByName('Cloister linen · '+Math.sign(o.position.x)));
+   const angles=()=>curtains.map(o=>o.rotation.x);
+   draw(.61);const wind=angles();
+   draw(4.31);assert.notDeepEqual(angles(),wind);
+   draw(.61);assert.deepEqual(angles(),wind);
+   draw(1,true);const still=angles();
+   draw(22,true);assert.deepEqual(angles(),still);
+  }
   const edges=art.hidden.getObjectByName('River margins');
   for(const level of map.seaLevels){
    u.sea.value=level;
