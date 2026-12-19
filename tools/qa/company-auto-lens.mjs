@@ -66,7 +66,7 @@ async function replay({route,size,journal}){
  const location=new URL(path,'https://game.invalid');
  const encounter=path.startsWith('/varda/')?'varda':id==='glassfen'?'glassfen':id==='choir'?'choir':'campaign';
  const report={size:size.join('x'),frames:0,events:0,pushes:0,peakZoom:1,peakRotation:0,peakStepPct:0,orders:[],types:{}};
- let vm,send,tick,base,last,event,pushed,frame=0;
+ let vm,send,tick,base,last,event,pushed,sampled,frame=0;
  const framing={cuts:0,actions:0,hits:0,out:0,maxOffset:0,worst:null};
  const now=()=>1000+frame*1000/hz;
  const node={clientWidth:w,clientHeight:h,setAttribute(){},addEventListener(){},closest(){return node}};
@@ -110,7 +110,7 @@ async function replay({route,size,journal}){
   assert.ok(view.look.every(Number.isFinite)&&Number.isFinite(zoom+rotation)&&view.span>0);
   if(!touch)assert.ok(zoom>=1-1e-9&&zoom<=1.140001&&rotation===0,'Invalid camera '+JSON.stringify(view));
   if(event!==clip?.event){
-   event=clip?.event;pushed=false;
+   event=clip?.event;pushed=false;sampled=false;
    if(event){
     framing.actions++;
     const key=event.order||event.kind;
@@ -130,7 +130,8 @@ async function replay({route,size,journal}){
     pushed=true;
    }else if(!['vesna','oath','harvest','deluge','charge','decree'].includes(event.order))
     assert.deepEqual(view,framing.prior,'Camera moved during a shot for '+event.kind);
-   if(clip.progress<.45||clip.progress>=.45+1/60||['win','loss','tide','interrupt'].includes(event.kind))return;
+   if(sampled||clip.progress<.45||['win','loss','tide','interrupt'].includes(event.kind))return;
+   sampled=true;
    for(const hit of event.hits||[]){
     const id=hit.at||vm.state.units.find(u=>u.id===hit.id)?.at;
     if(!id||!cell(id)||['heart','halo','hammer','censer'].includes(hit.id))continue;
@@ -176,7 +177,12 @@ async function replay({route,size,journal}){
    tick(now());
   }
  }
- if(touch){delete framing.prior;report.framing=framing}
+ if(touch){
+  delete framing.prior;
+  assert.equal(framing.out,0,'Hit missed the phone shot '+JSON.stringify(framing.worst));
+  assert.ok(framing.cuts>0);
+  report.framing=framing;
+ }
  assert.equal(vm.state.result,'win','Auto stopped after '+report.orders.length+' orders, '+vm.message);
  assert.ok(!vm.auto&&!vm.busy&&!vm.saveWarning&&report.orders.length&&report.events);
  assert.deepEqual(vm.state.bag,bag);

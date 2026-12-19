@@ -37,10 +37,11 @@ if(out)mkdirSync(out,{recursive:true});
      const g=window.glassfen,app=window.choir||g;
      if(!app)throw Error(document.body.innerText.slice(0,230));
      await document.fonts.ready;
+     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
      if(high&&app.vm.quality!=='high'){
       app.vm.quality='high';app.resize();
       if(g)app.paint();else app.render();
-     }
+     }else if(g)g.paint();
      const art=(app.world||app.stage).art,gl=art.gl.getContext(),u=art.u;
      const size=k=>[u[k].value?.image?.width,u[k].value?.image?.height];
      const which=g?(await import('/shrine/board.mjs')).mapId:(await import('/v2/edition.mjs')).mapId;
@@ -68,11 +69,25 @@ if(out)mkdirSync(out,{recursive:true});
     if(out&&webp){
      const cdp=await page.context().newCDPSession(page);
      const {data}=await cdp.send('Page.captureScreenshot',{format:'webp',quality:webp,fromSurface:true,
-      captureBeyondViewport:true,clip:{x:0,y:0,width,height,scale:dpr}});
+      captureBeyondViewport:false});
      const bytes=Buffer.from(data,'base64'),extended=bytes.toString('ascii',12,16)==='VP8X';
      const pixels=extended?[bytes.readUIntLE(24,3)+1,bytes.readUIntLE(27,3)+1]:
       [bytes.readUInt16LE(26)&16383,bytes.readUInt16LE(28)&16383];
      assert.deepEqual(pixels,[Math.round(width*dpr),Math.round(height*dpr)],'Screenshot resolution');
+     // A capture-only paused frame can lose its canvas on a resize.
+     // Test the actual picture between the HUD rails, not just GL state.
+     const variety=await page.evaluate(async data=>{
+      const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+      const shot=await createImageBitmap(new Blob([bytes],{type:'image/webp'}));
+      const buffer=new OffscreenCanvas(96,64).getContext('2d');
+      buffer.drawImage(shot,0,0,96,64);shot.close();
+      const p=buffer.getImageData(12,16,72,32).data;
+      const colours=new Set();
+      for(let i=0;i<p.length;i+=4)colours.add((p[i]>>4)*256+(p[i+1]>>4)*16+(p[i+2]>>4));
+      return colours.size;
+     },data);
+     assert.ok(variety>64,'Missing scene, only '+variety+' centre colours');
+     info.colours=variety;
      writeFileSync(out+'/'+edition+'-'+id+'.webp',bytes);
     }else if(out)await page.screenshot({path:out+'/'+edition+'-'+id+'.jpg',quality:+process.env.QA_JPEG||89});
     assert.deepEqual(errors,[]);
