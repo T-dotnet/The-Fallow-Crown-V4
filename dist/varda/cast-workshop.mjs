@@ -213,7 +213,24 @@ export function officerSword(actor,art){
  sword.name='Watch Sword';
  sword.scale.setScalar(.839);
  sword.geometry.rotateY(.581);
- sword.rotation.set(.987,0,PI+.131);
+ const rest=.987,cant=.131,length=.844*sword.scale.y;
+ sword.rotation.set(rest,0,PI+cant);
+ // The belt ring turns as the officer falls backward. Resolve the
+ // clearance in hip space so the blade can swing without lifting the
+ // skeleton, changing the palm grips or moving the pickup point.
+ const {rig,tick}=actor,up=sword.position.clone(),inverse=rig.quaternion.clone();
+ actor.tick=(time,reduce,pose)=>{
+  tick(time,reduce,pose);
+  if(!pose?.dead&&pose?.action!=='death'){sword.rotation.x=rest;return}
+  up.set(0,1,0).applyQuaternion(inverse.copy(rig.quaternion).invert());
+  const height=rig.position.y+up.dot(sword.position);
+  const reach=length*cos(cant)*Math.hypot(up.y,up.z);
+  const drop=height+length*sin(cant)*up.x-.012;
+  const limit=Math.atan2(up.z,up.y)+Math.acos(Math.min(1,Math.max(-1,drop/reach)));
+  // Round off the instant the tip first touches stone.
+  const d=limit-rest;
+  sword.rotation.x=rest+(d<-.05?0:d>.05?d:(d+.05)**2/.2);
+ };
  return sword;
 }
 
