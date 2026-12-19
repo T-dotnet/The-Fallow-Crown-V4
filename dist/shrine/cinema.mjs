@@ -27,7 +27,8 @@ function frame(reel,replay){
   '<div class="cine-flash"></div><div class="cine-shade"></div>'+
   '<div class="cine-opening" aria-hidden="true">'+medallion()+'<small>'+chapter+'</small><strong>'+reel.title+'</strong></div>'+
   '<div class="cine-head"><div class="cine-brand">'+medallion()+'<div><small>'+chapter+'</small><h2>'+reel.title+'</h2></div></div>'+
-   '<div class="cine-tools">'+button('sound','Enable sound','muted')+button('exit',exit,'',exit)+'</div></div>'+
+   '<div class="cine-tools">'+button('voice','Mute English dialogue','','EN')+button('sound','Enable music and effects','muted')+button('exit',exit,'',exit)+'</div></div>'+
+  button('listen','Enable English dialogue','sound','Tap for voices')+
   '<div class="cine-foot"><div class="cine-lines" role="status" aria-atomic="true" aria-live="polite">'+
    '<strong></strong><blockquote></blockquote></div>'+
    '<div class="cine-controls">'+button('prev','Previous','left')+button('pause','Pause','pause')+
@@ -53,11 +54,11 @@ export async function playFilm(id,options={}){
  const caption=query('.cine-lines'),text=query('blockquote'),speaker=query('.cine-lines strong');
  const timer=query('time'),track=query('.cine-track'),slider=query('input'),flash=query('.cine-flash');
  const action=key=>query('[data-film="'+key+'"]');
- const score=createScore(reel,options);
  const lifecycle=new AbortController(),listen=(el,key,fn,opts={})=>
   el.addEventListener(key,fn,{...opts,signal:lifecycle.signal});
  let finish,done=false,ready=false,paused=false,drag=false,stage,still=false;
  let playhead=0,previous=null,raf=0,stamp=null,lastDraw=0,lastUI=0,stallTimer;
+ const score=createScore(reel,options,()=>playhead,sound);
  const settled=new Promise(resolve=>finish=resolve);
  function close(result){
   if(done)return;
@@ -74,7 +75,13 @@ export async function playFilm(id,options={}){
   el.innerHTML=icon(glyph)+(words?'<span>'+label+'</span>':'');
  }
  function sound(){
-  change('sound',score.enabled?'Mute sound':'Enable sound',score.enabled?'sound':'muted');
+  change('sound',score.enabled?'Mute music and effects':'Enable music and effects',score.enabled?'sound':'muted');
+  const voice=action('voice'),state=score.speech.state;
+  const label=state==='unavailable'?'Retry English dialogue':score.speech.enabled?'Mute English dialogue':'Enable English dialogue';
+  voice.setAttribute('aria-label',label);voice.title=label;
+  voice.setAttribute('aria-pressed',String(score.speech.enabled&&state!=='unavailable'));
+  voice.dataset.state=state;
+  action('listen').hidden=state!=='blocked';
  }
  function playing(){return ready&&!paused&&!document.hidden&&!drag&&!done}
  function resume(){
@@ -140,7 +147,11 @@ export async function playFilm(id,options={}){
   if(done)return;
   if(seconds>=reel.duration&&!drag){close('ended');return}
   playhead=Math.max(0,Math.min(seconds,reel.duration-.002));stamp=null;
-  if(!ready)start();else draw(true);
+  const current=shotAt(reel,playhead);
+  if(!ready)start();else{
+   if(playing()&&current===previous)score.play(current,playhead-current.start);
+   draw(true);
+  }
  }
  function skip(step){
   const shot=shotAt(reel,playhead);
@@ -160,6 +171,8 @@ export async function playFilm(id,options={}){
  function control(key){
   if(key==='exit')close(replay?'closed':'skipped');
   if(key==='sound'){score.toggle();sound();resume()}
+  if(key==='voice'){score.speech.toggle();score.prime();sound()}
+  if(key==='listen'){score.prime();sound()}
   if(key==='pause')toggle();
   if(key==='next'&&replay&&previous===reel.shots.at(-1)){
    seek(0);if(paused)toggle();
@@ -175,7 +188,7 @@ export async function playFilm(id,options={}){
   canvas.hidden=!stage;
   dialog.classList.add('is-ready');
   dialog.removeAttribute('aria-busy');
-  resize();request();
+  score.prime();sound();resize();request();
  }
  function stopDrag(){
   if(!drag)return;
@@ -193,7 +206,7 @@ export async function playFilm(id,options={}){
   if(cmd)control(cmd.dataset.film);
   else if(!foot.contains(e.target)&&!query('.cine-head').contains(e.target))toggle();
  });
- listen(dialog,'pointerdown',()=>score.prime());
+ listen(dialog,'pointerdown',e=>{if(!e.target.closest('[data-film=listen]'))score.prime()});
  listen(slider,'pointerdown',()=>{drag=true;resume()});
  listen(slider,'input',()=>seek(Number(slider.value)));
  listen(window,'pointerup',stopDrag);
@@ -204,7 +217,7 @@ export async function playFilm(id,options={}){
   const key=e.key.toLowerCase();
   if(e.target===slider&&['arrowleft','arrowright','home','end'].includes(key))return;
   if(e.target.tagName==='BUTTON'&&(key==='enter'||key===' '))return;
-  const cmd=({arrowright:'next',arrowleft:'prev',' ':'pause',enter:'next',m:'sound',escape:'exit'})[key];
+  const cmd=({arrowright:'next',arrowleft:'prev',' ':'pause',enter:'next',m:'sound',v:'voice',escape:'exit'})[key];
   if(cmd){e.preventDefault();if(!e.repeat)control(cmd)}
   else if(key==='home'){e.preventDefault();seek(0)}
  });

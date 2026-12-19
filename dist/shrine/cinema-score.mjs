@@ -1,14 +1,16 @@
+import {createDialogue} from './cinema-dialogue.mjs';
 // The score's D–A–F–E♭–D phrase is played on struck glass over a pair of
 // breathing reeds. The second act starts with the same notes in reverse.
 // The player's own sound bank supplies water, cloth, the weapons and bells.
 const theme=[50,57,53,51,50],hz=n=>440*Math.pow(2,(n-69)/12);
-export function createScore(reel,{audio,prefs,onSound}){
+export function createScore(reel,{audio,prefs,onSound},now,notify){
+ const speech=createDialogue(reel,now,notify);
  let enabled=prefs?.sound===true,ctx,mix,bus,loading=false,stopped=false;
  const notes=reel.act===1?theme:[...theme].reverse();
  const samples=new Map(),lattice=new Set(reel.shots.map(s=>s.cue).filter(Boolean));
  const routes=['ambient',...lattice];
  function prime(){
-  if(!enabled||stopped||document.hidden)return;
+  if((!enabled&&!speech.enabled)||stopped||document.hidden)return;
   if(!ctx){
    const Audio=window.AudioContext||window.webkitAudioContext;
    if(!Audio)return;
@@ -17,8 +19,9 @@ export function createScore(reel,{audio,prefs,onSound}){
     mix=ctx.createGain();mix.gain.value=.78;mix.connect(ctx.destination);
    }catch{return}
   }
-  if(ctx.state==='suspended')ctx.resume().catch(()=>{});
-  if(loading)return;
+  if(['suspended','interrupted'].includes(ctx.state))ctx.resume().catch(()=>{});
+  speech.prime(ctx);
+  if(!enabled||loading)return;
   loading=true;
   const decoder=ctx;
   for(const name of routes){
@@ -47,14 +50,15 @@ export function createScore(reel,{audio,prefs,onSound}){
   voice.buffer=clip;gain.gain.value=level;
   voice.connect(gain);gain.connect(bus);voice.start(ctx.currentTime+delay,offset,limit);
  }
- function quiet(){
+ function quietMusic(){
   if(!bus)return;
   const old=bus;bus=null;
   old.gain.setTargetAtTime(0,ctx.currentTime,.015);
   setTimeout(()=>old.disconnect(),94);
  }
  function play(shot,elapsed=0){
-  quiet();
+  quietMusic();
+  speech.play(shot);
   if(!enabled||!ctx||stopped||document.hidden)return;
   const length=shot.duration-elapsed,note=notes[shot.index%notes.length];
   bus=ctx.createGain();bus.gain.value=1;bus.connect(mix);
@@ -85,15 +89,15 @@ export function createScore(reel,{audio,prefs,onSound}){
  }
  function toggle(){
   enabled=!enabled;
-  if(!enabled)quiet();
+  if(!enabled)quietMusic();
   onSound?.(enabled);audio?.setEnabled(false);prime();
  }
  function stop(){
   if(stopped)return;
-  stopped=true;quiet();samples.clear();
+  stopped=true;quietMusic();speech.stop();samples.clear();
   if(ctx)setTimeout(()=>ctx.close().catch(()=>{}),121);
   audio?.setEnabled(enabled);
  }
  audio?.setEnabled(false);prime();
- return {prime,toggle,play,quiet,stop,get enabled(){return enabled}};
+ return {prime,toggle,play,quiet(){quietMusic();speech.quiet()},speech,stop,get enabled(){return enabled}};
 }

@@ -138,3 +138,33 @@ dialog.cinema::backdrop{background:#041019;backdrop-filter:none}
  .cinema time{font-size:13px}
  .cinema .cine-shade{background:linear-gradient(#050f1cc2,transparent 26%,transparent 49%,#030c18ca 79%,#020911f7)}
 }
+/* Dialogue controls stay separate from the music and combat effects. */
+.cinema button[hidden],.cinema .cine-lines[hidden]{display:none}
+.cinema .cine-tools{flex:none}
+.cinema button[data-film=voice]{padding:0 6px;font-size:14px;letter-spacing:.04em}
+.cinema button[data-film=voice] span{
+ display:grid;place-items:center;min-width:30px;min-height:23px;border:1px solid #efc27dbb;
+ background:#102332cc;border-radius:4px;color:#ffdd97;position:relative
+}
+.cinema button[data-film=voice][aria-pressed=false] span{color:#d5c8b7;border-color:#c3b9ab88}
+.cinema button[data-film=voice][aria-pressed=false] span:after{
+ content:"";height:1.6px;width:32px;position:absolute;transform:rotate(-35deg);
+ background:#ffeac4;box-shadow:0 1px 2px #071218
+}
+.cinema button[data-film=listen]{
+ position:absolute;right:max(var(--edge),env(safe-area-inset-right));top:calc(max(3.2vh,env(safe-area-inset-top)) + 53px);
+ padding:0 13px;border:1px solid #e1b0689e;background:#081621ec;
+ border-radius:4px;font-size:16px;box-shadow:0 4px 16px #0f182833
+}
+.cinema .cine-brand,.cinema .cine-brand>div{min-width:0}
+.cinema .cine-brand h2,.cinema .cine-brand small{overflow-wrap:anywhere}
+@media (max-width:440px){
+ .cinema .cine-head{align-items:flex-start}
+ .cinema .cine-brand h2{font-size:clamp(14px,4.2vw,18px)}
+ .cinema .cine-brand small{letter-spacing:.05em}
+ .cinema button[data-film=exit]{padding-inline:10px}
+ .cinema button[data-film=listen]{font-size:14px;top:calc(max(13px,env(safe-area-inset-top)) + 50px)}
+}
+@media (max-height:510px){
+ .cinema button[data-film=listen]{top:calc(max(6px,env(safe-area-inset-top)) + 47px);font-size:14px}
+}
