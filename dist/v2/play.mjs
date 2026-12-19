@@ -6,7 +6,7 @@ import {bindControls,cycle,tileOrder} from './controls.mjs';
 import {motion} from './terrain-motion.mjs';
 import {duration} from './tempo.mjs';
 import {rite} from '../shrine/callings.mjs';
-import {makeActionFocus} from '../shrine/action-focus.mjs';
+import {battleFocus,followAction} from './action-camera.mjs';
 import {support} from './effects-steps.mjs';
 import {mobileDisplay,densityChanges} from '../shrine/resolution.mjs';
 import {battleResolution} from './battle-resolution.mjs';
@@ -42,7 +42,7 @@ let world,size=[0,0],dirty=true,stamp=0,play=null,clock=2.15,lastDraw=-Infinity;
 const display=battleResolution((w,h,scale,mode)=>world.resize(w,h,scale,mode));
 const cam={zoom:1,yaw:mainView.yaw,x:0,z:0};
 let bounds={},glide=null,locked=null,keyboard=false,lastCursor='',selection;
-const focus=makeActionFocus();
+const focus=battleFocus();
 let phone=false,displayed=null,measured=false;
 function measure(){
  const next=hud.bounds(...size);
@@ -138,9 +138,9 @@ function cameraButton(id){
  return true;
 }
 const summon=e=>world.summonView&&['vesna','oath','harvest','deluge','veyrahour','charge','decree'].includes(e?.order);
-function phoneView(base,clip,state){
+function followView(base,clip,state){
  return focus.follow(base,{
-  time:clock,width:size[0],height:size[1],insets:bounds,
+  time:clock,width:size[0],height:size[1],insets:bounds,phone,progress:clip?.progress,
   point:id=>cell(id)?support(state,id,world.art.u.sea.value):null,
   anchor:world.anchor,surfaces:board.cells,units:state.units,
   event:clip?.event,auto:play?.auto??vm.auto,finished:!!vm.state.result&&!play
@@ -195,9 +195,10 @@ function update(now){
  if(!dirty&&!moved&&now-lastDraw<frameTime)return;
  const clip=play?{event:play.event,progress:clamp(play.elapsed/play.length)}:null;
  const tactical=view(),state=play?.frame||vm.state,settling=focus.live;
- const follow=phone&&vm.cinema&&!vm.reduce&&(play?.auto||vm.fast||!summon(clip?.event));
+ const follow=followAction({phone,edition:ctx?.edition,auto:play?.auto??vm.auto,cinema:vm.cinema,reduce:vm.reduce})&&
+  (play?.auto||vm.fast||!summon(clip?.event));
  if(!follow&&settling)focus.reset();
- const shot=follow?phoneView(tactical,clip,state):clip?actionView(tactical,clip,play.frame):tactical;
+ const shot=follow?followView(tactical,clip,state):clip?actionView(tactical,clip,play.frame):tactical;
  displayed=shot;
  const target=vm.pending?vm.target:keyboard||legal().includes(vm.cursor)?vm.cursor:'';
  world.draw({state,time:clock,view:shot,clip,mode:vm.mode,target,reduce:vm.reduce,redraw:dirty,clean:vm.clean});

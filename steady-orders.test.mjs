@@ -30,7 +30,7 @@ test('Glassfen Auto keeps the original angle and only pushes for a finisher or b
  assert.ok(beats>0&&holds>=beats*4);
 });
 
-test('V2 Auto and V1 Varda finish on the exact chosen frame, with no zoom out or spin',()=>{
+test('The restrained V1 Varda camera finishes on the exact chosen frame, with no zoom out or spin',()=>{
  const e={hits:[{dead:false}]},kill={hits:[{dead:true}]};
  const base={look:[1.23,.7,-.8],span:17.1,yaw:2.63,pitch:.6};
  for(const auto of [true,false])for(const zoom of [1,1.65,2.8]){

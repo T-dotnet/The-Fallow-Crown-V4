@@ -1,5 +1,5 @@
 import {frameCourt,homeAngle,screenPoint,panCourt,zoomCourt,turnCourt,frameSquare,tacticalBeat} from '../v2/framing.mjs';
-import {makeActionFocus} from '../shrine/action-focus.mjs';
+import {battleFocus,followAction} from '../v2/action-camera.mjs';
 import {mobileDisplay} from '../shrine/resolution.mjs';
 import {mix,smooth,shift} from '../shrine/forge.mjs';
 
@@ -22,7 +22,7 @@ function spectacle(b,s,e,ratio,mobile){
 }
 const home=()=>({yaw:homeAngle,zoom:1,x:0,z:0});
 export function makeLens(world,board,ui,actor,refresh){
- const focus=makeActionFocus(),cam=home();
+ const focus=battleFocus(),cam=home();
  let size=[1280,800],bounds={},glide,locked,time=0;
  const view=()=>frameCourt(...size,cam,bounds);
  function resize(dim,insets){
@@ -81,16 +81,17 @@ export function makeLens(world,board,ui,actor,refresh){
    if(k>=1)glide=null;
   }
   const base=view(),e=clip?.event,t=clip?.progress;
-  if(ui.reduce||!ui.cinema||s.result)return base;
+  if(ui.reduce||!ui.cinema||s.result){focus.reset();return base}
   const [width,height]=size,ratio=width/height;
   const mobile=mobileDisplay()||width<740||height<505;
-  if(e?.kind==='summon')return world.summonView(s,e,t,ratio,base);
+  if(e?.kind==='summon'){if(!mobile)focus.reset();return world.summonView(s,e,t,ratio,base)}
   const special=e&&spectacle(board,s,e,ratio,mobile);
-  if(special)return special;
-  if(mobile){
-   return focus.follow(base,{time,width,height,insets:bounds,point:id=>board.cell(id)?board.point(id):null,
+  if(special){if(!mobile)focus.reset();return special}
+  if(followAction({phone:mobile,edition:ui.edition,auto:ui.auto,cinema:ui.cinema,reduce:ui.reduce})){
+   return focus.follow(base,{time,width,height,insets:bounds,phone:mobile,progress:t,point:id=>board.cell(id)?board.point(id):null,
     surfaces:board.cells,units:s.units,event:e,auto:ui.auto,finished:!!s.result});
   }
+  if(focus.live)focus.reset();
   if(!e||!board.cell(e.from)||!board.cell(e.to)||['move','guard','end','win','loss'].includes(e.kind))return base;
   return tacticalBeat(base,e,t,board.point(e.from),board.point(e.to),ratio,{
    auto:ui.auto,zoom:cam.zoom,enemy:s.units.find(a=>a.id===e.actor)?.side!=='hero'

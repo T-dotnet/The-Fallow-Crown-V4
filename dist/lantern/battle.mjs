@@ -43,7 +43,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  const log=saved?[...record.orders]:[];
  let selection;
  const ui={...prefs,mode:'move',target:'',cursor:'',open:'',unit:'',clean:capture&&params.has('clean'),
-  auto:false,reduce:prefs.reduce,busy:false,hint:'',threats:true,grid:true,capture,state:saved||rules.start(start)};
+  edition,auto:false,reduce:prefs.reduce,busy:false,hint:'',threats:true,grid:true,capture,state:saved||rules.start(start)};
  try{
   const old=JSON.parse(localStorage.getItem(key));
   if(old){ui.grid=old.grid!==false;ui.threats=old.threats!==false}
