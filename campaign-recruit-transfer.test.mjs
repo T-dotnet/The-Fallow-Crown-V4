@@ -11,6 +11,7 @@ import {openBook,formation,restore} from './dist/lantern/book.mjs';
 import {rules} from './dist/lantern/combat.mjs';
 import {survey} from './dist/lantern/survey.mjs';
 import {changeTraveller} from './dist/lantern/companions.mjs';
+import {hire} from './dist/lantern/economy.mjs';
 import {keyFor} from './dist/lantern/progress.mjs';
 
 function journey(v){
@@ -28,6 +29,36 @@ function journey(v){
 }
 
 for(const v of [1,2]){
+ test('V'+v+' · open inn quotes cannot charge again after an earlier town hires the same recruit',()=>{
+  const {data,earlier,store,city,road}=journey(v);
+  const ctx=city(),book=road();
+  assert.ok(ctx.save(ctx.profile)&&book.visit('village','quarry'));
+  const local=exchange(ctx.profile,'hire','guard').next;
+  const late=changeTraveller(book.profile,'hire','guard');
+  assert.equal(local.silver,60);
+  assert.ok(late.ok&&late.next.silver===8);
+  store(trade(earlier(),'hire','guard'));
+  const before=new Map(data);
+  assert.equal(ctx.save(local),false);
+  assert.equal(book.write(late.next),false);
+  assert.deepEqual(data,before);
+  assert.equal(earlier().silver,60);
+  assert.equal(city().profile.silver,100);
+  assert.equal(road().profile.silver,48);
+  assert.deepEqual(city().profile.roster,['archer','mage','guard']);
+  assert.deepEqual(road().profile.travellers,['archer','mage','guard']);
+  // An unrelated hire or camp assignment in the still-open views is safe.
+  const torch=changeTraveller(book.profile,'hire','torch');
+  assert.ok(torch.ok&&ctx.save(exchange(ctx.profile,'hire','torch').next));
+  assert.equal(book.write(torch.next),false);
+  const specialist=hire(book.profile,'mason',4);
+  assert.ok(specialist.ok&&book.write(specialist.next));
+  assert.equal(city().profile.silver,54);
+  assert.equal(road().profile.silver,12);
+  assert.deepEqual(road().profile.roster,['mason']);
+  assert.deepEqual(road().profile.travellers,['archer','mage','torch','guard']);
+ });
+
  test('V'+v+' · a deliberate solo deployment survives the first handoff and a new traveller still gets volunteers',()=>{
   const {earlier,store,city,road}=journey(v);
   store(trade(trade(earlier(),'bench','archer'),'bench','mage'));

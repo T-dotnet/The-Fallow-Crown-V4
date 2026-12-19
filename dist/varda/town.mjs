@@ -11,7 +11,7 @@ import {vestry} from './town-vestry.mjs';
 import {workshop} from './workshop-ui.mjs';
 import {inlay} from './town-inlay.mjs';
 import {plaza} from './town-arcade.mjs';
-import {townRoutes} from './town-routes.mjs';
+import {townRoutes,battleAction} from './town-routes.mjs';
 import {viewSettings} from '../v2/preferences.mjs';
 
 const names={town:'Candle Arcade',market:'Gilt &amp; Glass',tavern:'The Rain Barrel',contracts:'Tavern contracts',jobs:'Royal Vestry',workshop:'The Gilt Hide'};
@@ -24,7 +24,7 @@ const press=(act,id,label,style='cut',attrs='')=>'<button class="'+style+'" data
 const go=(href,label,style='cut',attrs='')=>'<a href="'+esc(href)+'" class="'+style+'" '+attrs+'>'+label+'</a>';
 
 export function mount(root,ctx){
- const {screen,chapters,wins,pending,deployed}=ctx;
+ const {screen,chapters,wins,deployed}=ctx;
  const outside=screen==='town'||screen==='market';
  const fitting=screen==='jobs'?ctx.fitting:null;
  const title=fitting?.title||names[screen],portrait=['tavern','jobs','workshop'].includes(screen);
@@ -106,11 +106,11 @@ export function mount(root,ctx){
   const lens=[['in','Zoom in'],['out','Zoom out'],['reset','Reset view']].map(([op,title])=>
    '<button class="cut" data-lens="'+op+'" aria-label="'+title+'" title="'+title+'">'+glyph(op)+'</button>').join('');
   const next=ctx.chapter;
-  const resume=pending.includes(next.id);
-  const action=resume?'Resume':wins.includes(next.id)?'Replay':'To battle';
+  const {pending:resume,ending,href}=battleAction(ctx,next.id);
+  const action=ending?'Watch ending':resume?'Resume':wins.includes(next.id)?'Replay':'To battle';
   const destination=next.contract&&!resume&&!wins.includes(next.id)&&!wins.includes(next.requires)?
    go(link('contracts'),glyph('lock')+'View contract','cut primary'):
-   go(link(resume?'battle':'opening',next.id),glyph(resume?'play':'strike')+'<span>'+action+'<small>'+next.title+'</small></span>','cut primary');
+   go(href,glyph(resume||ending?'play':'strike')+'<span>'+action+'<small>'+next.title+'</small></span>','cut primary');
   return '<p class="reader" id="town-controls">Drag or use arrow keys to pan. Pinch, scroll or use plus and minus to zoom. Home resets the view.</p>'+
    '<div class="mn-crossing">'+quick('diary')+
    go(link('contracts'),glyph('quill')+'Contracts'+(available.length?' <b>'+available.length+'</b>':''),'cut to-notices','aria-label="Tavern contracts"')+
@@ -148,11 +148,12 @@ export function mount(root,ctx){
   // These are the same three districts the atlas reveals for the notices.
   const plates={courier:'witness',salvage:'feast',toll:'lastkey'};
   return '<section class="notices" aria-label="Optional missions">'+contractList.map(c=>{
-   const won=wins.includes(c.id),hold=pending.includes(c.id),ready=wins.includes(c.requires)||won||deployed.includes(c.id);
+   const {pending:hold,ending,href}=battleAction(ctx,c.id);
+   const won=wins.includes(c.id),ready=wins.includes(c.requires)||won||deployed.includes(c.id);
    const loot=capitalGear.find(g=>g.drop===c.id);
    const reward=silver(purseFor(c.id,won))+(loot?'<span>'+glyph(loot.id)+loot.name+(won?' · owned':'')+'</span>':'');
-   const action=ready?go(link(hold?'battle':'opening',c.id),
-    glyph(hold?'play':won?'replay':'strike')+(hold?'Resume':won?'Replay':'Accept contract'),'cut primary','aria-label="'+(hold?'Resume ':won?'Replay ':'Accept ')+c.title+'"'):
+   const action=ready?go(href,
+    glyph(hold||ending?'play':won?'replay':'strike')+(ending?'Watch ending':hold?'Resume':won?'Replay':'Accept contract'),'cut primary','aria-label="'+(ending?'Watch ending before ':hold?'Resume ':won?'Replay ':'Accept ')+c.title+'"'):
     go(link('atlas',c.requires),glyph('lock')+'Clear '+show(c.requires),'cut');
    return '<article data-contract="'+c.id+'" aria-labelledby="mn-'+c.id+'"><div class="view" style="--crop:'+places[c.id].detail+'">'+
     '<img loading="lazy" decoding="async" alt="" src="'+esc(campaignArt(plates[c.id]))+'">'+

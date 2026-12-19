@@ -16,6 +16,11 @@ Open [the title screen](http://127.0.0.1:8000/) or choose a route.
 | Route | Destination |
 | --- | --- |
 | `/prologue/?v=2&replay=1` | Watch A House in the Ring without starting a campaign. Close returns to the Adventure Diary. |
+| `/compare/` | Drag a divider across five matching 1920 × 1248 renders of the two Glassfen builds |
+| `/v2/show/` | Review all nine heroes in motion, scrub a pose and share an angle |
+| `/v2/scene/?battle=ford&when=in&back=chapters` | Preview the Alder Ford opening, then return to Chapters |
+| `/lantern/?v=2&screen=scene&battle=firebird&replay=1&back=chapters` | Watch the Phoenix entrance without changing the campaign |
+| `/lantern/?v=2&screen=prelude&battle=rampart&replay=1&back=chapters` | Watch the Act V introduction |
 | `/v3/glassfen/` | Standalone Glassfen preview with a carved shrine, reactive tides and independent progress |
 | `/v2/menu/` | V2 title screen, Continue, manual saves, Map, Chapters and Adventure Diary |
 | `/v2/glassfen/?journey=1` | V2 Glassfen with campaign progress and the initiative timeline |
@@ -61,6 +66,10 @@ The game stores one autosave and four manual slots in this browser on this devic
 
 ## Opening and Adventure Diary
 
+Fresh campaign entries include an animated film for each of the 29 story battles and eight optional contracts. Give the 3D stage time to load. After 12 seconds you can choose illustrated playback or keep waiting for the animation. Skip and genuine battle resumes take you straight to the field. The direct battlefield links above are useful for testing combat.
+
+The last two acts also have their own prologues and a short camera move across the live board. Tap the field to end this move without spending an order. The final victory leads to **One More Line**. Choose a film in the diary or chapter selector to replay it without replacing the active battle.
+
 Both title screens start a new game with **A House in the Ring**. The seven chapters follow Mara from her childhood in Varda to her return at Glassfen. Use the book to choose a chapter, or use the timeline to rewind. Skip takes you to **No Farther**, the opening for Glassfen. If interrupted, Continue returns to the film you were watching.
 
 The prologue uses a narrated English track, music and effects. It can be watched silently with captions. The player uses WebGL 2 for the moving sets and shows illustrated plates if a graphics context is unavailable. A replay from the Adventure Diary returns to the selected entry. To test this locally, run `BASE=http://127.0.0.1:8000 node tools/qa/prologue-controls.cjs` and `node tools/qa/prologue-diary.cjs http://127.0.0.1:8000` with Playwright and Chromium installed.
@@ -74,6 +83,8 @@ Open **Gear** to compare a replacement with the equipped piece. Search by name, 
 The public Wardrobe shows only the regular jobs. A link such as [Quay Corsair](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v2/jobs/?battle=glassfen&back=menu#job-corsair) selects the outfit for preview. Only **Equip job** changes the loadout. Later acts can credit missing training or gear when you return from an earlier chapter. An encounter already in progress keeps the outfit and formation it started with.
 
 Run `node tools/qa/job-campaign.mjs` to take a fresh company through all five acts in both editions. The script changes jobs between encounters, trains skills with earned JP and checks that all 16 jobs can enter battle without a repeat win.
+
+Run `node tools/qa/varda-openings.mjs` and `node tools/qa/lantern-openings.mjs` to exercise the 3D stages, cast and camera paths for Acts III–V. The optional `tools/qa/compare.cjs` script renders matched Glassfen frames using a native OpenGL ES context. Its header lists the capture dependencies.
 
 To check the fitting room, run the following from the repository root while the local server is running. The browser scripts use Playwright in a new Chromium profile. Set `BROWSER` if Chromium is installed outside `/usr/bin/chromium`.
 

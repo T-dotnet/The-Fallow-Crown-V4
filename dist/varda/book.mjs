@@ -48,7 +48,8 @@ function header(ctx,c,routes){
  const diary=ctx.screen==='diary',scene=!diary,replay=scene&&returnLink(ctx,c);
  const backTo=mapTarget(ctx,c);
  const village=diary&&routes.back==='town';
- const previous=replay||(village?{url:routes.returnHref,label:'Candle Arcade'}:{url:ctx.link('atlas',backTo.id),label:'Campaign map'});
+ const map=ctx.nextBattle?ctx.link('atlas',ctx.nextBattle,{back:'closing',returnBattle:c.id}):ctx.link('atlas',backTo.id);
+ const previous=replay||(village?{url:routes.returnHref,label:'Candle Arcade'}:{url:map,label:'Campaign map'});
  const title=scene?c.title:'Field diary';
  const line=scene?(ctx.screen==='closing'?'Closing':'Opening')+' · '+c.location:
   'Mara Venn · '+count(ctx,chapters)+' notes';
@@ -119,6 +120,11 @@ function departure(ctx,c){
  if(replay)return '<a class="vb-action vb-primary" data-page-link="'+ctx.back+'" href="'+esc(replay.url)+'">'+
   glyph(replay.icon)+'<span>'+replay.label+'</span></a>';
  if(ctx.screen==='opening')return play(ctx,c);
+ const target=byId(ctx.nextBattle);
+ if(target&&!locked(ctx,target)){
+  const resume=pending(ctx,target);
+  return link(ctx,resume?'battle':'opening',target,resume?'Resume battle':'Watch opening','play','vb-primary');
+ }
  if(c.contract)return link(ctx,'contracts',c,'Contracts','quill','vb-primary');
  if(c.id==='lastkey')return '<a class="vb-action vb-primary" data-page-link="nextAct" href="'+
   esc(lanternRoute(ctx.edition,'map','quarry'))+'">'+glyph('right')+'<span>Act IV · Sunstone Quarry</span></a>';

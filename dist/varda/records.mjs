@@ -14,7 +14,7 @@ export function mount(root,ctx){
  const focus=entry=>entry?.active||story.find(c=>!entry?.profile.varda.includes(c.id))?.id||'feast';
  const title=entry=>journal(focus(entry)).title;
  // Loading a different campaign ends the old map visit.
- const resume=id=>ctx.link(ctx.deployed.includes(id)?'battle':ctx.ending===id?'closing':'atlas',id,{origin:null});
+ const resume=id=>ctx.link(ctx.deployed.includes(id)?'battle':ctx.ending===id?'closing':'atlas',id,{returnBattle:null});
  const auto=ctx.ending||(ctx.deployed.includes(ctx.active)?ctx.active:story.find(c=>!ctx.wins.includes(c.id))?.id||story.at(-1).id);
  const autosave=!saving&&ctx.updated?'<a class="leaf" href="'+esc(resume(auto))+'">'+glyph('replay')+
   '<span><strong>Resume autosave</strong><span>'+esc(journal(auto).title)+'</span><small>'+esc(date(ctx.updated))+'</small></span></a>':'';

@@ -8,7 +8,8 @@ import {rules} from './dist/varda/combat.mjs';
 import {chapters,story} from './dist/varda/story.mjs';
 import {markup as atlas,mount} from './dist/varda/atlas.mjs';
 import {markup as book} from './dist/varda/book.mjs';
-import {townRoutes} from './dist/varda/town-routes.mjs';
+import {townRoutes,battleAction} from './dist/varda/town-routes.mjs';
+import {mount as village} from './dist/varda/town.mjs';
 import {mount as records} from './dist/varda/records.mjs';
 
 const url=href=>new URL(href,'https://game.test');
@@ -65,6 +66,17 @@ function archive(href,ctx,slot){
  }finally{restore()}
 }
 
+function square(href,ctx){
+ const sheet={querySelectorAll:()=>[]};
+ const nodes={'.mn-sheet':sheet,'.mn-head nav':{},'.mn-head h1':{},'.mn-field':{querySelector:()=>({addEventListener(){}})}};
+ const root={querySelector:q=>nodes[q]||null,addEventListener(){}};
+ const restore=install({location:url(href),document:{addEventListener(){}}});
+ try{
+  village(root,{...ctx,capture:true});
+  return sheet.innerHTML;
+ }finally{restore()}
+}
+
 for(const v of ['1','2']){
  test('V'+v+' both header links and the battle menu return to a fresh field without turning Enter into Resume',()=>{
   const {open,battle,snapshot}=campaign(v);
@@ -96,6 +108,10 @@ for(const v of ['1','2']){
   b.order('move');
   const expected=snapshot(),map=open(a.route());
   assert.equal(map.active,'feast');
+  for(const name of ['jobs','town','market','save','load']){
+   const visit=open(ctx.link(name));
+   assert.equal(back(atlas(open(visit.link('atlas','feast')))),ctx.link('battle'));
+  }
   const changed=map.link('atlas','feast'),html=atlas(open(changed));
   assert.equal(back(html),ctx.link('battle'));
   assert.equal(marked(html,'battle'),b.ctx.link('battle'));
@@ -132,8 +148,23 @@ for(const v of ['1','2']){
   const result=fight.route('win','conclusion'),menu=fight.route('win');
   assert.equal(open(result).id,'witness');
   assert.equal(open(result).from,'feast');
-  assert.equal(marked(atlas(open(result)),'battle'),ctx.link('opening','witness'));
+  const detour=marked(atlas(open(result)),'battle');
+  assert.equal(detour,ctx.link('closing','feast',{nextBattle:'witness'}));
+  assert.equal(door(book(open(detour)),'opening'),ctx.link('opening','witness'));
+  assert.equal(marked(atlas(open(ctx.link('atlas','witness'))),'battle'),ctx.link('opening','witness'));
+  assert.equal(marked(atlas(open(menu)),'battle'),ending);
   const selected=open(menu).link('atlas','witness');
+  assert.equal(back(book(open(detour))),selected);
+  const html=atlas(open(selected)),arcade=marked(html,'town'),notices=marked(html,'contracts');
+  assert.equal(door(square(arcade,open(arcade)),'closing'),detour);
+  const contract=door(square(notices,open(notices)),'closing');
+  assert.equal(contract,ctx.link('closing','feast',{nextBattle:'courier'}));
+  assert.equal(door(book(open(contract)),'opening'),ctx.link('opening','courier'));
+  for(const name of ['town','market','jobs','save','load']){
+   const shop=open(ctx.link(name,ctx.id,{back:'closing'}));
+   assert.equal(shop.link('atlas','witness'),selected);
+   assert.equal(battleAction(shop,'witness').href,detour);
+  }
   for(const href of [menu,result,selected]){
    const html=atlas(open(href));
    assert.equal(back(html),ending);
@@ -147,12 +178,35 @@ for(const v of ['1','2']){
   assert.equal(snapshot(),saved);
   assert.equal(open(ending).finishEnding(),true);
   for(const href of [menu,result,selected])assert.equal(back(atlas(open(href))),ctx.menu);
+  assert.equal(open(detour).nextBattle,'');
+ });
+
+ test('V'+v+' a victory detour continues into saved orders and ignores forged or replay destinations',()=>{
+  const {battle,open}=campaign(v);
+  const second=battle('witness');
+  second.order('move');
+  const fight=battle('feast'),ctx=fight.ctx,old=fight.route();
+  assert.ok(ctx.writeBattle(null,{...ctx.profile,varda:['feast']},true));
+  assert.equal(back(atlas(open(old))),ctx.link('closing'));
+  const map=open(fight.route('win')),chosen=open(map.link('atlas','witness'));
+  const closing=open(marked(atlas(chosen),'battle'));
+  assert.equal(door(book(closing),'battle'),ctx.link('battle','witness'));
+  for(const nextBattle of ['','feast','lastkey','toll','javascript:bad','https://bad.test']){
+   assert.equal(open(ctx.link('closing','feast',{nextBattle})).nextBattle,'');
+  }
+  for(const extra of [{capture:'1'},{back:'atlas'},{back:'diary'}]){
+   const replay=open(ctx.link('closing','feast',{...extra,nextBattle:'witness'}));
+   assert.equal(replay.nextBattle,'');
+   assert.equal(replay.finishEnding(),false);
+  }
+  assert.ok(closing.finishEnding());
+  assert.deepEqual(battle('witness').state,second.state);
  });
 
  test('V'+v+' title, chapter select and malformed or unearned return destinations stay isolated',()=>{
   const {open,battle}=campaign(v),{ctx}=battle('dye');
   const map=ctx.link('atlas');
-  for(const suffix of ['','&back=battle','&back=battle&origin=__proto__','&back=battle&origin=https://bad.test','&back=closing&origin=dye']){
+  for(const suffix of ['','&back=battle','&back=battle&returnBattle=__proto__','&back=battle&returnBattle=https://bad.test','&back=closing&returnBattle=dye']){
    const read=open(map+suffix);
    assert.equal(back(atlas(read)),ctx.menu);
    assert.equal(read.link('atlas'),map);

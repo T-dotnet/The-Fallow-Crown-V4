@@ -164,9 +164,11 @@ const haul=loot=>Object.keys(labels).filter(id=>loot?.[id]>0).map(id=>labels[id]
 // through detours, even when the player opens a reward from the results.
 export function serviceLink(ctx,state,screen,selected=ctx.id,extra={}){
  const ending=state?.result==='win'&&ctx.ending===ctx.id;
- if(screen==='atlas'){
+ if(screen==='atlas'||screen==='diary'){
   const back=ending?'closing':state?.result?'':'battle';
-  return ctx.link(screen,selected,back?{...extra,back,origin:ctx.id}:extra);
+  if(!back)return ctx.link(screen,selected,extra);
+  const destination=screen==='diary'?{back:'atlas',from:back}:{back};
+  return ctx.link(screen,selected,{...extra,...destination,returnBattle:ctx.id});
  }
  return ctx.link(screen,ctx.id,ending?{back:'closing'}:{});
 }
@@ -199,7 +201,7 @@ function menu(vm,ctx){
   row('restart-check','Restart battle','replay')+
   '<p>Restart to bring your current party, gear and supplies into the field.</p>'+
   (!vm.state.result&&!vm.saveWarning?link(here('opening',ctx.id,{back:'battle'}),'Watch opening','video'):'')+
-  link(visit('atlas'),'Act III atlas','quill')+link(here('diary'),'Adventure Diary','inspect')+
+  link(visit('atlas'),'Act III atlas','quill')+link(visit('diary'),'Adventure Diary','inspect')+
   link(visit('save'),'Save campaign','sceptre')+link(visit('load'),'Load campaign','reliquary')+
   link(ctx.menu,'Main menu','left');
 }

@@ -12,11 +12,13 @@ const ids=chapters.map(c=>c.id),stock=['tonic','salt','balm'];
 const heirlooms=new Set(allGear.map(g=>g.drop).filter(id=>id&&!seals.some(s=>s.drop===id)));
 const valid=n=>Number.isSafeInteger(n)&&n>=0;
 const screens=['atlas','opening','closing','diary','battle','town','market','tavern','contracts','jobs','workshop','save','load'];
+const services=['town','jobs','workshop','tavern','market','contracts','save','load'];
 const slots=['1','2','3','4'];
 const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const validOrders=o=>Array.isArray(o)&&o.length>0&&o.length<=1024&&o.every(a=>Array.isArray(a)&&a.length===2&&typeof a[0]==='string'&&(a[1]===null||typeof a[1]==='string'));
 
 const earlier=(edition,memory)=>edition==='1'?createVault(memory).get()?.profile:readProfile(memory);
+const hasCompany=(edition,memory)=>edition==='1'||object(parse(stored('profile',memory)));
 function seed(edition,memory){
  const p=earlier(edition,memory)||freshCompany();
  // Offer volunteers to a new traveller. An existing company can
@@ -42,7 +44,7 @@ function inherit(book,edition,memory){
  for(const id of p.cleared)if(heirlooms.has(id)&&!book.profile.cleared.includes(id))book.profile.cleared.push(id);
  // A V2 wins-only ledger estimates starter JP for a fresh journey. It
  // proves the seals, but has no record of training or hires.
- if(edition==='1'||object(parse(stored('profile',memory)))){
+ if(hasCompany(edition,memory)){
   book.profile=carryTraining(book.profile,p);
   // Later hires at an earlier inn join the reserve. Keep the local
   // lineup, including any empty places, and all deployed parties intact.
@@ -90,24 +92,33 @@ export function openCampaign(search='',memory){
  // A map pin can change independently of the field that opened the map.
  // Shops and film previews use Back themselves, so carry the outer return
  // in "from" during those visits. Never accept an arbitrary return URL.
- const origin=params.get('origin'),sourcePage=params.get(screen==='atlas'?'back':'from');
- const returnTo=ids.includes(origin)&&(screen==='atlas'||['atlas','diary'].includes(back))&&
-  (sourcePage==='battle'||sourcePage==='closing'&&book.ending===origin)?{page:sourcePage,id:origin}:null;
+ const direct=services.includes(screen)&&['battle','closing'].includes(back);
+ const origin=direct?id:params.get('returnBattle'),sourcePage=direct?back:params.get(screen==='atlas'?'back':'from');
+ const returnTo=ids.includes(origin)&&(direct||screen==='atlas'||['atlas','diary'].includes(back))&&
+  (sourcePage==='battle'||sourcePage==='closing'&&book.ending===origin)?
+  {page:book.ending===origin?'closing':'battle',id:origin}:null;
  if(screen==='atlas'&&['battle','closing'].includes(sourcePage))back=returnTo?.page||'';
+ // Only an earned, unplayed ending may queue a discovered destination.
+ let nextBattle='';
+ if(screen==='closing'&&!capture&&!back&&book.ending===id){
+  const next=chapters.find(c=>c.id===params.get('nextBattle')),wins=book.profile.varda;
+  if(next&&next.id!==id&&(book.battles[next.id]||wins.includes(next.id)||
+   (next.contract?wins.includes(next.requires):next===story.find(c=>!wins.includes(c.id)))))nextBattle=next.id;
+ }
  function link(page,selected=id,extra={}){
   const q=new URLSearchParams({v:edition,screen:screens.includes(page)?page:'atlas',battle:ids.includes(selected)?selected:id});
-  const detour=['town','jobs','workshop','tavern','market','contracts','save','load'].includes(page);
+  const detour=services.includes(page);
   if(detour&&!extra.back&&['battle','atlas'].includes(screen)){
    q.set('back',screen);
    if(screen==='atlas'&&back==='chapters')q.set('from','chapters');
   }
   if(screen==='atlas'&&page==='atlas'&&back==='chapters'&&!extra.back)q.set('back','chapters');
-  if(returnTo&&extra.origin!==null){
+  if(returnTo&&extra.returnBattle!==null){
    if(page==='atlas'&&!extra.back){
-    q.set('back',returnTo.page);q.set('origin',returnTo.id);
-   }else if(detour||page==='diary'||['opening','closing'].includes(page)&&['atlas','diary'].includes(extra.back)){
+    q.set('back',returnTo.page);q.set('returnBattle',returnTo.id);
+   }else if(!direct&&(detour||page==='diary'||['opening','closing'].includes(page)&&['atlas','diary'].includes(extra.back))){
     q.set('back',extra.back||'atlas');
-    q.set('from',returnTo.page);q.set('origin',returnTo.id);
+    q.set('from',returnTo.page);q.set('returnBattle',returnTo.id);
    }
   }
   for(const [name,value] of Object.entries(extra))if(!q.has(name)&&value!=null)q.set(name,value);
@@ -126,7 +137,18 @@ export function openCampaign(search='',memory){
   }catch{return false}
  }
  function save(profile){
-  return object(profile)&&commit({...book,profile:restoreCompany(profile,book.profile.varda)});
+  if(!object(profile))return false;
+  const next=restoreCompany(profile,book.profile.varda);
+  // The earlier inn can hire someone while this quote is on screen.
+  // Recheck only new paid hires. A different purchase can still proceed.
+  if(next.silver<book.profile.silver){
+   const hires=next.roster.filter(id=>!book.profile.roster.includes(id));
+   if(hires.length&&hasCompany(edition,memory)){
+    const roster=earlier(edition,memory)?.roster;
+    if(hires.some(id=>roster?.includes(id)))return false;
+   }
+  }
+  return commit({...book,profile:next});
  }
  function writeBattle(record,profile=book.profile,victory=false){
   const battles={...book.battles};
@@ -155,7 +177,7 @@ export function openCampaign(search='',memory){
   return !!next&&commit(next);
  }
  const from=ids.includes(params.get('from'))?params.get('from'):'';
- return {edition,key,id,screen,from,back,returnTo,capture,chapter:chapters.find(c=>c.id===id),chapters,link,
+ return {edition,key,id,screen,from,back,returnTo,nextBattle,capture,chapter:chapters.find(c=>c.id===id),chapters,link,
   menu:edition==='1'?'/crown.html?screen=title':'/v2/menu/',slots,slot,copy,load,save,writeBattle,
   get writable(){return writable},get profile(){return book.profile},get active(){return book.active},
   get deployed(){return Object.keys(book.battles)},get record(){return book.battles[id]},

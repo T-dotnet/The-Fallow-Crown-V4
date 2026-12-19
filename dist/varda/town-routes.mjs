@@ -8,6 +8,16 @@ const parse=token=>{
 };
 const name=({page,view})=>page+(view?'-'+view:'');
 
+// Starting a second encounter would overwrite the first one's unplayed
+// ending. On a victory detour, play the earned film before the chosen pin.
+export function battleAction(ctx,id){
+ const pending=ctx.pending.includes(id);
+ const ending=ctx.returnTo?.page==='closing'&&ctx.returnTo.id===ctx.ending;
+ const href=ending?ctx.link('closing',ctx.ending,id===ctx.ending?{}:{nextBattle:id}):
+  ctx.link(pending?'battle':'opening',id);
+ return {pending,ending,href};
+}
+
 // Each village page can occur once. Revisiting a shop shortens the return
 // path instead of bouncing between two shops. Never accept a URL as a target.
 export function townRoutes(ctx,search,view=()=>''){

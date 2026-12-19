@@ -11,6 +11,7 @@ import {city,roman} from './book-art.mjs';
 import {revealed} from './fog.mjs';
 import {vardaPainting} from './atlas-paint.mjs';
 import {headshot} from './town-faces.mjs';
+import {battleAction} from './town-routes.mjs';
 import {esc} from './hud-art.mjs';
 
 const town='Candle Arcade';
@@ -44,7 +45,7 @@ function head(ctx,c){
  const wins=story.filter(entry=>ctx.wins.includes(entry.id)).length;
  const classic=ctx.edition==='1';
  const back=previous(ctx,c);
- return '<header class="world-head"><div class="side">'+link('menu',back.href,'','left','seal back',back.label)+
+ return '<header class="world-head"><div class="side">'+link(ctx.returnTo?'back':'menu',back.href,'','left','seal back',back.label)+
   '<div class="heading"><span class="sup">Act III · '+wins+' of '+story.length+' victories</span><h2>A Queen for an Hour</h2></div></div>'+
   '<nav aria-label="Campaign"><span class="currency" aria-label="'+ctx.profile.silver+' silver">'+
   '<i class="piece-of-silver" aria-hidden="true">✦</i>'+ctx.profile.silver+' <small>silver</small></span>'+
@@ -86,9 +87,10 @@ function locations(ctx,c,list,available,reveal){
   mapControls(c.title);
 }
 function foot(ctx,c,list,available){
- const pending=ctx.pending.includes(c.id),won=ctx.wins.includes(c.id),closed=locked(ctx,c);
+ const {pending,ending,href}=battleAction(ctx,c.id),won=ctx.wins.includes(c.id),closed=locked(ctx,c);
  const action=closed?link('atlas',ctx.link('atlas',firstOpen(ctx).id),'Main road','left','primary cut'):
-  link('battle',ctx.link(pending?'battle':'opening',c.id),pending?'Resume':won?'Replay':'Enter battle',
+  ending?link('battle',href,'Watch ending','play','primary cut',ctx.ending===c.id?'Watch ending':'Watch ending, then continue to '+c.title):
+  link('battle',href,pending?'Resume':won?'Replay':'Enter battle',
    pending?'play':won&&ctx.edition==='2'?'replay':'strike','primary cut',pending?'Resume battle':won?'Replay battle':'Enter battle');
  const task=closed?'Complete '+story.find(entry=>entry.id===c.requires).title+' to take this contract.':c.brief;
  const step=available.length>1?'<div class="turn-page">'+control('prev-site','Previous location','left')+

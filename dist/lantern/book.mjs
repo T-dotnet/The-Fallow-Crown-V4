@@ -6,6 +6,7 @@ import {unit,arms} from './roster.mjs';
 import {travellers,fielded} from './companions.mjs';
 import {inventory,purseFor} from './economy.mjs';
 import {train,equip} from '../varda/gear.mjs';
+import {openCampaign} from '../varda/save.mjs';
 import {verifiedTraining,inheritTraining,settleTraining} from './training.mjs';
 
 const valid=id=>!!byId(id);
@@ -182,9 +183,22 @@ export function openBook(edition,{memory,inherited=[],training,readonly=false}={
   const p=book.profile,next=action(p.training,...args);
   return next!==p.training&&commit({...book,profile:{...p,training:next}});
  }
- return {seen,visit,checkpoint,save,load,slots,finish,
+ function write(profile){
+  if(!dictionary(profile))return false;
+  // A second tab may have paid for this recruit in any earlier inn
+  // since the confirmation opened. Camp specialists have a separate list.
+  if(profile.silver<book.profile.silver&&Array.isArray(profile.travellers)){
+   const current=travellers(book.profile);
+   const hires=travellers(profile).filter(id=>!current.includes(id));
+   if(hires.length){
+    const {roster}=openCampaign('?v='+v,memory).profile;
+    if(hires.some(id=>roster.includes(id)))return false;
+   }
+  }
+  return commit({...book,profile:{...profile,training:book.profile.training}});
+ }
+ return {seen,visit,checkpoint,save,load,slots,finish,write,
   train:id=>change(train,id),equip:(slot,id)=>change(equip,slot,id),
-  write:profile=>dictionary(profile)&&commit({...book,profile:{...profile,training:book.profile.training}}),
   get profile(){return book.profile},
   get current(){return book},get active(){return book.active||chapters.find(c=>!book.profile.cleared.includes(c.id))?.id||'daybreak'}};
 }
