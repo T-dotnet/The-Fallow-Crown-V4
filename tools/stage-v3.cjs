@@ -28,6 +28,9 @@ async function stage(output){
  }
  const modules={
   'v2/edition.mjs':"export * from '../v3/glassfen/field.mjs';",
+  // The standalone scene supplies its own inlay. Keep the synchronous
+  // bundle free from the campaign's asynchronous survey selection.
+  'v2/glass.mjs':"export {inlay} from '../v3/glassfen/inlay.mjs';",
   'shrine/board.mjs':"export * from './glassfen-board.mjs';export const bell=false,road=null,winter=false,thresher=false,mapId='glassfen';",
   'shrine/encounter.mjs':"export * from './rules.mjs';",
   'v3/glassfen/plates.mjs':'export const plates='+JSON.stringify(plates)+',faces='+JSON.stringify(faces)+';'

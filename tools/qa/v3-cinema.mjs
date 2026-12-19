@@ -312,7 +312,21 @@ for(const film of films){
  await import('../../dist/v2/scene/player.mjs?qa='+film.id);
  await until(()=>document.dialog?.classList.contains('is-ready'),film.id);
  assert.equal(document.dialog.dataset.filmId,film.id);
- if(!played)assert.equal(storage.get('fallow.v2.opening'),'glassfen');
+ if(!played){
+  assert.equal(storage.get('fallow.v2.opening'),'glassfen');
+  if(!geometry){
+   // Restoring a page disposed by pagehide must re-open the player without
+   // consuming the checkpoint or advancing twice.
+   const firstDialog=document.dialog;
+   window.fire('pagehide',{persisted:true});await flush();
+   assert.equal(firstDialog.removed,true);
+   assert.equal(callbacks.size,0);
+   assert.deepEqual(routes,[]);
+   window.fire('pageshow',{persisted:true});
+   await until(()=>document.dialog!==firstDialog&&document.dialog.classList.contains('is-ready'),film.id+' · pageshow');
+   assert.equal(storage.get('fallow.v2.opening'),'glassfen');
+  }
+ }
  await exercise(document.dialog,plan,played%2===0);
  assert.deepEqual(routes,[route.destination]);
  assert.ok(routes[0].startsWith('/v3/'));
@@ -415,6 +429,69 @@ async function loading(runner,action){
  assert.equal(callbacks.size,0,runner+' · no stale clock');
 }
 for(const runner of ['shared','lantern'])for(const action of ['abort','skip','seek'])await loading(runner,action);
+
+// Inspect the source scheduling, not speaker output. The shared player
+// addresses one track per film. Lantern addresses each spoken line locally.
+for(const shared of [true,false]){
+ storage.clear();visit('/v3/');
+ const starts=[];
+ window.AudioContext=class extends Element{
+  constructor(){super('audio');this.currentTime=0;this.state='running'}
+  createGain(){return {gain:{},connect(){}}}
+  createBufferSource(){return {
+   connect(){},disconnect(){},stop(){this.stopped=true},
+   start(when,offset){this.offset=offset;starts.push(this)}
+  }}
+  async decodeAudioData(){return {duration:120}}
+  async close(){this.state='closed'}
+ };
+ globalThis.fetch=async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(16)});
+ const plan=shared?reelById('glassfen-in'):scenePlan('quarry',false);
+ const done=shared?playReel(plan,{prefs:{sound:false}},()=>null):
+  playScene(new Element(),{id:'quarry',sound:false},{stage:()=>null});
+ const dialog=document.dialog,slider=dialog.querySelector('input'),key=key=>dialog.fire('keydown',{key});
+ const voice=dialog.querySelector('[data-film=voice]');
+ await until(()=>voice.dataset.state==='ready','Dialogue did not start');
+ const shot=plan.shots.find(s=>s.caption||s.clip);
+ slider.value=shot.start+.1;slider.fire('input');tick(100);
+ const count=starts.length,expected=(shared?shot.start:0)+.5;
+ assert.ok(count>0);
+ tick(10000);
+ assert.equal(starts.length,count+1,'A stalled spoken line must rejoin its caption once');
+ assert.ok(Math.abs(starts.at(-1).offset-expected)<1e-6);
+ assert.equal(Number(dialog.dataset.shot),shot.index);
+ key('v');assert.equal(voice.dataset.state,'off');assert.ok(starts.at(-1).stopped);
+ key('v');assert.equal(voice.dataset.state,'ready');
+ assert.ok(Math.abs(starts.at(-1).offset-expected)<1e-6);
+ key('Escape');await done;
+ assert.ok(starts.at(-1).stopped);
+ assert.equal(callbacks.size,0);
+}
+
+// Block only the first autoplay attempt. Both consent choices must continue
+// the same chapter, and Skip and Escape must share the regular handoff.
+if(!geometry)for(const option of ['silent','listen']){
+ storage.clear();storage.set('fallow.v2.opening','prologue');
+ const q=visit('/v3/prologue/?v=3');
+ let blocked=true;
+ globalThis.Audio=class extends Element{
+  async play(){
+   if(blocked)throw new DOMException('Gesture required','NotAllowedError');
+   this.paused=false;
+  }
+ };
+ clock=performance.now();playPrologue();await flush();
+ assert.equal(q('#consent').hidden,false);
+ tick(1500);assert.equal(q('input').valueAsNumber,0);
+ blocked=false;q('#'+option).click();await flush();tick();
+ assert.equal(q('#consent').hidden,true);
+ assert.equal(q('#sound')['aria-pressed'],String(option==='listen'));
+ assert.ok(q('input').valueAsNumber>0);
+ if(option==='listen')window.fire('keydown',{key:'Escape'});
+ else q('#skip').click();
+ assert.deepEqual(routes,[first]);
+ assert.equal(callbacks.size,0);
+}
 assert.equal(played,77);
 if(geometry)assert.equal(stages,played+1);
 console.log('Title → prologue ('+sequence.length+' shots) → Glassfen, 37 openings and endings, two act preludes, one epilogue, '+shots+' more shots. '+

@@ -205,8 +205,12 @@ export async function playReel(reel,options={},prepare=buildStage){
   raf=0;if(!playing())return;
   if(stamp===null)stamp=now;
   // Preserve reading time after a shader compile or other long frame.
-  playhead+=Math.min(.4,Math.max(0,now-stamp)/1000);stamp=now;
+  const elapsed=Math.max(0,now-stamp)/1000;stamp=now;
+  playhead+=Math.min(.4,elapsed);
   if(playhead>=reel.duration){close('ended');return}
+  // Web Audio keeps running across long frames. Rejoin the current
+  // caption without replaying its accompanying music or Foley.
+  if(elapsed>.4&&previous?.caption&&previous===shotAt(reel,playhead))score.speech.play(previous);
   if(now-lastDraw>=1000/(reduce||still?12:32)){draw();lastDraw=now}
   request();
  }
