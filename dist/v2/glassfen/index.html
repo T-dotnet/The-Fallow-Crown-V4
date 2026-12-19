@@ -9,7 +9,14 @@
 <meta name="description" content="Lead Mara, Ivo and Sela through the flood. Light the amber beacon in Glassfen, a standalone 3D encounter for The Fallow Crown.">
 <link rel="icon" href="../shrine/art/crown.svg">
 <link rel="apple-touch-icon" href="../shrine/art/touch.png">
-<link rel="preload" href="../shrine/art/first-light.webp" as="image" fetchpriority="high">
+<script>
+ // Keep Glassfen's early painting request on full-data connections.
+ if(!navigator.connection?.saveData&&!matchMedia('(prefers-reduced-data: reduce)').matches){
+  const plate=document.createElement('link');
+  plate.rel='preload';plate.as='image';plate.fetchPriority='high';
+  plate.href='../shrine/art/first-light.webp';document.head.append(plate);
+ }
+</script>
 <link rel="stylesheet" href="screen.css">
 <link rel="stylesheet" href="illumination.css">
 <link rel="modulepreload" href="acts/arrival.mjs">

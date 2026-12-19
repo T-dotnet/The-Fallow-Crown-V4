@@ -4,6 +4,17 @@
 export const stonework=`
 uniform float engraving;
 uniform sampler2D cuts;
+// On a curved piece the three smooth normals can each choose a different
+// pair of coordinates. Interpolating those pairs then stretches a tiny
+// patch of hair across a whole sheet of grain. Derivatives of the original
+// positions give one plane per facet even on a bent or nonuniformly scaled
+// rig. Keep a small tie band for mitred corners at exactly 45 degrees.
+vec3 facetBrush(vec3 p){
+ vec3 area=abs(cross(dFdx(p),dFdy(p)));
+ float major=.993*max(area.x,max(area.y,area.z));
+ vec2 face=area.y>=major?p.xz:area.z>=major?p.xy:p.zy;
+ return vec3(face,p.y*475.+p.x*36.);
+}
 float incised(float phase,float radius){
  float w=max(.00001,fwidth(phase));
  return (1.-smoothstep(max(.0,radius-.46*w),radius+.58*w,abs(fract(phase+.5)-.5)))*
@@ -93,6 +104,17 @@ vec3 surfaceLight(vec3 c,vec3 position,vec3 n,vec3 sun,float key,vec4 wash,float
  c*=1.+.43*min(0.,lift);
  vec3 glint=wood?vec3(.36,.201,.089):mix(vec3(.297,.237,.168),vec3(.116,.217,.215),wet);
  c+=glint*max(0.,lift)*(1.-.42*sat(c.g));
+ if(detailTier>.58){
+  // A worn plank has a narrow burnished side. Dressed stone carries a
+  // less regular, wider band. Reuse the filtered atlas wash and the
+  // existing light slope so this remains quiet in the tactical view.
+  float planeTone=smoothstep(-.118,.113,body*.71+.29*(wash.x-.5)+.119*(wash.y-.5));
+  float strength=smoothstep(.58,.964,detailTier)*(.23+.77*crisp)*(1.-.84*snow);
+  float flank=4.*planeTone*(1.-planeTone);
+  float ridge=flank*strength*(.35+.65*key)*(.198+.802*max(cut,0.));
+  c*=1.-(wood?.092:.068)*strength*(1.-planeTone)*(.54+.46*(1.-key));
+  c+=glint*ridge*(wood?.267:.204)*(1.-.67*sat(c.g));
+ }
  if(!top){
   float h=position.y-sea;
   float zone=(1.-smoothstep(.04,.98,h))*smoothstep(-.08,.09,h);
@@ -106,7 +128,10 @@ vec3 surfaceLight(vec3 c,vec3 position,vec3 n,vec3 sun,float key,vec4 wash,float
 vec3 tablet(vec3 c,vec2 p,vec2 cell,vec3 col,vec4 wash,float key,float wet,float snow,bool top,bool wood,bool lime,vec3 position,vec3 sun,float body){
  vec2 pixel=fwidth(p);
  float focus=1.-smoothstep(.012,.036,max(pixel.x,pixel.y));
- float close=1.-smoothstep(.004,.016,min(pixel.x,pixel.y));
+ // A long shallow edge may still span many pixels in one direction.
+ // Suppress grit as the other axis narrows, while retaining the broad wash.
+ float narrow=min(pixel.x,pixel.y);
+ float close=1.-smoothstep(.004,.016,mix(narrow,max(pixel.x,pixel.y),.46));
  if(focus<=0.&&close<=0.)return c;
  vec2 salt=col.rg*vec2(4.172,6.639);
  vec2 bias=salt+(wash.r-.5)*vec2(.019,.028);
@@ -213,14 +238,26 @@ vec3 tablet(vec3 c,vec2 p,vec2 cell,vec3 col,vec4 wash,float key,float wet,float
  }
  return max(vec3(0.),c);
 }
-vec3 giltCut(vec3 c,vec2 p,float lithic,float gloss,float key,float warmth){
+vec3 giltCut(vec3 c,vec2 p,float lithic,float gloss,float key,float warmth,vec4 wash){
  vec2 uv=mat2(.9811,-.1935,.1935,.9811)*p*vec2(2.77,3.8);
  vec4 d=textureGrad(grain,uv,dFdx(uv),dFdy(uv))-vec4(.5);
  float polish=fibre(p.y*427.+p.x*63.1+d.x*4.);
- float fine=1.-smoothstep(.003,.019,max(fwidth(p).x,fwidth(p).y));
+ vec2 pitch=fwidth(p);
+ float width=max(pitch.x,pitch.y);
+ float fine=1.-smoothstep(.003,.019,width);
  float mark=.156*d.r+.12*d.g+.115*d.b+.28*d.w+.025*polish-.045*abs(lithic);
  vec3 colour=mix(vec3(.647,.833,.96),vec3(1.,.839,.423),warmth);
  float chisel=smoothstep(.195,.48,d.g+.31*d.y+.344*d.w);
+ if(detailTier>.58){
+  // Under the small die marks, the dished side of the hammer leaves a
+  // broader polished lip. It follows the filtered sheet already sampled.
+  float pressure=wash.r-.5+.246*(wash.g-.5)+.087*d.r;
+  float feather=smoothstep(-.167,.088,pressure);
+  float lip=4.*feather*(1.-feather);
+  float sheen=smoothstep(.58,.969,detailTier)*(1.-smoothstep(.016,.064,width));
+  c*=1.-.093*sheen*(1.-feather)*(.93-.53*key);
+  c+=colour*sheen*lip*(.018+.073*gloss*gloss)*(.36+.64*key);
+ }
  if(carving>.0)c=damascene(c,p*vec2(22.,16.),colour,key,.51*carving);
  return c*(1.+mark*fine)+colour*chisel*fine*(.073+.102*gloss+.039*key);
 }

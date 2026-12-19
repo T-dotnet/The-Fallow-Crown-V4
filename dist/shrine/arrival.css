@@ -3,18 +3,32 @@
 :is(#load,#veil).battle-arrival{
  --leaf:#ecc06d;
  position:fixed;inset:0;z-index:200;width:100%;height:100%;height:100dvh;
- isolation:isolate;overflow:auto;overscroll-behavior:none;
+ isolation:isolate;overflow:auto;overscroll-behavior:none;box-sizing:border-box;
  display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;justify-content:safe end;
  margin:0;padding:max(6vmin,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right))
   max(7.4vmin,env(safe-area-inset-bottom)) max(6vw,env(safe-area-inset-left));
  background:var(--district,none) var(--crop,50% 40%)/cover no-repeat,#061720;
  color:#fff2cf;font:500 16px/1.26 Source,"Source Sans 3",system-ui,sans-serif;text-align:left;
 }
+:is(#load,#veil).battle-arrival[hidden],:is(#load,#veil).battle-arrival [hidden]{display:none!important}
+:is(#load,#veil).battle-arrival[data-saver]{
+ background:radial-gradient(ellipse at 60% 24%,#245167,#122e40 48%,#06121d 94%);
+}
 :is(#load,#veil).battle-arrival .battle-paint{
  display:block;position:absolute;inset:0;z-index:-2;pointer-events:none;
  margin:0;width:100%;height:100%;max-width:none;max-height:none;
  object-fit:cover;object-position:var(--crop,50% 40%);
  border:0;border-radius:0;outline:none;box-shadow:none;
+}
+/* Enlarge a single region of the late atlases. Keep the scrollable
+   inscription and the gilt rule outside of the image's clipping box. */
+#load.battle-arrival .arrival-detail{
+ position:absolute;inset:0;z-index:-2;overflow:hidden;pointer-events:none;
+ --centre:var(--crop);
+}
+#load.battle-arrival .arrival-detail .battle-paint{
+ z-index:auto;object-position:var(--centre);
+ transform:scale(var(--detail));transform-origin:var(--centre);
 }
 :is(#load,#veil).battle-arrival::before{
  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
@@ -72,6 +86,7 @@
  :is(#load,#veil).battle-arrival .crossing #progress div{transition:none}
 }
 @media(max-aspect-ratio:1/1){
+ #load.battle-arrival .arrival-detail{--centre:var(--portrait-crop,var(--crop))}
  :is(#load,#veil).battle-arrival{
   align-items:center;text-align:center;background-position:var(--portrait-crop,var(--crop,60.7% 40%));
   padding:max(6vw,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right))

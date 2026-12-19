@@ -227,6 +227,32 @@ vec3 portraitGlaze(vec3 c,float surface,vec3 dye,vec2 p,vec4 wash,vec3 N,
  float grade=min(1.,detailTier);
  float tooth=wash.y-.5;
  float edge=rim*rim;
+ if(detailTier>.58&&(plate||cloth)){
+  // Read the nap and the basin of the glaze at the scale between the
+  // silhouette and the tiny punched motifs. Both are tied to the same
+  // piece of the unposed costume as the thread and polished ridges.
+  vec2 pitch=fwidth(p);
+  float study=smoothstep(.58,.94,detailTier)*(1.-smoothstep(.017,.059,max(pitch.x,pitch.y)));
+  float bed=.67*(wash.r-.5)+.22*tooth+.083*(wash.w-.5);
+  float transition=smoothstep(-.137,.083,bed);
+  float crest=4.*transition*(1.-transition);
+  if(plate){
+   // A deep enamel glaze gathers in the hollow. The much shallower
+   // grind of a steel plate holds a broader reflection of the sky.
+   bool enamel=surface<14.;
+   float hollow=(1.-transition)*study*(enamel?.144:.096);
+   c*=1.-hollow*(.84-.47*key);
+   vec3 returnLight=enamel?mix(dye,vec3(.759,.934,.966),.55):vec3(.62,.809,.972);
+   float sheen=(.018+.081*gloss*gloss+.051*edge)*(.58+.42*key);
+   c+=returnLight*crest*study*sheen*(1.-.63*sat(c.g));
+  }else{
+   // Only raised folds take the light. Let the shadows between folds
+   // retain the garment dye under both the town and the battle lights.
+   float litThread=study*crest*(.38+.62*key)*(1.-.58*sat(c.r));
+   c*=1.-.094*study*(1.-transition)*(1.-.41*key);
+   c+=mix(dye,vec3(.89,.717,.417),.35)*litThread*(.023+.041*edge);
+  }
+ }
  if(face){
   float warmth=smoothstep(.01,.25,dye.r-dye.g);
   float shade=smoothstep(-.55,.29,lit);

@@ -75,12 +75,24 @@ export const courtFinish=`
    float edgeWidth=min(.032,.21*breadth);
    float rise=smoothstep(-.32*pitch,edgeWidth+.5*pitch,chipped);
    float contact=(1.-rise)*exposed*(.56+.44*clear);
+   float hd=smoothstep(.58,.99,detailTier);
+   // In perspective a narrow seam can contract into a dark double line
+   // against the depth pass. Return the light to the inside of the cut
+   // only while its face covers enough pixels to show a bevel.
+   contact*=1.-.27*hd*(1.-clear);
    float broken=scar*(oak?.87:glass?.38:.76)+vein*(gilt?.43:oak?.0:.33);
    // Differentiate the physical slope, never the filtered edge width.
    float rake=rakeLight(world,sun,edgeWidth*.52*smoothstep(0.,edgeWidth,chipped)+.008*broken+.004*wash.g);
    float strength=exposed*(.53+.47*clear);
    c*=1.-contact*(panel?.36:.19)+strength*(clamp(broken,-.228,.207)+.26*min(rake,0.));
    c+=gleam*strength*(.36+.64*key)*(.32*max(0.,rake)+.37*max(0.,broken));
+   if(hd>0.){
+    float radius=edgeWidth*(gilt||glass?1.09:1.39);
+    float shoulder=1.-smoothstep(radius*.24,radius*.83+pitch,abs(chipped-radius));
+    float bevel=hd*shoulder*clear*exposed*(.29+.71*key);
+    float burnish=clamp(.81+1.49*scar+.78*vein+.43*tooth,.23,1.42);
+    c+=gleam*bevel*burnish*(oak?.081:gilt?.108:.064)*(1.-.61*sat(c.g));
+   }
    // Sky caught on the varnish and in patches of standing rain. A muted
    // blue-green return lights the underside of the quay as the tide rises.
    float pool=smoothstep(.407,.681,wash.r+.11*tooth-.063*rise);
@@ -89,7 +101,8 @@ export const courtFinish=`
    float sheen=(polish+wetness*.76)*strength;
    c*=1.-.112*wetness*strength;
    c+=bounce*sheen*(.14+.44*fres*fres+.17*(1.-up));
-   c+=gleam*sheen*(.28+.72*sunValue)*smoothstep(.65,.99,gloss+.14*tooth+.17*scar)*.14;
+   c+=gleam*sheen*(.28+.72*sunValue)*smoothstep(.65,.99,gloss+.14*tooth+.17*scar)*.14*
+    (1.-.47*hd*smoothstep(.52,.913,c.g));
   }
  }
 `;

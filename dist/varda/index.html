@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="../shrine/arrival.css">
 <link rel="stylesheet" href="loading.css">
 <link rel="modulepreload" href="loading.mjs">
+<link rel="modulepreload" href="../shrine/arrival-frame.mjs">
 <link rel="modulepreload" href="main.mjs">
 <link rel="modulepreload" href="story.mjs">
 <link rel="modulepreload" href="save.mjs">
@@ -44,8 +45,14 @@
 </div>
 <script>
  // Set the battle curtain before the first paint, even on a slow link.
- if(new URLSearchParams(location.search).get('screen')==='battle')
-  document.getElementById('load').classList.add('battle-arrival');
+ if(new URLSearchParams(location.search).get('screen')==='battle'){
+  const load=document.getElementById('load');
+  load.classList.add('battle-arrival');
+  load.dataset.curtain='';
+  load.querySelector('h1').textContent='';
+  load.querySelector('#loading').textContent='Preparing the battlefield…';
+  load.querySelector('#progress').hidden=false;
+ }
 </script>
 <script type="module">
  const load=document.getElementById('load'),params=new URLSearchParams(location.search);

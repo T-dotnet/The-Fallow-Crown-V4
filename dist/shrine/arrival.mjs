@@ -1,6 +1,8 @@
+import {step,painting} from './arrival-frame.mjs';
 import {campaignArt} from './campaign-art.mjs';
 import {acts,chapters} from './chronicle.mjs';
 import {northernChapters} from './winter-story.mjs';
+export {step};
 
 // The atlas uses these same wide paintings. Keep smaller diary leaves
 // whole in a frame, including when the high-density atlas is offline.
@@ -12,18 +14,6 @@ const crops={
 };
 const choir={id:'choir',title:'The Sunken Choir',location:'Opening the sanctuary…'};
 const route=[...chapters,...northernChapters,choir];
-const stages=['entry','hud','scene','paint','cast','effects','ready'];
-const captions={paint:'Gathering the company',cast:'Kindling the lamps',effects:'Raising the standard',ready:'Ready'};
-
-export function step(load,event){
- const n=stages.indexOf(event)+1,bar=load.querySelector('#progress');
- if(!n||load.hidden||bar.hidden||n<=Number(bar.getAttribute('aria-valuenow')))return;
- bar.setAttribute('aria-valuemax',stages.length);
- bar.setAttribute('aria-valuenow',n);
- bar.firstElementChild.style.width=100*n/stages.length+'%';
- if(captions[event])load.querySelector('#loading').textContent=captions[event];
-}
-
 // The V1 campaign starts at Glassfen. V2 has a dedicated Glassfen
 // page, so an incomplete link on its campaign route starts at the Ford.
 export function arrival(load,id,fallback){
@@ -42,25 +32,10 @@ export function arrival(load,id,fallback){
  if(!load.querySelector('#progress').hidden)load.querySelector('#loading').textContent=chapter.location;
  step(load,'entry');
 
- const image=load.ownerDocument.createElement('img');
- image.alt='';image.className='battle-paint';
- image.fetchPriority='high';image.decoding='async';
- image.style.objectPosition=crops[id]||'center';
- const remove=()=>{image.remove();delete load.dataset.folio};
- const folio=()=>{
-  if(load.hidden||!image.isConnected)return;
-  load.dataset.folio='';
-  image.onerror=remove;
-  image.src='/shrine/art/diary/'+id+'.webp';
- };
- load.prepend(image);
- if(chapter===choir){
-  image.onerror=remove;
-  image.src='/v2/queen.webp';
- }else if(chapter.contract||!winter&&!south[id])folio();
- else{
-  image.onerror=folio;
-  image.src=winter?campaignArt(id):'/shrine/art/'+south[id]+'.webp';
- }
+ const diary={image:'/shrine/art/diary/'+id+'.webp',folio:true};
+ const crop=crops[id]||'center';
+ if(chapter===choir)painting(load,{image:'/v2/queen.webp',crop});
+ else if(chapter.contract||!winter&&!south[id])painting(load,{...diary,crop});
+ else painting(load,{image:winter?campaignArt(id):'/shrine/art/'+south[id]+'.webp',crop,fallback:diary});
  return chapter;
 }

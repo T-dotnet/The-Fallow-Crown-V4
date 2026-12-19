@@ -34,7 +34,7 @@ vec3 mist(vec3 c,vec3 p){
 const vert=`
 attribute vec3 pigment;
 attribute float surface;
-varying vec3 world,norm,col,brush;
+varying vec3 world,norm,col,brush,restPoint;
 varying vec2 st;
 varying float mode;
 varying vec4 sunCoord;
@@ -42,8 +42,10 @@ uniform mat4 sunMatrix;
 uniform float clockTime;
 void main(){
  mode=surface;st=uv;col=pigment;
- // Choose the grain plane before rig transforms, so the weave follows
- // the arm when the character lifts a shield or turns to parry.
+ // Keep the established plane for the separate stone and quarry programs.
+ // The shared painter receives the unposed position instead. WebGL drops
+ // the unused varying from each linked program.
+ restPoint=position;
  brush.xy=abs(normal.y)>.68?position.xz:(abs(normal.z)>.66?position.xy:position.zy);
  brush.z=position.y*475.+position.x*36.;
  vec4 q=modelMatrix*vec4(position,1.);
@@ -63,7 +65,7 @@ const paintSource=(finishLayer='')=>common+finishes+stonework+`
 uniform sampler2D faceMap,enemyMap,queenMap,shadowInk;
 uniform float reflection,bias,beacon;
 uniform vec3 sun,eye;
-varying vec3 world,norm,col,brush;
+varying vec3 world,norm,col,restPoint;
 varying vec2 st;
 varying float mode;
 varying vec4 sunCoord;
@@ -89,6 +91,7 @@ vec3 localLight(vec3 N,vec3 p,vec3 source,vec3 power,float range){
  return power*(.29+.76*sat(dot(N,ray*inversesqrt(d+.0001))))/(1.+range*d);
 }
 void main(){
+ vec3 brush=facetBrush(restPoint);
  if(reflection>.5 && world.y<sea-.015)discard;
  vec3 n=normalize(norm);
  if(dot(n,eye)<0.)n=-n;
@@ -166,7 +169,7 @@ void main(){
   c+=vec3(.324,.147,.019)*warm*(.191+.36*sunValue);
   c=mix(c,vec3(.143,.364,.326)*(.74+.39*sunValue),patina*.58);
   c+=vec3(1.,.792,.415)*smoothstep(.217,.304,tooth+.23*fleck+.26*edge)*(.17+.37*sunValue);
-  if(engraving>.5&&reflection<.5)c=giltCut(c,brush.xy,edge,gloss,key,warm);
+  if(engraving>.5&&reflection<.5)c=giltCut(c,brush.xy,edge,gloss,key,warm,wash);
  }else if(mode<2.5){
   relief=.43;
   c=base*(vec3(.742,.682,.643)+(.356*sunValue+.438*key)*vec3(1.,.91,.73))*(1.+.31*tooth+.22*broad);
@@ -451,7 +454,9 @@ void main(){
  c=mix(vec3(l),c,1.07);
  c*=1.-.18*smoothstep(.21,1.32,dot(v,v));
  c+=vec3(.01,.012,.022);
- c+=(grit-.5)*.024;
+ // A half-strength grain on dense panels leaves the actual weave and
+ // gold leaf visible without stacking a second noisy edge on every fibre.
+ c+=(grit-.5)*mix(.024,.012,smoothstep(.58,1.35,detailTier));
  c=mix(c,c*vec3(.78,.89,1.08)+.07,hit*.65);
  gl_FragColor=vec4(c,1.);
 }
