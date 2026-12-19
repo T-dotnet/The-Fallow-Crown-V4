@@ -8,7 +8,7 @@ import {dressWarden} from './dist/shrine/warden.mjs';
 import {wardrobe} from './dist/shrine/wardrobe.mjs';
 import {jobs,createProfile} from './dist/shrine/jobs.mjs';
 import {start,issue} from './dist/shrine/rules.mjs';
-import {headings,samplePose,axes,place,footfalls,timeFor} from './dist/shrine/director.mjs';
+import {headings,samplePose,axes,place,unitPlace,footfalls,timeFor} from './dist/shrine/director.mjs';
 import {animate} from './dist/shrine/motion.mjs';
 import {footprints,sampleBoot} from './dist/shrine/footwork.mjs';
 
@@ -27,6 +27,17 @@ function bootHeight(foot){
   lo=Math.min(lo,m[1]*points[i]+m[5]*points[i+1]+m[9]*points[i+2]+m[13]);
  }
  return lo;
+}
+// A rolling boot moves its ankle. The heel or ball on the ground is the
+// right point to compare to the footprint through the support interval.
+function plantError(a,foot,m){
+ const scale=a.root.scale.x;
+ const ankle=pos(foot);
+ const pitch=Math.asin((ankle.y-foot.localToWorld(new Vector3(0,0,1)).y)/scale);
+ const pivot=pitch>m.pitch?.149:-.068;
+ const edge=foot.localToWorld(new Vector3(0,-.074,pivot));
+ const reach=scale*(pivot*Math.cos(m.pitch)-.074*Math.sin(m.pitch));
+ return Math.hypot(edge.x-m.x-Math.sin(m.yaw)*reach,edge.z-m.z-Math.cos(m.yaw)*reach);
 }
 
 test('In Jobs each stance shows the belt between the hands and keeps the grip inside the palm',()=>{
@@ -92,10 +103,11 @@ test('Both boots plant on turns and on the upper and lower halves of a flight of
    assert.ok(local(right).x-local(left).x>.09,'The legs crossed on a turn');
    assert.ok(a.rig.position.y>.432,'The pelvis collapsed into the stairs');
    for(const mark of a.walk.marks){
-    if(!mark.on||pose.travel<mark.on||pose.travel>mark.off)continue;
-    const boot=(mark.sign<0?left:right).foot,v=pos(boot);
-    assert.ok(Math.hypot(v.x-mark.x,v.z-mark.z)<.001,'Boot slid off a footprint');
-    assert.ok(Math.abs(bootHeight(boot)-mark.y)<.003,'Sole lost contact');
+    const now=pose.footing.now;
+    if(!mark.on||now<mark.time||now>mark.until)continue;
+    const boot=(mark.sign<0?left:right).foot;
+    assert.ok(plantError(a,boot,mark)<.002,'Sole slid off a footprint');
+    if(!mark.pitch)assert.ok(Math.abs(bootHeight(boot)-mark.y)<.003,'Sole lost contact');
     planted.add(mark.on);
    }
   }
@@ -132,14 +144,14 @@ test('Footfalls use the active ice sheet and disappear when the order ends',()=>
  assert.equal(a.walk,null);
 });
 
-test('The hips rise over the planted boot while the other toe swings past',()=>{
- const a=soldier('mara',{}),s=start();
- const path=['B6','B5','B4','C4'];
+test('On a straight walk the pelvis carries weight over each boot as the other knee swings through',()=>{
+ const a=soldier('mara',{}),s={...start(),at:'D6'};
+ const path=['D6','E6','F6','G6'];
  const e={kind:'move',actor:'mara',path,from:path[0],to:path[3],hits:[],defeated:[]};
  const seconds=timeFor(e);
  const read=time=>{
   const t=time/seconds;
-  const pose=samplePose(s,e,t,{mara:Math.PI}).mara;
+  const pose=samplePose(s,e,t,{mara:Math.PI*.5}).mara;
   sample(a,e,t,pose,time);
   const local=node=>a.root.worldToLocal(pos(node));
   const toe=a.legs[0].foot;
@@ -150,11 +162,15 @@ test('The hips rise over the planted boot while the other toe swings past',()=>{
  const hits=footfalls(e);
  const land=read(hits[0].time),other=read(hits[1].time);
  const passing=read((hits[0].time+hits[1].time)/2);
- assert.ok(passing.x>.016&&passing.y>land.y+.032&&passing.y>other.y+.032);
- assert.ok(passing.clearance>.075&&passing.clearance<.16);
- assert.ok(land.shield>other.shield+.14&&land.sword<other.sword-.14);
- assert.ok(read(hits[0].time+.055).slope<-.1,'Heel peels up after push-off');
+ assert.ok(passing.x>.018&&passing.y>land.y+.027&&passing.y>other.y+.027);
+ assert.ok(passing.clearance>.026&&passing.clearance<.105);
+ assert.ok(land.shield>other.shield+.11&&land.sword<other.sword-.14);
+ assert.ok(read(hits[0].time+.055).slope<-.32,'Heel peels up after push-off');
  assert.ok(read(hits[1].time-.055).slope>.1,'Toe lifts before contact');
+ for(let i=1;i<hits.length-1;i++){
+  const interval=hits[i].time-hits[i-1].time;
+  assert.ok(interval>=.384&&interval<=.5,'Brisk walking cadence');
+ }
 });
 
 test('The walking clock matches every heel on Mara, six companions and both human opponents',()=>{
@@ -167,9 +183,9 @@ test('The walking clock matches every heel on Mara, six companions and both huma
   const s={...start(),foes:foe?[actor]:[],allies:ally?[actor]:[]};
   const heads={[id]:1.21},seconds=timeFor(e);
   const marks=footfalls(e),fast=footfalls(e,seconds/2);
-  assert.equal(marks.length,7);
-  assert.deepEqual(marks.map(m=>m.index),[0,0,1,1,1,2,2]);
-  assert.deepEqual(marks.filter(m=>m.stair).map(m=>m.index),[1]);
+  assert.equal(marks.length,9);
+  assert.deepEqual(marks.map(m=>m.index),[0,0,1,1,1,1,2,2,2]);
+  assert.deepEqual(marks.filter(m=>m.stair).map(m=>m.index),[1,1]);
   assert.equal(marks.filter(m=>m.landing).length,1);
   assert.ok(marks.at(-1).landing);
   for(const [i,{time}] of marks.entries()){
@@ -179,8 +195,7 @@ test('The walking clock matches every heel on Mara, six companions and both huma
    const mark=a.walk.marks[i+2];
    assert.ok(Math.abs(pose.travel-mark.on)<1e-7,id+' step '+i+' missed the sound');
    const foot=a.legs.find(l=>l.sign===mark.sign).foot;
-   const v=pos(foot);
-   assert.ok(Math.hypot(v.x-mark.x,v.z-mark.z)<.002,id+' moved off a plant');
+   assert.ok(plantError(a,foot,mark)<.002,id+' moved off a plant');
    assert.ok(Math.abs(bootHeight(foot)-mark.y)<.004,id+' sole missed the stone');
   }
   const pose=samplePose(s,e,1,heads)[id];
@@ -195,17 +210,18 @@ test('Footfalls account for the final half-step downhill, speed, and Thorn’s d
  const path=['B4','B5','B6'];
  const e={kind:'enemy-move',actor:'mire',path,from:path[0],to:path[2],hits:[],defeated:[]};
  const s={...start(),foes:[{id:'mire',hp:5,at:path[0]}]};
- assert.equal(footfalls(e).length,5);
+ assert.equal(footfalls(e).length,7);
  const one={...e,path:path.slice(0,2),to:path[1]},last=footfalls(one).at(-1);
  const travel=samplePose(s,one,last.time/timeFor(one)).mire.travel;
- assert.ok(Math.abs(travel-.943)<1e-7);
+ assert.ok(Math.abs(travel-.958)<1e-7);
  assert.ok(timeFor(one)>timeFor({...one,path:path.slice(1)}));
  assert.ok(footfalls(e,.255).every(h=>h.time>0&&h.time<.255));
  assert.deepEqual(footfalls({...e,kind:'jump'}),[]);
- const hooves=footfalls({...e,actor:'thorn'});
+ const beast={...e,actor:'thorn'},hooves=footfalls(beast);
  assert.equal(hooves.length,6);
  for(const [i,hit] of hooves.entries()){
-  const {travel}=samplePose(s,e,hit.time/timeFor(e)).mire;
+  const herd={...s,foes:[{...s.foes[0],id:'thorn'}]};
+  const {travel}=samplePose(herd,beast,hit.time/timeFor(beast)).thorn;
   assert.ok(Math.abs(travel*1.5-.34-i*.5)<1e-7);
  }
 });

@@ -1,5 +1,6 @@
 import {jobs,skill,signature,rank,job} from './jobs.mjs';
 import {icon} from './icons.mjs';
+import {metal,pennant,arch,divider,gildedSun,brocade,judgment} from './battle-ornaments.mjs';
 import {cell,goal,mapId,thresher} from './board.mjs';
 import {threat,sealed,issue} from './encounter.mjs';
 import {town} from './chronicle.mjs';
@@ -7,6 +8,18 @@ import {winterTown} from './winter-index.mjs';
 
 import {demo} from './edition.mjs';
 const portrait = new URL('./art/mara.webp', import.meta.url).href;
+// Transparent character paintings can extend onto the battlefield. Keep
+// the buttons' hit areas inside the deck, even above a very tall plume.
+const paintings={
+  mara:new URL('./art/combat-mara.webp',import.meta.url).href,
+  mire:new URL('./art/combat-warden.webp',import.meta.url).href,
+  thorn:new URL('./art/combat-thorn.webp',import.meta.url).href,
+  extra:new URL('./art/combat-sentry.webp',import.meta.url).href,
+};
+const inscription=(id,src)=>paintings[id]
+  ? '<img class="bh-cutout" src="'+paintings[id]+'" alt="" draggable="false">'
+  : '<img class="bh-fresco" src="'+src+'" alt="" draggable="false">';
+const railFor=vm=>!vm.s.boss&&(innerWidth>=721&&innerHeight>=501||innerWidth<=720&&innerWidth<=innerHeight);
 const names = {
   move:'Move', jump:'Leap', strike:'Strike', bash:'Bash', magic:'Magic', guard:'Guard',
   lightning:'Lightning', frost:'Frost', ember:'Ember', lantern:'Lantern',
@@ -56,20 +69,6 @@ const seal = (label,cmd,art=cmd,value='',extra='') =>
   '<button class="bh-seal" type="button" data-do="'+cmd+'" data-value="'+value+'" aria-label="'+
   clearText(label)+'" title="'+clearText(label)+'" '+extra+'>'+icon(art)+'</button>';
 
-// The nimbus is redrawn at CSS size, so fine gold cuts survive high-DPI phone screens.
-function nimbus(){
-  const marks = Array.from({length:48},(_,i)=>
-    '<path transform="rotate('+(i*7.5)+' 60 60)" d="'+
-      (i%6===0?'M60 1 62.9 6.7 60 11 57.1 6.7Z':i%2===0?'M60 3.8 61 8.6 59 8.6Z':'M60 5.3v3.5')+'"/>'
-  ).join('');
-  return '<svg class="bh-nimbus" viewBox="0 0 120 120" aria-hidden="true">'+
-    '<circle cx="60" cy="60" r="56" fill="#17181a" stroke="#996629" stroke-width="1"/>'+
-    '<circle cx="60" cy="60" r="54.7" fill="none" stroke="#ffdb8d" stroke-width=".58"/>'+
-    '<g stroke="#d19c4b" fill="#ffda88" stroke-width=".68">'+marks+'</g>'+
-    '<circle cx="60" cy="60" r="50" fill="none" stroke="#5b3e20" stroke-width="2"/>'+
-    '<circle cx="60" cy="60" r="49.4" fill="none" stroke="#f8d48d" stroke-width=".8"/></svg>';
-}
-
 function tools(vm){
   const {sound}=vm;
   return '<div class="bh-tools">'+(vm.profile?'<button type="button" class="bh-jobs" data-do="jobs" aria-label="Jobs, skills and gear" title="Jobs, skills and gear">'+icon('jobs')+'<span>Jobs<em>'+vm.profile.jp[vm.profile.job]+' JP</em></span></button>':'')+seal(sound?'Mute audio':'Enable audio','sound',sound?'sound':'muted','',
@@ -88,7 +87,7 @@ function weatherDial(vm,compact=false){
   const turn='<span class="bh-round">Turn '+s.turn+'</span>';
   if(compact)return '<span class="bh-bell-time" role="img" title="'+clearText(label)+'" aria-label="'+clearText(label)+'">'+turn+
     (later?'<span class="bh-sky">'+icon(sky.toLowerCase())+'<i>›</i>'+icon(next.toLowerCase())+'<span>in </span>'+remaining+'</span>':'')+'</span>';
-  return '<div class="bh-weather" role="img" title="'+clearText(label)+'" aria-label="'+clearText(label)+'">'+icon(sky.toLowerCase())+
+  return '<div class="bh-weather" role="img" title="'+clearText(label)+'" aria-label="'+clearText(label)+'">'+(sky==='Clear'?gildedSun:icon(sky.toLowerCase()))+
     '<div>'+turn+'<span class="bh-climate"> · '+clearText(sky)+'</span>'+
     '<div class="bh-weathertext">'+clearText(later||text||phase)+'</div></div></div>';
 }
@@ -143,47 +142,56 @@ function bellHeader(vm){
       '<span class="bh-stop">'+stop+'</span></span></div>'+tools(vm);
 }
 const face=id=>id==='mara'?portrait:new URL('./art/ally-'+id+'.jpg',import.meta.url).href;
-function foeFace(vm,f){
-  if(vm.s.boss)return partIcon(f.id);
-  if(!['mire','extra','thorn'].includes(f.id))return icon('strike');
-  const route=mapId;
-  const src=new URL('./art/diary/'+route+'-'+f.id+'.webp',import.meta.url).href;
-  return '<img src="'+src+'" alt="" draggable="false">';
-}
-// Player orders are freely interleaved. The portraits represent living enemies,
-// not a speculative initiative sequence. Readiness follows actual legal orders.
+const enemyArt=f=>new URL('./art/diary/'+mapId+(['mire','extra','thorn'].includes(f.id)?'-'+f.id:'')+'.webp',import.meta.url).href;
+const paintedId=f=>mapId==='glassfen'?f.id:'';
+// Orders can be interleaved freely. Show readiness and living opponents,
+// not an initiative sequence the turn resolver doesn't actually promise.
 function phase(vm){
-  const {s}=vm;
-  const mara=Object.entries(vm.actions).some(([k,v])=>v&&!k.includes('-'));
-  const ready=Number(mara)+(s.allies||[]).filter(a=>a.hp&&allyReady(vm,a)).length;
+  if(!railFor(vm))return '';
+  const {s}=vm,ally=activeAlly(vm);
+  const available=Object.entries(vm.actions).some(([k,v])=>v&&!k.includes('-'));
+  const ready=Number(available)+(s.allies||[]).filter(a=>a.hp&&allyReady(vm,a)).length;
   const foes=s.foes.filter(f=>f.hp>0);
-  const remaining=ready?ready+' ready':'Orders spent';
-  const heading=foes.length+(foes.length===1?' foe':' foes');
-  const medals=foes.map(f=>{
-    const title=clearText(f.name+' · '+f.at+' · '+f.hp+' / '+f.max+' HP');
-    return '<button type="button" class="bh-watch" data-do="details" data-value="'+f.id+
-      '" aria-label="'+title+'" title="'+title+'"'+(vm.selected===f.at?' aria-current="true"':'')+'>'+
-      '<span>'+foeFace(vm,f)+'</span><i style="--health:'+100*f.hp/f.max+'%"></i></button>';
-  }).join('');
-  return '<div class="bh-phase"><div class="bh-watchline" role="group" aria-label="Your turn · '+remaining+' · '+heading+'">'+
-    '<div class="bh-playing"><strong>Your turn</strong><small>'+remaining+'</small></div>'+
-    '<span class="bh-versus" aria-hidden="true"></span>'+
-    '<span class="bh-hostiles">'+heading+'</span>'+medals+'</div></div>';
+  const medal=(unit,isEnemy=false)=>{
+    const main=unit===s,id=main?'mara':unit.id,name=main?'Mara Venn':unit.name;
+    const now=main?!ally:ally===unit;
+    const can=main?available:allyReady(vm,unit);
+    let command='details',value=id;
+    if(!isEnemy&&!vm.review){
+      if(main&&ally||!main&&now){command='cancel';value=''}
+      else if(!main&&can){command='choose';value=(vm.actions['move-'+id]?'move-':'art-')+id}
+    }
+    const action=command==='cancel'?'Return to Mara':command==='choose'?'Give orders':isEnemy?'Enemy':!unit.hp?'Fallen':!can?'Orders spent':'Ready';
+    const risk=main?vm.review?.risk??vm.risk:!isEnemy?allyRisk(vm,unit):0;
+    const title=clearText(name+' · '+unit.at+' · '+unit.hp+' / '+(unit.max??35)+' HP · '+action+(risk?' · Incoming −'+risk+' HP':''));
+    const active=isEnemy?vm.selected===unit.at:now;
+    const art=paintings[isEnemy?paintedId(unit):id]||(isEnemy?enemyArt(unit):face(id));
+    return '<button type="button" class="bh-medal '+(isEnemy?'bh-watch':'bh-ready')+'" data-face="'+id+
+      '" data-do="'+command+'" data-value="'+value+'" title="'+title+'" aria-label="'+title+'"'+
+      (!main&&!isEnemy?' data-person="'+id+'"':'')+(active?' aria-current="true"':'')+
+      (!isEnemy&&!can?' data-spent':'')+(risk?' data-danger':'')+(!unit.hp?' disabled':'')+'>'+
+      '<span class="bh-cameo" style="background-image:url('+art+')" aria-hidden="true"></span>'+arch+
+      '<i style="--health:'+100*unit.hp/(unit.max??35)+'%"></i>'+(active&&main?icon('crown'):'')+'</button>';
+  };
+  return '<div class="bh-phase"><div class="bh-watchline" role="group" aria-label="Your turn · '+ready+' ready · '+foes.length+' opponents">'+
+    '<div class="bh-company">'+medal(s)+(s.allies||[]).map(a=>medal(a)).join('')+'</div>'+
+    (foes.length?divider+'<div class="bh-opposition">'+foes.map(f=>medal(f,true)).join('')+'</div>':'')+'</div></div>';
 }
 function header(vm){
   const {s}=vm;
   if(s.boss)return bellHeader(vm);
-  const objective=vm.objective?clearText(vm.objective):'Light the amber beacon<span class="bh-goal"> · '+goal+'</span>';
+  const objective=mapId==='glassfen'?'Light the beacon at '+goal:
+    vm.objective?clearText(vm.objective):'Light the amber beacon';
   return (demo?'<button class="bh-title" type="button" data-do="options" title="Demo settings">':
     '<button class="bh-title" type="button" data-do="book" data-value="map" title="Open Act map">')+
-    '<span class="bh-standard" aria-hidden="true">'+icon('beacon')+'</span>'+
+    '<span class="bh-standard" aria-hidden="true">'+pennant+'</span>'+
     '<span class="bh-objective"><strong>'+clearText(vm.chapter?.title||'Glassfen')+(demo?' · Demo':mapLink)+'</strong><span>'+objective+'</span></span></button>'+
     phase(vm)+'<div class="bh-headend">'+weatherDial(vm)+tools(vm)+'</div>';
 }
 function roster(vm,menu,ally){
   const {s}=vm;
   if(!(s.allies?.length||s.bag)||vm.review)return '';
-  const companions=(s.allies||[]).map(a=>{
+  const companions=railFor(vm)?'':(s.allies||[]).map(a=>{
     const active=ally===a,ready=allyReady(vm,a);
     const title=a.name+' · '+roles[a.id][0]+' · '+a.hp+' / '+a.max+' HP · '+a.at;
     const risk=allyRisk(vm,a);
@@ -200,12 +208,12 @@ function roster(vm,menu,ally){
   }).join('');
   const count=Object.values(s.bag||{}).reduce((a,b)=>a+b,0);
   const contents=s.usedItem?'Item already used this turn':count+' item'+(count===1?'':'s')+' in your bag';
-  const gather=!demo&&!companions&&s.turn===1&&!s.moved&&!s.acted&&!s.usedItem&&vm.profile?.roster;
+  const gather=!demo&&!s.allies?.length&&s.turn===1&&!s.moved&&!s.acted&&!s.usedItem&&vm.profile?.roster;
   const hireLabel='Hire or assign companions in '+clearText(vm.chapter?.act===2?winterTown.name:town.name);
   const hire=gather?'<button type="button" class="bh-hire" data-do="book" data-value="town" '+
     'aria-label="'+hireLabel+'" title="'+hireLabel+'">'+
     icon('armor')+'<span>'+(gather.length?'Party':'Hire')+'</span></button>':'';
-  return '<div class="bh-roster" role="group" aria-label="Party and supplies">'+companions+hire+
+  return '<div class="bh-roster'+(railFor(vm)?' bh-fieldkit':'')+'" role="group" aria-label="Party and supplies">'+companions+hire+
     (s.bag?'<button type="button" class="bh-pack" data-do="submenu" data-value="bag" aria-label="Bag · '+contents+
       '" title="'+contents+'" aria-expanded="'+(menu==='bag')+'">'+satchel+
       '<span>Bag<small>'+(s.usedItem?'✓':count)+'</small></span></button>':'')+'</div>';
@@ -226,14 +234,14 @@ function readout(vm,menu){
   ].filter(Boolean);
   const who=ally?.id||'mara';
   const emblem='<button type="button" data-do="inspect" data-value="'+who+'" class="bh-mara" aria-label="'+
-    details+'" title="'+details+'"><img src="'+face(who)+'" alt="" draggable="false">';
+    details+'" title="'+details+'"><span class="bh-painted">'+inscription(who,face(who))+'</span>';
   const tile=clearText(unit.at)+' · '+clearText(label)+(node?' · Height '+node.level:'');
   const pipState=(unit.moved?'Move spent':'Move ready')+', '+(unit.acted?'Action spent':'Action ready');
-  return '<div class="bh-unit">'+emblem+nimbus()+'</button>'+
+  return '<div class="bh-unit">'+emblem+'</button>'+
     '<div class="bh-health"><button type="button" class="bh-details" data-do="details" data-value="'+(ally?.id||'mara')+'" aria-label="'+
     details+' · '+tile+' · '+pipState+'" title="'+details+' · '+tile+' · '+pipState+'"></button><div class="bh-person"><strong>'+
     clearText(ally?.name||'Mara Venn').replace(/ (.+)/,'<span> $1</span>')+'</strong><span class="bh-hp">'+
-    hp+'<span> / '+max+' HP</span></span></div>'+
+    hp+'<span> / '+max+'<small> HP</small></span></span></div>'+
     '<div class="bh-meter" role="meter" aria-label="'+(ally?clearText(ally.name):'Mara')+'’s health" aria-valuenow="'+hp+
     '" aria-valuemin="0" aria-valuemax="'+max+'"><span style="width:'+100*hp/max+'%"></span>'+
     '<i style="left:'+100*(hp-risk)/max+'%;width:'+100*risk/max+'%"></i></div>'+
@@ -311,15 +319,16 @@ function duel(vm,hit,action,note){
   // interruptions, surfaces and overkill. Suppress only the exact duplicate.
   const extra=note===f.name+' −'+loss+' HP'?'':note;
   return '<div class="bh-summary bh-duel" aria-live="polite">'+
-    '<div class="bh-impact"><span class="bh-skill">'+icon(symbol[mode]||mode)+clearText(action)+'</span>'+
-    '<strong>−'+loss+'<small> HP</small></strong></div>'+
+    '<div class="bh-impact" data-art="'+mode+'" aria-label="'+clearText(action)+' · −'+loss+' HP">'+judgment+
+    '<span class="bh-skill">'+icon(symbol[mode]||mode)+clearText(action)+'</span>'+
+    '<strong>'+loss+'</strong><small>Damage</small></div>'+
     '<div class="bh-opponent" aria-label="'+clearText(title)+'">'+
-    '<span class="bh-enemy-art">'+foeFace(vm,f)+'</span>'+
-    '<div class="bh-summary-title"><strong>'+clearText(f.name)+'</strong><span>'+clearText(f.at)+'</span></div>'+
-    '<div class="bh-after"><b>'+f.hp+'</b><i aria-hidden="true">→</i><b>'+hp+' HP</b>'+
+    '<span class="bh-enemy-art bh-painted">'+inscription(paintedId(f),enemyArt(f))+'</span>'+
+    '<div class="bh-summary-title"><strong>'+clearText(f.name)+'</strong></div>'+
+    '<div class="bh-after"><b>'+f.hp+'</b><i aria-hidden="true">→</i><b>'+hp+'</b>'+
       (hp?'':'<em>'+(vm.s.boss?'Break':'KO')+'</em>')+'</div>'+
-    '<div class="bh-opponent-bar" aria-hidden="true" style="--start:'+100*f.hp/f.max+'%;--finish:'+100*hp/f.max+'%"></div></div>'+
-    (extra?'<div class="bh-note">'+clearText(extra)+'</div>':'')+
+    '<div class="bh-opponent-bar" aria-hidden="true" style="--start:'+100*f.hp/f.max+'%;--finish:'+100*hp/f.max+'%"></div>'+
+    '<div class="bh-note">'+clearText(extra||(f.at+' · '+(cell(f.at)?.name||'Target')))+'</div></div>'+
     (r.warning?'<div class="bh-warning">'+clearText(r.warning)+'</div>':'')+'</div>';
 }
 function review(vm){
@@ -384,13 +393,21 @@ function hint(vm,menu){
 
 export function createHUD(container,send){
   container.classList.add('battle-hud');
-  container.innerHTML='<header class="bh-top"></header>'+
+  const cameraButton=([v,label])=>seal(label,'camera',v,v,v==='focus'?'aria-keyshortcuts="Home"':'');
+  container.innerHTML=metal+'<header class="bh-top"></header>'+
     '<div class="bh-lens" role="group" aria-label="Camera">'+
-    camera.map(([v,label])=>seal(label,'camera',v,v,v==='focus'?'aria-keyshortcuts="Home"':'')).join('')+'</div>'+
+    camera.slice(2,4).map(cameraButton).join('')+
+    seal('Camera rotation and zoom','lenses','inspect','','aria-expanded="false" aria-controls="bh-rack"')+
+    '<div id="bh-rack" class="bh-rack" hidden>'+camera.filter(([v])=>v!=='reset'&&v!=='focus').map(cameraButton).join('')+'</div></div>'+
     '<section class="bh-bottom" aria-label="Battle commands"></section>';
   const head=container.querySelector('.bh-top'),bottom=container.querySelector('.bh-bottom'),
     lens=container.querySelector('.bh-lens');
-  let vm,menu='',lastHeader='',lastBottom='';
+  const toggle=lens.querySelector('[data-do=lenses]'),rack=lens.querySelector('.bh-rack');
+  function cameraPanel(show){
+    toggle.setAttribute('aria-expanded',String(show));rack.hidden=!show;
+  }
+  window.addEventListener('pointerdown',e=>{if(!rack.hidden&&!lens.contains(e.target))cameraPanel(false)},{passive:true});
+  let vm,menu='',lastHeader='',lastBottom='',inRail=false,paint;
   function replace(node,html){
     const focus=node.contains(document.activeElement)?document.activeElement?.dataset:null;
     node.innerHTML=html;
@@ -404,14 +421,17 @@ export function createHUD(container,send){
     }
   }
   function draw(){
+    inRail=railFor(vm);
+    container.classList.toggle('has-rail',inRail);
     const nextHeader=header(vm);
     if(lastHeader!==nextHeader){replace(head,nextHeader);lastHeader=nextHeader}
     const reviewing=Boolean(vm.review);
     const markup=(reviewing?'':hint(vm,menu))+'<div class="bh-tray">'+
-      readout(vm,menu)+(reviewing?review(vm):commands(vm,menu))+'</div>';
+      brocade+readout(vm,menu)+(reviewing?review(vm):commands(vm,menu))+'</div>';
     if(lastBottom!==markup){
       container.classList.toggle('is-review',reviewing);
-      replace(bottom,markup);lastBottom=markup;
+      container.classList.toggle('is-duel',reviewing&&markup.includes('bh-duel'));
+      replace(bottom,markup);lastBottom=markup;paint=null;
     }
   }
   function update(model){
@@ -422,9 +442,11 @@ export function createHUD(container,send){
     const hidden=!!(vm.busy||vm.inspect||vm.details||vm.s.result);
     container.hidden=hidden;
     if(hidden||vm.review||!(menu==='bag'?vm.s.bag:groups[menu]?.some(key=>vm.actions[key])))menu='';
-    if(!hidden)draw();
+    if(hidden)cameraPanel(false);
+    else draw();
   }
   function close(){
+    if(!rack.hidden){cameraPanel(false);toggle.focus({preventScroll:true});return true}
     if(!menu)return false;
     const key=menu;menu='';draw();
     bottom.querySelector('[data-do="submenu"][data-value="'+key+'"]')?.focus({preventScroll:true});
@@ -434,6 +456,8 @@ export function createHUD(container,send){
     const button=event.target.closest('button');
     if(!button||button.disabled||container.hidden)return;
     const {do:cmd,value}=button.dataset;
+    if(cmd==='lenses'){cameraPanel(rack.hidden);return}
+    if(cmd!=='camera')cameraPanel(false);
     if(cmd==='book'||cmd==='options'){if(menu){menu='';draw()}send(cmd,value);return}
     if(cmd==='submenu'){
       if(menu===value){close();return}
@@ -448,6 +472,7 @@ export function createHUD(container,send){
   // The lens sits at the right edge. Include its visible footprint, plus device cutouts.
   function insets(){
     if(container.hidden)return {top:0,bottom:0,left:0,right:0};
+    if(inRail!==railFor(vm))draw();
     if(!vm.s.boss&&innerWidth<=720&&innerHeight>=innerWidth)container.style.setProperty('--bh-controls',Math.max(52,head.offsetHeight+6)+'px');
     const c=container.getBoundingClientRect(),h=head.getBoundingClientRect(),
       l=lens.getBoundingClientRect(),b=bottom.getBoundingClientRect();
@@ -473,5 +498,39 @@ export function createHUD(container,send){
       right:Math.max(right,Math.round(c.right-(tall?l.left:h.right))+(tall?4:-12)),
     };
   }
-  return {update,insets,close};
+  // Let a painted shoulder retreat when the board turns beneath it.
+  // Cache the full-size silhouettes on a deck change. Scaling the inner
+  // image leaves those bounds, the camera and every hit area stable.
+  function clearPaint({view,poses},labels,project,tileAt){
+    if(container.hidden)return;
+    if(!paint||paint.w!==innerWidth||paint.h!==innerHeight){
+      const edge=bottom.querySelector('.bh-tray').getBoundingClientRect().top;
+      const wings=[...bottom.querySelectorAll('.bh-painted')].map(e=>({
+        img:e.querySelector('img'),rect:e.getBoundingClientRect(),size:0,
+      })).filter(({rect})=>rect.height&&rect.top<edge-8);
+      paint={w:innerWidth,h:innerHeight,wings,edge};
+    }
+    const {wings,edge}=paint;
+    if(!wings.length)return;
+    const frame=[view.yaw,view.pitch,view.span,...view.look];
+    if(paint.model===vm.s&&paint.choices===vm.choices&&frame.every((n,i)=>n===paint.frame[i]))return;
+    paint.model=vm.s;paint.choices=vm.choices;paint.frame=frame;
+    const marks=labels.map(({x,y,w,h})=>[x,y+h/2+3,w/2]);
+    for(const pose of Object.values(poses))if(pose.pos&&!pose.dead){
+      const [x,y]=project(pose.pos);
+      marks.push([x,y+4,11]);
+    }
+    for(const id of Object.keys(vm.choices))if(cell(id)){
+      const [x,y]=tileAt(id);
+      marks.push([x,y+12,12]);
+    }
+    for(const wing of wings){
+      const {rect,img}=wing;
+      let top=rect.top;
+      for(const [x,y,r]of marks)if(y<edge+15&&x+r>rect.left&&x-r<rect.right)top=Math.max(top,y);
+      const size=Math.max(0,Math.floor(rect.bottom-top));
+      if(size!==wing.size||!img.style.maxHeight){img.style.maxHeight=size+'px';wing.size=size}
+    }
+  }
+  return {update,insets,close,clearPaint};
 }

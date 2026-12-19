@@ -1,13 +1,17 @@
-import {field,point,cell,aim,bell,road} from './board.mjs';
+import {field,point,cell,aim,bell,road,mapId,stairs} from './board.mjs';
 import {PI,sin,cos,clamp,smooth,mix,lerp,shift,add,mul,sub,dot} from './forge.mjs';
 import {sky} from './weather.mjs';
-import {treads} from './footwork.mjs';
+import {cadence,passage} from './cadence.mjs';
 
 export const walk=k=>['move','jump','enemy-move'].includes(k);
 export const casting=k=>['lightning','ember','frost','lantern','beacon','rally','sunburst','tempest','sanctuary','vesna'].includes(k);
-// Reserve time for the extra tread on a tall riser. Build and shed
-// forward speed at the ends, with the same timing on a reverse path.
+const plans=new WeakMap();
 function walkClock(e,t=0){
+ if(e.actor!=='thorn'){
+  if(!plans.has(e))plans.set(e,cadence(e.path.map(point),e.kind==='enemy-move',e.path.map(id=>landings.get(id))));
+  return plans.get(e);
+ }
+ // The Thornback uses diagonal pairs of hooves on a separate gait.
  const foe=e.kind==='enemy-move',n=e.path.length-1;
  const ramp=foe?.08:.12;
  const times=[0];
@@ -26,26 +30,25 @@ function walkClock(e,t=0){
  return {seconds,travel:i+(elapsed-times[i])/(times[i+1]-times[i])};
 }
 
-// Invert the travel clock at the actual supporting heel or diagonal
-// hoof pair. 'index' addresses path.slice(1), the destination surfaces.
+// The sound follows the heel or the diagonal hoof pair. 'index' addresses
+// path.slice(1), the destination surfaces, even at double speed.
 export function footfalls(event,duration){
  const kind=event?.kind||event?.key,path=event?.path;
  if(!['move','enemy-move'].includes(kind)||!Array.isArray(path)||path.length<2||path.some(id=>!cell(id)))return [];
- const {seconds,times,ramp}=walkClock({kind,path});
- const state=event.frame||event;
- const points=path.map(id=>state.ice?place(state,id):point(id));
+ const {seconds,times,ramp,marks}=walkClock(event.kind?event:{...event,kind});
  const n=path.length-1,hits=[];
  const rate=duration>0?duration/seconds:1;
+ if(marks)return marks.map(({time,index,pitch},i)=>({
+  time:time*rate,index,stair:!!pitch,landing:i===marks.length-1
+ }));
  function strike(index,on,stair){
   const u=mix(times[index],times[index+1],on-index);
   const time=u<ramp*.5?Math.sqrt(2*ramp*u):
    times[n]-u<ramp*.5?seconds-Math.sqrt(2*ramp*(times[n]-u)):u+.5*ramp;
   hits.push({time:time*rate,index,stair,landing:false});
  }
- if(event.actor==='thorn'){
-  // poseThorn offsets the diagonal pairs by .16 and .66 cycles.
-  for(let i=0;i<3*n;i++)strike(Math.floor(i/3),(.34+i*.5)/1.5,false);
- }else treads(points,(index,at,on,off,pitch)=>strike(index,on,!!pitch));
+ // poseThorn offsets the diagonal pairs by .16 and .66 cycles.
+ for(let i=0;i<3*n;i++)strike(Math.floor(i/3),(.34+i*.5)/1.5,false);
  hits.at(-1).landing=true;
  return hits;
 }
@@ -73,6 +76,20 @@ export function floorAt(s,id){
 export function place(s,id){
  const p=point(id);p[1]=floorAt(s,id);return p;
 }
+// Glassfen's steps project into the lower square. The unit and its
+// touch target stand on the clear side of that landing. Board picks,
+// paths, area effects and all rules still use the centre of the tile.
+const landings=new Map(mapId==='glassfen'?stairs.map(([a,b])=>{
+ const [lo,hi]=cell(a).y<cell(b).y?[a,b]:[b,a];
+ const {x,z}=cell(lo),top=cell(hi);
+ const pad=top.y-cell(lo).y>.55?.229:.183;
+ return [lo,[(x-top.x)*pad,(z-top.z)*pad]];
+}):[]);
+export function unitPlace(s,id,actor){
+ const p=place(s,id),shift=actor!=='thorn'&&landings.get(id);
+ if(shift){p[0]+=shift[0];p[2]+=shift[1]}
+ return p;
+}
 // Derive every pose from a resolver event so a movie, a replay and a live
 // command use the same positions, footfall distances, reactions and damage.
 export function direction(e,prev){
@@ -96,7 +113,7 @@ export function samplePose(s,e,t,heads=headings()){
  const peopleHere=people(s),map={};
  const dest=e?direction(e,heads):heads;
  for(const u of peopleHere){
-  const pos=place(s,u.at);
+  const pos=unitPlace(s,u.at,u.id);
   // Old saves only have Mara's heading and the original enemy headings.
   const facing=heads[u.id]??heads.mara??0;
   const a=map[u.id]={pos,yaw:angle(facing,dest[u.id]??facing,smooth(0,.177,t)),dead:!u.hp,guard:u.id==='mara'?s.guard:null};
@@ -106,23 +123,25 @@ export function samplePose(s,e,t,heads=headings()){
   if(e.kind==='guard'&&active)a.guard=e.guard;
   if(active||attacked){
    const b=active?e.origin||e.to:e.from;
-   const v=place(s,b);
+   const v=unitPlace(s,b,active?e.hits[0]:e.actor);
    a.height=v[1]-pos[1];a.distance=Math.hypot(pos[0]-v[0],pos[2]-v[2]);
    if(!a.distance)a.distance=1;
   }
   if(e.kind==='lunge'&&(active||attacked)){
-   const tile=place(s,e.landing),victim=place(s,e.to);
+   const tile=unitPlace(s,e.landing,e.actor),victim=unitPlace(s,e.to,e.hits[0]);
    a.height=(victim[1]-tile[1])*(active?1:-1);a.distance=1;
    if(active){
     const flight=smooth(.049,.341,t);
     a.pos=lerp(pos,tile,flight);a.pos[1]+=.218*sin(flight*PI);
     a.yaw=angle(aim(e.from,e.landing),aim(e.landing,e.to),smooth(.169,.364,t));
    }
+  }else if(active&&e.path?.length>1&&u.id!=='thorn'&&(e.kind==='move'||e.kind==='enemy-move')){
+   Object.assign(a,passage(walkClock(e),t,e.path.map(id=>unitPlace(s,id,u.id)),facing));
   }else if(active&&e.path?.length>1){
    const p=e.path,n=p.length-1,leap=e.kind==='jump',evade=e.kind==='dodge';
    const k=leap?clamp((t-.119)/.64):evade?smooth(.191,.633,t):t;
    const distance=leap||evade?k*n:walkClock(e,t).travel,i=Math.min(n-1,Math.floor(distance)),u=distance-i;
-   const here=place(s,p[i]),there=place(s,p[i+1]);
+   const here=unitPlace(s,p[i],u.id),there=unitPlace(s,p[i+1],u.id);
    a.pos=lerp(here,there,u);a.travel=distance;a.moving=!evade;
    if(leap||evade)a.pos[1]+=4*k*(1-k)*(evade?.14:.74+Math.abs(a.height)*.26);
    else {
@@ -148,7 +167,7 @@ export function samplePose(s,e,t,heads=headings()){
   }
   if(e.push?.id===u.id){
    const p=smooth(.451,.815,t);
-   a.pos=lerp(pos,place(e.frame,e.push.to),p);a.pos[1]+=.156*sin(PI*p);
+   a.pos=lerp(pos,unitPlace(e.frame,e.push.to,u.id),p);a.pos[1]+=.156*sin(PI*p);
   }
  }
  return map;

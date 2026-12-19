@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {MOSAIC,group} from './dist/shrine/forge.mjs';
 import {buildIsland,fittingRoom} from './dist/shrine/island.mjs';
-import {causeway,point} from './dist/shrine/glassfen-board.mjs';
+import {causeway,point,stairs} from './dist/shrine/glassfen-board.mjs';
 
 const solids=group(),island=buildIsland({solids});
 
@@ -49,24 +49,42 @@ test('The fitting room and the sanctuary keep the same unbroken queen mosaic',()
  for(const [x,,z] of apse)assert.ok(Math.abs((x-2.6)*Math.sin(-.41)+(z+3.95)*Math.cos(.41))<1e-6);
 });
 
-test('Each causeway cell still has timber at the old foot height, clear of the ropes',()=>{
+function floorAt(x,z){
  const p=island.floor.geometry.attributes.position.array;
+ let top=-Infinity;
+ for(let i=0;i<p.length;i+=9){
+  const a=p[i],b=p[i+2],dx=x-a,dz=z-b;
+  const u=p[i+3]-a,v=p[i+5]-b,w=p[i+6]-a,h=p[i+8]-b;
+  const d=u*h-v*w;
+  if(Math.abs(d)<1e-9)continue;
+  const k=(dx*h-dz*w)/d,l=(dz*u-dx*v)/d;
+  if(k<0||l<0||k+l>1)continue;
+  top=Math.max(top,p[i+1]*(1-k-l)+p[i+4]*k+p[i+7]*l);
+ }
+ return top;
+}
+
+test('Each causeway cell still has timber at the old foot height, clear of the ropes',()=>{
  for(const id of causeway){
   const [x,y,z]=point(id);
   // One sample at the cell centre and one on either side of the walking line.
-  const tops=[-Infinity,-Infinity,-Infinity];
-  for(let i=0;i<p.length;i+=9){
-   const a=p[i],b=p[i+2],dx=x-a;
-   const u=p[i+3]-a,v=p[i+5]-b,w=p[i+6]-a,h=p[i+8]-b;
-   const d=u*h-v*w;
-   if(Math.abs(d)<1e-9)continue;
-   for(let j=0;j<3;j++){
-    const dz=z+(j-1)*.23-b;
-    const k=(dx*h-dz*w)/d,l=(dz*u-dx*v)/d;
-    if(k<0||l<0||k+l>1)continue;
-    tops[j]=Math.max(tops[j],p[i+1]*(1-k-l)+p[i+4]*k+p[i+7]*l);
+  const tops=[-.23,0,.23].map(offset=>floorAt(x,z+offset));
+  for(const top of tops)assert.ok(top-y>.029&&top-y<.061,id+' deck height '+top);
+ }
+});
+
+test('Every stair flight leaves its low landing clear under both boots',()=>{
+ for(const [low,high] of stairs){
+  const [x,y,z]=point(low),[X,Y,Z]=point(high),dx=X-x,dz=Z-z;
+  const count=Y-y>.55?6:4;
+  for(const side of [-.126,.126]){
+   const at=t=>floorAt(x+dx*t+dz*side,z+dz*t-dx*side);
+   assert.ok(Math.abs(at(.026)-y)<.005,low+' landing');
+   // Walk the actual visible treads, including the last one before the lip.
+   for(let i=1;i<count;i++){
+    const top=at(.49-(count-i-.5)*.52/count);
+    assert.ok(Math.abs(top-y-(Y-y)*i/count)<.005,low+' to '+high+' tread '+i);
    }
   }
-  for(const top of tops)assert.ok(top-y>.029&&top-y<.061,id+' deck height '+top);
  }
 });

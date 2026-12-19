@@ -1,0 +1,93 @@
+// Surface detail belongs to the mesh and survives a pan, camera orbit or a
+// mirrored reflection. Use a second rotated and a third fine paint frequency.
+// Fade sharp cuts at grazing angles using their projected footprint.
+export const stonework=`
+uniform float engraving;
+float incised(float phase,float radius){
+ float w=max(.00001,fwidth(phase));
+ return (1.-smoothstep(max(.0,radius-.46*w),radius+.58*w,abs(fract(phase+.5)-.5)))*
+         (1.-smoothstep(.26,.65,w));
+}
+vec3 tablet(vec3 c,vec2 p,vec2 cell,vec3 col,vec4 wash,float key,float wet,float snow,bool top,bool wood,bool lime){
+ vec2 pixel=fwidth(p);
+ float focus=1.-smoothstep(.012,.036,max(pixel.x,pixel.y));
+ float close=1.-smoothstep(.004,.016,min(pixel.x,pixel.y));
+ if(focus<=0.&&close<=0.)return c;
+ vec2 salt=col.rg*vec2(4.172,6.639);
+ vec2 bias=salt+(wash.r-.5)*vec2(.019,.028);
+ vec2 q=mat2(.8253,.5646,-.5646,.8253)*p;
+ vec2 page=wood?p*vec2(2.044,.794):q*(lime?1.732:1.415);
+ vec3 tooth=swatch(cell,page+bias);
+ vec2 nib=wood?p*vec2(8.7,1.13):p*3.823+salt;
+ vec4 ink=textureGrad(grain,nib,dFdx(nib),dFdy(nib))-vec4(.5);
+ float stroke=dot(tooth,vec3(.29,.55,.16))-(wood?.273:lime?.36:.29);
+ float pore=ink.g*.18+ink.b*.107+ink.r*.087;
+ float fleck=smoothstep(.271,.52,ink.g+ink.r*.68+.21*ink.b);
+ if(wood){
+  // Ring-porous oak, planed but darkened by water. Bend the cut around
+  // a knot, then lay an intermittent strip of exposed sapwood beside it.
+  vec2 k=fract(p*vec2(1.84,.933)+salt)-.5;
+  float fall=dot(k,k*vec2(1.21,.764));
+  float knot=exp(-fall*63.);
+  float grainLine=34.2*p.x+.628*sin(p.y*6.79+p.x*11.)+.35*wash.x+ink.r*.21;
+  grainLine+=knot*(k.x*19.+.51);
+  float annual=incised(grainLine,.05);
+  float raw=incised(grainLine+.097,.031);
+  float detail=fibre(grainLine*19.724+ink.x*2.114);
+  float age=mix(.82,1.,smoothstep(.07,.77,wash.r));
+  c*=1.+focus*(clamp(stroke*.98,-.21,.27)+ink.g*.17+ink.r*.11-.257*annual-.39*knot);
+  c+=close*(vec3(.038,.021,.009)*detail+vec3(.266,.134,.05)*raw*age)*(.48+.84*key);
+  c+=vec3(.091,.06,.035)*focus*fleck;
+  c=mix(c,c*vec3(.64,.77,.89),wet*.41);
+ }else{
+  // Layered schist, with fine warm mineral seams running obliquely to
+  // the primary fracture. Smooth worn limestone has shorter tool marks.
+  float seam=q.y*(lime?3.9:2.86)+col.r*.98+wash.x*.64+.027*sin(q.x*29.+salt.x)+ink.x*.027;
+  float scar=incised(seam,.008);
+  float lip=incised(seam-.015,.007);
+  float mica=smoothstep(.12,.42,ink.g+stroke*.6);
+  float aggregate=1.-snow*.69;
+  float mineral=smoothstep(.23,.61,wash.x*.75+.29*ink.g+.3*wash.w);
+  float plane=.195*ink.w+.87*stroke+.028*fibre(q.y*284.+ink.x*2.4);
+  c*=1.+clamp(plane*focus+pore*close,-.236,.237)*aggregate;
+  c*=1.-.246*scar*mineral*focus;
+  c+=mix(vec3(.30,.213,.136),vec3(.382,.448,.502),wet)*lip*mineral*focus*(.54+.71*key)*aggregate;
+  c+=mix(vec3(.174,.121,.072),vec3(.162,.207,.242),snow)*focus*(.61+key)*fleck;
+  // Facets and spun ice catch at close range. Pale carved stone is
+  // flecked with ochre. Shade the crevices instead of blackening slabs.
+  c+=close*mica*vec3(.047,.046,.048)*(.58+key)*(.59+snow);
+  if(!top){
+   float stain=smoothstep(.30,.69,ink.x*.48+wash.x*.74+.15*ink.g);
+   c=mix(c,c*vec3(.54,.91,.81)+vec3(.008,.066,.029),wet*stain*aggregate*.69);
+  }
+  if(lime)c+=vec3(.065,.033,.011)*focus*smoothstep(.09,.27,stroke);
+ }
+ return max(vec3(0.),c);
+}
+vec3 giltCut(vec3 c,vec2 p,float lithic,float gloss,float key,float warmth){
+ vec2 uv=mat2(.9811,-.1935,.1935,.9811)*p*vec2(2.77,3.8);
+ vec4 d=textureGrad(grain,uv,dFdx(uv),dFdy(uv))-vec4(.5);
+ float polish=fibre(p.y*427.+p.x*63.1+d.x*4.);
+ float fine=1.-smoothstep(.003,.019,max(fwidth(p).x,fwidth(p).y));
+ float mark=.156*d.r+.12*d.g+.115*d.b+.28*d.w+.025*polish-.045*abs(lithic);
+ vec3 colour=mix(vec3(.647,.833,.96),vec3(1.,.839,.423),warmth);
+ float chisel=smoothstep(.195,.48,d.g+.31*d.y+.344*d.w);
+ return c*(1.+mark*fine)+colour*chisel*fine*(.073+.102*gloss+.039*key);
+}
+// Don't lay another tile grid over the face. The miniature already contains
+// every tessera. Work from those exact edges and give each lip its own light.
+vec3 iconLight(sampler2D image,vec2 st,vec3 col,float key,float sheen){
+ vec2 size=vec2(textureSize(image,0));
+ vec2 pixel=1./size;
+ float ratio=max(fwidth(st).x*size.x,fwidth(st).y*size.y);
+ float close=1.-smoothstep(1.48,3.58,ratio);
+ if(close<=0.)return col;
+ vec3 a=texture2D(image,st+pixel*vec2(.82,-.63)).rgb;
+ vec3 b=texture2D(image,st-pixel*vec2(.82,-.63)).rgb;
+ vec3 relief=clamp(col-(a+b)*.5,vec3(-.25),vec3(.25));
+ float cut=dot(a-b,vec3(.28,.62,.1));
+ float leaf=smoothstep(.097,.45,col.r-col.b)*smoothstep(.47,.91,col.r);
+ vec3 gild=vec3(1.,.805,.378)*leaf*(.047+.067*key)*sheen;
+ return clamp(col+close*(.399*relief+.102*cut+gild),0.,1.16);
+}
+`;

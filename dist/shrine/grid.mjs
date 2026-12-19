@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {field,cell,point,goal} from './board.mjs';
-import {floorAt,tide,people} from './director.mjs';
+import {floorAt,tide,people,unitPlace} from './director.mjs';
 import {rgb,add,mul,cos,sin,clamp,TAU} from './forge.mjs';
 
 const palette={move:'68f3de',jump:'8abaff',strike:'ff7757',bash:'ff895c',lightning:'a8ceff',frost:'7ceaff',ember:'ff803a',
@@ -156,7 +156,7 @@ export function createGrid(art){
     }
     continue;
    }
-   const p=point(u.at);p[1]=floorAt(s,u.at)+(u.id==='thorn'?.55:.75);
+   const p=unitPlace(s,u.at,u.id);p[1]+=u.id==='thorn'?.55:.75;
    const [px,py0,z]=art.project(p);
    const dx=Math.abs(x-px),dy=Math.abs(y-py0),height=size*cos(view.pitch);
    // The broad hit area helps on bare terrain. A lit square under a

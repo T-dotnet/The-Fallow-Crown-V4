@@ -248,10 +248,15 @@ export async function mount(){
     captions.push({node:n,x:xy[0],y:xy[1]-8,w:n.pinW,h:n.pinH});
    }
   }
-  for(const label of packLabels(captions,innerWidth,vm.insets.top)){
+  const labels=packLabels(captions,innerWidth,vm.insets.top);
+  for(const label of labels){
    position(label.node,label.x,label.y);
    if(label.node.dataset.unit!=='beacon')healthLabels.push(label);
   }
+  if(!e&&stamp!=='off')hud.clearPaint(data,labels,p=>stage.art.project(p),id=>{
+   const tile=place(vm.s,id);tile[1]=Math.max(tile[1],tide(vm.s));
+   return stage.art.project(tile);
+  });
  }
  // Labels move to avoid each other, so their tap areas must follow the
  // rendered positions. Keep the canvas in charge of all camera gestures.

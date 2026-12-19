@@ -6,6 +6,9 @@
 // contracts before the Thresher. QA_SHOTS=all keeps the full camera shot
 // list. The default saves a representative set. QA_SHOTS=none saves errors only.
 // Optional env: CHROMIUM (system binary), QA_OUT (screenshot directory).
+// QA_CHECKPOINT=1 saves the isolated browser's local storage between battles
+// in QA_OUT. QA_RESUME=1 continues from that checkpoint on the same origin
+// and device via the real title screen, including missing travel and hiring.
 // QA_ALLOW_TEST_CERT=1 accepts an untrusted HTTPS certificate on a test
 // server only in the temporary browser contexts created here.
 // Capture pauses the game's own clock. Playwright clicks (or taps) the real
@@ -35,7 +38,15 @@ async function campaign(browser,phone){
  assert.ok(['preview','interrupt'].includes(through)||ids.includes(through),'Unknown chapter '+through);
  const site=base.replace(/\/$/,'');
  const label=phone?'phone':'desktop';
+ const checkpoint=path.join(out,'roads-'+label+'.json');
+ const prior=process.env.QA_RESUME==='1'?JSON.parse(fs.readFileSync(checkpoint,'utf8')):null;
+ if(prior){
+  assert.equal(prior.site,site,'Resume on the same server as the checkpoint');
+  assert.equal(prior.label,label);
+  assert.ok(ids.includes(prior.last)&&ids.indexOf(prior.last)<=ids.indexOf(through),'Checkpoint beyond target');
+ }
  const ctx=await browser.newContext({
+  storageState:prior?.storage,
   viewport:phone?portrait:desktop,
   deviceScaleFactor:1,isMobile:phone,hasTouch:phone,reducedMotion:'no-preference',
   ignoreHTTPSErrors:process.env.QA_ALLOW_TEST_CERT==='1'
@@ -59,7 +70,16 @@ async function campaign(browser,phone){
   url.searchParams.set('capture','1');history.replaceState(null,'',url);
  });
  const record=(slot='auto')=>p.evaluate(slot=>JSON.parse(localStorage.getItem('fallow-crown:ledger:v3:'+slot)),slot);
- let inputs=0,orders=0,films=0;
+ let inputs=prior?.inputs??0,orders=prior?.orders??0,films=prior?.films??0;
+ async function checkpointAfter(last){
+  if(process.env.QA_CHECKPOINT!=='1'&&!prior)return;
+  assert.deepEqual(errors,[]);
+  const {origins}=await ctx.storageState();
+  const storage={cookies:[],origins:origins.filter(v=>v.origin===new URL(site).origin)};
+  assert.equal(storage.origins.length,1);
+  fs.writeFileSync(checkpoint+'.tmp',JSON.stringify({site,label,last,storage,inputs,orders,films}),{mode:0o600});
+  fs.renameSync(checkpoint+'.tmp',checkpoint);
+ }
  const click=async selector=>{
   const loc=p.locator(selector);
   if(phone)await loc.tap();else await loc.click();
@@ -475,9 +495,23 @@ async function campaign(browser,phone){
  try{
   if(through==='preview')return await preview();
   if(through==='interrupt')return await interrupt();
-  log('New game');await p.goto(site+'/crown.html');await title();
-  await tap('new',null,'intro');
+  await p.goto(site+'/crown.html');await title();
+  const start=prior?ids.indexOf(prior.last)+1:0;
+  if(prior){
+   const {profile,where}=await record();
+   assert.deepEqual(profile.cleared,ids.slice(0,start),'Checkpoint missed a victory');
+   assert.ok(['map','contracts','town'].includes(where));
+   log('Continuing after',prior.last,'with',orders,'completed orders');
+   await tap('resume',null,where);
+   // Recruiting in Reedmarket autosaves in town. Opening the map for
+   // inspection does not overwrite that saved location.
+   if(where==='town')await tap('go','map','map');
+   if(prior.last!==through&&(prior.last==='bell'||prior.last==='scales'))await loafbridge(prior.last==='scales');
+  }else{
+   log('New game');await tap('new',null,'intro');
+  }
   for(const [i,id] of ids.entries()){
+   if(i<start||prior?.last===through)continue;
    if(i){
     if(phone)await p.setViewportSize(i%2?landscape:portrait);
     if(id==='honey'){
@@ -490,6 +524,7 @@ async function campaign(browser,phone){
    }
    log('Entering',id);await story(id);await fight(id,i);
    if(!i)await recruit();
+   await checkpointAfter(id);
    if(id===through)break;
    if(id==='bell'||id==='scales')await loafbridge(id==='scales');
   }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {arrowTarget,cameraFrame,turnRate,wheelStep} from './dist/shrine/controls.mjs';
 import {start,targets} from './dist/shrine/rules.mjs';
 import {createProfile} from './dist/shrine/jobs.mjs';
-import {place,tactical,resetView,axes,people} from './dist/shrine/director.mjs';
+import {place,unitPlace,tactical,resetView,axes,people} from './dist/shrine/director.mjs';
 import {group,sub,shift,dot} from './dist/shrine/forge.mjs';
 import {createGrid} from './dist/shrine/grid.mjs';
 
@@ -79,6 +79,28 @@ test('Tapping a face or torso on the move grid selects the fighter instead of th
    if(x<bars.left||x>w-bars.right||y<bars.top||y>h-bars.bottom)continue;
    const hit=grid.pick({s,choices},Math.round(x),Math.round(y),lens);
    assert.equal(hit?.id,u.at,w+' × '+h+' '+u.id);
+  }
+ }
+});
+
+
+test('A tap on Mara as she stands clear of the B5 stairs never sends her to a neighbouring tile',()=>{
+ const s={...start(),at:'B5'},standing=unitPlace(s,s.at,'mara');
+ assert.notDeepEqual(standing,place(s,s.at));
+ const w=931,h=656,cam=resetView(w,h),choices=targets(s,'move');
+ cam.zoom=2.3;
+ for(let turn=0;turn<8;turn++){
+  const lens=tactical({...cam,yaw:cam.yaw+turn*Math.PI/4},w,h,{top:70,bottom:136,left:0,right:56},s.at);
+  const a=axes(lens.yaw,lens.pitch);
+  const project=p=>{
+   const d=sub(p,lens.look);
+   return [w/2+w*dot(a.right,d)/lens.span,h/2-w*dot(a.up,d)/lens.span,-dot(d,a.toward)];
+  };
+  const grid=createGrid({hidden:group(),gl:{domElement:{clientWidth:w}},project});
+  for(const height of [.75,1.12,1.23]){
+   const [x,y]=project(shift(standing,0,height));
+   const hit=grid.pick({s,choices},Math.round(x),Math.round(y),lens);
+   assert.equal(hit?.id,'B5',turn+' · '+height);
   }
  }
 });

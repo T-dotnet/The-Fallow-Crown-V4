@@ -46,7 +46,7 @@ function guide(vm){
    kiln:'Break a seal at C2 and I2. Each seal feeds the vents on its side. Frost quenches a vent.',
    gate:'End two consecutive turns with Mara on F3. Guard against the patrol. Stepping off resets the wheel.'
   };
-  const jobTip='<p><b>Jobs and gear.</b> Use the Jobs emblem beside Sound. Moving earns 4 JP, an action earns 8, and a finishing blow earns 4 extra. Spending JP keeps your rank. Train a signature to equip it on a second job. A trait is passive once equipped.</p>';
+  const jobTip='<p><b>Jobs and gear.</b> Open Jobs in the top bar. Moving earns 4 JP, an action earns 8, and a finishing blow earns 4 extra. Spending JP keeps your rank. Train a signature to equip it on a second job. A trait is passive once equipped.</p>';
   const orders='<p><b>Choose a tile.</b> Tap a lit tile to preview. Confirm the order or tap the same empty tile again. On touchscreens, hold a lit tile and slide to see the forecast, then lift to preview. The arrows cycle through legal targets.</p>'+
     '<p><b>Find your fighter.</b> The camera reticle centres your active fighter. Tap a figure, portrait or health badge to check a unit without interrupting orders. Choose Details or press I to inspect it, then Close-up to see its model.</p>'+
     '<p><b>Read a forecast.</b> The red panel shows the target’s HP before and after the strike. Stripes on your health bar show predicted losses if you end here. Gold and jade diamonds show your remaining action and movement.</p>'+

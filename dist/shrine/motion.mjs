@@ -201,6 +201,64 @@ function brace(p,amount,kind){
  if(kind==='dodge'){p.y-=.033*amount;p.tilt+=.085*amount;}
 }
 
+function carry(a,p,pace){
+ const {active,grade,start,remain,body,eye,weight,swing,trail,turn,opening}=pace;
+ const load=a.id==='guard'||a.id==='smith'||a.id==='mire';
+ const steady=a.id==='healer'||a.id==='mage';
+ const shield=a.id==='mara'||a.id==='guard';
+ const stride=clamp(grade,-1,1);
+ const brake=beat(remain,.063,.265,.321,.669);
+ const walk=active*smooth(.113,.594,start);
+ const sway=weight*walk;
+ const counter=swing*walk;
+ const pivot=opening*beat(start,.017,.19,.276,.479);
+ // The advancing side of the pelvis comes forward as the opposite
+ // shoulder comes round. Keep the line of sight steady over both.
+ const level=1-Math.abs(grade);
+ const pelvis=-.119*counter-.025*sway;
+ const tilt=.061*sway;
+ p.hipYaw=pelvis;
+ p.hipRoll=tilt;
+ p.x+=(load?.042:.036)*sway+.015*body+.029*pivot*Math.sign(turn);
+ p.z+=.021*active+.018*stride-.027*brake;
+ p.y+=(load?.013:.009)*sway*sway-(.026+.004*level)*counter*counter;
+ p.y-=.036*pivot+.021*brake+.014*active*Math.abs(stride);
+ p.lean+=((steady?.04:load?.097:.074)+.122*stride)*active-.055*brake;
+ p.pitch-=(.108+.178*stride)*active-.042*brake;
+ const twist=(steady?.066:.101)*counter+.042*sway;
+ p.turn+=twist+body-pelvis;
+ p.tilt-=tilt+.049*sway+.103*body;
+ p.look+=eye-body-twist;
+ p.roll+=.043*sway+.075*body;
+ // Let the elbow lead the hand. The shield is carried close to the
+ // ribs and the blade stays angled down beside the thigh through turns.
+ const arm=.941*counter+.329*sway;
+ const low=.019*counter*counter-.014*sway;
+ p.left.z+=(shield?.062:.128)*arm+.017*brake;
+ p.left.y+=.023*active+low+.027*brake;
+ p.hand.z-=(steady?.036:a.ranger?.091:.105)*arm-.029*brake;
+ p.hand.y+=(steady?.012:.028)*active+.026*counter*counter+.015*sway;
+ if(shield){
+  p.shield.slerp(quat(-.108-.087*sway,-.584-.159*arm-.39*body,-.155+.061*arm),active);
+ }
+ if(a.id==='mara'){
+  const hill=Math.max(0,stride);
+  p.hand.x+=.028*active;
+  p.hand.y+=.095*hill;
+  p.hand.z-=.072*active;
+  p.sword.slerp(quat(2.291-.171*hill+.121*arm,.994-.127*arm+.416*trail+.21*hill,.088),active);
+ }else if(a.ranger){
+  p.sword.slerp(quat(.256+.135*arm,.424+.17*sway,-.463+.107*arm),active);
+ }else if(steady){
+  p.sword.slerp(quat(-p.lean+.039*sway,-.139,-.086),active);
+ }else if(a.fen){
+  p.sword.slerp(quat(.449+.118*arm-.196*stride,-.295,-.23),active);
+ }else p.sword.multiply(quat(.113*arm-.14*stride,.028*sway,-.065*arm));
+ p.trail=.58*trail;
+ p.flex=smooth(0,.574,start)*smooth(0,.334,remain)*(.144+.045*stride)+.021*sway+.035*brake;
+ p.weight=active;
+}
+
 function crossBoard(a,p,e,pose){
  const distance=pose.travel,route=pose.footing;
  const steps=route.points.length-1;
@@ -208,6 +266,7 @@ function crossBoard(a,p,e,pose){
  const marks=footprints(a,route);
  a.walk={event:e,marks,travel:distance};
  p.feet=a.legs.map(leg=>sampleBoot(marks,leg.sign,pose,a.root.scale.x));
+ if(route.plan)return carry(a,p,route);
  // Transfer weight over the supporting boot and swing the opposite arm.
  // Follow the slope under this stride instead of the route's final height.
  const i=Math.min(steps-1,Math.floor(distance));
@@ -618,7 +677,7 @@ function clearance(part,rotation,cloth){
 function plant(a,p){
  const {rig}=a;
  const span=-a.legs[0].shin.position.y-a.legs[0].foot.position.y;
- rig.rotation.set(p.hipAngle||0,.091*(p.fall||0),-.023*(p.fall||0),'YXZ');
+ rig.rotation.set(p.hipAngle||0,p.hipYaw||.091*(p.fall||0),p.hipRoll||-.023*(p.fall||0),'YXZ');
  rig.position.set(p.x,p.y,p.z);
  const land=p.fall||0;
  if(p.relax&&!a.ranger)rig.position.y=max(rig.position.y,clearance(rig,rig.quaternion));
@@ -661,7 +720,7 @@ function plant(a,p){
   const splay=p.display?(lead?.152:.586):.182+.29*land+p.rest*(lead?.247:-.068);
   const pitch=.293*p.weight*lift*stride-.238*p.jump+(lead&&p.leadPitch||0);
   const boot=step?quat(step.pitch,step.turn):quat(mix(pitch,-1.16,land),sign*splay,sign*.067*land);
-  ankle.y=max(ankle.y,(step?.floor??0)+clearance(a.legs[sign>0?1:0].foot,boot));
+  ankle.y=max(ankle.y,(step?.floor??0)+clearance(a.legs[sign>0?1:0].foot,boot)+(step?.roll?step.lift:0));
   if(!land)rig.position.y=min(rig.position.y,max(.232,ankle.y+sqrt(max(0,reach*reach-dx*dx-dz*dz))-hip.y));
   return {ankle,boot};
  });
@@ -804,6 +863,12 @@ function drape(a,p){
    const k=phase[i];
    const v=k*k;
    const wave=s*phase[i+1]+c*phase[i+2];
+   if(p.trail){
+    const yaw=p.trail*k;
+    const h=x;
+    x=x*cos(yaw)+z*sin(yaw);
+    z=z*cos(yaw)-h*sin(yaw);
+   }
    if(ribbon){
     x+=k*(.082*wave-.16*p.turn-.12*p.flex)-settle*v*.215;
     y+=v*(.068*wave+.227*p.flex-.13*p.impact)-settle*k*.31;
@@ -914,7 +979,7 @@ export function animate(a,time,event=null,progress=1,options={}){
    if(!reduce){
     if(reaction)busy=1-ramp(t,.836,1);
     else if(e.kind==='guard')busy=ramp(t,.04,.68);
-    else if(!guard&&attacking&&!['weather','poison','burn'].includes(e.kind))busy=beat(t,0,.197,.836,1);
+    else if(!guard&&attacking&&!['weather','poison','burn'].includes(e.kind))busy=options.footing?.active??beat(t,0,.197,.836,1);
     else if(!guard&&struck)busy=beat(t,.46,.54,.79,1);
    }
    if(a.fitting&&!event)present(a,p);

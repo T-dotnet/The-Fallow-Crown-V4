@@ -1,5 +1,7 @@
 const $=q=>document.querySelector(q);
 const plates=[
+ ['gilded-lightning','Lightning','Mara and the Warden','Lightning will take the Fen Warden from 14 to 7 HP. If Mara stays on the causeway, an arrow and venom will cost her 4 HP.','lightning'],
+ ['gilded-orders','Orders','The eastern shrine','Mara has two orders. The amber beacon stands across the water, beyond the Fen Warden.','orders'],
  ['thorn-front','Thornback','Face to face','The Thornback lowers its armoured brow before a charge. Its tusks are bound in gold, its snout pierced with a brass ring.','thorn-original-front'],
  ['thorn-face','Brow','Before the charge','Twin amber eyes sit beneath an engraved crest. Look closely at the gap between each brow plate and the dark coat.','thorn-original-face'],
  ['thorn-side','Armour','The ridge sentinel','A pair of tiny icons of Queen Vesna sit inside the Thornback’s layered blue armour.','thorn-original-side'],
@@ -15,7 +17,7 @@ function paint(){
  const [id,,title,description,old]=plates[active];
  const image=(original?old:id)+'.jpg';
  document.title=title+' · The Fallow Crown';
- $('#story').textContent=description;$('#title').textContent=title+(original?' · Earlier model':'');
+ $('#story').textContent=description;$('#title').textContent=title+(original?' · Earlier version':'');
  $('#compare').hidden=!old;$('#compare').textContent=original?'See update':'See original';
  $('#size').textContent='';
  shot.onload=()=>{$('#size').textContent=shot.naturalWidth+' × '+shot.naturalHeight};

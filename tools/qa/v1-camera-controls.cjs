@@ -55,26 +55,48 @@ async function characterControls(p,phone){
   const {x,y,width,height}=await p.locator(selector).boundingBox();
   return [x+width/2,y+height/2];
  };
- const glance=async(unit,before)=>{
-  const panel=p.locator('#unit-glance');
-  assert.ok(await panel.isVisible(),'Missing readout for '+unit);
-  assert.equal(await panel.getAttribute('data-unit'),unit);
-  assert.ok(await p.locator('#hud').isVisible());
-  assert.ok(!await p.evaluate(()=>window.glassfen.vm.details||window.glassfen.vm.inspect));
-  await same(before,'non-blocking readout for '+unit,true);
+ const glance=async(unit,before,action='')=>{
+  // The transient strip has its own wall-clock timeout even when the game
+  // is paused. Probe and use the real hit target without waiting for two
+  // software-rendered WebGL frames on heavily loaded QA machines.
+  const info=await p.evaluate(action=>{
+   const bar=document.querySelector('#unit-glance'),{vm,stage}=window.glassfen;
+   const button=bar.querySelector('[data-glance="'+action+'"]');
+   let point;
+   if(button){
+    const r=button.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+    if(button.contains(document.elementFromPoint(x,y)))point=[x,y];
+   }
+   return {id:bar.dataset.unit,blocking:!!(bar.hidden||document.querySelector('#hud').hidden||vm.details||vm.inspect||vm.busy),
+    camera:{cam:vm.cam,view:stage.tacticalView(vm)},point};
+  },action);
+  assert.equal(info.id,unit);
+  assert.ok(!info.blocking);
+  assert.deepEqual(info.camera,before,'Moved the camera when reading '+unit);
+  if(action){
+   assert.ok(info.point,'Unreachable '+action+' on readout for '+unit);
+   await tap(...info.point);
+  }
  };
  const initial=await snapshot(true);
+ const initialOrder=await read(p);
  await double(initial,await p.evaluate(()=>window.fighterXY('B6')),'Mara on the board');
- await glance('mara',initial);
- await press('[data-glance=details]');
+ await glance('mara',initial,'details');
  assert.equal(await p.evaluate(()=>window.glassfen.vm.details),'mara');
  await same(initial,'details card',true);
  await press('[data-inspect="next"]');await same(initial,'next details');
  await press('[data-inspect="return"]');
  for(const unit of ['mara','archer',await p.evaluate(()=>window.glassfen.vm.s.foes[0].id)]){
   await double(initial,await center('#pins .pin[data-unit="'+unit+'"]'),unit+' health badge');
-  await glance(unit,initial);
-  await press('[data-glance=close]');await same(initial,'health badge return');
+  await glance(unit,initial,'close');await same(initial,'health badge return');
+  assert.ok(!await p.locator('#unit-glance').isVisible());
+ }
+ assert.deepEqual(await read(p),initialOrder,'The readout changed the pending order');
+ const watch=p.locator('.bh-watch').first();
+ if(await watch.isVisible()){
+  await press('.bh-watch:first-of-type');
+  await glance(await watch.getAttribute('data-value'),initial);
+  await p.keyboard.press('Escape');
   assert.ok(!await p.locator('#unit-glance').isVisible());
  }
  await p.keyboard.press('ArrowRight');await p.keyboard.press('=');await p.keyboard.press('=');
@@ -82,8 +104,8 @@ async function characterControls(p,phone){
  assert.ok(zoomed.cam.zoom>1.5);
  for(const sel of ['.bh-mara','.bh-details']){
   await double(zoomed,await center(sel),sel);
-  await glance('mara',zoomed);
-  await press('[data-glance=details]');
+  await glance('mara',zoomed,sel==='.bh-details'?'':'details');
+  if(sel==='.bh-details')await p.keyboard.press('i');
   assert.equal(await p.evaluate(()=>window.glassfen.vm.details),'mara');
   await same(zoomed,'portrait details',true);
   await press('[data-inspect="return"]');await same(zoomed,'return');
@@ -105,8 +127,8 @@ async function characterControls(p,phone){
  const focused=await snapshot(true);
  assert.ok(focused.cam.zoom>=2.4);
  assert.equal(focused.view.tracking.at,await p.evaluate(()=>window.glassfen.vm.s.allies[0].at));
- await press('.bh-details');await glance('archer',focused);
- await press('[data-glance=details]');await same(focused,'ally details',true);
+ await press('.bh-details');await glance('archer',focused,'details');
+ await same(focused,'ally details',true);
  await press('[data-inspect="near"]');
  assert.equal(await p.evaluate(()=>window.glassfen.vm.inspect),'archer');
  const close=await snapshot(true);

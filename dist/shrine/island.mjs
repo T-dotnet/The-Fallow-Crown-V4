@@ -78,12 +78,14 @@ function base(m){
   for(const [dx,dz] of [[1,0],[0,1],[-1,0],[0,-1]]){
    const b=neighbour(dx,dz),ang=Math.atan2(dx,dz),P=(x,y,z)=>add(p,spin([x,y,z],ang));
    if(b&&b.y<t.y&&stair(b.id,t.id)){
-    const n=b.level===t.level-1?4:6;
+    // Keep the low landing clear. The first riser starts ahead of the
+    // tile centre, at the same run as the south road and winter flights.
+    const n=b.level===t.level-1?4:6,run=.52;
     for(let i=1;i<n;i++){
-     const y=-(t.y-b.y)*i/n,z=.51+(i-.5)*.62/n;
-     stone(m,P(0,y,z),.87,.63/n,.19,r.pick(['958575','847975','aa9881','8b7d6a']),ang,.013);
-     m.box(P(0,y-.012,z+.303/n),[.84,.018,.012],i%3===0?gold:'beaa8a',0,ang);
-     for(const sign of [-1,1])stone(m,P(sign*.429,y+.05,z),.102,.67/n,.32,r.pick(marble),ang,.016);
+     const y=-(t.y-b.y)*i/n,z=.51+(i-.5)*run/n;
+     stone(m,P(0,y,z),.87,(run+.01)/n,.19,r.pick(['958575','847975','aa9881','8b7d6a']),ang,.013);
+     m.box(P(0,y-.012,z+(run*.5-.007)/n),[.84,.018,.012],i%3===0?gold:'beaa8a',0,ang);
+     for(const sign of [-1,1])stone(m,P(sign*.429,y+.05,z),.102,(run+.05)/n,.32,r.pick(marble),ang,.016);
     }
    }
    if(open(b)){

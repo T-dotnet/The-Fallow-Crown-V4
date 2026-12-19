@@ -1,4 +1,5 @@
 import {finishes} from './finishes.mjs';
+import {stonework} from './stonework.mjs';
 import {rasterSize} from './resolution.mjs';
 import * as T from './vendor/three.module.min.js';
 import {rng,clamp,add,mul,cos,sin,PI} from './forge.mjs';
@@ -56,7 +57,7 @@ void main(){
  gl_Position=projectionMatrix*viewMatrix*q;
 }
 `;
-const frag=common+finishes+`
+const frag=common+finishes+stonework+`
 uniform sampler2D faceMap,enemyMap,queenMap,shadowInk;
 uniform float reflection,bias,beacon;
 uniform vec3 sun,eye;
@@ -136,6 +137,7 @@ void main(){
   c+=vec3(.018,.089,.092)*wet*(.66+.3*cos(world.x*10.+world.z*5.+clockTime*2.));
   float scuff=smoothstep(.199,.322,tooth+fleck*.21+.48*reliefMark+.344*d);
   c+=vec3(.382,.249,.119)*scuff*(.36+.7*key);
+  if(engraving>.5&&reflection<.5)c=tablet(c,brush.xy,sheet,col,wash,key,wet,powder,top,wood,lime);
  }else if(mode<1.5){
   relief=.744;
   // Ochre bole shows through broken leaf. Bright bevels follow the sun.
@@ -152,6 +154,7 @@ void main(){
   c+=vec3(.324,.147,.019)*warm*(.191+.36*sunValue);
   c=mix(c,vec3(.143,.364,.326)*(.74+.39*sunValue),patina*.58);
   c+=vec3(1.,.792,.415)*smoothstep(.217,.304,tooth+.23*fleck+.26*edge)*(.17+.37*sunValue);
+  if(engraving>.5&&reflection<.5)c=giltCut(c,brush.xy,edge,gloss,key,warm);
  }else if(mode<2.5){
   relief=.43;
   c=base*(vec3(.742,.682,.643)+(.356*sunValue+.438*key)*vec3(1.,.91,.73))*(1.+.31*tooth+.22*broad);
@@ -172,6 +175,7 @@ void main(){
  }else if(mode<6.5){
   relief=.11;
   c=texture2D(queenMap,st).rgb;
+  if(engraving>.5&&reflection<.5)c=iconLight(queenMap,st,c,key,pow(gloss,3.));
   c*=mix(light,vec3(1.,.94,.90),.66);c+=.07*max(.0,tooth);
  }else if(mode>11.5){
   vec4 mark=wash-vec4(.5);
@@ -222,7 +226,13 @@ const seaFragment=common+`
 uniform sampler2D mirror,shadowInk;
 uniform vec2 viewport;
 uniform vec3 eye;
-uniform float beacon,unitPixels;
+uniform float beacon,unitPixels,engraving;
+float curl(float cycle,float thickness){
+ float width=max(.00001,fwidth(cycle));
+ float d=abs(fract(cycle+.5)-.5);
+ float cut=1.-smoothstep(max(.0,thickness-.47*width),thickness+.53*width,d);
+ return cut*(1.-smoothstep(.19,.62,width));
+}
 varying vec3 p,shadowCoord;
 float rip(vec2 v,vec2 o){
  float d=length(v-o);
@@ -284,6 +294,26 @@ void main(){
  float left=exp(-abs(v.x+5.4+sin(v.y*.77))*.793);
  c+=vec3(.127,.305,.301)*(sparkle*.559*max(.1,n.y)+.293*scum)*(.4+.6*daylight);
  c+=vec3(.261,.538,.527)*ring;
+ // The water in the atlas is drawn in broken gold contours. Lay paired
+ // strokes along the crests in world space with a narrower glint beside
+ // each line. Fade by screen footprint to avoid shimmer at low angles.
+ if(engraving>.5){
+  vec2 q=vec2(v.x*.92-v.y*.241,dot(v,vec2(.195,.97)));
+  float eddy=.061*sin(q.x*4.4-1.42*t+2.7*n.x)+.029*sin(q.x*7.7+1.23*t+2.*n.y);
+  float course=(q.y+eddy+.11*n.x)*6.13-.27*t+.074*(b.x-.5);
+  float line=curl(course,.044);
+  float chip=curl(course+.164+.053*n.y,.019);
+  float ridge=smoothstep(.22,.62,.34*(n.g-.5)+.37*b.g+.06+.41*chop+.09*swell);
+  float relief=(.19+.81*daylight)*(1.-mineral);
+  vec3 gleam=mix(vec3(.185,.506,.422),vec3(.94,.517,.148),
+                 smoothstep(.16,.64,reflected.r-reflected.b+.62*left+beacon*trail));
+  c+=gleam*(line+.51*chip)*ridge*relief*(.65-.29*edge);
+  // Light net below the surface. Keep it out of the dark reflections.
+  float webA=sin(q.x*11.+4.7*n.x+.51*t)+sin(8.7*q.y+eddy*10.-.77*t);
+  float webB=sin(q.y*13.4-4.1*n.y-.57*t)+sin(q.x*6.2+q.y*3.1+1.3*t);
+  float web=1.-smoothstep(.022,.24+fwidth(webA)*.5,min(abs(webA),abs(webB)));
+  c+=vec3(.041,.125,.095)*web*(1.-edge)*relief*smoothstep(.33,.86,n.x)*smoothstep(74.,186.,unitPixels);
+ }
  float sunStreak=(.687*sparkle+.471*scum)*left*daylight;
  float fireStreak=trail*beacon*(.186+sparkle*1.58+.716*scum);
  c+=vec3(1.,.61,.163)*sunStreak+vec3(1.37,.694,.091)*fireStreak;
@@ -420,6 +450,9 @@ export async function makePaint(canvas){
  const surface=pass(),mirror=pass(),shadow=pass();
  surface.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);
  const sm=Math.min(gl.capabilities.maxTextureSize,2048);
+ // Full anisotropy preserves the painted flagstones near a low horizon.
+ const anisotropy=Math.min(12,gl.capabilities.getMaxAnisotropy());
+ for(const map of [atlas,queenMap,faceMap,enemyMap])map.anisotropy=anisotropy;
  shadow.setSize(sm,sm);shadow.depthTexture=new T.DepthTexture(sm,sm,T.UnsignedIntType);
  const depth=new T.MeshDepthMaterial({side:T.DoubleSide});
  const sun=new T.Vector3(-.84,1,.43).normalize();
@@ -431,7 +464,7 @@ export async function makePaint(canvas){
  const u={
   sun:U(sun),eye:U(new T.Vector3()),sunMatrix:U(sunMatrix),shadowInk:U(shadow.depthTexture),bias:U(1/sm),
   deepTint:U(new T.Vector3()),shoalTint:U(new T.Vector3()),
-  climate:U(0),horizon:U(new T.Vector3(.055,.108,.122)),clockTime:U(0),grain:U(paper()),sea:U(0),night:U(0),tide:U(0),veil:U(0),reflection:U(0),
+  engraving:U(1),climate:U(0),horizon:U(new T.Vector3(.055,.108,.122)),clockTime:U(0),grain:U(paper()),sea:U(0),night:U(0),tide:U(0),veil:U(0),reflection:U(0),
   flame:U(new T.Vector3(5.49,1.54,2)),beacon:U(1),spell:U(new T.Vector3()),energy:U(new T.Vector3()),
   faceMap:U(faceMap),enemyMap:U(enemyMap),queenMap:U(queenMap),atlas:U(atlas),
   mirror:U(mirror.texture),viewport:U(new T.Vector2()),wake:U(new T.Vector2(-50,-50)),
@@ -453,16 +486,19 @@ export async function makePaint(canvas){
  function resize(width,height,quality=1,mode='auto'){
   const setting=rasterSize(width,height,{ratio:window.devicePixelRatio,coarse,mode,scale:quality,limit});
   const {x,y,detailed,samples}=setting;
-  if(w===width&&h===height&&last?.x===x&&last?.y===y&&last.detailed===detailed&&last.samples===samples)return;
+  u.engraving.value=detailed&&(!coarse||mode==='high')?1:0;
+  if(w===width&&h===height&&last?.x===x&&last?.y===y&&last.detailed===detailed&&last.samples===samples&&last.mode===setting.mode)return;
   w=width;h=height;
   if(last&&(surface.resolveDepthBuffer!==detailed||surface.samples!==samples))surface.dispose();
   surface.resolveDepthBuffer=detailed;
   surface.samples=samples;
   last=setting;
   gl.setSize(x,y,false);
-  const size=detailed?sm:Math.min(sm,1024);
+  const high=detailed&&!coarse&&setting.mode==='high';
+  const size=high&&x*y>2900000?Math.min(limit,3072):detailed?sm:Math.min(sm,1024);
   shadow.setSize(size,size);u.bias.value=1/size;
-  const scale=detailed?Math.min(.46,Math.sqrt(1500000/(x*y))):.32;
+  const scale=high?Math.min(.68,Math.sqrt(3100000/(x*y))):
+   detailed?Math.min(.46,Math.sqrt(1500000/(x*y))):.32;
   surface.setSize(x,y);mirror.setSize(Math.ceil(x*scale),Math.ceil(y*scale));
   lastStamp='';lastShadow=-1;
   u.viewport.value.set(x,y);u.pixel.value.set(1/x,1/y);

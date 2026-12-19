@@ -12,7 +12,7 @@ const base=(process.argv[2]||'http://127.0.0.1:3000').replace(/\/$/,'');
 const modes=(process.argv[3]||'ledger,combat').split(',');
 const sizePairs=[[320,480],[320,568],[360,640],[390,844],[412,732],[430,932],
  [480,320],[568,267],[568,320],[667,375],[740,360],[844,390],[915,412],
- [768,1024],[1024,768],[1024,600],[1280,720],[1366,800],[1600,900]];
+ [768,1024],[931,656],[1024,768],[1024,600],[1280,720],[1366,800],[1600,900]];
 const sizes=process.env.QA_SIZES?process.env.QA_SIZES.split(',').map(p=>p.split('x').map(Number)):sizePairs;
 const filters=process.env.QA_FILTER?.split(',');
 const take=process.env.QA_SHOTS?.split(',')||[];
@@ -36,9 +36,25 @@ function utilities(){
      a=a.parentElement;
     }
   };
+  // The gold pennant, painted busts and filigree can extend beyond
+  // a button without stealing input. Test the caption itself so these
+  // noninteractive ornaments cannot disguise a real text overflow.
+  const textOverflow=(e,r,axis)=>{
+   const nodes=document.createTreeWalker(e,NodeFilter.SHOW_TEXT),range=document.createRange();
+   for(let n=nodes.nextNode();n;n=nodes.nextNode()){
+    if(!n.nodeValue.trim())continue;
+    range.selectNodeContents(n);
+    for(const t of range.getClientRects()){
+     if(!t.width||!t.height)continue;
+     if(axis==='x'?t.left<r.left-3||t.right>r.right+3:t.top<r.top-3||t.bottom>r.bottom+3)return true;
+    }
+   }
+   return false;
+  };
+  const art=e=>e.matches('.bh-mara,.bh-title:has(.bh-pennant),.bh-painted,.bh-objective,.bh-objective strong,.bh-glyph')&&getComputedStyle(e).overflowX==='visible';
   const onscreen=e=>e.offsetWidth&&e.offsetHeight&&getComputedStyle(e).visibility!=='hidden';
   if(container.id==='hud'){
-   const selectors='.bh-title,.bh-roster,.bh-tools,.bh-intent,.bh-seals,.bh-bell-time,.bh-lens,.bh-health,#growth';
+   const selectors='.bh-title,.bh-roster,.bh-tools,.bh-intent,.bh-seals,.bh-bell-time,.bh-lens,.bh-health,.bh-watchline,.bh-weather,.bh-impact,.bh-opponent,.bh-decision,#growth';
    const panels=[...document.querySelectorAll(selectors)].filter(onscreen);
    for(const [i,panel] of panels.entries()){
     const r=panel.getBoundingClientRect();
@@ -56,6 +72,16 @@ function utilities(){
    const range=document.createRange();range.selectNodeContents(e);
    for(const r of range.getClientRects())if(r.right>arrows.left+1&&r.left<arrows.right&&r.bottom>arrows.top&&r.top<arrows.bottom){
     issues.push(['occluded',e.textContent,'by location arrows']);
+   }
+  }
+  // The job overview should fit before any test scrolls a control into
+  // view. Opening the JP instructions may legitimately require scrolling.
+  if(container.matches('.fc-chapel[data-tab="job"]')&&innerWidth>=860&&innerHeight>=656&&innerWidth>innerHeight){
+   const area=container.querySelector('.cp-scroll'),guide=area.querySelector('.cp-help');
+   if(guide&&!guide.open){
+    const r=guide.querySelector('summary').getBoundingClientRect();
+    if(r.height<44||r.bottom>area.getBoundingClientRect().bottom+1||area.scrollHeight>area.clientHeight+1)
+     issues.push(['clipped JP guide',area.scrollHeight-area.clientHeight,r.height]);
    }
   }
   const accessible=[];
@@ -81,8 +107,8 @@ function utilities(){
    }
    if(!finger)issues.push(['covered',label(e),Math.round(x),Math.round(y),el?label(el.closest('button')||el):'offscreen']);
    if((r.width<27||r.height<27)&&!e.matches('summary'))issues.push(['tiny',label(e),Math.round(r.width),Math.round(r.height)]);
-   if(e.scrollWidth>e.clientWidth+3&&e.clientWidth)issues.push(['overwide',label(e),e.scrollWidth-e.clientWidth]);
-   if(e.scrollHeight>e.clientHeight+3&&e.clientHeight)issues.push(['overtall',label(e),e.scrollHeight-e.clientHeight]);
+   if(e.scrollWidth>e.clientWidth+3&&e.clientWidth&&(!art(e)||textOverflow(e,r,'x')))issues.push(['overwide',label(e),e.scrollWidth-e.clientWidth]);
+   if(e.scrollHeight>e.clientHeight+3&&e.clientHeight&&(!art(e)||textOverflow(e,r,'y')))issues.push(['overtall',label(e),e.scrollHeight-e.clientHeight]);
    if(!finger)continue;
    if(e.matches('.indices .atlas .site')){
     for(const other of accessible){
@@ -101,7 +127,7 @@ function utilities(){
   for(const e of container.querySelectorAll('button span,button b,button small,h1,h2,h3,p,strong,blockquote')){
    if(!onscreen(e)||e.clientWidth===1&&e.clientHeight===1)continue;
    const s=getComputedStyle(e);
-   if(e.clientWidth&&e.scrollWidth>e.clientWidth+3&&(s.overflowX==='hidden'||e.closest('button'))){
+   if(e.clientWidth&&e.scrollWidth>e.clientWidth+3&&(s.overflowX==='hidden'||e.closest('button'))&&(!art(e)||textOverflow(e,e.getBoundingClientRect(),'x'))){
     issues.push(['clipped',e.className||label(e.parentNode),e.textContent.slice(0,36),e.scrollWidth-e.clientWidth]);
    }
    const edge=clipped(e,e.parentElement);
@@ -179,7 +205,14 @@ async function ledger(page){
    await visit(act+'-sell','market',[['set','sell']]);
    await visit(act+'-tavern','tavern');
    await visit(act+'-tavern-mage','tavern',[['candidate','mage']]);
-   if(act==='north')await visit('north-contracts','contracts');
+   if(act==='north'){
+    await visit('north-tavern-slot','tavern',[['candidate','mage'],['companion','0']]);
+    if(!filters||filters.some(f=>'north-tavern-slot'.includes(f))){
+     const picked=await page.locator('.recruit.picked').getAttribute('data-val');
+     assert.equal(picked,'smith','Selecting a deployed portrait should open its companion');
+    }
+    await visit('north-contracts','contracts');
+   }
   }
   console.log(w,h,'ledger',checks.length);
  }
@@ -234,6 +267,20 @@ async function combat(page){
    const solo={...vm,profile:soloProfile,s:rules.start(soloProfile),allyRisk:[]};
    const forecast={...vm,selected:tile,review:rules.preview(s,'move',tile)};
    const order=model('move-'+party[0]);
+   // The two single-target casts show 7 damage and expose Mara to a
+   // 4 HP response. Lightning through water should report both weak
+   // points and keep the incoming boss strike separate from either hit.
+   const example={
+    glassfen:['E6','I6',7,'14→7 HP',4],scales:['H7','H2',7,'12→5 HP',4],
+    bell:['','E5',5,'16→11 HP',9,'Censer'],thresh:['','H6',5,'25→20 HP',12,'Furnace'],
+   }[id];
+   let lightning;
+   if(example){
+    const [from,selected]=example,mode='lightning';
+    const moved=from?rules.issue(s,'move',from).state:s;
+    const choices=rules.targets(moved,mode);
+    lightning={...vm,s:moved,mode,choices,targetCount:Object.keys(choices).length,selected,review:rules.preview(moved,mode,selected)};
+   }
    const hud=createHUD(document.querySelector('#hud'),()=>{}),chambers=createChambers(()=>{});
    const growth=document.createElement('div');
    growth.id='growth';growth.textContent='Bellfounder · +8 JP';growth.hidden=true;
@@ -268,20 +315,36 @@ async function combat(page){
      throw Error('Wrong recruitment destination in '+id+': '+hiring?.title);
     draw(vm);
     growth.hidden=false;check('hud');growth.hidden=true;
+    const lens=document.querySelector('#hud [data-do=lenses]');
+    lens.click();check('hud-camera');
+    const rack=document.getElementById('bh-rack');
+    if(rack.hidden||lens.getAttribute('aria-expanded')!=='true'||rack.querySelectorAll('button[data-do=camera]').length!==4)
+     throw Error('Missing manual camera controls in '+id);
+    lens.click();
+    if(!rack.hidden||lens.getAttribute('aria-expanded')!=='false')throw Error('Camera controls stuck in '+id);
     for(const menu of ['magic','bag','guard']){
      const button=document.querySelector('#hud [data-do="submenu"][data-value="'+menu+'"]');
      if(button){button.click();hud.insets();check('hud-'+menu);hud.close()}
     }
     draw(forecast);check('review');
+    if(lightning){
+     draw(lightning);check('attack');
+     const text=sel=>document.querySelector('#hud '+sel)?.textContent;
+     const [,,damage,hp,risk,second]=example;
+     if(text('.bh-impact strong')!==String(damage)||text('.bh-after')+' HP'!==hp||text('.bh-warning')!==lightning.review.warning||lightning.review.risk!==risk)
+      throw Error(id+' incoming or outgoing damage no longer matches rules');
+     if(second&&!text('.bh-note')?.includes(second+' −'+damage+' HP'))throw Error(id+' second target missing');
+    }
     draw(order);check('companion');
     draw(vm);
-    for(const view of ['options','restart','targets','win','loss']){
+    const needed=tag=>!filters.length||filters.some(f=>(id+'-'+tag).includes(f));
+    for(const view of ['options','restart','targets','win','loss'].filter(needed)){
      if(['win','loss'].includes(view))chambers.open('result',{...vm,s:{...s,result:view},earnings:125});
      else chambers.open(view,vm);
      check(view,'.fc-chamber');
      chambers.close();
     }
-    if(id==='glassfen'||id==='thresh'){
+    if((id==='glassfen'||id==='thresh')&&['jobs','preview','skills','learned','weapon','weapon-preview','shield-preview','shield'].some(needed)){
      hud.update({...vm,inspect:true});
      wearer={...profile,job:'warden'};
      chapel.open(wearer);check('jobs','.fc-chapel');

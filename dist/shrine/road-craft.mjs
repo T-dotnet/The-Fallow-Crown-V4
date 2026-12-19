@@ -3,6 +3,8 @@
 import {Forge,PI,TAU,sin,cos,min,max,rgb,tint,blend,add,sub,mul,lerp,shift,spin,arc,unit,cross,up,
  STONE,METAL,WOOD,GLOW,CLOTH,GLAZE,LEAF,ivory,gilt,gold,brass,ink} from './forge.mjs';
 import {leaf} from './garden.mjs';
+import {BROCADE} from './materials.mjs';
+import {embroidery} from './embroidery.mjs';
 
 export const chalk=['968677','b49976','c6b08b','ac957e','dbcaab','85776f'];
 export const basalt=['303442','484a57','39404f','433940','5c5350','312e36'];
@@ -86,17 +88,36 @@ export function arch(m,r,p,ri,ro,a,b,d,colors=chalk,mat=STONE,n=13){
 }
 export function pillar(m,r,p,h,w,colors=chalk,broken=false){
  const top=shift(p,0,h),a=r.pick(colors),b=r.pick(colors);
- m.box(shift(p,0,.059),[w*2.7,.12,w*2.7],b);
- const cap=broken?h:h-.17;
- m.lathe(p,[[.114,1.29*w],[.169,w*1.14],[.219,w],[cap,w*.853]],(j,i)=>j===1?brass:i%2?a:tint(a,.886),STONE,10,0,.21,
-  broken?(q,t,i,j)=>j===3?shift(q,0,w*(cos(t+.37)*.87+r(-.33,.33))):q:null);
- for(let j=0;j<5;j++){
-  const t=j*TAU/5;
-  strut(m,arc(p,t,w,.206),arc(p,t,w*.85,cap-.052),w*.063,j%2?brass:'846545');
+ // Preserve both the silhouette of the cap and the original local stone
+ // colours. The same template is cut in pale salt, chalk and dark basalt.
+ const square=(q,profile,tones)=>m.lathe(q,profile.map(([y,k])=>[y,k*w*Math.SQRT2]),
+  j=>tones[j],STONE,4,PI/4);
+ square(p,[[-.001,1.35],[.082,1.35],[.101,1.229],[.115,1.236],[.119,1.186]],
+  [b,blend(a,ivory,.28),tint(b,.67),b]);
+ if(broken){
+  // The fragment has no capital. Keep the ten seeded clefts at its break.
+  m.lathe(p,[[.114,1.29*w],[.169,w*1.14],[.219,w],[h,w*.853]],(j,i)=>j===1?brass:i%2?a:tint(a,.886),STONE,10,0,.21,
+   (q,t,i,j)=>j===3?shift(q,0,w*(cos(t+.37)*.87+r(-.33,.33))):q);
+  return;
  }
- if(broken)return;
- m.lathe(top,[[-.183,w],[-.148,w*1.19],[-.089,w*1.33],[-.062,w*1.38]],i=>i===1?b:gold,STONE,8);
- m.box(shift(top,0,-.038),[w*3,.082,w*3],b);
+ // Cut channels into the shaft between the lower and upper collars.
+ m.lathe(p,[[.108,w*1.29],[.15,w*1.26],[.18,w*1.08],[.212,w*.963]],j=>[b,a,tint(a,.72)][j],STONE,10,0,0,null,false);
+ m.lathe(p,[[.169,1.135*w],[.184,1.158*w],[.202,1.034*w]],j=>j?gold:brass,METAL,10,0,0,null,false);
+ const flute=(y,d)=>Array.from({length:24},(_,j)=>arc(p,TAU*j/24,w*d*(j%3===1?.848:1),y));
+ m.join(flute(.195,1),flute(h-.166,.853),j=>j%3===0?tint(a,.82):a,STONE);
+ m.lathe(top,[[-.183,w],[-.148,w*1.139],[-.077,w*1.277],[-.062,w*1.341]],
+  j=>j===1?tint(a,.69):b,STONE,8,0,0,null,false);
+ for(let i=0;i<8;i++){
+  const at=(d,u,r)=>arc(top,PI*i/4+d,w*r,u);
+  const base=at(0,-.157,1.141),tip=at(0,-.062,1.42),vein=at(0,-.098,1.385);
+  for(const s of [-1,1]){
+   const edge=at(s*.277,-.101,1.237);
+   m.tri(base,edge,vein,s<0?a:blend(a,b,.61));
+   m.tri(edge,tip,vein,i%2?blend(a,ivory,.28):b);
+  }
+ }
+ m.lathe(top,[[-.177,w*.971],[-.168,w*1.12],[-.149,w*1.132]],j=>j?gold:brass,METAL,8,0,0,null,false);
+ square(top,[[-.075,1.345],[-.059,1.48],[-.023,1.5],[.003,1.4]],[tint(b,.7),b,blend(b,ivory,.29)]);
 }
 export function crown(m,p,size,c=gilt,mat=METAL){
  const P=(x,y)=>shift(p,size*x,size*y);
@@ -138,12 +159,35 @@ export function pennon(m,r,p,h,yaw,color='b52e19'){
  strut(m,P(-.298,h-.052),P(.298,h-.052),.018,gold);
  m.rod(P(0,h-.031),P(0,h+.153),.069,.002,gilt,METAL,5);
  const fray=Array.from({length:9},()=>r(.01,.162));
- const f=(i,j)=>P(.062*(i-4)+.158*j*j,h-.068-j*.95-(j===1?fray[i]:0),.044*sin(i*.88-5*j)+.047+j*j*.063);
- for(let i=0;i<8;i++)for(let j=0;j<8;j++){
-  const a=j/8,b=(j+1)/8;
-  m.quad(f(i,a),f(i+1,a),f(i+1,b),f(i,b),i===0||i===7?gold:j===1||j===6?tint(color,.73):color,CLOTH);
- }
- stamp(m,P(.034,h-.649,.124),yaw,.298,t=>crown(t,[0,0,0],1));
+ // Stitch in local coordinates so every crown follows its own rippling
+ // banner, even when the flag and its supporting pier are rotated separately.
+ stamp(m,P(0,h),yaw,1,t=>{
+  const f=(i,j)=>[.062*(i-4)+.158*j*j,-.068-j*.95-(j===1?fray[i]:0),
+   .014+min(1,.08+4*j)*(.044*sin(i*.88-5*j)+.033)+j*j*.063];
+  for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+   const a=j/8,b=(j+1)/8,trim=i===0||i===7;
+   t.quad(f(i,a),f(i+1,a),f(i+1,b),f(i,b),trim?gold:j===1||j===6?tint(color,.73):color,trim?CLOTH:BROCADE);
+  }
+  const sew=embroidery(t,8,8,(x,y)=>f(x*8,y));
+  const stitch=(poly,c)=>{
+   sew(poly,c,-.0028);
+   sew(poly,tint(c,.73),.0028,CLOTH);
+  };
+  stitch([[.258,.549],[.742,.549],[.718,.596],[.282,.596]],gilt);
+  stitch([[.5,.605],[.546,.642],[.5,.683],[.454,.642]],gold);
+  for(const s of [-1,1]){
+   const side=(poly,c)=>stitch(poly.map(([u,v])=>[.5+s*u,v]),c);
+   // Three crown points and two hanging drops. Leave a dark thread
+   // between the band and the points instead of coplanar overlap.
+   side([[0,.395],[.151,.539],[0,.539]],s<0?gilt:gold);
+   side([[.151,.539],[.329,.462],[.243,.539]],gilt);
+   side([[.107,.419],[.147,.391],[.188,.42],[.145,.446]],gold);
+   side([[.357,.096],[.369,.096],[.369,.829],[.357,.829]],brass);
+   for(const y of [.158,.785])side([[.219,y],[.271,y-.028],[.335,y],[.271,y+.028]],gold);
+   const x=s*.188;
+   t.rod([x,-.097,.017],[x,-.033,.012],.016,.016,brass,METAL,5);
+  }
+ });
 }
 export function chain(m,a,b,w,c='8e7554'){
  const v=sub(b,a),d=unit(v),u=unit(cross(d,Math.abs(d[1])>.81?[0,0,1]:up));

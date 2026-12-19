@@ -16,7 +16,7 @@ test('Heel and hoof sounds follow actual plants, with the destination surface un
   for(const speed of [1,2]){
    const seconds=timeFor(event)/speed,marks=footfalls(event,seconds);
    const sound=eventCues(event,seconds);
-   assert.equal(sound.length,id==='thorn'?9:7);
+   assert.equal(sound.length,9);
    assert.ok(new Set(sound.map(s=>s.rate)).size>3);
    for(const [i,cue] of sound.entries()){
     close(stamp(cue,.117),marks[i].time);
@@ -33,10 +33,10 @@ test('Heel and hoof sounds follow actual plants, with the destination surface un
  const route=movement('archer',['A6','B6','C6','D6','E6'],{turn:2,ice:{E6:4}});
  assert.deepEqual(pathCues(route),['move','move','plank','skate']);
  assert.deepEqual(eventCues(route,2.1).map(s=>s.key),[
-  'earth','earth','move','move','plank','plank','skate','skate'
+  'earth','earth','move','move','plank','plank','plank','skate','skate','skate'
  ]);
  route.frame.turn=5;
- assert.deepEqual(eventCues(route,2.1).slice(-4).map(s=>s.key),['wade','wade','skate','skate']);
+ assert.deepEqual(eventCues(route,2.1).slice(-6).map(s=>s.key),['wade','wade','wade','skate','skate','skate']);
  assert.ok(eventCues(movement(),1.72).every(s=>s.key==='enemy-move'));
 });
 
@@ -115,8 +115,8 @@ test('Playback drops late decodes and unsounded steps without interrupting the s
   assert.equal(new Set(requests).size,requests.length);
   player.playEvent(walk,1.72);
   await flush();
-  assert.equal(starts.length,9);
   const hits=footfalls(walk,1.72);
+  assert.equal(starts.length,2+hits.length);
   for(const [i,item] of starts.slice(2).entries()){
    close(item.time+(.117-item.offset)/item.rate,1.007+hits[i].time);
   }
