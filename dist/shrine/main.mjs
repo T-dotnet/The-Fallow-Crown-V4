@@ -383,6 +383,7 @@ export async function mount(){
   cam.pan=frameActor(cam.pan,view,innerWidth,innerHeight,vm.insets,feet);
  }
  function camera(cmd,n=1){
+  stage.focus.interrupt(displayClock);
   if(!vm.inspect)releaseView();
   const animate=cmd!=='scale'&&!vm.reduce&&!manual&&!vm.inspect&&!vm.s.result;
   const from=vm.cam;
@@ -693,6 +694,7 @@ export async function mount(){
   if(p.touch&&!suppress)timer=setTimeout(()=>{if(cursors.get(e.pointerId)===p)beginAim(p)},holdMillis);
  });
  function pan(dx,dy){
+  stage.focus.interrupt(displayClock);
   releaseView();
   const rate=stage.view.span/innerWidth;
   const {right,up}=axes(stage.view.yaw,stage.view.pitch);
@@ -700,6 +702,7 @@ export async function mount(){
   vm.cam.pan=add(vm.cam.pan,add(mul(right,-dx*rate),mul(up,dy*rate))).map((v,i)=>clamp(v,i===1?-3:-5,i===1?3:5));
  }
  function orbit(dx,dy){
+  stage.focus.interrupt(displayClock);
   cameraMove=null;
   releaseView();
   const rate=turnRate(vm.cam.zoom);

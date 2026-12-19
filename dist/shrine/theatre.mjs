@@ -1,3 +1,5 @@
+import {makeActionFocus} from './action-focus.mjs';
+import {mobileDisplay} from './resolution.mjs';
 import {recruit} from './companions.mjs';
 import {makeOath} from './oath.mjs';
 import {makeVesna} from './vesna.mjs';
@@ -15,7 +17,7 @@ import {soldier} from './figures.mjs';
 import {animate} from './motion.mjs';
 import {thornback} from './thorn.mjs';
 import {createGrid} from './grid.mjs';
-import {people,tide,samplePose,cinematic,inspection,tactical,place,axes} from './director.mjs';
+import {people,tide,samplePose,cinematic,arrival,inspection,tactical,place,axes} from './director.mjs';
 import {point,cell,field,bell,road,thresher,winter} from './board.mjs';
 import {group,clamp,smooth,mix,add,sub,dot,lerp,shift,mul,sin,cos} from './forge.mjs';
 
@@ -52,7 +54,13 @@ export async function makeStage(canvas,progress=()=>{}){
  }];
  if(bell)effects.push(alternate[3].bellFX(wing,units,giant));
  effects.push(oath.update,vesna.update);
- function resize(w,h,q,mode){width=w;height=h;art.resize(w,h,q,mode)}
+ const focus=makeActionFocus();
+ let phone=false;
+ function resize(w,h,q,mode){
+  if(w!==width||h!==height)focus.reset();
+  phone=mobileDisplay();
+  width=w;height=h;art.resize(w,h,q,mode);
+ }
  function tacticalView(vm){
   if(vm.heldView)return vm.heldView;
   const ally=vm.s.allies?.find(a=>a.hp&&vm.mode?.endsWith('-'+a.id));
@@ -91,12 +99,23 @@ export async function makeStage(canvas,progress=()=>{}){
   const ratio=width/height;
   const normal=tacticalView(vm);
   const lens={auto:play?.auto??vm.auto,fast:play?.fast??vm.fast};
-  view=override||(fitting?portraitView(width,height,vm.dock,vm.closeZoom,vm.lift):bell&&inspect&&s.foes.some(u=>u.id===inspect)?camera.reliquary(giant,inspect,ratio,vm.orbit,vm.closeZoom,vm.lift):
+  const featured=!lens.auto&&(e?.kind==='vesna'||e?.kind==='sanctuary'&&e.actor==='guard');
+  const follow=phone&&vm.cinema&&!reduce&&!hold&&!override&&!fitting&&!inspect&&!featured;
+  if(follow){
+   view=focus.follow(e?arrival(normal,s,e,t):normal,{
+    time,width,height,insets,point:id=>cell(id)?place(s,id):null,
+    units:people(s),surfaces:field,anchor:giant?.anchor,
+    event:e,auto:lens.auto,finished:!!s.result&&!e
+   });
+  }else{
+   if(focus.live)focus.reset();
+   view=override||(fitting?portraitView(width,height,vm.dock,vm.closeZoom,vm.lift):bell&&inspect&&s.foes.some(u=>u.id===inspect)?camera.reliquary(giant,inspect,ratio,vm.orbit,vm.closeZoom,vm.lift):
      inspect?inspection(poses[inspect],inspect,ratio,vm.orbit,vm.closeZoom,vm.lift):
      e?.kind==='vesna'&&vm.cinema&&!reduce&&!lens.auto?vesna.camera(s,e,t,ratio,poses,normal):
      e?.kind==='sanctuary'&&e.actor==='guard'&&vm.cinema&&!reduce&&!lens.auto?oath.camera(s,e,t,ratio,poses,normal):
      bell?camera.bellScene(giant,normal,s,e,poses,t,ratio,+!!(vm.cinema&&!reduce),hold,lens):
      cinematic(normal,s,e,poses,t,ratio,+!!(vm.cinema&&!reduce),hold,lens));
+  }
   const {span,look,yaw,pitch}=view;
   const {toward}=axes(yaw,pitch);
   const close=span<5.24;
@@ -163,5 +182,5 @@ export async function makeStage(canvas,progress=()=>{}){
   lastVis=vis;lastWeather=active.turn;
   return {view,poses,active};
  }
- return {draw,resize,prepareAllies,art,units,island,effects,giant,tacticalView,pick:(vm,x,y,strict)=>grid.pick(vm,x,y,view,strict,giant),get view(){return view}};
+ return {draw,resize,prepareAllies,focus,art,units,island,effects,giant,tacticalView,pick:(vm,x,y,strict)=>grid.pick(vm,x,y,view,strict,giant),get view(){return view}};
 }

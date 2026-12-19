@@ -1,17 +1,19 @@
 // node tools/qa/company-auto-lens.mjs  (Node 22.15+)
+// Use --touch and optionally --manual for the phone director.
 // Replay the real controller at 60 Hz. A worker is a fresh page, with its
 // own immutable survey and an in-memory copy of the preceding journal.
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads';
 
-const sizes=[[1440,900],[1055,979],[390,844]];
+const manual=process.argv.includes('--manual'),touch=manual||process.argv.includes('--touch');
+const sizes=touch?[[390,844],[844,390]]:[[1440,900],[1055,979],[390,844]];
 const hz=60;
 const round=n=>Math.round(n*1e6)/1e6;
 
 function page(data){
  return new Promise((resolve,reject)=>{
-  const child=new Worker(new URL(import.meta.url),{workerData:data});
+  const child=new Worker(new URL(import.meta.url),{workerData:data,argv:process.argv.slice(2)});
   child.once('message',resolve);
   child.once('error',reject);
   child.once('exit',code=>reject(Error('No replay report, exit '+code)));
@@ -65,6 +67,7 @@ async function replay({route,size,journal}){
  const encounter=path.startsWith('/varda/')?'varda':id==='glassfen'?'glassfen':id==='choir'?'choir':'campaign';
  const report={size:size.join('x'),frames:0,events:0,pushes:0,peakZoom:1,peakRotation:0,peakStepPct:0,orders:[],types:{}};
  let vm,send,tick,base,last,event,pushed,frame=0;
+ const framing={cuts:0,actions:0,hits:0,out:0,maxOffset:0,worst:null};
  const now=()=>1000+frame*1000/hz;
  const node={clientWidth:w,clientHeight:h,setAttribute(){},addEventListener(){},closest(){return node}};
  const document=node.ownerDocument={
@@ -72,6 +75,7 @@ async function replay({route,size,journal}){
   documentElement:{dataset:{encounter,terrain:'2'}},body:{dataset:{}},addEventListener(){}
  };
  Object.assign(globalThis,{
+  matchMedia:q=>({matches:touch&&q==='(pointer:coarse)',addEventListener(){},removeEventListener(){}}),
   document,location,window:globalThis,addEventListener(){},requestAnimationFrame:fn=>{tick=fn},
   localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
   createHud(command){
@@ -79,7 +83,7 @@ async function replay({route,size,journal}){
    // There is no DOM layout. frameCourt supplies its built-in HUD insets.
    return {render:value=>{vm=value},bounds(){},busy(){},place(){},paper:{open:false},overlay(){}};
   },
-  world:{resize(){},draw,art:{u:{sea:{value:0}}},summonView(){assert.fail('Auto used a summon close-up')}},
+  world:{resize(){},draw,art:{u:{sea:{value:0}}},summonView(s,e,t,r,v){assert.ok(manual,'Auto used a summon close-up');return v}},
   recordOrder(order){report.orders.push(order?.id+(order?.tile?'@'+order.tile:''))}
  });
  Object.defineProperty(performance,'now',{value:now});
@@ -103,14 +107,41 @@ async function replay({route,size,journal}){
   report.peakRotation=Math.max(report.peakRotation,rotation);
   report.peakStepPct=Math.max(report.peakStepPct,Math.abs(view.span/last.span-1)*100);
   last=view;
-  assert.ok(zoom>=1-1e-9&&zoom<=1.140001&&rotation===0&&view.look.every(Number.isFinite),'Invalid camera '+JSON.stringify(view));
+  assert.ok(view.look.every(Number.isFinite)&&Number.isFinite(zoom+rotation)&&view.span>0);
+  if(!touch)assert.ok(zoom>=1-1e-9&&zoom<=1.140001&&rotation===0,'Invalid camera '+JSON.stringify(view));
   if(event!==clip?.event){
    event=clip?.event;pushed=false;
    if(event){
+    framing.actions++;
     const key=event.order||event.kind;
     report.events++;
     report.types[key]=(report.types[key]||0)+1;
    }
+  }
+  if(touch){
+   if(!event){
+    if(!vm.auto)assert.deepEqual(view,base,'A manual cut persisted into a choice');
+    return;
+   }
+   if(!pushed){
+    if(zoom>1){report.pushes++}
+    if(framing.prior!==view&&view!==base)framing.cuts++;
+    framing.prior=view;
+    pushed=true;
+   }else if(!['vesna','oath','harvest','deluge','charge','decree'].includes(event.order))
+    assert.deepEqual(view,framing.prior,'Camera moved during a shot for '+event.kind);
+   if(clip.progress<.45||clip.progress>=.45+1/60||['win','loss','tide','interrupt'].includes(event.kind))return;
+   for(const hit of event.hits||[]){
+    const id=hit.at||vm.state.units.find(u=>u.id===hit.id)?.at;
+    if(!id||!cell(id)||['heart','halo','hammer','censer'].includes(hit.id))continue;
+    const feet=[...point(id)];feet[1]+=.78;
+    const [x,y]=screenPoint(feet,view,w,h);
+    const offset=Math.max(Math.abs(x/w-.5),Math.abs(y/h-.5));
+    if(offset>framing.maxOffset){framing.maxOffset=offset;framing.worst=[event.kind,hit.id,id,Math.round(x),Math.round(y)]}
+    if(x<7||x>w-7||y<25||y>h-64)framing.out++;
+    framing.hits++;
+   }
+   return;
   }
   if(view!==base&&zoom===1){
    assert.ok(view.look.every((x,i)=>x===base.look[i]),'Pan without a beat');
@@ -119,16 +150,33 @@ async function replay({route,size,journal}){
    if(!pushed){report.pushes++;pushed=true}
   }
  }
- const {mapId}=await import('../../dist/v2/edition.mjs');
+ const {mapId,cell,point,board,rules}=await import('../../dist/v2/edition.mjs');
+ const {screenPoint}=await import('../../dist/v2/framing.mjs');
  assert.equal(mapId,id);
  await import('../../dist/v2/main.mjs');
  assert.ok(tick&&base&&vm?.cinema&&!vm.fast&&!vm.reduce,'Controller did not start at normal speed');
  const bag=structuredClone(vm.state.bag);
- await send('auto');
- while(vm.auto&&frame<1800*hz){
-  frame++;
-  tick(now());
+ if(manual){
+  const {autoOrder}=await (encounter==='varda'?import('../../dist/varda/auto.mjs'):import('../../dist/v2/autoplay.mjs'));
+  while(!vm.state.result&&report.orders.length<360){
+   const old=vm.state;
+   const q=autoOrder(old,rules,board);
+   assert.ok(q,'Planner produced no manual order');
+   send(q.id,q.id==='select'?q.tile:undefined);
+   if(q.tile&&!vm.pending&&!vm.busy&&q.id!=='select')send('tile',q.tile);
+   if(vm.pending)send('confirm');
+   assert.ok(vm.busy||vm.state!==old,'Failed manual '+JSON.stringify(q)+' '+vm.message);
+   do{frame++;tick(now())}while(vm.busy&&frame<1800*hz);
+   assert.ok(frame<1800*hz);
+  }
+ }else{
+  await send('auto');
+  while(vm.auto&&frame<1800*hz){
+   frame++;
+   tick(now());
+  }
  }
+ if(touch){delete framing.prior;report.framing=framing}
  assert.equal(vm.state.result,'win','Auto stopped after '+report.orders.length+' orders, '+vm.message);
  assert.ok(!vm.auto&&!vm.busy&&!vm.saveWarning&&report.orders.length&&report.events);
  assert.deepEqual(vm.state.bag,bag);

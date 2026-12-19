@@ -9,7 +9,9 @@ const ctx=varda?(await import('../varda/main.mjs')).ctx:null;
 const {makeScene,mainView}=await (varda?import('../varda/scene.mjs'):campaign?import('./acts/scene.mjs'):glassfen?import('./glassfen/scene.mjs'):import('./scene.mjs'));
 import {motion} from './terrain-motion.mjs';
 import {duration} from './tempo.mjs';
-import {densityChanges} from '../shrine/resolution.mjs';
+import {makeActionFocus} from '../shrine/action-focus.mjs';
+import {support} from './effects-steps.mjs';
+import {mobileDisplay,densityChanges} from '../shrine/resolution.mjs';
 import {battleResolution} from './battle-resolution.mjs';
 const {createHud}=await (varda?import('../varda/hud.mjs'):import('./hud.mjs'));
 import {clamp,sin,cos,lerp,mix,smooth,PI} from '../shrine/forge.mjs';
@@ -40,9 +42,13 @@ let world,size=[0,0],dirty=true,stamp=0,play=null,clock=2.15,lastDraw=-Infinity;
 const display=battleResolution((w,h,scale,mode)=>world.resize(w,h,scale,mode));
 const cam={zoom:1,yaw:mainView.yaw,x:0,z:0};
 let bounds={},glide=null,locked=null,keyboard=false,lastCursor='',selection;
+const focus=makeActionFocus();
+let phone=false,displayed=null,measured=false;
 function measure(){
  const next=hud.bounds(...size);
- if(next)bounds=next;
+ // Hiding the order rail during Auto and victory changes its DOM box.
+ // Preserve the original fit, remeasuring on rotation and manual input.
+ if(next&&(!measured||!vm.auto&&!vm.state.result)){bounds=next;measured=true}
 }
 function view(){return frameCourt(...size,cam,bounds)}
 function legal(){
@@ -55,7 +61,7 @@ function legal(){
 function atScreen({x,y,tile,plate}){
  if(tile&&!plate)return tile;
  if(board.boss&&!tile&&world.pick)return world.pick(x,y,vm.state,legal());
- const frame=view();
+ const frame=displayed||view();
  return readSquare(p=>screenPoint(p,frame,...size),x,y,world.art.u.sea.value,vm.state,legal(),tile);
 }
 function ground(p){
@@ -102,10 +108,12 @@ function reveal(id,focus=false){
  });
 }
 function manual(adjust,orbit=false){
+ focus.interrupt(clock);
  if(!orbit)locked=null;
  glide=null;adjust(cam);dirty=true;
 }
 function zoom(factor,from,to,level,source){
+ focus.interrupt(clock);
  const change=v=>zoomCourt(v,size,bounds,factor,level,from,to);
  if(source==='wheel'){
   locked=null;
@@ -113,6 +121,7 @@ function zoom(factor,from,to,level,source){
  }else manual(change);
 }
 function cameraButton(id){
+ if(['focus','reset','rotate-left','rotate-right','in','out'].includes(id))focus.interrupt(clock);
  if(id==='reset')home();
  else if(id==='focus')reveal(aimAt(),true);
  else if(id==='rotate-left'||id==='rotate-right'){
@@ -128,10 +137,19 @@ function cameraButton(id){
  }else return false;
  return true;
 }
+const summon=e=>world.summonView&&['vesna','oath','harvest','deluge','charge','decree'].includes(e?.order);
+function phoneView(base,clip,state){
+ return focus.follow(base,{
+  time:clock,width:size[0],height:size[1],insets:bounds,
+  point:id=>cell(id)?support(state,id,world.art.u.sea.value):null,
+  anchor:world.anchor,surfaces:board.cells,units:state.units,
+  event:clip?.event,auto:play?.auto??vm.auto,finished:!!vm.state.result&&!play
+ });
+}
 function actionView(base,clip,s){
  const {event:e,progress:t}=clip;
  if(!vm.cinema||vm.fast||vm.reduce||!e.actor||['prism','spill'].includes(e.order)||['move','interrupt','guard','win','loss'].includes(e.kind))return base;
- if(!play.auto&&['vesna','oath','harvest','deluge','charge','decree'].includes(e.order)&&world.summonView)return world.summonView(s,e,t,size[0]/size[1],base);
+ if(!play.auto&&summon(e))return world.summonView(s,e,t,size[0]/size[1],base);
  const from=point(e.from),to=point(e.to);
  if(!from||!to)return base;
  const [w,h]=size,r=w/h,dist=Math.hypot(to[0]-from[0],to[2]-from[2]);
@@ -176,12 +194,15 @@ function update(now){
  const moved=vm.cursor!==lastCursor;
  if(!dirty&&!moved&&now-lastDraw<frameTime)return;
  const clip=play?{event:play.event,progress:clamp(play.elapsed/play.length)}:null;
- const tactical=view(),shot=clip?actionView(tactical,clip,play.frame):tactical;
- const state=play?.frame||vm.state;
+ const tactical=view(),state=play?.frame||vm.state,settling=focus.live;
+ const follow=phone&&vm.cinema&&!vm.reduce&&(play?.auto||vm.fast||!summon(clip?.event));
+ if(!follow&&settling)focus.reset();
+ const shot=follow?phoneView(tactical,clip,state):clip?actionView(tactical,clip,play.frame):tactical;
+ displayed=shot;
  const target=vm.pending?vm.target:keyboard||legal().includes(vm.cursor)?vm.cursor:'';
  world.draw({state,time:clock,view:shot,clip,mode:vm.mode,target,reduce:vm.reduce,redraw:dirty,clean:vm.clean});
  display.rendered(now);
- if(clip||dirty||moved)hud.place(vm,world,state,clip);
+ if(clip||dirty||moved||settling)hud.place(vm,world,state,clip);
  dirty=false;lastDraw=now;lastCursor=vm.cursor;
 }
 function loop(now){automate(now);update(now);requestAnimationFrame(loop)}
@@ -189,6 +210,8 @@ function resize(){
  if(!world)return;
  const changed=size[0]&&(size[0]!==canvas.clientWidth||size[1]!==canvas.clientHeight);
  size=[Math.max(1,canvas.clientWidth),Math.max(1,canvas.clientHeight)];
+ phone=mobileDisplay();
+ if(changed){measured=false;focus.reset();displayed=null}
  display.resize(...size,vm.quality);measure();dirty=true;
  if(changed&&!vm.busy)reveal(aimAt());
 }
