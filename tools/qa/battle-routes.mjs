@@ -20,6 +20,7 @@ export function battleRoutes(filter=[]){
  for(const id of ids)for(const v of [1,2])register(v,id,'/varda/?v='+v+'&screen=battle&battle='+id);
  for(const {id} of lantern)for(const v of [1,2])register(v,id,'/lantern/?v='+v+'&screen=battle&battle='+id);
  if(!filter.length)return all;
+ register(3,'glassfen','/v3/glassfen/');
  return filter.map(key=>{
   const item=all.find(x=>x.key===key);
   if(!item)throw Error('Unknown encounter '+key);

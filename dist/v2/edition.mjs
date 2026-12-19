@@ -1,11 +1,12 @@
 // One immutable survey per page, shared by actions, input and rendering.
 const page=globalThis.document?.documentElement?.dataset?.encounter;
 const params=new URLSearchParams(globalThis.location?.search);
+export const iconEdition=page==='glassfen'&&globalThis.document?.documentElement?.dataset?.edition==='v3';
 export const lantern=page==='lantern';
 export const varda=page==='varda';
 export const campaign=page==='campaign'||varda||lantern;
 export const glassfen=page==='glassfen'||campaign;
-export const journey=campaign||glassfen&&params.has('journey');
+export const journey=campaign||glassfen&&!iconEdition&&params.has('journey');
 async function encounter(){
  if(lantern){
   const {survey}=await import('../lantern/survey.mjs');
@@ -31,7 +32,7 @@ async function encounter(){
 }
 const [survey,resolver]=await encounter();
 export const board=survey;
-export const rules=journey&&!varda&&!lantern?(await import('./acts/initiative.mjs')).initiative(resolver):resolver;
+export const rules=(journey||iconEdition)&&!varda&&!lantern?(await import('./acts/initiative.mjs')).initiative(resolver):resolver;
 export const {cell,cells,point,aim,bells,bridges}=board;
 export const {options,targets,danger,path,hint,objective,preview,wet}=rules;
 export const contextActions=lantern?['use']:varda?['beacon','relay','channel','repair']:glassfen?['beacon','channel','repair']:['ring','repair'];

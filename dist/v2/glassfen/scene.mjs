@@ -22,16 +22,19 @@ function cast(art,state){
  return units;
 }
 
-export async function makeScene(canvas,state,step=()=>{}){
- const art=await makePaint(canvas),{u}=art;
+// A single world clock keeps rigs, water, tile picking and effects in sync
+// when a separate art direction supplies its own surface and scenery.
+export async function makeScene(canvas,state,step=()=>{},design={}){
+ const art=await makePaint(canvas,design.finish),{u}=art;
  step('paint');
- const panorama=skyline(art),vault=architecture(art),units=cast(art,state);
+ const panorama=(design.skyline||skyline)(art),vault=architecture(art),units=cast(art,state);
  step('cast');
  const court=crossing(art),garden=grove(art),lamp=beacon(art);
- const grid=inlay(art),effects=makeEffects(art);
+ const grid=(design.inlay||inlay)(art),effects=makeEffects(art);
  const layers=[court,vault,garden,lamp];
+ const detail=design.build?.(art,{units,court,vault,garden,lamp});
  const [sky,summons]=await Promise.all([panorama,makeSummons(art,units,state),
-  ...layers.map(a=>a.ready),...Object.values(units).map(a=>a.ready)]);
+  detail?.ready,...layers.map(a=>a.ready),...Object.values(units).map(a=>a.ready)]);
  step('effects');
  u.climate.value=1;
  u.horizon.value.set(.81,.702,.505);
@@ -45,13 +48,15 @@ export async function makeScene(canvas,state,step=()=>{}){
   // Sample the crossing first. All feet, spells and the inlaid tactical
   // grid must see the same interpolated water line during a tide change.
   for(const layer of layers)layer.tick(moment,view,reduce,s,clip);
+  detail?.light?.(moment,view,reduce,s,clip);
   sky(view);
   const sample=pose(units,s,clip?.event,clip?.progress??1,moment,reduce,u);
+  detail?.tick?.(moment,view,reduce,s,clip);
   effects.update(s,units,view,clip,reduce,sample,moment);
   summons.update(s,clip?.event,clip?.progress??1,moment,reduce,view);
   grid(s,mode,target,!!clip,clean);
   art.draw({...view,time:moment,moving:!!clip,redraw});
  }
  function pick(x,y,state,legal){return readSquare(art.project,x,y,u.sea.value,state,legal)}
- return {draw,resize,art,units,pick,court,vault,garden,lamp,effects,summonView:summons.camera};
+ return {draw,resize,art,units,pick,detail,court,vault,garden,lamp,effects,summonView:summons.camera};
 }

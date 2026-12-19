@@ -1,20 +1,20 @@
 import {step as stepLoad,fail as failLoad} from './acts/arrival.mjs';
 import {earlierActs} from '../varda/bookmark.mjs';
-import {readProfile} from './acts/profile.mjs';
+import {readProfile,freshCompany} from './acts/profile.mjs';
 import {journal,discover} from './acts/progress.mjs';
-import {varda,campaign,board,journey,mapId,cell,bells,point,aim,rules,glassfen,contextActions,titleOfBattle,focusHeight} from './edition.mjs';
+import {iconEdition,varda,campaign,board,journey,mapId,cell,bells,point,aim,rules,glassfen,contextActions,titleOfBattle,focusHeight} from './edition.mjs';
 import {frameCourt,tacticalBeat,screenPoint,readSquare,frameSquare,stepSquare,zoomCourt,turnCourt,panCourt} from './framing.mjs';
 import {bindControls,cycle,tileOrder} from './controls.mjs';
 // Act III uses the same camera, input and event clock in both editions.
 const ctx=varda?(await import('../varda/main.mjs')).ctx:null;
-const {makeScene,mainView}=await (varda?import('../varda/scene.mjs'):campaign?import('./acts/scene.mjs'):glassfen?import('./glassfen/scene.mjs'):import('./scene.mjs'));
+const {makeScene,mainView}=await (iconEdition?import('../v3/glassfen/scene.mjs'):varda?import('../varda/scene.mjs'):campaign?import('./acts/scene.mjs'):glassfen?import('./glassfen/scene.mjs'):import('./scene.mjs'));
 import {motion} from './terrain-motion.mjs';
 import {duration} from './tempo.mjs';
 import {makeActionFocus} from '../shrine/action-focus.mjs';
 import {support} from './effects-steps.mjs';
 import {mobileDisplay,densityChanges} from '../shrine/resolution.mjs';
 import {battleResolution} from './battle-resolution.mjs';
-const {createHud}=await (varda?import('../varda/hud.mjs'):import('./hud.mjs'));
+const {createHud}=await (iconEdition?import('../v3/glassfen/hud.mjs'):varda?import('../varda/hud.mjs'):import('./hud.mjs'));
 import {clamp,sin,cos,lerp,mix,smooth,PI} from '../shrine/forge.mjs';
 import {createAudio} from '../shrine/audio.mjs';
 import {battleSettings,toggleSetting} from './preferences.mjs';
@@ -29,7 +29,7 @@ if(campaign){
  $('#play').setAttribute('aria-label',titleOfBattle);
  $('#load h1').textContent=titleOfBattle;
 }
-const start=()=>log?log.restore():rules.start(varda?ctx.profile:journey?readProfile():undefined);
+const start=()=>log?log.restore():rules.start(iconEdition?freshCompany():varda?ctx.profile:journey?readProfile():undefined);
 const vm={state:start(),profile:journey?(log?.profile||ctx?.profile||readProfile()):null,earned:log?.earned||0,rewards:null,auto:false,mode:'move',target:'',cursor:'',pending:false,message:'',busy:false,
  ...battleSettings(ctx?.edition)};
 audio.setEnabled(vm.sound);

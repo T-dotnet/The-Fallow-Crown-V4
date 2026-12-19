@@ -20,7 +20,7 @@ function* walk(folder){
 }
 const changed=new Set(process.argv.slice(3).map(p=>p.replace(/^dist\//,'')));
 let bytes=0,files=0;
-for(const folder of ['shrine','varda','v2','lantern']){
+for(const folder of ['shrine','varda','v2','lantern','v3','prologue']){
  if(!fs.existsSync(path.join(target,folder)))continue;
  for(const file of walk(path.join(target,folder))){
   if(changed.size&&!changed.has(path.relative(target,file)))continue;
