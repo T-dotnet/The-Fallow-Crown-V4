@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-encounter="lantern">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09141f">
+<title>The Fallow Crown · Acts IV and V</title>
+<meta name="description" content="Lead Mara, Ivo and Sela through the Uncounted Ward and face the keeper of the dam.">
+<link rel="icon" href="../shrine/art/crown.svg">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../shrine/vendor/cinzel.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../shrine/vendor/source.woff2">
+<link rel="stylesheet" href="../varda/basics.css">
+<link rel="stylesheet" href="../shrine/arrival.css">
+<link rel="modulepreload" href="loading.mjs">
+<link rel="modulepreload" href="../shrine/arrival-frame.mjs">
+<link rel="modulepreload" href="story.mjs">
+<link rel="modulepreload" href="main.mjs">
+</head>
+<body>
+<main id="folio" aria-busy="true"></main>
+<div id="load" class="battle-arrival" data-curtain>
+ <div class="crossing"><small>The Fallow Crown</small><h1>Opening the ledger</h1>
+  <div id="progress" role="progressbar" aria-label="Opening"><div></div></div>
+  <p id="loading" role="status"></p>
+  <nav id="rescue" aria-label="Loading options" hidden><button type="button">Try again</button><a>Chapter select</a></nav>
+ </div>
+</div>
+<script type="module">
+ const params=new URLSearchParams(location.search);
+ const load=document.getElementById('load');
+ try{await import('./main.mjs')}
+ catch(err){
+  console.error(err);
+  load.hidden=false;
+  load.removeAttribute('data-curtain');
+  load.querySelector('#progress').hidden=true;
+  load.querySelector('#loading').textContent='The chapter could not open. Check your connection and try again.';
+  const rescue=load.querySelector('#rescue');
+  rescue.hidden=false;rescue.querySelector('button').onclick=()=>location.reload();
+  rescue.querySelector('a').href=params.get('v')==='1'?'/crown.html?screen=chapters':'/v2/acts/';
+ }
+</script>
+</body>
+</html>

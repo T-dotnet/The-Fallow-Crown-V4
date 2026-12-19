@@ -117,6 +117,19 @@ test('A main victory returns to the first uncleared road and a contract keeps it
   vm.state.result='win';
   assert.ok(open('conclusion').includes('screen=atlas&amp;battle='+next));
   assert.ok(open('conclusion').includes('screen=closing&amp;battle='+id));
+  assert.doesNotMatch(open('conclusion'),/\/lantern\//);
+ }
+});
+
+test('Victory at the Last Key offers both the film and the matching edition of Act IV',()=>{
+ for(const edition of ['1','2']){
+  const {open,vm}=battle(edition,'lastkey');
+  vm.state.result='loss';
+  assert.doesNotMatch(open('conclusion'),/\/lantern\//);
+  vm.state.result='win';
+  const html=open('conclusion');
+  assert.ok(html.includes('screen=closing&amp;battle=lastkey'));
+  assert.ok(html.includes('/lantern/?v='+edition+'&amp;screen=map&amp;battle=quarry&amp;back=chapters'));
  }
 });
 

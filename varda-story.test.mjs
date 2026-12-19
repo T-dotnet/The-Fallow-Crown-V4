@@ -65,6 +65,11 @@ for(const edition of ['1','2'])test('Edition '+edition+' keeps progress and rout
   assert.ok(view('opening',full).includes('vb-spoken'));
   const close=view('closing',full);
   assert.ok(close.includes('vb-spoken'));
+  if(c.id==='lastkey'){
+   assert.ok(close.includes('href="/lantern/?v='+edition+'&amp;screen=map&amp;battle=quarry&amp;back=chapters"'));
+   assert.match(close,/Act IV · Sunstone Quarry/);
+   assert.doesNotMatch(view('closing',{...full,back:'diary'}),/\/lantern\//);
+  }
   const next=story[story.indexOf(c)+1];
   const destination=c.contract?ctx.link('contracts',c.id):next?ctx.link('atlas',next.id,{from:c.id}):ctx.link('atlas',c.id);
   assert.ok(close.includes('href="'+destination.replaceAll('&','&amp;')+'"'),c.id);

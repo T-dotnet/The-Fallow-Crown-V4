@@ -5,6 +5,7 @@ import {vardaPanels} from '../shrine/atlas-plates.mjs';
 import {viewSettings} from '../v2/preferences.mjs';
 import {winterStory} from '../shrine/winter-index.mjs';
 import {icon} from '../shrine/icons.mjs';
+import {lanternRoute} from '../shrine/later-chapters.mjs';
 import {story,contracts} from './story.mjs';
 import {city,roman} from './book-art.mjs';
 import {revealed} from './fog.mjs';
@@ -40,15 +41,19 @@ function head(ctx,c){
   (classic?link('save',ctx.link('save',c.id),'','equip','seal','Save game'):'')+
   control('menu','Campaign menu','options','aria-haspopup="dialog" aria-controls="vm-menu"')+'</nav></header>';
 }
+function previousMap(ctx){
+ const previous=winterStory.find(id=>!ctx.profile.cleared?.includes(id))||'thresh';
+ return ctx.edition==='1'?'/crown.html?screen=map&chapter='+previous:'/v2/map/?battle='+previous;
+}
+const ward=ctx=>lanternRoute(ctx.edition,'map','quarry');
 function company(ctx,c){
  const party=['mara',...ctx.profile.party].map(id=>{
   const src=headshot(id)||(id==='mara'?'/shrine/art/mara.webp':'/shrine/art/ally-'+id+'.jpg');
   return '<img src="'+esc(src)+'" alt="">';
  }).join('');
- const previous=winterStory.find(id=>!ctx.profile.cleared?.includes(id))||'thresh';
- const road=ctx.edition==='1'?'/crown.html?screen=map&chapter='+previous:'/v2/map/?battle='+previous;
  const swap=c.contract?link('atlas',ctx.link('atlas',firstOpen(ctx).id),'Main road','left','cut volume-change'):
-  link('previous',road,'Act II','left','cut volume-change','Act II map');
+  ctx.wins.includes('lastkey')?link('nextAct',ward(ctx),'Act IV','right','cut volume-change','Act IV map'):
+  link('previous',previousMap(ctx),'Act II','left','cut volume-change','Act II map');
  const select=ctx.edition==='1'?link('chapters',chapterAddress(ctx,c),'Chapter select','lantern','cut volume-change chapter-access'):'';
  return '<div class="map-links"><a class="travellers" data-page-link="tavern" aria-label="Manage companions in The Rain Barrel" href="'+
    esc(ctx.link('tavern',c.id))+'">'+party+'</a>'+select+swap+'</div>';
@@ -88,6 +93,8 @@ function menu(ctx,c){
   control('close','Close menu','close','autofocus')+'</header><nav aria-label="Campaign pages">'+
   destinations.map(([page,label,stamp])=>link(page,ctx.link(page,c.id),label,stamp,'cut')).join('')+
   link('chapters',chapterAddress(ctx,c),'Chapters','lantern','cut')+
+  (ctx.wins.includes('lastkey')?link('previous',previousMap(ctx),'Act II map','left','cut'):'')+
+  link('nextAct',ward(ctx),'Act IV map','right','cut')+
   (locked(ctx,c)?'':link('opening',ctx.link('opening',c.id,{back:'atlas'}),'Watch opening','play','cut'))+
   (ctx.wins.includes(c.id)?link('closing',ctx.link('closing',c.id,{back:'atlas'}),'Watch ending','crown','cut'):'')+
   '</nav></dialog>';

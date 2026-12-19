@@ -30,12 +30,16 @@ for(const v of ['1','2'])test('Act III V'+v+' shows the correct map controls and
   assert.equal(urlFor(sidebar,'chapters'),v==='1'?chapters:undefined);
   assert.equal(urlFor(sidebar,'tavern'),ctx.link('tavern',chapter.id));
   assert.equal(urlFor(menu,'chapters'),chapters);
+  assert.equal(urlFor(menu,'nextAct'),'/lantern/?v='+v+'&screen=map&battle=quarry&back=chapters');
   assert.equal(urlFor(menu,'save'),ctx.link('save',chapter.id));
   assert.equal(urlFor(menu,'load'),ctx.link('load',chapter.id));
   assert.equal(urlFor(menu,'diary'),ctx.link('diary',chapter.id));
   if(chapter.contract)assert.equal(urlFor(sidebar,'atlas'),ctx.link('atlas','dye'));
   else assert.equal(urlFor(sidebar,'previous'),v==='1'?'/crown.html?screen=map&chapter=scales':'/v2/map/?battle=scales');
  }
+ const done=markup({...state,id:'lastkey',wins:story.map(c=>c.id)});
+ assert.equal(urlFor(done.split('<dialog')[0],'nextAct'),'/lantern/?v='+v+'&screen=map&battle=quarry&back=chapters');
+ assert.equal(urlFor(done,'previous'),v==='1'?'/crown.html?screen=map&chapter=scales':'/v2/map/?battle=scales');
 });
 
 test('The Varda border stays on the painted city without an image request or a new map target',()=>{

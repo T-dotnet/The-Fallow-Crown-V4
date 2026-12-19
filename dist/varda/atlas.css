@@ -4,7 +4,7 @@
  inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
  margin:auto;transform:none;width:min(94vw,456px);height:fit-content;max-height:calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
  max-width:calc(100vw - 18px - env(safe-area-inset-left) - env(safe-area-inset-right));
- padding:18px;color:var(--cream);flex-direction:column;
+ padding:18px;color:var(--cream);flex-direction:column;overflow-y:auto;overscroll-behavior:contain;
  border:1px solid var(--gold);outline:1px solid #eac06e66;outline-offset:-6px;
  background:linear-gradient(125deg,#331a23,#152a36 37%,#081620);
  box-shadow:0 14px 45px #04090c99;scrollbar-width:thin
@@ -46,6 +46,11 @@ body[data-version="2"] .world-head .compact{width:auto}
  #vm-menu header{margin-bottom:5px}
  #vm-menu nav{gap:4px}
  #vm-menu nav .cut{min-height:33px}
+}
+@media(max-height:320px) and (min-width:550px){
+ #vm-menu nav:has(.cut:nth-child(9)){grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #vm-menu nav:has(.cut:nth-child(9)) .cut{padding-inline:5px;min-height:40px;font-size:14px}
+ #vm-menu nav .cut:last-child:nth-child(9){grid-column:auto;justify-content:flex-start}
 }
 @media(max-width:360px) and (orientation:portrait){
  .world-foot .actions .cut{font-size:14px;padding-inline:4px;gap:3px}

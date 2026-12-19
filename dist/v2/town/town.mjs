@@ -59,7 +59,7 @@ function village(){
   '<div class="quest"><span class="sup">Travelling company</span><h3>'+profile.party.length+' of 2 deployed</h3></div></div>'+
   '<div class="actions">'+villageLink('tavern',icon(sign)+'Recruit')+villageLink('market',icon('trade')+'Trade')+
   '<a id="atlas" class="cut" href="'+route.atlas+'">'+icon('quill')+'Chapters</a>'+
-  '<a id="battle" class="cut primary" href="'+route.battle+'">'+icon('play')+'<span>'+(route.pending?'Resume':profile.cleared.includes(route.id)?'Replay':'Battle')+'<small>'+nextBattle().title+'</small></span></a></div>'+
+  '<a id="battle" class="cut primary" href="'+route.launch+'">'+icon('play')+'<span>'+(route.pending?'Resume':profile.cleared.includes(route.id)?'Replay':'Battle')+'<small>'+nextBattle().title+'</small></span></a></div>'+
   (route.pending?'<p class="pending">'+pending+'</p>':'')+'</footer>';
 }
 
@@ -132,7 +132,7 @@ function commissions(){
   return '<article class="notice-card"><div class="miniature" style="background-image:url('+art+'diary/'+c.id+'.webp)">'+
    '<span>'+icon(won?'confirm':'jp')+(won?'Fulfilled · ':'')+reward+' silver</span></div>'+
    '<div class="notice-copy"><span class="sup">'+patrons[i]+'</span><h2>'+c.title+'</h2><p>'+c.brief+'</p></div>'+
-   '<a class="cut primary" href="'+(trip.pending?trip.battle:'/v2/scene/?battle='+c.id+'&amp;when=in')+'">'+icon(trip.pending?'play':won?'replay':'strike')+
+   '<a class="cut primary" href="'+trip.launch+'">'+icon(trip.pending?'play':won?'replay':'strike')+
     (trip.pending?'Resume':won?'Replay':'Accept contract')+'</a></article>';
  }).join('')+'<p class="notice-foot">Optional battles · <a href="'+route.contracts+'">View in chapters</a></p></section>';
 }
@@ -238,7 +238,8 @@ addEventListener('keydown',e=>{
 addEventListener('popstate',()=>{modal.close();render()});
 addEventListener('pageshow',e=>{if(e.persisted){modal.close();render()}});
 addEventListener('storage',e=>{
- if(!e.key||['fallow.v2.profile','fallow.v2.victories','fallow.v2.orders.'+route.id].includes(e.key)){
+ const noticeChanged=page==='contracts'&&contracts.some(c=>e.key==='fallow.v2.orders.'+c.id);
+ if(!e.key||noticeChanged||['fallow.v2.profile','fallow.v2.victories','fallow.v2.orders.'+route.id].includes(e.key)){
   modal.close();render(true);
  }
 });

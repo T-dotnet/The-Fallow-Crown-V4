@@ -1,0 +1,92 @@
+// Read-only content for the battle dialog. A forecast reports the plan
+// as drawn on the board. Guard, movement and other orders can still change it.
+import {unit,birdParts,squad} from './roster.mjs';
+import {gems,opposite} from './gems-core.mjs';
+import {gemArt} from './gems-art.mjs';
+import {names,colours} from './story.mjs';
+import {prize,echoes} from './honours.mjs';
+import {portrait,glyph} from './hud-signs.mjs';
+import {esc,parts,life,price,help} from './hud-orders.mjs';
+
+const heading=text=>'<h3>'+text+'</h3>';
+const stat=(label,value)=>'<div><dt>'+label+'</dt><dd>'+esc(value)+'</dd></div>';
+const chip=(type,text)=>'<b class="ld-element" style="--tone:'+colours[type]+'">'+esc(text)+'</b>';
+const entry=(symbol,title,detail,right='')=>'<div class="ld-entry">'+symbol+'<span><b>'+esc(title)+'</b>'+
+ (detail?'<small>'+esc(detail)+'</small>':'')+'</span>'+right+'</div>';
+const note=(text,risk=false)=>text?'<p class="ld-note'+(risk?' risk':'')+'">'+esc(text)+'</p>':'';
+const rank=(s,u)=>{
+ if(!u.hp)return 'Fallen';
+ if(u.egg)return 'Hatches in '+u.hatch+(u.hatch===1?' round':' rounds');
+ if(s.result)return 'Battle over';
+ const turn=s.timeline.indexOf(u.id);
+ return turn===-1?'Turn finished':turn===0?'Acting now':turn===1?'Next to act':'Turn '+(turn+1);
+};
+function condition(s,u,board,rules){
+ const cell=board.cell(u.at);
+ const airborne=s.airborne&&birdParts.includes(u.id);
+ const statuses=parts(u.guard&&'Guarding',u.ward&&'Ward · Next hit blocked',airborne&&'In flight · Out of reach',
+  u.id==='boss'&&rules.sealed(s)&&'Protected',u.moved&&!u.acted&&'Already moved');
+ const ground=parts(u.at,cell?.name,cell?.kind==='shelter'&&u.side==='hero'&&'2 less damage per hit',
+  s.ice[u.at]&&'Ice',s.steam[u.at]&&'Steam',s.frozen.includes(u.at)&&'Frozen crossing');
+ const fire=u.hp&&s.fire[u.at]&&u.side==='hero';
+ return '<div class="ld-ground">'+esc(ground)+(statuses?'<strong>'+esc(statuses)+'</strong>':'')+'</div>'+
+  (fire?note(u.relic==='firebird'?'Standing fire cannot harm this hero.':'Standing fire burns this hero at turn end.',u.relic!=='firebird'):'');
+}
+
+function inbound(s,u){
+ const threats=s.intents.filter(i=>i.tiles.includes(u.at));
+ if(!threats.length)return '';
+ return heading('Incoming at '+esc(u.at))+threats.map(i=>entry(glyph('enemy'),i.name,
+  unit(s,i.actor)?.name||'Field hazard',chip(i.element,parts(i.power+' power',names[i.element])))).join('');
+}
+function plan(s,u){
+ if(s.result||!u.hp||u.egg)return '';
+ const intent=s.intents.find(i=>i.actor===u.id);
+ if(!intent)return s.timeline.includes(u.id)?note('No attack queued this turn.'):'';
+ const {tiles,name,power,to,element}=intent;
+ const victims=squad(s).filter(a=>tiles.includes(a.at)).map(a=>a.name);
+ const route=parts(intent.from!==to&&intent.from+' → '+to,victims.join(', '));
+ const marks=tiles.length?'<details class="ld-tiles"><summary>Marked squares · '+tiles.length+'</summary>'+
+  '<div>'+tiles.map(q=>'<span>'+esc(q)+'</span>').join('')+'</div></details>':'';
+ return heading('Next order')+entry(glyph('enemy'),name,route,power?chip(element,parts(power+' power',names[element])):'')+marks;
+}
+
+function equipment(u){
+ const sockets=['weapon','armor'].map(key=>{
+  const gem=gems.find(g=>g.id===u[key]),weapon=key==='weapon';
+  const label=weapon?'Weapon':'Armour';
+  const detail=gem&&(names[gem.element]+(weapon?' strikes · Matching attacks ×1.5':' damage taken ×0.5'));
+  return entry(gem?'<i class="ld-gem">'+gemArt(gem.id)+'</i>':glyph(weapon?'strike':'armor'),
+   label+' · '+(gem?.name||'Empty socket'),detail);
+ }).join('');
+ const relic=prize(u.relic);
+ return heading('Equipment')+sockets+entry(glyph(relic?.mark||'crown'),'Relic · '+(relic?.relic||'None'),relic?.perk);
+}
+
+function skills(s,u,rules){
+ if(!u.hp||s.result)return '';
+ // Inspecting an ally must never alter the queue or grant that unit AP.
+ const options=rules.options(u.id===s.active?s:{...s,active:u.id});
+ const group=art=>options.filter(o=>(o.group==='art')===art&&!['end','undo'].includes(o.id));
+ const moves=group(false).map(o=>'<span>'+esc(o.label)+' <b>'+(o.id==='guard'?'All AP':price(o))+'</b></span>').join('');
+ const arts=group(true).map(o=>{
+  const summon=echoes.find(x=>x.order===o.id);
+  const reason=u.id===s.active&&o.reason;
+  return entry(glyph(o.id),o.label,reason||summon?.effect||help[o.id],'<b class="ld-fee">'+esc(price(o))+'</b>');
+ }).join('');
+ return heading('Orders')+'<div class="ld-orders">'+moves+'</div>'+arts;
+}
+export function details(s,id,board,rules){
+ const u=unit(s,id);
+ if(!u)return '<p>No fighter here.</p>';
+ const hero=u.side==='hero',type=u.affinity;
+ const intro='<header class="portrait-row">'+portrait(u)+'<div><small>'+esc(parts(hero?'Company':names[type],rank(s,u)))+
+  '</small><h2>'+esc(u.name)+'</h2><b>'+glyph('health')+u.hp+' / '+u.max+' HP</b>'+life(u)+'</div></header>';
+ const stats='<dl class="ld-stats">'+(hero?stat('AP',u.ap+' / '+u.maxAP)+stat('Focus',u.focus+' / '+u.maxFocus):'')+
+  stat('Power',u.power)+stat('Range',u.range)+stat('Move',u.move)+'</dl>';
+ const defence=hero?'':'<div class="ld-defence">'+chip(type,'Resists '+names[type]+' ×0.5')+
+  chip(opposite[type],'Weak to '+names[opposite[type]]+' ×1.5')+'</div>';
+ const info=hero?(u.hp&&!s.result?inbound(s,u):''):plan(s,u);
+ return '<article class="ld-sheet">'+intro+stats+condition(s,u,board,rules)+defence+info+note(u.tactic)+
+  (hero?equipment(u)+skills(s,u,rules):'')+'</article>';
+}

@@ -7,11 +7,14 @@ import {createVault,freshBook,hubUrl,playUrl,slots} from './dist/shrine/vault.mj
 import {start} from './dist/shrine/rules.mjs';
 import {winterRules} from './dist/shrine/winter-rules.mjs';
 import {story} from './dist/varda/story.mjs';
+import {chapters as lantern} from './dist/lantern/story.mjs';
+import {battlePainting} from './dist/lantern/loading.mjs';
 
 // Exercise the actual title commands and markup without WebGL or a network.
 // Navigation stops at the handoff to the battle, before its own first save.
-async function open(t,query='',book){
+async function open(t,query='',book,lanternSave){
  const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+ if(lanternSave)data.set('fallow.lantern.1',JSON.stringify(lanternSave));
  if(book)for(const slot of slots)createVault(storage).put(structuredClone(book),slot);
  const location=new URL('https://game.test/crown.html?capture&'+query);
  location.assign=location.replace=url=>location.next=url;
@@ -36,12 +39,12 @@ async function open(t,query='',book){
  return {root,dialog,location,data,body,...env.window.ledger};
 }
 
-test('Chapter select keeps the V1 battle list separate from the three map shortcuts',async t=>{
+test('Chapter select keeps the V1 battle list separate from the five map shortcuts',async t=>{
  const {root,body,location,command,data}=await open(t);
  assert.match(root.innerHTML,/data-val="chapters".*Chapter select/);
  command('go','chapters');
  assert.match(root.innerHTML,/aria-label="Campaign maps"/);
- assert.equal([...root.innerHTML.matchAll(/aria-label="Act I{1,3} map"/g)].length,3);
+ assert.deepEqual([...root.innerHTML.matchAll(/aria-label="Act (\w+) map"/g)].map(m=>m[1]),['I','II','III','IV','V']);
  for(const [index,group]of [chapters,winterRoute,contracts].entries()){
   command('chapter-group',String(index));
   assert.equal(body.dataset.page,'chapters');
@@ -83,6 +86,43 @@ test('The Act III list opens all seven V1 battles and scenes without changing ei
  command('chapter-group','3');
  assert.equal(body.dataset.chapter,story[0].id);
  assert.equal(data.size,0);
+});
+
+test('V1 chapter links open the selected Act IV and V scenes and maps without changing a campaign',async t=>{
+ const {root,body,location,command,data}=await open(t,'screen=chapters&chapter=seedvault');
+ assert.equal(body.dataset.chapter,'seedvault');
+ for(const c of lantern){
+  command('chapter-pick',c.id);
+  assert.equal(location.searchParams.get('chapter'),c.id);
+  assert.equal(body.dataset.act,c.act===4?'IV':'V');
+  assert.ok(root.innerHTML.includes(c.goal));
+  const picture=root.innerHTML.match(/<img class="chapter-art"[^>]+>/)[0];
+  assert.ok(picture.includes('/lantern/art/'+c.id+'.webp'));
+  assert.ok(picture.includes('object-position:'+battlePainting(c.id).portrait));
+  assert.doesNotMatch(picture,/scale:|translate:/);
+  command('chapter-map',String(c.act));
+  assert.equal(location.next,'/lantern/?v=1&screen=map&battle='+c.id+'&back=chapters');
+  command('chapter-play');
+  assert.equal(location.next,'/lantern/?v=1&screen=scene&battle='+c.id);
+  await command('chapter-scene');
+  assert.equal(location.next,'/lantern/?v=1&screen=scene&battle='+c.id+'&replay=1&back=chapters');
+ }
+ assert.equal(data.size,0);
+ command('back');assert.equal(body.dataset.page,'title');
+});
+
+test('V1 recognises a pending Crown Dam and keeps it intact during a preview',async t=>{
+ const record={edition:'1',version:1,profile:{cleared:['quarry']},battles:{daybreak:{orders:[]}}};
+ const {root,location,command,data}=await open(t,'screen=chapters&chapter=quarry',undefined,record);
+ assert.match(root.innerHTML,/Replay battle/);
+ command('chapter-group','5');
+ assert.match(root.innerHTML,/Resume/);
+ command('chapter-play');
+ assert.equal(location.next,'/lantern/?v=1&screen=battle&battle=daybreak');
+ await command('chapter-scene');
+ assert.equal(location.next,'/lantern/?v=1&screen=scene&battle=daybreak&replay=1&back=chapters');
+ assert.equal(data.size,1);
+ assert.equal(data.get('fallow.lantern.1'),JSON.stringify(record));
 });
 
 test('A later contract can be read directly without unlocking or advancing the campaign',async t=>{

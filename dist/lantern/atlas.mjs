@@ -19,18 +19,21 @@ const control=(action,label,sign,extra='')=>'<button type="button" class="seal" 
 
 // Practice, bookmarks and battles in progress may be beyond the current
 // frontier. Keep those seals without upgrading any intervening battles.
-export function route({act,chapter,profile={},edition,from,back}){
+export function route({act,chapter,profile={},edition,from,back,heldIds=[]}){
  const volume=acts.find(entry=>entry.act===Number(act))||acts[0];
  const list=chapters.filter(c=>c.act===volume.act);
  const wins=Array.isArray(profile.cleared)?profile.cleared:[];
  const pending=profile.battle?.id;
+ // Keep the original return destination even with several paused fights.
+ const held=new Set(heldIds);
+ if(pending)held.add(pending);
  const frontier=list.find(c=>!wins.includes(c.id))||list.at(-1);
  const current=list.find(c=>c.id===chapter)||list.find(c=>c.id===pending)||frontier;
- const available=list.filter(c=>c===current||c===frontier||wins.includes(c.id)||pending===c.id);
+ const available=list.filter(c=>c===current||c===frontier||wins.includes(c.id)||held.has(c.id));
  const isolated=available.filter(c=>c.number>frontier.number).map(c=>c.id);
  const prior=list[current.number-2]?.id;
  const departed=current===frontier&&prior&&from===prior&&wins.includes(prior)&&!wins.includes(current.id)?prior:'';
- return {list,current,frontier,available,isolated,volume,wins,pending,departed,back,
+ return {list,current,frontier,available,isolated,volume,wins,pending,held,departed,back,
   gems:inventory(wins).length,classic:String(edition)==='1'};
 }
 
@@ -42,7 +45,7 @@ function head({list,volume,wins,classic,gems,back}){
   ' victories</span><h2>'+volume.name+'</h2></div></div><nav aria-label="Campaign">'+
   '<button type="button" data-page-link="gems" class="currency" aria-label="'+gems+' gems · Fit gems" title="'+fit+'">'+
   '<i aria-hidden="true"></i>'+gems+' <small>gems</small></button>'+
-  link('jobs','Jobs','jobs','cut compact','Jobs and gear')+
+  link('relics','Relics','jobs','cut compact','The Reliquary · Relics and summons')+
   (classic?link('save','','equip','seal','Save game'):'')+
   control('menu','Campaign menu','options','aria-haspopup="dialog" aria-controls="vm-menu"')+'</nav></header>';
 }
@@ -57,9 +60,9 @@ function company({classic,volume,wins}){
   fit+'">'+party+'</button>'+select+shortcut+'</div>';
 }
 
-function locations({available,pending,wins,volume},c,reveal){
+function locations({available,held,wins,volume},c,reveal){
  const pins=available.map(({id,title,number})=>{
-  const active=id===c.id,busy=id===pending,done=wins.includes(id);
+  const active=id===c.id,busy=held.has(id),done=wins.includes(id);
   const state=busy?'in progress':done?'complete':'available';
   const badge=busy?icon('play'):done?icon('confirm'):roman[number-1];
   const style=busy?'resumable':done?'cleared':'open';
@@ -74,8 +77,8 @@ function locations({available,pending,wins,volume},c,reveal){
   control('focus','Center on '+c.title,'targets')+'</div>';
 }
 
-function foot({available,pending,wins,classic},c){
- const busy=pending===c.id,won=wins.includes(c.id);
+function foot({available,held,wins,classic},c){
+ const busy=held.has(c.id),won=wins.includes(c.id);
  const action=link('battle',busy?'Resume':won?'Replay':'Enter battle',busy?'play':won&&!classic?'replay':'strike',
   'primary cut',busy?'Resume battle':won?'Replay battle':'Enter battle');
  const step=available.length>1?'<div class="turn-page">'+control('prev-site','Previous location','left')+
@@ -137,6 +140,8 @@ export async function mountAtlas(root,ctx){
   painting.focus(c.id);
  }
  const cycle=step=>choose(available[(available.indexOf(c)+step+available.length)%available.length]);
+ // Moving the map's cursor must not replace the battle we came from.
+ const back=()=>ctx.go('back',road.back==='battle'&&road.pending?road.pending:c.id);
  render();
  painting.edition(volume.act);
  await Promise.all([document.fonts.ready,painting.ready]);
@@ -150,7 +155,8 @@ export async function mountAtlas(root,ctx){
   const page=item.dataset.pageLink;
   if(page){
    if($('#vm-menu').open)$('#vm-menu').close();
-   if(page==='resume')ctx.go('battle',road.pending);
+   if(page==='back')back();
+   else if(page==='resume')ctx.go('battle',road.pending);
    else ctx.go(page,c.id);
    return;
   }
@@ -167,7 +173,7 @@ export async function mountAtlas(root,ctx){
  window.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented)return;
   const key=e.key;
-  if(key==='Escape')ctx.go('back',c.id);
+  if(key==='Escape')back();
   else if(key==='Home')painting.focus();
   else if(key==='End')painting.focus(c.id);
   else if(key==='+'||key==='=')painting.magnify(1.28);

@@ -6,6 +6,7 @@ import {campaignArt} from '../../shrine/campaign-art.mjs';
 import {story as city} from '../../varda/story.mjs';
 import {engraving,city as cityMap} from '../../varda/book-art.mjs';
 import {openCampaign} from '../../varda/save.mjs';
+import {laterBooks,laterShelf,lanternRoute} from '../../shrine/later-chapters.mjs';
 import {travel,readProfile} from './profile.mjs';
 import {icon} from '../../shrine/icons.mjs';
 const $=q=>document.querySelector(q);
@@ -14,11 +15,12 @@ const books=[
  {...acts[0],label:'Act I',list:chapters},
  {...acts[1],label:'Act II',list:winterRoute},
  {...acts[2],label:'Act III',list:city},
+ ...laterBooks,
  {title:winterTown.tavern,label:'Tavern contracts',list:contracts,
   summary:winterTown.description}
 ];
 const all=books.flatMap(b=>b.list);
-const bosses=['bell','thresh','lastkey'];
+const bosses=['bell','thresh','lastkey',...all.filter(c=>c.boss).map(c=>c.id)];
 const numeral=i=>['I','II','III','IV','V','VI','VII','VIII'][i];
 const read=key=>{
  try{
@@ -26,17 +28,17 @@ const read=key=>{
   return Array.isArray(list)?list:[];
  }catch{return []}
 };
-const unfinished=c=>city.includes(c)?varda.pending.includes(c.id):read('orders.'+c.id).length>0;
+const unfinished=c=>c.act>=4?lantern.pending(c.id):city.includes(c)?varda.pending.includes(c.id):read('orders.'+c.id).length>0;
 const plate=c=>city.includes(c)||winterRoute.includes(c)||c.id==='glassfen';
 const backup=c=>city.includes(c)?cityMap:art+(c.id==='glassfen'?'first-light.webp':bosses.includes(c.id)?'cinema-'+c.id+'-in.webp':'diary/'+c.id+'.webp');
-const backdrop=c=>plate(c)?campaignArt(c.id):backup(c);
-const launch=c=>city.includes(c)?varda.link(unfinished(c)?'battle':'opening',c.id):
+const backdrop=c=>c.mapArt||(plate(c)?campaignArt(c.id):backup(c));
+const launch=c=>c.act>=4?lantern.launch(c.id):city.includes(c)?varda.link(unfinished(c)?'battle':'opening',c.id):
  !unfinished(c)?'/v2/scene/?battle='+c.id+'&when=in':
  c.id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+c.id;
 const entries=$('.entries'),scene=$('dialog');
 $('#map').innerHTML=icon('targets')+'View map';
 $('.back').innerHTML=icon('left');
-let complete,current,volume,varda;
+let complete,current,volume,varda,lantern;
 function maps(){
  const firstOpen=list=>first(list).id;
  // Act links always open the painted road. Choosing a practice encounter
@@ -46,6 +48,7 @@ function maps(){
   document.querySelector('[data-act="'+(i+1)+'"]').href='/v2/map/?battle='+c;
  }
  document.querySelector('[data-act="3"]').href=city.includes(current)?varda.link('atlas',current.id):'/varda/?v=2';
+ for(const {act} of laterBooks)document.querySelector('[data-act="'+act+'"]').href=lantern.map(act,current.id);
 }
 function buildList(book){
  volume=book;
@@ -53,7 +56,7 @@ function buildList(book){
  $('#act').textContent=book.title;
  $('#volume').textContent=book.label;
  $('#progress').textContent=tally+' / '+book.list.length+' complete';
- const act=book===books[0]?1:book===books[2]?3:2;
+ const act=book.list[0].contract?2:books.indexOf(book)+1;
  document.querySelectorAll('nav a').forEach(el=>el.classList.toggle('chosen',Number(el.dataset.act)===act));
  for(const el of document.querySelectorAll('[data-change]')){
   const dest=books[(books.indexOf(book)+Number(el.dataset.change)+books.length)%books.length];
@@ -68,7 +71,8 @@ function buildList(book){
   row.dataset.id=c.id;
   row.className=won?'won':boss?'boss':'';
   row.setAttribute('aria-label',c.title+(boss?', boss battle':'')+(saved?', in progress':won?', complete':''));
-  const thumb=city.includes(c)?engraving(c.id):'<img loading="lazy" src="'+art+'diary/'+c.id+'.webp" alt="">';
+  const thumb=c.mapArt?'<img src="'+c.mapArt+'" style="'+c.crop+'" alt="" loading="lazy" fetchpriority="low">':
+   city.includes(c)?engraving(c.id):'<img loading="lazy" src="'+art+'diary/'+c.id+'.webp" alt="">';
   row.innerHTML='<span class="roman">'+numeral(i)+'</span><span class="mini">'+thumb+'</span><strong>'+c.title+'</strong><svg><use href="#'+icon+'"/></svg>';
   row.onclick=()=>select(c,true);
   return row;
@@ -88,25 +92,27 @@ function select(c,reveal=false){
   if(y<0||y+row.offsetHeight>entries.clientHeight)entries.scrollTop=row.offsetTop-entries.clientHeight/2;
  }
  const img=new Image();img.alt='';img.dataset.id=c.id;
+ if(c.crop){img.style.cssText=c.crop;img.fetchPriority='high'}
  img.onload=()=>{
   if(current!==c)return;
   $('.art').replaceChildren(img);
  };
- img.onerror=()=>{img.onerror=null;img.src=backup(c)};
+ if(!c.mapArt)img.onerror=()=>{img.onerror=null;img.src=backup(c)};
  img.src=backdrop(c);
  $('#number').textContent=marker;
  $('#place').textContent=c.location;
  $('#title').textContent=c.title;
  $('#title').className=c.title.length>15?'long':'';
  $('#objective').textContent=c.brief;
- const isCity=city.includes(c);
- const routes=isCity?{map:varda.link('atlas',c.id),town:varda.link('town',c.id),jobs:varda.link('jobs',c.id)}:travel(c.id,'atlas');
+ const isCity=city.includes(c),late=c.act>=4;
+ const routes=late?{map:lantern.map(c.act,c.id),town:lanternRoute(2,'gems',c.id),jobs:lanternRoute(2,'relics',c.id)}:
+  isCity?{map:varda.link('atlas',c.id),town:varda.link('town',c.id),jobs:varda.link('jobs',c.id)}:travel(c.id,'atlas');
  $('#map').href=routes.map;
  $('#village').href=routes.town;
- $('#village').innerHTML=icon('home')+(isCity?'Candle Arcade':routes.north?'Loafbridge':'Reedmarket');
+ $('#village').innerHTML=icon('home')+(late?'The Jeweller':isCity?'Candle Arcade':routes.north?'Loafbridge':'Reedmarket');
  $('#jobs').href=routes.jobs;
- $('#jobs').innerHTML=icon('jobs')+'Jobs &amp; gear';
- $('#purse').textContent=(isCity?varda.profile:readProfile()).silver+' silver';
+ $('#jobs').innerHTML=icon('jobs')+(late?'Reliquary':'Jobs &amp; gear');
+ $('#purse').textContent=late?'':(isCity?varda.profile:readProfile()).silver+' silver';
  document.querySelectorAll('.enter').forEach(a=>{
   a.href=launch(c);
   a.querySelector('span').textContent=unfinished(c)?'Resume':complete.has(c.id)?'Replay battle':'Enter battle';
@@ -122,9 +128,10 @@ function first(list){
 }
 function restore(){
  varda=openCampaign('?v=2');
- complete=new Set([...read('victories'),...varda.wins]);
+ lantern=laterShelf(2);
+ complete=new Set([...read('victories'),...varda.wins,...lantern.cleared]);
  volume=null;
- select(all.find(c=>c.id===location.hash.slice(1))||first([...chapters,...winterRoute,...city]));
+ select(all.find(c=>c.id===location.hash.slice(1))||first(all.filter(c=>!c.contract)));
 }
 document.querySelectorAll('[data-change]').forEach(btn=>{
  const delta=Number(btn.dataset.change);
@@ -146,11 +153,13 @@ $('#read').onclick=()=>{
  const c=current;
  $('#scene-act').textContent=volume.label+' · '+volume.title;
  $('#scene-title').textContent=c.title;
- $('.watch').href=city.includes(c)?varda.link('opening',c.id,{back:'chapters'}):
+ $('#scene-play').textContent=c.mapArt?'Read opening':'Watch opening';
+ $('.watch').href=c.mapArt?lantern.preview(c.id):city.includes(c)?varda.link('opening',c.id,{back:'chapters'}):
   '/v2/scene/?battle='+c.id+'&when=in&back=chapters';
  $('#preface').textContent=volume.list[0]===c?volume.summary:volume.epigraph||volume.summary;
  const shots=c.contract?'diary/'+c.id:'cinema-'+c.id+'-in';
- $('.plate').style.backgroundImage='url('+(plate(c)?backdrop(c):art+shots+'.webp')+')';
+ $('.plate').style.backgroundImage='url('+(c.mapArt||plate(c)?backdrop(c):art+shots+'.webp')+')';
+ $('.plate').style.backgroundPosition=c.position||'';
  $('dl').replaceChildren(...c.opening.flatMap(({speaker,line})=>{
   const dt=document.createElement('dt'),dd=document.createElement('dd');
   dt.textContent=speaker;dd.textContent=line;return [dt,dd];
@@ -165,5 +174,5 @@ scene.addEventListener('click',e=>{
 });
 addEventListener('pageshow',e=>{if(e.persisted){if(scene.open)scene.close();restore()}});
 addEventListener('hashchange',restore);
-addEventListener('storage',e=>{if(!e.key||e.key==='fallow.varda.2'||e.key.startsWith('fallow.v2.'))restore()});
+addEventListener('storage',e=>{if(!e.key||e.key==='fallow.varda.2'||e.key==='fallow.lantern.2'||e.key.startsWith('fallow.v2.'))restore()});
 restore();

@@ -1,0 +1,138 @@
+// Load ./reliquary.css alongside the existing page. This screen has its
+// own scroll region and uses the same prize ledger as battle preparation.
+import {icon} from '../shrine/icons.mjs';
+import {engraving,setting,gemArt} from './gems-art.mjs';
+import {heroes,inventory} from './gems-core.mjs';
+import {previous,echoes,prize,attach,relics} from './honours.mjs';
+import {byId} from './story.mjs';
+
+const names={mara:'Mara',ivo:'Ivo',sela:'Sela'};
+const faces={mara:'mara.webp',ivo:'ally-archer.jpg',sela:'ally-mage.jpg'};
+const badges={mara:'sword',ivo:'arrow',sela:'frost'};
+const sources={bell:'I · The Drowned Bell',thresh:'II · The Gilded Thresher',glass:'III · The Winter Garden',lastkey:'III · The Last Key'};
+const site=id=>sources[id]||(byId(id).act===4?'IV':'V')+' · '+byId(id).title;
+const valid=(list,key)=>Array.isArray(list)&&list.includes(key);
+const count=list=>list.filter(x=>x.earned).length+' / '+list.length;
+const action=(key,text,attrs='')=>'<button type="button" data-rq="'+key+'" '+attrs+'>'+text+'</button>';
+const active=on=>'aria-pressed="'+on+'"';
+
+export function treasury(profile){
+ const gear=relics(profile);
+ return echoes.map(o=>{
+  const early=previous.includes(o);
+  return {...o,source:site(o.id),earned:valid(profile.cleared,o.id)||early&&valid(profile.prior,o.order),
+   owner:heroes.find(h=>gear[h]===o.id),cost:early?'2 AP · 3 Focus':'3 AP · 2 Focus'};
+ });
+}
+
+// The medallions use the same repoussé settings as the jeweller. Each
+// trophy has its own inset, with a narrow second cut along the lit edge.
+const mirror=path=>path+'<g transform="translate(100 0) scale(-1 1)">'+path+'</g>';
+const leaf='<path d="M46 66Q17 52 15 31L29 38 21 20 36 31Q29 18 31 11L48 29Z" fill="#e0a254" stroke="#fff0a5" stroke-width="2"/>'+
+ '<path d="M46 55Q27 45 24 37L39 44 28 29 46 39Z" fill="#9c2731"/>';
+const phoenix=mirror(leaf)+'<path fill="#fee494" d="M13 68Q37 54 41 28L51 10 56 18 68 23 55 26 63 52 86 70 63 64 68 77 55 70 50 93 44 71 30 79 39 64Z"/>'+
+ '<path fill="#f75931" d="M35 58Q53 35 48 27Q63 49 53 67L49 81 44 58Z"/><circle cx="53" cy="19" r="2" fill="#64172f"/>';
+const clasp='<path d="M49 2 92 22 84 64 50 96 16 64 8 22Z" fill="#ebaf53" stroke="#ffefb3" stroke-width="3"/>'+
+ '<path d="M49 10 85 27 78 60 50 86 22 60 15 27Z" fill="#144f60" stroke="#492343" stroke-width="3"/>'+
+ mirror('<path d="M35 28 22 31 26 55 47 74 31 43Z" fill="#7bd2c4"/><path d="m26 29 13-7 8 6-10-1Z" fill="#ffd775"/>')+
+ '<circle cx="50" cy="44" r="18" fill="#872434" stroke="#fbd47d" stroke-width="5"/><path d="M50 28 60 45 50 60 40 44Z" fill="#ffd67d"/><path d="M50 30V59L41 43Z" fill="#fff0aa"/>';
+const stalk='<path d="M50 70V20" stroke="#bb7738" stroke-width="5"/><path d="M50 24Q40 17 50 3 60 17 50 24Z" fill="#fff0a6"/>'+
+ [0,10,20].map((d,i)=>'<g transform="translate(0 '+d+')">'+mirror('<path d="M49 35Q37 33 38 18 49 22 49 35Z" fill="'+['#ffe597','#ffc455','#e79038'][i]+'"/>')+'</g>').join('');
+const sheaf=mirror('<g transform="rotate(-29 50 68)">'+stalk+'</g>')+stalk+
+ '<path d="M39 61H61L68 88Q51 96 32 88Z" fill="#fbd889"/><path d="M26 68Q45 54 74 68L65 76Q40 68 35 77Z" fill="#b03633" stroke="#ffd990" stroke-width="2"/>'+
+ '<path d="M50 59 57 68 50 77 43 67Z" fill="#b8ffee"/>';
+const dawn='<circle cx="50" cy="41" r="28" fill="#c05c34" stroke="#ffd584" stroke-width="3"/>'+
+ mirror('<path d="M7 29 27 46 33 26 50 48V75L20 71Z" fill="#eca24b" stroke="#ffeda1" stroke-width="3"/>'+
+ '<path d="M16 41 27 50 36 45 32 58 23 58Z" fill="#197580"/>')+
+ '<path d="M50 5 66 46 50 70 34 46Z" fill="#feefa7"/><path d="M50 22 59 46 50 60 41 46Z" fill="#008b95"/>'+
+ '<path d="M19 67Q50 59 82 67L79 78Q50 71 21 78Z" fill="#0c4662" stroke="#ffde7a" stroke-width="4"/><path d="M50 71 59 81 50 95 41 81Z" fill="#a6f4db"/>';
+const insets={firebird:phoenix,rampart:clasp,seedvault:sheaf,daybreak:dawn};
+const seal=o=>'<i class="rq-medal rq-'+o.id+'" aria-hidden="true">'+setting+
+ (o.relic?'<svg viewBox="0 0 100 100">'+insets[o.id]+'</svg>':icon(o.mark))+'</i>';
+
+function company(gear,selected){
+ return '<div class="rq-party" role="group" aria-label="Choose a hero">'+heroes.map(h=>{
+  const worn=prize(gear[h]);
+  return action('hero','<span class="rq-face"><img src="/shrine/art/'+faces[h]+'" alt=""><i>'+icon(badges[h])+'</i></span>'+
+   '<span class="rq-name">'+names[h]+'<small>'+(worn?.relic||'Empty')+'</small></span>',active(selected===h)+' data-key="'+h+'"');
+ }).join('')+'</div>';
+}
+function cabinet(list,selected){
+ return '<div class="rq-case" role="group" aria-label="Choose a relic">'+list.map(o=>{
+  const tag=o.earned?(o.owner?names[o.owner]:'Available'):'Locked';
+  return action('relic',seal(o)+'<span>'+o.relic+'<small>'+(o.earned?'':icon('lock'))+tag+'</small></span>',
+   'data-key="'+o.id+'" '+active(selected===o.id)+' data-state="'+(o.earned?'open':'locked')+'"');
+ }).join('')+'</div>';
+}
+function altar(hero,item,worn){
+ const same=item.owner===hero;
+ const operation=same?'Remove from ':item.owner?'Move to ':'Equip on ';
+ const actionText=operation+names[hero];
+ const note=!item.earned?'Clear this battle to win the relic and its summon.':
+  [(item.owner?names[item.owner]+' wears this relic.':''),(!same&&worn?'Replaces '+worn.relic+'.':'')].filter(Boolean).join(' ');
+ return '<article class="rq-altar" aria-live="polite" aria-atomic="true">'+
+  '<div class="rq-icon">'+engraving+seal(item)+'</div><div class="rq-copy"><small>Act '+item.source+'</small><h2>'+item.relic+'</h2>'+
+  '<p>'+item.perk+'</p></div><div class="rq-switch">'+(note?'<p>'+note+'</p>':'')+
+  (item.earned?action('equip',icon(same?'left':'confirm')+actionText):'<strong>'+icon('lock')+'Locked</strong>')+'</div></article>';
+}
+function ledger(calls,showJobs){
+ return '<section class="rq-calls"><p>In Acts IV and V, open <b>Arts</b> on any hero’s turn. Each summon can be called once per battle.</p>'+
+  '<ol>'+calls.map(o=>'<li class="'+(o.earned?'earned':'locked')+'">'+seal(o)+'<div><h2>'+o.label+'</h2>'+
+   '<small>'+icon(o.earned?'confirm':'lock')+(o.earned?'Earned':'Locked')+' · Act '+o.source+'</small>'+
+   '<p>'+o.effect+'</p><strong>'+o.cost+'</strong></div></li>').join('')+'</ol>'+
+  (showJobs?action('jobs',icon('jobs')+'Act III jobs'):'')+'</section>';
+}
+
+export function mountTreasury(root,{profile,edition,save,go,id}){
+ let current=profile,hero='mara',tab='relics';
+ const initial=treasury(current).filter(o=>o.relic);
+ let selected=relics(current)[hero]||initial.find(o=>o.earned)?.id||initial[0].id;
+ const here=byId(id);
+ root.innerHTML='<section class="reliquary" aria-label="The Reliquary" data-edition="'+(Number(edition)===1?1:2)+'"><div class="rq-body">'+
+  '<header class="rq-head">'+action('map',icon('left')+'Map')+
+   '<div><small>'+(here?'Act '+site(id):'Acts IV and V')+'</small><h1>The Reliquary</h1></div>'+action('battle',icon('strike')+'Battle')+'</header>'+
+  '<div class="rq-panel"></div><div class="rq-status" role="status" aria-live="polite"></div></div></section>';
+ const screen=root.querySelector('.reliquary'),panel=screen.querySelector('.rq-panel'),status=screen.querySelector('.rq-status');
+ function draw(focus){
+  const gear=relics(current),calls=treasury(current),list=calls.filter(o=>o.relic),choice=list.find(o=>o.id===selected);
+  const gems=inventory(current.cleared).length;
+  const before=screen.scrollTop;
+  panel.innerHTML='<nav aria-label="Collection">'+action('relics','Relics <small>'+count(list)+'</small>',active(tab==='relics'))+
+   action('summons','Summons <small>'+count(calls)+'</small>',active(tab==='summons'))+
+   action('gems','<i>'+gemArt('ice1')+'</i> Gems <small>'+gems+'</small>')+'</nav>'+
+   (tab==='summons'?ledger(calls,!!current.company):
+    '<div class="rq-inventory"><div class="rq-left">'+company(gear,hero)+'<p>Choose a hero and a relic. Each hero carries one.</p>'+
+     cabinet(list,selected)+'</div>'+altar(hero,choice,prize(gear[hero]))+'</div>');
+  if(focus){
+   const next=panel.querySelector('[data-rq="'+focus.rq+'"]'+(focus.key?'[data-key="'+focus.key+'"]':''));
+   next?.focus({preventScroll:true});
+   screen.scrollTop=before;
+  }
+ }
+ function send(event){
+  const button=event.target.closest('button[data-rq]');
+  if(!button||!screen.contains(button))return;
+  const {rq,key}=button.dataset;
+  status.textContent='';
+  if(['map','battle','gems','jobs'].includes(rq)){go(rq,id);return}
+  if(rq==='hero')hero=key;
+  if(rq==='relic')selected=key;
+  if(rq==='relics'||rq==='summons')tab=rq;
+  if(rq==='equip'){
+   const worn=relics(current)[hero]===selected;
+   const next={...current,relics:attach(current,hero,worn?null:selected)};
+   let saved=false;
+   try{saved=save(next)}catch{}
+   if(!saved){
+    status.textContent='Could not save. Equipment is unchanged.';
+    status.scrollIntoView({block:'nearest'});return;
+   }
+   current=next;
+   status.textContent=names[hero]+(worn?' removed ':' equipped ')+prize(selected).relic+'.';
+  }
+  draw(button.dataset);
+ }
+ draw();
+ screen.addEventListener('click',send);
+ return ()=>{screen.removeEventListener('click',send);screen.remove()};
+}

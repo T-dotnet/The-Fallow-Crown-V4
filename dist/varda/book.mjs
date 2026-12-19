@@ -2,6 +2,7 @@
 // current line of dialogue. Only the campaign controller can write a save.
 import {metal,arch} from '../shrine/battle-ornaments.mjs';
 import {signature} from '../shrine/diary-ink.mjs';
+import {lanternRoute} from '../shrine/later-chapters.mjs';
 import {esc,glyph,standard,hourglass} from './hud-art.mjs';
 import {headshot} from './town-faces.mjs';
 import {chapters,story,contracts} from './story.mjs';
@@ -116,6 +117,8 @@ function departure(ctx,c){
   glyph(replay.icon)+'<span>'+replay.label+'</span></a>';
  if(ctx.screen==='opening')return play(ctx,c);
  if(c.contract)return link(ctx,'contracts',c,'Contracts','quill','vb-primary');
+ if(c.id==='lastkey')return '<a class="vb-action vb-primary" data-page-link="nextAct" href="'+
+  esc(lanternRoute(ctx.edition,'map','quarry'))+'">'+glyph('right')+'<span>Act IV · Sunstone Quarry</span></a>';
  const next=story[story.indexOf(c)+1];
  return next?'<a class="vb-action vb-primary" data-page-link="atlas" href="'+esc(ctx.link('atlas',next.id,{from:c.id}))+'">'+
   glyph('home')+'<span>Next district</span></a>':link(ctx,'atlas',c,'Return to map','home','vb-primary');

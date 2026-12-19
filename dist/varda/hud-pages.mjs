@@ -5,6 +5,7 @@ import {allowance,choice,clock,cost,find,forecast,hasHide,hero,isSummon,parts,pr
 import {job,item,skill,candidates,rank,calls} from './gear.mjs';
 import {labels} from './workshop.mjs';
 import {fieldArt,spoils} from './plunder.mjs';
+import {lanternRoute} from '../shrine/later-chapters.mjs';
 
 const row=(id,text,mark=id,detail='',key='')=>'<button class="row" data-do="'+id+'"'+(key?' data-key="'+esc(key)+'"':'')+'>'+
  glyph(mark)+'<span>'+esc(text)+'</span><b>'+esc(detail)+'</b></button>';
@@ -219,6 +220,7 @@ function conclusion(vm,ctx){
   (won?'<a class="row resolve" data-ending href="'+esc(ctx.link('closing'))+'">'+glyph('video')+
    '<span>Continue · '+(ctx.id==='lastkey'?'Watch finale':'Watch ending')+'</span>'+glyph('right')+'</a>':'<p>'+esc(ctx.chapter.brief)+'</p>')+
   rewards(vm.rewards,won?ctx:null)+
+  (won&&ctx.id==='lastkey'?link(lanternRoute(ctx.edition,'map','quarry'),'Act IV · The Uncounted Ward','home'):'')+
   link(ctx.link('atlas',next,won?{from:ctx.id}:{}),'Act III atlas','quill')+
   (won?link(ctx.link('workshop'),'The Gilt Hide · Workshop','skin'):'')+
   row('restart',won?'Play again':'Try again','replay')+company(vm,ctx)];

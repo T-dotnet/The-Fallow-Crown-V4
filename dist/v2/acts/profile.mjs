@@ -68,7 +68,12 @@ export function travel(selected,origin){
  const atlas='/v2/acts/#'+id,map='/v2/map/?battle='+id,menu='/v2/menu/';
  const battle=id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+id;
  const list=parse(stored('orders.'+id));
- return {id,north,town,jobs,atlas,map,menu,battle,pending:Array.isArray(list)&&!!list.length,
+ // A fresh entry or replay starts with the opening. Keep the direct field
+ // URL for an explicit Back action, even before the first order is saved.
+ const pending=Array.isArray(list)&&list.length>0&&list.length<=1024&&list.every(order=>
+  Array.isArray(order)&&typeof order[0]==='string'&&(order[1]==null||typeof order[1]==='string'));
+ const launch=pending?battle:'/v2/scene/?battle='+id+'&when=in';
+ return {id,north,town,jobs,atlas,map,menu,battle,pending,launch,
   market:town+'&screen=market',tavern:town+'&screen=tavern',contracts:'/v2/acts/#honey',
   otherTown:stop('town',townBack,!north),back:{menu,atlas,map,battle,town,jobs}[source]};
 }

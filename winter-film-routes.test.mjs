@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {winterRoute,northernChapters} from './dist/shrine/winter-story.mjs';
 import {chapters} from './dist/shrine/chronicle.mjs';
+import {chapters as lantern} from './dist/lantern/story.mjs';
 import {sceneRoute} from './dist/v2/scene/route.mjs';
 import {mapRoad} from './dist/v2/map/road.mjs';
 import {reelById} from './dist/shrine/cinema-catalog.mjs';
@@ -132,6 +133,28 @@ test('V2 mobile and desktop Chapter Select links distinguish preview, launch, re
    querySelector('#close').onclick();
   }
   data.clear();
+ }
+ for(const {id,act,goal} of lantern){
+  location.hash=id;
+  for(const label of ['Enter battle','Replay battle','Resume']){
+   const pending=label==='Resume';
+   data.set('fallow.lantern.2',JSON.stringify({edition:2,version:1,
+    profile:{cleared:label==='Replay battle'?[id]:[]},battles:pending?{[id]:{orders:[]}}:{}}));
+   events.storage({key:'fallow.lantern.2'});
+   assert.equal(querySelector('#objective').textContent,goal);
+   for(const link of links){
+    assert.equal(link.label.textContent,label);
+    assert.equal(link.href,'/lantern/?v=2&screen='+(pending?'battle':'scene')+'&battle='+id);
+   }
+   for(const [q,page] of [['#map','map'],['[data-act="'+act+'"]','map'],['#jobs','relics'],['#village','gems']]){
+    assert.equal(querySelector(q).href,'/lantern/?v=2&screen='+page+'&battle='+id+'&back=chapters');
+   }
+   querySelector('#read').onclick();
+   assert.equal(querySelector('.watch').href,'/lantern/?v=2&screen=scene&battle='+id+'&replay=1&back=chapters');
+   assert.ok(querySelector('.plate').style.backgroundImage.includes('/lantern/art/'+id+'.webp'));
+   assert.notEqual(querySelector('.plate').style.backgroundSize,'180% auto');
+   querySelector('#close').onclick();
+  }
  }
 });
 

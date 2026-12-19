@@ -1,0 +1,151 @@
+import {brocade,orderFrame,gildedSun,pennant} from '../shrine/battle-ornaments.mjs';
+import {commandButton,endFrame,locket,purse,turnBanner} from '../v2/command-art.mjs';
+import {opposite} from './gems-core.mjs';
+import {colours,names,byId} from './story.mjs';
+import {echoes} from './honours.mjs';
+import {unit,standing} from './roster.mjs';
+import {glyph,portrait,likeness} from './hud-signs.mjs';
+
+export const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+export const parts=(...xs)=>xs.filter(Boolean).join(' · ');
+const named=text=>' title="'+esc(text)+'" aria-label="'+esc(text)+'"';
+export const life=u=>'<i class="life '+u.side+'" style="--hp:'+100*u.hp/u.max+'%"></i>';
+export const price=(o,short=false)=>parts(o.cost!=null&&o.cost+' AP',o.focus&&o.focus+(short?' ◆':' Focus'));
+const describe=u=>parts(u.name,u.at,u.hp+' / '+u.max+' HP',u.side==='hero'&&u.ap+' AP',u.guard&&'Guarded');
+const who=u=>'<button class="actor cap" data-do="details" data-key="'+u.id+'" data-hero="'+u.id+'"'+named('Inspect '+parts(describe(u),u.focus+' Focus'))+'>';
+const stock=u=>u.ap+' / '+u.maxAP+' AP';
+const cancel=label=>'<button data-do="cancel" aria-label="'+label+'">'+glyph('close')+'</button>';
+
+function ranks(s,modern){
+ const queue=s.timeline.map(id=>unit(s,id)).filter(u=>u?.hp>0);
+ const buttons=queue.map((u,i)=>{
+  const label=i<2?['Now','Next'][i]:i+1;
+  const tip=parts(label,describe(u),s.intents.find(a=>a.actor===u.id)?.name);
+  return '<li><button data-do="details" data-key="'+u.id+'" class="'+u.side+'"'+named('Inspect '+tip)+
+   (i?'':' aria-current="step"')+'>'+portrait(u)+life(u)+(!modern&&!i?glyph('crown'):'')+'<small>'+label+'</small></button></li>';
+ }).join('');
+ const list='<ol class="ranks'+(queue.length>6?' extended':'')+'" aria-label="Turn order">'+buttons+'</ol>';
+ return modern?list:'<div class="classic-watch">'+list+'</div>';
+}
+export function heading({s,ui,rules,modern}){
+ const chapter=byId(s.id),weak=opposite[chapter.element];
+ const clock='Round '+s.round+(s.limit?' / '+s.limit:'');
+ return '<div class="chapter"><button class="atlas-mark" data-do="atlas"'+named('Open Act '+(chapter.act===4?'IV':'V')+' map')+'>'+pennant+'</button>'+
+  '<div><h1>'+esc(chapter.title)+'</h1><p>'+esc(rules.objective(s))+'</p></div></div>'+ranks(s,modern)+
+  '<div class="round"><button data-do="forecast" aria-pressed="'+!!ui.threats+'"'+named(parts(clock,'Enemies weak to '+names[weak],'Toggle threats'))+'>'+
+  (modern?'':gildedSun)+'<strong>'+clock+'</strong><small style="color:'+colours[weak]+'">Weak to '+names[weak]+'</small></button>'+
+  '<button data-do="menu"'+named('Battle menu')+'>'+glyph('menu')+'</button></div>';
+}
+
+function actor(u,modern){
+ if(u.side!=='hero')return '<button class="actor cap" data-do="details" data-key="'+u.id+'"'+named('Inspect '+describe(u))+'>'+portrait(u)+
+  '<span class="meter"><strong>Enemy</strong><b>'+u.hp+' HP</b>'+life(u)+'</span></button>';
+ const classic=!modern;
+ const name=esc(u.name.split(' ')[0])+(classic&&u.id==='mara'?'<span class="surname"> Venn</span>':'');
+ return who(u)+locket(u.id,classic&&u.id==='mara'?'/shrine/art/combat-mara.webp':likeness(u.id))+
+  '<span class="meter"><strong>'+name+' <em>'+u.at+'</em></strong><b>'+glyph('health')+u.hp+' / '+u.max+'</b>'+life(u)+
+  (classic?'<small class="remaining">'+stock(u)+'</small>':'<span class="reserve"><b class="ap-stock">'+stock(u)+'</b></span>')+
+  '<span class="focus" aria-label="'+u.focus+' of '+u.maxFocus+' Focus">'+'◆'.repeat(u.focus)+'<i>'+
+  '◇'.repeat(Math.max(0,u.maxFocus-u.focus))+'</i></span></span></button>';
+}
+export function rail({u,ui,modern,arts,items,current,pane}){
+ const slots=modern?['move','strike','arts','bag','guard']:['move','strike','arts','guard','bag'];
+ const fees=arts.map(o=>o.cost).filter(Number.isFinite),lo=Math.min(...fees),hi=Math.max(...fees);
+ const list=slots.map(id=>{
+  const book=id==='arts',bag=id==='bag';
+  const selected=book&&current?.group==='art'||bag&&current?.id==='tonic';
+  const o=selected?current:items.find(o=>o.id===(bag?'tonic':id));
+  const cost=book&&!selected?(fees.length?lo===hi?lo:lo+'–'+hi:null):o?.cost;
+  const ap=cost!=null?cost+' AP':'';
+  const pressed=pane&&pane!=='list'?pane===id:id===ui.mode||!!selected;
+  const enabled=book||bag||!!o?.enabled;
+  const label=book?'Arts':bag?'Bag':o?.label||id;
+  const title=parts(label,(book||bag)&&o?.label,ap,o?.focus&&o.focus+' Focus',o?.reason||o?.description);
+  const seal=selected?glyph(o.id):book||bag?'':glyph(id);
+  if(modern)return commandButton(id,esc(label),esc(title),pressed,enabled,seal,ap);
+  return '<button data-do="'+id+'" aria-pressed="'+pressed+'" aria-disabled="'+!enabled+'"'+named(title)+'>'+
+   (pressed?orderFrame:'')+(seal||(bag?purse:glyph('arts')))+'<span>'+esc(label)+'</span></button>';
+ }).join('');
+ const end=items.find(o=>o.id==='end');
+ return '<div class="stack '+(modern?'gilded':'classic')+'">'+brocade+actor(u,modern)+'<div class="tray">'+list+'</div>'+
+  '<button class="end" data-do="end" aria-disabled="'+!end?.enabled+'" aria-keyshortcuts="End">'+
+  (modern?endFrame+turnBanner:glyph('end'))+'<span>End turn</span></button></div>';
+}
+
+export const help={
+ vesna:'Hit all foes. Heal allies and ward Mara.',harvest:'7 to foes or 5 per exposed part.',
+ deluge:'Heal and protect the company.',veyrahour:'Stop pending enemy attacks.',
+ ember:'Ignite a cross of tiles.',pin:'Interrupt a soldier’s attack.',frost:'Cool burning ground.',
+ mend:'Heal nearby allies.',tonic:'Restore health.',summon:'11 fire to all foes. Revive one.',
+ bastion:'Shield each hero for one hit.',harbour:'Heal all 15 HP. Douse fire.',river:'16 to all foes. Silence troops.'
+};
+function palette(title,summary,body,extra=''){
+ return '<section class="palette" aria-label="'+esc(title)+'"><header><b>'+esc(title)+'</b><span>'+esc(summary)+'</span>'+extra+
+  cancel('Close '+esc(title))+'</header>'+body+'</section>';
+}
+function book({s,u,arts,items,pane}){
+ const bag=pane==='bag',list=bag?items.filter(o=>o.id==='tonic'):arts;
+ const summary=parts(u.ap+' AP',bag?s.supplies+' left':u.focus+' / '+u.maxFocus+' Focus',list.length>4&&list.length+' orders');
+ const choices=list.map(o=>{
+  const call=echoes.find(x=>x.order===o.id);
+  const hint=o.reason||o.description||call?.effect||help[o.id];
+  const detail=call&&!o.reason&&help[o.id]?'<span class="short">'+esc(help[o.id])+'</span><span class="full">'+esc(hint)+'</span>':esc(hint);
+  return '<button data-do="'+o.id+'" class="choice'+(call?' summon':'')+'" aria-disabled="'+!o.enabled+'"'+
+   named(parts(o.label,price(o),hint))+'>'+glyph(o.id)+'<span><strong>'+esc(o.label)+'</strong><small>'+esc(price(o,true))+'</small>'+
+   '<span class="explain">'+detail+'</span></span></button>';
+ }).join('');
+ return palette(bag?'Bag':'Arts',summary,'<div class="choices" data-count="'+list.length+'">'+(choices||'<p>No orders available.</p>')+'</div>');
+}
+function squares({s,ui,board,current,targets}){
+ const list=targets.map(tile=>{
+  const fighter=standing(s,tile);
+  const danger=s.intents.filter(i=>!i.interrupted&&i.tiles?.includes(tile)).map(i=>i.name).join(', ');
+  const detail=fighter?fighter.name+' · '+fighter.hp+' HP':board.cell(tile)?.name;
+  return '<button class="choice square" data-do="tile" data-key="'+tile+'" aria-pressed="'+(ui.target===tile)+'"><b>'+tile+'</b>'+
+   '<span><strong>'+esc(detail)+'</strong>'+(danger?'<small>'+esc(danger)+'</small>':'')+'</span></button>';
+ }).join('');
+ const grid='<button data-do="grid" aria-pressed="'+!!ui.grid+'">Grid</button>';
+ return palette('Tiles',parts(current?.label,targets.length+' available'),'<div class="choices squares">'+
+  (list||'<p>No available tiles.</p>')+'</div>',grid);
+}
+
+const noTile=id=>['guard','end','undo'].includes(id);
+export function pending({current,targets,ui,u,message}){
+ if(message||!current?.enabled)return;
+ const id=current.id;
+ if(noTile(id))return {id};
+ if(ui.target&&!targets.includes(ui.target))return;
+ if(id==='tonic'&&!ui.target&&targets.includes(u.at))return {id,target:u.at};
+ if(!ui.target)return;
+ return {id,target:ui.target};
+}
+export function panel(ctx){
+ const {s,u,ui,rules,current,targets,items,pane,message}=ctx;
+ if(pane==='list')return squares(ctx);
+ if(pane)return book(ctx);
+ if(message)return '<div class="advice"><span>'+esc(message)+'</span><button data-do="cancel">Back</button></div>';
+ const ready=pending(ctx);
+ if(ready){
+  const {id,target}=ready;
+  const preview=rules.preview(s,id,target);
+  const name=parts(current.label,target,price(current));
+  // Prices and tile names are already in the heading on aimed orders.
+  const detail=(preview?.text||current.description||'').split(' · ').filter(x=>x!==target&&x!==current.label&&x!==current.cost+' AP').join(' · ');
+  const risk=target&&s.intents.find(i=>!i.interrupted&&i.tiles?.includes(target));
+  const warning=id==='move'&&risk;
+  const type=preview?.damage&&preview.element,foe=type&&standing(s,target);
+  const note=type&&names[type]&&(foe?.affinity===type?'Resists ':foe?.affinity===opposite[type]?'Weak to ':'')+names[type];
+  return '<section class="aim'+(warning?' warning':'')+'">'+cancel('Cancel '+esc(current.label))+'<span><strong>'+esc(name)+'</strong>'+
+   esc(detail)+(note?' <b style="color:'+colours[type]+'">· '+note+'</b>':'')+'</span>'+
+   '<button data-do="confirm" class="resolve"'+named('Confirm '+name)+'>Confirm</button></section>';
+ }
+ const free=items.filter(o=>o.enabled&&(o.id==='undo'||o.id==='use')).map(o=>
+  '<button data-do="'+o.id+'"'+named(parts(o.label,price(o)))+'>'+glyph(o.id)+esc(o.label)+(o.cost?' · '+o.cost+' AP':'')+'</button>').join('');
+ if(current&&current.id!=='move'){
+  const line=parts(current.label,price(current,true));
+  return '<div class="aim">'+cancel('Cancel targeting')+'<span><strong>'+esc(line)+'</strong>'+
+   esc(current.reason||ui.hint||'Choose a highlighted tile.')+'</span><button class="resolve" data-do="list">Tiles · '+targets.length+'</button></div>';
+ }
+ const hint=ui.hint||rules.hint(s);
+ return '<div class="advice">'+free+'<span>'+esc(hint)+'</span></div>';
+}

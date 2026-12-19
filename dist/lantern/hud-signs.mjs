@@ -1,0 +1,28 @@
+import {icon} from '../shrine/icons.mjs';
+import {arch} from '../shrine/battle-ornaments.mjs';
+import {echoes} from './honours.mjs';
+import {colours} from './story.mjs';
+
+// Each hostile seal echoes a silhouette on the board. The broken crown and
+// the firebird appear only in the centre of their respective triptychs.
+const wing='M15 24Q6 24 2 5L12 11 5 10Q12 20 15 13L14 21 8 17Z';
+const bird='M13 11 16 3 17 7 21 9 17 10 18 15 22 17 17 18 20 26 16 23 12 26 15 19 11 17 15 15Z';
+const mirrored=path=>'<path d="'+path+'"/><path d="'+path+'" transform="translate(32 0) scale(-1 1)"/>';
+const seal=inside=>'<svg viewBox="0 0 32 32" class="sigil" fill="currentColor" aria-hidden="true">'+inside+'</svg>';
+const phoenix=seal(mirrored(wing)+'<path fill="#fff1bf" d="'+bird+'"/><path fill="#f8973e" d="M14 24 16 26 18 24 16 31Z"/>');
+const feather=seal('<path d="M25 29Q24 20 25 13L2 3Q6 14 18 14L6 12Q9 19 18 19L10 18Q15 24 20 23L15 22Z"/>');
+const wolf=seal(mirrored('M16 29 8 19 5 7 12 11 16 9V22L10 15 12 20 16 22Z')+'<path fill="#ffb870" d="M13 24H19L16 27Z"/>');
+const ox=seal(mirrored('M16 12L10 13Q2 11 4 5Q-1 10 8 16L4 17 11 19 13 26 16 27V20L12 16 16 18Z')+'<path fill="#fff1bf" d="M16 7 18 13 16 16 14 13Z"/>');
+const eel=seal('<path d="M11 8Q15 4 25 9L19 16Q9 9 7 16C7 21 28 11 27 22Q27 29 9 26Q29 22 15 22C-2 25 4 7 14 11Z"/><circle fill="#31142c" cx="19" cy="10" r="1.5"/>');
+const signs={Hammer:'mallet',Prism:'targets',Gore:ox,Hook:'spear',Hail:feather,Bite:wolf,Discharge:'lightning',
+ 'Sky lance':'armor',Arc:eel,Sunfall:phoenix,'Cinder wind':feather,Bastion:'guard',Winch:'replay',Reaper:'strike'};
+const symbols={...Object.fromEntries(echoes.map(o=>[o.order,o.mark])),arts:'magic',pin:'arrow',mend:'health',use:'lantern',menu:'options',list:'quill',auto:'play',
+ focus:'targets','rotate-left':'replay','rotate-right':'replay'};
+export const glyph=id=>id==='summon'?phoenix:icon(symbols[id]||id);
+export const likeness=id=>'/shrine/art/'+({mara:'mara.webp',ivo:'ally-archer.jpg',sela:'ally-mage.jpg'})[id];
+export function portrait(u){
+ const sign=u.technique==='Spark'?phoenix:signs[u.weapon]||'crown';
+ const face=u.side==='hero'?'<img alt="" src="'+likeness(u.id)+'">':
+  '<span class="effigy" style="--enamel:'+colours[u.affinity]+'">'+(sign.startsWith('<')?sign:icon(sign))+'</span>';
+ return '<span class="vault" data-face="'+u.id+'">'+face+arch+'</span>';
+}
