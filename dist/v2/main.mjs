@@ -2,7 +2,7 @@ import {earlierActs} from '../varda/bookmark.mjs';
 import {readProfile} from './acts/profile.mjs';
 import {journal,discover} from './acts/progress.mjs';
 import {varda,campaign,board,journey,mapId,cell,bells,point,aim,rules,glassfen,contextActions,titleOfBattle,focusHeight} from './edition.mjs';
-import {frameCourt,screenPoint,readSquare,frameSquare,stepSquare,zoomCourt,turnCourt,panCourt} from './framing.mjs';
+import {frameCourt,tacticalBeat,screenPoint,readSquare,frameSquare,stepSquare,zoomCourt,turnCourt,panCourt} from './framing.mjs';
 import {bindControls,cycle,tileOrder} from './controls.mjs';
 // Act III uses the same camera, input and event clock in both editions.
 const ctx=varda?(await import('../varda/main.mjs')).ctx:null;
@@ -131,10 +131,13 @@ function cameraButton(id){
 function actionView(base,clip,s){
  const {event:e,progress:t}=clip;
  if(!vm.cinema||vm.fast||vm.reduce||!e.actor||['prism','spill'].includes(e.order)||['move','interrupt','guard','win','loss'].includes(e.kind))return base;
- if(['vesna','oath','harvest','deluge','charge','decree'].includes(e.order)&&world.summonView)return world.summonView(s,e,t,size[0]/size[1],base);
+ if(!play.auto&&['vesna','oath','harvest','deluge','charge','decree'].includes(e.order)&&world.summonView)return world.summonView(s,e,t,size[0]/size[1],base);
  const from=point(e.from),to=point(e.to);
  if(!from||!to)return base;
  const [w,h]=size,r=w/h,dist=Math.hypot(to[0]-from[0],to[2]-from[2]);
+ if(play.auto||ctx?.edition==='1')return tacticalBeat(base,e,t,from,to,r,{
+  auto:play.auto,zoom:cam.zoom,enemy:s.units.find(u=>u.id===e.actor)?.side!=='hero'
+ });
  const k=smooth(0,.27,t)*(1-smooth(.71,1,t));
  const swing=Math.sin(t*Math.PI)-.48;
  const focus=lerp(from,to,dist>3?smooth(.14,.61,t)*.73+.14:.48);
@@ -225,7 +228,7 @@ function commit(id,tile){
   return true;
  }
  if(glide){Object.assign(cam,glide.to);glide=null}
- keyboard=false;vm.cursor='';vm.busy=true;play={queue:out.events.slice(),out,frame:vm.state,event:null,elapsed:0};
+ keyboard=false;vm.cursor='';vm.busy=true;play={queue:out.events.slice(),out,frame:vm.state,event:null,elapsed:0,auto:vm.auto};
  if(vm.sound)audio.play('confirm',.7);
  step();return true;
 }

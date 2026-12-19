@@ -53,7 +53,7 @@ export function engrave(n=engravingSize){
  // A dressing hammer leaves groups of facets, a toothed chisel much
  // shorter fans of closely spaced divots in the softer limestone.
  for(let i=0;i<510*scale;i++){
-  const ch=i<270?0:3,angle=ch?r(-.93,-.22):r(-.45,.21);
+  const ch=i<270*scale?0:3,angle=ch?r(-.93,-.22):r(-.45,.21);
   const x=r(0,n),y=r(0,n),pitch=r(3.9,7.9),count=r(2,9);
   for(let j=0;j<count;j++){
    const step=j*pitch;

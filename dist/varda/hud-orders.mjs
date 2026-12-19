@@ -1,8 +1,8 @@
 // All previews use the same transaction as play. Keep them outside the
 // draw loop, especially when a full round of enemies is still to come.
 import {esc,glyph,life,likeness,portrait} from './hud-art.mjs';
-import {brocade,orderFrame} from '../shrine/battle-ornaments.mjs';
-import {commandButton,endButton,locket,purse} from '../v2/command-art.mjs';
+import {brocade} from '../shrine/battle-ornaments.mjs';
+import {commandButton,endFrame,locket,turnBanner} from '../v2/command-art.mjs';
 import {currentAP} from '../v2/campaign-hud.mjs';
 import {supplies} from '../shrine/provisions.mjs';
 import {fieldArt} from './plunder.mjs';
@@ -169,22 +169,20 @@ function toolbar(vm,items,u){
   const label=art?'Arts':bag?'Bag':o?.label||id;
   const ap=s.timeline&&price!=null?price+' AP':'';
   const ready=art&&hour?.enabled&&!selected;
-  const hint=parts([label,ap,o?.reason||o?.description,ready&&'Turn the Hour ready']);
+  const hint=parts([label,selected&&pick.label,ap,o?.reason||o?.description,ready&&'Turn the Hour ready']);
   const pressed=id===mode||!!selected,enabled=art||bag||o?.enabled;
   const mark=selected?pick.id:ready?'hour':id;
-  if(s.timeline)return commandButton(id,esc(label),esc(hint),pressed,!!enabled,mark==='arts'||mark==='bag'?'':glyph(mark),ap);
-  return '<button data-do="'+id+'" aria-pressed="'+pressed+'" aria-disabled="'+!enabled+'" title="'+esc(hint)+'">'+
-   (pressed?orderFrame:'')+(mark==='bag'?purse:glyph(mark))+'<span>'+esc(label)+'</span></button>';
+  return commandButton(id,esc(label),esc(hint),pressed,!!enabled,mark==='arts'||mark==='bag'?'':glyph(mark),ap);
  }).join('');
  const subject=parts([u.name,u.at,u.hp+' HP',allowance(s,u),u.focus+' Focus']);
  const classic=!s.timeline;
  const name=classic&&u.id==='mara'?'Mara<span class="surname"> Venn</span>':esc(u.name);
  const heroInfo='<button class="actor cap" data-hero="'+u.id+'" data-do="details" data-key="'+u.id+'" title="'+esc(subject)+'" aria-label="Inspect '+esc(subject)+'">'+
-  locket(u.id,classic&&u.id==='mara'?'/shrine/art/combat-mara.webp':esc(likeness(u)))+'<span class="meter"><strong>'+name+' <em>'+u.at+'</em></strong><b>'+glyph('health')+u.hp+' / '+u.max+'</b>'+life(u)+
+  locket(u.id,esc(likeness(u)))+'<span class="meter"><strong>'+name+' <em>'+u.at+'</em></strong><b>'+glyph('health')+u.hp+' / '+u.max+'</b>'+life(u)+
   (classic?'<small class="remaining">'+allowance(s,u)+'</small>':currentAP(u))+'<span class="focus" aria-label="'+u.focus+' of '+u.maxFocus+' Focus">'+
   '◆'.repeat(u.focus)+'<i>'+'◇'.repeat(Math.max(0,u.maxFocus-u.focus))+'</i></span></span></button>';
- const end=classic?'<button class="end" data-do="end">'+glyph('end')+'<span>'+endLabel(s)+'</span></button>':endButton(false);
- return '<div class="stack '+(classic?'classic':'gilded')+'">'+brocade+heroInfo+'<div class="tray">'+list+'</div>'+end+'</div>';
+ const end='<button class="end" data-do="end" aria-keyshortcuts="End">'+endFrame+turnBanner+'<span>'+endLabel(s)+'</span></button>';
+ return '<div class="stack gilded'+(classic?' classic':'')+'">'+brocade+heroInfo+'<div class="tray">'+list+'</div>'+end+'</div>';
 }
 
 export function orders(vm,board,rules){

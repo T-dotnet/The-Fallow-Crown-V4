@@ -64,7 +64,7 @@ test('compact cuts are drawn directly into a quarter-megabyte phone plate',()=>{
 });
 
 test('real desktop and touch plates resolve new marks at source density',async()=>{
- const {largeSize,mobileSize,engravingPlate}=await import('./dist/shrine/handcut.mjs');
+ const {largeSize,mobileSize,compactSize,engravingPlate}=await import('./dist/shrine/handcut.mjs');
  const size=(w,h,ratio,coarse,mode='high',limit=8192)=>{
   const setting=rasterSize(w,h,{ratio,coarse,mode,limit});
   return engravingPlate(setting,coarse,limit,surfaceDetail(setting,coarse));
@@ -77,11 +77,14 @@ test('real desktop and touch plates resolve new marks at source density',async()
  assert.equal(size(390,844,3,true),512);
  assert.equal(size(390,844,3,true,'auto'),256);
  assert.equal(size(390,844,3,true,'low'),0);
- for(const n of [largeSize,mobileSize]){
+ for(const n of [largeSize,mobileSize,compactSize]){
   const texture=engrave(n);
   assert.equal(texture.byteLength,n*n*4);
   const changes=[0,0,0,0];
   for(let i=4;i<texture.length;i++)if(texture[i]!==texture[i-4])changes[i%4]++;
   assert.ok(changes.every(count=>count>n*n*.016),changes.join());
+  // Draw both chisel passes at every scale. Without the shorter one,
+  // only the long seams remain and phone limestone looks featureless.
+  assert.ok(changes[3]>n*n*.07,'Missing limestone strokes on '+n+'px plate');
  }
 });

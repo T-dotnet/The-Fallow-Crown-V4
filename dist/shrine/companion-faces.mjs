@@ -1,7 +1,8 @@
 // Portraits use the same pigment and light shader as the existing soldiers.
 // The millimetre portrait grid is used for both carving and painting.
 import * as T from './vendor/three.module.min.js';
-import {unit,cross,sub,sin,cos,TAU,PI,shift,mix,clamp,rng,zero,
+import {setting,hatband,feather,waveComb,pendant,edgeStitch} from './companion-filigree.mjs';
+import {unit,cross,sub,sin,cos,TAU,PI,shift,mix,clamp,rng,zero,blend,tint,smooth,
   SKIN,ENEMY,GLAZE,METAL,CLOTH,gilt,gold,brass,ivory} from './forge.mjs';
 const features={
  smith:{width:1.174,jaw:1.26,nose:1.33,eye:'97501b',brown:'23181b',light:'b86941',shadow:'391d1a',blush:'9a4233',lip:'7e3828',hint:'ef9b57'},
@@ -41,6 +42,7 @@ function paintedPlate(paint,name){
  return cache.get(name);
 }
 const projection=`
+varying float cheek;
 uniform vec4 visageBox;
 uniform vec4 visageRows;
 vec3 portraitPigment(sampler2D source,vec2 coord){
@@ -63,8 +65,13 @@ function paintMaterial(id,paint,base){
  const [name,half,centre,gap,...rows]=registry[id];
  const box=new T.Vector4(half,centre,.256*gap/(.068*features[id].width),0);
  const map={value:base};
- const frag=paint.fragmentShader.replace('texture2D(enemyMap,st).rgb','portraitPigment(enemyMap,st)');
- const material=new T.ShaderMaterial({vertexShader:paint.vertexShader,fragmentShader:projection+frag,
+ // Feather the frontal painting into the jaw in head-local coordinates.
+ // Turning towards the light must never carry the lips under the chin.
+ const vertexShader='varying float cheek;\n'+paint.vertexShader.replace('void main(){',`void main(){
+  float centre=.046-.042*smoothstep(.012,.093,position.y);
+  cheek=smoothstep(.001,.036,position.z-centre)*smoothstep(0.,.011,position.y);`);
+ const frag=paint.fragmentShader.replace('texture2D(enemyMap,st).rgb','mix(col,portraitPigment(enemyMap,st),cheek)');
+ const material=new T.ShaderMaterial({vertexShader,fragmentShader:projection+frag,
   uniforms:{...paint.uniforms,enemyMap:map,visageBox:{value:box},visageRows:{value:new T.Vector4(...rows)}},side:T.DoubleSide});
  let closed=false;
  material.addEventListener('dispose',()=>{closed=true});
@@ -171,39 +178,111 @@ export function facePaint(id,paint){
  const texture=new T.CanvasTexture(map);texture.anisotropy=4;
  return paintMaterial(id,paint,texture);
 }
-function carve(m,id,skin){
- const f=features[id];
- const profile=[[0,.021,.033,.049],[.009,.036,.042,.047],[.028,.051,.056,.034],[.053,.063,.071,.019],
-  [.078,.068,.081,.008],[.094,.075,.087,.004],[.116,.079,.09,0],[.137,.079,.097,-.002],
-  [.177,.08,.096,-.01],[.201,.071,.084,-.014],[.222,.054,.058,-.017],[.243,.013,.028,-.02]];
- function P(a,y){
-  let j=0;while(j<profile.length-2&&profile[j+1][0]<y)j++;
-  const b=profile[j],c=profile[j+1],u=clamp((y-b[0])/(c[0]-b[0])),v=i=>mix(b[i],c[i],u);
-  const x=v(1)*sin(a)*mix(f.jaw,1,clamp(y/.078));
-  const mark=(x0,y0,w,h)=>Math.exp(-(((Math.abs(x)-x0)/w)**2+((y-y0)/h)**2));
-  const nose=.027*mark(0,.078,.012,.011)+.015*mark(0,.095,.011,.026)+.008*mark(.012,.074,.006,.008);
-  const mid=-.008*mark(.034,.115,.023,.013)+.008*mark(.032,.132,.029,.009)+.011*mark(.054,.092,.019,.016);
-  const lip=.007*mark(0,.047,.021,.006)+.006*mark(0,.039,.015,.006)+.006*mark(0,.015,.022,.01);
-  return [x*f.width,y,v(3)+v(2)*cos(a)+(f.nose*nose+mid+lip)*clamp(cos(a))];
+// The original painted features stay at the same local heights. The
+// closer sections follow the turn beneath the chin and the two eyelids.
+const profile=[
+ [0,.016,.022,.059],[.004,.028,.033,.053],[.012,.038,.045,.043],
+ [.026,.051,.059,.032],[.041,.059,.067,.023],[.058,.064,.074,.016],
+ [.078,.069,.082,.008],[.094,.075,.087,.004],[.116,.079,.09,0],
+ [.137,.079,.097,-.002],[.177,.08,.096,-.01],[.201,.071,.084,-.014],
+ [.222,.054,.058,-.017],[.237,.029,.035,-.02],[.243,.006,.009,-.02]
+];
+const heights=[0,.002,.005,.008,.011,.014,.018,.022,.026,.03,.033,.036,.039,.042,.044,.046,.048,.05,
+ .053,.056,.06,.064,.068,.071,.073,.075,.077,.079,.082,.085,.089,.093,.097,.101,.105,.108,.111,.114,
+ .117,.12,.123,.126,.13,.134,.139,.146,.154,.165,.177,.192,.206,.218,.23,.24,.243];
+// Ochre and red reflected from the lower edge of each original portrait.
+const clay={
+ archer:['6c311b','bd6738'],mage:['53261b','914223'],guard:['542719','a4512a'],
+ healer:['743217','cb713a'],smith:['3d1c13','77391f'],scout:['70321b','bd6033']
+};
+function section(y){
+ let j=0;
+ while(j<profile.length-2&&profile[j+1][0]<y)j++;
+ const a=profile[Math.max(0,j-1)],b=profile[j],c=profile[j+1],d=profile[Math.min(profile.length-1,j+2)];
+ const h=c[0]-b[0],u=clamp((y-b[0])/h),v=1-u;
+ return [1,2,3].map(i=>v*v*((1+2*u)*b[i]+u*h*(c[i]-a[i])/(c[0]-a[0]))+
+  u*u*((1+2*v)*c[i]-v*h*(d[i]-b[i])/(d[0]-b[0])));
+}
+function carve(m,id){
+ const f=features[id],[dark,light]=clay[id];
+ const older=id==='smith'||id==='guard';
+ const front=id==='smith'?32:44,back=12;
+ // Concentrate facets at the nose and cheek rather than inside the hair.
+ const angles=row(front,t=>PI*(t-.5)-.118*sin((t-.5)*TAU));
+ for(let i=1;i<back;i++)angles.push(PI*(.5+i/back));
+ const levels=id==='smith'?heights.filter((v,i)=>!(i%2)||[.046,.075,.114].includes(v)):heights;
+ function ring(y){
+  const [radius,depth,z]=section(y);
+  return a=>{
+   const side=cos(a),x=radius*sin(a)*mix(f.jaw,1,smooth(.002,.086,y));
+   if(side<=0)return [x*f.width,y,z+depth*side];
+   const mark=(x0,y0,w,h)=>Math.exp(-(((Math.abs(x)-x0)/w)**2+((y-y0)/h)**2));
+   const nose=.023*mark(0,.079,.012,.011)+.015*mark(0,.095,.011,.026)
+    +.009*mark(.012,.074,.006,.007)-.002*mark(.01,.07,.0035,.0025);
+   const socket=-.008*mark(.034,.115,.023,.013)+.006*mark(.032,.132,.029,.009);
+   const lid=.0035*mark(.034,.114,.013,.006)+.0017*mark(.035,.121,.017,.0028);
+   const cheek=.011*mark(.052,.094,.021,.021)+.003*mark(.028,.081,.019,.015);
+   const lip=.006*mark(.005,.05,.015,.004)+.005*mark(0,.041,.017,.004)
+    -.0016*mark(0,.046,.017,.0019)+.005*mark(0,.016,.022,.01);
+   return [x*f.width,y,z+depth*side+(f.nose*nose+socket+lid+cheek+lip)*side];
+  };
  }
- const rows=row(32,h=>row(32,u=>{
-  const a=(u-.5)*TAU,y=h*.243,v=P(a,y);
-  const n=unit(cross(sub(P(a+.012,y),P(a-.012,y)),sub(P(a,y+.0008),P(a,y-.0008))));
-  return {v,n,uv:[.5+v[0]/.256,y/.256]};
- }));
- for(let i=0;i<32;i++)for(let j=0;j<32;j++){
-  const q=[rows[j][i],rows[j][i+1],rows[j+1][i+1],rows[j+1][i]];
-  m.quad(...q.map(t=>t.v),skin,i<8||i>=24?SKIN:ENEMY,q.map(t=>t.n),q.map(t=>t.uv));
+ const rows=levels.map(y=>{
+  const at=ring(y),above=ring(y+.0006),below=ring(y-.0006);
+  return angles.map(a=>{
+   const v=at(a),n=unit(cross(sub(at(a+.012),at(a-.012)),sub(above(a),below(a))));
+   const plane=smooth(.001,.052,y+.19*v[2])*(.71+.29*smooth(-.031,.061,v[2]));
+   return {v,n,c:blend(dark,light,plane),uv:[.5+v[0]/.256,y/.256]};
+  });
+ });
+ for(let j=1;j<rows.length;j++)for(let i=0;i<angles.length;i++){
+  const k=(i+1)%angles.length,a=rows[j-1],b=rows[j];
+  for(const v of [a[i],a[k],b[k],a[i],b[k],b[i]])m.v(v.v,v.n,v.c,i<front?ENEMY:SKIN,v.uv);
  }
- m.fan(rows[0].map(t=>t.v),skin,SKIN);
+ m.fan(rows[0].map(t=>t.v).reverse(),dark,SKIN,[0,-.001,.059]);
+ m.fan(rows.at(-1).map(t=>t.v),f.brown,GLAZE);
+ // A rolled rim and its recessed concha read as an ear in profile.
  for(const s of [-1,1]){
-  const x=f.width*.078*s;
-  m.oval([x,.092,.002],[.015,.026,.016],skin,SKIN,9,5,.7);
-  m.tube([[x,.079,.015],[x+s*.011,.095,.018],[x+s*.013,.116,.009],[x,.111,.011]],[.003,.0034,.004,.001],f.light,SKIN,6);
+  const ear=(x,y,z)=>[(f.width*.077+x)*s,y,z];
+  m.oval(ear(0,.093,.001),[.013,.026,.014],blend(dark,light,.7),SKIN,11,6,.84);
+  m.oval(ear(.011,.094,.002),[.0028,.015,.009],dark,SKIN,7,4,.73);
+  const rim=[ear(.002,.071,.005),ear(.012,.078,-.004),ear(.014,.095,-.011),
+   ear(.012,.11,-.009),ear(.007,.118,.001),ear(.006,.114,.01),ear(.009,.102,.011)];
+  m.tube(rim,[.002,.003,.0031,.0038,.0045,.0034,.0013],light,SKIN,6);
+  m.tube([ear(.012,.081,.004),ear(.014,.094,.001),ear(.013,.103,-.005)],
+   [.001,.0022,older?.0016:.001],blend(dark,light,.74),SKIN,5);
+ }
+}
+
+// This surface belongs to the coat. Its upper rings fit inside the skull,
+// allowing the jaw to turn independently over the shadow below the chin.
+export function throat(m,id){
+ const [dark,light]=clay[id],heavy=id==='guard'||id==='smith',joint=heavy?.455:.446;
+ const levels=[[-.085,.054,.047,.29],[-.057,.046,.042,.68],[-.036,.041,.04,.87],
+  [-.019,.039,.038,.84],[0,.039,.037,.52],[.014,.041,.038,.36],
+  [.031,.042,.037,.5],[.047,.037,.033,.62],[.061,.027,.026,.48]];
+ const count=20;
+ const rings=levels.map(([y,w,d,wash])=>Array.from({length:count},(_,i)=>{
+  const a=i*TAU/count,x=sin(a),z=cos(a);
+  const tendon=Math.exp(-((z-.51+clamp(y/.06,-1,1)*.45)**2)/.024)
+   *smooth(-.072,-.026,y)*(1-smooth(.021,.049,y));
+  const h=joint+y+.005*(1-z)*smooth(-.045,.017,y);
+  const v=[(w+.0021*tendon)*x,h,(d+.002*tendon)*z-.005-.003*smooth(-.026,.026,y)];
+  const c=tint(blend(dark,light,wash),.92+.08*z+.074*tendon-.13*smooth(-.016,.016,y)*clamp(z));
+  return {v,c};
+ }));
+ rings.forEach((ring,j)=>ring.forEach((v,i)=>{
+  const t=sub(ring[(i+1)%count].v,ring[(i+count-1)%count].v);
+  const up=sub((rings[j+1]||ring)[i].v,(rings[j-1]||ring)[i].v);
+  v.n=unit(cross(t,up));
+ }));
+ for(let j=1;j<rings.length;j++)for(let i=0;i<count;i++){
+  const a=rings[j-1],b=rings[j],k=(i+1)%count;
+  for(const q of [a[i],a[k],b[k],a[i],b[k],b[i]])m.v(q.v,q.n,q.c,SKIN);
  }
 }
 export function portrait(m,id,p){
- carve(m,id,p.skin);
+ carve(m,id);
  m.oval([0,.128,-.045],[features[id].width*.091,.113,.091],features[id].brown,GLAZE,17,10,.64);
  if(id==='scout')m.oval([0,.16,-.018],[.09,.102,.107],'281719',GLAZE,19,10,.77);
  headwear[id]?.(m,p);
@@ -216,26 +295,37 @@ function brooch(m,p,r,c){
  bead(m,p,r,gold);bead(m,shift(p,0,0,r*.58),r*.69,c);
  bead(m,shift(p,-.13*r,.34*r,r),.16*r,'fff0bf');
 }
-function curl(m,path,radii,c,highlight,dir=1){
+function curl(m,path,radii,c,highlight,dir=1,sides=6){
  const cr=new T.CatmullRomCurve3(path.map(q=>new T.Vector3(...q)),false,'centripetal');
  const points=cr.getPoints(path.length*2).map(v=>v.toArray());
  const widths=points.map((_,i)=>{const a=i/(points.length-1)*(radii.length-1),j=Math.min(radii.length-2,Math.floor(a));return mix(radii[j],radii[j+1],a-j)});
- cast(m,points,widths,c,GLAZE,6);
+ const start=m.tags.length;
+ cast(m,points,widths,c,GLAZE,sides);
+ // Follow each lock's cross-section instead of shading it as a bundle
+ // of flat slats. Leave some cut planes at the ends for the painted edge.
+ for(let j=0;j<points.length;j++){
+  const v=points[j],u=j/(points.length-1);
+  const wrap=(.8+.19*sin(PI*u))*(.93+.07*smooth(0,.17,u));
+  const weight=.61+.19*sin(PI*u),factor=weight/widths[j];
+  const smoothVertex=index=>{
+   const k=index*3;
+   const x=(m.pos[k]-v[0])*factor+(1-weight)*m.norm[k];
+   const y=(m.pos[k+1]-v[1])*factor+(1-weight)*m.norm[k+1];
+   const z=(m.pos[k+2]-v[2])*factor+(1-weight)*m.norm[k+2];
+   const len=Math.hypot(x,y,z);
+   m.norm[k]=x/len;m.norm[k+1]=y/len;m.norm[k+2]=z/len;
+   for(let i=0;i<3;i++)m.tone[k+i]*=wrap;
+  };
+  for(let i=0;i<sides;i++){
+   const first=start+(j*sides+i)*6,prior=first-sides*6;
+   if(j>0){smoothVertex(prior);smoothVertex(prior+1);smoothVertex(prior+3)}
+   if(j<points.length-1){smoothVertex(first+2);smoothVertex(first+4);smoothVertex(first+5)}
+  }
+ }
  if(highlight){
   const edge=points.map((q,i)=>shift(q,.38*dir*widths[i],.18*widths[i],.91*widths[i]));
   cast(m,edge,widths.map(w=>.093*w),highlight,GLAZE,3);
  }
-}
-function feather(m,base,d,h,bend,wide,palette){
- const P=(u,s)=>{
-  const w=Math.pow(Math.max(0,sin(PI*u)),.78)*wide;
-  return shift(base,u*d+w*s,u*h-w*s*.33,u*bend-.028*sin(PI*u)+w*.22*(1-Math.abs(s)));
- };
- for(let i=0;i<17;i++)for(const s of [-1,1]){
-  const u=i/17,t=(i+1)/17,cut=i>1&&(i+s)%4===0;
-  m.quad(P(u,0),P(u,s*(cut?.51:1)),P(t,s),P(t,0),palette[s<0?0:1],CLOTH);
- }
- cast(m,row(16,t=>P(t,0)),row(16,t=>.0024-.0023*t),gilt);
 }
 function bycocket(m,p){
  const colors=['77321d','9a4222','582518','af5024','84371d'];
@@ -246,22 +336,30 @@ function bycocket(m,p){
   [[.048,.178,.065],[.062,.17,.086],[.07,.154,.075],[.061,.144,.082],[.069,.126,.069]],
   [[.029,.186,.067],[.043,.164,.085],[.059,.155,.091],[.06,.143,.084],[.048,.136,.092]]
  ];
- locks.forEach((v,i)=>curl(m,v,[.019,.017,.013,.008,.001],colors[i],i%2?'cf6937':'e88845'));
+ locks.forEach((v,i)=>curl(m,v,[.019,.017,.013,.008,.001],colors[i],i%2?'cf6937':'e88845',1,9));
  for(const s of [-1,1]){
   const f=side(s);
   for(let i=0;i<8;i++){
    const k=i/7;
    curl(m,[f(.07,.17,.035-.096*k),f(.085,.135,.05-.123*k),f(.091,.099,.042-.135*k),
     f(.086,.067,.041-.16*k),f(.097,.037-.029*k,.042-.173*k),f(.092,.014-.028*k,.057-.192*k)],
-    [.021,.023,.013,.014,.009,.001],colors[(i+2)%5],i%3?'b65f35':'eb8b46',s);
+    [.021,.023,.013,.014,.009,.001],colors[(i+2)%5],i%3?'b65f35':'eb8b46',s,8);
   }
   for(let i=0;i<4;i++){
    const z=.02-i*.036;
    curl(m,[f(.072,.144,z),f(.091,.115,z-.016),f(.104,.086,z-.026),f(.119,.083,z-.058)],[.016,.016,.011,.0006],colors[i],'d47736',s);
   }
  }
- const warp=(v,a)=>shift(v,0,-.024*sin(a)-.011*cos(a));
- m.lathe(zero,[[.163,.101,.118,0,-.006],[.212,.118,.123,.008,-.014],[.26,.084,.085,.034,-.047],[.272,.056,.055,.061,-.099],[.252,.014,.011,.101,-.157]],p.main,CLOTH,20,0,.4,warp);
+ const warp=(v,a)=>shift(v,0,-.024*sin(a)-.011*cos(a)+.003*cos(5*a));
+ const felt=m.lathe(zero,[[.163,.101,.118,0,-.006],[.191,.112,.122,.002,-.011],
+  [.212,.118,.123,.008,-.014],[.237,.108,.112,.017,-.029],[.26,.084,.085,.034,-.047],
+  [.269,.071,.069,.049,-.074],[.272,.056,.055,.061,-.099],[.266,.036,.029,.081,-.13],
+  [.252,.014,.011,.101,-.157]],(j,i)=>tint(p.main,.962+.078*cos(i*PI*.25)),CLOTH,32,0,.73,warp);
+ for(let i=0;i<32;i+=8){
+  const seam=felt.slice(1).map(r=>r[i]);
+  cast(m,seam,.0024,p.shade,CLOTH,4);
+  cast(m,seam.map(q=>shift(q,.001*sin(i*PI/16),.0015,.001*cos(i*PI/16))),.0012,p.light,CLOTH,4);
+ }
  const rim=(a,j)=>{
   const width=[.097,.142,.144,.107][j];
   const tip=Math.max(cos(a),0)**5;
@@ -271,11 +369,12 @@ function bycocket(m,p){
  for(let j=0;j<3;j++)m.join(row(32,t=>rim(t*TAU,j)),row(32,t=>rim(t*TAU,j+1)),[p.shade,p.light,p.main][j],CLOTH,false);
  cast(m,row(32,t=>rim(t*TAU,2)),.0039,gold);
  cast(m,row(32,t=>rim(t*TAU,1)),.0025,'cd702b',CLOTH);
- const pin=[-.109,.22,.076];
+ hatband(m,rim);
+ const pin=rim(-1.029,2);
  feather(m,pin,-.086,.126,-.17,.029,[p.shade,p.light]);
  feather(m,pin,-.07,.159,-.103,.026,['e59b33','f8d888']);
  feather(m,pin,-.103,.089,-.089,.021,[ivory,'fff1c8']);
- brooch(m,pin,.022,'ad5926');
+ setting(m,pin,.025,'b9501b',-.916);
  m.ring([-.09,.06,.02],.011,.014,gilt,METAL,14,'xy');
 }
 function ferryman(m,p){
@@ -320,7 +419,13 @@ function ferryman(m,p){
   m.quad(point(-.071,.176),point(0,.188),point(.071,.176),point(0,.166),gilt,METAL);
  }
  const center=[0,.176,.133];
- brooch(m,center,.026,p.trim);
+ setting(m,center,.026,p.trim,0,10);
+ for(let i=-2;i<=2;i++){
+  const a=i*PI*.333;
+  const seam=[[.207,.117,.126,0,0],[.245,.124,.119,-.011,-.014],[.269,.104,.108,-.019,-.029],
+   [.277,.037,.058,-.026,-.036]].map(([y,w,d,x,z])=>fold([x+w*sin(a),y,z+d*cos(a)],a));
+  cast(m,seam,.0024,'97472c',CLOTH,4);
+ }
  for(const s of [-1,1])cast(m,[shift(center,0,.002,.023),shift(center,s*.031,.017,.006),shift(center,s*.059,.042,-.011)],[.003,.005,.001],gold);
 }
 function surgeon(m,p){
@@ -354,7 +459,12 @@ function surgeon(m,p){
   const a=j*.228;
   m.quad(edge(a,.206,.116),edge(a+.055,.228,.114),edge(a,.238,.114),edge(a-.055,.228,.114),p.trim,CLOTH);
  }
- brooch(m,[-.021,.207,.13],.016,p.shade);
+ setting(m,[-.021,.207,.13],.018,p.shade,-.13,8);
+ for(let i=-2;i<=2;i++){
+  const a=i*PI*.264;
+  cast(m,[[.241,.11],[.253,.095],[.263,.084],[.279,.044],[.278,.014]].map(([y,r])=>
+   section([r*sin(a),y,r*1.13*cos(a)],a)),.0018,'ce8f45',CLOTH,4);
+ }
  for(const s of [-1,1]){
   const f=side(s);
   for(let i=0;i<8;i++){
@@ -364,13 +474,34 @@ function surgeon(m,p){
     m.quad(P(u,v),P(u+.125,v),P(u+.125,v+1/7),P(u,v+1/7),i===7||j===6?p.trim:i%3===0?p.main:p.light,CLOTH);
    }
   }
-  brooch(m,f(.109,.183,.017),.016,p.trim);
+  setting(m,f(.109,.183,.017),.017,p.trim,s*1.246,8);
  }
 }
 function tidecaller(m,p){
  const cool=['d2e5df','8bbac3','9bd1db','73acb9','c4e3e3'];
  m.oval([0,.134,-.047],[.097,.125,.11],cool[1],GLAZE,17,11,.72);
  m.oval([0,.245,-.095],[.091,.084,.093],cool[0],GLAZE,14,9,.61);
+ // From above, a fan of swept locks joins the comb to the curled bun.
+ // Each tip tucks under the wave rather than stopping at the hairline.
+ for(let i=-4;i<=4;i++){
+  const a=i/4,x=.064*a;
+  curl(m,[[x*.58,.161+.016*Math.abs(a),.087-.017*a*a],
+   [x*.85-.009,.197,.092-.017*a*a],[x-.022,.227,.069-.024*a*a],
+   [x-.006,.253-.013*a,.021-.021*a*a],[x*.88+.018,.264-.022*a,-.028],[x*.72+.022,.267,-.091]],
+   [.006,.014,.015,.017,.015,.004],blend(cool[2],cool[(i+5)%5],.44),i%2?'d8f5f2':null,1,8);
+ }
+ // The chignon turns across the fan. Its lower loop sits over the tips
+ // of the swept hair and the upper loop tucks inside the breaking wave.
+ for(let j=-3;j<=4;j++){
+  const path=row(7,t=>{
+   const a=(t-.5)*PI*1.27;
+   const rise=.012+.16*j+.173*sin(a)+.07*cos(a*2+j*.384);
+   const radius=Math.sqrt(1-rise*rise);
+   return [.091*radius*sin(a),.245+.084*rise,-.095+.093*radius*cos(a)];
+  });
+  curl(m,path,[.004,.008,.011,.013,.012,.011,.008,.003],
+   blend(cool[0],cool[(j+3)%5],.43),j%2?'e1f6ed':null,1,7);
+ }
  // Hair piled in a breaking wave above the comb, with a pair of trailing
  // curls. Small drop earrings echo the glass globe on her staff.
  for(const s of [-1,1]){
@@ -385,24 +516,22 @@ function tidecaller(m,p){
    const k=i*.008;
    curl(m,[f(.073,.159,.05),f(.083+k,.111,.042),f(.073+k,.066,.059),f(.083+k,.012,.082),
     f(.109+k,-.005,.074),f(.102+k,-.039,.102),f(.079+k,-.039,.112)],
-    [.009,.014,.013,.011,.009,.006,.001],cool[i],i%2?'bdfaff':'ebffed',s);
+    [.009,.014,.013,.011,.009,.006,.001],cool[i],i%2?'bdfaff':'ebffed',s,8);
   }
-  const pos=f(.108,.105,.032);
-  cast(m,[pos,shift(pos,0,-.071)],.0019,gilt);brooch(m,pos,.01,p.trim);
-  m.ring(shift(pos,0,-.048),.015,.017,gilt,METAL,12,'xy');
-  m.oval(shift(pos,0,-.076),[.008,.018,.007],p.trim,GLAZE,6,4,.09);
+  pendant(m,f,s,p.trim);
   for(let j=0;j<3;j++){
    const u=j*.018,z=j*.041;
    const band=[f(.079,.138,.071-z),f(.111,.173,.05-z),f(.124+u,.256-u,.021-z),
      f(.099,.209-u,.027-z),f(.06,.172,.074-z)];
    m.panel(band,p.shade,METAL,.007,gold);cast(m,[...band,band[0]],.0028,gold);
   }
+  waveComb(m,f);
  }
  for(let i=0;i<9;i++){
   const k=i/8;
   curl(m,[[-.069+k*.118,.195,-.046],[-.098+k*.15,.261,-.065],[-.073+k*.127,.306,-.09],
    [.012+k*.064,.323,-.071],[.055+k*.034,.29,-.084],[.034,.265,-.137]],
-   [.009,.021,.022,.019,.016,.003],cool[i%5],'e7ffef');
+   [.009,.021,.022,.019,.016,.003],cool[i%5],'e7ffef',1,8);
  }
  const at=(u,h)=>[.103*sin(u),h+.023*Math.abs(sin(u)),.112*cos(u)];
  for(let j=0;j<2;j++)cast(m,row(24,t=>at((t-.5)*PI,.152+.013*j)),.0033,j?gold:gilt);
@@ -410,7 +539,14 @@ function tidecaller(m,p){
   const a=j*.27,c=at(a,.165),h=.035+.027*cos(j*1.263);
   const pts=[shift(c,-.011,0,.001),shift(c,0,h,.005),shift(c,.013,0,.001),shift(c,0,-.012,.003)];
   m.panel(pts,p.shade,METAL,.006,gold);cast(m,[...pts,pts[0]],.0024,gilt);
-  brooch(m,shift(c,0,.002,.006),j?.005:.012,p.trim);
+  if(j)brooch(m,shift(c,0,.002,.006),.005,p.trim);
+  else setting(m,shift(c,0,.003,.009),.017,p.trim);
+  if(h>.029){
+   const top=shift(c,0,h-.011,.006),tip=shift(c,0,.014,.006);
+   const middle=shift(c,0,h*.57,.009);
+   m.tri(tip,shift(middle,.004),top,'217590',GLAZE);
+   m.tri(tip,top,shift(middle,-.004),'7be3ea',GLAZE);
+  }
  }
 }
 
@@ -466,6 +602,7 @@ function millwright(m,p){
  const edge=(a,h)=>shift(wave(a,h),.011*sin(a),0,.005*cos(a));
  for(const y of [.172,.196])cast(m,row(40,t=>edge(t*TAU,y)),.0027,gold);
  for(const d of [1,-1])cast(m,row(120,t=>edge(t*TAU,.184+.007*d*cos(18*t*TAU))),.0023,gilt);
+ setting(m,edge(-.663,.184),.016,'bf471e',-.663,6);
 }
 function wayfinder(m,p){
  const hair=['2b1716','3f2019','1a161c','351f1d'],lining='104446',amber='e78313';
@@ -476,17 +613,31 @@ function wayfinder(m,p){
   const a=(t-.5)*PI*1.145;
   const edge=Math.abs(t-.5)*2;
   const back=clamp((u-.674)*3.067);
-  const w=(.141-.065*back+.046*edge**5)*(1+.034*sin(8*a+u*5));
+  // Ease the cloth away from the temple locks between the hem and nape.
+  const ease=.01*sin(PI*u)**2*sin(a)**4;
+  const w=(.141-.065*back+.046*edge**5)*(1+.034*sin(8*a+u*5))+ease;
   const lift=(.019*cos(a*3)+.021*Math.exp(-34*a*a))*(1-u);
   return [w*sin(a)-.014*u,.067+.206*cos(a)-.079*edge**4+lift-.093*back*back,
    .128-.313*u+.011*cos(3*a+u*3)-.019*edge**3];
  };
- const hoops=[0,.077,.115,.298,.566,.81,1].map(k=>row(32,t=>sweep(t,k)));
+ const depths=[0,.077,.115,.173,.261,.379,.517,.65,.722,.806,.906,1];
+ const hoops=depths.map(k=>row(48,t=>sweep(t,k)));
+ const normals=depths.map(k=>row(48,t=>unit(cross(
+  sub(sweep(t+.001,k),sweep(t-.001,k)),sub(sweep(t,k+.001),sweep(t,k-.001))))));
  const rim=hoops[0].map(v=>shift(v,-v[0]*.072,-.009,.003));
  m.join(rim,hoops[0],lining,CLOTH,false);
  cast(m,rim,.003,gold);
- for(let i=1;i<hoops.length;i++)m.join(hoops[i-1],hoops[i],j=>i===1?lining:
-  i===2?'ffc04c':(j+i)%7===0?'ffb81e':(j+2*i)%5===0?'bf621c':amber,CLOTH,false);
+ for(let i=1;i<hoops.length;i++)for(let j=0;j<48;j++){
+  const a=hoops[i-1],b=hoops[i],na=normals[i-1],nb=normals[i];
+  const phase=(j-23.5)*.612-depths[i]*3.764;
+  const fold=.51+.37*cos(phase)+.12*cos(phase*2+.37);
+  const dye=i===1?lining:i===2?'ffc04c':blend('c05a1c','fba31a',fold);
+  m.quad(a[j],a[j+1],b[j+1],b[j],dye,CLOTH,[na[j],na[j+1],nb[j+1],nb[j]]);
+ }
+ const seam=row(19,t=>sweep(.5,.115+.885*t));
+ cast(m,seam,.0029,'a54c1c',CLOTH);
+ cast(m,seam.map(v=>shift(v,0,.0025)),.0014,'f1c567',CLOTH,4);
+ edgeStitch(m,sweep);
  m.fan(hoops.at(-1),amber,CLOTH,[-.021,.067,-.183]);
  for(let j=0;j<4;j++){
   const edge=row(33,t=>{

@@ -1,10 +1,11 @@
 // Alder Ford. The stone race runs high above the toll crossing. A little
 // spillway drives a wheel which turns below the open gates.
-import {Forge,PI,TAU,sin,cos,shift,arc,lerp,blend,tint,STONE,METAL,GLOW,WOOD,GLAZE,LEAF,CLOTH,FOAM,
+import {Forge,PI,TAU,sin,cos,shift,arc,lerp,blend,tint,STONE,METAL,GLOW,WOOD,GLAZE,LEAF,CLOTH,FOAM,MOSAIC,
  gold,gilt,brass,ivory,ink} from './forge.mjs';
 import {arch,basalt,chalk,oak,copper,slab,crag,star,crown,stamp,local,ray,strut,
  pillar,lantern,cord,pennon,tassels,rush} from './road-craft.mjs';
 import {leaf} from './garden.mjs';
+import {ledge} from './road-inlay.mjs';
 
 const bark=['412421','2e1f21','542c20','643623','704126'];
 const leaves=['b63c0d','c74b0a','dd6220','fc9022','f6b124','e79610','c4320c','eb7b13','ffc041','e2af39'];
@@ -14,7 +15,7 @@ const origin=[0,0,0];
 const rim=(m,p,w,h,c=gold)=>m.lathe(p,[[0,w*.95],[h*.26,w],[h*.84,w],[h,w*.91]],(j,i)=>j===1?i%3?c:gilt:brass,METAL,16);
 function stoneBank(ctx,p,k){
  const {base:m,r}=ctx;
- crag(m,r,p,k*1.35,k*1.2,p[1]+.5,'504539',true);
+ ledge(m,r,p,k*1.35,k*1.2,p[1]+.5,'504539',true);
  for(let i=0;i<13;i++){
   const a=i/13*TAU,q=arc(p,a,k*r(.38,.57),-r(.17,.61)*k);
   crag(m,r,q,k*r(.32,.68),k*r(.3,.52),Math.max(.47,q[1]+.37),r.pick(['51483d','5e523a','664e42','4e473d','534d3f']),i%2===0);
@@ -26,7 +27,8 @@ function alder(ctx,p,k,main=false){
  const trunk=shift(p,0,-.17);
  const mesh=prop(shift(p,-.16,k*1.96),1.32*k,m=>{
   const P=(x,y,z)=>shift(trunk,k*x,k*y,k*z);
-  const wood=(path,w,n=7)=>m.tube(path,w.map(v=>v*k),r.pick(bark),WOOD,n,true);
+  // Branches end inside the trunk or a spray. Only cap the trunk itself.
+  const wood=(path,w,n=7)=>m.tube(path,w.map(v=>v*k),r.pick(bark),WOOD,n,n===10);
   for(let i=0;i<9;i++){
    const a=TAU*i/9;
    wood([P(.06,.68,.06),arc(trunk,a,.31*k,.35*k),arc(trunk,a-.17,.59*k,.19*k),arc(trunk,a+.22,.78*k,-.05*k)],[.124,.126,.069,.011],5);
@@ -52,11 +54,18 @@ function alder(ctx,p,k,main=false){
     const q=arc(end,t,r(.13,.5)*k,r(-.23,.29)*k);
     wood([lerp(b,c,.64),end,q],[.042,.022,.003],4);
     const hue=r.pick(leaves),radius=r(.274,.461)*k;
-    m.oval(q,[radius,.544*radius,.89*radius],(l,i)=>tint(blend(hue,l===0?'5b210b':l===1?'8e2513':'edc440',r(.17,.52)),.81),LEAF,7,3,0,v=>shift(v,r(-.07,.07)*k,r(-.09,.09)*k,r(-.07,.07)*k));
+    // Each branch carries a low, scalloped spray. Let the top catch
+    // honey-coloured light over a broken skirt of russet underside.
+    const layers=[[-.44,.29],[-.13,.94],[.19,.68],[.38,.24]].map(([y,w])=>[y*radius,w*radius,.86*w*radius]);
+    const wash=l=>tint(blend(hue,['551d13','942611','f4b840'][l],r(.21,.54)),.81);
+    m.lathe(q,layers,wash,LEAF,7,t,.27,(v,a,i,j)=>shift(v,r(-.16,.16)*radius,
+     (r(-.14,.14)-(j===1&&i%2?.24:0))*radius,r(-.17,.17)*radius));
     for(let d=0;d<(main?34:19);d++){
-     const angle=TAU*d*.618,pos=arc(q,angle,r(.27,1)*radius,r(-.36,.42)*radius);
-     const tip=arc(pos,angle,r(.117,.316)*k,r(-.3,.047)*k);
-     leaf(m,pos,tip,k*r(.032,.086),r(-1,1.24),tint(d%3?hue:r.pick(leaves),r(.77,1.22)));
+     const angle=TAU*d*.618,spread=r(.38,1.08),lift=r(-.37,.38),high=d%4===0;
+     const pos=arc(q,angle,spread*radius*(high?.46:1),(high?.35+.26*lift:lift)*radius);
+     const tip=arc(pos,angle+.18*sin(d),r(.12,.313)*k,r(-.29,.022)*k);
+     const w=k*r(.029,.072),roll=r(-1,1.24),c=tint(d%3?hue:r.pick(leaves),r(.71,1.12));
+     leaf(m,pos,tip,w,roll,blend(c,high?'ffd46a':'962e13',high?.29:.15));
     }
    }
   }
@@ -201,8 +210,14 @@ function race(ctx){
    strut(m,W(s*.77,-.99,-.43),W(0,0,-.23),.059,oak[4],WOOD,6);
   }
   m.rod(W(0,0,-.513),W(0,0,.314),.097,.097,brass,METAL);
-  m.rod(W(0,0,.31),W(0,0,.348),.158,.148,green,GLAZE,12);
-  star(m,W(0,0,.352),.142,gilt);
+  // Vesna's icon belongs to the fixed axle. Only the enamel rays turn.
+  const hub=W(0,0,.352),uv=a=>[.5+.456*cos(a),.523+.456*sin(a)];
+  m.rod(W(0,0,.31),W(0,0,.348),.265,.251,green,GLAZE,20);
+  m.ring(hub,.214,.249,gilt,METAL,20,'xy');
+  for(let i=0;i<20;i++){
+   const a=i*TAU/20,b=(i+1)*TAU/20;
+   m.tri(hub,ray(hub,.214,a),ray(hub,.214,b),ivory,MOSAIC,null,[[.5,.523],uv(a),uv(b)]);
+  }
  });
  const drum=new Forge();
  for(const s of [-1,1]){
@@ -214,6 +229,8 @@ function race(ctx){
    strut(drum,p,ray(p,.728,a),.031,i%2?oak[4]:gold,WOOD,5);
    if(s===1){
     const R=(w,a0,z)=>ray(origin,w,a+a0,z);
+    drum.quad(R(.446,0,.208),R(.704,-.083,.208),R(.766,0,.208),R(.704,.083,.208),i%2?teal:jasper[1],GLAZE);
+    drum.tri(R(.494,0,.212),R(.706,-.025,.212),R(.73,.027,.212),gilt,METAL);
     drum.quad(R(.704,0,-.214),R(.894,.069,-.214),R(.894,.069,.214),R(.704,0,.214),r.pick(oak),WOOD);
     strut(drum,R(.889,.063,-.226),R(.889,.063,.226),.021,gold);
    }

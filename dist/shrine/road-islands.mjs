@@ -1,4 +1,6 @@
 import {outerBanks} from './road-biomes.mjs';
+import {ledge,ribbon} from './road-inlay.mjs';
+import {leaf} from './garden.mjs';
 // Five separate dioramas share the carving and tile conventions. All world
 // coordinates come from the same boards as picking, range and movement.
 import {Forge,PI,TAU,rng,cos,sin,tint,blend,add,sub,dot,arc,lerp,shift,spin,METAL,GLOW,WOOD,GLAZE,CLOTH,LEAF,FOAM,gold,gilt,brass,ink,ivory} from './forge.mjs';
@@ -92,15 +94,11 @@ function terrace(ctx,t){
     for(let i=0;i<3;i++)for(let j=0;j<Math.ceil(h/.577);j++){
      const x=(i-1)*.319+r(-.054,.054);
      const q=P(x,-.097-j*.57,.482+r(0,.039));
-     if(natural)crag(m,r,q,.49,.42,.677,r.pick(k.edge),i===1);
+     if(natural)(q[1]>.04?ledge:crag)(m,r,q,.49,.42,.677,r.pick(k.edge),i===1);
      else slab(m,r,q,.365,.235,.655,r.pick(k.edge),yaw+r(-.088,.088),.051);
     }
    }
-   if(!natural||t.level>=3){
-    m.box(P(0,.007,.443),[1,.019,.082],k.shade,GLAZE,yaw);
-    for(const z of [.388,.488])m.box(P(0,.012,z),[1,.014,.017],gold,METAL,yaw);
-    for(let j=0;j<6;j++)m.box(P((j-2.5)/6,.018,.438),[.048,.008,.048],gilt,METAL,yaw+.785);
-   }
+   if(!natural||t.level>=3)ribbon(m,P,k);
    if(!other&&r()<.32&&h>.73)tassels(m,r,P(0,0,.66),h*.77,k.leaf,3,yaw);
    if(!other&&r()<.58){
     const q=P(r(-.38,.38),-t.y+r(-.047,.159),r(.728,.879));
@@ -116,9 +114,14 @@ function shoreline(ctx){
  for(let j=0;j<335;j++){
   const tile=r.pick(board.field);
   if(tile.kind==='~'||tile.kind==='=')continue;
-  const q=shift(board.point(tile.id),r(-.439,.439),.01,r(-.44,.44));
-  const size=r(.014,.053),a=r(0,6.28);
-  m.tri(arc(q,a,size*1.72),arc(q,a+2.32,size),arc(q,a+3.99,size),r.pick(k.leaf),LEAF);
+  const p=board.point(tile.id),q=shift(p,r(-.439,.439),.01,r(-.44,.44));
+  const size=r(.014,.053),a=r(0,6.28),c=r.pick(k.leaf);
+  if(board.id==='ford'){
+   // Fallen leaves stay put. Keep the centre of the stone and the seals open.
+   if(tile.kind!=='.'||Math.max(Math.abs(q[0]-p[0]),Math.abs(q[2]-p[2]))<.227)continue;
+   const at=lerp(p,q,.86);
+   leaf(m,arc(at,a,-size),arc(at,a,1.69*size,.003),.64*size,PI+.15*sin(a),c,GLAZE);
+  }else m.tri(arc(q,a,size*1.72),arc(q,a+2.32,size),arc(q,a+3.99,size),c,LEAF);
  }
  if(leafy)for(let i=0;i<115;i++){
   const t=r(0,TAU),d=r(4.29,6.91),p=[cos(t)*d,.018,sin(t)*d*.78+.61];

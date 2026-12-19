@@ -50,7 +50,7 @@ export function paintedAtlas(root,read,plate){
   Object.assign(image.style,{width:width+'px',height:height+'px',left:x+'px',top:y+'px'});
   detail?.place({x,y,w:width,h:height,top:a,bottom:b,mode:prefs.quality});
   const nodes=[...root.querySelectorAll('.atlas .site')];
-  plates?.place({x,y,w:width,h:height,top:a,bottom:b,winter:active,still:capture||prefs.reduce,
+  plates?.place({x,y,w:width,h:height,top:a,bottom:b,winter:active,still:capture||prefs.reduce,mode:prefs.quality,selected,
    known:plate?.known||(active?new Set(nodes.map(n=>n.dataset.anchor)):null)});
   fx.place(x,y,width,height,{selected,reveal,cleared,reduce:prefs.reduce,capture,quality:prefs.quality});
   const rail=$('.map-zoom')?.getBoundingClientRect();

@@ -6,7 +6,7 @@ import {winterCuts,winterCape,winterKit,millHammer,iceHook} from './winter-outfi
 import {winterCompanions} from './winter-company.mjs';
 import {glove} from './vestments.mjs';
 import {animate} from './motion.mjs';
-import {facePaint,portrait} from './companion-faces.mjs';
+import {facePaint,portrait,throat} from './companion-faces.mjs';
 import {clothPaint,Coiffure,coatGrid,textileUV,tailored} from './companion-weave.mjs';
 import {shawl,waist,spaulder,fleece,flyaways,lacing,fittings} from './companion-tailoring.mjs';
 
@@ -101,7 +101,7 @@ function coat(m,id,p){
  const heavy=id==='guard',archer=id==='archer';
  const shape=[[-.012,.131,.102],[.071,.114,.092],[.176,.122,.098],[.252,.15,.117],[.309,.157,.111],[.374,.141,.097],[.4,.083,.061]];
  tailored(m,heavy?'etch':'brocade',2,zero,shape,heavy?p.shade:p.main,heavy?METAL:CLOTH,18,0,.5);
- m.lathe(zero,[[.375,.049,.044],[.46,.044,.042],[.51,.039,.037]],p.skin,SKIN,12,0,.7);
+ throat(m,id);
  // Cloth gathers under a leather belt, with a bright line of studs to
  // keep the waist readable in the wide tactical view.
  m.lathe(zero,[[.009,.143,.111],[.072,.128,.103]],hide,CLOTH,16);

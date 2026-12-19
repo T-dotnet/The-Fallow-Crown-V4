@@ -1,4 +1,5 @@
 import {campaignArt} from './campaign-art.mjs';
+import {plateDetail} from './plate-detail.mjs';
 // Private coordinates of the original painted maps. At walking scale,
 // independent illustrations add detail below the gold route and fog.
 // rect = left, top, width, height. feather = left, top, right, bottom.
@@ -43,6 +44,7 @@ export function windowInto(x,y,w,h,top,bottom,viewportWidth,ratio,{entries=panel
 const fade=(a,b,length)=>'transparent,black '+100*a/length+'%,black '+(100-100*b/length)+'%,transparent';
 export function createPanels(image,custom){
  const host=document.createElement('div'),loaded=new Map();
+ const detail=plateDetail(host,loaded);
  let reduced=false;
  host.setAttribute('aria-hidden','true');host.id='atlas-plates';
  Object.assign(host.style,{position:'absolute',display:'none',pointerEvents:'none',userSelect:'none',isolation:'isolate'});
@@ -60,12 +62,14 @@ export function createPanels(image,custom){
   el.src=campaignArt(key);
   host.append(el);loaded.set(entry,el);
   el.decode().then(()=>{
+   if(loaded.get(entry)!==el)return;
    if(!reduced)el.style.transition='opacity .22s ease-out';
    el.style.opacity=1;
+   if(!el.hidden)detail.schedule();
   }).catch(()=>{el.remove();if(loaded.get(entry)===el)loaded.delete(entry)});
  }
- function hide(){host.style.display='none'}
- function place({x,y,w,h,top,bottom,winter,known,still}){
+ function hide(){detail.hide();host.style.display='none'}
+ function place({x,y,w,h,top,bottom,winter,known,still,mode,selected}){
   reduced=still;
   const entries=custom||(winter?winterPanels:panels);
   // The northern master is one pixel narrower than its design grid.
@@ -82,6 +86,7 @@ export function createPanels(image,custom){
   }
   for(const entry of visible)if(!loaded.has(entry))load(entry,width,entries.indexOf(entry));
   Object.assign(host.style,{display:'block',left:x+'px',top:y+'px',width:w+'px',height:h+'px',opacity});
+  detail.place({x,y,w,h,top,bottom,master:width,viewport:innerWidth,ratio:devicePixelRatio,opacity,mode,selected});
  }
  return {place,hide};
 }

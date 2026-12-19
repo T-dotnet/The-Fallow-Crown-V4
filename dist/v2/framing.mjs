@@ -216,3 +216,24 @@ export function readSquare(project,x,y,sea,state,legal=[],plate){
  if(target&&(!choice||allowed.has(target)||!allowed.has(choice)))return target;
  return choice;
 }
+
+// Auto can send an entire side through its orders in seconds. Hold the
+// player's bearing for that sequence. The Act III V1 interface also uses
+// this scene, so it shares the more restrained V1 attack framing.
+export function tacticalBeat(base,e,progress,from,to,ratio,{auto,zoom,enemy}){
+ const finishing=e.hits?.some(h=>h.dead)||e.order==='beacon';
+ if(auto&&!finishing||progress<=0||progress>=1)return base;
+ const envelope=smooth(0,.44,progress)*(1-smooth(.58,1,progress));
+ const close=1-smooth(1,2.35,zoom);
+ const group=e.hits?.length>1;
+ const gain=auto?.14:group?.19:finishing?1.03:enemy?.21:.62;
+ const room=Math.max(1,base.span/Math.max(4.2,ratio*2.67));
+ const scale=Math.pow(Math.min(room,1+gain*close),envelope);
+ // Hold on a fixed midpoint instead of chasing the projectile and then
+ // reversing to catch the attacker's recovery pose.
+ const distance=Math.hypot(to[0]-from[0],to[2]-from[2]);
+ const focus=from.map((a,j)=>a+(to[j]-a)*(distance>2?.69:.52)+(j===1?.8:0));
+ const center=auto?0:group?.12:enemy?.1:.28;
+ const follow=1-(1-center*envelope)/scale;
+ return {...base,span:base.span/scale,look:base.look.map((a,j)=>a+(focus[j]-a)*follow)};
+}
