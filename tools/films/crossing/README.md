@@ -21,14 +21,15 @@ export MOVIE=/tmp/films/gameplay-1
 node tools/films/crossing/check.cjs --plan
 PASS=layers nice -n 8 node tools/films/crossing/capture.cjs
 nice -n 8 python3 -B tools/films/crossing/music.py
-nice -n 8 node tools/films/crossing/edit.cjs
+nice -n 8 node --expose-gc tools/films/crossing/edit.cjs
 nice -n 8 node tools/films/crossing/check.cjs
 ```
 
-The output shares the MOVIE stem. The folder contains an MP4, a JPEG poster, English WebVTT captions and the cue sheet. Intermediate images and the uncompressed score stay under CROSSING. The movie uses the Cinzel and Source fonts, emblems, textures, game sound effects and procedural instruments already in this repository. No third-party footage or music is used.
+The output shares the MOVIE stem. The folder contains a web MP4 below 24 MB, a JPEG poster, English WebVTT captions and the cue sheet. The encoder writes a second higher bitrate copy directly from the same raw frames under CROSSING/master.mp4. Intermediate images and the uncompressed score stay under CROSSING. The movie uses the Cinzel and Source fonts, emblems, textures, game sound effects and procedural instruments already in this repository. No third-party footage or music is used.
 
 ## Revisions
 
+- On this Linux workspace, `bash tools/films/crossing/finish.sh` follows a running camera session or resumes any missing shots. It uses the preserved game in CROSSING/game when present. It locks the session against duplicate invocations, writes progress to CROSSING/run.log and verifies both exports. The last line starts with a UTC timestamp and COMPLETE or FAILED. Run it again after an interrupted session. Use a fresh CROSSING directory for a changed edit.
 - To reproduce the original combat close-ups from tools/capture.cjs, set ORIGINAL to the directory of its 24 fps combat JPEG sequence. It defaults to /tmp/glassfen-film. If the sequence is absent, capture.cjs draws those moments again from the game. Set FRESH=1 to force new game frames instead of the archive.
 - A capture resumes from the first missing file in each shot. Use a fresh CROSSING directory for a new build, or pass OVERWRITE=1 with specific shot names to replace an existing take. The shot list in cut.cjs accepts frame numbers and route keys.
 - PASS=proof records only representative frames. PASS=layers renders even frames and then fills the gaps. A full single pass is the default. Battle decisions are held on the native HUD with an editorial tap indicator. LIVE_UI=1 records every decision frame too.

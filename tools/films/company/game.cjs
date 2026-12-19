@@ -24,11 +24,14 @@ async function session(bell,record){
   await p.evaluate(async()=>{
    const rules=await import('./shrine/encounter.mjs');
    const {direction,headings,timeFor,resetView}=await import('./shrine/director.mjs');
+   const {trade}=await import('./shrine/provisions.mjs');
    const {vm,stage}=glassfen;
    vm.quality='high';vm.cinema=true;vm.reduce=false;glassfen.resize(true);
    const stock=structuredClone(vm.profile),store={};
    function reset(party){
-    vm.profile={...stock,party};vm.s=rules.start(vm.profile);
+    vm.profile=party.reduce((profile,id)=>trade(profile,'hire',id),stock);
+    if(vm.profile.party.join()!==party.join())throw Error('Recruitment failed for '+party.join());
+    vm.s=rules.start(vm.profile);
     vm.heads=headings();vm.selected='';vm.hover='';vm.review=null;vm.inspect='';vm.busy=false;
     vm.cam=resetView(innerWidth,innerHeight);
     glassfen.calculate(true);

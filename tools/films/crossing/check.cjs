@@ -79,8 +79,7 @@ async function plan(){
  console.log('Verified',confirmed,'accepted orders,',reel.length,'cuts and the job unlocks');
  captions(path.join(__dirname,'crossing.vtt'))
 }
-function video(){
- const file=dest+'.mp4';
+function video(file,limit){
  const info=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',file]));
  const v=info.streams.find(x=>x.codec_type==='video'),a=info.streams.find(x=>x.codec_type==='audio');
  assert.equal(v.codec_name,'h264');assert.equal(v.pix_fmt,'yuv420p');
@@ -88,7 +87,7 @@ function video(){
  assert.equal(v.avg_frame_rate,fps+'/1');assert.equal(+v.nb_frames,frames);
  assert.equal(a.codec_name,'aac');assert.equal(a.channels,2);assert.equal(+a.sample_rate,48000);
  assert(Math.abs(+v.duration-+a.duration)<.044);
- assert(+info.format.size<40000000);
+ assert(+info.format.size<limit);
  assert.equal(fs.readFileSync(dest+'.vtt','utf8'),fs.readFileSync(path.join(__dirname,'crossing.vtt'),'utf8'));
  const jpeg=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-of','json',dest+'.jpg'])).streams[0];
  assert.equal(jpeg.width,width);assert.equal(jpeg.height,height);
@@ -98,5 +97,9 @@ function video(){
    '-filter_threads','1','-i',file,'-f','null','-'],{stdio:['ignore','ignore','inherit']});
  console.log('Decoded',file,info.format.duration+'s,',(+info.format.size/1e6).toFixed(2)+' MB,',v.width+'×'+v.height,v.avg_frame_rate,a.codec_name,a.channel_layout);
 }
-plan().then(()=>{if(!process.argv.includes('--plan'))video()}).catch(e=>{console.error(e);process.exitCode=1});
+plan().then(()=>{
+ if(process.argv.includes('--plan'))return;
+ video(dest+'.mp4',24000000);
+ video(path.join(root,'master.mp4'),40000000);
+}).catch(e=>{console.error(e);process.exitCode=1});
 

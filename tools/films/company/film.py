@@ -172,7 +172,7 @@ def verify_sources():
     if missing:raise RuntimeError('Missing footage '+str(missing))
     if not (WORK/'both-banks.wav').exists():raise RuntimeError('Score missing')
 
-def encode_pass(number,partial):
+def encode_pass(number,partial,bitrate):
     # The panels and score cards barely move. The wake, frost and explosions
     # need most of the available bits, so measure the entire edit first.
     command=['ffmpeg','-hide_banner','-nostdin','-v','error','-y','-threads','1','-filter_threads','1',
@@ -181,14 +181,14 @@ def encode_pass(number,partial):
     command.extend([
        '-vf',f'scale={W}:{H}:out_color_matrix=bt709:out_range=tv,format=yuv420p,'
              'setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709',
-       '-c:v','libx264','-b:v',os.environ.get('VIDEO_RATE','3780k'),'-maxrate','10400k','-bufsize','14200k',
+       '-c:v','libx264','-b:v',bitrate,'-maxrate','10400k','-bufsize','14200k',
        '-preset','medium','-profile:v','high','-level','3.1','-threads','2','-g',str(2*FPS),
        '-x264-params','aq-mode=3:aq-strength=0.82:qcomp=0.68:rc-lookahead=48',
        '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',
        '-pass',str(number),'-passlogfile',str(WORK/'rate')])
     if number==1:command.extend(['-an','-f','null',os.devnull])
     else:command.extend([
-       '-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-movflags','+faststart',
+       '-af','volume=-1.1dB','-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-movflags','+faststart',
        '-metadata','title=The Fallow Crown — The Company','-metadata','artist=The Fallow Crown',
        '-metadata','comment=Gameplay film II. Original score: Both Banks.',str(partial)])
     output=subprocess.Popen(command,stdin=subprocess.PIPE)
@@ -209,12 +209,7 @@ def encode_pass(number,partial):
         raise
     assert count==END
 
-def master():
-    verify_sources()
-    caption_file()
-    target=OUT/'gameplay-2.mp4'
-    partial=WORK/'company-cut.mp4'
-    for number in [1,2]:encode_pass(number,partial)
+def finish(partial,target):
     info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(partial)]))
     video,sound=info['streams']
     assert video['codec_name']=='h264' and video['nb_frames']==str(END)
@@ -224,6 +219,30 @@ def master():
     assert b'moov' in header
     print(END,'frames,',partial.stat().st_size,'bytes',flush=True)
     partial.replace(target)
+
+def master():
+    verify_sources()
+    caption_file()
+    target=OUT/'gameplay-2.mp4'
+    partial=WORK/'company-cut.mp4'
+    for number in [1,2]:encode_pass(number,partial,os.environ.get('VIDEO_RATE','3780k'))
+    finish(partial,target)
+
+def web():
+    # Use the same motion analysis and original frames, never a compressed
+    # delivery file as an intermediate. The hosted version has a 25 MiB cap.
+    original=OUT/'gameplay-2.mp4'
+    if original.stat().st_size<=25*1024*1024:
+        print('The original fits the host limit.')
+        return
+    verify_sources()
+    stats=WORK/'rate-0.log'
+    assert sum(line.startswith('in:') for line in stats.read_text().splitlines())==END
+    assert (WORK/'rate-0.log.mbtree').stat().st_size>0
+    partial=WORK/'company-web.mp4'
+    encode_pass(2,partial,'2470k')
+    assert partial.stat().st_size<=25*1024*1024
+    finish(partial,OUT/'gameplay-2-web.mp4')
 
 def overview():
     contact=Image.new('RGB',(4*320,9*180))
@@ -235,4 +254,4 @@ def overview():
 
 if __name__=='__main__':
     command=sys.argv[1] if len(sys.argv)>1 else 'encode'
-    {'encode':master,'check':verify_sources,'captions':caption_file,'artwork':artwork,'overview':overview}[command]()
+    {'encode':master,'web':web,'check':verify_sources,'captions':caption_file,'artwork':artwork,'overview':overview}[command]()

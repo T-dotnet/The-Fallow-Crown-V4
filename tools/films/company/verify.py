@@ -34,6 +34,8 @@ def choreography():
         'advance-sela':('mage','move','D6'),
         'frost':('mage','frost','D3'),
         'oath':('guard','sanctuary','B6')}
+    subprocess.run(['node',Path(__file__).with_name('orders.mjs'),
+                    *[WORK/name/'shots.json' for name in checks]],check=True)
     for name,expected in checks.items():
         path=WORK/name
         take=json.loads((path/'shots.json').read_text())
@@ -55,10 +57,11 @@ def choreography():
         assert seals==[('fist','hammer'),('halo','halo'),('censer','censer')],seals
     print('All seven recorded actions and the three seal breaks match the cut.')
 
-def movie():
-    raw=OUT/'gameplay-2.mp4'
+def movie(web=False):
+    raw=OUT/('gameplay-2-web.mp4' if web else 'gameplay-2.mp4')
     video,audio=probe(raw,END)
-    assert 30000000<=raw.stat().st_size<=38000000
+    if web:assert 22000000<=raw.stat().st_size<=25*1024*1024
+    else:assert 30000000<=raw.stat().st_size<=38000000
     assert all(video.get(key)=='bt709' for key in ('color_space','color_transfer','color_primaries'))
     assert video.get('color_range')=='tv'
     assert audio['codec_name']=='aac' and int(audio['sample_rate'])==48000
@@ -85,7 +88,7 @@ def movie():
         if i>5 and i<END-16 and not 47<=i<=61:
             assert ImageStat.Stat(image.convert('L')).stddev[0]>7,('Empty frame',i)
     assert not p.stdout.read(1) and p.wait()==0
-    contact.save(WORK/'exported-scenes.jpg',quality=94)
+    contact.save(WORK/('web-scenes.jpg' if web else 'exported-scenes.jpg'),quality=94)
     level=subprocess.run(['ffmpeg','-threads','1','-filter_threads','1','-hide_banner','-i',str(raw),'-vn',
         '-af','ebur128=peak=true','-f','null','-'],capture_output=True,check=True,text=True).stderr
     result=level.split('Summary:')[-1]
@@ -97,7 +100,8 @@ def movie():
 
 if __name__=='__main__':
     import sys
-    if 'footage' in sys.argv:choreography()
+    if 'web' in sys.argv:movie(web=True)
+    elif 'footage' in sys.argv:choreography()
     else:
         oath()
         if 'oath' not in sys.argv:movie()

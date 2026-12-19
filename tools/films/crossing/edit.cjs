@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path');
 const {spawn}=require('node:child_process'),{once}=require('node:events');
 const {loadImage}=require('@napi-rs/canvas');
 const {reel,width:W,height:H,fps,frames}=require('./cut.cjs');
-const {root,raw,canvas,ctx,materials,poster,lower,interaction,finalCard,grad,spot,fade,clamp,ease,lerp,wash}=require('./plates.cjs');
+const {root,raw,canvas,ctx,materials,poster,lower,interaction,finalCard,spot,fade,ease,wash}=require('./plates.cjs');
 const dest=process.env.MOVIE||path.resolve(root,'../gameplay-1');
 const stills=['review','hud','submenu','defence'];
 const args=process.argv.slice(2);
@@ -24,7 +24,6 @@ function sources(s){
   return captured[index]
  })
 }
-const max=(a,b)=>a>b?a:b;
 function draw(c,art,s,n,im){
  const t=(n-s.start)/(s.n-1),ui=stills.includes(s.framing),jobs=s.framing==='wardrobe';
  if(!s.route){finalCard(c,art,t);return}
@@ -52,20 +51,26 @@ async function render(art){
  if(!fs.existsSync(music))throw Error('Run music.py first');
  const img=canvas(),c=ctx(img);
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
- const film=base+'.part.mp4';
- // Static gain from the measured -15.01 LUFS, -2.19 dBTP PCM mix.
+ // Encode the web copy and the higher bitrate master directly from the
+ // same RGBA frames. Neither output incurs a second compression pass.
+ const prints=[{base,rate:2700,buffer:5200,limit:24000000}];
+ if(!rough)prints.push({base:path.join(root,'master'),rate:4520,buffer:7800,limit:40000000});
+ const outputs=prints.flatMap(({base,rate,buffer})=>{
  const target=rough?['-preset','veryfast','-crf','22']:['-preset','fast','-crf','18'];
- const ff=spawn('ffmpeg',['-hide_banner','-nostdin','-v','error','-y','-threads','1',
-   '-filter_threads','1','-filter_complex_threads','1',
-   '-f','rawvideo','-pixel_format','rgba','-video_size',W+'x'+H,'-framerate',String(fps),'-i','pipe:0',
-   '-i',music,'-map','0:v:0','-map','1:a:0','-map_metadata','-1',
+ return ['-map','0:v:0','-map','1:a:0','-map_metadata','-1',
    '-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
    '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',
    '-c:v','libx264',...target,'-profile:v','high','-level','3.1',
-   '-maxrate','3450k','-bufsize','6300k','-threads','1','-g','48',
+   '-maxrate',rate+'k','-bufsize',buffer+'k','-threads','1','-g','48',
+   // Static gain from the measured -15.01 LUFS, -2.19 dBTP PCM mix.
    '-af','volume=-1dB','-c:a','aac','-b:a','176k','-ar','48000','-ac','2',
    '-metadata','title=The Fallow Crown • The Crossing',
-   '-metadata','comment=Glassfen gameplay montage, Act I','-movflags','+faststart',film],
+   '-metadata','comment=Glassfen gameplay montage, Act I','-movflags','+faststart',base+'.part.mp4'];
+ });
+ const ff=spawn('ffmpeg',['-hide_banner','-nostdin','-v','error','-y','-threads','1',
+   '-filter_threads','1','-filter_complex_threads','1',
+   '-f','rawvideo','-pixel_format','rgba','-video_size',W+'x'+H,'-framerate',String(fps),'-i','pipe:0',
+   '-i',music,...outputs],
    {stdio:['pipe','ignore','inherit']});
  const closed=once(ff,'close');let sent=0;
  try{
@@ -78,15 +83,19 @@ async function render(art){
     draw(c,art,s,n,im);
     if(!ff.stdin.write(img.data()))await once(ff.stdin,'drain');
     sent++;
+    // Keep native image buffers short-lived in a shared capture session.
+    if(sent%24===0)global.gc?.();
    }
   }
  }finally{ff.stdin.end()}
  const [rc]=await closed;
  if(rc||sent!==frames)throw Error('Video stopped at frame '+sent+', ffmpeg exit '+rc);
- const size=fs.statSync(film).size;
- if(size>40000000)throw Error('Output exceeds 40 MB');
- fs.renameSync(film,base+'.mp4');
- console.log('Finished',base+'.mp4',sent+' frames, '+(size/1e6).toFixed(2)+' MB',new Date().toISOString())
+ for(const {base,limit} of prints){
+  const film=base+'.part.mp4',size=fs.statSync(film).size;
+  if(size>=limit)throw Error(film+' exceeds '+limit/1e6+' MB');
+  fs.renameSync(film,base+'.mp4');
+  console.log('Finished',base+'.mp4',sent+' frames, '+(size/1e6).toFixed(2)+' MB',new Date().toISOString())
+ }
 }
 async function proofs(art,ids){
  const img=canvas(),c=ctx(img);

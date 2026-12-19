@@ -29,3 +29,7 @@ Mara hires Ivo and Ana in sequence at the Dry Boot. The two contracts take the p
 The score is in 6/8 with a 1.5-second bar. The oar strike, nine lantern chimes, wake and ward map to their animation times. The three seal breaks use the corresponding Drowned Bell combat events and their original sound layering.
 
 The final encode uses two H.264 passes, BT.709 video and a 48 kHz stereo AAC track. The first pass measures motion across the edit to reserve more detail for particle effects and the fight. The film verifier decodes every frame, measures the AAC loudness and true peak, and writes a contact sheet of all 36 cuts to `company/exported-scenes.jpg`.
+
+For hosts with a 25 MiB upload cap, run `python3 -B tools/films/company/film.py web` after the master. If the original exceeds the limit, this creates `gameplay-2-web.mp4` from the source frames and existing first-pass data. Verify that file with `python3 -B tools/films/company/verify.py web`.
+
+On Linux, `python3 -u -B tools/films/company/finish.py` resumes an interrupted build from the existing motion analysis and source frames, then builds and verifies the web edition if needed. Optional PID arguments make it wait for an encoder already running. The check logs are `company/verified.log` and `company/web-verified.log`.
