@@ -3,7 +3,7 @@
 import {brushAffine,groundTexturePeriod} from './glassfen-paint.mjs';
 import {dot,sub,unit,clamp} from './glassfen-world.mjs';
 
-export function software(canvas,tiles,faceAlbedo,storybook=false) {
+export function software(canvas,tiles,faceAlbedo,storybook=false,enemyFace=null) {
  const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)return null;
  const layer=document.createElement('canvas'),painter=layer.getContext('2d',{alpha:true});
  const sun=unit(storybook?[-3,5,4]:[-3,4,2]),bounce=unit([.69,.31,.52]);
@@ -52,17 +52,18 @@ export function software(canvas,tiles,faceAlbedo,storybook=false) {
      ink={strength:mat===1?.41:texture==='figure'?(mat===8?(storybook?.55:.77):storybook?.68:.66):mat===3?(storybook?.67:.77):mat===0?(storybook?.76:.85):storybook&&mat===2?(sx>5?.39:.67):.78,mode:mat===1?'source-over':'overlay',pattern:patterns[mat===0?'earth':mat===1?'water':mat===3?'foliage':mat===6?'wood':mat===7?'cloth':mat===8?'steel':mat===9?'hide':'stone'],transform,bounds:[x-1,y-1,w+2,h+2]};
     }
    }
-   if(mat===11&&faceAlbedo?.naturalWidth){
+   const image=mat===12?enemyFace:mat===11?faceAlbedo:null;
+   if(mat===12||image?.naturalWidth){
     const uv=[];let alpha=0;
     for(let j=0;j<3;j++){
-     const at=i+j*11+6;uv.push(data[at]*faceAlbedo.naturalWidth,data[at+1]*faceAlbedo.naturalHeight);alpha+=data[at+2]/3;
+     const at=i+j*11+6;uv.push(data[at]*(image?.naturalWidth??1),data[at+1]*(image?.naturalHeight??1));alpha+=data[at+2]/3;
     }
     const normal=unit([data[i+3]+data[i+14]+data[i+25],data[i+4]+data[i+15]+data[i+26],data[i+5]+data[i+16]+data[i+27]]);
     if(dot(normal,forward)>.20)continue;
     const transform=area>1?brushAffine(uv,xy):null;
     // A soft key light keeps the unpainted side blended with the projection.
     const shine=.86+.19*Math.max(0,dot(normal,sun));
-    values.push({xy,d:d/3,fill:tint(.65*shine,.43*shine,.3*shine),opacity,mat,face:transform&&alpha>.009?{transform,alpha}:null});
+    values.push({xy,d:d/3,fill:mat===12?tint(.32*shine,.28*shine,.21*shine):tint(.65*shine,.43*shine,.3*shine),opacity,mat,face:image?.naturalWidth&&transform&&alpha>.009?{transform,alpha,image}:null});
     continue;
    }
    if(mat===1){const freq=Math.sin(data[i]*4.7+data[i+2]*10.9)*.010; r=(r+data[i+17]+data[i+28])/3*(.82-night*.21)+freq;g=(g+data[i+18]+data[i+29])/3*(.89-night*.22)+freq;b=(b+data[i+19]+data[i+30])/3*(.97-night*.15)+freq;}
@@ -111,7 +112,7 @@ export function software(canvas,tiles,faceAlbedo,storybook=false) {
    if(gradient){const [x,y,a,b,dark,light]=gradient;ink=context.createLinearGradient(x,y,a,b);ink.addColorStop(0,dark);ink.addColorStop(1,light);}
    context.fillStyle=ink;
    context.beginPath(); context.moveTo(xy[0],xy[1]);context.lineTo(xy[2],xy[3]);context.lineTo(xy[4],xy[5]);context.closePath();context.fill();
-   if(opacity===1&&mat!==4){context.lineWidth=mat===10||mat===11||storybook&&mat===8?.23:.60;context.strokeStyle=ink;context.stroke();}
+   if(opacity===1&&mat!==4){context.lineWidth=mat===10||mat===11||mat===12||storybook&&mat===8?.23:.60;context.strokeStyle=ink;context.stroke();}
    if(face){
     // Slight sub-pixel overlap fills the antialiased gaps between adjacent
     // UV triangles without leaving a triangulation grid on the portrait.
@@ -123,7 +124,7 @@ export function software(canvas,tiles,faceAlbedo,storybook=false) {
      if(i===0)context.moveTo(x+dx*scale,y+dy*scale);else context.lineTo(x+dx*scale,y+dy*scale);
     }
     context.closePath();context.clip();context.transform(...face.transform);context.globalAlpha=face.alpha;
-    context.drawImage(faceAlbedo,0,0);context.restore();
+    context.drawImage(face.image,0,0);context.restore();
    }
    if(brush){
     context.save();context.clip();context.transform(...brush.transform);context.globalCompositeOperation=brush.mode;context.globalAlpha=brush.strength;

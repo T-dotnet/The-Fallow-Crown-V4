@@ -1,3 +1,4 @@
+import {paintMireling} from './glassfen-mireling.mjs';
 import {floatOrders} from './glassfen-hud.mjs';
 import {paintMara} from './glassfen-mara.mjs';
 import {lensPlan} from './glassfen-lens.mjs';
@@ -24,7 +25,7 @@ varying float M,A,D;
 uniform vec3 sun,ambient;
 uniform float time,night,storm,fog;
 uniform sampler2D earthPaint,stonePaint,woodPaint,clothPaint,waterPaint,steelPaint,foliagePaint,facePaint;
-uniform float painted,finished,craft;
+uniform float painted,finished,craft,castAtlas;
 float rnd(vec3 a){return fract(sin(dot(mod(a,137.0),vec3(12.9898,48.233,27.263)))*4375.344);}
 float grain(vec3 a){vec3 i=floor(a),t=fract(a);t=t*t*(3.-2.*t);return mix(mix(mix(rnd(i),rnd(i+vec3(1.,0.,0.)),t.x),mix(rnd(i+vec3(0.,1.,0.)),rnd(i+vec3(1.,1.,0.)),t.x),t.y),mix(mix(rnd(i+vec3(0.,0.,1.)),rnd(i+vec3(1.,0.,1.)),t.x),mix(rnd(i+vec3(0.,1.,1.)),rnd(i+vec3(1.,1.,1.)),t.x),t.y),t.z);}
 void main(){
@@ -40,7 +41,13 @@ void main(){
  }
  vec3 outc;
  if(M>10.5){
-  vec3 skin=mix(vec3(.64,.42,.29),texture2D(facePaint,clamp(C.xy,vec2(.01),vec2(.99))).rgb,C.z);
+  vec2 uv=clamp(C.xy,vec2(.01),vec2(.99));
+  if(castAtlas>.5)uv.x=uv.x*.5+(M>11.5?.5:0.);
+  if(M>11.5){
+   vec3 etched=mix(vec3(.32,.28,.21),texture2D(facePaint,uv).rgb,C.z);
+   gl_FragColor=vec4(etched*(.79+.24*sunlit)*mix(vec3(1.,.99,.96),vec3(.69,.78,.91),night*.72),A);return;
+  }
+  vec3 skin=mix(vec3(.64,.42,.29),texture2D(facePaint,uv).rgb,C.z);
   gl_FragColor=vec4(skin*(.91+.14*sunlit)*mix(vec3(1.,.98,.97),vec3(.78,.85,1.),night*.65),A);return;
  }
  if(M>.5&&M<1.5){
@@ -162,23 +169,31 @@ function figurine(m,u,p,time,style){
  }
 }
 const fav=[color('d8f6ab'),color('ffd579'),color('a5dcf2'),color('ff8d4a')];
-export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtlas,landscapeAtlas,storybook=false){
+export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtlas,landscapeAtlas,storybook=false,mirePaint=null,mireStudy=false){
  const gl=canvas.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:false});
  let cpu,uni,attrs,land,water,dynamic,put,draw;
  const tiles=paintTiles(document,atlas,finishes,styleAtlas,landscapeAtlas,storybook);
  if(storybook){finishStorybookTiles(document,tiles);tiles.cloth=brushedWool(document);}
  tiles.earth=groundPaint(document,tiles.earth);
  let staticV=[];
- if(!gl){cpu=software(canvas,tiles,faceAlbedo,storybook);if(!cpu)return null;}
+ if(!gl){cpu=software(canvas,tiles,faceAlbedo,storybook,mirePaint);if(!cpu)return null;}
  if(gl){
  const compile=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
  const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
  gl.uniform1f(gl.getUniformLocation(program,'craft'),storybook?1:0);
+ let faceSheet=faceAlbedo;
+ if(mireStudy&&mirePaint?.naturalWidth){
+   const atlas=document.createElement('canvas');atlas.width=1024;atlas.height=512;
+   const a=atlas.getContext('2d');
+   if(faceAlbedo?.naturalWidth)a.drawImage(faceAlbedo,0,0,512,512);
+   a.drawImage(mirePaint,512,0,512,512);faceSheet=atlas;
+ }
+ gl.uniform1f(gl.getUniformLocation(program,'castAtlas'),faceSheet!==faceAlbedo?1:0);
  gl.uniform1f(gl.getUniformLocation(program,'painted'),atlas?.naturalWidth||styleAtlas?.naturalWidth?1:0);
  gl.uniform1f(gl.getUniformLocation(program,'finished'),finishes?.naturalWidth||styleAtlas?.naturalWidth?1:0);
- for(const [i,[name,tile]] of [...Object.entries(tiles).filter(([name])=>name!=='hide'),...(faceAlbedo?.naturalWidth?[['face',faceAlbedo]]:[])].entries()){
+ for(const [i,[name,tile]] of [...Object.entries(tiles).filter(([name])=>name!=='hide'),...(faceSheet?.width?[['face',faceSheet]]:[])].entries()){
   const texture=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tile);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
@@ -315,7 +330,13 @@ export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtla
     const f=angle??((caster&&fx?.from&&fx.from!==(fx.to??fx.at))?Math.atan2(b[0]-a[0],b[2]-a[2]):inspect==='mara'?.58:.42);
     paintMara(mesh,p,f,{storybook,time:reduce?0:nowSec,phase:progress,path:move&&!reduce,strike:caster&&impact&&progress<1&&!reduce,hit:hit&&!reduce,dead:u.hp<=0,inspect:inspect==='mara',paintedFace:!!faceAlbedo?.naturalWidth&&distance<.42,spell:caster&&['lightning','frost','ember','lantern','beacon'].includes(actionKind)&&progress<1&&!reduce,defense:caster&&['parry','dodge','counter'].includes(actionKind)&&progress<1?actionKind:null});
    }else{
-    figurine(mesh,u,p,reduce?0:nowSec,{phase:progress,path:move?fx.path:null,angle,hit:hit&&!reduce,defeated:fx?.defeated?.includes(u.id),swing:caster&&impact&&progress<1&&!reduce});
+    if(mireStudy&&u.sprite==='mireling'){
+     const attack=actionKind==='spit'&&caster&&progress<1&&!reduce;
+     const target=attack&&fx.to?location(fx.to):null;
+     const direction=angle??(target?Math.atan2(target[0]-p[0],target[2]-p[2]):inspect===u.id?.57:-1.6);
+     paintMireling(mesh,p,direction,{time:reduce?0:nowSec,phase:progress,path:move&&!reduce,hit:hit&&!reduce,
+      spit:attack,dead:u.hp<=0,inspect:inspect===u.id,painted:Boolean(mirePaint?.naturalWidth)});
+    }else figurine(mesh,u,p,reduce?0:nowSec,{phase:progress,path:move?fx.path:null,angle,hit:hit&&!reduce,defeated:fx?.defeated?.includes(u.id),swing:caster&&impact&&progress<1&&!reduce});
    }
    pin(u.id,u.hp<=0||inspect?null:screenPoint(add(p,[0,u.sprite==='thornback'?.84:u.id==='mara'?1.04:.75,0])),u.hp,u.max);
   }

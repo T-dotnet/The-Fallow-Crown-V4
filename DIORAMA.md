@@ -164,3 +164,13 @@ overlapping shoulder plates and shield edges carry a few irregular chips and
 scratches instead of a uniform bright border. Reduced the steel atlas opacity
 and raised the leather belt and strap over the new metal. Original Mara,
 cloth, face and battle mechanics are unchanged.
+
+**Mireling study:** In Storybook only, `enemy=study` opts into the carved
+marsh scavenger instead of the prototype. `focus=mire` frames it on load.
+The nose and cheek relief are real mesh. The frontal carved-alder albedo
+(`dist/art/mireling-carved-albedo.webp`, generated from a front-on material
+prompt for a narrow-eyed, repaired wooden mask) follows the head pose and
+blends to the wrapped edge. It is not a flat character card. The layered
+waxed cloth, harness, long stride and spit wind-up use the normal combat
+render loop and change no damage, collision, saves or routes. Thornback and
+the default enemy models remain unchanged.
