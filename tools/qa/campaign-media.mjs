@@ -12,7 +12,8 @@ import {reel} from '../../dist/varda/films.mjs';
 import {chapters,contracts} from '../../dist/lantern/story.mjs';
 import {scenePlan} from '../../dist/lantern/cutscene.mjs';
 import {preludePlan} from '../../dist/lantern/prelude.mjs';
-import {epiloguePlan} from '../../dist/lantern/epilogue.mjs';
+import {epiloguePlan,epiloguePainting} from '../../dist/lantern/epilogue.mjs';
+import {campaignArt} from '../../dist/shrine/campaign-art.mjs';
 import {battlePainting} from '../../dist/lantern/loading.mjs';
 import {filmCues} from '../../dist/lantern/film-score.mjs';
 import {sequence} from '../../dist/prologue/chronicle.mjs';
@@ -73,12 +74,21 @@ for(const c of [...chapters,...contracts]){
 for(const id of ['quarry','rampart'])late(preludePlan(id));
 late(epiloguePlan());
 for(const shot of sequence)check('prologue/'+shot.file);
-for(const leaf of ['orchard','witness','cistern','reedmarket'])check('shrine/art/atlas-'+leaf+'.webp');
+for(const shot of epiloguePlan().shots){
+ const src=epiloguePainting(shot).backgroundImage.split('"')[1];
+ check(src);
+}
 for(const file of ['prologue/prologue.mp3','prologue/music.mp3','shrine/sound/music.mp3',
  'shrine/sound/ambient.mp3','screens/seventh-tooth.jpg'])check(file);
 const stories=Array.from(campaign.values()).filter(v=>v==='story').length;
 assert.equal(stories,29);
 assert.equal(campaign.size-stories,8);
-if(process.argv.includes('--list'))console.log([...assets].sort().join('\n'));
+if(process.argv.includes('--hosted')){
+ const base='https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/shrine/campaign-art.mjs';
+ for(const path of [...assets].sort()){
+  const plate=path.match(/^shrine\/art\/atlas-(.+)\.webp$/);
+  console.log(path,plate?campaignArt(plate[1],base):new URL('/'+path,base).href);
+ }
+}else if(process.argv.includes('--list'))console.log([...assets].sort().join('\n'));
 else console.log(stories,'story battles and',campaign.size-stories,'requests with opening and ending tracks,',
  shared,'early films,',clips,'late voice clips and',assets.size,'media files checked.');

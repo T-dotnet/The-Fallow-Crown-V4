@@ -9,6 +9,16 @@ import {directScene} from './dist/lantern/film-actors.mjs';
 import {impact,filmCues} from './dist/lantern/film-score.mjs';
 import {survey} from './dist/lantern/survey.mjs';
 import {answer} from './dist/shrine/foreshore-quarry-answer.mjs';
+import {campaignArt} from './dist/shrine/campaign-art.mjs';
+
+test('The final illustrated scenes use Cinema on the game domain and local originals offline',()=>{
+ for(const key of ['orchard','witness','cistern','reedmarket']){
+  const game='https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/lantern/epilogue.mjs';
+  const plate='atlas-'+key+'.webp';
+  assert.equal(campaignArt(key,game),'https://fallow-crown-cinema.lagpostadi.chatgpt.site/atlas/'+plate);
+  assert.equal(campaignArt(key,'https://localhost/game/lantern/epilogue.mjs'),'https://localhost/game/shrine/art/'+plate);
+ }
+});
 
 const aspects=[390/844,320/568,1055/979,16/9,844/390];
 function artwork(){

@@ -2,6 +2,7 @@ import {lastLeaf} from './epilogue-lines.mjs';
 import {voiceClip} from './voices/index.mjs';
 import {playScene,scenePainting} from './cutscene.mjs';
 import {saveData} from '../shrine/arrival-frame.mjs';
+import {campaignArt} from '../shrine/campaign-art.mjs';
 
 export {lastLeaf};
 export const epilogueTitle='One More Line';
@@ -59,8 +60,11 @@ export function epilogueView(b,plan,shot,p,aspect,reduce=false){
 export function epiloguePainting(shot,view=globalThis){
  if(saveData(view))return scenePainting('daybreak',view);
  const i=shot.index;
- const file=i<3?'atlas-orchard':i<8?'atlas-witness':i<14?'atlas-cistern':'atlas-reedmarket';
- return {backgroundImage:'url("'+new URL('../shrine/art/'+file+'.webp',import.meta.url).href+'")',
+ const key=i<3?'orchard':i<8?'witness':i<14?'cistern':'reedmarket';
+ // The hosted paintings live alongside the other Act III plates at Cinema.
+ // Keep relative file resolution for offline viewers and production checks.
+ const href=campaignArt(key,import.meta.url);
+ return {backgroundImage:'url("'+href+'")',
   backgroundSize:'cover',backgroundPosition:'50% 43%'};
 }
 export function epilogue({root,prefs={},sound=prefs.sound??true,reduce=prefs.reduce,...ctx}={}){
