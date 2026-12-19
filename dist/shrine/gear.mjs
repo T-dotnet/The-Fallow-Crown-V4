@@ -483,6 +483,8 @@ export function wearGear(a,art,{weapon='sword',shield='sun'}={}){
  if(Object.hasOwn(winterWeapons,weapon)){
   replace(a.sword,m=>{grip(m,weapon==='nightstar'||weapon==='quill');winterWeapons[weapon](m)});
   a.sword.userData.winter=true;
+  // As the wrist rolls, a corner of the broad maul can dip below its spike.
+  if(weapon==='mallet')a.sword.geometry.userData.wideHead={center:.688,radius:.19};
   // Align the cutting edge with the wrist. The fall solver undoes this
   // turn before setting the broad face down against the ground.
   gripRoll(a.sword,-.9);

@@ -867,6 +867,9 @@ function bladeDirection(a,p,arm,goal,chest){
  }
  const adjust=new T.Quaternion().setFromUnitVectors(base,dir);
  p.sword.copy(inv(chest).multiply(adjust).multiply(absQ));
+ // Only inspect the rolled head's vertices if its bounding sphere reaches the floor.
+ const head=a.sword.geometry?.userData.wideHead;
+ return head&&wrist.y+dir.y*head.center<head.radius;
 }
 
 function reach(a,p){
@@ -905,10 +908,11 @@ function reach(a,p){
    facing.premultiply(chest).slerp(release,ramp(p.drop,0,.63))
     .slerp(rest,p.drop).premultiply(local);
   }
-  if(blade)bladeDirection(a,p,{shoulder,elbow,hand},goal,chest);
+  const lowHead=blade&&bladeDirection(a,p,{shoulder,elbow,hand},goal,chest);
   // The sentry's recurve and the Warden's deep shield rim extend beyond the
   // glove. Roll them flat and let the hand rest at their true ground height.
-  if(p.drop&&(a.fen&&a.ranger===blade||a.ally||a.id==='mara'&&a.sword.userData.winter)){
+  const resting=p.drop&&(a.fen&&a.ranger===blade||a.ally||a.id==='mara'&&a.sword.userData.winter);
+  if(resting||lowHead){
    const up=UP.clone().applyQuaternion(local);
    const minY=clearance(hand,chest.clone().multiply(facing));
    goal.addScaledVector(up,max(0,minY-up.dot(goal)-rig.position.y));
