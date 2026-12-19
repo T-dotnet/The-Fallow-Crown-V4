@@ -1,6 +1,8 @@
 // Compact the site's game modules, keeping the repository and offline build readable.
 // Run against a fresh Sites staging tree with esbuild 0.25+ on NODE_PATH.
 // The renderer and CSS keep their module URLs, relative asset paths and licenses.
+// For an incremental release, pass only the freshly exported dist/ paths after
+// the target. Re-running a minifier over earlier builds can change other modules.
 const fs=require('node:fs');
 const path=require('node:path');
 const esbuild=require('esbuild');
@@ -16,9 +18,11 @@ function* walk(folder){
   else if(entry.isFile()&&/\.(mjs|css)$/.test(entry.name))yield file;
  }
 }
+const changed=new Set(process.argv.slice(3).map(p=>p.replace(/^dist\//,'')));
 let bytes=0,files=0;
 for(const folder of ['shrine','varda','v2']){
  for(const file of walk(path.join(target,folder))){
+  if(changed.size&&!changed.has(path.relative(target,file)))continue;
   const text=fs.readFileSync(file,'utf8');
   const {code,warnings}=esbuild.transformSync(text,{loader:file.endsWith('.css')?'css':'js',
    sourcefile:file,legalComments:'inline',target:'es2022',charset:'utf8',minify:true});
