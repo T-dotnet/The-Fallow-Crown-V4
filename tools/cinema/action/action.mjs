@@ -40,7 +40,11 @@ const groups=[
   ['phoenix','The Phoenix','Act IV · Model study','At Lantern Gate, the phoenix opens its wings over three nests. Look for the sun, the crescent and the star.',
    'A vast scarlet and gold bird with turquoise eyes on its flight feathers spreads its wings above three glowing eggs.'],
   ['crest','The crest','Act IV · Model study','Gold pins run from the brow to the red tips of the crest. A thin halo rises behind the crown.',
-   'Close view of the hooked gold beak, blue eye, swept feathers and delicate halo.'],
+   'Close view of the hooked gold beak, amber eye, swept feathers and delicate halo.'],
+  ['face','Eyes of amber','Act IV · Model study','The gold line above each eye sweeps back into the cheek feathers. Three turquoise stones catch the light at the base of the crest.',
+   'The phoenix faces the camera, its amber pupils framed in gold, red and indigo plumage.'],
+  ['cry','The warning','Act IV · Model study','The bill opens and the crest lifts as the phoenix calls to its brood.',
+   'Side view of the hooked gold beak opening as the phoenix cries out.'],
   ['glide','On the wing','Act IV · Model study','High above the gate, the phoenix banks before choosing its line of attack.',
    'The phoenix in a banking turn over dark water.'],
   ['dive','The dive','Act IV · Model study','The talons swing forward in the last instant before the bird reaches the steps.',
@@ -96,7 +100,7 @@ function show(){
   $('#series').replaceChildren(...links.map(p=>{
    const link=document.createElement('a');
    link.href=ref(p);link.title=p.title;
-   link.textContent=({mara:'Mara',front:'Front',context:'Strike',glove:'Glove',atlas:'Map',town:'Arcade',canopy:'Feast',hour:'Clock',glide:'Flight',crest:'Crest',dive:'Dive',phoenix:'Nest'})[p.id]||p.title;
+   link.textContent=({mara:'Mara',front:'Front',context:'Strike',glove:'Glove',atlas:'Map',town:'Arcade',canopy:'Feast',hour:'Clock',glide:'Flight',face:'Face',cry:'Cry',crest:'Crest',dive:'Dive',phoenix:'Nest'})[p.id]||p.title;
    return link;
   }));
  }

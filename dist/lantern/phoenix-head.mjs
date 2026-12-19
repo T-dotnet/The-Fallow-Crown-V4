@@ -1,127 +1,72 @@
-import {group,PI,TAU,sin,cos,mix,clamp,smooth,shift,add,mul,tint,lerp,unit,
-  METAL,GLOW,ENAMEL,FUR,HORN} from '../shrine/forge.mjs';
-import {piece,basis,sweep,cabochon,foil,sides,mantle,fire,sun,night,gold,light,brass,ink,lapis} from './phoenix-gold.mjs';
+import {group,PI,TAU,sin,cos,clamp,smooth,shift,tint,
+  METAL,GLOW,ENAMEL,FUR} from '../shrine/forge.mjs';
+import {piece,cabochon,foil,sides,mantle,fire,sun,night,gold,light,brass} from './phoenix-gold.mjs';
 import {plume} from './phoenix-plume.mjs';
+import {upperBill,lowerBill,jawHinge} from './phoenix-face-bill.mjs';
+import {temple,eyeLevel,eyes,openLids,seatedLids} from './phoenix-face-gaze.mjs';
 
 const N=[0,0,1];
-const mask='321027',ivory='ffe9a0',teal='0d777c';
+const teal='0d777c';
+const copper={base:'5d1626',mid:'d93413',tip:'ffaa27'};
+const coal={base:'4e1231',mid:'671132',tip:'15142b'};
 
-// Each cross-section descends from the culmen to a shearing edge.
-// The final three stations curl back over the tip of the lower beak.
-function bill(m){
- const profile=[[.203,-.133,.246,.226],[.37,-.144,.257,.317],[.486,-.147,.223,.314],
-  [.602,-.153,.182,.267],[.706,-.161,.151,.217],[.797,-.192,.104,.167],
-  [.855,-.244,.067,.125],[.868,-.293,.043,.068],[.853,-.347,.021,.043],[.813,-.392,.006,.012]];
- const rows=profile.map(([z,y,w,h])=>{
-  const pt=(k,v)=>[k*w*.818,-.019+.82*(y+v*h),.267+(z-.267)*.802];
-  return [pt(-1,.072),pt(-.949,.386),pt(-.714,.712),pt(-.348,.921),pt(0,1),pt(.348,.921),pt(.714,.712),
-   pt(.949,.386),pt(1,.072),pt(.958,0),pt(.28,.036),pt(-.28,.036),pt(-.958,0)];
- });
- for(let i=1;i<rows.length;i++){
-  const c=i===1?'c44a17':i<4?'f09320':i<6?'de7c1d':i===6?'854427':'2c1926';
-  m.join(rows[i-1],rows[i],k=>k===8||k===12?gold:k>8?'3a1220':tint(c,.858+.346*sin(PI*k/7)),i<7?HORN:ENAMEL);
- }
- m.fan(rows.at(-1),ink,HORN);
- m.tube(rows.slice(1,-2).map(row=>row[4]),[.018,.02,.018,.015,.012,.008,.005],light,METAL,5);
- for(const s of sides){
-  const n=unit([s,.31,.268]),offset=basis(n),p=[s*.163,-.036,.486];
-  const ring=(r,h)=>Array.from({length:10},(_,i)=>{
-   const t=TAU*i/10;
-   return offset(p,s*.049*r*cos(t),r*(.023*sin(t)+.011*cos(t)),h);
-  });
-  const outer=ring(1.28,-.019),lip=ring(1,.003),hole=ring(.743,.001);
-  m.join(outer,lip,light,HORN);m.join(lip,hole,brass,HORN);
-  m.fan(hole,'251021',FUR,offset(p,0,0,.002));
-  m.tube(rows.slice(0,7).map(row=>row[s<0?0:8]),[.014,.017,.014,.011,.009,.007,.003],gold,METAL,5);
- }
-}
-
-function lowerBill(m){
- const outline=[[0,0,.211,.108],[.133,-.003,.216,.138],[.241,-.014,.195,.127],
-  [.376,-.011,.14,.102],[.486,-.017,.091,.064],[.582,-.035,.023,.035]];
- const rows=outline.map(([z,y,w,h])=>Array.from({length:11},(_,j)=>{
-  const t=j*PI/10;
-  return [w*cos(t),y-h*sin(t),z];
- }));
- for(let i=1;i<rows.length;i++){
-  m.join(rows[i-1],rows[i],j=>j===10?'471027':j<1||j>8?gold:i===5?'471720':'aa421a',HORN);
- }
- m.fan(rows.at(-1),'602320',HORN);
- m.oval([0,-.025,.227],[.127,.037,.176],'991a30',FUR,10,4);
- for(const j of [0,10])m.tube(rows.map(r=>r[j]),[.014,.013,.011,.01,.009,.004],light,METAL,5);
-}
-
-const eyePoint=s=>[.319*s,.083,.37],eyeNormal=s=>unit([.682*s,.162,.724]);
 function face(m){
  m.lathe([0,0,0],[[-.423,.172,.202,0,-.088],[-.327,.354,.359,0,-.056],
   [-.191,.465,.455,0,-.018],[.034,.502,.487],[.185,.491,.444,0,-.012],
   [.312,.414,.361,0,-.043],[.414,.279,.222,0,-.072],[.461,.096,.102,0,-.128]],
   (j,i)=>tint(['7d1221','a52019','bd231a','b3241e','c12417','de3820','ea4a1b'][j],i%3?1:.929),FUR,20,0,.73);
  for(const s of sides){
-  // Scalloped cheek ruff. The lapis tear starts at the outer canthus.
+  // Overlap the long ear coverts with shorter featherlets as they
+  // turn from the sides of the skull onto the gold throat.
   for(let i=0;i<7;i++){
    const u=i/6;
-   const a=[s*(.301+.123*u),-.116+.324*u,.284-.29*u];
-   const b=[s*(.537+.202*u),-.558+.742*u,-.224-.469*u];
-   plume(m,a,b,.121,[.836*s,.022,.55],{...(i<3?sun:fire),detail:1,shaft:true,seed:i,bend:[s*.085,-.014,.054]});
+   const a=[s*(.294+.097*u),-.152+.336*u,.263-.181*u];
+   const b=[s*(.491+.18*u),-.591+.805*u,-.284-.732*u-.061*sin(3*i)];
+   plume(m,a,b,.117,[.836*s,.022,.55],{...(i<3?sun:fire),detail:i%2,shaft:true,seed:i,
+    bend:[s*.099,-.079,.012],twist:.154*s});
   }
   for(let i=0;i<4;i++){
    const u=i/3;
-   const a=[s*(.244+.123*u),-.064+.151*u,.37-.057*u];
-   const b=[s*(.491+.157*u),-.393+.365*u,-.022-.39*u];
-   plume(m,a,b,.097,[.72*s,.11,.683],{...(i<2?night:mantle),detail:1,shaft:i%2===0,bend:[s*.084,-.033,.041],seed:i});
+   const a=[s*(.233+.132*u),-.111+.148*u,.36-.068*u];
+   const b=[s*(.46+.203*u),-.438+.439*u,-.176-.606*u];
+   plume(m,a,b,.097,[.72*s,.11,.683],{...(i<2?copper:coal),detail:1,shaft:i%2===0,
+    bend:[s*.099,-.137,.034],seed:i});
   }
-  const p=eyePoint(s),N=eyeNormal(s),pt=basis(N);
-  const eye=(x,y,h)=>pt(p,s*x,y+.207*x,h-.972*(x*x+y*y));
-  const band=(w,h,d)=>Array.from({length:18},(_,i)=>{
-   const t=TAU*i/18;
-   return eye(w*cos(t),h*sin(t)*(.334+.666*Math.abs(sin(t))),d);
-  });
-  const a=band(.251,.132,-.031),b=band(.217,.102,.019),c=band(.171,.077,.038);
-  m.join(a,b,i=>i<9?'8d1d11':gold,HORN);m.join(b,c,mask,ENAMEL);m.fan(c,ink,ENAMEL,eye(0,0,.044));
-  const arch=[[-.186,-.008,.011],[-.131,.052,.027],[-.036,.087,.034],[.086,.078,.031],[.184,.039,.025],[.292,.095,.004]];
-  const rim=arch.map(([x,y])=>eye(x,y,.057));
-  m.tube(rim,arch.map(r=>r[2]),'b72b13',FUR,8,true);
-  m.tube(arch.map(([x,y])=>eye(x,y-.006,.082)),[.007,.015,.017,.017,.01,.002],light,METAL,6,true);
-  m.tube([eye(-.154,-.016,.042),eye(-.076,-.068,.047),eye(.023,-.081,.045),eye(.164,-.013,.032)],
-   [.005,.014,.017,.005],'ff971d',METAL,5);
-  plume(m,[s*.376,.218,.251],[s*.74,.439,-.371],.129,[s*.51,.5,.7],{...fire,detail:1,shaft:true,bend:[s*.077,.021,.109]});
-  const brow=[.214*s,.206,.37];
-  foil(m,brow,[.581*s,.439,-.075],.062,[s*.68,.53,.59],gold);
+  for(let i=0;i<4;i++){
+   const u=i/3;
+   const a=[s*(.033+.202*u),-.221+.068*u,.349-.071*u];
+   const b=[s*(.089+.312*u),-.608-.082*sin(2.31*u),.132-.337*u];
+   plume(m,a,b,.082,[.603*s,.012,.794],{...(i%2?copper:sun),shaft:true,
+    bend:[s*.046,-.035,.078],seed:i});
+  }
+  // Fine malar feathers overlap the seam where the cheek meets the bill.
+  for(let i=0;i<3;i++){
+   const p=[s*(.188+.029*i),-.122+.034*i,.433-.018*i];
+   const q=[s*(.314+.093*i),-.346+.079*i,.293-.122*i];
+   plume(m,p,q,.052,[.63*s,.034,.781],{...(i?copper:fire),detail:1,seed:i,
+    shaft:i===1?'fc9c28':false,bend:[s*.047,-.037,.037]});
+  }
+  temple(m,s);
+  plume(m,[s*.35,.19,.245],[s*.679,.414,-.791],.104,[s*.51,.5,.7],
+   {...fire,detail:1,shaft:true,bend:[s*.117,.039,.057]});
+  plume(m,[s*.394,.122,.243],[s*.731,.223,-.926],.079,[s*.759,.287,.594],
+   {...mantle,detail:1,shaft:true,bend:[s*.132,.012,.03]});
  }
  for(let i=-5;i<=5;i++){
   const a=.21*i;
   plume(m,[.385*sin(a),.274,-.357*cos(a)],[.519*sin(a),-.237-.132*cos(a),-.577*cos(a)],.116,
    [sin(a),.033,-cos(a)],{...(i%2?mantle:fire),shaft:true,bend:[.052*sin(a),-.045,-.073*cos(a)],seed:i});
  }
- bill(m);
+ upperBill(m);
  // A gold bridge with turquoise drops above the cere.
  for(const s of sides){
   const p=[[0,.134,.47],[.108*s,.237,.42],[.221*s,.315,.286],[.341*s,.347,.142],[.432*s,.286,-.031]];
   m.tube(p,[.028,.039,.046,.043,.018],brass,METAL,7);
   m.tube(p.map(q=>shift(q,0,.019,.018)),[.014,.026,.024,.019,.009],light,METAL,6);
-  cabochon(m,[s*.198,.321,.326],[s*.378,.657,.655],.039,.056,teal);
+  cabochon(m,[s*.207,.339,.355],[s*.378,.657,.655],.039,.056,teal);
  }
- foil(m,[0,.078,.526],[0,.421,.286],.087,[0,.573,.82],gold);
- cabochon(m,[0,.251,.419],[0,.604,.79],.072,.093,'16c6bd');
-}
-
-function eyes(m){
- for(const s of sides){
-  const p=eyePoint(s);p[1]=0;
-  const pt=basis(eyeNormal(s));
-  const ring=(r,w,h,fold)=>Array.from({length:16},(_,j)=>{
-   const a=j*TAU/16;
-   const x=r*w*cos(a),y=r*sin(a)*(1-fold+fold*Math.abs(sin(a)));
-   return pt(p,x-s*.012,y+.21*x*s-.009,h-x*x*.58);
-  });
-  const rim=ring(.075,1.955,.042,.757),iris=ring(.063,1.627,.064,.44),pupil=ring(.046,.794,.078,.09);
-  m.join(rim,iris,'df941f',METAL);
-  m.join(iris,pupil,i=>i%7===0?'c5ffff':i<8?'0accb0':'5ee5fc',GLOW);
-  m.fan(pupil,'0c0b1c',ENAMEL,pt(p,-s*.012,-.009,.084));
-  m.oval(pt(p,-s*.019-.019,.014,.085),[.014,.016,.013],'fffee9',GLOW,6,3);
-  m.oval(pt(p,-s*.019+.021,-.029,.083),[.006,.006,.006],'b9ffff',GLOW,5,3);
- }
+ foil(m,[0,.143,.562],[0,.421,.286],.087,[0,.573,.82],gold);
+ cabochon(m,[0,.295,.471],[0,.604,.79],.061,.083,'16c6bd');
 }
 
 function diadem(m){
@@ -160,22 +105,29 @@ export function head(parent,paint){
  const neck=group(parent,[0,.622,.257]),skull=group(neck,[0,1.316,.365]);
  skull.scale.set(.84,.887,.87);
  neck.name='Neck';skull.name='Head';
- piece(skull,paint,'Falcon mask',face);
- const jaw=piece(skull,paint,'Lower beak',lowerBill,[0,-.14,.245]);
- jaw.scale.set(.818,.82,.802);
- const gaze=piece(skull,paint,'Sun eyes',eyes,[0,.083,0]);
+ let lidOffset,jawOffset;
+ const mask=piece(skull,paint,'Falcon mask',m=>{face(m);lidOffset=openLids(m)});
+ const blinkLids=seatedLids(mask,lidOffset);
+ const jaw=piece(skull,paint,'Lower beak',m=>{jawOffset=lowerBill(m)},[0,-.137,.233]);
+ const openJaw=jawHinge(jaw,jawOffset);
+ const gaze=piece(skull,paint,'Sun eyes',eyes,[0,eyeLevel,0]);
  const crown=piece(skull,paint,'Flame diadem',diadem,[0,.278,-.061]);
  const halo=piece(skull,paint,'Sun wheel',nimbus,[0,.018,-.605]);
  return {neck,skull,move(t,{flight,dive,hit,fall,cry,phase,cycle,beat},pitch){
-  const roar=clamp(cry+.25*hit),vigil=sin(t*.794)*.094;
+  const roar=clamp(cry+.25*hit),watch=t%7.961;
+  const mark=smooth(.841,1.036,watch)*(1-smooth(1.749,2.38,watch));
+  const vigil=(sin(t*.794)*.072-.132*mark)*(1-.78*roar);
   const track=flight*beat*sin(cycle-.42);
   neck.rotation.set(.065*flight+.127*dive-.176*hit-.112*roar+.712*fall+.017*sin(t*1.61),vigil*.511,hit*.074);
   skull.rotation.set(-pitch*.84-neck.rotation.x+.063+.122*dive-.288*roar+.469*fall-.027*track,vigil*(1-dive)+.034*sin(t*1.64),-.046*cos(.99*t)-.19*fall+.063*track,'YXZ');
-  jaw.rotation.x=.019+.018*(.5+.5*sin(t*2.12))+.516*roar+.059*hit;
+  openJaw(.009+.007*(.5+.5*sin(t*2.12))+.493*roar+.059*hit);
   const flash=t%4.39;
   const blink=smooth(3.719,3.781,flash)*(1-smooth(3.817,3.968,flash));
-  gaze.scale.y=Math.max(.018,(1-.964*blink)*(1-.61*hit)*(1-fall));
-  gaze.visible=fall<.91;
+  const fold=clamp(blink*(1-.899*roar)+.483*hit+smooth(.574,.913,fall)+.161*mark);
+  blinkLids(fold);
+  gaze.scale.y=1-.976*smooth(.731,.973,fold);
+  gaze.position.x=(.002*sin(t*2.37)-.007*mark)*(1-roar);
+  gaze.visible=fold<.928;
   crown.rotation.x=-.032+sin(t*1.7)*.029-.114*flight-.083*dive+.112*cry-.272*fall;
   crown.rotation.z=.048*sin(t*1.13+track)+.158*hit-.072*track;
   const pulse=1.049+.01*cos(t*2.11)+.041*phase+.063*cry;

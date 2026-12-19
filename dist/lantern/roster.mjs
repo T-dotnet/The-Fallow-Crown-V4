@@ -1,0 +1,76 @@
+import {normalize} from './gems-core.mjs';
+import {limits} from './story.mjs';
+
+const company=[
+ ['mara','Mara Venn',42,11,1,5,'Close in to use her sword. Ember sets a cross of tiles on fire.'],
+ ['ivo','Ivo',31,7,6,6,'Take the high ground to extend an arrow’s range. Pin can interrupt a soldier’s warning.'],
+ ['sela','Sela',30,7,4,5,'Frost cools scorched ground. Mend reaches a group of wounded allies.']
+];
+// The position of each workshop enemy, role and motion rig use the same key.
+export const residents={
+ quarry:[
+  ['mire','Chalk mason',25,9,2,3,'Hammer','A hammer strike runs through a second square. Move off the fault before it lands.'],
+  ['extra','Lens of salt',19,7,6,0,'Prism','A suspended crystal refracts a beam down the terraces. Attack with storm to shatter it.'],
+  ['thorn','Geode aurochs',33,11,4,4,'Gore','Lowers its horns and charges a marked lane. Step aside or brace with Guard.']
+ ],
+ rimeway:[
+  ['mire','Harpooner',23,8,4,3,'Hook','Drags unguarded fighters a step towards its spear.'],
+  ['extra','Glacier crane',18,8,6,3,'Hail','Sends a fan of ice across an entire bank. A fire gem cracks its frozen plumage.'],
+  ['thorn','Hoarfrost wolf',26,10,2,5,'Bite','Jumps for the most badly wounded hero. Do not leave an injured ally alone.']
+ ],
+ stormlift:[
+  ['mire','Copper coil',21,8,6,0,'Discharge','Fires through the cable walks. Stay off the copper when the current runs.'],
+  ['extra','Knight of kites',28,10,3,3,'Sky lance','A forked lance strikes the flanks of its target. Earth counters storm.'],
+  ['thorn','Voltaic eel',24,8,5,4,'Arc','Strikes a second hero if the two stand close together.']
+ ]
+};
+export const nests=['sun','crescent','star'],arms=['left','right'];
+export const birdParts=['boss',...arms];
+export const squad=s=>s.units.filter(u=>u.side==='hero'&&u.hp>0);
+export const unit=(s,id)=>s.units.find(u=>u.id===id);
+export const standing=(s,at)=>s.units.find(u=>u.hp>0&&u.at===at&&!(s.airborne&&birdParts.includes(u.id)));
+export const final=id=>Object.hasOwn(limits,id);
+export function encounter(board,{gems={},cleared=[],pursuit={}}={}){
+ const id=board.id,late=final(id),bird=id==='firebird';
+ const fits=normalize(gems,cleared),units=[];
+ function add([key,name,max,power,range,move,weapon,tactic],affinity,extra={}){
+  const hero=!affinity,site=board.spawn[key];
+  const u={id:key,name,at:site,hp:max,max,power,range,move,technique:weapon,weapon,tactic,affinity,side:hero?'hero':'enemy',
+   ap:hero?3:0,maxAP:hero?3:0,focus:hero?3:0,maxFocus:hero?4:0,guard:false,acted:false,moved:false,
+   face:hero?Math.PI:board.aim(site,board.home),...extra};
+  units.push(u);return u;
+ }
+ const rescued=late&&id==='daybreak'?Math.max(0,Math.min(2,pursuit.rescued|0)):0;
+ for(const [key,name,hp,power,range,move,tip] of company){
+  add([key,name,hp+rescued*3,power,range,move,({mara:'Strike',ivo:'Arrow',sela:'Staff'})[key],tip],null,{...fits[key]});
+ }
+ if(bird){
+  add(['boss','The Phoenix',84,14,16,0,'Sunfall','Leaves the perch to dive. An intact egg can revive the phoenix.'], 'fire');
+  for(const side of arms)add([side,(side==='left'?'West':'East')+' wing',19,9,14,0,'Cinder wind',
+   'Gusts push heroes up to two tiles and ignite their path. Break this wing to stop its gust.'],'fire');
+  for(const [i,key] of nests.entries()){
+   const hatch=[3,4,2][i];
+   add([key,['Sun egg','Crescent egg','Star egg'][i],10,0,0,0,'Incubate',
+    'Destroy the egg before it hatches. A living egg can kindle a new heart.'],'fire',{hatch,egg:true});
+  }
+ }else if(late){
+  const vault=id==='seedvault',last=id==='daybreak';
+  const current=last?39:vault?88:132,affinity=last?'storm':vault?'ice':'earth';
+  const body=add(['boss','Oran Dask',132,last?15:11,20,0,last?'The Crown':vault?'Floodgate':'Judgment',
+   last?'Open both keystones, then bring Dask to his knees. He must answer for the quarry.':
+    vault?'Drive him back to the high dam. Each ferry you rescue adds 3 HP to every hero at dawn.':
+    'Both shields must fall. Break the supports to weaken his machinery on the next battlefield.'],affinity);
+  body.hp=current;
+  for(const [i,key] of arms.entries()){
+   const hp=last?23:vault?18:19;
+   const part=add([key,(i?'East ':'West ')+(last?'arm':vault?'hoist':'shield'),hp,last?11:8,14,0,
+    last?'Reaper':vault?'Winch':'Bastion',
+    'Break this side to cancel its attacks. A broken part starts the next encounter at half strength.'],affinity);
+   if(id!=='rampart'&&pursuit.broken?.includes(key))part.hp=Math.ceil(hp*.5);
+  }
+ }else for(const data of residents[id])add(data,({quarry:'earth',rimeway:'ice',stormlift:'storm'})[id]);
+ return {id,units,round:1,active:'mara',result:null,boss:board.boss,airborne:false,phase:0,eggsUsed:0,
+  tide:0,fire:{},ice:{},steam:{},bells:[],broken:[],frozen:[],charged:[],intents:[],timeline:[],undo:null,
+  supplies:2,call:late&&(cleared.includes('firebird')||pursuit.phoenix===true),rescued,evacuated:0,
+  limit:({quarry:9,rimeway:10,stormlift:9,firebird:14,rampart:8,seedvault:8,daybreak:10})[id]};
+}
