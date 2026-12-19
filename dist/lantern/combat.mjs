@@ -288,7 +288,7 @@ export function rules(b){
  }
  function danger(s){
   const risk=hazard.danger(s);
-  if(s.spirits?.length)for(const {to,damage} of spiritForecast(s))if(damage)risk[to]=(risk[to]||0)+damage;
+  if(s.spirits?.length)for(const {to,damage,friendly} of spiritForecast(s))if(!friendly&&damage)risk[to]=(risk[to]||0)+damage;
   return risk;
  }
  function finishPreview(s,order,q,text,tiles){
