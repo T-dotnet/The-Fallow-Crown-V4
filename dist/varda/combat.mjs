@@ -33,7 +33,7 @@ export function rules(board,edition='2'){
  const {wet}=terrain;
  const second=String(edition)==='2';
  function start(profile){
-  const s={...formation(board,profile),id:board.id,edition:String(edition),round:1,active:'mara',
+  const s={...formation(board,profile),id:board.id,edition:String(edition),tactics:profile?.tactics===1?1:2,round:1,active:'mara',
    result:null,outcome:'',tide:0,nextTide:board.boss?0:1,broken:[],bells:[],channelled:false,
    ice:{},fire:{},steam:{},intents:[],undo:null,hourUsed:false,loot:emptyLoot()};
   enemy.deploy(s);quest.setup(s);
@@ -266,6 +266,7 @@ export function rules(board,edition='2'){
    const u=unit(s,s.active);
    order(s,events,u,o,to);
    quest.respond?.(s,events,u,o,to);
+   if(s.tactics===2)enemy.respond(s,events,id);
    if(movement(id))s.undo=copy(state);
    if(!finish(s,events)&&id!=='hour'&&!ready(u))s.active=party(s).find(ready)?.id||(u.hp?u:party(s)[0]).id;
   }

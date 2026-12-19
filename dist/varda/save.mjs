@@ -31,7 +31,8 @@ function checked(value,edition){
   const record=value.battles[id];
   if(!object(record)||!validOrders(record.orders)||!object(record.formation))continue;
   const {formation,orders}=record;
-  battles[id]={formation:restoreCompany(formation,formation.varda),orders,terrain:record.terrain===2?2:1};
+  battles[id]={formation:restoreCompany(formation,formation.varda),orders,
+   terrain:record.terrain===2?2:1,tactics:record.tactics===2?2:1};
  }
  return {version:1,edition,profile,battles,active:ids.includes(value.active)?value.active:'',
   updated:valid(value.updated)?value.updated:0,revision:valid(value.revision)?value.revision:0};
@@ -119,7 +120,9 @@ export function journal(ctx,rules){
   if(rec){
    const bag={...ctx.profile.bag};
    for(const [order] of rec.orders)if(stock.includes(order))bag[order]++;
-   start={...formation,bag};
+   // Terrain and patrols changed on separate releases. A campaign can
+   // contain unfinished battles from either side of both changes.
+   start={...formation,bag,tactics:rec.tactics??1};
   }
   let s=rules.start(start);
   actor=s.active;
@@ -150,7 +153,7 @@ export function journal(ctx,rules){
    const outcome=rewardCompany(profile,ctx.id,state.result,formation.job,earned,state.loot);
    profile=outcome.profile;award=outcome.rewards;
   }
-  if(!ctx.writeBattle(state.result?null:{formation,orders:next,terrain:ctx.record?.terrain??2},profile)){
+  if(!ctx.writeBattle(state.result?null:{formation,orders:next,terrain:ctx.record?.terrain??2,tactics:state.tactics},profile)){
    // A retry after a storage failure must award this order only once.
    ({actor,earned,prior}=previous);
    return false;

@@ -1,6 +1,7 @@
-import {counter,emit,gain,hurt,immune} from '../v2/acts/arts.mjs';
+import {counter,emit,gain,hurt,immune,restore} from '../v2/acts/arts.mjs';
 import {unit,foes,occupant,friends,party} from './combat-company.mjs';
 import {equipment} from './plunder.mjs';
+import {district,markAttack} from './combat-districts.mjs';
 
 // Each detachment keeps a recognisable formation, but the weapon, target
 // priority and warning footprint are chosen for that particular crossing.
@@ -32,6 +33,7 @@ const details={
 };
 export function patrol(board,field,mission){
  const {spawn,aim,dist,cell,near,id}=board;
+ const local=district(board,field);
  function deploy(s){
   const [pike,style,bow,shot,beast,rush]=watch[id];
   const hard=['glass','hospice','toll'].includes(id);
@@ -58,6 +60,7 @@ export function patrol(board,field,mission){
   const allies=friends(s);
   for(const f of foes(s)){
    const {effect,at}=f;
+   if(s.tactics===2&&details[effect])f.tactic=details[effect][1];
    function tell(kind,to,tiles,power,path=[],order=effect,notes=details[effect]){
     const [label,description]=notes;
     f.face=aim(at,to);
@@ -79,7 +82,8 @@ export function patrol(board,field,mission){
    const walk=field.routes(s,f,Infinity,true);
    const grade=v=>(walk.get(v.at)?.cost??Infinity)+(v.side==='neutral'?2:0)-
     (effect==='hunt'&&v.hp<v.max?4:0)-(s.carrier===v.id?2:0);
-   const quarry=[...allies].sort((a,b)=>grade(a)-grade(b))[0];
+   const marked=s.tactics===2&&id==='courier'&&f.id==='thorn'&&allies.find(v=>s.carrier===v.id&&walk.has(v.at));
+   const quarry=marked||[...allies].sort((a,b)=>grade(a)-grade(b))[0];
    const road=walk.get(quarry.at)?.path.slice(1)||[];
    if(f.id==='extra'){
     const distance=v=>dist(at,v.at)+(v.side==='neutral'?2:0)-(s.carrier===v.id?3:0);
@@ -101,6 +105,10 @@ export function patrol(board,field,mission){
    const extra=effect==='lance'&&path.length===3?3:effect==='hunt'&&quarry.hp<quarry.max?2:0;
    tell(f.id==='mire'?'cleave':'slam',to,tiles,f.power+extra,path);
   }
+  if(s.tactics===2){
+   for(const i of s.intents)local.plan(s,i);
+   local.react(s,null);
+  }
  }
  function interrupt(s,events,u){
   const i=s.intents.find(t=>t.actor===u.id);
@@ -112,7 +120,8 @@ export function patrol(board,field,mission){
    return;
   }
   i.interrupted=true;
-  emit(events,'interrupt',u,u.at,[u.at],u.name+' interrupted',u.id);
+  const text=i.special?i.label+' stopped':u.name+' interrupted';
+  markAttack(emit(events,'interrupt',u,u.at,[u.at],text,u.id),i);
  }
  function checkLanes(s,events){
   for(const i of s.intents){
@@ -139,19 +148,28 @@ export function patrol(board,field,mission){
   if(i.to!==f.at)f.face=aim(f.at,i.to);
   const e=emit(events,i.kind,f,i.to,i.tiles,i.label,occupant(s,i.to)?.id||i.to);
   if(f.id==='boss')e.order=i.order;
+  markAttack(e,i);
   const parries=[];
   for(const v of friends(s))if(i.tiles.includes(v.at)){
+   if(i.order==='blackwrit'&&v.at===board.goal&&v.guard){
+    restore(e,v,0,2);
+    const hit=e.hits.at(-1);
+    hit.guarded=true;
+    e.text+=' · '+v.name+(hit.focus?' reclaimed '+hit.focus+' Focus':' held the lectern at full Focus');
+    continue;
+   }
    const protectedByEscort=v.side==='neutral'&&party(s).some(u=>u.guard&&dist(u.at,v.at)<=1);
    const dodge=protectedByEscort||ranged&&!!(s.steam[v.at]||cell(v.at).kind==='shelter');
    const force=(v.side==='neutral'?Math.min(4,i.power):i.power)-(v.loadout?.shield==='rainshield'?2:0);
    const h=hurt(s,e,v,force,{dodge,ranged});
    if(h.damage&&v.hp&&!v.guard){
-    if(i.order==='shove'){
+    if(i.order==='shove'||i.order==='sluiceram'){
      const to=beyond(f.at,v.at);
      if(to&&!occupant(s,to)&&!s.broken.includes(to)&&v.side==='hero')field.step(events,v,[v.at,to],true);
     }
-    if(i.order==='venom'&&!immune(v,s)&&v.side==='hero')v.poison=2;
-    if(i.order==='ink'&&v.focus){h.focus=-Math.min(2,v.focus);gain(v,h.focus)}
+    if(i.order==='harpoon')local.pull(s,events,f,v);
+    if((i.order==='venom'||i.order==='vial')&&!immune(v,s)&&v.side==='hero')v.poison=2;
+    if((i.order==='ink'||i.order==='blackwrit')&&v.focus){h.focus=-Math.min(2,v.focus);gain(v,h.focus)}
    }
    if(!ranged&&v.hp&&v.guard&&cell(f.at).links.includes(v.at))parries.push(v);
   }
@@ -163,5 +181,6 @@ export function patrol(board,field,mission){
   for(const v of parries)if(f.hp)counter(s,events,v,f);
   checkLanes(s,events);
  }
- return {deploy,plan,interrupt,resolve,checkLanes};
+ const respond=(s,events,action)=>local.react(s,events,interrupt,action);
+ return {deploy,plan,interrupt,resolve,checkLanes,respond};
 }
