@@ -219,10 +219,26 @@ test('Replay closes through the host without changing the user’s preferences',
  assert.deepEqual(p.writes,[]);
 });
 
+// Advance the animation clock in ordinary frames. A gap of a few seconds
+// is a suspended renderer, which must keep the current lines readable.
+function playFor(player,ms){
+ for(let stamp=0;stamp<ms;stamp+=80)player.advance(stamp);
+ player.advance(ms);
+}
+
+test('A suspended frame cannot skip the opening or silently finish the epilogue',async t=>{
+ const p=await open(t,'daybreak',{ending:true,film:epiloguePlan()});
+ p.advance(0);p.advance(Math.ceil(p.plan.duration*1000)+1);
+ assert.deepEqual(p.leaves,[]);
+ assert.equal(p.dialog.dataset.shot,'0');
+ p.tap('exit');
+ assert.deepEqual(p.leaves,[['finished','daybreak']]);
+});
+
 test('A natural epilogue finish and Skip use the same host callback exactly once',async t=>{
  const p=await open(t,'daybreak',{ending:true,film:epiloguePlan()});
  assert.match(p.dialog.innerHTML,/data-film="exit" aria-label="Skip"/);
- p.advance(0);p.advance(Math.ceil(p.plan.duration*1000)+1);
+ playFor(p,Math.ceil(p.plan.duration*1000)+1);
  assert.deepEqual(p.leaves,[['finished','daybreak']]);
  p.dispose();assert.equal(p.leaves.length,1);
 });
@@ -308,7 +324,7 @@ test('Explicit illustrated play starts the selected line and discards a late sta
  release();await settle();
  assert.equal(w.disposed,1);assert.equal(w.frames.length,0);
  assert.equal(p.dialog.dataset.renderer,'painting');assert.equal(p.ready,1);
- p.advance(0);p.advance(120000);
+ playFor(p,120000);
  assert.deepEqual(p.leaves,[['finished','rampart']]);
 });
 
@@ -317,7 +333,7 @@ test('A definite renderer failure after the wait starts the illustrated film aut
  const p=await open(t,'quarry',{stage:()=>new Promise(resolve=>{release=resolve}),late:true});
  release();await settle();
  assert.equal(p.delay.hidden,true);assert.equal(p.dialog.dataset.renderer,'painting');
- p.advance(0);p.advance(3200);
+ playFor(p,3200);
  assert.equal(p.dialog.dataset.shot,'1');
  assert.equal(p.starts[0][0],'quarry-in-1.mp3');
 });
