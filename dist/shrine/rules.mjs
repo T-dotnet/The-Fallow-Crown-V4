@@ -9,6 +9,7 @@ import {sky} from './weather.mjs';
 const bonus=(s,id)=>s.loadout?.trait===id;
 const calling=(s,id)=>s.loadout?.job===id;
 const power=s=>s.loadout?.weapon==='sceptre'?2:0;
+const counterPower=s=>bonus(s,'vengeance')?10:7;
 const artIds=jobs.map(j=>signature(j.id).id);
 const shrine={
  enemies:[
@@ -91,6 +92,8 @@ export function createRules(board,mission){
    const at=tileId(id);
    if(at&&Number.isInteger(until)&&until>s.turn)s[key][at]=Math.min(until,s.turn+2);
   }
+  // Older saves could keep steam cover beneath freshly frozen floodwater.
+  for(const id of Object.keys(s.ice))delete s.steam[id];
   const occupied=new Set([s.at]);
   s.foes=s.foes.filter(foe=>{
    const f=saved.foes.find(entry=>entry?.id===foe.id);
@@ -256,7 +259,9 @@ export function createRules(board,mission){
   const enemy=foeAt(s,e.to),above=elevation(s.at,e.to)>0;
   if(e.kind==='strike'){
    damage(s,e,enemy.id,8+(above?2:0)+(['sabre','vesper'].includes(s.loadout?.weapon)?2:0));
-   e.text=(above?'Downhill strike · ':'')+damageText(e)+mend(s,e);
+   const rites=e.heal,blade=mend(s,e);
+   const recovery=rites&&blade?' · Last Rites and Vesperbrand +'+e.heal+' HP':blade;
+   e.text=(above?'Downhill strike · ':'')+damageText(e)+recovery;
    return;
   }
   const a=cell(s.at),b=cell(e.to),to=near(e.to,b.col-a.col,b.row-a.row);
@@ -290,7 +295,7 @@ export function createRules(board,mission){
   }
   if(e.kind==='frost'){
    e.tiles=waterArea(s,id,bonus(s,'deepfreeze')?3:2);
-   for(const at of e.tiles)s.ice[at]=s.turn+2;
+   for(const at of e.tiles){delete s.steam[at];s.ice[at]=s.turn+2}
    e.text='Ice path · '+e.tiles.length+(e.tiles.length===1?' tile':' tiles')+' for 2 turns';return;
   }
   e.tiles=[id,...cell(id).links.filter(at=>flammable(s,at)&&!s.ice[at])];
@@ -330,7 +335,7 @@ export function createRules(board,mission){
   s.acted=true;
   if(guards.includes(key)){
    s.guard=key;e.kind='guard';e.guard=key;
-   e.text={parry:'Block the next melee attack',dodge:'Evade one attack and sidestep',counter:'Take half melee damage and deal 7 back'}[key];
+   e.text={parry:'Block the next melee attack',dodge:'Evade one attack and sidestep',counter:'Take half melee damage and deal '+counterPower(s)+' back'}[key];
   }else if(key==='beacon'){
    e.text=mission.signal(s);
   }else if(artIds.includes(key))useArt(s,e,path);
@@ -424,7 +429,7 @@ export function createRules(board,mission){
     e.to=sidestep(s);e.tiles=[e.to];if(e.to!==s.at)e.path=[s.at,e.to];s.at=e.to;
     e.text='Evaded '+enemy.name;rune(s,e);
    }else if(stance==='counter'){
-    damage(s,e,enemy.id,bonus(s,'vengeance')?10:7);damage(s,e,'mara',Math.ceil(amount/2));
+    damage(s,e,enemy.id,counterPower(s));damage(s,e,'mara',Math.ceil(amount/2));
     e.text=damageText(e);
    }else{
     if(bonus(s,'riposte'))damage(s,e,enemy.id,4);
@@ -441,7 +446,9 @@ export function createRules(board,mission){
  }
  function tick(s,id,at,kind,amount,emit){
   const e=event(kind,id,at,at);
-  damage(s,e,id,amount);e.text=(kind==='burn'?'Fire · ':'Venom · ')+damageText(e);emit(e);
+  damage(s,e,id,amount);
+  if(!e.damage.length)return;
+  e.text=(kind==='burn'?'Fire · ':'Venom · ')+damageText(e);emit(e);
  }
  function endRound(s,emit){
   for(const f of s.foes){
@@ -513,7 +520,8 @@ export function createRules(board,mission){
   const enemyTurn=key==='end'||order.state.result?null:issue(order.state,'end');
   const immediate=key==='end'?0:loss(order.events);
   const incoming=key==='end'?loss(order.events):loss(enemyTurn?.events??[]);
-  const lethal=(enemyTurn?.state??order.state).result==='loss';
+  const outcome=enemyTurn?.state??order.state;
+  const lethal=outcome.result==='loss';
   const warnings=[];
   if(immediate)warnings.push('Mara −'+immediate+' HP');
   if(incoming){
@@ -522,19 +530,19 @@ export function createRules(board,mission){
    const names=hits.map(e=>causes[e.kind]??'Hit');
    warnings.push((names.length>2?'Enemy turn':names.join(' + '))+' −'+incoming+' HP');
   }
-  if(lethal)warnings.push(mission.lossWarning?.(enemyTurn?.state??order.state)||'Lethal');
+  if(lethal)warnings.push(mission.lossWarning?.(outcome)||'Lethal');
   const allyRisk=partyRisk(s,[...order.events,...(enemyTurn?.events??[])],warnings);
   let note=e?.text??'';
   if(e?.heal&&e.defeated.length&&!note.includes('+'+e.heal+' HP'))note+=' · +'+e.heal+' HP';
   if(key==='move')note=wet(s,id)?'Wade · conductive water':(e.path.length-1)+(e.path.length===2?' step':' steps')+' · '+note;
   if(guards.includes(key)){
-   const reaction=enemyTurn?.events.find(ev=>ev.kind===key);
+   const reaction=enemyTurn?.events.find(ev=>ev.kind===key&&!ev.warded);
    if(reaction)note=key==='dodge'&&reaction.path?'Evade '+unitNames[reaction.attacker]+' · sidestep to '+reaction.to:reaction.text;
    else note+=' · no trigger here';
   }
   if(key==='end')note=mission.endNote?.(s,order.state)||(incoming||allyRisk.length?'Resolve enemy actions':'No incoming damage');
   const title=key.includes('-')?party.title(s,key,id):key==='move'||key==='jump'?cell(id).name+' '+id:victim?victim.name:key==='beacon'?mission.actionLabel(s):titles[key]||skill(key)?.name;
-  return {title,note,warning:warnings.join(' · '),risk:immediate+incoming,allyRisk,
+  return {title,note,warning:warnings.join(' · '),risk:immediate+incoming,allyRisk,lethal,remainingHp:outcome.hp,
    path:key==='end'?[]:e.path??[],tiles:key==='end'?[]:e.tiles};
  }
  return {start,restore,configure,weather,targets,preview,issue,risk,wet,foeAt,cover,describe,reach,

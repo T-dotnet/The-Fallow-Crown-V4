@@ -41,6 +41,7 @@ export async function makeStage(canvas,progress=()=>{}){
  progress(.78);
  let width=1,height=1,view,lastWeather='',lastVis='';
  if(!bell){dressWarden(units.mire,art);dressSentry(units.extra,art)}
+ if(road)(await import('./road-foes.mjs')).dressPatrol(art,units,road);
  const surface=elements(wing),attack=impacts(wing,units,giant),oath=makeOath(art);
  const effects=[miracles(wing,units,giant,island),(s,e,t,time,reduce)=>{
   surface(s,time,reduce);
@@ -49,6 +50,10 @@ export async function makeStage(canvas,progress=()=>{}){
  if(bell)effects.push(alternate[3].bellFX(wing,units,giant));
  effects.push(oath.update);
  function resize(w,h,q){width=w;height=h;art.resize(w,h,q)}
+ function tacticalView(vm){
+  const ally=vm.s.allies?.find(a=>a.hp&&vm.mode?.endsWith('-'+a.id));
+  return (bell?camera.bellView:tactical)(vm.cam,width,height,vm.insets,ally?.at||vm.s.at);
+ }
  function draw(vm,time,play=null,hold=false,override=null){
   const {s,heads,inspect,cam,insets,reduce}=vm;
   const e=play?.event,t=play?.progress??1;
@@ -72,7 +77,7 @@ export async function makeStage(canvas,progress=()=>{}){
    giant.update({time,parts,event,t,reduce});
   }
   const ratio=width/height;
-  const normal=(bell?camera.bellView:tactical)(cam,width,height,insets,s.at);
+  const normal=tacticalView(vm);
   view=override||(fitting?portraitView(width,height,vm.dock,vm.closeZoom,vm.lift):bell&&inspect&&s.foes.some(u=>u.id===inspect)?camera.reliquary(giant,inspect,ratio,vm.orbit,vm.closeZoom,vm.lift):
      inspect?inspection(poses[inspect],inspect,ratio,vm.orbit,vm.closeZoom,vm.lift):
      e?.kind==='sanctuary'&&e.actor==='guard'&&vm.cinema&&!reduce?oath.camera(s,e,t,ratio,poses,normal):
@@ -142,5 +147,5 @@ export async function makeStage(canvas,progress=()=>{}){
   lastVis=vis;lastWeather=active.turn;
   return {view,poses,active};
  }
- return {draw,resize,art,units,island,effects,giant,pick:(vm,x,y,strict)=>grid.pick(vm,x,y,view,strict,giant),get view(){return view}};
+ return {draw,resize,art,units,island,effects,giant,tacticalView,pick:(vm,x,y,strict)=>grid.pick(vm,x,y,view,strict,giant),get view(){return view}};
 }

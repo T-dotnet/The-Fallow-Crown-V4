@@ -1,3 +1,4 @@
+import {lockZoom,aimBadge,previewStep,packLabels,holdMillis,holdMotion,frameBudget} from './touch.mjs';
 import {reversal} from './reversal.mjs';
 import {createVault,freshBook,chapter,prefKey,hubUrl} from './vault.mjs';
 import {purseVictory,supplies,candidates} from './provisions.mjs';
@@ -52,10 +53,11 @@ export async function mount(){
  const vm={profile,chapter:chapter(map),objective:chapter(map).brief,
   s:prior?configure({...restore(prior),bag:{...profile.bag}},profile):start(profile),heads,cam:resetView(innerWidth,innerHeight),mode:'move',selected:'',hover:'',status:'',review:null,
   choices:{},actions:{},inspect:'',orbit:0,closeZoom:1,lift:0,busy:false,sound:prefs.sound===true,cinema:prefs.cinema!==false,
-  reduce:prefs.reduce??matchMedia('(prefers-reduced-motion: reduce)').matches,quality:['auto','low','high'].includes(prefs.quality)?prefs.quality:'auto',
+  fast:prefs.fast===true,reduce:prefs.reduce??matchMedia('(prefers-reduced-motion: reduce)').matches,quality:['auto','low','high'].includes(prefs.quality)?prefs.quality:'auto',
   insets:{left:0,right:0,top:0,bottom:0}};
  let backup=reversal(prior?.undo,vm,{restore,configure,issue}),timeline=null,needsFrame=true,pinStamp='',statusTimer=0,displayClock=2.14,lastFrame=0,lastTime=0;
- let manual=false,quality=1,avg=0,costCount=0;
+ let manual=false,quality=1;
+ const budget=frameBudget();
  const save=(where='battle')=>{
   book.profile=vm.profile;
   // A visit to the fitting room from town must not start a fight or
@@ -69,7 +71,10 @@ export async function mount(){
   if(reset)vm.cam=resetView(innerWidth,innerHeight);
   quality=vm.quality==='low'?.65:vm.quality==='high'?1:Math.min(1,quality);
   stage.resize(innerWidth,innerHeight,quality);
-  if(!vm.inspect&&!vm.busy&&!vm.s.result)vm.insets=hud.insets();
+  // The confirmation tray replaces the party panel. Re-measuring here
+  // moves the selected square under the finger when mobile chrome changes
+  // height, or when the renderer lowers its internal resolution.
+  if(!vm.inspect&&!vm.busy&&!vm.s.result&&(!vm.review||reset))vm.insets=hud.insets();
   needsFrame=true;
  }
  function forgetSelection(){
@@ -88,7 +93,7 @@ export async function mount(){
  }
  function refresh(){
   hud.update(vm);needsFrame=true;
-  if(!vm.busy&&!vm.inspect&&!vm.s.result)vm.insets=hud.insets();
+  if(!vm.review&&!vm.busy&&!vm.inspect&&!vm.s.result)vm.insets=hud.insets();
  }
  function note(text){
   vm.status=text;clearTimeout(statusTimer);
@@ -159,6 +164,7 @@ export async function mount(){
     }
    }
   }
+  const captions=[];
   for(const n of pins.children){
    const id=n.dataset.unit,pose=poses[id];
    let xy;
@@ -171,8 +177,16 @@ export async function mount(){
     const offset=id==='halo'?[1.39,.18]:id==='heart'?[1.1,.13]:[id==='hammer'?-.78:.78,.62];
     xy=stage.art.project(shift(stage.giant.anchor(id),...offset));
    }else xy=stage.art.project(id==='beacon'?(road?shift(point(n.dataset.tile),0,.41):[5.49,1.94,2]):shift(pose.pos,0,id==='thorn'?1.31:id==='mire'?1.68:1.55));
-   position(n,xy[0],xy[1]-(e?0:8));
+   if(e)position(n,xy[0],xy[1]);
+   else{
+    // One measurement per label or screen rotation, never per frame.
+    if(n.pinWidth!==innerWidth){
+     n.pinWidth=innerWidth;n.pinW=n.offsetWidth;n.pinH=n.offsetHeight;
+    }
+    captions.push({node:n,x:xy[0],y:xy[1]-8,w:n.pinW,h:n.pinH});
+   }
   }
+  for(const label of packLabels(captions,innerWidth,vm.insets.top))position(label.node,label.x,label.y);
  }
  function paint(){
   const data=stage.draw(vm,displayClock,timeline);
@@ -219,7 +233,7 @@ export async function mount(){
    }else if(vm.mode==='beacon')note(vm.actionLabel+' · '+vm.s.at);
    return;
   }
-  const seconds=timeFor(event),key=event.guard||event.kind;
+  const seconds=timeFor(event)/(vm.fast?2:1),key=event.guard||event.kind;
   timeline={event,seconds:vm.reduce?.255:seconds,progress:0,start:null};
   const soundKind=({rally:'lantern',renew:'lantern',sanctuary:'beacon',lunge:'strike',sunburst:'ember',tempest:'lightning'})[event.kind];
   audio.playEvent(soundKind?{...event,kind:soundKind}:event,seconds);
@@ -297,6 +311,16 @@ export async function mount(){
    }
    case 'part':return part(value);
    case 'choose':return choose(value);
+   case 'cycle':{
+    if(!vm.review)return;
+    const id=previewStep(vm.choices,vm.selected,value==='prev'?-1:1,point,stage.art.project);
+    if(id&&id!==vm.selected){
+     select(id);
+     const [x,y]=stage.art.project(point(id));
+     if(x<vm.insets.left+17||x>innerWidth-vm.insets.right-17||y<vm.insets.top+12||y>innerHeight-vm.insets.bottom-14)camera('reset');
+    }
+    return;
+   }
    case 'confirm':if(vm.review){audio.play('confirm');act(vm.mode,vm.selected)}return;
    case 'end':return act('end');
    case 'tile':return select(value);
@@ -306,11 +330,11 @@ export async function mount(){
     audio.play('cancel');forgetSelection();return calculate(true);
    case 'undo':if(!backup)return;vm.s=backup.s;vm.heads=backup.heads;vm.profile=backup.profile;backup=null;toast.hidden=true;forgetSelection();save();return calculate(true);
    case 'options':case 'targets':return dialog.open(cmd,vm);
-   case 'sound':case 'cinema':case 'reduce':case 'quality':{
+   case 'sound':case 'cinema':case 'reduce':case 'fast':case 'quality':{
     vm[cmd]=cmd==='quality'?value:!vm[cmd];
-    const {sound,cinema,quality:choice,reduce}=vm;
-    store(prefKey,{sound,cinema,quality:choice,reduce});audio.setEnabled(sound);
-    if(cmd==='quality'){quality=1;avg=0;costCount=0;resize()}
+    const {sound,cinema,quality:choice,reduce,fast}=vm;
+    store(prefKey,{...read(prefKey),sound,cinema,quality:choice,reduce,fast});audio.setEnabled(sound);
+    if(cmd==='quality'){quality=1;budget.reset();resize()}
     refresh();if(dialog.isOpen())dialog.open('options',vm);return;
    }
    case 'after':
@@ -334,9 +358,9 @@ export async function mount(){
    if(timeline.progress>=1)advance();
   }
   if(!vm.busy&&!needsFrame&&(vm.reduce||now-lastFrame<1000/(vm.inspect?36:29)-1))return;
-  if(!needsFrame&&lastFrame&&now-lastFrame<275&&vm.quality==='auto'){
-   avg+=(now-lastFrame-avg)*.056;
-   if(++costCount>75&&avg>55&&quality>.7){quality=Math.max(.68,quality-.15);resize();costCount=0}
+  if(lastFrame&&!vm.reduce&&!dialog.isOpen()&&vm.quality==='auto'){
+   const next=budget.sample(now-lastFrame,quality);
+   if(next!==quality){quality=next;resize()}
   }
   lastFrame=now;paint();
  }
@@ -348,7 +372,13 @@ export async function mount(){
   const ids=people(vm.s).filter(v=>!bell||v.hp).map(a=>a.id);inspect(ids[(ids.indexOf(vm.inspect)+(k==='next'?1:-1)+ids.length)%ids.length]);
  });
  $('#skip').addEventListener('click',skip);
- window.addEventListener('resize',()=>resize(true));
+ let priorSize=[innerWidth,innerHeight];
+ window.addEventListener('resize',()=>{
+  endTouches();
+  const turn=(priorSize[0]>priorSize[1])!==(innerWidth>innerHeight);
+  priorSize=[innerWidth,innerHeight];
+  resize(turn);
+ });
  window.addEventListener('pointerdown',()=>{if(vm.sound)audio.unlock()},{passive:true});
  window.addEventListener('keydown',e=>{
   if(dialog.isOpen())return;
@@ -366,17 +396,56 @@ export async function mount(){
   if(e.key==='t'&&vm.targetCount)dialog.open('targets',vm);
   if(e.key==='u')send('undo');
  });
- const cursors=new Map();
- let suppress=false;
+ const cursors=new Map(),badge=aimBadge($('#battle'));
+ let suppress=false,aiming=false,aimed='',timer=0,lastAim=null;
  function pairs(){
   const [a,b]=[...cursors.values()];if(!b)return null;
   return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)};
  }
+ function stopAim(){
+  clearTimeout(timer);
+  if(aiming){badge.hide();vm.hover='';needsFrame=true}
+  aiming=false;aimed='';lastAim=null;
+ }
+ function endTouches(){
+  cursors.clear();suppress=true;stopAim();
+ }
+ function trackAim(x,y){
+  const hit=stage.pick(vm,x,y);
+  const target=hit&&vm.choices[hit.id]?hit.id:'';
+  if(!lastAim||target!==aimed){
+   aimed=target;vm.hover=target;needsFrame=true;
+   lastAim=target?preview(vm.s,vm.mode,target):null;
+  }
+  if(!lastAim){badge.show(x,y,'','Slide to a lit tile','Lift here to cancel',false);return}
+  const {title,note,warning}=lastAim;
+  badge.show(x,y,target,title.endsWith(' '+target)?title.slice(0,-target.length-1):title,warning||note,warning);
+ }
+ function zoomGesture(from,to,ratio){
+  if(vm.inspect)return camera('scale',ratio);
+  const before=stage.tacticalView(vm);
+  const old=vm.cam.pan;
+  camera('scale',ratio);
+  vm.cam.pan=old;
+  const after=stage.tacticalView(vm);
+  vm.cam.pan=lockZoom(old,before,after,from,to,innerWidth,innerHeight);
+ }
  canvas.addEventListener('pointerdown',e=>{
   if(vm.busy||dialog.isOpen())return;
   canvas.setPointerCapture(e.pointerId);
-  cursors.set(e.pointerId,{x:e.clientX,y:e.clientY,a:e.clientX,b:e.clientY});
+  const p={x:e.clientX,y:e.clientY,a:e.clientX,b:e.clientY,start:e.timeStamp,limit:e.pointerType==='touch'?9:5};
+  cursors.set(e.pointerId,p);
   suppress=cursors.size>1;
+  stopAim();
+  if(e.pointerType==='touch'&&!suppress&&!vm.inspect&&!vm.s.result&&vm.targetCount){
+   timer=setTimeout(()=>{
+    if(cursors.get(e.pointerId)!==p||suppress||vm.busy||vm.inspect||dialog.isOpen())return;
+    // Holding over empty scenery must still permit a slow camera drag.
+    const hit=stage.pick(vm,p.x,p.y);
+    if(!hit||!vm.choices[hit.id])return;
+    aiming=true;trackAim(p.x,p.y);
+   },holdMillis);
+  }
  });
  function pan(dx,dy){
   const rate=stage.view.span/innerWidth;
@@ -387,14 +456,14 @@ export async function mount(){
   if(vm.busy||dialog.isOpen())return;
   const p=cursors.get(e.pointerId);
   if(p){
+   if(aiming&&holdMotion(p,e)!=='drag'){p.x=e.clientX;p.y=e.clientY;trackAim(p.x,p.y);return}
    const dx=e.clientX-p.x,dy=e.clientY-p.y,before=pairs();
-   if(Math.hypot(e.clientX-p.a,e.clientY-p.b)>5)suppress=true;
+   if(Math.hypot(e.clientX-p.a,e.clientY-p.b)>p.limit)suppress=true;
    if(!suppress)return;
-   p.x=e.clientX;p.y=e.clientY;
+   stopAim();p.x=e.clientX;p.y=e.clientY;
    if(before){
     const after=pairs();
-    camera('scale',after.d/Math.max(1,before.d));
-    if(!vm.inspect)pan(after.x-before.x,after.y-before.y);
+    zoomGesture(before,after,after.d/Math.max(1,before.d));
    }else if(vm.inspect){vm.orbit-=dx*.009;vm.lift=clamp(vm.lift+dy*.002,-.34,.24)}
    else if(e.buttons===2||e.shiftKey)pan(dx,dy);
    else{
@@ -407,11 +476,19 @@ export async function mount(){
    if(hover!==vm.hover){needsFrame=true;vm.hover=hover;canvas.style.cursor=vm.choices[hover]||foeAt(vm.s,hover)?'pointer':'grab'}
   }
  });
- canvas.addEventListener('pointerleave',()=>{vm.hover='';needsFrame=true});
- canvas.addEventListener('pointercancel',e=>{cursors.delete(e.pointerId);suppress=true});
+ canvas.addEventListener('pointerleave',()=>{if(!aiming){vm.hover='';needsFrame=true}});
+ canvas.addEventListener('pointercancel',endTouches);
+ canvas.addEventListener('lostpointercapture',e=>{if(cursors.has(e.pointerId))endTouches()});
+ window.addEventListener('blur',endTouches);
  canvas.addEventListener('pointerup',e=>{
   const p=cursors.get(e.pointerId);cursors.delete(e.pointerId);
-  if(!p||suppress||cursors.size||vm.busy||vm.inspect||vm.s.result)return;
+  const held=aiming&&p&&e.timeStamp-p.start>=holdMillis;
+  const target=held?stage.pick(vm,e.clientX,e.clientY)?.id:'';
+  stopAim();
+  if(!p||suppress||cursors.size||vm.busy||vm.inspect||vm.s.result||dialog.isOpen())return;
+  // A held gesture always ends in a review, even on an already chosen cell.
+  if(held){if(target&&vm.choices[target]&&vm.selected!==target)send('tile',target);return}
+  if(Math.hypot(e.clientX-p.a,e.clientY-p.b)>p.limit)return;
   const hit=stage.pick(vm,e.clientX,e.clientY);
   if(!hit){if(vm.review)send('cancel');return}
   if(hit.part)return send('part',hit.part);
@@ -419,9 +496,18 @@ export async function mount(){
  });
  canvas.addEventListener('contextmenu',e=>e.preventDefault());
  canvas.addEventListener('wheel',e=>{
-  e.preventDefault();if(!vm.busy)camera('scale',Math.exp(-clamp(e.deltaY,-260,260)*.00186));
+  e.preventDefault();
+  const at={x:e.clientX,y:e.clientY};
+  if(!vm.busy)zoomGesture(at,at,Math.exp(-clamp(e.deltaY,-260,260)*.00186));
  },{passive:false});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastTime=0;needsFrame=true}});
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){endTouches();if(timeline)timeline.suspended=performance.now()}
+  else{
+   if(timeline?.suspended&&timeline.start!=null)timeline.start+=performance.now()-timeline.suspended;
+   if(timeline)delete timeline.suspended;
+   lastTime=0;lastFrame=0;needsFrame=true;
+  }
+ });
  canvas.addEventListener('webglcontextrestored',()=>location.reload());
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();intro.hidden=false;$('#loading').textContent='Restoring the shrine…';$('#rescue').hidden=false});
  calculate(true);resize();audio.setEnabled(vm.sound);

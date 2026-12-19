@@ -35,11 +35,18 @@ const vulnerable=(s,f)=>!!f?.hp&&(f.id!=='heart'||!sealed(s));
 const exposed=s=>s.foes.filter(f=>vulnerable(s,f));
 const alive=s=>s.foes.filter(f=>f.hp>0);
 const names=id=>id==='mara'?'Mara':id==='heart'?'Heart':stats[id]?.[0]??allyName(id);
+const fireSafe=s=>trait(s,'fireproof')||aegis(s,'burn')>=3;
 const height=(a,b)=>cell(a).level-cell(b).level;
 const stairs=(a,b)=>cell(a).links.includes(b);
 const storm=s=>sky(s).storm;
 export const wet=(s,id)=>!s.ice[id]&&(cell(id)?.kind==='~'||storm(s)&&cell(id)?.kind==='=');
 export const cover=(s,id=s.at)=>s.steam[id]?'Steam':null;
+export const objectiveTiles=s=>s.result?[]:exposed(s).map(f=>f.at);
+export function objective(s){
+ if(s.result)return s.result==='win'?'The Drowned Bell has fallen.':'Mara has fallen.';
+ if(!sealed(s))return 'Destroy the Exposed Heart at '+seats.heart+'.';
+ return 'Break the remaining seals · '+exposed(s).map(f=>f.name+' '+f.at).join(' · ');
+}
 
 export function start(profile=createProfile()){
  const foes=Object.entries(stats).map(([id,[name,hp,tactic]])=>({id,name,at:seats[id],hp,max:hp,tactic}));
@@ -147,7 +154,7 @@ export function describe(s,id=s.at){
  const t=cell(id),f=foeAt(s,id);
  if(f&&!vulnerable(s,f))return 'Sealed · break the fist, censer and halo';
  if(s.ice[id])return 'Ice · blocks incense';
- if(s.fire[id])return 'Fire · 3 HP per turn';
+ if(s.fire[id])return !f&&!allyAt(s,id)&&fireSafe(s)?'Fire · Mara is protected':'Fire · 3 HP per turn';
  if(cover(s,id))return s.light?'Steam · exposed':'Steam · hides from Judgment';
  if(wet(s,id))return 'Water · conducts lightning to the arms';
  if(t.kind==='+'&&!s.rune)return 'Font · +8 HP and +1 lightning';
@@ -240,7 +247,11 @@ function damage(s,e,id,n){
  if(unit.hp)return;
  e.defeated.push(id);
  if(id==='mara'){s.result='loss';return}
- if(trait(s,'mercy')&&s.hp)heal(s,e,4);
+ if(trait(s,'mercy')&&s.hp){
+  const before=s.hp;
+  heal(s,e,4);
+  e.rites=(e.rites||0)+s.hp-before;
+ }
  if(id==='heart')s.result='win';
  refreshHeart(s);
 }
@@ -249,8 +260,9 @@ function report(e){
 }
 function font(s,e){
  if(s.rune||s.at!=='F7')return;
+ const before=s.hp;
  s.rune=true;heal(s,e,8);s.charge.lightning++;
- e.text='Font · '+(e.heal?'+'+e.heal+' HP · ':'')+'+1 lightning';
+ e.text='Font · '+(s.hp>before?'+'+(s.hp-before)+' HP · ':'')+'+1 lightning';
 }
 function cast(s,e){
  const id=e.to,key=e.kind,foes=exposed(s);
@@ -335,7 +347,7 @@ function playerAction(s,key,id,path){
   if(bash&&limbs.includes(foe.id)&&warning?.part===foe.id&&foe.hp)s.staggered=true;
   e.text=(above?'Downhill · ':'')+report(e)+mend(s,e);
  }
- if(warning&&!threat(s)&&!s.result)e.text+=' · '+warning.name+' stopped';
+ if(warning&&s.staggered)e.text+=' · '+warning.name+' stopped';
  return e;
 }
 function sidestep(s,w){
@@ -406,7 +418,7 @@ function endRound(s,emit){
  // ticking next round, so the player always gets a chance to move.
  const burns=alive(s).filter(f=>vulnerable(s,f)&&s.fire[f.at]);
  burns.push(...s.allies.filter(a=>a.hp&&s.fire[a.at]));
- if(s.fire[s.at]&&!trait(s,'fireproof'))burns.push({id:'mara',at:s.at});
+ if(s.fire[s.at]&&!fireSafe(s))burns.push({id:'mara',at:s.at});
  for(const f of burns){
   const e=event('burn',f.id,f.at,f.at);damage(s,e,f.id,3);e.text='Fire · '+report(e);emit(e);
   if(s.result)return;
@@ -440,7 +452,17 @@ export function issue(s,key,id=s.at){
  const choices=targets(s,key);
  if(!Object.hasOwn(choices,id))return null;
  const state=structuredClone(s),events=[];
- const emit=e=>{e.frame=structuredClone(state);events.push(e)};
+ const emit=e=>{
+  // A recruit or a burning seal can interrupt a windup just as Mara can.
+  // Counterattacks resolve during the blow, too late to cancel its impact.
+  if(e.rites)e.text+=' · Last Rites +'+e.rites+' HP';
+  if(!state.result&&e.defeated.some(id=>limbs.includes(id))){
+   const source=state.intent.part;
+   if(!e.attack&&!state.staggered&&e.defeated.includes(source))e.text+=' · '+attacks[source][1]+' stopped';
+   if(!sealed(state))e.text+=' · Heart exposed';
+  }
+  e.frame=structuredClone(state);events.push(e);
+ };
  if(key==='end')endRound(state,emit);
  else if(key.includes('-'))emit(party.act(state,key,id,choices[id]));
  else emit(playerAction(state,key,id,choices[id]));
@@ -457,21 +479,29 @@ export function preview(s,key,id=s.at){
  const order=issue(s,key,id);if(!order)return null;
  const e=order.events[0],victim=foeAt(s,id);
  const enemyTurn=key==='end'?order:order.state.result?null:issue(order.state,'end');
+ const final=enemyTurn?.state??order.state;
+ const lethal=final.result==='loss';
  const immediate=key==='end'?0:loss(order.events),incoming=loss(enemyTurn?.events??[]);
  const warnings=[];
  if(immediate)warnings.push('Mara −'+immediate+' HP');
  if(incoming)warnings.push('Incoming −'+incoming+' HP');
- if((enemyTurn?.state??order.state).result==='loss')warnings.push('Lethal');
+ if(lethal)warnings.push('Lethal');
  const allyRisk=partyRisk(s,key==='end'?order.events:[...order.events,...(enemyTurn?.events??[])],warnings);
  let note=e?.text??'';
- if(e?.heal&&e.defeated.length&&!note.includes('+'+e.heal+' HP'))note+=' · +'+e.heal+' HP';
+ let tiles=e?.tiles??[];
  if(key==='move')note=wet(s,id)?'Wade · conductive water':(e.path.length-1)+(e.path.length===2?' step':' steps')+' · '+note;
  if(guards.includes(key)){
   const reaction=enemyTurn?.events.find(ev=>ev.kind===key);
   note=reaction?key==='dodge'&&reaction.path?'Evade · sidestep to '+reaction.to:reaction.text:note+' · no trigger here';
  }
- if(key==='end')note=threat(s)?.name??'Attack stopped';
+ if(key==='end'){
+  const warning=threat(s);
+  const fired=warning&&order.events.find(ev=>ev.kind===warning.kind||ev.attack===warning.kind);
+  const interrupted=order.events.find(ev=>ev.defeated.includes(warning?.part)||ev.frame.result);
+  note=fired?warning.name:interrupted?.text??'Attack stopped';
+  tiles=fired?fired.tiles:[];
+ }
  const title=key.includes('-')?party.title(s,key,id):key==='move'||key==='jump'?cell(id).name+' '+id:victim?victim.name:titles[key]||skill(key)?.name;
  return {title,note,warning:warnings.join(' · '),risk:immediate+incoming,allyRisk,
-  path:key==='end'?[]:e.path??[],tiles:key==='end'?threat(s)?.tiles??[]:e.tiles};
+  lethal,remainingHp:final.hp,path:key==='end'?[]:e.path??[],tiles};
 }

@@ -2,7 +2,8 @@ import * as T from './vendor/three.module.min.js';
 import {rng,clamp,add,mul,cos,sin,PI} from './forge.mjs';
 
 const common=`
-uniform float clockTime,sea,tide,veil,night;
+uniform float clockTime,sea,tide,veil,night,climate;
+uniform vec3 horizon;
 uniform sampler2D grain,atlas;
 uniform vec3 flame,spell,energy;
 uniform vec2 wake;
@@ -19,7 +20,7 @@ vec3 mist(vec3 c,vec3 p){
  float distanceXZ=length(p.xz*.94);
  float farBank=smoothstep(5.5,17.,distanceXZ);
  float h=exp(-max(0.,p.y-.1)*1.13);
- vec3 air=mix(vec3(.055,.108,.122),vec3(.11,.18,.28),night);
+ vec3 air=climate>.5?horizon:mix(vec3(.055,.108,.122),vec3(.11,.18,.28),night);
  float opacity=clamp(farBank*.87+veil*(.14+.24*h),0.,.94);
  // Finish the fade before the water plane ends in low-angle shots.
  return mix(c,air+vec3(.32,.33,.32)*veil,mix(opacity,1.,smoothstep(16.,28.,distanceXZ)));
@@ -218,6 +219,27 @@ void main(){
  daylight=mix(daylight,1.,smoothstep(.453,.5,rim));
  vec3 deep=mix(vec3(.012,.061,.084),vec3(.029,.247,.257),smoothstep(.075,.991,n.x+wave*.049));
  deep+=vec3(.023,.026,.021)*b.y+vec3(.093,.193,.173)*chop;
+ // Water on the playable squares retains the same reflective highlights.
+ // The unplayable reaches carry a different pigment in each catchment.
+ float mineral=0.;
+ if(climate>.5){
+  float brush=smoothstep(.04,.93,n.x+.096*wave);
+  if(climate<1.5){
+   deep=mix(vec3(.034,.091,.092),vec3(.154,.328,.221),brush)+chop*vec3(.26,.26,.158);
+  }else if(climate<2.5){
+   deep=mix(vec3(.021,.017,.087),vec3(.12,.168,.346),brush)+chop*vec3(.074,.116,.232);
+  }else if(climate<3.5){
+   deep=mix(vec3(.043,.142,.258),vec3(.196,.574,.719),brush)+vec3(.163,.221,.332)*chop;
+  }else if(climate<4.5){
+   // The wells beside the lower path remain cool water. The perimeter
+   // breaks into heated enamel and plates of cooling volcanic glass.
+   float outskirts=max(abs(v.x)*.89,abs(v.y+.21));
+   mineral=smoothstep(3.71,4.52,outskirts+n.x*.342);
+   deep=mix(deep,vec3(.112,.045,.066)+vec3(.108,.025,.012)*brush,mineral);
+  }else{
+   deep=mix(vec3(.014,.047,.061),vec3(.064,.285,.289),brush)+vec3(.039,.125,.166)*chop;
+  }
+ }
  vec3 c=mix(deep,reflected.rgb*vec3(.79,.842,.941)+deep*.29,edge*(.666+.274*chop));
  c*=.649+.351*daylight;
  float trail=exp(-abs(dot(v-flame.xz,side)+wave*.183+chop*.55)*3.25)*smoothstep(-.2,.7,dot(v-flame.xz,axis));
@@ -229,6 +251,14 @@ void main(){
  float sunStreak=(.687*sparkle+.471*scum)*left*daylight;
  float fireStreak=trail*beacon*(.186+sparkle*1.58+.716*scum);
  c+=vec3(1.,.61,.163)*sunStreak+vec3(1.37,.694,.091)*fireStreak;
+ if(climate>3.5&&climate<4.5){
+  vec2 q=v*vec2(.762,.894)+.083*(n.xy-.5)+.011*vec2(t,-t);
+  float fracture=abs(sin(q.x*4.62+sin(q.y*3.1)+.14*b.y)+cos(q.y*4.3+q.x*.47));
+  float vein=(1.-smoothstep(.0,.116,fracture))*(.36+.64*smoothstep(.22,.91,n.x));
+  float streak=.19*max(0.,wave)+.069*sin(v.y*2.+t*.88);
+  vec3 heat=vec3(.85,.206,.03)*(.43*vein+streak+.029);
+  c=mix(c,vec3(.066,.035,.057)+.711*c+heat,mineral*(1.-edge*.59));
+ }
  c+=energy*.47*exp(-length(v-spell.xz)*1.34)*(1.+wave+scum);
  c*=mix(vec3(1.),vec3(.71,.81,1.04),night);
  // Near the far edge a depth sample can cross from water into sky.
@@ -353,7 +383,7 @@ export async function makePaint(canvas){
  const air=new T.Color();
  const u={
   sun:U(sun),eye:U(new T.Vector3()),sunMatrix:U(sunMatrix),shadowInk:U(shadow.depthTexture),bias:U(1/sm),
-  clockTime:U(0),grain:U(paper()),sea:U(0),night:U(0),tide:U(0),veil:U(0),reflection:U(0),
+  climate:U(0),horizon:U(new T.Vector3(.055,.108,.122)),clockTime:U(0),grain:U(paper()),sea:U(0),night:U(0),tide:U(0),veil:U(0),reflection:U(0),
   flame:U(new T.Vector3(5.49,1.54,2)),beacon:U(1),spell:U(new T.Vector3()),energy:U(new T.Vector3()),
   faceMap:U(faceMap),enemyMap:U(enemyMap),queenMap:U(queenMap),atlas:U(atlas),
   mirror:U(mirror.texture),viewport:U(new T.Vector2()),wake:U(new T.Vector2(-50,-50)),
@@ -425,7 +455,8 @@ export async function makePaint(canvas){
   // Low cinematic views may see past the end of the water plane.
   // Fill the horizon with the same colour as the distant haze.
   const n=u.night.value,v=u.veil.value;
-  air.setRGB(.055+.055*n+.32*v,.108+.072*n+.33*v,.122+.158*n+.32*v);
+  if(u.climate.value)air.copy(u.horizon.value).addScalar(.32*v);
+  else air.setRGB(.055+.055*n+.32*v,.108+.072*n+.33*v,.122+.158*n+.32*v);
   gl.setRenderTarget(surface);gl.setClearColor(air,1);gl.clear();gl.render(stage,camera);
   gl.setRenderTarget(null);gl.clear();gl.render(finish,fCam);
  }

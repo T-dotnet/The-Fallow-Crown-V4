@@ -482,7 +482,8 @@ export function wearGear(a,art,{weapon='sword',shield='sun'}={}){
  // the metal about its own axis leaves the grip and point untouched. The
  // fall animation unwinds this angle so the weapon can land on its flat.
  if(weapon==='sabre'||weapon==='sceptre'||weapon==='vesper'){
-  const roll=weapon==='sabre'?-.94:weapon==='vesper'?-.995:-1.02;
+  // Keep the sceptre's outer sun rays clear of the stone during the fall.
+  const roll=weapon==='sabre'?-.94:weapon==='vesper'?-.995:-.9;
   a.sword.geometry.rotateY(roll);
   a.sword.userData.gearRoll=roll;
  }

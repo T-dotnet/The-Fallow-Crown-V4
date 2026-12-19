@@ -1,4 +1,4 @@
-import {freshPurse,restorePurse} from './provisions.mjs';
+import {freshPurse,restorePurse,profileField} from './provisions.mjs';
 // The first skill is native to each job. Training that signature unlocks
 // it as a secondary art, while traits must always be learned and equipped.
 const active=(id,name,cost,uses,description)=>({id,name,cost,uses,description,type:'active'});
@@ -94,11 +94,12 @@ export function createProfile(){
  return {...defaults,...freshPurse(),learned:[],trophies:[],xp:counters(),jp:counters()};
 }
 
-// Lifetime JP drives unlocks. Training spends only the owner's banked JP.
-export const totalJP=p=>jobs.reduce((sum,j)=>plus(sum,points(p.xp[j.id])),0);
+// Partial legacy saves can have balances without the preceding ranks.
+// Retain those balances, but only count them once that job opens.
+export const totalJP=p=>jobs.reduce((sum,j)=>unlocked(p,j.id)?plus(sum,points(p.xp[j.id])):sum,0);
 export function available(p,id){
  const k=item(id);
- return !!k&&(k.drop?p.trophies?.includes(k.drop)===true:totalJP(p)>=k.threshold);
+ return !!k&&(k.drop?Array.isArray(p.trophies)&&p.trophies.includes(k.drop):totalJP(p)>=k.threshold);
 }
 export function rank(p,id=p.job){
  if(!job(id))return 0;
@@ -110,7 +111,7 @@ export function rankProgress(p,id=p.job){
  return {rank:r,xp:points(p.xp[id]),floor:rankSteps[r-1]??0,next:rankSteps[r]??null};
 }
 export function unlocked(p,id){
- return !!job(id)&&gates[id].every(([branch,needed])=>rank(p,branch)>=needed);
+ return !!job(id)&&gates[id].every(([branch,needed])=>unlocked(p,branch)&&rank(p,branch)>=needed);
 }
 export function mastered(p,id=p.job){
  return unlocked(p,id)&&rank(p,id)===rankSteps.length&&job(id).skills.every(s=>p.learned.includes(s.id));
@@ -146,17 +147,20 @@ export function activeSkills(p){
 // again, and an explicitly saved lifetime total remains a lower bound.
 export function restoreProfile(raw){
  if(typeof raw==='string'){try{raw=JSON.parse(raw)}catch{return createProfile()}}
- const saved=raw?.profile??raw;
+ const saved=profileField(raw,'profile')??raw;
  let p=createProfile();
- if(!saved||typeof saved!=='object')return p;
- const learned=Array.isArray(saved.learned)?[...new Set(saved.learned.filter(id=>skill(id)))]:[];
+ if(!saved||typeof saved!=='object'||Array.isArray(saved))return p;
+ const field=key=>profileField(saved,key);
+ const counter=(key,id)=>profileField(field(key),id);
+ const arts=field('learned'),trophies=field('trophies');
+ const learned=Array.isArray(arts)?[...new Set(arts.filter(id=>skill(id)))]:[];
  const accepted=new Set();
  // Jobs are listed in prerequisite order. A malformed record cannot turn
  // unknown or locked arts into credit toward another job or item.
  for(const {id} of jobs){
-  const oldRank=points(saved.ranks?.[id]??saved.rank?.[id]);
+  const oldRank=points(counter('ranks',id)??counter('rank',id));
   const floor=rankSteps[Math.min(oldRank,rankSteps.length)-1]??0;
-  const bank=saved.jp?.[id],total=saved.xp?.[id];
+  const bank=counter('jp',id),total=counter('xp',id);
   const hasTotal=Number.isSafeInteger(total)&&total>=0;
   const confirmed=Math.max(points(total),points(bank),floor);
   let spent=0;
@@ -172,9 +176,9 @@ export function restoreProfile(raw){
   p.jp[id]=Number.isSafeInteger(bank)&&bank>=0?Math.min(bank,earned-spent):earned-spent;
  }
  Object.assign(p,restorePurse(saved));
- if(Array.isArray(saved.trophies)&&saved.trophies.includes('bell'))p.trophies=['bell'];
+ if(Array.isArray(trophies)&&trophies.includes('bell'))p.trophies=['bell'];
  p.learned=learned.filter(id=>accepted.has(id));
- for(const slot of Object.keys(defaults))p=equip(p,slot,saved[slot]);
+ for(const slot of Object.keys(defaults))p=equip(p,slot,field(slot));
  return p;
 }
 
@@ -196,7 +200,9 @@ export function rewardAmount(e){
 export function reward(p,event){
  const amount=rewardAmount(event);
  if(!amount||!unlocked(p,p.job))return p;
- const add=counts=>({...counts,[p.job]:plus(counts[p.job],amount)});
+ // Credit exactly the same gain to both counters, even at their upper limit.
+ const gain=Math.min(amount,Number.MAX_SAFE_INTEGER-p.xp[p.job]);
+ const add=counts=>({...counts,[p.job]:plus(counts[p.job],gain)});
  const firstBell=event.kind==='win'&&event.boss===true&&!p.trophies.includes('bell');
  return {...p,trophies:firstBell?[...p.trophies,'bell']:p.trophies,jp:add(p.jp),xp:add(p.xp)};
 }

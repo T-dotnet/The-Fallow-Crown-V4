@@ -25,6 +25,8 @@ const partyLimit=2;
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const read=(obj,key)=>record(obj)&&Object.hasOwn(obj,key)?obj[key]:undefined;
+// The job ledger and the purse restore fields from the same save object.
+export {read as profileField};
 const validIds=(ids,allowed)=>Array.isArray(ids)&&ids.length<=allowed.size&&
  new Set(ids).size===ids.length&&Array.from(ids).every(id=>allowed.has(id));
 

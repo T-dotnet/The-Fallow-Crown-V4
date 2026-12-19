@@ -266,6 +266,9 @@ function review(vm){
     (note?'<div class="bh-note">'+clearText(note)+'</div>':'')+
     (r.warning?'<div class="bh-warning">'+clearText(r.warning)+'</div>':'')+
     '</div><div class="bh-decision">'+
+    (vm.targetCount>1?'<div class="bh-cycle">'+
+      '<button data-do="cycle" data-value="prev" aria-label="Previous target">'+icon('left')+'</button>'+
+      '<button data-do="cycle" data-value="next" aria-label="Next target">'+icon('right')+'</button></div>':'')+
     '<button data-do="cancel" type="button" class="bh-cancel">'+icon('cancel')+'<span>Cancel</span></button>'+
     '<button data-do="confirm" type="button" class="bh-confirm" aria-label="Confirm '+clearText(action)+'">'+
     icon('confirm')+'<span>Confirm</span></button></div></div>';
@@ -276,6 +279,7 @@ function hint(vm,menu){
     lunge:'Choose a foe two tiles away',sunburst:'Choose a foe within four tiles',move:'Choose a tile', jump:'Choose a landing', strike:'Choose an enemy', bash:'Choose an enemy to push',
     ember:'Ignite reeds or timber, or melt ice', frost:'Freeze water or douse fire', lightning:'Strike an enemy or electrify water',
   };
+  if(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)cues.move='Tap or hold a tile';
   if(s.boss)Object.assign(cues,{bash:'Bash the marked part to interrupt',ember:'Burn an exposed part or melt ice',frost:'Freeze water or block incense',lightning:'Strike a part or electrify the pool'});
   const ally=activeAlly(vm);
   if(ally)cues[mode]=mode.startsWith('move-')?ally.name.split(' ')[0]+' · Choose a tile':roles[ally.id][3];
@@ -332,6 +336,7 @@ export function createHUD(container,send){
     vm=model;
     names.beacon=vm.actionLabel||'Light beacon';
     container.classList.toggle('is-bell',!!vm.s.boss);
+    container.dataset.map=vm.s.road||(vm.s.boss?'bell':'glassfen');
     const hidden=!!(vm.busy||vm.inspect||vm.s.result);
     container.hidden=hidden;
     if(hidden||vm.review||!(menu==='bag'?vm.s.bag:groups[menu]?.some(key=>vm.actions[key])))menu='';
@@ -361,6 +366,7 @@ export function createHUD(container,send){
   // The lens sits at the right edge. Include its visible footprint, plus device cutouts.
   function insets(){
     if(container.hidden)return {top:0,bottom:0,left:0,right:0};
+    if(!vm.s.boss&&innerWidth<=720&&innerHeight>=innerWidth)container.style.setProperty('--bh-controls',Math.max(52,head.offsetHeight+6)+'px');
     const c=container.getBoundingClientRect(),h=head.getBoundingClientRect(),
       l=lens.getBoundingClientRect(),b=bottom.getBoundingClientRect();
     const tall=l.height>l.width;

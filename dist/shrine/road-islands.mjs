@@ -1,3 +1,4 @@
+import {outerBanks} from './road-biomes.mjs';
 // Five separate dioramas share the carving and tile conventions. All world
 // coordinates come from the same boards as picking, range and movement.
 import {Forge,PI,TAU,rng,cos,sin,tint,blend,add,sub,dot,arc,lerp,shift,spin,METAL,GLOW,WOOD,GLAZE,CLOTH,LEAF,FOAM,gold,gilt,brass,ink,ivory} from './forge.mjs';
@@ -133,7 +134,7 @@ export function buildRoad(art,board,decorate){
   },animate(fn){updates.push(fn)}
  };
  for(const t of board.field)terrace(ctx,t);
- shoreline(ctx);decorate(ctx);
+ shoreline(ctx);decorate(ctx);outerBanks(ctx);
  const floor=base.bake(art.solids,art.paint);
  const lamps={ford:[3.92,1.93,-1.62],ferry:[-4.45,1.83,-2.61],archive:[.7,2.52,-2.5],kiln:[2.94,3.8,-2.99],gate:[.93,2.78,-1.81]};
  function tick(time,view,reduce,state){

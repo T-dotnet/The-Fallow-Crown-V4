@@ -200,6 +200,20 @@ export function miracles(art,units,giant=null,island=null){
    }
   }
   if(s.boss)return;
+  if(s.road==='archive'||s.road==='kiln'||s.road==='ford'){
+   const winter=s.road==='archive',autumn=s.road==='ford';
+   for(let i=0;i<(winter?144:82);i++){
+    const [a,b,c,d,r]=coin[i],k=fract(time*(.06+r*.094)+a);
+    const alpha=sin(PI*k);
+    const flutter=sin(time*1.12+b*16);
+    const p=[-6.4+12*b+flutter*.34+k*1.21,.12+(winter||autumn?1-k:k)*4.84,-4.32+c*8.46+.33*sin(time*.78+d*TAU)];
+    const w=.009+.018*d;
+    const hue=winter?[.67,.976,1]:autumn?(i%2?straw:warm):[1,.293,.051];
+    glow(p,w*1.26,w*1.48,hue,alpha*(winter?.77:.893));
+    if(!winter)ray(p,shift(p,w*flutter*1.86,(autumn?1:-1)*.067),w*.66,hue,.69*alpha,.41);
+   }
+   return;
+  }
   for(let i=0;i<62;i++){
    const [a,b,c,d,r]=coin[i],k=fract(time*(.021+r*.18)+a),alpha=Math.min(1,sin(k*PI)*2);
    const pos=[-6.3+12*b+1.83*k,.11+k*4,-3.56+c*7.66+.421*sin(time*.78+d*TAU)];

@@ -6,6 +6,7 @@ const settings=[
   ['sound','Sound','sound'],
   ['cinema','Cinematic camera','video'],
   ['reduce','Reduced motion','pause'],
+  ['fast','Double battle speed','play'],
 ];
 const orders={rally:'Rally',sunburst:'Sunburst',lunge:'Lunge',tempest:'Tempest',sanctuary:'Sanctuary',
   move:'Move',jump:'Leap',strike:'Strike',bash:'Shield bash',
@@ -43,7 +44,9 @@ function guide(vm){
    gate:'End two consecutive turns with Mara on F3. Guard against the patrol. Stepping off resets the wheel.'
   };
   const jobTip='<p><b>Jobs and gear.</b> Use the Jobs emblem beside Sound. Moving earns 4 JP, an action earns 8, and a finishing blow earns 4 extra. Spending JP keeps your rank. Train a signature to equip it on a second job. A trait is passive once equipped.</p>';
-  const orders='<p><b>Recruit companions.</b> Visit the tavern in Reedmarket to hire and assign up to two companions.</p>'+
+  const orders='<p><b>Choose a tile.</b> Tap a lit tile to preview. Tap again or choose Confirm. On touchscreens, hold a lit tile and slide to see the forecast, then lift to preview. The arrows cycle through legal targets.</p>'+
+    '<p><b>Move the camera.</b> Drag to turn and tilt. Pinch to zoom. Move two fingers together to pan. Tap the centre icon to reset.</p>'+
+    '<p><b>Recruit companions.</b> Visit the tavern in Reedmarket to hire and assign up to two companions.</p>'+
     '<p><b>Give orders.</b> Each ally can move and take one action per turn. Tap their name to give orders. Tap Mara to return to her commands. End turn finishes the turn for everyone.</p>'+
     '<p><b>Use the bag.</b> Mara can use one item per turn without spending an action. Tonic restores 10 HP. Balm restores 6 HP and cures venom. Salt restores one Lightning and one Frost charge.</p>'+
     '<p><b>Watch the sky.</b> The forecast counts turns until the next change. Storms flood the causeway. Fog shortens spell range.</p>';
