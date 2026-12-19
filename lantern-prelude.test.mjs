@@ -118,3 +118,33 @@ test('Only the two act entrances have preludes and disposal never advances the s
  cleanup();cleanup();
  assert.deepEqual(calls,['scene','ready']);
 });
+
+test('Mara is clear of Petar’s hammer throughout both quarry reverse shots',()=>{
+ const b=survey('quarry'),plan=preludePlan('quarry');
+ const art={actors:new Group(),solids:new Group(),paint:new MeshBasicMaterial()};
+ const pair=answer(art,art.actors,[0,0,0],art.paint);
+ const [tile,yaw]=plan.marks.Petar;
+ pair.petar.position.set(...b.point(tile));pair.petar.rotation.y=yaw;pair.petar.scale.setScalar(1.17);
+ const [x,,z]=b.point(plan.marks.Mara[0]);
+ for(const index of [2,7])for(const p of [0,.25,.5,.75,1]){
+  const shot=plan.shots[index],t=shot.start+shot.duration*p;
+  pair.tick(t,false,false,0);
+  const beat=Math.sin(Math.PI*p);
+  pair.mallet.rotation.z=-.98-beat*.053;pair.mallet.rotation.x=.66+.07*beat;
+  pair.petar.updateMatrixWorld(true);
+  for(const ratio of [390/844,16/9]){
+   const {yaw}=preludeView(b,plan,shot,p,ratio);
+   const v=new Vector3(),right=new Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+   let nearest=Infinity;
+   pair.mallet.traverse(node=>{
+    const a=node.geometry?.attributes.position;
+    for(let i=0;i<a?.count;i++){
+     v.fromBufferAttribute(a,i).applyMatrix4(node.matrixWorld);
+     v.x-=x;v.z-=z;
+     nearest=Math.min(nearest,Math.abs(v.dot(right)));
+    }
+   });
+   assert.ok(Number.isFinite(nearest)&&nearest>.24,'shot '+index+' clearance '+nearest);
+  }
+ }
+});

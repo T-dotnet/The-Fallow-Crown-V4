@@ -54,7 +54,9 @@ export function preludeView(b,plan,shot,p,aspect,reduce=false){
   if(!i)return frame([.87,4.52-.87*t,-5.42],5.6,5.8,.38,.12,-.236,-.219);
   if(i===1&&!insert)return frame([1.55-.76*t,2.935,-4.94],2.46,1.82,.144,.151,-.068,.037);
   if(i===1)return face('Petar',-.466,1.38,-.105);
-  if(i===2)return face('Mara',1.882,1.195,.094,.128,-.211);
+  // Keep the reverse angle on the open side of Petar's raised mallet.
+  // Looking past his left shoulder hides Mara's face on her first line.
+  if(i===2)return face('Mara',2.89,1.195,-.074,.229,.114);
   if(i===3)return face('Tovin',.891,1.47,.12,.079);
   if(i===4)return face('Petar',-.765,1.012,-.091,.061,-.147);
   if(i===5&&!insert)return face('Tovin',1.011,1.074,.081,.114,-.196);
@@ -68,7 +70,7 @@ export function preludeView(b,plan,shot,p,aspect,reduce=false){
     span,yaw:-.404+.175*u,pitch:.184-.076*u};
   }
   if(i===6)return face('Petar',-.527,1.336,-.105,.091,-.222);
-  if(i===7)return face('Mara',2.054,1.078,.089,.178,.172);
+  if(i===7)return face('Mara',2.872,1.078,-.084,.178,-.138);
   return face('Petar',-.573,1.085,-.082,.096,.134);
  }
  // Start down among the cutwaters, then make the full distance of the

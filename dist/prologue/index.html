@@ -10,10 +10,10 @@
  <link rel="preload" as="image" href="map.webp">
  <link rel="stylesheet" href="/shrine/cinema.css">
  <link rel="stylesheet" href="player.css">
- <script type="module" src="player.mjs"></script>
+ <link rel="modulepreload" href="player.mjs">
 </head>
 <body>
- <dialog open class="cinema" aria-label="A House in the Ring · Prologue" data-film-id="prologue">
+ <dialog open inert aria-busy="true" class="cinema" aria-label="A House in the Ring · Prologue" data-film-id="prologue">
   <div class="cine-picture" aria-hidden="true"><img src="map.webp" alt=""><canvas></canvas></div>
   <div class="cine-flash"></div><div class="cine-shade"></div>
   <div class="cine-opening">
@@ -42,6 +42,9 @@
   </header>
   <button type="button" data-film="listen" id="recover" hidden>Retry sound</button>
   <footer class="cine-foot">
+   <div class="cine-delay" hidden><span role="status">Loading the 3D scene…</span>
+    <button id="illustrated" type="button">Play illustrated version</button>
+   </div>
    <div class="cine-lines" aria-live="polite" aria-atomic="true" hidden><strong></strong><blockquote></blockquote></div>
    <div class="cine-controls">
     <button type="button" data-film="prev" id="prev" aria-label="Previous chapter" title="Previous chapter"></button>
@@ -59,5 +62,32 @@
   <div class="book-heading"><h2 id="chapters-title">A House in the Ring</h2><button id="close" type="button" aria-label="Close chapters" autofocus></button></div>
   <ol></ol>
  </dialog>
- <noscript>This story needs JavaScript for playback. <a href="/crown.html">Return to the title screen</a></noscript>
+ <section id="passage" hidden aria-labelledby="trouble">
+  <h1>A House in the Ring</h1>
+  <p role="status" id="trouble"></p>
+  <nav aria-label="Loading options"><button id="retry" type="button">Try again</button><a id="menu">Return to title</a></nav>
+ </section>
+ <noscript>This story needs JavaScript for playback. <a href="/crown.html">V1 title</a> · <a href="/v2/menu/">V2 title</a></noscript>
+ <script>
+ // This exit must work even if the player or one of its imports never arrives.
+ const film=document.querySelector('dialog.cinema'),passage=document.getElementById('passage');
+ const retry=document.getElementById('retry');
+ document.getElementById('menu').href=new URLSearchParams(location.search).get('v')==='1'?'/crown.html':'/v2/menu/';
+ retry.onclick=()=>location.reload();
+ function recover(message){
+  film.hidden=true;film.inert=true;
+  document.getElementById('trouble').textContent=message;
+  if(passage.hidden){passage.hidden=false;retry.focus({preventScroll:true})}
+ }
+ const timeout=setTimeout(()=>recover('The prologue is still loading. You can wait here or try again.'),12000);
+ import('./player.mjs').then(({playPrologue})=>{
+  clearTimeout(timeout);
+  passage.hidden=true;film.hidden=false;film.inert=false;film.removeAttribute('aria-busy');
+  playPrologue();
+ }).catch(error=>{
+  clearTimeout(timeout);
+  console.warn('Prologue unavailable.',error);
+  recover('The prologue could not open. Check your connection and try again.');
+ });
+ </script>
 </body></html>

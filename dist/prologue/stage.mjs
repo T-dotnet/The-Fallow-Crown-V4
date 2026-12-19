@@ -6,13 +6,20 @@ const load={
  sluice:()=>import('./sluice.mjs'),bell:()=>import('./bell.mjs'),
  crossing:()=>import('./crossing.mjs')
 };
+async function createRenderer(canvas,context,valid){
+ const T=await import('../shrine/vendor/three.module.min.js');
+ if(!valid())return;
+ const renderer=new T.WebGLRenderer({canvas,context,antialias:true});
+ renderer.outputColorSpace=T.SRGBColorSpace;
+ return renderer;
+}
 
 // All eleven shots share one context. The current set and the incoming
 // set are the only residents, including when scrubbing backwards.
-export function stage(picture,redraw){
+export function stage(picture,redraw,makeRenderer=createRenderer){
  const canvas=picture.querySelector('canvas'),cover=picture.querySelector('img');
  let gl,renderer,alive=true,lost=false,board,next,w=0,h=0,scale=0;
- let active,upcoming,still,shown,abandoned=false;
+ let active,upcoming,still,shown,illustrated=false,booting=false,generation=0;
  const coverFor=shot=>{
   if(still===shot)return;
   still=shot;
@@ -31,6 +38,7 @@ export function stage(picture,redraw){
   set.freed=true;set.instance?.dispose();
  }
  function drop(){
+  generation++;booting=false;
   free(board);free(next);board=next=null;
   active=upcoming=undefined;
   renderer?.dispose();renderer=null;
@@ -38,21 +46,22 @@ export function stage(picture,redraw){
  }
  function interrupted(event){
   event.preventDefault();
-  lost=true;drop();
+  lost=true;drop();redraw();
  }
  function restored(){
   if(!alive)return;
   lost=false;boot();
  }
  async function boot(){
-  if(!gl||!alive||lost)return;
+  if(!gl||!alive||lost||illustrated)return;
+  const attempt=++generation,valid=()=>attempt===generation;
+  booting=true;
   try{
-   const T=await import('../shrine/vendor/three.module.min.js');
-   if(!alive||lost)return;
-   renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true});
-   renderer.outputColorSpace=T.SRGBColorSpace;
-   w=h=0;redraw();
-  }catch{drop()}
+   const ready=await makeRenderer(canvas,gl,valid);
+   if(!valid()){ready?.dispose();return}
+   renderer=ready;w=h=0;
+  }catch{if(valid())renderer=null}
+  if(valid()){booting=false;redraw()}
  }
  try{
   gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
@@ -97,7 +106,10 @@ export function stage(picture,redraw){
    if(set.freed)return;
    target.ready=true;
    if(target===active)redraw();
-  }).catch(()=>{target.unavailable=true});
+  }).catch(()=>{
+   target.unavailable=true;
+   if(!set.freed&&target===active)redraw();
+  });
   return target;
  }
  function switchTo(shot){
@@ -122,16 +134,21 @@ export function stage(picture,redraw){
   if(after&&shot.end-time<4.2&&after.file!==prefetched?.dataset.file){
    prefetched=new Image();prefetched.dataset.file=after.file;prefetched.src=after.file;
   }
-  if(!renderer||lost||abandoned)return;
-  if(shot!==active?.shot)switchTo(shot);
-  if(!active.ready||active.unavailable||!size()){useCanvas(false);return}
+  if(booting)return 'loading';
+  if(!renderer||lost||illustrated)return 'plate';
   try{
+   if(shot!==active?.shot)switchTo(shot);
+   if(active.unavailable){useCanvas(false);return 'plate'}
+   if(!active.ready||!size()){useCanvas(false);return 'loading'}
    const model=board.instance;
-   if(model.tick(time,w/h,reduced)===false){useCanvas(false);return}
+   if(model.tick(time,w/h,reduced)===false){useCanvas(false);return 'plate'}
    renderer.render(model.scene,model.camera);useCanvas(true);
    if(shot.end-time<3.7)warm(after);
+   return '3d';
   }catch{
-   abandoned=true;drop();
+   // A bad texture or frame on one set must not discard the later sets.
+   if(active)active.unavailable=true;
+   useCanvas(false);return 'plate';
   }
  }
  function dispose(){
@@ -142,5 +159,5 @@ export function stage(picture,redraw){
   drop();
   gl?.getExtension('WEBGL_lose_context')?.loseContext();
  }
- return {draw,dispose};
+ return {draw,dispose,illustrate(){illustrated=true;drop();redraw()}};
 }

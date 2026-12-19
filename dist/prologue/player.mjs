@@ -1,17 +1,20 @@
 import {icon} from '../shrine/icons.mjs';
 import {duration,leaves} from './cues.mjs';
-import {title,place,pathFor,clock,nextLeaf,sequence} from './chronicle.mjs';
+import {title,place,pathFor,handoff,clock,nextLeaf,sequence} from './chronicle.mjs';
 import {createSound} from './sound.mjs';
 import {stage} from './stage.mjs';
 
+export function playPrologue(makeStage=stage){
 const $=s=>document.querySelector(s),film=$('dialog.cinema');
 const route=pathFor(location.search),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const chapters=$('#chapters'),slider=$('input'),track=$('.cine-bar'),lines=$('.cine-lines');
+const delay=$('.cine-delay'),illustrated=$('#illustrated'),destination=handoff(route);
 const numerals=['I','II','III','IV','V','VI','VII'];
 const initial=route.replay?leaves.find(x=>'#'+x.id===location.hash)?.start||0:0;
 let position=initial,anchor,run=false,disposed=false,prompt=false,attempted=false,raf=0;
 let lastLeaf,lastCue,lastTime=-1,scrub=false,resume=false,menuPlaying=false;
-const frames=stage($('.cine-picture'),invalidate);
+let waiting=false,waiter,suspended=!!document.hidden;
+const frames=makeStage($('.cine-picture'),invalidate);
 const mix=createSound({edition:route.edition,onChange:()=>queueMicrotask(audioUI)});
 const button=(id,label,glyph)=>{
  const node=$('#'+id);
@@ -31,6 +34,7 @@ $('#prev').innerHTML=icon('left');$('#close').innerHTML=icon('close');
 $('#skip').textContent=route.replay?'Close':'Skip';
 $('#recover').innerHTML=icon('sound')+'Retry sound';
 $('#listen').innerHTML=icon('play')+'Play with sound';
+illustrated.innerHTML=icon('quill')+'Play illustrated version';
 document.title=title+' · The Fallow Crown';
 
 function controls(){
@@ -41,9 +45,12 @@ function controls(){
  $('#sound').hidden=prompt;
  button('pause',run?'Pause':'Play',run?'pause':'play');
 }
+function playing(){return run&&!waiting&&!suspended&&!document.hidden&&!chapters.open&&!disposed}
 function audioUI(){
  if(disposed)return;
- if(!attempted&&!prompt&&mix.blocked&&run){
+ // Only an initial autoplay refusal can rewind the title. A later phone
+ // interruption or deliberate chapter jump keeps the current cue.
+ if(!attempted&&!prompt&&mix.blocked&&playing()&&position<initial+1.47){
   stop();
   position=initial;mix.seek(position);
   prompt=true;controls();draw();
@@ -54,7 +61,24 @@ function audioUI(){
  $('#recover').hidden=prompt||!mix.enabled||!(mix.blocked||mix.failed);
 }
 function invalidate(){
- if(!raf&&!disposed)raf=requestAnimationFrame(frame);
+ if(!raf&&!disposed&&!suspended)raf=requestAnimationFrame(frame);
+}
+function rendering(status){
+ if(film.dataset.renderer!==status)film.dataset.renderer=status;
+ const pending=status==='loading';
+ if(waiting===pending)return;
+ waiting=pending;
+ clearTimeout(waiter);
+ if(waiting){
+  mix.pause();
+  waiter=setTimeout(()=>{if(!disposed&&waiting)delay.hidden=false},12000);
+ }else{
+  const focused=document.activeElement===illustrated;
+  delay.hidden=true;
+  if(focused)$('#pause').focus({preventScroll:true});
+  anchor=performance.now();
+  if(playing())mix.play(position);
+ }
 }
 function draw(){
  const state=place(position);
@@ -86,25 +110,28 @@ function draw(){
  }
  if(!scrub)slider.value=position;
  track.style.setProperty('--played',100*position/duration+'%');
- $('.cine-flash').style.opacity=shade;
- frames.draw(state,reduced.matches);
+ rendering(frames.draw(state,reduced.matches));
+ $('.cine-flash').style.opacity=waiting||!run?0:shade;
 }
 function frame(now){
  raf=0;if(disposed)return;
- if(run){
-  position=Math.max(0,Math.min(duration,(now-anchor)/1000));
+ if(playing()){
+  // A slow shader compile or a suspended tab cannot spend a chapter.
+  position+=Math.max(0,Math.min(.4,(now-anchor)/1000));
+  anchor=now;
   if(position>=duration){leave();return}
-  mix.sync(position,true);
  }
  draw();
- if(run)invalidate();
+ if(playing()){mix.sync(position,true);invalidate()}
 }
 function start(gesture=true){
- if(disposed||document.hidden||chapters.open)return;
+ if(disposed||chapters.open)return;
  attempted||=gesture;
  prompt=false;run=true;
- anchor=performance.now()-1000*position;
- controls();mix.play(position,gesture);audioUI();invalidate();
+ anchor=performance.now();
+ controls();
+ if(playing())mix.play(position,gesture);
+ audioUI();invalidate();
 }
 function stop(){
  if(disposed)return;
@@ -117,20 +144,19 @@ function seek(to){
  if(disposed)return;
  position=Math.min(duration,Math.max(0,to));
  if(position>=duration){leave();return}
- anchor=performance.now()-1000*position;
+ anchor=performance.now();attempted=true;
  mix.seek(position);
- invalidate();
+ draw();invalidate();
 }
 function dispose(){
  if(disposed)return;
  disposed=true;run=false;
- cancelAnimationFrame(raf);mix.dispose();frames.dispose();
+ clearTimeout(waiter);cancelAnimationFrame(raf);mix.dispose();frames.dispose();
 }
 function leave(){
  if(disposed)return;
- if(!route.replay)try{localStorage.setItem(route.key,'1')}catch{}
  dispose();
- location.replace(route.href);
+ location.replace(destination());
 }
 function browse(){
  menuPlaying=run;stop();
@@ -160,8 +186,9 @@ $('#silent').onclick=()=>{
  if(mix.enabled)mix.toggle(position,false);
  start();
 };
-$('#recover').onclick=()=>{if(run)mix.play(position,true);else start()};
-$('#sound').onclick=()=>mix.toggle(position,run);
+$('#recover').onclick=()=>start();
+$('#sound').onclick=()=>mix.toggle(position,playing());
+illustrated.onclick=()=>{if(waiting&&!disposed){frames.illustrate();draw();invalidate()}};
 $('#skip').onclick=leave;
 $('#pause').onclick=toggle;
 $('#prev').onclick=()=>seek(nextLeaf(position,-1));
@@ -174,7 +201,7 @@ slider.oninput=()=>seek(slider.valueAsNumber);
 function release(){
  if(!scrub)return;
  scrub=false;
- if(resume&&!document.hidden)start();
+ if(resume)start();
  resume=false;
 }
 window.addEventListener('pointerup',release);
@@ -187,7 +214,7 @@ window.addEventListener('keydown',event=>{
  if(event.key===' '&&event.target.closest('button'))return;
  switch(event.key.toLowerCase()){
   case ' ':case 'k':toggle();break;
-  case 'm':mix.toggle(position,run);break;
+  case 'm':mix.toggle(position,playing());break;
   case 'c':browse();break;
   case 'arrowleft':seek(event.shiftKey?nextLeaf(position,-1):Math.max(0,position-5));break;
   case 'arrowright':seek(event.shiftKey?nextLeaf(position,1):position+5);break;
@@ -195,14 +222,27 @@ window.addEventListener('keydown',event=>{
  }
  event.preventDefault();
 });
-document.addEventListener('visibilitychange',()=>{
- if(document.hidden){
-  menuPlaying=resume=false;
-  stop();
+function suspend(){
+ if(disposed||suspended)return;
+ suspended=true;
+ if(scrub){scrub=false;run=resume;resume=false;controls()}
+ mix.pause();cancelAnimationFrame(raf);raf=0;
+}
+function wake(){
+ if(disposed||document.hidden)return;
+ const pausedByPage=suspended;
+ suspended=false;
+ if(pausedByPage&&playing()){
+  anchor=performance.now();
+  mix.play(position);audioUI();
  }
-});
-window.addEventListener('pagehide',event=>{if(event.persisted)stop();else dispose()});
-window.addEventListener('pageshow',event=>{if(event.persisted)invalidate()});
+ invalidate();
+}
+document.addEventListener('visibilitychange',()=>document.hidden?suspend():wake());
+window.addEventListener('pagehide',event=>{if(event.persisted)suspend();else dispose()});
+window.addEventListener('pageshow',event=>{if(event.persisted)wake()});
 window.addEventListener('resize',invalidate);
 reduced.addEventListener('change',invalidate);
 draw();controls();audioUI();start(false);
+return dispose;
+}

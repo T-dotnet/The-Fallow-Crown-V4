@@ -45,6 +45,27 @@ export function pathFor(query){
  return {edition,replay,href:replay?diary:next,key:'fallow.prologue.seen.'+edition};
 }
 
+// A restored tab must not send a different New Game past its prologue.
+// The Glassfen player owns the actual checkpoint, including the first
+// save on entry. If storage is unavailable, the route still works.
+export function handoff(route){
+ if(route.replay)return ()=>route.href;
+ const first=route.edition==='1';
+ function checkpoint(){
+  try{
+   const keys=first?['fallow-crown:ledger:v3:auto']:['fallow.v2.epoch','fallow.v2.opening'];
+   return JSON.stringify(keys.map(k=>localStorage.getItem(k)));
+  }catch{}
+ }
+ const entry=checkpoint();
+ return ()=>{
+  const current=checkpoint();
+  if(current!==undefined&&entry!==undefined&&current!==entry)return first?'/crown.html':'/v2/menu/';
+  try{localStorage.setItem(route.key,'1')}catch{}
+  return route.href;
+ };
+}
+
 export function nextLeaf(at,step){
  const {leaf}=current(at);
  if(step===-1&&at>leaf.start+3)return leaf.start;

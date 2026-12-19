@@ -84,7 +84,7 @@ The public Wardrobe shows only the regular jobs. A link such as [Quay Corsair](h
 
 Run `node tools/qa/job-campaign.mjs` to take a fresh company through all five acts in both editions. The script changes jobs between encounters, trains skills with earned JP and checks that all 16 jobs can enter battle without a repeat win.
 
-Run `node tools/qa/varda-openings.mjs` and `node tools/qa/lantern-openings.mjs` to exercise the 3D stages, cast and camera paths for Acts III–V. The optional `tools/qa/compare.cjs` script renders matched Glassfen frames using a native OpenGL ES context. Its header lists the capture dependencies.
+Run `node tools/qa/campaign-media.mjs` to check the opening and ending timelines and their local media. Run `node tools/qa/varda-openings.mjs` and `node tools/qa/lantern-openings.mjs` to exercise the 3D stages, cast and camera paths for Acts III–V. The optional `tools/qa/compare.cjs` script renders matched Glassfen frames using a native OpenGL ES context. Its header lists the capture dependencies.
 
 To check the fitting room, run the following from the repository root while the local server is running. The browser scripts use Playwright in a new Chromium profile. Set `BROWSER` if Chromium is installed outside `/usr/bin/chromium`.
 
