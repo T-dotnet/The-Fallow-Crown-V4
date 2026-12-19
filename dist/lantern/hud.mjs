@@ -114,7 +114,11 @@ export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,
    ctx.pane=ctx.pane===id?'':id;ctx.message='';paint();return true;
   }
   if(id==='cancel'){
-   if(ctx.pane||ctx.message){ctx.pane=ctx.message='';paint()}
+   if(ctx.pane||ctx.message){
+    const leaveWeather=ctx.pane==='weather';
+    ctx.pane=ctx.message='';paint();
+    if(leaveWeather)$('[data-do="weather"]')?.focus({preventScroll:true});
+   }
    else choose('move');
    return true;
   }
@@ -149,6 +153,12 @@ export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,
   const b=event.target.closest('button[data-do]');
   if(b&&root.contains(b)&&!b.disabled)command(b.dataset.do,b.dataset.key);
  }
+ // Let the browser scroll this report and open its native disclosure.
+ // The window's battle shortcuts would otherwise move the cursor or act.
+ function readWeather(event){
+  if(ctx?.pane!=='weather'||!event.target.closest?.('#sky-report'))return;
+  if([' ','Enter','Home','End','PageUp','PageDown'].includes(event.key)||event.key.startsWith('Arrow'))event.stopPropagation();
+ }
  function escape(event){
   if(event.key!=='Escape'||event.defaultPrevented||!ctx||ctx.ui.open||ctx.ui.busy||ctx.ui.auto||ctx.s.result)return;
   if($('#camera-tray:not([hidden])'))return;
@@ -157,10 +167,12 @@ export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,
   }
  }
  root.addEventListener('click',click);
+ root.addEventListener('keydown',readWeather);
  doc.addEventListener('keydown',escape,true);
  function destroy(){
   phone.command('cancel');
   root.removeEventListener('click',click);
+  root.removeEventListener('keydown',readWeather);
   doc.removeEventListener('keydown',escape,true);
  }
  return Object.assign(draw,{bounds,command,destroy,hasPanel:()=>!!(ctx?.pane||ctx?.message)});

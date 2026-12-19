@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {header} from './dist/v3/command/field.mjs';
 import {artCopy,condition,skyArt,skyDial,skyReport} from './dist/v3/command/weather.mjs';
 import {outlook} from './dist/v3/weather.mjs';
+import {resonance,spiritForecast} from './dist/v3/spirits.mjs';
 import {campaignIds,campaignBoard} from './dist/v2/acts/boards.mjs';
 import {freshCompany} from './dist/v2/acts/profile.mjs';
 import {board as capitalMap,ids as districts} from './dist/varda/maps.mjs';
@@ -104,22 +105,31 @@ test('All campaign fields and the Choir keep their tide or weakness and announce
 });
 
 test('Standalone Glassfen keeps the actual forecast dialog, disabled fire and Storm preview',async t=>{
- const {top,dock,paper}=view(t,true);
+ const {el,top,dock,paper}=view(t,true);
  const {createHud}=await import('./dist/v3/glassfen/hud.mjs');
  const {rules,board:map}=await import('./dist/v2/edition.mjs');
  const state=rules.start(freshCompany());
  state.sky='rain';
- const vm={state,mode:'arts'},hud=createHud(()=>assert.fail('HUD issued an order'));
+ const sent=[],vm={state,mode:'arts'},hud=createHud((...args)=>sent.push(args));
  const before=structuredClone(state);
  hud.render(vm);assertDial(top.innerHTML,state,map);
  assert.match(top.innerHTML,/g3-tide/);assert.match(top.innerHTML,/data-condition="Wet"/);
  assertPalette(dock.innerHTML);
  hud.overlay('forecast',vm);
  assert.match(paper.innerHTML,/Weather and spells/);assert.match(paper.innerHTML,/Next tide/);
+ assert.ok(paper.innerHTML.indexOf('Next tide')<paper.innerHTML.indexOf('Weather and spells'));
+ paper.close();
+ el('#play').events.click({target:{closest:()=>({dataset:{do:'forecast',sky:'rain'}})}});
+ assert.deepEqual(sent,[['forecast','weather']]);
+ hud.overlay('forecast',vm,'weather');
+ assert.ok(paper.innerHTML.indexOf('Weather and spells')<paper.innerHTML.indexOf('Next tide'));
  paper.close();
  assert.ok(rules.targets(state,'storm').includes('D3'));
  hud.render({...vm,mode:'storm',target:'D3',pending:true});
  assert.match(dock.innerHTML,/Wet/);assert.match(dock.innerHTML,/\+2 damage/);
+ assert.doesNotMatch(dock.innerHTML,/10% Storm spirit/);
+ hud.render({...vm,state:{...state,sky:'storm'},mode:'storm',target:'D3',pending:true});
+ assert.match(dock.innerHTML,/class="sky-chance">10% Storm spirit/);
  assert.deepEqual(state,before);
 });
 
@@ -138,7 +148,16 @@ test('Varda retains forecasts, tile conditions and disabled fire through inspect
   assert.match(top.innerHTML,/data-condition="Frozen"/);
   hud.overlay('forecast',vm);assert.match(paper.innerHTML,/Weather and spells/);
   assert.match(paper.innerHTML,/Next tide/);
+  assert.ok(paper.innerHTML.indexOf('Next tide')<paper.innerHTML.indexOf('Weather and spells'));
+  hud.overlay('forecast',vm,'weather');
+  assert.ok(paper.innerHTML.indexOf('Weather and spells')<paper.innerHTML.indexOf('Next tide'));
   hud.overlay('details',vm,foe.id);assert.match(paper.innerHTML,/Frozen/);
+  if(id==='feast'){
+   const target=game.targets(state,'frost').find(at=>resonance(state,map,'frost',at,game.wet)==='ice');
+   assert.ok(target);
+   hud.render({...vm,mode:'frost',target,pending:true});
+   assert.match(dock.innerHTML,/class="sky-chance">10% Ice spirit/);
+  }
   assert.deepEqual(state,before);
  }
 });
@@ -178,15 +197,49 @@ test('Aimed spells use the actual late-act bonuses, and a forecast never spends 
  const hud=makeHud(el('#hud'),{edition:2,board:map,rules,order:(...args)=>orders.push(args)});
  hud(s,{mode:'storm',target});
  assert.match(dock.innerHTML,/\+4 lightning/);
+ assert.match(dock.innerHTML,/class="sky-chance">10% Storm spirit/);
  hud.command('weather');
  assert.match(top.innerHTML,/data-sky="storm"/);
  assert.doesNotMatch(dock.innerHTML,/data-do="confirm"/);
  assert.equal(hud.command('confirm'),false);
  hud.command('cancel');assert.match(dock.innerHTML,/\+4 lightning/);
  hud(s,{mode:'frost',target});assert.match(dock.innerHTML,/Frozen/);
+ assert.match(dock.innerHTML,/class="sky-chance">10% Ice spirit/);
  assert.deepEqual(orders,[]);assert.deepEqual(s,before);
  const foe=s.units.find(u=>u.at===target);foe.frozen=true;
  assert.match(details(s,foe.id,map,rules),/Frozen · Misses next turn/);
+ hud.destroy();
+});
+
+test('Active spirits disclose their current aim and remaining turns without taking a command slot',t=>{
+ const {el,top,dock}=view(t);
+ const map=board('quarry'),rules=lateRules(map),s=rules.start(),root=el('#hud');
+ const foe=s.units.find(u=>u.hp&&u.side==='enemy'),ally=s.units.find(u=>u.hp&&u.side==='hero');
+ s.spirits=[{id:'spirit-fire',element:'fire',at:ally.at,life:1},{id:'spirit-ice',element:'ice',at:foe.at,life:3}];
+ const before=structuredClone(s),targets=rules.spiritForecast(s);
+ assert.equal(targets.length,2);
+ for(const strike of spiritForecast(s,map))assert.ok(skyReport(s,map).includes(strike.power+' power'));
+ const hud=makeHud(root,{edition:2,board:map,rules,order:()=>assert.fail('Reading weather issued an order')});
+ hud(s,{mode:'move'});
+ assert.match(top.innerHTML,/2 active spirits/);
+ assert.doesNotMatch(top.innerHTML,/data-key="spirit-/);
+ hud.command('weather');
+ assert.match(dock.innerHTML,/Nearest now/);
+ assert.match(dock.innerHTML,/10% chance/);
+ assert.match(dock.innerHTML,/Ember fox.*burning ground.*Crowned owl.*Wet fighter.*Violet ram.*lightning during a storm.*one strike left/);
+ for(const {element,from,target,to,damage,life} of targets){
+  const u=s.units.find(u=>u.id===target);
+  assert.ok(dock.innerHTML.includes('data-element="'+element+'"'));
+  assert.ok(dock.innerHTML.includes('spirit · '+from));
+  assert.ok(dock.innerHTML.includes(u.name+' · '+to));
+  assert.ok(dock.innerHTML.includes((damage?'−'+damage+' HP':'Protected')+' · '+life+(life===1?' round':' rounds')+' left'));
+ }
+ for(const key of ['Enter',' ','ArrowDown','Home','End','PageUp']){
+  let stopped=false;
+  root.events.keydown({key,target:{closest:x=>x==='#sky-report'},stopPropagation(){stopped=true}});
+  assert.ok(stopped,key);
+ }
+ hud.command('cancel');assert.deepEqual(s,before);
  hud.destroy();
 });
 

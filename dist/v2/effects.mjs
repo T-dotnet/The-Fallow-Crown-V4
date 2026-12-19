@@ -11,6 +11,7 @@ import {frost,storm,tempest,rally,renew,ringBell,afterglow} from './effects-spel
 import {calling} from './effects-callings.mjs';
 import {spellBrush} from '../v3/command/spells.mjs';
 import {weatherFX} from '../v3/command/weather-fx.mjs';
+import {spiritArt,spiritHue} from '../v3/command/spirit-art.mjs';
 
 function crossing(f,e,t,sea){
  const p=lift(ground(e.to,sea),.105);
@@ -116,8 +117,10 @@ export function makeEffects(art){
  const f=paintBox(art),u=art.u;
  const v3=globalThis.document?.documentElement?.dataset?.edition==='v3';
  const brush=v3?spellBrush(art,cell):null,climate=v3?weatherFX(art,board,wet):null;
+ const visitors=v3?spiritArt(art,board):null;
  function finish(s,units,clip,reduce,time){
   climate?.(f,s,units,clip,reduce,time);
+  visitors?.(f,s,units,clip,reduce,time);
   f.finish();
  }
  function update(s,units,view,clip,reduce,sample,time=0){
@@ -127,7 +130,7 @@ export function makeEffects(art){
   if(!e&&!reduce)statuses(f,s,units,time,u.sea.value);
   if(!e||!cell(e.to)||reduce)return finish(s,units,clip,reduce,time);
   const t=clamp(clip.progress),kind=attack(e),actor=units[e.actor],sea=u.sea.value;
-  let tone=foil;
+  let tone=kind==='spiritStrike'?spiritHue(e.element)??foil:foil;
   if(schoolArt(e))tone=calling(f,s,e,actor,t,sea);
   else if(['cast','lamp','sunburst'].includes(kind)){
    tone=cast(f,e,actor,t,sea,kind,ignition(s,e));

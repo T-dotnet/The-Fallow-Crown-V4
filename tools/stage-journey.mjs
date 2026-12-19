@@ -36,6 +36,16 @@ function pageHTML(source){
  if(source==='varda/')html=html.replace('href="./"','href="/v3/varda/"')
   .replace("href='./?v='+(params.get('v')==='1'?'1':'2');","href='/v3/varda/';");
  if(source==='prologue/')html=html.replace('V2 title','V3 title');
+ if(source==='v2/acts/'){
+  // Keep the act links on Chapter Select even before the saved company
+  // loads. The live shelf replaces these defaults with the next battle.
+  const starts=['glassfen','scales','feast','quarry','rampart'];
+  html=html.replace('aria-label="Campaign maps"','aria-label="Campaign acts"')
+   .replace('<span>Maps</span>','<span>Acts</span>')
+   .replace(/<a data-act="(\d+)"[^>]*>(Act [IV]+)<\/a>/g,(_,n,label)=>
+    '<a data-act="'+n+'" href="/v3/acts/#'+starts[n-1]+'" aria-controls="battle-list" aria-label="'+label+' battles">'+label+'</a>')
+   .replace('<section class="ledger"','<section id="battle-list" class="ledger"');
+ }
  const styles=style('campaign')+(towns.has(source)?style('settlements/town'):'')+
   (battles.has(source)?style('command/command')+style('lens/lens'):'');
  html=html.replace('</head>',styles+'</head>');

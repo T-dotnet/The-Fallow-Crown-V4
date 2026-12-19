@@ -1,7 +1,7 @@
 // One V2 combat resolver for Glassfen, campaign roads and contracts.
 // Board functions are bound per encounter. The party, attacks, forecasts,
 // animation events and undo rules are shared across every crossing.
-import {danger as enemyDanger} from '../rules.mjs';
+import {enemyDanger} from '../rules.mjs';
 import {book,deploy} from './kit.mjs';
 import {arts,autoTarget,counter,emit,gain,hurt,immune,movement,renew,restore,skipWeather,venom,weatherReport} from './arts.mjs';
 
@@ -86,7 +86,7 @@ function circuit(s,id){
  return [...group];
 }
 
-const player=arts(board,{wet,conducts,circuit,foes:enemies,interrupt:silence,ignite,freeze});
+const player=arts(board,{wet,conducts,circuit,foes:enemies,interrupt:silence,ignite,freeze,finish});
 const deck=u=>[...book(u),...special];
 function disabled(s,u,o){
  const why=player.blocked(s,u,o);
@@ -123,7 +123,7 @@ function danger(s){
  if(!s.result)for(const hazard of mission?.hazards(s)||[]){
   for(const at of hazard.tiles)(zones[at]??=[]).push(hazard);
  }
- return zones;
+ return player.threats(s,zones);
 }
 function objective(s){
  if(mission)return mission.objective(s);
@@ -371,6 +371,7 @@ function advance(s,events,skipAttacks=false){
  for(const p of flooded)delete s.fire[p];
  for(const u of s.units)if(u.hp&&u.id!=='mire'&&flooded.includes(u.at))hurt(s,tide,u,4);
  if(finish(s,events))return;
+ if(player.release(s,events))return;
  for(const surface of [s.ice,s.steam,s.fire])for(const p of Object.keys(surface)){
   if(--surface[p]===0)delete surface[p];
  }
@@ -442,7 +443,7 @@ function apply(state,id,tile){
   if(movement(id))s.undo=copy(state);
   if(!finish(s,events)&&!ready(u))s.active=heroesUp(s).find(ready)?.id||(u.hp?u:heroesUp(s)[0]).id;
  }
- return accept(s,events,summary(state,s,events,id));
+ return player.report(accept(s,events,summary(state,s,events,id)));
 }
 return {turns:{resolve,finish,advance,plan},start,targets,options,wet,path,apply,preview:apply,hint,objective,danger,
  objectiveTiles:s=>s.result?[]:mission?mission.objectiveTiles(s):[goal],

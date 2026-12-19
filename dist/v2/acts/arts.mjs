@@ -5,6 +5,7 @@ import {protection,winterBonus} from '../../shrine/winter-gear.mjs';
 import {vesnaHeal} from '../../shrine/jobs.mjs';
 import {rite,selfRite,ritePower,addForce,armour} from '../../shrine/callings.mjs';
 import {elemental,elementOf,raining,registerWeather,soaked,trackWet,weather} from '../../v3/weather.mjs';
+import {releaseSpirits,resonance,spiritChance,spiritName,summonSpirit} from '../../v3/spirits.mjs';
 
 const party=s=>s.units.filter(u=>u.hp&&u.side==='hero');
 const occupant=(s,p)=>s.units.find(u=>u.hp&&u.at===p);
@@ -151,7 +152,7 @@ export function skipWeather(s,events,i){
  return true;
 }
 export function weatherReport(events){
- return events.filter(e=>e.order==='freeze'||e.order==='doused').map(e=>e.text);
+ return events.filter(e=>e.order==='freeze'||e.order==='doused'||e.order==='spiritStrike').map(e=>e.text);
 }
 function iceWarning(i){
  if(!i||i.interrupted)return;
@@ -161,7 +162,7 @@ function iceWarning(i){
 
 // The standalone Choir resolves its own seals and armour. It uses the
 // same weather, hit markers and turn losses as the travelling company.
-export function battleClimate(board,wet){
+export function battleClimate(board,wet,finish,damage){
  const track=s=>trackWet(s,board,wet);
  const register=(s,profile)=>registerWeather(s,board,profile);
  function blocked(s,u,id){
@@ -171,6 +172,50 @@ export function battleClimate(board,wet){
  }
  function effect(s,id,f){
   if(elementOf(id)&&weather(s,board))return {...elemental(s,board,id,f,wet),soaked:soaked(s,board,f,wet)};
+ }
+ function resonate(s,events,u,id,e){
+  const element=resonance(s,board,id,e.to,wet);
+  if(!element)return;
+  e.resonance=element;
+  summonSpirit(s,board,id,e.to,wet,events,u);
+ }
+ function release(s,events){
+  if(!s.spirits?.length)return;
+  const bolt=(v,n,spirit,e)=>{
+   if(damage)return damage(s,e,v,n);
+   // The marshal can yield to incidental damage, but must always survive.
+   if(v.id===s.bossId)n=Math.min(n,v.hp-1);
+   return hurt(s,e,v,n,{ranged:true});
+  };
+  releaseSpirits(s,board,events,bolt,()=>finish(s,events));
+  return s.result;
+ }
+ // Only movement and the visible danger layer need a current-position
+ // estimate. Passing the round already resolves every intervening order.
+ function threats(s,zones={}){
+  if(!s.spirits?.length||s.result)return zones;
+  const events=[];
+  release(structuredClone({...s,undo:null}),events);
+  for(const e of events)if(e.kind==='spiritStrike'&&e.hits[0].damage){
+   (zones[e.to]??=[]).push({kind:e.kind,from:e.from,to:e.to,target:e.target,tiles:e.tiles,
+    power:e.hits[0].damage,label:spiritName(e.element),spirit:e.spirit,
+    description:'Strikes the nearest fighter on either side at round end.'});
+  }
+  return zones;
+ }
+ function report(out){
+  const first=out.events[0],element=first?.resonance;
+  if(element){
+   const spawn=out.events.find(e=>e.kind==='spiritSpawn');
+   const note=spiritChance(element)+(spawn?' · '+spawn.to+' · 3 rounds · Nearest on either side':'');
+   return {...out,resonance:element,summary:out.summary+' · '+note};
+  }
+  if(first?.kind==='move'&&out.state.spirits?.length){
+   for(const risk of threats(out.state)[first.to]||[]){
+    if(risk.target===first.actor)out.summary+=' · '+risk.label+' −'+risk.power+' HP if nearest';
+   }
+  }
+  return out;
  }
  function forecast(s){
   const sky=weather(s,board);
@@ -194,7 +239,7 @@ export function battleClimate(board,wet){
    if(s.units.some(f=>f.id===i.actor&&f.frozen))iceWarning(i);
   }
  }
- return {track,register,blocked,effect,forecast};
+ return {track,register,blocked,effect,forecast,resonate,release,threats,report};
 }
 export function markWeatherHit(s,f,hit,effect){
  if(!effect)return;
@@ -213,13 +258,13 @@ export function describeWeather(e){
  if(e.hits.some(h=>h.frozen))e.text+=' · Frozen';
 }
 
-export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,visit}){
+export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,visit,finish}){
  const {cell,cells,dist,aim}=board;
  const open=(s,p)=>!s.broken.includes(p)&&!occupant(s,p);
  const cross=p=>[p,...cell(p).edges];
  const landing=(s,u,to)=>cell(u.at).links.find(p=>open(s,p)&&cell(p).links.includes(to));
- const climate=battleClimate(board,wet);
- const {track,register,forecast}=climate;
+ const climate=battleClimate(board,wet,finish);
+ const {track,register,forecast,release,report,threats}=climate;
  const blocked=(s,u,o)=>reason(s,u,o)||climate.blocked(s,u,o.id);
  function legal(s,u,o){
   const {id,range}=o;
@@ -277,6 +322,7 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
  }
  function attack(s,events,u,o,e){
   const {id}=o,{to}=e;
+  climate.resonate(s,events,u,id,e);
   const call=rite(id);
   const charged=id==='storm'&&conducts(s,to);
   if(id==='strike')gain(u);
@@ -372,5 +418,5 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
    restore(e,u,12);u.ward=true;e.text+=' · Ward';
   }else attack(s,events,u,o,e);
  }
- return {legal,move,order,blocked,track,register,forecast};
+ return {legal,move,order,blocked,track,register,forecast,release,report,threats};
 }

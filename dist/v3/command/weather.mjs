@@ -1,6 +1,7 @@
 // One weather readout for both sets of instruments. The schedule, terrain
 // checks and numerical spell effects always come from the battle rules.
 import {elemental,elementOf,outlook,soaked,weather,weatherEdition} from '../weather.mjs';
+import {spiritName,spiritChance,spiritForecast} from '../spirits.mjs';
 
 const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const names={clear:'Clear',rain:'Rain',storm:'Storm',snow:'Snow',heat:'Heat'};
@@ -34,20 +35,46 @@ export function skyDial(s,board,pane=false,open=false){
  const info=forecast(s,board);
  if(!info)return '';
  const {now,title,next,round,when,description}=info;
- const label='Weather · '+title+' now. '+when+'. '+description;
- const action=pane?' data-do="weather" aria-expanded="'+open+'"':' data-do="forecast" aria-haspopup="dialog"';
+ const count=!s.result&&s.spirits?.length;
+ const label='Weather · '+title+' now. '+when+'. '+description+
+  (count?' '+count+' active '+(count===1?'spirit.':'spirits.')+' Open the forecast for targets.':'');
+ const action=pane?' data-do="weather" aria-expanded="'+open+'"'+(open?' aria-controls="sky-report"':''):
+  ' data-do="forecast" aria-haspopup="dialog"';
  return '<button type="button" class="sky-dial" data-sky="'+now+'"'+action+' aria-label="'+escape(label)+'" title="'+escape(label)+'">'+
+  (count?'<span class="sky-count" aria-hidden="true">'+count+'</span>':'')+
   '<span class="sky-now">'+skyArt(now)+'<b>'+title+'</b></span>'+
   (names[next]?'<span class="sky-next">'+skyArt(next)+'<span>'+names[next]+'</span> R'+round+'</span>':'')+'</button>';
 }
 
-export function skyReport(s,board,pane=false){
+// Movement and earlier attacks can change the nearest fighter. Use exact
+// damage where the act simulates defences and retargeting on a spare state.
+function spirits(s,board,rules){
+ const warnings=rules?.spiritForecast?.(s)??spiritForecast(s,board);
+ const lines=warnings.map(({element,from,target,to,power,damage,life})=>{
+  const u=s.units.find(u=>u.id===target);
+  const cost=damage==null?power+' power':damage?'−'+damage+' HP':'Protected';
+  return '<li data-element="'+element+'"><span>'+spiritName(element)+' · '+escape(from)+'</span>'+
+   '<span data-side="'+u.side+'">→ '+escape(u.name)+' · '+escape(to)+'</span>'+
+   '<span>'+cost+' · '+life+(life===1?' round':' rounds')+' left</span></li>';
+ }).join('');
+ return '<section class="sky-spirits" aria-label="Neutral spirits">'+
+  (lines?'<strong>Nearest now · Spirits choose again at round end</strong><ul>'+lines+'</ul>':'')+
+  '<details><summary>Neutral spirits · 10% chance</summary>'+
+  '<p><b>Ember fox</b> · Aim fire at burning ground.</p>'+
+  '<p><b>Crowned owl</b> · Aim ice at water, frozen ground or a Wet fighter.</p>'+
+  '<p><b>Violet ram</b> · Cast lightning during a storm.</p>'+
+  '<p>Only one of each can appear at a time. For three rounds a spirit strikes the nearest fighter on either side at round end. Defences affect damage. Each light beneath it marks one strike left.</p>'+
+  '</details></section>';
+}
+
+export function skyReport(s,board,rules,pane=false){
  const info=forecast(s,board);
  if(!info)return '';
  const {now,title,next,when,description,nextDescription}=info;
- return '<section class="sky-report" aria-label="Weather and spells"'+(pane?' tabindex="0"':'')+'>'+
+ return '<section class="sky-report" id="sky-report" aria-label="Weather and spells"'+(pane?' tabindex="0"':'')+'>'+
   '<div>'+skyArt(now)+'<span><b>'+title+' now</b> '+escape(description)+'</span></div>'+
   (names[next]?'<div>'+skyArt(next)+'<span><b>'+escape(when)+'</b> '+escape(nextDescription)+'</span></div>':'')+
+  spirits(s,board,rules)+
   '<p>Rain or water keeps a target Wet through the next round. Frozen foes miss one turn. Some bosses resist freezing.</p>'+
   '<p>Ice on frozen ground deals +2 damage. Fire on burning ground deals +2 to dry targets. Wet targets take 2 less fire damage.</p></section>';
 }
@@ -82,4 +109,15 @@ export function targetState(s,board,at,wet,summary){
  if(!at||s?.weatherVersion!==1||!weatherEdition())return '';
  const label=condition(s,board,s.units.find(u=>u.hp&&u.at===at),wet);
  return label&&!summary.includes(label)?label:'';
+}
+
+// Keep spoken text and the probability itself on the resolver's wording.
+// Only add emphasis to the exact label present in the rendered prediction.
+export function chanceLabel(text){
+ if(!text?.includes('10%')||!weatherEdition())return text;
+ for(const type of ['fire','ice','storm']){
+  const label=spiritChance(type);
+  if(text.includes(label))return text.replace(label,'<em class="sky-chance">'+label+'</em>');
+ }
+ return text;
 }

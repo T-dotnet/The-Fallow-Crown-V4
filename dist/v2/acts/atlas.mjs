@@ -1,4 +1,4 @@
-import {route as editionURL} from '../../v3/routes.mjs';
+import {route as editionURL,campaign3} from '../../v3/routes.mjs';
 import {acts,chapters} from '../../shrine/chronicle.mjs';
 import {winterRoute,contracts} from '../../shrine/winter-story.mjs';
 import {winterTown} from '../../shrine/winter-index.mjs';
@@ -34,12 +34,25 @@ const plate=c=>city.includes(c)||winterRoute.includes(c)||c.id==='glassfen';
 const backup=c=>city.includes(c)?cityMap:art+(c.id==='glassfen'?'first-light.webp':bosses.includes(c.id)?'cinema-'+c.id+'-in.webp':'diary/'+c.id+'.webp');
 const backdrop=c=>c.mapArt||(plate(c)?campaignArt(c.id):backup(c));
 const entries=$('.entries'),scene=$('dialog');
+const actLinks=campaign3()?[...document.querySelectorAll('nav a[data-act]')]:null;
+const remembered=new Map();
+const compact=()=>matchMedia('(max-width:760px) and (orientation:portrait),(max-width:550px)').matches;
+const target=book=>remembered.get(book)||first(book.list);
 $('#map').innerHTML=icon('targets')+'View map';
 $('.back').innerHTML=icon('left');
 let complete,current,volume,varda,lantern;
-function maps(){
+function navigation(){
+ if(actLinks){
+  remembered.set(volume,current);
+  for(const [i,a] of actLinks.entries()){
+   a.href=location.pathname+location.search+'#'+target(books[i]).id;
+   a.setAttribute('aria-current',a.classList.contains('chosen')?'true':'false');
+  }
+  $('#map').setAttribute('aria-label','View map for '+volume.label);
+  return;
+ }
  const firstOpen=list=>first(list).id;
- // Act links always open the painted road. Choosing a practice encounter
+ // V2 act links open the painted road. Choosing a practice encounter
  // from the list does not uncover intervening districts or change a save.
  for(const [i,list] of [chapters,winterRoute].entries()){
   const c=list.includes(current)&&(complete.has(current.id)||validOrders(read('orders.'+current.id)))?current.id:firstOpen(list);
@@ -72,14 +85,18 @@ function buildList(book){
   const thumb=c.mapArt?'<img src="'+c.mapArt+'" style="'+c.crop+'" alt="" loading="lazy" fetchpriority="low">':
    city.includes(c)?engraving(c.id):'<img loading="lazy" src="'+art+'diary/'+c.id+'.webp" alt="">';
   row.innerHTML='<span class="roman">'+numeral(i)+'</span><span class="mini">'+thumb+'</span><strong>'+c.title+'</strong><svg><use href="#'+icon+'"/></svg>';
-  row.onclick=()=>select(c,true);
+  row.onclick=e=>{
+   select(c,true);
+   if(actLinks&&e?.detail&&compact())$('article').scrollIntoView?.({block:'nearest'});
+  };
   return row;
  }));
 }
 function select(c,reveal=false){
  const book=books.find(b=>b.list.includes(c));
- if(volume!==book)buildList(book);
- current=c;maps();
+ const changed=volume!==book;
+ if(changed)buildList(book);
+ current=c;navigation();
  const boss=bosses.includes(c.id);
  const index=book.list.indexOf(c);
  const marker=boss?'Boss battle':(c.contract?'Contract ':'Battle ')+numeral(index);
@@ -123,7 +140,16 @@ function select(c,reveal=false){
   a.querySelector('span').textContent=resume?'Resume':complete.has(c.id)?'Replay battle':'Enter battle';
  });
  document.title=c.title+' · The Fallow Crown';
- if(reveal){
+ if(reveal&&actLinks){
+  // Back returns to the previous act's last selection. Moving through
+  // individual rows in one act should not fill the history stack.
+  const hash='#'+c.id;
+  if(location.hash!==hash){
+   if(changed)history.pushState(null,'',hash);
+   else history.replaceState(null,'',hash);
+  }
+  if(changed&&compact())window.scrollTo(0,0);
+ }else if(reveal){
   history.replaceState(null,'','#'+c.id);
   if(matchMedia('(max-width: 760px)').matches)window.scrollTo(0,0);
  }
@@ -132,6 +158,8 @@ function first(list){
  return list.find(unfinished)||list.find(c=>!complete.has(c.id))||list[0];
 }
 function restore(){
+ const refocusRow=actLinks&&entries.contains(document.activeElement);
+ const refocusAct=actLinks?.includes(document.activeElement);
  varda=openCampaign('?v=2');
  lantern=laterShelf(2);
  // The Broken Kiln request and Act I's Kiln Steps share a local ID.
@@ -140,13 +168,43 @@ function restore(){
  complete=new Set([...read('victories'),...varda.wins,...later.map(c=>c.id)]);
  volume=null;
  select(all.find(c=>c.id===location.hash.slice(1))||first(all.filter(c=>!c.contract)));
+ if(refocusRow)entries.children[volume.list.indexOf(current)].focus({preventScroll:true});
+ if(refocusAct)actLinks.find(a=>a.classList.contains('chosen'))?.focus({preventScroll:true});
+}
+if(actLinks){
+ const modified=e=>e.altKey||e.ctrlKey||e.metaKey||e.shiftKey;
+ function show(i){
+  const c=target(books[i]);
+  if(c!==current||location.hash!=='#'+c.id)select(c,true);
+  actLinks[i].focus({preventScroll:true});
+ }
+ for(const [i,a] of actLinks.entries()){
+  a.onclick=e=>{
+   if(e.defaultPrevented||modified(e)||e.button>0)return;
+   e.preventDefault();
+   show(i);
+  };
+  a.onkeydown=e=>{
+   if(modified(e))return;
+   const n=actLinks.length;
+   const dest={ArrowLeft:(i+n-1)%n,ArrowRight:(i+1)%n,Home:0,End:n-1,' ':i}[e.key];
+   if(e.key==='ArrowDown'){
+    e.preventDefault();
+    show(i);
+    entries.children[volume.list.indexOf(current)].focus();
+   }else if(Number.isInteger(dest)){
+    e.preventDefault();
+    show(dest);
+   }
+  };
+ }
 }
 document.querySelectorAll('[data-change]').forEach(btn=>{
  const delta=Number(btn.dataset.change);
  btn.innerHTML=icon(delta>0?'right':'left');
  btn.onclick=()=>{
   const index=(books.indexOf(volume)+delta+books.length)%books.length;
-  select(first(books[index].list),true);
+  select(target(books[index]),true);
   btn.focus({preventScroll:true});
  };
 });

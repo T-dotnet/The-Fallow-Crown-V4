@@ -2,7 +2,7 @@
 // party, combat orders, surface durations and deterministic replay events.
 import * as bell from '../../shrine/boss-rules.mjs';
 import * as thresher from '../../shrine/thresher-rules.mjs';
-import {danger} from '../rules.mjs';
+import {enemyDanger} from '../rules.mjs';
 import {book,deploy} from './kit.mjs';
 import {arts,autoTarget,counter,emit,hurt,movement,renew,restore,skipWeather,weatherReport} from './arts.mjs';
 
@@ -113,8 +113,9 @@ export function bossRules(board){
   for(const [inlet,part] of inlets)if(area.has(inlet)&&exposed(s).some(f=>f.id===part))area.add(seats[part]);
   return [...area];
  }
- const player=arts(board,{wet,conducts,circuit,foes:exposed,ignite,freeze,visit,
+ const player=arts(board,{wet,conducts,circuit,foes:exposed,ignite,freeze,visit,finish:check,
   interrupt:(s,events,f)=>interrupt(s,events,f.id)});
+ const danger=s=>player.threats(s,enemyDanger(s));
  function legal(s,u,o){
   if(player.blocked(s,u,o))return [];
   if(o.id==='move')return [...routes(s,u).keys()];
@@ -210,6 +211,7 @@ export function bossRules(board){
   for(const p of flooded)delete s.fire[p];
   for(const v of party(s))if(flooded.includes(v.at))hurt(s,tide,v,4);
   if(check(s,events))return;
+  if(player.release(s,events))return;
   for(const surface of [s.fire,s.steam,s.ice])for(const p of Object.keys(surface))if(!--surface[p])delete surface[p];
   renew(s,events);
   s.active=party(s)[0].id;s.round++;
@@ -286,7 +288,7 @@ export function bossRules(board){
    if(movement(id))s.undo=copy(state);
    if(!check(s,events)&&!ready(u))s.active=party(s).find(ready)?.id||(u.hp?u:party(s)[0]).id;
   }
-  return ok(s,events,summary(state,s,events,id));
+  return player.report(ok(s,events,summary(state,s,events,id)));
  }
  return {turns:{resolve,finish:check,advance,plan},start,apply,preview:apply,targets,options,danger,wet,path,hint,objective};
 }

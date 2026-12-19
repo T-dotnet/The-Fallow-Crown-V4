@@ -4,7 +4,7 @@ import {commandButton,commandMetal,endButton,invokeCommand,locket} from './comma
 import {phoneCommands} from './phone-command.mjs';
 import {route as destination,campaign3} from '../v3/routes.mjs';
 import {header,commandRow,focusAfterDraw} from '../v3/command/field.mjs';
-import {artCopy,condition,skyReport,targetState} from '../v3/command/weather.mjs';
+import {artCopy,chanceLabel,condition,skyReport,targetState} from '../v3/command/weather.mjs';
 import {iconEdition,campaign,journey,board,chapter,mapId,rules,cell,bells,options,danger,hint,objective,targets,glassfen,focusHeight,titleOfBattle} from './edition.mjs';
 import {icon} from '../shrine/icons.mjs';
 import {afterOrder,describe,forecast,terrain,orderState,waterLevel} from './tactics.mjs';
@@ -191,7 +191,10 @@ export function createHud(send){
   stop.hidden=!enabled;
   $('#play').classList.toggle('automatic',!!enabled);
  }
- const actions=e=>invokeCommand(e.target.closest('button[data-do]'),paper,send);
+ const actions=e=>{
+  const button=e.target.closest('button[data-do]');
+  invokeCommand(button,paper,button?.dataset.sky?()=>send('forecast','weather'):send);
+ };
  $('#play').addEventListener('click',actions);paper.addEventListener('click',actions);
  paper.addEventListener('click',e=>{if(e.target===paper)paper.close()});
  const positions=new Map();
@@ -352,7 +355,7 @@ export function createHud(send){
    const confirm=mode==='end'?(q.lethal?'End anyway':'End turn'):choice?.label?.length>12?'Confirm':choice?.label||'Confirm';
    const next=turns?field.handoff(s,q):'';
    pre='<div class="aim'+(q.lethal?' lethal':q.warning?' risky':'')+'">'+btn('cancel','Cancel order (Esc)','close')+
-    '<span class="outlook"><b>'+q.title+'</b>'+q.copy+(next?'<small>'+next+'</small>':'')+'</span><button title="Confirm order (Enter)" class="confirm" data-do="confirm">'+confirm+'</button></div>';
+    '<span class="outlook"><b>'+q.title+'</b>'+chanceLabel(q.copy)+(next?'<small>'+next+'</small>':'')+'</span><button title="Confirm order (Enter)" class="confirm" data-do="confirm">'+confirm+'</button></div>';
    message=q.title+'. '+q.copy+' '+next;
   }else if(s.bag&&(mode==='arts'||mode==='bag')){
    pre=field.orders(vm,items,sigil,board);
@@ -398,9 +401,9 @@ export function createHud(send){
    }
   }else if(key==='forecast'){
    const outcome=forecast(s);
-   const sky=skyReport(s,board);
-   title=sky?'Round forecast':'Enemy plans';
-   body=sky+'<div class="forecast-head"><strong>'+(s.timeline?'If everyone ends now':'If you end now')+'</strong><span>Round '+s.round+' · '+tide[s.tide]+'</span></div>'+
+   const sky=skyReport(s,board,rules);
+   title=who==='weather'?'Weather forecast':'Enemy plans';
+   body='<div class="forecast-head"><strong>'+(s.timeline?'If everyone ends now':'If you end now')+'</strong><span>Round '+s.round+' · '+tide[s.tide]+'</span></div>'+
     '<div class="prophecy">'+outcome.reports.map(r=>'<div class="'+(r.falls?'fatal':r.loss?'cost':'')+'"><img alt="" src="'+portrait(r.id)+'"><span><b>'+r.name+' · '+r.at+'</b><br>'+r.from+' → '+r.to+' HP</span><strong>'+(r.falls?'Falls':r.loss?'−'+r.loss+' HP':'Safe')+'</strong></div>').join('')+'</div>';
    const first=s.timeline?.find(id=>name(s,id)?.side==='enemy');
    for(const i of intents){
@@ -409,6 +412,7 @@ export function createHud(send){
     body+='<button class="row plan-unit" data-do="details" data-key="'+u.id+'">'+u.name+' <small>'+u.at+' · '+u.hp+' HP</small><span>Details ›</span></button><p>'+(i.interrupted?'Interrupted for this round.':'<b>'+i.label+'</b> · '+i.power+' base damage<br>'+i.description+'</p><div class="zones">'+i.tiles.map(id=>'<span>'+id+'</span>').join('')+'</div>')+(i.interrupted?'</p>':'');
    }
    body+='<p>Next tide · '+tide[s.nextTide]+'. '+nextWater(s)+'</p>';
+   body=who==='weather'?sky+body:body+sky;
   }else if(key==='guide'){
    title='How to play';
    body=guide(s);

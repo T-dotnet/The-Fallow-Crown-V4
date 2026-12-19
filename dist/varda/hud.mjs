@@ -224,7 +224,10 @@ export function createHud(send,ctx,board,rules){
  const phone=phoneCommands(tools,ctx.edition);
  phone.render(camera);
  let box=null;
- const actions=e=>invokeCommand(e.target.closest('button[data-do]'),paper,send);
+ const actions=e=>{
+  const button=e.target.closest('button[data-do]');
+  invokeCommand(button,paper,button?.dataset.sky?()=>send('forecast','weather'):send);
+ };
  play.addEventListener('click',actions);
  paper.addEventListener('click',e=>{
   if(e.target===paper){paper.close();send('close');return}

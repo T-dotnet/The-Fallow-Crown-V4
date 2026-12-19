@@ -28,7 +28,7 @@ const relay=context('relay','Pass packet',5,'Pass the names to another hero with
 export function rules(board,edition='2'){
  const {cell,dist,goal,rune}=board;
  const terrain=field(board),quest=mission(board,terrain),enemy=patrol(board,terrain,quest);
- const player=arts(board,{...terrain,foes,interrupt:enemy.interrupt});
+ const player=arts(board,{...terrain,foes,interrupt:enemy.interrupt,finish});
  const {objective,objectiveTiles,actionLabel,aiGoals}=quest;
  const {wet}=terrain;
  const second=String(edition)==='2';
@@ -115,7 +115,7 @@ export function rules(board,edition='2'){
   if(!s.result)for(const i of [...s.intents,...quest.hazards(s)]){
    if(!i.interrupted)for(const p of i.tiles)(zones[p]??=[]).push(i);
   }
-  return zones;
+  return player.threats(s,zones);
  }
  function hint(s){
   if(!s.result&&!second&&!party(s).some(ready))return 'Check the warnings and end the round.';
@@ -181,6 +181,7 @@ export function rules(board,edition='2'){
   for(const p of flood)delete s.fire[p];
   for(const v of s.units)if(present(v)&&!v.wades&&flood.includes(v.at))hurt(s,tide,v,4);
   if(finish(s,events))return;
+  if(player.release(s,events))return;
   for(const cover of [s.fire,s.steam,s.ice])for(const p of Object.keys(cover))if(!--cover[p])delete cover[p];
   quest.round(s,events);
   if(finish(s,events))return;
@@ -293,7 +294,7 @@ export function rules(board,edition='2'){
    const [e]=events;
    return {...result(s,events,summary(state,s,events,id)),target:e.target,tile:e.to,loot:{...e.loot}};
   }
-  return result(s,events,summary(state,s,events,id));
+  return player.report(result(s,events,summary(state,s,events,id)));
  }
  const base={start,options,targets,apply,preview:(s,id,to)=>apply(s,id==='round'?'end':id,to),
   path,wet,danger,hint,objective,objectiveTiles,actionLabel,aiGoals,

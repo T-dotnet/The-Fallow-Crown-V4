@@ -15,7 +15,7 @@ const cross = id => [id,...cell(id).edges];
 const crossable = (s,id) => !!cell(id) && cell(id).kind !== 'bell' && !s.broken.includes(id);
 const water = (id,tide) => cell(id)?.kind === 'water' || (tide === 2 && cell(id)?.kind === 'court');
 export const wet = (s,id) => water(id,s.tide) && !s.ice[id];
-const climate = battleClimate(board,wet);
+const climate = battleClimate(board,wet,finish,hurt);
 const pace = (s,id) => wet(s,id) ? 2 : 1;
 
 function figure(id,name,kind,hp,move,range,power,side='hero') {
@@ -164,7 +164,7 @@ export function options(s,actorId=s.active) {
   return out;
 }
 
-export function danger(s) {
+export function enemyDanger(s) {
   const zones = {};
   if (!s.result) for (const i of s.intents) {
     if (i.interrupted || !alive(find(s,i.actor))) continue;
@@ -172,6 +172,7 @@ export function danger(s) {
   }
   return zones;
 }
+export const danger = s => climate.threats(s,enemyDanger(s));
 
 export function objective(s) {
   if (s.result==='win') return 'The Choir is free';
@@ -367,6 +368,7 @@ function playerOrder(s,events,u,id,to) {
       if (v!==u) focus(v);
     }
   } else {
+    climate.resonate(s,events,u,id,e);
     if (id==='strike') focus(u);
     for (const v of foes(s).filter(v=>tiles.includes(v.at))) {
       if (id==='strike') {
@@ -462,6 +464,7 @@ function advance(s,events) {
     for (const p of Object.keys(map)) if (--map[p]===0) delete map[p];
   }
   pursue(s,events);
+  if (climate.release(s,events)) return;
   for (const u of party(s)) {
     u.guard = u.moved = u.acted = false;
     focus(u);
@@ -533,7 +536,7 @@ export function apply(state,id,tile) {
       s.active = party(s).find(ready)?.id ?? u.id;
     }
   }
-  return accept(s,events,summary(state,s,events,id));
+  return climate.report(accept(s,events,summary(state,s,events,id)));
 }
 
 export const preview = apply;

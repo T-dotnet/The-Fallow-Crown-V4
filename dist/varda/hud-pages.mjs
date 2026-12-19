@@ -272,7 +272,11 @@ export function page(key,vm,ctx,board,rules,who,short=false){
  const s=vm.state,u=find(s,who)||find(s,s.active)||s.units[0];
  const views={
   menu:()=>[ctx.chapter.title,menu(vm,ctx)],list:()=>targets(vm,board,rules),
-  forecast:()=>['Round forecast',skyReport(s,board)+plans(s,rules,board)],details:()=>['Unit details',details(s,u,board,rules,short)],
+  forecast:()=>{
+   const sky=skyReport(s,board,rules),field=plans(s,rules,board);
+   return who==='weather'?['Weather forecast',sky+field]:['Round forecast',field+sky];
+  },
+  details:()=>['Unit details',details(s,u,board,rules,short)],
   conclusion:()=>conclusion(vm,ctx),guide:()=>['How to play',guide(s,ctx,rules)],controls:()=>['Controls',controls()],
   'restart-check':()=>['Restart battle?','<p>Start again with your current party and equipment. This clears your orders, unbanked JP and battle loot. Spent items stay spent.</p>'+row('restart','Restart','replay')+row('close','Keep playing','left')]
  };

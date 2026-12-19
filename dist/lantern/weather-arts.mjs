@@ -2,6 +2,7 @@
 // The two melting causeways use s.frozen (tile ids). A soldier's single
 // skipped activation is recorded separately on the soldier themselves.
 import {weather,elementOf,elemental,soaked,raining as rain} from '../v3/weather.mjs';
+import {resonance,spiritChance} from '../v3/spirits.mjs';
 import {attackElement} from './gems-core.mjs';
 import {birdParts,unit} from './roster.mjs';
 
@@ -69,6 +70,7 @@ export function weatherArts(b,wet){
  // different bonuses, a protected body or a lethal hit instead of ice.
  function preview(s,option,to,e){
   const {tiles,hits,element}=e;
+  const affinity=resonance(s,b,option.id,to,wet);
   const foes=hits.filter(h=>unit(s,h.id).side==='enemy');
   const target=foes.find(h=>h.at===to)||foes[0];
   const lines=hits.map(h=>{
@@ -78,8 +80,9 @@ export function weatherArts(b,wet){
    return [v.name+' '+change+' HP',verdict,note(h)].filter(Boolean).join(' · ');
   });
   if(!lines.length)lines.push((s.fire[to]?'Douse fire at ':'Freeze water at ')+to);
+  if(affinity)lines.push(spiritChance(affinity));
   return {
-   text:[...lines,option.cost+' AP'].join(' · '),tiles,hits,element,damage:target?.damage||0,
+   text:[...lines,option.cost+' AP'].join(' · '),tiles,hits,element,resonance:affinity,damage:target?.damage||0,
    bonus:target?.bonus||0,frozen:!!target?.frozen,interrupted:!!target?.interrupted
   };
  }

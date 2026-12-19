@@ -30,7 +30,14 @@ export function motion(s,e){
   }
  }
  if(e.order==='freeze')unit(e.actor).frozen=false;
- if(e.actor&&e.from!==e.to&&point(e.from)&&point(e.to))unit(e.actor).face=aim(e.from,e.to);
+ // Spirits hover independently of the roster. A strike has no fighter
+ // to turn and the next attack may be from another visitor on this tile.
+ if(e.order==='spiritSpawn')q.spirits=[...(s.spirits||[]),{...e.spirit}];
+ if(e.order==='spiritStrike'){
+  const active=s.spirits||[];
+  q.spirits=e.expired?active.filter(v=>v.id!==e.actor):
+   active.map(v=>v.id===e.actor?{...v,life:e.spirit.life-1}:v);
+ }else if(e.actor&&e.from!==e.to&&point(e.from)&&point(e.to))unit(e.actor).face=aim(e.from,e.to);
  if(e.kind==='move'){
   unit(e.actor).at=e.to;
   if(e.safe)unit(e.actor).safe=true;

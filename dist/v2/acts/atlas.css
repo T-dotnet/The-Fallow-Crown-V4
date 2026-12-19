@@ -295,3 +295,22 @@ nav>span{font:700 clamp(12px,1.1vw,19px) Source,sans-serif;text-transform:upperc
  .story .actions{margin-top:4px}
  .extra{top:3px}
 }
+
+/* On the V3 shelf the acts control the list beside the painting. Keep
+   the list immediately below the act links when the columns stack. */
+html[data-campaign=true] nav a:focus-visible,
+html[data-campaign=true] .entries button:focus-visible{outline-offset:-5px}
+@media(max-width:760px) and (orientation:portrait),(max-width:550px){
+ html[data-campaign=true] article{order:0;flex:none}
+ html[data-campaign=true] .ledger{flex:none;padding-block:11px 6px;border-bottom:1px solid var(--thread)}
+ html[data-campaign=true] .chapter{padding-bottom:7px}
+ html[data-campaign=true] .turn-list{margin:3px 0 5px}
+ html[data-campaign=true] .entries{flex:none;max-height:clamp(148px,27dvh,278px)}
+ html[data-campaign=true] .entries button{flex:none;min-height:54px;padding-block:4px}
+ html[data-campaign=true] .mini{width:55px}
+ html[data-campaign=true] .story{padding-top:clamp(102px,32vw,192px);padding-bottom:max(11px,env(safe-area-inset-bottom))}
+}
+@media(max-width:370px){
+ html[data-campaign=true] nav>span{display:block;font-size:10px;letter-spacing:.08em}
+ html[data-campaign=true] nav a{padding-inline:1px;min-width:44px}
+}

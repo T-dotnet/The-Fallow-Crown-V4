@@ -7,6 +7,7 @@ import {byId,limits} from './story.mjs';
 import * as errand from './village-tactics.mjs';
 import {fireproof,reduction,techniques,network} from './callings.mjs';
 import {registerWeather,trackWet,soaked} from '../v3/weather.mjs';
+import {summonSpirit,releaseSpirits,spiritName} from '../v3/spirits.mjs';
 import {weatherArts} from './weather-arts.mjs';
 
 const snap=structuredClone;
@@ -259,6 +260,44 @@ export function rules(b){
    emit(e);
   });
  }
+ function invoke(s,a,option,to,emit){
+  if(!sky.applies(s,option.id)||option.id==='strike')return cast(s,a,option,to,emit);
+  // Test the untouched terrain once. Give the caster its own impact
+  // frame before the hovering spirit appears, even on a killing blow.
+  const rolled={...s};
+  const birth=summonSpirit(rolled,b,option.id,to,wet,[],a);
+  cast(s,a,option,to,emit);
+  if(birth){s.spirits=rolled.spirits;emit(birth)}
+ }
+ function spirits(s,emit){
+  releaseSpirits(s,b,emit,(target,power,spirit,event)=>{
+   event.power=power;
+   return hit(s,target,power,spirit.element,spirit);
+  },()=>settle(s,emit));
+ }
+ // Use the same armour, guards, health floors and retargeting as the
+ // real neutral turn. Hovering never reserves a movement square.
+ function spiritForecast(s){
+  if(!s.spirits?.length||s.result)return [];
+  const list=[];
+  spirits(snap(s),e=>{
+   if(e.kind==='spiritStrike')list.push({...e.spirit,from:e.from,to:e.to,
+    target:e.target,power:e.power,damage:e.hits[0].damage});
+  });
+  return list;
+ }
+ function danger(s){
+  const risk=hazard.danger(s);
+  if(s.spirits?.length)for(const {to,damage} of spiritForecast(s))if(damage)risk[to]=(risk[to]||0)+damage;
+  return risk;
+ }
+ function finishPreview(s,order,q,text,tiles){
+  if(!s.spirits?.length)return {text,tiles};
+  // An enemy can move closer, shove a hero or die before the neutral
+  // turn. Forecast only the strikes this order would actually resolve.
+  const resolved=apply(s,order,q).events.filter(e=>e.kind==='spiritStrike');
+  return {text:[text,...resolved.map(e=>e.text)].join(' · '),tiles,spiritHits:resolved.flatMap(e=>e.hits)};
+ }
 
  function enemy(s,x,emit){
   const u=unit(s,x.actor);
@@ -312,6 +351,7 @@ export function rules(b){
  function newRound(s,emit){
   const env=s.intents.find(x=>x.actor==='field');
   if(env){enemy(s,env,emit);settle(s,emit);if(s.result)return}
+  if(s.spirits?.length){spirits(s,emit);if(s.result)return}
   trackWet(s,b,wet);
   age(s.fire);age(s.ice);age(s.steam);
   s.round++;s.tide=id==='seedvault'||id==='mooring'?Math.min(2,Math.floor(s.round/2)):(s.round-1)%3;
@@ -387,14 +427,20 @@ export function rules(b){
   const price=x.cost+' AP',at=b.cell(q);
   if(order==='move'||order==='jump'){
    const risks=s.intents.filter(o=>o.tiles.includes(q)).map(o=>o.name);
+   if(s.spirits?.length){
+    const position={...s,units:s.units.map(u=>u===a?{...u,at:q}:u)};
+    for(const x of spiritForecast(position))if(x.target===a.id){
+     risks.push(spiritName(x.element)+(x.damage?' −'+x.damage+' HP':' · protected'));
+    }
+   }
    const burn=s.fire[q]&&!fireproof(a)&&!sky.raining(s);
    if(id==='rimeway'&&s.frozen.includes(q)&&!s.bells.includes(b.sluices[b.crossings.findIndex(row=>row.includes(q))]))risks.push('Thaws next round');
    const label=step.stations(s).find(c=>step.near(q,c));
    const desc=risks.length||burn?[...risks,...(burn?['Burn']:[])].join(' · '):label?step.verb(s,label)+' within reach':at.name;
    return {text:q+' · '+desc+' · '+price,tiles:order==='jump'?[q]:step.path(s,q)};
   }
-  if(order==='guard')return {text:a.loadout?'Brace against wind, reduce damage and counter adjacent melee attacks.':'Brace against wind and reduce damage until your next turn.',tiles:[a.at]};
-  if(order==='end')return blank(freeOrder(s)?'End the party’s round. All remaining AP expire and enemies act.':'Pass to the next fighter. Unspent AP will expire.');
+  if(order==='guard')return finishPreview(s,order,q,a.loadout?'Brace against wind, reduce damage and counter adjacent melee attacks.':'Brace against wind and reduce damage until your next turn.',[a.at]);
+  if(order==='end')return finishPreview(s,order,q,freeOrder(s)?'End the party’s round. All remaining AP expire and enemies act.':'Pass to the next fighter. Unspent AP will expire.',[]);
   if(order==='undo')return blank('Return to '+q+' · Recover 1 AP');
   if(order==='use')return {text:x.label+' · '+at.name+' · '+price,tiles:[q]};
   if(sky.applies(s,order)){
@@ -481,10 +527,10 @@ export function rules(b){
    if(order==='guard'){a.guard=true;a.focus=Math.min(a.maxFocus,a.focus+1)}
    emit({kind:order,actor:a.id,from,to,text:order==='guard'?a.name+' braces':freeOrder(s)?'End round':'End turn'});
   }else if(order==='use')interact(s,a,to,emit);
-  else cast(s,a,x,to,emit);
+  else invoke(s,a,x,to,emit);
   settle(s,emit);
   if(!s.result&&(!a.hp||a.ap<=0||order==='end'))advance(s,emit,order==='end'&&freeOrder(s));
   return {ok:true,state:s,events,summary:events.map(e=>e.text).join(' · ')};
  }
- return {start,apply,preview,wet,...step,...hazard,targets,board:b};
+ return {start,apply,preview,wet,...step,...hazard,danger,targets,spiritForecast,board:b};
 }

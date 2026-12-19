@@ -1,0 +1,136 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {chapters} from './dist/shrine/chronicle.mjs';
+import {winterRoute} from './dist/shrine/winter-story.mjs';
+import {story} from './dist/varda/story.mjs';
+import {laterBooks} from './dist/shrine/later-chapters.mjs';
+
+const lists=[chapters,winterRoute,story,...laterBooks.map(b=>b.list)];
+const page=n=>readFileSync(new URL('./dist/v'+n+'/acts/index.html',import.meta.url),'utf8');
+
+test('V3 act links work as local bookmarks before the shelf loads, V2 still links to maps',()=>{
+ const html=page(3);
+ assert.match(html,/<span>Acts<\/span>/);
+ assert.match(html,/<section id="battle-list"/);
+ const tabs=[...html.matchAll(/<a data-act="(\d)" href="([^"]+)" aria-controls="battle-list" aria-label="(Act [IV]+) battles">/g)];
+ assert.equal(tabs.length,5);
+ for(const [,n,href] of tabs)assert.equal(href,'/v3/acts/#'+lists[n-1][0].id);
+ assert.match(html,/<a [^>]+id="map" [^>]*>View map<\/a>/);
+ assert.match(page(2),/<span>Maps<\/span>/);
+ assert.equal([...page(2).matchAll(/<a data-act="\d" href="\/(?:v2\/map|varda|lantern)\//g)].length,5);
+});
+
+// Run the actual shelf controller with a small focus and history model.
+async function open(t,{small=false,save={},start='glassfen'}={}){
+ const location=new URL('https://crown.invalid/v3/acts/#'+start),stack=[location.href];
+ const callbacks={},nodes=new Map(),scrolls=[];
+ const node=(dataset={})=>{
+  const classes=new Set(),attrs={};
+  return {dataset,style:{},children:[],classList:{
+   toggle:(k,on)=>on?classes.add(k):classes.delete(k),contains:k=>classes.has(k)
+  },setAttribute:(k,v)=>attrs[k]=String(v),getAttribute:k=>attrs[k],
+  querySelector(){return this.label??=node()},addEventListener(k,f){this['on'+k]=f},
+  replaceChildren(...children){this.children=children},contains(el){return this.children.includes(el)},
+  focus(){document.activeElement=this},scrollIntoView(){scrolls.push('details')},
+  showModal(){this.open=true},close(){this.open=false}};
+ };
+ const links=lists.map((_,i)=>node({act:String(i+1)})),arrows=['-1','1'].map(change=>node({change})),launch=node();
+ function $(key){if(!nodes.has(key))nodes.set(key,node());return nodes.get(key)}
+ const all={'nav a':links,'nav a[data-act]':links,'[data-change]':arrows,'.enter':[launch]};
+ const env={location,Image:function(){return node()},matchMedia:()=>({matches:small}),
+  localStorage:{getItem:key=>save[key]??null,setItem:assert.fail,removeItem:assert.fail},
+  document:{documentElement:{dataset:{edition:'v3',campaign:'true'}},activeElement:null,
+   querySelector:$,querySelectorAll:q=>all[q]||[],createElement:()=>node()},
+  addEventListener:(k,f)=>callbacks[k]=f,window:{scrollTo(){scrolls.push('tabs')}},
+  history:{
+   pushState(_,title,href){location.href=new URL(href,location);stack.push(location.href)},
+   replaceState(_,title,href){location.href=new URL(href,location);stack[stack.length-1]=location.href}
+  }};
+ for(const [k,v] of Object.entries(env)){
+  const descriptor=Object.getOwnPropertyDescriptor(globalThis,k);
+  t.after(()=>descriptor?Object.defineProperty(globalThis,k,descriptor):delete globalThis[k]);
+  Object.defineProperty(globalThis,k,{configurable:true,value:v});
+ }
+ await import('./dist/v2/acts/atlas.mjs?chapter-test='+encodeURIComponent(t.name));
+ function click(el,details={}){
+  const ev={...details,preventDefault(){this.defaultPrevented=true}};
+  el[details.key?'onkeydown':'onclick'](ev);
+  return !!ev.defaultPrevented;
+ }
+ function back(){stack.pop();location.href=stack.at(-1);callbacks.hashchange()}
+ return {$,links,arrows,launch,stack,click,back,scrolls,rows:()=>$('.entries').children};
+}
+
+for(const small of [false,true])test('V3 '+(small?'phone':'desktop')+' switches all five lists in place and keeps View map separate',async t=>{
+ const {$,links,launch,rows,click,stack,scrolls}=await open(t,{small});
+ for(const [i,link] of links.entries()){
+  assert.ok(click(link));
+  assert.equal(document.activeElement,link);
+  assert.equal(location.pathname,'/v3/acts/');
+  assert.deepEqual(rows().map(row=>row.dataset.id),lists[i].map(c=>c.id));
+  assert.deepEqual(links.filter(a=>a.getAttribute('aria-current')==='true'),[link]);
+  const c=lists[i][0];
+  assert.equal(location.hash,'#'+c.id);
+  assert.equal($('#title').textContent,c.title);
+  assert.equal(rows()[0].getAttribute('aria-pressed'),'true');
+  assert.equal(new URL(launch.href,location).searchParams.get('battle'),c.id);
+  const map=new URL($('#map').href,location);
+  assert.equal(map.pathname,i<2?'/v3/map/':i===2?'/v3/varda/':'/v3/lantern/');
+  assert.equal(map.searchParams.get('battle'),c.id);
+  assert.equal(map.searchParams.get('back'),'chapters');
+ }
+ assert.equal(stack.length,5);
+ click(rows()[1],{detail:1});
+ assert.equal(stack.length,5);
+ assert.equal(location.hash,'#seedvault');
+ assert.deepEqual(scrolls,small?['tabs','tabs','tabs','tabs','details']:[]);
+});
+
+test('V3 act keys move focus and Back restores the last selected encounter of the prior act',async t=>{
+ const {$,links,rows,click,stack,back,arrows}=await open(t,{start:'ferry'});
+ assert.ok(!click(links[1],{ctrlKey:true}));
+ assert.ok(!click(links[1],{button:1}));
+ assert.ok(!click(links[0],{key:'ArrowLeft',altKey:true}));
+ assert.equal(location.hash,'#ferry');
+ click(links[0],{key:'ArrowRight'});
+ assert.equal(document.activeElement,links[1]);
+ click(links[1],{key:'ArrowDown'});
+ assert.equal(document.activeElement,rows()[0]);
+ click($('.entries'),{key:'End'});
+ assert.equal(location.hash,'#thresh');
+ assert.equal(document.activeElement,rows().at(-1));
+ assert.equal(stack.length,2);
+ back();
+ assert.equal(document.activeElement,rows()[2]);
+ assert.equal(location.hash,'#ferry');
+ click(links[0],{key:'End'});
+ assert.equal(document.activeElement,links[4]);
+ click(links[4],{key:'ArrowRight'});
+ assert.equal(location.hash,'#ferry');
+ click(links[0],{key:'ArrowLeft'});
+ assert.equal(location.hash,'#rampart');
+ click(links[4],{key:'Home'});
+ assert.equal(location.hash,'#ferry');
+ click(links[1],{key:' '});
+ assert.equal(location.hash,'#thresh');
+ click(links[1]);
+ assert.equal(location.hash,'#thresh');
+ back();
+ assert.equal(document.activeElement,links[0]);
+ click(arrows[0]);
+ assert.equal(location.hash,'#honey');
+ click(links[1]);
+ assert.equal(location.hash,'#thresh');
+});
+
+test('V3 first visit to a list prefers the held battle, then the next uncompleted one',async t=>{
+ const save={'fallow.v2.victories':'["glassfen","ford","scales"]','fallow.v2.orders.mill':'[["guard",null]]'};
+ const {links,click,launch}=await open(t,{save,start:'quarry'});
+ click(links[1]);
+ assert.equal(location.hash,'#mill');
+ assert.equal(launch.label.textContent,'Resume');
+ click(links[0]);
+ assert.equal(location.hash,'#ferry');
+ assert.equal(launch.label.textContent,'Enter battle');
+});

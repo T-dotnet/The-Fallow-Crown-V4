@@ -6,7 +6,7 @@ import {commandButton,endFrame,locket,purse,turnBanner} from '../v2/command-art.
 import {currentAP} from '../v2/campaign-hud.mjs';
 import {campaign3} from '../v3/routes.mjs';
 import {commandRow} from '../v3/command/field.mjs';
-import {artCopy,targetState} from '../v3/command/weather.mjs';
+import {artCopy,chanceLabel,targetState} from '../v3/command/weather.mjs';
 import {supplies} from '../shrine/provisions.mjs';
 import {fieldArt} from './plunder.mjs';
 import {calls} from './gear.mjs';
@@ -210,7 +210,7 @@ export function orders(vm,board,rules){
   notice=parts([q.title,q.detail,q.line]);
   panel='<div class="aim'+(q.lethal?' fatal':q.warning?' warning':'')+'">'+
    '<button data-do="cancel" aria-label="Cancel order">'+glyph('close')+'</button>'+
-   '<div><strong>'+esc(q.title)+'</strong> '+esc(q.detail)+(q.line?'<small>'+esc(q.line)+'</small>':'')+'</div>'+
+   '<div><strong>'+esc(q.title)+'</strong> '+chanceLabel(esc(q.detail))+(q.line?'<small>'+esc(q.line)+'</small>':'')+'</div>'+
    '<button class="resolve" data-do="confirm" '+(q.invalid?'disabled':'')+'>'+action+'</button></div>';
  }else if(mode==='hour'){
   notice='Turn the Hour · Choose a marked fighter';

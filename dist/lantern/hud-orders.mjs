@@ -3,7 +3,7 @@ import {commandButton,endFrame,locket,purse,turnBanner} from '../v2/command-art.
 import {currentAP} from '../v2/campaign-hud.mjs';
 import {campaign3} from '../v3/routes.mjs';
 import {header,commandRow} from '../v3/command/field.mjs';
-import {artCopy,condition,skyReport,targetState} from '../v3/command/weather.mjs';
+import {artCopy,chanceLabel,condition,skyReport,targetState} from '../v3/command/weather.mjs';
 import {opposite} from './gems-core.mjs';
 import {colours,names,byId} from './story.mjs';
 import {echoes} from './honours.mjs';
@@ -166,7 +166,7 @@ export function pending({current,targets,ui,u,message}){
 }
 export function panel(ctx){
  const {s,u,ui,rules,current,targets,items,pane,message}=ctx;
- if(pane==='weather')return palette('Weather','Round '+s.round,skyReport(s,ctx.board,true));
+ if(pane==='weather')return palette('Weather','Round '+s.round,skyReport(s,ctx.board,rules,true));
  if(pane==='list')return squares(ctx);
  if(pane)return book(ctx);
  if(message)return '<div class="advice"><span>'+esc(message)+'</span><button data-do="cancel">Back</button></div>';
@@ -182,7 +182,7 @@ export function panel(ctx){
   const type=preview?.damage&&preview.element,foe=type&&standing(s,target);
   const note=type&&names[type]&&(foe?.affinity===type?'Resists ':foe?.affinity===opposite[type]?'Weak to ':'')+names[type];
   return '<section class="aim'+(warning?' warning':'')+'">'+cancel('Cancel '+esc(current.label))+'<span><strong>'+esc(name)+'</strong>'+
-   esc(detail)+(note?' <b style="color:'+colours[type]+'">· '+note+'</b>':'')+'</span>'+
+   chanceLabel(esc(detail))+(note?' <b style="color:'+colours[type]+'">· '+note+'</b>':'')+'</span>'+
    '<button data-do="confirm" class="resolve"'+named('Confirm '+name)+'>Confirm</button></section>';
  }
  const free=items.filter(o=>o.enabled&&(o.id==='undo'||o.id==='use')).map(o=>

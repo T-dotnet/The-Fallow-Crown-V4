@@ -24,17 +24,17 @@
 </svg>
 <header>
  <a class="brand" href="/v3/menu/" aria-label="The Fallow Crown main menu"><i class="back"></i>Chapter select</a>
- <nav aria-label="Campaign maps">
-  <span>Maps</span>
-  <a data-act="1" href="/v3/map/?battle=glassfen" aria-label="Act I map">Act I</a>
-  <a data-act="2" href="/v3/map/?battle=scales" aria-label="Act II map">Act II</a>
-  <a data-act="3" href="/v3/varda/?v=3" class="varda" aria-label="Act III map">Act III</a>
-  <a data-act="4" href="/v3/lantern/?v=3&amp;screen=map&amp;battle=quarry&amp;back=chapters" aria-label="Act IV map">Act IV</a>
-  <a data-act="5" href="/v3/lantern/?v=3&amp;screen=map&amp;battle=rampart&amp;back=chapters" aria-label="Act V map">Act V</a>
+ <nav aria-label="Campaign acts">
+  <span>Acts</span>
+  <a data-act="1" href="/v3/acts/#glassfen" aria-controls="battle-list" aria-label="Act I battles">Act I</a>
+  <a data-act="2" href="/v3/acts/#scales" aria-controls="battle-list" aria-label="Act II battles">Act II</a>
+  <a data-act="3" href="/v3/acts/#feast" aria-controls="battle-list" aria-label="Act III battles">Act III</a>
+  <a data-act="4" href="/v3/acts/#quarry" aria-controls="battle-list" aria-label="Act IV battles">Act IV</a>
+  <a data-act="5" href="/v3/acts/#rampart" aria-controls="battle-list" aria-label="Act V battles">Act V</a>
  </nav>
 </header>
 <main>
- <section class="ledger" aria-labelledby="act">
+ <section id="battle-list" class="ledger" aria-labelledby="act">
   <div class="chapter">
    <div class="label"><span id="volume"></span><span id="progress"></span></div>
    <div class="turn-list">
