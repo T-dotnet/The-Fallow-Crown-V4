@@ -146,3 +146,40 @@ footer button{text-transform:inherit}
  footer a:first-child{width:100%;justify-content:center;letter-spacing:.13em}
  footer i:nth-child(2){display:none}
 }
+/* A chapter of its own below the reel, linked even without JavaScript. */
+#vesna{padding:1vw var(--edge) max(16px,2.4vw);background:linear-gradient(180deg,#07151b44,#041319d1),url(grain.svg)}
+.summon{position:relative;display:grid;grid-template-columns:54% 46%;isolation:isolate;overflow:hidden;
+ background:radial-gradient(ellipse at 68% 50%,#17333a78,transparent 71%),#07161f;
+ border-block:1px solid #d59b57a6;box-shadow:0 12px 38px #03101666}
+.summon:after{content:'';position:absolute;inset:5px 0;border-block:1px solid #edae5738;pointer-events:none}
+.vision{position:relative;min-height:clamp(320px,29vw,690px);mask-image:linear-gradient(90deg,#000 61%,transparent 100%)}
+.vision img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:49% 49%;transition:transform 1.1s cubic-bezier(.16,.76,.25,1),filter .7s ease}
+.summon:hover .vision img,.summon:focus-visible .vision img{transform:scale(1.038);filter:brightness(1.08)}
+.summon-copy{align-self:center;position:relative;margin-left:-2.2vw;padding:clamp(25px,2.8vw,64px) 2.8vw clamp(20px,2.4vw,48px) 0}
+.chapter,.summon-link{color:#f5c982;display:flex;align-items:center;font:600 clamp(12px,1.08vw,21px)/1.25 var(--serif);text-transform:uppercase;letter-spacing:.18em;gap:.91em}
+.chapter i{width:5px;height:5px;transform:rotate(45deg);background:#d49850}
+.chapter svg{width:2.9em;height:auto;margin-left:-.29em}
+.summon-copy h2{color:#ffebbe;font:500 clamp(31px,3.8vw,86px)/1.12 var(--serif);margin:.29em 0;letter-spacing:.01em;text-wrap:balance}
+.summon-copy p{font:400 clamp(18px,1.58vw,33px)/1.36 var(--body);max-width:37ch;text-wrap:pretty;color:#f3e7d0}
+.summon-link{margin-top:1.04em;min-height:44px;width:max-content;font-size:clamp(13px,1.15vw,24px);letter-spacing:.13em}
+.summon-link svg{width:2.15em;transition:transform .32s ease}
+.summon:hover .summon-link,.summon:focus-visible .summon-link{color:#fff3c7}
+.summon:hover .summon-link svg,.summon:focus-visible .summon-link svg{transform:translateX(.54em)}
+@media(max-width:850px){
+ .summon{grid-template-columns:49% 51%}
+ .summon-copy{margin-left:-1vw}
+ .vision{mask-image:linear-gradient(90deg,#000 68%,transparent)}
+ .summon-copy h2{font-size:clamp(28px,4vw,37px)}
+ .summon-copy p{font-size:17px}
+}
+@media(max-width:650px){
+ .summon{grid-template-columns:1fr;text-align:center}
+ #vesna{padding:9px var(--edge) 18px}
+ .vision{min-height:0;aspect-ratio:16/9;mask-image:linear-gradient(180deg,#000 63%,transparent)}
+ .summon-copy{margin:-16px 0 0;padding:0 12px 17px}
+ .chapter,.summon-link{justify-content:center;margin-inline:auto;letter-spacing:.115em}
+ .chapter svg{width:2.5em}
+ .summon-copy p{margin-inline:auto;text-wrap:pretty}
+ .summon-copy h2{font-size:clamp(26px,7vw,37px);margin:.35em 0}
+ .summon-link{margin-top:.65em}
+}

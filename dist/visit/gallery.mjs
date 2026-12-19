@@ -163,6 +163,11 @@ for(const a of document.querySelectorAll('nav a'))a.addEventListener('click',e=>
 });
 function route(){
  const [category,film]=location.hash.slice(1).split('/');
+ if(category==='vesna'){
+  shelve('gameplay');
+  requestAnimationFrame(()=>$('#vesna').scrollIntoView({block:'center',behavior:'instant'}));
+  return;
+ }
  shelve(category,!!category);
  if(category==='cutscenes'&&film){
   const index=films.findIndex(f=>f.id===film);if(index>=0)open(collections.cutscenes.items,index);
