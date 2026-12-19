@@ -160,8 +160,8 @@ async function company(world,b,plan){
  };
 }
 
-// Both recordings are short and independently seekable. Always use the
-// current playhead after decode, focus restoration or an audio unlock.
+// Both recordings are short and independently seekable. Only a deliberate
+// retry restarts a line. Delayed decodes follow the player's latest seek.
 function soundtrack(plan,sound,read,notify,signal){
  const key='fallow.cinema.english.1',buffers=new Map(),pending=new Set(),missing=new Set();
  const score=new URL('../shrine/sound/music.mp3',import.meta.url).href;
@@ -184,11 +184,13 @@ function soundtrack(plan,sound,read,notify,signal){
  }
  function sync(reset=false){
   if(signal.aborted)return;
-  const {playing,shot,time}=read();
-  const url=shot?.clip?.url;
-  const state=!spoken?'off':failed||missing.has(url)?'unavailable':
-   ctx?.state!=='running'?'blocked':!url||buffers.has(url)?'ready':'loading';
+  // A failed first recording can be retried during the establishing shot.
+  const requested=read().shot.clip?.url??plan.shots[1].clip.url;
+  const state=!spoken?'off':failed||ctx?.state==='closed'||missing.has(requested)?'unavailable':
+   ctx?.state!=='running'?'blocked':buffers.has(requested)?'ready':'loading';
   notify(state,sound);
+  // The notification may restore the first frame of a spoken line.
+  const {playing,shot,time}=read(),url=shot.clip?.url;
   if(!playing||ctx?.state!=='running'){quiet();return}
   if(reset||!sound){stop(music);music=null}
   const bed=buffers.get(score);
@@ -211,14 +213,17 @@ function soundtrack(plan,sound,read,notify,signal){
  function prime(){
   if(signal.aborted)return;
   if(!spoken&&!sound){sync();return}
-  if(!ctx){
+  if(!ctx||ctx.state==='closed'){
+   if(ctx){ctx.onstatechange=null;quiet()}
    try{
     const Audio=window.AudioContext||window.webkitAudioContext;
-    ctx=new Audio();
+    ctx=new Audio();failed=false;
     ctx.onstatechange=()=>sync();
-   }catch{failed=true;sync();return}
+   }catch{ctx=null;failed=true;sync();return}
   }
-  if(ctx.state!=='running')ctx.resume().catch(()=>{});
+  if(ctx.state!=='running'){
+   try{ctx.resume()?.catch(()=>{})}catch{}
+  }
   if(spoken)for(const s of plan.shots)if(s.clip)load(s.clip.url);
   if(sound)load(score);
   sync();
@@ -227,11 +232,16 @@ function soundtrack(plan,sound,read,notify,signal){
   quiet();buffers.clear();
   if(ctx){ctx.onstatechange=null;ctx.close().catch(()=>{})}
  },{once:true});
- return {sync,prime,toggle(keyName){
+ function retry(){
+  if(!spoken||signal.aborted)return;
+  for(const s of plan.shots)if(s.clip)missing.delete(s.clip.url);
+  prime();
+ }
+ return {sync,prime,retry,quiet,toggle(keyName){
   if(keyName==='voice'){
-   if(failed||missing.has(read().shot?.clip?.url)){failed=false;missing.clear();spoken=true}
-   else spoken=!spoken;
+   spoken=!spoken;
    try{localStorage.setItem(key,spoken?'on':'off')}catch{}
+   if(spoken)return retry();
   }else if(keyName==='sound')sound=!sound;
   prime();
  }};
@@ -290,8 +300,8 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
  const life=new AbortController(),{signal}=life;
  const listen=(el,key,fn)=>el.addEventListener(key,fn,{signal});
  let world,b,state,act,started=false,paused=false,drag=false,raf=0,stamp=null,lastDraw=-1,heldView;
- let time=0,shot=plan.shots[0],displayed,aspect=1,still=false;
- function playing(){return started&&!paused&&!drag&&!document.hidden&&!signal.aborted}
+ let time=0,shot=plan.shots[0],displayed,aspect=1,still=false,recovery;
+ function playing(){return started&&!paused&&!drag&&!recovery&&!document.hidden&&!signal.aborted}
  function change(cmd,label,glyph,words=false){
   const el=action(cmd);
   if(el.title===label)return;
@@ -303,11 +313,32 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
   voice.dataset.state=status;voice.setAttribute('aria-pressed',String(!['off','unavailable'].includes(status)));
   change('voice',status==='off'?'Enable English dialogue':status==='unavailable'?'Retry English dialogue':'Mute English dialogue');
   change('sound',music?'Mute music':'Enable music',music?'sound':'muted');
-  action('listen').hidden=status!=='blocked';
+  change('listen',status==='unavailable'?'Retry voices':'Tap for voices','sound',true);
+  action('listen').hidden=status!=='blocked'&&status!=='unavailable';
+  if(recovery&&['ready','off','unavailable'].includes(status))finishRecovery(status==='ready');
  },signal);
+ function cancelRecovery(){
+  clearTimeout(recovery?.timer);recovery=null;
+ }
+ function finishRecovery(restart){
+  const current=shot===recovery.shot;
+  cancelRecovery();stamp=null;
+  if(restart&&current){time=shot.start;draw(true)}
+  if(playing())raf=requestAnimationFrame(loop);
+ }
+ function retryVoices(){
+  if(action('voice').dataset.state==='off')return;
+  // Hold only a spoken line. A missing connection must not trap the
+  // player here, and a later seek always supersedes this request.
+  if(started&&shot.clip&&!recovery){
+   cancelAnimationFrame(raf);score.quiet();
+   recovery={shot,timer:setTimeout(()=>{cancelRecovery();resume()},4000)};
+  }
+  score.retry();
+ }
  function cleanup(){
   if(signal.aborted)return;
-  life.abort();cancelAnimationFrame(raf);
+  cancelRecovery();life.abort();cancelAnimationFrame(raf);
   dialog.remove();world?.dispose();world=null;
  }
  function finish(){
@@ -380,12 +411,16 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
  }
  function seek(at){
   if(at>=plan.duration&&!drag){finish();return}
+  const held=!!recovery;
+  cancelRecovery();
   time=Math.max(0,Math.min(plan.duration-.001,at));stamp=null;
   draw(true,true);
+  if(held)resume();
  }
  function control(cmd){
   if(cmd==='exit'){finish();return}
-  if(cmd==='voice'||cmd==='sound'||cmd==='listen')score.toggle(cmd);
+  if(cmd==='listen'||cmd==='voice'&&action('voice').dataset.state==='unavailable')retryVoices();
+  else if(cmd==='voice'||cmd==='sound')score.toggle(cmd);
   if(cmd==='pause'){
    paused=!paused;
    dialog.classList.toggle('is-paused',paused);
@@ -403,7 +438,7 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
   if(button)control(button.dataset.film);
   else if(!e.target.closest('.cine-head,.cine-foot'))control('pause');
  });
- listen(dialog,'pointerdown',e=>{if(!e.target.closest('[data-film=listen]'))score.prime()});
+ listen(dialog,'pointerdown',e=>{if(!e.target.closest('[data-film=listen],[data-film=voice]'))score.prime()});
  listen(slider,'pointerdown',()=>{drag=true;resume()});
  listen(slider,'input',()=>seek(Number(slider.value)));
  listen(window,'pointerup',drop);
