@@ -71,6 +71,16 @@ Mara has **14 regular jobs and two secret jobs**, with three skills per job. Ope
 
 Open **Gear** to compare a replacement with the equipped piece. Search by name, effect or source. In a village shop, choose Buy or Sell and review the quantity, total and remaining silver before confirming.
 
+The public Wardrobe shows only the regular jobs. A link such as [Quay Corsair](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v2/jobs/?battle=glassfen&back=menu#job-corsair) selects the outfit for preview. Only **Equip job** changes the loadout. Later acts can credit missing training or gear when you return from an earlier chapter. An encounter already in progress keeps the outfit and formation it started with.
+
+To check the fitting room, run the following from the repository root while the local server is running. The browser scripts use Playwright in a new Chromium profile. Set `BROWSER` if Chromium is installed outside `/usr/bin/chromium`.
+
+```sh
+BASE=http://127.0.0.1:8000 node tools/qa/job-paths.cjs
+BASE=http://127.0.0.1:8000 node tools/qa/job-path-profiles.cjs
+BASE=http://127.0.0.1:8000 node tools/qa/wardrobe-preview.cjs
+```
+
 ## Act III · A Queen for an Hour
 
 Choose Act III from either chapter selector. The first visit takes a copy of the company from the earlier acts in that edition. Each edition keeps a separate Varda autosave and four Varda slots on this browser. To bring a newer company over, use **Load → Start from Acts I & II** in Varda. This replaces only the Act III autosave.
