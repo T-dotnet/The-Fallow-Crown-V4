@@ -306,9 +306,15 @@ export function paintMara(m,origin,yaw,options){
    const H=hand[1]+.12,Z=hand[2]+.069, X=hand[0]-.028;
    const outside=[[X-.100,H+.123,Z],[X+.098,H+.117,Z],[X+.126,H+.059,Z],[X+.086,H-.090,Z],[X,H-.160,Z],[X-.083,H-.092,Z],[X-.125,H+.055,Z]];
    for(const v of outside){v[0]=X+(v[0]-X)*.87;v[1]=H+(v[1]-H)*1.12;}
-   panel(outside,c.dark,c.gold,8);
+   panel(outside,c.dark,options.storybook?c.edge:c.gold,8);
    panel(outside.map(([x,y,z])=>[X+(x-X)*.84,H+(y-H)*.84,z+.018]),c.blue,c.edge,8);
    panel([[X,H+.103,Z+.033],[X+.051,H+.012,Z+.033],[X,H-.091,Z+.035],[X-.052,H+.011,Z+.033]],c.gold,c.goldEdge);
+   if(options.storybook)for(let i=0;i<outside.length;i++){
+    const a=outside[i],b=outside[(i+1)%outside.length],t=.27+.14*Math.sin(i*2.13);
+    const where=lerp(a,b,t),end=lerp(a,b,t+.22);
+    where[2]+=.009;end[2]+=.009;
+    beam(where,end,.0019,.0009,i%2?c.steel:c.iron,8);
+   }
    sphere([X,H+.008,Z+.051],[.026,.05,.024],c.steel,10);
    for(const [x,y,z] of outside)sphere([x*.2+X*.8,y*.2+H*.8,z+.027],[.008,.015,.008],c.edge,5);
   }else{

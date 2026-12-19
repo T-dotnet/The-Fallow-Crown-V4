@@ -141,7 +141,7 @@ export function createWorld(weather='Clear',storybook=false){
  const sand=storybook?color('b29a6f'):color('927553'),stone=storybook?color('626c73'):color('757580');
  const wall=storybook?color('4b5864'):color('575163'),wood=storybook?color('695144'):color('71523f');
  const reed=storybook?color('bf9b57'):color('ad875b');
- const leaves=storybook?['c49c38','e3b951','9d752f','cda347','a59044'].map(color):['667753','8b915f','55684c','9c8b52','718462'].map(color);
+ const leaves=storybook?['b48a3d','d9b056','88652f','c29a49','8c8247'].map(color):['667753','8b915f','55684c','9c8b52','718462'].map(color);
  const m=new Mesh(),step=.255,xi=56,zi=42,x0=-7.14,z0=-5.355;
  const yWater=waterline(weather),waterColor=color(weather==='Storm'?'2e4a5b':storybook?'325d7f':'304e59');
  const clip=(tri,above)=>{
@@ -158,6 +158,22 @@ export function createWorld(weather='Clear',storybook=false){
  const silt=color(storybook?'4c7694':'497670'),deep=color(storybook?'2f4d72':'2d465f'),reflection=color(storybook?'8eacc3':'9e9c79');
  // Broad pigment pools bind props, banks and cliff strata into the same
  // palette. These are vertex washes, continuous across triangle edges.
+ const contact=[];
+ if(storybook)for(let i=0;i<82;i++){
+   const x=mix(-5.65,5.75,hash(i,50)),z=mix(-.72,.91,hash(i,59));
+   if(!rim(x,z)||trail(x,z)||height(x,z)<yWater+.11||(i%3===1&&hash(i,56)<.56))continue;
+   const w=.10+.24*hash(i,53);
+   contact.push([x+w*.31,z+w*.15,w*2.6,w*1.72]);
+ }
+ const anchored=(x,z)=>{
+   let shade=0;
+   for(const [u,v,w,h] of contact){
+     if(Math.abs(x-u)>w||Math.abs(z-v)>h)continue;
+     const t=((x-u)/w)**2+((z-v)/h)**2;
+     shade=Math.max(shade,ease(1-t)*.33);
+   }
+   return 1-shade;
+ };
  const pigment=(p,col,mat)=>{
   const [x,y,z]=p;
   const wash=ease(.52+.28*Math.sin(x*1.04+z*.91)+.19*Math.sin(z*1.88-x*.47));
@@ -166,10 +182,10 @@ export function createWorld(weather='Clear',storybook=false){
    const depth=ease((yWater-height(x,z))*2.35),light=ease((1.5-x)/7)*ease(.5+.41*Math.sin(x*.48+z*.91));
    return lerp(lerp(col,lerp(silt,deep,depth),.69),reflection,light*.18);
   }
-  if(mat===2)return lerp(lerp(col,violet,(1-wash)*.29),ochre,dapples*wash*.20);
+  if(mat===2)return shade(lerp(lerp(col,violet,(1-wash)*.29),ochre,dapples*wash*.20),anchored(x,z));
   const gold=ease(.50+.23*Math.sin(x*.38-z*1.28)-.13*Math.cos(z*3.1+x*.72));
   const tone=lerp(spruce,lerp(sage,ochre,gold*.59),wash);
-  return lerp(col,tone,.27+dapples*.16);
+  return shade(lerp(col,tone,.27+dapples*.16),anchored(x,z));
  };
  const terrain=(tri,col,mat)=>{
   for(const [above,fill,type] of [[true,col,mat],[false,waterColor,1]]){
@@ -296,7 +312,10 @@ export function createWorld(weather='Clear',storybook=false){
    for(let k=0;k<rings.length-1;k++)for(let j=0;j<N;j++){
      const n=(j+1)%N, a=rings[k][j],b=rings[k][n],c=rings[k+1][n],d=rings[k+1][j];
      const colours=[ink(j,k),ink(n,k),ink(n,k+1),ink(j,k+1)];
-     m.tri(a,c,b,tint,2,1,null,[colours[0],colours[2],colours[1]]);m.tri(a,d,c,tint,2,1,null,[colours[0],colours[3],colours[2]]);
+     const normal=unit(cross(sub(c,a),sub(b,a)));
+     const smoothed=p=>unit(lerp(normal,unit([(p[0]-center[0])/rx,Math.max(-.18,(p[1]-center[1])/ry*.55),(p[2]-center[2])/rz]),.37));
+     m.tri(a,c,b,tint,2,1,storybook?[a,c,b].map(smoothed):null,[colours[0],colours[2],colours[1]]);
+     m.tri(a,d,c,tint,2,1,storybook?[a,d,c].map(smoothed):null,[colours[0],colours[3],colours[2]]);
      if(k>3&&hash(seed+j*17,k+1245)>.84)
        lichenBloom(a,d,c,seed*29+k*8+j,k>5&&hash(seed,j+52)>.43);
      if((k===1||k===4)&&hash(seed+k,j+51)>.48){

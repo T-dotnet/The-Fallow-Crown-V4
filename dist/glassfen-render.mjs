@@ -1,7 +1,7 @@
 import {floatOrders} from './glassfen-hud.mjs';
 import {paintMara} from './glassfen-mara.mjs';
 import {lensPlan} from './glassfen-lens.mjs';
-import {brushedWool,groundPaint,groundTexturePeriod,paintTiles} from './glassfen-paint.mjs';
+import {brushedWool,finishStorybookTiles,groundPaint,groundTexturePeriod,paintTiles} from './glassfen-paint.mjs';
 import {software} from './glassfen-software.mjs';
 import {Mesh,createWorld,location,movePoint,color,shade,add,sub,cross,dot,unit,scale,lerp,clamp} from './glassfen-world.mjs';
 
@@ -24,7 +24,7 @@ varying float M,A,D;
 uniform vec3 sun,ambient;
 uniform float time,night,storm,fog;
 uniform sampler2D earthPaint,stonePaint,woodPaint,clothPaint,waterPaint,steelPaint,foliagePaint,facePaint;
-uniform float painted,finished;
+uniform float painted,finished,craft;
 float rnd(vec3 a){return fract(sin(dot(mod(a,137.0),vec3(12.9898,48.233,27.263)))*4375.344);}
 float grain(vec3 a){vec3 i=floor(a),t=fract(a);t=t*t*(3.-2.*t);return mix(mix(mix(rnd(i),rnd(i+vec3(1.,0.,0.)),t.x),mix(rnd(i+vec3(0.,1.,0.)),rnd(i+vec3(1.,1.,0.)),t.x),t.y),mix(mix(rnd(i+vec3(0.,0.,1.)),rnd(i+vec3(1.,0.,1.)),t.x),mix(rnd(i+vec3(0.,1.,1.)),rnd(i+vec3(1.,1.,1.)),t.x),t.y),t.z);}
 void main(){
@@ -34,6 +34,10 @@ void main(){
  float sunlit=max(dot(normal,sun),0.);
  vec3 warmth=mix(vec3(1.0,.91,.73),vec3(.76,.88,1.),night);
  vec3 light=M>9.5?vec3(.71,.70,.70)+warmth*(.29*sunlit+.08*top):vec3(.53,.56,.58)+warmth*(.50*sunlit+.13*top);
+ if(craft>.5){
+   float fill=max(0.,dot(normal,vec3(.69,.31,.52)));
+   light=mix(light,vec3(.62,.67,.73)+vec3(.63,.53,.40)*sunlit+vec3(.09,.12,.17)*fill,.79);
+ }
  vec3 outc;
  if(M>10.5){
   vec3 skin=mix(vec3(.64,.42,.29),texture2D(facePaint,clamp(C.xy,vec2(.01),vec2(.99))).rgb,C.z);
@@ -65,7 +69,7 @@ void main(){
   vec3 hide=vec3(.44);
   vec3 tex=M<.5?earth:(M>8.5?hide:(M>7.5?steel:(M>6.5?cloth:(M>5.5?wood:(M>2.5?leaf:rock)))));
   float luminance=dot(tex,vec3(.30,.57,.13));
-  float brush=(luminance-mix(.5,.42,painted))*(M>6.5?.71:.95);
+  float brush=(luminance-mix(.5,.42,painted))*(M>6.5?.71:.95)*mix(1.,.72,craft);
   if(M>1.5&&M<2.5)brush+=strata;
   float finishMix=M>9.5?0.:(M>2.5&&M<3.5||M>7.5)?finished:painted;
   if(M>2.5&&M<3.5)brush*=finished*.62;
@@ -73,6 +77,10 @@ void main(){
   if(M>9.5)brush=0.;
   vec3 pigment=mix(C,C+(tex-luminance)*.74+vec3((luminance-.42)*.26),finishMix*.67);
   outc=pigment*light*(1.+rough*(M>9.5?.06:.17)+fleck*(M>9.5?.05:.09)+brush);
+  if(craft>.5&&M>7.5&&M<8.5){
+   float pewter=pow(max(0.,dot(normal,normalize(sun-forward*.48))),5.);
+   outc+=vec3(.21,.22,.24)*pewter*(.55+luminance*.40)*(1.-night*.6);
+  }
   if(M<.5||M>1.5&&M<3.5)outc+=vec3(.055,.016,-.025)*sunlit*(1.-night);
 
   outc=mix(outc,outc*vec3(.62,.79,1.13),night*.79);
@@ -158,7 +166,7 @@ export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtla
  const gl=canvas.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:false});
  let cpu,uni,attrs,land,water,dynamic,put,draw;
  const tiles=paintTiles(document,atlas,finishes,styleAtlas,landscapeAtlas,storybook);
- if(storybook)tiles.cloth=brushedWool(document);
+ if(storybook){finishStorybookTiles(document,tiles);tiles.cloth=brushedWool(document);}
  tiles.earth=groundPaint(document,tiles.earth);
  let staticV=[];
  if(!gl){cpu=software(canvas,tiles,faceAlbedo,storybook);if(!cpu)return null;}
@@ -167,6 +175,7 @@ export function createRenderer(canvas,labels,atlas,finishes,faceAlbedo,styleAtla
  const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
+ gl.uniform1f(gl.getUniformLocation(program,'craft'),storybook?1:0);
  gl.uniform1f(gl.getUniformLocation(program,'painted'),atlas?.naturalWidth||styleAtlas?.naturalWidth?1:0);
  gl.uniform1f(gl.getUniformLocation(program,'finished'),finishes?.naturalWidth||styleAtlas?.naturalWidth?1:0);
  for(const [i,[name,tile]] of [...Object.entries(tiles).filter(([name])=>name!=='hide'),...(faceAlbedo?.naturalWidth?[['face',faceAlbedo]]:[])].entries()){

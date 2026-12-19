@@ -344,3 +344,18 @@ html[data-look="storybook"] .field[data-weather="Clear"] .look{
  box-shadow:inset 0 0 110px #1a2e535e;
 }
 html[data-look="storybook"] .grain{opacity:.26}
+
+/* Cooler blue corners and a warm bounce give the miniature a lit set. */
+html[data-look="storybook"] .field[data-weather="Clear"]:not(.no3d){
+ background:radial-gradient(ellipse at 29% 14%,#b5d3df 0%,#6e9cbb 36%,#456e96 66%,#223951 100%);
+}
+html[data-look="storybook"] .field[data-weather="Clear"]:not(.no3d)::before{
+ background:radial-gradient(ellipse at 27% 28%,#ffdbab4f,transparent 58%),linear-gradient(180deg,#c1d9e71a,transparent 54%,#142b4e7a);opacity:.80;
+}
+html[data-look="storybook"] .field[data-weather="Clear"] .look{
+ box-shadow:inset 0 0 130px 12px #172f4a52;
+}
+html[data-look="storybook"] .field[data-weather="Clear"].is-inspecting .look{
+ background:radial-gradient(ellipse at 42% 42%,transparent 38%,#13233142 100%);
+}
+html[data-look="storybook"] .grain{opacity:.18}

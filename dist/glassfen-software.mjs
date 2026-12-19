@@ -6,7 +6,7 @@ import {dot,sub,unit,clamp} from './glassfen-world.mjs';
 export function software(canvas,tiles,faceAlbedo,storybook=false) {
  const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)return null;
  const layer=document.createElement('canvas'),painter=layer.getContext('2d',{alpha:true});
- const sun=unit(storybook?[-3,5,4]:[-3,4,2]);
+ const sun=unit(storybook?[-3,5,4]:[-3,4,2]),bounce=unit([.69,.31,.52]);
  const patterns=Object.fromEntries(Object.entries(tiles).map(([k,v])=>{
   const pattern=painter.createPattern(v,'repeat');
   if(v.width>128&&typeof DOMMatrix==='function')pattern?.setTransform(new DOMMatrix().scale(128/v.width));
@@ -49,7 +49,7 @@ export function software(canvas,tiles,faceAlbedo,storybook=false) {
     if(transform){
      const x=Math.min(uv[0],uv[2],uv[4]),y=Math.min(uv[1],uv[3],uv[5]);
      const w=Math.max(uv[0],uv[2],uv[4])-x,h=Math.max(uv[1],uv[3],uv[5])-y;
-     ink={strength:mat===1?.41:texture==='figure'?(mat===8?(storybook?.91:.77):storybook?.78:.66):mat===3?.77:mat===0?.85:storybook&&mat===2&&sx>5?.33:.78,mode:mat===1?'source-over':'overlay',pattern:patterns[mat===0?'earth':mat===1?'water':mat===3?'foliage':mat===6?'wood':mat===7?'cloth':mat===8?'steel':mat===9?'hide':'stone'],transform,bounds:[x-1,y-1,w+2,h+2]};
+     ink={strength:mat===1?.41:texture==='figure'?(mat===8?(storybook?.74:.77):storybook?.68:.66):mat===3?(storybook?.67:.77):mat===0?(storybook?.76:.85):storybook&&mat===2?(sx>5?.39:.67):.78,mode:mat===1?'source-over':'overlay',pattern:patterns[mat===0?'earth':mat===1?'water':mat===3?'foliage':mat===6?'wood':mat===7?'cloth':mat===8?'steel':mat===9?'hide':'stone'],transform,bounds:[x-1,y-1,w+2,h+2]};
     }
    }
    if(mat===11&&faceAlbedo?.naturalWidth){
@@ -69,7 +69,13 @@ export function software(canvas,tiles,faceAlbedo,storybook=false) {
    else if(mat!==4&&mat!==5){
     const n=[3,4,5].map(k=>(data[i+k]+data[i+11+k]+data[i+22+k])/3);
     const light=Math.max(0,dot(n,sun)),l=mat===10?.73+light*.29:.53+light*.61;
-    const lit=(f,rr=r,gg=g,bb=b)=>tint(rr*f*(1-.38*night)+.038+light*.055*(1-night),gg*f*(.99-.20*night)+.026+light*.018*(1-night),bb*f*(.86+.24*night)+.037+(1-light)*.026*(1-night));
+    const fill=storybook?Math.max(0,dot(n,bounce))*(1-night*.55):0;
+    const pewter=storybook&&mat===8?Math.max(0,dot(unit(n),unit(sub(sun,forward.map(v=>v*.48)))))**5*(1-night*.62):0;
+    const lit=(f,rr=r,gg=g,bb=b)=>storybook?
+      tint(rr*(f*.92+.060+fill*.052)*(1-.36*night)+.036+light*.080*(1-night)+pewter*.16,
+        gg*(f*.94+.039+fill*.084)*(.99-.20*night)+.030+light*.042*(1-night)+pewter*.17,
+        bb*(f*.93+.048+fill*.130)*(.93+.19*night)+.040+(1-light)*.027*(1-night)+pewter*.19):
+      tint(rr*f*(1-.38*night)+.038+light*.055*(1-night),gg*f*(.99-.20*night)+.026+light*.018*(1-night),bb*f*(.86+.24*night)+.037+(1-light)*.026*(1-night));
     const vertexInk=({j,l})=>lit(l,data[i+j*11+6],data[i+j*11+7],data[i+j*11+8]);
     // Keep softness in the CPU fallback too. Only shade conspicuous faces to
     // avoid rebuilding thousands of transient gradients at planning zoom.

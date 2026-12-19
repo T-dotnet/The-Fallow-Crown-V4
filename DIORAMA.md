@@ -150,3 +150,10 @@ are included. The generated material sheet
 ochre ground, slate, carved bark, blue river, autumn canopy and hammered metal.
 The plain URL preserves the previous look. The optional treatment shares saves
 since it does not change the campaign or any action.
+
+**Storybook polish:** subdued the strongest material speckles without removing
+the weave or hammer marks, added cool fill and soft pewter highlights, and
+painted rock contact shade into the ground normals’ existing colour field.
+Storybook-only blended rock normals preserve the stone silhouettes but soften
+their facets. No map anchors, rules, saves, portrait texture, or default look
+were changed.

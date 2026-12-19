@@ -55,6 +55,25 @@ export function paintTiles(document,atlas,finishes,illustrated,landscape,storybo
  return tiles;
 }
 
+// Calm noisy photographic specks while keeping the larger brush shapes.
+ // The quiet layer is mixed back in only after the tile has been mirrored.
+export function finishStorybookTiles(document,tiles){
+ for(const [name,blend,scale,tone,glaze] of [
+  ['stone',.38,4,'#7f8793',.13],['wood',.29,3,'#765440',.11],
+  ['steel',.26,3,'#a4a9b5',.10],['foliage',.20,3,'#ad883b',.06],
+  ['water',.19,3,'#597b9b',.08],['earth',.13,3,'#93815d',.05]
+ ]){
+  const c=tiles[name],N=c.width,thumb=document.createElement('canvas'),out=document.createElement('canvas');
+  thumb.width=thumb.height=Math.round(N/scale);out.width=out.height=N;
+  const layer=thumb.getContext('2d'),ink=out.getContext('2d');
+  layer.imageSmoothingQuality='high';layer.drawImage(c,0,0,thumb.width,thumb.height);
+  ink.drawImage(c,0,0);ink.globalAlpha=blend;ink.imageSmoothingQuality='high';ink.drawImage(thumb,0,0,N,N);
+  ink.globalAlpha=glaze;ink.fillStyle=tone;ink.fillRect(0,0,N,N);ink.globalAlpha=1;
+  tiles[name]=out;
+ }
+ return tiles;
+}
+
 // Grey-blue fibre crosshatching leaves the garment dye in the mesh, so
 // the same wool swatch follows both the cobalt face and the shadowed folds.
 export function brushedWool(document){
@@ -63,7 +82,7 @@ export function brushedWool(document){
  ctx.fillStyle='#777b86';ctx.fillRect(0,0,N,N);
  for(let y=0;y<N;y+=4)for(let x=0;x<N;x+=5){
    const bright=(x/5+y/4)%2===0;
-   ctx.fillStyle=bright?'rgba(234,236,231,.25)':'rgba(34,40,58,.38)';
+   ctx.fillStyle=bright?'rgba(234,236,231,.19)':'rgba(34,40,58,.33)';
    ctx.fillRect(x+(rng()-.5)*.8,y+(rng()-.5)*.65,bright?4.3:1.55,bright?1.4:3.85);
  }
  return c;
