@@ -32,7 +32,9 @@ const title=(name,caption,mark)=>
 const footer=(...items)=>'<footer class="ch-foot">'+items.join('')+'</footer>';
 
 const battle=vm=>vm.chapter?.title||(vm.s.boss?'The Drowned Bell':'Glassfen');
-const links={map:['Act map','beacon'],town:['Town','home'],save:['Save','end'],load:['Load','undo'],title:['Title','crown']};
+import {roundsPlayed} from './round-count.mjs';
+import {demo} from './edition.mjs';
+const links=demo?{visit:['Back to site','left']}:{map:['Act map','beacon'],town:['Town','home'],save:['Save','end'],load:['Load','undo'],title:['Title','crown']};
 const book=key=>'<button type="button" data-order="book" data-id="'+key+'">'+icon(links[key][1])+'<span>'+links[key][0]+'</span></button>';
 const navigation='<nav class="ch-travel" aria-label="Campaign">'+Object.keys(links).map(book).join('')+'</nav>';
 function guide(vm){
@@ -74,7 +76,7 @@ function options(vm){
     '<div class="ch-quality" role="radiogroup" aria-label="Graphics quality"><span>Graphics quality</span>'+
     '<div>'+quality+'</div></div>'+guide(vm)+'</div></div>'+
     footer(button('ask','Restart','replay','ch-text'),
-      '<a class="ch-gallery" href="/screens/" target="_blank" rel="noopener" aria-label="Open gallery in a new tab">Gallery '+
+      demo?'': '<a class="ch-gallery" href="/screens/" target="_blank" rel="noopener" aria-label="Open gallery in a new tab">Gallery '+
       '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2 14 13 3M5 3h8v8" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>',
       button('close','Done','confirm','ch-positive'));
 }
@@ -86,7 +88,7 @@ function restart(vm){
 
 function result(vm){
   const {s}=vm,won=s.result==='win';
-  const stats=[['Turns',s.turn],['Health',Math.max(0,s.hp)+' / '+(s.max??35)],[s.boss?'Parts broken':'Foes slain',s.foes.filter(f=>!f.hp).length+' / '+s.foes.length]];
+  const stats=[['Turns',roundsPlayed(s)],['Health',Math.max(0,s.hp)+' / '+(s.max??35)],[s.boss?'Parts broken':'Foes slain',s.foes.filter(f=>!f.hp).length+' / '+s.foes.length]];
   const success={ford:'Mara recovers the sealed orders.',ferry:'Three lights guide the boats to shore.',archive:'Sera takes the ledger from Mara’s hands.',kiln:'Both seals break. The furnaces fall dark.',gate:'The sluice opens. The basilica stands revealed.'};
   const ending=vm.chapter?.act===2?won?vm.chapter.success:!s.hp?'Mara fell at '+battle(vm)+'.':vm.objective+' · The objective was lost.':s.road?(won?success[s.road]:s.road==='ferry'&&s.turn>=9?'The ninth bell sounds. The jetty slips beneath the river.':'Mara fell at '+battle(vm)+'.'):s.boss?(won?'The Drowned Bell falls silent.':'Mara fell beneath the Drowned Bell.'):
     (won?'The amber beacon burns over Glassfen.':'Mara fell before she could light the beacon.');
@@ -95,7 +97,7 @@ function result(vm){
   const treasure=spoils?'<div class="ch-spoils"><div class="ch-relics">'+
     loot.map(k=>'<strong>'+icon(k.id)+escapeText(k.name)+'</strong>').join('')+'</div>'+
     '<span>'+(s.boss&&!s.thresher?'Bellfounder and relics':loot.length===1?'Equipment':'Relics')+' unlocked · Equip in Jobs &amp; gear</span></div>':'';
-  const jp=vm.profile?(vm.earnings?'+'+vm.earnings+' silver · ':'')+vm.profile.jp[vm.profile.job]+' JP available':'';
+  const jp=demo?'':vm.profile?(vm.earnings?'+'+vm.earnings+' silver · ':'')+vm.profile.jp[vm.profile.job]+' JP available':'';
   return '<div class="ch-mural">'+dismiss('Review the battlefield')+'</div>'+
     '<div class="ch-scroll"><section class="ch-result">'+
     '<div class="ch-laurel">'+icon(won&&!s.boss?'beacon':'crown')+'</div>'+
@@ -103,9 +105,10 @@ function result(vm){
     '<p id="ch-note">'+(spoils&&jp?ending.slice(0,-1)+' · '+jp:ending)+'</p>'+treasure+
     (!spoils&&jp?'<p class="ch-earn">'+jp+' · Jobs and gear carry over</p>':'')+
     '<dl>'+stats.map(([label,n])=>'<div><dt>'+label+'</dt><dd>'+escapeText(n)+'</dd></div>').join('')+'</dl>'+
-    '<nav class="ch-travel" aria-label="Battle rewards">'+book('map')+
+    (demo?'<p class="ch-earn">This demo covers the first battle. Progress lasts until you leave.</p>':'')+
+    '<nav class="ch-travel" aria-label="Battle rewards">'+(demo?book('visit'):book('map'))+
     '<button type="button" data-order="jobs" data-id="gear">'+icon('jobs')+'<span>Jobs &amp; gear</span></button></nav></section></div>'+
-    (won?footer(button('after','Review','inspect'),button('restart','Replay','replay'),
+    (demo?footer(button('after','Review','inspect'),button('restart',won?'Replay':'Retry','replay','ch-positive')):won?footer(button('after','Review','inspect'),button('restart','Replay','replay'),
       button('continue','Continue','play','ch-positive')):
       footer(button('after','Review battlefield','inspect'),button('restart','Fight again','replay','ch-red')));
 }
@@ -141,7 +144,9 @@ function tileInfo(vm,id){
   for(const a of review.allyRisk||[])if(a.id!==actor?.id)details.push(a.name.split(' ')[0]+' −'+a.amount+' HP');
   const rank=destination||foe&&(foe.id===warning?.part||s.boss&&foe.id==='heart'&&!sealed(s))?0:foe?1:splash?2:tile.kind==='+'&&!s.rune?3:4;
   const risk=actor?review.allyRisk?.find(a=>a.id===actor.id)?.amount||0:review.risk;
-  return {id,name,details:details.join(' · '),rank,steps,risk,
+  const lethal=actor?!!review.allyRisk?.find(a=>a.id===actor.id)?.lethal:review.lethal;
+  const outcome=review.lethal?(review.remainingHp<=0&&!actor?'Lethal':'Defeat'):lethal?'Lethal':'';
+  return {id,name,details:details.join(' · '),rank,steps,risk,outcome,
     distance:Math.min(...(vm.objectiveTiles?.length?vm.objectiveTiles:[goal]).map(g=>dist(id,g))),mark:foe?'enemy':friend?'health':destination?'beacon':splash?'lightning':null};
 }
 function targets(vm){
@@ -150,12 +155,12 @@ function targets(vm){
   const choices=Object.keys(vm.choices??{}).filter(id=>cell(id)).map(id=>tileInfo(vm,id)).filter(Boolean);
   choices.sort((a,b)=>a.rank-b.rank||a.risk-b.risk||(moving?a.distance-b.distance:0)||
     a.steps-b.steps||a.id.localeCompare(b.id));
-  const rows=choices.map(({id,name,details,risk,mark})=>
+  const rows=choices.map(({id,name,details,risk,outcome,mark})=>
     '<button type="button" class="ch-tile" data-order="tile" data-id="'+escapeText(id)+'">'+
     '<span class="ch-id">'+escapeText(id)+'</span><span class="ch-tile-text">'+
     '<strong>'+(mark?icon(mark):'')+escapeText(name)+'</strong><span>'+escapeText(details)+'</span></span>'+
-    '<span class="ch-risk'+(risk?' ch-loss':'')+'">'+
-    (risk?(risk>=(actor?.hp??vm.s.hp)?'Lethal':'−'+risk+' HP'):'Safe')+'</span></button>').join('');
+    '<span class="ch-risk'+(risk||outcome?' ch-loss':'')+'">'+
+    (outcome||(risk?'−'+risk+' HP':'Safe'))+'</span></button>').join('');
   const heading=(actor?actor.name.split(' ')[0]+' · ':'')+((vm.mode==='beacon'&&vm.actionLabel)||orders[vm.mode]||(moving?'Move':'Orders'))+' · '+choices.length+(choices.length===1?' target':' targets');
   return title(moving?'Choose a tile':'Choose a target',heading,artMarks[vm.mode]||(actor?'move':vm.mode||'targets'))+
     '<div class="ch-scroll">'+(rows||'<p class="ch-prose">No targets in reach.</p>')+'</div>'+
@@ -202,7 +207,7 @@ export function createChambers(send){
       });
     }
     sync();
-    const focus={targets:'tile',options:'book',result:model.s.result==='win'?'continue':'restart',restart:'back'}[key];
+    const focus={targets:'tile',options:'book',result:!demo&&model.s.result==='win'?'continue':'restart',restart:'back'}[key];
     const first=dialog.querySelector('[data-order="'+focus+'"]')||dialog.querySelector('button');
     first?.setAttribute('autofocus','');
     if(!dialog.open)dialog.showModal();

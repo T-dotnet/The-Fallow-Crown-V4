@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-edition="glassfen"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Fallow Crown · Glassfen demo</title>
+<meta name="theme-color" content="#0c1a21"><meta name="description" content="Light the beacon at Glassfen in the first encounter of The Fallow Crown. This demo leaves campaign saves untouched.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/svg+xml" href="./shrine/art/crown.svg">
+<link rel="apple-touch-icon" href="./shrine/art/touch.png">
+<link rel="modulepreload" href="./shrine/winter-index.mjs">
+<link rel="modulepreload" href="./shrine/chronicle.mjs">
+<link rel="stylesheet" href="./shrine/crown.css"><link rel="stylesheet" href="./shrine/hud.css"><link rel="stylesheet" href="./shrine/chambers.css"><link rel="stylesheet" href="./shrine/chapel.css">
+<link rel="modulepreload" href="./shrine/vendor/three.core.min.js">
+<link rel="modulepreload" href="./shrine/vendor/three.module.min.js">
+</head><body>
+<main id="battle" aria-label="The Fallow Crown">
+ <canvas id="shrine" tabindex="0" aria-label="Battlefield. Drag to turn, pinch to zoom, or choose a destination in Targets."></canvas>
+ <div id="pins"></div>
+ <div id="hud"></div>
+ <div id="cinematic" hidden><div id="beat" role="status"></div><button id="skip">Skip</button></div>
+ <div id="inspection" hidden></div>
+ <div id="announcer" class="sr" role="status"></div>
+ <div id="veil">
+ <small>First encounter <b>✦</b> Demo</small><h1>Glassfen</h1><div id="progress"><div></div></div><p id="loading" role="status">Gathering the company</p>
+ <a id="rescue" href="visit/" hidden>Return to the mini-site</a>
+ <noscript>Play requires JavaScript.</noscript></div>
+</main>
+<script type="module">
+import('./shrine/main.mjs').then(app=>app.mount()).catch(error=>{
+ console.error(error);document.querySelector('#rescue').hidden=false;
+ document.querySelector('#progress').hidden=true;
+ document.querySelector('#loading').textContent='The 3D scene could not load. Enable WebGL to play this encounter.';
+});
+</script></body></html>

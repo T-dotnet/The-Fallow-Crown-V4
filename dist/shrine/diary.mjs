@@ -59,6 +59,13 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
   spread.innerHTML=draw.contents(pages,isTemporary(),complete);
   animate($('.di-contents'),-1);focus('.di-head h1');
  }
+ function chronicles(index){
+  seq++;view='chronicles';reading=false;header();
+  kept=Number.isInteger(index)&&index>=0&&index<5?index:0;
+  spread.innerHTML=draw.chronicles(kept);
+  animate($('.di-chronicles article'));
+  focus(index==null?'.di-chronicles h2':'.di-era[aria-pressed="true"]');
+ }
  function pocket(index){
   seq++;view='pocket';header();
   const items=draw.mementos(record,pages);
@@ -165,6 +172,7 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
   announce(page(id).title+', page '+(queue.indexOf(id)+1)+' of '+queue.length);
  }
  function turn(dir,control=''){
+  if(view==='chronicles'){onTurn?.('select');return chronicles((kept+dir+5)%5)}
   if(view==='pocket'){
    const n=draw.mementos(record,pages).length;
    return pocket((kept+dir+n)%n);
@@ -249,6 +257,7 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
   onTurn?.(action==='back'||action==='close'?'cancel':action==='pin'?'confirm':'select');
   switch(action){
    case 'back':return leave();
+   case 'chronicles':return chronicles(value==null?undefined:Number(value));
    case 'pocket':return pocket();
    case 'token':return pocket(Number(value));
    case 'section':return browse(value);
@@ -306,7 +315,7 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
   }
  });
  listen(host,'pointerdown',e=>{
-  point=e.isPrimary&&e.pointerType!=='mouse'&&e.target.closest('.di-rollers,.di-pocket')&&gestureSpace(e.target)?
+  point=e.isPrimary&&e.pointerType!=='mouse'&&e.target.closest('.di-rollers,.di-pocket,.di-illuminated')&&gestureSpace(e.target)?
    {x:e.clientX,y:e.clientY,id:e.pointerId}:null;
  });
  listen(host,'pointercancel',()=>point=null);
@@ -327,6 +336,7 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
   project(discoveries(book));
   if(view==='home')home();
   else if(view==='pocket')pocket(kept);
+  else if(view==='chronicles')header();
   else{
    const opened=reading;
    filter({keep:true,reset:false});

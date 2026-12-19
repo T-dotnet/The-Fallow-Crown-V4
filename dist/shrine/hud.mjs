@@ -5,6 +5,7 @@ import {threat,sealed} from './encounter.mjs';
 import {town} from './chronicle.mjs';
 import {winterTown} from './winter-index.mjs';
 
+import {demo} from './edition.mjs';
 const portrait = new URL('./art/mara.webp', import.meta.url).href;
 const names = {
   move:'Move', jump:'Leap', strike:'Strike', bash:'Bash', magic:'Magic', guard:'Guard',
@@ -145,9 +146,10 @@ function header(vm){
   const {s}=vm;
   if(s.boss)return bellHeader(vm);
   const objective=vm.objective?clearText(vm.objective):'Light the amber beacon<span class="bh-goal"> · '+goal+'</span>';
-  return '<button class="bh-title" type="button" data-do="book" data-value="map" title="Open Act map">'+
+  return (demo?'<button class="bh-title" type="button" data-do="options" title="Demo settings">':
+    '<button class="bh-title" type="button" data-do="book" data-value="map" title="Open Act map">')+
     '<span class="bh-standard" aria-hidden="true">'+icon('beacon')+'</span>'+
-    '<span class="bh-objective"><strong>'+clearText(vm.chapter?.title||'Glassfen')+mapLink+'</strong><span>'+objective+'</span></span></button>'+
+    '<span class="bh-objective"><strong>'+clearText(vm.chapter?.title||'Glassfen')+(demo?' · Demo':mapLink)+'</strong><span>'+objective+'</span></span></button>'+
     '<div class="bh-headend">'+weatherDial(vm)+tools(vm)+'</div>';
 }
 function roster(vm,menu,ally){
@@ -170,7 +172,7 @@ function roster(vm,menu,ally){
   }).join('');
   const count=Object.values(s.bag||{}).reduce((a,b)=>a+b,0);
   const contents=s.usedItem?'Item already used this turn':count+' item'+(count===1?'':'s')+' in your bag';
-  const gather=!companions&&s.turn===1&&!s.moved&&!s.acted&&!s.usedItem&&vm.profile?.roster;
+  const gather=!demo&&!companions&&s.turn===1&&!s.moved&&!s.acted&&!s.usedItem&&vm.profile?.roster;
   const hireLabel='Hire or assign companions in '+clearText(vm.chapter?.act===2?winterTown.name:town.name);
   const hire=gather?'<button type="button" class="bh-hire" data-do="book" data-value="town" '+
     'aria-label="'+hireLabel+'" title="'+hireLabel+'">'+
@@ -251,7 +253,7 @@ function commands(vm,menu){
     (empty&&ready?'<button class="bh-command" data-do="choose" data-value="'+
       (actions['move-'+ready.id]?'move-':'art-')+ready.id+'"><span class="bh-glyph">'+icon(roles[ready.id][2])+
       '</span><span class="bh-label">Command '+clearText(ready.name)+'</span></button>':empty)+'</div>'+
-    '<button class="bh-end" data-do="end" type="button">'+icon('end')+'<span>End turn</span></button>';
+    '<button class="bh-end" data-do="end" type="button"'+(vm.endReview?.lethal?' data-lethal title="Ending the turn now loses this battle" aria-label="End turn · Defeat predicted"':'')+'>'+icon('end')+'<span>End turn</span></button>';
 }
 function review(vm){
   const {review:r,mode}=vm;
@@ -291,17 +293,17 @@ function hint(vm,menu){
   const ally=activeAlly(vm);
   if(ally)cues[mode]=mode.startsWith('move-')?ally.name.split(' ')[0]+' · Choose a tile':roles[ally.id][3];
   const inventory=s.usedItem?'One item used · More next turn':groups.bag.some(k=>vm.actions[k])?'One free item per turn':
-    Object.values(s.bag||{}).some(Boolean)?'No supplies needed':'Bag empty · Restock in town';
+    Object.values(s.bag||{}).some(Boolean)?'No supplies needed':demo?'Bag empty':'Bag empty · Restock in town';
   const msg=menu?menu==='bag'?inventory:menu==='magic'?'Choose a spell':menu==='arts'?'Choose a job ability':'Choose a reaction':
     status||cues[mode]||(s.guard?names[s.guard]+' ready':s.moved&&s.acted?'':'Choose an order');
   const list=!!(mode&&targetCount!==0&&!menu);
-  const cost=risk>0 && !menu;
+  const cost=(risk>0||vm.endReview?.lethal)&&!menu;
   if(!msg&&!cost&&!list&&!canUndo)return '';
   return '<div class="bh-hint">'+
     (canUndo?seal('Undo move','undo'):'')+
     (msg?'<span class="bh-message" role="status">'+clearText(msg)+'</span>':'')+
     (cost?'<strong class="bh-cost" title="Mara’s expected damage if you end the turn here">'+
-      (ally?'Mara −'+risk+' HP':'−'+risk+' HP<span class="bh-end-cost"> if you end here</span>')+'</strong>':'')+
+      (vm.endReview?.lethal?'End → defeat':ally?'Mara −'+risk+' HP':'−'+risk+' HP<span class="bh-end-cost"> if you end here</span>')+'</strong>':'')+
     (list?'<button type="button" class="bh-targets" data-do="targets" aria-label="List available targets'+(targetCount?' · '+targetCount:'')+'" title="List available targets">'+
        icon('targets')+'<span>Targets'+(targetCount?' · '+targetCount:'')+'</span></button>':'')+
     '</div>';

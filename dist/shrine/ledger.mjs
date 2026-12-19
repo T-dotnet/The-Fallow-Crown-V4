@@ -110,7 +110,7 @@ function confirmChoice(prompt,body,ok,run){
 }
 const linework=()=>'<div class="ornament"><i></i>'+icon('crown')+'<i></i></div>';
 function front(){
- const resume=current?(book.where==='battle'?titleOf(book.map)+' · Turn '+num(book.battles[book.map]?.s?.turn):
+ const resume=current?(book.where==='battle'?titleOf(book.map)+' · '+battleStatus(book.battles[book.map]?.s):
   book.where==='contracts'?'Tavern contracts':['town','market','tavern'].includes(book.where)?personAt(book.map).name:volume(book.map)):'';
  const index=discoveries(book),unread=unlockedPages(index).size-index.read.length;
  const diaryName='Adventure Diary'+(unread>0?'<i class="unread" aria-label="'+unread+' unread">'+unread+'</i>':'');
@@ -121,11 +121,12 @@ function front(){
   button('new','New game','crown','','menu'+(!current?' primary':''))+
   '<div class="twins">'+button('go','Save game','equip','save','menu',!current)+jump('load','Load game','replay','menu')+'</div>'+
   jump('diary',diaryName,'','menu diary-link')+
-  '<div class="twins">'+jump('story','Chronicle','jobs','menu')+jump('settings','Settings','options','menu')+'</div>'+
-  '</nav></div><div class="cover-foot">'+button('volume','Act I map','home','1','quiet')+(seen('bell')?button('volume','Act II map','home','2','quiet'):button('challenge','Boss fight','enemy','bell','quiet'))+'</div>'+
+  jump('settings','Settings','options','menu')+
+  '</nav></div>'+
   '<div class="music">'+iconButton('music',prefs.sound?'sound':'muted',prefs.sound?'Mute music':'Enable music')+'</div></div>';
 }
 const num=n=>Number.isSafeInteger(n)&&n>=0?n:1;
+const battleStatus=s=>s?.result==='win'?'Victory':s?.result==='loss'?'Defeat':'Turn '+num(s?.turn);
 const navHead=(label,small,dest='map')=>'<header class="world-head">'+
  '<div class="side">'+iconButton('back','left',dest==='title'?'Title screen':dest==='town'?'Back to '+town.name:dest==='inn'?'Back to '+town.tavern:'Act map')+heading(label,small)+'</div>'+
  '<nav>'+money(book.profile.silver)+button('jobs','Jobs','jobs','','compact').replace('<button','<button aria-label="Jobs and gear"')+iconButton('saves','equip','Save game')+iconButton('settings','options','Settings')+'</nav></header>';
@@ -220,7 +221,7 @@ function saves(writing){
   const village=personAt(v?.map);
   const place=v?({town:village.name,tavern:village.tavern,market:village.market,contracts:'Tavern contracts'}[v.where]||titleOf(v.map)):'Empty slot';
   const label=(auto?'Autosave':'Slot '+i)+(v?.where==='map'?' · Map':['intro','closing'].includes(v?.where)?' · Story':'');
-  const info=v?job(v.profile.job).name+' · '+v.profile.silver+' silver'+(battle&&v.where==='battle'?' · Turn '+num(battle.turn)+' · '+num(battle.hp)+' HP':''):'';
+  const info=v?job(v.profile.job).name+' · '+v.profile.silver+' silver'+(battle&&v.where==='battle'?' · '+battleStatus(battle)+' · '+num(battle.hp)+' HP':''):'';
   return '<button class="slot" data-act="'+(writing?'save':'load')+'" data-val="'+key+'"'+
   ((writing&&(auto||!current)||!writing&&!v)?' disabled':'')+'><i>'+(auto?icon('replay'):roman[i-1])+'</i>'+
   '<div class="entry"><span class="sup">'+label+'</span><h3>'+place+'</h3><span>'+info+'</span></div>'+

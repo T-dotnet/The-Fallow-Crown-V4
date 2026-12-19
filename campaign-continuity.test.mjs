@@ -14,6 +14,7 @@ import {winterRules} from './dist/shrine/winter-rules.mjs';
 import {isWinter} from './dist/shrine/winter-index.mjs';
 import {openWinter} from './dist/shrine/winter-story.mjs';
 import {winterDrops} from './dist/shrine/winter-gear.mjs';
+import {roundsPlayed} from './dist/shrine/round-count.mjs';
 
 function encounter(id){
  if(id==='glassfen')return fen;
@@ -107,6 +108,7 @@ test('Both acts survive saving and resuming after every combat order, including 
   book.where='battle';book.map=id;
   for(const cmd of (route.party||route.solo).split(' ')){
    const turn=id+' on turn '+s.turn+' after '+cmd;
+   const currentRound=s.turn;
    const move=api.issue(s,...cmd.split('.'));
    assert.ok(move,'Illegal order at '+turn);
    s=move.state;
@@ -121,6 +123,7 @@ test('Both acts survive saving and resuming after every combat order, including 
    assert.deepEqual(book.profile,p,turn);
    const loaded=api.configure(api.restore(book.battles[id]),book.profile);
    assert.deepEqual(loaded,s,turn);
+   assert.equal(roundsPlayed(loaded),loaded.result?currentRound:loaded.turn,turn);
    // Continue from the restored state so drift can compound across turns.
    s=loaded;
   }

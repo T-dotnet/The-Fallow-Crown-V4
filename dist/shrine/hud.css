@@ -735,3 +735,6 @@
  .bh-hint .bh-cost{flex:0 1 auto}
  .bh-hint:has(.bh-cost):has(.bh-seal) .bh-message{display:none}
 }
+
+.bh-end[data-lethal]{background:linear-gradient(180deg,#932d21,#621406);border-color:#fbaa77;color:#fff4d8}
+.bh-end[data-lethal] .sigil{color:#ffd4a2}

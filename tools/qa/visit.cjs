@@ -32,39 +32,38 @@ fs.mkdirSync(out,{recursive:true});
   await get('#watch').click();await get('video').waitFor();
   await page.waitForFunction(()=>document.querySelector('video').currentTime>.08);
   await page.keyboard.press('Escape');
-  await get('nav a[data-shelf="cutscenes"]').click();await snap('cutscenes');
-  assert.equal(await get('.item').count(),17);await get('.item').first().click();
-  await get('dialog.cinema[open]').waitFor();await get('.is-ready').waitFor();
+  assert.equal(await get('header nav, a[href*="crown"], a[href*="v2"], a[href*="screens/"]').count(),0);
+  assert.equal(await get('a.play').getAttribute('href'),'demo.html');
+  assert.equal(await get('.item[data-kind=Cutscene]').count(),2);
+  assert.equal(await get('.item[data-kind=Gameplay]').count(),2);
+  const clip=get('.item[data-kind=Cutscene]').first();
+  await clip.click();await get('dialog.cinema[open]').waitFor();await get('.is-ready').waitFor();
   await get('[data-film=next]').click();await snap('replay');await get('[data-film=exit]').click();
   await get('dialog.cinema').waitFor({state:'detached'});
-  await page.evaluate(()=>scrollTo(0,0));await get('nav a[data-shelf="art"]').click();await get('.item').first().click();
+  await get('.item[data-kind=Illustration]').first().click();
   await get('#viewer img').waitFor();await snap('art');
   await get('.forward').click();assert.equal(await get('#caption').textContent(),'Candle Row');
   await get('.dismiss').click();await get('.next').click();await page.waitForFunction(()=>document.querySelector('#reel').scrollLeft>0);
-  await get('.prev').click();await get('nav a[data-shelf="gameplay"]').click();await get('.item').first().click();
-  await page.waitForFunction(()=>document.querySelector('video').currentTime>.08);await get('.dismiss').click();
+  await get('.prev').click();await get('.item').first().click();
+  await page.waitForFunction(()=>document.querySelector('video').currentTime>.08);
+  await get('.forward').click();await get('dialog.cinema[open]').waitFor();await get('.is-ready').waitFor();
+  assert.equal(await get('#viewer video').count(),0);
+  await get('[data-film=exit]').click();await get('dialog.cinema').waitFor({state:'detached'});
   for(const [w,h] of [[1380,860],[390,844],[320,568],[844,390]]){
    await page.setViewportSize({width:w,height:h});
    await page.goto(base+'/visit/#vesna');
-   await get('#vesna .summon').waitFor();
-   await page.waitForFunction(()=>document.querySelector('.vision img').naturalWidth>0);
-   await get('#vesna').evaluate(el=>el.scrollIntoView({block:'center'}));
-   await snap('vesna-'+w);
-   const fit=await page.evaluate(()=>{
-    const box=document.querySelector('.summon-link').getBoundingClientRect();
-    const x=box.x+box.width*.5,y=box.y+box.height*.5;
-    return document.documentElement.scrollWidth<=innerWidth&&!!document.elementFromPoint(x,y)?.closest('.summon');
-   });
-   assert.ok(fit,'Vesna call to action '+w+'px');
-   await get('.summon-link').click();
-   await page.waitForURL(/\/screens\/#vesna$/);
    await get('#vesna').waitFor();
-   await page.waitForFunction(()=>document.querySelector('#vesna + p + figure img')?.naturalWidth>0);
-   const title=await get('#vesna').textContent();assert.equal(title,'Vesna’s Reprieve');
-   const y=await get('#vesna').evaluate(el=>el.getBoundingClientRect().top);
-   assert.ok(y>=-2&&y<h*.25,'wrong anchor '+w+' top '+y);
+   await page.waitForFunction(()=>document.querySelector('#vesna img')?.naturalWidth>0);
+   await get('#vesna').click();await get('#viewer').waitFor();
+   assert.equal(await get('#caption').textContent(),'Vesna’s Reprieve');
+   await get('.dismiss').click();
+   await snap('gallery-'+w);
   }
-  console.log('Vesna’s summon gallery linked on portrait and landscape screens.');
+  for(const id of ['bell-in','thresh-in']){
+   await page.goto(base+'/visit/#cutscenes/'+id);
+   await get('dialog.cinema[open]').waitFor();await get('.is-ready').waitFor();
+   await get('[data-film=exit]').click();await get('dialog.cinema').waitFor({state:'detached'});
+  }
   assert.deepEqual(errors,[]);
   console.log('passed layouts, tap targets, wishlist and reload, played trailer, gameplay, cutscene and gallery');
  }finally{await browser.close()}

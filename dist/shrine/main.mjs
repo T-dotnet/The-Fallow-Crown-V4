@@ -1,3 +1,4 @@
+import {demo,demoReturn} from './edition.mjs';
 import {recordDiscovery} from './diary-progress.mjs';
 import {lockZoom,aimBadge,previewStep,packLabels,holdMillis,holdMotion,frameBudget} from './touch.mjs';
 import {reversal} from './reversal.mjs';
@@ -35,7 +36,7 @@ const position=(node,x,y)=>{node.style.transform='translate3d('+Math.round(x)+'p
 
 export async function mount(){
  const canvas=$('#shrine'),intro=$('#veil'),pins=$('#pins'),card=$('#inspection'),movie=$('#cinematic'),beat=$('#beat');
- const qs=new URLSearchParams(location.search);
+ const qs=new URLSearchParams(demo?'':location.search);
  if(bell||road){
   const name=chapter(map).title;
   if(winter){$('#veil small').textContent='Act II · The Price of Bread';document.body.classList.add('winter')}
@@ -47,13 +48,13 @@ export async function mount(){
  const progress=k=>{$('#progress div').style.width=k*100+'%';$('#loading').textContent=k>.7?'Kindling the lamps':k>.34?'Gathering the company':chapter(map).location};
  const audio=createAudio(),hud=createHUD($('#hud'),send),dialog=createChambers(send),chapel=createChapel(send);
  const stage=await makeStage(canvas,progress);
- const savedPrefs=read(prefKey),prefs=savedPrefs&&typeof savedPrefs==='object'?savedPrefs:{};
+ const savedPrefs=demo?null:read(prefKey),prefs=savedPrefs&&typeof savedPrefs==='object'?savedPrefs:{};
  const fresh=qs.get('new')==='1';
- const vault=createVault(),book=vault.get()||freshBook();
+ const vault=demo?null:createVault(),book=vault?.get()||freshBook();
  const prior=fresh?null:book.battles[map];
  const profile=book.profile;
  const inHub=qs.get('panel')==='jobs'&&['title','map','town','tavern','market','contracts'].includes(qs.get('back'));
- if(!inHub)recordDiscovery(map,{victory:prior?.s.result==='win'});
+ if(!inHub&&!demo)recordDiscovery(map,{victory:prior?.s.result==='win'});
  const heads=headings();
  for(const id of Object.keys(heads))if(Number.isFinite(prior?.heads?.[id]))heads[id]=prior.heads[id];
  const vm={profile,chapter:chapter(map),objective:chapter(map).brief,
@@ -70,7 +71,7 @@ export async function mount(){
   // replace the Continue destination with a different chapter.
   if(!inHub||prior)book.battles[map]={s:vm.s,heads:vm.heads,...(backup?{undo:backup}:{})};
   if(!inHub){book.map=map;book.where=where}
-  return vault.put(book);
+  return demo||vault.put(book);
  };
  function resize(reset=false){
   if(vm.chapel)vm.dock=chapel.insets();
@@ -90,7 +91,7 @@ export async function mount(){
   const s=vm.s;
   vm.objective=objective(s)||vm.chapter.brief;vm.objectiveTiles=objectiveTiles(s);vm.actionLabel=actionLabel(s);
   const end=s.result?null:preview(s,'end');
-  vm.warning=threat(s);vm.weather=weather(s);vm.risk=end?.risk??0;vm.allyRisk=end?.allyRisk||[];vm.canUndo=!!backup;
+  vm.endReview=end;vm.warning=threat(s);vm.weather=weather(s);vm.risk=end?.risk??0;vm.allyRisk=end?.allyRisk||[];vm.canUndo=!!backup;
   const keys=Object.fromEntries(activity.map(key=>[key,targets(s,key)]));
   vm.actions=Object.fromEntries(activity.map(key=>[key,Object.keys(keys[key]).length>0]));
   if(auto||!vm.actions[vm.mode])vm.mode=['beacon','strike','move','jump'].find(k=>vm.actions[k])||'';
@@ -247,7 +248,7 @@ export async function mount(){
   if(!event){
    vm.s=finalState;finalState=null;vm.busy=false;movie.hidden=true;
    const prev=vm.profile;vm.profile=nextProfile;nextProfile=null;growth(prev,vm.profile);
-   if(vm.s.result==='win')recordDiscovery(map,{victory:true});
+   if(!demo&&vm.s.result==='win')recordDiscovery(map,{victory:true});
    const saved=save();calculate(true);
    if(!saved)note('Device storage unavailable · progress is temporary');
    if(vm.s.result){
@@ -326,6 +327,7 @@ export async function mount(){
   if(!['confirm','cancel','camera'].includes(cmd))audio.play('select');
   switch(cmd){
    case 'book':{
+    if(demo)return location.assign(demoReturn);
     if(!['map','town','save','load','title','continue'].includes(value))return;
     if(value==='continue'&&vm.s.result!=='win')return;
     const dest=value==='continue'?'closing':value;
@@ -352,7 +354,7 @@ export async function mount(){
    case 'sound':case 'cinema':case 'reduce':case 'fast':case 'quality':{
     vm[cmd]=cmd==='quality'?value:!vm[cmd];
     const {sound,cinema,quality:choice,reduce,fast}=vm;
-    store(prefKey,{...read(prefKey),sound,cinema,quality:choice,reduce,fast});audio.setEnabled(sound);
+    if(!demo)store(prefKey,{...read(prefKey),sound,cinema,quality:choice,reduce,fast});audio.setEnabled(sound);
     if(cmd==='quality'){quality=1;budget.reset();resize()}
     refresh();if(dialog.isOpen())dialog.open('options',vm);return;
    }
@@ -520,8 +522,18 @@ export async function mount(){
   const at={x:e.clientX,y:e.clientY};
   if(!vm.busy)zoomGesture(at,at,Math.exp(-clamp(e.deltaY,-260,260)*.00186));
  },{passive:false});
+ // A confirmed order has already been resolved. Save its final frame if the
+ // phone backgrounds the page during the camera cut, even on the last blow.
+ function saveInterruptedOrder(){
+  if(!finalState||!nextProfile||demo||inHub||!vm.busy)return;
+  const events=timeline?[timeline.event,...queue]:queue;
+  const heads=events.reduce((h,e)=>direction(e,h),vm.heads);
+  vault.put({...book,profile:nextProfile,map,where:'battle',battles:{...book.battles,
+   [map]:{s:finalState,heads,...(backup?{undo:backup}:{})}}});
+ }
+ window.addEventListener('pagehide',saveInterruptedOrder);
  document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){endTouches();if(timeline)timeline.suspended=performance.now()}
+  if(document.hidden){saveInterruptedOrder();endTouches();if(timeline)timeline.suspended=performance.now()}
   else{
    if(timeline?.suspended&&timeline.start!=null)timeline.start+=performance.now()-timeline.suspended;
    if(timeline)delete timeline.suspended;

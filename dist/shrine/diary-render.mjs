@@ -1,3 +1,4 @@
+import {acts} from './chronicle.mjs';
 import {sections,actName,tally} from './diary-pages.mjs';
 import {flourish,corners,signature,glyph,medallion} from './diary-ink.mjs';
 
@@ -65,7 +66,10 @@ export function contents(pages,temporary,edition=false){
    <p>I used to draw the river as a single line. This time I’ll put in the people on both banks.</p>
    ${flourish}
   </div>
-  <nav aria-label="Table of contents">${rows}</nav>
+  <nav aria-label="Table of contents">
+   ${button('chronicles',medallion('seal',true)+'<span class="di-chapter"><span>Chronicles</span></span><span class="di-num">I – V</span>'+glyph('next'),'chapter-link',name('Chronicles'))}
+   ${rows}
+  </nav>
   <div class="di-quick">
    ${button('new',glyph('light')+'New <strong>'+unread+'</strong>','sift',name('New pages, '+unread))}
    ${button('pinned',glyph('bookmark')+'Bookmarks <strong>'+pinned+'</strong>','sift',name('Bookmarks, '+pinned))}
@@ -232,4 +236,28 @@ export function pager(index,total){
   '<div>'+button('list',glyph('index')+'<span>'+count(index+1)+' / '+count(total)+'</span>','list-tab',name('Back to index'))+
   button('more',glyph('arc')+'<span>More</span>','more','hidden '+name('Read further down this page'))+'</div>'+
   button('next','<span>Next</span>'+glyph('next'),'next',name('Next page')+disabled);
+}
+
+const chroniclePaintings=['shrine/art/flood.webp','shrine/art/winter-atlas.webp','screens/last-key.jpg','screens/seventh-tooth.jpg','screens/keeper-of-grain.jpg'];
+const numerals=['I','II','III','IV','V'];
+
+export function chronicles(index){
+ const entry=acts[index];
+ const outline=acts.map((a,i)=>button('chronicles',numerals[i],'era',
+  id(String(i))+' '+name('Act '+numerals[i]+', '+a.title)+' aria-pressed="'+(i===index)+'"')).join('');
+ const caption='Act '+numerals[index];
+ return `<div class="di-cover di-illuminated">
+    <img alt="${esc(entry.title)}" src="./${chroniclePaintings[index]}">
+    <span>${caption}</span>
+   </div>`+frame(`<div class="di-pocket di-chronicles">
+   <h2 tabindex="-1">Chronicles</h2>
+   <nav aria-label="Five acts">${outline}</nav>
+   <article aria-live="polite">
+    <div class="di-label">${caption}</div>
+    <h3>${esc(entry.title)}</h3>
+    <blockquote>“${esc(entry.epigraph)}”</blockquote>
+    <p>${esc(entry.summary)}</p>
+    ${flourish}
+   </article>
+  </div>`,'di-home');
 }

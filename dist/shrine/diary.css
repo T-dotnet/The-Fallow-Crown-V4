@@ -109,7 +109,7 @@
 .di-letter{display:flex;align-items:center;flex-direction:column;gap:clamp(4px,.9dvh,11px)}
 .di-signature{color:#183538;width:clamp(150px,13vw,214px);transform:rotate(-3deg)}
 .di-letter p,.di-pocket p{max-width:42ch;font:italic 400 clamp(18px,1.55vw,25px)/1.32 var(--di-copy);text-wrap:balance;color:#423224}
-.di-contents nav{display:grid;grid-template-rows:repeat(4,minmax(55px,1fr));flex:1;max-height:410px}
+.di-contents nav{display:grid;grid-template-rows:repeat(5,minmax(55px,1fr));flex:1;max-height:410px}
 .diary .di-chapter-link{
  display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;width:100%;gap:clamp(9px,1.45vw,22px);
  text-align:left;padding:4px 3px;border-bottom:1px solid var(--di-rule);color:var(--di-ink);
@@ -354,7 +354,7 @@ body.still .diary .di-picture:hover img{transform:none}
  .diary .di-chapter-link{gap:8px}
  .di-chapter-link .di-coin{width:38px}
  .di-chapter-link>.di-glyph,.di-chapter-link>.sigil{width:16px}
- .di-contents nav{grid-template-rows:repeat(4,minmax(49px,1fr))}
+ .di-contents nav{grid-template-rows:repeat(5,minmax(49px,1fr))}
  .di-contents{gap:5px}
  .di-chapter-link .di-chapter{gap:3px}
  .di-letter .di-flourish{display:none}
@@ -447,7 +447,7 @@ body.still .diary .di-picture:hover img{transform:none}
  .diary:not([data-view="index"]) .di-book{grid-template-rows:30% minmax(0,1fr)}
  .diary:not([data-view="index"]) .di-book:after{top:30%}
  .di-contents{gap:2px}
- .di-contents nav{grid-template-rows:repeat(4,minmax(45px,1fr))}
+ .di-contents nav{grid-template-rows:repeat(5,minmax(45px,1fr))}
  .di-signature{width:109px}
  .diary .di-chapter-link{padding-block:2px}
  .di-chapter-link .di-coin{width:35px}
@@ -481,7 +481,7 @@ body.still .diary .di-picture:hover img{transform:none}
 @media (max-height:499px) and (orientation:landscape){
  .diary:not([data-view="index"]) .di-book{--di-spine:46%}
  .di-contents{padding:10px 24px;gap:2px}
- .di-contents nav{grid-template-rows:repeat(4,minmax(44px,1fr))}
+ .di-contents nav{grid-template-rows:repeat(5,minmax(44px,1fr))}
  .di-contents :is(.di-letter p,.di-letter .di-label,.di-letter .di-flourish){display:none}
  .di-contents .di-signature{width:107px}
  .di-chapter-link .di-coin{width:34px}
@@ -572,4 +572,35 @@ body.still .diary .di-picture:hover img{transform:none}
  .di-contents{padding-block:10px}
  .di-progress{text-align:right}
  .di-progress small.di-edition{display:block;font-size:12px;margin-top:3px}
+}
+
+/* Five leaves of the illustrated chronicle sit outside discovery counts. */
+.di-illuminated{touch-action:pan-y pinch-zoom}
+.di-illuminated img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover}
+.di-illuminated:after{content:'';position:absolute;inset:10px;border:1px solid #fff0a581;outline:1px solid #38270dcc;outline-offset:3px}
+.di-illuminated>span{position:absolute;bottom:18px;padding:8px 26px;background:#102c31ef;box-shadow:0 0 0 1px #e8c175,0 0 0 4px #18201fdd;color:#ffdd8e;letter-spacing:.13em;font:600 16px var(--serif);font-variant:small-caps}
+.diary .di-era{flex:1;max-width:60px;min-height:44px;border:1px solid var(--di-rule);color:var(--di-maroon);font:600 clamp(17px,2vw,24px) var(--serif)}
+.diary .di-era[aria-pressed=true]{background:#722923;color:#ffebaf;box-shadow:inset 0 0 0 3px #722923,inset 0 0 0 4px #fff3a477}
+.diary .di-era:hover:not([aria-pressed=true]){background:#98510f1a}
+.di-chronicles h3{font:600 clamp(24px,2.4vw,36px)/1.08 var(--serif);color:var(--di-maroon);text-wrap:balance}
+.di-chronicles blockquote{margin:0;color:#75421e;font:italic 500 clamp(18px,1.55vw,24px)/1.2 var(--di-copy);text-wrap:balance}
+.di-chronicles article p{font-style:normal;text-align:left;max-width:35ch}
+.di-chronicles article p:first-letter{float:left;font:600 2.6em/.85 var(--serif);color:var(--di-maroon);padding:3px 4px 0 0}
+@media (max-width:640px),(max-height:625px){
+ .diary .di-chronicles{gap:9px;padding:18px 7%}
+ .di-chronicles h2{font-size:23px}
+ .di-chronicles article{gap:8px}
+ .di-chronicles .di-flourish{display:none}
+ .di-chronicles .di-label{font-size:11px}
+ .di-chronicles article p,.di-chronicles article blockquote{font-size:17px}
+ .diary .di-era{min-height:40px}
+ .di-illuminated>span{font-size:14px;bottom:11px;padding:5px 16px}
+}
+@media(max-height:490px) and (orientation:landscape){
+ .diary .di-chronicles{padding:10px 6%;gap:6px}
+ .di-chronicles h2{font-size:19px}
+ .di-chronicles h3{font-size:20px}
+ .di-chronicles article{gap:6px}
+ .di-chronicles article p,.di-chronicles article blockquote{font-size:16px}
+ .di-chronicles .di-label{display:none}
 }

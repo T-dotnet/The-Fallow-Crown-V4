@@ -6,34 +6,26 @@ const film=(title,file,poster=file,captions=true)=>({title,kind:'Gameplay',video
  poster:'screens/'+poster+'.jpg',captions:captions?'screens/'+file+'.vtt':null});
 const painting=(title,poster,kind='Illustration')=>({title,poster,kind});
 const concept=(title,id)=>painting(title,'screens/'+id+'.jpg','Concept art');
-const trailer=film('Candle Row','story-trailer');
-trailer.kind='Story trailer';
-const collections={
- gameplay:{label:'Gameplay',items:[
-  film('Glassfen','combat','glassfen',false),
-  film('Reedmarket','village','town'),
-  film('The Drowned Bell','bell','bell-face',false),
-  film('The Crossing','gameplay-1'),
-  film('The Company','gameplay-2','recruits-in-glassfen'),
-  film('The Eastern Shrine','gameplay-teaser'),
-  film('The Flood Ledger','map-motion','first-road',false),
-  film('The East Light','story-teaser'),
-  trailer
- ]},
- cutscenes:{label:'Cutscenes',items:films.map(f=>({...f,kind:'Cutscene'}))},
- art:{label:'Art',items:[
-  painting('The Queen','shrine/art/queen.webp'),
-  painting('Candle Row','shrine/art/flood.webp'),
-  painting('Mara Venn','visit/halo.webp'),
-  painting('The Lanterns','shrine/art/rescue.webp'),
-  painting('A Winter Road','shrine/art/winter-atlas.webp','Map painting'),
-  painting('The Ledger','shrine/art/ledger.webp'),
-  concept('The Sunken Choir','sunken-choir'),
-  concept('The Last Key','last-key'),concept('The Seventh Tooth','seventh-tooth'),
-  concept('The Keeper of Grain','keeper-of-grain')
- ]}
-};
-let tab='',active=-1,current=[],focusBefore,toast;
+const trailer=film('Homecoming','homecoming');
+trailer.kind='Story and gameplay';
+const scene=id=>({...films.find(f=>f.id===id),kind:'Cutscene'});
+const gallery=[
+ film('Glassfen','combat','glassfen',false),
+ scene('bell-in'),
+ painting('Vesna’s Reprieve','screens/vesna-icon.jpg','Summon'),
+ film('The Drowned Bell','bell','bell-face',false),
+ scene('thresh-in'),
+ painting('The Queen','shrine/art/queen.webp'),
+ painting('Candle Row','shrine/art/flood.webp'),
+ painting('Mara Venn','visit/halo.webp'),
+ painting('The Lanterns','shrine/art/rescue.webp'),
+ painting('A Winter Road','shrine/art/winter-atlas.webp','Map painting'),
+ painting('The Ledger','shrine/art/ledger.webp'),
+ concept('The Sunken Choir','sunken-choir'),
+ concept('The Last Key','last-key'),concept('The Seventh Tooth','seventh-tooth'),
+ concept('The Keeper of Grain','keeper-of-grain')
+];
+let active=-1,current=[],focusBefore,toast;
 const wishKey='fallow.visit.wishlist.1';
 function message(str){
  const status=$('#notice');
@@ -62,19 +54,12 @@ function bringIntoView(){
  const move=box.top-22;
  if(box.bottom>innerHeight||box.top<0)scrollBy({top:move,behavior:motion()});
 }
-function shelve(id,scroll=false){
- const key=Object.hasOwn(collections,id)?id:'gameplay';
- if(tab!==key){
-  tab=key;
-  const {label,items}=collections[tab];
-  $('#label').textContent=label;
-  for(const a of document.querySelectorAll('nav a')){
-   if(a.dataset.shelf===key)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');
-  }
+function mountGallery(items){
   reel.replaceChildren();
   items.forEach((card,i)=>{
    const item=document.createElement('button');
-   item.className='item';
+   item.className='item';item.dataset.kind=card.kind;
+   if(card.title==='Vesna’s Reprieve')item.id='vesna';
    const hint=card.act?'Act '+(card.act===1?'I':'II')+' · '+card.place+' · ':'';
    item.setAttribute('aria-label',(card.video||card.id?'Play ':'View ')+hint+card.title);
    const still=document.createElement('span');still.className='still';
@@ -82,11 +67,10 @@ function shelve(id,scroll=false){
    still.append(cover);
    if(card.video||card.id)still.append(document.createElement('i'));
    const caption=document.createElement('span');caption.className='art-name';caption.textContent=card.title;
-   item.append(still,caption);item.addEventListener('click',()=>open(items,i));reel.append(item);
+   const type=document.createElement('span');type.className='media-type';type.textContent=card.kind;
+   item.append(still,type,caption);item.addEventListener('click',()=>open(items,i));reel.append(item);
   });
   reel.scrollTo({left:0,behavior:'instant'});
- }
- if(scroll)requestAnimationFrame(bringIntoView);
 }
 function turn(delta){
  const width=reel.children[1].offsetLeft-reel.children[0].offsetLeft;
@@ -107,13 +91,21 @@ async function open(list,index){
  const card=current[active];
  if(!viewer.open)focusBefore=document.activeElement;
  if(card.id){
+  // When paging from footage to an interactive cutscene the old player
+  // must be paused and closed before the story acquires keyboard focus.
+  if(viewer.open){clear();viewer.close()}
+  if(document.body.dataset.replay)return;
   try{
    document.body.dataset.replay='true';
    const result=await playFilm(card.id,{replay:true,prefs:{sound:true}});
    if(result==='unavailable')throw Error('Film unavailable');
   }catch{
    open([painting(card.title,card.poster,'Cutscene artwork')],0);
-  }finally{delete document.body.dataset.replay;focusBefore?.focus({preventScroll:true})}
+  }finally{
+   delete document.body.dataset.replay;
+   const source=reel.children[active];
+   if(!viewer.open&&source&&list===gallery)source.focus({preventScroll:true});
+  }
   return;
  }
  clear();
@@ -155,22 +147,17 @@ $('#share').onclick=async()=>{
  box.querySelector('button').onclick=()=>box.close();box.showModal();input.select();
  try{await navigator.clipboard.writeText(url);box.querySelector('h2').textContent='Link copied'}catch{}
 };
-for(const a of document.querySelectorAll('nav a'))a.addEventListener('click',e=>{
- if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
- e.preventDefault();const next=a.dataset.shelf;
- if(location.hash!=='#'+next)history.pushState(null,'',a.href);
- shelve(next,true);
-});
 function route(){
- const [category,film]=location.hash.slice(1).split('/');
- if(category==='vesna'){
-  shelve('gameplay');
-  requestAnimationFrame(()=>$('#vesna').scrollIntoView({block:'center',behavior:'instant'}));
-  return;
- }
- shelve(category,!!category);
- if(category==='cutscenes'&&film){
-  const index=films.findIndex(f=>f.id===film);if(index>=0)open(collections.cutscenes.items,index);
+ const [category,id]=location.hash.slice(1).split('/');
+ let target=category==='cutscenes'?gallery.findIndex(c=>c.id===(id||'bell-in')):
+  category==='art'?gallery.findIndex(c=>c.kind==='Illustration'):
+  category==='vesna'?gallery.findIndex(c=>c.title==='Vesna’s Reprieve'):0;
+ if(target<0)target=0;
+ if(category){
+  reel.children[target].scrollIntoView({block:'center',inline:'center',behavior:'instant'});
+  if(category==='cutscenes'&&gallery[target].id===id)open(gallery,target);
  }
 }
-addEventListener('popstate',route);route();
+mountGallery(gallery);
+addEventListener('hashchange',route);
+requestAnimationFrame(route);
