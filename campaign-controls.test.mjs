@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {arrowTarget,cameraFrame,turnRate,wheelStep} from './dist/shrine/controls.mjs';
+import {arrowTarget,bindOrderPresses,cameraFrame,captionPick,turnRate,wheelStep} from './dist/shrine/controls.mjs';
 import {start,targets} from './dist/shrine/rules.mjs';
 import {createProfile} from './dist/shrine/jobs.mjs';
 import {place,unitPlace,tactical,resetView,axes,people} from './dist/shrine/director.mjs';
@@ -26,6 +26,73 @@ test('A sparse legal set opens a preview once, then stops at the edge',()=>{
  assert.equal(arrowTarget(choices,'C','ArrowUp',project,true),'');
  assert.equal(arrowTarget({B:true},'B','ArrowDown',project,true),'');
  assert.equal(arrowTarget({},'A','ArrowDown',project),'');
+});
+
+test('Taps through the end of a nameplate can preview a lit tile but cannot confirm it',()=>{
+ const labels=[{x:100,y:100,w:60,h:17,node:{dataset:{unit:'archer'}}}];
+ const tap=(x,choices={B5:[]})=>captionPick(labels,x,100,{id:'B5',at:true,gap:4},choices);
+ assert.deepEqual(tap(100),{id:'archer',covered:true});
+ assert.deepEqual(tap(119),{id:'',covered:true});
+ assert.deepEqual(tap(119,{}),{id:'archer',covered:true});
+ assert.deepEqual(tap(131),{id:'',covered:false});
+});
+
+function presses(){
+ const events=()=>{
+  const handlers={};
+  return {
+   addEventListener(name,fn){handlers[name]=fn},
+   send(type,target,pointerId=1,x=75,detail=1){
+    const e={type,target,pointerId,clientX:x,clientY:100,pointerType:'touch',detail,
+     preventDefault(){this.prevented=true},stopImmediatePropagation(){this.blocked=true}};
+    handlers[type](e);return e;
+   }
+  };
+ };
+ const view=events(),doc={...events(),defaultView:view},root={...events(),ownerDocument:doc};
+ const canvas={},button={dataset:{do:'confirm'},closest(){return this}};
+ const vm={s:{},mode:'move',review:{},busy:false,auto:false};
+ let count=0;
+ const guard=bindOrderPresses(root,canvas,vm,()=>count++);
+ return {vm,guard,canvas,button,view,root,cancelled:()=>count};
+}
+
+test('Camera pinches remain available, but a contact on both Confirm and the board cancels both',()=>{
+ for(const buttonFirst of [false,true]){
+  const {canvas,button,root,view,guard,cancelled}=presses();
+  root.send('pointerdown',canvas,1);root.send('pointerdown',canvas,2);
+  assert.ok(guard.active&&!guard.blocked(2));
+  view.send('pointerup',canvas,2);view.send('pointerup',canvas,1);
+  assert.equal(cancelled(),0);
+  const [a,b]=buttonFirst?[button,canvas]:[canvas,button];
+  root.send('pointerdown',a,1);root.send('pointerdown',b,2);
+  assert.ok(cancelled()>0&&guard.blocked(1)&&guard.blocked(2));
+  view.send('pointerup',a,1);view.send('pointerup',b,2);
+  assert.ok(!guard.active);
+  assert.ok(root.send('click',button).blocked);
+  assert.ok(!root.send('click',button,1,75,0).blocked);
+  root.send('pointerdown',button);view.send('pointerup',button);
+  assert.ok(!root.send('click',button).blocked);
+ }
+});
+
+test('A swiped, cancelled or outdated HUD contact cannot execute a command',()=>{
+ const {canvas,button,root,view,vm,cancelled}=presses();
+ for(const interrupt of [
+  ()=>view.send('pointermove',button,1,100),()=>view.send('pointercancel',button),
+  ()=>view.send('lostpointercapture',button),()=>view.send('resize',view),
+  ()=>{vm.review={}},()=>{vm.s={}},()=>{vm.mode='ember'}
+ ]){
+  root.send('pointerdown',button);
+  interrupt();view.send('pointerup',button);
+  assert.ok(root.send('click',button).blocked);
+ }
+ const before=cancelled();
+ root.send('pointerdown',canvas);vm.s={};view.send('pointerup',canvas);
+ assert.equal(cancelled(),before+1);
+ button.dataset.do='auto';vm.auto=true;
+ root.send('pointerdown',button);vm.s={};view.send('pointerup',button);
+ assert.ok(!root.send('click',button).blocked,'Auto can still be stopped across activations');
 });
 
 test('Sideways trackpad swipes turn the camera without coupling vertical jitter to zoom',()=>{

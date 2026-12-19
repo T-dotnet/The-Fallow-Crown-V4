@@ -25,6 +25,7 @@ const unfinished=c=>read('orders.'+c.id).length>0;
 const backdrop=c=>art+(c.id==='glassfen'?'first-light.webp':bosses.includes(c.id)?'cinema-'+c.id+'-in.webp':'diary/'+c.id+'.webp');
 const launch=c=>c.id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+c.id;
 const entries=$('.entries'),scene=$('dialog');
+$('#map').innerHTML=icon('targets')+'<span>Campaign</span> Map';
 let complete,current,volume;
 function buildList(book){
  volume=book;
@@ -71,6 +72,7 @@ function select(c,reveal=false){
  $('#title').className=c.title.length>15?'long':'';
  $('#objective').textContent=c.brief;
  const routes=travel(c.id,'atlas');
+ $('#map').href=routes.map;
  $('#village').href=routes.town;
  $('#village').innerHTML=icon('home')+(routes.north?'Loafbridge':'Reedmarket');
  $('#jobs').href=routes.jobs;

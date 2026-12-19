@@ -111,7 +111,7 @@ function leaf(scale){
  ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
  return ctx;
 }
-function iconClouds(scale){
+export function iconClouds(scale){
  const f=leaf(scale);
  let state=527;
  const rnd=()=>((state=(state*1664525+1013904223)>>>0)/4294967296);

@@ -153,6 +153,9 @@
 .journey #top .heading{min-width:0}
 .journey #top .seal{flex:none}
 .journey #top .oath{min-width:0}
+.journey #top .field-map{display:block;pointer-events:auto;min-height:40px}
+.journey #top .field-map small{font:680 clamp(13px,1.13vw,19px)/1 var(--mono);color:var(--jade);letter-spacing:.025em;white-space:nowrap;padding-left:3px}
+.journey #top .field-map:is(:hover,:focus-visible) small{text-decoration:underline;text-underline-offset:3px}
 .journey #inspect-tile{top:var(--header-end);max-width:min(82vw,540px)}
 .field-links{display:none}
 @media(min-width:901px) and (min-height:645px){
@@ -451,4 +454,59 @@
 }
 @media(max-width:535px){
  #dock .field-orders header .finial,#paper.journey.folio .identity:after{display:none}
+}
+
+/* Gold chevrons count action points. Mint diamonds are reserved for
+   Focus, including the key above the Arts list. */
+.turns #dock .ap-stock{white-space:nowrap;color:#ffdb91;font-weight:690}
+.turns #dock .ap-stock:before{
+ content:'';display:inline-block;width:.97em;height:.85em;margin-right:.27em;vertical-align:-.025em;
+ background:currentColor;clip-path:polygon(0 0,25% 0,55% 50%,25% 100%,0 100%,30% 50%,0 0,45% 0,70% 0,100% 50%,70% 100%,45% 100%,75% 50%,45% 0)
+}
+.turns .meter .focus{color:#9cf3dd}
+.turns .meter .focus small{color:#82bfb8}
+.turns .meter .focus small:empty{display:none}
+#paper .next-attack{font-size:15px;margin:16px 0 3px;color:#ffce98}
+@media(max-width:900px),(max-height:600px){
+ .turns #dock .reserve .ap-stock:before{display:none}
+}
+@media(min-width:901px) and (min-height:601px){
+ .turns .meter .focus:after{content:'Focus';font:610 13px/1 var(--mono);letter-spacing:0;margin-left:2px}
+ .turns #dock .reserve{gap:3px}
+}
+@media(min-width:1100px) and (min-height:640px){
+ .journey .bh-brocade .bh-sprays{display:inline;opacity:.68}
+ .journey .bh-brocade .bh-sprays use:nth-child(-n+2),
+ .journey .bh-brocade .bh-sprays use:nth-child(5),
+ .journey .bh-brocade .bh-sprays use:nth-child(6){display:inline}
+}
+
+/* Leave the initiative line and orders clear in very shallow windows. */
+@media (max-height:296px),(max-width:535px) and (orientation:landscape){
+ .turns #top{display:flex;flex-direction:row;align-items:start;gap:4px}
+ .turns #top .initiative{margin:0 0 0 auto}
+ .turns #top .initiative ol{gap:5px;padding-inline:9px}
+ .turns #top .initiative .party{width:26px;height:30px}
+ .turns #top .initiative li+li:before{left:-2.5px}
+ .turns #top .initiative li:nth-child(n+3) small:before,.turns #top .initiative li:nth-child(n+3) small:after{display:none}
+ .turns #top .oath{max-width:none;padding-right:4px}
+ .turns #top .oath h1{font-size:14px}
+ .turns #top .oath p{font-size:12px}
+ .turns #top .seal{width:34px;height:36px}
+ .turns #top .order{align-self:start}
+ .turns #top .order .round{padding-inline:5px}
+ .turns #tools{display:grid;grid-template-columns:repeat(2,auto);left:auto;right:var(--R);top:calc(var(--T) + 58px);transform:none}
+ .turns:has(.field-orders) #tools{display:none}
+ .turns:has(.field-orders) #top .oath p{display:none}
+ .turns #dock .field-orders{width:100%}
+ #dock .field-choices:not([data-count="1"],[data-count="2"],[data-count="3"]){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #dock .satchel .field-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #dock .satchel .field-choices button,#dock .field-choices button{min-height:41px;padding:4px}
+ #dock .field-choices button>svg{display:none}
+ #dock .field-choices button>span{flex:1;text-align:center}
+ #dock .field-choices strong{font-size:14px}
+ #dock .field-choices small,#dock .satchel .field-choices small{font-size:12px;margin-top:1px}
+ #dock .satchel .field-choices .explain{font-size:12px}
+ #dock .satchel .field-choices button{padding-block:2px}
+ #dock .field-orders header,#dock .field-orders header button{height:30px;min-height:30px}
 }

@@ -205,7 +205,7 @@ export function readSquare(project,x,y,sea,state,legal=[],plate){
  let target=null,dist=Infinity;
  const scale=Math.hypot(xx,zx);
  for(const u of state?.units||[]){
-  if(!u.hp)continue;
+  if(!u.hp||u.safe||u.yielded)continue;
   const a=cell(u.at),h=Math.max(a.y,sea),feet=sy(a,h),head=sy(a,h+(glassfen?focusHeight(u.id)-.13:u.id==='knight'?2.02:1.4));
   const dx=x-sx(a,h),dy=y-Math.max(head,Math.min(feet,y));
   const radius=Math.max(9,scale*(u.id==='knight'||u.id==='thorn'?.478:.267));

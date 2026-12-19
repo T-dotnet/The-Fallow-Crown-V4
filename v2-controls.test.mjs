@@ -308,6 +308,34 @@ test('Swiping a HUD button or touching the court at the same time cannot confirm
  assert.deepEqual(commands,[]);
 });
 
+test('A target or HUD press from the previous activation cannot spend the next hero’s AP',()=>{
+ const {host,view,court,cue,confirm,state,commands}=controller();
+ state.turn={active:'mara'};
+ for(const target of [court,cue]){
+  host.fire('pointerdown',target);
+  state.turn={active:'ivo'};
+  view.fire('pointerup',court);
+ }
+ assert.deepEqual(commands,[]);
+ for(const interrupt of [
+  ()=>{state.turn={active:'sela'}},()=>{state.pending=true},
+  ()=>view.fire('pointercancel',confirm),()=>view.fire('resize',view)
+ ]){
+  host.fire('pointerdown',confirm);
+  interrupt();
+  view.fire('pointerup',confirm);
+  assert.ok(host.fire('click',confirm).stopped);
+ }
+ host.fire('pointerdown',confirm);
+ view.fire('keydown',court,1,50,40,{key:'Enter'});
+ assert.deepEqual(commands,[],'a held HUD button cannot also confirm via shortcut');
+ view.fire('pointerup',confirm);
+ assert.ok(!host.fire('click',confirm).stopped);
+ host.fire('pointerdown',cue);
+ view.fire('pointerup',court);
+ assert.deepEqual(commands,[['tile','F7']]);
+});
+
 test('A wheel zoom uses canvas pixels and preserves native modifiers and HUD scrolling',()=>{
  const {host,court,cue,confirm,state,zooms}=controller();
  const wheel=(target,flags={})=>host.fire('wheel',target,1,110,220,{deltaMode:1,deltaY:-2,...flags});
@@ -368,7 +396,7 @@ test('The centre of a lit tile wins through health and bell labels only on legal
 
 test('A named HP label keeps its pointer coordinates for an unambiguous preview',()=>{
  const {host,view,court,cue,commands}=controller();
- for(const kind of ['marker','ring']){
+ for(const kind of ['marker','ring','unit','site']){
   cue.classList={contains:k=>k===kind};
   host.fire('pointerdown',cue);
   view.fire('pointerup',court);
@@ -382,7 +410,7 @@ test('A named HP label keeps its pointer coordinates for an unambiguous preview'
   assert.equal(tileOrder(p,''),'cancel');
   assert.equal(tileOrder({tile:''},'H7'),'tile');
  }
- assert.equal(commands.length,2);
+ assert.equal(commands.length,4);
 });
 
 test('auto has an explicit shortcut and Escape stops it even during playback',()=>{

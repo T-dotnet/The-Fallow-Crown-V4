@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {rasterSize,textureDetail} from './dist/shrine/resolution.mjs';
-import {engravingSize,engrave} from './dist/shrine/handcut.mjs';
+import {rasterSize,textureDetail,surfaceDetail} from './dist/shrine/resolution.mjs';
+import {engravingSize,engrave,compactSize} from './dist/shrine/handcut.mjs';
 
 test('engraving follows the actual desktop raster including Retina density, caps and adaptive scale',()=>{
  const level=(w,h,opts={})=>textureDetail(rasterSize(w,h,opts),opts.coarse);
@@ -29,5 +29,35 @@ test('the four engraved surfaces are repeatable, independent and have both highl
    independent+=texture[offset]!==texture[offset^1];
   }
   assert.ok(dark>4000&&light>4000&&independent>40000);
+ }
+});
+
+test('touch relief follows physical pixel density and drops out of the performance presets',()=>{
+ const level=(w,h,mode,ratio=3,scale=1)=>surfaceDetail(rasterSize(w,h,{ratio,scale,coarse:true,mode}),true);
+ for(const size of [[390,844],[844,390],[1366,1024]]){
+  const auto=level(...size,'auto'),high=level(...size,'high');
+  assert.ok(auto>.3&&auto<high&&high<=.6);
+  assert.ok(level(...size,'auto',3,.68)<auto);
+  assert.equal(level(...size,'balanced'),0);
+  assert.equal(level(...size,'low'),0);
+  assert.equal(level(...size,'high',1),0);
+ }
+ for(const ratio of [1,1.25,1.5,2,3]){
+  const monitor=rasterSize(1920,1080,{ratio,mode:'high'});
+  assert.equal(surfaceDetail(monitor),textureDetail(monitor));
+ }
+});
+
+test('compact cuts are drawn directly into a quarter-megabyte phone plate',()=>{
+ const compact=engrave(compactSize);
+ assert.equal(compact.byteLength,256*1024);
+ assert.deepEqual(compact,engrave(compactSize));
+ assert.throws(()=>engrave(300),RangeError);
+ for(let i=0;i<4;i++){
+  let shade=0,light=0;
+  for(let j=i;j<compact.length;j+=4){
+   shade+=compact[j]<117; light+=compact[j]>139;
+  }
+  assert.ok(shade>180&&light>180);
  }
 });

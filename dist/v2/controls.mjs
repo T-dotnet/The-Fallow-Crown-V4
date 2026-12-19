@@ -125,16 +125,24 @@ export function bindControls(canvas,{enabled,state,command,zoom,pan,rotate,level
  const root=canvas.closest('#play'),doc=canvas.ownerDocument,view=doc.defaultView;
  const fingers=gestures({zoom,pan,rotate,level});
  const presses=new Map(),suppressed=new WeakSet();
+ // An order, undo or hand-off replaces the immutable battle state. A
+ // release from that earlier turn cannot choose a target for its successor.
+ let boardTurn;
+ const stale=press=>{
+  const id=press.node.dataset.do;
+  if(id==='auto'||id==='stop-auto')return press.auto!==state.auto;
+  return !enabled()||press.turn!==state.turn||press.busy!==state.busy||press.pending!==state.pending;
+ };
  const overBoard=e=>e.target===canvas||!!marker(e);
  const point=e=>{
   const r=canvas.getBoundingClientRect(),m=marker(e);
-  const plate=m?.classList?.contains('marker')||m?.classList?.contains('ring');
+  const plate=m&&['marker','ring','unit','site'].some(name=>m.classList?.contains(name));
   return {id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top,type:e.pointerType,
    button:e.button,shift:e.shiftKey,alt:e.altKey,tile:m?.dataset.key,plate};
  };
  function stop(){
   for(const press of presses.values())suppressed.add(press.node);
-  fingers.clear();presses.clear();canvas.style.cursor='';
+  fingers.clear();presses.clear();boardTurn=undefined;canvas.style.cursor='';
   hover(null);
  }
  function down(e){
@@ -149,8 +157,9 @@ export function bindControls(canvas,{enabled,state,command,zoom,pan,rotate,level
     // simultaneously, must never confirm an order on release.
     for(const press of presses.values())press.moved=true;
     suppressed.delete(node);
-    presses.set(p.id,{node,p,moved:fingers.active||!!presses.size});
-    if(fingers.active)fingers.clear();
+    presses.set(p.id,{node,p,moved:fingers.active||!!presses.size,
+     turn:state.turn,busy:state.busy,pending:state.pending,auto:state.auto});
+    if(fingers.active){fingers.clear();boardTurn=undefined;canvas.style.cursor=''}
    }
    return;
   }
@@ -161,7 +170,9 @@ export function bindControls(canvas,{enabled,state,command,zoom,pan,rotate,level
    if(node)presses.set(p.id,{node,p,moved:true});
    return;
   }
-  if(state.busy||!fingers.down(p))return;
+  if(state.busy)return;
+  if(!fingers.active)boardTurn=state.turn;
+  if(!fingers.down(p))return;
   hover(null);
   if(e.cancelable)e.preventDefault();
   canvas.focus({preventScroll:true});
@@ -187,14 +198,14 @@ export function bindControls(canvas,{enabled,state,command,zoom,pan,rotate,level
  function up(e){
   const id=e.pointerId,press=presses.get(id);
   if(press){
-   if(press.moved||distance(press.p,point(e))>=threshold(press.p))
+   if(e.type!=='pointerup'||press.moved||stale(press)||distance(press.p,point(e))>=threshold(press.p))
     suppressed.add(press.node);
    presses.delete(id);
    return;
   }
   if(!fingers.has(id))return;
-  const tap=fingers.up(point(e),e.type!=='pointerup');
-  if(!fingers.active)canvas.style.cursor='';
+  const tap=fingers.up(point(e),e.type!=='pointerup'||boardTurn!==state.turn);
+  if(!fingers.active){canvas.style.cursor='';boardTurn=undefined}
   if(!tap||!enabled()||state.busy)return;
   if(tap.cancel)command('cancel');
   else if(tap.tile&&!tap.point.plate)command('tile',tap.tile);
@@ -227,7 +238,7 @@ export function bindControls(canvas,{enabled,state,command,zoom,pan,rotate,level
   zoom(Math.exp(-amount),p,p,level(p),'wheel');
  },{passive:false});
  view.addEventListener('keydown',e=>{
-  if(!enabled()||fingers.active)return;
+  if(!enabled()||fingers.active||presses.size)return;
   const order=keyOrder(e,state);
   if(!order)return;
   e.preventDefault();

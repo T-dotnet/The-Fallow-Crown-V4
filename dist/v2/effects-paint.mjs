@@ -2,6 +2,7 @@
 // vertex is in board space, depth-tested against the live scene. No textures,
 // particles integrated over time or separate render surface are necessary.
 import * as T from '../shrine/vendor/three.module.min.js';
+import {spellLight,radiance} from '../shrine/spell-light.mjs';
 import {add,sub,mul,lerp,up,side,front,cross,unit,clamp,sin,cos,TAU} from '../shrine/forge.mjs';
 
 export const gilt=[1,.59,.11],foil=[1,.86,.43],paper=[1,.97,.76],pearl=[.86,.99,1],
@@ -16,12 +17,12 @@ const vertexShader=`
   tint=pigment;coord=uv;
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
  }`;
-const fragmentShader=`
+const fragmentShader=light=>`
  varying vec4 tint;
  varying vec2 coord;
+ ${light?radiance:''}
  void main(){
-  float a=max(0.,1.-dot(coord,coord));
-  gl_FragColor=vec4(tint.rgb,tint.a*a*a);
+  ${light?'gl_FragColor=radiance(tint,coord);':'float a=max(0.,1.-dot(coord,coord));gl_FragColor=vec4(tint.rgb,tint.a*a*a);'}
  }`;
 
 function stream(parent,light,size){
@@ -33,7 +34,7 @@ function stream(parent,light,size){
   return a;
  }
  const position=attribute('position',3),tint=attribute('pigment',4),uv=attribute('uv',2);
- const material=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,
+ const material=new T.ShaderMaterial({vertexShader,fragmentShader:fragmentShader(light),side:T.DoubleSide,
   blending:light?T.AdditiveBlending:T.NormalBlending,transparent:true,depthWrite:false,forceSinglePass:true});
  const mesh=new T.Mesh(geometry,material);
  mesh.name=light?'Choir · gilded light':'Choir · enamel';
@@ -147,8 +148,7 @@ export function paintBox(art){
   }
  }
  function illuminate(p,tone,amount,hit=0){
-  art.u.spell.value.set(...p);
-  art.u.energy.value.set(...mul(tone,amount));
+  spellLight(art.u,p,tone,amount);
   art.u.hit.value=hit;
  }
  return {begin,finish,ink,light,line,glow,gleam,ring,medallion,gem,illuminate,

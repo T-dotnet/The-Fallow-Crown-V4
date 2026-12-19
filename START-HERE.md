@@ -15,8 +15,13 @@ Open [the title screen](http://127.0.0.1:8000/) or choose a route.
 
 | Route | Destination |
 | --- | --- |
-| `/v2/menu/` | V2 title screen, Continue, manual saves, villages, Jobs & gear, Chapters and Adventure Diary |
+| `/v2/menu/` | V2 title screen, Continue, manual saves, Map, Chapters and Adventure Diary |
 | `/v2/glassfen/?journey=1` | V2 Glassfen with campaign progress and the initiative timeline |
+| `/v2/map/` | V2 painted atlas, revealed roads, villages, jobs and in-progress battles |
+| `/varda/?v=2` | Act III in V2, with the initiative timeline |
+| `/varda/?v=1` | Act III in V1, with free party order |
+| `/varda/?v=2&screen=battle&battle=lastkey` | The Last Key, Veyra’s bridge and the two patients |
+| `/varda/?v=2&screen=tavern` | Varda’s Rain Barrel, including recruits and contracts |
 | `/v2/acts/` | V2 chapter selection and tavern contracts |
 | `/v2/jobs/` | V2 jobs, skills, equipment and supplies |
 | `/v2/town/` | V2 Reedmarket, tavern and market |
@@ -47,6 +52,16 @@ On the V2 campaign timeline, a hero has 3 action points (AP) per round. A move c
 In V1, tap an order and a tile, then tap the same tile or Confirm. The Targets list offers another way to reach any legal square. Each companion gets a move and an action. Tap a portrait or a figure to inspect them. Drag to rotate and pinch to zoom. End turn resolves enemy attacks and advances the weather. Use the settings panel to disable camera cuts or enable reduced motion. Sound starts after a user gesture.
 
 The game stores one autosave and four manual slots in this browser on this device. The first launch migrates saves from the standalone battles. Use a manual slot before starting a new campaign. The public URL and localhost have separate storage.
+
+## Act III · A Queen for an Hour
+
+Choose Act III from either chapter selector. The first visit takes a copy of the company from the earlier acts in that edition. Each edition keeps a separate Varda autosave and four Varda slots on this browser. To bring a newer company over, use **Load → Start from Acts I & II** in Varda. This replaces only the Act III autosave.
+
+Travel through seven districts or take one of three contracts at the Rain Barrel. **Show all** lets you try any district. Clearing a later chapter leaves the intervening roads hidden. The last battle asks you to turn both winches and escort two patients to the chapel.
+
+Once per battle, choose **Arts → Turn the Hour** and select a fighter who left an empty, intact square. Confirm to send them back and cancel a pending enemy attack. Health and spent actions stay as they were. Auto leaves this choice to you.
+
+Serve `dist` locally, install Playwright in the test environment and set `CHROME_BIN` to the Chromium executable. Run `node tools/qa/varda.cjs http://127.0.0.1:8000` for the input and save journey with a lightweight renderer, and `node tools/qa/varda-fog.cjs http://127.0.0.1:8000` for the painted reveal.
 
 ## Source
 

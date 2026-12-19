@@ -1,7 +1,7 @@
 import {finishes,carvingStrength} from './finishes.mjs';
-import {engrave,engravingSize} from './handcut.mjs';
-import {stonework} from './stonework.mjs';
-import {rasterSize,textureDetail} from './resolution.mjs';
+import {engrave,engravingSize,compactSize} from './handcut.mjs';
+import {stonework,reflectedLight} from './stonework.mjs';
+import {rasterSize,surfaceDetail} from './resolution.mjs';
 import * as T from './vendor/three.module.min.js';
 import {rng,clamp,add,mul,cos,sin,PI} from './forge.mjs';
 
@@ -74,6 +74,13 @@ float shade(vec3 coord,float ndl){
  vec2 k=vec2(1.05,.46)*bias;
  float s=step(test,texture2D(shadowInk,d.xy+k).r)+step(test,texture2D(shadowInk,d.xy-k).r)+
  step(test,texture2D(shadowInk,d.xy+vec2(-k.y,k.x)).r)+step(test,texture2D(shadowInk,d.xy+vec2(k.y,-k.x)).r);
+ // Rotate a second, narrower pair across the first four taps for large
+ // screens. Retain the four-tap kernel in reflections and on touch devices.
+ if(detailTier>.74&&reflection<.5){
+  vec2 offset=vec2(.349,-.591)*bias;
+  float fine=step(test,texture2D(shadowInk,d.xy+offset).r)+step(test,texture2D(shadowInk,d.xy-offset).r);
+  s=mix(s,2.*fine,.34*smoothstep(.74,1.24,detailTier));
+ }
  return mix(s*.25,1.,smoothstep(.48,.50,max(abs(d.x-.5),abs(d.y-.5))));
 }
 vec3 localLight(vec3 N,vec3 p,vec3 source,vec3 power,float range){
@@ -139,6 +146,7 @@ void main(){
   c+=vec3(.018,.089,.092)*wet*(.66+.3*cos(world.x*10.+world.z*5.+clockTime*2.));
   float scuff=smoothstep(.199,.322,tooth+fleck*.21+.48*reliefMark+.344*d);
   c+=vec3(.382,.249,.119)*scuff*(.36+.7*key);
+  if(detailTier>0.&&reflection<.5)c=surfaceLight(c,world,n,sun,key,wash,d,wet,powder,wood,top);
   if(engraving>.5&&reflection<.5)c=tablet(c,brush.xy,sheet,col,wash,key,wet,powder,top,wood,lime,world,sun,d);
  }else if(mode<1.5){
   relief=.744;
@@ -208,6 +216,9 @@ void main(){
   c=base*mix(light,vec3(1.07,1.04,1.),mode>9.5?.6:.18)*(.98+.11*tooth+(mode>9.5?0.:.25*broad+.27*tooth+.49*edge));
  }
  c+=vec3(.98,.671,.269)*(1.-night*.62)*pow(fres,3.)*sunValue*sat(.28+lit)*.58;
+ #ifdef PORTRAIT_GLAZE
+ if(reflection<.5 && mode>3.5)c=portraitGlaze(c,mode,base,brush.xy,wash,n,fres,key,gloss,lit,world,eye);
+ #endif
  // Roll off sunlit stone before adding spell and lantern light.
  c-=max(c-.73,0.)*.539*relief;
  c+=localLight(n,world,flame,vec3(.65,.27,.055)*beacon,2.4);
@@ -226,7 +237,7 @@ void main(){
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }
 `;
-const seaFragment=common+`
+const seaFragment=common+reflectedLight+`
 uniform sampler2D mirror,shadowInk;
 uniform vec2 viewport;
 uniform vec3 eye;
@@ -331,7 +342,16 @@ void main(){
  }
  float sunStreak=(.687*sparkle+.471*scum)*left*daylight;
  float fireStreak=trail*beacon*(.186+sparkle*1.58+.716*scum);
- c+=vec3(1.,.61,.163)*sunStreak+vec3(1.37,.694,.091)*fireStreak;
+ // Diffuse the strongest lantern and sun flecks. Preserve the warm core
+ // and the reflected building colours beneath it without clipping at white.
+ vec3 spec=vec3(1.,.61,.163)*sunStreak+vec3(1.37,.694,.091)*fireStreak;
+ float nearBank=1.-smoothstep(5.81,9.32,length(v));
+ if(detailTier>0.){
+  c=waterGlaze(c,v,vec2(n.r,b.g),chop,edge,daylight,nearBank*(1.-mineral),
+   smoothstep(.31,.83,left+beacon*trail),t);
+  spec/=1.+nearBank*min(detailTier,1.)*.288*spec.r;
+ }
+ c+=spec;
  if(climate>3.5&&climate<4.5){
   vec2 q=v*vec2(.762,.894)+.083*(n.xy-.5)+.011*vec2(t,-t);
   float fracture=abs(sin(q.x*4.62+sin(q.y*3.1)+.14*b.y)+cos(q.y*4.3+q.x*.47));
@@ -387,10 +407,21 @@ void main(){
  float grit=fract(52.982*.987*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
  if(unitPixels>0.){
   float center=texture2D(sceneDepth,tex).r;
-  float r=clamp(unitPixels*.114,4.,17.)*(.52+.58*grit);
-  float a=hollow(vec2(1.,0.),2.,center)+hollow(vec2(0.,1.),2.,center);
+  float quality=min(1.,detailTier);
+  float r=clamp(unitPixels*.114,4.,17.)*mix(.52+.58*grit,.729+.232*grit,quality);
+  float radius=mix(2.,clamp(unitPixels*.026,1.86,3.88),quality);
+  float a=hollow(vec2(1.,0.),radius,center)+hollow(vec2(0.,1.),radius,center);
   float b=hollow(vec2(.707,.707),r,center)+hollow(vec2(-.707,.707),r,center);
-  float contact=clamp(.171*a+.145*b,0.,.535)*ink.a;
+  // Sample the cross at the middle distance as well on high-resolution
+  // desktops. Sharing the weight across three radii softens hard corners
+  // instead of drawing a fixed outline around the miniature.
+  float weight=.171*a+.145*b;
+  if(detailTier>.7){
+   float midRadius=sqrt(radius*r);
+   float middle=hollow(vec2(.383,.924),midRadius,center)+hollow(vec2(-.924,.383),midRadius,center);
+   weight=mix(weight,.131*a+.112*b+.093*middle,smoothstep(.7,1.2,detailTier));
+  }
+  float contact=clamp(weight,0.,.535-.038*quality)*ink.a;
   c*=1.-contact*vec3(1.,.934,.832);
  }
  vec3 halo=textureLod(picture,tex,3.).rgb;
@@ -405,7 +436,13 @@ void main(){
  float inkEdge=dot(abs(difference),vec3(.27,.59,.14));
  c+=difference*(.12*detail+.074*max(0.,detailTier-1.))*(1.-smoothstep(.052,.173,inkEdge));
  c=mix(c,mid,tilt);
- c+=max(halo-.64,0.)*.29+max(wide-.57,0.)*.18;
+ // Diffuse the warm halo into neighbouring shadow while keeping detail
+ // inside bright chalk and exposed gilt. The sky and emissive heads carry
+ // zero relief and retain their painted colour.
+ float chalk=smoothstep(.48,.94,ink.a)*smoothstep(.49,.89,dot(ink.rgb,vec3(.26,.65,.09)));
+ float shoulder=chalk*(.47+.53*detail);
+ c+=(max(halo-.64,0.)*.29+max(wide-.57,0.)*.18)*(1.-.43*shoulder);
+ c-=max(c-.758,0.)*.267*shoulder;
  c=(c-.34)*1.084+.34;
  float l=dot(c,vec3(.26,.65,.09));
  c=mix(vec3(l),c,1.07);
@@ -511,9 +548,10 @@ export async function makePaint(canvas){
   const {x,y,detailed,samples}=setting;
   u.engraving.value=detailed&&(!coarse||mode==='high')?1:0;
   u.carving.value=carvingStrength(setting,coarse);
-  u.detailTier.value=textureDetail(setting,coarse);
-  if(u.detailTier.value>0&&!u.cuts.value){
-   const cuts=new T.DataTexture(engrave(),engravingSize,engravingSize);
+  u.detailTier.value=surfaceDetail(setting,coarse);
+  if(u.detailTier.value>0&&u.engraving.value&&!u.cuts.value){
+   const side=coarse?compactSize:engravingSize;
+   const cuts=new T.DataTexture(engrave(side),side,side);
    cuts.wrapS=cuts.wrapT=T.RepeatWrapping;
    cuts.generateMipmaps=true;cuts.minFilter=T.LinearMipmapLinearFilter;
    cuts.magFilter=T.LinearFilter;cuts.anisotropy=Math.min(8,anisotropy);

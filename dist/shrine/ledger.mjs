@@ -1,16 +1,16 @@
-import {illuminations,explored} from './cartography.mjs';
-import {createPanels} from './atlas-plates.mjs';
+import {explored} from './cartography.mjs';
+import {paintedAtlas} from './painted-atlas.mjs';
 import {createVault,freshBook,chapter,titleOf,playUrl,hubUrl,resumeUrl,prefKey,slots} from './vault.mjs';
 import {chapters as south,acts,town as reedmarket} from './chronicle.mjs';
 import {winterTown,isWinter,isContract,contractKey,winterFormation} from './winter-index.mjs';
 import {northernChapters,winterRoute,contracts,openWinter,exploredWinter,nextWinter} from './winter-story.mjs';
-import {northernAtlas,winterAnchors} from './winter-cartography.mjs';
 import {recordDiscovery,discoveries,unlockedPages} from './diary-progress.mjs';
 import {films,filmById} from './cinema-catalog.mjs';
 import {supplies,candidates,trade,tradeNote} from './provisions.mjs';
 import {job,rank,totalJP} from './jobs.mjs';
 import {icon} from './icons.mjs';
 import {chapterCorners} from './battle-ornaments.mjs';
+import {bookmark} from '../varda/bookmark.mjs';
 import {createAudio} from './audio.mjs';
 
 const $=q=>document.querySelector(q);
@@ -44,7 +44,9 @@ const portraits=p=>'<div class="roster" role="group" aria-label="Deployed compan
  return '<button data-act="companion" data-val="'+n+'" title="'+label+'" aria-label="'+label+'">'+
   (ally?'<img alt="" src="'+art('ally-'+id+'.jpg')+'">':'<i aria-hidden="true">+</i>')+'</button>';
 }).join('')+'</div>';
-const painting=paintedAtlas();
+const painting=paintedAtlas(root,()=>({
+ selected,reveal,departed,chapters,space,roman,cleared:book.profile.cleared,prefs,capture:q.has('capture')
+}));
 let followRoad=false,departed='',reveal='';
 let current=vault.get(),book=current||freshBook();
 let page=pages.includes(q.get('screen'))?q.get('screen'):'title';
@@ -55,7 +57,7 @@ let candidate='archer',subject=0,edit='buy',line=0,noticeTimer=0,sequence=0,worl
 function readPrefs(){
  try{const p=JSON.parse(localStorage.getItem(prefKey));return p&&typeof p==='object'&&!Array.isArray(p)?p:{}}catch{return {}}
 }
-import {qualityMode,densityChanges} from './resolution.mjs';
+import {qualityMode} from './resolution.mjs';
 const prefs=readPrefs();
 prefs.quality=qualityMode(prefs.quality);
 prefs.reduce??=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -123,18 +125,21 @@ function confirmChoice(prompt,body,ok,run){
  modal.returnValue='';modal.onclose=()=>{if(modal.returnValue==='yes')run()};modal.showModal();
 }
 const linework=()=>'<div class="ornament"><i></i>'+icon('crown')+'<i></i></div>';
+const capital=()=>bookmark('1',current?.updated);
 function front(){
- const resume=current?(book.where==='battle'?titleOf(book.map)+' · '+battleStatus(book.battles[book.map]?.s):
+ const point=capital();
+ const ready=current||point?.latest;
+ const resume=point?.latest?point.title:current?(book.where==='battle'?titleOf(book.map)+' · '+battleStatus(book.battles[book.map]?.s):
   book.where==='contracts'?'Tavern contracts':['town','market','tavern'].includes(book.where)?personAt(book.map).name:volume(book.map)):'';
  const index=discoveries(book),unread=unlockedPages(index).size-index.read.length;
  const diaryName='Adventure Diary'+(unread>0?'<i class="unread" aria-label="'+unread+' unread">'+unread+'</i>':'');
  return '<div class="cover"><div class="cover-portrait"></div><div class="cover-panel">'+
   '<div class="logotype">'+linework()+'<h1><span>The</span>Fallow<br> Crown</h1><div class="rule"></div></div>'+
   '<nav aria-label="Main menu">'+
-  (current?button('resume','Continue<small>'+resume+'</small>','play','','menu primary'):'')+
-  button('new','New game','crown','','menu'+(!current?' primary':''))+
+  (ready?button('resume','Continue<small>'+resume+'</small>','play','','menu primary'):'')+
+  button('new','New game','crown','','menu'+(!ready?' primary':''))+
   jump('chapters','Chapter select','lantern','menu')+
-  '<div class="twins">'+button('go','Save game','equip','save','menu',!current)+jump('load','Load game','replay','menu')+'</div>'+
+  '<div class="twins">'+button('go','Save game','equip','save','menu',!ready)+jump('load','Load game','replay','menu')+'</div>'+
   jump('diary',diaryName,'','menu diary-link')+
   jump('settings','Settings','options','menu')+
   '</nav></div>'+
@@ -165,6 +170,7 @@ function chapterSelect(){
  return '<section class="chapter-select">'+
   '<header class="chapter-head">'+iconButton('back','left','Title screen')+'<h1>Chapter select</h1>'+
   '<nav aria-label="Chapter groups">'+volumes.map((group,i)=>
+   (i===2?'<button type="button" data-act="varda">'+icon('crown')+'Act III</button>':'')+
    '<button type="button" data-act="chapter-group" data-val="'+i+'" aria-pressed="'+(group===v)+'">'+icon(group.icon)+group.name+'</button>').join('')+'</nav>'+
   iconButton('music',prefs.sound?'sound':'muted',prefs.sound?'Mute music':'Enable music')+'</header>'+
   '<section class="chapter-index" aria-labelledby="volume-name">'+
@@ -313,7 +319,8 @@ function exchange(){
 }
 const box=(title,eyebrow,inside)=>'<section class="book-panel"><header>'+iconButton('back','left','Back')+heading(title,eyebrow)+'</header><div class="leaves">'+inside+'</div></section>';
 function saves(writing){
- return box(writing?'Save game':'Load game','Device storage',slots.map((key,i)=>{
+ const link=capital()?button(writing?'save-capital':'load-capital','Act III · A Queen for an Hour','crown','','setting'):'';
+ return box(writing?'Save game':'Load game','Device storage',link+slots.map((key,i)=>{
   const v=vault.get(key),auto=key==='auto';
   const date=v?.updated?new Date(v.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
   const battle=v?.battles[v?.map]?.s;
@@ -344,7 +351,7 @@ function scene(){
  const speaker=lines[line].speaker,actor=candidates.find(v=>v.name.startsWith(speaker));
  const portrait=actor?art('ally-'+actor.id+'.jpg'):speaker==='Mara'?art('mara.webp'):speaker==='Vesna'?art('queen.webp'):null;
  const face=portrait?'<img class="speaker" src="'+portrait+'" alt="">':speaker==='Fen Warden'?'<i class="warden" aria-hidden="true"></i>':'<i>'+icon('crown')+'</i>';
- const next=line<lines.length-1?'Next':out?isContract(selected)?'Back to contracts':selected==='bell'?'Travel north':'Return to map':'Begin battle';
+ const next=line<lines.length-1?'Next':out?isContract(selected)?'Back to contracts':selected==='bell'?'Travel north':selected==='thresh'&&seen('bell')?'Travel to Varda':'Return to map':'Begin battle';
  return '<div class="scene"><header>'+heading(c.title,volume(selected))+button('skip','Skip','right')+'</header>'+
  '<section class="speech" aria-live="polite">'+face+
  '<div><h3>'+speaker+'</h3><blockquote>“'+lines[line].line+'”</blockquote></div>'+
@@ -507,6 +514,10 @@ function finish(){
    if(!store('contracts',{...book,map:selected})&&current)return;
    return go('contracts');
   }
+  if(selected==='thresh'&&seen('bell')){
+   if(!store('map',{...book,map:selected})&&current)return;
+   return location.assign('/varda/?v=1');
+  }
   // Finishing a standalone northern fight before the Bell returns to the
   // current Act I objective, keeping the victory and any earned equipment.
   const dest=firstOpen(seen('bell')&&(north||selected==='bell'));
@@ -528,6 +539,7 @@ function command(key,v){
   return render(true);
  }
  audio.play(key==='back'?'cancel':'select');
+ if(key==='go'&&v==='save'&&page==='title'&&capital()?.latest)return location.assign(capital().save);
  if(key==='go')return go(v);
  if(page==='chapters'){
   if(key==='chapter-group'){
@@ -588,7 +600,13 @@ function command(key,v){
   if(current)return confirmChoice('Start a new game?','This replaces your autosave. Your four manual slots will stay intact.','New game',restart);
   return restart();
  }
- if(key==='resume')return resumeRecord(current);
+ if(key==='varda')return location.assign('/varda/?v=1');
+ if(key==='save-capital'||key==='load-capital')return location.assign('/varda/?v=1&screen='+(key==='save-capital'?'save':'load'));
+ if(key==='resume'){
+  const point=capital();
+  if(point?.latest)return location.assign(point.href);
+  return resumeRecord(current);
+ }
  if(key==='challenge')return begin(v);
  if(key==='begin'){selected=v;return go('intro')}
  if(key==='battle')return begin(v);
@@ -655,134 +673,3 @@ if(['market','tavern','town','map','contracts'].includes(page)&&!current)
  store(page==='map'?'map':'town',{...book,map:selected});
 if(q.has('capture'))window.ledger={get book(){return book},get world(){return world},go,render,command};
 render();
-
-// The painted road and the relief share the same eight destinations. A
-// location remains a real button at all zoom levels and has a keyboard name.
-function paintedAtlas(){
- const image=document.createElement('img');image.alt='';image.id='painted';image.draggable=false;
- $('#world').append(image);
- const plates=createPanels(image);
- let fx,coords,ready,active,detail,loading;
- const scenes=new Map();
- function edition(winter){
-  if(active===winter)return;
-  fx?.hide();stop();fingers.clear();lastWidth=0;
-  active=winter;
-  if(!loading)loading=import('./atlas-detail.mjs').then(({engraving})=>{
-   detail=engraving(image);update();
-  }).catch(()=>{});
-  detail?.hide();
-  image.src=art(winter?'winter-atlas.webp':'atlas.webp');
-  ready=image.decode().catch(()=>{});
-  if(!scenes.has(winter))scenes.set(winter,illuminations($('#world'),winter?northernAtlas:undefined));
-  fx=scenes.get(winter);coords=winter?winterAnchors:river;
- }
- const river={glassfen:[.157,.792],town:[.407,.853],ford:[.693,.776],ferry:[.823,.568],
-  archive:[.525,.57],kiln:[.2,.537],gate:[.357,.410],bell:[.636,.374]};
- let zoom=1,left=0,top=0,frame=0,framed=null,lastWidth=0;
- const fingers=new Map();
- function update(resized=false){
-  if(!document.body.classList.contains('illuminated'))return;
-  const w=innerWidth,h=innerHeight;
-  const a=$('.world-head')?.getBoundingClientRect()?.bottom||0,b=$('.world-foot')?.getBoundingClientRect()?.top||h;
-  const room=b-a;
-  if(room<=0)return;
-  const width=Math.min(w,room*1672/941)*zoom,height=width*941/1672;
-  if(resized&&lastWidth){left*=width/lastWidth;top*=width/lastWidth}
-  lastWidth=width;
-  const limitX=Math.max(0,(width-w)/2),limitY=Math.max(0,(height-room)/2);
-  left=Math.max(-limitX,Math.min(limitX,left));top=Math.max(-limitY,Math.min(limitY,top));
-  const x=(w-width)/2+left,y=a+(room-height)/2+top;
-  Object.assign(image.style,{width:width+'px',height:height+'px',left:x+'px',top:y+'px'});
-  detail?.place({x,y,w:width,h:height,top:a,bottom:b,mode:prefs.quality});
-  plates.place({x,y,w:width,h:height,top:a,bottom:b,winter:active});
-  fx.place(x,y,width,height,{selected,reveal,cleared:book.profile.cleared,reduce:prefs.reduce,capture:q.has('capture'),quality:prefs.quality});
-  const rail=$('.map-zoom')?.getBoundingClientRect();
-  const crew=$('.map-links')?.getBoundingClientRect();
-  const nodes=[...root.querySelectorAll('.atlas .site')];
-  // Edge clamping can bring two long names together on a short phone.
-  // Measure first, then switch to the numbered seals only if necessary.
-  function place(compact){
-   document.body.classList.toggle('indices',compact);
-   const sizes=nodes.map(node=>[node.offsetWidth*.5+3,node.offsetHeight]);
-   const boxes=[];
-   for(const [i,node] of nodes.entries()){
-    const id=node.dataset.anchor,coord=coords[id],px=x+coord[0]*width,py=y+coord[1]*height;
-    const [half,high]=sizes[i],pad=high*(compact?.30:.12);
-    if(px<0||px>w||py<a||py>b){node.style.visibility='hidden';continue}
-    let t=Math.max(a+2,Math.min(b-high-4,py-pad));
-    const hits=r=>r&&t+high>r.top-3&&t<r.bottom+3;
-    if(hits(rail)&&rail.width>=w*.46)t=rail.bottom+5;
-    const min=hits(crew)?crew.right+4:0,max=hits(rail)?rail.left-5:w;
-    const mid=Math.max(min+half,Math.min(max-half,px));
-    if(!compact&&boxes.some(p=>Math.abs(p.mid-mid)<p.half+half&&t<p.end&&p.t<t+high+3))return false;
-    boxes.push({mid,half,t,end:t+high+3});
-    node.style.left=mid+'px';node.style.top=t+pad+'px';node.style.visibility='';
-    const n=chapters.findIndex(c=>c.id===id);
-    if(n>=0)node.dataset.n=roman[n];
-    node.title=space(id);
-   }
-   return true;
-  }
-  if(!place(width<665))place(true);
- }
- const stop=()=>{cancelAnimationFrame(frame);frame=0};
- function focus(id,instant=false){
-  stop();
-  if((id&&!coords[id])||!image.width)return;
-  framed=id||'';
-  const [u,v]=coords[id]||[.5,.67];
-  const aspect=innerWidth/innerHeight;
-  const room=($('.world-foot')?.getBoundingClientRect().top||innerHeight)-($('.world-head')?.getBoundingClientRect().bottom||0);
-  const target=!id?1:aspect<.84?Math.min(3.2,Math.max(2.33,1.53*room/innerWidth)):
-   Math.min(3.18,Math.max((id==='glassfen'||id==='scales')?2.08:1.9,innerWidth/room*((id==='glassfen'||id==='scales')?1.01:.88)));
-  const w=Math.min(innerWidth,room*1672/941)*target;
-  const h=w*941/1672;
-  // Keep the selected seal above the quest panel even at maximum zoom.
-  const offset=Math.min(((id==='glassfen'||id==='scales')?.075:.17)*h,Math.max(0,room*.5-36));
-  const z=zoom,ox=left,oy=top,endX=(.5-u)*w,endY=(.5-v)*h+offset;
-  const start=performance.now(),duration=departed?1590:910;
-  function slide(now){
-   const t=instant||prefs.reduce||q.has('capture')?1:Math.min(1,Math.max(0,(now-start)/duration));
-   const k=t*t*t*(t*(t*6-15)+10);
-   zoom=z+(target-z)*k;
-   left=ox+(endX-ox)*k;top=oy+(endY-oy)*k;
-   update();
-   if(t<1)frame=requestAnimationFrame(slide);
-  }
-  slide(start);
- }
- function magnify(step=0,anchor){
-  stop();
-  framed=step?null:'';
-  if(!step){zoom=1;left=0;top=0}
-  else {
-   const before=zoom;zoom=Math.max(1,Math.min(3.2,zoom*step));
-   const ratio=zoom/before;
-   if(anchor){
-    const box=image.getBoundingClientRect();
-    left+=(anchor.x-box.left-box.width*.5)*(1-ratio);
-    top+=(anchor.y-box.top-box.height*.5)*(1-ratio);
-   }else {left*=ratio;top*=ratio}
-  }
-  update();
- }
- const distance=()=>{const [a,b]=[...fingers.values()];return b?Math.hypot(a.x-b.x,a.y-b.y):0};
- image.addEventListener('pointerdown',e=>{stop();image.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})});
- image.addEventListener('pointermove',e=>{
-  const p=fingers.get(e.pointerId);if(!p)return;
-  framed=null;
-  const before=distance(),[a,b]=fingers.values(),anchor=b&&{x:(a.x+b.x)/2,y:(a.y+b.y)/2};
-  left+=(e.clientX-p.x)/fingers.size;top+=(e.clientY-p.y)/fingers.size;
-  p.x=e.clientX;p.y=e.clientY;
-  if(before)magnify(distance()/before,anchor);else update();
- });
- image.addEventListener('lostpointercapture',e=>fingers.delete(e.pointerId));
- image.addEventListener('wheel',e=>{e.preventDefault();magnify(Math.exp(-Math.max(-180,Math.min(180,e.deltaY))*.002),e)},{passive:false});
- window.addEventListener('resize',()=>{
-  if(!document.body.classList.contains('illuminated'))return;
-  if(framed===null)update(true);else focus(framed,true);
- });
- densityChanges(()=>update(true));
- return {edition,update,magnify,focus,hide(){stop();fx?.hide();plates.hide();detail?.hide()},get ready(){return ready}};
-}

@@ -24,7 +24,14 @@ export function portrait(canvas){
   const tab=id=>click('nav [data-tab='+id+']');
   const choose=id=>click('[data-value="'+id+'"]');
   const text=q=>page.locator(q).innerText();
-  await page.goto(path);
+  let release;
+  const blocked=new Promise(resolve=>{release=resolve});
+  await page.route('**/v2/jobs/jobs.mjs',async route=>{await blocked;await route.continue()},{times:1});
+  const entering=page.goto(path);
+  await page.waitForSelector('main[inert][aria-busy=true]');
+  release();
+  await entering;
+  assert.ok(await page.locator('main:not([inert]):not([aria-busy])').isVisible());
   await waitFor('warden-sword-sun');
   await page.evaluate(()=>localStorage.setItem('fallow-crown:diary:v1','unchanged'));
   assert.match(await text('#detail'),/0 *\/ *24 XP/);

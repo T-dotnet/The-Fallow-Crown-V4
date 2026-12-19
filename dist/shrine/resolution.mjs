@@ -45,3 +45,16 @@ export function textureDetail({x,y,detailed,mode},coarse=false){
  const ramp=(a,b)=>Math.max(0,Math.min(1,(megapixels-a)/(b-a)));
  return ramp(1.26,1.85)+ramp(3.5,6.6);
 }
+
+// The four-channel desktop plate is too large for a phone. At native touch
+// densities we can still lift broad brushstrokes and the exposed rim of a
+// ripple using the two samples the painter already took. Auto loses this
+// pass as its physical backing store drops toward the performance preset.
+export function surfaceDetail(setting,coarse=false){
+ if(!coarse)return textureDetail(setting);
+ const {mode,detailed,x,y,px}=setting;
+ if(!detailed||!['high','auto'].includes(mode)||px<=1)return 0;
+ const density=Math.min(1,(px-1)/.42);
+ const coverage=Math.min(1,Math.max(0,(x*y-625000)/1250000));
+ return density*coverage*(mode==='high'?.57:.39);
+}

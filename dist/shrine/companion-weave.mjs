@@ -318,27 +318,37 @@ const dyeLayer=`
   float vane=st.x*50.2655+1.68*sin(st.y*5.7)+sin(st.y*17.3)*.52;
   float stria=sin(vane)+.52*sin(vane*2.+1.2);
   float mask=1.-smoothstep(.75,3.8,fwidth(vane));
-  if(detailTier>0.){
+  if(detailTier>.58){
    // Finer strands follow the authored curve, right through the curl.
-   stria+=.41*min(detailTier,1.)*fibre(3.*vane+.93*st.y);
-   stria+=.24*max(0.,detailTier-1.)*fibre(5.*vane-1.42*st.y);
+   stria+=.41*fineCloth()*fibre(3.*vane+.93*st.y);
+   if(detailTier>1.)stria+=.24*(detailTier-1.)*fibre(5.*vane-1.42*st.y);
   }
   float nap=.84+.18*sin(st.y*3.14159)+.22*mask*stria;
   float sheen=smoothstep(.57,.915,gloss+.069*stria)*sunValue;
+  // Lift the warm edge of each lock, leaving a cool, narrow band just
+  // under the sheen. Both survive the loss of individual strands on phones.
+  float curl=smoothstep(.29,.73,gloss)*(.47+.53*sunValue);
   base*=nap;
+  base+=vec3(.038,.048,.058)*curl*(1.-sheen)*(.46+.54*mask);
   base+=vec3(.205,.143,.094)*sheen*mask*(.93+.47*stria);
  }else if(st.x>1.5){
   vec4 thread=texture2D(vesture,st-vec2(2.,0.));
   float silk=smoothstep(.48,.94,thread.r)*smoothstep(.05,.41,thread.r-thread.b);
   giltThread=thread.a*silk;
-  if(detailTier>0.){
+  if(detailTier>.58){
    // Tie the two directions of satin stitch to the original pattern.
    // The silk folds with the cape instead of sliding over its surface.
    vec2 cloth=(st-vec2(2.,0.))*vec2(512.,768.);
    float lay=fibre(1.84*cloth.y+.71*cloth.x);
    float stitch=fibre(2.37*cloth.x-.92*cloth.y);
    float gold=lay*.117+stitch*.053;
-   thread.rgb*=1.+min(detailTier,1.)*mix(.039*stitch,gold,silk);
+   // A twist of bright wire at intervals along the satin. The two ends
+   // move together when the underlying cape folds or is previewed in town.
+   if(detailTier>1.){
+    float twist=fibre(.62*cloth.x+1.08*cloth.y+.66*stitch);
+    gold+=(detailTier-1.)*.083*twist*lay;
+   }
+   thread.rgb*=1.+fineCloth()*mix(.039*stitch,gold,silk);
    giltThread*=1.+max(0.,detailTier-1.)*.37*lay;
   }
   base=mix(base,thread.rgb,thread.a);
@@ -361,6 +371,7 @@ const dyeLayer=`
  }`;
 const touch=`
  c+=giltThread*vec3(.92,.693,.372)*(.065+.23*gloss*gloss+.075*fres);
+ c+=vec3(.064,.087,.124)*giltThread*(1.-sunValue)*fres;
 `;
 export function clothPaint(id,source){
  if(!globalThis.document||!source?.isShaderMaterial)return source;

@@ -3,8 +3,8 @@
 // until that enemy's place in the line. There is no hidden retargeting.
 const unit=(s,id)=>s.units.find(u=>u.id===id);
 const party=s=>s.units.filter(u=>u.hp&&u.side==='hero');
-const free=new Set(['undo','select','end','tonic','salt','balm']);
-const quick=new Set(['move','jump','lantern','repair','beacon','channel']);
+const free=new Set(['undo','select','end','tonic','salt','balm','hour']);
+const quick=new Set(['move','jump','lantern','repair','beacon','channel','relay']);
 const price=(id,u)=>free.has(id)?0:id==='guard'?u.ap:quick.has(id)?1:2;
 const reject=(state,reason)=>({ok:false,state,summary:reason,reason,events:[]});
 const accept=(state,events,summary)=>({ok:true,state,summary,reason:'',events});

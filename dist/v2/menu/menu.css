@@ -55,3 +55,10 @@ a.cut:hover{filter:brightness(1.22)}
  .cover nav{gap:3px}
  .cover .menu,.cover .menu.diary-link,.cover .twins .menu{min-height:30px;padding-block:2px}
 }
+.cover .journey-links{display:grid;grid-template-columns:.79fr 1.12fr 1.05fr;gap:6px}
+.cover .journey-links .menu{padding-inline:4px;gap:.3em}
+@media(max-width:560px),(orientation:landscape) and (max-height:620px){
+ .cover .journey-links .menu{font-size:clamp(13px,3.7vw,16px)}
+ .cover .journey-links .sigil{display:none}
+}
+@media(max-width:360px),(max-height:350px){.cover .journey-links{gap:3px}.cover .journey-links .menu{font-size:13px}}

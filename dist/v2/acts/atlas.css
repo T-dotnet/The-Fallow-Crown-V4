@@ -18,16 +18,16 @@ header{
  display:flex;align-items:center;justify-content:space-between;padding:env(safe-area-inset-top) max(var(--gap),env(safe-area-inset-right)) 0 max(var(--gap),env(safe-area-inset-left));
  background:linear-gradient(100deg,#142436,#08141e 50%,#10202a);border-bottom:1px solid #b5975b;box-shadow:0 4px 20px #0006;position:relative;z-index:2
 }
-.brand,.extra,nav,nav button{display:flex;align-items:center}
+.brand,.extra,nav,nav :is(button,a){display:flex;align-items:center}
 .brand{font-size:clamp(18px,1.65vw,36px);gap:.58em;letter-spacing:.018em;white-space:nowrap}
 .brand img{width:clamp(39px,5.8vh,76px);height:auto}
 .extra{gap:.5em;font-weight:600;color:var(--pale)}
 .extra svg{color:var(--gold)}
 nav{height:var(--header);gap:clamp(4px,.7vw,24px);font-size:clamp(16px,1.32vw,29px)}
-nav button{height:100%;padding:0 clamp(14px,2vw,50px);position:relative;color:var(--pale);justify-content:center}
-nav button[aria-pressed=true]{color:var(--gold);background:linear-gradient(#c4873300,#dfa24c21);box-shadow:inset 0 -3px var(--gold)}
-nav button[aria-pressed=true]:after{content:"";position:absolute;bottom:-5px;width:9px;height:9px;background:var(--gold);border:1px solid #43331d;transform:rotate(45deg)}
-nav button:hover,.extra:hover,#read:hover{color:var(--gold)}
+nav :is(button,a){height:100%;padding:0 clamp(14px,2vw,50px);position:relative;color:var(--pale);justify-content:center}
+nav :is(button,a)[aria-pressed=true]{color:var(--gold);background:linear-gradient(#c4873300,#dfa24c21);box-shadow:inset 0 -3px var(--gold)}
+nav :is(button,a)[aria-pressed=true]:after{content:"";position:absolute;bottom:-5px;width:9px;height:9px;background:var(--gold);border:1px solid #43331d;transform:rotate(45deg)}
+nav :is(button,a):hover,.extra:hover,#read:hover{color:var(--gold)}
 main{display:grid;grid-template-columns:var(--ledge) 1fr;flex:1;min-height:0}
 .ledger{padding:clamp(21px,4vh,67px) 0 max(env(safe-area-inset-bottom),2.4vh) max(0px,env(safe-area-inset-left));background:radial-gradient(ellipse at 4% 10%,#33485766,transparent 70%),repeating-linear-gradient(45deg,#fff1c804 0 1px,transparent 1px 4px),#081620;display:flex;flex-direction:column;min-width:0;border-right:1px solid #c29955;box-shadow:5px 0 20px #0004;z-index:1}
 .chapter{padding:0 var(--gap) clamp(12px,2vh,36px)}
@@ -99,7 +99,7 @@ dt{color:var(--gold);font-weight:680;margin-top:.73em}
  .brand{font-size:17px}
  .brand img{width:34px}
  .entries button{padding-inline:11px;gap:8px}
- nav button{padding-inline:12px}
+ nav :is(button,a){padding-inline:12px}
  .label{letter-spacing:.084em}
  .story{padding-inline:7%;padding-bottom:40px}
  .enter{font-size:16px;gap:.54em;padding-inline:1.1em}
@@ -110,7 +110,7 @@ dt{color:var(--gold);font-weight:680;margin-top:.73em}
  :root{--header:45px}
  header{flex-wrap:wrap;padding-top:max(10px,env(safe-area-inset-top));padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right))}
  nav{order:3;width:100%;padding-top:4px}
- nav button{flex:1;font-size:15px}
+ nav :is(button,a){flex:1;font-size:15px}
  .extra{font-size:14px;gap:5px}
  .brand{font-size:clamp(14px,4.1vw,19px);gap:6px}
  .brand img{width:30px}
@@ -175,7 +175,7 @@ dt{color:var(--gold);font-weight:680;margin-top:.73em}
  .entries strong{font-size:15px}
  .entries .mini,.extra span{display:none}
  .brand,.extra,nav{font-size:14px}
- nav button{padding-inline:9px}
+ nav :is(button,a){padding-inline:9px}
  .brand img{width:27px}
  h2{font-size:19px}
  .label,.chapter .label{font-size:11px;letter-spacing:.055em}
@@ -216,4 +216,16 @@ dt{color:var(--gold);font-weight:680;margin-top:.73em}
  .story .company{margin-top:3px}
  .ledger{padding-top:5px}
  .ledger .seals{display:none}
+}
+nav :is(button,a){white-space:nowrap}
+@media(max-width:770px){
+ nav :is(button,a){padding-inline:clamp(4px,1.05vw,9px)}
+}
+@media(max-width:550px),(orientation:portrait) and (max-width:760px){
+ nav{gap:0;justify-content:space-between}
+ nav :is(button,a){flex:1 0 auto;font-size:clamp(13px,3.8vw,16px)}
+}
+@media(min-width:551px) and (max-width:660px) and (orientation:landscape){
+ .brand{font-size:0}
+ nav{flex:1;justify-content:space-evenly}
 }

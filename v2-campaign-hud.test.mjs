@@ -5,13 +5,27 @@ import {initiative} from './dist/v2/acts/initiative.mjs';
 import * as board from './dist/v2/glassfen/board.mjs';
 import * as crossing from './dist/v2/glassfen/rules.mjs';
 import {dossier} from './dist/v2/dossier.mjs';
-import {actionPoints,companyLinks,destinations,earnings,fieldLinks,handoff,orders,timeline} from './dist/v2/campaign-hud.mjs';
+import {actionPoints,companyLinks,destinations,earnings,fieldLinks,handoff,mapURL,nextChapter,orders,timeline} from './dist/v2/campaign-hud.mjs';
+import {chapters} from './dist/shrine/chronicle.mjs';
+import {northernChapters} from './dist/shrine/winter-story.mjs';
 
 const rules=initiative(crossing),context={board,rules};
 const price=(s,id)=>rules.options(s).find(o=>o.id===id);
 const draw=(s,mode)=>orders({state:s,mode},rules.options(s),()=> '');
 const field=(details,key)=>details.sections.flatMap(p=>p.rows).find(row=>row.label===key)?.value;
 const keys=html=>[...html.matchAll(/data-key="([^"]+)"/g)].map(m=>m[1]);
+
+test('Campaign map pins the battle and reveals the next story road without advancing on a contract',()=>{
+ const all=[...chapters,...northernChapters];
+ for(const {id} of all)assert.equal(mapURL(id),'/v2/map/?battle='+id+'&amp;back=battle');
+ for(const [id,next] of [['glassfen','ford'],['bell','scales'],['rope','thresh']]){
+  const link=nextChapter(all,id);
+  assert.equal(link.href,'/v2/map/?battle='+next+'&amp;from='+id);
+  assert.equal(link.title,all.find(c=>c.id===next).title);
+ }
+ for(const id of ['honey','gorge','saltroad','choir'])assert.equal(nextChapter(all,id),null);
+ assert.equal(nextChapter(all,'thresh').href,'/varda/?v=2');
+});
 
 test('The portrait rail follows remaining turns and inspects every type of recruit without switching heroes',()=>{
  for(const party of [[],['mage'],['guard','healer'],['smith','scout'],['archer','mage']]){

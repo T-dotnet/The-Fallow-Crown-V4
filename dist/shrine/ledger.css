@@ -810,7 +810,7 @@ body[data-chapter=glassfen] .chapter-art{object-position:75% 28%}
  .chapter-head h1{font-size:clamp(18px,5vw,27px)}
  .chapter-head .seal{min-height:39px;height:39px;width:39px}
  .chapter-head .seal:last-child{grid-row:1;justify-self:end}
- .chapter-head nav{grid-column:1/-1;height:47px;display:grid;grid-template-columns:1fr 1fr 1.3fr}
+ .chapter-head nav{grid-column:1/-1;height:47px;display:grid;grid-template-columns:1fr 1fr 1fr 1.42fr}
  .chapter-head nav button{font-size:clamp(14px,4vw,19px);padding:0;gap:6px}
  .chapter-index{grid-row:3;border:0;padding-right:env(safe-area-inset-right)}
  .chapter-index header{padding:11px 5%;gap:4px}
@@ -896,4 +896,15 @@ body[data-chapter=glassfen] .chapter-art{object-position:75% 28%}
  .logotype h1{font-size:min(4.4vw,8.8vh)}
  .logotype h1 br{display:none}
  .cover-panel{gap:7px}
+}
+@media(max-width:640px){
+ .chapter-head nav .sigil{display:none}
+}
+@media(max-width:690px) and (orientation:landscape){
+ .chapter-head nav button{padding-inline:clamp(5px,1.2vw,9px)}
+}
+@media(max-width:510px) and (orientation:landscape){
+ .chapter-head h1{display:none}
+ .chapter-head{grid-template-columns:auto 1fr auto}
+ .chapter-head nav{justify-content:space-evenly}
 }

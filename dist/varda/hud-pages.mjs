@@ -1,0 +1,176 @@
+// Page renderers are pure. Looking at another combatant, their kit or a
+// projected round never selects a hero, spends AP or replaces an undo.
+import {esc,frieze,glyph,life,portrait} from './hud-art.mjs';
+import {allowance,choice,clock,cost,find,forecast,hero,isSummon,parts,present,surface} from './hud-orders.mjs';
+import {job,item,skill,candidates,rank} from './gear.mjs';
+
+const row=(id,text,mark=id,detail='',key='')=>'<button class="row" data-do="'+id+'"'+(key?' data-key="'+esc(key)+'"':'')+'>'+
+ glyph(mark)+'<span>'+esc(text)+'</span><b>'+esc(detail)+'</b></button>';
+const link=(url,text,mark='right')=>'<a class="row" href="'+esc(url)+'">'+glyph(mark)+'<span>'+esc(text)+'</span>'+glyph('right')+'</a>';
+const line=(label,value)=>value==null||value===''?'':'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>';
+const section=(title,rows)=>rows?'<section><h3>'+esc(title)+'</h3><dl>'+rows+'</dl></section>':'';
+const points=(s,key)=>s.bag?.[key]||0;
+const locate=u=>'<button class="resolve" data-do="locate" data-key="'+u.id+'">'+glyph('targets')+'Find '+esc(u.name)+'</button>';
+const allied=u=>u.side!=='enemy';
+const seats=(s,u)=>s.units.map(v=>'<button data-do="details" data-key="'+v.id+'" title="'+esc(v.name)+'" aria-label="Inspect '+
+ esc(v.name)+'" aria-pressed="'+(v===u)+'">'+portrait(v)+life(v)+'</button>').join('');
+
+function threat(i,s){
+ if(i.interrupted)return '<p>Interrupted for this round.</p>';
+ const inReach=s.units.filter(u=>present(u)&&allied(u)&&i.tiles.includes(u.at)).map(u=>u.name);
+ return '<p><b>'+esc(parts([i.label,i.power&&i.power+' base damage']))+'</b><br>'+esc(i.description)+'</p>'+
+  (inReach.length?'<p class="risk">In reach · '+esc(inReach.join(', '))+'</p>':'')+
+  '<div class="range">'+i.tiles.map(id=>'<span>'+esc(id)+'</span>').join('')+'</div>';
+}
+
+function plans(s,rules){
+ const result=forecast(s,rules);
+ const reports=result.map(({u,to,delta})=>'<button class="report '+(!to.safe&&u.hp>to.hp?'risk':'')+'" data-do="details" data-key="'+u.id+'">'+
+  portrait(u)+'<span>'+esc(u.name)+' · '+u.at+'<small>'+u.hp+' → '+to.hp+' HP'+(to.at!==u.at?' · '+to.at:'')+'</small></span><b>'+esc(delta)+'</b></button>').join('');
+ const hazards=[...new Set(Object.values(rules.danger(s)).flat().filter(i=>!i.actor))];
+ const attacks=s.intents.map(i=>{
+  const u=find(s,i.actor);
+  if(!present(u)||u.yielded)return '';
+  return '<section class="attack">'+row('details',u.name,'enemy',u.at+' · '+u.hp+' HP',u.id)+threat(i,s)+'</section>';
+ }).join('');
+ return '<h3>If all heroes pass · '+clock(s)+'</h3>'+reports+
+  (s.limit&&s.round===s.limit?'<p class="risk">This is the final round.</p>':'')+
+  '<h3>Enemy plans</h3>'+(attacks||'<p>No attacks pending.</p>')+
+  (hazards.length?'<h3>Field hazards</h3>'+hazards.map(i=>threat(i,s)).join(''):'')+
+  '<h3>Next tide</h3><p>'+['Low water','Rising tide','High water'][s.nextTide]+(s.nextTide===2?' · Water deals 4 damage.':'')+'</p>'+
+  '<p>'+esc(rules.objective(s))+'</p>';
+}
+
+function details(s,u,board,rules){
+ const gear=u.loadout,ally=candidates.find(c=>c.id===u.recruit);
+ const role=job(gear?.job)?.name||ally?.title||(u.side==='neutral'?'Escort':hero(u)?'Companion':'Enemy');
+ const intro='<nav class="seats" aria-label="Inspect units">'+seats(s,u)+'</nav>'+
+  '<header class="portrait-row">'+portrait(u)+'<div><small>'+esc(role)+'</small><strong>'+esc(u.name)+'</strong>'+
+  '<b>'+glyph('health')+u.hp+' / '+u.max+' HP · '+esc(u.at)+'</b>'+life(u)+'</div></header>';
+ const live=!s.result&&present(u);
+ const end=live&&rules.preview(s,'round');
+ const after=end?.ok&&find(end.state,u.id);
+ const soon=after&&(after.safe?'Safe':after.hp?parts([after.hp+' HP',after.at!==u.at&&after.at]):'Falls');
+ const status=parts([allowance(s,u),u.guard&&'Guarding',u.ward&&'Ward',u.light&&'Lantern',u.poison&&'Poisoned']);
+ const danger=live&&allied(u)?(rules.danger(s)[u.at]||[]).map(z=>z.label).join(', '):'';
+ const turn=s.timeline?.indexOf(u.id);
+ const echo=live&&u.echo&&rules.targets(s,'hour').includes(u.at)?u.at+' → '+u.echo:'';
+ const body=section('Condition',line('Orders',status)+line('Turn',turn>=0?turn===0?'In command':turn+1:'')+
+  (hero(u)?line('Focus',u.focus+' / '+u.maxFocus):'')+
+  line('Turn the Hour',echo)+
+  line('Move',u.move||'')+line('Range',u.range||'')+line('Attack',u.power||'')+
+  line('Ground',u.safe?'':surface(s,u.at,board,rules))+line('Threats',danger)+line('If all pass',soon||''));
+ const equipment=gear?section('In the field',line('Weapon',item(gear.weapon)?.name)+line('Shield',item(gear.shield)?.name)+
+  line('Trait',skill(gear.trait)?.name)+line('Secondary',skill(gear.active)?.name)):'';
+ const commands=hero(u)&&live?rules.options(s,u.id).filter(o=>o.group==='art'||o.group==='bag'||o.id==='strike'):[];
+ const spells=commands.map(o=>{
+  const price=o.group==='bag'?points(s,o.id)+' in bag':cost(o,s,true);
+  return line((isSummon(o.id)?'Summon · ':'')+o.label,parts([price!=='Free'&&price,o.range&&'Range '+o.range,o.description]));
+ }).join('');
+ const intent=s.intents.find(i=>i.actor===u.id);
+ const note=u.side==='neutral'&&live?'<p>End the round with a hero within three squares to lead this patient to safety.</p>':'';
+ const plan=intent&&live?'<h3>Next attack</h3>'+threat(intent,s):'';
+ return intro+note+body+plan+equipment+section('Abilities and supplies',spells)+
+  (live?'<footer>'+locate(u)+row('close','Return','left')+'</footer>':'');
+}
+
+function targets(vm,board,rules){
+ const {state:s,mode}=vm;
+ const items=rules.options(s),action=items.find(o=>o.id===mode);
+ const legal=action?.enabled?rules.targets(s,mode):[];
+ if(!legal.length){
+  return ['Orders · '+find(s,s.active).name,'<p>Choose an available order to see its targets.</p><div class="list-orders">'+
+   items.filter(o=>o.enabled).map(o=>choice(o,s)).join('')+'</div>'];
+ }
+ if(mode==='hour'){
+  return ['Turn the Hour','<p>'+esc(action.description)+'</p><div class="squares echoes">'+legal.map(id=>{
+   const q=rules.preview(s,mode,id),u=find(s,q.target);
+   const effect=q.cancelled?'Cancel attack':'HP and actions unchanged';
+   return '<button data-do="tile" data-key="'+esc(id)+'">'+glyph('hour')+'<strong>'+esc(u.name)+' · '+
+    esc(id)+' → '+esc(q.echo)+'</strong><span>'+effect+'</span></button>';
+  }).join('')+'</div>'];
+ }
+ const risks=rules.danger(s),objective=rules.objectiveTiles(s);
+ return [action.label+' · '+find(s,s.active).name,'<p>'+esc(action.description)+' Red marks warn of danger.</p><div class="squares">'+
+  legal.map(id=>{
+   const occupant=s.units.find(u=>present(u)&&u.at===id);
+   const what=occupant?.name||surface(s,id,board,rules);
+   const risk=risks[id]?.map(i=>i.label).join(', ');
+   const label=parts([id,what,objective.includes(id)&&'Objective',risk]);
+   return '<button class="'+(risk?'risk':'')+'" data-do="tile" data-key="'+id+'" title="'+esc(label)+'" aria-label="'+esc(label)+'">'+
+    (risk?glyph('enemy'):objective.includes(id)?glyph('beacon'):'')+'<strong>'+id+'</strong><span>'+esc(what)+'</span></button>';
+  }).join('')+'</div>'];
+}
+
+function company(vm,ctx){
+ const p=vm.profile||ctx.profile;
+ const id=find(vm.state,'mara')?.loadout?.job||p.job;
+ const title=job(id)?.name||'Mara';
+ const bank=p.jp?.[id]||0;
+ return '<div class="ledger">'+glyph('job-'+id)+'<strong>'+esc(title)+' · Rank '+rank(p,id)+'</strong><b>'+bank+' JP</b></div>'+
+  (vm.earned&&!vm.state.result?'<p>+'+vm.earned+' JP this battle. Finish to keep them.</p>':'')+
+  '<nav class="services"><a href="'+esc(ctx.link('town'))+'">'+glyph('home')+'<span>Candle Arcade<small>Town · '+p.silver+' silver</small></span></a>'+
+  '<a href="'+esc(ctx.link('jobs'))+'">'+glyph('jobs')+'<span>Jobs &amp; gear<small>Train and equip</small></span></a></nav>';
+}
+
+function menu(vm,ctx){
+ const toggle=(id,label,pic)=>row(id,label,pic,vm[id]?'On':'Off');
+ const here=ctx.link;
+ const auto=vm.state.result?'':toggle('auto','Auto battle',vm.auto?'pause':'play')+
+  '<p>Auto never spends supplies. Stop at any time, even during an animation.</p>';
+ return company(vm,ctx)+auto+row('details','Unit details')+row('guide','How to play')+row('controls','Controls','move')+
+  toggle('sound','Sound',vm.sound?'sound':'muted')+toggle('cinema','Action camera','video')+
+  toggle('fast','Quick actions','charge')+row('quality','Detail','sun',vm.high?'High':'Balanced')+
+  row('restart-check','Restart battle','replay')+
+  '<p>Restart to bring your current party, gear and supplies into the field.</p>'+
+  link(here('atlas'),'Act III atlas','quill')+link(here('diary'),'Adventure Diary','inspect')+
+  link(here('save'),'Save campaign','sceptre')+link(here('load'),'Load campaign','reliquary')+
+  link(ctx.menu,'Main menu','left');
+}
+
+export function rewards(r){
+ if(!r)return '';
+ const prize=(label,value)=>'<div><span>'+label+'</span><b>'+esc(value)+'</b></div>';
+ return '<div class="spoils">'+prize(esc(r.job),'+'+r.jp+' JP')+(r.silver?prize('Silver','+'+r.silver):'')+
+  r.jobs.map(name=>prize('New job',name)).join('')+r.items.map(name=>prize('New gear',name)).join('')+
+  r.summons.map(name=>prize('Summon',name)).join('')+'</div>';
+}
+
+function conclusion(vm,ctx){
+ const s=vm.state,won=s.result==='win',party=s.units.filter(hero);
+ const next=won&&!ctx.chapter.contract?ctx.chapters?.find(c=>!c.contract&&c.id!==ctx.chapter.id&&!ctx.wins.includes(c.id))?.id:undefined;
+ return [won?'Victory':'Defeat','<h3>'+esc(ctx.chapter.title)+'</h3><p>'+clock(s)+' · '+party.filter(present).length+' of '+
+  party.length+' standing</p>'+rewards(vm.rewards)+
+  (won?link(ctx.link('closing'),'See what follows','video'):'<p>'+esc(ctx.chapter.brief)+'</p>')+
+  link(ctx.link('atlas',next),'Act III atlas','quill')+row('restart',won?'Play again':'Try again','replay')+company(vm,ctx)];
+}
+
+function guide(s,ctx,rules){
+ const text=s.timeline?'Read the portraits from left to right. Each hero starts with 3 action points (AP). Move once for 1 AP. Spend the rest on orders or choose End turn. The next enemy acts automatically. Tap a portrait to inspect.':
+  'Choose heroes in any order. Tap a portrait to switch. Each hero has one move and one action. The jade mark shows a move left, gold an action. End round lets the enemies act.';
+ return '<h3>'+esc(ctx.chapter.title)+'</h3><p>'+esc(ctx.chapter.brief)+' '+esc(ctx.chapter.tip)+'</p><p><b>'+esc(rules.objective(s))+'</b></p>'+
+  (s.units.some(u=>u.side==='neutral')?'<p>Keep a hero within three squares of each patient at round’s end to guide them.</p>':'')+
+  '<h3>Turn order</h3><p>'+text+'</p><p>Choose an order, then tap a lit square for a preview. Confirm to commit. The quill lists targets and the round number reveals enemy attacks.</p>'+
+  '<h3>Turn the Hour</h3><p>The crown remembers the last step of every fighter. Once per battle, any hero can turn the hourglass in Arts for free. Choose a marked friend or foe, check the return square, then confirm.</p>'+
+  '<p>The old square must be clear and intact. Returning a foe cancels their pending attack. HP and spent actions stay as they are.</p>'+
+  '<h3>Focus and supplies</h3><p>Most Arts spend Focus (◆). Strike or Guard to recover it. Guard halves damage and ends that hero’s turn. Find unlocked summons under Arts.</p>'+
+  '<p>Mara can use one item per round for free. Confirming spends it immediately. Restock in Candle Arcade.</p>'+row('controls','Controls','move');
+}
+
+const keys=[['M · X','Move or strike'],['C · V','Arts or Bag'],['G · B','Guard or use objective'],['Z','Undo move'],
+ ['L · T','Square list or forecast'],['Q · E','Turn camera'],['Shift + A','Toggle Auto battle'],['Enter','Confirm order'],['Esc','Cancel, stop Auto or skip']];
+const controls=()=>'<p>Drag to pan. Pinch or scroll to zoom. The reticle finds your hero or target and the circular arrow shows the full field.</p>'+
+ section('Keyboard',keys.map(([key,text])=>line(key,text)).join(''))+row('guide','How to play');
+
+export function page(key,vm,ctx,board,rules,who){
+ const s=vm.state,u=find(s,who)||find(s,s.active)||s.units[0];
+ const views={
+  menu:()=>[ctx.chapter.title,menu(vm,ctx)],list:()=>targets(vm,board,rules),
+  forecast:()=>['Round forecast',plans(s,rules)],details:()=>['Unit details',details(s,u,board,rules)],
+  conclusion:()=>conclusion(vm,ctx),guide:()=>['How to play',guide(s,ctx,rules)],controls:()=>['Controls',controls()],
+  'restart-check':()=>['Restart battle?','<p>Start again with your current party and equipment. This clears your orders and unbanked JP. Spent items stay spent.</p>'+row('restart','Restart','replay')+row('close','Keep playing','left')]
+ };
+ const [title,body]=(views[key]||views.menu)();
+ return '<header class="page-heading"><h2 id="page-title">'+esc(title)+'</h2>'+frieze+
+  '<button data-do="close" aria-label="Close">'+glyph('close')+'</button></header><div class="page-body">'+body+'</div>';
+}

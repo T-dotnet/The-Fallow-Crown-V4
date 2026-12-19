@@ -17,6 +17,18 @@ const balance=(vm,id)=>vm.profile?number(vm.profile.jp[id])+' JP':'';
 const pending=vm=>vm.earned&&!vm.state.result?'+'+number(vm.earned)+' JP':'';
 export const destinations=mapId=>travel(mapId,'battle');
 
+// Keep the current pin when leaving a battle. Only a story victory
+// reveals the road to the following chapter. Contracts are side trips.
+export const mapURL=id=>'/v2/map/?battle='+encodeURIComponent(id)+'&amp;back=battle';
+export function nextChapter(chapters,id){
+ const road=chapters.filter(c=>!c.contract);
+ const index=road.findIndex(c=>c.id===id);
+ if(index<0)return null;
+ const next=road[index+1];
+ if(!next)return id==='thresh'?{href:'/varda/?v=2',title:'Act III · A Queen for an Hour'}:null;
+ return {href:'/v2/map/?battle='+encodeURIComponent(next.id)+'&amp;from='+encodeURIComponent(id),title:next.title};
+}
+
 // Two enameled sprigs flank a raised cross. The outer gold follows the
 // same gradient as the arched frames, including under a modal backdrop.
 const sprig='<path d="M0 12H38Q49 12 59 4Q57 12 42 12Q52 12 58 19Q46 12 38 13H0Z"/>'+
@@ -91,7 +103,7 @@ export function orders(vm,items,pic){
  const {state:s,mode}=vm,bag=mode==='bag';
  const actor=s.units.find(u=>u.id===s.active),mara=s.units.find(u=>u.id==='mara');
  let list=items.filter(o=>o.group===(bag?'bag':'art'));
- let subtitle=(actor.maxAP?actor.ap+' AP · ':'')+actor.focus+' / '+actor.maxFocus+' Focus';
+ let subtitle=(actor.maxAP?'<b class="ap-stock">'+actor.ap+' AP</b> · ':'')+'◆ '+actor.focus+' / '+actor.maxFocus+' Focus';
  if(bag){
   subtitle=s.bagUsed?'Used this round':'One per round · '+(s.timeline?'0 AP':'No action');
   if(actor!==mara){
@@ -137,5 +149,5 @@ export function handoff(s,q){
 export function currentAP(u){
  const effects=[[u.ward,'guard','Warded'],[u.light,'lantern','Lantern'],[u.poison,'leaf','Poisoned']]
   .filter(([value])=>value).map(([,id,label])=>'<i title="'+label+'" aria-label="'+label+'">'+icon(id)+'</i>').join('');
- return '<span class="reserve"><b>'+u.ap+' / '+u.maxAP+' AP</b>'+effects+'</span>';
+ return '<span class="reserve"><b class="ap-stock">'+u.ap+' / '+u.maxAP+' AP</b>'+effects+'</span>';
 }

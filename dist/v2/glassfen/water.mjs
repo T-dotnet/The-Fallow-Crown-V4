@@ -1,3 +1,4 @@
+import {reflectedLight} from '../../shrine/stonework.mjs';
 import * as T from '../../shrine/vendor/three.module.min.js';
 import {clamp,smooth,mix} from '../../shrine/forge.mjs';
 import {cells,cell,seaLevels} from './board.mjs';
@@ -45,6 +46,8 @@ void main(){
  gl_Position.z=max(gl_Position.z,-.999*gl_Position.w);
 }`;
 const fragmentShader=`
+uniform float detailTier;
+${reflectedLight}
 uniform sampler2D shore,grain,mirror,shadowInk;
 uniform vec3 horizon,energy,spell,eye;
 uniform float waterTime,sea,pulse,crest,depth,beacon;
@@ -128,7 +131,16 @@ void main(){
  float lantern=band(across+.189*line+.761*(a.r-.5),.69+.057*abs(along))*
   smoothstep(.44,1.52,along)*(1.-smoothstep(2.84,8.35,along));
  float spark=smoothstep(.448,.554,.6*b.g+.4*a.g+.162*line);
- c+=vec3(1.,.566,.113)*(gilt+lantern*(.258+1.68*spark)*(.401+.66*beacon));
+ float gold=gilt+lantern*(.258+1.68*spark)*(.401+.66*beacon);
+ if(detailTier>0.){
+  // Follow the millrace. Leave the foot of the falls, tidal warnings,
+  // sunken mosaic and the distant band of gold untouched.
+  float water=(1.-smoothstep(4.91,6.88,farBank))*(1.-pressure)*(1.-below);
+  float warmth=smoothstep(.29,.84,.63*streak+lantern);
+  c=waterGlaze(c,q,vec2(a.g,b.r),chop,bounce.a,lit,water,warmth,t);
+  gold/=1.+water*min(detailTier,1.)*.24*gold;
+ }
+ c+=vec3(1.,.566,.113)*gold;
  // The incised sun on a drowned arch shows between strokes of reflected sky.
  vec2 shrine=(q-vec2(2.72,4.24))+d*2.7;
  float rr=length(shrine);

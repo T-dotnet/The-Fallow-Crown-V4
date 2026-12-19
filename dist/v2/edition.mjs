@@ -1,10 +1,17 @@
 // One immutable survey per page, shared by actions, input and rendering.
 const page=globalThis.document?.documentElement?.dataset?.encounter;
 const params=new URLSearchParams(globalThis.location?.search);
-export const campaign=page==='campaign';
+export const varda=page==='varda';
+export const campaign=page==='campaign'||varda;
 export const glassfen=page==='glassfen'||campaign;
 export const journey=campaign||glassfen&&params.has('journey');
 async function encounter(){
+ if(varda){
+  const {board,ids}=await import('../varda/maps.mjs');
+  const {rules}=await import('../varda/combat.mjs');
+  const id=params.get('battle'),survey=board(ids.includes(id)?id:'feast');
+  return [survey,rules(survey,params.get('v')==='1'?'1':'2')];
+ }
  if(campaign){
   const {campaignBoard,campaignIds}=await import('./acts/boards.mjs');
   const id=params.get('battle');
@@ -17,12 +24,12 @@ async function encounter(){
 }
 const [survey,resolver]=await encounter();
 export const board=survey;
-export const rules=journey?(await import('./acts/initiative.mjs')).initiative(resolver):resolver;
+export const rules=journey&&!varda?(await import('./acts/initiative.mjs')).initiative(resolver):resolver;
 export const {cell,cells,point,aim,bells,bridges}=board;
 export const {options,targets,danger,path,hint,objective,preview,wet}=rules;
-export const contextActions=glassfen?['beacon','channel','repair']:['ring','repair'];
+export const contextActions=varda?['beacon','relay','channel','repair']:glassfen?['beacon','channel','repair']:['ring','repair'];
 export const mapId=campaign?board.id:glassfen?'glassfen':'choir';
-export const chapters=journey?[...(await import('../shrine/chronicle.mjs')).chapters,...(await import('../shrine/winter-story.mjs')).northernChapters]:[];
+export const chapters=varda?(await import('../varda/story.mjs')).chapters:journey?[...(await import('../shrine/chronicle.mjs')).chapters,...(await import('../shrine/winter-story.mjs')).northernChapters]:[];
 export const chapter=chapters.find(c=>c.id===mapId);
 export const titleOfBattle=chapter?.title||(glassfen?'Glassfen':'The Sunken Choir');
-export const focusHeight=id=>id==='knight'?2.04:id==='thorn'?1.31:id==='mire'?1.86:1.55;
+export const focusHeight=id=>varda&&id==='boss'?2.55:id==='knight'?2.04:id==='thorn'?1.31:id==='mire'?1.86:1.55;

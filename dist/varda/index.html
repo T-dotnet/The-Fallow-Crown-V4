@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09141f">
+<title>A Queen for an Hour · The Fallow Crown</title>
+<meta name="description" content="Mara has an hour to save the flooded wards of Varda. Lead the company across ten tactical encounters in the third act of The Fallow Crown.">
+<link rel="icon" href="../shrine/art/crown.svg">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../shrine/vendor/cinzel.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../shrine/vendor/source.woff2">
+<link rel="stylesheet" href="basics.css">
+<link rel="modulepreload" href="story.mjs">
+<link rel="modulepreload" href="save.mjs">
+</head>
+<body>
+<main id="folio" aria-busy="true"></main>
+<template id="field">
+ <main id="play" aria-label="Battle of Varda">
+  <canvas id="court" tabindex="0" aria-label="Battlefield. Drag to pan, twist or Shift-drag to turn, pinch to zoom. Tap a square to preview. Use arrows and Enter, or L for a list."></canvas>
+  <div id="marks"></div>
+  <div id="top"></div>
+  <div id="tools" role="group" aria-label="View and tactics"></div>
+  <div id="inspect-tile" hidden></div>
+  <div id="dock"></div>
+  <div id="beats" role="status"></div>
+  <div id="voice" class="sr" aria-live="polite"></div>
+ </main>
+ <dialog id="paper"></dialog>
+</template>
+<div id="load" role="status">
+ <div class="crossing">
+  <img src="../shrine/art/crown.svg" width="64" height="64" alt="">
+  <p>The Fallow Crown · Act III</p>
+  <h1>A Queen for an Hour</h1>
+  <span>Entering Varda…</span>
+  <noscript>To play, enable JavaScript in your browser.</noscript>
+ </div>
+</div>
+<script type="module" src="main.mjs"></script>
+</body></html>

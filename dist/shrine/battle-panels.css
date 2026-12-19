@@ -612,3 +612,18 @@
  .battle-hud .bh-hint .bh-cost{color:#ffc9a8}
  .battle-hud .bh-tray .bh-end{color:#fff5da;font-weight:680}
 }
+
+/* The crown follows the hero being directed. The move and action gems
+   keep their space even when the short order caption will not fit. */
+.battle-hud .bh-foot{container:unit-foot / inline-size}
+.battle-hud .bh-remaining{display:none}
+@container unit-foot (min-width:198px){
+ .battle-hud:not(.is-duel) .bh-remaining{display:inline;margin-left:2px;white-space:nowrap;font-size:.94em;font-weight:660;color:#ffdf96}
+}
+.battle-hud .bh-lens .bh-auto{flex-direction:column;gap:1px}
+.battle-hud .bh-lens .bh-auto .sigil{order:-1;width:13px;height:13px;color:#a5f6da}
+.battle-hud .bh-lens .bh-auto .sigil-pause{color:#ffe7ac}
+.bh-auto[aria-pressed=false] .sigil-pause,.bh-auto[aria-pressed=true] .sigil-play{display:none}
+@media(max-height:375px) and (orientation:landscape){
+ .battle-hud .bh-lens .bh-auto .sigil{width:10px;height:10px}
+}

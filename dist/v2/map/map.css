@@ -1,0 +1,94 @@
+/* Pin geometry and the illuminated road come from the common ledger.
+   V2 uses real links to preserve its separate campaign and return routes. */
+#folio{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.map-link{
+ display:inline-flex;align-items:center;justify-content:center;gap:.56em;
+ text-decoration:none;touch-action:manipulation;white-space:nowrap
+}
+.travellers{touch-action:manipulation}
+.map-link:focus-visible:before{inset:3px}
+.map-link:active{filter:brightness(.85)}
+@media(hover:hover){.map-link:hover,.travellers:hover{filter:brightness(1.23)}}
+.illuminated .world-head,.illuminated .world-foot{
+ background:linear-gradient(107deg,#132d36,#0c1c29 48%,#081620);border-color:#c49154
+}
+.world-head .side,.quest{min-width:0}
+.world-head nav{flex:none}
+.world-head h2,.quest h3{text-wrap:balance}
+.quest p{color:#efe5cc;text-wrap:pretty}
+.world-foot .primary{font-family:var(--serif);font-weight:650}
+.map-links .volume-change{background:linear-gradient(136deg,#f6d891,#cb9548,#eac980)}
+.map-links .volume-change.varda:before{background:linear-gradient(108deg,#882917,#4c1820)}
+.illuminated .site.resumable:before{background:linear-gradient(125deg,#106061,#0a282e)}
+.illuminated .site.resumable.picked:before{background:linear-gradient(125deg,#a93b25,#631719)}
+.indices.illuminated .site.cleared:not(.picked):before{background:#0e3a35}
+.indices.illuminated .site:focus-visible{outline:3px solid white;outline-offset:3px}
+#painted:active{cursor:grabbing}
+@media(prefers-reduced-motion:no-preference){
+ .crossing{animation:crossing .84s ease-out both}
+ @keyframes crossing{from{opacity:.2}to{opacity:1}}
+}
+@media(max-width:1040px){
+ .world-head .compact{padding-inline:14px}
+ .world-foot .actions .cut{padding-inline:14px}
+ .map-links{gap:7px}
+}
+@media(max-width:810px){
+ .world-foot .actions .cut{padding-inline:10px}
+ .world-head .compact{padding-inline:10px}
+ .world-head .currency small{display:none}
+}
+@media(max-width:700px) and (orientation:portrait),(max-width:540px) and (min-height:440px),(max-aspect-ratio:4/5){
+ .world-head .currency{display:none}
+ .world-head .compact{
+  display:flex;flex-direction:column;gap:1px;width:auto;min-width:clamp(46px,12vw,72px);
+  padding:0 7px;min-height:42px;font-size:13px
+ }
+ .world-head .compact span{display:inline}
+ .world-head .compact .sigil{width:18px;height:18px}
+ .world-head h2{font-size:clamp(15px,4.1vw,25px)}
+ .world-foot .actions{display:flex;justify-content:stretch}
+ .world-foot .actions .cut{flex:1;min-width:0;padding-inline:6px}
+ .map-links,.map-zoom{top:calc(var(--T) + 64px)}
+ .turn-page{margin-right:auto}
+}
+@media(max-width:374px) and (orientation:portrait){
+ .world-head h2{font-size:14px}
+ .world-head .compact{min-width:40px;font-size:12px;padding-inline:5px}
+ .world-foot .actions .primary{font-size:14px}
+ .world-foot{gap:10px;padding-top:11px}
+}
+@media(max-width:700px) and (orientation:landscape),(max-height:540px) and (orientation:landscape){
+ .map-links{gap:5px}
+ .world-head .compact{height:35px;min-width:35px;font-size:14px;padding-inline:10px}
+ .world-head .currency small{display:none}
+ .world-foot .actions{gap:5px}
+ .world-foot .actions .cut{font-size:14px;padding-inline:9px}
+ .world-foot .actions .primary{font-size:13px}
+}
+@media(max-width:700px) and (orientation:landscape){
+ .world-head .compact{width:auto}
+ .world-head .compact span{display:inline}
+ .world-head .currency{display:none}
+ .world-foot .actions .cut{font-size:13px;padding-inline:7px;gap:4px}
+ .world-foot .actions .cut .sigil{display:none}
+ .map-links .volume-change{min-height:32px;padding:4px 9px}
+}
+@media(max-width:540px) and (orientation:landscape){
+ .world-head .compact .sigil{display:none}
+ .world-foot .actions .town .sigil{display:block}
+ .world-foot .actions .town span{display:none}
+ .world-foot .actions .town{width:37px}
+}
+@media(orientation:landscape) and (max-height:359px){
+ .map-links .travellers{display:none}
+ .world-head,.world-foot{padding-block:var(--T) var(--B)}
+ .world-head{padding-bottom:6px}
+ .world-head .side{gap:7px}
+ .world-head h2,.world-foot h3{font-size:16px}
+ .world-head .sup,.world-foot .sup{font-size:10px;margin-bottom:1px;letter-spacing:.08em}
+ .world-foot .quest p{font-size:13px;line-height:1.1}
+ .map-links{top:calc(var(--T) + 47px)}
+ .map-zoom{top:calc(var(--T) + 47px);transform:none;display:flex;flex-direction:row;gap:3px}
+ .map-zoom .seal:first-child{margin:0}
+}

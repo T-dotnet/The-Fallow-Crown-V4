@@ -54,8 +54,8 @@ export function travel(selected,origin){
  const wanted=selected||q.get('battle')||stored('last');
  const id=battleIds.includes(wanted)?wanted:'glassfen';
  const via=origin||q.get('back');
- const source=['atlas','menu','battle','town','jobs'].includes(via)?via:'atlas';
- const parent=['menu','battle'].includes(q.get('from'))?q.get('from'):'atlas';
+ const source=['atlas','map','menu','battle','town','jobs'].includes(via)?via:'atlas';
+ const parent=['menu','map','battle'].includes(q.get('from'))?q.get('from'):'atlas';
  const from=['town','jobs'].includes(source)?parent:source;
  const region=!selected&&q.get('region');
  const north=['1','2'].includes(region)?region==='2':isWinter(id);
@@ -65,10 +65,10 @@ export function travel(selected,origin){
  const townBack=!selected&&here.includes('/v2/jobs/')&&source!=='town'?'jobs':from;
  const jobsBack=!selected&&here.includes('/v2/town/')&&source!=='jobs'?'town':from;
  const town=stop('town',townBack),jobs=stop('jobs',jobsBack);
- const atlas='/v2/acts/#'+id,menu='/v2/menu/';
+ const atlas='/v2/acts/#'+id,map='/v2/map/?battle='+id,menu='/v2/menu/';
  const battle=id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+id;
  const list=parse(stored('orders.'+id));
- return {id,north,town,jobs,atlas,menu,battle,pending:Array.isArray(list)&&!!list.length,
+ return {id,north,town,jobs,atlas,map,menu,battle,pending:Array.isArray(list)&&!!list.length,
   market:town+'&screen=market',tavern:town+'&screen=tavern',contracts:'/v2/acts/#honey',
-  otherTown:stop('town',townBack,!north),back:{menu,atlas,battle,town,jobs}[source]};
+  otherTown:stop('town',townBack,!north),back:{menu,atlas,map,battle,town,jobs}[source]};
 }

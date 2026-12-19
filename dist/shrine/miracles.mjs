@@ -4,6 +4,7 @@ import {axes,place,tide} from './director.mjs';
 import {field} from './board.mjs';
 import {ember,steam,frostBloom} from './cinders.mjs';
 import {sky} from './weather.mjs';
+import {spellLight,radiance} from './spell-light.mjs';
 
 const pulse=(t,a,b,c,d)=>smooth(a,b,t)*(1-smooth(c,d,t));
 const fract=x=>x-Math.floor(x);
@@ -29,9 +30,9 @@ export function strokes(art,pigment=false){
   void main(){c=tone;f=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
   `,fragmentShader:`
   varying vec2 f; varying vec4 c;
+  ${pigment?'':radiance}
   void main(){
-   float d=max(0.,1.-dot(f,f));
-   gl_FragColor=vec4(c.rgb,c.a*d*d);
+   ${pigment?'float d=max(0.,1.-dot(f,f));gl_FragColor=vec4(c.rgb,c.a*d*d);':'gl_FragColor=radiance(c,f);'}
   }`});
  const mesh=new T.Mesh(geometry,material);
  mesh.frustumCulled=false;mesh.renderOrder=pigment?12:14;art.hidden.add(mesh);
@@ -292,7 +293,7 @@ export function miracles(art,units,giant=null,island=null){
   const fade=pulse(t,.015,.263,.479,.98),rise=smooth(.02,.93,t);
   if(fade<.001)return;
   const center=shift(base,0,.29+.93*rise);
-  u.spell.value.set(...center);u.energy.value.set(...mul(tint,.54*fade));
+  spellLight(u,center,tint,.54*fade);
   ring(shift(base,0,.031),.26+.4*rise,.012,tint,.93*fade);
   for(let i=0;i<(salt?8:12);i++){
    const [r,a,b]=coin[i],q=i*TAU/(salt?8:12)+3.07*rise;
@@ -327,8 +328,9 @@ export function miracles(art,units,giant=null,island=null){
   const flare=pulse(t,.412,.455,.484,.644);
   const launch=shift(lerp(top,b,fly),0,(k==='ember'?.829:.531)*sin(fly*PI));
   const support=['rally','sanctuary','lantern','beacon'].includes(k);
-  u.spell.value.set(...(t<.46?launch:shift(b,0,.57)));
-  u.energy.value.set(...mul(c,.55*wind+.86*power+.75*flare));
+  // Keep the contact continuous as the orb rises into the blast.
+  const pool=lerp(launch,shift(b,0,support?.86:.57),smooth(.447,.547,t));
+  spellLight(u,pool,c,.55*wind+.86*power+.75*flare);
   u.hit.value=flare*(flashTime?.8:.32);
   aura(shift(here,0,.036),c,time*1.5,wind,.92);
   if(k!=='ember'){
@@ -342,7 +344,7 @@ export function miracles(art,units,giant=null,island=null){
   }
   if(quench&&t>=.45){
    steam(paint,ink,b,t);
-   u.energy.value.set(...mul(sea,.38*power));
+   spellLight(u,pool,sea,.38*power);
   }
   paint.flush();
   if(k==='ember'||(quench&&t>=.45)){ink.flush();return}

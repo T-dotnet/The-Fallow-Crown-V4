@@ -1,6 +1,6 @@
 // The gilded arrow and its flame share one trajectory. Sample the moving
 // shaft itself through release, then the same ballistic curve as the bow.
-import {TAU,PI,add,sub,mul,cos,sin,arc,clamp,smooth,unit,cross,shift,up,side,front} from '../shrine/forge.mjs';
+import {TAU,PI,add,sub,mul,cos,sin,arc,clamp,smooth,unit,cross,shift,lerp,up,side,front} from '../shrine/forge.mjs';
 import {red,orange,gold,ivory,ribbon,plume} from '../shrine/cinder-strokes.mjs';
 import {pulse,lift,ground,impact,place} from './effects-motion.mjs';
 import {grain,sparks,ribbon as stroke,flight,lineOfFire} from './effects-trails.mjs';
@@ -70,7 +70,7 @@ export function cast(f,e,actor,t,sea,kind,source){
   return tone;
  }
  if(!sun){
-  emberHit(f,e,source,t,sea);
+  emberHit(f,e,source,t,sea,end);
   return tone;
  }
  // Only the tiles specified by Sunburst receive the gilded shockwave.
@@ -97,10 +97,11 @@ export function cast(f,e,actor,t,sea,kind,source){
 
 // A hot strike ignites exactly one square. On ice the legal thaw footprint
 // determines each billow, while a breaking bridge throws scorched splinters.
-export function emberHit(f,e,source,t,sea){
+export function emberHit(f,e,source,t,sea,contact){
  const center=lift(ground(e.to,sea),.068),age=(t-impact)/(1-impact);
  const power=pulse(age,0,.13,.41,.96),flash=1-smooth(.09,.33,age);
  if(age<0||age>=1)return;
+ const pool=h=>contact?lerp(contact,lift(center,h),smooth(0,.222,age)):lift(center,h);
  f.gleam(center,.41,ivory,.91*flash,t*2);
  if(source?.mist){
   for(const [i,id] of source.mist.entries()){
@@ -115,7 +116,7 @@ export function emberHit(f,e,source,t,sea){
    }
    sparks(f,p,t-impact,ice,i?5:12,1,.47);
   }
-  f.illuminate(lift(center,.29),ice,.61*power+.47*flash);
+  f.illuminate(pool(.29),ice,.61*power+.47*flash);
   return;
  }
  const boards=source?.planks;
@@ -139,5 +140,5 @@ export function emberHit(f,e,source,t,sea){
   f.line(p,tail,.008,ivory,a,0);
   f.glow(p,.056,orange,.77*a);
  }
- f.illuminate(lift(center,.39),orange,.89*power+.76*flash);
+ f.illuminate(pool(.39),orange,.89*power+.76*flash);
 }

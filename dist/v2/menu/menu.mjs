@@ -1,3 +1,4 @@
+import {bookmark,earlierActs} from '../../varda/bookmark.mjs';
 import {unread} from '../diary/progress.mjs';
 import {icon} from '../../shrine/icons.mjs';
 import {createVault,slots as v1slots,titleOf} from '../../shrine/vault.mjs';
@@ -36,17 +37,19 @@ function update(){
  badge.hidden=!amount;
  badge.textContent=amount;
  badge.setAttribute('aria-label',amount+' unread');
- const state=describe(snapshot());
+ const prior=describe(snapshot()),point=bookmark('2');
+ const state=point?.latest?point:prior;
  $('#start').hidden=!state;
  $('#new').classList.toggle('primary',!state);
  $('#save').disabled=!state;
  if(state){
   $('#start').href=state.href;
-  $('#start small').textContent=state.dest.title+' · '+(state.pending.length?'Battle in progress':state.dest.act===2?'Act II':'Act I');
+  $('#start small').textContent=state===point?point.title:state.dest.title+' · '+(state.pending.length?'Battle in progress':state.dest.act===2?'Act II':'Act I');
  }
 }
 function replace(data,href){
  if(!replaceCampaign(data))return error('Could not restore this campaign. Check available browser storage and try again.');
+ earlierActs();
  location.assign(href);
 }
 function imports(){
@@ -103,6 +106,14 @@ function slots(writing){
   };
   leaves.append(row);
  }
+ const point=bookmark('2');
+ if(point){
+  const row=document.createElement('button');
+  row.className='setting';
+  row.innerHTML=icon('crown')+'Act III · A Queen for an Hour'+icon('right');
+  row.onclick=()=>location.assign(writing?point.save:point.load);
+  leaves.prepend(row);
+ }
  if(!writing)imports();
  leaves.insertAdjacentHTML('beforeend','<p class="fine">Each slot keeps your V2 company, supplies, battles and victories in this browser. Autosave never overwrites your manual saves.</p>');
 }
@@ -139,7 +150,11 @@ $('#guide').onclick=guide;
 $('#settings').onclick=settings;
 $('#close').onclick=()=>panel.close();
 $('#load').onclick=()=>slots(false);
-$('#save').onclick=()=>slots(true);
+$('#save').onclick=()=>{
+ const point=bookmark('2');
+ if(point?.latest)return location.assign(point.save);
+ slots(true);
+};
 addEventListener('pagehide',()=>audio.pause());
 addEventListener('pageshow',update);
 addEventListener('storage',update);

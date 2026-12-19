@@ -15,7 +15,12 @@ const row=(id,label,pic=id,tail='')=>'<button class="row" data-do="'+id+'">'+sig
 const tide=waterLevel;
 const name=(s,id)=>s.units.find(a=>a.id===id);
 const menuLink='<a class="atlas-link" href="/v2/menu/">'+icon('quill')+'Main menu'+icon('right')+'</a>';
-const atlas=()=>'<a class="atlas-link" href="/v2/acts/'+(journey?'#'+mapId:'')+'">'+icon('quill')+'Acts I &amp; II'+icon('right')+'</a>';
+const atlas=()=>'<a class="atlas-link" href="/v2/acts/'+(journey?'#'+mapId:'')+'">'+icon('quill')+'Chapter select'+icon('right')+'</a>';
+const mapLink=()=>journey?'<a class="atlas-link" href="'+field.mapURL(mapId)+'">'+icon('targets')+'Campaign map'+icon('right')+'</a>':'';
+function heading(vm){
+ const text='<h1>'+titleOfBattle+(journey?' <small>Map ›</small>':'')+'</h1><p>◇ '+objective(vm.state)+'</p>';
+ return journey?'<a class="field-map" href="'+field.mapURL(mapId)+'" title="Open campaign map">'+text+'</a>'+field.fieldLinks(vm,route):text;
+}
 const otherEncounter=()=>'<a class="other-encounter" href="'+(glassfen?'/v2/':'/v2/glassfen/')+'">'+
  sigil(glassfen?'ring':'beacon')+'Play '+(glassfen?'The Sunken Choir':'Glassfen')+icon('right')+'</a>';
 
@@ -70,14 +75,14 @@ function conclusion(vm){
  const won=s.result==='win';
  const standing=s.units.filter(u=>u.side==='hero'&&u.hp).length;
  if(journey){
-  const path=chapters.filter(c=>!c.contract);
-  const next=won&&!chapter.contract&&path[path.findIndex(c=>c.id===mapId)+1];
+  const next=won&&field.nextChapter(chapters,mapId);
   const line='<p>'+chapter.brief+'</p>';
   return {title:won?chapter.title+' · Victory':'Defeat · '+chapter.title,
    body:'<p>Round '+s.round+' · '+standing+' of '+s.units.filter(u=>u.side==='hero').length+' standing</p>'+
     field.earnings(vm.rewards)+
     (won?'<a class="atlas-link" href="/v2/scene/?battle='+mapId+'&amp;when=out">'+icon('video')+'Watch closing scene'+icon('right')+'</a>':line)+
-    (next?'<a class="atlas-link" href="/v2/acts/#'+next.id+'">Continue to '+next.title+icon('right')+'</a>':'')+
+    (next?'<a class="atlas-link" href="'+next.href+'">Continue to '+next.title+icon('right')+'</a>':
+      won&&chapter.contract?'<a class="atlas-link" href="/v2/map/?from='+mapId+'">Return to map'+icon('right')+'</a>':mapLink())+
     field.companyLinks(vm,route)+atlas()+menuLink+row('restart','Play again','replay')};
  }
  const title=glassfen?(won?'The beacon burns':'The watch went dark'):(won?'The bells answer':'The Choir fell silent');
@@ -305,8 +310,8 @@ export function createHud(send){
     portrait+arch+'<b '+hp(u)+'></b></button>';
   }).join(''):'';
   const rail=watch?'<div class="watch">'+divider+watch+'</div>':'';
-  top.innerHTML='<div class="heading"><button class="seal" data-do="guide" aria-label="How to play">'+pennant+'</button><div class="oath"><h1>'+titleOfBattle+'</h1><p>◇ '+objective(s)+'</p>'+
-   (journey?field.fieldLinks(vm,route):'')+'</div></div>'+(turns?field.timeline(s,picture):'')+
+  top.innerHTML='<div class="heading"><button class="seal" data-do="guide" aria-label="How to play">'+pennant+'</button><div class="oath">'+
+   heading(vm)+'</div></div>'+(turns?field.timeline(s,picture):'')+
    '<div class="order">'+party+rail+'<button class="round" data-do="forecast" title="Enemy plans and tide forecast (T)"><strong>Round '+s.round+'</strong><span>'+tide[s.tide]+'</span><i class="wave-meter" aria-hidden="true">'+[0,1,2].map(n=>'<i class="'+(n<=s.tide?'full':'')+'"></i>').join('')+'</i></button>'+btn('menu','Options')+'</div>';
   tools.innerHTML=btn('in','Zoom in (+)')+btn('out','Zoom out (−)')+btn('rotate-left','Rotate left (Q)')+btn('rotate-right','Rotate right (E)')+
     btn('reset','Full battlefield (Home)')+btn('focus','Focus on a hero or target (F)')+btn('forecast','Enemy plans (T)','enemy')+btn('list','Choose by square (L)')+
@@ -346,7 +351,7 @@ export function createHud(send){
   }
   dock.innerHTML=pre+'<div class="stack">'+brocade+'<button class="cap" data-hero="'+a.id+'" data-do="details" aria-label="View details for '+a.name+'" title="View details (I)"><img class="portrait" src="'+portrait(a.id)+'" alt="">'+
    '<span class="meter"><strong>'+a.name+' <small>'+a.at+'</small></strong><span>'+icon('health')+a.hp+' / '+a.max+'</span><i class="life" '+hp(a)+'></i>'+
-   (turns?field.currentAP(a):'')+'<span class="focus" aria-label="'+a.focus+' focus">'+'◆'.repeat(a.focus)+'<small>'+'◇'.repeat(a.maxFocus-a.focus)+'</small></span></span></button>'+
+   (turns?field.currentAP(a):'')+'<span class="focus" aria-label="'+a.focus+' of '+a.maxFocus+' Focus">'+'◆'.repeat(a.focus)+'<small>'+'◇'.repeat(a.maxFocus-a.focus)+'</small></span></span></button>'+
    '<div class="tray">'+actions+'</div><button class="end" data-do="'+(s.result?'conclusion':'end')+'">'+(s.result?'Result':'End turn')+'</button></div>';
   readout=$('#inspect-tile');seenCursor=null;read(vm,s);
   notice.textContent=a.name+'. '+(turns?a.ap+' AP. ':'')+message;
@@ -373,9 +378,11 @@ export function createHud(send){
    title='Enemy plans';
    body='<div class="forecast-head"><strong>'+(s.timeline?'If everyone ends now':'If you end now')+'</strong><span>Round '+s.round+' · '+tide[s.tide]+'</span></div>'+
     '<div class="prophecy">'+outcome.reports.map(r=>'<div class="'+(r.falls?'fatal':r.loss?'cost':'')+'"><img alt="" src="'+portrait(r.id)+'"><span><b>'+r.name+' · '+r.at+'</b><br>'+r.from+' → '+r.to+' HP</span><strong>'+(r.falls?'Falls':r.loss?'−'+r.loss+' HP':'Safe')+'</strong></div>').join('')+'</div>';
+   const first=s.timeline?.find(id=>name(s,id)?.side==='enemy');
    for(const i of intents){
     const u=name(s,i.actor);if(!u?.hp)continue;
-    body+='<button class="row plan-unit" data-do="details" data-key="'+u.id+'">'+u.name+' <small>'+u.at+' · '+u.hp+' HP</small><span>Details ›</span></button><p>'+(i.interrupted?'Interrupted for this round.':'<b>'+i.label+'</b> · '+i.power+' damage<br>'+i.description+'</p><div class="zones">'+i.tiles.map(id=>'<span>'+id+'</span>').join('')+'</div>')+(i.interrupted?'</p>':'');
+    if(first===u.id)body+='<h3 class="next-attack">Next enemy</h3>';
+    body+='<button class="row plan-unit" data-do="details" data-key="'+u.id+'">'+u.name+' <small>'+u.at+' · '+u.hp+' HP</small><span>Details ›</span></button><p>'+(i.interrupted?'Interrupted for this round.':'<b>'+i.label+'</b> · '+i.power+' base damage<br>'+i.description+'</p><div class="zones">'+i.tiles.map(id=>'<span>'+id+'</span>').join('')+'</div>')+(i.interrupted?'</p>':'');
    }
    body+='<p>Next tide · '+tide[s.nextTide]+'. '+nextWater(s)+'</p>';
   }else if(key==='guide'){
@@ -397,7 +404,7 @@ export function createHud(send){
   }else if(key==='restart-check'){
    title='Restart the encounter?';body=(journey?'<p>Replay with your current party, gear and supplies. This clears the orders and unbanked JP for this battle. Spent items stay spent.</p>':'<p>Your orders from this battle will be cleared. Campaign saves are separate.</p>')+row('restart','Restart','replay');
   }else{
-   const company=journey?field.companyLinks(vm,route)+(!s.result&&(!s.bag||field.destinations(mapId).pending)?'<p class="resume-note">Restart to use your current party, gear and supplies.</p>':''):'<p>Version 2 · Standalone encounter</p>';
+   const company=journey?mapLink()+field.companyLinks(vm,route)+(!s.result&&(!s.bag||field.destinations(mapId).pending)?'<p class="resume-note">Restart to use your current party, gear and supplies.</p>':''):'<p>Version 2 · Standalone encounter</p>';
    const autoplay=s.result?'':row('auto','Auto battle',vm.auto?'pause':'play',vm.auto?'On':'Off')+
     '<p class="auto-note">Plays turns without using supplies. Stop at any time, even during an animation.</p>';
    title=titleOfBattle;body=company+autoplay+row('details','View details','view')+row('guide','How to play','guide')+row('controls','Controls and shortcuts','move')+row('sound','Sound',vm.sound?'sound':'muted',vm.sound?'On':'Off')+

@@ -27,7 +27,7 @@ const pending='This battle is underway. Restart it to use a new party or loadout
 
 function header(){
  const back=page==='town'?'':page==='contracts'?'tavern':'town';
- const label=back?'Back to '+nameOf(back):route.back===route.menu?'Main menu':route.back===route.battle?'Back to battle':route.back.startsWith('/v2/jobs/')?'Back to jobs and gear':'Back to chapters';
+ const label=back?'Back to '+nameOf(back):route.back===route.menu?'Main menu':route.back===route.battle?'Back to battle':route.back===route.map?'Back to map':route.back.startsWith('/v2/jobs/')?'Back to jobs and gear':'Back to chapters';
  const district=route.north?'Act II · Winter mills':'Act I · River district';
  return '<header class="world-head"><div class="side"><a class="seal" id="back" aria-label="'+label+'" title="'+label+'" '+
   (back?'data-screen="'+back+'" ':'')+'href="'+(back?route[back]:route.back)+'">'+icon('left')+'</a>'+

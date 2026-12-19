@@ -1,0 +1,235 @@
+import {arch,metal} from '../shrine/battle-ornaments.mjs';
+import {supplies} from '../shrine/provisions.mjs';
+import {companionInfo,supplyText} from '../v2/acts/kit.mjs';
+import {candidates,exchange,headshot,newcomer,job,item,capitalGear,purseFor} from './gear.mjs';
+import {esc,glyph,standard,frieze,hourglass} from './hud-art.mjs';
+import {engraving,places} from './book-art.mjs';
+import {chain,seal} from './town-plates.mjs';
+import {vestry} from './town-vestry.mjs';
+
+const names={town:'Candle Arcade',market:'Gilt &amp; Glass',tavern:'The Rain Barrel',contracts:'Tavern contracts',jobs:'Royal Vestry'};
+const lines={town:'Varda · Act III',market:'Buy &amp; sell',tavern:'Recruit companions',contracts:'Optional missions',jobs:'Jobs &amp; gear'};
+const silver=n=>'<span class="silver">'+glyph('jp')+n+' <span>silver</span></span>';
+const ally=id=>candidates.find(c=>c.id===id);
+const likeness=id=>headshot(id)||'/shrine/art/ally-'+id+'.jpg';
+const face=id=>'<span class="cameo"><img draggable="false" src="'+likeness(id)+'" alt="">'+arch+'</span>';
+const press=(act,id,label,style='cut',attrs='')=>'<button class="'+style+'" data-do="'+act+'" data-id="'+id+'" '+attrs+'>'+label+'</button>';
+const go=(href,label,style='cut',attrs='')=>'<a href="'+esc(href)+'" class="'+style+'" '+attrs+'>'+label+'</a>';
+
+export function mount(root,ctx){
+ const {screen,link,chapters,wins,pending}=ctx;
+ const back={town:'atlas',market:'town',tavern:'town',jobs:'town',contracts:'tavern'}[screen];
+ const title=names[screen],portrait=screen==='tavern'||screen==='jobs';
+ const contractList=chapters.filter(c=>c.contract);
+ const available=contractList.filter(c=>wins.includes(c.requires)&&!wins.includes(c.id));
+ const chapter=id=>chapters.find(c=>c.id===id);
+ const show=id=>chapter(id)?.title;
+ let p=ctx.profile,selected='torch',draw,timer;
+ const $=q=>root.querySelector(q);
+ const notice=(text,error=false)=>{
+  const bar=$('.mn-note');
+  clearTimeout(timer);
+  bar.dataset.error=error;
+  bar.textContent=text;
+  if(!error)timer=setTimeout(()=>bar.textContent='',3300);
+ };
+ function commit(next,note,focus){
+  if(next===p)return notice(note);
+  if(!ctx.save(next))return notice('Could not save. Reload this page to check the campaign before trying again.',true);
+  p=ctx.profile;
+  refresh({focus,keep:true});
+  notice(note);
+ }
+ const shortcuts=screen==='town'?['diary','menu']:screen==='tavern'?['market','jobs']:
+  screen==='jobs'?['market','tavern']:screen==='contracts'?['town','jobs']:['tavern','jobs'];
+ const quick=id=>{
+  const [mark,text]={diary:['skill','Field diary'],menu:['crown','Menu'],town:['home','Town'],market:['trade','Market'],
+   tavern:['boot','Tavern'],jobs:['jobs','Jobs &amp; gear']}[id];
+  return go(id==='menu'?ctx.menu:link(id),glyph(mark)+'<span>'+text+'</span>','cut quick','aria-label="'+text+'" title="'+text+'"');
+ };
+ const target=back==='atlas'?'Chapters':names[back];
+ const top='<header class="mn-head">'+go(link(back),glyph('left')+'<span>'+target+'</span>','cut mn-back','aria-label="Back to '+target+'"')+
+  standard+'<div><small>'+lines[screen]+'</small><h1>'+title+'</h1></div>'+
+  '<nav aria-label="Campaign"><div class="wallet"></div>'+shortcuts.map(quick).join('')+'</nav></header>';
+ const tools=[['left','Turn left'],['right','Turn right'],['out','Zoom out'],['in','Zoom in'],['reset','Reset view']].map(([op,text])=>
+  '<button data-turn="'+op+'" aria-label="'+text+'" title="'+text+'">'+glyph(op==='left'||op==='right'?'replay':op)+'</button>').join('');
+ const stage='<figure data-scene="loading"><img class="portrait-art" alt="">'+
+  '<canvas tabindex="0" role="img" aria-describedby="mn-controls"></canvas>'+
+  '<p class="reader" id="mn-controls">Drag to turn. Pinch or scroll to zoom. Use the arrows to turn or adjust height, plus and minus to zoom, and Home to reset.</p>'+
+  '<div class="view-tools">'+tools+'</div>'+press('expand','',glyph('focus'),'expand cut','aria-label="Enlarge preview" aria-pressed="false"')+
+  '<figcaption></figcaption></figure>';
+ root.innerHTML='<div class="arcade '+screen+'">'+metal+top+
+  '<div class="mn-main">'+(portrait?stage:'')+'<div class="mn-sheet"></div></div>'+
+  '<p role="status" class="mn-note"></p><dialog aria-labelledby="mn-prompt"></dialog></div>';
+ const sheet=$('.mn-sheet'),dialog=$('dialog'),figure=$('figure');
+ const book=screen==='jobs'?vestry({press,go,link,commit,open}):null;
+ function company(){
+  return '<div class="company" role="group" aria-label="Deployed companions">'+[0,1].map(i=>{
+   const c=ally(p.party[i]),ar='aria-label="'+(c?'View '+c.name:'Choose a companion')+'"';
+   const contents=c?face(c.id):'<span aria-hidden="true">+</span>';
+   return screen==='tavern'?press('ally',c?.id||'torch',contents,'holder',ar):go(link('tavern'),contents,'holder',ar);
+  }).join('')+'</div>';
+ }
+ function town(){
+  const signs=['market','tavern','jobs'].map(id=>go(link(id),chain()+seal(id)+
+   '<span class="letter">'+names[id]+'<small>'+lines[id]+'</small></span>','hanging','data-shop="'+id+'"')).join('');
+  const next=ctx.active&&pending.includes(ctx.active)?chapter(ctx.active):ctx.chapter;
+  const resume=pending.includes(next.id);
+  const action=resume?'Resume':wins.includes(next.id)?'Replay':'To battle';
+  const destination=next.contract&&!wins.includes(next.requires)?go(link('atlas'),glyph('quill')+'Chapters','cut primary'):
+   go(link('battle',next.id),glyph(resume?'play':'strike')+'<span>'+action+'<small>'+next.title+'</small></span>','cut primary');
+  return '<nav class="shops" aria-label="Candle Arcade">'+signs+'</nav>'+
+   '<footer class="landing">'+company()+'<div class="march"><small>Travelling company</small><b>'+p.party.length+' of 2 deployed</b></div>'+
+   go(link('contracts'),glyph('quill')+'<span>Contracts<small>'+(available.length?available.length+' open':'View notices')+'</small></span>','cut to-notices','aria-label="Tavern contracts"')+
+   destination+'</footer>';
+ }
+ function market(){
+  const list=supplies.map(i=>{
+   const quantity=p.bag[i.id];
+   const actions=['buy','sell'].map(op=>{
+    const quote=exchange(p,op,i.id),buy=op==='buy',price=buy?i.cost:i.sell,verb=buy?'Buy':'Sell';
+    return press(op,i.id,verb+' '+glyph('jp')+price,'cut '+(buy?'primary':''),
+     'aria-label="'+verb+' '+i.name+' for '+price+' silver"'+(quote.next===p?' disabled title="'+esc(quote.note)+'"':''));
+   }).join('');
+   return '<article class="supply">'+glyph(i.id)+'<div><h3>'+i.name+'</h3><p>'+supplyText(i.id)+'</p>'+
+    '<small>'+quantity+' in bag'+(p.silver<i.cost?' · Need '+(i.cost-p.silver)+' more silver':'')+'</small></div>'+
+    '<div class="prices">'+actions+'</div></article>';
+  }).join('');
+  const total=supplies.reduce((count,i)=>count+p.bag[i.id],0);
+  return '<aside class="trader">'+seal('market')+'<blockquote>“Bring back the bottle. My daughter painted that little gold cross by hand.”</blockquote>'+frieze+'</aside>'+
+   '<section class="stock"><div class="roll"><div class="heading"><h2>Provisions</h2>'+hourglass+'</div>'+list+
+   '<p class="fine">Mara can use one item per round. Selling removes one from the bag.</p></div>'+
+   '<footer><span>'+total+(total===1?' item':' items')+' in bag</span>'+go(link('atlas'),'Chapters'+glyph('right'),'cut primary')+'</footer></section>';
+ }
+ function contracts(){
+  const patrons={courier:'Lida Wick',salvage:'Marko Quay',toll:'Sera'};
+  return '<section class="notices" aria-label="Optional missions">'+contractList.map(c=>{
+   const won=wins.includes(c.id),hold=pending.includes(c.id),ready=wins.includes(c.requires)||won||hold;
+   const loot=capitalGear.find(g=>g.drop===c.id);
+   const reward=silver(purseFor(c.id,won))+(loot?'<span>'+glyph(loot.id)+loot.name+(won?' · owned':'')+'</span>':'');
+   const action=ready?go(link(hold?'battle':'opening',c.id),
+    glyph(hold?'play':won?'replay':'strike')+(hold?'Resume':won?'Replay':'Accept contract'),'cut primary','aria-label="'+(hold?'Resume ':won?'Replay ':'Accept ')+c.title+'"'):
+    go(link('atlas',c.requires),glyph('lock')+'Clear '+show(c.requires),'cut');
+   return '<article data-contract="'+c.id+'"><div class="view" style="--crop:'+places[c.id].detail+'">'+
+    '<i>'+engraving(c.id)+'</i><span>'+c.location+'</span></div>'+
+    '<div class="terms"><small>'+patrons[c.id]+(won?' · Completed':hold?' · Underway':'')+'</small><h2>'+c.title+'</h2><p>'+c.brief+'</p></div>'+
+    '<div class="bounty">'+reward+'</div>'+action+'</article>';
+  }).join('')+'</section>';
+ }
+ function tavern(){
+  const c=ally(selected),kit=newcomer(c.id)||companionInfo(c.id);
+  const active=p.party.includes(c.id),hired=p.roster.includes(c.id),full=p.party.length===2,short=!hired&&c.cost>p.silver;
+  const act=!hired?'hire':active?'bench':full?'swap':'deploy';
+  const label={hire:'Hire · '+c.cost+' silver',deploy:'Deploy '+kit.name,bench:'Move to reserve',swap:'Swap in '+kit.name}[act];
+  const note=short?'Need '+(c.cost-p.silver)+' more silver.':!hired&&full?'New hires wait in reserve.':
+   active?'You can redeploy for free.':full?'Choose who moves to reserve.':'Changes apply at battle start.';
+  const rail=candidates.map(r=>{
+   const selected=c.id===r.id,deployed=p.party.includes(r.id),owned=p.roster.includes(r.id);
+   const price=deployed?'In party':owned?'Reserve':r.cost+' silver';
+   const title=r.name+' · '+price;
+   return press('ally',r.id,face(r.id)+'<b>'+r.name.split(' ')[0]+'</b><small>'+(deployed?glyph('confirm'):'')+
+    (owned?price:glyph('jp')+r.cost)+'</small>','candidate'+(deployed?' deployed':''),
+    'aria-label="'+title+'" title="'+title+'" aria-pressed="'+selected+'"');
+  }).join('');
+  const arts=kit.arts.map(a=>'<div class="talent">'+glyph(a.id)+'<div><h3>'+a.label+' <small>· '+a.cost+' Focus</small></h3>'+
+   '<p>'+a.description+'</p></div></div>').join('');
+  return '<div class="inn-tabs"><b>Companions</b>'+go(link('contracts'),glyph('quill')+'Contracts'+(available.length?' · '+available.length:''),'cut')+'</div>'+
+   '<div class="gallery" role="group" aria-label="Companions">'+rail+'</div>'+
+   '<section aria-label="Companion details" class="roll" tabindex="0"><div class="bio"><small>'+c.title+'</small><h2>'+c.name+'</h2>'+
+   '<p>'+c.bio+'</p>'+(hired?'<blockquote>“'+c.oath+'”</blockquote>':'')+'</div>'+
+   '<div class="stats"><span>'+kit.hp+' HP</span><span>Move '+kit.move+'</span><span>Range '+kit.range+'</span><span>Power '+kit.power+'</span></div>'+arts+'</section>'+
+   '<footer><div class="party">'+company()+'<span>'+p.party.length+' / 2</span></div>'+
+   press(act,c.id,glyph(active?'undo':act==='swap'?'reset':'confirm')+label,'cut primary',short?'disabled':'')+'<small>'+note+'</small></footer>';
+ }
+ function open(title,contents){
+  dialog.innerHTML='<div class="heading"><h2 id="mn-prompt">'+title+'</h2>'+
+   press('close','',glyph('close'),'cut','aria-label="Close" autofocus')+'</div>'+contents;
+  dialog.showModal();
+  dialog.scrollTop=0;
+ }
+ function showcase(){
+  if(!figure)return;
+  const fit=book?book.outfit(p):{recruit:selected};
+  const c=ally(fit.recruit);
+  const id=c?c.id:'mara';
+  const art=$('.portrait-art'),canvas=$('canvas');
+  const label=c?c.name:['Mara Venn',job(fit.job).name,item(fit.weapon).name,item(fit.shield).name].join(' · ');
+  canvas.setAttribute('aria-label',label);
+  if(art.dataset.actor!==id){
+   art.dataset.actor=id;
+   art.src=c?likeness(c.id):'/shrine/art/mara.webp';
+  }
+  $('figcaption').textContent=c?c.name:book.caption(p);
+  draw?.(fit);
+ }
+ function refresh({focus,keep=false,reveal=false}={}){
+  const el=document.activeElement;
+  const key=el?.dataset.do?el.dataset.do+':'+el.dataset.id:null;
+  const old=$('.roll'),top=keep?old?.scrollTop||0:0,left=$('.gallery')?.scrollLeft||0;
+  $('.wallet').innerHTML=silver(p.silver);
+  const warning=pending.length&&['jobs','tavern'].includes(screen)?
+   '<p class="waiting">Restart ongoing battles to apply changes.</p>':'';
+  sheet.innerHTML=(book?book.render(p):({town,market,contracts,tavern})[screen]())+warning;
+  const roll=$('.roll');
+  if(roll)roll.scrollTop=top;
+  const rail=$('.gallery');
+  if(rail)rail.scrollLeft=left;
+  const next=focus?sheet.querySelector(focus):[...sheet.querySelectorAll('button:enabled')].find(b=>b.dataset.do+':'+b.dataset.id===key);
+  next?.focus({preventScroll:true});
+  if(reveal||focus)(next||sheet.querySelector('.gear-option[aria-pressed=true]'))?.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(rail)rail.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  showcase();
+ }
+ function expand(on){
+  const b=$('.expand');
+  $('.arcade').classList.toggle('large',on);
+  sheet.inert=on;
+  $('.mn-head').inert=on;
+  b.innerHTML=glyph(on?'close':'focus');
+  b.setAttribute('aria-pressed',on);
+  b.setAttribute('aria-label',on?'Close preview':'Enlarge preview');
+ }
+ function choose(b){
+  const {do:act,id}=b.dataset;
+  if(act==='expand')return expand(!sheet.inert);
+  if(act==='close')return dialog.close();
+  if(book)return book.choose(act,id,p,refresh);
+  if(act==='ally'){selected=id;return refresh()}
+  if(act==='swap')return open('Deploy '+ally(id).name,'<p>Who will move to reserve?</p>'+p.party.map(out=>
+   press('replace',out,face(out)+ally(out).name+' '+glyph('right'),'swap-row')).join(''));
+  if(act==='replace')dialog.close();
+  const quote=act==='replace'?exchange(p,'swap',selected,id):exchange(p,act,id);
+  commit(quote.next,quote.note,screen==='tavern'?'.candidate[aria-pressed=true]':undefined);
+ }
+ root.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-do]:enabled');
+  if(b)choose(b);
+ });
+ document.addEventListener('keydown',e=>{
+  if(dialog.open||e.defaultPrevented||e.metaKey||e.altKey||e.ctrlKey)return;
+  if(e.key==='Escape'){
+   if(sheet.inert){expand(false);$('.expand').focus()}
+   else $('.mn-back').click();
+   return;
+  }
+  const el=e.target.closest('button[aria-pressed]');
+  if(!el||!sheet.contains(el))return;
+  const list=[...sheet.querySelectorAll('button[data-do="'+el.dataset.do+'"][aria-pressed]')];
+  const n=list.indexOf(el),vertical=el.dataset.do==='piece';
+  const pos=({[vertical?'ArrowUp':'ArrowLeft']:(n+list.length-1)%list.length,
+   [vertical?'ArrowDown':'ArrowRight']:(n+1)%list.length,Home:0,End:list.length-1})[e.key];
+  if(!list[pos])return;
+  e.preventDefault();
+  list[pos].focus({preventScroll:true});
+  choose(list[pos]);
+ });
+ refresh();
+ if(portrait)import('./town-model.mjs').then(mod=>mod.fitting(figure)).then(callback=>{
+  draw=callback;
+  showcase();
+ }).catch(error=>{
+  figure.dataset.scene='unavailable';
+  $('canvas').removeAttribute('tabindex');
+  console.warn('Portrait preview unavailable',error);
+ });
+}

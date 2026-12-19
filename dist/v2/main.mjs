@@ -1,13 +1,16 @@
+import {earlierActs} from '../varda/bookmark.mjs';
 import {readProfile} from './acts/profile.mjs';
 import {journal,discover} from './acts/progress.mjs';
-import {campaign,board,journey,mapId,cell,bells,point,aim,rules,glassfen,contextActions,titleOfBattle,focusHeight} from './edition.mjs';
+import {varda,campaign,board,journey,mapId,cell,bells,point,aim,rules,glassfen,contextActions,titleOfBattle,focusHeight} from './edition.mjs';
 import {frameCourt,screenPoint,readSquare,frameSquare,stepSquare,zoomCourt,turnCourt,panCourt} from './framing.mjs';
 import {bindControls,cycle,tileOrder} from './controls.mjs';
-const {makeScene,mainView}=await (campaign?import('./acts/scene.mjs'):glassfen?import('./glassfen/scene.mjs'):import('./scene.mjs'));
+// Act III uses the same camera, input and event clock in both editions.
+const ctx=varda?(await import('../varda/main.mjs')).ctx:null;
+const {makeScene,mainView}=await (varda?import('../varda/scene.mjs'):campaign?import('./acts/scene.mjs'):glassfen?import('./glassfen/scene.mjs'):import('./scene.mjs'));
 import {motion} from './terrain-motion.mjs';
 import {duration} from './tempo.mjs';
 import {densityChanges} from '../shrine/resolution.mjs';
-import {createHud} from './hud.mjs';
+const {createHud}=await (varda?import('../varda/hud.mjs'):import('./hud.mjs'));
 import {clamp,sin,cos,lerp,mix,smooth,PI} from '../shrine/forge.mjs';
 import {createAudio} from '../shrine/audio.mjs';
 
@@ -15,19 +18,20 @@ const $=q=>document.querySelector(q);
 const canvas=$('#court'),loader=$('#load'),audio=createAudio();
 const params=new URLSearchParams(location.search),capture=params.has('capture');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const log=journey&&!capture?journal(mapId,rules,undefined,{company:true}):null;
+const log=!journey||capture?null:varda?(await import('../varda/save.mjs')).journal(ctx,rules):
+ journal(mapId,rules,undefined,{company:true});
 if(campaign){
  document.title=titleOfBattle+' · The Fallow Crown';
  $('#play').setAttribute('aria-label',titleOfBattle);
  $('#load h1').textContent=titleOfBattle;
 }
-const start=()=>log?log.restore():rules.start(journey?readProfile():undefined);
-const vm={state:start(),profile:journey?(log?.profile||readProfile()):null,earned:log?.earned||0,rewards:null,auto:false,mode:'move',target:'',cursor:'',pending:false,message:'',busy:false,
+const start=()=>log?log.restore():rules.start(varda?ctx.profile:journey?readProfile():undefined);
+const vm={state:start(),profile:journey?(log?.profile||ctx?.profile||readProfile()):null,earned:log?.earned||0,rewards:null,auto:false,mode:'move',target:'',cursor:'',pending:false,message:'',busy:false,
  high:!matchMedia('(pointer:coarse)').matches,fast:reduce,cinema:!reduce,reduce,sound:false};
-const hud=createHud(send);
+const hud=varda?createHud(send,ctx,board,rules):createHud(send);
 const active=s=>s.units.find(a=>a.id===s.active);
-const living=(s,id)=>s.units.find(a=>a.at===id&&a.hp);
-const sound={hammer:'bash',hook:'spear',dressing:'lantern',oath:'beacon',salt:'lantern',balm:'lantern',tonic:'lantern',ring:'beacon',repair:'plank',pin:'arrow',volley:'arrow',fire:'ember',cleave:'strike',storm:'lightning',slam:'bash',tide:'weather',rally:'lantern',interrupt:'guard'};
+const living=(s,id)=>s.units.find(a=>a.at===id&&a.hp&&!a.safe&&!a.yielded);
+const sound={relief:'lantern',seal:'frost',relay:'plank',prism:'lightning',spill:'weather',hour:'beacon',harvest:'storm',deluge:'beacon',writ:'lantern',charge:'bash',decree:'lightning',hammer:'bash',hook:'spear',dressing:'lantern',oath:'beacon',salt:'lantern',balm:'lantern',tonic:'lantern',ring:'beacon',repair:'plank',pin:'arrow',volley:'arrow',fire:'ember',cleave:'strike',storm:'lightning',slam:'bash',tide:'weather',rally:'lantern',interrupt:'guard'};
 let world,size=[0,0],dirty=true,stamp=0,play=null,clock=2.15,lastDraw=-Infinity;
 const cam={zoom:1,yaw:mainView.yaw,x:0,z:0};
 let bounds={},glide=null,locked=null,keyboard=false,lastCursor='',selection;
@@ -121,8 +125,8 @@ function cameraButton(id){
 }
 function actionView(base,clip,s){
  const {event:e,progress:t}=clip;
- if(!vm.cinema||vm.fast||vm.reduce||!e.actor||['move','interrupt','guard','win','loss'].includes(e.kind))return base;
- if(['vesna','oath'].includes(e.order)&&world.summonView)return world.summonView(s,e,t,size[0]/size[1],base);
+ if(!vm.cinema||vm.fast||vm.reduce||!e.actor||['prism','spill'].includes(e.order)||['move','interrupt','guard','win','loss'].includes(e.kind))return base;
+ if(['vesna','oath','harvest','deluge','charge','decree'].includes(e.order)&&world.summonView)return world.summonView(s,e,t,size[0]/size[1],base);
  const from=point(e.from),to=point(e.to);
  if(!from||!to)return base;
  const [w,h]=size,r=w/h,dist=Math.hypot(to[0]-from[0],to[2]-from[2]);
@@ -227,8 +231,9 @@ function choose(id){
  if(!cell(id))return;
  const s=vm.state,a=living(s,id);
  if(vm.pending&&!vm.target)return resetChoice();
- if(vm.pending&&vm.target===id)return commit(vm.mode,id);
+ if(vm.pending&&vm.target===id)return vm.mode==='hour'?undefined:commit(vm.mode,id);
  if(legal().includes(id))return arm(vm.mode,id);
+ if(vm.mode==='hour')return resetChoice(vm.mode,'Choose a marked fighter to return to their earlier position.');
  const context=['','move',...contextActions,'arts'].includes(vm.mode);
  if(a?.side==='enemy'){
   if(context&&rules.targets(s,'strike').includes(id))return arm('strike',id);
@@ -242,7 +247,9 @@ function choose(id){
   if(s.timeline)return resetChoice(mode(),a.name+' · '+a.hp+' HP · '+a.ap+' AP'+(a.id===s.active?' · In command':''));
   return send('select',a.id);
  }
- if(bells.includes(id)){
+ if(varda&&a?.side==='neutral')return hud.overlay('details',vm,a.id);
+ if(varda&&context&&rules.targets(s,'beacon').includes(id))return arm('beacon',id);
+ if(!varda&&bells.includes(id)){
   if(rules.targets(s,'ring').includes(id))return arm('ring',id);
   return resetChoice(vm.mode,s.bells.includes(id)?'This bell has already rung.':'Move next to '+id+' to ring it.');
  }
@@ -297,7 +304,7 @@ async function enableAuto(){
  // must never start making moves after the player returned to manual play.
  vm.auto=true;autoSteps=0;deadline=performance.now()+500;
  resetChoice('','Auto battle · Supplies reserved');
- try{decide??=(await import('./autoplay.mjs')).autoOrder}
+ try{decide??=(await (varda?import('../varda/auto.mjs'):import('./autoplay.mjs'))).autoOrder}
  catch{if(vm.auto)stopAuto('Auto battle unavailable. Check your connection.')}
 }
 function automate(now){
@@ -396,12 +403,12 @@ function send(id,key){
  if(id==='undo')return commit(id);
  if(id==='guard'||id==='end')return arm(id);
  const tiles=rules.targets(vm.state,id);
- if((contextActions.includes(id)||opt.group==='bag'||opt.range===0&&opt.group==='art')&&tiles.length===1)return arm(id,tiles[0]);
+ if(id!=='hour'&&(contextActions.includes(id)||opt.group==='bag'||opt.range===0&&opt.group==='art')&&tiles.length===1)return arm(id,tiles[0]);
  resetChoice(id,opt.description);
 }
 bindControls(canvas,{
  enabled:()=>!!world&&!hud.paper.open,
- state:{get busy(){return vm.busy},get auto(){return vm.auto},get pending(){return vm.pending},get zoom(){return cam.zoom}},
+ state:{get turn(){return vm.state},get busy(){return vm.busy},get auto(){return vm.auto},get pending(){return vm.pending},get zoom(){return cam.zoom}},
  command:send,zoom,hover,level:ground,
  pan:(dx,dy)=>manual(v=>panCourt(v,size,bounds,dx,dy)),
  rotate:(dx,angle)=>manual(v=>turnCourt(v,size,bounds,angle??(-dx*3.25/size[0]),locked),true)
@@ -414,7 +421,7 @@ document.addEventListener('visibilitychange',()=>{
 // Restored pages can still have the old party mounted in their GPU scene.
 addEventListener('pageshow',e=>{if(e.persisted&&log)location.reload()});
 addEventListener('storage',e=>{
- if(log&&(!e.key||e.key==='fallow.v2.epoch'||e.key==='fallow.v2.orders.'+mapId||e.key==='fallow.v2.profile')){
+ if(log&&(!e.key||(varda?e.key===ctx.key:e.key==='fallow.v2.epoch'||e.key==='fallow.v2.orders.'+mapId||e.key==='fallow.v2.profile'))){
   if(vm.auto)stopAuto();
   if(!play&&!hud.paper.open)location.reload();
   else vm.saveWarning='Campaign changed in another tab. Reload before continuing.';
@@ -429,14 +436,16 @@ async function init(){
  world=await makeScene(canvas,vm.state);
  if(log?.resumed){
   vm.mode=mode();
-  if(!vm.state.timeline)vm.message='Saved formation · Restart for the new turn order and party.';
+  if(!varda&&!vm.state.timeline)vm.message='Saved formation · Restart for the new turn order and party.';
  }
+ if(log?.warning)vm.message=vm.saveWarning=log.warning;
  resize();paint();densityChanges(resize);
  update(performance.now());
- if(log)discover(mapId);
+ if(log&&!varda){discover(mapId);earlierActs()}
  loader.hidden=true;document.body.dataset.ready='true';
  if(capture)window.choir={vm,send,world,cam,view,resize,paint,render:()=>{dirty=true;update(performance.now())},get play(){return play},seek:t=>{if(play)play.elapsed=play.length*t;dirty=true;update(performance.now())}};
- if(capture&&glassfen)window.glassfen2=window.choir;
+ if(capture&&varda)window.varda=window.choir;
+ else if(capture&&glassfen)window.glassfen2=window.choir;
  requestAnimationFrame(loop);
 }
 init().catch(err=>{console.error(err);fail('Unable to open WebGL. Check your connection and graphics settings.')});

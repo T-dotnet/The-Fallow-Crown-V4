@@ -19,10 +19,15 @@ export function motion(s,e){
  const q={...s,units:s.units.map(u=>({...u})),bells:s.bells.slice(),broken:s.broken.slice(),
   fire:{...s.fire},ice:{...s.ice},steam:{...s.steam}};
  const unit=id=>q.units.find(u=>u.id===id);
- for(const hit of e.hits)unit(hit.id).hp=hit.hp;
+ for(const hit of e.hits){
+  const target=unit(hit.id);
+  target.hp=hit.hp;
+  if(hit.yielded)target.yielded=true;
+ }
  if(e.actor&&e.from!==e.to&&point(e.from)&&point(e.to))unit(e.actor).face=aim(e.from,e.to);
  if(e.kind==='move'){
   unit(e.actor).at=e.to;
+  if(e.safe)unit(e.actor).safe=true;
   if(e.path?.length>1)unit(e.actor).face=aim(e.path.at(-2),e.to);
  }
  if(e.kind==='guard')unit(e.actor).guard=true;
@@ -58,6 +63,9 @@ export function motion(s,e){
   for(const id of source?.mist||[]){
    delete q.ice[id];delete q.fire[id];q.steam[id]=2;
   }
+ }
+ if(e.order==='spill'||e.order==='prism'){
+  for(const p of e.mist||[]){delete q.fire[p];delete q.ice[p];q.steam[p]=2}
  }
  if(e.kind==='tide'){
   q.tide=e.tide;

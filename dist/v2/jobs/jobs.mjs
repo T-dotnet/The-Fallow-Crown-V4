@@ -163,7 +163,7 @@ function render({keep=false,reveal=false,focus}={}){
  const {back,pending,north}=routes;
  $('#back').href=back;
  $('#back span').textContent=back===routes.battle?'Battle':back===routes.menu?'Main menu':
-  back===routes.town?north?winterTown.name:'Reedmarket':'Chapters';
+  back===routes.map?'Map':back===routes.town?north?winterTown.name:'Reedmarket':'Chapters';
  $('#pending').hidden=!pending;
  $('#equipped').textContent=job(profile.job).name+' · Rank '+rankProgress(profile).rank;
  for(const b of tabs)b.setAttribute('aria-pressed',tab===b.dataset.tab);
@@ -289,6 +289,8 @@ $('#banner').innerHTML=metal+pennant;
 $('#steps').innerHTML=rankSteps.map((xp,i)=>'<li>Rank '+(i+1)+'<b>'+xp+' XP</b></li>').join('');
 for(const n of document.querySelectorAll('[data-icon]'))n.outerHTML=icon(n.dataset.icon);
 render({reveal:tab==='gear'});
+$('main').inert=false;
+$('main').removeAttribute('aria-busy');
 
 // A slow or unsupported WebGL context must never block the inventory.
 try{

@@ -35,7 +35,7 @@ export function describe(data){
  const wins=data.victories.length;
  if(!wins&&!recent&&!data.profile)return null;
  const dest=recent||story.find(c=>!data.victories.includes(c.id))||story[0];
- const href=!recent?'/v2/scene/?battle='+dest.id+'&when=in':dest.id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+dest.id;
+ const href=!recent?'/v2/map/?battle='+dest.id:dest.id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+dest.id;
  return {dest,href,wins,pending,profile:data.profile&&normalizeCompany(data.profile,data.victories)};
 }
 export function replaceCampaign(data,store){

@@ -25,5 +25,5 @@ test('Scene replays return to the right notebook without starting a battle',()=>
   const q=sceneRoute('?battle=bell&when=out&back=diary'+suffix);
   assert.equal(q.destination,'/v2/diary/'+(suffix?'?edition=complete':'')+'#bell-out');
  }
- assert.equal(sceneRoute('?battle=bell&when=out').destination,'/v2/acts/#scales');
+ assert.equal(sceneRoute('?battle=bell&when=out').destination,'/v2/map/?battle=scales&from=bell');
 });

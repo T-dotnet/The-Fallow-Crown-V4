@@ -10,6 +10,9 @@ export function carvingStrength({x,y,mode,detailed},coarse){
 // Each band fades before its period drops below two device pixels.
 export const finishes=`
 uniform float carving;
+// Phone tiers stop at .57. The broad sheen below uses the original surface
+// samples there. Sub-pixel thread, scale and folded steel need a dense panel.
+float fineCloth(){return smoothstep(.58,1.,detailTier);}
 // An almond leaf with a punched seed and a raised rim. The punch repeats
 // in staggered rows, inside each plate's own unposed coordinate system.
 // Leave the silhouette clean once the die is less than ten pixels across.
@@ -54,14 +57,14 @@ float loom(vec2 p){
  float weft=fibre(q.y*708.);
  float nap=fibre(380.*q.x-328.*q.y);
  float weave=(.046+.016*weft)*warp-.032*weft+.024*nap;
- if(detailTier>0.){
+ if(detailTier>.58){
   // A broken herringbone through the coarser twill. Attenuate on the
   // continuous coordinates, before folding them over the seam.
   vec2 cloth=q*vec2(23.,34.);
   vec2 width=fwidth(cloth);
   float coverage=1.-smoothstep(.22,.48,width.y+1.34*width.x);
   float line=cloth.y+abs(fract(cloth.x)-.5)*1.34;
-  weave+=min(1.,detailTier)*coverage*(.046*sin(6.283185*line)+.021*nap);
+  weave+=fineCloth()*coverage*(.046*sin(6.283185*line)+.021*nap);
   weave+=max(0.,detailTier-1.)*coverage*.047*warp*weft;
  }
  return weave;
@@ -99,11 +102,11 @@ vec3 hideFinish(vec3 dye,vec3 lighting,vec2 p,vec4 grainMark,float rim,float bri
  float edge=rim*rim;
  vec3 rubbed=mix(dye,vec3(.73,.377,.176),.144*edge+.086*marks);
  float weight=1.+.23*grainMark.x+.49*grainMark.y+.235*grainMark.z+.26*grainMark.w+.026*raw;
- if(detailTier>0.){
+ if(detailTier>.58){
   // Creased hide with a warm, polished side to the grain. Coarser
   // fibres remain visible for longer than the tiny dimples between.
   float crease=fibre(193.*p.y-61.*p.x+3.2*grainMark.x+1.31*grainMark.z);
-  weight+=min(detailTier,1.)*.063*crease*(.73+.56*marks);
+  weight+=fineCloth()*.063*crease*(.73+.56*marks);
   if(detailTier>1.){
    vec2 q=p*vec2(76.,104.)+grainMark.xz*.23;
    float scale=1.-smoothstep(.079,.229,length(fwidth(q)));
@@ -133,13 +136,13 @@ vec3 steelFinish(vec3 pigment,vec3 lighting,vec2 p,vec4 grainMark,vec3 normal,fl
  vec3 c=pigment*lighting*(.81+.195*blue+.17*grainMark.x+.38*grainMark.y+.24*grainMark.z+.334*grainMark.w+.033*fine+.029*longMark);
  vec3 sky=mix(vec3(.86,.517,.258),vec3(.466,.741,.94),blue);
  c+=sky*(.137*blue+.175*rim*rim);
- if(detailTier>0.){
+ if(detailTier>.58){
   // Swept, layered steel runs the length of the edge. A second fine
   // pass picks out the lips of individual folds in close portraits.
   float strata=236.*p.x+33.*p.y+1.82*sin(42.*p.y+16.*p.x)+.87*grainMark.y;
   float fold=fibre(strata);
   float lip=fibre(2.*strata+.86);
-  c*=1.+min(1.,detailTier)*(.069*fold+.031*lip);
+  c*=1.+fineCloth()*(.069*fold+.031*lip);
   if(detailTier>1.){
    float grind=fibre(1013.*p.x+426.*p.y+2.6*grainMark.z);
    c+=sky*(detailTier-1.)*(.069*grind+.046*lip)*(.42+.58*keyLight);
@@ -158,11 +161,11 @@ vec3 furFinish(vec3 dye,vec3 lighting,vec2 p,vec4 brushMark,float rim,float brig
  vec3 under=dye*lighting*(.97+.54*brushMark.x+.29*brushMark.y+.19*brushMark.z+.27*brushMark.w);
  under+=dye*(.13*barb+.19*tufts)*(.32+.68*breaks);
  vec3 tips=mix(dye,vec3(.923,.759,.518),.44);
- if(detailTier>0.){
+ if(detailTier>.58){
   // Pale guard hairs bend over small clumps of darker undercoat.
   float curl=groom+.003*sin(40.*p.y+brushMark.x*2.);
   float locks=fibre(curl*194.+brushMark.w);
-  under*=1.+min(detailTier,1.)*.094*locks;
+  under*=1.+fineCloth()*.094*locks;
   if(detailTier>1.){
    float hairs=fibre(curl*1111.+brushMark.z*1.8);
    under+=tips*(detailTier-1.)*.116*hairs*breaks*(.61+.39*locks);
@@ -177,9 +180,9 @@ vec3 hornFinish(vec3 dye,vec3 lighting,vec2 p,vec4 mark,float rim,float bright){
  float stain=smoothstep(.03,.24,-mark.x+.42*mark.w);
  vec3 bone=mix(dye,vec3(.491,.237,.07),.19*stain);
  vec3 core=bone*lighting*(.982+.052*band+.035*split+.36*mark.y+.21*mark.w);
- if(detailTier>0.){
+ if(detailTier>.58){
   float ring=127.*p.y+9.*p.x+mark.z*1.2;
-  core*=1.+min(1.,detailTier)*.069*fibre(ring);
+  core*=1.+fineCloth()*.069*fibre(ring);
   if(detailTier>1.)core+=bone*(detailTier-1.)*.058*fibre(4.*ring+.65);
  }
  return core+vec3(.951,.65,.327)*(.126*rim*rim+.072*bright);
@@ -195,15 +198,90 @@ vec3 scaleFinish(vec3 dye,vec3 lighting,vec2 p,vec4 mark,float rim,float gleam,f
  float line=exp(-106.*v*v)*zoom;
  float bead=exp(-290.*(v+.063)*(v+.063))*zoom;
  vec3 c=dye*lighting*(.951+.42*mark.x+.22*mark.y+.177*mark.w-.32*line);
- if(detailTier>0.){
+ if(detailTier>.58){
   // Short radial grooves stop at the lacquered edge of each scale.
   float fade=1.-smoothstep(.024,.07,spread.x+spread.y);
   float ray=cos(dx*(32.+14.*v))*sin(3.141593*fract(q.y));
-  c*=1.+min(1.,detailTier)*.093*fade*ray*(1.-line);
+  c*=1.+fineCloth()*.093*fade*ray*(1.-line);
   if(detailTier>1.)c+=vec3(.23,.56,.72)*(detailTier-1.)*.13*fade*ray*bead;
  }
  c+=vec3(.21,.57,.621)*(.079+.27*rim*rim+.102*bead)*(.6+.4*keyLight);
  c+=vec3(.95,.777,.418)*(.10*bead+.29*smoothstep(.88,.994,gleam+mark.y*.069))*keyLight;
+ return c;
+}
+// A narrow warm terminator on skin and a cool sky edge on plate. Use the
+// existing pigment wash, surface normals and active spell light. No extra
+// texture reads, render passes or light lists, including on touch screens.
+#define PORTRAIT_GLAZE
+vec3 portraitGlaze(vec3 c,float surface,vec3 dye,vec2 p,vec4 wash,vec3 N,
+ float rim,float key,float gloss,float lit,vec3 pos,vec3 viewRay){
+ bool face=abs(surface-5.)<.25||abs(surface-9.)<.25||abs(surface-10.)<.25;
+ bool plate=abs(surface-13.)<.25||abs(surface-15.)<.25;
+ bool cloth=abs(surface-4.)<.25||abs(surface-14.)<.25;
+ // Brown curls and the warm black glaze used on hair. Leave blue water
+ // pottery, mirrors, timber, ice, masonry and gold-ground icons alone.
+ bool hair=abs(surface-8.)<.25&&dye.r<.61&&dye.r>dye.g*1.2&&dye.b<.28;
+ if(!face&&!plate&&!cloth&&!hair)return c;
+ float grade=min(1.,detailTier);
+ float tooth=wash.y-.5;
+ float edge=rim*rim;
+ if(face){
+  float warmth=smoothstep(.01,.25,dye.r-dye.g);
+  float shade=smoothstep(-.55,.29,lit);
+  float plane=(key-.32)*.133+(N.y-.07)*.074;
+  // Retain the painted value of a dark lash and the cool iris beneath it.
+  c*=1.+(.54+.46*warmth)*plane-.086*edge;
+  c+=vec3(.069,.021,.007)*warmth*(1.-shade)*(.38+rim);
+  c+=vec3(.043,.03,.02)*smoothstep(.865,.995,gloss)*warmth;
+  if(detailTier>.65){
+   // Pigment drag across the lit cheek. Suppress all ridges below the
+   // resolvable scale so neither the lashes nor the silhouette shimmer.
+   float drag=fibre(313.*p.x+209.*p.y+2.1*tooth);
+   float amount=smoothstep(.65,1.5,detailTier)*warmth;
+   c*=1.+amount*(.048*tooth+.010*drag);
+  }
+ }else if(hair){
+  // Light follows a bent tress, with a wider chestnut reflection under
+  // the bright strand. Filtering is in the original rig's coordinates.
+  float sweep=1.-smoothstep(.09,.47,abs(N.y-.19+.16*tooth));
+  float lock=0.;
+  if(detailTier>.65){
+   float section=p.x-.14*p.y+.006*tooth;
+   float bend=section+.0036*sin(52.*p.y+tooth);
+   lock=fibre(415.*bend)+.47*fibre(843.*bend+.71);
+   c*=1.+.077*lock*smoothstep(.65,1.42,detailTier);
+  }
+  c+=vec3(.169,.092,.056)*sweep*(.16+.69*key+.235*edge)*(.67+.18*lock);
+ }else if(plate){
+  float roll=smoothstep(.24,.79,N.y+.12*tooth);
+  c+=vec3(.077,.116,.146)*roll*(.36+.64*edge);
+  c+=vec3(.082,.052,.029)*smoothstep(.886,.995,gloss)*(.46+key);
+ }else{
+  // Velvet edge on the folds and a cool, shaded underside.
+  float fibreLight=edge*(.43+.57*max(.0,N.y));
+  c+=mix(dye,vec3(.863,.736,.552),.46)*fibreLight*(.104+.062*grade);
+  c*=1.-.071*max(.0,-N.y);
+ }
+ // The brightest specular stroke moves with the actual orb or blade.
+ // The softer diffuse spill remains in the shared scene lighting.
+ if(dot(energy,energy)>.005){
+  vec3 ray=spell-pos;
+  float d=dot(ray,ray);
+  if(d<6.25){
+   vec3 L=ray*inversesqrt(.0001+d);
+   float back=sat(dot(N,L));
+   float gain=(1.-.16*d)/(.83+1.24*d);
+   if(plate){
+    vec3 h=viewRay+L;
+    float spec=sat(dot(N,h)*inversesqrt(.001+dot(h,h)));
+    float peak=smoothstep(.868,.997,spec+.018*tooth);
+    c+=energy*gain*back*(.34*peak+.12*edge);
+   }else{
+    float scatter=face?.062:hair?.124:.088;
+    c+=energy*gain*scatter*(.17+.83*back)*(.29+edge);
+   }
+  }
+ }
  return c;
 }
 `;

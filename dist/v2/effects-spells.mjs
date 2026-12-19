@@ -117,7 +117,7 @@ export function storm(f,e,sela,t,sea){
   }
  }
  const tone=lerp(lapis,ice,.44+flash*.35);
- f.illuminate(t<.443?node:lift(center,.65),tone,.592*wind+1.714*flash+.67*branch,.361*flash);
+ f.illuminate(lerp(node,lift(center,.65),smooth(.444,.529,t)),tone,.592*wind+1.714*flash+.67*branch,.361*flash);
 }
 
 // Unlike a current through water, Tempest answers each exposed foe
@@ -130,10 +130,12 @@ export function tempest(f,e,actor,t,sea){
  bolt(f,gem,rise,t,52,plume,.022,11,1);
  f.gleam(gem,.44,pearl,plume,t*4);
  const floor=lift(ground(e.from,sea),.091);
+ let first;
  f.medallion(floor,.498+.428*wind,ice,wind,.72*t);
  for(const [i,h] of e.hits.entries()){
   if(!h.damage&&!h.sealed&&!h.guarded)continue;
   const mark=lineOfFire(e,h,sea),p=lift(ground(h.at,sea),.08);
+  first??=mark;
   const cloud=shift(mark,.473*sin(i*3.41+.5),4.81,.36*cos(i*2.34));
   const end=lerp(cloud,mark,smooth(.37,impact,t));
   bolt(f,cloud,end,t,225+i*19,crack,.034,17,1);
@@ -143,7 +145,9 @@ export function tempest(f,e,actor,t,sea){
   f.ring(p,.159+.55*smooth(.44,.84,t),.017,ice,wave,20);
   sparks(f,p,t-impact,ice,14,1.14,.412);
  }
- f.illuminate(gem,lerp(lapis,ice,.21+.57*crack),.64*wind+1.38*crack,.227*crack);
+ // Send the key light along the first bolt when the sky breaks.
+ const focus=first?lerp(gem,first,smooth(.338,impact,t)):gem;
+ f.illuminate(focus,lerp(lapis,ice,.21+.57*crack),.64*wind+1.38*crack,.227*crack);
 }
 
 // A cut crystal with a blue foot, a clear shaft and six uneven faces.
@@ -216,7 +220,7 @@ export function frost(f,e,sela,t,sea,minor=false){
   f.glow(lift(home,.26),.839,ice,.34*wave,.641);
   sparks(f,home,t-impact,pearl,minor?8:21,1,.43);
  }
- f.illuminate(t<impact?core:lift(home,.46),ice,(minor?.72:1)*(.376*wind+.714*strength+1.184*wave));
+ f.illuminate(lerp(core,lift(home,.46),smooth(impact,.574,t)),ice,(minor?.72:1)*(.376*wind+.714*strength+1.184*wave));
 }
 
 export function rally(f,e,caster,t,sea){

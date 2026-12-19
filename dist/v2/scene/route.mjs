@@ -12,7 +12,8 @@ export function sceneRoute(query){
  const film=filmById(id+(out?'-out':'-in'));
  const i=story.indexOf(chapter);
  const next=i<0?id:story[i+1]?.id||id;
- const destination=diary?'/v2/diary/'+(params.get('edition')==='complete'?'?edition=complete':'')+'#'+id+(out?'-out':'-in'):out?'/v2/acts/#'+next:
+ const after=chapter.contract?'/v2/acts/#'+id:id==='thresh'?'/varda/?v=2':'/v2/map/?battle='+next+'&from='+id;
+ const destination=diary?'/v2/diary/'+(params.get('edition')==='complete'?'?edition=complete':'')+'#'+id+(out?'-out':'-in'):out?after:
   id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+id;
  return {chapter,id,out,diary,film,destination,lines:out?chapter.closing:chapter.opening};
 }

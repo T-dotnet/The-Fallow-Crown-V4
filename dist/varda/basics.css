@@ -1,0 +1,19 @@
+@font-face{font-family:Cinzel;src:url(../shrine/vendor/cinzel.woff2) format('woff2');font-weight:400 800;font-display:swap}
+@font-face{font-family:Source;src:url(../shrine/vendor/source.woff2) format('woff2');font-weight:200 900;font-display:swap}
+*{box-sizing:border-box}
+html{background:#071722;color-scheme:dark;color:#ffe9bf;font-family:Source,system-ui,sans-serif}
+body{margin:0}
+button,a{touch-action:manipulation;-webkit-tap-highlight-color:#ecc47930}
+button{font:inherit;color:inherit}
+button:not(:disabled){cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid #9bf8df;outline-offset:2px}
+[hidden]{display:none!important}
+.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+#load{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 25%,#624428,#132431 54%,#06121d);text-align:center;color:#ffe4b1}
+#load .crossing{padding:20px}
+#load h1{font:600 clamp(24px,3.3vw,55px)/1.18 Cinzel,serif;margin:0 0 15px}
+#load p{letter-spacing:.16em;text-transform:uppercase;color:#ffd78f}
+#load span{color:#bfdecf}
+#load a,#load button{display:inline-block;padding:12px;margin:6px;color:#fbd690;border:1px solid #d5a855;background:#102334}
+#persistence{position:fixed;z-index:180;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:95vw;background:#631d15;color:#fff0d5;padding:8px 16px;border:1px solid #d9ae74;font-size:16px;cursor:pointer}

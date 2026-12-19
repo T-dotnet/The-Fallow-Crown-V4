@@ -18,6 +18,32 @@ float rakeLight(vec3 position,vec3 sun,float height){
  vec3 uphill=dFdx(height)*cross(dy,normal)+dFdy(height)*cross(normal,dx);
  return clamp(-dot(uphill,sun)/max(1.e-14,dot(normal,normal)),-1.,1.);
 }
+// Raking sunlight for a face of chiseled stone or a worn plank. Reuse the
+// atlas wash at its existing mip. The shadow and the warm lip separate in
+// opposite directions when the light moves across the grain. The shorter
+// phone pass uses this even when the fine engraving plate is switched off.
+vec3 surfaceLight(vec3 c,vec3 position,vec3 n,vec3 sun,float key,vec4 wash,float body,
+                  float wet,float snow,bool wood,bool top){
+ vec3 pixel=fwidth(position);
+ float crisp=1.-smoothstep(.023,.077,max(pixel.x,max(pixel.y,pixel.z)));
+ float exposure=min(detailTier,1.)*(.39+.61*crisp);
+ float cut=rakeLight(position,sun,body*(wood?.022:.029)+.008*wash.r+.003*wash.a);
+ // Wide, low-frequency boundaries between planes. Let the high pass add
+ // the smaller cuts, without outlining stones across projected silhouettes.
+ float lift=exposure*cut*(1.-.73*snow)*(.22+.54*key);
+ c*=1.+.43*min(0.,lift);
+ vec3 glint=wood?vec3(.36,.201,.089):mix(vec3(.297,.237,.168),vec3(.116,.217,.215),wet);
+ c+=glint*max(0.,lift)*(1.-.42*sat(c.g));
+ if(!top){
+  float h=position.y-sea;
+  float zone=(1.-smoothstep(.04,.98,h))*smoothstep(-.08,.09,h);
+  float pulse=.5+.5*sin(14.1*h+2.84*wash.r+.89*clockTime+1.76*dot(position.xz,n.zx));
+  float bounce=(.25+.75*pulse)*zone*exposure*(.94-.55*key);
+  vec3 reflected=climate>3.5&&climate<4.5?vec3(.162,.048,.011):vec3(.026,.097,.107);
+  c+=reflected*bounce*(wood?.68:1.);
+ }
+ return c;
+}
 vec3 tablet(vec3 c,vec2 p,vec2 cell,vec3 col,vec4 wash,float key,float wet,float snow,bool top,bool wood,bool lime,vec3 position,vec3 sun,float body){
  vec2 pixel=fwidth(p);
  float focus=1.-smoothstep(.012,.036,max(pixel.x,pixel.y));
@@ -89,6 +115,14 @@ vec3 tablet(vec3 c,vec2 p,vec2 cell,vec3 col,vec4 wash,float key,float wet,float
   c*=1.+clamp(cut,-.38,.38)*hd*(wood?1.09:.96)*(1.-snow*.89);
   vec3 highlight=wood?vec3(.29,.154,.047):mix(vec3(.193,.166,.137),vec3(.194,.26,.317),wet);
   c+=highlight*hd*max(cut,0.)*light;
+  // The glancing side of a housing joint catches a thin warm return.
+  // The bevel is sampled from the same gouge as its darker edge.
+  float bevel=rakeLight(position,sun,(cut+.37*marks.g)*.0032);
+  c+=highlight*hd*(.56+.44*key)*bevel*(1.-snow*.83);
+  if(wood){
+   float resin=smoothstep(.47,.76,wash.r+.15*ink.r)*close;
+   c+=vec3(.082,.047,.012)*resin*max(0.,bevel)*light;
+  }
   if(!wood){
    float vein=marks.g*hd*(1.-snow*.82)*(lime?.66:1.);
    c*=1.+min(vein,0.)*.87;
@@ -146,5 +180,30 @@ vec3 iconLight(sampler2D image,vec2 st,vec3 col,float key,float sheen){
  float leaf=smoothstep(.097,.45,col.r-col.b)*smoothstep(.47,.91,col.r);
  vec3 gild=vec3(1.,.805,.378)*leaf*(.047+.067*key)*sheen;
  return clamp(col+close*(.399*relief+.102*cut+gild),0.,1.16);
+}
+`;
+
+// The two rivers have different currents and shores. This shared brush
+// adds a cobalt trough with a narrow lip of light, taking its direction,
+// reflected colour and drift from the river being drawn. No new maps.
+export const reflectedLight=`
+vec3 waterGlaze(vec3 c,vec2 q,vec2 wash,float chop,float mirror,float sunlit,
+                float strength,float warmth,float clock){
+ float phase=dot(q,vec2(.493,3.446))+.19*wash.x+.142*wash.y-.176*clock;
+ phase+=.139*sin(q.x*3.41+q.y*.937-.81*clock+wash.x*2.31);
+ phase+=.109*sin(2.71*q.y-1.83*q.x+wash.y*3.63-.317*clock)+.064*chop;
+ float coverage=max(fwidth(phase),.0001);
+ float fade=1.-smoothstep(.096,.335,coverage);
+ float lip=abs(fract(phase+.5)-.5);
+ float crest=1.-smoothstep(.028,.084+.57*coverage,lip);
+ float shadow=abs(fract(phase+.651)-.5);
+ float trough=1.-smoothstep(.028,.146+.51*coverage,shadow);
+ float glaze=strength*fade*min(1.,detailTier)*(.24+.76*sunlit);
+ float broken=smoothstep(.311,.628,.42*wash.x+.46*wash.y+.119*chop);
+ vec3 colour=mix(vec3(.199,.409,.398),vec3(.602,.404,.169),warmth);
+ float amount=glaze*broken*(1.-.73*mirror);
+ c*=1.-.169*trough*amount;
+ c+=colour*crest*amount*(1.-.69*smoothstep(.23,.87,c.g))*.61;
+ return c;
 }
 `;

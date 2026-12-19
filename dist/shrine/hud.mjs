@@ -171,7 +171,7 @@ function phase(vm){
       (!main&&!isEnemy?' data-person="'+id+'"':'')+(active?' aria-current="true"':'')+
       (!isEnemy&&!can?' data-spent':'')+(risk?' data-danger':'')+(!unit.hp?' disabled':'')+'>'+
       '<span class="bh-cameo" style="background-image:url('+art+')" aria-hidden="true"></span>'+arch+
-      '<i style="--health:'+100*unit.hp/(unit.max??35)+'%"></i>'+(active&&main?icon('crown'):'')+'</button>';
+      '<i style="--health:'+100*unit.hp/(unit.max??35)+'%"></i>'+(active&&!isEnemy?icon('crown'):'')+'</button>';
   };
   return '<div class="bh-phase"><div class="bh-watchline" role="group" aria-label="Your turn · '+ready+' ready · '+foes.length+' opponents">'+
     '<div class="bh-company">'+medal(s)+(s.allies||[]).map(a=>medal(a)).join('')+'</div>'+
@@ -237,6 +237,7 @@ function readout(vm,menu){
     details+'" title="'+details+'"><span class="bh-painted">'+inscription(who,face(who))+'</span>';
   const tile=clearText(unit.at)+' · '+clearText(label)+(node?' · Height '+node.level:'');
   const pipState=(unit.moved?'Move spent':'Move ready')+', '+(unit.acted?'Action spent':'Action ready');
+  const remaining=unit.moved?unit.acted?'Done':'Act left':unit.acted?'Move left':'Ready';
   return '<div class="bh-unit">'+emblem+'</button>'+
     '<div class="bh-health"><button type="button" class="bh-details" data-do="details" data-value="'+(ally?.id||'mara')+'" aria-label="'+
     details+' · '+tile+' · '+pipState+'" title="'+details+' · '+tile+' · '+pipState+'"></button><div class="bh-person"><strong>'+
@@ -248,7 +249,7 @@ function readout(vm,menu){
     '<div class="bh-foot"><span class="bh-location">'+clearText(unit.at)+'<span> · '+clearText(ally?roles[ally.id][0]:label)+'</span></span>'+
     (badges.length?'<span class="bh-badges">'+clearText(badges.join(' · '))+'</span>':
       '<span class="bh-pips" aria-label="'+pipState+
-      '"><i class="'+(unit.moved?'spent':'')+'"></i><i class="'+(unit.acted?'spent':'')+'"></i></span>')+
+      '"><i class="'+(unit.moved?'spent':'')+'"></i><i class="'+(unit.acted?'spent':'')+'"></i><span class="bh-remaining">'+remaining+'</span></span>')+
       '</div></div>'+roster(vm,menu,ally)+'</div>';
 }
 function actionButton(vm,key,menu){
@@ -402,7 +403,7 @@ export function createHUD(container,send){
     '<div class="bh-lens" role="group" aria-label="Battle controls">'+
     camera.slice(2,4).map(cameraButton).join('')+
     seal('Camera rotation and zoom','lenses','inspect','','aria-expanded="false" aria-controls="bh-rack"')+
-    '<button type="button" class="bh-seal bh-auto" data-do="auto" aria-keyshortcuts="Shift+A" aria-label="Auto battle" aria-pressed="false" title="Start auto battle" hidden><span>Auto</span></button>'+
+    '<button type="button" class="bh-seal bh-auto" data-do="auto" aria-keyshortcuts="Shift+A" aria-label="Auto battle" aria-pressed="false" title="Start auto battle" hidden><span>Auto</span>'+icon('play')+icon('pause')+'</button>'+
     '<div id="bh-rack" class="bh-rack" hidden>'+camera.filter(([v])=>v!=='reset'&&v!=='focus').map(cameraButton).join('')+'</div></div>'+
     '<section class="bh-bottom" aria-label="Battle commands"></section>';
   const head=container.querySelector('.bh-top'),bottom=container.querySelector('.bh-bottom'),

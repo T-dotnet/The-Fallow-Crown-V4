@@ -1,0 +1,73 @@
+// Resolve a painted route from a read-only V2 snapshot. A chapter started
+// through Chapter Select may have its own pin beyond the clouds. It never
+// grants an intervening victory or advances the illuminated road.
+import {acts,chapters as river,town as reedmarket} from '../../shrine/chronicle.mjs';
+import {explored} from '../../shrine/cartography.mjs';
+import {winterRoute,contracts,exploredWinter,openWinter} from '../../shrine/winter-story.mjs';
+import {winterTown,isWinter} from '../../shrine/winter-index.mjs';
+import {normalizeCompany} from '../acts/profile.mjs';
+import {snapshot} from '../menu/records.mjs';
+
+const all=[...river,...winterRoute,...contracts];
+const chapter=id=>all.find(c=>c.id===id);
+const battle=id=>id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+id;
+export const roman=['I','II','III','IV','V','VI','VII','VIII'];
+
+export function mapRoad(search='',memory){
+ const params=new URLSearchParams(search),saved=snapshot(memory);
+ const cleared=saved.victories,profile=normalizeCompany(saved.profile,cleared);
+ const won=id=>cleared.includes(id);
+ const requested=chapter(params.get('battle'))?.id;
+ const returnId=params.get('back')==='battle'?(chapter(params.get('return'))?.id||requested):undefined;
+ const from=chapter(params.get('from'))?.id;
+ const pending=id=>!!saved['orders.'+id]||returnId===id;
+ const campaign=won('bell')?winterRoute:river;
+ const frontier=list=>list.find(c=>!won(c.id))?.id||list.at(-1).id;
+ const latest=chapter(saved.last)&&pending(saved.last)?saved.last:all.find(c=>pending(c.id))?.id;
+ const fallback=from&&won(from)?frontier(campaign):latest||frontier(campaign);
+ const back=returnId?battle(returnId):'/v2/menu/';
+ function address(id){
+  const query=new URLSearchParams({battle:id});
+  if(returnId){
+   query.set('back','battle');
+   if(returnId!==id)query.set('return',returnId);
+  }
+  if(params.has('capture'))query.set('capture','1');
+  return '/v2/map/?'+query;
+ }
+ function select(id){
+  const north=isWinter(id),list=north?winterRoute:river;
+  const town=north?winterTown:reedmarket;
+  const preview=north&&!won('bell');
+  const lit=preview?[]:cleared;
+  const sites=(north?exploredWinter:explored)(lit);
+  const road=list.filter(c=>sites.includes(c.id)||pending(c.id));
+  // Contracts belong to Loafbridge. Only their own selected task or
+  // unfinished work appears in the location cycle, never a new landmark.
+  const notices=north?contracts.filter(c=>pending(c.id)||c.id===id&&(won(c.id)||openWinter(c.id,cleared))):[];
+  const available=[...road,...notices];
+  const c=available.find(entry=>entry.id===id)||road.find(entry=>!won(entry.id))||road.at(-1);
+  const number=c.contract?contracts.indexOf(c):list.indexOf(c);
+  const busy=pending(c.id),done=won(c.id),locked=preview&&!busy&&!(c.contract&&done);
+  const primary=busy?{label:'Resume',icon:'play',url:battle(c.id)}:
+   locked?{label:'Act I map',icon:'left',url:address(frontier(river))}:
+   {label:done?'Replay':'Enter battle',icon:done?'replay':'strike',url:'/v2/scene/?battle='+c.id+'&when=in'};
+  const caption=locked?'Defeat the Drowned Bell to unlock Act II.':c.brief;
+  const location=(c.contract?'Contract ':'Battle ')+roman[number]+' · '+c.location;
+  const points=available.map(entry=>entry.id);
+  const cycle=step=>points[(points.indexOf(c.id)+step+points.length)%points.length];
+  const other=north?river:winterRoute;
+  const otherId=other.find(entry=>pending(entry.id))?.id||(!north&&!won('bell')?'scales':frontier(other));
+  return {id:c.id,c,north,list,act:acts[north?1:0],town,road,available,lit,preview,
+   selected:c.contract?'town':c.id,progress:road.filter(entry=>won(entry.id)).length,
+   number,location,caption,primary,busy,done,locked,cycle,otherId};
+ }
+ const initial=select(requested||fallback);
+ const i=initial.list.findIndex(c=>c.id===initial.id);
+ const arrived=!!from&&won(from)&&!initial.preview&&i>0&&initial.list[i-1].id===from&&
+  !won(initial.id)&&initial.list.slice(0,i).every(c=>won(c.id));
+ // A move from one painted plate to another has no shared coordinates.
+ const departed=arrived?from:'',reveal=arrived?initial.id:'';
+ const crossing=from==='bell'&&won('bell')&&initial.id==='scales';
+ return {initial,select,back,address,returnId,won,pending,cleared,profile,departed,reveal,crossing};
+}

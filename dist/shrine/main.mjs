@@ -5,7 +5,7 @@ import {demo,demoReturn} from './edition.mjs';
 import {recordDiscovery} from './diary-progress.mjs';
 import {lockZoom,aimBadge,previewStep,packLabels,holdMillis,holdMotion,frameBudget} from './touch.mjs';
 import {draggingTogether,frameActor,pinchZoom} from './zoom.mjs';
-import {arrowTarget,cameraFrame,turnRate,wheelStep} from './controls.mjs';
+import {arrowTarget,bindOrderPresses,cameraFrame,captionPick,turnRate,wheelStep} from './controls.mjs';
 import {reversal} from './reversal.mjs';
 import {createVault,freshBook,chapter,prefKey,hubUrl} from './vault.mjs';
 import {purseVictory,supplies,candidates} from './provisions.mjs';
@@ -272,19 +272,6 @@ export async function mount(){
    const tile=place(vm.s,id);tile[1]=Math.max(tile[1],tide(vm.s));
    return stage.art.project(tile);
   });
- }
- // Labels move to avoid each other, so their tap areas must follow the
- // rendered positions. Keep the canvas in charge of all camera gestures.
- function labelAt(x,y,hit){
-  for(const label of healthLabels){
-   const dx=Math.abs(x-Math.round(label.x)),dy=Math.abs(y-Math.round(label.y));
-   if(dx>label.w/2||dy>label.h/2)continue;
-   // When tapping a lit tile under the label, favour the badge only
-   // inside its centre. The icon's decorative ends must not steal moves.
-   if(hit?.at&&vm.choices[hit.id]&&Math.hypot(dx,dy)>Math.min(label.h*.33,Math.max(1,hit.gap*.45)))continue;
-   const id=label.node.dataset.unit;
-   return people(vm.s).find(unit=>unit.id===id&&unit.hp);
-  }
  }
  function paint(){
   const data=stage.draw(vm,displayClock,timeline);
@@ -600,7 +587,10 @@ export async function mount(){
  }
  window.addEventListener('keydown',e=>{
   // Leave browser zoom, history and platform shortcuts to the browser.
-  if(dialog.isOpen()||e.ctrlKey||e.altKey||e.metaKey||e.target?.isContentEditable)return;
+  if(dialog.isOpen()||presses.active||e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented||
+   e.isComposing||e.target?.isContentEditable||e.target?.closest?.('input,textarea,select'))return;
+  if(e.repeat&&['Enter',' ','Escape','1','2','3','u'].includes(e.key)){e.preventDefault();return}
+  if((e.key==='Enter'||e.key===' ')&&e.target.closest?.('button,a,[role=button]'))return;
   if(e.shiftKey&&e.key.toLowerCase()==='a'&&!e.isComposing){
    e.preventDefault();
    if(!e.repeat)send('auto');
@@ -617,10 +607,9 @@ export async function mount(){
   if(e.key==='Escape'&&vm.s.result){if(card.hidden)send('after');else send('result');return}
   if(e.key==='Escape'){e.preventDefault();return vm.busy?skip():send('cancel')}
   if(vm.busy||vm.inspect||vm.details||vm.s.result)return;
-  if(e.repeat&&['Enter',' ','1','2','3'].includes(e.key)){e.preventDefault();return}
   if(e.key==='Enter'&&e.shiftKey&&!vm.review){e.preventDefault();return send('end')}
-  if(e.key==='Enter'&&vm.review&&e.target.tagName!=='BUTTON'){e.preventDefault();return send('confirm')}
-  if(e.key==='Home'||e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();return camera('focus')}
+  if(e.key==='Enter'&&vm.review){e.preventDefault();return send('confirm')}
+  if(e.key==='Home'||e.key===' '){e.preventDefault();return camera('focus')}
   if(['1','2','3'].includes(e.key)){e.preventDefault();cameraMove=null;return commandSlot(Number(e.key)-1)}
   if(e.key==='ArrowUp'||e.key==='ArrowDown'||(vm.review||e.shiftKey)&&['ArrowLeft','ArrowRight'].includes(e.key)){
    e.preventDefault();return aimKey(e.key);
@@ -656,6 +645,7 @@ export async function mount(){
  function endTouches(){
   cursors.clear();pinch=null;suppress=true;cameraMove=null;stopAim();
  }
+ const presses=bindOrderPresses($('#battle'),canvas,vm,endTouches);
  function trackAim(x,y){
   const hit=stage.pick(vm,x,y);
   const target=hit&&vm.choices[hit.id]?hit.id:'';
@@ -688,9 +678,9 @@ export async function mount(){
   aiming=true;trackAim(p.x,p.y);
  }
  canvas.addEventListener('pointerdown',e=>{
-  if(vm.busy||dialog.isOpen()||e.button>2||vm.details&&!vm.inspect)return;
+  if(presses.blocked(e.pointerId)||vm.busy||dialog.isOpen()||e.button>2||vm.details&&!vm.inspect)return;
   cameraMove=null;
-  canvas.setPointerCapture(e.pointerId);
+  try{canvas.setPointerCapture(e.pointerId)}catch{return}
   const p={x:e.clientX,y:e.clientY,a:e.clientX,b:e.clientY,start:e.timeStamp,limit:e.pointerType==='touch'?9:5,
    touch:e.pointerType==='touch',pan:e.button===1||e.button===2||e.shiftKey,secondary:e.button===2};
   cursors.set(e.pointerId,p);
@@ -739,9 +729,6 @@ export async function mount(){
   }
  });
  canvas.addEventListener('pointerleave',()=>{if(!aiming){vm.hover='';needsFrame=true}});
- canvas.addEventListener('pointercancel',endTouches);
- canvas.addEventListener('lostpointercapture',e=>{if(cursors.has(e.pointerId))endTouches()});
- window.addEventListener('blur',endTouches);
  canvas.addEventListener('pointerup',e=>{
   const p=cursors.get(e.pointerId);cursors.delete(e.pointerId);
   if(pinch){
@@ -753,15 +740,19 @@ export async function mount(){
   stopAim();
   if(!p||suppress||cursors.size||vm.busy||vm.inspect||vm.details||vm.s.result||dialog.isOpen())return;
   if(p.pan){if(p.secondary&&vm.review)send('cancel');return}
-  const hit=stage.pick(vm,e.clientX,e.clientY);
+  // A short tap uses the touchdown position, so a few pixels of lift-off
+  // drift cannot change rows on a phone. A held aim follows the finger.
+  if(!wasAiming&&Math.hypot(e.clientX-p.a,e.clientY-p.b)>p.limit)return;
+  const hit=stage.pick(vm,held?e.clientX:p.a,held?e.clientY:p.b);
   // A held gesture always ends in a review, even on an already chosen cell.
   if(held&&(wasAiming||hit&&vm.choices[hit.id])){
    if(hit&&vm.choices[hit.id]&&vm.selected!==hit.id)send('field',hit.id);
    return;
   }
-  if(Math.hypot(e.clientX-p.a,e.clientY-p.b)>p.limit)return;
-  const label=labelAt(e.clientX,e.clientY,hit);
+  const caption=captionPick(healthLabels,p.a,p.b,hit,vm.choices);
+  const label=caption.id&&people(vm.s).find(unit=>unit.id===caption.id&&unit.hp);
   if(label)return isPart(label.id)?send('part',label.id):send('field',label.at);
+  if(caption.covered&&vm.review&&vm.selected===hit?.id)return;
   if(!hit){if(vm.review)send('cancel');return}
   if(hit.part)return send('part',hit.part);
   send('field',hit.id);
@@ -791,7 +782,7 @@ export async function mount(){
  }
  window.addEventListener('pagehide',saveInterruptedOrder);
  document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){if(vm.auto)stopAuto();saveInterruptedOrder();endTouches();if(timeline)timeline.suspended=performance.now()}
+  if(document.hidden){if(vm.auto)stopAuto();saveInterruptedOrder();if(timeline)timeline.suspended=performance.now()}
   else{
    if(timeline?.suspended&&timeline.start!=null)timeline.start+=performance.now()-timeline.suspended;
    if(timeline)delete timeline.suspended;

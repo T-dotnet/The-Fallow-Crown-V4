@@ -27,7 +27,7 @@ const root=base+'/v2/menu/';
    localStorage.setItem('fallow.v2.seen','["bell"]');
   });
   await p.reload();
-  assert.equal(await p.locator('#start').getAttribute('href'),'/v2/scene/?battle=ford&when=in');
+  assert.equal(await p.locator('#start').getAttribute('href'),'/v2/map/?battle=ford');
   await click('.diary-link');
   await click('[data-key="cutscenes"]');
   await click('.di-row[data-key="bell-out"]');
