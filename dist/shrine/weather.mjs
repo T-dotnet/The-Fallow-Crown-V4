@@ -21,7 +21,19 @@ function rotate(list,first){
 const roads={
  ford:cycle([2,3,2]),ferry:rotate(cycle([3,3,2]),'Fog'),
  archive:cycle([2,1,4]),kiln:cycle([5,1,2],false,'Fires doused'),
- gate:rotate(cycle([3,2,1]),'Storm')
+ gate:rotate(cycle([3,2,1]),'Storm'),
+ // Winter patrols keep different watches. The conditions stay in the
+ // shared forecast so the director, movement and saved turns agree.
+ scales:cycle([2,2,2],false,'Meltwater over the bridges'),
+ furrow:cycle([5,2,1],false,'Wheat fires doused'),
+ orchard:rotate(cycle([3,2,3],false,'Marsh paths flooded'),'Fog'),
+ weir:rotate(cycle([3,3,1],false,'Sluice bridges submerged'),'Storm'),
+ mill:cycle([3,2,2],false,'Mill bridges flooded'),
+ letter:cycle([4,1,2],false,'Star pools overflowing'),
+ rope:rotate(cycle([4,2,2],false,'Low crossings flooded'),'Fog'),
+ honey:cycle([3,1,2],false,'Spring paths flooded'),
+ saltroad:cycle([2,3,1],false,'Brine over the fords'),
+ gorge:rotate(cycle([2,1,4],false,'Ravine flooded'),'Fog')
 };
 export function sky(s){
  const turn=Math.max(1,Math.trunc(s.turn)||1);

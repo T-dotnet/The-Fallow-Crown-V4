@@ -2,6 +2,7 @@
 // Destroying its source cancels the attack. It never silently retargets.
 import {cell,field,home,seats,dist} from './basilica-board.mjs';
 import {configure} from './rules.mjs';
+import {vesnaArt} from './vesna-art.mjs';
 import {createProfile,signature,skill,jobs,mend,aegis} from './jobs.mjs';
 import {allyAt,allyName,battleParty,hurtAlly,partyRisk,readyParty,restoreParty} from './battle-party.mjs';
 import {sky} from './weather.mjs';
@@ -137,7 +138,7 @@ export function threat(s){
  return {kind,part:id,tiles,at,name,note,damage};
 }
 export function reach(s,key='lightning'){
- if(key.startsWith('move-'))return 3;
+ if(key.startsWith('move-'))return s.allies?.find(a=>a.id===key.slice(5))?.stride??3;
  if(key.startsWith('art-'))return s.allies.find(a=>a.id===key.slice(4))?.range??0;
  if(key==='move')return role(s,'duelist')?4:3;
  if(key==='jump'||key==='lunge')return 2;
@@ -202,7 +203,7 @@ export function targets(s,key){
  }
  if(arts.includes(key)){
   if(!s.charge[key]||!(signature(s.loadout.job).id===key||s.loadout.active===key))return out;
-  if(['rally','sanctuary','tempest'].includes(key))out[s.at]=[s.at];
+  if(['rally','sanctuary','tempest','vesna'].includes(key))out[s.at]=[s.at];
   if(key==='sunburst')for(const f of foes)if(dist(s.at,f.at)<=4)out[f.at]=[f.at];
   if(key==='lunge')for(const f of foes){
    if(dist(s.at,f.at)!==2)continue;
@@ -307,6 +308,7 @@ function cast(s,e){
 function useArt(s,e,path){
  const key=e.kind;
  s.charge[key]--;
+ if(key==='vesna')return vesnaArt(s,e,damage);
  if(key==='rally'||key==='sanctuary'){
   heal(s,e,key==='rally'?8:12);
   if(key==='sanctuary')s.ward=true;else s.poison=0;

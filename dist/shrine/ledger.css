@@ -484,3 +484,106 @@ body[data-page="intro"][data-chapter="ferry"]{background-image:url(art/flood.web
 body[data-page="closing"][data-chapter="ferry"]{background-image:url(art/rescue.webp);background-position:74% 40%}
 body[data-page="intro"][data-chapter="archive"],
 body[data-page="closing"][data-chapter="archive"]{background-image:url(art/ledger.webp);background-position:65% 40%}
+
+/* The kingfisher plate is an illuminated initial on the cover. */
+.cover .menu.diary-link:before{background:linear-gradient(100deg,#123f43 5%,#0d2b37 60%,#0c1826)}
+.cover .menu.diary-link:after{content:'';position:absolute;left:8px;top:50%;height:79%;aspect-ratio:1;transform:translateY(-50%);border-radius:50%;border:1px solid #e6b558;box-shadow:0 0 0 2px #291b0f,0 0 0 3px #be9044;background:url(art/diary.webp) 50% 46%/122%}
+.diary-link .unread{position:absolute;right:9px;top:50%;transform:translateY(-50%);border-radius:50%;background:#92291b;border:1px solid #f4ba54;min-width:1.75em;height:1.75em;line-height:1.75em;font:650 13px/1.65 var(--body);color:#fff3c7;font-variant-numeric:tabular-nums}
+.cover .menu.diary-link{font-size:clamp(16px,min(2.28vh,2.1vw),22px);min-height:clamp(42px,5.9vh,64px);padding-inline:40px 30px}
+body[data-act="II"]:is([data-page="contracts"],[data-page="intro"],[data-page="closing"],[data-page="town"],[data-page="market"],[data-page="tavern"]){background-image:url(art/winter-peaks.webp)}
+.map-links{position:absolute;top:calc(var(--T) + 94px);left:var(--L);display:flex;flex-direction:column;align-items:flex-start;gap:12px;z-index:2;filter:drop-shadow(0 3px 4px #010811af)}
+.map-links:empty{display:none}
+.map-links .travellers{position:relative;inset:auto;filter:none}
+.map-links .volume-change{min-height:38px;padding:5px 13px;font-size:15px;gap:5px}
+.volume-change svg{width:1em}
+.map-links .travellers img{aspect-ratio:1;object-position:50% 33%}
+.tavern.expanded{overflow:auto;overscroll-behavior:contain}
+.tavern.expanded>*{flex-shrink:0}
+.inn-sign{display:flex;align-items:center;width:min(1240px,100%);gap:13px;color:var(--gold)}
+.inn-sign:before{content:'';height:1px;flex:1;background:linear-gradient(90deg,transparent,#e8b361);order:1}
+.inn-sign .call{order:2;font:600 clamp(16px,1.34vw,21px)/1.14 var(--serif);padding:9px 18px;min-height:42px}
+.inn-sign .call:before{background:linear-gradient(110deg,#823425,#431820)}
+.expanded .recruits{grid-template-columns:repeat(6,minmax(0,1fr));width:min(1240px,100%,172vh);gap:clamp(8px,1vw,16px)}
+.expanded .recruit b{font-size:clamp(14px,1.33vw,20px)}
+.expanded .recruit small{font-size:clamp(13px,1.16vw,17px)}
+.expanded .recruit img{object-position:center 34%}
+.expanded .contract p{font-size:clamp(15px,1.22vw,19px)}
+body[data-page="contracts"] #veil{background:linear-gradient(180deg,#0c1220f5,#061a2360 40%,#0a1a28e6);backdrop-filter:blur(3px)}
+.notices{position:absolute;inset:calc(var(--T) + 87px) 0 0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.85vw,33px);align-content:safe center;padding:2vh max(var(--R),calc((100vw - 1300px)/2)) var(--B) max(var(--L),calc((100vw - 1300px)/2))}
+.notice-card{display:flex;flex-direction:column;background:linear-gradient(145deg,#213746,#0a1d2b 59%,#071621);border:1px solid #d2a463;outline:1px solid #ac7c41;outline-offset:-6px;padding:10px;overflow:hidden;box-shadow:0 12px 50px #030e1c91}
+.notice-card .miniature{position:relative;aspect-ratio:16/9;background-position:center;background-size:cover;border:1px solid #917142}
+.notice-card.sealed .miniature{filter:grayscale(.52) brightness(.84)}
+.miniature>span{display:flex;align-items:center;gap:5px;position:absolute;bottom:0;left:0;padding:6px 12px;background:#081823eb;border:1px solid #b78b53;color:#f6dfa7;font:640 15px var(--body)}
+.miniature .sigil{width:17px}
+.notice-copy{padding:clamp(12px,1.4vw,25px);flex:1}
+.notice-copy h2{color:#ffdc94;font-size:clamp(22px,2.08vw,32px);line-height:1.14;margin:9px 0}
+.notice-copy p{color:#ecdfc7;font-size:clamp(16px,1.33vw,21px);line-height:1.36}
+.notice-card .cut{margin:0 12px 12px;font-size:clamp(15px,1.22vw,20px)}
+.notice-foot{grid-column:1/-1;text-align:center;color:#fff4d6;text-shadow:0 1px 5px #030d15}
+@media(max-width:980px){
+ .map-links{top:calc(var(--T) + 74px)}
+ .expanded .recruit b{font-size:14px}
+ .expanded .recruit small{gap:4px;font-size:12px}
+ .expanded .recruit small svg{display:none}
+}
+@media (max-width:740px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ .cover .menu.diary-link{font-size:16px;min-height:44px}
+ .cover .menu.diary-link:after{height:74%}
+ .map-links{gap:7px}
+ .map-links .volume-change{min-height:36px;font-size:14px;padding:3px 9px}
+ .inn-sign .call{font-size:15px;padding:6px 13px;min-height:40px}
+ .expanded .recruits{grid-template-columns:repeat(3,minmax(0,1fr));max-width:67vh;gap:8px}
+ .expanded .recruit img{height:clamp(79px,13.3vh,160px)}
+ .expanded .recruit b{font-size:clamp(12px,3.35vw,17px)}
+ .expanded .recruit small{font-size:clamp(11px,3vw,16px)}
+ .expanded .contract p{font-size:14px}
+ .expanded .contract{padding:11px 14px}
+ .expanded .ribbon{padding-bottom:2px;font-size:10px}
+ .notices{grid-template-columns:1fr;padding-top:7px;top:calc(var(--T) + 68px)}
+ .notice-card{display:grid;grid-template-columns:39% 1fr;gap:10px;min-height:178px;padding:12px}
+ .notice-card .miniature{grid-row:span 2;aspect-ratio:auto}
+ .notice-copy{padding:4px 2px}
+ .notice-copy h2{font-size:clamp(17px,5.05vw,26px);margin:5px 0}
+ .notice-copy p{font-size:15px}
+ .notice-card .cut{margin:0;min-height:40px;padding:7px 4px;align-self:end}
+ .miniature>span{padding:4px 6px;font-size:14px}
+ .notice-foot{font-size:15px}
+}
+@media (orientation:landscape) and (max-height:540px){
+ .cover .menu.diary-link{min-height:35px;font-size:15px;padding-block:4px}
+ .map-links{top:calc(var(--T) + 49px);gap:6px}
+ .map-links .volume-change{min-height:32px;font-size:13px;padding:4px 8px}
+ .expanded{gap:7px}
+ .inn-sign .call{min-height:35px;font-size:14px;padding:4px 15px}
+ .expanded .recruit img{height:clamp(60px,22vh,116px)}
+ .expanded .recruit b{font-size:clamp(11.5px,1.71vw,16px);line-height:1.05}
+ .expanded .recruit small{font-size:11.5px}
+ .expanded .contract p{font-size:13px}
+ .expanded .recruit .ribbon{font-size:10px;padding-bottom:1px}
+ .notices{top:calc(var(--T) + 46px);gap:10px;padding-top:7px}
+ .notice-card{padding:6px;outline-offset:-4px}
+ .notice-card .miniature{height:clamp(61px,24vh,110px);aspect-ratio:auto}
+ .notice-copy{padding:8px}
+ .notice-copy .sup{font-size:10px}
+ .notice-copy h2{font-size:17px;margin:4px 0}
+ .notice-copy p,.notice-foot{font-size:13px;line-height:1.16}
+ .notice-card .cut,.miniature>span{margin:0;font-size:13px;min-height:34px;padding:4px}
+ .miniature>span{min-height:22px}
+}
+@media (orientation:landscape) and (max-height:354px){
+ .cover-panel{gap:8px}
+ .cover nav{gap:4px}
+ .cover .menu,.cover .menu.diary-link,.cover .twins .menu{min-height:33px;padding-block:3px}
+ .cover .menu.diary-link{font-size:14px}
+ .logotype h1{font-size:11.8vh}
+}
+@media(max-width:340px) and (orientation:portrait){
+ .cover nav{gap:4px}
+ .cover .menu,.cover .menu.diary-link,.cover .twins .menu{min-height:40px;padding-block:6px}
+ .expanded .recruit b{font-size:11.5px}
+}
+@media(max-width:360px) and (orientation:portrait){
+ body[data-page="tavern"] .world-head .sup{display:none}
+ body[data-page="tavern"] .world-head h2{font-size:13px}
+ body[data-page="tavern"] .tavern.expanded{top:calc(var(--T) + 71px)}
+}

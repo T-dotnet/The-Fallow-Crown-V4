@@ -1,13 +1,16 @@
-// The people of Reedmarket. Each garment is cut directly on the same
+// The people of Reedmarket and Loafbridge. Each garment is cut directly on the same
 // skeleton as Mara's. Names, equipment and palettes are independent of jobs.
 import {Forge,group,zero,shift,add,sub,mul,lerp,unit,cross,spin,PI,TAU,sin,cos,rng,
    CLOTH,METAL,GLAZE,WOOD,GLOW,SKIN,brass,gold,gilt,ivory} from './forge.mjs';
+import {winterCuts,winterCape,winterKit,millHammer,iceHook} from './winter-outfit.mjs';
+import {winterCompanions} from './winter-company.mjs';
 import {glove} from './vestments.mjs';
 import {animate} from './motion.mjs';
 import {facePaint,portrait} from './companion-faces.mjs';
 
 const ink='111c24',hide='452622',mahogany='754026',stitch='d79356',bone='fff2ca';
 const cuts={
+ ...Object.fromEntries(winterCompanions.map(({id,name})=>[id,{name,...winterCuts[id]}])),
  archer:{name:'Ivo Ash',main:'24603e',shade:'11332c',light:'739550',trim:'a15424',skin:'cf7b4e',size:1.04,width:1,length:.61},
  guard:{name:'Tovin Reed',main:'214260',shade:'14293e',light:'647f8c',trim:'ba4822',skin:'985134',size:1.12,width:1.17,length:.58,tip:.481},
  healer:{name:'Ana Vale',main:'eeddb8',shade:'83211e',light:'fff2d6',trim:'c53223',skin:'b25f41',size:.97,width:.96,length:.74,tip:.282},
@@ -41,7 +44,7 @@ function ribbon(m,path,w,c,mat=CLOTH){
  for(const l of [a,b])wire(m,l,.0023,gold);
 }
 function robe(m,id,p){
- const length=id==='mage'?.343:id==='healer'?.289:.214;
+ const length=id==='mage'?.343:id==='healer'?.289:id==='smith'?.311:.214;
  const q=(v,t)=>[(.13+v*.055)*sin(t),.042-v*(length+.021*cos(5*t)+.012*sin(t)),(.108+v*.052+.009*sin(9*t))*cos(t)];
  const rows=[0,.18,.79,.904,.935,.98,1].map(f=>row(24,t=>q(f,t*TAU)));
  for(let j=1;j<rows.length;j++){
@@ -52,13 +55,14 @@ function robe(m,id,p){
   const a=(i+.5)*TAU/8,tip=q(.85,a);
   m.tri(q(.811,a-.09),q(.811,a+.09),shift(tip,0,-.013,.003),gilt,METAL);
  }
- const half=id==='guard'?.078:.057;
+ const half=id==='guard'?.078:id==='smith'?.104:.057;
  const skirt=[[-half,.024,.118],[half,.024,.118],[half*1.16,-length*.68,.174],[0,-length*.986,.19],[-half*1.16,-length*.68,.174]];
- m.panel(skirt,id==='healer'?p.trim:p.shade,CLOTH,.006);
+ m.panel(skirt,id==='healer'?p.trim:id==='smith'?'873323':p.shade,CLOTH,.006);
  wire(m,[...skirt,skirt[0]],.004,gold);
  sigil(m,[0,-length*.62,.184],half*.63,p.trim);
 }
 function mantle(m,id,p){
+ if(winterCuts[id])return winterCape(m,id,p);
  const P=(u,v)=>{
   const x=2*u-1,w=id==='guard'?.245:.295;
   const pleat=.025*sin(25*u+v*1.54);
@@ -109,12 +113,12 @@ function coat(m,id,p){
    const fold=[f(.087,.356,.095),f(.071,.294,.111),f(.065,.204,.107),f(.04,.087,.1)];
    ribbon(m,fold,id==='healer'?.026:.014,id==='healer'?p.trim:p.shade);
   }
-  if(id!=='mage'){
+  if(id!=='smith'&&id!=='mage'){
    const strap=[[.127,.37,.075],[.101,.309,.116],[.052,.239,.133],[-.008,.185,.126],[-.088,.118,.098],[-.146,.033,.061]].map(([x,y,z])=>[x*side,y,z]);
    ribbon(m,strap,.021,hide);
    const brooch=strap[2];
    sigil(m,shift(brooch,0,0,.009),.033,p.trim,8);
-  }else{
+  }else if(id==='mage'){
    for(let i=0;i<3;i++){
     const cord=row(16,u=>[(u-.5)*.24,.311-.117*sin(PI*u)-i*.027,.079+.055*sin(PI*u)]);
     wire(m,cord,.0029,i===2?ivory:gold);
@@ -123,26 +127,27 @@ function coat(m,id,p){
    sigil(m,[0,.197,.15],.048,p.trim,8);
   }
  }
- for(let i=0;i<3;i++){
+ for(let i=0;i<(winterCuts[id]?1:3);i++){
   const y=.333+i*.033,x=.172-i*.016,z=.139-i*.013;
   m.lathe(zero,[[y,x*.88,z*.88],[y+.019,x,z],[y+.042,x*.95,z*.97],[y+.052,x*.8,z*.74]],
    (j,k)=>j===0&&i===0?gold:[p.shade,id==='guard'?p.trim:p.main,id==='healer'?p.main:p.light][i],
    CLOTH,22,0,.53,(q,a)=>shift(q,0,.017*sin(a*2+i)-(.049-i*.015)*cos(a),.007*sin(4*a)));
  }
  const pin=id==='guard'?.129:-.118;
- sigil(m,[pin,.36,.105],.041,p.trim,id==='mage'?8:6);
+ if(winterCuts[id])winterKit(m,id);
+ else sigil(m,[pin,.36,.105],.041,p.trim,id==='mage'?8:6);
  if(id==='archer')quiver(m);
  if(id==='healer')satchel(m,p);
 }
 function sleeve(m,s,id,p){
- const thick=id==='guard',light=id==='healer';
+ const thick=id==='guard'||id==='smith',light=id==='healer';
  m.lathe(zero,[[-.215,.041,.045],[-.142,.054,.056],[-.057,.069,.075],[.022,.052,.059]],p.shade,CLOTH,11,.42,.49);
  const warp=(q,a)=>shift(q,s*.017,-.022*s*sin(a));
  if(thick||id==='archer'){
   for(let i=0;i<(thick?3:2);i++){
    const y=-.157+i*.058,w=.076+i*.008;
    m.lathe(zero,[[y,w,w+.013],[y+.011,w+.001,w+.014],[y+.048,w-.003,w+.009],[y+.079,w-.028,w-.011]],
-    j=>j===0?gold:i===0?p.shade:thick?p.main:mahogany,thick?METAL:CLOTH,12,0,.34,warp);
+    j=>j===0?gold:id==='smith'?['354454','56616b','b4361c'][i]:i===0?p.shade:thick?p.main:mahogany,thick?METAL:CLOTH,12,0,.34,warp);
   }
   sigil(m,[.018*s,thick?-.019:-.079,thick?.104:.094],.036,p.trim,8);
  }else{
@@ -152,10 +157,10 @@ function sleeve(m,s,id,p){
  }
 }
 function bracer(m,id,p){
- const guard=id==='guard',cloth=id==='healer';
+ const guard=id==='guard'||id==='smith',cloth=id==='healer';
  m.oval(zero,[.048,.043,.053],p.shade,CLOTH,9,5);
  m.lathe(zero,[[-.181,.037,.04],[-.113,.044,.047],[-.056,.054,.055],[-.012,.051,.057]],
-   guard?p.main:cloth?p.main:id==='archer'?mahogany:p.shade,guard?METAL:CLOTH,12,0,.25);
+   id==='smith'?'44515b':guard?p.main:cloth?p.main:id==='archer'?mahogany:p.shade,guard?METAL:CLOTH,12,0,.25);
  for(const h of [-.18,-.147,-.046]){
   const r=.038+(h+.18)*.14;band(m,h,.012,r+.002,r+.004,h===-.147?p.trim:gold,cloth?CLOTH:METAL);
  }
@@ -321,7 +326,7 @@ function tideglass(m,p){
 export function recruit(id,art){
  const p=cuts[id];
  if(!p)throw new Error('Unknown companion '+id);
- const root=group(art.actors),rig=group(root,[0,.635,0]),torso=group(rig),neck=group(torso,[0,id==='guard'?.455:.446,.002]);
+ const root=group(art.actors),rig=group(root,[0,.635,0]),torso=group(rig),neck=group(torso,[0,id==='guard'||id==='smith'?.455:.446,.002]);
  root.name=p.name;root.scale.setScalar(p.size);
  const bake=(joint,f,material=art.paint,pos=zero)=>{
   const m=new Forge();f(m);return m.bake(joint,material,pos);
@@ -331,7 +336,7 @@ export function recruit(id,art){
  make(torso,coat).scale.set(p.width,1,p.width);
  const cape=make(torso,mantle),arms=[],legs=[];
  const head=bake(neck,m=>portrait(m,id,p),facePaint(id,art.paint));
- head.scale.setScalar(id==='guard'?.874:.829);
+ head.scale.setScalar(id==='guard'||id==='smith'?.874:.829);
  for(const sign of [-1,1]){
   const thigh=group(rig,[sign*.077,0,0]),shin=group(thigh,[0,-.3,0]),foot=group(shin,[0,-.28,0]);
   for(const [name,joint] of Object.entries({thigh,shin,foot}))bake(joint,m=>legwear(m,name,id,p)).scale.set(p.width,1,p.width);
@@ -342,11 +347,13 @@ export function recruit(id,art){
   bake(hand,m=>glove(m,sign)).scale.setScalar(.85*p.width);
   arms.push({shoulder,elbow,hand,sign});
  }
- const weapon={archer:longbow,guard:oar,healer:lantern,mage:tideglass}[id];
+ const weapon={archer:longbow,guard:oar,healer:lantern,mage:tideglass,smith:millHammer,scout:iceHook}[id];
  const sword=bake(arms[1].hand,m=>weapon(m,p));
  sword.userData.tipY=p.tip;
  if(id==='guard')sword.name='Tovin’s oar';
+ if(id==='smith')sword.name='Borin’s mill hammer';
+ if(id==='scout')sword.name='Zora’s ice hook';
  const guard=id==='guard'?bake(arms[0].hand,ferry,art.paint,[-.019,0,.066]):null;
- const a={id,root,rig,torso,neck,cape,legs,arms,sword,guard,tails:[],ally:true,ranger:id==='archer',fen:false};
+ const a={id,root,rig,torso,neck,cape,legs,arms,sword,guard,tails:[],ally:true,ranger:id==='archer',fen:id==='scout'};
  animate(a,0);return a;
 }

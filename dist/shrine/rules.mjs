@@ -1,5 +1,6 @@
 // The crossing and the campaign roads share one deterministic resolver. Each
 // instance owns its board, encounter objectives and enemy definitions.
+import {vesnaArt} from './vesna-art.mjs';
 import * as glassfen from './glassfen-board.mjs';
 
 import {job,skill,signature,item,jobs,mend,aegis} from './jobs.mjs';
@@ -54,6 +55,7 @@ export function createRules(board,mission){
  const spells=['lightning','frost','ember','lantern'];
  const guards=['parry','dodge','counter'];
  const unitNames={mara:'Mara',...Object.fromEntries(mission.enemies.map(f=>[f.id,f.name]))};
+ const orders=mission.orders??{};
  const own=(o,k)=>Object.hasOwn(o,k);
  const valid=id=>typeof id==='string' && cell(id)?.id===id;
  const clone=x=>structuredClone(x);
@@ -77,8 +79,8 @@ export function createRules(board,mission){
   if(saved.road!==board.id||saved.boss)return start();
   const s=start();
   if(board.id&&!s.foes.every(f=>saved.foes.some(entry=>entry?.id===f.id)))return s;
-  // A starting hazard may already have burned out or been extinguished.
-  s.fire={};
+  // A starting hazard may already have burned out, thawed or dispersed.
+  s.fire={};s.ice={};s.steam={};
   s.turn=cap(saved.turn,1,1e8);
   s.at=tileId(saved.at);s.hp=cap(saved.hp,0,s.max);
   s.moved=saved.moved===true;s.acted=saved.acted===true;
@@ -127,7 +129,7 @@ export function createRules(board,mission){
  const foeAt=(s,id)=>s.foes.find(f=>alive(f)&&f.at===id);
  const reach=(s,key='lightning')=>{
   const tile=cell(s.at);
-  if(key.startsWith('move-'))return 3;
+  if(key.startsWith('move-'))return s.allies?.find(a=>a.id===key.slice(5))?.stride??3;
   if(key.startsWith('art-'))return s.allies.find(a=>a.id===key.slice(4))?.range??0;
   if(key==='move')return calling(s,'duelist')?4:3;
   if(key==='sunburst')return 4;
@@ -174,7 +176,7 @@ export function createRules(board,mission){
   if(key==='lantern')return id===s.at&&!s.light;
   if(dist(s.at,id)>reach(s,key))return false;
   if(key==='lightning')return !!foeAt(s,id)||wet(s,id);
-  if(key==='frost')return wet(s,id)||!!s.fire[id];
+  if(key==='frost')return wet(s,id)||!!s.fire[id]||mission.renewIce&&s.ice[id]===s.turn+1;
   if(key==='ember')return !!s.ice[id]||(!s.fire[id]&&flammable(s,id));
   return false;
  }
@@ -197,7 +199,7 @@ export function createRules(board,mission){
   if(artIds.includes(key)){
    const kit=s.loadout;
    if(!kit||!s.charge[key]||!(signature(kit.job).id===key||kit.active===key))return out;
-   if(key==='rally'||key==='sanctuary'||key==='tempest'&&s.foes.some(alive))out[s.at]=[s.at];
+   if(key==='vesna'||key==='rally'||key==='sanctuary'||key==='tempest'&&s.foes.some(alive))out[s.at]=[s.at];
    if(key==='sunburst')for(const f of s.foes)if(f.hp&&dist(s.at,f.at)<=4)out[f.at]=[f.at];
    if(key==='lunge')for(const f of s.foes){
     if(!f.hp||dist(s.at,f.at)!==2)continue;
@@ -294,7 +296,8 @@ export function createRules(board,mission){
    e.text=(e.kind==='frost'?'Fire quenched':'Ice melted')+' · steam cover for 2 turns';return;
   }
   if(e.kind==='frost'){
-   e.tiles=waterArea(s,id,bonus(s,'deepfreeze')?3:2);
+   const span=bonus(s,'deepfreeze')?3:2;
+   e.tiles=mission.renewIce&&s.ice[id]?Object.keys(paths(id,span,at=>s.ice[at]||wet(s,at))):waterArea(s,id,span);
    for(const at of e.tiles){delete s.steam[at];s.ice[at]=s.turn+2}
    e.text='Ice path · '+e.tiles.length+(e.tiles.length===1?' tile':' tiles')+' for 2 turns';return;
   }
@@ -306,6 +309,7 @@ export function createRules(board,mission){
  function useArt(s,e,path){
   const key=e.kind;
   s.charge[key]--;
+  if(key==='vesna')return vesnaArt(s,e,damage);
   if(key==='rally'||key==='sanctuary'){
    e.heal=Math.min(s.max-s.hp,key==='rally'?8:12);s.hp+=e.heal;
    if(key==='sanctuary')s.ward=true;else s.poison=0;
@@ -359,30 +363,35 @@ export function createRules(board,mission){
  function canAttack(s,e,target,from=e.at){
   if(e.id!=='extra')return adjacent(from,target.at);
   const d=dist(from,target.at);
-  const r=weather(s).fog&&!s.light?2:3+(elevation(from,target.at)>0?1:0);
+  const r=weather(s).fog&&!s.light&&!orders.extra?.night?2:(orders.extra?.range??3)+(elevation(from,target.at)>0?1:0);
   return d<=r&&clearLine(s,from,target.at);
  }
- function stepEnemy(s,e,target){
+ function stepEnemy(s,e,target,march=false){
   const archer=e.id==='extra',beast=e.id==='thorn';
-  const lag=weather(s).fog&&!s.light;
-  const sight=(lag?3:mission.pursuit?Infinity:archer?5:beast?6:5)+(s.light?2:0);
+  const order=orders[e.id],fog=weather(s).fog&&!s.light;
+  const lag=fog&&!order?.night;
+  const sight=(lag?3:order?.sight??(mission.pursuit?Infinity:archer?5:beast?6:5))+(s.light?2:0);
   const distance=dist(e.at,target.at);
-  if(distance>sight||cover(s,target.at)&&!s.light&&distance>1)return null;
-  if(canAttack(s,e,target))return [e.at];
-  const canEnter=id=>!s.fire[id]&&(!wet(s,id)||e.id==='mire'&&(mission.wade||cell(id).kind==='='));
-  const travel=beast?3:archer?1:2;
+  if(!march){
+   if(distance>sight||cover(s,target.at)&&!s.light&&distance>1)return null;
+   if(canAttack(s,e,target))return [e.at];
+  }
+  const canEnter=id=>!s.fire[id]&&(order?.swim||!wet(s,id)||e.id==='mire'&&(mission.wade||cell(id).kind==='='));
+  const travel=(order?.pace??(beast?3:archer?1:2))+(fog&&order?.rush?1:0);
+  if(!travel)return null;
   const choices=Object.values(paths(e.at,travel,id=>id!==s.at&&!allyAt(s,id)&&!foeAt(s,id)&&canEnter(id)));
   // Score via connected terrain to avoid dead ends at cliffs.
   const remaining=paths(target.at,Infinity,id=>id===e.at||canEnter(id));
   const cost=p=>{
    const id=p.at(-1),d=dist(id,target.at);
-   if(canAttack(s,e,target,id))return (archer?-d:0)+p.length*.01;
+   if(!march&&canAttack(s,e,target,id))return (archer?-d:0)+p.length*.01;
    return 20+(remaining[id]?.length??field.length+d)+p.length*.001;
   };
   const best=choices.sort((a,b)=>cost(a)-cost(b))[0];
   return best.length>1?best:null;
  }
  function chooseTarget(s,e){
+  const order=orders[e.id];
   let best;
   for(const target of [s,...s.allies]){
    if(!target.hp)continue;
@@ -391,8 +400,18 @@ export function createRules(board,mission){
    // Strike a reachable opponent first. A nearby ferryman can draw attacks
    // away from Mara by stepping into the front line.
    const canHit=canAttack(s,e,target,path.at(-1));
-   const score=(canHit?0:20)+dist(e.at,target.at)+(target.id==='guard'?-.5:0);
+   const score=(canHit?0:20)+dist(e.at,target.at)+(target.id==='guard'?-.5:0)-
+    (order?.hunt&&target.hp<target.max?4:0);
    if(!best||score<best.score)best={score,path,target,canHit};
+  }
+  // Pillagers hold captured stores. A defender can intercept them by
+  // getting into striking range, or push them off the stores with Bash.
+  if(order?.store){
+   if(e.at===order.store)return best?.canHit&&best.path.length===1?best:null;
+   if(!best?.canHit){
+    const path=stepEnemy(s,e,{at:order.store},true);
+    if(path)return {path,canHit:false};
+   }
   }
   return best;
  }
@@ -407,14 +426,20 @@ export function createRules(board,mission){
  function enemyAttack(s,enemy,steps,target){
   const from=enemy.at,to=target.at;
   const kind={mire:'spear',extra:'arrow',thorn:'charge'}[enemy.id];
-  const amount=kind==='arrow'?3:kind==='spear'?6:steps>=2?9:6;
-  if(target!==s){
+  const attack=mission.attack?.(s,enemy,target,steps);
+  const amount=attack?.amount??(kind==='arrow'?3:kind==='spear'?6:steps>=2?9:6);
+  function hit(){
    const e=event(kind,enemy.id,from,to);
-   damage(s,e,target.id,amount);
-   if(kind==='arrow'&&target.hp)target.poison=2;
-   e.text=enemy.name+' · '+damageText(e)+(kind==='arrow'&&target.hp?' · Venom':'');
+   if(attack?.title)e.title=attack.title;
+   damage(s,e,target===s?'mara':target.id,amount);
+   const landed=target.hp&&e.damage.length;
+   const venom=landed&&(attack?.venom??kind==='arrow')&&(target!==s||!bonus(s,'purity'));
+   if(venom)target.poison=2;
+   const effect=landed&&mission.hit?.(s,e,target,{damage,wet});
+   e.text=enemy.name+' · '+(damageText(e)||'Blocked')+(venom?' · Venom':'')+(effect?' · '+effect:'');
    return e;
   }
+  if(target!==s)return hit();
   if(s.ward){
    s.ward=false;
    const e=event('parry','mara',to,from);
@@ -437,12 +462,7 @@ export function createRules(board,mission){
    }
    return e;
   }
-  const e=event(kind,enemy.id,from,to);
-  damage(s,e,'mara',amount);
-  const venom=kind==='arrow'&&s.hp&&e.damage.length&&!bonus(s,'purity');
-  if(venom)s.poison=2;
-  e.text=enemy.name+' · '+(damageText(e)||'Blocked')+(venom?' · Venom':'');
-  return e;
+  return hit();
  }
  function tick(s,id,at,kind,amount,emit){
   const e=event(kind,id,at,at);
@@ -461,7 +481,8 @@ export function createRules(board,mission){
    const {path,target,canHit}=plan;
    if(path.length>1){
     const move=event('enemy-move',f.id,f.at,path.at(-1));
-    move.path=path;move.tiles=path;f.at=move.to;move.text=f.name+' advances';emit(move);
+    move.path=path;move.tiles=path;f.at=move.to;move.text=f.name+' advances';
+    mission.advance?.(s,move);emit(move);
    }
    if(canHit)emit(enemyAttack(s,f,path.length-1,target));
    if(s.result)return;
@@ -473,6 +494,8 @@ export function createRules(board,mission){
   if(s.fire[s.at]&&!bonus(s,'fireproof'))tick(s,'mara',s.at,'burn',3,emit);
   if(s.result)return;
   if(s.poison){s.poison--;tick(s,'mara',s.at,'poison',2,emit)}
+  if(s.result)return;
+  mission.hazard?.(s,{event,damage,damageText,emit});
   if(s.result)return;
   const previous=weather(s).weather;
   if(calling(s,'saint')&&s.hp<s.max){
@@ -530,10 +553,12 @@ export function createRules(board,mission){
   if(incoming){
    const causes={arrow:'Arrow',spear:'Spear',charge:'Charge',counter:'Counter',poison:'Venom',burn:'Fire'};
    const hits=(enemyTurn??order).events.filter(e=>e.hits.includes('mara'));
-   const names=hits.map(e=>causes[e.kind]??'Hit');
+   const names=hits.map(e=>e.weather??causes[e.kind]??'Hit');
    warnings.push((names.length>2?'Enemy turn':names.join(' + '))+' −'+incoming+' HP');
   }
   if(lethal)warnings.push(mission.lossWarning?.(outcome)||'Lethal');
+  const caveat=mission.warning?.(s,outcome);
+  if(caveat)warnings.push(caveat);
   const allyRisk=partyRisk(s,[...order.events,...(enemyTurn?.events??[])],warnings);
   let note=e?.text??'';
   if(key==='move')note=wet(s,id)?'Wade · conductive water':(e.path.length-1)+(e.path.length===2?' step':' steps')+' · '+note;

@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {catalogue,selectPages,projectPages,tally,sections} from './dist/shrine/diary-pages.mjs';
+import {createDiaryStore,diaryKey,completeDiaryKey,isCompleteEdition,unlockedPages} from './dist/shrine/diary-progress.mjs';
+import {films} from './dist/shrine/cinema-catalog.mjs';
+import {mementos,rows,reader} from './dist/shrine/diary-render.mjs';
+
+const pages=catalogue(films);
+const notes={enemies:{'glassfen-mire':{name:'Fen Warden',hp:14,lore:'In the shallows.',tactic:'Parry.'}},giants:{},places:{}};
+function storage(){
+ const data=new Map();
+ return {data,getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value)};
+}
+
+test('the preview edition is confined to the diary route',()=>{
+ assert(isCompleteEdition('?screen=diary&edition=complete'));
+ assert(isCompleteEdition('?edition=complete&chapter=bell&screen=diary'));
+ for(const search of ['','?edition=complete','?screen=map&edition=complete','?screen=diary','?screen=diary&edition=1']){
+  assert(!isCompleteEdition(search),search);
+ }
+});
+
+test('the complete edition grants the full collection, including codas and keepsakes, in isolation',()=>{
+ const memory=storage();
+ const campaign=createDiaryStore(memory);
+ campaign.recordDiscovery('glassfen');
+ campaign.markRead('glassfen-in');
+ campaign.toggleBookmark('glassfen-mire');
+ const before=memory.getItem(diaryKey);
+ const preview=createDiaryStore(memory,{complete:true});
+ const progress=preview.discoveries();
+ assert.equal(memory.getItem(completeDiaryKey),undefined,'opening alone makes no writes');
+ assert.deepEqual(new Set(pages.map(p=>p.id)),unlockedPages(progress));
+ assert.equal(pages.length,87);
+ assert.equal(new Set(pages.map(p=>p.id)).size,pages.length);
+ const published=projectPages(pages,progress,notes);
+ assert.deepEqual(tally(published),{total:87,found:87,unread:87});
+ assert.deepEqual(sections.map(s=>selectPages(published,{section:s.id}).length),[17,48,2,20]);
+ assert.equal(mementos(progress,published).filter(t=>t.earned).length,5);
+ assert.equal(selectPages(published,{filter:'pinned'}).length,0);
+ preview.markRead('thresh-out');
+ preview.toggleBookmark('thresh-out');
+ const reloaded=createDiaryStore(memory,{complete:true}).discoveries();
+ assert.deepEqual(reloaded.read,['thresh-out']);
+ assert.deepEqual(reloaded.pinned,['thresh-out']);
+ assert.equal(memory.getItem(diaryKey),before);
+ assert.deepEqual(campaign.discoveries().pinned,['glassfen-mire']);
+});
+
+test('each cinematic has its own recollection, poster and clock, in story order',()=>{
+ const scenes=pages.filter(p=>p.section==='cutscenes');
+ assert.deepEqual(scenes.map(p=>p.id),films.map(f=>f.id));
+ assert.equal(new Set(scenes.map(p=>p.lore)).size,scenes.length);
+ for(const p of scenes){
+  assert(p.lore?.length>45,p.id);
+  assert.match(p.duration,/^\d+:[0-5]\d$/);
+  assert.equal(p.src,films.find(f=>f.id===p.id).poster);
+ }
+ assert.deepEqual(scenes.filter(p=>p.id.endsWith('-out')).map(p=>p.id),['bell-out','thresh-out']);
+});
+
+test('a hidden name, foe stat, tactical note or search term cannot reveal a locked page',()=>{
+ const store=createDiaryStore(storage());
+ const sealed=projectPages(pages,store.discoveries(),notes);
+ assert.deepEqual(selectPages(sealed,{query:'Fen Warden'}),[]);
+ assert.deepEqual(selectPages(sealed,{query:'Parry'}),[]);
+ for(const p of sealed){
+  for(const key of ['site','lore','tactic','src','hp','duration','parts'])assert.equal(p[key],undefined);
+  assert(p.title&&p.reach,p.id);
+  const html=reader(p,sealed);
+  assert.doesNotMatch(html,/<img|data-d="replay"|data-d="pin"|data-d="related"/);
+  assert(html.includes('Undiscovered'));
+ }
+ assert.doesNotMatch(rows(sealed,''),/<img|Fen Warden|Parry/);
+ const visited=projectPages(pages,store.recordDiscovery('glassfen'),notes);
+ assert.equal(selectPages(visited,{query:'WaRDeN parry'})[0]?.id,'glassfen-mire');
+ assert.equal(selectPages(visited,{act:2,filter:'found'}).length,0);
+ assert.equal(selectPages(visited,{filter:'locked'}).length,82);
+ assert.deepEqual(tally(visited),{total:87,found:5,unread:5});
+ assert.match(reader(visited.find(p=>p.id==='glassfen-in'),visited),/data-d="replay"/);
+});
+
+test('a boss practice visit records its opening, never its aftermath or any other battle',()=>{
+ const store=createDiaryStore(storage());
+ for(const key of ['bell','thresh']){
+  const progress=store.recordDiscovery(key);
+  const all=projectPages(pages,progress,notes);
+  assert(!all.find(p=>p.id===key+'-out').found);
+  const list=all.filter(p=>p.battle===key&&p.found).map(p=>p.id);
+  assert.deepEqual(list,[key+'-in',key+'-boss',key]);
+ }
+ const all=projectPages(pages,store.recordDiscovery('bell',{victory:true}),notes);
+ assert.deepEqual(selectPages(all,{section:'cutscenes',filter:'new'}).map(p=>p.id),['bell-in','bell-out','thresh-in']);
+});

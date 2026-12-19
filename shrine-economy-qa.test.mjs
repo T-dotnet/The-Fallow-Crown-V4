@@ -6,6 +6,7 @@ import {
 } from './dist/shrine/jobs.mjs';
 import {trade,purseVictory,candidates,supplies} from './dist/shrine/provisions.mjs';
 import {chapters} from './dist/shrine/chronicle.mjs';
+import {winterChapters} from './dist/shrine/winter-index.mjs';
 import {freshBook,normalize} from './dist/shrine/vault.mjs';
 import * as fen from './dist/shrine/rules.mjs';
 import * as bell from './dist/shrine/boss-rules.mjs';
@@ -69,9 +70,10 @@ test('saturated earnings keep spent JP spent and still grant a first Bell trophy
  assert.deepEqual(reload(first),first);
 });
 
-test('the 15 arts retain their owner balances and secondary slots after training, trade and reload',()=>{
+test('the 18 arts retain their owner balances and secondary slots after training, trade and reload',()=>{
  let p=createProfile();
  for(const role of jobs){
+  if(role.id==='founder')p=reward(p,{...win,boss:true});
   p=equip(p,'job',role.id);
   assert.equal(p.job,role.id);
   for(let n=0;n<8;n++)p=reward(p,win);
@@ -179,6 +181,9 @@ test('each weapon and shield keeps its hand anchor and clears the floor as Mara 
  let p=createProfile();
  for(let i=0;i<3;i++)p=reward(p,win);
  p=reload(reward(p,{...win,boss:true}));
+ p=reload(winterChapters.reduce(purseVictory,p));
+ assert.equal(ids('weapon').length,10);
+ assert.equal(shields.length,10);
  for(const [i,weapon] of ids('weapon').entries()){
   const shield=shields[i];
   const kit=equip(equip(p,'weapon',weapon),'shield',shield);

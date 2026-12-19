@@ -1,3 +1,5 @@
+import {winterChapters} from './winter-index.mjs';
+import {winterCandidates} from './winter-company.mjs';
 import {chapters,companions} from './chronicle.mjs';
 
 const catalog=rows=>Object.freeze(rows.map(row=>Object.freeze(row)));
@@ -18,9 +20,9 @@ const contracts={
  mage:{cost:44,hp:14,range:4,uses:3,ability:'River Frost',
   description:'Deal 4 frost damage or freeze water within 4 tiles. 3 casts.'}
 };
-export const candidates=catalog(companions.map(c=>({...c,...contracts[c.id]})));
+export const candidates=catalog([...companions.map(c=>({...c,...contracts[c.id]})),...winterCandidates]);
 const recruits=new Set(candidates.map(c=>c.id));
-const battles=new Set(chapters.map(c=>c.id));
+const battles=new Set([...chapters.map(c=>c.id),...winterChapters]);
 const partyLimit=2;
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -113,7 +115,7 @@ export const tradeNote=(profile,action,id)=>quote(profile,action,id).note;
 export function purseVictory(profile,mapId){
  if(!battles.has(mapId)||!valid(profile))return profile;
  const repeat=profile.cleared.includes(mapId);
- const award=mapId==='bell'?(repeat?32:50):(repeat?24:36);
+ const award=mapId==='thresh'?(repeat?48:80):mapId==='bell'?(repeat?32:50):(repeat?24:36);
  const silver=Math.min(Number.MAX_SAFE_INTEGER,profile.silver+award);
  const cleared=repeat?profile.cleared:[...profile.cleared,mapId];
  return {...profile,silver,cleared};

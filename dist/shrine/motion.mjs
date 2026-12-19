@@ -105,6 +105,18 @@ function companion(a,p){
   p.left.set(-.336,.17+.021*c,.184);
   p.shield.copy(quat(-.98,-.84,-.52));
   p.sword.copy(quat(.037+.014*c,-.095,-.154+.017*b));
+ }else if(a.id==='smith'){
+  // Keep the mill hammer just beyond his thick wool collar.
+  p.y-=.034;p.turn+=.177;p.look-=.152;p.lean+=.052;
+  p.hand.set(.333,.119+.009*b,.211+.007*c);
+  p.sword.copy(quat(-.347+.022*b,.137,-.284));
+  p.left.set(-.249,.121+.007*c,.199);
+ }else if(a.id==='scout'){
+  // Zora leans forward to sound the ice, ready for a long step.
+  p.turn-=.267;p.look+=.248;p.y-=.017;p.lean+=.08;
+  p.hand.set(.334,.122+.008*c,.226+.019*b);
+  p.left.set(-.261,.045+.015*c,.023-.025*b);
+  p.sword.copy(quat(.322+.023*b,.075,-.232+.018*c));
  }
 }
 
@@ -468,11 +480,16 @@ function plant(a,p){
  rig.position.set(p.x,p.y,p.z);
  const land=p.fall||0;
  if(p.relax&&!a.ranger)rig.position.y=max(rig.position.y,clearance(rig,rig.quaternion));
- if(land&&a.ranger){
-  // Roll off the quiver rather than balancing on the shafts of the arrows.
+ if(land&&(a.ranger||a.id==='scout')){
+  // Roll off the quiver or the scout’s case of route flags.
   p.turn+=.159*land;
   const chest=rig.quaternion.clone().multiply(quat(p.lean,p.turn,p.tilt));
   rig.position.y=max(rig.position.y,clearance(a.torso,chest,a.cape));
+  if(a.id==='scout'){
+   const neck=a.neck.position.clone().applyQuaternion(chest);
+   const hood=chest.multiply(quat(p.pitch,p.look,p.roll));
+   rig.position.y=max(rig.position.y,clearance(a.neck,hood)-neck.y);
+  }
  }
  const goals=a.legs.map(({thigh,sign})=>{
   const angle=p.step+(sign<0?PI:0);
@@ -722,7 +739,7 @@ export function animate(a,time,event=null,progress=1,options={}){
  const held=freeze?'down':reduce?guard||'standing':null;
  if(held&&heldPoses.get(a)===held)return;
  heldPoses.set(a,held);
- const clock=reduce||freeze?0:time+({mara:0,mire:1.75,extra:3.34,archer:4.7,guard:7.23,mage:2.17,healer:5.86}[id]||0);
+ const clock=reduce||freeze?0:time+({mara:0,mire:1.75,extra:3.34,archer:4.7,guard:7.23,mage:2.17,healer:5.86,smith:8.61,scout:3.98}[id]||0);
  const p=stance(a,clock);
  const distance=options.distance??1,height=clamp(options.height??0,-1.4,1.4);
  if(!freeze){

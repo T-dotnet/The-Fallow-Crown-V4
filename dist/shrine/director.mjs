@@ -3,8 +3,8 @@ import {PI,TAU,sin,cos,clamp,smooth,mix,lerp,shift,add,mul,sub,dot,unit,spin} fr
 import {sky} from './weather.mjs';
 
 export const walk=k=>['move','jump','enemy-move'].includes(k);
-export const casting=k=>['lightning','ember','frost','lantern','beacon','rally','sunburst','tempest','sanctuary'].includes(k);
-export const timeFor=e=>e.kind==='sanctuary'&&e.actor==='guard'?5.1:walk(e.kind)&&e.kind!=='jump'?.39*(e.path.length-1)+.07:({
+export const casting=k=>['lightning','ember','frost','lantern','beacon','rally','sunburst','tempest','sanctuary','vesna'].includes(k);
+export const timeFor=e=>e.kind==='vesna'?5.8:e.kind==='sanctuary'&&e.actor==='guard'?5.1:walk(e.kind)&&e.kind!=='jump'?.39*(e.path.length-1)+.07:({
  slam:1.86,incense:2.12,toll:2.24,judgment:2.36,ruin:3.4,
  strike:1.45,bash:1.51,lightning:2.08,frost:1.86,ember:1.73,charge:1.52,spear:1.59,arrow:1.58,
  parry:1.62,counter:1.88,dodge:1.35,defeat:1.85,beacon:2.28,jump:1.26,
@@ -13,9 +13,9 @@ export const timeFor=e=>e.kind==='sanctuary'&&e.actor==='guard'?5.1:walk(e.kind)
 export const angle=(a,b,k)=>a+Math.atan2(sin(b-a),cos(b-a))*k;
 export function headings(){
  const mara=bell?PI-.19:road?aim(road.home,road.spawns.mire):1.17;
- if(road)return {mara,archer:mara+.26,guard:mara-.11,healer:mara+.19,mage:mara+.04,
+ if(road)return {mara,archer:mara+.26,guard:mara-.11,healer:mara+.19,mage:mara+.04,smith:mara-.1,scout:mara+.24,
   ...Object.fromEntries(Object.entries(road.spawns).map(([id,tile])=>[id,aim(tile,road.home)]))};
- return {mara,archer:mara+.26,guard:mara-.11,healer:mara+.19,mage:mara+.04,
+ return {mara,archer:mara+.26,guard:mara-.11,healer:mara+.19,mage:mara+.04,smith:mara-.1,scout:mara+.24,
   ...(bell?{hammer:0,censer:0,halo:0,heart:0}:{mire:-1.27,extra:-.72,thorn:-.62})};
 }
 export const people=s=>[{id:'mara',at:s.at,hp:s.hp,max:s.max,name:'Mara Venn'},...(s.allies||[]),...s.foes];
@@ -112,7 +112,8 @@ export function blendView(a,b,t){
 export function resetView(width,height){
  const portrait=height>width*1.14;
  if(road){
-  const yaw={ford:-.459,ferry:.389,archive:-.321,kiln:-.405,gate:-.423}[road.id];
+  const yaw={ford:-.459,ferry:.389,archive:-.321,kiln:-.405,gate:-.423,
+   scales:-.31,furrow:.294,orchard:-.398,weir:-.384,mill:.356,letter:-.255,rope:-.327,honey:.397,saltroad:-.361,gorge:-.266}[road.id];
   return {yaw,tilt:portrait?.635:height<540?.449:.555,zoom:1,pan:[0,0,0]};
  }
  if(bell)return {yaw:portrait?-.39:-.198,tilt:portrait?.61:height<540?.462:.505,zoom:1,pan:[0,0,0]};
@@ -128,9 +129,12 @@ export function tactical(cam,width,height,insets,at){
  const bounds=field.map(a=>[a.x,a.y,a.z]);
  // Include the face in the actual visible play area on a short phone.
  if(road&&cos(yaw)>.33){
-  const crest={ford:[3.74,4.76,-2.929],ferry:[-4.74,4.54,-2.95],archive:[0,5.63,-3.7],kiln:[0,5.4,-3.25],gate:[0,5.21,-3.2]};
-  bounds.push(crest[road.id]);
+  const crest={ford:[3.74,4.76,-2.929],ferry:[-4.74,4.54,-2.95],archive:[0,5.63,-3.7],kiln:[0,5.4,-3.25],gate:[0,5.21,-3.2],
+   scales:[0,4.7,-5.3],furrow:[-2,4.55,-7.42],orchard:[4.1,4.78,-6.4],weir:[0,5.08,-6],mill:[-3.9,5.97,-6.5],
+   letter:[1,5.4,-6.12],rope:[3.58,5.84,-6.63],honey:[-3,4.77,-6.22],saltroad:[2.4,4.45,-5.7],gorge:[1.32,5.73,-6.]};
+  bounds.push(crest[road.id]||[0,4.7,-5.3]);
  }
+ if(road?.width)for(const a of field)bounds.push([a.x,a.y+1.6,a.z]);
  if(!road&&compact&&cos(yaw+.37)>.24)bounds.push([2.6,4.24,-3.95]);
  const ext=axis=>{const values=bounds.map(v=>dot(v,axis));return [Math.min(...values),Math.max(...values)]};
  const [l,r]=ext(right),[b,t]=ext(up);

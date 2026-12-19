@@ -3,7 +3,7 @@ import {rng,clamp,add,mul,cos,sin,PI} from './forge.mjs';
 
 const common=`
 uniform float clockTime,sea,tide,veil,night,climate;
-uniform vec3 horizon;
+uniform vec3 horizon,deepTint,shoalTint;
 uniform sampler2D grain,atlas;
 uniform vec3 flame,spell,energy;
 uniform vec2 wake;
@@ -18,7 +18,7 @@ vec3 swatch(vec2 cell,vec2 uv){
 }
 vec3 mist(vec3 c,vec3 p){
  float distanceXZ=length(p.xz*.94);
- float farBank=smoothstep(5.5,17.,distanceXZ);
+ float farBank=climate>5.5?smoothstep(8.44,17.92,distanceXZ):smoothstep(5.5,17.,distanceXZ);
  float h=exp(-max(0.,p.y-.1)*1.13);
  vec3 air=climate>.5?horizon:mix(vec3(.055,.108,.122),vec3(.11,.18,.28),night);
  float opacity=clamp(farBank*.87+veil*(.14+.24*h),0.,.94);
@@ -98,6 +98,13 @@ void main(){
  vec3 light=mix(vec3(.397,.464,.523),vec3(.424,.546,.744),night)
    +vec3(.136,.134,.127)*up+side*vec3(.098,.134,.174);
  light+=mix(vec3(.984,.735,.401),vec3(.39,.367,.384),night)*key;
+ // Winter sun washes the snow in blue shadow and leaves a warm line
+ // along the gold. Keep exact colour on the painted faces in both acts.
+ if(climate>5.5){
+  float blue=1.-smoothstep(.0,.48,key);
+  light+=vec3(-.052,-.007,.054)*blue;
+  light+=vec3(.039,.052,.044)*key;
+ }
  vec3 c;
  float relief=1.;
  if(mode<.5||abs(mode-7.)<.25){
@@ -112,6 +119,11 @@ void main(){
   float d=dot(pigment,vec3(.32,.51,.17))-(wood?.274:lime?.362:.291);
   float toothMark=(wood?1.75:1.62)*d+.376*broad+.429*tooth+.224*fleck;
   float reliefMark=wood?.0:1.13*edge;
+  // A soft broken wash over the snow, preserving the individual tool
+  // marks on the underside of an ice shelf and in the surrounding rock.
+  float powder=climate>5.5&&top&&!wood?smoothstep(.57,.84,col.b)*smoothstep(.47,.67,col.g):0.;
+  toothMark*=1.-.52*powder;
+  reliefMark*=1.-.71*powder;
   float glaze=clamp(.951+toothMark+reliefMark,.25,1.60);
   float ochre=wood?.0:smoothstep(.069,.197,pigment.r-pigment.b);
   base=mix(base,vec3(.71,.373,.108),ochre*.194);
@@ -224,7 +236,9 @@ void main(){
  float mineral=0.;
  if(climate>.5){
   float brush=smoothstep(.04,.93,n.x+.096*wave);
-  if(climate<1.5){
+  if(climate>5.5){
+   deep=mix(deepTint,shoalTint,brush)+chop*(shoalTint+.066)*.76;
+  }else if(climate<1.5){
    deep=mix(vec3(.034,.091,.092),vec3(.154,.328,.221),brush)+chop*vec3(.26,.26,.158);
   }else if(climate<2.5){
    deep=mix(vec3(.021,.017,.087),vec3(.12,.168,.346),brush)+chop*vec3(.074,.116,.232);
@@ -258,6 +272,17 @@ void main(){
   float streak=.19*max(0.,wave)+.069*sin(v.y*2.+t*.88);
   vec3 heat=vec3(.85,.206,.03)*(.43*vein+streak+.029);
   c=mix(c,vec3(.066,.035,.057)+.711*c+heat,mineral*(1.-edge*.59));
+ }
+ if(climate>5.5){
+  // Splintered gold wavelets on lapis. Project from the painted water
+  // plane to keep each stroke anchored as the camera orbits the island.
+  float bankDistance=length(v*vec2(.82,1.04));
+  float whorl=bankDistance*25.3+sin(v.y*1.83+wave*.57+n.x*5.)+.72*t;
+  float nib=abs(fract(whorl*.15915)-.5);
+  float aa=clamp(fwidth(whorl)*.082,.014,.21);
+  float foil=1.-smoothstep(.0,.031+aa,nib);
+  float gilding=smoothstep(.535,.82,n.y+.16*b.x+.081*wave);
+  c+=vec3(.81,.469,.074)*foil*gilding*smoothstep(5.12,7.85,bankDistance)*(.86-.79*edge);
  }
  c+=energy*.47*exp(-length(v-spell.xz)*1.34)*(1.+wave+scum);
  c*=mix(vec3(1.),vec3(.71,.81,1.04),night);
@@ -383,6 +408,7 @@ export async function makePaint(canvas){
  const air=new T.Color();
  const u={
   sun:U(sun),eye:U(new T.Vector3()),sunMatrix:U(sunMatrix),shadowInk:U(shadow.depthTexture),bias:U(1/sm),
+  deepTint:U(new T.Vector3()),shoalTint:U(new T.Vector3()),
   climate:U(0),horizon:U(new T.Vector3(.055,.108,.122)),clockTime:U(0),grain:U(paper()),sea:U(0),night:U(0),tide:U(0),veil:U(0),reflection:U(0),
   flame:U(new T.Vector3(5.49,1.54,2)),beacon:U(1),spell:U(new T.Vector3()),energy:U(new T.Vector3()),
   faceMap:U(faceMap),enemyMap:U(enemyMap),queenMap:U(queenMap),atlas:U(atlas),
@@ -455,7 +481,7 @@ export async function makePaint(canvas){
   // Low cinematic views may see past the end of the water plane.
   // Fill the horizon with the same colour as the distant haze.
   const n=u.night.value,v=u.veil.value;
-  if(u.climate.value)air.copy(u.horizon.value).addScalar(.32*v);
+  if(u.climate.value)air.setRGB(...u.horizon.value.toArray()).addScalar(.32*v);
   else air.setRGB(.055+.055*n+.32*v,.108+.072*n+.33*v,.122+.158*n+.32*v);
   gl.setRenderTarget(surface);gl.setClearColor(air,1);gl.clear();gl.render(stage,camera);
   gl.setRenderTarget(null);gl.clear();gl.render(finish,fCam);

@@ -8,14 +8,14 @@ const settings=[
   ['reduce','Reduced motion','pause'],
   ['fast','Double battle speed','play'],
 ];
-const orders={rally:'Rally',sunburst:'Sunburst',lunge:'Lunge',tempest:'Tempest',sanctuary:'Sanctuary',
+const orders={vesna:'Vesna’s Reprieve','art-smith':'Mill Hammer','art-scout':'Ice Hook',rally:'Rally',sunburst:'Sunburst',lunge:'Lunge',tempest:'Tempest',sanctuary:'Sanctuary',
   move:'Move',jump:'Leap',strike:'Strike',bash:'Shield bash',
   lightning:'Lightning',ember:'Ember',frost:'Frost',lantern:'Lantern',
   parry:'Parry',counter:'Counter',dodge:'Dodge',beacon:'Light beacon',
   'art-archer':'Arrow','art-healer':'Mend','art-guard':'Ward','art-mage':'Frost',
 };
 const walking=mode=>mode==='move'||mode==='jump'||mode.startsWith('move-');
-const artMarks={'art-archer':'arrow','art-healer':'health','art-guard':'guard','art-mage':'frost'};
+const artMarks={vesna:'crown','art-smith':'bash','art-scout':'spear','art-archer':'arrow','art-healer':'health','art-guard':'guard','art-mage':'frost'};
 const escapeText=value=>String(value??'').replace(/[<>"'&]/g,c=>({
   '<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','&':'&amp;',
 })[c]);
@@ -46,16 +46,16 @@ function guide(vm){
   const jobTip='<p><b>Jobs and gear.</b> Use the Jobs emblem beside Sound. Moving earns 4 JP, an action earns 8, and a finishing blow earns 4 extra. Spending JP keeps your rank. Train a signature to equip it on a second job. A trait is passive once equipped.</p>';
   const orders='<p><b>Choose a tile.</b> Tap a lit tile to preview. Tap again or choose Confirm. On touchscreens, hold a lit tile and slide to see the forecast, then lift to preview. The arrows cycle through legal targets.</p>'+
     '<p><b>Move the camera.</b> Drag to turn and tilt. Pinch to zoom. Move two fingers together to pan. Tap the centre icon to reset.</p>'+
-    '<p><b>Recruit companions.</b> Visit the tavern in Reedmarket to hire and assign up to two companions.</p>'+
+    '<p><b>Recruit companions.</b> Visit the tavern in '+(vm.chapter?.act===2?'Loafbridge':'Reedmarket')+' to hire and assign up to two companions.</p>'+
     '<p><b>Give orders.</b> Each ally can move and take one action per turn. Tap their name to give orders. Tap Mara to return to her commands. End turn finishes the turn for everyone.</p>'+
     '<p><b>Use the bag.</b> Mara can use one item per turn without spending an action. Tonic restores 10 HP. Balm restores 6 HP and cures venom. Salt restores one Lightning and one Frost charge.</p>'+
     '<p><b>Watch the sky.</b> The forecast counts turns until the next change. Storms flood the causeway. Fog shortens spell range.</p>';
-  const tips=s.boss?
+  const tips=s.thresher?'<p><b>The Gilded Thresher.</b> '+vm.chapter.tip+'</p><p><b>Interrupt.</b> Destroy the tool with the lit badge to prevent its next attack. The font at H9 is usable once.</p>':s.boss?
     '<p><b>Break the seals.</b> Destroy the Stone Fist, Censer and Bell Halo to expose the Heart. Attack the Heart from E3 or G3 to silence the Bell.</p>'+
     '<p><b>Stop the next attack.</b> The lit badge marks the source. Break it or use Bash against the attacking seal to cancel this turn’s attack. Tap a badge to find a part.</p>'+
     '<p><b>Escape the marks.</b> Leave the marked tiles before you end your turn. Parry or counter the fist. Stand on ice to block the fire sweep. Both towers are safe from the toll.</p>'+
     '<p><b>Use the nave.</b> Lightning travels through connected water to the arms. The font at F7 restores up to 8 HP and one Lightning charge once. Melt ice or quench fire to make steam. Hide in it with your lantern out to avoid Last Judgment.</p>':
-    (s.road?'<p><b>'+battle(vm)+'.</b> '+tactics[s.road]+'</p>':'<p><b>Light the beacon.</b> Reach '+goal+' on the eastern bank and spend an action to light it. You can leave enemies alive.</p>')+
+    (s.road?'<p><b>'+battle(vm)+'.</b> '+(vm.chapter?.tip||tactics[s.road]||vm.objective)+'</p>':'<p><b>Light the beacon.</b> Reach '+goal+' on the eastern bank and spend an action to light it. You can leave enemies alive.</p>')+
     '<p><b>Watch your footing.</b> High ground extends spell range. The rune at '+field.find(a=>a.kind==='+').id+' restores up to 6 HP and one Lightning charge once. Leap from high ground or out of water.</p>'+
     '<p><b>Use the water.</b> Frost makes a path across water. Lightning travels through connected water and can hit Mara too.</p>'+
     '<p><b>Shape the field.</b> Ember ignites dry reeds and planks. Melt ice or quench fire to create steam cover. Lantern extends your reach but reveals you in cover.</p>'+
@@ -87,9 +87,9 @@ function result(vm){
   const {s}=vm,won=s.result==='win';
   const stats=[['Turns',s.turn],['Health',Math.max(0,s.hp)+' / '+(s.max??35)],[s.boss?'Parts broken':'Foes slain',s.foes.filter(f=>!f.hp).length+' / '+s.foes.length]];
   const success={ford:'Mara recovers the sealed orders.',ferry:'Three lights guide the boats to shore.',archive:'Sera takes the ledger from Mara’s hands.',kiln:'Both seals break. The furnaces fall dark.',gate:'The sluice opens. The basilica stands revealed.'};
-  const ending=s.road?(won?success[s.road]:s.road==='ferry'&&s.turn>=9?'The ninth bell sounds. The jetty slips beneath the river.':'Mara fell at '+battle(vm)+'.'):s.boss?(won?'The Drowned Bell falls silent.':'Mara fell beneath the Drowned Bell.'):
+  const ending=vm.chapter?.act===2?won?vm.chapter.success:!s.hp?'Mara fell at '+battle(vm)+'.':vm.objective+' · The objective was lost.':s.road?(won?success[s.road]:s.road==='ferry'&&s.turn>=9?'The ninth bell sounds. The jetty slips beneath the river.':'Mara fell at '+battle(vm)+'.'):s.boss?(won?'The Drowned Bell falls silent.':'Mara fell beneath the Drowned Bell.'):
     (won?'The amber beacon burns over Glassfen.':'Mara fell before she could light the beacon.');
-  const spoils=won&&s.boss;
+  const spoils=won&&s.boss&&!s.thresher;
   const treasure=spoils?'<div class="ch-spoils"><div class="ch-relics">'+
     '<strong>'+icon('vesper')+'Vesperbrand</strong><strong>'+icon('reliquary')+'Heart Reliquary</strong></div>'+
     '<span>Relics unlocked · Equip in Jobs &amp; gear</span></div>':'';
@@ -185,7 +185,7 @@ export function createChambers(send){
   function show(key){
     page=key;
     dialog.dataset.page=key;
-    dialog.dataset.encounter=model.s.boss?'bell':model.s.road||'glassfen';
+    dialog.dataset.encounter=model.s.thresher?'thresh':model.s.boss?'bell':model.s.road||'glassfen';
     dialog.dataset.outcome=model.s.result||'';
     dialog.innerHTML=({targets,options,result,restart})[key](model);
     if(dialog.querySelector('#ch-note'))dialog.setAttribute('aria-describedby','ch-note');

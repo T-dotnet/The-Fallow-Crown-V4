@@ -171,6 +171,45 @@ export function miracles(art,units,giant=null,island=null){
   }
   if(s.ward&&ward)aura(poses.mara.pos,holy,time,.57,.78);
  }
+ // Lamp smoke, ice crystals, drifting chaff and wind-swept blossom share
+ // the existing additive batch. Hidden landmarks take their light with them.
+ function lamps(time,reduce){
+  for(const light of island.glints){
+   const {mesh,p,size,colour,fire}=light;
+   if(mesh&&!mesh.visible||mesh?.parent?.visible===false)continue;
+   const hue=colour||(fire?[1,.317,.057]:[1,.569,.183]);
+   const phase=2*p[0]-p[2],pulse=.47+.073*sin(time*5.49+phase);
+   glow(p,size,size*1.12,hue,pulse);
+   glow(p,size*.397,size*.625,hue,pulse+.217);
+   if(!fire||reduce)continue;
+   for(let j=0;j<13;j++){
+    const [a,b,c,d]=coin[j],rise=fract(time*(.54+a*.43)+b+phase);
+    const q=arc(p,c*TAU+rise,.216*size,rise*1.424*size);
+    q[0]+=rise*rise*.412*size;
+    ray(q,shift(q,.022,.107*d),.008*size,straw,.86*sin(PI*rise),.19);
+    glow(q,.023*size,.039*size,hue,.63*sin(PI*rise));
+   }
+  }
+ }
+ function drift(s,time,storm){
+  const id=s.road,blossom=id==='honey',leaves=id==='orchard'||id==='letter';
+  const chaff=s.thresher||id==='furrow'||id==='mill';
+  const crystal=!leaves&&!chaff&&!blossom;
+  const gust=id==='weir'?1.7:crystal?.98:1.26;
+  const count=chaff?99:crystal?177:86;
+  for(let i=0;i<count;i++){
+   const [a,b,c,d,e]=coin[i],k=fract(time*(.048+e*.058)*gust+a);
+   const lift=sin(PI*k),flutter=sin(time*1.267+19*c),twirl=sin(time*.879+17*d+2.6*k);
+   const p=[-10.83+b*18.34+gust*(.319*flutter+k*2.67),.076+5.88*(1-k)+.211*twirl,
+    -7.791+c*15.51+.316*twirl];
+   const w=(.013+.029*d)*(crystal?.829:1);
+   const hue=chaff?i%5||!s.thresher?straw:sea:leaves?i%3?warm:straw:blossom?[1,.638,.557]:[.765,.902,1];
+   const alpha=(.51+.44*e)*lift*(1-.41*storm);
+   glow(p,w*1.11,w*1.448,hue,alpha);
+   if(!crystal)ray(p,shift(p,w*flutter*1.738,w*(chaff?2.151:1.44),w*twirl),.47*w,hue,.61*alpha,.211);
+   else if(i%18===1)flash(p,w*.962,hue,.625*alpha,k*1.91);
+  }
+ }
  function atmosphere(s,time,view,transition){
   // Both maps run the same forecast. During a weather cut the renderer
   // eases the waterline from the outgoing state to the incoming state.
@@ -199,6 +238,7 @@ export function miracles(art,units,giant=null,island=null){
     if(life<.21)glow(shift(pos,0,.045*sin(PI*life/.21)),.033,.079,white,.7*k);
    }
   }
+  if(island?.glints||s.thresher){drift(s,time,storm);return}
   if(s.boss)return;
   if(s.road==='archive'||s.road==='kiln'||s.road==='ford'){
    const winter=s.road==='archive',autumn=s.road==='ford';
@@ -268,6 +308,7 @@ export function miracles(art,units,giant=null,island=null){
   ink.setup(view);
   const k=e?.kind,oath=k==='sanctuary'&&e.actor==='guard';
   shrine(s,reduce?0:time,poses,!oath||reduce||t>=.974);
+  if(island?.glints)lamps(reduce?2.16:time,reduce);
   if(!reduce)atmosphere(s,time,view,k==='weather');
   if(!e||reduce||oath||!spellTint[k]){
    if(k==='weather'&&e.weather==='Storm'&&!reduce)u.hit.value=.53*pulse(t,.26,.33,.37,.59);

@@ -12,13 +12,14 @@ export async function makeWorld(canvas,reduce=false,quality='auto'){
   for(const [id,m] of maps)for(const obj of m.layers)obj.visible=id===name;
   scene=maps.get(name);kind=name;
  }
- async function screen(key){
-  const next=key==='map'?'atlas':['town','tavern','market'].includes(key)?'town':'';
+ async function screen(key,north=false){
+  const next=key==='map'?'atlas':['town','tavern','market'].includes(key)?north?'loafbridge':'town':'';
   const sequence=++token;
   if(!next){setStage('');current='';view=null;return}
   if(!maps.has(next)){
    const layer={...art,solids:group(art.solids),actors:group(art.actors),hidden:group(art.hidden)};
-   const builder=next==='atlas'?(await import('./atlas.mjs')).buildAtlas:(await import('./reedmarket.mjs')).buildTown;
+   const builder=next==='atlas'?(await import('./atlas.mjs')).buildAtlas:
+    next==='loafbridge'?(await import('./loafbridge.mjs')).buildTown:(await import('./reedmarket.mjs')).buildTown;
    if(sequence!==token)return;
    const obj=builder(layer);
    await obj.ready;
@@ -66,7 +67,7 @@ export async function makeWorld(canvas,reduce=false,quality='auto'){
   view=from?blendView(from,desired,smooth(0,600,t-first)):desired;
   const seconds=single||reduce?2.36:t/1000;
   const u=art.u;
-  u.night.value=kind==='atlas'?.19:.27;u.veil.value=0;u.tide.value=0;u.sea.value=0;u.energy.value.set(0,0,0);
+  u.climate.value=0;u.night.value=kind==='atlas'?.19:.27;u.veil.value=0;u.tide.value=0;u.sea.value=0;u.energy.value.set(0,0,0);
   u.beacon.value=0;u.flame.value.set(7,1,1);
   scene.tick?.(seconds,view,reduce);
   art.water.scale.setScalar(1.3);
@@ -78,13 +79,15 @@ export async function makeWorld(canvas,reduce=false,quality='auto'){
  function labels(){
   const nodes=[...document.querySelectorAll('[data-anchor]')];
   const w=innerWidth;
+  const top=(document.querySelector('.world-head')?.getBoundingClientRect()?.bottom||0)+4;
+  const bottom=(document.querySelector('.world-foot')?.getBoundingClientRect()?.top||innerHeight)-5;
   for(const node of nodes){
    const target=scene.anchors[node.dataset.anchor];
    if(!target)continue;
    const [x,y]=art.project(target);
    const maxHalf=.5*node.offsetWidth+3;
    node.style.left=clamp(x,maxHalf,w-maxHalf)+'px';
-   node.style.top=y+'px';
+   node.style.top=(current==='town'?clamp(y,top,bottom-node.offsetHeight):y)+'px';
   }
  }
  function update(){

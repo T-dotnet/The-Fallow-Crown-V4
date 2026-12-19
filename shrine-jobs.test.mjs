@@ -32,12 +32,12 @@ function freeze(p){
  return Object.freeze(p);
 }
 
-test('five jobs have distinct native signatures and portable learned skills',()=>{
+test('six jobs have distinct native signatures and portable learned skills',()=>{
  const p=createProfile();
  const ids=jobs.flatMap(j=>j.skills.map(s=>s.id));
- assert.deepEqual(jobs.map(j=>j.id),['warden','cantor','duelist','storm','saint']);
+ assert.deepEqual(jobs.map(j=>j.id),['warden','cantor','duelist','storm','saint','founder']);
  assert.equal(new Set(ids).size,ids.length);
- assert.deepEqual(jobs.map(j=>signature(j.id).id),['rally','sunburst','lunge','tempest','sanctuary']);
+ assert.deepEqual(jobs.map(j=>signature(j.id).id),['rally','sunburst','lunge','tempest','sanctuary','vesna']);
  assert.deepEqual(jobs.filter(j=>unlocked(p,j.id)).map(j=>j.id),['warden']);
  for(const j of jobs){
   assert.ok(j.name&&j.description&&j.perk&&j.requirement);
@@ -78,7 +78,7 @@ test('the first authentic move and action pay for a skill, then jobs and gear op
  assert.equal(totalJP(p),88);
 });
 
-test('Glassfen replays open both branches and make all five jobs trainable',()=>{
+test('Glassfen replays open both branches and all five Act I jobs, keeping the Bellfounder locked',()=>{
  const first=replay(createProfile()).p;
  const cantor=replay(equip(first,'job','cantor')).p;
  assert.ok(unlocked(cantor,'storm'));
@@ -86,9 +86,10 @@ test('Glassfen replays open both branches and make all five jobs trainable',()=>
  const duelist=replay(equip(first,'job','duelist')).p;
  assert.ok(!unlocked(duelist,'storm')&&!unlocked(duelist,'saint'));
  const veteran=replay(equip(cantor,'job','duelist')).p;
- assert.ok(jobs.every(j=>unlocked(veteran,j.id)));
+ assert.deepEqual(jobs.filter(j=>unlocked(veteran,j.id)).map(j=>j.id),['warden','cantor','duelist','storm','saint']);
+ const winner=reward(veteran,{kind:'win',boss:true});
  for(const j of jobs){
-  const entered=equip(veteran,'job',j.id);
+  const entered=equip(j.id==='founder'?winner:veteran,'job',j.id);
   assert.equal(entered.job,j.id);
   assert.deepEqual(activeSkills(entered),[signature(j.id)]);
   const result=replay(entered);

@@ -1,13 +1,15 @@
 // One atomic record keeps the dispatches, purse and current battle together.
 // Loading a slot cannot merge a newer treasury into an older battlefield.
 import {restoreProfile,createProfile} from './jobs.mjs';
-import {chapters} from './chronicle.mjs';
+import {chapters as south} from './chronicle.mjs';
+import {northernChapters} from './winter-story.mjs';
+const chapters=[...south,...northernChapters];
 
 export const oldKey='fallow-crown:glassfen:shrine:v2',prefKey=oldKey+':prefs';
 export const slots=Object.freeze(['auto','1','2','3','4']);
 const prefix='fallow-crown:ledger:v3:';
 const routes=new Set(chapters.map(c=>c.id));
-const states=new Set(['title','map','town','market','tavern','battle','intro','closing']);
+const states=new Set(['title','map','town','market','tavern','battle','intro','closing','contracts']);
 const object=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 export const chapter=id=>chapters.find(c=>c.id===id)||chapters[0];
 export const titleOf=id=>chapter(id).title;
@@ -24,7 +26,9 @@ export function normalize(raw){
  for(const id of routes){
   const entry=raw.battles[id];
   if(!object(entry?.s)||!Array.isArray(entry.s.foes)||typeof entry.s.at!=='string')continue;
-  if((id==='bell')!==!!entry.s.boss||(id!=='glassfen'&&id!=='bell'&&entry.s.road!==id))continue;
+  const boss=id==='bell'||id==='thresh';
+  if(boss!==!!entry.s.boss||(id==='thresh')!==!!entry.s.thresher)continue;
+  if((boss||id==='glassfen')?!!entry.s.road:entry.s.road!==id)continue;
   const heads=Object.fromEntries(Object.entries(entry.heads||{}).filter(([id,v])=>Number.isFinite(v)));
   book.battles[id]={s:structuredClone(entry.s),heads};
   if(object(entry.undo)&&object(entry.undo.s)&&object(entry.undo.profile)){

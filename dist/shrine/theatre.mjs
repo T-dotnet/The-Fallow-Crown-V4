@@ -15,16 +15,18 @@ import {animate} from './motion.mjs';
 import {thornback} from './thorn.mjs';
 import {createGrid} from './grid.mjs';
 import {people,tide,samplePose,cinematic,inspection,tactical,place,axes} from './director.mjs';
-import {point,cell,field,bell,road} from './board.mjs';
+import {point,cell,field,bell,road,thresher,winter} from './board.mjs';
 import {group,clamp,smooth,mix,add,sub,dot,lerp,shift,mul,sin,cos} from './forge.mjs';
 
 export async function makeStage(canvas,progress=()=>{}){
  const art=await makePaint(canvas),{u}=art;
  progress(.46);
- const alternate=bell?await Promise.all([import('./basilica.mjs'),import('./colossus.mjs'),import('./bell-director.mjs'),import('./bell-fx.mjs')]):null;
+ const alternate=thresher?await Promise.all([import('./thresher-island.mjs'),import('./thresher-rig.mjs'),import('./thresher-director.mjs'),import('./thresher-fx.mjs')]):
+  bell?await Promise.all([import('./basilica.mjs'),import('./colossus.mjs'),import('./bell-director.mjs'),import('./bell-fx.mjs')]):null;
  const wing=bell||road?{...art,solids:group(art.solids),hidden:group(art.hidden),actors:group(art.actors)}:art;
  let island;
- if(road){
+ if(winter&&road)island=(await import('./winter-islands.mjs')).buildWinter(wing,road);
+ else if(road){
   const {buildRoad}=await import('./road-islands.mjs');
   const decorate=road.id==='ford'?(await import('./road-ford.mjs')).ford:
    road.id==='ferry'?(await import('./road-ferry.mjs')).ferry:
@@ -121,8 +123,8 @@ export async function makeStage(canvas,progress=()=>{}){
   }
   let propStatus='';
   if(road&&!fitting){
-   propStatus=island.tick(time,view,reduce,active);
-   const dusk={ford:.015,ferry:.855,archive:.31,kiln:.25,gate:.16}[road.id];
+   propStatus=island.tick(time,view,reduce,active,inspect?poses[inspect]?.pos:null);
+   const dusk=island.dusk??{ford:.015,ferry:.855,archive:.31,kiln:.25,gate:.16}[road.id];
    u.night.value=Math.max(dusk,u.night.value);
    if(road.id==='ferry')u.veil.value=Math.max(.16,u.veil.value*.77);
   }

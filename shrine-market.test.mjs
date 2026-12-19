@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chapters,companions} from './dist/shrine/chronicle.mjs';
+import {winterCompanions} from './dist/shrine/winter-company.mjs';
+import {winterFormation} from './dist/shrine/winter-index.mjs';
 import {createProfile,restoreProfile,reward,train,equip} from './dist/shrine/jobs.mjs';
 import {supplies,candidates,freshPurse,restorePurse,trade,tradeNote,purseVictory} from './dist/shrine/provisions.mjs';
 
@@ -12,18 +14,21 @@ function freeze(o){
  return o;
 }
 const all=candidates.map(c=>c.id);
-const hireAll=p=>all.reduce((q,id)=>trade(q,'hire',id),p);
+const reedmarket=companions.map(c=>c.id);
+const hireAll=(p,ids=reedmarket)=>ids.reduce((q,id)=>trade(q,'hire',id),p);
 const save=p=>restorePurse(JSON.parse(JSON.stringify(p)));
 
-test('Reedmarket contracts preserve story identity and field ability data',()=>{
- assert.deepEqual(all,companions.map(c=>c.id));
- for(const c of companions){
+test('Reedmarket and Loafbridge contracts preserve story identity and field ability data',()=>{
+ assert.deepEqual(all,[...reedmarket,...winterFormation]);
+ assert.deepEqual(winterCompanions.map(c=>c.id),winterFormation);
+ for(const c of [...companions,...winterCompanions]){
   const hire=candidates.find(v=>v.id===c.id);
   for(const key of Object.keys(c))assert.equal(hire[key],c[key]);
   assert.ok(hire.cost>0&&hire.ability&&hire.description&&Object.isFrozen(hire));
  }
  assert.deepEqual(candidates.map(c=>[c.id,c.hp,c.range,c.uses]),[
-  ['archer',16,5,null],['guard',22,3,2],['healer',15,3,3],['mage',14,4,3]
+  ['archer',16,5,null],['guard',22,3,2],['healer',15,3,3],['mage',14,4,3],
+  ['smith',21,1,null],['scout',16,2,null]
  ]);
  assert.deepEqual(supplies.map(s=>s.id),['tonic','salt','balm']);
  for(const item of supplies)assert.ok(item.cost>item.sell&&item.sell>0&&Object.isFrozen(item));
@@ -61,10 +66,12 @@ test('restoring hand-edited saves keeps only real allies, chapters and quantitie
  assert.deepEqual(restorePurse({roster:['healer'],party:[]}).party,[]);
 });
 
-test('all pairs can be hired and still afford any supply, in either hire order',()=>{
+test('a starting purse in Reedmarket or a Bell victory purse in Loafbridge covers any local pair and any supply',()=>{
  for(const a of candidates)for(const b of candidates){
   if(a===b)continue;
-  const p=freeze({...freshPurse(),job:'duelist',learned:['rally'],trophies:['bell']});
+  const north=winterFormation.includes(a.id)||winterFormation.includes(b.id);
+  const purse=north?purseVictory(freshPurse(),'bell'):freshPurse();
+  const p=freeze({...purse,job:'duelist',learned:['rally'],trophies:['bell']});
   const q=freeze(trade(trade(p,'hire',a.id),'hire',b.id));
   assert.deepEqual(q.party,[a.id,b.id]);
   assert.deepEqual(q.roster,q.party);
@@ -103,7 +110,7 @@ test('buy and sell settle one unit, reject missing stock and cannot create silve
 
 test('reserves can replace either slot for free and signed recruits are never charged twice',()=>{
  const p=freeze(hireAll(purseVictory(purseVictory(freshPurse(),'glassfen'),'bell')));
- assert.deepEqual(p.roster,all);
+ assert.deepEqual(p.roster,reedmarket);
  assert.deepEqual(p.party,['archer','guard']);
  assert.equal(trade(p,'deploy','mage'),p);
  assert.match(tradeNote(p,'deploy','mage'),/bench/i);
@@ -113,13 +120,33 @@ test('reserves can replace either slot for free and signed recruits are never ch
  assert.deepEqual(r.party,['guard','healer']);
  assert.equal(r.silver,p.silver);
  assert.deepEqual(save(r),r);
- for(const id of all){
+ for(const id of reedmarket){
   assert.equal(trade(r,'hire',id),r);
   assert.match(tradeNote(r,'hire',id),/already/);
  }
  const partial=freeze(trade(trade(trade({...freshPurse(),silver:180},'hire','mage'),'bench','mage'),'hire','archer'));
  assert.deepEqual(partial.roster,['mage','archer']);
  assert.deepEqual(partial.party,['archer']);
+});
+
+test('both Loafbridge recruits can wait in reserve, deploy together after a reload and never charge twice',()=>{
+ const earned=chapters.reduce((p,c)=>purseVictory(p,c.id),freshPurse());
+ const p=freeze(save(hireAll(earned,all)));
+ assert.deepEqual(p.roster,all);
+ assert.deepEqual(p.party,['archer','guard']);
+ assert.equal(p.silver,earned.silver-38-40-42-44-48-46);
+ let q=p;
+ for(const [i,id] of winterFormation.entries()){
+  assert.equal(trade(q,'deploy',id),q);
+  assert.match(tradeNote(q,'deploy',id),/bench/i);
+  q=freeze(save(trade(trade(q,'bench',p.party[i]),'deploy',id)));
+ }
+ assert.deepEqual(q.party,winterFormation);
+ assert.equal(p.silver,q.silver);
+ for(const id of all){
+  assert.equal(trade(q,'hire',id),q);
+  assert.match(tradeNote(q,'hire',id),/already/);
+ }
 });
 
 test('chapter wins pay once per call, replays pay less, restores never pay',()=>{
@@ -136,7 +163,7 @@ test('chapter wins pay once per call, replays pay less, restores never pay',()=>
  const cleared=chapters.reduce((p,c)=>purseVictory(p,c.id),fresh);
  assert.deepEqual(cleared.cleared,chapters.map(c=>c.id));
  assert.deepEqual(cleared.bag,fresh.bag);
- assert.deepEqual(hireAll(purseVictory(purseVictory(fresh,'glassfen'),'ford')).roster,all);
+ assert.deepEqual(hireAll(purseVictory(purseVictory(fresh,'glassfen'),'ford')).roster,reedmarket);
  let p=trade(trade(fresh,'hire','healer'),'hire','mage');
  p=trade(p,'buy','salt');
  for(let i=0;i<3;i++)p=save(purseVictory(p,'glassfen'));

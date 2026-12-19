@@ -1,6 +1,6 @@
 import {jobs,skill,signature,rank,job} from './jobs.mjs';
 import {icon} from './icons.mjs';
-import {cell,goal} from './board.mjs';
+import {cell,goal,thresher} from './board.mjs';
 import {threat,sealed} from './encounter.mjs';
 
 const portrait = new URL('./art/mara.webp', import.meta.url).href;
@@ -16,6 +16,8 @@ const supplies={
   balm:['Balm','Restore 6 HP and cure venom','leaf'],
 };
 const roles={
+  smith:['Millwright','Hammer','bash','Hit a foe and those around it'],
+  scout:['Ice Scout','Hook','spear','Strike within two tiles'],
   archer:['Archer','Arrow','arrow','Shoot a foe within 5 tiles'],
   guard:['Guard','Ward','guard','Protect Mara within 3 tiles'],
   healer:['Healer','Mend','health','Heal an ally within 3 tiles'],
@@ -97,8 +99,9 @@ const cuts={
   halo:'<circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="8"/><path d="M16 1v5m0 20v5M1 16h6m18 0h6M5 5l4 4m14 14 4 4M5 27l4-4M23 9l4-4"/><path fill="currentColor" d="m16 12 3 4-3 4-3-4Z"/>',
   heart:'<path d="m16 29-8-9-5-8 2-6 7-1 4 4 4-4 7 1 2 6-5 8ZM9 13l7-4 7 4-7 14Z"/><path fill="currentColor" d="m16 12 3 4-3 7-3-7Z"/>',
 };
+if(thresher)Object.assign(cuts,(await import('./thresher-board.mjs')).thresherCuts);
 export const partIcon=id=>'<svg width="1em" height="1em" class="sigil bh-relic" aria-hidden="true" focusable="false" viewBox="0 0 32 32" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round">'+cuts[id]+'</svg>';
-const partNames={hammer:'Fist',censer:'Censer',halo:'Halo',heart:'Heart'};
+const partNames=thresher?{hammer:'Sickle',censer:'Furnace',halo:'Fan',heart:'Drive'}:{hammer:'Fist',censer:'Censer',halo:'Halo',heart:'Heart'};
 const patterns={slam:'Cross',incense:'Fire sweep',toll:'Ring',judgment:'Beam'};
 function bellPart(vm,f,w,locked){
   const hot=w?.part===f.id,broken=f.hp<=0,shut=f.id==='heart'&&locked;
@@ -114,7 +117,7 @@ function bellPart(vm,f,w,locked){
 function bellHeader(vm){
   const {s}=vm,w=threat(s),locked=sealed(s);
   const left=s.foes.filter(f=>f.id!=='heart'&&f.hp>0).length;
-  const objective=locked?'Break '+left+' seal'+(left===1?'':'s')+' to expose the heart':'Heart exposed · Destroy it';
+  const objective=s.thresher?(locked?'Break '+left+' tool'+(left===1?'':'s')+' to expose the Drive':'Shatter the Drive'):locked?'Break '+left+' seal'+(left===1?'':'s')+' to expose the heart':'Heart exposed · Destroy it';
   const marked=w?.tiles.includes(s.at),active=w?.part;
   const protectedNow=marked&&(s.ward||s.guard==='dodge'||w.kind==='slam'&&s.guard==='parry'||
     w.kind==='incense'&&s.ice[s.at]||w.kind==='judgment'&&s.steam[s.at]&&!s.light);
@@ -122,10 +125,10 @@ function bellHeader(vm){
   const danger=marked&&!protectedNow&&vm.risk>0||exposed.length>0;
   const condition=!w?'Stopped':exposed.length?'Party at risk':!marked?'Outside':protectedNow?'Protected':danger?'Danger':'Marked';
   const stop=w?(active==='heart'?'Step out or use steam':'Break '+partNames[active]+' to cancel'):'No attack this turn';
-  const forecast=w?w.name+' · '+w.damage+' base damage · '+patterns[w.kind]+'. '+stop+'. '+w.note:'Attack stopped';
+  const forecast=w?w.name+' · '+w.damage+' base damage · '+(w.pattern||patterns[w.kind])+'. '+stop+'. '+w.note:'Attack stopped';
   return '<div class="bh-bell-title">'+
     '<button class="bh-title" type="button" data-do="book" data-value="map" title="Open Act map"><span class="bh-standard" aria-hidden="true">'+partIcon('bell')+'</span>'+
-    '<span class="bh-objective"><strong>The Drowned Bell'+mapLink+'</strong><span>'+objective+'</span></span></button>'+
+    '<span class="bh-objective"><strong>'+clearText(vm.chapter?.title||'The Drowned Bell')+mapLink+'</strong><span>'+objective+'</span></span></button>'+
     weatherDial(vm,true)+'</div>'+
     '<div class="bh-seals" role="group" aria-label="Boss weak points">'+
       s.foes.map(f=>bellPart(vm,f,w,locked)).join('')+'</div>'+
@@ -133,7 +136,7 @@ function bellHeader(vm){
       '" title="'+clearText(forecast)+'"'+(danger?' data-danger':'')+'>'+
       '<span class="bh-intent-top"><strong>'+(w?clearText(w.name):'Attack stopped')+'</strong>'+
       (w?'<span class="bh-base">'+w.damage+' base dmg</span>':'')+'</span>'+
-      '<span class="bh-intent-tip"><b>'+condition+'</b>'+(w?' · '+patterns[w.kind]:'')+
+      '<span class="bh-intent-tip"><b>'+condition+'</b>'+(w?' · '+(w.pattern||patterns[w.kind]):'')+
       '<span class="bh-stop">'+stop+'</span></span></div>'+tools(vm);
 }
 function header(vm){
@@ -280,7 +283,8 @@ function hint(vm,menu){
     ember:'Ignite reeds or timber, or melt ice', frost:'Freeze water or douse fire', lightning:'Strike an enemy or electrify water',
   };
   if(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)cues.move='Tap or hold a tile';
-  if(s.boss)Object.assign(cues,{bash:'Bash the marked part to interrupt',ember:'Burn an exposed part or melt ice',frost:'Freeze water or block incense',lightning:'Strike a part or electrify the pool'});
+  if(s.thresher)Object.assign(cues,{bash:'Bash the marked tool',ember:'Heat a tool or melt ice',frost:'Block the furnace with ice',lightning:'Electrify the channel'});
+  else if(s.boss)Object.assign(cues,{bash:'Bash the marked part to interrupt',ember:'Burn an exposed part or melt ice',frost:'Freeze water or block incense',lightning:'Strike a part or electrify the pool'});
   const ally=activeAlly(vm);
   if(ally)cues[mode]=mode.startsWith('move-')?ally.name.split(' ')[0]+' · Choose a tile':roles[ally.id][3];
   const inventory=s.usedItem?'One item used · More next turn':groups.bag.some(k=>vm.actions[k])?'One free item per turn':

@@ -1,6 +1,11 @@
 // Shared companion and supply rules. No rendering, inventory writes or map
 // globals. The caller supplies links and damage rules for its own encounter.
+import {winterBoard,winterIds} from './winter-boards.mjs';
+import {winterCandidates} from './winter-company.mjs';
+
 const roster={
+ ...Object.fromEntries(winterCandidates.map(({id,name,hp,range,uses,art,description,stride})=>
+  [id,{name,max:hp,range,charges:uses,art,tactic:description,stride}])),
  archer:{name:'Ivo Ash',max:16,range:5,charges:null,art:'Arrow',
   tactic:'Shoot a foe within 5 tiles for 5 damage.'},
  guard:{name:'Tovin Reed',max:22,range:3,charges:2,art:'Ward',
@@ -32,7 +37,8 @@ export function deploy(s,profile){
  let allies=s.allies??[];
  if(ready&&Array.isArray(profile?.party)){
   const ids=[...new Set(profile.party.filter(id=>typeof id==='string'&&Object.hasOwn(roster,id)))].slice(0,2);
-  const spawns=s.boss?['E7','G7']:formations[s.road]??['A6','B7'];
+  const spawns=s.thresher?['G10','I10']:s.boss?['E7','G7']:
+   winterIds.includes(s.road)?winterBoard(s.road).party:formations[s.road]??['A6','B7'];
   allies=ids.map((id,i)=>fresh(id,spawns[i]));
  }
  return {...s,allies,bag:bag(ready&&profile?.bag?profile.bag:s.bag),
@@ -130,7 +136,7 @@ export function battleParty({cell,field,dist,paths,wet,foeAt,canHit,damage,event
   if(!['move','art'].includes(action)||!Object.hasOwn(roster,id))return null;
   const a=s.allies.find(unit=>unit.id===id&&unit.hp>0);
   if(!a)return {};
-  if(action==='move')return a.moved?{}:walk(s,a.at,3);
+  if(action==='move')return a.moved?{}:walk(s,a.at,a.stride??3);
   const out={};
   if(a.acted||a.charges===0)return out;
   const mark=at=>{if(dist(a.at,at)<=a.range)out[at]=[at]};
@@ -148,7 +154,7 @@ export function battleParty({cell,field,dist,paths,wet,foeAt,canHit,damage,event
   const [action,id]=key.split('-');
   if(action==='use')return consume(s,id,event);
   const a=s.allies.find(unit=>unit.id===id);
-  const kind=action==='move'?'move':{archer:'arrow',guard:'sanctuary',healer:'rally',mage:'frost'}[id];
+  const kind=action==='move'?'move':{archer:'arrow',guard:'sanctuary',healer:'rally',mage:'frost',smith:'strike',scout:'spear'}[id];
   const e=event(kind,id,a.at,to);
   if(action==='move'){
    e.tiles=e.path=path;a.moved=true;a.at=to;e.text=a.name+' · '+to;
@@ -169,8 +175,16 @@ export function battleParty({cell,field,dist,paths,wet,foeAt,canHit,damage,event
    e.text='Frost · '+e.tiles.length+(e.tiles.length===1?' tile':' tiles')+' for 2 turns';
   }else{
    const f=foeAt(s,to);
-   damage(s,e,f.id,id==='archer'?5:4);
-   e.text=f.name+(f.hp?' −'+e.damage[0].amount+' HP':' defeated');
+   // Pick secondary targets before the blow. Destroying the final seal
+   // of a machine must never carry the same blow through to its heart.
+   const neighbours=id==='smith'?s.foes.filter(unit=>canHit(s,unit)&&dist(to,unit.at)===1):[];
+   damage(s,e,f.id,id==='archer'?5:id==='smith'?7:4);
+   for(const unit of neighbours){
+    e.tiles.push(unit.at);
+    damage(s,e,unit.id,3);
+   }
+   e.text=e.damage.map(hit=>s.foes.find(u=>u.id===hit.id).name+
+    (e.defeated.includes(hit.id)?' defeated':' −'+hit.amount+' HP')).join(' · ');
   }
   return e;
  }

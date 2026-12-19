@@ -503,6 +503,16 @@ export function impacts(art,units,giant=null){
     cut(a,e,t,seconds,height,distance);
     if(t>off-.04&&t<off+.335){
      const contact=edgePoint(sample(a,off),offset(to,0,.89,0));
+     if(a.id==='smith'){
+      const k=clamp((t-off)/.294),fade=pulse(k,0,.138,1);
+      const ring=offset(to,0,.101,0);
+      shock(ink,ring,X,Z,.129+.995*(1-(1-k)**2),.065,GOLD,-fade,.38*k);
+      shock(ink,ring,X,Z,.127+.734*k,.031,WHITE,-.66*fade,-1.47+.28*k);
+      for(const hit of (e.damage??[]).slice(1)){
+       const tileAt=tile(hit.at,e.frame);
+       if(tileAt)spark(art,ink,offset(tileAt,0,.571,0),t-off-.03,.747);
+      }
+     }
      collision(ink,art,a,e,t,contact,off,false,kind==='strike'?1.13:1.27);
     }
    }

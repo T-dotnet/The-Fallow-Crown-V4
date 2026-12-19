@@ -89,11 +89,19 @@ const cached=new Map();
 export function roadBoard(id){
  if(cached.has(id))return cached.get(id);
  if(!Object.hasOwn(layouts,id))throw new RangeError('Unknown Act I road '+id);
- const def=layouts[id],{home,goal,second,spawns}=def;
+ const board=buildRoadBoard(id,layouts[id]);
+ cached.set(id,board);return board;
+}
+
+// All chapters use the same physical links for picking, walking, and stairs.
+// The original islands are offset half a tile toward the camera. The broad
+// winter islands have their own centre and may carry several objectives.
+export function buildRoadBoard(id,def){
+ const {home,goal,second,spawns,centre=[5,3]}=def;
+ const goals=def.goals??(second?[goal,second]:[goal]);
  const types={'.':'Stone','%':'Shelter','^':'Lookout','+':'Rune stone','~':'Pool','=':'Causeway',
-  r:'Reeds','*':def.object,'!':def.object};
- const kinds={[goal]:'*'};
- if(second)kinds[second]='!';
+  r:'Reeds','*':def.object,'!':def.object,...def.types};
+ const kinds=Object.fromEntries(goals.map(tile=>[tile,tile===goal?'*':'!']));
  for(const [kind,cells] of Object.entries(def.marks))for(const tile of cells.split(' '))kinds[tile]=kind;
  const field=[],positions={},plan=[];
  for(const [row,line] of def.levels.entries()){
@@ -102,7 +110,7 @@ export function roadBoard(id){
    if(digit===' '){bands+=' ';continue}
    const tile=coords(col,row),level=Number(digit),kind=kinds[tile]??(level?'.':'~');
    bands+=kind;
-   const t={id:tile,col,row,level,kind,name:types[kind],x:col-5,z:row-3,
+   const t={id:tile,col,row,level,kind,name:def.names?.[tile]??types[kind],x:col-centre[0],z:row-centre[1],
     y:kind==='='?.215:level?.102+.38*level:.012,links:[],edges:[]};
    field.push(t);positions[tile]=t;
   }
@@ -123,9 +131,8 @@ export function roadBoard(id){
    if(tile.level===cell(b).level||Math.max(tile.level,cell(b).level)<=1||stair(tile.id,b))tile.links.push(b);
   }
  }
- const board={id,home,goal,goals:second?[goal,second]:[goal],spawns,lanterns:def.lanterns??[],
+ return {id,home,goal,goals,spawns,lanterns:def.lanterns??[],
   plan,field,positions,types,cell,point,near,aim,dist,coords,elevation,stair,stairs,
   causeway:field.filter(t=>t.kind==='=').map(t=>t.id),oldIds:{}};
- cached.set(id,board);return board;
 }
 export const roadIds=Object.freeze(Object.keys(layouts));

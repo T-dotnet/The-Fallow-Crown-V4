@@ -1,3 +1,4 @@
+import {recordDiscovery} from './diary-progress.mjs';
 import {lockZoom,aimBadge,previewStep,packLabels,holdMillis,holdMotion,frameBudget} from './touch.mjs';
 import {reversal} from './reversal.mjs';
 import {createVault,freshBook,chapter,prefKey,hubUrl} from './vault.mjs';
@@ -11,7 +12,7 @@ import {createChambers} from './chambers.mjs';
 import {createAudio} from './audio.mjs';
 import {icon} from './icons.mjs';
 import {resetView,headings,direction,people,timeFor,axes,walk,casting} from './director.mjs';
-import {cell,field,goal,point,bell,road,mapId} from './board.mjs';
+import {cell,field,goal,point,bell,road,mapId,thresher,winter} from './board.mjs';
 import {clamp,sin,cos,smooth,shift,add,mul,PI} from './forge.mjs';
 import {start,restore,configure,weather,targets,preview,issue,describe,foeAt,threat,sealed,objective,objectiveTiles,actionLabel} from './encounter.mjs';
 
@@ -21,11 +22,14 @@ const map=mapId;
 const isPart=id=>bell&&['hammer','halo','censer','heart'].includes(id);
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const labels={slam:'Stonefall',incense:'Burning Incense',toll:'Drowned Toll',judgment:'Last Judgment',ruin:'The last bell',rally:'Rally',sunburst:'Sunburst',lunge:'Lunge',tempest:'Tempest',sanctuary:'Sanctuary',renew:'Renewal',move:'Advance',jump:'Leap',strike:'Sword strike',bash:'Shield bash',lightning:'Lightning',ember:'Ember',frost:'Frost',
+const labels={vesna:'Vesna’s Reprieve',slam:'Stonefall',incense:'Burning Incense',toll:'Drowned Toll',judgment:'Last Judgment',ruin:'The last bell',rally:'Rally',sunburst:'Sunburst',lunge:'Lunge',tempest:'Tempest',sanctuary:'Sanctuary',renew:'Renewal',move:'Advance',jump:'Leap',strike:'Sword strike',bash:'Shield bash',lightning:'Lightning',ember:'Ember',frost:'Frost',
  lantern:'Lantern',parry:'Parry',counter:'Counter',dodge:'Dodge',beacon:'Amber beacon','enemy-move':'Advance',spear:'Spear thrust',charge:'Charge',
  arrow:'Venom arrow',poison:'Venom',burn:'Burning',weather:'The tide turns',guard:'Guard'};
-const partyIcon={archer:'arrow',guard:'guard',healer:'health',mage:'frost',mara:'crown',extra:'arrow',mire:'spear',thorn:'charge'};
+if(thresher)Object.assign(labels,{slam:'Reaping Hook',incense:'Chaff Fire',toll:'Winnowing Wind',judgment:'Last Measure',ruin:'The broken axle'});
+const partyIcon={smith:'bash',scout:'spear',archer:'arrow',guard:'guard',healer:'health',mage:'frost',mara:'crown',extra:'arrow',mire:'spear',thorn:'charge'};
 const inspectName={...Object.fromEntries(candidates.map(a=>[a.id,a.title])),hammer:'The iron hand',censer:'Vessel of fire',halo:'The bell crown',heart:'The last seal',mara:'The exiled heir',mire:'Guardian of the ford',extra:'Keeper of the ridge',thorn:'Beast of the fen'};
+if(road)Object.assign(inspectName,{mire:'Patrol leader',extra:'Ranged patrol',thorn:'Charging beast'});
+if(thresher)Object.assign(inspectName,{hammer:'The reaping sickle',censer:'The furnace',halo:'The winnowing fan',heart:'The sealed drive'});
 const btn=(key,name,symbol,aria=name)=>'<button class="glass" data-inspect="'+key+'" aria-label="'+aria+'">'+icon(symbol)+name+'</button>';
 const position=(node,x,y)=>{node.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0) translate(-50%,-50%)'};
 
@@ -34,6 +38,7 @@ export async function mount(){
  const qs=new URLSearchParams(location.search);
  if(bell||road){
   const name=chapter(map).title;
+  if(winter){$('#veil small').textContent='Act II · The Price of Bread';document.body.classList.add('winter')}
   document.title='The Fallow Crown · '+name;
   $('#veil h1').textContent=name;
   $('#battle').setAttribute('aria-label',document.title);
@@ -47,7 +52,8 @@ export async function mount(){
  const vault=createVault(),book=vault.get()||freshBook();
  const prior=fresh?null:book.battles[map];
  const profile=book.profile;
- const inHub=qs.get('panel')==='jobs'&&['title','map','town','tavern','market'].includes(qs.get('back'));
+ const inHub=qs.get('panel')==='jobs'&&['title','map','town','tavern','market','contracts'].includes(qs.get('back'));
+ if(!inHub)recordDiscovery(map,{victory:prior?.s.result==='win'});
  const heads=headings();
  for(const id of Object.keys(heads))if(Number.isFinite(prior?.heads?.[id]))heads[id]=prior.heads[id];
  const vm={profile,chapter:chapter(map),objective:chapter(map).brief,
@@ -102,7 +108,7 @@ export async function mount(){
  function choose(key){
   if(!vm.actions[key])return;
   forgetSelection();vm.mode=key;calculate();
-  if(key.startsWith('use-')||key==='art-guard'||['parry','counter','dodge','beacon','lantern','sanctuary','rally','tempest'].includes(key))select(vm.s.at);
+  if(key.startsWith('use-')||key==='art-guard'||['parry','counter','dodge','beacon','lantern','sanctuary','rally','tempest','vesna'].includes(key))select(vm.s.at);
  }
  function select(id){
   if(vm.selected===id&&vm.review)return act(vm.mode,id);
@@ -209,7 +215,7 @@ export async function mount(){
   const response=issue(vm.s,key,id);if(!response||vm.busy)return;
   backup=!response.state.result&&(walk(key)||key.startsWith('move-'))?{key,to:id,s:vm.s,heads:vm.heads,profile:vm.profile}:null;
   nextProfile=response.events.reduce(reward,vm.profile);
-  if(response.state.result)nextProfile=reward(nextProfile,{kind:response.state.result,boss:response.state.boss});
+  if(response.state.result)nextProfile=reward(nextProfile,{kind:response.state.result,boss:response.state.boss,thresher:response.state.thresher});
   nextProfile={...nextProfile,bag:{...response.state.bag}};
   if(response.state.result==='win'){
    const silver=nextProfile.silver;
@@ -226,6 +232,7 @@ export async function mount(){
   if(!event){
    vm.s=finalState;finalState=null;vm.busy=false;movie.hidden=true;
    const prev=vm.profile;vm.profile=nextProfile;nextProfile=null;growth(prev,vm.profile);
+   if(vm.s.result==='win')recordDiscovery(map,{victory:true});
    const saved=save();calculate(true);
    if(!saved)note('Device storage unavailable · progress is temporary');
    if(vm.s.result){
@@ -240,8 +247,8 @@ export async function mount(){
   movie.hidden=false;
   beat.innerHTML=(event.part&&!event.attack?partIcon(event.part):icon(key==='enemy-move'?'move':key))+'<strong></strong><span></span>';
   const itemName=supplies.find(a=>a.id===event.item)?.name;
-  const artName=({guard:'The Ferryman’s Oath',archer:'Fen Arrow',healer:'Field Dressing',mage:'River Frost'})[event.actor];
-  beat.querySelector('strong').textContent=(event.kind==='beacon'&&vm.actionLabel)||event.weather||itemName||(artName&&['sanctuary','arrow','rally','frost'].includes(event.kind)?artName:labels[key])||vm.chapter.title;
+  const artName=({smith:'Mill Hammer',scout:'Ice Hook',guard:'The Ferryman’s Oath',archer:'Fen Arrow',healer:'Field Dressing',mage:'River Frost'})[event.actor];
+  beat.querySelector('strong').textContent=event.title||(event.kind==='beacon'&&vm.actionLabel)||event.weather||itemName||(artName&&['sanctuary','arrow','rally','frost','strike','spear'].includes(event.kind)?artName:labels[key])||vm.chapter.title;
   beat.querySelector('span').textContent=event.text;
   $('#announcer').textContent=beat.textContent;
   needsFrame=true;
@@ -258,7 +265,7 @@ export async function mount(){
   card.hidden=false;
   card.innerHTML='<div class="ic-head">'+btn('return','Battlefield','left')+'<div class="ic-group">'+btn('previous','','left','Previous fighter')+btn('next','','right','Next fighter')+'</div></div>'+
   '<div class="ic-body"><div class="ic-info"><div class="ic-title">'+inspectName[id]+' · '+unit.hp+' / '+unit.max+' HP</div><div class="ic-name">'+unit.name+'</div><span>'+
-   (unit.tactic||(bell?'Break the fist, censer and halo to expose the heart. Avoid marked tiles or block the attack.':vm.objective))+'</span></div><div class="ic-group">'+btn('near','Close-up','in')+btn('far','Full view','out')+'</div></div>';
+   (unit.tactic||(thresher?'Break the sickle, furnace and fan to expose the drive. The font at H9 restores your strength.':bell?'Break the fist, censer and halo to expose the heart. Avoid marked tiles or block the attack.':vm.objective))+'</span></div><div class="ic-group">'+btn('near','Close-up','in')+btn('far','Full view','out')+'</div></div>';
   refresh();
  }
  function closeInspect(){card.hidden=true;vm.inspect='';refresh()}
