@@ -528,6 +528,30 @@ function reprieve(p,t){
  p.shield.slerp(quat(-.327,-.237,.231),receive);
  p.flex+=.082*bow+.481*fast+.138*receive;
 }
+// Draw the mill's chain taut, then sweep in the direction of the sickle.
+// The wrist and the blade of the apparition meet the same impact beat.
+function harvest(p,t){
+ const wind=beat(t,.005,.152,.243,.441),sweep=beat(t,.278,.46,.527,.787);
+ const brace=beat(t,.415,.568,.698,.956),kick=damp(t,.458,43,12);
+ p.y-=.037*wind+.104*sweep+.041*brace;
+ p.z+=.13*sweep-.051*wind-.017*kick;
+ p.turn+=.594*wind-.761*sweep+.251*brace;
+ p.look+=-.374*wind+.515*sweep-.133*brace;
+ p.tilt+=-.146*wind+.078*sweep+.049*kick;
+ p.pitch-=.245*wind+.063*brace;
+ p.lean+=.174*sweep-.124*wind;
+ p.drive+=.976*sweep+.109*brace;
+ p.flex+=.225*wind+.497*sweep;
+ p.hand.lerp(V(.357,.619,.106),wind);
+ p.sword.slerp(quat(.16,.219,-.348),wind);
+ p.hand.lerp(V(.111,.284,.497),sweep);
+ p.sword.slerp(quat(1.234+.141*kick,-.537,.369),sweep);
+ p.left.lerp(V(-.277,.262,.138),wind);
+ p.left.lerp(V(-.418,.167,.042),sweep);
+ p.shield.slerp(quat(.029,-1.043,-.147),sweep);
+ p.hand.lerp(V(.312,.229,.294),brace);
+ p.sword.slerp(quat(.523,.247,-.072),brace);
+}
 function magic(p,t,key){
  const gather=beat(t,.005,.236,.255,.463),blast=beat(t,.179,.429,.484,.816);
  const wave=beat(t,.39,.55,.656,.97),kick=damp(t,.452,34,8);
@@ -1032,6 +1056,7 @@ export function animate(a,time,event=null,progress=1,options={}){
    else if(kind==='spear')thrust(p,t,distance,height,e.attacker===id&&e.kind!=='dodge'?e.kind:null);
    else if(kind==='arrow'||kind==='spit')loose(p,t,height,distance);
    else if(kind==='vesna')reprieve(p,t);
+   else if(kind==='harvest')harvest(p,t);
    else if(id==='guard'&&kind==='sanctuary')ferryman(p,t);
    else if(['lightning','ember','frost','lantern','beacon','rally','sanctuary','tempest','sunburst'].includes(kind)){
     magic(p,t,kind);

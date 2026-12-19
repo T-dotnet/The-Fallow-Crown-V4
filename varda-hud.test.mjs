@@ -9,7 +9,7 @@ import {page,rewards} from './dist/varda/hud-pages.mjs';
 import {after,forecast,initiative,orders} from './dist/varda/hud-orders.mjs';
 
 function battle(edition,id='feast',party=['torch','marshal']){
- const profile=restoreCompany({job:'regent',roster:party,party},ids);
+ const profile=restoreCompany({job:'regent',roster:party,party,trophies:['bell','thresh']},ids);
  const ctx={profile,edition,id,chapters,wins:[],chapter:chapters.find(ch=>ch.id===id),
   link:(screen,selected=id)=>'?v='+edition+'&screen='+screen+'&battle='+selected,menu:'/'};
  const map=board(id),api=rules(map,edition),state=api.start(profile);
@@ -39,13 +39,14 @@ test('Varda presents one move and action in V1 and the actual activation queue i
  }
 });
 
-test('Mara can inspect both summons, Royal Writ and remaining supplies without spending them',()=>{
+test('Mara can inspect the four summons, Royal Writ and remaining supplies without spending them',()=>{
  for(const edition of ['1','2']){
   const {state,vm,map,api,open}=battle(edition);
   const before=structuredClone(state);
   const art=orders({...vm,mode:'arts'},map,api).html;
   assert.match(art,/Royal Writ/);
-  for(const id of ['deluge','harvest']){
+  assert.deepEqual([...art.matchAll(/class="choice[^"]*" data-do="([^"]+)"/g)].slice(0,2).map(m=>m[1]),['hour','veyrahour']);
+  for(const id of ['vesna','harvest','deluge','veyrahour']){
    assert.ok(art.includes('class="choice summon" data-do="'+id+'"'));
    assert.ok(after({...vm,mode:id,target:state.units[0].at},api,map).title);
   }
@@ -138,12 +139,15 @@ test('All ten chapters support both editions, including solo deploy and every in
 
 test('Results name all learned rewards and preserve the edition in campaign links',()=>{
  const profile=restoreCompany({});
- const r=rewardCompany(profile,'witness','win','warden',12).rewards;
- assert.match(rewards(r),/Gilded Thresher/);
+ const r=rewardCompany(profile,'lastkey','win','warden',12).rewards;
+ assert.match(rewards(r),/Veyra’s Hour/);
+ assert.match(rewards(r),/Veyra’s Lance/);
  assert.match(rewards(r),/\+28 JP/);
- const {open,vm}=battle('1','witness');
+ const {open,vm}=battle('1','lastkey');
  vm.state.result='win';vm.rewards=r;
  assert.match(open('conclusion'),/v=1&amp;screen=closing/);
+ assert.match(open('conclusion'),/v=1&amp;screen=jobs&amp;battle=lastkey#summons/);
+ assert.match(open('conclusion'),/v=1&amp;screen=jobs&amp;battle=lastkey#gear-keylance/);
  assert.match(open('menu'),/v=1&amp;screen=jobs/);
 });
 

@@ -51,7 +51,7 @@ export const jobs=[
   id:'founder',name:'Bellfounder',description:'Recast the bronze of the broken seals. Call Vesna to the field.',
   perk:'Shield bash deals 3 extra damage to its target.',
   skills:[
-   active('vesna','Vesna’s Reprieve',48,1,'Hit every foe for 5 damage or each exposed boss part for 4. Heal each living ally and Mara for 5 HP. Block the next attack on Mara.'),
+   active('vesna','Vesna’s Reprieve',48,1,'Deal 5 to each foe or 4 to each exposed boss part. Ward Mara. Heal each living hero for 5 HP, or 7 as Bellfounder or with Vesna equipped.'),
    trait('aftertone','Aftertone',24,'While a ward protects you, Strike and Lightning deal 2 extra damage.'),
    trait('watchlight','Watchlight',32,'While your lantern is lit, take 2 less damage from attacks.')
   ]
@@ -108,6 +108,20 @@ export function createProfile(){
 export const totalJP=p=>jobs.reduce((sum,j)=>unlocked(p,j.id)?plus(sum,points(p.xp[j.id])):sum,0);
 const hasClear=(p,id)=>Array.isArray(p.cleared)&&p.cleared.includes(id)||
  (id==='bell'||id==='thresh')&&Array.isArray(p.trophies)&&p.trophies.includes(id);
+
+// The seals are permanent first-clear rewards. Derive them from the same
+// records as the weapons so old saves work without another boss kill. The
+// Thresher is an order, never a skill that can be bought with job points.
+export const seals=Object.freeze([
+ Object.freeze({...skill('vesna'),drop:'bell'}),
+ Object.freeze({id:'harvest',drop:'thresh',name:'Gilded Thresher',uses:1,
+  description:'Deal 7 damage to every foe or 5 to each exposed boss part.'})
+]);
+export const bossCalls=(p={})=>seals.filter(a=>hasClear(p??{},a.drop)).map(a=>a.id);
+export const battleArt=id=>id==='harvest'?seals[1]:skill(id);
+export const artIds=Object.freeze([...jobs.map(j=>signature(j.id).id),'harvest']);
+export const knowsArt=(kit,id)=>!!kit&&(signature(kit.job)?.id===id||kit.active===id||!!kit.calls?.includes(id));
+export const vesnaHeal=kit=>kit?.job==='founder'||kit?.active==='vesna'?7:5;
 export function available(p,id){
  const k=item(id);
  return !!k&&(k.drop?hasClear(p,k.drop):totalJP(p)>=k.threshold);
@@ -197,7 +211,7 @@ export function restoreProfile(raw){
 }
 
 const actions=new Set(['strike','bash','lightning','ember','frost','lantern','guard','beacon',
- ...jobs.map(j=>signature(j.id).id)]);
+ ...artIds]);
 const reactions=new Set(['parry','dodge','counter']);
 export function rewardAmount(e){
  if(!e||e.preview||e.cancelled||e.canceled||e.undone||e.committed===false)return 0;

@@ -55,6 +55,8 @@ export function rules(board,edition='2'){
  // The hour belongs to the company. It can be turned even if a fighter
  // spent their action first, and rewinds only the destination of a move.
  function blocked(s,u,o){
+  if(o?.id==='veyrahour')return reason(s,u,o)||
+   (s.intents.some(i=>!i.interrupted)?'':'No enemy orders left this round.');
   if(o?.id!=='hour'||s.result||!u?.hp||u.side!=='hero')return reason(s,u,o);
   return s.hourUsed?'The hour has already turned.':'';
  }

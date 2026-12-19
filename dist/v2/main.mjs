@@ -41,7 +41,7 @@ const advance=varda?ctx.loader.step:stage=>stepLoad(loader,stage);
 advance('hud');
 const active=s=>s.units.find(a=>a.id===s.active);
 const living=(s,id)=>s.units.find(a=>a.at===id&&a.hp&&!a.safe&&!a.yielded);
-const sound={skin:'plank',steal:'lantern',sunder:'bash',relief:'lantern',seal:'frost',relay:'plank',prism:'lightning',spill:'weather',hour:'beacon',harvest:'storm',deluge:'beacon',writ:'lantern',charge:'bash',decree:'lightning',hammer:'bash',hook:'spear',dressing:'lantern',oath:'beacon',salt:'lantern',balm:'lantern',tonic:'lantern',ring:'beacon',repair:'plank',pin:'arrow',volley:'arrow',fire:'ember',cleave:'strike',storm:'lightning',slam:'bash',tide:'weather',rally:'lantern',interrupt:'guard'};
+const sound={skin:'plank',steal:'lantern',sunder:'bash',relief:'lantern',seal:'frost',relay:'plank',prism:'lightning',spill:'weather',hour:'beacon',deluge:'beacon',veyrahour:'beacon',writ:'lantern',charge:'bash',decree:'lightning',hammer:'bash',hook:'spear',dressing:'lantern',oath:'beacon',salt:'lantern',balm:'lantern',tonic:'lantern',ring:'beacon',repair:'plank',pin:'arrow',volley:'arrow',fire:'ember',cleave:'strike',storm:'lightning',slam:'bash',tide:'weather',rally:'lantern',interrupt:'guard'};
 let world,size=[0,0],dirty=true,stamp=0,play=null,clock=2.15,lastDraw=-Infinity;
 const display=battleResolution((w,h,scale,mode)=>world.resize(w,h,scale,mode));
 const cam={zoom:1,yaw:mainView.yaw,x:0,z:0};
@@ -141,7 +141,7 @@ function cameraButton(id){
  }else return false;
  return true;
 }
-const summon=e=>world.summonView&&['vesna','oath','harvest','deluge','charge','decree'].includes(e?.order);
+const summon=e=>world.summonView&&['vesna','oath','harvest','deluge','veyrahour','charge','decree'].includes(e?.order);
 function phoneView(base,clip,state){
  return focus.follow(base,{
   time:clock,width:size[0],height:size[1],insets:bounds,

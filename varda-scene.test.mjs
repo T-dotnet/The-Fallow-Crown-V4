@@ -13,7 +13,7 @@ const [{board,rules},{cast,actors},{directEffects}]=await Promise.all([
 delete globalThis.document;
 delete globalThis.location;
 
-const profile={party:['torch','marshal'],job:'regent',weapon:'keylance',shield:'rainshield',varda:['glass','witness']};
+const profile={party:['torch','marshal'],job:'regent',weapon:'keylance',shield:'rainshield',trophies:['thresh'],varda:['glass','lastkey']};
 const wide={look:[0,1,0],span:17,pitch:.51,yaw:-.33};
 const U=value=>({value});
 function studio(){
@@ -42,7 +42,7 @@ test('Act III • the lens keeps summons and recipients in the frame on phones a
  }
 });
 
-test('Act III • the household, the rider and both summons replay from any frame',async t=>{
+test('Act III • the household, the rider and all three local summons replay from any frame',async t=>{
  const s=rules.start(profile),art=studio(),units=await cast(art,board,s);
  const fx=await directEffects(art,units,board,s);
  const sample=(e,t,reduce=false)=>{
@@ -138,10 +138,11 @@ test('Act III • the household, the rider and both summons replay from any fram
   sample(escort,.29);
   assert.equal(units[escort.actor].root.visible,true);
  });
- for(const id of ['harvest','deluge'])await t.test(id+' resolves all targets and rewinds cleanly',()=>{
+ for(const id of ['harvest','deluge','veyrahour'])await t.test(id+' resolves all targets and rewinds cleanly',()=>{
   const e=rules.apply(s,id).events.find(e=>e.order===id);
   const show=fx.performances[id];
-  assert.ok(e.hits.length>=3);
+  if(id==='veyrahour')assert.deepEqual(e.stopped,['boss','mire','extra']);
+  else assert.ok(e.hits.length>=3);
   const record=()=>{
    const shot=sample(e,.22);
    assert.equal(shot.event.kind,'varda');
@@ -158,8 +159,8 @@ test('Act III • the household, the rider and both summons replay from any fram
   assert.equal(show.root.visible,false);
  });
  await t.test('no hidden performance on a company that has yet to earn a summon',async()=>{
-  const plain=rules.start({...profile,varda:[]});
+  const plain=rules.start({...profile,trophies:[],varda:[]});
   const off=await directEffects(studio(),units,board,plain);
-  assert.deepEqual(Object.values(off.performances),[undefined,undefined]);
+  assert.deepEqual(Object.values(off.performances),[undefined,undefined,undefined]);
  });
 });

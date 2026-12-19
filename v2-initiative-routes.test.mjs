@@ -194,6 +194,11 @@ for(const id of ['glassfen',...campaignIds]){
   assert.deepEqual(log.profile.cleared,[id]);
   assert.deepEqual(log.profile.bag,state.bag);
   assert.ok(log.rewards.jp>=16&&log.rewards.silver>0);
+  if(board.boss){
+   const bell=id==='bell';
+   assert.deepEqual(log.rewards.summons,[bell?'vesna':'harvest']);
+   for(const piece of bell?['vesper','reliquary']:['sickle','sheaf'])assert.ok(log.rewards.items.includes(piece));
+  }else assert.deepEqual(log.rewards.summons,[]);
   assert.equal(rules.apply(state,'end').ok,false);
  });
 }

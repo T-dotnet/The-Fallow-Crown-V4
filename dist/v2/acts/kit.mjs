@@ -1,6 +1,6 @@
 // The village, job book and battlefield use one set of V2 descriptions.
 // Prices, training, provenance and signature use limits belong to the V1 ledger.
-import {activeSkills,item,job,skill} from '../../shrine/jobs.mjs';
+import {activeSkills,item,job,battleArt,skill,bossCalls} from '../../shrine/jobs.mjs';
 import {candidates,supplies} from '../../shrine/provisions.mjs';
 import {start,options} from '../rules.mjs';
 
@@ -40,10 +40,10 @@ const remedies={
  salt:'Restore 2 Focus to Mara.'
 };
 const signatures={
- rally:[3,2],sunburst:[3,4],lunge:[2,2],tempest:[3,0],sanctuary:[3,0],vesna:[3,0]
+ rally:[3,2],sunburst:[3,4],lunge:[2,2],tempest:[3,0],sanctuary:[3,0],vesna:[3,0],harvest:[3,0]
 };
 export const perkText=id=>perks[id]??'';
-export const skillText=id=>skills[id]??skill(id)?.description??'';
+export const skillText=id=>skills[id]??battleArt(id)?.description??'';
 export const gearText=id=>gear[id]??item(id)?.description??'';
 export const supplyText=id=>remedies[id]??'';
 export const signatureCost=id=>signatures[id]?.[0]??0;
@@ -78,7 +78,7 @@ export function companionInfo(candidateId){
  return {...kit,name:candidate.name.split(' ')[0],arts:kit.arts.map(o=>({...o}))};
 }
 
-const signatureArt=id=>art(id,skill(id).name,...signatures[id],skillText(id));
+const signatureArt=id=>art(id,battleArt(id).name,...signatures[id],skillText(id));
 const lantern=art('lantern','Lantern',1,0,'Extend Storm, Frost and Ember by 1 tile for 3 rounds.');
 const jump=art('jump','Leap',0,2,skillText('vault'));
 const bag=supplies.map(({id,name})=>({id,label:name,group:'bag',range:0,cost:0,description:supplyText(id)+' One item per round. No action needed.'}));
@@ -100,6 +100,8 @@ export function deploy(board,profile){
  };
  const native=activeSkills({...loadout,learned});
  const uses=Object.fromEntries(native.map(k=>[k.id,k.uses]));
+ // A Bellfounder and a trained secondary share the single trophy charge.
+ for(const id of bossCalls(profile))uses[id]=battleArt(id).uses;
  const focus=loadout.trait==='reservoir'?4:3;
  const status={poison:0,ward:false};
  const mara=place({...heroes[0],...status,loadout,uses,focus,maxFocus:focus,light:0,travelled:false,

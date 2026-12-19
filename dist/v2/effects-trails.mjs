@@ -1,14 +1,11 @@
-import {TAU,add,sub,mul,sin,arc,clamp,smooth,unit,shift,lerp,up,side} from '../shrine/forge.mjs';
-import {paper,foil,gilt,ice} from './effects-paint.mjs';
+import {TAU,add,sub,mul,arc,clamp,smooth,unit,shift,up} from '../shrine/forge.mjs';
+import {foil,gilt,ice} from './effects-paint.mjs';
 import {pulse,lift,impact,ground,place,shieldDepth} from './effects-motion.mjs';
 
+import {grain,sparks,ribbon,flight} from './effects-strokes.mjs';
+export {grain,sparks,ribbon,flight};
 import {stancePoint} from './effects-steps.mjs';
 
-// A point on a ballistic trajectory. With a fixed time of flight, the
-// acceleration is constant. Both ends are exact even on the choir steps.
-export function flight(a,b,u,h){
- return lift(lerp(a,b,u),4*h*u*(1-u));
-}
 export function lineOfFire(e,hit,sea){
  if(hit?.anchor)return hit.anchor;
  const p=hit?stancePoint(hit.at,ground(hit.at,sea)):ground(e.to,sea);
@@ -18,39 +15,6 @@ export function lineOfFire(e,hit,sea){
  }
  return lift(p,hit?.id==='knight'?1.11 : hit ? .84 : .065);
 }
-// A repeatable distribution of lengths and phases, independent of draw rate.
-export const grain=i=>{
- const a=Math.sin(i*53.1177+4.5537)*7941.2641;
- return a-Math.floor(a);
-};
-export function sparks(f,p,t,tone,count=18,force=1,life=.35){
- if(t<=0||t>=life)return;
- const x=t/life;
- for(let i=0;i<count;i++){
-  const a=i*2.39996,seed=grain(i),v=clamp(x*(1+seed*.5));
-  const size=grain(i+34),r=(.17+.81*seed)*force;
-  const h=(.46+size*1.14)*force;
-  const at=u=>arc(p,a,u*r,u*(h-u*1.39*force));
-  const here=at(v),fade=1-smooth(.2,1,v);
-  f.line(at(Math.max(0,v-.124)),here,.006+.009*size,i%3?tone:paper,.015,.97*fade);
-  if(i%4===0)f.gleam(here,.068*force,tone,fade*.9,a);
- }
-}
-
-// A long calligrapher's stroke: a pool at the nib, a bright hairline in
-// the centre, then a soft coloured under-stroke. 'at' is sampled in world space.
-export function ribbon(f,at,col,a,r=.04,n=12,start=0,end=1,core=paper){
- if(a<.003||end<=start)return;
- let last=at(start);
- for(let i=1;i<=n;i++){
-  const u=i/n,v=(i-1)/n,next=at(start+(end-start)*u);
-  f.line(last,next,r*2.68,col,.32*a*v,.32*a*u,.99);
-  f.line(last,next,r*(.53+.47*u),col,.91*a*v,.91*a*u,.6);
-  f.line(last,next,r*.29,core,.83*a*v,.83*a*u);
-  last=next;
- }
-}
-
 export function falling(f,e,h,t,sea){
  const u=clamp((t-impact)/(1-impact)),a=pulse(u,.055,.34,.72,.993);
  if(a<=.001)return;

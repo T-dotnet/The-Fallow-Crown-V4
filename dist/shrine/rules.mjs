@@ -1,10 +1,10 @@
 import {winterBonus} from './winter-gear.mjs';
 // The crossing and the campaign roads share one deterministic resolver. Each
 // instance owns its board, encounter objectives and enemy definitions.
-import {vesnaArt} from './vesna-art.mjs';
+import {vesnaArt,harvestArt} from './vesna-art.mjs';
 import * as glassfen from './glassfen-board.mjs';
 
-import {job,skill,signature,item,jobs,mend,aegis} from './jobs.mjs';
+import {job,skill,artIds,knowsArt,battleArt,seals,bossCalls,item,mend,aegis} from './jobs.mjs';
 import {allyAt,allyName,battleParty,deploy,hurtAlly,partyRisk,preparing,readyParty,restoreParty} from './battle-party.mjs';
 import {sky} from './weather.mjs';
 
@@ -12,7 +12,6 @@ const bonus=(s,id)=>s.loadout?.trait===id;
 const calling=(s,id)=>s.loadout?.job===id;
 const power=s=>s.loadout?.weapon==='sceptre'?2:0;
 const counterPower=s=>bonus(s,'vengeance')?10:7;
-const artIds=jobs.map(j=>signature(j.id).id);
 const shrine={
  enemies:[
   {id:'mire',name:'Fen Warden',at:'I6',hp:14,tactic:'Closes two tiles and strikes with a spear. Can wade on the flooded causeway.'},
@@ -29,16 +28,21 @@ const shrine={
 
 export function createRules(board,mission){
  const {cell,field,home,goal,oldIds,near,dist,elevation,coords}=board;
- function configure(s,profile){
+ function configure(s,profile,snapshot=false){
   const jobId=job(profile?.job)?.id||'warden';
   const loadout={job:jobId,
    active:skill(profile?.active)?.type==='active'?profile.active:'',
    trait:skill(profile?.trait)?.type==='trait'?profile.trait:'',
    weapon:item(profile?.weapon)?.slot==='weapon'?profile.weapon:'sword',
    shield:item(profile?.shield)?.slot==='shield'?profile.shield:'sun'};
+  // A victory grants its seal to the next deployment. Keep the formation
+  // that actually fought the battle on the completed board and its replay.
+  const saved=snapshot?profile?.calls:s.loadout?.calls;
+  const calls=snapshot||s.result?seals.map(a=>a.id).filter(id=>Array.isArray(saved)&&saved.includes(id)):bossCalls(profile);
+  if(calls.length)loadout.calls=calls;
   const charge={...s.charge};
   for(const id of artIds){
-   const n=skill(id).uses;
+   const n=battleArt(id).uses;
    charge[id]=cap(charge[id],0,n,n);
   }
   // Assignments don't replenish charges. The opening reserve follows the
@@ -118,7 +122,7 @@ export function createRules(board,mission){
   if(saved.loadout&&job(saved.loadout.job)){
    s.reserve=saved.reserve===true;s.ward=saved.ward===true;
    for(const id of artIds)s.charge[id]=saved.charge?.[id];
-   return configure(s,saved.loadout);
+   return configure(s,saved.loadout,true);
   }
   return s;
  }
@@ -199,8 +203,8 @@ export function createRules(board,mission){
   if(s.acted)return out;
   if(artIds.includes(key)){
    const kit=s.loadout;
-   if(!kit||!s.charge[key]||!(signature(kit.job).id===key||kit.active===key))return out;
-   if(key==='vesna'||key==='rally'||key==='sanctuary'||key==='tempest'&&s.foes.some(alive))out[s.at]=[s.at];
+   if(!s.charge[key]||!knowsArt(kit,key))return out;
+   if(key==='vesna'||key==='rally'||key==='sanctuary'||(key==='tempest'||key==='harvest')&&s.foes.some(alive))out[s.at]=[s.at];
    if(key==='sunburst')for(const f of s.foes)if(f.hp&&dist(s.at,f.at)<=4)out[f.at]=[f.at];
    if(key==='lunge')for(const f of s.foes){
     if(!f.hp||dist(s.at,f.at)!==2)continue;
@@ -312,6 +316,7 @@ export function createRules(board,mission){
   const key=e.kind;
   s.charge[key]--;
   if(key==='vesna')return vesnaArt(s,e,damage);
+  if(key==='harvest')return harvestArt(s,e,damage);
   if(key==='rally'||key==='sanctuary'){
    e.heal=Math.min(s.max-s.hp,key==='rally'?8:12);s.hp+=e.heal;
    if(key==='sanctuary')s.ward=true;else s.poison=0;
@@ -573,7 +578,7 @@ export function createRules(board,mission){
    else note+=' · no trigger here';
   }
   if(key==='end')note=mission.endNote?.(s,order.state)||(incoming||allyRisk.length?'Resolve enemy actions':'No incoming damage');
-  const title=key.includes('-')?party.title(s,key,id):key==='move'||key==='jump'?cell(id).name+' '+id:victim?victim.name:key==='beacon'?mission.actionLabel(s):titles[key]||skill(key)?.name;
+  const title=key.includes('-')?party.title(s,key,id):key==='move'||key==='jump'?cell(id).name+' '+id:victim?victim.name:key==='beacon'?mission.actionLabel(s):titles[key]||battleArt(key)?.name;
   return {title,note,warning:warnings.join(' · '),risk:immediate+incoming,allyRisk,lethal,remainingHp:outcome.hp,
    path:key==='end'?[]:e.path??[],tiles:key==='end'?[]:e.tiles};
  }

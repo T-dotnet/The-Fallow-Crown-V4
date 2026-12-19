@@ -2,7 +2,7 @@ import {icon} from './icons.mjs';
 import {isWinter,winterNames} from './winter-index.mjs';
 import {
   jobs,job,skill,skillJob,signature,rankProgress,unlocked,mastered,canTrain,
-  allGear as equipment,item,available,totalJP,
+  allGear as equipment,item,available,totalJP,seals,bossCalls,
 } from './jobs.mjs';
 
 const shortNames={warden:'Warden',cantor:'Cantor',duelist:'Duelist',storm:'Storm',saint:'Saint',founder:'Founder'};
@@ -74,6 +74,7 @@ function jobPage(p,id){
 function skillsPage(p,id){
   const j=job(id),locked=!unlocked(p,id);
   const lead=locked?'<p class="cp-unlock">'+icon('lock')+escapeText(j.requirement)+'</p>':
+    id==='founder'?'<p class="cp-explain">Any job can call Vesna. Learn and equip her signature to carry the extra 2 HP of healing to another job.</p>':
     '<p class="cp-explain">Equip this job to use its signature for free. Learn it to use it with other jobs.</p>';
   const list=j.skills.map(k=>{
     const known=p.learned.includes(k.id),can=canTrain(p,k.id),worn=p[k.type]===k.id;
@@ -112,8 +113,12 @@ function gearPage(p,slot,id,chapter){
   const group=north=>{
     const pieces=list.filter(k=>isWinter(k.drop)===north);
     const count=pieces.filter(k=>available(p,k.id)).length;
+    const call=seals.find(a=>isWinter(a.drop)===north),has=bossCalls(p).includes(call.id);
     return '<div class="cp-catalog">'+icon(north?'job-founder':'job-warden')+
       '<strong>'+(north?'The Price of Bread':'The Flood Ledger')+'</strong><span>'+count+' / '+pieces.length+'</span></div>'+
+     '<div class="cp-lead"><div class="cp-gift">'+sigil(call.id)+'<div><strong>'+call.name+'</strong>'+
+       '<small>Summon · '+(has?'Arts · Once per battle':'Defeat '+(north?'the Gilded Thresher':'the Drowned Bell'))+'</small>'+
+       '<p>'+call.description+'</p></div></div></div>'+
      pieces.map(k=>{
       const locked=!available(p,k.id),worn=p[slot]===k.id;
       const state=locked?'Locked':worn?'Equipped':'Available';

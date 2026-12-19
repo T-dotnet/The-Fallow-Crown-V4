@@ -3,8 +3,8 @@ import {winterBonus} from './winter-gear.mjs';
 // Destroying its source cancels the attack. It never silently retargets.
 import {cell,field,home,seats,dist} from './basilica-board.mjs';
 import {configure} from './rules.mjs';
-import {vesnaArt} from './vesna-art.mjs';
-import {createProfile,signature,skill,jobs,mend,aegis} from './jobs.mjs';
+import {vesnaArt,harvestArt} from './vesna-art.mjs';
+import {createProfile,artIds as arts,knowsArt,battleArt,mend,aegis} from './jobs.mjs';
 import {allyAt,allyName,battleParty,hurtAlly,partyRisk,readyParty,restoreParty} from './battle-party.mjs';
 import {sky} from './weather.mjs';
 
@@ -22,7 +22,6 @@ const attacks={
  halo:['toll','Drowned Toll',8,'Leave the ring. Both bell towers are safe.'],
  heart:['judgment','Last Judgment',13,'Leave the beam or hide in steam with your lantern out.']
 };
-const arts=jobs.map(j=>signature(j.id).id);
 const spells=['lightning','ember','frost','lantern'];
 const guards=['dodge','counter','parry'];
 const valid=id=>typeof id==='string'&&cell(id)?.id===id;
@@ -97,7 +96,7 @@ export function restore(raw){
    (['lightning','frost'].includes(key)?s.saltsUsed:0);
   s.charge[key]=cap(saved.charge?.[key],0,n+extra,n);
  }
- for(const key of arts)s.charge[key]=cap(saved.charge?.[key],0,skill(key).uses,skill(key).uses);
+ for(const key of arts)s.charge[key]=cap(saved.charge?.[key],0,battleArt(key).uses,battleArt(key).uses);
  for(const key of ['ice','steam','fire'])for(const [id,end] of Object.entries(saved[key]??{})){
   if(valid(id)&&Number.isInteger(end)&&end>s.turn)s[key][id]=Math.min(end,s.turn+2);
  }
@@ -105,7 +104,7 @@ export function restore(raw){
  const known=limbs.includes(announced)||(announced==='heart'&&!sealed(s));
  s.intent={part:known?announced:nextPart(s,null),at:valid(saved.intent?.at)?saved.intent.at:s.at};
  s.result=!s.hp?'loss':!part(s,'heart').hp?'win':null;
- return configure(s,saved.loadout);
+ return configure(s,saved.loadout??{},true);
 }
 export function weather(s){
  const forecast=sky(s);
@@ -203,8 +202,8 @@ export function targets(s,key){
   if(stairs(s.at,f.at))out[f.at]=[f.at];
  }
  if(arts.includes(key)){
-  if(!s.charge[key]||!(signature(s.loadout.job).id===key||s.loadout.active===key))return out;
-  if(['rally','sanctuary','tempest','vesna'].includes(key))out[s.at]=[s.at];
+  if(!s.charge[key]||!knowsArt(s.loadout,key))return out;
+  if(['rally','sanctuary','tempest','vesna','harvest'].includes(key))out[s.at]=[s.at];
   if(key==='sunburst')for(const f of foes)if(dist(s.at,f.at)<=4)out[f.at]=[f.at];
   if(key==='lunge')for(const f of foes){
    if(dist(s.at,f.at)!==2)continue;
@@ -311,6 +310,7 @@ function useArt(s,e,path){
  const key=e.kind;
  s.charge[key]--;
  if(key==='vesna')return vesnaArt(s,e,damage);
+ if(key==='harvest')return harvestArt(s,e,damage);
  if(key==='rally'||key==='sanctuary'){
   heal(s,e,key==='rally'?8:12);
   if(key==='sanctuary')s.ward=true;else s.poison=0;
@@ -505,7 +505,7 @@ export function preview(s,key,id=s.at){
   note=fired?warning.name:interrupted?.text??'Attack stopped';
   tiles=fired?fired.tiles:[];
  }
- const title=key.includes('-')?party.title(s,key,id):key==='move'||key==='jump'?cell(id).name+' '+id:victim?victim.name:titles[key]||skill(key)?.name;
+ const title=key.includes('-')?party.title(s,key,id):key==='move'||key==='jump'?cell(id).name+' '+id:victim?victim.name:titles[key]||battleArt(key)?.name;
  return {title,note,warning:warnings.join(' · '),risk:immediate+incoming,allyRisk,
   lethal,remainingHp:final.hp,path:key==='end'?[]:e.path??[],tiles};
 }

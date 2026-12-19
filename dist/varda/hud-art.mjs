@@ -85,6 +85,13 @@ const hourMark=svg('sigil sigil-hour','-17 -17 34 34',`<g fill="${leaf}">
 // Broad silhouettes keep all three legible on the small field seals.
 const bronze=(id,shape)=>svg('sigil sigil-'+id,'0 0 36 36','<g fill="'+leaf+'">'+shape+'</g>');
 const fieldMarks={
+ veyrahour:bronze('veyrahour',`
+  <circle cx="18" cy="18" r="16" fill="#142839" stroke="${leaf}" stroke-width="2"/>
+  <circle cx="18" cy="18" r="12" fill="#70222d" stroke="#dda65b"/>
+  <path d="M17 2H19V7H17ZM2 17H7V19H2ZM29 17H34V19H29ZM17 29H19V34H17Z"/>
+  <path d="M9 10L11 8 19 16 26 13 27 16 19 20 12 27 10 25 16 18Z"/>
+  <circle cx="18" cy="18" r="3" fill="#70e2dc" stroke="#fff3bf"/>
+  <path d="M9 15Q9 20 13 22L15 19 15 27 7 24 10 23Q6 20 9 15" fill="#fff6c6"/>`),
  sunder:bronze('sunder',`
   <path d="M17 2 3 7Q2 26 16 33L13 24 18 20 10 17 16 10ZM21 4 33 8Q34 26 20 34L17 25 24 19 16 16 20 11Z"/>
   <path fill="#862d27" d="M13 7 6 10Q6 22 12 26L10 23 13 21 6 18 13 10ZM23 8 30 11Q30 22 21 29L21 26 28 18 21 15Z"/>

@@ -1,7 +1,7 @@
 // Replay orders against the party that actually deployed. New purchases
 // follow the player across the campaign; existing formations do not change
 // when a companion is benched or a different job is equipped in town.
-import {jobs,unlocked,allGear,available} from '../../shrine/jobs.mjs';
+import {jobs,unlocked,allGear,available,bossCalls} from '../../shrine/jobs.mjs';
 import {purseVictory,supplies} from '../../shrine/provisions.mjs';
 import {prefix,readProfile,normalizeCompany,victories,parse} from './profile.mjs';
 
@@ -9,6 +9,16 @@ const supply=new Set(supplies.map(i=>i.id));
 const enemy=new Set(['extra','mire','thorn','hammer','censer','halo','heart']);
 const mapOrders=id=>'orders.'+id;
 const deployment=id=>'formation.'+id;
+// Old Bellfounders restored 5 HP. Changing that amount in a recorded
+// turn can invalidate a paid tonic or change the next enemy target.
+// Version just this command and keep the two-field save format intact.
+export const packOrder=(id,to)=>[id==='vesna'?'vesna-2':id,to||null];
+export function replayOrder(rules,state,id,to){
+ if(id!=='vesna')return rules.apply(state,id==='vesna-2'?'vesna':id,to||undefined);
+ const out=rules.apply({...state,legacyVesna:true},id,to||undefined);
+ delete out.state.legacyVesna;
+ return out;
+}
 export function orderJP(actor,id,events){
  let points=actor==='mara'&&!supply.has(id)&&!['end','select','undo'].includes(id)?
   ['move','jump'].includes(id)?4:8:0;
@@ -25,7 +35,8 @@ function settle(p,id,result,job,earned){
  const credit=c=>({...c,[job]:c[job]+jp});
  const profile=normalizeCompany({...base,xp:credit(base.xp),jp:credit(base.jp)},base.cleared);
  const opened=(list,check)=>list.map(k=>k.id).filter(key=>check(profile,key)&&!check(p,key));
- return {profile,rewards:{jp,job,silver:base.silver-p.silver,items:opened(allGear,available),jobs:opened(jobs,unlocked)}};
+ const prior=bossCalls(p),summons=bossCalls(profile).filter(id=>!prior.includes(id));
+ return {profile,rewards:{jp,job,silver:base.silver-p.silver,summons,items:opened(allGear,available),jobs:opened(jobs,unlocked)}};
 }
 
 // Make a failed multi-key write recoverable (notably quota failures while
@@ -90,7 +101,7 @@ export function journal(id,rules,memory,{company=false}={}){
    actor=state.active;
    for(const item of list){
     if(!Array.isArray(item)||typeof item[0]!=='string'||(item[1]!=null&&typeof item[1]!=='string'))throw Error('Bad order');
-    const next=rules.apply(state,item[0],item[1]||undefined);
+    const next=replayOrder(rules,state,item[0],item[1]);
     if(!next.ok||next.state.result)throw Error('Old order');
     count(item[0],next.state,next.events);
     state=next.state;
@@ -115,7 +126,7 @@ export function journal(id,rules,memory,{company=false}={}){
     if(state.result==='win')updates.victories=JSON.stringify([...new Set([...victories(memory),id])]);
    }else{
     if(orders.length>=1024)return false;
-    updates[key]=JSON.stringify([...orders,[order,target||null]]);
+    updates[key]=JSON.stringify([...orders,packOrder(order,target)]);
     if(formation&&!orders.length)updates[loadout]=JSON.stringify(formation);
     updates.last=id;
    }
@@ -134,7 +145,7 @@ export function journal(id,rules,memory,{company=false}={}){
     if(state.result||supply.has(order))updates.profile=JSON.stringify(next);
    }
    if(!writeCampaign(storage(),updates))return false;
-   if(state.result)orders=[];else orders.push([order,target||null]);
+   if(state.result)orders=[];else orders.push(packOrder(order,target));
    expected=updates[key];profile=next;rewards=award;
    return true;
   }catch{return false}

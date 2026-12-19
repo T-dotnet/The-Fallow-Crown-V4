@@ -1,7 +1,7 @@
 // Presentation only. The journal owns changes to stock, JP and equipment.
 // A resumed encounter can have a different job and party from the village.
 import {icon} from '../shrine/icons.mjs';
-import {job,item,rank} from '../shrine/jobs.mjs';
+import {job,item,rank,battleArt} from '../shrine/jobs.mjs';
 import {supplies} from '../shrine/provisions.mjs';
 import {winterTown} from '../shrine/winter-index.mjs';
 import {travel} from './acts/profile.mjs';
@@ -74,9 +74,10 @@ export function companyLinks(vm,route){
 
 export function earnings(rewards){
  if(!rewards)return '';
- const {jp,silver,items=[],jobs=[],job:id}=rewards;
+ const {jp,silver,items=[],jobs=[],summons=[],job:id}=rewards;
  const unlock=(pic,title,name)=>'<li>'+icon(pic)+'<span>'+title+'</span><strong>'+name+'</strong></li>';
- const loot=jobs.map(key=>unlock('job-'+key,'New job',job(key).name)).join('')+
+ const loot=summons.map(key=>unlock(key,'Summon · Arts',battleArt(key).name)).join('')+
+  jobs.map(key=>unlock('job-'+key,'New job',job(key).name)).join('')+
   items.map(key=>unlock(key,'New gear',item(key).name)).join('');
  return '<section class="spoils" aria-label="Battle rewards"><div>'+icon('job-'+id)+
   '<span>'+job(id).name+'</span><strong>+'+number(jp)+' JP</strong></div>'+

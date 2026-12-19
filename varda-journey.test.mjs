@@ -127,14 +127,15 @@ for(const edition of ['1','2']){
   assert.equal(ctx.wins.length,10);
   assert.equal(ctx.pending.length,0);
   assert.ok(unlocked(ctx.profile,'regent'));
-  assert.deepEqual(summons(ctx.profile),['harvest','deluge']);
+  assert.deepEqual(summons(ctx.profile),['deluge','veyrahour']);
   for(const item of ['keylance','rainshield','edict'])assert.ok(available(ctx.profile,item));
   const p=equip(equip(ctx.profile,'job','regent'),'weapon','keylance');
   assert.ok(ctx.save(p));
   const next=play(openCampaign(query+'lastkey',memory));
   assert.equal(next.state.units[0].loadout.job,'regent');
   assert.equal(next.state.units[0].loadout.weapon,'keylance');
-  assert.equal(next.state.units[0].uses.harvest,1);
+  assert.equal(next.state.units[0].uses.harvest,undefined);
+  assert.equal(next.state.units[0].uses.veyrahour,1);
   assert.equal(next.state.units[0].uses.deluge,1);
   assert.equal(next.state.units[0].uses.writ,2);
   assert.equal(bookmark(edition,0,memory).latest,true);

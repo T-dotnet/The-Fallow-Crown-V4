@@ -11,7 +11,7 @@ import {createVault,freshBook,chapter,prefKey,hubUrl} from './vault.mjs';
 import {purseVictory,supplies,candidates} from './provisions.mjs';
 import {allyAt} from './battle-party.mjs';
 import {createChapel} from './chapel.mjs';
-import {equip,train,reward,unlocked,jobs,job,rank,allGear as equipment,available} from './jobs.mjs';
+import {equip,train,reward,unlocked,jobs,job,rank,artIds,battleArt,bossCalls,allGear as equipment,available} from './jobs.mjs';
 import {makeStage} from './theatre.mjs';
 import {step as arrivalStep} from './arrival.mjs';
 import {createHUD,partIcon} from './hud.mjs';
@@ -26,12 +26,12 @@ import {clamp,sin,cos,smooth,shift,add,mul,PI,dot,sub} from './forge.mjs';
 import {start,restore,configure,weather,targets,preview,issue,describe,foeAt,threat,sealed,objective,objectiveTiles,actionLabel} from './encounter.mjs';
 
 const $=s=>document.querySelector(s);
-const activity=[...candidates.flatMap(({id})=>['move-'+id,'art-'+id]),...supplies.map(v=>'use-'+v.id),...jobs.flatMap(j=>j.skills.filter(s=>s.type==='active').map(s=>s.id)),'move','jump','strike','bash','lightning','ember','frost','lantern','parry','counter','dodge','beacon'];
+const activity=[...candidates.flatMap(({id})=>['move-'+id,'art-'+id]),...supplies.map(v=>'use-'+v.id),...artIds,'move','jump','strike','bash','lightning','ember','frost','lantern','parry','counter','dodge','beacon'];
 const map=mapId;
 const isPart=id=>bell&&['hammer','halo','censer','heart'].includes(id);
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const labels={vesna:'Vesna’s Reprieve',slam:'Stonefall',incense:'Burning Incense',toll:'Drowned Toll',judgment:'Last Judgment',ruin:'The last bell',rally:'Rally',sunburst:'Sunburst',lunge:'Lunge',tempest:'Tempest',sanctuary:'Sanctuary',renew:'Renewal',move:'Advance',jump:'Leap',strike:'Sword strike',bash:'Shield bash',lightning:'Lightning',ember:'Ember',frost:'Frost',
+const labels={harvest:'Gilded Thresher',vesna:'Vesna’s Reprieve',slam:'Stonefall',incense:'Burning Incense',toll:'Drowned Toll',judgment:'Last Judgment',ruin:'The last bell',rally:'Rally',sunburst:'Sunburst',lunge:'Lunge',tempest:'Tempest',sanctuary:'Sanctuary',renew:'Renewal',move:'Advance',jump:'Leap',strike:'Sword strike',bash:'Shield bash',lightning:'Lightning',ember:'Ember',frost:'Frost',
  lantern:'Lantern',parry:'Parry',counter:'Counter',dodge:'Dodge',beacon:'Amber beacon','enemy-move':'Advance',spear:'Spear thrust',charge:'Charge',
  arrow:'Venom arrow',poison:'Venom',burn:'Burning',weather:'The tide turns',guard:'Guard'};
 if(thresher)Object.assign(labels,{slam:'Reaping Hook',incense:'Chaff Fire',toll:'Winnowing Wind',judgment:'Last Measure',ruin:'The broken axle'});
@@ -109,6 +109,9 @@ export async function mount(){
   // height, or when the renderer lowers its internal resolution.
   if(!vm.inspect&&!vm.details&&!vm.busy&&!vm.s.result&&(!vm.review||reset))vm.insets=hud.insets();
   needsFrame=true;
+  // A paused capture has no frame loop to repopulate a resized drawing
+  // buffer. Redraw exactly the held pose when the device scale changes.
+  if(manual&&qs.has('capture'))paint();
  }
  function forgetSelection(){
   vm.selected='';vm.hover='';vm.review=null;vm.status='';clearTimeout(statusTimer);
@@ -163,7 +166,7 @@ export async function mount(){
   if(vm.s.allies.some(a=>key.endsWith('-'+a.id)||vm.mode.endsWith('-'+a.id)))holdView();
   cameraMove=null;
   forgetSelection();vm.mode=key;calculate();
-  if(key.startsWith('use-')||key==='art-guard'||['parry','counter','dodge','beacon','lantern','sanctuary','rally','tempest','vesna'].includes(key))select(vm.s.at,key==='art-guard'||key==='beacon');
+  if(key.startsWith('use-')||key==='art-guard'||['parry','counter','dodge','beacon','lantern','sanctuary','rally','tempest','vesna','harvest'].includes(key))select(vm.s.at,key==='art-guard'||key==='beacon');
  }
  // The target list and cycling arrows can reach tiles outside a zoomed
  // view. Use the current command's camera, even before its first draw.
@@ -299,7 +302,8 @@ export async function mount(){
   const unlockedNow=jobs.filter(j=>unlocked(profile,j.id)&&!unlocked(prev,j.id)).map(j=>j.name);
   const items=equipment.filter(i=>available(profile,i.id)&&!available(prev,i.id)).map(i=>i.name);
   const newRank=rank(profile)>rank(prev)?' · Rank '+rank(profile):'';
-  const notice=[...unlockedNow,...items].join(' · ');
+  const known=bossCalls(prev),calls=bossCalls(profile).filter(id=>!known.includes(id)).map(id=>battleArt(id).name);
+  const notice=[...calls,...unlockedNow,...items].join(' · ');
   toast.innerHTML=icon('job-'+profile.job)+'<div>'+job(profile.job).name+' · +'+gained+' JP'+newRank+(notice?'<strong>Unlocked · '+notice+'</strong>':'')+'</div>';
   toast.hidden=false;clearTimeout(toastEnd);toastEnd=setTimeout(()=>toast.hidden=true,notice?3400:1500);
  }

@@ -124,7 +124,7 @@ function approaches(s,rules,p){
 function actions(s,rules,p){
  if(s.acted)return [];
  if(rules.targets(s,'beacon')[s.at])return [order('beacon',s.at)];
- const keys=['strike','bash','lunge','sunburst','tempest','vesna','lightning','ember','sanctuary','rally'];
+ const keys=['strike','bash','lunge','sunburst','tempest','vesna','harvest','lightning','ember','sanctuary','rally'];
  const out=[];
  for(const id of keys){
   if(s.charge[id]===0||id==='rally'&&s.hp===s.max&&!s.poison)continue;

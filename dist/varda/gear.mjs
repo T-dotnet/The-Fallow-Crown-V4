@@ -8,13 +8,15 @@ export {headshot} from './town-faces.mjs';
 
 export const marks={
  torch:'lantern',marshal:'hook',regent:'crown','job-regent':'crown',writ:'quill',
- valor:'strike',raiment:'armor',harvest:'sickle',deluge:'vesna',edict:'vesper',rainshield:'mirror',keylance:'lance',
+ valor:'strike',raiment:'armor',harvest:'sickle',deluge:'vesna',veyrahour:'crown',edict:'vesper',rainshield:'mirror',keylance:'lance',
  fenhide:'armor',ringguard:'reliquary',hornblade:'sabre',watchblade:'sword',watchshield:'guard'
 };
 const art=(id,label,uses,description)=>({id,label,cost:3,range:0,group:'art',uses,description});
 export const calls=[
+ art('vesna',old.skill('vesna').name,1,old.skill('vesna').description),
  art('harvest','Gilded Thresher',1,'Strike every foe for 7 damage. Veyra takes 5.'),
- art('deluge','Rain Crown',1,'Heal each living ally for 8 HP, cure venom and ward Mara against the next attack.')
+ art('deluge','Rain Crown',1,'Heal each living ally for 8 HP, cure venom and ward Mara against the next attack.'),
+ art('veyrahour','Veyra’s Hour',1,'Stop all remaining enemy orders this round, even the captain’s. The tide and hazards continue.')
 ];
 export const writ=art('writ','Royal Writ',2,'Heal each living ally, including Mara, for 6 HP.');
 const regent={
@@ -80,10 +82,14 @@ export function newcomer(id){
  if(r)return {...r,name:r.name.split(' ')[0],arts:r.arts.map(a=>({...a}))};
 }
 
+// Before the seals, Eighteen Answers granted the Thresher. Keep that
+// reward in old saves, including replays of a battle in progress. New
+// companies set the flag on creation, before any district has been won.
 export function summons(p){
- const ids=[];
- if(p?.trophies?.includes('thresh')||p?.cleared?.includes('thresh')||p?.varda?.includes('witness'))ids.push('harvest');
+ const ids=old.bossCalls(p);
+ if(p?.legacyHarvest===true&&p.varda?.includes('witness')&&!ids.includes('harvest'))ids.push('harvest');
  if(p?.varda?.includes('glass'))ids.push('deluge');
+ if(p?.varda?.includes('lastkey'))ids.push('veyrahour');
  return ids;
 }
 
@@ -128,6 +134,9 @@ export function restoreCompany(raw,wins=[]){
  const source=profileField(raw,'profile')??raw;
  const p=old.restoreProfile(source),field=k=>profileField(source,k);
  p.varda=unique(wins,id=>victories.includes(id));
+ const kept=field('legacyHarvest'),previous=field('varda');
+ p.legacyHarvest=p.varda.includes('witness')&&Array.isArray(previous)&&previous.includes('witness')&&
+  (kept===undefined||kept===true);
  p.materials=materials(field('materials'));
  p.crafted=unique(field('crafted'),id=>recipes.some(r=>r.id===id));
  p.roster=unique(field('roster'),member);
@@ -157,7 +166,7 @@ export function rewardCompany(p,id,result,jobId,earnedJP,loot={}){
  const amount=plus(points(earnedJP),win?16:4);
  rewards.jp=Math.min(Number.MAX_SAFE_INTEGER-p.xp[jobId],amount);
  const add=counts=>({...counts,[jobId]:counts[jobId]+rewards.jp});
- const profile={...p,jp:add(p.jp),xp:add(p.xp)};
+ const profile={...p,legacyHarvest:p.legacyHarvest===true,jp:add(p.jp),xp:add(p.xp)};
  if(win){
   const repeat=p.varda.includes(id);
   const purse=plus(p.silver,purseFor(id,repeat));

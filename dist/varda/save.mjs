@@ -3,8 +3,9 @@
 import {chapters,story} from './story.mjs';
 import {rewardCompany,restoreCompany} from './gear.mjs';
 import {createVault} from '../shrine/vault.mjs';
+import {seals} from '../shrine/jobs.mjs';
 import {readProfile,parse,freshCompany} from '../v2/acts/profile.mjs';
-import {orderJP} from '../v2/acts/progress.mjs';
+import {orderJP,packOrder,replayOrder} from '../v2/acts/progress.mjs';
 
 const ids=chapters.map(c=>c.id),stock=['tonic','salt','balm'];
 const valid=n=>Number.isSafeInteger(n)&&n>=0;
@@ -13,15 +14,27 @@ const slots=['1','2','3','4'];
 const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const validOrders=o=>Array.isArray(o)&&o.length>0&&o.length<=1024&&o.every(a=>Array.isArray(a)&&a.length===2&&typeof a[0]==='string'&&(a[1]===null||typeof a[1]==='string'));
 
+const earlier=(edition,memory)=>edition==='1'?createVault(memory).get()?.profile:readProfile(memory);
 function seed(edition,memory){
- const base=edition==='1'?createVault(memory).get()?.profile:readProfile(memory);
- const p=base||freshCompany();
+ const p=earlier(edition,memory)||freshCompany();
  // A solo traveller can take two volunteers into the first battle.
  if(!p.party.length){
   p.roster=[...new Set([...p.roster,'archer','mage'])];
   p.party=['archer','mage'];
  }
  return restoreCompany(p,[]);
+}
+// A return visit to an earlier act can earn a boss seal after the company
+// reached Varda. Import only those victories into the checked town copy.
+// Deployed formations, including those in manual slots, keep their own kit.
+function inheritSeals(book,edition,memory){
+ if(!book||book.profile.trophies.length===seals.length)return book;
+ const p=earlier(edition,memory);
+ if(p)for(const {drop} of seals){
+  if(!book.profile.trophies.includes(drop)&&(p.trophies.includes(drop)||p.cleared.includes(drop)))
+   book.profile.trophies.push(drop);
+ }
+ return book;
 }
 function checked(value,edition){
  if(!object(value)||value.version!==1||value.edition!==edition||!object(value.profile)||!object(value.battles))return null;
@@ -50,7 +63,7 @@ export function openCampaign(search='',memory){
  }
  let expected=read();
  const fresh=()=>({version:1,edition,profile:seed(edition,memory),battles:{},active:'',ending:'',updated:0,revision:0});
- let book=checked(parse(expected),edition)||fresh();
+ let book=inheritSeals(checked(parse(expected),edition),edition,memory)||fresh();
  const screen=screens.includes(params.get('screen'))?params.get('screen'):'atlas';
  const back=['diary','atlas','chapters','battle'].includes(params.get('back'))?params.get('back'):'';
  const capture=params.has('capture');
@@ -98,7 +111,7 @@ export function openCampaign(search='',memory){
   }catch{return false}
  }
  function load(n){
-  const next=n==='import'?fresh():slot(n);
+  const next=n==='import'?fresh():inheritSeals(slot(n),edition,memory);
   return !!next&&commit(next);
  }
  const from=ids.includes(params.get('from'))?params.get('from'):'';
@@ -137,7 +150,7 @@ export function journal(ctx,rules){
   actor=s.active;
   if(rec)try{
    for(const [order,target] of rec.orders){
-    const result=rules.apply(s,order,target||undefined);
+    const result=replayOrder(rules,s,order,target);
     if(!result.ok||result.state.result)throw Error('Invalid order');
     s=result.state;tally(order,s,result.events);
    }
@@ -157,7 +170,7 @@ export function journal(ctx,rules){
   }
   const previous={actor,earned,prior};
   tally(order,state,events);
-  const next=[...orders,[order,target||null]];
+  const next=[...orders,packOrder(order,target)];
   if(state.result){
    const outcome=rewardCompany(profile,ctx.id,state.result,formation.job,earned,state.loot);
    profile=outcome.profile;award=outcome.rewards;

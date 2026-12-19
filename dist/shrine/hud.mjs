@@ -1,4 +1,4 @@
-import {jobs,skill,signature,rank,job} from './jobs.mjs';
+import {artIds,battleArt,rank,job} from './jobs.mjs';
 import {icon} from './icons.mjs';
 import {metal,pennant,arch,divider,gildedSun,brocade,judgment,orderFrame} from './battle-ornaments.mjs';
 import {cell,goal,mapId,thresher} from './board.mjs';
@@ -51,9 +51,9 @@ const activeAlly=vm=>vm.s.allies?.find(a=>'move-'+a.id===vm.mode||'art-'+a.id===
 const moving=mode=>mode==='move'||mode==='jump'||mode.startsWith('move-');
 const allyReady=(vm,a)=>vm.actions['move-'+a.id]||vm.actions['art-'+a.id];
 const allyRisk=(vm,a)=>(vm.review?.allyRisk??vm.allyRisk)?.find(r=>r.id===a.id)?.amount??0;
-for(const entry of jobs){const k=signature(entry.id);names[k.id]=k.id==='vesna'?'Vesna':k.name}
+for(const id of artIds)names[id]=id==='vesna'?'Vesna':id==='harvest'?'Thresher':battleArt(id).name;
 const groups = {
-  arts:jobs.map(j=>signature(j.id).id),
+  arts:artIds,
   magic:['lightning','frost','ember','lantern'],
   guard:['parry','dodge','counter'],
   bag:Object.keys(supplies).map(k=>'use-'+k),
@@ -262,7 +262,7 @@ function actionButton(vm,key,menu){
   const unavailable=!category&&!vm.actions[key];
   const reason=item?vm.s.usedItem?'Item spent':!charge?'Empty':'Full':
     ally?ally.acted?'Spent':charge===0?'Empty':'No target':'Spent';
-  const detail=item?supplies[item][1]:ally?roles[ally.id][3]:'';
+  const detail=item?supplies[item][1]:ally?roles[ally.id][3]:battleArt(key)?.description||'';
   const title=names[key]+(key!==shown?' · '+names[shown]+' selected':'')+(detail?' · '+detail:'')+
     (charge!=null?' · '+charge+' left':'')+(unavailable?' · '+reason:'');
   return '<button class="bh-command" type="button" data-do="'+(category?'submenu':'choose')+'" data-value="'+key+
@@ -381,7 +381,7 @@ function hint(vm,menu){
   }
   const inventory=s.usedItem?'One item used · More next turn':groups.bag.some(k=>vm.actions[k])?'One free item per turn':
     Object.values(s.bag||{}).some(Boolean)?'No supplies needed':demo?'Bag empty':'Bag empty · Restock in town';
-  const msg=menu?menu==='bag'?inventory:menu==='magic'?'Choose a spell':menu==='arts'?'Choose a job ability':'Choose a reaction':
+  const msg=menu?menu==='bag'?inventory:menu==='magic'?'Choose a spell':menu==='arts'?'Choose an art or summon':'Choose a reaction':
     status||cues[mode]||(s.guard?names[s.guard]+' ready':s.moved&&s.acted?'':'Choose an order');
   const list=!!(mode&&targetCount!==0&&!menu);
   const cost=(risk>0||vm.endReview?.lethal)&&!menu;

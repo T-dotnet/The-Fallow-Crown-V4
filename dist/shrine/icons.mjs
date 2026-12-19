@@ -202,7 +202,7 @@ const balm=f('M5 17H27L25 28Q16 32 7 28ZM3 14H29V18H3Z')+
  f('M15 14Q5 13 4 4 13 3 15 14ZM16 12Q18 2 28 2 26 12 16 12Z',jade)+
  s('M10 9 16 15 22 8M9 16H23',1.35,light)+gem(16,23,4,3.7)+gem(16,23,1.7,1.8,jade);
 const icons={boot,loaf,trade,tonic,salt,balm,vesper,reliquary,vesna,aftertone,watchlight,founder:foundryBell,'job-founder':foundryBell,
- pavise,hook,briar,rime,mallet,quill,chime,sickle,sheaf,comb,lance,nightstar,
+ pavise,hook,briar,rime,mallet,quill,chime,sickle,harvest:sickle,sheaf,comb,lance,nightstar,
  rally,sunburst,lunge,tempest,sanctuary,jobs,jp,trait,equip,lock,skill,
  'job-warden':warden,'job-cantor':cantor,'job-duelist':duelist,'job-storm':oracle,'job-saint':saint,
  warden,cantor,duelist,oracle,saint,sword,sabre,sceptre,kite,mirror,

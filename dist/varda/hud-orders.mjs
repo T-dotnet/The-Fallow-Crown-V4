@@ -6,6 +6,7 @@ import {commandButton,endFrame,locket,purse,turnBanner} from '../v2/command-art.
 import {currentAP} from '../v2/campaign-hud.mjs';
 import {supplies} from '../shrine/provisions.mjs';
 import {fieldArt} from './plunder.mjs';
+import {calls} from './gear.mjs';
 
 export const find=(s,id)=>s.units.find(u=>u.id===id);
 export const present=u=>u?.hp>0&&!u.safe;
@@ -14,7 +15,7 @@ export const clock=s=>'Round '+s.round+(s.limit?' / '+s.limit:'');
 export const endLabel=s=>s.timeline?'End turn':'End round';
 export const parts=xs=>xs.filter(Boolean).join(' · ');
 export const count=(n,key)=>n+' '+(n===1?key:key==='hero'?'heroes':key+'s');
-export const isSummon=id=>id==='harvest'||id==='deluge';
+export const isSummon=id=>calls.some(a=>a.id===id);
 export const hasHide=u=>u?.id==='thorn'&&!u.hp&&!u.skinned&&!u.safe;
 const change=(a,b)=>(b>a?'+':'−')+Math.abs(b-a)+' HP';
 
@@ -140,6 +141,10 @@ export function choice(o,s){
 function palette(vm,items,u){
  const s=vm.state,bag=vm.mode==='bag';
  const list=items.filter(o=>o.group===(bag?'bag':'art')&&!fieldArt(o.id));
+ // Keep the two clocks together in the first row on narrow screens.
+ // Only the display order changes, never Auto's order of consideration.
+ const crown=list.findIndex(o=>o.id==='veyrahour');
+ if(crown>1)list.splice(1,0,...list.splice(crown,1));
  const tools=bag?[]:items.filter(o=>fieldArt(o.id));
  const title=bag?'Bag':'Arts';
  const help=bag?(s.bagUsed?'Used this round':u.id!=='mara'?'Use on Mara’s turn':'Once per round · '+(s.timeline?'0 AP':'Free')):

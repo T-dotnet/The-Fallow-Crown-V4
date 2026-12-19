@@ -54,6 +54,7 @@ export async function makeStage(canvas,progress=()=>{}){
  }];
  if(bell)effects.push(alternate[3].bellFX(wing,units,giant));
  effects.push(oath.update,vesna.update);
+ let harvest,seal;
  const focus=makeActionFocus();
  let phone=false;
  function resize(w,h,q,mode){
@@ -68,6 +69,13 @@ export async function makeStage(canvas,progress=()=>{}){
  }
  function prepareAllies(s){
   const waits=[];
+  if(s.loadout?.calls?.includes('harvest')){
+   seal??=import('./harvest.mjs').then(({makeHarvest})=>{
+    harvest=makeHarvest(art,{point,foot:place},units,giant);
+    effects.push((s,e,t,time,reduce,poses,view)=>harvest.update(s,e,t,time,reduce,view));
+   });
+   waits.push(seal);
+  }
   for(const {id} of s.allies||[]){
    if(!units[id])units[id]=recruit(id,art);
    if(units[id].ready)waits.push(units[id].ready);
@@ -99,7 +107,7 @@ export async function makeStage(canvas,progress=()=>{}){
   const ratio=width/height;
   const normal=tacticalView(vm);
   const lens={auto:play?.auto??vm.auto,fast:play?.fast??vm.fast};
-  const featured=!lens.auto&&(e?.kind==='vesna'||e?.kind==='sanctuary'&&e.actor==='guard');
+  const featured=!lens.auto&&(e?.kind==='vesna'||e?.kind==='harvest'&&harvest||e?.kind==='sanctuary'&&e.actor==='guard');
   const follow=phone&&vm.cinema&&!reduce&&!hold&&!override&&!fitting&&!inspect&&!featured;
   if(follow){
    const cast=people(s);
@@ -113,6 +121,7 @@ export async function makeStage(canvas,progress=()=>{}){
    view=override||(fitting?portraitView(width,height,vm.dock,vm.closeZoom,vm.lift):bell&&inspect&&s.foes.some(u=>u.id===inspect)?camera.reliquary(giant,inspect,ratio,vm.orbit,vm.closeZoom,vm.lift):
      inspect?inspection(poses[inspect],inspect,ratio,vm.orbit,vm.closeZoom,vm.lift):
      e?.kind==='vesna'&&vm.cinema&&!reduce&&!lens.auto?vesna.camera(s,e,t,ratio,poses,normal):
+     e?.kind==='harvest'&&harvest&&vm.cinema&&!reduce&&!lens.auto?harvest.camera(s,e,t,ratio,normal):
      e?.kind==='sanctuary'&&e.actor==='guard'&&vm.cinema&&!reduce&&!lens.auto?oath.camera(s,e,t,ratio,poses,normal):
      bell?camera.bellScene(giant,normal,s,e,poses,t,ratio,+!!(vm.cinema&&!reduce),hold,lens):
      cinematic(normal,s,e,poses,t,ratio,+!!(vm.cinema&&!reduce),hold,lens));

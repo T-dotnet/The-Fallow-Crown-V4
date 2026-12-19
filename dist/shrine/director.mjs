@@ -4,7 +4,7 @@ import {sky} from './weather.mjs';
 import {cadence,passage} from './cadence.mjs';
 
 export const walk=k=>['move','jump','enemy-move'].includes(k);
-export const casting=k=>['lightning','ember','frost','lantern','beacon','rally','sunburst','tempest','sanctuary','vesna'].includes(k);
+export const casting=k=>['lightning','ember','frost','lantern','beacon','rally','sunburst','tempest','sanctuary','vesna','harvest'].includes(k);
 const plans=new WeakMap();
 function walkClock(e,t=0){
  if(e.actor!=='thorn'){
@@ -55,7 +55,7 @@ export function footfalls(event,duration){
  hits.at(-1).landing=true;
  return hits;
 }
-export const timeFor=e=>e.kind==='vesna'?5.8:e.kind==='sanctuary'&&e.actor==='guard'?5.1:walk(e.kind)&&e.kind!=='jump'?walkClock(e).seconds/walkSpeed(e):({
+export const timeFor=e=>e.kind==='harvest'?5.4:e.kind==='vesna'?5.8:e.kind==='sanctuary'&&e.actor==='guard'?5.1:walk(e.kind)&&e.kind!=='jump'?walkClock(e).seconds/walkSpeed(e):({
  slam:1.86,incense:2.12,toll:2.24,judgment:2.36,ruin:3.4,
  strike:1.45,bash:1.51,lightning:2.08,frost:1.86,ember:1.73,charge:1.52,spear:1.59,arrow:1.58,
  parry:1.62,counter:1.88,dodge:1.35,defeat:1.85,beacon:2.28,jump:1.26,

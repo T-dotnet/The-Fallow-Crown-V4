@@ -6,7 +6,7 @@ const seconds={strike:1.62,guard:.89,parry:1.53,frost:2.03,storm:2.31,pin:1.56,b
  ring:2,repair:1.33,interrupt:.68,volley:1.59,cleave:1.74,fire:1.58,slam:1.97,
  incense:2.12,toll:2.24,judgment:2.36,tide:.99,break:1.46,burn:.72,
  rally:2.02,ember:1.91,win:1.8,loss:1.62,
- relay:1.33,prism:1.9,spill:1.9,harvest:5.4,deluge:5.6,charge:3.3,decree:3.1,writ:2.4,
+ relay:1.33,prism:1.9,spill:1.9,harvest:5.4,deluge:5.6,veyrahour:4.6,charge:3.3,decree:3.1,writ:2.4,
  oath:5.1,vesna:5.8,dressing:1.91,hammer:1.86,hook:1.72,lantern:1.77,
  sunburst:2.36,lunge:1.4,tempest:2.64,sanctuary:2.18,tonic:.92,balm:.92,salt:.92,recovery:.81};
 export function duration(e,{fast,reduce}){

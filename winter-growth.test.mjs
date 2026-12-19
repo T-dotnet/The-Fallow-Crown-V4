@@ -99,8 +99,8 @@ test('the queen heals the living, protects only Mara and stops at sealed hearts 
   const next=cast.state,e=cast.events[0];
   assert.equal(hint.note,e.text);
   assert.ok(next.ward);assert.equal(next.charge.vesna,0);
-  assert.equal(next.hp,s.hp+5);
-  assert.equal(next.allies[0].hp,s.allies[0].hp+5);
+  assert.equal(next.hp,next.max);
+  assert.equal(next.allies[0].hp,s.allies[0].hp+7);
   assert.equal(next.allies[1].hp,0);
   assert.deepEqual(e.restored.map(h=>h.id),['mara','smith']);
   assert.equal(e.damage.length,3);assert.ok(e.damage.every(d=>d.amount===(s.boss?4:5)&&d.id!=='heart'));

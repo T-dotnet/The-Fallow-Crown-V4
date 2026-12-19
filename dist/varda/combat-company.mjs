@@ -5,7 +5,9 @@ import {book,deploy,companionInfo} from '../v2/acts/kit.mjs';
 import {emit,hurt,restore} from '../v2/acts/arts.mjs';
 import {calls,item,job,newcomer,skill,summons,writ} from './gear.mjs';
 
-const rites=[writ,...calls];
+// Vesna uses her existing damage, healing and ward resolver. A native
+// or trained copy shares its one use with the permanent Bell reward.
+const rites=[writ,...calls.filter(o=>o.id!=='vesna')];
 const local=id=>rites.some(o=>o.id===id);
 export const unit=(s,id)=>s.units.find(u=>u.id===id);
 export const present=u=>u.hp>0&&!u.safe;
@@ -67,6 +69,17 @@ export function commands(u){
 
 export function castRite(s,events,u,o){
  u.focus-=o.cost;u.acted=true;u.uses[o.id]--;
+ if(o.id==='veyrahour'){
+  const stopped=s.intents.filter(i=>!i.interrupted);
+  const actors=stopped.map(i=>unit(s,i.actor));
+  // Interrupt the existing declarations, not a snapshot of the round.
+  // In either edition this leaves prior actions and all hazards intact.
+  for(const i of stopped)i.interrupted=true;
+  const e=emit(events,'storm',u,u.at,actors.map(a=>a.at),o.label+' · '+
+   actors.length+(actors.length===1?' order':' orders')+' stopped · Hazards remain',u.id);
+  e.order=o.id;e.stopped=actors.map(a=>a.id);
+  return;
+ }
  const attack=o.id==='harvest',targets=attack?foes(s):friends(s);
  const e=emit(events,attack?'storm':'rally',u,u.at,targets.map(t=>t.at),o.label,u.id);
  e.order=o.id;

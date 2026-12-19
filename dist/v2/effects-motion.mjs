@@ -1,17 +1,14 @@
 import {aim,cell,point} from './edition.mjs';
-import * as T from '../shrine/vendor/three.module.min.js';
+import {impact,pulse,lift,place} from './effects-strokes.mjs';
+export {impact,pulse,lift,place};
 import {animate} from '../shrine/motion.mjs';
-import {shift,sin,cos,smooth} from '../shrine/forge.mjs';
+import {sin,cos,smooth} from '../shrine/forge.mjs';
 import {support,walkPose,stanceYaw,landing} from './effects-steps.mjs';
 export {moveSeconds} from './effects-steps.mjs';
 
-export const impact=.46;
 // Match the local boss used by the shared wrist and spear solver.
 export const shieldDepth=.136;
 export const release=e=>e.actor==='ivo'?.345:.371;
-export const pulse=(t,a,b,c,d)=>smooth(a,b,t)*(1-smooth(c,d,t));
-export const lift=(a,v)=>shift(a,0,v);
-export const place=(node,offset,fallback)=>node?node.localToWorld(new T.Vector3(...offset)).toArray():fallback;
 export const ground=(id,sea)=>{
  const p=point(id);
  return [p[0],Math.max(p[1],sea),p[2]];
@@ -25,7 +22,7 @@ export function attack(e){
  if(e.kind==='move')return e.order==='jump'?'jump':'move';
  if(e.kind==='ember'&&e.actor==='mara')return 'cast';
  if(['oath','dressing','hammer','hook','lantern','sunburst','lunge','tempest',
-     'sanctuary','vesna','tonic','balm','salt','recovery','venom'].includes(e.order))return e.order;
+     'sanctuary','vesna','harvest','tonic','balm','salt','recovery','venom'].includes(e.order))return e.order;
  if(e.kind==='strike'||e.kind==='parry')return weapons[e.actor]||(e.kind==='strike'?'strike':'riposte');
  return e.kind;
 }

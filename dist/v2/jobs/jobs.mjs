@@ -1,6 +1,6 @@
 import {
  jobs,job,signature,skill,skillJob,rankSteps,rankProgress,unlocked,mastered,canTrain,train,
- allGear,item,available,totalJP,equip
+ allGear,item,available,totalJP,equip,seals,bossCalls
 } from '../../shrine/jobs.mjs';
 import {supplies} from '../../shrine/provisions.mjs';
 import {winterTown,isWinter,winterNames} from '../../shrine/winter-index.mjs';
@@ -78,7 +78,8 @@ function jobPage(){
 }
 function skillsPage(){
  const j=job(selected),open=unlocked(profile,selected);
- const lead=open?'<p class="hint">Each job grants its signature. Learn it to use it with another job.</p>':
+ const lead=selected==='founder'&&open?'<p class="hint">Any job can call Vesna. Learn and equip her signature to carry the extra 2 HP of healing to another job.</p>':
+  open?'<p class="hint">Each job grants its signature. Learn it to use it with another job.</p>':
   '<p class="requirement">'+icon('lock')+requirement(j)+'</p>';
  const list=j.skills.map(s=>{
   const native=s.type==='active'&&profile.job===selected;
@@ -120,7 +121,11 @@ function gearPage(){
  function chapter(north){
   const list=allGear.filter(g=>g.slot===slot&&isWinter(g.drop)===north);
   const count=list.filter(g=>available(profile,g.id)).length;
+  const call=seals.find(a=>isWinter(a.drop)===north),has=bossCalls(profile).includes(call.id);
   return '<h3 class="chapter">'+(north?'The Price of Bread':'The Flood Ledger')+'<span>'+count+' / '+list.length+'</span></h3>'+
+   '<div class="feature signature">'+icon(call.id)+'<div><h3>'+call.name+'</h3>'+
+    '<small>Summon · '+(has?'Arts · '+usage(call):'Defeat '+(north?'the Gilded Thresher':'the Drowned Bell'))+'</small>'+
+    '<p>'+call.description+'</p></div></div>'+
    list.map(g=>{
     const locked=!available(profile,g.id),worn=profile[slot]===g.id;
     const source=g.drop==='bell'?'The Drowned Bell':winterNames[g.drop];

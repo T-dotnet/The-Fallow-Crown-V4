@@ -99,8 +99,9 @@ export function eventCues(event,seconds){
   const input=event.kind||event.key;
   // Full and fast performances have the same concert pitch. Reduced
   // motion resolves in a quarter second, so leave a single glass note.
-  if(input==='vesna'&&seconds>0&&seconds<.5)return [{key:'select',duration:seconds,gain:.81}];
-  const key=input==='vesna'&&seconds>0&&seconds<4.35?'vesna-fast':aliases[input]||input;
+  const harvest=input==='harvest';
+  if((harvest||input==='vesna')&&seconds>0&&seconds<.5)return [{key:'select',duration:seconds,gain:.81}];
+  const key=harvest?'bash':input==='vesna'&&seconds>0&&seconds<4.35?'vesna-fast':aliases[input]||input;
   const steps=pathCues(event);
   if(steps.length){
     if(event.actor){
@@ -111,8 +112,12 @@ export function eventCues(event,seconds){
     const spacing=seconds>0?seconds/steps.length:cueSeconds.move;
     return steps.map((key,i)=>({key,duration:cueSeconds.move,delay:i*spacing}));
   }
-  const duration=seconds>0?seconds:key==='defeat'?1.85:cueSeconds[key]||1;
+  const duration=seconds>0?seconds:harvest?5.4:key==='defeat'?1.85:cueSeconds[key]||1;
   const layers=[];
+  // A small lamp answers the raised sword. The two larger bronze notes
+  // share the instant the sickle lands at both editions' fast settings.
+  if(harvest)layers.push({key:'lantern',duration:1,gain:.58,rate:.865},
+    {...impactCue('beacon',duration),gain:.741,linked:true});
   const reaction=['parry','counter','dodge'].includes(key)&&Object.hasOwn(bellAttacks,event.attack);
   const attack=reaction?event.attack:key;
   if(Object.hasOwn(bellAttacks,attack)){
@@ -314,7 +319,10 @@ export function createAudio(){
       }
     });
   }
-  function play(key,seconds){trigger(key,seconds);}
+  function play(key,seconds){
+    if(key==='harvest')return playEvent({kind:key},seconds);
+    trigger(key,seconds);
+  }
   function playEvent(event,seconds){
     if(!event||!enabled)return;
     // Let a heel that already landed ring out, but never let a slow

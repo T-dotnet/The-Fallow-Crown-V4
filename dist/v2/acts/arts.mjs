@@ -2,13 +2,14 @@
 // own live targets, currents and terrain effects. An animation alias is
 // always recorded alongside the order that spent Focus or a provision.
 import {protection,winterBonus} from '../../shrine/winter-gear.mjs';
+import {vesnaHeal} from '../../shrine/jobs.mjs';
 
 const party=s=>s.units.filter(u=>u.hp&&u.side==='hero');
 const occupant=(s,p)=>s.units.find(u=>u.hp&&u.at===p);
 const trait=(u,id)=>u.loadout?.trait===id;
-const self=['guard','lantern','sanctuary','tempest','vesna'];
+const self=['guard','lantern','sanctuary','tempest','vesna','harvest'];
 const aliases={oath:'rally',dressing:'rally',hammer:'bash',hook:'strike',lantern:'rally',
- sanctuary:'rally',lunge:'strike',sunburst:'storm',tempest:'storm',vesna:'storm',
+ sanctuary:'rally',lunge:'strike',sunburst:'storm',tempest:'storm',vesna:'storm',harvest:'storm',
  tonic:'rally',balm:'rally',salt:'rally'};
 export const movement=id=>id==='move'||id==='jump';
 export const autoTarget=o=>o.group==='bag'||self.includes(o.id);
@@ -139,7 +140,7 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
   const {id,range}=o;
   const within=p=>dist(u.at,p)<=range;
   if(id==='jump')return cells.map(c=>c.id).filter(p=>dist(u.at,p)===2&&open(s,p));
-  if(autoTarget(o))return id==='tempest'&&!foes(s).length?[]:[u.at];
+  if(autoTarget(o))return (id==='tempest'||id==='harvest')&&!foes(s).length?[]:[u.at];
   if(['rally','oath','dressing'].includes(id)){
    return party(s).filter(v=>within(v.at)&&(id==='rally'||(id==='oath'?!v.ward:v.hp<v.max||v.poison))).map(v=>v.at);
   }
@@ -170,7 +171,7 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
  }
  function area(s,u,id,to){
   if(id==='storm')return circuit(s,to);
-  if(id==='tempest')return foes(s).map(f=>f.at);
+  if(id==='tempest'||id==='harvest')return foes(s).map(f=>f.at);
   if(id==='vesna')return [...foes(s),...party(s)].map(v=>v.at);
   if(['rally','sunburst','hammer'].includes(id))return cross(to);
   if(id!=='frost')return [to];
@@ -200,6 +201,7 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
     case 'sunburst':power=f.at===to?6:4;break;
     case 'tempest':power=wet(s,f.at)?10:6;break;
     case 'vesna':power=s.boss?4:5;break;
+    case 'harvest':power=s.boss?5:7;break;
     case 'lunge':power=10;break;
     case 'storm':
      power=!charged?7:!s.boss?10:f.id==='heart'?9:5;
@@ -220,7 +222,7 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
   if(id==='frost')freeze(s,events,e);
   if(id==='ember')ignite(s,events,e);
   if(id==='vesna'){
-   for(const v of party(s))restore(e,v,5);
+   for(const v of party(s))restore(e,v,s.legacyVesna?5:vesnaHeal(u.loadout));
    u.ward=true;
   }
   if(id==='lunge')visit?.(s,events,u);

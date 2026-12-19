@@ -17,9 +17,10 @@ test('the Candle Arcade imports either original purse without moving its progres
   assert.deepEqual(restoreProfile(p),before);
   assert.deepEqual(p.varda,[]);
   assert.deepEqual(p.roster,before.roster);
-  assert.deepEqual(summons(p),before.cleared.includes('thresh')?['harvest']:[]);
+  const earned=before.cleared.includes('thresh')?['vesna','harvest']:[];
+  assert.deepEqual(summons(p),earned);
   const {profile}=earn(p,'witness');
-  assert.deepEqual(summons(profile),['harvest']);
+  assert.deepEqual(summons(profile),earned);
   assert.deepEqual(profile.cleared,p.cleared);
   assert.deepEqual(revive(profile),profile);
   assert.deepEqual(original,before);
@@ -28,14 +29,14 @@ test('the Candle Arcade imports either original purse without moving its progres
 });
 
 test('natural unlocks and repeat victories never mint duplicate trophies',()=>{
- let p=restoreCompany(createProfile());
+ let p=restoreCompany(freshCompany(['bell','thresh']));
  const fall=rewardCompany(p,'witness','loss',p.job,8);
  assert.equal(fall.rewards.jp,12);
  assert.equal(fall.rewards.silver,0);
  assert.deepEqual(fall.profile.varda,[]);
  assert.deepEqual(fall.rewards.summons,[]);
  const route=[
-  ['feast','',36],['witness','Gilded Thresher',36],['courier','Writ of Bronze',36],
+  ['feast','',36],['witness','',36],['courier','Writ of Bronze',36],
   ['dye','',36],['salvage','Rain Glass',36],['cistern','Hour Regent',36],
   ['glass','Rain Crown',36],['toll','',88],['hospice','',36],['lastkey','Veyra’s Lance',80]
  ];
@@ -44,6 +45,7 @@ test('natural unlocks and repeat victories never mint duplicate trophies',()=>{
   assert.equal(rewards.jp,28);
   assert.equal(rewards.silver,silver);
   if(drop)assert.ok([...rewards.items,...rewards.jobs,...rewards.summons].includes(drop),drop);
+  if(id==='lastkey')assert.deepEqual(rewards.summons,['Veyra’s Hour']);
   const repeat=earn(profile,id);
   assert.deepEqual(repeat.profile.varda,profile.varda);
   assert.equal(repeat.rewards.silver,id==='toll'?44:id==='lastkey'?48:24);

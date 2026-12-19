@@ -316,7 +316,7 @@ for(const id of ['bell','thresh']){
   for(const key of limbs)get(s,key).hp=4;
   const out=apply(s,'vesna',undefined,r),e=out.events[0];
   assert.equal(e.kind,'storm');assert.equal(e.order,'vesna');
-  assert.equal(e.hits.length,5);assert.ok(e.hits.every(h=>h.damage===4||h.heal===5));
+  assert.equal(e.hits.length,5);assert.ok(e.hits.every(h=>h.damage===4||h.heal===7));
   assert.ok(!e.hits.some(h=>h.id==='heart'||h.id==='guard'));
   assert.ok(limbs.every(key=>!get(out.state,key).hp));
   assert.ok(!out.state.sealed);assert.equal(get(out.state,'heart').hp,heart.max);

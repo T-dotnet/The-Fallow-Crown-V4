@@ -136,7 +136,7 @@ test('Free selection and one action in V1, alternating activations and AP in V2'
 test('Companion order, local training and equipment survive a battle snapshot',()=>{
  const r=rules(board('lastkey'),'2');
  const p={party:['torch','marshal'],job:'regent',weapon:'edict',shield:'rainshield',
-  trait:'valor',learned:['valor'],varda:['witness','glass'],bag:{tonic:2,salt:1}};
+  trait:'valor',learned:['valor'],trophies:['thresh'],varda:['glass'],bag:{tonic:2,salt:1}};
  const s=r.start(p);
  p.bag.salt=0;p.party.reverse();p.varda.length=0;
  assert.deepEqual(heroes(s).map(u=>[u.name,u.at]),[['Mara','H9'],['Lida','F10'],['Marko','J10']]);
@@ -155,7 +155,7 @@ test('Companion order, local training and equipment survive a battle snapshot',(
 });
 
 test('A summon spends Focus and one charge, and a provision never spends AP',()=>{
- const r=rules(board('lastkey'),'2'),s=r.start({varda:['witness','glass'],job:'regent'});
+ const r=rules(board('lastkey'),'2'),s=r.start({trophies:['thresh'],varda:['glass'],job:'regent'});
  const harvest=r.apply(s,'harvest');
  assert.equal(harvest.events[0].order,'harvest');
  assert.deepEqual(harvest.events[0].hits.map(h=>[h.id,h.damage]),[['boss',5],['mire',7],['extra',7]]);
@@ -177,7 +177,7 @@ test('A summon spends Focus and one charge, and a provision never spends AP',()=
 });
 
 test('Damaging Veyra cannot replace turning winches or bringing the patients home',()=>{
- const b=board('lastkey'),r=rules(b,'1'),s=r.start({varda:['witness']});
+ const b=board('lastkey'),r=rules(b,'1'),s=r.start({trophies:['thresh']});
  get(s,'boss').hp=4;
  const out=r.apply(s,'harvest'),veyra=get(out.state,'boss');
  assert.ok(veyra.yielded&&veyra.hp===1);

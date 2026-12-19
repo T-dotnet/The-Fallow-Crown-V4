@@ -4,10 +4,10 @@ import {winterBonus} from './winter-gear.mjs';
 // turns this round's four rays into eight after somebody has already moved.
 import {cell,field,home,seats,dist,font} from './thresher-board.mjs';
 import {configure} from './rules.mjs';
-import {createProfile,signature,skill,jobs,mend,aegis} from './jobs.mjs';
+import {createProfile,artIds as arts,knowsArt,battleArt,mend,aegis} from './jobs.mjs';
 import {allyAt,allyName,battleParty,hurtAlly,partyRisk,readyParty,restoreParty} from './battle-party.mjs';
 import {sky} from './weather.mjs';
-import {vesnaArt} from './vesna-art.mjs';
+import {vesnaArt,harvestArt} from './vesna-art.mjs';
 
 export {configure};
 const tools=['hammer','censer','halo'];
@@ -23,7 +23,6 @@ const attacks={
  halo:['toll','Winnowing Wind',10,'Diagonals','Leave the diagonals or freeze the intake at H5.'],
  heart:['judgment','Last Measure',15,'Crosscut','Leave the cross or hide in steam with your lantern out.']
 };
-const arts=jobs.map(j=>signature(j.id).id);
 const spells=['lightning','ember','frost','lantern'];
 const guards=['dodge','counter','parry'];
 const valid=id=>typeof id==='string'&&cell(id)?.id===id;
@@ -99,7 +98,7 @@ export function restore(raw){
    (['lightning','frost'].includes(key)?s.saltsUsed:0);
   s.charge[key]=cap(saved.charge?.[key],0,n+extra,n);
  }
- for(const key of arts)s.charge[key]=cap(saved.charge?.[key],0,skill(key).uses,skill(key).uses);
+ for(const key of arts)s.charge[key]=cap(saved.charge?.[key],0,battleArt(key).uses,battleArt(key).uses);
  for(const key of ['ice','steam','fire'])for(const [id,end] of Object.entries(saved[key]??{})){
   if(valid(id)&&Number.isInteger(end)&&end>s.turn&&!s.ice[id]&&!s.steam[id])s[key][id]=Math.min(end,s.turn+2);
  }
@@ -110,7 +109,7 @@ export function restore(raw){
  s.intent=known?{part:announced,at:valid(saved.intent?.at)?saved.intent.at:s.at,
   rays:announced==='heart'&&saved.intent.rays===true}:windup(s);
  s.result=!s.hp?'loss':!part(s,'heart').hp?'win':null;
- return configure(s,saved.loadout);
+ return configure(s,saved.loadout??{},true);
 }
 export function weather(s){
  const forecast=sky(s),left=tools.filter(id=>part(s,id).hp).length;
@@ -197,8 +196,8 @@ export function targets(s,key){
   if(stairs(s.at,f.at))out[f.at]=[f.at];
  }
  if(arts.includes(key)){
-  if(!s.charge[key]||!(signature(s.loadout.job).id===key||s.loadout.active===key))return out;
-  if(['rally','sanctuary','tempest','vesna'].includes(key))out[s.at]=[s.at];
+  if(!s.charge[key]||!knowsArt(s.loadout,key))return out;
+  if(['rally','sanctuary','tempest','vesna','harvest'].includes(key))out[s.at]=[s.at];
   if(key==='sunburst')for(const f of foes)if(dist(s.at,f.at)<=4)out[f.at]=[f.at];
   if(key==='lunge')for(const f of foes){
    if(dist(s.at,f.at)!==2)continue;
@@ -308,6 +307,7 @@ function useArt(s,e,path){
  const key=e.kind;
  s.charge[key]--;
  if(key==='vesna')return vesnaArt(s,e,damage);
+ if(key==='harvest')return harvestArt(s,e,damage);
  if(key==='rally'||key==='sanctuary'){
   heal(s,e,key==='rally'?8:12);
   if(key==='sanctuary')s.ward=true;else s.poison=0;
@@ -502,7 +502,7 @@ export function preview(s,key,id=s.at){
   note=fired?warning.name:interrupted?.text??(s.intent.part==='halo'&&s.ice.H5&&part(s,'halo').hp?'Frozen intake · fan stopped':'Attack stopped');
   tiles=fired?fired.tiles:[];
  }
- const title=key.includes('-')?party.title(s,key,id):key==='move'||key==='jump'?cell(id).name+' '+id:victim?victim.name:titles[key]||skill(key)?.name;
+ const title=key.includes('-')?party.title(s,key,id):key==='move'||key==='jump'?cell(id).name+' '+id:victim?victim.name:titles[key]||battleArt(key)?.name;
  return {title,note,warning:warnings.join(' · '),risk:immediate+incoming,allyRisk,
   lethal,remainingHp:final.hp,path:key==='end'?[]:e.path??[],tiles};
 }

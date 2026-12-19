@@ -106,7 +106,7 @@ export function actors(board,units,s,e,t,time,reduce,art){
  else if(e?.order==='steal')shot={...e,kind:'bash'};
  else if(e?.order==='skin')shot={...e,kind:'sanctuary'};
  else if(pike)shot={...e,kind:'spear'};
- else if(e?.order==='harvest')shot={...e,order:'tempest'};
+ else if(e?.order==='veyrahour')shot={...e,order:'tempest'};
  else if(e?.order==='deluge')shot={...e,order:'vesna'};
  let sample=pose(units,{...s,units:s.units.filter(original)},shot,t,time,reduce,art.u);
  const sea=art.u.sea.value;
@@ -123,7 +123,7 @@ export function actors(board,units,s,e,t,time,reduce,art){
  if(!e)return {sample,units,event:null};
  if(rewind)reversePose(who,s,e,t,sea,reduce);
  let event=e,cast=units;
- if(rewind||mechanism||e.kind==='ring'||['harvest','deluge','charge','decree'].includes(e.order))event={...e,kind:'varda'};
+ if(rewind||mechanism||e.kind==='ring'||['harvest','deluge','veyrahour','charge','decree'].includes(e.order))event={...e,kind:'varda'};
  if(e.actor==='torch'&&['strike','parry','ember','rally'].includes(e.kind)){
   const actor=e.kind==='ember'?'mara':'healer';
   cast={...units,[actor]:who};

@@ -15,11 +15,16 @@ const equipped='<span class="mint">'+glyph('confirm')+'Equipped</span>';
 const requirement=j=>['founder','regent'].includes(j.id)?j.requirement:'Reach '+j.requirement;
 const badge=(icon,title,text,label='')=>'<article class="talent">'+glyph(icon)+'<div><h3>'+title+'</h3>'+
  (label?'<small>'+label+'</small>':'')+'<p>'+text+'</p></div></article>';
-const rule='Unlock by defeating the Gilded Thresher in Act II or clearing Eighteen Answers in Act III.';
+const requirementForCall={
+ vesna:'Defeat the Drowned Bell in Act I.',
+ harvest:'Defeat the Gilded Thresher in Act II.',
+ deluge:'Clear The Winter Garden.',
+ veyrahour:'Defeat Veyra in The Last Key.'
+};
 
 export function vestry({press,go,link,commit,open,start=''}){
  const linked=start.startsWith('gear-')?item(start.slice(5)):null;
- let tab=linked?'gear':start==='gear'||start==='bag'?start:'jobs',selection,slot=linked?.slot||'weapon',piece=linked?.id;
+ let tab=linked?'gear':['gear','bag','summons'].includes(start)?start:'jobs',selection,slot=linked?.slot||'weapon',piece=linked?.id;
  const outfit=p=>tab==='gear'?{...p,[slot]:piece}:['jobs','skills'].includes(tab)?{...p,job:selection}:p;
  const caption=p=>{
   const q=outfit(p);
@@ -96,11 +101,12 @@ export function vestry({press,go,link,commit,open,start=''}){
  }
  function spirits(p){
   const held=summons(p);
+  const list=held.includes('veyrahour')?[...calls].reverse():calls;
   return '<div class="bio"><h2>Summons</h2><p>Earn these calls through victories. Mara can use them with any job. They take no skill slot.</p></div>'+
-   calls.map(a=>{
+   list.map(a=>{
     const open=held.includes(a.id);
     const msg=open?'<span class="mint">'+glyph('confirm')+'Ready in battle</span>':
-     '<span class="gate">'+glyph('lock')+(a.id==='harvest'?rule:'Clear The Winter Garden.')+'</span>';
+     '<span class="gate">'+glyph('lock')+requirementForCall[a.id]+'</span>';
     return badge(a.id,a.label,a.description+msg,a.cost+' Focus · Once per battle');
    }).join('');
  }
@@ -112,7 +118,7 @@ export function vestry({press,go,link,commit,open,start=''}){
     '<span><small>'+label+'</small><b>'+(s?s.name:'Empty')+'</b></span>','kit-slot',s?'title="Find '+s.name+'"':'disabled');
   }).join('');
   if(tab==='bag')return go(link('workshop'),glyph('hammer')+'Workshop')+go(link('market'),glyph('trade')+'Visit shop','cut primary');
-  if(tab==='summons')return '<span>'+summons(p).length+' / 2 unlocked</span>'+go(link('atlas'),glyph('quill')+'Act III map','cut primary');
+  if(tab==='summons')return '<span>'+summons(p).length+' / '+calls.length+' unlocked</span>'+go(link('atlas'),glyph('quill')+'Act III map','cut primary');
   const role=tab==='jobs',id=role?selection:piece,owned=role?unlocked(p,id):available(p,id);
   const current=p[role?'job':slot]===id;
   const back=press('revert','',glyph('undo')+'Revert');

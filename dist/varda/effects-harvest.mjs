@@ -3,19 +3,25 @@
 import {group,shift,add,mul,arc,lerp,spin,zero,PI,TAU,sin,cos,smooth} from '../shrine/forge.mjs';
 import {colossus} from '../shrine/thresher-rig.mjs';
 import {gilt,foil,pearl,wine,flame} from '../v2/effects-paint.mjs';
-import {pulse,impact,lift,place} from '../v2/effects-motion.mjs';
-import {grain,sparks,flight,ribbon} from '../v2/effects-trails.mjs';
+import {pulse,impact,lift,place,grain,sparks,flight,ribbon} from '../v2/effects-strokes.mjs';
 import {frame,cut} from './scene-lens.mjs';
 
 function stage(board,e){
- const hero=board.point(e.from);
- const targets=e.hits.filter(h=>h.id!=='mara'&&h.damage).map(h=>({
-  id:h.id,foot:board.point(h.at),aim:lift(board.point(h.at),h.id==='boss'?1.73:h.id==='thorn'?.61:.96)
- }));
+ const hero=e.originPoint??board.point(e.from);
+ const targets=e.hits.filter(h=>h.id!=='mara'&&h.damage).map(h=>{
+  const foot=h.foot??board.point(h.at);
+  return {id:h.id,foot,aim:h.anchor??lift(foot,h.id==='boss'?1.73:h.id==='thorn'?.61:.96)};
+ });
  const middle=targets.length?mul(targets.map(o=>o.foot).reduce(add,zero),1/targets.length):hero;
+ const floor=lift(middle,.19);
+ // The old giants fill the north wall. Bring the answering mill over the
+ // opposite shoulder so the two sets of wheels and arms read separately.
+ if(targets.some(o=>['halo','hammer','censer','heart'].includes(o.id))){
+  const side=hero[0]>0?-1:1;
+  return {targets,floor,hub:[3.917*side,7.142,1.332],yaw:-.348*side,rival:true};
+ }
  const yaw=Math.atan2(hero[0]-middle[0],hero[2]-middle[2]);
- const floor=lift(middle,.19),hub=add(floor,spin([0,2.961,-2.672],yaw));
- return {targets,floor,hub,yaw};
+ return {targets,floor,hub:add(floor,spin([0,2.961,-2.672],yaw)),yaw};
 }
 
 function ears(f,p,alpha,t){
@@ -51,9 +57,11 @@ export function harvest(art,board,units){
  root.name='Summon · Gilded Thresher';root.visible=false;
  let mill;
  function camera(s,e,t,ratio,base){
-  const {floor,hub,targets,yaw}=stage(board,e);
+  const {floor,hub,targets,yaw,rival}=stage(board,e);
   const portrait=frame([lift(hub,-1.83),lift(hub,1.42)],ratio,yaw-.379+.87*t,.081,6.27,.592);
-  const action=frame([hub,lift(hub,1.184),floor,...targets.flatMap(o=>[o.foot,o.aim])],ratio,yaw+.282-.476*t,.364,8.55,1.187);
+  const points=[hub,lift(hub,1.184),floor,...targets.flatMap(o=>[o.foot,o.aim])];
+  if(rival)for(const x of [-3.26,3.26])points.push(add(hub,spin([x,-1.61,1.8],yaw)));
+  const action=frame(points,ratio,yaw+.282-.476*t,.364,8.55,1.187);
   return cut(base,portrait,action,t,.223,.423);
  }
  function update(f,s,e,t,time,view){
@@ -62,10 +70,13 @@ export function harvest(art,board,units){
   const rise=pulse(t,.012,.208,.695,.98),wind=pulse(t,.021,.157,.243,.463);
   const cut=pulse(t,.303,.451,.52,.792),after=pulse(t,.474,.569,.771,.974);
   const size=.563*rise;
+  // The original mill solves both elbows in the stationary winter frame.
+  // Finish that pose before scaling and carrying it over a different field.
+  root.scale.setScalar(1);root.position.set(0,0,0);root.rotation.y=0;
+  mill.update({time:t*5.4,t,event:{kind:'slam',target:[0,.593,-.422]}});
   root.scale.setScalar(Math.max(.0001,size));
   root.position.set(...add(hub,spin([0,-4.638*size-.31*cut+.092*sin(t*18),4.927*size],yaw)));
   root.rotation.y=yaw-.24*wind+.17*after;
-  mill.update({time:t*5.4,t,event:{kind:'slam',target:[0,.593,-.422]}});
   root.updateMatrixWorld(true);
   const blade=mill.anchor('hammer'),head=mill.anchor('halo'),kiln=mill.anchor('flame');
   const seal=place(units.mara.sword,[0,.844,0]);
@@ -87,7 +98,7 @@ export function harvest(art,board,units){
    ribbon(f,at,i===1?foil:flame,.72*cut,i===1?.051:.029,22);
   }
   for(const [i,target] of targets.entries()){
-   const q=target.id==='boss'&&units.boss?place(units.boss.seat,[0,.143,0]):target.aim;
+   const q=target.id==='boss'&&units.boss?.seat?place(units.boss.seat,[0,.143,0]):target.aim;
    reap(f,blade,q,t,i);
    const p=lift(target.foot,.081);
    f.ring(p,.471+.369*after,.015,gilt,.88*after,26);

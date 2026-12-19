@@ -84,11 +84,13 @@ function lamplight(f,torch,s,e,time){
 // Its geometry is constructed on first cast and retained for a replay.
 export async function directEffects(art,units,board,state){
  const {uses={}}=state.units.find(u=>u.id==='mara');
- const [mill,rain]=await Promise.all([
+ const [mill,rain,hour]=await Promise.all([
   'harvest' in uses?import('./effects-harvest.mjs'):null,
-  'deluge' in uses?import('./effects-crown.mjs'):null
+  'deluge' in uses?import('./effects-crown.mjs'):null,
+  'veyrahour' in uses?import('./effects-veyra-hour.mjs'):null
  ]);
- const performances={harvest:mill?.harvest(art,board,units),deluge:rain?.deluge(art,board,units)};
+ const performances={harvest:mill?.harvest(art,board,units),deluge:rain?.deluge(art,board),
+  veyrahour:hour?.veyraHour(art,board)};
  const f=paintBox(art),loot=trophies(art,units);
  f.ink.mesh.name='Varda · enamels';f.light.mesh.name='Varda · fire and water';
  function camera(s,e,t,ratio,wide){

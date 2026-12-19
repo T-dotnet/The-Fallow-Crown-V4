@@ -2,7 +2,7 @@
 // projected round never selects a hero, spends AP or replaces an undo.
 import {esc,frieze,glyph,life,portrait} from './hud-art.mjs';
 import {allowance,choice,clock,cost,find,forecast,hasHide,hero,isSummon,parts,present,surface} from './hud-orders.mjs';
-import {job,item,skill,candidates,rank} from './gear.mjs';
+import {job,item,skill,candidates,rank,calls} from './gear.mjs';
 import {labels} from './workshop.mjs';
 import {fieldArt,spoils} from './plunder.mjs';
 
@@ -191,14 +191,24 @@ function menu(vm,ctx){
   link(ctx.menu,'Main menu','left');
 }
 
-export function rewards(r){
+export function rewards(r,ctx){
  if(!r)return '';
  const prize=(label,value)=>'<div><span>'+label+'</span><b>'+esc(value)+'</b></div>';
  const silver='+'+r.silver+(r.loot?.silver?' (includes '+r.loot.silver+' stolen)':'');
- return '<div class="spoils">'+prize(esc(r.job),'+'+r.jp+' JP')+(r.silver?prize('Silver',silver):'')+
+ // Keep the two royal gifts together even on a first win that earns a
+ // rank or an item. Each seal leads straight to its page in the Vestry.
+ const lance=item('keylance').name,hour=calls.find(a=>a.id==='veyrahour').label;
+ const royal=ctx?.id==='lastkey'&&(ctx.wins?.includes('lastkey')||r.summons.includes(hour));
+ const gift=(tab,id,name,note)=>'<a class="row" href="'+esc(ctx.link('jobs')+'#'+tab)+'">'+glyph(id)+
+  '<span><b>'+name+'</b><br><small>'+note+'</small></span>'+glyph('right')+'</a>';
+ const honours=royal?gift('summons','veyrahour','Summon · '+hour,'Ready in Arts. Stop enemy orders for the rest of a round.')+
+  gift('gear-keylance','keylance',(r.items.includes(lance)?'New gear':'Gear')+' · '+lance,
+   'Equip in the Vestry for +2 damage and 2-tile reach.'):'';
+ return honours+'<div class="spoils">'+prize(esc(r.job),'+'+r.jp+' JP')+(r.silver?prize('Silver',silver):'')+
   haul(r.loot).map(name=>prize('Loot',name)).join('')+
-  r.jobs.map(name=>prize('New job',name)).join('')+r.items.map(name=>prize('New gear',name)).join('')+
-  r.summons.map(name=>prize('Summon',name)).join('')+'</div>';
+  r.jobs.map(name=>prize('New job',name)).join('')+
+  r.items.map(name=>royal&&name===lance?'':prize('New gear',name)).join('')+
+  r.summons.map(name=>royal&&name===hour?'':prize('Summon',name)).join('')+'</div>';
 }
 
 function conclusion(vm,ctx){
@@ -208,7 +218,7 @@ function conclusion(vm,ctx){
   party.length+' standing</p>'+
   (won?'<a class="row resolve" data-ending href="'+esc(ctx.link('closing'))+'">'+glyph('video')+
    '<span>Continue · '+(ctx.id==='lastkey'?'Watch finale':'Watch ending')+'</span>'+glyph('right')+'</a>':'<p>'+esc(ctx.chapter.brief)+'</p>')+
-  rewards(vm.rewards)+
+  rewards(vm.rewards,won?ctx:null)+
   link(ctx.link('atlas',next,won?{from:ctx.id}:{}),'Act III atlas','quill')+
   (won?link(ctx.link('workshop'),'The Gilt Hide · Workshop','skin'):'')+
   row('restart',won?'Play again':'Try again','replay')+company(vm,ctx)];
