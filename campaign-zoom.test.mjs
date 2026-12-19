@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {axes,resetView,tactical,place} from './dist/shrine/director.mjs';
+import {bellView} from './dist/shrine/bell-director.mjs';
+import {point as bellPoint} from './dist/shrine/basilica-board.mjs';
 import {start} from './dist/shrine/rules.mjs';
 import {dot,shift,sub} from './dist/shrine/forge.mjs';
 import {lockZoom} from './dist/shrine/touch.mjs';
@@ -59,6 +61,17 @@ test('An ordinary zoom over a nearby square keeps that exact pointer anchor',()=
  zoom(p,1.33);fit();visible();
  const hit=project(tile);
  assert.ok(Math.hypot(hit.x-p.x,hit.y-p.y)<1e-8);
+});
+
+test('320 × 568 · the first wheel notch over F7 on the Bell board keeps F7 under the pointer',()=>{
+ const w=320,h=568,cam={yaw:-.39,tilt:.61,pan:[0,0,0],zoom:1};
+ const bars={top:184,bottom:187,left:0,right:0};
+ const view=()=>bellView(cam,w,h,bars,'F8');
+ const before=view(),anchor={x:184,y:353};
+ cam.zoom=Math.exp(153*.00186);
+ cam.pan=lockZoom(cam.pan,before,view(),anchor,anchor,w,h);
+ const next=frameActor(cam.pan,view(),w,h,bars,bellPoint('F8'));
+ assert.deepEqual(next,cam.pan);
 });
 
 test('A deliberate two-finger pan is distinct from a pinch and touch jitter',()=>{

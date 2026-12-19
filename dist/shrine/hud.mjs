@@ -47,7 +47,7 @@ const groups = {
 };
 const camera = [
   ['left','Rotate left'],['right','Rotate right'],['reset','Centre battlefield'],
-  ['in','Zoom in'],['out','Zoom out'],
+  ['focus','Focus active fighter'],['in','Zoom in'],['out','Zoom out'],
 ];
 const clearText = str => String(str ?? '').replace(/[&<>"']/g,c=>({
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;',
@@ -185,6 +185,7 @@ function roster(vm,menu,ally){
 function readout(vm,menu){
   const {s,review}=vm;
   const ally=menu==='bag'?null:activeAlly(vm),unit=ally||s;
+  const details=clearText(ally?.name||'Mara Venn')+' details';
   const max=unit.max ?? 35, hp=Math.max(0,Math.min(max,unit.hp));
   const risk=Math.max(0,Math.min(hp,ally?allyRisk(vm,ally):review?.risk ?? vm.risk ?? 0));
   const node=cell(unit.at);
@@ -199,7 +200,8 @@ function readout(vm,menu){
     '<button type="button" data-do="inspect" data-value="mara" class="bh-mara" aria-label="Inspect Mara Venn" title="Inspect Mara Venn">'+
     '<img src="'+portrait+'" alt="" draggable="false">';
   return '<div class="bh-unit">'+emblem+nimbus()+'</button>'+
-    '<div class="bh-health"><div class="bh-person"><strong>'+
+    '<div class="bh-health"><button type="button" class="bh-details" data-do="details" data-value="'+(ally?.id||'mara')+'" aria-label="'+
+    details+'" title="'+details+'"></button><div class="bh-person"><strong>'+
     clearText(ally?.name||'Mara Venn').replace(/ (.+)/,'<span> $1</span>')+'</strong><span class="bh-hp">'+
     hp+'<span> / '+max+' HP</span></span></div>'+
     '<div class="bh-meter" role="meter" aria-label="'+(ally?clearText(ally.name):'Mara')+'’s health" aria-valuenow="'+hp+
@@ -257,6 +259,7 @@ function commands(vm,menu){
 }
 function review(vm){
   const {review:r,mode}=vm;
+  const ending=mode==='end'&&r.lethal;
   const target=String(vm.selected ?? '');
   const action=names[mode] || 'Order';
   const walking=moving(mode);
@@ -268,7 +271,7 @@ function review(vm){
   const note=walking&&terrain && r.title===terrain+' '+target
     ? r.note.split(' · ').filter(part=>part!==terrain).join(' · ')
     : r.note;
-  return '<div class="bh-preview"><div class="bh-summary" aria-live="polite">'+
+  return '<div class="bh-preview'+(ending?' bh-ending':'')+'"><div class="bh-summary" aria-live="polite">'+
     '<div class="bh-summary-title"><span>'+clearText(kind+location)+'</span>'+
     '<strong>'+clearText(r.title)+'</strong></div>'+
     (note?'<div class="bh-note">'+clearText(note)+'</div>':'')+
@@ -278,8 +281,8 @@ function review(vm){
       '<button data-do="cycle" data-value="prev" aria-label="Previous target">'+icon('left')+'</button>'+
       '<button data-do="cycle" data-value="next" aria-label="Next target">'+icon('right')+'</button></div>':'')+
     '<button data-do="cancel" type="button" class="bh-cancel">'+icon('cancel')+'<span>Cancel</span></button>'+
-    '<button data-do="confirm" type="button" class="bh-confirm" aria-label="Confirm '+clearText(action)+'">'+
-    icon('confirm')+'<span>Confirm</span></button></div></div>';
+    '<button data-do="confirm" type="button" class="bh-confirm" aria-label="'+(ending?'End turn and lose the battle':'Confirm '+clearText(action))+'">'+
+    icon('confirm')+'<span>'+(ending?'End turn':'Confirm')+'</span></button></div></div>';
 }
 function hint(vm,menu){
   const {s,mode,risk,canUndo,status,targetCount}=vm;
@@ -313,7 +316,7 @@ export function createHUD(container,send){
   container.classList.add('battle-hud');
   container.innerHTML='<header class="bh-top"></header>'+
     '<div class="bh-lens" role="group" aria-label="Camera">'+
-    camera.map(([v,label])=>seal(label,'camera',v,v)).join('')+'</div>'+
+    camera.map(([v,label])=>seal(label,'camera',v==='focus'?'targets':v,v,v==='focus'?'aria-keyshortcuts="Home"':'')).join('')+'</div>'+
     '<section class="bh-bottom" aria-label="Battle commands"></section>';
   const head=container.querySelector('.bh-top'),bottom=container.querySelector('.bh-bottom'),
     lens=container.querySelector('.bh-lens');
@@ -346,7 +349,7 @@ export function createHUD(container,send){
     names.beacon=vm.actionLabel||'Light beacon';
     container.classList.toggle('is-bell',!!vm.s.boss);
     container.dataset.map=vm.s.road||(vm.s.boss?'bell':'glassfen');
-    const hidden=!!(vm.busy||vm.inspect||vm.s.result);
+    const hidden=!!(vm.busy||vm.inspect||vm.details||vm.s.result);
     container.hidden=hidden;
     if(hidden||vm.review||!(menu==='bag'?vm.s.bag:groups[menu]?.some(key=>vm.actions[key])))menu='';
     if(!hidden)draw();

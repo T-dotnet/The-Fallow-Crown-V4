@@ -1,6 +1,7 @@
 // Serve dist/ locally and install Playwright with Chromium, then run
-// node tools/qa/roads.cjs [base URL] [both|desktop|phone] [last chapter|preview]
+// node tools/qa/roads.cjs [base URL] [both|desktop|phone] [last chapter|preview|interrupt]
 // The separate preview run starts from public northern links before Act I.
+// The interrupt run leaves during a move, a victory and a timed defeat.
 // The full route runs from New game to the earned diary, with all three
 // contracts before the Thresher. QA_SHOTS=all keeps the full camera shot
 // list. The default saves a representative set. QA_SHOTS=none saves errors only.
@@ -30,7 +31,9 @@ async function campaign(browser,phone){
  const {south,southParty,north,ids,routes,team,trophies}=await import('./roads-fixture.mjs');
  const {winterStory,winterContracts,isContract,isWinter,contractKey}=await import('../../dist/shrine/winter-index.mjs');
  const {winterDrops,spoilsFor}=await import('../../dist/shrine/winter-gear.mjs');
- assert.ok(through==='preview'||ids.includes(through),'Unknown chapter '+through);
+ const {roundsPlayed}=await import('../../dist/shrine/round-count.mjs');
+ assert.ok(['preview','interrupt'].includes(through)||ids.includes(through),'Unknown chapter '+through);
+ const site=base.replace(/\/$/,'');
  const label=phone?'phone':'desktop';
  const ctx=await browser.newContext({
   viewport:phone?portrait:desktop,
@@ -38,6 +41,10 @@ async function campaign(browser,phone){
   ignoreHTTPSErrors:process.env.QA_ALLOW_TEST_CERT==='1'
  });
  const p=await ctx.newPage(),errors=[];
+ // Each campaign travels through many documents. A long run on a live
+ // checkout must not pair yesterday's module cache with a new import.
+ const network=await ctx.newCDPSession(p);
+ await network.send('Network.setCacheDisabled',{cacheDisabled:true});
  const log=(...args)=>console.log(label,Math.round(performance.now()/1000)+'s',...args);
  p.setDefaultTimeout(90000);p.setDefaultNavigationTimeout(180000);
  p.on('pageerror',e=>errors.push(e.message));
@@ -70,6 +77,11 @@ async function campaign(browser,phone){
  const tap=async(key,value,page)=>{
   await click(button(key,value));if(page)await wait(page);
  };
+ async function title(){
+  await wait('title');
+  assert.equal(await p.locator('.cover-foot, .cover [data-act="volume"], .cover [data-act="challenge"], .cover [data-val="story"]').count(),0);
+  assert.equal(await p.locator(button('go','diary')).count(),1);
+ }
  const shot=async(id,suffix='')=>{
   if(id!=='failure'&&shots!=='all'&&(shots==='none'||suffix||![
    'archive','relics','scales','furrow','recruits-north','mill','gorge','thresh','complete','diary'
@@ -123,7 +135,16 @@ async function campaign(browser,phone){
  }
  async function uiOrder(cmd){
   const [key,to]=cmd.split('.');
-  if(key==='end'){await click(hud('end'));orders++;return}
+  if(key==='end'){
+   const defeat=await p.locator(hud('end')+'[data-lethal]').count();
+   await click(hud('end'));
+   if(defeat){
+    assert.equal(await p.locator('.bh-ending').count(),1);
+    await click(hud('confirm'));
+   }
+   assert.ok(await p.evaluate(()=>window.glassfen.vm.busy),'End turn did not resolve');
+   orders++;return;
+  }
   if(key.startsWith('move-')||key.startsWith('art-')){
    await click('button[data-person="'+key.split('-')[1]+'"]');
    if(await p.evaluate(()=>window.glassfen.vm.mode)!==key)
@@ -321,7 +342,8 @@ async function campaign(browser,phone){
   if(id==='kiln')assert.deepEqual(s.seals,['C2','I2']);
   if(id==='gate')assert.equal(s.held,2);
   assert.equal(await p.locator('dialog[open][data-page="result"]').count(),1);
-  log(id,'won on turn',s.turn,'HP',s.hp,'allies',s.allies.map(a=>a.hp),job,'JP',win.profile.jp[job],'silver',win.profile.silver);
+  assert.equal(await p.locator('dialog[open] .ch-result dl dd').first().textContent(),String(roundsPlayed(s)));
+  log(id,'won on turn',roundsPlayed(s),'HP',s.hp,'allies',s.allies.map(a=>a.hp),job,'JP',win.profile.jp[job],'silver',win.profile.silver);
   await rewards(id);
   await click(dialog('continue'));await wait('closing');
   await story(id,true);await wait(isContract(id)?'contracts':'map');
@@ -333,8 +355,81 @@ async function campaign(browser,phone){
   }
   assert.deepEqual(errors,[]);
  }
+ // Leave the actual tab with a confirmed order still animating. Headless
+ // Chromium can keep both tabs visible, so also exercise pagehide on reload.
+ async function interrupt(){
+  const home=site+'/crown.html';
+  await p.goto(home);await title();
+  await tap('go','diary','diary');await click('[data-d="chronicles"]');
+  assert.equal(await p.locator('.di-era').count(),5);
+  await click('.di-era[data-key="4"]');
+  assert.equal(await p.locator('.di-chronicles .di-label').textContent(),'Act V');
+  await click('.di-back');await click('.di-back');await title();
+  assert.equal(await record(),null,'Opening the diary created campaign progress');
+  await tap('new',null,'intro');await story('glassfen');await battle('glassfen');
+  const [move,...rest]=routes.glassfen.solo.split(' ');
+  await uiOrder(move);
+  const other=await ctx.newPage();await other.bringToFront();
+  const native=await p.evaluate(()=>{
+   if(document.hidden)return true;
+   // Chromium automation can keep both tabs visible. Exercise the listener
+   // separately in that case, before a genuine reload exercises pagehide.
+   Object.defineProperty(document,'hidden',{configurable:true,value:true});
+   try{document.dispatchEvent(new Event('visibilitychange'))}
+   finally{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))}
+   return false;
+  });
+  assert.ok(await p.evaluate(()=>!!window.glassfen.play()));
+  assert.equal((await record()).battles.glassfen.s.at,move.split('.')[1]);
+  log('Saved movement on',native?'tab switch':'simulated visibilitychange');
+  await other.close();await p.bringToFront();await p.reload();
+  const resumed=await battle('glassfen');
+  assert.equal(resumed.s.at,move.split('.')[1]);
+  assert.equal(await p.locator(hud('undo')).count(),1);
+  const terminal=async(id,status,turns)=>{
+   assert.ok(await p.evaluate(()=>!!window.glassfen.play()),'No animation to interrupt');
+   await p.goto(home);await title();
+   assert.ok((await p.locator(button('resume')+' small').textContent()).endsWith(' · '+status));
+   await tap('go','load','load');
+   assert.ok((await p.locator(button('load','auto')).textContent()).includes(' · '+status+' · '));
+   if(status==='Victory')await tap('load','auto');
+   else{await tap('back');await title();await tap('resume')}
+   const state=await battle(id,[]);
+   assert.equal(await p.locator('dialog[open] .ch-result h2').textContent(),status);
+   assert.equal(await p.locator('dialog[open] .ch-result dl dd').first().textContent(),String(turns));
+   assert.equal(roundsPlayed(state.s),turns);
+   return state;
+  };
+  for(const [i,cmd] of rest.entries()){
+   await uiOrder(cmd);
+   if(i<rest.length-1)await p.evaluate(()=>window.glassfen.skip());
+  }
+  const win=await terminal('glassfen','Victory',5);
+  assert.equal(win.profile.silver,136);assert.deepEqual(win.profile.cleared,['glassfen']);
+  await click(dialog('continue'));await wait('closing');await story('glassfen',true);await wait('map');
+  assert.equal(await mapCheck(),'ford');
+  await tap('back');await title();await tap('resume',null,'map');assert.equal(await mapCheck(),'ford');
+  log('Restored victory and continued to Alder Ford');
+  await p.goto(site+'/glassfen-3d.html?battle=scales');await battle('scales');
+  for(let i=0;i<2;i++){await uiOrder('end');await p.evaluate(()=>window.glassfen.skip())}
+  assert.equal(await p.locator(hud('end')+'[data-lethal]').count(),1);
+  assert.match(await p.locator('.bh-cost').textContent(),/defeat/i);
+  await click(hud('choose','move'));await click(hud('targets'));
+  // J8 receives no damage but loses the last sack. G8 protects it at a cost.
+  assert.equal(await p.locator(dialog('tile','J8')+' .ch-risk').textContent(),'Defeat');
+  assert.equal(await p.locator(dialog('tile','G8')+' .ch-risk').textContent(),'−5 HP');
+  await click(dialog('close')+'.ch-close');
+  const before=await record();
+  await click(hud('end'));
+  assert.match(await p.locator('.bh-ending').innerText(),/defeat/i);
+  assert.equal(await p.evaluate(()=>window.glassfen.vm.busy),false);
+  await click(hud('cancel'));assert.deepEqual(await record(),before);
+  await uiOrder('end');
+  const lost=await terminal('scales','Defeat',3);
+  assert.ok(lost.s.hp>0);assert.deepEqual(lost.profile.cleared,['glassfen']);
+  assert.deepEqual(errors,[]);log('PASS interrupted orders and mission warnings',{orders,inputs,films});
+ }
  async function preview(){
-  const site=base.replace(/\/$/,'');
   await p.goto(site+'/crown.html?screen=map&chapter=scales');await wait('map');
   assert.match(await p.locator('.world-foot').innerText(),/Drowned Bell/i);
   await tap('volume','1','map');
@@ -373,7 +468,8 @@ async function campaign(browser,phone){
  }
  try{
   if(through==='preview')return await preview();
-  log('New game');await p.goto(base.replace(/\/$/,'')+'/crown.html');await wait('title');
+  if(through==='interrupt')return await interrupt();
+  log('New game');await p.goto(site+'/crown.html');await title();
   await tap('new',null,'intro');
   for(const [i,id] of ids.entries()){
    if(i){
@@ -399,7 +495,7 @@ async function campaign(browser,phone){
    await shot('complete');
    if(complete){
     assert.equal(films,17);
-    await tap('back',null,'title');await tap('go','diary','diary');
+    await tap('back');await title();await tap('go','diary','diary');
     assert.equal(await p.locator('.di-progress strong').textContent(),'87');
     assert.equal(new URL(p.url()).searchParams.has('edition'),false);
     assert.deepEqual(await record(),book);

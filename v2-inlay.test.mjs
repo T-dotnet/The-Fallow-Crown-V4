@@ -56,9 +56,12 @@ test('The path, final halo and warnings remain independent on an overlap',()=>{
  for(let i=1;i<route.length;i++){
   const p=cell(route[i-1]),q=cell(route[i]),tile=tiles.get(q.id);
   assert.equal(tile.tag,q.id==='F7'?4:2);
-  assert.equal(tile.trail,1);
+  assert.ok(tile.trail>0);
   assert.ok(Math.abs(tile.bearing-Math.atan2(q.x-p.x,q.z-p.z))<1e-6);
  }
+ assert.equal(tiles.get('G9').trail,1);
+ assert.equal(tiles.get('G8').trail,2);
+ assert.equal(tiles.get('F8').trail,3);
  assert.equal(tiles.get('G8').warning,1);
  assert.equal(tiles.get('F8').warning,1);
  const selected=squares(s,'move','G8').get('G8');

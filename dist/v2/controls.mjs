@@ -1,0 +1,211 @@
+// The same semantic orders drive the HUD, direct picks and keyboard.
+const bindings={
+ m:'move',x:'strike',c:'arts',g:'guard',b:'context',z:'undo',end:'end',
+ t:'forecast',l:'list',f:'focus',home:'reset',q:'rotate-left',e:'rotate-right',
+ pageup:'prev-hero',pagedown:'next-hero','[':'prev-target',']':'next-target',
+ '+':'in','=':'in','-':'out','?':'guide',h:'controls'
+};
+export function keyOrder(e,{busy,pending}){
+ if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing||e.defaultPrevented)return null;
+ const el=e.target;
+ if(el?.isContentEditable||el?.closest?.('input,textarea,select,dialog'))return null;
+ const k=e.key.toLowerCase();
+ if(k===' '||k==='enter'){
+  if(el?.closest?.('button,a,[role=button]')||e.repeat)return null;
+  if(busy)return k===' '?['skip']:null;
+  if(pending)return ['confirm'];
+  return k==='enter'?['choose']:null;
+ }
+ if(k==='escape')return e.repeat?null:[busy?'skip':'cancel'];
+ if(busy)return null;
+ if(['arrowup','arrowdown','arrowleft','arrowright'].includes(k))return ['cursor',e.key];
+ if(['w','a','s','d'].includes(k))return ['pan',k];
+ if(e.repeat)return null;
+ if(['1','2','3'].includes(k))return ['hero',Number(k)-1];
+ if(k==='4'||k==='5')return ['art',Number(k)-4];
+ return Object.hasOwn(bindings,k)?[bindings[k]]:null;
+}
+export function cycle(list,current,step){
+ if(!list.length)return '';
+ const i=list.indexOf(current);
+ if(i<0)return step<0?list.at(-1):list[0];
+ return list[(i+step+list.length)%list.length];
+}
+
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const threshold=p=>p.type==='touch'?9:5;
+const centre=(a,b)=>({x:(a.x+b.x)*.5,y:(a.y+b.y)*.5});
+
+// A contact becomes a gesture for the rest of its lifetime once it travels
+// beyond the tap radius or meets another finger. No timer can rearm it.
+export function gestures({pan,rotate,zoom,level}){
+ const contacts=new Map();
+ let press;
+ function pair(){
+  const [a,b]=contacts.values();
+  return {span:Math.max(16,distance(a,b)),mid:centre(a,b)};
+ }
+ function down(p,close){
+  if(contacts.size>=2||contacts.has(p.id)||![0,1,2].includes(p.button))return false;
+  contacts.set(p.id,p);
+  if(contacts.size===1){
+   const pan=p.button===1||p.button===0&&(close||p.shift);
+   press={start:p,last:p,moved:false,pan};
+  }else{
+   press.moved=true;
+   press.pinch=pair();
+   press.y=level(press.pinch.mid);
+  }
+  return true;
+ }
+ function move(p){
+  if(!contacts.has(p.id))return;
+  contacts.set(p.id,p);
+  if(press.pinch){
+   const a=press.pinch,b=pair();
+   if(Math.abs(b.span-a.span)<.25&&distance(b.mid,a.mid)<.25)return;
+   zoom(b.span/a.span,a.mid,b.mid,press.y);
+   press.pinch=b;
+   return;
+  }
+  if(!press.moved&&distance(p,press.start)<threshold(press.start))return;
+  press.moved=true;
+  const dx=p.x-press.last.x,dy=p.y-press.last.y;
+  if(press.pan)pan(dx,dy);else rotate(dx);
+  press.last=p;
+ }
+ function up(p,cancelled=false){
+  if(!contacts.delete(p.id))return null;
+  if(contacts.size){
+   // The survivor of a pinch may pan without a jump. It can never place
+   // an order, even after the second finger was cancelled by the system.
+   press.last=contacts.values().next().value;
+   press.pinch=null;press.pan=true;return null;
+  }
+  const {moved,start}=press;
+  press=null;
+  if(cancelled||moved||distance(start,p)>=threshold(start))return null;
+  if(start.button===2)return {cancel:true};
+  if(start.button===0)return {point:start,tile:start.tile};
+  return null;
+ }
+ return {down,move,up,has:id=>contacts.has(id),clear(){contacts.clear();press=null},
+  get active(){return !!contacts.size},get dragging(){return !!press?.moved}};
+}
+
+const marker=e=>e.target.closest?.('#marks button[data-do="tile"]');
+const button=e=>e.target.closest?.('button[data-do]');
+export function bindControls(canvas,{enabled,state,command,zoom,pan,rotate,level,hover}){
+ const root=canvas.closest('#play'),doc=canvas.ownerDocument,view=doc.defaultView;
+ const fingers=gestures({zoom,pan,rotate,level});
+ const presses=new Map(),suppressed=new WeakMap();
+ let ignoreMarkersUntil=0;
+ const overBoard=e=>e.target===canvas||!!marker(e);
+ const point=e=>{
+  const r=canvas.getBoundingClientRect();
+  return {id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top,type:e.pointerType,
+   button:e.button,shift:e.shiftKey,tile:marker(e)?.dataset.key};
+ };
+ function stop(){
+  for(const press of presses.values())suppressed.set(press.node,performance.now()+600);
+  fingers.clear();presses.clear();canvas.style.cursor='';
+  hover(null);
+ }
+ function down(e){
+  if(!enabled())return;
+  const p=point(e);
+  if(!overBoard(e)){
+   // HUD buttons keep normal browser focus and keyboard activation. A
+   // swipe that starts and ends on the same wide button is not a click.
+   const node=button(e);
+   if(node){
+    // Mixing a board gesture with a HUD press, or tapping two commands
+    // simultaneously, must never confirm an order on release.
+    for(const press of presses.values())press.moved=true;
+    suppressed.delete(node);
+    presses.set(p.id,{node,p,moved:fingers.active||!!presses.size});
+    if(fingers.active)fingers.clear();
+   }
+   return;
+  }
+  if(presses.size){
+   for(const press of presses.values())press.moved=true;
+   if(e.cancelable)e.preventDefault();
+   const node=button(e);
+   if(node)presses.set(p.id,{node,p,moved:true});
+   return;
+  }
+  if(state.busy||!fingers.down(p,state.zoom>1.09))return;
+  hover(null);
+  if(e.cancelable)e.preventDefault();
+  canvas.focus({preventScroll:true});
+  // Capturing even a marker to the court keeps pinches continuous across
+  // a redraw that hides, moves or replaces the marker element.
+  try{canvas.setPointerCapture(p.id)}catch{}
+ }
+ function move(e){
+  const press=presses.get(e.pointerId);
+  if(press){
+   if(distance(press.p,point(e))>=threshold(press.p))press.moved=true;
+   return;
+  }
+  if(!enabled()||state.busy)return;
+  if(fingers.has(e.pointerId)){
+   fingers.move(point(e));
+   if(fingers.dragging)canvas.style.cursor='grabbing';
+  }else if(!fingers.active&&!e.buttons&&e.pointerType!=='touch'){
+   const p=overBoard(e)?point(e):null;
+   canvas.style.cursor=hover(p)?'pointer':'';
+  }
+ }
+ function up(e){
+  const id=e.pointerId,press=presses.get(id);
+  if(press){
+   if(press.moved||distance(press.p,point(e))>=threshold(press.p))
+    suppressed.set(press.node,performance.now()+600);
+   presses.delete(id);
+   return;
+  }
+  if(!fingers.has(id))return;
+  const tap=fingers.up(point(e),e.type!=='pointerup');
+  ignoreMarkersUntil=performance.now()+600;
+  if(!fingers.active)canvas.style.cursor='';
+  if(!tap||!enabled()||state.busy)return;
+  if(tap.cancel)command('cancel');
+  else if(tap.tile)command('tile',tap.tile);
+  else command('pick',tap.point);
+ }
+ function click(e){
+  if(e.detail===0)return;
+  const now=performance.now();
+  if(marker(e)&&now<ignoreMarkersUntil||now<suppressed.get(button(e))){
+   e.preventDefault();e.stopImmediatePropagation();
+  }
+ }
+ root.addEventListener('pointerdown',down,true);
+ view.addEventListener('pointermove',move,true);
+ for(const type of ['pointerup','pointercancel'])view.addEventListener(type,up,true);
+ canvas.addEventListener('lostpointercapture',up);
+ root.addEventListener('pointerleave',()=>{if(!fingers.active)hover(null)});
+ root.addEventListener('click',click,true);
+ root.addEventListener('contextmenu',e=>{if(overBoard(e))e.preventDefault()});
+ root.addEventListener('wheel',e=>{
+  if(!enabled()||state.busy||!overBoard(e)||e.ctrlKey||e.metaKey||fingers.active)return;
+  e.preventDefault();
+  const p=point(e),scale=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;
+  const amount=Math.max(-260,Math.min(260,e.deltaY*scale));
+  zoom(Math.exp(-amount*.00158),p,p,level(p));
+ },{passive:false});
+ view.addEventListener('keydown',e=>{
+  if(!enabled()||fingers.active)return;
+  const order=keyOrder(e,state);
+  if(!order)return;
+  e.preventDefault();
+  if(!state.busy)canvas.focus({preventScroll:true});
+  command(...order);
+ });
+ view.addEventListener('blur',stop);
+ view.addEventListener('resize',stop);
+ doc.addEventListener('visibilitychange',stop);
+ return stop;
+}

@@ -21,6 +21,7 @@ const fragmentShader=`
  varying vec3 pigment;
  varying vec3 sigil;
  varying vec3 compass;
+ uniform float density;
  const vec3 bronze=vec3(.183,.109,.068);
  const vec3 ink=vec3(.027,.088,.101);
  const vec3 gold=vec3(1.,.773,.317);
@@ -45,6 +46,7 @@ const fragmentShader=`
   float aa=clamp(fwidth(edge),.003,.168);
   float pixel=clamp(max(fwidth(v.x),fwidth(v.y)),.004,.219);
   float tiny=smoothstep(.058,.155,pixel);
+  float compact=smoothstep(.061,.115,pixel*density);
   float hint=sigil.x;
   bool lit=hint>.5,hero=hint>2.5&&hint<3.5,focus=hint>3.5;
   bool warning=sigil.y>.5,route=sigil.z>.5;
@@ -72,10 +74,26 @@ const fragmentShader=`
    lay(leaf,.347*cut(rail+.027,.009+.06*aa,aa));
   }
 
-  // Warnings have their own inner brackets. The centre X remains legible
-  // over both water and gold. On a route, move it behind the path chevron.
+  // Join the incoming and outgoing bearings. A brass line outlined in
+  // indigo keeps the turn legible around a figure or a floating HP tag.
   vec2 forward=compass.xy;
   vec2 course=vec2(dot(v,forward),dot(v,vec2(forward.y,-forward.x)));
+  vec2 advance=sigil.z>1.5?vec2(course.y*(sigil.z<2.5?1.:-1.),course.x):course;
+  if(route){
+   float incoming=max(abs(course.y),course.x);
+   float outgoing=max(abs(advance.y),-advance.x);
+   float stripe=focus?incoming:min(incoming,outgoing);
+   float width=.021+.046*compact;
+   float feather=clamp(fwidth(stripe),.005,.168);
+   lay(ink,.97*cut(stripe,width+.033+.019*compact,feather));
+   lay(leaf,.961*cut(stripe,width,feather));
+   // Keep the outline exposed if the destination label covers the centre.
+   lay(ink,.852*compact*cut(rail,.107,aa));
+   lay(focus?leaf:gold,.981*compact*cut(rail,.044,aa));
+  }
+
+  // Warnings have their own inner brackets. The centre X remains legible
+  // over both water and gold. On a route, move it behind the path chevron.
   if(warning){
    float corner=lit?.742:.848;
    float hook=max(large,(q.x+q.y+.158)*.5)-corner;
@@ -117,13 +135,13 @@ const fragmentShader=`
    }
   }
   if(route){
-   float y=abs(course.y);
-   float chevron=course.x+.817*y-.381-.026*throb;
+   float y=abs(advance.y);
+   float chevron=advance.x+.817*y-.381-.026*throb;
    float w=clamp(fwidth(chevron),.007,.207);
-   float end=1.-smoothstep(.313,.398+.11*tiny,y);
-   lay(ink,end*cut(chevron,.126+.131*w,w));
-   lay(gold,end*cut(chevron,.081+.09*w,w));
-   lay(leaf,end*cut(chevron-.021,.039+.07*w,w));
+   float end=1.-smoothstep(.313,.398+.11*compact,y);
+   lay(ink,end*cut(chevron,.126+.131*w+.059*compact,w));
+   lay(gold,end*cut(chevron,.081+.09*w+.037*compact,w));
+   lay(leaf,end*cut(chevron-.021,.039+.07*w+.018*compact,w));
   }
   gl_FragColor=layer;
  }`;
@@ -132,7 +150,8 @@ export function inlay(art){
  const g=new T.BufferGeometry(),n=cells.length*6;
  const attr=(name,size)=>{const a=new T.BufferAttribute(new Float32Array(n*size),size);g.setAttribute(name,a);a.setUsage(T.DynamicDrawUsage);return a};
  const pos=attr('position',3),coord=attr('uv',2),tone=attr('tone',3),marks=attr('marks',4);
- const mat=new T.ShaderMaterial({uniforms:{clock:art.u.clockTime},transparent:true,side:T.DoubleSide,
+ const density={value:1};
+ const mat=new T.ShaderMaterial({uniforms:{clock:art.u.clockTime,density},transparent:true,side:T.DoubleSide,
   depthWrite:false,premultipliedAlpha:true,forceSinglePass:true,vertexShader,fragmentShader});
  const mesh=new T.Mesh(g,mat);
  mesh.name='Choir · tactical inlay';
@@ -140,6 +159,7 @@ export function inlay(art){
  const jewel=[1,.72,.16],hot=[.966,.323,.119],silk=[.399,.927,.871],frost=[.198,.587,.974],jade=[.026,.627,.489],paper=[.83,.72,.49];
  return function update(s,mode,to,playing,clean){
   mesh.visible=!(clean||playing);if(!mesh.visible)return;
+  density.value=Math.min(2.1,globalThis.devicePixelRatio||1);
   const dangerZones=danger(s),current=s.units.find(a=>a.id===s.active);
   const route=to&&mode==='move'?path(s,to):[],moves=new Set(mode?targets(s,mode):[]);
   const color=mode==='move'?jade:['storm','frost'].includes(mode)?frost:mode==='rally'?silk:['ring','repair'].includes(mode)?jewel:hot;
@@ -152,12 +172,18 @@ export function inlay(art){
    const bell=a.kind==='bell'&&!s.bells.includes(a.id);
    const pig=self||bell?jewel:trail>0?silk:dest?color:paper;
    const tag=self?3:tip?4:trail>0?2:dest||bell?1:0;
-   let angle=0;
-   if(trail>0){const prev=cell(route[trail-1]);angle=Math.atan2(a.x-prev.x,a.z-prev.z)}
+   let angle=0,bearing=0;
+   if(trail>0){
+    const prev=cell(route[trail-1]),next=cell(route[trail+1])||a;
+    const dx=a.x-prev.x,dz=a.z-prev.z;
+    angle=Math.atan2(dx,dz);
+    const turn=(next.x-a.x)*dz-(next.z-a.z)*dx;
+    bearing=turn>0?2:turn<0?3:1;
+   }
    for(const [x,z] of offset){
     const slant=a.kind==='bridge'?-z*.232:a.kind==='ramp'||a.kind==='stair'?-z*.145:0;
     pos.setXYZ(i,a.x+x*.5,Math.max(a.y+slant,sea)+.047,a.z+z*.5);
-    coord.setXY(i,x,z);tone.setXYZ(i,...pig);marks.setXYZW(i,tag,+!!dangerZones[a.id],+(trail>0),angle);
+    coord.setXY(i,x,z);tone.setXYZ(i,...pig);marks.setXYZW(i,tag,+!!dangerZones[a.id],bearing,angle);
     i++;
    }
   }

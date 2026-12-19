@@ -3,6 +3,7 @@ import {demo,demoReturn} from './edition.mjs';
 import {recordDiscovery} from './diary-progress.mjs';
 import {lockZoom,aimBadge,previewStep,packLabels,holdMillis,holdMotion,frameBudget} from './touch.mjs';
 import {draggingTogether,frameActor,pinchZoom} from './zoom.mjs';
+import {arrowTarget,cameraFrame} from './controls.mjs';
 import {reversal} from './reversal.mjs';
 import {createVault,freshBook,chapter,prefKey,hubUrl} from './vault.mjs';
 import {purseVictory,supplies,candidates} from './provisions.mjs';
@@ -61,11 +62,11 @@ export async function mount(){
  for(const id of Object.keys(heads))if(Number.isFinite(prior?.heads?.[id]))heads[id]=prior.heads[id];
  const vm={profile,chapter:chapter(map),objective:chapter(map).brief,
   s:prior?configure({...restore(prior),bag:{...profile.bag}},profile):start(profile),heads,cam:resetView(innerWidth,innerHeight),mode:'move',selected:'',hover:'',status:'',review:null,
-  choices:{},actions:{},inspect:'',orbit:0,closeZoom:1,lift:0,busy:false,sound:prefs.sound===true,cinema:prefs.cinema!==false,
+  choices:{},actions:{},details:'',inspect:'',heldView:null,orbit:0,closeZoom:1,lift:0,busy:false,sound:prefs.sound===true,cinema:prefs.cinema!==false,
   fast:prefs.fast===true,reduce:prefs.reduce??matchMedia('(prefers-reduced-motion: reduce)').matches,quality:qualityMode(prefs.quality),
   insets:{left:0,right:0,top:0,bottom:0}};
  let backup=reversal(prior?.undo,vm,{restore,configure,issue}),timeline=null,needsFrame=true,pinStamp='',statusTimer=0,displayClock=2.14,lastFrame=0,lastTime=0;
- let manual=false,quality=1;
+ let manual=false,quality=1,cameraMove=null;
  const budget=frameBudget();
  const save=(where='battle')=>{
   book.profile=vm.profile;
@@ -77,13 +78,13 @@ export async function mount(){
  };
  function resize(reset=false){
   if(vm.chapel)vm.dock=chapel.insets();
-  if(reset)vm.cam=resetView(innerWidth,innerHeight);
+  if(reset){cameraMove=null;vm.heldView=null;vm.cam=resetView(innerWidth,innerHeight)}
   quality=vm.quality==='low'?.65:vm.quality==='high'?1:Math.min(1,quality);
   stage.resize(innerWidth,innerHeight,quality,vm.quality);
   // The confirmation tray replaces the party panel. Re-measuring here
   // moves the selected square under the finger when mobile chrome changes
   // height, or when the renderer lowers its internal resolution.
-  if(!vm.inspect&&!vm.busy&&!vm.s.result&&(!vm.review||reset))vm.insets=hud.insets();
+  if(!vm.inspect&&!vm.details&&!vm.busy&&!vm.s.result&&(!vm.review||reset))vm.insets=hud.insets();
   needsFrame=true;
  }
  function forgetSelection(){
@@ -102,16 +103,24 @@ export async function mount(){
  }
  function refresh(){
   hud.update(vm);needsFrame=true;
-  if(!vm.review&&!vm.busy&&!vm.inspect&&!vm.s.result)vm.insets=hud.insets();
+  if(!vm.review&&!vm.busy&&!vm.inspect&&!vm.details&&!vm.s.result)vm.insets=hud.insets();
  }
  function note(text){
   vm.status=text;clearTimeout(statusTimer);
   statusTimer=setTimeout(()=>{vm.status='';refresh()},2200);refresh();
  }
+ // Selection can change both the commanded fighter and the HUD footprint.
+ // Neither should move the board underneath a finger or a second click.
+ function holdView(){
+  cameraMove=null;
+  vm.heldView??=stage.tacticalView(vm);
+ }
  function choose(key){
   if(!vm.actions[key])return;
+  if(vm.s.allies.some(a=>key.endsWith('-'+a.id)||vm.mode.endsWith('-'+a.id)))holdView();
+  cameraMove=null;
   forgetSelection();vm.mode=key;calculate();
-  if(key.startsWith('use-')||key==='art-guard'||['parry','counter','dodge','beacon','lantern','sanctuary','rally','tempest','vesna'].includes(key))select(vm.s.at);
+  if(key.startsWith('use-')||key==='art-guard'||['parry','counter','dodge','beacon','lantern','sanctuary','rally','tempest','vesna'].includes(key))select(vm.s.at,key==='art-guard'||key==='beacon');
  }
  // The target list and cycling arrows can reach tiles outside a zoomed
  // view. Use the current command's camera, even before its first draw.
@@ -124,35 +133,43 @@ export async function mount(){
   const delta=sub(target,view.look),scale=innerWidth/view.span;
   const x=innerWidth*.5+dot(right,delta)*scale,y=innerHeight*.5-dot(up,delta)*scale;
   if(Math.min(x-insets.left,innerWidth-insets.right-x,y-insets.top,innerHeight-insets.bottom-y)<3){
-   cam.zoom=Math.min(1,cam.zoom);cam.pan=[0,0,0];delete cam.explore;
+   vm.heldView=null;cam.zoom=Math.min(1,cam.zoom);cam.pan=[0,0,0];delete cam.explore;
   }
  }
- function select(id){
-  if(vm.selected===id&&vm.review)return act(vm.mode,id);
+ function select(id,onBoard=false){
+  cameraMove=null;
+  if(vm.mode==='end')return send('cancel');
+  const fighter=onBoard&&people(vm.s).some(a=>a.hp&&a.at===id);
+  if(fighter)holdView();
+  if(vm.selected===id&&vm.review)return fighter?undefined:act(vm.mode,id);
   if(!vm.choices[id]){
    if(id===vm.s.at&&vm.actions.beacon)return choose('beacon');
    const enemy=foeAt(vm.s,id),ally=allyAt(vm.s,id);
    if(ally)return inspect(ally.id);
-   if(enemy&&vm.actions.strike&&targets(vm.s,'strike')[id]){choose('strike');return select(id)}
+   if(enemy&&vm.actions.strike&&targets(vm.s,'strike')[id]){choose('strike');return select(id,true)}
    if(enemy||id===vm.s.at)return inspect(enemy?.id||'mara');
    if(vm.review){forgetSelection();return refresh()}
    return note((vm.mode?'Out of reach · ':'')+id+' · '+describe(vm.s,id));
   }
   vm.review=preview(vm.s,vm.mode,id);vm.selected=id;vm.status='';
-  revealTarget(id);hud.close();refresh();
+  if(!fighter)revealTarget(id);
+  hud.close();refresh();
  }
  function part(id){
   const u=vm.s.foes.find(v=>v.id===id);
   if(!u)return;
   if(!u.hp)return note(u.name+' · destroyed');
-  if(vm.choices[u.at])return select(u.at);
+  holdView();
+  if(vm.choices[u.at])return select(u.at,true);
   if(id==='heart'&&sealed(vm.s))return inspect(id);
   for(const key of ['strike','lunge','sunburst','lightning']){
-   if(vm.actions[key]&&targets(vm.s,key)[u.at]){choose(key);return select(u.at)}
+   if(vm.actions[key]&&targets(vm.s,key)[u.at]){choose(key);return select(u.at,true)}
   }
   return inspect(id);
  }
+ let healthLabels=[];
  function pinArt(data){
+  healthLabels=[];
   const {poses,active}=data;
   const e=timeline?.event,p=timeline?.progress;
   const hits=e?.damage.filter(d=>p>=(d.id===e.attacker&&e.kind==='counter'?.61:.46))||[];
@@ -210,7 +227,22 @@ export async function mount(){
     captions.push({node:n,x:xy[0],y:xy[1]-8,w:n.pinW,h:n.pinH});
    }
   }
-  for(const label of packLabels(captions,innerWidth,vm.insets.top))position(label.node,label.x,label.y);
+  for(const label of packLabels(captions,innerWidth,vm.insets.top)){
+   position(label.node,label.x,label.y);
+   if(label.node.dataset.unit!=='beacon')healthLabels.push(label);
+  }
+ }
+ // Labels move to avoid each other, so their tap areas must follow the
+ // rendered positions. Keep the canvas in charge of all camera gestures.
+ function labelAt(x,y,hit){
+  for(const label of healthLabels){
+   const dx=Math.abs(x-Math.round(label.x)),dy=Math.abs(y-Math.round(label.y));
+   if(dx>label.w/2||dy>label.h/2)continue;
+   // Preserve the exact centre of a lit square under the edge of a badge.
+   if(hit?.gap<=1&&vm.choices[hit.id]&&Math.hypot(dx,dy)>1)continue;
+   const id=label.node.dataset.unit;
+   return people(vm.s).find(unit=>unit.id===id&&unit.hp);
+  }
  }
  function paint(){
   const data=stage.draw(vm,displayClock,timeline);
@@ -231,6 +263,7 @@ export async function mount(){
  }
  function act(key,id=vm.s.at){
   const response=issue(vm.s,key,id);if(!response||vm.busy)return;
+  vm.heldView=null;
   backup=!response.state.result&&(walk(key)||key.startsWith('move-'))?{key,to:id,s:vm.s,heads:vm.heads,profile:vm.profile}:null;
   nextProfile=response.events.reduce(reward,vm.profile);
   if(response.state.result)nextProfile=reward(nextProfile,{kind:response.state.result,boss:response.state.boss,thresher:response.state.thresher});
@@ -277,17 +310,18 @@ export async function mount(){
   while(timeline){if(queue.length)vm.heads=direction(timeline.event,vm.heads);else break;timeline.event=queue.shift()}
   advance();needsFrame=true;
  }
- function inspect(id){
-  hud.close();vm.inspect=id;vm.orbit=0;vm.closeZoom=1;vm.lift=0;vm.hover='';
+ function inspect(id,model=false){
   const unit=people(vm.s).find(v=>v.id===id);
-  if(!unit){vm.inspect='';return}
+  if(!unit)return;
+  holdView();
+  hud.close();vm.details=id;vm.inspect=model?id:'';vm.orbit=0;vm.closeZoom=1;vm.lift=0;vm.hover='';
   card.hidden=false;
   card.innerHTML='<div class="ic-head">'+btn('return','Battlefield','left')+'<div class="ic-group">'+btn('previous','','left','Previous fighter')+btn('next','','right','Next fighter')+'</div></div>'+
   '<div class="ic-body"><div class="ic-info"><div class="ic-title">'+inspectName[id]+' · '+unit.hp+' / '+unit.max+' HP</div><div class="ic-name">'+unit.name+'</div><span>'+
-   (unit.tactic||(thresher?'Break the sickle, furnace and fan to expose the drive. The font at H9 restores your strength.':bell?'Break the fist, censer and halo to expose the heart. Avoid marked tiles or block the attack.':vm.objective))+'</span></div><div class="ic-group">'+btn('near','Close-up','in')+btn('far','Full view','out')+'</div></div>';
+   (unit.tactic||(thresher?'Break the sickle, furnace and fan to expose the drive. The font at H9 restores your strength.':bell?'Break the fist, censer and halo to expose the heart. Avoid marked tiles or block the attack.':vm.objective))+'</span></div><div class="ic-group">'+btn('near','Close-up','in')+btn('far','View model','inspect')+'</div></div>';
   refresh();
  }
- function closeInspect(){card.hidden=true;vm.inspect='';refresh()}
+ function closeInspect(){card.hidden=true;vm.inspect='';vm.details='';refresh()}
  function frameFighter(){
   const {cam}=vm;
   if(cam.explore||cam.zoom<=1.05||!cam.pan.some(Boolean)||vm.inspect||vm.review)return;
@@ -296,8 +330,14 @@ export async function mount(){
   cam.pan=frameActor(cam.pan,view,innerWidth,innerHeight,vm.insets,feet);
  }
  function camera(cmd,n=1){
+  if(!vm.inspect)vm.heldView=null;
+  const animate=cmd!=='scale'&&!vm.reduce&&!manual&&!vm.inspect&&!vm.s.result;
+  const from=vm.cam;
+  if(animate)vm.cam={...(cameraMove?.to||from)};
+  cameraMove=null;
   const c=vm.cam;
   if(cmd==='reset')vm.cam=resetView(innerWidth,innerHeight);
+  if(cmd==='focus'){c.zoom=Math.max(2.4,c.zoom);c.pan=[0,0,0];delete c.explore}
   if(cmd==='left'||cmd==='right')c.yaw+=(cmd==='left'?-1:1)*PI/4;
   if(cmd==='in'||cmd==='out'||cmd==='scale'){
    const k=cmd==='in'?1.32:cmd==='out'?1/1.32:n;
@@ -305,9 +345,21 @@ export async function mount(){
    else{c.zoom=clamp(c.zoom*k,.75,3.55);if(c.zoom<=1.05){c.pan=[0,0,0];delete c.explore}}
   }
   if(cmd!=='scale')frameFighter();
+  if(animate){
+   cameraMove={from,to:vm.cam,start:performance.now()};
+   vm.cam=from;
+  }
   vm.hover='';needsFrame=true;
  }
+ function finishTurn(){
+  if(!vm.endReview?.lethal)return act('end');
+  // Only a guaranteed loss needs a second decision. Normal turns stay instant.
+  forgetSelection();vm.mode='end';vm.targetCount=0;vm.choices={};
+  vm.review={...vm.endReview,title:'Defeat predicted',note:'End the turn and accept defeat?'};
+  hud.close();refresh();
+ }
  function send(cmd,value){
+  if(cmd!=='camera')cameraMove=null;
   if(cmd==='try'){
    vm.trial=value?{...vm.profile,[value.slot]:value.id}:null;
    needsFrame=true;return;
@@ -352,12 +404,14 @@ export async function mount(){
     if(id&&id!==vm.selected)select(id);
     return;
    }
-   case 'confirm':if(vm.review){audio.play('confirm');act(vm.mode,vm.selected)}return;
-   case 'end':return act('end');
+   case 'confirm':if(vm.review){audio.play('confirm');act(vm.mode,vm.selected||vm.s.at)}return;
+   case 'end':return finishTurn();
    case 'tile':return select(value);
-   case 'inspect':return inspect(value);
+   case 'field':return select(value,true);
+   case 'inspect':case 'details':return inspect(value);
    case 'camera':return camera(value);
-   case 'cancel':if(vm.inspect)return closeInspect();if(hud.close())return;
+   case 'cancel':if(vm.inspect||vm.details)return closeInspect();if(hud.close())return;
+    if(vm.s.allies.some(a=>vm.mode.endsWith('-'+a.id)))holdView();
     audio.play('cancel');forgetSelection();return calculate(true);
    case 'undo':if(!backup)return;vm.s=backup.s;vm.heads=backup.heads;vm.profile=backup.profile;backup=null;toast.hidden=true;forgetSelection();save();return calculate(true);
    case 'options':case 'targets':return dialog.open(cmd,vm);
@@ -383,6 +437,11 @@ export async function mount(){
   const gap=lastTime?(now-lastTime)/1000:0;
   lastTime=now;
   if(!vm.reduce&&!dialog.isOpen())displayClock+=Math.min(.1,gap);
+  if(cameraMove){
+   const {from,to,start}=cameraMove,t=(now-start)/225;
+   vm.cam=cameraFrame(from,to,t);needsFrame=true;
+   if(t>=1)cameraMove=null;
+  }
   if(timeline){
    if(timeline.start==null)timeline.start=now;
    timeline.progress=clamp((now-timeline.start)/1000/timeline.seconds);
@@ -399,33 +458,63 @@ export async function mount(){
   const k=ev.target.closest('button')?.dataset.inspect;if(!k)return;
   if(k==='result'||k==='restart')return send(k);
   if(k==='return')return closeInspect();
-  if(k==='near'||k==='far'){vm.closeZoom=k==='near'?2:1;vm.lift=0;needsFrame=true;return}
-  const ids=people(vm.s).filter(v=>!bell||v.hp).map(a=>a.id);inspect(ids[(ids.indexOf(vm.inspect)+(k==='next'?1:-1)+ids.length)%ids.length]);
+  if(k==='near'||k==='far'){vm.inspect=vm.details;vm.closeZoom=k==='near'?2:1;vm.lift=0;needsFrame=true;return}
+  const ids=people(vm.s).filter(v=>!bell||v.hp).map(a=>a.id);inspect(ids[(ids.indexOf(vm.details)+(k==='next'?1:-1)+ids.length)%ids.length],!!vm.inspect);
  });
  $('#skip').addEventListener('click',skip);
  densityChanges(()=>{budget.reset();quality=1;resize()});
  let priorSize=[innerWidth,innerHeight];
  window.addEventListener('resize',()=>{
   endTouches();
+  if(priorSize[0]!==innerWidth||priorSize[1]!==innerHeight)vm.heldView=null;
   const turn=(priorSize[0]>priorSize[1])!==(innerWidth>innerHeight);
   priorSize=[innerWidth,innerHeight];
   resize(turn);
  });
  window.addEventListener('pointerdown',()=>{if(vm.sound)audio.unlock()},{passive:true});
+ function commandSlot(index){
+  if(index===0){holdView();hud.close();forgetSelection();return calculate(true)}
+  const ally=vm.s.allies[index-1];
+  if(!ally)return;
+  const key=['move-','art-'].map(prefix=>prefix+ally.id).find(id=>vm.actions[id]);
+  if(!key)return note(ally.name.split(' ')[0]+(ally.hp?' · Orders spent':' · Fallen'));
+  hud.close();choose(key);
+ }
+ function aimKey(key){
+  if(!vm.targetCount||vm.mode==='end')return;
+  const actor=vm.s.allies.find(a=>vm.mode.endsWith('-'+a.id))||vm.s;
+  const view=stage.tacticalView(vm),{right,up}=axes(view.yaw,view.pitch);
+  const project=id=>{
+   const tile=place(vm.s,id);tile[1]=Math.max(tile[1],tide(vm.s));
+   return [dot(right,tile),-dot(up,tile)];
+  };
+  const id=arrowTarget(vm.choices,vm.selected||actor.at,key,project,!!vm.review);
+  if(!id)return;
+  select(id);
+  if(document.activeElement?.tagName==='BUTTON')$('#hud [data-do="confirm"]')?.focus({preventScroll:true});
+ }
  window.addEventListener('keydown',e=>{
   // Leave browser zoom, history and platform shortcuts to the browser.
-  if(dialog.isOpen()||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(dialog.isOpen()||e.ctrlKey||e.altKey||e.metaKey||e.target?.isContentEditable)return;
   if(vm.chapel){if(e.key==='Escape')send('leave');return}
   if(e.key==='Escape'&&vm.s.result){if(card.hidden)send('after');else send('result');return}
   if(e.key==='Escape'){e.preventDefault();return vm.busy?skip():send('cancel')}
-  if(vm.busy||vm.inspect||vm.s.result)return;
+  if(vm.busy||vm.inspect||vm.details||vm.s.result)return;
+  if(e.repeat&&['Enter',' ','1','2','3'].includes(e.key)){e.preventDefault();return}
+  if(e.key==='Enter'&&e.shiftKey&&!vm.review){e.preventDefault();return send('end')}
   if(e.key==='Enter'&&vm.review&&e.target.tagName!=='BUTTON'){e.preventDefault();return send('confirm')}
+  if(e.key==='Home'||e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();return camera('focus')}
+  if(['1','2','3'].includes(e.key)){e.preventDefault();cameraMove=null;return commandSlot(Number(e.key)-1)}
+  if(e.key==='ArrowUp'||e.key==='ArrowDown'||(vm.review||e.shiftKey)&&['ArrowLeft','ArrowRight'].includes(e.key)){
+   e.preventDefault();return aimKey(e.key);
+  }
+  if(vm.review&&(e.key==='['||e.key===']')){e.preventDefault();return send('cycle',e.key==='['?'prev':'next')}
   const cameraKey={ArrowLeft:'left',ArrowRight:'right',q:'left',e:'right','+':'in','=':'in','-':'out','0':'reset'}[e.key];
   if(cameraKey){e.preventDefault();return camera(cameraKey)}
   if(e.key.toLowerCase()==='j'&&e.shiftKey)return send('jobs');
   const action={m:'move',j:'jump',s:'strike',b:'bash',l:'lightning',f:'frost',r:'ember',p:'parry',d:'dodge',c:'counter'}[e.key];
-  if(action)choose(action);
-  if(e.key==='t'&&vm.targetCount)dialog.open('targets',vm);
+  if(action){hud.close();choose(action)}
+  if(e.key==='t'&&vm.targetCount)send('targets');
   if(e.key==='u')send('undo');
  });
  const cursors=new Map(),badge=aimBadge($('#battle'));
@@ -447,7 +536,7 @@ export async function mount(){
   aiming=false;aimed='';lastAim=null;
  }
  function endTouches(){
-  cursors.clear();pinch=null;suppress=true;stopAim();
+  cursors.clear();pinch=null;suppress=true;cameraMove=null;stopAim();
  }
  function trackAim(x,y){
   const hit=stage.pick(vm,x,y);
@@ -473,25 +562,27 @@ export async function mount(){
   cam.pan=lockZoom(old,before,after,from,to,innerWidth,innerHeight);
   frameFighter();
  }
+ function beginAim(p){
+  if(suppress||vm.busy||vm.inspect||vm.s.result||!vm.targetCount||dialog.isOpen())return;
+  // Holding over empty scenery must still permit a slow camera drag.
+  const hit=stage.pick(vm,p.x,p.y);
+  if(!hit||!vm.choices[hit.id])return;
+  aiming=true;trackAim(p.x,p.y);
+ }
  canvas.addEventListener('pointerdown',e=>{
-  if(vm.busy||dialog.isOpen())return;
+  if(vm.busy||dialog.isOpen()||e.button>2||vm.details&&!vm.inspect)return;
+  cameraMove=null;
   canvas.setPointerCapture(e.pointerId);
-  const p={x:e.clientX,y:e.clientY,a:e.clientX,b:e.clientY,start:e.timeStamp,limit:e.pointerType==='touch'?9:5};
+  const p={x:e.clientX,y:e.clientY,a:e.clientX,b:e.clientY,start:e.timeStamp,limit:e.pointerType==='touch'?9:5,
+   touch:e.pointerType==='touch',pan:e.button===1||e.button===2||e.shiftKey,secondary:e.button===2};
   cursors.set(e.pointerId,p);
   suppress=cursors.size>1;
   if(suppress)anchorPinch();
   stopAim();
-  if(e.pointerType==='touch'&&!suppress&&!vm.inspect&&!vm.s.result&&vm.targetCount){
-   timer=setTimeout(()=>{
-    if(cursors.get(e.pointerId)!==p||suppress||vm.busy||vm.inspect||dialog.isOpen())return;
-    // Holding over empty scenery must still permit a slow camera drag.
-    const hit=stage.pick(vm,p.x,p.y);
-    if(!hit||!vm.choices[hit.id])return;
-    aiming=true;trackAim(p.x,p.y);
-   },holdMillis);
-  }
+  if(p.touch&&!suppress)timer=setTimeout(()=>{if(cursors.get(e.pointerId)===p)beginAim(p)},holdMillis);
  });
  function pan(dx,dy){
+  vm.heldView=null;
   const rate=stage.view.span/innerWidth;
   const {right,up}=axes(stage.view.yaw,stage.view.pitch);
   vm.cam.explore=true;
@@ -501,6 +592,9 @@ export async function mount(){
   if(vm.busy||dialog.isOpen())return;
   const p=cursors.get(e.pointerId);
   if(p){
+   if(p.trailing&&!pinch)return;
+   // A slow frame can deliver a held slide before the timer callback.
+   if(!aiming&&p.touch&&!suppress&&e.timeStamp-p.start>=holdMillis)beginAim(p);
    if(aiming&&holdMotion(p,e)!=='drag'){p.x=e.clientX;p.y=e.clientY;trackAim(p.x,p.y);return}
    const dx=e.clientX-p.x,dy=e.clientY-p.y;
    if(Math.hypot(e.clientX-p.a,e.clientY-p.b)>p.limit)suppress=true;
@@ -510,14 +604,15 @@ export async function mount(){
     const after=pairs();
     zoomGesture(pinch,after,pinchZoom(pinch,after)/(vm.inspect?vm.closeZoom:vm.cam.zoom));
    }else if(vm.inspect){vm.orbit-=dx*.009;vm.lift=clamp(vm.lift+dy*.002,-.34,.24)}
-   else if(e.buttons===2||e.shiftKey)pan(dx,dy);
+   else if(p.pan||e.shiftKey)pan(dx,dy);
    else{
+    vm.heldView=null;
     vm.cam.yaw-=dx*.008;
     vm.cam.tilt=clamp(vm.cam.tilt+dy*.004,.32,1.19);
     frameFighter();
    }
    vm.hover='';needsFrame=true;
-  }else if(e.pointerType==='mouse'&&!vm.inspect){
+  }else if(e.pointerType==='mouse'&&!vm.inspect&&!vm.details){
    const hover=stage.pick(vm,e.clientX,e.clientY,true)?.id||'';
    if(hover!==vm.hover){needsFrame=true;vm.hover=hover;canvas.style.cursor=vm.choices[hover]||foeAt(vm.s,hover)?'pointer':'grab'}
   }
@@ -528,25 +623,34 @@ export async function mount(){
  window.addEventListener('blur',endTouches);
  canvas.addEventListener('pointerup',e=>{
   const p=cursors.get(e.pointerId);cursors.delete(e.pointerId);
-  if(pinch)anchorPinch();
-  const held=aiming&&p&&e.timeStamp-p.start>=holdMillis;
-  const target=held?stage.pick(vm,e.clientX,e.clientY)?.id:'';
+  if(pinch){
+   anchorPinch();
+   // A last finger sliding away after a pinch must not spin the board.
+   if(cursors.size===1)cursors.values().next().value.trailing=true;
+  }
+  const held=p?.touch&&e.timeStamp-p.start>=holdMillis,wasAiming=aiming;
   stopAim();
-  if(!p||suppress||cursors.size||vm.busy||vm.inspect||vm.s.result||dialog.isOpen())return;
-  // A held gesture always ends in a review, even on an already chosen cell.
-  if(held){if(target&&vm.choices[target]&&vm.selected!==target)send('tile',target);return}
-  if(Math.hypot(e.clientX-p.a,e.clientY-p.b)>p.limit)return;
+  if(!p||suppress||cursors.size||vm.busy||vm.inspect||vm.details||vm.s.result||dialog.isOpen())return;
+  if(p.pan){if(p.secondary&&vm.review)send('cancel');return}
   const hit=stage.pick(vm,e.clientX,e.clientY);
+  // A held gesture always ends in a review, even on an already chosen cell.
+  if(held&&(wasAiming||hit&&vm.choices[hit.id])){
+   if(hit&&vm.choices[hit.id]&&vm.selected!==hit.id)send('field',hit.id);
+   return;
+  }
+  if(Math.hypot(e.clientX-p.a,e.clientY-p.b)>p.limit)return;
+  const label=labelAt(e.clientX,e.clientY,hit);
+  if(label)return isPart(label.id)?send('part',label.id):send('field',label.at);
   if(!hit){if(vm.review)send('cancel');return}
   if(hit.part)return send('part',hit.part);
-  send('tile',hit.id);
+  send('field',hit.id);
  });
  canvas.addEventListener('contextmenu',e=>e.preventDefault());
  canvas.addEventListener('wheel',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return;
   e.preventDefault();
   const at={x:e.clientX,y:e.clientY};
-  if(!vm.busy)zoomGesture(at,at,Math.exp(-clamp(e.deltaY,-260,260)*.00186));
+  if(!vm.busy&&(!vm.details||vm.inspect))zoomGesture(at,at,Math.exp(-clamp(e.deltaY,-260,260)*.00186));
  },{passive:false});
  // A confirmed order has already been resolved. Save its final frame if the
  // phone backgrounds the page during the camera cut, even on the last blow.
@@ -571,7 +675,7 @@ export async function mount(){
  calculate(true);resize();audio.setEnabled(vm.sound);
  await Promise.all([document.fonts.ready,stage.prepareAllies?.(vm.s)]);resize();progress(1);
  if(qs.get('panel')==='jobs')send('jobs',qs.get('tab')||'job');
- else if(qs.has('focus')&&people(vm.s).some(a=>a.id===qs.get('focus')))inspect(qs.get('focus'));
+ else if(qs.has('focus')&&people(vm.s).some(a=>a.id===qs.get('focus')))inspect(qs.get('focus'),true);
  paint();intro.hidden=true;document.body.dataset.ready='true';
  if(!inHub){
   if(!save())note('Device storage unavailable · progress is temporary');

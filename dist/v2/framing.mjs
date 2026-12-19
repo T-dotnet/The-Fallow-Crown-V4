@@ -42,45 +42,122 @@ export function planePoint(px,py,y,v,w,h){
  return [v.look[0]+x*cos(v.yaw)+depth*sin(v.yaw),v.look[2]-x*sin(v.yaw)+depth*cos(v.yaw)];
 }
 export function slide(cam,dx,dz){
- cam.x=clamp(cam.x+dx,-6.5,6.5);cam.z=clamp(cam.z+dz,-5.5,5.5);
+ // Allow enough space behind the top stair to centre a standing figure
+ // in a shallow landscape view, without losing the board during free pan.
+ cam.x=clamp(cam.x+dx,-6.85,6.85);cam.z=clamp(cam.z+dz,-6.6,6.25);
 }
-// The grid rides over low water and slopes down over ramps and planks.
-// Prioritize a tapped centre even on a steep terrace where two cells overlap.
+
+// Keyboard arrows follow the image even after the court has been turned.
+// Skip decorative holes without letting a highlight wrap onto the next row.
+export function stepSquare(id,key,yaw){
+ const q=cell(id);if(!q)return;
+ const quarter=Math.round(yaw/(Math.PI/2));
+ const c=Math.round(cos(quarter*Math.PI/2)),s=Math.round(sin(quarter*Math.PI/2));
+ const direction={ArrowUp:[-s,-c],ArrowRight:[c,-s],ArrowDown:[s,c],ArrowLeft:[-c,s]}[key];
+ if(!direction)return;
+ const [dx,dz]=direction;
+ return cells.filter(a=>(a.x-q.x)*dz===(a.z-q.z)*dx&&((a.x-q.x)*dx+(a.z-q.z)*dz)>0)
+  .sort((a,b)=>(a.x-b.x)*dx+(a.z-b.z)*dz)[0]?.id;
+}
+
+export function panCourt(cam,size,bounds,dx,dy){
+ const v=frameCourt(...size,cam,bounds);
+ const scale=v.span/size[0],c=cos(cam.yaw),s=sin(cam.yaw),dz=dy/sin(v.pitch);
+ slide(cam,-scale*(dx*c+dz*s),-scale*(-dx*s+dz*c));
+}
+
+// Hold the same physical point under the pinch centre. Applying translation
+// and magnification together also covers two fingers moving in parallel.
+export function zoomCourt(cam,size,bounds,factor,level,from,to=from){
+ const prev=frameCourt(...size,cam,bounds);
+ cam.zoom=clamp(cam.zoom*factor,.72,3.35);
+ if(!from)return;
+ const [x,z]=planePoint(from.x,from.y,level,prev,...size);
+ const [tx,tz]=planePoint(to.x,to.y,level,frameCourt(...size,cam,bounds),...size);
+ slide(cam,x-tx,z-tz);
+}
+
+function safeRect([w,h],bounds){
+ const left=bounds.left||0,right=w-(bounds.right||0),top=bounds.top||0,bottom=h-(bounds.bottom||0);
+ return {left,right,top,bottom,x:(left+right)*.5,y:(top+bottom)*.5};
+}
+
+export function turnCourt(cam,size,bounds,angle,focus){
+ if(focus){
+  cam.yaw+=angle;
+  return frameSquare(cam,size,bounds,focus.id,focus.sea,focus.height,true);
+ }
+ const {x,y}=safeRect(size,bounds);
+ const [gx,gz]=planePoint(x,y,.62,frameCourt(...size,cam,bounds),...size);
+ cam.yaw+=angle;
+ if(cam.zoom<=1&&cam.x===0&&cam.z===0)return;
+ const [tx,tz]=planePoint(x,y,.62,frameCourt(...size,cam,bounds),...size);
+ slide(cam,gx-tx,gz-tz);
+}
+
+// Keep an inspected square and the standing figure inside the free area
+// between the HUD rails. Merely changing selection preserves the zoom.
+export function frameSquare(cam,size,bounds,id,sea,height=0,focus=false){
+ const q=cell(id);if(!q)return false;
+ const area=safeRect(size,bounds),w=size[0];
+ const room=Math.max(80,area.bottom-area.top);
+ const y=Math.max(q.y,sea)+.047;
+ if(focus){
+  const base=frameCourt(...size,{...cam,zoom:1},bounds);
+  const desired=Math.min((area.right-area.left)/5.68,room/3.34);
+  cam.zoom=clamp(desired*base.span/w,1.31,2.77);
+ }
+ const v=frameCourt(...size,cam,bounds);
+ const [px,py]=screenPoint([q.x,y,q.z],v,...size);
+ const unit=w/v.span,tall=height*cos(v.pitch)*unit;
+ const margin=clamp(unit*.34,9,24);
+ if(!focus&&px>=area.left+margin&&px<=area.right-margin&&
+  py>=area.top+Math.min(room*.8,tall+margin)&&py<=area.bottom-margin)return false;
+ const [x,z]=planePoint(area.x,area.y+Math.min(room*.299,tall*.433),y,v,...size);
+ slide(cam,q.x-x,q.z-z);
+ return true;
+}
+
+// The orthographic projection is affine. Four samples determine the screen
+// axes for every square, including sloping stair treads and flooded planks.
+// Prioritize a tapped centre even on a steep terrace where cells overlap.
 export function readSquare(project,x,y,sea,state,legal=[]){
+ const origin=project([0,0,0]);
+ const axis=p=>{const q=project(p);return [q[0]-origin[0],q[1]-origin[1]]};
+ const [xx,xy]=axis([1,0,0]),[yx,yy]=axis([0,1,0]),[zx,zy]=axis([0,0,1]);
+ const sx=(a,h)=>origin[0]+a.x*xx+h*yx+a.z*zx;
+ const sy=(a,h)=>origin[1]+a.x*xy+h*yy+a.z*zy;
+ const allowed=new Set(legal),vx=xx*.5,vy=xy*.5;
  let best=Infinity,choice=null;
  for(const a of cells){
   const raised=Math.max(a.y,sea)+.047;
-  const q=project([a.x,raised,a.z]);
-  const along=project([a.x+.5,raised,a.z]);
   const drop=a.kind==='bridge'?.232:a.kind==='ramp'||a.kind==='stair'?.145:0;
-  const dx=x-q[0],dy=y-q[1],vx=along[0]-q[0],vy=along[1]-q[1];
+  const dx=x-sx(a,raised),dy=y-sy(a,raised);
   const covered=state?.broken?.includes(a.id);
   for(const sign of [-1,1]){
-   const end=project([a.x,Math.max(a.y-drop*sign,sea)+.047,a.z+.5*sign]);
-   const ux=end[0]-q[0],uy=end[1]-q[1],det=vx*uy-vy*ux;
+   const rise=Math.max(a.y-drop*sign,sea)+.047-raised;
+   const ux=zx*.5*sign+yx*rise,uy=zy*.5*sign+yy*rise,det=vx*uy-vy*ux;
    if(Math.abs(det)<.01)continue;
    const du=(dx*uy-dy*ux)/det,dv=(vx*dy-vy*dx)/det;
    if(dv<-.04||dv>1.085||Math.abs(du)>1.085)continue;
-   const score=du*du+dv*dv+(covered&&!legal.includes(a.id)?.85:0)
-     -(legal.includes(a.id)?.28:0);
+   const score=du*du+dv*dv+(allowed.has(a.id)?-.28:covered?.85:0);
    if(score<best){best=score;choice=a.id}
   }
  }
- if(choice&&best<.12&&legal.includes(choice))return choice;
- // A hit on an actual body also works. A lit square under the finger
- // still wins over the neighbouring unit's projected shoulder.
+ if(choice&&best<.12&&allowed.has(choice))return choice;
+ // A hit on an actual body also works. The projected shoulders retain their
+ // width as the board rotates, and defeated figures never intercept taps.
  let target=null,dist=Infinity;
+ const scale=Math.hypot(xx,zx);
  for(const u of state?.units||[]){
   if(!u.hp)continue;
-  const a=cell(u.at),p=project(a.p),height=u.id==='knight'?2.02:1.4;
-  const head=project([a.x,a.y+height,a.z]);
-  const wide=project([a.x+cos(.7),a.y,a.z+sin(.7)]);
-  const dx=x-p[0],dy=y-Math.max(head[1],Math.min(p[1],y));
-  const radius=Math.max(9,Math.hypot(wide[0]-p[0],wide[1]-p[1])*(u.id==='knight'?.55:.31));
-  if(Math.hypot(dx,dy)>radius||y>p[1]+4)continue;
+  const a=cell(u.at),h=Math.max(a.y,sea),feet=sy(a,h),head=sy(a,h+(u.id==='knight'?2.02:1.4));
+  const dx=x-sx(a,h),dy=y-Math.max(head,Math.min(feet,y));
+  const radius=Math.max(9,scale*(u.id==='knight'?.478:.267));
+  if(Math.hypot(dx,dy)>radius||y>feet+4)continue;
   const d=dx*dx+dy*dy;
   if(d<dist){dist=d;target=u.at}
  }
- if(target&&(!choice||!legal.includes(choice)))return target;
+ if(target&&(!choice||allowed.has(target)||!allowed.has(choice)))return target;
  return choice;
 }
