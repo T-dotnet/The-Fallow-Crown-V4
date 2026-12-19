@@ -6,6 +6,7 @@ import {command,ridingCamera} from './effects-veyra.mjs';
 import {turnHour} from './effects-hour.mjs';
 import {prism,spill,relay} from './effects-court.mjs';
 import {gathering,trophies} from './effects-spoils.mjs';
+import {patrolEffect,patrolOrder} from './effects-patrol.mjs';
 
 const violet=[.62,.097,1],ink=[.101,.224,.54];
 function signal(f,e,t,sea,actor){
@@ -113,7 +114,8 @@ export async function directEffects(art,units,board,state){
    else if(e?.order==='relay')relay(f,units,e,t,sea);
    else if(e?.kind==='ring')signal(f,e,t,sea,units[e.actor]);
    if(e?.order==='writ')edicts(f,units,e,t,sea);
-   if(e&&['burn','volley','cleave'].includes(e.kind))hazard(f,e,t,sea,s);
+   if(patrolOrder(e))patrolEffect(f,board,units[e.actor],e,t,sea);
+   else if(e&&['burn','volley','cleave'].includes(e.kind))hazard(f,e,t,sea,s);
    if(e?.kind==='strike'&&e.actor==='mara'&&board.dist(e.from,e.to)===2&&['Veyra’s Lance','Rainfang'].includes(units.mara.sword.name)){
     const a=pulse(t,.316,.433,.49,.677),start=place(units.mara.sword,[0,.836,0]);
     const end=lift(ground(e.to,sea),.882);

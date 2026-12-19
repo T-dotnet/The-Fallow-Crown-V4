@@ -8,6 +8,7 @@ import {recruit,dress} from './cast.mjs';
 import {levy} from './cast-patrol.mjs';
 import {reversePose,unfold} from './effects-hour.mjs';
 import {equipmentPose,gathering} from './effects-spoils.mjs';
+import {patrolOrder,patrolPose} from './effects-patrol.mjs';
 
 const newcomer=id=>id==='torch'||id==='marshal';
 const original=u=>u.id!=='boss'&&u.side!=='neutral'&&!newcomer(u.id);
@@ -129,6 +130,12 @@ export function actors(board,units,s,e,t,time,reduce,art){
   event={...e,actor};
  }
  if(gathering(e))event={...e,kind:'varda'};
+ if(patrolOrder(e)){
+  // Retain the shared wrist and hit poses. Only the district paints
+  // this projectile, so there is no second generic volley or impact.
+  patrolPose(e,sample);
+  event={...e,kind:'varda'};
+ }
  if(pike)event=shot;
  if(units.boss&&e.hits.some(h=>h.id==='boss')){
   const anchor=place(units.boss.seat,[0,.204,0]);

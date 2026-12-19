@@ -17,15 +17,58 @@ const allied=u=>u.side!=='enemy';
 const seats=(s,u)=>s.units.map(v=>'<button data-do="details" data-key="'+v.id+'" title="'+esc(v.name)+'" aria-label="Inspect '+
  esc(v.name)+'" aria-pressed="'+(v===u)+'">'+portrait(v)+life(v)+'</button>').join('');
 
-function threat(i,s){
+// A declared aim stays fixed even when the carrier moves. A device is
+// often well outside the threatened squares (mirrors, valves and winches).
+export function tactic(s,i,board){
+ if(s.tactics!==2||s.result||!i?.special||i.interrupted||i.order==='advance')return;
+ const actor=find(s,i.actor);
+ if(!present(actor)||actor.yielded)return;
+ const chase=i.order==='chase',carrier=chase&&find(s,s.carrier);
+ const at=carrier?.at||i.device;
+ const relay=present(carrier)&&s.units.some(u=>u!==carrier&&hero(u)&&present(u));
+ const turned=at&&s.bells.includes(at)&&(i.order==='westpike'||i.order==='eastbow');
+ const name=chase?'Packet':i.order==='cinders'?'Nearest sheet':at&&board.cell(at)?.name;
+ const device=at&&parts([name,at,turned&&'Turned']);
+ const square=at||i.to;
+ const counter={
+  firewheel:'Freeze '+i.to,blackwrit:'Guard on '+square,vial:'Seal or freeze '+square,
+  sluiceram:at?'Turn '+at+' or guard':'Guard',rush:'Leave the lane',sunshaft:at?'Turn '+at+' or take cover':'Take cover',
+  cinders:'Raise any sheet',chase:relay?'Pass the packet':'Leave the trail',
+  harpoon:'Guard or take cover',scatter:'Steal from '+actor.at+' or take cover'
+ }[i.order]||(turned?'Guard or move':at?'Turn '+at:'Leave the marked tiles');
+ const title=parts([i.label+' → '+i.to,i.power+' base damage']);
+ return {i,at,title,device,counter,tip:parts([title,device,i.description])};
+}
+
+// Only attribute the hits from this strike. Fire, tide and later enemies
+// are already included in the separate full-round forecast.
+function projection(s,i,end){
+ if(!end?.ok)return '';
+ const index=end.events.findIndex(e=>e.actor===i.actor&&e.order===i.order&&e.kind===i.kind);
+ if(index<0)return '';
+ const hits=end.events[index].hits.map(h=>{
+  const impact=h.dodged?'dodges':h.warded?'warded':h.damage?'−'+h.damage+' HP':h.guarded?'guards':'unhurt';
+  let detail=impact+(h.focus?', '+(h.focus>0?'+':'−')+Math.abs(h.focus)+' Focus':'');
+  for(let n=index+1;end.events[n]?.forced;n++){
+   const e=end.events[n];
+   if(e.actor===h.id&&e.kind==='move')detail+=' → '+e.to;
+  }
+  return find(s,h.id).name+' '+detail+(h.dead?' (falls)':'');
+ });
+ return '<p class="risk">If all pass · '+esc(parts(hits)||'No one hit')+'</p>';
+}
+
+function threat(i,s,order,end){
  if(i.interrupted)return '<p>Interrupted for this round.</p>';
  const inReach=s.units.filter(u=>present(u)&&allied(u)&&i.tiles.includes(u.at)).map(u=>u.name);
- return '<p><b>'+esc(parts([i.label,i.power&&i.power+' base damage']))+'</b><br>'+esc(i.description)+'</p>'+
-  (inReach.length?'<p class="risk">In reach · '+esc(inReach.join(', '))+'</p>':'')+
+ const warning=order?'<p class="risk">'+glyph('enemy')+' <strong>'+esc(order.title)+'</strong></p>'+
+  '<p class="held"><span>'+(order.device?'<b>'+esc(order.device)+'</b><br>':'')+esc(i.description)+'</span></p>':
+  '<p><b>'+esc(parts([i.label,i.power&&i.power+' base damage']))+'</b><br>'+esc(i.description)+'</p>';
+ return warning+((order&&projection(s,i,end))||(inReach.length?'<p class="risk">In reach · '+esc(inReach.join(', '))+'</p>':''))+
   '<div class="range">'+i.tiles.map(id=>'<span>'+esc(id)+'</span>').join('')+'</div>';
 }
 
-function plans(s,rules){
+function plans(s,rules,board){
  const result=forecast(s,rules);
  const reports=result.map(({u,to,delta})=>'<button class="report '+(!to.safe&&u.hp>to.hp?'risk':'')+'" data-do="details" data-key="'+u.id+'">'+
   portrait(u)+'<span>'+esc(u.name)+' · '+u.at+'<small>'+u.hp+' → '+to.hp+' HP'+(to.at!==u.at?' · '+to.at:'')+'</small></span><b>'+esc(delta)+'</b></button>').join('');
@@ -33,7 +76,7 @@ function plans(s,rules){
  const attacks=s.intents.map(i=>{
   const u=find(s,i.actor);
   if(!present(u)||u.yielded)return '';
-  return '<section class="attack">'+row('details',u.name,'enemy',u.at+' · '+u.hp+' HP',u.id)+threat(i,s)+'</section>';
+  return '<section class="attack">'+row('details',u.name,'enemy',u.at+' · '+u.hp+' HP',u.id)+threat(i,s,tactic(s,i,board))+'</section>';
  }).join('');
  return '<h3>If all heroes pass · '+clock(s)+'</h3>'+reports+
   (s.limit&&s.round===s.limit?'<p class="risk">This is the final round.</p>':'')+
@@ -43,18 +86,21 @@ function plans(s,rules){
   '<p>'+esc(rules.objective(s))+'</p>';
 }
 
-function details(s,u,board,rules){
+function details(s,u,board,rules,short){
  const gear=u.loadout,ally=candidates.find(c=>c.id===u.recruit);
+ const intent=s.intents.find(i=>i.actor===u.id);
+ const special=tactic(s,intent,board);
  const role=job(gear?.job)?.name||ally?.title||(u.side==='neutral'?'Escort':hero(u)?'Companion':'Enemy');
- const intro='<nav class="seats" aria-label="Inspect units">'+seats(s,u)+'</nav>'+
-  '<header class="portrait-row">'+portrait(u)+'<div><small>'+esc(role)+'</small><strong>'+esc(u.name)+'</strong>'+
+ const nav='<nav class="seats" aria-label="Inspect units">'+seats(s,u)+'</nav>';
+ const intro='<header class="portrait-row">'+portrait(u)+'<div><small>'+esc(role)+(special?' · Next order':'')+'</small><strong>'+esc(u.name)+'</strong>'+
   '<b>'+glyph('health')+u.hp+' / '+u.max+' HP · '+esc(u.at)+'</b>'+life(u)+'</div></header>';
  const live=!s.result&&present(u);
  const end=live&&rules.preview(s,'round');
  const after=end?.ok&&find(end.state,u.id);
  const soon=after&&(after.safe?'Safe':after.hp?parts([after.hp+' HP',after.at!==u.at&&after.at]):'Falls');
  const status=parts([allowance(s,u),u.guard&&'Guarding',u.ward&&'Ward',u.light&&'Lantern',u.poison&&'Poisoned']);
- const danger=live&&allied(u)?(rules.danger(s)[u.at]||[]).map(z=>z.label).join(', '):'';
+ const threats=live&&allied(u)?rules.danger(s)[u.at]||[]:[];
+ const danger=threats.map(z=>z.label).join(', ');
  const turn=s.timeline?.indexOf(u.id);
  const echo=live&&u.echo&&rules.targets(s,'hour').includes(u.at)?u.at+' → '+u.echo:'';
  const body=section('Condition',line('Orders',status)+line('Turn',turn>=0?turn===0?'In command':turn+1:'')+
@@ -70,11 +116,16 @@ function details(s,u,board,rules){
   const price=o.group==='bag'?points(s,o.id)+' in bag':cost(o,s,true);
   return line((isSummon(o.id)?'Summon · ':'')+o.label,parts([price!=='Free'&&price,o.range&&'Range '+o.range,o.description]));
  }).join('');
- const intent=s.intents.find(i=>i.actor===u.id);
  const note=hasHide(u)&&!s.result?'<p>Stand on or beside <b>'+esc(u.at)+'</b> and tap the hide, or choose Take hide under Arts. Win the battle to keep it.</p>':
   u.side==='neutral'&&live?'<p>End the round with a hero within three squares to lead this patient to safety.</p>':'';
- const plan=intent&&live?'<h3>Next attack</h3>'+threat(intent,s):'';
- return intro+note+body+plan+equipment+section('Abilities and supplies',spells)+
+ const plan=intent&&live?(special?'':'<h3>Next order</h3>')+threat(intent,s,special,end):'';
+ const incoming=threats.map(i=>{
+  const order=tactic(s,i,board);
+  return order?row('details',i.label,'enemy',order.counter,i.actor):'';
+ }).join('');
+ // Leave enough height for the counter on a landscape phone.
+ const head=short&&special?intro+plan+nav:nav+intro+plan;
+ return head+incoming+note+body+equipment+section('Abilities and supplies',spells)+
   (live?'<footer>'+locate(u)+row('close','Return','left')+'</footer>':'');
 }
 
@@ -99,7 +150,7 @@ function targets(vm,board,rules){
   legal.map(id=>{
    const occupant=s.units.find(u=>present(u)&&u.at===id);
    const what=occupant?.name||surface(s,id,board,rules);
-   const risk=risks[id]?.map(i=>i.label).join(', ');
+   const risk=risks[id]?.map(i=>tactic(s,i,board)?.tip||i.label).join(', ');
    const label=parts([id,what,objective.includes(id)&&'Objective',risk]);
    return '<button class="'+(risk?'risk':'')+'" data-do="tile" data-key="'+id+'" title="'+esc(label)+'" aria-label="'+esc(label)+'">'+
     (risk?glyph('enemy'):objective.includes(id)?glyph('beacon'):'')+'<strong>'+id+'</strong><span>'+esc(what)+'</span></button>';
@@ -181,11 +232,11 @@ const keys=[['M · X','Move or strike'],['C · V','Arts or Bag'],['G · B','Guar
 const controls=()=>'<p>Drag to pan. Pinch or scroll to zoom. The reticle finds your hero or target and the circular arrow shows the full field.</p>'+
  section('Keyboard',keys.map(([key,text])=>line(key,text)).join(''))+row('guide','How to play');
 
-export function page(key,vm,ctx,board,rules,who){
+export function page(key,vm,ctx,board,rules,who,short=false){
  const s=vm.state,u=find(s,who)||find(s,s.active)||s.units[0];
  const views={
   menu:()=>[ctx.chapter.title,menu(vm,ctx)],list:()=>targets(vm,board,rules),
-  forecast:()=>['Round forecast',plans(s,rules)],details:()=>['Unit details',details(s,u,board,rules)],
+  forecast:()=>['Round forecast',plans(s,rules,board)],details:()=>['Unit details',details(s,u,board,rules,short)],
   conclusion:()=>conclusion(vm,ctx),guide:()=>['How to play',guide(s,ctx,rules)],controls:()=>['Controls',controls()],
   'restart-check':()=>['Restart battle?','<p>Start again with your current party and equipment. This clears your orders, unbanked JP and battle loot. Spent items stay spent.</p>'+row('restart','Restart','replay')+row('close','Keep playing','left')]
  };
