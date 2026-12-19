@@ -1,24 +1,37 @@
-# The Fallow Crown — Codex working copy
+# The Fallow Crown
 
-Start with `node --test`. To play, run `python3 -m http.server 8000 --directory dist`.
-Open `/glassfen-3d.html?look=storybook&enemy=warden&compare=1&focus=mire`
-for the Fen Warden close-up. Select **Mara Venn** to see the approved art benchmark
-under the same lens and lighting. Select **Battlefield** to play. The preview
-query is optional and ordinary users still see the original build.
+Play [The Flood Ledger](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/) or [open the gallery](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/screens/). The repository keeps the original game history. The static game runs in a mobile or desktop browser with WebGL 2.
 
-## Where the last pass ended
+## Run locally
 
-The Fen Warden’s armour was rebuilt as blackened iron with rolled bronze
-edges, asymmetric articulated shoulder plates, layered waist plates, fitted
-vambraces and painted wear that follows the curved mesh. The face, world,
-battle rules and saves were not changed. The new armour is **not visually
-approved** and has not been shipped from this working copy. See
-`dist/glassfen-warden-armor.mjs`, `dist/glassfen-mara.mjs` and `DIORAMA.md`.
+From the repository root, use a current Node runtime for the tests and a web server for the modules.
 
-First verify the close-up in the actual game, then check in motion. Keep the
-model's lanky human proportions; match Mara's sculpting and material quality
-without making the foe a recolour. Make every comparison at matched framing.
-Do not apply the art pass to Thornback or other characters until the Warden
-holds up in close-up and in motion. Keep normal planning/movement wide, keep
-combat zoom optional, and keep the compact floating action interface. Do not
-deploy to or change the sharing of the live game unless Dan asks.
+```sh
+node --test
+python3 -m http.server 8000 --directory dist
+```
+
+Open [the title screen](http://127.0.0.1:8000/) or choose a route.
+
+| Route | Destination |
+| --- | --- |
+| `/crown.html?screen=map` | Act I with gilded clouds and a zoomable painted map |
+| `/crown.html?screen=town` | Reedmarket |
+| `/crown.html?screen=tavern` | Hire companions at the Dry Boot |
+| `/crown.html?screen=market` | Trade supplies at Ferry Exchange |
+| `/glassfen-3d.html` | Glassfen |
+| `/glassfen-3d.html?panel=jobs` | Jobs, skills and equipment |
+| `/glassfen-3d.html?battle=bell` | The Drowned Bell, including practice before reaching the basilica |
+| `/screens/` | Gameplay videos and stills |
+| `/glassfen-classic.html?look=storybook&enemy=warden&compare=1&focus=mire` | Earlier Fen Warden study |
+| `/alder-ford.html` | Earlier riverbank study |
+
+Tap an order and a tile, then tap the same tile or Confirm. The Targets list offers another way to reach any legal square. Each companion gets a move and an action. Tap a portrait or a figure to inspect them. Drag to rotate and pinch to zoom. End turn resolves enemy attacks and advances the weather. Use the settings panel to disable camera cuts or enable reduced motion. Sound starts after a user gesture.
+
+The game stores one autosave and four manual slots in this browser on this device. The first launch migrates saves from the standalone battles. Use a manual slot before starting a new campaign. The public URL and localhost have separate storage.
+
+## Source
+
+The game is served directly from `dist`. The current renderer, campaign, rules, interface, vendor libraries and licensed fonts are in `dist/shrine`. Start with `ledger.mjs` for the campaign, `main.mjs` for input and event playback, and `theatre.mjs` for the 3D stage. The complete five-act narrative in `STORY.md` includes spoilers. The browser chronicle summarizes the later acts.
+
+The capture script in `tools/capture.cjs` uses Playwright and Chromium with the same deterministic event timelines as play. Music and effects are included for playback. See `tools/score/README.md` for generating them again.

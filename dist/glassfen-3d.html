@@ -1,55 +1,32 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Glassfen Diorama · The Fallow Crown</title><link rel="stylesheet" href="glassfen-3d.css"><link rel="stylesheet" href="glassfen-orders.css"><link rel="stylesheet" href="glassfen-floating.css"><link rel="stylesheet" href="glassfen-menu.css"><script type="module" src="glassfen-3d.mjs"></script></head>
-<body><main>
-<header class="top"><div class="brand"><svg viewBox="0 0 34 36" aria-hidden="true"><path d="M17 3 21 15 31 11 25 25 9 25 3 11 13 15Z M10 30h14" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>The Fallow Crown</span></div><div class="top-scene"><span>Chapter I</span><strong>Glassfen</strong></div><a href="glassfen.html">Original Glassfen</a></header>
-<section class="layout" aria-label="Glassfen battle">
- <div class="field" id="field"><canvas id="diorama" aria-label="Interactive three-dimensional Glassfen battlefield"></canvas><div class="grain"></div><div class="look" aria-hidden="true"></div>
- <h1 class="sr-only">Glassfen</h1>
- <div class="mission-hud"><div class="order-head"><span class="round" id="round"></span></div>
- <span class="objective-symbol" aria-hidden="true">◇</span><h2>Light the amber beacon</h2><p id="route"></p><div class="weather"><span id="sky"></span><strong id="forecast"></strong></div></div>
- <div class="map-key"><span class="mint"></span> Move <span class="gold"></span> Target <span class="blue"></span> Flood</div>
- <div class="tilt-focus" aria-hidden="true"></div><div class="cinematic-mask" aria-hidden="true"></div><div class="focus-caption" id="focus-caption" hidden><span>Character focus</span><strong id="focus-name"></strong><small id="focus-place"></small></div>
- <div class="camera" aria-label="Camera controls"><label class="sr-only" for="focus-unit">Focus camera on a character</label><select id="focus-unit" aria-label="Focus camera on a character"><option value="">Battlefield</option><option value="mara">Mara Venn</option><option value="mire">Mireling</option><option value="thorn">Thornback</option></select><button id="left" aria-label="Rotate left">↶</button><button id="right" aria-label="Rotate right">↷</button><button id="zoom" aria-pressed="false" aria-label="Toggle map zoom">+</button></div>
- <div class="pin-layer" id="pins"></div>
- <div class="action-caption" id="action-caption" hidden><span id="action-source"></span><strong id="action-title"></strong><small id="action-context"></small></div>
- <button id="leave-frame" type="button" class="leave-frame" hidden>Return to battle <span aria-hidden="true">↵</span></button>
- <p class="fallback" id="fallback" hidden>3D isn’t available in this browser. You can still play using the location buttons.</p>
- </div>
- <aside class="battle-dock" aria-label="Battle commands">
- <button type="button" class="orders-toggle" id="orders-toggle" aria-expanded="true" aria-controls="orders-body"><span id="terrain">Orders</span><span id="orders-toggle-symbol" aria-hidden="true">−</span></button>
- <div id="orders-body">
- <div class="turn-banner" id="turn-banner"><span class="turn-glyph" aria-hidden="true">◆</span><strong id="owner" role="status"></strong><span id="turn-guide"></span></div>
- <div class="selected-unit"><div class="hero"><div class="unit-mark" aria-hidden="true"><svg viewBox="0 0 42 46"><path d="M21 2 39 12v22L21 44 3 34V12Z M21 9 23 19l9-3-5 12H15l-5-12 9 3Z M16 33h10"/></svg></div><div class="unit-stats"><span class="overline">Warden</span><h3>Mara Venn</h3><span id="health"></span><meter id="meter" aria-label="Mara's health" min="0" max="35"></meter></div></div>
- <div class="resources" id="resources" aria-label="Turn resources"></div></div>
- <div id="danger" hidden></div><div class="command-center">
-  <div class="action-rail" role="group" aria-label="Orders this turn">
-   <div id="quick-orders" class="quick-orders" role="group" aria-label="Available actions"></div>
-   <button id="tech-toggle" class="rail-icon" type="button" aria-expanded="false" aria-controls="technique-groups"><span data-glyph="techniques" aria-hidden="true"></span><span>Techniques</span></button>
-   <button id="end" class="end rail-icon" type="button"><span data-glyph="end" aria-hidden="true"></span><span id="end-label">End turn</span></button>
-  </div>
-  <div class="technique-groups" id="technique-groups" hidden></div>
-  <div class="tactical"><p class="status" id="status" role="status"></p><details class="target-list" id="target-list" hidden><summary id="target-count">Choose a location</summary><div class="targets" id="targets" aria-label="Available locations"></div></details></div>
- </div>
- <div class="order-review" id="order-review" data-selected="false">
-  <div class="order-kicker" id="order-kicker">Target preview</div>
-  <strong id="order-name">Choose a destination</strong>
-  <p id="order-note">Select a marker on the map or open the destinations list.</p>
-  <p id="order-warning" hidden></p>
-  <div class="order-buttons" id="order-buttons" hidden><button type="button" id="order-clear">Cancel</button><button type="button" id="order-confirm">Confirm</button></div>
-  <span id="order-announcement" class="sr-only" role="status"></span>
- </div>
- <div class="dock-side">
-  <details id="extras" class="extras">
-   <summary aria-label="Options"><span data-glyph="options" aria-hidden="true"></span></summary>
-   <div class="extras-body">
-    <button id="replay-action" type="button" class="replay-action" hidden>Replay last action</button>
-    <details class="combat-gallery" id="combat-gallery"><summary>Combat gallery</summary><p>Preview the animation. This does not change your mission.</p><label class="hold-frame"><input id="hold-frame" type="checkbox"> Hold the impact frame</label><div id="gallery-actions"></div></details>
-    <details class="mission-settings"><summary>Mission settings</summary><label><input id="cinema" type="checkbox" checked> Cinematic action camera</label><label><input id="sound" type="checkbox"> Sound effects</label><button id="fresh">Restart mission</button></details>
-   </div>
-  </details>
- </div>
- </div>
- </aside>
-</section>
-</main></body></html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Fallow Crown · Glassfen</title>
+<meta name="theme-color" content="#0c1a21"><meta name="description" content="Guide Mara Venn through a flooded shrine in this turn-based tactical battle.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/svg+xml" href="./shrine/art/crown.svg">
+<link rel="apple-touch-icon" href="./shrine/art/touch.png">
+<link rel="preload" href="./shrine/art/ledger.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" href="./shrine/crown.css"><link rel="stylesheet" href="./shrine/hud.css"><link rel="stylesheet" href="./shrine/chambers.css"><link rel="stylesheet" href="./shrine/chapel.css">
+<link rel="modulepreload" href="./shrine/vendor/three.core.min.js">
+<link rel="modulepreload" href="./shrine/vendor/three.module.min.js">
+</head><body>
+<main id="battle" aria-label="The Fallow Crown · Glassfen">
+ <canvas id="shrine" tabindex="0" aria-label="Glassfen battlefield. Drag to turn, pinch to zoom, or choose a destination in Targets."></canvas>
+ <div id="pins"></div>
+ <div id="hud"></div>
+ <div id="cinematic" hidden><div id="beat" role="status"></div><button id="skip">Skip</button></div>
+ <div id="inspection" hidden></div>
+ <div id="announcer" class="sr" role="status"></div>
+ <div id="veil">
+ <small>Act I <b>✦</b> The Flood Ledger</small><h1>Glassfen</h1><div id="progress"><div></div></div><p id="loading" role="status">Crossing the eastern shallows</p>
+ <a id="rescue" href="glassfen-classic.html?look=storybook&amp;enemy=warden" hidden>Open the classic battle</a>
+ <noscript>Play requires JavaScript.</noscript></div>
+</main>
+<script type="module">
+import('./shrine/main.mjs').then(app=>app.mount()).catch(error=>{
+ console.error(error);document.querySelector('#rescue').hidden=false;
+ document.querySelector('#progress').hidden=true;
+ document.querySelector('#loading').textContent='The 3D scene could not load. Check WebGL or open the classic battle.';
+});
+</script></body></html>

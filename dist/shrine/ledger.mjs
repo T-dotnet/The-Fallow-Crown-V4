@@ -1,0 +1,436 @@
+import {illuminations,explored} from './cartography.mjs';
+import {createVault,freshBook,chapter,titleOf,playUrl,hubUrl,resumeUrl,prefKey,slots} from './vault.mjs';
+import {chapters,acts,town} from './chronicle.mjs';
+import {supplies,candidates,trade,tradeNote} from './provisions.mjs';
+import {job,rank,totalJP} from './jobs.mjs';
+import {icon} from './icons.mjs';
+import {createAudio} from './audio.mjs';
+
+const $=q=>document.querySelector(q);
+const vault=createVault(),audio=createAudio(),root=$('#folio'),note=$('#notice'),modal=$('#question');
+const roman=['I','II','III','IV','V','VI','VII'];
+const art=id=>'./shrine/art/'+id;
+const q=new URLSearchParams(location.search);
+const pages=['title','map','town','market','tavern','save','load','settings','story','intro','closing'];
+const practice=['glassfen','bell'];
+const accessible=new Set(practice);
+const money=n=>'<span class="currency"><i aria-hidden="true">✦</i>'+n+' <small>silver</small></span>';
+const sym={archer:'arrow',guard:'guard',healer:'health',mage:'frost',tonic:'health',salt:'lightning',balm:'leaf'};
+const gem='<i class="lozenge"></i>';
+const button=(k,label,sign='',value='',cls='',disabled=false)=>
+ '<button type="button" class="cut '+cls+'" data-act="'+k+'" data-val="'+value+'"'+(disabled?' disabled':'')+'>'+(sign?icon(sign):'')+'<span>'+label+'</span></button>';
+const jump=(id,label,mark='',cls='')=>button('go',label,mark,id,cls);
+const choice=(id,label,mark,active)=>button('set',label,mark,id,active?'chosen':'');
+const iconButton=(id,sign,title)=>'<button type="button" class="seal" data-act="'+id+'" title="'+title+'" aria-label="'+title+'">'+icon(sign)+'</button>';
+const heading=(label,small)=>'<div class="heading"><span class="sup">'+small+'</span><h2>'+label+'</h2></div>';
+const portraits=p=>'<div class="roster">'+[0,1].map(n=>p.party[n]?'<img alt="'+candidates.find(c=>c.id===p.party[n]).name+'" src="'+art('ally-'+p.party[n]+'.jpg')+'">':'<i>+</i>').join('')+'</div>';
+const painting=paintedAtlas();
+let followRoad=false,departed='',reveal='';
+let current=vault.get(),book=current||freshBook();
+let page=pages.includes(q.get('screen'))?q.get('screen'):'title';
+let selected=chapter(q.get('chapter')||book.map).id;
+let back=q.get('back')||'title';
+let relief=q.get('map')==='relief';
+let candidate='archer',subject=0,edit='buy',line=0,noticeTimer=0,sequence=0,world,worldReady;
+const prefs=(()=>{try{const p=JSON.parse(localStorage.getItem(prefKey));return p&&typeof p==='object'&&!Array.isArray(p)?p:{}}catch{return {}}})();
+if(!['auto','low','high'].includes(prefs.quality))prefs.quality='auto';
+prefs.reduce??=matchMedia('(prefers-reduced-motion: reduce)').matches;
+prefs.cinema??=true;prefs.quality??='auto';prefs.sound=!!prefs.sound;
+audio.setEnabled(prefs.sound);
+document.body.classList.toggle('still',prefs.reduce);
+const savePrefs=()=>{try{localStorage.setItem(prefKey,JSON.stringify(prefs))}catch{}};
+const seen=id=>book.profile.cleared.includes(id);
+const pending=id=>book.battles[id]?.s&&!book.battles[id].s.result;
+const opened=id=>accessible.has(id)&&(id==='glassfen'||seen(chapters[chapters.findIndex(c=>c.id===id)-1]?.id));
+const mapped=()=>explored(book.profile.cleared);
+const firstOpen=()=>chapters.find(c=>!seen(c.id))?.id||'bell';
+const reached=()=>chapters.filter(c=>mapped().includes(c.id));
+const space=id=>id==='town'?town.name:titleOf(id);
+function tell(text){
+ clearTimeout(noticeTimer);note.textContent=text;note.hidden=false;noticeTimer=setTimeout(()=>note.hidden=true,3200);
+}
+function store(where){
+ const next={...book,where:where||book.where};
+ if(!vault.put(next)){tell('Device storage is unavailable. Progress may be lost if you leave.');return false}
+ current=book=next;return true;
+}
+// A manual slot records the screen that opened Save without moving the autosave.
+function manualRecord(){
+ if(back==='map')return {...book,where:'map',map:selected};
+ if(['town','market','tavern'].includes(back))return {...book,where:'town',map:selected};
+ return book;
+}
+function confirmChoice(prompt,body,ok,run){
+ modal.innerHTML='<form method="dialog"><div class="crest">'+icon('crown')+'</div><h2>'+prompt+'</h2><p>'+body+'</p><footer><button value="no" autofocus>Cancel</button><button value="yes" class="primary">'+ok+'</button></footer></form>';
+ modal.returnValue='';modal.onclose=()=>{if(modal.returnValue==='yes')run()};modal.showModal();
+}
+const linework=()=>'<div class="ornament"><i></i>'+icon('crown')+'<i></i></div>';
+function front(){
+ const resume=current?(book.where==='battle'?titleOf(book.map)+' · Turn '+num(book.battles[book.map]?.s?.turn):['town','market','tavern'].includes(book.where)?town.name:'Act I · '+acts[0].title):'';
+ return '<div class="cover"><div class="cover-portrait"></div><div class="cover-panel">'+
+  '<div class="logotype">'+linework()+'<h1><span>The</span>Fallow<br> Crown</h1><div class="rule"></div></div>'+
+  '<nav aria-label="Main menu">'+
+  (current?button('resume','Continue<small>'+resume+'</small>','play','','menu primary'):'')+
+  button('new','New game','crown','','menu'+(!current?' primary':''))+
+  '<div class="twins">'+button('go','Save game','equip','save','menu',!current)+jump('load','Load game','replay','menu')+'</div>'+
+  '<div class="twins">'+jump('story','Chronicle','jobs','menu')+jump('settings','Settings','options','menu')+'</div>'+
+  '</nav></div><div class="cover-foot">'+jump('map','Act I map','home','quiet')+button('challenge','Boss fight','enemy','bell','quiet')+'</div>'+
+  '<div class="music">'+iconButton('music',prefs.sound?'sound':'muted',prefs.sound?'Mute music':'Enable music')+'</div></div>';
+}
+const num=n=>Number.isSafeInteger(n)&&n>=0?n:1;
+const navHead=(label,small,dest='map')=>'<header class="world-head">'+
+ '<div class="side">'+iconButton('back','left',dest==='title'?'Title screen':dest==='town'?'Back to Reedmarket':'Act map')+heading(label,small)+'</div>'+
+ '<nav>'+money(book.profile.silver)+button('jobs','Jobs','jobs','','compact').replace('<button','<button aria-label="Jobs and gear"')+iconButton('saves','equip','Save game')+iconButton('settings','options','Settings')+'</nav></header>';
+const mapButton=(id,cls,name,chip)=>'<button type="button" data-anchor="'+id+'" data-act="site" data-val="'+id+'" class="site '+cls+'" aria-label="'+name.replace(/<[^>]*>/g,' ')+'">'+
+ '<i>'+chip+'</i><span>'+name+'</span></button>';
+const zoom=()=>'<div class="map-zoom">'+iconButton('relief',relief?'jobs':'armor',relief?'Painted map':'3D map')+iconButton('closer','in','Zoom in')+iconButton('farther','out','Zoom out')+iconButton('north','reset',relief?'Recenter':'Map overview')+(!relief?iconButton('focus','targets','Center on '+space(selected)):'')+'</div>';
+function atlas(){
+ const c=chapter(selected),id=c.id,i=chapters.indexOf(c),won=seen(id),active=pending(id);
+ const description=active?'Turn '+num(book.battles[id].s.turn)+' · '+num(book.battles[id].s.hp)+' HP · '+c.brief:c.brief;
+ const visible=mapped(),wins=chapters.filter(a=>visible.includes(a.id)&&seen(a.id)).length,p=book.profile;
+ const company=p.party.length?'<button type="button" class="travellers" data-act="go" data-val="tavern" title="Manage companions" aria-label="Manage companions in the Dry Boot"><img src="'+art('mara.webp')+'" alt="Mara">'+p.party.map(id=>'<img alt="'+candidates.find(c=>c.id===id).name+'" src="'+art('ally-'+id+'.jpg')+'">').join('')+'</button>':'';
+ const way=visible.length>2?'<div class="turn-page">'+iconButton('prev-site','left','Previous location')+iconButton('cycle','right','Next location')+'</div>':'';
+ return navHead(acts[0].title,'Act I · '+wins+' of 7 victories','title')+company+
+ '<section class="atlas" aria-label="Act I locations">'+chapters.map((a,n)=>!visible.includes(a.id)?'':
+   mapButton(a.id,(a.id===reveal&&!prefs.reduce&&!q.has('capture')?'arriving ':'')+(a.id===id?'picked ':'')+(seen(a.id)?'cleared':opened(a.id)?'open':'locked'),a.title,
+    seen(a.id)?icon('confirm'):opened(a.id)?roman[n]:icon('lock'))).join('')+
+ mapButton('town','quay',town.name,icon('home'))+'</section>'+zoom()+
+ '<footer class="world-foot"><div class="quest"><span class="sup">Battle '+roman[i]+' · '+c.location+'</span><h3>'+c.title+'</h3><p>'+
+ (opened(id)||active?description:accessible.has(id)?'Complete '+chapters[i-1].title+' to reach this battle.':'This road will open in a later build.')+'</p></div>'+
+ '<div class="actions">'+way+jump('town',town.name,'home','town')+
+ (active?button('battle','Resume','play',id,'primary'):opened(id)?button('begin',won?'Replay':'Enter battle','strike',id,'primary'):id==='bell'?button('challenge','Practice','enemy','bell','primary'):button('cycle','Return','left'))+'</div></footer>';
+}
+function port(){
+ return navHead(town.name,'The river district')+
+ '<section class="ports" aria-label="Reedmarket shops">'+
+ mapButton('tavern','quay',town.tavern+'<small>Recruit allies</small>',icon('jobs'))+
+ mapButton('market','quay',town.market+'<small>Buy &amp; sell</small>',icon('equip'))+'</section>'+
+ '<footer class="world-foot"><div class="side">'+portraits(book.profile)+'<div class="quest"><span class="sup">Travelling company</span><h3>'+book.profile.party.length+' of 2 deployed</h3></div></div>'+
+ '<div class="actions">'+jump('tavern','Recruit','jobs')+jump('market','Trade','equip')+jump('map','Act map','right','primary')+'</div></footer>';
+}
+function inn(){
+ const p=book.profile,c=candidates.find(o=>o.id===candidate),owned=p.roster.includes(c.id),active=p.party.includes(c.id),full=p.party.length>=2;
+ const order=active?'bench':owned?'deploy':'hire';
+ const label=active?'Move to reserve':owned?full?'Party full':'Deploy':'Hire · '+c.cost+' silver';
+ return navHead(town.tavern,'Reedmarket · companions','town')+
+ '<div class="tavern"><section class="recruits" aria-label="Recruit companions">'+candidates.map(k=>
+  '<button class="recruit '+(k.id===c.id?'picked':'')+'" data-act="candidate" data-val="'+k.id+'" aria-pressed="'+(k.id===c.id)+'">'+
+  '<div class="effigy"><img src="'+art('ally-'+k.id+'.jpg')+'" alt="'+k.name+'">'+
+  (p.party.includes(k.id)?'<span class="ribbon">'+icon('confirm')+'Deployed</span>':p.roster.includes(k.id)?'<span class="ribbon gold">Reserve</span>':'')+'</div>'+
+  '<b>'+k.name+'</b><small>'+icon(sym[k.id])+k.title+'</small></button>').join('')+'</section>'+
+  '<section class="contract" aria-live="polite"><div class="deed"><div class="deed-title"><span class="sup">'+c.title+' · '+c.hp+' HP</span><h2>'+c.name+'</h2></div>'+
+  '<p>'+(owned?'“'+c.oath+'”':c.bio)+'</p></div><div class="skill"><strong>'+icon(sym[c.id])+c.ability+'</strong><p>'+c.description+'</p></div>'+
+  '<div class="hire"><div>'+portraits(p)+'<span>'+p.party.length+' / 2</span></div>'+button(order,label,active?'undo':'confirm',c.id,'primary',owned&&!active&&full||!owned&&p.silver<c.cost)+
+  '<small>'+(owned&&!active&&full?'Move someone to reserve first.':!owned&&p.silver<c.cost?'Need '+(c.cost-p.silver)+' more silver.':full&&!owned?'New hires wait in reserve.':'Party changes apply at battle start.')+'</small></div></section></div>';
+}
+function exchange(){
+ const p=book.profile,buy=edit==='buy';
+ return navHead(town.market,'Reedmarket · supplies','town')+
+ '<div class="exchange"><div class="store-tabs">'+choice('buy','Buy','equip',buy)+choice('sell','Sell','jp',!buy)+'</div>'+
+ '<section class="wares" aria-label="Trade provisions">'+supplies.map(k=>{
+  const price=buy?k.cost:k.sell;
+  return '<div class="ware">'+icon(sym[k.id])+'<div><span class="sup">'+p.bag[k.id]+' in bag</span><h3>'+k.name+'</h3><p>'+k.description+'</p></div>'+
+  button(edit,(buy?'Buy':'Sell')+' · '+price,'',k.id,'primary',buy?p.silver<price:p.bag[k.id]===0)+'</div>';
+ }).join('')+'</section><div class="store-hint">Use one supply per turn without spending an action.</div></div>';
+}
+const box=(title,eyebrow,inside)=>'<section class="book-panel"><header>'+iconButton('back','left','Back')+heading(title,eyebrow)+'</header><div class="leaves">'+inside+'</div></section>';
+function saves(writing){
+ return box(writing?'Save game':'Load game','Device storage',slots.map((key,i)=>{
+  const v=vault.get(key),auto=key==='auto';
+  const date=v?.updated?new Date(v.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+  const battle=v?.battles[v?.map]?.s;
+  const place=v?(v.where==='battle'?titleOf(v.map):['town','tavern','market'].includes(v.where)?town.name:'The Flood Ledger'):'Empty slot';
+  const info=v?job(v.profile.job).name+' · '+v.profile.silver+' silver'+(battle&&v.where==='battle'?' · Turn '+num(battle.turn)+' · '+num(battle.hp)+' HP':''):'';
+  return '<button class="slot" data-act="'+(writing?'save':'load')+'" data-val="'+key+'"'+
+  ((writing&&(auto||!current)||!writing&&!v)?' disabled':'')+'><i>'+(auto?icon('replay'):roman[i-1])+'</i>'+
+  '<div><span class="sup">'+(auto?'Autosave':'Slot '+i)+'</span><h3>'+place+'</h3><span>'+info+'</span></div>'+
+  '<div class="date">'+date+'<b>'+(writing?(auto?'Automatic':v?'Overwrite':'Save'):v?'Load':'')+'</b></div></button>';
+ }).join('')+'<p class="fine">Saved in this browser on this device. Manual slots stay separate from the autosave.</p>');
+}
+function options(){
+ const rows=[['sound','Music and effects','sound'],['cinema','Action camera','inspect'],['reduce','Reduced motion','pause'],['quality','Resolution','sun']];
+ return box('Settings','The Fallow Crown',rows.map(([key,label,mark])=>'<button class="setting" data-act="pref" data-val="'+key+'">'+icon(mark)+
+  '<span>'+label+'</span><b>'+(key==='quality'?{auto:'Adaptive',low:'Performance',high:'High'}[prefs[key]]:prefs[key]?'On':'Off')+'</b></button>').join('')+
+  '<p class="fine">Drag to rotate a battle. Pinch to zoom. Pick a tile twice to confirm, or use the target list. Reduced motion also disables camera cuts.</p>');
+}
+function chronicle(){
+ const a=acts[subject];
+ return box('Chronicle','Five acts', '<div class="acts">'+acts.map((v,i)=>choice(String(i),roman[i],null,i===subject)).join('')+
+ '</div><div class="story-leaf"><span class="sup">Act '+roman[subject]+'</span><h2>'+a.title+'</h2><blockquote>“'+a.epigraph+'”</blockquote><p>'+a.summary+'</p>'+
+ (subject===0?jump('map','Act I map','home','primary'):'<p class="fine">Story preview</p>')+'</div>');
+}
+function scene(){
+ const c=chapter(selected),out=page==='closing',lines=out?c.closing:c.opening;
+ const speaker=lines[line].speaker,actor=candidates.find(v=>v.name.startsWith(speaker));
+ const portrait=actor?art('ally-'+actor.id+'.jpg'):speaker==='Mara'?art('mara.webp'):speaker==='Vesna'?art('queen.webp'):speaker==='Fen Warden'?'./screens/warden.jpg':null;
+ const next=line<lines.length-1?'Next':out?'Return to map':'Begin battle';
+ return '<div class="scene"><header>'+heading(c.title,'Act I · The Flood Ledger')+button('skip','Skip','right')+'</header>'+
+ '<section class="speech">'+(portrait?'<img class="speaker" src="'+portrait+'" alt="">':'<i>'+icon('crown')+'</i>')+
+ '<div><h3>'+speaker+'</h3><blockquote>“'+lines[line].line+'”</blockquote></div>'+
+ button('next',next,'right','','primary')+'</section></div>';
+}
+const views={title:front,map:atlas,town:port,tavern:inn,market:exchange,settings:options,save:()=>saves(true),load:()=>saves(false),story:chronicle,intro:scene,closing:scene};
+function artLoad(){
+ if(!worldReady)worldReady=import('./world.mjs').then(mod=>mod.makeWorld($('#realm'),prefs.reduce,prefs.quality));
+ return worldReady;
+}
+async function render(keep=false){
+ const id=++sequence,live=['town','tavern','market','map'].includes(page);
+ document.body.dataset.page=page;document.body.dataset.ready='false';
+ const paper=page==='map'&&!relief;
+ if(page==='map'&&!mapped().includes(selected))selected=firstOpen();
+ document.body.classList.toggle('illuminated',paper);
+ if(!paper)painting.hide();
+ document.title=(page==='title'?'':({map:'The Flood Ledger',town:town.name,market:town.market,tavern:town.tavern,save:'Save',load:'Load',settings:'Settings',story:'Chronicle'}[page]||titleOf(selected))+' · ')+'The Fallow Crown';
+ const scrollPane='.tavern,.exchange,.leaves';
+ const oldScroll=keep&&root.querySelector(scrollPane)?.scrollTop;
+ const previous=keep?document.activeElement?.dataset:null;
+ root.innerHTML=views[page]();
+ if(oldScroll&&root.querySelector(scrollPane))root.querySelector(scrollPane).scrollTop=oldScroll;
+ if(previous?.act)root.querySelector('[data-act="'+previous.act+'"][data-val="'+previous.val+'"]')?.focus({preventScroll:true});
+ if(paper){
+  world?.screen('');document.body.classList.remove('no-map');
+  if(keep)painting.update();
+  else {
+   painting.magnify(0);
+   painting.focus(departed||selected,true);
+  }
+ }else if(live){
+  if(!keep)document.body.classList.add('loading');
+  try{
+   world=await artLoad();
+   if(id!==sequence)return;
+   if(keep)world.update();else await world.screen(page);
+   document.body.classList.remove('no-map');
+  }catch(err){
+   console.error(err);document.body.classList.add('no-map');
+   tell('The 3D view could not load. The location list is still available.');
+  }
+ }else world?.screen('');
+ if(id!==sequence)return;
+ document.body.classList.remove('loading');
+ await document.fonts.ready;
+ if(paper){
+  await painting.ready;
+  if(id!==sequence)return;
+  painting.update();
+  if(followRoad||!keep)painting.focus(selected,!followRoad);
+  followRoad=false;departed='';reveal='';
+ }else if(live)world?.update();
+ if(id!==sequence)return;
+ document.body.dataset.ready='true';
+}
+function url(){
+ const url=new URL(location.href);
+ url.searchParams.set('screen',page);url.searchParams.set('chapter',selected);
+ if(['settings','save','load','story'].includes(page))url.searchParams.set('back',back);
+ else url.searchParams.delete('back');
+ return url;
+}
+function go(to,remember=true){
+ if(!pages.includes(to))return;
+ clearTimeout(noticeTimer);note.hidden=true;
+ if(remember&&['settings','save','load','story'].includes(to))back=page;
+ if(to==='map'&&!current){selected=firstOpen();store('map')}
+ page=to;line=0;
+ if(remember)history.pushState(null,'',url());
+ render();
+}
+function leave(){
+ if(page==='title')return;
+ if(['market','tavern'].includes(page))return go('town');
+ if(page==='town'||page==='intro'||page==='closing')return go('map');
+ if(['settings','save','load','story'].includes(page)){
+  if(back==='battle')return location.assign(playUrl(book.map));
+  return go(['title','map','town','market','tavern'].includes(back)?back:'title');
+ }
+ return go('title');
+}
+function begin(id,newFight=false){
+ if(!accessible.has(id))return;
+ book.map=id;
+ if(newFight)delete book.battles[id];
+ store('battle');location.assign(playUrl(id,{fresh:newFight}));
+}
+function resumeRecord(entry){
+ if(!entry)return;
+ location.assign(resumeUrl(entry));
+}
+function finish(){
+ if(page==='intro')return begin(selected,true);
+ if(page==='closing'){
+  const dest=firstOpen();
+  if(chapters.indexOf(chapter(dest))===chapters.indexOf(chapter(selected))+1){
+   followRoad=true;departed=selected;reveal=dest;
+  }
+  selected=dest;book.map=selected;store('map');return go('map');
+ }
+}
+function command(key,v){
+ const p=book.profile;
+ if(key==='music'||key==='pref'){
+  const option=key==='music'?'sound':v;
+  prefs[option]=option==='quality'?{auto:'high',high:'low',low:'auto'}[prefs.quality]:!prefs[option];
+  savePrefs();audio.setEnabled(prefs.sound);if(prefs.sound)audio.unlock();
+  document.body.classList.toggle('still',prefs.reduce);world?.settings(prefs);
+  return render(true);
+ }
+ audio.play(key==='back'?'cancel':'select');
+ if(key==='go')return go(v);
+ if(key==='back')return leave();
+ if(key==='site'){
+  if(['town','market','tavern'].includes(v))return go(v);
+  selected=v;history.replaceState(null,'',url());followRoad=!relief;return render(true);
+ }
+ if(key==='relief'){relief=!relief;return render()}
+ if(key==='focus'&&page==='map'&&!relief)return painting.focus(selected);
+ if(key==='north'&&page==='map'&&!relief)return painting.focus();
+ if(['closer','farther','north'].includes(key))return (page==='map'&&!relief?painting:world)?.magnify({closer:1.28,farther:1/1.28,north:0}[key]);
+ if(key==='cycle'||key==='prev-site'){
+  const sites=reached(),step=key==='cycle'?1:-1;
+  return command('site',sites[(sites.indexOf(chapter(selected))+step+sites.length)%sites.length].id);
+ }
+ if(key==='candidate'){candidate=v;return render(true)}
+ if(key==='set'){if(page==='story')subject=Number(v);else edit=v;return render(true)}
+ if(['buy','sell','hire','deploy','bench'].includes(key)){
+  const next=trade(p,key,v);
+  if(p!==next){
+   book.profile=next;audio.play('confirm');
+   if(!store('town')){book.profile=p;return}
+   render(true);
+  }
+  return tell(tradeNote(p,key,v));
+ }
+ if(key==='new'){
+  const restart=()=>{book=freshBook();selected='glassfen';store('map');go('intro')};
+  if(current)return confirmChoice('Start a new game?','This replaces your autosave. Your four manual slots will stay intact.','New game',restart);
+  return restart();
+ }
+ if(key==='resume')return resumeRecord(current);
+ if(key==='challenge')return begin(v);
+ if(key==='begin'){selected=v;return go('intro')}
+ if(key==='battle')return begin(v);
+ if(key==='next'){if(++line===chapter(selected)[page==='closing'?'closing':'opening'].length)return finish();return render()}
+ if(key==='skip')return finish();
+ if(key==='saves'){if(!current)store('map');return go('save')}
+ if(key==='settings')return go('settings');
+ if(key==='jobs'){
+  if(!current)store('map');
+  return location.assign(playUrl(accessible.has(book.map)?book.map:'glassfen',{panel:'jobs',back:page})+'&from='+selected);
+ }
+ if(key==='save'&&v!=='auto'&&current){
+  const record=manualRecord();
+  const save=()=>{const ok=vault.put(record,v);tell(ok?'Saved in slot '+v+'.':'This device could not save the game.');render(true)};
+  if(vault.get(v))return confirmChoice('Replace slot '+v+'?','The previous progress in this slot will be replaced.','Save',save);
+  return save();
+ }
+ if(key==='load'&&vault.get(v)){
+  if(v==='auto')return resumeRecord(vault.get());
+  const read=()=>{const loaded=vault.load(v);if(loaded)resumeRecord(loaded);else tell('This device could not restore the save.')};
+  if(current)return confirmChoice('Load slot '+v+'?','This replaces the current autosave with your progress in this slot.','Load',read);
+  return read();
+ }
+}
+root.addEventListener('click',e=>{
+ const item=e.target.closest('button[data-act]');if(item&&!item.disabled)command(item.dataset.act,item.dataset.val);
+});
+window.addEventListener('pointerdown',()=>{if(prefs.sound)audio.unlock()},{passive:true});
+window.addEventListener('keydown',e=>{
+ if(modal.open)return;
+ if(e.key==='Escape')leave();
+ if((e.key===' '||e.key==='Enter')&&['intro','closing'].includes(page)&&document.activeElement.tagName!=='BUTTON'){
+  e.preventDefault();command('next');
+ }
+});
+window.addEventListener('popstate',()=>{
+ const url=new URL(location.href);
+ const screen=url.searchParams.get('screen')||'title';
+ selected=chapter(url.searchParams.get('chapter')||book.map).id;
+ back=url.searchParams.get('back')||'title';
+ go(pages.includes(screen)?screen:'title',false);
+});
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+if(page==='closing'&&!seen(selected))page='map';
+if(page==='intro'&&!opened(selected))page='map';
+if(['market','tavern','town','map'].includes(page)&&!current)store(page==='map'?'map':'town');
+if(q.has('capture'))window.ledger={get book(){return book},get world(){return world},go,render,command};
+render();
+
+// The painted road and the relief share the same eight destinations. A
+// location remains a real button at all zoom levels and has a keyboard name.
+function paintedAtlas(){
+ const image=document.createElement('img');image.src=art('atlas.webp');image.alt='';image.id='painted';image.draggable=false;
+ $('#world').append(image);
+ const fx=illuminations($('#world'));
+ const coords={glassfen:[.157,.792],town:[.407,.853],ford:[.693,.776],ferry:[.823,.568],
+  archive:[.525,.57],kiln:[.2,.537],gate:[.357,.410],bell:[.636,.374]};
+ let zoom=1,left=0,top=0,frame=0;
+ const fingers=new Map();
+ function update(){
+  if(!document.body.classList.contains('illuminated'))return;
+  const w=innerWidth,h=innerHeight;
+  const a=$('.world-head')?.getBoundingClientRect()?.bottom||0,b=$('.world-foot')?.getBoundingClientRect()?.top||h;
+  const room=b-a;
+  const width=Math.min(w,room*1672/941)*zoom,height=width*941/1672;
+  const limitX=Math.max(0,(width-w)/2),limitY=Math.max(0,(height-room)/2);
+  left=Math.max(-limitX,Math.min(limitX,left));top=Math.max(-limitY,Math.min(limitY,top));
+  const x=(w-width)/2+left,y=a+(room-height)/2+top;
+  Object.assign(image.style,{width:width+'px',height:height+'px',left:x+'px',top:y+'px'});
+  fx.place(x,y,width,height,{selected,reveal,cleared:book.profile.cleared,reduce:prefs.reduce,capture:q.has('capture')});
+  const compact=width<665;
+  document.body.classList.toggle('indices',compact);
+  const rail=$('.map-zoom')?.getBoundingClientRect();
+  for(const node of document.querySelectorAll('.atlas .site')){
+   const id=node.dataset.anchor,coord=coords[id],px=x+coord[0]*width,py=y+coord[1]*height;
+   const half=node.offsetWidth*.5+3,high=node.offsetHeight,pad=high*(compact?.30:.12);
+   const right=rail&&py+high>rail.top&&py-pad<rail.bottom&&rail.width<w*.46?rail.left-5:w;
+   node.style.left=Math.max(half,Math.min(right-half,px))+'px';
+   node.style.top=Math.max(a+pad+2,Math.min(b-high+pad-4,py))+'px';
+   node.style.visibility=(px<0||px>w||py<a||py>b)?'hidden':'';
+   const n=chapters.findIndex(c=>c.id===id);
+   if(n>=0)node.dataset.n=roman[n];
+   node.title=space(id);
+  }
+ }
+ const stop=()=>{cancelAnimationFrame(frame);frame=0};
+ function focus(id,instant=false){
+  stop();
+  if((id&&!coords[id])||!image.width)return;
+  const [u,v]=coords[id]||[.5,.67];
+  const aspect=innerWidth/innerHeight;
+  const room=($('.world-foot')?.getBoundingClientRect().top||innerHeight)-($('.world-head')?.getBoundingClientRect().bottom||0);
+  const target=!id?1:aspect<.84?Math.min(3.2,Math.max(2.33,1.53*room/innerWidth)):
+   Math.min(3.18,Math.max(id==='glassfen'?2.08:1.9,innerWidth/room*(id==='glassfen'?1.01:.88)));
+  const w=image.getBoundingClientRect().width/zoom*target;
+  const h=w*941/1672;
+  const z=zoom,ox=left,oy=top,endX=(.5-u)*w,endY=((id==='glassfen'?.575:.67)-v)*h;
+  const start=performance.now(),duration=departed?1590:910;
+  function slide(now){
+   const t=instant||prefs.reduce||q.has('capture')?1:Math.min(1,Math.max(0,(now-start)/duration));
+   const k=t*t*t*(t*(t*6-15)+10);
+   zoom=z+(target-z)*k;
+   left=ox+(endX-ox)*k;top=oy+(endY-oy)*k;
+   update();
+   if(t<1)frame=requestAnimationFrame(slide);
+  }
+  slide(start);
+ }
+ function magnify(step=0){
+  stop();
+  if(!step){zoom=1;left=0;top=0}
+  else {const before=zoom;zoom=Math.max(1,Math.min(3.2,zoom*step));left*=zoom/before;top*=zoom/before}
+  update();
+ }
+ const distance=()=>{const [a,b]=[...fingers.values()];return b?Math.hypot(a.x-b.x,a.y-b.y):0};
+ image.addEventListener('pointerdown',e=>{stop();image.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})});
+ image.addEventListener('pointermove',e=>{
+  const p=fingers.get(e.pointerId);if(!p)return;
+  const before=distance();left+=(e.clientX-p.x)/fingers.size;top+=(e.clientY-p.y)/fingers.size;
+  p.x=e.clientX;p.y=e.clientY;
+  if(before)magnify(distance()/before);else update();
+ });
+ image.addEventListener('lostpointercapture',e=>fingers.delete(e.pointerId));
+ image.addEventListener('wheel',e=>{e.preventDefault();magnify(Math.exp(-Math.max(-180,Math.min(180,e.deltaY))*.002))},{passive:false});
+ window.addEventListener('resize',update);
+ return {update,magnify,focus,hide(){stop();fx.hide()},ready:image.decode().catch(()=>{})};
+}
