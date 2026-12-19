@@ -89,6 +89,16 @@ function skull(m,id,colors,coat,ram){
   wire(m,ridge,[.015,.017,.012],gold);
   wire(m,[P(.039,.013,nose-.026),P(.088*width,.046,.214),P(.102*width,.116,.125)],
    .011,shade,LEATHER);
+  // Recessed nostrils and the two sides of the chased cheek strap. Keep
+  // the orbit clear of the independently animated eyes and lower jaw.
+  const nostril=P(.033,-.009,nose+.042);
+  m.oval(nostril,[.014,.012,.005],'100d19',LEATHER,6,3);
+  wire(m,[P(.018,.001,nose+.045),P(.033,.009,nose+.041),P(.046,.003,nose+.038)],
+   [.001,.004,.002],chin,FUR,4);
+  const Q=(u,v,h=0)=>P((.156-v*.013+h)*width,.034+u*.05,.165+v*.027+h*.52);
+  bezel(m,[Q(1,0),Q(0,1),Q(-1,0),Q(0,-1)],Q(0,0,.014),field,gilt);
+  wire(m,[P(.16*width,.086,.142),Q(.6,0),Q(-.9,0),P(.134*width,-.061,.124)],
+   [.006,.004,.007,.009],gold,METAL,4);
   if(id==='toll'||id==='witness'){
    // A stamped brass witness or a weighted scale at the temple.
    const p=P(.17,.034,.11);
@@ -138,6 +148,14 @@ function harness(m,id,colors,coat,pack){
    const r=coin?.052:lean?.021:.034;
    m.oval(p,[.017,r,r],coin?gilt:trim,coin?METAL:ENAMEL,7,4);
    if(coin)m.oval(shift(p,t<.5?-.011:.011),[.011,.029,.029],brass,METAL,7,4);
+   // Both flanks catch light from above. Fold each lozenge into the
+   // saddle curvature, with the high point over the seam of its plate.
+   const Q=(u,v,d=0)=>at((t<.5?.268:.732)+u*.092,z+step*(.51+.364*v),h+.008+d);
+   bezel(m,[Q(-1,0),Q(0,1),Q(1,0),Q(0,-1)],Q(0,0,.022),ram?shade:trim,gilt);
+   for(const s of sides){
+    const a=Q(s*.695,0,.013),b=Q(s*.203,-.107,.018),c=Q(s*.203,.107,.018);
+    m.tri(a,b,c,ram?trim:field,ENAMEL);
+   }
   }
  }
  for(const t of [0,1])wire(m,line(12,u=>at(t,start+(.216-start)*u,.019)),.01,gilt);

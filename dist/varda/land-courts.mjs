@@ -4,12 +4,17 @@ import {both,marine,ridge,russet,cupola,jade,aperture,plaque} from '../shrine/wi
 import {icon,crossKey,arcade} from '../shrine/foreshore-bridge-stone.mjs';
 import {pier,archway,gate,shrine,silk,lamp} from './land-craft.mjs';
 import {pavilion,barge,wares} from './land-festival.mjs';
+import {rainPool} from './land-procession.mjs';
 import {lanternRoof,rosette,waterWindows} from './land-guilds.mjs';
 
 function booth(ctx,p,yaw,colour,level){
  const {r,k}=ctx;
- const obj=ctx.landmark('Goldsmith’s table',p,2.79,2.09,level+2.365,t=>{
+ const obj=ctx.landmark('Goldsmith’s table',p,2.89,2.71,level+3.707,t=>{
   pier(t,r,k,zero,2.513,1.48,level);
+  // The rear belfry stands on a masonry spur behind the shop counter.
+  const x=Math.sign(p[0])*.477;
+  t.box([x,level*.5-.151,-.897],[1.013,level+.099,.524],k.wall[2]);
+  t.box([x,level-.061,-.897],[1.155,.133,.576],k.stone[2]);
   for(const s of both)stamp(t,[s*1.194,0,0],s*PI/2,1,b=>waterWindows(b,[0,.264,0],2,1.31,level-.671,'134b4b'));
   stamp(t,[0,level-1.051,0],0,1,m=>{
    m.box([0,1.334,.022],[1.96,.555,.751],'7e361e',WOOD);
@@ -24,7 +29,7 @@ function booth(ctx,p,yaw,colour,level){
     strut(m,[s*.918,1.565,.481],[s*.918,2.421,.481],.036,gold);
     lantern(m,[s*.782,1.657,.182],.702);
    }
-   silk(m,r,[0,2.805,-.482],2.243,1.116,.479,colour,'ffe1ad');
+   silk(m,r,[0,2.805,-.482],2.243,1.116,.479,colour,p[0]>0?'891528':'0d444c');
    wares(m,p[0]>0);
    for(let i=-2;i<=2;i++){
     const x=.312*i,y=2.083-.101*cos(2.52*i);
@@ -51,16 +56,10 @@ export function feast(ctx){
    b.box([.056,.052,0],[.083,.059,.044],gold,METAL);
   });
   ctx.mechanism(tile,a=>key.rotation.z=s*(.23-1.56*a));
-  booth(ctx,[s*4.39,0,-5.129],-.219*s,s<0?'c53517':'951b1a',board.cell(s<0?'C2':'K2').y+.016);
+  booth(ctx,[s*4.39,0,-5.129],-.219*s,s<0?'14847b':'ca2c16',board.cell(s<0?'C2':'K2').y+.016);
   lamp(ctx,[s*5.942,0,2.138],.883,.935);
-  lamp(ctx,[s*2.427,0,4.43],.623,.77);
-  // Small gilded dolphins at the rim of the basin pour into the rain pool.
-  const p=[s*1.396,.487,-1.885];
-  m.lathe(p,[[-.42,.13],[.034,.128],[.276,.089],[.364,.178]],j=>j===1?ivory:gold,METAL,8);
-  m.oval(shift(p,0,.398),[.135,.14,.129],gold,METAL,9,4);
-  m.tube(Array.from({length:16},(_,i)=>shift(p,-s*.282*i/15,.411-.839*(i/15)**2,.093+i*.037)),
-   .021,'bfe4df',GLAZE,5);
  }
+ rainPool(ctx);
 }
 function book(m,p,w){
  stamp(m,p,0,w,t=>{

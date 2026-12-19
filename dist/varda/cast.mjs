@@ -118,7 +118,19 @@ function raincoat(m,lamp){
   const a=i*TAU/8;
   const x=sin(a),y=cos(a);
   const p=(u,v)=>Q(.47*x*u+y*v,.163*y*u-x*v*.31);
-  bezel(m,[p(.24,0),p(.58,.091),p(.87,0),p(.58,-.091)],p(.56,0),lamp?orange:river,gilt);
+  bezel(m,[p(.5,0),p(.654,.084),p(.87,0),p(.654,-.084)],p(.65,0),lamp?orange:river,gilt);
+ }
+ // A wick rising from a cup and an endless ferryman's knot. Sample each
+ // stitch on the pleats so that the back reads at a high camera angle.
+ const E=(x,y,d=0)=>P(x*.221,.463-y*.078,.013+d);
+ if(lamp){
+  wire(m,line(10,t=>E(t*1.34-.67,-.73+.31*cos(t*TAU))),.0056,gilt);
+  wire(m,[E(0,-.64),E(0,.132)],.009,cream,BROCADE,7);
+  bezel(m,[E(0,.125),E(-.281,.365),E(.195,.96),E(.331,.474)],
+   E(.098,.441,.011),orange,cream);
+ }else{
+  wire(m,line(32,t=>E(.886*sin(TAU*t),.571*sin(TAU*2*t),.006*cos(TAU*t))),.0057,gilt);
+  for(const s of sides)wire(m,[E(0,s*.636),E(0,s*.912)],.0049,frost,ENAMEL);
  }
  for(let i=-3;i<=3;i++){
   const x=i*.22;
@@ -143,7 +155,10 @@ function firebasket(m){
   const a=TAU*i/8;
   const P=(r,y)=>arc(zero,a,r,y);
   wire(m,[P(.045,.154),P(.082,.181),P(.103,.298),P(.118,.313)],[.006,.009,.006,.009],i%2?gilt:brass);
-  drop(m,P(.085,.204),.01,.019,red);
+  // Alternating garnet and carnelian lancets catch the firelight.
+  const L=(v,u,d=0)=>arc(zero,a+u*.246,.094+v*.007+d,.242+v*.039);
+  bezel(m,[L(-1,0),L(-.126,1),L(1,0),L(-.126,-1)],L(0,0,.011),i%2?rust:red,gilt);
+  for(const s of sides)wire(m,[L(.14,0,.004),L(.84,1.51*s)],.0036,gold,METAL,4);
  }
  for(const [y,r] of [[.178,.083],[.202,.088],[.282,.103],[.3,.111]])wire(m,line(16,t=>arc(zero,t*TAU,r,y)),.0065,gilt);
  for(let i=0;i<7;i++){
@@ -157,10 +172,15 @@ function firebasket(m){
 function boathook(m){
  m.rod([0,-.271,0],[0,.535,0],.019,.015,'693315',WOOD,10);
  for(const y of [-.282,-.205,.102,.419,.482,.512])m.lathe([0,y,0],[[-.012,.019],[0,.025],[.011,.019]],gilt,METAL,10);
- const edge=[[0,.483,0],[-.048,.577,0],[-.034,.679,0],[0,.751,0],[.072,.659,0],[.116,.62,0],[.104,.515,0],[.08,.597,0],[.029,.58,0]];
+ wire(m,line(32,t=>arc(zero,t*TAU*5,.018,.133+.261*t)),.0048,cream,BROCADE,4);
+ const edge=[[0,.483,0],[-.048,.577,0],[-.034,.679,0],[0,.751,0],[.041,.659,0],[.029,.58,0]];
+ // The beak's concave underside stays open in silhouette.
+ const hook=[edge[4],[.124,.628,0],[.104,.515,0],[.081,.59,0],edge[5]];
  for(const s of sides){
   const center=[.008,.608,.021*s];
-  for(let i=0;i<edge.length-1;i++)m.tri(edge[i],edge[i+1],center,i%2?iron:frost,STEEL);
+  for(let i=0;i<edge.length;i++)m.tri(edge[i],edge[(i+1)%edge.length],center,i%2?iron:frost,STEEL);
+  m.fan(hook,iron,STEEL,[.097,.613,.016*s]);
+  wire(m,[edge[4],[.097,.613,.016*s],hook[2]],[.007,.006,.0015],gilt);
   wire(m,[edge[0],[0,.593,.026*s],edge[3]],[.008,.01,.002],gilt);
   drop(m,[0,.553,.021*s],.019,.034,river);
  }

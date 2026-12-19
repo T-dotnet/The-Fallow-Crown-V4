@@ -182,11 +182,29 @@ export function headpiece(m,id,colors,cap){
   [.25,.119,.122],[.305,.071,.071],[.326,.03,.027]],j=>j===2?black:j===5?gold:shade,STEEL,16,0,.53);
  band(m,.187,.14,.144,.008,gilt);
  band(m,.06,.124,.124,.006,gold);
+ // Enamel lozenges inset above the visor. A full set of cuts across the
+ // back keeps the helmet recognisable in the raised tactical view.
+ for(let i=0;i<16;i++){
+  const a=i*TAU/16;
+  const cut=(u,v,h=0)=>{
+   const t=a+u*.146,r=.134-v*.006+h;
+   return [r*sin(t),.215+.018*v,(r+.003)*cos(t)];
+  };
+  bezel(m,[cut(0,-1),cut(-1,0),cut(0,1),cut(1,0)],cut(0,0,.008),i%2?field:shade,gold);
+ }
  for(const s of sides){
   const P=(x,y,z)=>[x*s,y,z];
   if(!veil){
    const jaw=[P(.008,.128,.146),P(.108,.113,.088),P(.079,.039,.103),P(.009,.009,.13)];
-   bezel(m,jaw,P(.062,.082,.151),cheek,clerk?ivory:gold);
+   const crown=P(.062,.082,.151);
+   bezel(m,jaw,crown,cheek,clerk?ivory:gold);
+   if(!clerk&&!mask){
+    // Three etched vents in each cheekpiece. The nose and brow stay
+    // clear of the archer's nocked arrow.
+    const cut=(u,v)=>shift(lerp(crown,lerp(jaw[3],jaw[2],u),v),0,0,.0018);
+    for(const u of [.16,.47,.78])
+     m.quad(cut(u-.062,.25),cut(u+.062,.25),cut(u+.074,.717),cut(u-.074,.717),shade,ENAMEL);
+   }
   }
   if(mask){
    lens(m,P(.065,.14,.151),.061,'20bbc3',false);

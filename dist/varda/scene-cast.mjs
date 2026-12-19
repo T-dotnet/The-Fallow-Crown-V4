@@ -18,7 +18,7 @@ export async function cast(art,board,state){
  const old=state.units.filter(original).map(u=>u.id==='mara'?{...u,loadout:null}:u);
  const units=company(art,{units:old});
  const special=board.boss?await Promise.all([
-  import('../shrine/foreshore-patients.mjs'),import('../shrine/foreshore-veyra.mjs')]):null;
+  import('../shrine/foreshore-patients.mjs'),import('./cast-veyra.mjs')]):null;
  for(const u of state.units){
   if(u.id==='mara')dress(units.mara,art,u.loadout);
   else if(newcomer(u.id))units[u.id]=recruit(u.id,art);

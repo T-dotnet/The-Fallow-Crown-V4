@@ -6,7 +6,7 @@ import {dress,recruit} from './cast.mjs';
 import {item,job} from './gear.mjs';
 
 async function mounted(art){
- const {veyra}=await import('../shrine/foreshore-veyra.mjs');
+ const {veyra}=await import('./cast-veyra.mjs');
  const a=veyra(art);
  const head=a.root.getObjectByName('Veyra’s gaze'),key=a.root.getObjectByName('The Last Key');
  // The original riding rig caches its last sample. Remove only the

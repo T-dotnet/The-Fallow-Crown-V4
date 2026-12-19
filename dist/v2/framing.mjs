@@ -10,7 +10,9 @@ export function frameCourt(w,h,cam,bounds={}){
  const bottom=bounds.bottom??(short?98:w<=535?138:145);
  const left=bounds.left??7,right=bounds.right??(w>535?49:7);
  const {yaw,zoom}=cam,turn=Math.abs(sin(yaw-homeAngle)),rear=smooth(.3,-.67,cos(yaw));
- const pitch=campaign?(portrait?.69:short?.423:.502)+.21*rear+turn*.14:glassfen?(portrait?.633:short?.331:.376)+.228*rear+turn*.174:(portrait?.735:short?.353:.393)+.199*rear+turn*.12;
+ const clock=board.id==='lastkey',canopy=board.id==='feast';
+ const facade=clock||canopy?smooth(.42,.92,cos(yaw)):0;
+ const pitch=campaign?(portrait?.69:short?.423:.502-(clock?.036:.047)*facade)+.21*rear+turn*.14:glassfen?(portrait?.633:short?.331:.376)+.228*rear+turn*.174:(portrait?.735:short?.353:.393)+.199*rear+turn*.12;
  const c=cos(yaw),s=sin(yaw),cv=cos(pitch),sv=sin(pitch);
  const half=.44*(Math.abs(s)+Math.abs(c));
  let west=Infinity,east=-Infinity,high=-Infinity,low=Infinity;
@@ -30,7 +32,21 @@ export function frameCourt(w,h,cam,bounds={}){
  const boxW=Math.max(w*.6,w-left-right),boxH=Math.max(68,h-top-bottom-head-3);
  // Limit extra empty sea at the foot of a portrait phone while leaving
  // enough depth above the loft for the bell and the gold sky.
- const base=Math.max(glassfen?(portrait?11.8:13.58):(portrait?13.85:15.26),(east-west)*w/boxW,(high-low)*w/boxH);
+ const floor=Math.max(glassfen?(portrait?11.8:13.58):(portrait?13.85:15.26),(east-west)*w/boxW);
+ if(facade){
+  // Fit the dial or processional canopy in the clear gap between the
+  // banners. Use any empty sky before changing map scale. Keep the whole
+  // movement grid clear of the command rail at every camera angle.
+  const [x,y,z]=clock?[2.337,7.914,-8.66]:[0,board.revision===1?5.78:7.3,-6.9];
+  const summit=y*cv-(x*s+z*c)*sv;
+  const room=portrait||short?0:smooth(1060,1380,w)*Math.max(0,Math.min(top+head-15,.1*h));
+  const clear=boxH*floor/w-(high-low);
+  const spare=Math.max(0,clear);
+  const lift=Math.max(0,summit-high-spare*.5-room*Math.max(floor/w,(high-low)/boxH));
+  const pan=Math.min(spare,2*lift);
+  high+=facade*(pan+(lift-pan*.5)/(1+room/boxH));
+ }
+ const base=Math.max(floor,(high-low)*w/boxH);
  const span=base/zoom,scale=base/w;
  const x=(east+west)*.5+(right-left)*.5*scale;
  const y=((high+low)*.5+(top+head-bottom-3)*.5*scale)/cv;

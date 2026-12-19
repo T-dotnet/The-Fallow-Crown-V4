@@ -935,7 +935,7 @@ body[data-chapter=glassfen] .chapter-art{object-position:75% 28%}
 /* With WebGL unavailable, the original folio opens the same illuminated
    island as the second edition. Scope this to shops, never to the atlas. */
 body.no-map:is([data-page=town],[data-page=market],[data-page=tavern]){
- background-image:url(art/atlas-reedmarket.webp);background-position:50% 55%;
+ background-image:var(--reedmarket-view);background-position:50% 55%;
 }
 body.no-map[data-act=II]:is([data-page=town],[data-page=market],[data-page=tavern]){
  background-image:var(--loafbridge-view);background-position:50% 47%;

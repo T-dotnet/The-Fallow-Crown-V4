@@ -1,15 +1,17 @@
 // The goldsmiths' fête is held on both banks. The brass pavilion and the
 // travelling workshop have the same pierced sun sewn into the red silk.
 import {PI,TAU,sin,cos,smooth,shift,lerp,zero,METAL,WOOD,GLAZE,CLOTH,GLOW,BROCADE,gold,brass,gilt,ivory} from '../shrine/forge.mjs';
-import {strut,ray,star,lantern,pillar,pennon,oak,stamp} from '../shrine/road-craft.mjs';
-import {both,plaque} from '../shrine/winter-trim.mjs';
-import {icon,arcade} from '../shrine/foreshore-bridge-stone.mjs';
+import {strut,ray,star,lantern,oak,stamp} from '../shrine/road-craft.mjs';
+import {both} from '../shrine/winter-trim.mjs';
+import {icon} from '../shrine/foreshore-bridge-stone.mjs';
+import {belfry,offering,canopy} from './land-procession.mjs';
 import {pier} from './land-craft.mjs';
 import {lanternRoof,rosette,waterWindows} from './land-guilds.mjs';
 
 // Fronts of the two workshops. The gilders display a crown and enamel
 // combs. Across the square the founders set out chased two-handled cups.
 export function wares(m,founders){
+ belfry(m,founders?1:-1);
  const enamel=founders?'842115':'0c5151';
  m.box([0,1.672,.223],[1.333,.053,.447],enamel,BROCADE);
  for(const s of both){
@@ -53,33 +55,6 @@ export function wares(m,founders){
  }
 }
 
-function gallery(m,h,s){
- const x=s*1.857;
- m.box([x,h+.741,-.435],[1.298,1.482,.973],'173339',GLAZE);
- m.box([x,h+1.504,-.438],[1.36,.154,1.112],gold,METAL);
- lanternRoof(m,[x,h+1.565,-.434],.856,['11514d','1b7061','193b3f','24827b']);
- for(const n of both){
-  const p=[x+n*.577,h,.071];
-  strut(m,p,shift(p,0,1.526),.049,gilt);
-  m.box(shift(p,0,1.45),[.169,.127,.138],gold,METAL);
- }
- // These enamel doors are revealed as the gate silks draw back.
- rosette(m,[x,h+.908,.092],.391,'b43714',12);
- for(let j=-1;j<=1;j++)m.box([x+j*.2,h+.261,.062],[.094,.364,.034],gold,METAL);
-}
-
-function garland(m,r,a,b,sag){
- const q=t=>shift(lerp(a,b,t),0,-sag*sin(PI*t));
- const n=15;
- for(let i=0;i<n;i++){
-  const left=q((i+.08)/n),right=q((i+.92)/n),mid=q((i+.5)/n);
-  const tip=shift(mid,.038,-r(.092,.226),.044);
-  strut(m,q(i/n),q((i+1)/n),.012,gilt,METAL,4);
-  m.tri(left,right,tip,r.pick(['bd2410','c39029','f7d683','a32218','225354']),CLOTH);
-  m.tri(lerp(left,tip,.39),lerp(right,tip,.39),shift(lerp(mid,tip,.631),0,0,.006),gilt,METAL);
- }
-}
-
 function opened(board,state,clip,still){
  const active=state.bells??state.done??[],e=clip?.event;
  if(still||e?.order!=='beacon'||!board.goals.includes(e.to))return active.length;
@@ -88,61 +63,51 @@ function opened(board,state,clip,still){
 export function pavilion(ctx){
  const {board,landmark,r,k,make,mechanism,updates}=ctx;
  const level=board.cell('G1').y+.024;
- const dais=landmark('Feast of Rain · the public portrait',[0,0,-6.152],5.918,2.232,level+3.26,m=>{
+ const dais=landmark('Feast of Rain · the public portrait',[0,0,-6.152],5.918,2.232,level+4.58,m=>{
   pier(m,r,k,zero,5.878,2.212,level);
-  // The face remains below the crown, even when the high walk is raised.
-  const centre=[0,level+1.142,.242];
-  m.box([0,level+.677,.124],[1.767,1.354,.244],'163942',GLAZE);
-  m.rod(shift(centre,0,0,-.134),centre,.934,.949,'15333d',GLAZE,40);
-  icon(m,[0,level+.105,.476],1.316);
+  // The goldsmiths frame the votive with their two enamel cup bearers.
+  const centre=[0,level+1.595,.233];
+  m.box([0,level+.84,.105],[2.453,1.68,.244],'102637',GLAZE);
+  m.rod(shift(centre,0,0,-.254),centre,1.316,1.334,'123540',GLAZE,40);
+  icon(m,[0,level+.133,.577],1.81);
   for(const s of both){
-   gallery(m,level,s);
-   stamp(m,[s*2.873,0,0],s*PI/2,1,b=>waterWindows(b,[0,.239,0],3,2.031,level-.687,'2e534e'));
-   const inner=[s*1.177,level,.272],end=[s*2.657,level,.559];
-   pennon(m,r,end,1.727,.122*s,'a42916');
-   pillar(m,r,inner,1.586,.102,k.stone);
-   arcade(m,r,[s*1.961,level,.935],1.305,.403,5);
-   lantern(m,shift(inner,0,1.584),.814,true,'184653');
-   strut(m,shift(inner,0,1.311),shift(end,0,1.241),.039,brass);
-   garland(m,r,shift(end,0,1.67,.053),[s*.911,level+1.907,.564],.366);
-   for(let i=0;i<5;i++){
-    const a=shift(inner,s*(.247+i*.218),1.29-i*.011);
-    const b=shift(a,0,-.251-.086*sin(i*1.72));
-    strut(m,a,b,.011,gilt,METAL,3);
-    plaque(m,b,i===2?.145:.083,i%2?'8b1d15':'155856',6);
+   const x=1.978*s;
+   m.box([x,level+1.036,-.22],[1.429,2.072,1.057],'16343e',GLAZE);
+   lanternRoof(m,[x,level+2.047,-.449],.796,['11514d','1b7061','193b3f','24827b']);
+   offering(m,[x,level+.069,.566],s);
+   stamp(m,[s*2.873,0,0],s*PI/2,1,t=>waterWindows(t,[0,.239,0],3,2.031,level-.687,'2e534e'));
+   for(const d of both){
+    const base=[x+d*.663*s,level,.419],head=shift(base,0,d<0?2.658:2.369);
+    strut(m,base,head,.072,gold);
+    for(const p of [shift(base,0,.088),shift(head,0,-.189)])
+     m.lathe(p,[[-.097,.113],[0,.119],[.079,.101],[.163,.077]],i=>i===1?'138676':gilt,METAL,8);
    }
+   m.box([x,level+.047,.623],[1.28,.094,.386],gold,METAL);
   }
-  const crest=[0,level+2.292,.059];
-  m.ring(shift(crest,0,-1.15),1.055,1.173,gold,METAL,20,'xy',.947,2.194);
-  strut(m,shift(crest,0,-.499),shift(crest,0,.415),.051,gold);
-  for(const s of both)for(let i=0;i<4;i++){
-   const low=shift(crest,s*(i+.42)*.143,-.258);
-   const tip=shift(low,s*(.094+i*.017),.598-.073*i,.023);
-   m.rod(low,tip,.087,0,gilt,METAL,5);
-   m.oval(tip,[.049,.071,.049],'ad1a19',GLAZE,6,3);
-  }
-  rosette(m,shift(crest,0,.16,.067),.194,'a4241f');
+  canopy(m,level);
  });
  // The two curtains gather at their outer posts when the corresponding
  // gates open. All moving parts are children of the cutaway landmark.
  for(const s of both){
-  const curtain=make('Festival silk · '+s,[s*2.447,level+1.31,.166],m=>{
-   const at=(i,j)=>[-s*1.249*i/12,-.865*j/5+.068*sin(i*PI/12),.052*sin(i*1.58)+.006*j*j];
-   for(let i=0;i<12;i++)for(let j=0;j<5;j++)
-    m.quad(at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1),j===4?gold:i%4===0?'7b1512':'b62817',j===4?METAL:BROCADE);
+  const curtain=make('Festival silk · '+s,[s*2.857,level+2.314,.645],m=>{
+   const at=(i,j)=>[-s*(.358+.042*sin(j*.749))*i/6,-.215*j+.117*sin(i*PI/3),.044*sin(i*1.58)+.128*sin(j*.469)];
+   for(let i=0;i<6;i++)for(let j=0;j<10;j++){
+    const trim=j===8||i===0||i===5;
+    m.quad(at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1),trim?gilt:i%3===0?'7b1512':'b62817',trim?METAL:BROCADE);
+   }
   },dais);
   mechanism(board.goals[s<0?0:1],(open,t)=>{
    curtain.scale.x=1-.781*open;
    curtain.rotation.x=.076*sin(1.54*t+s);
   });
  }
- const corona=make('Halo of the gilders',[0,level+1.142,.347],m=>{
-  for(const [lo,hi,c] of [[.754,.84,brass],[.85,.919,gilt],[.93,.966,gold]])
+ const corona=make('Halo of the gilders',[0,level+1.595,.337],m=>{
+  for(const [lo,hi,c] of [[1.018,1.067,brass],[1.076,1.131,gilt],[1.145,1.182,gold]])
    m.ring(zero,lo,hi,c,METAL,52,'xy');
   for(let i=0;i<44;i++){
    const a=TAU*i/44;
-   const root=ray(zero,.918,a),tip=ray(zero,i%2?1.047:1.195,a);
-   for(const s of both)m.tri(root,ray(zero,.993,a+.047*s,.025),tip,s>0?gold:gilt,METAL);
+   const root=ray(zero,1.173,a),tip=ray(zero,i%2?1.233:1.371,a);
+   for(const s of both)m.tri(root,ray(zero,1.211,a+.047*s,.025),tip,s>0?gold:gilt,METAL);
   }
  },dais);
  updates.push((t,s,v,still,clip)=>{corona.rotation.z=.069*sin(t*.877)+opened(board,s,clip,still)*PI/44});
@@ -152,7 +117,10 @@ export function pavilion(ctx){
 // with the hull, while the waterline follows the scene's actual tide.
 export function barge(ctx){
  const {landmark,make,updates,art}=ctx;
- const q=[6.675,0,3.883];
+ // Moor once on the visible side of the quay. The loaded boat keeps its
+ // berth during camera orbits, zooms, action shots and device rotation.
+ const canvas=art.gl?.domElement;
+ const q=canvas?.clientWidth<canvas?.clientHeight*.91?[1.85,0,7.413]:[5.676,0,5.087];
  const hull=landmark('Goldsmiths’ barge',q,2.758,1.39,2.584,m=>{
   const edge=(i,s,h)=>{
    const x=i/6;

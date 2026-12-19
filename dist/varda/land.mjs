@@ -11,8 +11,8 @@ function palette(dusk,horizon,deep,shoal,stone,wall,lacquer,leaf,air,flame){
   lacquer,leaf,air,flame,mist:air==='rain'?.08:air==='snow'?.059:.034};
 }
 const colours={
- feast:palette(.049,'bd9261','113849','308080',
-  'a68b6e c9ae8a b79a7d ab8967 c3af97','7b573e 815034 956443 6e4c46','952c1b','ffda79','gold',[0,2.3,-4.28]),
+ feast:palette(.124,'cb884d','0b2a3d','16676a',
+  '827370 968981 79716c 877972 918880','393c42 484147 473c39 343b40','82211b','ffda79','rain',[0,3.6,-5.23]),
  witness:palette(.205,'948f90','173346','498895',
   'baa99f b69d8b c7b5aa bdb198 c1a590','565467 71626a 555369 876e68','1b4372','ffe4a7','paper',[0,2.6,-3.18]),
  dye:palette(.41,'575b7e','190f40','433a94',
@@ -58,13 +58,14 @@ const raised=(state,id,clip)=>{
 };
 
 async function bridge(art,k){
- const source=await import('../shrine/foreshore-bridge.mjs');
- const land=source.build(art);
+ const [source,{buildHour}]=await Promise.all([import('../shrine/foreshore-bridge.mjs'),import('./land-hour.mjs')]);
+ const land=source.build(art),hour=buildHour(land.root,art.paint);
  fitPanels(land.root,art.paint);
  return {...k,root:land.root,floor:land.walk,mist:.058,update(time,state,view,reduce,clip){
   const e=clip?.event;
   land.tick(time,view,reduce,{done:state.bells??state.done,
    action:['beacon','ring','interact'].includes(e?.kind)?'interact':'',targets:[e?.to],progress:clip?.progress});
+  hour.update(time,state,view,reduce,clip);
  }};
 }
 export async function buildLand(art,board){

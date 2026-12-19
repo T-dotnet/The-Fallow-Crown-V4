@@ -21,6 +21,7 @@ const vault=createVault(),audio=createAudio(),root=$('#folio'),note=$('#notice')
 const roman=['I','II','III','IV','V','VI','VII','VIII'];
 const art=id=>'./shrine/art/'+id;
 const q=new URLSearchParams(location.search);
+document.body.style.setProperty('--reedmarket-view','url("'+campaignArt('reedmarket')+'")');
 document.body.style.setProperty('--loafbridge-view','url("'+campaignArt('loafbridge')+'")');
 const pages=['diary','contracts','title','chapters','map','town','market','tavern','save','load','settings','story','intro','closing'];
 const accessible=new Set([...south,...northernChapters].map(c=>c.id));
