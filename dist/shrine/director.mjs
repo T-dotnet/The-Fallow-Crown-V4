@@ -184,16 +184,39 @@ export const axes=(yaw,pitch)=>({
 export function blendView(a,b,t){
  return frame(lerp(a.look,b.look,t),Math.exp(mix(Math.log(a.span),Math.log(b.span),t)),angle(a.yaw,b.yaw,t),mix(a.pitch,b.pitch,t));
 }
+// Integrate a smooth velocity ramp at each end of the camera move. Both
+// velocity and acceleration vanish as the player regains control. Keep
+// the middle of the ramp at a steady speed instead of rushing through it.
+function glide(t){
+ const r=.29,u=clamp(t),x=Math.min(u,1-u),k=x/r;
+ const distance=(x<r?r*k*k*k*(1-.5*k):x-.5*r)/(1-r);
+ return u<.5?distance:1-distance;
+}
+export function shotPulse(e,t,hold){
+ if(hold)return 1;
+ const seconds=timeFor(e);
+ // A single step or damage tick can be over in a few frames. Leave the
+ // map steady there. Longer shots still reach full framing before impact.
+ const strength=smooth(.56,1.44,seconds);
+ const enter=clamp(.52/seconds,.22,.34);
+ const exit=clamp(.57/seconds,.21,.34);
+ return strength*glide(t/enter)*glide((1-t)/exit);
+}
 // Pick a side once from the event's fixed bearing. Taking the shortest
 // path to a moving shot every frame flips the orbit at the antipode. Limit
 // the turn during brief reactions so a poison tick cannot spin the field.
 export function blendShot(wide,shot,t,e,bearing=0){
+ if(t<=0)return wide;
  const orbit=angle(wide.yaw,bearing,1)-wide.yaw;
  const sweep=angle(bearing,shot.yaw,1)-bearing;
- const limit=Math.min(PI,timeFor(e)*1.48);
- const view=blendView(wide,shot,t);
- view.yaw=wide.yaw+(clamp(orbit,-limit,limit)+sweep)*t;
- return view;
+ const limit=Math.min(PI,timeFor(e)*(walk(e.kind)?.34:.91));
+ const yaw=wide.yaw+(clamp(orbit,-limit,limit)+sweep)*t;
+ const span=Math.exp(mix(Math.log(wide.span),Math.log(shot.span),t));
+ // Interpolate the subject's distance from centre in screen space.
+ // Linear world-space panning lets a distant subject slip *out* of
+ // frame as the lens closes, then races to catch up during the last frames.
+ const pan=1-(1-t)*Math.min(1,span/wide.span);
+ return frame(lerp(wide.look,shot.look,pan),span,yaw,mix(wide.pitch,shot.pitch,t));
 }
 export function resetView(width,height){
  const portrait=height>width*1.14;
@@ -239,8 +262,11 @@ export function boardFrame(cam,w,h,insets,tiles,landmarks,pitch,at,eye,minSpan,p
 // focus during the animation, before the next rules frame takes effect.
 export function arrival(wide,s,e,t){
  if(!wide.tracking||!e?.frame?.at||t<=0)return wide;
- const {at,follow}=wide.tracking,to=e.frame.at;
- if(at===to||at!==s.at&&!s.allies?.some(a=>a.at===at&&a.id===e.actor))return wide;
+ const {at,follow}=wide.tracking;
+ const ally=at===s.at?null:s.allies?.find(a=>a.at===at);
+ if(at!==s.at&&!ally)return wide;
+ const to=ally?e.frame.allies?.find(a=>a.id===ally.id&&a.hp)?.at||e.frame.at:e.frame.at;
+ if(at===to)return wide;
  const delta=mul(sub(point(to),point(at)),follow*smooth(.04,.96,t));
  const {right,up}=axes(wide.yaw,wide.pitch);
  const motion=add(mul(right,dot(right,delta)),mul(up,dot(up,delta)));
@@ -351,7 +377,7 @@ export function cinematic(wide,s,e,poses,t,ratio,power=1,hold=false){
  if(!power)return wide;
  const [shot,bearing]=shoot(s,e,poses,t,ratio);
  const walkPower=e.kind==='enemy-move'?.51:e.kind==='move'?.62:1;
- const pulse=hold?1:smooth(0,.225,t)*(1-smooth(e.defeated.length?.84:.795,1,t));
+ const pulse=shotPulse(e,t,hold);
  const k=power*walkPower*pulse;
  return blendShot(wide,shot,k,e,bearing);
 }

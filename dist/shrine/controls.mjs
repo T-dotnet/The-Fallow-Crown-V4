@@ -29,7 +29,7 @@ export function arrowTarget(choices,origin,key,project,reviewing=false){
 export function cameraFrame(from,to,fraction){
  if(fraction>=1)return to;
  if(fraction<=0)return from;
- const t=1-(1-clamp(fraction))**3;
+ const t=fraction*fraction*(3-2*fraction);
  const yaw=to.yaw-from.yaw;
  return {...to,
   yaw:from.yaw+Math.atan2(Math.sin(yaw),Math.cos(yaw))*t,

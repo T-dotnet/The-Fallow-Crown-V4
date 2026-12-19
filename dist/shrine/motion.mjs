@@ -12,16 +12,29 @@ const DOWN=V(0,-1,0), UP=V(0,1,0);
 const ramp=(t,a,b)=>smooth(a,b,t);
 const beat=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d));
 const damp=(t,start,frequency,decay)=>{
- const d=Math.max(0,t-start);
+ // Build impulse velocity over a few frames without advancing the hit.
+ const elapsed=max(0,t-start),soft=min(.028,.72/frequency);
+ const d=elapsed<soft?.5*elapsed*elapsed/soft:elapsed-.5*soft;
  return Math.sin(frequency*d)*Math.exp(-decay*d)*(1-ramp(t,.85,1));
 };
 
+// Ease the last stretch of a reaching arm. A straight clamp on the
+// shoulder-to-wrist distance gives the elbow infinite angular velocity
+// at full extension. Use the same reach for weapon aim and the IK solve.
+function armReach(length,limit){
+ const soft=.031;
+ if(length<=limit-soft)return length;
+ const x=clamp((limit+soft-length)/(2*soft));
+ return limit-soft*x*x*x*(2-x);
+}
+
 // Two-segment inverse kinematics. Both joints retain their modelled length.
 // A pole vector picks the bend direction independently for knees and elbows.
-function solve(upper,lower,end,goal,pole,orientation){
+function solve(upper,lower,end,goal,pole,orientation,arm=false){
  const q=goal.clone().sub(upper.position);
  const a=-lower.position.y,b=-end.position.y;
- const d=clamp(q.length(),abs(a-b)+1e-5,a+b-1e-5);
+ const length=q.length(),limit=a+b-1e-5;
+ const d=clamp(arm?armReach(length,limit):length,abs(a-b)+1e-5,limit);
  const f=q.normalize();
  const k=pole.addScaledVector(f,-f.dot(pole));
  if(k.lengthSq()<1e-6)k.set(1,0,0).addScaledVector(f,-f.x);
@@ -179,7 +192,7 @@ function ferryman(p,t){
 function aid(a,p,t){
  if(a.id==='healer'){
   const lift=beat(t,.17,.407,.544,.78);
-  p.hand.lerp(V(.209,.457,.313),lift);
+  p.hand.lerp(V(.209,.486,.297),lift);
   p.left.lerp(V(-.102,.298,.352),lift);
   p.sword.slerp(quat(.243,.21,.095),lift);
  }else if(a.id==='mage'){
@@ -358,8 +371,8 @@ function advance(p,t){
 // controls the arc across the opponent. A short hold keeps impact legible.
 function cut(p,t,reach,height,counter=false){
  advance(p,t);
- const wind=beat(t,.004,.205,.251,.438);
- const swing=beat(t,.212,.445,.471,.718);
+ const wind=beat(t,.004,.205,.224,.438);
+ const swing=beat(t,.187,.445,.471,.742);
  const cross=beat(t,.428,.601,.664,.94);
  const back=beat(t,.574,.729,.77,.98);
  const settle=damp(t,.47,27,6.8);
@@ -381,8 +394,9 @@ function cut(p,t,reach,height,counter=false){
  p.hand.lerp(V(-.028,.116,.255),cross);
  p.hand.lerp(V(.203,.076,.279),back*.7);
  p.left.lerp(V(-.162,.23,.265),wind*(counter?.168:1));
- p.left.lerp(V(-.354,.104,-.098),max(swing,cross));
- p.shield.slerp(quat(.05,-1.34,-.42),max(swing,cross));
+ const follow=swing+cross*(1-swing);
+ p.left.lerp(V(-.354,.104,-.098),follow);
+ p.shield.slerp(quat(.05,-1.34,-.42),follow);
  // The hand starts above the shoulder. The point trails, then whips through.
  const aim=clamp(Math.atan2(height,.97),-.68,.68);
  p.sword.slerp(quat(.33,1.22,-.13),beat(t,0,.208,.265,.44)*k);
@@ -437,8 +451,8 @@ function shieldFace(kind,height){
 
 function thrust(p,t,distance,height,blocked){
  advance(p,t);
- const wind=beat(t,.002,.22,.29,.43);
- const spear=beat(t,.27,.437,.472,blocked?.64:.715);
+ const wind=beat(t,.002,.22,.246,.43);
+ const spear=beat(t,.237,.437,.472,blocked?.68:.715);
  const draw=beat(t,.47,.609,.652,.92),snap=damp(t,.464,26,6);
  const length=clamp(distance,.75,2);
  p.aim=beat(t,.249,.411,.474,blocked?.57:.654);
@@ -490,8 +504,8 @@ function loose(p,t,height,distance){
 // answering bell, then catches the returning note on the shield.
 function reprieve(p,t){
  const bow=beat(t,.004,.087,.201,.427);
- const high=beat(t,.058,.163,.381,.46);
- const fast=beat(t,.372,.46,.553,.721),recoil=damp(t,.459,61,21);
+ const high=beat(t,.058,.163,.351,.46);
+ const fast=beat(t,.346,.46,.553,.721),recoil=damp(t,.459,61,21);
  const receive=beat(t,.568,.703,.836,.998);
  p.y-=.162*bow+.068*fast+.042*receive;
  p.z+=.046*bow+.129*fast-.059*receive;
@@ -515,7 +529,7 @@ function reprieve(p,t){
  p.flex+=.082*bow+.481*fast+.138*receive;
 }
 function magic(p,t,key){
- const gather=beat(t,.005,.212,.255,.463),blast=beat(t,.202,.429,.484,.791);
+ const gather=beat(t,.005,.236,.255,.463),blast=beat(t,.179,.429,.484,.816);
  const wave=beat(t,.39,.55,.656,.97),kick=damp(t,.452,34,8);
  p.x+=.038*gather-.03*blast;
  p.y-=.069*gather+.026*wave;
@@ -606,8 +620,8 @@ function defense(p,t,kind,distance,height,step){
   return;
  }
  const clash=beat(t,.267,.427,.466,.613);
- const push=beat(t,.459,.537,.596,.844);
- const release=beat(t,.476,.58,.64,.909);
+ const push=beat(t,.459,.563,.596,.862);
+ const release=beat(t,.476,.611,.64,.932);
  const snap=damp(t,.455,48,8);
  p.y-=.053*clash+.028*push;
  p.x-=.038*clash;p.z+=.105*clash-.099*push;
@@ -624,7 +638,7 @@ function defense(p,t,kind,distance,height,step){
 }
 
 function recoil(p,t,power){
- const hit=beat(t,0,.194,.23,.736),bend=beat(t,.127,.338,.41,.88);
+ const hit=beat(t,0,.208,.23,.736),bend=beat(t,.098,.35,.41,.91);
  const kick=damp(t,.017,18,6);
  p.z-=power*(.093*hit+.021*bend);p.x-=power*.048*hit;
  p.y-=power*.094*bend;
@@ -654,6 +668,7 @@ function collapse(p,t){
  p.roll=mix(p.roll,-.173,rest);p.look=mix(p.look,-.322,rest);
  p.flex*=1-rest;
  p.relax=ramp(t,.12,.442);
+ p.rest*=1-rest;
  p.drop=ramp(t,.164,.83);
  p.hipAngle=-1.396*fall+.043*bodyBounce;
 }
@@ -739,7 +754,8 @@ function bladeDirection(a,p,arm,goal,chest){
  const forearm=-arm.elbow.position.y-arm.hand.position.y-.00001;
  const wrist=V();
  function locate(){
-  wrist.copy(goal).sub(arm.shoulder.position).clampLength(.013,forearm);
+  wrist.copy(goal).sub(arm.shoulder.position);
+  wrist.setLength(max(.013,armReach(wrist.length(),forearm)));
   wrist.add(arm.shoulder.position).applyQuaternion(chest).add(a.rig.position);
  }
  locate();
@@ -807,7 +823,12 @@ function reach(a,p){
    const rest=blade?quat(1.624,a.fen?.266:.439,-.024):quat(-1.445,-.165,.206);
    if(blade&&a.sword.userData.gearRoll)rest.multiply(quat(0,-a.sword.userData.gearRoll,0));
    if(blade&&a.ranger)rest.multiply(quat(0,PI/2,0));
-   facing.slerp(local.clone().multiply(rest),p.drop);
+   // Let the weapon fall forward as the torso tips back. Interpolating
+   // straight to the ground in chest space can cross 180 degrees mid-fall,
+   // flipping the shortest arc and snapping the bow or hammer backwards.
+   const release=blade?quat(1.034,.31,-.17):quat(-.87,-.42,.127);
+   facing.premultiply(chest).slerp(release,ramp(p.drop,0,.63))
+    .slerp(rest,p.drop).premultiply(local);
   }
   if(blade)bladeDirection(a,p,{shoulder,elbow,hand},goal,chest);
   // The sentry's recurve and the Warden's deep shield rim extend beyond the
@@ -817,9 +838,12 @@ function reach(a,p){
    const minY=clearance(hand,chest.clone().multiply(facing));
    goal.addScaledVector(up,max(0,minY-up.dot(goal)-rig.position.y));
   }
-  const pole=V(sign*.64,-.83,-.69);
+  // A drawn-back wrist can line up with a fixed elbow pole during a
+  // spear thrust or counter. Lower the elbow as the hand passes the hip.
+  const drawBack=blade?1-ramp(goal.z,-.145,.074):0;
+  const pole=V(sign*(.64-.46*drawBack),-.83-.35*drawBack,-.69);
   if(p.arch&&!blade)pole.lerp(V(-1.1,-.052,.388),p.arch);
-  solve(shoulder,elbow,hand,goal,pole,facing);
+  solve(shoulder,elbow,hand,goal,pole,facing,true);
   if(p.display&&blade){
    // Roll around the hilt until the wrist meets the base of the palm.
    // This keeps the blade's direction fixed as the forearm follows it.
@@ -980,7 +1004,7 @@ export function animate(a,time,event=null,progress=1,options={}){
     if(reaction)busy=1-ramp(t,.836,1);
     else if(e.kind==='guard')busy=ramp(t,.04,.68);
     else if(!guard&&attacking&&!['weather','poison','burn'].includes(e.kind))busy=options.footing?.active??beat(t,0,.197,.836,1);
-    else if(!guard&&struck)busy=beat(t,.46,.54,.79,1);
+    else if(!guard&&struck)busy=beat(t,.46,.617,.751,1);
    }
    if(a.fitting&&!event)present(a,p);
    else survey(p,1-busy);

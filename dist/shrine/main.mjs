@@ -1,3 +1,4 @@
+import {cadence,sampleAction} from './timing.mjs';
 import {nextOrder,quickAttack} from './relay.mjs';
 import {densityChanges,qualityMode} from './resolution.mjs';
 import {demo,demoReturn} from './edition.mjs';
@@ -75,7 +76,7 @@ export async function mount(){
   insets:{left:0,right:0,top:0,bottom:0}};
  let backup=reversal(prior?.undo,vm,{restore,configure,issue}),timeline=null,needsFrame=true,pinStamp='',statusTimer=0,displayClock=2.14,lastFrame=0,lastTime=0;
  let manual=false,quality=1,cameraMove=null;
- const budget=frameBudget();
+ const budget=frameBudget(),frameDue=cadence();
  const save=(where='battle')=>{
   book.profile=vm.profile;
   // A visit to the fitting room from town must not start a fight or
@@ -303,7 +304,7 @@ export async function mount(){
  }
  function act(key,id=vm.s.at){
   const response=issue(vm.s,key,id);if(!response||vm.busy)return;
-  vm.heldView=null;
+  releaseView();
   backup=!response.state.result&&(walk(key)||key.startsWith('move-'))?{key,to:id,s:vm.s,heads:vm.heads,profile:vm.profile}:null;
   nextProfile=response.events.reduce(reward,vm.profile);
   if(response.state.result)nextProfile=reward(nextProfile,{kind:response.state.result,boss:response.state.boss,thresher:response.state.thresher});
@@ -324,7 +325,18 @@ export async function mount(){
    vm.s=finalState;finalState=null;vm.busy=false;movie.hidden=true;
    const prev=vm.profile;vm.profile=nextProfile;nextProfile=null;growth(prev,vm.profile);
    if(!demo&&vm.s.result==='win')recordDiscovery(map,{victory:true});
+   // Capture the resolved position before the command passes to someone
+   // else. Even at high zoom the first frame stays where the last one ended.
+   const handoff=!manual&&!vm.reduce&&!vm.s.result&&vm.cam.zoom>1.05;
+   const previous=handoff&&stage.tacticalView(vm);
    const saved=save();calculate(true,issued);
+   if(previous&&previous.tracking?.at!==stage.tacticalView(vm).tracking?.at){
+    const to=vm.cam;
+    vm.cam={...to};
+    vm.heldView=previous;
+    releaseView();
+    if(!to.explore)cameraMove={from:vm.cam,to,start:performance.now(),handoff:true};
+   }
    const acting=vm.s.allies.find(a=>vm.mode.endsWith('-'+a.id));
    if(acting)$('#announcer').textContent=acting.name+' · '+(vm.mode.startsWith('move-')?'Move':acting.art);
    if(!saved)note('Device storage unavailable · progress is temporary');
@@ -482,16 +494,20 @@ export async function mount(){
   lastTime=now;
   if(!vm.reduce&&!dialog.isOpen())displayClock+=Math.min(.1,gap);
   if(cameraMove){
-   const {from,to,start}=cameraMove,t=(now-start)/225;
+   const {from,to,start,handoff}=cameraMove,t=(now-start)/(handoff?380:260);
    vm.cam=cameraFrame(from,to,t);needsFrame=true;
    if(t>=1)cameraMove=null;
   }
   if(timeline){
-   if(timeline.start==null)timeline.start=now;
-   timeline.progress=clamp((now-timeline.start)/1000/timeline.seconds);
-   if(timeline.progress>=1)advance();
+   if(sampleAction(timeline,now)>=1){
+    advance();
+    // The next event's zero pose is already drawn below. Starting the
+    // clock one frame later duplicated that pose at every cut.
+    if(timeline)timeline.start=now;
+   }
   }
-  if(!vm.busy&&!needsFrame&&(vm.reduce||now-lastFrame<1000/(vm.inspect?36:29)-1))return;
+  if(!vm.busy&&!needsFrame&&vm.reduce)return;
+  if(!frameDue(now,vm.busy||needsFrame))return;
   if(lastFrame&&!vm.reduce&&!dialog.isOpen()&&vm.quality==='auto'){
    const next=budget.sample(now-lastFrame,quality);
    if(next!==quality){quality=next;resize()}

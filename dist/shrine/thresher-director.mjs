@@ -1,5 +1,5 @@
 import {point,field} from './thresher-board.mjs';
-import {boardFrame,frame,blendShot,arrival,place,walk,casting,aidView} from './director.mjs';
+import {boardFrame,frame,blendShot,shotPulse,arrival,place,walk,casting,aidView} from './director.mjs';
 import {add,sub,mul,lerp,shift,clamp,smooth,mix,cos,sin,PI} from './forge.mjs';
 
 const wheel=[[0,7.018,-5.072],[-1.53,6.41,-5.16],[1.53,6.41,-5.16],[-5.58,4.031,-4.43],[5.58,4.031,-4.43]];
@@ -114,6 +114,6 @@ export function bellScene(giant,wide,s,e,poses,t,ratio,power,hold){
   const span=3.423-.316*swing+.857*high+.636*release+(split?.76:0);
   view=shot(mark,span,angle,.243-.119*swing+.103*release,Math.max(2.621,2.288+high));
  }
- const pulse=hold?1:smooth(0,k==='ruin'?.129:.183,t)*(1-smooth(k==='ruin'?.916:e.defeated.length?.861:.775,1,t));
+ const pulse=shotPulse(e,t,hold);
  return blendShot(wide,view,power*pulse*(walk(k)?.668:1),e,bearing);
 }

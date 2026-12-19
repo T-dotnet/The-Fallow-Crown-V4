@@ -1,5 +1,5 @@
 import {point,field} from './basilica-board.mjs';
-import {boardFrame,frame,blendShot,arrival,place,walk,casting,aidView} from './director.mjs';
+import {boardFrame,frame,blendShot,shotPulse,arrival,place,walk,casting,aidView} from './director.mjs';
 import {add,mul,lerp,shift,clamp,smooth,mix,cos,sin,PI} from './forge.mjs';
 
 // The queen is substantially taller than the playable field. Frame her
@@ -93,6 +93,6 @@ export function bellScene(giant,wide,s,e,poses,t,ratio,power,hold){
  const kick=smooth(.423,.456,t)*(1-smooth(.462,.676,t))*(controlled?.095:.046);
  aim=shift(aim,kick*cos(t*92),kick*sin(t*131),0);
  const shot=frame(aim,Math.max(span,minHeight*ratio),yaw,pitch);
- const pulse=hold?1:smooth(0,k==='ruin'?.14:.201,t)*(1-smooth(k==='ruin'?.91:e.defeated.length?.86:.777,1,t));
+ const pulse=shotPulse(e,t,hold);
  return blendShot(wide,shot,power*pulse*(walk(k)?.65:1),e,bearing);
 }
