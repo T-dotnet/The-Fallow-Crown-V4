@@ -1,0 +1,186 @@
+// Load ../shrine/ledger.css, then ../v2/map/map.css (edition 2 only),
+// ../varda/atlas.css and ./atlas.css. Pass <main id="folio"> as root.
+// This page shares the original map's camera, glints, cloud bank and controls.
+import {paintedAtlas} from '../shrine/painted-atlas.mjs';
+import {illuminations} from '../shrine/cartography.mjs';
+import {icon} from '../shrine/icons.mjs';
+import {viewSettings} from '../v2/preferences.mjs';
+import {acts,chapters} from './story.mjs';
+import {inventory} from './gems-core.mjs';
+import {paintingFor} from './atlas-paint.mjs';
+
+const roman=['I','II','III','IV'];
+const town='The Jeweller';
+const fit='The Jeweller · Fit gems';
+const link=(page,label,sign,style='',name=label)=>'<button type="button" class="map-link '+style+
+ '" data-page-link="'+page+'" aria-label="'+name+'" title="'+name+'">'+icon(sign)+(label?'<span>'+label+'</span>':'')+'</button>';
+const control=(action,label,sign,extra='')=>'<button type="button" class="seal" data-act="'+action+
+ '" aria-label="'+label+'" title="'+label+'" '+extra+'>'+icon(sign)+'</button>';
+
+// Practice, bookmarks and battles in progress may be beyond the current
+// frontier. Keep those seals without upgrading any intervening battles.
+export function route({act,chapter,profile={},edition,from,back}){
+ const volume=acts.find(entry=>entry.act===Number(act))||acts[0];
+ const list=chapters.filter(c=>c.act===volume.act);
+ const wins=Array.isArray(profile.cleared)?profile.cleared:[];
+ const pending=profile.battle?.id;
+ const frontier=list.find(c=>!wins.includes(c.id))||list.at(-1);
+ const current=list.find(c=>c.id===chapter)||list.find(c=>c.id===pending)||frontier;
+ const available=list.filter(c=>c===current||c===frontier||wins.includes(c.id)||pending===c.id);
+ const isolated=available.filter(c=>c.number>frontier.number).map(c=>c.id);
+ const prior=list[current.number-2]?.id;
+ const departed=current===frontier&&prior&&from===prior&&wins.includes(prior)&&!wins.includes(current.id)?prior:'';
+ return {list,current,frontier,available,isolated,volume,wins,pending,departed,back,
+  gems:inventory(wins).length,classic:String(edition)==='1'};
+}
+
+function head({list,volume,wins,classic,gems,back}){
+ const victories=list.filter(c=>wins.includes(c.id)).length;
+ return '<header class="world-head"><div class="side">'+
+  link('back','','left','seal back',back==='battle'?'Return to battle':'Chapter select')+
+  '<div class="heading"><span class="sup">Act '+volume.numeral+' · '+victories+' of '+list.length+
+  ' victories</span><h2>'+volume.name+'</h2></div></div><nav aria-label="Campaign">'+
+  '<button type="button" data-page-link="gems" class="currency" aria-label="'+gems+' gems · Fit gems" title="'+fit+'">'+
+  '<i aria-hidden="true"></i>'+gems+' <small>gems</small></button>'+
+  link('jobs','Jobs','jobs','cut compact','Jobs and gear')+
+  (classic?link('save','','equip','seal','Save game'):'')+
+  control('menu','Campaign menu','options','aria-haspopup="dialog" aria-controls="vm-menu"')+'</nav></header>';
+}
+
+function company({classic,volume,wins}){
+ const party=['mara.webp','ally-archer.jpg','ally-mage.jpg'].map(file=>'<img src="/shrine/art/'+file+'" alt="">').join('');
+ const select=classic?link('chapters','Chapter select','lantern','cut volume-change chapter-access'):'';
+ const next=volume.act===4&&wins.includes('firebird');
+ const shortcut=next?link('nextAct','Act V','right','cut volume-change','Act V map'):
+  link('previousAct',volume.act===4?'Act III':'Act IV','left','cut volume-change',volume.act===4?'Act III map':'Act IV map');
+ return '<div class="map-links"><button type="button" class="travellers" data-page-link="gems" aria-label="Fit the company’s gems" title="'+
+  fit+'">'+party+'</button>'+select+shortcut+'</div>';
+}
+
+function locations({available,pending,wins,volume},c,reveal){
+ const pins=available.map(({id,title,number})=>{
+  const active=id===c.id,busy=id===pending,done=wins.includes(id);
+  const state=busy?'in progress':done?'complete':'available';
+  const badge=busy?icon('play'):done?icon('confirm'):roman[number-1];
+  const style=busy?'resumable':done?'cleared':'open';
+  return '<button type="button" data-act="site" data-anchor="'+id+'" data-choose="'+id+'" data-val="'+id+
+   '" class="site '+style+(active?' picked':'')+(id===reveal?' arriving':'')+'" aria-current="'+(active?'location':'false')+
+   '" aria-label="'+title+', '+state+'"><i>'+badge+'</i><span>'+title+'</span></button>';
+ }).join('');
+ return '<section class="atlas" aria-label="Act '+volume.numeral+' locations">'+pins+
+  '<button type="button" class="site quay" data-act="site" data-anchor="town" data-val="town" data-page-link="gems" aria-label="'+
+  fit+'"><i>'+icon('home')+'</i><span>'+town+'</span></button></section>'+
+  '<div class="map-zoom" role="group" aria-label="Map view">'+control('north','Map overview','reset')+
+  control('focus','Center on '+c.title,'targets')+'</div>';
+}
+
+function foot({available,pending,wins,classic},c){
+ const busy=pending===c.id,won=wins.includes(c.id);
+ const action=link('battle',busy?'Resume':won?'Replay':'Enter battle',busy?'play':won&&!classic?'replay':'strike',
+  'primary cut',busy?'Resume battle':won?'Replay battle':'Enter battle');
+ const step=available.length>1?'<div class="turn-page">'+control('prev-site','Previous location','left')+
+  control('cycle','Next location','right')+'</div>':'';
+ return '<footer class="world-foot"><div class="quest" aria-live="polite" aria-atomic="true"><span class="sup">'+
+  'Battle '+roman[c.number-1]+' · '+c.subtitle.replace(/^[IV]+ · /,'')+'</span><h3>'+c.title+'</h3><p>'+
+  c.goal+'</p></div><div class="actions">'+step+link('gems',town,'home','town cut',fit)+action+'</div></footer>';
+}
+
+function menu({wins,volume,pending,list},c){
+ const other=list.find(entry=>entry.id===pending&&entry!==c);
+ const destinations=[['diary','Field diary','quill'],['chapters','Chapters','lantern'],
+  ['save','Save game','equip'],['load','Load game','replay'],
+  ['previousAct',volume.act===4?'Act III map':'Act IV map','left']];
+ if(volume.act===4)destinations.push(['nextAct','Act V map','right']);
+ destinations.push(['scene','Watch opening','play']);
+ if(wins.includes(c.id))destinations.push(['ending','Watch ending','crown']);
+ destinations.push(['menu','Title screen','crown']);
+ return '<dialog id="vm-menu" aria-labelledby="vm-caption"><header><h2 id="vm-caption">Campaign</h2>'+
+  control('close','Close menu','close','autofocus')+'</header><nav aria-label="Campaign pages">'+
+  destinations.map(([page,label,stamp])=>link(page,label,stamp,'cut')).join('')+
+  (other?link('resume','Resume','play','cut','Resume '+other.title):'')+'</nav></dialog>';
+}
+export function markup(road,c=road.current,reveal=''){
+ return head(road)+company(road)+locations(road,c,reveal)+foot(road,c)+menu(road,c);
+}
+
+export async function mountAtlas(root,ctx){
+ const road=route(ctx),{list,available,volume,wins,current}=road;
+ const edition=road.classic?'1':'2',prefs=viewSettings(edition),capture=!!ctx.capture;
+ const body=document.body,controller=new AbortController(),{signal}=controller;
+ body.classList.add('illuminated');
+ body.classList.toggle('still',prefs.reduce||capture);
+ Object.assign(body.dataset,{page:'map',version:edition,lanternAtlas:volume.numeral});
+ root.setAttribute('aria-label','Campaign map');
+ root.inert=true;
+ root.insertAdjacentHTML('beforebegin','<div id="world" aria-hidden="true"></div><div id="veil"></div>');
+ const plate=paintingFor(volume.act,list,road.isolated);
+ let c=current,departed=road.departed,reveal=departed?c.id:'';
+ const space=id=>id==='town'?fit:list.find(entry=>entry.id===id)?.title;
+ const painting=paintedAtlas(root,()=>({
+  selected:c.id,chapters:list,cleared:wins,reveal,departed,space,roman,prefs,capture
+ }),{src:plate.src,first:list[0].id,create:world=>({...illuminations(world,plate),coords:plate.coords})});
+ const $=q=>root.querySelector(q);
+ function render(){
+  root.innerHTML=markup(road,c,!capture&&!prefs.reduce?reveal:'');
+  body.dataset.chapter=c.id;
+ }
+ function choose(next){
+  if(!next)return;
+  if(next!==c){
+   const previous=document.activeElement?.dataset.act;
+   c=next;render();
+   ctx.selected?.(c.id);
+   painting.update();
+   if(previous==='site')$('.site.picked')?.focus({preventScroll:true});
+   else if(previous)$('[data-act="'+previous+'"]')?.focus({preventScroll:true});
+  }
+  painting.focus(c.id);
+ }
+ const cycle=step=>choose(available[(available.indexOf(c)+step+available.length)%available.length]);
+ render();
+ painting.edition(volume.act);
+ await Promise.all([document.fonts.ready,painting.ready]);
+ painting.magnify(0);
+ if(departed)painting.focus(departed,true);
+ painting.focus(c.id,!departed);
+ departed='';reveal='';
+ root.addEventListener('click',e=>{
+  const item=e.target.closest('button');
+  if(!item)return;
+  const page=item.dataset.pageLink;
+  if(page){
+   if($('#vm-menu').open)$('#vm-menu').close();
+   if(page==='resume')ctx.go('battle',road.pending);
+   else ctx.go(page,c.id);
+   return;
+  }
+  switch(item.dataset.act){
+   case 'site':choose(available.find(entry=>entry.id===item.dataset.anchor));break;
+   case 'cycle':cycle(1);break;
+   case 'prev-site':cycle(-1);break;
+   case 'north':painting.focus();break;
+   case 'focus':painting.focus(c.id);break;
+   case 'menu':$('#vm-menu').showModal();break;
+   case 'close':$('#vm-menu').close();break;
+  }
+ },{signal});
+ window.addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented)return;
+  const key=e.key;
+  if(key==='Escape')ctx.go('back',c.id);
+  else if(key==='Home')painting.focus();
+  else if(key==='End')painting.focus(c.id);
+  else if(key==='+'||key==='=')painting.magnify(1.28);
+  else if(key==='-'||key==='_')painting.magnify(1/1.28);
+  else if(key==='ArrowRight'||key==='ArrowDown')cycle(1);
+  else if(key==='ArrowLeft'||key==='ArrowUp')cycle(-1);
+  else return;
+  e.preventDefault();
+ },{signal});
+ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{
+  body.classList.toggle('still',prefs.reduce||capture);
+  painting.focus(c.id,true);
+ },{signal});
+ root.inert=false;
+ return ()=>{controller.abort();painting.hide()};
+}

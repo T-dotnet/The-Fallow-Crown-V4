@@ -1,0 +1,29 @@
+/* The seal in the header counts collected gems in the shared case. */
+[data-lantern-atlas] .world-head .currency i{
+ width:1.2em;height:1.32em;clip-path:polygon(50% 0,98% 31%,88% 76%,50% 100%,12% 76%,2% 31%);
+ border:0;border-radius:0;box-shadow:none;
+ background:conic-gradient(from 25deg at 48% 47%,#ffecaa,#d87a36,#70322a,#fff4b9,#ce9d40,#ffecaa)
+}
+[data-lantern-atlas] .world-head .currency i:before{
+ content:"";width:.93em;height:1.03em;clip-path:inherit;
+ background:conic-gradient(from 8deg at 48% 38%,#98f8ef 0 13%,#2f9994 13% 30%,#0d5968 30% 48%,#108d96 48% 68%,#52dcd3 68% 84%,#e1ffff 84%)
+}
+
+/* On narrow phones keep enough room between the two rails for a full
+   location name. The camera measures the rails to place edge markers. */
+@media(max-width:390px) and (orientation:portrait){
+ [data-lantern-atlas][data-version="1"] :is(.map-links,.map-zoom){top:calc(var(--T) + 77px)}
+ [data-lantern-atlas][data-version="1"] .map-links{flex-direction:column;align-items:flex-start}
+ [data-lantern-atlas][data-version="1"] .map-links .volume-change{
+  width:82px;min-height:36px;padding:3px 4px;white-space:normal;font-size:13px;line-height:1.04
+ }
+ [data-lantern-atlas][data-version="1"] .chapter-access .sigil{display:none}
+}
+@media(max-width:360px) and (orientation:portrait){
+ [data-lantern-atlas][data-version="1"] .world-head .currency{display:none}
+}
+/* Edition two keeps the Jobs label on its compact campaign button. */
+@media(max-width:690px) and (orientation:landscape){
+ [data-lantern-atlas][data-version="2"] .world-head button.compact{width:auto;padding-inline:10px}
+ [data-lantern-atlas][data-version="2"] .world-head button.compact span{display:inline}
+}
