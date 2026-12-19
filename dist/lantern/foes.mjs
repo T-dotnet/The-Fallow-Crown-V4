@@ -1,0 +1,36 @@
+// The three elemental patrols share the controller's placement, camera
+// and time. Seeking any attack, including its collapse, is stateless.
+import {clamp,smooth} from '../shrine/forge.mjs';
+
+const fields={
+ quarry:{thorn:'bull',mire:'mason',extra:'sentinel'},
+ rimeway:{thorn:'wolf',mire:'duelist',extra:'crane'},
+ stormlift:{thorn:'eel',mire:'coil',extra:'kite'}
+};
+async function model(art,type){
+ if(type==='bull'||type==='wolf')return (await import('./foes-beasts.mjs')).beast(art,type==='bull');
+ if(type==='sentinel'||type==='coil')return (await import('./foes-engines.mjs')).engine(art,type==='coil');
+ if(type==='crane')return (await import('./foes-crane.mjs')).crane(art);
+ if(type==='eel')return (await import('./foes-eel.mjs')).eel(art);
+ return (await import('./foes-knights.mjs')).knight(art,type);
+}
+export async function makeFoes(art,board,state){
+ const set=fields[board.id];
+ if(!set)return {};
+ const entries=await Promise.all(state.units.filter(u=>u.side==='enemy'&&Object.hasOwn(set,u.id)).map(async u=>{
+  const type=set[u.id],a=await model(art,type);
+  a.id=u.id;a.type=type;
+  poseFoe(a,0);
+  return [u.id,a];
+ }));
+ return Object.fromEntries(entries);
+}
+export function poseFoe(a,time,{move=0,attack=0,hit=0,fall=0,guard=0,phase=0,reduce=false}={}){
+ const loss=smooth(0,1,fall),alive=1-loss;
+ const swing=clamp(attack),force=alive*(reduce?.32:1);
+ const wind=smooth(.014,.289,swing)*(1-smooth(.309,.51,swing))*force;
+ const push=smooth(.311,.52,swing)*(1-smooth(.58,.974,swing))*force;
+ a.pose({t:reduce?0:time+phase,move:reduce?0:clamp(move)*alive,attack:swing,wind,push,
+  hit:clamp(hit)*force,fall:loss,guard:clamp(guard)*alive,reduce});
+ return a;
+}
