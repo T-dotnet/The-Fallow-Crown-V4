@@ -24,6 +24,7 @@ Open [the title screen](http://127.0.0.1:8000/) or choose a route.
 | `/v3/` | All five acts in V3, with shared campaign saves, animated villages and illustrated battle controls |
 | `/v3/first/?journey=1` | Resume campaign Glassfen directly in V3 |
 | `/v3/acts/` | Choose an act, read the story, watch an opening or visit a village |
+| `/v3/summons/` | Preview every summon on the battle stage without changing a campaign or spending Focus |
 | `/v3/varda/?v=3&screen=town` | Visit the Candle Arcade |
 | `/v3/lantern/?v=3&screen=village&battle=rampart` | Visit Ferry Steps |
 | `/v3/glassfen/` | Standalone Glassfen preview with a carved shrine, reactive tides and independent progress |
@@ -130,3 +131,5 @@ Pursue Dask across Granary Bridge, the Seed Vault and the Crown Dam. Each victor
 The game is served directly from `dist`. The current renderer, campaign, rules, interface, vendor libraries and licensed fonts are in `dist/shrine`. Start with `ledger.mjs` for the campaign, `main.mjs` for input and event playback, and `theatre.mjs` for the 3D stage. The complete five-act narrative in `STORY.md` includes spoilers. The browser chronicle summarizes the later acts.
 
 The capture script in `tools/capture.cjs` uses Playwright and Chromium with the same deterministic event timelines as play. Music and effects are included for playback. See `tools/score/README.md` for generating them again.
+
+For a distribution build, run `NODE_PATH=/path/to/node_modules node tools/stage-battle.cjs dist /path/to/distribution/dist` after exporting the normal site. The destination must be separate from the source. It supplies a shared, versioned battle module and the six matching HTML pages. Rebuild these together after changing the battle engine. Keep the original module directories in the distribution as a fallback. The standalone Glassfen page retains its own independent build.

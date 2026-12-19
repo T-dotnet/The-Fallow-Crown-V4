@@ -452,7 +452,7 @@ bindControls(canvas,{
  rotate:(dx,angle)=>manual(v=>turnCourt(v,size,bounds,angle??(-dx*3.25/size[0]),locked),true)
 });
 addEventListener('resize',resize);
-document.fonts.ready.then(resize);
+document.fonts?.ready?.then(resize);
 document.addEventListener('visibilitychange',()=>{
  display.pause();
  stamp=0;dirty=true;if(document.hidden&&vm.auto)stopAuto();

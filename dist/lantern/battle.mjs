@@ -346,7 +346,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   previous=0;sound.pause(document.hidden);
   if(document.hidden&&ui.auto)toggle('auto');
  },{signal});
- document.fonts.ready.then(()=>{if(!stopped)resize()});
+ document.fonts?.ready?.then(()=>{if(!stopped)resize()});
  canvas.addEventListener('webglcontextlost',e=>{
   e.preventDefault();stopped=true;sound.pause(true);
   approach?.();approach=null;

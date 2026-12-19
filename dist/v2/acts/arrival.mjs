@@ -14,6 +14,13 @@ export async function boot(load,id,start){
  try{await start()}
  catch(error){
   console.error(error);
-  fail(load,'The battlefield could not open. Check your connection and try again.');
+  const reason=String(error?.message||'');
+  const missing=/fetch|module|network|load failed|importing/i.test(reason);
+  const v3=load.ownerDocument?.documentElement?.dataset?.edition==='v3';
+  const problem=missing?'Some battle files could not load. Try again.':
+   'The battlefield could not open. Try again or return to Chapters.';
+  const back=v3&&id==='glassfen'?{title:'Play standalone',href:'/v3/glassfen/'}:
+   {title:'Chapters',href:v3?'/v3/acts/':'/v2/acts/'};
+  fail(load,problem,back);
  }
 }
