@@ -1,0 +1,147 @@
+// node tools/qa/company-auto-lens.mjs  (Node 22.15+)
+// Replay the real controller at 60 Hz. A worker is a fresh page, with its
+// own immutable survey and an in-memory copy of the preceding journal.
+import assert from 'node:assert/strict';
+import {registerHooks} from 'node:module';
+import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads';
+
+const sizes=[[1440,900],[1055,979],[390,844]];
+const hz=60;
+const round=n=>Math.round(n*1e6)/1e6;
+
+function page(data){
+ return new Promise((resolve,reject)=>{
+  const child=new Worker(new URL(import.meta.url),{workerData:data});
+  child.once('message',resolve);
+  child.once('error',reject);
+  child.once('exit',code=>reject(Error('No replay report, exit '+code)));
+ });
+}
+
+async function campaign(){
+ const {battleIds,travel}=await import('../../dist/v2/acts/profile.mjs');
+ const {ids}=await import('../../dist/varda/maps.mjs');
+ const routes=[
+  ...battleIds.map(id=>({edition:'2',id,path:travel(id).battle})),
+  {edition:'2',id:'choir',path:'/v2/'},
+  ...['1','2'].flatMap(edition=>ids.map(id=>({edition,id,path:'/varda/?v='+edition+'&screen=battle&battle='+id})))
+ ];
+ assert.equal(routes.length,39);
+ const totals={routes:0,runs:0,frames:0,events:0,pushes:0,peakZoom:1,peakRotation:0,peakStepPct:0,errors:[]};
+ let journal=[];
+ for(const route of routes){
+  const samples=[];
+  let next;
+  for(const size of sizes){
+   try{
+    const {report,entries}=await page({route,size,journal});
+    next??=entries;
+    if(samples.length)assert.deepEqual(report.orders,samples[0].orders,'Viewport changed Auto choices');
+    samples.push(report);
+    totals.runs++;
+    for(const k of ['frames','events','pushes'])totals[k]+=report[k];
+    for(const k of ['peakZoom','peakRotation','peakStepPct'])totals[k]=Math.max(totals[k],report[k]);
+   }catch(e){
+    const error='V'+route.edition+' '+route.id+' '+size.join('x')+' '+e.message;
+    totals.errors.push(error);
+    console.error(error);
+   }
+  }
+  if(!samples.length)continue;
+  journal=next;
+  const {orders,events,types,result,rounds}=samples[0];
+  const views=samples.map(({orders,events,types,result,rounds,...metrics})=>metrics);
+  console.log(JSON.stringify({...route,orders,events,types,result,rounds,views}));
+  totals.routes++;
+ }
+ console.log(JSON.stringify(totals));
+ if(totals.errors.length)process.exitCode=1;
+}
+
+async function replay({route,size,journal}){
+ const {edition,path,id}=route,[w,h]=size;
+ const store=new Map(journal);
+ const location=new URL(path,'https://game.invalid');
+ const encounter=path.startsWith('/varda/')?'varda':id==='glassfen'?'glassfen':id==='choir'?'choir':'campaign';
+ const report={size:size.join('x'),frames:0,events:0,pushes:0,peakZoom:1,peakRotation:0,peakStepPct:0,orders:[],types:{}};
+ let vm,send,tick,base,last,event,pushed,frame=0;
+ const now=()=>1000+frame*1000/hz;
+ const node={clientWidth:w,clientHeight:h,setAttribute(){},addEventListener(){},closest(){return node}};
+ const document=node.ownerDocument={
+  defaultView:globalThis,querySelector:()=>node,fonts:{ready:Promise.resolve()},
+  documentElement:{dataset:{encounter,terrain:'2'}},body:{dataset:{}},addEventListener(){}
+ };
+ Object.assign(globalThis,{
+  document,location,window:globalThis,addEventListener(){},requestAnimationFrame:fn=>{tick=fn},
+  localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
+  createHud(command){
+   send=command;
+   // There is no DOM layout. frameCourt supplies its built-in HUD insets.
+   return {render:value=>{vm=value},bounds(){},busy(){},place(){},paper:{open:false},overlay(){}};
+  },
+  world:{resize(){},draw,art:{u:{sea:{value:0}}},summonView(){assert.fail('Auto used a summon close-up')}},
+  recordOrder(order){report.orders.push(order?.id+(order?.tile?'@'+order.tile:''))}
+ });
+ Object.defineProperty(performance,'now',{value:now});
+ // Preserve scene.mainView, the actionView dispatch, timing, motion and
+ // journal writes. The planner wrapper observes orders without editing them.
+ registerHooks({load(url,context,next){
+  const source=url.endsWith('/varda/main.mjs')?
+   "import {openCampaign} from './save.mjs';export const ctx=openCampaign(location.search);ctx.loader={step(){},fail:console.error}":
+   url.endsWith('/hud.mjs')?'export const createHud=globalThis.createHud':
+   url.endsWith('/scene.mjs')?"export {mainView} from './scene.mjs?camera';export const makeScene=()=>globalThis.world":
+   url.endsWith(encounter==='varda'?'/varda/auto.mjs':'/v2/autoplay.mjs')?
+    `import {autoOrder as choose} from '${url}?planner';export function autoOrder(...args){const q=choose(...args);globalThis.recordOrder(q);return q}`:null;
+  return source?{format:'module',source,shortCircuit:true}:next(url,context);
+ }});
+ function draw({clip,view}){
+  if(!base){base=last=view;return}
+  report.frames++;
+  const zoom=base.span/view.span;
+  const rotation=Math.max(Math.abs(view.yaw-base.yaw),Math.abs(view.pitch-base.pitch))*180/Math.PI;
+  report.peakZoom=Math.max(report.peakZoom,zoom);
+  report.peakRotation=Math.max(report.peakRotation,rotation);
+  report.peakStepPct=Math.max(report.peakStepPct,Math.abs(view.span/last.span-1)*100);
+  last=view;
+  assert.ok(zoom>=1-1e-9&&zoom<=1.140001&&rotation===0&&view.look.every(Number.isFinite),'Invalid camera '+JSON.stringify(view));
+  if(event!==clip?.event){
+   event=clip?.event;pushed=false;
+   if(event){
+    const key=event.order||event.kind;
+    report.events++;
+    report.types[key]=(report.types[key]||0)+1;
+   }
+  }
+  if(view!==base&&zoom===1){
+   assert.ok(view.look.every((x,i)=>x===base.look[i]),'Pan without a beat');
+  }else if(zoom!==1){
+   assert.ok(event&&(event.order==='beacon'||event.hits.some(hit=>hit.dead)),'Unexpected push on '+event?.kind);
+   if(!pushed){report.pushes++;pushed=true}
+  }
+ }
+ const {mapId}=await import('../../dist/v2/edition.mjs');
+ assert.equal(mapId,id);
+ await import('../../dist/v2/main.mjs');
+ assert.ok(tick&&base&&vm?.cinema&&!vm.fast&&!vm.reduce,'Controller did not start at normal speed');
+ const bag=structuredClone(vm.state.bag);
+ await send('auto');
+ while(vm.auto&&frame<1800*hz){
+  frame++;
+  tick(now());
+ }
+ assert.equal(vm.state.result,'win','Auto stopped after '+report.orders.length+' orders, '+vm.message);
+ assert.ok(!vm.auto&&!vm.busy&&!vm.saveWarning&&report.orders.length&&report.events);
+ assert.deepEqual(vm.state.bag,bag);
+ assert.deepEqual(last,base,'Camera failed to settle');
+ if(id==='choir')assert.equal(vm.state.bells.length,2);
+ if(id==='lastkey')assert.equal(vm.state.units.filter(u=>u.safe).length,2);
+ report.result=vm.state.result;
+ report.rounds=vm.state.round;
+ report.seconds=round(frame/hz);
+ report.span=round(base.span);
+ for(const k of ['peakZoom','peakRotation','peakStepPct'])report[k]=round(report[k]);
+ return {report,entries:[...store]};
+}
+
+if(isMainThread)await campaign();
+else parentPort.postMessage(await replay(workerData));

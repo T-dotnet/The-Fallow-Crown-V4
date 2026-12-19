@@ -47,7 +47,7 @@ function register(edition,id,route){
    page.setDefaultTimeout(240000);
    try{
     await page.goto(base+route,{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>window.choir?.world||window.glassfen?.stage||document.querySelector('#rescue:not([hidden]),#load button'));
+    await page.waitForFunction(()=>window.choir?.world||window.glassfen?.stage||document.querySelector('#rescue:not([hidden]),#load > div:not(#rescue) > button')?.getClientRects().length);
     const info=await page.evaluate(async high=>{
      const g=window.glassfen,app=window.choir||g;
      if(!app)throw Error(document.body.innerText.slice(0,230));
@@ -82,8 +82,13 @@ function register(edition,id,route){
     }
     if(out&&webp){
      const cdp=await page.context().newCDPSession(page);
-     const {data}=await cdp.send('Page.captureScreenshot',{format:'webp',quality:webp,fromSurface:true});
-     writeFileSync(out+'/'+edition+'-'+id+'.webp',Buffer.from(data,'base64'));
+     const {data}=await cdp.send('Page.captureScreenshot',{format:'webp',quality:webp,fromSurface:true,
+      captureBeyondViewport:true,clip:{x:0,y:0,width,height,scale:dpr}});
+     const bytes=Buffer.from(data,'base64'),extended=bytes.toString('ascii',12,16)==='VP8X';
+     const pixels=extended?[bytes.readUIntLE(24,3)+1,bytes.readUIntLE(27,3)+1]:
+      [bytes.readUInt16LE(26)&16383,bytes.readUInt16LE(28)&16383];
+     assert.deepEqual(pixels,[Math.round(width*dpr),Math.round(height*dpr)],'Screenshot resolution');
+     writeFileSync(out+'/'+edition+'-'+id+'.webp',bytes);
     }else if(out)await page.screenshot({path:out+'/'+edition+'-'+id+'.jpg',quality:+process.env.QA_JPEG||89});
     assert.deepEqual(errors,[]);
     console.log(JSON.stringify({key,...info,seconds:Math.round((Date.now()-t)/100)/10}));
