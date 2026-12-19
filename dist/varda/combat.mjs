@@ -34,6 +34,7 @@ export function rules(board,edition='2'){
  const second=String(edition)==='2';
  function start(profile){
   const s={...formation(board,profile),id:board.id,edition:String(edition),tactics:profile?.tactics===1?1:2,round:1,active:'mara',
+   contracts:profile?.tactics===1||profile?.contracts===1?1:2,
    result:null,outcome:'',tide:0,nextTide:board.boss?0:1,broken:[],bells:[],channelled:false,
    ice:{},fire:{},steam:{},intents:[],undo:null,hourUsed:false,loot:emptyLoot()};
   enemy.deploy(s);quest.setup(s);
@@ -290,10 +291,21 @@ export function rules(board,edition='2'){
  // a move left in V1 or enough AP to collect a hide in V2.
  function fieldHint(s){
   if(!s.result){
+   const budget=second&&unit(s,s.active).ap===1?'1 AP left · ':'';
+   if(s.contracts===2&&board.id==='courier'&&s.carrier===s.active&&!game.targets(s,'beacon').length){
+    const pass=game.targets(s,'relay');
+    const chase=s.intents.some(i=>i.order==='chase'&&!i.interrupted);
+    if(pass.length)return budget+'Pass packet to '+pass.join(' or ')+(chase?' to stop the chase.':'.');
+   }
+   if(s.contracts===2&&board.id==='salvage'&&game.targets(s,'beacon').length)return budget+quest.hint(s);
    const hide=game.targets(s,'skin')[0];
    const theft=hide?[]:game.targets(s,'steal');
    if((hide||theft.length)&&!game.targets(s,'beacon').length){
-    const budget=second&&unit(s,s.active).ap===1?'1 AP left · ':'';
+    if(s.contracts===2&&board.id==='toll'){
+     const captain=unit(s,'mire');
+     if(theft.includes(captain.at))return 'Arts · Steal at '+captain.at+(captain.shieldState==='intact'?
+       ' · Take his shield first, then his sword.':' · Take his sword for '+goal+'. He still fights.');
+    }
     return budget+'Arts · '+(hide?'Take hide at '+hide:'Steal at '+theft.join(' or '))+'.';
    }
   }

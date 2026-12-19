@@ -21,6 +21,17 @@ export function mission(board,field){
  const {id,cell,controls,goal,dist,exit,charge}=board;
  const bridge=id==='lastkey',two=id==='salvage'||id==='hospice';
  const remaining=s=>controls.filter(p=>!s.bells.includes(p));
+ const papers=controls[1],bonus=12;
+ const paidCargo=s=>id==='salvage'&&s.contracts===2&&s.bells.includes(papers);
+ function locked(s){
+  if(id!=='toll')return false;
+  const captain=unit(s,'mire');
+  return captain.hp>0&&(s.contracts!==2||!captain.disarmed);
+ }
+ function leak(s){
+  const open=remaining(s);
+  return open.length?open[(s.round-1)%open.length]:null;
+ }
  const limit=bridge?8:deadlines[id]?7:0;
  function setup(s){
   s.limit=limit;
@@ -36,7 +47,7 @@ export function mission(board,field){
  }
  function marks(s){
   if(s.result||id==='witness')return [];
-  if(id==='toll'&&unit(s,'mire').hp)return [];
+  if(locked(s))return [];
   if(id==='courier'){
    const courier=unit(s,s.carrier);
    return [courier?.hp?goal:courier?.at||controls[0]];
@@ -47,7 +58,7 @@ export function mission(board,field){
  function objectiveTiles(s){
   if(s.result)return [];
   if(id==='witness')return [goal];
-  if(id==='toll'&&unit(s,'mire').hp)return [unit(s,'mire').at];
+  if(locked(s))return [unit(s,'mire').at];
   if(bridge&&patients(s).length)return [...marks(s),exit];
   return marks(s);
  }
@@ -75,6 +86,13 @@ export function mission(board,field){
   const e=emit(events,'ring',u,p,[p],text,'beacon');
   e.order='beacon';e.signal={bells:s.bells.slice()};
   if(id==='courier')e.signal.carrier=s.carrier;
+  if(p===papers&&paidCargo(s)){
+   // This load can be taken only once. It stays with field loot until
+   // the journal banks a victory, even if the party leaves the battle.
+   s.loot.silver+=bonus;
+   e.loot={silver:bonus};e.signal.loot={...s.loot};
+   e.text+=' · Ship’s papers · +'+bonus+' silver on victory';
+  }
   // The chain catches only the reins on its own side. The other file
   // keeps its original warning until the second wheel turns.
   if(bridge){
@@ -97,11 +115,8 @@ export function mission(board,field){
   const zones=[];
   const warn=(label,tiles,power,effect)=>{if(tiles.length)zones.push({actor:'',kind:'burn',to:tiles[0],label,tiles,power,effect,interrupted:false})};
   if(id==='dye'){
-   const open=remaining(s);
-   if(open.length){
-    const vat=open[(s.round-1)%open.length];
-    warn('Indigo fumes',field.cross(vat).filter(p=>!s.ice[p]),3,'poison');
-   }
+   const vat=leak(s);
+   if(vat)warn('Indigo fumes',field.cross(vat).filter(p=>!s.ice[p]),3,'poison');
   }
   if(id==='glass')for(const mirror of marks(s)){
    if(mirror===goal)continue;
@@ -148,7 +163,7 @@ export function mission(board,field){
   return s.bells.length===(two?2:controls.length)?'win':'';
  }
  function objective(s){
-  if(s.result)return s.result==='win'?victories[id]:s.outcome;
+  if(s.result)return s.result==='win'?victories[id]+(paidCargo(s)?' · Papers +'+bonus+' silver':''):s.outcome;
   const open=marks(s),time=limit?' · Round '+s.round+'/'+limit:'';
   if(bridge){
    const text=open.length?'Winches '+join(open):'Escort to '+exit;
@@ -156,15 +171,37 @@ export function mission(board,field){
   }
   if(id==='witness')return 'Hold '+goal+' · '+6*s.readings+'/18 names';
   if(id==='courier'&&livingCarrier(s))return livingCarrier(s).name+' must deliver at '+goal;
-  if(id==='toll'&&unit(s,'mire').hp)return 'Defeat the Toll Captain at '+unit(s,'mire').at;
+  if(id==='toll'&&unit(s,'mire').hp){
+   if(!locked(s))return 'Open gate · '+goal+' · Captain still fights';
+   return (s.contracts===2?'Defeat or disarm':'Defeat')+' the Toll Captain at '+unit(s,'mire').at;
+  }
   const progress=two?' · '+s.bells.length+'/2':'';
   return actionLabel(s)+' · '+join(open)+progress+time;
  }
  function hint(s){
   if(s.result)return objective(s);
   const active=unit(s,s.active);
-  if(!active.acted&&reachable(s,active).length)return actionLabel(s)+' now using the marked square.';
+  const near=active.acted?[]:reachable(s,active);
+  if(s.contracts===2&&id==='salvage'){
+   if(paidCargo(s))return 'Papers aboard. Hoist one more load for victory and +'+bonus+' silver.';
+   if(near.includes(papers))return 'Hoist the papers now for +'+bonus+' silver on victory.';
+   if(near.length&&s.bells.length)return 'Hoist now to win or reach '+papers+' for +'+bonus+' silver.';
+   return 'Hoist any two loads. The papers at '+papers+' pay +'+bonus+' silver on victory.';
+  }
+  if(s.contracts===2&&id==='toll'&&unit(s,'mire').hp){
+   if(!locked(s))return 'Open the gate at '+goal+'. The captain still attacks at −3 power.';
+   if(unit(s,'mire').shieldState==='intact')return 'Break his shield, then Steal his sword. A disarmed captain still fights.';
+   return 'Use Steal beside the captain to unlock '+goal+'. He still fights at −3 power.';
+  }
+  if(s.tactics===2&&id==='dye')return 'Fumes at '+leak(s)+'. Seal up close or aim Frost at a vat. Watch where the fumes shift.';
+  if(near.length)return actionLabel(s)+' now using the marked square.';
   if(bridge)return 'Keep a hero within 3 of each patient to guide them toward '+exit+'. Each winch stops one lane.';
+  if(s.tactics===2&&id==='feast'){
+   const fire=s.intents.find(i=>i.order==='firewheel'&&!i.interrupted);
+   if(fire)return 'Open both gates. The Firewheel alternates rows and columns. Freeze '+fire.to+' to stop it.';
+  }
+  if(id==='witness'&&s.intents.some(i=>i.order==='blackwrit'&&!i.interrupted))
+   return 'End three rounds on '+goal+'. Guard there to block Black Writ and regain 2 Focus.';
   if(id==='witness')return 'End three rounds on '+goal+'. Each reading calls six names. Guard to hold the step.';
   if(id==='dye')return 'Aim Frost into a vat to seal it from range, or close it from a nearby step.';
   if(id==='glass')return 'Turn a mirror to strike the nearest exposed foe. Steam blocks the ray.';
@@ -180,7 +217,7 @@ export function mission(board,field){
   const actor=unit(s,who),allies=party(s);
   const at=(at,role)=>({at,role});
   const attack=()=>foes(s).map(f=>at(f.at,'attack'));
-  if(id==='toll'&&unit(s,'mire').hp)return [at(unit(s,'mire').at,'attack')];
+  if(locked(s))return [at(unit(s,'mire').at,'attack')];
   if(id==='witness'){
    const reader=occupant(s,goal);
    if(reader?.side==='hero'&&reader!==actor)return attack().length?attack():[at(goal,'support')];
@@ -203,5 +240,18 @@ export function mission(board,field){
   }
   return open.map(p=>at(p,'use'));
  }
- return {respond:cityWorks(board),setup,lanes,reachable,operate,hazards,round,outcome,objective,objectiveTiles,actionLabel,hint,aiGoals};
+ const works=cityWorks(board);
+ function respond(s,events,u,o,to){
+  works(s,events,u,o,to);
+  if(s.contracts!==2)return;
+  if(id==='dye'&&(o.id==='beacon'||events.some(e=>e.order==='seal'))){
+   const next=leak(s);
+   if(next)events[0].text+=' · Fumes at '+next;
+  }
+  if(id==='toll'&&events[0]?.target==='mire'&&unit(s,'mire').hp){
+   if(events[0].loot?.blade)events[0].text+=' · '+goal+' unlocked · Captain still fights';
+   else if(o.id==='sunder'||events[0].loot?.shield)events[0].text+=' · Steal his sword to unlock '+goal;
+  }
+ }
+ return {respond,setup,lanes,reachable,operate,hazards,round,outcome,objective,objectiveTiles,actionLabel,hint,aiGoals};
 }

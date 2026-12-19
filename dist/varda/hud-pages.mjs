@@ -5,6 +5,7 @@ import {allowance,choice,clock,cost,find,forecast,hasHide,hero,isSummon,parts,pr
 import {job,item,skill,candidates,rank,calls} from './gear.mjs';
 import {labels} from './workshop.mjs';
 import {fieldArt,spoils} from './plunder.mjs';
+import {battleBrief} from './story.mjs';
 import {lanternRoute} from '../shrine/later-chapters.mjs';
 
 const row=(id,text,mark=id,detail='',key='')=>'<button class="row" data-do="'+id+'"'+(key?' data-key="'+esc(key)+'"':'')+'>'+
@@ -192,10 +193,13 @@ function menu(vm,ctx){
   link(ctx.menu,'Main menu','left');
 }
 
-export function rewards(r,ctx){
+export function rewards(r,ctx,s){
  if(!r)return '';
  const prize=(label,value)=>'<div><span>'+label+'</span><b>'+esc(value)+'</b></div>';
- const silver='+'+r.silver+(r.loot?.silver?' (includes '+r.loot.silver+' stolen)':'');
+ const extra=r.loot?.silver||0;
+ const papers=s?.id==='salvage'&&s.contracts===2&&s.bells.includes('E2')?Math.min(extra,12):0;
+ const wages=[papers&&papers+' for papers',extra>papers&&(extra-papers)+' stolen'].filter(Boolean).join(' + ');
+ const silver='+'+r.silver+(wages?' (includes '+wages+')':'');
  // Keep the two royal gifts together even on a first win that earns a
  // rank or an item. Each seal leads straight to its page in the Vestry.
  const lance=item('keylance').name,hour=calls.find(a=>a.id==='veyrahour').label;
@@ -220,8 +224,8 @@ function conclusion(vm,ctx){
  return [won?'Victory':'Defeat','<h3>'+esc(ctx.chapter.title)+'</h3><p>'+clock(s)+' · '+party.filter(present).length+' of '+
   party.length+' standing</p>'+
   (won?'<a class="row resolve" data-ending href="'+esc(ctx.link('closing'))+'">'+glyph('video')+
-   '<span>Continue · '+(ctx.id==='lastkey'?'Watch finale':'Watch ending')+'</span>'+glyph('right')+'</a>':'<p>'+esc(ctx.chapter.brief)+'</p>')+
-  rewards(vm.rewards,won?ctx:null)+
+   '<span>Continue · '+(ctx.id==='lastkey'?'Watch finale':'Watch ending')+'</span>'+glyph('right')+'</a>':'<p>'+esc(battleBrief(ctx.chapter,s).brief)+'</p>')+
+  rewards(vm.rewards,won?ctx:null,s)+
   (won&&ctx.id==='lastkey'?link(lanternRoute(ctx.edition,'map','quarry'),'Act IV · The Uncounted Ward','home'):'')+
   link(ctx.link('atlas',next,won?{from:ctx.id}:{}),'Act III atlas','quill')+
   (won?link(ctx.link('workshop'),'The Gilt Hide · Workshop','skin'):'')+
@@ -229,9 +233,10 @@ function conclusion(vm,ctx){
 }
 
 function guide(s,ctx,rules){
+ const {brief,tip}=battleBrief(ctx.chapter,s);
  const text=s.timeline?'Read the portraits from left to right. Each hero starts with 3 action points (AP). Move once for 1 AP. Spend the rest on orders or choose End turn. The next enemy acts automatically. Tap a portrait to inspect.':
   'Choose heroes in any order. Tap a portrait to switch. Each hero has one move and one action. The jade mark shows a move left, gold an action. End round lets the enemies act.';
- return '<h3>'+esc(ctx.chapter.title)+'</h3><p>'+esc(ctx.chapter.brief)+' '+esc(ctx.chapter.tip)+'</p><p><b>'+esc(rules.objective(s))+'</b></p>'+
+ return '<h3>'+esc(ctx.chapter.title)+'</h3><p>'+esc(brief)+' '+esc(tip)+'</p><p><b>'+esc(rules.objective(s))+'</b></p>'+
   (s.units.some(u=>u.side==='neutral')?'<p>Keep a hero within three squares of each patient at round’s end to guide them.</p>':'')+
   '<h3>Turn order</h3><p>'+text+'</p><p>Choose an order, then tap a lit square for a preview. Confirm to commit. The quill lists targets and the round number reveals enemy attacks.</p>'+
   '<h3>Turn the Hour</h3><p>The crown remembers the last step of every fighter. Once per battle, any hero can turn the hourglass in Arts for free. Choose a marked friend or foe, check the return square, then confirm.</p>'+

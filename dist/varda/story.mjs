@@ -134,7 +134,7 @@ export const contracts=[
 
  chapter('salvage','The Salvage Bell','Flooded Shipyard',
   'Hoist two of the three loads before the shipyard goes under.',
-  'You have seven rounds. The bell lies at B6, the ship’s papers at E2 and the oak chest at K5.',[
+  'You have seven rounds. The bell at B6 and oak chest at K5 are close. The ship’s papers at E2 pay 12 extra silver on victory.',[
    ['Marko','Hear that bell? It’s six feet under. The tide knocks it against the keel.'],
    ['Mara','How many lifts can we get out of the crane?'],
    ['Marko','Two if you’re quick. You choose. I’ll take the strain.']
@@ -146,8 +146,8 @@ export const contracts=[
   'The shipwrights wrote the date inside the keel before they laid the first plank. They’ve left a space for the day she floats.','dye'),
 
  chapter('toll','The Penny Gate','Canal Customs House',
-  'Defeat the toll captain and open the canal gate.',
-  'The captain holds the gate. Defeat him, then send a hero to the brass mechanism at K4.',[
+  'Defeat or disarm the toll captain, then open the canal gate.',
+  'Break or steal his shield, then steal his sword to unlock K4. He still fights with 3 less power. Send a hero to the brass mechanism.',[
    ['Sera','A penny a head to leave the ward. Look at the queue.'],
    ['Tovin','I’ve paid for every last one. Now he wants the weight of the boat in copper.'],
    ['Mara','You take the tiller. We’ll get the captain away from that gate.']
@@ -160,3 +160,16 @@ export const contracts=[
   'I found a penny tucked under the rim of Little Hen. Six years away and Tovin still remembers where I kept the float.','glass')
 ];
 export const chapters=[...story,...contracts];
+
+// A saved contract keeps the terms it had when the party took the job.
+export function battleBrief(chapter,s){
+ if(s.contracts!==1)return chapter;
+ if(chapter.id==='toll')return {
+  brief:'Defeat the toll captain and open the canal gate.',
+  tip:'The captain holds the gate. Defeat him, then send a hero to the brass mechanism at K4.'
+ };
+ if(chapter.id==='salvage')return {
+  brief:chapter.brief,tip:'You have seven rounds. The bell lies at B6, the ship’s papers at E2 and the oak chest at K5.'
+ };
+ return chapter;
+}
