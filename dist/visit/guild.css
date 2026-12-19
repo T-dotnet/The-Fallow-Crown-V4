@@ -141,3 +141,8 @@ footer button{text-transform:inherit}
  .rule{gap:13px}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+@media(max-width:680px){
+ footer{flex-wrap:wrap;font-size:12px;gap:0 12px}
+ footer a:first-child{width:100%;justify-content:center;letter-spacing:.13em}
+ footer i:nth-child(2){display:none}
+}
