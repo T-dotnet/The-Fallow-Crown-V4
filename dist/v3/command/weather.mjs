@@ -1,7 +1,8 @@
 // One weather readout for both sets of instruments. The schedule, terrain
 // checks and numerical spell effects always come from the battle rules.
 import {elemental,elementOf,outlook,soaked,weather,weatherEdition} from '../weather.mjs';
-import {spiritName,spiritChance,spiritForecast} from '../spirits.mjs';
+import {spiritName,spiritForecast} from '../spirits.mjs';
+import {spiritOdds} from '../affinity.mjs';
 
 const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const names={clear:'Clear',rain:'Rain',storm:'Storm',snow:'Snow',heat:'Heat'};
@@ -50,20 +51,28 @@ export function skyDial(s,board,pane=false,open=false){
 // damage where the act simulates defences and retargeting on a spare state.
 function spirits(s,board,rules){
  const warnings=rules?.spiritForecast?.(s)??spiritForecast(s,board);
- const lines=warnings.map(({element,from,target,to,power,damage,life})=>{
+ const lines=warnings.map(({element,from,target,to,power,damage,life,friendly})=>{
   const u=s.units.find(u=>u.id===target);
   const cost=damage==null?power+' power':damage?'−'+damage+' HP':'Protected';
-  return '<li data-element="'+element+'"><span>'+spiritName(element)+' · '+escape(from)+'</span>'+
+  return '<li data-element="'+element+'"><span>'+(friendly?'<b>Ally</b> ':'')+spiritName(element)+' · '+escape(from)+'</span>'+
    '<span data-side="'+u.side+'">→ '+escape(u.name)+' · '+escape(to)+'</span>'+
    '<span>'+cost+' · '+life+(life===1?' round':' rounds')+' left</span></li>';
- }).join('');
- return '<section class="sky-spirits" aria-label="Neutral spirits">'+
+ }).join('')+(s.spirits||[]).filter(v=>v.friendly&&!warnings.some(w=>w.id===v.id)).map(v=>
+  '<li><span><b>Ally</b> '+spiritName(v.element)+'</span><span>Waiting for an exposed enemy</span><span>'+v.life+' left</span></li>').join('');
+ const actor=s.units.find(u=>u.id===s.active&&u.side==='hero');
+ const rates=s.spiritVersion===1&&actor?['fire','ice','storm'].map(element=>{
+  const {chance,friendly}=spiritOdds(s,element,actor);
+  return '<p>'+spiritName(element)+' · '+chance+'% summon · '+(friendly?friendly+'% friendly':'Neutral')+'</p>';
+ }).join(''):'';
+ return '<section class="sky-spirits" aria-label="Elemental spirits">'+
   (lines?'<strong>Nearest now · Spirits choose again at round end</strong><ul>'+lines+'</ul>':'')+
-  '<details><summary>Neutral spirits · 10% chance</summary>'+
+  '<details><summary>'+(s.spiritVersion===1?'Elemental spirits · 10% chance before bonuses':'Neutral spirits · 10% chance')+'</summary>'+
+  (rates?'<strong>'+escape(actor.name)+' · Before skill bonuses</strong>'+rates:'')+
   '<p><b>Ember fox</b> · Aim fire at burning ground.</p>'+
   '<p><b>Crowned owl</b> · Aim ice at water, frozen ground or a Wet fighter.</p>'+
   '<p><b>Violet ram</b> · Cast lightning during a storm.</p>'+
-  '<p>Only one of each can appear at a time. For three rounds a spirit strikes the nearest fighter on either side at round end. Defences affect damage. Each light beneath it marks one strike left.</p>'+
+  (s.spiritVersion===1?'<p>Matching jobs, weapons and skills raise the odds. The friendly percentage applies only when a spirit appears. A friendly spirit wears a green crown and automatically strikes the nearest exposed enemy, even during manual play.</p>':'')+
+  '<p>One spirit of each kind can visit at once. Neutral spirits strike the nearest fighter on either side. Each light marks one strike left. They act at round end for three rounds.</p>'+
   '</details></section>';
 }
 
@@ -114,10 +123,7 @@ export function targetState(s,board,at,wet,summary){
 // Keep spoken text and the probability itself on the resolver's wording.
 // Only add emphasis to the exact label present in the rendered prediction.
 export function chanceLabel(text){
- if(!text?.includes('10%')||!weatherEdition())return text;
- for(const type of ['fire','ice','storm']){
-  const label=spiritChance(type);
-  if(text.includes(label))return text.replace(label,'<em class="sky-chance">'+label+'</em>');
- }
- return text;
+ if(!text?.includes('%')||!weatherEdition())return text;
+ return text.replace(/\b\d{1,2}% (?:Fire|Ice|Storm) spirit(?: · \d{1,2}% friendly if summoned)?/,
+  '<em class="sky-chance">$&</em>');
 }

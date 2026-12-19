@@ -43,7 +43,7 @@ const screen=path.join(target,'screens','index.html');
 if(fs.existsSync(screen)){
  const doc=fs.readFileSync(screen,'utf8'),omit=[];
  let html=doc;
- for(const film of ['gameplay-teaser.mp4','story-trailer.mp4','story-teaser.mp4']){
+ for(const film of ['gameplay-teaser.mp4','story-trailer.mp4','story-teaser.mp4','map-motion.mp4']){
   const published='https://fallow-crown-cinema.lagpostadi.chatgpt.site/'+film;
   const staged=path.join(target,'screens',film);
   const original=fs.existsSync(staged)?staged:path.resolve(__dirname,'../dist/screens',film);

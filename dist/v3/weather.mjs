@@ -37,13 +37,22 @@ const signed=n=>n>0?'+'+n:'−'+Math.abs(n);
 export function battleWeather(formation,recorded){
  if(!formation)return formation;
  const enabled=recorded===undefined?weatherEdition():recorded?.weatherVersion===1;
- if(enabled)return {...formation,weatherVersion:1};
+ if(enabled){
+  const result={...formation,weatherVersion:1};
+  // An existing journal must keep its original neutral-only dice.
+  if(recorded===undefined||recorded?.spiritVersion===1)result.spiritVersion=1;
+  else delete result.spiritVersion;
+  return result;
+ }
  if(weatherEdition())return {...formation,weatherVersion:0};
  return formation;
 }
 const pattern=(s,b)=>fronts[b?.id||s?.id||(typeof b==='string'?b:'glassfen')]||fronts.glassfen;
 export function registerWeather(s,board,profile){
- if(profile?.weatherVersion===1||(profile?.weatherVersion==null&&weatherEdition()))s.weatherVersion=1;
+ if(profile?.weatherVersion===1||(profile?.weatherVersion==null&&weatherEdition())){
+  s.weatherVersion=1;
+  if(profile?.spiritVersion===1||profile?.weatherVersion==null)s.spiritVersion=1;
+ }
  else if(weatherEdition())s.weatherVersion=0; // Pre-weather save, including its replay.
  return s;
 }

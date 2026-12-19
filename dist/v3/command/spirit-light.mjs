@@ -20,6 +20,16 @@ export function aura(f,spirit,foot,p,size,life,time,still,small){
  f.glow(p,.544*size,dark,glow*.459);
  const height=spirit.element==='ice'?.337:.264;
  const base=add(p,mul(f.y,-size*height));
+ if(spirit.friendly){
+  // A tiny three-point crown follows the camera. Its outline stays
+  // legible without animation or the party colour.
+  const mint=[.12,1,.62],h=add(p,mul(f.y,size*(spirit.element==='ice'?.46:.39)));
+  const pt=(x,y)=>add(h,add(mul(f.x,x*size),mul(f.y,y*size)));
+  const rim=[[-.125,.05],[-.103,-.063],[.103,-.063],[.125,.05],[.059,-.012],[0,.099],[-.059,-.012],[-.125,.05]];
+  f.glow(h,.21*size,mint,.48);
+  for(let i=1;i<rim.length;i++)f.line(pt(...rim[i-1]),pt(...rim[i]),.019*size,mint,.98);
+  f.line(pt(-.085,-.084),pt(.085,-.084),.015*size,foil,.95);
+ }
  for(let i=0;i<life;i++){
   const k=i-(life-1)*.5;
   const q=add(base,mul(f.x,k*.103*size));

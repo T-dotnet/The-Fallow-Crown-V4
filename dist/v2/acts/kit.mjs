@@ -45,9 +45,10 @@ const remedies={
 const signatures={
  rally:[3,2],sunburst:[3,4],lunge:[2,2],tempest:[3,0],sanctuary:[3,0],vesna:[3,0],harvest:[3,0]
 };
-export const perkText=id=>perks[id]??job(id)?.perk??'';
-export const skillText=id=>skills[id]??battleArt(id)?.description??'';
-export const gearText=id=>gear[id]??item(id)?.description??'';
+import {affinityCopy} from '../../v3/affinity.mjs';
+export const perkText=id=>(perks[id]??job(id)?.perk??'')+affinityCopy('job',id);
+export const skillText=id=>(skills[id]??battleArt(id)?.description??'')+affinityCopy('skill',id);
+export const gearText=id=>(gear[id]??item(id)?.description??'')+affinityCopy('weapon',id);
 export const supplyText=id=>remedies[id]??'';
 export const signatureCost=id=>rite(id)?.cost??signatures[id]?.[0]??0;
 

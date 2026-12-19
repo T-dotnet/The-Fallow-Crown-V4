@@ -80,7 +80,7 @@ export function weatherArts(b,wet){
    return [v.name+' '+change+' HP',verdict,note(h)].filter(Boolean).join(' · ');
   });
   if(!lines.length)lines.push((s.fire[to]?'Douse fire at ':'Freeze water at ')+to);
-  if(affinity)lines.push(spiritChance(affinity));
+  if(affinity)lines.push(spiritChance(affinity,s,unit(s,e.actor),option.id));
   return {
    text:[...lines,option.cost+' AP'].join(' · '),tiles,hits,element,resonance:affinity,damage:target?.damage||0,
    bonus:target?.bonus||0,frozen:!!target?.frozen,interrupted:!!target?.interrupted

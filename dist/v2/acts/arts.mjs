@@ -5,7 +5,7 @@ import {protection,winterBonus} from '../../shrine/winter-gear.mjs';
 import {vesnaHeal} from '../../shrine/jobs.mjs';
 import {rite,selfRite,ritePower,addForce,armour} from '../../shrine/callings.mjs';
 import {elemental,elementOf,raining,registerWeather,soaked,trackWet,weather} from '../../v3/weather.mjs';
-import {releaseSpirits,resonance,spiritChance,spiritName,summonSpirit} from '../../v3/spirits.mjs';
+import {releaseSpirits,resonance,spiritChance,spiritName,summonSpirit,disposition} from '../../v3/spirits.mjs';
 
 const party=s=>s.units.filter(u=>u.hp&&u.side==='hero');
 const occupant=(s,p)=>s.units.find(u=>u.hp&&u.at===p);
@@ -177,6 +177,7 @@ export function battleClimate(board,wet,finish,damage){
   const element=resonance(s,board,id,e.to,wet);
   if(!element)return;
   e.resonance=element;
+  if(s.spiritVersion===1)e.spiritChance=spiritChance(element,s,u,id);
   summonSpirit(s,board,id,e.to,wet,events,u);
  }
  function release(s,events){
@@ -196,7 +197,7 @@ export function battleClimate(board,wet,finish,damage){
   if(!s.spirits?.length||s.result)return zones;
   const events=[];
   release(structuredClone({...s,undo:null}),events);
-  for(const e of events)if(e.kind==='spiritStrike'&&e.hits[0].damage){
+  for(const e of events)if(e.kind==='spiritStrike'&&!e.spirit.friendly&&e.hits[0].damage){
    (zones[e.to]??=[]).push({kind:e.kind,from:e.from,to:e.to,target:e.target,tiles:e.tiles,
     power:e.hits[0].damage,label:spiritName(e.element),spirit:e.spirit,
     description:'Strikes the nearest fighter on either side at round end.'});
@@ -207,7 +208,7 @@ export function battleClimate(board,wet,finish,damage){
   const first=out.events[0],element=first?.resonance;
   if(element){
    const spawn=out.events.find(e=>e.kind==='spiritSpawn');
-   const note=spiritChance(element)+(spawn?' · '+spawn.to+' · 3 rounds · Nearest on either side':'');
+   const note=(first.spiritChance||spiritChance(element))+(spawn?' · '+spawn.to+' · 3 rounds · '+disposition(spawn.spirit):'');
    return {...out,resonance:element,summary:out.summary+' · '+note};
   }
   if(first?.kind==='move'&&out.state.spirits?.length){
