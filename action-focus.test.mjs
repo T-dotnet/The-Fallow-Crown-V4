@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeActionFocus,actionSubjects} from './dist/shrine/action-focus.mjs';
+import {makeActionFocus,actionSubjects,passingRoom} from './dist/shrine/action-focus.mjs';
+import {soldier} from './dist/shrine/figures.mjs';
+import {animate} from './dist/shrine/motion.mjs';
+import {Vector3} from './dist/shrine/vendor/three.module.min.js';
 import {screenPoint} from './dist/v2/framing.mjs';
 
 const home={look:[.5,1,-.4],yaw:-.37,pitch:.59,span:15.5};
@@ -60,4 +63,30 @@ test('reactions frame the assailant’s moving joint, defender and marked sweep'
  assert.ok(cast.some(a=>a.feet[1]>4));
  assert.ok(cast.some(a=>a.at==='A'));
  assert.ok(cast.some(a=>a.feet[0]>4));
+});
+
+test('A crossing leaves a support boot planted, clears the runner and restores both stances',()=>{
+ const cell=id=>({A:{x:0,z:1},B:{x:0,z:0,y:0,edges:['L','R']},C:{x:0,z:-1},
+  L:{x:-1,z:0,y:0},R:{x:1,z:0,y:0,kind:'~'}})[id];
+ const e={kind:'move',actor:'archer',path:['A','B','C'],hits:[]};
+ const squad=Object.freeze([Object.freeze({at:'B',id:'mara',hp:10})]);
+ const a=soldier('mara',{}),pos=b=>b.getWorldPosition(new Vector3());
+ function sample(travel,reduce=false){
+  const mara={pos:[0,0,0],yaw:0},archer={travel,pos:[0,0,1-travel],footing:{points:[[0,0,1],[0,0,0],[0,0,-1]]}};
+  passingRoom(e,{mara,archer},squad,cell);
+  animate(a,0,e,travel/2,{...mara,reduce});
+  return {feet:a.legs.map(l=>pos(l.foot)),hip:pos(a.rig),archer:archer.pos};
+ }
+ const idle=sample(0);
+ let lift=0;
+ for(let i=1;i<=40;i++){
+  const frame=sample(i/20);
+  assert.ok(frame.feet[1].distanceTo(idle.feet[1])<.001);
+  lift=Math.max(lift,frame.feet[0].y-idle.feet[0].y);
+  assert.ok(frame.hip.y>.42);
+  if(i===20)assert.ok(frame.archer[0]+idle.hip.x-frame.hip.x>.35);
+ }
+ assert.ok(lift>.04);
+ assert.deepEqual(sample(2).feet,idle.feet);
+ assert.deepEqual(sample(1,true).feet,idle.feet);
 });

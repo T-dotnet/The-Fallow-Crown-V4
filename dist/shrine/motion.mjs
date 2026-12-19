@@ -689,8 +689,13 @@ function clearance(part,rotation,cloth){
  }
  return .001-lo;
 }
-function plant(a,p){
+function plant(a,p,aside){
  const {rig}=a;
+ if(aside){
+  const [x,z,k]=aside;
+  p.x+=.202*k*x;p.z+=.202*k*z;
+  p.tilt-=.24*k*x;p.lean+=.24*k*z;p.look+=.27*k*x;
+ }
  const span=-a.legs[0].shin.position.y-a.legs[0].foot.position.y;
  rig.rotation.set(p.hipAngle||0,p.hipYaw||.091*(p.fall||0),p.hipRoll||-.023*(p.fall||0),'YXZ');
  rig.position.set(p.x,p.y,p.z);
@@ -728,6 +733,14 @@ function plant(a,p){
   const airborne=.146*p.weight*lift*lift+p.jump*(lead?.145:.182)+p.kick*(lead?.047:.128)+(lead&&p.leadLift||0);
   const step=p.feet?.[i];
   const ankle=step?V(step.width,.075+step.floor+step.lift,step.forward):V(width,.075+airborne,forward);
+  if(aside){
+   const [x,z,k]=aside;
+   // Lift only the leading boot. The trailing sole stays planted.
+   if(sign*(x-.74*z)>=0){
+    const u=smooth(0,.83,k);
+    ankle.x+=.15*u*x;ankle.z+=.15*u*z;ankle.y+=.063*sin(PI*u);
+   }
+  }
   ankle.lerp(V(lead?.251:-.113,.1043,(lead?.199:.247)+(span-.484)*.94),land);
   // Lower the hips before the rear leg overextends on a long thrust.
   const hip=thigh.position.clone().applyQuaternion(rig.quaternion);
@@ -1041,5 +1054,5 @@ export function animate(a,time,event=null,progress=1,options={}){
   }
  }
  if(dead)collapse(p,collapseTime);
- plant(a,p);reach(a,p);drape(a,p);bow(a,p);
+ plant(a,p,!reduce&&options.aside);reach(a,p);drape(a,p);bow(a,p);
 }

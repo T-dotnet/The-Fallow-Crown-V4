@@ -1,4 +1,4 @@
-import {makeActionFocus} from './action-focus.mjs';
+import {makeActionFocus,passingRoom} from './action-focus.mjs';
 import {mobileDisplay} from './resolution.mjs';
 import {recruit} from './companions.mjs';
 import {makeOath} from './oath.mjs';
@@ -102,9 +102,10 @@ export async function makeStage(canvas,progress=()=>{}){
   const featured=!lens.auto&&(e?.kind==='vesna'||e?.kind==='sanctuary'&&e.actor==='guard');
   const follow=phone&&vm.cinema&&!reduce&&!hold&&!override&&!fitting&&!inspect&&!featured;
   if(follow){
+   const cast=people(s);
    view=focus.follow(e?arrival(normal,s,e,t):normal,{
     time,width,height,insets,point:id=>cell(id)?place(s,id):null,
-    units:people(s),surfaces:field,anchor:giant?.anchor,
+    units:cast,surfaces:field,anchor:giant?.anchor,passing:passingRoom(e,poses,cast,cell),
     event:e,auto:lens.auto,finished:!!s.result&&!e
    });
   }else{

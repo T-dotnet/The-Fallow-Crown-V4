@@ -13,7 +13,8 @@ const sum=['frames','idle','exits','featured','rebounds','outliers','clips','cov
  'cuts','entryCuts','runnerCuts','otherCuts','drifts','excessCuts','sightlines','blockedTorso','blockedHead','blockedBoth'];
 const peaks=['maxZoom','maxYaw','maxPitch','maxPan','maxStep','maxScaleStep','maxRelease','maxIdleOffset','maxReframes'];
 const probes=['hit','move','landing','stride'];
-const counts=['total','centered','before','middleThird','safe','tactical','visible','heads','headVisible','headSafe'];
+const counts=['total','centered','before','middleThird','safe','tactical','visible','heads','headVisible','headSafe',
+ 'blockedTorso','blockedHead','blockedBoth'];
 const key=({size,auto,fast})=>[size,auto?'Auto':'Manual',fast?'Fast':'Regular'].join(' ');
 const fresh=()=>Object.fromEntries([
  ...sum.map(k=>[k,0]),...peaks.map(k=>[k,0]),
@@ -49,7 +50,7 @@ if(isMainThread){
   }
  }
  console.log(JSON.stringify(report));
- if(report.wins!==report.boards||Object.values(totals).some(r=>r.outliers||r.rebounds||r.clips||r.covered||
+ if(report.wins!==report.boards||Object.values(totals).some(r=>r.outliers||r.rebounds||r.clips||r.covered||r.blockedBoth||
     r.drifts||r.excessCuts||!r.exits||!r.entryCuts))process.exitCode=1;
 }else{
  const {id,party,speeds}=workerData;
@@ -57,7 +58,7 @@ if(isMainThread){
  const D=await load('director'),B=await load('board'),{start,issue,targets}=await load('encounter');
  const {autoOrder}=await load('autoplay'),{createProfile,reward,equip}=await load('jobs');
  const {battleSeconds,sampleAction}=await load('timing'),{dot,sub,smooth}=await load('forge');
- const {makeActionFocus}=await load('action-focus');
+ const {makeActionFocus,passingRoom}=await load('action-focus');
  const {animate}=await load('motion'),{soldier}=await load('figures');
  const T=await import('../../dist/shrine/vendor/three.module.min.js');
  assert.equal(B.mapId,id);
@@ -147,6 +148,7 @@ if(isMainThread){
   function paint(clip,markers=[],exit=false,stop=false){
    const e=clip?.event,t=clip?.progress??1,time=tick++/hz;
    const poses=e?D.samplePose(s,e,t,heads):null;
+   const cast=D.people(s),passing=passingRoom(e,poses,cast,B.cell);
    const active=e&&t>=.458?e.frame:s;
    if(giant&&e){
     giant.update({time,parts:Object.fromEntries(active.foes.map(v=>[v.id,v])),
@@ -190,7 +192,7 @@ if(isMainThread){
     }
     const view=focus.follow(base,{
      time,width:w,height:h,insets,point:id=>B.cell(id)?D.place(s,id):null,
-     units:D.people(s),surfaces:B.field,anchor:giant?.anchor,event:e,auto,finished:!!s.result&&!e
+     units:cast,surfaces:B.field,anchor:giant?.anchor,event:e,auto,finished:!!s.result&&!e,passing
     });
     if(![...view.look,view.span,view.yaw,view.pitch].every(Number.isFinite)||view.span<=0)assert.fail(JSON.stringify(where()));
     const {right,up}=D.axes(view.yaw,view.pitch),ppu=w/view.span;
@@ -266,6 +268,8 @@ if(isMainThread){
       const torso=blocking(point,who,view,axes,poses,e,poseRig);
       const face=head&&blocking(head,who,view,axes,poses,e,poseRig);
       r.sightlines++;r.blockedTorso+=+!!torso;r.blockedHead+=+!!face;
+      count.blockedTorso+=+!!torso;count.blockedHead+=+!!face;count.blockedBoth+=+!!(torso&&(!head||face));
+      if(torso||face)count.firstMask??={...where(),who,torso,face};
       if(torso||face)r.firstMask??={...where(),who,probe:kind,torso,face,x,y};
       if(torso&&(!head||face))fail('blockedBoth',{who,probe:kind,torso,face,x,y});
      }

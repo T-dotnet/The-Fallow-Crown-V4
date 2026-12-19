@@ -1,7 +1,7 @@
 // Fixed cuts for touch battles. Decide on a lens at the start of a resolved
 // action and keep it still through the first step, contact and recovery.
 // A tap, hover, threat preview or choice of order has no event to film.
-import {clamp,add,sub,shift,mul,dot,sin,cos} from './forge.mjs';
+import {clamp,smooth,add,sub,shift,mul,dot,sin,cos} from './forge.mjs';
 
 const moving=e=>['move','jump','enemy-move'].includes(e.kind);
 const part=id=>['heart','hammer','censer','halo'].includes(id);
@@ -10,6 +10,44 @@ const quiet=e=>['weather','tide','interrupt','recovery'].includes(e.kind)&&!e.da
 const delta=(a,b)=>Math.atan2(sin(a-b),cos(a-b));
 function basis({yaw,pitch}){
  return {right:[cos(yaw),0,-sin(yaw)],up:[-sin(yaw)*sin(pitch),cos(pitch),-cos(yaw)*sin(pitch)]};
+}
+
+// Friendly squares can be crossed in one order. Let the runner take the
+// inside of a turn and the waiting ally give way on the same flagstone.
+// Only the sampled pose and its private boot targets move.
+export function passingRoom(e,poses,units,cell){
+ if(e?.kind!=='move'||!e.path||e.path.length<3)return;
+ const runner=poses[e.actor],points=runner?.footing?.points;
+ if(!points)return;
+ const passing=[];
+ for(const {at,id,hp} of units){
+  if(!hp||id===e.actor)continue;
+  const i=e.path.indexOf(at);
+  if(i<=0||i===points.length-1)continue;
+  const a=cell(e.path[i-1]),b=cell(at),c=cell(e.path[i+1]);
+  let x=2*b.x-a.x-c.x,z=2*b.z-a.z-c.z;
+  const turn=x||z;
+  if(!turn){
+   x=Math.abs(a.z-b.z);z=-Math.abs(a.x-b.x);
+   const room=s=>b.edges.some(k=>{
+    const t=cell(k);
+    return t.x===b.x+s*x&&t.z===b.z+s*z&&t.kind!=='~'&&t.y===b.y&&!units.some(u=>u.hp&&u.at===k);
+   });
+   if(!room(1)&&room(-1)){x=-x;z=-z}
+  }else{x*=.707;z*=.707}
+  // Judge both the resting stance and the clearance between the two
+  // bodies as they pass. Neither is represented by a static path point.
+  const p=poses[id];
+  passing.push([p.pos,1.65,.49],[shift(p.pos,.55*x,0,.55*z),1.65,.43]);
+  const d=Math.abs(runner.travel-i),step=turn?.095:.185;
+  points[i]=shift(points[i],-x*step,0,-z*step);
+  if(d>=1)continue;
+  const drift=step*smooth(1,0,d);
+  runner.pos=shift(runner.pos,-x*drift,0,-z*drift);
+  const s=sin(p.yaw),c0=cos(p.yaw);
+  p.aside=[x*c0-z*s,x*s+z*c0,smooth(.96,.32,d)];
+ }
+ return passing;
 }
 
 // Use the real rig attachment for a boss organ. Its seat can be several
@@ -91,8 +129,8 @@ function usable(view,cast,rect){
   Math.abs((a.l+a.r)*.5-x)*scale<rect.W*.19&&Math.abs((a.b+a.t)*.5-y)*scale<rect.H*.21;
 }
 
-function obstructions(cast,{surfaces=[],units=[],point}){
- const blockers=[];
+function obstructions(cast,{surfaces=[],units=[],point,passing}){
+ const blockers=passing?.slice()||[];
  for(const a of units){
   if(a.safe||a.yielded||!a.hp||cast.some(u=>u.id===a.id||u.at===a.at))continue;
   const pos=point(a.at);
@@ -132,20 +170,33 @@ export function cutView(base,cast,opts,previous){
  const blockers=obstructions(cast,opts);
  const path=moving(opts.event);
  const magic=['ember','fire','lightning','storm','writ','vesna','oath','harvest','deluge','charge','decree','prism'].includes(opts.event.order||opts.event.kind);
- const height=magic?3.54:path?3.39:2.98;
- const floor=Math.max(tall?2.83:3.58,height*w/H);
+ const height=magic?3.48:path?3.23:2.87;
+ const floor=Math.max(tall?(magic?2.58:2.39):3.58,height*w/H);
+ // Across a portrait screen a side-on view wastes most of the frame.
+ // Look obliquely along a longer path so the stride reads in depth.
+ const long=tall&&distance>=2.3;
+ const axisAim=long?(path?.34:.46):.78;
  const bearing=base.yaw;
  let best=null,cost=Infinity;
- for(const turn of [0,-.37,.37,-.73,.73,-1.1,1.1,-1.44,1.44]){
+ const turns=[0,-.37,.37,-.73,.73,-1.1,1.1,-1.44,1.44];
+ if(long){
+  const bearingTo=Math.atan2(axis[0],axis[2]);
+  for(const turn of [bearingTo-.34,bearingTo+.34,bearingTo-Math.PI-.34,bearingTo-Math.PI+.34]){
+   const d=delta(turn,bearing);
+   if(Math.abs(d)<1.52)turns.push(d);
+  }
+ }
+ for(const turn of turns){
   const yaw=bearing+turn;
   for(const pitch of [path?.42:.328,.52,.68,.85]){
    const {right,up}=basis({yaw,pitch}),{l,r,b:bottom,t:top}=limits(cast,right,up);
-   const span=Math.max(floor,(r-l+.32)*w/W,(top-bottom+(magic?.64:.32))*w/H);
+   const span=Math.max(floor,(r-l+(tall?.16:.32))*w/W,(top-bottom+(magic?.64:.32))*w/H);
    const separation=distance>.1?Math.abs(dot(axis,right))/distance:.76;
-   const shotCost=occlusion(cast,blockers,right,up)*2.6+
-    1.24*Math.abs(.78-separation)+3*clamp(.53-separation)+
-    .34*Math.abs(turn)+.4*Math.abs(delta(yaw,previous?.yaw??bearing))+
-    .96*(pitch-.3)+.94*Math.log(span/floor);
+   const side=delta(yaw,previous?.yaw??bearing);
+   const shotCost=occlusion(cast,blockers,right,up)*2.8+
+    1.32*Math.abs(axisAim-separation)+3*clamp((long?.27:.52)-separation)+
+    .27*Math.abs(turn)+(previous?.345:.13)*Math.abs(side)+
+    1.54*(pitch-.3)+(long?1.7:1.09)*Math.log(span/floor);
    if(shotCost>=cost)continue;
    const h=(l+r)/2-cx*span/w,v=(bottom+top)/2-cy*span/w+(magic?.14:0);
    const centre=mul(add(a,b),.5);
