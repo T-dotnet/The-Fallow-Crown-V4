@@ -21,11 +21,17 @@ export const actName=n=>'Act '+(n===2?'II':'I');
 // independent pages. No line on an opening leaf assumes the battle is won.
 const memories={
  'glassfen-in':'The boatman handed me the ash pole. He had cut a notch in it every year I grew. My thumb went straight to the last one.',
+ 'glassfen-out':'Tovin said my name, and for a moment I was on the quay again, counting the lights of Reedmarket with him.',
  'ford-in':'Once I stamped my seal on a heel of bread to make Tovin laugh. It looked just as much at home there as it does on those orders.',
+ 'ford-out':'Sera lent me her straightedge. From the tip of my signature to the first roof in the water was the breadth of a nail.',
  'ferry-in':'From the far bank the channel looks wide enough for a fleet. I drew it on Tovin’s palm. We have the width of his little finger.',
+ 'ferry-out':'The little girl took off her shoes and stood against the door. Tovin held the blade flat to mark her height beside her brother’s.',
  'archive-in':'Sera taught me to lift wet paper by its corners. This morning she gave me her dry gloves. I never thought to ask what she would wear.',
+ 'archive-out':'On the seventh line I found our house. I could smell the hot wax from the shop downstairs and hear the wick maker singing.',
  'kiln-in':'At school they let us speak into the clay. I said my name. I carried it home in my pocket and never dared break it.',
+ 'kiln-out':'Oran used to tap the desk twice before he gave us a sum. I heard both taps in the clay before he spoke.',
  'gate-in':'The wheel has two hundred teeth. I counted them one summer while Mother met the engineers. I was much too young to be invited in.',
+ 'gate-out':'I fell on the basilica steps when I was five. Mother put my little hand flat against hers and counted all my fingers.',
  'bell-in':'When I was ill, she would sit beside my bed and stir the broth until I opened my mouth. I know that hand. I know it even in stone.',
  'bell-out':'She drew one breath. I had a whole speech ready for her and in the space of that breath I was six years old again.',
  'scales-in':'I took the two deeds to the window and held them up together. One field. Two very different ways to go hungry.',

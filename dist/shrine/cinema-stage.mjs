@@ -119,6 +119,17 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
   lens=optics(art,reel);
   const {u}=art;
   const active={turn:1,held:0,foes:[{hp:1}],seals:[],stock:3,braked:false,result:null,ice:{},fire:{}};
+  // The rescued ledger belongs on the entrance step. Move the real prop,
+  // keeping its eighteen lines and the raised enamel seal for the insert.
+  const coda=reel.act===1&&reel.phase==='out'&&!giant;
+  const ledger=coda&&reel.battle==='archive'&&art.solids.getObjectByName('Flood ledger · '+board.goal);
+  if(coda){
+   active.result='win';active.foes=[];
+   if(ledger){active.ledger=true;art.solids.add(ledger)}
+   if(reel.battle==='gate')active.held=2;
+   // Anchor the lantern and boat timers to the start, even on a seek.
+   if(reel.battle==='ferry')island.tick(2.18,{look:[-3,1,-2],yaw:0,pitch:.24,span:6},reduce,active);
+  }
   // A northern ending visits the field after the player's choice. The mill
   // has stopped, the convoy has arrived and both signal fires are alight.
   if(reel.act===2&&reel.phase==='out'&&!giant){
@@ -164,7 +175,13 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
    // Set the mill in motion before pulling focus onto the rotating letter.
    if(tracking)island.tick(time,{look:[0,1,-5],yaw:0,pitch:.1,span:3},reduce,active);
    const view=cameraAt(shot,t,aspect,where,short);
+   if(coda&&reel.battle==='kiln')active.seals=board.goals.slice(0,shot.index);
    island.tick(time,view,reduce,active,shot,t);
+   if(ledger){
+    ledger.visible=true;
+    ledger.position.set(0,board.cell(board.home).y+.069,4);
+    ledger.rotation.x=-Math.PI/2;
+   }
    if(tracking)dispatch.parent.parent.visible=true;
    u.focus.value=.34;
    const toward=axes(view.yaw,view.pitch).toward;

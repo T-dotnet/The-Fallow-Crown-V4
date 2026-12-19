@@ -1,9 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {catalogue,selectPages,projectPages,tally,sections} from './dist/shrine/diary-pages.mjs';
-import {createDiaryStore,diaryKey,completeDiaryKey,isCompleteEdition,unlockedPages} from './dist/shrine/diary-progress.mjs';
+import {battles,createDiaryStore,diaryKey,completeDiaryKey,isCompleteEdition,unlockedPages} from './dist/shrine/diary-progress.mjs';
 import {films} from './dist/shrine/cinema-catalog.mjs';
-import {winterChapters} from './dist/shrine/winter-index.mjs';
 import * as notes from './dist/shrine/diary-notes.mjs';
 import {mementos,rows,reader} from './dist/shrine/diary-render.mjs';
 
@@ -32,11 +31,11 @@ test('the complete edition grants the full collection, including codas and keeps
  const progress=preview.discoveries();
  assert.equal(memory.getItem(completeDiaryKey),undefined,'opening alone makes no writes');
  assert.deepEqual(new Set(pages.map(p=>p.id)),unlockedPages(progress));
- assert.equal(pages.length,100);
+ assert.equal(pages.length,106);
  assert.equal(new Set(pages.map(p=>p.id)).size,pages.length);
  const published=projectPages(pages,progress,notes);
- assert.deepEqual(tally(published),{total:100,found:100,unread:100});
- assert.deepEqual(sections.map(s=>selectPages(published,{section:s.id}).length),[30,48,2,20]);
+ assert.deepEqual(tally(published),{total:106,found:106,unread:106});
+ assert.deepEqual(sections.map(s=>selectPages(published,{section:s.id}).length),[36,48,2,20]);
  assert.equal(mementos(progress,published).filter(t=>t.earned).length,5);
  assert.equal(selectPages(published,{filter:'pinned'}).length,0);
  preview.markRead('thresh-out');
@@ -60,11 +59,11 @@ test('each cinematic has its own recollection, poster and clock, in story order'
   assert.equal(60*minutes+seconds,Math.floor(film.duration),p.id);
   assert.equal(p.src,film.poster);
  }
- assert.deepEqual(scenes.filter(p=>p.id.endsWith('-out')).map(p=>p.id),['bell-out',...winterChapters.map(id=>id+'-out')]);
+ assert.deepEqual(scenes.filter(p=>p.id.endsWith('-out')).map(p=>p.id),battles.map(id=>id+'-out'));
 });
 
-test('every Act II visit opens its own film and only a victory unlocks the ending',()=>{
- for(const id of winterChapters){
+test('each visit opens its own film and only a victory unlocks the ending',()=>{
+ for(const id of battles){
   const store=createDiaryStore(storage());
   const select=record=>projectPages(pages,record,notes).filter(p=>p.section==='cutscenes'&&p.found);
   assert.deepEqual(select(store.recordDiscovery(id)).map(p=>p.id),[id+'-in']);
@@ -90,8 +89,8 @@ test('a hidden name, foe stat, tactical note or search term cannot reveal a lock
  const visited=projectPages(pages,store.recordDiscovery('glassfen'),notes);
  assert.equal(selectPages(visited,{query:'WaRDeN lightning'})[0]?.id,'glassfen-mire');
  assert.equal(selectPages(visited,{act:2,filter:'found'}).length,0);
- assert.equal(selectPages(visited,{filter:'locked'}).length,95);
- assert.deepEqual(tally(visited),{total:100,found:5,unread:5});
+ assert.equal(selectPages(visited,{filter:'locked'}).length,101);
+ assert.deepEqual(tally(visited),{total:106,found:5,unread:5});
  assert.match(reader(visited.find(p=>p.id==='glassfen-in'),visited),/data-d="replay"/);
 });
 

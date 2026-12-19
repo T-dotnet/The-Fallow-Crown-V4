@@ -11,15 +11,17 @@ export function createScore(reel,{audio,prefs,onSound},now,notify){
  const routes=['ambient',...lattice];
  function prime(){
   if((!enabled&&!speech.enabled)||stopped||document.hidden)return;
-  if(!ctx){
+  if(!ctx||ctx.state==='closed'){
    const Audio=window.AudioContext||window.webkitAudioContext;
    if(!Audio)return;
    try{
     ctx=new Audio();
     mix=ctx.createGain();mix.gain.value=.78;mix.connect(ctx.destination);
-   }catch{return}
+   }catch{ctx=null;return}
   }
-  if(['suspended','interrupted'].includes(ctx.state))ctx.resume().catch(()=>{});
+  if(['suspended','interrupted'].includes(ctx.state)){
+   try{ctx.resume()?.catch(()=>{})}catch{}
+  }
   speech.prime(ctx);
   if(!enabled||loading)return;
   loading=true;

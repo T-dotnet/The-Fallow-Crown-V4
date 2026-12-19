@@ -140,5 +140,5 @@ test('Both acts survive saving and resuming after every combat order, including 
  assert.deepEqual(book.profile.cleared,ids);
  assert.equal(book.profile.silver,630);
  assert.ok(winterDrops.every(k=>available(book.profile,k.id)));
- assert.equal(unlockedPages(diary.discoveries(book)).size,100);
+ assert.equal(unlockedPages(diary.discoveries(book)).size,106);
 });

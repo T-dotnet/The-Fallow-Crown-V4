@@ -86,7 +86,7 @@ for film in scripts:
         if tempo>1: print('pace',p['id'],round(tempo,3))
     target=dest / (film['id']+'.mp3')
     # Mono 24 kHz dialogue. Keep both acts' original encodes unchanged.
-    quality=['-b:a','48k'] if os.environ.get('WINTER_VOICE') or film['id'].startswith('varda-') else ['-q:a','2']
+    quality=['-b:a','48k'] if os.environ.get('WINTER_VOICE') or os.environ.get('AFTERMATH_VOICE') or film['id'].startswith('varda-') else ['-q:a','2']
     if lantern: quality=['-b:a','64k']
     ffmpeg(main,['-c:a','libmp3lame',*quality,'-map_metadata','-1','-write_xing','1',str(target)])
     # Check what actually ships, including the final caption in each film.

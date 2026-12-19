@@ -62,13 +62,13 @@ export async function playReel(reel,options={}){
  const lifecycle=new AbortController(),listen=(el,key,fn,opts={})=>
   el.addEventListener(key,fn,{...opts,signal:lifecycle.signal});
  let finish,done=false,ready=false,paused=false,drag=false,stage,still=false;
- let playhead=0,previous=null,raf=0,stamp=null,lastDraw=0,lastUI=0,stallTimer;
+ let playhead=0,previous=null,raf=0,stamp=null,lastDraw=0,lastUI=0,stallTimer,recovery;
  const score=createScore(reel,options,()=>playhead,sound);
  const settled=new Promise(resolve=>finish=resolve);
  function close(result){
   if(done)return;
   done=true;closeCurrent=null;
-  lifecycle.abort();cancelAnimationFrame(raf);clearTimeout(stallTimer);
+  lifecycle.abort();cancelAnimationFrame(raf);clearTimeout(stallTimer);cancelRecovery();
   if(dialog.open)dialog.close();
   dialog.remove();
   score.stop();stage?.dispose();stage=null;
@@ -86,9 +86,33 @@ export async function playReel(reel,options={}){
   voice.setAttribute('aria-label',label);voice.title=label;
   voice.setAttribute('aria-pressed',String(score.speech.enabled&&state!=='unavailable'));
   voice.dataset.state=state;
-  action('listen').hidden=state!=='blocked';
+  const retry=state==='unavailable';
+  change('listen',retry?'Retry voices':'Tap for voices','sound',true);
+  action('listen').hidden=!retry&&state!=='blocked';
+  if(recovery&&(state==='ready'||retry||state==='off'))finishRecovery(state==='ready');
  }
- function playing(){return ready&&!paused&&!document.hidden&&!drag&&!done}
+ function playing(){return ready&&!paused&&!document.hidden&&!drag&&!done&&!recovery}
+ function cancelRecovery(){
+  clearTimeout(recovery?.timer);recovery=null;
+ }
+ function finishRecovery(restart){
+  if(!recovery)return;
+  const {shot}=recovery;
+  cancelRecovery();
+  if(restart&&previous===shot){playhead=shot.start;draw(true)}
+  resume();
+ }
+ function retryVoices(){
+  if(!score.speech.enabled)return;
+  // A deliberate unlock should play the whole caption even when iOS
+  // resumes the audio context asynchronously. Let a stalled request give
+  // way to the captions. Pause, Skip and seeking remain available.
+  if(!recovery&&ready&&previous?.caption){
+   recovery={shot:previous,timer:setTimeout(()=>finishRecovery(false),4000)};
+   resume();
+  }
+  score.speech.retry();score.prime();sound();
+ }
  function resume(){
   stamp=null;
   if(playing()){
@@ -152,12 +176,13 @@ export async function playReel(reel,options={}){
  }
  function seek(seconds){
   if(done)return;
+  cancelRecovery();
   if(seconds>=reel.duration&&!drag){close('ended');return}
   playhead=Math.max(0,Math.min(seconds,reel.duration-.002));stamp=null;
   const current=shotAt(reel,playhead);
   if(!ready)start();else{
    if(playing()&&current===previous)score.play(current,playhead-current.start);
-   draw(true);
+   draw(true);request();
   }
  }
  function skip(step){
@@ -178,8 +203,8 @@ export async function playReel(reel,options={}){
  function control(key){
   if(key==='exit')close(replay?'closed':'skipped');
   if(key==='sound'){score.toggle();sound();resume()}
-  if(key==='voice'){score.speech.toggle();score.prime();sound()}
-  if(key==='listen'){score.prime();sound()}
+  if(key==='listen'||key==='voice'&&score.speech.state==='unavailable')retryVoices();
+  else if(key==='voice'){score.speech.toggle();score.prime();sound()}
   if(key==='pause')toggle();
   if(key==='next'&&replay&&previous===reel.shots.at(-1)){
    seek(0);if(paused)toggle();
@@ -213,7 +238,7 @@ export async function playReel(reel,options={}){
   if(cmd)control(cmd.dataset.film);
   else if(!foot.contains(e.target)&&!query('.cine-head').contains(e.target))toggle();
  });
- listen(dialog,'pointerdown',e=>{if(!e.target.closest('[data-film=listen]'))score.prime()});
+ listen(dialog,'pointerdown',e=>{if(!e.target.closest('[data-film=listen],[data-film=voice]'))score.prime()});
  listen(slider,'pointerdown',()=>{drag=true;resume()});
  listen(slider,'input',()=>seek(Number(slider.value)));
  listen(window,'pointerup',stopDrag);
@@ -242,7 +267,7 @@ export async function playReel(reel,options={}){
  // On a slow connection the still can carry the subtitles until 3D is ready.
  stallTimer=setTimeout(start,12000);
  import('./cinema-stage.mjs').then(async({makeFilmStage})=>{
-  if(done)return;
+  if(done||still)return;
   const world=await makeFilmStage(canvas,reel,{profile,prefs,reduce,signal:lifecycle.signal});
   if(done||still){world?.dispose();return}
   stage=world;start();

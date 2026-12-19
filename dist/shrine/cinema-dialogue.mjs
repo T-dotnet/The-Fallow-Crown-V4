@@ -27,10 +27,18 @@ export function createDialogue(reel,now,changed){
   voice.onended=()=>{voice.disconnect();if(source===voice)source=null};
   voice.start(0,at,remaining);
  }
- function stateChange(){sync();update()}
+ function stateChange(){
+  // Safari can report the running state both during the unlocking click
+  // and in a later event. Don't restart an already playing syllable.
+  if(!source||ctx.state!=='running')sync();
+  update();
+ }
  function prime(context){
   if(disposed||!enabled||!context)return;
-  if(!ctx){ctx=context;ctx.addEventListener('statechange',stateChange)}
+  if(ctx!==context){
+   ctx?.removeEventListener('statechange',stateChange);
+   ctx=context;ctx.addEventListener('statechange',stateChange);
+  }
   if(request||track||missing)return;
   const ticket=request=new AbortController();
   fetch(new URL('./sound/dialogue/'+reel.id+'.mp3',import.meta.url),{signal:ticket.signal})
@@ -43,9 +51,11 @@ export function createDialogue(reel,now,changed){
     if(!disposed&&ticket===request){request=null;missing=true;silence();update()}
    });
  }
+ // A transient audio error is not a change to the player's preference.
+ function retry(){if(enabled&&!disposed)missing=false}
  function toggle(){
-  if(missing){missing=false;enabled=true}
-  else enabled=!enabled;
+  enabled=!enabled;
+  if(enabled)missing=false;
   try{localStorage.setItem(key,enabled?'on':'off')}catch{}
   sync();update();
  }
@@ -55,8 +65,8 @@ export function createDialogue(reel,now,changed){
  }
  return {get enabled(){return enabled},get state(){
   if(!enabled)return 'off';
-  if(missing||!ctx)return 'unavailable';
+  if(missing||!ctx||ctx.state==='closed')return 'unavailable';
   if(ctx.state!=='running')return 'blocked';
   return track?'ready':'loading';
- },prime,toggle,quiet,stop,play(shot){target=shot;sync()}};
+ },prime,retry,toggle,quiet,stop,play(shot){target=shot;sync()}};
 }

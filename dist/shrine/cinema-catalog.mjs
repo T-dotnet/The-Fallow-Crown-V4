@@ -2,6 +2,7 @@ import {chapters} from './chronicle.mjs';
 import {winterFilms} from './cinema-winter.mjs';
 import {northernChapters} from './winter-story.mjs';
 import {roadFilms} from './cinema-roads.mjs';
+import {aftermathFilms} from './cinema-aftermath.mjs';
 import {bossFilms} from './cinema-boss.mjs';
 
 // The dialogue is the same text as the campaign. The timing and which
@@ -24,7 +25,8 @@ function compose(chapter,phase,script){
 const reels=new Map();
 for(const chapter of [...chapters,...northernChapters]){
  for(const phase of ['in','out']){
-  const script=bossFilms[chapter.id+'-'+phase]??winterFilms[chapter.id+'-'+phase]??(phase==='in'&&roadFilms[chapter.id]);
+  const id=chapter.id+'-'+phase;
+  const script=bossFilms[id]??winterFilms[id]??aftermathFilms[id]??(phase==='in'&&roadFilms[chapter.id]);
   if(!script)continue;
   const reel=compose(chapter,phase,script);
   reels.set(reel.id,reel);

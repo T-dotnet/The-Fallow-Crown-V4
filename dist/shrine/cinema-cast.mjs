@@ -123,6 +123,8 @@ export async function makeCast(art,reel,board,profile){
     const {wardrobe}=await import('./wardrobe.mjs');
     wardrobe(art,crew)(profile,false);
    }
+  }else if(id==='scribe'&&reel.act===1&&reel.phase==='out'){
+   crew[id]=(await import('../varda/film-residents.mjs')).resident(id,art);
   }else if(!foes.includes(id))crew[id]=(await import('./companions.mjs')).recruit(id,art);
  }
  if(monster&&!varda){

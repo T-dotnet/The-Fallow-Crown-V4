@@ -14,11 +14,10 @@ import {makeCast} from './dist/shrine/cinema-cast.mjs';
 import {relics} from './dist/shrine/cinema-relics.mjs';
 
 const route=[...chapters,...northernChapters];
-const bosses=new Set(['bell','thresh']);
 const asset=path=>new URL(path,new URL('./dist/',import.meta.url));
-test('the diary orders the first act, both phases of each winter battle and all three contracts',()=>{
- const ids=route.flatMap(({id})=>bosses.has(id)||northernChapters.some(c=>c.id===id)?[id+'-in',id+'-out']:[id+'-in']);
- assert.equal(ids.length,30);
+test('the diary orders both phases of every battle and contract in the first two acts',()=>{
+ const ids=route.flatMap(({id})=>[id+'-in',id+'-out']);
+ assert.equal(ids.length,36);
  assert.deepEqual(films.map(f=>f.id),ids);
  assert.equal(new Set(films.map(f=>f.title)).size,ids.length);
  for(const film of films){
@@ -29,7 +28,7 @@ test('the diary orders the first act, both phases of each winter battle and all 
   assert.ok(!('shots' in film));
   assert.ok(Object.isFrozen(film));
  }
- assert.equal(filmById('glassfen-out'),undefined);
+ assert.equal(filmById('glassfen-out')?.phase,'out');
  assert.equal(filmById('reedmarket-in'),undefined);
 });
 

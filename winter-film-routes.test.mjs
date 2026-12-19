@@ -45,15 +45,20 @@ test('V2 Act II openings, endings and both diary editions keep their own destina
  }
 });
 
-test('V2 Act I retains six illustrated endings and the Bell film carries the campaign north',()=>{
+test('V2 Act I plays every victory film, then reveals the next battle or returns to its Diary page',()=>{
  const story=[...chapters,...winterRoute];
  for(const [i,c] of chapters.entries()){
   const start=route(opening(c.id)),end=sceneRoute('?battle='+c.id+'&when=out');
   assert.equal(start.film.id,c.id+'-in');
   assert.equal(start.destination,battle(c.id));
-  assert.equal(end.film?.id,c.id==='bell'?'bell-out':undefined);
+  assert.equal(end.film?.id,c.id+'-out');
   assert.equal(end.lines,c.closing);
   assert.equal(end.destination,'/v2/map/?battle='+story[i+1].id+'&from='+c.id);
+  for(const complete of [true,false]){
+   const replay=sceneRoute('?battle='+c.id+'&when=out&back=diary'+(complete?'&edition=complete':''));
+   assert.equal(replay.film,end.film);
+   assert.equal(replay.destination,'/v2/diary/'+(complete?'?edition=complete':'')+'#'+c.id+'-out');
+  }
  }
 });
 
@@ -139,7 +144,7 @@ test('V2 mobile and desktop Chapter Select links distinguish preview, launch, re
   for(const label of ['Enter battle','Replay battle','Resume']){
    const pending=label==='Resume';
    data.set('fallow.lantern.2',JSON.stringify({edition:2,version:1,
-    profile:{cleared:label==='Replay battle'?[id]:[]},battles:pending?{[id]:{orders:[]}}:{}}));
+    profile:{cleared:label==='Replay battle'?[id]:[]},battles:{[id]:{orders:pending?[['guard',null]]:[]}}}));
    events.storage({key:'fallow.lantern.2'});
    assert.equal(querySelector('#objective').textContent,goal);
    for(const link of links){

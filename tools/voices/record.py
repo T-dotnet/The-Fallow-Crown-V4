@@ -57,7 +57,7 @@ for clip in scripts:
   first,second,amount,speed=cast[speaker]
   style=(1.-amount)*k.get_voice_style(first)+amount*k.get_voice_style(second)
   line=part["line"].replace("’","'").replace('—',', ').replace('Vesna','Vessna').replace('Tovin','Tohvin')
-  if os.environ.get('VARDA_VOICE') or lantern:
+  if os.environ.get('VARDA_VOICE') or lantern or os.environ.get('AFTERMATH_VOICE'):
    line=line.replace('Veyra','Vaira').replace('Sela','Sella').replace('Sera','Serra').replace('Ivo','Eevo').replace('Lida','Leeda').replace('Ana','Anna')
   lang='en-gb' if first.startswith('b') else 'en-us'
   if clip['id'].endswith('-out') and speaker!='Petar':speed-=.045

@@ -1,7 +1,7 @@
 // The notebook travels between save slots. It holds only known encounter and
 // page IDs. Reading, replaying or pinning a page must never write a game save.
 import {chapters} from './chronicle.mjs';
-import {winterChapters,isWinter} from './winter-index.mjs';
+import {winterChapters} from './winter-index.mjs';
 
 export const diaryKey='fallow-crown:diary:v1';
 export const completeDiaryKey='fallow-crown:diary:complete:v1';
@@ -22,7 +22,7 @@ export function unlockedPages({visited,victories}){
   const boss=bosses.includes(battle);
   pages.add(battle);
   pages.add(battle+'-in');
-  if((isWinter(battle)||boss)&&victories.includes(battle))pages.add(battle+'-out');
+  if(victories.includes(battle))pages.add(battle+'-out');
   if(boss)pages.add(battle+'-boss');
   else for(const id of patrol)pages.add(battle+'-'+id);
  }
