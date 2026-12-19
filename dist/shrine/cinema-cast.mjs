@@ -133,6 +133,7 @@ export async function makeCast(art,reel,board,profile){
   if(road)(await import('./road-foes.mjs')).dressPatrol(art,crew,board);
   for(const id of foes)if(crew[id]&&!slots.includes(id))crew[id].root.visible=false;
  }
+ await Promise.all(Object.values(crew).map(a=>a.ready));
  const articulate=reel.shots.some(s=>['reach','scar'].includes(s.act?.mara))?gauntlet(art,crew.mara):null;
  const mark=at=>{
   if(Array.isArray(at))return at;

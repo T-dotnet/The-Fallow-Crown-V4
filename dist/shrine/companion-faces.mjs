@@ -12,6 +12,69 @@ const features={
  mage:{width:.98,jaw:.94,nose:.94,eye:'27aaba',brown:'1c1d34',light:'b66a52',shadow:'381d27',blush:'a3383e',lip:'911f36',hint:'f3a277'}
 };
 const row=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n,i));
+// The rest pose of each carved face shares three vertical landmarks. Each
+// painted pair is packed side by side. Coordinates are fractions of a square
+// measured down from its top left corner, before Three's texture Y flip.
+//                 plate, half, centre, pupil gap, eyes, nose, lips, chin
+const registry={
+ archer:['archer-mage',0,.533,.296,.391,.595,.703,.906],
+ mage:  ['archer-mage',1,.502,.286,.396,.579,.700,.894],
+ guard: ['guard-healer',0,.532,.270,.375,.555,.666,.897],
+ healer:['guard-healer',1,.514,.264,.403,.576,.694,.882],
+ smith: ['smith-scout',0,.518,.273,.384,.546,.660,.923],
+ scout: ['smith-scout',1,.515,.273,.420,.590,.704,.887]
+};
+const plates=new WeakMap();
+function paintedPlate(paint,name){
+ // The two models can share one texture within a world. Do not retain it
+ // when the renderer is disposed or a different film takes over.
+ const owner=paint.uniforms.faceMap||paint;
+ let cache=plates.get(owner);
+ if(!cache){cache=new Map();plates.set(owner,cache)}
+ if(!cache.has(name)){
+  const url=new URL('./art/visages-'+name+'.webp',import.meta.url);
+  const loaded=new T.TextureLoader().loadAsync(url.href).then(tex=>{
+   tex.anisotropy=4;return tex;
+  }).catch(()=>{cache.delete(name);return null});
+  cache.set(name,loaded);
+ }
+ return cache.get(name);
+}
+const projection=`
+uniform vec4 visageBox;
+uniform vec4 visageRows;
+vec3 portraitPigment(sampler2D source,vec2 coord){
+ if(visageBox.w<.5)return texture2D(source,coord).rgb;
+ // Keep the eye sockets, nose tip, lips and chin aligned with the sculpt
+ // even on the wider jaws and the two different beard lengths.
+ float y=coord.y*.256;
+ vec4 v=visageRows;
+ float row=mix(v.w,v.z,clamp(y/.046,0.,1.))
+    +(v.y-v.z)*clamp((y-.046)/.029,0.,1.)
+    +(v.x-v.y)*clamp((y-.075)/.039,0.,1.)
+    -max(0.,y-.114)*3.95;
+ float x=(coord.x-.5)*visageBox.z;
+ float col=visageBox.y+x;
+ vec3 colour=texture2D(source,vec2((visageBox.x+clamp(col,.026,.974))*.5,clamp(1.-row,.028,.97))).rgb;
+ return colour;
+}
+`;
+function paintMaterial(id,paint,base){
+ const [name,half,centre,gap,...rows]=registry[id];
+ const box=new T.Vector4(half,centre,.256*gap/(.068*features[id].width),0);
+ const map={value:base};
+ const frag=paint.fragmentShader.replace('texture2D(enemyMap,st).rgb','portraitPigment(enemyMap,st)');
+ const material=new T.ShaderMaterial({vertexShader:paint.vertexShader,fragmentShader:projection+frag,
+  uniforms:{...paint.uniforms,enemyMap:map,visageBox:{value:box},visageRows:{value:new T.Vector4(...rows)}},side:T.DoubleSide});
+ let closed=false;
+ material.addEventListener('dispose',()=>{closed=true});
+ material.userData.ready=paintedPlate(paint,name).then(texture=>{
+  if(!texture||closed)return false;
+  map.value=texture;box.w=1;base.dispose();
+  return true;
+ });
+ return material;
+}
 export function facePaint(id,paint){
  if(!globalThis.document||!paint?.isShaderMaterial)return paint;
  const p=features[id],r=rng(317+id.length);
@@ -106,8 +169,7 @@ export function facePaint(id,paint){
   g.fillRect(r(-96,96),r(2,189),r(.23,1.87),r(.19,.75));
  }
  const texture=new T.CanvasTexture(map);texture.anisotropy=4;
- return new T.ShaderMaterial({vertexShader:paint.vertexShader,fragmentShader:paint.fragmentShader,
-  uniforms:{...paint.uniforms,enemyMap:{value:texture}},side:T.DoubleSide});
+ return paintMaterial(id,paint,texture);
 }
 function carve(m,id,skin){
  const f=features[id];

@@ -354,6 +354,6 @@ export function recruit(id,art){
  if(id==='smith')sword.name='Borin’s mill hammer';
  if(id==='scout')sword.name='Zora’s ice hook';
  const guard=id==='guard'?bake(arms[0].hand,ferry,art.paint,[-.019,0,.066]):null;
- const a={id,root,rig,torso,neck,cape,legs,arms,sword,guard,tails:[],ally:true,ranger:id==='archer',fen:id==='scout'};
+ const a={id,root,rig,torso,neck,cape,legs,arms,sword,guard,ready:head.material?.userData?.ready,tails:[],ally:true,ranger:id==='archer',fen:id==='scout'};
  animate(a,0);return a;
 }
