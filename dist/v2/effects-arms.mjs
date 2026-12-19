@@ -281,7 +281,8 @@ export function melee(f,e,actor,t,sea,kind,trace){
  const start=ground(e.from,sea),yaw=aim(e.from,e.to);
  const boss=kind==='cleave',bash=kind==='bash',parry=kind==='riposte';
  const tip=place(boss?actor?.blade:bash?actor?.guard:actor?.sword,boss?[0,-1.273,0]:bash?[0,0,shieldDepth]:[0,actor?.sword?.userData.tipY||.844,0],target);
- const color=boss?flame:parry?ice:foil;
+ const hook=kind==='hook',hammer=kind==='hammer';
+ const color=boss?flame:parry||hook?ice:hammer?gilt:foil;
  const a=pulse(t,.239,.407,.475,.706);
  if(a<.001)return;
  const u=smooth(.277,.661,t);
@@ -309,5 +310,44 @@ export function melee(f,e,actor,t,sea,kind,trace){
   f.ring(c,.06+.42*smooth(.376,.61,t),.027,foil,.94*a,24,side,up);
  }
  f.gleam(tip,.211,color,a*.93,.52);
+ // Carry short tools and two-tile hooks to the real hit point, even
+ // when the target is a moving part high above a giant's footprint.
+ if(actor?.ally){
+  const beat=pulse(t,.341,.447,.485,.611);
+  const front=smooth(.35,impact,t);
+  const at=v=>flight(tip,target,v,hammer?.133:.044);
+  ribbon(f,at,color,.96*beat,.033,13,0,front);
+  if(hook)for(const sign of [-1,1]){
+   const q=v=>arc(at(v),sign*PI*.5+v*4,.118*sin(v*PI));
+   ribbon(f,q,aqua,.79*beat,.023,11,0,front);
+  }
+ }
  f.illuminate(lerp(tip,target,smooth(.37,.476,t)),color,.87*a,.154*a);
+}
+
+export function toolImpact(f,e,t,sea,kind){
+ const hammer=kind==='hammer',color=hammer?gilt:ice;
+ const k=pulse(t,.433,impact,.549,.839);
+ if(k<=.001)return;
+ const v=smooth(.435,.758,t);
+ const hit=lift(ground(e.to,sea),.084);
+ if(hammer){
+  // Drive cracks out along the tiles actually swept by the hammer.
+  f.ring(hit,.136+v*1.21,.019,gilt,.88*k,28);
+  for(const id of e.tiles){
+   const p=lift(ground(id,sea),.069);
+   if(id!==e.to)ribbon(f,u=>flight(hit,p,u,.039),gilt,k,.034,12,0,v);
+   f.ring(p,.084+.277*v,.017,foil,k,8);
+   sparks(f,p,t-impact,gilt,id===e.to?16:8,.91,.357);
+  }
+ }else{
+  for(let i=0;i<6;i++){
+   const angle=i*PI/3;
+   const p=arc(hit,angle,.283),q=arc(hit,angle,.47,.76*k);
+   f.gem(p,q,.059*k,ice,pearl,.82*k,v+angle);
+   f.gleam(q,.117,pearl,k,angle);
+  }
+  f.medallion(hit,.461,ice,k,.23-.55*v);
+ }
+ f.illuminate(lift(hit,.385),color,.91*k,.15*k);
 }

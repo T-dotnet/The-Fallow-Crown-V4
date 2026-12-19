@@ -1,5 +1,5 @@
 // Each household's embroidered wool, damask, leather and chased metal share one
-// 512 × 768 cloth sheet. UVs belong to the cut of the garment, before either
+// cloth sheet on a 512 × 768 grid. UVs belong to the cut of the garment, before either
 // the skeleton or the wind moves it. No sprite overlays or extra draw calls.
 import * as T from './vendor/three.module.min.js';
 import {Forge,GLAZE,PI,TAU,sin,cos,rng} from './forge.mjs';
@@ -292,11 +292,12 @@ function etch(ctx){
  ctx.fillStyle=cavity;ctx.fillRect(0,104,128,5);ctx.fillStyle=glint;ctx.fillRect(0,103,128,2);
  ctx.globalAlpha=1;
 }
-function sheet(id){
+function sheet(id,density=1){
  const canvas=document.createElement('canvas');
- canvas.width=512;canvas.height=768;
+ canvas.width=512*density;canvas.height=768*density;
  const ctx=canvas.getContext('2d');
  if(!ctx)return;
+ ctx.scale(density,density);
  const p=dye[id].map(c=>'#'+c);
  ctx.lineCap=ctx.lineJoin='round';
  for(const [k,fn] of Object.entries({cloak,brocade:field,stole,etch})){
@@ -304,7 +305,7 @@ function sheet(id){
   ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();fn(ctx,id,p);ctx.restore();
  }
  const result=new T.CanvasTexture(canvas);
- result.name=id+' · goldwork';result.flipY=false;result.anisotropy=4;
+ result.name=id+' · goldwork';result.flipY=false;result.anisotropy=4*density;
  return result;
 }
 
@@ -317,6 +318,11 @@ const dyeLayer=`
   float vane=st.x*50.2655+1.68*sin(st.y*5.7)+sin(st.y*17.3)*.52;
   float stria=sin(vane)+.52*sin(vane*2.+1.2);
   float mask=1.-smoothstep(.75,3.8,fwidth(vane));
+  if(detailTier>0.){
+   // Finer strands follow the authored curve, right through the curl.
+   stria+=.41*min(detailTier,1.)*fibre(3.*vane+.93*st.y);
+   stria+=.24*max(0.,detailTier-1.)*fibre(5.*vane-1.42*st.y);
+  }
   float nap=.84+.18*sin(st.y*3.14159)+.22*mask*stria;
   float sheen=smoothstep(.57,.915,gloss+.069*stria)*sunValue;
   base*=nap;
@@ -325,6 +331,16 @@ const dyeLayer=`
   vec4 thread=texture2D(vesture,st-vec2(2.,0.));
   float silk=smoothstep(.48,.94,thread.r)*smoothstep(.05,.41,thread.r-thread.b);
   giltThread=thread.a*silk;
+  if(detailTier>0.){
+   // Tie the two directions of satin stitch to the original pattern.
+   // The silk folds with the cape instead of sliding over its surface.
+   vec2 cloth=(st-vec2(2.,0.))*vec2(512.,768.);
+   float lay=fibre(1.84*cloth.y+.71*cloth.x);
+   float stitch=fibre(2.37*cloth.x-.92*cloth.y);
+   float gold=lay*.117+stitch*.053;
+   thread.rgb*=1.+min(detailTier,1.)*mix(.039*stitch,gold,silk);
+   giltThread*=1.+max(0.,detailTier-1.)*.37*lay;
+  }
   base=mix(base,thread.rgb,thread.a);
  }
  // The old dye settles in the coarse valleys of the weave, on the model
@@ -348,15 +364,33 @@ const touch=`
 `;
 export function clothPaint(id,source){
  if(!globalThis.document||!source?.isShaderMaterial)return source;
- const texture=sheet(id);
+ const level=source.uniforms.detailTier;
+ const density=level?.value>1?2:1;
+ const texture=sheet(id,density);
  if(!texture)return source;
  const fragmentShader='uniform sampler2D vesture;\n'+source.fragmentShader
     .replace('vec3 c;\n float relief=1.;',dyeLayer+'\n vec3 c;\n float relief=1.;')
     .replace('// Roll off sunlit',touch+'\n // Roll off sunlit');
- return new T.ShaderMaterial({
+ const material=new T.ShaderMaterial({
   uniforms:{...source.uniforms,vesture:{value:texture}},
   vertexShader:source.vertexShader,fragmentShader,side:T.DoubleSide
  });
+ // Characters are often built before the first resize. Draw their
+ // original vector work at double resolution once a large buffer needs
+ // it, retaining its mip chain through later resizes. The face material
+ // shares the same uniform and still samples the original painted face.
+ if(level&&density===1&&!globalThis.matchMedia?.('(pointer:coarse)').matches){
+  const before=material.onBeforeRender;
+  material.onBeforeRender=()=>{
+   if(level.value<=1)return;
+   material.onBeforeRender=before;
+   const full=sheet(id,2);
+   if(!full)return;
+   material.uniforms.vesture.value=full;
+   texture.dispose();
+  };
+ }
+ return material;
 }
 export function textileUV(kind,u,v){
  const [x,y,width,height]=swatches[kind];

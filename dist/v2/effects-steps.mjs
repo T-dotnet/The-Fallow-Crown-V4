@@ -21,7 +21,7 @@ function clock(e){
  let c=clocks.get(e);
  if(c)return c;
  const path=e.path,n=path.length-1,marks=[0],headings=[];
- const runner=!e.forced&&['mara','ivo','sela'].includes(e.actor);
+ const runner=!e.forced&&['mara','ivo','sela','guard','healer','smith','scout'].includes(e.actor);
  const pace=runner?.36:({thorn:.268,mire:.453,knight:.49})[e.actor]||.43;
  const ramp=e.forced?.06:runner?.18:e.actor==='thorn'?.075:.11;
  for(let i=0;i<n;i++){
@@ -44,8 +44,13 @@ function clock(e){
  clocks.set(e,c);
  return c;
 }
-export const moveSeconds=e=>clock(e).seconds;
+export const moveSeconds=e=>e.order==='jump'?1.26:clock(e).seconds;
+// A lunge resolves displacement and damage in two events. Finish the
+// landing at the end of the first, then continue the same wound-up pose.
+export const landing=.341;
 export function walkTravel(e,t){
+ if(e.order==='jump')return clamp((t-.119)/.64);
+ if(e.order==='lunge')return smooth(.049,landing,t*landing);
  const {n,ramp,marks,seconds,plan,points}=clock(e);
  if(t<=0||!n)return 0;
  if(t>=1)return n;
@@ -71,6 +76,14 @@ export function walkPose(s,e,t,sea,facing,reduce=false,unit=null){
  if(reduce||!n){
   const done=n&&t>=.5;
   return {p:points[done?n:0],yaw:done?arrival??headings[n-1]:facing,travel:done?n:0};
+ }
+ if(e.order==='jump'||e.order==='lunge'){
+  const travel=walkTravel(e,t),a=points[0],b=points[n],p=lerp(a,b,travel);
+  const height=e.order==='jump'?.74+.26*Math.abs(b[1]-a[1]):.218;
+  p[1]+=4*travel*(1-travel)*height;
+  const yaw=face(facing,headings[0],smooth(0,.194,t));
+  const look=e.aim?aim(e.to,e.aim):arrival??yaw;
+  return {p,yaw:face(yaw,look,smooth(.48,1,t)),travel};
  }
  if(plan){
   // Use the actual raised ice support for ankle height, but never retime

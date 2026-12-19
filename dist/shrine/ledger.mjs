@@ -10,6 +10,7 @@ import {films,filmById} from './cinema-catalog.mjs';
 import {supplies,candidates,trade,tradeNote} from './provisions.mjs';
 import {job,rank,totalJP} from './jobs.mjs';
 import {icon} from './icons.mjs';
+import {chapterCorners} from './battle-ornaments.mjs';
 import {createAudio} from './audio.mjs';
 
 const $=q=>document.querySelector(q);
@@ -17,8 +18,13 @@ const vault=createVault(),audio=createAudio(),root=$('#folio'),note=$('#notice')
 const roman=['I','II','III','IV','V','VI','VII','VIII'];
 const art=id=>'./shrine/art/'+id;
 const q=new URLSearchParams(location.search);
-const pages=['diary','contracts','title','map','town','market','tavern','save','load','settings','story','intro','closing'];
+const pages=['diary','contracts','title','chapters','map','town','market','tavern','save','load','settings','story','intro','closing'];
 const accessible=new Set([...south,...northernChapters].map(c=>c.id));
+const volumes=[
+ {name:'Act I',title:acts[0].title,icon:'sun',list:south},
+ {name:'Act II',title:acts[1].title,icon:'frost',list:winterRoute},
+ {name:'Contracts',title:winterTown.tavern,icon:'loaf',list:contracts}
+];
 let north=false,chapters=south,town=reedmarket,filmController,unbindDiary;
 const personAt=id=>isWinter(id)?winterTown:reedmarket;
 const volume=id=>isWinter(id)?'Act II · '+acts[1].title:'Act I · '+acts[0].title;
@@ -127,6 +133,7 @@ function front(){
   '<nav aria-label="Main menu">'+
   (current?button('resume','Continue<small>'+resume+'</small>','play','','menu primary'):'')+
   button('new','New game','crown','','menu'+(!current?' primary':''))+
+  jump('chapters','Chapter select','lantern','menu')+
   '<div class="twins">'+button('go','Save game','equip','save','menu',!current)+jump('load','Load game','replay','menu')+'</div>'+
   jump('diary',diaryName,'','menu diary-link')+
   jump('settings','Settings','options','menu')+
@@ -135,6 +142,75 @@ function front(){
 }
 const num=n=>Number.isSafeInteger(n)&&n>=0?n:1;
 const battleStatus=s=>s?.result==='win'?'Victory':s?.result==='loss'?'Defeat':'Turn '+num(s?.turn);
+const chapterVolume=()=>volumes.find(v=>v.list.includes(chapter(selected)));
+const chosenRow=()=>root.querySelector('.chapter-list [aria-pressed="true"]');
+function revealChapter(){
+ if(page==='chapters')chosenRow()?.scrollIntoView({block:'nearest'});
+}
+function chapterArt(c){
+ const painting={glassfen:'first-light',ford:'flood',ferry:'rescue',archive:'ledger'}[c.id];
+ if(painting)return art(painting+'.webp');
+ if(['bell','thresh','kiln','gate','furrow','orchard','rope'].includes(c.id))return filmById(c.id+'-in').poster;
+ return art('diary/'+c.id+'.webp');
+}
+function chapterSelect(){
+ const v=chapterVolume(),c=chapter(selected),n=v.list.indexOf(c);
+ const count=v.list.filter(a=>seen(a.id)).length;
+ const boss=id=>id==='bell'||id==='thresh';
+ const state=book.battles[selected]?.s,active=pending(selected),won=seen(selected);
+ const status=active?battleStatus(state)+' · '+num(state.hp)+' HP':won?'Complete':state?.result==='loss'?'Defeat':'Unplayed';
+ const label=active?'Resume':won?'Replay battle':state?.result==='loss'?'Retry battle':'Enter battle';
+ const film=filmById(selected+'-in');
+ const kind=boss(selected)?'Boss battle':(c.contract?'Contract ':'Battle ')+roman[n];
+ return '<section class="chapter-select">'+
+  '<header class="chapter-head">'+iconButton('back','left','Title screen')+'<h1>Chapter select</h1>'+
+  '<nav aria-label="Chapter groups">'+volumes.map((group,i)=>
+   '<button type="button" data-act="chapter-group" data-val="'+i+'" aria-pressed="'+(group===v)+'">'+icon(group.icon)+group.name+'</button>').join('')+'</nav>'+
+  iconButton('music',prefs.sound?'sound':'muted',prefs.sound?'Mute music':'Enable music')+'</header>'+
+  '<section class="chapter-index" aria-labelledby="volume-name">'+
+   '<header><span class="sup">'+(c.contract?'Tavern contracts':v.name)+'</span><span>'+count+' / '+v.list.length+' complete</span>'+
+   '<h2 id="volume-name">'+v.title+'</h2></header>'+
+   '<div class="chapter-list'+(c.contract?' tavern-list':'')+'" role="group" aria-labelledby="volume-name">'+v.list.map((entry,i)=>{
+    const id=entry.id,done=seen(id),busy=pending(id),s=book.battles[id]?.s;
+    const mark=busy?'play':done?'confirm':s?.result==='loss'?'replay':boss(id)?'crown':id===selected?'lantern':'';
+    const description=entry.title+(boss(id)?', boss battle':'')+(busy?', '+battleStatus(s):done?', complete':s?.result==='loss'?', defeat':'');
+    return '<button type="button" data-act="chapter-pick" data-val="'+id+'" aria-pressed="'+(c===entry)+'" aria-label="'+description+'">'+
+     '<span>'+roman[i]+'</span><img alt="" src="'+art('diary/'+id+'.webp')+'"><strong>'+entry.title+
+     (entry.contract?'<small>'+entry.location+'</small>':'')+'</strong>'+(mark?icon(mark):'')+'</button>';
+   }).join('')+'</div></section>'+
+  '<article class="chapter-plate" aria-labelledby="chapter-name">'+
+   '<img class="chapter-art" src="'+chapterArt(c)+'" alt="">'+chapterCorners+
+   '<div class="chapter-copy" aria-live="polite" aria-atomic="true">'+
+    '<div class="chapter-meta"><span class="sup">'+kind+'</span>'+gem+'<span>'+c.location+'</span></div>'+
+    '<h2 id="chapter-name"'+(c.title.length>15?' class="long"':'')+'>'+c.title+'</h2>'+
+    '<p>'+c.brief+'</p>'+
+    '<span class="chapter-status">'+icon(active?'play':won?'confirm':state?.result==='loss'?'replay':'sword')+status+'</span>'+
+   '</div><div class="chapter-actions">'+
+    button('chapter-play',label,active?'play':won||state?.result?'replay':'strike',selected,'primary')+
+    button('chapter-scene',film?'Watch opening':'Read opening',film?'video':'quill',selected)+
+   '</div></article></section>';
+}
+function chooseChapter(id){
+ if(!accessible.has(id)||selected===id)return;
+ selected=id;history.replaceState(null,'',url());render(true);
+}
+// Selection and preview must leave both the campaign and the diary untouched.
+// Enter the same standalone route as a direct link. The battle owns its first
+// save after the board loads, and restores any unfinished fight on that board.
+function playChapter(){
+ const result=vault.get()?.battles[selected]?.s.result;
+ location.assign(playUrl(selected,{fresh:!!result}));
+}
+async function previewChapter(){
+ const c=chapter(selected),key=c.id+'-in';
+ if(filmById(key)&&await watch(key,true)!=='unavailable')return;
+ if(page!=='chapters'||c.id!==selected)return;
+ modal.onclose=null;
+ modal.innerHTML='<form method="dialog" class="chapter-dialogue">'+heading(c.title,'Opening scene')+
+  '<dl>'+c.opening.map(({speaker,line})=>'<dt>'+speaker+'</dt><dd>'+line+'</dd>').join('')+'</dl>'+
+  '<button autofocus>Close</button></form>';
+ modal.showModal();modal.scrollTop=0;
+}
 const navHead=(label,small,dest='map')=>'<header class="world-head">'+
  '<div class="side">'+iconButton('back','left',dest==='title'?'Title screen':dest==='town'?'Back to '+town.name:dest==='inn'?'Back to '+town.tavern:'Act map')+heading(label,small)+'</div>'+
  '<nav>'+money(book.profile.silver)+button('jobs','Jobs','jobs','','compact').replace('<button','<button aria-label="Jobs and gear"')+iconButton('saves','equip','Save game')+iconButton('settings','options','Settings')+'</nav></header>';
@@ -274,7 +350,7 @@ function scene(){
  '<div><h3>'+speaker+'</h3><blockquote>“'+lines[line].line+'”</blockquote></div>'+
  button('next',next,'right','','primary')+'</section></div>';
 }
-const views={contracts:notices,diary:()=>'',title:front,map:atlas,town:port,tavern:inn,market:exchange,settings:options,save:()=>saves(true),load:()=>saves(false),story:chronicle,intro:scene,closing:scene};
+const views={chapters:chapterSelect,contracts:notices,diary:()=>'',title:front,map:atlas,town:port,tavern:inn,market:exchange,settings:options,save:()=>saves(true),load:()=>saves(false),story:chronicle,intro:scene,closing:scene};
 function artLoad(){
  if(!worldReady)worldReady=import('./world.mjs').then(mod=>mod.makeWorld($('#realm'),prefs.reduce,prefs.quality));
  return worldReady;
@@ -293,7 +369,7 @@ async function watch(id,replay=false){
  }catch(err){
   if(ticket.signal.aborted)return 'aborted';
   console.warn('Film unavailable',err);
-  if(replay)tell('This film could not be opened. You can try it again from the diary.');
+  if(replay&&page!=='chapters')tell('This film could not be opened. You can try it again from the diary.');
   return 'unavailable';
  }finally{if(filmController===ticket)filmController=null}
 }
@@ -312,8 +388,8 @@ async function render(keep=false){
  document.body.dataset.page=page;document.body.dataset.chapter=selected;document.body.dataset.ready='false';
  document.body.classList.toggle('illuminated',paper);
  if(!paper)painting.hide();
- document.title=(page==='title'?'':({diary:'Adventure Diary',contracts:'Contracts',map:acts[north?1:0].title,town:town.name,market:town.market,tavern:town.tavern,save:'Save',load:'Load',settings:'Settings',story:'Chronicle'}[page]||titleOf(selected))+' · ')+'The Fallow Crown';
- const scrollPane='.tavern,.exchange,.leaves,.notices';
+ document.title=(page==='title'?'':({chapters:'Chapter select',diary:'Adventure Diary',contracts:'Contracts',map:acts[north?1:0].title,town:town.name,market:town.market,tavern:town.tavern,save:'Save',load:'Load',settings:'Settings',story:'Chronicle'}[page]||titleOf(selected))+' · ')+'The Fallow Crown';
+ const scrollPane='.tavern,.exchange,.leaves,.notices,.chapter-list';
  const oldScroll=keep&&root.querySelector(scrollPane)?.scrollTop;
  const previous=keep?document.activeElement?.dataset:null;
  root.innerHTML=views[page]();
@@ -329,6 +405,7 @@ async function render(keep=false){
   }
  }
  if(oldScroll&&root.querySelector(scrollPane))root.querySelector(scrollPane).scrollTop=oldScroll;
+ revealChapter();
  if(previous?.act){
   const match=Array.from(root.querySelectorAll('button[data-act]')).find(el=>el.dataset.act===previous.act&&el.dataset.val===previous.val);
   (match||(['bench','deploy','hire'].includes(previous.act)&&root.querySelector('.hire button'))||null)?.focus({preventScroll:true});
@@ -387,6 +464,7 @@ function url(){
 function go(to,remember=true){
  if(!pages.includes(to))return;
  endFilm();
+ if(page==='chapters'&&modal.open)modal.close();
  if(to==='contracts'&&!isWinter(selected))to='tavern';
  if(to==='closing'&&!seen(selected)||to==='intro'&&!opened(selected))to='map';
  clearTimeout(noticeTimer);note.hidden=true;
@@ -451,6 +529,17 @@ function command(key,v){
  }
  audio.play(key==='back'?'cancel':'select');
  if(key==='go')return go(v);
+ if(page==='chapters'){
+  if(key==='chapter-group'){
+   const group=volumes[Number(v)];
+   if(!group||group===chapterVolume())return;
+   const list=group.list;
+   return chooseChapter((list.find(c=>pending(c.id))||list.find(c=>!seen(c.id))||list[0]).id);
+  }
+  if(key==='chapter-pick')return chooseChapter(v);
+  if(key==='chapter-play')return playChapter();
+  if(key==='chapter-scene')return previewChapter();
+ }
  if(key==='volume'){
   if(v==='2'&&!seen('bell'))return;
   selected=firstOpen(v==='2');
@@ -533,6 +622,17 @@ root.addEventListener('click',e=>{
 window.addEventListener('pointerdown',()=>{if(prefs.sound)audio.unlock()},{passive:true});
 window.addEventListener('keydown',e=>{
  if(modal.open||page==='diary'||filmController||document.querySelector('.cinema[open]'))return;
+ if(page==='chapters'&&e.target.dataset?.act==='chapter-pick'){
+  const list=chapterVolume().list,i=list.indexOf(chapter(e.target.dataset.val));
+  const target={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:list.length-1}[e.key];
+  if(Number.isInteger(target)){
+   e.preventDefault();
+   const entry=list[Math.max(0,Math.min(target,list.length-1))];
+   command('chapter-pick',entry.id);
+   chosenRow()?.focus({preventScroll:true});
+   return;
+  }
+ }
  if(e.key==='Escape')leave();
  if((e.key===' '||e.key==='Enter')&&['intro','closing'].includes(page)&&document.activeElement.tagName!=='BUTTON'){
   e.preventDefault();command('next');
@@ -545,6 +645,7 @@ window.addEventListener('popstate',()=>{
  back=url.searchParams.get('back')||'title';
  go(pages.includes(screen)?screen:'title',false);
 });
+window.addEventListener('resize',revealChapter);
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 region();
 if(page==='contracts'&&!north)page='tavern';

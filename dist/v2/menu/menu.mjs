@@ -1,39 +1,13 @@
 import {unread} from '../diary/progress.mjs';
-import {chapters} from '../../shrine/chronicle.mjs';
-import {winterRoute,contracts} from '../../shrine/winter-story.mjs';
 import {icon} from '../../shrine/icons.mjs';
+import {createVault,slots as v1slots,titleOf} from '../../shrine/vault.mjs';
+import {job,rank} from '../../shrine/jobs.mjs';
+import {travel,parse,prefix} from '../acts/profile.mjs';
+import {keys,snapshot,describe,replaceCampaign,copyCompany} from './records.mjs';
 
-const story=[...chapters,...winterRoute],all=[...story,...contracts];
 const $=q=>document.querySelector(q);
-const prefix='fallow.v2.', keys=['victories','last',...all.map(c=>'orders.'+c.id)];
 const read=k=>localStorage.getItem(prefix+k);
 function get(k){try{return read(k)}catch{return null}}
-function parse(raw){try{return JSON.parse(raw)}catch{return null}}
-function valid(list){
- return Array.isArray(list)&&list.length>0&&list.length<=1024&&list.every(a=>Array.isArray(a)&&typeof a[0]==='string'&&(a[1]==null||typeof a[1]==='string'));
-}
-// Slots contain the whole V2 campaign. Only known battle keys are ever restored.
-function snapshot(){
- const data={victories:[]},wins=parse(get('victories'));
- if(Array.isArray(wins))data.victories=all.filter(c=>wins.includes(c.id)).map(c=>c.id);
- for(const c of all){
-  const key='orders.'+c.id,list=parse(get(key));
-  if(valid(list))data[key]=list;
- }
- data.last=get('last');
- return data;
-}
-function describe(data){
- if(!data||!Array.isArray(data.victories)||data.victories.some(id=>!all.some(c=>c.id===id)))return null;
- const pending=all.filter(c=>data['orders.'+c.id]);
- if(pending.some(c=>!valid(data['orders.'+c.id])))return null;
- const recent=pending.find(c=>c.id===data.last)||pending[0];
- const wins=data.victories.length;
- if(!wins&&!recent)return null;
- const dest=recent||story.find(c=>!data.victories.includes(c.id))||story[0];
- const href=!recent?'/v2/scene/?battle='+dest.id+'&when=in':dest.id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+dest.id;
- return {dest,href,wins,pending};
-}
 const panel=$('#panel'),leaves=$('.leaves'),audio=$('audio'),sound=$('#sound');
 const status=text=>$('#status').textContent=text;
 function show(title,subtitle,html){
@@ -63,6 +37,9 @@ function update(){
  badge.textContent=amount;
  badge.setAttribute('aria-label',amount+' unread');
  const state=describe(snapshot());
+ const routes=travel(state?.dest.id||'glassfen','menu');
+ $('#village').href=routes.town;
+ $('#jobs').href=routes.jobs;
  $('#start').hidden=!state;
  $('#new').classList.toggle('primary',!state);
  $('#save').disabled=!state;
@@ -72,19 +49,32 @@ function update(){
  }
 }
 function replace(data,href){
- let old;
- try{
-  old=keys.map(read);
-  for(const k of keys)localStorage.removeItem(prefix+k);
-  for(const k of keys)if(data[k]!=null)localStorage.setItem(prefix+k,k==='last'?data[k]:JSON.stringify(data[k]));
- }catch{
-  if(old)try{
-   keys.forEach(k=>localStorage.removeItem(prefix+k));
-   old.forEach((v,i)=>{if(v!==null)localStorage.setItem(prefix+keys[i],v)});
-  }catch{return error('Storage failed. Check your manual saves before continuing.')}
-  return error('This browser could not restore your campaign. Check available storage.');
- }
+ if(!replaceCampaign(data))return error('Could not restore this campaign. Check available browser storage and try again.');
  location.assign(href);
+}
+function imports(){
+ const vault=createVault();
+ const copies=v1slots.map(slot=>[slot,vault.get(slot)]).filter(([,book])=>book);
+ if(!copies.length)return;
+ const intro=document.createElement('button');
+ intro.id='copy-v1';intro.className='setting';
+ intro.innerHTML=icon('crown')+'Copy V1 company'+icon('right');
+ intro.onclick=()=>{
+  show('Copy V1 company','From this browser','<p>Bring your victories, jobs, skills, companions, equipment, supplies and silver into V2. Ivo and Sela join your roster. Battles in progress stay in V1.</p>');
+  for(const [slot,book] of copies){
+   const row=document.createElement('button'),source=slot==='auto'?'Autosave':'Slot '+slot;
+   const data=copyCompany(book),p=data.profile;
+   row.className='slot from-v1';
+   row.innerHTML='<i>'+icon('job-'+p.job)+'</i><div class="entry"><span class="sup">V1 · '+source+'</span><h3>'+titleOf(book.map)+'</h3><span>'+p.cleared.length+' won · '+job(p.job).name+' · Rank '+rank(p)+'</span></div><div class="date">'+p.silver+' silver<b>Copy</b></div>';
+   row.onclick=()=>confirmAction('Copy V1 '+source.toLowerCase()+'?',
+    'This replaces your V2 autosave, including ongoing battles. Your V1 game and all manual saves will stay intact.',
+    'Copy company',()=>replace(data,'/v2/acts/#'+book.map));
+   leaves.append(row);
+  }
+  const back=document.createElement('button');back.className='setting';back.innerHTML=icon('left')+'Back to V2 saves';
+  back.onclick=()=>slots(false);leaves.append(back);
+ };
+ leaves.append(intro);
 }
 function slots(writing){
  show(writing?'Save game':'Load game','Device storage','');
@@ -96,7 +86,7 @@ function slots(writing){
   const stamp=state&&Number.isFinite(data.updated)?new Date(data.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
   const action=writing?(!i?'Automatic':raw!==null?'Overwrite':'Save'):state?'Load':'';
   const caption=state?state.dest.title:i&&raw!==null?'Unreadable save':'Empty slot';
-  const progress=state?state.wins+' '+(state.wins===1?'victory':'victories')+' · '+state.pending.length+' ongoing':'';
+  const progress=state?state.wins+' '+(state.wins===1?'victory':'victories')+' · '+state.pending.length+' ongoing'+(state.profile?' · '+state.profile.silver+' silver':''):'';
   row.innerHTML='<i>'+[icon('replay'),'I','II','III','IV'][i]+'</i><div class="entry"><span class="sup">'+label+'</span><h3>'+caption+'</h3><span>'+progress+'</span></div><div class="date">'+stamp+'<b>'+action+'</b></div>';
   row.onclick=()=>{
    if(!i)return location.assign(state.href);
@@ -116,7 +106,8 @@ function slots(writing){
   };
   leaves.append(row);
  }
- leaves.insertAdjacentHTML('beforeend','<p class="fine">Each slot keeps all V2 battles and victories in this browser. Autosave never overwrites your manual saves.</p>');
+ if(!writing)imports();
+ leaves.insertAdjacentHTML('beforeend','<p class="fine">Each slot keeps your V2 company, supplies, battles and victories in this browser. Autosave never overwrites your manual saves.</p>');
 }
 function settings(){
  show('Settings','The Fallow Crown','<button class="setting" id="theme">'+icon('sound')+'Title music<b></b></button><button class="setting" id="tips">'+icon('info')+'How to play</button><p>Adjust battle speed, resolution and action camera in the battlefield menu.</p>');
@@ -144,7 +135,7 @@ audio.onplay=audio.onpause=indicate;
 sound.onclick=toggle;
 $('#new').onclick=()=>{
  const fresh='/v2/scene/?battle=glassfen&when=in';
- if(keys.some(k=>get(k)!==null))confirmAction('Start a new game?','This replaces your V2 autosave, including all victories and unfinished battles. Your four manual saves stay intact.','New game',()=>replace({},fresh));
+ if(keys.some(k=>get(k)!==null))confirmAction('Start a new game?','This replaces your V2 autosave, including all victories and unfinished battles. Your four manual saves stay intact.','New game',()=>replace(null,fresh));
  else location.assign(fresh);
 };
 $('#guide').onclick=guide;

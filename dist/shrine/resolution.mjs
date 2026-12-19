@@ -36,3 +36,12 @@ export function densityChanges(refresh){
 export function qualityMode(preference,coarse=globalThis.matchMedia?.('(pointer:coarse)').matches??false){
  return ['low','auto','high'].includes(preference)?preference:coarse?'auto':'high';
 }
+
+// Derive detail from the real framebuffer, including browser zoom, GPU
+// limits and any adaptive downscaling. A low setting never pays for relief.
+export function textureDetail({x,y,detailed,mode},coarse=false){
+ if(coarse||!detailed||!['high','auto'].includes(mode))return 0;
+ const megapixels=x*y*1e-6;
+ const ramp=(a,b)=>Math.max(0,Math.min(1,(megapixels-a)/(b-a)));
+ return ramp(1.26,1.85)+ramp(3.5,6.6);
+}

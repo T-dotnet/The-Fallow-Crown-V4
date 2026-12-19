@@ -3,7 +3,7 @@ import {cell,danger,preview,path,wet,glassfen} from './edition.mjs';
 export const partyOf=s=>s.units.filter(u=>u.side==='hero');
 const hero=(s,id)=>s.units.find(u=>u.id===id);
 export const waterLevel=['Low water','Rising tide','High water'];
-export const orderState=u=>!u.hp?'Fallen':u.moved&&u.acted?'Done':u.acted?'Move left':u.moved?'Action left':'Ready';
+export const orderState=u=>!u.hp?'Fallen':u.maxAP?u.ap+' AP':u.moved&&u.acted?'Done':u.acted?'Move left':u.moved?'Action left':'Ready';
 export function terrain(s,id){
  const c=cell(id);
  if(!c)return '';
@@ -23,7 +23,7 @@ export function approach(s,id){
  return {steps,budget:u.move,road};
 }
 export function forecast(s){
- const after=preview(s,'end').state;
+ const after=preview(s,s.timeline?'round':'end').state;
  const reports=partyOf(s).filter(u=>u.hp).map(u=>{
   const remaining=hero(after,u.id).hp;
   return {id:u.id,name:u.name,from:u.hp,at:u.at,to:remaining,loss:u.hp-remaining,falls:remaining===0};
@@ -36,8 +36,9 @@ export function planMove(s,id){
  const order=preview(s,'move',id);
  if(!order.ok)return null;
  const {steps,budget}=approach(s,id);
- const forecasted=forecast(order.state);
- const own=forecasted.reports.find(u=>u.id===s.active);
+ const next=order.state;
+ const after=next.round!==s.round||next.result?next:preview(next,s.timeline?'round':'end').state;
+ const hp=hero(after,s.active).hp,own={loss:Math.max(0,hero(s,s.active).hp-hp),falls:!hp};
  return {id,steps,budget,ground:terrain(s,id),loss:own.loss,falls:own.falls,threats:danger(s)[id]?.map(i=>i.label)||[]};
 }
 export function describe(s,id){
@@ -51,11 +52,25 @@ export function describe(s,id){
 export function afterOrder(s,id,tile){
  const q=preview(s,id,tile||undefined);
  if(!q.ok)return {title:'Unavailable',copy:q.reason};
+ const handoff={};
+ if(s.timeline&&(q.state.active!==s.active||q.state.round!==s.round||q.state.result)){
+  const hit=q.events.find(e=>hero(s,e.actor)?.side==='enemy'&&!['interrupt','win','loss'].includes(e.kind));
+  handoff.enemy=hit?.actor;
+  if(!q.state.result)handoff.next=q.state.active;
+ }
  if(id==='move'){
   const f=planMove(s,tile);
   const title=tile+' · '+f.ground+' · '+f.steps+'/'+f.budget+' move';
   const copy=f.falls?'Fatal if you end here':f.loss?'−'+f.loss+' HP if you end here':'Safe if you end here';
-  return {title,copy,warning:f.loss>0,lethal:f.falls};
+  return {title,copy,warning:f.loss>0,lethal:f.falls,...handoff};
+ }
+ if(s.timeline&&(id==='end'||id==='guard')){
+  const actor=hero(s,s.active);
+  const lost=partyOf(s).filter(u=>u.hp>hero(q.state,u.id).hp);
+  const losses=lost.map(u=>{const hp=hero(q.state,u.id).hp;return u.name+(hp?' −'+(u.hp-hp)+' HP':' falls')});
+  const title=id==='guard'?'Guard · '+actor.name:'End '+actor.name+'’s turn · '+actor.ap+' AP left';
+  return {title,copy:losses.join(' · ')||(id==='guard'?'Guard and counter':'Party safe'),warning:!!lost.length,
+   lethal:q.state.result==='loss'||lost.some(u=>!hero(q.state,u.id).hp),...handoff};
  }
  if(id==='end'){
   const r=forecast(s),count=partyOf(s).filter(u=>u.hp&&(!u.acted||!u.moved)).length;
@@ -67,5 +82,5 @@ export function afterOrder(s,id,tile){
   return {title:'Guard · '+hero(s,s.active).name,copy:f?.falls?'Still fatal if you end now':f?.loss?'−'+f.loss+' HP if you end now':'Safe if you end now',warning:f?.loss>0,lethal:f?.falls};
  }
  const [a,...rest]=q.summary.split(' · ');
- return {title:tile&&!a.includes(tile)?a+' · '+tile:a,copy:rest.filter(x=>x!==tile).join(' · ')};
+ return {...handoff,title:tile&&!a.includes(tile)?a+' · '+tile:a,copy:rest.filter(x=>x!==tile).join(' · ')};
 }

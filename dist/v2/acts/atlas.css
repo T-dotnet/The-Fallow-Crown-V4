@@ -187,3 +187,33 @@ dt{color:var(--gold);font-weight:680;margin-top:.73em}
 
 .page .watch{display:inline-flex;align-items:center;min-height:44px;gap:10px;color:var(--teal);font-weight:680}
 .page .watch:hover{color:var(--gold)}
+
+/* Company services sit on the lower edge of the illuminated plate. */
+.story{padding-bottom:max(4vh,28px,env(safe-area-inset-bottom))}
+.company{display:flex;width:fit-content;max-width:100%;align-items:center;gap:clamp(8px,1.4vw,36px);border-top:1px solid var(--thread);padding-top:.2em;margin-top:clamp(12px,2.6vh,32px);font-size:clamp(16px,1.23vw,27px)}
+.company a{display:flex;align-items:center;min-height:44px;gap:.45em;font-weight:620;white-space:nowrap}
+.company .sigil{width:1.38em;height:1.38em;stroke:none;color:var(--gold)}
+.company a:hover,.company a:focus-visible{color:var(--teal)}
+.company a+a:before,#purse:before{display:block;content:"";width:5px;height:5px;transform:rotate(45deg);background:#ab8447;margin-right:.63em}
+#purse{display:flex;align-items:center;gap:.45em;color:var(--gold);white-space:nowrap}
+@media(max-width:885px),(max-height:590px){
+ .company{justify-content:space-between;width:100%;max-width:350px;margin-top:10px;font-size:15px}
+ #purse{display:none}
+ .company a+a:before{display:none}
+}
+@media(max-width:760px) and (orientation:portrait),(max-width:550px){.story{padding-bottom:11px}}
+@media(max-height:589px) and (min-width:551px) and (orientation:landscape){
+ .story{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+ .company{margin-top:6px;font-size:14px;padding-top:0}
+ .company a{min-height:36px}
+}
+@media(max-height:309px) and (min-width:551px) and (orientation:landscape){
+ body{height:100dvh}
+ :root{--header:39px}
+ .story h1{margin-block:4px}
+ .story #objective{line-height:1.1;font-size:14px}
+ .story .actions{margin-top:7px}
+ .story .company{margin-top:3px}
+ .ledger{padding-top:5px}
+ .ledger .seals{display:none}
+}

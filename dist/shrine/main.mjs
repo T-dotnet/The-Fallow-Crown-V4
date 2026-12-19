@@ -70,7 +70,7 @@ export async function mount(){
  if(!inHub&&!demo)recordDiscovery(map,{victory:prior?.s.result==='win'});
  const heads=headings();
  for(const id of Object.keys(heads))if(Number.isFinite(prior?.heads?.[id]))heads[id]=prior.heads[id];
- const vm={profile,chapter:chapter(map),objective:chapter(map).brief,
+ const vm={profile,auto:false,chapter:chapter(map),objective:chapter(map).brief,
   s:prior?configure({...restore(prior),bag:{...profile.bag}},profile):start(profile),heads,cam:resetView(innerWidth,innerHeight),mode:'move',selected:'',hover:'',status:'',review:null,
   choices:{},actions:{},details:'',inspect:'',heldView:null,orbit:0,closeZoom:1,lift:0,busy:false,sound:prefs.sound===true,cinema:prefs.cinema!==false,
   fast:prefs.fast===true,reduce:prefs.reduce??matchMedia('(prefers-reduced-motion: reduce)').matches,quality:qualityMode(prefs.quality),
@@ -330,6 +330,7 @@ export async function mount(){
    // else. Even at high zoom the first frame stays where the last one ended.
    const handoff=!manual&&!vm.reduce&&!vm.s.result&&vm.cam.zoom>1.05;
    const previous=handoff&&stage.tacticalView(vm);
+   if(vm.s.result)vm.auto=false;
    const saved=save();calculate(true,issued);
    if(previous&&previous.tracking?.at!==stage.tacticalView(vm).tracking?.at){
     const to=vm.cam;
@@ -422,7 +423,39 @@ export async function mount(){
   vm.review={...vm.endReview,title:'Defeat predicted',note:'End the turn and accept defeat?'};
   hud.close();refresh();
  }
+ // One confirmed order at a time. While the current move is animating the
+ // player can stop the next decision without cancelling a committed order.
+ let decide,autoAt=0,autoCount=0;
+ function stopAuto(){
+  vm.auto=false;
+  refresh();
+ }
+ async function toggleAuto(){
+  if(vm.auto)return stopAuto();
+  if(vm.s.result||vm.busy||inHub||vm.chapel||vm.inspect||vm.details)return;
+  hud.close();forgetSelection();glance.close();
+  vm.auto=true;autoCount=0;autoAt=performance.now()+500;
+  refresh();
+  try{decide??=(await import('./autoplay.mjs')).autoOrder}
+  catch{if(vm.auto){stopAuto();note('Auto battle unavailable. Check your connection.')}}
+ }
+ function automate(now){
+  if(!vm.auto||document.hidden||!decide||vm.busy||vm.s.result||vm.chapel||vm.inspect||vm.details||dialog.isOpen())return;
+  if(!autoAt){autoAt=now+(vm.fast||vm.reduce?220:510);return}
+  if(now<autoAt)return;
+  autoAt=0;
+  try{
+   const order=++autoCount<=360&&decide(vm.s);
+   if(order&&!order.id.startsWith('use-')&&
+    (order.id==='end'||Object.hasOwn(targets(vm.s,order.id),order.tile))){
+    act(order.id,order.tile);return;
+   }
+  }catch(err){console.error(err)}
+  stopAuto();note('Auto battle paused · Choose the next order.');
+ }
  function send(cmd,value){
+  if(cmd==='auto')return toggleAuto();
+  if(vm.auto&&!['camera','skip'].includes(cmd))stopAuto();
   if(glance.visible){glance.close();if(cmd==='cancel')return}
   if(cmd!=='camera')cameraMove=null;
   if(cmd==='try'){
@@ -500,6 +533,7 @@ export async function mount(){
   requestAnimationFrame(loop);
   if(document.hidden)return;
   if(dialog.isOpen()&&!needsFrame)return;
+  automate(now);
   const gap=lastTime?(now-lastTime)/1000:0;
   lastTime=now;
   if(!vm.reduce&&!dialog.isOpen())displayClock+=Math.min(.1,gap);
@@ -567,6 +601,13 @@ export async function mount(){
  window.addEventListener('keydown',e=>{
   // Leave browser zoom, history and platform shortcuts to the browser.
   if(dialog.isOpen()||e.ctrlKey||e.altKey||e.metaKey||e.target?.isContentEditable)return;
+  if(e.shiftKey&&e.key.toLowerCase()==='a'&&!e.isComposing){
+   e.preventDefault();
+   if(!e.repeat)send('auto');
+   return;
+  }
+  if(vm.auto&&e.key==='Escape'){e.preventDefault();return stopAuto()}
+  if(vm.auto&&!vm.busy&&['1','2','3','m','j','s','b','l','f','r','p','d','c','ArrowUp','ArrowDown'].includes(e.key))stopAuto();
   if(glance.visible&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
    if(e.key.toLowerCase()==='i'){e.preventDefault();return glance.open()}
    if(e.key==='Escape'){e.preventDefault();return glance.close()}
@@ -750,7 +791,7 @@ export async function mount(){
  }
  window.addEventListener('pagehide',saveInterruptedOrder);
  document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){saveInterruptedOrder();endTouches();if(timeline)timeline.suspended=performance.now()}
+  if(document.hidden){if(vm.auto)stopAuto();saveInterruptedOrder();endTouches();if(timeline)timeline.suspended=performance.now()}
   else{
    if(timeline?.suspended&&timeline.start!=null)timeline.start+=performance.now()-timeline.suspended;
    if(timeline)delete timeline.suspended;

@@ -147,3 +147,308 @@
  .folio footer button:last-child{padding:0 8px}
  .folio footer button svg{width:18px}
 }
+
+/* Campaign. Keep the chapter seal and clock still as each spent portrait
+   leaves the line. The queue is read from the notched edge, left to right. */
+.journey #top .heading{min-width:0}
+.journey #top .seal{flex:none}
+.journey #top .oath{min-width:0}
+.journey #inspect-tile{top:var(--header-end);max-width:min(82vw,540px)}
+.field-links{display:none}
+@media(min-width:901px) and (min-height:645px){
+ .field-links{display:flex;align-items:center;gap:5px;margin:5px 0 -4px}
+ .field-links a{display:flex;align-items:center;gap:7px;min-height:36px;pointer-events:auto;
+  font:650 clamp(14px,1vw,17px) var(--mono);border-block:1px solid #cf94486e;
+  background:linear-gradient(110deg,#162f3bf7,#081927eb);padding:4px 13px;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+ .field-links a:hover,.field-links a:focus-visible{background:#175454}
+ .field-links svg{width:20px;height:20px;color:#ffd37a}
+ .field-links span{padding-left:6px;border-left:1px solid #d7995366;color:var(--jade)}
+}
+.turns #top{align-items:start;gap:8px}
+.turns #top .order{flex:none;padding-inline:4px 9px}
+.turns #top .order .round{border-left:0;white-space:nowrap}
+.turns #top .initiative{align-self:start;margin-left:auto;flex:none;pointer-events:none}
+.initiative ol{display:flex;align-items:center;gap:clamp(9px,.88vw,18px);
+ padding:4px 16px 20px;margin:0;list-style:none;position:relative;
+ border-block:1px solid #eeb164a3;background:linear-gradient(106deg,#30222af7,#091627f2 48%,#102232da);
+ clip-path:polygon(12px 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,12px 100%,0 50%)}
+.initiative li{position:relative;display:block;line-height:0}
+.initiative li+li:before{content:'';position:absolute;top:54%;left:calc(-.5 * clamp(9px,.88vw,18px));
+ width:5px;height:5px;transform:translate(-65%,-50%) rotate(45deg);border-width:1px 1px 0 0;border-style:solid;border-color:#fcd184}
+.turns #top .initiative .party{width:clamp(40px,3.45vw,61px);height:clamp(45px,3.9vw,69px);display:grid;place-items:center}
+.initiative .party.friend{color:var(--jade)}
+.initiative .party.foe{color:#ffb58f}
+.initiative .party>svg:not(.bh-arch){width:63%;height:66%;color:#ffe3a0;background:radial-gradient(ellipse closest-side,#aa3718b0,transparent)}
+.initiative .party.foe:before{content:'';position:absolute;inset:0;background:linear-gradient(#9c362a8c,#5f1518b5);
+ clip-path:polygon(50% 4%,87% 25%,98% 46%,98% 97%,2% 97%,2% 46%,13% 25%);z-index:-1}
+.initiative .party small{position:absolute;top:100%;left:50%;transform:translateX(-50%);font:700 clamp(13px,.9vw,15px)/1.25 var(--mono);
+ text-align:center;text-shadow:0 1px 3px #000;min-width:100%}
+.initiative li:first-child small{color:#ffeaab}
+.initiative li:nth-child(n+3) .party{filter:saturate(.88)}
+.initiative li:nth-child(n+3) small:before,.initiative li:nth-child(n+3) small:after{
+ content:'';display:inline-block;width:5px;height:1px;background:currentColor;vertical-align:middle;opacity:.6;margin:0 3px}
+.initiative .party img{min-width:0;min-height:0}
+.turns #top .initiative button:focus-visible{outline-offset:2px}
+.turns #dock .act{gap:5px}
+.turns #dock .act small{font:650 clamp(13px,1vw,16px)/1 var(--mono);color:#f3cb84;white-space:nowrap}
+.turns #dock .act.on small{color:#abf9e7}
+.turns #dock .act[aria-disabled=true]{opacity:.62}
+.turns #dock .reserve{color:#ffda91;white-space:nowrap}
+.turns #dock .reserve b{font:670 clamp(13px,1vw,17px)/1.08 var(--mono)}
+.reserve i{display:grid;place-items:center}
+.reserve svg{width:16px;height:16px}
+.reserve .sigil-lantern{color:#ffc360}
+.reserve .sigil-leaf{color:#f8a4dc}
+.turns #dock .aim small{display:block;color:#ffdb8d;font-size:.95em;margin-top:2px}
+.turns .cap .meter{gap:3px}
+.turns .hint .call{white-space:normal}
+.turns .hint .call~.advice{display:initial;max-width:34vw}
+.turns .hint .call~.undo~.advice,.turns .hint .undo~.call~.advice{display:none}
+.turns #marks{isolation:isolate}
+.turns #marks .post{z-index:2}
+.turns #marks .marker.offset:after{
+ content:'';position:absolute;top:calc(100% - 2px);left:50%;height:var(--leader);width:1px;
+ background:#ffcf7fc7;transform:rotate(var(--angle));transform-origin:top;pointer-events:none;z-index:-1
+}
+
+/* The order sheet shares the same corner cuts, gold band and dark enamel
+   as the altar. Costs and charges stay visible at every size. */
+#dock .field-orders{pointer-events:auto;display:block;width:min(1072px,calc(100% - 110px));max-width:none;clip-path:var(--c);
+ background:repeating-linear-gradient(53deg,#ffdd9905 0 1px,transparent 1px 7px),linear-gradient(116deg,#172c3afc 5%,#081829fc 55%,#1c2332fc);
+ border-block:1px solid #e5b664;box-shadow:inset 0 0 0 3px #0a152280,inset 0 0 0 4px #deb36635;
+ padding:3px 11px 9px;filter:drop-shadow(0 3px 7px #06101ad1);isolation:isolate}
+#dock .field-orders.satchel{max-width:828px}
+#dock .field-orders:has(.field-choices[data-count="1"]){max-width:400px}
+#dock .field-orders:has(.field-choices[data-count="2"]){max-width:660px}
+.field-orders header{display:flex;align-items:center;gap:14px;min-height:39px;padding-left:7px;color:#b9efea;font-size:16px;font-weight:630}
+#dock .field-orders header button{display:grid;place-items:center;padding:0;width:42px;height:39px;margin-left:auto;color:var(--gilt)}
+.field-orders header button svg{width:19px;height:19px}
+#dock .field-orders header strong{font:650 18px var(--serif);letter-spacing:.085em;color:#ffda87}
+.field-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.field-choices:is([data-count="3"],[data-count="6"]){grid-template-columns:repeat(3,minmax(0,1fr))}
+.field-choices[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.field-choices[data-count="1"]{grid-template-columns:minmax(0,1fr)}
+#dock .field-choices button{display:flex;align-items:flex-start;gap:9px;padding:10px;max-width:none;text-align:left;
+ border:1px solid #f9c7784d;background:linear-gradient(98deg,#174143bd,#0e2e3a53);
+ color:#fff3d1;line-height:1.17;min-height:46px}
+#dock .field-choices button:is(:hover,:focus-visible){background:#205a5b;border-color:#ffcf76}
+#dock .field-choices button[aria-disabled=true]{opacity:1;background:#0b1720bd;color:#bdcacf;filter:none;border-color:#aab8be30}
+#dock .field-choices button[aria-disabled=true]:hover{background:#1d2b36}
+#dock .field-choices button>svg{width:28px;height:28px;display:block;color:#ffe09b;margin-top:2px}
+#dock .field-choices button[aria-disabled=true] svg{color:#a09789;filter:grayscale(.55)}
+#dock .field-choices strong{color:inherit;font:670 17px/1.06 var(--mono);display:block}
+#dock .field-choices small{font:630 14px/1.15 var(--mono);color:var(--jade);display:block;margin-top:3px}
+#dock .field-choices button[aria-disabled=true] small{color:#bbbfbe}
+#dock .field-choices .explain{display:block;font-size:15px;line-height:1.18;margin-top:4px}
+#dock .field-choices button[aria-disabled=true] .explain{color:#f4c4a1}
+.field-stock{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.field-stock span{display:flex;align-items:center;justify-content:center;gap:7px;border-top:1px solid var(--thin);padding:9px;color:#f7ddb0}
+.field-stock svg{width:24px;height:24px;flex:none}
+.field-stock strong{color:var(--jade)}
+
+/* A separate register for earnings keeps saved funds distinct from the
+   in-progress job points which a restart abandons. */
+#paper.journey{border-radius:4px;border:1px solid #f7c370;
+ background:radial-gradient(ellipse at top left,#6a2828a6,transparent 20em),
+ repeating-linear-gradient(135deg,#e5ac6406 0 1px,transparent 1px 7px),linear-gradient(110deg,#122335,#07131d)}
+#paper.journey .read{border-bottom:1px solid #e1b0698a;padding-bottom:4px}
+#paper.journey .read h2{letter-spacing:.035em;text-shadow:0 1px 2px #000}
+#paper.journey .read>button{color:#ffe8ac}
+.field-ledger,.spoils{margin:0 0 12px;color:#ffdf9c;font-weight:550}
+.field-ledger header,.spoils>div,.spoils li{display:flex;gap:11px;align-items:center;min-height:39px;padding:5px 0}
+.field-ledger header span,.spoils strong{color:var(--jade);margin-left:auto;white-space:nowrap}
+.field-ledger header svg,.spoils svg{width:26px;height:26px;flex:none}
+.field-ledger .in-play{font-size:15px;color:#afede0;padding:2px 0 6px}
+.field-ledger nav{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}
+#paper .field-ledger a{display:flex;gap:10px;align-items:center;text-align:left;clip-path:var(--c);
+ background:linear-gradient(119deg,#284f50,#0b303b);padding:10px 12px;min-height:62px;color:#fff3c7;
+ border-block:1px solid #e4bf73;box-shadow:inset 0 0 0 3px #0d202b,inset 0 0 0 4px #e8ae674f;font-weight:680}
+#paper .field-ledger a+a{background:linear-gradient(119deg,#7e2f22,#471826)}
+#paper .field-ledger a:hover,#paper .field-ledger a:focus-visible{background:#196361}
+#paper .field-ledger a svg{width:25px;height:25px;color:#ffdb80;flex:none}
+#paper .field-ledger small{display:block;color:#ffe8c5;font:520 14px/1.23 var(--mono)}
+#paper .resume-note{font-size:15px;color:#f5cd95}
+.spoils{background:linear-gradient(120deg,#0b242bde,#0f1e2bf2 70%);padding:5px 14px;clip-path:var(--c);border-block:1px solid #e3b05a}
+.spoils>div+div,.spoils li{border-top:1px solid #ecc17044}
+.spoils ul{margin:0;padding:0}
+.spoils li span{flex:none;font-size:.92em}
+.spoils li strong{white-space:normal;color:#fff1c2;text-align:right}
+
+/* Leave room for the camera rail. The button outside the dock also works
+   during clips while the rest of the battle controls are hidden. */
+#tools .mini[data-do=auto]{--sigil-ink:#062021;color:#a7fae2;flex-direction:column;font:700 11px/1 var(--mono);gap:1px}
+#tools .mini[data-do=auto] svg{width:13px;height:13px}
+#paper .auto-note{font-size:15px;color:#e3cca5;margin:0 5px 13px}
+#play>[data-do=stop-auto]{position:absolute;z-index:3;bottom:var(--B);left:50%;transform:translateX(-50%);
+ display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 22px;color:#ffe9b1;background:linear-gradient(110deg,#8d2c1a,#461922);
+ border-block:1px solid #efbf69;box-shadow:inset 0 0 0 4px #23141e,inset 0 0 0 5px #d59049;clip-path:var(--c);font-weight:700;white-space:nowrap}
+#play>[data-do=stop-auto] svg{width:20px;height:20px}
+#play.automatic :is(#dock,#tools [data-do=auto]){visibility:hidden}
+@media(min-width:536px) and (min-height:586px) and (max-height:690px){
+ #tools button{height:clamp(36px,6.35vh,43px)}
+}
+@media(max-width:1050px),(max-height:719px){
+ #dock .field-choices .explain{font-size:14px}
+ #dock .field-choices button{gap:6px;padding:7px}
+ #dock .field-choices button>svg{width:22px;height:22px}
+ #dock .field-choices strong{font-size:16px}
+}
+@media(max-width:900px),(max-height:530px){
+ .turns #top{gap:5px}
+ .turns #top .order{padding-inline:0 4px}
+ .turns #top .initiative .party{width:34px;height:39px}
+ .initiative ol{gap:7px;padding:2px 12px 17px}
+ .initiative .party small{font-size:12px}
+ .initiative li+li:before{left:-3.5px;width:4px;height:4px}
+ .turns .cap .meter{gap:2px}
+ .turns #dock .reserve b,.turns #dock .act small{font-size:12px}
+ .turns #dock .act{gap:3px}
+ .turns #dock .stack{padding-block:5px}
+ #dock .field-orders{padding:3px 7px 8px}
+ .field-orders header{gap:10px;min-height:34px;font-size:14px}
+ #dock .field-orders header strong{font-size:16px}
+ #dock .field-orders header button{width:38px;height:34px}
+ #dock .field-choices small{font-size:13px}
+ #dock .field-choices .explain{font-size:13px}
+ .field-stock span{font-size:15px}
+}
+@media(max-width:780px) and (min-height:511px),(max-width:535px){
+ .turns #top{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"head clock" "line line";gap:4px}
+ .turns #top .order{grid-area:clock;align-self:center;gap:3px}
+ .turns #top .heading{grid-area:head}
+ .turns #top .initiative{grid-area:line;margin:auto}
+ .turns #top .oath{max-width:none;padding-right:4px}
+ .turns #top .oath h1{font-size:clamp(14px,3vw,17px);line-height:1.08}
+ .turns #top .oath p{font-size:13px;line-height:1.13}
+ .turns #top .initiative .party{width:clamp(34px,10vw,45px);height:clamp(37px,11vw,49px)}
+ .turns #top .round{padding-inline:6px}
+ .turns #top .seal{width:42px;height:42px}
+ .turns .initiative ol{gap:clamp(7px,2.6vw,14px)}
+ .turns .initiative li+li:before{left:calc(-.5 * clamp(7px,2.6vw,14px))}
+}
+@media(max-width:780px),(max-height:590px){
+ #dock .field-choices .explain{display:none}
+ #dock .field-choices button{align-items:center;padding:5px 6px}
+ #dock .field-choices strong{font-size:15px}
+ #dock .field-choices small{font-size:13px}
+ #dock .satchel .field-choices .explain{display:block}
+ .field-stock span{flex-wrap:wrap;gap:4px;padding:7px 4px;text-align:center}
+}
+@media(min-width:536px) and (max-height:510px){
+ .turns #top .initiative .party{width:clamp(26px,4.3vw,35px);height:clamp(29px,4.9vw,39px)}
+ .turns #top .initiative ol{gap:5px;padding-inline:9px}
+ .initiative li+li:before{left:-2.5px}
+ .turns #top .oath{padding-right:3px;max-width:none}
+ .turns #top .oath h1{font-size:14px}
+ .turns #top .oath p{font-size:12px}
+ .turns #top .seal{width:37px;height:37px}
+ .turns #top .round{padding-inline:6px}
+ .turns #top .initiative li:nth-child(n+3) small:before,.turns #top .initiative li:nth-child(n+3) small:after{display:none}
+ .turns #dock .stack{padding-block:3px}
+ .turns #dock .act{padding:4px 0;gap:2px}
+ .turns #dock .reserve b,.turns #dock .act small{font-size:11px}
+ #dock .field-orders{width:calc(100% - 95px)}
+ #dock .field-choices button{min-height:40px;padding:4px}
+ #dock .field-choices button>svg{display:none}
+ #dock .field-choices strong{font-size:14px}
+ #dock .field-choices small{margin-top:1px;font-size:12px}
+ #dock .field-choices button>span{flex:1;text-align:center}
+ #dock .field-orders header{min-height:30px}
+ #dock .field-orders header button{height:30px}
+ #dock .satchel .field-choices .explain{font-size:12px}
+}
+@media(max-width:650px){
+ .turns #dock .meter strong{font-size:15px}
+ .turns #dock .reserve i{display:none}
+ .turns .meter>.focus{font-size:9px}
+ .turns #dock .act{padding-block:5px}
+ .turns #dock .aim .confirm{white-space:normal;max-width:26vw}
+ #dock .field-orders{width:calc(100% - 82px)}
+ .field-stock svg{width:20px;height:20px}
+ #paper .field-ledger a{font-size:16px;gap:8px;padding:9px 10px}
+ #paper .field-ledger a svg{width:19px;height:19px}
+ #paper .field-ledger small{font-size:13px}
+ .field-ledger header{font-size:16px}
+}
+@media(max-width:535px){
+ .journey #tools{top:var(--header-end)}
+ .turns #tools{display:flex;left:50%;right:auto;transform:translateX(-50%);flex-direction:row}
+ .turns #tools .mini{border:none}
+ .turns #tools button[data-do=auto]{display:flex}
+ .turns #top .oath h1{font-size:15px;letter-spacing:.02em}
+ .turns #top .oath p{font-size:13px}
+ .turns #top .order .round{padding-inline:7px}
+ .turns #dock .stack{padding:6px;gap:4px}
+ .turns #dock .tray{gap:1px;justify-content:space-evenly;flex:1}
+ .turns #dock .act{min-width:0;flex:1 1 0}
+ .turns #dock .act small{font-size:11px}
+ .turns #dock .act .gem{width:26px;height:26px}
+ .turns #dock .cap{flex:none}
+ .turns #dock .end{flex:none;width:54px;font-size:12px}
+ .turns .meter{width:58px}
+ .turns .hint .call~.advice{max-width:42vw}
+ #dock .field-orders{width:100%}
+ #dock .field-choices:not([data-count="1"]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #dock .satchel .field-choices{grid-template-columns:minmax(0,1fr)}
+ #dock .field-choices button{min-height:52px}
+ #dock .satchel .field-choices button{gap:10px;padding-left:10px}
+ #dock .satchel .field-choices button span{flex:1}
+ #dock .satchel .field-choices strong,#dock .satchel .field-choices small{display:inline}
+ #dock .satchel .field-choices small{margin-left:9px;font-size:15px}
+ #dock .satchel .field-choices .explain{margin-top:1px}
+ .field-stock span{display:flex;flex-direction:column;font-size:14px}
+}
+@media(max-width:365px){
+ .turns #top .oath h1{font-size:14px}
+ .turns #top .oath p{font-size:12px}
+ .turns #top .seal{width:33px;height:33px}
+ .turns #top .order .round{padding-inline:4px}
+ .turns #top .order .mini{width:34px}
+ .turns #top .round span,.turns #top .round strong{font-size:12px}
+ .turns #dock .stack{padding-inline:4px}
+ .turns #dock .end{width:44px;font-size:11px;padding:2px}
+ .turns #dock .act{font-size:12px}
+ .turns #dock .meter{width:51px}
+ .turns #dock .meter strong{font-size:14px}
+ .turns #dock .reserve b{font-size:11px}
+ .turns #dock .act small{font-size:10.5px}
+ #dock .field-choices button{padding:5px;gap:4px}
+ #dock .field-choices strong{font-size:14px}
+ #dock .field-choices button>svg{width:18px;height:18px}
+ #dock .field-choices small{font-size:12px}
+ #paper .field-ledger a{font-size:15px;padding-inline:10px;text-align:center;justify-content:center}
+ #paper .field-ledger a svg{display:none}
+ .field-ledger header{font-size:15px}
+}
+
+/* Pressed brass flourishes over the enamel edges. These sit outside the
+   line boxes so a longer title never trades room with a close button. */
+.finial{display:block;width:116px;height:20px;pointer-events:none;flex:none;filter:drop-shadow(0 1px 2px #170f11)}
+.turns #top .initiative{position:relative}
+.initiative .finial{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);z-index:1;height:16px;width:min(94px,66%)}
+#dock .field-orders header .finial{margin-left:auto}
+#dock .field-orders header:has(.finial){position:relative}
+#paper.journey .read{position:relative}
+#paper.journey .read .finial{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);width:min(102px,37%);height:18px}
+#paper.journey .read>button{border-radius:50%;width:40px;height:40px;
+ background:radial-gradient(circle,#5d2221 37%,#48191c 50%,#dfb566 53%,#57271b 56%,#bf8138 61%,transparent 64%)}
+#paper.journey .read>button svg{width:16px;height:16px}
+#paper.journey .read>button:focus-visible{outline:1px solid #ffe59e;outline-offset:0}
+#paper.journey.folio .read{position:sticky;top:0}
+#paper.journey.folio .portraits{padding-top:20px}
+#paper.journey.folio .pages{grid-template-rows:auto auto 1fr}
+#paper.journey.folio footer{background:#091522}
+#paper.journey.folio .identity{position:relative;isolation:isolate;overflow:hidden}
+#paper.journey.folio .identity:after{
+ content:'';position:absolute;right:-20px;top:50%;width:200px;height:200px;transform:translateY(-50%);z-index:-1;
+ background:repeating-conic-gradient(#f5bc6670 0 1deg,transparent 1deg 10deg),
+ radial-gradient(circle,transparent 39%,#d2a55280 40% 41%,transparent 42% 53%,#d2a552 54%,transparent 55% 66%,#d2a55280 67%,transparent 68%);
+ border-radius:50%;opacity:.38;mask-image:radial-gradient(circle,transparent 12%,black 35% 60%,transparent 71%)
+}
+@media(max-width:780px),(max-height:560px){
+ .initiative .finial{display:none}
+ #dock .field-orders header .finial{width:72px}
+}
+@media(max-width:535px){
+ #dock .field-orders header .finial,#paper.journey.folio .identity:after{display:none}
+}

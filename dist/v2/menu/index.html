@@ -27,6 +27,10 @@
      <button class="cut menu" id="save" disabled><span data-icon="equip"></span>Save game</button>
      <button class="cut menu" id="load"><span data-icon="replay"></span>Load game</button>
     </div>
+    <div class="twins company-links">
+     <a class="cut menu" id="village" href="/v2/town/"><span data-icon="home"></span>Village</a>
+     <a class="cut menu" id="jobs" href="/v2/jobs/"><span data-icon="jobs"></span>Jobs &amp; gear</a>
+    </div>
     <a class="cut menu diary-link" href="/v2/diary/">Adventure Diary<i class="unread" hidden></i></a>
     <div class="twins">
     <a class="cut menu" id="chapters" href="/v2/acts/"><span data-icon="quill"></span>Chapters</a>
@@ -56,11 +60,13 @@
  </form>
 </dialog>
 <template id="instructions">
- <p><b>Choose a hero.</b> Tap Mara, Ivo or Sela in the turn order. Each hero can move once and act once per round, in either order.</p>
+ <p><b>Follow the portraits.</b> Campaign heroes take turns with the enemy. Each hero starts with 3 AP. Move once for 1 AP, then strike or use an art for 2. You can act first, move second. Guard or end your turn to pass.</p>
+ <p><b>Prepare your company.</b> Hire allies at the village tavern. Buy or sell supplies in the market. In Jobs &amp; gear, spend earned JP on skills and equip your next formation. An ongoing battle keeps the heroes and gear it started with.</p>
+ <p><b>Delegate a battle.</b> Auto plays for the whole company and saves your supplies. Tap Stop to take over after the current action.</p>
  <p><b>Read the ground.</b> Tap a highlighted tile to preview a move. Jade marks your movement range. Rings with inward points mark targets. Red crosses warn of incoming attacks. Check the forecast before confirming.</p>
  <p><b>Use the tide.</b> Freeze a crossing with Frost, or cast Storm where water carries the charge. Guard when an enemy is preparing to strike.</p>
  <p><b>Turn the view.</b> Drag to pan. Right-drag, Shift-drag or twist with two fingers to rotate. Pinch or scroll to zoom. Use the quill to choose a target from a list.</p>
- <p>Campaign orders save automatically in this browser when storage is available. The Sunken Choir is a separate battle.</p>
+ <p>Campaign orders save automatically in this browser when storage is available. The Sunken Choir is a separate battle where you can choose any ready hero.</p>
 </template>
 <script type="module" src="menu.mjs"></script>
 </body></html>

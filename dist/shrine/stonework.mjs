@@ -3,6 +3,7 @@
 // Fade sharp cuts at grazing angles using their projected footprint.
 export const stonework=`
 uniform float engraving;
+uniform sampler2D cuts;
 float incised(float phase,float radius){
  float w=max(.00001,fwidth(phase));
  return (1.-smoothstep(max(.0,radius-.46*w),radius+.58*w,abs(fract(phase+.5)-.5)))*
@@ -70,6 +71,34 @@ vec3 tablet(vec3 c,vec2 p,vec2 cell,vec3 col,vec4 wash,float key,float wet,float
    c=mix(c,c*vec3(.54,.91,.81)+vec3(.008,.066,.029),wet*stain*aggregate*.69);
   }
   if(lime)c+=vec3(.065,.033,.011)*focus*smoothstep(.09,.27,stroke);
+ }
+ if(detailTier>0.){
+  // Use a different section of the plate per dressed block. The red
+  // and alpha cuts belong to slate and limestone, green to mineral
+  // seams, blue to the upright grain of oak. Preserve the snow cover.
+  vec2 uv=(wood?p*vec2(.54,.38):q*.372)+salt+.014*wash.r;
+  vec4 marks=textureGrad(cuts,uv,dFdx(uv),dFdy(uv))-vec4(128./255.);
+  float hd=min(detailTier,1.)*(.75*focus+.25*close);
+  float ultra=max(0.,detailTier-1.)*close;
+  if(ultra>0.){
+   vec2 nib=uv*(wood?vec2(1.81,1.53):vec2(1.94,-1.94))+vec2(.39,.82);
+   marks+=ultra*.65*(textureGrad(cuts,nib,dFdx(nib),dFdy(nib))-vec4(128./255.));
+  }
+  float cut=wood?marks.b:lime?marks.a:marks.r;
+  float light=.48+.63*key;
+  c*=1.+clamp(cut,-.38,.38)*hd*(wood?1.09:.96)*(1.-snow*.89);
+  vec3 highlight=wood?vec3(.29,.154,.047):mix(vec3(.193,.166,.137),vec3(.194,.26,.317),wet);
+  c+=highlight*hd*max(cut,0.)*light;
+  if(!wood){
+   float vein=marks.g*hd*(1.-snow*.82)*(lime?.66:1.);
+   c*=1.+min(vein,0.)*.87;
+   vec3 glint=mix(vec3(.584,.409,.218),vec3(.44,.66,.67),wet);
+   c+=glint*max(vein,0.)*light;
+   // A chalky rim of dried salts on the stone just above water level.
+   float ebb=position.y-sea+.051*wash.g+.017*ink.g;
+   float crust=(1.-smoothstep(.015,.086,abs(ebb-.151)))*smoothstep(.41,.67,wash.x+.13*ink.r);
+   if(!top)c+=vec3(.111,.154,.121)*crust*hd*(.47+.73*key);
+  }
  }
  if(carving>.0){
   // Derive most of the slope from the broader underpainting. The top

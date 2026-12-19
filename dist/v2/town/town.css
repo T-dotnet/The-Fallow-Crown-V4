@@ -1,0 +1,340 @@
+/* Keep the same engraved buttons, portrait arches and shop signs as the V1 folio. */
+body {background:#07141e}
+a {display:inline-flex;align-items:center;justify-content:center;gap:.52em;color:inherit;text-decoration:none;touch-action:manipulation}
+a:hover {filter:brightness(1.18)}
+a:focus-visible,button:focus-visible {outline:2px solid var(--green);outline-offset:-3px}
+button:disabled {opacity:.7}
+#folio {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+#folio .world-head,#folio .world-foot {position:relative;inset:auto;grid-column:1;background:linear-gradient(120deg,#152935fa,#081721f7 52%,#0f2230fa);box-shadow:0 1px 20px #0008}
+.world-head {grid-row:1}
+.world-head h1 {font:650 clamp(21px,2.4vw,38px)/1.14 var(--serif);letter-spacing:.012em;outline:none}
+.world-head nav .compact {font-size:clamp(16px,1.21vw,21px)}
+.world-foot {grid-row:3;flex-wrap:wrap}
+.world-foot h3 {font-size:clamp(19px,1.75vw,31px)}
+.world-foot .roster img {object-position:50% 35%}
+.world-foot .actions {margin-left:auto}
+#battle {min-width:9em;padding-block:6px}
+#battle small {display:block;color:#ffdc9e;font-size:.8em;line-height:1.12}
+.pending {font-size:clamp(14px,1.12vw,18px);color:#ffdda4;text-align:center}
+.world-foot .pending {flex-basis:100%}
+.tavern .pending,.exchange .pending {padding:.43em .85em;background:#061522e8}
+body #notice {top:auto;bottom:var(--B);width:max-content;z-index:10}
+#notice.receipt,.hint.receipt {color:var(--green)}
+#notice.fault,.hint.fault {color:#ffba9b}
+.hint.receipt,.hint.fault {font-weight:620}
+
+#quay,#quay img,#quay::before {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#quay {overflow:hidden;background:#09141f}
+#quay img {object-fit:cover;object-position:50% center}
+#quay canvas {visibility:hidden;pointer-events:auto}
+[data-view=relief] #quay canvas {visibility:visible}
+[data-view=relief] #quay img {visibility:hidden}
+#folio .ports {grid-area:2/1}
+#folio .across,#folio .lens {display:flex;align-items:center;align-self:start;justify-self:start;gap:8px;grid-area:2/1;margin:clamp(13px,2vh,32px) var(--R) 0 var(--L);filter:drop-shadow(0 2px 6px #0008)}
+#folio .lens {justify-self:end;gap:4px}
+#folio .across .cut {font-size:clamp(16px,1.18vw,24px)}
+#folio .across .cut:before {background:linear-gradient(112deg,#203647,#0d202d)}
+.ports .site {max-width:calc(50vw - 7px);padding:10px 18px 10px 13px;font-size:clamp(16px,min(1.75vw,3.3vh),31px)}
+.ports .site[data-anchor=tavern] {translate:var(--west,0px) 0}
+.ports .site[data-anchor=market] {translate:var(--east,0px) 0}
+.ports .site small {font-size:max(13px,.73em)}
+.ports .site:hover {filter:brightness(1.14)}
+[data-view=paint] #folio .lens {display:none}
+[data-view=paint][data-ready=false] .ports {visibility:hidden}
+[data-view=paint][data-ready=true] .ports {display:flex;justify-content:space-around;align-items:center;gap:5px;padding-top:min(33vh,32vw)}
+[data-view=paint][data-ready=true] .ports .site {position:relative;inset:auto!important;transform:none;translate:none}
+[data-page=contracts] #quay img,[data-page=tavern] #quay img {opacity:.72}
+[data-page=market] #quay img {object-position:90% center}
+[data-page=market] #realm,[data-page=tavern] #realm {cursor:default}
+[data-page=tavern] #veil {backdrop-filter:blur(2px)}
+@media(orientation:portrait){
+ /* Each shop gets half the panorama on a tall screen. */
+ [data-page=town][data-view=paint] #quay img {opacity:.32;filter:blur(7px)}
+ [data-view=paint] #folio .across {z-index:1}
+ [data-view=paint][data-ready=true] .ports {display:grid;grid-template-rows:repeat(2,minmax(0,1fr));grid-template-columns:1fr;gap:13px;padding:clamp(62px,8vh,92px) var(--R) 16px var(--L)}
+ [data-view=paint][data-ready=true] .ports .site {max-width:100%;height:100%;padding:0 7% 16px;align-items:end;justify-content:start;gap:13px;font-size:clamp(19px,5.6vw,32px);text-shadow:0 2px 5px #030910}
+ [data-view=paint][data-ready=true] .ports .site small {font-size:clamp(14px,4.1vw,21px)}
+ [data-view=paint][data-ready=true] .ports .site i {font-size:1.22em;margin-bottom:6px}
+ [data-view=paint][data-ready=true] .ports .site:before {background:linear-gradient(transparent 45%,var(--shade) 98%),var(--plate) var(--crop) 48%/max(178%,70dvh) auto no-repeat;inset:2px;box-shadow:inset 0 0 0 3px #041421b2,inset 0 0 0 4px #ecc878b3,inset 0 0 30px #030b1c93}
+ [data-view=paint][data-ready=true] .ports [data-anchor=tavern] {--shade:#3b110ffd;--crop:7%}
+ [data-view=paint][data-ready=true] .ports [data-anchor=market] {--shade:#081b22fe;--crop:100%}
+}
+
+#folio .tavern,#folio .exchange,#folio .notices {
+ position:relative;inset:auto;grid-area:2/1;min-height:0;overscroll-behavior:contain;scrollbar-color:#be9459b5 #091d29aa;scrollbar-width:thin;
+}
+#folio .tavern {justify-content:safe center;gap:clamp(13px,2.2vh,35px);padding-top:max(13px,1.6vh)}
+.tavern>* {flex-shrink:0}
+.recruits,.inn-sign,.contract,.expanded .recruits {width:min(100%,1440px,155vh)}
+.recruits,.expanded .recruits {gap:clamp(9px,1.18vw,22px)}
+.recruit img,.expanded .recruit img {height:clamp(136px,min(38vh,24vw),480px);object-position:50% 35%;aspect-ratio:auto}
+.expanded .recruit img {height:clamp(122px,min(31vh,16.1vw),336px)}
+.recruit b {font-size:clamp(17px,1.76vw,29px)}
+.recruit b,.expanded .recruit b {margin-block:8px 3px}
+.recruit small {font-size:clamp(15px,1.26vw,24px)}
+.recruit .ribbon {font-size:clamp(12px,1.04vw,17px)}
+.contract {gap:clamp(17px,2vw,36px);padding:clamp(19px,1.75vw,30px);grid-template-columns:1.1fr 1fr minmax(216px,.75fr)}
+.deed h2 {font-size:clamp(21px,2.1vw,35px)}
+.contract .skill {padding-left:clamp(15px,1.9vw,32px)}
+.contract p,.expanded .contract p,.deed blockquote {margin-top:7px;font-size:clamp(16px,1.26vw,21px);line-height:1.3}
+.deed blockquote {color:#ffdf9e;font-family:Georgia,serif;font-style:italic;font-size:clamp(15px,1.17vw,20px)}
+.stats {display:flex;gap:5px 13px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:clamp(14px,1.17vw,20px);font-weight:620;color:var(--green)}
+.stats span {white-space:nowrap}
+.skill strong {font-size:clamp(17px,1.54vw,26px)}
+.hire {gap:10px;min-width:0;align-content:center}
+.hire .roster {gap:8px}
+.hire .roster :is(img,i) {width:41px;height:41px}
+.hire .cut {padding-inline:.68em;font-size:clamp(16px,1.38vw,22px)}
+.hire small {max-width:none;font-size:clamp(14px,1.16vw,19px);color:#ddd3bf}
+#swap {width:min(420px,91vw)}
+#swap p {margin:.6em 0 1em}
+#swap button {padding:.56em .83em;gap:14px}
+#swap button+button {margin-top:8px}
+#swap [data-out] {text-align:left;justify-content:flex-start;font:600 clamp(17px,1.56vw,22px) var(--serif)}
+#swap img {width:49px;height:49px;object-fit:cover;border-radius:50%;border:1px solid var(--gold)}
+#swap small {display:block;color:var(--gold);font:500 .86em var(--body)}
+#swap .sigil {margin-left:auto}
+
+#folio .exchange {justify-self:end;margin-right:var(--R);width:min(41vw,640px);padding-block:var(--T) var(--B)}
+.exchange>* {flex-shrink:0}
+.ware {padding:clamp(17px,1.65vw,29px)}
+.ware p,.ware em,.store-hint {font-size:clamp(16px,1.23vw,23px)}
+.ware em {display:block;margin-top:4px}
+.ware h3 {font-size:clamp(19px,1.72vw,30px)}
+.ware .cut,.store-tabs .cut {font-size:clamp(17px,1.3vw,22px);min-height:clamp(48px,3.8vw,70px)}
+.ware .cut {min-width:6em}
+.store-hint {background:#0a1924f7}
+.notice-card .cut {min-height:45px}
+.notice-foot a {color:var(--green)}
+@media(max-width:1080px){
+ #folio .exchange {width:max(46vw,410px)}
+ .world-foot .actions .cut {font-size:16px;padding-inline:14px}
+ .world-foot .actions {gap:6px}
+ #battle {min-width:7em}
+ .contract {gap:14px;grid-template-columns:1.05fr 1fr minmax(175px,.74fr)}
+ .contract p,.expanded .contract p,.deed blockquote {font-size:15px}
+ .stats {gap:4px 10px}
+ .expanded .recruit b {font-size:clamp(13px,1.68vw,18px)}
+ .expanded .recruit {padding-inline:3px}
+}
+@media(max-width:870px){
+ .world-head nav .compact,.world-head nav .currency {font-size:16px}
+ .world-foot .actions .cut {font-size:15px;padding-inline:11px}
+ .world-foot .side .sup {font-size:10px}
+ .world-foot .side h3 {font-size:17px}
+ .world-foot .roster :is(img,i) {width:37px;height:37px}
+ .contract {padding:15px;gap:11px}
+ .contract .skill {padding-left:12px}
+ .recruit,.expanded .recruit {padding:3px 3px 8px}
+ .recruit b {font-size:16px}
+ .recruit small {font-size:14px}
+ .expanded .recruits {gap:7px}
+ .expanded .recruit .ribbon {font-size:11px;letter-spacing:.06em;gap:3px}
+ .expanded .recruit img {height:clamp(96px,14vw,150px)}
+ .hire .cut {font-size:15px}
+ .hire .roster :is(img,i) {width:34px;height:34px}
+}
+@media(max-width:740px) and (orientation:portrait),(max-width:460px),(max-aspect-ratio:4/5){
+ :root {--gutter:clamp(9px,3.3vw,22px);--T:max(9px,env(safe-area-inset-top));--B:max(10px,env(safe-area-inset-bottom))}
+ #folio .world-head {gap:5px;padding-bottom:9px}
+ #folio .world-head .side,#folio .world-head nav {gap:6px}
+ .world-head h1 {font-size:clamp(15px,4.4vw,27px)}
+ #folio .world-head .sup {display:block;font-size:clamp(10px,2.55vw,15px);letter-spacing:.076em;margin-bottom:3px}
+ #folio .world-head :is(.seal,.compact) {width:40px;height:42px;min-height:42px;padding:5px}
+ #folio .world-head .compact span,.world-head .currency small {display:none}
+ #folio .world-head .currency {font-size:16px;margin-right:2px}
+ #folio .world-foot {display:grid;grid-template-columns:1fr;padding-top:10px;gap:9px}
+ .world-foot .side {justify-content:center}
+ .world-foot .side h3 {font-size:clamp(18px,5vw,26px)}
+ .world-foot .actions {margin:0;display:grid;grid-template-columns:1fr 1fr 1.1fr 1.26fr;grid-auto-flow:row;gap:5px}
+ .world-foot .actions .cut {font-size:clamp(14px,3.9vw,20px);gap:4px;padding:7px 3px;min-height:46px}
+ .world-foot .actions #battle {min-width:0}
+ .world-foot .actions #battle .sigil {display:none}
+ .world-foot .actions .cut .sigil {font-size:1em}
+ #folio .across,#folio .lens {margin-top:10px;gap:5px}
+ #folio .lens {flex-direction:column}
+ #folio .lens .seal {width:40px;height:40px;min-height:40px}
+ #folio .across .cut {padding:7px 10px;font-size:clamp(14px,3.9vw,20px);min-height:41px;gap:5px}
+ .ports .site {font-size:clamp(13px,3.55vw,22px);gap:6px;padding:9px 8px}
+ .ports .site small {font-size:clamp(11.5px,3.2vw,16px)}
+ .ports .site i,.ports .site .sigil {width:1.4em;height:1.4em}
+ #folio .tavern {gap:clamp(9px,1.55vh,17px);padding-top:10px}
+ .recruits,.expanded .recruits {max-width:none;width:min(100%,62vh);gap:clamp(7px,2.3vw,15px)}
+ .recruits {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .expanded .recruits {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .recruit,.expanded .recruit {padding:3px 3px 6px}
+ .recruit img {height:clamp(83px,min(15.2vh,38vw),247px)}
+ .expanded .recruit img {height:clamp(68px,min(12.7vh,29vw),211px)}
+ .recruit b,.expanded .recruit b {font-size:clamp(15px,4.2vw,23px);margin:4px 0 2px}
+ .expanded .recruit b {font-size:clamp(11px,3.3vw,20px)}
+ .recruit small {font-size:clamp(13px,3.4vw,20px)}
+ .expanded .recruit small {font-size:clamp(11.5px,3.1vw,18px)}
+ .recruit .ribbon,.expanded .recruit .ribbon {font-size:clamp(10px,2.75vw,16px);letter-spacing:.055em}
+ .contract,.expanded .contract {display:block;padding:14px 16px}
+ .contract .skill {border-left:none;border-top:1px solid var(--rule);padding:9px 0 0;margin-top:9px}
+ .contract .deed-title {display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between}
+ .contract .deed-title h2 {font-size:clamp(20px,5.3vw,29px)}
+ .contract .deed-title .sup {margin:0}
+ .contract p,.expanded .contract p,.deed blockquote {font-size:clamp(14px,3.92vw,20px);margin-top:5px;line-height:1.27}
+ .deed blockquote {font-size:clamp(13px,3.72vw,18px)}
+ .skill strong {font-size:clamp(16px,4.25vw,22px)}
+ .stats {margin-top:7px;font-size:clamp(13px,3.5vw,18px)}
+ .hire {display:grid;grid-template-columns:auto 1fr;gap:7px 10px;align-items:center;margin-top:11px}
+ .hire .roster {gap:4px}
+ .hire .roster button {min-width:35px;min-height:40px}
+ .hire .roster :is(img,i) {width:33px;height:33px}
+ .hire>div {font-size:15px;gap:7px}
+ .hire small {grid-column:1/-1;font-size:clamp(13px,3.55vw,19px)}
+ .hire .cut {font-size:clamp(15px,4.12vw,21px);padding:5px}
+ #folio .exchange {width:min(100vw - var(--L) - var(--R),560px);margin:0;justify-self:center;justify-content:safe flex-end}
+ .store-tabs {margin-bottom:7px}
+ .ware {gap:10px;padding:clamp(12px,3.3vw,23px)}
+ .ware .stock-seal {width:clamp(37px,11vw,60px)}
+ .ware .cut,.store-tabs .cut {font-size:clamp(15px,4.1vw,21px);min-height:45px}
+ .ware .cut {min-width:5.3em}
+ .ware h3 {font-size:clamp(18px,4.8vw,25px)}
+ .ware p,.ware em,.store-hint {font-size:clamp(14px,3.95vw,20px)}
+ .store-hint {padding:12px 7px}
+}
+@media(max-height:770px) and (orientation:portrait){
+ #folio .tavern {gap:8px;padding-top:8px}
+ .recruit img {height:clamp(70px,21vh - 54px,120px)}
+ .expanded .recruit img {height:clamp(61px,19vh - 52px,100px)}
+ .recruit,.expanded .recruit {padding:2px 2px 4px}
+ .recruit b,.expanded .recruit b {margin:3px 0 0}
+ .contract,.expanded .contract {padding:12px 13px}
+ .contract p,.expanded .contract p,.deed blockquote {margin-top:4px;font-size:14px;line-height:1.2}
+ .deed blockquote {font-size:13px}
+ .contract .skill {padding-top:6px;margin-top:6px}
+ .hire {margin-top:8px;gap:5px 8px}
+ .stats {margin-top:5px}
+}
+@media(max-width:380px){
+ .world-foot .actions .cut .sigil {display:none}
+ #folio .world-head :is(.seal,.compact) {width:36px}
+ #folio .world-head nav {gap:4px}
+ .world-head h1 {font-size:clamp(13px,4.1vw,16px)}
+ #folio .world-head .currency {font-size:14px}
+ #folio .across .cut {font-size:14px;padding-inline:8px}
+ .ports .site {font-size:clamp(11.6px,3.54vw,14px);padding:8px 6px;gap:4px}
+ .ports .site small {font-size:11.5px}
+ .ports .site i,.ports .site .sigil {width:1.31em;height:1.31em}
+ .hire .cut {font-size:14px}
+ .hire .roster button {min-width:32px}
+ .hire .roster :is(img,i) {width:30px;height:30px}
+ .expanded .recruit .ribbon .sigil,.expanded .recruit.picked:after {display:none}
+ .ware {padding:11px 8px;gap:8px}
+ .ware .stock-seal {width:30px}
+ .ware h3 {font-size:16px}
+}
+@media(orientation:landscape) and (max-height:570px), (orientation:landscape) and (max-width:740px){
+ :root {--T:max(6px,env(safe-area-inset-top));--B:max(7px,env(safe-area-inset-bottom));--gutter:12px}
+ #folio .world-head {padding-bottom:6px}
+ .world-head h1 {font-size:clamp(17px,2.4vw,23px)}
+ #folio .world-head :is(.seal,.compact) {min-height:37px;height:37px}
+ #folio .world-head nav,.world-head .side,.world-foot .side {gap:7px}
+ .world-foot .roster :is(img,i) {width:33px;height:33px}
+ #folio .world-foot {padding-top:7px;gap:6px}
+ .world-foot .actions .cut {font-size:14px;min-height:39px;padding:5px 9px;gap:5px}
+ #battle {min-width:6em}
+ .world-foot .pending {font-size:13px}
+ #folio .across,#folio .lens {gap:4px;margin-top:8px}
+ #folio .across .cut,#folio .lens .seal {height:37px;min-height:37px;font-size:14px}
+ #folio .across .cut {padding-inline:9px}
+ .ports .site {font-size:15px;gap:5px;padding:6px 11px}
+ #folio .tavern {gap:8px;padding-top:7px}
+ .inn-sign .call {font-size:14px;min-height:35px;padding-block:3px}
+ .recruits,.expanded .recruits,.contract,.inn-sign {width:min(100%,170vh);gap:8px}
+ .recruit img,.expanded .recruit img {height:clamp(58px,min(23vh,15vw),129px)}
+ .expanded .recruit img {height:clamp(52px,min(20vh,13vw),118px)}
+ .recruit,.expanded .recruit {padding:2px 2px 5px}
+ .recruit b,.expanded .recruit b {margin:3px 0 1px;font-size:clamp(14px,1.92vw,19px)}
+ .expanded .recruit b {font-size:clamp(11px,1.76vw,18px)}
+ .recruit small,.expanded .recruit small {font-size:clamp(11.5px,1.59vw,17px)}
+ .expanded .recruit .ribbon {font-size:10px;letter-spacing:.035em}
+ .contract,.expanded .contract {padding:11px 13px;gap:12px;grid-template-columns:1.24fr 1fr minmax(146px,.7fr)}
+ .contract .skill {padding-left:9px}
+ .deed-title .sup {font-size:10px;margin:0}
+ .deed-title h2,.skill strong {font-size:clamp(15px,1.95vw,20px)}
+ .skill strong {gap:5px}
+ .contract p,.expanded .contract p,.deed blockquote {font-size:clamp(13px,1.61vw,16px);line-height:1.17;margin-top:4px}
+ .deed blockquote {font-size:clamp(12.5px,1.52vw,15px)}
+ .stats {gap:2px 8px;margin-top:5px;font-size:13px}
+ .hire {gap:4px}
+ .hire .cut {min-height:38px;font-size:14px;padding:5px}
+ .hire small {font-size:13px}
+ .hire .roster button {min-height:32px}
+ .hire .roster :is(img,i) {width:30px;height:30px}
+ #folio .exchange {width:max(49vw,324px)}
+ .ware {padding:7px 9px;gap:9px}
+ .ware .cut,.store-tabs .cut {font-size:15px;min-height:38px}
+ .ware .cut {min-width:5em}
+ .ware h3 {font-size:16px}
+ .ware p,.ware em,.store-hint {font-size:14px}
+ .store-hint {padding:8px}
+ #swap {padding:12px 17px}
+ #swap p {margin:3px 0 7px}
+ #swap button {padding:5px 12px}
+ #swap img {width:37px;height:37px}
+}
+@media(orientation:landscape) and (max-width:719px){
+ .world-foot .actions .cut .sigil,.expanded .recruit .ribbon .sigil {display:none}
+ .world-foot .side h3 {font-size:15px}
+ .world-foot .actions .cut {padding-inline:9px}
+ .world-foot .roster {gap:2px}
+ .expanded .recruits {gap:5px}
+ .expanded .recruit b {font-size:1.7vw}
+ .expanded .recruit small {font-size:11px}
+ .expanded .recruit .ribbon {font-size:9px}
+}
+@media(orientation:portrait) and (min-width:525px) and (max-width:740px){
+ .recruits {grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
+ .recruit b {font-size:clamp(14px,2.45vw,19px)}
+ .recruit small {font-size:14px}
+ .expanded .recruit img {height:min(10.8vh,25vw)}
+ .expanded .recruit b {font-size:16px}
+ .expanded .recruit small {font-size:14px}
+ .contract p,.expanded .contract p,.deed blockquote {font-size:17px}
+}
+@media(orientation:portrait) and (max-width:415px){
+ .notice-card {min-height:max-content;overflow:visible}
+ .notice-copy .sup {letter-spacing:.09em;font-size:10px}
+ .notice-card .cut {min-height:41px}
+ .notice-copy h2 {font-size:clamp(16px,4.6vw,19px)}
+}
+@media(orientation:portrait) and (max-height:635px){
+ .recruit small,.expanded .recruit small {display:none}
+ .inn-sign .call {font-size:13px;padding:4px 10px;min-height:36px}
+ .expanded .recruit img {height:61px}
+ .recruit img {height:62px}
+ .contract,.expanded .contract {display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+ .contract .hire {grid-row:1;margin:0 0 3px}
+ .contract .skill {margin:0;padding-top:5px}
+ .contract p,.expanded .contract p {font-size:13.5px}
+ .contract .deed-title h2 {font-size:17px}
+ .stats {margin-top:3px}
+ .contract .hire .cut {min-height:40px}
+ .notice-card {padding:9px;gap:5px 9px;grid-template-columns:33% 1fr}
+ .notice-card .miniature span {padding:3px;font-size:12px;gap:2px}
+ .notice-copy {padding-block:1px}
+ .notice-copy p {font-size:14px;line-height:1.17}
+ .notice-copy h2 {font-size:16px;margin:4px 0}
+ .notices {gap:9px}
+ .notice-foot {font-size:14px}
+}
+@media(orientation:landscape) and (max-height:360px){
+ #folio .exchange {width:max(49vw,355px)}
+ .ware {padding-block:4px}
+ .ware p,.ware em {font-size:13px;margin-top:1px}
+ .ware .sup {margin-bottom:1px;letter-spacing:.08em}
+ .store-hint {padding-block:5px;font-size:13px}
+ .recruit img,.expanded .recruit img {height:55px}
+ .contract .deed-title {display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center}
+ .contract .deed-title .sup {letter-spacing:.06em}
+ .hire .cut {min-height:36px}
+ .contract,.expanded .contract {gap:9px;padding:9px 12px}
+ #folio .tavern {gap:6px}
+}
+@media(prefers-reduced-motion:reduce){
+ * {animation:none!important;transition:none!important}
+}

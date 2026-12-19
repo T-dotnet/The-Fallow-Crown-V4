@@ -2,7 +2,7 @@ import {aim,cell,point} from './edition.mjs';
 import * as T from '../shrine/vendor/three.module.min.js';
 import {animate} from '../shrine/motion.mjs';
 import {shift,sin,cos,smooth} from '../shrine/forge.mjs';
-import {support,walkPose,stanceYaw} from './effects-steps.mjs';
+import {support,walkPose,stanceYaw,landing} from './effects-steps.mjs';
 export {moveSeconds} from './effects-steps.mjs';
 
 export const impact=.46;
@@ -17,10 +17,16 @@ export const ground=(id,sea)=>{
  return [p[0],Math.max(p[1],sea),p[2]];
 };
 const role=id=>({ivo:'archer',sela:'mage'}[id]||id);
+const weapons={ivo:'arrow',sela:'staff',scout:'spear',healer:'lamp'};
 export function attack(e){
  if(!e)return null;
- if(e.kind==='strike')return ({ivo:'arrow',sela:'staff'}[e.actor]||'strike');
- if(e.kind==='parry')return ({ivo:'arrow',sela:'staff'}[e.actor]||'riposte');
+ // V2 orders share resolution kinds. Pick the performance by the
+ // actual order and weapon, so Mara casts Ember and Ivo shoots it.
+ if(e.kind==='move')return e.order==='jump'?'jump':'move';
+ if(e.kind==='ember'&&e.actor==='mara')return 'cast';
+ if(['oath','dressing','hammer','hook','lantern','sunburst','lunge','tempest',
+     'sanctuary','vesna','tonic','balm','salt','recovery','venom'].includes(e.order))return e.order;
+ if(e.kind==='strike'||e.kind==='parry')return weapons[e.actor]||(e.kind==='strike'?'strike':'riposte');
  return e.kind;
 }
 export function firstContact(e){
@@ -31,8 +37,11 @@ export function firstContact(e){
 }
 export function shotEvent(e){
  if(!e)return null;
+ const action=e.order==='lunge'?'lunge':attack(e);
  const kind={pin:'arrow',volley:'arrow',storm:'lightning',slam:'bash',cleave:'strike',fire:'arrow',
-  ember:'arrow',ring:'beacon',repair:'beacon',staff:'frost',riposte:'strike'}[attack(e)]||attack(e);
+  ember:'arrow',ring:'beacon',repair:'beacon',staff:'frost',riposte:'strike',cast:'ember',lamp:'lantern',
+  hook:'spear',hammer:'strike',dressing:'rally',oath:'sanctuary',salt:'lantern',tonic:'lantern',balm:'lantern',
+  venom:'poison'}[action]||action;
  // Model role and combat identifier are distinct. The shared motion rig uses
  // the role to choose its stance, quiver, two-handed draw and weapon limits.
  return {...e,actor:role(e.actor),kind,guard:'parry',
@@ -51,6 +60,11 @@ export function response(unit,e,shot){
 // the wrist rolls. Only the result is cached. It never changes with the camera,
 // frame rate or the direction in which a capture seeks through the animation.
 const tracks=new WeakMap();
+function animationTime(e,t){
+ if(e.order!=='lunge')return t;
+ if(e.kind==='move')return landing*t;
+ return t<impact?landing+(impact-landing)*t/impact:t;
+}
 function trace(unit,e,shot,bells,distance,height,blocked){
  const cached=tracks.get(unit);
  if(cached?.event===e)return cached;
@@ -62,7 +76,7 @@ function trace(unit,e,shot,bells,distance,height,blocked){
  for(let i=0;i<=14;i++){
   const t=.21+i*.035;
   if(unit.tick)unit.tick(2.15,false,{action:'attack',kind:e.kind,progress:t,bells,distance,height,blocked});
-  else animate(unit,2.15,shot,t,{distance,height});
+  else animate(unit,2.15,shot,animationTime(e,t),{distance,height});
   points.push({edge:place(blade,[0,length,0]),heel:place(blade,[0,length*.473,0])});
  }
  const result={event:e,points};
@@ -88,9 +102,11 @@ export function pose(units,s,e,t,moment,reduce,u){
   let p=support(s,a.at,sea),yaw=stanceYaw(a.at,a.face),distance=1,dy=0,travel,footing;
   if(move){
    ({p,yaw,travel,footing}=walkPose(s,e,t,sea,a.face,reduce,unit));
+   if(e.order==='lunge'&&e.aim)dy=support(s,e.aim,sea)[1]-target[1];
    u.wake.value.set(p[0],p[2]);
   }else if(active&&target&&cell(e.from)&&mark!==e.from){
    const orient=aim(e.from,mark);
+   if(e.order==='lunge')yaw=orient;
    yaw+=Math.atan2(sin(orient-yaw),cos(orient-yaw))*(reduce?1:smooth(0,.15,t));
    dy=target[1]-p[1];distance=Math.hypot(target[0]-p[0],target[2]-p[2]);
   }else if(!reduce&&hit&&(hit.dodged||hit.guarded)&&!hit.dead&&!unit.tick&&e.actor){
@@ -107,7 +123,7 @@ export function pose(units,s,e,t,moment,reduce,u){
    else animate(unit,moment,shot,before,{distance,height:dy});
    const shaft=unit.shaft||unit.nocked;
    sample={tail:place(shaft,[0,0,0]),tip:place(shaft,[0,0,unit.shaft?.788:.636])};
-  }else if(active&&!reduce&&t>.225&&t<.71&&['strike','riposte','cleave','slam'].includes(attack(e))){
+  }else if(active&&!reduce&&t>.225&&t<.71&&['strike','riposte','cleave','slam','hammer','hook','spear','lunge'].includes(attack(e))){
    sample=trace(unit,e,shot,bells,distance,dy,blocked);
   }
   if(unit.tick){
@@ -118,14 +134,15 @@ export function pose(units,s,e,t,moment,reduce,u){
    const progress=a.hp<=0?1:struck&&!block?(t-impact)/(1-impact):t;
    // Open a path through the Warden's shield *before* the blade arrives.
    // Continue the same solver at contact so a riposte cannot pop the wrist.
-   const cut=a.id==='mire'&&hit?.damage>0&&!block&&shot?.kind==='strike';
+   const cut=a.id==='mire'&&hit?.damage>0&&!block&&['strike','spear','lunge'].includes(shot?.kind);
    const kind=cut?'strike':e?.kind;
    const incoming=cut&&!struck?{kind,progress:t,dead:hit.dead}:null;
    unit.tick(moment,reduce,{action,bells,kind,progress,dead:a.hp<=0,distance,height:dy,
     incoming,blocked,travel,footing,steps:move?e.path.length-1:0});
   }else{
    const guard=a.guard&&!(active&&e.kind==='parry')?'parry':null;
-   animate(unit,moment,response(a,e,shot),t,{reduce,dead:a.hp<=0,guard,distance,height:dy,travel,footing,pos:p,yaw});
+   animate(unit,moment,response(a,e,shot),active?animationTime(e,t):t,
+    {reduce,dead:a.hp<=0,guard,distance,height:dy,travel,footing,pos:p,yaw});
   }
  }
  return sample;

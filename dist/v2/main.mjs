@@ -1,3 +1,4 @@
+import {readProfile} from './acts/profile.mjs';
 import {journal,discover} from './acts/progress.mjs';
 import {campaign,board,journey,mapId,cell,bells,point,aim,rules,glassfen,contextActions,titleOfBattle,focusHeight} from './edition.mjs';
 import {frameCourt,screenPoint,readSquare,frameSquare,stepSquare,zoomCourt,turnCourt,panCourt} from './framing.mjs';
@@ -14,18 +15,19 @@ const $=q=>document.querySelector(q);
 const canvas=$('#court'),loader=$('#load'),audio=createAudio();
 const params=new URLSearchParams(location.search),capture=params.has('capture');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const log=journey&&!capture?journal(mapId,rules):null;
+const log=journey&&!capture?journal(mapId,rules,undefined,{company:true}):null;
 if(campaign){
  document.title=titleOfBattle+' · The Fallow Crown';
  $('#play').setAttribute('aria-label',titleOfBattle);
  $('#load h1').textContent=titleOfBattle;
 }
-const vm={state:log?log.restore():rules.start(),mode:'move',target:'',cursor:'',pending:false,message:'',busy:false,
+const start=()=>log?log.restore():rules.start(journey?readProfile():undefined);
+const vm={state:start(),profile:journey?(log?.profile||readProfile()):null,earned:log?.earned||0,rewards:null,auto:false,mode:'move',target:'',cursor:'',pending:false,message:'',busy:false,
  high:!matchMedia('(pointer:coarse)').matches,fast:reduce,cinema:!reduce,reduce,sound:false};
 const hud=createHud(send);
 const active=s=>s.units.find(a=>a.id===s.active);
 const living=(s,id)=>s.units.find(a=>a.at===id&&a.hp);
-const sound={ring:'beacon',repair:'plank',pin:'arrow',volley:'arrow',fire:'ember',cleave:'strike',storm:'lightning',slam:'bash',tide:'weather',rally:'lantern',interrupt:'guard'};
+const sound={hammer:'bash',hook:'spear',dressing:'lantern',oath:'beacon',salt:'lantern',balm:'lantern',tonic:'lantern',ring:'beacon',repair:'plank',pin:'arrow',volley:'arrow',fire:'ember',cleave:'strike',storm:'lightning',slam:'bash',tide:'weather',rally:'lantern',interrupt:'guard'};
 let world,size=[0,0],dirty=true,stamp=0,play=null,clock=2.15,lastDraw=-Infinity;
 const cam={zoom:1,yaw:mainView.yaw,x:0,z:0};
 let bounds={},glide=null,locked=null,keyboard=false,lastCursor='',selection;
@@ -36,7 +38,7 @@ function measure(){
 function view(){return frameCourt(...size,cam,bounds)}
 function legal(){
  if(selection?.state!==vm.state||selection.mode!==vm.mode){
-  const list=['','arts','guard','undo','end'].includes(vm.mode)?[]:rules.targets(vm.state,vm.mode);
+  const list=['','arts','bag','guard','undo','end'].includes(vm.mode)?[]:rules.targets(vm.state,vm.mode);
   selection={state:vm.state,mode:vm.mode,list};
  }
  return selection.list;
@@ -120,6 +122,7 @@ function cameraButton(id){
 function actionView(base,clip,s){
  const {event:e,progress:t}=clip;
  if(!vm.cinema||vm.fast||vm.reduce||!e.actor||['move','interrupt','guard','win','loss'].includes(e.kind))return base;
+ if(['vesna','oath'].includes(e.order)&&world.summonView)return world.summonView(s,e,t,size[0]/size[1],base);
  const from=point(e.from),to=point(e.to);
  if(!from||!to)return base;
  const [w,h]=size,r=w/h,dist=Math.hypot(to[0]-from[0],to[2]-from[2]);
@@ -141,7 +144,7 @@ function step(){
  if(!e){complete();return}
  play.event=e;play.elapsed=0;play.length=duration(e,vm);
  hud.busy(e);
- if(vm.sound)audio.play(sound[e.kind]||e.kind,play.length);
+ if(vm.sound)audio.play(sound[e.order]||e.order||sound[e.kind]||e.kind,play.length);
  dirty=true;
 }
 function update(now){
@@ -167,7 +170,7 @@ function update(now){
  if(clip||dirty||moved)hud.place(vm,world,state,clip);
  dirty=false;lastDraw=now;lastCursor=vm.cursor;
 }
-function loop(now){update(now);requestAnimationFrame(loop)}
+function loop(now){automate(now);update(now);requestAnimationFrame(loop)}
 function resize(){
  if(!world)return;
  const changed=size[0]&&(size[0]!==canvas.clientWidth||size[1]!==canvas.clientHeight);
@@ -188,16 +191,25 @@ function resetChoice(next=mode(),message=''){
 }
 function complete(){
  const out=play.out;play=null;vm.busy=false;hud.busy(null);vm.state=out.state;
- resetChoice();
+ if(vm.state.result)vm.auto=false;
+ resetChoice(mode(),vm.saveWarning||'');
  if(vm.state.result)hud.overlay('conclusion',vm);
  else reveal(active(vm.state)?.at);
 }
 function commit(id,tile){
  const out=rules.apply(vm.state,id,tile||undefined);
  if(!out.ok){vm.message=out.reason;paint();return false}
- if(log&&!log.record(id,tile,out.state))$('#voice').textContent='Progress could not be saved on this device.';
+ if(log&&!vm.saveWarning){
+  if(!log.record(id,tile,out.state,out.events)){
+   vm.saveWarning='Autosave paused. Reload to recover your last saved order.';
+   $('#voice').textContent=vm.saveWarning;
+   vm.auto=false;
+  }else{
+   vm.profile=log.profile;vm.earned=log.earned;vm.rewards=log.rewards;
+  }
+ }
  if(!out.events.length){
-  vm.state=out.state;resetChoice();
+  vm.state=out.state;resetChoice(mode(),vm.saveWarning||'');
   if(id==='undo')reveal(active(vm.state)?.at);
   return true;
  }
@@ -226,7 +238,10 @@ function choose(id){
  if(glassfen&&context&&a?.id===s.active){
   for(const order of contextActions)if(rules.targets(s,order).includes(id))return arm(order,id);
  }
- if(a?.side==='hero')return send('select',a.id);
+ if(a?.side==='hero'){
+  if(s.timeline)return resetChoice(mode(),a.name+' · '+a.hp+' HP · '+a.ap+' AP'+(a.id===s.active?' · In command':''));
+  return send('select',a.id);
+ }
  if(bells.includes(id)){
   if(rules.targets(s,'ring').includes(id))return arm('ring',id);
   return resetChoice(vm.mode,s.bells.includes(id)?'This bell has already rung.':'Move next to '+id+' to ring it.');
@@ -237,7 +252,7 @@ function choose(id){
 }
 function cursor(id){
  if(!cell(id))return;
- if(vm.pending&&!vm.target||vm.mode==='arts')vm.mode=mode();
+ if(vm.pending&&!vm.target||vm.mode==='arts'||vm.mode==='bag')vm.mode=mode();
  keyboard=true;vm.pending=false;vm.target='';vm.cursor=id;
  const occupant=living(vm.state,id),risk=rules.danger(vm.state)[id];
  vm.message=[id,occupant?.name||cell(id).name,risk?'Threatened':'',legal().includes(id)?'Enter to preview':''].filter(Boolean).join(' · ');
@@ -251,7 +266,13 @@ function cycleTarget(step){
  if(vm.pending)arm(vm.mode,target);else cursor(target);
 }
 function cycleHero(step){
- const s=vm.state,ready=rules.targets(s,'select');
+ const s=vm.state;
+ if(s.timeline){
+  const other=cycle(s.timeline,s.active,step);
+  if(other)return hud.overlay('details',vm,other);
+  return;
+ }
+ const ready=rules.targets(s,'select');
  const next=cycle(ready,active(s)?.at,step);
  if(next)send('select',living(s,next).id);
  else{vm.message='No more hero orders this round.';paint()}
@@ -263,8 +284,40 @@ function chooseFromKeys(){
  if(id)return arm(vm.mode,id);
  hud.overlay('list',vm);
 }
+// Auto issues only legal orders through commit(), with time between choices
+// for the player to stop. Pausing, inspecting or leaving the tab halts play.
+let decide,deadline=0,autoSteps=0;
+function stopAuto(note=''){
+ vm.auto=false;hud.auto?.(false);
+ if(!play)resetChoice(mode(),note);
+}
+async function enableAuto(){
+ if(vm.state.result||vm.auto||play||hud.paper.open||document.hidden)return;
+ // Make Stop available before the strategy module loads. A slow download
+ // must never start making moves after the player returned to manual play.
+ vm.auto=true;autoSteps=0;deadline=performance.now()+500;
+ resetChoice('','Auto battle · Supplies reserved');
+ try{decide??=(await import('./autoplay.mjs')).autoOrder}
+ catch{if(vm.auto)stopAuto('Auto battle unavailable. Check your connection.')}
+}
+function automate(now){
+ if(!vm.auto||!decide||play||!world||document.hidden||hud.paper.open)return;
+ if(!deadline){deadline=now+(vm.fast||vm.reduce?220:510);return}
+ if(now<deadline)return;
+ deadline=0;
+ try{
+  if(++autoSteps<=360){
+   const q=decide(vm.state,rules,board);
+   if(q&&!['undo','tonic','salt','balm'].includes(q.id)&&commit(q.id,q.tile))return;
+  }
+ }catch(err){console.error(err)}
+ stopAuto('Auto battle paused · Choose the next order.');
+}
 function send(id,key){
  if(!world)return;
+ if(id==='stop-auto'||id==='auto'&&vm.auto)return stopAuto('Manual control');
+ if(id==='auto')return enableAuto();
+ if(vm.auto&&!['skip','pan','focus','reset','in','out','rotate-left','rotate-right'].includes(id))stopAuto();
  if(id==='skip'&&play){audio.skip?.();complete();return}
  if(play)return;
  if(id==='pan'){
@@ -285,7 +338,15 @@ function send(id,key){
  }
  if(id==='details'&&!key)key=living(vm.state,vm.target||vm.cursor)?.id||vm.state.active;
  if(id==='cancel'){resetChoice();return}
- if(id==='restart'){log?.reset();vm.state=rules.start();home(true);resetChoice();return}
+ if(id==='restart'){
+  if(log&&!log.reset()&&log.resumed)return location.reload();
+  const old=vm.state;
+  vm.state=start();vm.rewards=null;vm.earned=0;vm.saveWarning='';
+  if(log)vm.profile=log.profile;
+  const cast=s=>JSON.stringify(s.units.filter(u=>u.side==='hero').map(u=>[u.id,u.loadout]));
+  if(cast(old)!==cast(vm.state))return location.reload();
+  home(true);resetChoice();return;
+ }
  if(cameraButton(id))return;
  if(['guide','controls','list','details','forecast','menu','conclusion','restart-check'].includes(id)){hud.overlay(id,vm,key);return}
  if(['sound','cinema','quality','fast'].includes(id)){
@@ -300,7 +361,11 @@ function send(id,key){
  if(id==='choose')return chooseFromKeys();
  if(id==='next-target'||id==='prev-target')return cycleTarget(id==='next-target'?1:-1);
  if(id==='next-hero'||id==='prev-hero')return cycleHero(id==='next-hero'?1:-1);
- if(id==='hero')return send('select',vm.state.units.filter(u=>u.side==='hero')[key]?.id);
+ if(id==='hero'){
+  const u=vm.state.units.filter(u=>u.side==='hero')[key];
+  if(u)return send(vm.state.timeline?'details':'select',u.id);
+  return;
+ }
  if(id==='art'){
   const art=rules.options(vm.state).filter(o=>o.group==='art')[key];
   if(art)return send(art.id);
@@ -312,12 +377,18 @@ function send(id,key){
   vm.message=campaign?rules.objective(vm.state):glassfen?'Stand on the rune or beacon, or beside a broken bridge.':'Stand beside a bell or a broken bridge first.';paint();return;
  }
  if(vm.sound)audio.play('select',.37);
+ if(vm.state.timeline&&(id==='select'||id==='reselect')){
+  if(id==='reselect')reveal(active(vm.state).at,true);
+  else hud.overlay('details',vm,key||vm.state.active);
+  return;
+ }
  if(id==='select'||id==='reselect'){
   if(commit('select',key||vm.state.active))reveal(active(vm.state).at,id==='reselect');
   return;
  }
  if(id==='tile')return choose(key);
  if(id==='confirm'&&vm.pending)return commit(vm.mode,vm.target);
+ if(id==='bag'&&vm.state.bag)return resetChoice(vm.mode==='bag'?mode():'bag');
  if(id==='arts')return resetChoice(vm.mode==='arts'?mode():'arts');
  const opt=rules.options(vm.state).find(o=>o.id===id);
  if(!opt)return;
@@ -325,26 +396,42 @@ function send(id,key){
  if(id==='undo')return commit(id);
  if(id==='guard'||id==='end')return arm(id);
  const tiles=rules.targets(vm.state,id);
- if(contextActions.includes(id)&&tiles.length===1)return arm(id,tiles[0]);
+ if((contextActions.includes(id)||opt.group==='bag'||opt.range===0&&opt.group==='art')&&tiles.length===1)return arm(id,tiles[0]);
  resetChoice(id,opt.description);
 }
 bindControls(canvas,{
  enabled:()=>!!world&&!hud.paper.open,
- state:{get busy(){return vm.busy},get pending(){return vm.pending},get zoom(){return cam.zoom}},
+ state:{get busy(){return vm.busy},get auto(){return vm.auto},get pending(){return vm.pending},get zoom(){return cam.zoom}},
  command:send,zoom,hover,level:ground,
  pan:(dx,dy)=>manual(v=>panCourt(v,size,bounds,dx,dy)),
  rotate:(dx,angle)=>manual(v=>turnCourt(v,size,bounds,angle??(-dx*3.25/size[0]),locked),true)
 });
 addEventListener('resize',resize);
 document.fonts.ready.then(resize);
-document.addEventListener('visibilitychange',()=>{stamp=0;dirty=true});
+document.addEventListener('visibilitychange',()=>{
+ stamp=0;dirty=true;if(document.hidden&&vm.auto)stopAuto();
+});
+// Restored pages can still have the old party mounted in their GPU scene.
+addEventListener('pageshow',e=>{if(e.persisted&&log)location.reload()});
+addEventListener('storage',e=>{
+ if(log&&(!e.key||e.key==='fallow.v2.epoch'||e.key==='fallow.v2.orders.'+mapId||e.key==='fallow.v2.profile')){
+  if(vm.auto)stopAuto();
+  if(!play&&!hud.paper.open)location.reload();
+  else vm.saveWarning='Campaign changed in another tab. Reload before continuing.';
+ }
+});
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('The graphics context was interrupted.')});
 function fail(message){
  loader.hidden=false;loader.innerHTML='<div><h1>'+titleOfBattle+'</h1><p>'+message+'</p><button>Reload</button> <a href="../visit/">Gallery</a></div>';
  loader.querySelector('button').onclick=()=>location.reload();
 }
 async function init(){
- world=await makeScene(canvas);if(log?.resumed)vm.mode=mode();resize();paint();densityChanges(resize);
+ world=await makeScene(canvas,vm.state);
+ if(log?.resumed){
+  vm.mode=mode();
+  if(!vm.state.timeline)vm.message='Saved formation · Restart for the new turn order and party.';
+ }
+ resize();paint();densityChanges(resize);
  update(performance.now());
  if(log)discover(mapId);
  loader.hidden=true;document.body.dataset.ready='true';

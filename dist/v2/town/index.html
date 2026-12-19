@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081723">
+<title>The Fallow Crown · Villages</title>
+<link rel="icon" href="/shrine/art/crown.svg">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/shrine/vendor/cinzel.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/shrine/vendor/source.woff2">
+<link rel="stylesheet" href="/shrine/ledger.css">
+<link rel="stylesheet" href="town.css">
+</head>
+<body data-page="town" data-view="paint">
+<div id="quay" aria-hidden="true">
+ <img alt="" draggable="false">
+ <canvas id="realm"></canvas>
+</div>
+<div id="veil"></div>
+<main id="folio"></main>
+<dialog id="swap" aria-labelledby="prompt"></dialog>
+<div role="status" aria-live="polite" id="notice" hidden></div>
+<noscript>Enable JavaScript to visit the villages.</noscript>
+<script type="module" src="town.mjs"></script>
+</body>
+</html>

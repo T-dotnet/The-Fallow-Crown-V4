@@ -1,10 +1,10 @@
 // The gilded arrow and its flame share one trajectory. Sample the moving
 // shaft itself through release, then the same ballistic curve as the bow.
-import {TAU,PI,add,sub,mul,cos,sin,arc,clamp,smooth,unit,cross,shift,up,side} from '../shrine/forge.mjs';
+import {TAU,PI,add,sub,mul,cos,sin,arc,clamp,smooth,unit,cross,shift,up,side,front} from '../shrine/forge.mjs';
 import {red,orange,gold,ivory,ribbon,plume} from '../shrine/cinder-strokes.mjs';
-import {pulse,lift,ground,impact} from './effects-motion.mjs';
-import {grain,sparks} from './effects-trails.mjs';
-import {ice,pearl,gilt,wine} from './effects-paint.mjs';
+import {pulse,lift,ground,impact,place} from './effects-motion.mjs';
+import {grain,sparks,ribbon as stroke,flight,lineOfFire} from './effects-trails.mjs';
+import {ice,pearl,gilt,wine,foil,flame} from './effects-paint.mjs';
 
 export function kindle(f,tip,focus,t){
  const r=.107+.117*focus;
@@ -38,6 +38,61 @@ export function fireTrail(f,at,direction,u,distance,t){
   f.line(p,lift(p,.068),.011,gold,sin(v*PI)*a,0);
  }
  f.glow(at(u),.29,red,.69*a);
+}
+
+// Mara gathers fire on the point of her equipped weapon. Ana sends a
+// smaller, non-igniting light out of the lantern in her right hand.
+export function cast(f,e,actor,t,sea,kind,source){
+ const sun=kind==='sunburst',lamp=kind==='lamp',tone=lamp||sun?foil:flame;
+ const tip=place(actor?.sword,[0,actor?.sword?.userData.tipY??.844,0],lift(ground(e.from,sea),1.19));
+ const end=lineOfFire(e,e.hits.find(h=>h.at===e.to),sea);
+ const wind=pulse(t,.014,.233,.28,.419),bright=pulse(t,.23,.31,impact,.553);
+ const u=clamp((t-.266)/(impact-.266)),path=v=>flight(tip,end,v,sun?.74:.33);
+ const core=path(u);
+ if(wind>0){
+  if(!lamp)kindle(f,tip,wind,t);
+  f.glow(tip,.38,tone,.47*wind);
+  f.gleam(tip,.197,ivory,wind,t*4);
+ }
+ if(bright>0){
+  if(!lamp){
+   const d=unit(sub(path(u+.001),path(u-.001)));
+   fireTrail(f,path,d,u,Math.hypot(...sub(end,tip)),t);
+  }
+  for(let i=0;i<(sun?4:2);i++){
+   const at=v=>arc(path(v),i*TAU/(sun?4:2)+7*v,(sun?.222:.107)*sin(PI*v));
+   stroke(f,at,i%2?tone:ivory,.743*bright,.017,12,Math.max(0,u-.63),u);
+  }
+  f.gleam(core,sun?.397:.238,ivory,bright,.017+t*4);
+ }
+ if(t<impact||lamp){
+  f.illuminate(core,tone,.48*wind+.69*bright);
+  return tone;
+ }
+ if(!sun){
+  emberHit(f,e,source,t,sea);
+  return tone;
+ }
+ // Only the tiles specified by Sunburst receive the gilded shockwave.
+ // It leaves the floor and any ice intact.
+ const floor=lift(ground(e.to,sea),.104),k=pulse(t,.46,.517,.63,.954);
+ const v=smooth(.46,.774,t);
+ f.medallion(floor,.338+.78*v,gilt,k,t*.74,side,front,12);
+ for(const id of e.tiles){
+  const p=lift(ground(id,sea),.088);
+  if(id!==e.to)stroke(f,s=>flight(floor,p,s,.138),gilt,.814*k,.024,10,0,v);
+  f.ring(p,.118+.27*v,.014,foil,k,16);
+  sparks(f,p,t-impact,foil,8,.743,.41);
+ }
+ for(let i=0;i<12&&k>.001;i++){
+  const a=i*TAU/12+t*.41;
+  const p=arc(floor,a,.179+.351*v,.21+.41*v);
+  const q=arc(floor,a,.691+.522*v,.426+v*(i%2?.36:1.31));
+  f.gem(p,q,.061*k,wine,gilt,k,a);
+  f.line(p,q,.014,ivory,.84*k,.28*k);
+ }
+ f.illuminate(end,gilt,.61*bright+1.37*k,.173*k);
+ return tone;
 }
 
 // A hot strike ignites exactly one square. On ice the legal thaw footprint

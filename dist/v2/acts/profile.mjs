@@ -1,0 +1,74 @@
+// V2 owns its saves. The two games share the same checked profile schema,
+// equipment, rank gates and prices, never a writable localStorage key.
+import {createProfile,restoreProfile,reward} from '../../shrine/jobs.mjs';
+import {purseVictory} from '../../shrine/provisions.mjs';
+import {chapters} from '../../shrine/chronicle.mjs';
+import {isWinter,winterChapters} from '../../shrine/winter-index.mjs';
+
+export const prefix='fallow.v2.';
+export const battleIds=[...chapters.map(c=>c.id),...winterChapters];
+export const initialParty=['archer','mage'];
+export const parse=raw=>{try{return JSON.parse(raw)}catch{return null}};
+export function stored(key,memory){
+ try{return (memory||globalThis.localStorage).getItem(prefix+key)}catch{return null}
+}
+export function victories(memory){
+ const wins=parse(stored('victories',memory));
+ return Array.isArray(wins)?[...new Set(wins.filter(id=>battleIds.includes(id)))]:[];
+}
+
+export function freshCompany(wins=[]){
+ // Campaigns started before the towns existed have no ledger of individual
+ // actions. Credit the first-clear purse and victory JP once per known win.
+ let p={...createProfile(),roster:[...initialParty],party:[...initialParty]};
+ for(const id of new Set(wins))if(battleIds.includes(id)){
+  p=purseVictory(p,id);
+  p=reward(p,{kind:'win',boss:id==='bell'||id==='thresh',thresher:id==='thresh'});
+ }
+ return p;
+}
+
+export function normalizeCompany(raw,wins=[]){
+ if(!Array.isArray(wins))wins=[];
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return freshCompany(wins);
+ const cleared=[...new Set(wins.filter(id=>battleIds.includes(id)))];
+ return restoreProfile({...raw,profile:null,cleared,trophies:cleared.filter(id=>id==='bell'||id==='thresh')});
+}
+export function readProfile(memory){
+ return normalizeCompany(parse(stored('profile',memory)),victories(memory));
+}
+export function saveProfile(next,previous,memory){
+ try{
+  const current=readProfile(memory);
+  if(previous&&JSON.stringify(current)!==JSON.stringify(previous))return false;
+  const p=normalizeCompany(next,current.cleared);
+  (memory||globalThis.localStorage).setItem(prefix+'profile',JSON.stringify(p));
+  return true;
+ }catch{return false}
+}
+
+// Only route IDs and a known return destination cross the page boundary.
+// Keep the selected encounter while visiting the other town or the fitting room.
+export function travel(selected,origin){
+ const q=new URLSearchParams(globalThis.location?.search);
+ const wanted=selected||q.get('battle')||stored('last');
+ const id=battleIds.includes(wanted)?wanted:'glassfen';
+ const via=origin||q.get('back');
+ const source=['atlas','menu','battle','town','jobs'].includes(via)?via:'atlas';
+ const parent=['menu','battle'].includes(q.get('from'))?q.get('from'):'atlas';
+ const from=['town','jobs'].includes(source)?parent:source;
+ const region=!selected&&q.get('region');
+ const north=['1','2'].includes(region)?region==='2':isWinter(id);
+ const stop=(where,back,n=north)=>'/v2/'+where+'/?battle='+id+'&back='+back+
+  (back!==from?'&from='+from:'')+(n===isWinter(id)?'':'&region='+(n?2:1));
+ const here=globalThis.location?.pathname||'';
+ const townBack=!selected&&here.includes('/v2/jobs/')&&source!=='town'?'jobs':from;
+ const jobsBack=!selected&&here.includes('/v2/town/')&&source!=='jobs'?'town':from;
+ const town=stop('town',townBack),jobs=stop('jobs',jobsBack);
+ const atlas='/v2/acts/#'+id,menu='/v2/menu/';
+ const battle=id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+id;
+ const list=parse(stored('orders.'+id));
+ return {id,north,town,jobs,atlas,menu,battle,pending:Array.isArray(list)&&!!list.length,
+  market:town+'&screen=market',tavern:town+'&screen=tavern',contracts:'/v2/acts/#honey',
+  otherTown:stop('town',townBack,!north),back:{menu,atlas,battle,town,jobs}[source]};
+}

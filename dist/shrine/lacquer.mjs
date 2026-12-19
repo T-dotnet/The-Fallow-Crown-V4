@@ -1,11 +1,13 @@
 import {finishes,carvingStrength} from './finishes.mjs';
+import {engrave,engravingSize} from './handcut.mjs';
 import {stonework} from './stonework.mjs';
-import {rasterSize} from './resolution.mjs';
+import {rasterSize,textureDetail} from './resolution.mjs';
 import * as T from './vendor/three.module.min.js';
 import {rng,clamp,add,mul,cos,sin,PI} from './forge.mjs';
 
 const common=`
 uniform float clockTime,sea,tide,veil,night,climate;
+uniform float detailTier;
 uniform vec3 horizon,deepTint,shoalTint;
 uniform sampler2D grain,atlas;
 uniform vec3 flame,spell,energy;
@@ -310,6 +312,17 @@ void main(){
   vec3 gleam=mix(vec3(.185,.506,.422),vec3(.94,.517,.148),
                  smoothstep(.16,.64,reflected.r-reflected.b+.62*left+beacon*trail));
   c+=gleam*(line+.51*chip)*ridge*relief*(.65-.29*edge);
+  // Curl a broken, finer edge off the leeward side of the main crest.
+  // It follows the same flow field and disappears in the distant haze.
+  if(detailTier>0.){
+   float catchLight=smoothstep(.48,.77,b.b*.51+n.g*.38+chop*.43+.143*swell);
+   float fringe=curl(course*2.+.23*b.r-.19*n.b-.076*t,.051);
+   float glint=curl(course*3.+.36*b.r-.24*n.g+.077*t,.038);
+   float fade=(1.-smoothstep(5.7,13.,length(v)))*smoothstep(90.,217.,unitPixels);
+   vec3 silver=mix(vec3(.314,.662,.634),gleam,.59);
+   c+=silver*relief*catchLight*fade*(.71-.3*edge)*
+      (fringe*min(1.,detailTier)+.88*glint*max(0.,detailTier-1.));
+  }
   // Light net below the surface. Keep it out of the dark reflections.
   float webA=sin(q.x*11.+4.7*n.x+.51*t)+sin(8.7*q.y+eddy*10.-.77*t);
   float webB=sin(q.y*13.4-4.1*n.y-.57*t)+sin(q.x*6.2+q.y*3.1+1.3*t);
@@ -353,7 +366,7 @@ void main(){tex=uv;gl_Position=vec4(position.xy,0.,1.);}
 const finishFragment=`
 varying vec2 tex;
 uniform sampler2D picture,sceneDepth;
-uniform float hit,focus,unitPixels,depthRange;
+uniform float hit,focus,unitPixels,depthRange,detailTier;
 uniform vec2 pixel;
 // Orthographic depth is linear. Opposite samples cancel on inclined faces,
 // while concave joints and feet get a short, cool contact shadow.
@@ -382,8 +395,16 @@ void main(){
  }
  vec3 halo=textureLod(picture,tex,3.).rgb;
  vec3 wide=textureLod(picture,tex,4.7).rgb;
- float tilt=focus*edge*.66;
- c=mix(c,textureLod(picture,tex,1.85).rgb,tilt);
+ // Keep paint and engraving distinct, even on high-density displays.
+ // Restore only low-contrast pigment at the edge of a brushstroke.
+ // Preserve the existing defocus during cut-ins and the soft outline.
+ vec3 mid=textureLod(picture,tex,1.85).rgb;
+ float detail=min(1.,detailTier);
+ float tilt=focus*edge*.66*(1.-detail*.38*(1.-smoothstep(.35,.85,focus)));
+ vec3 difference=ink.rgb-mid;
+ float inkEdge=dot(abs(difference),vec3(.27,.59,.14));
+ c+=difference*(.12*detail+.074*max(0.,detailTier-1.))*(1.-smoothstep(.052,.173,inkEdge));
+ c=mix(c,mid,tilt);
  c+=max(halo-.64,0.)*.29+max(wide-.57,0.)*.18;
  c=(c-.34)*1.084+.34;
  float l=dot(c,vec3(.26,.65,.09));
@@ -453,7 +474,7 @@ export async function makePaint(canvas){
  surface.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);
  const sm=Math.min(gl.capabilities.maxTextureSize,2048);
  // Full anisotropy preserves the painted flagstones near a low horizon.
- const anisotropy=Math.min(12,gl.capabilities.getMaxAnisotropy());
+ const anisotropy=Math.min(16,gl.capabilities.getMaxAnisotropy());
  for(const map of [atlas,queenMap,faceMap,enemyMap])map.anisotropy=anisotropy;
  shadow.setSize(sm,sm);shadow.depthTexture=new T.DepthTexture(sm,sm,T.UnsignedIntType);
  const depth=new T.MeshDepthMaterial({side:T.DoubleSide});
@@ -464,7 +485,7 @@ export async function makePaint(canvas){
  const sunMatrix=new T.Matrix4().multiplyMatrices(light.projectionMatrix,light.matrixWorldInverse);
  const air=new T.Color();
  const u={
-  carving:U(0),sun:U(sun),eye:U(new T.Vector3()),sunMatrix:U(sunMatrix),shadowInk:U(shadow.depthTexture),bias:U(1/sm),
+  cuts:U(null),carving:U(0),detailTier:U(0),sun:U(sun),eye:U(new T.Vector3()),sunMatrix:U(sunMatrix),shadowInk:U(shadow.depthTexture),bias:U(1/sm),
   deepTint:U(new T.Vector3()),shoalTint:U(new T.Vector3()),
   engraving:U(1),climate:U(0),horizon:U(new T.Vector3(.055,.108,.122)),clockTime:U(0),grain:U(paper()),sea:U(0),night:U(0),tide:U(0),veil:U(0),reflection:U(0),
   flame:U(new T.Vector3(5.49,1.54,2)),beacon:U(1),spell:U(new T.Vector3()),energy:U(new T.Vector3()),
@@ -490,6 +511,14 @@ export async function makePaint(canvas){
   const {x,y,detailed,samples}=setting;
   u.engraving.value=detailed&&(!coarse||mode==='high')?1:0;
   u.carving.value=carvingStrength(setting,coarse);
+  u.detailTier.value=textureDetail(setting,coarse);
+  if(u.detailTier.value>0&&!u.cuts.value){
+   const cuts=new T.DataTexture(engrave(),engravingSize,engravingSize);
+   cuts.wrapS=cuts.wrapT=T.RepeatWrapping;
+   cuts.generateMipmaps=true;cuts.minFilter=T.LinearMipmapLinearFilter;
+   cuts.magFilter=T.LinearFilter;cuts.anisotropy=Math.min(8,anisotropy);
+   cuts.needsUpdate=true;u.cuts.value=cuts;
+  }
   if(w===width&&h===height&&last?.x===x&&last?.y===y&&last.detailed===detailed&&last.samples===samples&&last.mode===setting.mode)return;
   w=width;h=height;
   if(last&&(surface.resolveDepthBuffer!==detailed||surface.samples!==samples))surface.dispose();

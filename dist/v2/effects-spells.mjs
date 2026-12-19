@@ -6,7 +6,8 @@ import {pulse,lift,impact,ground,place,shieldDepth} from './effects-motion.mjs';
 import {ribbon,sparks,flight,lineOfFire,grain} from './effects-trails.mjs';
 
 function staff(f,e,sela,t,sea){
- const gem=place(sela?.sword,[0,sela?.sword?.userData.tipY||.694,0],lift(ground(e.from,sea),1.25));
+ const reach=sela?.sword?.userData.tipY??(e.actor==='mara'?.844:.694);
+ const gem=place(sela?.sword,[0,reach,0],lift(ground(e.from,sea),1.25));
  const wind=pulse(t,.018,.287,.39,.632);
  const tone=e.kind==='storm'?lapis:ice;
  f.gleam(gem,.248+.055*wind,pearl,wind,.37+t*1.63);
@@ -106,6 +107,7 @@ export function storm(f,e,sela,t,sea){
    f.glow(q,.336,lapis,branch*.31,.133);
   }
   for(const [i,h] of e.hits.entries()){
+   if(h.heal)continue; // Mercy can also restore the caster on this order.
    const mark=lineOfFire(e,h,sea),pad=lift(ground(h.at,sea),.113);
    for(const s of [-1,1]){
     const q=shift(mark,s*.205,0,.137);
@@ -116,6 +118,32 @@ export function storm(f,e,sela,t,sea){
  }
  const tone=lerp(lapis,ice,.44+flash*.35);
  f.illuminate(t<.443?node:lift(center,.65),tone,.592*wind+1.714*flash+.67*branch,.361*flash);
+}
+
+// Unlike a current through water, Tempest answers each exposed foe
+// independently. On a giant the branches end at the animated organs.
+export function tempest(f,e,actor,t,sea){
+ const {gem,wind}=staff(f,e,actor,t,sea);
+ const plume=pulse(t,.18,.336,.425,.57),crack=pulse(t,.366,impact,.526,.721);
+ const wave=pulse(t,.45,.557,.61,.959),sky=shift(gem,.236,3.74,-.36);
+ const rise=lerp(gem,sky,smooth(.213,.38,t));
+ bolt(f,gem,rise,t,52,plume,.022,11,1);
+ f.gleam(gem,.44,pearl,plume,t*4);
+ const floor=lift(ground(e.from,sea),.091);
+ f.medallion(floor,.498+.428*wind,ice,wind,.72*t);
+ for(const [i,h] of e.hits.entries()){
+  if(!h.damage&&!h.sealed&&!h.guarded)continue;
+  const mark=lineOfFire(e,h,sea),p=lift(ground(h.at,sea),.08);
+  const cloud=shift(mark,.473*sin(i*3.41+.5),4.81,.36*cos(i*2.34));
+  const end=lerp(cloud,mark,smooth(.37,impact,t));
+  bolt(f,cloud,end,t,225+i*19,crack,.034,17,1);
+  bolt(f,mark,p,t,719+i*27,wave,.014,7);
+  f.glow(end,.81,lapis,.52*crack);
+  f.gleam(mark,.523,pearl,crack,.57+i);
+  f.ring(p,.159+.55*smooth(.44,.84,t),.017,ice,wave,20);
+  sparks(f,p,t-impact,ice,14,1.14,.412);
+ }
+ f.illuminate(gem,lerp(lapis,ice,.21+.57*crack),.64*wind+1.38*crack,.227*crack);
 }
 
 // A cut crystal with a blue foot, a clear shaft and six uneven faces.
@@ -192,7 +220,9 @@ export function frost(f,e,sela,t,sea,minor=false){
 }
 
 export function rally(f,e,caster,t,sea){
- const source=place(caster?.guard,[0,0,shieldDepth],lift(ground(e.from,sea),1.003));
+ const origin=lift(ground(e.from,sea),1.003);
+ const source=e.actor==='healer'?place(caster?.sword,[0,.282,0],origin):
+  place(caster?.guard,[0,0,shieldDepth],origin);
  const p=lift(ground(e.to,sea),.097);
  const wind=pulse(t,.019,.287,.473,.679);
  const bloom=pulse(t,.278,.476,.697,.991);
@@ -228,6 +258,40 @@ export function rally(f,e,caster,t,sea){
    f.gem(base,arc(base,theta,.051,.113),.028,jade,foil,a,theta);
   }
  }
+}
+
+// Distinguish the Saint's closing ward, lantern light and the three
+// supplies even when all of them are used on Mara's current tile.
+export function renew(f,e,caster,t,sea,kind){
+ const p=lift(ground(e.to,sea),.076);
+ const shield=kind==='sanctuary',lamp=kind==='lantern',salt=kind==='salt';
+ const tone=salt?ice:shield?aqua:kind==='balm'?jade:gilt;
+ const n=shield?12:salt?6:8;
+ const origin=lamp?place(caster?.sword,[0,.844,0],lift(p,1.54)):
+  place(caster?.arms?.[1]?.hand,[0,.06,.04],lift(p,1));
+ const light=pulse(t,.056,.31,.48,.735),wave=pulse(t,.302,impact,.716,.99);
+ const v=smooth(.233,.813,t);
+ const crown=lift(p,lamp?1.711:1.437);
+ f.glow(origin,.429,tone,.41*light);
+ f.gleam(origin,.266,foil,light,t*3);
+ f.medallion(p,(shield?.72:.42)*(.74+v*.26),tone,wave,.94*t,side,front,n);
+ if(lamp){
+  const path=u=>flight(origin,crown,u,.341);
+  ribbon(f,path,gilt,light,.024,15,0,smooth(.22,impact,t));
+  f.gleam(crown,.287,foil,wave,t);
+  f.medallion(crown,.242,foil,wave,t,f.x,f.y);
+ }
+ for(let i=0;i<n&&wave>.001;i++){
+  const theta=TAU*i/n+.43*t;
+  const at=u=>shield?arc(p,theta+.45*u,.665*cos(u*PI*.5),1.801*sin(u*PI*.5)):
+   arc(p,theta+2.3*u,.331+.12*sin(PI*u),u*(.88+.81*grain(i)));
+  const lead=clamp(v*1.39);
+  ribbon(f,at,i%2?tone:foil,wave*.64,.015,12,shield?0:Math.max(0,lead-.38),lead);
+  const tip=at(lead);
+  if(shield)f.gleam(tip,.079,pearl,wave*(1-v),theta);
+  else f.gem(tip,lift(tip,.091),.031,tone,pearl,wave,theta);
+ }
+ f.illuminate(lerp(origin,crown,v),tone,.58*light+.781*wave);
 }
 
 export function ringBell(f,e,actor,t,sea){

@@ -15,6 +15,13 @@ Open [the title screen](http://127.0.0.1:8000/) or choose a route.
 
 | Route | Destination |
 | --- | --- |
+| `/v2/menu/` | V2 title screen, Continue, manual saves, villages, Jobs & gear, Chapters and Adventure Diary |
+| `/v2/glassfen/?journey=1` | V2 Glassfen with campaign progress and the initiative timeline |
+| `/v2/acts/` | V2 chapter selection and tavern contracts |
+| `/v2/jobs/` | V2 jobs, skills, equipment and supplies |
+| `/v2/town/` | V2 Reedmarket, tavern and market |
+| `/v2/town/?battle=scales` | V2 Loafbridge and the northern contracts |
+| `/crown.html?screen=chapters` | V1 chapter selection, direct play, previews and replays |
 | `/crown.html?screen=map` | Act I with gilded clouds and a zoomable painted map |
 | `/crown.html?screen=town` | Reedmarket |
 | `/crown.html?screen=tavern` | Hire companions at the Dry Boot |
@@ -31,7 +38,13 @@ Open [the title screen](http://127.0.0.1:8000/) or choose a route.
 | `/glassfen-classic.html?look=storybook&enemy=warden&compare=1&focus=mire` | Earlier Fen Warden study |
 | `/alder-ford.html` | Earlier riverbank study |
 
-Tap an order and a tile, then tap the same tile or Confirm. The Targets list offers another way to reach any legal square. Each companion gets a move and an action. Tap a portrait or a figure to inspect them. Drag to rotate and pinch to zoom. End turn resolves enemy attacks and advances the weather. Use the settings panel to disable camera cuts or enable reduced motion. Sound starts after a user gesture.
+Both editions have **Auto** by the camera controls. Press **Shift+A** to toggle it or **Esc** to stop after the current order. Auto spends no supplies, pauses when the page is hidden and starts off after every load.
+
+On the V2 campaign timeline, a hero has 3 action points (AP) per round. A move costs 1 AP, most attacks cost 2 and Guard spends the balance. The next enemy acts as soon as the hero runs out of AP or passes. Inspect other portraits without skipping the current turn. A saved battle keeps its deployed gear and party when you visit the village. Finish or restart that encounter to field the new team. Battles saved before initiative keep their original turn rules until then.
+
+**Load game → Copy V1 company** on the V2 menu copies a chosen V1 save from this browser. This replaces the V2 autosave after confirmation. V1 remains independent, and battles in progress stay in their original edition.
+
+In V1, tap an order and a tile, then tap the same tile or Confirm. The Targets list offers another way to reach any legal square. Each companion gets a move and an action. Tap a portrait or a figure to inspect them. Drag to rotate and pinch to zoom. End turn resolves enemy attacks and advances the weather. Use the settings panel to disable camera cuts or enable reduced motion. Sound starts after a user gesture.
 
 The game stores one autosave and four manual slots in this browser on this device. The first launch migrates saves from the standalone battles. Use a manual slot before starting a new campaign. The public URL and localhost have separate storage.
 

@@ -384,3 +384,15 @@ test('A named HP label keeps its pointer coordinates for an unambiguous preview'
  }
  assert.equal(commands.length,2);
 });
+
+test('auto has an explicit shortcut and Escape stops it even during playback',()=>{
+ const key=(key,state={},flags={})=>keyOrder({key,...flags},state);
+ assert.deepEqual(key('a'),['pan','a']);
+ assert.deepEqual(key('A',{}, {shiftKey:true}),['auto']);
+ assert.equal(key('A',{busy:true},{shiftKey:true}),null);
+ assert.deepEqual(key('A',{auto:true,busy:true},{shiftKey:true}),['stop-auto']);
+ assert.deepEqual(key('Escape',{auto:true,busy:true}),['stop-auto']);
+ assert.deepEqual(key('Escape',{busy:true}),['skip']);
+ assert.equal(key('A',{auto:true},{shiftKey:true,repeat:true}),null);
+ assert.equal(key('A',{}, {shiftKey:true,metaKey:true}),null);
+});

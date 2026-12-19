@@ -1,6 +1,6 @@
 import {jobs,skill,signature,rank,job} from './jobs.mjs';
 import {icon} from './icons.mjs';
-import {metal,pennant,arch,divider,gildedSun,brocade,judgment} from './battle-ornaments.mjs';
+import {metal,pennant,arch,divider,gildedSun,brocade,judgment,orderFrame} from './battle-ornaments.mjs';
 import {cell,goal,mapId,thresher} from './board.mjs';
 import {threat,sealed,issue} from './encounter.mjs';
 import {town} from './chronicle.mjs';
@@ -266,7 +266,7 @@ function actionButton(vm,key,menu){
     (charge!=null?' · '+charge+' left':'')+(unavailable?' · '+reason:'');
   return '<button class="bh-command" type="button" data-do="'+(category?'submenu':'choose')+'" data-value="'+key+
     '" aria-label="'+title+'" title="'+title+'" '+(category?'aria-expanded="'+(key===menu)+'"':'aria-pressed="'+active+'"')+
-    (active?' data-current':'')+(unavailable?' disabled':'')+(names[shown].length>7?' data-long':'')+'>'+
+    (active?' data-current':'')+(unavailable?' disabled':'')+(names[shown].length>7?' data-long':'')+'>'+(active?orderFrame:'')+
     '<span class="bh-glyph">'+icon(emblem)+(charge!=null?'<b>'+charge+'</b>':'')+'</span>'+
     '<span class="bh-label">'+names[shown]+'</span>'+
     (unavailable?'<small>'+reason+'</small>':item?'<small>'+['+10 HP','+1 spells','+6 · Cure'][groups.bag.indexOf(key)]+'</small>':'')+'</button>';
@@ -399,14 +399,15 @@ export function createHUD(container,send){
   container.classList.add('battle-hud');
   const cameraButton=([v,label])=>seal(label,'camera',v,v,v==='focus'?'aria-keyshortcuts="Home"':'');
   container.innerHTML=metal+'<header class="bh-top"></header>'+
-    '<div class="bh-lens" role="group" aria-label="Camera">'+
+    '<div class="bh-lens" role="group" aria-label="Battle controls">'+
     camera.slice(2,4).map(cameraButton).join('')+
     seal('Camera rotation and zoom','lenses','inspect','','aria-expanded="false" aria-controls="bh-rack"')+
+    '<button type="button" class="bh-seal bh-auto" data-do="auto" aria-keyshortcuts="Shift+A" aria-label="Auto battle" aria-pressed="false" title="Start auto battle" hidden><span>Auto</span></button>'+
     '<div id="bh-rack" class="bh-rack" hidden>'+camera.filter(([v])=>v!=='reset'&&v!=='focus').map(cameraButton).join('')+'</div></div>'+
     '<section class="bh-bottom" aria-label="Battle commands"></section>';
   const head=container.querySelector('.bh-top'),bottom=container.querySelector('.bh-bottom'),
     lens=container.querySelector('.bh-lens');
-  const toggle=lens.querySelector('[data-do=lenses]'),rack=lens.querySelector('.bh-rack');
+  const toggle=lens.querySelector('[data-do=lenses]'),rack=lens.querySelector('.bh-rack'),auto=lens.querySelector('.bh-auto');
   function cameraPanel(show){
     toggle.setAttribute('aria-expanded',String(show));rack.hidden=!show;
   }
@@ -444,7 +445,17 @@ export function createHUD(container,send){
     container.classList.toggle('is-bell',!!vm.s.boss);
     container.dataset.map=vm.s.road||(vm.s.boss?'bell':'glassfen');
     const hidden=!!(vm.busy||vm.inspect||vm.details||vm.s.result);
-    container.hidden=hidden;
+    // Keep Stop in the same place through a cut, even when the rest of the
+    // instruments are hidden. The battle controller owns the mode and timing.
+    const running=vm.auto===true,stoppable=running&&vm.busy&&!vm.inspect&&!vm.details&&!vm.s.result;
+    auto.hidden=typeof vm.auto!=='boolean';
+    if(auto.getAttribute('aria-pressed')!==String(running)){
+      auto.setAttribute('aria-pressed',String(running));
+      auto.title=running?'Stop auto battle (Esc)':'Start auto battle (Shift + A)';
+      auto.firstElementChild.textContent=running?'Stop':'Auto';
+    }
+    container.classList.toggle('is-running',!!stoppable);
+    container.hidden=hidden&&!stoppable;
     if(hidden||vm.review||!(menu==='bag'?vm.s.bag:groups[menu]?.some(key=>vm.actions[key])))menu='';
     if(hidden)cameraPanel(false);
     else draw();
@@ -460,6 +471,7 @@ export function createHUD(container,send){
     const button=event.target.closest('button');
     if(!button||button.disabled||container.hidden)return;
     const {do:cmd,value}=button.dataset;
+    if(vm.busy&&cmd!=='auto')return;
     if(cmd==='lenses'){cameraPanel(rack.hidden);return}
     if(cmd!=='camera')cameraPanel(false);
     if(cmd==='book'||cmd==='options'){if(menu){menu='';draw()}send(cmd,value);return}

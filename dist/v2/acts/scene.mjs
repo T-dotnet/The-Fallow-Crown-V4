@@ -7,6 +7,7 @@ import {inlay} from '../glass.mjs';
 import {hazards} from '../glassfen/tidal-hazards.mjs';
 import {pose,impact,attack} from '../effects-motion.mjs';
 import {makeEffects} from '../effects.mjs';
+import {makeSummons} from '../effects-summons.mjs';
 import {paintBox,gilt,foil,ice,wine} from '../effects-paint.mjs';
 import {frameCourt,homeAngle,readSquare} from '../framing.mjs';
 
@@ -119,9 +120,11 @@ function bossFrame(giant,state,e,t,time,reduce){
  const defeated=hits.filter(h=>h.dead).map(h=>h.id);
  // In the original rig "attack" denotes a reversed parry, whose target
  // is the defender's starting cell. V2 emits the counter as a second event.
- // Only Mara uses the original sword trail. Ivo and Sela use the bow
- // and staff effects even when the command in the HUD is called Strike.
- const kind=e?.kind==='win'?'ruin':e?.actor==='mara'?e.kind:attack(e);
+ // The original sword and shield trails are anchored to Mara. Every
+ // companion carries their own weapon, including Tovin's second shield.
+ const action=attack(e);
+ const kind=e?.kind==='win'?'ruin':e?.actor==='mara'?e.kind:
+  ['strike','bash','riposte'].includes(action)?'companion':action;
  const event=e?{...e,kind,attack:undefined,
   target:board.point(e.to),hits:hits.filter(h=>h.damage).map(h=>h.id),broken:defeated,defeated}:null;
  giant.update({parts,event,t,time,reduce});
@@ -129,11 +132,11 @@ function bossFrame(giant,state,e,t,time,reduce){
  return event;
 }
 
-export async function makeScene(canvas){
+export async function makeScene(canvas,state){
  const art=await makePaint(canvas),{u}=art;
- const units=company(art);
+ const units=company(art,state);
  const [{court,giant,special},sky]=await Promise.all([buildCourt(art,units),skyline(art)]);
- await Promise.all(Object.values(units).map(a=>a.ready));
+ const [summons]=await Promise.all([makeSummons(art,units,state,giant),...Object.values(units).map(a=>a.ready)]);
  const grid=inlay(art),effects=makeEffects(art),surface=hazards(art,board),marks=paintBox(art);
  const planks=timber(court.floor),dusk=court.dusk??washes[board.id]?.[0]??.34;
  const anchor=id=>giant&&Object.hasOwn(board.raw.seats,id)?giant.anchor(id):undefined;
@@ -162,8 +165,9 @@ export async function makeScene(canvas){
   const cast=giant?{...s,units:s.units.filter(a=>a.side==='hero')}:s;
   const sample=pose(units,cast,e,t,moment,reduce,u);
   const fx=giant&&e?{...clip,event:{...e,hits:e.hits.map(h=>({...h,anchor:anchor(h.id)}))}}:clip;
-  effects.update(s,units,view,fx,reduce,sample);
+  effects.update(s,units,view,fx,reduce,sample,moment);
   if(special)special(state,event,t,moment,reduce,null,view);
+  summons.update(s,e,t,moment,reduce,view);
   grid(s,mode,target,!!clip,clean);
   art.draw({...view,time:moment,moving:!!clip,redraw});
  }
@@ -178,5 +182,5 @@ export async function makeScene(canvas){
   }
   return readSquare(art.project,x,y,u.sea.value,state,legal,part);
  }
- return {draw,resize,art,units,pick,court,giant,anchor,effects,surface};
+ return {draw,resize,art,units,pick,court,giant,anchor,effects,surface,summonView:summons.camera};
 }

@@ -29,7 +29,19 @@ vec3 damascene(vec3 c,vec2 p,vec3 wire,float key,float strength){
  float cut=1.-smoothstep(.007,.027+aa,channel);
  float lip=1.-smoothstep(.004,.018+aa,abs(leaf-.049));
  float bevel=clamp(.58+.96*a.y-.85*a.x,.12,1.);
- return c*(1.-weight*.54*cut)+wire*weight*(.47+.61*key)*(.48*lip*bevel+.12*cut);
+ c=c*(1.-weight*.54*cut)+wire*weight*(.47+.61*key)*(.48*lip*bevel+.12*cut);
+ // Hairline veins cut into the two sides of each leaf, and a raised
+ // dot of wire between leaves. Their cadence is fixed to the die.
+ float chasing=weight*max(0.,detailTier-1.)*(1.-smoothstep(.025,.048,footprint));
+ if(chasing>0.){
+  float vein=abs(fract(6.*a.y-3.8*abs(a.x)+.5)-.5);
+  float recess=(1.-smoothstep(.037,.22,vein))*(1.-smoothstep(-.055,-.03,leaf));
+  float bead=length(vec2(abs(a.x)-.413,a.y));
+  float pin=1.-smoothstep(.024,.046+aa,bead);
+  c*=1.-chasing*(.247*recess+.31*(1.-smoothstep(.052,.074+aa,bead)));
+  c+=wire*chasing*pin*(.28+.44*key);
+ }
+ return c;
 }
 float fibre(float phase){
  float f=fwidth(phase);
@@ -41,7 +53,18 @@ float loom(vec2 p){
  float warp=fibre(q.x*883.);
  float weft=fibre(q.y*708.);
  float nap=fibre(380.*q.x-328.*q.y);
- return (.046+.016*weft)*warp-.032*weft+.024*nap;
+ float weave=(.046+.016*weft)*warp-.032*weft+.024*nap;
+ if(detailTier>0.){
+  // A broken herringbone through the coarser twill. Attenuate on the
+  // continuous coordinates, before folding them over the seam.
+  vec2 cloth=q*vec2(23.,34.);
+  vec2 width=fwidth(cloth);
+  float coverage=1.-smoothstep(.22,.48,width.y+1.34*width.x);
+  float line=cloth.y+abs(fract(cloth.x)-.5)*1.34;
+  weave+=min(1.,detailTier)*coverage*(.046*sin(6.283185*line)+.021*nap);
+  weave+=max(0.,detailTier-1.)*coverage*.047*warp*weft;
+ }
+ return weave;
 }
 vec3 silk(vec3 dye,vec3 lighting,vec2 p,vec4 wash,float rim,float bright){
  vec3 c=dye*lighting*(.985+loom(p)+.31*wash.y+.186*wash.z+.26*wash.x);
@@ -76,6 +99,20 @@ vec3 hideFinish(vec3 dye,vec3 lighting,vec2 p,vec4 grainMark,float rim,float bri
  float edge=rim*rim;
  vec3 rubbed=mix(dye,vec3(.73,.377,.176),.144*edge+.086*marks);
  float weight=1.+.23*grainMark.x+.49*grainMark.y+.235*grainMark.z+.26*grainMark.w+.026*raw;
+ if(detailTier>0.){
+  // Creased hide with a warm, polished side to the grain. Coarser
+  // fibres remain visible for longer than the tiny dimples between.
+  float crease=fibre(193.*p.y-61.*p.x+3.2*grainMark.x+1.31*grainMark.z);
+  weight+=min(detailTier,1.)*.063*crease*(.73+.56*marks);
+  if(detailTier>1.){
+   vec2 q=p*vec2(76.,104.)+grainMark.xz*.23;
+   float scale=1.-smoothstep(.079,.229,length(fwidth(q)));
+   q.x+=.5*mod(floor(q.y),2.);
+   vec2 pit=fract(q)-.5;
+   float d=dot(pit,pit);
+   weight+=(detailTier-1.)*scale*(.071*(1.-smoothstep(.028,.16,d))-.293*(1.-smoothstep(.004,.053,d)));
+  }
+ }
  return rubbed*lighting*weight+vec3(.71,.389,.166)*(.109*edge+.069*bright);
 }
 vec3 enamelFinish(vec3 pigment,vec3 lighting,vec4 grainMark,float rim,float gleam,float keyLight){
@@ -96,6 +133,18 @@ vec3 steelFinish(vec3 pigment,vec3 lighting,vec2 p,vec4 grainMark,vec3 normal,fl
  vec3 c=pigment*lighting*(.81+.195*blue+.17*grainMark.x+.38*grainMark.y+.24*grainMark.z+.334*grainMark.w+.033*fine+.029*longMark);
  vec3 sky=mix(vec3(.86,.517,.258),vec3(.466,.741,.94),blue);
  c+=sky*(.137*blue+.175*rim*rim);
+ if(detailTier>0.){
+  // Swept, layered steel runs the length of the edge. A second fine
+  // pass picks out the lips of individual folds in close portraits.
+  float strata=236.*p.x+33.*p.y+1.82*sin(42.*p.y+16.*p.x)+.87*grainMark.y;
+  float fold=fibre(strata);
+  float lip=fibre(2.*strata+.86);
+  c*=1.+min(1.,detailTier)*(.069*fold+.031*lip);
+  if(detailTier>1.){
+   float grind=fibre(1013.*p.x+426.*p.y+2.6*grainMark.z);
+   c+=sky*(detailTier-1.)*(.069*grind+.046*lip)*(.42+.58*keyLight);
+  }
+ }
  float glint=smoothstep(.868,.998,gleam+.096*grainMark.y+.014*longMark);
  return c+vec3(1.,.945,.799)*(.38*glint+.113*max(bevel,0.))*(.36+.64*keyLight);
 }
@@ -109,6 +158,16 @@ vec3 furFinish(vec3 dye,vec3 lighting,vec2 p,vec4 brushMark,float rim,float brig
  vec3 under=dye*lighting*(.97+.54*brushMark.x+.29*brushMark.y+.19*brushMark.z+.27*brushMark.w);
  under+=dye*(.13*barb+.19*tufts)*(.32+.68*breaks);
  vec3 tips=mix(dye,vec3(.923,.759,.518),.44);
+ if(detailTier>0.){
+  // Pale guard hairs bend over small clumps of darker undercoat.
+  float curl=groom+.003*sin(40.*p.y+brushMark.x*2.);
+  float locks=fibre(curl*194.+brushMark.w);
+  under*=1.+min(detailTier,1.)*.094*locks;
+  if(detailTier>1.){
+   float hairs=fibre(curl*1111.+brushMark.z*1.8);
+   under+=tips*(detailTier-1.)*.116*hairs*breaks*(.61+.39*locks);
+  }
+ }
  return under+tips*rim*rim*(.17+.28*bright)*(.58+.61*breaks+.28*barb);
 }
 vec3 hornFinish(vec3 dye,vec3 lighting,vec2 p,vec4 mark,float rim,float bright){
@@ -118,6 +177,11 @@ vec3 hornFinish(vec3 dye,vec3 lighting,vec2 p,vec4 mark,float rim,float bright){
  float stain=smoothstep(.03,.24,-mark.x+.42*mark.w);
  vec3 bone=mix(dye,vec3(.491,.237,.07),.19*stain);
  vec3 core=bone*lighting*(.982+.052*band+.035*split+.36*mark.y+.21*mark.w);
+ if(detailTier>0.){
+  float ring=127.*p.y+9.*p.x+mark.z*1.2;
+  core*=1.+min(1.,detailTier)*.069*fibre(ring);
+  if(detailTier>1.)core+=bone*(detailTier-1.)*.058*fibre(4.*ring+.65);
+ }
  return core+vec3(.951,.65,.327)*(.126*rim*rim+.072*bright);
 }
 vec3 scaleFinish(vec3 dye,vec3 lighting,vec2 p,vec4 mark,float rim,float gleam,float keyLight){
@@ -131,6 +195,13 @@ vec3 scaleFinish(vec3 dye,vec3 lighting,vec2 p,vec4 mark,float rim,float gleam,f
  float line=exp(-106.*v*v)*zoom;
  float bead=exp(-290.*(v+.063)*(v+.063))*zoom;
  vec3 c=dye*lighting*(.951+.42*mark.x+.22*mark.y+.177*mark.w-.32*line);
+ if(detailTier>0.){
+  // Short radial grooves stop at the lacquered edge of each scale.
+  float fade=1.-smoothstep(.024,.07,spread.x+spread.y);
+  float ray=cos(dx*(32.+14.*v))*sin(3.141593*fract(q.y));
+  c*=1.+min(1.,detailTier)*.093*fade*ray*(1.-line);
+  if(detailTier>1.)c+=vec3(.23,.56,.72)*(detailTier-1.)*.13*fade*ray*bead;
+ }
  c+=vec3(.21,.57,.621)*(.079+.27*rim*rim+.102*bead)*(.6+.4*keyLight);
  c+=vec3(.95,.777,.418)*(.10*bead+.29*smoothstep(.88,.994,gleam+mark.y*.069))*keyLight;
  return c;

@@ -15,7 +15,9 @@ async function encounter(){
  return glassfen?Promise.all([import('./glassfen/board.mjs'),import('./glassfen/rules.mjs')]):
   Promise.all([import('./board.mjs'),import('./rules.mjs')]);
 }
-export const [board,rules]=await encounter();
+const [survey,resolver]=await encounter();
+export const board=survey;
+export const rules=journey?(await import('./acts/initiative.mjs')).initiative(resolver):resolver;
 export const {cell,cells,point,aim,bells,bridges}=board;
 export const {options,targets,danger,path,hint,objective,preview,wet}=rules;
 export const contextActions=glassfen?['beacon','channel','repair']:['ring','repair'];

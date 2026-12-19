@@ -9,7 +9,7 @@
  --bh-small-serif:Georgia,'Times New Roman',serif;
 }
 .bh-metals{position:absolute;height:0;width:0;overflow:hidden}
-.bh-pennant,.bh-arch,.bh-rail-star,.bh-brocade,.bh-judgment,.bh-painted,.bh-sun{pointer-events:none}
+.bh-pennant,.bh-arch,.bh-rail-star,.bh-brocade,.bh-judgment,.bh-painted,.bh-sun,.bh-order-frame{pointer-events:none}
 .bh-brocade,.bh-judgment{display:none}
 .battle-hud .bh-mara .bh-painted{position:absolute;inset:0;display:grid;place-items:center}
 .battle-hud .bh-mara .bh-painted img{height:100%;width:100%;object-fit:cover;position:static;border:1px solid #e8ad51}
@@ -56,9 +56,8 @@
 .has-rail .bh-map-link{display:none}
 .has-rail .bh-objective>span{display:block;margin-top:3px;color:#ffe9c3;font:italic clamp(14px,1.4vw,21px)/1.14 var(--bh-small-serif);letter-spacing:.015em}
 .has-rail .bh-headend{justify-content:flex-end;align-items:center;gap:clamp(6px,1vw,17px)}
-.has-rail .bh-tools:before,.has-rail .bh-tools:after,.has-rail .bh-jobs span,.has-rail .bh-climate{display:none}
+.has-rail .bh-jobs span,.has-rail .bh-climate{display:none}
 .has-rail .bh-tools .bh-seal,.has-rail .bh-tools .bh-jobs{width:clamp(37px,3.8vw,48px);height:44px;background:transparent;padding:0;border:0}
-.has-rail .bh-tools .bh-seal+.bh-seal:before{display:none}
 .has-rail .bh-tools .bh-seal[data-do=sound]{display:none}
 .has-rail .bh-tools .sigil{width:24px;height:24px;color:#ffe098}
 .has-rail .bh-weather{gap:clamp(6px,.8vw,14px)}
@@ -206,10 +205,6 @@
   border:0;clip-path:none;
  }
  .battle-hud .bh-command[data-current] .bh-label{color:#caffdf}
- .battle-hud .bh-command[data-current] .bh-glyph:after{
-  content:"";position:absolute;inset:-.14em;border:1px solid #e1b2647a;border-radius:45% 45% 45% 3px;
-  transform:rotate(135deg);pointer-events:none;z-index:-1;background:#10473f75;
- }
  .battle-hud .bh-hint{
   position:absolute;isolation:isolate;z-index:4;left:35%;right:2%;
   top:calc(var(--bh-panel) * .112);min-height:37px;gap:12px;padding:0;filter:none;font-size:15px;
@@ -316,15 +311,13 @@
 .battle-hud[data-map=glassfen] .bh-medal.bh-watch[data-face=extra] .bh-cameo{background-size:206%;background-position:29% 42%}
 .battle-hud[data-map=glassfen] .bh-medal.bh-watch[data-face=thorn] .bh-cameo{background-size:182%;background-position:39% 37%}
 .battle-hud.is-duel .bh-opponent .bh-enemy-art{grid-area:auto}
-.battle-hud:not(.is-review) .bh-brocade use:nth-of-type(n+3){display:none}
+.battle-hud.is-duel .bh-sprays{display:none}
 @media(min-width:721px) and (min-height:501px){
  .battle-hud.is-review:has(.bh-duel) .bh-tray .bh-person strong span{display:inline}
  .battle-hud .bh-brocade{opacity:.98}
  .battle-hud .bh-tray:after{opacity:.83;mix-blend-mode:soft-light}
  .battle-hud.is-duel .bh-warning{margin-bottom:1px}
  .battle-hud .bh-opponent-bar{background:linear-gradient(90deg,transparent var(--finish),#240d17 var(--start) 100%),linear-gradient(90deg,#ff9c6a var(--finish),transparent var(--finish)),repeating-linear-gradient(105deg,#ffce77 0 3px,#6e2215 3px 6px)}
- .battle-hud .bh-commands .bh-command+.bh-command:before{display:none}
- .battle-hud .bh-commands .bh-command .bh-glyph:after{border-radius:0}
  .battle-hud .bh-tray .bh-end{font:600 clamp(12px,1.08vw,18px)/1.07 var(--bh-display)}
  .battle-hud .bh-tray .bh-end .sigil{width:18px;height:18px}
 }
@@ -372,7 +365,7 @@
  .battle-hud .bh-bottom .bh-tray:before{display:none}
  .battle-hud .bh-bottom .bh-tray:after{inset:0;clip-path:none;background:var(--bh-paper) repeat center/120px;opacity:.5;mix-blend-mode:soft-light}
  .bh-brocade{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;z-index:-2}
- .battle-hud:not(.is-duel) .bh-brocade use{display:none}
+ .battle-hud .bh-sprays{display:none}
  .battle-hud .bh-hint{margin-bottom:0;min-height:36px;padding:0 9px;gap:8px;max-width:calc(100% - 12px)}
  .battle-hud .bh-hint:before{display:none}
  .battle-hud .bh-hint:after{background:linear-gradient(90deg,transparent,#081724ee 8% 92%,transparent);clip-path:none}
@@ -465,7 +458,7 @@
  .battle-hud .bh-tray:before{display:none}
  .battle-hud .bh-tray:after{inset:0;opacity:.7;mix-blend-mode:soft-light;background:var(--bh-paper) repeat center/120px}
  .battle-hud .bh-tray .bh-brocade{position:absolute;display:block;inset:0;width:100%;height:100%;z-index:-2}
- .battle-hud .bh-brocade use{display:none}
+ .battle-hud .bh-sprays{display:none}
  .battle-hud .bh-command[data-current]:after{background:radial-gradient(ellipse at center,#1d866ba6,transparent 71%);border:0}
  .battle-hud .bh-command+.bh-command:before{opacity:.55}
  .battle-hud .bh-end:after{background:linear-gradient(130deg,#380e14,#781b18 60%,#431015);box-shadow:none}
@@ -542,4 +535,80 @@
 @media(min-width:1100px) and (min-height:700px){
  #pins .pin{font-size:clamp(13px,.92vw,19px);padding:3px 7px}
  #pins .pin .sigil{width:1.1em;height:1.1em}
+}
+
+/* Auto stays under the same finger during an action. The other controls
+   keep their space but leave both the tab order and the hit-test surface. */
+.battle-hud.is-running{visibility:hidden}
+.battle-hud.is-running .bh-auto{visibility:visible}
+.battle-hud .bh-lens .bh-auto{
+ color:#ffe6a4;font:680 clamp(12px,1.1vw,16px)/1 var(--caption);
+ background:radial-gradient(ellipse at 50% 17%,#235247,#0c232d 74%);
+ box-shadow:0 0 0 1px #ffdc87,inset 0 0 0 2px #101c28,inset 0 0 0 3px #e4b9627a,0 2px 7px #030717a6
+}
+.battle-hud .bh-lens .bh-auto[aria-pressed=true]{
+ color:#fff0d0;background:radial-gradient(ellipse at 50% 10%,#bb462b,#6b1517 80%);
+ box-shadow:0 0 0 1px #ffdf89,inset 0 0 0 2px #581714,inset 0 0 0 3px #ffcb72ad,0 2px 8px #10050799
+}
+.bh-auto span{pointer-events:none}
+@media(max-height:375px) and (orientation:landscape){
+ .battle-hud .bh-lens:has(.bh-auto:not([hidden])){gap:4px;top:46%}
+ .battle-hud .bh-lens:has(.bh-auto:not([hidden]))>.bh-seal{width:clamp(30px,10.4vh,37px);height:clamp(30px,10.4vh,37px)}
+ .battle-hud .bh-lens .bh-auto{font-size:11px}
+}
+
+/* Gold leaf catches the light on the selected order. The painted edge has
+   no box model, so changing orders never moves labels or camera insets. */
+.bh-order-frame{
+ position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+ width:min(98%,17vh);height:min(100%,12vh);z-index:-1;overflow:visible
+}
+.battle-hud .bh-tray .bh-command[data-current]::after{background:radial-gradient(ellipse,#3cd39127,transparent 72%);inset:0;border:0}
+.battle-hud .bh-command[data-current] .bh-label{color:#ebfff4;text-shadow:0 1px 2px #001c18,0 0 6px #022e20}
+.battle-hud .bh-command[data-current]:focus-visible{outline:0}
+.bh-command[data-current]:focus-visible .bh-order-frame{filter:brightness(1.48) drop-shadow(0 0 3px #ffe3a8)}
+.battle-hud .bh-command[data-current]:focus-visible .bh-label{text-decoration:underline;text-underline-offset:2px}
+.battle-hud .bh-command:not([data-current]) .bh-glyph{filter:drop-shadow(0 1px 1px #241408)}
+.battle-hud .bh-tools:after,.battle-hud .bh-rack{
+ background:linear-gradient(145deg,#192d39f5,#061521ed 74%);box-shadow:inset 0 0 0 2px #0b131d,inset 0 0 0 3px #e5bc652a
+}
+.battle-hud .bh-lens .bh-seal:not(.bh-auto){
+ background:radial-gradient(circle at 50% 10%,#233c46f5,#091c2af2 72%);
+ box-shadow:0 0 0 1px #f6c874,inset 0 0 0 2px #101c28,inset 0 0 0 3px #e4b9624f,0 2px 7px #030717a6
+}
+.battle-hud .bh-lens .bh-seal:not(.bh-auto):is(:hover,[aria-expanded=true]){background:#19493e;box-shadow:0 0 0 1px #ffee9c,0 0 9px #fee6a964}
+.battle-hud .bh-lens .bh-auto:hover{filter:brightness(1.2)}
+.battle-hud.has-rail .bh-objective{position:relative;isolation:isolate}
+.battle-hud.has-rail .bh-objective:before{
+ content:"";position:absolute;z-index:-1;inset:-4px -1.3em -5px -.45em;pointer-events:none;
+ background:linear-gradient(90deg,#04121e61,#04121e77 54%,transparent);
+ mask-image:linear-gradient(transparent,#000 21% 76%,transparent)
+}
+.battle-hud .bh-medal>i{box-shadow:0 0 0 1px #301e0c}
+.battle-hud .bh-cost{color:#ffd0b7;font-weight:680}
+.battle-hud .bh-tray .bh-end:after{
+ background:linear-gradient(108deg,#72201d,#952c1b 48%,#5a1018);
+ box-shadow:inset 0 0 0 2px #4d1412,inset 0 0 0 3px #ffd48465
+}
+.battle-hud .bh-end[data-lethal]:after{background:linear-gradient(136deg,#b02414,#5f1214 80%)}
+@media(min-width:721px) and (min-height:501px){
+ .battle-hud .bh-top .bh-medal>i{height:3px}
+ .battle-hud .bh-hint:before{
+  display:block;inset:auto 4% 0;height:1px;
+  background:linear-gradient(90deg,transparent,#c0863780 28%,#ffe999bd 50%,#c0863780 72%,transparent)
+ }
+ .battle-hud .bh-bottom .bh-commands .bh-command+.bh-command:before{opacity:.65}
+ .battle-hud .bh-foot .bh-location{color:#bcf7de}
+ .battle-hud .bh-hint .bh-targets{color:#caf8e5;font-weight:630}
+ .battle-hud .bh-hint .bh-cost{color:#ffd0b7}
+ .battle-hud .bh-hint .bh-message{font-style:normal;font-family:var(--caption);font-weight:580}
+ .battle-hud .bh-round{color:#fff0bf}
+ .battle-hud .bh-weathertext{color:#f3dcb6}
+}
+@media(max-width:720px),(max-height:500px){
+ .bh-weave{opacity:.07}
+ .bh-order-frame{width:min(97%,94px);height:min(98%,64px)}
+ .bh-order-frame g{display:none}
+ .battle-hud .bh-hint .bh-cost{color:#ffc9a8}
+ .battle-hud .bh-tray .bh-end{color:#fff5da;font-weight:680}
 }

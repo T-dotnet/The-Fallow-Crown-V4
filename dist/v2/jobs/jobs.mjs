@@ -1,0 +1,305 @@
+import {
+ jobs,job,signature,skill,skillJob,rankSteps,rankProgress,unlocked,mastered,canTrain,train,
+ allGear,item,available,totalJP,equip
+} from '../../shrine/jobs.mjs';
+import {supplies} from '../../shrine/provisions.mjs';
+import {winterTown,isWinter,winterNames} from '../../shrine/winter-index.mjs';
+import {icon} from '../../shrine/icons.mjs';
+import {arch,metal,pennant} from '../../shrine/battle-ornaments.mjs';
+import {readProfile,saveProfile,travel} from '../acts/profile.mjs';
+import {perkText,skillText,gearText,supplyText,signatureCost} from '../acts/kit.mjs';
+
+const $=q=>document.querySelector(q);
+const short={warden:'Warden',cantor:'Cantor',duelist:'Duelist',storm:'Oracle',saint:'Saint',founder:'Founder'};
+const marks={riposte:'counter',fireproof:'ember',reservoir:'magic',longlight:'lantern',vault:'jump',
+ vengeance:'parry',grounded:'lightning',deepfreeze:'frost',purity:'sun',mercy:'health'};
+const stamp=id=>icon(marks[id]||id);
+const usage=s=>signatureCost(s.id)+' Focus · '+s.uses+(s.uses===1?' use':' uses');
+const panel=$('.panel'),detail=$('#detail'),chooser=$('#chooser'),actions=$('#actions');
+const tabs=[...document.querySelectorAll('[data-tab]')];
+const tabFromURL=()=>{
+ const id=location.hash.slice(1)||new URLSearchParams(location.search).get('tab');
+ return tabs.some(b=>b.dataset.tab===id)?id:'jobs';
+};
+let profile=readProfile(),routes=travel(),tab=tabFromURL(),selected=profile.job;
+let slot='weapon',piece=profile[slot],dress,timer;
+const outfit=()=>tab==='gear'?{...profile,[slot]:piece}:tab==='bag'?profile:{...profile,job:selected};
+
+function preview(){
+ const p=outfit(),trial=$('#trial');
+ const change=p.job!==profile.job?job(p.job):p[slot]!==profile[slot]?item(p[slot]):null;
+ trial.hidden=!change;
+ trial.textContent=change?'Preview · '+change.name:'';
+ $('canvas').setAttribute('aria-label','Mara Venn · '+job(p.job).name+' · '+item(p.weapon).name+' · '+item(p.shield).name);
+ dress?.(p);
+}
+function announce(message){
+ clearTimeout(timer);
+ $('#notice').textContent=message;
+ timer=setTimeout(()=>$('#notice').textContent='',3200);
+}
+const button=(action,value,label,style='',attrs='')=>
+ '<button data-do="'+action+'" data-value="'+value+'" class="'+style+'" '+attrs+'>'+label+'</button>';
+const footerAction=(action,value,label,mark,style='primary')=>button(action,value,icon(mark)+label,'cut '+style);
+const go=(url,label,mark)=>'<a class="cut primary" href="'+url+'">'+icon(mark)+label+'</a>';
+const bank=id=>button('guide','',icon('jp')+profile.jp[id]+' JP'+icon('info'),'bank',
+ 'aria-label="'+profile.jp[id]+' unspent job points. How to earn JP" aria-haspopup="dialog"');
+const skillCount=j=>j.skills.filter(s=>profile.learned.includes(s.id)).length;
+const requirement=j=>j.id==='founder'?j.requirement:'Reach '+j.requirement;
+function jobChooser(){
+ return '<div role="group" aria-label="Preview a job" class="jobs">'+jobs.map(j=>{
+  const locked=!unlocked(profile,j.id),equipped=j.id===profile.job,master=mastered(profile,j.id);
+  const {rank}=rankProgress(profile,j.id);
+  const status=locked?'Locked · '+j.requirement:(equipped?'Equipped · ':'')+(master?'Mastered':'Rank '+rank);
+  const known=skillCount(j)+'/'+j.skills.length;
+  const caption=j.name+' · '+status+' · '+known+' skills learned';
+  const badge=locked?'lock':equipped?'confirm':master?'crown':'';
+  const art='<span class="arch">'+arch+icon('job-'+j.id)+
+   (badge?'<span class="seal '+badge+'">'+icon(badge)+'</span>':'')+'</span>';
+  return button('job',j.id,art+short[j.id]+(tab==='skills'?'<small>'+known+'</small>':''),
+   locked?'locked':'','aria-pressed="'+(selected===j.id)+'" title="'+caption+'" aria-label="'+caption+'"');
+ }).join('')+'</div>';
+}
+function jobPage(){
+ const j=job(selected),s=signature(selected),open=unlocked(profile,selected);
+ const {rank,xp,floor,next}=rankProgress(profile,selected);
+ const pct=next===null?100:(xp-floor)/(next-floor)*100;
+ const diamonds=rankSteps.map((_,i)=>'<i class="'+(i<rank?'lit':'')+'"></i>').join('');
+ const progress='<div class="levels"><b>Rank '+rank+'</b><span class="ranks" aria-hidden="true">'+diamonds+
+  '</span><span>'+xp+(next===null?'':' / '+next)+' XP</span></div>'+
+  '<progress max="100" value="'+pct+'" aria-label="Rank progress" aria-valuetext="'+xp+
+  (next===null?' XP · Highest rank':' of '+next+' XP')+'"></progress>';
+ const mastery=mastered(profile,selected)?'Mastered':skillCount(j)+'/'+j.skills.length+' skills learned · '+(next===null?'Rank 5 reached':'Requires rank 5');
+ return '<div class="job"><div><div class="title"><h2>'+j.name+'</h2>'+bank(selected)+'</div>'+
+  (open?progress:'<p class="requirement">'+icon('lock')+requirement(j)+'</p>')+'</div>'+
+  '<div class="feature">'+icon('armor')+'<div><h3>Job bonus</h3><p>'+perkText(selected)+'</p></div></div>'+
+  '<div class="feature signature">'+icon(s.id)+'<div><h3>'+s.name+'</h3><small>Signature · '+usage(s)+'</small><p>'+skillText(s.id)+'</p></div></div>'+
+  '<div class="feature">'+icon('crown')+'<div><h3>Mastery</h3><p>'+mastery+'</p></div></div></div>';
+}
+function skillsPage(){
+ const j=job(selected),open=unlocked(profile,selected);
+ const lead=open?'<p class="hint">Each job grants its signature. Learn it to use it with another job.</p>':
+  '<p class="requirement">'+icon('lock')+requirement(j)+'</p>';
+ const list=j.skills.map(s=>{
+  const native=s.type==='active'&&profile.job===selected;
+  const learned=profile.learned.includes(s.id),on=profile[s.type]===s.id,can=canTrain(profile,s.id);
+  const note=s.type==='trait'?'Trait':(native?'Native signature':'Signature')+' · '+usage(s);
+  const need=open?'Need '+(s.cost-profile.jp[selected])+' more JP':j.requirement;
+  let control;
+  if(!learned){
+   const caption='Learn '+s.name+' for '+s.cost+' JP'+(can?'':' · '+need);
+   control=button('learn',s.id,'<span>'+(can?'Learn':open?'Cost':'Locked')+'<b>'+s.cost+' JP</b></span>',
+    'cut primary','aria-label="'+caption+'" title="'+caption+'"'+(can?'':' disabled'));
+  }else if(native&&!on){
+   control='<span class="native">'+icon('confirm')+'Learned</span>';
+  }else{
+   const verb=on?'Remove':'Equip';
+   control=button(on?'remove':'apply',s.id,verb,'cut '+(on?'':'apply'),'aria-label="'+verb+' '+s.name+'"');
+  }
+  return '<article class="feature ability" tabindex="-1" data-skill="'+s.id+'">'+stamp(s.id)+'<div><h3>'+s.name+'</h3>'+
+   '<small>'+note+(on?(native?' · Saved for other jobs':' · Equipped'):'')+'</small><p>'+skillText(s.id)+'</p></div>'+control+'</article>';
+ }).join('');
+ return '<div class="lead"><div class="title"><h2>'+j.name+'</h2>'+bank(selected)+'</div>'+lead+'</div>'+list;
+}
+function skillSlots(){
+ return ['active','trait'].map(type=>{
+  const s=skill(profile[type]),label=type==='trait'?'Trait':s===signature(profile.job)?'Native here':'Extra signature';
+  return button('slot',type,s?stamp(s.id)+'<span><small>'+label+'</small><b>'+s.name+'</b></span>':
+   icon(type==='active'?'magic':'trait')+'<span><small>'+label+'</small><b>Empty</b></span>','slot',
+   s?'title="Find '+s.name+'"':'disabled');
+ }).join('');
+}
+function gearChooser(){
+ return '<div class="gear" role="group" aria-label="Gear slot">'+['weapon','shield'].map(type=>
+  button('gear',type,icon(type==='weapon'?'sword':'guard')+'<span><small>'+(type==='weapon'?'Weapon':'Shield')+
+   '</small><b>'+item(profile[type]).name+'</b></span>','slot','aria-pressed="'+(slot===type)+'"')).join('')+'</div>';
+}
+function gearPage(){
+ const earned=totalJP(profile);
+ function chapter(north){
+  const list=allGear.filter(g=>g.slot===slot&&isWinter(g.drop)===north);
+  const count=list.filter(g=>available(profile,g.id)).length;
+  return '<h3 class="chapter">'+(north?'The Price of Bread':'The Flood Ledger')+'<span>'+count+' / '+list.length+'</span></h3>'+
+   list.map(g=>{
+    const locked=!available(profile,g.id),worn=profile[slot]===g.id;
+    const source=g.drop==='bell'?'The Drowned Bell':winterNames[g.drop];
+    const state=locked?icon('lock')+g.requirement:worn?icon('confirm')+'Equipped':source||'Available';
+    return button('item',g.id,icon(g.id)+'<span><b>'+g.name+'</b><span>'+gearText(g.id)+'</span><small>'+state+'</small></span>',
+     'feature piece'+(locked?' locked':''),'aria-pressed="'+(piece===g.id)+'"');
+   }).join('');
+ }
+ const north=routes.north;
+ return '<h2 class="visually-hidden">'+(slot==='weapon'?'Weapons':'Shields')+'</h2>'+
+  '<div class="earned"><span>Earned across all jobs</span>'+button('guide','',icon('jp')+earned+' JP'+icon('info'),'bank','aria-haspopup="dialog"')+'</div>'+
+  chapter(north)+chapter(!north);
+}
+function bagPage(){
+ return '<div class="lead"><div class="title"><h2>Supplies</h2><span class="silver">'+icon('trade')+profile.silver+' silver</span></div>'+
+  '<p class="hint">Open Mara’s bag and select her tile. Use one item per round without spending AP.</p></div>'+
+  supplies.map(s=>'<article class="feature supply" data-supply="'+s.id+'">'+icon(s.id)+'<div><h3>'+s.name+'</h3><p>'+
+   supplyText(s.id)+'</p><small>Buy '+s.cost+' · Sell '+s.sell+' silver</small></div>'+
+   '<strong aria-label="'+profile.bag[s.id]+' in bag">× '+profile.bag[s.id]+'</strong></article>').join('');
+}
+function footer(){
+ if(tab==='skills')return skillSlots();
+ if(tab==='bag')return '<span>'+(routes.north?winterTown.market:'Ferry Exchange')+'</span>'+go(routes.market,'Visit shop','trade');
+ const isJob=tab==='jobs',choice=isJob?job(selected):item(piece),current=profile[isJob?'job':slot]===choice.id;
+ if(current)return '<span class="worn">'+icon('confirm')+'Equipped</span>'+
+  (isJob?footerAction('skills','','View skills','skill'):go(routes.back,'Done','confirm'));
+ const ready=isJob?unlocked(profile,selected):available(profile,piece);
+ const revert=footerAction('revert','','Revert','undo','');
+ if(ready)return revert+footerAction('equip',choice.id,isJob?'Equip job':'Equip','equip','apply');
+ if(isJob)return revert+footerAction('skills','','View skills','skill');
+ const reason=choice.drop?choice.requirement:(choice.threshold-totalJP(profile))+' JP to unlock';
+ return '<span class="requirement">'+icon('lock')+reason+'</span>'+revert;
+}
+
+// Redrawing the lists must preserve the reader's scroll position when a
+// point is spent and the keyboard user's focus when a button changes role.
+function render({keep=false,reveal=false,focus}={}){
+ const top=keep?detail.scrollTop:0;
+ const active=document.activeElement;
+ const previous=active.dataset.do,id=active.dataset.value;
+ const {back,pending,north}=routes;
+ $('#back').href=back;
+ $('#back span').textContent=back===routes.battle?'Battle':back===routes.menu?'Main menu':
+  back===routes.town?north?winterTown.name:'Reedmarket':'Chapters';
+ $('#pending').hidden=!pending;
+ $('#equipped').textContent=job(profile.job).name+' · Rank '+rankProgress(profile).rank;
+ for(const b of tabs)b.setAttribute('aria-pressed',tab===b.dataset.tab);
+ panel.dataset.tab=tab;
+ chooser.innerHTML=tab==='bag'?'':tab==='gear'?gearChooser():jobChooser();
+ detail.innerHTML=({jobs:jobPage,skills:skillsPage,gear:gearPage,bag:bagPage})[tab]();
+ actions.innerHTML=footer();
+ detail.scrollTop=top;
+ const buttons=[...panel.querySelectorAll('button:enabled')];
+ const next=focus?$(focus):previous?buttons.find(n=>n.dataset.do===previous&&n.dataset.value===id):null;
+ if(next)next.focus({preventScroll:true});
+ else if(previous)tabs.find(b=>b.dataset.tab===tab).focus({preventScroll:true});
+ if(reveal)detail.querySelector('.piece[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+ if(focus)next?.scrollIntoView({block:'nearest'});
+ preview();
+}
+function selectTab(id){
+ tab=id;
+ const url=new URL(location.href);
+ url.hash='';
+ url.searchParams.set('tab',id);
+ history.replaceState(null,'',url);
+ render({reveal:tab==='gear'});
+}
+function refresh(){
+ profile=readProfile();
+ routes=travel();
+ selected=profile.job;
+ piece=profile[slot];
+ render({reveal:tab==='gear'});
+}
+function commit(next,message,focus){
+ if(next===profile)return;
+ if(!saveProfile(next,profile)){
+  refresh();
+  $('#error').textContent='Could not save. Your campaign changed or storage is unavailable. Check your loadout and try again.';
+  return;
+ }
+ $('#error').textContent='';
+ profile=readProfile();
+ render({keep:true,reveal:tab==='gear',focus});
+ announce(message);
+}
+
+const guide=$('dialog');
+function showGuide(){guide.showModal();guide.scrollTop=0}
+function choose(b){
+ const {do:action,value,tab:section}=b.dataset;
+ if(section)return selectTab(section);
+ if(action==='guide'||b.id==='guide')return showGuide();
+ if(action==='job'){selected=value;return render()}
+ if(action==='gear'){slot=value;piece=profile[slot];return render({reveal:true})}
+ if(action==='item'){piece=value;return render({keep:true,reveal:true})}
+ if(action==='slot'){
+  const id=profile[value];
+  selected=skillJob(id).id;
+  return render({focus:'[data-skill="'+id+'"] button'});
+ }
+ if(action==='revert'){
+  if(tab==='gear')piece=profile[slot];
+  else selected=profile.job;
+  return render({focus:tab==='gear'?'.piece[aria-pressed=true]':'.jobs [aria-pressed=true]'});
+ }
+ if(action==='skills'){
+  $('[data-tab="skills"]').focus();
+  return selectTab('skills');
+ }
+ if(action==='equip'){
+  const jobs=tab==='jobs',kind=jobs?'job':slot,choice=jobs?job(value):item(value);
+  return commit(equip(profile,kind,value),choice.name+' equipped.',jobs?'.jobs [aria-pressed=true]':'.piece[aria-pressed=true]');
+ }
+ if(['learn','apply','remove'].includes(action)){
+  const s=skill(value),learning=action==='learn',remove=action==='remove';
+  const next=learning?train(profile,value):equip(profile,s.type,remove?'':value);
+  const message=learning?'Learned '+s.name+' · −'+s.cost+' JP':s.name+(remove?' removed.':' equipped.');
+  const focus=s.type==='active'&&profile.job===selected?'[data-skill="'+value+'"]':'[data-skill="'+value+'"] button';
+  return commit(next,message,focus);
+ }
+}
+function expand(on){
+ const el=$('#expand');
+ document.body.classList.toggle('expanded',on);
+ panel.inert=on;
+ el.setAttribute('aria-pressed',on);
+ el.title=on?'Return to loadout':'Enlarge preview';
+ el.setAttribute('aria-label',el.title);
+ el.innerHTML=icon(on?'close':'focus');
+}
+$('#expand').onclick=()=>expand(!panel.inert);
+panel.addEventListener('click',e=>{
+ const b=e.target.closest('button:enabled');
+ if(b)choose(b);
+});
+document.addEventListener('keydown',e=>{
+ if(guide.open||e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.key==='Escape'){
+  if(panel.inert){expand(false);$('#expand').focus()}
+  else $('#back').click();
+  return;
+ }
+ const b=e.target.closest('button');
+ if(!b||!panel.contains(b))return;
+ const action=b.dataset.do;
+ if(!b.dataset.tab&&!['job','gear','item'].includes(action))return;
+ const group=b.dataset.tab?tabs:[...panel.querySelectorAll('[data-do="'+action+'"]')];
+ const [prev,next]=action==='item'?['ArrowUp','ArrowDown']:['ArrowLeft','ArrowRight'];
+ const index=group.indexOf(b);
+ const target=({[prev]:(index+group.length-1)%group.length,[next]:(index+1)%group.length,Home:0,End:group.length-1})[e.key];
+ if(!group[target])return;
+ e.preventDefault();
+ group[target].focus({preventScroll:true});
+ choose(group[target]);
+});
+addEventListener('pageshow',e=>{if(e.persisted)refresh()});
+addEventListener('hashchange',()=>{tab=tabFromURL();render({reveal:tab==='gear'})});
+addEventListener('storage',e=>{
+ if(!e.key||['fallow.v2.profile','fallow.v2.victories','fallow.v2.orders.'+routes.id].includes(e.key)){
+  refresh();
+  announce('Campaign updated in another tab.');
+ }
+});
+$('#banner').innerHTML=metal+pennant;
+$('#steps').innerHTML=rankSteps.map((xp,i)=>'<li>Rank '+(i+1)+'<b>'+xp+' XP</b></li>').join('');
+for(const n of document.querySelectorAll('[data-icon]'))n.outerHTML=icon(n.dataset.icon);
+render({reveal:tab==='gear'});
+
+// A slow or unsupported WebGL context must never block the inventory.
+try{
+ const {portrait}=await import('./portrait.mjs');
+ dress=await portrait($('canvas'),$('#turn'));
+ preview();
+ $('figure').dataset.scene='ready';
+ $('.fallback').textContent='The fitting room is reconnecting…';
+}catch(err){
+ $('figure').dataset.scene='unavailable';
+ $('canvas').removeAttribute('tabindex');
+ $('.fallback').textContent='3D preview unavailable. You can still change jobs and gear.';
+ console.warn('Fitting room unavailable',err);
+}

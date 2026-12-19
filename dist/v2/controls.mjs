@@ -1,15 +1,17 @@
 // The same semantic orders drive the HUD, direct picks and keyboard.
 const bindings={
- m:'move',x:'strike',c:'arts',g:'guard',b:'context',z:'undo',end:'end',
+ m:'move',x:'strike',c:'arts',v:'bag',g:'guard',b:'context',z:'undo',end:'end',
  i:'details',t:'forecast',l:'list',f:'focus',home:'reset',q:'rotate-left',e:'rotate-right',
  pageup:'prev-hero',pagedown:'next-hero','[':'prev-target',']':'next-target',
  '+':'in','=':'in','-':'out','?':'guide',h:'controls'
 };
-export function keyOrder(e,{busy,pending}){
+export function keyOrder(e,{busy,pending,auto}){
  if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing||e.defaultPrevented)return null;
  const el=e.target;
  if(el?.isContentEditable||el?.closest?.('input,textarea,select,dialog'))return null;
  const k=e.key.toLowerCase();
+ if(auto&&k==='escape')return e.repeat?null:['stop-auto'];
+ if(k==='a'&&e.shiftKey)return e.repeat||busy&&!auto?null:[auto?'stop-auto':'auto'];
  if(k===' '||k==='enter'){
   if(el?.closest?.('button,a,[role=button]')||e.repeat)return null;
   if(busy)return k===' '?['skip']:null;

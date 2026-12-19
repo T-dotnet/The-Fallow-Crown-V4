@@ -1,0 +1,252 @@
+// Shared player transactions for roads and giants. Encounters supply their
+// own live targets, currents and terrain effects. An animation alias is
+// always recorded alongside the order that spent Focus or a provision.
+import {protection,winterBonus} from '../../shrine/winter-gear.mjs';
+
+const party=s=>s.units.filter(u=>u.hp&&u.side==='hero');
+const occupant=(s,p)=>s.units.find(u=>u.hp&&u.at===p);
+const trait=(u,id)=>u.loadout?.trait===id;
+const self=['guard','lantern','sanctuary','tempest','vesna'];
+const aliases={oath:'rally',dressing:'rally',hammer:'bash',hook:'strike',lantern:'rally',
+ sanctuary:'rally',lunge:'strike',sunburst:'storm',tempest:'storm',vesna:'storm',
+ tonic:'rally',balm:'rally',salt:'rally'};
+export const movement=id=>id==='move'||id==='jump';
+export const autoTarget=o=>o.group==='bag'||self.includes(o.id);
+export const gain=(u,n=1)=>{u.focus=Math.max(0,Math.min(u.maxFocus,u.focus+n))};
+
+export function emit(events,kind,u,to,tiles,text,target=to){
+ const e={kind,actor:u?.id||'',from:u?.at||to,to,target,tiles:[...tiles],text,hits:[]};
+ events.push(e);
+ return e;
+}
+export function restore(e,u,power,focus=0){
+ const heal=Math.min(power,u.max-u.hp),before=u.focus;
+ u.hp+=heal;gain(u,focus);
+ e.hits.push({id:u.id,at:u.at,damage:0,heal,hp:u.hp,dead:false,guarded:false,focus:u.focus-before});
+}
+export function reason(s,u,o){
+ if(s.result)return 'This battle has ended.';
+ if(!u?.hp||u.side!=='hero')return 'Choose a standing hero.';
+ if(!o)return 'This hero does not know that order.';
+ if(o.id==='undo')return s.undo&&s.active===u.id?'':'No move to undo.';
+ if(o.id==='end')return '';
+ if(movement(o.id))return u.moved?'Already moved.':'';
+ if(o.group==='bag'){
+  if(u.ap===0)return 'Turn over.';
+  if(s.bagUsed)return 'Already used an item this round.';
+  if(!(s.bag[o.id]>0))return 'Out of stock.';
+  if(o.id==='salt')return u.focus===u.maxFocus?'Focus is full.':'';
+  return u.hp===u.max&&!(o.id==='balm'&&u.poison)?'Health is full.':'';
+ }
+ if(u.acted)return 'Already acted.';
+ if(o.uses===0)return 'No uses left this battle.';
+ if(o.id==='lantern'&&u.light)return 'Lantern already lit.';
+ return u.focus<o.cost?'Needs '+o.cost+' Focus.':'';
+}
+
+// Damage reductions apply before Guard. A blocked or evaded blow cannot
+// drain Focus, inflict venom or push the defender. Hazards bypass wards.
+export function hurt(s,e,u,power,{ranged,dodge=false,shield=false,source=e.kind}={}){
+ const attack=ranged!==undefined;
+ let force=shield?Math.max(0,power-3):power;
+ if(u.loadout){
+  const {shield:gear,job}=u.loadout;
+  // Guard also sets "moved" when a hero stayed put. Equipment such as the
+  // Baker's Pavise depends on movement itself, not the remaining order.
+  const armour=protection({...u,moved:u.travelled,ice:s.ice},attack?(ranged?'arrow':'spear'):source);
+  force-=armour;
+  if(source==='burn'&&trait(u,'fireproof')||source==='lightning'&&trait(u,'grounded'))force=0;
+  if(attack){
+   if(job==='warden')force--;
+   if(gear===(ranged?'mirror':'kite'))force-=2;
+  }
+ }
+ const warded=attack&&force>0&&!dodge&&u.ward;
+ if(warded)u.ward=false;
+ const amount=Math.max(0,u.guard?Math.floor(force/2):force);
+ const damage=dodge||warded?0:Math.min(u.hp,amount);
+ u.hp-=damage;
+ const h={id:u.id,at:u.at,damage,heal:0,hp:u.hp,dead:!u.hp,guarded:shield||u.guard||!!warded,dodged:dodge};
+ if(warded)h.warded=true;
+ e.hits.push(h);
+ return h;
+}
+
+export const immune=u=>trait(u,'purity')||u.loadout?.shield==='comb';
+export function venom(s,events){
+ const sick=party(s).filter(u=>u.poison);
+ if(!sick.length)return;
+ const e=emit(events,'burn',null,sick[0].at,sick.map(u=>u.at),'Venom');
+ e.order='venom';
+ for(const u of sick){
+  u.poison--;
+  hurt(s,e,u,2,{source:'poison'});
+ }
+}
+export function renew(s,events){
+ if(s.bag)s.bagUsed=false;
+ for(const u of party(s)){
+  u.moved=u.acted=u.guard=false;
+  gain(u);
+  if(!u.loadout)continue;
+  u.travelled=false;
+  if(u.light)u.light--;
+  if(u.loadout.job==='saint'&&u.hp<u.max){
+   const e=emit(events,'rally',u,u.at,[u.at],'Icon Saint · Recovery',u.id);
+   e.order='recovery';restore(e,u,2);
+  }
+ }
+}
+
+function bonus(u,id,to,target){
+ if(!u.loadout)return 0;
+ const kind=id==='storm'?'lightning':id==='parry'?'counter':id;
+ const extra=winterBonus({...u,moved:u.travelled},{kind,actor:u.id,to},target);
+ const {weapon}=u.loadout;
+ if(id==='strike'&&['sabre','vesper'].includes(weapon))return extra+2;
+ if(id==='parry')return extra+(trait(u,'vengeance')?5:trait(u,'riposte')?4:0);
+ if(['storm','ember','frost','sunburst','tempest'].includes(id)&&weapon==='sceptre')return extra+2;
+ return extra;
+}
+function recover(e,u){
+ if(!u.hp||u.hp===u.max||!u.loadout)return;
+ const rites=trait(u,'mercy')?4*e.hits.filter(h=>h.dead&&h.id!==u.id).length:0;
+ const brand=u.loadout.weapon==='vesper'&&e.kind==='strike'&&!e.order&&e.hits.some(h=>h.damage)?2:0;
+ if(rites+brand)restore(e,u,rites+brand);
+}
+export function counter(s,events,u,foe){
+ const e=emit(events,'parry',u,foe.at,[foe.at],u.name+(s.boss?' counters':' parries'),foe.id);
+ hurt(s,e,foe,5+bonus(u,'parry',foe.at,foe));
+ recover(e,u);
+}
+
+export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,visit}){
+ const {cell,cells,dist,aim}=board;
+ const open=(s,p)=>!s.broken.includes(p)&&!occupant(s,p);
+ const cross=p=>[p,...cell(p).edges];
+ const landing=(s,u,to)=>cell(u.at).links.find(p=>open(s,p)&&cell(p).links.includes(to));
+ function legal(s,u,o){
+  const {id,range}=o;
+  const within=p=>dist(u.at,p)<=range;
+  if(id==='jump')return cells.map(c=>c.id).filter(p=>dist(u.at,p)===2&&open(s,p));
+  if(autoTarget(o))return id==='tempest'&&!foes(s).length?[]:[u.at];
+  if(['rally','oath','dressing'].includes(id)){
+   return party(s).filter(v=>within(v.at)&&(id==='rally'||(id==='oath'?!v.ward:v.hp<v.max||v.poison))).map(v=>v.at);
+  }
+  if(id==='frost'||id==='ember')return cells.map(c=>c.id).filter(p=>
+   within(p)&&!s.broken.includes(p)&&!(s.sealed&&p===board.goal)&&(id==='frost'||occupant(s,p)?.side!=='hero'));
+  const targets=foes(s).map(f=>f.at);
+  if(id==='storm'){
+   // The boss inlets conduct in one direction only. A sweep of the water
+   // from a source tile is required to establish which limbs it can hit.
+   if(s.boss)return cells.map(c=>c.id).filter(p=>within(p)&&
+    (targets.includes(p)||conducts(s,p)&&circuit(s,p).some(q=>targets.includes(q))));
+   return [...new Set(targets.flatMap(p=>circuit(s,p)))].filter(within);
+  }
+  if(id==='lunge')return targets.filter(p=>dist(u.at,p)===2&&landing(s,u,p));
+  if(range===1)return targets.filter(p=>cell(u.at).links.includes(p));
+  return targets.filter(within);
+ }
+ function move(s,events,u,path,id){
+  const to=path.at(-1),e=emit(events,'move',u,to,path.slice(1),u.name+' → '+to);
+  e.path=path;
+  if(!s.boss)e.forced=false;
+  if(id!=='move')e.order=id;
+  if(id!=='lunge')u.moved=true;
+  if(u.loadout)u.travelled=true;
+  u.face=aim(path.at(-2),to);u.at=to;
+  if(id!=='lunge')visit?.(s,events,u);
+  return e;
+ }
+ function area(s,u,id,to){
+  if(id==='storm')return circuit(s,to);
+  if(id==='tempest')return foes(s).map(f=>f.at);
+  if(id==='vesna')return [...foes(s),...party(s)].map(v=>v.at);
+  if(['rally','sunburst','hammer'].includes(id))return cross(to);
+  if(id!=='frost')return [to];
+  const tiles=new Set(cross(to).filter(p=>!s.broken.includes(p)));
+  if(trait(u,'deepfreeze')&&wet(s,to)){
+   const distance=new Map([[to,0]]);
+   for(const [p,d] of distance)if(d<3)for(const q of cell(p).edges){
+    if(!distance.has(q)&&!s.broken.includes(q)&&wet(s,q)){
+     distance.set(q,d+1);tiles.add(q);
+    }
+   }
+  }
+  return [...tiles];
+ }
+ function attack(s,events,u,o,e){
+  const {id}=o,{to}=e;
+  const charged=id==='storm'&&conducts(s,to);
+  if(id==='strike')gain(u);
+  for(const f of foes(s))if(e.tiles.includes(f.at)){
+   let power;
+   switch(id){
+    case 'strike':power=u.power+(cell(u.at).y>cell(to).y+.2?2:0);break;
+    case 'bash':case 'ember':power=6;break;
+    case 'pin':power=5;break;
+    case 'frost':case 'hook':power=4;break;
+    case 'hammer':power=f.at===to?7:3;break;
+    case 'sunburst':power=f.at===to?6:4;break;
+    case 'tempest':power=wet(s,f.at)?10:6;break;
+    case 'vesna':power=s.boss?4:5;break;
+    case 'lunge':power=10;break;
+    case 'storm':
+     power=!charged?7:!s.boss?10:f.id==='heart'?9:5;
+     if(u.loadout?.job==='storm')power+=charged?2:3;
+     break;
+    default:throw new Error('Unknown art '+id);
+   }
+   const physical=['pin','hammer','hook','lunge'].includes(id)||id==='strike'&&!['sela','healer'].includes(u.id);
+   const shield=physical&&f.id==='mire'&&!s.intents.find(i=>i.actor===f.id)?.interrupted&&
+    Math.cos(aim(f.at,e.from)-f.face)>.7;
+   hurt(s,e,f,power+bonus(u,id,to,f),{shield});
+   if(['pin','bash','frost','hook'].includes(id))interrupt(s,events,f);
+  }
+  recover(e,u);
+  if(charged)for(const v of party(s))if(e.tiles.includes(v.at)&&(s.boss||v.id==='mara'&&u===v)){
+   hurt(s,e,v,5,{source:v===u?'lightning':'current'});
+  }
+  if(id==='frost')freeze(s,events,e);
+  if(id==='ember')ignite(s,events,e);
+  if(id==='vesna'){
+   for(const v of party(s))restore(e,v,5);
+   u.ward=true;
+  }
+  if(id==='lunge')visit?.(s,events,u);
+ }
+ function order(s,events,u,o,to){
+  const {id}=o;
+  if(id==='jump')return move(s,events,u,[u.at,to],id);
+  if(id==='lunge')move(s,events,u,[u.at,landing(s,u,to)],id).aim=to;
+  const who=occupant(s,to);
+  const e=emit(events,aliases[id]||id,u,to,area(s,u,id,to),o.label+' · '+to,who?.id||to);
+  if(aliases[id])e.order=id;
+  if(o.group==='bag'){
+   s.bagUsed=true;s.bag[id]--;
+   restore(e,u,id==='tonic'?10:id==='balm'?6:0,id==='salt'?2:0);
+   if(id==='balm')u.poison=0;
+   return;
+  }
+  u.acted=true;u.focus-=o.cost;
+  if(o.uses)u.uses[id]--;
+  if(to!==u.at)u.face=aim(u.at,to);
+  if(id==='guard'){
+   u.guard=true;u.moved=true;gain(u);e.text=u.name+' guards';
+  }else if(id==='rally'){
+   for(const v of party(s))if(e.tiles.includes(v.at)){
+    restore(e,v,8,v===u?0:1);
+    if(v.poison)v.poison=0;
+   }
+  }else if(id==='oath'){
+   who.ward=true;e.text+=' · '+who.name+' warded';
+  }else if(id==='dressing'){
+   restore(e,who,6);who.poison=0;
+  }else if(id==='lantern'){
+   u.light=trait(u,'longlight')?5:3;e.text+=' · +1 spell range for '+u.light+' rounds';
+  }else if(id==='sanctuary'){
+   restore(e,u,12);u.ward=true;e.text+=' · Ward';
+  }else attack(s,events,u,o,e);
+ }
+ return {legal,move,order};
+}

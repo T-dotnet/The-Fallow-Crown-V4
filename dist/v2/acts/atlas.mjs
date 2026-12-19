@@ -2,6 +2,8 @@ import {acts,chapters} from '../../shrine/chronicle.mjs';
 import {winterRoute,contracts} from '../../shrine/winter-story.mjs';
 import {winterTown} from '../../shrine/winter-index.mjs';
 
+import {travel,readProfile} from './profile.mjs';
+import {icon} from '../../shrine/icons.mjs';
 const $=q=>document.querySelector(q);
 const art='/shrine/art/';
 const books=[
@@ -68,6 +70,12 @@ function select(c,reveal=false){
  $('#title').textContent=c.title;
  $('#title').className=c.title.length>15?'long':'';
  $('#objective').textContent=c.brief;
+ const routes=travel(c.id,'atlas');
+ $('#village').href=routes.town;
+ $('#village').innerHTML=icon('home')+(routes.north?'Loafbridge':'Reedmarket');
+ $('#jobs').href=routes.jobs;
+ $('#jobs').innerHTML=icon('jobs')+'Jobs &amp; gear';
+ $('#purse').textContent=readProfile().silver+' silver';
  document.querySelectorAll('.enter').forEach(a=>{
   a.href=launch(c);
   a.querySelector('span').textContent=unfinished(c)?'Resume':complete.has(c.id)?'Replay battle':'Enter battle';

@@ -1,14 +1,10 @@
 // One V2 combat resolver for Glassfen, campaign roads and contracts.
 // Board functions are bound per encounter. The party, attacks, forecasts,
 // animation events and undo rules are shared across every crossing.
-import {start as choir,options as kit,danger as enemyDanger} from '../rules.mjs';
+import {danger as enemyDanger} from '../rules.mjs';
+import {book,deploy} from './kit.mjs';
+import {arts,autoTarget,counter,emit,gain,hurt,immune,movement,reason,renew,restore,venom} from './arts.mjs';
 
-const original=choir();
-const heroes=original.units.filter(u=>u.side==='hero');
-const orders=new Map(heroes.map(u=>[u.id,kit(original,u.id)
- .filter(o=>o.group!=='context'&&o.id!=='end')
- .map(({id,label,group,cost,description,range})=>({id,label,group,cost,range,
-  description:id==='bash'?'Hit for 6 through a shield and cancel the foe’s warning.':description}))]));
 export function crossingRules(board,mission){
 const {cell,cells,dist,aim,goal,spawn,bridges,causeway}=board;
 const rune=board.rune||cells.find(c=>c.kind==='rune')?.id;
@@ -19,14 +15,12 @@ const special=[
  ['undo','Undo move',0,'Return to the previous square.'],
  ['end','End turn',0,'Resolve enemy orders, burning ground and the tide.']
 ].map(([id,label,range,description])=>({id,label,range,description,cost:0,group:id==='end'?'end':'context'}));
-const names=Object.fromEntries([...special,...[...orders.values()].flat()].map(o=>[o.id,o.label]));
 const free=id=>id==='end'||id==='guard'||id==='undo';
 const unit=(s,id)=>s.units.find(u=>u.id===id);
 const occupant=(s,p)=>s.units.find(u=>u.hp&&u.at===p);
 const heroesUp=s=>s.units.filter(u=>u.hp&&u.side==='hero');
 const enemies=s=>s.units.filter(u=>u.hp&&u.side==='enemy');
 const ready=u=>u?.hp&&(!u.moved||!u.acted);
-const gain=(u,n=1)=>{u.focus=Math.max(0,Math.min(u.maxFocus,u.focus+n))};
 const copy=s=>structuredClone({...s,undo:null});
 const cross=p=>[p,...cell(p).edges];
 const water=(id,tide)=>cell(id)?.kind==='water'||tide===2&&causeway.includes(id);
@@ -42,10 +36,11 @@ function enemy(id,name,hp,move,range,power){
  return {...traits,id,name,hp,max:hp,kind:id,at:spawn[id],side:'enemy',move,range,power,focus:0,maxFocus:0,
   face:0,guard:false,moved:false,acted:false};
 }
-function start(){
- const s={round:1,tide:0,nextTide:1,active:'mara',result:null,undo:null,
+function start(profile){
+ const {units,...equipment}=deploy(board,profile);
+ const s={...equipment,round:1,tide:0,nextTide:1,active:'mara',result:null,undo:null,
   broken:[],bells:[],ice:{},fire:{},steam:{},intents:[],beacon:false,channelled:false,
-  units:[...heroes.map(u=>({...u,at:spawn[u.id],face:aim(spawn[u.id],goal)})),
+  units:[...units,
    enemy('mire','Fen Warden',28,2,3,10),enemy('extra','Ridge Sentry',15,0,7,6),
    enemy('thorn','Thornback',24,3,3,9)]};
  mission?.init(s);
@@ -90,34 +85,22 @@ function circuit(s,id){
  return [...group];
 }
 
-const deck=u=>[...(orders.get(u.id)||[]),...special];
+const player=arts(board,{wet,conducts,circuit,foes:enemies,interrupt:silence,ignite,freeze});
+const deck=u=>[...book(u),...special];
 function disabled(s,u,o){
- if(s.result)return 'This battle has ended.';
- if(!u?.hp||u.side!=='hero')return 'Choose a standing hero.';
- if(!o)return 'This hero does not know that order.';
- if(o.id==='undo')return s.undo&&s.active===u.id?'':'No move to undo.';
- if(o.id==='end')return '';
- if(o.id==='move')return u.moved?'Already moved.':'';
- if(u.acted)return 'Already acted.';
- if(u.focus<o.cost)return 'Needs '+o.cost+' Focus.';
+ const why=reason(s,u,o);
+ if(why)return why;
  if(o.id==='beacon'&&!(mission?mission.canSignal(s,u):u.at===goal))return mission?objective(s):'Stand on K6 to light the beacon.';
  if(o.id==='channel'&&(s.channelled||u.at!==rune))return s.channelled?'The rune is spent.':'Stand on '+rune+' to read the rune.';
  return '';
 }
 function legal(s,u,o){
  if(disabled(s,u,o))return [];
- const {id,range}=o;
+ const {id}=o;
  if(id==='move')return [...routes(s,u).keys()];
  if(free(id)||id==='channel'||id==='beacon')return [u.at];
  if(id==='repair')return s.broken.filter(p=>cell(u.at).links.includes(p));
- const within=p=>dist(u.at,p)<=range;
- if(id==='rally')return heroesUp(s).map(v=>v.at).filter(within);
- if(id==='frost'||id==='ember')return cells.map(c=>c.id).filter(p=>
-  within(p)&&solid(s,p)&&(id==='frost'||occupant(s,p)?.side!=='hero'));
- const foes=enemies(s).map(v=>v.at);
- if(id==='storm')return [...new Set(foes.flatMap(p=>circuit(s,p)))].filter(within);
- if(id==='bash'||id==='strike'&&u.range===1)return foes.filter(p=>cell(u.at).links.includes(p));
- return foes.filter(within);
+ return player.legal(s,u,o);
 }
 function targets(s,id){
  if(id==='select')return s.result?[]:heroesUp(s).filter(ready).map(u=>u.at);
@@ -148,14 +131,17 @@ function objective(s){
 function hint(s){
  const u=unit(s,s.active);
  if(s.result)return objective(s);
- if(mission)return mission.hint(s,u,targets,danger(s));
+ if(mission){
+  const tip=mission.hint(s,u,targets,danger(s));
+  return unit(s,'ivo')?.hp?tip:tip.replace('Use Pin to stop the next attack.','Interrupt the next attack.').replace('Pin or Bash','Bash or Frost');
+ }
  if(!heroesUp(s).some(ready))return 'Check the marked attacks, then end the turn.';
  if(targets(s,'beacon').length)return 'Light the beacon now to bring the boats home.';
  if(targets(s,'channel').length)return 'Read the F3 rune to hold back the flood and restore Focus.';
  if(targets(s,'repair').length)return 'Repair the timber span from this bank.';
  if(s.round===1&&!u.acted){
   if(u.id==='mara'&&path(s,'F6').length)return 'Move to F6, then Guard to parry the Warden.';
-  if(u.id==='mara'&&u.moved)return 'Guard now, or switch to Ivo to interrupt the Sentry.';
+  if(u.id==='mara'&&u.moved)return ready(unit(s,'ivo'))?'Guard now, or switch to Ivo to interrupt the Sentry.':'Guard to halve the next hit, or use Frost to interrupt a foe.';
   if(u.id==='ivo'&&path(s,'C7').length)return 'Move to C7 and Pin the Sentry on D3.';
   if(targets(s,'pin').includes('D3'))return 'Pin D3 to stop the fire arrow.';
   if(u.id==='sela'&&path(s,'E6').length)return 'Move to E6 and cast Frost on H6.';
@@ -181,6 +167,10 @@ function plan(s){
  s.intents=[];
  for(const f of enemies(s)){
   function tell(kind,label,to,tiles,power,description,lane=false){
+   if(s.bag&&(f.effect==='venom'||!f.effect&&kind==='volley')){
+    description='Unguarded hits drain 1 Focus and inflict 2 venom damage for 2 rounds.'+
+     (f.id==='extra'?' Shelter and steam block the shot.':'');
+   }
    f.face=aim(f.at,to);
    s.intents.push({actor:f.id,from:f.at,kind,label,to,tiles,power,description,lane,interrupted:false});
   }
@@ -209,11 +199,6 @@ function plan(s){
  }
 }
 
-function emit(events,kind,u,to,tiles,text,target=to){
- const e={kind,actor:u?.id||'',from:u?.at||to,to,target,tiles:[...tiles],text,hits:[]};
- events.push(e);
- return e;
-}
 function step(events,u,road,forced=false){
  if(road.length<2)return;
  const to=road.at(-1),e=emit(events,'move',u,to,road.slice(1),u.name+(forced?' swept to ':' → ')+to);
@@ -236,22 +221,11 @@ function shorten(s,events,warnings=s.intents){
   if(cut>0){i.tiles.length=cut;i.to=i.tiles.at(-1)}
  }
 }
-function hit(s,e,u,power,{physical=false,dodge=false}={}){
- const shield=physical&&u.id==='mire'&&!s.intents.find(i=>i.actor===u.id)?.interrupted&&
-  Math.cos(aim(u.at,e.from)-u.face)>.7;
- const force=shield?Math.max(0,power-3):power;
- const damage=dodge?0:Math.min(u.hp,u.guard?Math.floor(force/2):force);
- u.hp-=damage;
- const h={id:u.id,at:u.at,damage,heal:0,hp:u.hp,dead:!u.hp,guarded:shield||u.guard,dodged:dodge};
- e.hits.push(h);
- return h;
+function freeze(s,events,e){
+ for(const p of e.tiles){
+  delete s.fire[p];delete s.steam[p];s.ice[p]=2;
+ }
 }
-function restore(e,u,power,focus){
- const heal=Math.min(power,u.max-u.hp),before=u.focus;
- u.hp+=heal;gain(u,focus);
- e.hits.push({id:u.id,at:u.at,damage:0,heal,hp:u.hp,dead:false,guarded:false,focus:u.focus-before});
-}
-
 function ignite(s,events,e){
  const p=e.to;
  if(!solid(s,p))return;
@@ -283,21 +257,18 @@ function ignite(s,events,e){
 }
 
 function order(s,events,u,o,to){
- const id=o.id;
- if(id==='move'){
-  step(events,u,path(s,to));
-  u.moved=true;
+ const {id}=o;
+ if(id==='move')return player.move(s,events,u,path(s,to),id);
+ if(o.group!=='context'){
+  player.order(s,events,u,o,to);
+  shorten(s,events);
   return;
  }
- const area=id==='frost'?cross(to).filter(p=>solid(s,p)):id==='storm'?circuit(s,to):id==='rally'?cross(to):[to];
  const ritual=id==='beacon'||id==='channel';
- const target=ritual?id:occupant(s,to)?.id||to;
- const e=emit(events,ritual?'ring':id,u,to,area,names[id]+' · '+to,target);
- u.acted=true;u.focus-=o.cost;
+ const e=emit(events,ritual?'ring':id,u,to,[to],o.label+' · '+to,ritual?id:to);
+ u.acted=true;
  if(to!==u.at)u.face=aim(u.at,to);
- if(id==='guard'){
-  u.guard=true;u.moved=true;gain(u);e.text=u.name+' guards';
- }else if(id==='beacon'){
+ if(id==='beacon'){
   if(mission){
    e.text=mission.signal(s,u);
    e.signal={bells:s.bells.slice(),carrier:s.carrier,fire:{...s.fire},steam:{...s.steam}};
@@ -308,26 +279,12 @@ function order(s,events,u,o,to){
   for(const ally of heroesUp(s))restore(e,ally,0,2);
  }else if(id==='repair'){
   s.broken=s.broken.filter(p=>p!==to);
- }else if(id==='rally'){
-  for(const ally of heroesUp(s))if(area.includes(ally.at))restore(e,ally,8,ally===u?0:1);
- }else{
-  const power={strike:u.power+(cell(u.at).y>cell(to).y+.2?2:0),bash:6,pin:5,
-   frost:4,ember:6,storm:conducts(s,to)?10:7}[id];
-  const physical=id==='pin'||id==='strike'&&u.id!=='sela';
-  if(id==='strike')gain(u);
-  for(const enemy of enemies(s))if(area.includes(enemy.at)){
-   hit(s,e,enemy,power,{physical});
-   if(['pin','bash','frost'].includes(id))silence(s,events,enemy);
-  }
-  if(id==='frost')for(const p of area){
-   delete s.fire[p];delete s.steam[p];s.ice[p]=2;
-  }
-  if(id==='ember')ignite(s,events,e);
  }
  shorten(s,events);
 }
 
 function resolve(s,events,i){
+ if(!i)return;
  shorten(s,events,[i]);
  const f=unit(s,i.actor);
  if(!f.hp||i.interrupted)return;
@@ -350,10 +307,14 @@ function resolve(s,events,i){
  const parries=[];
  for(const u of heroesUp(s))if(i.tiles.includes(u.at)){
   const dodge=ranged&&!!(s.steam[u.at]||cell(u.at).kind==='shelter');
-  const h=hit(s,e,u,i.power+(f.effect==='sleet'&&s.ice[u.at]?3:0),{dodge});
-  if(h.damage&&!u.guard&&mission)mission.onHit(s,e,f,u,{restore,shift:to=>step(events,u,[u.at,to],true)});
-  if(i.kind==='volley'&&(!f.effect||f.effect==='venom')&&h.damage&&!u.guard&&u.focus){
-   gain(u,-1);h.focus=-1;
+  const h=hurt(s,e,u,i.power+(f.effect==='sleet'&&s.ice[u.at]?3:0),{dodge,ranged});
+  const poison=f.effect==='venom'||!f.effect&&i.kind==='volley';
+  if(h.damage&&!u.guard&&!(poison&&immune(u))){
+   if(mission)mission.onHit(s,e,f,u,{restore,shift:to=>step(events,u,[u.at,to],true)});
+   if(poison){
+    if(ranged&&u.focus){gain(u,-1);h.focus=-1}
+    if(s.bag&&u.hp)u.poison=2;
+   }
   }
   if(!ranged&&u.guard&&u.hp&&cell(f.at).links.includes(u.at))parries.push(u);
  }
@@ -361,8 +322,7 @@ function resolve(s,events,i){
  if(mission)mission.onAttack(s,e,f,wet);
  for(const u of parries){
   if(!f.hp)break;
-  const parry=emit(events,'parry',u,f.at,[f.at],u.name+' parries',f.id);
-  hit(s,parry,f,5);
+  counter(s,events,u,f);
  }
 }
 
@@ -377,21 +337,23 @@ function finish(s,events){
  return true;
 }
 const tideNames=['Low water','Water rising','High water'];
-function advance(s,events){
- for(const i of s.intents){
+function advance(s,events,skipAttacks=false){
+ if(!skipAttacks)for(const i of s.intents){
   resolve(s,events,i);
   if(finish(s,events))return;
  }
+ venom(s,events);
+ if(finish(s,events))return;
  for(const hazard of mission?.hazards(s)||[]){
   const event=emit(events,'burn',null,hazard.tiles[0],hazard.tiles,hazard.label);
-  for(const u of s.units)if(u.hp&&hazard.tiles.includes(u.at))hit(s,event,u,hazard.power);
+  for(const u of s.units)if(u.hp&&hazard.tiles.includes(u.at))hurt(s,event,u,hazard.power,{source:'spray'});
   if(finish(s,events))return;
  }
  const fires=Object.keys(s.fire);
  if(fires.length){
   const burn=emit(events,'burn',null,fires[0],fires,mission?'Burning ground':'Fen fire');
   for(const u of s.units)if(u.hp&&s.fire[u.at]){
-   hit(s,burn,u,u.id==='thorn'||cell(u.at).kind==='reeds'?5:3);
+   hurt(s,burn,u,u.id==='thorn'||cell(u.at).kind==='reeds'?5:3);
   }
   if(finish(s,events))return;
  }
@@ -400,15 +362,12 @@ function advance(s,events){
  const tide=emit(events,'tide',null,mission?goal:'F5',flooded,tideNames[s.tide]);
  tide.tide=s.tide;
  for(const p of flooded)delete s.fire[p];
- for(const u of s.units)if(u.hp&&u.id!=='mire'&&flooded.includes(u.at))hit(s,tide,u,4);
+ for(const u of s.units)if(u.hp&&u.id!=='mire'&&flooded.includes(u.at))hurt(s,tide,u,4);
  if(finish(s,events))return;
  for(const surface of [s.ice,s.steam,s.fire])for(const p of Object.keys(surface)){
   if(--surface[p]===0)delete surface[p];
  }
- for(const u of heroesUp(s)){
-  u.moved=u.acted=u.guard=false;
-  gain(u);
- }
+ renew(s,events);
  s.active=heroesUp(s)[0].id;s.round++;
  if(mission){
   const report=mission.round(s);
@@ -423,12 +382,12 @@ function summary(before,s,events,id){
  if(id==='end'){
   const changes=heroesUp(before).flatMap(u=>{
    const hp=unit(s,u.id).hp;
-   return hp===u.hp?[]:[u.name+(hp?' −'+(u.hp-hp):' falls')];
+   return hp===u.hp?[]:[u.name+(hp>u.hp?' +'+(hp-u.hp):hp?' −'+(u.hp-hp):' falls')];
   });
   return (changes.join(' · ')||'Party safe')+' · '+(events.find(e=>e.kind==='tide')?.text||tideNames[s.tide]);
  }
- const [action]=events,parts=[action.text],to=action.to;
- if(id==='move'){
+ const action=id==='lunge'?events.find(e=>e.kind==='strike'):events[0],parts=[action.text],to=action.to;
+ if(movement(id)){
   if(danger(before)[to])parts.push('Targeted');
   if(s.fire[to])parts.push('Fire');
   if(s.nextTide===2&&water(to,2)&&!s.ice[to])parts.push('Flood risk');
@@ -463,7 +422,7 @@ function apply(state,id,tile){
  if(why)return fail(why);
  if(id==='undo')return accept(copy(state.undo),[],'Move undone');
  // A context button may supply its own fixed square.
- if(tile==null&&(id==='channel'||id==='beacon'))tile=actor.at;
+ if(tile==null&&(autoTarget(o)||id==='channel'||id==='beacon'))tile=actor.at;
  if(!free(id)&&!legal(state,actor,o).includes(tile)){
   return fail(id==='move'?'Cannot reach that square.':'Choose a highlighted target.');
  }
@@ -473,12 +432,12 @@ function apply(state,id,tile){
   const u=unit(s,s.active);
   order(s,events,u,o,id==='guard'?u.at:tile);
   s.intents=s.intents.filter(i=>unit(s,i.actor).hp);
-  if(id==='move')s.undo=copy(state);
-  if(!finish(s,events)&&!ready(u))s.active=heroesUp(s).find(ready)?.id||u.id;
+  if(movement(id))s.undo=copy(state);
+  if(!finish(s,events)&&!ready(u))s.active=heroesUp(s).find(ready)?.id||(u.hp?u:heroesUp(s)[0]).id;
  }
  return accept(s,events,summary(state,s,events,id));
 }
-return {start,targets,options,wet,path,apply,preview:apply,hint,objective,danger,
+return {turns:{resolve,finish,advance,plan},start,targets,options,wet,path,apply,preview:apply,hint,objective,danger,
  objectiveTiles:s=>s.result?[]:mission?mission.objectiveTiles(s):[goal],
  actionLabel:s=>mission?mission.actionLabel(s):'Light beacon'};
 }
