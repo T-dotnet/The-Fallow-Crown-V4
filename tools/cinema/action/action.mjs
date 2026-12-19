@@ -30,12 +30,26 @@ const groups=[
   ['atlas','A Queen for an Hour','Act III · Varda','The river leads from Goldsmiths’ Square to Candle Arcade. The rest of Varda is still hidden.',
    'A painted map with striped awnings and a red sail. Only the market and nearby arcade are uncovered.'],
   ['town','Candle Arcade','Act III · Varda','Hire companions at the Rain Barrel or craft gear at the Gilt Hide.',
-   'A waterfront arcade with four gilded signs for the shop, tavern, forge and vestry.']
+   'A waterfront arcade with four gilded signs for the shop, tavern, forge and vestry.','candle-arcade'],
+  ['canopy','The Feast of Rain','Act III · Varda','Two guilds raise their banners. Mara has seven rounds to open both gates before the square floods.',
+   'A crowned portrait between red and turquoise bell towers above the flooded square.','canopy.webp'],
+  ['hour','The Last Key','Act III · Varda','The two winches on the bridge turn the gilded clock above Veyra.',
+   'A giant winged clock above the palace bridge as waves break around the piers.','hour.webp']
+ ],
+ [
+  ['phoenix','The Phoenix','Act IV · Model study','At Lantern Gate, the phoenix opens its wings over three nests. Look for the sun, the crescent and the star.',
+   'A vast scarlet and gold bird with turquoise eyes on its flight feathers spreads its wings above three glowing eggs.'],
+  ['crest','The crest','Act IV · Model study','Gold pins run from the brow to the red tips of the crest. A thin halo rises behind the crown.',
+   'Close view of the hooked gold beak, blue eye, swept feathers and delicate halo.'],
+  ['glide','On the wing','Act IV · Model study','High above the gate, the phoenix banks before choosing its line of attack.',
+   'The phoenix in a banking turn over dark water.'],
+  ['dive','The dive','Act IV · Model study','The talons swing forward in the last instant before the bird reaches the steps.',
+   'The phoenix extends its golden claws as it drops onto the upper terrace.']
  ]
 ];
 const tabs=[...document.querySelectorAll('.groups a')];
 const plates=groups.flatMap((items,group)=>items.map(([id,title,mode,text,alt,file=id])=>
- ({id,title,mode,text,alt,group,src:file+(group<2?'.webp':'.jpg')})));
+ ({id,title,mode,text,alt,group,src:file.endsWith('.webp')?file:file+(group<2?'.webp':'.jpg')})));
 const shot=$('#shot'),wide=matchMedia('(min-width:760px) and (min-height:570px)');
 let current,links=[];
 const ref=item=>'#'+item.id;
@@ -82,7 +96,7 @@ function show(){
   $('#series').replaceChildren(...links.map(p=>{
    const link=document.createElement('a');
    link.href=ref(p);link.title=p.title;
-   link.textContent=({mara:'Mara',front:'Front',context:'Strike',glove:'Glove',atlas:'Map',town:'Arcade'})[p.id]||p.title;
+   link.textContent=({mara:'Mara',front:'Front',context:'Strike',glove:'Glove',atlas:'Map',town:'Arcade',canopy:'Feast',hour:'Clock',glide:'Flight',crest:'Crest',dive:'Dive',phoenix:'Nest'})[p.id]||p.title;
    return link;
   }));
  }

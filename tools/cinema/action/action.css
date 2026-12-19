@@ -128,3 +128,8 @@ h2{grid-row:2;grid-column:2;color:#ffe7af;font-size:clamp(21px,5.8vw,31px);lette
  #story{font-size:15px}
  #series{display:none}
 }
+
+@media(max-width:420px),(max-height:569px) and (orientation:landscape){
+ .groups a{padding-inline:2px;letter-spacing:0;font-size:clamp(10px,3vw,12px)}
+ .groups a:first-child,.groups a:last-child{flex:1.32}
+}
