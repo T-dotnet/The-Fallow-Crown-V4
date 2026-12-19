@@ -49,7 +49,7 @@ function guide(vm){
   const jobTip='<p><b>Jobs and gear.</b> Use the Jobs emblem beside Sound. Moving earns 4 JP, an action earns 8, and a finishing blow earns 4 extra. Spending JP keeps your rank. Train a signature to equip it on a second job. A trait is passive once equipped.</p>';
   const orders='<p><b>Choose a tile.</b> Tap a lit tile to preview. Confirm the order or tap the same empty tile again. On touchscreens, hold a lit tile and slide to see the forecast, then lift to preview. The arrows cycle through legal targets.</p>'+
     '<p><b>Find your fighter.</b> The camera reticle centres your active fighter. Tap a portrait or figure to read its details without moving the camera. Choose Close-up to see a model.</p>'+
-    '<p><b>Move the camera.</b> Drag to turn and tilt. Pinch or scroll to zoom. Pan with two fingers or drag with the right mouse button. The centre icon restores the full board.</p>'+
+    '<p><b>Move the camera.</b> Drag to turn and tilt. Pinch or scroll to zoom. Scroll sideways to turn. Pan with two fingers or drag with the right mouse button. The reticle finds your fighter.</p>'+
     '<p><b>Keyboard.</b> Use 1 for Mara and 2 or 3 for companions. Press ↑ or ↓ to start aiming, then use the arrows to change targets. Enter confirms. Esc or right-click cancels. U undoes movement. Shift + Enter ends the turn.</p>'+
     '<p><b>Camera keys.</b> Home finds your fighter. Q and E rotate. Use + or − to zoom and 0 to reset.</p>'+
     '<p><b>Recruit companions.</b> Visit the tavern in '+(vm.chapter?.act===2?'Loafbridge':'Reedmarket')+' to hire and assign up to two companions.</p>'+

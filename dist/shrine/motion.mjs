@@ -2,6 +2,7 @@
 // rather than integrated between frames. The camera may hold or seek any pose.
 import * as T from './vendor/three.module.min.js';
 import {Forge, METAL, WOOD, gold, ivory, mix, clamp, smooth} from './forge.mjs';
+import {footprints,sampleBoot} from './footwork.mjs';
 
 const {sin,cos,PI,min,max,abs,sqrt}=Math;
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -70,6 +71,40 @@ function survey(p,amount){
  p.sword.slerp(quat(2.238+.018*sin(3*cycle-.48),.862+.055*sway,.101),amount);
  p.left.lerp(V(-.272,.128+.008*breath,.235),amount);
  p.shield.slerp(quat(-.147,-.725+.024*sway,-.178),amount);
+}
+
+// On the wardrobe dais Mara turns her shoulders towards the visitor.
+// The shield hangs from the bent left arm, leaving the belt, split skirt
+// and sword hand visible. The same grips survive a full orbit of the model.
+function present(a,p){
+ const {job,weapon}=a.fitting;
+ const cantor=job==='cantor',duel=job==='duelist',storm=job==='storm';
+ const saint=job==='saint',smith=job==='founder',heavy=smith||job==='warden';
+ const staff=['sceptre','nightstar','quill'].includes(weapon);
+ const phase=(p.clock%10)*PI/5;
+ const breath=sin(3*phase),weight=sin(phase-.85);
+ const gaze=beat(p.clock%10,2.1,2.8,3.8,4.87)-.72*beat(p.clock%10,6.6,7.37,8.15,9.24);
+ const settle=sin(3*phase-.79);
+ p.display=duel?.18:heavy?.157:.129;
+ p.x=(duel?.023:heavy?-.019:.018)+.009*weight;
+ p.y-=(duel?.051:heavy?.023:.008);
+ p.z=duel?.024:-.012;
+ p.turn=(duel?-.634:heavy?-.325:-.282)+.019*weight;
+ p.tilt=(duel?.048:smith?.005:-.034)+.009*weight;
+ p.lean=(duel?.098:heavy?.034:.011)+.012*breath;
+ p.look=-.436-p.turn+.167*gaze+.019*weight;
+ p.pitch=(cantor?.026:saint?-.117:-.06)-p.lean+.018*settle-.043*gaze;
+ p.roll=-p.tilt*.7+.014*weight;
+ p.left.set(duel?-.351:heavy?-.307:-.355,(heavy?.171:.123)+.009*settle,heavy?.24:.171);
+ p.shield.copy(quat(.089+.016*settle,heavy?-.58:-.536,duel?.175:-.087));
+ p.hand.set(duel?.349:.276,(cantor?.135:duel?.086:.103)+.009*breath,.16+.012*weight);
+ if(staff||storm||saint){
+  p.hand.set(.304,.096+.008*settle,.215);
+  p.sword.copy(quat((storm?.711:.388)+.021*settle,.52,-.193));
+ }else{
+  p.sword.copy(quat((cantor?2.447:duel?2.073:smith?2.208:2.324)+.021*settle,
+                   (duel?1.064:heavy?.877:.637)+.034*weight,.034));
+ }
 }
 
 // Companion silhouettes carry through walking and casting. The ferryman
@@ -166,6 +201,38 @@ function brace(p,amount,kind){
  if(kind==='dodge'){p.y-=.033*amount;p.tilt+=.085*amount;}
 }
 
+function crossBoard(a,p,e,pose){
+ const distance=pose.travel,route=pose.footing;
+ const steps=route.points.length-1;
+ const active=beat(distance,0,.235,steps-.238,steps);
+ const marks=footprints(a,route);
+ a.walk={event:e,marks};
+ p.feet=a.legs.map(leg=>sampleBoot(marks,leg.sign,pose,a.root.scale.x));
+ // Transfer weight over the supporting boot and swing the opposite arm.
+ // Follow the slope under this stride instead of the route's final height.
+ const i=Math.min(steps-1,Math.floor(distance));
+ const dy=route.points[i+1][1]-route.points[i][1];
+ const slope=clamp(dy*1.6,-1,1)*sin(PI*(distance-i));
+ const swing=clamp((p.feet[1].forward-p.feet[0].forward)*2.34,-1,1)*active;
+ p.weight=active;
+ p.x+=.028*swing;
+ p.y-=active*(.07-.042*swing*swing+.033*Math.abs(slope));
+ p.lean+=(.128+.124*slope)*active;
+ p.pitch-=(.098+.282*slope)*active;
+ p.turn+=.18*swing;
+ p.tilt-=.041*swing;
+ p.look-=.128*swing;
+ p.left.z+=.101*swing;
+ p.hand.z-=.105*swing;
+ p.hand.y+=.104*active;p.left.y+=.045*active;
+ if(a.id==='mara'){
+  // Carry the edge behind the hip, clear of the stair rising in front.
+  p.sword.slerp(quat(1.828-.138*slope,2.16,-.089),active);
+  p.shield.slerp(quat(-.079,-.359,-.168),active*.76);
+ }
+ p.flex=active*(.241+.064*slope);
+}
+
 function stride(p,event,t,travel){
  const jump=event.kind==='jump';
  const steps=max(1,(event.path?.length??2)-1);
@@ -195,9 +262,19 @@ function stride(p,event,t,travel){
  }
 }
 
+// Pick up the lead heel, plant just before contact and step back on the
+// recovery. The supporting foot stays down throughout a grounded attack.
+function advance(p,t){
+ const lift=beat(t,.221,.313,.341,.435);
+ const recover=beat(t,.589,.723,.772,.951);
+ p.leadLift=.078*lift+.052*recover;
+ p.leadPitch=-.186*lift+.151*recover;
+}
+
 // Rotate the flat of the blade after the cut. Pitch controls tip height, yaw
 // controls the arc across the opponent. A short hold keeps impact legible.
 function cut(p,t,reach,height,counter=false){
+ advance(p,t);
  const wind=beat(t,.004,.205,.251,.438);
  const swing=beat(t,.212,.445,.471,.718);
  const cross=beat(t,.428,.601,.664,.94);
@@ -210,7 +287,7 @@ function cut(p,t,reach,height,counter=false){
  p.z+=k*(-.081*wind+.069*step+.019*settle)+(clamp((reach-1)*.33,-.056,.13)+(counter?.096:0))*step;
  p.y-=.05*wind+(counter?.056:.086)*step+.019*cross;
  p.lean+=-.13*wind+.165*step+.066*cross-.045*settle;
- p.turn+=.82*wind-.37*swing-.62*cross;
+ p.turn+=(counter?.233:.82)*wind-.37*swing-.62*cross;
  p.tilt+=.13*wind+.044*swing-.12*cross;
  p.look+=-.55*wind+.28*swing+.39*cross;
  p.pitch+=-.096*wind-.15*swing+.11*cross;
@@ -220,7 +297,7 @@ function cut(p,t,reach,height,counter=false){
  p.hand.lerp(V(.183,.298+.125*height,.238),swing);
  p.hand.lerp(V(-.028,.116,.255),cross);
  p.hand.lerp(V(.203,.076,.279),back*.7);
- p.left.lerp(V(-.162,.23,.265),wind);
+ p.left.lerp(V(-.162,.23,.265),wind*(counter?.168:1));
  p.left.lerp(V(-.354,.104,-.098),max(swing,cross));
  p.shield.slerp(quat(.05,-1.34,-.42),max(swing,cross));
  // The hand starts above the shoulder. The point trails, then whips through.
@@ -248,6 +325,7 @@ function lunge(p,t,distance,height){
  p.drive+=.41*land+.323*drive;
 }
 function shieldAttack(p,t,height){
+ advance(p,t);
  const wind=beat(t,0,.24,.264,.436),strike=beat(t,.262,.44,.49,.79);
  const hold=beat(t,.39,.5,.61,.97),snap=damp(t,.458,34,8);
  p.y-=.08*wind+.091*strike;
@@ -262,27 +340,38 @@ function shieldAttack(p,t,height){
  p.shield.slerp(quat(-.21,-.37,.158),max(hold*.6,strike));
  p.hand.lerp(V(.395,.181,-.053),strike);
  p.sword.slerp(quat(2.035,1.007,-.15),strike);
+ p.contact={kind:'bash',height,amount:beat(t,.293,.44,.49,.729)};
  p.flex=.35*strike;
 }
 
+// Both actors use the same point on the convex shield. Coordinates are
+// relative to Mara's tile in the direction of the incoming blow.
+function shieldFace(kind,height){
+ if(kind==='bash')return V(.016,clamp(.839+.615*height,.43,1.151),.913);
+ if(kind==='counter')return V(.014,.806+.218*height,.542);
+ return V(-.037,.89+.22*height,.596);
+}
+
 function thrust(p,t,distance,height,blocked){
+ advance(p,t);
  const wind=beat(t,.002,.22,.29,.43);
  const spear=beat(t,.27,.437,.472,blocked?.64:.715);
  const draw=beat(t,.47,.609,.652,.92),snap=damp(t,.464,26,6);
  const length=clamp(distance,.75,2);
  p.aim=beat(t,.249,.411,.474,blocked?.57:.654);
- p.reach=length-(blocked==='parry'?.566:blocked?.491:0);p.rise=height;
+ p.reach=length;p.rise=height;
  p.grip=beat(t,.067,.232,.669,.932)*clamp(1.45-length,.02,.45);
  p.blocked=blocked;
  p.y-=.049*wind+.083*spear;
  p.x+=.048*wind-.04*spear;
- p.z-=.105*wind-(.105+(length-1)*.29)*spear+(blocked?.101:.021)*draw;
+ p.z-=.105*wind-((blocked?.015:.105)+(length-1)*.29)*spear+(blocked?.101:.021)*draw;
  p.lean+=-.086*wind+.225*spear-(blocked?.265:.015)*draw;
  p.turn+=.472*wind-.36*spear+.075*draw;
  p.look-=.385*wind-.19*spear;
  p.drive+=spear;p.back+=wind*.42;
  p.hand.lerp(V(.313,.307,-.169),wind);
- p.hand.lerp(V(blocked?.319:.312,.225+.18*height,.08+(length-1)*.28-(blocked?.219:0)),spear);
+ p.hand.lerp(blocked?V(.338,.228+clamp(.584*height,-.22,.412),-.218):
+   V(.312,.225+.18*height,.08+(length-1)*.28),spear);
  p.left.lerp(V(-.315,.17,.002),spear);
  p.shield.slerp(quat(-.167,-1.18,.08),spear);
  p.sword.slerp(quat(1.46,.11,0),beat(t,.005,.235,.651,.944));
@@ -448,6 +537,7 @@ function defense(p,t,kind,distance,height,step){
  p.hand.x+=.083*push;p.roll+=.098*snap;
  p.flex=.168*push;
  if(kind==='counter')cut(p,clamp((t-.359)/.547),distance,height,true);
+ p.contact={kind,height,amount:clash};
 }
 
 function recoil(p,t,power){
@@ -519,7 +609,7 @@ function plant(a,p){
    rig.position.y=max(rig.position.y,clearance(a.neck,hood)-neck.y);
   }
  }
- const goals=a.legs.map(({thigh,sign})=>{
+ const goals=a.legs.map(({thigh,sign},i)=>{
   const angle=p.step+(sign<0?PI:0);
   const lead=sign===1;
   // During contact the foot travels one third of a tile back relative to
@@ -533,16 +623,22 @@ function plant(a,p){
   forward+=lead?.237*p.drive:-.059*p.back;
   forward+=p.jump*(lead?.218:-.183)+p.kick*(lead?.096:-.116);
   width+=p.kick*(lead?.173:.025);
-  const airborne=.146*p.weight*lift*lift+p.jump*(lead?.145:.182)+p.kick*(lead?.047:.128);
-  const ankle=V(width,.075+airborne,forward);
+  if(p.display){
+   width=sign*p.display;
+   forward=sign*(p.display-.048);
+  }
+  const airborne=.146*p.weight*lift*lift+p.jump*(lead?.145:.182)+p.kick*(lead?.047:.128)+(lead&&p.leadLift||0);
+  const step=p.feet?.[i];
+  const ankle=step?V(step.width,.075+step.floor+step.lift,step.forward):V(width,.075+airborne,forward);
   ankle.lerp(V(lead?.251:-.113,.1043,(lead?.199:.247)+(span-.484)*.94),land);
   // Lower the hips before the rear leg overextends on a long thrust.
   const hip=thigh.position.clone().applyQuaternion(rig.quaternion);
   const reach=span-.0015,dx=rig.position.x+hip.x-ankle.x,dz=rig.position.z+hip.z-ankle.z;
+  const splay=p.display?(lead?.152:.586):.182+.29*land+p.rest*(lead?.247:-.068);
+  const pitch=.293*p.weight*lift*stride-.238*p.jump+(lead&&p.leadPitch||0);
+  const boot=step?quat(step.pitch,step.turn):quat(mix(pitch,-1.16,land),sign*splay,sign*.067*land);
+  ankle.y=max(ankle.y,(step?.floor??0)+clearance(a.legs[sign>0?1:0].foot,boot));
   if(!land)rig.position.y=min(rig.position.y,max(.232,ankle.y+sqrt(max(0,reach*reach-dx*dx-dz*dz))-hip.y));
-  const splay=.182+.29*land+p.rest*(lead?.247:-.068);
-  const boot=quat(mix(.293*p.weight*lift*stride-.238*p.jump,-1.16,land),sign*splay,sign*.067*land);
-  ankle.y=max(ankle.y,clearance(a.legs[sign>0?1:0].foot,boot));
   return {ankle,boot};
  });
  for(let i=0;i<a.legs.length;i++){
@@ -569,8 +665,8 @@ function bladeDirection(a,p,arm,goal,chest){
  const base=dir.clone(),spear=a.fen&&!a.ranger;
  let shift=p.grip||0;
  if(p.aim){
-  const center=p.blocked==='counter'?V(-.082,.741+.93*p.rise,p.reach):
-   p.blocked?V(.039,.852+.93*p.rise,p.reach):V(.003,.89+p.rise,p.reach);
+  const face=p.blocked&&shieldFace(p.blocked,-p.rise);
+  const center=face?V(-face.x,face.y+p.rise,p.reach-face.z):V(.003,.89+p.rise,p.reach);
   center.divideScalar(a.root.scale.x);
   const target=center.clone().sub(wrist);
   // Straighten the elbow for the extra reach of a cut up the steep stairs.
@@ -610,6 +706,16 @@ function reach(a,p){
   const blade=sign===1;
   const goal=blade?p.hand:p.left;
   const facing=blade?p.sword:p.shield;
+  if(!blade&&a.id==='mara'&&p.contact?.amount&&a.guard){
+   const {kind,height,amount}=p.contact;
+   const target=shieldFace(kind,height).divideScalar(a.root.scale.x);
+   const normal=quat(-.299*height,kind==='bash'?-.091:.084,kind==='counter'?.169:-.115);
+   const boss=a.guard.position.clone();
+   boss.z+=.136*a.guard.scale.z;
+   target.sub(boss.applyQuaternion(normal)).sub(rig.position).applyQuaternion(local);
+   goal.lerp(target,amount);
+   facing.slerp(local.clone().multiply(normal),amount);
+  }
   if(p.drop){
    // Fingers slacken as weapons settle flat. These resting points are
    // local to the root, so a change of viewing angle cannot move the body.
@@ -631,6 +737,12 @@ function reach(a,p){
   const pole=V(sign*.64,-.83,-.69);
   if(p.arch&&!blade)pole.lerp(V(-1.1,-.052,.388),p.arch);
   solve(shoulder,elbow,hand,goal,pole,facing);
+  if(p.display&&blade){
+   // Roll around the hilt until the wrist meets the base of the palm.
+   // This keeps the blade's direction fixed as the forearm follows it.
+   const fore=DOWN.clone().applyQuaternion(inv(hand.quaternion));
+   hand.rotateY(Math.atan2(fore.x,fore.z));
+  }
  }
 }
 
@@ -764,11 +876,12 @@ export function animate(a,time,event=null,progress=1,options={}){
  // pose. A new live event always resamples the complete rig.
  const reaction=active&&['parry','counter','dodge'].includes(e.kind);
  const guard=reaction?null:active&&e.kind==='guard'?e.guard:options.guard;
- const held=freeze?'down':reduce?guard||'standing':null;
+ const held=freeze?'down':reduce?a.fitting?'portrait':guard||'standing':null;
  if(held&&heldPoses.get(a)===held)return;
  heldPoses.set(a,held);
  const clock=reduce||freeze?0:time+({mara:0,mire:1.75,extra:3.34,archer:4.7,guard:7.23,mage:2.17,healer:5.86,smith:8.61,scout:3.98}[id]||0);
  const p=stance(a,clock);
+ a.walk=null;
  const distance=options.distance??1,height=clamp(options.height??0,-1.4,1.4);
  if(!freeze){
   if(a.ally)companion(a,p);
@@ -780,11 +893,13 @@ export function animate(a,time,event=null,progress=1,options={}){
     else if(!guard&&attacking&&!['weather','poison','burn'].includes(e.kind))busy=beat(t,0,.197,.836,1);
     else if(!guard&&struck)busy=beat(t,.46,.54,.79,1);
    }
-   survey(p,1-busy);
+   if(a.fitting&&!event)present(a,p);
+   else survey(p,1-busy);
   }
   if(!reduce&&attacking){
    const kind=active?e.kind:e.attack;
    if(kind==='lunge')lunge(p,t,distance,height);
+   else if(options.footing&&active&&(kind==='move'||kind==='enemy-move'))crossBoard(a,p,e,options);
    else if(kind==='move'||kind==='enemy-move'||kind==='jump'||options.moving&&active&&kind!=='dodge')stride(p,e,t,options.travel);
    else if(kind==='strike')cut(p,t,distance,height);
    else if(kind==='bash')shieldAttack(p,t,height);
@@ -800,6 +915,14 @@ export function animate(a,time,event=null,progress=1,options={}){
    else if(kind==='guard')brace(p,ramp(t,.04,.68),e.guard);
   }
   if(guard&&(reduce||!active||e.kind!=='guard'))brace(p,1,guard);
+  if(!reduce&&struck&&!attacking&&!guard&&a.guard&&['spear','strike','lunge','arrow'].includes(e.kind)){
+   // A clean hit gets inside the guard. Open a clear line to the cuirass
+   // before the weapon arrives, then let recoil carry the shoulder back.
+   const open=beat(t,.203,.416,.494,.717);
+   p.turn-=.186*open;p.look+=.171*open;
+   p.left.lerp(V(-.368,.131,.121),open);
+   p.shield.slerp(quat(.024,-1.223,-.202),open);
+  }
   if(!reduce&&struck&&t>=strikeAt){
    recoil(p,(t-strikeAt)/(1-strikeAt),e.kind==='counter'&&id==='mara'?.27:['burn','poison'].includes(e.kind)?.55:1);
   }

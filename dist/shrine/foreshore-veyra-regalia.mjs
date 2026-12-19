@@ -4,6 +4,8 @@ import {Forge,PI,TAU,sin,cos,rng,zero,shift,mix,tint,
 import {leaf,light,bole,black,blue,deep,hilite,red,darkRed,hide,sides,
   seal,star,lily,reflect,wire,line} from './foreshore-veyra-craft.mjs';
 
+import {LEATHER,ENAMEL,BROCADE,STEEL} from './materials.mjs';
+
 const skin='c97648',linen='f1dcb7',cord='e18937',lapis='15367f',blood='971522';
 // Each individual lame has a bevel, a bottom lip and a punched gilt rivet.
 function scales(m,surface,cols,rows,seed){
@@ -13,9 +15,9 @@ function scales(m,surface,cols,rows,seed){
   const c=tint(j%2?lapis:blue,r(.864,1.177));
   const A=P(.027,.136,.004),B=P(.972,.136,.004),C=P(.967,.94,.001),D=P(.033,.94,.001);
   const a=P(.158,.008,.009),b=P(.84,.008,.009);
-  m.quad(A,B,C,D,c,GLAZE);
+  m.quad(A,B,C,D,c,i%3?ENAMEL:STEEL);
   m.quad(A,a,b,B,i%3?hilite:leaf,METAL);
-  m.quad(D,A,P(0,.122,.001),P(0,.927),deep,GLAZE);
+  m.quad(D,A,P(0,.122,.001),P(0,.927),deep,STEEL);
   m.quad(C,B,P(1,.123,.002),P(1,.951),i%4?blue:leaf,METAL);
   m.quad(P(.495,.183,.008),P(.358,.316,.008),P(.495,.46,.008),P(.636,.316,.008),light,METAL);
  }
@@ -42,7 +44,7 @@ function coat(m){
  const skirts=[0,.062,.157,.257,.41,.53,.588,.72,.84,.944,1];
  for(let i=0;i<skirts.length-1;i++){
   const row=j=>line(36,t=>mantle(t*TAU,skirts[j]));
-  m.join(row(i),row(i+1),[leaf,blood,red,'ed2a22',blood,darkRed,red,'ed3225',red,blood][i],i?CLOTH:METAL,false);
+  m.join(row(i),row(i+1),[leaf,blood,red,'ed2a22',blood,darkRed,red,'ed3225',red,blood][i],i?BROCADE:METAL,false);
  }
  for(const v of [.151,.86])wire(m,line(36,t=>mantle(t*TAU,v)),v===.151?.0038:.0047,v===.151?leaf:blood);
  for(let i=-6;i<=6;i++){
@@ -66,7 +68,7 @@ function smallKey(m){
 }
 function belt(m){
  m.lathe(zero,[[.041,.186,.157],[.051,.188,.157],[.101,.171,.143],[.113,.171,.143]],
-  j=>[leaf,hide,light][j],CLOTH,24,0,.36,(p,a)=>shift(p,0,-.022*sin(a+.88)));
+  j=>[leaf,hide,light][j],LEATHER,24,0,.36,(p,a)=>shift(p,0,-.022*sin(a+.88)));
  for(let j=0;j<16;j++){
   const a=j*TAU/16,p=(u,v)=>[.183*sin(a+u*.077),.076+.017*v-.018*sin(a+.88),.154*cos(a+u*.077)];
   star(m,p,4);
@@ -86,9 +88,9 @@ function skirt(m,s){
   const u=i/14,w=(i+1)/14;
   for(let j=0;j<4;j++){
    const h=j/4,k=(j+1)/4;
-   m.quad(p(u,h),p(u,k),p(w,k),p(w,h),deep,CLOTH);
+   m.quad(p(u,h),p(u,k),p(w,k),p(w,h),deep,BROCADE);
   }
-  m.quad(p(u,.953),p(u,1.16),p(w,1.16),p(w,.953),i%2?blood:red,CLOTH);
+  m.quad(p(u,.953),p(u,1.16),p(w,1.16),p(w,.953),i%2?blood:red,BROCADE);
  }
  scales(m,(u,v,d)=>p(u,1-v,d),12,4,557);
  for(const u of [.035,.959])wire(m,line(7,t=>p(u,t,.008)),.006,leaf);
@@ -101,7 +103,7 @@ function skirt(m,s){
  // riding skirt. The hard gold should never sink beneath the soft leather.
  if(s===1)for(const u of [.468,.644,.82]){
   const P=(x,y)=>p(u+x*.048,.253+y*.065,.028);
-  wire(m,[p(u,.022,.01),p(u,.148,.014),P(0,-.726)],.0087,hide,CLOTH,6);
+  wire(m,[p(u,.022,.01),p(u,.148,.014),P(0,-.726)],.0087,hide,LEATHER,6);
   wire(m,line(14,t=>P(sin(t*TAU),cos(t*TAU))),.0065,leaf,METAL,5);
   const K=(x,y)=>p(u+x*.036,.336+.518*y,.027);
   wire(m,line(7,t=>K(0,t)),.0095,leaf,METAL,7);
@@ -128,16 +130,16 @@ export function seated(m){
    const a=(u+.121)*1.57;
    return F(.391+(.073+.012*v)*sin(a),-.56+.23*v+.024*cos(a),.118+.059*v+(.082+.021*v)*cos(a));
   };
-  m.join(line(10,t=>plate(t,0)),line(10,t=>plate(t,1)),blue,GLAZE,false);
+  m.join(line(10,t=>plate(t,0)),line(10,t=>plate(t,1)),blue,ENAMEL,false);
   for(const u of [0,1])wire(m,[plate(u,0),plate(u,1)],.005,light);
   lily(m,(x,y)=>shift(plate(.459+.318*x,.517+.366*y),s*.004,0,.004));
   const shoe=F(.394,-.626,.158);
   m.lathe(shoe,[[-.079,.066,.148],[-.061,.069,.15],[-.026,.067,.137],[.018,.06,.081,0,-.042]],
-   j=>j===0?black:hide,CLOTH,14,0,.41);
+   j=>j===0?black:hide,LEATHER,14,0,.41);
   m.oval(F(.394,-.662,.264),[.062,.035,.057],leaf,METAL,10,5);
   // Raised stirrup and leather suspended from the saddle tree.
   const path=[F(.383,-.201,.055),F(.471,-.313,.083),F(.481,-.51,.151),F(.467,-.602,.199)];
-  wire(m,path,.017,hide,CLOTH,6);wire(m,path.map(p=>shift(p,.016*s)),.0039,leaf);
+  wire(m,path,.017,hide,LEATHER,6);wire(m,path.map(p=>shift(p,.016*s)),.0039,leaf);
   wire(m,[F(.468,-.602,.199),F(.473,-.679,.201),F(.459,-.712,.198),
    F(.328,-.712,.198),F(.318,-.688,.188),F(.326,-.609,.196),F(.383,-.534,.174)],
    .011,leaf,METAL,7);
@@ -155,14 +157,14 @@ export function sleeve(m,s){
   const a=u*TAU,r=.119-.041*v*v+d;
   return [s*.014+r*sin(a),-.151+.207*v-.027*s*sin(a),1.045*r*cos(a)];
  };
- m.lathe([s*.014,0,0],[[-.142,.112,.113],[.004,.095,.113],[.061,.058,.074]],deep,GLAZE,16);
+ m.lathe([s*.014,0,0],[[-.142,.112,.113],[.004,.095,.113],[.061,.058,.074]],deep,STEEL,16);
  scales(m,p,12,3,6012+s);
  for(const v of [.021,.351,.686])wire(m,line(19,t=>p(t,v,.006)),.0043,leaf);
 }
 export function bracer(m){
  m.oval(zero,[.067,.064,.061],linen,CLOTH,9,5);
  m.lathe(zero,[[-.243,.046],[-.227,.047],[-.208,.049],[-.068,.068],[-.053,.076],[-.03,.069]],
-  i=>[leaf,blood,lapis,leaf,bole][i],METAL,14,0,.51);
+  i=>[leaf,blood,lapis,leaf,bole][i],ENAMEL,14,0,.51);
  const at=(u,v)=>{
   const r=.052+.018*v;
   return [r*sin(u),-.204+.136*v,r*cos(u)];
@@ -252,7 +254,7 @@ export function mantle(m){
   const band=i===1||i===cols-2||j===rows-2;
   const fold=sin(14.55*a+3.46*h);
   const c=edge?leaf:band?blood:fold<-.56?darkRed:fold<.13?'a50b1e':fold<.72?'cf1226':'f22924';
-  m.quad(P(a,h),P(b,h),P(b,k),P(a,k),c,edge?METAL:CLOTH);
+  m.quad(P(a,h),P(b,h),P(b,k),P(a,k),c,edge?METAL:BROCADE);
  }
  for(const u of [-.984,-.899,.899,.984])wire(m,line(32,t=>P(u,t,.003)),.0046,light);
  for(const v of [.931,.977])wire(m,line(40,t=>P(2*t-1,v,.0035)),.0047,leaf);
@@ -279,7 +281,7 @@ export function pennant(m){
   };
   for(let i=0;i<18;i++)for(const v of sides){
    const a=i/18,b=(i+1)/18;
-   m.quad(p(a,0),p(b,0),p(b,v),p(a,v),v===1?'f32927':'a71528',CLOTH);
+   m.quad(p(a,0),p(b,0),p(b,v),p(a,v),v===1?'f32927':'a71528',BROCADE);
   }
   wire(m,line(18,t=>p(t,s)),.0027,leaf,METAL,4);
  }

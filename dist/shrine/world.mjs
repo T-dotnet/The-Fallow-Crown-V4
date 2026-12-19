@@ -61,12 +61,13 @@ export async function makeWorld(canvas,reduce=false,quality='auto'){
   if(dirty||t-prev>1000/(from?44:23))render(t);
   request();
  }
- function render(t,force=false){
+ function render(t,force=false,take=null){
   if(!scene||!desired)return;
   prev=t;
   if(reduce||single||t-first>640)from=null;
   view=from?blendView(from,desired,smooth(0,600,t-first)):desired;
-  const seconds=single||reduce?2.36:t/1000;
+  if(take)view={...view,span:view.span*take.span,yaw:view.yaw+take.turn};
+  const seconds=take?.seconds??(single||reduce?2.36:t/1000);
   const u=art.u;
   u.climate.value=0;u.night.value=kind==='atlas'?.19:.27;u.veil.value=0;u.tide.value=0;u.sea.value=0;u.energy.value.set(0,0,0);
   u.beacon.value=0;u.flame.value.set(7,1,1);
@@ -120,5 +121,5 @@ export async function makeWorld(canvas,reduce=false,quality='auto'){
  document.addEventListener('visibilitychange',request);
  densityChanges(()=>{from=null;update()});
  window.addEventListener('resize',()=>{from=null;update()});
- return {screen,update,magnify,settings(p){quality=p.quality;reduce=p.reduce;update()}};
+ return {...(single?{pose:take=>render(0,true,take)}:{}),screen,update,magnify,settings(p){quality=p.quality;reduce=p.reduce;update()}};
 }

@@ -3,7 +3,7 @@ import {demo,demoReturn} from './edition.mjs';
 import {recordDiscovery} from './diary-progress.mjs';
 import {lockZoom,aimBadge,previewStep,packLabels,holdMillis,holdMotion,frameBudget} from './touch.mjs';
 import {draggingTogether,frameActor,pinchZoom} from './zoom.mjs';
-import {arrowTarget,cameraFrame} from './controls.mjs';
+import {arrowTarget,cameraFrame,turnRate,wheelStep} from './controls.mjs';
 import {reversal} from './reversal.mjs';
 import {createVault,freshBook,chapter,prefKey,hubUrl} from './vault.mjs';
 import {purseVictory,supplies,candidates} from './provisions.mjs';
@@ -114,6 +114,20 @@ export async function mount(){
  function holdView(){
   cameraMove=null;
   vm.heldView??=stage.tacticalView(vm);
+ }
+ // Start a manual camera move from the visible frame, even when an ally
+ // was selected while zoomed in on someone else. Adopt the new follow
+ // target without snapping the viewpoint to that actor on the first drag.
+ function releaseView(){
+  const held=vm.heldView;
+  if(!held)return;
+  vm.heldView=null;
+  let next=stage.tacticalView(vm);
+  if(Math.abs(next.span-held.span)>1e-6){
+   vm.cam.zoom=clamp(vm.cam.zoom*next.span/held.span,.75,3.55);
+   next=stage.tacticalView(vm);
+  }
+  vm.cam.pan=add(vm.cam.pan,sub(held.look,next.look));
  }
  function choose(key){
   if(!vm.actions[key])return;
@@ -330,7 +344,7 @@ export async function mount(){
   cam.pan=frameActor(cam.pan,view,innerWidth,innerHeight,vm.insets,feet);
  }
  function camera(cmd,n=1){
-  if(!vm.inspect)vm.heldView=null;
+  if(!vm.inspect)releaseView();
   const animate=cmd!=='scale'&&!vm.reduce&&!manual&&!vm.inspect&&!vm.s.result;
   const from=vm.cam;
   if(animate)vm.cam={...(cameraMove?.to||from)};
@@ -582,11 +596,19 @@ export async function mount(){
   if(p.touch&&!suppress)timer=setTimeout(()=>{if(cursors.get(e.pointerId)===p)beginAim(p)},holdMillis);
  });
  function pan(dx,dy){
-  vm.heldView=null;
+  releaseView();
   const rate=stage.view.span/innerWidth;
   const {right,up}=axes(stage.view.yaw,stage.view.pitch);
   vm.cam.explore=true;
   vm.cam.pan=add(vm.cam.pan,add(mul(right,-dx*rate),mul(up,dy*rate))).map((v,i)=>clamp(v,i===1?-3:-5,i===1?3:5));
+ }
+ function orbit(dx,dy){
+  cameraMove=null;
+  releaseView();
+  const rate=turnRate(vm.cam.zoom);
+  vm.cam.yaw-=dx*rate;
+  vm.cam.tilt=clamp(vm.cam.tilt+dy*rate*.5,.32,1.19);
+  frameFighter();
  }
  canvas.addEventListener('pointermove',e=>{
   if(vm.busy||dialog.isOpen())return;
@@ -605,12 +627,7 @@ export async function mount(){
     zoomGesture(pinch,after,pinchZoom(pinch,after)/(vm.inspect?vm.closeZoom:vm.cam.zoom));
    }else if(vm.inspect){vm.orbit-=dx*.009;vm.lift=clamp(vm.lift+dy*.002,-.34,.24)}
    else if(p.pan||e.shiftKey)pan(dx,dy);
-   else{
-    vm.heldView=null;
-    vm.cam.yaw-=dx*.008;
-    vm.cam.tilt=clamp(vm.cam.tilt+dy*.004,.32,1.19);
-    frameFighter();
-   }
+   else orbit(dx,dy);
    vm.hover='';needsFrame=true;
   }else if(e.pointerType==='mouse'&&!vm.inspect&&!vm.details){
    const hover=stage.pick(vm,e.clientX,e.clientY,true)?.id||'';
@@ -649,8 +666,15 @@ export async function mount(){
  canvas.addEventListener('wheel',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return;
   e.preventDefault();
+  if(vm.busy||vm.details&&!vm.inspect||dialog.isOpen()||cursors.size)return;
+  const {orbit:across,ratio}=wheelStep(e,innerHeight);
+  if(across){
+   if(vm.inspect)vm.orbit-=across*.009;
+   else orbit(across,0);
+   vm.hover='';needsFrame=true;return;
+  }
   const at={x:e.clientX,y:e.clientY};
-  if(!vm.busy&&(!vm.details||vm.inspect))zoomGesture(at,at,Math.exp(-clamp(e.deltaY,-260,260)*.00186));
+  if(ratio!==1)zoomGesture(at,at,ratio);
  },{passive:false});
  // A confirmed order has already been resolved. Save its final frame if the
  // phone backgrounds the page during the camera cut, even on the last blow.

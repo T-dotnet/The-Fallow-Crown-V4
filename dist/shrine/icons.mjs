@@ -188,6 +188,9 @@ const icons={vesper,reliquary,vesna,aftertone,watchlight,founder:foundryBell,'jo
  left, right:g('translate(32 0) scale(-1 1)',left),
  in:lens+s('M8.8 13.4H18.1M13.4 8.8V18.1',2.15),out:lens+s('M8.8 13.4H18.1',2.15),
  reset:turn+gem(16,16,4.1,5.5)+gem(16,16,1.7,2.5,ink),
+ focus:petals(4,s('M3 10V4L4 3H10',2.2))+ring(16,11,6.1,1.3,light)+
+  f('M12.5 10 16 6.7 19.5 10 19 14 16 16.8 13 14Z')+
+  f('M5.5 24 8.5 19.8 12.6 17.6 16 20 19.4 17.6 23.5 19.8 26.5 24 16 26Z')+gem(16,22.9,1.9,2.3,ruby),
  undo:f('M2.2 12 14.3 2.6 14.3 9.2C24.7 8.1 31.6 16 29 28.7C26.4 17 21.1 15.1 14.3 16V22Z')+s('M10 10 6.8 12.2 10 14.4',1.1,ink),
  targets:halo+petals(4,f('M14.6 1H17.4L16.9 10 16 12 15.1 10Z'))+gem(16,16,3.6,3.6)+gem(16,16,1.65,1.65,ink),
  sound:sound+s('M20.2 11.1Q24.6 16 20.2 20.9M24.4 6.9Q32.5 16 24.4 25.1',2.2),

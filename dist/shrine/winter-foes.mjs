@@ -5,6 +5,8 @@ import {star,stamp,ray} from './road-craft.mjs';
 import {wire,bead,point,hoop,facet,attach,livery,changeCrest,leaf,crystal} from './patrol-craft.mjs';
 import {winterBeast} from './winter-beasts.mjs';
 
+import {ENAMEL,BROCADE,STEEL,FUR} from './materials.mjs';
+
 const both=[-1,1],pale='ebe7d6',frost='edfeff';
 const Q=s=>(x,y,z)=>[x*s,y,z];
 export const winterCompanies={
@@ -21,7 +23,7 @@ export const winterCompanies={
 };
 function jewel(m,q,w,p,points=6){
  m.oval(q,[w,w,.44*w],gold,METAL,12,4);
- m.oval(shift(q,0,0,w*.31),[w*.802,w*.802,.27*w],p.dark,GLAZE,12,4);
+ m.oval(shift(q,0,0,w*.31),[w*.802,w*.802,.27*w],p.dark,ENAMEL,12,4);
  star(m,shift(q,0,0,w*.601),w*.73,p.glint,points);
 }
 function tassel(m,a,h,p){
@@ -68,10 +70,10 @@ function feathers(m,s,root,n,w,h,p){
 }
 function fleece(m,r,a,b,w,col){
  const path=Array.from({length:11},(_,i)=>lerp(a,b,i/10));
- m.tube(path,w*.774,col,CLOTH,7);
+ m.tube(path,w*.774,col,FUR,7);
  for(let i=0;i<17;i++){
   const v=lerp(a,b,r()),q=shift(v,r(-w,w)*.391,r(-w,w)*.636,r(-w,w)*.536);
-  m.rod(q,shift(q,r(-w,w)*.72,r(-1.73*w,.111*w),r(-w,w)),r(.395*w,.738*w),0,tint(col,r(.63,1.221)),CLOTH,4,false);
+  m.rod(q,shift(q,r(-w,w)*.72,r(-1.73*w,.111*w),r(-w,w)),r(.395*w,.738*w),0,tint(col,r(.63,1.221)),FUR,4,false);
  }
 }
 function levy(m,p,bow){
@@ -91,7 +93,7 @@ function levy(m,p,bow){
   return;
  }
  m.lathe(zero,[[.169,.138],[.193,.153],[.227,.132],[.261,.119],[.299,.098],[.328,.018]],
-  i=>[p.fur,ivory,p.cloth,p.cloth,p.edge][i],CLOTH,19,0,.24);
+  i=>[p.fur,ivory,p.cloth,p.cloth,p.edge][i],BROCADE,19,0,.24);
  for(let j=0;j<12;j++){
   const t=TAU*j/12;
   wire(m,[arc(zero,t,.137,.203),arc(zero,t,.102,.294),[0,.333,0]],.0046,j%2?gold:p.edge);
@@ -135,7 +137,7 @@ function gall(m,p,bow){
   for(let j=0;j<4;j++){
    const q=path[j];
    leaf(m,q,shift(q,s*(.111-j*.016),.009+.037*j,-.097),.049,j%2?p.cloth:p.edge,s*(.227+.183*j));
-   bead(m,shift(q,.013*s,.019,.016),.023,j%2?'a20914':'e72a17',GLAZE);
+   bead(m,shift(q,.013*s,.019,.016),.023,j%2?'a20914':'e72a17',ENAMEL);
    point(m,q,shift(q,-.021*s,.039,.037),.013,gold);
   }
  }
@@ -144,7 +146,7 @@ function gall(m,p,bow){
    const x=j*.052,z=.115-.021*abs(j);
    facet(m,[[x,.165,z],[x-.04,.229,z],[j*.067,.412-.042*abs(j),z-.046],[x+.04,.229,z]],
     [x,.231,z+.027],j%2?p.mail:p.armor);
-   bead(m,[x,.242,z+.031],.012,p.edge,GLAZE);
+   bead(m,[x,.242,z+.031],.012,p.edge,ENAMEL);
   }
  }
  jewel(m,[0,.185,.127],.032,p,5);
@@ -247,7 +249,7 @@ function apiary(m,p,bow){
  const radius=bow?.149:.173,h=bow?.169:.18;
  const ribs=[[h,radius],[h+.013,radius+.013],[h+.035,radius-.019],[h+.047,radius-.019],
   [h+.071,radius-.038],[h+.106,radius-.041],[h+.132,radius-.079],[h+.143,radius-.081],[h+.153,.027]];
- m.lathe(zero,ribs,i=>[gold,p.dark,p.cloth,p.mail,p.armor,p.edge,p.dark,gold][i],CLOTH,24,0,.183);
+ m.lathe(zero,ribs,i=>[gold,p.dark,p.cloth,p.mail,p.armor,p.edge,p.dark,gold][i],ENAMEL,24,0,.183);
  for(let j=0;j<12;j++){
   const t=TAU*j/12;
   wire(m,ribs.map(([y,w])=>arc(zero,t,w+.002,y)),.0023,gilt);
@@ -279,21 +281,21 @@ function caravan(m,p,bow){
   const y=.148+j*.027,w=.133+.011*sin(PI*j/folds);
   const warp=(q,t)=>shift(q,.005*sin(t+j),.016*sin(t+j*.644)+.009*cos(t*2),0);
   m.lathe(zero,[[y,w],[y+.008,w+.009],[y+.023,w+.013],[y+.036,w]],
-    i=>i===0?j%2?gold:p.armor:j%2?p.cloth:p.edge,CLOTH,24,j*.331,.527,warp);
+    i=>i===0?j%2?gold:p.armor:j%2?p.cloth:p.edge,j%2?BROCADE:CLOTH,24,j*.331,.527,warp);
  }
- m.oval([0,.148+folds*.027,-.004],[.133,.054,.13],p.cloth,CLOTH,17,5);
+ m.oval([0,.148+folds*.027,-.004],[.133,.054,.13],p.cloth,BROCADE,17,5);
  for(let j=0;j<3;j++){
   const path=Array.from({length:13},(_,i)=>{
    const a=(i/12-.5)*3.76;
    return arc(zero,a,.146+.005*cos(j),.068-j*.031+.017*sin(a+1.764*j));
   });
   const hem=path.map(q=>shift(q,0,-.041,-.005));
-  m.join(path,hem,j===0?p.armor:j===1?p.cloth:p.mail,CLOTH,false);
+  m.join(path,hem,j===0?p.armor:j===1?p.cloth:p.mail,j===1?BROCADE:CLOTH,false);
   wire(m,path,.0031,j===1?p.edge:gilt);
  }
  const sash=[[-.117,.223,-.045],[-.172,.191,-.152],[-.192,.076,-.206],[-.147,-.058,-.251],[-.174,-.114,-.303]];
  const other=sash.map(q=>shift(q,.046,.017,-.032));
- m.join(sash,other,p.cloth,CLOTH,false);
+ m.join(sash,other,p.cloth,BROCADE,false);
  wire(m,sash,.003,gilt);
  jewel(m,[0,.204,.148],.052,p,8);
  if(!bow)leaf(m,[.018,.212,.111],[.122,.473,-.135],.056,pale,.421);
@@ -365,7 +367,7 @@ function weapon(m,id,p){
    const rib=t=>shift(lerp(inner(t),outside(t),.586),0,0,.012*(1-t));
    for(let i=0;i<12;i++){
     const a=i/12,b=(i+1)/12;
-    m.quad(outside(a),outside(b),rib(b),rib(a),p.mail,METAL);
+    m.quad(outside(a),outside(b),rib(b),rib(a),p.mail,STEEL);
     m.quad(inner(a),inner(b),rib(b),rib(a),i%2?p.glint:gilt,METAL);
    }
    wire(m,Array.from({length:13},(_,i)=>outside(i/12)),.005,gold);

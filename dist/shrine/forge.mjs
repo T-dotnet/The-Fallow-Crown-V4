@@ -29,6 +29,8 @@ export const tint=(c,a)=>mul(rgb(c),a);
 export const blend=(a,b,k)=>lerp(rgb(a),rgb(b),k);
 export const group=(parent,p=zero)=>{const g=new T.Group();g.position.set(...p);parent?.add(g);return g};
 export const STONE=0,METAL=1,LEAF=2,GLOW=3,CLOTH=4,FACE=5,MOSAIC=6,WOOD=7,GLAZE=8,ENEMY=9,SKIN=10,FOAM=11;
+// Garment surfaces use object-space coordinates on the moving rig.
+export {LEATHER,ENAMEL,BROCADE,STEEL,FUR,HORN,SCALE} from './materials.mjs';
 export const gold='dc9c40',gilt='ffda83',brass='906031',ink='111f2a',ivory='e7d3a6',red='d23517';
 export const normal=(a,b,c)=>unit(cross(sub(b,a),sub(c,a)));
 const emptyUV=[0,0];

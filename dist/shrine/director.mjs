@@ -81,6 +81,7 @@ export function samplePose(s,e,t,heads=headings()){
    a.pos=lerp(here,there,u);a.travel=distance;a.moving=!evade;
    if(leap||evade)a.pos[1]+=4*k*(1-k)*(evade?.14:.74+Math.abs(a.height)*.26);
    else {
+    a.footing={points:p.map(id=>place(s,id)),facing};
     const dy=there[1]-here[1];
     // Stair treads project into the lower cell. Feet crest the upper lip
     // halfway across the edge, with the same profile when descending.
@@ -88,7 +89,8 @@ export function samplePose(s,e,t,heads=headings()){
    }
    if(!evade){
     const from=i?aim(p[i-1],p[i]):facing,to=aim(p[i],p[i+1]);
-    a.yaw=angle(from,to,smooth(0,.18,u));
+    const pivot=!i&&!leap?.18+.23*smooth(.513,2.38,Math.abs(angle(from,to,1)-from)):.18;
+    a.yaw=angle(from,to,smooth(0,pivot,u));
     if(i+1<n)a.yaw=angle(a.yaw,aim(p[i+1],p[i+2]),.47*smooth(.79,1,u));
     if(i&&u<.18)a.yaw=angle(from,to,.47+.53*smooth(0,.18,u));
    }else a.yaw=angle(aim(e.from,e.origin),dest[e.actor],k);

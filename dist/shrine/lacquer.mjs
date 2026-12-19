@@ -1,3 +1,4 @@
+import {finishes} from './finishes.mjs';
 import {rasterSize} from './resolution.mjs';
 import * as T from './vendor/three.module.min.js';
 import {rng,clamp,add,mul,cos,sin,PI} from './forge.mjs';
@@ -55,7 +56,7 @@ void main(){
  gl_Position=projectionMatrix*viewMatrix*q;
 }
 `;
-const frag=common+`
+const frag=common+finishes+`
 uniform sampler2D faceMap,enemyMap,queenMap,shadowInk;
 uniform float reflection,bias,beacon;
 uniform vec3 sun,eye;
@@ -160,8 +161,9 @@ void main(){
   c=base*(1.15+.09*sin(clockTime*6.+world.x*4.));
  }else if(mode<4.5){
   relief=.7;
-  float thread=sin(brush.z)*(1.-smoothstep(1.2,3.15,fwidth(brush.z)));
-  c=base*light*(1.+.319*tooth+.16*fleck+.18*broad+.056*thread);
+  float thread=fibre(brush.z);
+  c=base*light*(.98+.319*tooth+.165*fleck+.201*broad+.027*thread+loom(brush.xy));
+  c+=mix(base,vec3(.92,.73,.45),.34)*(.073*fres*fres+.025*key);
  }else if(mode<5.5||abs(mode-9.)<.2){
   relief=0.;
   vec3 paint=mode<5.5?texture2D(faceMap,st).rgb:texture2D(enemyMap,st).rgb;
@@ -171,6 +173,25 @@ void main(){
   relief=.11;
   c=texture2D(queenMap,st).rgb;
   c*=mix(light,vec3(1.,.94,.90),.66);c+=.07*max(.0,tooth);
+ }else if(mode>11.5){
+  vec4 mark=wash-vec4(.5);
+  vec4 detail=textureGrad(grain,brush.xy*vec2(3.04,3.86),dFdx(brush.xy)*vec2(3.04,3.86),dFdy(brush.xy)*vec2(3.04,3.86));
+  mark=mark*.45+(detail-vec4(.5))*.55;
+  if(mode<12.5){
+   relief=.78;c=hideFinish(base,light,brush.xy,mark,fres,key);
+  }else if(mode<13.5){
+   relief=.66;c=enamelFinish(base,light,mark,fres,gloss,sunValue);
+  }else if(mode<14.5){
+   relief=.8;c=silk(base,light,brush.xy,mark,fres,key);
+  }else if(mode<15.5){
+   relief=.83;c=steelFinish(base,light,brush.xy,mark,n,fres,gloss,sunValue);
+  }else if(mode<16.5){
+   relief=.73;c=furFinish(base,light,brush.xy,mark,fres,key);
+  }else if(mode<17.5){
+   relief=.81;c=hornFinish(base,light,brush.xy,mark,fres,key);
+  }else{
+   relief=.78;c=scaleFinish(base,light,brush.xy,mark,fres,gloss,sunValue);
+  }
  }else if(mode>10.5){
   relief=.11;
   c=base*(.84+.21*sin(world.y*10.+clockTime*6.+world.x*45.)+.2*wash.y);

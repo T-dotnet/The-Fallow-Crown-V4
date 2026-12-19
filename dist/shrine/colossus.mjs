@@ -1,6 +1,8 @@
 import * as T from './vendor/three.module.min.js';
 import {Forge,group,clamp,sin,cos,PI,TAU,mix,lerp,shift,add,sub,mul,arc,unit,cross,rng,zero,front,side,up,gold,gilt,brass,ivory,red,METAL,GLOW,GLAZE,CLOTH,MOSAIC,tint,smooth} from './forge.mjs';
 
+import {ENAMEL,BROCADE,STEEL} from './materials.mjs';
+
 const iron='233344', blue='1a4550', verdigris='3c7773', pitch='101420', bronze='744122', wine='74191a', ember='ff7821', lit='ffdb64', glass='53cabb';
 const sides=[-1,1];
 const path=(n,f)=>Array.from({length:n},(_,i)=>f(i/(n-1),i));
@@ -61,7 +63,7 @@ export function effigy(m,scars){
  m.oval([0,.045,-.218],[.654,.852,.44],pitch,CLOTH,15,11);
  // A pleated lining extends beneath the brow band and bridges the centre seam.
  m.lathe([0,0,-.224],[[.47,.621,.505],[.634,.657,.6],[.723,.606,.56],[.871,.226,.398],[.912,.065,.136]],
-   (j,i)=>j===2?(i%2?wine:blue):iron,CLOTH,20);
+   (j,i)=>j===2?(i%2?wine:blue):iron,BROCADE,20);
  m.tube([[0,.831,.273],[0,.902,.114],[0,.927,-.117],[0,.853,-.539],[0,.627,-.971]],.03,brass,METAL);
  m.lathe([0,-1.1,-.068],[[0,.401],[.095,.424],[.18,.398],[.255,.412],[.34,.403],[.48,.367]],j=>j%2?gold:bronze,METAL,15);
  for(const s of sides){
@@ -79,7 +81,7 @@ export function effigy(m,scars){
   let a=hem;
   for(let i=1;i<=9;i++){
    const b=hem.map(([x,y,z],j)=>[x*(1+.26*sin(i*.36)),y+(.092-.21*j/24)*sin(i*.33)-.41*(i/9)**3,z-i*.139]);
-   m.join(a,b,[gold,wine,red,blue,iron,blue,verdigris,iron,blue][i-1],i===1?METAL:CLOTH,false);
+   m.join(a,b,[gold,wine,red,blue,iron,blue,verdigris,iron,blue][i-1],i===1?METAL:i===5?CLOTH:BROCADE,false);
    if(i===2||i===4)m.tube(b,.018,gold,METAL,5);
    a=b;
   }
@@ -102,7 +104,7 @@ export function effigy(m,scars){
   const tip=shift(p,.16*sin(a),i===0?.37:Math.abs(i)===2?.29:.18,-.034);
   m.tube([p,lerp(p,tip,.45),tip],[.08,.054,.001],gilt,METAL,6);
   jewel(m,shift(p,0,0,.049),.06,.105,.046,gold);
-  jewel(m,shift(p,0,0,.093),.039,.061,.036,i?'92181b':glass,i?METAL:GLOW);
+  jewel(m,shift(p,0,0,.093),.039,.061,.036,i?'92181b':glass,i?ENAMEL:GLOW);
  }
 }
 function nimbus(m,r,sector){
@@ -124,7 +126,7 @@ function nimbus(m,r,sector){
   const l=point(c-.081,1.49,.045),h=point(c+.081,1.49,.045);
   m.panel([q,l,v,h],blue,METAL,.11,brass);
   m.tube([l,v,h],.023,gold,METAL,5);
-  m.fan([q,lerp(l,q,.19),lerp(v,q,.23),lerp(h,q,.19)],i%2?'26897c':'951e1a',GLAZE,point(c,1.523,.156));
+  m.fan([q,lerp(l,q,.19),lerp(v,q,.23),lerp(h,q,.19)],i%2?'26897c':'951e1a',ENAMEL,point(c,1.523,.156));
   if(i%2===0&&!broken){
    m.rod(point(c,1.45,-.03),point(c,i===0?1.95:1.908,-.06),.037,.003,gilt,METAL,5);
    m.rod(point(c-.044,1.82,-.025),point(c+.044,1.82,-.025),.018,.018,gold,METAL,4);
@@ -154,20 +156,27 @@ export function bell(m){
  jewel(m,[0,-.216,.127],.038,.074,.025,lit,GLOW);
 }
 function cuirass(m){
- m.lathe([0,0,-.08],[[-2.9,1.36,.96],[-1.42,.98,.69],[-1,.88,.68],[-.29,1.14,.86],[.48,1.44,.95],[.81,1.51,.79],[1,.77,.67],[1.68,.46,.39]],(j,i)=>[iron,blue,iron,'233546',blue][i%5],METAL,20,0,.15);
+ m.lathe([0,0,-.08],[[-2.9,1.36,.96],[-1.42,.98,.69],[-1,.88,.68],[-.29,1.14,.86],[.48,1.44,.95],[.81,1.51,.79],[1,.77,.67],[1.68,.46,.39]],(j,i)=>[iron,blue,iron,'233546',blue][i%5],STEEL,20,0,.15);
  for(let i=0;i<4;i++){
   const y=-1.98+i*.45,w=1+i*.047;
   const warp=([x,h,z],a)=>[x,h-.37*Math.max(0,cos(a))**4,z];
   m.lathe(zero,[[y,w,.79],[y+.062,w+.01,.804],[y+.13,w,.79],[y+.53,w-.1,.69]],(j,k)=>j===0?gold:j===1?bronze:k%2?blue:iron,METAL,16,0,0,warp);
  }
- m.lathe(zero,[[.5,.9,.81],[.57,.96,.89],[.72,.87,.82],[.86,.97,.79],[.93,1,.76],[1,.81,.74],[1.25,.7,.58]],j=>[gold,wine,red,gold,brass,wine][j],CLOTH,18,0,.26);
+ m.lathe(zero,[[.5,.9,.81],[.57,.96,.89],[.72,.87,.82],[.86,.97,.79],[.93,1,.76],[1,.81,.74],[1.25,.7,.58]],j=>[gold,wine,red,gold,brass,wine][j],BROCADE,18,0,.26);
  for(const s of sides){
   for(let k=0;k<4;k++){
    const p=[s*(1.42-k*.077),.85-k*.34,.269];
    const q=[s*.17,-.04-k*.242,1.01];
    const line=path(6,t=>shift(lerp(p,q,t),0,-.084*sin(PI*t),.238*sin(PI*t)));
    const top=line.map((v,i)=>shift(v,0,.22+.08*cos(i),-.052));
-   m.join(top,line,k%2?blue:iron,METAL,false);
+   m.join(top,line,k%2?blue:iron,k%2?ENAMEL:STEEL,false);
+   // A punched reed on each lamella. Its two folds meet along a gilt vein.
+   for(let j=0;j<4;j++){
+    const at=(u,v)=>shift(lerp(lerp(line[j],top[j],v),lerp(line[j+1],top[j+1],v),u),s*.008,0,.012);
+    const root=at(.14,.37),tip=at(.84,.72);
+    m.tri(root,at(.47,.73),tip,j%2?gold:brass,METAL);
+    m.tri(root,tip,at(.55,.36),j%2?brass:verdigris,j%2?METAL:ENAMEL);
+   }
    m.tube(line,.039,k%2?brass:gold,METAL,5);
    m.tube(top,.016,gilt,METAL,4);
   }
@@ -178,7 +187,7 @@ function lantern(m){
  for(const [r,w,c] of [[.58,.116,bronze],[.626,.031,gilt],[.526,.032,gold],[.469,.021,ember]]){
   m.tube(path(33,t=>[r*sin(TAU*t),r*1.17*cos(TAU*t),.049]),w,c,c===ember?GLOW:METAL);
  }
- m.oval([0,0,-.09],[.61,.71,.22],'631b10',METAL,15,8);
+ m.oval([0,0,-.09],[.61,.71,.22],'631b10',ENAMEL,15,8);
  m.oval([0,0,.092],[.429,.543,.251],'ed5413',GLOW,12,6);
  for(let i=-2;i<=2;i++){
   const a=i*.184;
@@ -205,7 +214,7 @@ function restraint(m,id){
    cord.forEach((v,i)=>{if(i%2===0)m.oval(v,[.047,.048,.045],gold,METAL,6,3)});
   }
   jewel(m,p,.177,.23,.118,gilt);
-  jewel(m,shift(p,0,0,.077),.127,.174,.08,wine);
+  jewel(m,shift(p,0,0,.077),.127,.174,.08,wine,ENAMEL);
   jewel(m,shift(p,0,0,.144),.064,.105,.043,lit,GLOW);
   return;
  }
@@ -233,7 +242,7 @@ function mantle(m,s){
    return [s*(.751+1.236*u+.907*t-.161*t*t),.91-2.418*t-tail+.16*u,
     -.23-.319*sin(t*PI)+.167*sin(u*6*PI+t*3)+.069*t];
   });
-  if(last)m.join(last,edge,i===1||i===11?brass:[red,'8b1e19','a62215',wine,'5c161f'][i%5],CLOTH,false);
+  if(last)m.join(last,edge,i===1||i===11?brass:[red,'8b1e19','a62215',wine,'5c161f'][i%5],i===1||i===11?CLOTH:BROCADE,false);
   if(i===2||i===9)m.tube(edge,.015,gold,METAL,4);
   if(i===4||i===7)pathLeft=edge;
   if(i===5||i===8)for(let j=2;j<10;j+=2){
@@ -255,7 +264,7 @@ function shoulder(m,s){
   jewel(m,shift(p,0,0,.046),.061,.132,.066,gold);
  }
  const crest=[.211*s,.042,.84];
- m.oval(crest,[.223,.222,.087],bronze,METAL,10,5);
+ m.oval(crest,[.223,.222,.087],s===1?wine:blue,ENAMEL,10,5);
  trim(m,shift(crest,0,0,.049),0,TAU,.19,gilt,METAL,.027);
  for(let i=0;i<6;i++){
   const q=shift(crest,0,0,.091);
@@ -277,7 +286,7 @@ function limb(m,s,forearm){
   const a=TAU*(i+.5)/12;
   const lo=arc(zero,a,.477,.317),hi=arc(zero,a,.526,.619);
   const l=arc(zero,a-.206,.516,.473),h=arc(zero,a+.206,.516,.473);
-  m.fan([lo,l,hi,h],(i+(s===-1?1:0))%2?iron:forearm?verdigris:blue,METAL,arc(zero,a,.535,.462));
+  m.fan([lo,l,hi,h],(i+(s===-1?1:0))%2?iron:forearm?verdigris:blue,i%2?STEEL:ENAMEL,arc(zero,a,.535,.462));
   m.tube([l,hi,h],.012,brass,METAL,4);
   if(i%2===0){
    const p=arc(zero,a,.547,.463);
@@ -299,12 +308,12 @@ function palm(m,s){
   const a=PI*i/5;
   const face=arc(zero,a,.56,.117);
   const p=arc(zero,a,.543,.303);
-  m.fan([arc(zero,a-.227,.599,.213),p,arc(zero,a+.227,.599,.213),arc(zero,a,.619,-.052)],s<0?'b1a288':verdigris,METAL,arc(zero,a,.644,.151));
+  m.fan([arc(zero,a-.227,.599,.213),p,arc(zero,a+.227,.599,.213),arc(zero,a,.619,-.052)],s<0?'b1a288':verdigris,s<0?STEEL:ENAMEL,arc(zero,a,.644,.151));
   m.tube([arc(zero,a-.227,.599,.213),arc(zero,a,.623,-.052),arc(zero,a+.227,.599,.213)],.019,brass,METAL,5);
   m.rod(face,arc(zero,a,.674,.143),.055,.046,gold,METAL,5);
  }
  m.rod([0,.396,0],[0,.556,0],.43,.388,gold,METAL,10);
- m.rod([0,.536,0],[0,.572,0],.325,.331,iron,METAL,10);
+ m.rod([0,.536,0],[0,.572,0],.325,.331,iron,STEEL,10);
  if(s<0){
   for(let i=0;i<7;i++)m.rod(arc([0,.579,0],i*TAU/7,.285),arc([0,.817,0],i*TAU/7,.314),.072,.007,gilt,METAL,5);
   m.oval([0,.61,0],[.165,.124,.165],glass,GLOW,8,4);

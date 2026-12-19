@@ -1,11 +1,13 @@
 // Thornback. The shell follows the animal's arch, with a second skin of
 // scalloped lamellae. All joints are in local space, with the nose along +Z.
-import {Forge,group,TAU,PI,sin,cos,clamp,smooth,mix,add,sub,mul,lerp,shift,tint,zero,unit,cross,METAL,GLOW,CLOTH,GLAZE,gold,gilt,brass} from './forge.mjs';
+import {Forge,group,TAU,PI,sin,cos,clamp,smooth,mix,add,sub,mul,lerp,shift,tint,zero,unit,cross,METAL,GLOW,GLAZE,gold,gilt,brass} from './forge.mjs';
+
+import {LEATHER,ENAMEL,BROCADE,STEEL,HORN,SCALE} from './materials.mjs';
 
 const ink='111727',blue='1a354c',azure='295365',black='160f17',bone='f1d8a1',
  skin='453539',hide='2e2530',wine='831817',scarlet='e13017',bronze='b7712e';
 const sides=[-1,1];
-const solid=(m,c,p,d,n=8,k=4,mode=GLAZE)=>m.oval(p,d,c,mode,n,k,.54);
+const solid=(m,c,p,d,n=8,k=4,mode=c===skin?SCALE:c===hide?LEATHER:GLAZE)=>m.oval(p,d,c,mode,n,k,.54);
 const bead=(m,p,r,c=gold)=>solid(m,c,p,[r,r,r],6,3,METAL);
 const wire=(m,path,r=.004,c=gold)=>m.tube(path,r,c,METAL,5);
 const meshed=(art,parent,pos,build)=>{
@@ -17,8 +19,9 @@ const band=(m,p,q,r,c=gold)=>m.rod(p,q,r,r*.984,c,METAL,9,false);
 function plate(m,p,center,c,outer=gold){
  const edge=p.map(v=>lerp(v,center,.125));
  const d=unit(sub(center,mul(p.reduce(add,zero),1/p.length)));
- m.join(p,p.map(v=>sub(v,mul(d,.012))),ink,METAL);
- m.join(p,edge,outer,METAL);m.fan(edge,c,METAL,center);
+ const finish=c===blue||c===azure||c===ink?SCALE:c===wine||c===scarlet?ENAMEL:METAL;
+ m.join(p,p.map(v=>sub(v,mul(d,.012))),ink,STEEL);
+ m.join(p,edge,outer,METAL);m.fan(edge,c,finish,center);
 }
 // Curved, fluted keratin. Growth rings follow the changing tangent.
 function horn(m,path,r,kind=0){
@@ -34,7 +37,15 @@ function horn(m,path,r,kind=0){
   });
   const col=kind===1?['592d1d','976032','bc8a50','ecc37a','ffd98f','fff3d4']:
             kind===2?['988883','e2c99a','f7e5b3']:['49291f','784533','aa7349','d99b59','efc98e','efdabb'];
-  if(j)m.join(rings[j-1],a,i=>tint(col[Math.min(j-1,col.length-1)],i%3===0?.8:i%2?1.08:1),kind===1?METAL:GLAZE);
+  if(j)m.join(rings[j-1],a,i=>tint(col[Math.min(j-1,col.length-1)],i%3===0?.8:i%2?1.08:1),kind===1?METAL:HORN);
+  // Raised growth lines cut across the flutes, following the original
+  // cross-sections even as the side horns curve away from the head.
+  if(!kind&&(j===3||j===4)){
+   const ridge=(f,k)=>a.map((p,i)=>lerp(lerp(path[j-1],path[j],f),lerp(rings[j-1][i],p,f),k));
+   const top=ridge(.56,1.065);
+   m.join(ridge(.43,1.006),top,tint(col[j-1],1.26),HORN);
+   m.join(top,ridge(.63,1.006),tint(col[j-1],.63),HORN);
+  }
   rings.push(a);
  }
  if(kind===2)return;
@@ -50,11 +61,11 @@ function skull(m){
  let row;
  for(const [z,x,y,h] of rows){
   const cur=Array.from({length:14},(_,i)=>[sin(TAU*i/14)*x,h+cos(TAU*i/14)*y,z]);
-  if(row)m.join(row,cur,i=>i===0||i===13?hide:skin,GLAZE);
+  if(row)m.join(row,cur,i=>i===0||i===13?hide:skin,SCALE);
   row=cur;
  }
  m.fan(row,black);
- solid(m,'281c1f',[0,-.071,.253],[.093,.055,.047],10,5);
+ solid(m,'281c1f',[0,-.071,.253],[.093,.055,.047],10,5,LEATHER);
  for(const s of sides){
   const P=(x,y,z)=>[x*s,y,z];
   const panel=(vertices,c,core)=>plate(m,vertices.map(v=>P(...v)),P(...core),c);
@@ -83,14 +94,14 @@ function muzzle(m){
  for(const s of sides){
   const P=(x,y,z)=>[s*x,y,z];
   horn(m,[P(.077,-.022,.134),P(.108,-.011,.168),P(.137,.012,.186),P(.155,.049,.193),P(.159,.096,.187),P(.148,.138,.169),P(.134,.163,.143)],[.035,.039,.034,.027,.018,.011,.001]);
-  for(let i=0;i<4;i++)m.rod(P(.078-i*.016,.01,.16+i*.011),P(.073-i*.016,.049,.16+i*.011),.009,.0004,bone,GLAZE,5);
+  for(let i=0;i<4;i++)m.rod(P(.078-i*.016,.01,.16+i*.011),P(.073-i*.016,.049,.16+i*.011),.009,.0004,bone,HORN,5);
  }
 }
 function shell(m){
  solid(m,hide,[0,.019,-.038],[.302,.253,.43],16,8);
  for(let i=0;i<5;i++){
   const z=.143-i*.076;
-  m.lathe([0,-.075,z],[[-.147,.056,.031],[-.114,.149,.053],[-.071,.21,.062],[0,.246,.067]],i=>['452622',hide,skin][i],GLAZE,9,0,.46);
+  m.lathe([0,-.075,z],[[-.147,.056,.031],[-.114,.149,.053],[-.071,.21,.062],[0,.246,.067]],i=>['452622',hide,skin][i],LEATHER,9,0,.46);
  }
  solid(m,skin,[0,.038,.169],[.277,.249,.232],13,6);
  for(const s of sides){
@@ -105,7 +116,14 @@ function shell(m){
     const t=.28+row*.462,z=.259-j*.111+row*.009;
     const P=(u,v,r=0)=>shellPoint(t+u*.295,z+v*.154,.026+(1-v)*.016+r);
     const v=[P(-1,.54),P(.97,.56),P(1,-.28),P(.55,-.58),P(.04,-1),P(-.52,-.65),P(-1,-.39)];
-    plate(m,v,P(.02,-.16,.024),[blue,azure,blue,ink][(j+row*2)%4],j%2?brass:gold);
+    const peak=P(.02,-.16,.024);
+    plate(m,v,peak,[blue,azure,blue,ink][(j+row*2)%4],j%2?brass:gold);
+    // Paired strokes of turquoise and rubbed brass follow the two lowest
+    // facets of each plate. Use the same triangle planes as the shell.
+    const inset=(i,u)=>shift(lerp(peak,v[i],u),s*sin(t)*.0014,cos(t)*.0014);
+    for(const i of [3,5]){
+     m.quad(inset(i,.69),inset(4,.59),inset(4,.67),inset(i,.72),i===3?'4d948e':brass,i===3?ENAMEL:METAL);
+    }
     const k=P(.01,-.21,.025);
     if(row===1){
      const n=P(0,-.66,.018);
@@ -115,7 +133,7 @@ function shell(m){
    }
   }
   const harness=Array.from({length:10},(_,i)=>shellPoint(1.59,.316-i*.075,.051));
-  m.tube(harness,.018,scarlet,CLOTH,6);
+  m.tube(harness,.018,scarlet,LEATHER,6);
   wire(m,harness.map(p=>shift(p,0,-.014)),.004,gold);
   // A second fine tie passes under the overlapping blue-black skirt.
   wire(m,harness.map((p,j)=>shift(p,s*.011,-.038-.035*Math.abs(sin(j*PI/3)),0)),.006,brass);
@@ -127,7 +145,7 @@ function shell(m){
   for(let j=0;j<3;j++){
    const h=harness[2+j*3];
    const p=shift(h,s*.032,-.114,-.065);
-   m.tube([h,shift(h,s*.036,-.052,-.015),p],[.012,.029,.006],wine,CLOTH,5);
+   m.tube([h,shift(h,s*.036,-.052,-.015),p],[.012,.029,.006],wine,BROCADE,5);
    bead(m,shift(h,s*.018,-.015,0),.014);
   }
   for(let j=0;j<3;j++){
@@ -139,12 +157,12 @@ function shell(m){
   const z=.219-i*.135,y=.048+.247*Math.sqrt(1-((z+.029)/.46)**2);
   const a=[0,y,z],h=[.341,.378,.348,.299,.222][i];
   const path=Array.from({length:7},(_,j)=>{const u=j/6;return shift(a,0,h*(u+.19*sin(u*PI)),h*(-.39*u-.45*u*u))});
-  solid(m,ink,a,[.112,.069,.11],9,4,METAL);
+  solid(m,ink,a,[.112,.069,.11],9,4,STEEL);
   horn(m,path,[.086,.072,.062,.047,.034,.019,.0008],i===0?1:0);
  }
  // Gorget and enamel chest drop.
  const bandPoints=Array.from({length:17},(_,j)=>[.275*sin(j/16*PI-PI/2),-.031-.134*sin(PI*j/16),.209+.125*sin(PI*j/16)]);
- m.tube(bandPoints,.026,wine,CLOTH,7);
+ m.tube(bandPoints,.026,wine,LEATHER,7);
  wire(m,bandPoints.map(p=>shift(p,0,.012,.019)),.005,gold);
  plate(m,[[0,-.103,.356],[.08,-.161,.331],[0,-.255,.367],[-.08,-.161,.331]],[0,-.17,.392],gold,gilt);
 }
@@ -153,7 +171,7 @@ function limb(art,parent,side,front){
  const f=front?1:-1;
  meshed(art,thigh,zero,m=>{
   solid(m,skin,[0,-.091,0],[.112,.173,.125]);
-  m.lathe(zero,[[-.157,.112,.117],[-.136,.122,.131],[-.015,.134,.15],[.043,.118,.136],[.086,.068,.084]],i=>[gold,blue,azure,ink][i],METAL,10,0,.42);
+  m.lathe(zero,[[-.157,.112,.117],[-.136,.122,.131],[-.015,.134,.15],[.043,.118,.136],[.086,.068,.084]],i=>[gold,blue,azure,ink][i],SCALE,10,0,.42);
   const P=(x,y,z)=>[side*x,y,z];
   plate(m,[P(.123,.041,0),P(.11,-.032,.121),P(.091,-.154,.074),P(.119,-.2,0),P(.091,-.154,-.074),P(.11,-.032,-.121)],P(.154,-.06,0),ink,gold);
   // The gilded tree matches the arch in the shrine.
@@ -166,7 +184,7 @@ function limb(art,parent,side,front){
  });
  meshed(art,shank,zero,m=>{
   solid(m,skin,[0,-.092,0],[.078,.151,.078],8,5);
-  m.lathe(zero,[[-.183,.079],[-.167,.089],[-.131,.079],[-.068,.092],[-.05,.094]],j=>[gold,ink,blue,brass][j],METAL,9);
+  m.lathe(zero,[[-.183,.079],[-.167,.089],[-.131,.079],[-.068,.092],[-.05,.094]],j=>[gold,ink,blue,brass][j],STEEL,9);
   solid(m,bronze,[0,-.004,.047*f],[.081,.082,.054],8,4,METAL);
  });
  meshed(art,foot,zero,m=>{
@@ -193,7 +211,7 @@ export function thornback(art){
  meshed(art,jaw,zero,muzzle);
  meshed(art,tail,zero,m=>{
   const p=[[0,0,0],[0,-.063,-.098],[0,-.1,-.189],[0,-.087,-.269],[0,-.044,-.334]];
-  m.tube(p,[.076,.061,.041,.024,.002],blue,METAL,8);
+  m.tube(p,[.076,.061,.041,.024,.002],blue,SCALE,8);
   for(let i=1;i<4;i++)band(m,p[i],lerp(p[i],p[i+1],.21),.074-i*.014);
  });
  const legs=sides.flatMap(s=>[true,false].map(f=>limb(art,rig,s,f)));

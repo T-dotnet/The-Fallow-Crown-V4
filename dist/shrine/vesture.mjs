@@ -2,6 +2,9 @@
 // neck. The original portrait, hair, hands, weapon sockets and rig stay put.
 import {Forge,PI,TAU,sin,cos,mix,clamp,lerp,shift,mul,add,sub,unit,cross,zero,
   METAL,CLOTH,GLAZE,SKIN,brass,gold,gilt,ivory} from './forge.mjs';
+import {ENAMEL,LEATHER,BROCADE,STEEL} from './materials.mjs';
+import {courses} from './gilding.mjs';
+import {embroidery,satin} from './embroidery.mjs';
 import * as foundry from './foundry.mjs';
 
 const white='fff2cd',pearl='f2deb0',cream='cfae71',ink='111924',bronze='91502a';
@@ -23,7 +26,7 @@ const disk=(m,p,r,c,metal=gold)=>{
   const at=(d,z)=>Array.from({length:10},(_,i)=>shift(p,r*d*sin(TAU*i/10),r*d*cos(TAU*i/10),r*z));
   const edge=at(1,0),inner=at(.78,.21);
   m.join(edge,inner,metal,METAL);
-  m.fan(inner,c,METAL,shift(p,0,0,r*.5));
+  m.fan(inner,c,ENAMEL,shift(p,0,0,r*.5));
   m.tri(shift(p,-.45*r,.16*r,.4*r),shift(p,-.09*r,.58*r,.33*r),shift(p,-.12*r,.15*r,.45*r),white,SKIN);
 };
 function kite(m,p,h,w,c,edge=gold,dir=0){
@@ -31,7 +34,7 @@ function kite(m,p,h,w,c,edge=gold,dir=0){
   const corners=[[0,1],[1,0],[0,-1],[-1,0]];
   const outer=corners.map(v=>pt(v)),inner=corners.map(v=>pt(mul([v[0],v[1],0],.77),.08*h));
   m.join(outer,inner,edge,METAL);
-  m.fan(inner,c,METAL,pt([-.16,.21],.28*h));
+  m.fan(inner,c,ENAMEL,pt([-.16,.21],.28*h));
 }
 function ring(m,y,x,z,h,c,tag=METAL,bias=0){
   m.lathe(zero,[[y,x,z],[y+h,x,z]],c,tag,12,0,.4,(v,a)=>shift(v,0,bias*sin(a)),false);
@@ -69,14 +72,14 @@ function hood(m){
   };
   const rows=profile.map((_,j)=>row(32,t=>section(j,t*TAU)));
   const colors=[ocean,gilt,teal,white,pearl,'e9d29b',ivory,'d9bb7b',teal];
-  for(let i=0;i<colors.length;i++)m.join(rows[i],rows[i+1],colors[i],i===1?METAL:CLOTH,false);
+  for(let i=0;i<colors.length;i++)m.join(rows[i],rows[i+1],colors[i],i===1?METAL:BROCADE,false);
   cord(m,rows[3],.0038,brass);
   for(const s of [-1,1]){
     const p=(x,y,z)=>[x*s,y,z];
     const seam=Array.from({length:7},(_,i)=>section(i+2,s*(.42+.032*i)));
     cord(m,seam,.0027,gold);
     const edge=[p(.081,.171,.089),p(.113,.174,.059),p(.125,.021,.062),p(.082,-.071,.11),p(.089,.082,.08)];
-    m.panel(edge,ocean,CLOTH,.007,brass);loop(m,edge,.003);
+    m.panel(edge,ocean,BROCADE,.007,brass);loop(m,edge,.003);
     disk(m,p(.104,.11,.08),.015,teal);
     cord(m,[p(.102,.096,.083),p(.102,.028,.095)],.0018,gilt);
     kite(m,p(.102,.023,.1),.019,.01,light);
@@ -102,8 +105,8 @@ function topknot(m){
     m.tube(ring,[.003,.009,.012,.014,.014,.013,.012,.012,.006,.003],
       ['552517','391817','522316','2c1514'][i%4],GLAZE,6);
   }
-  m.lathe([-.009,0,-.116],[[.179,.053,.054],[.185,.058,.056],[.202,.061,.061],[.207,.056,.06]],
-    i=>[gold,ruby,gilt][i],CLOTH,14,0,.54);
+  courses(m,[-.009,0,-.116],[[.179,.053,.054],[.185,.058,.056],[.202,.061,.061],[.207,.056,.06]],
+    [gold,ruby,gilt],[METAL,ENAMEL,METAL],14,0,.54);
   for(const s of [-1,1]){
     const from=[-.112,.212+.014*s,-.104+.019*s],to=[.115,.261+.039*s,-.124+.023*s];
     m.rod(from,to,.002,.003,gilt,METAL,6);
@@ -120,7 +123,7 @@ function diadem(m,storm){
   const point=(t,h,r=.107)=>[r*sin(t),.172+.026*(1-cos(t))+h,r*cos(t)-.016];
   for(let j=0;j<3;j++){
     const heights=[-.011,-.005,.014,.021];
-    strip(m,32,(u,v)=>point((u-.5)*TAU,heights[j+(v+1)/2]),j===1?c:metal,METAL);
+    strip(m,32,(u,v)=>point((u-.5)*TAU,heights[j+(v+1)/2]),j===1?c:metal,j===1?ENAMEL:METAL);
   }
   for(const s of [-1,1]){
     for(let i=0;i<(storm?4:5);i++){
@@ -150,7 +153,7 @@ function halo(m){
   }
   for(let i=0;i<32;i++){
     const a=i/32,w=.009;
-    m.quad(at(a-w,.221,.001),at(a,.214,.001),at(a+w,.221,.001),at(a,.228,.001),i%4?gilt:ruby,METAL);
+    m.quad(at(a-w,.221,.001),at(a,.214,.001),at(a+w,.221,.001),at(a,.228,.001),i%4?gilt:ruby,i%4?METAL:ENAMEL);
     const l=at(a-w,.212),r=at(a+w,.212),q=at(a,.183);
     m.tri(l,r,q,i%2?gold:ivory,METAL);
     if(i>10&&i<22)continue;
@@ -164,7 +167,7 @@ function halo(m){
 
 function wrap(m,h,r,z,colors,twist){
   m.lathe(zero,[[h,r*.81,z*.86],[h+.014,r,z],[h+.038,r*.95,z*.96],[h+.058,r*.72,z*.71]],
-    j=>colors[j],CLOTH,22,0,.62,(v,a)=>shift(v,.003*cos(a*3+twist),.017*sin(a*2+twist)-.029*cos(a)-.012*sin(a+twist),.006*sin(3*a+twist)));
+    j=>colors[j],BROCADE,22,0,.62,(v,a)=>shift(v,.003*cos(a*3+twist),.017*sin(a*2+twist)-.029*cos(a)-.012*sin(a+twist),.006*sin(3*a+twist)));
 }
 function stole(m,d,s,offset=0){
   const at=(t,u)=>{
@@ -173,19 +176,21 @@ function stole(m,d,s,offset=0){
     const tuck=1-.18*clamp(1-7*t);
     return [tuck*(.146+.024*sin(t*PI)-.033*t)*sin(angle),y+.008*u,tuck*z*cos(angle)+.013];
   };
-  strip(m,14,at,d.field);
+  strip(m,14,at,d.field,BROCADE);
   for(const k of [-1,1])cord(m,row(14,t=>at(t,k)),.0035,d.bright);
   for(let i=0;i<5;i++){
     const t=.14+.174*i;
-    const q=(u,v)=>shift(at(t+.047*v,u*.61),0,0,.002);
-    m.quad(q(-1,0),q(0,1),q(1,0),q(0,-1),i%2?d.bright:pearl,METAL);
+    const q=(u,v,z=.002)=>shift(at(t+.047*v,u*.61),0,0,z);
+    const lozenge=(k,z)=>[q(-k,0,z),q(0,k,z),q(k,0,z),q(0,-k,z)];
+    m.join(lozenge(1,.002),lozenge(.58,.0037),i%2?d.bright:pearl,METAL);
+    m.fan(lozenge(.58,.0037),i%2?d.trim:d.gem,ENAMEL,q(0,0,.006));
   }
 }
 function chest(m,id){
   const d=dyes[id],duel=id==='duelist',storm=id==='storm',saint=id==='saint';
   const skin=[[0,.119,.09],[.068,.108,.086],[.142,.1,.082],[.214,.121,.094],[.279,.148,.118],
     [.329,.153,.104],[.373,.137,.089],[.408,.074,.056]];
-  m.lathe(zero,skin,j=>j<2?d.trim:d.base,CLOTH,20,0,.58,
+  m.lathe(zero,skin,j=>j<2?d.trim:d.base,duel?LEATHER:BROCADE,20,0,.58,
     (v,a,i,j)=>shift(v,0,(j===5?.008:.004)*sin(a*3),.003*cos(a*8)));
   m.lathe(zero,[[.359,.056,.055],[.468,.05,.05],[.505,.045,.043]],'ac643f',SKIN,12);
   // The throat wrap is separate from the wide mantle, keeping the jaw
@@ -195,23 +200,29 @@ function chest(m,id){
     saint?[cream,ivory,white,pearl,gold]:[ocean,teal,'26ac9f','107875',gold];
   m.lathe(zero,[[.361,.087,.086],[.39,.097,.097],[.411,.089,.092],
     [.424,.091,.088],[.447,.066,.071],[.452,.064,.068]],
-    j=>cowl[j],CLOTH,20,0,.56,(v,a,i,j)=>shift(v,0,(.014-.0019*j)*sin(2*a+.42*j)-.004*cos(a)));
+    j=>cowl[j],BROCADE,20,0,.56,(v,a,i,j)=>shift(v,0,(.014-.0019*j)*sin(2*a+.42*j)-.004*cos(a)));
   if(duel){
     // Buckled leather cuirass. The sword shoulder is left free.
     for(let i=0;i<4;i++){
       const h=.062+i*.055,r=.114+i*i*.004,z=.093+i*i*.0035;
-      m.lathe([0,h,0],[[0,r,z],[.005,r+.001,z+.001],[.053,r+.002,z+.002],[.078,r+.004,z-.006]],
-        j=>[bronze,i%2?coal:'352325',jet][j],CLOTH,16,0,.46,(v,a)=>shift(v,0,-.013*cos(a)+.019*sin(a)),false);
+      courses(m,[0,h,0],[[0,r,z],[.005,r+.001,z+.001],[.053,r+.002,z+.002],[.078,r+.004,z-.006]],
+        [bronze,i%2?coal:'352325',jet],[METAL,LEATHER,LEATHER],16,0,.46,(v,a)=>shift(v,0,-.013*cos(a)+.019*sin(a)),false);
     }
     const belt=(u,k)=>{
       const a=.871-1.865*u+.123*k;
       return [(.153+.011*sin(u*PI)-.024*u)*sin(a),.363-.301*u+.009*k,(.13+.044*sin(u*PI)-.032*u)*cos(a)];
     };
-    strip(m,18,belt,russet);
+    strip(m,18,belt,russet,LEATHER);
     for(const s of [-1,1])cord(m,row(18,t=>belt(t,s)),.0023,gold);
+    for(let i=0;i<17;i++)for(const s of [-1,1]){
+      const tab=(v,h)=>shift(belt((i+v)/18,h*s),0,0,.0013);
+      m.quad(tab(.2,.62),tab(.73,.65),tab(.76,.78),tab(.24,.75),cream,LEATHER);
+    }
     for(const t of [.18,.27,.68,.77])disk(m,shift(belt(t,0),0,0,.003),.0055,brass);
     m.panel([[-.028,.226,.166],[.009,.257,.17],[.035,.231,.168],[-.008,.199,.168]],gold,METAL,.006,bronze);
-    m.panel([[-.019,.225,.171],[.008,.246,.173],[.022,.231,.173],[-.006,.207,.173]],leather,CLOTH,.004);
+    m.panel([[-.019,.225,.171],[.008,.246,.173],[.022,.231,.173],[-.006,.207,.173]],leather,LEATHER,.004);
+    cord(m,[[-.024,.213,.174],[.018,.245,.176]],.0027,gilt);
+    disk(m,[0,.231,.177],.009,ruby);
     wrap(m,.335,.164,.13,[oxblood,ruby,'d22f19'],.18);
     wrap(m,.366,.133,.119,[ruby,'eb3017',vermilion],1.27);
     wrap(m,.393,.105,.094,['b82010',vermilion,'de2110'],2.04);
@@ -221,7 +232,7 @@ function chest(m,id){
       const a=PI+(u-.5)*4.84,back=.5-.5*cos(a);
       return [(.125+.115*t)*sin(a),.333+(.079+.137*back)*t+.017*t*cos(8*a),(.104+.12*t)*cos(a)-.024*t];
     };
-    for(let i=0;i<4;i++)strip(m,32,(u,k)=>collar(u,(i+.5+.5*k)/4),[ink,midnight,'333666',azure][i]);
+    for(let i=0;i<4;i++)strip(m,32,(u,k)=>collar(u,(i+.5+.5*k)/4),[ink,midnight,'333666',azure][i],BROCADE);
     cord(m,row(32,u=>collar(u,1)),.005,silver);
     for(let i=0;i<11;i++)cord(m,[collar(i/10,0),collar(i/10,.99)],.0026,i%2?steel:gold);
     for(const s of [-1,1]){
@@ -229,7 +240,7 @@ function chest(m,id){
         const a=s*(.11+1.23*u),r=.139+.023*sin(PI*u);
         return [(r+.019*k)*sin(a),.182+.19*u+.041*k,(.133+.013*sin(PI*u))*cos(a)+.012+.006*k];
       };
-      strip(m,15,arm,azure);
+      strip(m,15,arm,azure,ENAMEL);
       for(const k of [-1,1])cord(m,row(15,t=>arm(t,k)),.004,silver);
       const bolt=row(8,t=>shift(arm(t,.39*(Math.round(t*8)%2?1:-1)),0,0,.003));
       cord(m,bolt,.003,gilt);
@@ -246,8 +257,17 @@ function chest(m,id){
     if(saint){
       // A small enamel triptych suspended beneath the collar.
       const plate=[[-.044,.18,.142],[-.049,.276,.142],[0,.315,.142],[.049,.276,.142],[.044,.18,.142],[0,.145,.142]];
-      m.panel(plate,oxblood,METAL,.012,brass);loop(m,plate,.005,gilt);
+      m.panel(plate,oxblood,ENAMEL,.012,brass);loop(m,plate,.005,gilt);
       star(m,[0,.235,.148],.047,gold,12);disk(m,[0,.235,.151],.017,white);
+      for(const s of [-1,1]){
+        // The narrow shutters of the reliquary flank the sun.
+        const q=(x,y,z=.143)=>[s*x,y,z];
+        const wing=[q(.05,.178),q(.049,.286),q(.064,.269),q(.071,.192)];
+        m.panel(wing,ruby,ENAMEL,.006,brass);
+        loop(m,wing,.0028,gold);
+        kite(m,q(.059,.231,.145),.032,.008,ivory,gilt,.055*s);
+        for(const y of [.191,.267])disk(m,q(.048,y,.148),.005,bronze,gold);
+      }
       for(const s of [-1,1])cord(m,[[s*.115,.361,.081],[s*.078,.318,.118],[s*.03,.283,.145]],.003);
     }else{
       disk(m,[0,.309,.143],.033,ocean);
@@ -256,15 +276,15 @@ function chest(m,id){
       kite(m,[0,.168,.117],.023,.013,light);
     }
   }
-  m.lathe(zero,[[.005,.129,.099],[.022,.138,.11],[.068,.123,.106],[.082,.118,.098]],
-    j=>[d.edge,duel?leather:d.trim,d.bright][j],duel?CLOTH:METAL,18,0,.34,(v,a)=>shift(v,0,.009*sin(a)));
+  courses(m,zero,[[.005,.129,.099],[.022,.138,.11],[.068,.123,.106],[.082,.118,.098]],
+    [d.edge,duel?leather:d.trim,d.bright],[METAL,duel?LEATHER:ENAMEL,METAL],18,0,.34,(v,a)=>shift(v,0,.009*sin(a)));
   kite(m,[0,.042,.118],.04,.041,d.gem,d.bright);
   for(const s of [-1,1]){
     disk(m,[s*.077,.042+.006*s,.089],.009,d.gem,d.edge);
     if(duel||storm){
       const bag=s<0?.85:1;
       m.lathe([s*.133,.013,.024],[[-.082*bag,.032,.044],[-.062*bag,.045,.068],
-        [.012,.048,.062],[.027,.028,.044]],duel?leather:midnight,CLOTH,10);
+        [.012,.048,.062],[.027,.028,.044]],duel?leather:midnight,LEATHER,10);
       disk(m,[s*.139,-.004,.088],.01,d.edge,d.bright);
     }
   }
@@ -275,20 +295,20 @@ function shoulder(m,id,s){
   if(bare){
     m.lathe(zero,[[-.223,.047,.048],[-.136,.056,.059],[-.047,.062,.066],[.014,.066,.071],[.043,.043,.045]],
       j=>j<2?'b97550':jet,SKIN,13,0,.72);
-    ring(m,-.151,.06,.062,.015,jet,CLOTH,.012);
+    ring(m,-.151,.06,.062,.015,jet,LEATHER,.012);
     ring(m,-.121,.061,.064,.012,gold,METAL,.009);
-    ring(m,-.065,.067,.071,.016,leather,CLOTH,-.017);
+    ring(m,-.065,.067,.071,.016,leather,LEATHER,-.017);
     return;
   }
   const x=s*.018,r=storm?.088:duel?.068:.082;
   m.lathe(zero,[[-.223,.047,.051],[-.179,.055,.057],[-.131,.064,.067],[-.043,.069,.075],[.029,.056,.061]],
-    j=>j%2?d.trim:d.base,CLOTH,12,0,.53,(v,a)=>shift(v,0,.009*sin(3*a)));
+    j=>j%2?d.trim:d.base,duel?CLOTH:BROCADE,12,0,.53,(v,a)=>shift(v,0,.009*sin(3*a)));
   ring(m,-.177,.062,.064,.012,d.edge,METAL,.009);
   if(storm){
     for(let j=0;j<2;j++){
       const h=-.089+.053*j;
-      m.lathe([x,h,0],[[0,r,r+.009],[.008,r+.003,r+.013],[.048,r-.004,r+.009],[.079,.054,.062]],
-        i=>[silver,midnight,azure][i],METAL,14,0,.36,(v,a)=>shift(v,0,-s*.021*sin(a)));
+      courses(m,[x,h,0],[[0,r,r+.009],[.008,r+.003,r+.013],[.048,r-.004,r+.009],[.079,.054,.062]],
+        [silver,midnight,azure],[STEEL,STEEL,ENAMEL],14,0,.36,(v,a)=>shift(v,0,-s*.021*sin(a)));
     }
     for(let i=-3;i<=3;i++){
       const a=s*PI*.5+i*.39,b=1-Math.abs(i)/4;
@@ -303,11 +323,12 @@ function shoulder(m,id,s){
   for(let j=0;j<count;j++){
     const q=r+.012*(count-1-j),y=-.038-.047*(count-1-j);
     const colors=duel?[bronze,russet,leather,coal]:saint?[brass,gilt,gold,white]:[gold,teal,white,ivory];
-    m.lathe([x,y,0],[[0,q,q+.007],[.005,q+.002,q+.012],[.015,q,q+.011],[.045,q-.006,q+.008],[.072,q-.032,q-.026]],
-      i=>colors[i],duel?CLOTH:METAL,15,0,.49,(v,a)=>shift(v,0,-s*.029*sin(a)));
+    courses(m,[x,y,0],[[0,q,q+.007],[.005,q+.002,q+.012],[.015,q,q+.011],[.045,q-.006,q+.008],[.072,q-.032,q-.026]],
+      colors,duel?[METAL,LEATHER,LEATHER,LEATHER]:[METAL,saint?METAL:ENAMEL,saint?METAL:STEEL,STEEL],15,0,.49,(v,a)=>shift(v,0,-s*.029*sin(a)));
   }
-  m.lathe([x,.004,0],[[-.012,r+.004,r+.014],[.001,r+.003,r+.011],[.034,r-.007,r],[.061,r-.035,r-.029],[.067,.02,.025]],
-    i=>[d.edge,duel?leather:d.base,duel?russet:d.base,d.bright][i],duel?CLOTH:METAL,14,0,.48,(v,a)=>shift(v,0,-s*.025*sin(a)));
+  courses(m,[x,.004,0],[[-.012,r+.004,r+.014],[.001,r+.003,r+.011],[.034,r-.007,r],[.061,r-.035,r-.029],[.067,.02,.025]],
+    [d.edge,duel?leather:d.base,duel?russet:d.base,d.bright],
+    [METAL,duel?LEATHER:STEEL,duel?LEATHER:STEEL,METAL],14,0,.48,(v,a)=>shift(v,0,-s*.025*sin(a)));
   for(let j=-3;j<=3;j++){
     const a=PI*.5*s+j*.37;
     const p=(h,w,k)=>[x+w*sin(a+k),h-.025*s*sin(a+k),(w+.009)*cos(a+k)];
@@ -317,24 +338,26 @@ function shoulder(m,id,s){
 }
 function bracer(m,id){
   const d=dyes[id],duel=id==='duelist',storm=id==='storm';
-  m.oval(zero,[.048,.052,.049],d.shade,duel?CLOTH:METAL,9,5);
-  m.lathe(zero,[[-.197,.035,.038],[-.16,.041,.046],[-.089,.049,.054],[-.034,.053,.058],[-.021,.052,.056]],
-    i=>i===3?d.edge:duel?leather:storm?midnight:d.base,duel?CLOTH:METAL,12,0,.44);
+  m.oval(zero,[.048,.052,.049],d.shade,duel?LEATHER:STEEL,9,5);
+  courses(m,zero,[[-.197,.035,.038],[-.16,.041,.046],[-.089,.049,.054],[-.034,.053,.058],[-.021,.052,.056]],
+    i=>i===3?d.edge:duel?leather:storm?midnight:d.base,
+    duel?[LEATHER,LEATHER,LEATHER,METAL]:[STEEL,STEEL,STEEL,METAL],12,0,.44);
   for(let i=0;i<(duel?5:3);i++){
     const t=i/(duel?4:2),r=.041+.016*t;
-    ring(m,-.179+.128*t,r,r+.004,duel?.016:.01,i===1?d.trim:d.edge,i===1?CLOTH:METAL,duel?.016*cos(4*i):0);
+    ring(m,-.179+.128*t,r,r+.004,duel?.016:.01,i===1?d.trim:d.edge,i===1?LEATHER:METAL,duel?.016*cos(4*i):0);
   }
   if(!duel)kite(m,[0,-.1,.059],.06,.023,d.gem,d.edge);
 }
 function shin(m,id){
   const d=dyes[id],duel=id==='duelist';
-  m.lathe(zero,[[-.291,.042,.048],[-.234,.043,.051],[-.159,.044,.052],[-.078,.054,.067],[-.021,.055,.062]],
-    j=>j===0?leather:duel?coal:d.base,duel?CLOTH:METAL,12,0,.43);
-  m.oval([0,0,.042],[.054,.058,.051],duel?leather:d.trim,duel?CLOTH:METAL,10,5);
+  courses(m,zero,[[-.291,.042,.048],[-.234,.043,.051],[-.159,.044,.052],[-.078,.054,.067],[-.021,.055,.062]],
+    j=>j===0?leather:duel?coal:d.base,
+    duel?[LEATHER,LEATHER,LEATHER,LEATHER]:[LEATHER,STEEL,STEEL,STEEL],12,0,.43);
+  m.oval([0,0,.042],[.054,.058,.051],duel?leather:d.trim,duel?LEATHER:ENAMEL,10,5);
   kite(m,[0,.004,.094],.052,.024,duel?coal:d.field,d.edge);
   for(const h of [-.235,-.208,-.081]){
     const r=h<-.09?.049:.058;
-    ring(m,h,r,r+.012,.013,h===-.208?d.trim:d.edge,h===-.208?CLOTH:METAL,duel?.014:0);
+    ring(m,h,r,r+.012,.013,h===-.208?d.trim:d.edge,h===-.208?LEATHER:METAL,duel?.014:0);
   }
   if(!duel)m.rod([0,-.092,.07],[0,-.214,.055],.004,.002,d.bright,METAL,5);
 }
@@ -348,18 +371,21 @@ function skirt(m,id){
   };
   for(let i=0;i<32;i++){
     const c=duel?i%5===0?leather:coal:i%4<1?d.trim:d.base;
-    strip(m,7,(v,s)=>cut((i+.5+s*.5)/32,v),c);
+    strip(m,7,(v,s)=>cut((i+.5+s*.5)/32,v),c,duel?LEATHER:BROCADE);
   }
   cord(m,row(32,u=>cut(u,1)),.005,d.edge);
   if(duel)return;
   const main=(u,v)=>[v*(.063+.017*u),.016-(storm?.287:.33)*u+.055*Math.abs(v)*u**5,
     .118+.111*u+.009*sin(u*PI)+.004*cos(4*v+u)];
-  for(let i=0;i<8;i++)strip(m,8,(t,k)=>main(t,(i+.5+k*.5)/4-1),i===0||i===7?d.edge:saint?ivory:d.field);
+  for(let i=0;i<8;i++)strip(m,8,(t,k)=>main(t,(i+.5+k*.5)/4-1),i===0||i===7?d.edge:saint?ivory:d.field,i===0||i===7?METAL:BROCADE);
   cord(m,row(10,t=>main(1,t*2-1)),.004,d.bright);
   for(const s of [-1,1])cord(m,row(8,t=>main(t,.758*s)),.0026,d.bright);
   for(let j=0;j<3;j++){
-    const pt=(t,s)=>shift(main(.25+.24*j+.098*t,.48*s),0,0,.005);
-    m.quad(pt(-1,0),pt(0,1),pt(1,0),pt(0,-1),j===1?d.trim:d.bright,METAL);
+    const pt=(t,s,h=.005)=>shift(main(.25+.24*j+.098*t,.48*s),0,0,h);
+    const plate=(r,h)=>[pt(-r,0,h),pt(0,r,h),pt(r,0,h),pt(0,-r,h)];
+    m.join(plate(1,.004),plate(.734,.006),d.bright,METAL);
+    m.fan(plate(.734,.006),j===1?d.trim:d.edge,j===1?ENAMEL:METAL,pt(0,0,.011));
+    if(!saint)disk(m,pt(0,0,.009),.007,j===1?d.gem:d.trim,d.bright);
   }
   if(saint)star(m,[0,-.139,.193],.047,gold,12);
 }
@@ -369,11 +395,11 @@ function thigh(m,id,s){
   const d=dyes[id],duel=id==='duelist';
   m.lathe(zero,[[-.298,.047,.056],[-.211,.056,.069],[-.114,.067,.078],[.018,.074,.073]],duel?'251c1f':d.trim,CLOTH,10);
   if(duel){
-    for(let i=0;i<2;i++)ring(m,-.218+.048*i,.069,.081,.021,i?leather:russet,CLOTH,.013*s);
+    for(let i=0;i<2;i++)ring(m,-.218+.048*i,.069,.081,.021,i?leather:russet,LEATHER,.013*s);
     if(s<0){
       const sash=(u,k)=>[-.025-.011*u+.039*k,.019-.289*u+.032*k*u,
         .091+.029*u+.018*k+.014*sin(PI*u)];
-      strip(m,9,sash,ruby);
+      strip(m,9,sash,ruby,BROCADE);
       cord(m,row(9,t=>sash(t,1)),.003,gold);
       cord(m,row(9,t=>sash(t,-1)),.002,oxblood);
       for(const u of [.37,.65]){
@@ -391,11 +417,11 @@ function thigh(m,id,s){
   };
   for(let i=0;i<16;i++){
     const c=i<2?d.field:i%5===0?d.shade:d.base;
-    strip(m,7,(u,k)=>point((i+.5+.5*k)/16,u),c);
+    strip(m,7,(u,k)=>point((i+.5+.5*k)/16,u),c,BROCADE);
   }
   for(const [h,c] of [[.874,d.bright],[.923,d.trim],[.973,d.edge]]){
     const w=h===.923?.027:.012;
-    strip(m,16,(u,k)=>{const p=point(u,h+k*w);return shift(p,s*.003*sin(PI*u),0,.003*cos(PI*u))},c,c===d.trim?CLOTH:METAL);
+    strip(m,16,(u,k)=>{const p=point(u,h+k*w);return shift(p,s*.003*sin(PI*u),0,.003*cos(PI*u))},c,c===d.trim?BROCADE:METAL);
   }
   cord(m,row(8,t=>point(0,t)),.003,d.edge);
 }
@@ -407,29 +433,48 @@ function cape(m,id){
       .805+.064*sin(PI*u)-.062*cos(TAU*u*3);
     const span=duel?.16:storm?.326:saint?.29:.259;
     const x=(.146+span*k)*(u*2-1)+bias*k+.033*k*sin(6*u+2*k);
-    return [x,.402-length*k+.046*k*sin(7*u),-.101-.133*k-.314*k*k+.026*cos(u*34+1.6*k)*(.53+k)+.048*(u*2-1)**2];
+    const ease=.021*cos(PI*.5*Math.min(1,k/.226))*(1-(u*2-1)**2);
+    return [x,.402-length*k+.046*k*sin(7*u),-.101-.133*k-.314*k*k+.026*cos(u*34+1.6*k)*(.53+k)+.048*(u*2-1)**2-ease];
   };
   for(let i=0;i<24;i++)for(let j=0;j<16;j++){
     const u=i/24,v=j/16,hem=j===15||j===13||i===0||i===23;
     const base=duel?i%5===0?russet:leather:saint?i%6<2?oxblood:ruby:storm?i%5===0?azure:midnight:i%5===0?pearl:white;
     const c=hem?d.edge:j===14?saint?ivory:d.field:base;
-    m.quad(cloth(u,v),cloth(u+1/24,v),cloth(u+1/24,v+1/16),cloth(u,v+1/16),c,hem?METAL:CLOTH);
+    m.quad(cloth(u,v),cloth(u+1/24,v),cloth(u+1/24,v+1/16),cloth(u,v+1/16),c,hem?METAL:duel?LEATHER:BROCADE);
   }
-  if(duel)return;
-  // Embroider through the folds. A sun icon, forked bolt and votive flame
-  // are legible from the rear as well as in a close shot.
-  const thread=(u,t)=>shift(cloth(u,t),0,0,-.008);
-  const goldwork=(points,c=d.bright,w=.005)=>cord(m,points.map(p=>thread(...p)),w,c);
+  // The sigils sit flush on the same triangles that billow during a run.
+  const sew=embroidery(m,24,16,cloth);
+  const goldwork=(points,c=d.bright,w=.005,z=.0018)=>satin(sew,points,w,c,z);
+  for(let i=0;i<17;i++){
+    const u=.082+i*.052;
+    sew([[u-.017,.91],[u,.885],[u+.017,.91],[u,.931]],i%2?d.edge:d.bright);
+  }
+  if(duel){
+    // The crossed, recurved blades of the sword school. The two hilts
+    // follow the long and short edges of her asymmetrical half-cape.
+    for(const s of [-1,1]){
+      const p=(u,v)=>[.5+s*u,v],z=s===1?.0032:.0016;
+      const curve=[p(-.251,.225),p(-.184,.33),p(-.063,.427),p(.156,.58)];
+      const edge=[p(-.251,.225),p(-.243,.354),p(-.123,.463),p(.119,.632)];
+      for(let j=0;j<3;j++)
+        sew([curve[j],edge[j],edge[j+1],curve[j+1]],j===0?gilt:gold,z);
+      goldwork(curve,ivory,.007,z+.0005);
+      goldwork([p(.129,.602),p(.262,.717)],gold,.023,z);
+      goldwork([p(.129,.602),p(.262,.717)],oxblood,.012,z+.0005);
+      goldwork([p(.061,.679),p(.136,.589),p(.243,.544)],gilt,.014,z+.001);
+    }
+    return;
+  }
   if(saint){
     for(const rad of [.161,.22]){
       goldwork(row(32,t=>[.5+rad*sin(t*TAU),.459+.83*rad*cos(t*TAU)]));
     }
     for(let i=0;i<16;i++){
-      const p=(u,r)=>thread(.5+sin(TAU*(i+u)/16)*r,.459+cos(TAU*(i+u)/16)*r*.83);
-      m.tri(p(-.34,.235),p(.34,.235),p(0,i%2?.28:.349),gilt,METAL);
+      const p=(u,r)=>[.5+sin(TAU*(i+u)/16)*r,.459+cos(TAU*(i+u)/16)*r*.83];
+      sew([p(-.34,.235),p(.34,.235),p(0,i%2?.28:.349)],gilt);
     }
     goldwork([[.5,.345],[.5,.55]],gold,.018);
-    goldwork([[.39,.421],[.61,.421]],gold,.018);
+    goldwork([[.39,.421],[.61,.421]],gold,.018,.0025);
   }else if(storm){
     for(const s of [-1,1])for(let i=0;i<2;i++){
       const x=.5+s*(.063+i*.173);
@@ -438,9 +483,9 @@ function cape(m,id){
   }else{
     for(const s of [-1,1]){
       const stroke=[[.5,.205],[.5+s*.097,.396],[.5+s*.171,.47],[.5+s*.153,.559],[.5,.702]];
-      goldwork(stroke,teal,.021);goldwork(stroke,gold,.004);
+      goldwork(stroke,teal,.021);goldwork(stroke,gold,.005,.0028);
     }
-    goldwork([[.5,.42],[.5,.7]],gold,.009);
+    goldwork([[.5,.42],[.5,.7]],gold,.009,.0032);
   }
 }
 function streamer(m,id,i){
@@ -458,7 +503,7 @@ function streamer(m,id,i){
     const rim=j===0||j===5;
     const c=duel?[oxblood,ruby,'cb200e',vermilion,'ec2f11',ruby][j]:
       rim?d.bright:saint?i?white:ruby:storm?j<3?azure:midnight:i?gold:teal;
-    strip(m,18,(u,v)=>point(u,(j+.5+v*.5)/3-1),c,rim&&!duel?METAL:CLOTH);
+    strip(m,18,(u,v)=>point(u,(j+.5+v*.5)/3-1),c,rim&&!duel?METAL:BROCADE);
   }
   if(!duel)for(const t of [.72,.764,.855])strip(m,6,(u,k)=>shift(point(t+.008*k,2*u-1),0,-.001),d.bright,METAL);
 }

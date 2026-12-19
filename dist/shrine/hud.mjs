@@ -316,7 +316,7 @@ export function createHUD(container,send){
   container.classList.add('battle-hud');
   container.innerHTML='<header class="bh-top"></header>'+
     '<div class="bh-lens" role="group" aria-label="Camera">'+
-    camera.map(([v,label])=>seal(label,'camera',v==='focus'?'targets':v,v,v==='focus'?'aria-keyshortcuts="Home"':'')).join('')+'</div>'+
+    camera.map(([v,label])=>seal(label,'camera',v,v,v==='focus'?'aria-keyshortcuts="Home"':'')).join('')+'</div>'+
     '<section class="bh-bottom" aria-label="Battle commands"></section>';
   const head=container.querySelector('.bh-top'),bottom=container.querySelector('.bh-bottom'),
     lens=container.querySelector('.bh-lens');

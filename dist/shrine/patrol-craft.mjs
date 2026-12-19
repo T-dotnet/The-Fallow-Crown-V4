@@ -2,6 +2,8 @@
 // of their parent joint, including the inspection and fall animations.
 import {Forge,TAU,sin,cos,abs,lerp,add,mul,sub,unit,cross,up,front,tint,blend,rgb,WOOD,METAL,GLOW,GLAZE,CLOTH,gold,gilt} from './forge.mjs';
 
+import {LEATHER,ENAMEL,BROCADE,STEEL,FUR,HORN,SCALE} from './materials.mjs';
+
 const both=[-1,1];
 const direct=part=>part.children.find(o=>o.isMesh);
 const wire=(m,path,r=.003,c=gold,n=5)=>m.tube(path,r,c,METAL,n);
@@ -11,7 +13,7 @@ const hoop=(m,p,r,w,c=gold,n=24)=>m.ring(p,r-w,r,c,METAL,n,'xy');
 const facet=(m,points,peak,c,trim=gilt)=>{
  const inner=points.map(v=>lerp(v,peak,.117));
  m.join(points,inner,trim,METAL);
- m.fan(inner,c,METAL,peak);
+ m.fan(inner,c,ENAMEL,peak);
 };
 const attach=(art,parent,name,fn)=>{
  const m=new Forge();fn(m);
@@ -23,6 +25,7 @@ const attach=(art,parent,name,fn)=>{
 
 // Dye only the original cloth, leather, enamel and iron. Painted faces, gold
 // leaf and the icon carried on the shield retain their own materials.
+const dyable=new Set([CLOTH,METAL,GLAZE,GLOW,WOOD,LEATHER,ENAMEL,BROCADE,STEEL,FUR,HORN,SCALE]);
 function livery(actor,p){
  const dyes=new Map();
  function mix(c,swatches){
@@ -43,13 +46,14 @@ function livery(actor,p){
   const {pigment,surface}=o.geometry.attributes,c=pigment.array;
   for(let i=0;i<surface.count;i++){
    const j=i*3,tag=surface.array[i];
-   if(tag!==CLOTH&&tag!==METAL&&tag!==GLAZE&&tag!==GLOW&&tag!==WOOD)continue;
+   if(!dyable.has(tag))continue;
+   const textile=tag===CLOTH||tag===BROCADE||tag===FUR;
    const r=c[j],g=c[j+1],b=c[j+2];
    const hex=(Math.round(255*r)<<16)|(Math.round(255*g)<<8)|Math.round(255*b);
    let dye=dyes.get(hex);
    if(tag===GLOW&&b<.48&&r>.68)dye=rgb(p.lamp);
-   else if(!dye&&tag===CLOTH&&r>g*2.35&&r>b*1.7)dye=tint(p.cloth,.57+r*.91);
-   else if(!dye&&tag===CLOTH&&g>r*1.41&&g>b)dye=tint(p.armor,.59+g*1.16);
+   else if(!dye&&textile&&r>g*2.35&&r>b*1.7)dye=tint(p.cloth,.57+r*.91);
+   else if(!dye&&textile&&g>r*1.41&&g>b)dye=tint(p.armor,.59+g*1.16);
    if(dye){c[j]=dye[0];c[j+1]=dye[1];c[j+2]=dye[2]}
   }
   pigment.needsUpdate=true;
@@ -63,7 +67,7 @@ function changeCrest(a,id){
  const g=direct(a.neck).geometry,{position:v,surface:s}=g.attributes;
  if(!a.ranger){
   let count=s.count;
-  while(count&&s.array[count-1]===CLOTH)count--;
+  while(count&&(s.array[count-1]===CLOTH||s.array[count-1]===FUR))count--;
   if(count>0)g.setDrawRange(0,count);
  }else if(id!=='ford'){
   for(let i=0;i<v.count;i+=3)if(abs(v.getX(i)-.104)<.00001&&abs(v.getY(i)-.185)<.00001&&abs(v.getZ(i)-.068)<.00001){
@@ -95,8 +99,8 @@ function crystal(m,a,b,w,p){
   return add(lerp(a,b,t),add(mul(u,w*k*sin(angle)),mul(v,w*k*cos(angle))));
  });
  const foot=row(0,.691),girdle=row(.187,1),crown=row(.714,.754);
- m.join(foot,girdle,i=>i%2?p.armor:p.mail,GLAZE);
- m.join(girdle,crown,i=>[p.mail,p.glint,p.armor,p.edge,p.mail,p.glint][i],GLAZE);
+ m.join(foot,girdle,i=>i%2?p.armor:p.mail,ENAMEL);
+ m.join(girdle,crown,i=>[p.mail,p.glint,p.armor,p.edge,p.mail,p.glint][i],ENAMEL);
  for(let i=0;i<6;i++)m.tri(crown[i],crown[(i+1)%6],b,i%2?p.glint:p.mail,METAL);
  m.tri(girdle[2],lerp(girdle[2],girdle[1],.213),crown[2],p.lamp,GLOW);
 }

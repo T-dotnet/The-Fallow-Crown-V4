@@ -5,6 +5,8 @@ import {dressWinter,winterCompanies} from './winter-foes.mjs';
 import {PI,TAU,sin,cos,min,abs,clamp,arc,shift,lerp,unit,zero,blend,METAL,GLOW,GLAZE,CLOTH,brass,gold,gilt,ivory} from './forge.mjs';
 import {star,lantern,stamp} from './road-craft.mjs';
 
+import {ENAMEL,BROCADE,STEEL,HORN} from './materials.mjs';
+
 const both=[-1,1];
 const companies={
  ford:{dark:'283223',armor:'566139',mail:'956030',cloth:'ad2913',edge:'ef5e1b',glint:'ffbf3d',lamp:'ff7527',fur:'633d2b',trim:'eda639'},
@@ -43,11 +45,11 @@ function antlers(m,p){
  for(const s of both){
   const Q=(x,y,z)=>[s*x,y,z];
   const beam=[Q(.225,.247,-.021),Q(.288,.329,-.148),Q(.359,.416,-.211),Q(.401,.497,-.27),Q(.419,.615,-.292)];
-  m.tube(beam,[.043,.034,.025,.019,.0005],ivory,GLAZE,7);
+  m.tube(beam,[.043,.034,.025,.019,.0005],ivory,HORN,7);
   for(let i=0;i<3;i++){
    const a=beam[i+1],b=shift(a,-s*(.037+i*.014),.113+i*.02,.112-i*.038);
    const peak=shift(b,s*.019,.071,-.042);
-   m.tube([a,b,peak],[.024,.016,.001],i===1?p.glint:ivory,GLAZE,6);
+   m.tube([a,b,peak],[.024,.016,.001],i===1?p.glint:ivory,HORN,6);
    point(m,lerp(b,peak,.658),peak,.008,gold);
   }
   wire(m,[Q(.199,.219,-.01),Q(.23,.253,-.025)],[.051,.049],gold,8);
@@ -74,7 +76,7 @@ function skiff(m,p,scout){
     [s*(.203+.01*i),.151+i*.046,-.038-.035*i],.027,i===2?p.edge:p.glint,.39*s);
   }
   const neck=[[0,.192,.117],[.014,.261,.096],[-.016,.299,.058],[-.021,.336,.034],[.003,.357,.027],[.026,.344,.031]];
-  m.tube(neck,[.032,.024,.016,.012,.017,.021],ivory,GLAZE,7);
+  m.tube(neck,[.032,.024,.016,.012,.017,.021],ivory,HORN,7);
   point(m,[.022,.348,.036],[.067,.328,.04],.012,gold);
   bead(m,[.022,.353,.048],.005,p.dark);star(m,[0,.184,.146],.034,gilt,8);
   return;
@@ -85,11 +87,11 @@ function skiff(m,p,scout){
  const roof=line(0,.114);
  for(const s of both){
   const rim=line(s,.019),cap=line(.812*s,.071);
-  m.join(rim,cap,i=>i%2?p.mail:p.armor,GLAZE,false);
-  m.join(cap,roof,i=>i%3?p.cloth:p.edge,CLOTH,false);
+  m.join(rim,cap,i=>i%2?p.mail:p.armor,ENAMEL,false);
+  m.join(cap,roof,i=>i%3?p.cloth:p.edge,BROCADE,false);
   wire(m,rim,.008,gilt);wire(m,cap,.006,gold);
   const a=[width*s,.235,0],b=[(width+.047)*s,.297,-.016],c=[(width+.028)*s,.369,.001];
-  m.tube([a,b,c,[(width+.057)*s,.392,.014]],[.031,.022,.015,.017],ivory,GLAZE,7);
+  m.tube([a,b,c,[(width+.057)*s,.392,.014]],[.031,.022,.015,.017],ivory,HORN,7);
   point(m,[(width+.055)*s,.393,.018],[(width+.089)*s,.378,.02],.011,gold);
   for(let i=0;i<3;i++)leaf(m,[.117*s,.136+i*.021,.048],[(.238-i*.01)*s,.204+.043*i,-.126],.026,i%2?p.glint:ivory,s*.336);
  }
@@ -160,12 +162,12 @@ function flue(m,p,scout){
  if(scout){
   // Slender, flame-shaped ornaments spring out of a blue enamel band.
   m.lathe([0,0,-.013],[[.169,.119,.133],[.189,.137,.151],[.222,.124,.139],[.252,.079,.12],[.267,.034,.057]],
-   j=>[gold,'153c59',p.cloth,gold][j],METAL,16);
+   j=>[gold,'153c59',p.cloth,gold][j],ENAMEL,16);
   for(let i=-2;i<=2;i++){
    const x=i*.049,k=1-.149*abs(i);
    const a=[x,.197,.133-.018*abs(i)],b=[x+.037,.234+.118*k,.042-.047*abs(i)];
    const d=[x+.013,.239+.194*k,-.079-.061*abs(i)];
-   m.tube([a,lerp(a,b,.494),b,shift(lerp(b,d,.436),-.024),d],[.013,.028,.023,.013,.001],i%2?p.edge:p.glint,GLAZE,6);
+   m.tube([a,lerp(a,b,.494),b,shift(lerp(b,d,.436),-.024),d],[.013,.028,.023,.013,.001],i%2?p.edge:p.glint,ENAMEL,6);
    wire(m,[a,shift(b,0,0,.021),d],[.004,.003,.001],gold);
    bead(m,a,.014,i%2?gold:p.lamp,i%2?METAL:GLOW);
   }
@@ -180,7 +182,7 @@ function flue(m,p,scout){
   const P=(d,y)=>arc(zero,a,d*r,y);
   const x=P(1.13,base),y=P(1.448,base+.051),z=P(.887,cap+.052),b=P(.654,cap-.015);
   const edge=(q,w)=>shift(q,sin(a)*w,0,cos(a)*w);
-  m.quad(x,y,z,b,i%2?p.armor:p.mail,METAL);
+  m.quad(x,y,z,b,i%2?p.armor:p.mail,STEEL);
   wire(m,[x,y,z],[.008,.009,.003],gold,4);
   const u=P(.809,cap-.039),v=P(.976,base+.043);
   wire(m,[u,v],.009,brass);
@@ -201,7 +203,7 @@ function bull(m,p){
  for(const s of both){
   const A=(x,y,z)=>[x*s,y,z];
   const beam=[A(.135,.119,.022),A(.256,.179,.038),A(.353,.224,.111),A(.407,.293,.177),A(.381,.379,.261),A(.323,.429,.327)];
-  m.tube(beam,[.096,.076,.059,.044,.023,.001],p.dark,GLAZE,9);
+  m.tube(beam,[.096,.076,.059,.044,.023,.001],p.dark,HORN,9);
   for(let i=0;i<4;i++){
    const r=[.089,.071,.056,.041][i];
    m.rod(lerp(beam[i],beam[i+1],.305),lerp(beam[i],beam[i+1],.559),r+.004,r+.003,i===2?p.lamp:gold,i===2?GLOW:METAL,8,false);
@@ -218,7 +220,7 @@ function kilnBack(m,p){
   const t=PI*(i/16-.5);
   return [.32*sin(t),height-.185*cos(t),.223+.141*cos(t)];
  });
- m.join(line(.039),line(-.057),p.armor,METAL,false);
+ m.join(line(.039),line(-.057),p.armor,STEEL,false);
  for(const h of [.031,-.056])wire(m,line(h),.014,gold);
  const upper=line(.018),lower=line(-.038);
  for(let i=0;i<16;i++){
@@ -240,7 +242,7 @@ function canopy(m,p,scout){
  const h=scout?.183:.207,r=scout?.204:.254,n=20;
  const profile=[[h-.029,r*.94],[h-.016,r],[h,r],[h+.024,r*.873],[h+.111,.108],[h+.155,.049],[h+.167,.014]];
  const warp=(v,t)=>shift(v,0,(.029*cos(t)+.012*cos(4*t))*v[1]/h+(scout?.053*sin(t):0),-.009-.204*min(0,v[2]));
- m.lathe(zero,profile,(j,i)=>[brass,gold,p.dark,i%4?p.armor:p.mail,p.dark,gold][j],GLAZE,n,0,0,warp);
+ m.lathe(zero,profile,(j,i)=>[brass,gold,p.dark,i%4?p.armor:p.mail,p.dark,gold][j],ENAMEL,n,0,0,warp);
  for(let i=0;i<n;i++){
   const a=i*TAU/n;
   const ribs=profile.slice(2,6).map(([y,d])=>warp(arc(zero,a,d+.004,y),a));
@@ -248,7 +250,7 @@ function canopy(m,p,scout){
   if(cos(a)<.419){
    const b=a+TAU/n,c=warp(arc(zero,b,r,h),b),d=ribs[0];
    const u=shift(d,0,-.09),v=shift(c,0,-.084);
-   m.quad(d,c,v,u,i%2?p.armor:p.dark,CLOTH);
+   m.quad(d,c,v,u,i%2?p.armor:p.dark,BROCADE);
    wire(m,[u,v],.003,gold,3);
   }
  }
@@ -282,7 +284,7 @@ function tideMask(m,p){
    wire(m,[q(.129,-.04-.019*i,.21),q(.203,-.013-.02*i,.161),q(.229,.006-.018*i,.084)],.005,gilt);
   }
   m.tube([q(.101,-.094,.151),q(.171,-.069,.249),q(.206,-.02,.291),q(.208,.096,.337)],
-   [.042,.033,.024,.002],p.glint,METAL,6);
+   [.042,.033,.024,.002],p.glint,HORN,6);
  }
 }
 function sluiceBack(m,p){
@@ -293,13 +295,13 @@ function sluiceBack(m,p){
    return [.38*sin(a),.059+.356*k*cos(a),z+delta-.078*cos(a)];
   });
   const a=row(.028,.96),b=row(-.012,1.076),c=row(-.12,1.153);
-  m.join(a,b,p.armor,METAL,false);m.join(b,c,i%2?p.dark:p.armor,METAL,false);
+  m.join(a,b,p.armor,STEEL,false);m.join(b,c,i%2?p.dark:p.armor,ENAMEL,false);
   wire(m,c,.008,gold);wire(m,b,.005,p.mail,4);
   bead(m,c[5],.019,p.glint);
  }
  for(const s of both){
   stamp(m,[s*.329,.106,-.041],s*PI/2,1,b=>{
-   b.rod([0,0,-.073],zero,.229,.196,p.armor,METAL,16);
+   b.rod([0,0,-.073],zero,.229,.196,p.armor,ENAMEL,16);
    hoop(b,[0,0,.003],.19,.018,gold);
    hoop(b,[0,0,.005],.16,.009,p.glint);
    for(let i=0;i<12;i++){
@@ -353,7 +355,7 @@ function shoulder(m,id,p,s){
  }else if(id==='kiln'){
   for(let i=0;i<3;i++){
    const a=q(.027,.047,.061-i*.058),b=q(.166,.094+i*.026,.083-i*.092);
-   m.rod(a,lerp(a,b,.61),.051,.039,p.armor,METAL,7);
+   m.rod(a,lerp(a,b,.61),.051,.039,p.armor,STEEL,7);
    m.rod(lerp(a,b,.47),lerp(a,b,.61),.044,.04,p.lamp,GLOW,7,false);
    point(m,lerp(a,b,.61),b,.039,gold);
   }

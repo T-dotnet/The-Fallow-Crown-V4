@@ -61,7 +61,9 @@ function forearm(m){
    const a=TAU*i/12;
    const p=(u,v)=>[x+h*u,cos(a+v)*w*1.049,sin(a+v)*w*1.049];
    m.quad(p(.159,0),p(.551,-.156),p(.871,0),p(.551,.156),gold,METAL);
-   m.rod(p(.457,0),[x+h*.457,cos(a)*w*1.096,sin(a)*w*1.096],.027,.023,brass,METAL,5);
+   const stud=[x+h*.457,cos(a)*w*1.096,sin(a)*w*1.096];
+   m.rod(p(.457,0),stud,.027,.023,brass,METAL,5);
+   m.oval(stud,[.022,.022,.022],i%2?teal:umber,ENAMEL,5,3);
   }
  }
  for(const s of sides){

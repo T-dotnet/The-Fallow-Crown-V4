@@ -30,13 +30,17 @@ export function wardrobe(art,units){
   disc.visible=show;
   if(!p)return;
   const key=[p.job,p.weapon,p.shield].join('-');
-  if(key===current)return;
+  if(key===current){
+   units.mara.fitting=show?p:null;
+   return;
+  }
   units.mara.root.removeFromParent();
   if(!cache.has(key)){
    const a=soldier('mara',art);wearJob(a,art,p.job);wearGear(a,art,p);
    cache.set(key,a);
   }
   units.mara=cache.get(key);
+  units.mara.fitting=show?p:null;
   art.actors.add(units.mara.root);
   current=key;
   // Keep all six job previews and the last two equipment combinations warm.

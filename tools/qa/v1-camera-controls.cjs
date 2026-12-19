@@ -79,6 +79,15 @@ async function characterControls(p,phone){
  await same(zoomed,'party badge after redraw',true);
  await p.keyboard.press('2');await same(zoomed,'keyboard ally');
  assert.equal(await p.evaluate(()=>window.glassfen.vm.mode),'move-archer');
+ if(!phone){
+  await p.mouse.move(552,318);await p.mouse.wheel(4,.5);
+  await p.waitForFunction(yaw=>window.glassfen.vm.cam.yaw!==yaw,zoomed.cam.yaw);
+  const turned=await snapshot(true);
+  assert.ok(Math.abs(turned.cam.zoom-zoomed.cam.zoom)<1e-8);
+  assert.ok(Math.abs(turned.cam.yaw-zoomed.cam.yaw)<.032,'A high-zoom orbit should be precise');
+  const shift=Math.hypot(...turned.view.look.map((n,i)=>n-zoomed.view.look[i]));
+  assert.ok(shift<.2,'A four-pixel trackpad scroll snapped to another fighter');
+ }
  await press('[data-do="camera"][data-value="focus"]');
  const focused=await snapshot(true);
  assert.ok(focused.cam.zoom>=2.4);
@@ -111,14 +120,14 @@ async function characterControls(p,phone){
  await p.keyboard.press('u');
  assert.equal(await p.evaluate(()=>window.glassfen.vm.s.at),'B6');
  await p.keyboard.press('q');assert.notEqual((await read(p)).cam.yaw,preview.cam.yaw);
- await p.keyboard.press('e');assert.equal((await read(p)).cam.yaw,preview.cam.yaw);
+ await p.keyboard.press('e');assert.ok(Math.abs((await read(p)).cam.yaw-preview.cam.yaw)<1e-10);
  await p.keyboard.press('Home');assert.ok((await read(p)).cam.zoom>=2.4);
  if(!phone){
   await p.mouse.move(552,318);await p.mouse.down({button:'middle'});
   await p.mouse.move(611,346);await p.mouse.up({button:'middle'});
   const dragged=await read(p);
   assert.ok(dragged.cam.pan.some(Boolean)&&!dragged.review&&!dragged.busy);
-  assert.equal(dragged.cam.yaw,preview.cam.yaw);
+  assert.ok(Math.abs(dragged.cam.yaw-preview.cam.yaw)<1e-10);
  }
  await session.detach();
  console.log(tag,'character, HP, portrait, party taps, explicit focus, keyboard orders and undo passed');
@@ -180,6 +189,25 @@ async function tablet(p){
  await gesture([416,431,482,540,625].map(x=>[x,45]));
  const dragged=await check();
  assert.ok(Math.abs(dragged.x-pinched.x-209)<2,'Two-finger pan lost its anchor');
+ // Release one finger first. A remaining finger can drift as it lifts.
+ // Use the browser's real pointer IDs for the staggered release.
+ await p.evaluate(()=>{
+  const canvas=document.getElementById('shrine');
+  window.touchIds=[];
+  canvas.addEventListener('pointerdown',event=>window.touchIds.push(event.pointerId));
+ });
+ const fingers=[{id:0,x:311,y:365},{id:1,x:462,y:365}];
+ await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:fingers});
+ const resting=await read(p);
+ await p.evaluate(()=>{
+  const [first,last]=window.touchIds;
+  if(!(first&&last))throw Error('Missing touch pointer IDs');
+  const send=(type,pointerId,clientX)=>document.getElementById('shrine').dispatchEvent(
+   new PointerEvent(type,{pointerId,clientX,clientY:365,pointerType:'touch',bubbles:true}));
+  send('pointerup',first,311);send('pointermove',last,506);send('pointerup',last,506);
+ });
+ await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ assert.deepEqual(await read(p),resting,'The last finger spun the board or issued an order');
  await session.detach();
  console.log('glassfen 832×767 DPR 2 · Retina wheel, max zoom, rotation and two-finger pan passed');
 }

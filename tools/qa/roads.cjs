@@ -136,13 +136,19 @@ async function campaign(browser,phone){
  async function uiOrder(cmd){
   const [key,to]=cmd.split('.');
   if(key==='end'){
+   const turn=await p.evaluate(()=>window.glassfen.vm.s.turn);
    const defeat=await p.locator(hud('end')+'[data-lethal]').count();
    await click(hud('end'));
    if(defeat){
     assert.equal(await p.locator('.bh-ending').count(),1);
     await click(hud('confirm'));
    }
-   assert.ok(await p.evaluate(()=>window.glassfen.vm.busy),'End turn did not resolve');
+   // Once the last patrol falls, some objective maps have no enemy
+   // animation to play and advance to the next turn immediately.
+   assert.ok(await p.evaluate(turn=>{
+    const {vm}=window.glassfen;
+    return vm.busy||vm.s.turn===turn+1||!!vm.s.result;
+   },turn),'End turn did not resolve');
    orders++;return;
   }
   if(key.startsWith('move-')||key.startsWith('art-')){

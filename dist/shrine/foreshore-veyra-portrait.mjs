@@ -6,6 +6,8 @@ import {TAU,sin,cos,zero,rng,mix,clamp,unit,cross,sub,shift,
   SKIN,ENEMY,METAL,GLAZE} from './forge.mjs';
 import {line,wire,reflect,seal,star,sides,lock,leaf,light,bole,deep,
  blue,red,darkRed,carve,joint,flutter} from './foreshore-veyra-craft.mjs';
+import {ENAMEL,FUR,STEEL} from './materials.mjs';
+
 const bronze='b46440',ink='1a1120',hair='231621',shine='704036';
 
 function complexion(paint){
@@ -133,12 +135,12 @@ function helmet(m){
  const levels=[[.146,.116,.14],[.151,.123,.149],[.164,.122,.147],[.171,.119,.144],
   [.207,.118,.139],[.227,.115,.133],[.257,.097,.115],[.284,.065,.083],[.297,.03,.046]];
  const shape=(p,a,i,j)=>shift(p,0,(.046*cos(a)+.008*cos(3*a))*clamp(1-j/8),-.014+.016*clamp(cos(a))**4*clamp(1-j/3));
- m.lathe(zero,levels,j=>[bole,light,leaf,deep,blue,'163e83',deep,leaf][j],METAL,28,0,.7,shape);
+ m.lathe(zero,levels,j=>[bole,light,leaf,deep,blue,'163e83',deep,leaf][j],ENAMEL,28,0,.7,shape);
  const peak=(u,v)=>{
   const a=1.28*u;
   return [.118*sin(a),.2+.056*v-.038*u*u-.018*Math.abs(u),.14*cos(a)+.024*(1-v)-.014-.01*v];
  };
- m.join(line(18,t=>peak(2*t-1,0)),line(18,t=>peak(2*t-1,1)),deep,GLAZE,false);
+ m.join(line(18,t=>peak(2*t-1,0)),line(18,t=>peak(2*t-1,1)),deep,STEEL,false);
  for(const v of [0,1])wire(m,line(18,t=>peak(2*t-1,v)),v===0?.0048:.0034,v===0?light:leaf);
  for(const s of sides){
   const F=reflect(s);
@@ -153,14 +155,14 @@ function helmet(m){
  }
  const jewel=(x,y)=>[x*.018,.229+.028*y,.149-.011*y];
  m.quad(jewel(0,1),jewel(1,0),jewel(0,-1),jewel(-1,0),leaf,METAL);
- m.oval([0,.228,.151],[.009,.013,.005],red,GLAZE,8,4);
+ m.oval([0,.228,.151],[.009,.013,.005],red,ENAMEL,8,4);
  const comb=(t,s,d=0)=>{
   const a=-.938+2.771*t;
   return [s*.026,.167+(.19+d)*cos(a),-.021-(.166+d)*sin(a)];
  };
  for(const s of sides){
   const edge=(t,w)=>comb(t,s,w);
-  m.join(line(20,t=>edge(t,-.061)),line(20,t=>edge(t,0)),deep,METAL,false);
+  m.join(line(20,t=>edge(t,-.061)),line(20,t=>edge(t,0)),deep,STEEL,false);
   for(const w of [-.04,-.006])wire(m,line(20,t=>edge(t,w)),.0048,leaf);
   for(let i=0;i<11;i++){
    const u=(i+.52)/11,p=(x,y)=>shift(edge(u+x*.022,-.023+.015*y),.002*s);
@@ -203,7 +205,7 @@ function plume(m){
   lock(m,[[x*.22,y,k],[x*.844,y+.081*cos(a),k-.031*sin(a)],[x*1.33,h+.027,-.237*u+.006],
    [x*1.21,h+.034,-.191-.089*u],[x,h-.05,z+.042],
    [x+.009,h-.147,z-.132],[x+.059,h-.112+r(-.048,.052),z-r(.236,.457)]],
-   [w*.4,w*.81,w,w*.88,w*.71,w*.4,.001],c,glint,Math.sign(x)||1,15);
+   [w*.4,w*.81,w,w*.88,w*.71,w*.4,.001],c,glint,Math.sign(x)||1,15,FUR);
  }
 }
 export function portrait(parent,paint){

@@ -2,7 +2,8 @@
 // translation along the charge lane. Every local pose is a function of the
 // supplied time and action fraction, so scrubbing never leaves a stale pose.
 import * as T from './vendor/three.module.min.js';
-import {TAU,sin,cos,add,sub,mul,unit,cross,clamp,smooth,CLOTH,METAL} from './forge.mjs';
+import {TAU,sin,cos,add,sub,mul,unit,cross,clamp,smooth,METAL} from './forge.mjs';
+import {LEATHER} from './materials.mjs';
 import {sides,joint,carve,flutter,anchor,leaf,light,hide} from './foreshore-veyra-craft.mjs';
 import {charger} from './foreshore-veyra-horse.mjs';
 import {portrait} from './foreshore-veyra-portrait.mjs';
@@ -52,7 +53,7 @@ function bridle(frame,paint,s){
   const rows=[-.014,-.01,.01,.014];
   for(let i=0;i<n;i++)for(let j=0;j<3;j++){
    const u=i/n,v=(i+1)/n,a=rows[j],b=rows[j+1];
-   m.quad([u,a,0],[v,a,0],[v,b,0],[u,b,0],j===1?hide:leaf,j===1?CLOTH:METAL);
+   m.quad([u,a,0],[v,a,0],[v,b,0],[u,b,0],j===1?hide:leaf,j===1?LEATHER:METAL);
   }
   for(let i=1;i<8;i++){
    const u=i/9;

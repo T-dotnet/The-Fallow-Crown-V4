@@ -3,8 +3,10 @@
 // sample the same local points as her original kit.
 import {
  Forge,PI,TAU,sin,cos,shift,tint,blend,zero,
- METAL,WOOD,GLOW,gold,gilt,brass,ivory
+ METAL,GLOW,gold,gilt,brass,ivory
 } from './forge.mjs';
+import {ENAMEL,LEATHER,STEEL} from './materials.mjs';
+import {bevel,chase,handloop} from './gilding.mjs';
 import {winterWeapons,winterShields} from './winter-smith.mjs';
 
 const both=[-1,1];
@@ -30,21 +32,22 @@ function collar(m,y,r,c=gold){
 // Two-tone, high-set cut stones. The smaller crown facets catch light
 // independently of the polished mounting.
 function stone(m,p,w,h,d,c,light,trim=gold){
+ const side=p[2]<0?-1:1;
  const ring=(r,k)=>Array.from({length:8},(_,j)=>{
   const t=j*PI/4;
-  return shift(p,w*r*sin(t),h*r*cos(t),d*k);
+  return shift(p,w*r*sin(t),h*r*cos(t),d*k*side);
  });
  m.join(ring(1,-.28),ring(.99,.16),trim,METAL);
  m.join(ring(.99,.16),ring(.82,.31),tint(trim,1.21),METAL);
- m.join(ring(.82,.31),ring(.56,.82),i=>i<3?c:tint(c,i%2?.63:.8),METAL);
- m.fan(ring(.56,.82),light,METAL,shift(p,0,0,d));
+ m.join(ring(.82,.31),ring(.56,.82),i=>i<3?c:tint(c,i%2?.63:.8),ENAMEL);
+ m.fan(ring(.56,.82),light,ENAMEL,shift(p,0,0,d*side));
 }
 function grip(m,staff){
  const c=staff?ink:leather;
- m.rod([0,-.116,0],[0,.113,0],.021,.02,c,WOOD,9);
+ m.rod([0,-.116,0],[0,.113,0],.021,.02,c,LEATHER,9);
  for(let i=0;i<9;i++){
   const y=-.086+i*.021;
-  m.lathe([0,y,0],[[0,.021],[.005,.023],[.013,.0215]],i%2?c:tint(c,1.32),WOOD,9,0,0,
+  m.lathe([0,y,0],[[0,.021],[.005,.023],[.013,.0215]],i%2?c:tint(c,1.32),LEATHER,9,0,0,
     (v,a)=>shift(v,0,.006*sin(a)),false);
  }
  for(const y of [-.097,.089])collar(m,y,.027);
@@ -66,7 +69,7 @@ function sabre(m){
   const base=[at(-.079,.101,.01),at(-.024,.142,.019),at(0,.202,.019),at(.031,.133,.018),at(.081,.121,.011),at(.017,.091,.022),at(-.026,.082,.021)];
   m.fan(base,brass,METAL,at(0,.118,.035));
   wire(m,[...base,base[0]],.004,gilt);
-  m.oval(at(0,.118,.034),[.019,.025,.009],'bc1c0c',METAL,8,4);
+  m.oval(at(0,.118,.034),[.019,.025,.009],'bc1c0c',ENAMEL,8,4);
   m.oval(at(0,.12,.042),[.009,.013,.004],'ff5213',GLOW,7,3);
  }
  // The broad cutting edge is separate from the dark hollow ground face.
@@ -83,7 +86,8 @@ function sabre(m){
   for(const [y,x,w,d] of rows){
    const profile=[[-1,0],[-.88,.63],[-.665,1],[-.48,.93],[.435,.93],[.59,.98],[.82,.58],[1,0]];
    const now=profile.map(([u,z])=>[x+u*w,y,z*d*side]);
-   if(previous)m.join(previous,now,i=>[ivory,gold,'50261c',ink,bronze,'948065',gilt][i],METAL,false);
+   if(previous)bevel(m,previous,now,[ivory,gold,'50261c',ink,bronze,'948065',gilt],
+    [STEEL,METAL,STEEL,STEEL,METAL,STEEL,METAL]);
    previous=now;
   }
   for(let i=0;i<previous.length-1;i++)m.tri(previous[i],previous[i+1],tip,i<2?gilt:i<5?ink:silver,METAL);
@@ -114,7 +118,7 @@ function sceptre(m){
  const steps=Array.from({length:18},(_,i)=>i/17);
  m.tube(steps.map(shaft),steps.map(t=>.02+.006*cos(t*TAU)),gold,METAL,9);
  for(const s of both){
-  wire(m,steps.map(t=>shift(shaft(t),.012*sin(t*PI*3),0,s*(.02+.005*cos(t*TAU)))),.005,lagoon);
+  wire(m,steps.map(t=>shift(shaft(t),.012*sin(t*PI*3),0,s*(.02+.005*cos(t*TAU)))),.005,lagoon,ENAMEL);
   const branch=steps.map(t=>shift(shaft(t),s*.055*sin(t*PI)*sin(t*PI*2.35),0,s*.01*sin(t*PI)));
   m.tube(branch,steps.map(t=>.006+.004*t),s===1?gilt:brass,METAL,6);
  }
@@ -134,7 +138,7 @@ function sceptre(m){
  for(const s of both){
   const R=(r,z)=>ring(r,z*s);
   m.join(R(.079,.014),R(.087,.023),gilt,METAL);
-  m.join(R(.087,.023),R(.095,.023),enamel,METAL);
+  m.join(R(.087,.023),R(.095,.023),enamel,ENAMEL);
   m.join(R(.095,.023),R(.105,.012),gold,METAL);
  }
  for(let i=0;i<16;i++){
@@ -182,9 +186,10 @@ function shell(m,outline,at,mirror){
  m.join(back,lip,dark,METAL);
  m.join(lip,ring(.947,.016),outer,METAL);
  m.join(ring(.947,.016),ring(.89,.014),bright,METAL);
+ chase(m,ring(.947,.016),ring(.89,.014),mirror?lagoon:bronze);
  m.join(ring(.89,.014),ring(.864,.005),dark,METAL);
  m.join(ring(.864,.005),ring(.841,0),ink,METAL);
- m.fan(back.reverse(),leather,WOOD,[0,0,-.015]);
+ m.fan(back.reverse(),leather,LEATHER,[0,0,-.015]);
  const n=outline.length;
  for(let j=0;j<7;j++){
   const color=i=>{
@@ -192,14 +197,14 @@ function shell(m,outline,at,mirror){
    if(mirror)return blend('0b293a','397881',.45+.22*cos(t*TAU*3)+.19*sin(t*TAU*5)+.095*j/7);
    return blend('164269','437da0',.38+.17*cos(t*TAU*4)+.24*j/7);
   };
-  if(!j)m.fan(ring(.841/7,0),mirror?lagoon:enamel,METAL,at(0,0,0));
-  else m.join(ring(j*.841/7,0),ring((j+1)*.841/7,0),color,METAL);
+  if(!j)m.fan(ring(.841/7,0),mirror?lagoon:enamel,ENAMEL,at(0,0,0));
+  else m.join(ring(j*.841/7,0),ring((j+1)*.841/7,0),color,ENAMEL);
  }
  const binding=ring(.813,.005);
  wire(m,[...binding,binding[0]],.0033,outer);
  for(const s of both){
   const strap=[[-.077,s*.095,-.024],[-.038,s*.089,-.038],[.041,s*.089,-.038],[.084,s*.095,-.024]];
-  m.tube(strap,.012,'7c4328',WOOD,6);
+  handloop(m,strap,'7c4328');
   for(const p of [strap[0],strap[3]])pearl(m,shift(p,0,0,-.006),.008,dark);
  }
 }
@@ -272,7 +277,7 @@ function mirror(m){
   if(i%3===0)stone(m,rim(a,.216,.019),.013,.013,.011,lagoon,jade,silver);
   else{
    const r=.218+.007*cos(12*a);
-   m.quad(rim(a-.056,r,.021),rim(a,r+.008,.017),rim(a+.056,r,.021),rim(a,r-.008,.017),steel,METAL);
+   m.quad(rim(a-.056,r,.021),rim(a,r+.008,.017),rim(a+.056,r,.021),rim(a,r-.008,.017),steel,STEEL);
   }
  }
  // The crescent is an open, silver repoussé band. The two arcs share
@@ -289,7 +294,7 @@ function mirror(m){
   for(let j=0;j<levels.length-1;j++){
    const a=levels[j],b=levels[j+1];
    const c=[steel,silver,frost,'94b3c9'][j];
-   m.quad(moon(t,...a),moon(v,...a),moon(v,...b),moon(t,...b),tint(c,.87+.13*cos(t*11)),METAL);
+   m.quad(moon(t,...a),moon(v,...a),moon(v,...b),moon(t,...b),tint(c,.87+.13*cos(t*11)),STEEL);
   }
  }
  for(const s of both){
@@ -317,10 +322,10 @@ function vesper(m){
  const cyan='57f5ee',ocean='116976',iron='263644',amber='e6a233';
  // The little bell replaces the usual pommel. Its flared lip, hollow
  // underside and clapper all remain within the wrist's ground clearance.
- m.rod([0,-.091,0],[0,.113,0],.021,.02,ink,WOOD,9);
+ m.rod([0,-.091,0],[0,.113,0],.021,.02,ink,LEATHER,9);
  for(let i=0;i<8;i++){
   const y=-.086+.022*i;
-  m.lathe([0,y,0],[[0,.021],[.005,.023],[.013,.0215]],i%2?lagoon:ink,WOOD,9,0,0,
+  m.lathe([0,y,0],[[0,.021],[.005,.023],[.013,.0215]],i%2?lagoon:ink,LEATHER,9,0,0,
    (v,a)=>shift(v,0,.005*sin(a)),false);
  }
  for(const y of [-.084,.089])collar(m,y,.029);
@@ -338,7 +343,7 @@ function vesper(m){
  for(const f of both){
   const R=(r,z)=>ring(r,z*f);
   m.join(R(.062,.017),R(.069,.025),gilt,METAL);
-  m.join(R(.069,.025),R(.086,.024),i=>i%3===0?ocean:ink,METAL);
+  m.join(R(.069,.025),R(.086,.024),i=>i%3===0?ocean:ink,ENAMEL);
   m.join(R(.086,.024),R(.096,.012),gold,METAL);
   for(let i=0;i<12;i++){
    const a=TAU*i/12;
@@ -353,7 +358,7 @@ function vesper(m){
    m.fan(edge,brass,METAL,p(.113,.193,.026));
    wire(m,[edge[0],edge[1],edge[2],edge[3],edge[4]],.005,gilt);
    const jewel=[p(.088,.162,.014),p(.142,.226,.014),p(.11,.208,.023),p(.094,.209,.017)];
-   m.fan(jewel,ocean,METAL,p(.112,.195,.026));
+   m.fan(jewel,ocean,ENAMEL,p(.112,.195,.026));
    m.tri(p(.087,.162,.018),p(.143,.228,.017),p(.113,.195,.027),jade,GLOW);
    m.tri(p(.083,.218,.019),p(.078,.333,.002),p(.048,.265,.023),amber,METAL);
    m.tri(p(.064,.27,.019),p(.078,.333,.002),p(.083,.218,.019),gilt,METAL);
@@ -376,7 +381,8 @@ function vesper(m){
   for(const [y,w,d] of sections){
    const next=[[-1,0],[-.759,.665],[-.677,.925],[-.421,1],[-.254,.786],[0,.863],
     [.254,.786],[.421,1],[.677,.925],[.759,.665],[1,0]].map(([x,z])=>[x*w,y,d*z*f]);
-   if(row)m.join(row,next,i=>[frost,gold,iron,lagoon,ocean,enamel,lagoon,iron,brass,silver][i],METAL,false);
+   if(row)bevel(m,row,next,[frost,gold,iron,lagoon,ocean,enamel,lagoon,iron,brass,silver],
+    [STEEL,METAL,STEEL,ENAMEL,ENAMEL,ENAMEL,ENAMEL,STEEL,METAL,STEEL]);
    row=next;
   }
   for(let i=0;i<row.length-1;i++)m.tri(row[i],row[i+1],tip,i<2?frost:i>7?silver:gold,METAL);
@@ -401,7 +407,7 @@ function reliquary(m){
  const polar=(a,r,h=0)=>at(sin(a)*r,cos(a)*r,h);
  const ring=(r,h)=>Array.from({length:48},(_,i)=>polar(TAU*i/48,r,h));
  const back=ring(.248,0).map(([x,y])=>[x,y,-.021]);
- m.fan(back,leather,WOOD,[0,0,-.014]);
+ m.fan(back,leather,LEATHER,[0,0,-.014]);
  m.join(back,ring(.248,.006),bronze,METAL);
  const bands=[
   [.248,.006,brass],[.244,.016,gilt],[.234,.019,gold],[.228,.015,brass],
@@ -410,12 +416,13 @@ function reliquary(m){
  ];
  for(let i=1;i<bands.length;i++){
   const [a,z,c]=bands[i-1],[b,h]=bands[i];
-  m.join(ring(a,z),ring(b,h),j=>i===5?[teal,ink,'771819',ink][j%4]:tint(c,.87+.13*cos(j*TAU/8)),METAL);
+  m.join(ring(a,z),ring(b,h),j=>i===5?[teal,ink,'771819',ink][j%4]:tint(c,.87+.13*cos(j*TAU/8)),i===5||i>=8?ENAMEL:METAL);
  }
- m.fan(ring(.031,0),lagoon,METAL,at(0,0,0));
+ chase(m,ring(.244,.016),ring(.234,.019),bronze);
+ m.fan(ring(.031,0),lagoon,ENAMEL,at(0,0,0));
  for(const side of both){
   const p=(x,y,z)=>[x,side*y,z];
-  m.tube([p(-.086,.092,-.023),p(-.035,.092,-.038),p(.039,.092,-.038),p(.086,.092,-.023)],.012,leather,WOOD,6);
+  handloop(m,[p(-.086,.092,-.023),p(-.035,.092,-.038),p(.039,.092,-.038),p(.086,.092,-.023)],leather);
   pearl(m,p(.082,.092,-.026),.008,brass);
  }
  for(let i=0;i<24;i++){
@@ -441,7 +448,7 @@ function reliquary(m){
   const x=i*.025,y=.132-.011*Math.abs(i)+(i%2?.004:.021);
   const a=at(x-.015,.04,.031),b=at(x+.017,.04,.029);
   const tip=at(x+.016*sin(i+1),y,.042),mid=at(x-.012,.079,.051);
-  m.tri(a,b,mid,fire,GLOW);m.tri(a,mid,tip,coals,METAL);
+  m.tri(a,b,mid,fire,GLOW);m.tri(a,mid,tip,coals,ENAMEL);
   m.tri(b,mid,tip,i%2?'ff9411':'ffcb31',GLOW);
  }
  const half=[[0,.048],[.022,.069],[.051,.077],[.081,.065],[.099,.039],[.101,.011],[.087,-.023],[.059,-.057],[.035,-.079],[0,-.124]];
@@ -449,7 +456,7 @@ function reliquary(m){
  const frame=(k,h)=>outline.map(([x,y])=>at(x*k,y*k-.004,h));
  m.join(frame(1.134,.016),frame(1.086,.042),brass,METAL);
  m.join(frame(1.086,.042),frame(.95,.049),gilt,METAL);
- m.join(frame(.95,.049),frame(.83,.051),coals,METAL);
+ m.join(frame(.95,.049),frame(.83,.051),coals,ENAMEL);
  m.join(frame(.83,.051),frame(.54,.065),i=>[fire,'ff8c18','df3012','fb7717'][i%4],GLOW);
  m.fan(frame(.54,.065),'ffcd44',GLOW,at(0,0,.078));
  m.fan(frame(.35,.079),'fff9b2',GLOW,at(0,0,.086));

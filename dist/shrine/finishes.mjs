@@ -1,0 +1,109 @@
+// Punched sheet brass, translucent glaze and fabric grain. Coordinates are
+// taken before rig transforms, so tool marks stay put as a weapon turns.
+// Each band fades before its period drops below two device pixels.
+export const finishes=`
+float fibre(float phase){
+ float f=fwidth(phase);
+ return sin(phase)*(1.-smoothstep(1.09,3.04,f));
+}
+float loom(vec2 p){
+ // Paired warp and weft, crossed in a fine twill.
+ vec2 q=vec2(p.x*.936+p.y*.352,p.y*.936-p.x*.352);
+ float warp=fibre(q.x*883.);
+ float weft=fibre(q.y*708.);
+ float nap=fibre(380.*q.x-328.*q.y);
+ return (.046+.016*weft)*warp-.032*weft+.024*nap;
+}
+vec3 silk(vec3 dye,vec3 lighting,vec2 p,vec4 wash,float rim,float bright){
+ vec3 c=dye*lighting*(.985+loom(p)+.31*wash.y+.186*wash.z+.26*wash.x);
+ // A staggered row of small eight-point rosettes between doubled bands.
+ vec2 weave=p*vec2(12.,10.);
+ vec2 pitch=fwidth(weave);
+ float zoom=1.-smoothstep(.049,.135,max(pitch.x,pitch.y));
+ vec2 a=abs(fract(weave+.5)-.5);
+ vec2 b=.5-a;
+ float border=min(a.x+a.y,b.x+b.y);
+ float cross1=abs(a.x+a.y-.5);
+ float cross2=abs(cross1-.074);
+ float aa=max(.008,.53*length(pitch));
+ float cord=1.-smoothstep(.004,.012+aa,cross1);
+ float stitch=1.-smoothstep(.002,.006+aa,cross2);
+ vec2 seed=border<.37?(a.x+a.y<.5?a:b):vec2(.5);
+ float radial=min(max(seed.x,seed.y),.70*(seed.x+seed.y));
+ float petal=1.-smoothstep(.004,.012+aa,abs(radial-.138));
+ float heart=1.-smoothstep(.031,.057+aa,radial);
+ float bud=petal+heart;
+ float thread=clamp(.24*cord+.11*stitch+.29*bud,0.,.39);
+ vec3 accent=vec3(.976,.722,.324);
+ // Pale garments retain a darker honey-coloured stitch in direct sun.
+ accent=mix(accent,vec3(.63,.327,.088),smoothstep(.48,.84,dye.g)*.93);
+ c=mix(c,accent*(lighting*.72+.25),zoom*thread*(.88+.20*wash.z));
+ return c+vec3(.86,.61,.296)*(.11*rim*rim+.09*bright*thread*zoom);
+}
+vec3 hideFinish(vec3 dye,vec3 lighting,vec2 p,vec4 grainMark,float rim,float bright){
+ // Short, broken creases interrupted by the grain of stretched leather.
+ float raw=fibre(p.y*472.+p.x*91.+grainMark.y*4.);
+ float marks=smoothstep(.103,.302,-grainMark.w-grainMark.y*.4);
+ float edge=rim*rim;
+ vec3 rubbed=mix(dye,vec3(.73,.377,.176),.144*edge+.086*marks);
+ float weight=1.+.23*grainMark.x+.49*grainMark.y+.235*grainMark.z+.26*grainMark.w+.026*raw;
+ return rubbed*lighting*weight+vec3(.71,.389,.166)*(.109*edge+.069*bright);
+}
+vec3 enamelFinish(vec3 pigment,vec3 lighting,vec4 grainMark,float rim,float gleam,float keyLight){
+ // Clear glaze catches a cool narrow highlight above the underpainting.
+ float edge=rim*rim;
+ float pool=smoothstep(-.17,.23,grainMark.x+.54*grainMark.y);
+ vec3 c=pigment*lighting*(.76+.32*pool+.16*grainMark.y+.17*grainMark.w);
+ c+=vec3(.32,.68,.67)*(.21*edge+.043*pool);
+ c+=vec3(.94,.948,.806)*(.50*smoothstep(.94,.999,gleam+.045*grainMark.y)*keyLight+.16*edge*edge);
+ return c;
+}
+vec3 steelFinish(vec3 pigment,vec3 lighting,vec2 p,vec4 grainMark,vec3 normal,float rim,float gleam,float keyLight){
+ // Ground steel reflects the cool sky on one side and the furnace on the other.
+ float fine=fibre(1280.*p.x+85.*p.y+grainMark.y*1.35);
+ float longMark=fibre(526.*p.x+17.*p.y+grainMark.x*1.65);
+ float bevel=sin(dot(normal,vec3(3.83,6.45,3.14))+grainMark.y*.71);
+ float blue=smoothstep(-.48,.61,bevel);
+ vec3 c=pigment*lighting*(.81+.195*blue+.17*grainMark.x+.38*grainMark.y+.24*grainMark.z+.334*grainMark.w+.033*fine+.029*longMark);
+ vec3 sky=mix(vec3(.86,.517,.258),vec3(.466,.741,.94),blue);
+ c+=sky*(.137*blue+.175*rim*rim);
+ float glint=smoothstep(.868,.998,gleam+.096*grainMark.y+.014*longMark);
+ return c+vec3(1.,.945,.799)*(.38*glint+.113*max(bevel,0.))*(.36+.64*keyLight);
+}
+vec3 furFinish(vec3 dye,vec3 lighting,vec2 p,vec4 brushMark,float rim,float bright){
+ // Strand bundles follow the length of the limb. Two frequencies keep the
+ // undercoat soft even after the finer outer hairs filter away.
+ float groom=p.x+.13*p.y+.0042*brushMark.x;
+ float barb=fibre(groom*867.+brushMark.y*1.41);
+ float tufts=fibre(groom*346.+brushMark.y*.4);
+ float breaks=clamp(.53+1.24*brushMark.y+.6*brushMark.z,0.,1.);
+ vec3 under=dye*lighting*(.97+.54*brushMark.x+.29*brushMark.y+.19*brushMark.z+.27*brushMark.w);
+ under+=dye*(.13*barb+.19*tufts)*(.32+.68*breaks);
+ vec3 tips=mix(dye,vec3(.923,.759,.518),.44);
+ return under+tips*rim*rim*(.17+.28*bright)*(.58+.61*breaks+.28*barb);
+}
+vec3 hornFinish(vec3 dye,vec3 lighting,vec2 p,vec4 mark,float rim,float bright){
+ // Tapered bands of old and new growth in horn, antlers and pale teeth.
+ float band=fibre(p.y*298.+11.8*p.x+mark.x*.96);
+ float split=fibre(p.x*740.-58.*p.y+mark.y);
+ float stain=smoothstep(.03,.24,-mark.x+.42*mark.w);
+ vec3 bone=mix(dye,vec3(.491,.237,.07),.19*stain);
+ vec3 core=bone*lighting*(.982+.052*band+.035*split+.36*mark.y+.21*mark.w);
+ return core+vec3(.951,.65,.327)*(.126*rim*rim+.072*bright);
+}
+vec3 scaleFinish(vec3 dye,vec3 lighting,vec2 p,vec4 mark,float rim,float gleam,float keyLight){
+ // Overlapping arcs of polished keratin. The exposed lip picks up blue
+ // skylight and a thin amber edge as the animal turns.
+ vec2 q=p*vec2(12.,17.);
+ vec2 spread=fwidth(q);
+ float zoom=1.-smoothstep(.068,.23,max(spread.x,spread.y));
+ float dx=fract(q.x+.5*mod(floor(q.y),2.))-.5;
+ float v=fract(q.y)-.83+1.55*dx*dx;
+ float line=exp(-106.*v*v)*zoom;
+ float bead=exp(-290.*(v+.063)*(v+.063))*zoom;
+ vec3 c=dye*lighting*(.951+.42*mark.x+.22*mark.y+.177*mark.w-.32*line);
+ c+=vec3(.21,.57,.621)*(.079+.27*rim*rim+.102*bead)*(.6+.4*keyLight);
+ c+=vec3(.95,.777,.418)*(.10*bead+.29*smoothstep(.88,.994,gleam+mark.y*.069))*keyLight;
+ return c;
+}
+`;

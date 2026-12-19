@@ -2,7 +2,7 @@
 // forehead belong to a continuous block. Lids, lips and hair are chased in
 // higher relief. All the fissures in the chalk run under the ironwork.
 import {PI,TAU,sin,cos,max,rng,shift,lerp,clamp,smooth,mix,tint,gold,gilt,METAL,GLOW,GLAZE} from './forge.mjs';
-import {sides,carve,curve,MARBLE,AZURE,bone,dust,alabaster,slate,pewter,copper,umber,jewel} from './foreshore-quarry-craft.mjs';
+import {sides,carve,curve,MARBLE,AZURE,ENAMEL,bone,dust,alabaster,slate,pewter,copper,umber,jewel} from './foreshore-quarry-craft.mjs';
 
 // Profiles run up from the base of the chin. Half-width, front plane,
 // occipital plane. A cross section through the brow is much squarer than
@@ -300,6 +300,14 @@ export function clampIron(m){
    .map(([y,z])=>sweep(x,y,z));
   if(last)m.join(last,row,j=>[iron,edge,'6a5a55',edge,iron,iron][j],METAL);
   last=row;
+ }
+ // The keeper's eight copper punches sit between the nine iron studs.
+ // Each lip follows the curve of the jaw and encloses a sunken blue chip.
+ for(let i=-4;i<4;i++){
+  const x=(i+.5)*.164;
+  const cut=(w,h)=>[sweep(x-w,0,h),sweep(x,w*1.55,h),sweep(x+w,0,h),sweep(x,-w*1.55,h)];
+  m.join(cut(.031,.01),cut(.023,.016),i%3?copper:gold,METAL);
+  m.fan(cut(.023,.016),i%3?'174560':'43726b',ENAMEL,sweep(x,0,.011));
  }
  for(let i=-4;i<=4;i++){
   const x=i*.164;

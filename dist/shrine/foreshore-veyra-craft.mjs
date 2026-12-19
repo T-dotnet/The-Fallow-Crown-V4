@@ -3,6 +3,8 @@ import * as T from './vendor/three.module.min.js';
 import {Forge,group,sub,lerp,shift,mix,clamp,sin,cos,TAU,
   METAL,GLAZE,zero,unit,cross,normal} from './forge.mjs';
 
+import {ENAMEL,FUR} from './materials.mjs';
+
 export const leaf='edab38',light='ffe495',bole='8e461c',black='171322',
   blue='204f9d',deep='122454',hilite='4272bd',red='d11723',darkRed='720e1d',
   hide='59201d',sides=[-1,1];
@@ -19,14 +21,14 @@ export function carve(parent,paint,name,draw,p=zero){
  mesh.name=name;return mesh;
 }
 // A short brush with a burnished ridge. The widths are specified at the knots.
-export function lock(m,knots,widths,c,glint,sign=1,steps=knots.length*2){
+export function lock(m,knots,widths,c,glint,sign=1,steps=knots.length*2,material=GLAZE){
  const curve=new T.CatmullRomCurve3(knots.map(p=>new T.Vector3(...p)));
  const path=curve.getPoints(steps).map(v=>v.toArray());
  const radius=line(steps,t=>{
   const u=t*(widths.length-1),i=Math.min(Math.floor(u),widths.length-2);
   return mix(widths[i],widths[i+1],u-i);
  });
- wire(m,path,radius,c,GLAZE,5);
+ wire(m,path,radius,c,material,5);
  if(glint){
   const edge=path.map((v,i)=>shift(v,sign*.77*radius[i],.44*radius[i],.32*radius[i]));
   wire(m,edge,radius.map(v=>.119*v),glint,GLAZE,3);
@@ -56,7 +58,7 @@ export function seal(m,p,r,yaw=0,inlay=deep){
  for(let j=1;j<profiles.length;j++){
   const row=ring(...profiles[j]);coin.join(rim,row,[null,bole,leaf,light,leaf][j],METAL,false);rim=row;
  }
- coin.fan(rim.slice(0,-1),inlay,GLAZE,P(0,0,.245));
+ coin.fan(rim.slice(0,-1),inlay,ENAMEL,P(0,0,.245));
  star(coin,(x,y)=>P(.73*x,.73*y,.25));
  coin.fan(ring(.18,.26).slice(0,-1),light,METAL,P(0,0,.41));
  m.stamp(coin,p,yaw);
@@ -76,9 +78,9 @@ export function barrel(m,profile,n,pigment,warp=p=>p){
  for(let j=1;j<rings.length;j++)for(let i=0;i<n;i++){
   const k=(i+1)%n,A=rings[j-1],B=rings[j],face=normal(A[i],B[i],B[k]);
   const normals=[N[j-1][i],N[j][i],N[j][k],N[j-1][k]].map(v=>unit(lerp(face,v,.8)));
-  m.quad(A[i],B[i],B[k],A[k],pigment(i,j),GLAZE,normals);
+  m.quad(A[i],B[i],B[k],A[k],pigment(i,j),FUR,normals);
  }
- m.fan(rings[0],pigment(0,0),GLAZE);m.fan(rings.at(-1).slice().reverse(),pigment(0,rings.length-1),GLAZE);
+ m.fan(rings[0],pigment(0,0),FUR);m.fan(rings.at(-1).slice().reverse(),pigment(0,rings.length-1),FUR);
  return rings;
 }
 // Geometry is baked once. Fibres at the same distance from an attachment

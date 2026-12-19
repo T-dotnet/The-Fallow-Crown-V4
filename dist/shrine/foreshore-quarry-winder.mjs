@@ -2,7 +2,7 @@
 // with forty-two stops. A single bronze pawl stays fixed to the stone.
 // Every stroke advances one notch and drops another tooth into shade.
 import * as T from './vendor/three.module.min.js';
-import {Forge,group,PI,TAU,shift,lerp,clamp,smooth,brass,gold,gilt,METAL,GLAZE,zero} from './forge.mjs';
+import {Forge,group,PI,TAU,shift,lerp,clamp,smooth,brass,gold,gilt,METAL,zero} from './forge.mjs';
 import {sides,forge,radial,disc,halo,leaf,star,jewel,stud,ENAMEL,pewter,copper,umber,yellow,
  sapphire,wine} from './foreshore-quarry-craft.mjs';
 
@@ -109,9 +109,11 @@ function tooth(m){
  m.panel(inset,umber,METAL,.093);
  const f=t=>inset.map(p=>shift(lerp(p,v(.041,.311,.239),t),0,0,.025));
  m.join(inset,f(.083),gilt,METAL);
- m.join(f(.083),f(.327),gesso,GLAZE);
+ m.join(f(.083),f(.327),gesso,ENAMEL);
  m.join(f(.327),f(.372),copper,METAL);
- m.fan(f(.372),brass,METAL);
+ m.fan(f(.372),sapphire,ENAMEL);
+ const chip=v(.047,.298,.268);
+ star(m,chip,.062,gilt,copper,6);
  for(const s of sides)stud(m,v(s*.313,.086,.181),.037,gilt);
  jewel(m,v(.18,.869,.164),.035,.059,gilt);
 }

@@ -1,8 +1,9 @@
 // The same skeletal attachment points serve three different shawls, a
 // ferryman's sash, and the two winter collars. The seam follows the weave,
 // including on a folded edge, so a glint travels along it when the arm lifts.
-import {GLAZE,METAL,CLOTH,WOOD,SKIN,brass,gold,gilt,ivory,PI,TAU,sin,cos,
+import {GLAZE,METAL,CLOTH,SKIN,brass,gold,gilt,ivory,PI,TAU,sin,cos,
  shift,lerp,blend,tint,zero,rng,spin} from './forge.mjs';
+import {STEEL,LEATHER,ENAMEL,BROCADE,FUR} from './materials.mjs';
 import {tailored} from './companion-weave.mjs';
 
 const onyx='111b2b',mahogany='633322',brandy='824322',copper='bb7036';
@@ -24,14 +25,14 @@ function fasten(m,p,r,id){
  const circle=(d,z)=>Array.from({length:16},(_,i)=>at(i*PI/8,d,z));
  m.join(circle(.88,0),circle(.831,.12),brass,METAL);
  m.join(circle(.831,.12),circle(.77,.137),gilt,METAL);
- m.fan(circle(.77,.137),onyx,GLAZE,at(0,0,.203));
+ m.fan(circle(.77,.137),onyx,ENAMEL,at(0,0,.203));
  for(let k=0;k<flare;k++){
   const a=TAU*k/flare,d=PI/flare;
   const span=k%2?.84:1.04;
   m.quad(at(a-d*.68,.48,.208),at(a,.16,.31),at(a,.516,.293),at(a,span,.132),gold,METAL);
   m.quad(at(a,.16,.31),at(a+d*.68,.48,.208),at(a,span,.132),at(a,.516,.293),gilt,METAL);
  }
- m.oval(at(0,0,.36),[r*.33,r*.39,r*.243],palette[id][4],GLAZE,9,5);
+ m.oval(at(0,0,.36),[r*.33,r*.39,r*.243],palette[id][4],ENAMEL,9,5);
  m.oval(at(-.51,.167,.566),[r*.107,r*.079,r*.045],ivory,SKIN,5,3);
 }
 // A wool collar crosses the breast on the bias. Each pass has a lip and
@@ -42,7 +43,7 @@ export function shawl(m,id){
  const healer=id==='healer',bow=id==='archer',mage=id==='mage';
  const breadth=bow?.942:mage?1.07:healer?.97:1;
  m.lathe(zero,[[.312,.133,.105],[.354,.121,.11],[.389,.088,.079],[bow?.434:.423,bow?.06:.054,bow?.064:.047]],
-  j=>j===2?mid:shade,CLOTH,20,0,.42,(q,a)=>shift(q,0,.009*sin(2*a)-(bow?.013:.021)*cos(a)));
+  j=>j===2?mid:shade,BROCADE,20,0,.42,(q,a)=>shift(q,0,.009*sin(2*a)-(bow?.013:.021)*cos(a)));
  for(let j=0;j<3;j++){
   const hue=[shade,mid,top][j];
   const y=.315+j*(bow?.032:.035),w=.177-.023*j;
@@ -58,7 +59,7 @@ export function shawl(m,id){
    [y+.031,w+.007,z+.005],[y+.055,w-.007,z-.001],[y+.068,w-.024,z-.027],[y+.07,w-.047,z-.053]];
   const rings=m.lathe(zero,profile.map(([h,w,r])=>[h,w*breadth,r]),i=>[
     tint(hue,.56),j===0?brass:tint(hue,.72),hue,blend(hue,light,.16),blend(hue,light,.36),tint(hue,.71)
-   ][i],CLOTH,32,0,.46,wave);
+   ][i],BROCADE,32,0,.46,wave);
   if(j===0||j===2){
    const fold=rings[2];
    cord(m,[...fold,fold[0]],j===0?.0031:.0019,j===0?gold:healer?ivory:light,j===0?METAL:CLOTH);
@@ -98,7 +99,7 @@ export function waist(m,id,p){
  const belt=id==='healer'?'93331f':'65301d';
  for(const side of [-1,1]){
   const x=.081*side;
-  for(const [w,z,c,mat] of [[.021,.096,brass,METAL],[.013,.102,belt,WOOD]]){
+  for(const [w,z,c,mat] of [[.021,.096,brass,METAL],[.013,.102,belt,LEATHER]]){
    m.box([x,.039,z],[w,.073,.013],c,mat,.47*side);
   }
   stud(m,[x,.063,.112]);
@@ -106,9 +107,9 @@ export function waist(m,id,p){
   if(side<0&&(id==='archer'||id==='guard')){
    // An oilcloth pouch folds over the left hip.
    m.lathe([-.149,-.008,.051],[[-.082,.04,.031],[-.068,.056,.046],[.017,.056,.049],[.032,.04,.038]],
-    i=>[mahogany,brandy,belt][i],WOOD,10,.31,.52);
+    i=>[mahogany,brandy,belt][i],LEATHER,10,.31,.52);
    const flap=[[-.20,.029,.075],[-.103,.029,.094],[-.098,-.018,.107],[-.151,-.049,.111],[-.199,-.019,.095]];
-   m.panel(flap,belt,CLOTH,.006);
+   m.panel(flap,belt,LEATHER,.006);
    cord(m,flap.slice(2),.0025,copper);
    stud(m,[-.151,-.023,.113],gold,.009);
   }else if(side>0&&(id==='guard'||id==='healer'||id==='scout')){
@@ -126,14 +127,14 @@ export function waist(m,id,p){
      j=>j===3?gold:'5eb398',GLAZE,8);
    }else{
     m.oval(bottom,[.021,.021,.011],brass,METAL,8,4);
-    m.oval(shift(bottom,0,0,.009),[.016,.016,.004],onyx,GLAZE,8,3);
+    m.oval(shift(bottom,0,0,.009),[.016,.016,.004],onyx,ENAMEL,8,3);
     m.tri(shift(bottom,.004,.014,.015),shift(bottom,.004,-.009,.015),shift(bottom,-.007,-.014,.015),ivory,METAL);
    }
   }else if(side>0&&id==='mage'){
    const at=f=>shift(top,.046*f,-.163*f,.013*sin(PI*f));
    cord(m,row(8,t=>at(t)),.0032,brass);
    for(let j=1;j<=6;j++)stud(m,at(j/7),j%2?ivory:gold,.0067);
-   m.oval(at(1),[.014,.024,.016],p.trim,GLAZE,8,5);
+   m.oval(at(1),[.014,.024,.016],p.trim,ENAMEL,8,5);
   }
  }
 }
@@ -147,8 +148,11 @@ export function spaulder(m,s,id,p){
  const wrap=(v,a)=>shift(v,.013*s,-.029*s*sin(a)+.022*Math.max(0,-s*sin(a)));
  const y=heavy?.002:bow?-.027:-.012;
  const section=[[y-.042,.89],[y-.04,1],[y-.031,1.027],[y-.023,1],[y+.011,.925],[y+.033,.72],[y+.046,.4],[y+.054,.16]];
+ const start=m.tags.length;
  const rings=tailored(m,'etch',2,zero,section.map(([h,r])=>[h,r*radius,r*(radius+.015)]),
-  j=>[brass,gold,brass,ink,blend(ink,p.light,.21),ink,p.shade][j],hide?CLOTH:METAL,16,0,.55,wrap);
+  j=>[brass,gold,brass,ink,blend(ink,p.light,.21),ink,p.shade][j],hide?LEATHER:heavy?STEEL:ENAMEL,16,0,.55,wrap);
+ // Preserve the gilt piping on all three kinds of shoulder plate.
+ m.tags.fill(METAL,start,start+3*16*6);
  for(const i of [0,2,4,6,8]){
   const j=s>0?i:(16-i)%16;
   const A=rings[2][j],B=rings[4][j],C=rings[5][j];
@@ -173,9 +177,9 @@ export function fleece(m,id){
   const b=point(pick(.006,.021),pick(-.09,.09));
   const c=shift(point(pick(.009,.025),pick(-.084,.099)),0,pick(-.032,-.012));
   const color=pick.pick(palette);
-  m.tube([a,b,c],[.012,.018,.0018],color,CLOTH,5);
+  m.tube([a,b,c],[.012,.018,.0018],color,FUR,5);
   for(const s of [-1,1])m.tube([shift(b,s*.008,.013,.008),shift(b,s*.017,-.007,.009),shift(c,s*.012,-.009,.008)],
-    [.003,.004,.0005],s>0?ivory:color,CLOTH,3);
+    [.003,.004,.0005],s>0?ivory:color,FUR,3);
  }
 }
 // Smaller flyaway locks sit in front of the thicker sculpted strands.
@@ -263,7 +267,7 @@ export function fittings(m,id,p){
   }
   for(let i=0;i<7;i++){
    const y=-.309+i*.027;
-   m.rod([0,y,0],[0,y+.016,0],.023,.022,i%2?mahogany:brandy,CLOTH,8,false);
+   m.rod([0,y,0],[0,y+.016,0],.023,.022,i%2?mahogany:brandy,LEATHER,8,false);
   }
  }else if(id==='healer'){
   for(let i=0;i<8;i++){

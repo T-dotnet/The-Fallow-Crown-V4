@@ -4,6 +4,8 @@ import {zero,PI,TAU,sin,cos,rng,smooth,tint,lerp,shift,
 import {leaf,light,bole,deep,blue,red,darkRed,hide,sides,
   seal,star,lily,joint,carve,reflect,wire,lock,line,barrel,flutter,anchor} from './foreshore-veyra-craft.mjs';
 
+import {FUR,HORN,ENAMEL,LEATHER,STEEL,BROCADE} from './materials.mjs';
+
 const coat='242434',coal='15131f',midnight='0e0e1b',gloss='414157',
   edge='676a80',muzzle='39323c',warm='5f4649',hoof='292333';
 const high=(x,k)=>tint(x,1+.083*sin(k*2.7)+.035*cos(k*8.9));
@@ -21,13 +23,13 @@ function body(m){
   ([x,y,z],a,i,j)=>[x*(1+.04*cos(3*a)),y-.012*cos(4*a),z]);
  // The padded cantle and horn stand proud of the saddle cloth.
  m.lathe([0,1.448,-.084],[[-.077,.233,.231],[.033,.247,.257],[.058,.214,.244],[.087,.136,.182]],
-  i=>[coal,hide,'8b4020'][i],CLOTH,20,0,.61,(p,a)=>shift(p,0,.042*cos(2*a)));
+  i=>[coal,hide,'8b4020'][i],LEATHER,20,0,.61,(p,a)=>shift(p,0,.042*cos(2*a)));
  for(const s of sides){
   const F=reflect(s);
   // Breast muscles slope inward below the collar.
   m.lathe(F(.113,0,.513),[[.92,.059,.074,-.021*s,-.056],[1.006,.117,.102,0,-.021],
    [1.124,.142,.133,.01*s,.006],[1.263,.132,.132,0,.025],[1.433,.072,.089,-s*.01,0]],
-   (j,i)=>high(j===0?coal:i<2?gloss:coat,j+i),GLAZE,14,.18,.81);
+   (j,i)=>high(j===0?coal:i<2?gloss:coat,j+i),FUR,14,.18,.81);
   // The saddle textile has a squared hind panel, an arched front cut
   // and a gold fringe following the contour of the haunch.
   const blanket=(u,v,d=0)=>{
@@ -42,7 +44,7 @@ function body(m){
    const fold=[.84,.93,1.13,1.07][i%4];
    const gold=j===4||j===6||j===9||i===0||i===19;
    const c=gold?j===6?light:leaf:j===10?deep:j===8?red:j>6?darkRed:j===5?blue:j===3?deep:'214a98';
-   m.quad(blanket(a,h),blanket(b,h),blanket(b,k),blanket(a,k),tint(c,fold),gold?METAL:CLOTH);
+   m.quad(blanket(a,h),blanket(b,h),blanket(b,k),blanket(a,k),tint(c,fold),gold?METAL:j===10?CLOTH:BROCADE);
   }
   for(const u of [.039,.955])wire(m,line(14,v=>blanket(u,v,.003)),.006,leaf);
   for(let i=0;i<11;i++){
@@ -79,7 +81,7 @@ function breastplate(m){
   const hems=[-1,-.77,-.682,.68,.78,1];
   for(let i=0;i<19;i++)for(let j=1;j<hems.length;j++){
    const U=i/19,V=(i+1)/19,h=hems[j-1],k=hems[j];
-   m.quad(at(U,h),at(V,h),at(V,k),at(U,k),[null,leaf,deep,blue,deep,light][j],j===3?GLAZE:METAL);
+   m.quad(at(U,h),at(V,h),at(V,k),at(U,k),[null,leaf,deep,blue,deep,light][j],j===3?ENAMEL:j===2||j===4?STEEL:METAL);
   }
   for(let i=0;i<7;i++){
    const u=(i+.5)/7;
@@ -93,12 +95,12 @@ function breastplate(m){
   }
   // Leading edge of the royal barding.
   const edge=[at(.89,-1),F(.347,1.216,.358),F(.357,1.067,.305),F(.374,.921,.188)];
-  wire(m,edge,.026,deep,CLOTH,7);wire(m,edge.map(p=>shift(p,.022*s)),.007,leaf);
+  wire(m,edge,.026,deep,LEATHER,7);wire(m,edge.map(p=>shift(p,.022*s)),.007,leaf);
  }
  const bib=(u,v)=>[u*(.083-.021*v),1.085-v*(.256-.064*Math.abs(u)),.73-.056*v+.019*sin(6*u)*v];
  for(let i=0;i<8;i++){
   const u=i*.25-1;
-  m.quad(bib(u,0),bib(u+.25,0),bib(u+.25,1),bib(u,1),i%3?red:darkRed,CLOTH);
+  m.quad(bib(u,0),bib(u+.25,0),bib(u+.25,1),bib(u,1),i%3?red:darkRed,BROCADE);
  }
  for(const s of sides)wire(m,[bib(s,0),bib(s,1),bib(0,1)],.006,leaf);
  star(m,(x,y)=>shift(bib(x*.773,.56-.226*y),0,0,.009));
@@ -111,7 +113,7 @@ function neck(m){
   [.025,.238,.243,0,.102],[.159,.209,.211,0,.158],
   [.293,.173,.197,0,.201],[.414,.146,.204,0,.254],
   [.521,.129,.19,0,.298],[.59,.102,.136,0,.326],[.63,.042,.084,0,.363]];
- m.lathe(zero,path,(j,i)=>high(i===5||i===14?gloss:i>9&&i<13?coal:coat,i+j),GLAZE,20,0,.8,
+ m.lathe(zero,path,(j,i)=>high(i===5||i===14?gloss:i>9&&i<13?coal:coat,i+j),FUR,20,0,.8,
   (p,a,i,j)=>shift(p,.008*sin(3*a),0,.017*cos(3*a)));
  // Eight half-plates to protect the windpipe and the base of the mane.
  for(const s of sides){
@@ -126,7 +128,7 @@ function neck(m){
    const p=(u,v,d)=>plate(j,u,v,d);
    for(let i=0;i<8;i++){
     const a=i/8,b=(i+1)/8;
-    m.quad(p(a,0),p(b,0),p(b,1),p(a,1),high(j%2?blue:deep,i),GLAZE);
+    m.quad(p(a,0),p(b,0),p(b,1),p(a,1),high(j%2?blue:deep,i),j%2?ENAMEL:STEEL);
     if(i%2===1){
      const x=a+.06;
      m.quad(p(x-.033,.692,.005),p(x,.462,.005),p(x+.033,.692,.005),p(x,.916,.005),light,METAL);
@@ -146,7 +148,7 @@ function mane(m){
   const y=.175+u*.425,z=-.067+.327*u*u,L=r(.119,.238)+u*.073;
   lock(m,[[0,y,z],[x*.5,y+.068,z-.067],[x,y+.096+r(-.019,.03),z-L*.47],
    [x+s*.031,y+.047+r(-.031,.02),z-.77*L],[2*x,y+r(-.03,.115),z-L]],
-   [.052,.043,.033,.021,.0007],r.pick([midnight,coal,'252136']),i%2?gloss:'37344a',s,8);
+   [.052,.043,.033,.021,.0007],r.pick([midnight,coal,'252136']),i%2?gloss:'37344a',s,8,FUR);
  }
 }
 function tail(m){
@@ -156,7 +158,7 @@ function tail(m){
   lock(m,[[0,0,0],[x*.7,.009+y,-.174],[x,-.168+y,-.31-z*.6],
     [1.15*x,-.39,-.423-z],[1.32*x+.077,-.65*a,-.507-z],[1.06*x+.031,-.814*a,-.693-z],
     [2*x+.065,-.81*a+y,-.797-z]], [.051,.055,.05,.044,.031,.019,.001],
-   r.pick([midnight,coal,'1c1c2a','232235']),i%3===0?edge:gloss,Math.sign(x),12);
+   r.pick([midnight,coal,'1c1c2a','232235']),i%3===0?edge:gloss,Math.sign(x),12,FUR);
  }
 }
 const bit=s=>[s*.099,-.064,.362];
@@ -171,12 +173,12 @@ function head(m){
  barrel(m,sections,24,(i,j)=>high(j>10?muzzle:i===3||i===20?gloss:i>=9&&i<16?coal:coat,i*3+j),
   ([x,y,z],a,i,j)=>[x*(1+.043*cos(4*a)),y-.012*(j===5&&Math.abs(x)>.08?1:0),z]);
  // Soft upper lip and the two shallow creases above it.
- m.oval([0,-.041,.481],[.083,.037,.063],muzzle,GLAZE,14,6,.83);
+ m.oval([0,-.041,.481],[.083,.037,.063],muzzle,LEATHER,14,6,.83);
  m.oval([0,-.072,.426],[.073,.014,.081],'3b1420',SKIN,10,5);
  for(const s of sides){
   const F=reflect(s);
   // Sculpted masseter, plane of the cheek and the raised orbit.
-  m.oval(F(.087,-.073,.017),[.067,.096,.112],coat,GLAZE,12,7,.81);
+  m.oval(F(.087,-.073,.017),[.067,.096,.112],coat,FUR,12,7,.81);
   wire(m,[F(.102,.025,.226),F(.13,.006,.15),F(.145,-.013,.062),F(.128,-.046,-.034)],
    [.005,.012,.015,.007],gloss,GLAZE,6);
   wire(m,[F(.081,.015,.317),F(.076,.03,.254),F(.091,.059,.207),F(.111,.081,.17)],
@@ -191,8 +193,8 @@ function head(m){
   const hole=line(13,t=>Q(.85*cos(t*TAU),sin(t*TAU),.012));
   const rim=line(13,t=>Q(1.13*cos(t*TAU),1.2*sin(t*TAU),.016));
   m.fan(hole.slice(0,-1),midnight,SKIN,Q(0,0,.015));
-  m.join(hole,rim,i=>i>6?coal:warm,GLAZE,false);
-  m.join(rim,line(13,t=>Q(1.37*cos(t*TAU),1.45*sin(t*TAU),-.019)),muzzle,GLAZE,false);
+  m.join(hole,rim,i=>i>6?coal:warm,LEATHER,false);
+  m.join(rim,line(13,t=>Q(1.37*cos(t*TAU),1.45*sin(t*TAU),-.019)),muzzle,LEATHER,false);
   wire(m,rim.slice(0,6),[.001,.0035,.004,.004,.003,.0004],edge,GLAZE);
   wire(m,[F(.071,-.06,.511),F(.089,-.052,.458),F(.082,-.056,.405),F(.079,-.067,.361)],
    [.002,.004,.004,.002],midnight,SKIN);
@@ -201,7 +203,7 @@ function head(m){
   const strap=(u,v=0)=>F(.145-.051*u+.029*sin(PI*u),.062-.129*u+.018*v,-.041+.403*u+.006*v);
   for(let i=0;i<10;i++){
    const a=i/10,b=(i+1)/10;
-   m.quad(strap(a,-1),strap(a,1),strap(b,1),strap(b,-1),hide,CLOTH);
+   m.quad(strap(a,-1),strap(a,1),strap(b,1),strap(b,-1),hide,LEATHER);
   }
   for(const v of sides)wire(m,line(10,u=>strap(u,v)),.0033,leaf);
   for(const t of [.21,.51,.73])m.oval(strap(t),[.006,.007,.007],leaf,METAL,5,3);
@@ -212,7 +214,7 @@ function head(m){
  for(let i=0;i<2;i++){
   const p=(u,v)=>{const a=(u-.5)*TAU;return [(.088-.002*v)*sin(a),.013+.091*cos(a),.355+.018*v-.022*cos(a)]};
   const v=i-1;
-  m.join(line(22,t=>p(t,v)),line(22,t=>p(t,v+1)),i?hide:'713520',CLOTH,false);
+  m.join(line(22,t=>p(t,v)),line(22,t=>p(t,v+1)),i?hide:'713520',LEATHER,false);
   wire(m,line(22,t=>p(t,i?1:-1)),.0032,leaf);
  }
  const face=[[.146,.165,-.028],[.147,.174,.026],[.134,.171,.071],
@@ -223,7 +225,7 @@ function head(m){
  };
  for(let i=0;i<6;i++)for(let j=1;j<face.length;j++){
   const u=i/3-1,v=(i+1)/3-1;
-  m.quad(mask(u,j-1),mask(v,j-1),mask(v,j),mask(u,j),i===2||i===3?blue:deep,GLAZE);
+  m.quad(mask(u,j-1),mask(v,j-1),mask(v,j),mask(u,j),i===2||i===3?blue:deep,i===2||i===3?ENAMEL:STEEL);
  }
  for(const u of [-1,0,1])wire(m,face.map((_,j)=>mask(u,j,.003)),u===0?.0032:.006,leaf);
  for(const j of [0,7])wire(m,line(10,t=>mask(2*t-1,j,.003)),.0047,leaf);
@@ -234,7 +236,7 @@ function head(m){
   const x=i*.035;
   lock(m,[[x,.118,-.108],[x+.014,.167,-.067],[x+.021,.192,-.032],
    [x+.048,.19,.014],[x+.042,.173,.07+.022*i]],
-   [.041,.029,.024,.016,.001],coal,gloss,Math.sign(i)||1,7);
+   [.041,.029,.024,.016,.001],coal,gloss,Math.sign(i)||1,7,FUR);
  }
 }
 function jaw(m){
@@ -244,7 +246,7 @@ function jaw(m){
   [.453,.062,.001,.038,.034],[.483,.039,.005,.02,.026]],
   14,(i,j)=>j>5?muzzle:coat);
  m.oval([0,.026,.376],[.056,.019,.082],'74282b',SKIN,10,4);
- for(let i=-2;i<=2;i++)m.oval([.017*i,.04,.439-.005*i*i],[.01,.012,.008],'ccaa7a',SKIN,6,3);
+ for(let i=-2;i<=2;i++)m.oval([.017*i,.04,.439-.005*i*i],[.01,.012,.008],'ccaa7a',HORN,6,3);
 }
 function eye(m,s){
  const F=reflect(s);
@@ -263,9 +265,9 @@ function ear(m,s){
  };
  for(let i=0;i<3;i++){
   for(const k of sides){
-   m.quad(p(i,0,-.032),p(i,k),p(i+1,k),p(i+1,0,-.024),coal,GLAZE);
-   m.quad(p(i,0,-.011),p(i,k*.74),p(i+1,k*.74),p(i+1,0,-.01),k<0?'503640':midnight,GLAZE);
-   m.quad(p(i,k*.74),p(i,k),p(i+1,k),p(i+1,k*.74),gloss,GLAZE);
+   m.quad(p(i,0,-.032),p(i,k),p(i+1,k),p(i+1,0,-.024),coal,FUR);
+   m.quad(p(i,0,-.011),p(i,k*.74),p(i+1,k*.74),p(i+1,0,-.01),k<0?'503640':midnight,LEATHER);
+   m.quad(p(i,k*.74),p(i,k),p(i+1,k),p(i+1,k*.74),gloss,FUR);
   }
  }
  for(const k of sides)wire(m,shape.map((_,i)=>p(i,k)),[.006,.005,.003,.001],k<0?coal:edge,GLAZE,4);
@@ -279,7 +281,7 @@ function upper(m,s,front){
    [-.47,.118,.145,0,.038],[-.08,.14,.146],[.204,.118,.129,0,-.055],[.45,.052,.061,0,-.093]]:
   [[-1.08,.069,.083],[-.959,.103,.124,0,-.015],[-.742,.131,.176,0,-.031],
    [-.5,.161,.212,0,-.045],[-.095,.148,.209,0,-.033],[.316,.099,.156,0,.006],[.47,.051,.07]];
- m.lathe(zero,rows,(j,i)=>high(j===0?coal:i===3||i===11?gloss:coat,j*2+i),GLAZE,14,.14,.82,warp);
+ m.lathe(zero,rows,(j,i)=>high(j===0?coal:i===3||i===11?gloss:coat,j*2+i),FUR,14,.14,.82,warp);
 }
 function lower(m,s,front){
  const rows=front?
@@ -287,7 +289,7 @@ function lower(m,s,front){
    [-.478,.068,.082],[-.317,.086,.093],[-.103,.092,.098],[.052,.071,.093],[.14,.049,.051]]:
   [[-1.092,.039,.043],[-.986,.064,.078,0,-.016],[-.851,.053,.067,0,-.016],
    [-.691,.058,.064],[-.48,.081,.099],[-.29,.102,.127],[-.046,.108,.122],[.157,.068,.08]];
- m.lathe(zero,rows,(j,i)=>high(i===0||i===3||i===11?gloss:coat,j+i),GLAZE,14,.18,.84);
+ m.lathe(zero,rows,(j,i)=>high(i===0||i===3||i===11?gloss:coat,j+i),FUR,14,.18,.84);
  wire(m,[[.048*s,-.91,.013],[.057*s,-.656,.024],[.072*s,-.447,.046],[.073*s,-.188,.056]],
   [.002,.01,.013,.004],gloss,GLAZE);
 }
@@ -295,7 +297,7 @@ function cannon(m,s,front){
  m.lathe(zero,[[-1.077,.033,.039],[-.949,.054,.061],[-.766,.043,.047],
   [-.576,.036,.044],[-.276,.039,.047],[-.086,.053,.062,0,front?0:-.01],
   [.041,.057,.061,0,front?0:-.009],[.142,.041,.046]],
-  (j,i)=>high(i===1||i===8?gloss:coat,i+j),GLAZE,12,.09,.75);
+  (j,i)=>high(i===1||i===8?gloss:coat,i+j),FUR,12,.09,.75);
  wire(m,[[.029*s,-.864,-.034],[.031*s,-.6,-.032],[.033*s,-.22,-.036],[.036*s,-.047,-.06]],
   [.012,.008,.01,.005],gloss,GLAZE,5);
  const levels=[[-.779,.046],[-.733,.05],[-.69,.048],[-.408,.043],[-.364,.049],[-.327,.049]];
@@ -308,14 +310,14 @@ function cannon(m,s,front){
 function shoe(m){
  m.lathe(zero,[[-.128,.049,.062,0,.033],[-.087,.041,.049,0,.018],
   [-.048,.043,.048,0,.004],[-.004,.054,.059],[.042,.042,.049]],
-   (j,i)=>high(i===1?gloss:coat,i+j),GLAZE,12,0,.78);
+   (j,i)=>high(i===1?gloss:coat,i+j),FUR,12,0,.78);
  m.lathe(zero,[[-.175,.068,.086,0,.066],[-.161,.076,.094,0,.061],
   [-.148,.077,.092,0,.059],[-.093,.064,.068,0,.031],[-.077,.053,.058,0,.027]],
-  (j,i)=>j<2?j===0?'847458':midnight:high(j===3?gloss:hoof,i),GLAZE,14,0,.37);
+  (j,i)=>j<2?j===0?'847458':midnight:high(j===3?gloss:hoof,i),HORN,14,0,.37);
  for(let i=0;i<5;i++){
   const a=(i-2)*.557;
   m.rod([.074*sin(a),-.154,.062+.091*cos(a)],[.066*sin(a),-.103,.036+.075*cos(a)],
-   .0027,.001,edge,GLAZE,3,false);
+   .0027,.001,edge,HORN,3,false);
  }
 }
 function bone(obj,a,b){
