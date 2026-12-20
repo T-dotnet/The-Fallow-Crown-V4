@@ -49,7 +49,22 @@ function options(args){
 }
 
 function context(width,height){
- const gl=createWebGLRenderingContext({majorVersion:3,minorVersion:0,width,height});
+ const open=(width,height)=>createWebGLRenderingContext({majorVersion:3,minorVersion:0,width,height});
+ let gl,output=0;
+ try{gl=open(width,height)}catch(error){
+  // EGL may limit the default pbuffer to 4096 even with a 16K viewport.
+  // Keep the requested native grid for the final resolve and readback.
+  if(Math.max(width,height)<=4096||!String(error.message).includes('Could not create surface'))throw error;
+  gl=open(16,16);
+  const [w,h]=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+  assert.ok(w>=width&&h>=height&&gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)>=Math.max(width,height));
+  output=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,output);
+  const color=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,color);
+  gl.renderbufferStorage(gl.RENDERBUFFER,gl.RGBA8,width,height);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,color);
+  assert.equal(gl.checkFramebufferStatus(gl.FRAMEBUFFER),gl.FRAMEBUFFER_COMPLETE);
+  gl.bindRenderbuffer(gl.RENDERBUFFER,0);
+ }
  const canvas={width,height,style:{},addEventListener(){},removeEventListener(){},getContext:()=>gl};
  gl.canvas=canvas;
  // GLES uses numeric handles (including zero). Three expects object handles
@@ -58,7 +73,7 @@ function context(width,height){
  const drop=gl.deleteFramebuffer.bind(gl),upload=gl.texSubImage2D.bind(gl);
  Object.defineProperties(gl,{
   createFramebuffer:{value:()=>({handle:create()})},
-  bindFramebuffer:{value:(kind,buffer)=>bind(kind,buffer?.handle??buffer)},
+  bindFramebuffer:{value:(kind,buffer)=>bind(kind,buffer?.handle??buffer??output)},
   deleteFramebuffer:{value:buffer=>drop(buffer?.handle??buffer)},
   texSubImage2D:{value:(...args)=>{
    if(args.length!==7)return upload(...args);
@@ -68,7 +83,7 @@ function context(width,height){
    return upload(target,level,x,y,w,h,format,type,new Uint8Array(raw));
   }}
  });
- return {gl,canvas};
+ return {gl,canvas,offscreen:output!==0};
 }
 async function environment(o){
  const hero=o.heroic;
@@ -182,6 +197,22 @@ async function battle(o,env){
   scene.draw({state,time:2.315+dt,view,mode:'',target:'',clip,clean:true,redraw:!o.steady||dt===0});
  }};
 }
+function meshStorage(stage){
+ const seen=new Set(),attributes={};
+ let bytes=0;
+ stage.traverse(node=>{
+  const geo=node.geometry;
+  if(!geo)return;
+  for(const [name,attr] of Object.entries({...geo.attributes,index:geo.index})){
+   const raw=attr?.isInterleavedBufferAttribute?attr.data.array:attr?.array;
+   if(!raw||seen.has(raw))continue;
+   seen.add(raw);
+   attributes[name]=(attributes[name]||0)+raw.byteLength;
+   bytes+=raw.byteLength;
+  }
+ });
+ return {bytes,attributes};
+}
 async function run(o){
  const env=await environment(o);
  const {gl,canvas,size}=env;
@@ -230,7 +261,8 @@ async function run(o){
    setupMs:setup,firstFrameMs:timings[0],medianWarmMs:timings.length>1?median(timings.slice(1)):null
   };
   if(o.detail)Object.assign(report,{sources:env.textures,frameMs:timings,renderer:gl.getParameter(gl.RENDERER),
-   redraw:o.steady?'on demand':'forced',passes:history});
+   offscreen:env.offscreen,redraw:o.steady?'on demand':'forced',passes:history,
+   meshes:meshStorage(scene.art.stage)});
   console.log(JSON.stringify(report));
  }finally{
   if(scene.dispose)scene.dispose();else scene.art.gl.dispose();

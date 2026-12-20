@@ -2,6 +2,7 @@ import {finishes,carvingStrength} from './finishes.mjs';
 import {engrave,engravingPlate} from './handcut.mjs';
 import {stonework,reflectedLight} from './stonework.mjs';
 import {iconWork,markFacings} from './icon-work.mjs';
+import {packPaintedMeshes} from './mesh-storage.mjs';
 import {mobileDisplay,rasterSize,surfaceDetail} from './resolution.mjs';
 import {aperture,guardLimit,lensShader} from '../v3/lens/optics.mjs';
 import * as T from './vendor/three.module.min.js';
@@ -629,12 +630,17 @@ export async function makePaint(canvas,finishLayer=''){
  const hidden=new T.Group();stage.add(hidden);
  const solids=new T.Group();stage.add(solids);
  const actors=new T.Group();stage.add(actors);
- let lastStamp='',lastReflection=-1,lastShadow=-1,marked=false;
+ let lastStamp='',lastReflection=-1,lastShadow=-1,marked=false,packed=false;
  function draw({look,span,yaw,pitch,time,moving=false,redraw=false,focusBand}){
   // Land is complete by the first draw. Actors, labels and effects
   // retain their own UVs, including equipment made of the same metal.
   if(!marked&&u.detailTier.value>.58&&solids.children.length){
    markFacings(solids,paint);marked=true;
+  }
+  if(optical&&!packed){
+   packPaintedMeshes(solids,paint,marked||coarse);
+   packPaintedMeshes(actors,paint,true);
+   packed=true;
   }
   gl.info.reset();
   const level=u.sea.value;
