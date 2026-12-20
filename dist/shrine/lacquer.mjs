@@ -159,6 +159,9 @@ void main(){
   if(engraving>.5&&reflection<.5)c=tablet(c,brush.xy,sheet,col,wash,key,wet,powder,top,wood,lime,world,sun,d);
   if(detailTier>.58&&reflection<.5&&!wood&&abs(st.x)>1.49&&abs(st.y)>1.49)
    c=mineralLeaf(c,brush.xy,wash,d,key,wet,powder);
+  if(detailTier>.58&&reflection<.5&&!wood&&abs(n.y)<.24&&
+     ((st.x>4.&&st.y>4.)||(st.x<-2.&&st.y<-2.)))
+   c=lintel(c,st,wash,key,wet,powder);
  }else if(mode<1.5){
   relief=.744;
   // Ochre bole shows through broken leaf. Bright bevels follow the sun.

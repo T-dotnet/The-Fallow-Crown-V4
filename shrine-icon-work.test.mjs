@@ -69,11 +69,36 @@ test('Scales and Crown Dam roof stamps wrap each tapered cap, retaining the earl
  }
 });
 
+test('Lintel stamps keep the same proportions on upright and turned court and road stone',()=>{
+ const corners=[[0,0,0],[1.125,0,0],[1.125,.21875,0],[0,.21875,0]];
+ for(const court of [false,true])for(const turn of [false,true]){
+  const m=new Forge(),root=new Group(),paint=new MeshBasicMaterial();
+  const face=turn?[...corners.slice(1),corners[0]]:corners;
+  m.quad(...face,'685245',STONE);
+  m.quad(...face,'685245',STONE,null,[[1.5,1.5],[2.5,1.5],[2.5,2.5],[1.5,2.5]]);
+  const mesh=m.bake(root,paint),uv=mesh.geometry.attributes.uv,prior=uv.array.slice(12);
+  if(court)fitPanels(root,paint);
+  markFacings(root,paint);
+  assert.deepEqual(uv.array.slice(12),prior);
+  const points=[];
+  for(let i=0;i<6;i++){
+   let u=uv.getX(i),v=uv.getY(i);
+   assert.ok(court?u<-2&&v<-2:u>4&&v>4);
+   if(turn)[u,v]=[v,u];
+   const encoded=[Math.abs(u),Math.abs(v)];
+   assert.deepEqual(encoded.map(x=>(Math.floor(x)-(court?0:4))/64),[1.125,.21875]);
+   points.push(encoded.map(x=>((x%1)-.5)/.875));
+  }
+  assert.deepEqual(points,[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,-.5],[.5,.5],[-.5,.5]]
+   .map(pair=>turn?pair.reverse():pair));
+ }
+});
+
 test('Resolved leaf work uses the existing samples and skips mobile, compact and mirror passes',()=>{
  const source=readFileSync(new URL('./dist/shrine/lacquer.mjs',import.meta.url),'utf8');
  assert.doesNotMatch(iconWork,/\b(texture\w*|sampler\w*|gl_FragCoord)\b/);
  assert.match(source,/if\(!marked&&u\.detailTier\.value>\.58&&solids\.children\.length\)\{\s*markFacings\(solids,paint\)/);
- for(const fn of ['millStream','chasedPanel','mineralLeaf'])
+ for(const fn of ['millStream','chasedPanel','mineralLeaf','lintel'])
   assert.match(source,new RegExp('detailTier>\\.58&&reflection<\\.5[^;]{0,160}c='+fn+'\\('));
  for(const mode of ['auto','high','low','balanced'])for(const ratio of [1,2,3]){
   const device=rasterSize(414,896,{ratio,mode,coarse:true});

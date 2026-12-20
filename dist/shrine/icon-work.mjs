@@ -43,6 +43,49 @@ export function markFacings(solids,paint){
 // Use a metric cutter, so the detail fades below the size of a pixel
 // even on the foreshortened side of a drum or stair.
 export const iconWork=`
+// The vertical stones over a door or under a tread carry a little of
+// the same pierced gold as the map border. Work in world lengths so the
+// leaf stays round on rectangular blocks. Both signs of the atlas refer
+// to the same 64ths, with 1/16 of the interval reserved at each end.
+vec3 lintel(vec3 c,vec2 st,vec4 wash,float key,float wet,float snow){
+ vec2 size=(floor(abs(st))-(st.x>0.?4.:0.))/64.;
+ vec2 face=(fract(abs(st))-.5)/.875;
+ if(size.y>size.x){size=size.yx;face=face.yx;}
+ if(size.y<.115||size.y>.314||size.x<max(.454,size.y*2.63)||size.x>1.47)return c;
+ vec2 q=face*size/size.y;
+ vec2 width=fwidth(q);
+ float nib=max(width.x,width.y);
+ // View from the board first. Fade away before an eye can mistake
+ // a mark on a riser for a possible destination.
+ float clarity=(1.-smoothstep(.046,.108,nib))*smoothstep(.58,.91,detailTier);
+ if(clarity<=0.)return c;
+ vec2 p=abs(q);
+ float border=.5*size.x/size.y-p.x;
+ float line=min(abs(p.y-.313),abs(border-.17));
+ float hair=1.-smoothstep(.004,.022+.46*nib,line);
+ hair*=smoothstep(.11,.18,border)*(1.-smoothstep(.30,.37,p.y));
+ // A pointed lozenge with paired spurs, repeated as broken half-leaves
+ // on the two sides. The descending cuts are dark under the turned lip.
+ float pitch=ceil(size.x/size.y-1.)*size.y/size.x;
+ float scale=p.x*pitch;
+ vec2 blade=vec2(abs(fract(scale+.5)-.5),p.y);
+ float heart=blade.x*.81+blade.y;
+ float notch=abs(heart-.226);
+ float spur=abs(.121-abs(blade.x-.39)*.54-blade.y);
+ float shape=min(notch,spur+.49*max(0.,.246-blade.x));
+ float flower=(1.-smoothstep(.014,.047+.48*nib,shape))*
+  (1.-smoothstep(.2,.288,p.y))*smoothstep(.16,.3,border);
+ float bud=(1.-smoothstep(.03,.088+.45*nib,heart))*smoothstep(.16,.27,border);
+ float gouge=max(flower,.69*hair);
+ float leaf=.48+.52*smoothstep(.19,.7,wash.r+.27*wash.g-.16*wash.b);
+ float strength=clarity*(1.-.83*snow)*(.76+.24*key);
+ vec3 gold=mix(vec3(.94,.661,.294),vec3(.47,.795,.74),wet*.68);
+ float lip=(1.-smoothstep(.027,.083+.44*nib,abs(heart-.148)))*
+  (1.-smoothstep(.181,.291,p.y))*smoothstep(.117,.24,border);
+ c*=1.-strength*(.425*gouge+.422*max(bud,lip));
+ c+=gold*strength*(.57*bud+.439*leaf*gouge)*(.715+.285*key);
+ return c;
+}
 vec3 chasedPanel(vec3 c,vec2 st,vec4 wash,vec3 dye,float key,float gloss,
                  vec3 position,vec3 sun,bool metal){
  vec2 size=(floor(abs(st))-(st.x>0.?4.:0.))/64.;
