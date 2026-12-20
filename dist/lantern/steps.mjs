@@ -1,4 +1,5 @@
 import {battleCalls,previous} from './honours.mjs';
+import {callReason} from '../v3/summons/targeting.mjs';
 import * as lord from '../v3/heroic/rules.mjs';
 import {standing,unit,squad,arms,birdParts,final} from './roster.mjs';
 import {limits,byId} from './story.mjs';
@@ -126,14 +127,11 @@ export function ways(b,blocked){
    option.range=range;
    option.description=description;
   }
+  const exposed=living.filter(u=>u.id!=='boss'||!sealed(s));
   for(const call of battleCalls(s)){
    const early=previous.includes(call);
-   // A sealed heart may outlive both limbs. Keep healing, wards and the
-   // Phoenix's revival available, but don't spend a damage-only call.
-   const empty=call.order==='hunger'?!living.some(u=>!u.ward&&(u.id!=='boss'||!sealed(s))):
-    b.heroic&&!living.length&&(call.order==='harvest'||call.order==='river'||
-    call.order==='summon'&&!s.units.some(u=>u.side==='hero'&&!u.hp));
-   const option=put(call.order,call.label,early?2:3,empty?[]:only,'No exposed foes',early?3:2,'art');
+   const why=call.order==='hunger'&&!exposed.some(u=>!u.ward)?'No exposed foes':callReason(s,call.order,exposed.length);
+   const option=put(call.order,call.label,early?2:3,why?[]:only,why,early?3:2,'art');
    if(call.heroic)option.description=call.effect;
    if(call.order==='vesna'&&a.uses?.vesna){
     option.description=call.effect.replace('5 HP','7 HP');

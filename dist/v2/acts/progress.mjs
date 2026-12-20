@@ -5,6 +5,7 @@ import {jobs,unlocked,allGear,available,bossCalls} from '../../shrine/jobs.mjs';
 import {purseVictory,supplies} from '../../shrine/provisions.mjs';
 import {prefix,readProfile,normalizeCompany,victories,parse} from './profile.mjs';
 import {battleWeather} from '../../v3/weather.mjs';
+import {replayCast} from '../../v3/summons/targeting.mjs';
 
 const supply=new Set(supplies.map(i=>i.id));
 const enemy=new Set(['extra','mire','thorn','hammer','censer','halo','heart']);
@@ -15,7 +16,7 @@ const deployment=id=>'formation.'+id;
 // Version just this command and keep the two-field save format intact.
 export const packOrder=(id,to)=>[id==='vesna'?'vesna-2':id,to||null];
 export function replayOrder(rules,state,id,to){
- if(id!=='vesna')return rules.apply(state,id==='vesna-2'?'vesna':id,to||undefined);
+ if(id!=='vesna')return replayCast(rules,state,id==='vesna-2'?'vesna':id,to||undefined);
  const out=rules.apply({...state,legacyVesna:true},id,to||undefined);
  delete out.state.legacyVesna;
  return out;

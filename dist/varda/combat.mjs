@@ -2,6 +2,7 @@
 // Edition 1 gives each fighter a move and an action in any order. Edition 2
 // alternates actors through the existing three-AP initiative scheduler.
 import {initiative} from '../v2/acts/initiative.mjs';
+import {callReason} from '../v3/summons/targeting.mjs';
 import {arts,autoTarget,emit,hurt,immune,movement,renew,restore,skipWeather,venom,weatherReport} from '../v2/acts/arts.mjs';
 import {castRite,commands,foes,formation,friends,isRite,occupant,party,present,ready,supportPatients,unit} from './combat-company.mjs';
 import {field} from './combat-field.mjs';
@@ -66,6 +67,7 @@ export function rules(board,edition='2'){
  // The hour belongs to the company. It can be turned even if a fighter
  // spent their action first, and rewinds only the destination of a move.
  function blocked(s,u,o){
+  if(o?.id==='harvest')return player.blocked(s,u,o)||callReason(s,o.id,foes(s).length);
   if(o?.id==='veyrahour')return player.blocked(s,u,o)||
    (s.intents.some(i=>!i.interrupted)?'':'No enemy orders left this round.');
   if(o?.id!=='hour'||s.result||!u?.hp||u.side!=='hero')return player.blocked(s,u,o);
@@ -297,7 +299,7 @@ export function rules(board,edition='2'){
   return player.report(result(s,events,summary(state,s,events,id)));
  }
  const base={start,options,targets,apply,preview:(s,id,to)=>apply(s,id==='round'?'end':id,to),
-  path,wet,danger,hint,objective,objectiveTiles,actionLabel,aiGoals,
+  path,wet,danger,hint,objective,objectiveTiles,actionLabel,aiGoals,spiritForecast:player.spiritForecast,
   turns:{resolve,finish,advance,plan}};
  const game=second?initiative(base):base;
  // Ask the edition's resolver. After an attack the same hero can have

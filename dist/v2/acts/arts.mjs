@@ -191,13 +191,20 @@ export function battleClimate(board,wet,finish,damage){
   releaseSpirits(s,board,events,bolt,()=>finish(s,events));
   return s.result;
  }
- // Only movement and the visible danger layer need a current-position
- // estimate. Passing the round already resolves every intervening order.
- function threats(s,zones={}){
-  if(!s.spirits?.length||s.result)return zones;
+ // Resolve all spirits on the same copy. The first strike can use up
+ // a ward, defeat a fighter, expose a heart or end the battle entirely.
+ function spiritStrikes(s){
+  if(!s.spirits?.length||s.result)return [];
   const events=[];
   release(structuredClone({...s,undo:null}),events);
-  for(const e of events)if(e.kind==='spiritStrike'&&!e.spirit.friendly&&e.hits[0].damage){
+  return events.filter(e=>e.kind==='spiritStrike');
+ }
+ function spiritForecast(s){
+  return spiritStrikes(s).map(e=>({...e.spirit,from:e.from,to:e.to,target:e.target,
+   power:e.power,damage:e.hits[0].damage}));
+ }
+ function threats(s,zones={}){
+  for(const e of spiritStrikes(s))if(!e.spirit.friendly&&e.hits[0].damage){
    (zones[e.to]??=[]).push({kind:e.kind,from:e.from,to:e.to,target:e.target,tiles:e.tiles,
     power:e.hits[0].damage,label:spiritName(e.element),spirit:e.spirit,
     description:'Strikes the nearest fighter on either side at round end.'});
@@ -240,7 +247,7 @@ export function battleClimate(board,wet,finish,damage){
    if(s.units.some(f=>f.id===i.actor&&f.frozen))iceWarning(i);
   }
  }
- return {track,register,blocked,effect,forecast,resonate,release,threats,report};
+ return {track,register,blocked,effect,forecast,resonate,release,spiritForecast,threats,report};
 }
 export function markWeatherHit(s,f,hit,effect){
  if(!effect)return;
@@ -265,7 +272,7 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
  const cross=p=>[p,...cell(p).edges];
  const landing=(s,u,to)=>cell(u.at).links.find(p=>open(s,p)&&cell(p).links.includes(to));
  const climate=battleClimate(board,wet,finish);
- const {track,register,forecast,release,report,threats}=climate;
+ const {track,register,forecast,release,report,threats,spiritForecast}=climate;
  const blocked=(s,u,o)=>reason(s,u,o)||climate.blocked(s,u,o.id);
  function legal(s,u,o){
   const {id,range}=o;
@@ -419,5 +426,5 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
    restore(e,u,12);u.ward=true;e.text+=' · Ward';
   }else attack(s,events,u,o,e);
  }
- return {legal,move,order,blocked,track,register,forecast,release,report,threats};
+ return {legal,move,order,blocked,track,register,forecast,release,report,threats,spiritForecast};
 }

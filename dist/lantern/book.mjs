@@ -1,5 +1,6 @@
 import {byId,chapters} from './story.mjs';
 import {battleWeather} from '../v3/weather.mjs';
+import {replayCast} from '../v3/summons/targeting.mjs';
 import {campaign3} from '../v3/routes.mjs';
 import {lord} from '../v3/heroic/legend.mjs';
 import {normalizeRewards} from '../v3/heroic/rewards.mjs';
@@ -101,7 +102,7 @@ export function restore(record,rules){
  if(!record)return null;
  let s=rules.start(battleWeather(record.formation,record.formation));
  for(const [order,to] of record.orders){
-  const a=rules.apply(s,order,to);
+  const a=replayCast(rules,s,order,to);
   if(!a.ok||a.state.result)return null;
   s=a.state;
  }

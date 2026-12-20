@@ -19,7 +19,8 @@ const safe=url=>url.replaceAll('&','&amp;');
 let view=road.initial,departed=road.departed,reveal=road.reveal;
 const space=id=>id==='town'?view.town.name:view.list.find(c=>c.id===id)?.title;
 const painting=paintedAtlas(root,()=>({
- selected:view.selected,preferred:road.returnId||road.initial.id,chapters:view.list,cleared:view.lit,reveal,departed,space,roman,prefs,capture
+ selected:view.selected,preferred:road.returnId||road.initial.id,chapters:view.list,cleared:view.lit,
+ cuts:view.cuts,bounds:view.bounds,reveal,departed,space,roman,prefs,capture
 }));
 
 function head(routes){
@@ -55,7 +56,7 @@ function pin(id,style,chip,label){
 function locations(){
  const {road:places,preview,town,selected}=view;
  const markers=places.map(c=>{
-  const busy=road.pending(c.id),done=road.won(c.id),locked=preview&&!road.deployed(c.id);
+  const busy=road.pending(c.id),done=road.won(c.id),locked=preview&&!road.visited(c.id);
   const status=busy?'in progress':locked?'locked':done?'complete':'available';
   const badge=busy?icon('play'):locked?icon('lock'):done?icon('confirm'):roman[view.list.indexOf(c)];
   const lift=c.id===reveal&&!prefs.reduce&&!capture?'arriving ':'';
@@ -97,8 +98,7 @@ async function render(initial=false){
  painting.update();
  painting.focus(selected,initial&&!departed);
  departed='';reveal='';
- if(previous&&previous!=='site')root.querySelector('[data-act="'+previous+'"]')?.focus({preventScroll:true});
- else if(previous)root.querySelector('.site.picked')?.focus({preventScroll:true});
+ painting.restoreFocus(previous);
  body.dataset.ready='true';
 }
 

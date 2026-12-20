@@ -290,5 +290,6 @@ export function bossRules(board){
   }
   return player.report(ok(s,events,summary(state,s,events,id)));
  }
- return {turns:{resolve,finish:check,advance,plan},start,apply,preview:apply,targets,options,danger,wet,path,hint,objective};
+ return {turns:{resolve,finish:check,advance,plan},start,apply,preview:apply,targets,options,danger,wet,path,hint,objective,
+  spiritForecast:player.spiritForecast};
 }

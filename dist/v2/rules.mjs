@@ -173,6 +173,7 @@ export function enemyDanger(s) {
   return zones;
 }
 export const danger = s => climate.threats(s,enemyDanger(s));
+export const spiritForecast = climate.spiritForecast;
 
 export function objective(s) {
   if (s.result==='win') return 'The Choir is free';

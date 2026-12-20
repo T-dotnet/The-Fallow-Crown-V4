@@ -1,4 +1,4 @@
-import {route as editionURL} from '../v3/routes.mjs';
+import {route as editionURL,campaign3} from '../v3/routes.mjs';
 // The Act III road uses the painted camera and controls of Acts I and II.
 // Neither changing a pin nor opening the map can grant a discovery.
 import {paintedAtlas,mapControls,mapKey} from '../shrine/painted-atlas.mjs';
@@ -16,6 +16,14 @@ import {battleAction} from './town-routes.mjs';
 import {esc} from './hud-art.mjs';
 
 const town='Candle Arcade';
+// In short landscape views a pin alone can leave the district's painted
+// subject behind the title bar. Keep the arcade and market together at
+// the start, then follow each landmark through the upper streets.
+export const cityBounds={
+ feast:[48,557,609,897],witness:[78,119,467,435],dye:[614,602,1123,882],
+ cistern:[556,314,1027,581],glass:[491,72,920,328],hospice:[1148,399,1579,644],
+ lastkey:[1090,23,1563,323]
+};
 const link=(page,url,label,sign,style='',name=label)=>'<a href="'+esc(url)+'" class="map-link '+style+
  '" data-page-link="'+page+'" aria-label="'+name+'" title="'+name+'">'+icon(sign)+(label?'<span>'+label+'</span>':'')+'</a>';
 const control=(action,label,sign,extra='')=>'<button type="button" class="seal" data-act="'+action+
@@ -125,12 +133,16 @@ export async function mount(root,ctx){
  const capture=ctx.capture;
  document.body.classList.toggle('still',prefs.reduce||capture);
  const prior=story[story.indexOf(current)-1]?.id;
- let c=current,departed=prior&&ctx.wins.includes(prior)&&(ctx.from||ctx.active)===prior&&!ctx.wins.includes(c.id)?prior:'';
+ // A town visit or chapter replay must not replay the cloud lift just
+ // because the previous victory is still the active save.
+ const third=campaign3(),source=third?ctx.from:ctx.from||ctx.active;
+ let c=current,departed=prior&&source===prior&&ctx.wins.includes(prior)&&!ctx.wins.includes(c.id)&&
+  (!third||c===firstOpen(ctx))?prior:'';
  let reveal=departed?c.id:'';
  const space=id=>id==='town'?town:list.find(entry=>entry.id===id)?.title;
  const painting=paintedAtlas(root,()=>({
   selected:c.id,preferred:ctx.active,chapters:list,cleared:ctx.wins,reveal,departed,space,roman,prefs,capture
- }),{src:city,first:'feast',panels:vardaPanels,known:new Set(revealed(ctx)),create:world=>vardaPainting(world,ctx)});
+ }),{src:city,first:'feast',bounds:third?cityBounds:undefined,panels:vardaPanels,known:new Set(revealed(ctx)),create:world=>vardaPainting(world,ctx)});
  const $=q=>root.querySelector(q);
  const controller=new AbortController(),{signal}=controller;
  function render(){
@@ -145,8 +157,7 @@ export async function mount(root,ctx){
    c=next;render();
    history.replaceState(history.state,'',ctx.link('atlas',c.id,capture?{capture:'1'}:{}));
    painting.update();
-   if(previous==='site')$('.site.picked')?.focus({preventScroll:true});
-   else if(previous)$('[data-act="'+previous+'"]')?.focus({preventScroll:true});
+   painting.restoreFocus(previous);
   }
   painting.focus(c.id);
  }

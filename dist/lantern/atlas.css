@@ -86,3 +86,17 @@
  html[data-campaign=true] .world-foot .actions .hc-trigger,
  .world-foot .actions .hc-standard{min-height:39px;padding-block:3px}
 }
+
+/* A side-by-side chapter, village, Standard and Heroic row can leave
+   less than one word for the objective on a small landscape screen. */
+@media(orientation:landscape) and (max-width:520px) and (max-height:439px){
+ html[data-campaign=true] .world-foot .actions:has(.turn-page):has(.hc-trigger){
+  display:grid;grid-template-columns:auto auto;gap:4px
+ }
+ html[data-campaign=true] .world-foot .actions:has(.hc-trigger) .turn-page{justify-content:center}
+ html[data-campaign=true] [data-version="2"] .world-foot .actions:has(.hc-trigger):has(.turn-page) .town{
+  width:auto;min-height:36px
+ }
+ html[data-campaign=true] .world-foot .actions:has(.hc-trigger):has(.turn-page) .town span{display:inline}
+ html[data-campaign=true] .world-foot .actions:has(.hc-trigger):has(.turn-page) .town .sigil{display:none}
+}

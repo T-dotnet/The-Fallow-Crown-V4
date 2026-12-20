@@ -165,7 +165,7 @@ export function iconClouds(scale){
  brush.putImageData(noise,0,0);f.fillStyle=f.createPattern(speck,'repeat');f.fillRect(0,0,width,height);
  return f.canvas;
 }
-function veil(texture,stage,scale,tide,windRose){
+function veil(texture,stage,scale,tide,windRose,cuts){
  if(!tide[stage])return null;
  const f=leaf(scale),edge=new Path2D(tide[stage]);
  f.save();f.beginPath();f.roundRect(60,58,1551,816,31);f.clip();
@@ -178,6 +178,17 @@ function veil(texture,stage,scale,tide,windRose){
  f.globalCompositeOperation='source-over';f.lineWidth=7;f.strokeStyle='#c3863a65';f.stroke(edge);
  f.lineWidth=1.65;f.strokeStyle='#f6d692cf';f.stroke(edge);
  f.translate(0,-5);f.lineWidth=1;f.strokeStyle='#cd8f50c0';f.stroke(edge);f.translate(0,5);
+ // Etch only the remaining bank. Where an isolated district meets a
+ // cleared road, no stroke should cross the already visible painting.
+ if(cuts.length){
+  f.globalCompositeOperation='source-atop';
+  for(const window of cuts){
+   f.lineWidth=12;f.strokeStyle='#704027bb';f.stroke(window);
+   f.lineWidth=7;f.strokeStyle='#ffdc8d';f.stroke(window);
+  }
+  f.globalCompositeOperation='destination-out';f.fillStyle='#fff';
+  for(const window of cuts)f.fill(window);
+ }
  // The river and winter leaves have a painted wind rose in this corner.
  // Later plates carry undiscovered landmarks all the way to the edge.
  if(windRose){
@@ -191,7 +202,8 @@ function veil(texture,stage,scale,tide,windRose){
 
 const river={sites,seals,roads,tide,
  lifts:[[810,706,910],[1290,552,745],[1158,467,687],[621,420,890],[419,324,725],[736,268,760]]};
-export function illuminations(parent,theme=river){
+export function illuminations(parent,theme=river,windows=[]){
+ const cuts=windows.map(d=>new Path2D(d));
  const {sites,seals,roads,tide,lifts}=theme;
  const windRose=theme.rose!==false;
  const plate=document.createElement('canvas');
@@ -363,14 +375,14 @@ export function illuminations(parent,theme=river){
   if(shouldLift){
    // Each opening begins just beyond the last accessible landmark.
    const [x,y,r]=lifts[level-1];
-   const before=stage===level-1?bank:veil(clouds,level-1,scale,tide,windRose);
+   const before=stage===level-1?bank:veil(clouds,level-1,scale,tide,windRose,cuts);
    const frame=leaf(scale),base=new Path2D(tide[level-1]),next=tide[level]?new Path2D(tide[level]):null;
    const sparks=[];
    frame.save();frame.resetTransform();
    for(const [a,b,c,d] of grain){
     for(let i=0;i<5;i++){
      const px=90+1490*period(a+i*.216),py=90+760*period(b+i*.393);
-     if(frame.isPointInPath(base,px,py)&&!(next&&frame.isPointInPath(next,px,py)))
+     if(frame.isPointInPath(base,px,py)&&!(next&&frame.isPointInPath(next,px,py))&&!cuts.some(p=>frame.isPointInPath(p,px,py)))
       sparks.push([px,py,Math.hypot(x-px,y-py),c,d]);
     }
    }
@@ -378,14 +390,15 @@ export function illuminations(parent,theme=river){
    opening={start:time,x,y,r,before,frame,sparks};
    revealed=target;
   }else if(changing)revealed='';
-  stage=level;bank=veil(clouds,level,scale,tide,windRose);
+  stage=level;bank=veil(clouds,level,scale,tide,windRose,cuts);
   if(!bank){clouds=null;stars=[];return}
   const outline=new Path2D(tide[stage]);
   const ctx=bank.getContext('2d');
   ctx.save();ctx.resetTransform();
   stars=grain.filter(([a,b])=>{
    const x=a*width,y=b*height;
-   return x>85&&y>89&&x<1590&&y<850&&(!windRose||Math.hypot(x-1475,y-194)>178)&&ctx.isPointInPath(outline,x,y);
+   return x>85&&y>89&&x<1590&&y<850&&(!windRose||Math.hypot(x-1475,y-194)>178)&&
+    ctx.isPointInPath(outline,x,y)&&!cuts.some(p=>ctx.isPointInPath(p,x,y));
   });
   ctx.restore();
  }

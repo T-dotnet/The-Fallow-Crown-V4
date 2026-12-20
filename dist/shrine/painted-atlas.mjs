@@ -52,11 +52,26 @@ export function paintedAtlas(root,read,plate){
    fx=plate.create($('#world'));coords=fx.coords;
    return;
   }
-  if(!scenes.has(winter))scenes.set(winter,illuminations($('#world'),winter?northernAtlas:undefined));
+  if(!scenes.has(winter))scenes.set(winter,illuminations($('#world'),winter?northernAtlas:undefined,read().cuts));
   fx=scenes.get(winter);coords=winter?winterAnchors:riverAnchors;
  }
  let zoom=1,left=0,top=0,frame=0,framed=null,lastWidth=0;
- let sizes=new WeakMap(),fontChange=false;
+ let sizes=new WeakMap(),fontChange=false,waiting=false,headerBottom=-1;
+ // A selected pin can be a whole viewport away. A hidden button cannot
+ // receive focus. Wait until it enters the crop, including during rapid
+ // key repeats, and respect anyone who has tabbed to another control.
+ function restoreFocus(action){
+  if(action==='site')waiting=true;
+  else if(action&&action!==document.body.dataset?.act){
+   waiting=false;
+   root.querySelector('[data-act="'+action+'"]')?.focus({preventScroll:true});
+  }
+  if(!waiting)return;
+  const pin=root.querySelector('.site.picked');
+  if(pin?.style.visibility==='hidden')return;
+  waiting=false;
+  if(!document.activeElement||document.activeElement===document.body)pin?.focus({preventScroll:true});
+ }
  const fingers=new Map();
  function update(resized=false){
   if(!document.body.classList.contains('illuminated'))return;
@@ -65,6 +80,12 @@ export function paintedAtlas(root,read,plate){
   const a=$('.world-head')?.getBoundingClientRect()?.bottom||0,b=$('.world-foot')?.getBoundingClientRect()?.top||h;
   const room=b-a;
   if(room<=0)return;
+  // Long district headings can gain a line after the font arrives. Keep
+  // the two rows of landscape tools clear of the actual header.
+  if(a!==headerBottom&&document.documentElement?.dataset?.campaign==='true'){
+   headerBottom=a;
+   root.style.setProperty('--atlas-start',Math.ceil(a+6)+'px');
+  }
   const width=Math.min(w,room*1672/941)*zoom,height=width*941/1672;
   if(resized&&lastWidth){left*=width/lastWidth;top*=width/lastWidth}
   lastWidth=width;
@@ -117,8 +138,14 @@ export function paintedAtlas(root,read,plate){
    if(box.bearing!==null)node.style.setProperty('--bearing',box.bearing+'rad');
    node.style.left=box.x+'px';node.style.top=box.y+'px';
   }
+  if(waiting)restoreFocus();
   if(tools){
-   tools.dataset.view=zoom===1?'overview':framed===selected?'center':'free';
+   const mode=zoom===1?'overview':framed===selected?'center':'free';
+   if(tools.dataset.view!==mode){
+    tools.dataset.view=mode;
+    tools.querySelector?.('[data-act=north]')?.setAttribute('aria-pressed',String(mode==='overview'));
+    tools.querySelector?.('[data-act=focus]')?.setAttribute('aria-pressed',String(mode==='center'));
+   }
    tools.classList.toggle('away',!positions.has(selected));
   }
  }
@@ -128,11 +155,11 @@ export function paintedAtlas(root,read,plate){
   // The camera is defined in design coordinates even before the first
   // image byte arrives. Slow decoding must not strand us in overview.
   if(!document.body.classList.contains('illuminated')||!coords||(id&&!coords[id]))return;
-  const {departed,prefs,capture}=read();
+  const {departed,prefs,capture,bounds:districts}=read();
   framed=id||'';
   const room=($('.world-foot')?.getBoundingClientRect().top||innerHeight)-($('.world-head')?.getBoundingClientRect().bottom||0);
   const first=plate?id===plate.first:id==='glassfen'||id==='scales';
-  const bounds=plate?plate.bounds?.[id]:openingBounds[id];
+  const bounds=plate?plate.bounds?.[id]:openingBounds[id]||districts?.[id];
   const {zoom:target,left:endX,top:endY}=atlasFrame({width:innerWidth,height:innerHeight,room,anchor:coords[id],first,bounds});
   const z=zoom,ox=left,oy=top;
   const start=performance.now(),duration=departed?1590:480;
@@ -177,6 +204,7 @@ export function paintedAtlas(root,read,plate){
   layer.addEventListener('pointerdown',e=>{
    const target=surface(e);
    if(!target||e.button!==0||fingers.size>=2)return;
+   waiting=false;
    target.setPointerCapture(e.pointerId);
    dragging=!!fingers.size;
    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -217,5 +245,5 @@ export function paintedAtlas(root,read,plate){
  document.fonts.addEventListener?.('loadingdone',()=>reframe(true));
  window.addEventListener('resize',()=>reframe(false));
  densityChanges(()=>update(true));
- return {edition,update,magnify,focus,hide(){stop();fingers.clear();fx?.hide();plates?.hide();detail?.hide()},get ready(){return ready}};
+ return {edition,update,magnify,focus,restoreFocus,hide(){waiting=false;stop();fingers.clear();fx?.hide();plates?.hide();detail?.hide()},get ready(){return ready}};
 }

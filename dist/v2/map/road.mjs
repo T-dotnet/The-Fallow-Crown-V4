@@ -1,4 +1,4 @@
-import {route as editionURL} from '../../v3/routes.mjs';
+import {route as editionURL,campaign3} from '../../v3/routes.mjs';
 // Resolve a painted route from a read-only V2 snapshot. A chapter started
 // through Chapter Select may have its own pin beyond the clouds. It never
 // grants an intervening victory or advances the illuminated road.
@@ -7,6 +7,7 @@ import {explored} from '../../shrine/cartography.mjs';
 import {winterRoute,contracts,exploredWinter,openWinter} from '../../shrine/winter-story.mjs';
 import {winterTown,isWinter} from '../../shrine/winter-index.mjs';
 import {normalizeCompany,inProgress} from '../acts/profile.mjs';
+import {districtCuts,districts} from './districts.mjs';
 import {snapshot} from '../menu/records.mjs';
 
 const all=[...river,...winterRoute,...contracts];
@@ -24,6 +25,10 @@ export function mapRoad(search='',memory){
  // Keep an out-of-order practice pin visible even after Undo. An explicit
  // trip from the battlefield still returns directly to that field.
  const deployed=id=>!!saved['orders.'+id]||returnId===id;
+ // The third edition paints isolated saved places, as in Acts III–V.
+ // A chapter URL alone never lifts the fog or changes campaign progress.
+ const third=campaign3();
+ const visited=id=>deployed(id)||third&&won(id);
  const pending=id=>returnId===id||inProgress(saved['orders.'+id]);
  const campaign=won('bell')?winterRoute:river;
  const frontier=list=>list.find(c=>!won(c.id))?.id||list.at(-1).id;
@@ -47,14 +52,15 @@ export function mapRoad(search='',memory){
   const preview=north&&!won('bell');
   const lit=preview?[]:cleared;
   const sites=(north?exploredWinter:explored)(lit);
-  const road=list.filter(c=>sites.includes(c.id)||deployed(c.id));
+  const road=list.filter(c=>sites.includes(c.id)||visited(c.id));
+  const isolated=third?road.filter(c=>!sites.includes(c.id)).map(c=>c.id):[];
   // Contracts belong to Loafbridge. Only their own selected task or
   // unfinished work appears in the location cycle, never a new landmark.
   const notices=north?contracts.filter(c=>deployed(c.id)||c.id===id&&(won(c.id)||openWinter(c.id,cleared))):[];
   const available=[...road,...notices];
   const c=available.find(entry=>entry.id===id)||road.find(entry=>!won(entry.id))||road.at(-1);
   const number=c.contract?contracts.indexOf(c):list.indexOf(c);
-  const busy=pending(c.id),done=won(c.id),locked=preview&&!deployed(c.id)&&!(c.contract&&done);
+  const busy=pending(c.id),done=won(c.id),locked=preview&&!visited(c.id)&&!(c.contract&&done);
   const primary=busy?{label:'Resume',icon:'play',url:battle(c.id)}:
    locked?{label:'Act I map',icon:'left',url:address(frontier(river))}:
    {label:done?'Replay':'Enter battle',icon:done?'replay':'strike',url:editionURL('/v2/scene/?battle='+c.id+'&when=in')};
@@ -65,6 +71,7 @@ export function mapRoad(search='',memory){
   const other=north?river:winterRoute;
   const otherId=other.find(entry=>deployed(entry.id))?.id||(!north&&!won('bell')?'scales':frontier(other));
   return {id:c.id,c,north,list,act:acts[north?1:0],town,road,available,lit,preview,
+   ...(third?{isolated,cuts:districtCuts(isolated),bounds:districts}:{}),
    selected:c.contract?'town':c.id,progress:road.filter(entry=>won(entry.id)).length,
    number,location,caption,primary,busy,done,locked,cycle,otherId};
  }
@@ -75,5 +82,5 @@ export function mapRoad(search='',memory){
  // A move from one painted plate to another has no shared coordinates.
  const departed=arrived?from:'',reveal=arrived?initial.id:'';
  const crossing=from==='bell'&&won('bell')&&initial.id==='scales';
- return {initial,select,back:backTo(initial.id),backTo,chapters,address,returnId,won,pending,deployed,cleared,profile,departed,reveal,crossing};
+ return {initial,select,back:backTo(initial.id),backTo,chapters,address,returnId,won,pending,deployed,visited,cleared,profile,departed,reveal,crossing};
 }

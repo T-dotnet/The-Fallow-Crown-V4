@@ -8,6 +8,7 @@ import {acts,chapters} from './story.mjs';
 import {bySeat} from './companions.mjs';
 import {inventory} from './gems-core.mjs';
 import {paintingFor,illuminate} from './atlas-paint.mjs';
+import {campaign3} from '../v3/routes.mjs';
 import {choice,seal,stateLabel,trigger,showChoice} from '../v3/heroic/choice.mjs';
 
 const roman=['I','II','III','IV'];
@@ -102,6 +103,9 @@ function menu({wins,volume,pending,list,choices,ending},c){
  const destinations=[['diary','Field diary','quill'],['chapters','Chapters','lantern'],
   ['save','Save game','equip'],['load','Load game','replay'],
   ['previousAct',volume.act===4?'Act III map':'Act IV map','left']];
+ // Phone styles hide the gem counter. The shortest landscape layouts
+ // also hide the portraits, so retain a named route in the campaign menu.
+ if(campaign3())destinations.splice(2,0,['gems','Fit gems','reliquary']);
  if(volume.act===4)destinations.push(['nextAct','Act V map','right']);
  destinations.push(['prelude','Act '+volume.numeral+' introduction','video'],['scene','Watch opening','play']);
  if(wins.includes(c.id)){
@@ -147,8 +151,7 @@ export async function mountAtlas(root,ctx){
    c=next;render();
    ctx.selected?.(c.id);
    painting.update();
-   if(previous==='site')$('.site.picked')?.focus({preventScroll:true});
-   else if(previous)$('[data-act="'+previous+'"]')?.focus({preventScroll:true});
+   painting.restoreFocus(previous);
   }
   painting.focus(c.id);
  }

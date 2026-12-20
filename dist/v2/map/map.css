@@ -91,3 +91,16 @@
  .map-zoom{top:calc(var(--T) + 47px);transform:none;display:flex;flex-direction:row;gap:3px}
  .map-zoom .seal:first-child{margin:0}
 }
+
+/* The small landscape toolbar can sit inside a wrapped heading. The map
+   measures the header on first draw, font changes and screen rotation. */
+@media(orientation:landscape) and (max-height:540px){
+ html[data-campaign=true] .illuminated .map-links{top:var(--atlas-start,calc(var(--T) + 49px))}
+}
+@media(orientation:landscape) and (max-height:359px){
+ html[data-campaign=true] .illuminated .map-zoom{top:var(--atlas-start,calc(var(--T) + 47px))}
+}
+@media(pointer:coarse){
+ html[data-campaign=true] .illuminated #folio{--map-chip:36px}
+ html[data-campaign=true] .illuminated .turn-page .seal{min-width:36px;min-height:36px}
+}

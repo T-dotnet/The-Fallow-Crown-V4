@@ -446,6 +446,7 @@ function apply(state,id,tile){
  return player.report(accept(s,events,summary(state,s,events,id)));
 }
 return {turns:{resolve,finish,advance,plan},start,targets,options,wet,path,apply,preview:apply,hint,objective,danger,
+ spiritForecast:player.spiritForecast,
  objectiveTiles:s=>s.result?[]:mission?mission.objectiveTiles(s):[goal],
  actionLabel:s=>mission?mission.actionLabel(s):'Light beacon'};
 }
