@@ -35,6 +35,11 @@ test('The same inlaid orders identify actions in the early campaign, late acts a
  assert.equal(purse,icon('bag'));
  assert.equal(tome,icon('arts'));
 });
+test('Reactions, hostile orders and provisions keep separate silhouettes from selectable commands',()=>{
+ const marks='lunge jump bash parry dodge counter enemy charge loaf tonic salt balm'.split(' ');
+ check([...commands,...marks]);
+ for(const id of marks)assert.match(icon(id),/--sigil-highlight/);
+});
 test('Each forecast mark agrees with the weather dial and repeated effects have no SVG ID clashes',()=>{
  check([...skies,...'tide fog wind ember frost rime lightning tempest leaf beacon lantern rally sanctuary health sunburst'.split(' ')]);
  for(const id of skies){
