@@ -196,10 +196,11 @@ export function recruit(id,art){
  const lamp=id==='torch';
  // Skip the original model’s portrait card and garment swatches. Each
  // replacement has its own portrait fitted to the new sculpt.
- const a=cut(lamp?'healer':'guard',{actors:art.actors,paint:{}});
+ const refit=globalThis.document?.documentElement?.dataset?.edition==='v3';
+ const a=cut(lamp?'healer':'guard',{actors:art.actors,paint:{}},{refit});
  // The bell-foundry's red damask and the ferry watch's blue etched trim
  // fit the same seams. Keep the new household seals in raised brass.
- const work=clothPaint(lamp?'smith':'guard',art.paint);
+ const work=clothPaint(lamp?'smith':'guard',art.paint,id);
  if(work!==art.paint){
   const release=()=>{
    work.removeEventListener('dispose',release);
@@ -209,7 +210,8 @@ export function recruit(id,art){
  }
  a.root.traverse(o=>{if(o.isMesh)o.material=work});
  livery(a.root,lamp?red:blue,lamp?rust:ink,lamp?orange:river);
- shawl(direct(a.torso));
+ // V3 has already followed the rolled seams in the base pattern.
+ if(!refit)shawl(direct(a.torso));
  shadeNeck(direct(a.torso),id,a.neck.position.y);
  a.root.name=lamp?'Lida Wick':'Marko Quay';
  a.recruit=id;
@@ -230,7 +232,7 @@ export function recruit(id,art){
   if(lamp)drop(m,[0,.243,.174],.023,.049,orange);
   else knot(m,[0,.258,.182],.052);
  });
- civicKit(a,lamp);
+ civicKit(a,lamp,refit);
  animate(a,0);
  return a;
 }

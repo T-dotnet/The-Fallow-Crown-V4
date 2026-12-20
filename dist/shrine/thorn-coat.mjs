@@ -1,6 +1,6 @@
 // The same small Queen carried by the Fen Warden is mounted under a
 // chased arch on each flank. Brush colours use the campaign dye swatches.
-import {PI,TAU,cos,sin,shift,lerp,blend,rng,METAL,MOSAIC} from './forge.mjs';
+import {PI,TAU,cos,sin,shift,lerp,tint,blend,rng,METAL,MOSAIC} from './forge.mjs';
 import {BROCADE,LEATHER,HORN,ENAMEL,STEEL} from './materials.mjs';
 import {both,lock,lozenge,leaf,gilt,brass,shade,dark} from './thorn-craft.mjs';
 
@@ -120,15 +120,24 @@ export function fittings(m,s,sp){
 // Each hoof has a high heel, two splayed weight-bearing toes and a small
 // rear dewclaw. The bottom stays at the original solver's -.075 plane.
 export function hoof(m){
+ const painted=globalThis.document?.documentElement?.dataset?.edition==='v3';
+ const horn=['251b21','af8759','5f3c2e','73412f','995c39','482629'];
  m.lathe([0,0,.017],[[-.074,.074,.076],[-.046,.089,.092],
   [-.01,.087,.089],[.034,.071,.061],[.053,.052,.044]],
   i=>['271e22','453539','2e2530','38242b'][i],LEATHER,9);
  for(const side of both){
   const pt=[side*.052,0,.102];
+  // Darken the cleft between the toes, leaving the worn front edge
+  // pale where the animal plants its weight.
+  const nails=(k,j)=>{
+   if(!painted)return ['382427','ac8257','674230',j%3?'81513b':'916441',j%3?'a67854':'8c5c37','54362b'][k];
+   const a=TAU*(j+.5)/8;
+   return tint(horn[k],.784+.266*cos(a)+.253*side*sin(a));
+  };
   const nail=m.lathe(pt,[[-.075,.041,.076,side*.008,.009],[-.067,.049,.084,side*.006,.011],
    [-.061,.05,.085,side*.005,.011],[-.056,.051,.081,side*.003,.01],[-.033,.05,.077,0,.004],
    [-.004,.042,.065,-side*.009,-.018],[.022,.031,.047,-side*.011,-.038]],
-   (k,j)=>['382427','ac8257','674230',j%3?'81513b':'916441',j%3?'a67854':'8c5c37','54362b'][k],HORN,8);
+   nails,HORN,8);
   for(const i of [0,1,7]){
    const q=nail[3][i],d=lerp(q,nail[3][(i+1)%8],.094);
    m.tri(shift(q,0,0,.001),shift(d,0,0,.001),shift(nail[5][i],0,0,.003),'e6b874',HORN);

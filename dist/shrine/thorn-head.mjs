@@ -2,7 +2,7 @@
 // the neck. The lower lip and both ivory tusks follow the articulated jaw.
 import {TAU,PI,sin,cos,rng,shift,lerp,blend,METAL,GLOW} from './forge.mjs';
 import {FUR,HORN,LEATHER,ENAMEL} from './materials.mjs';
-import {nostril,mandible} from './beast-carving.mjs';
+import {nosePad,nostril,mandible} from './beast-carving.mjs';
 import {both,mirror,fluted,inset,lock,lozenge,leaf,gilt,brass,shade,navy,teal,dark,red,ivory}
  from './thorn-craft.mjs';
 
@@ -19,7 +19,7 @@ function snout(m){
  const back=oval.map(([x,y,z])=>[.73*x,y-.004,z-.091]);
  m.join(back,oval.map(p=>shift(p,0,0,-.017)),i=>i%4?'47252b':'60332b',LEATHER);
  m.join(oval.map(p=>shift(p,0,0,-.017)),oval,'865047',LEATHER);
- m.fan(oval,'593037',LEATHER,face(0,0,.005));
+ nosePad(m,oval,'593037',face(0,0,.005));
  for(const s of both){
   const at=(u,v,d)=>face(s*(.055+u),.003+v+.236*u,d);
   nostril(m,at,.031,.023,'8c4a40');

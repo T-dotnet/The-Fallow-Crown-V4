@@ -1,6 +1,6 @@
 // The four-leg solver owns the shoulder, jaw, tail and all four hooves.
 // These profiles are cut on those pivots so the original charge still lands.
-import {Forge,PI,TAU,sin,cos,zero,shift,tint,lerp,gold,gilt,brass,METAL,
+import {Forge,PI,TAU,sin,cos,zero,shift,tint,lerp,normal,gold,gilt,brass,METAL,
  ENAMEL,FUR,HORN,STEEL,LEATHER,BROCADE} from '../shrine/forge.mjs';
 import {direct,remake,line,sides,bezel} from '../v2/glassfen/foes-craft.mjs';
 import {wire} from './cast-regalia.mjs';
@@ -46,6 +46,7 @@ function spiral(m,s,hydraulic){
 function mane(m,wolf){
  // A two-tier collar of swept locks around the ears and beneath the jaw.
  const count=wolf?13:19;
+ const painted=globalThis.document?.documentElement?.dataset?.edition==='v3';
  for(let i=0;i<count;i++){
   const a=(i/count-.5)*TAU;
   if(wolf&&Math.abs(a)<.66)continue;
@@ -55,7 +56,14 @@ function mane(m,wolf){
   for(const s of sides){
    const c=wolf?s<0?'7695af':'eefbff':s<0?'9a451e':i%2?'f39724':'ffca54';
    const mid=P(s*.185,.224,.04);
-   m.tri(root,mid,fold,c,FUR);m.tri(mid,tip,fold,c,FUR);
+   if(painted){
+    const base=tint(c,.584),lit=tint(c,1.11),end=tint(c,.779+.15*sin(i*2.4));
+    const a=normal(root,mid,fold),b=normal(mid,tip,fold);
+    m.v(root,a,base,FUR);m.v(mid,a,end,FUR);m.v(fold,a,lit,FUR);
+    m.v(mid,b,end,FUR);m.v(tip,b,c,FUR);m.v(fold,b,lit,FUR);
+   }else{
+    m.tri(root,mid,fold,c,FUR);m.tri(mid,tip,fold,c,FUR);
+   }
    m.tri(mid,tip,P(0,.115,-.091),tint(c,.68),FUR);
   }
   wire(m,[root,fold,tip],[.008,.017,.001],wolf?'e2faff':gilt,wolf?FUR:METAL,4);

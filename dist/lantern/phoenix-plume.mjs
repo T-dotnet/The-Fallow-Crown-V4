@@ -7,19 +7,28 @@ const outlines=[
  [[0,.23],[.19,.74],[.34,.97],[.54,1],[.68,.87],[.72,.82],[.81,.61],[.94,.29],[1,.012]],
  [[0,.19],[.13,.59],[.27,.85],[.41,1],[.52,.98],[.553,.965],[.572,.941],[.66,.86],
   [.76,.734],[.79,.687],[.807,.643],[.875,.47],[.95,.229],[1,.012]]
-];
+].map(shape=>shape.map(([u,r])=>({u,r,curve:sin(PI*u),slope:PI*cos(PI*u)})));
+const shades=[[.888,1.07,.942,.763],[1.082,.886,.736,.945]];
 const faces=[1,-1];
-function vane(m,a,b,c,d,u,v,mat){
+function vane(m,p,q,j,mat){
+ // Each section alternates web and spine. The two neighbouring
+ // triangles share both ends of the same painted diagonal.
+ const k=(j+1)%4;
+ const a=p.points[j],b=p.points[k],c=q.points[k],d=q.points[j];
+ const ca=(j%2?p.spine:p.web)[j],cb=(j%2?p.web:p.spine)[j];
+ const cc=(j%2?q.web:q.spine)[j],cd=(j%2?q.spine:q.web)[j];
  const n=unit(cross(sub(b,a),sub(d,a)));
- m.v(a,n,u,mat);m.v(b,n,u,mat);m.v(c,n,v,mat);
- m.v(a,n,u,mat);m.v(c,n,v,mat);m.v(d,n,v,mat);
+ m.v(a,n,ca,mat);m.v(b,n,cb,mat);m.v(c,n,cc,mat);
+ m.v(a,n,ca,mat);m.v(c,n,cc,mat);m.v(d,n,cd,mat);
 }
 
 export function plume(m,a,b,w,normal,{base='8d1423',mid='eb3417',tip='ff741e',bend=[0,0,0],detail=0,
  shaft=false,eye=false,twist=0,seed=0,mat=FUR}={}){
  const shape=outlines[detail],dir=sub(b,a),hand=seed%2?1:-1;
- const rows=shape.map(([u,r],i)=>{
-  const angle=PI*u,curve=sin(angle),axis=unit(add(dir,mul(bend,PI*cos(angle))));
+ const shade=shades[hand>0?1:0];
+ const painted=mat===FUR&&w>=.09&&globalThis.document?.documentElement?.dataset?.edition==='v3';
+ const rows=shape.map(({u,r,curve,slope},i)=>{
+  const axis=unit(add(dir,mul(bend,slope)));
   const ref=Math.abs(dot(axis,normal))>.999?(Math.abs(axis[1])>.91?[1,0,0]:[0,1,0]):normal;
   const x=unit(cross(axis,ref)),z=cross(x,axis);
   const across=add(mul(x,cos(twist*u)),mul(z,sin(twist*u)));
@@ -32,16 +41,21 @@ export function plume(m,a,b,w,normal,{base='8d1423',mid='eb3417',tip='ff741e',be
   };
   const left=side(-1),right=side(1);
   const front=add(p,mul(n,w*r*.223)),back=add(p,mul(n,-w*r*.169));
-  return {u,n,col,points:[left,front,right,back]};
- });
- const shade=hand>0?[1.082,.886,.736,.945]:[.888,1.07,.942,.763];
- for(let i=1;i<rows.length;i++){
-  const p=rows[i-1],q=rows[i];
-  for(let j=0;j<4;j++){
-   const k=(j+1)%4,f=shade[j];
-   vane(m,p.points[j],p.points[k],q.points[k],q.points[j],tint(p.col,f),tint(q.col,f),mat);
+  // Light the fold, shade the edge tucked under its neighbour and carry
+  // a short gilded chevron across the split barbs. Use the existing
+  // cross sections so that the paint stays registered on a turning wing.
+  let ridge=col,edge=col;
+  if(painted){
+   const split=detail===1?i===5:detail===2&&(i===5||i===9);
+   const burnish=split?.47:.155+.048*sin(seed*3.17+i*1.34);
+   ridge=blend(col,tip,burnish);
+   edge=blend(col,base,split?.076:.34-.229*u);
   }
- }
+  const spine=shade.map(f=>tint(ridge,painted?f*1.075:f));
+  const web=painted?shade.map(f=>tint(edge,f*(.744+.234*u))):spine;
+  return {u,n,spine,web,points:[left,front,right,back]};
+ });
+ for(let i=1;i<rows.length;i++)for(let j=0;j<4;j++)vane(m,rows[i-1],rows[i],j,mat);
  if(!shaft&&!eye&&!detail)return;
  // Paint the quill, oblique barbs and enamel eye onto both bent webs.
  // Use the actual cross sections, including their twist and the torn edge.
@@ -55,10 +69,11 @@ export function plume(m,a,b,w,normal,{base='8d1423',mid='eb3417',tip='ff741e',be
   if(shaft){
    const stop=eye?.61:detail===0?.88:.95;
    let l=at(0,-.151,face),r=at(0,.151,face);
-   for(const row of rows.slice(1)){
-    const u=Math.min(stop,row.u),v=.021+(1-u)*.063;
+   for(let i=1;i<rows.length;i++){
+    const u=Math.min(stop,rows[i].u),v=.021+(1-u)*.063;
     const nl=at(u,-v,face),nr=at(u,v,face);
-    m.quad(l,r,nr,nl,shaft===true?'ffc458':shaft,detail>1&&u>.34?GLOW:METAL);
+    const gold=painted?(u<.34?'bd6923':u<.73?'ffbb37':'ffe29a'):'ffc458';
+    m.quad(l,r,nr,nl,shaft===true?gold:shaft,detail>1&&u>.34?GLOW:METAL);
     l=nl;r=nr;
     if(u>=stop)break;
    }

@@ -4,7 +4,7 @@
 import {Forge,PI,TAU,sin,cos,shift,arc,lerp,zero,rng,tint,blend,METAL,GLOW,CLOTH,gold,gilt,brass} from './forge.mjs';
 import {star,stamp} from './road-craft.mjs';
 import {fluted,lock} from './thorn-craft.mjs';
-import {nostril,mandible} from './beast-carving.mjs';
+import {nosePad,nostril,mandible} from './beast-carving.mjs';
 
 import {LEATHER,ENAMEL,BROCADE,STEEL,FUR,HORN} from './materials.mjs';
 
@@ -108,7 +108,7 @@ function muzzle(m,kind,w,z){
  const rim=ring(1,-.009),front=ring(.911,0);
  m.join(ring(.959,-.077),rim,i=>tint(c,i<8?.81:.6),LEATHER);
  m.join(rim,front,i=>tint(c,i<8?1.27:.85),LEATHER);
- m.fan(front,c,LEATHER,at(0,0,.002));
+ nosePad(m,front,c,at(0,0,.002));
  for(const s of both){
   const naris=(x,y,d)=>at(s*(.423+x/w),.022+(y+x*(boar?.15:.41))/h,d);
   nostril(m,naris,w*(ox?.28:.248),h*(boar?.308:.372),blend(c,'cb9080',.21));

@@ -19,6 +19,47 @@ function cabochon(m,center,r,glass=agate) {
  }
  jewel(m,P(0,0,.27),r*.33,r*.414,r*.26,glass!==agate);
 }
+// The shield clasp sits on a fold of linen. The larger one fastens the
+// sloping leather strap. Turn the entire setting into the cloth, including
+// the stone, and account for the longer Y scale of the fitted torso.
+function sunClasp(m,center,r,yaw,pitch,red=false){
+ const ca=cos(yaw),sa=sin(yaw),cb=cos(pitch),sb=sin(pitch);
+ const P=(x,y,z)=>{
+  const d=cb*z-sb*y;
+  return shift(center,r*(ca*x+sa*d),r*.8*(cb*y+sb*z),r*(ca*d-sa*x));
+ };
+ const ring=(w,h,z,n=16)=>Array.from({length:n},(_,i)=>{
+  const t=i*2*PI/n;
+  return P(w*cos(t),h*sin(t),z);
+ });
+ // The tapered bronze cup reaches through the uneven shell under the
+ // sash. Reuse the old stone's lower bevels here to keep the face count.
+ const edge=ring(1,1,0),lip=ring(.93,.93,.13),rim=ring(.79,.79,.12);
+ const foot=edge.map(([x,y])=>[center[0]-Math.sign(yaw)*.012+.23*(x-center[0]),center[1]+.23*(y-center[1]),.11]);
+ m.join(foot,edge,i=>i%2?'6c3923':brass,METAL);
+ m.join(edge,lip,gold,METAL);
+ m.join(lip,rim,i=>i%4===0?gold:gilt,METAL);
+ m.fan(rim,indigo,ENAMEL,P(0,0,.204));
+ for(let i=0;i<8;i++){
+  const t=i*PI/4,p=(u,v,d)=>P(u*cos(t)-v*sin(t),u*sin(t)+v*cos(t),d);
+  const tip=i%2?p(.604,0,.14):rim[2*i],rib=p(.265,0,.265);
+  m.tri(tip,p(.295,.143,.163),rib,gilt,METAL);
+  m.tri(tip,rib,p(.295,-.143,.163),gold,METAL);
+ }
+ const socket=ring(.42,.464,.148,8),cut=ring(.324,.36,.262,8),table=ring(.182,.213,.453,8);
+ const hues=red?['771621','b12713','ed4515','ff863a','ffdda0']:['063748','076572','199292','45cbbb','bbffdb'];
+ m.join(socket,cut,i=>i<4?gilt:gold,METAL);
+ m.join(cut,table,i=>hues[[1,2,3,1,0,1,2,0][i]],ENAMEL);
+ const peak=P(-.025,.036,.494);
+ for(let i=0;i<8;i++){
+  const a=table[i],b=table[(i+1)%8];
+  if(i===2){
+   const split=lerp(a,b,.43);
+   m.tri(a,split,peak,hues[4],ENAMEL);
+   m.tri(split,b,peak,hues[3],ENAMEL);
+  }else m.tri(a,b,peak,hues[i<3?3:2],ENAMEL);
+ }
+}
 function strip(m,n,at,c,tag=CLOTH){
  for(let i=0;i<n;i++)m.quad(at(i/n,-1),at(i/n,1),at((i+1)/n,1),at((i+1)/n,-1),c,tag);
 }
@@ -58,8 +99,13 @@ export function mantle(m){
   const k=.054*i;
   strip(m,1,(u,v)=>shift(sash(k+u*.026,s*.631+v*.056),0,0,.002),'d09454',CLOTH);
  }
- cabochon(m,[.117,.321,.14],.042);
- cabochon(m,[-.138,.32,.151],.029,'ba3415');
+ if(globalThis.document?.documentElement?.dataset?.edition==='v3'){
+  sunClasp(m,[.111,.321,.146],.042,.56,.34);
+  sunClasp(m,[-.112,.32,.151],.029,-.32,.39,true);
+ }else{
+  cabochon(m,[.117,.321,.14],.042);
+  cabochon(m,[-.138,.32,.151],.029,'ba3415');
+ }
  // A hand-stitched satchel with a folded flap closing on a brass tongue.
  m.lathe([.159,.006,.02],[[-.082,.04,.056],[-.066,.061,.079],[.01,.058,.071],[.041,.033,.062]],earth,LEATHER,12);
  m.lathe([.159,.008,.024],[[-.039,.06,.073],[-.028,.065,.079],[.017,.06,.076],[.049,.021,.051]],i=>i===0?'a66037':leather,LEATHER,12);

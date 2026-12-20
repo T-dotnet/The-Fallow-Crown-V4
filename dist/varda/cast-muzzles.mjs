@@ -2,7 +2,7 @@
 // and underjaw remain separate parts on the Thornback's articulated rig.
 import {TAU,cos,sin,unit,cross,sub,tint,blend,shift,lerp,gold,gilt,brass,FUR,
  LEATHER,ENAMEL,GLOW,METAL} from '../shrine/forge.mjs';
-import {nostril,mandible} from '../shrine/beast-carving.mjs';
+import {nosePad,nostril,mandible} from '../shrine/beast-carving.mjs';
 import {bezel,sides} from '../v2/glassfen/foes-craft.mjs';
 
 const black='140f1a',umber='35202a',cream='fff2c4';
@@ -48,7 +48,7 @@ function noseLeather(m,[,,width,nose],ram){
   return at(cos(a)*(.846+.416*v),v-.071*cos(4*a));
  });
  m.join(row.map(p=>shift(p,0,-.001,-.047)),row,i=>i<7?'493139':black,LEATHER);
- m.fan(row,umber,LEATHER,at(0,.17,.005));
+ nosePad(m,row,umber,at(0,.17,.005));
  for(const s of sides){
   const cut=(u,v,d)=>at(s*(.431+u/w),.139+(v+.441*u)/.042,d);
   nostril(m,cut,.016,.008,'674754');
