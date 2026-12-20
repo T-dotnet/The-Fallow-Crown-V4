@@ -83,6 +83,12 @@ function journal({m,area,id,rules,heroic},store){
     const data=JSON.parse(store.getItem(slot));
     assert.ok(m.records.replaceCampaign(null,store));
     assert.ok(m.records.replaceCampaign(data,store));
+   },
+   finish(){
+    const finish=m.records.enterEnding(id,store);
+    assert.equal(typeof finish,'function');
+    assert.notEqual(finish(),false);
+    assert.equal(store.getItem(m.company.prefix+'ending'),null);
    }
   };
  }
@@ -162,6 +168,48 @@ function resume(source,target,step,slot){
  assert.equal(log.log?.earned,step.earned);
  return {log,s};
 }
+function roadEnding(source,target,before,after,reopened,log,label){
+ const {id,m}=target,previous=before.read();
+ // V76 never recorded an early closing. Loading its finished save must
+ // preserve that absence. Only a fresh V77 win earns this checkpoint.
+ const recorded=typeof source.m.records.enterEnding==='function';
+ if(recorded)assert.equal(previous.ending,id);
+ else assert.ok(!Object.hasOwn(previous,'ending'));
+ const earned=recorded?previous:{...previous,ending:id};
+ function check(log){
+  const state=log.read();
+  assert.deepEqual(state,earned);
+  const resume=m.records.describe(state);
+  assert.equal(resume.ending,id);
+  assert.equal(resume.dest.id,id);
+  assert.equal(resume.complete,false);
+  assert.equal(resume.href,'/v3/scene/?battle='+id+'&when=out');
+ }
+ check(log);
+ stage=label+' · previous victory slot';
+ journal(source,reopened).save();
+ after.load();totals.slots++;
+ assert.deepEqual(after.read(),previous);
+ if(recorded){
+  check(after);
+  before.finish();after.finish();
+ }else{
+  assert.equal(m.records.describe(after.read()).ending,null);
+  assert.equal(m.records.describe(after.read()).href,source.m.records.describe(previous).href);
+ }
+ const closed=before.read();
+ assert.deepEqual(after.read(),closed);
+ stage=label+' · current closing, slot and Continue';
+ log.save();
+ log.finish();
+ assert.deepEqual(log.read(),closed);
+ log.load();totals.slots++;
+ check(log);
+ log.finish();
+ assert.deepEqual(log.read(),closed);
+ assert.equal(m.records.describe(log.read()).ending,null);
+ totals.endings++;
+}
 function verify(source,target,store,label){
  const {steps,rewards}=play(source,store,label);
  const last=steps.length-1,mid=Math.floor(last/2);
@@ -181,12 +229,13 @@ function verify(source,target,store,label){
  stage=label+' · victory rewards and closing checkpoint';
  const reopened=new Storage(store),before=journal(source,store),after=journal(target,reopened),expected=before.read();
  assert.deepEqual(log.log?.rewards,rewards);
- assert.deepEqual(log.read(),expected);
  assert.deepEqual(after.read(),expected);
  const {id,area,heroic}=source;
  const wins=heroic?expected.profile.heroic.cleared:area==='city'?expected.profile.varda:expected.profile.cleared;
  assert.ok(wins.includes(id),'Victory missing');
- if(before.finish){
+ if(area==='roads')roadEnding(source,target,before,after,reopened,log,label);
+ else{
+  assert.deepEqual(log.read(),expected);
   assert.equal(heroic?expected.heroic.ending:expected.ending,id);
   before.finish();after.finish();
   const closed=journal(source,store);
