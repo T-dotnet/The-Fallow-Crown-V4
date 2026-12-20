@@ -21,7 +21,7 @@ const marks={
 const inlays={};
 for(const id of ['move','strike','guard','arts','end','bash','rally','ember','frost','storm',
  'lantern','bag','tonic','salt','balm','beacon','close','undo'])inlays[id]=miniature(id,'g3-emblem');
-for(const [id,key] of Object.entries({list:'quill',menu:'options',wave:'tide',repair:'mallet'}))
+for(const [id,key] of Object.entries({list:'tiles',menu:'options',wave:'tide',repair:'mallet'}))
  inlays[id]=miniature(key,'g3-emblem');
 export function enamel(id){return inlays[id]||(marks[id]?svg(marks[id]):inlays.arts)}
 

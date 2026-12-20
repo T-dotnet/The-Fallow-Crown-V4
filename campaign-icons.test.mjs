@@ -57,3 +57,21 @@ test('A map is distinct from aiming, a load from a replay, and the war purse fro
  }
  assert.equal(icon('constructor'),icon('info'));
 });
+test('Orbit, focus, full field and tile controls keep their meaning at phone size in every act',async()=>{
+ const {phoneBar}=await import('./dist/v2/phone-command.mjs');
+ const {glyph:city}=await import('./dist/varda/hud-art.mjs');
+ const {glyph:late}=await import('./dist/lantern/hud-signs.mjs');
+ const keys={'rotate-left':'rotate-left','rotate-right':'rotate-right',focus:'focus',reset:'overview',list:'tiles',in:'in',out:'out'};
+ check([...Object.values(keys),'targets','replay','quill','left','right']);
+ const tray=phoneBar();
+ for(const [action,id] of Object.entries(keys)){
+  const button=tray.split('data-do="'+action+'"')[1]?.split('</button>')[0];
+  assert.ok(button?.includes(icon(id)),action);
+  for(const steady of [city,late])assert.equal(steady(action),icon(id),action);
+ }
+ for(const drawList of [standalone,command])assert.equal(draw(drawList('list')),draw(icon('tiles')));
+ for(const style of ['v2/screen','varda/hud','lantern/hud']){
+  const css=readFileSync(new URL('./dist/'+style+'.css',import.meta.url),'utf8');
+  assert.doesNotMatch(css,/rotate-right[^{}]*\{[^{}]*scaleX\(-1\)/);
+ }
+});

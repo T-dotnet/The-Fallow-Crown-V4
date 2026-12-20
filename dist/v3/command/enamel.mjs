@@ -39,7 +39,7 @@ const art=Object.fromEntries(Object.entries(icons).map(([id,shape])=>[id,svg(sha
 // silhouettes. The actual orders share the same dies as the job screens.
 for(const id of ['move','strike','arts','bag','guard','end','heart','tide'])
  art[id]=miniature(id,'v3-enamel');
-art.list=miniature('quill','v3-enamel');
+art.list=miniature('tiles','v3-enamel');
 art.menu=miniature('options','v3-enamel');
 export const enamel=id=>art[id];
 const flourish=reflect(path('M5 23Q13 9 26 17Q17 16 5 23M13 27Q16 16 31 20Q20 22 13 27M17 14Q23 3 32 10Q25 11 17 14M26 18Q29 10 37 12Q35 17 26 18Z')+

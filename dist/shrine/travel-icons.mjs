@@ -152,7 +152,28 @@ export function travelIcons({f,s,g,ring,gem,star,ink,light,ruby,jade}){
  const targets=ring(16,16,10.5,2.4)+s('M16 2V10M16 22V30M2 16H10M22 16H30',2.7)+
   gem(16,16,5.5,6,ink)+gem(16,16,4,4.5,ruby)+catchlight('M12 16 16 11.5V16Z');
 
- return {crown,home,jobs,jp,coin,trade,hire,store,map,book,quill,inspect,save,load,
+ // The orbit passes behind a raised tile. Keep its direction in the SVG
+ // so the small phone tray and the desktop controls agree without CSS.
+ const platform=f('M5 17 16 11 27 17V21L16 28 5 21Z')+
+  bronze('M16 23 27 17V21L16 28Z')+catchlight('M5 17 16 11 27 17 16 14Z')+
+  gem(16,17,7.3,4.2,ink)+gem(16,17,4.7,2.5,jade);
+ const orbit=f('M1 10 11 1 11 5C24 2 33 9 30 16L26 14C26 10 20 7 11 9L11 13Z')+
+  bronze('M1 10 11 8V13ZM26 14Q28 8 19 7 30 7 30 16Z')+
+  catchlight('M1 10 10 2 9 5ZM11 5.2Q19 3 25 6Q18 5 11 6.8Z');
+ const rotateLeft=platform+orbit,rotateRight=platform+g('translate(32 0) scale(-1 1)',orbit);
+ const span=f('M2.2 2.2H13L9.4 5.8H8.3L12.6 10.1 10.1 12.6 5.8 8.3V9.4L2.2 13Z')+
+  catchlight('M2.2 2.2H13L9.4 4H4V9.4L2.2 13Z');
+ const overview=[0,90,180,270].map(a=>g('rotate('+a+' 16 16)',span)).join('')+
+  gem(16,16,6.2,5.4)+gem(16,16,3.3,3,jade);
+ // A row of large diamonds stays legible without thin grid lines.
+ const tiles=Array.from({length:9},(_,i)=>{
+  const u=i%3,v=Math.floor(i/3),x=16+(u-v)*5.25,y=4.7+(u+v)*5.15;
+  return gem(x,y,4.75,4.32,i===4?jade:undefined)+
+   (i===4?catchlight('M11.3 15 16 10.7 14.5 15Z'):bronze('M'+x+' '+y+'l4.75 0-4.75 4.32-4.75-4.32Z'));
+ }).join('')+f('M1.5 17 16 26.3 30.5 17V20.4L16 30.5 1.5 20.4Z')+
+  bronze('M16 26.3 30.5 17V20.4L16 30.5Z');
+
+ return {'rotate-left':rotateLeft,'rotate-right':rotateRight,overview,tiles,crown,home,jobs,jp,coin,trade,hire,store,map,book,quill,inspect,save,load,
   play,pause,replay,video,sound,muted,mute:muted,options,left,right,undo,reset,confirm,
   close,cancel:close,lock,info,in:zoomIn,out:zoomOut,focus,targets};
 }

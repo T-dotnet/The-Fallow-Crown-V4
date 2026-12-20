@@ -3,8 +3,8 @@ import {campaign3} from '../v3/routes.mjs';
 import {toolLayout,viewTools} from '../v3/command/field.mjs';
 
 const moves=[
- ['in','Zoom in','in','+'],['out','Zoom out','out','-'],['focus','Focus','targets','F','Focus on hero or target'],
- ['rotate-left','Rotate left','replay','Q'],['rotate-right','Rotate right','replay','E'],['reset','Full view','reset','Home']
+ ['in','Zoom in','in','+'],['out','Zoom out','out','-'],['focus','Focus','focus','F','Focus on hero or target'],
+ ['rotate-left','Rotate left','rotate-left','Q'],['rotate-right','Rotate right','rotate-right','E'],['reset','Full view','overview','Home']
 ];
 const lens='<svg class="sigil" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 16Q16-4 30 16 16 36 2 16Z" fill="#101927" stroke="currentColor" stroke-width="2"/>'+
  '<circle cx="16" cy="16" r="6.5" fill="#226b69" stroke="#ffcf72" stroke-width="1.8"/><path d="M16 1 18 3 16 6 14 3ZM16 26 18 29 16 31 14 29Z" fill="currentColor"/>'+
@@ -15,7 +15,7 @@ const button=(id,label,mark,key,title=label)=>
 export function phoneBar(finished=false){
  return '<button type="button" data-do="camera" aria-expanded="false" aria-controls="camera-tray">'+lens+'Camera</button>'+
   '<div id="camera-tray" role="group" aria-label="Camera controls" hidden>'+moves.map(args=>button(...args)).join('')+'</div>'+
-  button('forecast','Threats','enemy','T','Threats · Enemy plans and tide')+button('list','Tiles','quill','L','Tiles · Choose by square')+
+  button('forecast','Threats','enemy','T','Threats · Enemy plans and tide')+button('list','Tiles','tiles','L','Tiles · Choose by square')+
   (finished?'':button('auto','Auto','play','Shift+A','Auto battle'));
 }
 

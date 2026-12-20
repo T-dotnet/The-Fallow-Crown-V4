@@ -26,8 +26,8 @@ const eel=seal('<path d="M11 8Q15 4 25 9L19 16Q9 9 7 16C7 21 28 11 27 22Q27 29 9
 const signs={Hammerfall:'mallet','Rime lance':'frost','Forked arc':'lightning',Hammer:'mallet',Prism:'targets',Gore:ox,Hook:'spear',Hail:feather,Bite:wolf,Discharge:'lightning',
  'Sky lance':'armor',Arc:eel,Sunfall:phoenix,'Cinder wind':feather,Bastion:'guard',Winch:'replay',Reaper:'strike'};
 const saints=new Map(heroicCalls.map(({order})=>[order,emblem(order).replace('class="hc-emblem"','class="sigil"')]));
-const symbols={arts:'arts',pin:'arrow',mend:'health',use:'lantern',menu:'options',list:'quill',auto:'play',
- focus:'targets',writ:'quill',oath:'guard',dressing:'health',hammer:'mallet','rotate-left':'replay','rotate-right':'replay'};
+const symbols={arts:'arts',pin:'arrow',mend:'health',use:'lantern',menu:'options',list:'tiles',auto:'play',
+ reset:'overview',writ:'quill',oath:'guard',dressing:'health',hammer:'mallet'};
 export const glyph=id=>id==='summon'?phoenix:saints.get(id)||icon(symbols[id]||callFor(id)?.mark||id);
 export function portrait(u){
  const boss=u.id==='boss'&&heroicCalls.find(c=>c.label===u.name);

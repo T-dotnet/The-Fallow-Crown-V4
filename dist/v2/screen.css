@@ -261,7 +261,6 @@ h1,h2,h3{font:600 24px/1.25 var(--serif)}
 #tools{top:46%;background:linear-gradient(180deg,#07141fee 63%,#112631f5);outline:1px solid #152938;box-shadow:inset 0 0 0 3px #0e1e2d,inset 0 0 0 4px #d5ab542b;padding:2px}
 #tools button{position:relative}
 #tools button:hover,.party:hover{background:#28434b;color:#fff4cc}
-#tools button[data-do=rotate-right] svg{transform:scaleX(-1)}
 #tools button[data-do=rotate-left] svg,#tools button[data-do=rotate-right] svg{color:#dfc798;width:21px}
 #tools button[data-do=forecast]{color:#ff9972}
 #tools button[data-do=focus]{color:var(--jade)}

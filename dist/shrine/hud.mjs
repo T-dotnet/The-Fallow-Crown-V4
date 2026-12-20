@@ -395,7 +395,8 @@ function hint(vm,menu){
 
 export function createHUD(container,send){
   container.classList.add('battle-hud');
-  const cameraButton=([v,label])=>seal(label,'camera',v,v,v==='focus'?'aria-keyshortcuts="Home"':'');
+  const cameraArt={left:'rotate-left',right:'rotate-right',reset:'overview'};
+  const cameraButton=([v,label])=>seal(label,'camera',cameraArt[v]||v,v,v==='focus'?'aria-keyshortcuts="Home"':'');
   container.innerHTML=metal+'<header class="bh-top"></header>'+
     '<div class="bh-lens" role="group" aria-label="Battle controls">'+
     camera.slice(2,4).map(cameraButton).join('')+

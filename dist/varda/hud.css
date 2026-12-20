@@ -87,7 +87,6 @@ button:disabled,[aria-disabled=true]{opacity:.62;filter:grayscale(.68)}
  background:radial-gradient(circle closest-side,#17303bf8,#071522f4 87%,#fdcf79 91%,#864c24 96%,transparent 98%);
  border-radius:50%;font-size:10px;font-weight:700;line-height:1}
 #tools [data-do=in],#tools [data-do=out],.finished #tools [data-do=auto]{display:none}
-#tools [data-do=rotate-right] svg{transform:scaleX(-1)}
 #tools [data-do=auto],#tools [data-do=auto] svg{color:var(--mint)}
 #tools [data-do=auto] svg{width:16px;height:16px}
 
