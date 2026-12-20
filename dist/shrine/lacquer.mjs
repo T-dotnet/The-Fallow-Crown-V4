@@ -64,7 +64,7 @@ void main(){
  gl_Position=projectionMatrix*viewMatrix*q;
 }
 `;
-const paintSource=(finishLayer='')=>common+finishes+stonework+iconWork+`
+export const paintSource=(finishLayer='')=>common+finishes+stonework+iconWork+`
 uniform sampler2D faceMap,enemyMap,queenMap,shadowInk;
 uniform float reflection,bias,beacon;
 uniform vec3 sun,eye;
@@ -238,6 +238,13 @@ ${finishLayer} // Roll off sunlit stone before adding spell and lantern light.
  c+=localLight(n,world,flame,vec3(.65,.27,.055)*beacon,2.4);
  c+=localLight(n,world,spell,energy,2.6);
  c=mix(c,c*vec3(.72,.86,1.04),night*.68);
+ #ifdef SENTRY_GAUZE
+ // This one transparent batch needs coverage instead of the relief mask.
+ // Keep the threads on the moving cape. At distance they average to .715.
+ float warp=fibre(restPoint.x*391.+restPoint.y*54.);
+ float weft=fibre(restPoint.y*475.+restPoint.z*71.);
+ relief=abs(mode-4.)<.1?.715+.09*warp+.085*weft:1.;
+ #endif
  // Alpha masks relief in the finishing pass. The mirror needs opacity.
  gl_FragColor=vec4(mist(c,world),reflection>.5?1.:relief);
 }
@@ -529,6 +536,35 @@ const tex=async url=>{
 const orth=()=>new T.OrthographicCamera(-1,1,1,-1,.1,90);
 const eyeDistance=27;
 const pass=()=>new T.WebGLRenderTarget(1,1,{depthBuffer:true});
+// Only the depth texture reaches the painter and the water. For V3 the
+// unused colour attachment can be one byte per pixel (WebGL 2 R8).
+export function shadowPass(renderer,size,compact=false){
+ const target=pass();
+ target.setSize(size,size);
+ target.depthTexture=new T.DepthTexture(size,size,T.UnsignedIntType);
+ let verify=compact;
+ if(compact){
+  target.texture.format=T.RedFormat;
+  // Three disposes a render target when its resolution changes.
+  target.addEventListener('dispose',()=>{verify=target.texture.format===T.RedFormat});
+ }
+ function bind(){
+  renderer.setRenderTarget(target);
+  if(!verify)return;
+  const ctx=renderer.getContext();
+  // Check once per allocation, before clearing or drawing. Keep the
+  // original depth object bound to the uniforms even on a driver fallback.
+  if(ctx.checkFramebufferStatus(ctx.FRAMEBUFFER)!==ctx.FRAMEBUFFER_COMPLETE){
+   if(ctx.isContextLost())return;
+   renderer.setRenderTarget(null);
+   target.dispose();
+   target.texture.format=T.RGBAFormat;
+   renderer.setRenderTarget(target);
+  }
+  verify=false;
+ }
+ return {target,bind};
+}
 const U=value=>({value});
 export async function makePaint(canvas,finishLayer=''){
  const optical=globalThis.document?.documentElement?.dataset?.edition==='v3';
@@ -536,13 +572,13 @@ export async function makePaint(canvas,finishLayer=''){
  gl.autoClear=false;gl.info.autoReset=false;
  const stage=new T.Scene(),camera=orth(),lower=orth(),light=orth();
  const [faceMap,enemyMap,queenMap,atlas]=await Promise.all(['art/mara-face.webp','../art/fen-warden-albedo.webp','art/queen.webp','../art/glassfen-storybook-materials.webp'].map(tex));
- const surface=pass(),mirror=pass(),shadow=pass();
+ const surface=pass(),mirror=pass();
  surface.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);
  const sm=Math.min(gl.capabilities.maxTextureSize,2048);
  // Full anisotropy preserves the painted flagstones near a low horizon.
  const anisotropy=Math.min(16,gl.capabilities.getMaxAnisotropy());
  for(const map of [atlas,queenMap,faceMap,enemyMap])map.anisotropy=anisotropy;
- shadow.setSize(sm,sm);shadow.depthTexture=new T.DepthTexture(sm,sm,T.UnsignedIntType);
+ const {target:shadow,bind:bindShadow}=shadowPass(gl,sm,optical);
  const depth=new T.MeshDepthMaterial({side:T.DoubleSide});
  const sun=new T.Vector3(-.84,1,.43).normalize();
  light.position.copy(sun).multiplyScalar(23);light.lookAt(0,0,0);
@@ -664,7 +700,7 @@ export async function makePaint(canvas,finishLayer=''){
   hidden.visible=false;water.visible=false;
   gl.setClearColor(0,0);
   if(lastShadow<0||moving||redraw||time-lastShadow>.24){
-   stage.overrideMaterial=depth;gl.setRenderTarget(shadow);gl.clear();gl.render(stage,light);stage.overrideMaterial=null;
+   stage.overrideMaterial=depth;bindShadow();gl.clear();gl.render(stage,light);stage.overrideMaterial=null;
    lastShadow=time;
   }
   if(stamp!==lastStamp||redraw||moving||time-lastReflection>.28){

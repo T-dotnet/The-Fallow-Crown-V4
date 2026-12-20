@@ -12,16 +12,20 @@ const stone=`
   float terrace=up*float(mode<.5||abs(mode-7.)<.25);
   float lacquer=terrace*smoothstep(.15,.64,.172+edge+.47*tooth+.29*broad);
   float broken=smoothstep(.29,.77,up-.176*tooth+.084*fleck);
+  // The face plates and the skin sculpt already carry painted shadow.
+  // Reflect a little sky on the cheeks without lifting the dark eyes.
+  bool portrait=abs(mode-5.)<.1||abs(mode-9.)<.1||abs(mode-10.)<.1;
+  float glaze=portrait?.08+.32*sat(dot(c,vec3(.30,.59,.11))):1.;
   // Sheltered indigo shadows, a fine silver glaze on the flagstones.
   c*=1.-wetSky*terrace*(.152+.063*thunder);
   c+=wetSky*vec3(.118,.17,.247)*lacquer*(.514+.966*fres);
-  c+=wetSky*vec3(.016,.039,.067)*broken*(.19+sunValue);
+  c+=glaze*wetSky*vec3(.016,.039,.067)*broken*(.19+sunValue);
   // Melted hollows and white high edges share the stone's grain.
   float rime=terrace*smoothstep(-.19,.47,.136+tooth+.48*edge+.27*fleck);
   c=mix(c,vec3(.654,.829,.951)*(.672+.32*key),rime*blizzard*.513);
-  c+=blizzard*vec3(.037,.066,.094)*broken;
-  c+=summer*vec3(.154,.071,.009)*(.39*broken+.815*key);
-  c+=sheetLight*vec3(.104,.136,.181)*(.236+.611*up+.312*side);
+  c+=glaze*blizzard*vec3(.037,.066,.094)*broken;
+  c+=glaze*summer*vec3(.154,.071,.009)*(.39*broken+.815*key);
+  c+=glaze*sheetLight*vec3(.104,.136,.181)*(.236+.611*up+.312*side);
  }
 `;
 
@@ -83,7 +87,18 @@ function attach(mat,uniforms,body,place){
 
 export function weatherLight(art,season){
  const sheetLight={value:0},uniforms={season,sheetLight};
- attach(art.paint,uniforms,stone,'c-=max(c-.73,0.)*.539*relief;');
+ // Coats and portraits copy the painter before the first weather frame.
+ // Bind each distinct copy once, including hidden members of the cast.
+ // Later copies inherit the patched source and the same uniform objects.
+ const paints=new Set([art.paint]);
+ const collect=node=>{
+  const mat=node.material;
+  if(Array.isArray(mat))for(const m of mat)paints.add(m);
+  else if(mat)paints.add(mat);
+ };
+ art.actors?.traverse(collect);
+ art.solids?.traverse(collect);
+ for(const mat of paints)attach(mat,uniforms,stone,'c-=max(c-.73,0.)*.539*relief;');
  attach(art.water?.material,uniforms,water);
  for(const [name,point,paper] of vaults){
   const mat=art.hidden.getObjectByName(name)?.material;

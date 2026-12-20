@@ -422,12 +422,8 @@ function cloak(m){
 }
 function gauze(paint){
   if(!paint?.isShaderMaterial)return paint;
-  const fragment=paint.fragmentShader.replace('gl_FragColor=vec4(mist(c,world),1.);',`
-    float warp=.5+.5*sin(local.x*391.+local.y*54.);
-    float weft=.5+.5*sin(local.y*475.+local.z*71.);
-    float alpha=abs(mode-4.)<.1?.54+.18*warp+.17*weft:1.;
-    gl_FragColor=vec4(mist(c,world),alpha);`);
-  return new T.ShaderMaterial({vertexShader:paint.vertexShader,fragmentShader:fragment,
+  return new T.ShaderMaterial({vertexShader:paint.vertexShader,fragmentShader:paint.fragmentShader,
+    defines:{...paint.defines,SENTRY_GAUZE:1},
     uniforms:paint.uniforms,side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true});
 }
 function recurved(m){
