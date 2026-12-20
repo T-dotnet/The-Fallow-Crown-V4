@@ -1,3 +1,4 @@
+@import url('../shrine/battle-result.css');
 /* The modal shares its rim, type and portrait vaults with the battle HUD. */
 #overlay{position:absolute;inset:0;pointer-events:none}
 #overlay .lo-paper{

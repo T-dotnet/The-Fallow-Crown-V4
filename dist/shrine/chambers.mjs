@@ -1,3 +1,4 @@
+import {resultSheet,winnings} from './battle-result.mjs';
 import {relics,seals} from './jobs.mjs';
 import {spoilsFor} from './winter-gear.mjs';
 import {icon} from './icons.mjs';
@@ -104,20 +105,20 @@ function result(vm){
     loot.map(k=>'<strong>'+icon(k.id)+escapeText(k.name)+'</strong>').join('')+'</div>'+
     (seal?'<div>Summon '+seal.name+' · Arts · Once per battle</div>':'')+
     '<span>'+(s.boss&&!s.thresher?'Bellfounder and relics':loot.length===1?'Equipment':'Relics')+' unlocked · Equip in Jobs &amp; gear</span></div>':'';
-  const jp=demo?'':vm.profile?(vm.earnings?'+'+vm.earnings+' silver · ':'')+vm.profile.jp[vm.profile.job]+' JP available':'';
-  return '<div class="ch-mural">'+dismiss('Review the battlefield')+'</div>'+
-    '<div class="ch-scroll"><section class="ch-result">'+
-    '<div class="ch-laurel">'+icon(won&&!s.boss?'beacon':'crown')+'</div>'+
-    '<h2 id="ch-title">'+(won?'Victory':'Defeat')+'</h2>'+
-    '<p id="ch-note">'+(spoils&&jp?ending.slice(0,-1)+' · '+jp:ending)+'</p>'+treasure+
-    (!spoils&&jp?'<p class="ch-earn">'+jp+' · Jobs and gear carry over</p>':'')+
-    '<dl>'+stats.map(([label,n])=>'<div><dt>'+label+'</dt><dd>'+escapeText(n)+'</dd></div>').join('')+'</dl>'+
-    (demo?'<p class="ch-earn">This demo covers the first battle. Progress lasts until you leave.</p>':'')+
-    '<nav class="ch-travel" aria-label="Battle rewards">'+(demo?book('visit'):book('map'))+
-    '<button type="button" data-order="jobs" data-id="gear">'+icon('jobs')+'<span>Jobs &amp; gear</span></button></nav></section></div>'+
-    (demo?footer(button('after','Review','inspect'),button('restart',won?'Replay':'Retry','replay','ch-positive')):won?footer(button('after','Review','inspect'),button('restart','Replay','replay'),
-      button('continue','Continue','play','ch-positive')):
-      footer(button('after','Review battlefield','inspect'),button('restart','Fight again','replay','ch-red')));
+  const gains=demo||!vm.profile?'':winnings({silver:vm.earnings,balance:vm.profile.jp[vm.profile.job]});
+  const tally='<dl>'+stats.map(([label,n])=>'<div><dt>'+label+'</dt><dd>'+escapeText(n)+'</dd></div>').join('')+'</dl>';
+  const proceed=won&&!demo;
+  const review='<button type="button" data-order="after">'+icon('inspect')+'Review battlefield</button>';
+  const training='<button type="button" data-order="jobs" data-id="gear">'+icon('jobs')+'Jobs &amp; gear</button>';
+  return resultSheet({won,id:'ch-title',chapter:battle(vm),close:dismiss('Review the battlefield'),
+   caption:ending,error:vm.saveWarning,gains,
+   highlight:spoils?(seal?'Summon · '+seal.name:loot[0].name):'',
+   primary:proceed?button('continue','Continue','play'):button('restart',won?'Replay':'Retry','replay'),
+   secondary:book(demo?'visit':'map'),
+   label:spoils?'Rewards & options':'Battle details',
+   extra:'<section class="ch-result">'+(vm.saveWarning?'':treasure)+tally+'</section>'+
+    (demo?'<p>This demo lasts until you leave.</p>':'')+
+    '<div class="fc-links">'+training+review+(proceed?'<button type="button" data-order="restart">'+icon('replay')+'Replay battle</button>':'')+'</div>'});
 }
 
 function tileInfo(vm,id){

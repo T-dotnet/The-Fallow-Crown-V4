@@ -78,3 +78,23 @@ test('only committed Bell victories grant both durable relics, including a compl
  const fire={...hit,foes:[],fire:{F6:3}};
  assert.equal(issue(fire,'end').state.hp,fire.hp);
 });
+
+test('A reopened victory can show the silver earned without crediting the treasury again',()=>{
+ const vault=createVault(store()),book=freshBook();
+ book.profile=purseVictory(book.profile,'glassfen');
+ const total=book.profile.silver;
+ book.battles.glassfen={s:{...start(book.profile),result:'win'},heads:{},earnings:36};
+ assert.ok(vault.put(book));
+ const reloaded=vault.get();
+ assert.equal(reloaded.battles.glassfen.earnings,36);
+ assert.equal(reloaded.profile.silver,total);
+ assert.ok(vault.put(reloaded));
+ assert.equal(vault.get().profile.silver,total);
+ for(const value of [NaN,null,1.2,900,-1,'36',undefined]){
+  book.battles.glassfen.earnings=value;
+  assert.equal(normalize(book).battles.glassfen.earnings,undefined);
+ }
+ book.battles.glassfen.earnings=36;
+ book.battles.glassfen.s.result='loss';
+ assert.equal(normalize(book).battles.glassfen.earnings,undefined);
+});

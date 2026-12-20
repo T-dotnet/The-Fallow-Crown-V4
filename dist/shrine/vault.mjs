@@ -40,6 +40,9 @@ export function normalize(raw){
   if((boss||id==='glassfen')?!!entry.s.road:entry.s.road!==id)continue;
   const heads=Object.fromEntries(Object.entries(entry.heads||{}).filter(([id,v])=>Number.isFinite(v)));
   book.battles[id]={s:structuredClone(entry.s),heads};
+  // A receipt is display-only. The treasury was settled with the order.
+  if(entry.s.result==='win'&&Number.isSafeInteger(entry.earnings)&&entry.earnings>0&&entry.earnings<=80)
+   book.battles[id].earnings=entry.earnings;
   if(object(entry.undo)&&object(entry.undo.s)&&object(entry.undo.profile)){
    const {key,to,s,profile,heads:before}=entry.undo;
    if(typeof key==='string'&&typeof to==='string')book.battles[id].undo={key,to,s:structuredClone(s),profile:savedProfile(profile),

@@ -1,5 +1,6 @@
 // Load ./overlay.css after ./hud.css. The caller owns ui.open and routing.
 // Use one modal for the entire battle so a repaint never stacks dialogs.
+import {breakdown,resultSheet,winnings} from '../shrine/battle-result.mjs';
 import {purseFor} from './economy.mjs';
 import {trainingReward} from './training.mjs';
 import {job} from '../varda/gear.mjs';
@@ -10,10 +11,9 @@ import {byId,names} from './story.mjs';
 import {squad,unit} from './roster.mjs';
 import {gems} from './gems-core.mjs';
 import {prize} from './honours.mjs';
-import {gemArt,engraving} from './gems-art.mjs';
+import {gemArt} from './gems-art.mjs';
 import {choice,emblem,prizes} from '../v3/heroic/choice.mjs';
 
-const garland=engraving.replace('<svg ','<svg preserveAspectRatio="none" ');
 const tactic=boss=>boss.order==='hunger'?
  'Each wheel interrupts one claw. Cast Storm along the running mill race. Once the wolf is exposed, dodge Devour. If it misses everyone, the wolf loses HP.':boss.challenge;
 const act=c=>'Act '+(c.act===4?'IV':'V');
@@ -96,10 +96,11 @@ function invitation(mode,first){
  const {boss,won,id,alternate}=mode;
  const label=won?'Heroic victory recorded':first?'Heroic unlocked':'Heroic available';
  const story=alternate?'<p class="lo-alternate">The Standard ending and epilogue play first. Then face the wolf for an alternate ending. Your Standard story stays intact.</p>':'';
- return '<section class="lo-challenge">'+emblem(boss.order)+'<div><small>'+label+' · Optional</small>'+
+ const offer='<section class="lo-challenge">'+emblem(boss.order)+'<div><small>Optional battle</small>'+
   '<h3>'+esc(boss.name)+'</h3><p>'+esc(boss.objective)+'</p></div>'+story+
   route('challenge',alternate?'Challenge the wolf':'Challenge '+esc(boss.name.split(',')[0]),'crown')+
   '<details><summary>'+(won?'Heroic prizes earned':'Four Heroic prizes')+'</summary>'+prizes(id)+'</details></section>';
+ return breakdown(label,offer,boss.name,'fc-challenge');
 }
 function trialResult(mode,win,first,caption,warning,points){
  const {id,boss,won,alternate}=mode;
@@ -107,34 +108,37 @@ function trialResult(mode,win,first,caption,warning,points){
  const earned=saved?'<section class="lo-spoils"><h3>'+(first?'Four Heroic prizes':'Heroic prizes earned')+'</h3>'+
   prizes(id)+points+'<p class="lo-next">'+(alternate?'Your Standard ending and epilogue are unchanged. ':'')+
   'Fit your prizes at the Reliquary after the ending.</p></section>':'';
- const retry=win?'':'<button type="button" class="resolve" data-primary data-restart>'+glyph('replay')+'Retry Heroic</button>';
+ const retry='<button type="button" class="resolve" data-primary data-restart>'+glyph('replay')+'Retry Heroic</button>';
  const action=saved?route('ending',alternate?'Play alternate ending':'Play Heroic ending','video','class="resolve" data-primary data-ending'):
-  retry+route('atlas','Map','home');
- return '<div class="page-body"><header class="lo-heroic">'+emblem(boss.order)+
-  '<div><small>'+esc(boss.name)+'</small><h2 id="lo-title">'+(win?'Heroic victory':'Heroic defeat')+'</h2>'+
-  '<strong>'+caption+'</strong></div></header>'+
-  (warning||(win&&!won?'<p class="lo-alert" role="alert">This victory has not been saved.</p>':''))+
-  (win?earned:'<section class="lo-spoils">'+(warning?'':points)+'<h3>'+esc(boss.objective)+'</h3><p>'+esc(tactic(boss))+'</p></section>')+
-  '</div><footer>'+action+'</footer>';
+  win?route('atlas','Map','home','data-primary'):retry;
+ return resultSheet({won:win,id:'lo-title',chapter:boss.name,title:win?'Heroic victory':'Heroic defeat',
+  caption,copy:win?'':boss.objective,error:warning||(win&&!won?'This victory has not been saved.':''),
+  gains:saved?winnings({special:first?'Four Heroic prizes':'Heroic prizes earned'}):'',
+  primary:action,secondary:win&&!saved?'':route('atlas','Map','home'),
+  extra:win?earned:'<section class="lo-spoils"><p>'+esc(tactic(boss))+'</p>'+(warning?'':points)+'</section>',
+  label:win?'View prizes':'Battle tips'});
 }
 function result(s,c,win,profile,first,rules,settlement,mode,heroic){
  const heroes=squad(s).length,round=Math.min(s.round,s.limit),next=byId(c.next);
- const title=win?'Victory':'Defeat';
  const caption=win?parts('Round '+round,heroes+' '+(heroes===1?'hero':'heroes')+' standing'):
-  c.contract&&heroes?esc(rules.hint(s)):s.round>s.limit?'Time ran out after '+s.limit+' rounds.':'The company fell in round '+round+'.';
- const continuation=c.contract?'Return to '+c.subtitle:next?'Next · '+act(next)+' · '+next.title:'The final scene';
- const ferry=c.id==='seedvault'&&s.evacuated?'Ferries saved · '+s.evacuated+' of 2. Each hero gains '+(3*s.evacuated)+' HP at the dam.':'';
- const warning=settlement?.saved===false?'<p class="lo-alert" role="alert">Could not save this result. Job progress and rewards are unconfirmed.</p>':'';
+  c.contract&&heroes?rules.hint(s):s.round>s.limit?'Time ran out after '+s.limit+' rounds.':'The company fell in round '+round+'.';
+ const warning=settlement?.saved===false?'Could not save this result. Job progress and rewards are unconfirmed.':'';
  const points=heroic&&!settlement?.training?'':progress(s,win,settlement);
  if(mode&&heroic)return trialResult(mode,win,first,caption,warning,points);
- const content=win?warning||(invitation(mode,first)+(ferry?'<p class="lo-ferry">'+ferry+'</p>':'')+honours(c,profile,first,points)+
-  '<p class="lo-next">'+esc(continuation)+'</p>'):
-  '<section class="lo-spoils">'+(warning||points)+'<h3>'+esc(c.goal)+'</h3><p>'+esc(c.tip)+'</p></section>';
- const primary=win?route('ending',c.contract?'Finish request':next?'Play ending':'Watch finale','video','class="resolve" data-primary data-ending'):
+ const error=warning||(win&&!profile.cleared?.includes(c.id)?'This victory has not been saved.':'');
+ const continuation=c.contract?'Return to '+c.subtitle:next?'Next · '+act(next)+' · '+next.title:'The final scene';
+ const ferry=c.id==='seedvault'&&s.evacuated?'Ferries saved · '+s.evacuated+' of 2. Each hero gains '+(3*s.evacuated)+' HP at the dam.':'';
+ const earned=settlement?.training,gift=prize(c.id);
+ const jp=earned?.gain??(settlement?0:trainingReward(win?'win':'loss'));
+ const extras=win?error?'':honours(c,profile,first,points)+'<p class="lo-next">'+esc(continuation)+'</p>':
+  '<section class="lo-spoils"><p>'+esc(c.tip)+'</p>'+(error?'':points)+'</section>';
+ const primary=win?route('ending',c.contract?'Finish request':next?'Continue':'Watch finale','play','class="resolve" data-primary data-ending'+(!c.contract&&next?' aria-label="Continue to closing scene"':'')):
   '<button type="button" class="resolve" data-primary data-restart>'+glyph('replay')+'Retry</button>';
- return '<div class="page-body"><header class="lo-banner"><small>'+act(c)+' · '+esc(c.title)+'</small><div>'+garland+
-  '<h2 id="lo-title">'+title+'</h2></div><strong>'+caption+'</strong></header>'+content+'</div>'+
-  '<footer>'+primary+(c.contract?route('village','Village','home'):route('atlas','Map','home'))+'</footer>';
+ const standout=win&&gift?'Summon · '+gift.label:earned?.opened?.length?'New job · '+job(earned.opened[0]).name:'';
+ return resultSheet({won:win,id:'lo-title',chapter:c.title,caption,error,
+  copy:win?error?'':ferry:c.goal,gains:winnings({jp,silver:win?purseFor(c.id,!first):0}),highlight:standout,
+  primary,secondary:c.contract?route('village','Village','home'):route('atlas','Map','home'),
+  challenge:win&&!error?invitation(mode,first):'',extra:extras,label:win?'View rewards':'Battle tips & progress'});
 }
 
 export function makeOverlay(root,{edition,board,rules,go,toggle,restart,close}){

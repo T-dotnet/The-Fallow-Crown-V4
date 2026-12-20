@@ -84,7 +84,7 @@ export async function mount(){
  if(!inHub&&!demo)recordDiscovery(map,{victory:prior?.s.result==='win'});
  const heads=headings();
  for(const id of Object.keys(heads))if(Number.isFinite(prior?.heads?.[id]))heads[id]=prior.heads[id];
- const vm={profile,auto:false,chapter:chapter(map),objective:chapter(map).brief,
+ const vm={profile,auto:false,earnings:prior?.earnings||0,chapter:chapter(map),objective:chapter(map).brief,
   s:prior?configure({...restore(prior),bag:{...profile.bag}},profile):start(profile),heads,cam:resetView(innerWidth,innerHeight),mode:'move',selected:'',hover:'',status:'',review:null,
   choices:{},actions:{},details:'',inspect:'',heldView:null,orbit:0,closeZoom:1,lift:0,busy:false,sound:prefs.sound===true,cinema:prefs.cinema!==false,
   fast:prefs.fast===true,reduce:prefs.reduce??matchMedia('(prefers-reduced-motion: reduce)').matches,quality:qualityMode(prefs.quality),
@@ -114,7 +114,8 @@ export async function mount(){
   book.profile=vm.profile;
   // A visit to the fitting room from town must not start a fight or
   // replace the Continue destination with a different chapter.
-  if(!inHub||prior)book.battles[map]={s:vm.s,heads:vm.heads,...(backup?{undo:backup}:{})};
+  if(!inHub||prior)book.battles[map]={s:vm.s,heads:vm.heads,...(backup?{undo:backup}:{}),
+   ...(vm.s.result==='win'&&vm.earnings?{earnings:vm.earnings}:{})};
   if(!inHub){book.map=map;book.where=where}
   return write(book);
  };
@@ -368,6 +369,7 @@ export async function mount(){
    if(acting)$('#announcer').textContent=acting.name+' · '+(vm.mode.startsWith('move-')?'Move':acting.art);
    if(!saved)note('Device storage unavailable · progress is temporary');
    if(vm.s.result){
+    vm.saveWarning=saved?'':'Could not save this result. Keep this window open to keep playing.';
     audio.play(vm.s.result);dialog.open('result',vm);
    }else if(vm.mode==='beacon')note(vm.actionLabel+' · '+vm.s.at);
    return;
@@ -561,7 +563,7 @@ export async function mount(){
    case 'restart':
     if(!demo&&vm.s.result==='win'&&vault.get()?.battles[map]?.s.result==='win')
      return location.assign(hubUrl('intro',map,'chapters'));
-    card.hidden=true;vm.earnings=0;vm.s=start(vm.profile);vm.heads=headings();vm.inspect='';backup=null;forgetSelection();camera('reset');save();calculate(true);return;
+    card.hidden=true;vm.earnings=0;vm.saveWarning='';vm.s=start(vm.profile);vm.heads=headings();vm.inspect='';backup=null;forgetSelection();camera('reset');save();calculate(true);return;
   }
  }
  function loop(now){

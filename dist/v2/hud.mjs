@@ -1,3 +1,4 @@
+import {resultSheet,winnings} from '../shrine/battle-result.mjs';
 import {dossier} from './dossier.mjs';
 import {metal,pennant,arch,brocade,divider} from '../shrine/battle-ornaments.mjs';
 import {commandButton,commandMetal,endButton,invokeCommand,locket} from './command-art.mjs';
@@ -81,29 +82,32 @@ function guide(s){
 }
 
 function conclusion(vm){
- const s=vm.state;
- const won=s.result==='win';
- const standing=s.units.filter(u=>u.side==='hero'&&u.hp).length;
+ const s=vm.state,won=s.result==='win',party=s.units.filter(u=>u.side==='hero');
+ const standing=party.filter(u=>u.hp>0).length;
+ const base={won,id:'modal-name',close:btn('close','Close'),
+  caption:'Round '+s.round+' · '+standing+' of '+party.length+' standing'};
+ const retry=label=>'<button type="button" data-do="restart" data-primary>'+icon('replay')+label+'</button>';
  if(journey){
   const replay=won&&!vm.saveWarning?
    '<a class="atlas-link" href="'+destination('/v2/scene/?battle='+mapId+'&amp;when=in')+'">'+icon('replay')+'Play again'+icon('right')+'</a>':
    row('restart','Play again','replay');
-  const line='<p>'+chapter.brief+'</p>';
-  return {title:won?chapter.title+' · Victory':'Defeat · '+chapter.title,
-   body:'<p>Round '+s.round+' · '+standing+' of '+s.units.filter(u=>u.side==='hero').length+' standing</p>'+
-    field.earnings(vm.rewards)+
-    (won?'<a class="atlas-link" href="'+destination('/v2/scene/?battle='+mapId+'&amp;when=out')+'">'+icon('video')+'Continue · Closing scene'+icon('right')+'</a>':line)+
-    (won?'<a class="atlas-link" href="'+destination('/v2/map/?'+(chapter.contract?'from=':'battle=')+mapId)+'">Return to map'+icon('right')+'</a>':mapLink())+
-    field.companyLinks(vm,route)+atlas()+menuLink+replay};
+  const next=destination('/v2/scene/?battle='+mapId+'&amp;when=out');
+  const map=won?destination('/v2/map/?'+(chapter.contract?'from=':'battle=')+mapId):field.mapURL(mapId);
+  const rewards=vm.saveWarning?null:vm.rewards;
+  return resultSheet({...base,chapter:chapter.title,error:vm.saveWarning,
+   copy:won?'':chapter.brief,gains:winnings(rewards||{}),highlight:field.firstGift(rewards),
+   primary:won?'<a data-primary data-ending href="'+next+'" aria-label="Continue to closing scene">'+icon('play')+'Continue</a>':retry('Retry'),
+   secondary:'<a href="'+map+'">'+icon('targets')+'Map</a>',
+   label:rewards?'Rewards & options':'More options',
+   extra:field.earnings(rewards)+field.companyLinks(vm,route)+atlas()+menuLink+(won?replay:'')});
  }
- const title=glassfen?(won?'The beacon burns':'The watch went dark'):(won?'The bells answer':'The Choir fell silent');
  const ending=glassfen?
-  (won?'An amber spark rises through the spray. One by one, the boatmen lift their lanterns and steer for Glassfen.':'The boats turn back into the mist. Try the steps by B5, or Pin the Sentry before the timber catches fire.'):
-  (won?'Mara lets the river through. Beyond the pale arches, a hundred little boats turn for home.':'The Knight still guards the crossing. Interrupt the Cantors or ring a wheel before they loose their arrows.');
+  (won?'The beacon burns. The boatmen turn for Glassfen.':'Try the steps by B5, or Pin the Sentry before the timber catches fire.'):
+  (won?'The bells answer. A hundred boats turn for home.':'Interrupt the Cantors or ring a wheel before they loose their arrows.');
  const result=glassfen?(s.beacon?'Beacon lit':'Beacon dark')+(s.channelled?' · Rune read':''):s.bells.length+' of 2 bells';
- const body='<p>'+ending+'</p><p>Round '+s.round+' · '+result+' · '+standing+(standing===1?' hero':' heroes')+' standing</p>'+
-  row('restart','Play again','replay')+atlas()+diaryLink+menuLink+otherEncounter()+'<a href="/visit/">The Fallow Crown</a>';
- return {title,body};
+ return resultSheet({...base,chapter:titleOfBattle,copy:ending,caption:'Round '+s.round+' · '+result,
+  primary:retry(won?'Play again':'Retry'),secondary:iconEdition?'':menuLink,label:'More options',
+  extra:iconEdition?'<a href="/visit/">The Fallow Crown</a>':atlas()+diaryLink+otherEncounter()+'<a href="/visit/">The Fallow Crown</a>'});
 }
 
 function nextWater(s){
@@ -435,7 +439,7 @@ export function createHud(send){
   }else if(key==='details'){
    title='Unit details';body=folio(s,a);
   }else if(key==='conclusion'){
-   ({title,body}=conclusion(vm));
+   body=conclusion(vm);
   }else if(key==='restart-check'){
    title='Restart the encounter?';body=(journey?'<p>Replay with your current party, gear and supplies. This clears the orders and unbanked JP for this battle. Spent items stay spent.</p>':'<p>Your orders from this battle will be cleared. Campaign saves are separate.</p>')+row('restart','Restart','replay');
   }else{
@@ -449,10 +453,13 @@ export function createHud(send){
     atlas()+diaryLink+menuLink+otherEncounter()+'<a href="/visit/">Return to the mini-site</a>';
   }
   paper.classList.toggle('folio',key==='details');
-  if(third)paper.dataset.page=key;
-  paper.innerHTML='<div class="read"><h2 id="modal-name">'+title+'</h2>'+(journey?field.filigree:'')+btn('close','Close')+'</div>'+body;
+  paper.dataset.page=key;
+  paper.innerHTML=key==='conclusion'?body:'<div class="read"><h2 id="modal-name">'+title+'</h2>'+(journey?field.filigree:'')+btn('close','Close')+'</div>'+body;
   paper.setAttribute('aria-labelledby','modal-name');
+  const primary=key==='conclusion'&&paper.querySelector('[data-primary]');
+  if(primary)primary.setAttribute('autofocus','');
   if(!paper.open)paper.showModal();
+  if(primary)primary.focus({preventScroll:true});
   if(key==='details')paper.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
   paper.scrollTop=0;
  }

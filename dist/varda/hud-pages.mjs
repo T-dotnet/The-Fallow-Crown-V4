@@ -1,5 +1,6 @@
 // Page renderers are pure. Looking at another combatant, their kit or a
 // projected round never selects a hero, spends AP or replaces an undo.
+import {resultSheet,winnings} from '../shrine/battle-result.mjs';
 import {esc,frieze,glyph,life,portrait} from './hud-art.mjs';
 import {allowance,choice,clock,cost,find,forecast,hasHide,hero,isSummon,parts,present,surface} from './hud-orders.mjs';
 import {condition,skyReport} from '../v3/command/weather.mjs';
@@ -241,18 +242,21 @@ export function rewards(r,ctx,s){
 
 function conclusion(vm,ctx){
  const s=vm.state,won=s.result==='win',party=s.units.filter(hero);
- const again=won&&!vm.saveWarning?link(ctx.link('opening'),'Play again','replay'):
-  row('restart',won?'Play again':'Try again','replay');
  const next=won&&!ctx.chapter.contract?ctx.chapters?.find(c=>!c.contract&&c.id!==ctx.chapter.id&&!ctx.wins.includes(c.id))?.id:undefined;
- return [won?'Victory':'Defeat','<h3>'+esc(ctx.chapter.title)+'</h3><p>'+clock(s)+' · '+party.filter(present).length+' of '+
-  party.length+' standing</p>'+
-  (won?'<a class="row resolve" data-ending href="'+esc(ctx.link('closing'))+'">'+glyph('video')+
-   '<span>Continue · '+(ctx.id==='lastkey'?'Watch finale':'Watch ending')+'</span>'+glyph('right')+'</a>':'<p>'+esc(battleBrief(ctx.chapter,s).brief)+'</p>')+
-  rewards(vm.rewards,won?ctx:null,s)+
-  (won&&ctx.id==='lastkey'?link(lanternRoute(ctx.edition,'map','quarry'),'Act IV · The Uncounted Ward','home'):'')+
-  link(serviceLink(ctx,s,'atlas',next,won?{from:ctx.id}:{}),'Act III atlas','quill')+
-  (won?link(serviceLink(ctx,s,'workshop'),'The Gilt Hide · Workshop','skin'):'')+
-  again+company(vm,ctx)];
+ const r=vm.saveWarning?null:vm.rewards;
+ const highlight=r?.summons?.length?'Summon · '+r.summons[0]:r?.jobs?.length?'New job · '+r.jobs[0]:r?.items?.length?'New gear · '+r.items[0]:'';
+ const again=vm.saveWarning?row('restart','Play again','replay'):link(ctx.link('opening'),'Play again','replay');
+ return resultSheet({won,id:'page-title',chapter:ctx.chapter.title,error:vm.saveWarning,
+  close:'<button data-do="close" aria-label="Close">'+glyph('close')+'</button>',
+  caption:clock(s)+' · '+party.filter(present).length+' of '+party.length+' standing',
+  copy:won?'':battleBrief(ctx.chapter,s).brief,gains:winnings(r||{}),highlight,
+  primary:won?'<a data-primary data-ending href="'+esc(ctx.link('closing'))+'" aria-label="Continue · '+(ctx.id==='lastkey'?'Watch finale':'Watch ending')+'">'+
+   glyph('play')+'Continue</a>':'<button type="button" data-primary data-do="restart">'+glyph('replay')+'Retry</button>',
+  secondary:link(serviceLink(ctx,s,'atlas',next,won?{from:ctx.id}:{}),'Map','targets'),
+  label:r?'Rewards & options':'More options',
+  extra:rewards(r,won?ctx:null,s)+
+   (won&&ctx.id==='lastkey'?link(lanternRoute(ctx.edition,'map','quarry'),'Act IV · The Uncounted Ward','home'):'')+
+   (won?link(serviceLink(ctx,s,'workshop'),'The Gilt Hide · Workshop','skin')+again:'')+company(vm,ctx)});
 }
 
 function guide(s,ctx,rules){
@@ -279,6 +283,7 @@ const controls=()=>'<p>Drag to pan. Pinch or scroll to zoom. The reticle finds y
 
 export function page(key,vm,ctx,board,rules,who,short=false){
  const s=vm.state,u=find(s,who)||find(s,s.active)||s.units[0];
+ if(key==='conclusion')return conclusion(vm,ctx);
  const views={
   menu:()=>[ctx.chapter.title,menu(vm,ctx)],list:()=>targets(vm,board,rules),
   forecast:()=>{
@@ -286,7 +291,7 @@ export function page(key,vm,ctx,board,rules,who,short=false){
    return who==='weather'?['Weather forecast',sky+field]:['Round forecast',field+sky];
   },
   details:()=>['Unit details',details(s,u,board,rules,short)],
-  conclusion:()=>conclusion(vm,ctx),guide:()=>['How to play',guide(s,ctx,rules)],controls:()=>['Controls',controls()],
+  guide:()=>['How to play',guide(s,ctx,rules)],controls:()=>['Controls',controls()],
   'restart-check':()=>['Restart battle?','<p>Start again with your current party and equipment. This clears your orders, unbanked JP and battle loot. Spent items stay spent.</p>'+row('restart','Restart','replay')+row('close','Keep playing','left')]
  };
  const [title,body]=(views[key]||views.menu)();

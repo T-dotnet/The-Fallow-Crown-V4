@@ -89,7 +89,24 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  function restart(){
   const setup=formation(book.profile,id,edition);
   if(!book.checkpoint(id,setup,[],rules.start(setup))){
-   close();warning('Could not restart. Check storage or other open tabs.');return;
+   const text='Could not restart. Check storage or other open tabs.';
+   if(ui.state.result){
+    // A resolved board ignores orders. Keep Retry and Map reachable,
+    // including when storage changes while the result panel is open.
+    const panel=root.querySelector('#paper .fc-result');
+    if(panel){
+     let alert=panel.querySelector('[data-retry-warning]');
+     if(!alert){
+      alert=document.createElement('div');
+      alert.className='fc-caution';alert.setAttribute('role','alert');
+      alert.setAttribute('data-retry-warning','');
+      panel.querySelector('.fc-actions').before(alert);
+     }
+     alert.textContent=text;
+     return;
+    }
+   }else close();
+   warning(text);return;
   }
   location.reload();
  }

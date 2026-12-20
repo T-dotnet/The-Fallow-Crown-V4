@@ -1,3 +1,4 @@
+@import url('./battle-result.css');
 /* The command folio is a native modal so the battlefield remains inert underneath. */
 dialog.fc-chamber {
   --ch-gold:#e9bb71;--ch-pale:#ffe5af;--ch-jade:#aeefd5;--ch-brick:#ffab87;
