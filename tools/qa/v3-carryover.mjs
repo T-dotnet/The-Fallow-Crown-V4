@@ -197,7 +197,9 @@ function roadEnding(source,target,before,after,reopened,log,label){
   assert.equal(m.records.describe(after.read()).ending,null);
   assert.equal(m.records.describe(after.read()).href,source.m.records.describe(previous).href);
  }
- const closed=before.read();
+ const {ending,...closed}=earned;
+ assert.equal(ending,id);
+ assert.deepEqual(before.read(),closed);
  assert.deepEqual(after.read(),closed);
  stage=label+' · current closing, slot and Continue';
  log.save();

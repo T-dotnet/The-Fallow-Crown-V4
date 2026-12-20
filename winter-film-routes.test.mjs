@@ -166,13 +166,25 @@ test('V2 mobile and desktop Chapter Select links distinguish preview, launch, re
 test('V2 victory advances through the closing scene, defeat and failed saves retain an in-place retry',async t=>{
  const node=()=>({dataset:{},classList:{toggle(){}},addEventListener(){},setAttribute(){},showModal(){},append(){},insertAdjacentHTML(){}});
  const paper=node();
+ let focused='';
+ paper.querySelector=selector=>{
+  assert.equal(selector,'[data-primary]');
+  const primary=paper.innerHTML.match(/<(?:a|button)\b[^>]*\bdata-primary\b[^>]*>/g);
+  assert.equal(primary?.length,1);
+  return {setAttribute(name){assert.equal(name,'autofocus')},focus({preventScroll}){
+   assert.ok(preventScroll);
+   focused=primary[0];
+  }};
+ };
  device(t,{location:new URL('https://game.test'+battle('thresh')),
   document:{documentElement:{dataset:{encounter:'campaign'}},querySelector:q=>q==='#paper'?paper:node(),createElement:node}});
  const {createHud}=await import('./dist/v2/hud.mjs');
  const {rules}=await import('./dist/v2/edition.mjs');
  const hud=createHud(()=>{}),state=rules.start();
  for(const [result,warning] of [['win',''],['loss',''],['win','Saving paused']]){
+  focused='';
   hud.overlay('conclusion',{state:{...state,result},saveWarning:warning});
+  assert.match(focused,result==='win'?/data-ending/:/data-do="restart"/);
   const links=Array.from(paper.innerHTML.matchAll(/href="([^"]+)"/g),m=>m[1].replaceAll('&amp;','&'));
   assert.equal(links.includes('/v2/scene/?battle=thresh&when=out'),result==='win');
   assert.equal(links.includes(opening('thresh')),result==='win'&&!warning);
