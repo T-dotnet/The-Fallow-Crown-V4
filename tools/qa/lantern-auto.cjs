@@ -26,7 +26,8 @@ function harness(){
    this.capabilities={maxTextureSize:4096,getMaxAnisotropy:()=>8};
   }
   getContext(){
-   return {MAX_RENDERBUFFER_SIZE:1,MAX_VIEWPORT_DIMS:2,getParameter:n=>n===1?4096:[4096,4096]};
+   return {MAX_RENDERBUFFER_SIZE:1,MAX_VIEWPORT_DIMS:2,getParameter:n=>n===1?4096:[4096,4096],
+    FRAMEBUFFER:0x8D40,FRAMEBUFFER_COMPLETE:0x8CD5,checkFramebufferStatus:target=>target===0x8D40?0x8CD5:0};
   }
   setSize(x,y){this.canvas.width=x;this.canvas.height=y}
   setRenderTarget(target){this.depth=!!target?.depthTexture}

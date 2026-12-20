@@ -14,7 +14,8 @@ async function renderer(t){
   'export class WebGLRenderer {',
   ' capabilities={maxTextureSize:4096,getMaxAnisotropy:()=>1};',
   ' info={reset(){}};',
-  ' getContext(){return {MAX_VIEWPORT_DIMS:1,getParameter:k=>k===1?[4096,4096]:4096}}',
+  ' getContext(){return {MAX_VIEWPORT_DIMS:1,getParameter:k=>k===1?[4096,4096]:4096,',
+  '  FRAMEBUFFER:0x8D40,FRAMEBUFFER_COMPLETE:0x8CD5,checkFramebufferStatus:target=>target===0x8D40?0x8CD5:0}}',
   ' setSize(){} clear(){} setClearColor(){}',
   ' setRenderTarget(q){this.target=q}',
   ' render(s){if(!this.target)this.pass=s.children[0].material;else if(this.target.depthTexture)this.surface=this.target}',
@@ -44,6 +45,7 @@ test('Only V3 enables the real depth lens. Low resolves Z, sharp skips all taps 
   art.resize(420,830,1,'low');
   art.draw({...view,focusBand});
   assert.equal(u.unitPixels.value,0);
+  assert.equal(u.resolveCorners.value,false);
   assert.equal(gl.surface.resolveDepthBuffer,edition==='v3');
   const shader=gl.pass.fragmentShader;
   if(edition!=='v3'){
@@ -67,5 +69,22 @@ test('Only V3 enables the real depth lens. Low resolves Z, sharp skips all taps 
   assert.equal(u.lensSpec.value.y,2.17);
   art.draw({...view,focusBand:null});assert.equal(u.lensSpec.value.y,0);
   art.draw(view);assert.equal(u.lensSpec.value.y,-1);
+ }
+});
+
+test('Only native large single-sample frames receive corner coverage, including after a resolution switch',async t=>{
+ const draw=await renderer(t);
+ document.documentElement.dataset.edition='v3';
+ const art=await draw({});
+ const view={look:[1,1.3,-1],yaw:.432,pitch:.894,span:7.8,time:1.55};
+ for(const [width,height,mode,expected] of [[960,540,'high',false],[1920,1080,'high',true],
+    [1920,1080,'auto',true],[1920,1080,'low',false],[1280,720,'high',false]]){
+  art.resize(width,height,1,mode);
+  art.draw(view);
+  const {surface,pass}=art.gl;
+  assert.equal(pass.uniforms.resolveCorners.value,expected);
+  assert.equal(surface.samples===0,expected);
+  assert.match(pass.fragmentShader,/stepLight\(ink.rgb,inkEdge\)/);
+  assert.match(pass.fragmentShader,/if\(!resolveCorners\|\|contrast<=/);
  }
 });

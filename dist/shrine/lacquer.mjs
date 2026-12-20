@@ -1,5 +1,6 @@
 import {finishes,carvingStrength} from './finishes.mjs';
 import {engrave,engravingPlate} from './handcut.mjs';
+import {edgeLight} from './edge-light.mjs';
 import {stonework,reflectedLight} from './stonework.mjs';
 import {iconWork,markFacings} from './icon-work.mjs';
 import {packPaintedMeshes} from './mesh-storage.mjs';
@@ -420,6 +421,7 @@ uniform sampler2D picture,sceneDepth;
 uniform float hit,focus,unitPixels,depthRange,detailTier;
 uniform vec2 pixel;
 ${optical?lensShader():''}
+${edgeLight}
 // Orthographic depth is linear. Opposite samples cancel on inclined faces,
 // while concave joints and feet get a short, cool contact shadow.
 float hollow(vec2 axis,float radius,float center){
@@ -435,7 +437,10 @@ void main(){
  vec2 v=tex*2.-1.;
  float edge=smoothstep(.48,1.,abs(v.y));
  vec4 ink=texture2D(picture,tex);
- vec3 c=ink.rgb;
+ vec3 mid=textureLod(picture,tex,1.85).rgb;
+ vec3 difference=ink.rgb-mid;
+ float inkEdge=dot(abs(difference),vec3(.27,.59,.14));
+ vec3 c=stepLight(ink.rgb,inkEdge);
  float grit=fract(52.982*.987*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
  if(unitPixels>0.){
   float center=texture2D(sceneDepth,tex).r;
@@ -461,11 +466,8 @@ void main(){
  // Keep paint and engraving distinct, even on high-density displays.
  // Restore only low-contrast pigment at the edge of a brushstroke.
  // Preserve the existing defocus during cut-ins and the soft outline.
- vec3 mid=textureLod(picture,tex,1.85).rgb;
  float detail=min(1.,detailTier);
  float tilt=focus*edge*.66*(1.-detail*.38*(1.-smoothstep(.35,.85,focus)));
- vec3 difference=ink.rgb-mid;
- float inkEdge=dot(abs(difference),vec3(.27,.59,.14));
  c+=difference*(.12*detail+.074*max(0.,detailTier-1.))*(1.-smoothstep(.052,.173,inkEdge));
  ${optical?'if(lensSpec.y<0.)c=mix(c,mid,tilt);else c=developLens(c,ink.rgb);':'c=mix(c,mid,tilt);'}
  // Diffuse the warm halo into neighbouring shadow while keeping detail
@@ -594,7 +596,7 @@ export async function makePaint(canvas,finishLayer=''){
   faceMap:U(faceMap),enemyMap:U(enemyMap),queenMap:U(queenMap),atlas:U(atlas),
   mirror:U(mirror.texture),viewport:U(new T.Vector2()),wake:U(new T.Vector2(-50,-50)),
   sceneDepth:U(surface.depthTexture),unitPixels:U(1),depthRange:U(camera.far-camera.near),
-  picture:U(surface.texture),hit:U(0),focus:U(.27),pixel:U(new T.Vector2())
+  picture:U(surface.texture),resolveCorners:U(false),hit:U(0),focus:U(.27),pixel:U(new T.Vector2())
  };
  if(optical)Object.assign(u,{
   lensPlane:U(new T.Vector4()),lensFrame:U(new T.Vector4()),
@@ -616,6 +618,7 @@ export async function makePaint(canvas,finishLayer=''){
  function resize(width,height,quality=1,mode='auto'){
   const setting=rasterSize(width,height,{ratio:window.devicePixelRatio,coarse,mode,scale:quality,limit});
   const {x,y,detailed,samples}=setting;
+  u.resolveCorners.value=detailed&&samples===0;
   u.carving.value=carvingStrength(setting,coarse);
   u.detailTier.value=surfaceDetail(setting,coarse);
   const side=engravingPlate(setting,coarse,limit,u.detailTier.value);

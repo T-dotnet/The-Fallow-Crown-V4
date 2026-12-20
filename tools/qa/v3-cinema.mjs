@@ -157,7 +157,8 @@ if(geometry){
   constructor({canvas}){this.domElement=canvas;stages++}
   capabilities={maxTextureSize:2048,getMaxAnisotropy:()=>1};
   info={reset(){}};
-  getContext(){return {MAX_VIEWPORT_DIMS:1,getParameter:k=>k===1?[2048,2048]:2048}}
+  getContext(){return {MAX_VIEWPORT_DIMS:1,getParameter:k=>k===1?[2048,2048]:2048,
+   FRAMEBUFFER:0x8D40,FRAMEBUFFER_COMPLETE:0x8CD5,checkFramebufferStatus:target=>target===0x8D40?0x8CD5:0}}
   setSize(){} clear(){} setClearColor(){} dispose(){} forceContextLoss(){}
   setRenderTarget(q){this.target=q}
   render(scene,camera){
