@@ -2,6 +2,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {breakdown,resultSheet,winnings} from './dist/shrine/battle-result.mjs';
+import {icon} from './dist/shrine/icons.mjs';
+import {createChambers} from './dist/shrine/chambers.mjs';
+import {firstGift} from './dist/v2/campaign-hud.mjs';
+import {glyph} from './dist/lantern/hud-signs.mjs';
 
 const model={id:'modal-name',chapter:'Glassfen',caption:'Round 5 · 3 of 3 standing',
  gains:winnings({silver:36,jp:12}),primary:'<a data-primary href="ending">Continue</a>',
@@ -40,4 +44,46 @@ test('All four battle styles include the result rules, with compact landscape an
  assert.match(style,/safe-area-inset-bottom/);
  assert.match(style,/@media\(max-height:500px\)/);
  assert.match(style,/summary\):focus-visible/);
+});
+
+test('V1 repeats the correct summon or gear seal before the choices and hides it on failed saves',()=>{
+ const previous=globalThis.document;
+ const dialog={dataset:{},addEventListener(){},setAttribute(){},removeAttribute(){},querySelector(){},showModal(){this.open=true}};
+ try{
+  globalThis.document={createElement:()=>dialog,body:{append(){}}};
+  const ui=createChambers(()=>{});
+  for(const [id,key] of [['bell','vesna'],['thresh','harvest'],['letter','quill']]){
+   const book={chapter:{id,act:id==='bell'?1:2,title:id,success:'Won'},
+    s:{hp:15,turn:4,foes:[],boss:id!=='letter',thresher:id==='thresh',result:'win'}};
+   ui.open('result',book);
+   assert.ok(dialog.innerHTML.split('<div class="fc-actions">')[0].includes(icon(key)),id);
+   ui.open('result',{...book,saveWarning:'Save failed'});
+   assert.doesNotMatch(dialog.innerHTML,/fc-award|ch-relics/);
+  }
+ }finally{
+  if(previous===undefined)delete globalThis.document;else globalThis.document=previous;
+ }
+});
+
+test('One featured mark follows the award priority without adding a new action',()=>{
+ for(const [record,key,label] of [
+  [{summons:['harvest'],jobs:['storm'],items:['sickle']},'harvest','Gilded Thresher'],
+  [{jobs:['storm'],items:['sickle']},'job-storm','Tempest Oracle'],
+  [{items:['sickle']},'sickle','Harvest Moon']
+ ]){
+  const title=resultSheet({...model,won:true,...firstGift(record)}).split('<details')[0];
+  assert.ok(title.includes(icon(key))&&title.includes(label),key);
+  assert.equal(title.match(/class="fc-award"/g).length,1);
+  assert.equal(title.match(/<a /g).length,2);
+ }
+ assert.doesNotMatch(resultSheet({...model,...firstGift({})}),/fc-award/);
+});
+
+test('Only the field can supply the Heroic crest and all four prizes keep their own lord',()=>{
+ for(const id of ['kamen','iney','volnya','hunger']){
+  const row=winnings({special:'Four prizes <test>',crest:'<img>'},glyph(id));
+  assert.ok(row.includes(glyph(id)));
+  assert.match(row,/Four prizes &lt;test&gt;/);
+  assert.doesNotMatch(row,/<img>|sigil-info|sigil-crown/);
+ }
 });

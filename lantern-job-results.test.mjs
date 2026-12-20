@@ -52,6 +52,7 @@ for(const edition of [1,2])test('Edition '+edition+' · actual settlement on vic
   assert.ok(text.includes('Crown Warden · +'+(result==='win'?24:8)+' JP'));
   if(result==='win'){
    assert.deepEqual(training.opened,['cantor','ranger']);
+   assert.ok(text.split('<details')[0].includes(glyph('job-cantor')));
    assert.match(text,/Rank up · 1 → 2.*8 XP to rank 3.*New jobs.*Vesper Cantor.*Fen Ranger/s);
    assert.match(text,/28 silver.*Chalk Eye/s);
   }else{
@@ -87,6 +88,7 @@ test('A secret appears by name only at the moment its rank and trophy gates both
    assert.ok(!render(id,result,{...ready,xp:{...xp,[job]:120}}).includes(name));
    if(result==='win'){
     const gift=prize(id);
+    assert.ok(earned.split('<details')[0].includes(glyph(gift.order)));
     assert.ok(earned.includes('<div class="lo-reward"><i>'+glyph('coin')+'</i><div><b>'));
     assert.ok(earned.includes(glyph(gift.order))&&earned.includes(gift.label));
     assert.ok(earned.includes(glyph(gift.mark))&&earned.includes(gift.relic));

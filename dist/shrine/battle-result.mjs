@@ -13,10 +13,12 @@ const gem='<i aria-hidden="true"></i>';
 
 // The numbers here are settled gains. A failed write must never look
 // like an award. V1 has a running JP balance rather than a JP payout.
-export function winnings({silver,jp,balance,special}={}){
- const amount=(mark,caption)=>'<span>'+icon(mark)+text(caption)+'</span>';
- return [silver>0&&amount('coin','+'+silver+' silver'),jp>0?amount('jp','+'+jp+' JP'):
-  balance!=null&&amount('jp',balance+' JP available'),special&&amount('crown',special)].filter(Boolean).join('');
+// The optional crest is local artwork from the Heroic field. Keep it
+// separate from the saved record, whose labels are always plain text.
+export function winnings({silver,jp,balance,special}={},crest){
+ const amount=(svg,caption)=>'<span>'+svg+text(caption)+'</span>';
+ return [silver>0&&amount(icon('coin'),'+'+silver+' silver'),jp>0?amount(icon('jp'),'+'+jp+' JP'):
+  balance!=null&&amount(icon('jp'),balance+' JP available'),special&&amount(crest||icon('crown'),special)].filter(Boolean).join('');
 }
 
 export function breakdown(label,inside,summary='',cls=''){
@@ -27,7 +29,7 @@ export function breakdown(label,inside,summary='',cls=''){
 
 // Only locally generated campaign controls, reward markup and the optional
 // Heroic seal are passed as HTML. The chapter and warning are plain text.
-export function resultSheet({won,id,title,chapter,caption,copy='',error='',gains='',highlight='',close='',
+export function resultSheet({won,id,title,chapter,caption,copy='',error='',gains='',highlight='',awardIcon='',close='',
  primary,secondary='',extra='',label='Battle details',challenge=''}){
  return '<div class="fc-result" data-outcome="'+(won?'win':'loss')+'">'+
   '<div class="fc-crest">'+emblem(won)+'</div>'+
@@ -37,7 +39,7 @@ export function resultSheet({won,id,title,chapter,caption,copy='',error='',gains
   (error?'<div role="alert" class="fc-caution">'+text(error)+'</div>':'')+
   (copy?'<div class="fc-copy">'+text(copy)+'</div>':'')+
   (!error&&gains?'<div class="fc-gains" aria-label="Rewards">'+gains+'</div>':'')+
-  (!error&&highlight?'<div class="fc-award">'+text(highlight)+'</div>':'')+
+  (!error&&highlight?'<div class="fc-award">'+(awardIcon?icon(awardIcon):'')+'<span>'+text(highlight)+'</span></div>':'')+
   '<div class="fc-actions">'+primary+secondary+'</div>'+
   (error?'':challenge)+breakdown(label,extra)+
   (close?'<div class="fc-dismiss">'+close+'</div>':'')+'</div>';

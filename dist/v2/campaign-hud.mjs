@@ -85,10 +85,10 @@ export function companyLinks(vm,route){
 
 // Foreground one exceptional unlock. The complete list stays in the report.
 export function firstGift(r){
- if(r?.summons?.length)return 'Summon · '+battleArt(r.summons[0]).name;
- if(r?.jobs?.length)return 'New job · '+job(r.jobs[0]).name;
- if(r?.items?.length)return 'New gear · '+item(r.items[0]).name;
- return '';
+ if(r?.summons?.length)return {highlight:'Summon · '+battleArt(r.summons[0]).name,awardIcon:r.summons[0]};
+ if(r?.jobs?.length)return {highlight:'New job · '+job(r.jobs[0]).name,awardIcon:'job-'+r.jobs[0]};
+ if(r?.items?.length)return {highlight:'New gear · '+item(r.items[0]).name,awardIcon:r.items[0]};
+ return {};
 }
 export function earnings(rewards){
  if(!rewards)return '';

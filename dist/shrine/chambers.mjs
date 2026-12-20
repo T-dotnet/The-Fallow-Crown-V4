@@ -112,7 +112,7 @@ function result(vm){
   const training='<button type="button" data-order="jobs" data-id="gear">'+icon('jobs')+'Jobs &amp; gear</button>';
   return resultSheet({won,id:'ch-title',chapter:battle(vm),close:dismiss('Review the battlefield'),
    caption:ending,error:vm.saveWarning,gains,
-   highlight:spoils?(seal?'Summon · '+seal.name:loot[0].name):'',
+   highlight:spoils?(seal?'Summon · '+seal.name:loot[0].name):'',awardIcon:seal?.id||loot[0]?.id,
    primary:proceed?button('continue','Continue','play'):button('restart',won?'Replay':'Retry','replay'),
    secondary:book(demo?'visit':'map'),
    label:spoils?'Rewards & options':'Battle details',

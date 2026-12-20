@@ -6,7 +6,7 @@ import {allowance,choice,clock,cost,find,forecast,hasHide,hero,isSummon,parts,pr
 import {condition,skyReport} from '../v3/command/weather.mjs';
 import {campaign3} from '../v3/routes.mjs';
 import {squareChoice} from '../v3/command/field.mjs';
-import {job,item,skill,candidates,rank,calls} from './gear.mjs';
+import {job,jobs,item,allGear,skill,candidates,rank,calls} from './gear.mjs';
 import {labels} from './workshop.mjs';
 import {fieldArt,spoils} from './plunder.mjs';
 import {battleBrief} from './story.mjs';
@@ -240,16 +240,28 @@ export function rewards(r,ctx,s){
   r.summons.map(name=>royal&&name===hour?'':prize('Summon',name)).join('')+'</div>';
 }
 
+// Varda's reward log stores display names. Read the existing catalogue
+// without changing the save format or guessing an icon from the wording.
+function firstGift(r){
+ const summon=r?.summons?.[0],role=r?.jobs?.[0],gear=r?.items?.[0];
+ if(summon)return {highlight:'Summon · '+summon,awardIcon:calls.find(c=>c.label===summon)?.id||'magic'};
+ if(role){
+  const found=jobs.find(j=>j.name===role);
+  return {highlight:'New job · '+role,awardIcon:found?'job-'+found.id:'jobs'};
+ }
+ if(gear)return {highlight:'New gear · '+gear,awardIcon:allGear.find(g=>g.name===gear)?.id||'equip'};
+ return {};
+}
+
 function conclusion(vm,ctx){
  const s=vm.state,won=s.result==='win',party=s.units.filter(hero);
  const next=won&&!ctx.chapter.contract?ctx.chapters?.find(c=>!c.contract&&c.id!==ctx.chapter.id&&!ctx.wins.includes(c.id))?.id:undefined;
  const r=vm.saveWarning?null:vm.rewards;
- const highlight=r?.summons?.length?'Summon · '+r.summons[0]:r?.jobs?.length?'New job · '+r.jobs[0]:r?.items?.length?'New gear · '+r.items[0]:'';
  const again=vm.saveWarning?row('restart','Play again','replay'):link(ctx.link('opening'),'Play again','replay');
  return resultSheet({won,id:'page-title',chapter:ctx.chapter.title,error:vm.saveWarning,
   close:'<button data-do="close" aria-label="Close">'+glyph('close')+'</button>',
   caption:clock(s)+' · '+party.filter(present).length+' of '+party.length+' standing',
-  copy:won?'':battleBrief(ctx.chapter,s).brief,gains:winnings(r||{}),highlight,
+  copy:won?'':battleBrief(ctx.chapter,s).brief,gains:winnings(r||{}),...firstGift(r),
   primary:won?'<a data-primary data-ending href="'+esc(ctx.link('closing'))+'" aria-label="Continue · '+(ctx.id==='lastkey'?'Watch finale':'Watch ending')+'">'+
    glyph('play')+'Continue</a>':'<button type="button" data-primary data-do="restart">'+glyph('replay')+'Retry</button>',
   secondary:link(serviceLink(ctx,s,'atlas',next,won?{from:ctx.id}:{}),'Map','map'),

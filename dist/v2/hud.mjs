@@ -97,7 +97,7 @@ function conclusion(vm){
   const map=won?destination('/v2/map/?'+(chapter.contract?'from=':'battle=')+mapId):field.mapURL(mapId);
   const rewards=vm.saveWarning?null:vm.rewards;
   return resultSheet({...base,chapter:chapter.title,error:vm.saveWarning,
-   copy:won?'':chapter.brief,gains:winnings(rewards||{}),highlight:field.firstGift(rewards),
+   copy:won?'':chapter.brief,gains:winnings(rewards||{}),...field.firstGift(rewards),
    primary:won?'<a data-primary data-ending href="'+next+'" aria-label="Continue to closing scene">'+icon('play')+'Continue</a>':retry('Retry'),
    secondary:'<a href="'+map+'">'+icon('map')+'Map</a>',
    label:rewards?'Rewards & options':'More options',

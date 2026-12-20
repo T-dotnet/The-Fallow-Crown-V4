@@ -49,7 +49,14 @@ html body :is(dialog#paper,dialog.fc-chamber) .fc-result[data-outcome=loss] h2{c
 }
 .fc-gains>span{display:inline-flex;align-items:center;gap:6px}
 html :is(#paper,.fc-chamber) .fc-gains .sigil{width:23px;height:23px;flex:none;color:var(--edge)}
-.fc-result .fc-award{color:#97ebd5;margin:4px 0;font-weight:620;text-wrap:balance}
+.fc-result .fc-award{
+ display:flex;align-items:center;justify-content:center;gap:7px;
+ color:#97ebd5;margin:4px 0;font-weight:620;text-wrap:balance;
+}
+.fc-result .fc-award>span{min-width:0;overflow-wrap:anywhere}
+html body :is(dialog#paper,dialog.fc-chamber) .fc-award .sigil{
+ width:26px;height:26px;flex:none;color:var(--edge);
+}
 .fc-actions{display:flex;align-items:stretch;gap:10px;margin:17px 0 12px;flex-wrap:wrap}
 html body :is(dialog#paper,dialog.fc-chamber) .fc-result .fc-actions>:is(a,button){
  position:relative;box-sizing:border-box;isolation:isolate;
@@ -117,6 +124,7 @@ html :is(#paper,dialog.fc-chamber) .fc-dismiss button .sigil{width:18px;height:1
  .fc-result .fc-caption,.fc-result .fc-copy,.fc-result .fc-gains{margin-top:4px}
  .fc-result .fc-copy{max-width:none;font-size:1rem}
  .fc-result .fc-gains{padding:4px 0 0;font-size:1rem}
+ html body :is(dialog#paper,dialog.fc-chamber) .fc-award .sigil{width:21px;height:21px}
  .fc-result .fc-actions{margin:8px 0 6px}
  html body :is(dialog#paper,dialog.fc-chamber) .fc-result .fc-actions>:is(a,button){min-height:45px;padding-block:6px}
  .fc-result .fc-fold>summary{min-height:44px}

@@ -6,6 +6,7 @@ import {markup as book} from './dist/varda/book.mjs';
 import {markup as atlas} from './dist/varda/atlas.mjs';
 import {mount as records} from './dist/varda/records.mjs';
 import {page} from './dist/varda/hud-pages.mjs';
+import {icon} from './dist/shrine/icons.mjs';
 import {story,chapters} from './dist/varda/story.mjs';
 import {board} from './dist/varda/maps.mjs';
 import {rules} from './dist/varda/combat.mjs';
@@ -60,6 +61,10 @@ for(const edition of ['1','2'])test('Varda V'+edition+' returns from victory ser
   }
   assert.equal(state.result,'win',c.id);
   const result=page('conclusion',{state,rewards:log.rewards},ctx,game,api);
+  const primary=result.split('<details')[0];
+  if(c.id==='glass')assert.ok(primary.includes(icon('deluge')));
+  if(c.id==='lastkey')assert.ok(primary.includes(icon('veyrahour')));
+  assert.ok(!primary.includes('sigil-info'));
   const menu=page('menu',{state},ctx,game,api),finished=snapshot();
   const ending=ctx.link('closing');
   assert.equal(links(result)[0],ending);

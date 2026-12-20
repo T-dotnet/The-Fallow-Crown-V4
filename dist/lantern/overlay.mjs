@@ -23,7 +23,7 @@ const top=(title,sub)=>'<header class="page-heading"><div><small>'+esc(sub)+'</s
  dismiss('Close')+'</header>';
 const levels={auto:'Adaptive',high:'Ultra',low:'Low'};
 const settings=[['sound','Sound','sound'],['reduce','Reduce motion','leaf'],['cinema','Camera cuts','video'],
- ['fast','Fast play','play'],['threats','Threats','enemy'],['grid','Grid','targets']];
+ ['fast','Fast play','play'],['threats','Threats','enemy'],['grid','Grid','tiles']];
 const navigation=[['save','Save','save'],['load','Load','load'],['diary','Diary','quill'],
  ['jobs','Jobs','jobs'],['gems','Gems','magic'],['relics','Reliquary','crown'],['village','Village','home'],['atlas','Map','map']];
 
@@ -113,7 +113,7 @@ function trialResult(mode,win,first,caption,warning,points){
   win?route('atlas','Map','map','data-primary'):retry;
  return resultSheet({won:win,id:'lo-title',chapter:boss.name,title:win?'Heroic victory':'Heroic defeat',
   caption,copy:win?'':boss.objective,error:warning||(win&&!won?'This victory has not been saved.':''),
-  gains:saved?winnings({special:first?'Four Heroic prizes':'Heroic prizes earned'}):'',
+  gains:saved?winnings({special:first?'Four Heroic prizes':'Heroic prizes earned'},glyph(boss.order)):'',
   primary:action,secondary:win&&!saved?'':route('atlas','Map','map'),
   extra:win?earned:'<section class="lo-spoils"><p>'+esc(tactic(boss))+'</p>'+(warning?'':points)+'</section>',
   label:win?'View prizes':'Battle tips'});
@@ -134,9 +134,10 @@ function result(s,c,win,profile,first,rules,settlement,mode,heroic){
   '<section class="lo-spoils"><p>'+esc(c.tip)+'</p>'+(error?'':points)+'</section>';
  const primary=win?route('ending',c.contract?'Finish request':next?'Continue':'Watch finale','play','class="resolve" data-primary data-ending'+(!c.contract&&next?' aria-label="Continue to closing scene"':'')):
   '<button type="button" class="resolve" data-primary data-restart>'+glyph('replay')+'Retry</button>';
- const standout=win&&gift?'Summon · '+gift.label:earned?.opened?.length?'New job · '+job(earned.opened[0]).name:'';
+ const standout=win&&gift?{highlight:'Summon · '+gift.label,awardIcon:gift.order}:
+  earned?.opened?.length?{highlight:'New job · '+job(earned.opened[0]).name,awardIcon:'job-'+earned.opened[0]}:{};
  return resultSheet({won:win,id:'lo-title',chapter:c.title,caption,error,
-  copy:win?error?'':ferry:c.goal,gains:winnings({jp,silver:win?purseFor(c.id,!first):0}),highlight:standout,
+  copy:win?error?'':ferry:c.goal,gains:winnings({jp,silver:win?purseFor(c.id,!first):0}),...standout,
   primary,secondary:c.contract?route('village','Village','home'):route('atlas','Map','map'),
   challenge:win&&!error?invitation(mode,first):'',extra:extras,label:win?'View rewards':'Battle tips & progress'});
 }
