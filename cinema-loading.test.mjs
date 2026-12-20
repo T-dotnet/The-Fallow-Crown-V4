@@ -147,6 +147,33 @@ test('Without WebGL every shot plays immediately in the illustrated version',asy
  assert.equal(await result,'ended');
 });
 
+test('Leaving the app during a drag releases the timeline on return, but keeps an explicit Pause',async t=>{
+ const p=delayed(t);
+ await p.load();
+ const slider=p.el('input');
+ function switchApp(){
+  slider.events.pointerdown();
+  slider.value=intro.shots[1].start+.37;
+  slider.events.input();
+  assert.equal(p.frames.size,0);
+  document.hidden=true;document.events.visibilitychange();
+  assert.equal(p.frames.size,0);
+  document.hidden=false;document.events.visibilitychange();
+ }
+ switchApp();
+ assert.equal(p.frames.size,1);
+ const spot=p.draws.at(-1);
+ p.tick();p.tick();
+ assert.ok(p.draws.at(-1)[1]>spot[1]);
+ p.tap('pause');switchApp();
+ assert.equal(p.frames.size,0);
+ p.tap('pause');assert.equal(p.frames.size,1);
+ slider.events.pointerdown();slider.events.lostpointercapture();
+ assert.equal(p.frames.size,1);
+ p.tap('exit');
+ assert.equal(await p.result,'skipped');
+});
+
 test('A failed stage load starts the illustrated film at zero and keeps Skip available',async t=>{
  const p=screen(t);
  t.mock.method(console,'warn',()=>{});

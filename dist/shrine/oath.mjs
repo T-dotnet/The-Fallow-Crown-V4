@@ -431,18 +431,19 @@ function procession(art,root){
 }
 export function makeOath(art){
  const root=group(art.hidden);root.visible=false;root.name='The Ferryman’s Oath';
- let perform,lastCamera;
+ let perform;
  function camera(s,e,t,ratio,poses,wide){
   if(!active(e)||!poses?.guard||!poses.mara)return wide;
-  lastCamera=storyboard(t,poses,ratio,wide);return lastCamera;
+  const shot=storyboard(t,poses,ratio,wide);
+  // The lens may copy a shot to add depth of field before we draw it.
+  return shot===wide?wide:{...shot,procession:'oath'};
  }
  function update(s,e,t,time,reduce,poses,view){
   root.visible=!!(active(e)&&!reduce&&poses?.guard&&poses.mara&&t>0&&t<1);
   if(root.visible){
    perform??=procession(art,root);
-   perform(t,poses,view,view===lastCamera);
+   perform(t,poses,view,view.procession==='oath');
   }
-  lastCamera=null;
  }
  return {camera,update};
 }

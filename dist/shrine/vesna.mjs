@@ -362,21 +362,20 @@ function prayer(art,root,units,giant){
 
 export function makeVesna(art,units,giant=null){
  const root=group(art.hidden);root.visible=false;root.name='Vesna’s Reprieve';
- let perform,lastCamera,heading;
+ let perform;
  function camera(s,e,t,ratio,poses,wide){
   if(!active(e)||!poses?.mara)return wide;
-  heading=wide.yaw;
-  lastCamera=lens(s,e,t,ratio,poses,wide,giant);
-  return lastCamera;
+  const shot=lens(s,e,t,ratio,poses,wide,giant);
+  // Keep the queen facing the original court even as the lens orbits.
+  return shot===wide?wide:{...shot,procession:'vesna',heading:wide.yaw};
  }
  function update(s,e,t,time,reduce,poses,view){
   root.visible=!!(active(e)&&!reduce&&poses?.mara&&t>0&&t<1);
   if(root.visible){
    perform??=prayer(art,root,units,giant);
-   const cinematic=view===lastCamera;
-   perform(s,e,t,poses,view,cinematic?heading:view.yaw,cinematic);
+   const cinematic=view.procession==='vesna';
+   perform(s,e,t,poses,view,cinematic?view.heading:view.yaw,cinematic);
   }
-  lastCamera=null;
  }
  return {camera,update};
 }

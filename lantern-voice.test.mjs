@@ -11,7 +11,7 @@ import {playScene,scenePlan} from './dist/lantern/cutscene.mjs';
 // Drive the production controller in its renderer-loss mode. The fake audio
 // device has independently loaded buffers, one per uninterrupted line.
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
-async function open(t,id,{ending=false,blocked=false,unavailable=false,mute=false,fail,wait,replay=false,sound=false,music,film,stage,late=false,reduce=true,skipCover=false}={}){
+async function open(t,id,{ending=false,blocked=false,unavailable=false,mute=false,fail,wait,decode,replay=false,sound=false,music,film,stage,late=false,reduce=true,skipCover=false}={}){
  const nodes=new Map(),starts=[],requests=[],writes=[];
  const plan=film||scenePlan(id,ending),leaves=[],sources=[];
  let next,ready=0;
@@ -37,7 +37,7 @@ async function open(t,id,{ending=false,blocked=false,unavailable=false,mute=fals
    if(!allowed)throw Error('Gesture required');
    await Promise.resolve();this.state='running';this.onstatechange?.();
   }
-  async decodeAudioData(name){return {name,duration:15}}
+  async decodeAudioData(name){await decode?.(name);return {name,duration:15}}
   createGain(){
    return {connect(){},disconnect(){},gain:{setValueAtTime(){},linearRampToValueAtTime(){}}};
   }
@@ -106,6 +106,26 @@ async function open(t,id,{ending=false,blocked=false,unavailable=false,mute=fals
  };
 }
 
+test('An interrupted scrub resumes the visible Act V caption only and does not undo Pause',async t=>{
+ const p=await open(t,'rampart');
+ const slider=p.dialog.querySelector('input');
+ slider.events.pointerdown();
+ p.seek(3,.815);
+ assert.deepEqual(p.starts,[]);
+ p.hide(true);p.advance(60000);
+ assert.deepEqual(p.starts,[]);
+ p.hide(false);
+ assert.equal(p.starts.length,1);
+ assert.equal(p.starts[0][0],'rampart-in-3.mp3');
+ assert.ok(Math.abs(p.starts[0][1]-.815)<1e-6);
+ p.tap('pause');slider.events.pointerdown();p.seek(2,.52);
+ p.hide(true);p.hide(false);
+ assert.equal(p.starts.length,1);
+ p.tap('pause');
+ assert.equal(p.starts.at(-1)[0],'rampart-in-2.mp3');
+ assert.ok(Math.abs(p.starts.at(-1)[1]-.52)<1e-6);
+});
+
 test('Act IV unlock starts the second line from zero exactly once on interrupted iOS audio',async t=>{
  const p=await open(t,'quarry',{blocked:true});
  p.seek(2,.86);
@@ -146,6 +166,25 @@ test('a fresh context and a replacement context leave English on without writing
  assert.equal(p.requests.length,scenePlan('rampart').shots.length-1);
  assert.equal(p.starts.length,2);
  assert.deepEqual(p.writes,[]);
+});
+
+test('A replacement device retries an abandoned line once and ignores errors from the old decoder',async t=>{
+ let rejectOld;
+ const file='rampart-in-1.mp3';
+ const p=await open(t,'rampart',{decode(name){
+  if(name===file&&!rejectOld)return new Promise((ok,fail)=>{rejectOld=fail});
+ }});
+ p.seek(1,1.29);
+ assert.equal(p.voice.dataset.state,'loading');
+ const old=p.device;old.state='closed';old.onstatechange();
+ p.tap('listen');await settle();
+ assert.notEqual(p.device,old);
+ assert.equal(p.requests.length,scenePlan('rampart').shots.length);
+ assert.deepEqual(p.starts,[[file,0]]);
+ rejectOld(Error('Decoder closed'));
+ await settle();
+ assert.equal(p.voice.dataset.state,'ready');
+ assert.deepEqual(p.starts,[[file,0]]);
 });
 
 test('a late line cannot override a deliberate seek, a hidden tab or the persistent mute',async t=>{

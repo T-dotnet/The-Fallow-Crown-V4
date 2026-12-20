@@ -129,23 +129,30 @@ export function soundtrack(plan,sound,read,notify,signal,edition){
  }
  async function load(url){
   if(pending.has(url)||buffers.has(url)||missing.has(url))return;
+  const decoder=ctx;
   pending.add(url);
   try{
    const r=await fetch(url,{signal});
    if(!r.ok)throw Error('Missing audio');
    const data=await r.arrayBuffer();
-   if(signal.aborted)return;
+   if(signal.aborted||ctx!==decoder)return;
    // Older WebKit devices expose only the callback form.
-   const buffer=await new Promise((ok,fail)=>ctx.decodeAudioData(data,ok,fail)?.then(ok,fail));
-   if(!signal.aborted)buffers.set(url,buffer);
-  }catch{missing.add(url)}
+   const buffer=await new Promise((ok,fail)=>decoder.decodeAudioData(data,ok,fail)?.then(ok,fail));
+   if(signal.aborted||ctx!==decoder)return;
+   buffers.set(url,buffer);
+  }catch{
+   if(signal.aborted||ctx!==decoder)return;
+   missing.add(url);
+  }
   pending.delete(url);sync();
  }
  function prime(){
   if(signal.aborted)return;
   if(!spoken&&!sound){sync();return}
   if(!ctx||ctx.state==='closed'){
-   if(ctx){ctx.onstatechange=null;quiet()}
+   // A closed device can abandon a pending decode. Keep finished tracks
+   // and let the next context retry only the outstanding recordings.
+   if(ctx){ctx.onstatechange=null;quiet();pending.clear()}
    try{
     const Audio=window.AudioContext||window.webkitAudioContext;
     ctx=new Audio();failed=false;

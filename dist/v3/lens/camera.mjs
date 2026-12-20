@@ -130,7 +130,9 @@ export function lensView(view,opts){
  const {base,zoom=1,mode='action',width=1280,height=800,reduce,cinema=true}=opts;
  const miniature=mode==='diorama';
  const moving=!!opts.clip&&cinema&&!reduce;
- if(opts.approach||mode==='sharp'&&(!moving||!opts.manual))return {...view,focusBand:null};
+ // During the two processions the director lifts the spirit clear of
+ // scenery along the eye ray. Focusing on the caster would blur its face.
+ if(opts.approach||view.procession||mode==='sharp'&&(!moving||!opts.manual))return {...view,focusBand:null};
  const cast=moving?(opts.cast||subjects(opts)):null;
  if(opts.manual&&moving&&view!==base)view=fitAction(view,cast,opts);
  const close=base?zoom*base.span/view.span:Math.max(zoom,opts.clip?14.5/view.span:1);

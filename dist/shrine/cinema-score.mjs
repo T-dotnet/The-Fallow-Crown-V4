@@ -1,22 +1,26 @@
-import {createDialogue} from './cinema-dialogue.mjs';
+import {createDialogue,decodeRecording} from './cinema-dialogue.mjs';
 // The score's D–A–F–E♭–D phrase is played on struck glass over a pair of
 // breathing reeds. The second act starts with the same notes in reverse.
 // The player's own sound bank supplies water, cloth, the weapons and bells.
 const theme=[50,57,53,51,50],hz=n=>440*Math.pow(2,(n-69)/12);
 export function createScore(reel,{audio,prefs,onSound},now,notify){
  const speech=createDialogue(reel,now,notify);
- let enabled=prefs?.sound===true,ctx,mix,bus,loading=false,stopped=false;
+ let enabled=prefs?.sound===true,ctx,mix,bus,current,loading=false,stopped=false;
  const notes=reel.act===1?theme:[...theme].reverse();
  const samples=new Map(),lattice=new Set(reel.shots.map(s=>s.cue).filter(Boolean));
  const routes=['ambient',...lattice];
  function prime(){
   if((!enabled&&!speech.enabled)||stopped||document.hidden)return;
   if(!ctx||ctx.state==='closed'){
+   ctx?.removeEventListener('statechange',recoverMusic);
+   quietMusic();
+   loading=false;
    const Audio=window.AudioContext||window.webkitAudioContext;
    if(!Audio)return;
    try{
     ctx=new Audio();
     mix=ctx.createGain();mix.gain.value=.78;mix.connect(ctx.destination);
+    ctx.addEventListener('statechange',recoverMusic);
    }catch{ctx=null;return}
   }
   if(['suspended','interrupted'].includes(ctx.state)){
@@ -27,9 +31,10 @@ export function createScore(reel,{audio,prefs,onSound},now,notify){
   loading=true;
   const decoder=ctx;
   for(const name of routes){
+   if(samples.has(name))continue;
    fetch(new URL('./sound/'+name+'.mp3',import.meta.url)).then(r=>r.arrayBuffer()).then(raw=>
-    stopped?null:decoder.decodeAudioData(raw)).then(voice=>{
-     if(voice&&!stopped)samples.set(name,voice);
+    stopped||decoder!==ctx?null:decodeRecording(decoder,raw)).then(voice=>{
+     if(voice&&!stopped&&decoder===ctx)samples.set(name,voice);
     }).catch(()=>{});
   }
  }
@@ -55,13 +60,24 @@ export function createScore(reel,{audio,prefs,onSound},now,notify){
  function quietMusic(){
   if(!bus)return;
   const old=bus;bus=null;
+  if(ctx.state!=='running'){old.disconnect();return}
   old.gain.setTargetAtTime(0,ctx.currentTime,.015);
   setTimeout(()=>old.disconnect(),94);
  }
  function play(shot,elapsed=0){
+  current=shot;
   quietMusic();
   speech.play(shot);
-  if(!enabled||!ctx||stopped||document.hidden)return;
+  music(shot,elapsed);
+ }
+ function recoverMusic(){
+  // An interrupted device freezes its audio clock while the caption can
+  // continue. Rejoin the visible line without replaying the old chord.
+  if(ctx.state!=='running')quietMusic();
+  else if(current&&!bus)music(current,Math.max(0,now()-current.start));
+ }
+ function music(shot,elapsed){
+  if(!enabled||ctx?.state!=='running'||stopped||document.hidden||elapsed>=shot.duration)return;
   const length=shot.duration-elapsed,note=notes[shot.index%notes.length];
   bus=ctx.createGain();bus.gain.value=1;bus.connect(mix);
   sample('ambient',0,.23,(shot.start+elapsed)%24,length+.15);
@@ -96,10 +112,11 @@ export function createScore(reel,{audio,prefs,onSound},now,notify){
  }
  function stop(){
   if(stopped)return;
-  stopped=true;quietMusic();speech.stop();samples.clear();
+  stopped=true;current=null;quietMusic();speech.stop();samples.clear();
+  ctx?.removeEventListener('statechange',recoverMusic);
   if(ctx)setTimeout(()=>ctx.close().catch(()=>{}),121);
   audio?.setEnabled(enabled);
  }
  audio?.setEnabled(false);prime();
- return {prime,toggle,play,quiet(){quietMusic();speech.quiet()},speech,stop,get enabled(){return enabled}};
+ return {prime,toggle,play,quiet(){current=null;quietMusic();speech.quiet()},speech,stop,get enabled(){return enabled}};
 }

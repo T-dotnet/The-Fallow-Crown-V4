@@ -32,6 +32,8 @@ test('V3 retains the original spillway weather and hides its additions for stage
  const grain=sky.uniforms.grain;
  islands.update(2,state,home);
  assert.notEqual(sky.fragmentShader,original);
+ assert.equal(sky.depthWrite,true);
+ assert.equal(untouched.depthWrite,false);
  assert.equal(sky.uniforms.tooling.value,1);
  assert.equal(sky.uniforms.grain,grain);
  assert.equal(untouched.fragmentShader,original);

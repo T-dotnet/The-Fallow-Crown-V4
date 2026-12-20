@@ -6,7 +6,7 @@ import {bindControls,cycle,tileOrder} from './controls.mjs';
 import {motion} from './terrain-motion.mjs';
 import {duration} from './tempo.mjs';
 import {rite} from '../shrine/callings.mjs';
-import {battleFocus,followAction,manualBeat} from './action-camera.mjs';
+import {battleFocus,followAction,manualBeat,summonShot} from './action-camera.mjs';
 import {makeOptics} from '../v3/lens/controls.mjs';
 import {support} from './effects-steps.mjs';
 import {mobileDisplay,densityChanges} from '../shrine/resolution.mjs';
@@ -142,7 +142,7 @@ function cameraButton(id){
  }else return false;
  return true;
 }
-const summon=e=>world.summonView&&['vesna','oath','harvest','deluge','veyrahour','charge','decree'].includes(e?.order);
+const summon=e=>world.summonView&&summonShot(e?.order,{auto:play?.auto,fast:vm.fast,third:!!optics});
 function followView(base,clip,state){
  return focus.follow(base,{
   time:clock,width:size[0],height:size[1],insets:bounds,phone,progress:clip?.progress,
@@ -154,7 +154,7 @@ function followView(base,clip,state){
 function actionView(base,clip,s){
  const {event:e,progress:t}=clip;
  if(!vm.cinema||vm.fast||vm.reduce||!e.actor||['prism','spill'].includes(e.order)||['move','interrupt','guard','win','loss'].includes(e.kind))return base;
- if(!play.auto&&summon(e))return world.summonView(s,e,t,size[0]/size[1],base);
+ if(summon(e))return world.summonView(s,e,t,size[0]/size[1],base);
  const from=point(e.from),to=point(e.to);
  if(!from||!to)return base;
  const [w,h]=size,r=w/h;
@@ -193,7 +193,7 @@ function update(now){
  const clip=play?{event:play.event,progress:clamp(play.elapsed/play.length)}:null;
  const tactical=view(),state=play?.frame||vm.state,settling=focus.live;
  const follow=followAction({phone,edition:ctx?.edition,auto:play?.auto??vm.auto,cinema:vm.cinema,reduce:vm.reduce})&&
-  (play?.auto||vm.fast||!summon(clip?.event));
+  !summon(clip?.event);
  if(!follow&&settling)focus.reset();
  const shot=follow?followView(tactical,clip,state):clip?actionView(tactical,clip,play.frame):tactical;
  displayed=optics?optics.frame(shot,{board,world,state,clip,base:tactical,width:size[0],height:size[1],

@@ -121,19 +121,34 @@ async function battle(o,env){
  if(o.action){
   const late=encounter==='lantern',city=encounter==='varda';
   const choose=late?(await load('lantern/auto.mjs')).nextOrder:(await load(city?'varda/auto.mjs':'v2/autoplay.mjs')).autoOrder;
-  const {battleFocus}=await load('v2/action-camera.mjs');
+  const {battleFocus,summonShot}=await load('v2/action-camera.mjs');
+  const {mobileDisplay}=await load('shrine/resolution.mjs');
+  const {support}=await load('v2/effects-steps.mjs');
   const {motion}=await load('v2/terrain-motion.mjs');
-  const camera=battleFocus();
+  // Follow the same directors as the player. A generic focus on the
+  // battle grid misses the phoenix's head and the staged apparitions.
+  const camera=late?(await load('lantern/lens.mjs')).makeLens(scene,board,{
+   auto:true,cinema:true,edition:o.edition
+  }):battleFocus();
+  if(late){
+   Object.assign(camera.cam,pose);
+   camera.resize([o.width,o.height],{});
+  }
   let i=0;
   orders:for(let n=0;!state.result&&n<150;n++){
    const command=choose(state,rules,board);
    const r=rules.apply(state,command.id||command.order,command.tile||command.to);
    assert.ok(r.ok,'Invalid Auto order');
    for(const event of r.events){
-    const params={event,point:at=>board.cell(at)?board.point(at):null,surfaces:board.cells,
-     units:state.units,time:i++,auto:true,width:o.width,height:o.height,anchor:scene.anchor};
+    const time=i++;
     const progress=i===Number(o.action)?o.progress:.52;
-    shot=camera.follow(base,{...params,progress});
+    if(late)shot=camera.sample(state,{event,progress},time,time*1000);
+    else if(scene.summonView&&summonShot(event.order,{auto:true,third:o.edition===3})){
+     camera.reset();
+     shot=scene.summonView(state,event,progress,o.width/o.height,base);
+    }else shot=camera.follow(base,{event,progress,surfaces:board.cells,
+     point:at=>board.cell(at)?support(state,at,scene.art.u.sea.value):null,
+     units:state.units,time,auto:true,width:o.width,height:o.height,phone:mobileDisplay(),anchor:scene.anchor});
     if(i===Number(o.action)){
      tag=i+' '+event.actor+' '+event.kind;
      clip={event,progress};
@@ -147,7 +162,7 @@ async function battle(o,env){
  }
  return {scene,tag,draw(dt){
   const view=lens(shot,{base,zoom:1,mode:o.diorama?'diorama':clip?'action':'sharp',
-   state,width:o.width,height:o.height,board,world:scene,clip});
+   state,width:o.width,height:o.height,board,world:scene,clip,auto:!!clip});
   scene.draw({state,time:2.315+dt,view,mode:'',target:'',clip,clean:true,redraw:true});
  }};
 }

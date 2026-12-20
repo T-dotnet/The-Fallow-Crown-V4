@@ -35,6 +35,10 @@ export function chaseSky(hidden){
  const active={value:0};
  const mat=hidden?.getObjectByName('Beyond the spillway')?.material;
  if(!mat?.fragmentShader?.includes('gl_FragColor='))return active;
+ // At a low spell angle, the camera sees the far edge of the water
+ // behind the translucent sky. Store the bank's depth so lens blur and
+ // contact shading cannot trace that edge through the painted clouds.
+ mat.depthWrite=true;
  mat.uniforms.tooling=active;
  mat.fragmentShader='uniform float tooling;\n'+mat.fragmentShader.replace('gl_FragColor=',tooling+'gl_FragColor=');
  mat.needsUpdate=true;

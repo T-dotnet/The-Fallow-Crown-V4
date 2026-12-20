@@ -264,6 +264,8 @@ export async function playReel(reel,options={},prepare=buildStage){
  listen(slider,'input',()=>seek(Number(slider.value)));
  listen(window,'pointerup',stopDrag);
  listen(window,'pointercancel',stopDrag);
+ listen(slider,'lostpointercapture',stopDrag);
+ listen(slider,'blur',stopDrag);
  listen(dialog,'keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||e.key==='Tab')return;
   e.stopPropagation();
@@ -276,7 +278,12 @@ export async function playReel(reel,options={},prepare=buildStage){
  });
  listen(dialog,'cancel',e=>{e.preventDefault();control('exit')});
  listen(dialog,'close',()=>close('closed'));
- listen(document,'visibilitychange',resume);
+ // Switching apps can swallow both pointerup and pointercancel. Release
+ // the scrub without starting audio while hidden or undoing Pause.
+ listen(document,'visibilitychange',()=>{
+  if(document.hidden)drag=false;
+  resume();
+ });
  listen(window,'resize',resize);
  listen(window,'pagehide',()=>close('aborted'));
  if(signal)listen(signal,'abort',()=>close('aborted'));

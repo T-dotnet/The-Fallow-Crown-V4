@@ -153,6 +153,46 @@ function heroicShot(b,s,e,size,auto){
  return compose(points,yaw,hart?.294:.353,size,auto,5.352);
 }
 
+// H3 is the foot of the roost. The phoenix's head is 5.4 units up and
+// the wrists are two squares outside G3/I3. Use the reach of the actual
+// pose through contact, not a close shot of the occupied squares.
+function phoenixShot(b,s,e,size,auto){
+ const {kind,actor}=e;
+ if(['move','end','guard','loss','win','weather','tide','interrupt'].includes(kind))return;
+ const hit=new Set([actor,...(e.hits||[]).map(h=>h.id)]);
+ for(const id of parts)if(b.spawn[id]===e.to&&s.units.some(u=>u.id===id&&u.hp))hit.add(id);
+ const dive=kind==='dive',rise=kind==='launch',gust=kind==='gust';
+ if(!dive&&!rise&&!gust&&kind!=='rebirth'&&!parts.some(id=>hit.has(id)))return;
+ const points=[];
+ function seat(at){
+  if(!at||!b.cell(at))return;
+  const p=b.point(at);
+  points.push([...p,.342],[...shift(p,0,1.58),.41]);
+ }
+ if(!rise){
+  seat(e.from);seat(e.to);
+  for(const h of e.hits||[]){seat(h.at);if(h.to!==h.at)seat(h.to)}
+ }
+ // Keep the crest and the coiling path back to the perch in one cut.
+ points.push([0,7.88,-2.36,.74],[0,9.43,-3.23,.37]);
+ if(dive||rise){
+  for(const d of [-1,1]){
+   points.push([d*4.56,7.3,-2.85,.61],[d*1.63,12.96,-2.74,.61]);
+   if(dive&&b.cell(e.to))points.push([...shift(b.point(e.to),d*3.13,4.52,-.72),.87]);
+  }
+  if(rise)points.push([0,3.87,-3,.86]);
+  return compose(points,dive?-.457:-.327,dive?.38:.255,size,auto,10.43);
+ }
+ for(const id of ['left','right'])if(hit.has(id)||gust&&s.units.some(u=>u.id===id&&u.hp)){
+  const d=id==='left'?-1:1;
+  points.push([d*3.36,5.79,-2.67,1.09],[d*4.472,7.16,-2.69,.713]);
+ }
+ const side=actor==='left'?-1:actor==='right'?1:0;
+ const x=b.point(e.from)?.[0]??0;
+ const yaw=side?side*.385:x<0?.399:-.399;
+ return compose(points,yaw,gust?.367:.265,size,auto,gust?8.23:6.11);
+}
+
 function spectacle(b,s,e,ratio,mobile){
  const shot=(look,width,height,yaw,pitch)=>({look,span:Math.max(width,height*ratio),yaw,pitch});
  const at=b.point(e.to);
@@ -173,6 +213,7 @@ function spectacle(b,s,e,ratio,mobile){
 const home=()=>({yaw:homeAngle,zoom:1,x:0,z:0});
 export function makeLens(world,board,ui,actor,refresh){
  const focus=battleFocus(),cam=home();
+ const third=globalThis.document?.documentElement?.dataset?.edition==='v3'||String(ui.edition)==='3';
  let size=[1280,800],bounds={},glide,locked,time=0,tactical,manual;
  const view=()=>frameCourt(...size,cam,bounds);
  function resize(dim,insets){
@@ -238,12 +279,13 @@ export function makeLens(world,board,ui,actor,refresh){
   if(ui.reduce||!ui.cinema||s.result&&!(board.heroic&&e?.kind==='win')){focus.reset();return base}
   const [width,height]=size,ratio=width/height;
   const mobile=mobileDisplay()||width<740||height<505;
-  if(e?.kind==='summon'){if(!mobile)focus.reset();return world.summonView(s,e,t,ratio,base)}
-  const special=e&&(board.heroic?heroicShot(board,s,e,size,ui.auto):spectacle(board,s,e,ratio,mobile));
-  if(special){if(board.heroic||!mobile)focus.reset();return special}
+  if(e?.kind==='summon'){if(third||!mobile)focus.reset();return world.summonView(s,e,t,ratio,base)}
+  const special=e&&(board.heroic?heroicShot(board,s,e,size,ui.auto):
+   third&&board.id==='firebird'?phoenixShot(board,s,e,size,ui.auto):spectacle(board,s,e,ratio,mobile));
+  if(special){if(third||board.heroic||!mobile)focus.reset();return special}
   if(followAction({phone:mobile,edition:ui.edition,auto:ui.auto,cinema:ui.cinema,reduce:ui.reduce})){
    return focus.follow(base,{time,width,height,insets:bounds,phone:mobile,progress:t,point:id=>board.cell(id)?board.point(id):null,
-    surfaces:board.cells,units:s.units,event:e,auto:ui.auto,finished:!!s.result});
+    surfaces:board.cells,units:s.units,event:e,auto:ui.auto,finished:!!s.result,includeLandings:third});
   }
   if(focus.live)focus.reset();
   if(!e||!board.cell(e.from)||!board.cell(e.to)||['move','guard','end','win','loss'].includes(e.kind))return base;

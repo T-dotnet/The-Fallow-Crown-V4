@@ -1,6 +1,11 @@
 // Each line starts on the same timeline as its caption. One small MP3 per
 // scene keeps switching shots instantaneous after a single decode.
 const key='fallow.cinema.english.1';
+// Like the later score, support the callback-only WebKit implementation
+// as well as contexts that return a Promise (some invoke both).
+export function decodeRecording(context,bytes){
+ return new Promise((ok,fail)=>context.decodeAudioData(bytes,ok,fail)?.then(ok,fail));
+}
 export function createDialogue(reel,now,changed){
  let enabled=true;
  try{enabled=localStorage.getItem(key)!=='off'}catch{}
@@ -37,13 +42,15 @@ export function createDialogue(reel,now,changed){
   if(disposed||!enabled||!context)return;
   if(ctx!==context){
    ctx?.removeEventListener('statechange',stateChange);
+   // A decode belonging to a closed context may never call back.
+   request?.abort();request=null;
    ctx=context;ctx.addEventListener('statechange',stateChange);
   }
   if(request||track||missing)return;
   const ticket=request=new AbortController();
   fetch(new URL('./sound/dialogue/'+reel.id+'.mp3',import.meta.url),{signal:ticket.signal})
    .then(r=>{if(!r.ok)throw Error('Missing dialogue');return r.arrayBuffer()})
-   .then(buf=>disposed?null:context.decodeAudioData(buf))
+   .then(buf=>disposed||ticket!==request?null:decodeRecording(context,buf))
    .then(decoded=>{
     if(disposed||ticket!==request)return;
     track=decoded;request=null;sync();update();

@@ -460,6 +460,8 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
  listen(slider,'input',()=>seek(Number(slider.value)));
  listen(window,'pointerup',drop);
  listen(window,'pointercancel',drop);
+ listen(slider,'lostpointercapture',drop);
+ listen(slider,'blur',drop);
  listen(dialog,'keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||e.key==='Tab')return;
   const key=e.key.toLowerCase();
@@ -470,7 +472,12 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
   else if(key==='home'){e.preventDefault();seek(0)}
  });
  listen(dialog,'cancel',e=>{e.preventDefault();finish()});
- listen(document,'visibilitychange',resume);
+ // A WebView may deliver no pointerup when its host app goes away
+ // during a scrub. Pause and loading holds are independent of dragging.
+ listen(document,'visibilitychange',()=>{
+  if(document.hidden)drag=false;
+  resume();
+ });
  listen(window,'resize',resize);
  listen(window,'pagehide',cleanup);
  // Keep Skip reachable even while the arrival frame covers the player.

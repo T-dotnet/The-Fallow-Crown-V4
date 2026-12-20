@@ -22,6 +22,14 @@ export function followAction({phone,edition,auto,cinema,reduce}){
  return !!cinema&&!reduce&&(!!phone||!!auto&&String(edition)!=='1');
 }
 
+// A rite has its own director. A tight cut to its caster can leave the
+// entire apparition behind the camera. Keep Fast on its short field cuts.
+export function summonShot(order,{auto,fast,third=false}){
+ if(fast)return false;
+ if(order==='charge'||order==='decree')return !auto;
+ return (!auto||third)&&['vesna','oath','harvest','deluge','veyrahour'].includes(order);
+}
+
 function between(a,b,k){
  if(k<=0)return a;
  if(k>=1)return b;

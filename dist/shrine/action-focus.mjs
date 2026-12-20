@@ -53,7 +53,7 @@ export function passingRoom(e,poses,units,cell){
 // Use the real rig attachment for a boss organ. Its seat can be several
 // storeys below the point where the weapon connects. Reversed blows use
 // the original defender's square as their impact, not the riposte's tip.
-export function actionSubjects(e,{point,anchor,units=[]}){
+export function actionSubjects(e,{point,anchor,units=[],includeLandings=false}){
  const path=moving(e),cast=[],used=new Set();
  const byId=id=>units.find(u=>u.id===id);
  const hit=e.hits?.map(h=>typeof h==='string'?h:h.id)||[];
@@ -92,6 +92,9 @@ export function actionSubjects(e,{point,anchor,units=[]}){
   }
   if(e.landing)include(e.landing,e.actor);
   for(const id of hit)include(hitAt(id),id,true);
+  // A thaw or harpoon can move a victim off the square that took
+  // damage. Keep the receiving bank in the same V3 cut.
+  if(includeLandings)for(const h of e.hits||[])if(h.to&&h.to!==h.at)include(h.to,h.id,true);
   for(const h of e.damage||[])if(h.at)include(h.at,h.id,true);
   if(!cast.length)include(byId(actor)?.at,actor);
  }
