@@ -61,4 +61,28 @@ if(fs.existsSync(screen)){
  }
  for(const file of omit)fs.unlinkSync(file);
 }
+// The split viewer swaps both matching shots at once. Keep the first
+// split local and only externalize the other four verified pairs.
+const compare=path.join(target,'compare','index.html');
+if(fs.existsSync(compare)){
+ const root='https://fallow-crown-cinema.lagpostadi.chatgpt.site/compare/';
+ const doc=fs.readFileSync(compare,'utf8'),omit=[];
+ const html=doc.replace('<html lang="en">','<html lang="en" data-media-root="'+root+'">');
+ if(!html.includes('data-media-root="'+root+'"')||!fs.readFileSync(path.join(target,'compare/compare.mjs'),'utf8').includes('mediaRoot'))
+  throw Error('Stage the split viewer before externalizing images.');
+ for(const v of [2,3])for(const key of ['apse','party','route','warden']){
+  const file='v'+v+'-'+key+'.webp';
+  const staged=path.join(target,'compare',file);
+  const local=fs.existsSync(staged)?staged:path.resolve(__dirname,'../dist/compare',file);
+  const verified=path.resolve(target,'../../fallow-crown-cinema/dist/compare',file);
+  if(!fs.existsSync(verified)||!fs.readFileSync(local).equals(fs.readFileSync(verified)))
+   throw Error('Verify the full-resolution cinema copy of '+file+' first.');
+  if(fs.existsSync(staged))omit.push(staged);
+ }
+ if(html!==doc){
+  fs.writeFileSync(compare+'.stage',html,{flag:'wx'});
+  fs.renameSync(compare+'.stage',compare);
+ }
+ for(const file of omit)fs.unlinkSync(file);
+}
 console.log('Compacted',files,'files and saved',bytes,'bytes.');

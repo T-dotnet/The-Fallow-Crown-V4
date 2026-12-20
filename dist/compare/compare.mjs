@@ -17,7 +17,13 @@ export function splitAmount(mode,value){
  const n=Number(value);
  return Number.isFinite(n)?Math.min(100,Math.max(0,Math.round(n))):50;
 }
+// The web edition keeps the first pair beside the page and the other
+// full-size stills with the films. A checkout can open every pair locally.
+export function plate(version,key,root=''){
+ return (key==='crossing'?'':root)+'v'+version+'-'+key+'.webp';
+}
 export function attach(doc,win){
+ const media=doc.documentElement?.dataset?.mediaRoot||'';
  const $=s=>doc.querySelector(s),frame=$('#frame'),range=$('#frame input'),panes=$('#panes');
  const modes=[...doc.querySelectorAll('[data-mode][type="button"]')],nav=[...doc.querySelectorAll('#views a')];
  const wait=$('#wait'),error=$('#error'),enlarge=$('#enlarge');
@@ -74,7 +80,7 @@ export function attach(doc,win){
     const img=key==='crossing'&&!displayed?$(i?'#new':'#old'):new win.Image();
     img.id=i?'new':'old';
     img.alt='V'+v+' Glassfen. '+(i?v3:v2);img.draggable=false;
-    const url='v'+v+'-'+key+'.webp';
+    const url=plate(v,key,media);
     if(img.getAttribute('src')!==url||img.complete&&!img.naturalWidth)img.src=url;
     if(img.decode)await img.decode();
     else if(!img.complete)await new Promise((ok,fail)=>{img.onload=ok;img.onerror=fail});
@@ -89,7 +95,7 @@ export function attach(doc,win){
     if(a.getAttribute('href')==='#'+key)a.setAttribute('aria-current','true');
     else a.removeAttribute('aria-current');
    }
-   for(const v of [2,3])$('#raw'+v).href='v'+v+'-'+key+'.webp';
+   for(const v of [2,3])$('#raw'+v).href=plate(v,key,media);
   }catch{
    if(token!==request)return;
    error.hidden=false;

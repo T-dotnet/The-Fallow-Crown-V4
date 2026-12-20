@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {viewKey,views,splitAmount} from './dist/compare/compare.mjs';
+import {viewKey,views,splitAmount,plate} from './dist/compare/compare.mjs';
+test('the first pair and offline plates stay local while hosted details share the media origin',()=>{
+ for(const key of Object.keys(views))for(const v of [2,3]){
+  const root='https://media.example/compare/',file='v'+v+'-'+key+'.webp';
+  assert.equal(plate(v,key),file);
+  assert.equal(plate(v,key,root),key==='crossing'?file:root+file);
+ }
+});
 
 const read=file=>readFileSync(new URL('./dist/compare/'+file,import.meta.url));
 test('the comparison has a matched full-size render from each build for every view',()=>{
