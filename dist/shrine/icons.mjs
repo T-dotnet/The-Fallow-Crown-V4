@@ -1,5 +1,7 @@
 import {reactionIcons} from './reaction-icons.mjs';
 import {provisionIcons} from './provision-icons.mjs';
+import {traitIcons} from './trait-icons.mjs';
+import {vardaIcons} from './varda-icons.mjs';
 import {callingIcons} from './calling-icons.mjs';
 import {commandIcons} from './command-icons.mjs';
 import {elementIcons} from './element-icons.mjs';
@@ -30,7 +32,7 @@ const vesna=ring(16,14.4,10.45,1.6)+pair(f('M1.2 12.3 5.3 16.4 6 21.7 3.6 19.7ZM
 
 const icons={
  ...commandIcons(tools),...elementIcons(tools),...travelIcons(tools),...kit,
- ...reactionIcons(tools),...provisionIcons(tools),vesna,
+ ...reactionIcons(tools),...provisionIcons(tools),...traitIcons(tools),...vardaIcons(tools),vesna,
 };
 // Seals for the more advanced jobs borrow these same weapons and elements.
 Object.assign(icons,callingIcons(icons,tools));

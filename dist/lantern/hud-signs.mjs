@@ -27,7 +27,7 @@ const signs={Hammerfall:'mallet','Rime lance':'frost','Forked arc':'lightning',H
  'Sky lance':'armor',Arc:eel,Sunfall:phoenix,'Cinder wind':feather,Bastion:'guard',Winch:'replay',Reaper:'strike'};
 const saints=new Map(heroicCalls.map(({order})=>[order,emblem(order).replace('class="hc-emblem"','class="sigil"')]));
 const symbols={arts:'arts',pin:'arrow',mend:'health',use:'lantern',menu:'options',list:'tiles',auto:'play',
- reset:'overview',writ:'quill',oath:'guard',dressing:'health',hammer:'mallet'};
+ reset:'overview',oath:'guard',dressing:'health',hammer:'mallet'};
 export const glyph=id=>id==='summon'?phoenix:saints.get(id)||icon(symbols[id]||callFor(id)?.mark||id);
 export function portrait(u){
  const boss=u.id==='boss'&&heroicCalls.find(c=>c.label===u.name);

@@ -7,9 +7,7 @@ import {chapters} from './story.mjs';
 export {headshot} from './town-faces.mjs';
 
 export const marks={
- torch:'lantern',marshal:'hook',writ:'quill',
- valor:'strike',raiment:'armor',harvest:'sickle',deluge:'vesna',veyrahour:'crown',edict:'vesper',rainshield:'mirror',keylance:'lance',
- fenhide:'armor',ringguard:'reliquary',hornblade:'sabre',watchblade:'sword',watchshield:'guard'
+ torch:'lantern',marshal:'hook',harvest:'sickle',deluge:'vesna',veyrahour:'crown'
 };
 const art=(id,label,uses,description)=>({id,label,cost:3,range:0,group:'art',uses,description});
 export const calls=[

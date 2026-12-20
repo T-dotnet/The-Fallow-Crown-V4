@@ -71,8 +71,8 @@ function calling(u){
  const native=school.skills.find(o=>o.type==='active');
  const signatures=[native,skill(k.active)].filter((o,i)=>o&&(!i||o!==native)).map((o,i)=>
   entry(glyph(o.id),parts(i?'Secondary':'Signature',o.name),parts(u.uses[o.id]+' / '+o.uses+' uses',skillText(o.id)||o.description))).join('');
- return heading('Job')+entry(glyph('armor'),school.name,perkText(k.job)||school.perk)+
-  (trait?entry(glyph('crown'),trait.name,skillText(trait.id)||trait.description):'')+signatures;
+ return heading('Job')+entry(glyph('job-'+school.id),school.name,perkText(k.job)||school.perk)+
+  (trait?entry(glyph(trait.id),trait.name,skillText(trait.id)||trait.description):'')+signatures;
 }
 function equipment(u){
  const sockets=['weapon','armor'].map(key=>{
@@ -85,7 +85,7 @@ function equipment(u){
  const relic=prize(u.relic);
  const heirlooms=u.loadout?['weapon','shield'].map(slot=>{
   const g=item(u.loadout[slot]);
-  return entry(glyph(slot==='weapon'?'strike':'guard'),g.name,gearText(g.id)||g.description);
+  return entry(glyph(g.id),g.name,gearText(g.id)||g.description);
  }).join(''):'';
  const special=u.heroic&&rewardSlots.map(slot=>{
   const item=heroicSet(u.heroic[slot]);

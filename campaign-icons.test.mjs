@@ -7,6 +7,9 @@ import {enamel as standalone} from './dist/v3/glassfen/hud-icons.mjs';
 import {tome,purse} from './dist/v2/command-art.mjs';
 import {skyArt} from './dist/v3/command/weather.mjs';
 import {winnings} from './dist/shrine/battle-result.mjs';
+import {jobs,allGear} from './dist/varda/gear.mjs';
+import {glyph as varda} from './dist/varda/hud-art.mjs';
+import {glyph as lantern} from './dist/lantern/hud-signs.mjs';
 
 const draw=svg=>svg.slice(svg.indexOf('>')+1,svg.lastIndexOf('</svg>'));
 const commands='move strike arts guard bag end'.split(' ');
@@ -39,6 +42,16 @@ test('Reactions, hostile orders and provisions keep separate silhouettes from se
  const marks='lunge jump bash parry dodge counter enemy charge loaf tonic salt balm'.split(' ');
  check([...commands,...marks]);
  for(const id of marks)assert.match(icon(id),/--sigil-highlight/);
+});
+test('The job, both traits, signature and individual pieces of equipment have consistent marks in each act',()=>{
+ const signs=[...jobs.flatMap(j=>['job-'+j.id,...j.skills.map(s=>s.id)]),...allGear.map(g=>g.id)];
+ assert.equal(jobs.length,16);
+ assert.equal(signs.length,92);
+ check(signs);
+ for(const id of signs){
+  assert.equal(varda(id),icon(id),id);
+  assert.equal(lantern(id),icon(id),id);
+ }
 });
 test('Each forecast mark agrees with the weather dial and repeated effects have no SVG ID clashes',()=>{
  check([...skies,...'tide fog wind ember frost rime lightning tempest leaf beacon lantern rally sanctuary health sunburst'.split(' ')]);

@@ -6,16 +6,11 @@ import {
   allGear as equipment,item,available,totalJP,seals,bossCalls,
 } from './jobs.mjs';
 
-const skillArt={
-  riposte:'counter',fireproof:'ember',reservoir:'magic',longlight:'lantern',vault:'jump',
-  vengeance:'parry',grounded:'lightning',deepfreeze:'frost',purity:'sun',mercy:'health',
-};
 const tabs={job:['Jobs','jobs'],skills:['Skills','magic'],gear:['Gear','armor']};
 const escapeText=value=>String(value??'').replace(/[<>"'&]/g,c=>({
   '<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','&':'&amp;',
 })[c]);
 const badge=id=>icon('job-'+id);
-const sigil=id=>icon(skillArt[id]||id);
 const trainedCount=(p,owner)=>owner.skills.filter(k=>p.learned.includes(k.id)).length;
 const jp=n=>'<span class="cp-jp">'+icon('jp')+'<b>'+n+'</b> JP</span>';
 const bank=n=>'<button type="button" class="cp-bank" data-cp="points" aria-label="'+
@@ -51,7 +46,7 @@ function jobPage(p,id){
       '" aria-valuetext="'+xp+(next==null?' XP · Highest rank':' of '+next+' XP')+'"><i style="width:'+percent+'%"></i></div>')+
     '<p class="cp-story">'+escapeText(j.description)+'</p>'+
     '<div class="cp-perk">'+icon(id==='founder'?'bash':'armor')+'<div><strong>Job bonus</strong> '+escapeText(j.perk)+'</div></div>'+
-    '<div class="cp-gift">'+sigil(sig.id)+'<div><strong>'+escapeText(sig.name)+'</strong><small>Signature · '+sig.uses+(sig.uses===1?' use':' uses')+'</small>'+
+    '<div class="cp-gift">'+icon(sig.id)+'<div><strong>'+escapeText(sig.name)+'</strong><small>Signature · '+sig.uses+(sig.uses===1?' use':' uses')+'</small>'+
     '<p>'+escapeText(sig.description)+'</p></div></div>'+
     '<div class="cp-mastery">'+icon('crown')+'<div><strong>'+(masteredHere?'Mastered':'Mastery')+'</strong> '+
       learned+'/'+j.skills.length+' skills · '+(rank>=5?'Rank 5 reached':'Requires rank 5')+'</div></div>'+
@@ -71,7 +66,7 @@ function skillsPage(p,id){
     const attrs='aria-label="'+escapeText(title+(block?' · '+block:''))+'" title="'+escapeText(block||title)+'"'+(block?' disabled':'');
     const control=known? action(worn?'remove':'apply',k.id,worn?'Remove':'Equip',null,worn?'cp-secondary':'cp-green',attrs):
       action('train',k.id,(locked?'Locked':can?'Learn':'Cost')+' <b>'+k.cost+' JP</b>',null,'cp-red',attrs);
-    return '<div class="cp-skill" data-skill="'+k.id+'"><span class="cp-ability">'+sigil(k.id)+'</span>'+
+    return '<div class="cp-skill" data-skill="'+k.id+'"><span class="cp-ability">'+icon(k.id)+'</span>'+
       '<div class="cp-copy"><h4>'+escapeText(k.name)+'</h4><small>'+hint+uses+
       (known?' <em>· '+(worn?'Equipped':'Learned')+'</em>':'')+'</small>'+
       '<p>'+escapeText(k.description)+'</p></div>'+control+'</div>';
@@ -83,7 +78,7 @@ function slots(p){
     const current=p[type]&&skill(p[type]);
     return '<button type="button" class="cp-slot" data-cp="slot" data-value="'+type+'"'+
       (!current?' disabled':' title="Find '+escapeText(current.name)+' in Skills"')+'>'+
-      (current?sigil(current.id):icon(type==='active'?'magic':'trait'))+
+      (current?icon(current.id):icon(type==='active'?'magic':'trait'))+
       '<span><small>'+(type==='active'?'Extra active':'Trait')+'</small><strong>'+
       (current?escapeText(current.name):'Empty')+'</strong></span></button>';
   }).join('');
@@ -92,7 +87,7 @@ function gearPage(p,slot,id,chapter){
   const north=chapter?isWinter(chapter):unlocked(p,'founder');
   return gearShelf('v1',p,equipment,slot,id,north,api)+
     '<details class="arm-summons"><summary>'+icon('vesna')+'Summons · '+bossCalls(p).length+' / '+seals.length+'</summary>'+
-    seals.map(k=>'<div class="cp-gift">'+sigil(k.id)+'<div><strong>'+k.name+'</strong><small>'+
+    seals.map(k=>'<div class="cp-gift">'+icon(k.id)+'<div><strong>'+k.name+'</strong><small>'+
      (bossCalls(p).includes(k.id)?'In Arts':'Defeat '+(k.drop==='bell'?'the Drowned Bell':'the Gilded Thresher'))+
      '</small><p>'+k.description+'</p></div></div>').join('')+'</details>';
 }

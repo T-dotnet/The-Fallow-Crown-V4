@@ -16,9 +16,6 @@ const accents=globalThis.document?.documentElement?.dataset?.edition==='v3'?
  import('../../v3/settlements/accent.mjs').catch(()=>null):null;
 
 const $=q=>document.querySelector(q);
-const marks={riposte:'counter',fireproof:'ember',reservoir:'magic',longlight:'lantern',vault:'jump',
- vengeance:'parry',grounded:'lightning',deepfreeze:'frost',purity:'sun',mercy:'health'};
-const stamp=id=>icon(marks[id]||id);
 const usage=s=>signatureCost(s.id)+' Focus · '+s.uses+(s.uses===1?' use':' uses');
 const panel=$('.panel'),detail=$('#detail'),chooser=$('#chooser'),actions=$('#actions');
 const tabs=[...document.querySelectorAll('[data-tab]')];
@@ -98,7 +95,7 @@ function skillsPage(){
    const verb=on?'Remove':'Equip';
    control=button(on?'remove':'apply',s.id,verb,'cut '+(on?'':'apply'),'aria-label="'+verb+' '+s.name+'"');
   }
-  return '<article class="feature ability" tabindex="-1" data-skill="'+s.id+'">'+stamp(s.id)+'<div><h3>'+s.name+'</h3>'+
+  return '<article class="feature ability" tabindex="-1" data-skill="'+s.id+'">'+icon(s.id)+'<div><h3>'+s.name+'</h3>'+
    '<small>'+note+(on?(native?' · Saved for other jobs':' · Equipped'):third&&!learned&&!can&&open?' · '+need:'')+'</small><p>'+skillText(s.id)+'</p></div>'+control+'</article>';
  }).join('');
  return '<div class="lead"><div class="title"><h2>'+j.name+'</h2>'+bank(selected)+'</div>'+lead+'</div>'+list;
@@ -106,7 +103,7 @@ function skillsPage(){
 function skillSlots(){
  return ['active','trait'].map(type=>{
   const s=skill(profile[type]),label=type==='trait'?'Trait':s===signature(profile.job)?'Native here':'Extra signature';
-  return button('slot',type,s?stamp(s.id)+'<span><small>'+label+'</small><b>'+s.name+'</b></span>':
+  return button('slot',type,s?icon(s.id)+'<span><small>'+label+'</small><b>'+s.name+'</b></span>':
    icon(type==='active'?'magic':'trait')+'<span><small>'+label+'</small><b>Empty</b></span>','slot',
    s?'title="Find '+s.name+'"':'disabled');
  }).join('');

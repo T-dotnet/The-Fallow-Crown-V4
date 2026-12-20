@@ -8,8 +8,6 @@ import {glyph} from './hud-art.mjs';
 import {materials} from './workshop-ui.mjs';
 import {inlay} from './town-inlay.mjs';
 
-const signs={riposte:'counter',fireproof:'ember',reservoir:'magic',longlight:'lantern',vault:'jump',
- vengeance:'parry',grounded:'lightning',deepfreeze:'frost',purity:'sun',mercy:'health'};
 const names={jobs:'Jobs',skills:'Skills',gear:'Gear',bag:'Bag',summons:'Summons'};
 const cost=s=>s.id===writ.id?writ.cost:signatureCost(s.id);
 const equipped='<span class="mint">'+glyph('confirm')+'Equipped</span>';
@@ -68,7 +66,7 @@ export function vestry({press,go,link,commit,open,start='',fitting,returnHref}){
     'aria-label="'+label+'"'+(known||can?'':' disabled'));
    const type=s.type==='trait'?'Trait':(native?'Native':'Signature')+' · '+usage(s);
    const note=saved?(native?' · Saved for other jobs':' · Equipped'):'';
-   return '<article tabindex="-1" data-skill="'+s.id+'" class="talent learn">'+glyph(signs[s.id]||s.id)+
+   return '<article tabindex="-1" data-skill="'+s.id+'" class="talent learn">'+glyph(s.id)+
     '<div><h3>'+s.name+'</h3><small>'+type+note+need+'</small><p>'+(skillText(s.id)||s.description)+'</p></div>'+control+'</article>';
   }).join('');
  }
@@ -100,7 +98,7 @@ export function vestry({press,go,link,commit,open,start='',fitting,returnHref}){
   if(tab==='skills')return ['active','trait'].map(type=>{
    const s=skill(p[type]);
    const label=type==='trait'?'Trait':s&&skillJob(s.id).id===p.job?'Native here':'Extra signature';
-   return press('find',type,glyph(s?signs[s.id]||s.id:type==='active'?'magic':'trait')+
+   return press('find',type,glyph(s?s.id:type==='active'?'magic':'trait')+
     '<span><small>'+label+'</small><b>'+(s?s.name:'Empty')+'</b></span>','kit-slot',s?'title="Find '+s.name+'"':'disabled');
   }).join('');
   if(tab==='bag'&&fitting)return fitting.footer(go,fragment());

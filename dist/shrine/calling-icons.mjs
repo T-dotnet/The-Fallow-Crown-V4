@@ -140,19 +140,102 @@ export function callingIcons(old,{f,s,g,ring,gem,star,petals,pair,ink,light,ruby
   petals(4,f('M16 4 16 16 12.9 12.9Z',lapis))+
   disc(16,16,5.2,scarlet)+star(16,16,5.3,6.44,light);
 
+ // Keen Eye. The marsh hawk's long brow ends at its hooked beak.
+ const keeneye=f('M1 3 14 6Q22 3 26 10Q33 13 29 24Q27 18 22 18L17 21 9 30 10 23 2 26 7 18 1 17 7 13Z')+
+  f('M6 8 24 11Q19 22 10 15ZM5 23 10 17 14 19ZM12 24 15 20 18 20Z',ink)+
+  dot(16.7,13,3.4,jade)+dot(17.4,12.6,1.85,ink)+dot(16.2,11.7,.92,light)+
+  f('M1 3 21 8 24 11 8 8ZM25 11Q31 13 29 20L27 15 23 14Z',light)+
+  s('M24 13 21 17 25 16.3',1.55,scarlet);
+
+ // A single sweet plume above three coals, then the teeth of the ice.
+ const incense=f('M12 17C2 12 8 6 17 7Q24 7 19 1C34 7 18 12 13 10Q6 10 12 17Z',jade)+
+  f('M16 15C22 15 19 10 28 10Q24 11 24 15L19 18Z',light)+
+  gem(5,6,1.8,3.1,ruby)+gem(16,14.8,3.6,4.4,ruby)+
+  pair(gem(8.5,17,3.4,2.8,scarlet))+
+  f('M13 25H19L21 28 25 29V31H7V29L11 28Z')+
+  enamel('M2 18H30L26 24 16 27 6 24Z',scarlet,2.1)+
+  s('M6 19H26',1.6,light)+pair(gem(10,22.3,1.45,1.75))+gem(16,22.7,2.4,3,light);
+ const rimebite=pair(enamel('M2 7 12 9 6 23Z',sea)+f('M3 9 7 11 6 21Z',light))+
+  enamel('M9 9 16 5 23 9 16 30Z',lapis)+
+  f('M10 10 16 14V28Z',light)+f('M16 14 22 10 16 28Z',jade)+
+  f('M1 2 9 5 16 1 23 5 31 2 30 10 23 8 16 13 9 8 2 10Z')+
+  pair(f('M4 5 10 6 5 8Z',sea))+gem(16,7,4,4.5,sea)+gem(16,6,2,2.5,jade);
+ const vigilance=pair(f('M1 6 6 10Q5 21 15 25L16 31Q7 28 3 20L9 23 2 16 6 18 1 13Z')+
+  f('M1 6 6 10 6 16Z',light))+
+  enamel('M16 23Q8 17 8 12Q9 6 16 11Q23 6 24 12Q24 17 16 23Z',scarlet,1.85)+
+  f('M10 13Q11 9 16 13L12 17Z',ruby)+star(16,5,6.8,5,light)+gem(16,15,2.3,3.4,light);
+
+ // Points meet at arm's length. Three shields overlap beneath the pikes.
+ const pointblank=pair(f('M1 14H6L3 8 15 16 3 24 6 18H1Z')+
+  f('M4 9 14 16H8Z',light)+f('M8 16H13L6 21Z',scarlet)+
+  f('M4 2 12 6 13 10ZM4 30 12 26 13 22Z',ruby))+
+  star(16,16,5.5,15,light)+gem(16,16,2.4,4,ruby);
+ const phalanx=pair(f('M6 3 10 10 7.7 12V26H4.3V12L2 10Z')+
+  f('M6 5V11L3.5 9.5Z',light)+
+  enamel('M2 14 7 12 13 14V22L7 27 2 23Z',sea,1.9)+gem(6,18.8,2,3,jade))+
+  f('M16 .4 20 6 17.7 7.5V15H14.3V7.5L12 6Z')+
+  s('M9 14 16 11 23 14V25L16 30 9 25Z',3.8,ink)+
+  enamel('M9 14 16 11 23 14V25L16 30 9 25Z',scarlet,1.95)+
+  stone(16,20,4.9,6,ink)+gem(16,19.4,1.8,3,light);
+
+ // Coins spill through a cut seam. The salt drop rests in a cockle shell.
+ const cutpurse=f('M3 3 11 5 18 2 15 9Q21 15 21 20L5 25Q-2 20 7 9Z')+
+  f('M8 11H14L18 20 5 23Q2 18 8 11Z',scarlet)+
+  s('M5 9H17',4.4,ink)+s('M5 9H17',2.1,jade)+
+  s('M6 24 23 10',5.5,ink)+f('M4 25 18 8 24 14Z',light)+
+  f('M4 25 21 11 24 14Z',sea)+s('M18 7 25 14M22 10 29 3',2.9)+
+  stone(28.2,3.9,3.2,3.4,ruby)+disc(15,27,3.45,scarlet)+disc(25.6,22.5,4.1,ink)+gem(25.6,22.5,2.2,3);
+ const brine=enamel('M16 30 3 20Q-1 13 6 12Q4 6 11 7L16 12 21 7Q28 6 26 12Q33 13 29 20Z',sea,1.85)+
+  pair(s('M5 14 15 27 9 10M4 20 12 24',1.48)+f('M5 15 8 20 3 17Z',jade))+
+  enamel('M16 1Q26 13 21 18Q16 24 11 18Q6 13 16 1Z',lapis)+
+  f('M16 5Q8 15 15 18Q12 14 16 5Z',light)+f('M16 18 20 12Q22 17 16 18Z',jade)+
+  stone(16,26.8,3.7,4.3,ruby);
+
+ // The trowel strikes the brick course. A light burns between the towers.
+ const mortar=f('M2 20H16V25H2ZM18 20H25V25H18ZM6 27H14V31H6ZM16 27H30V31H16Z')+
+  f('M4 22H14V24H4ZM18 28H28V30H18Z',scarlet)+
+  s('M16 14 25 5',2.5)+s('M22 9 28 3',6.2)+s('M23 8 27 4',3,scarlet)+
+  enamel('M6 17 14 5 22 14Z',sea,1.9)+f('M6 17 14 5 15 11Z',light)+
+  star(6,16.6,5.5,6.8,light)+f('M1 5 7 9 6 12ZM8 1 11 2 10 7Z',ruby);
+ const highwall=pair(enamel('M2 6H5V10H8V6H11V14L9 16V28H2Z',lapis,1.8)+
+  s('M2 15H9M2 21H7',1.45)+gem(5.5,18,1.48,2,jade))+
+  f('M1 26H31V30H1ZM7 16H25V28H7Z')+
+  f('M11 28V23A5 5 0 0 1 21 23V28Z',ink)+s('M8 18H24',1.3,scarlet)+
+  f('M16 16Q9 13 13 7L14 10Q18 6 16 1Q26 11 16 16Z',ruby)+
+  f('M16 16Q13 13 18 9Q20 13 16 16Z',light)+pair(gem(11,4,1.26,2.6));
+
+ // Ribbons trail from the dancer's raised heel.
+ const veilstep=f('M3 2Q11 6 20 1L17 14 21 19 14 25 8 19Z')+
+  f('M6 5 16 7 15 14 10 17Z',lapis)+s('M7 6 16 13M9 15 17 5',1.96,jade)+
+  f('M13 19C8 11 2 16 1 25Q5 18 12 23L16 18Z',ruby)+
+  enamel('M9 16Q17 22 22 23Q28 25 30 18Q32 31 21 30L8 22Z',scarlet,1.9)+
+  f('M12 21 24 27Q19 28 12 21Z',light)+stone(11,18,3.3,4,sea)+star(24,14,5.4,6.3,light);
+
+ // Overlapping sun and moon. A bolt travels along the brass polar axle.
+ const conjunction=f('M1 6 8 8 10 1 14 7 19 4 17 27 12 25 8 31 7 24 1 26 4 20 0 16 4 12Z')+
+  disc(11,16,8.75,scarlet)+disc(21,16,8.75,lapis)+
+  f('M21 9Q32 16 21 23Q27 16 21 9Z',jade)+
+  f('M16 9Q25 16 16 23Q7 16 16 9Z',ink)+
+  star(16,16,8.5,11.5,light)+gem(16,16,1.85,3.1,ruby);
+ const axis=g('rotate(34 16 16)',
+  s('M16 3V29',3.7)+ring(16,16,10.2,1.5,jade)+
+  enamel('M2 16C2 9 30 9 30 16S2 23 2 16Z',lapis,2.15)+
+  stone(16,4.5,3.4,4.5,ruby)+stone(16,27.5,3.4,4.5,ruby))+
+  s('M18 5 9 17H16L13 27 24 14H17Z',3.4,ink)+
+  f('M18 5 9 17H16L13 27 24 14H17Z',light)+gem(5,7,2,3.5,jade);
+
  const jobs={ranger,censer,scribe,mender,lancer,corsair,mason,dancer,stargazer,regent,secret};
  const named=Object.fromEntries(Object.entries(jobs).map(([id,mark])=>['job-'+id,mark]));
  const skills={reedshot,pyre,whiteout,poultice,sunpike,ransom,masonward,nightreel,polestar};
  const traits={
-  keeneye:old.inspect,skirmish:old.arrow+star(7,8,3.4,5,jade),
-  incense:old.fog,coalheart:enamel('M16 29Q2 17 2 11Q4 0 16 7Q28 0 30 11Q30 17 16 29Z',scarlet)+scaled(7,6,.56,old.ember),
-  rimebite:old.rime,snowblind:old.inspect+scaled(6,6,.625,ice),
+  keeneye,skirmish:old.arrow+star(7,8,3.4,5,jade),
+  incense,coalheart:enamel('M16 29Q2 17 2 11Q4 0 16 7Q28 0 30 11Q30 17 16 29Z',scarlet)+scaled(7,6,.56,old.ember),
+  rimebite,snowblind:old.inspect+scaled(6,6,.625,ice),
   fervour:f('M16 29Q2 17 2 11Q4 0 16 7Q28 0 30 11Q30 17 16 29Z')+
    f('M16 7 20 17 16 15 12 17Z',scarlet)+s('M16 12V23M11 18H21',2.22,ink),
-  vigilance:old.watchlight,pointblank:old.parry,phalanx:old.pavise,
-  cutpurse:old.sabre,brine:old.salt,mortar:old.mallet,highwall:old.armor,
-  veilstep:old.dodge,crescent:f('M25 3A14 14 0 1 0 28 25Q5 26 25 3Z')+star(22,14,7,8,jade),
-  conjunction:old.mirror,axis:old.nightstar
+  vigilance,pointblank,phalanx,cutpurse,brine,mortar,highwall,
+  veilstep,crescent:f('M25 3A14 14 0 1 0 28 25Q5 26 25 3Z')+star(22,14,7,8,jade),
+  conjunction,axis
  };
  return {...jobs,...named,...skills,...traits};
 }
