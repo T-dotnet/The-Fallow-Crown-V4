@@ -1,4 +1,5 @@
-import {echoes,previous} from './honours.mjs';
+import {battleCalls,previous} from './honours.mjs';
+import * as lord from '../v3/heroic/rules.mjs';
 import {standing,unit,squad,arms,birdParts,final} from './roster.mjs';
 import {limits,byId} from './story.mjs';
 import * as errand from './village-tactics.mjs';
@@ -7,9 +8,12 @@ import {companion} from './companions.mjs';
 
 export function ways(b,blocked){
  const id=b.id,dist=b.dist,bird=id==='firebird',late=final(id);
- const near=(a,c)=>a===c||b.cell(a)?.links.includes(c);
- const remaining=s=>b.controls.filter(q=>!s.bells.includes(q));
+ // A giant's chest spans the whole upper dais. A second melee fighter can
+ // reach the exposed heart from a shoulder without walking through it.
+ const near=(a,c)=>a===c||b.cell(a)?.links.includes(c)||!!(b.heroic&&c===b.spawn.boss&&b.dais.includes(a));
+ const remaining=s=>b.heroic?lord.remaining(b,s):b.controls.filter(q=>!s.bells.includes(q));
  function stations(s){
+  if(b.heroic)return lord.stations(b,s);
   if(b.contract)return errand.stations(b,s);
   if(bird||id==='rampart')return [];
   const keys=remaining(s);
@@ -45,15 +49,18 @@ export function ways(b,blocked){
   const delta=b.cell(from).level-b.cell(to).level;
   return dist(from,to)<=u.range+(delta>=2?1:0);
  }
- const foes=s=>s.units.filter(u=>u.hp>0&&u.side==='enemy'&&!(s.airborne&&birdParts.includes(u.id)));
- const sealed=s=>id==='rampart'?arms.some(key=>unit(s,key).hp):id==='daybreak'&&remaining(s).length>0;
+ const foes=s=>s.units.filter(u=>u.hp>0&&u.side==='enemy'&&!(s.airborne&&birdParts.includes(u.id))&&
+  !(b.heroic&&u.id==='boss'&&!s.phase));
+ const sealed=s=>b.heroic?!s.phase:id==='rampart'?arms.some(key=>unit(s,key).hp):id==='daybreak'&&remaining(s).length>0;
  function verb(s,q){
+  if(b.heroic)return lord.verb(b,q);
   if(b.contract)return errand.verb(b,q);
   if(id==='rimeway')return b.workers.includes(q)?'Rescue':'Sluice';
   if(id==='stormlift')return q===b.hoist?'Ground':'Charge';
   return ({quarry:'Fracture',seedvault:'Cast off',daybreak:'Release'})[id]||'Use';
  }
  function objective(s){
+  if(b.heroic)return lord.objective(b,s);
   if(b.contract)return errand.objective(b,s);
   const count=s.bells.length,body=unit(s,'boss');
   if(id==='quarry')return (stations(s)[0]?'Fracture '+stations(s)[0]:'Faults open')+' · '+count+'/3';
@@ -73,6 +80,7 @@ export function ways(b,blocked){
   const risk=s.intents.find(x=>x.tiles.includes(a.at));
   if(risk&&!a.guard)return risk.name+' threatens '+a.at+' · Move or Guard';
   if(s.fire[a.at]&&!(a.loadout&&fireproof(a)))return 'Leave the flames at '+a.at+' before ending your turn.';
+  if(b.heroic)return lord.hint(b,s);
   if(b.contract)return errand.hint(b,s);
   if(bird)return s.airborne?'Strike the nests while the bird circles.':'Break a wing to stop its burning wind.';
   if(id==='rampart'&&sealed(s))return 'Break the supports at E3 and G3 to expose Dask.';
@@ -103,7 +111,7 @@ export function ways(b,blocked){
     tiles=friends.filter(u=>close(u,range)&&(id==='oath'?!u.ward:u.hp<u.max)).map(u=>u.at);
     reason=(id==='oath'?'No unwarded ally within ':'No wounded ally within ')+range;
    }else if(id==='bash'||id==='hammer'){
-    tiles=tiles.filter(q=>near(from,q));
+    tiles=living.filter(v=>near(from,v.at)).map(v=>v.at);
     reason='No adjacent foe';
    }else if(id==='frost'){
     const cold=b.cells.filter(c=>dist(from,c.id)<=range&&!s.broken.includes(c.id)&&
@@ -118,9 +126,14 @@ export function ways(b,blocked){
    option.range=range;
    option.description=description;
   }
-  for(const call of echoes)if(s.calls.includes(call.order)){
+  for(const call of battleCalls(s)){
    const early=previous.includes(call);
-   const option=put(call.order,call.label,early?2:3,only,'',early?3:2,'art');
+   // A sealed heart may outlive both limbs. Keep healing, wards and the
+   // Phoenix's revival available, but don't spend a damage-only call.
+   const empty=b.heroic&&!living.length&&(call.order==='harvest'||call.order==='river'||
+    call.order==='summon'&&!s.units.some(u=>u.side==='hero'&&!u.hp));
+   const option=put(call.order,call.label,early?2:3,empty?[]:only,'No exposed foes',early?3:2,'art');
+   if(call.heroic)option.description=call.effect;
    if(call.order==='vesna'&&a.uses?.vesna){
     option.description=call.effect.replace('5 HP','7 HP');
     option.uses=1;

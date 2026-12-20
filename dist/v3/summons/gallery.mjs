@@ -8,7 +8,7 @@ const stamp=seconds=>'0:'+seconds.toFixed(1).padStart(4,'0');
 export function collection(){
  return catalogue.map((e,i)=>
   '<a href="#'+e.order+'" data-index="'+i+'" aria-label="'+e.label+' · '+e.kind+'">'+
-  portrait(e.order)+'<span>'+e.label+'</span></a>').join('');
+  portrait(e.order)+'<span>'+(e.heroic?e.label.split(',')[0]:e.label)+'</span></a>').join('');
 }
 export function notes(e){
  return '<div class="front">'+portrait(e.order)+'<div><small>'+e.kind+'</small><h2>'+e.label+'</h2></div></div>'+
@@ -192,7 +192,7 @@ export function mount(doc,view,load=()=>import('./stage.mjs')){
   closeStage();controls(false);
   poster.hidden=false;el('retry').hidden=false;
   opening.setAttribute('aria-busy','false');
-  status.textContent='The 3D stage is unavailable. You can still browse all nine illustrations.';
+  status.textContent='The 3D stage is unavailable. You can still browse all '+catalogue.length+' illustrations.';
   console.warn('Summon stage unavailable',error);
  }
  async function start(){

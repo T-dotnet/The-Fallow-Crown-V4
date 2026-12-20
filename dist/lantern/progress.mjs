@@ -1,4 +1,6 @@
 import {chapters,contracts,byId} from './story.mjs';
+import {campaign3} from '../v3/routes.mjs';
+import {lord} from '../v3/heroic/legend.mjs';
 export const release=1;
 export const keyFor=v=>'fallow.lantern.'+(String(v)==='1'?1:2);
 const entry=id=>!!byId(id);
@@ -22,6 +24,16 @@ export function inBattle(record){
  }
  return false;
 }
+// The two modes share chapter IDs but never deployments or victory flags.
+export function heroicProgress(record){
+ const unlocked=id=>!!lord(id)&&wins(record?.profile?.cleared).includes(id);
+ const route=record?.heroic;
+ const cleared=wins(record?.profile?.heroic?.cleared).filter(unlocked);
+ const pending=Object.keys(route?.battles||{}).filter(id=>unlocked(id)&&
+  validOrders(route.battles[id]?.orders)&&inBattle(route.battles[id]));
+ const ending=cleared.includes(route?.ending)&&!pending.includes(route.ending)?route.ending:'';
+ return {cleared,pending,ending};
+}
 // Small, read-only selector for the earlier chapters. No scene or engine imports.
 export function progress(edition,memory){
  try{
@@ -29,6 +41,7 @@ export function progress(edition,memory){
   if(journey(record)&&String(record.edition)===String(edition)){
    const pending=Object.keys(record.battles).filter(id=>entry(id)&&inBattle(record.battles[id]));
    return {cleared:wins(record.profile.cleared),pending,active:entry(record.active)?record.active:'',ending:entry(record.ending)?record.ending:'',
+    ...(campaign3()&&String(edition)!=='1'?{heroic:heroicProgress(record)}:{}),
     ...(typeof record.screen==='string'&&record.screen?{screen:record.screen}:{})};
   }
  }catch{}

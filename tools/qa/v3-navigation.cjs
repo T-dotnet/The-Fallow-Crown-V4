@@ -67,12 +67,15 @@ async function checkGallery(){
  const calls=()=>[...panel.querySelectorAll('a.rq-watch')];
  const orders=new Set(catalogue.map(x=>x.order));
  const previews=calls().map(a=>newURL(a.href));
- assert.equal(previews.length,8);
+ // Tovin's Oath is a companion art. Every other entry, including locked
+ // Heroic rewards, must have a distinct route from the Reliquary.
+ assert.equal(previews.length,catalogue.length-1);
  for(const link of previews){
   assert.equal(link.pathname,'/v3/summons/');
   assert.ok(orders.delete(link.hash.slice(1)),link.href);
   assert.equal(returnLink(link.search).href,'/v3/lantern/?v=3&screen=relics&battle=rampart&panel=summons');
  }
+ assert.deepEqual([...orders],['oath']);
  location.href=base+returnLink(previews[0].search).href;
  mountTreasury(panel,context);
  assert.equal(calls().length,previews.length);

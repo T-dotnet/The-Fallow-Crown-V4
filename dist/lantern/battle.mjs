@@ -80,7 +80,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   if(capture)return;
   const held=s.result&&book.current.battles[id],before=book.profile.training;
   const saved=book.checkpoint(id,start,log,s);
-  if(s.result)ui.settlement={saved,training:saved&&held?trainingSummary(before,book.profile.training,held.formation):null};
+  if(s.result)ui.settlement={saved,training:saved&&held&&!board.heroic?trainingSummary(before,book.profile.training,held.formation):null};
   if(!saved){
    ui.auto=false;
    warning('Could not autosave. Check storage or other open tabs.');
@@ -137,7 +137,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   if(!result.ok){ui.hint=result.reason;refresh();return false}
   // Resolve and record the whole command, including the enemy response,
   // before animating it. A hidden tab can never pay for one action twice.
-  ui.firstWin=!book.profile.cleared.includes(id);
+    ui.firstWin=!(board.heroic?book.profile.heroic?.cleared:book.profile.cleared)?.includes(id);
   // Browsing the party cannot fill the save. Preserve a switch that closed
   // Undo, even if the player immediately returns to the previous fighter.
   if(name==='select'){
@@ -201,7 +201,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   const state=run?.state||ui.state;
   if(optics?.step(now))dirty=true;
   const home=lens.sample(state,clip,clock,now);
-  const shot=approach?approachView(board,state,home,size[0]/size[1],elapsed/approachDuration):home;
+  const shot=approach?approachView(board,state,home,size[0]/size[1],elapsed/(board.heroic?3.2:approachDuration)):home;
   const view=optics?optics.frame(shot,{board,world,state,clip,approach:!!approach,base:lens.tactical,
    width:size[0],height:size[1],manual:lens.manual,selected:ui.target,locked:lens.locked}):shot;
   world.draw({state,view,clip,time:clock,mode:approach?'':ui.mode,target:approach?'':ui.target||ui.cursor,
@@ -232,7 +232,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   previous=now;
   if(approach){
    elapsed+=delta;clock+=dt;
-   if(elapsed>=approachDuration)arrive(true);
+   if(elapsed>=(board.heroic?3.2:approachDuration))arrive(true);
   }else if(!ui.open)update(dt);
   const resized=buffer.frame(now,!!ui.open||ui.reduce&&!ui.busy);
   if(!approach&&!dirty&&!resized&&!run&&!lens.sliding&&!optics?.moving&&(ui.reduce||now-last<33))return;

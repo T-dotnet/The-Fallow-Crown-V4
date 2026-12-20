@@ -1,5 +1,6 @@
 // The socket holds the identity of a stone. Its owner is always derived
 // from the six sockets, so a move cannot leave an extra copy in the case.
+import {heroicSet} from '../v3/heroic/rewards.mjs';
 export const heroes=Object.freeze(['mara','ivo','sela']);
 export const sockets=Object.freeze(['weapon','armor']);
 export const opposite=Object.freeze({earth:'storm',ice:'fire',storm:'earth',fire:'ice'});
@@ -46,7 +47,7 @@ export function fit(loadout,hero,slot,gemId,cleared=[]){
 // null and 'basic' denote an ordinary strike. An explicitly physical
 // effect (for instance falling rock damage) never borrows a weapon gem.
 export function attackElement(element,attacker){
- if(element==null||element==='basic')return elementOf(attacker?.weapon);
+ if(element==null||element==='basic')return elementOf(attacker?.weapon)??heroicSet(attacker?.heroic?.weapon)?.element??null;
  return Object.hasOwn(opposite,element)?element:null;
 }
 
@@ -59,5 +60,8 @@ export function damage(base,element,attacker={},defender={}){
  const power=elementOf(attacker?.weapon)===type?1.5:1;
  const resist=defender?.affinity===type||elementOf(defender?.armor)===type;
  const scale=resist?.5:defender?.affinity===opposite[type]?1.5:1;
- return Math.round(base*power*scale);
+ const gem=heroicSet(attacker?.heroic?.gem);
+ const bonus=gem?gem.element===type?4:2:0;
+ const armour=heroicSet(defender?.heroic?.armour)?.element===type?4:0;
+ return Math.max(0,Math.round(base*power*scale)+bonus-armour);
 }

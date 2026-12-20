@@ -1,6 +1,8 @@
 import {icon} from '../shrine/icons.mjs';
 import {arch} from '../shrine/battle-ornaments.mjs';
-import {echoes} from './honours.mjs';
+import {callFor} from './honours.mjs';
+import {heroicCalls} from '../v3/heroic/rewards.mjs';
+import {emblem} from '../v3/heroic/choice-art.mjs';
 import {colours} from './story.mjs';
 import {likeness} from './companions.mjs';
 export {likeness};
@@ -16,13 +18,15 @@ const feather=seal('<path d="M25 29Q24 20 25 13L2 3Q6 14 18 14L6 12Q9 19 18 19L1
 const wolf=seal(mirrored('M16 29 8 19 5 7 12 11 16 9V22L10 15 12 20 16 22Z')+'<path fill="#ffb870" d="M13 24H19L16 27Z"/>');
 const ox=seal(mirrored('M16 12L10 13Q2 11 4 5Q-1 10 8 16L4 17 11 19 13 26 16 27V20L12 16 16 18Z')+'<path fill="#fff1bf" d="M16 7 18 13 16 16 14 13Z"/>');
 const eel=seal('<path d="M11 8Q15 4 25 9L19 16Q9 9 7 16C7 21 28 11 27 22Q27 29 9 26Q29 22 15 22C-2 25 4 7 14 11Z"/><circle fill="#31142c" cx="19" cy="10" r="1.5"/>');
-const signs={Hammer:'mallet',Prism:'targets',Gore:ox,Hook:'spear',Hail:feather,Bite:wolf,Discharge:'lightning',
+const signs={Hammerfall:'mallet','Rime lance':'frost','Forked arc':'lightning',Hammer:'mallet',Prism:'targets',Gore:ox,Hook:'spear',Hail:feather,Bite:wolf,Discharge:'lightning',
  'Sky lance':'armor',Arc:eel,Sunfall:phoenix,'Cinder wind':feather,Bastion:'guard',Winch:'replay',Reaper:'strike'};
-const symbols={...Object.fromEntries(echoes.map(o=>[o.order,o.mark])),arts:'magic',pin:'arrow',mend:'health',use:'lantern',menu:'options',list:'quill',auto:'play',
+const saints=new Map(heroicCalls.map(({order})=>[order,emblem(order).replace('class="hc-emblem"','class="sigil"')]));
+const symbols={arts:'magic',pin:'arrow',mend:'health',use:'lantern',menu:'options',list:'quill',auto:'play',
  focus:'targets',writ:'quill',oath:'guard',dressing:'health',hammer:'mallet','rotate-left':'replay','rotate-right':'replay'};
-export const glyph=id=>id==='summon'?phoenix:icon(symbols[id]||id);
+export const glyph=id=>id==='summon'?phoenix:saints.get(id)||icon(symbols[id]||callFor(id)?.mark||id);
 export function portrait(u){
- const sign=u.technique==='Spark'?phoenix:signs[u.weapon]||'crown';
+ const boss=u.id==='boss'&&heroicCalls.find(c=>c.label===u.name);
+ const sign=boss?glyph(boss.order):u.technique==='Spark'?phoenix:signs[u.weapon]||'crown';
  const face=u.side==='hero'?'<img alt="" draggable="false" src="'+likeness(u.id)+'">':
   '<span class="effigy" style="--enamel:'+colours[u.affinity]+'">'+(sign.startsWith('<')?sign:icon(sign))+'</span>';
  return '<span class="vault" data-face="'+u.id+'">'+face+arch+'</span>';

@@ -11,6 +11,7 @@ import {squad,unit} from './roster.mjs';
 import {gems} from './gems-core.mjs';
 import {prize} from './honours.mjs';
 import {gemArt,engraving} from './gems-art.mjs';
+import {choice,emblem,prizes} from '../v3/heroic/choice.mjs';
 
 const garland=engraving.replace('<svg ','<svg preserveAspectRatio="none" ');
 const act=c=>'Act '+(c.act===4?'IV':'V');
@@ -88,7 +89,31 @@ function honours(c,profile,first,points){
   reward(glyph(gift.order),'Summon · '+gift.label,gift.effect):'';
  return '<section class="lo-spoils"><h3>'+(first?'New rewards':'Rewards earned')+'</h3>'+points+purse+jewel+relic+'</section>';
 }
-function result(s,c,win,profile,first,rules,settlement){
+function invitation(mode,first){
+ if(!mode?.ready)return '';
+ const {boss,won,id}=mode;
+ const label=won?'Heroic victory recorded':first?'Heroic unlocked':'Heroic available';
+ return '<section class="lo-challenge">'+emblem(boss.order)+'<div><small>'+label+' · Optional</small>'+
+  '<h3>'+esc(boss.name)+'</h3><p>'+esc(boss.objective)+'</p></div>'+
+  route('challenge','Challenge '+esc(boss.name.split(',')[0]),'crown')+
+  '<details><summary>'+(won?'Heroic prizes earned':'Four Heroic prizes')+'</summary>'+prizes(id)+'</details></section>';
+}
+function trialResult(mode,win,first,caption,warning,points){
+ const {id,boss,won}=mode;
+ const saved=win&&won&&!warning;
+ const earned=saved?'<section class="lo-spoils"><h3>'+(first?'Four Heroic prizes':'Heroic prizes earned')+'</h3>'+
+  prizes(id)+points+'<p class="lo-next">Fit your prizes at the Reliquary after the ending.</p></section>':'';
+ const retry=win?'':'<button type="button" class="resolve" data-primary data-restart>'+glyph('replay')+'Retry Heroic</button>';
+ const action=saved?route('ending','Play Heroic ending','video','class="resolve" data-primary data-ending'):
+  retry+route('atlas','Map','home');
+ return '<div class="page-body"><header class="lo-heroic">'+emblem(boss.order)+
+  '<div><small>'+esc(boss.name)+'</small><h2 id="lo-title">'+(win?'Heroic victory':'Heroic defeat')+'</h2>'+
+  '<strong>'+caption+'</strong></div></header>'+
+  (warning||(win&&!won?'<p class="lo-alert" role="alert">This victory has not been saved.</p>':''))+
+  (win?earned:'<section class="lo-spoils">'+(warning?'':points)+'<h3>'+esc(boss.objective)+'</h3><p>'+esc(boss.challenge)+'</p></section>')+
+  '</div><footer>'+action+'</footer>';
+}
+function result(s,c,win,profile,first,rules,settlement,mode,heroic){
  const heroes=squad(s).length,round=Math.min(s.round,s.limit),next=byId(c.next);
  const title=win?'Victory':'Defeat';
  const caption=win?parts('Round '+round,heroes+' '+(heroes===1?'hero':'heroes')+' standing'):
@@ -96,8 +121,9 @@ function result(s,c,win,profile,first,rules,settlement){
  const continuation=c.contract?'Return to '+c.subtitle:next?'Next · '+act(next)+' · '+next.title:'The final scene';
  const ferry=c.id==='seedvault'&&s.evacuated?'Ferries saved · '+s.evacuated+' of 2. Each hero gains '+(3*s.evacuated)+' HP at the dam.':'';
  const warning=settlement?.saved===false?'<p class="lo-alert" role="alert">Could not save this result. Job progress and rewards are unconfirmed.</p>':'';
- const points=progress(s,win,settlement);
- const content=win?warning||((ferry?'<p class="lo-ferry">'+ferry+'</p>':'')+honours(c,profile,first,points)+
+ const points=heroic&&!settlement?.training?'':progress(s,win,settlement);
+ if(mode&&heroic)return trialResult(mode,win,first,caption,warning,points);
+ const content=win?warning||(invitation(mode,first)+(ferry?'<p class="lo-ferry">'+ferry+'</p>':'')+honours(c,profile,first,points)+
   '<p class="lo-next">'+esc(continuation)+'</p>'):
   '<section class="lo-spoils">'+(warning||points)+'<h3>'+esc(c.goal)+'</h3><p>'+esc(c.tip)+'</p></section>';
  const primary=win?route('ending',c.contract?'Finish request':next?'Play ending':'Watch finale','video','class="resolve" data-primary data-ending'):
@@ -108,7 +134,9 @@ function result(s,c,win,profile,first,rules,settlement){
 }
 
 export function makeOverlay(root,{edition,board,rules,go,toggle,restart,close}){
- const chapter=byId(board.id);
+ const standard=byId(board.id);
+ const boss=board.heroic&&Number(edition)!==1&&choice(board.id)?.boss;
+ const chapter=boss?{...standard,title:boss.name,goal:boss.objective,tip:boss.challenge}:standard;
  root.innerHTML='<dialog id="paper" aria-labelledby="lo-title" class="lo-paper" data-version="'+(Number(edition)===1?1:2)+'"></dialog>';
  const dialog=root.querySelector('dialog');
  let open='',lastState,lastUnit,lastProfile,lastFirst,checking=false;
@@ -134,7 +162,10 @@ export function makeOverlay(root,{edition,board,rules,go,toggle,restart,close}){
   open=ui.open;lastState=s;lastUnit=key;lastProfile=profile;lastFirst=ui.firstWin;
   if(rebuild){
    checking=false;
-   if(outcome())show(result(s,chapter,open==='win',profile,ui.firstWin,rules,ui.settlement),open);
+   if(outcome()){
+    const mode=Number(edition)!==1&&choice(board.id,profile);
+    show(result(s,chapter,open==='win',profile,ui.firstWin,rules,ui.settlement,mode,board.heroic===true||s.heroic===true),open);
+   }
    else if(open==='details'){
     const person=unit(s,key)||unit(s,s.active)||s.units[0];
     show(top('Unit details',chapter.title)+'<div class="page-body">'+details(s,person.id,board,rules)+'</div>',open);

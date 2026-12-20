@@ -5,7 +5,9 @@ import {unit,birdParts,squad} from './roster.mjs';
 import {gems,opposite} from './gems-core.mjs';
 import {gemArt} from './gems-art.mjs';
 import {names,colours} from './story.mjs';
-import {prize,echoes} from './honours.mjs';
+import {prize,callFor} from './honours.mjs';
+import {heroicSet,rewardSlots,rewardNote} from '../v3/heroic/rewards.mjs';
+import {rewardPlate} from '../v3/heroic/rewards-plates.mjs';
 import {portrait,glyph} from './hud-signs.mjs';
 import {esc,parts,life,price,help} from './hud-orders.mjs';
 import {job,item,skill} from '../varda/gear.mjs';
@@ -75,7 +77,7 @@ function calling(u){
 function equipment(u){
  const sockets=['weapon','armor'].map(key=>{
   const gem=gems.find(g=>g.id===u[key]),weapon=key==='weapon';
-  const label=u.loadout?(weapon?'Weapon gem':'Armour gem'):(weapon?'Weapon':'Armour');
+  const label=u.loadout||u.heroic?(weapon?'Weapon gem':'Armour gem'):(weapon?'Weapon':'Armour');
   const detail=gem&&(names[gem.element]+(weapon?' strikes · Matching attacks ×1.5':' damage taken ×0.5'));
   return entry(gem?'<i class="ld-gem">'+gemArt(gem.id)+'</i>':glyph(weapon?'strike':'armor'),
    label+' · '+(gem?.name||'Empty socket'),detail);
@@ -85,7 +87,13 @@ function equipment(u){
   const g=item(u.loadout[slot]);
   return entry(glyph(slot==='weapon'?'strike':'guard'),g.name,gearText(g.id)||g.description);
  }).join(''):'';
- return heading('Equipment')+heirlooms+sockets+entry(glyph(relic?.mark||'crown'),'Relic · '+(relic?.relic||'None'),relic?.perk);
+ const special=u.heroic&&rewardSlots.map(slot=>{
+  const item=heroicSet(u.heroic[slot]);
+  if(!item)return '';
+  return entry('<i class="ld-gem">'+rewardPlate(item.id,slot)+'</i>',item[slot],rewardNote(item.id,slot));
+ }).join('');
+ return heading('Equipment')+heirlooms+sockets+entry(glyph(relic?.mark||'crown'),'Relic · '+(relic?.relic||'None'),relic?.perk)+
+  (special?heading('Heroic equipment')+special:'');
 }
 
 function skills(s,u,rules,board){
@@ -95,7 +103,7 @@ function skills(s,u,rules,board){
  const group=art=>options.filter(o=>(o.group==='art')===art&&!['end','undo'].includes(o.id));
  const moves=group(false).map(o=>'<span>'+esc(o.label)+' <b>'+(o.id==='guard'?'All AP':price(o))+'</b></span>').join('');
  const arts=group(true).map(o=>{
-  const summon=echoes.find(x=>x.order===o.id);
+  const summon=callFor(o.id);
   const reason=u.id===s.active&&o.reason;
   const detail=artCopy(s,board,o,reason||o.description||summon?.effect||help[o.id]);
   return entry(glyph(o.id),o.label,detail,'<b class="ld-fee">'+esc(price(o))+'</b>');

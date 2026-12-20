@@ -1,4 +1,5 @@
 import {route as editionURL,campaign3} from '../../v3/routes.mjs';
+import {choice,seal,stateLabel,trigger,showChoice} from '../../v3/heroic/choice.mjs';
 import {acts,chapters} from '../../shrine/chronicle.mjs';
 import {winterRoute,contracts} from '../../shrine/winter-story.mjs';
 import {winterTown} from '../../shrine/winter-index.mjs';
@@ -35,6 +36,12 @@ const backup=c=>city.includes(c)?cityMap:art+(c.id==='glassfen'?'first-light.web
 const backdrop=c=>c.mapArt||(plate(c)?campaignArt(c.id):backup(c));
 const entries=$('.entries'),scene=$('dialog');
 const actLinks=campaign3()?[...document.querySelectorAll('nav a[data-act]')]:null;
+const ledger=actLinks&&$('.ledger');
+const modes=actLinks&&document.createElement('span');
+if(modes){
+ modes.className='hc-slot';
+ $('#read').before?.(modes);
+}
 const remembered=new Map();
 const compact=()=>matchMedia('(max-width:760px) and (orientation:portrait),(max-width:550px)').matches;
 const target=book=>remembered.get(book)||first(book.list);
@@ -81,10 +88,12 @@ function buildList(book){
   const icon=saved?'book':won?'win':boss?'crown':'star';
   row.dataset.id=c.id;
   row.className=won?'won':boss?'boss':'';
-  row.setAttribute('aria-label',c.title+(boss?', boss battle':'')+(saved?', in progress':won?', complete':''));
+  const heroic=actLinks&&choice(c.id,lantern);
+  const badge=heroic?'<small class="hc-row">'+seal(heroic)+'Heroic · '+heroic.status+'</small>':'';
+  row.setAttribute('aria-label',c.title+(boss?', boss battle':'')+(saved?', in progress':won?', complete':'')+stateLabel(heroic));
   const thumb=c.mapArt?'<img src="'+c.mapArt+'" style="'+c.crop+'" alt="" loading="lazy" fetchpriority="low">':
    city.includes(c)?engraving(c.id):'<img loading="lazy" src="'+art+'diary/'+c.id+'.webp" alt="">';
-  row.innerHTML='<span class="roman">'+numeral(i)+'</span><span class="mini">'+thumb+'</span><strong>'+c.title+'</strong><svg><use href="#'+icon+'"/></svg>';
+  row.innerHTML='<span class="roman">'+numeral(i)+'</span><span class="mini">'+thumb+'</span><strong>'+c.title+badge+'</strong><svg><use href="#'+icon+'"/></svg>';
   row.onclick=e=>{
    select(c,true);
    if(actLinks&&e?.detail&&compact())$('article').scrollIntoView?.({block:'nearest'});
@@ -92,7 +101,15 @@ function buildList(book){
   return row;
  }));
 }
+function markOverflow(){
+ // Ignore fractional pixels and elastic overscroll on touch screens.
+ const more=entries.scrollHeight-entries.clientHeight>Math.max(0,entries.scrollTop)+1;
+ ledger.classList.toggle('more-battles',more);
+}
 function select(c,reveal=false){
+ // Back or a changed save may select another battle while Story is open.
+ // Close the old dialogue before changing either Enter battle link.
+ if(actLinks&&scene.open&&c!==current)scene.close();
  const book=books.find(b=>b.list.includes(c));
  const changed=volume!==book;
  if(changed)buildList(book);
@@ -106,6 +123,7 @@ function select(c,reveal=false){
   const y=row.offsetTop-entries.scrollTop;
   if(y<0||y+row.offsetHeight>entries.clientHeight)entries.scrollTop=row.offsetTop-entries.clientHeight/2;
  }
+ if(actLinks)markOverflow();
  const img=new Image();img.alt='';img.dataset.id=c.id;
  if(c.crop){img.style.cssText=c.crop;img.fetchPriority='high'}
  img.onload=()=>{
@@ -135,9 +153,22 @@ function select(c,reveal=false){
  $('#purse').textContent=late?'':(isCity?varda.profile:readProfile()).silver+' silver';
  const resume=late||isCity?unfinished(c):routes.pending;
  const launch=late?lantern.launch(c.id):isCity?varda.link(resume?'battle':'opening',c.id):routes.launch;
+ const heroic=modes&&choice(c.id,lantern);
+ if(modes){
+  modes.hidden=!heroic;
+  modes.innerHTML=trigger(heroic);
+  modes.onclick=heroic?e=>showChoice(e.target.closest('button'),heroic,c.title,'chapters'):null;
+ }
  document.querySelectorAll('.enter').forEach(a=>{
   a.href=launch;
-  a.querySelector('span').textContent=resume?'Resume':complete.has(c.id)?'Replay battle':'Enter battle';
+  const label=resume?'Resume':complete.has(c.id)?'Replay battle':'Enter battle';
+  const caption=a.querySelector('span');
+  if(heroic)caption.innerHTML='<small>Standard</small>'+label;
+  else caption.textContent=label;
+  if(modes){
+   a.classList.toggle('hc-standard',!!heroic);
+   a.setAttribute('aria-label',label+(heroic?' · Standard':''));
+  }
  });
  document.title=c.title+' · The Fallow Crown';
  if(reveal&&actLinks){
@@ -158,6 +189,7 @@ function first(list){
  return list.find(unfinished)||list.find(c=>!complete.has(c.id))||list[0];
 }
 function restore(){
+ if(modes)$('#hc-choice[open]')?.close();
  const refocusRow=actLinks&&entries.contains(document.activeElement);
  const refocusAct=actLinks?.includes(document.activeElement);
  varda=openCampaign('?v=2');
@@ -172,6 +204,10 @@ function restore(){
  if(refocusAct)actLinks.find(a=>a.classList.contains('chosen'))?.focus({preventScroll:true});
 }
 if(actLinks){
+ entries.addEventListener('scroll',markOverflow,{passive:true});
+ if(globalThis.ResizeObserver)new ResizeObserver(markOverflow).observe(entries);
+ else addEventListener('resize',markOverflow);
+ document.fonts?.addEventListener?.('loadingdone',markOverflow);
  const modified=e=>e.altKey||e.ctrlKey||e.metaKey||e.shiftKey;
  function show(i){
   const c=target(books[i]);

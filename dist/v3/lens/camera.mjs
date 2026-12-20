@@ -10,9 +10,14 @@ export function groundPoint(p,{look,yaw}){
  return [x*c-z*s,x*s+z*c];
 }
 
+const giantPart=id=>id==='boss'||id==='left'||id==='right';
+function giantJoint(world,id){
+ if(giantPart(id)&&world?.cast?.lord)return world.cast.lord.anchor?.(id);
+ return world?.cast?.bird?.anchor?.(id);
+}
 function footprint(id,world){
- if(['boss','left','right'].includes(id)){
-  if(world?.cast?.bird)return id==='boss'?1.66:1.26;
+ if(giantPart(id)){
+  if(world?.cast?.lord||world?.cast?.bird)return id==='boss'?1.66:1.26;
   return id==='boss'?1.17:.96;
  }
  return ['heart','hammer','censer','halo','beast','thorn','knight'].includes(id)?.97:.73;
@@ -20,7 +25,7 @@ function footprint(id,world){
 
 function subjects({board,state,clip,world,locked,selected}){
  const point=at=>board.cell(at)?board.point(at):null;
- const anchor=id=>world?.anchor?.(id)||world?.cast?.bird?.anchor?.(id);
+ const anchor=id=>world?.anchor?.(id)||giantJoint(world,id);
  const units=state.units,event=clip?.event;
  const cast=event?actionSubjects(event,{point,anchor,units}):[];
  function add(at,id){
@@ -33,6 +38,9 @@ function subjects({board,state,clip,world,locked,selected}){
   // original shot. The shelf must not race the victim across the board.
   for(const at of event.path||[])add(at,event.actor);
   for(const hit of event.hits||[])if(hit.to!==hit.at)add(hit.to,hit.id);
+  // The face and its moving weapon share the shot, even when the
+  // attack belongs to a separately targeted hand, antler or coil.
+  if(world?.cast?.lord&&event.kind==='sweep')add(board.spawn.boss,'boss');
  }else if(locked||selected){
   if(selected)add(units.find(u=>u.id===state.active)?.at,state.active);
   for(const at of [selected,locked])if(at)add(at,units.find(u=>u.at===at)?.id);
@@ -40,7 +48,7 @@ function subjects({board,state,clip,world,locked,selected}){
  // Some acts attach attack labels to a live joint several squares away
  // from its seat. Include both ends to protect a perched wing or bell.
  for(const {at,id} of cast.slice()){
-  const joint=world?.cast?.bird?.anchor?.(id);
+  const joint=giantJoint(world,id);
   if(joint)cast.push({feet:[joint[0],joint[1]-.65,joint[2]],id,at,height:1.55,radius:.9});
  }
  return cast.map(({feet,id,radius=.525,height=1.76})=>({feet,radius:footprint(id,world),width:radius,height}));
@@ -107,7 +115,7 @@ function guards(view,plane,{board,state,world},only){
  for(const u of state.units){
   if(only&&only!==u.id)continue;
   if(u.safe||u.yielded||!u.hp||!board.cell(u.at))continue;
-  const feet=world?.anchor?.(u.id)||world?.cast?.bird?.anchor?.(u.id)||board.point(u.at);
+  const feet=world?.anchor?.(u.id)||giantJoint(world,u.id)||board.point(u.at);
   const [x,z]=groundPoint(feet,view),radius=footprint(u.id,world);
   if(Math.abs(x*r+z*f-mid)+radius<=half)continue;
   keep.push(x,z,radius);

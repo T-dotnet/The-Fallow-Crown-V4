@@ -4,18 +4,19 @@ import {registerHooks} from 'node:module';
 import {Matrix4,Vector3} from './dist/shrine/vendor/three.module.min.js';
 import {duration,makeStage,still} from './dist/v3/summons/stage.mjs';
 import {orders,rehearse} from './dist/v3/summons/stage-takes.mjs';
+import {heroicCalls} from './dist/v3/heroic/rewards.mjs';
 import {echoes} from './dist/lantern/honours.mjs';
 import {survey} from './dist/lantern/survey.mjs';
 import {rules} from './dist/lantern/combat.mjs';
 
-const names={vesna:'Vesna’s Reprieve',harvest:'Summon · Gilded Thresher',deluge:'Summon · Rain Crown',
+const names={...Object.fromEntries(heroicCalls.map(e=>[e.order,'Echo · '+e.label])),vesna:'Vesna’s Reprieve',harvest:'Summon · Gilded Thresher',deluge:'Summon · Rain Crown',
  veyrahour:'Summon · Veyra’s Hour',summon:'Echo · The Phoenix',bastion:'Echo · The Gatekeeper',
  harbour:'Echo · The Ferryman',river:'Echo · The Open River',oath:'The Ferryman’s Oath'};
 
 test('The gallery stages real orders, including ward, healing, revival and dousing',()=>{
  const battle=rules(survey('quarry'));
  const {cast,records}=rehearse(battle);
- assert.deepEqual(orders,[...echoes.map(item=>item.order),'oath']);
+ assert.deepEqual(orders,[...[...echoes,...heroicCalls].map(item=>item.order),'oath']);
  assert.deepEqual(cast.calls,orders.slice(0,-1));
  for(const order of orders){
   assert.ok(duration(order)>4&&duration(order)<7);
@@ -35,12 +36,14 @@ test('The gallery stages real orders, including ward, healing, revival and dousi
  assert.deepEqual(records.get('harbour').event.frame.fire,{});
  assert.equal(find(records.get('summon').state,'sela').hp,0);
  assert.ok(find(records.get('summon').event.frame,'sela').hp>0);
- for(const order of ['harvest','vesna','summon','river']){
+ for(const order of ['harvest','vesna','summon','river','kamen','iney','volnya']){
   assert.equal(records.get(order).event.hits.filter(h=>h.damage>0).length,3);
  }
- for(const order of ['deluge','harbour','vesna']){
+ for(const order of ['deluge','harbour','vesna','iney']){
   assert.equal(records.get(order).event.hits.filter(h=>h.damage<0).length,3);
  }
+ assert.equal(records.get('kamen').event.frame.units.filter(a=>a.ward).length,3);
+ assert.equal(records.get('volnya').event.hits.filter(a=>a.focus===2).length,3);
  assert.throws(()=>duration('unknown'),RangeError);
 });
 
@@ -117,7 +120,9 @@ function visibleModels(canvas){
 function assertImpacts({scene,camera},board,event,ratio){
  const lens=new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
  const mvp=new Matrix4(),p=new Vector3();
- const targets=event.tiles.map(q=>{
+ const allies=heroicCalls.some(c=>c.order===event.order)?
+  event.frame.units.filter(u=>u.side==='hero'&&u.hp>0).map(u=>u.at):[];
+ const targets=[...event.tiles,...allies].map(q=>{
   const [x,y,z]=board.point(q);
   const point=new Vector3(x,y+.9,z).applyMatrix4(lens);
   assert.ok(Math.max(Math.abs(point.x),Math.abs(point.y))<.9,event.order+' misses '+q);

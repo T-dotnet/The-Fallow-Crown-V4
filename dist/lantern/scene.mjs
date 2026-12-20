@@ -10,7 +10,7 @@ import {paintBox,gilt,foil,ice,jade,wine,flame} from '../v2/effects-paint.mjs';
 import {courtFinish} from '../varda/land-finish.mjs';
 import {createCast} from './cast.mjs';
 import {makeElemental} from './elemental.mjs';
-import {makeEchoes} from './echoes.mjs';
+import {encounterEchoes} from './echoes.mjs';
 import {unit,birdParts,final} from './roster.mjs';
 
 const mainView=frameCourt(1280,800,{yaw:homeAngle,zoom:1,x:0,z:0});
@@ -58,17 +58,21 @@ async function earlier(art,units,s){
 export async function makeScene(canvas,state,step=()=>{}){
  const art=await makePaint(canvas,courtFinish),{u}=art;
  step('paint');
- const {buildLand}=await (final(board.id)?import('./finale-land.mjs'):import('./land.mjs'));
+ const {buildLand}=await (board.heroic?(
+  board.id==='quarry'?import('../v3/heroic/kamen-land.mjs'):
+  board.id==='rimeway'?import('../v3/heroic/iney-land.mjs'):
+  import('../v3/heroic/volnya-land.mjs')
+ ):final(board.id)?import('./finale-land.mjs'):import('./land.mjs'));
  const miniature=globalThis.document?.documentElement?.dataset?.edition==='v3';
  const gallery=globalThis.document?.documentElement?.dataset?.gallery==='summons';
  const [cast,court,islands,weather]=await Promise.all([createCast(art,board,state),buildLand(art,board),
-  miniature?import('../v3/finale/islands.mjs').then(m=>m.makeIslands(art,board)):null,
+  miniature&&!board.heroic?import('../v3/finale/islands.mjs').then(m=>m.makeIslands(art,board)):null,
   miniature&&!gallery?import('../v3/weather-environment.mjs'):null]);
  const air=weather?.makeAtmosphere(art,board);
  step('cast');
  const {litany,varda}=await earlier(art,cast.units,state);
  const elemental=makeElemental(art,board,cast.units);
- const echoes=makeEchoes(art,board);
+ const echoes=await encounterEchoes(art,board,state);
  const grid=inlay(art),surface=hazards(art,board),effects=makeEffects(art),marks=paintBox(art);
  step('effects');
  function summonView(s,e,t,ratio,base){
@@ -106,15 +110,16 @@ export async function makeScene(canvas,state,step=()=>{}){
   art.draw({...view,time:moment,moving:!!clip,redraw});
  }
  function pick(x,y,s,legal=[]){
-  if(cast.bird&&!s.airborne){
+  const giant=cast.lord||cast.bird;
+  if(giant&&!s.airborne){
    let closest=Infinity,part;
    const scale=canvas.clientWidth/(art.camera.right-art.camera.left);
    for(const key of birdParts){
     const u=unit(s,key);if(!u.hp)continue;
-    const p=cast.bird.anchor(key),[px,py]=art.project(p),face=key==='boss';
+    const p=giant.anchor(key),[px,py]=art.project(p),face=key==='boss';
     const dy=face?Math.max(0,Math.abs(py+scale*.33-y)-scale*.73):Math.abs(py-y);
     const d=Math.hypot((px-x)/(face?1:1.71),dy);
-    if(d<Math.max(14,scale*.99)&&d<closest){closest=d;part=u.at}
+    if(d<Math.max(14,scale*.99)&&d<closest&&(!cast.lord||!legal.length||legal.includes(u.at))){closest=d;part=u.at}
    }
    if(part)return part;
   }

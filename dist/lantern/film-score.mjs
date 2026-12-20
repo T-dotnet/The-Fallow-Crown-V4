@@ -3,6 +3,12 @@
 // even when a new recording changes the length of the exchange.
 export const impact=.68;
 const scores={
+ 'heroic-quarry-in':[[0,.44,'earth'],[1,.51,'plank',.17,.71],[4,.3,'ruin',.24,.81],[6,.76,'slam',.24,.95]],
+ 'heroic-quarry-out':[[0,.63,'earth'],[1,.54,'toll',.19,.67],[5,.49,'beacon',.26,.75]],
+ 'heroic-rimeway-in':[[0,.53,'frost'],[2,.44,'skate'],[3,.31,'toll',.22,1.41],[5,.68,'frost',.16,.83]],
+ 'heroic-rimeway-out':[[0,.65,'break'],[3,.78,'toll',.15,1.71],[4,.42,'beacon',.21,1.16],[6,.68,'hoof',.15,.84]],
+ 'heroic-stormlift-in':[[0,.41,'weather'],[1,.72,'charge',.17,.82],[3,.22,'lightning',.26],[6,.7,'break',.13]],
+ 'heroic-stormlift-out':[[0,.55,'ruin'],[3,.4,'beacon',.21,1.16],[5,.56,'charge',.18],[6,.61,'weather',.14]],
  'quarry-prelude':[[0,.44,'earth'],[2,.63,'weather'],[6,.23,'toll',.19,.84]],
  'quarry-in':[[0,.48,'earth'],[3,.72,'plank'],[5,.74,'slam',.18]],
  'quarry-out':[[0,.56,'ruin'],[1,.76,'beacon',.21,.82]],

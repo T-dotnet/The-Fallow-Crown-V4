@@ -4,6 +4,7 @@ import {unit,squad} from './roster.mjs';
 import {opposite,elementOf} from './gems-core.mjs';
 import {weather} from '../v3/weather.mjs';
 import {weatherShots} from './auto-weather.mjs';
+import {lordTactics} from '../v3/heroic/rules-auto.mjs';
 export function nextOrder(s,r){
  if(!s||s.result)return null;
  const b=r.board,h=unit(s,s.active),danger=r.danger(s);
@@ -19,6 +20,15 @@ export function nextOrder(s,r){
  const threat=q=>(danger[q]||0)+(s.fire[q]?3:0);
  const cases=b.crossings||[];
  const risks=q=>threat(q)+(s.frozen.includes(q)&&cases.some((keys,i)=>keys.includes(q)&&!s.bells.includes(b.sluices[i]))?9:0);
+ const trial=b.heroic&&lordTactics(s,r,h,friends,foes,options,danger);
+ if(trial){
+  const call=trial.call();
+  if(call)return action(call);
+  if(s.round<s.limit-2){
+   const critical=hurt.find(v=>v.hp<=v.max*.25&&menu.dressing?.includes(v.at));
+   if(critical)return action('dressing',critical.at);
+  }
+ }
  if(menu.summon&&(s.units.some(u=>u.side==='hero'&&!u.hp)||foes.length>=2))return action('summon');
  if(menu.river&&foes.length>=2)return action('river');
  if(menu.harbour&&hurt.length>=2)return action('harbour');
@@ -49,6 +59,7 @@ export function nextOrder(s,r){
   if(reachable.length&&h.ap>=2)return action('move',reachable[0]);
  }
  function priority(u){
+  if(trial)return trial.priority(u);
   if(b.id==='firebird')return u.egg?22-u.hatch: u.id==='boss'?8:u.technique==='Cinder wind'?13:2;
   if(b.boss)return u.id==='boss'?10:5;
   return u.power+(s.intents.find(x=>x.actor===u.id)?.tiles.includes(h.at)?7:0);
@@ -83,14 +94,24 @@ export function nextOrder(s,r){
   }
   if(shot)score+=shot.value;
   if(!moved)score+=1.5;
-  score-=risks(q)*(shot?1.9:1.2);
-  if(risks(q)>=h.hp)score-=50;
+  if(trial)score-=trial.risk(q,shot,capacity,risks(q));
+  else{
+   score-=risks(q)*(shot?1.9:1.2);
+   if(risks(q)>=h.hp)score-=50;
+  }
   if(b.cell(q).kind==='shelter')score+=1;
   plans.push({q,score,shot});
  }
  const best=plans.sort((a,c)=>c.score-a.score)[0];
  if(best.q!==h.at)return action('move',best.q);
- if(best.shot)return action(best.shot.order,best.shot.to);
+ if(best.shot){
+  const choice=trial?trial.closeAttack(best.shot):best.shot;
+  return action(choice.order,choice.to);
+ }
+ if(trial){
+  const aid=trial.cover();
+  if(aid)return aid;
+ }
  if(menu.bastion&&friends.some(u=>risks(u.at)>7))return action('bastion');
  return action(menu.guard?'guard':'end');
 }

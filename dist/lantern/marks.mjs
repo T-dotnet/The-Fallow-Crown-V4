@@ -46,7 +46,8 @@ export function makeMarks(node,board,rules,world){
     const n=hit.damage;
     const text=n>0?'−'+n:n<0?'+'+(-n):hit.guarded?'Guard':'';
     if(!text||!board.cell(hit.at))continue;
-    const p=project(t>.8&&hit.to||hit.at,.77+t);
+    const anchor=birdParts.includes(hit.id)&&world.cast.lord?.anchor(hit.id);
+    const p=anchor?world.art.project([anchor[0],anchor[1]+.3+t,anchor[2]]):project(t>.8&&hit.to||hit.at,.77+t);
     mark('impact-'+hit.id,null,p,p,text,'impact'+(n<0?' healing':''),esc(text));
    }
    return;
@@ -61,7 +62,7 @@ export function makeMarks(node,board,rules,world){
   const taken=[],avoid=legal.map(at=>project(at,.05));
   const actors=s.units.filter(u=>u.hp&&!(s.airborne&&birdParts.includes(u.id)));
   for(const u of actors){
-   const joint=world.cast.bird?.anchor(u.id),face=joint&&u.id==='boss';
+   const joint=birdParts.includes(u.id)&&(world.cast.lord||world.cast.bird)?.anchor(u.id),face=joint&&u.id==='boss';
    const origin=joint?world.art.project(joint):project(u.at,height(board,s,u));
    const current=u.id===s.active;
    const active=legal.includes(u.at)||mode==='move'&&attacks.includes(u.at);

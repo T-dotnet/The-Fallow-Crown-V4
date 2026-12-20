@@ -1,5 +1,8 @@
 import {byId,chapters} from './story.mjs';
 import {battleWeather} from '../v3/weather.mjs';
+import {campaign3} from '../v3/routes.mjs';
+import {lord} from '../v3/heroic/legend.mjs';
+import {normalizeRewards} from '../v3/heroic/rewards.mjs';
 import {wins,journey,release,keyFor,validOrder,validOrders} from './progress.mjs';
 import {normalize} from './gems-core.mjs';
 import {previous,relics} from './honours.mjs';
@@ -19,6 +22,10 @@ const merge=(a,b)=>[...new Set([...a,...b])];
 function cleanProfile(p={}){
  const cleared=wins(p.cleared),reached=wins(merge(wins(p.reached),cleared));
  const gear={cleared,reached,prior:prior(p.prior),relics:relics({...p,cleared}),gems:normalize(p.gems,cleared)};
+ if(dictionary(p.heroic)){
+  const earned=wins(p.heroic.cleared).filter(id=>cleared.includes(id)&&lord(id));
+  gear.heroic=normalizeRewards({cleared:earned,gear:p.heroic.gear});
+ }
  // Absence selects the original rules for an unfinished pre-training battle.
  // Only the live profile is seeded when a book or manual slot is opened.
  if(Object.hasOwn(p,'training'))gear.training=verifiedTraining(p.training);
@@ -37,6 +44,9 @@ function cleanProfile(p={}){
 // Save separate damage for each phase so a broken arm cannot travel backwards.
 export function formation(profile,id,edition){
  const p=cleanProfile(profile),traces=p.pursuit;
+ // Shared V2 and V3 slots retain the prizes. A fresh V2 deployment
+ // leaves them at home. A recorded one keeps the rules it started with.
+ if(edition!=null&&(String(edition)==='1'||!campaign3()))delete p.heroic;
  const broken=id==='daybreak'?traces.seedvault:id==='seedvault'?traces.rampart:[];
  // A recorded formation freezes its own initiative rules. Untagged orders
  // in a legacy V1 save still replay against their original alternating queue.
@@ -46,6 +56,11 @@ export function formation(profile,id,edition){
 export function award(profile,s){
  if(s.result!=='win'||!valid(s.id))return profile;
  const p=cleanProfile(profile),pursuit=p.pursuit;
+ if(s.heroic){
+  if(!lord(s.id)||!p.cleared.includes(s.id))return profile;
+  const heroic=p.heroic||normalizeRewards({});
+  return {...p,heroic:{...heroic,cleared:merge(heroic.cleared,[s.id])}};
+ }
  if(s.id==='rampart'||s.id==='seedvault'){
   pursuit[s.id]=merge(pursuit[s.id],arms.filter(key=>unit(s,key)?.hp===0));
   if(s.id==='seedvault')pursuit.rescued=Math.max(pursuit.rescued,s.evacuated||0);
@@ -63,7 +78,19 @@ function normalizeBook(data,v){
  const profile=cleanProfile(data.profile),active=valid(data.active)?data.active:'';
  const ending=data.ending===active&&profile.cleared.includes(active)&&!battles[active]?active:'';
  const screen=active&&locations.has(data.screen)?data.screen:'';
- return {version:release,edition:v,profile,battles,active,ending,screen,
+ const extra={};
+ if(v===2&&dictionary(data.heroic)){
+  const h=data.heroic,records={},eligible=id=>lord(id)&&profile.cleared.includes(id);
+  for(const [id,b] of Object.entries(dictionary(h.battles)?h.battles:{})){
+   if(!eligible(id)||!dictionary(b?.formation)||!validOrders(b.orders))continue;
+   records[id]={formation:formation(b.formation,id),orders:b.orders.map(([name,to])=>[name,to])};
+  }
+  const focus=eligible(h.active)?h.active:'';
+  const due=focus&&focus===h.ending&&profile.heroic?.cleared.includes(focus)&&!records[focus]?focus:'';
+  extra.heroic={active:focus,ending:due,battles:records,current:!!focus&&h.current===true,
+   screen:due?'ending':focus&&records[focus]?'battle':focus&&h.screen==='scene'?'scene':'map'};
+ }
+ return {version:release,edition:v,profile,battles,active,ending,screen,...extra,
   updated:Number.isSafeInteger(data.updated)?data.updated:0,revision:Number.isSafeInteger(data.revision)?data.revision:0};
 }
 export function restore(record,rules){
@@ -76,8 +103,9 @@ export function restore(record,rules){
  }
  return s;
 }
-export function openBook(edition,{memory,inherited=[],training,readonly=false}={}){
+export function openBook(edition,{memory,inherited=[],training,readonly=false,heroic=false}={}){
  const v=String(edition)==='1'?1:2,key=keyFor(v);
+ const special=v===2&&heroic===true;
  const store=()=>memory??globalThis.localStorage;
  let available=true;
  function read(k){try{return store().getItem(k)}catch{available=false;return null}}
@@ -104,6 +132,13 @@ export function openBook(edition,{memory,inherited=[],training,readonly=false}={
  const saved=decode(last),initial=normalizeBook(saved,v);
  let filmOnly=!initial||saved.filmOnly===true&&!initial.profile.cleared.length&&!Object.keys(initial.battles).length;
  let book=inherit(initial||{version:release,edition:v,profile:cleanProfile(),battles:{},active:'',ending:'',screen:'',updated:0,revision:0},filmOnly);
+ const unlocked=id=>!!lord(id)&&book.profile.cleared.includes(id);
+ const branch=()=>special?book.heroic||{active:'',ending:'',screen:'',battles:{}}:book;
+ function bookmark(changes){
+  if(special)return {...book,heroic:{...branch(),...changes,current:true}};
+  if(book.heroic?.current)return {...book,...changes,heroic:{...book.heroic,current:false}};
+  return {...book,...changes};
+ }
  function commit(next,keep=false,film=false){
   const record=normalizeBook({...next,updated:Date.now(),revision:book.revision+1},v);
   if(!record)return false;
@@ -128,40 +163,44 @@ export function openBook(edition,{memory,inherited=[],training,readonly=false}={
  }
  function visit(screen,id){
   if(!locations.has(screen)||!valid(id))return false;
+  if(special&&(!unlocked(id)||!['scene','battle','ending'].includes(screen)))return false;
   // Returning from another tab, viewing a replay, or reloading a saved
   // page must not steal Continue or dismiss a pending victory.
-  if(readonly||book.ending||book.active===id&&book.screen===screen)return true;
+  const at=branch();
+  if(readonly||at.ending||at.active===id&&at.screen===screen&&(!book.heroic||book.heroic.current===special))return true;
   if(screen==='ending'||screen==='epilogue'&&(id!=='daybreak'||!book.profile.cleared.includes(id)))return false;
-  return commit({...book,active:id,screen},true,true);
+  return commit(bookmark({active:id,screen}),true,true);
  }
  function finish(id){
-  if(book.ending!==id)return true;
+  if(branch().ending!==id)return true;
+  if(special)return commit({...book,heroic:{...branch(),ending:'',screen:'map',current:false}},true);
   const c=byId(id);
   return commit({...book,active:c.next||id,ending:'',
    screen:c.contract?'village':id==='daybreak'?'epilogue':'map'},true);
  }
  function checkpoint(id,start,orders,s){
   if(!valid(id)||s?.id!==id||!Array.isArray(orders)||!dictionary(start))return false;
+  if(!!s.heroic!==special||special&&(!unlocked(id)||book.ending||branch().ending&&branch().ending!==id))return false;
   // The last order may be delivered twice before the victory film opens.
   // A settled battle stays closed after the film or a reload, including
   // a loss. Only a new deployment can open a paid rematch.
-  const held=book.battles[id];
+  const held=branch().battles[id];
   if(s.result&&s.result!=='win'&&s.result!=='loss')return false;
-  if(s.result&&!held&&(s.result!=='win'||book.profile.cleared.includes(id)))return true;
+  if(s.result&&!held&&(special||s.result!=='win'||book.profile.cleared.includes(id)))return true;
   // A stale final order must not cash in a different deployment. Only
   // the next committed move can settle the stored order history.
   if(s.result&&held&&(orders.length!==held.orders.length+1||!validOrder(orders.at(-1))||
    held.orders.some(([name,to],i)=>orders[i]?.[0]!==name||orders[i]?.[1]!==to)))return false;
-  const battles={...book.battles};
+  const battles={...branch().battles};
   if(s.result)delete battles[id];
   else{
    const deployment=held&&orders.length?held.formation:{...start,training:book.profile.training};
    battles[id]={formation:deployment,orders};
   }
   const profile=award({...book.profile,reached:[...book.profile.reached,id]},s);
-  if(s.result&&held)profile.training=settleTraining(book.profile.training,held.formation,s.result);
+  if(s.result&&held&&!special)profile.training=settleTraining(book.profile.training,held.formation,s.result);
   const ending=s.result==='win'?id:'';
-  return commit({...book,profile,battles,active:id,ending,screen:ending?'ending':s.result?'map':'battle'},true);
+  return commit({...bookmark({battles,active:id,ending,screen:ending?'ending':s.result?'map':'battle'}),profile},true);
  }
  const safe=i=>Number.isInteger(i)&&i>=0&&i<4;
  const slot=i=>key+'.slot.'+(i+1);
@@ -170,7 +209,7 @@ export function openBook(edition,{memory,inherited=[],training,readonly=false}={
   if(!safe(i)||readonly)return false;
   try{
    // A selected map pin is only a preview while the victory film is due.
-   const active=book.ending||(valid(which)?which:book.active);
+   const active=book.ending||(valid(which)&&!book.heroic?.current?which:book.active);
    store().setItem(slot(i),JSON.stringify({...book,active,screen:book.active===active?book.screen:'',
     ending:book.ending===active?active:'',updated:Date.now()}));return true;
   }catch{return false}
@@ -201,5 +240,6 @@ export function openBook(edition,{memory,inherited=[],training,readonly=false}={
  return {seen,visit,checkpoint,save,load,slots,finish,write,
   train:id=>change(train,id),equip:(slot,id)=>change(equip,slot,id),
   get profile(){return book.profile},
-  get current(){return book},get active(){return book.active||chapters.find(c=>!book.profile.cleared.includes(c.id))?.id||'daybreak'}};
+  get raw(){return book},get current(){return special?{...book,...branch()}:book},
+  get active(){return branch().active||book.active||chapters.find(c=>!book.profile.cleared.includes(c.id))?.id||'daybreak'}};
 }

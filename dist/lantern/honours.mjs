@@ -1,5 +1,6 @@
 // The fields share one reliquary. A trophy is a fact about a victory,
 // never a number that can be multiplied by loading or replaying a win.
+import {fitRewards,heroicCalls,heroicCall} from '../v3/heroic/rewards.mjs';
 export const spoils=[
  {id:'firebird',order:'summon',label:'The Phoenix',relic:'Ashen Plume',effect:'Burn every enemy for 11 fire damage and revive one fallen hero at half health.',perk:'Begin with 6 extra HP. Standing fire cannot hurt you.',mark:'ember'},
  {id:'rampart',order:'bastion',label:'The Gatekeeper',relic:'Rampart Clasp',effect:'A pair of shields guards the whole company through the next attack on each hero.',perk:'Take 3 less damage from every hit.',mark:'guard'},
@@ -31,6 +32,7 @@ export function honours(s,profile){
   if(a.relic==='daybreak'){a.ap++;a.maxAP++}
  }
  s.calls=echoes.filter(x=>profile.prior?.includes(x.order)||profile.cleared?.includes(x.id)||x.id==='firebird'&&s.call).map(x=>x.order);
+ fitRewards(s,profile.heroic);
  return s;
 }
 export const previous=[
@@ -40,3 +42,5 @@ export const previous=[
  {id:'lastkey',order:'veyrahour',label:'Veyra’s Hour',mark:'crown',effect:'Stop pending enemy attacks for the round. The terrain still changes and the phoenix still flies.'}
 ];
 export const echoes=[...previous,...spoils];
+export const callFor=order=>echoes.find(c=>c.order===order)||heroicCall(order);
+export const battleCalls=s=>[...echoes,...heroicCalls].filter(c=>s.calls.includes(c.order));

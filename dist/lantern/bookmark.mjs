@@ -1,8 +1,9 @@
-import {route as editionURL} from '../v3/routes.mjs';
+import {route as editionURL,campaign3} from '../v3/routes.mjs';
+import {lord} from '../v3/heroic/legend.mjs';
 // Title Continue and manual loads should agree on the destination. Visiting
 // either menu must leave the company, deployed orders and discoveries alone.
 import {byId,chapters} from './story.mjs';
-import {journey,keyFor,wins,inBattle,validOrders} from './progress.mjs';
+import {journey,keyFor,wins,inBattle,validOrders,heroicProgress} from './progress.mjs';
 import {mainRoad} from './journey.mjs';
 
 export function pendingFilm({active,ending,screen},won,deployed){
@@ -17,6 +18,12 @@ export function pendingFilm({active,ending,screen},won,deployed){
 
 export function resumePoint(record){
  const cleared=wins(record.profile?.cleared);
+ const h=record.heroic;
+ if(campaign3()&&String(record.edition)!=='1'&&h?.current&&!record.ending&&lord(h.active)&&cleared.includes(h.active)){
+  const log=heroicProgress(record),id=h.active;
+  const screen=log.ending===id?'ending':h.screen==='scene'?'scene':h.battles?.[id]&&validOrders(h.battles[id].orders)?'battle':'map';
+  return {id,screen,...(screen==='map'?{}:{heroic:true})};
+ }
  const active=byId(record.active);
  const chapter=active||chapters.find(c=>!cleared.includes(c.id))||chapters.at(-1);
  const {id}=chapter,held=record.battles?.[id];
@@ -50,11 +57,11 @@ export function lanternBookmark(edition,storage){
  if(!data||data.filmOnly&&!data.active){
   return [1,2,3,4].some(i=>read('.slot.'+i))?{load:url('load')}:null;
  }
- const {screen,id}=resumePoint(data),chapter=byId(id);
+ const {screen,id,heroic}=resumePoint(data),chapter=byId(id);
  const selected=chapter.contract?mainRoad(id,data.profile,Object.keys(data.battles).filter(k=>inBattle(data.battles[k]))):id;
  const film={ending:'Ending',epilogue:'Epilogue',prelude:'Introduction',scene:'Opening'}[screen];
  return {updated:data.updated,save:url('save',id),load:url('load',id),
   chapter:selected,map:url('map',selected),
-  href:base+screen+'&battle='+id+(screen==='scene'?'&arrived=1':''),
-  title:'Act '+(chapter.act===5?'V':'IV')+' · '+chapter.title+(film?' · '+film:'')};
+  href:base+screen+'&battle='+id+(screen==='scene'||heroic&&screen==='battle'?'&arrived=1':'')+(heroic?'&heroic=1':''),
+  title:'Act '+(chapter.act===5?'V':'IV')+' · '+(heroic?'Heroic · '+lord(id).name:chapter.title)+(film?' · '+film:'')};
 }

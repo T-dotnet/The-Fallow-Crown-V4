@@ -15,7 +15,9 @@ async function encounter(){
   const {rules}=await import('../lantern/combat.mjs');
   // The viewing room stages performances on a private copy of the
   // quarry. A return address must never swap out that survey.
-  const field=survey(globalThis.document?.documentElement?.dataset?.gallery==='summons'?'quarry':params.get('battle'));
+  const {gallery,heroic}=globalThis.document?.documentElement?.dataset||{};
+  const field=survey(gallery==='summons'?'quarry':params.get('battle'),
+   campaign3()&&heroic==='true'&&gallery!=='summons');
   return [field,rules(field)];
  }
  if(varda){

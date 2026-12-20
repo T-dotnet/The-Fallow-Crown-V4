@@ -1,4 +1,5 @@
 import {route as editionURL} from '../v3/routes.mjs';
+import {lord} from '../v3/heroic/legend.mjs';
 import {acts,byId,chapters} from './story.mjs';
 import {step,painting,fail} from '../shrine/arrival-frame.mjs';
 
@@ -21,7 +22,7 @@ const markup=`<picture class="arrival-detail"></picture>
   <nav id="rescue" aria-label="Loading options" hidden><button type="button">Try again</button><a>Map</a></nav>
  </div>`;
 
-export function makeLoading(root,{edition,id,reduce}={}){
+export function makeLoading(root,{edition,id,reduce,heroic=false}={}){
  const v=String(edition)==='1'?'1':'2';
  const chapter=byId(id)??chapters[0],act=acts.find(a=>a.act===chapter.act);
  const {image,crop,portrait}=battlePainting(chapter.id);
@@ -31,9 +32,10 @@ export function makeLoading(root,{edition,id,reduce}={}){
  delete root.dataset.curtain;delete root.dataset.saver;
  root.dataset.edition=v;root.dataset.district=chapter.id;
  if(typeof reduce==='boolean')root.dataset.reduce=String(reduce);
- root.querySelector('small').innerHTML='Act '+act.numeral+' <b>✦</b> '+act.name;
- root.querySelector('h1').textContent=chapter.title;
- root.querySelector('#loading').textContent=chapter.subtitle;
+ const giant=heroic&&lord(chapter.id);
+ root.querySelector('small').innerHTML='Act '+act.numeral+' <b>✦</b> '+(giant?'Heroic · '+chapter.title:act.name);
+ root.querySelector('h1').textContent=giant?giant.name:chapter.title;
+ root.querySelector('#loading').textContent=giant?giant.challenge:chapter.subtitle;
  const frame=root.querySelector('.arrival-detail');
  frame.style.setProperty('--crop',crop);
  frame.style.setProperty('--portrait-crop',portrait);

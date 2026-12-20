@@ -14,6 +14,7 @@ test('V3 battlefield distribution uses a shared versioned module and a source-mo
   assert.ok(page.includes(url));
   if(kind==='early')assert.ok(page.includes('rel="modulepreload" href="'+url+'"'));
   if(kind==='city'||kind==='late')assert.match(page,/params\.get\('screen'\)==='battle'/);
+  if(kind==='late')assert.ok(page.includes("||params.get('heroic')==='1'?"),'Heroic films use the same render pack as their battles');
   if(kind!=='gallery')assert.ok(page.includes("import('./main.mjs')"));
   else assert.ok(page.includes("import('./gallery.mjs')"));
   assert.equal((page.match(/<script/g)||[]).length,(read.match(/<script/g)||[]).length);

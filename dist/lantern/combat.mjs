@@ -1,6 +1,7 @@
 import {encounter,unit,squad,arms,nests,birdParts,standing,final} from './roster.mjs';
 import {damage,attackElement} from './gems-core.mjs';
-import {honours,echoes} from './honours.mjs';
+import {honours,callFor} from './honours.mjs';
+import {lordTrial,settleLord,useSite} from '../v3/heroic/rules.mjs';
 import {ways} from './steps.mjs';
 import {threats} from './intents.mjs';
 import {byId,limits} from './story.mjs';
@@ -49,10 +50,10 @@ export function rules(b){
  }
  function start(profile={}){
   const s=honours(encounter(b,profile),profile);
-  registerWeather(s,b,profile);
+  registerWeather(s,b,b.heroic?{weatherVersion:1}:profile);
   // The deployment, not the current menu, determines how its orders replay.
   // Untagged journals in either edition predate free party order.
-  if(freeOrder(profile))s.turnOrder='party';
+  if(!b.heroic&&freeOrder(profile))s.turnOrder='party';
   if(unit(s,'mara').uses?.vesna&&!s.calls.includes('vesna'))s.calls.unshift('vesna');
   conditions(s);thaw(s);schedule(s);return s;
  }
@@ -60,12 +61,13 @@ export function rules(b){
   return order==='select'?ready(s).map(u=>u.at):step.targets(s,order);
  }
  function floor(s,u){
+  if(b.heroic)return u.id==='boss'&&step.sealed(s)?u.hp:0;
   if(u.id!=='boss'||!late)return 0;
   if(step.sealed(s))return u.hp;
   return limits[id];
  }
  // Every number in a target card comes from the same calculation as the hit.
- const melee=(v,u)=>['Hammer','Gore','Bite','Hook','Bastion','Winch','Reaper','Judgment','The Crown'].includes(v.technique)&&step.near(v.at,u.at);
+ const melee=(v,u)=>['Hammer','Hammerfall','Gore','Bite','Hook','Bastion','Winch','Reaper','Judgment','The Crown'].includes(v.technique)&&step.near(v.at,u.at);
  function amount(s,u,base,element,source={},bonus=0){
   if(!u?.hp)return 0;
   let n=damage(base,element,source,u)+bonus;
@@ -106,7 +108,8 @@ export function rules(b){
  }
  function settle(s,emit){
   if(s.result)return;
-  if(bird){
+  if(b.heroic)settleLord(b,s,emit);
+  else if(bird){
    for(const key of nests){
     const u=unit(s,key);
     if(!u.hp&&u.egg&&!u.cracked){
@@ -143,10 +146,12 @@ export function rules(b){
    s.undo=null;s.timeline=[];s.intents=[];
    const f=b.boss?b.spawn.boss:s.bells.at(-1)||b.home;
    const loss=b.contract&&errand.loss(b,s)||(s.round>s.limit?'Time ran out':'The company fell');
-   emit({kind:s.result,actor:b.boss?'boss':s.active,from:f,to:f,text:s.result==='loss'?loss:id==='daybreak'?'The river is free':byId(id).title+' · Victory'});
+   const win=b.heroic?lordTrial(id).name+' defeated':id==='daybreak'?'The river is free':byId(id).title+' · Victory';
+   emit({kind:s.result,actor:b.boss?'boss':s.active,from:f,to:f,text:s.result==='loss'?loss:win});
   }
  }
  function interact(s,a,q,emit){
+  if(b.heroic)return useSite(b,s,a,q,{hit,heal,thaw},emit);
   const verb=step.verb(s,q),tiles=[q],hits=[];
   s.bells.push(q);
   let kind='use',text=b.cell(q).name+' · '+verb;
@@ -179,12 +184,12 @@ export function rules(b){
   emit({kind,order:'use',actor:a.id,from:a.at,to:q,hits,tiles,text});
  }
  function pattern(s,a,order,q){
-  const call=echoes.find(x=>x.order===order);
+  const call=callFor(order);
   if(call){
    const allies=['bastion','harbour','deluge'].includes(order);
    const targets=allies?squad(s):step.foes(s);
-   const base=({vesna:b.boss?4:5,harvest:b.boss?5:7,river:16,summon:11})[order]||0;
-   return {tiles:targets.map(x=>x.at),targets,base,element:order==='summon'?'fire':'physical',call};
+   const base=({vesna:b.boss?4:5,harvest:b.boss?5:7,river:16,summon:11,kamen:12,iney:10,volnya:15})[order]||0;
+   return {tiles:targets.map(x=>x.at),targets,base,element:call.element||(order==='summon'?'fire':'physical'),call};
   }
   const tiles=order==='storm'?network(b,s,q):['ember','frost','mend','hammer'].includes(order)?step.zone(q):[q];
   const base=({ember:12,pin:10,frost:11,mend:11,tonic:16,bash:8,hook:8,hammer:11,dressing:10,
@@ -202,7 +207,17 @@ export function rules(b){
    if(order==='summon')s.call=false;
    if(base)hits=targets.map(u=>school.echo(s,a,order,u,base,element));
   }
-  if(order==='deluge'){
+  if(call?.heroic){
+   for(const v of squad(s)){
+    if(order==='kamen')v.ward=true;
+    if(order==='iney')hits.push(heal(v,10));
+    if(order==='volnya'){
+     const focus=Math.min(2,v.maxFocus-v.focus);
+     v.focus+=focus;
+     hits.push({id:v.id,at:v.at,to:v.at,damage:0,hp:v.hp,dead:false,focus});
+    }
+   }
+  }else if(order==='deluge'){
    hits=squad(s).map(u=>heal(u,8));unit(s,'mara').ward=true;
   }else if(order==='veyrahour'){
    s.intents=s.intents.filter(x=>x.actor==='field'||x.kind==='launch'||x.kind==='dive');
@@ -442,7 +457,13 @@ export function rules(b){
   if(order==='guard')return finishPreview(s,order,q,a.loadout?'Brace against wind, reduce damage and counter adjacent melee attacks.':'Brace against wind and reduce damage until your next turn.',[a.at]);
   if(order==='end')return finishPreview(s,order,q,freeOrder(s)?'End the party’s round. All remaining AP expire and enemies act.':'Pass to the next fighter. Unspent AP will expire.',[]);
   if(order==='undo')return blank('Return to '+q+' · Recover 1 AP');
-  if(order==='use')return {text:x.label+' · '+at.name+' · '+price,tiles:[q]};
+  if(order==='use'){
+   if(!b.heroic)return {text:x.label+' · '+at.name+' · '+price,tiles:[q]};
+   const copy=snap(s),events=[],emit=e=>events.push(e);
+   interact(copy,unit(copy,a.id),q,emit);
+   settleLord(b,copy,emit);
+   return {...events[0],text:[...events.map(e=>e.text),price].join(' · ')};
+  }
   if(sky.applies(s,order)){
    const copy=snap(s);
    let event;
@@ -450,6 +471,15 @@ export function rules(b){
    return sky.preview(s,x,q,event);
   }
   const {tiles,base,element,call}=pattern(s,a,order,q);
+  if(call?.heroic){
+   const copy=snap(s),caster=unit(copy,a.id);
+   caster.focus-=x.focus;
+   let event;
+   art(copy,caster,x,q,e=>{event=e});
+   const report=event.hits.filter(h=>h.damage>0).map(h=>h.at+' −'+h.damage+' HP');
+   const aid=order==='kamen'?'Ward party':order==='iney'?'Heal party up to 10 HP':'Party +2 Focus';
+   return {...event,text:[...report,aid,price].join(' · ')};
+  }
   if(call&&base&&a.loadout){
    // A single echo can have different power at every distance. Include
    // the caster's net recovery and any ally returned by the Phoenix.
@@ -484,7 +514,7 @@ export function rules(b){
  }
  function apply(original,order,to){
   const fail=reason=>({ok:false,state:original,events:[],reason,summary:reason});
-  if(!original||original.id!==id||original.result)return fail('Battle over');
+  if(!original||original.id!==id||!!original.heroic!==!!b.heroic||original.result)return fail('Battle over');
   if(order==='select'){
    if(!freeOrder(original))return fail('It’s '+unit(original,original.active).name+'’s turn.');
    const available=ready(original),hero=available.find(u=>u.id===to||u.at===to);

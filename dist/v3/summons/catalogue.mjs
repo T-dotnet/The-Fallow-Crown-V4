@@ -1,4 +1,5 @@
 // A read-only folio. No profile, deployment, inventory or save adapter.
+import {heroicCalls,heroicSet} from '../heroic/rewards.mjs';
 import {echoes,previous} from '../../lantern/honours.mjs';
 import {byId} from '../../lantern/story.mjs';
 
@@ -24,14 +25,20 @@ const leaves={
  harbour:['Pursue Dask and reduce him to 39 HP.',
   'Thirty sacks in a row, the dry ones on top. Tovin knows just how much a boat can carry.'],
  river:['Release both keystones and make Dask yield.',
-  'Below the granary, the women from the winter scales take hammers to the foundations. The river finds its bed.']
+  'Below the granary, the women from the winter scales take hammers to the foundations. The river finds its bed.'],
+ kamen:['Defeat Kamen in the Heroic quarry.',
+  'At dusk the miners leave a light in the deepest gallery. When the king closes his fist, a thousand lamps shine through his fingers.'],
+ iney:['Defeat Iney on the Heroic Rimeway.',
+  'Every spring the hart sheds his cathedral. The children gather the smallest spires and keep them in cups until the ice melts.'],
+ volnya:['Defeat Volnya at the Heroic Stormlift.',
+  'On the first night of thunder the keeper strikes the hoist bell once. A blue flame runs along the cable to answer him.']
 };
 
-export const catalogue=Object.freeze([...echoes.map(item=>{
+export const catalogue=Object.freeze([...[...echoes,...heroicCalls].map(item=>{
  const {id,order}=item,prior=previous.includes(item),chapter=byId(id);
  const [act,source]=early[id]??[chapter.act===4?'IV':'V',chapter.title];
  const [unlock,story]=leaves[order];
- return Object.freeze({...item,act,source,unlock,story,ap:prior?2:3,focus:prior?3:2,kind:'Company summon'});
+ return Object.freeze({...item,act,source,unlock,story,ap:prior?2:3,focus:prior?3:2,kind:item.heroic?'Heroic summon':'Company summon'});
 }),Object.freeze({
  id:'guard',order:'oath',label:'Ferryman’s Oath',act:'I',source:'Tovin Reed',kind:'Companion art',
  unlock:'Hire Tovin at the tavern and bring him into battle.',
@@ -53,7 +60,9 @@ export function returnLink(search){
  }
  if(query.get('back')==='relics'){
   const battle=byId(query.get('from')||query.get('battle'))?.id||'quarry';
-  return {href:'/v3/lantern/?v=3&screen=relics&battle='+battle+'&panel=summons',label:'Relics'};
+  const id=heroicSet(query.get('reward'))?.id;
+  const panel=query.get('panel')==='heroic'?'heroic'+(id?'&reward='+id:''):'summons';
+  return {href:'/v3/lantern/?v=3&screen=relics&battle='+battle+'&panel='+panel,label:'Relics'};
  }
  return {href:'/v3/menu/',label:'V3 menu'};
 }

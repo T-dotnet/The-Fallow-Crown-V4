@@ -55,8 +55,9 @@ function stagePage(page,kind,url){
   html=html.replace('<script type="module" src="gallery.mjs"></script>',
    '<script type="module">'+load+".then(pack=>pack.gallery(),()=>import('./gallery.mjs'))</script>");
  }else{
+  const packed="params.get('screen')==='battle'"+(kind==='late'?"||params.get('heroic')==='1'":"");
   html=html.replace('<link rel="modulepreload" href="main.mjs">','')
-   .replace(normal,"(params.get('screen')==='battle'?"+start+":"+normal+")");
+   .replace(normal,"("+packed+"?"+start+":"+normal+")");
  }
  if(html===page||!html.includes(url))throw Error('Cannot mount '+kind);
  return html;

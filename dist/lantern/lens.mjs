@@ -3,6 +3,131 @@ import {battleFocus,followAction} from '../v2/action-camera.mjs';
 import {mobileDisplay} from '../shrine/resolution.mjs';
 import {mix,smooth,shift} from '../shrine/forge.mjs';
 
+// The combat squares of these giants are several storeys below their
+// faces and weapons. The cuts use their reach through a whole swing.
+// Taking a fresh measurement of a moving wrist on every frame would pull
+// the camera with it and make a replay depend on its previous frame.
+const parts=['boss','left','right'];
+const giants={
+ quarry:{
+  face:[0,6.94,-2.86],arm:[3,2.7,-2],crest:[0,10.48,-5.3],reach:4.54,
+  front:-.193,bank:-.378,pitch:.343
+ },
+ rimeway:{
+  face:[0,6.56,-1.23],arm:[2.13,8,-1.782],crest:[3.25,10.84,-2.43],reach:4.56,
+  front:-.483,bank:-.357,pitch:.338
+ },
+ stormlift:{
+  face:[0,5.25,-2.718],arm:[3,3.06,-1.986],crest:[0,6.931,-3.591],reach:6.79,
+  front:-.361,bank:-.428,pitch:.371
+ }
+};
+
+// Fit both the near boot and the far crown in the actual orthographic
+// axes. The command deck hides during an order. Reserve only the narrow
+// caption and, in Auto, its separate stop control.
+function compose(points,yaw,pitch,size,auto,minSpan){
+ const [w,h]=size;
+ const top=Math.min(.058*h,33),bottom=Math.min(.36*h,(auto?123:69)+(w<536?27:0));
+ const s=Math.sin(yaw),c=Math.cos(yaw),v=Math.sin(pitch),u=Math.cos(pitch);
+ let left=Infinity,right=-Infinity,low=Infinity,high=-Infinity,near=-Infinity,far=Infinity;
+ for(const [x,y,z,r] of points){
+  const px=x*c-z*s,depth=x*s+z*c,py=y*u-depth*v;
+  left=Math.min(left,px-r);right=Math.max(right,px+r);
+  low=Math.min(low,py-r);high=Math.max(high,py+r);
+  near=Math.max(near,depth);far=Math.min(far,depth);
+ }
+ const span=Math.max(minSpan,(right-left)/.891,(high-low)*w/(h-top-bottom));
+ const x=(left+right)*.5,y=(high+low+(top-bottom)*span/w)*.5,z=(near+far)*.5;
+ return {yaw,pitch,span,look:[x*c+z*s,(y+z*v)/u,z*c-x*s]};
+}
+
+function heroicShot(b,s,e,size,auto){
+ const g=giants[b.id],kind=e.kind;
+ if(!g||['move','end','guard','loss','weather','tide','interrupt'].includes(kind))return;
+ const quarry=b.id==='quarry',hart=b.id==='rimeway';
+ const cut=kind==='breach'||kind==='win',strike=kind==='sweep'||kind==='decree';
+ const hit=new Set([e.actor,...(e.hits||[]).map(h=>h.id)]);
+ for(const id of parts)if(b.spawn[id]===e.to&&s.units.some(u=>u.id===id&&u.hp))hit.add(id);
+ if(!cut&&!strike&&!parts.some(id=>hit.has(id)))return;
+
+ const points=[];
+ const add=([x,y,z],r=.33)=>points.push([x,y,z,r]);
+ const seat=(at,person=false)=>{
+  if(!at||!b.cell(at))return;
+  const p=b.point(at);
+  add(p,.364);
+  if(person)add(shift(p,0,1.644),.496);
+ };
+ const limb=sign=>[sign*g.arm[0],g.arm[1],g.arm[2]];
+ const side=e.actor==='left'?-1:e.actor==='right'?1:0;
+ const source=b.point(e.from)||b.point(b.spawn.boss),target=b.point(e.to)||source;
+ if(b.id==='stormlift'&&(strike||cut)){
+  // Volnya's leading pinions rise and fold behind her head before
+  // the dive. Keep the high beat and the landing in the same cut.
+  for(const d of [-1,1]){
+   add([g.reach*d,7.81,-4.87],.33);
+   add([5.68*d,6.57,-6.7],.33);
+  }
+  if(kind==='win')add([-.26,.653,-3.69],.34);
+ }
+ if(cut){
+  // The antlers have already shattered by the time the Hart is
+  // exposed. Move in to his bare nimbus and leave room for the fall.
+  add(b.point(b.spawn.boss),.63);add(g.face,hart?2.49:1.817);
+  if(quarry)add(g.crest,.346);
+  for(const d of [-1,1])add([d*(quarry?3.7:hart?2.447:4.29),g.face[1]-.92,-3],.411);
+  return compose(points,g.front,quarry?.216:.273,size,auto,hart?6.87:8.83);
+ }
+ // Any push, spring or counter can have more than one landing. Keep
+ // the recoil and the original caster in frame for the entire action.
+ seat(e.from,!parts.includes(e.actor));
+ seat(e.to,true);
+ for(const h of e.hits||[]){
+  seat(h.at,true);
+  if(h.to!==h.at)seat(h.to,true);
+ }
+ for(const at of e.path||[])seat(at,true);
+
+ if(strike){
+  add(g.face,.843);
+  const horned=hart&&s.units.some(u=>u.hp&&(u.id==='left'||u.id==='right'));
+  if(horned||!hart){
+   add(g.crest,.321);
+   if(horned)add([-g.crest[0],g.crest[1],g.crest[2]],.321);
+  }else add(g.face,1.801);
+  for(const d of [-1,1]){
+   const p=limb(d);
+   add(p,hart&&!horned?.147:.779);
+   if(!hart||horned)add([g.reach*d,hart?8.952:quarry?4.796:5.126,-2.77],.337);
+   if(quarry&&d===side)add(shift(p,0,3.426),1.342);
+  }
+  for(const at of e.tiles||[])seat(at);
+  const yaw=side?hart&&side<0?-.134:g.bank*side:g.front;
+  return compose(points,yaw,g.pitch,size,auto,10.714);
+ }
+
+ // An attacking hero can stand on either side of the same hand.
+ // Choose the flank which separates the two figures in projection.
+ const contact=parts.includes(e.actor)?source:target;
+ const actor=parts.includes(e.actor)?target:source;
+ const dx=actor[0]-contact[0],dz=actor[2]-contact[2];
+ const yaw=(dx*dz>0||dx*dz===0&&dx<=0?-1:1)*(hart&&hit.has('boss')?.648:.418);
+ for(const id of parts){
+  if(!hit.has(id))continue;
+  const p=id==='boss'?g.face:limb(id==='left'?-1:1);
+  add(p,id==='boss'?1.786:1.101);
+  if(id!=='boss'&&hart){
+   const d=id==='left'?-1:1;
+   add([3.21*d,10.792,-2.481],.522);
+   const other=id==='left'?'right':'left';
+   if(s.units.some(u=>u.id===other&&u.hp))add([-3.21*d,10.792,-2.481],.412);
+   add(g.face,.629);
+  }
+ }
+ return compose(points,yaw,hart?.294:.353,size,auto,5.352);
+}
+
 function spectacle(b,s,e,ratio,mobile){
  const shot=(look,width,height,yaw,pitch)=>({look,span:Math.max(width,height*ratio),yaw,pitch});
  const at=b.point(e.to);
@@ -85,12 +210,12 @@ export function makeLens(world,board,ui,actor,refresh){
   }
   const base=view(),e=clip?.event,t=clip?.progress;
   tactical=base;manual=false;
-  if(ui.reduce||!ui.cinema||s.result){focus.reset();return base}
+  if(ui.reduce||!ui.cinema||s.result&&!(board.heroic&&e?.kind==='win')){focus.reset();return base}
   const [width,height]=size,ratio=width/height;
   const mobile=mobileDisplay()||width<740||height<505;
   if(e?.kind==='summon'){if(!mobile)focus.reset();return world.summonView(s,e,t,ratio,base)}
-  const special=e&&spectacle(board,s,e,ratio,mobile);
-  if(special){if(!mobile)focus.reset();return special}
+  const special=e&&(board.heroic?heroicShot(board,s,e,size,ui.auto):spectacle(board,s,e,ratio,mobile));
+  if(special){if(board.heroic||!mobile)focus.reset();return special}
   if(followAction({phone:mobile,edition:ui.edition,auto:ui.auto,cinema:ui.cinema,reduce:ui.reduce})){
    return focus.follow(base,{time,width,height,insets:bounds,phone:mobile,progress:t,point:id=>board.cell(id)?board.point(id):null,
     surfaces:board.cells,units:s.units,event:e,auto:ui.auto,finished:!!s.result});

@@ -8,6 +8,7 @@ import {acts,chapters} from './story.mjs';
 import {bySeat} from './companions.mjs';
 import {inventory} from './gems-core.mjs';
 import {paintingFor,illuminate} from './atlas-paint.mjs';
+import {choice,seal,stateLabel,trigger,showChoice} from '../v3/heroic/choice.mjs';
 
 const roman=['I','II','III','IV'];
 const town=volume=>volume.act===4?'Chalk Hollow':'Ferry Steps';
@@ -19,7 +20,7 @@ const control=(action,label,sign,extra='')=>'<button type="button" class="seal" 
 
 // Practice, bookmarks and battles in progress may be beyond the current
 // frontier. Keep those seals without upgrading any intervening battles.
-export function route({act,chapter,profile={},edition,from,back,ending,heldIds=[]}){
+export function route({act,chapter,profile={},edition,from,back,ending,heldIds=[],heroic}){
  const volume=acts.find(entry=>entry.act===Number(act))||acts[0];
  const list=chapters.filter(c=>c.act===volume.act);
  const wins=Array.isArray(profile.cleared)?profile.cleared:[];
@@ -34,7 +35,9 @@ export function route({act,chapter,profile={},edition,from,back,ending,heldIds=[
  const prior=list[current.number-2]?.id;
  const departed=current===frontier&&prior&&from===prior&&wins.includes(prior)&&!wins.includes(current.id)?prior:'';
  const party=['mara','ivo','sela'].map(seat=>bySeat(profile,seat)).filter(Boolean);
+ const modes=String(edition)==='1'?[]:list.map(c=>choice(c.id,profile,heroic)).filter(Boolean);
  return {list,current,frontier,available,isolated,volume,wins,pending,held,departed,back,ending,party,
+  ...(modes.length?{choices:Object.fromEntries(modes.map(mode=>[mode.id,mode]))}:{}),
   gems:inventory(wins).length,classic:String(edition)==='1'};
 }
 
@@ -62,7 +65,7 @@ function company({classic,volume,wins,party}){
   fit+'">'+portraits+'</button>'+select+shortcut+'</div>';
 }
 
-function locations({available,held,wins,volume},c,reveal){
+function locations({available,held,wins,volume,choices},c,reveal){
  const pins=available.map(({id,title,number})=>{
   const active=id===c.id,busy=held.has(id),done=wins.includes(id);
   const state=busy?'in progress':done?'complete':'available';
@@ -70,7 +73,7 @@ function locations({available,held,wins,volume},c,reveal){
   const style=busy?'resumable':done?'cleared':'open';
   return '<button type="button" data-act="site" data-anchor="'+id+'" data-choose="'+id+'" data-val="'+id+
    '" class="site '+style+(active?' picked':'')+(id===reveal?' arriving':'')+'" aria-current="'+(active?'location':'false')+
-   '" aria-label="'+title+', '+state+'"><i>'+badge+'</i><span>'+title+'</span></button>';
+   '" aria-label="'+title+', '+state+stateLabel(choices?.[id])+'"><i>'+badge+'</i><span>'+title+'</span>'+seal(choices?.[id])+'</button>';
  }).join('');
  return '<section class="atlas" aria-label="Act '+volume.numeral+' locations">'+pins+
   '<button type="button" class="site quay" data-act="site" data-anchor="town" data-val="town" data-page-link="village" aria-label="'+
@@ -78,16 +81,20 @@ function locations({available,held,wins,volume},c,reveal){
   mapControls(c.title);
 }
 
-function foot({available,held,wins,classic,volume,ending},c){
+function foot({available,held,wins,classic,volume,ending,choices},c){
  const busy=held.has(c.id),won=wins.includes(c.id);
- const action=ending===c.id?link('battle','Play ending','video','primary cut'):
-  link('battle',busy?'Resume':won?'Replay':'Enter battle',busy?'play':won&&!classic?'replay':'strike',
-  'primary cut',busy?'Resume battle':won?'Replay battle':'Enter battle');
+ const heroic=choices?.[c.id];
+ const style='primary cut'+(heroic?' hc-standard':'');
+ const prefix=heroic?'<small>Standard</small>':'';
+ const suffix=heroic?' · Standard':'';
+ const action=ending===c.id?link('battle',prefix+'Play ending','video',style,'Play ending'+suffix):
+  link('battle',prefix+(busy?'Resume':won?'Replay':'Enter battle'),busy?'play':won&&!classic?'replay':'strike',
+  style,(busy?'Resume battle':won?'Replay battle':'Enter battle')+suffix);
  const step=available.length>1?'<div class="turn-page">'+control('prev-site','Previous location','left')+
   control('cycle','Next location','right')+'</div>':'';
  return '<footer class="world-foot"><div class="quest" aria-live="polite" aria-atomic="true"><span class="sup">'+
   'Battle '+roman[c.number-1]+' · '+c.subtitle.replace(/^[IV]+ · /,'')+'</span><h3>'+c.title+'</h3><p>'+
-  c.goal+'</p></div><div class="actions">'+step+link('village',town(volume),'home','town cut',town(volume)+' · Village')+action+'</div></footer>';
+  c.goal+'</p></div><div class="actions">'+step+link('village',town(volume),'home','town cut',town(volume)+' · Village')+action+trigger(heroic)+'</div></footer>';
 }
 
 function menu({wins,volume,pending,list},c){
@@ -156,6 +163,7 @@ export async function mountAtlas(root,ctx){
  root.addEventListener('click',e=>{
   const item=e.target.closest('button');
   if(!item)return;
+  if(item.dataset.hc)return showChoice(item,road.choices?.[c.id],c.title,'map');
   const page=item.dataset.pageLink;
   if(page){
    if($('#vm-menu').open)$('#vm-menu').close();

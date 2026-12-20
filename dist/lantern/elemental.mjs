@@ -133,7 +133,7 @@ export function makeElemental(art,board,units){
   return place(pins[key],center?[.067,-.55,.078]:[0,0,.037],lift(ground(e.from),center?1.611:1.16));
  }
  function update(s,e,progress,time,reduce,view){
-  const show=board.id!=='firebird'&&spell(s,e);
+  const show=board.id!=='firebird'&&!(board.heroic&&['decree','sweep'].includes(e?.kind))&&spell(s,e);
   if(!show||progress<=0||progress>=1||!e.tiles?.length){
    if(active){f.begin(view);f.finish();active=false}
    return;

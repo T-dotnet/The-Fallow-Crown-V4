@@ -52,3 +52,37 @@
   flex-direction:row;align-items:center
  }
 }
+
+/* Preserve the Standard marker, including its bearing arrow at the
+   viewport edge. The second, smaller seal remains on numbered pins. */
+[data-lantern-atlas] .atlas .site:not(.index):has(.hc-seal){padding-right:23px}
+.atlas .site .hc-seal{
+ position:absolute;right:4px;top:50%;transform:translateY(-50%);
+ pointer-events:none;filter:drop-shadow(0 1px 1px #100810)
+}
+.atlas .site .hc-mark{width:15px;height:15px}
+.atlas .site.index .hc-seal{right:1px;top:auto;bottom:1px;transform:none}
+.atlas .site.index .hc-mark{width:10px;height:10px}
+.world-foot .hc-standard span small{
+ display:block;margin-bottom:1px;color:#ffe299;font:660 11px/1 Source,sans-serif;
+ text-transform:uppercase;letter-spacing:.08em
+}
+.world-foot .actions .hc-standard{min-height:46px;padding-block:5px}
+@media(max-width:930px){
+ html[data-campaign=true] .world-foot .actions .hc-trigger{font-size:15px;gap:4px;padding-inline:8px}
+ .world-foot .actions .hc-standard .sigil{display:none}
+ .world-foot .actions .hc-standard{padding-inline:9px}
+}
+@media(max-width:810px) and (orientation:landscape),(max-width:385px){
+ [data-version="2"] .world-foot .actions:has(.hc-trigger) .town{width:45px;padding:4px;flex:none}
+ [data-version="2"] .world-foot .actions:has(.hc-trigger) .town span{display:none}
+ [data-version="2"] .world-foot .actions:has(.hc-trigger) .town .sigil{display:block}
+}
+@media(max-width:650px) and (orientation:landscape),(max-width:350px){
+ .world-foot .actions .hc-trigger .hc-mark{display:none}
+ html[data-campaign=true] .world-foot .actions .hc-trigger{text-align:center;padding-inline:10px}
+}
+@media(max-height:420px) and (orientation:landscape){
+ html[data-campaign=true] .world-foot .actions .hc-trigger,
+ .world-foot .actions .hc-standard{min-height:39px;padding-block:3px}
+}

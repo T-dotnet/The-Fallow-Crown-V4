@@ -12,11 +12,18 @@ here = path(__file__).resolve().parent
 models = path(os.environ.get("KOKORO_DIR", "."))
 work = models / 'takes'
 work.mkdir(exist_ok=True, parents=True)
-lantern = bool(os.environ.get('LANTERN_VOICE'))
-scripts = json.loads(subprocess.check_output(['node',here/('lantern.mjs' if lantern else 'script.mjs')]))
+heroic = bool(os.environ.get('HEROIC_VOICE'))
+lantern = heroic or bool(os.environ.get('LANTERN_VOICE'))
+if heroic:
+ work = models / 'heroic-takes'
+ work.mkdir(exist_ok=True, parents=True)
+scripts = json.loads(subprocess.check_output(['node',here/('heroic.mjs' if heroic else 'lantern.mjs' if lantern else 'script.mjs')]))
 # British Isles and North American language packs. Blends are for the
 # fictional cast. No recordings of the player or impersonations are used.
 cast = {
+ "Kamen":("am_fenrir","bm_george",.48,.825),
+ "Iney":("bm_lewis","bf_lily",.24,.878),
+ "Volnya":("af_kore","bf_emma",.39,.842),
  # Keep the two returning Foreshore voices from Three Last Gates.
  "Petar":("am_puck","am_echo",.27,.734),
  "Dask":("am_onyx","am_fenrir",.14,.886),

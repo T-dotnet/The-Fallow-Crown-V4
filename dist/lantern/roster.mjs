@@ -3,6 +3,7 @@ import {limits,byId} from './story.mjs';
 import {fieldKit} from './economy.mjs';
 import {prepare} from './callings.mjs';
 import {bySeat} from './companions.mjs';
+import {lordParts,lordTrial} from '../v3/heroic/rules.mjs';
 
 // The position of each workshop enemy, role and motion rig use the same key.
 export const residents={
@@ -58,7 +59,8 @@ export function encounter(board,profile={}){
   const u=add([id,recruit?name:fullName,hp+rescued*3,power,range,move,technique,description],null,{...fits[seat],...member});
   if(id==='mara')prepare(u,profile.training);
  }
- if(bird){
+ if(board.heroic)lordParts(board,add);
+ else if(bird){
   add(['boss','The Phoenix',84,14,16,0,'Sunfall','Leaves the perch to dive. An intact egg can revive the phoenix.'], 'fire');
   for(const side of arms)add([side,(side==='left'?'West':'East')+' wing',19,9,14,0,'Cinder wind',
    'Gusts push heroes up to two tiles and ignite their path. Break this wing to stop its gust.'],'fire');
@@ -87,5 +89,6 @@ export function encounter(board,profile={}){
   tide:0,fire:{},ice:{},steam:{},bells:[],broken:[],frozen:[],charged:[],intents:[],timeline:[],undo:null,
   ...fieldKit(units,profile),call:late&&(cleared.includes('firebird')||pursuit.phoenix===true),rescued,evacuated:0,
   ...(id==='kiln'?{buried:[]}:{}),
-  limit:({kiln:6,mooring:6,quarry:9,rimeway:10,stormlift:9,firebird:14,rampart:8,seedvault:8,daybreak:10})[id]};
+  ...(board.heroic?{heroic:true}:{}),
+  limit:board.heroic?lordTrial(id).limit:({kiln:6,mooring:6,quarry:9,rimeway:10,stormlift:9,firebird:14,rampart:8,seedvault:8,daybreak:10})[id]};
 }

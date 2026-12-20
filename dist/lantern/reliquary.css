@@ -1,5 +1,6 @@
 @import url('./shop.css');
 @import url('../varda/basics.css');
+@import url('../v3/heroic/rewards.css');
 
 .reliquary{
  --rq-head:Cinzel,Georgia,serif;--rq-cream:#fff0cd;--rq-gold:#ffdb8f;--rq-hair:#dea65085;--rq-green:#a1f5d8;

@@ -11,11 +11,14 @@ import json
 
 root = Path(__file__).resolve().parents[2]
 work = Path(os.environ.get("KOKORO_DIR", ".")) / "takes"
-lantern = bool(os.environ.get('LANTERN_VOICE'))
+heroic = bool(os.environ.get('HEROIC_VOICE'))
+lantern = heroic or bool(os.environ.get('LANTERN_VOICE'))
+if heroic:
+    work = work.parent/'heroic-takes'
 prologue = bool(os.environ.get('PROLOGUE_VOICE'))
-dest = root / ('dist/prologue' if prologue else 'dist/lantern/voices' if lantern else 'dist/shrine/sound/dialogue')
+dest = root / ('dist/v3/heroic/voices' if heroic else 'dist/prologue' if prologue else 'dist/lantern/voices' if lantern else 'dist/shrine/sound/dialogue')
 dest.mkdir(exist_ok=True, parents=True)
-script = root/'tools/voices'/('lantern.mjs' if lantern else 'script.mjs')
+script = root/'tools/voices'/('heroic.mjs' if heroic else 'lantern.mjs' if lantern else 'script.mjs')
 scripts = json.loads(sp.check_output(['node',script]))
 rate = 24000
 if lantern:

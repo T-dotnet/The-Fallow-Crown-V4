@@ -1,4 +1,4 @@
-// Nine painted tablets. The gold ground, beads and metalwork are shared
+// Painted tablets. The gold ground, beads and metalwork are shared
 // by the little doorways in the index and the large frontispieces.
 const gold='url(#sg-gold)',sun='url(#sg-sun)',sea='url(#sg-sea)',red='url(#sg-red)';
 const milk='#fff3c4',amber='#efb655',ink='#10172e',claret='#7e2027',jade='#7af2d4';
@@ -69,6 +69,49 @@ const tablets={
    p('M15 34 48 43 48 52 14 44Z',gold)+pen('M26 51V71M35 54V64',milk,2)+
    p('M55 56Q56 74 33 83Q49 68 50 54Z',jade))+
   ripples+pen('M60 53V74',milk,3.5)+star(60,46,16),
+ kamen:sky(60,49,32)+rays(16,60,49,p('M57 22 60 14 63 22Z',milk))+
+  pair(p('M60 62 34 55 18 68 18 87 36 99 60 104Z',red,amber,2)+
+   p('M17 79 21 66 35 62 47 76 41 92 31 94Z','#40465a',gold,2.1)+
+   pen('M32 68 39 76 34 87 24 83 23 72Z',amber,1.4)+
+   p('M30 71 35 77 30 84 26 77Z',red,milk,1)+pen('M38 61 48 94 55 100',milk,1.6))+
+  p('M39 42 46 28 74 28 81 42 78 64 69 84 60 93 51 84 42 64Z','#24203a',gold,2)+
+  pair(p('M60 45 39 42 39 57 45 70 49 59 56 65 60 61Z','#96604a')+
+   p('M39 53 53 61 47 55 45 47Z','#e7ad61')+
+   p('M41 49 56 51 58 57 49 56Z',ink)+
+   p('M46 51 55 53 53 55 48 54Z',milk)+
+   p('M60 63 51 60 44 66 48 75 55 70 60 73Z',gold,ink,1.2)+
+   pen('M50 72 56 82M56 74 59 87',amber,1.8))+
+  p('M60 48 65 60 60 64 55 60Z',gold,ink,1.3)+
+  p('M38 47 34 29 44 34 49 23 60 34 71 23 76 34 86 29 82 47Q60 43 38 47Z',gold,claret,1.7)+
+  p('M60 17 70 37 60 48 50 37Z',red,milk,1.9)+star(60,36,8)+
+  pair(dot(43,41,2.1,claret)+dot(49,40,1.6,claret)+star(24,49,5))+star(60,97,5,amber),
+ iney:sky(60,56,29)+rays(12,60,56,p('M58 31 60 22 62 31Z',milk))+
+  pair(p('M60 74 45 73 32 90 43 86 37 99 55 94 60 103Z',sea,milk,1.8)+
+   p('M49 59Q37 50 19 53Q25 67 46 68Z','#d4ffe7',ink,2)+
+   p('M45 64 27 56Q31 64 45 64Z','#148b9c')+
+   pen('M51 58Q23 44 31 27M31 43 21 40 18 34M30 34 25 25M39 50V35L43 28M49 54V38',ink,5.1)+
+   pen('M51 58Q23 44 31 27M31 43 21 40 18 34M30 34 25 25M39 50V35L43 28M49 54V38',gold,3.8)+
+   p('M34 33 31 20 27 33Z',milk)+p('M42 35 44 22 38 33Z',milk)+
+   star(19,31,4)+star(50,34,4)+star(29,78,6,jade))+
+  p('M40 60 50 51 60 53 70 51 80 60 73 72 66 90 60 94 54 90 47 72Z','#b6efef',ink,2)+
+  pair(p('M42 59 56 64 57 81 49 73 52 69Z','#297795')+
+   p('M44 62 55 65 53 69 48 68Z',ink)+dot(51,66,1.3,milk)+
+   pen('M45 58 54 60M52 72 56 83',milk,2))+
+  p('M60 48 65 58 60 72 55 58Z',sea,milk,1.4)+
+  p('M54 85Q60 82 66 85L60 90Z',ink)+star(60,58,5)+star(60,31,12)+star(60,99,5,jade),
+ volnya:sky(60,47,24)+pair(p('M52 65Q23 59 19 28L35 40 32 28 50 46Z','#4a306e',gold,2.2)+
+   p('M48 66Q32 61 16 47Q19 68 42 75L30 76 48 86Z',red,amber,2.1)+
+   pen('M46 59 26 41 34 55M40 68 23 57M40 46 36 37',milk,1.6)+
+   p('M33 78 23 77 26 84 16 95 33 84 30 81Z',gold))+
+  p('M68 45C115 94 43 64 45 87Q42 102 83 80Q80 108 45 100C17 93 31 69 62 67Q77 64 62 57Z',sea,milk,2)+
+  pen('M73 56Q89 71 59 74T39 95M51 95 64 94 74 90',jade,2)+
+  pen('M49 73 52 78 47 83M60 69 63 73 60 79M71 66 75 71 72 76',gold,2.2)+
+  p('M60 53 39 26 50 33 46 21 61 32 78 21 73 35 85 32 69 56Z',gold,ink,1.8)+
+  p('M37 50 52 35 66 38 77 50 70 61 51 65 45 56Z',sea,milk,1.8)+
+  p('M38 47 57 43 52 51 43 54Z',ink)+dot(47,48,2.9,amber)+
+  p('M56 47 68 51 58 53 54 62 40 59 49 56Z',gold)+
+  p('M51 45 59 36 67 43 62 43 58 53Z',milk)+
+  p('M47 58 28 67 36 68 22 77 47 66 39 65Z',milk)+star(62,23,6)+star(93,74,5,jade),
  oath:pair(p('M20 29 27 24 86 83 95 84 104 98 90 101 78 91 78 86Z',gold,ink,2))+
   p('M60 26Q42 40 25 39V58Q25 81 60 99Q95 81 95 58V39Q78 40 60 26Z',gold,claret,2)+
   p('M60 33Q45 43 32 44V58Q32 78 60 92Q88 78 88 58V44Q75 43 60 33Z',sea,ink,2)+
@@ -99,6 +142,15 @@ export function definitions(){
 export function portrait(order){
  return '<svg aria-hidden="true" focusable="false" class="portrait" viewBox="0 0 120 124" stroke-linejoin="round" stroke-linecap="round">'+
   '<use href="#sg-frame"/><use href="#sg-'+order+'"/></svg>';
+}
+
+// The campaign uses a <base> URL and may replace its hash during a fitting.
+// Repeat the painted paths here so a preview never depends on a fragment URL.
+export function tablet(order){
+ if(!Object.hasOwn(tablets,order))return '';
+ const art=(panel+tablets[order]).replaceAll(gold,'#efbb66').replaceAll(sun,'#d28234')
+  .replaceAll(sea,'#207994').replaceAll(red,'#b53827').replaceAll('url(#sg-night)','#14284b');
+ return '<svg aria-hidden="true" focusable="false" class="portrait" viewBox="0 0 120 124" stroke-linejoin="round" stroke-linecap="round">'+art+'</svg>';
 }
 
 // Fine leafwork for the header, central rule and corners of the case.

@@ -8,6 +8,9 @@ import {previous,echoes,prize,attach,relics} from './honours.mjs';
 import {byId} from './story.mjs';
 import {equipmentPlaces,openPlaceHint,returnLabel} from './kit-seats.mjs';
 import {campaign3} from '../v3/routes.mjs';
+import {heroicCalls,heroicSet,equipReward,normalizeRewards,rewardSlots} from '../v3/heroic/rewards.mjs';
+import {cabinet as heroicCabinet} from '../v3/heroic/rewards-ui.mjs';
+import {tablet} from '../v3/summons/icons.mjs';
 
 const accents=globalThis.document?.documentElement?.dataset?.edition==='v3'?
  import('../v3/settlements/accent.mjs').catch(()=>null):null;
@@ -21,11 +24,17 @@ const active=on=>'aria-pressed="'+on+'"';
 
 export function treasury(profile){
  const gear=relics(profile);
- return echoes.map(o=>{
+ const ledger=echoes.map(o=>{
   const early=previous.includes(o);
   return {...o,source:site(o.id),earned:valid(profile.cleared,o.id)||early&&valid(profile.prior,o.order),
    owner:heroes.find(h=>gear[h]===o.id),cost:early?'2 AP · 3 Focus':'3 AP · 2 Focus'};
  });
+ if(campaign3()){
+  const {cleared}=normalizeRewards(profile.heroic);
+  for(const item of heroicCalls)ledger.push({...item,source:site(item.id)+' · Heroic',
+   earned:cleared.includes(item.id),cost:'3 AP · 2 Focus'});
+ }
+ return ledger;
 }
 
 // The medallions use the same repoussé settings as the jeweller. Each
@@ -50,7 +59,7 @@ const dawn='<circle cx="50" cy="41" r="28" fill="#c05c34" stroke="#ffd584" strok
  '<path d="M50 5 66 46 50 70 34 46Z" fill="#feefa7"/><path d="M50 22 59 46 50 60 41 46Z" fill="#008b95"/>'+
  '<path d="M19 67Q50 59 82 67L79 78Q50 71 21 78Z" fill="#0c4662" stroke="#ffde7a" stroke-width="4"/><path d="M50 71 59 81 50 95 41 81Z" fill="#a6f4db"/>';
 const insets={firebird:phoenix,rampart:clasp,seedvault:sheaf,daybreak:dawn};
-const seal=o=>'<i class="rq-medal rq-'+o.id+'" aria-hidden="true">'+setting+
+const seal=o=>o.heroic?'<i class="rq-medal">'+tablet(o.order)+'</i>':'<i class="rq-medal rq-'+o.id+'" aria-hidden="true">'+setting+
  (o.relic?'<svg viewBox="0 0 100 100">'+insets[o.id]+'</svg>':icon(o.mark))+'</i>';
 
 function company(gear,selected,members){
@@ -91,9 +100,14 @@ function ledger(calls,id){
    '</div></li>').join('')+'</ol></section>';
 }
 
-export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,returnTo}){
- const selectedPanel=new URLSearchParams(globalThis.location?.search).get('panel');
- let current=profile,hero='mara',tab=campaign3()&&(selectedPanel==='summons'||globalThis.location?.hash==='#summons')?'summons':'relics';
+export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,returnTo,panel:requestedPanel}){
+ const query=new URLSearchParams(globalThis.location?.search),selectedPanel=query.get('panel')||requestedPanel;
+ const third=campaign3(),hash=globalThis.location?.hash||'';
+ const prizeId=heroicSet(hash.replace(/^#heroic-/,''))?.id||heroicSet(query.get('reward'))?.id;
+ let current=profile,hero='mara',tab='relics';
+ let hunt=prizeId||(selectedPanel==='heroic'&&heroicSet(id)?.id)||normalizeRewards(profile.heroic).cleared[0]||heroicCalls[0].id;
+ if(third&&(selectedPanel==='summons'||hash==='#summons'))tab='summons';
+ if(third&&(selectedPanel==='heroic'||hash.startsWith('#heroic-')))tab='heroic';
  const members=equipmentPlaces(profile);
  const initial=treasury(current).filter(o=>o.relic);
  let selected=relics(current)[hero]||initial.find(o=>o.earned)?.id||initial[0].id;
@@ -110,11 +124,12 @@ export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,r
   const gear=relics(current),calls=treasury(current),list=calls.filter(o=>o.relic),choice=list.find(o=>o.id===selected);
   const gems=inventory(current.cleared).length;
   const before=screen.scrollTop;
-  panel.innerHTML='<nav aria-label="Collection">'+action('relics','Relics <small>'+count(list)+'</small>',active(tab==='relics'))+
+  panel.innerHTML='<nav '+(third?'class="rq-hero-nav" ':'')+'aria-label="Collection">'+action('relics','Relics <small>'+count(list)+'</small>',active(tab==='relics'))+
    action('summons','Summons <small>'+count(calls)+'</small>',active(tab==='summons'))+
+   (third?action('heroic','Heroic <small>'+count(calls.filter(o=>o.heroic))+'</small>',active(tab==='heroic')):'')+
    action('gems','<i>'+gemArt('ice1')+'</i> Gems <small>'+gems+'</small>')+
    action('jobs',icon('jobs')+'Jobs')+'</nav>'+
-   (tab==='summons'?ledger(calls,id):
+   (tab==='summons'?ledger(calls,id):tab==='heroic'?heroicCabinet(current,hunt,hero,members,id):
     '<div class="rq-inventory"><div class="rq-left">'+company(gear,hero,members)+'<p>Choose a hero and a relic. Relics stay with each numbered place.</p>'+
      cabinet(list,selected,members)+'</div>'+altar(hero,choice,prize(gear[hero]),members)+'</div>');
   if(focus){
@@ -126,39 +141,51 @@ export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,r
  function send(event){
   const button=event.target.closest('button[data-rq]');
   if(!button||!screen.contains(button))return;
-  const {rq,key}=button.dataset;
+  const {rq,key}=button.dataset,previousTab=tab;
   let fitted=false;
   status.textContent='';
   if((rq==='battle'&&returnTo==='battle')||(rq==='map'&&back!=='Map')){go('back',id);return}
   if(['map','battle','gems','jobs'].includes(rq)){go(rq,id);return}
-  if(rq==='hero')hero=key;
+  if((rq==='hero'||rq==='wearer')&&heroes.includes(key))hero=key;
   if(rq==='relic')selected=key;
-  if(rq==='relics'||rq==='summons'){
-   tab=rq;
+  if(rq==='relics'||rq==='summons'||third&&(rq==='heroic'||rq==='hunt')){
+   if(rq==='hunt'&&heroicSet(key))hunt=key;
+   tab=rq==='hunt'?'heroic':rq;
    if(campaign3()&&globalThis.history?.replaceState&&globalThis.location?.href){
     // Keep an originating village panel in the query when following
     // a gallery link. Returning from a preview reopens the same list.
     const here=new URL(location.href);
-    if(here.searchParams.get('panel')==='summons')here.searchParams.delete('panel');
-    here.hash=tab==='summons'?'summons':'';
+    if(['summons','heroic'].includes(here.searchParams.get('panel')))here.searchParams.delete('panel');
+    here.searchParams.delete('reward');
+    here.hash=tab==='summons'?'summons':tab==='heroic'?'heroic-'+hunt:'';
     history.replaceState(history.state,'',here);
    }
   }
-  if(rq==='equip'){
-   const worn=relics(current)[hero]===selected;
-   const next={...current,relics:attach(current,hero,worn?null:selected)};
+  if(rq==='equip'||rq==='wear'){
+   const special=rq==='wear';
+   const earned=normalizeRewards(current.heroic);
+   if(special&&(!third||tab!=='heroic'||!rewardSlots.includes(key)||!earned.cleared.includes(hunt)))return;
+   const worn=special?earned.gear[hero]?.[key]===hunt:relics(current)[hero]===selected;
+   const next={...current};
+   if(special)next.heroic={...current.heroic,...equipReward(earned,hero,key,worn?null:hunt)};
+   else next.relics=attach(current,hero,worn?null:selected);
    let saved=false;
    try{saved=save(next)}catch{}
    if(!saved){
     status.textContent='Could not save. Equipment is unchanged.';
     status.scrollIntoView({block:'nearest'});return;
    }
-   fitted=!worn&&next.relics[hero]===selected;
+   fitted=!worn&&(special?next.heroic.gear[hero]?.[key]===hunt:next.relics[hero]===selected);
    current=next;
-   status.textContent=prize(selected).relic+(worn?' removed from ':' assigned to ')+members[hero].name+'.';
+   const piece=special?heroicSet(hunt)[key]:prize(selected).relic;
+   status.textContent=piece+(worn?' removed from ':' assigned to ')+members[hero].name+'.';
   }
   draw(button.dataset);
-  if(fitted)accents?.then(m=>m?.play(panel,'relic'));
+  if(third&&tab!==previousTab)screen.scrollTop=0;
+  if(fitted){
+   const anchor=rq==='wear'?panel.querySelector('[data-piece="'+key+'"]'):panel;
+   accents?.then(m=>m?.play(anchor,'relic'));
+  }
  }
  function escape(e){
   if(e.key!=='Escape'||e.repeat||e.defaultPrevented||e.metaKey||e.altKey||e.ctrlKey)return;

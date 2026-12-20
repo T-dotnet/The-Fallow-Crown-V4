@@ -85,10 +85,16 @@ export async function createCast(art,b,s){
   const {recruit}=await import('../varda/cast.mjs');
   for(const {id} of guests)heroes[id]=recruit(id,art);
  }
+ if(s.units.some(u=>u.heroic))(await import('../v3/heroic/rewards-rig.mjs')).dressRewards(art,heroes,s);
  const roles=guests.map(({id})=>({id,rig:heroes[id],local:localMotion(id,heroes[id].id)}));
- const foes=await makeFoes(art,b,s);
+ const foes=b.heroic?{}:await makeFoes(art,b,s);
+ const lord=b.heroic?await (await (
+  b.id==='quarry'?import('../v3/heroic/kamen.mjs'):
+  b.id==='rimeway'?import('../v3/heroic/iney.mjs'):
+  import('../v3/heroic/volnya.mjs')
+ )).makeLord(art,b):null;
  const bird=b.id==='firebird'?(await import('./bird-actor.mjs')).makeBird(art,b):null;
- const crown=final(b.id)?await (await import('./crown.mjs')).makeCrown(art,b):null;
+ const crown=final(b.id)&&!lord?await (await import('./crown.mjs')).makeCrown(art,b):null;
  crown?.root.position.set(...b.point(b.spawn.boss));
  const units={...heroes,...foes};
  function update(s,e,t,time,reduce,view){
@@ -111,7 +117,11 @@ export async function createCast(art,b,s){
   stageFoes(foes,b,s,e,t,time,reduce,sea);
   if(crown)stageCrown(b,crown,s,e,t,time,reduce,view);
   bird?.update(s,e,t,time,reduce,view);
+  if(lord){
+   const entering=!e&&Number.isFinite(view?.entrance);
+   lord.update(s,entering?{kind:'entrance',hits:[],tiles:[]}:e,entering?view.entrance:t,time,reduce,view);
+  }
   return {event:motion,sample};
  }
- return {heroes,units,bird,crown,update,dispose(){bird?.dispose();crown?.dispose()}};
+ return {heroes,units,bird,crown,lord,update,dispose(){bird?.dispose();crown?.dispose();lord?.dispose()}};
 }

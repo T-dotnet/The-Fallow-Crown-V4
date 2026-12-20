@@ -44,3 +44,15 @@ node --test varda-films.test.mjs varda-film-stage.test.mjs
 ```
 
 The recordings use the same English dialogue controls as the earlier chapters. The establishing shot is silent. The MP3 starts at the beginning of the film so seeking and skipping preserve the timing of each caption.
+
+## V3 Heroic scenes
+
+The dialogue and shot marks live in `dist/v3/heroic/dialogue.mjs`. With the English voice models in `KOKORO_DIR`, record and mix these performances separately. The recorder reuses unchanged takes. The mixer exports one MP3 per exchange and measures playback lengths for the cutscene player.
+
+```sh
+HEROIC_VOICE=1 python3 tools/voices/record.py
+HEROIC_VOICE=1 python3 tools/voices/mix.py
+node --test v3-heroic-film.test.mjs
+```
+
+The tests compare every line with the generated manifest, verify the sound files and check both camera orientations. Watch the last shot of each ending with voices enabled before publishing.

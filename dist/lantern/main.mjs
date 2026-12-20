@@ -1,4 +1,6 @@
-import {route as editionURL} from '../v3/routes.mjs';
+import {route as editionURL,campaign3} from '../v3/routes.mjs';
+import {lord} from '../v3/heroic/legend.mjs';
+import {heroicEntry,heroicReturn} from '../v3/heroic/route.mjs';
 import {pages,entry,mainRoad,afterFilm,firstOfAct,preparePath,villagePanel} from './journey.mjs';
 import {resumePoint} from './bookmark.mjs';
 import {byId,chapters} from './story.mjs';
@@ -10,16 +12,20 @@ const edition=q.get('v')==='1'?1:2,version=String(edition);
 const chosen=q.get('battle'),capture=q.has('capture');
 const replay=q.has('replay'),resume=progress(edition);
 const routeId=byId(chosen)?.id||resume.active||chapters.find(c=>!resume.cleared.includes(c.id))?.id||'daybreak';
-const {page:screen,battle:id}=entry(q.get('screen'),routeId,{replay,capture,arrived:q.get('arrived')==='1',held:resume.pending.includes(routeId)});
+const third=edition===2&&campaign3();
+const branch=heroicEntry(q,routeId,resume,third);
+const {page:screen,battle:id,heroic=false}=branch||entry(q.get('screen'),routeId,{replay,capture,arrived:q.get('arrived')==='1',held:resume.pending.includes(routeId)});
+if(heroic)document.documentElement.dataset.heroic='true';
+else if(q.has('heroic'))q.delete('heroic');
 const chapter=byId(id),prelude=screen==='prelude';
 const coda=screen==='epilogue',film=prelude||screen==='scene'||screen==='ending'||coda,battle=screen==='battle';
 const root=document.getElementById('folio'),load=document.getElementById('load');
-const loading=battle||film?makeLoading(load,{edition,id}):null;
-if(chosen!==id||q.get('screen')!==screen){
+const loading=battle||film?makeLoading(load,{edition,id,heroic}):null;
+if(chosen!==id||q.get('screen')!==screen||location.href!==url.href){
  q.set('battle',id);q.set('screen',screen);
  history.replaceState(history.state,'',url);
 }
-document.title=(coda?'One More Line':chapter.title)+' · The Fallow Crown';
+document.title=(heroic?'Heroic · '+lord(id).name:coda?'One More Line':chapter.title)+' · The Fallow Crown';
 Object.assign(document.body.dataset,{version,page:screen,chapter:id});
 function stylesheet(file){
  return new Promise((resolve,reject)=>{
@@ -34,32 +40,41 @@ let cleanup,navigating=false;
 const bookPromise=Promise.all([import('./book.mjs'),import('../varda/save.mjs'),import('../varda/gear.mjs'),import('../v2/preferences.mjs')]);
 const moduleName=screen==='village'||screen==='jobs'||prelude||coda?screen:battle?'battle':film?'cutscene':screen==='map'?'atlas':screen==='gems'?'gems':screen==='relics'?'reliquary':'ledger';
 const [page,[{openBook,formation},{openCampaign},{summons},{battleSettings,filmSound}]]=await Promise.all([
- import('./'+moduleName+'.mjs'),bookPromise,...styles.map(stylesheet)
+ heroic&&film?import('../v3/heroic/film.mjs'):import('./'+moduleName+'.mjs'),bookPromise,...styles.map(stylesheet)
 ]);
 const training=openCampaign('?v='+version).profile;
-const book=openBook(edition,{inherited:summons(training),training,readonly:capture||film&&replay}),prefs=battleSettings(version);
+const book=openBook(edition,{inherited:summons(training),training,heroic,readonly:capture||film&&replay}),prefs=battleSettings(version);
 const title=edition===1?'/crown.html?screen=title':editionURL('/v2/menu/');
 const origin=byId(q.get('returnBattle'))?.id;
+const returningHeroic=third&&q.get('returnHeroic')==='1'&&lord(origin||id)&&book.profile.cleared.includes(origin||id);
+const returnRecord=returningHeroic?book.raw.heroic||{battles:{}}:book.current;
 // A battle can have ended in another tab while its map was open.
 // Only advertise a return to a battle or film that still exists.
 let back=q.get('back');
 if(back==='battle'||back==='ending'){
  const target=origin||id;
- back=book.current.ending===target?'ending':book.current.battles[target]?'battle':screen==='map'?'chapters':'map';
+ back=returnRecord.ending===target?'ending':returnRecord.battles[target]?'battle':screen==='map'?'chapters':'map';
  q.set('back',back);
 }
 const filmReplay=film&&replay;
-const showPanel=villagePanel(q.get('panel'));
+const showPanel=third&&screen==='relics'&&q.get('panel')==='heroic'?'heroic':villagePanel(q.get('panel'));
 function setPanel(panel){
- panel=villagePanel(panel);
+ panel=screen==='relics'&&third&&panel==='heroic'?'heroic':villagePanel(panel);
  if(panel)q.set('panel',panel);else q.delete('panel');
  history.replaceState(history.state,'',url);
 }
 function link(screen,battle=id,extra={}){
  const params=new URLSearchParams({v:version,screen,battle});
  if(screen==='battle'&&(film||book.current.battles[battle]))params.set('arrived','1');
+ if((heroic||returningHeroic)&&extra.returnBattle)params.set('returnHeroic','1');
  for(const [k,value] of Object.entries(extra))if(value)params.set(k,value);
  return editionURL('/lantern/?'+params);
+}
+const heroicLink=(screen,which,extra={})=>link(screen,which,{heroic:'1',back:back==='chapters'?'chapters':'map',...extra});
+function challenge(which){
+ if(!third||!lord(which)||!book.profile.cleared.includes(which))return link('map',which);
+ if(book.raw.ending)return link('ending',book.raw.ending,{challenge:which,back:back==='chapters'?'chapters':'map'});
+ return heroicLink(...heroicReturn(progress(edition).heroic,which));
 }
 const heldIds=()=>Object.keys(book.current.battles).filter(k=>inBattle(book.current.battles[k]));
 const road=which=>mainRoad(which,book.profile,heldIds());
@@ -88,8 +103,8 @@ function returnUrl(which=id){
  if(back==='chapters')return shelf(which);
  const prior=preparePath(screen,'back',q);
  const target=origin||which;
- if(back==='ending'&&book.current.ending===target)return link('ending',target);
- if(back==='battle'&&book.current.battles[target])return link('battle',target);
+ if(back==='ending'&&returnRecord.ending===target)return (returningHeroic?heroicLink:link)('ending',target);
+ if(back==='battle'&&returnRecord.battles[target])return (returningHeroic?heroicLink:link)('battle',target,{arrived:'1'});
  if(back==='diary')return link('diary',byId(q.get('returnLeaf'))?.id||which,prior);
  if(back==='village')return link('village',road(which),prior);
  if(back==='relics'||back==='jobs')return preparation(back,which);
@@ -102,6 +117,7 @@ function leave(href,replace=false){
 }
 function go(to,which=id,options={}){
  if(!byId(which))which=id;
+ if(to==='challenge')return leave(challenge(which),true);
  if(to==='back')return leave(screen==='map'&&!['battle','ending','title'].includes(back)?shelf(which):returnUrl(which),true);
  if(to==='menu')return leave(title);
  if(to==='chapters')return leave(shelf(which));
@@ -111,6 +127,15 @@ function go(to,which=id,options={}){
  if(to==='finished'){
   if(filmReplay)return leave(returnUrl(which),true);
   if(screen==='ending')book.finish(id);
+  if(heroic){
+   if(screen==='scene')return leave(heroicLink('battle',id,{arrived:'1'}),true);
+   return leave(back==='chapters'?shelfUrl(id):link('map',id,{from:id}),true);
+  }
+  const after=q.get('challenge');
+  if(third&&lord(after)&&book.profile.cleared.includes(after)&&(screen==='ending'||coda)){
+   if(screen==='ending'&&id==='daybreak')return leave(link('epilogue',id,{challenge:after}),true);
+   return leave(challenge(after),true);
+  }
   const next=byId(q.get('nextBattle'))?.id;
   if(next&&next!==id&&!book.current.ending&&(screen==='ending'||coda)){
    if(screen==='ending'&&id==='daybreak')return leave(link('epilogue',id,{nextBattle:next}),true);
@@ -119,12 +144,14 @@ function go(to,which=id,options={}){
   return leave(link(...afterFilm(screen,id,book.profile,heldIds())),true);
  }
  if(to==='atlas'||to==='map'){
+  if(heroic&&battle)return leave(preparation('map',id));
   if(back==='map')return leave(returnUrl(which),true);
   return leave(battle?preparation('map',road(which)):link('map',road(which)));
  }
  if(to==='battle'||(screen==='village'&&to==='scene'))return leave(launch(which));
  if(to==='ending'&&screen==='map'&&book.current.ending===which)return leave(launch(which));
  if(['prelude','scene','ending','epilogue'].includes(to)){
+  if(heroic&&to==='ending')return leave(heroicLink('ending',id),true);
   const destination=to==='prelude'?firstOfAct(which):which;
   const replayOptions={...preparePath(screen,to,q),replay:'1',returnLeaf:options.returnLeaf||which};
   return leave(link(to,destination,battle?{}:replayOptions),battle);
@@ -140,7 +167,8 @@ function ready(){
 }
 function resumeSlot(index){
  if(index!==undefined&&!book.load(index))return false;
- const {screen:restore,id:which}=resumePoint(book.current);
+ const {screen:restore,id:which,heroic:echo}=resumePoint(book.raw);
+ if(echo)return leave(heroicLink(restore,which,{arrived:'1'}),true);
  leave(link(restore,which,restore==='scene'?{arrived:'1'}:{}),true);return true;
 }
 if(loading)loading.step('hud');
@@ -152,13 +180,15 @@ const remember=key=>{
  if(!capture&&!filmReplay&&(!synced||key!==id))book.visit(screen,key);
 };
 if(synced)history.replaceState(null,'',url);
-if(!capture&&!filmReplay&&book.current.ending&&(battle||prelude||screen==='scene')){
+if(!capture&&!filmReplay&&heroic&&book.raw.ending){
+ leave(challenge(id),true);
+}else if(!capture&&!filmReplay&&book.current.ending&&(battle||prelude||screen==='scene')){
  // Refreshing a result screen or following a direct chapter link must
  // respect the same handoff as launching the encounter from a map pin.
- leave(launch(id),true);
+ leave(heroic?heroicLink('ending',book.current.ending):launch(id),true);
 }else if(battle){
  root.id='play';
- root.setAttribute('aria-label',chapter.title);
+ root.setAttribute('aria-label',heroic?lord(id).name:chapter.title);
  cleanup=await page.playBattle(root,ctx);
 }else if(film){
  if(!filmReplay&&!capture){book.seen(id);remember(id)}
@@ -169,7 +199,7 @@ if(!capture&&!filmReplay&&book.current.ending&&(battle||prelude||screen==='scene
  if(screen==='map'){
   const held=Object.fromEntries(Object.entries(book.current.battles).filter(([,b])=>inBattle(b)));
   const pending=[id,book.active,...Object.keys(held)].find(key=>held[key]&&byId(key)?.act===chapter.act);
-  cleanup=await page.mountAtlas(root,{edition,go,capture,heldIds:Object.keys(held),chapter:id,act:chapter.act,back,ending:book.current.ending,from:q.get('from'),
+  cleanup=await page.mountAtlas(root,{edition,go,capture,heldIds:Object.keys(held),chapter:id,act:chapter.act,back,heroic:resume.heroic,ending:book.current.ending,from:q.get('from'),
    profile:{...book.profile,battle:pending?{id:pending}:null},selected(key){
     q.set('battle',key);history.replaceState(history.state,'',url);
     document.title=byId(key).title+' · The Fallow Crown';
@@ -185,10 +215,10 @@ if(!capture&&!filmReplay&&book.current.ending&&(battle||prelude||screen==='scene
   const dialog=page.mountGems(root,{profile:book.profile,suspended:ctx.suspended,returnTo:ctx.returnTo,loadout:book.profile.gems,cleared:book.profile.cleared,
    onChange:gems=>book.write({...book.profile,gems}),onClose:ctx.back});
   cleanup=typeof dialog==='function'?dialog:dialog?.destroy;
- }else if(screen==='relics')cleanup=page.mountTreasury(root,{...ctx,save:book.write});
+ }else if(screen==='relics')cleanup=page.mountTreasury(root,{...ctx,save:book.write,panel:showPanel,setPanel});
  else cleanup=page.mountLedger(root,{...ctx,screen,slots:book.slots,save:index=>book.save(index,id),load:resumeSlot,
   autosave:book.current.updated&&book.current.active?book.current:null});
- if(!synced&&['map','village','jobs','gems','relics'].includes(screen))remember(byId(q.get('battle'))?.id||id);
+ if(!synced&&!returningHeroic&&['map','village','jobs','gems','relics'].includes(screen))remember(byId(q.get('battle'))?.id||id);
  ready();
 }
 addEventListener('pagehide',()=>{if(typeof cleanup==='function')cleanup()},{once:true});

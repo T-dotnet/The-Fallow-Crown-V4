@@ -4,6 +4,7 @@
 // across that edge, but only a staircase or a ramp carries a walking figure.
 import {buildRoadBoard} from '../shrine/road-board.mjs';
 import {villages} from './village-maps.mjs';
+import {heroicSurveys} from '../v3/heroic/boards.mjs';
 
 const surveys={
  quarry:{
@@ -108,11 +109,13 @@ const freeze=Object.freeze,list=(a=[])=>freeze([...a]);
 const words=s=>list(s?s.split(' '):[]),rows=(a=[])=>list(a.map(words));
 const cache=new Map();
 
-export function board(id){
- if(cache.has(id))return cache.get(id);
+export function board(id,heroic=false){
  const contract=villageIds.includes(id);
  if(!contract&&!ids.includes(id))throw new RangeError('Unknown lantern encounter '+id);
- const d=contract?villages[id]:surveys[id],boss=id==='firebird',width=d.levels[0].length,height=d.levels.length;
+ const lord=heroic===true&&Object.hasOwn(heroicSurveys,id);
+ const key=lord?'heroic:'+id:id;
+ if(cache.has(key))return cache.get(key);
+ const d=lord?heroicSurveys[id]:contract?villages[id]:surveys[id],boss=lord||id==='firebird',width=d.levels[0].length,height=d.levels.length;
  const goals=list(Object.keys(d.sites)),goal=goals.at(-1);
  const controls=goals,ramps=rows(d.ramps),crossings=rows(d.crossings),lanes=rows(d.lanes);
  const marks={...d.marks};
@@ -133,12 +136,13 @@ export function board(id){
  const anchors=id==='quarry'?controls:list(),sluices=id==='rimeway'?list(controls.slice(0,2)):list();
  const workers=id==='rimeway'?list(controls.slice(2)):list(),relays=id==='stormlift'?list(controls.slice(0,3)):list();
  const map=freeze({...raw,revision:1,width,height,boss,contract,party,spawn,spawns:freeze(d.spawns),
+  ...(lord?{heroic:true,dais:list(['F4','G4','H4'])}:{}),
   ...(contract?{apprentices:id==='kiln'?list(controls.slice(0,-1)):list(),cargo:rows(d.cargo)}:{}),
   positions,cells,field:cells,cell,point:key=>cell(key)?.p,types:freeze(raw.types),plan:list(raw.plan),
   stairs:list(raw.stairs.map(list)),bridges,causeway,ramps,goals,controls,bells:controls,
   anchors,sluices,workers,crossings,relays,hoist:relays.length?goal:undefined,conductors:words(d.conductors),
-  nests:boss?goals:list(),lanes,charge:list(lanes.flat()),evacuees:list(),lanterns:list(),
+  nests:id==='firebird'?goals:list(),lanes,charge:list(lanes.flat()),evacuees:list(),lanterns:list(),
   pools:marked('~'),reeds:marked('r'),rune:marked('+')[0],seaLevels:list([.032,.137,.335]),oldIds:freeze({})});
- cache.set(id,map);
+ cache.set(key,map);
  return map;
 }

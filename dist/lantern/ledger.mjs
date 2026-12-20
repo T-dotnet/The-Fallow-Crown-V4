@@ -32,10 +32,10 @@ function focus(entry){
 function row(entry,i,saving){
  let details='<strong>Empty slot</strong>';
  if(entry){
-  const c=focus(entry),p=entry.profile;
+  const restore=resumePoint(entry),c=restore.heroic?byId(restore.id):focus(entry),p=entry.profile;
   const place={village:'Village',gems:'Jeweller',relics:'Reliquary',jobs:'Jobs &amp; Gear',prelude:'Introduction',scene:'Opening',epilogue:'Epilogue'};
-  const located=resumePoint(entry).screen;
-  const state=entry.ending===c.id?'Ending':place[located]||(located==='battle'?'In battle':actName(c));
+  const located=restore.screen;
+  const state=(restore.heroic?'Heroic · ':'')+(located==='ending'?'Ending':place[located]||(located==='battle'?'In battle':actName(c)));
   details='<strong>'+c.title+'</strong><span>'+state+' · '+victories(p).length+'/'+chapters.length+
    ' victories · '+inventory(p?.cleared).length+' gems</span><small>'+date(entry.updated)+'</small>';
  }
@@ -45,12 +45,13 @@ function row(entry,i,saving){
 const rows=(slots,saving)=>[0,1,2,3].map(i=>row(slots[i],i,saving)).join('');
 function records(ctx){
  const saving=ctx.screen==='save',verb=saving?'Save':'Load',slots=ctx.slots();
- const auto=!saving&&ctx.autosave&&byId(ctx.autosave.active);
+ const point=!saving&&ctx.autosave&&resumePoint(ctx.autosave);
+ const auto=point&&byId(point.heroic?point.id:ctx.autosave.active);
  const note=saving?'Each slot keeps your jobs, JP, gear, crew, supplies, silver, gems, relics and unfinished battles together.':
   slots.some(Boolean)?'Choose a slot to restore the company and its unfinished battles.':'No manual saves yet. Choose Save game from the campaign menu to make one.';
  return '<article class="ll-records"><header>'+back+'<div><p class="ll-label">Acts IV &amp; V · '+saveEdition(edition(ctx))+
   '</p><h1>'+verb+' game</h1></div>'+pennant+'</header>'+
-  (auto?'<button type="button" class="ll-auto" data-do="resume">'+icon('play')+'<span>Resume autosave<small>'+auto.title+' · '+date(ctx.autosave.updated)+'</small></span></button>':'')+
+  (auto?'<button type="button" class="ll-auto" data-do="resume">'+icon('play')+'<span>Resume autosave<small>'+(point.heroic?'Heroic · ':'')+auto.title+' · '+date(ctx.autosave.updated)+'</small></span></button>':'')+
   '<div class="ll-slots" role="group" aria-label="Manual saves">'+rows(slots,saving)+'</div>'+
   '<p role="status" aria-atomic="true">'+note+'</p>'+flourish+'</article>'+
   '<dialog aria-labelledby="ll-question" aria-describedby="ll-reason"><h2 id="ll-question"></h2>'+
@@ -188,7 +189,7 @@ export function mountLedger(root,ctx){
   }
   pending={i,updated:entry.updated};
   $('#ll-question').textContent=(saving?'Replace':'Load')+' slot '+(i+1)+'?';
-  const title=focus(entry).title;
+  const point=resumePoint(entry),title=point.heroic?'Heroic · '+byId(point.id).title:focus(entry).title;
   $('#ll-reason').textContent=saving?'Your current campaign will replace this copy of '+title+'.':
    'Loading '+title+' will replace your Acts IV and V autosave. Your manual saves and earlier acts will stay intact.';
   modal.showModal();

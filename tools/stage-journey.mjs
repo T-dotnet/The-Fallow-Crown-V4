@@ -14,6 +14,14 @@ const sharedBase=new Set(['v2/','varda/','lantern/','prologue/']);
 const battles=new Set(['v2/','v2/acts/battle.html','v2/glassfen/','varda/','lantern/']);
 const towns=new Set(['v2/town/','varda/','lantern/']);
 const style=file=>'<link rel="stylesheet" href="/v3/'+file+'.css">\n';
+const chapterHelp=[
+ '<p><b>Find your battle.</b> New game starts the story. In Chapters, tap an Act and scroll through its battles. View map opens that region.</p>',
+ '<p><b>Try Heroic.</b> Starting in Act IV, win a marked battle on Standard to unlock its Heroic challenge. Each mode saves your battle separately.</p>'
+].join('\n ');
+const skyHelp=[
+ '<p><b>Watch the weather.</b> Rain blocks fire spells. Frost can freeze wet enemies and Storm hits them harder.</p>',
+ '<p><b>Call a spirit.</b> Try Frost on water. Some jobs, skills and weapons make spirits more likely to appear and join you. Friendly spirits attack only enemies. Others strike the nearest fighter on either side.</p>'
+].join('\n ');
 
 function pageHTML(source){
  const doc=readFileSync(new URL(documentPath(source),root),'utf8');
@@ -50,6 +58,8 @@ function pageHTML(source){
   (battles.has(source)?style('command/command')+style('lens/lens'):'');
  html=html.replace('</head>',styles+'</head>');
  if(source===title)html=html
+  .replace('<template id="instructions">','$&\n '+chapterHelp)
+  .replace('<p><b>Turn the view.</b>',skyHelp+'\n $&')
   .replace('<div class="cover-foot">','<div class="cover-foot"><a class="cut quiet summons-link" href="/v3/summons/" aria-label="Summon Gallery"><span data-icon="vesna"></span>Summons</a>')
   .replace('<div class="cover-portrait"></div>','<div class="cover-portrait"></div><div class="illuminated-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>')
   .replace('<div class="rule"></div>','<div class="rule"></div><span class="edition-seal" aria-label="Version 3">V3</span>')

@@ -9,6 +9,18 @@ import {laterBooks} from './dist/shrine/later-chapters.mjs';
 const lists=[chapters,winterRoute,story,...laterBooks.map(b=>b.list)];
 const page=n=>readFileSync(new URL('./dist/v'+n+'/acts/index.html',import.meta.url),'utf8');
 
+test('V3 explains the routes, Heroic unlock and elemental bonuses inside How to play only',()=>{
+ for(const path of ['v3','v3/menu','v2/menu']){
+  const html=readFileSync(new URL('./dist/'+path+'/index.html',import.meta.url),'utf8');
+  const guide=html.match(/<template id="instructions">[\s\S]*?<\/template>/)[0];
+  const tips=['tap an Act','View map opens','Starting in Act IV','on Standard','Rain blocks fire spells','Friendly spirits'];
+  for(const tip of tips){
+   assert.equal(guide.includes(tip),path.startsWith('v3'));
+   assert.ok(!html.replace(guide,'').includes(tip));
+  }
+ }
+});
+
 test('V3 act links work as local bookmarks before the shelf loads, V2 still links to maps',()=>{
  const html=page(3);
  assert.match(html,/<span>Acts<\/span>/);
@@ -37,7 +49,7 @@ async function open(t,{small=false,save={},start='glassfen'}={}){
  };
  const links=lists.map((_,i)=>node({act:String(i+1)})),arrows=['-1','1'].map(change=>node({change})),launch=node();
  function $(key){if(!nodes.has(key))nodes.set(key,node());return nodes.get(key)}
- const all={'nav a':links,'nav a[data-act]':links,'[data-change]':arrows,'.enter':[launch]};
+ const all={'nav a':links,'nav a[data-act]':links,'[data-change]':arrows,'.enter':[launch,$('dialog .enter')]};
  const env={location,Image:function(){return node()},matchMedia:()=>({matches:small}),
   localStorage:{getItem:key=>save[key]??null,setItem:assert.fail,removeItem:assert.fail},
   document:{documentElement:{dataset:{edition:'v3',campaign:'true'}},activeElement:null,
@@ -59,7 +71,7 @@ async function open(t,{small=false,save={},start='glassfen'}={}){
   return !!ev.defaultPrevented;
  }
  function back(){stack.pop();location.href=stack.at(-1);callbacks.hashchange()}
- return {$,links,arrows,launch,stack,click,back,scrolls,rows:()=>$('.entries').children};
+ return {$,links,arrows,launch,stack,click,back,scrolls,rows:()=>$('.entries').children,callbacks};
 }
 
 for(const small of [false,true])test('V3 '+(small?'phone':'desktop')+' switches all five lists in place and keeps View map separate',async t=>{
@@ -133,4 +145,52 @@ test('V3 first visit to a list prefers the held battle, then the next uncomplete
  click(links[0]);
  assert.equal(location.hash,'#ferry');
  assert.equal(launch.label.textContent,'Enter battle');
+});
+
+test('Back dismisses Story before a different battle can replace its launch target',async t=>{
+ const {$,links,click,back,callbacks}=await open(t,{small:true});
+ click(links[1]);
+ click($('#read'));
+ const dialog=$('dialog');
+ assert.equal(dialog.open,true);
+ assert.equal($('#scene-title').textContent,winterRoute[0].title);
+ assert.match($('.watch').href,/battle=scales/);
+ assert.match($('dialog .enter').href,/battle=scales/);
+ // A save notification with no selection change should keep the reader's place.
+ callbacks.storage({key:'fallow.lantern.2'});
+ assert.equal(dialog.open,true);
+ back();
+ assert.equal(dialog.open,false);
+ click($('#read'));
+ assert.equal($('#scene-title').textContent,chapters[0].title);
+ assert.match($('.watch').href,/battle=glassfen/);
+ assert.match($('dialog .enter').href,/battle=glassfen/);
+});
+
+test('Phone shelf indicates hidden rows and clears its edge at the end or when the list fits',async t=>{
+ const {$,links,click,callbacks}=await open(t,{small:true});
+ const entries=$('.entries'),more=()=>$('.ledger').classList.contains('more-battles');
+ Object.assign(entries,{clientHeight:216,scrollHeight:54*chapters.length,scrollTop:0});
+ callbacks.resize();
+ assert.equal(more(),true);
+ entries.scrollTop=entries.scrollHeight-entries.clientHeight-.5;
+ entries.onscroll();
+ assert.equal(more(),false);
+ entries.scrollTop-=32;
+ entries.onscroll();
+ assert.equal(more(),true);
+ entries.scrollTop=0;
+ entries.scrollHeight=54*laterBooks[0].list.length;
+ click(links[3]);
+ assert.equal(more(),false);
+ // Elastic overscroll on a short list must not falsely show the marker.
+ entries.scrollTop=-15;
+ entries.onscroll();
+ assert.equal(more(),false);
+ entries.clientHeight=150;
+ callbacks.resize();
+ assert.equal(more(),true);
+ entries.clientHeight=260;
+ callbacks.resize();
+ assert.equal(more(),false);
 });

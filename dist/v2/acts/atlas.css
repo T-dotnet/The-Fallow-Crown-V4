@@ -301,8 +301,29 @@ nav>span{font:700 clamp(12px,1.1vw,19px) Source,sans-serif;text-transform:upperc
 html[data-campaign=true] nav a:focus-visible,
 html[data-campaign=true] .entries button:focus-visible{outline-offset:-5px}
 @media(max-width:760px) and (orientation:portrait),(max-width:550px){
+ html[data-campaign=true] nav{flex-wrap:wrap;min-height:var(--header);height:auto}
+ html[data-campaign=true] nav a{height:auto;min-height:43px}
+ html[data-campaign=true] .brand{white-space:normal}
+ html[data-campaign=true] :is(.entries strong,.turn-list h2){overflow-wrap:anywhere}
+ html[data-campaign=true] .story{min-width:0;overflow-wrap:anywhere}
+ html[data-campaign=true] :is(.company,.actions){flex-wrap:wrap}
+ html[data-campaign=true] .actions>*{max-width:100%}
  html[data-campaign=true] article{order:0;flex:none}
- html[data-campaign=true] .ledger{flex:none;padding-block:11px 6px;border-bottom:1px solid var(--thread)}
+ html[data-campaign=true] .ledger{position:relative;flex:none;padding-block:11px 8px;border-bottom:1px solid var(--thread)}
+ /* The gilt point occupies the gutter. Only the last few pixels of a
+    scrollable list darken, and neither ornament intercepts taps. */
+ html[data-campaign=true] .ledger.more-battles::before,
+ html[data-campaign=true] .ledger.more-battles::after{
+  content:"";position:absolute;z-index:1;pointer-events:none
+ }
+ html[data-campaign=true] .ledger.more-battles::before{
+  inset:auto 0 8px;height:12px;background:linear-gradient(transparent,#030b1478)
+ }
+ html[data-campaign=true] .ledger.more-battles::after{
+  bottom:0;left:calc(50% - 25px);width:50px;height:8px;
+  background:linear-gradient(90deg,transparent,#d39549 28%,#ffdd8f 50%,#d39549 72%,transparent);
+  clip-path:polygon(0 0,34% 0,50% 56%,66% 0,100% 0,100% 19%,66% 23%,50% 89%,34% 23%,0 19%)
+ }
  html[data-campaign=true] .chapter{padding-bottom:7px}
  html[data-campaign=true] .turn-list{margin:3px 0 5px}
  html[data-campaign=true] .entries{flex:none;max-height:clamp(148px,27dvh,278px)}
@@ -310,7 +331,54 @@ html[data-campaign=true] .entries button:focus-visible{outline-offset:-5px}
  html[data-campaign=true] .mini{width:55px}
  html[data-campaign=true] .story{padding-top:clamp(102px,32vw,192px);padding-bottom:max(11px,env(safe-area-inset-bottom))}
 }
+/* Leave the launch row in reach on a short phone. The preview and the
+   page can still grow with larger type. Only the list scrolls separately. */
+@media(max-width:550px) and (max-height:665px) and (orientation:portrait){
+ html[data-campaign=true] .entries{
+  max-height:clamp(116px,calc(23.5dvh - (env(safe-area-inset-top) + env(safe-area-inset-bottom)) / 2),154px)
+ }
+ html[data-campaign=true] .story{padding-top:clamp(64px,calc(25dvh - 78px),86px)}
+ html[data-campaign=true] .story h1{font-size:27px}
+ html[data-campaign=true] .story h1.long{font-size:23px}
+ html[data-campaign=true] .story .actions{margin-top:8px}
+}
 @media(max-width:370px){
  html[data-campaign=true] nav>span{display:block;font-size:10px;letter-spacing:.08em}
  html[data-campaign=true] nav a{padding-inline:1px;min-width:44px}
+}
+
+/* A Heroic seal never replaces a Standard check or a saved battle mark. */
+.hc-slot[hidden]{display:none}
+.hc-slot:not([hidden]){display:flex;align-self:stretch}
+.entries .hc-row{
+ display:flex;align-items:center;gap:5px;margin-top:3px;color:#ffdb95;
+ font:620 clamp(12px,.99vw,18px)/1 Source,system-ui,sans-serif
+}
+.entries .hc-row .hc-mark{display:block;width:1.16em;height:1.16em}
+.actions:has(.hc-standard){gap:clamp(10px,1.3vw,26px)}
+.hc-standard span small{
+ display:block;margin-bottom:2px;color:#ffe299;font:650 11px/1 Source,sans-serif;
+ text-transform:uppercase;letter-spacing:.11em
+}
+.actions .hc-standard{min-height:48px}
+@media(max-width:920px){
+ .actions:has(.hc-standard){gap:7px;max-width:410px}
+ .actions .hc-standard{font-size:15px;gap:6px;padding-inline:12px}
+ .actions:has(.hc-standard) #read{font-size:15px;gap:4px}
+ html[data-campaign=true] .hc-slot button.hc-trigger{padding-inline:7px;font-size:15px}
+}
+@media(max-width:700px) and (orientation:landscape),(max-width:383px){
+ .hc-standard svg,.actions:has(.hc-standard) #read svg{display:none}
+ .entries .hc-row{margin-top:2px;font-size:11px;gap:3px}
+ html[data-campaign=true] .hc-slot button.hc-trigger{gap:4px;padding-inline:7px}
+ .actions .hc-standard{padding-inline:10px}
+}
+@media(max-width:342px),(max-width:595px) and (orientation:landscape){
+ .hc-slot .hc-trigger .hc-mark{display:none}
+ html[data-campaign=true] .hc-slot button.hc-trigger{text-align:center;padding-inline:11px}
+}
+@media(max-height:400px) and (orientation:landscape){
+ .actions .hc-standard,.actions .hc-slot button.hc-trigger{min-height:41px}
+ .entries button:has(.hc-row){padding-block:3px}
+ .entries button:has(.hc-row) strong{font-size:14px}
 }

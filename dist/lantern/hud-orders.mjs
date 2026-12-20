@@ -6,7 +6,8 @@ import {header,commandRow} from '../v3/command/field.mjs';
 import {artCopy,chanceLabel,condition,skyReport,targetState} from '../v3/command/weather.mjs';
 import {opposite} from './gems-core.mjs';
 import {colours,names,byId} from './story.mjs';
-import {echoes} from './honours.mjs';
+import {callFor} from './honours.mjs';
+import {heroicSet} from '../v3/heroic/rewards.mjs';
 import {unit,standing} from './roster.mjs';
 import {glyph,portrait,likeness} from './hud-signs.mjs';
 
@@ -55,8 +56,10 @@ function ranks(s,rules){
  return '<ol class="ranks'+(queue.length>6?' extended':'')+'" aria-label="Turn order">'+buttons+'</ol>';
 }
 export function heading({s,ui,rules,modern,board,pane}){
- const chapter=byId(s.id),weak=opposite[chapter.element];
- if(campaign3())return header({s,board,wet:rules.wet,forecastOpen:pane==='weather',act:chapter.act===4?'IV':'V',title:chapter.title,objective:rules.objective(s),
+ const chapter=byId(s.id),boss=s.heroic&&heroicSet(s.id);
+ const weak=opposite[boss?.element||chapter.element];
+ const title=boss?'Heroic · '+boss.title.split(',')[0]:chapter.title;
+ if(campaign3())return header({s,board,wet:rules.wet,forecastOpen:pane==='weather',act:chapter.act===4?'IV':'V',title,objective:rules.objective(s),
   level:'Weak to '+names[weak],weak:colours[weak],threats:!!ui.threats,picture:portrait,choose:u=>heroAction(s,rules,u)});
  const clock='Round '+s.round+(s.limit?' / '+s.limit:'');
  const links=modern?'<nav aria-label="Campaign">'+[['village','home','Village'],['jobs','jobs','Jobs'],['atlas','quill','Map']]
@@ -109,7 +112,8 @@ export const help={
  deluge:'Heal and protect the company.',veyrahour:'Stop pending enemy attacks.',
  ember:'Ignite a cross of tiles.',pin:'Interrupt a soldier’s attack.',frost:'Cool burning ground.',
  mend:'Heal nearby allies.',tonic:'Restore health.',summon:'11 fire to all foes. Revive one.',
- bastion:'Shield each hero for one hit.',harbour:'Heal all 15 HP. Douse fire.',river:'16 to all foes. Silence troops.'
+ bastion:'Shield each hero for one hit.',harbour:'Heal all 15 HP. Douse fire.',river:'16 to all foes. Silence troops.',
+ kamen:'12 earth · Ward allies',iney:'10 ice · Heal allies 10 HP',volnya:'15 storm · Allies +2 Focus'
 };
 // The full description remains on the accessible label and the fighter's
 // sheet. Short trays keep range or effect, price and remaining uses together.
@@ -130,7 +134,7 @@ function book({s,u,arts,items,pane,board}){
  const bag=pane==='bag',list=bag?items.filter(o=>o.id==='tonic'):arts;
  const summary=parts(u.ap+' AP',bag?s.supplies+' left':u.focus+' / '+u.maxFocus+' Focus',list.length>4&&list.length+' orders');
  const choices=list.map(o=>{
-  const call=echoes.find(x=>x.order===o.id);
+  const call=callFor(o.id);
   const hint=artCopy(s,board,o,o.reason||o.description||call?.effect||help[o.id]);
   const short=call?help[o.id]:u.loadout&&brief[o.id];
   const detail=short&&!o.reason?'<span class="short">'+esc(artCopy(s,board,o,short))+'</span><span class="full">'+esc(hint)+'</span>':esc(hint);

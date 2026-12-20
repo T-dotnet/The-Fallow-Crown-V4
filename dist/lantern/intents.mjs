@@ -1,5 +1,6 @@
 import {standing,unit,squad,arms,nests,birdParts} from './roster.mjs';
 import {warning} from './village-tactics.mjs';
+import {lordWarnings} from '../v3/heroic/rules-attacks.mjs';
 
 // Plan once, at the end of the previous round. Actors may change position
 // before the blow falls. A telegraph never rotates under a moving player.
@@ -34,6 +35,7 @@ export function threats(b,steps){
   return changes;
  }
  function plan(s){
+  if(b.heroic)return lordWarnings(b,s);
   const round=s.round,heroes=squad(s),list=[];
   if(!heroes.length||s.result)return list;
   const choose=(u,score)=>heroes.slice().sort((a,c)=>score(a)-score(c)||dist(a.at,u.at)-dist(c.at,u.at))[0].at;

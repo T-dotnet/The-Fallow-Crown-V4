@@ -16,6 +16,11 @@ const openings={
  daybreak:  ['boss',    .17, 3.04,  .51,  -.34,  .232,  8.88,  13.46, 9.94]
 };
 export const approachDuration=2.86;
+const heroicOpenings={
+ quarry:['boss',0,3.04,.45,.32,.231,8.2,13.8,8.9],
+ rimeway:['boss',0,4.14,.15,-.28,.217,9.44,15.46,10.32],
+ stormlift:['boss',0,2.05,.2,-.37,.22,7.8,13.3,7.2]
+};
 const mix=(from,to,t)=>from+(to-from)*t;
 function ease(a,b,t){
  const k=Math.min(1,Math.max(0,(t-a)/(b-a)));
@@ -60,7 +65,7 @@ export function stageApproach(root,canvas,ui,skip){
 }
 
 export function approachView(board,state,home,ratio,progress){
- const plan=openings[board.id];
+ const plan=(board.heroic&&heroicOpenings[board.id])||openings[board.id];
  if(!plan||progress>=1)return home;
  const t=Math.max(0,progress);
  const [actor,x,y,z,yaw,pitch,narrow,wide,height]=plan;
@@ -72,20 +77,32 @@ export function approachView(board,state,home,ratio,progress){
  // of the board stays below their feet, including on a wide phone.
  // On a phone the phoenix and the party share the portrait composition.
  // Leave the crest above the aisle as the focus descends to the company.
- const crest=board.id==='firebird'?1-ease(.82,1.17,ratio):0;
+ const crest=board.id==='firebird'||board.heroic?1-ease(.82,1.17,ratio):0;
  // Keep Dask in the upper frame on the way down the steps to the heroes.
  const rise=actor==='boss'&&board.id!=='firebird'?ease(.86,1.51,ratio):0;
+ const hart=board.heroic&&board.id==='rimeway';
  const near=[centre[0]*.91,centre[1]+1.26+crest*2.36+rise*.76,centre[2]-.82];
+ if(board.heroic){
+  // Hold the crown in frame as the party comes into view on a wide
+  // display. A low dive to the boots would lose the boss mid-entrance.
+  if(hart)near[1]=5.04;
+  else near[1]+=ease(.96,1.58,ratio)*(board.id==='stormlift'?1.67:2.47);
+  near[2]-=1.38;
+ }
  const travel=ease(.046,.724,t),settle=ease(.564,1,t);
  const look=target.map((start,i)=>mix(mix(start,near[i],travel),home.look[i],settle));
+ if(hart)look[1]+=.54*ease(.11,.34,t)*(1-ease(.5,.8,t));
  const aspect=ease(.52,1.52,ratio);
  const opening=Math.max(mix(narrow,wide,aspect),height*ratio);
- const company=Math.max(mix(7.36,10.87,aspect),(6.26+crest*8.98+rise*2.7)*ratio);
+ // Leave room for the lifted tines as Iney rears, including square
+ // screens in the gap between the portrait and landscape framing.
+ const company=hart?Math.max(9.83,14.07*ratio):
+  Math.max(mix(7.36,10.87,aspect),(6.26+crest*8.98+rise*(board.heroic?6.48:2.7))*ratio);
  // Blend magnification logarithmically so the pullback doesn't accelerate
  // on short screens, where the rails leave less of the court exposed.
  const width=mix(Math.log(opening),Math.log(company),ease(.05,.695,t));
  const span=Math.exp(mix(width,Math.log(home.span),ease(.451,1,t)));
- return {look,span,
+ return {look,span,...(board.heroic?{entrance:t}:{}),
   yaw:mix(mix(yaw,-yaw*.58,ease(-.07,.807,t)),home.yaw,ease(.602,1,t)),
   pitch:mix(mix(pitch,.425,ease(.06,.746,t)),home.pitch,ease(.537,1,t))};
 }

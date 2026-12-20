@@ -106,3 +106,45 @@
  .lo-spoils .lo-reward{padding:6px 0}
 }
 #play.still #paper,#overlay [data-reduce=true]{animation:none}
+
+/* A Heroic invitation leaves Play ending as the default. The separate
+   victory panel carries the same miniature as the charter and prizes. */
+#overlay .lo-paper :is(.lo-challenge,.lo-heroic){
+ display:grid;align-items:center;grid-template-columns:clamp(72px,16vw,96px) minmax(0,1fr);
+ column-gap:12px;row-gap:7px;margin:12px 0 0;padding:13px;
+ border:1px solid #e6bb6a;border-radius:4px;box-shadow:inset 0 0 0 3px #400f1b,inset 0 0 0 4px #c389524d;
+ background:repeating-linear-gradient(45deg,#ffdfa408 0 1px,transparent 1px 5px),
+  radial-gradient(ellipse at 18% 0%,#a44128,#581322 52%,#291323)
+}
+#overlay .lo-paper .lo-heroic{margin:0;text-align:left;grid-template-columns:clamp(70px,21vw,118px) minmax(0,1fr)}
+#overlay .lo-paper .hc-emblem{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 4px #240915a6)}
+.lo-challenge small,.lo-heroic small{font-weight:650;font-size:14px;color:#ffdd92}
+#overlay .lo-paper .lo-heroic h2{
+ color:#ffdf92;font:660 clamp(23px,5vw,36px)/1.08 var(--title);
+ letter-spacing:0;text-wrap:balance;margin:4px 0 6px
+}
+.lo-heroic strong{font-size:15px;color:#fff4d8}
+#overlay .lo-paper .lo-challenge h3{margin:3px 0;color:#ffebbe;font:640 clamp(17px,3.8vw,22px)/1.12 var(--title)}
+#overlay .lo-paper .lo-challenge p{margin:6px 0 2px;color:#fcefd7;font:510 15px/1.2 Source,sans-serif}
+#overlay .lo-paper .lo-challenge button{
+ grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:7px;
+ min-height:44px;font:680 16px/1.12 Source,sans-serif;color:#451314;
+ border:1px solid #ffe3a2;border-radius:3px;clip-path:none;
+ background:linear-gradient(112deg,#fbd68b,#ffe9ac 50%,#da9945)
+}
+#overlay .lo-paper .lo-challenge button:before{display:none}
+#overlay .lo-paper .lo-challenge button .sigil{width:24px;height:24px;color:inherit}
+.lo-challenge details{grid-column:1/-1}
+.lo-challenge summary{cursor:pointer;color:#ffe1a3;font-size:15px;font-weight:650;padding:7px 3px}
+.lo-heroic+.lo-spoils h3{color:#ffd994}
+#overlay .lo-paper .hc-prizes{list-style:none;padding:0;margin:0}
+#overlay .lo-paper .hc-prizes .hc-gift{display:block;width:100%;height:auto}
+@media(max-width:440px),(max-height:420px){
+ #overlay .lo-paper :is(.lo-challenge,.lo-heroic){column-gap:7px;padding:10px;grid-template-columns:59px minmax(0,1fr)}
+ #overlay .lo-paper .lo-challenge{row-gap:4px;margin-top:8px}
+ #overlay .lo-paper .lo-challenge p{font-size:14px}
+}
+@media(max-width:395px){
+ #overlay .lo-paper .lo-challenge .hc-prizes{grid-template-columns:1fr}
+ #overlay .lo-paper .lo-challenge li span{grid-column:2}
+}

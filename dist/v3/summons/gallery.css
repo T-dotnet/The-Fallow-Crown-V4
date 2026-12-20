@@ -132,7 +132,7 @@ h1{font:650 clamp(17px,4.9vw,35px)/1.16 var(--display);letter-spacing:.035em;tex
 #seek::-moz-range-thumb{width:12px;height:12px;background:var(--gilding);border:2px solid #fff0bc;box-shadow:0 0 0 2px #091528;transform:rotate(45deg);border-radius:4px}
 #seek:disabled{cursor:default}
 
-/* The nine arches form a single scrollable screen on a narrow device. */
+/* The arches form a single scrollable screen on a narrow device. */
 #collection{
  grid-area:rail;position:relative;min-width:0;
  display:flex;align-items:stretch;gap:clamp(5px,.5vw,10px);overflow-x:auto;overflow-y:hidden;
@@ -244,7 +244,7 @@ noscript a{color:var(--gold);text-decoration:underline}
  #viewer{grid-template-rows:minmax(0,1fr) auto}
  .take{display:none}
  #collection{padding-bottom:1px}
- #collection a{flex-basis:0;min-width:0;padding:clamp(5px,.9vh,12px) 2px;font-size:clamp(13px,1.23vw,19px)}
+ #collection a{flex-basis:0;min-width:clamp(84px,7vw,118px);padding:clamp(5px,.9vh,12px) 2px;font-size:clamp(13px,1.23vw,19px)}
  #collection a svg{width:clamp(48px,min(7.8vh,6.8vw),100px)}
  #leaf{
   overflow-y:auto;gap:clamp(6px,1.15vh,16px);

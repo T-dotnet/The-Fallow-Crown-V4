@@ -3,9 +3,9 @@ import {orders,rehearse,present} from './stage-takes.mjs';
 // Seconds at normal campaign speed. The first four use the shared
 // Lantern summon clock, as do the phoenix and the attack it delivers.
 const lengths={vesna:5.16,harvest:5.16,deluge:5.16,veyrahour:5.16,summon:5.16,
- bastion:4.94,harbour:4.95,river:5.09,oath:5.1};
+ bastion:4.94,harbour:4.95,river:5.09,kamen:5.16,iney:5.16,volnya:5.16,oath:5.1};
 const poses={vesna:.356,harvest:.274,deluge:.315,veyrahour:.263,summon:.313,
- bastion:.314,harbour:.368,river:.341,oath:.406};
+ bastion:.314,harbour:.368,river:.341,kamen:.286,iney:.261,volnya:.294,oath:.406};
 function requireOrder(order){
  if(!orders.includes(order))throw new RangeError('Unknown summon '+order);
  return order;
