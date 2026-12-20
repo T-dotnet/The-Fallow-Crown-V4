@@ -29,8 +29,11 @@ export function nextOrder(s,r){
    if(critical)return action('dressing',critical.at);
   }
  }
- if(menu.summon&&(s.units.some(u=>u.side==='hero'&&!u.hp)||foes.length>=2))return action('summon');
- if(menu.river&&foes.length>=2)return action('river');
+ // On the dam the opening bite covers the entire deployment. A
+ // three-AP call leaves a hero rooted and feeds the wolf. Keep the
+ // Phoenix in reserve, and only open the river from safe ground.
+ if(menu.summon&&(s.units.some(u=>u.side==='hero'&&!u.hp)||!b.races&&foes.length>=2))return action('summon');
+ if(menu.river&&foes.length>=2&&(!b.races||!danger[h.at]))return action('river');
  if(menu.harbour&&hurt.length>=2)return action('harbour');
  if(menu.vesna&&hurt.length&&foes.length>=2)return action('vesna');
  if(menu.harvest&&foes.length>=3)return action('harvest');

@@ -19,7 +19,8 @@ export const approachDuration=2.86;
 const heroicOpenings={
  quarry:['boss',0,3.04,.45,.32,.231,8.2,13.8,8.9],
  rimeway:['boss',0,4.14,.15,-.28,.217,9.44,15.46,10.32],
- stormlift:['boss',0,2.05,.2,-.37,.22,7.8,13.3,7.2]
+ stormlift:['boss',0,2.05,.2,-.37,.22,7.8,13.3,7.2],
+ daybreak:['boss',0,3.54,.47,.316,.231,11.87,16.33,10.92]
 };
 const mix=(from,to,t)=>from+(to-from)*t;
 function ease(a,b,t){
@@ -80,29 +81,32 @@ export function approachView(board,state,home,ratio,progress){
  const crest=board.id==='firebird'||board.heroic?1-ease(.82,1.17,ratio):0;
  // Keep Dask in the upper frame on the way down the steps to the heroes.
  const rise=actor==='boss'&&board.id!=='firebird'?ease(.86,1.51,ratio):0;
- const hart=board.heroic&&board.id==='rimeway';
+ const hart=board.heroic&&board.id==='rimeway',wolf=board.heroic&&board.id==='daybreak';
  const near=[centre[0]*.91,centre[1]+1.26+crest*2.36+rise*.76,centre[2]-.82];
  if(board.heroic){
   // Hold the crown in frame as the party comes into view on a wide
   // display. A low dive to the boots would lose the boss mid-entrance.
-  if(hart)near[1]=5.04;
+  if(hart||wolf)near[1]=5.04;
   else near[1]+=ease(.96,1.58,ratio)*(board.id==='stormlift'?1.67:2.47);
   near[2]-=1.38;
  }
  const travel=ease(.046,.724,t),settle=ease(.564,1,t);
  const look=target.map((start,i)=>mix(mix(start,near[i],travel),home.look[i],settle));
  if(hart)look[1]+=.54*ease(.11,.34,t)*(1-ease(.5,.8,t));
+ if(wolf)look[1]+=.835*ease(.064,.373,t)*(1-ease(.504,.817,t));
  const aspect=ease(.52,1.52,ratio);
  const opening=Math.max(mix(narrow,wide,aspect),height*ratio);
  // Leave room for the lifted tines as Iney rears, including square
  // screens in the gap between the portrait and landscape framing.
- const company=hart?Math.max(9.83,14.07*ratio):
+ const company=hart?Math.max(9.83,14.07*ratio):wolf?Math.max(13.71,15.23*ratio):
   Math.max(mix(7.36,10.87,aspect),(6.26+crest*8.98+rise*(board.heroic?6.48:2.7))*ratio);
  // Blend magnification logarithmically so the pullback doesn't accelerate
  // on short screens, where the rails leave less of the court exposed.
  const width=mix(Math.log(opening),Math.log(company),ease(.05,.695,t));
  const span=Math.exp(mix(width,Math.log(home.span),ease(.451,1,t)));
- return {look,span,...(board.heroic?{entrance:t}:{}),
+ // The film covers Dask's change. Start the battle on the emerging
+ // black mane, so skipping the film never opens on an empty terrace.
+ return {look,span,...(board.heroic?{entrance:wolf?mix(.24,1,t):t}:{}),
   yaw:mix(mix(yaw,-yaw*.58,ease(-.07,.807,t)),home.yaw,ease(.602,1,t)),
   pitch:mix(mix(pitch,.425,ease(.06,.746,t)),home.pitch,ease(.537,1,t))};
 }

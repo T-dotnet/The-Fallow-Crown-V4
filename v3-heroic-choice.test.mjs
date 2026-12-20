@@ -6,10 +6,10 @@ import {rewards,rewardNote} from './dist/v3/heroic/rewards.mjs';
 import {route,markup} from './dist/lantern/atlas.mjs';
 import {makeOverlay} from './dist/lantern/overlay.mjs';
 import {byId,chapters,contracts} from './dist/lantern/story.mjs';
-import {board} from './dist/lantern/maps.mjs';
+import {survey} from './dist/lantern/survey.mjs';
 import {rules} from './dist/lantern/combat.mjs';
 
-const ids=['quarry','rimeway','stormlift'];
+const ids=['quarry','rimeway','stormlift','daybreak'];
 function host(t,third=true){
  const before=Object.getOwnPropertyDescriptor(globalThis,'document');
  const doc={documentElement:{dataset:third?{campaign:'true',edition:'v3'}:{}}};
@@ -85,8 +85,37 @@ test('Heroic · adjacent map pins can show earned, held and locked seals at the 
  for(const c of [...chapters,...contracts].filter(c=>!ids.includes(c.id)))assert.equal(choice(c.id,{}),null);
 });
 
+test('Only the Crown Dam has a Heroic seal in Act V, with separate Standard and alternate films',t=>{
+ host(t);
+ const dam=(cleared=[],heroic={},ending='')=>markup(route({act:5,chapter:'daybreak',edition:2,
+  profile:{cleared:['rampart','seedvault',...cleared]},heroic,ending}));
+ const locked=dam();
+ assert.equal((locked.match(/class="hc-seal"/g)||[]).length,1);
+ assert.match(locked,/The Crown Dam, available, Heroic locked, alternate ending/);
+ assert.match(locked,/aria-label="Heroic locked · The Gilded Hunger · Alternate ending"/);
+ assert.doesNotMatch(locked,/data-page-link="epilogue"/);
+ const due=dam(['daybreak'],{},'daybreak');
+ assert.match(due,/aria-label="Play ending · Standard"/);
+ assert.doesNotMatch(due,/data-page-link="epilogue"/);
+ const complete=dam(['daybreak'],{cleared:['daybreak']});
+ assert.match(complete,/data-page-link="epilogue" aria-label="Watch epilogue"/);
+ assert.match(complete,/aria-label="Standard ending"/);
+ assert.match(complete,/aria-label="Replay battle · Standard"/);
+ assert.match(complete,/Heroic won, alternate ending/);
+ const choiceFor=won=>charter(choice('daybreak',{cleared:['daybreak'],heroic:{cleared:won?['daybreak']:[]}}),'The Crown Dam','map');
+ const intro=choiceFor(false);
+ assert.match(intro,/Watch Heroic opening/);
+ assert.match(intro,/Standard story and epilogue stay intact/);
+ assert.match(intro,/wheel drenches one claw/);
+ assert.doesNotMatch(intro,/Watch alternate ending|screen=ending|undefined/);
+ const films=choiceFor(true);
+ assert.match(films,/Watch alternate ending/);
+ assert.match(films,/screen=ending&amp;battle=daybreak&amp;heroic=1&amp;replay=1&amp;back=map/);
+ assert.doesNotMatch(films,/undefined|NaN/);
+});
+
 function result(id,{heroic=false,won=true,edition=2,saved=true}={}){
- const b=board(id,heroic),game=rules(b);
+ const b=survey(id,heroic),game=rules(b);
  const state={...game.start(),result:won?'win':'loss'};
  const profile={cleared:[id],silver:28,heroic:{cleared:heroic&&won?[id]:[]}};
  const made=[];
@@ -134,6 +163,26 @@ test('Heroic · the four prizes and lord title replace ordinary spoils and Next 
  }
 });
 
+test('The Crown Dam offers its alternate ending while keeping the Standard finale first',t=>{
+ host(t);
+ const ordinary=result('daybreak');
+ assert.match(ordinary.html,/Standard ending and epilogue play first/);
+ assert.match(ordinary.html,/Challenge the wolf/);
+ assert.match(ordinary.html,/data-primary data-ending[^]*?Watch finale/);
+ ordinary.go('ending');
+ assert.deepEqual(ordinary.made,[['ending','daybreak']]);
+ const special=result('daybreak',{heroic:true});
+ assert.match(special.html,/Play alternate ending/);
+ assert.match(special.html,/Standard ending and epilogue are unchanged/);
+ assert.doesNotMatch(special.html,/Watch finale|Next ·|data-go="challenge"/);
+ special.go('ending');
+ assert.deepEqual(special.made,[['ending','daybreak']]);
+ const loss=result('daybreak',{heroic:true,won:false});
+ assert.match(loss.html,/dodge Devour/);
+ assert.match(loss.html,/misses everyone, the wolf loses HP/);
+ assert.doesNotMatch(loss.html,/alternate ending|hc-prizes|silver/);
+});
+
 test('V1 and V2 retain the existing map and results even with a shared V3 save',t=>{
  host(t,false);
  for(const edition of [1,2]){
@@ -143,6 +192,9 @@ test('V1 and V2 retain the existing map and results even with a shared V3 save',
   const {html}=result('quarry',{edition});
   assert.match(html,/Next · Act IV · The Rimeway/);
   assert.doesNotMatch(html,/Heroic|hc-|challenge/);
+  const dam=route({act:5,chapter:'daybreak',edition,profile:{cleared:['daybreak'],heroic:{cleared:['daybreak']}}});
+  assert.doesNotMatch(markup(dam),/hc-|Heroic|alternate ending|Watch epilogue/);
+  assert.doesNotMatch(result('daybreak',{edition}).html,/Heroic|alternate ending|wolf/i);
  }
 });
 

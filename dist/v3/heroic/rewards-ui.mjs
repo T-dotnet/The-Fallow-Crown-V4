@@ -39,7 +39,7 @@ export function cabinet(profile,id,seat,members,chapter){
  return '<section class="hq-cabinet" aria-label="Heroic rewards" data-set="'+id+'">'+
   label('sets','Choose a Heroic battle')+sets.map(entry=>{
    const won=record.cleared.includes(entry.id);
-   return choose('hunt',entry.id,entry.id===id,tablet(entry.order)+'<span>'+entry.title.split(',')[0]+
+   return choose('hunt',entry.id,entry.id===id,tablet(entry.order)+'<span>'+(entry.short||entry.title.split(',')[0])+
     '<small data-won="'+won+'">'+icon(won?'confirm':'lock')+(won?'Earned':'Locked')+'</small></span>');
   }).join('')+'</div>'+
   '<article class="hq-call" aria-live="polite"><div>'+

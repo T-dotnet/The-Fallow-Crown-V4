@@ -80,6 +80,14 @@ export function makeMarks(node,board,rules,world){
      x+=(x>w/2?-1:1)*Math.max(50,scale*1.95);
      y=origin[1]-scale*1.14;
     }
+   }else if(joint&&world.cast.lord&&board.id==='daybreak'){
+    // The paw sits directly above the next walkable step. Lead its
+    // counter out to the bank instead of covering an adjacent fighter.
+    const [centre]=world.art.project(world.cast.lord.anchor('boss'));
+    x+=Math.sign(origin[0]-centre||(u.id==='left'?-1:1))*Math.max(29,scale*1.14);
+    y+=scale*.32+8;
+    if(origin[0]>=box.left&&origin[0]<=box.right)x=Math.max(box.left,Math.min(box.right,x));
+    if(origin[1]>=box.top&&origin[1]<=box.bottom)y=Math.min(box.bottom,y);
    }else if(joint)y+=scale*.91+16;
    else if(ship&&u.id!=='boss')x+=(x>=w/2?1:-1)*Math.max(14,scale*.44);
    const point=labelPoint([x,ship?Math.max(y,box.top):y],box,u.egg?54:small?38:48,small?18:25,taken,avoid);

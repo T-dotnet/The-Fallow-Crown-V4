@@ -7,6 +7,7 @@ import {tablet} from './dist/v3/summons/icons.mjs';
 import {rewardPlate} from './dist/v3/heroic/rewards-plates.mjs';
 import {lord} from './dist/v3/heroic/legend.mjs';
 import {spiritOdds} from './dist/v3/affinity.mjs';
+import {spiritForecast,releaseSpirits} from './dist/v3/spirits.mjs';
 import {callFor,echoes,battleCalls} from './dist/lantern/honours.mjs';
 import {damage,attackElement} from './dist/lantern/gems-core.mjs';
 import {mountTreasury,treasury} from './dist/lantern/reliquary.mjs';
@@ -15,7 +16,8 @@ import {survey} from './dist/lantern/survey.mjs';
 import {unit} from './dist/lantern/roster.mjs';
 import {companion} from './dist/lantern/companions.mjs';
 
-const ids=['quarry','rimeway','stormlift'],orders=['kamen','iney','volnya'];
+const ids=['quarry','rimeway','stormlift','daybreak'],orders=['kamen','iney','volnya','hunger'];
+const known=['river',...orders];
 const complete={cleared:ids,gear:{}};
 const all=id=>({weapon:id,armour:id,gem:id});
 const kit={cleared:ids,gear:{mara:all('quarry'),ivo:all('rimeway'),sela:all('stormlift')}};
@@ -45,7 +47,7 @@ test('A Heroic win grants exactly one four-piece set, with distinct illustration
    art.add(svg);
   }
  }
- assert.equal(art.size,12);
+ assert.equal(art.size,16);
  assert.equal(heroicCall('not-a-call'),undefined);
  assert.equal(rewards('firebird'),undefined);
  assert.equal(heroicCall('river'),undefined);
@@ -94,16 +96,16 @@ test('Moving, replacing and removing a piece is atomic and never touches the oth
 
 test('Ordinary victories never unlock a Heroic order. Every place keeps its own kit across new formations',()=>{
  const ordinary=game.start({cleared:ids,prior:orders});
- assert.deepEqual(ordinary.calls,[]);
+ assert.deepEqual(ordinary.calls,['river']);
  assert.equal(ordinary.units.some(u=>u.heroic),false);
  const forged=game.start(equipment({cleared:['quarry'],gear:kit.gear}));
- assert.deepEqual(forged.calls,['kamen']);
+ assert.deepEqual(forged.calls,['river','kamen']);
  assert.ok(!hero(forged,'ivo').heroic&&!hero(forged,'sela').heroic);
- assert.deepEqual(game.start(equipment({cleared:[...ids,...ids]})).calls,orders);
+ assert.deepEqual(game.start(equipment({cleared:[...ids,...ids]})).calls,known);
  for(const pair of [[],['archer','mage'],['guard','marshal'],['healer','torch'],['smith','scout']]){
   const profile={...equipment(kit),fielded:pair,relics:{mara:'firebird'},cleared:[...ids,'firebird']};
   const base=game.start({...profile,heroic:undefined}),s=game.start(profile);
-  assert.deepEqual(s.calls,['summon',...orders]);
+  assert.deepEqual(s.calls,['summon',...known]);
   assert.deepEqual(battleCalls(s).map(c=>c.order),s.calls);
   const troop=s.units.filter(u=>u.side==='hero');
   assert.equal(troop.length,pair.length+1);
@@ -188,12 +190,12 @@ test('All Heroic spells spend 3 AP and 2 Focus once. Exact previews respect elem
   assert.deepEqual(forecast.hits,event.hits);
   assert.deepEqual(forecast.tiles,event.tiles);
   const frame=event.frame;
-  assert.equal(hero(frame,seat).ap,0);
-  assert.deepEqual(frame.calls,orders.filter(key=>key!==set.order));
+  assert.equal(hero(frame,seat).ap,set.order==='hunger'?1:0);
+  assert.deepEqual(frame.calls,known.filter(key=>key!==set.order));
   assert.ok(!game.options(out.state).find(o=>o.id===set.order));
   assert.ok(!game.apply(out.state,set.order).ok);
   for(const foe of s.units.filter(u=>u.side==='enemy')){
-   const base={kamen:12,iney:10,volnya:15}[set.order];
+   const base={kamen:12,iney:10,volnya:15,hunger:18}[set.order];
    const expected=damage(base,set.element,actor,foe);
    assert.equal(100-hero(frame,foe.id).hp,expected);
    assert.ok(forecast.text.includes(foe.at+' −'+expected+' HP'));
@@ -201,7 +203,7 @@ test('All Heroic spells spend 3 AP and 2 Focus once. Exact previews respect elem
   for(const h of s.units.filter(u=>u.side==='hero')){
    const end=hero(frame,h.id);
    assert.equal(!!end.ward,set.order==='kamen');
-   assert.equal(end.hp,h.hp+(set.order==='iney'?10:0));
+   assert.equal(end.hp,h.hp+(set.order==='iney'?10:set.order==='hunger'&&h.id==='mara'?13:0));
    assert.equal(end.focus,h.focus-(h===actor?2:0)+(set.order==='volnya'?2:0));
   }
   assert.deepEqual(s,snapshot);
@@ -209,7 +211,7 @@ test('All Heroic spells spend 3 AP and 2 Focus once. Exact previews respect elem
   hero(empty,seat).focus=1;
   assert.equal(game.apply(empty,set.order,actor.at).ok,false);
   assert.equal(hero(empty,seat).ap,3);
-  assert.deepEqual(empty.calls,orders);
+  assert.deepEqual(empty.calls,known);
  }
 });
 
@@ -234,6 +236,102 @@ test('Heroic spells cannot bypass closed lords, reach an airborne bird or break 
    assert.equal(hero(e.frame,'boss').hp,hero(s,'boss').hp);
    if(s.airborne)assert.equal(e.hits.some(h=>['left','right','boss'].includes(h.id)),false);
   }
+ }
+});
+
+const wolfKit={cleared:['daybreak'],gear:{mara:all('daybreak')}};
+const wolfProfile={cleared:['daybreak'],heroic:wolfKit,weatherVersion:1,spiritVersion:1};
+
+test('The fire set stacks with a Censer Keeper and leaves ordinary socket, armour and spirit rules intact',()=>{
+ for(const job of ['warden','censer']){
+  const profile={...wolfProfile,training:{job}};
+  const s=game.start(profile),m=hero(s),base=hero(game.start({...profile,heroic:undefined}));
+  assert.equal(m.power,base.power+(job==='censer'?5:4));
+  assert.equal(m.hp,base.hp+8);assert.equal(m.max,base.max+8);
+  assert.equal(attackElement('basic',m),'fire');
+  assert.equal(damage(8,'basic',m),13);
+  assert.equal(damage(8,'ice',m),10);
+  assert.equal(damage(8,'physical',m),8);
+  assert.equal(damage(9,'fire',{},m),5);
+  assert.equal(damage(9,'storm',{},m),9);
+  const odds=spiritOdds(s,'fire',m,'ember');
+  assert.deepEqual([odds.chance,odds.friendly],job==='censer'?[30,55]:[20,25]);
+  assert.deepEqual(spiritOdds(s,'ice',m,'frost'),{chance:10,friendly:0,source:[]});
+  assert.deepEqual(spiritOdds({},'fire',m,'ember'),{chance:10,friendly:0,source:[]});
+  const garnet=hero(game.start({...profile,gems:{mara:{weapon:'fire1',armor:'fire1'}}}));
+  assert.equal(damage(8,'basic',garnet),17);
+  assert.equal(garnet.armor,null);
+  const other=hero(game.start({...profile,gems:{mara:{weapon:'ice1',armor:'fire1'}}}));
+  assert.equal(attackElement('basic',other),'ice');
+  assert.equal(damage(8,'basic',other),14);
+  assert.equal(damage(12,'fire',{},other),2);
+ }
+});
+
+test('Hunger remains usable in rain and storm and drains only real wounds, with no resurrection',()=>{
+ for(const sky of ['rain','storm'])for(const limit of [7,24,0]){
+  const s=game.start({...wolfProfile,turnOrder:'party'});
+  const m=hero(s),ivo=hero(s,'ivo'),sela=hero(s,'sela');
+  s.sky=sky;
+  for(const u of s.units.filter(u=>u.side==='enemy'))u.hp=limit===7?(u.id==='thorn'?7:0):u.max;
+  if(limit){
+   sela.hp=0;ivo.hp=1;m.hp-=9;
+  }
+  const copy=structuredClone(s),preview=game.preview(s,'hunger',m.at);
+  assert.ok(game.options(s).find(x=>x.id==='hunger').enabled);
+  assert.deepEqual(s,copy);
+  const out=game.apply(s,'hunger',m.at);
+  assert.ok(out.ok);
+  const e=out.events[0];
+  assert.deepEqual(preview.hits,e.hits);
+  assert.equal(e.ap,1);
+  assert.equal(hero(e.frame).ap,m.ap-2);
+  assert.equal(hero(e.frame).focus,m.focus-2);
+  assert.equal(hero(e.frame,'ivo').hp,ivo.hp+limit);
+  assert.equal(hero(e.frame,'sela').hp,sela.hp);
+  assert.equal(hero(e.frame).hp,m.hp);
+  assert.deepEqual(e.hits.filter(h=>h.damage<0).map(h=>[h.id,h.damage]),limit?[['ivo',-limit]]:[]);
+  assert.ok(e.hits.some(h=>h.element==='fire'&&h.damage>0));
+  assert.match(preview.text,/\+1 AP/);
+  if(limit)assert.ok(preview.text.includes('Ivo +'+limit+' HP'));
+  assert.deepEqual(e.frame.calls,['river']);
+  assert.deepEqual(game.apply(copy,'hunger',m.at),out);
+ }
+});
+
+test('No exposed targets means no discarded Hunger call. Standard keystones and the Heroic seal gate spirits independently',()=>{
+ for(const heroic of [false,true]){
+  const b=survey('daybreak',heroic),fight=rules(b),s=fight.start(wolfProfile),body=hero(s,'boss');
+  const mote={id:'ember',element:'fire',at:body.at,life:3};
+  s.spirits=[mote];
+  const forecast=()=>spiritForecast(s,b).map(h=>h.target);
+  assert.notDeepEqual(forecast(),['boss']);
+  for(const part of ['left','right'])hero(s,part).ward=true;
+  assert.equal(fight.options(s).find(o=>o.id==='hunger').enabled,false);
+  for(const part of ['left','right'])hero(s,part).hp=0;
+  assert.deepEqual(fight.targets(s,'hunger'),[]);
+  const before=structuredClone(s);
+  assert.equal(fight.apply(s,'hunger',hero(s).at).ok,false);
+  assert.deepEqual(s,before);
+  // Neither opening the other kind of objective nor the disappearance
+  // of the paws can accidentally expose this core to a neutral hit.
+  if(heroic)s.bells=[...b.controls];else s.phase=1;
+  assert.ok(!forecast().includes('boss'));
+  mote.friendly=true;
+  assert.deepEqual(forecast(),[]);
+  const events=[];
+  releaseSpirits(s,b,events,()=>assert.fail('hit a sealed target'));
+  assert.deepEqual(events,[]);
+  assert.equal(s.spirits[0].life,2);
+  if(heroic){s.bells=[];s.phase=1}
+  else{s.phase=0;s.bells=[...b.controls]}
+  assert.deepEqual(forecast(),['boss']);
+  const out=fight.apply(s,'hunger',hero(s).at);
+  assert.ok(out.ok);
+  assert.ok(out.events[0].hits.some(h=>h.id==='boss'&&h.damage>0));
+  releaseSpirits(s,b,events,(u,power)=>({id:u.id,damage:power}));
+  assert.equal(events[0].target,'boss');
+  assert.equal(events[0].hits[0].damage,3);
  }
 });
 
@@ -266,7 +364,8 @@ test('The V3 Reliquary distinguishes standard and Heroic rewards and returns dir
  const page=visit(t,'/v3/lantern/?screen=relics&battle=seedvault&panel=heroic&reward=rimeway');
  const profile={cleared:ids,fielded:['guard','healer'],heroic:{cleared:['quarry']}};
  const shelf=treasury(profile);
- assert.equal(shelf.length,echoes.length+3);
+ assert.equal(shelf.length,echoes.length+4);
+ assert.deepEqual(shelf.filter(x=>x.id==='daybreak').map(x=>[x.order,x.earned]),[['river',true],['hunger',false]]);
  assert.deepEqual(shelf.filter(x=>x.heroic&&x.earned).map(x=>x.id),['quarry']);
  const {panel,click,changes,screen,handlers,routes,close}=treasuryRoom(profile,{id:'seedvault'});
  assert.match(panel.innerHTML,/data-set="rimeway"/);
@@ -356,6 +455,68 @@ test('V2 and V1 retain their original screens, while V3 keeps the formation used
  assert.deepEqual(restore(saved,game),result.state);
 });
 
+test('A single Crown Dam victory unlocks one reusable fire set across every late board, including contracts and earlier Heroics',async t=>{
+ visit(t,'/v3/lantern/?screen=battle&v=3&battle=quarry');
+ const {formation,award,restore}=await import('./dist/lantern/book.mjs');
+ const {chapters,contracts}=await import('./dist/lantern/story.mjs');
+ const normal=[...chapters,...contracts].map(x=>x.id);
+ const win={id:'daybreak',heroic:true,result:'win'};
+ const incomplete={cleared:['quarry']};
+ assert.equal(award(incomplete,win),incomplete);
+ const victory=award({cleared:normal},win);
+ assert.deepEqual(victory.heroic,{cleared:['daybreak'],gear:{}});
+ assert.deepEqual(award(victory,win),victory);
+ const profile={...victory,heroic:wolfKit};
+ assert.deepEqual(award(profile,win),profile);
+ assert.equal(formation(profile,'quarry',1).heroic,undefined);
+ for(const [keys,heroic] of [[normal,false],[ids,true]]){
+  for(const id of keys){
+   const setup=formation(profile,id,2),fight=rules(survey(id,heroic)),s=fight.start(setup);
+   assert.equal(s.id,id);
+   assert.equal(!!s.heroic,heroic);
+   assert.deepEqual(hero(s).heroic,all('daybreak'));
+   assert.deepEqual(s.calls.filter(x=>['hunger','river'].includes(x)),['river','hunger']);
+   const q=hero(s).at,out=fight.apply(s,'hunger',q);
+   assert.ok(out.ok,id);
+   assert.ok(!out.state.result,id);
+   assert.ok(!out.state.calls.includes('hunger'));
+   assert.ok(out.state.calls.includes('river'));
+   const file=JSON.parse(JSON.stringify({formation:setup,orders:[['hunger',q]]}));
+   assert.deepEqual(restore(file,fight),out.state);
+   assert.ok(fight.start(formation(profile,id,2)).calls.includes('hunger'));
+  }
+ }
+});
+
+test('The Wolfskin, Scythe and Ember Grain can all be fitted alongside the Crown of Dawn without moving its relic',t=>{
+ visit(t,'/v3/lantern/?screen=relics&battle=daybreak&panel=heroic&reward=daybreak');
+ const profile={cleared:['daybreak'],heroic:{cleared:['daybreak']},relics:{mara:'daybreak'}};
+ const {panel,click,changes,close}=treasuryRoom(profile,{id:'daybreak'});
+ const markup=panel.innerHTML;
+ assert.match(markup,/data-set="daybreak"/);
+ assert.match(markup,/panel=heroic&amp;reward=daybreak#hunger/);
+ assert.match(markup,/Fire spirits · \+10% summon, \+25% friendly/);
+ assert.match(markup,/\+5 for a Censer Keeper/);
+ assert.match(markup,/\+8 maximum HP/);
+ assert.match(markup,/\+5 for fire/);
+ for(const name of Object.values(rewards('daybreak')))assert.ok(markup.includes(name));
+ for(const slot of rewardSlots)click('wear',slot);
+ assert.equal(changes.length,3);
+ assert.deepEqual(changes.at(-1).heroic,wolfKit);
+ assert.equal(changes.at(-1).relics.mara,'daybreak');
+ const s=game.start(changes.at(-1));
+ assert.equal(hero(s).maxAP,4);
+ assert.equal(hero(s).relic,'daybreak');
+ assert.deepEqual(hero(s).heroic,all('daybreak'));
+ assert.deepEqual(s.calls,['river','hunger']);
+ click('relics');
+ assert.match(panel.innerHTML,/Crown of Dawn/);
+ click('summons');
+ assert.match(panel.innerHTML,/The Open River/);
+ assert.match(panel.innerHTML,/The Gilded Hunger/);
+ close();
+});
+
 test('All nine rigs carry the prizes on moving joints, and the bow and lamp keep their working shapes',async t=>{
  visit(t,'/v3/lantern/?v=3&battle=quarry&screen=battle');
  const {createCast}=await import('./dist/lantern/cast.mjs');
@@ -369,12 +530,12 @@ test('All nine rigs carry the prizes on moving joints, and the bow and lamp keep
   const uniforms={sea:{value:.032},clockTime:{value:0},wake:{value:new Vector2()},hit:{value:0},
    energy:{value:new Vector3()},spell:{value:new Vector3()},detailTier:{value:1}};
   const art={u:uniforms,actors:new Group(),solids:new Group(),hidden:new Group(),paint:new ShaderMaterial({uniforms})};
-  const gear=Object.fromEntries(rewardSeats.map((s,j)=>[s,all(ids[(i+j)%3])]));
+  const gear=Object.fromEntries(rewardSeats.map((s,j)=>[s,all(ids[(i+j)%sets.length])]));
   const state=game.start({...equipment({cleared:ids,gear}),fielded:pair,training:{job:'warden'}});
   const cast=await createCast(art,game.board,state);
   const troop=state.units.filter(v=>v.side==='hero');
   for(const [j,u] of troop.entries()){
-   const rig=cast.heroes[u.id],item=sets[(i+j)%3];
+   const rig=cast.heroes[u.id],item=sets[(i+j)%sets.length];
    assert.ok(rig);
    if(j)assert.equal(u.id,companion(pair[j-1]).id);
    seen.add(u.id);
@@ -417,7 +578,7 @@ test('All nine rigs carry the prizes on moving joints, and the bow and lamp keep
 
 test('Heroic HUD names the right battle, displays the equipped pieces and asks once before calling each guardian',async t=>{
  visit(t,'/v3/lantern/?screen=battle&v=3&battle=quarry&heroic=1');
- const [{makeHud},{details},{glyph}]=await Promise.all([
+ const [{makeHud},{details},{glyph,portrait}]=await Promise.all([
   import('./dist/lantern/hud.mjs'),import('./dist/lantern/details.mjs'),import('./dist/lantern/hud-signs.mjs')]);
  const doc=globalThis.document,parts=new Map();
  const stub=id=>{
@@ -436,12 +597,17 @@ test('Heroic HUD names the right battle, displays the equipped pieces and asks o
   const h=makeHud(stub('#hud'),{edition:2,board:map,rules:fight,order:(...args)=>orders.push(args),
    select(mode,target){Object.assign(ui,{mode,target});h(s,ui)}});
   h(s,ui);
-  const title='Heroic · '+item.title.split(',')[0];
+  const title='Heroic · '+(item.short||item.title.split(',')[0]);
   const markup=stub('#top').innerHTML;
   assert.ok(markup.includes(title));
   assert.ok(markup.includes(fight.objective(s)));
   assert.ok(markup.includes(glyph(item.order)));
   seals.add(glyph(item.order));
+  if(item.order==='hunger'){
+   const arms=['left','right'].map(id=>portrait(hero(s,id)).replace(/data-face="[^"]+"/,''));
+   assert.notEqual(arms[0],arms[1]);
+   assert.ok(arms.every(mark=>!mark.includes(glyph('crown'))));
+  }
   const sheet=details(s,'mara',map,fight);
   assert.match(sheet,/Heroic equipment/);
   for(const slot of rewardSlots)assert.ok(sheet.includes(sets[0][slot]));
@@ -458,5 +624,5 @@ test('Heroic HUD names the right battle, displays the equipped pieces and asks o
   h.command('confirm');
   assert.deepEqual(orders,[[item.order,hero(s).at]]);
  }
- assert.equal(seals.size,3);
+ assert.equal(seals.size,4);
 });

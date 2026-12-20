@@ -9,6 +9,11 @@ const scores={
  'heroic-rimeway-out':[[0,.65,'break'],[3,.78,'toll',.15,1.71],[4,.42,'beacon',.21,1.16],[6,.68,'hoof',.15,.84]],
  'heroic-stormlift-in':[[0,.41,'weather'],[1,.72,'charge',.17,.82],[3,.22,'lightning',.26],[6,.7,'break',.13]],
  'heroic-stormlift-out':[[0,.55,'ruin'],[3,.4,'beacon',.21,1.16],[5,.56,'charge',.18],[6,.61,'weather',.14]],
+ 'heroic-daybreak-in':[[0,.33,'weather',.25,.78],[1,.74,'toll',.19,.74],[2,.57,'beacon',.21,1.2],
+  [5,.84,'charge',.28,.6],[6,.16,'earth',.29,.83],[6,.75,'ruin',.35,.67],[7,.41,'judgment',.14,.6],
+  [8,.32,'wade',.2,.69],[9,.8,'toll',.23,.86]],
+ 'heroic-daybreak-out':[[0,.3,'break',.25,.67],[1,.68,'earth',.19,.68],[2,.61,'beacon',.26,.76],
+  [5,.56,'plank',.17,1.19],[5,.69,'plank',.17,1.19],[8,.29,'weather',.19,.85],[8,.86,'toll',.18,1.04]],
  'quarry-prelude':[[0,.44,'earth'],[2,.63,'weather'],[6,.23,'toll',.19,.84]],
  'quarry-in':[[0,.48,'earth'],[3,.72,'plank'],[5,.74,'slam',.18]],
  'quarry-out':[[0,.56,'ruin'],[1,.76,'beacon',.21,.82]],
@@ -38,7 +43,7 @@ const scores={
 // Leave the full decay in place, even when the picture cuts away.
 const contact={bash:.75,arrow:.73,charge:.73,lightning:1.15,frost:.93,ember:.81,beacon:1.07,
  slam:.89,toll:1.09,ruin:1.77,earth:.13,weather:.65,plank:.15,skate:.15,guard:.25,
- break:.03,wade:.15,hoof:.13,lantern:.49};
+ break:.03,wade:.15,hoof:.13,lantern:.49,judgment:1.12};
 const file=key=>new URL('../shrine/sound/'+key+'.mp3',import.meta.url).href;
 export function filmCues(plan){
  const id=plan.filmId??plan.id+(plan.ending?'-out':'-in');

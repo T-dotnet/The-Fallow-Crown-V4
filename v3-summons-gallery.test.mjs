@@ -35,11 +35,11 @@ test('The catalogue matches every campaign echo and Tovin’s separate art, down
  assert.deepEqual(state,before);
 });
 
-test('All twelve illustrations have a complete distinct tablet and a shareable local target',()=>{
+test('All thirteen illustrations have a complete distinct tablet and a shareable local target',()=>{
  const defs=definitions(),nav=collection();
  const ids=[...defs.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]);
  assert.equal(new Set(ids).size,ids.length);
- assert.equal((nav.match(/<a href="#/g)||[]).length,12);
+ assert.equal((nav.match(/<a href="#/g)||[]).length,13);
  for(const {order,label} of catalogue){
   assert.ok(nav.includes('href="#'+order+'"')&&nav.includes(label));
   for(const [,key] of portrait(order).matchAll(/href="#([^"]+)"/g))assert.ok(ids.includes(key),key);
@@ -68,6 +68,11 @@ test('Unknown hashes and untrusted return parameters cannot take the gallery off
  assert.equal(returnLink(q).href,'/v3/lantern/?v=3&screen=relics&battle=seedvault&panel=summons');
  assert.equal(returnLink('?back=relics&from=javascript:alert(1)').href,returnLink('?back=relics&from=quarry').href);
  assert.equal(returnLink(q+'&panel=heroic&reward=rimeway').href,'/v3/lantern/?v=3&screen=relics&battle=seedvault&panel=heroic&reward=rimeway');
+ assert.equal(returnLink('?back=relics&from=daybreak&panel=heroic&reward=daybreak').href,'/v3/lantern/?v=3&screen=relics&battle=daybreak&panel=heroic&reward=daybreak');
+ const wolf=catalogue[indexOfOrder('#hunger')];
+ assert.equal(wolf.act,'V');assert.equal(wolf.label,'The Gilded Hunger');
+ assert.match(notes(wolf),/Crown Dam/);
+ assert.match(notes(wolf),/most health/);
  assert.equal(returnLink(q+'&panel=heroic&reward=malformed').href,returnLink(q+'&panel=heroic').href);
  const exact=origin+'/v3/lantern/?screen=relics&battle=seedvault';
  assert.equal(returnInHistory(path(q),exact,2),true);
@@ -188,7 +193,7 @@ test('Selection works before WebGL loads, reduced motion starts on the still, an
  assert.equal(n.address.value,origin+'/v3/summons/#bastion');
 });
 
-test('A failed or lost WebGL context keeps the notes and all twelve choices, then retries the current one',async t=>{
+test('A failed or lost WebGL context keeps the notes and all thirteen choices, then retries the current one',async t=>{
  t.mock.method(console,'warn',()=>{});
  const booth=room(),{nodes:n,open,engine,leaves,draws}=booth;
  let first=true;

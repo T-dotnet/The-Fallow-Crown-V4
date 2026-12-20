@@ -31,7 +31,9 @@ const leaves={
  iney:['Defeat Iney on the Heroic Rimeway.',
   'Every spring the hart sheds his cathedral. The children gather the smallest spires and keep them in cups until the ice melts.'],
  volnya:['Defeat Volnya at the Heroic Stormlift.',
-  'On the first night of thunder the keeper strikes the hoist bell once. A blue flame runs along the cable to answer him.']
+  'On the first night of thunder the keeper strikes the hoist bell once. A blue flame runs along the cable to answer him.'],
+ hunger:['Defeat the Gilded Hunger in the Heroic Crown Dam.',
+  'Oran Dask swallowed a single grain. A field of gold grew from his shoulders, and all along the dam the millstones turned in their sleep.']
 };
 
 export const catalogue=Object.freeze([...[...echoes,...heroicCalls].map(item=>{

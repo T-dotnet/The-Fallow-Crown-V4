@@ -23,6 +23,7 @@ export function lordTactics(s,r,h,allies,foes,menu,danger){
   for(const x of s.intents)if(x.tiles.includes(q)&&x.power){
    loss-=x.power;
    if(ward){ward=false;continue}
+   if(x.drain)loss+=x.drain;
    const base=armour===x.element?Math.round(x.power/2):x.power;
    const protection=shelter+(h.relic==='rampart'?3:0);
    loss+=Math.max(0,(bracing?Math.ceil(base*.38):base)-protection);
@@ -55,6 +56,8 @@ export function lordTactics(s,r,h,allies,foes,menu,danger){
   const wounded=allies.filter(v=>v.max-v.hp>=8);
   const ready=id=>Object.hasOwn(cost,id);
   if(ready('summon')&&s.units.some(v=>!v.hp&&v.side==='hero'))return 'summon';
+  if(b.races&&body&&ready('river')&&(!danger[h.at]||body.hp<=16))return 'river';
+  if(ready('hunger')&&(wounded.length||body||foes.length>1))return 'hunger';
   if(ready('iney')&&wounded.length>=2)return 'iney';
   if(ready('kamen')&&foes.length>1&&s.intents.some(x=>x.power&&allies.some(v=>x.tiles.includes(v.at))))return 'kamen';
   if(ready('volnya')&&(foes.length>1||body))return 'volnya';

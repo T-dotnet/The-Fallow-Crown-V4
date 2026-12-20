@@ -65,7 +65,7 @@ function play(r,s,order,to){
  return out;
 }
 
-test('Only the three known territories accept a Heroic survey',()=>{
+test('Act IV accepts Heroic surveys only for the three lord territories',()=>{
  assert.equal(survey('unmapped',true).heroic,undefined);
  for(const id of ['firebird','kiln','rampart'])assert.equal(survey(id,true).heroic,undefined);
  for(const id of lords){

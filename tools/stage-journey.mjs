@@ -16,7 +16,7 @@ const towns=new Set(['v2/town/','varda/','lantern/']);
 const style=file=>'<link rel="stylesheet" href="/v3/'+file+'.css">\n';
 const chapterHelp=[
  '<p><b>Find your battle.</b> New game starts the story. In Chapters, tap an Act and scroll through its battles. View map opens that region.</p>',
- '<p><b>Try Heroic.</b> Starting in Act IV, win a marked battle on Standard to unlock its Heroic challenge. Each mode saves your battle separately.</p>'
+ '<p><b>Try Heroic.</b> Starting in Act IV, win a marked battle on Standard to unlock its Heroic challenge. Each mode saves your battle separately. At the Crown Dam in Act V, Heroic offers an alternate ending that leaves your Standard story and epilogue intact.</p>'
 ].join('\n ');
 const skyHelp=[
  '<p><b>Watch the weather.</b> Rain blocks fire spells. Frost can freeze wet enemies and Storm hits them harder.</p>',

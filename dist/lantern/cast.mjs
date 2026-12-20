@@ -91,6 +91,7 @@ export async function createCast(art,b,s){
  const lord=b.heroic?await (await (
   b.id==='quarry'?import('../v3/heroic/kamen.mjs'):
   b.id==='rimeway'?import('../v3/heroic/iney.mjs'):
+  b.id==='daybreak'?import('../v3/heroic/hunger.mjs'):
   import('../v3/heroic/volnya.mjs')
  )).makeLord(art,b):null;
  const bird=b.id==='firebird'?(await import('./bird-actor.mjs')).makeBird(art,b):null;

@@ -60,6 +60,13 @@ def line(phrase):
     x *= .132 / rms(x)
     envelope = smooth(x)
     x /= np.maximum(1,envelope/.21)**.47
+    if heroic and phrase['id']=='lantern-daybreak-in-7':
+        # A quieter, lower register keeps Dask's human consonants clear
+        # in the one line he speaks through the wolf's jaws.
+        echo = np.frombuffer(ffmpeg(x,['-af','asetrate=16200,aresample=24000,atempo=1.48148']+pcm+['pipe:1']),'<f4')
+        echo = sosfilt(butter(2,1800,btype='lowpass',output='sos',fs=rate),echo)
+        echo = np.pad(echo,(round(rate*.028),len(x)))[:len(x)]
+        x += echo*.53
     # Short stone reflections. The trapped queen's voice returns through glass.
     is_queen = phrase['speaker']=='Vesna'
     echoes = [(.027,.058),(.056,-.041),(.099,.029),(.142,.017)]
@@ -92,7 +99,13 @@ for film in scripts:
     # Mono 24 kHz dialogue. Keep both acts' original encodes unchanged.
     quality=['-b:a','48k'] if os.environ.get('WINTER_VOICE') or os.environ.get('AFTERMATH_VOICE') or film['id'].startswith('varda-') else ['-q:a','2']
     if lantern or prologue: quality=['-b:a','64k']
-    ffmpeg(main,['-c:a','libmp3lame',*quality,'-map_metadata','-1','-write_xing','1',str(target)])
+    # Replace atomically so a mix never modifies any linked release copies.
+    output = target.with_suffix('.mix.mp3')
+    ffmpeg(main,['-c:a','libmp3lame',*quality,'-map_metadata','-1','-write_xing','1',str(output)])
+    if target.exists() and output.read_bytes()==target.read_bytes():
+        output.unlink()
+    else:
+        output.replace(target)
     # Check what actually ships, including the final caption in each film.
     out=np.frombuffer(sp.check_output(base+['-i',str(target)]+pcm+['pipe:1']),'<f4')
     assert abs(len(out)-len(main))<rate*.02 and np.max(np.abs(out)) < .98

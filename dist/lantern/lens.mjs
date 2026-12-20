@@ -20,6 +20,10 @@ const giants={
  stormlift:{
   face:[0,5.25,-2.718],arm:[3,3.06,-1.986],crest:[0,6.931,-3.591],reach:6.79,
   front:-.361,bank:-.428,pitch:.371
+ },
+ daybreak:{
+  face:[0,6.56,-2.49],arm:[3,2.61,-1.91],crest:[0,10.64,-5.99],reach:4.73,
+  front:-.433,bank:-.388,pitch:.294
  }
 };
 
@@ -45,7 +49,7 @@ function compose(points,yaw,pitch,size,auto,minSpan){
 function heroicShot(b,s,e,size,auto){
  const g=giants[b.id],kind=e.kind;
  if(!g||['move','end','guard','loss','weather','tide','interrupt'].includes(kind))return;
- const quarry=b.id==='quarry',hart=b.id==='rimeway';
+ const quarry=b.id==='quarry',hart=b.id==='rimeway',wolf=b.id==='daybreak';
  const cut=kind==='breach'||kind==='win',strike=kind==='sweep'||kind==='decree';
  const hit=new Set([e.actor,...(e.hits||[]).map(h=>h.id)]);
  for(const id of parts)if(b.spawn[id]===e.to&&s.units.some(u=>u.id===id&&u.hp))hit.add(id);
@@ -62,6 +66,26 @@ function heroicShot(b,s,e,size,auto){
  const limb=sign=>[sign*g.arm[0],g.arm[1],g.arm[2]];
  const side=e.actor==='left'?-1:e.actor==='right'?1:0;
  const source=b.point(e.from)||b.point(b.spawn.boss),target=b.point(e.to)||source;
+ if(wolf&&e.order==='feed'){
+  add(g.face,1.67);add([0,4.05,-2.61],1.487);
+  return compose(points,.416,.192,size,auto,6.082);
+ }
+ if(wolf&&(strike||cut)){
+  // The leap carries the entire wolf off the dais. Reserve the high
+  // arc of the scythe and the paw that follows behind the landing.
+  for(const d of [-1,1]){
+   add([g.reach*d,7.41,-5.175],.47);
+   if(strike&&d===side)add([d*5.783,7.706,-3.43],.458);
+  }
+  if(cut)add([-.6,3.48,-1.76],1.019);
+  else if(side){
+   add(shift(target,-side*5.417,3.334,-2.66),.815);
+   add(shift(target,-side*2.206,8.339,-5.989),.86);
+  }else{
+   add(shift(target,0,1.382,.492),1.032);
+   for(const d of [-1,1])add(shift(target,3.16*d,2.368,.591),.662);
+  }
+ }
  if(b.id==='stormlift'&&(strike||cut)){
   // Volnya's leading pinions rise and fold behind her head before
   // the dive. Keep the high beat and the landing in the same cut.
@@ -75,7 +99,7 @@ function heroicShot(b,s,e,size,auto){
   // The antlers have already shattered by the time the Hart is
   // exposed. Move in to his bare nimbus and leave room for the fall.
   add(b.point(b.spawn.boss),.63);add(g.face,hart?2.49:1.817);
-  if(quarry)add(g.crest,.346);
+  if(quarry||wolf)add(g.crest,.346);
   for(const d of [-1,1])add([d*(quarry?3.7:hart?2.447:4.29),g.face[1]-.92,-3],.411);
   return compose(points,g.front,quarry?.216:.273,size,auto,hart?6.87:8.83);
  }
@@ -103,7 +127,7 @@ function heroicShot(b,s,e,size,auto){
    if(quarry&&d===side)add(shift(p,0,3.426),1.342);
   }
   for(const at of e.tiles||[])seat(at);
-  const yaw=side?hart&&side<0?-.134:g.bank*side:g.front;
+  const yaw=side?hart&&side<0?-.134:g.bank*side:wolf?(target[0]<0?.613:-.613):g.front;
   return compose(points,yaw,g.pitch,size,auto,10.714);
  }
 
@@ -112,11 +136,12 @@ function heroicShot(b,s,e,size,auto){
  const contact=parts.includes(e.actor)?source:target;
  const actor=parts.includes(e.actor)?target:source;
  const dx=actor[0]-contact[0],dz=actor[2]-contact[2];
- const yaw=(dx*dz>0||dx*dz===0&&dx<=0?-1:1)*(hart&&hit.has('boss')?.648:.418);
+ const yaw=(dx*dz>0||dx*dz===0&&dx<=0?-1:1)*((hart||wolf)&&hit.has('boss')?.648:.418);
  for(const id of parts){
   if(!hit.has(id))continue;
   const p=id==='boss'?g.face:limb(id==='left'?-1:1);
   add(p,id==='boss'?1.786:1.101);
+  if(wolf&&id!=='boss')add([id==='left'?-3.51:3.51,5.22,-2.21],.599);
   if(id!=='boss'&&hart){
    const d=id==='left'?-1:1;
    add([3.21*d,10.792,-2.481],.522);

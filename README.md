@@ -2,6 +2,12 @@
 
 An original, painterly tactical RPG about Mara Venn and a drowned kingdom.
 
+**[Play the V3 campaign](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/)** · [Chapter Select](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/acts/) · [Summon gallery](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/summons/) · [Current routes and development guide](START-HERE.md)
+
+Travel through five acts, train companions and use the weather to turn a fight. Try Frost on a wet enemy or send lightning along a flooded channel. In V3, winning the first three battles of Act IV and the final battle of Act V on Standard unlocks a separate **Heroic** challenge for each victory. Each has a new opponent, voiced scenes and a summon to earn. Return to that chapter to choose your challenge. The Standard ending stays available.
+
+## Original edition
+
 [Play on mobile or desktop](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/) · [Open the campaign map](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/crown?screen=map) · [Watch gameplay](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/screens/)
 
 ## Play an encounter

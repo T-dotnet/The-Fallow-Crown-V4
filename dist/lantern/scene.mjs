@@ -61,6 +61,7 @@ export async function makeScene(canvas,state,step=()=>{}){
  const {buildLand}=await (board.heroic?(
   board.id==='quarry'?import('../v3/heroic/kamen-land.mjs'):
   board.id==='rimeway'?import('../v3/heroic/iney-land.mjs'):
+  board.id==='daybreak'?import('../v3/heroic/hunger-land.mjs'):
   import('../v3/heroic/volnya-land.mjs')
  ):final(board.id)?import('./finale-land.mjs'):import('./land.mjs'));
  const miniature=globalThis.document?.documentElement?.dataset?.edition==='v3';

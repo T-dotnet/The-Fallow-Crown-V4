@@ -61,7 +61,7 @@ export function damage(base,element,attacker={},defender={}){
  const resist=defender?.affinity===type||elementOf(defender?.armor)===type;
  const scale=resist?.5:defender?.affinity===opposite[type]?1.5:1;
  const gem=heroicSet(attacker?.heroic?.gem);
- const bonus=gem?gem.element===type?4:2:0;
+ const bonus=gem?gem.element===type?gem.gemPower||4:2:0;
  const armour=heroicSet(defender?.heroic?.armour)?.element===type?4:0;
  return Math.max(0,Math.round(base*power*scale)+bonus-armour);
 }

@@ -13,7 +13,7 @@ test('V3 explains the routes, Heroic unlock and elemental bonuses inside How to 
  for(const path of ['v3','v3/menu','v2/menu']){
   const html=readFileSync(new URL('./dist/'+path+'/index.html',import.meta.url),'utf8');
   const guide=html.match(/<template id="instructions">[\s\S]*?<\/template>/)[0];
-  const tips=['tap an Act','View map opens','Starting in Act IV','on Standard','Rain blocks fire spells','Friendly spirits'];
+  const tips=['tap an Act','View map opens','Starting in Act IV','on Standard','Crown Dam in Act V','alternate ending','Rain blocks fire spells','Friendly spirits'];
   for(const tip of tips){
    assert.equal(guide.includes(tip),path.startsWith('v3'));
    assert.ok(!html.replace(guide,'').includes(tip));

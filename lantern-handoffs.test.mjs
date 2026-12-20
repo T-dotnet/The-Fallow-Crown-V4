@@ -16,7 +16,7 @@ const mounts={loading:'makeLoading',battle:'playBattle',prelude:'playPrelude',cu
  epilogue:'epilogue',atlas:'mountAtlas',village:'mountVillage',jobs:'mountJobs',ledger:'mountLedger',
  gems:'mountGems',reliquary:'mountTreasury'};
 let visit=0;
-function campaign(t,v){
+function campaign(t,v,third=false){
  const store=new Map(),storage={getItem:k=>store.get(k)??null,setItem:(k,value)=>store.set(k,value)};
  const env={document:null,location:null,history:null,localStorage:storage,addEventListener(){},mounted:null};
  for(const [key,value] of Object.entries(env)){
@@ -25,18 +25,18 @@ function campaign(t,v){
   t.after(()=>prev?Object.defineProperty(globalThis,key,prev):delete globalThis[key]);
  }
  const hook=registerHooks({resolve(spec,ctx,next){
-  const name=mounts[spec.slice(2,-4)];
+  const name=spec==='../v3/heroic/film.mjs'?'playScene':mounts[spec.slice(2,-4)];
   if(!ctx.parentURL?.includes('/lantern/main.mjs?')||!name)return next(spec,ctx);
   const source='export function '+name+'(root,options){globalThis.mounted=options||root}';
   return {url:'data:text/javascript,'+encodeURIComponent(source),shortCircuit:true};
  }});
  t.after(()=>hook.deregister());
- const url=(screen,id,extra={})=>'/lantern/?'+new URLSearchParams({v,screen,battle:id,...extra});
+ const url=(screen,id,extra={})=>(third?'/v3':'')+'/lantern/?'+new URLSearchParams({v,screen,battle:id,...extra});
  async function open(path){
   let destination='';
   const location=new URL(path,'https://game.test');
   location.assign=location.replace=href=>destination=href;
-  const document={body:{dataset:{}},head:{append:link=>link.onload()},createElement:()=>({}),
+  const document={documentElement:{dataset:{campaign:String(third)}},body:{dataset:{}},head:{append:link=>link.onload()},createElement:()=>({}),
    getElementById:()=>({setAttribute(){},removeAttribute(){}})};
   const history={state:null,replaceState(_,title,href){location.href=href}};
   Object.assign(globalThis,{document,location,history,mounted:null});
@@ -48,8 +48,8 @@ function campaign(t,v){
  // Supply the outcome here. Combat tests separately play each encounter
  // to completion. The first and final save use real formation checkpoints.
  function checkpoint(ctx,outcome='empty'){
-  const {book,id}=ctx,start=formation(book.profile,id,v),s=rules(survey(id)).start(start);
-  assert.ok(book.checkpoint(id,start,[],s));
+  const {book,id}=ctx,start=formation(book.profile,id,v),s=rules(survey(id,document.documentElement.dataset.heroic==='true')).start(start);
+  assert.ok(book.checkpoint(id,start,[],s),'Deployment for '+id+(s.heroic?' · Heroic':' · Standard'));
   if(outcome!=='empty')assert.ok(book.checkpoint(id,start,[['guard',null]],{...s,result:outcome==='held'?null:outcome}));
  }
  async function result(id,outcome='win'){
@@ -154,3 +154,79 @@ for(const v of [1,2]){
   assert.deepEqual(a.book().battles.seedvault.orders,[['guard',null]]);
  });
 }
+
+test('The Heroic victory invitation preserves the ending and the separate Standard journal',async t=>{
+ const a=campaign(t,2,true);
+ for(const id of ['quarry','rimeway','stormlift','daybreak']){
+  a.reset();
+  const result=await a.result(id);
+  let p=await result.go('challenge');
+  assert.equal(p.page,'ending');
+  assert.equal(p.ctx.ending,true);
+  assert.equal(document.documentElement.dataset.heroic,undefined);
+  p=await p.go('finished');
+  if(id==='daybreak'){
+   assert.equal(p.page,'epilogue');
+   assert.equal(a.book().pendingCoda,true);
+   p=await p.go('finished');
+   assert.ok(!a.book().pendingCoda);
+  }
+  assert.equal(p.page,'scene');
+  assert.equal(p.id,id);
+  assert.equal(document.documentElement.dataset.heroic,'true');
+  p=await p.go('finished');
+  assert.equal(p.page,'battle');
+  assert.equal(document.documentElement.dataset.heroic,'true');
+  a.checkpoint(p.ctx,'win');
+  assert.ok(a.book().profile.heroic.cleared.includes(id));
+  assert.equal(a.book().heroic.ending,id);
+  assert.equal(a.book().ending,'');
+  p=await p.go('ending');
+  assert.equal(p.page,'ending');
+  assert.equal(document.documentElement.dataset.heroic,'true');
+  p=await p.go('finished');
+  assert.equal(p.page,'map');
+  assert.equal(p.id,id);
+  assert.equal(a.book().heroic.ending,'');
+  assert.ok(!a.book().pendingCoda);
+ }
+});
+test('Leaving during the Standard epilogue keeps it ahead of a Heroic link from the chapter shelf',async t=>{
+ const a=campaign(t,2,true),id='daybreak';
+ const result=await a.result(id);
+ let p=await result.go('ending');
+ p=await p.go('finished');
+ assert.equal(p.page,'epilogue');
+ await a.open(a.url('map',id));
+ assert.equal(a.book().pendingCoda,true);
+ const request=a.url('scene',id,{heroic:'1',back:'chapters'});
+ const attempt=await a.open(request);
+ assert.match(attempt.next,/screen=epilogue/);
+ p=await a.open(attempt.next);
+ assert.equal(p.page,'epilogue');
+ p=await p.go('finished');
+ assert.equal(p.page,'scene');
+ assert.equal(p.ctx.returnTo,'chapters');
+ assert.equal(document.documentElement.dataset.heroic,'true');
+ assert.ok(!a.book().pendingCoda);
+ assert.equal((await a.open(request)).next,'');
+});
+test('Watching an interrupted Daybreak epilogue from the map clears the pending film only once',async t=>{
+ const a=campaign(t,2,true),id='daybreak';
+ const victory=await a.result(id),ending=await victory.go('ending');
+ assert.equal((await ending.go('finished')).page,'epilogue');
+ const map=await a.open(a.url('map',id));
+ const film=await map.go('epilogue');
+ assert.equal(film.page,'epilogue');
+ assert.ok(!film.ctx.replay);
+ assert.ok(a.book().pendingCoda);
+ const after=await film.go('finished');
+ assert.equal(after.page,'map');
+ assert.ok(!a.book().pendingCoda);
+ const replay=await after.go('epilogue');
+ assert.ok(replay.ctx.replay);
+ assert.equal((await replay.go('finished')).page,'map');
+ const jump=await a.open(a.url('scene',id,{heroic:'1',back:'chapters'}));
+ assert.equal(jump.next,'');
+ assert.equal(jump.page,'scene');
+});

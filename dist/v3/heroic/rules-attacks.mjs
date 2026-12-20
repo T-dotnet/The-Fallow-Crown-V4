@@ -14,9 +14,9 @@ export function lordWarnings(b,s){
   const kind=u===boss?'decree':'sweep';
   orders.push({actor:u.id,kind,heroic,name,from:u.at,to,tiles,power,element:u.affinity});
  }
- function surge(name,tiles,power){
+ function surge(name,tiles,power,element=boss.affinity){
   if(tiles.length)orders.push({actor:'field',kind:'surge',heroic:'surge',name,
-   from:tiles[0],to:tiles.at(-1),tiles,power,element:boss.affinity});
+   from:tiles[0],to:tiles.at(-1),tiles,power,element});
  }
  const focus=heroes[(s.round-1)%heroes.length].at;
  for(const [i,key] of ['left','right'].entries()){
@@ -39,6 +39,13 @@ export function lordWarnings(b,s){
    const tiles=area(c=>Math.abs((c.col-a.col)*dz-(c.row-a.row)*dx)<=width&&
     dist(u.at,c.id)<=dist(u.at,q)+1&&dist(q,c.id)<=dist(u.at,q));
    warn(u,'antler',u.technique,q,tiles,u.power);
+  }else if(b.races){
+   // Each blade reaps a broad arc towards the middle of the dam.
+   // Run its wheel and the shortened swing reaches only one side.
+   const pinned=s.bells.includes(b.wheels[i]);
+   const tiles=area(c=>c.id===q||Math.abs(c.row-at.row)<=(pinned?0:1)&&
+    (onSide(c)||!pinned&&c.col===centre)&&Math.abs(c.level-at.level)<=2);
+   warn(u,'scythe',pinned?'Pinned claw':u.technique,q,tiles,pinned?9:u.power);
   }else{
    const weak=grounded(b,s,i);
    const tiles=area(c=>c.id===q||!weak&&(c.row===at.row&&Math.abs(c.col-at.col)===1||
@@ -57,6 +64,20 @@ export function lordWarnings(b,s){
   const tiles=area(c=>c.level===0||Math.abs(vertical?c.col-at.col:c.row-at.row)<=(fury?1:0));
   warn(boss,'whiteout',vertical?'Whiteout · column':'Whiteout · row',focus,tiles,power+2*Number(sky==='snow'));
   if(s.phase)surge('Splintering ice',area(c=>c.level>=3&&(s.round%2?c.col<centre:c.col>centre)),7);
+ }else if(b.races){
+  // Scent follows old wounds, not a fighter's next move. Lock the target
+  // before the round starts so a retreat can deny the wolf its meal.
+  const prey=heroes.slice().sort((a,c)=>a.hp/a.max-c.hp/c.max||dist(a.at,focus)-dist(c.at,focus))[0];
+  const q=prey.at;
+  const tiles=area(c=>dist(c.id,q)<=(fury?2:1)&&Math.abs(c.level-cell(q).level)<=2);
+  const drain=!s.phase?0:fury?12:8;
+  warn(boss,'devour',drain?'Devour · Drain '+drain:boss.technique,q,tiles,power);
+  orders.at(-1).drain=drain;
+  if(s.phase){
+   const west=s.round%2!==0;
+   surge(west?'West spillway':'East spillway',
+    area(c=>c.level>=5&&(west?c.col<centre:c.col>centre)||b.races[west?0:1].includes(c.id)),8,'physical');
+  }
  }else{
   const high=Math.max(...heroes.map(h=>cell(h.at).level));
   const q=heroes.filter(h=>cell(h.at).level===high).sort((a,c)=>dist(a.at,focus)-dist(c.at,focus))[0].at;

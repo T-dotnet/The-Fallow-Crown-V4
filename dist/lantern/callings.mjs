@@ -58,7 +58,10 @@ function force(b,s,u,id,to,v,soaked){
  const spell=k.weapon==='sceptre'&&(id==='sunburst'||[...burns,...cold,...sky].includes(id));
  return power+extra+(spell?2:0);
 }
-const wet=(b,s,q)=>b.cell(q).kind==='water'&&!s.ice[q];
+// The dam's running mill races are a continuous water network, including
+// the wheel and the claw above it. Ice cuts the circuit one tile at a time.
+export const wet=(b,s,q)=>(b.cell(q)?.kind==='water'||
+ !!b.races?.some((row,i)=>s.bells.includes(b.wheels[i])&&row.includes(q)))&&!s.ice[q];
 const conducts=(b,s,q)=>wet(b,s,q)||!!s.steam[q];
 export function network(b,s,q,depth=Infinity){
  const found=new Map([[q,0]]);

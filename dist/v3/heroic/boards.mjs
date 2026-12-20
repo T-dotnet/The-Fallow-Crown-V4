@@ -1,4 +1,4 @@
-// G6 is the survey origin on all three islands. Only the indicated
+// G6 is the survey origin on all the islands. Only the indicated
 // staircases cross a cliff. The ice and cable walks use different heights.
 const foot={home:'G10',party:['F10','H10']};
 export const heroicSurveys={
@@ -68,5 +68,27 @@ export const heroicSurveys={
   cables:'C6 K6 G6 D8 E8 I8 J8 E5 F5 H5 I5',
   conductors:'C3 G5 K3 C8 K8',
   stairs:['E9 E8','G9 G8','I9 I8','C7 C6','G8 G7','K7 K6','F5 F4','G5 G4','H5 H4']
+ },
+ daybreak:{
+  ...foot,spawns:{boss:'G3',left:'D4',right:'J4'},
+  sites:{C7:'West mill wheel',K7:'East mill wheel',G5:'Crown spillway'},
+  types:{'.':'Granite weir','~':'Mill pond',r:'Gilt grain'},
+  levels:[
+   '-------------',
+   '-------------',
+   '------7------',
+   '-555-777-555-',
+   '-55555555555-',
+   '-03335553330-',
+   '-01113331110-',
+   '-0111-1-1110-',
+   '-00111111100-',
+   '---1111111---',
+   '-----111-----'
+  ],
+  marks:{'^':'B4 L4 F6 H6','%':'C8 K8 E5 I5 G7',r:'E6 I6 E9 I9','+':'G9'},
+  races:['B7 C7 D7 D6 D5 D4','L7 K7 J7 J6 J5 J4'],
+  stairs:['C7 C6','D7 D6','J7 J6','K7 K6','E7 F7','I7 H7','G8 G7',
+   'C6 C5','D6 D5','J6 J5','K6 K5','F7 F6','G7 G6','H7 H6','F5 F4','G5 G4','H5 H4']
  }
 };

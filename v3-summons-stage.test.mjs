@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
-import {Matrix4,Vector3} from './dist/shrine/vendor/three.module.min.js';
+import {Group,Matrix4,ShaderMaterial,Vector3} from './dist/shrine/vendor/three.module.min.js';
 import {duration,makeStage,still} from './dist/v3/summons/stage.mjs';
 import {orders,rehearse} from './dist/v3/summons/stage-takes.mjs';
 import {heroicCalls} from './dist/v3/heroic/rewards.mjs';
 import {echoes} from './dist/lantern/honours.mjs';
 import {survey} from './dist/lantern/survey.mjs';
 import {rules} from './dist/lantern/combat.mjs';
+import {encounterEchoes} from './dist/lantern/echoes.mjs';
 
 const names={...Object.fromEntries(heroicCalls.map(e=>[e.order,'Echo · '+e.label])),vesna:'Vesna’s Reprieve',harvest:'Summon · Gilded Thresher',deluge:'Summon · Rain Crown',
  veyrahour:'Summon · Veyra’s Hour',summon:'Echo · The Phoenix',bastion:'Echo · The Gatekeeper',
@@ -36,7 +37,7 @@ test('The gallery stages real orders, including ward, healing, revival and dousi
  assert.deepEqual(records.get('harbour').event.frame.fire,{});
  assert.equal(find(records.get('summon').state,'sela').hp,0);
  assert.ok(find(records.get('summon').event.frame,'sela').hp>0);
- for(const order of ['harvest','vesna','summon','river','kamen','iney','volnya']){
+ for(const order of ['harvest','vesna','summon','river','kamen','iney','volnya','hunger']){
   assert.equal(records.get(order).event.hits.filter(h=>h.damage>0).length,3);
  }
  for(const order of ['deluge','harbour','vesna','iney']){
@@ -44,7 +45,52 @@ test('The gallery stages real orders, including ward, healing, revival and dousi
  }
  assert.equal(records.get('kamen').event.frame.units.filter(a=>a.ward).length,3);
  assert.equal(records.get('volnya').event.hits.filter(a=>a.focus===2).length,3);
+ const bite=records.get('hunger').event;
+ assert.equal(find(bite.frame,'mara').ap,1);
+ assert.deepEqual(bite.hits.filter(h=>h.damage<0).map(h=>[h.id,h.damage]),[['guard',-24]]);
  assert.throws(()=>duration('unknown'),RangeError);
+});
+
+test('Hunger can address all six Lantern Gate targets and return both boons to one caster without clipping a paint stream',async t=>{
+ const b=survey('firebird'),battle=rules(b);
+ const s=battle.start({cleared:['daybreak'],heroic:{cleared:['daybreak']}});
+ const m=s.units.find(u=>u.id==='mara');
+ m.hp-=19;
+ const event=battle.apply(s,'hunger',m.at).events[0];
+ assert.equal(event.tiles.length,6);
+ assert.ok(event.hits.some(h=>h.id==='mara'&&h.damage===-19));
+ const art={actors:new Group(),solids:new Group(),hidden:new Group(),paint:new ShaderMaterial()};
+ const dormant=await encounterEchoes(art,b,{calls:[]});
+ assert.equal(dormant.camera(s,event,.3,1),null);
+ dormant.dispose();
+ const performance=await encounterEchoes(art,b,s);
+ t.after(()=>{performance.dispose();art.paint.dispose()});
+ const draw=(at,reduce=false)=>{
+  const view=performance.camera(s,event,at,.7);
+  assert.ok([...view.look,view.yaw,view.pitch,view.span].every(Number.isFinite));
+  performance.update(s,event,at,at*5.16,reduce,view);
+  const streams=[];
+  art.hidden.traverseVisible(mesh=>{
+   if(!mesh.geometry)return;
+   const {drawRange,attributes}=mesh.geometry;
+   assert.ok(drawRange.count>0&&drawRange.count<attributes.position.count);
+   const values=attributes.position.array.slice(0,drawRange.count*3);
+   assert.ok(values.every(Number.isFinite));
+   streams.push(values);
+  });
+  return streams;
+ };
+ const contact=draw(.56);
+ assert.equal(contact.length,2);
+ const wolf=art.solids.getObjectByName('Echo · The Gilded Hunger');
+ assert.equal(wolf.visible,true);
+ for(const t of [.22,.39,.511,.581,.621,.672,.74,.84,.973])draw(t);
+ assert.equal(wolf.visible,false);
+ draw(.61,true);
+ assert.deepEqual(draw(.56),contact);
+ assert.equal(draw(1).length,0);
+ performance.dispose();
+ assert.equal(art.solids.children.length+art.hidden.children.length,0);
 });
 
 // Submit the full battlefield to a recording renderer. Keep the actual
@@ -120,8 +166,9 @@ function visibleModels(canvas){
 function assertImpacts({scene,camera},board,event,ratio){
  const lens=new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
  const mvp=new Matrix4(),p=new Vector3();
+ const blessed=u=>event.order!=='hunger'||u.id===event.actor||event.hits.some(h=>h.id===u.id&&h.damage<0);
  const allies=heroicCalls.some(c=>c.order===event.order)?
-  event.frame.units.filter(u=>u.side==='hero'&&u.hp>0).map(u=>u.at):[];
+  event.frame.units.filter(u=>u.side==='hero'&&u.hp>0&&blessed(u)).map(u=>u.at):[];
  const targets=[...event.tiles,...allies].map(q=>{
   const [x,y,z]=board.point(q);
   const point=new Vector3(x,y+.9,z).applyMatrix4(lens);

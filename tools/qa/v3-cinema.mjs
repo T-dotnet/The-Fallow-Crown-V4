@@ -5,6 +5,8 @@
 // request, an audio device or a GPU. Raster and asset QA are separate.
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
+import {execFileSync} from 'node:child_process';
+import {legend} from '../../dist/v3/heroic/legend.mjs';
 import {playReel} from '../../dist/shrine/cinema.mjs';
 import {films,reelById} from '../../dist/shrine/cinema-catalog.mjs';
 import {sceneRoute} from '../../dist/v2/scene/route.mjs';
@@ -301,6 +303,34 @@ async function exercise(dialog,plan,natural=false){
  played++;
 }
 
+// The edition module binds a board at import time. Each Heroic battle gets
+// the same fresh module graph it would have after navigating to its URL.
+async function trial(id){
+ assert.ok(Object.hasOwn(legend,id));
+ const {heroicPlan,playScene}=await import('../../dist/v3/heroic/film.mjs');
+ for(const ending of [false,true]){
+  visit('/v3/lantern/?v=3&heroic=1&screen='+(ending?'ending':'scene')+'&battle='+id,'lantern');
+  document.documentElement.dataset.heroic='true';
+  const plan=heroicPlan(id,ending),exits=[];
+  let ready=0;
+  const close=await playScene(new Element(),{id,edition:'2',ending,reduce:ending,sound:false,
+   profile:{cleared:[id]},go:(...args)=>exits.push(args),ready:()=>ready++});
+  assert.equal(ready,1,plan.filmId);
+  assert.equal(document.dialog.dataset.filmId,plan.filmId);
+  assert.equal(document.dialog.dataset.renderer,geometry?'3d':'painting',id);
+  await exercise(document.dialog,plan,!ending);
+  close();
+  assert.deepEqual(exits,[['finished',id]]);
+ }
+ assert.equal(played,2);
+ if(geometry)assert.equal(stages,2);
+ console.log('Heroic',id,shots,'shots,',frames,'CPU render calls.');
+}
+const specific=process.argv.find(a=>a.startsWith('--heroic='));
+if(specific){
+ await trial(specific.slice(9));
+ process.exit(0);
+}
 const first=await opening();
 if(geometry)console.log('Prologue rendered with '+sequence.length+' shots.');
 for(const film of films){
@@ -494,5 +524,8 @@ if(!geometry)for(const option of ['silent','listen']){
 }
 assert.equal(played,77);
 if(geometry)assert.equal(stages,played+1);
+for(const id of Object.keys(legend)){
+ execFileSync(process.execPath,[process.argv[1],'--heroic='+id,...(geometry?['--geometry']:[])],{stdio:'inherit'});
+}
 console.log('Title → prologue ('+sequence.length+' shots) → Glassfen, 37 openings and endings, two act preludes, one epilogue, '+shots+' more shots. '+
  (geometry?stages+' CPU stages and '+frames+' render calls.':'Illustrated playback.'));

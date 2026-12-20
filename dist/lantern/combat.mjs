@@ -1,12 +1,12 @@
 import {encounter,unit,squad,arms,nests,birdParts,standing,final} from './roster.mjs';
 import {damage,attackElement} from './gems-core.mjs';
 import {honours,callFor} from './honours.mjs';
-import {lordTrial,settleLord,useSite} from '../v3/heroic/rules.mjs';
+import {victory,settleLord,useSite} from '../v3/heroic/rules.mjs';
 import {ways} from './steps.mjs';
 import {threats} from './intents.mjs';
 import {byId,limits} from './story.mjs';
 import * as errand from './village-tactics.mjs';
-import {fireproof,reduction,techniques,network} from './callings.mjs';
+import {fireproof,reduction,techniques,network,wet as water} from './callings.mjs';
 import {registerWeather,trackWet,soaked} from '../v3/weather.mjs';
 import {summonSpirit,releaseSpirits,spiritName} from '../v3/spirits.mjs';
 import {weatherArts} from './weather-arts.mjs';
@@ -25,7 +25,7 @@ const strength=(order,base,q,u)=>order==='hammer'&&u.at!==q?5:base;
 export function rules(b){
  const id=b.id,bird=id==='firebird',late=final(id);
  const enemies=b.boss?[...arms,'boss']:['mire','extra','thorn'];
- const wet=(s,q)=>b.cell(q)?.kind==='water'&&!s.ice[q];
+ const wet=(s,q)=>water(b,s,q);
  const sky=weatherArts(b,wet);
  const step=ways(b,sky.blocked),hazard=threats(b,step);
  const school=techniques(b,step,{hit,heal,brand,soaked:(s,u)=>soaked(s,b,u,wet)});
@@ -101,7 +101,7 @@ export function rules(b){
  function brand(s,tiles){
   if(sky.raining(s))return;
   for(const q of tiles){
-   if(s.ice[q]||b.cell(q).kind==='water'||b.crossings?.flat().includes(q)){
+   if(s.ice[q]||wet(s,q)||b.crossings?.flat().includes(q)){
     delete s.ice[q];s.steam[q]=2;
    }else s.fire[q]=2;
   }
@@ -146,7 +146,7 @@ export function rules(b){
    s.undo=null;s.timeline=[];s.intents=[];
    const f=b.boss?b.spawn.boss:s.bells.at(-1)||b.home;
    const loss=b.contract&&errand.loss(b,s)||(s.round>s.limit?'Time ran out':'The company fell');
-   const win=b.heroic?lordTrial(id).name+' defeated':id==='daybreak'?'The river is free':byId(id).title+' · Victory';
+   const win=b.heroic?victory(id):id==='daybreak'?'The river is free':byId(id).title+' · Victory';
    emit({kind:s.result,actor:b.boss?'boss':s.active,from:f,to:f,text:s.result==='loss'?loss:win});
   }
  }
@@ -188,7 +188,7 @@ export function rules(b){
   if(call){
    const allies=['bastion','harbour','deluge'].includes(order);
    const targets=allies?squad(s):step.foes(s);
-   const base=({vesna:b.boss?4:5,harvest:b.boss?5:7,river:16,summon:11,kamen:12,iney:10,volnya:15})[order]||0;
+   const base=({vesna:b.boss?4:5,harvest:b.boss?5:7,river:16,summon:11,kamen:12,iney:10,volnya:15,hunger:18})[order]||0;
    return {tiles:targets.map(x=>x.at),targets,base,element:call.element||(order==='summon'?'fire':'physical'),call};
   }
   const tiles=order==='storm'?network(b,s,q):['ember','frost','mend','hammer'].includes(order)?step.zone(q):[q];
@@ -200,14 +200,22 @@ export function rules(b){
  function art(s,a,option,q,emit){
   const {id:order,label}=option;
   const {tiles,targets,base,element,call}=pattern(s,a,order,q);
-  let hits=[];
+  let hits=[],ap=0;
   const healing=['tonic','mend','harbour','dressing'].includes(order);
   if(call){
    s.calls=s.calls.filter(x=>x!==order);
    if(order==='summon')s.call=false;
    if(base)hits=targets.map(u=>school.echo(s,a,order,u,base,element));
   }
-  if(call?.heroic){
+  if(order==='hunger'){
+   const drain=hits.reduce((sum,h)=>sum+h.damage,0);
+   if(drain>0){
+    const need=v=>v.max-v.hp;
+    const [hurt]=squad(s).sort((a,b)=>need(b)-need(a));
+    if(hurt&&need(hurt))hits.push(heal(hurt,Math.min(24,drain)));
+    a.ap+=1;ap=1;
+   }
+  }else if(call?.heroic){
    for(const v of squad(s)){
     if(order==='kamen')v.ward=true;
     if(order==='iney')hits.push(heal(v,10));
@@ -265,7 +273,8 @@ export function rules(b){
   if(call&&base)school.recover(a,hits);
   if(q!==a.at)a.face=b.aim(a.at,q);
   const stopped=order==='veyrahour'?step.foes(s).map(u=>u.id):[];
-  emit({stopped,kind:call?'summon':order,actor:a.id,order,from:a.at,to:q,hits,tiles,element:attackElement(element,a),text:label});
+  emit({stopped,kind:call?'summon':order,actor:a.id,order,from:a.at,to:q,hits,tiles,element:attackElement(element,a),
+   ...(ap?{ap}:{}),text:ap?label+' · +1 AP':label});
  }
  function cast(s,a,option,to,emit){
   const id=option.id;
@@ -352,6 +361,18 @@ export function rules(b){
   if(u&&!b.boss&&u.at!==x.to)u.face=b.aim(u.at,x.to);
   const text=collapse?x.name+' · '+b.cell(x.to).name+' cut off':x.name;
   emit({...x,from:u?.at||x.from,hits,text:text+(hits.length?' · '+hits.map(h=>h.damage?'−'+h.damage:'Blocked').join(' · '):x.power&&!collapse?' · Miss':'')});
+  if(x.drain&&u?.hp){
+   const drained=hits.reduce((sum,h)=>sum+h.damage,0);
+   if(!hits.length){
+    const recoil=hit(s,u,x.drain,'physical');
+    emit({kind:'interrupt',order:'starve',actor:u.id,from:u.at,to:u.at,tiles:[u.at],hits:[recoil],
+     text:'The wolf starves · −'+recoil.damage+' HP'});
+   }else if(drained&&u.hp<u.max){
+    const restored=heal(u,Math.min(drained,x.drain));
+    emit({kind:'mend',order:'feed',actor:u.id,from:u.at,to:u.at,tiles:[u.at],hits:[restored],
+     text:'The wolf feeds · +'+(-restored.damage)+' HP'});
+   }
+  }
   if(counter?.hp&&u.hp)school.cast(s,counter,{id:'counter',label:'Counter'},u.at,emit);
  }
  function beginTurn(u,emit){
@@ -473,10 +494,15 @@ export function rules(b){
   const {tiles,base,element,call}=pattern(s,a,order,q);
   if(call?.heroic){
    const copy=snap(s),caster=unit(copy,a.id);
-   caster.focus-=x.focus;
+   caster.focus-=x.focus;caster.ap-=x.cost;
    let event;
    art(copy,caster,x,q,e=>{event=e});
    const report=event.hits.filter(h=>h.damage>0).map(h=>h.at+' −'+h.damage+' HP');
+   if(order==='hunger'){
+    for(const h of event.hits)if(h.damage<0)report.push(unit(s,h.id).name+' +'+(-h.damage)+' HP');
+    if(event.ap)report.push('+1 AP');
+    return {...event,text:[...report,price].join(' · ')};
+   }
    const aid=order==='kamen'?'Ward party':order==='iney'?'Heal party up to 10 HP':'Party +2 Focus';
    return {...event,text:[...report,aid,price].join(' · ')};
   }

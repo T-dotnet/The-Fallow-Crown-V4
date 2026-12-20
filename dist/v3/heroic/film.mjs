@@ -3,13 +3,16 @@ import {playScene as player,company} from '../../lantern/cutscene.mjs';
 import {exchanges} from './dialogue.mjs';
 import {heroicClip} from './voices/index.mjs';
 import {lord} from './legend.mjs';
+import {hungerView} from './hunger-film.mjs';
+import {heroicPainting} from './painting.mjs';
 
 // Marks are in the same world coordinates as the live encounter. Ice is
 // seen from Sela's bank, copper from Ivo's. Neither visit changes the party.
 const marks={
  quarry:{Mara:['G10',-.33],Petar:['F10',.57],Ivo:['F10',.36],Sela:['H10',-.52]},
  rimeway:{Mara:['G10',.37],Ivo:['F10',.28],Sela:['H10',-.63]},
- stormlift:{Mara:['G10',-.42],Ivo:['F10',.61],Sela:['H10',-.52]}
+ stormlift:{Mara:['G10',-.42],Ivo:['F10',.61],Sela:['H10',-.52]},
+ daybreak:{Mara:['F6',2.76],Ivo:['F10',2.95],Sela:['H10',-2.95]}
 };
 export function heroicPlan(id,ending=false){
  const [title,lines]=exchanges[id][ending?'out':'in'];
@@ -31,12 +34,13 @@ const transition=(a,b,t)=>ease((t-a)/(b-a));
 const add=(a,x,y,z)=>[a[0]+x,a[1]+y,a[2]+z];
 const scale={
  // Height, depth, width and clearance above each plinth.
- quarry:{top:3.32,z:.43,width:12.45,height:9.19,face:2.86,angle:.39},
+ quarry:{top:3.32,z:.43,width:12.45,height:10.12,face:2.86,angle:.39},
  rimeway:{top:4.19,z:.04,width:10.72,height:10.67,face:3.24,angle:-.38},
  stormlift:{top:2.41,z:.25,width:13.12,height:7.22,face:2.54,angle:-.31}
 };
 
 export function heroicView(b,plan,shot,p,ratio,reduce=false){
+ if(plan.id==='daybreak')return hungerView(b,plan,shot,p,ratio,reduce);
  const t=reduce?.51:ease(p),{id,ending}=plan;
  const base=b.point(b.spawn.boss),k=scale[id],hero=plan.marks;
  const frame=shot.frame;
@@ -94,6 +98,10 @@ export async function makeHeroicStage(canvas,plan,profile,progress){
  const world=await makeScene(canvas,s,progress);
  const {art,cast}=world;
  world.board=b;
+ if(b.id==='daybreak'){
+  try{return await (await import('./hunger-film-stage.mjs')).directHunger(world,s,plan,company)}
+  catch(error){world.dispose();throw error}
+ }
  const actors=await company(world,b,plan,async()=>null);
  const sparkle=paint.paintBox(art);
  const hue=b.id==='rimeway'?paint.ice:b.id==='stormlift'?[.54,.36,1]:paint.gilt;
@@ -135,5 +143,7 @@ export async function makeHeroicStage(canvas,plan,profile,progress){
 }
 export function playScene(root,options){
  const plan=heroicPlan(options.id,options.ending);
- return player(root,options,{plan,view:heroicView,stage:(canvas,progress)=>makeHeroicStage(canvas,plan,options.profile,progress)});
+ return player(root,options,{plan,view:heroicView,requiresWebGL:true,
+  painting:(shot,view)=>heroicPainting(plan,shot,view),
+  stage:(canvas,progress)=>makeHeroicStage(canvas,plan,options.profile,progress)});
 }

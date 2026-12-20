@@ -111,8 +111,8 @@ const cache=new Map();
 
 export function board(id,heroic=false){
  const contract=villageIds.includes(id);
- if(!contract&&!ids.includes(id))throw new RangeError('Unknown lantern encounter '+id);
  const lord=heroic===true&&Object.hasOwn(heroicSurveys,id);
+ if(!lord&&!contract&&!ids.includes(id))throw new RangeError('Unknown lantern encounter '+id);
  const key=lord?'heroic:'+id:id;
  if(cache.has(key))return cache.get(key);
  const d=lord?heroicSurveys[id]:contract?villages[id]:surveys[id],boss=lord||id==='firebird',width=d.levels[0].length,height=d.levels.length;
@@ -137,6 +137,7 @@ export function board(id,heroic=false){
  const workers=id==='rimeway'?list(controls.slice(2)):list(),relays=id==='stormlift'?list(controls.slice(0,3)):list();
  const map=freeze({...raw,revision:1,width,height,boss,contract,party,spawn,spawns:freeze(d.spawns),
   ...(lord?{heroic:true,dais:list(['F4','G4','H4'])}:{}),
+  ...(d.races?{races:rows(d.races),wheels:list(controls.slice(0,2)),ferries:list()}:{}),
   ...(contract?{apprentices:id==='kiln'?list(controls.slice(0,-1)):list(),cargo:rows(d.cargo)}:{}),
   positions,cells,field:cells,cell,point:key=>cell(key)?.p,types:freeze(raw.types),plan:list(raw.plan),
   stairs:list(raw.stairs.map(list)),bridges,causeway,ramps,goals,controls,bells:controls,

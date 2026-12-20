@@ -126,6 +126,9 @@
 .lo-heroic strong{font-size:15px;color:#fff4d8}
 #overlay .lo-paper .lo-challenge h3{margin:3px 0;color:#ffebbe;font:640 clamp(17px,3.8vw,22px)/1.12 var(--title)}
 #overlay .lo-paper .lo-challenge p{margin:6px 0 2px;color:#fcefd7;font:510 15px/1.2 Source,sans-serif}
+#overlay .lo-paper .lo-challenge .lo-alternate{
+ grid-column:1/-1;color:#ffe6ad;border-top:1px solid #f1c26a61;padding-top:8px;margin:2px 0
+}
 #overlay .lo-paper .lo-challenge button{
  grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:7px;
  min-height:44px;font:680 16px/1.12 Source,sans-serif;color:#451314;

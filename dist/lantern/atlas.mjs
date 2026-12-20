@@ -97,14 +97,18 @@ function foot({available,held,wins,classic,volume,ending,choices},c){
   c.goal+'</p></div><div class="actions">'+step+link('village',town(volume),'home','town cut',town(volume)+' · Village')+action+trigger(heroic)+'</div></footer>';
 }
 
-function menu({wins,volume,pending,list},c){
+function menu({wins,volume,pending,list,choices,ending},c){
  const other=list.find(entry=>entry.id===pending&&entry!==c);
  const destinations=[['diary','Field diary','quill'],['chapters','Chapters','lantern'],
   ['save','Save game','equip'],['load','Load game','replay'],
   ['previousAct',volume.act===4?'Act III map':'Act IV map','left']];
  if(volume.act===4)destinations.push(['nextAct','Act V map','right']);
  destinations.push(['prelude','Act '+volume.numeral+' introduction','video'],['scene','Watch opening','play']);
- if(wins.includes(c.id))destinations.push(['ending','Watch ending','crown']);
+ if(wins.includes(c.id)){
+  const alternate=choices?.[c.id]?.alternate;
+  destinations.push(['ending',alternate?'Standard ending':'Watch ending','crown']);
+  if(alternate&&ending!==c.id)destinations.push(['epilogue','Watch epilogue','quill']);
+ }
  destinations.push(['menu','Title screen','crown']);
  return '<dialog id="vm-menu" aria-labelledby="vm-caption"><header><h2 id="vm-caption">Campaign</h2>'+
   control('close','Close menu','close','autofocus')+'</header><nav aria-label="Campaign pages">'+

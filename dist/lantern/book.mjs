@@ -79,6 +79,10 @@ function normalizeBook(data,v){
  const ending=data.ending===active&&profile.cleared.includes(active)&&!battles[active]?active:'';
  const screen=active&&locations.has(data.screen)?data.screen:'';
  const extra={};
+ // A trip to the chapter shelf can replace the display bookmark before
+ // One More Line concludes. Keep its handoff to the optional finale.
+ if(v===2&&profile.cleared.includes('daybreak')&&(data.pendingCoda===true||
+    active==='daybreak'&&screen==='epilogue'&&!ending))extra.pendingCoda=true;
  if(v===2&&dictionary(data.heroic)){
   const h=data.heroic,records={},eligible=id=>lord(id)&&profile.cleared.includes(id);
   for(const [id,b] of Object.entries(dictionary(h.battles)?h.battles:{})){
@@ -178,6 +182,10 @@ export function openBook(edition,{memory,inherited=[],training,readonly=false,he
   return commit({...book,active:c.next||id,ending:'',
    screen:c.contract?'village':id==='daybreak'?'epilogue':'map'},true);
  }
+ function finishCoda(){
+  if(readonly||special||!book.pendingCoda||book.ending)return false;
+  return commit({...book,pendingCoda:false,active:'daybreak',screen:'map'},true);
+ }
  function checkpoint(id,start,orders,s){
   if(!valid(id)||s?.id!==id||!Array.isArray(orders)||!dictionary(start))return false;
   if(!!s.heroic!==special||special&&(!unlocked(id)||book.ending||branch().ending&&branch().ending!==id))return false;
@@ -237,7 +245,7 @@ export function openBook(edition,{memory,inherited=[],training,readonly=false,he
   }
   return commit({...book,profile:{...profile,training:book.profile.training}});
  }
- return {seen,visit,checkpoint,save,load,slots,finish,write,
+ return {seen,visit,checkpoint,save,load,slots,finish,finishCoda,write,
   train:id=>change(train,id),equip:(slot,id)=>change(equip,slot,id),
   get profile(){return book.profile},
   get raw(){return book},get current(){return special?{...book,...branch()}:book},

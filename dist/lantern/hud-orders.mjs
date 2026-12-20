@@ -58,7 +58,7 @@ function ranks(s,rules){
 export function heading({s,ui,rules,modern,board,pane}){
  const chapter=byId(s.id),boss=s.heroic&&heroicSet(s.id);
  const weak=opposite[boss?.element||chapter.element];
- const title=boss?'Heroic · '+boss.title.split(',')[0]:chapter.title;
+ const title=boss?'Heroic · '+(boss.short||boss.title.split(',')[0]):chapter.title;
  if(campaign3())return header({s,board,wet:rules.wet,forecastOpen:pane==='weather',act:chapter.act===4?'IV':'V',title,objective:rules.objective(s),
   level:'Weak to '+names[weak],weak:colours[weak],threats:!!ui.threats,picture:portrait,choose:u=>heroAction(s,rules,u)});
  const clock='Round '+s.round+(s.limit?' / '+s.limit:'');
@@ -113,7 +113,8 @@ export const help={
  ember:'Ignite a cross of tiles.',pin:'Interrupt a soldier’s attack.',frost:'Cool burning ground.',
  mend:'Heal nearby allies.',tonic:'Restore health.',summon:'11 fire to all foes. Revive one.',
  bastion:'Shield each hero for one hit.',harbour:'Heal all 15 HP. Douse fire.',river:'16 to all foes. Silence troops.',
- kamen:'12 earth · Ward allies',iney:'10 ice · Heal allies 10 HP',volnya:'15 storm · Allies +2 Focus'
+ kamen:'12 earth · Ward allies',iney:'10 ice · Heal allies 10 HP',volnya:'15 storm · Allies +2 Focus',
+ hunger:'18 fire · Heal up to 24 HP · +1 AP'
 };
 // The full description remains on the accessible label and the fighter's
 // sheet. Short trays keep range or effect, price and remaining uses together.

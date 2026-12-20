@@ -14,6 +14,8 @@ import {gemArt,engraving} from './gems-art.mjs';
 import {choice,emblem,prizes} from '../v3/heroic/choice.mjs';
 
 const garland=engraving.replace('<svg ','<svg preserveAspectRatio="none" ');
+const tactic=boss=>boss.order==='hunger'?
+ 'Each wheel interrupts one claw. Cast Storm along the running mill race. Once the wolf is exposed, dodge Devour. If it misses everyone, the wolf loses HP.':boss.challenge;
 const act=c=>'Act '+(c.act===4?'IV':'V');
 const route=(id,label,mark,attrs='')=>'<button type="button" data-go="'+id+'" '+attrs+'>'+glyph(mark)+label+'</button>';
 const dismiss=label=>'<button type="button" data-close aria-label="'+esc(label)+'">'+glyph('close')+'</button>';
@@ -91,26 +93,28 @@ function honours(c,profile,first,points){
 }
 function invitation(mode,first){
  if(!mode?.ready)return '';
- const {boss,won,id}=mode;
+ const {boss,won,id,alternate}=mode;
  const label=won?'Heroic victory recorded':first?'Heroic unlocked':'Heroic available';
+ const story=alternate?'<p class="lo-alternate">The Standard ending and epilogue play first. Then face the wolf for an alternate ending. Your Standard story stays intact.</p>':'';
  return '<section class="lo-challenge">'+emblem(boss.order)+'<div><small>'+label+' · Optional</small>'+
-  '<h3>'+esc(boss.name)+'</h3><p>'+esc(boss.objective)+'</p></div>'+
-  route('challenge','Challenge '+esc(boss.name.split(',')[0]),'crown')+
+  '<h3>'+esc(boss.name)+'</h3><p>'+esc(boss.objective)+'</p></div>'+story+
+  route('challenge',alternate?'Challenge the wolf':'Challenge '+esc(boss.name.split(',')[0]),'crown')+
   '<details><summary>'+(won?'Heroic prizes earned':'Four Heroic prizes')+'</summary>'+prizes(id)+'</details></section>';
 }
 function trialResult(mode,win,first,caption,warning,points){
- const {id,boss,won}=mode;
+ const {id,boss,won,alternate}=mode;
  const saved=win&&won&&!warning;
  const earned=saved?'<section class="lo-spoils"><h3>'+(first?'Four Heroic prizes':'Heroic prizes earned')+'</h3>'+
-  prizes(id)+points+'<p class="lo-next">Fit your prizes at the Reliquary after the ending.</p></section>':'';
+  prizes(id)+points+'<p class="lo-next">'+(alternate?'Your Standard ending and epilogue are unchanged. ':'')+
+  'Fit your prizes at the Reliquary after the ending.</p></section>':'';
  const retry=win?'':'<button type="button" class="resolve" data-primary data-restart>'+glyph('replay')+'Retry Heroic</button>';
- const action=saved?route('ending','Play Heroic ending','video','class="resolve" data-primary data-ending'):
+ const action=saved?route('ending',alternate?'Play alternate ending':'Play Heroic ending','video','class="resolve" data-primary data-ending'):
   retry+route('atlas','Map','home');
  return '<div class="page-body"><header class="lo-heroic">'+emblem(boss.order)+
   '<div><small>'+esc(boss.name)+'</small><h2 id="lo-title">'+(win?'Heroic victory':'Heroic defeat')+'</h2>'+
   '<strong>'+caption+'</strong></div></header>'+
   (warning||(win&&!won?'<p class="lo-alert" role="alert">This victory has not been saved.</p>':''))+
-  (win?earned:'<section class="lo-spoils">'+(warning?'':points)+'<h3>'+esc(boss.objective)+'</h3><p>'+esc(boss.challenge)+'</p></section>')+
+  (win?earned:'<section class="lo-spoils">'+(warning?'':points)+'<h3>'+esc(boss.objective)+'</h3><p>'+esc(tactic(boss))+'</p></section>')+
   '</div><footer>'+action+'</footer>';
 }
 function result(s,c,win,profile,first,rules,settlement,mode,heroic){
@@ -136,7 +140,7 @@ function result(s,c,win,profile,first,rules,settlement,mode,heroic){
 export function makeOverlay(root,{edition,board,rules,go,toggle,restart,close}){
  const standard=byId(board.id);
  const boss=board.heroic&&Number(edition)!==1&&choice(board.id)?.boss;
- const chapter=boss?{...standard,title:boss.name,goal:boss.objective,tip:boss.challenge}:standard;
+ const chapter=boss?{...standard,title:boss.name,goal:boss.objective,tip:tactic(boss)}:standard;
  root.innerHTML='<dialog id="paper" aria-labelledby="lo-title" class="lo-paper" data-version="'+(Number(edition)===1?1:2)+'"></dialog>';
  const dialog=root.querySelector('dialog');
  let open='',lastState,lastUnit,lastProfile,lastFirst,checking=false;

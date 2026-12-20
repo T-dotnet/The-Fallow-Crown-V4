@@ -73,7 +73,9 @@ function link(screen,battle=id,extra={}){
 const heroicLink=(screen,which,extra={})=>link(screen,which,{heroic:'1',back:back==='chapters'?'chapters':'map',...extra});
 function challenge(which){
  if(!third||!lord(which)||!book.profile.cleared.includes(which))return link('map',which);
- if(book.raw.ending)return link('ending',book.raw.ending,{challenge:which,back:back==='chapters'?'chapters':'map'});
+ const follow={challenge:which,back:back==='chapters'?'chapters':'map'};
+ if(book.raw.ending)return link('ending',book.raw.ending,follow);
+ if(which==='daybreak'&&book.raw.pendingCoda)return link('epilogue',which,follow);
  return heroicLink(...heroicReturn(progress(edition).heroic,which));
 }
 const heldIds=()=>Object.keys(book.current.battles).filter(k=>inBattle(book.current.battles[k]));
@@ -127,13 +129,14 @@ function go(to,which=id,options={}){
  if(to==='finished'){
   if(filmReplay)return leave(returnUrl(which),true);
   if(screen==='ending')book.finish(id);
+  if(coda)book.finishCoda();
   if(heroic){
    if(screen==='scene')return leave(heroicLink('battle',id,{arrived:'1'}),true);
    return leave(back==='chapters'?shelfUrl(id):link('map',id,{from:id}),true);
   }
   const after=q.get('challenge');
   if(third&&lord(after)&&book.profile.cleared.includes(after)&&(screen==='ending'||coda)){
-   if(screen==='ending'&&id==='daybreak')return leave(link('epilogue',id,{challenge:after}),true);
+   if(screen==='ending'&&id==='daybreak')return leave(link('epilogue',id,{challenge:after,back:back==='chapters'?'chapters':'map'}),true);
    return leave(challenge(after),true);
   }
   const next=byId(q.get('nextBattle'))?.id;
@@ -150,6 +153,8 @@ function go(to,which=id,options={}){
  }
  if(to==='battle'||(screen==='village'&&to==='scene'))return leave(launch(which));
  if(to==='ending'&&screen==='map'&&book.current.ending===which)return leave(launch(which));
+ if(to==='epilogue'&&screen==='map'&&which==='daybreak'&&book.raw.pendingCoda&&!book.raw.ending)
+  return leave(link('epilogue',which));
  if(['prelude','scene','ending','epilogue'].includes(to)){
   if(heroic&&to==='ending')return leave(heroicLink('ending',id),true);
   const destination=to==='prelude'?firstOfAct(which):which;
@@ -180,7 +185,7 @@ const remember=key=>{
  if(!capture&&!filmReplay&&(!synced||key!==id))book.visit(screen,key);
 };
 if(synced)history.replaceState(null,'',url);
-if(!capture&&!filmReplay&&heroic&&book.raw.ending){
+if(!capture&&!filmReplay&&heroic&&(book.raw.ending||id==='daybreak'&&book.raw.pendingCoda)){
  leave(challenge(id),true);
 }else if(!capture&&!filmReplay&&book.current.ending&&(battle||prelude||screen==='scene')){
  // Refreshing a result screen or following a direct chapter link must

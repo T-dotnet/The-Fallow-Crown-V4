@@ -1,7 +1,7 @@
 // Heroic invocations. The ceremonial figures are the encounter rigs. Load
 // just the learned ones, and wait to build the meshes until the first cast.
-import {gilt,ice,sea} from '../../v2/effects-paint.mjs';
-import {quarry,rimeway,stormlift} from './calls-rites.mjs';
+import {gilt,ice,sea,flame} from '../../v2/effects-paint.mjs';
+import {quarry,rimeway,stormlift,daybreak} from './calls-rites.mjs';
 
 const summon={
  kamen:async art=>{
@@ -18,6 +18,11 @@ const summon={
   const {makeVolnya}=await import('./volnya-model.mjs');
   return {build:root=>({hero:makeVolnya(art,{parent:root})}),play:stormlift,light:sea,
    width:13.9,height:7.45,aim:2.06,top:4.5,lift:2.11,yaw:-.27,pitch:.202};
+ },
+ hunger:async art=>{
+  const {makeHunger}=await import('./hunger-model.mjs');
+  return {build:root=>({hero:makeHunger(art,root)}),play:daybreak,light:flame,
+   width:11.5,height:10.55,aim:3.58,top:7.5,lift:1.75,yaw:-.32,pitch:.176};
  }
 };
 export async function heroicShows(art,ids){

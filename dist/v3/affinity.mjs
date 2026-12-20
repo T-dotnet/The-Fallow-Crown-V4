@@ -18,7 +18,7 @@ const traits={
  reservoir:['any',3,10],incense:['fire',5,15],deepfreeze:['ice',5,15],
  grounded:['storm',5,15],conjunction:['any',4,15]
 };
-const relics={quarry:['any',4,15],rimeway:['ice',8,20],stormlift:['storm',8,20]};
+const relics={quarry:['any',4,15],rimeway:['ice',8,20],stormlift:['storm',8,20],daybreak:['fire',10,25]};
 const labels={any:'All',fire:'Fire',ice:'Ice',storm:'Storm'};
 const read=(table,id)=>Object.hasOwn(table,id)?table[id]:undefined;
 const entries={job:jobs,weapon:weapons,trait:traits,action:actions,relic:relics};

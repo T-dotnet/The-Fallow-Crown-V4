@@ -3,7 +3,7 @@ import * as lord from '../v3/heroic/rules.mjs';
 import {standing,unit,squad,arms,birdParts,final} from './roster.mjs';
 import {limits,byId} from './story.mjs';
 import * as errand from './village-tactics.mjs';
-import {orders,fireproof,network} from './callings.mjs';
+import {orders,fireproof,network,wet} from './callings.mjs';
 import {companion} from './companions.mjs';
 
 export function ways(b,blocked){
@@ -115,7 +115,7 @@ export function ways(b,blocked){
     reason='No adjacent foe';
    }else if(id==='frost'){
     const cold=b.cells.filter(c=>dist(from,c.id)<=range&&!s.broken.includes(c.id)&&
-     (s.fire[c.id]||c.kind==='water'&&!s.ice[c.id]));
+     (s.fire[c.id]||wet(b,s,c.id)));
     tiles=[...new Set([...tiles,...cold.map(c=>c.id)])];
     reason='No foe, fire or water within '+range;
    }else if(id==='storm'){
@@ -130,7 +130,8 @@ export function ways(b,blocked){
    const early=previous.includes(call);
    // A sealed heart may outlive both limbs. Keep healing, wards and the
    // Phoenix's revival available, but don't spend a damage-only call.
-   const empty=b.heroic&&!living.length&&(call.order==='harvest'||call.order==='river'||
+   const empty=call.order==='hunger'?!living.some(u=>!u.ward&&(u.id!=='boss'||!sealed(s))):
+    b.heroic&&!living.length&&(call.order==='harvest'||call.order==='river'||
     call.order==='summon'&&!s.units.some(u=>u.side==='hero'&&!u.hp));
    const option=put(call.order,call.label,early?2:3,empty?[]:only,'No exposed foes',early?3:2,'art');
    if(call.heroic)option.description=call.effect;

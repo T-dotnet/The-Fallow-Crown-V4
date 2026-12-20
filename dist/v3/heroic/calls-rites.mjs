@@ -1,4 +1,4 @@
-// Three movements scored to the battle clock. All lamp and fragment paths
+// Movements scored to the battle clock. All lamp and fragment paths
 // are deterministic, including when seeking backward in the gallery.
 import {PI,TAU,sin,cos,add,sub,mul,lerp,shift,arc,smooth,unit,cross,up} from '../../shrine/forge.mjs';
 import {foil,gilt,paper,flame,pearl,ice,sea,lapis} from '../../v2/effects-paint.mjs';
@@ -280,4 +280,132 @@ export function stormlift(f,model,data,t,reduce){
   if(!reduce&&rise>.004)lightning(f,shift(p,.16,2.963),shift(p,0,.141),i+41,q*29,rise);
  }
  blessing(f,data,t,reduce,violet,coil,'focus');
+}
+
+// A crooked field around the wolf. The awns point in the direction
+// of the scythes. At impact a smaller ear burns on each struck tile.
+function wheat(f,p,h,bend,angle,a){
+ if(a<.006||h<.01)return;
+ const side=add(mul(f.x,cos(angle)),mul(f.eye,sin(angle)));
+ const at=(u,v=0)=>add(shift(p,0,h*u),mul(side,h*(bend*u*u+v)));
+ const root=at(0),knee=at(.49),tip=at(1.09);
+ f.line(root,knee,.012*h,rust,a,a,0,f.ink);
+ f.line(knee,tip,.01*h,gilt,.96*a);
+ for(let i=0;i<3;i++)for(const d of [-1,1]){
+  const y=.44+.151*i+(d===1?.036:0);
+  const end=at(y+.185,.092*d);
+  f.gem(at(y),end,h*.049,i===0?rust:flame,foil,a,d*bend);
+  f.line(end,at(y+.344,.151*d),.005*h,foil,.89*a,.32*a);
+ }
+ f.gem(at(.863),tip,h*.05,gilt,paper,a,angle);
+ f.gleam(tip,h*.065,foil,a);
+}
+
+// The healing sign is an open four-petal star. The smaller seal is
+// the AP returned to the caster. A full party receives the seal alone.
+function bounty(f,p,heal,t,a,shared){
+ const drift=shared?mul(f.x,heal?-.373:.373):[0,0,0];
+ const hub=add(shift(p,0,heal?1.412:1.027),add(mul(f.eye,.526),drift));
+ const col=heal?sea:gilt;
+ f.ring(shift(p,0,.063),.612,.021,col,a*.91,30);
+ f.glow(hub,.718,col,a*.53);
+ f.ring(hub,.386,.017,foil,a,32,f.x,f.y);
+ for(let j=0;j<(heal?4:1);j++){
+  const b=j*PI*.5;
+  const ray=add(mul(f.x,sin(b)),mul(f.y,cos(b)));
+  f.gem(add(hub,mul(ray,heal?0:-.228)),add(hub,mul(ray,.286)),heal?.074:.137,
+   heal?lapis:rust,col,a,t);
+ }
+ f.gleam(hub,.242,paper,a,t);
+ for(let i=0;i<5;i++){
+  const b=TAU*i/5+t;
+  const o=add(hub,add(mul(f.x,.428*cos(b)),mul(f.y,.428*sin(b))));
+  flake(f,o,.073,b,a,foil,col);
+ }
+}
+
+export function daybreak(f,model,data,t,reduce){
+ const {stage,targets,start,e,b}=data,{hero}=model;
+ const q=reduce?0:t,howl=windowAt(.308,.443,.528,.681,t);
+ const {pivot,light}=place(model,stage,t,reduce,-1.337);
+ const reap=windowAt(.409,.511,.547,.696,t);
+ if(light>.004){
+  hero.pose(q*5.16,{reduce,enter:smooth(.049,.199,t),attack:reduce?0:smooth(.304,.615,t),
+   actor:'boss',target:[0,1.08,3.54],phase:1});
+  const sun=add(shift(pivot,0,3.893),mul(f.eye,-2.163));
+  mandorla(f,sun,3.671,flame,light,-.285*q,26);
+  const seal=shift(pivot,0,.07);
+  f.medallion(seal,3.17,gilt,light*.564,.112+.467*q);
+  for(const d of [-1,1]){
+   for(let j=0;j<(f.compact?3:5);j++){
+    const u=j/(f.compact?2:4);
+    const p=shift(pivot,d*(3.747-1.602*u),-.231,1.16-4.763*u);
+    const h=(1.887+u*1.832+.471*grain(j))*light;
+    wheat(f,p,h,d*(.182+.071*sin(14*q+j)),d*.438,light);
+   }
+   if(reap>.004&&!reduce){
+    const claw=anchor(hero,d<0?'left':'right',shift(pivot,2.81*d,.55,1.284));
+    const at=v=>arc(claw,d*(v*PI*.72+q*4.68),2.047-.935*v,.36+1.452*(1-v));
+    stroke(f,at,.183,reap,honey,22);
+    f.gleam(at(.407),.474,gilt,.92*reap,q);
+   }
+  }
+  if(!reduce)for(let i=0;i<(f.compact?15:32);i++){
+   const k=grain(i),v=(k+q*1.014)%1;
+   const o=arc(pivot,TAU*grain(i+31)+q*1.47,2.271+1.958*k,6.148*v);
+   flake(f,o,.059+.059*k,1.3*k+6.9*q,.904*light*sin(PI*v),foil,rust);
+  }
+ }
+ const jaws=light>.004?anchor(hero,'bite',shift(pivot,0,3.438,1.884)):stage;
+ f.glow(jaws,.949,flame,.681*howl);
+ const burn=windowAt(.474,.571,.704,.887,t),lift=reduce?.37:smooth(.476,.847,t);
+ const harvest=windowAt(.544,.676,.815,.971,t);
+ const healed=e.hits?.find(h=>h.damage<0),patient=healed&&b.point(healed.at);
+ const end=shift(patient||start,0,patient?1.412:1.027);
+ if(howl>.003||burn>.003||harvest>.003)for(const [i,p] of targets.entries()){
+  const hub=shift(p,0,.841),d=i%2?1:-1;
+  if(!e.hits?.some(h=>h.at===e.tiles[i]&&h.damage>0)){
+   // A sealed core or a ward catches the blade in a cold glint.
+   f.ring(hub,.47,.031,ice,burn,30,f.x,f.y);
+   f.ring(hub,.372,.012,pearl,burn,24,f.x,f.y);
+   f.gleam(hub,.271,pearl,burn);
+   continue;
+  }
+  if(!reduce&&howl>.004){
+   const path=v=>{
+    const u=v*smooth(.39,.542,t);
+    return shift(lerp(jaws,hub,u),d*.893*sin(PI*u),.76*sin(PI*u));
+   };
+   stroke(f,path,.112,howl,honey,19);
+   f.gleam(path(1),.341,foil,.83*howl);
+  }
+  if(burn>.004){
+   mark(f,p,flame,lift,burn);
+   for(const k of [-1,1]){
+    const foot=arc(p,k*PI*.53,.38,.123);
+    wheat(f,foot,(1.107+.294*grain(i))*burn,.186*k,.061*i,burn);
+    const cut=v=>arc(hub,k*(.121+lift*PI+2.873*v),.642,.467-.845*v);
+    stroke(f,cut,.068,burn,honey,12);
+   }
+  }
+  // Recover the gold grain from each wound. A protected or untouched
+  // target contributes nothing, and a full company receives only AP.
+  if(!reduce&&harvest>.004){
+   const turn=smooth(.531,.85,t);
+   const at=u=>shift(lerp(hub,end,u),.724*d*sin(PI*u),(1.312+.622*grain(i))*sin(PI*u));
+   const tail=Math.max(0,turn-.527);
+   stroke(f,v=>at(tail+(turn-tail)*v),.045,harvest,{base:rust,wash:gilt,fillet:paper},16);
+   for(let j=0;j<4;j++){
+    const u=turn-.063*j;
+    if(u<=0)continue;
+    flake(f,at(u),.129-j*.017,8*q+j,harvest,foil,flame);
+   }
+   f.gleam(at(turn),.196,foil,harvest);
+  }
+ }
+ if(harvest>.004){
+  const shared=healed?.id===e.actor;
+  if(e.ap)bounty(f,start,false,3*q,harvest,shared);
+  if(patient)bounty(f,patient,true,3*q,harvest,shared);
+ }
 }

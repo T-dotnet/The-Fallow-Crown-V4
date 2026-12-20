@@ -8,6 +8,9 @@ export const legend={
   challenge:'Guide warm water beneath the ice while a cathedral of antlers closes in.'},
  stormlift:{name:'Volnya, the Storm Coil',order:'volnya',element:'storm',
   objective:'Charge the lower relay. Ground both coils at the side relays or destroy them. Use the hoist to bring Volnya down.',
-  challenge:'Ride the storm lift. Pull a winged serpent out of the clouds before the next lightning strike.'}
+  challenge:'Ride the storm lift. Pull a winged serpent out of the clouds before the next lightning strike.'},
+ daybreak:{name:'The Gilded Hunger',order:'hunger',element:'fire',
+  objective:'Turn both mill wheels. Break both scythe claws, then open the spillway and defeat the wolf to free Dask.',
+  challenge:'In the millers’ telling, Dask swallows the last enchanted grain. A wolf rises from the dam and hunts by scent.'}
 };
 export const lord=id=>Object.hasOwn(legend,id)?legend[id]:null;

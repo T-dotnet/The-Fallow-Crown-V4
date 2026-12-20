@@ -41,7 +41,7 @@ export const standing=(s,at)=>s.units.find(u=>u.hp>0&&u.at===at&&!(s.airborne&&b
 export const final=id=>Object.hasOwn(limits,id);
 export function encounter(board,profile={}){
  const {gems={},cleared=[],pursuit={}}=profile;
- const id=board.id,late=final(id),bird=id==='firebird';
+ const id=board.id,late=!board.heroic&&final(id),bird=id==='firebird';
  const fits=normalize(gems,cleared),units=[];
  function add([key,name,max,power,range,move,weapon,tactic],affinity,extra={}){
   const hero=!affinity,site=board.spawn[extra.seat||key];

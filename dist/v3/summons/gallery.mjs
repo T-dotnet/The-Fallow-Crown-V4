@@ -8,7 +8,7 @@ const stamp=seconds=>'0:'+seconds.toFixed(1).padStart(4,'0');
 export function collection(){
  return catalogue.map((e,i)=>
   '<a href="#'+e.order+'" data-index="'+i+'" aria-label="'+e.label+' · '+e.kind+'">'+
-  portrait(e.order)+'<span>'+(e.heroic?e.label.split(',')[0]:e.label)+'</span></a>').join('');
+  portrait(e.order)+'<span>'+(e.short||e.label)+'</span></a>').join('');
 }
 export function notes(e){
  return '<div class="front">'+portrait(e.order)+'<div><small>'+e.kind+'</small><h2>'+e.label+'</h2></div></div>'+

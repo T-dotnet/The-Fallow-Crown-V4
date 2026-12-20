@@ -1,4 +1,4 @@
-// node tools/qa/v3-weather.mjs [natural rain storm clear heat snow legacy] [--starter] [--trace]
+// node tools/qa/v3-weather.mjs [natural rain storm clear heat snow legacy] [--starter] [--heroic] [--trace]
 // With no arguments, play the normal forecast and every fixed sky. All
 // saves are simulated in memory. A fixed sky never enters a real journal.
 import {pathToFileURL} from 'node:url';
@@ -22,13 +22,19 @@ import {finalIds} from '../../dist/lantern/finale-maps.mjs';
 import {survey} from '../../dist/lantern/survey.mjs';
 import {rules as lateRules} from '../../dist/lantern/combat.mjs';
 import {nextOrder} from '../../dist/lantern/auto.mjs';
+import {legend} from '../../dist/v3/heroic/legend.mjs';
 
 export const skies=['natural','rain','storm','clear','heat','snow','legacy'];
 
 export function play(key,board,game,profile,sky,choose=autoOrder){
  if(!skies.includes(sky))throw new Error('Unknown sky '+sky);
  const log=[],seen=new Set();
- let s=game.start({...profile,weatherVersion:Number(sky!=='legacy')}),error='',frozen=0,boosted=0;
+ // Match the exact flags on a new V3 deployment. A legacy save predates
+ // both weather and friendly spirits. Heroic had weather from its debut.
+ const fresh=sky!=='legacy';
+ let s=game.start({...profile,weatherVersion:Number(fresh),spiritVersion:Number(fresh)});
+ let error='',frozen=0,boosted=0,wild=0,allied=0,attacks=0;
+ if(fresh&&s.spiritVersion!==1)throw Error(key+' lost the elemental bond flag');
  while(!s.result&&log.length<150){
   if(!['natural','legacy'].includes(sky))s.sky=sky;
   const now=weather(s,board);
@@ -43,16 +49,23 @@ export function play(key,board,game,profile,sky,choose=autoOrder){
   if((now==='rain'||now==='storm')&&['ember','pyre'].includes(id)){error='Drenched Fire';break}
   const out=game.apply(s,id,to);
   if(!out.ok){error=out.reason;break}
-  for(const e of out.events)if(e.actor===s.active)for(const h of e.hits||[]){
-   if(h.frozen)frozen++;
-   if(h.bonus>0)boosted++;
+  for(const e of out.events){
+   if(e.kind==='spiritSpawn')e.spirit.friendly?allied++:wild++;
+   if(e.kind==='spiritStrike'){
+    attacks++;
+    if(e.spirit.friendly&&!s.units.some(u=>u.id===e.target&&u.side==='enemy'))throw Error(key+' friendly spirit struck '+e.target);
+   }
+   if(e.actor===s.active)for(const h of e.hits||[]){
+    if(h.frozen)frozen++;
+    if(h.bonus>0)boosted++;
+   }
   }
   s=out.state;
  }
- return {key,win:s.result==='win'&&!error,state:s,log,seen:[...seen],frozen,boosted,error};
+ return {key,win:s.result==='win'&&!error,state:s,log,seen:[...seen],frozen,boosted,wild,allied,attacks,error};
 }
 
-export function campaign(sky,{starter=false}={}){
+export function campaign(sky,{starter=false,heroic=false}={}){
  const reports=[],won=[],city=[];
  const run=(...args)=>{const a=play(...args);reports.push(a);return a.state};
  run('demo',demoBoard,demoRules,freshCompany(),sky);
@@ -72,19 +85,26 @@ export function campaign(sky,{starter=false}={}){
   const s=run('lantern/'+id,b,lateRules(b),starter?{}:formation(profile,id,2),sky,nextOrder);
   if(!starter)profile=award(profile,s);
  }
+ if(heroic&&sky!=='legacy')for(const id of Object.keys(legend)){
+  const b=survey(id,true);
+  if(!b.heroic)throw Error('Missing Heroic field for '+id);
+  const kit=starter?{}:formation(profile,id,2);
+  run('heroic/'+id,b,lateRules(b),kit,sky,nextOrder);
+ }
  return reports;
 }
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const flags=new Set(process.argv.slice(2)),args=[...flags].filter(k=>!k.startsWith('--'));
  for(const sky of args.length?args:skies){
-  const results=campaign(sky,{starter:flags.has('--starter')});
+  const results=campaign(sky,{starter:flags.has('--starter'),heroic:flags.has('--heroic')});
   const [demo,...road]=results;
   const wins=road.filter(x=>x.win).length;
   const totals=field=>results.reduce((n,x)=>n+x[field],0);
   const seen=[...new Set(results.flatMap(x=>x.seen))];
   console.log(sky,wins+'/'+road.length,'campaign wins · demo',demo.win?'win':'failed',
-   '·',seen.join(', '),'·',totals('frozen'),'freezes ·',totals('boosted'),'bonus hits');
+   '·',seen.join(', '),'·',totals('frozen'),'freezes ·',totals('boosted'),'bonus hits ·',
+   totals('wild'),'neutral,',totals('allied'),'friendly spirits ·',totals('attacks'),'spirit attacks');
   for(const result of results){
    if(!result.win)process.exitCode=1;
    if(!result.win||flags.has('--trace')){

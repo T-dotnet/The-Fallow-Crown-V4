@@ -24,6 +24,8 @@ Open [the title screen](http://127.0.0.1:8000/) or choose a route.
 | `/v3/` | All five acts in V3, with shared campaign saves, animated villages and illustrated battle controls |
 | `/v3/first/?journey=1` | Resume campaign Glassfen directly in V3 |
 | `/v3/acts/` | Choose an act, read the story, watch an opening or visit a village |
+| `/v3/acts/#quarry` | Inspect the first optional Act IV challenge and its prizes |
+| `/v3/acts/#daybreak` | Inspect the optional Act V finale and its alternate ending |
 | `/v3/summons/` | Preview every summon on the battle stage without changing a campaign or spending Focus |
 | `/v3/varda/?v=3&screen=town` | Visit the Candle Arcade |
 | `/v3/lantern/?v=3&screen=village&battle=rampart` | Visit Ferry Steps |
@@ -62,6 +64,19 @@ Open [the title screen](http://127.0.0.1:8000/) or choose a route.
 
 V2 and V3 share the same company, chapter progress and saves in this browser. You can change editions between turns. The standalone Glassfen demo has its own progress.
 
+### Heroic challenges
+
+Only V3 offers Heroic. Finish the corresponding Standard battle once. Previous Standard victories count. Select **Heroic** on the victory screen, the map or in Chapter Select. A locked badge shows the requirement. The first challenge always plays its opening. Standard and Heroic keep separate battles and separate endings. If you interrupt the Standard ending or epilogue, you can finish it before starting the alternate story.
+
+| Act | Chapter link | Heroic opponent | What to watch |
+| --- | --- | --- | --- |
+| IV | [Quarry](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/acts/#quarry) | Kamen, the Cairn King | Fracture the three faults and break both gauntlets. |
+| IV | [Rimeway](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/acts/#rimeway) | Iney, the Winter Hart | Open both sluices and thaw the springs beneath the antlers. |
+| IV | [Stormlift](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/acts/#stormlift) | Volnya, the Storm Coil | Ground or destroy both coils and use the hoist. |
+| V | [Daybreak](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/acts/#daybreak) | The Gilded Hunger | Bring two companions. Turn the mill wheels, break both claws, open the spillway and dodge Devour. |
+
+The first Heroic win in each chapter awards a weapon, armour, gem and summon. You can preview all 13 summons in the gallery before earning them. Replaying a gallery scene spends no Focus and changes no save.
+
 In V3 use **Settings → Battle lens** or the lens control in battle. **Action** keeps the field sharp for planning and softens distant scenery in close shots. **Diorama** tilts the field and keeps the foreground and far shore soft. **Sharp** keeps every distance in focus. You can still rotate, pan and zoom with any lens.
 
 All editions have **Auto** by the camera controls. Press **Shift+A** to toggle it or **Esc** to stop after the current order. Auto spends no supplies, pauses when the page is hidden and starts off after every load.
@@ -97,6 +112,20 @@ Run `node tools/qa/job-campaign.mjs` to take a fresh company through all five ac
 Generate the V3 campaign pages from their common source with `node tools/stage-journey.mjs`. Verify them with `node tools/stage-journey.mjs --check`. The standalone demo is built with `tools/stage-v3.cjs` and uses its own entry page.
 
 Run `node tools/qa/v3-cinema.mjs --geometry` to check film controls and stages, `node tools/qa/diorama.mjs` to check camera framing and `node tools/qa/v3-navigation.cjs` with LinkeDOM installed to check title and chapter navigation.
+
+Run `node tools/qa/v3-weather.mjs --heroic` to exercise the campaign, optional battles and Glassfen demo under the normal weather cycle and five forced skies. Repeat with `--starter` for starting gear. The final pass checks older Standard journal rules. These tests run entirely in memory.
+
+### Native field captures
+
+The optional `tools/qa/native-stage.cjs` probe draws the actual 3D scene without browser controls or any saved party. It uses Node 24, `node-gles-webgl2@0.5.2`, `@napi-rs/canvas` and `sharp`. Install these in a separate tools directory and point `NODE_PATH` at that directory’s `node_modules`. A working native OpenGL ES 3 driver is required. Each command prints a JSON report. Use a separate process per board.
+
+```sh
+node tools/qa/native-stage.cjs --battle=glassfen --size=1920x1080 --frames=4 --detail --image=fen.webp
+node tools/qa/native-stage.cjs --battle=feast --phone --size=390x844 --dpr=2 --detail
+node tools/qa/native-stage.cjs --battle=daybreak --heroic --film=in --shot=6 --progress=.72 --size=1536x960 --image=wolf.webp
+```
+
+Use `--edition=2` for a matched Standard comparison. Use `--action=3` for the third event in an Auto battle. High is the desktop default for this diagnostic. The phone preset uses Auto. Inspect the reported pixel size, driver, textures, triangles and draw calls. Frame times include forced GPU completion. Compare repeated runs on the same driver and resolution. A software renderer does not predict phone or laptop frame rates.
 
 Run `node tools/qa/campaign-media.mjs` to check the opening and ending timelines and their local media. Run `node tools/qa/varda-openings.mjs` and `node tools/qa/lantern-openings.mjs` to exercise the 3D stages, cast and camera paths for Acts III–V. The optional `tools/qa/compare.cjs` script renders matched Glassfen frames using a native OpenGL ES context. Its header lists the capture dependencies.
 

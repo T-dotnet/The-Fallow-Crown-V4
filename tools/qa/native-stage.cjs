@@ -1,0 +1,192 @@
+// Optional headless renderer for field art and performance comparisons.
+// Each process owns one board, one GL context and no saves. Reads game
+// assets directly from the checkout. See START-HERE.md for examples.
+'use strict';
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {fileURLToPath,pathToFileURL}=require('node:url');
+const {createCanvas,Path2D,Canvas}=require('@napi-rs/canvas');
+const {createWebGLRenderingContext}=require('node-gles-webgl2');
+const sharp=require('sharp');
+const load=asset=>import(pathToFileURL(path.resolve(__dirname,'../../dist',asset)).href);
+const round=n=>Math.round(n*10)/10;
+const median=values=>values.slice().sort((a,b)=>a-b)[Math.floor(values.length/2)];
+const now=()=>performance.now();
+
+function options(args){
+ const opts={};
+ for(const flag of args){
+  const [key,...tail]=flag.slice(2).split('=');
+  assert.ok(/^--(edition|battle|heroic|size|dpr|phone|quality|frames|yaw|diorama|film|shot|progress|image|webp|action|demo|detail)$/.test('--'+key)&&flag.startsWith('--'),flag);
+  opts[key]=tail.length?tail.join('='):true;
+ }
+ const [width,height]=(opts.size||'768x480').split('x').map(Number);
+ const edition=Number(opts.edition||3),ratio=Number(opts.dpr||1),frames=Number(opts.frames||1);
+ const id=opts.battle||'glassfen',coarse=!!opts.phone,heroic=!!opts.heroic;
+ const quality=opts.quality||(coarse?'auto':'high');
+ assert.ok([2,3].includes(edition)&&['auto','high','balanced','low'].includes(quality));
+ assert.ok([width,height].every(x=>Number.isInteger(x)&&x>=240&&x<=8192));
+ assert.ok(ratio>=1&&ratio<=4&&Number.isInteger(frames)&&frames>=1&&frames<=180);
+ assert.ok(!opts.image||/\.webp$/i.test(opts.image));
+ assert.ok(!opts.webp||/^(?:[1-9][0-9]?|100)$/.test(opts.webp));
+ assert.ok(!opts.demo||edition===3&&id==='glassfen');
+ if(heroic)assert.equal(edition,3);
+ if(opts.film)assert.ok(heroic&&['in','out'].includes(opts.film));
+ if(opts.action)assert.ok(!opts.film&&Number.isInteger(Number(opts.action))&&Number(opts.action)>0);
+ const progress=Number(opts.progress??.5);
+ assert.ok(progress>=0&&progress<=1);
+ return {...opts,width,height,edition,ratio,frames,id,heroic,coarse,quality,progress};
+}
+
+function context(width,height){
+ const gl=createWebGLRenderingContext({majorVersion:3,minorVersion:0,width,height});
+ const canvas={width,height,style:{},addEventListener(){},removeEventListener(){},getContext:()=>gl};
+ gl.canvas=canvas;
+ // GLES uses numeric handles (including zero). Three expects object handles
+ // and DOM overloads for the generated icon and lettering textures.
+ const create=gl.createFramebuffer.bind(gl),bind=gl.bindFramebuffer.bind(gl);
+ const drop=gl.deleteFramebuffer.bind(gl),upload=gl.texSubImage2D.bind(gl);
+ Object.defineProperties(gl,{
+  createFramebuffer:{value:()=>({handle:create()})},
+  bindFramebuffer:{value:(kind,buffer)=>bind(kind,buffer?.handle??buffer)},
+  deleteFramebuffer:{value:buffer=>drop(buffer?.handle??buffer)},
+  texSubImage2D:{value:(...args)=>{
+   if(args.length!==7)return upload(...args);
+   const [target,level,x,y,format,type,image]=args;
+   const {width:w,height:h}=image;
+   const raw=image.getContext('2d').getImageData(0,0,w,h).data;
+   return upload(target,level,x,y,w,h,format,type,new Uint8Array(raw));
+  }}
+ });
+ return {gl,canvas};
+}
+async function environment(o){
+ const hero=o.heroic;
+ const id=o.id==='kiln4'?'kiln':o.id;
+ const [{ids:city},{chapters,contracts}]=await Promise.all([load('varda/maps.mjs'),load('lantern/story.mjs')]);
+ const late=o.id!=='kiln'&&[...chapters,...contracts].some(c=>c.id===id);
+ const encounter=late?'lantern':city.includes(id)?'varda':['choir','glassfen'].includes(id)?id:'campaign';
+ const dataset={encounter,edition:'v'+o.edition,campaign:String(o.edition===3&&!o.demo),heroic:String(hero)};
+ const location=new URL('https://game.test/v'+o.edition+'/?capture=1&battle='+encodeURIComponent(id));
+ if(!o.demo)location.searchParams.set('journey','1');
+ Object.assign(globalThis,{self:globalThis,window:globalThis,location,devicePixelRatio:o.ratio,
+  innerWidth:o.width,innerHeight:o.height,Path2D,HTMLCanvasElement:Canvas,
+  matchMedia:q=>({matches:o.coarse&&q==='(pointer:coarse)'}),cancelAnimationFrame(){},
+  document:{documentElement:{dataset},createElement(tag){
+   assert.equal(tag,'canvas');return createCanvas(1,1);
+  }}});
+ const T=await load('shrine/vendor/three.module.min.js'),textures={};
+ T.TextureLoader.prototype.loadAsync=async url=>{
+  const file=fileURLToPath(url);
+  const {data,info}=await sharp(file).ensureAlpha().flip().raw().toBuffer({resolveWithObject:true});
+  textures[path.basename(file)]=[info.width,info.height];
+  const texture=new T.DataTexture(new Uint8Array(data),info.width,info.height);
+  texture.generateMipmaps=true;
+  texture.minFilter=T.LinearMipmapLinearFilter;texture.magFilter=T.LinearFilter;
+  texture.needsUpdate=true;
+  return texture;
+ };
+ const {rasterSize}=await load('shrine/resolution.mjs');
+ const size=rasterSize(o.width,o.height,{ratio:o.ratio,coarse:o.coarse,mode:o.quality});
+ const target=context(size.x,size.y);
+ const {board,rules,mapId}=await load('v2/edition.mjs');
+ assert.equal(mapId,id,'Incorrect board');
+ assert.equal(!!board.heroic,hero,'Incorrect battle mode');
+ return {id,encounter,...target,size,board,rules,textures};
+}
+async function film(o,env){
+ const {id,canvas}=env;
+ const {heroicPlan,heroicView,makeHeroicStage}=await load('v3/heroic/film.mjs');
+ const {openBook,formation}=await load('lantern/book.mjs');
+ const plan=heroicPlan(id,o.film==='out');
+ const shot=plan.shots[Number(o.shot||0)];assert.ok(shot,'Select a valid shot number');
+ const scene=await makeHeroicStage(canvas,plan,formation(openBook(2).profile,id),()=>{});
+ return {scene,tag:plan.filmId+' '+shot.frame,draw(dt){
+  const p=Math.min(1,o.progress+dt/shot.duration);
+  const view=heroicView(scene.board,plan,shot,p,o.width/o.height);
+  scene.draw({shot,p,time:shot.start+shot.duration*p,view,reduce:false});
+ }};
+}
+async function battle(o,env){
+ const {encounter,canvas,board,rules}=env;
+ const stage=encounter==='glassfen'?'v'+o.edition+'/glassfen':encounter==='campaign'?'v2/acts':encounter==='choir'?'v2':encounter;
+ const [{makeScene},{frameCourt,homeAngle},{freshCompany}]=await Promise.all([
+  load(stage+'/scene.mjs'),load('v2/framing.mjs'),load('v2/acts/profile.mjs')]);
+ let state=rules.start(['lantern','varda'].includes(encounter)?{}:freshCompany());
+ const scene=await makeScene(canvas,state,()=>{});
+ const pose={yaw:homeAngle+Number(o.yaw||0),zoom:1,x:0,z:0,tilt:o.diorama?1:0};
+ const base=frameCourt(o.width,o.height,pose);
+ const lens=o.edition===3?(await load('v3/lens/camera.mjs')).lensView:v=>v;
+ let clip,shot=base,tag='board';
+ if(o.action){
+  const late=encounter==='lantern',city=encounter==='varda';
+  const choose=late?(await load('lantern/auto.mjs')).nextOrder:(await load(city?'varda/auto.mjs':'v2/autoplay.mjs')).autoOrder;
+  const {battleFocus}=await load('v2/action-camera.mjs');
+  const {motion}=await load('v2/terrain-motion.mjs');
+  const camera=battleFocus();
+  let i=0;
+  orders:for(let n=0;!state.result&&n<150;n++){
+   const command=choose(state,rules,board);
+   const r=rules.apply(state,command.id||command.order,command.tile||command.to);
+   assert.ok(r.ok,'Invalid Auto order');
+   for(const event of r.events){
+    const params={event,point:at=>board.cell(at)?board.point(at):null,surfaces:board.cells,
+     units:state.units,time:i++,auto:true,width:o.width,height:o.height,anchor:scene.anchor};
+    const progress=i===Number(o.action)?o.progress:.52;
+    shot=camera.follow(base,{...params,progress});
+    if(i===Number(o.action)){
+     tag=i+' '+event.actor+' '+event.kind;
+     clip={event,progress};
+     break orders;
+    }
+    state=late?event.frame:motion(state,event);
+   }
+   state=r.state;
+  }
+  assert.ok(clip,'No event '+o.action);
+ }
+ return {scene,tag,draw(dt){
+  const view=lens(shot,{base,zoom:1,mode:o.diorama?'diorama':clip?'action':'sharp',
+   state,width:o.width,height:o.height,board,world:scene,clip});
+  scene.draw({state,time:2.315+dt,view,mode:'',target:'',clip,clean:true,redraw:true});
+ }};
+}
+async function run(o){
+ const env=await environment(o);
+ const {gl,canvas,size}=env;
+ const start=now(),{scene,draw,tag}=await (o.film?film:battle)(o,env);
+ scene.resize(o.width,o.height,1,o.quality);
+ assert.deepEqual([canvas.width,canvas.height],[size.x,size.y]);
+ const setup=round(now()-start),timings=[];
+ const {info}=scene.art.gl;
+ try{
+  for(let i=0;i<o.frames;i++){
+   const t=now();
+   draw(i/30);gl.finish();
+   timings.push(round(now()-t));
+   assert.equal(gl.getError(),gl.NO_ERROR,'OpenGL error');
+   assert.ok(info.render.triangles>1000,'Empty stage');
+   assert.ok(info.programs.every(p=>p.diagnostics?.runnable!==false),'Shader compilation');
+  }
+  const pixels=new Uint8Array(size.x*size.y*4);
+  gl.readPixels(0,0,size.x,size.y,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+  assert.equal(gl.getError(),gl.NO_ERROR,'Readback');
+  let lo=255,hi=0;
+  for(let i=0;i<pixels.length;i+=4*43){lo=Math.min(lo,pixels[i]);hi=Math.max(hi,pixels[i])}
+  assert.ok(hi-lo>42,'No image contrast');
+  if(o.image)await sharp(pixels,{raw:{width:size.x,height:size.y,channels:4}}).flip().webp({quality:Number(o.webp||90)}).toFile(o.image);
+  const {u}=scene.art,report={
+   battle:o.id,edition:o.edition,heroic:o.heroic,shot:tag,pixels:[size.x,size.y],
+   coarse:o.coarse,mode:o.quality,msaa:size.samples,relief:round(u.detailTier.value),
+   engraving:u.cuts.value?.image?.width||0,shadow:u.shadowInk.value?.image?.width||0,
+   ...info.memory,drawCalls:info.render.calls,triangles:info.render.triangles,programs:info.programs.length,
+   setupMs:setup,firstFrameMs:timings[0],medianWarmMs:timings.length>1?median(timings.slice(1)):null
+  };
+  if(o.detail)Object.assign(report,{sources:env.textures,frameMs:timings,renderer:gl.getParameter(gl.RENDERER)});
+  console.log(JSON.stringify(report));
+ }finally{
+  if(scene.dispose)scene.dispose();else scene.art.gl.dispose();
+  gl.destroy?.();
+ }
+}
+run(options(process.argv.slice(2))).catch(e=>{console.error(e);process.exitCode=1});

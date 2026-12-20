@@ -4,7 +4,7 @@ import {release,keyFor} from './dist/lantern/progress.mjs';
 
 // The chapter shelf is deliberately read-only. Drive its actual row,
 // default battle links and Heroic buttons without a browser or saved files.
-async function chapters(t,save={}){
+async function chapters(t,save={},small=false){
  const bySelector=new Map(),events={},memory=new Map([[keyFor(2),JSON.stringify({edition:2,version:release,battles:{},profile:{},...save})]]);
  let slot,panel;
  const node=(dataset={})=>{
@@ -27,7 +27,7 @@ async function chapters(t,save={}){
  }
  const location=new URL('https://crown.invalid/v3/acts/#quarry');
  const page=href=>{location.href=new URL(href,location)};
- const env={location,addEventListener:(k,f)=>events[k]=f,matchMedia:()=>({matches:false}),
+ const env={location,addEventListener:(k,f)=>events[k]=f,matchMedia:()=>({matches:small}),window:{scrollTo(){}},
   localStorage:{getItem:k=>memory.get(k),setItem:assert.fail,removeItem:assert.fail},
   history:{pushState:(_,title,url)=>page(url),replaceState:(_,title,url)=>page(url)},
   document:{querySelector:$,querySelectorAll:q=>all[q]||[],body:{append(el){panel=el}},
@@ -43,13 +43,14 @@ async function chapters(t,save={}){
   const target={closest:()=>node()};
   slot.onclick({target});
   assert.ok(panel.open);
+  if(location.hash==='#daybreak')assert.equal(panel.getAttribute('aria-describedby'),'hc-status hc-story');
   const html=panel.innerHTML;
   panel.close();
   assert.equal(panel,null);
   return html.replaceAll('&amp;','&');
  }
- const pick=id=>$('.entries').children.find(row=>row.dataset.id===id).onclick();
- return {$,slot,preview,pick,launch};
+ const pick=id=>$('.entries').children.find(row=>row.dataset.id===id).onclick({detail:small?1:0});
+ return {$,slot,preview,pick,launch,tabs};
 }
 
 test('Old Act IV wins retain Standard launch and unlock only the corresponding Heroic story and charter',async t=>{
@@ -98,4 +99,33 @@ test('Separate Heroic deployments, earned seals and endings survive the read-onl
  pick('stormlift');
  assert.match(slot.innerHTML,/data-hc="won"/);
  assert.ok(preview().includes('screen=ending&battle=stormlift&heroic=1&back=chapters'));
+});
+
+for(const small of [true,false])test((small?'Touch':'Keyboard')+' · Act V opens the Crown Dam and keeps both journals separate',async t=>{
+ const record={formation:{},orders:[['guard',null]]};
+ const {$,tabs,slot,launch,preview,pick}=await chapters(t,{
+  profile:{cleared:['daybreak'],heroic:{cleared:['daybreak']}},
+  battles:{daybreak:record},heroic:{active:'daybreak',battles:{daybreak:record}}
+ },small);
+ const press={key:'End',preventDefault(){this.defaultPrevented=true}};
+ if(small)tabs[4].onclick(press);
+ else tabs[3].onkeydown(press);
+ assert.ok(press.defaultPrevented);
+ assert.equal(tabs[4].getAttribute('aria-current'),'true');
+ const labels=$('.entries').children.map(row=>row.getAttribute('aria-label'));
+ assert.equal(labels.filter(x=>x.includes('Heroic')).length,1);
+ assert.match(labels.at(-1),/The Crown Dam, boss battle, in progress, Heroic won, replay in progress, alternate ending/);
+ pick('daybreak');
+ for(const a of launch){
+  assert.equal(a.href,'/v3/lantern/?v=3&screen=battle&battle=daybreak');
+  assert.equal(a.getAttribute('aria-label'),'Resume · Standard');
+ }
+ assert.match(slot.innerHTML,/Heroic resume · The Gilded Hunger · Alternate ending/);
+ const html=preview();
+ assert.ok(html.includes('screen=battle&battle=daybreak&heroic=1&back=chapters'));
+ assert.ok(html.includes('screen=scene&battle=daybreak&heroic=1&replay=1&back=chapters'));
+ assert.ok(html.includes('screen=ending&battle=daybreak&heroic=1&replay=1&back=chapters'));
+ assert.ok(html.includes('screen=relics&battle=daybreak&panel=heroic&reward=daybreak&back=chapters'));
+ pick('seedvault');
+ assert.equal(slot.hidden,true);
 });

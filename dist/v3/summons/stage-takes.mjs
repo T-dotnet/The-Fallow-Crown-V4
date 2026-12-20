@@ -21,6 +21,10 @@ export function rehearse(rules){
   if(healing.has(order)){
    for(const u of state.units)if(u.side==='hero')u.hp-=15;
   }
+  if(order==='hunger'){
+   // The grain passes from the wolf's jaws to the most injured ally.
+   state.units.find(u=>u.id==='guard').hp-=25;
+  }
   if(order==='volnya'){
    for(const u of state.units)if(u.side==='hero')u.focus=u===mara?2:1;
   }
@@ -80,7 +84,7 @@ export function present(world,board,take,time,progress,ratio,reduce){
  reveal(view,event.order,t);
  // Unlike the earlier procession cameras the late echoes hold their last
  // shot. Ease back to the same battleground before a replay starts.
- if(['summon','bastion','harbour','river','kamen','iney','volnya'].includes(event.order)){
+ if(['summon','bastion','harbour','river'].includes(event.order)||heroicCalls.some(c=>c.order===event.order)){
   const k=smooth(.008,.144,t)*(1-smooth(.854,1,t));
   view.look=view.look.map((x,i)=>base.look[i]+k*(x-base.look[i]));
   for(const key of ['yaw','pitch','span'])view[key]=base[key]+k*(view[key]-base[key]);

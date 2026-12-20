@@ -40,10 +40,35 @@ const faces={
    '<path fill="#fff7a4" d="m38 44 7 3-2 2Z"/>')+
   '<path fill="'+light+'" d="m49 16-6 21h7l-4 13 13-20h-7l5-14Z"/>'+
   '<path fill="#6c222a" d="m50 47 10 11-10 10-10-10Z"/>'+
-  '<path fill="#ffe76c" d="m50 52 3 6-3 5-3-5Z"/>'
+  '<path fill="#ffe76c" d="m50 52 3 6-3 5-3-5Z"/>',
+ hunger:
+  '<circle cx="50" cy="48" r="31" fill="#d47622" stroke="'+light+'" stroke-width="1.3"/>'+
+  mirror(
+   // The blades curl under the jaw. Each rising ear of wheat follows
+   // the curve of its blade up to the black ear above it.
+   '<path d="M47 85Q16 80 10 54Q19 68 35 67L32 71Z" fill="#fff1ba" stroke="#b65d22" stroke-width="1"/>'+
+   '<path d="M47 85Q16 80 10 54Q20 74 40 77Z" fill="#d89234"/>'+
+   '<path d="M37 74Q23 68 20 34" stroke="#703022" stroke-width="3" fill="none"/>'+
+   '<path d="M37 74Q23 68 20 34" stroke="'+light+'" stroke-width="1.6" fill="none"/>'+
+   '<path d="M20 42Q11 36 17 20Q25 32 20 42ZM22 52Q10 49 9 36Q21 39 22 52ZM26 62Q13 61 10 48Q26 53 26 62ZM24 57Q19 42 29 36Q34 46 24 57ZM31 68Q22 59 32 49Q39 60 31 68Z" fill="#f3b039" stroke="#8c421b" stroke-width="1"/>'+
+   '<path d="M20 42 17 25Q15 35 20 42ZM22 52 11 39Q14 48 22 52ZM26 62 13 51Q18 61 26 62ZM24 57 29 40Q22 47 24 57Z" fill="'+light+'"/>')+
+  '<path d="M50 24 40 27 23 14 27 36 22 49 30 47 24 60 32 57 31 66 40 69 50 85 60 69 69 66 68 57 76 60 70 47 78 49 73 36 77 14 60 27Z" fill="#101321" stroke="#ffe29a" stroke-width="1.5"/>'+
+  mirror('<path d="M27 21 38 31 30 35Z" fill="#7b3340"/>'+
+   '<path d="M26 18 42 32 30 25Z" fill="#ffc65b"/>'+
+   '<path d="M25 47 37 34 49 41 39 40Z" fill="#40415b"/>'+
+   '<path d="M29 52 35 49 46 55 38 55 41 65 34 56Z" fill="#383949"/>'+
+   '<path d="M30 41 44 45 47 51 36 49Z" fill="#bb4222"/>'+
+   '<path d="M32 43 43 46 45 49 38 48Z" fill="#fff699"/>'+
+   '<path d="M48 51 49 64 41 66Z" fill="#565677"/>'+
+   '<path d="M40 68 46 71 43 76Z" fill="'+light+'"/>')+
+  '<path d="M50 19Q40 30 50 40Q60 30 50 19Z" fill="#ee9830"/>'+
+  '<path d="M50 19Q40 30 50 40Z" fill="'+light+'"/>'+
+  '<path d="M42 64 50 61 58 64 50 69Z" fill="#070810"/>'+
+  '<path d="M44 64 50 62 56 64Z" fill="#ffd491"/>'+
+  '<path d="M46 74 50 71 54 74 50 81Z" fill="#b63f21"/>'
 };
 export function emblem(order){
- const enamel={kamen:'#723621',iney:'#124457',volnya:'#542138'}[order]||'#642527';
+ const enamel={kamen:'#723621',iney:'#124457',volnya:'#542138',hunger:'#7a1d26'}[order]||'#642527';
  const leaf='<path d="M50 3 55 11 50 16 45 11Z" fill="'+gold+'"/><path d="m50 6 2 4-2 3-2-3Z" fill="'+ink+'"/>';
  return svg('emblem',100,'<path fill="'+shade+'" stroke="'+light+'" stroke-width="1.3" d="'+octagon+'"/>'+
   Array.from({length:8},(_,i)=>'<g transform="rotate('+45*i+' 50 50)">'+leaf+'</g>').join('')+

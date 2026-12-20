@@ -35,7 +35,7 @@ function combatant(s,b,u){
  if(u.id==='boss'){
   if(s.heroic&&s.phase===0)return false;
   if(b.id==='rampart'&&s.units.some(v=>v.hp&&['left','right'].includes(v.id)))return false;
-  if(b.id==='daybreak'&&b.controls.some(q=>!s.bells.includes(q)))return false;
+  if(!s.heroic&&b.id==='daybreak'&&b.controls.some(q=>!s.bells.includes(q)))return false;
  }
  return true;
 }
