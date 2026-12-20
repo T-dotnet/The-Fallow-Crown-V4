@@ -15,12 +15,15 @@ function get(k){try{return read(k)}catch{return null}}
 const panel=$('#panel'),leaves=$('.leaves'),audio=$('audio'),sound=$('#sound');
 const version='V2 and V3';
 const status=text=>$('#status').textContent=text;
-function show(title,subtitle,html){
+let parentPanel;
+function show(title,subtitle,html,back){
+ parentPanel=campaign3()?back:null;
  $('#panel-title').textContent=title;
  $('#eyebrow').textContent=subtitle;
  leaves.innerHTML=html;
  status('');
  if(!panel.open)panel.showModal();
+ else if(campaign3())$('#close').focus({preventScroll:true});
  leaves.scrollTop=0;
 }
 function error(text){
@@ -76,27 +79,29 @@ function imports(){
  intro.id='copy-v1';intro.className='setting';
  intro.innerHTML=icon('crown')+'Copy V1 company'+icon('right');
  intro.onclick=()=>{
-  show('Copy V1 company','From this browser','<p>Bring your victories, jobs, skills, companions, equipment, supplies and silver into '+version+'. Ivo and Sela join your roster. Battles in progress stay in V1.</p>');
+  const returnToSlots=()=>{slots(false);$('#copy-v1')?.focus()};
+  show('Copy V1 company','From this browser','<p>Bring your victories, jobs, skills, companions, equipment, supplies and silver into '+version+'. Ivo and Sela join your roster. Battles in progress stay in V1.</p>',returnToSlots);
   for(const [slot,book] of copies){
    const row=document.createElement('button'),source=slot==='auto'?'Autosave':'Slot '+slot;
    const data=copyCompany(book),p=data.profile;
    row.className='slot from-v1';
    row.innerHTML='<i>'+icon('job-'+p.job)+'</i><div class="entry"><span class="sup">V1 · '+source+'</span><h3>'+titleOf(book.map)+'</h3><span>'+p.cleared.length+' won · '+job(p.job).name+' · Rank '+rank(p)+'</span></div><div class="date">'+p.silver+' silver<b>Copy</b></div>';
    row.onclick=()=>confirmAction('Copy V1 '+source.toLowerCase()+'?',
-    'This replaces your '+version+' autosave, including ongoing battles. Your V1 game and all manual saves will stay intact.',
+    'This replaces your '+version+' autosave for Acts I and II, including ongoing battles. Your other acts, V1 game and all manual saves stay intact.',
     'Copy company',()=>replace(data,editionURL('/v2/acts/#'+book.map)));
    leaves.append(row);
   }
   const back=document.createElement('button');back.className='setting';back.innerHTML=icon('left')+'Back to '+version+' saves';
-  back.onclick=()=>slots(false);leaves.append(back);
+  back.onclick=campaign3()?returnToSlots:()=>slots(false);leaves.append(back);
  };
  leaves.append(intro);
 }
 function slots(writing){
  show(writing?'Save game':'Load game','Device storage','');
+ const third=campaign3(),points=campaignBookmarks('2'),action=writing?'save':'load';
  for(let i=0;i<=4;i++){
   const key='slot.'+i,raw=get(key),data=i?parse(raw):snapshot(),state=describe(data);
-  const row=document.createElement('button'),label=i?'Slot '+i:'Autosave';
+  const row=document.createElement('button'),label=(third?'Acts I–II · ':'')+(i?'Slot '+i:'Autosave');
   row.className='slot';
   row.disabled=writing?!i:!state;
   const stamp=state&&Number.isFinite(data.updated)?new Date(data.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
@@ -121,19 +126,30 @@ function slots(writing){
      if(read(key)!==raw)return error('This slot changed. Reopen Save game.');
      localStorage.setItem(prefix+key,JSON.stringify({...current,updated:Date.now()}));
     }catch{return error('Unable to save. Check available storage.')}
-    slots(true);status('Campaign saved in slot '+i+'.');
+    slots(true);
+    if(third)leaves.querySelectorAll('button.slot')[i]?.focus();
+    status('Campaign saved in slot '+i+'.');
    };
    if(raw!==null)confirmAction('Overwrite slot '+i+'?','Your current '+version+' campaign will replace this manual save.','Overwrite',save);
    else save();
   };
   leaves.append(row);
  }
- const points=campaignBookmarks('2'),action=writing?'save':'load';
- for(const [key,label,mark] of [['lantern','Acts IV &amp; V · The Fallow Crown','lantern'],['varda','Act III · A Queen for an Hour','crown']]){
+ const sections=[['lantern','Acts IV &amp; V · The Fallow Crown','lantern'],['varda','Act III · A Queen for an Hour','crown']];
+ // Later chapters use their own autosave and slots. Keep the latest one
+ // at the top and identify the same destination that Continue offers.
+ if(third&&points.latest&&points.latest===points.lantern)sections.reverse();
+ for(const [key,label,mark] of sections){
   if(!points[key]?.[action])continue;
   const row=document.createElement('button');
   row.className='setting';
-  row.innerHTML=icon(mark)+label+icon('right');
+  if(third){
+   const current=points[key]===points.latest;
+   row.className+=' save-section';
+   row.innerHTML=icon(mark)+'<span>'+label+'<small></small></span>'+icon('right');
+   row.querySelector('small').textContent=current?'Latest autosave · '+points[key].title:
+    points[key].title?'Autosave and slots':'Manual slots';
+  }else row.innerHTML=icon(mark)+label+icon('right');
   row.onclick=()=>{
    const href=campaignBookmarks('2')[key]?.[action];
    if(href)location.assign(href);else slots(writing);
@@ -141,7 +157,7 @@ function slots(writing){
   leaves.prepend(row);
  }
  if(!writing)imports();
- leaves.insertAdjacentHTML('beforeend','<p class="fine">Each slot keeps your '+version+' company, supplies, battles and victories in this browser. Autosave never overwrites your manual saves.</p>');
+ leaves.insertAdjacentHTML('beforeend','<p class="fine">'+(third?'V2 and V3 share saves in this browser. Acts I–II, Act III and Acts IV–V each have their own slots.':'Each slot keeps your '+version+' company, supplies, battles and victories in this browser.')+' Autosave never overwrites your manual saves.</p>');
 }
 function settings(){
  const prefs=battleSettings();
@@ -185,10 +201,10 @@ function settings(){
   describe();
  }
  $('#theme').onclick=toggle;
- $('#tips').onclick=guide;
+ $('#tips').onclick=()=>guide(()=>{settings();$('#tips').focus()});
  indicate();
 }
-function guide(){show('How to play','Battle guide',$('#instructions').innerHTML)}
+function guide(back){show('How to play','Battle guide',$('#instructions').innerHTML,back)}
 function indicate(){
  sound.setAttribute('aria-pressed',!audio.paused);
  sound.setAttribute('aria-label',audio.paused?'Enable music':'Mute music');
@@ -223,9 +239,13 @@ $('#new').onclick=()=>{
  if(replaceCampaign(fresh))earlierActs();
  location.assign(href);
 };
-$('#guide').onclick=guide;
+$('#guide').onclick=()=>guide();
 $('#settings').onclick=settings;
-$('#close').onclick=()=>panel.close();
+$('#close').onclick=()=>parentPanel?parentPanel():panel.close();
+panel.addEventListener('cancel',e=>{
+ if(!parentPanel)return;
+ e.preventDefault();parentPanel();
+});
 $('#load').onclick=()=>slots(false);
 $('#save').onclick=()=>{
  const {latest}=campaignBookmarks('2');
@@ -240,4 +260,5 @@ addEventListener('keydown',resumeMusic);
 addEventListener('storage',update);
 update();
 $('#folio').inert=false;
+$('#folio').removeAttribute('inert');
 $('#folio').removeAttribute('aria-busy');

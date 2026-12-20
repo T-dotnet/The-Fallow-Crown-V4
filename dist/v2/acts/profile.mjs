@@ -1,8 +1,8 @@
-import {campaignPath,route} from '../../v3/routes.mjs';
+import {campaignPath,campaign3,route} from '../../v3/routes.mjs';
 // V2 owns its saves. The two games share the same checked profile schema,
 // equipment, rank gates and prices, never a writable localStorage key.
 import {createProfile,restoreProfile,reward} from '../../shrine/jobs.mjs';
-import {purseVictory} from '../../shrine/provisions.mjs';
+import {purseVictory,candidates} from '../../shrine/provisions.mjs';
 import {chapters} from '../../shrine/chronicle.mjs';
 import {isWinter,winterChapters} from '../../shrine/winter-index.mjs';
 
@@ -124,8 +124,11 @@ export function travel(selected,origin){
  function roomURL(room,steps,bag=false){
   const jobs=room==='jobs',prior=steps.at(-1);
   const back=prior==='jobs'?'jobs':jobs&&prior?'town':from;
+  // Carry only a known recruit along the tavern part of the walk.
+  const ally=campaign3()&&(room==='tavern'||steps.includes('tavern'))&&
+   candidates.find(c=>c.id===q.get('companion'));
   return stop(jobs?'jobs':'town',back)+(jobs||room==='town'?'':'&screen='+room)+
-   (steps.length?'&path='+steps.join('.'):'')+(bag?'&tab=bag':'');
+   (steps.length?'&path='+steps.join('.'):'')+(bag?'&tab=bag':'')+(ally?'&companion='+ally.id:'');
  }
  const backRoom=path.at(-1);
  const back=backRoom?roomURL(backRoom,path.slice(0,-1),backRoom==='jobs'):{menu,atlas,map,battle}[from];

@@ -1,7 +1,9 @@
 import {heroes,sockets,opposite,gems,inventory,normalize,fit,damage,elementOf} from './gems-core.mjs';
 import {gemArt,glyph,setting,engraving} from './gems-art.mjs';
 import {arch,workshop} from './shop.mjs';
-import {equipmentPlaces,openPlaceHint,returnLabel} from './kit-seats.mjs';
+import {campaign3} from '../v3/routes.mjs';
+import {normalizeRewards} from '../v3/heroic/rewards.mjs';
+import {equipmentPlaces,fittingSeat,openPlaceHint,returnLabel} from './kit-seats.mjs';
 
 const accents=globalThis.document?.documentElement?.dataset?.edition==='v3'?
  import('../v3/settlements/accent.mjs').catch(()=>null):null;
@@ -35,9 +37,9 @@ export function examples(before,slot,id){
 
 export function mountGems(root,{profile,loadout=profile?.gems,cleared=profile?.cleared||[],onChange,onClose,suspended=false,returnTo}={}){
  const available=new Set(inventory(cleared).map(g=>g.id));
- const members=equipmentPlaces(profile);
+ const third=campaign3(),members=equipmentPlaces(profile),heroic=third?normalizeRewards(profile?.heroic).gear:{};
  const holderLabel=({h,s})=>members[h].name+'’s '+name(s).toLowerCase();
- let gear=normalize(loadout,cleared),hero='mara',slot='weapon',selected=gear.mara.weapon||gems[0].id;
+ let gear=normalize(loadout,cleared),hero=fittingSeat(profile),slot='weapon',selected=gear[hero].weapon||gems[0].id;
  const dialog=root.ownerDocument.createElement('dialog');
  dialog.className='gem-bench';
  dialog.setAttribute('aria-label','The jeweller’s bench');
@@ -70,8 +72,8 @@ export function mountGems(root,{profile,loadout=profile?.gems,cleared=profile?.c
     '<span>'+name(g.element)+'<small>'+(owner?members[owner.h].name:status)+'</small></span>',selected===g.id);
   }).join('');
   const info=slot==='weapon'?'Basic hits become '+kind+'. All '+kind+' damage dealt ×1.5.':'Take half damage from '+kind+' attacks.';
-  const note=locked?'Clear '+places[chosen.district]+' to unlock.':message||(same?'Fitted to '+target+'.':wearing?'Moves from '+target+'.':'Free to fit.');
-  const table=examples(gear[hero],slot,selected).map(row=>{
+  const note=third&&message?message:locked?'Clear '+places[chosen.district]+' to unlock.':message||(same?'Fitted to '+target+'.':wearing?'Moves from '+target+'.':'Free to fit.');
+  const table=examples({...gear[hero],heroic:heroic[hero]},slot,selected).map(row=>{
    const tone=row.now===row.then?'even':(row.then>row.now)===(slot==='weapon')?'gain':'loss';
    return '<div><small>'+row.label+'</small>'+row.now+' → <b class="gb-'+tone+'">'+row.then+'</b></div>';
   }).join('');
@@ -83,7 +85,7 @@ export function mountGems(root,{profile,loadout=profile?.gems,cleared=profile?.c
    '</div></div><div class="gb-preview">'+arch+'<div class="gb-reading" aria-live="polite" aria-atomic="true">'+
    '<div class="gb-show"><div class="gb-sun"><i>'+engraving+'</i>'+setting+gemArt(selected)+'</div><div><small>'+kind+' · '+name(slot)+
    '</small><h2>'+chosen.name+'</h2><p>'+info+'</p></div></div>'+
-   '<div class="gb-sample"><small>'+(slot==='weapon'?'Basic hit':'Damage taken')+' · base 20</small>'+
+   '<div class="gb-sample"><small>'+(slot==='weapon'?'Basic hit':'Damage taken')+' · base 20'+(heroic[hero]?' · Heroic gear included':'')+'</small>'+
    '<div class="gb-grid">'+table+'</div></div><p class="gb-note">'+note+(recipient.empty?' '+openPlaceHint:'')+'</p></div>'+
    '<div class="gb-actions">'+button('remove','Remove gem from '+recipient.name+'’s '+name(slot).toLowerCase(),'Remove')+
    button('fit',action,action)+'</div></div>';
@@ -111,7 +113,9 @@ export function mountGems(root,{profile,loadout=profile?.gems,cleared=profile?.c
   }else if(stone(key))selected=key;
   else if(key==='remove'||key==='fit'){
    const next=fit(gear,hero,slot,key==='remove'?null:selected,cleared);
-   if(onChange?.(next)===false)message='Could not save this change.';
+   let saved;
+   try{saved=onChange?.(next)}catch(error){if(!third)throw error;saved=false}
+   if(saved===false)message='Could not save this change.';
    else{
     if(key==='remove'){
      selected=gear[hero][slot];

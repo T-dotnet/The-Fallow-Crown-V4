@@ -311,3 +311,39 @@ body #notice {top:auto;bottom:var(--B);width:max-content;z-index:10}
  .world-foot .actions #battle>span{min-width:0;text-align:left}
  .world-foot .actions #battle small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 }
+
+/* The compact edition keeps a printed caption beneath each seal. */
+.room-key {display:none}
+.tavern-arts {
+ border-block:1px solid #cb955275;margin-block:0 .4em;
+ background:linear-gradient(90deg,transparent,#dc8a3215,transparent)
+}
+.tavern-arts summary {
+ display:flex;align-items:center;gap:.45em;min-height:44px;
+ font-weight:650;font-size:1.04em;line-height:1.18;color:var(--gold);cursor:pointer;touch-action:manipulation
+}
+.tavern-arts summary:focus-visible {outline:2px solid var(--green);outline-offset:-2px}
+.tavern-arts summary::-webkit-details-marker {display:none}
+.tavern-arts summary:after {
+ content:'';flex:none;margin:0 .44em .15em auto;width:.42em;height:.42em;
+ border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)
+}
+.tavern-arts[open] summary:after {transform:rotate(225deg);margin-bottom:0}
+.tavern-arts[open]+p {display:none}
+.tavern-arts p:last-child {margin-bottom:.55em}
+.tavern-arts b {font-family:var(--body);color:#ffde9a}
+@media(max-width:740px) and (orientation:portrait),(max-width:540px),(max-aspect-ratio:4/5),(orientation:landscape) and (max-height:300px){
+ html[data-campaign=true] #folio .world-head :is(.seal,.compact) {
+  flex-direction:column;gap:2px;padding:2px 0;min-width:42px;min-height:44px
+ }
+ html[data-campaign=true] #folio .world-head :is(.seal,.compact) .sigil {width:18px;height:18px}
+ html[data-campaign=true] #folio .world-head .room-key {display:block;font:650 12px/1 var(--body)}
+ html[data-campaign=true] #folio .roster button {min-width:42px;min-height:44px}
+ html[data-campaign=true] #folio .hire .village-order {min-height:44px}
+ html[data-campaign=true] #folio .hire .village-order span:first-child {display:none}
+ html[data-campaign=true] #folio .hire .village-order span+span {display:block;max-width:3.3em;font-size:12px}
+ html[data-campaign=true] #folio .hire .cut {min-height:44px}
+ html[data-campaign=true] #folio .world-head .side {min-width:0}
+ html[data-campaign=true] #folio .world-head .side>div {min-width:0;overflow-wrap:anywhere}
+ html[data-campaign=true] #folio .world-head .sup {letter-spacing:.045em}
+}

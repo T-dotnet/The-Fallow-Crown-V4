@@ -1,3 +1,4 @@
+import {campaign3} from '../v3/routes.mjs';
 import {byId,chapters} from './story.mjs';
 
 export const pages=['map','atlas','battle','scene','prelude','ending','epilogue','diary','save','load','gems','relics','village','jobs'];
@@ -8,6 +9,10 @@ export const pages=['map','atlas','battle','scene','prelude','ending','epilogue'
 const stops=['jobs','relics','village','map','battle','ending','diary','chapters','title'];
 const flags=['back','via','origin','source','depart','home'];
 const panels=['party','camp','shop','requests'];
+// Keep only public recruit codes in the return path. These describe a
+// preview, never a deployment. The fitting room checks the actual lineup.
+const recruits=['archer','mage','guard','healer','smith','scout','torch','marshal'];
+export const partyChoice=id=>recruits.includes(id)?id:'';
 export const villagePanel=id=>panels.includes(id)?id:'';
 export function preparePath(screen,to,query){
  const trail=[screen];
@@ -23,6 +28,13 @@ export function preparePath(screen,to,query){
  // A trip to the Jeweller from the inn returns to the same counter.
  const panel=villagePanel(query.get('panel'));
  if(panel&&(to==='village'||to==='back'&&trail[1]==='village'||left.includes('village')))result.panel=panel;
+ if(campaign3()){
+  const person=partyChoice(query.get('companion'));
+  if(result.panel==='party'&&person)result.companion=person;
+  const fitting=query.get('fitting');
+  if((to==='jobs'||to==='back'&&trail[1]==='jobs'||left.includes('jobs'))&&
+    /^(?:bag|(?:gear|job|skills)-[a-z0-9-]{1,28})$/.test(fitting))result.fitting=fitting;
+ }
  const battle=byId(query.get('returnBattle'));
  if(battle&&(left.includes('battle')||left.includes('ending')))result.returnBattle=battle.id;
  return result;

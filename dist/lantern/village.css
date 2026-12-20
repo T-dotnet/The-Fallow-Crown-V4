@@ -411,3 +411,5 @@
  .vh-inn:not(.vh-field) .vh-leaf>.vh-suspended:first-child {grid-area:6/1/7/3}
  .vh-town .vh-field .vh-leaf>.vh-suspended:first-child {grid-area:note}
 }
+.vh-fittings {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55em}
+.vh-town .vh-fittings button {min-height:44px;padding:.4em;color:var(--vh-loam)}

@@ -1,3 +1,4 @@
+import {campaign3} from '../v3/routes.mjs';
 import {jobShelf,gearShelf,gearTabs,requirements,fittingLink} from '../shrine/armoury.mjs';
 import {emblem} from '../shrine/treasure.mjs';
 import {supplies} from '../shrine/provisions.mjs';
@@ -25,9 +26,10 @@ export function vestry({press,go,link,commit,open,start='',fitting,returnHref}){
  const titles=fitting?.tabs||names,catalogue=fitting?.gear||allGear;
  const usage=s=>(fitting?.cost(s)??cost(s))+' Focus · '+s.uses+(s.uses===1?' use':' uses');
  const linked=start.startsWith('gear-')?catalogue.find(g=>g.id===start.slice(5)):null;
- const training=start.startsWith('skills-')&&!fitting;
+ const third=campaign3(),training=start.startsWith('skills-')&&(!fitting||third);
+ const key=training?'job-'+start.slice(7):start;
  let tab=linked?'gear':training?'skills':Object.hasOwn(titles,start)?start:'jobs',
-  selection=fittingLink(jobs,training?'job-'+start.slice(7):start),slot=linked?.slot||'weapon',piece=linked?.id;
+  selection=third&&key.startsWith('job-')?job(key.slice(4))?.id:fittingLink(jobs,key),slot=linked?.slot||'weapon',piece=linked?.id;
  const fragment=()=>tab==='gear'?'gear-'+piece:tab==='jobs'?'job-'+selection:tab==='skills'?'skills-'+selection:tab;
  const outfit=p=>tab==='gear'?{...p,[slot]:piece}:['jobs','skills'].includes(tab)?{...p,job:selection}:p;
  const caption=p=>{
@@ -58,7 +60,8 @@ export function vestry({press,go,link,commit,open,start='',fitting,returnHref}){
    const native=j.id===p.job&&s.type==='active',known=p.learned.includes(s.id),saved=s.id===p[s.type];
    const can=unlocked(p,j.id)&&p.jp[j.id]>=s.cost;
    const cost=s.cost+' JP',verb=known?saved?'Remove':'Equip':'Learn';
-   const label=verb+' '+s.name+(known?'':' for '+cost);
+   const need=third&&!known&&!can&&unlocked(p,j.id)?' · Need '+(s.cost-p.jp[j.id])+' more JP':'';
+   const label=verb+' '+s.name+(known?'':' for '+cost)+need;
    const action=known?saved?'remove':'apply':'learn';
    const control=known&&native&&!saved?'<span class="mint">Learned</span>':press(action,s.id,known?verb:
     '<span>'+(can?'Learn':'Cost')+'<b>'+cost+'</b></span>','cut '+(saved?'':known?'apply':'primary'),
@@ -66,7 +69,7 @@ export function vestry({press,go,link,commit,open,start='',fitting,returnHref}){
    const type=s.type==='trait'?'Trait':(native?'Native':'Signature')+' · '+usage(s);
    const note=saved?(native?' · Saved for other jobs':' · Equipped'):'';
    return '<article tabindex="-1" data-skill="'+s.id+'" class="talent learn">'+glyph(signs[s.id]||s.id)+
-    '<div><h3>'+s.name+'</h3><small>'+type+note+'</small><p>'+(skillText(s.id)||s.description)+'</p></div>'+control+'</article>';
+    '<div><h3>'+s.name+'</h3><small>'+type+note+need+'</small><p>'+(skillText(s.id)||s.description)+'</p></div>'+control+'</article>';
   }).join('');
  }
  function gearBook(p){return gearShelf('city',p,catalogue,slot,piece,true,api)}
@@ -100,7 +103,7 @@ export function vestry({press,go,link,commit,open,start='',fitting,returnHref}){
    return press('find',type,glyph(s?signs[s.id]||s.id:type==='active'?'magic':'trait')+
     '<span><small>'+label+'</small><b>'+(s?s.name:'Empty')+'</b></span>','kit-slot',s?'title="Find '+s.name+'"':'disabled');
   }).join('');
-  if(tab==='bag'&&fitting)return fitting.footer(go);
+  if(tab==='bag'&&fitting)return fitting.footer(go,fragment());
   if(tab==='bag')return go(link('workshop'),glyph('hammer')+'Workshop')+go(link('market'),glyph('trade')+'Visit shop','cut primary');
   if(tab==='summons')return '<span>'+summons(p).length+' / '+calls.length+' unlocked</span>'+go(link('atlas'),glyph('quill')+'Act III map','cut primary');
   const role=tab==='jobs',id=role?selection:piece,owned=role?unlocked(p,id):available(p,id);
@@ -134,7 +137,11 @@ export function vestry({press,go,link,commit,open,start='',fitting,returnHref}){
    return refresh({focus:action==='view'?'.section[aria-pressed=true]':undefined});
   }
   if(action==='job'){selection=id;return refresh()}
-  if(action==='slot'){slot=id;piece=p[id];return refresh()}
+  if(action==='slot'){
+   const same=slot===id;
+   slot=id;piece=p[id];
+   return refresh(third?{reveal:true,focus:same?'.gear-option[aria-pressed=true]':undefined}:undefined);
+  }
   if(action==='piece'){piece=id;return refresh({keep:true,reveal:true})}
   if(action==='fitting'){
    tab='gear';slot=item(id).slot;piece=id;

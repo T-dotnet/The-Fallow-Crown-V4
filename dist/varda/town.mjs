@@ -1,3 +1,4 @@
+import {campaign3} from '../v3/routes.mjs';
 import {campaignArt} from '../shrine/campaign-art.mjs';
 import {arch,metal} from '../shrine/battle-ornaments.mjs';
 import {supplies} from '../shrine/provisions.mjs';
@@ -26,7 +27,14 @@ const face=id=>'<span class="cameo"><img draggable="false" src="'+likeness(id)+'
 const press=(act,id,label,style='cut',attrs='')=>'<button class="'+style+'" data-do="'+act+'" data-id="'+id+'" '+attrs+'>'+label+'</button>';
 const go=(href,label,style='cut',attrs='')=>'<a href="'+esc(href)+'" class="'+style+'" '+attrs+'>'+label+'</a>';
 
+// An open place should offer someone who can fill it immediately.
+export function waitingCompanion(p){
+ const free=candidates.filter(c=>!p.party.includes(c.id));
+ return (free.find(c=>p.roster.includes(c.id))||free.find(c=>c.id==='torch')||free[0])?.id;
+}
+
 export function mount(root,ctx){
+ const third=campaign3();
  const {screen,chapters,wins,deployed}=ctx;
  const outside=screen==='town'||screen==='market';
  const fitting=screen==='jobs'?ctx.fitting:null;
@@ -65,7 +73,7 @@ export function mount(root,ctx){
   const [mark,text]=fitting?.links[id]||{diary:['skill','Field diary'],menu:['crown','Menu'],town:['home','Town'],market:['trade','Market'],
    tavern:['boot','Tavern'],jobs:['jobs','Jobs &amp; gear'],
    gear:['armor','Gear'],bag:['bag','Bag']}[id];
-  const href=id==='menu'?ctx.menu:['gear','bag'].includes(id)?link('jobs')+'#'+id:link(id);
+  const href=id==='menu'?ctx.menu:['gear','bag'].includes(id)?link('jobs')+'#'+id:fitting&&third?link(id,view()):link(id);
   const short=id==='jobs'?'Jobs':id==='diary'?'Diary':text;
   return go(href,glyph(mark)+'<span>'+text+'</span><span class="mn-mini">'+short+'</span>','cut quick','aria-label="'+text+'" title="'+text+'"');
  };
@@ -96,13 +104,14 @@ export function mount(root,ctx){
  }
  document.title=$('.mn-head h1').textContent+' · The Fallow Crown';
  const sheet=$('.mn-sheet'),dialog=$('dialog'),figure=$('figure');
- const setup={press,go,link,commit,open,dialog,fitting,returnHref,start:location.hash.slice(1)};
+ const setup={press,go,link,commit,open,dialog,fitting,returnHref,start:location.hash.slice(1)||(fitting&&third?new URLSearchParams(location.search).get('fitting')||'':'')};
  const book=screen==='jobs'?vestry(setup):screen==='workshop'?workshop(setup):null;
  function company(){
   return '<div class="company" role="group" aria-label="Deployed companions">'+[0,1].map(i=>{
    const c=ally(p.party[i]),ar='aria-label="'+(c?'View '+c.name:'Choose a companion')+'"';
    const contents=c?face(c.id):'<span aria-hidden="true">+</span>';
-   return screen==='tavern'?press('ally',c?.id||'torch',contents,'holder',ar):go(link('tavern',ctx.id,{companion:c?.id}),contents,'holder',ar);
+   const pick=c?.id||(third?waitingCompanion(p):undefined);
+   return screen==='tavern'?press('ally',pick||'torch',contents,'holder',ar):go(link('tavern',ctx.id,{companion:pick}),contents,'holder',ar);
   }).join('')+'</div>';
  }
  function town(){
@@ -172,7 +181,8 @@ export function mount(root,ctx){
   const active=p.party.includes(c.id),hired=p.roster.includes(c.id),full=p.party.length===2,short=!hired&&c.cost>p.silver;
   const act=!hired?'hire':active?'bench':full?'swap':'deploy';
   const label={hire:'Hire · '+c.cost+' silver',deploy:'Deploy '+kit.name,bench:'Move to reserve',swap:'Swap in '+kit.name}[act];
-  const note=short?'Need '+(c.cost-p.silver)+' more silver.':!hired&&full?'New hires wait in reserve.':
+  const note=short?'Need '+(c.cost-p.silver)+' more silver.':
+   third&&!hired?(full?'Joins reserve':'Joins the party')+' · '+(p.silver-c.cost)+' silver left.':!hired&&full?'New hires wait in reserve.':
    active?'You can redeploy for free.':full?'Choose who moves to reserve.':'Changes apply at battle start.';
   const rail=candidates.map(r=>{
    const selected=c.id===r.id,deployed=p.party.includes(r.id),owned=p.roster.includes(r.id);
@@ -193,7 +203,7 @@ export function mount(root,ctx){
    '<section aria-label="Companion details" class="roll" tabindex="0"><div class="bio"><small>'+c.title+'</small><h2>'+c.name+'</h2>'+
    '<p>'+c.bio+'</p>'+(hired?'<blockquote>“'+c.oath+'”</blockquote>':'')+'</div>'+
    '<div class="stats"><span>'+kit.hp+' HP</span><span>Move '+kit.move+'</span><span>Range '+kit.range+'</span><span>Power '+kit.power+'</span></div>'+arts+'</section>'+
-   '<footer><div class="party">'+company()+'<span>'+p.party.length+' / 2</span></div>'+
+   '<footer><div class="party">'+company()+(third&&full?press('reorder','','Switch<br>places','mn-order','aria-label="Switch companion places"'):'<span>'+p.party.length+' / 2</span>')+'</div>'+
    press(act,c.id,glyph(active?'undo':act==='swap'?'reset':'confirm')+label,'cut primary',short?'disabled':'')+'<small>'+note+'</small></footer>';
  }
  function open(title,contents){
@@ -231,7 +241,7 @@ export function mount(root,ctx){
    '<p class="waiting">Restart ongoing battles to change party, gear or skills.</p>':'';
   sheet.innerHTML=(book?book.render(p):({town,market,contracts,tavern})[screen]())+warning;
   $('.mn-head nav').innerHTML=(screen==='market'?'':'<div class="wallet">'+silver(p.silver)+'</div>')+shortcuts.map(quick).join('');
-  if(portrait&&!fitting&&!initial){
+  if(portrait&&(!fitting||third)&&!initial){
    // The browser's own Back and refresh should reopen the same preview.
    const url=new URL(location.href);
    if(screen==='tavern')url.searchParams.set('companion',selected);
@@ -246,7 +256,10 @@ export function mount(root,ctx){
   if(rail)rail.scrollLeft=left;
   const next=focus?sheet.querySelector(focus):[...sheet.querySelectorAll('button:enabled')].find(b=>b.dataset.do+':'+b.dataset.id===key);
   next?.focus({preventScroll:true});
-  if(reveal||focus)(next||sheet.querySelector('.gear-option[aria-pressed=true]'))?.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(reveal||focus){
+   const item=sheet.querySelector('.gear-option[aria-pressed=true]');
+   (third&&reveal&&item?item:next||item)?.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
   if(rail){
    const chosen=rail.querySelector('[aria-pressed=true]');
    if(chosen){
@@ -271,6 +284,8 @@ export function mount(root,ctx){
   if(act==='expand')return expand(!sheet.inert);
   if(act==='close')return dialog.close();
   if(book)return book.choose(act,id,p,refresh);
+  if(third&&act==='reorder'&&screen==='tavern'&&p.party.length===2)
+   return commit({...p,party:[p.party[1],p.party[0]]},'Companions switched places.','.mn-order');
   if(act==='browse'){
    const index=candidates.indexOf(ally(selected)),count=candidates.length;
    selected=candidates[(index+count+(id==='next'?1:-1))%count].id;

@@ -735,3 +735,17 @@
  .arcade:is(.tavern,.jobs,.workshop) .mn-sheet .roll{flex:1 0 auto;overflow:visible}
  .arcade:is(.tavern,.jobs,.workshop) .mn-sheet footer{position:sticky;bottom:0;z-index:1}
 }
+/* Compact third-edition controls fit beside the two occupied places. */
+html[data-campaign=true] .arcade.tavern .mn-order {
+ min-width:46px;min-height:44px;padding:2px 4px;line-height:1.04;font-size:13px;
+ border:1px solid var(--line);border-radius:4px;background:#172936;color:var(--gold);
+ touch-action:manipulation
+}
+html[data-campaign=true] .arcade.tavern .mn-order:hover {border-color:var(--gold);background:#401c24}
+html[data-campaign=true] .arcade.tavern :is(.holder,.mn-cycle) {min-height:44px;min-width:44px}
+@media(max-width:415px),(orientation:landscape) and (max-width:740px) {
+ html[data-campaign=true] .arcade.tavern footer {column-gap:5px}
+ html[data-campaign=true] .arcade.tavern .party {gap:4px}
+ html[data-campaign=true] .arcade.tavern footer .primary {flex:1;min-width:7.6em;line-height:1.1;padding-inline:5px;white-space:normal}
+ html[data-campaign=true] .arcade.tavern footer .primary .sigil {display:none}
+}

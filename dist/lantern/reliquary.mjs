@@ -6,7 +6,7 @@ import {engraving,setting,gemArt} from './gems-art.mjs';
 import {heroes,inventory} from './gems-core.mjs';
 import {previous,echoes,prize,attach,relics} from './honours.mjs';
 import {byId} from './story.mjs';
-import {equipmentPlaces,openPlaceHint,returnLabel} from './kit-seats.mjs';
+import {equipmentPlaces,fittingSeat,openPlaceHint,returnLabel} from './kit-seats.mjs';
 import {campaign3} from '../v3/routes.mjs';
 import {heroicCalls,heroicSet,equipReward,normalizeRewards,rewardSlots} from '../v3/heroic/rewards.mjs';
 import {cabinet as heroicCabinet} from '../v3/heroic/rewards-ui.mjs';
@@ -104,7 +104,7 @@ export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,r
  const query=new URLSearchParams(globalThis.location?.search),selectedPanel=query.get('panel')||requestedPanel;
  const third=campaign3(),hash=globalThis.location?.hash||'';
  const prizeId=heroicSet(hash.replace(/^#heroic-/,''))?.id||heroicSet(query.get('reward'))?.id;
- let current=profile,hero='mara',tab='relics';
+ let current=profile,hero=fittingSeat(profile),tab='relics';
  let hunt=prizeId||(selectedPanel==='heroic'&&heroicSet(id)?.id)||normalizeRewards(profile.heroic).cleared[0]||heroicCalls[0].id;
  if(third&&(selectedPanel==='summons'||hash==='#summons'))tab='summons';
  if(third&&(selectedPanel==='heroic'||hash.startsWith('#heroic-')))tab='heroic';

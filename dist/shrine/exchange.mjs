@@ -123,7 +123,7 @@ const choice=(value,label)=>'<button type="button" data-x="'+value+'">'+label+'<
 // read() returns {silver,items} or the result of Lantern's offers().
 // trade(mode,id,count) commits once and returns {ok,message?,reason?} or
 // a Promise of that result. Re-read on every commit and external refresh.
-export function mount(container,{read,trade,mode='buy',selected,quantity=1,note='',onMode}){
+export function mount(container,{read,trade,mode='buy',selected,quantity=1,note='',onMode,view}){
  const doc=container.ownerDocument;style(doc);
  const root=doc.createElement('section');
  root.className='fc-exchange';root.setAttribute('aria-label','Trade');
@@ -139,7 +139,10 @@ export function mount(container,{read,trade,mode='buy',selected,quantity=1,note=
  const $=s=>root.querySelector(s);
  const button=key=>$('[data-x="'+key+'"]');
  const status=$('.xc-note'),search=$('.xc-search'),list=$('.xc-list'),detail=$('.xc-order');
- let filter='all',rows,current,silver,busy=false,disposed=false;
+ // Some village counters temporarily give the panel to a receipt. Restore
+ // search and position only. Quantities, prices and stock are checked anew.
+ let filter=['ready','owned'].includes(view?.filter)?view.filter:'all',rows,current,silver,busy=false,disposed=false;
+ if(typeof view?.search==='string')search.value=view.search;
  function terms(keepInput=false){
   const {item}=current,q=quote(item,silver,mode,quantity),input=$('.xc-step input');
   if(input){
@@ -283,5 +286,6 @@ export function mount(container,{read,trade,mode='buy',selected,quantity=1,note=
   if(target!==current){reset();choose(target,true)}
  });
  status.textContent=note;refresh();
- return {refresh,destroy(){disposed=true;root.remove()}};
+ if(Number.isFinite(view?.scroll))list.scrollTop=view.scroll;
+ return {refresh,view:()=>({filter,search:search.value,scroll:list.scrollTop}),destroy(){disposed=true;root.remove()}};
 }

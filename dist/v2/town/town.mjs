@@ -8,6 +8,7 @@ import {companionInfo,supplyText} from '../acts/kit.mjs';
 import {bulk,mount as mountExchange,provisions} from '../../shrine/exchange.mjs';
 import {company,hiring,chooseSwap,positionControl,swapPlaces,navigateCompany,purse,openBag} from '../../shrine/village-party.mjs';
 import {showVillage,zoom} from './scene.mjs';
+import {campaign3} from '../../v3/routes.mjs';
 
 const accents=globalThis.document?.documentElement?.dataset?.edition==='v3'?
  import('../../v3/settlements/accent.mjs').catch(()=>null):null;
@@ -23,6 +24,7 @@ const atlas=[...chapters,...northernChapters];
 const pages=['town','market','tavern','contracts'];
 let route,profile,town,page,selected,timer,review;
 const byKey=()=>new URLSearchParams(location.search);
+const third=campaign3();
 const nextBattle=()=>atlas.find(c=>c.id===route.id);
 const nameOf=k=>({town:town.name,tavern:town.tavern,market:town.market,contracts:'Tavern contracts'})[k];
 const destination=k=>k==='contracts'?route.notices:route[k];
@@ -34,11 +36,11 @@ function header(){
  const label=back?'Back to '+nameOf(back):route.back===route.menu?'Main menu':route.back===route.battle?'Back to battle':route.back===route.map?'Back to map':route.backRoom==='jobs'?'Back to Bag':'Back to chapters';
  const district=route.north?'Act II · Winter mills':'Act I · River district';
  return '<header class="world-head"><div class="side"><a class="seal" id="back" aria-label="'+label+'" title="'+label+'" '+
-  (back?'data-screen="back" ':'')+'href="'+route.back+'">'+icon('left')+'</a>'+
+  (back?'data-screen="back" ':'')+'href="'+route.back+'">'+icon('left')+(third?'<span class="room-key">Back</span>':'')+'</a>'+
   '<div><span class="sup">'+(back?nameOf(back):district)+'</span><h1 tabindex="-1">'+nameOf(page)+'</h1></div></div>'+
   '<nav aria-label="Campaign">'+(page==='market'?'':purse(profile))+
-  '<a class="cut compact" id="jobs" href="'+route.jobs+'" aria-label="Jobs and gear" title="Jobs and gear">'+icon('jobs')+'<span>Jobs &amp; gear</span></a>'+
-  '<a class="cut compact" id="menu" href="'+route.menu+'" aria-label="Main menu" title="Main menu">'+icon('crown')+'<span>Menu</span></a></nav></header>';
+  '<a class="cut compact" id="jobs" href="'+route.jobs+'" aria-label="Jobs and gear" title="Jobs and gear">'+icon('jobs')+'<span>Jobs &amp; gear</span>'+(third?'<span class="room-key">Jobs</span>':'')+'</a>'+
+  '<a class="cut compact" id="menu" href="'+route.menu+'" aria-label="Main menu" title="Main menu">'+icon('crown')+'<span>Menu</span>'+(third?'<span class="room-key">Menu</span>':'')+'</a></nav></header>';
 }
 
 function roster(){
@@ -83,13 +85,16 @@ function tavern(){
  const kit=companionInfo(c.id);
  const {hired,active,short,action,label,hint}=hiring(profile,c);
  const arts=kit.arts.map(a=>'<span class="art-name" title="'+a.description+'">'+a.label+'</span>').join(' · ');
+ const actions=third?'<details class="tavern-arts"><summary>'+icon(seal[c.id])+'<span>'+kit.arts.map(a=>a.label).join(' · ')+'</span></summary>'+
+  kit.arts.map(a=>'<p><b>'+a.label+' · '+a.cost+' Focus</b><br>'+a.description+'</p>').join('')+'</details>':
+  '<strong>'+icon(seal[c.id])+'<span>'+arts+'</span></strong>';
  return '<div class="tavern'+(list.length>4?' expanded':'')+'">'+
   (route.north?'<div class="inn-sign"><span class="sup">Companions</span>'+villageLink('contracts',icon('quill')+'Tavern contracts','cut call')+'</div>':'')+
   '<section class="recruits" aria-label="Companions">'+list.map(recruit).join('')+'</section>'+
   '<section class="contract" aria-label="Companion details" aria-live="polite">'+
   '<div class="deed"><div class="deed-title"><span class="sup">'+c.title+'</span><h2>'+c.name+'</h2></div>'+
   '<p>'+c.bio+'</p>'+(hired?'<blockquote>“'+c.oath+'”</blockquote>':'')+'</div>'+
-  '<div class="skill"><strong>'+icon(seal[c.id])+'<span>'+arts+'</span></strong><p>'+kit.description+'</p>'+
+  '<div class="skill">'+actions+'<p>'+kit.description+'</p>'+
   '<div class="stats"><span>'+kit.hp+' HP</span><span>Move '+kit.move+'</span><span>Range '+kit.range+'</span><span>Power '+kit.power+'</span></div></div>'+
   '<div class="hire"><div>'+roster()+positionControl(profile)+'</div>'+
   '<button class="cut primary" data-act="'+action+'" data-val="'+c.id+'"'+(short?' disabled':'')+'>'+icon(active?'undo':action==='swap'?'reset':'confirm')+label+'</button>'+
@@ -139,6 +144,17 @@ function render(keep=false){
  const screen=byKey().get('screen');
  page=pages.includes(screen)&&!(screen==='contracts'&&!route.north)?screen:'town';
  if(oldNorth!==route.north)selected=route.north?'smith':'archer';
+ if(third&&page==='tavern'){
+  const list=company(profile,route.north);
+  const linked=byKey().get('companion');
+  selected=list.find(c=>c.id===(!keep&&linked||selected))?.id||list[0].id;
+  if(selected!==linked){
+   const url=new URL(location.href);
+   url.searchParams.set('companion',selected);
+   history.replaceState(history.state,'',url);
+   route=travel();
+  }
+ }
  document.body.dataset.page=page;
  document.title=nameOf(page)+' · The Fallow Crown';
  clearTimeout(timer);notice.hidden=true;
@@ -179,8 +195,13 @@ function commit(next,message){
 
 function visit(k){
  const u=new URL(destination(k),location.origin);
+ if(third&&k==='tavern'&&ally(selected))u.searchParams.set('companion',selected);
  for(const t of ['capture','view'])if(byKey().has(t))u.searchParams.set(t,byKey().get(t));
- history.pushState(null,'',u);render();
+ if(third&&k==='back'){
+  if(history.state?.village===u.href){history.back();return}
+  history.replaceState(null,'',u);
+ }else history.pushState(third?{village:location.href}:null,'',u);
+ render();
 }
 
 root.addEventListener('click',e=>{
@@ -208,7 +229,13 @@ root.addEventListener('click',e=>{
 addEventListener('keydown',e=>{
  if(modal.open||e.metaKey||e.ctrlKey||e.altKey)return;
  if(page==='tavern')navigateCompany(e,root,id=>{selected=id;render(true)});
- if(e.key==='Escape'){e.preventDefault();$('#back').click()}
+ if(e.key==='Escape'){
+  if(third&&(e.repeat||e.defaultPrevented||e.target?.matches?.('input[type=search]')&&e.target.value))return;
+  e.preventDefault();
+  const open=third&&root.querySelector('.tavern-arts[open]');
+  if(open){open.open=false;open.querySelector('summary').focus();return}
+  $('#back').click();
+ }
  if(page!=='town')return;
  const step={'+':1.25,'=':1.25,'-':.8,'0':0}[e.key];
  if(step!==undefined)zoom(step);

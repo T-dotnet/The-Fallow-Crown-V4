@@ -1,5 +1,5 @@
 import {acts} from './chronicle.mjs';
-import {campaign3} from '../v3/routes.mjs';
+import {campaign3,fieldDiary} from '../v3/routes.mjs';
 import {sections,actName,tally} from './diary-pages.mjs';
 import {flourish,corners,signature,glyph,medallion} from './diary-ink.mjs';
 
@@ -244,11 +244,15 @@ export function pager(index,total){
 const chroniclePaintings=['shrine/art/flood.webp','shrine/art/winter-atlas.webp','screens/last-key.jpg','screens/seventh-tooth.jpg','screens/keeper-of-grain.jpg'];
 const numerals=['I','II','III','IV','V'];
 
-export function chronicles(index){
+export function chronicles(index,preview=false){
  const entry=acts[index];
  const outline=acts.map((a,i)=>button('chronicles',numerals[i],'era',
   id(String(i))+' '+name('Act '+numerals[i]+', '+a.title)+' aria-pressed="'+(i===index)+'"')).join('');
  const caption='Act '+numerals[index];
+ const destination=fieldDiary(index+1,preview);
+ const open=!campaign3()?'':destination?
+  '<a class="di-field" href="'+esc(destination)+'">'+glyph('quill')+caption+' field diary'+glyph('next')+'</a>':
+  button('act-films',glyph('play')+caption+' films'+glyph('next'),'field');
  return `<div class="di-cover di-illuminated">
     <img alt="${esc(entry.title)}" src="./${chroniclePaintings[index]}">
     <span>${caption}</span>
@@ -258,6 +262,7 @@ export function chronicles(index){
    <article aria-live="polite">
     <div class="di-label">${caption}</div>
     <h3>${esc(entry.title)}</h3>
+    ${open}
     <blockquote>“${esc(entry.epigraph)}”</blockquote>
     <p>${esc(entry.summary)}</p>
     ${flourish}

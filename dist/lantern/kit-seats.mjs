@@ -1,8 +1,16 @@
-import {bySeat} from './companions.mjs';
+import {campaign3} from '../v3/routes.mjs';
+import {bySeat,fielded} from './companions.mjs';
 import {heroes} from './gems-core.mjs';
 
 // Equipment belongs to a place, even while its companion is in reserve.
 // The original save keys stay private to the equipment controls.
+export function fittingSeat(profile){
+ if(!campaign3())return 'mara';
+ const q=new URLSearchParams(globalThis.location?.search);
+ const index=q.get('panel')==='party'?fielded(profile).indexOf(q.get('companion')):-1;
+ return heroes[index+1]||'mara';
+}
+
 export function equipmentPlaces(profile){
  return Object.fromEntries(heroes.map((seat,index)=>{
   const member=bySeat(profile,seat),place=index?'Place '+index:'Captain';

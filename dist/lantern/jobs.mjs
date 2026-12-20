@@ -1,5 +1,7 @@
 // Keep the mosaic preview, directory, compare view and skill controls in
 // one fitting room. Only the campaign book can change this expedition.
+import {campaign3} from '../v3/routes.mjs';
+import {normalizeRewards,heroicSet,rewardSlots} from '../v3/heroic/rewards.mjs';
 import {mount as fittingRoom} from '../varda/town.mjs';
 import {glyph} from '../varda/hud-art.mjs';
 import {allGear,available,workshopGear} from '../varda/gear.mjs';
@@ -16,7 +18,7 @@ const gemName=id=>gems.find(g=>g.id===id)?.name||'Empty';
 
 export function fieldBag(p){
  const {goods:stock,party}=inventory(p),worn=relics(p),stones=normalize(p.gems,p.cleared);
- const places=equipmentPlaces(p);
+ const places=equipmentPlaces(p),heroic=campaign3()?normalizeRewards(p.heroic).gear:{};
  const provisions=goods.filter(g=>g.id!=='flask'&&stock[g.id]);
  const support=party.map(id=>crew.find(c=>c.id===id));
  return '<div class="bio"><h2>Company kit</h2><p>Ready for the next battle.</p></div>'+
@@ -26,7 +28,8 @@ export function fieldBag(p){
    const relic=prize(worn[h]),member=places[h];
    const gems='Weapon · '+gemName(stones[h].weapon)+'<br>Armour · '+gemName(stones[h].armor);
    const label=member.empty?member.place+' · Open':member.name+' · '+member.place;
-   return badge(member.mark,label,gems,relic?.relic||'No relic');
+   const awards=rewardSlots.map(slot=>heroicSet(heroic[h]?.[slot])?.[slot]).filter(Boolean);
+   return badge(member.mark,label,gems+(awards.length?'<br>Heroic · '+awards.join(' · '):''),relic?.relic||'No relic');
   }).join('')+
   (heroes.some(h=>places[h].empty)?'<p class="fine">'+openPlaceHint+'</p>':'')+
   '<h3 class="band">Camp crew</h3>'+(support.length?support.map(c=>badge(c.mark,c.name,c.description,c.role)).join(''):
@@ -35,7 +38,14 @@ export function fieldBag(p){
 
 export function fittingFor({act,book,returnTo,returnHref,preparation}){
  const screen=returnLabel(returnTo);
- const link=id=>id==='town'?returnHref:preparation(id);
+ const link=(id,fragment)=>{
+  if(id==='town')return returnHref;
+  const href=preparation(id);
+  if(!campaign3()||!fragment)return href;
+  const [path,search]=href.split('?'),query=new URLSearchParams(search);
+  query.set('fitting',fragment);
+  return path+'?'+query;
+ };
  return {
   title:'Jobs &amp; Gear',subtitle:'Act '+(act===5?'V':'IV')+' · Mara',target:screen,
   links:{gems:['magic','Gems'],relics:['crown','Relics']},
@@ -46,7 +56,7 @@ export function fittingFor({act,book,returnTo,returnHref,preparation}){
    trainingReward('win')+' JP and a defeat gives '+trainingReward('loss')+' JP.</p>'+
    '<p>Training and equipment carry between Acts IV and V. Your earlier campaigns keep their own records.</p>',
   bag:()=>fieldBag(book.profile),
-  footer:go=>go(link('gems'),glyph('magic')+'Fit gems')+go(link('relics'),glyph('crown')+'Relics &amp; summons','cut primary'),
+  footer:(go,fragment)=>go(link('gems',fragment),glyph('magic')+'Fit gems')+go(link('relics',fragment),glyph('crown')+'Relics &amp; summons','cut primary'),
   link,
   save:(kind,slot,id)=>kind==='train'?book.train(slot):kind==='equip'&&book.equip(slot,id)
  };

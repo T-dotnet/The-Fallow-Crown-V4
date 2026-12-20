@@ -1,3 +1,4 @@
+import {campaign3} from '../../v3/routes.mjs';
 import {jobShelf,gearShelf,gearTabs,requirements,fittingLink} from '../../shrine/armoury.mjs';
 import {emblem} from '../../shrine/treasure.mjs';
 import {
@@ -27,6 +28,14 @@ const tabFromURL=()=>{
 };
 let profile=readProfile(),routes=travel(),tab=tabFromURL(),selected=fittingLink(jobs,location.hash.slice(1))||profile.job;
 let slot='weapon',piece=profile[slot],dress,timer;
+const third=campaign3();
+if(third&&!location.hash){
+ // This entry remembers previews only. Re-read all ownership from the save.
+ const prior=history.state?.villageFit;
+ const preview=allGear.find(g=>g.id===prior?.piece);
+ if(preview){slot=preview.slot;piece=preview.id}
+ if(jobs.some(j=>j.id===prior?.selected))selected=prior.selected;
+}
 const outfit=()=>tab==='gear'?{...profile,[slot]:piece}:tab==='bag'?profile:{...profile,job:selected};
 
 function preview(){
@@ -90,7 +99,7 @@ function skillsPage(){
    control=button(on?'remove':'apply',s.id,verb,'cut '+(on?'':'apply'),'aria-label="'+verb+' '+s.name+'"');
   }
   return '<article class="feature ability" tabindex="-1" data-skill="'+s.id+'">'+stamp(s.id)+'<div><h3>'+s.name+'</h3>'+
-   '<small>'+note+(on?(native?' · Saved for other jobs':' · Equipped'):'')+'</small><p>'+skillText(s.id)+'</p></div>'+control+'</article>';
+   '<small>'+note+(on?(native?' · Saved for other jobs':' · Equipped'):third&&!learned&&!can&&open?' · '+need:'')+'</small><p>'+skillText(s.id)+'</p></div>'+control+'</article>';
  }).join('');
  return '<div class="lead"><div class="title"><h2>'+j.name+'</h2>'+bank(selected)+'</div>'+lead+'</div>'+list;
 }
@@ -138,6 +147,8 @@ function footer(){
 // point is spent and the keyboard user's focus when a button changes role.
 function render({keep=false,reveal=false,focus}={}){
  if(job(selected)?.secret&&!unlocked(profile,selected))selected=profile.job;
+ if(third&&(history.state?.villageFit?.selected!==selected||history.state?.villageFit?.piece!==piece))
+  history.replaceState({...history.state,villageFit:{selected,piece}},'',location.href);
  const top=keep?detail.scrollTop:0;
  const active=document.activeElement;
  const previous=active.dataset.do,id=active.dataset.value;
@@ -178,14 +189,13 @@ function selectTab(id){
  const url=new URL(location.href);
  url.hash='';
  url.searchParams.set('tab',id);
- history.replaceState(null,'',url);
+ history.replaceState(third?history.state:null,'',url);
  render({reveal:tab==='gear'});
 }
 function refresh(){
  profile=readProfile();
  routes=travel();
- selected=profile.job;
- piece=profile[slot];
+ if(!third){selected=profile.job;piece=profile[slot]}
  render({reveal:tab==='gear'});
 }
 function commit(next,message,focus){

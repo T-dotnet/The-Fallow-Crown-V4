@@ -121,7 +121,12 @@ function select(c,reveal=false){
  for(const item of entries.children)item.setAttribute('aria-pressed',item===row);
  if(entries.scrollHeight>entries.clientHeight){
   const y=row.offsetTop-entries.scrollTop;
-  if(y<0||y+row.offsetHeight>entries.clientHeight)entries.scrollTop=row.offsetTop-entries.clientHeight/2;
+  if(y<0||y+row.offsetHeight>entries.clientHeight){
+   // A wrapped Heroic badge can take more than half of a short phone's
+   // list. Centre the entire selected row, keeping its title in view.
+   const offset=actLinks?Math.max(0,(entries.clientHeight-row.offsetHeight)/2):entries.clientHeight/2;
+   entries.scrollTop=row.offsetTop-offset;
+  }
  }
  if(actLinks)markOverflow();
  const img=new Image();img.alt='';img.dataset.id=c.id;

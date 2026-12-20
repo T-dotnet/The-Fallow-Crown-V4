@@ -1,4 +1,4 @@
-import {route as editionURL} from '../v3/routes.mjs';
+import {route as editionURL,campaign3} from '../v3/routes.mjs';
 // Mounted by the title ledger. Nothing in this view advances the campaign.
 import {diaryStore,unlockedPages} from './diary-progress.mjs';
 import {campaignPages,projectPages,selectPages,tally} from './diary-pages.mjs';
@@ -14,7 +14,7 @@ export function diaryCounts(book,films){
 
 const defaults=()=>({section:'all',act:0,filter:'all',query:'',search:false});
 const compact='(max-width:720px), (max-height:499px)';
-const gestureSpace=el=>!el.closest('button, input, select, dialog');
+const gestureSpace=el=>!el.closest('a, button, input, select, dialog');
 export const prologueReplay=(edition,complete=false)=>editionURL('/prologue/?v='+edition+'&replay=1'+(complete?'&edition=complete':''));
 
 export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
@@ -26,7 +26,7 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
  let notes={places:{},enemies:{},giants:{}},ready=false;
  let record=discoveries(book),pages=projectPages(leaves,record,notes);
  let view='home',state=defaults(),selected='',reading=false,playing=false;
- let queue=[],kept=0,noticeTimer,point,seq=0;
+ let queue=[],kept=0,noticeTimer,point,seq=0,fromChronicle=0;
  const page=id=>pages.find(p=>p.id===id);
  const listen=(el,event,handler,options={})=>el.addEventListener(event,handler,{...options,signal});
  root.innerHTML=draw.shell();
@@ -52,23 +52,26 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
  function header(){
   const short=view==='index'&&onePage.matches&&reading;
   host.dataset.view=view;host.classList.toggle('di-reading',reading);
-  $('.di-back span').textContent=view==='home'?'Main menu':short?'Index':'Contents';
+  $('.di-back span').textContent=view==='home'?'Main menu':short?'Index':fromChronicle?'Chronicles':'Contents';
   $('.di-progress').innerHTML=draw.progress(pages,complete);
  }
  function home(){
-  // V1 keeps its menu in this document. Drop the film fragment only
-  // when the reader leaves the index, so refreshing a replay still works.
-  if(view==='index'&&edition===1&&page(location.hash.slice(1))?.section==='cutscenes')
+  // Preserve the incoming link during the initial render. Clear it once
+  // the reader explicitly returns from a film or act to Contents.
+  const film=view==='index'&&(edition===1||campaign3())&&page(location.hash.slice(1))?.section==='cutscenes';
+  const act=campaign3()&&view!=='home'&&/^#act-[1-5]$/.test(location.hash);
+  if(film||act)
    history.replaceState(history.state,'',location.pathname+location.search);
-  seq++;view='home';reading=false;selected='';state=defaults();
+  seq++;view='home';reading=false;selected='';state=defaults();fromChronicle=0;
   project(discoveries(book));header();
   spread.innerHTML=draw.contents(pages,isTemporary(),complete);
   animate($('.di-contents'),-1);focus('.di-head h1');
  }
  function chronicles(index){
-  seq++;view='chronicles';reading=false;header();
+  seq++;view='chronicles';reading=false;fromChronicle=0;header();
   kept=Number.isInteger(index)&&index>=0&&index<5?index:0;
-  spread.innerHTML=draw.chronicles(kept);
+  if(campaign3())history.replaceState(history.state,'',location.pathname+location.search+'#act-'+(kept+1));
+  spread.innerHTML=draw.chronicles(kept,complete);
   animate($('.di-chronicles article'));
   focus(index==null?'.di-chronicles h2':'.di-era[aria-pressed="true"]');
  }
@@ -150,7 +153,7 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
   filter(options);animate($('.di-index'),-1);
   focus('.di-tab[aria-pressed="true"]');
  }
- async function browse(scope='all',filter='all',target=''){
+ async function browse(scope='all',filter='all',target='',act=0){
   const token=++seq;
   // Description text is consulted only on opening a section. The menu and
   // its progress badge need no enemy statistics or film player.
@@ -163,7 +166,8 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
   }
   if(signal.aborted||token!==seq)return;
   project(discoveries(book));
-  state={...defaults(),section:scope,filter};
+  state={...defaults(),section:scope,filter,act};
+  if(view==='chronicles')fromChronicle=act;
   selected=target;
   displayIndex({keep:!!target});
   if(target)open(target);
@@ -197,6 +201,7 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
  }
  function leave(){
   if(view==='index'&&reading&&onePage.matches)return index();
+  if(view==='index'&&fromChronicle)return chronicles(fromChronicle-1);
   if(view==='home')return onExit?.();
   home();
  }
@@ -267,6 +272,7 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
   switch(action){
    case 'back':return leave();
    case 'chronicles':return chronicles(value==null?undefined:Number(value));
+   case 'act-films':if(campaign3()&&view==='chronicles'&&kept<2)return browse('cutscenes','all','',kept+1);return;
    case 'pocket':return pocket();
    case 'token':return pocket(Number(value));
    case 'section':return browse(value);
@@ -357,7 +363,8 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
  // Film links reopen the same leaf and focus its heading, including in
  // the one-page mobile reader. A locked link still shows the sealed page.
  const film=location.hash.slice(1);
- if(page(film)?.section==='cutscenes')void browse('cutscenes','all',film);
+ if(campaign3()&&/^act-[1-5]$/.test(film))chronicles(Number(film.at(-1))-1);
+ else if(page(film)?.section==='cutscenes')void browse('cutscenes','all',film);
  return ()=>{
   seq++;controller.abort();resize.disconnect();clearTimeout(noticeTimer);
   if(glass.open)glass.close();

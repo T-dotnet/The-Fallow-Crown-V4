@@ -50,12 +50,15 @@ function header(ctx,c,routes){
  const backTo=mapTarget(ctx,c);
  const village=diary&&routes.back==='town';
  const map=ctx.nextBattle?ctx.link('atlas',ctx.nextBattle,{back:'closing',returnBattle:c.id}):ctx.link('atlas',backTo.id);
- const previous=replay||(village?{url:routes.returnHref,label:'Candle Arcade'}:{url:map,label:'Campaign map'});
+ const chronicle=diary&&ctx.chronicle;
+ const previous=replay||(chronicle?{url:chronicle.href,label:'Adventure Diary · Chronicles'}:
+  village?{url:routes.returnHref,label:'Candle Arcade'}:{url:map,label:'Campaign map'});
  const title=scene?c.title:'Field diary';
  const line=scene?(ctx.screen==='closing'?'Closing':'Opening')+' · '+c.location:
   'Mara Venn · '+count(ctx,chapters)+' notes';
  return '<header class="vb-head">'+
-  '<a class="vb-back" href="'+esc(previous.url)+'" aria-label="'+previous.label+'" data-page-link="'+(replay?ctx.back:village?'town':'atlas')+'">'+glyph('left')+'</a>'+standard+
+  '<a class="vb-back" href="'+esc(previous.url)+'" aria-label="'+previous.label+'"'+
+  (chronicle?'':' data-page-link="'+(replay?ctx.back:village?'town':'atlas')+'"')+'>'+glyph('left')+'</a>'+standard+
   '<div class="vb-heading"><span class="vb-label">'+line+'</span><h1>'+title+'</h1></div>'+
   (replay?'':'<nav aria-label="Campaign">'+(scene?'<a data-page-link="diary" aria-label="Field diary" href="'+href(ctx,'diary',c.id)+'">'+glyph('quill')+'<span>Field diary</span></a>':
    [['save','Save','equip'],['load','Load','replay'],['atlas','Map','home']].map(([s,label,icon])=>

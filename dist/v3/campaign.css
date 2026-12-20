@@ -18,11 +18,15 @@ html[data-campaign=true] :is(button,a,summary):focus-visible {
 .illuminated-frame i:nth-child(2){left:auto;right:0;transform:scaleX(-1)}
 .illuminated-frame i:nth-child(3){top:auto;bottom:0;transform:scaleY(-1)}
 .illuminated-frame i:nth-child(4){inset:auto 0 0 auto;transform:rotate(180deg)}
+/* A short in-app viewport can be smaller than the five menu rows. Let
+   the entire painting grow and scroll together, including the footer. */
+html[data-campaign=true] body[data-page=title] #folio{overflow-y:auto;overscroll-behavior:contain}
+html[data-campaign=true] body[data-page=title] .cover{position:relative;min-height:100%}
 .cover .logotype{position:relative}
 .cover .logotype .rule:after{display:none}
 .edition-seal{
  display:grid;place-items:center;position:absolute;bottom:0;left:50%;transform:translate(-50%,50%);
- width:4.7em;height:1.55em;isolation:isolate;color:#ffe9bb;
+ width:4.7em;height:1.55em;isolation:isolate;color:#ffe9bb;pointer-events:none;
  font:650 clamp(12px,1.43vh,19px)/1 var(--serif);letter-spacing:.1em;
  --notch:polygon(0 50%,17% 0,83% 0,100% 50%,83% 100%,17% 100%);
  clip-path:var(--notch);background:linear-gradient(112deg,#9b6325,#fff2ac 38%,#e0a455 74%,#ffea9e)
@@ -35,6 +39,16 @@ html[data-campaign=true] :is(button,a,summary):focus-visible {
 }
 .cover .menu.primary,.cover .menu{letter-spacing:.025em}
 .cover .menu:focus-visible{outline-offset:1px}
+body[data-page=title] #panel .save-section{gap:12px}
+body[data-page=title] #panel .save-section span{min-width:0;text-wrap:pretty}
+body[data-page=title] #panel .save-section small{display:block;color:#ffdd97;margin-top:3px;font-size:.88em;font-weight:510}
+body[data-page=title] #panel .save-section .sigil:last-child{margin-left:auto}
+body[data-page=title] #panel .slot .sup{letter-spacing:.075em;font-size:12px}
+@media(max-width:395px){
+ body[data-page=title] #panel .save-section{gap:8px;font-size:15px}
+ body[data-page=title] #panel .slot{gap:4px 8px}
+ body[data-page=title] #panel .slot .sup{font-size:11px}
+}
 #panel #optic-note{padding:9px 13px;font-size:.95em;color:#ffdea4;border-inline-start:2px solid #efb95b96;background:#0916217a}
 #panel #optic b{color:var(--crown-verdigris)}
 #panel #optic b:after{content:"↻";padding-inline-start:.5em;color:var(--crown-gold)}
@@ -44,9 +58,9 @@ html[data-campaign=true] :is(button,a,summary):focus-visible {
  .cover .menu:active{transform:translateY(1px)}
 }
 @media(max-width:680px),(max-height:620px){
- .cover .edition-seal{position:fixed;inset:max(24px,env(safe-area-inset-top)) auto auto max(25px,env(safe-area-inset-left));
+ .cover .edition-seal{position:absolute;inset:max(24px,env(safe-area-inset-top)) auto auto max(25px,env(safe-area-inset-left));
   transform:none;font-size:12px}
- .cover .logotype{filter:none}
+ .cover .logotype{position:static;filter:none}
  .cover .illuminated-frame{inset:5px}
  .illuminated-frame i{width:37px}
 }
@@ -63,6 +77,15 @@ html[data-campaign=true] .diary a.di-summons{
  align-items:center;color:var(--di-maroon);text-decoration:none
 }
 html[data-campaign=true] .diary a.di-summons:focus-visible{outline:2px solid #ab3821;outline-offset:-3px}
+html[data-campaign=true] .di-chronicles .di-field{
+ display:inline-flex;align-items:center;justify-content:center;gap:.45em;min-height:44px;
+ padding:8px 15px;max-width:100%;border:1px solid #936437;clip-path:var(--diamond);
+ color:#ffeaaf;background:linear-gradient(125deg,#204744,#092727 78%);
+ box-shadow:inset 0 0 0 2px #102521,inset 0 0 0 3px #d4a959;
+ font:650 clamp(15px,1.3vw,19px)/1.2 var(--body);text-decoration:none;touch-action:manipulation
+}
+html[data-campaign=true] .di-chronicles .di-field:focus-visible{outline:2px solid #fff3bf;outline-offset:-6px}
+html[data-campaign=true] .di-chronicles .di-field:hover{color:#fff3bf;filter:brightness(1.16)}
 html[data-campaign=true] .cover-foot .summons-link{color:#ffdc94}
 @media(max-width:360px) {
  html[data-campaign=true] .cover-foot .quiet{font-size:13px;padding-inline:9px}

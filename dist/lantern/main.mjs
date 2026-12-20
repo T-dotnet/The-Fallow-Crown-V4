@@ -1,7 +1,7 @@
-import {route as editionURL,campaign3} from '../v3/routes.mjs';
+import {route as editionURL,campaign3,chronicleReturn} from '../v3/routes.mjs';
 import {lord} from '../v3/heroic/legend.mjs';
 import {heroicEntry,heroicReturn} from '../v3/heroic/route.mjs';
-import {pages,entry,mainRoad,afterFilm,firstOfAct,preparePath,villagePanel} from './journey.mjs';
+import {pages,entry,mainRoad,afterFilm,firstOfAct,preparePath,villagePanel,partyChoice} from './journey.mjs';
 import {resumePoint} from './bookmark.mjs';
 import {byId,chapters} from './story.mjs';
 import {makeLoading} from './loading.mjs';
@@ -57,10 +57,15 @@ if(back==='battle'||back==='ending'){
  q.set('back',back);
 }
 const filmReplay=film&&replay;
+const chronicle=screen==='diary'||filmReplay&&back==='diary'?chronicleReturn('lantern',q):null;
 const showPanel=third&&screen==='relics'&&q.get('panel')==='heroic'?'heroic':villagePanel(q.get('panel'));
-function setPanel(panel){
+function setPanel(panel,companion){
  panel=screen==='relics'&&third&&panel==='heroic'?'heroic':villagePanel(panel);
  if(panel)q.set('panel',panel);else q.delete('panel');
+ if(third&&screen==='village'){
+  const pick=panel==='party'&&partyChoice(companion);
+  if(pick)q.set('companion',pick);else q.delete('companion');
+ }
  history.replaceState(history.state,'',url);
 }
 function link(screen,battle=id,extra={}){
@@ -68,6 +73,8 @@ function link(screen,battle=id,extra={}){
  if(screen==='battle'&&(film||book.current.battles[battle]))params.set('arrived','1');
  if((heroic||returningHeroic)&&extra.returnBattle)params.set('returnHeroic','1');
  for(const [k,value] of Object.entries(extra))if(value)params.set(k,value);
+ if(chronicle&&(screen==='diary'||extra.back==='diary'&&extra.replay))
+  for(const [key,value] of Object.entries(chronicle.params))params.set(key,value);
  return editionURL('/lantern/?'+params);
 }
 const heroicLink=(screen,which,extra={})=>link(screen,which,{heroic:'1',back:back==='chapters'?'chapters':'map',...extra});
@@ -101,6 +108,7 @@ function launch(which){
  return link(inBattle(record)||returning?'battle':'scene',which);
 }
 function returnUrl(which=id){
+ if(screen==='diary'&&chronicle)return chronicle.href;
  if(back==='title')return title;
  if(back==='chapters')return shelf(which);
  const prior=preparePath(screen,'back',q);

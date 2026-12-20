@@ -1,4 +1,4 @@
-import {route as editionURL} from '../v3/routes.mjs';
+import {route as editionURL,chronicleReturn} from '../v3/routes.mjs';
 import {battleWeather} from '../v3/weather.mjs';
 // One record per edition keeps the town, campaign and unfinished battles
 // together. No writes or migrations to the first two acts' records.
@@ -83,6 +83,8 @@ export function openCampaign(search='',memory){
  const fresh=()=>({version:1,edition,profile:seed(edition,memory),battles:{},active:'',ending:'',updated:0,revision:0});
  let book=inherit(checked(parse(expected),edition),edition,memory)||fresh();
  const screen=screens.includes(params.get('screen'))?params.get('screen'):'atlas';
+ const chronicle=screen==='diary'||params.get('back')==='diary'&&['opening','closing'].includes(screen)?
+  chronicleReturn('varda',params):null;
  let back=['diary','atlas','chapters','battle'].includes(params.get('back'))?params.get('back'):'';
  const capture=params.has('capture');
  const id=ids.includes(params.get('battle'))?params.get('battle'):book.battles[book.active]?book.active:
@@ -131,6 +133,8 @@ export function openCampaign(search='',memory){
    }
   }
   for(const [name,value] of Object.entries(extra))if(!q.has(name)&&value!=null)q.set(name,value);
+  if(chronicle&&(page==='diary'||q.get('back')==='diary'&&['opening','closing'].includes(page)))
+   for(const [k,v] of Object.entries(chronicle.params))q.set(k,v);
   return editionURL('/varda/?'+q);
  }
  function commit(next){
@@ -186,7 +190,7 @@ export function openCampaign(search='',memory){
   return !!next&&commit(next);
  }
  const from=ids.includes(params.get('from'))?params.get('from'):'';
- return {edition,key,id,screen,from,back,returnTo,nextBattle,capture,chapter:chapters.find(c=>c.id===id),chapters,link,
+ return {edition,key,id,screen,from,back,returnTo,nextBattle,capture,chronicle,chapter:chapters.find(c=>c.id===id),chapters,link,
   menu:edition==='1'?'/crown.html?screen=title':editionURL('/v2/menu/'),slots,slot,copy,load,save,writeBattle,
   get writable(){return writable},get profile(){return book.profile},get active(){return book.active},
   get deployed(){return Object.keys(book.battles)},get record(){return book.battles[id]},

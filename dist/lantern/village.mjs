@@ -1,6 +1,8 @@
 // Mount with ../varda/basics.css and ./village.css. Each village is a stop
 // on a chapter's route. Entering one never advances a chapter or a battle.
+import {campaign3} from '../v3/routes.mjs';
 import {icon} from '../shrine/icons.mjs';
+import {nextPortrait} from '../shrine/village-party.mjs';
 import {mount as mountExchange} from '../shrine/exchange.mjs';
 import {emblem} from '../shrine/treasure.mjs';
 import {acts,byId} from './story.mjs';
@@ -114,6 +116,9 @@ export function fieldParty(profile,selection){
   '<p class="vh-effect">'+first.description+'</p></div></div>'+
   '<div class="vh-hire">'+choice+'</div>'+
   (!hired&&cost>profile.silver?'<p class="vh-suspended">You need '+(cost-profile.silver)+' more silver. Win a battle or complete a local request.</p>':'')+
+  (active&&campaign3()?'<nav class="vh-fittings" aria-label="Equipment for '+name+'">'+
+   button('route','gems','Fit gems for '+name,icon('magic')+'Fit gems')+
+   button('route','relics','Fit relics for '+name,icon('crown')+'Relics')+'</nav>':'')+
   '<p class="vh-advice">Gems and relics stay with each numbered place.</p>'+
   '<details><summary>'+first.arts.map(o=>o.label).join(' · ')+'</summary>'+arts+'<p>'+first.bio+'</p></details></article>';
 }
@@ -121,7 +126,8 @@ export function fieldParty(profile,selection){
 export function mountVillage(root,ctx){
  const act=Number(ctx.act||byId(ctx.id)?.act),t=village(act),held=id=>ctx.book?inBattle(ctx.book.current?.battles?.[id]):id===ctx.id&&ctx.suspended;
  let profile=ctx.profile,stock,selected,section,review,returnFocus,counter,counterState;
- let group='party',inspected=fielded(profile)[0]||travellers(profile)[0];
+ const third=campaign3(),picked=third&&ctx.panel==='party'&&companion(new URLSearchParams(globalThis.location?.search).get('companion'))?.recruit;
+ let group='party',inspected=picked||fielded(profile)[0]||travellers(profile)[0];
  const frame=document.createElement('div');
  frame.className='vh-town';frame.dataset.act=String(act);frame.dataset.edition=String(ctx.edition);
  frame.innerHTML=facade(t,ctx.returnTo);root.replaceChildren(frame);
@@ -156,7 +162,7 @@ export function mountVillage(root,ctx){
    tx=(op==='buy'?buy:sell)(tx.next,key,act);
    if(!tx.ok)return tx;
   }
-  counterState={mode:op,selected:key,quantity};
+  counterState={mode:op,selected:key,quantity,view:third?counter?.view():undefined};
   review={op,key,tx,quantity};returnFocus='[data-x=confirm]';
   show('','[data-op=cancel]');leaf.scrollTop=0;
  }
@@ -184,7 +190,8 @@ export function mountVillage(root,ctx){
   status.textContent=text;
   if(!dialog.open)dialog.showModal();
   if(focus){
-   const target=leaf.querySelector(focus)||leaf.querySelector('.xc-row[aria-pressed=true]');
+   const target=leaf.querySelector(focus)||leaf.querySelector('.xc-row[aria-pressed=true]')||
+    (third&&shopping?leaf.querySelector('[data-x=all]'):null);
    if(target&&!target.disabled){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'})}
   }
  }
@@ -194,7 +201,9 @@ export function mountVillage(root,ctx){
   if(!['inn','shop','requests'].includes(id))return;
   section=id;review=null;returnFocus='';counterState={};
   if(!selected)selected=stock.crew.find(c=>c.local)?.id||stock.crew[0]?.id;
-  ctx.setPanel?.(section==='inn'?group:section);
+  const panel=section==='inn'?group:section;
+  if(third&&panel==='party')ctx.setPanel?.(panel,inspected);
+  else ctx.setPanel?.(panel);
   show();leaf.scrollTop=0;
  }
  function confirmation(){
@@ -237,7 +246,9 @@ export function mountVillage(root,ctx){
    dialog.querySelector(selector(op,key))?.focus({preventScroll:true});return;
   }
   if(op==='inspect'){
-   inspected=key;return show('',selector(op,key));
+   inspected=key;
+   if(third)ctx.setPanel?.('party',key);
+   return show('',selector(op,key));
   }
   if(op==='select'){
    selected=key;return show('',selector(op,key));
@@ -252,7 +263,8 @@ export function mountVillage(root,ctx){
    const {op,key,tx}=review,ally=op==='recruit',person=op==='hire';
    const name=ally?companion(key).fullName:person?crew(key).name:stock.goods.find(g=>g.id===key).name;
    const verb=person||ally?'Hired':op==='buy'?'Bought':'Sold';
-   const message=verb+' '+(review.quantity>1?review.quantity+' × ':'')+name+'.';
+   const result=third&&ally?(tx.next.fielded.includes(key)?' Joined the party.':' In reserve. Choose who to replace.'):'';
+   const message=verb+' '+(review.quantity>1?review.quantity+' × ':'')+name+'.'+result;
    commit(tx,message,ally?selector('inspect',key):person?selector('select',key):'[data-x-item="'+key+'"]');return;
   }
   if(['switch','replace','field','reserve'].includes(op)){
@@ -279,6 +291,19 @@ export function mountVillage(root,ctx){
   if(site)visit(site);
   else if(lens)pan.view(lens);
   else if(op)actOn(op,key);
+ },{signal:events.signal});
+ // Keep the inn's two rosters consistent with the earlier taverns. Use
+ // the actual row width so keyboard selection also works after rotation.
+ if(third)dialog.addEventListener('keydown',event=>{
+  if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey)return;
+  if(event.key==='Escape'){
+   const open=leaf.querySelector('details[open]');
+   if(open||event.repeat)event.preventDefault();
+   if(open){open.open=false;open.querySelector('summary').focus()}
+   return;
+  }
+  const next=nextPortrait(event,'.vh-candidates button');
+  if(next)actOn(next.dataset.op,next.dataset.key);
  },{signal:events.signal});
  dialog.addEventListener('cancel',event=>{
   if(review){event.preventDefault();returnPanel()}

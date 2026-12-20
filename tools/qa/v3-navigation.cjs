@@ -6,6 +6,7 @@ const {parseHTML}=require('linkedom');
 const {pathToFileURL}=require('node:url');
 const path=require('node:path');
 const {readFileSync}=require('node:fs');
+const {registerHooks}=require('node:module');
 const dist=path.resolve(__dirname,'../../dist');
 const read=f=>readFileSync(path.join(dist,f),'utf8');
 const book=new Map();
@@ -14,7 +15,7 @@ const storage={
 };
 const base='https://crown.invalid';
 const newURL=href=>new URL(href,base);
-let destination,index=0;
+let destination,index=0,readerMap;
 async function page(href,small){
  const location=newURL(href),{document,window}=parseHTML(read(location.pathname+'index.html'));
  const replace=u=>location.href=new URL(u,location.href);
@@ -28,6 +29,14 @@ async function page(href,small){
   removeEventListener:window.removeEventListener.bind(window)
  });
  window.scrollTo=()=>{};
+ if(location.pathname==='/v3/diary/'){
+  window.HTMLElement.prototype.scrollIntoView=()=>{};
+  globalThis.HTMLScriptElement={supports:k=>k==='importmap'};
+  globalThis.ResizeObserver=class{observe(){} disconnect(){}};
+  const {scopes}=JSON.parse(document.querySelector('script[type=importmap]').textContent);
+  const file=src=>pathToFileURL(path.join(dist,src)).href;
+  readerMap=new Map(Object.entries(scopes['/shrine/diary.mjs']).map(([src,target])=>[file(src),file(target)]));
+ }
  for(const d of document.querySelectorAll('dialog')){
   d.showModal=()=>{d.open=true};
   d.close=value=>{d.open=false;d.returnValue=value??'';d.onclose?.()};
@@ -91,9 +100,87 @@ async function checkGallery(){
  }
  panel.remove();
 }
+async function checkDiary(small){
+ // Follow the same scoped import map as the illustrated diary reader.
+ const hook=registerHooks({resolve(spec,ctx,next){
+  const result=next(spec,ctx),parent=ctx.parentURL||'';
+  if(parent.includes('/shrine/diary.mjs')&&readerMap.has(result.url))
+   return {url:readerMap.get(result.url)+'?qa='+index,shortCircuit:true};
+  if(parent.includes('/diary/')&&(result.url.endsWith('/shrine/diary.mjs')||result.url.endsWith('/v2/diary/progress.mjs')))result.url+='?qa='+index;
+  return result;
+ }});
+ try{
+  const reader='/v3/diary/?edition=complete';
+  let $=await page(reader,small);
+  $('[data-d=chronicles]').click();
+  function gesture(element){
+   function dispatch(type,data){
+    const event=new window.Event(type,{bubbles:true,cancelable:true});
+    element.dispatchEvent(Object.assign(event,data));
+   }
+   if(!small)return dispatch('keydown',{key:'ArrowRight'});
+   const touch={isPrimary:true,pointerType:'touch',pointerId:1,clientY:100};
+   dispatch('pointerdown',{...touch,clientX:200});
+   dispatch('pointerup',{...touch,clientX:100});
+  }
+  for(let i=1;i<=5;i++){
+   if(small)gesture($('.di-field'));
+   assert.equal(location.hash,'#act-'+i,'A touch on the link should not swipe the page');
+   gesture($('.di-chronicles h3'));
+   assert.equal(location.hash,'#act-'+(i%5+1));
+  }
+  for(let i=1;i<=5;i++){
+   $('.di-era[data-key="'+(i-1)+'"]').click();
+   assert.equal(location.hash,'#act-'+i);
+   const link=$('.di-field');
+   if(i<3){
+    link.click();
+    for(let n=100;n--&&$('.diary').dataset.view!=='index';)await new Promise(r=>setImmediate(r));
+    assert.equal($('.diary').dataset.view,'index');
+    assert.equal($('.di-row').dataset.key,i===1?'prologue':'scales-in');
+    assert.equal($('.di-back span').textContent,'Chronicles');
+    $('.di-back').click();
+    assert.equal($('.diary').dataset.view,'chronicles');
+   }else{
+    const url=newURL(link.href);
+    assert.equal(url.pathname,i===3?'/v3/varda/':'/v3/lantern/');
+    assert.equal(url.searchParams.get('screen'),'diary');
+    assert.equal(url.searchParams.get('battle'),['feast','quarry','rampart'][i-3]);
+    assert.equal(url.searchParams.get('chronicle'),String(i));
+    assert.equal(url.searchParams.get('edition'),'complete');
+   }
+  }
+  $=await page(reader+'#act-5',small);
+  assert.equal($('.diary').dataset.view,'chronicles');
+  assert.equal(newURL($('.di-field').href).searchParams.get('battle'),'rampart');
+  $('.di-back').click();
+  assert.equal($('.diary').dataset.view,'home');
+  assert.equal(location.href,base+reader);
+ }finally{hook.deregister()}
+}
+async function checkMixedSaves(small){
+ const late='/v3/lantern/?v=3&screen=';
+ const updated=Date.now()+10;
+ book.set('fallow.varda.2',JSON.stringify({edition:'2',version:1,profile:{},active:'feast',battles:{},updated}));
+ book.set('fallow.lantern.2',JSON.stringify({edition:2,version:1,profile:{cleared:['daybreak']},battles:{},active:'daybreak',
+  heroic:{current:true,active:'daybreak',battles:{daybreak:{formation:{},orders:[['guard',null]]}}},updated:updated+1}));
+ const $=await page('/v3/',small),before=new Map(book);
+ assert.equal($('#start').href,late+'battle&battle=daybreak&arrived=1&heroic=1');
+ $('#load').click();
+ assert.equal(document.querySelectorAll('.save-section').length,2);
+ assert.equal($('.save-section small').textContent,'Latest autosave · Act V · Heroic · The Gilded Hunger');
+ assert.equal($('.slot .sup').textContent,'Acts I–II · Autosave');
+ $('.save-section').click();
+ assert.equal(destination.href,base+late+'load&battle=daybreak&back=title');
+ $('#close').click();
+ $('#save').click();
+ assert.equal(destination.href,base+late+'save&battle=daybreak&back=title');
+ assert.deepEqual(book,before,'Browsing the save shelf must leave every campaign intact');
+}
 async function run(small){
  book.clear();destination=null;
  let $=await page('/v3/',small);
+ assert.ok(!$('#folio').hasAttribute('inert')&&!$('#folio').hasAttribute('aria-busy'));
  assert.ok($('#start').hidden&&$('#save').disabled);
  assert.ok(!$('.cover-foot a[href="/v2/"]'));
  assert.equal($('.summons-link').href,'/v3/summons/');
@@ -106,6 +193,16 @@ async function run(small){
  $('#tips').click();
  assert.match($('.leaves').textContent,/Diorama/);
  $('#close').click();
+ assert.ok($('#panel').open&&$('#tips'));
+ $('#tips').click();
+ const cancel=new window.Event('cancel',{cancelable:true});
+ $('#panel').dispatchEvent(cancel);
+ assert.ok(cancel.defaultPrevented&&$('#panel').open&&$('#tips'));
+ $('#close').click();
+ assert.ok(!$('#panel').open);
+ $('#guide').click();
+ $('#close').click();
+ assert.ok(!$('#panel').open);
  $('#new').click();
  assert.equal(destination.href,base+'/v3/prologue/?v=3');
  $=await page('/v3/menu/',small);
@@ -124,6 +221,17 @@ async function run(small){
  $=await page('/v3/acts/#glassfen',small);
  const entries=new Set();
  const next=$('[data-change="1"]');
+ const tabs=[...document.querySelectorAll('nav a[data-act]')];
+ assert.equal(tabs.length,5);
+ for(const [i,id] of ['glassfen','scales','feast','quarry','rampart'].entries()){
+  tabs[i].click();
+  assert.equal(tabs[i].getAttribute('aria-current'),'true');
+  assert.equal(location.hash,'#'+id);
+  assert.equal($('.entries [aria-pressed=true]').dataset.id,id);
+  assert.equal(newURL($('#map').href).searchParams.get('battle'),id);
+  assert.equal(location.pathname,'/v3/acts/');
+ }
+ tabs[0].click();
  const valid=element=>{
   const url=newURL(element.href);
   assert.match(url.pathname,/^\/v3\//,url.href);
@@ -157,8 +265,19 @@ async function run(small){
   next.click();
  }
  assert.equal(entries.size,32);
+ if(small){
+  tabs[3].click();
+  const list=$('.entries'),rows=[...list.children],last=rows.at(-1);
+  // Short safe-area viewport and a two-line Heroic marker.
+  Object.assign(list,{scrollTop:0,scrollHeight:74*rows.length,clientHeight:116});
+  rows.forEach((row,i)=>Object.assign(row,{offsetTop:i*74,offsetHeight:74}));
+  last.click();
+  assert.ok(last.offsetTop>=list.scrollTop&&last.offsetTop+last.offsetHeight<=list.scrollTop+list.clientHeight);
+ }
  await checkGallery();
- assert.deepEqual(book,before,'Chapter browsing and summon previews cannot modify progress');
- console.log(small?'Phone':'Desktop',entries.size,'chapter entries, all maps, village and jobs links, story previews, lens, title and save/load');
+ await checkDiary(small);
+ assert.deepEqual(book,before,'Chapter browsing, summon previews and full diary browsing cannot modify progress');
+ await checkMixedSaves(small);
+ console.log(small?'Phone':'Desktop',entries.size,'chapter entries, all map, village and jobs links, story previews, lens, title, mixed saves and five-act diary');
 }
 (async()=>{for(const small of [false,true]) await run(small)})().catch(err=>{console.error(err);process.exitCode=1});

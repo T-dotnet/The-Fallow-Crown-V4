@@ -52,17 +52,21 @@ export function swapPlaces(p){
 
 // Navigation follows the grid actually on screen. The winter portraits
 // occupy six columns on a wide screen and three on a narrow phone.
-export function navigateCompany(e,root,choose){
+export function nextPortrait(e,selector){
  if(e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented)return;
- const card=e.target?.closest?.('[data-act="candidate"]');
+ const card=e.target?.closest?.(selector);
  if(!card)return;
  const list=Array.from(card.parentElement.children),i=list.indexOf(card);
  const across=list.filter(node=>node.offsetTop===list[0].offsetTop).length;
  const target={ArrowLeft:i-1,ArrowRight:i+1,ArrowUp:i-across,ArrowDown:i+across,Home:0,End:list.length-1}[e.key];
  if(!Number.isInteger(target))return;
  e.preventDefault();
- if(!list[target]||target===i)return;
- choose(list[target].dataset.val);
+ if(target!==i)return list[target];
+}
+export function navigateCompany(e,root,choose){
+ const card=nextPortrait(e,'[data-act="candidate"]');
+ if(!card)return;
+ choose(card.dataset.val);
  root.querySelector('.recruit.picked')?.focus();
 }
 
