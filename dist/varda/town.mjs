@@ -131,8 +131,8 @@ export function mount(root,ctx){
    '<div class="mn-lens" role="group" aria-label="Village view">'+lens+'</div></div>'+
    '<nav class="shops" aria-label="Candle Arcade">'+signs+'</nav>'+
    '<footer class="landing">'+company()+'<div class="march"><small>Travelling company</small><b>'+p.party.length+' of 2 deployed</b></div>'+
-   '<nav aria-label="Village actions">'+go(link('tavern'),glyph('boot')+'Recruit')+go(link('market'),glyph('trade')+'Trade')+
-   go(link('atlas'),glyph('quill')+'Act III map')+destination+'</nav></footer>';
+   '<nav aria-label="Village actions">'+go(link('tavern'),glyph('hire')+'Recruit')+go(link('market'),glyph('trade')+'Trade')+
+   go(link('atlas'),glyph('map')+'Act III map')+destination+'</nav></footer>';
  }
  function bagCount(){
   const total=supplies.reduce((count,i)=>count+p.bag[i.id],0);

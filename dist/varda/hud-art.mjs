@@ -5,7 +5,7 @@ import {arch} from '../shrine/battle-ornaments.mjs';
 import {marks,headshot} from './gear.mjs';
 
 export const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const symbols={focus:'targets',arts:'magic',bag:'tonic',pin:'arrow',repair:'mallet',menu:'options',list:'quill',
+const symbols={focus:'targets',arts:'arts',bag:'bag',pin:'arrow',repair:'mallet',menu:'options',list:'quill',
  'rotate-left':'replay','rotate-right':'replay',details:'inspect',auto:'play','stop-auto':'pause',
  forecast:'enemy',guide:'info',oath:'guard',dressing:'health',hammer:'mallet',channel:'tempest',relay:'quill'};
 export const glyph=id=>id==='hour'?hourMark:fieldMarks[id]||icon(marks[id]||symbols[id]||id);

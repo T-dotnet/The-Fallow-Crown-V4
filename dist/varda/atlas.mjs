@@ -59,7 +59,7 @@ function head(ctx,c){
   '<nav aria-label="Campaign"><span class="currency" aria-label="'+ctx.profile.silver+' silver">'+
   '<i class="piece-of-silver" aria-hidden="true">✦</i>'+ctx.profile.silver+' <small>silver</small></span>'+
   link('jobs',ctx.link('jobs',c.id),'Jobs','jobs','cut compact','Jobs and gear')+
-  (classic?link('save',ctx.link('save',c.id),'','equip','seal','Save game'):'')+
+  (classic?link('save',ctx.link('save',c.id),'','save','seal','Save game'):'')+
   control('menu','Campaign menu','options','aria-haspopup="dialog" aria-controls="vm-menu"')+'</nav></header>';
 }
 function previousMap(ctx){
@@ -75,7 +75,7 @@ function company(ctx,c){
  const swap=c.contract?link('atlas',ctx.link('atlas',firstOpen(ctx).id),'Main road','left','cut volume-change'):
   ctx.wins.includes('lastkey')?link('nextAct',ward(ctx),'Act IV','right','cut volume-change','Act IV map'):
   link('previous',previousMap(ctx),'Act II','left','cut volume-change','Act II map');
- const select=ctx.edition==='1'?link('chapters',chapterAddress(ctx,c),'Chapter select','lantern','cut volume-change chapter-access'):'';
+ const select=ctx.edition==='1'?link('chapters',chapterAddress(ctx,c),'Chapter select','book','cut volume-change chapter-access'):'';
  return '<div class="map-links"><a class="travellers" data-page-link="tavern" aria-label="Manage companions in The Rain Barrel" href="'+
    esc(ctx.link('tavern',c.id))+'">'+party+'</a>'+select+swap+'</div>';
 }
@@ -109,11 +109,11 @@ function foot(ctx,c,list,available){
   task+'</p></div><div class="actions">'+step+link('town',ctx.link('town',c.id),town,'home','town cut')+action+'</div></footer>';
 }
 function menu(ctx,c){
- const destinations=[['diary','Field diary','quill'],['contracts','Contracts','loaf'],['save','Save game','equip'],['load','Load game','replay']];
+ const destinations=[['diary','Field diary','quill'],['contracts','Contracts','loaf'],['save','Save game','save'],['load','Load game','load']];
  return '<dialog id="vm-menu" aria-labelledby="vm-caption"><header><h2 id="vm-caption">Campaign</h2>'+
   control('close','Close menu','close','autofocus')+'</header><nav aria-label="Campaign pages">'+
   destinations.map(([page,label,stamp])=>link(page,ctx.link(page,c.id),label,stamp,'cut')).join('')+
-  link('chapters',chapterAddress(ctx,c),'Chapters','lantern','cut')+
+  link('chapters',chapterAddress(ctx,c),'Chapters','book','cut')+
   (ctx.returnTo?link('menu',ctx.menu,menuLabel(ctx),'left','cut'):'')+
   (ctx.wins.includes('lastkey')?link('previous',previousMap(ctx),'Act II map','left','cut'):'')+
   link('nextAct',ward(ctx),'Act IV map','right','cut')+

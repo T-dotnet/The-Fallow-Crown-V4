@@ -99,7 +99,7 @@ export function earnings(rewards){
   items.map(key=>unlock(key,'New gear',item(key).name)).join('');
  return '<section class="spoils" aria-label="Battle rewards"><div>'+icon('job-'+id)+
   '<span>'+job(id).name+'</span><strong>+'+number(jp)+' JP</strong></div>'+
-  (silver?'<div>'+icon('jp')+'<span>Silver</span><strong>+'+number(silver)+'</strong></div>':'')+
+  (silver?'<div>'+icon('coin')+'<span>Silver</span><strong>+'+number(silver)+'</strong></div>':'')+
   (loot?'<ul>'+loot+'</ul>':'')+'</section>';
 }
 

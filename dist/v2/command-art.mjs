@@ -1,3 +1,4 @@
+import {icon} from '../shrine/icons.mjs';
 // Small enamel inlays for the V2 battlefield. Paint servers and the
 // pierced border are shared by every button, including the standalone
 // battles. Their labels and costs always remain real HTML.
@@ -10,9 +11,6 @@ const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
 const use=(id,transform)=>'<use href="#ii-'+id+'"'+(transform?' transform="'+transform+'"':'')+'/>';
 const radial=(n,shape)=>repeat(n,i=>'<g transform="rotate('+(360*i/n)+')">'+shape+'</g>');
 const sides=(width,shape)=>shape+'<g transform="translate('+width+' 0) scale(-1 1)">'+shape+'</g>';
-const berry='<path d="M0-4 3 0 0 4-3 0Z" fill="#b03724" stroke="#f9cf76" stroke-width="1.2"/>';
-const flame='<path d="M0-14Q8-8 5-3L9-7Q13 7 0 10Q-11 8-9-4L-6-1Q-6-7 0-10Z" fill="#ff972f"/>'+
- '<path d="M1-7Q7 2 0 6Q-5 4-4-1L-2 1Z" fill="#fff2b9"/>';
 const rays=repeat(24,i=>'<path transform="rotate('+(15*i)+')" d="M0-41 2-35 0-33-2-35Z" fill="'+gold+'"/>');
 
 export const commandMetal=svg('bh-metals','0 0 1 1',`<defs>
@@ -80,20 +78,8 @@ export const turnBanner=svg('turn-banner','-35 -17 70 36',`
 
 // A clasped travelling satchel differentiates the bag from a specific
 // vial. The lit book is the school of Arts, not an individual spell.
-export const purse=svg('sigil sigil-bag','-24 -24 48 48',`
- <path d="M-10-12V-15Q-10-20 0-20T10-15V-12M-18-4-20 12Q-20 17-14 18H14Q20 17 20 12L18-4" fill="#702622" stroke="${gold}" stroke-width="3"/>
- <path d="M-19-12Q0-16 19-12L21-2Q13 7 0 8Q-13 7-21-2Z" fill="url(#ii-gold)"/>
- <path d="M-16-9Q0-13 16-9L17-3Q0 9-17-3Z" fill="#953c20"/>
- <path d="M-12 4V15M12 4V15" stroke="#dd9950" stroke-width="3"/>
- <path d="M0-5 7 3 0 12-7 3Z" fill="#fff1b3"/><path d="M0-1 3 3 0 7-3 3Z" fill="#138888"/>
-`);
-export const tome=svg('sigil sigil-arts','-24 -24 48 48',`
- <path fill="#fac767" d="M-21-4Q-7-5 0 3Q7-5 21-4V14Q10 13 0 20Q-10 13-21 14Z"/>
- <path fill="#5e1e26" d="M-18-1Q-10-1 0 7Q10-1 18-1V11Q10 10 0 17Q-10 10-18 11Z"/>
- <path stroke="#ffecb3" stroke-width="1.7" fill="none" d="M-15 4-8 7M-15 8-8 11M15 4 8 7M15 8 8 11"/>
- <g transform="translate(0 -7)">${flame}</g>
- <g transform="translate(0 11)">${berry}</g>
-`);
+export const purse=icon('bag');
+export const tome=icon('arts');
 
 // Keep the same art, shortcut and costs on every V2 battlefield.
 export function commandButton(id,label,title,pressed,enabled,glyph,price=''){

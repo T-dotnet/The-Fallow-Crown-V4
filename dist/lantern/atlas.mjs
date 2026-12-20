@@ -52,13 +52,13 @@ function head({list,volume,wins,classic,gems,back}){
   '<i aria-hidden="true"></i>'+gems+' <small>gems</small></button>'+
   link('jobs','Jobs','jobs','cut compact','Jobs · Train skills and equip gear')+
   link('relics','Relics','crown','cut compact','The Reliquary · Relics and summons')+
-  (classic?link('save','','equip','seal','Save game'):'')+
+  (classic?link('save','','save','seal','Save game'):'')+
   control('menu','Campaign menu','options','aria-haspopup="dialog" aria-controls="vm-menu"')+'</nav></header>';
 }
 
 function company({classic,volume,wins,party}){
  const portraits=party.map(hero=>'<img src="'+hero.portrait+'" alt="'+hero.name+'">').join('');
- const select=classic?link('chapters','Chapter select','lantern','cut volume-change chapter-access'):'';
+ const select=classic?link('chapters','Chapter select','book','cut volume-change chapter-access'):'';
  const next=volume.act===4&&wins.includes('firebird');
  const shortcut=next?link('nextAct','Act V','right','cut volume-change','Act V map'):
   link('previousAct',volume.act===4?'Act III':'Act IV','left','cut volume-change',volume.act===4?'Act III map':'Act IV map');
@@ -100,8 +100,8 @@ function foot({available,held,wins,classic,volume,ending,choices},c){
 
 function menu({wins,volume,pending,list,choices,ending},c){
  const other=list.find(entry=>entry.id===pending&&entry!==c);
- const destinations=[['diary','Field diary','quill'],['chapters','Chapters','lantern'],
-  ['save','Save game','equip'],['load','Load game','replay'],
+ const destinations=[['diary','Field diary','quill'],['chapters','Chapters','book'],
+  ['save','Save game','save'],['load','Load game','load'],
   ['previousAct',volume.act===4?'Act III map':'Act IV map','left']];
  // Phone styles hide the gem counter. The shortest landscape layouts
  // also hide the portraits, so retain a named route in the campaign menu.

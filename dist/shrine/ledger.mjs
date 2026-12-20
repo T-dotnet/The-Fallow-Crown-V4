@@ -173,9 +173,9 @@ function front(){
   '<nav aria-label="Main menu">'+
   (ready?button('resume','Continue<small>'+resume+'</small>','play','','menu primary'):'')+
   button('new','New game','crown','','menu'+(!ready?' primary':''))+
-  (ready?'<div class="twins">'+jump('map','Map','targets','menu')+jump('chapters','Chapter select','','menu')+'</div>':
-   jump('chapters','Chapter select','lantern','menu'))+
-  '<div class="twins">'+button('go','Save game','equip','save','menu',!ready)+jump('load','Load game','replay','menu')+'</div>'+
+  (ready?'<div class="twins">'+jump('map','Map','map','menu')+jump('chapters','Chapter select','','menu')+'</div>':
+   jump('chapters','Chapter select','book','menu'))+
+  '<div class="twins">'+button('go','Save game','save','save','menu',!ready)+jump('load','Load game','load','menu')+'</div>'+
   jump('diary',diaryName,'','menu diary-link')+
   jump('settings','Settings','options','menu')+
   '</nav></div>'+
@@ -312,7 +312,7 @@ function atlas(){
  const swap=seen('bell')||(preview&&pending(id))?'<button type="button" class="cut volume-change" data-act="volume" data-val="'+(north?'1':'2')+'">'+
   icon(north?'left':'right')+'<span>Act '+(north?'I':'II')+'</span></button>':'';
  return navHead(acts[north?1:0].title,'Act '+number+' · '+wins+' of '+chapters.length+' victories','title')+
- '<div class="map-links">'+company+jump('chapters','Chapter select','lantern','volume-change chapter-access')+swap+'</div>'+
+ '<div class="map-links">'+company+jump('chapters','Chapter select','book','volume-change chapter-access')+swap+'</div>'+
  '<section class="atlas" aria-label="Act '+number+' locations">'+chapters.map((a,n)=>!visible.includes(a.id)?'':
    mapButton(a.id,(a.id===reveal&&!prefs.reduce&&!q.has('capture')?'arriving ':'')+(a.id===id?'picked ':'')+(inProgress(a.id)?'resumable':seen(a.id)?'cleared':reachable(a.id)?'open':'locked'),a.title,
     inProgress(a.id)?icon('play'):seen(a.id)?icon('confirm'):reachable(a.id)?roman[n]:icon('lock'),

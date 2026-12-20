@@ -213,7 +213,7 @@ function menu(vm,ctx){
   '<p>Restart to bring your current party, gear and supplies into the field.</p>'+
   (!vm.state.result&&!vm.saveWarning?link(here('opening',ctx.id,{back:'battle'}),'Watch opening','video'):'')+
   link(visit('atlas'),'Act III atlas','quill')+link(visit('diary'),'Adventure Diary','inspect')+
-  link(visit('save'),'Save campaign','sceptre')+link(visit('load'),'Load campaign','reliquary')+
+  link(visit('save'),'Save campaign','save')+link(visit('load'),'Load campaign','load')+
   link(ctx.menu,'Main menu','left');
 }
 
@@ -252,7 +252,7 @@ function conclusion(vm,ctx){
   copy:won?'':battleBrief(ctx.chapter,s).brief,gains:winnings(r||{}),highlight,
   primary:won?'<a data-primary data-ending href="'+esc(ctx.link('closing'))+'" aria-label="Continue · '+(ctx.id==='lastkey'?'Watch finale':'Watch ending')+'">'+
    glyph('play')+'Continue</a>':'<button type="button" data-primary data-do="restart">'+glyph('replay')+'Retry</button>',
-  secondary:link(serviceLink(ctx,s,'atlas',next,won?{from:ctx.id}:{}),'Map','targets'),
+  secondary:link(serviceLink(ctx,s,'atlas',next,won?{from:ctx.id}:{}),'Map','map'),
   label:r?'Rewards & options':'More options',
   extra:rewards(r,won?ctx:null,s)+
    (won&&ctx.id==='lastkey'?link(lanternRoute(ctx.edition,'map','quarry'),'Act IV · The Uncounted Ward','home'):'')+

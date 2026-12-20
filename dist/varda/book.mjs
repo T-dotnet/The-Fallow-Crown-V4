@@ -61,7 +61,7 @@ function header(ctx,c,routes){
   (chronicle?'':' data-page-link="'+(replay?ctx.back:village?'town':'atlas')+'"')+'>'+glyph('left')+'</a>'+standard+
   '<div class="vb-heading"><span class="vb-label">'+line+'</span><h1>'+title+'</h1></div>'+
   (replay?'':'<nav aria-label="Campaign">'+(scene?'<a data-page-link="diary" aria-label="Field diary" href="'+href(ctx,'diary',c.id)+'">'+glyph('quill')+'<span>Field diary</span></a>':
-   [['save','Save','equip'],['load','Load','replay'],['atlas','Map','home']].map(([s,label,icon])=>
+   [['save','Save','save'],['load','Load','load'],['atlas','Map','map']].map(([s,label,icon])=>
     '<a data-page-link="'+s+'" href="'+href(ctx,s,backTo.id)+'" aria-label="'+label+'" title="'+label+'">'+glyph(icon)+'<span>'+label+'</span></a>').join(''))+
   '</nav>')+'</header>';
 }

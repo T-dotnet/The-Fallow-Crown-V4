@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {icon} from './dist/shrine/icons.mjs';
+import {enamel as command} from './dist/v3/command/enamel.mjs';
+import {enamel as standalone} from './dist/v3/glassfen/hud-icons.mjs';
+import {tome,purse} from './dist/v2/command-art.mjs';
+import {skyArt} from './dist/v3/command/weather.mjs';
+import {winnings} from './dist/shrine/battle-result.mjs';
+
+const draw=svg=>svg.slice(svg.indexOf('>')+1,svg.lastIndexOf('</svg>'));
+const commands='move strike arts guard bag end'.split(' ');
+const skies='clear rain storm heat wet snow'.split(' ');
+function check(ids){
+ const paths=new Set();
+ for(const name of ids){
+  const image=icon(name),art=draw(image);
+  assert.ok(image.includes('class="sigil sigil-'+name+'"'),name+' has no image');
+  assert.ok(image.includes('viewBox="0 0 32 32"'));
+  assert.match(image,/aria-hidden="true"/);
+  assert.doesNotMatch(art,/\bid=|\bhref=|<image|<script|url\(|NaN|undefined|<filter/i,name);
+  assert.match(art,/currentColor/,name+' must inherit the control colour');
+  assert.ok(!paths.has(art),name+' should have a distinct motif');
+  paths.add(art);
+ }
+}
+test('The same inlaid orders identify actions in the early campaign, late acts and offline battle',()=>{
+ check([...commands,'magic']);
+ for(const id of commands){
+  assert.match(command(id),/class="v3-enamel"/);
+  assert.match(standalone(id),/class="g3-emblem"/);
+  assert.equal(draw(standalone(id)),draw(icon(id)),id);
+  assert.equal(draw(command(id)),draw(icon(id)),id);
+ }
+ assert.equal(purse,icon('bag'));
+ assert.equal(tome,icon('arts'));
+});
+test('Each forecast mark agrees with the weather dial and repeated effects have no SVG ID clashes',()=>{
+ check([...skies,...'tide fog wind ember frost rime lightning tempest leaf beacon lantern rally sanctuary health sunburst'.split(' ')]);
+ for(const id of skies){
+  assert.match(skyArt(id),/class="sky-art"/);
+  assert.equal(draw(skyArt(id)),draw(icon(id)),id);
+ }
+ assert.equal(draw(icon('sun')),draw(icon('clear')));
+ assert.equal(draw(command('heart')),draw(icon('health')));
+});
+test('A map is distinct from aiming, a load from a replay, and the war purse from job points',()=>{
+ check('crown home jobs jp coin trade hire store map book quill inspect save load play pause replay video sound muted options left right undo reset confirm close lock info in out focus targets'.split(' '));
+ const gains=winnings({silver:48,jp:24});
+ assert.match(gains,/sigil-coin.*48 silver.*sigil-jp.*24 JP/);
+ for(const edition of ['v2','v3']){
+  const html=readFileSync(new URL('./dist/'+edition+'/menu/index.html',import.meta.url),'utf8');
+  for(const [control,key] of [['map','map'],['chapters','book'],['load','load'],['save','save']]){
+   const item=html.split('id="'+control+'"')[1]?.split('</span>')[0];
+   assert.ok(item?.includes('data-icon="'+key+'"'),edition+' '+control);
+  }
+ }
+ assert.equal(icon('constructor'),icon('info'));
+});

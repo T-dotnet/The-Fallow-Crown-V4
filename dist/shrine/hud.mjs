@@ -1,7 +1,7 @@
 import {artIds,battleArt,rank,job} from './jobs.mjs';
 import {rite} from './callings.mjs';
 import {icon} from './icons.mjs';
-import {metal,pennant,arch,divider,gildedSun,brocade,judgment,orderFrame} from './battle-ornaments.mjs';
+import {metal,pennant,arch,divider,brocade,judgment,orderFrame} from './battle-ornaments.mjs';
 import {cell,goal,mapId,thresher} from './board.mjs';
 import {threat,sealed,issue} from './encounter.mjs';
 import {town} from './chronicle.mjs';
@@ -78,10 +78,7 @@ function tools(vm){
       'aria-pressed="'+!!sound+'"')+seal('Options','options')+'</div>';
 }
 const mapLink='<small class="bh-map-link">Map</small>';
-const satchel='<svg class="sigil" viewBox="0 0 32 32" width="1em" height="1em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">'+
-  '<path d="M10 9V7a6 5 0 0 1 12 0v2m-18 2 3-3h18l3 3 2 14-4 3H6l-4-3Z"/>'+
-  '<path d="M5 10 8 17l8 3 8-3 3-7M8 18v7m16-7v7"/>'+
-  '<path d="m16 13 4 5-4 6-4-6Z" fill="#681916"/><path d="M16 16v4" stroke="#ffe8aa"/></svg>';
+const satchel=icon('bag');
 function weatherDial(vm,compact=false){
   const {s,weather={}}=vm;
   const {phase='Dusk',weather:sky='Clear',next,remaining,text}=weather;
@@ -90,7 +87,7 @@ function weatherDial(vm,compact=false){
   const turn='<span class="bh-round">Turn '+s.turn+'</span>';
   if(compact)return '<span class="bh-bell-time" role="img" title="'+clearText(label)+'" aria-label="'+clearText(label)+'">'+turn+
     (later?'<span class="bh-sky">'+icon(sky.toLowerCase())+'<i>›</i>'+icon(next.toLowerCase())+'<span>in </span>'+remaining+'</span>':'')+'</span>';
-  return '<div class="bh-weather" role="img" title="'+clearText(label)+'" aria-label="'+clearText(label)+'">'+(sky==='Clear'?gildedSun:icon(sky.toLowerCase()))+
+  return '<div class="bh-weather" role="img" title="'+clearText(label)+'" aria-label="'+clearText(label)+'">'+icon(sky.toLowerCase())+
     '<div>'+turn+'<span class="bh-climate"> · '+clearText(sky)+'</span>'+
     '<div class="bh-weathertext">'+clearText(later||text||phase)+'</div></div></div>';
 }
@@ -259,7 +256,7 @@ function actionButton(vm,key,menu){
   const category=groups[key], active=category?category.includes(vm.mode):key===vm.mode;
   const shown=active&&category?vm.mode:key;
   const label=shortArt[shown]||names[shown];
-  const emblem=shown==='arts'?'skill':symbol[shown]||shown;
+  const emblem=symbol[shown]||shown;
   const item=key.startsWith('use-')?key.slice(4):'';
   const ally=key.startsWith('art-')?activeAlly(vm):null;
   const charge=item?vm.s.bag[item]:ally?ally.charges:vm.s.charge?.[shown];

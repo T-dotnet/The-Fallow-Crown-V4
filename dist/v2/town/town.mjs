@@ -60,11 +60,11 @@ function village(){
  return '<div class="across"><a class="cut" id="crossing" href="'+route.otherTown+'">'+icon('home')+'Visit '+other.name+'</a>'+
   (route.north?villageLink('contracts',icon('quill')+'Contracts'):'')+'</div>'+
   '<div class="lens" role="group" aria-label="Village view">'+controls+'</div>'+
-  '<section class="ports" aria-label="'+town.name+' shops">'+pin('tavern',sign,'Recruit companions')+pin('market','trade','Buy &amp; sell')+'</section>'+
+  '<section class="ports" aria-label="'+town.name+' shops">'+pin('tavern',sign,'Recruit companions')+pin('market','store','Buy &amp; sell')+'</section>'+
   '<footer class="world-foot"><div class="side">'+roster()+
   '<div class="quest"><span class="sup">Travelling company</span><h3>'+profile.party.length+' of 2 deployed</h3></div></div>'+
-  '<div class="actions">'+villageLink('tavern',icon(sign)+'Recruit')+villageLink('market',icon('trade')+'Trade')+
-  '<a id="atlas" class="cut" href="'+route.atlas+'">'+icon('quill')+'Chapters</a>'+
+  '<div class="actions">'+villageLink('tavern',icon('hire')+'Recruit')+villageLink('market',icon('trade')+'Trade')+
+  '<a id="atlas" class="cut" href="'+route.atlas+'">'+icon('book')+'Chapters</a>'+
   '<a id="battle" class="cut primary" href="'+(route.closing||route.launch)+'">'+icon('play')+'<span>'+(route.closing?'Watch ending':route.pending?'Resume':profile.cleared.includes(route.id)?'Replay':'Battle')+'<small>'+nextBattle().title+'</small></span></a></div>'+
   (route.deployed?'<p class="pending">'+pending+'</p>':'')+'</footer>';
 }
@@ -126,7 +126,7 @@ function commissions(){
   const trip=travel(c.id,'atlas'),won=profile.cleared.includes(c.id);
   const reward=purseVictory(profile,c.id).silver-profile.silver;
   return '<article class="notice-card"><div class="miniature" style="background-image:url('+art+'diary/'+c.id+'.webp)">'+
-   '<span>'+icon(won?'confirm':'jp')+(won?'Fulfilled · ':'')+reward+' silver</span></div>'+
+   '<span>'+icon(won?'confirm':'coin')+(won?'Fulfilled · ':'')+reward+' silver</span></div>'+
    '<div class="notice-copy"><span class="sup">'+patrons[i]+'</span><h2>'+c.title+'</h2><p>'+c.brief+'</p></div>'+
    '<a class="cut primary" href="'+trip.launch+'">'+icon(trip.pending?'play':won?'replay':'strike')+
     (trip.pending?'Resume':won?'Replay':'Accept contract')+'</a></article>';

@@ -15,8 +15,8 @@ const gem='<i aria-hidden="true"></i>';
 // like an award. V1 has a running JP balance rather than a JP payout.
 export function winnings({silver,jp,balance,special}={}){
  const amount=(mark,caption)=>'<span>'+icon(mark)+text(caption)+'</span>';
- return [silver>0&&amount('jp','+'+silver+' silver'),jp>0?amount('jobs','+'+jp+' JP'):
-  balance!=null&&amount('jobs',balance+' JP available'),special&&amount('crown',special)].filter(Boolean).join('');
+ return [silver>0&&amount('coin','+'+silver+' silver'),jp>0?amount('jp','+'+jp+' JP'):
+  balance!=null&&amount('jp',balance+' JP available'),special&&amount('crown',special)].filter(Boolean).join('');
 }
 
 export function breakdown(label,inside,summary='',cls=''){

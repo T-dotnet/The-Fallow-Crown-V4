@@ -45,7 +45,7 @@ if(modes){
 const remembered=new Map();
 const compact=()=>matchMedia('(max-width:760px) and (orientation:portrait),(max-width:550px)').matches;
 const target=book=>remembered.get(book)||first(book.list);
-$('#map').innerHTML=icon('targets')+'View map';
+$('#map').innerHTML=icon('map')+'View map';
 $('.back').innerHTML=icon('left');
 let complete,current,volume,varda,lantern;
 let pendingArt,shownArt;

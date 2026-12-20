@@ -33,7 +33,7 @@ function head(routes){
   '<nav aria-label="Campaign"><span class="currency" aria-label="'+balance+' silver">'+
   '<i class="piece-of-silver" aria-hidden="true">✦</i>'+balance+' <small>silver</small></span>'+
   link(safe(routes.jobs),'Jobs','jobs','cut compact','Jobs and gear')+
-  link('/v2/acts/#'+view.id,'Chapters','quill','cut compact','Chapter select')+'</nav></header>';
+  link('/v2/acts/#'+view.id,'Chapters','book','cut compact','Chapter select')+'</nav></header>';
 }
 
 function waymarks(routes){

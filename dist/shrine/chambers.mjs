@@ -36,7 +36,7 @@ const footer=(...items)=>'<footer class="ch-foot">'+items.join('')+'</footer>';
 const battle=vm=>vm.chapter?.title||(vm.s.boss?'The Drowned Bell':'Glassfen');
 import {roundsPlayed} from './round-count.mjs';
 import {demo} from './edition.mjs';
-const links=demo?{visit:['Back to site','left']}:{map:['Act map','beacon'],town:['Town','home'],save:['Save','end'],load:['Load','undo'],title:['Title','crown']};
+const links=demo?{visit:['Back to site','left']}:{map:['Act map','map'],town:['Town','home'],save:['Save','save'],load:['Load','load'],title:['Title','crown']};
 const book=key=>'<button type="button" data-order="book" data-id="'+key+'">'+icon(links[key][1])+'<span>'+links[key][0]+'</span></button>';
 const navigation='<nav class="ch-travel" aria-label="Campaign">'+Object.keys(links).map(book).join('')+'</nav>';
 function guide(vm){

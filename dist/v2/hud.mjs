@@ -23,8 +23,8 @@ const name=(s,id)=>s.units.find(a=>a.id===id);
 const exposure=(s,u)=>condition(s,board,u,rules.wet);
 const menuLink='<a class="atlas-link" href="'+destination('/v2/menu/')+'">'+icon('quill')+'Main menu'+icon('right')+'</a>';
 const diaryLink='<a class="atlas-link" href="'+destination('/v2/diary/')+'">'+icon('quill')+'Adventure Diary'+icon('right')+'</a>';
-const atlas=()=>'<a class="atlas-link" href="'+destination('/v2/acts/'+(journey?'#'+mapId:''))+'">'+icon('quill')+'Chapter select'+icon('right')+'</a>';
-const mapLink=()=>journey?'<a class="atlas-link" href="'+field.mapURL(mapId)+'">'+icon('targets')+'Campaign map'+icon('right')+'</a>':'';
+const atlas=()=>'<a class="atlas-link" href="'+destination('/v2/acts/'+(journey?'#'+mapId:''))+'">'+icon('book')+'Chapter select'+icon('right')+'</a>';
+const mapLink=()=>journey?'<a class="atlas-link" href="'+field.mapURL(mapId)+'">'+icon('map')+'Campaign map'+icon('right')+'</a>':'';
 const standard=journey?
  '<a class="seal" href="'+field.mapURL(mapId)+'" title="Open campaign map" aria-label="Campaign map">'+pennant+'</a>':
  '<button class="seal" data-do="guide" aria-label="How to play">'+pennant+'</button>';
@@ -97,7 +97,7 @@ function conclusion(vm){
   return resultSheet({...base,chapter:chapter.title,error:vm.saveWarning,
    copy:won?'':chapter.brief,gains:winnings(rewards||{}),highlight:field.firstGift(rewards),
    primary:won?'<a data-primary data-ending href="'+next+'" aria-label="Continue to closing scene">'+icon('play')+'Continue</a>':retry('Retry'),
-   secondary:'<a href="'+map+'">'+icon('targets')+'Map</a>',
+   secondary:'<a href="'+map+'">'+icon('map')+'Map</a>',
    label:rewards?'Rewards & options':'More options',
    extra:field.earnings(rewards)+field.companyLinks(vm,route)+atlas()+menuLink+(won?replay:'')});
  }
