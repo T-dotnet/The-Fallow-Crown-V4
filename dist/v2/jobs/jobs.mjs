@@ -156,7 +156,7 @@ function render({keep=false,reveal=false,focus}={}){
  $('#back').href=back;
  const room={town:north?winterTown.name:'Reedmarket',tavern:'Tavern',market:'Market',contracts:'Contracts'}[routes.backRoom];
  $('#back span').textContent=room||(back===routes.battle?'Battle':back===routes.menu?'Main menu':
-  back===routes.map?'Map':'Chapters');
+  back===routes.closing?'Closing scene':back===routes.map?'Map':'Chapters');
  $('#pending').hidden=!deployed;
  $('#equipped').textContent=job(profile.job).name+' · Rank '+rankProgress(profile).rank;
  for(const b of tabs)b.setAttribute('aria-pressed',tab===b.dataset.tab);
@@ -294,7 +294,8 @@ addEventListener('hashchange',()=>{
  render({reveal:tab==='gear'});
 });
 addEventListener('storage',e=>{
- if(!e.key||['fallow.v2.profile','fallow.v2.victories','fallow.v2.orders.'+routes.id].includes(e.key)){
+ if(!e.key||routes.closing&&e.key==='fallow.v2.ending'||
+    ['fallow.v2.profile','fallow.v2.victories','fallow.v2.orders.'+routes.id].includes(e.key)){
   refresh();
   announce('Campaign updated in another tab.');
  }

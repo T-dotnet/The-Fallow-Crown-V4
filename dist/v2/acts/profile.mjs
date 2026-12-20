@@ -34,6 +34,10 @@ export function victories(memory){
  const wins=parse(stored('victories',memory));
  return Array.isArray(wins)?[...new Set(wins.filter(id=>battleIds.includes(id)))]:[];
 }
+export function pendingEnding(memory){
+ const id=parse(stored('ending',memory))?.id;
+ return battleIds.includes(id)&&victories(memory).includes(id)&&!validOrders(parse(stored('orders.'+id,memory)))?id:null;
+}
 
 export function freshCompany(wins=[]){
  // Campaigns started before the towns existed have no ledger of individual
@@ -82,8 +86,8 @@ export function travel(selected,origin){
  const wanted=selected||q.get('battle')||stored('last');
  const id=battleIds.includes(wanted)?wanted:'glassfen';
  const via=origin||q.get('back');
- const source=['atlas','map','menu','battle','town','jobs'].includes(via)?via:'atlas';
- const parent=['menu','map','battle'].includes(q.get('from'))?q.get('from'):'atlas';
+ const source=['atlas','map','menu','battle','closing','town','jobs'].includes(via)?via:'atlas';
+ const parent=['menu','map','battle','closing'].includes(q.get('from'))?q.get('from'):'atlas';
  const from=['town','jobs'].includes(source)?parent:source;
  const region=!selected&&q.get('region');
  const north=['1','2'].includes(region)?region==='2':isWinter(id);
@@ -99,6 +103,7 @@ export function travel(selected,origin){
   (back!==from?'&from='+from:'')+(n===isWinter(id)?'':'&region='+(n?2:1))+trail;
  const atlas=route('/v2/acts/#'+id),map=route('/v2/map/?battle='+id+trail.replace('&via=','&back=')),menu=route('/v2/menu/');
  const battle=route(id==='glassfen'?'/v2/glassfen/?journey=1':'/v2/acts/battle.html?battle='+id);
+ const closing=from==='closing'&&pendingEnding()===id?route('/v2/scene/?battle='+id+'&when=out'):'';
  // Keep the walk through the village separate from the original map or
  // battlefield. The only route from Jobs to the market is the Bag tab.
  const rooms=['town','tavern',...(north?['contracts']:[]),'market','jobs'];
@@ -131,7 +136,7 @@ export function travel(selected,origin){
    (steps.length?'&path='+steps.join('.'):'')+(bag?'&tab=bag':'')+(ally?'&companion='+ally.id:'');
  }
  const backRoom=path.at(-1);
- const back=backRoom?roomURL(backRoom,path.slice(0,-1),backRoom==='jobs'):{menu,atlas,map,battle}[from];
+ const back=backRoom?roomURL(backRoom,path.slice(0,-1),backRoom==='jobs'):{menu,atlas,map,battle,closing:closing||map}[from];
  function visit(room){
   // The market can open Jobs, and the Bag can reopen the market.
   // A second visit to Jobs must unwind that detour instead of looping.
@@ -144,7 +149,7 @@ export function travel(selected,origin){
  // URL for an explicit Back action, even before the first order is saved.
  const pending=inProgress(list),deployed=pending||validOrders(list);
  const launch=pending?battle:route('/v2/scene/?battle='+id+'&when=in');
- return {id,north,atlas,map,menu,battle,pending,deployed,launch,back,backRoom,
+ return {id,north,atlas,map,menu,battle,closing,pending,deployed,launch,back,backRoom,
   town:visit('town'),jobs:visit('jobs'),market:visit('market'),tavern:visit('tavern'),
   notices:visit('contracts'),contracts:route('/v2/acts/#honey'),otherTown:stop('town',from,!north)};
 }

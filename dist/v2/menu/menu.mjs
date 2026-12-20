@@ -63,7 +63,7 @@ function update(){
  $('#save').disabled=!state;
  if(state){
   $('#start').href=arrival?editionURL('/varda/?v=2'):state.href;
-  $('#start small').textContent=arrival?'Act III · A Queen for an Hour':latest?latest.title:state.opening==='prologue'?'Prologue':state.dest.title+' · '+(state.pending.length?'Battle in progress':state.dest.act===2?'Act II':'Act I');
+  $('#start small').textContent=arrival?'Act III · A Queen for an Hour':latest?latest.title:state.opening==='prologue'?'Prologue':state.dest.title+' · '+(state.ending?'Closing scene':state.pending.length?'Battle in progress':state.dest.act===2?'Act II':'Act I');
  }
 }
 function replace(data,href){
@@ -106,7 +106,7 @@ function slots(writing){
   row.disabled=writing?!i:!state;
   const stamp=state&&Number.isFinite(data.updated)?new Date(data.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
   const action=writing?(!i?'Automatic':raw!==null?'Overwrite':'Save'):state?'Load':'';
-  const caption=state?.opening==='prologue'?'Prologue':state?state.dest.title:i&&raw!==null?'Unreadable save':'Empty slot';
+  const caption=state?.opening==='prologue'?'Prologue':state?state.dest.title+(state.ending?' · Closing scene':''):i&&raw!==null?'Unreadable save':'Empty slot';
   const progress=state?state.wins+' '+(state.wins===1?'victory':'victories')+' · '+state.pending.length+' ongoing'+(state.profile?' · '+state.profile.silver+' silver':''):'';
   row.innerHTML='<i>'+[icon('replay'),'I','II','III','IV'][i]+'</i><div class="entry"><span class="sup">'+label+'</span><h3>'+caption+'</h3><span>'+progress+'</span></div><div class="date">'+stamp+'<b>'+action+'</b></div>';
   row.onclick=()=>{

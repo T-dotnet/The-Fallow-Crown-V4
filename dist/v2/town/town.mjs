@@ -33,7 +33,7 @@ const pending='This battle is underway. Restart it to use a new party or loadout
 
 function header(){
  const back=pages.includes(route.backRoom)?route.backRoom:'';
- const label=back?'Back to '+nameOf(back):route.back===route.menu?'Main menu':route.back===route.battle?'Back to battle':route.back===route.map?'Back to map':route.backRoom==='jobs'?'Back to Bag':'Back to chapters';
+ const label=back?'Back to '+nameOf(back):route.back===route.menu?'Main menu':route.back===route.battle?'Back to battle':route.back===route.closing?'Watch closing scene':route.back===route.map?'Back to map':route.backRoom==='jobs'?'Back to Bag':'Back to chapters';
  const district=route.north?'Act II · Winter mills':'Act I · River district';
  return '<header class="world-head"><div class="side"><a class="seal" id="back" aria-label="'+label+'" title="'+label+'" '+
   (back?'data-screen="back" ':'')+'href="'+route.back+'">'+icon('left')+(third?'<span class="room-key">Back</span>':'')+'</a>'+
@@ -65,7 +65,7 @@ function village(){
   '<div class="quest"><span class="sup">Travelling company</span><h3>'+profile.party.length+' of 2 deployed</h3></div></div>'+
   '<div class="actions">'+villageLink('tavern',icon(sign)+'Recruit')+villageLink('market',icon('trade')+'Trade')+
   '<a id="atlas" class="cut" href="'+route.atlas+'">'+icon('quill')+'Chapters</a>'+
-  '<a id="battle" class="cut primary" href="'+route.launch+'">'+icon('play')+'<span>'+(route.pending?'Resume':profile.cleared.includes(route.id)?'Replay':'Battle')+'<small>'+nextBattle().title+'</small></span></a></div>'+
+  '<a id="battle" class="cut primary" href="'+(route.closing||route.launch)+'">'+icon('play')+'<span>'+(route.closing?'Watch ending':route.pending?'Resume':profile.cleared.includes(route.id)?'Replay':'Battle')+'<small>'+nextBattle().title+'</small></span></a></div>'+
   (route.deployed?'<p class="pending">'+pending+'</p>':'')+'</footer>';
 }
 
@@ -244,7 +244,8 @@ addEventListener('popstate',()=>{modal.close();render()});
 addEventListener('pageshow',e=>{if(e.persisted){modal.close();render()}});
 addEventListener('storage',e=>{
  const noticeChanged=page==='contracts'&&contracts.some(c=>e.key==='fallow.v2.orders.'+c.id);
- if(!e.key||noticeChanged||['fallow.v2.profile','fallow.v2.victories','fallow.v2.orders.'+route.id].includes(e.key)){
+ if(!e.key||noticeChanged||route.closing&&e.key==='fallow.v2.ending'||
+    ['fallow.v2.profile','fallow.v2.victories','fallow.v2.orders.'+route.id].includes(e.key)){
   modal.close();render(true);
  }
 });

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {battleIds,travel} from './dist/v2/acts/profile.mjs';
+import {endingMark} from './dist/v2/acts/progress.mjs';
 import {sceneRoute} from './dist/v2/scene/route.mjs';
 import {contracts} from './dist/shrine/winter-story.mjs';
 
@@ -22,8 +23,8 @@ async function town(t){
   Object.defineProperty(globalThis,name,{value,configurable:true});
  }
  await import('./dist/v2/town/town.mjs');
- function visit(id,contracts=false){
-  location.search='?battle='+id+'&back=map&view=paint'+(contracts?'&screen=contracts':'');
+ function visit(id,contracts=false,back='map'){
+  location.search='?battle='+id+'&back='+back+'&view=paint'+(contracts?'&screen=contracts':'');
   listeners.popstate();
  }
  const targets=()=>[...root.innerHTML.matchAll(/class="cut primary" href="([^"]+)"/g)].map(m=>m[1].replaceAll('&amp;','&'));
@@ -51,6 +52,12 @@ test('A visit to Reedmarket after either early victory still plays the next open
   saved.delete(key);refresh(key);
   assert.deepEqual(targets(),[url]);
  }
+ const marker='fallow.v2.ending';
+ saved.set(marker,endingMark('ford'));
+ visit('ford',false,'closing');
+ assert.deepEqual(targets(),['/v2/scene/?battle=ford&when=out']);
+ saved.delete(marker);refresh(marker);
+ assert.deepEqual(targets(),['/v2/scene/?battle=ford&when=in']);
  visit('scales',true);
  const fresh=contracts.map(c=>'/v2/scene/?battle='+c.id+'&when=in');
  assert.deepEqual(targets(),fresh);

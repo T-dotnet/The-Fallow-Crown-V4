@@ -120,6 +120,7 @@ test('a victory credits the deployed job and the latest village purse exactly on
  assert.equal(memory.getItem(prefix+'formation.glassfen'),null);
  assert.equal(memory.getItem(prefix+'orders.glassfen'),null);
  assert.ok(after.cleared.includes('glassfen'));
+ assert.equal(describe(snapshot(memory)).href,'/v2/scene/?battle=glassfen&when=out');
  assert.equal(enter(memory).log.resumed,false);
  assert.deepEqual(readProfile(memory),after);
 });

@@ -11,6 +11,9 @@ const supply=new Set(supplies.map(i=>i.id));
 const enemy=new Set(['extra','mire','thorn','hammer','censer','halo','heart']);
 const mapOrders=id=>'orders.'+id;
 const deployment=id=>'formation.'+id;
+// A replay can win the same battle while an older copy of its film is
+// still open. Only that exact victory may be acknowledged by the player.
+export const endingMark=id=>JSON.stringify({id,stamp:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)});
 // Old Bellfounders restored 5 HP. Changing that amount in a recorded
 // turn can invalidate a paid tonic or change the next enemy target.
 // Version just this command and keep the two-field save format intact.
@@ -135,6 +138,9 @@ export function journal(id,rules,memory,{company=false}={}){
    }
    let next=profile,award=null;
    if(company){
+    // Commit the film and its rewards together. A deliberate new order
+    // takes over Continue, even if another chapter's film was pending.
+    updates.ending=state.result==='win'?endingMark(id):null;
     next=readProfile(memory);
     if(supply.has(order)){
      if(!next.bag[order])return false;

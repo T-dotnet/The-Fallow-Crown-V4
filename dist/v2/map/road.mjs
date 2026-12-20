@@ -63,6 +63,7 @@ export function mapRoad(search='',memory){
   const busy=pending(c.id),done=won(c.id),locked=preview&&!visited(c.id)&&!(c.contract&&done);
   const primary=busy?{label:'Resume',icon:'play',url:battle(c.id)}:
    locked?{label:'Act I map',icon:'left',url:address(frontier(river))}:
+   saved.ending===c.id?{label:'Watch ending',icon:'play',url:editionURL('/v2/scene/?battle='+c.id+'&when=out')}:
    {label:done?'Replay':'Enter battle',icon:done?'replay':'strike',url:editionURL('/v2/scene/?battle='+c.id+'&when=in')};
   const caption=locked?'Defeat the Drowned Bell to unlock Act II.':c.brief;
   const location=(c.contract?'Contract ':'Battle ')+roman[number]+' · '+c.location;

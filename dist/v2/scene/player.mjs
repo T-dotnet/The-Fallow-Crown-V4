@@ -2,7 +2,7 @@ import {route as editionURL} from '../../v3/routes.mjs';
 import {playFilm} from '../../shrine/cinema.mjs';
 import {icon} from '../../shrine/icons.mjs';
 import {discover} from '../acts/progress.mjs';
-import {enterGlassfen} from '../menu/records.mjs';
+import {enterGlassfen,enterEnding} from '../menu/records.mjs';
 import {sceneRoute} from './route.mjs';
 import {viewSettings} from '../preferences.mjs';
 
@@ -76,7 +76,7 @@ function show(){
  back.href=diary?destination:editionURL('/v2/acts/#'+id);
  back.textContent=diary?'Back to diary':'Back to chapters';
  if(!diary&&!preview)discover(id);
- const finish=!route.out&&id==='glassfen'&&!diary&&!preview?enterGlassfen():null;
+ const finish=diary||preview?null:route.out?enterEnding(id):id==='glassfen'?enterGlassfen():null;
  const leave=()=>location.replace(finish?.()===false?editionURL('/v2/menu/'):destination);
  async function present(){
   if(film){

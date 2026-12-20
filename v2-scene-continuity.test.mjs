@@ -6,6 +6,7 @@ import {reelById} from './dist/shrine/cinema-catalog.mjs';
 import {sceneRoute} from './dist/v2/scene/route.mjs';
 import {mapRoad} from './dist/v2/map/road.mjs';
 import {prefix,travel,freshCompany} from './dist/v2/acts/profile.mjs';
+import {journal} from './dist/v2/acts/progress.mjs';
 import {describe,snapshot,replaceCampaign} from './dist/v2/menu/records.mjs';
 
 const story=[...chapters,...winterRoute];
@@ -129,4 +130,110 @@ test('Restoring Glassfen cannot finish a checkpoint loaded in another tab',async
  await p.tap('exit');
  assert.equal(p.store.getItem(prefix+'opening'),'prologue');
  assert.deepEqual(p.destinations,['/v2/menu/']);
+});
+
+// Use a final resolved order to exercise the real save, slot, travel and
+// cinema paths without rendering a battle. Other parties can be deployed.
+function record(store,id,result){
+ const log=journal(id,{start:()=>({active:'mara'})},store,{company:true});
+ return log.record('guard',null,{...log.restore(),result});
+}
+for(const v of [2,3]){
+ test('V'+v+' · victory detours return to the earned film and finishing it releases Continue',async t=>{
+  const p=screen(t),base='/v'+v;
+  document.documentElement={dataset:{campaign:String(v===3)}};
+  const enter=href=>{
+   const u=new URL(href,'https://game.test');
+   location.pathname=u.pathname;location.search=u.search;
+   return travel();
+  };
+  for(const id of ['glassfen','bell','thresh','honey']){
+   const index=story.findIndex(c=>c.id===id);
+   const wins=(index<0?story:story.slice(0,index)).map(c=>c.id);
+   assert.ok(replaceCampaign({victories:wins,profile:freshCompany(wins)},p.store));
+   assert.ok(record(p.store,id,'win'));
+   const pending=base+'/scene/?battle='+id+'&when=out';
+   const slot=snapshot(p.store),state=describe(slot);
+   assert.equal(state.href,pending);
+   assert.equal(state.dest.id,id);
+   assert.equal(state.complete,false);
+   assert.equal(slot.ending,id);
+   assert.ok(replaceCampaign(slot,p.store));
+   assert.deepEqual(snapshot(p.store),slot);
+   const reward=travel(id,'closing');
+   const village=enter(reward.town);
+   assert.equal(village.back,pending);
+   const jobs=enter(village.jobs);
+   assert.equal(jobs.back,village.town);
+   assert.equal(enter(jobs.back).back,pending);
+   assert.equal(enter(reward.jobs).back,pending);
+   assert.equal(enter(travel(id,'battle').town).back,reward.battle,'deliberate replay has its own return');
+   const marker=()=>mapRoad('?battle='+id,p.store).initial.primary;
+   assert.equal(marker().label,'Watch ending');
+   assert.equal(marker().url,pending);
+   assert.equal(mapRoad('?battle='+id+'&back=battle',p.store).initial.primary.url,reward.battle);
+   const selected=mapRoad('?battle=ford',p.store).initial;
+   assert.equal(selected.id,'ford');
+   assert.equal(selected.primary.url,base+'/scene/?battle=ford&when=in');
+   assert.equal(describe(snapshot(p.store)).href,pending);
+   await p.visit(pending);
+   assert.equal(p.dialog.dataset.filmId,id+'-out');
+   assert.equal(describe(snapshot(p.store)).href,pending);
+   if(id==='glassfen')for(const shot of reelById(id+'-out').shots)await p.tap('next');
+   else await p.tap('exit');
+   assert.equal(p.destinations.at(-1),sceneRoute('?battle='+id+'&when=out').destination);
+   const {ending,...rest}=slot;
+   assert.deepEqual(snapshot(p.store),rest);
+   assert.equal(marker().label,'Replay');
+   if(id==='thresh')assert.equal(describe(snapshot(p.store)).complete,true);
+   assert.equal(enter(reward.jobs).back,reward.map,'a spent ending does not launch the battle again');
+  }
+ });
+}
+test('Diary and chapter replays leave a pending film untouched. A newer deployment takes over Continue',async t=>{
+ const p=screen(t);
+ assert.ok(record(p.store,'ford'));
+ assert.ok(record(p.store,'glassfen','win'));
+ const slot=snapshot(p.store),film='/v2/scene/?battle=glassfen&when=out';
+ assert.equal(describe(slot).href,film,'the victory is newer than existing orders');
+ for(const back of ['diary','chapters']){
+  await p.visit(film+'&back='+back);
+  await p.tap('exit');
+  assert.deepEqual(snapshot(p.store),slot);
+ }
+ await p.visit(film);
+ p.events.pagehide();await flush();
+ assert.equal(describe(snapshot(p.store)).href,film);
+ assert.ok(replaceCampaign(slot,p.store));
+ p.events.pageshow({persisted:true});await flush();
+ await p.tap('exit');
+ assert.equal(p.destinations.at(-1),'/v2/menu/');
+ assert.deepEqual(snapshot(p.store),slot);
+ assert.ok(record(p.store,'ferry'));
+ assert.equal(describe(snapshot(p.store)).href,field('ferry'));
+ assert.equal(snapshot(p.store).ending,undefined);
+ assert.deepEqual(snapshot(p.store)['orders.ford'],slot['orders.ford']);
+});
+test('A second victory gets its own closing. Invalid, older or failed saves cannot manufacture one',async t=>{
+ const p=screen(t);
+ assert.ok(record(p.store,'glassfen','win'));
+ await p.visit(describe(snapshot(p.store)).href);
+ assert.ok(record(p.store,'glassfen','win'));
+ await p.tap('exit');
+ assert.equal(p.destinations.at(-1),'/v2/menu/');
+ assert.equal(snapshot(p.store).ending,'glassfen');
+ const legacy={victories:['glassfen']};
+ assert.ok(replaceCampaign(legacy,p.store));
+ assert.deepEqual(snapshot(p.store),legacy);
+ assert.equal(describe(legacy).href,'/v2/map/?battle=ford');
+ assert.equal(describe({...legacy,ending:'thresh'}).href,describe(legacy).href);
+ assert.equal(describe({...legacy,ending:'glassfen','orders.glassfen':[['guard',null]]}).href,field('glassfen'));
+ const full={...p.store,setItem(k,v){
+  if(k===prefix+'ending')throw Error('Quota exceeded');
+  p.store.setItem(k,v);
+ }};
+ assert.equal(record(full,'ford','win'),false);
+ assert.deepEqual(snapshot(p.store),legacy);
+ assert.ok(record(p.store,'ford','loss'));
+ assert.equal(snapshot(p.store).ending,undefined);
 });

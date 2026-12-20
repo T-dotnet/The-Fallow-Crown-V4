@@ -58,7 +58,11 @@ export function timeline(s,picture){
  }).join('')+'</ol></div>';
 }
 
+function homeward(vm,route){
+ return vm.state?.result==='win'&&!vm.saveWarning?travel(route.id,'closing'):route;
+}
 export function fieldLinks(vm,route){
+ route=homeward(vm,route);
  const id=onDuty(vm);
  const text=pending(vm)||balance(vm,id);
  return '<nav class="field-links" aria-label="Campaign">'+link(route.town,'home','Village')+
@@ -69,6 +73,7 @@ export function battleCredit(vm){
 }
 
 export function companyLinks(vm,route){
+ route=homeward(vm,route);
  const id=onDuty(vm),trade=job(id);
  const title=trade?trade.name+(vm.profile?' · Rank '+rank(vm.profile,id):''):'Company';
  const bank=balance(vm,id),inPlay=pending(vm);
@@ -78,6 +83,13 @@ export function companyLinks(vm,route){
   link(route.jobs,'jobs','<span>Jobs &amp; gear<small>Train and equip</small></span>')+'</nav></section>';
 }
 
+// Foreground one exceptional unlock. The complete list stays in the report.
+export function firstGift(r){
+ if(r?.summons?.length)return 'Summon · '+battleArt(r.summons[0]).name;
+ if(r?.jobs?.length)return 'New job · '+job(r.jobs[0]).name;
+ if(r?.items?.length)return 'New gear · '+item(r.items[0]).name;
+ return '';
+}
 export function earnings(rewards){
  if(!rewards)return '';
  const {jp,silver,items=[],jobs=[],summons=[],job:id}=rewards;
