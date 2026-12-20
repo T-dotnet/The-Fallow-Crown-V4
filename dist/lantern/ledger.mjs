@@ -41,7 +41,7 @@ function row(entry,i,saving){
    ' victories · '+inventory(p?.cleared).length+' gems</span><small>'+date(entry.updated)+'</small>';
  }
  return '<button type="button" class="ll-slot" data-slot="'+i+'"'+(!entry&&!saving?' disabled':'')+'>'+
-  '<b><span class="sr">Slot </span>'+(i+1)+'</b><span>'+details+'</span>'+icon(saving?'equip':'replay')+'</button>';
+  '<b><span class="sr">Slot </span>'+(i+1)+'</b><span>'+details+'</span>'+icon(saving?'save':'load')+'</button>';
 }
 const rows=(slots,saving)=>[0,1,2,3].map(i=>row(slots[i],i,saving)).join('');
 function records(ctx){

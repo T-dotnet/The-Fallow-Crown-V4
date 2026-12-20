@@ -8,6 +8,7 @@ import {header,commandRow,focusAfterDraw,squareChoice} from '../v3/command/field
 import {artCopy,chanceLabel,condition,skyReport,targetState} from '../v3/command/weather.mjs';
 import {iconEdition,campaign,journey,board,chapter,mapId,rules,cell,bells,options,danger,hint,objective,targets,glassfen,focusHeight,titleOfBattle} from './edition.mjs';
 import {icon} from '../shrine/icons.mjs';
+import {relicCuts,relicIcon} from '../shrine/relic-icons.mjs';
 import {afterOrder,describe,forecast,terrain,orderState,waterLevel} from './tactics.mjs';
 import * as field from './campaign-hud.mjs';
 const route=journey?field.destinations(mapId):null;
@@ -16,6 +17,7 @@ const portrait=id=>'../shrine/art/'+(id==='mara'?'mara.webp':'ally-'+({ivo:'arch
 const hp=a=>'style="--hp:'+100*a.hp/a.max+'%"';
 const keys={controls:'info',reset:'overview',pin:'arrow',ring:'chime',channel:'tempest',repair:'mallet',arts:'ember',storm:'lightning',menu:'options',list:'tiles',back:'left',view:'inspect',guide:'info',bag:'tonic',oath:'guard',dressing:'health',hammer:'mallet'};
 const sigil=k=>icon(keys[k]||k);
+const cuts=board.boss?relicCuts(mapId==='thresh'):null;
 const btn=(id,label,pic=id)=>'<button class="mini" data-do="'+id+'" title="'+label+'" aria-label="'+label+'">'+sigil(pic)+'</button>';
 const row=(id,label,pic=id,tail='')=>'<button class="row" data-do="'+id+'">'+sigil(pic)+label+(tail?'<span>'+tail+'</span>':'')+'</button>';
 const tide=waterLevel;
@@ -165,7 +167,7 @@ function labelPoint(point,occupied,rails){
 function picture(unit){
   if(unit.side==='hero')return '<img src="'+portrait(unit.id)+'" alt="">';
   if(!glassfen)return sigil(unit.id==='knight'?'bash':'arrow');
-  if(board.boss)return sigil(({hammer:'bash',censer:'ember',halo:'storm',heart:'health'})[unit.id]||'enemy');
+  if(board.boss)return relicIcon(cuts,unit.id)||sigil('enemy');
   return '<img src="../shrine/art/diary/'+mapId+'-'+unit.id+'.webp" alt="">';
 }
 function folio(s,u){
@@ -321,7 +323,7 @@ export function createHud(send){
   // The enemy paintings open the same square as a tap on the battlefield.
   const watch=!third&&glassfen&&!turns?s.units.filter(u=>u.side==='enemy'&&u.hp).map(u=>{
    const art={mire:'warden',extra:'sentry',thorn:'thorn'}[u.id];
-   const portrait=board.boss?'<span class="effigy relic">'+sigil(({hammer:'bash',censer:'ember',halo:'storm',heart:'health'})[u.id]||'enemy')+'</span>':
+   const portrait=board.boss?'<span class="effigy relic">'+picture(u)+'</span>':
     campaign?'<img alt="" src="../shrine/art/diary/'+mapId+'-'+u.id+'.webp">':'<span class="effigy '+art+'"></span>';
    const label=u.name+' · '+u.at+' · '+u.hp+' HP';
    return '<button class="party foe" data-do="tile" data-key="'+u.at+'" title="'+label+'" aria-label="'+label+'">'+

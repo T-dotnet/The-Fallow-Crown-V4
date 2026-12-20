@@ -94,9 +94,9 @@ function weatherDial(vm,compact=false){
 
 // Each seal echoes its physical shape on the colossus, even when the camera
 // has turned away from the part or an arm is obscured by the nave.
-import {relicCuts} from './relic-icons.mjs';
+import {relicCuts,relicIcon} from './relic-icons.mjs';
 const cuts=thresher?(await import('./thresher-board.mjs')).thresherCuts:relicCuts();
-export const partIcon=id=>'<svg width="1em" height="1em" class="sigil bh-relic" aria-hidden="true" focusable="false" viewBox="0 0 32 32" fill="none" stroke-linejoin="round" stroke-linecap="round">'+cuts[id]+'</svg>';
+export const partIcon=id=>relicIcon(cuts,id);
 const partNames=thresher?{hammer:'Sickle',censer:'Furnace',halo:'Fan',heart:'Drive'}:{hammer:'Fist',censer:'Censer',halo:'Halo',heart:'Heart'};
 const patterns={slam:'Cross',incense:'Fire sweep',toll:'Ring',judgment:'Beam'};
 function bellPart(vm,f,w,locked){

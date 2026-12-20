@@ -10,6 +10,11 @@ const turn=(n,blade)=>Array.from({length:n},(_,i)=>`<g transform="rotate(${360*i
 
 // The older campaign uses the same four part IDs for both colossi.
 // Only build the cuts for the current board.
+export function relicIcon(cuts,id){
+ if(!cuts||!Object.hasOwn(cuts,id))return '';
+ return '<svg width="1em" height="1em" class="sigil bh-relic" aria-hidden="true" focusable="false" viewBox="0 0 32 32" fill="none" stroke-linejoin="round" stroke-linecap="round">'+cuts[id]+'</svg>';
+}
+
 export function relicCuts(thresher=false){
  if(!thresher)return {
   bell:line('M13 7V5a3 3 0 0 1 6 0V7',2.5,'currentColor')+

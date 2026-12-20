@@ -103,7 +103,11 @@ for(const v of [1,2]){
   assert.ok(saving.copy('1',saving.id));
   assert.equal(held.slot('1').active,'dye');
   const title=openCampaign(location.search,storage),root=get('#folio');
+  records(root,saving);
+  assert.match(root.innerHTML,/class="sigil sigil-save"/);
   records(root,title);
+  assert.match(root.innerHTML,/class="sigil sigil-load"/);
+  assert.match(root.innerHTML,/class="sigil sigil-play".*Resume autosave/s);
   assert.match(root.innerHTML,/Resume autosave/);
   assert.ok(root.innerHTML.includes('/varda/?v='+v+'&amp;screen=battle&amp;battle=feast'));
   assert.ok(root.innerHTML.includes('Indigo Tide'));

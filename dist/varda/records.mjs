@@ -17,7 +17,7 @@ export function mount(root,ctx){
  // Loading a different campaign ends the old map visit.
  const resume=id=>ctx.link(ctx.deployed.includes(id)?'battle':ctx.ending===id?'closing':'atlas',id,{returnBattle:null});
  const auto=ctx.ending||(ctx.deployed.includes(ctx.active)?ctx.active:story.find(c=>!ctx.wins.includes(c.id))?.id||story.at(-1).id);
- const autosave=!saving&&ctx.updated?'<a class="leaf" href="'+esc(resume(auto))+'">'+glyph('replay')+
+ const autosave=!saving&&ctx.updated?'<a class="leaf" href="'+esc(resume(auto))+'">'+glyph('play')+
   '<span><strong>Resume autosave</strong><span>'+esc(journal(auto).title)+'</span><small>'+esc(date(ctx.updated))+'</small></span></a>':'';
  function row(n){
   const entry=ctx.slot(n);
@@ -30,7 +30,7 @@ export function mount(root,ctx){
     p.varda.length+'/10 victories</span><small>'+(order?'In battle · ':entry.ending?'Ending · ':'')+esc(date(entry.updated))+'</small>';
   }
   return '<button class="leaf" data-slot="'+n+'" '+(!entry&&!saving?'disabled':'')+'>'+
-   '<b>'+n+'</b><span>'+details+'</span>'+glyph(saving?'equip':'replay')+'</button>';
+   '<b>'+n+'</b><span>'+details+'</span>'+glyph(saving?'save':'load')+'</button>';
  }
  root.innerHTML='<section class="records">'+metal+
   '<article><header><a href="'+esc(back)+'" aria-label="'+label+'">'+glyph('left')+'</a>'+

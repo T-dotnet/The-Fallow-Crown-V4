@@ -54,6 +54,8 @@ for(const edition of [1,2]){
    {active:'firebird',ending:'firebird',updated,profile,battles:{}},null]);
   const view=screen=>ledgerMarkup({...actions,screen,edition,slots,profile});
   const save=view('save'),load=view('load');
+  assert.equal(save.match(/class="sigil sigil-save"/g)?.length,4);
+  assert.equal(load.match(/class="sigil sigil-load"/g)?.length,4);
   assert.deepEqual(slotTags(load),[['0',true],['1',false],['2',false],['3',true]]);
   assert.deepEqual(slotTags(save),[['0',false],['1',false],['2',false],['3',false]]);
   for(const html of [load,save]){

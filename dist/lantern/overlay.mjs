@@ -85,7 +85,7 @@ function progress(s,win,settlement){
 function honours(c,profile,first,points){
  if(!profile.cleared?.includes(c.id))return '<p class="lo-alert">This victory has not been saved.</p>';
  const gem=gems.find(g=>g.district===c.id),gift=prize(c.id);
- const purse=reward(glyph('sceptre'),purseFor(c.id,!first)+' silver','Purse · '+profile.silver+' silver');
+ const purse=reward(glyph('coin'),purseFor(c.id,!first)+' silver','Purse · '+profile.silver+' silver');
  const jewel=gem?reward(gemArt(gem.id),'Gem · '+gem.name,'Fit this '+names[gem.element].toLowerCase()+' gem at the Jeweller.'):'';
  const relic=gift?reward(glyph(gift.mark),'Relic · '+gift.relic,gift.perk)+
   reward(glyph(gift.order),'Summon · '+gift.label,gift.effect):'';

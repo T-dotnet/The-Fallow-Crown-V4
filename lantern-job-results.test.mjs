@@ -87,6 +87,7 @@ test('A secret appears by name only at the moment its rank and trophy gates both
    assert.ok(!render(id,result,{...ready,xp:{...xp,[job]:120}}).includes(name));
    if(result==='win'){
     const gift=prize(id);
+    assert.ok(earned.includes('<div class="lo-reward"><i>'+glyph('coin')+'</i><div><b>'));
     assert.ok(earned.includes(glyph(gift.order))&&earned.includes(gift.label));
     assert.ok(earned.includes(glyph(gift.mark))&&earned.includes(gift.relic));
    }

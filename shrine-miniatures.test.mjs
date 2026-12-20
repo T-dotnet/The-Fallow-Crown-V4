@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {partIcon} from './dist/shrine/hud.mjs';
+import {relicCuts,relicIcon} from './dist/shrine/relic-icons.mjs';
 import {seats as bell} from './dist/shrine/basilica-board.mjs';
 import {seats as thresher,thresherCuts} from './dist/shrine/thresher-board.mjs';
 import {atlasPins} from './dist/shrine/atlas-view.mjs';
@@ -20,6 +21,18 @@ test('Both classic standards and all eight targetable parts have distinct, tinta
   art.add(cut);
  }
  assert.equal(art.size,10);
+});
+
+test('A boss portrait never swaps the Bell and Thresher when the same limb ID is reused',()=>{
+ const bellParts=relicCuts(),millParts=relicCuts(true);
+ for(const id of ['bell',...Object.keys(bell)]){
+  assert.equal(relicIcon(bellParts,id),partIcon(id));
+  const mill=relicIcon(millParts,id);
+  assert.ok(mill.includes(thresherCuts[id]));
+  assert.ok(!mill.includes(bellParts[id]));
+ }
+ for(const key of ['mire','__proto__','toString'])assert.equal(relicIcon(millParts,key),'');
+ assert.equal(relicIcon(null,'heart'),'');
 });
 
 test('Numbered seals retain the battle status independently of the Heroic seal and edge arrow',t=>{
