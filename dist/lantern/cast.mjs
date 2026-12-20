@@ -98,6 +98,10 @@ export async function createCast(art,b,s){
  const crown=final(b.id)&&!lord?await (await import('./crown.mjs')).makeCrown(art,b):null;
  crown?.root.position.set(...b.point(b.spawn.boss));
  const units={...heroes,...foes};
+ // Build the scenery and enemy cast while the painted faces decode. As
+ // in Acts I–III, finish the party before presenting the opening shot.
+ // A failed portrait resolves to false and retains its painted fallback.
+ await Promise.all(Object.values(heroes).map(hero=>hero.ready));
  function update(s,e,t,time,reduce,view){
   const sea=art.u.sea.value;
   const party={...s,units:s.units.filter(a=>a.side==='hero'&&!civic(a))},motion=action(e,b,s);

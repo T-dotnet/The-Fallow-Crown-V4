@@ -217,6 +217,12 @@ async function run(o){
  const env=await environment(o);
  const {gl,canvas,size}=env;
  const start=now(),{scene,draw,tag}=await (o.film?film:battle)(o,env);
+ // A frame captured before a companion plate finishes loading may still
+ // draw a believable canvas fallback. Check the bound portrait directly.
+ if(!o.film)scene.art.actors.traverse(node=>{
+  const projection=node.material?.uniforms?.visageBox?.value;
+  if(projection)assert.equal(projection.w,1,'Unfinished companion portrait on '+o.id);
+ });
  scene.resize(o.width,o.height,1,o.quality);
  assert.deepEqual([canvas.width,canvas.height],[size.x,size.y]);
  const setup=round(now()-start),timings=[];
