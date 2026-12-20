@@ -1,4 +1,4 @@
-import {PI,TAU,arc,shift,tint,blend,
+import {PI,TAU,arc,shift,tint,blend,lerp,cos,
  METAL,GLAZE,GLOW,STONE,ENAMEL,gold,gilt,brass,ivory,ink} from '../../shrine/forge.mjs';
 import {stamp,local,strut,ray,star} from '../../shrine/road-craft.mjs';
 
@@ -27,38 +27,61 @@ export function rosette(m,p,r,c,spokes=8){
  jewel(m,q(.19),.292*r,.292*r,c);
 }
 
-// Ribs follow the swelling section. The light edge twists through a
-// quarter of a lobe from springing to crown, like hammered sheet metal.
+// A seam is a folded edge of the roof itself. The painted gore and the
+// soldered rib meet along the exact same two curves. This keeps the gilt
+// visible on the shoulder and avoids a second, nearly coplanar shell.
 export function cupola(m,p,size,c,coarse,{lit=false,spire=1}={}){
  stamp(m,p,0,size,t=>{
-  const n=coarse?12:18;
-  t.lathe([0,0,0],[[-.39,.801],[-.278,.906],[-.19,.851],[.076,.851],[.121,.948]],
-   (j,i)=>j===1?ivory:i%2?lapis:'0e3952',GLAZE,n);
-  for(const y of [-.298,.062])t.lathe([0,y,0],[[0,.902],[.042,.931]],gold,METAL,n,0,0,null,false);
+  const small=size<.4,n=small?(coarse?8:12):(coarse?12:16),step=TAU/n;
+  const ring=(h,r)=>Array.from({length:n},(_,i)=>arc([0,0,0],i*step,r,h));
+  const foot=ring(-.39,.801),sill=ring(-.278,.928),base=ring(-.19,.851);
+  const lintel=ring(.062,.851),soffit=ring(.121,.948);
+  t.fan(foot.slice().reverse(),lapis,GLAZE);
+  t.join(foot,sill,brass,METAL);
+  t.join(sill,base,gilt,METAL);
+  t.join(base,lintel,i=>i%2?lapis:'0e3952',GLAZE);
+  t.join(lintel,soffit,gold,METAL);
+  t.fan(soffit,brass,METAL);
+  const face=.851*cos(step/2)+.012;
   for(let i=0;i<n;i++){
-   const yaw=TAU*(i+.5)/n,P=local([0,0,0],yaw),x=1.09/n;
-   const a=P(-x,-.192,.852),b=P(x,-.192,.852),w=P(x,-.043,.852),d=P(-x,-.043,.852);
+   const yaw=step*(i+.5),P=local([0,0,0],yaw),x=1.09/n;
+   const a=P(-x,-.188,face),b=P(x,-.188,face),w=P(x,-.043,face),d=P(-x,-.043,face);
    const pane=lit||i%3===0;
    t.quad(a,b,w,d,pane?'ffbf46':gold,pane?GLOW:METAL);
-   t.tri(d,w,P(0,.026,.852),pane?'ffe6a1':gilt,pane?GLOW:METAL);
+   t.tri(d,w,P(0,.026,face+.011),pane?'ffe6a1':gilt,pane?GLOW:METAL);
   }
-  const rings=[[.119,.827],[.309,.982],[.54,1.016],[.781,.943],[.998,.746],[1.258,.386],[1.493,.126],[1.625,.066]];
-  const twist=j=>j/n*.17;
-  const Q=(a,j,d=0)=>arc([0,0,0],a+twist(j),rings[j][1]+d,rings[j][0]*spire);
-  for(let i=0;i<n;i++){
-   const a=i*TAU/n,b=(i+1)*TAU/n;
-   for(let j=0;j<rings.length-1;j++){
-    const c1=tint(c,(i%3===1?1.13:i%3===2?.86:1)*(j>2?1.17:1));
-    t.quad(Q(a,j),Q(b,j),Q(b,j+1),Q(a,j+1),c1,GLAZE);
-    t.quad(Q(a,j,.006),Q(a+.027,j,.006),Q(a+.027,j+1,.006),Q(a,j+1,.006),i%3?gold:gilt,METAL);
-    if(!coarse&&j===2&&i%2===1){
-     const u=(a+b)*.5;
-     t.quad(Q(a+.05,j),Q(u,j-1,.012),Q(b-.05,j),Q(u,j+1,.012),blend(c,gold,.46),METAL);
-    }
+  // Keep the full outline on the bell towers. The tiny corner pinnacles
+  // need fewer meridians, especially in a row of seven at the cistern.
+  const profile=[[.119,.827],[.309,.982],[.54,1.016],[.781,.943],[.998,.746],[1.258,.386],[1.493,.126],[1.625,.066]]
+   .filter((_,j)=>!small||j!==6&&(!coarse||j!==3));
+  const seam=Array.from({length:n},(_,i)=>profile.map(([h,r])=>{
+   const a=step*(i+.19*h);
+   return [arc([0,0,0],a,r,h*spire),arc([0,0,0],a+step*.104,r*1.017,h*spire)];
+  }));
+  for(const [i,ridge] of seam.entries()){
+   const next=seam[(i+1)%n];
+   for(let j=1;j<profile.length;j++){
+    const plate=tint(c,[.88,1.05,1.14,.97][i%4]*(j>3?1.17:1));
+    t.quad(ridge[j-1][0],ridge[j-1][1],ridge[j][1],ridge[j][0],i%3?gold:gilt,METAL);
+    t.quad(ridge[j-1][1],next[j-1][0],next[j][0],ridge[j][1],plate,GLAZE);
+   }
+   if(!small&&!coarse&&i%2===1){
+    // Fold the lozenge at the widest latitude. A single flat diamond
+    // between the upper and lower rings would be buried inside the dome.
+    const point=(j,q,d=.012)=>{
+     const [x,y,z]=lerp(ridge[j][1],next[j][0],q);
+     return [x*(1+d),y,z*(1+d)];
+    };
+    const left=point(2,.13),right=point(2,.87),crest=point(2,.5,.055);
+    const bottom=point(1,.5),top=point(3,.5);
+    t.tri(left,bottom,crest,gold,METAL);
+    t.tri(bottom,right,crest,blend(c,brass,.56),METAL);
+    t.tri(right,top,crest,gilt,METAL);
+    t.tri(top,left,crest,blend(c,gold,.64),METAL);
    }
   }
   const h=spire*1.599;
-  t.lathe([0,h,0],[[0,.076],[.062,.129],[.148,.084],[.211,.031],[.649,.019]],gold,METAL,8);
+  t.lathe([0,h,0],[[0,.076],[.062,.129],[.148,.084],[.211,.031],[.649,.019]],gold,METAL,small?6:8);
   t.box([0,h+.492,0],[.317,.041,.046],gilt,METAL);
   t.box([0,h+.581,0],[.183,.031,.044],gold,METAL);
   strut(t,[-.115,h+.418,0],[.115,h+.347,0],.021,gold,METAL,4);
@@ -80,11 +103,15 @@ export function bell(m,p,size,colour,coarse){
 
 export function censer(m,p,r,coarse){
  stamp(m,p,0,r,t=>{
-  t.lathe([0,0,0],[[0,.076],[.143,.127],[.229,.321],[.308,.29],[.896,.29],[.965,.381],[1.146,.089]],
-   (j,i)=>j===3?i%2?'fbb039':'ffdc83':gold,GLOW,6);
-  for(let i=0;i<6;i++)strut(t,arc([0,0,0],i*PI/3,.292,.291),arc([0,0,0],i*PI/3,.292,.967),.034,brass,METAL,4);
+  // Only the glass emits light. Keep the brass foot and hood separate,
+  // with the glass ending inside the lip of the hood.
+  const bowl=t.lathe([0,0,0],[[0,.076],[.143,.127],[.206,.337],[.322,.32]],
+   j=>j===1?brass:gold,METAL,6,0,0,null,false);
+  t.fan(bowl[0].slice().reverse(),brass,METAL);
+  const glass=t.lathe([0,0,0],[[.338,.29],[.896,.29]],(j,i)=>i%2?'fbb039':'ffdc83',GLOW,6,0,0,null,false);
+  t.join(bowl.at(-1),glass[0],gilt,METAL);
+  for(let i=0;i<6;i++)strut(t,arc([0,0,0],i*PI/3,.292,.291),arc([0,0,0],i*PI/3,.292,.967),.034,brass,METAL,coarse?3:4);
   t.lathe([0,0,0],[[.893,.383],[.982,.392],[1.151,.074]],(j,i)=>j?i%2?seaGreen:lapis:gilt,GLAZE,6);
-  if(!coarse)t.lathe([0,0,0],[[.206,.337],[.322,.32]],gold,METAL,6,0,0,null,false);
  });
 }
 

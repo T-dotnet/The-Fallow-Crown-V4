@@ -58,16 +58,36 @@ export function gable(m,p,w,h,c=blue){
  flower(m,shift(p,0,h*.276,w*.09),Math.min(.24*h,.28*w),8,teal);
 }
 
+// Fold gilt sheet over the joints of an upright, unrotated lathe.
+// Both feet of each fold sit on the actual polygon, even at the neck.
+// The roof closes its underside, so no tube faces are buried in it.
+export function gildRibs(m,rings,width,rise,shade,stride=1){
+ const n=rings[0].length;
+ for(let i=0;i<n;i+=stride){
+  const a=i*TAU/n,c=shade(i),shadow=tint(c,.84);
+  const dx=rise*sin(a),dz=rise*cos(a);
+  let last;
+  for(const row of rings){
+   const p=row[i],l=row[(i+n-1)%n],r=row[(i+1)%n];
+   const w=Math.min(.38,width/Math.hypot(p[0]-l[0],p[2]-l[2]));
+   const next=[lerp(p,l,w),shift(p,dx,0,dz),lerp(p,r,w)];
+   if(last){
+    m.quad(last[0],last[1],next[1],next[0],c,METAL);
+    m.quad(last[1],last[2],next[2],next[1],shadow,METAL);
+   }else m.tri(next[2],next[1],next[0],shadow,METAL);
+   last=next;
+  }
+  m.tri(...last,c,METAL);
+ }
+}
+
 // Copper plates swell to an onion profile. The ribs follow the individual
 // gores. An eight-pointed processional cross is soldered to the spike.
 export function cupola(m,p,s,colour=teal,n=14,cross=true){
  const profile=[[0,.56],[.09,.77],[.182,.77],[.37,.94],[.671,1],[.962,.891],[1.24,.606],[1.451,.29],[1.779,.07]];
  const R=profile.map(([h,r])=>[h*s,r*s]);
- m.lathe(p,R,(j,i)=>j<2?j?gold:bronze:tint(colour,[.82,1,1.14,.91][i%4]),ENAMEL,n,0,.31);
- for(let i=0;i<n;i++){
-  const a=i*TAU/n;
-  m.tube(R.slice(2).map(([h,r])=>arc(p,a,r+.009*s,h)),.021*s,i%3?gold:pale,METAL,4);
- }
+ const rings=m.lathe(p,R,(j,i)=>j<2?j?gold:bronze:tint(colour,[.82,1,1.14,.91][i%4]),ENAMEL,n,0,.31);
+ gildRibs(m,rings.slice(2),s*.022,s*.029,i=>i%3?gold:pale);
  m.lathe(p,[[1.65*s,.128*s],[1.755*s,.137*s],[1.892*s,.062*s],[2.43*s,.032*s]],gold,METAL,8);
  if(cross){
   for(const [y,w,d] of [[2.34,.14,0],[2.17,.264,0],[1.951,.144,.069]]){

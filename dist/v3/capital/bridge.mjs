@@ -1,27 +1,46 @@
-import {PI,TAU,arc,sin,shift,smooth,
- METAL,GLAZE,STONE,GLOW,ENAMEL,gold,gilt,ivory,ink} from '../../shrine/forge.mjs';
+import {PI,TAU,sin,cos,shift,smooth,mix,
+ METAL,GLAZE,STONE,GLOW,ENAMEL,gold,gilt,brass,ivory,ink} from '../../shrine/forge.mjs';
 import {stamp,strut,star,chain} from '../../shrine/road-craft.mjs';
 import {raised} from './atelier.mjs';
 import {cupola,rosette,bell,censer,ogee,jewel,sides,lapis,seaGreen,ruby} from './goldsmith.mjs';
+
+// The octagon narrows toward the bells. Set the lancets on that inclined
+// plane, with folded pilasters soldered to the stone along both edges.
+const sill=[2.731,.721],collar=[4.723,.634],datum=3.391;
+function lancets(m,coarse){
+ const point=(x,y,d=0)=>{
+  const f=(y+datum-sill[0])/(collar[0]-sill[0]);
+  return [x,y,mix(sill[1],collar[1],f)*cos(PI/8)+d];
+ };
+ const pane=(x,y,w,h,d,c,mat)=>m.quad(point(x-w,y,d),point(x+w,y,d),point(x+w,y+h,d),point(x-w,y+h,d),c,mat);
+ pane(0,-.368,.159,1.047,.01,ink,GLAZE);
+ m.tri(point(-.159,.679,.01),point(.159,.679,.01),point(0,.881,.01),lapis,GLAZE);
+ for(const s of sides){
+  const x=s*.066,w=.043;
+  pane(x,-.182,w,.744,.021,'ee8e2c',GLOW);
+  m.tri(point(x-w,.562,.021),point(x+w,.562,.021),point(x,.69,.031),'ffcd69',GLOW);
+  if(!coarse)pane(x,.119,w,.024,.029,brass,METAL);
+  const p=s*.201;
+  const shaft=y=>[point(p-.026,y),point(p,y,.059),point(p+.026,y)];
+  m.join(shaft(sill[0]-datum),shaft(collar[0]-datum),i=>i?gold:gilt,METAL,false);
+  const hood=(w,h,d)=>[[.157,.511],[.129,.657],[.064,.742],[0,.809]]
+   .map(([x,y])=>point(s*x*w,.511+(y-.511)*h,d));
+  m.join(hood(1,1,.016),hood(1.18,1.17,.046),i=>i===1?gilt:gold,METAL,false);
+ }
+ m.quad(point(-.164,-.368,.064),point(.164,-.368,.064),point(.164,-.299,.01),point(-.164,-.299,.01),gold,METAL);
+ jewel(m,point(0,.949,.022),.152,.194,ruby);
+}
 
 // The high western choir is built behind, and lit through, the low
 // Chapel of the First Rain at B3. Its two bronze voices answer the
 // evacuees individually. Leave the winged clock's whole arc clear.
 function tower(m,x,coarse){
  const base=[x,0,0],deck=4.989;
- m.lathe(base,[[-.419,.781],[2.43,.723],[2.601,.835],[2.731,.721],[4.723,.634],[4.889,.731],[4.987,.732]],
+ m.lathe(base,[[-.419,.781],[2.43,.723],[2.601,.835],sill,collar,[4.889,.731],[4.987,.732]],
   (j,i)=>j===0||j===3?i%2?'223957':'315173':j%2?ivory:gold,GLAZE,8,PI/8);
  for(let i=0;i<8;i++){
   const a=TAU*i/8;
-  stamp(m,arc(base,a,.631,3.391),a,1,t=>{
-   t.box([0,.287,0],[.318,1.311,.092],ink,GLAZE);
-   for(const s of sides){
-    t.box([s*.066,.271,.056],[.081,.908,.027],'ef9b36',GLOW);
-    t.box([s*.201,.228,.027],[.045,1.939,.066],gold,METAL);
-   }
-   jewel(t,[0,.949,.072],.177,.194,ruby);
-   if(!coarse)ogee(t,[0,.697,.061],.339,.229,lapis,true);
-  });
+  stamp(m,[x,datum,0],a,1,t=>lancets(t,coarse));
  }
  for(const s of sides)for(const d of sides){
   const q=[x+s*.37,deck,d*.375];

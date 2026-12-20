@@ -1,6 +1,7 @@
 import {PI,TAU,sin,cos,shift,arc,tint,blend,smooth,gold,gilt,brass,ivory,ink,STONE,
  METAL,GLAZE,GLOW,WOOD,CLOTH,LEAF} from '../../shrine/forge.mjs';
 import {strut,ray,stamp} from '../../shrine/road-craft.mjs';
+import {gildRibs} from '../valleys/gilding.mjs';
 
 export const pair=[-1,1];
 export const ruby='a82c21',oak='613621',cedar='a66335',blue='17355c',pine='156361';
@@ -76,11 +77,8 @@ export function finial(m,p,r){
 export function cupola(m,p,rad,c=gold){
  scale(m,p,rad,f=>{
   const profile=[[0,.981],[.09,1.053],[.415,1.018],[.776,.809],[1.12,.392],[1.449,.102]];
-  f.lathe([0,0,0],profile,(j,i)=>j===0?brass:i%2?c:tint(c,.90),c===gold?METAL:GLAZE,16,0,.32);
-  for(let i=0;i<8;i++){
-   const a=TAU*i/8;
-   f.tube(profile.slice(1).map(([y,r])=>arc([0,0,0],a,r,y)),.023,gilt,METAL,4);
-  }
+  const rings=f.lathe([0,0,0],profile,(j,i)=>j===0?brass:i%2?c:tint(c,.90),c===gold?METAL:GLAZE,16,0,.32);
+  gildRibs(f,rings.slice(1),.023,.023,()=>gilt,2);
   finial(f,[0,1.392,0],.702);
  });
 }

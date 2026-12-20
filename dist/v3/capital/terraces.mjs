@@ -40,13 +40,17 @@ function arch(m,P,height,body,inlay,scheme,water,coarse){
  const v=(x,y,z=.573)=>P(x,y,z);
  const rect=(x,y,w,d,z,col,mat=METAL)=>
   m.quad(v(x-w/2,y-d/2,z),v(x+w/2,y-d/2,z),v(x+w/2,y+d/2,z),v(x-w/2,y+d/2,z),col,mat);
- const round=(R,z)=>Array.from({length:coarse?8:11},(_,i)=>{
-  const a=PI*i/(coarse?7:10);
+ // Even subdivisions retain the keystone on short, phone-sized arches.
+ const segments=(coarse?6:8)-(height<.92?2:0);
+ const round=(R,z)=>Array.from({length:segments+1},(_,i)=>{
+  const a=PI*i/segments;
   return v(cos(a)*R,mid+sin(a)*R,z);
  });
  const silhouette=(R,z)=>[v(R,base,z),...round(R,z),v(-R,base,z)];
  const throat=silhouette(r-.043,.561),rim=silhouette(r,.602);
- m.fan(throat,body,GLAZE);
+ // The existing masonry has an inlaid lock at z=.553. Keep the enamel
+ // clear of it, including between the haunches on the lowest walls.
+ for(let i=2;i<throat.length;i++)m.tri(throat[0],throat[i-1],throat[i],body,GLAZE);
  m.join(throat,rim,ink,GLAZE,false);
  const band=silhouette(r+.03,.586);
  m.join(rim,band,i=>i%4?gold:gilt,METAL,false);
@@ -54,46 +58,59 @@ function arch(m,P,height,body,inlay,scheme,water,coarse){
  const cap=mid+r;
  for(const sign of [-1,1]){
   const x=sign*r;
-  rect(x,mid,.096,.071,.607,gilt);
+  m.quad(v(x-.046,mid-.035,.608),v(x+.046,mid-.035,.608),
+   v(x+.064,mid+.036,.625),v(x-.064,mid+.036,.625),gilt,METAL);
   rect(x,mid-.052,.066,.048,.607,inlay,GLAZE);
-  if(height>1.3)rect(x,base+.102,.081,.204,.608,gold);
+  if(height>1.3)m.quad(v(x-.059,base,.621),v(x+.059,base,.621),
+   v(x+.035,base+.204,.607),v(x-.035,base+.204,.607),gold,METAL);
  }
- const gem=(x,y,w,d,z,c,mat=METAL)=>m.quad(v(x-w,y,z),v(x,y-d,z),v(x+w,y,z),v(x,y+d,z),c,mat);
+ // Fold the two sides about a ridge. This takes the same triangle
+ // count as a flat quad but each side catches a different highlight.
+ const fold=(a,b,c,d,left,right,mat=METAL)=>{
+  m.tri(a,b,c,left,mat);
+  m.tri(a,c,d,right,mat);
+ };
+ const gem=(x,y,w,d,z,c,mat=METAL)=>fold(v(x,y-d,z+.012),v(x+w,y,z),
+  v(x,y+d,z+.012),v(x-w,y,z),c,tint(c,.78),mat);
  gem(0,cap,.076,.047,.605,gilt);
- gem(0,cap,.045,.032,.611,inlay,GLAZE);
+ gem(0,cap,.045,.032,.621,inlay,GLAZE);
  if(water){
   const y=cap-.224;
   rect(0,y+.04,r*1.52,.111,.571,brass);
-  rect(0,y+.077,r*1.62,.038,.584,gilt);
+  m.quad(v(-r*.82,y+.053,.606),v(r*.82,y+.053,.606),
+   v(r*.79,y+.096,.573),v(-r*.79,y+.096,.573),gilt,METAL);
   for(const s of [-1,1])gem(s*r*.66,y+.004,.046,.09,.59,gold);
   return y;
  }
  const length=cap-base-.087,span=length*.45,y=cap-.031-span;
  if(scheme==='lamp'){
-  // Lit by the oil press behind the arch. Leave a mullion of dark bronze.
+  // The head of each lancet follows the opening. A fixed height can
+  // pierce the arch on the short parapets beside the courier.
   for(const s of [-1,1]){
-   const x=s*r*.318;
-   rect(x,y,r*.406,span*1.28,.573,'e9892a',GLOW);
-   gem(x,y+span*.643,r*.204,.112,.576,'ffb649',GLOW);
-   rect(x,y-.05,r*.416,.037,.58,brass);
+   const x=s*r*.318,w=r*.203,spring=y+span*.379,top=y+span*.685;
+   const a=v(x-w,spring),b=v(x+w,spring),c=v(x,top,.584);
+   m.quad(v(x-w,y-span*.64),v(x+w,y-span*.64),b,a,'e9892a',GLOW);
+   fold(v(x,spring),b,c,a,'ffbc54','ffe48b',GLOW);
+   rect(x,y-.05,r*.416,.037,.59,brass);
   }
   return;
  }
  if(scheme==='rose'){
   for(let i=0;i<8;i++){
    const a=TAU*i/8,R=r*.641;
-   const q=(d,t=0)=>v(cos(a+t)*R*d,y+sin(a+t)*span*d*.88,.579);
-   m.quad(q(.12),q(.44,-.29),q(i%2?.83:1),q(.44,.29),i%2?gold:gilt,METAL);
+   const q=(d,t=0,z=.571)=>v(cos(a+t)*R*d,y+sin(a+t)*span*d*.88,z);
+   fold(q(.12,0,.602),q(.46,-.304),q(i%2?.83:1,0,.593),q(.46,.304),i%2?gold:gilt,i%2?brass:gold);
   }
-  gem(0,y,.048,.061,.581,inlay,GLAZE);
+  gem(0,y,.048,.061,.608,inlay,GLAZE);
   return;
  }
  rect(0,y,.027,span*1.71,.576,gold);
- gem(0,y+span*.627,.048,.23*span,.583,gilt);
+ gem(0,y+span*.627,.048,.23*span,.594,gilt);
  const rows=span>.46?4:2;
  for(let i=1;i<=rows;i++)for(const s of [-1,1]){
   const f=i/rows,Y=y+span*(-.91+f*1.12),w=r*s*(.743-.172*f),d=span*.49;
-  m.quad(v(0,Y,.58),v(w*.56,Y+d*.23,.58),v(w,Y+d,.58),v(w*.32,Y+d*.55,.58),s>0?gilt:gold,METAL);
+  fold(v(0,Y,.586),v(w*.56,Y+d*.23,.569),v(w,Y+d,.603),v(w*.32,Y+d*.55,.569),
+   s>0?gold:brass,s>0?gilt:gold);
  }
 }
 
