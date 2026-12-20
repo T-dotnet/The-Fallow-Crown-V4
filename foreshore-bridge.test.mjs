@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DoubleSide,MeshBasicMaterial,Raycaster,Vector3} from './dist/shrine/vendor/three.module.min.js';
-import {group,TAU,sin,cos} from './dist/shrine/forge.mjs';
+import {BackSide,DoubleSide,MeshBasicMaterial,OrthographicCamera,Raycaster,Vector3} from './dist/shrine/vendor/three.module.min.js';
+import {group,TAU,sin,cos,smooth} from './dist/shrine/forge.mjs';
 import {build,board} from './dist/shrine/foreshore-bridge.mjs';
 
 const cells=new Map(board.cells.map(({id,p})=>[id,p]));
@@ -51,6 +51,82 @@ test('The bridge and storm have finite vertices and fit the theatre budget',()=>
   faces+=(g.index?.count||g.attributes.position.count)/3;
  });
  assert.ok(faces<350000,faces+' faces');
+});
+
+test('Both wings of the storm clear the frame through a wide turn and a side pan',async t=>{
+ globalThis.document={documentElement:{dataset:{encounter:'varda',campaign:'true',edition:'v3'}}};
+ globalThis.location={search:'?battle=lastkey'};
+ t.after(()=>{delete globalThis.document;delete globalThis.location});
+ const {frameCourt,homeAngle,panCourt}=await import('./dist/v2/framing.mjs');
+ assert.equal((await import('./dist/v2/edition.mjs')).mapId,'lastkey');
+ const sky=scene.backdrop.getObjectByName('Feast of Rain');
+ sky.updateWorldMatrix(true,false);
+ assert.equal(sky.material.side,BackSide);
+ assert.equal(sky.frustumCulled,false);
+ // Read the shader's margins and flare angles. Project the generated
+ // polygon, including turns where the tangent falls between two samples.
+ const source=sky.material.vertexShader.replace(/\s/g,'');
+ assert.ok(source.includes('right=screen.x-viewMatrix[3].x;'));
+ const [,pad]=source.match(/need=1\.\/projectionMatrix\[0\]\[0\]\+abs\(viewMatrix\[3\]\.x\)\+([\d.]+);/).map(Number);
+ assert.ok(source.includes('screen.x+=sign(right)*max(0.,need-radius)*smoothstep('));
+ const [,start,end]=source.match(/smoothstep\(([\d.]+),([\d.]+),abs\(right\)\/radius\);/).map(Number);
+ const [,top]=source.match(/screen\.y=max\(screen\.y,1\.\/projectionMatrix\[1\]\[1\]\+([\d.]+)\);/).map(Number);
+ assert.ok(source.includes('gl_Position=projectionMatrix*screen;'));
+ const ring=sky.geometry.attributes.position,n=sky.geometry.parameters.radialSegments;
+ const angles=[...Array.from({length:16},(_,i)=>homeAngle+TAU*i/16),TAU/(2*n),Math.PI+TAU/(2*n)];
+ let bareLeft=0,bareRight=0,bareTop=0;
+ for(const size of [[704,440],[940,390],[1280,800],[390,844]]){
+  const [w,h]=size;
+  for(const yaw of angles)for(const pan of [0,-1,1]){
+   const cam={yaw,x:0,z:0,zoom:pan?.72:1,tilt:pan?1:0};
+   if(pan)panCourt(cam,size,{},pan*300,-pan*87);
+   const {look,pitch,span}=frameCourt(w,h,cam);
+   const half=span/2,high=half*h/w;
+   const lens=new OrthographicCamera(-half,half,high,-high,.1,90);
+   lens.position.set(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)).multiplyScalar(27).add(new Vector3(...look));
+   lens.lookAt(...look);lens.updateMatrixWorld();
+   const view=lens.matrixWorldInverse,offset=view.elements[12],need=half+Math.abs(offset)+pad;
+   let left=Infinity,right=-Infinity,previous=NaN,oldLeft=Infinity,oldRight=-Infinity;
+   for(let i=0;i<=n;i++){
+    const p=new Vector3().fromBufferAttribute(ring,i),radius=Math.hypot(p.x,p.z);
+    p.applyMatrix4(sky.matrixWorld).applyMatrix4(view);
+    const side=p.x-offset;
+    oldLeft=Math.min(oldLeft,p.x);oldRight=Math.max(oldRight,p.x);
+    const short=p.y<high;
+    p.x+=Math.sign(side)*Math.max(0,need-radius)*smooth(start,end,Math.abs(side)/radius);
+    p.y=Math.max(p.y,high+top);
+    p.applyMatrix4(lens.projectionMatrix);
+    // Only the inner, receding half of the cylinder survives BackSide.
+    if(p.x<previous){
+     left=Math.min(left,p.x);right=Math.max(right,previous);
+     if(short)bareTop++;
+     assert.ok(p.y>1+2/h&&Math.abs(p.z)<1);
+    }
+    previous=p.x;
+   }
+   if(oldLeft>-half)bareLeft++;
+   if(oldRight<half)bareRight++;
+   // Keep a full pixel of overdraw even at the most oblique tangent.
+   assert.ok(left< -1-2/w&&right>1+2/w,[w,h,yaw,pan,left,right].join(' '));
+  }
+ }
+ assert.ok(bareLeft&&bareRight&&bareTop,'exercise the gaps in the unexpanded cylinder');
+});
+
+test('The painted storm joins across the reverse view without a mip seam',()=>{
+ const sky=scene.backdrop.getObjectByName('Feast of Rain');
+ const ring=sky.geometry.attributes.position,n=sky.geometry.parameters.radialSegments;
+ const source=sky.material.fragmentShader;
+ const theta=i=>Math.atan2(ring.getX(i),-ring.getZ(i));
+ const scale=Number(source.match(/band=vec2\(theta\*([\d.]+),/)[1]);
+ const turns=[...source.matchAll(/band\*vec2\(([\d.]+),/g)].map(m=>Number(m[1]));
+ assert.equal(turns.length,4);
+ for(const count of turns){
+  const delta=(theta(0)-theta(n))*scale*count;
+  assert.ok(delta>.5&&Math.abs(delta-Math.round(delta))<1e-6,'cloud layer '+count);
+ }
+ // Both the repeating grain and the atlas need the short derivative.
+ for(const axis of ['dx','dy'])assert.equal(source.split(axis+'.x-=floor('+axis+'.x+.5);').length-1,2);
 });
 
 test('Each royal key winds independently, holds, and resets after replay',()=>{

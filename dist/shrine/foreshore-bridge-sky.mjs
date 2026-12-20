@@ -9,28 +9,49 @@ varying vec3 world;
 void main(){
  vec4 p=modelMatrix*vec4(position,1.);
  world=p.xyz;
- gl_Position=projectionMatrix*viewMatrix*p;
+ // The camera can see past the cylinder on a wide board or a side pan.
+ // Open just the wings in view space. Keep the original world direction
+ // for the clouds and the break in the storm over the city.
+ vec4 screen=viewMatrix*p;
+ float radius=length(position.xz);
+ float right=screen.x-viewMatrix[3].x;
+ float need=1./projectionMatrix[0][0]+abs(viewMatrix[3].x)+.125;
+ screen.x+=sign(right)*max(0.,need-radius)*smoothstep(.53,.985,abs(right)/radius);
+ if(position.y>0.)screen.y=max(screen.y,1./projectionMatrix[1][1]+.125);
+ gl_Position=projectionMatrix*screen;
 }
 `;
 const skyFragment=`
 varying vec3 world;
 uniform sampler2D grain,atlas;
 uniform float time;
+// Integer windings make both ends of the painted band agree. Across the
+// atan cut, derivatives must take the short path around a repeating map.
+vec4 grainAt(vec2 p){
+ vec2 dx=dFdx(p),dy=dFdy(p);
+ dx.x-=floor(dx.x+.5);dy.x-=floor(dy.x+.5);
+ return textureGrad(grain,p,dx,dy);
+}
 void main(){
  vec2 d=normalize(world.xz);
  float theta=atan(d.x,-d.y);
  vec2 p=vec2(theta*13.85,world.y);
+ vec2 band=vec2(theta*.1591549431,p.y);
  vec2 wind=vec2(.049*time,.003*time);
- vec3 a=texture2D(grain,p*vec2(.043,.123)-wind*.15).rgb;
- vec3 b=texture2D(grain,(p+vec2(.163*a.g,1.48*a.r))*vec2(.094,.276)-wind*.31).rgb;
- vec4 e=texture2D(grain,p*vec2(.424,.648)+.131*a.r-wind*.224);
+ vec3 a=grainAt(band*vec2(4.,.123)-wind*.15).rgb;
+ vec3 b=grainAt(band*vec2(8.,.276)+vec2(.01532*a.g,.40848*a.r)-wind*.31).rgb;
+ vec4 e=grainAt(band*vec2(37.,.648)+.131*a.r-wind*.224);
  float vapor=.514*a.r+.313*b.r+.173*e.r+.103*(b.g-.5);
  float w=smoothstep(.18,.69,vapor);
  float mark=smoothstep(.449,.569,vapor+.071*(e.g-.5));
  float sky=smoothstep(.39,5.3,p.y+vapor*1.63);
  vec3 cloud=mix(vec3(.067,.162,.237),vec3(.039,.071,.156),sky);
  cloud+=vec3(.114,.138,.151)*(w+.47*mark)*(.824+.137*b.g);
- vec3 daub=texture2D(atlas,(vec2(1.,1.)+.027+.941*fract(p*vec2(.19,.317)+.061*a.r-wind*.029))/vec2(3.,2.)).rgb;
+ vec2 tile=band*vec2(17.,.317)+.061*a.r-wind*.029;
+ vec2 dx=dFdx(tile),dy=dFdy(tile);
+ dx.x-=floor(dx.x+.5);dy.x-=floor(dy.x+.5);
+ vec2 span=vec2(.941/3.,.941/2.);
+ vec3 daub=textureGrad(atlas,vec2(1.027/3.,1.027/2.)+span*fract(tile),span*dx,span*dy).rgb;
  cloud*=1.+.624*(daub.b-.289);
  vec2 sun=p-vec2(8.187,2.775);
  float air=exp(-length(sun*vec2(.217,.561)));
@@ -183,6 +204,7 @@ export function heavens(ctx){
   new ShaderMaterial({vertexShader:skyVertex,fragmentShader:skyFragment,uniforms:{time,grain,atlas:art.u.atlas},side:BackSide}));
  wall.position.y=8.412;
  wall.name='Feast of Rain';
+ wall.frustumCulled=false;
  backdrop.add(wall);
  const m=new Forge(),r=rng(11384);
  highlands(m,r,false);
