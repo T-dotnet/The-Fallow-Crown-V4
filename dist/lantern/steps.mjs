@@ -91,37 +91,81 @@ export function ways(b,blocked){
   return next.length?'Reach '+next.join(' or ')+' with 1 AP to spare.':byId(id).goal;
  }
  function zone(q){return [q,...b.cell(q).edges]}
- function menu(s){
+ // A move changes which sites the caster can reach. Reuse the same enemy
+ // positions, wet squares and conducting channels in menu order for one
+ // survey only. The next action can change the entire network.
+ function firingSites(s,living){
+  const marks=living.map(v=>v.at);
+  let cold,current;
+  // In legacy decks Ember has range four without a school range field.
+  return (u,id,reach=4)=>{
+   if(id==='strike')return marks.filter(q=>range(u,u.at,q));
+   if(id==='tempest')return marks.length?[u.at]:[];
+   let sites=marks;
+   if(id==='frost'){
+    cold??=[...new Set([...marks,...b.cells.filter(c=>!s.broken.includes(c.id)&&
+     (s.fire[c.id]||wet(b,s,c.id,c))).map(c=>c.id)])];
+    sites=cold;
+   }else if(id==='storm'){
+    current??=[...new Set(marks.flatMap(q=>network(b,s,q)))];
+    sites=current;
+   }
+   return sites.filter(q=>dist(u.at,q)<=reach);
+  };
+ }
+ const unavailable=(s,a,id,cost,focus)=>blocked?.(s,id,a)||
+  (a.ap<cost?'Need '+cost+' AP':a.focus<focus?'Need '+focus+' Focus':'');
+ // Recheck resources after each hypothetical move, including the Focus
+ // regained on a rune. An attack disabled at the origin can become legal.
+ function attackSurvey(s,options){
+  const aim=firingSites(s,foes(s));
+  return a=>{
+   const list=[];
+   for(const o of options){
+    if(o.uses===0||unavailable(s,a,o.id,o.cost,o.focus))continue;
+    const tiles=aim(a,o.id,o.range);
+    if(tiles.length)list.push({...o,enabled:true,reason:'',tiles});
+   }
+   return list;
+  };
+ }
+ // Markers and selection often need just Move, Strike or the nearest
+ // control. Use the same checks as the full menu, stopping at that order.
+ function choices(s,query){
   const a=unit(s,s.active);
   if(s.result||a?.side!=='hero'||!a.hp)return [];
-  const living=foes(s),friends=squad(s),adj=stations(s).filter(q=>near(a.at,q));
-  const from=a.at,close=(u,r)=>dist(from,u.at)<=r,marked=(r)=>living.filter(u=>close(u,r)).map(u=>u.at);
-  const only=[from],opts=[];
+  const from=a.at,only=[from],opts=[];
   function put(id,label,cost,tiles,reason,focus=0,group='main'){
-   const why=blocked?.(s,id,a)||(a.ap<cost?'Need '+cost+' AP':a.focus<focus?'Need '+focus+' Focus':!tiles.length?reason:'');
+   const why=unavailable(s,a,id,cost,focus)||(!tiles.length?reason:'');
    opts.push({id,label,cost,focus,group,tiles:why?[]:tiles,enabled:!why,reason:why});
    return opts.at(-1);
   }
-  put('move','Move',1,a.moved?[]:Object.keys(routes(s)),a.moved?'Already moved':'No open route');
-  put('strike',a.technique,2,living.filter(u=>range(a,from,u.at)).map(u=>u.at),'No enemy in reach');
-  if(a.loadout)orders(b,s,a,living,friends,blocks,put);
-  else if(a.id==='mara')put('ember','Ember',2,marked(4),'No foe within 4',1,'art');
+  function controls(){
+   const sites=stations(s);
+   if(!sites.length)return;
+   const adj=sites.filter(q=>near(from,q));
+   put('use',verb(s,adj[0]||sites[0]),1,adj,'Move beside the marked site');
+  }
+  if(query==='use'){controls();return opts}
+  if(!query||query==='move')put('move','Move',1,a.moved?[]:Object.keys(routes(s)),a.moved?'Already moved':'No open route');
+  if(query==='move')return opts;
+  const living=foes(s),aim=firingSites(s,living);
+  put('strike',a.technique,2,aim(a,'strike'),'No enemy in reach');
+  if(query==='strike')return opts;
+  const friends=squad(s),close=(u,r)=>dist(from,u.at)<=r;
+  if(a.loadout)orders(b,s,a,living,friends,blocks,put,aim);
+  else if(a.id==='mara')put('ember','Ember',2,aim(a,'ember'),'No foe within 4',1,'art');
   else for(const {id,label,cost,focus,group,range,description} of companion(a.recruit||a.id)?.arts||[]){
-   let tiles=marked(range),reason='No foe within '+range;
+   let tiles,reason='No foe within '+range;
    if(id==='oath'||id==='mend'||id==='dressing'){
     tiles=friends.filter(u=>close(u,range)&&(id==='oath'?!u.ward:u.hp<u.max)).map(u=>u.at);
     reason=(id==='oath'?'No unwarded ally within ':'No wounded ally within ')+range;
    }else if(id==='bash'||id==='hammer'){
     tiles=living.filter(v=>near(from,v.at)).map(v=>v.at);
     reason='No adjacent foe';
-   }else if(id==='frost'){
-    const cold=b.cells.filter(c=>dist(from,c.id)<=range&&!s.broken.includes(c.id)&&
-     (s.fire[c.id]||wet(b,s,c.id)));
-    tiles=[...new Set([...tiles,...cold.map(c=>c.id)])];
-    reason='No foe, fire or water within '+range;
-   }else if(id==='storm'){
-    const current=living.flatMap(u=>network(b,s,u.at)).filter(q=>dist(from,q)<=range);
-    tiles=[...new Set(current)];
+   }else{
+    tiles=aim(a,id,range);
+    if(id==='frost')reason='No foe, fire or water within '+range;
    }
    const option=put(id,label,cost,tiles,reason,focus,group);
    option.range=range;
@@ -139,13 +183,15 @@ export function ways(b,blocked){
    }
   }
   put('tonic','Tonic',1,s.supplies?friends.filter(u=>close(u,2)&&u.hp<u.max).map(u=>u.at):[],s.supplies?'No wounded ally within 2':'No tonics left');
-  if(stations(s).length)put('use',verb(s,adj[0]||stations(s)[0]),1,adj,'Move beside the marked site');
+  controls();
   put('guard','Guard',a.ap,only,'');
   put('end',s.turnOrder==='party'?'End round':'End turn',0,only,'');
   if(s.undo?.id===a.id)put('undo','Undo move',0,[s.undo.at],'');
   return opts;
  }
+ const menu=s=>choices(s);
  const options=s=>menu(s).map(({tiles,...opt})=>opt);
- const targets=(s,order)=>menu(s).find(o=>o.id===order)?.tiles||[];
- return {near,remaining,stations,blocks,routes,path,range,foes,sealed,verb,objective,hint,zone,menu,options,targets};
+ const option=(s,id)=>choices(s,id).find(o=>o.id===id);
+ const targets=(s,order)=>option(s,order)?.tiles||[];
+ return {near,remaining,stations,blocks,routes,path,range,foes,sealed,verb,objective,hint,zone,menu,options,option,targets,attackSurvey};
 }

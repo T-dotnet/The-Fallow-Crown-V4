@@ -60,7 +60,7 @@ function force(b,s,u,id,to,v,soaked){
 }
 // The dam's running mill races are a continuous water network, including
 // the wheel and the claw above it. Ice cuts the circuit one tile at a time.
-export const wet=(b,s,q)=>(b.cell(q)?.kind==='water'||
+export const wet=(b,s,q,site=b.cell(q))=>(site?.kind==='water'||
  !!b.races?.some((row,i)=>s.bells.includes(b.wheels[i])&&row.includes(q)))&&!s.ice[q];
 const conducts=(b,s,q)=>wet(b,s,q)||!!s.steam[q];
 export function network(b,s,q,depth=Infinity){
@@ -83,7 +83,7 @@ const labels={
 };
 const turns=u=>u.loadout.trait==='longlight'?5:3;
 const reach=u=>+(u.loadout.job==='cantor')+Number(!!u.light);
-export function orders(b,s,u,foes,friends,blocks,put){
+export function orders(b,s,u,foes,friends,blocks,put,aim){
  const from=u.at,within=(q,n)=>b.dist(from,q)<=n;
  const marked=(n,check=()=>true)=>foes.filter(v=>within(v.at,n)&&check(v.at)).map(v=>v.at);
  const own=[from],nearby=b.cell(from).links,extra=reach(u);
@@ -113,12 +113,10 @@ export function orders(b,s,u,foes,friends,blocks,put){
  }
  offer('bash',1,1,marked(1,q=>nearby.includes(q)),'Interrupt an adjacent soldier. Boss parts keep their attacks.');
  offer('ember',4+extra,1,marked(4+extra),'Fire in a cross within '+(4+extra)+' tiles. Ignites dry ground.');
- const douse=b.cells.filter(c=>within(c.id,5+extra)&&(s.fire[c.id]||wet(b,s,c.id))&&!s.broken.includes(c.id));
- const frost=[...new Set([...marked(5+extra),...douse.map(c=>c.id)])];
+ const frost=aim(u,'frost',5+extra);
  offer('frost',5+extra,1,frost,'Freeze a cross within '+(5+extra)+' tiles. Put out fires.','No enemy, fire or water in reach');
- const storm=new Set();
- for(const v of foes)for(const q of network(b,s,v.at))if(within(q,5+extra))storm.add(q);
- offer('storm',5+extra,2,[...storm],'Storm within '+(5+extra)+'. Water and steam carry it.'+
+ const storm=aim(u,'storm',5+extra);
+ offer('storm',5+extra,2,storm,'Storm within '+(5+extra)+'. Water and steam carry it.'+
   (insulated(u)?' Mara is insulated.':' A current through Mara costs 5 HP.'));
  offer('lantern',0,1,u.light?[]:own,'+1 spell range for '+turns(u)+' turns.','Lantern already lit',1);
  if(u.loadout.trait==='vault'){

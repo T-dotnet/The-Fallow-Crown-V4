@@ -13,31 +13,41 @@ function height(b,s,u){
 }
 export function makeMarks(node,board,rules,world){
  const pool=new Map();
+ let frame=0;
  function mark(name,at,origin,point,label,css,html){
   if(!point)return;
-  let el=pool.get(name);
-  if(!el){
-   el=document.createElement(at?'button':'span');
-   pool.set(name,el);node.append(el);
+  let slot=pool.get(name);
+  if(!slot){
+   slot={el:document.createElement(at?'button':'span')};
+   pool.set(name,slot);node.append(slot.el);
   }
-  el.hidden=false;
-  el.className=css;
+  slot.frame=frame;
+  const {el}=slot;
+  if(el.hidden)el.hidden=false;
+  if(el.className!==css)el.className=css;
   if(el.title!==label||at&&el.dataset.key!==at){
    el.title=label;el.innerHTML=html;
    if(at){el.dataset.do='tile';el.dataset.key=at;el.setAttribute('aria-label',label)}
   }
   const [x,y]=point,dx=origin[0]-x,dy=origin[1]-y;
-  el.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)';
-  el.style.setProperty('--length',Math.hypot(dx,dy)+'px');
-  el.style.setProperty('--angle',Math.atan2(-dx,dy)+'rad');
+  // Remember the projected numbers directly. Reading CSS strings back
+  // can round fractional positions on moving heads and scythe claws.
+  if(slot.x!==x||slot.y!==y){
+   slot.x=x;slot.y=y;
+   el.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)';
+  }
+  if(slot.dx!==dx||slot.dy!==dy){
+   slot.dx=dx;slot.dy=dy;
+   el.style.setProperty('--length',Math.hypot(dx,dy)+'px');
+   el.style.setProperty('--angle',Math.atan2(-dx,dy)+'rad');
+  }
  }
  function project(at,h){
   const c=board.cell(at);
   return world.art.project([c.x,c.y+h,c.z]);
  }
  let last,mode,legal,attacks,sites;
- return (s,ui,clip,[w,h],insets)=>{
-  for(const el of pool.values())el.hidden=true;
+ function place(s,ui,clip,[w,h],insets){
   if(ui.clean||s.result||ui.open)return;
   if(clip){
    const t=clip.progress;
@@ -105,5 +115,11 @@ export function makeMarks(node,board,rules,world){
    const origin=project(cue,.062);
    mark('cursor',cue,origin,labelPoint([origin[0],origin[1]-24],box,40,21,taken,avoid),cue,'marker destination',cue);
   }
+ }
+ return (s,ui,clip,size,insets)=>{
+  frame++;
+  place(s,ui,clip,size,insets);
+  // A button that stays visible should keep its focus across idle frames.
+  for(const slot of pool.values())if(slot.frame!==frame&&!slot.el.hidden)slot.el.hidden=true;
  };
 }

@@ -453,9 +453,17 @@ export function rules(b){
    settle(s,emit);
   }
  }
+ // Both the targeting card and Auto already have a legal option. Resolve
+ // its hits on a copy before building any player-facing forecast text.
+ function forecastCast(s,option,q){
+  const copy=snap(s);
+  let event;
+  cast(copy,unit(copy,s.active),option,q,e=>{event=e});
+  return event;
+ }
  function preview(s,order,q){
   if(!s||s.result)return {text:'',tiles:[]};
-  const a=unit(s,s.active),x=step.menu(s).find(x=>x.id===order);
+  const a=unit(s,s.active),x=step.option(s,order);
   const blank=text=>({text,tiles:[]});
   if(!x?.enabled)return blank(x?.reason||step.hint(s));
   if(!q&&x.tiles.length===1)q=x.tiles[0];
@@ -485,12 +493,7 @@ export function rules(b){
    settleLord(b,copy,emit);
    return {...events[0],text:[...events.map(e=>e.text),price].join(' · ')};
   }
-  if(sky.applies(s,order)){
-   const copy=snap(s);
-   let event;
-   cast(copy,unit(copy,a.id),x,q,e=>{event=e});
-   return sky.preview(s,x,q,event);
-  }
+  if(sky.applies(s,order))return sky.preview(s,x,q,forecastCast(s,x,q));
   const {tiles,base,element,call}=pattern(s,a,order,q);
   if(call?.heroic){
    const copy=snap(s),caster=unit(copy,a.id);
@@ -553,7 +556,7 @@ export function rules(b){
     ...original.timeline.filter(key=>unit(original,key).side==='enemy')];
    return {ok:true,state,events:[],summary:hero.name};
   }
-  const x=step.menu(original).find(o=>o.id===order);
+  const x=step.option(original,order);
   if(!x?.enabled)return fail(x?.reason||'Unknown order');
   const s=snap(original),a=unit(s,s.active),events=[];
   const emit=e=>{
@@ -588,5 +591,5 @@ export function rules(b){
   if(!s.result&&(!a.hp||a.ap<=0||order==='end'))advance(s,emit,order==='end'&&freeOrder(s));
   return {ok:true,state:s,events,summary:events.map(e=>e.text).join(' · ')};
  }
- return {start,apply,preview,wet,...step,...hazard,danger,targets,spiritForecast,board:b};
+ return {start,apply,preview,forecastCast,wet,...step,...hazard,danger,targets,spiritForecast,board:b};
 }
