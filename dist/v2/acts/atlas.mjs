@@ -48,6 +48,43 @@ const target=book=>remembered.get(book)||first(book.list);
 $('#map').innerHTML=icon('targets')+'View map';
 $('.back').innerHTML=icon('left');
 let complete,current,volume,varda,lantern;
+let pendingArt,shownArt;
+function paintChapter(c){
+ if(actLinks){
+  // A new tab or a changed save can rebuild the shelf before the image
+  // arrives. Keep the last painting until its replacement is ready.
+  if(pendingArt?.dataset.id===c.id)return;
+  if(pendingArt){
+   pendingArt.onload=pendingArt.onerror=null;
+   pendingArt.removeAttribute?.('src');
+   pendingArt=null;
+  }
+  if(shownArt===c)return;
+ }
+ const img=new Image(),src=backdrop(c);
+ img.alt='';img.dataset.id=c.id;
+ if(c.crop){img.style.cssText=c.crop;img.fetchPriority='high'}
+ let alternate=false;
+ img.onload=()=>{
+  if(current!==c||actLinks&&pendingArt!==img)return;
+  if(actLinks){
+   pendingArt=null;shownArt=alternate?null:c;
+   img.onload=img.onerror=null;
+  }
+  $('.art').replaceChildren(img);
+ };
+ if(actLinks){
+  pendingArt=img;img.fetchPriority='high';
+  img.onerror=()=>{
+   if(pendingArt!==img)return;
+   if(!alternate&&!c.mapArt&&src!==backup(c)){
+    alternate=true;img.src=backup(c);return;
+   }
+   pendingArt=null;img.onload=img.onerror=null;
+  };
+ }else if(!c.mapArt)img.onerror=()=>{img.onerror=null;img.src=backup(c)};
+ img.src=src;
+}
 function navigation(){
  if(actLinks){
   remembered.set(volume,current);
@@ -129,14 +166,7 @@ function select(c,reveal=false){
   }
  }
  if(actLinks)markOverflow();
- const img=new Image();img.alt='';img.dataset.id=c.id;
- if(c.crop){img.style.cssText=c.crop;img.fetchPriority='high'}
- img.onload=()=>{
-  if(current!==c)return;
-  $('.art').replaceChildren(img);
- };
- if(!c.mapArt)img.onerror=()=>{img.onerror=null;img.src=backup(c)};
- img.src=backdrop(c);
+ paintChapter(c);
  $('#number').textContent=marker;
  $('#place').textContent=c.location;
  $('#title').textContent=c.title;
@@ -209,6 +239,7 @@ function restore(){
  if(refocusAct)actLinks.find(a=>a.classList.contains('chosen'))?.focus({preventScroll:true});
 }
 if(actLinks){
+ addEventListener('online',()=>paintChapter(current));
  entries.addEventListener('scroll',markOverflow,{passive:true});
  if(globalThis.ResizeObserver)new ResizeObserver(markOverflow).observe(entries);
  else addEventListener('resize',markOverflow);

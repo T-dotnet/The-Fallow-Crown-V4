@@ -36,7 +36,7 @@ test('V3 act links work as local bookmarks before the shelf loads, V2 still link
 // Run the actual shelf controller with a small focus and history model.
 async function open(t,{small=false,save={},start='glassfen'}={}){
  const location=new URL('https://crown.invalid/v3/acts/#'+start),stack=[location.href];
- const callbacks={},nodes=new Map(),scrolls=[];
+ const callbacks={},nodes=new Map(),scrolls=[],images=[];
  const node=(dataset={})=>{
   const classes=new Set(),attrs={};
   return {dataset,style:{},children:[],classList:{
@@ -50,7 +50,9 @@ async function open(t,{small=false,save={},start='glassfen'}={}){
  const links=lists.map((_,i)=>node({act:String(i+1)})),arrows=['-1','1'].map(change=>node({change})),launch=node();
  function $(key){if(!nodes.has(key))nodes.set(key,node());return nodes.get(key)}
  const all={'nav a':links,'nav a[data-act]':links,'[data-change]':arrows,'.enter':[launch,$('dialog .enter')]};
- const env={location,Image:function(){return node()},matchMedia:()=>({matches:small}),
+ const env={location,Image:function(){
+   const img=node();img.removeAttribute=name=>delete img[name];images.push(img);return img;
+  },matchMedia:()=>({matches:small}),
   localStorage:{getItem:key=>save[key]??null,setItem:assert.fail,removeItem:assert.fail},
   document:{documentElement:{dataset:{edition:'v3',campaign:'true'}},activeElement:null,
    querySelector:$,querySelectorAll:q=>all[q]||[],createElement:()=>node()},
@@ -71,8 +73,43 @@ async function open(t,{small=false,save={},start='glassfen'}={}){
   return !!ev.defaultPrevented;
  }
  function back(){stack.pop();location.href=stack.at(-1);callbacks.hashchange()}
- return {$,links,arrows,launch,stack,click,back,scrolls,rows:()=>$('.entries').children,callbacks};
+ return {$,links,arrows,launch,stack,click,back,scrolls,rows:()=>$('.entries').children,callbacks,images};
 }
+
+test('V3 keeps a slow chapter painting through refresh, cancels obsolete loads and retries primary art after a failure',async t=>{
+ const {$,links,click,images,callbacks}=await open(t,{small:true});
+ const visible=()=>$('.art').children[0];
+ const refresh=()=>callbacks.storage({key:'fallow.v2.profile'});
+ const first=images[0];
+ assert.equal(first.fetchPriority,'high');
+ refresh();assert.equal(images.length,1);
+ first.onload();refresh();assert.equal(images.length,1);
+ click(links[1]);
+ const second=images.at(-1),late=second.onload,failed=second.onerror;
+ assert.equal(visible(),first);
+ click(links[0]);assert.equal(images.length,2);
+ assert.equal(second.src,undefined);
+ late();failed();assert.equal(second.src,undefined);
+ assert.equal(visible(),first);
+ click(links[1]);
+ const alternate=images.at(-1);
+ assert.match(alternate.src,/atlas-scales.webp$/);
+ alternate.onerror();
+ assert.match(alternate.src,/diary\/scales.webp$/);
+ alternate.onload();assert.equal(visible(),alternate);
+ callbacks.online();
+ const retry=images.at(-1);
+ assert.match(retry.src,/atlas-scales.webp$/);
+ assert.equal(visible(),alternate);
+ retry.onload();assert.equal(visible(),retry);
+ const total=images.length;callbacks.online();assert.equal(images.length,total);
+ click(links[4]);
+ const last=images.at(-1);last.onerror();
+ assert.equal(visible(),retry);
+ callbacks.online();
+ const final=images.at(-1);
+ assert.notEqual(final,last);final.onload();assert.equal(visible(),final);
+});
 
 for(const small of [false,true])test('V3 '+(small?'phone':'desktop')+' switches all five lists in place and keeps View map separate',async t=>{
  const {$,links,launch,rows,click,stack,scrolls}=await open(t,{small});

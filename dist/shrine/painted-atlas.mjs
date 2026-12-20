@@ -2,7 +2,7 @@ import {illuminations} from './cartography.mjs';
 import {createPanels} from './atlas-plates.mjs';
 import {northernAtlas,winterAnchors} from './winter-cartography.mjs';
 import {densityChanges} from './resolution.mjs';
-import {activePin,atlasFrame,atlasPins,openingBounds,riverAnchors} from './atlas-view.mjs';
+import {activePin,atlasFrame,atlasPins,openingBounds,riverAnchors,needsEngraving} from './atlas-view.mjs';
 import {icon} from './icons.mjs';
 
 export function mapControls(name){
@@ -32,22 +32,32 @@ export function mapKey(e,camera,id,cycle){
 export function paintedAtlas(root,read,plate){
  const $=q=>document.querySelector(q);
  const art=id=>new URL('./art/'+id,import.meta.url).href;
+ const third=document.documentElement?.dataset?.campaign==='true';
  const image=document.createElement('img');image.alt='';image.id='painted';image.draggable=false;
  image.fetchPriority='high';image.decoding='async';
  $('#world').append(image);
  const plates=plate&&!plate.panels?null:createPanels(image,plate?.panels);
- let fx,coords,ready,active,detail,loading;
+ let fx,coords,ready,active,detail,loading,detailView,goal;
  const scenes=new Map();
+ function loadDetail(){
+  loading=import('./atlas-detail.mjs').then(({engraving})=>{
+   detail=engraving(image);
+   if(!third)update();
+   else if(detailView)detail.place(detailView);
+  }).catch(()=>{if(third)loading='failed'});
+ }
+ function loadPainting(){
+  image.src=plate?.src||art(active?'winter-atlas.webp':'atlas.webp');
+  ready=third&&!image.decode?Promise.resolve():image.decode().catch(()=>{});
+ }
  function edition(winter){
   if(active===winter)return;
   fx?.hide();stop();fingers.clear();lastWidth=0;framed=null;
   active=winter;
-  if(!loading)loading=import('./atlas-detail.mjs').then(({engraving})=>{
-   detail=engraving(image);update();
-  }).catch(()=>{});
+  if(!third&&!loading)loadDetail();
+  detailView=null;
   detail?.hide();
-  image.src=plate?.src||art(winter?'winter-atlas.webp':'atlas.webp');
-  ready=image.decode().catch(()=>{});
+  loadPainting();
   if(plate){
    fx=plate.create($('#world'));coords=fx.coords;
    return;
@@ -82,7 +92,7 @@ export function paintedAtlas(root,read,plate){
   if(room<=0)return;
   // Long district headings can gain a line after the font arrives. Keep
   // the two rows of landscape tools clear of the actual header.
-  if(a!==headerBottom&&document.documentElement?.dataset?.campaign==='true'){
+  if(a!==headerBottom&&third){
    headerBottom=a;
    root.style.setProperty('--atlas-start',Math.ceil(a+6)+'px');
   }
@@ -93,10 +103,12 @@ export function paintedAtlas(root,read,plate){
   left=Math.max(-limitX,Math.min(limitX,left));top=Math.max(-limitY,Math.min(limitY,top));
   const x=(w-width)/2+left,y=a+(room-height)/2+top;
   Object.assign(image.style,{width:width+'px',height:height+'px',left:x+'px',top:y+'px'});
-  detail?.place({x,y,w:width,h:height,top:a,bottom:b,mode:prefs.quality});
+  detailView={x,y,w:width,h:height,top:a,bottom:b,mode:prefs.quality};
+  if(third&&!loading&&needsEngraving(width,prefs.quality))loadDetail();
+  detail?.place(detailView);
   const nodes=[...root.querySelectorAll('.atlas .site')];
   const objective=activePin(nodes,preferred);
-  plates?.place({x,y,w:width,h:height,top:a,bottom:b,winter:active,still:capture||prefs.reduce,mode:prefs.quality,selected,
+  plates?.place({x,y,w:width,h:height,top:a,bottom:b,winter:active,still:capture||prefs.reduce,mode:prefs.quality,selected,goal,
    known:plate?.known||(active?new Set(nodes.map(n=>n.dataset.anchor)):null)});
   fx.place(x,y,width,height,{selected,reveal,cleared,reduce:prefs.reduce,capture,quality:prefs.quality});
   const tools=$('.map-zoom'),rail=tools?.getBoundingClientRect();
@@ -149,7 +161,7 @@ export function paintedAtlas(root,read,plate){
    tools.classList.toggle('away',!positions.has(selected));
   }
  }
- const stop=()=>{cancelAnimationFrame(frame);frame=0;fontChange=false};
+ const stop=()=>{cancelAnimationFrame(frame);frame=0;fontChange=false;goal=null};
  function focus(id,instant=false){
   stop();
   // The camera is defined in design coordinates even before the first
@@ -164,11 +176,18 @@ export function paintedAtlas(root,read,plate){
   const z=zoom,ox=left,oy=top;
   const start=performance.now(),duration=departed?1590:480;
   if(!departed&&target===z&&ox===endX&&oy===endY)instant=true;
+  // During an automatic camera move, request close-ups for the actual
+  // landing, not every district briefly crossing the window on the way.
+  if(third&&plates&&!instant&&!capture&&!prefs.reduce){
+   const w=Math.min(innerWidth,room*1672/941)*target,h=w*941/1672;
+   goal={x:(innerWidth-w)/2+endX,y:(room-h)/2+endY,w,h};
+  }
   function slide(now){
    const t=instant||prefs.reduce||capture?1:Math.min(1,Math.max(0,(now-start)/duration));
    const k=t*t*t*(t*(t*6-15)+10);
    zoom=z+(target-z)*k;
    left=ox+(endX-ox)*k;top=oy+(endY-oy)*k;
+   if(t===1)goal=null;
    update();
    if(t<1)frame=requestAnimationFrame(slide);
    else{
@@ -243,7 +262,14 @@ export function paintedAtlas(root,read,plate){
   if(located&&tools.classList.contains('away'))focus(read().selected,true);
  }
  document.fonts.addEventListener?.('loadingdone',()=>reframe(true));
+ if(third)window.addEventListener('online',()=>{
+  if(!detailView||!document.body.classList.contains('illuminated'))return;
+  if(loading==='failed')loading=null;
+  if(image.complete&&!image.naturalWidth)loadPainting();
+  plates?.reconnect();
+  update();
+ });
  window.addEventListener('resize',()=>reframe(false));
  densityChanges(()=>update(true));
- return {edition,update,magnify,focus,restoreFocus,hide(){waiting=false;stop();fingers.clear();fx?.hide();plates?.hide();detail?.hide()},get ready(){return ready}};
+ return {edition,update,magnify,focus,restoreFocus,hide(){waiting=false;detailView=null;stop();fingers.clear();fx?.hide();plates?.hide();detail?.hide()},get ready(){return ready}};
 }

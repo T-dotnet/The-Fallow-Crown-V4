@@ -2,6 +2,7 @@
 // The original image stays behind this optional layer and owns all gestures.
 import {weights} from './atlas-kernel.mjs';
 import {rasterSize} from './resolution.mjs';
+import {needsEngraving} from './atlas-view.mjs';
 
 const vertex=`#version 300 es
 out vec2 pos;
@@ -182,6 +183,7 @@ function workshop(canvas){
  };
 }
 export function engraving(image){
+ const third=document.documentElement?.dataset?.campaign==='true';
  const canvas=document.createElement('canvas');
  canvas.setAttribute('aria-hidden','true');canvas.id='engraving';
  Object.assign(canvas.style,{display:'none',position:'absolute',left:'0',pointerEvents:'none'});
@@ -191,7 +193,7 @@ export function engraving(image){
  function hide(){if(!view)return;cancelAnimationFrame(request);clearTimeout(settle);request=0;view=null;invalidate();engine?.clear()}
  function draw(){
   request=0;
-  if(!view||disabled||!image.complete||!image.naturalWidth)return;
+  if(!view||disabled||!image.complete||!image.naturalWidth||third&&view.key===painted)return;
   try{
    engine??=workshop(canvas);
    if(!engine){disabled=true;return}
@@ -205,17 +207,18 @@ export function engraving(image){
   const {x,y,w,h,top,bottom,mode}=options;
   const key=[image.src,x,y,w,h,top,bottom,innerWidth,devicePixelRatio,mode].join(',');
   if(key===painted)return;
-  if(mode==='low'||w*devicePixelRatio<1240||(mode!=='high'&&matchMedia('(pointer:coarse)').matches&&innerWidth<740)){
+  if(!needsEngraving(w,mode)){
    if(view)hide();return;
   }
   view={...options,key};invalidate();
   // Never block a drag, pinch or animated journey on a full 5K repaint.
   const now=performance.now(),fast=now-last<90;
-  last=now;clearTimeout(settle);cancelAnimationFrame(request);request=0;
-  if(fast)settle=setTimeout(()=>{request=requestAnimationFrame(draw)},80);
+  last=now;clearTimeout(settle);settle=0;cancelAnimationFrame(request);request=0;
+  if(fast)settle=setTimeout(()=>{settle=0;request=requestAnimationFrame(draw)},80);
   else request=requestAnimationFrame(draw);
  }
- image.addEventListener('load',()=>{if(view&&!request)request=requestAnimationFrame(draw)});
+ // A late load during a glide must not race the idle draw already queued.
+ image.addEventListener('load',()=>{if(view&&!request&&(!third||!settle))request=requestAnimationFrame(draw)});
  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();engine=null;invalidate()});
  canvas.addEventListener('webglcontextrestored',()=>{disabled=false;draw()});
  return {place,hide};

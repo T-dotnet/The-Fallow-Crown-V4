@@ -45,12 +45,15 @@ const fade=(a,b,length)=>'transparent,black '+100*a/length+'%,black '+(100-100*b
 export function createPanels(image,custom){
  const host=document.createElement('div'),loaded=new Map();
  const detail=plateDetail(host,loaded);
- let reduced=false;
+ const third=document.documentElement?.dataset?.campaign==='true';
+ const reserve=third&&globalThis.matchMedia?.('(pointer:coarse)').matches?1:2;
+ const failures=new Map();
+ let reduced=false,expiry,view;
  host.setAttribute('aria-hidden','true');host.id='atlas-plates';
  Object.assign(host.style,{position:'absolute',display:'none',pointerEvents:'none',userSelect:'none',isolation:'isolate'});
  // Below the glints, crossing lights and clouds, above reconstruction.
  (image.parentElement.querySelector('#engraving')||image).after(host);
- function load(entry,width,order){
+ function load(entry,width,order,hidden=false,priority=false){
   const {key,rect:[x,y,w,h],feather:[l,t,r,b]}=entry;
   const el=document.createElement('img');
   el.alt='';el.decoding='async';el.draggable=false;el.dataset.site=key;
@@ -59,34 +62,103 @@ export function createPanels(image,custom){
   Object.assign(el.style,{position:'absolute',left:x/width*100+'%',top:y/941*100+'%',
    width:w/width*100+'%',height:h/941*100+'%',opacity:0,pointerEvents:'none',
    maskImage:mask,maskComposite:'intersect',zIndex:order});
-  el.src=campaignArt(key);
+  if(third){
+   el.hidden=hidden;
+   if(priority)el.fetchPriority='high';
+  }
   host.append(el);loaded.set(entry,el);
-  el.decode().then(()=>{
+  function reveal(){
    if(loaded.get(entry)!==el)return;
+   failures.delete(entry);
    if(!reduced)el.style.transition='opacity .22s ease-out';
    el.style.opacity=1;
    if(!el.hidden)detail.schedule();
-  }).catch(()=>{el.remove();if(loaded.get(entry)===el)loaded.delete(entry)});
+  }
+  function failed(){
+   if(loaded.get(entry)!==el)return;
+   if(third&&el.complete&&el.naturalWidth)return reveal();
+   el.remove();loaded.delete(entry);
+   if(!third)return;
+   // A cached error can otherwise reissue the same request on every
+   // camera frame. Retry once while still, then wait for a later visit.
+   const first=!failures.has(entry),retry={after:performance.now()+(first?1200:5000)};
+   failures.set(entry,retry);
+   if(first)retry.timer=setTimeout(()=>{
+    if(view&&failures.get(entry)===retry){retry.after=0;place(view)}
+   },1200);
+  }
+  if(third&&!el.decode){el.onload=reveal;el.onerror=failed}
+  el.src=campaignArt(key);
+  if(el.decode)el.decode().then(reveal).catch(failed);
  }
- function hide(){detail.hide();host.style.display='none'}
- function place({x,y,w,h,top,bottom,winter,known,still,mode,selected}){
+ function blank(){detail.hide();host.style.display='none'}
+ function reconnect(){
+  for(const retry of failures.values())clearTimeout(retry.timer);
+  failures.clear();
+ }
+ function release(entry,el){
+  loaded.delete(entry);el.remove();
+  el.onload=el.onerror=null;
+  el.removeAttribute('src');
+ }
+ function hide(){
+  blank();
+  if(!third)return;
+  view=null;reconnect();
+  clearTimeout(expiry);expiry=undefined;
+  for(const [entry,el] of loaded)release(entry,el);
+ }
+ function place(options){
+  const {x,y,w,h,top,bottom,winter,known,still,mode,selected,goal}=options;
   reduced=still;
   const entries=custom||(winter?winterPanels:panels);
   // The northern master is one pixel narrower than its design grid.
   const width=winter&&!custom?1671:1672;
-  const {visible,opacity}=windowInto(x,y,w,h,top,bottom,innerWidth,devicePixelRatio,{entries,sourceWidth:width,known});
-  if(!opacity||!visible.length)return hide();
-  // Leave room to pan back without retaining every decoded painting
-  // from two campaigns in the DOM on small devices.
-  for(const [entry,el] of loaded){
-   el.hidden=!visible.includes(entry);
-   if(el.hidden&&el.complete&&(!entries.includes(entry)||loaded.size>visible.length+2)){
-    el.remove();loaded.delete(entry);
+  const crop={entries,sourceWidth:width,known};
+  const here=windowInto(x,y,w,h,top,bottom,innerWidth,devicePixelRatio,crop);
+  const {opacity}=here,visible=opacity?here.visible:[];
+  if(third){
+   view=options;
+   // Keep the current art during motion. The destination uses the same
+   // crop, density and discovery gates as the final stationary frame.
+   const end=goal?windowInto(goal.x,top+goal.y,goal.w,goal.h,top,bottom,innerWidth,devicePixelRatio,crop):here;
+   const wanted=end.opacity?end.visible:[];
+   if(!visible.length&&!wanted.length){
+    // Do not throw away fresh decodes during a brief pinch to overview.
+    if(loaded.size&&expiry===undefined)expiry=setTimeout(hide,900);
+    return blank();
    }
+   if(expiry!==undefined){clearTimeout(expiry);expiry=undefined}
+   const spare=[];
+   for(const [entry,el] of loaded){
+    el.hidden=!visible.includes(entry);
+    if(!entries.includes(entry))release(entry,el);
+    else if(el.hidden&&!wanted.includes(entry))spare.push(entry);
+   }
+   // In-flight images count too. Each district decodes to about 6 MiB.
+   for(let i=0;i<spare.length-reserve;i++)release(spare[i],loaded.get(spare[i]));
+   const focus=wanted.find(e=>e.key===selected||e.anchor===selected||e.also?.includes(selected));
+   const request=entry=>{
+    if(loaded.has(entry))return;
+    const retry=failures.get(entry);
+    if(retry&&retry.after>performance.now())return;
+    load(entry,width,entries.indexOf(entry),!visible.includes(entry),entry===focus);
+   };
+   if(focus)request(focus);
+   for(const entry of wanted)if(entry!==focus)request(entry);
+   if(!visible.length)return blank();
+  }else{
+   if(!visible.length)return blank();
+   for(const [entry,el] of loaded){
+    el.hidden=!visible.includes(entry);
+    if(el.hidden&&el.complete&&(!entries.includes(entry)||loaded.size>visible.length+2)){
+     el.remove();loaded.delete(entry);
+    }
+   }
+   for(const entry of visible)if(!loaded.has(entry))load(entry,width,entries.indexOf(entry));
   }
-  for(const entry of visible)if(!loaded.has(entry))load(entry,width,entries.indexOf(entry));
   Object.assign(host.style,{display:'block',left:x+'px',top:y+'px',width:w+'px',height:h+'px',opacity});
   detail.place({x,y,w,h,top,bottom,master:width,viewport:innerWidth,ratio:devicePixelRatio,opacity,mode,selected});
  }
- return {place,hide};
+ return {place,hide,reconnect};
 }

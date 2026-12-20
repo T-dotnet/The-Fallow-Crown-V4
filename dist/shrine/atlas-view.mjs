@@ -11,6 +11,13 @@ export const riverAnchors={
 };
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
+// Use the renderer's existing physical-width threshold before fetching
+// its optional reconstruction filters as well as before drawing them.
+export function needsEngraving(w,mode){
+ if(mode==='low'||w*(globalThis.devicePixelRatio||1)<1240)return false;
+ return mode==='high'||innerWidth>=740||!globalThis.matchMedia?.('(pointer:coarse)').matches;
+}
+
 // Fit the important part of a painting, independently of the position of
 // its caption. Bounds are [west, north, east, south] in the design grid.
 export function atlasFrame({width,height,room,anchor,first,bounds}){
