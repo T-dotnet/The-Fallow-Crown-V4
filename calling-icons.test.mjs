@@ -49,6 +49,12 @@ test('Each school has marks for all its techniques without revealing either hidd
  for(const invalid of ['job-missing','constructor','__proto__'])assert.equal(icon(invalid),icon('info'));
 });
 
+test('Opening Volley and Snow Blind have silhouettes independent of the basic commands',()=>{
+ for(const [skill,base] of [['skirmish','arrow'],['snowblind','inspect']]){
+  assert.equal(drawing(skill).includes(drawing(base)),false,skill);
+ }
+});
+
 test('The mason’s defensive art keeps its own key separate from the boss summon',()=>{
  const ward=schools.find(s=>s.id==='mason').skills.find(k=>k.type==='active');
  assert.equal(ward.id,'masonward');

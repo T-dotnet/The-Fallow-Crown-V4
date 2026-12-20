@@ -119,8 +119,8 @@ export function callingIcons(old,{f,s,g,ring,gem,star,petals,pair,ink,light,ruby
   s('M7 16 12 20',1.28,jade))+star(16,10,7.2,9.3,light)+gem(16,10,2.36,3.9,ruby)+
   enamel('M4 19 16 16 28 19 25 27 16 30 7 27Z',scarlet)+
   f('M14 19H18V21.5H21V25H18V28H14V25H11V21.5H14Z',light);
- const sunpike=scaled(9,-.4,.74,old.sunburst)+dot(21,11.4,4.7,scarlet)+
-  s('M3 29 22 10',6,ink)+s('M3 29 21 11',3.2)+
+ const sunpike=scaled(8.7,.12,.727,old.sunburst)+dot(21,11.4,4.7,scarlet)+
+  s('M3.4 28.6 22 10',6,ink)+s('M3.4 28.6 21 11',3.2)+
   enamel('M24 8 20 18 14 18 14 12Z',scarlet)+s('M14 18 21 11',1.31,light)+
   f('M6 24 2 19 4 9 7 16 11 20Z',ruby)+gem(4,28,2.7,2.7,light);
  const ransom=enamel('M13 3Q18 6 25 3L22 10C33 20 31 28 18 29C5 29 4 20 16 10Z',sea)+
@@ -147,6 +147,14 @@ export function callingIcons(old,{f,s,g,ring,gem,star,petals,pair,ink,light,ruby
   f('M1 3 21 8 24 11 8 8ZM25 11Q31 13 29 20L27 15 23 14Z',light)+
   s('M24 13 21 17 25 16.3',1.55,scarlet);
 
+ // Three flights fan out from a single draw. Keep air between the shafts at 16px.
+ const skirmish=pair(s('M5 12 11 26',2.45)+
+  f('M1 7 10.5 12 6 13.5 3 18Z')+f('M1 7 6 13.5 3 18Z',light)+
+  f('M5 21 10 23 13 30 7 27Z',jade))+
+  s('M16 9V29',2.7)+f('M16 1 22 12 16 10 10 12Z')+
+  f('M16 1V10L10 12Z',light)+gem(16,8,1.7,3,scarlet)+
+  f('M13 20 16 23 19 20V28L16 31 13 28Z',ruby)+s('M16 24V29',1.4,light);
+
  // A single sweet plume above three coals, then the teeth of the ice.
  const incense=f('M12 17C2 12 8 6 17 7Q24 7 19 1C34 7 18 12 13 10Q6 10 12 17Z',jade)+
   f('M16 15C22 15 19 10 28 10Q24 11 24 15L19 18Z',light)+
@@ -160,6 +168,13 @@ export function callingIcons(old,{f,s,g,ring,gem,star,petals,pair,ink,light,ruby
   f('M10 10 16 14V28Z',light)+f('M16 14 22 10 16 28Z',jade)+
   f('M1 2 9 5 16 1 23 5 31 2 30 10 23 8 16 13 9 8 2 10Z')+
   pair(f('M4 5 10 6 5 8Z',sea))+gem(16,7,4,4.5,sea)+gem(16,6,2,2.5,jade);
+ // Snow Blind. A band of snow crosses a lapis hood above icicle hems.
+ const snowblind=enamel('M16 1.5Q27 6 27 17L30 27 22 25 16 30 10 25 2 27 5 17Q5 6 16 1.5Z',lapis,2)+
+  f('M16 7 23 15 21 23 16 28 11 23 9 15Z',ink)+
+  pair(f('M9 15 10 24 6 26Z',jade))+
+  f('M2 15 30 10 27 17 22 18 20 25 18 19 13 20 11 24 10 20 5 21Z',jade)+
+  f('M1 15 31 10 27 14 4 19Z',light)+
+  gem(16,23,2.2,3,light)+star(16,8,6,5,light);
  const vigilance=pair(f('M1 6 6 10Q5 21 15 25L16 31Q7 28 3 20L9 23 2 16 6 18 1 13Z')+
   f('M1 6 6 10 6 16Z',light))+
   enamel('M16 23Q8 17 8 12Q9 6 16 11Q23 6 24 12Q24 17 16 23Z',scarlet,1.85)+
@@ -194,7 +209,7 @@ export function callingIcons(old,{f,s,g,ring,gem,star,petals,pair,ink,light,ruby
  // The trowel strikes the brick course. A light burns between the towers.
  const mortar=f('M2 20H16V25H2ZM18 20H25V25H18ZM6 27H14V31H6ZM16 27H30V31H16Z')+
   f('M4 22H14V24H4ZM18 28H28V30H18Z',scarlet)+
-  s('M16 14 25 5',2.5)+s('M22 9 28 3',6.2)+s('M23 8 27 4',3,scarlet)+
+  s('M16 14 25 5',2.5)+s('M22 9 28 3.6',6.2)+s('M23 8 27 4.5',3,scarlet)+
   enamel('M6 17 14 5 22 14Z',sea,1.9)+f('M6 17 14 5 15 11Z',light)+
   star(6,16.6,5.5,6.8,light)+f('M1 5 7 9 6 12ZM8 1 11 2 10 7Z',ruby);
  const highwall=pair(enamel('M2 6H5V10H8V6H11V14L9 16V28H2Z',lapis,1.8)+
@@ -228,9 +243,9 @@ export function callingIcons(old,{f,s,g,ring,gem,star,petals,pair,ink,light,ruby
  const named=Object.fromEntries(Object.entries(jobs).map(([id,mark])=>['job-'+id,mark]));
  const skills={reedshot,pyre,whiteout,poultice,sunpike,ransom,masonward,nightreel,polestar};
  const traits={
-  keeneye,skirmish:old.arrow+star(7,8,3.4,5,jade),
+  keeneye,skirmish,
   incense,coalheart:enamel('M16 29Q2 17 2 11Q4 0 16 7Q28 0 30 11Q30 17 16 29Z',scarlet)+scaled(7,6,.56,old.ember),
-  rimebite,snowblind:old.inspect+scaled(6,6,.625,ice),
+  rimebite,snowblind,
   fervour:f('M16 29Q2 17 2 11Q4 0 16 7Q28 0 30 11Q30 17 16 29Z')+
    f('M16 7 20 17 16 15 12 17Z',scarlet)+s('M16 12V23M11 18H21',2.22,ink),
   vigilance,pointblank,phalanx,cutpurse,brine,mortar,highwall,
