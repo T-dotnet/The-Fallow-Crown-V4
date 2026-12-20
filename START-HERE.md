@@ -127,6 +127,18 @@ node tools/qa/native-stage.cjs --battle=daybreak --heroic --film=in --shot=6 --p
 
 Use `--edition=2` for a matched Standard comparison. Use `--action=3` for the third event in an Auto battle. High is the desktop default for this diagnostic. The phone preset uses Auto. Inspect the reported pixel size, driver, textures, triangles and draw calls. Frame times include forced GPU completion. Compare repeated runs on the same driver and resolution. A software renderer does not predict phone or laptop frame rates.
 
+To check compatibility, pass a trusted previous checkout with all five acts and Heroic to `node tools/qa/v3-carryover.mjs /absolute/path/to/previous`. It runs that code and the current game in Node. It creates the old saves in memory, then replays their orders, manual slots, rewards and story checkpoints through both versions. It has no connection to browser storage.
+
+To compare the same shots across two revisions, keep the same driver, quality and frame count. Use a fresh output directory for each run. Omit the case names for a full sweep including 4K, 5K, mobile and V2. Add `--images` to keep WebP frames alongside the JSON.
+
+```sh
+node tools/qa/render-survey.mjs --list
+node tools/qa/render-survey.mjs --from=/absolute/path/to/previous --out=/tmp/old-field phone desktop
+node tools/qa/render-survey.mjs --compare=/tmp/old-field --out=/tmp/new-field phone desktop
+```
+
+In the native probe, `--detail` records each render pass. `--steady` lets an idle board reuse shadows and water reflections after the first frame. `--insets=88,200,112,82` sets the top, bottom, left and right margins in CSS pixels. Captures contain the rendered field. Check the surrounding HTML controls separately.
+
 Run `node tools/qa/campaign-media.mjs` to check the opening and ending timelines and their local media. Run `node tools/qa/varda-openings.mjs` and `node tools/qa/lantern-openings.mjs` to exercise the 3D stages, cast and camera paths for Acts III–V. The optional `tools/qa/compare.cjs` script renders matched Glassfen frames using a native OpenGL ES context. Its header lists the capture dependencies.
 
 To check the fitting room, run the following from the repository root while the local server is running. The browser scripts use Playwright in a new Chromium profile. Set `BROWSER` if Chromium is installed outside `/usr/bin/chromium`.

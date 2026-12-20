@@ -8,7 +8,8 @@ const {fileURLToPath,pathToFileURL}=require('node:url');
 const {createCanvas,Path2D,Canvas}=require('@napi-rs/canvas');
 const {createWebGLRenderingContext}=require('node-gles-webgl2');
 const sharp=require('sharp');
-const load=asset=>import(pathToFileURL(path.resolve(__dirname,'../../dist',asset)).href);
+let dist=path.resolve(__dirname,'../../dist');
+const load=asset=>import(pathToFileURL(path.resolve(dist,asset)).href);
 const round=n=>Math.round(n*10)/10;
 const median=values=>values.slice().sort((a,b)=>a-b)[Math.floor(values.length/2)];
 const now=()=>performance.now();
@@ -17,7 +18,7 @@ function options(args){
  const opts={};
  for(const flag of args){
   const [key,...tail]=flag.slice(2).split('=');
-  assert.ok(/^--(edition|battle|heroic|size|dpr|phone|quality|frames|yaw|diorama|film|shot|progress|image|webp|action|demo|detail)$/.test('--'+key)&&flag.startsWith('--'),flag);
+  assert.ok(/^--(edition|battle|heroic|size|dpr|phone|quality|frames|yaw|diorama|film|shot|progress|image|webp|action|demo|detail|from|insets|steady)$/.test('--'+key)&&flag.startsWith('--'),flag);
   opts[key]=tail.length?tail.join('='):true;
  }
  const [width,height]=(opts.size||'768x480').split('x').map(Number);
@@ -35,7 +36,16 @@ function options(args){
  if(opts.action)assert.ok(!opts.film&&Number.isInteger(Number(opts.action))&&Number(opts.action)>0);
  const progress=Number(opts.progress??.5);
  assert.ok(progress>=0&&progress<=1);
- return {...opts,width,height,edition,ratio,frames,id,heroic,coarse,quality,progress};
+ if(opts.from)dist=path.resolve(opts.from,'dist');
+ const bounds={};
+ if(opts.insets){
+  const sides=opts.insets.split(',').map(Number);
+  assert.ok(sides.length===4&&sides.every(k=>Number.isFinite(k)&&k>=0),'Use top,bottom,left,right in CSS pixels');
+  const [top,bottom,left,right]=sides;
+  assert.ok(top+bottom<height&&left+right<width,'No field inside these insets');
+  Object.assign(bounds,{top,bottom,left,right});
+ }
+ return {...opts,width,height,edition,ratio,frames,id,heroic,coarse,quality,progress,bounds};
 }
 
 function context(width,height){
@@ -115,7 +125,13 @@ async function battle(o,env){
  let state=rules.start(['lantern','varda'].includes(encounter)?{}:freshCompany());
  const scene=await makeScene(canvas,state,()=>{});
  const pose={yaw:homeAngle+Number(o.yaw||0),zoom:1,x:0,z:0,tilt:o.diorama?1:0};
- const base=frameCourt(o.width,o.height,pose);
+ // On a wide V3 screen the watch moves to the side. Leave room for
+ // the star above the apse just as the real HUD's bounds() does.
+ const bounds={...o.bounds};
+ if(encounter==='glassfen'&&o.edition===3&&o.width>=640&&o.height>=360&&o.width>=o.height){
+  bounds.vista=(await load('v3/glassfen/apse.mjs')).apseSummit;
+ }
+ const base=frameCourt(o.width,o.height,pose,bounds);
  const lens=o.edition===3?(await load('v3/lens/camera.mjs')).lensView:v=>v;
  let clip,shot=base,tag='board';
  if(o.action){
@@ -132,7 +148,7 @@ async function battle(o,env){
   }):battleFocus();
   if(late){
    Object.assign(camera.cam,pose);
-   camera.resize([o.width,o.height],{});
+   camera.resize([o.width,o.height],bounds);
   }
   let i=0;
   orders:for(let n=0;!state.result&&n<150;n++){
@@ -163,7 +179,7 @@ async function battle(o,env){
  return {scene,tag,draw(dt){
   const view=lens(shot,{base,zoom:1,mode:o.diorama?'diorama':clip?'action':'sharp',
    state,width:o.width,height:o.height,board,world:scene,clip,auto:!!clip});
-  scene.draw({state,time:2.315+dt,view,mode:'',target:'',clip,clean:true,redraw:true});
+  scene.draw({state,time:2.315+dt,view,mode:'',target:'',clip,clean:true,redraw:!o.steady||dt===0});
  }};
 }
 async function run(o){
@@ -173,9 +189,25 @@ async function run(o){
  scene.resize(o.width,o.height,1,o.quality);
  assert.deepEqual([canvas.width,canvas.height],[size.x,size.y]);
  const setup=round(now()-start),timings=[];
- const {info}=scene.art.gl;
+ const {gl:renderer,u}=scene.art,{info}=renderer;
+ const history=[];
+ // Read Three's counters around each pass. No timer queries or extra
+ // GPU flushes, so the timings still include the cost of the whole frame.
+ if(o.detail){
+  const render=renderer.render;
+  renderer.render=function(root,camera){
+   const target=this.getRenderTarget();
+   const pass=!target?'finish':root.overrideMaterial?'shadow':u.reflection.value?'mirror':'surface';
+   const {calls,triangles}=info.render;
+   const result=render.call(this,root,camera);
+   history.at(-1).push({pass,calls:info.render.calls-calls,triangles:info.render.triangles-triangles,
+    pixels:target?[target.width,target.height]:[size.x,size.y]});
+   return result;
+  };
+ }
  try{
   for(let i=0;i<o.frames;i++){
+   if(o.detail)history.push([]);
    const t=now();
    draw(i/30);gl.finish();
    timings.push(round(now()-t));
@@ -190,14 +222,15 @@ async function run(o){
   for(let i=0;i<pixels.length;i+=4*43){lo=Math.min(lo,pixels[i]);hi=Math.max(hi,pixels[i])}
   assert.ok(hi-lo>42,'No image contrast');
   if(o.image)await sharp(pixels,{raw:{width:size.x,height:size.y,channels:4}}).flip().webp({quality:Number(o.webp||90)}).toFile(o.image);
-  const {u}=scene.art,report={
+  const report={
    battle:o.id,edition:o.edition,heroic:o.heroic,shot:tag,pixels:[size.x,size.y],
    coarse:o.coarse,mode:o.quality,msaa:size.samples,relief:round(u.detailTier.value),
    engraving:u.cuts.value?.image?.width||0,shadow:u.shadowInk.value?.image?.width||0,
    ...info.memory,drawCalls:info.render.calls,triangles:info.render.triangles,programs:info.programs.length,
    setupMs:setup,firstFrameMs:timings[0],medianWarmMs:timings.length>1?median(timings.slice(1)):null
   };
-  if(o.detail)Object.assign(report,{sources:env.textures,frameMs:timings,renderer:gl.getParameter(gl.RENDERER)});
+  if(o.detail)Object.assign(report,{sources:env.textures,frameMs:timings,renderer:gl.getParameter(gl.RENDERER),
+   redraw:o.steady?'on demand':'forced',passes:history});
   console.log(JSON.stringify(report));
  }finally{
   if(scene.dispose)scene.dispose();else scene.art.gl.dispose();
