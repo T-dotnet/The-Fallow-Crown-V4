@@ -81,6 +81,11 @@ function brocade(texture){
  const ctx=texture?.image?.getContext?.('2d');
  if(!ctx)return;
  ctx.save();
+ if(globalThis.document?.documentElement?.dataset?.edition==='v3'){
+  // A new sheet may still have its drawing scale. Set it absolutely.
+  const density=(texture.image.width||512)/512;
+  ctx.setTransform(density,0,0,density,0,0);
+ }
  ctx.translate(256,250);ctx.scale(1,.666);
  const thread=(shape,fill,stroke,w)=>{
   const p=new Path2D(shape);
@@ -107,7 +112,11 @@ export function dressSela(actor,art){
  if(actor.id!=='mage'||actor.sword.userData.tideRose)return actor;
  engrave(actor.sword,m=>setting(m,actor.sword.userData.tipY));
  engrave(direct(actor.neck),diadem);
- brocade(actor.cape.material.uniforms?.vesture?.value);
+ const fabric=actor.cape.material;
+ brocade(fabric.uniforms?.vesture?.value);
+ // The renderer may first discover the high-density buffer after dressing.
+ if(fabric.userData&&fabric.uniforms?.vesture&&globalThis.document?.documentElement?.dataset?.edition==='v3')
+  fabric.userData.restitch=brocade;
  actor.sword.userData.tideRose=true;
  return actor;
 }

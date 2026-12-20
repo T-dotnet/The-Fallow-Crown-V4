@@ -18,24 +18,24 @@ function dye(mesh,fn){
   const z=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3;
   const fabric=fn(surface.getX(i),x,y,z);
   if(!fabric)continue;
-  const [tag,colour]=fabric;
+  const [tag,colour,keepUV]=fabric;
   for(let j=i;j<i+3;j++){
    surface.setX(j,tag);
    const c=typeof colour==='function'?colour(p.getX(j),p.getY(j),p.getZ(j)):colour;
-   pigment.setXYZ(j,...rgb(c));uv.setXY(j,0,0);
+   pigment.setXYZ(j,...rgb(c));if(!keepUV)uv.setXY(j,0,0);
   }
  }
  for(const key of [surface,pigment,uv])key.needsUpdate=true;
 }
 
-function clothing(a,lamp){
+function clothing(a,lamp,trim){
  // Across the front, the turned edge of the scarf dips with the neck.
  const scarf=(x,y,z)=>{
   const h=y+.43*Math.max(0,z)+.018*sin(24*x);
   return lamp?blend(ox,'d1a877',smooth(.383,.455,h)):blend(lapis,petrol,smooth(.345,.433,h));
  };
  dye(direct(a.torso),(type,x,y,z)=>{
-  if(type===BROCADE)return [CLOTH,scarf];
+  if(type===BROCADE)return [CLOTH,scarf,trim];
   if(type===WOOD)return [LEATHER,hide];
   if(type===CLOTH&&y<.073)return [LEATHER,shadow];
   if(!lamp)return;
@@ -286,8 +286,8 @@ function bearing(a,lamp,p,e,t,options){
  }
 }
 
-export function civicKit(a,lamp){
- clothing(a,lamp);
+export function civicKit(a,lamp,trim=false){
+ clothing(a,lamp,trim);
  if(lamp){
   a.sword.scale.set(.792,1,.792);
   engrave(a.sword,m=>{

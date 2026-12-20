@@ -1,6 +1,7 @@
 // Portraits use the same pigment and light shader as the existing soldiers.
 // The millimetre portrait grid is used for both carving and painting.
 import * as T from './vendor/three.module.min.js';
+import {edging,cordEdge} from './companion-weave.mjs';
 import {setting,hatband,feather,waveComb,pendant,edgeStitch} from './companion-filigree.mjs';
 import {unit,cross,sub,sin,cos,TAU,PI,shift,mix,clamp,rng,zero,blend,tint,smooth,
   SKIN,ENEMY,GLAZE,METAL,CLOTH,gilt,gold,brass,ivory} from './forge.mjs';
@@ -411,7 +412,9 @@ function ferryman(m,p){
   bead(m,f(.087,.074,.036),.007,gilt);
  }
  const fold=(v,a)=>shift(v,0,.009*sin(2*a)-.006*cos(a));
+ const crown=m.tags.length;
  m.lathe(zero,[[.153,.103,.119],[.199,.116,.127],[.245,.124,.119,-.011,-.014],[.269,.104,.108,-.019,-.029],[.277,.037,.058,-.026,-.036],[.274,.019,.036,-.033,-.052]],'633126',CLOTH,22,0,.46,fold);
+ edging(m,crown+22*6,22,1,11);
  m.lathe(zero,[[.148,.111,.123],[.155,.118,.128],[.17,.117,.13],[.198,.116,.129],[.208,.113,.124],[.21,.109,.123]],j=>[brass,p.shade,p.main,gold,brass][j],METAL,22,0,.33,fold,false);
  for(let i=-6;i<=6;i++){
   const a=.217*i;
@@ -596,9 +599,12 @@ function millwright(m,p){
   }
  }
  const warp=(v,a)=>shift(v,.003*cos(9*a),.014*sin(a)+.023*cos(a)+.002*sin(6*a),-.013);
+ const cap=m.tags.length;
  m.lathe(zero,[[.168,.112,.129],[.203,.116,.13],[.226,.112,.113],[.258,.089,.092,-.008,-.012],
   [.275,.04,.05,-.015,-.026],[.274,.011,.013,-.031,-.028]],
   (j,i)=>j<1?'782619':i%3?'9b2918':'ad3820',CLOTH,26,0,.59,warp);
+ // Hammer marks echo the neck binding above the rolled brass lattice.
+ edging(m,cap+26*6,26,1,13);
  const edge=(a,h)=>shift(wave(a,h),.011*sin(a),0,.005*cos(a));
  for(const y of [.172,.196])cast(m,row(40,t=>edge(t*TAU,y)),.0027,gold);
  for(const d of [1,-1])cast(m,row(120,t=>edge(t*TAU,.184+.007*d*cos(18*t*TAU))),.0023,gilt);
@@ -627,6 +633,7 @@ function wayfinder(m,p){
  const rim=hoops[0].map(v=>shift(v,-v[0]*.072,-.009,.003));
  m.join(rim,hoops[0],lining,CLOTH,false);
  cast(m,rim,.003,gold);
+ const cowl=m.tags.length;
  for(let i=1;i<hoops.length;i++)for(let j=0;j<48;j++){
   const a=hoops[i-1],b=hoops[i],na=normals[i-1],nb=normals[i];
   const phase=(j-23.5)*.612-depths[i]*3.764;
@@ -634,6 +641,8 @@ function wayfinder(m,p){
   const dye=i===1?lining:i===2?'ffc04c':blend('c05a1c','fba31a',fold);
   m.quad(a[j],a[j+1],b[j+1],b[j],dye,CLOTH,[na[j],na[j+1],nb[j+1],nb[j]]);
  }
+ // Repeat the swallow on the outer fold behind the plain gold lip.
+ edging(m,cowl+2*48*6,48,2,6);
  const seam=row(19,t=>sweep(.5,.115+.885*t));
  cast(m,seam,.0029,'a54c1c',CLOTH);
  cast(m,seam.map(v=>shift(v,0,.0025)),.0014,'f1c567',CLOTH,4);
@@ -644,7 +653,10 @@ function wayfinder(m,p){
    const a=(t-.5)*TAU;
    return [(.165+.004*j)*sin(a),-.063+.017*j-.034*cos(a)+.018*sin(a*2),(.163-.01*j)*cos(a)-.014];
   });
+  const first=m.tags.length;
   cast(m,edge,.021,j===2?lining:j%2?'f6a22c':amber,CLOTH,7);
+  // The second facet of the upper roll is visible above the green fold.
+  if(j===3)cordEdge(m,first+6,33,11,7);
  }
  for(const s of [-1,1]){
   const f=side(s);

@@ -4,7 +4,7 @@
 import {GLAZE,METAL,CLOTH,SKIN,brass,gold,gilt,ivory,PI,TAU,sin,cos,
  shift,lerp,blend,tint,zero,rng,spin} from './forge.mjs';
 import {STEEL,LEATHER,ENAMEL,BROCADE,FUR} from './materials.mjs';
-import {tailored} from './companion-weave.mjs';
+import {edging,tailored} from './companion-weave.mjs';
 
 const onyx='111b2b',mahogany='633322',brandy='824322',copper='bb7036';
 const row=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n,i));
@@ -57,9 +57,11 @@ export function shawl(m,id){
   const z=(bow?.126:.143)-j*.009;
   const profile=[[y,w*.88,z-.029],[y+.008,w*.991,z-.006],[y+.016,w+.002,z+.001],
    [y+.031,w+.007,z+.005],[y+.055,w-.007,z-.001],[y+.068,w-.024,z-.027],[y+.07,w-.047,z-.053]];
+  const first=m.tags.length;
   const rings=m.lathe(zero,profile.map(([h,w,r])=>[h,w*breadth,r]),i=>[
     tint(hue,.56),j===0?brass:tint(hue,.72),hue,blend(hue,light,.16),blend(hue,light,.36),tint(hue,.71)
    ][i],BROCADE,32,0,.46,wave);
+  if(j===2)edging(m,first+2*32*6,32,2,8);
   if(j===0||j===2){
    const fold=rings[2];
    cord(m,[...fold,fold[0]],j===0?.0031:.0019,j===0?gold:healer?ivory:light,j===0?METAL:CLOTH);
@@ -310,10 +312,12 @@ function hoodEnd(m){
   ];
  };
  const hues=['143225','1c482a','22512a','355d33','24502a','142e25','557437','192f20'];
+ const first=m.tags.length;
  for(let i=0;i<32;i++)for(let j=0;j<hues.length;j++){
   const u=i/32,v=j/hues.length;
   m.quad(P(u,v),P(u+.03125,v),P(u+.03125,v+.125),P(u,v+.125),hues[j],CLOTH);
  }
+ edging(m,first+2*6,32,3,4,hues.length);
  for(const v of [.68,.96])cord(m,row(32,u=>shift(P(u,v),0,0,.0027)),v>.8?.0028:.0018,v>.8?brass:'aa9a57',v>.8?METAL:CLOTH);
  for(let i=0;i<28;i++){
   const u=(i+.33)/28;
@@ -391,9 +395,11 @@ function snowCowl(m){
    .426-.068*h+.015*cos(a*3)-.067*h*cos(a)+roll*(.057-.076*h),
    -.021-(.196+.016*h)*cos(a)-.009*sin(t*22+h)-.112*roll];
  };
+ const first=m.tags.length;
  for(let i=0;i<32;i++)for(let j=0;j<6;j++){
   const u=i/32,v=j/6;
   m.quad(P(u,v),P(u+1/32,v),P(u+1/32,v+1/6),P(u,v+1/6),['b25a1d','cb7023','dc841b','ca6117','9c4a16','2b3c37'][j],CLOTH);
  }
+ edging(m,first+6,32,3,4,6);
  for(const h of [0,.82,.97])cord(m,row(32,u=>P(u,h)),.0027,h===0?brass:gold);
 }

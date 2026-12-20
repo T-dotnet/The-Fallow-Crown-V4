@@ -7,7 +7,7 @@ import {winterCompanions} from './winter-company.mjs';
 import {glove} from './vestments.mjs';
 import {animate} from './motion.mjs';
 import {facePaint,portrait,throat} from './companion-faces.mjs';
-import {clothPaint,Coiffure,coatGrid,textileUV,tailored} from './companion-weave.mjs';
+import {clothPaint,Coiffure,coatGrid,textileUV,tailored,edging} from './companion-weave.mjs';
 import {shawl,waist,spaulder,fleece,flyaways,lacing,fittings} from './companion-tailoring.mjs';
 
 const ink='111c24',hide='452622',mahogany='754026',stitch='d79356',bone='fff2ca';
@@ -144,8 +144,10 @@ function coat(m,id,p){
   }
  }
  if(winterCuts[id]){
+  const first=m.tags.length;
   m.lathe(zero,[[.308,.143,.121],[.34,.174,.139],[.383,.158,.121],[.408,.101,.091]],
    (j,k)=>j===0?brass:j===1?p.shade:p.main,CLOTH,22,0,.53,(q,a)=>shift(q,0,.017*sin(a*2)-.049*cos(a),.007*sin(4*a)));
+  edging(m,first+22*6,22,1,11);
   winterKit(m,id);fleece(m,id);
  }else shawl(m,id);
  waist(m,id,p);
@@ -351,7 +353,10 @@ function tideglass(m,p){
  m.ring([0,p.tip,0],.086,.092,gilt,METAL,24,'xy');
  sigil(m,[0,p.tip,.073],.039,'ebffff',6);
 }
-export function recruit(id,art){
+// Varda fits its own head, cloak, boots and tools to these joints.
+// Leave those batches empty until the civic sculptor fills them in place.
+const empty=()=>{};
+export function recruit(id,art,{refit=false}={}){
  const p=cuts[id];
  if(!p)throw new Error('Unknown companion '+id);
  const root=group(art.actors),rig=group(root,[0,.635,0]),torso=group(rig),neck=group(torso,[0,id==='guard'||id==='smith'?.455:.446,.002]);
@@ -363,12 +368,12 @@ export function recruit(id,art){
  const make=(joint,f)=>bake(joint,m=>f(m,id,p));
  make(rig,robe).scale.set(p.width,1,p.width);
  make(torso,coat).scale.set(p.width,1,p.width);
- const cape=make(torso,mantle),arms=[],legs=[];
- const head=bake(neck,m=>{portrait(m,id,p);flyaways(m,id)},facePaint(id,work));
+ const cape=make(torso,refit?empty:mantle),arms=[],legs=[];
+ const head=refit?bake(neck,empty):bake(neck,m=>{portrait(m,id,p);flyaways(m,id)},facePaint(id,work));
  head.scale.setScalar(id==='guard'||id==='smith'?.874:.829);
  for(const sign of [-1,1]){
   const thigh=group(rig,[sign*.077,0,0]),shin=group(thigh,[0,-.3,0]),foot=group(shin,[0,-.28,0]);
-  for(const [name,joint] of Object.entries({thigh,shin,foot}))bake(joint,m=>legwear(m,name,id,p)).scale.set(p.width,1,p.width);
+  for(const [name,joint] of Object.entries({thigh,shin,foot}))bake(joint,refit&&name==='foot'?empty:m=>legwear(m,name,id,p)).scale.set(p.width,1,p.width);
   legs.push({thigh,shin,foot,sign});
   const shoulder=group(torso,[sign*.145*p.width,.348,0]),elbow=group(shoulder,[0,-.211,0]),hand=group(elbow,[0,-.198,0]);
   bake(shoulder,m=>sleeve(m,sign,id,p)).scale.set(p.width,1,p.width);
@@ -377,12 +382,13 @@ export function recruit(id,art){
   arms.push({shoulder,elbow,hand,sign});
  }
  const weapon={archer:longbow,guard:oar,healer:lantern,mage:tideglass,smith:millHammer,scout:iceHook}[id];
- const sword=bake(arms[1].hand,m=>{weapon(m,p);if(id!=='archer')fittings(m,id,p)});
+ const sword=bake(arms[1].hand,refit?empty:m=>{weapon(m,p);if(id!=='archer')fittings(m,id,p)});
  sword.userData.tipY=p.tip;
  if(id==='guard')sword.name='Tovin’s oar';
  if(id==='smith')sword.name='Borin’s mill hammer';
  if(id==='scout')sword.name='Zora’s ice hook';
- const guard=id==='guard'?bake(arms[0].hand,ferry,work,[-.019,0,.066]):null;
+ const guard=id==='guard'?bake(arms[0].hand,refit?empty:ferry,work,[-.019,0,.066]):null;
  const a={id,root,rig,torso,neck,cape,legs,arms,sword,guard,ready:head.material?.userData?.ready,tails:[],ally:true,ranger:id==='archer',fen:id==='scout'};
- animate(a,0);return a;
+ if(!refit)animate(a,0);
+ return a;
 }

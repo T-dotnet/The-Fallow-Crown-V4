@@ -7,8 +7,9 @@ import {mobileDisplay} from './resolution.mjs';
 
 const swatches={
  cloak:[0,0,512,512],brocade:[0,512,256,256],stole:[256,512,128,256],
- etch:[384,512,128,256]
+ etch:[384,512,128,256],chasing:[384,512,128,212],binding:[384,728,128,40]
 };
+const third=()=>globalThis.document?.documentElement?.dataset?.edition==='v3';
 const dye={
  // Ground, shade, border, silk, couching, stone and a second thread.
  archer:['265339','112f25','934824','9eb263','edc669','c75827','cc8143'],
@@ -278,6 +279,41 @@ function stole(ctx,id,p){
  lozenge(ctx,0,174,25,gold);lozenge(ctx,0,174,20,shade);
  ctx.restore();
 }
+// One repeat of each household's edge embroidery. A paired sprig bends
+// around a jewel at the front seam, on the rolled cloth itself. Leave the
+// ground transparent so each individual fold keeps its own dye and shade.
+const braids={
+ // Bow feather, ferry wake, healing bud and the two tides.
+ archer:['M10 0Q34 -8 62 0','M12 -2L26 -12 21 -4 38 -13 32 -3 50 -10 44 -2 27 -1Z'],
+ guard:['M9 2Q20 -11 31 1T54 0L63 0','M14 5Q25 12 33 3Q27 17 14 5M33 -6Q42 -14 51 -6L40 -5Z'],
+ healer:['M8 0Q24 8 33 -1T62 0','M13 -3Q13 -15 25 -8Q21 -2 13 -3M24 -3Q30 -11 32 -4Q32 2 24 -3'],
+ mage:['M8 0Q22 -12 31 -1C43 13 47 -11 62 0','M15 0Q27 14 31 3Q22 7 19 -2M34 -2Q42 -12 49 -5L42 -3Z'],
+ // Hammer face, swallow wing, candle flame and bridge arches.
+ smith:['M9 0L19 -6 31 1 43 -6 55 0H63','M18 -12L26 -6 19 -2 13 -6ZM26 5L33 2 39 7 32 10Z'],
+ scout:['M9 0Q21 4 35 -2T63 0','M12 -3Q25 -12 43 -11L29 -5 38 -5 20 0ZM21 5L41 0 27 9Z'],
+ torch:['M7 0Q23 10 36 0T62 0','M14 -1Q11 -9 23 -13Q18 -8 25 -7Q32 -9 30 -12Q34 1 20 1Z'],
+ marshal:['M9 -2H62M12 6Q25 -9 36 6Q46 -7 58 6','M20 -6L25 -12 30 -6ZM33 2H39L37 10H35Z']
+};
+function binding(ctx,id,p){
+ const [,dark,edge,silk,gold,jewel]=p;
+ // Amber is the ground on Zora’s hood. Turn the thread over so the
+ // swallow stays dark against the sunlit fold and the gold shines through.
+ const shade=id==='scout'?gold:dark,thread=id==='healer'?edge:id==='scout'?dark:gold;
+ const [vine,leaf]=braids[id];
+ ctx.translate(64,20);
+ ctx.globalAlpha=.85;
+ for(const y of [-14,14]){
+  ctx.fillStyle=shade;ctx.fillRect(-64,y,128,2);
+  ctx.fillStyle=thread;ctx.fillRect(-64,y-1,128,1.35);
+ }
+ mirror(ctx,()=>{
+  line(ctx,vine,shade,4.2);line(ctx,vine,thread,1.75);
+  line(ctx,leaf,shade,1.5);shape(ctx,leaf,thread);
+  speck(ctx,53,0,2.8,shade);speck(ctx,53,-.8,1.8,glint);
+ });
+ lozenge(ctx,0,0,14,shade);lozenge(ctx,0,0,12,thread);
+ lozenge(ctx,0,0,8,id==='healer'?gold:jewel);lozenge(ctx,-1,-2,3,id==='healer'?silk:glint);
+}
 function etch(ctx){
  ctx.scale(1,2);
  // Dark and light lips of chasing. Fine lines fade to the local dye when
@@ -293,7 +329,7 @@ function etch(ctx){
  ctx.fillStyle=cavity;ctx.fillRect(0,104,128,5);ctx.fillStyle=glint;ctx.fillRect(0,103,128,2);
  ctx.globalAlpha=1;
 }
-function sheet(id,density=1){
+function sheet(id,density=1,pattern=id){
  const canvas=document.createElement('canvas');
  canvas.width=512*density;canvas.height=768*density;
  const ctx=canvas.getContext('2d');
@@ -301,9 +337,12 @@ function sheet(id,density=1){
  ctx.scale(density,density);
  const p=dye[id].map(c=>'#'+c);
  ctx.lineCap=ctx.lineJoin='round';
- for(const [k,fn] of Object.entries({cloak,brocade:field,stole,etch})){
+ const panels=third()?{cloak,brocade:field,stole,chasing:etch,binding}:{cloak,brocade:field,stole,etch};
+ for(const [k,fn] of Object.entries(panels)){
   const [x,y,w,h]=swatches[k];
-  ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();fn(ctx,id,p);ctx.restore();
+  ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
+  if(k==='chasing')ctx.scale(1,h/256);
+  fn(ctx,k==='binding'?pattern:id,p);ctx.restore();
  }
  const result=new T.CanvasTexture(canvas);
  result.name=id+' · goldwork';result.flipY=false;result.anisotropy=4*density;
@@ -374,11 +413,11 @@ const touch=`
  c+=giltThread*vec3(.92,.693,.372)*(.065+.23*gloss*gloss+.075*fres);
  c+=vec3(.064,.087,.124)*giltThread*(1.-sunValue)*fres;
 `;
-export function clothPaint(id,source){
+export function clothPaint(id,source,pattern=id){
  if(!globalThis.document||!source?.isShaderMaterial)return source;
  const level=source.uniforms.detailTier;
  const density=level?.value>1?2:1;
- const texture=sheet(id,density);
+ const texture=sheet(id,density,pattern);
  if(!texture)return source;
  const fragmentShader='uniform sampler2D vesture;\n'+source.fragmentShader
     .replace('vec3 c;\n float relief=1.;',dyeLayer+'\n vec3 c;\n float relief=1.;')
@@ -396,37 +435,59 @@ export function clothPaint(id,source){
   material.onBeforeRender=()=>{
    if(level.value<=1)return;
    material.onBeforeRender=before;
-   const full=sheet(id,2);
+   const full=sheet(id,2,pattern);
    if(!full)return;
+   material.userData.restitch?.(full);
    material.uniforms.vesture.value=full;
    texture.dispose();
   };
  }
  return material;
 }
+const panel=kind=>swatches[kind==='etch'&&third()?'chasing':kind];
 export function textileUV(kind,u,v){
- const [x,y,width,height]=swatches[kind];
+ const [x,y,width,height]=panel(kind);
  // A few pixels of bleed prevent a bright line at the back seam.
  return [2+(x+3+(width-6)*u)/512,(y+3+(height-6)*v)/768];
 }
-const indices=[0,1,2,0,2,3];
-function face(m,start,corners){
- for(let i=0;i<6;i++){
-  const p=corners[indices[i]];
-  m.uv[(start+i)*2]=p[0];m.uv[(start+i)*2+1]=p[1];
+// A lathed panel and a hair tube both use the same two triangles. Write
+// the shared diagonal directly, without allocating four tiny UV pairs per
+// quad on every costume, including the thousands of swept hair segments.
+function rectangle(uv,first,u,v,a,b,turn=false){
+ const x=first*2+(turn?1:0),y=first*2+(turn?0:1);
+ uv[x]=u;uv[y]=v;uv[x+2]=a;uv[y+2]=v;uv[x+4]=a;uv[y+4]=b;
+ uv[x+6]=u;uv[y+6]=v;uv[x+8]=a;uv[y+8]=b;uv[x+10]=u;uv[y+10]=b;
+}
+export function coatGrid(m,first,n,rows,kind,{repeat=1,cape=false,stride=rows}={}){
+ const [left,top,w,h]=panel(kind),width=n/repeat;
+ // A rolled seam frames a complete jewel at the breast. Other garments
+ // wrap across the spine so the painted front stays continuous.
+ const front=kind==='binding'?width/2:Math.floor(n/2);
+ for(let j=0;j<rows;j++){
+  const y=(top+3+(h-6)*(cape?j/rows:1-j/rows))/768;
+  const z=(top+3+(h-6)*(cape?(j+1)/rows:1-(j+1)/rows))/768;
+  for(let i=0;i<n;i++){
+   const k=first+(cape?i*stride+j:j*n+i)*6;
+   const x=(cape&&kind!=='binding'?i:(i+front)%width)/width;
+   const a=2+(left+3+(w-6)*x)/512,b=2+(left+3+(w-6)*(x+1/width))/512;
+   rectangle(m.uv,k,a,y,b,z);
+  }
  }
 }
-export function coatGrid(m,first,n,rows,kind,{repeat=1,cape=false}={}){
- const width=n/repeat;
- for(let j=0;j<rows;j++){
-  const y=cape?j/rows:1-j/rows;
-  const z=cape?(j+1)/rows:1-(j+1)/rows;
-  for(let i=0;i<n;i++){
-   const k=first+(cape?i*rows+j:j*n+i)*6;
-   // Wrap across the spine so the painted front stays continuous.
-   const x=(cape?i:(i+Math.floor(n/2))%width)/width,b=x+1/width;
-   face(m,k,[textileUV(kind,x,y),textileUV(kind,b,y),textileUV(kind,b,z),textileUV(kind,x,z)]);
-  }
+// Rolled collars are lathed in rows. The tucked ends of the hood were
+// sewn down the length of each column, with an unembroidered selvedge.
+export function edging(m,first,n,rows,repeat,stride=0){
+ if(third())coatGrid(m,first,n,rows,'binding',{repeat,cape:!!stride,stride});
+}
+// The outer facet of a swept cord runs across the seam. Turn the repeat
+// through a quarter circle as the thread follows the next ring of cloth.
+export function cordEdge(m,first,n,repeat,stride){
+ if(!third())return;
+ const [x,y]=textileUV('binding',0,0),[r,b]=textileUV('binding',1,1);
+ const width=n/repeat,step=(r-x)/width;
+ for(let i=0;i<n;i++){
+  const u=x+i%width*step;
+  rectangle(m.uv,first+i*stride*6,b,u+step,y,u,true);
  }
 }
 export function tailored(m,kind,repeat,...args){
@@ -443,7 +504,7 @@ export class Coiffure extends Forge{
   if(material!==GLAZE||sides<5||closed||path.length<5)return;
   for(let i=0;i<path.length-1;i++)for(let j=0;j<sides;j++){
    const u=4+j/sides,v=4+(j+1)/sides,a=(i+1)/(path.length-1),b=i/(path.length-1);
-   face(this,first+(i*sides+j)*6,[[u,a],[v,a],[v,b],[u,b]]);
+   rectangle(this.uv,first+(i*sides+j)*6,u,a,v,b);
   }
  }
 }
