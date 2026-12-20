@@ -5,6 +5,7 @@ import {survey} from './dist/lantern/survey.mjs';
 import {rules} from './dist/lantern/combat.mjs';
 import {buildLand,drive} from './dist/v3/heroic/hunger-land.mjs';
 import {millOrigin,gearing,bigTeeth,smallTeeth} from './dist/v3/heroic/hunger-land-wheels.mjs';
+import {heroicPlan,heroicView} from './dist/v3/heroic/film.mjs';
 
 const board=survey('daybreak',true),combat=rules(board),start=combat.start({weatherVersion:1});
 const [west,east]=board.wheels;
@@ -15,6 +16,22 @@ art.u.sea.value=.032;
 const land=await buildLand(art,board);
 const home={look:[0,2.4,-1],span:16,pitch:.6,yaw:-.367};
 const object=name=>land.root.getObjectByName(name)??art.hidden.getObjectByName(name);
+test('The sky fills tall screens through the last retreat without moving the river or adding geometry',()=>{
+ const sky=object('Beyond the spillway'),g=sky.geometry;
+ g.computeBoundingBox();
+ assert.equal(g.boundingBox.min.y+sky.position.y,0);
+ assert.equal(g.index.count,96*6);
+ const plan=heroicPlan('daybreak',true),shot=plan.shots.at(-1);
+ for(const ratio of [320/780,390/844,535/900,1,16/9]){
+  for(const p of [0,.5,.75,.9,1]){
+   const v=heroicView(board,plan,shot,p,ratio);
+   const [x,y,z]=v.look,dist=sky.material.uniforms.skyDistance.value+x*Math.sin(v.yaw)+z*Math.cos(v.yaw);
+   const top=(sky.position.y+g.boundingBox.max.y-y)*Math.cos(v.pitch)+dist*Math.sin(v.pitch);
+   assert.ok(top>v.span/(2*ratio),'visible horizon edge at '+ratio+' and '+p);
+   if(p===1&&ratio<.5)assert.ok(v.span>17.5&&v.span<18.5);
+  }
+ }
+});
 const driveAt=(s=start,view=home,clip=null)=>drive(board,s,view,clip);
 const clip=(event,progress)=>({event,progress});
 const apply=(s,event,t=.5,reduce=false,time=2.47,view=home)=>land.update(time,s,view,reduce,event?clip(event,t):null);
@@ -47,6 +64,14 @@ test('The Crown Dam supports G3 and frames the Gilded Hunger on the real Heroic 
  });
  assert.ok(faces<100000&&meshes<64,JSON.stringify({faces,meshes}));
  assert.equal(object('Beyond the spillway').material.depthWrite,true);
+ land.update(1,start,{...home,pitch:.23,entrance:0});
+ const sun=object('Daybreak');
+ assert.equal(sun.visible,true);
+ assert.equal(sun.material.uniforms.curse.value,0);
+ land.update(1,start,{...home,pitch:.23,entrance:1});
+ assert.equal(sun.material.uniforms.curse.value,1);
+ land.update(1,start,{...home,pitch:.69});
+ assert.equal(sun.visible,false);
  // Orbiting behind the dam cuts away both overshot wheels and their foam.
  land.update(1,start,{...home,yaw:Math.PI});
  for(const id of board.wheels){

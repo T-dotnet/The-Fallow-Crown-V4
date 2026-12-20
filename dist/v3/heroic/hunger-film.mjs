@@ -79,7 +79,10 @@ export function hungerView(b,plan,shot,progress,ratio,reduce=false){
  if(ending){
   // The paired figures become small between the two wheels again.
   const retreat=curve(.051,.971,p);
-  return aim(blend(at(-.381,1.165,.31),at(0,1.48,.61),retreat),3.37+18.46*retreat,4.18+11.23*retreat,
+  // On a phone finish at the outside of the wheels. The extra stretch
+  // of river beyond the towers makes the last two figures disappear.
+  const width=mix(17.92,21.83,curve(.48,.92,ratio));
+  return aim(blend(at(-.381,1.165,.31),at(0,1.48,.61),retreat),mix(3.37,width,retreat),4.18+11.23*retreat,
    .826-.936*t,.216+.178*t,.094-.052*t);
  }
  return aim(at(.08,3.689+.217*t,.161),14.174+6.136*t,12.304+1.147*t,

@@ -122,7 +122,10 @@ export function atmosphere({board,art,k,updates,vents=[]}){
  const shader=(vertexShader,fragmentShader,uniforms,defines={})=>new ShaderMaterial({
   vertexShader,fragmentShader,uniforms,defines,side:DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true
  });
- const dome=new Mesh(new PlaneGeometry(84,18,96,1),
+ // A tall phone sees above the original 18-unit sky in wide shots.
+ // Extend only the top. Keeping the lower edge at local -9 preserves
+ // the original shoreline, cloud scale and vertex count.
+ const dome=new Mesh(new PlaneGeometry(84,42,96,1).translate(0,12,0),
   shader(pass,wash,{bearing,clock,skyDistance:{value:skyDistance},grain:art.u.grain,horizon:art.u.horizon,sky:{value:new Vector3(...rgb(k.sky))},
    sunrise:{value:new Vector3(...rgb(k.sunrise??k.horizon))},shine:colour}));
  dome.position.y=9;

@@ -1,7 +1,7 @@
 // The millers' ward. A stone head race runs through a crowned gate at
 // either end of the weir. A pair of empty grainboats wait below, the last
 // wheat cut from the southern bank still on their thwarts.
-import {PI,TAU,arc,shift,zero,sin,cos,tint,WOOD,GLAZE,METAL,GLOW,STONE} from '../../shrine/forge.mjs';
+import {PI,TAU,arc,shift,zero,sin,cos,smooth,tint,WOOD,GLAZE,METAL,GLOW,STONE} from '../../shrine/forge.mjs';
 import {stamp,arch,oak,lantern,slab} from '../../shrine/road-craft.mjs';
 import {both,ear,sheaf,jewel,acorn} from '../../shrine/foreshore-granary-relief.mjs';
 import {dome,arcade} from '../../lantern/finale-craft.mjs';
@@ -192,9 +192,9 @@ function skiff(ctx,s){
 // far bank, so only a low view down the valley can look directly into it.
 function daybreak(ctx){
  const {art,updates}=ctx;
- const clock={value:0},curse={value:0},morning={value:0};
+ const clock={value:0},curse={value:0},morning={value:0},visibility={value:1};
  const sun=new Mesh(new PlaneGeometry(15,15),new ShaderMaterial({
-  depthWrite:false,transparent:true,uniforms:{clock,curse,morning,grain:art.u.grain},
+  depthWrite:false,transparent:true,uniforms:{clock,curse,morning,visibility,grain:art.u.grain},
   vertexShader:`
    varying vec2 p;
    void main(){
@@ -203,13 +203,13 @@ function daybreak(ctx){
    }`,
   fragmentShader:`
    varying vec2 p;
-   uniform float clock,curse,morning;
+   uniform float clock,curse,morning,visibility;
    uniform sampler2D grain;
    void main(){
     vec3 paper=texture2D(grain,p*vec2(.116,.318)+vec2(clock*.013,0.)).rgb;
     vec3 cloud=texture2D(grain,p*vec2(.035,.132)+vec2(clock*.007,.61)).rgb;
     float r=length(p)+.097*(paper.x-.5);
-    float a=atan(p.y,p.x);
+    float a=atan(p.y,p.x+.00001);
     float halo=1.-smoothstep(.69,7.15,r);
     float disc=1.-smoothstep(2.162,2.214,r);
     float bite=smoothstep(1.857,1.999,length(p-vec2(.386,1.023+3.625*(1.-curse))));
@@ -222,7 +222,7 @@ function daybreak(ctx){
     vec3 color=mix(ink,gold,foil)*(.957+.182*(paper.r-.5));
     float alpha=(.483*halo+.642*foil)*(.421+.539*mist);
     alpha*=smoothstep(-4.463,-2.613,p.y);
-    gl_FragColor=vec4(color,clamp(alpha,0.,.935));
+    gl_FragColor=vec4(color,visibility*clamp(alpha,0.,.935));
    }`
  }));
  sun.name='Daybreak';sun.renderOrder=2;
@@ -231,7 +231,10 @@ function daybreak(ctx){
   const d=ctx.drive;
   clock.value=time;curse.value=d.curse;morning.value=d.freedom;
   sun.position.set(0,4.538+.872*d.freedom,-15.218);
-  sun.visible=cos(view.yaw)>.041;
+  // Fade with the horizon. At steep planning angles the same line of
+  // sight meets the river, and a disc there would float on the surface.
+  visibility.value=smooth(.686,.398,view.pitch)*smooth(.32,.731,cos(view.yaw));
+  sun.visible=visibility.value>.001;
  });
 }
 
