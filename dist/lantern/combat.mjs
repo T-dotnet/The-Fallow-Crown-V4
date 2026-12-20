@@ -50,7 +50,7 @@ export function rules(b){
  }
  function start(profile={}){
   const s=honours(encounter(b,profile),profile);
-  registerWeather(s,b,b.heroic?{weatherVersion:1}:profile);
+  registerWeather(s,b,b.heroic?{weatherVersion:1,spiritVersion:profile.spiritVersion}:profile);
   // The deployment, not the current menu, determines how its orders replay.
   // Untagged journals in either edition predate free party order.
   if(!b.heroic&&freeOrder(profile))s.turnOrder='party';

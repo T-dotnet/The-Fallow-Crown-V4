@@ -35,7 +35,8 @@ function row(entry,i,saving){
   const restore=resumePoint(entry),c=restore.heroic?byId(restore.id):focus(entry),p=entry.profile;
   const place={village:'Village',gems:'Jeweller',relics:'Reliquary',jobs:'Jobs &amp; Gear',prelude:'Introduction',scene:'Opening',epilogue:'Epilogue'};
   const located=restore.screen;
-  const state=(restore.heroic?'Heroic · ':'')+(located==='ending'?'Ending':place[located]||(located==='battle'?'In battle':actName(c)));
+  const ending=restore.heroic?located==='ending':entry.ending===c.id;
+  const state=(restore.heroic?'Heroic · ':'')+(ending?'Ending':place[located]||(located==='battle'?'In battle':actName(c)));
   details='<strong>'+c.title+'</strong><span>'+state+' · '+victories(p).length+'/'+chapters.length+
    ' victories · '+inventory(p?.cleared).length+' gems</span><small>'+date(entry.updated)+'</small>';
  }
