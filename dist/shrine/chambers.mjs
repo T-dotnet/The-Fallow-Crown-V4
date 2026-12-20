@@ -18,7 +18,7 @@ const orders={harvest:'Gilded Thresher',vesna:'Vesna’s Reprieve','art-smith':'
   'art-archer':'Arrow','art-healer':'Mend','art-guard':'Ward','art-mage':'Frost',
 };
 const walking=mode=>mode==='move'||mode==='jump'||mode.startsWith('move-');
-const artMarks={vesna:'crown','art-smith':'bash','art-scout':'spear','art-archer':'arrow','art-healer':'health','art-guard':'guard','art-mage':'frost'};
+const artMarks={'art-smith':'mallet','art-scout':'spear','art-archer':'arrow','art-healer':'health','art-guard':'guard','art-mage':'frost'};
 const escapeText=value=>String(value??'').replace(/[<>"'&]/g,c=>({
   '<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','&':'&amp;',
 })[c]);

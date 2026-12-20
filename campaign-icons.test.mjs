@@ -10,6 +10,7 @@ import {winnings} from './dist/shrine/battle-result.mjs';
 import {jobs,allGear} from './dist/varda/gear.mjs';
 import {glyph as varda} from './dist/varda/hud-art.mjs';
 import {glyph as lantern} from './dist/lantern/hud-signs.mjs';
+import {catalogue} from './dist/v3/summons/catalogue.mjs';
 
 const draw=svg=>svg.slice(svg.indexOf('>')+1,svg.lastIndexOf('</svg>'));
 const commands='move strike arts guard bag end'.split(' ');
@@ -52,6 +53,23 @@ test('The job, both traits, signature and individual pieces of equipment have co
   assert.equal(varda(id),icon(id),id);
   assert.equal(lantern(id),icon(id),id);
  }
+});
+test('Every summon in the gallery has a different field portrait, including the Ferryman and Tovin',()=>{
+ const ids=catalogue.map(e=>e.order);
+ assert.equal(ids.length,13);
+ const pictures=new Set();
+ for(const {order,heroic} of catalogue){
+  const svg=lantern(order);
+  assert.notEqual(svg,icon('info'),order);
+  assert.ok(!pictures.has(draw(svg)),order);
+  pictures.add(draw(svg));
+  if(!heroic){
+   assert.equal(svg,icon(order));
+   assert.equal(svg,varda(order));
+  }
+ }
+ check([...catalogue.filter(e=>!e.heroic).map(e=>e.order),
+  'sickle','crown','tonic','ember','guard','quill','armor']);
 });
 test('Each forecast mark agrees with the weather dial and repeated effects have no SVG ID clashes',()=>{
  check([...skies,...'tide fog wind ember frost rime lightning tempest leaf beacon lantern rally sanctuary health sunburst'.split(' ')]);

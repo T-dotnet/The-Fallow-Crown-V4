@@ -230,6 +230,6 @@ export function kitIcons({f,s,g,ring,gem,star,petals,pair,ink,light,ruby,jade}){
   'job-warden':warden,'job-cantor':cantor,'job-duelist':duelist,
   'job-storm':oracle,'job-saint':saint,'job-founder':founder,
   sword,sabre,sceptre,kite,mirror,armor,vesper,reliquary,
-  pavise,hook,briar,mallet,chime,sickle,harvest:sickle,sheaf,comb,lance,nightstar,
+  pavise,hook,briar,mallet,chime,sickle,sheaf,comb,lance,nightstar,
   skill,trait,equip,aftertone,watchlight,spear,arrow,boot};
 }

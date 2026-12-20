@@ -5,6 +5,8 @@ import {crew,goods,fieldKit} from './dist/lantern/economy.mjs';
 import {fieldBag,fittingFor} from './dist/lantern/jobs.mjs';
 import {mountGems} from './dist/lantern/gems.mjs';
 import {mountTreasury} from './dist/lantern/reliquary.mjs';
+import {echoes,spoils} from './dist/lantern/honours.mjs';
+import {glyph} from './dist/lantern/hud-signs.mjs';
 import {board} from './dist/lantern/maps.mjs';
 import {encounter,squad} from './dist/lantern/roster.mjs';
 import {verifiedTraining} from './dist/lantern/training.mjs';
@@ -29,6 +31,13 @@ function altar(profile,returnTo='map'){
  const click=(rq,key)=>events.click({target:{closest:()=>({dataset:{rq,key}})}});
  return {panel,root,status,saved,route,click,escape:()=>events.keydown({key:'Escape',preventDefault(){}})};
 }
+
+test('Relics keep their own metalwork and the summon ledger uses the same marks as Arts',()=>{
+ const {panel,click}=altar(profile);
+ for(const item of spoils)assert.ok(!panel.innerHTML.includes(glyph(item.order)),item.relic);
+ click('summons');
+ for(const item of echoes)assert.ok(panel.innerHTML.includes(glyph(item.order)),item.order);
+});
 
 test('The Jeweller, kit and Reliquary show the actual recruits for every formation',()=>{
  for(const first of companions){

@@ -15,7 +15,7 @@ const route=journey?field.destinations(mapId):null;
 const $=q=>document.querySelector(q);
 const portrait=id=>'../shrine/art/'+(id==='mara'?'mara.webp':'ally-'+({ivo:'archer',sela:'mage'}[id]||id)+'.jpg');
 const hp=a=>'style="--hp:'+100*a.hp/a.max+'%"';
-const keys={controls:'info',reset:'overview',pin:'arrow',ring:'chime',channel:'tempest',repair:'mallet',arts:'ember',storm:'lightning',menu:'options',list:'tiles',back:'left',view:'inspect',guide:'info',bag:'tonic',oath:'guard',dressing:'health',hammer:'mallet'};
+const keys={controls:'info',reset:'overview',pin:'arrow',ring:'chime',channel:'tempest',repair:'mallet',storm:'lightning',menu:'options',list:'tiles',back:'left',view:'inspect',guide:'info',dressing:'health',hammer:'mallet'};
 const sigil=k=>icon(keys[k]||k);
 const cuts=board.boss?relicCuts(mapId==='thresh'):null;
 const btn=(id,label,pic=id)=>'<button class="mini" data-do="'+id+'" title="'+label+'" aria-label="'+label+'">'+sigil(pic)+'</button>';

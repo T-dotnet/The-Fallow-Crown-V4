@@ -59,8 +59,8 @@ const dawn='<circle cx="50" cy="41" r="28" fill="#c05c34" stroke="#ffd584" strok
  '<path d="M50 5 66 46 50 70 34 46Z" fill="#feefa7"/><path d="M50 22 59 46 50 60 41 46Z" fill="#008b95"/>'+
  '<path d="M19 67Q50 59 82 67L79 78Q50 71 21 78Z" fill="#0c4662" stroke="#ffde7a" stroke-width="4"/><path d="M50 71 59 81 50 95 41 81Z" fill="#a6f4db"/>';
 const insets={firebird:phoenix,rampart:clasp,seedvault:sheaf,daybreak:dawn};
-const seal=o=>o.heroic?'<i class="rq-medal">'+tablet(o.order)+'</i>':'<i class="rq-medal rq-'+o.id+'" aria-hidden="true">'+setting+
- (o.relic?'<svg viewBox="0 0 100 100">'+insets[o.id]+'</svg>':icon(o.mark))+'</i>';
+const seal=(o,call=false)=>o.heroic?'<i class="rq-medal">'+tablet(o.order)+'</i>':'<i class="rq-medal rq-'+o.id+'" aria-hidden="true">'+setting+
+ (o.relic&&!call?'<svg viewBox="0 0 100 100">'+insets[o.id]+'</svg>':icon(o.order))+'</i>';
 
 function company(gear,selected,members){
  return '<div class="rq-party" role="group" aria-label="Choose a hero or place">'+heroes.map((h,index)=>{
@@ -93,7 +93,7 @@ function altar(hero,item,worn,members){
 function ledger(calls,id){
  const viewer=campaign3()?'/v3/summons/?back=relics&amp;from='+(byId(id)?.id||'quarry'):'';
  return '<section class="rq-calls"><p>In Acts IV and V, open <b>Arts</b> on any hero’s turn. Each summon can be called once per battle.</p>'+
-  '<ol>'+calls.map(o=>'<li class="'+(o.earned?'earned':'locked')+'">'+seal(o)+'<div><h2>'+o.label+'</h2>'+
+  '<ol>'+calls.map(o=>'<li class="'+(o.earned?'earned':'locked')+'">'+seal(o,true)+'<div><h2>'+o.label+'</h2>'+
    '<small>'+icon(o.earned?'confirm':'lock')+(o.earned?'Earned':'Locked')+' · Act '+o.source+'</small>'+
    '<p>'+o.effect+'</p><strong>'+o.cost+'</strong>'+
    (viewer?'<a class="rq-watch" aria-label="Watch '+o.label+'" href="'+viewer+'#'+o.order+'">'+icon('play')+'Watch</a>':'')+

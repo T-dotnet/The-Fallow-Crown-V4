@@ -1,3 +1,4 @@
+import {summonIcons} from './summon-icons.mjs';
 import {reactionIcons} from './reaction-icons.mjs';
 import {provisionIcons} from './provision-icons.mjs';
 import {traitIcons} from './trait-icons.mjs';
@@ -25,14 +26,10 @@ const pair = shapes => shapes+g('translate(32 0) scale(-1 1)',shapes);
 
 const tools={f,s,g,ring,gem,star,petals,pair,ink,light,ruby,jade};
 const kit=kitIcons(tools);
-const vesna=ring(16,14.4,10.45,1.6)+pair(f('M1.2 12.3 5.3 16.4 6 21.7 3.6 19.7ZM1.8 23.1 7.3 20.5 14.8 26.4 13 30.4 5.4 28.1Z'))+
- f('M16 9Q22.2 9.3 22 14.7L21 18.9 16 22.8 11 18.9 10 14.7Q9.8 9.3 16 9Z',light)+
- s('M11.9 15.4 14.3 16M20.1 15.4 17.7 16',1.3,ink)+f('M9 10 7 3 13 7 16 .3 19 7 25 3 23 10Z')+
- gem(16,7.8,1.9,3,ruby)+star(16,26.8,4,5.1,jade)+pair(gem(8.7,18.3,1.3,3.6,jade));
 
 const icons={
  ...commandIcons(tools),...elementIcons(tools),...travelIcons(tools),...kit,
- ...reactionIcons(tools),...provisionIcons(tools),...traitIcons(tools),...vardaIcons(tools),vesna,
+ ...reactionIcons(tools),...provisionIcons(tools),...traitIcons(tools),...vardaIcons(tools),...summonIcons(tools),
 };
 // Seals for the more advanced jobs borrow these same weapons and elements.
 Object.assign(icons,callingIcons(icons,tools));

@@ -25,7 +25,7 @@ test('Each early job keeps the same seal in the wardrobe and in battle',()=>{
  assert.notEqual(mark('job-storm'),mark('storm'));
 });
 
-test('Wardrobe gear and its controls have separate drawings with one shared Harvest Moon mark',()=>{
+test('Wardrobe gear, controls and the Thresher summon each have a separate drawing',()=>{
  const found=new Set();
  const names=[...allGear.map(item=>item.id),'armor','equip','skill','trait','aftertone','watchlight','boot','arrow','spear'];
  for(const name of names){
@@ -33,5 +33,5 @@ test('Wardrobe gear and its controls have separate drawings with one shared Harv
   assert.ok(!found.has(body),name+' reuses a different item');
   found.add(body);
  }
- assert.equal(mark('harvest'),mark('sickle'));
+ assert.ok(!found.has(mark('harvest')),'The summon carries a wheel behind the sickle');
 });

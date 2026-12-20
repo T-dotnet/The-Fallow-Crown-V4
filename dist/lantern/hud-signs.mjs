@@ -1,6 +1,5 @@
 import {icon} from '../shrine/icons.mjs';
 import {arch} from '../shrine/battle-ornaments.mjs';
-import {callFor} from './honours.mjs';
 import {heroicCalls} from '../v3/heroic/rewards.mjs';
 import {emblem} from '../v3/heroic/choice-art.mjs';
 import {colours} from './story.mjs';
@@ -9,11 +8,9 @@ export {likeness};
 
 // Each hostile seal echoes a silhouette on the board. The broken crown and
 // the firebird appear only in the centre of their respective triptychs.
-const wing='M15 24Q6 24 2 5L12 11 5 10Q12 20 15 13L14 21 8 17Z';
-const bird='M13 11 16 3 17 7 21 9 17 10 18 15 22 17 17 18 20 26 16 23 12 26 15 19 11 17 15 15Z';
 const mirrored=path=>'<path d="'+path+'"/><path d="'+path+'" transform="translate(32 0) scale(-1 1)"/>';
 const seal=inside=>'<svg viewBox="0 0 32 32" class="sigil" fill="currentColor" aria-hidden="true">'+inside+'</svg>';
-const phoenix=seal(mirrored(wing)+'<path fill="#fff1bf" d="'+bird+'"/><path fill="#f8973e" d="M14 24 16 26 18 24 16 31Z"/>');
+const phoenix=icon('summon');
 const feather=seal('<path d="M25 29Q24 20 25 13L2 3Q6 14 18 14L6 12Q9 19 18 19L10 18Q15 24 20 23L15 22Z"/>');
 const wolf=seal(mirrored('M16 29 8 19 5 7 12 11 16 9V22L10 15 12 20 16 22Z')+'<path fill="#ffb870" d="M13 24H19L16 27Z"/>');
 const claw='<path d="M26 3Q4 3 2 28Q10 10 25 11Z" fill="#ffe5a0"/>'+
@@ -27,8 +24,8 @@ const signs={Hammerfall:'mallet','Rime lance':'frost','Forked arc':'lightning',H
  'Sky lance':'armor',Arc:eel,Sunfall:phoenix,'Cinder wind':feather,Bastion:'guard',Winch:'replay',Reaper:'strike'};
 const saints=new Map(heroicCalls.map(({order})=>[order,emblem(order).replace('class="hc-emblem"','class="sigil"')]));
 const symbols={arts:'arts',pin:'arrow',mend:'health',use:'lantern',menu:'options',list:'tiles',auto:'play',
- reset:'overview',oath:'guard',dressing:'health',hammer:'mallet'};
-export const glyph=id=>id==='summon'?phoenix:saints.get(id)||icon(symbols[id]||callFor(id)?.mark||id);
+ reset:'overview',dressing:'health',hammer:'mallet'};
+export const glyph=id=>saints.get(id)||icon(symbols[id]||id);
 export function portrait(u){
  const boss=u.id==='boss'&&heroicCalls.find(c=>c.label===u.name);
  const paw=u.weapon==='Reaping arc'&&scythes[u.id];
