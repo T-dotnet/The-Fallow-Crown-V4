@@ -2,7 +2,7 @@ import {brocade,divider,orderFrame,gildedSun,pennant} from '../shrine/battle-orn
 import {commandButton,endFrame,locket,purse,turnBanner} from '../v2/command-art.mjs';
 import {currentAP} from '../v2/campaign-hud.mjs';
 import {campaign3} from '../v3/routes.mjs';
-import {header,commandRow} from '../v3/command/field.mjs';
+import {header,commandRow,squareChoice,threatLine} from '../v3/command/field.mjs';
 import {artCopy,chanceLabel,condition,skyReport,targetState} from '../v3/command/weather.mjs';
 import {opposite} from './gems-core.mjs';
 import {colours,names,byId} from './story.mjs';
@@ -59,7 +59,8 @@ export function heading({s,ui,rules,modern,board,pane}){
  const chapter=byId(s.id),boss=s.heroic&&heroicSet(s.id);
  const weak=opposite[boss?.element||chapter.element];
  const title=boss?'Heroic · '+(boss.short||boss.title.split(',')[0]):chapter.title;
- if(campaign3())return header({s,board,wet:rules.wet,forecastOpen:pane==='weather',act:chapter.act===4?'IV':'V',title,objective:rules.objective(s),
+ if(campaign3())return header({s,board,wet:rules.wet,forecastOpen:pane==='weather',target:!pane&&!ui.busy&&!ui.auto&&ui.target,
+  act:chapter.act===4?'IV':'V',title,objective:rules.objective(s),
   level:'Weak to '+names[weak],weak:colours[weak],threats:!!ui.threats,picture:portrait,choose:u=>heroAction(s,rules,u)});
  const clock='Round '+s.round+(s.limit?' / '+s.limit:'');
  const links=modern?'<nav aria-label="Campaign">'+[['village','home','Village'],['jobs','jobs','Jobs'],['atlas','quill','Map']]
@@ -146,20 +147,72 @@ function book({s,u,arts,items,pane,board}){
  }).join('');
  return palette(bag?'Bag':'Arts',summary,'<div class="choices" data-count="'+list.length+'">'+(choices||'<p>No orders available.</p>')+'</div>');
 }
+// Movement forecasts already account for sealed sluices, rain, armour
+// and whether a spirit would switch targets after this particular move.
+const moving=id=>id==='move'||id==='jump';
+const hazards=lines=>lines.filter(line=>line==='Burn'||line==='Thaws next round'||/\bspirit −\d+ HP/.test(line));
 function squares({s,ui,board,current,targets,rules}){
+ const third=campaign3(),sites=third?rules.stations(s):[];
  const list=targets.map(tile=>{
   const fighter=standing(s,tile);
-  const danger=s.intents.filter(i=>!i.interrupted&&i.tiles?.includes(tile)).map(i=>i.name).join(', ');
+  const threats=s.intents.filter(i=>!i.interrupted&&i.tiles?.includes(tile)).map(i=>i.name);
+  if(third){
+   if(moving(current?.id)&&(s.fire?.[tile]||s.frozen?.includes(tile)||s.spirits?.length)){
+    threats.push(...hazards(rules.preview(s,current.id,tile).text.split(' · ')));
+   }
+   const ground=s.ice?.[tile]?'Ice':s.fire?.[tile]?'Fire':s.steam?.[tile]?'Steam':board.cell(tile)?.name;
+   return squareChoice({at:tile,subject:fighter?.name||ground,hp:fighter?.hp,
+    condition:condition(s,board,fighter,rules.wet),objective:sites.includes(tile),threats,selected:ui.target===tile});
+  }
+  const danger=threats.join(', ');
   const detail=fighter?parts(fighter.name,fighter.hp+' HP',condition(s,board,fighter,rules.wet)):board.cell(tile)?.name;
   return '<button class="choice square" data-do="tile" data-key="'+tile+'" aria-pressed="'+(ui.target===tile)+'"><b>'+tile+'</b>'+
    '<span><strong>'+esc(detail)+'</strong>'+(danger?'<small>'+esc(danger)+'</small>':'')+'</span></button>';
  }).join('');
  const grid='<button data-do="grid" aria-pressed="'+!!ui.grid+'">Grid</button>';
- return palette('Tiles',parts(current?.label,targets.length+' available'),'<div class="choices squares">'+
+ return palette('Tiles',parts(current?.label,targets.length+' available'),'<div class="choices squares'+(third?' v3-squares':'')+'">'+
   (list||'<p>No available tiles.</p>')+'</div>',grid);
 }
 
 const noTile=id=>['guard','end','undo'].includes(id);
+
+// End and Guard have no target. At confirmation, show the same intervening
+// attacks and next hero that combat will resolve. apply works on a copy.
+// Never run this on hover, in an idle frame, or for a free-order journal.
+function passCard({s,u,rules},id){
+ const result=rules.apply(s,id);
+ if(!result.ok)return '';
+ const {state:after,events}=result,guard=id==='guard';
+ const title=guard?parts('Guard',u.ap+' AP'):parts('End '+u.name.split(' ')[0]+'’s turn',u.ap+' AP left');
+ const changes=[],attackers=new Set();
+ let lethal=after.result==='loss',warning=false;
+ for(const a of s.units){
+  if(!a.hp||a.side!=='hero')continue;
+  const left=unit(after,a.id)?.hp??0,n=left-a.hp;
+  if(!n)continue;
+  if(!left)lethal=true;
+  if(n<0)warning=true;
+  changes.push(a.name.split(' ')[0]+(!left?' falls':n<0?' −'+(-n)+' HP':' +'+n+' HP'));
+ }
+ for(const e of events){
+  if(['win','loss','interrupt','mend'].includes(e.kind))continue;
+  if(unit(s,e.actor)?.side==='enemy')attackers.add(e.actor);
+ }
+ const [first]=attackers;
+ const foes=attackers.size>1?attackers.size+' enemies':first&&unit(s,first).name;
+ const next=after.result?'':unit(after,after.active)?.name.split(' ')[0];
+ const handoff=next&&'Next · '+[foes,next].filter(Boolean).join(' → ');
+ const delta=unit(after,u.id)?.focus-u.focus;
+ const gain=guard&&delta>0?'+'+delta+' Focus':'';
+ const spirit=events.filter(e=>e.kind==='spiritStrike').map(e=>e.text).join(' · ');
+ const detail=parts(after.result==='loss'?'Defeat':after.result==='win'?'Victory':'',gain,
+  changes.join(' · ')||(!after.result&&'HP unchanged'),spirit);
+ const action=guard?'Guard':'End turn';
+ const explanation=guard?'Brace against wind and reduce damage'+(u.loadout?' · Counter adjacent melee attacks':''):'Unspent AP expire';
+ return '<section class="aim'+(lethal?' lethal':warning?' warning':'')+'">'+cancel('Cancel '+action)+
+  '<span><strong>'+esc(title)+'</strong>'+esc(detail)+(handoff?'<small>'+esc(handoff)+'</small>':'')+'</span>'+
+  '<button data-do="confirm" class="resolve"'+named(parts('Confirm '+title,explanation,detail))+'>'+action+(lethal?' anyway':'')+'</button></section>';
+}
 export function pending({current,targets,ui,u,message}){
  if(message||!current?.enabled)return;
  const id=current.id;
@@ -178,12 +231,18 @@ export function panel(ctx){
  const ready=pending(ctx);
  if(ready){
   const {id,target}=ready;
+  const third=campaign3();
+  if(third&&s.turnOrder!=='party'&&(id==='guard'||id==='end')){
+   const card=passCard(ctx,id);
+   if(card)return card;
+  }
   const preview=rules.preview(s,id,target);
   const name=parts(current.label,target,targetState(s,ctx.board,target,rules.wet,preview?.text||''),price(current));
   // Prices and tile names are already in the heading on aimed orders.
-  const detail=(preview?.text||current.description||'').split(' · ').filter(x=>x!==target&&x!==current.label&&x!==current.cost+' AP').join(' · ');
+  const lines=(preview?.text||current.description||'').split(' · ').filter(x=>x!==target&&x!==current.label&&x!==current.cost+' AP');
   const risk=target&&s.intents.find(i=>!i.interrupted&&i.tiles?.includes(target));
-  const warning=id==='move'&&risk;
+  const warning=third?moving(id)&&(risk||hazards(lines).length):id==='move'&&risk;
+  const detail=third&&warning?parts('Threat',threatLine(lines)):lines.join(' · ');
   const type=preview?.damage&&preview.element,foe=type&&standing(s,target);
   const note=type&&names[type]&&(foe?.affinity===type?'Resists ':foe?.affinity===opposite[type]?'Weak to ':'')+names[type];
   return '<section class="aim'+(warning?' warning':'')+'">'+cancel('Cancel '+esc(current.label))+'<span><strong>'+esc(name)+'</strong>'+

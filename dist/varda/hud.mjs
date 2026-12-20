@@ -56,7 +56,7 @@ function classicWatch(s){
 }
 function heading(vm,ctx,rules,board){
  const s=vm.state;
- if(campaign3())return header({s,board,wet:rules.wet,title:ctx.chapter.title,act:'III',objective:rules.objective(s).replace(/ · Round \d+\/\d+$/,''),
+ if(campaign3())return header({s,board,wet:rules.wet,target:vm.pending&&vm.target,title:ctx.chapter.title,act:'III',objective:rules.objective(s).replace(/ · Round \d+\/\d+$/,''),
   level:level[s.tide],links:{atlas:serviceLink(ctx,s,'atlas'),village:serviceLink(ctx,s,'town'),jobs:serviceLink(ctx,s,'jobs')},
   picture:portrait,choose:u=>u.hp&&!(u.acted&&u.moved)?'select':'details',jp:vm.earned&&!s.result?'+'+vm.earned+' JP':''});
  const link=(screen,mark,text)=>'<a href="'+esc(serviceLink(ctx,s,screen))+'">'+glyph(mark)+text+'</a>';

@@ -47,7 +47,10 @@ export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,
  function paint(){
   const {s,ui}=ctx;
   const focus=doc.activeElement;
-  const key=focus?.dataset.do,move=key&&root.contains(focus)&&!tools.contains(focus);
+  const key=focus?.dataset.do,listButton=campaign3()&&tools.querySelector('[data-do=list]');
+  const keyboard=listButton&&focus?.id==='court'&&focus.matches?.(':focus-visible');
+  const move=key&&root.contains(focus)&&(!tools.contains(focus)||focus===listButton);
+  if(listButton)listButton.setAttribute('aria-expanded',String(ctx.pane==='list'));
   play.classList.toggle('alternating',s.turnOrder!=='party');
   const headingHTML=heading(ctx);
   if(previous!==headingHTML){top.innerHTML=previous=headingHTML}
@@ -65,11 +68,15 @@ export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,
    if(!dock.children.length)dock.innerHTML=rail(ctx);
    voice.textContent=beats.textContent;
   }
-  if(move&&!ui.open&&!ui.busy&&!ui.auto&&!s.result){
+  // The L and End shortcuts originate on the canvas. Leave it focused for
+  // normal aiming so Enter still previews the highlighted square.
+  const safe=(move||keyboard)&&campaign3()&&$('.aim.lethal [data-do=cancel]');
+  if((move||safe||keyboard&&ctx.pane==='list')&&!ui.open&&!ui.busy&&!ui.auto&&!s.result){
    const match=[...root.querySelectorAll('[data-do]')].find(b=>(b.dataset.do===key||key==='select'&&b.dataset.do==='details')&&b.dataset.key===focus.dataset.key);
-   const next=ctx.pane==='weather'?$('.sky-report'):ctx.pane?$('.palette button[aria-disabled=false],.square')||$('.palette [data-do=cancel]'):
-    key==='tile'||key===ctx.current?.id?$('[data-do=confirm]')||match||$('.aim [data-do=list]'):match;
-   (next||$('[data-do="move"]'))?.focus({preventScroll:true});
+   const chosen=ctx.pane==='list'&&$('.v3-square[aria-pressed=true]');
+   const next=safe||chosen||(ctx.pane==='weather'?$('.sky-report'):ctx.pane?$('.palette button[aria-disabled=false],.square')||$('.palette [data-do=cancel]'):
+    key==='tile'||key===ctx.current?.id?$('[data-do=confirm]')||match||$('.aim [data-do=list]'):match);
+   (next||$('[data-do="move"]'))?.focus({preventScroll:!chosen});
   }
   return bounds();
  }
@@ -115,9 +122,10 @@ export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,
   }
   if(id==='cancel'){
    if(ctx.pane||ctx.message){
-    const leaveWeather=ctx.pane==='weather';
+    const leaveWeather=ctx.pane==='weather',leaveList=ctx.pane==='list'&&campaign3();
     ctx.pane=ctx.message='';paint();
     if(leaveWeather)$('[data-do="weather"]')?.focus({preventScroll:true});
+    if(leaveList)tools.querySelector('[data-do=list]')?.focus({preventScroll:true});
    }
    else choose('move');
    return true;

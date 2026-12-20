@@ -3,7 +3,7 @@ import {metal,pennant,arch,brocade,divider} from '../shrine/battle-ornaments.mjs
 import {commandButton,commandMetal,endButton,invokeCommand,locket} from './command-art.mjs';
 import {phoneCommands} from './phone-command.mjs';
 import {route as destination,campaign3} from '../v3/routes.mjs';
-import {header,commandRow,focusAfterDraw} from '../v3/command/field.mjs';
+import {header,commandRow,focusAfterDraw,squareChoice} from '../v3/command/field.mjs';
 import {artCopy,chanceLabel,condition,skyReport,targetState} from '../v3/command/weather.mjs';
 import {iconEdition,campaign,journey,board,chapter,mapId,rules,cell,bells,options,danger,hint,objective,targets,glassfen,focusHeight,titleOfBattle} from './edition.mjs';
 import {icon} from '../shrine/icons.mjs';
@@ -324,7 +324,7 @@ export function createHud(send){
     portrait+arch+'<b '+hp(u)+'></b></button>';
   }).join(''):'';
   const rail=watch?'<div class="watch">'+divider+watch+'</div>':'';
-  top.innerHTML=third?header({s,board,wet:rules.wet,title:titleOfBattle,act:chapter?.act===2?'II':'I',objective:objective(s),level:tide[s.tide],
+  top.innerHTML=third?header({s,board,wet:rules.wet,target:vm.pending&&target,title:titleOfBattle,act:chapter?.act===2?'II':'I',objective:objective(s),level:tide[s.tide],
    links:journey?{atlas:field.mapHref(mapId),village:route.town,jobs:route.jobs}:{atlas:destination('/v2/acts/')},
    standalone:!journey,picture,choose:u=>u.hp&&!(u.acted&&u.moved)?'select':'details',jp:journey&&field.battleCredit(vm)}):
    '<div class="heading">'+standard+'<div class="oath">'+
@@ -390,9 +390,16 @@ export function createHud(send){
    }else{
     title=action.label+' · '+a.name;
     const warnings=danger(s),posts=crossings(s);
-    body='<p>'+action.description+' Red tiles are threatened.</p><div class="tile-list">'+targets(s,vm.mode).map(id=>{
+    const legal=targets(s,vm.mode);
+    const objectives=third&&rules.objectiveTiles?.(s);
+    const intro=third?'<p>'+[action.description,'Choose a square to preview.'].filter(Boolean).join(' ')+'</p><div class="tile-list v3-squares">':
+     '<p>'+action.description+' Red tiles are threatened.</p><div class="tile-list">';
+    body=intro+legal.map(id=>{
      const point=posts.find(o=>o.at===id);
      const occupant=s.units.find(u=>u.hp&&u.at===id);
+     if(third)return squareChoice({at:id,subject:occupant?.name||point?.title||terrain(s,id),
+      hp:occupant?.hp,condition:exposure(s,occupant),objective:objectives?.includes(id)||point&&point.id!=='repair',
+      threats:warnings[id]?.map(i=>i.label)||[],selected:vm.target===id});
      const subject=point?.title||occupant&&[occupant.name,exposure(s,occupant)].filter(Boolean).join(' · ')||terrain(s,id);
      const title=id+' · '+subject+(warnings[id]?' · Threatened':'');
      return '<button class="'+(warnings[id]?'danger':'')+'" data-do="tile" data-key="'+id+'" title="'+title+'" aria-label="'+title+'">'+

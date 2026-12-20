@@ -11,7 +11,27 @@ const health=u=>'style="--v3-hp:'+Math.min(100,Math.max(0,100*u.hp/(u.max||1)))+
 const keys={move:'M',strike:'X',arts:'C',bag:'V',guard:'G'};
 const number=i=>i===0?'Now':i===1?'Next':String(i+1);
 
-export function turnStrip(s,picture,choose,board,wet){
+// Two different attackers can announce the same technique over a square.
+// Count both hits without repeating the same name across a narrow card.
+export function threatLine(names){
+ const counts=new Map();
+ for(const name of names)if(name)counts.set(name,(counts.get(name)??0)+1);
+ return [...counts].map(([name,n])=>n===1?name:name+' ×'+n).join(' · ');
+}
+
+// The list is the alternative to aiming on the board, including on touch
+// screens where the player cannot hover to read a title attribute.
+export function squareChoice({at,subject,hp,condition,objective,threats=[],extra,selected}){
+ const name=parts(subject,hp!=null&&hp+' HP',condition);
+ const danger=threatLine(threats);
+ const note=parts(objective&&'Objective',danger&&'Threat · '+danger);
+ return '<button type="button" class="v3-square choice square" data-do="tile" data-key="'+esc(at)+'"'+
+  (danger?' data-threat':'')+(objective?' data-objective':'')+' aria-pressed="'+!!selected+'"'+
+  tip(parts(at,name,note,extra))+'><b>'+esc(at)+'</b>'+
+  '<span><strong>'+esc(name)+'</strong>'+(note?'<small>'+esc(note)+'</small>':'')+'</span></button>';
+}
+
+export function turnStrip(s,picture,choose,board,wet,target){
  const party=!s.timeline||s.turnOrder==='party';
  const live=u=>u?.hp>0&&!u.safe;
  const ordered=s.timeline?.map(id=>s.units.find(u=>u.id===id)).filter(live);
@@ -20,22 +40,23 @@ export function turnStrip(s,picture,choose,board,wet){
  const buttons=seats.map((u,i)=>{
   const hero=u.side==='hero',active=party?u.id===s.active:i===0;
   const action=party&&hero?choose?.(u)||'details':'details';
+  const aimed=target&&live(u)&&u.at===target;
   const ordinal=party?(active?'Now':!u.hp?'Fallen':!hero?'':u.maxAP?u.ap+' AP':u.acted&&u.moved?'Done':u.name.split(' ')[0]):number(i);
   const intent=s.intents?.find(a=>a.actor===u.id);
   const status=board?condition(s,board,u,wet):'';
   const allowance=u.hp?(u.maxAP?u.ap+' AP':[!u.moved&&'Move',!u.acted&&'Action'].filter(Boolean).join(' + ')):'Fallen';
   const title=(action==='select'?'Choose ':'Inspect ')+parts(!party&&(i>1?'Turn '+(i+1):ordinal),u.name,u.at,
-   u.hp+' / '+u.max+' HP',hero&&allowance,status,intent?.interrupted?'Interrupted':intent?.label||intent?.name,
+   aimed&&'Preview target',u.hp+' / '+u.max+' HP',hero&&allowance,status,intent?.interrupted?'Interrupted':intent?.label||intent?.name,
    action==='select'&&s.undo&&'Closes Undo');
   return '<li><button type="button" class="v3-seat" data-side="'+u.side+'" data-do="'+action+'" data-key="'+esc(u.id)+'"'+
    (active?' aria-current="step"':'')+(party&&hero?' aria-keyshortcuts="'+(i+1)+'"':'')+
-   (u.hp?'':' data-fallen')+tip(title)+'><span class="v3-face">'+picture(u)+'</span>'+crownFrame+
+   (aimed?' data-aimed':'')+(u.hp?'':' data-fallen')+tip(title)+'><span class="v3-face">'+picture(u)+'</span>'+crownFrame+
    conditionSeal(status)+'<i class="v3-thread" '+health(u)+'></i>'+(ordinal?'<small>'+esc(ordinal)+'</small>':'')+'</button></li>';
  }).join('');
  return '<ol class="v3-turns" aria-label="'+(party?'Company and enemies':'Turn order this round')+'">'+buttons+'</ol>';
 }
 
-export function header({s,act,title,objective,level,links,picture,choose,jp,weak,threats,standalone,board,wet,forecastOpen}){
+export function header({s,act,title,objective,level,links,picture,choose,jp,weak,threats,standalone,board,wet,forecastOpen,target}){
  function nav(id,label,content,cls){
   const href=links?.[id];
   const control=href?'a href="'+esc(href)+'"':'button type="button" data-do="'+id+'"';
@@ -52,7 +73,7 @@ export function header({s,act,title,objective,level,links,picture,choose,jp,weak
   (mode?' aria-pressed="'+threats+'"':'')+tip(parts(round,level,mode?'Toggle threats':'Enemy plans and forecast'))+'>'+
   (weak?'<i style="--v3-stone:'+esc(weak)+'"></i>':enamel('tide'))+
   '<span><strong>'+esc(round)+'</strong><small>'+esc(level)+'</small></span></button>';
- return '<section class="v3-placehead">'+map+'</section>'+turnStrip(s,picture,choose,board,wet)+skyDial(s,board,mode,forecastOpen)+
+ return '<section class="v3-placehead">'+map+'</section>'+turnStrip(s,picture,choose,board,wet,target)+skyDial(s,board,mode,forecastOpen)+
   '<section class="v3-watch">'+travel+weather+'<button type="button" data-do="menu" class="v3-menu"'+tip('Battle menu')+'>'+enamel('menu')+'</button></section>';
 }
 
@@ -116,17 +137,21 @@ export function toolLayout(w,h,header,stack){
  return {type,unit,y:upper+Math.max(0,type==='row'?0:Math.floor((free-count*unit)/2))};
 }
 
-// Only keyboard activation from the command panel should move focus.
+// Only keyboard activation from the command panel should move focus,
+// except to protect a lethal handoff initiated via a field shortcut.
 // On returning to the field, Enter must choose the cursor's tile rather
 // than activate a stale order. Never focus a destructive confirmation.
 export function focusAfterDraw(doc){
  const current=doc.activeElement;
- if(!current?.matches?.('#dock button:focus-visible'))return;
+ const field=current?.id==='court'&&current.matches?.(':focus-visible');
+ if(!field&&!current?.matches?.('#dock button:focus-visible'))return;
  return ()=>{
   if(doc.querySelector('dialog[open]')||doc.activeElement!==doc.body&&doc.activeElement!==current)return;
+  const cancel=doc.querySelector('#dock .aim:is(.fatal,.lethal) [data-do=cancel]');
+  if(field&&!cancel)return;
   const sheet=doc.querySelector('#dock > :is(.field-orders,.palette,.arts)');
   const next=sheet?sheet.querySelector('button[aria-disabled=false]')||sheet.querySelector('button[data-do=cancel]'):
-   doc.querySelector('#dock .aim:is(.fatal,.lethal) [data-do=cancel]')||doc.querySelector('#court');
+   cancel||doc.querySelector('#court');
   next?.focus({preventScroll:true});
  };
 }

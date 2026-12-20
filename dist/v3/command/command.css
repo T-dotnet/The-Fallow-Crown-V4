@@ -81,6 +81,13 @@ html[data-edition=v3][data-campaign=true] #play #top .v3-seat{
 html[data-edition=v3][data-campaign=true] #play #top .v3-seat[data-side=enemy]{--v3-side:#ffab84;--v3-tone:#8f2f28}
 html[data-edition=v3][data-campaign=true] #play #top .v3-seat[aria-current]{--v3-side:#fff0af;--v3-tone:#eec474;width:calc(var(--v3-seat)*1.13)}
 html[data-edition=v3][data-campaign=true] #play #top .v3-seat[data-fallen]{filter:grayscale(.85);opacity:.73}
+/* A small sight opposite the weather seal connects the selected target to
+   its place in the queue. The gold frame still denotes the current turn. */
+html[data-edition=v3][data-campaign=true] #play #top .v3-seat[data-aimed]::before{
+ content:"";position:absolute;z-index:2;top:0;left:-1px;width:clamp(14px,1.15vw,20px);aspect-ratio:1;
+ pointer-events:none;box-shadow:0 1px 2px #000b;border-radius:50%;border:1px solid #fff3d4;
+ background:radial-gradient(circle,#fff6cf 14%,#8d251d 16% 32%,#fff6cf 35% 46%,#8d251d 49%);
+}
 html[data-edition=v3][data-campaign=true] #play .v3-face{position:absolute;inset:16% 6% 6%;display:grid;place-items:center;overflow:hidden;background:var(--v3-tone,#164e55);border-radius:47% 47% 12% 12%}
 html[data-edition=v3][data-campaign=true] #play .v3-face :is(img,.vault,.effigy){display:grid;align-items:center;justify-items:center;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;clip-path:none;aspect-ratio:auto}
 html[data-edition=v3][data-campaign=true] #play .v3-face .bh-arch{display:none}
@@ -330,10 +337,14 @@ html[data-edition=v3][data-campaign=true] #play #dock>:is(.advice,.hint) button:
 }
 html[data-edition=v3][data-campaign=true] #play #dock>:is(.advice,.hint,.aim) button svg{width:20px;height:20px;color:var(--v3-gold)}
 html[data-edition=v3][data-campaign=true] #play #dock>.aim{
- display:grid;grid-template-columns:42px minmax(0,1fr) auto;max-width:min(100%,840px);gap:10px;
+ display:grid;grid-template-columns:42px minmax(0,1fr) auto;grid-template-rows:minmax(0,auto);max-width:min(100%,840px);gap:10px;
 }
 html[data-edition=v3][data-campaign=true] #play #dock>.aim>:is(span,div,.outlook){
- min-width:0;max-width:none;overflow-wrap:anywhere;font-size:1em;line-height:1.16;text-align:left;
+ min-width:0;min-height:0;max-width:none;overflow-wrap:anywhere;font-size:1em;line-height:1.16;text-align:left;
+ max-height:calc(var(--v3-above,50dvh) - 12px);
+}
+html[data-edition=v3][data-campaign=true] #play #dock>.aim>:is(span,div,.outlook),html[data-edition=v3][data-campaign=true] #play #dock>:is(.hint,.advice){
+ overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#d6ad66 #091128;
 }
 html[data-edition=v3][data-campaign=true] #play #dock>.aim :is(.outlook b,strong){display:block;color:var(--v3-gold);font-weight:680;line-height:1.1}
 html[data-edition=v3][data-campaign=true] #play #dock>.aim small{display:block;color:var(--v3-mint);font-size:.92em;line-height:1.14;margin-top:3px}
@@ -388,7 +399,7 @@ html[data-edition=v3][data-campaign=true] #play #dock .field-arts .choice{paddin
 @media(max-width:1210px),(max-height:510px){
  html[data-edition=v3][data-campaign=true] #play:has(#dock :is(.field-orders,.palette,.arts)) #tools{visibility:hidden}
 }
-html[data-edition=v3][data-campaign=true] #play:has(#dock :is(.field-orders,.palette,.arts)) #inspect-tile{display:none}
+html[data-edition=v3][data-campaign=true] #play:has(#dock :is(.field-orders,.palette,.arts,.aim [data-do=confirm])) #inspect-tile{display:none}
 
 html[data-edition=v3][data-campaign=true] #play #marks :is(.marker,.unit,.site,.tile,.pluck,.echo){font-family:var(--v3-text);font-variant-numeric:tabular-nums}
 html[data-edition=v3][data-campaign=true] #play #marks :is(.targetable,.in-range,.aimed){filter:drop-shadow(0 1px 3px #451318) drop-shadow(0 0 2px #ffd17a99)}
@@ -424,6 +435,35 @@ html[data-edition=v3][data-campaign=true] dialog#paper .atlas-link[href*="/scene
 html[data-edition=v3][data-campaign=true] dialog#paper :is(.identity,.field-ledger,.prophecy>div){background-color:#0a1a34b3;border-color:var(--v3-rule)}
 html[data-edition=v3][data-campaign=true] dialog#paper :is(.tile-list button,.lo-options button,.page-body nav button){border-radius:5px}
 html[data-edition=v3][data-campaign=true] dialog#paper :is(.tile-list button,.lo-options button,.page-body nav button):focus-visible{background:var(--v3-green)}
+
+/* The tile picker is also the touch and keyboard alternative to the map.
+   Keep coordinates aligned and show risks without hover or colour alone. */
+html[data-edition=v3][data-campaign=true] dialog#paper .v3-squares{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:5px;
+}
+html[data-edition=v3][data-campaign=true] :is(#play #dock,dialog#paper) .v3-squares button.v3-square{
+ display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:7px;min-width:0;min-height:50px;
+ padding:7px;text-align:left;overflow-wrap:anywhere;white-space:normal;
+ background:linear-gradient(117deg,#213654,#0e203b);border:1px solid var(--v3-rule);border-radius:5px;
+ color:var(--v3-ivory);font:580 clamp(14px,1.06vw,18px)/1.14 var(--v3-text);
+}
+html[data-edition=v3][data-campaign=true] :is(#play #dock,dialog#paper) .v3-squares button.v3-square>b{
+ min-width:2.2em;margin:0;padding:5px 2px;border-radius:4px;border:1px solid var(--v3-rule);background:#09192e;
+ text-align:center;color:var(--v3-gold);font:700 1em/1.1 var(--v3-text);font-variant-numeric:tabular-nums;
+}
+html[data-edition=v3][data-campaign=true] :is(#play #dock,dialog#paper) .v3-squares button.v3-square>span{display:block;min-width:0;font:inherit}
+html[data-edition=v3][data-campaign=true] :is(#play #dock,dialog#paper) .v3-squares button.v3-square strong{display:block;color:inherit;font:inherit}
+html[data-edition=v3][data-campaign=true] :is(#play #dock,dialog#paper) .v3-squares button.v3-square small{display:block;margin-top:3px;color:var(--v3-mint);font:620 .94em/1.14 var(--v3-text)}
+html[data-edition=v3][data-campaign=true] :is(#play #dock,dialog#paper) .v3-squares button.v3-square[data-threat]{background:linear-gradient(117deg,#632229,#291826);border-color:#f29469}
+html[data-edition=v3][data-campaign=true] :is(#play #dock,dialog#paper) .v3-squares button.v3-square[data-threat] small{color:#ffcca7}
+html[data-edition=v3][data-campaign=true] :is(#play #dock,dialog#paper) .v3-squares button.v3-square[aria-pressed=true]{border-color:var(--v3-mint);box-shadow:inset 0 0 0 1px var(--v3-mint)}
+html[data-edition=v3][data-campaign=true] :is(#play #dock,dialog#paper) .v3-squares button.v3-square:focus-visible{outline:2px solid #fff5b0;outline-offset:-3px}
+@media(max-width:534px),(max-height:510px){
+ html[data-edition=v3][data-campaign=true] dialog#paper .v3-squares{grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr))}
+ html[data-edition=v3][data-campaign=true] dialog#paper:has(.v3-squares) .read{margin-bottom:5px}
+ html[data-edition=v3][data-campaign=true] dialog#paper p:has(+ .v3-squares){font-size:14px;line-height:1.16;margin:0 0 6px}
+ html[data-edition=v3][data-campaign=true] :is(#play #dock,dialog#paper) .v3-squares button.v3-square{gap:4px;padding:5px;min-height:46px;font-size:13px}
+}
 
 /* The header keeps the objective visible at the narrowest field width.
    The same Village and Jobs destinations remain under Battle menu. */

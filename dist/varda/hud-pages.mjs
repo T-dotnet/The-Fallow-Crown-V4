@@ -3,6 +3,8 @@
 import {esc,frieze,glyph,life,portrait} from './hud-art.mjs';
 import {allowance,choice,clock,cost,find,forecast,hasHide,hero,isSummon,parts,present,surface} from './hud-orders.mjs';
 import {condition,skyReport} from '../v3/command/weather.mjs';
+import {campaign3} from '../v3/routes.mjs';
+import {squareChoice} from '../v3/command/field.mjs';
 import {job,item,skill,candidates,rank,calls} from './gear.mjs';
 import {labels} from './workshop.mjs';
 import {fieldArt,spoils} from './plunder.mjs';
@@ -149,9 +151,16 @@ function targets(vm,board,rules){
   }).join('')+'</div>'];
  }
  const risks=rules.danger(s),objective=rules.objectiveTiles(s);
- return [action.label+' · '+find(s,s.active).name,'<p>'+esc(action.description)+' Red marks warn of danger.</p><div class="squares">'+
+ const third=campaign3();
+ const intro=third?' Choose a square to preview.</p><div class="squares v3-squares">':
+  ' Red marks warn of danger.</p><div class="squares">';
+ return [action.label+' · '+find(s,s.active).name,'<p>'+esc(action.description)+intro+
   legal.map(id=>{
    const occupant=s.units.find(u=>present(u)&&u.at===id);
+   if(third)return squareChoice({at:id,subject:occupant?.name||surface(s,id,board,rules),
+    hp:occupant?.hp,condition:condition(s,board,occupant,rules.wet),objective:objective.includes(id),
+    threats:risks[id]?.map(i=>i.label)||[],extra:risks[id]?.map(i=>tactic(s,i,board)?.tip).filter(Boolean).join(', '),
+    selected:vm.target===id});
    const what=occupant?parts([occupant.name,condition(s,board,occupant,rules.wet)]):surface(s,id,board,rules);
    const risk=risks[id]?.map(i=>tactic(s,i,board)?.tip||i.label).join(', ');
    const label=parts([id,what,objective.includes(id)&&'Objective',risk]);
