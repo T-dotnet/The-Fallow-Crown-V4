@@ -145,7 +145,9 @@ async function village(t,edition){
 
 for(const edition of [1,2])test('V'+edition+' tavern saves a choice once, cancels cleanly and protects a newer autosave',async t=>{
  const {root,modal,press,read,change,writes}=await village(t,edition);
+ assert.match(root.innerHTML,/class="retainer[^"]*"><svg [^>]*sigil-coin/);
  press('bag');assert.match(modal.innerHTML,edition===1?/Lightning/:/2 Focus/);
+ assert.match(modal.innerHTML,/class="currency"><svg [^>]*sigil-coin[^]*?<\/svg>120 /);
  modal.close();assert.equal(writes.length,0);
  press('hire','smith');
  assert.deepEqual(read().party,['archer','mage']);

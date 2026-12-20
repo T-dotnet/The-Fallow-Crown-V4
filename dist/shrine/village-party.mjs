@@ -101,7 +101,7 @@ export function chooseSwap(dialog,p,id,hp,commit){
  });
 }
 
-const balance=silver=>'<span class="currency"><i aria-hidden="true" class="piece-of-silver">✦</i>'+silver+' <small>silver</small></span>';
+const balance=silver=>'<span class="currency">'+icon('coin')+silver+' <small>silver</small></span>';
 export function purse(p){
  return '<button type="button" class="village-purse" data-act="bag" aria-haspopup="dialog" aria-label="Open bag · '+
   p.silver+' silver" title="View supplies and prices"><span>Bag</span>'+balance(p.silver)+'</button>';

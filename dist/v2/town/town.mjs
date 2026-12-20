@@ -19,7 +19,7 @@ const art='/shrine/art/';
 const ally=id=>candidates.find(c=>c.id===id);
 const portrait=id=>'<img src="'+art+'ally-'+id+'.jpg" alt="">';
 const seal={archer:'arrow',guard:'guard',mage:'frost',healer:'health',smith:'mallet',scout:'hook'};
-const coin='<i aria-hidden="true" class="piece-of-silver">✦</i>';
+const coin=icon('coin');
 const atlas=[...chapters,...northernChapters];
 const pages=['town','market','tavern','contracts'];
 let route,profile,town,page,selected,timer,review;
@@ -57,6 +57,8 @@ function village(){
  const controls=[['in','Zoom in'],['out','Zoom out'],['reset','Recenter']].map(([k,text])=>
   '<button class="seal" data-act="zoom" data-val="'+k+'" aria-label="'+text+'" title="'+text+'">'+icon(k)+'</button>').join('');
  const other=route.north?riverTown:winterTown;
+ const [action,mark]=route.closing?['Watch ending','play']:route.pending?['Resume','play']:
+  profile.cleared.includes(route.id)?['Replay','replay']:['Battle','strike'];
  return '<div class="across"><a class="cut" id="crossing" href="'+route.otherTown+'">'+icon('home')+'Visit '+other.name+'</a>'+
   (route.north?villageLink('contracts',icon('quill')+'Contracts'):'')+'</div>'+
   '<div class="lens" role="group" aria-label="Village view">'+controls+'</div>'+
@@ -65,7 +67,7 @@ function village(){
   '<div class="quest"><span class="sup">Travelling company</span><h3>'+profile.party.length+' of 2 deployed</h3></div></div>'+
   '<div class="actions">'+villageLink('tavern',icon('hire')+'Recruit')+villageLink('market',icon('trade')+'Trade')+
   '<a id="atlas" class="cut" href="'+route.atlas+'">'+icon('book')+'Chapters</a>'+
-  '<a id="battle" class="cut primary" href="'+(route.closing||route.launch)+'">'+icon('play')+'<span>'+(route.closing?'Watch ending':route.pending?'Resume':profile.cleared.includes(route.id)?'Replay':'Battle')+'<small>'+nextBattle().title+'</small></span></a></div>'+
+  '<a id="battle" class="cut primary" href="'+(route.closing||route.launch)+'">'+icon(mark)+'<span>'+action+'<small>'+nextBattle().title+'</small></span></a></div>'+
   (route.deployed?'<p class="pending">'+pending+'</p>':'')+'</footer>';
 }
 

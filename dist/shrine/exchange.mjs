@@ -1,6 +1,7 @@
 // One ledger for the two editions. The host owns the profile, save and receipts.
 import {supplies,trade as single} from './provisions.mjs';
 import {emblem} from './treasure.mjs';
+import {icon} from './icons.mjs';
 
 const accents=globalThis.document?.documentElement?.dataset?.edition==='v3'?
  import('../v3/settlements/accent.mjs').catch(()=>null):null;
@@ -9,7 +10,7 @@ const ceiling=Number.MAX_SAFE_INTEGER;
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const verb=mode=>mode==='sell'?'Sell':'Buy';
-const coin='<span class="xc-coin" aria-hidden="true"></span>';
+const coin=icon('coin');
 
 export function provisions(profile,catalog=supplies,describe){
  return {silver:profile.silver,items:catalog.map(item=>({...item,mark:item.id,

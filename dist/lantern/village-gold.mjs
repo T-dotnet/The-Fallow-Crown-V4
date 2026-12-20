@@ -28,8 +28,6 @@ const casket=enamel('M12 41Q14 22 30 22H70Q87 22 88 41V80H12Z',teal)+
  jewel(50,50,19,27,gold)+jewel(50,50,13,20,ruby)+jewel(50,50,7,12)+jewel(50,12,6,10);
 const lamps=enamel('M34 33Q32 0 50 5Q68 6 65 33Z',night)+enamel('M9 33L50 17L91 33L78 42L71 79H29L22 42Z',teal)+
  line('M17 36H83M30 79H71M24 87H76',gold,6)+enamel('M40 69Q33 58 49 41Q52 57 60 49Q73 71 53 73Z',ruby)+jewel(50,62,5,11);
-const silver=dot(50,50,45,'#78909a','#fbf0c3')+dot(50,50,38,'#2c455c','#d1e8dd')+mirror(line('M16 52Q17 74 44 82M18 38L34 50L38 39L48 48','#dbe5dd',5))+
- line('M28 64H72M30 59H71','#c8d8d5',5)+jewel(50,35,10,20,cream);
 const vial=enamel('M34 9H66L62 34Q92 58 76 80Q62 96 36 91Q9 80 19 54Q21 45 38 34Z',night)+
  enamel('M23 60Q36 47 52 58T78 55Q81 89 49 87Q22 86 23 60',ruby)+line('M31 19H69M37 29H63',cream,5)+jewel(48,68,9,14);
 const glove=enamel('M22 76L6 48Q4 34 15 40L29 52L25 20Q27 11 36 17L41 41L42 9Q47 1 53 8L55 41L61 13Q70 7 72 17L68 47L81 26Q90 18 93 29L79 60L71 82L72 94L26 94Z',ruby)+
@@ -40,7 +38,7 @@ const boot=enamel('M26 13H71L58 53L71 67L87 72Q95 81 88 87L54 88L37 80L35 87H18L
  line('M26 18H70M27 26H68M27 55L59 57M22 72L54 82H87',cream,5)+jewel(37,51,8,10);
 const art={inn:draw(mug),shop:draw(scales),requests:draw(writ),gems:gemArt('fire1'),relics:draw(casket),lamp:draw(lamps),
  flask:draw(vial),grip:draw(glove),lens:draw(lens),boots:draw(boot)};
-export const penny=draw(silver);
+export const penny=icon('coin');
 export function seal(place,mark){
  return '<i class="vh-seal" aria-hidden="true">'+setting+(art[place]||icon(mark||'lantern'))+'</i>';
 }

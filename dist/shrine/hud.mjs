@@ -94,15 +94,9 @@ function weatherDial(vm,compact=false){
 
 // Each seal echoes its physical shape on the colossus, even when the camera
 // has turned away from the part or an arm is obscured by the nave.
-const cuts={
-  bell:'<path d="M5 23h22l-3-4-1-8c-1-7-13-7-14 0l-1 8zM13 26q3 6 6 0M16 3V1M8 17h16"/><path fill="currentColor" d="m16 9 2 4-2 2-2-2Z"/>',
-  hammer:'<path d="M5 17 4 9l2-3h4l2-2h4l2 1h4l1 2h3l2 2-2 11-4 4v5H10v-5l-4-4zM10 7v7m6-9v7m6-5v7m-12 10h12"/><path fill="currentColor" d="m5 17 2-3h10v3l-5 1-3 3Z"/>',
-  censer:'<path d="M5 18 15 3h2l10 15m-11-3V4m-12 14h24l-4 6-8 4-8-4ZM13 30h6M10 23h12"/><path fill="currentColor" d="m16 11 4 5h-8Z"/>',
-  halo:'<circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="8"/><path d="M16 1v5m0 20v5M1 16h6m18 0h6M5 5l4 4m14 14 4 4M5 27l4-4M23 9l4-4"/><path fill="currentColor" d="m16 12 3 4-3 4-3-4Z"/>',
-  heart:'<path d="m16 29-8-9-5-8 2-6 7-1 4 4 4-4 7 1 2 6-5 8ZM9 13l7-4 7 4-7 14Z"/><path fill="currentColor" d="m16 12 3 4-3 7-3-7Z"/>',
-};
-if(thresher)Object.assign(cuts,(await import('./thresher-board.mjs')).thresherCuts);
-export const partIcon=id=>'<svg width="1em" height="1em" class="sigil bh-relic" aria-hidden="true" focusable="false" viewBox="0 0 32 32" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round">'+cuts[id]+'</svg>';
+import {relicCuts} from './relic-icons.mjs';
+const cuts=thresher?(await import('./thresher-board.mjs')).thresherCuts:relicCuts();
+export const partIcon=id=>'<svg width="1em" height="1em" class="sigil bh-relic" aria-hidden="true" focusable="false" viewBox="0 0 32 32" fill="none" stroke-linejoin="round" stroke-linecap="round">'+cuts[id]+'</svg>';
 const partNames=thresher?{hammer:'Sickle',censer:'Furnace',halo:'Fan',heart:'Drive'}:{hammer:'Fist',censer:'Censer',halo:'Halo',heart:'Heart'};
 const patterns={slam:'Cross',incense:'Fire sweep',toll:'Ring',judgment:'Beam'};
 function bellPart(vm,f,w,locked){

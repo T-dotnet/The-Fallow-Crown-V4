@@ -518,11 +518,7 @@
 
 /* Shared village controls. The four enamel thresholds follow the geometry
    of the quays, or frame the painted square if a context cannot be made. */
-.arcade .silver i{
- font:700 .8em var(--display);width:1.34em;height:1.34em;display:grid;place-content:center;
- background:radial-gradient(#ffe69e,#d39e47 68%,#886432);color:#704012;border:1px solid #f3cb76;
- box-shadow:0 0 0 1px #93642c,inset 0 0 0 2px #b07e3f;border-radius:50%;
-}
+.arcade .silver>.sigil-coin,.arcade .candidate small .sigil-coin{font-size:1.12em}
 .arcade .mn-island{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;outline:0}
 .arcade[data-relief] .mn-island{opacity:1}
 .arcade[data-relief] .mn-plaza{display:none}

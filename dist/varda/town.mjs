@@ -20,7 +20,7 @@ const accents=globalThis.document?.documentElement?.dataset?.edition==='v3'?
 
 const names={town:'Candle Arcade',market:'Gilt &amp; Glass',tavern:'The Rain Barrel',contracts:'Tavern contracts',jobs:'Royal Vestry',workshop:'The Gilt Hide'};
 const lines={town:'Act III · Varda',market:'Buy &amp; sell',tavern:'Recruit companions',contracts:'Optional missions',jobs:'Jobs &amp; gear',workshop:'Craft equipment'};
-const silver=n=>'<span class="silver" aria-label="'+n+' silver" title="'+n+' silver"><i aria-hidden="true">✦</i>'+n+' <span>silver</span></span>';
+const silver=n=>'<span class="silver" aria-label="'+n+' silver" title="'+n+' silver">'+glyph('coin')+n+' <span>silver</span></span>';
 const ally=id=>candidates.find(c=>c.id===id);
 const likeness=id=>headshot(id)||'/shrine/art/ally-'+id+'.jpg';
 const face=id=>'<span class="cameo"><img draggable="false" src="'+likeness(id)+'" alt="">'+arch+'</span>';
@@ -70,8 +70,8 @@ export function mount(root,ctx){
  const shortcuts=fitting?Object.keys(fitting.links):screen==='town'?exits.town:
   [...new Set(['town',...exits[screen]])].filter(id=>id!==back).slice(0,2);
  const quick=id=>{
-  const [mark,text]=fitting?.links[id]||{diary:['skill','Field diary'],menu:['crown','Menu'],town:['home','Town'],market:['trade','Market'],
-   tavern:['boot','Tavern'],jobs:['jobs','Jobs &amp; gear'],
+  const [mark,text]=fitting?.links[id]||{diary:['quill','Field diary'],menu:['crown','Menu'],town:['home','Town'],market:['store','Market'],
+   tavern:['hire','Tavern'],jobs:['jobs','Jobs &amp; gear'],
    gear:['armor','Gear'],bag:['bag','Bag']}[id];
   const href=id==='menu'?ctx.menu:['gear','bag'].includes(id)?link('jobs')+'#'+id:fitting&&third?link(id,view()):link(id);
   const short=id==='jobs'?'Jobs':id==='diary'?'Diary':text;
@@ -121,10 +121,11 @@ export function mount(root,ctx){
    '<button class="cut" data-lens="'+op+'" aria-label="'+title+'" title="'+title+'">'+glyph(op)+'</button>').join('');
   const next=ctx.chapter;
   const {pending:resume,ending,href}=battleAction(ctx,next.id);
-  const action=ending?'Watch ending':resume?'Resume':wins.includes(next.id)?'Replay':'To battle';
+  const [action,mark]=ending?['Watch ending','play']:resume?['Resume','play']:
+   wins.includes(next.id)?['Replay','replay']:['To battle','strike'];
   const destination=next.contract&&!resume&&!wins.includes(next.id)&&!wins.includes(next.requires)?
    go(link('contracts'),glyph('lock')+'View contract','cut primary'):
-   go(href,glyph(resume||ending?'play':'strike')+'<span>'+action+'<small>'+next.title+'</small></span>','cut primary');
+   go(href,glyph(mark)+'<span>'+action+'<small>'+next.title+'</small></span>','cut primary');
   return '<p class="reader" id="town-controls">Drag or use arrow keys to pan. Pinch, scroll or use plus and minus to zoom. Home resets the view.</p>'+
    '<div class="mn-crossing">'+quick('diary')+
    go(link('contracts'),glyph('quill')+'Contracts'+(available.length?' <b>'+available.length+'</b>':''),'cut to-notices','aria-label="Tavern contracts"')+
@@ -141,7 +142,7 @@ export function mount(root,ctx){
  function market(){
   return '<aside class="trader">'+seal('market')+'<blockquote>“Bring back the bottle. My daughter painted that little gold cross by hand.”</blockquote>'+frieze+'</aside>'+
    '<section class="stock"><div class="roll"><div class="provisions"></div></div>'+
-   '<footer><span data-count>'+bagCount()+'</span>'+go(link('atlas'),'Act III map'+glyph('right'),'cut primary')+'</footer></section>';
+   '<footer><span data-count>'+bagCount()+'</span>'+go(link('atlas'),glyph('map')+'Act III map','cut primary')+'</footer></section>';
  }
  function provisionsCounter(){
   mountExchange($('.stock .provisions'),{
@@ -189,7 +190,7 @@ export function mount(root,ctx){
    const price=deployed?'In party':owned?'Reserve':r.cost+' silver';
    const title=r.name+' · '+price;
    return press('ally',r.id,face(r.id)+'<b>'+r.name.split(' ')[0]+'</b><small>'+(deployed?glyph('confirm'):'')+
-    (owned?price:glyph('jp')+r.cost)+'</small>','candidate'+(deployed?' deployed':''),
+    (owned?price:glyph('coin')+r.cost)+'</small>','candidate'+(deployed?' deployed':''),
     'aria-label="'+title+'" title="'+title+'" aria-pressed="'+selected+'"');
   }).join('');
   const arts=kit.arts.map(a=>'<div class="talent">'+glyph(a.id)+'<div><h3>'+a.label+' <small>· '+a.cost+' Focus</small></h3>'+

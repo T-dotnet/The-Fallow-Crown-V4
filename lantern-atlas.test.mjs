@@ -85,6 +85,8 @@ for(const {act,numeral,name} of acts){
    const footer=html.match(/<footer[^]*?<\/footer>/)[0];
    assert.match(header,/aria-label="Return to battle"/);
    assert.match(header,/aria-label="8 gems · Fit gems"/);
+   assert.doesNotMatch(header,/sigil-coin/);
+   assert.match(footer,/sigil-replay[^]*?<\/svg>.*Replay/);
    assert.equal(links(header).includes('save'),edition===1);
    assert.equal(links(sidebar).includes('chapters'),edition===1);
    assert.ok(links(sidebar).includes(act===4?'nextAct':'previousAct'));

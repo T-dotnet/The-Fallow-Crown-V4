@@ -82,14 +82,14 @@ function locations({available,held,wins,volume,choices},c,reveal){
   mapControls(c.title);
 }
 
-function foot({available,held,wins,classic,volume,ending,choices},c){
+function foot({available,held,wins,volume,ending,choices},c){
  const busy=held.has(c.id),won=wins.includes(c.id);
  const heroic=choices?.[c.id];
  const style='primary cut'+(heroic?' hc-standard':'');
  const prefix=heroic?'<small>Standard</small>':'';
  const suffix=heroic?' · Standard':'';
  const action=ending===c.id?link('battle',prefix+'Play ending','video',style,'Play ending'+suffix):
-  link('battle',prefix+(busy?'Resume':won?'Replay':'Enter battle'),busy?'play':won&&!classic?'replay':'strike',
+  link('battle',prefix+(busy?'Resume':won?'Replay':'Enter battle'),busy?'play':won?'replay':'strike',
   style,(busy?'Resume battle':won?'Replay battle':'Enter battle')+suffix);
  const step=available.length>1?'<div class="turn-page">'+control('prev-site','Previous location','left')+
   control('cycle','Next location','right')+'</div>':'';

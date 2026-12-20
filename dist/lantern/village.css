@@ -57,7 +57,7 @@
 .vh-silver {display:inline-flex;gap:.36em;align-items:center;color:#ffdf94;font-weight:680;white-space:nowrap;text-shadow:0 1px 4px #08111e}
 .vh-purse {line-height:1}
 .vh-purse .vh-silver {font-size:1.16em;margin-inline-end:.37em;padding:.4em .67em;border-radius:2em;background:#07141eba;border:1px solid #ecc3716b}
-.vh-silver>svg {width:1.42em;height:1.42em;flex:none}
+.vh-town .vh-silver>.sigil-coin {width:1.12em;height:1.12em;flex:none;color:inherit}
 .vh-silver small {font-size:.83em}
 .vh-town .vh-seal {position:relative;width:3.5em;height:3.5em;display:inline-block;flex:none;color:var(--vh-loam)}
 .vh-seal svg {position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -220,7 +220,6 @@
  .vh-title h1 {font-size:clamp(16px,4.55vw,22px);letter-spacing:.012em}
  .vh-head nav {gap:4px}
  .vh-head .vh-purse .vh-silver {font-size:15px;padding:.4em;gap:.16em}
- .vh-head .vh-silver svg {width:1.25em;height:1.25em}
  .vh-town .vh-head button,.vh-town .vh-head .vh-back {width:39px;min-height:40px}
  .vh-town .vh-foot {gap:6px}
  .vh-town .vh-foot .vh-cut {font-size:14px;gap:4px;padding-inline:.51em}

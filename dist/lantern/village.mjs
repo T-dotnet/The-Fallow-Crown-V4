@@ -142,17 +142,19 @@ export function mountVillage(root,ctx){
   const allies=fielded(profile),portraits=['mara',...allies].map(portrait).join('');
   $('.vh-company').innerHTML=button('open','party','Manage party · '+allies.length+' companions · '+stock.party.length+' camp specialists',
    '<span class="vh-heroes">'+portraits+'</span><span>Party<small>Camp · '+stock.party.length+' / 2</small></span>','vh-cut');
-  const chapter=byId(ctx.id),label=ctx.book?.current?.ending===ctx.id?'Play ending':
-   held(ctx.id)?'Resume':profile.cleared.includes(ctx.id)?'Replay':'To battle';
+  const chapter=byId(ctx.id);
+  const [label,mark]=ctx.book?.current?.ending===ctx.id?['Play ending','play']:
+   held(ctx.id)?['Resume','play']:profile.cleared.includes(ctx.id)?['Replay','replay']:['To battle','strike'];
   $('.vh-journey').innerHTML=button('start',ctx.id,label+' · '+chapter.title,
-   icon('play')+'<span>'+label+'<small>'+chapter.title+'</small></span>','vh-cut vh-main');
+   icon(mark)+'<span>'+label+'<small>'+chapter.title+'</small></span>','vh-cut vh-main');
  }
  function requests(){
   const id=t.request,c=byId(id),done=profile.cleared.includes(id),resume=held(id);
-  const label=ctx.book?.current?.ending===id?'Finish request':resume?'Resume request':done?'Replay request':'Take request';
+  const [label,mark]=ctx.book?.current?.ending===id?['Finish request','play']:resume?['Resume request','play']:
+   done?['Replay request','replay']:['Take request','strike'];
   return '<article class="vh-request"><div><small>'+t.patron+'</small><h3>'+c.title+'</h3><blockquote>“'+t.plea+'”</blockquote></div>'+
    '<div class="vh-writ"><small>Optional · 6 rounds'+(done?' · Completed':'')+'</small><strong>'+c.goal+'</strong><p>'+c.tip+'</p></div>'+
-   '<p class="vh-reward">Victory reward '+coin(purseFor(id,done))+'</p>'+button('start',id,label,icon('play')+label,'vh-main')+'</article>';
+   '<p class="vh-reward">Victory reward '+coin(purseFor(id,done))+'</p>'+button('start',id,label,icon(mark)+label,'vh-main')+'</article>';
  }
  function reviewGoods(op,key,quantity){
   // The local rules include nonlocal resale and the two-flask limit.

@@ -45,7 +45,7 @@ const lantern=()=>lanternBook??=laterShelf(1);
 let north=false,chapters=south,town=reedmarket,filmController,unbindDiary;
 const personAt=id=>isWinter(id)?winterTown:reedmarket;
 const volume=id=>isWinter(id)?'Act II · '+acts[1].title:'Act I · '+acts[0].title;
-const coin='<i class="piece-of-silver" aria-hidden="true">✦</i>';
+const coin=icon('coin');
 const money=n=>'<span class="currency" title="'+n+' silver" aria-label="'+n+' silver">'+coin+n+' <small>silver</small></span>';
 const sym={smith:'bash',scout:'lunge',archer:'arrow',guard:'guard',healer:'health',mage:'frost'};
 const gem='<i class="lozenge"></i>';
@@ -290,11 +290,11 @@ const backLabel=dest=>trail.via===page&&trail.return?'Back to battle':
  dest==='title'?'Title screen':dest==='town'?'Back to '+town.name:dest==='inn'?'Back to '+town.tavern:'Act map';
 const navHead=(label,small,dest='map',lane='')=>'<header class="world-head">'+
  '<div class="side">'+iconButton('back','left',backLabel(dest))+heading(label,small)+'</div>'+
- '<nav>'+(page==='market'?'':['town','tavern','contracts'].includes(page)?purse(book.profile):money(book.profile.silver))+button('jobs','Jobs','jobs','','compact').replace('<button','<button aria-label="Jobs and gear"')+iconButton('saves','equip','Save game')+iconButton('settings','options','Settings')+'</nav>'+lane+'</header>';
+ '<nav>'+(page==='market'?'':['town','tavern','contracts'].includes(page)?purse(book.profile):money(book.profile.silver))+button('jobs','Jobs','jobs','','compact').replace('<button','<button aria-label="Jobs and gear"')+iconButton('saves','save','Save game')+iconButton('settings','options','Settings')+'</nav>'+lane+'</header>';
 const mapButton=(id,cls,name,chip,status='')=>'<button type="button" data-anchor="'+id+'" data-act="site" data-val="'+id+'" class="site '+cls+
  '"'+(cls.includes('picked')?' aria-current="location"':'')+' aria-label="'+name.replace(/<[^>]*>/g,' ')+(status?', '+status:'')+'">'+
  '<i>'+chip+'</i><span>'+name+'</span></button>';
-const zoom=()=>relief?'<div class="map-zoom">'+iconButton('relief','jobs','Painted map')+iconButton('north','reset','Recenter')+'</div>':mapControls(space(selected));
+const zoom=()=>relief?'<div class="map-zoom">'+iconButton('relief','map','Painted map')+iconButton('north','reset','Recenter')+'</div>':mapControls(space(selected));
 function atlas(){
  const c=chapter(selected),id=c.id,i=chapters.indexOf(c),won=seen(id),active=inProgress(id);
  const preview=north&&!seen('bell');
@@ -302,7 +302,7 @@ function atlas(){
  const hint=reachable(id)?description:preview?'Defeat the Drowned Bell to unlock Act II.':
   'Complete '+(chapters[i-1]?.title||'The Drowned Bell')+' to reach this battle.';
  const primary=active?button('battle','Resume','play',id,'primary'):
-  reachable(id)?button('begin',won?'Replay':'Enter battle','strike',id,'primary'):
+  reachable(id)?button('begin',won?'Replay':'Enter battle',won?'replay':'strike',id,'primary'):
   preview?button('volume','Act I map','left','1','primary'):
   id==='bell'?button('challenge','Practice','enemy','bell','primary'):button('cycle','Return','left');
  const visible=mapped(),wins=chapters.filter(a=>visible.includes(a.id)&&seen(a.id)).length,p=book.profile;
@@ -330,9 +330,9 @@ function port(){
  return navHead(town.name,north?'Act II · Winter mills':'Act I · River district','map',controls)+
  '<section class="ports" aria-label="'+town.name+' shops">'+
  mapButton('tavern','quay',town.tavern+'<small>Recruit companions</small>',icon(sign))+
- mapButton('market','quay',town.market+'<small>Buy &amp; sell</small>',icon('trade'))+'</section>'+
+ mapButton('market','quay',town.market+'<small>Buy &amp; sell</small>',icon('store'))+'</section>'+
  '<footer class="world-foot"><div class="side">'+portraits(book.profile)+'<div class="quest"><span class="sup">Travelling company</span><h3>'+book.profile.party.length+' of 2 deployed</h3></div></div>'+
- '<div class="actions">'+jump('tavern','Recruit',sign)+jump('market','Trade','trade')+jump('map','Act map','right','primary')+'</div></footer>';
+ '<div class="actions">'+jump('tavern','Recruit','hire')+jump('market','Trade','trade')+jump('map','Act map','map','primary')+'</div></footer>';
 }
 // The paint engine projects both signs again on every pan. Keep them in
 // separate halves of the quay and below the portable zoom controls.
@@ -358,7 +358,7 @@ function inn(){
  const {hired,active,short,action,label,hint}=hiring(p,c);
  return navHead(town.tavern,town.name+' · companions','town')+
  '<div class="tavern'+(present.length>4?' expanded':'')+'">'+
- (north?'<div class="inn-sign"><span class="sup">Companions</span>'+jump('contracts','Tavern contracts','jp','call')+'</div>':'')+
+ (north?'<div class="inn-sign"><span class="sup">Companions</span>'+jump('contracts','Tavern contracts','quill','call')+'</div>':'')+
  '<section class="recruits" aria-label="Recruit companions">'+present.map(k=>{
   const fielded=p.party.includes(k.id),hired=p.roster.includes(k.id);
   const state=fielded?'Deployed':hired?'Reserve':k.cost+' silver';
@@ -387,7 +387,7 @@ function notices(){
   const seal=busy?'play':done?'replay':open?'strike':'lock';
   return '<article class="notice-card'+(open?'':' sealed')+'">'+
    '<div class="miniature" style="background-image:url('+art(open?'diary/'+c.id+'.webp':'winter-peaks.webp')+')">'+
-   '<span>'+icon(done?'confirm':open?'jp':'lock')+(open?caption:'Sealed')+'</span></div>'+
+   '<span>'+icon(busy?'play':done?'confirm':open?'coin':'lock')+(open?caption:'Sealed')+'</span></div>'+
    '<div class="notice-copy"><span class="sup">'+patrons[i]+'</span><h2>'+c.title+'</h2><p>'+task+'</p></div>'+
    button(busy?'battle':'begin',open?label:'Locked',seal,c.id,'primary',!open)+'</article>';
  }).join('')+'<p class="notice-foot">Optional battles · Your place on the main road stays open.</p></section>';

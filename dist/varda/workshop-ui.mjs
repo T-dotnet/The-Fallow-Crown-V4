@@ -29,7 +29,7 @@ function collection(p,go,link){
  return '<p>Choose <b>Arts</b> in an Act III battle. <b>Win the battle</b> to bring the spoils home.</p>'+
   Object.entries(entries).map(([id,entry])=>'<div class="mn-source">'+inlay(id)+'<div><b>'+labels[id]+' × '+p.materials[id]+'</b><p>'+entry+'</p></div></div>').join('')+
   '<p>Steal from an adjacent archer for silver. You can equip a stolen sword or shield in Gear until you use it in a pattern.</p>'+
-  '<div class="mn-actions">'+go(link('jobs')+'#bag',glyph('bag')+'Bag')+go(link('atlas'),glyph('quill')+'Act III map','cut primary')+'</div>';
+  '<div class="mn-actions">'+go(link('jobs')+'#bag',glyph('bag')+'Bag')+go(link('atlas'),glyph('map')+'Act III map','cut primary')+'</div>';
 }
 
 export function workshop({press,go,link,commit,open,dialog,start}){
@@ -48,7 +48,7 @@ export function workshop({press,go,link,commit,open,dialog,start}){
    const done=p.crafted.includes(r.id),ready=!done&&craft(p,r.id).ok;
    const label=done?(p[r.slot]===r.id?'Equipped':'Owned'):r.cost+' silver';
    return press('pattern',r.id,inlay(r.id)+'<b>'+r.name+'</b><small class="'+(ready||done?'mint':'')+'">'+
-    glyph(done?'confirm':'jp')+label+'</small>','pattern','aria-pressed="'+(selected===r)+'"'+(ready?' title="Ready to craft"':''));
+    glyph(done?'confirm':'coin')+label+'</small>','pattern','aria-pressed="'+(selected===r)+'"'+(ready?' title="Ready to craft"':''));
   }).join('')+'</div>';
  }
  function render(p){
@@ -80,7 +80,7 @@ export function workshop({press,go,link,commit,open,dialog,start}){
   const what=Object.entries(r.needs).map(([key,n])=>'<div>'+inlay(key)+labels[key]+' × '+n+'</div>').join('');
   return open('Craft '+r.name+'?',
    '<p>Anka will use these materials and <b>'+r.cost+' silver</b>.</p><div class="mn-payment">'+what+
-   '<div>'+glyph('jp')+p.silver+' → '+quote.next.silver+' silver</div></div>'+
+   '<div>'+glyph('coin')+p.silver+' → '+quote.next.silver+' silver</div></div>'+
    '<p>Mara will equip '+r.name+' in place of '+old.name+'.'+(used?' This uses your last '+old.name+'.':'')+'</p>'+
    '<div class="mn-actions">'+press('close','','Cancel')+press('craft',r.id,'Craft &amp; equip','cut primary')+'</div>');
  }

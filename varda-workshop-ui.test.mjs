@@ -77,6 +77,8 @@ for(const v of ['1','2']){
   b.choose('review','hornblade');
   assert.match(b.text,/last Watch sword/);
   assert.match(b.text,/100 → 76 silver/);
+  assert.match(b.text,/sigil-coin[^]*?<\/svg>100 → 76 silver/);
+  assert.doesNotMatch(b.text,/sigil-jp/);
   b.dialog.close();
   b.choose('craft','hornblade');
   assert.equal(b.saved,0);

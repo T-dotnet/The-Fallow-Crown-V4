@@ -24,6 +24,7 @@ for(const v of ['1','2'])test('Act III V'+v+' shows the correct map controls and
   const id=chapter.contract?'dye':chapter.id;
   const chapters=v==='1'?'/crown.html?screen=chapters&chapter='+id:'/v2/acts/#'+id;
   assert.match(header,/aria-label="142 silver"/);
+  assert.match(header,/sigil-coin[^]*?<\/svg>142 /);
   assert.equal(urlFor(header,'menu'),ctx.menu);
   assert.equal(urlFor(header,'jobs'),ctx.link('jobs',chapter.id));
   assert.equal(urlFor(header,'save'),v==='1'?ctx.link('save',chapter.id):undefined);
@@ -38,6 +39,7 @@ for(const v of ['1','2'])test('Act III V'+v+' shows the correct map controls and
   else assert.equal(urlFor(sidebar,'previous'),v==='1'?'/crown.html?screen=map&chapter=scales':'/v2/map/?battle=scales');
  }
  const done=markup({...state,id:'lastkey',wins:story.map(c=>c.id)});
+ assert.match(done,/<footer[^]*?sigil-replay[^]*?<\/svg>.*Replay/);
  assert.equal(urlFor(done.split('<dialog')[0],'nextAct'),'/lantern/?v='+v+'&screen=map&battle=quarry&back=chapters');
  assert.equal(urlFor(done,'previous'),v==='1'?'/crown.html?screen=map&chapter=scales':'/v2/map/?battle=scales');
 });

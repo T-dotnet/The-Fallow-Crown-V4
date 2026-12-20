@@ -1,7 +1,7 @@
 /* The seal in the header counts collected gems in the shared case. */
 [data-lantern-atlas] .world-head .currency i{
+ font-size:.8em;display:inline-grid;place-content:center;
  width:1.2em;height:1.32em;clip-path:polygon(50% 0,98% 31%,88% 76%,50% 100%,12% 76%,2% 31%);
- border:0;border-radius:0;box-shadow:none;
  background:conic-gradient(from 25deg at 48% 47%,#ffecaa,#d87a36,#70322a,#fff4b9,#ce9d40,#ffecaa)
 }
 [data-lantern-atlas] .world-head .currency i:before{

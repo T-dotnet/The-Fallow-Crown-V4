@@ -123,7 +123,7 @@ function gearPage(){
   '<details class="arm-summons"><summary>'+icon('vesna')+'Summons · '+bossCalls(profile).length+' / '+seals.length+'</summary>'+calls+'</details>';
 }
 function bagPage(){
- return '<div class="lead"><div class="title"><h2>Supplies</h2><span class="silver">'+icon('trade')+profile.silver+' silver</span></div>'+
+ return '<div class="lead"><div class="title"><h2>Supplies</h2><span class="silver">'+icon('coin')+profile.silver+' silver</span></div>'+
   '<p class="hint">Open Mara’s bag and select her tile. Use one item per round without spending AP.</p></div>'+
   supplies.map(s=>'<article class="feature supply" data-supply="'+s.id+'">'+emblem(s.id)+'<div><h3>'+s.name+'</h3><p>'+
    supplyText(s.id)+'</p><small>Buy '+s.cost+' · Sell '+s.sell+' silver</small></div>'+

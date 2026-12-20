@@ -57,7 +57,7 @@ function head(ctx,c){
  return '<header class="world-head"><div class="side">'+link(ctx.returnTo?'back':'menu',back.href,'','left','seal back',back.label)+
   '<div class="heading"><span class="sup">Act III · '+wins+' of '+story.length+' victories</span><h2>A Queen for an Hour</h2></div></div>'+
   '<nav aria-label="Campaign"><span class="currency" aria-label="'+ctx.profile.silver+' silver">'+
-  '<i class="piece-of-silver" aria-hidden="true">✦</i>'+ctx.profile.silver+' <small>silver</small></span>'+
+  icon('coin')+ctx.profile.silver+' <small>silver</small></span>'+
   link('jobs',ctx.link('jobs',c.id),'Jobs','jobs','cut compact','Jobs and gear')+
   (classic?link('save',ctx.link('save',c.id),'','save','seal','Save game'):'')+
   control('menu','Campaign menu','options','aria-haspopup="dialog" aria-controls="vm-menu"')+'</nav></header>';
@@ -100,7 +100,7 @@ function foot(ctx,c,list,available){
  const action=closed?link('atlas',ctx.link('atlas',firstOpen(ctx).id),'Main road','left','primary cut'):
   ending?link('battle',href,'Watch ending','play','primary cut',ctx.ending===c.id?'Watch ending':'Watch ending, then continue to '+c.title):
   link('battle',href,pending?'Resume':won?'Replay':'Enter battle',
-   pending?'play':won&&ctx.edition==='2'?'replay':'strike','primary cut',pending?'Resume battle':won?'Replay battle':'Enter battle');
+   pending?'play':won?'replay':'strike','primary cut',pending?'Resume battle':won?'Replay battle':'Enter battle');
  const task=closed?'Complete '+story.find(entry=>entry.id===c.requires).title+' to take this contract.':c.brief;
  const step=available.length>1?'<div class="turn-page">'+control('prev-site','Previous location','left')+
   control('cycle','Next location','right')+'</div>':'';
