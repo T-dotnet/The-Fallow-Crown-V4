@@ -8,6 +8,7 @@ import {fitPanels} from '../../varda/land-finish.mjs';
 import {piece,flowers,scarlet,azure,pine,plum,candle} from './waterside.mjs';
 import {row,enamel,bark,ox,gable,casement} from './goldsmith.mjs';
 import {embers} from './air.mjs';
+import {gildedBank,votiveBridge} from './candle-sky.mjs';
 
 function window(m,r,p,color){
  m.box(shift(p,0,.202,-.349),[.627,.394,.772],bark,WOOD);
@@ -129,9 +130,11 @@ function race(m,r,lights){
 
 export function waxworks(art,ticks,add){
  const r=rng(774231),lights=[];
+ gildedBank(art);
  const market=piece(art.solids,art.paint,'Candle Arcade · the beeswax and the votive chains',m=>{
   for(const s of both)cornice(m,r,s,lights);
   treasury(m);race(m,r,lights);
+  votiveBridge(m,lights);
  });
  fitPanels(market,art.paint);
  const lamps=piece(art.actors,art.paint,'The candles in the draught',m=>{

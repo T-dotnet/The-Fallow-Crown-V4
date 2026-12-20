@@ -108,6 +108,16 @@ for(const [act,builder,names] of [
   const old=objects(art).map(o=>o.name);
   const scene=people(art,base,act);
   assert.equal(scene.anchors,base.anchors);assert.equal(scene.close,base.close);
+  if(act===3){
+   const vault=art.hidden.getObjectByName('Candle Arcade · the gilt river at vespers');
+   assert.ok(vault.material.depthWrite);
+   vault.geometry.computeBoundingBox();
+   const {min,max}=vault.geometry.boundingBox;
+   assert.ok(max.z < -18 && min.x < -21 && max.x > 21 && min.y===0 && max.y>16,
+    'Only paint the far bank above the water and leave room for a phone pan');
+   assert.equal(vault.material.uniforms.grain.value,null,'No additional texture allocation');
+   assert.ok(objects(art).length<=30,'The new bridge and chapels share the original market mesh');
+  }
   for(const name of names)assert.ok(art.solids.getObjectByName(name)||art.actors.getObjectByName(name),name);
   assert.ok(!old.includes(names[1]));
   rehearsal(art,scene);
