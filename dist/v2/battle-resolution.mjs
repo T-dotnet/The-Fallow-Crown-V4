@@ -1,4 +1,5 @@
 import {frameBudget} from '../shrine/frame-budget.mjs';
+import {villageQuality} from '../shrine/resolution.mjs';
 
 // The idle court intentionally skips display refreshes. Only measure the
 // first callback following a draw. Timing the gap between draws instead
@@ -6,17 +7,25 @@ import {frameBudget} from '../shrine/frame-budget.mjs';
 // on a blurry setting long after the action has ended.
 export function battleResolution(apply){
  const budget=frameBudget();
- let width,height,mode,scale=1,drawn=null,watching=false;
+ let width,height,mode,scale=1,drawn=null,watching=false,overview=false;
  function pause(){
   watching=false;drawn=null;budget.reset();
  }
  function resize(w,h,quality){
   pause();
-  width=w;height=h;mode=quality;scale=1;
+  width=w;height=h;mode=quality;scale=1;overview=false;
   apply(width,height,scale,mode);
  }
- function frame(now,paused){
-  if(paused||mode!=='auto'){
+ function frame(now,paused,briefing=false){
+  // The fixed briefing camera can use the same native phone budget as
+  // a village. Don't carry a slow approach or a restart into this view.
+  if(mode==='auto'&&briefing!==overview){
+   pause();
+   overview=briefing;scale=1;
+   apply(width,height,scale,briefing?villageQuality(width,height,mode):mode);
+   return true;
+  }
+  if(paused||briefing||mode!=='auto'){
    if(watching)pause();
    return false;
   }

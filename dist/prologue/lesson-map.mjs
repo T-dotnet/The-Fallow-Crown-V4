@@ -251,9 +251,15 @@ function capital(c){
  c.fillStyle=light;c.font='bold 13px Georgia,serif';c.textAlign='center';c.fillText('V A R D A',0,69);
  c.restore();
 }
-export function mapCanvas(){
- const c=surface(2800,1960),r=rng(442061);
- c.scale(2.8,2.8);c.translate(500,350);
+// The quill close-up sees only the central 30% of the sheet. Draw those
+// paths again at their projected size without allocating a 10000px map.
+export function mapCanvas(detailWidth=0){
+ const width=detailWidth||2800;
+ const c=surface(width,width*.7),r=rng(442061);
+ const scale=width/(detailWidth?300:1000);
+ c.scale(scale,scale);
+ if(detailWidth)c.translate(110,77); // centre on (40,28) in the survey
+ else c.translate(500,350);
  parchment(c,r);world(c,r);
  for(const [radius,color,w] of [[188,ink,1.48],[185,light,2],[182,ink,.72],[177,'#ac6b36',.63],[98,'#af7041',.65],[95,ink,.91]])
   ellipse(c,-60,-28,radius,radius,null,color,w);

@@ -2,6 +2,8 @@
 // share one arc length, and the knife and the shaved vellum one edge.
 // All poses are functions of the narration clock, including the shavings.
 import * as T from '../shrine/vendor/three.module.min.js';
+import {isV4} from '../v3/routes.mjs';
+import {mobileDisplay} from '../shrine/resolution.mjs';
 import {rng,mix,smooth,clamp,lerp,shift,PI,TAU,sin,cos} from '../shrine/forge.mjs';
 import {cues,leaves} from './cues.mjs';
 import {mapCanvas,surface} from './lesson-map.mjs';
@@ -21,10 +23,17 @@ const texture=canvas=>{
 
 // Defocus the detailed planar surfaces in their own mip chains. A small
 // circle of confusion in screen space needs no second scene render.
-function painted(canvas,lens){
+function painted(canvas,lens,detailWidth=0){
  const material=new T.MeshStandardMaterial({map:texture(canvas),roughness:.85});
+ const detail=detailWidth?texture(mapCanvas(detailWidth)):null;
+ if(detail)material.addEventListener('dispose',()=>detail.dispose());
+ material.customProgramCacheKey=()=>detail?'survey-detail':'survey';
  material.onBeforeCompile=shader=>{
   shader.uniforms.lens=lens;
+  if(detail){
+   shader.uniforms.surveyDetail={value:detail};
+   shader.fragmentShader='uniform sampler2D surveyDetail;\n'+shader.fragmentShader;
+  }
   shader.fragmentShader='uniform vec2 lens;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
    float spread=smoothstep(.068,1.053,abs(vViewPosition.z-lens.x))*lens.y;
    vec2 dx=dFdx(vMapUv)*spread;
@@ -35,6 +44,13 @@ function painted(canvas,lens){
     cloth=.36*cloth+.16*(texture2D(map,vMapUv+dx,bias)+texture2D(map,vMapUv-dx,bias)
       +texture2D(map,vMapUv+dy,bias)+texture2D(map,vMapUv-dy,bias));
    }
+   ${detail?`
+   vec2 inset=(vMapUv-vec2(.54,.46))/.30+.5;
+   vec2 margin=min(inset,1.-inset);
+   float weight=smoothstep(.0,.085,min(margin.x,margin.y));
+   vec4 lines=texture2D(surveyDetail,inset,log2(1.+.45*spread));
+   cloth=mix(cloth,lines,weight);
+   `:''}
    vec3 honey=cloth.rgb;
    float foil=smoothstep(.4,.87,honey.r)*smoothstep(.129,.368,honey.g-honey.b);
    float shine=pow(max(0.,cos(vMapUv.x*31.+vMapUv.y*9.+cameraPosition.x*.77)),8.);
@@ -48,7 +64,7 @@ function flat(scene,w,h,material,position){
  card.rotation.x=-PI/2;card.position.set(...position);scene.add(card);
  return card;
 }
-function table(scene,lens){
+function table(scene,lens,detailWidth){
  const top=flat(scene,36,31,painted(wood(),lens),[0,-.089,0]);
  top.name='The carver’s desk';
  carving(scene);
@@ -63,7 +79,7 @@ function table(scene,lens){
   a.setXYZ(i,x+edge*r(-.012,.012),h,z+lip*r(-.012,.012));
  }
  page.computeVertexNormals();
- const sheet=new T.Mesh(page,painted(mapCanvas(),lens));
+ const sheet=new T.Mesh(page,painted(mapCanvas(),lens,detailWidth));
  sheet.name='Varda and the Fallow Crown';
  scene.add(sheet);
  // Bind just the outside of the sheet. Following its actual cut prevents
@@ -188,10 +204,11 @@ export function lesson(){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.033,110);
  const lens={value:new T.Vector2(8,2)};
  scene.background=new T.Color(0x190d0a);
- table(scene,lens);
+ const detailWidth=isV4()?(mobileDisplay()?2100:3000):0;
+ table(scene,lens,detailWidth);
  const {pool,wick}=furniture(scene);
  const pen=quill(scene),knife=scraper(scene),dust=chaff(scene);
- const ink=handwriting(),stroke=texture(ink.canvas);
+ const ink=handwriting(detailWidth?detailWidth/3:640),stroke=texture(ink.canvas);
  stroke.generateMipmaps=false;stroke.minFilter=T.LinearFilter;
  const layer=flat(scene,1,.8,new T.MeshStandardMaterial({map:stroke,roughness:.52,transparent:true,depthWrite:false}),[.5,.006,.49]);
  layer.renderOrder=3;layer.name='Mara’s house';

@@ -64,10 +64,10 @@ function bloom(c,x,y,t,size,color){
 export const scrapeX=v=>.786-.578*v;
 export const first=[.27,0,.46],last=[.59,0,.52],shoot=[.8,0,.68],bud=[.13,0,.44];
 
-export function handwriting(){
- const c=surface(640,512);
+export function handwriting(width=640){
+ const c=surface(width,width*.8);
  // Only this small rectangle changes. No new texture or canvas per frame.
- c.scale(6.4,6.4);c.translate(0,-9);
+ c.scale(width/100,width/100);c.translate(0,-9);
  let previous,tip;
  function draw(house,erased,garden,back){
   const key=[house,erased,garden,back].join(',');

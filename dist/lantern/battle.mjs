@@ -226,7 +226,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   const presenting=!!approach||intro?.open;
   const home=presenting&&intro?intro.view(size,lens.cam):lens.sample(state,clip,clock,now);
   const shot=approach?approachView(board,state,home,size[0]/size[1],elapsed/(board.heroic?3.2:approachDuration)):home;
-  const view=optics?optics.frame(shot,{board,model,world,state,clip,approach:!!approach,base:lens.tactical,
+  const view=optics?optics.frame(shot,{board,model,world,state,clip,approach:!!approach,briefing:!!intro?.open,base:lens.tactical,
    width:size[0],height:size[1],tracking:lens.tracking,manual:lens.manual,selected:ui.target,locked:lens.locked}):shot;
   world.draw({state,view,clip,time:clock,mode:presenting?'':ui.mode,target:presenting?'':ui.target||ui.cursor,
    threats:!presenting&&ui.threats,lines:!presenting&&ui.grid,reduce:ui.reduce,
@@ -259,7 +259,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
    elapsed+=delta;clock+=dt;
    if(elapsed>=(board.heroic?3.2:approachDuration))arrive(true);
   }else if(!ui.open)update(dt);
-  const resized=buffer.frame(now,!!ui.open||ui.reduce&&!ui.busy);
+  const resized=buffer.frame(now,!!ui.open||ui.reduce&&!ui.busy,!!intro?.open);
   if(!approach&&!dirty&&!resized&&!run&&!lens.sliding&&!optics?.moving&&(ui.reduce||now-last<33))return;
   render(now);buffer.rendered(now);
  }

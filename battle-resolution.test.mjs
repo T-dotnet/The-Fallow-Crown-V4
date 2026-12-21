@@ -112,6 +112,27 @@ test('Auto preserves the extra phone relief and restores it during idle without 
  }
 });
 
+test('A briefing recovers from a slow approach and releases the phone buffer on Begin battle',t=>{
+ mock(t,'navigator',{deviceMemory:8});
+ mock(t,'matchMedia',input(coarse));
+ mock(t,'devicePixelRatio',3);
+ const {display,run,latest,sizes}=stage(390,844,'auto',{ratio:3,coarse:true});
+ run(12,130);
+ assert.equal(latest().scale,.68);
+ assert.ok(display.frame(2000,false,true));
+ assert.deepEqual([latest().x,latest().y,latest().mode],[1170,2532,'high']);
+ for(let n=0;n<60;n++){
+  assert.equal(display.frame(2200+n*150,false,true),false);
+  display.rendered(2200+n*150);
+ }
+ assert.equal(sizes.length,4);
+ assert.ok(display.frame(12000,false));
+ assert.deepEqual(latest(),sizes[0]);
+ const low=stage(390,844,'low',{ratio:3,coarse:true});
+ assert.equal(low.display.frame(2000,false,true),false);
+ assert.equal(low.latest().mode,'low');
+});
+
 test('Auto ignores loading hitches, menus and hidden tabs, then resets on a resize or mode switch',()=>{
  const {display,run,sizes,latest}=stage(1920,1080,'auto',{ratio:2});
  run(1,1500);run(41,32);

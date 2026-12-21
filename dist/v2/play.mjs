@@ -189,7 +189,8 @@ function update(now){
   if(play.elapsed>=play.length)step();
  }
  if(!world)return;
- if(display.frame(now,capture||vm.reduce||hud.paper.open))dirty=true;
+ const presenting=!!intro?.open;
+ if(display.frame(now,capture||vm.reduce||hud.paper.open,presenting))dirty=true;
  // A 48 Hz cutoff discards alternate animation frames on 60 Hz displays.
  // Follow the display during movement, keeping the idle water on its budget.
  const frameTime=capture?Infinity:play?0:vm.reduce?Infinity:vm.high?1000/26:1000/20;
@@ -197,14 +198,13 @@ function update(now){
  if(!dirty&&!moved&&now-lastDraw<frameTime)return;
  const clip=play?{event:play.event,progress:clamp(play.elapsed/play.length)}:null;
  play?.track?.(clip.progress);
- const presenting=intro?.open;
  const tactical=presenting?intro.view(size,cam):view(),state=play?.frame||vm.state,settling=focus.live;
  const follow=!presenting&&!(play?.track&&clip.event.kind==='move')&&
   followAction({phone,edition:ctx?.edition,auto:play?.auto??vm.auto,cinema:vm.cinema,reduce:vm.reduce})&&
   !summon(clip?.event);
  if(!follow&&settling)focus.reset();
  const shot=follow?followView(tactical,clip,state):clip?actionView(tactical,clip,play.frame):tactical;
- displayed=optics?optics.frame(shot,{board,model,world,state,clip,base:tactical,width:size[0],height:size[1],
+ displayed=optics?optics.frame(shot,{board,model,world,state,clip,briefing:presenting,base:tactical,width:size[0],height:size[1],
   tracking:follow&&focus.live,
   manual:!phone&&!follow&&!play?.auto&&clip&&!summon(clip.event),
   selected:vm.pending&&vm.target,locked:locked?.id}):shot;

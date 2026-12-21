@@ -2,6 +2,8 @@ import * as T from '../shrine/vendor/three.module.min.js';
 import {clamp,mix,smooth,rng} from '../shrine/forge.mjs';
 import {place} from './chronicle.mjs';
 import {tabernacle} from './tabernacle.mjs';
+import {isV4} from '../v3/routes.mjs';
+import {paintSampling} from '../shrine/paint-sampling.mjs';
 
 // World-space camera marks on a single immobile icon. Coordinates are read
 // from the top left of the painting. The final number is the width required
@@ -37,6 +39,7 @@ export function framing(shot,time,aspect,reduced=false){
 // A tiny amount of gold leaf catches the moving light. The pigment and
 // carved frame remain still. No screen-space displacement of the painting.
 function gilding(uniforms){
+ const detail=isV4();
  return new T.ShaderMaterial({uniforms,vertexShader:`
  varying vec2 st;
  varying vec3 world;
@@ -50,8 +53,16 @@ function gilding(uniforms){
  uniform float clock,storm;
  varying vec2 st;
  varying vec3 world;
+ ${detail?paintSampling:''}
  void main(){
   vec3 c=texture2D(painting,st).rgb;
+  ${detail?`
+  c=magnifiedPaint(painting,st,c);
+  // Recover fine ink contrast on close-ups without lifting flat washes.
+  float zoom=1.-smoothstep(.55,1.,fwidth(st.x)*float(textureSize(painting,0).x));
+  vec3 ridge=c-textureLod(painting,st,1.).rgb;
+  c+=zoom*clamp(.28*ridge,vec3(-.042),vec3(.042));
+  `:''}
   float foil=smoothstep(.66,.94,c.r)*smoothstep(.435,.8,c.g)*smoothstep(.14,.47,c.r-c.b);
   vec3 view=normalize(cameraPosition-world);
   vec3 light=normalize(vec3(.45*sin(.17*clock),.21*cos(.315*clock),1.));

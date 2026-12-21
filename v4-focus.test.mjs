@@ -25,6 +25,22 @@ function continuous(band){
  return band;
 }
 
+test('Briefings keep every edge in focus, then restore the combat lens',()=>{
+ for(const model of [glassfen,quarry]){
+  const track=focusTrack(),opts={...wide,model};
+  const before=track(base,opts);
+  const band=continuous(track(base,{...opts,briefing:true}).focusBand);
+  assert.equal(band.tilt,0);
+  const [a,b,mid,half]=band.plane;
+  for(const corner of outline(0,0,model)){
+   const [x,z]=groundPoint(corner,base);
+   assert.ok(Math.abs(x*a+z*b-mid)<=half+1e-8);
+  }
+  assert.deepEqual(track(base,opts),before);
+  assert.equal(track(base,{...opts,briefing:true,reduce:true}).focusBand,null);
+ }
+});
+
 test('Gentle keeps a single board-wide focus band while planning, during weather and when an order ends',()=>{
  const track=focusTrack();
  const view=track(base,wide);

@@ -9,7 +9,7 @@ const gentleRadius=6.6;
 
 // Measure the chamfered tray along the focus axis. The window may include
 // substantial empty tabletop on a phone or after rotating a narrow map.
-function wideScene(view,model,radius){
+function wideScene(view,model,radius,briefing){
  const slope=.13;
  let near=-Infinity,far=Infinity;
  for(const corner of outline(0,0,model||glassfen)){
@@ -19,6 +19,9 @@ function wideScene(view,model,radius){
   far=Math.min(far,d);
  }
  const half=(near-far)*.5;
+ // Keep the full tray, including raised scenery and the front rank, in
+ // focus while reading the objective. Only the outlying islands fall away.
+ if(briefing)return {wide:true,plane:[slope,1,(near+far)*.5,half],tilt:0,feather:.42*half,radius,guards:[]};
  const mid=(near+far)*.5-(1.26-view.look[1])*tiltWeight/Math.tan(view.pitch);
  // Everything at a given depth gets the same lens, including the figures.
  // A circular mask around a moving unit would sharpen the scenery behind it.
@@ -57,7 +60,7 @@ export function lensView(view,opts){
    radius:radius*boost*strength,guards:[]}};
  }
 
- const band=wideScene(view,opts.model,radius);
+ const band=wideScene(view,opts.model,radius,opts.briefing);
  const k=cast?.length||view.procession?smooth(1.03,2.2,push):0;
  if(!k)return {...view,focusBand:band};
  // Processions lift the spirit off the board. Track the camera's point
