@@ -1,6 +1,6 @@
 // Read-only Heroic choices shared by Chapter Select, the painted map and
 // the result screen. Each battle mode has its own journal and launch link.
-import {campaign3} from '../routes.mjs';
+import {campaign3,illustratedRoot} from '../routes.mjs';
 import {lord} from './legend.mjs';
 import {rewards,rewardNote} from './rewards.mjs';
 import {rewardPlate} from './rewards-plates.mjs';
@@ -46,7 +46,7 @@ export function prizes(id){
 
 export function links(c,back){
  if(!c?.ready)return {};
- const base='/v3/lantern/?v=3&screen=';
+ const base=illustratedRoot()+'lantern/?v=3&screen=';
  const exit='&back='+(back==='chapters'?'chapters':'map');
  const href=(page,replay=false)=>base+page+'&battle='+c.id+'&heroic=1'+(replay?'&replay=1':'')+exit;
  return {

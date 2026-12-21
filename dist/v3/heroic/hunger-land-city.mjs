@@ -239,6 +239,10 @@ function daybreak(ctx){
 }
 
 export function city(ctx){
+ if(ctx.art.diorama){
+  for(const s of both)skiff(ctx,s);
+  return;
+ }
  for(const s of both){gate(ctx,s);ward(ctx,s);farBank(ctx,s);skiff(ctx,s)}
  daybreak(ctx);
 }

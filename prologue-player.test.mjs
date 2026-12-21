@@ -31,20 +31,31 @@ function nodes(){
 
 // Play the actual inline emergency passage with only its dynamic import
 // replaced. No dependency of the player can be required to use this exit.
-const html=readFileSync(new URL('./dist/prologue/index.html',import.meta.url),'utf8');
-const passage=html.match(/<script>([\s\S]*?)<\/script>/)[1].replace("import('./player.mjs')","load()");
-for(const v of ['1','2'])test('V'+v+' retains an exit if the prologue module fails or is still downloading',async()=>{
+function passageFor(v){
+ const path=v==='3'?'v3/prologue':'prologue';
+ const html=readFileSync(new URL('./dist/'+path+'/index.html',import.meta.url),'utf8');
+ return html.match(/<script>([\s\S]*?)<\/script>/)[1].replaceAll('import(','load(');
+}
+for(const v of ['1','2','3'])test('V'+v+' retains an exit if the prologue module fails or is still downloading',async()=>{
+ const passage=passageFor(v);
  for(const failure of [false,true]){
   const get=nodes(),document=get('document'),location={search:'?v='+v,reload(){this.reloaded=true}};
   let resolve,reject,pending,started=false;
-  const load=()=>new Promise((yes,no)=>{resolve=yes;reject=no});
+  const calls=[];
+  const load=path=>{
+   calls.push(path);
+   if(calls.length===2)return Promise.reject(Error('Backup offline'));
+   return new Promise((yes,no)=>{resolve=yes;reject=no});
+  };
   const setTimeout=(fn,ms)=>{assert.equal(ms,12000);pending=fn};
   runInNewContext(passage,{document,location,URLSearchParams,load,setTimeout,clearTimeout(){pending=undefined},console:{warn(){}}});
   if(failure){reject(Error('Offline'));await flush()}
   else pending();
   assert.equal(get('passage').hidden,false);
   assert.equal(get('retry').focused,true);
-  assert.equal(get('menu').href,v==='1'?'/crown.html':'/v2/menu/');
+  assert.deepEqual(calls,failure?['/prologue/player.mjs','/v3/prologue/player.mjs']:['/prologue/player.mjs']);
+  assert.equal(get('menu').href,v==='1'?'/crown.html':'/v'+v+'/menu/');
+  assert.equal(get('onward').href,v==='1'?'/crown.html?screen=intro&chapter=glassfen':'/v'+v+'/scene/?battle=glassfen&when=in');
   assert.match(get('trouble').textContent,failure?/could not open/:/still loading/);
   get('retry').onclick();assert.ok(location.reloaded);
   if(!failure){
@@ -56,8 +67,45 @@ for(const v of ['1','2'])test('V'+v+' retains an exit if the prologue module fai
  }
 });
 
-function open(t,v,{medium='3d',hidden=false,replay=false}={}){
+test('A missing primary import starts the backup at the beginning, without skipping or replaying twice',async()=>{
+ const get=nodes(),doc=get('document'),calls=[];
+ let starts=0,cleared=false;
+ const load=async path=>{
+  calls.push(path);
+  if(path==='/prologue/player.mjs')throw Error('Missing icon dependency');
+  return {playPrologue(){starts++}};
+ };
+ runInNewContext(passageFor('3'),{document:doc,location:{search:'?v=3'},URLSearchParams,load,
+  setTimeout(){return 1},clearTimeout(){cleared=true},console:{warn(){}}});
+ await flush();
+ assert.deepEqual(calls,['/prologue/player.mjs','/v3/prologue/player.mjs']);
+ assert.ok(cleared&&get('passage').hidden);
+ assert.equal(starts,1);
+ assert.equal(get('dialog.cinema').inert,false);
+});
+
+test('Emergency exits respect diary replays, complete editions and a new game in another tab',async()=>{
+ for(const v of ['1','2','3'])for(const mode of ['','&replay=1','&replay=1&edition=complete']){
+  const get=nodes(),document=get('document'),location={search:'?v='+v+mode};
+  let changed=false;
+  const localStorage={getItem(){return changed?'new':'original'}};
+  runInNewContext(passageFor(v),{document,location,URLSearchParams,localStorage,load:async()=>{throw Error('Unavailable')},
+    setTimeout(){},clearTimeout(){},console:{warn(){}}});
+  await flush();
+  const link=get('onward');
+  if(mode){
+   const diary=v==='1'?'/crown.html?screen=diary':'/v'+v+'/diary/';
+   assert.equal(link.href,diary+(mode.includes('complete')?(v==='1'?'&':'?')+'edition=complete':'')+'#prologue');
+   assert.equal(link.textContent,'Return to diary');
+  }else{
+   changed=true;link.onclick();assert.equal(link.href,get('menu').href);
+  }
+ }
+});
+
+function open(t,v,{medium='3d',hidden=false,replay=false,v4=false}={}){
  const get=nodes(),document=get('document'),window=get('window'),tracks=[],history=[],writes=[];
+ if(v4)document.documentElement={dataset:{campaign:'true',illumination:'v4'}};
  const values=new Map(),storage={getItem:k=>values.get(k)??null,setItem(k,v){values.set(k,v);writes.push(k)}};
  const location={search:'?v='+v+(replay?'&replay=1&edition=complete':''),hash:'',replace:href=>history.push(href)};
  const time={now:0},frames=[],audio={blocked:false},waits=new Map();
@@ -70,7 +118,7 @@ function open(t,v,{medium='3d',hidden=false,replay=false}={}){
   removeAttribute(name){delete this[name]}
   load(){}
  }
- const timers={setTimeout(fn,ms){assert.equal(ms,12000);waits.set(fn,ms);return fn},clearTimeout(fn){waits.delete(fn)}};
+ const timers={setTimeout(fn,ms){assert.ok([8500,12000].includes(ms));waits.set(fn,ms);return fn},clearTimeout(fn){waits.delete(fn)}};
  let cleanup;
  t.after(()=>cleanup?.());
  install(t,{document,window,location,localStorage:storage,Audio,...timers,performance:{now:()=>time.now},
@@ -89,6 +137,30 @@ function open(t,v,{medium='3d',hidden=false,replay=false}={}){
   click(id){get('#'+id).onclick()}
  };
 }
+for(const replay of [false,true])test('V4 prologue exit '+(replay?'closes a diary replay':'names the part being skipped'),t=>{
+ const p=open(t,'3',{v4:true,replay,medium:'plate'});
+ assert.equal(p.get('#skip').textContent,replay?'Close':'Skip prologue');
+ p.click('skip');
+ assert.deepEqual(p.history,[replay?'/v4/diary/?edition=complete#prologue':'/v4/scene/?battle=glassfen&when=in']);
+});
+test('A slow audio start holds the first frame without resubmitting the 3D shot and mute lets it play',t=>{
+ const requests=[];
+ install(t,{AudioContext:class{state='running';currentTime=0;close(){}},
+  fetch:(url,{signal})=>{requests.push(signal);return new Promise(()=>{})}});
+ const p=open(t,'3');
+ const initial=p.frames.length;
+ for(let i=0;i<45;i++)p.advance(20);
+ assert.equal(requests.length,2);
+ assert.equal(p.at,0);
+ assert.equal(p.frames.length,initial);
+ assert.equal(p.get('#audio-wait').hidden,false);
+ assert.equal(p.get('#recover').hidden,true);
+ p.click('sound');p.advance(100);
+ assert.equal(p.get('#audio-wait').hidden,true);
+ assert.ok(p.at>0&&p.at<.2);
+ assert.equal(p.frames.length,initial+1);
+ p.click('skip');assert.ok(requests.every(signal=>signal.aborted));
+});
 for(const v of ['1','2']){
  const glassfen=v==='1'?'/crown.html?screen=intro&chapter=glassfen':'/v2/scene/?battle=glassfen&when=in';
  test('V'+v+' opening remains at zero while hidden and keeps a paused or running return intact',async t=>{
@@ -113,6 +185,7 @@ for(const v of ['1','2']){
  });
  test('V'+v+' slow scenery waits without spending dialogue and Skip only enters Glassfen once',async t=>{
   const p=open(t,v,{medium:'loading'});
+  assert.equal(p.get('#skip').textContent,'Skip');
   p.expire();p.advance(40000);
   assert.equal(p.get('.cine-delay').hidden,false);assert.equal(p.at,0);assert.equal(p.tracks.length,0);
   p.render('3d');p.advance(80000);await flush();

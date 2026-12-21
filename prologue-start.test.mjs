@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createVault,freshBook,hubUrl,playUrl,resumeUrl} from './dist/shrine/vault.mjs';
-import {freshCompany,prefix} from './dist/v2/acts/profile.mjs';
+import {earlierActs,freshCompany,prefix} from './dist/v2/acts/profile.mjs';
+import {openBook} from './dist/lantern/book.mjs';
+import {openCampaign} from './dist/varda/save.mjs';
 import {snapshot,describe,replaceCampaign,enterGlassfen} from './dist/v2/menu/records.mjs';
 import {sceneRoute} from './dist/v2/scene/route.mjs';
 
@@ -17,7 +19,7 @@ function memory(){
 // so Skip can use the normal completion path without a graphics context.
 let run=0;
 async function open(t,store,v,query=''){
- const url=v===1?'/crown.html?capture&'+query:'/v2/menu/';
+ const url=v===1?'/crown.html?capture&'+query:'/v'+v+'/menu/';
  const location=new URL(url,'https://game.test');
  location.assign=location.replace=url=>location.next=url;
  const nodes=new Map();
@@ -26,6 +28,7 @@ async function open(t,store,v,query=''){
   showModal(){this.open=true},close(){this.open=false}});
  const get=key=>{if(!nodes.has(key))nodes.set(key,element());return nodes.get(key)};
  const document={body:element(),fonts:{ready:new Promise(()=>{})},querySelector:get,querySelectorAll:()=>[],createElement:element};
+ if(v===4)document.documentElement={dataset:{edition:'v3',campaign:'true',illumination:'v4'}};
  const env={document,location,localStorage:store,window:element(),addEventListener(){},matchMedia:()=>({matches:false}),
   cancelAnimationFrame(){},setTimeout(){},clearTimeout(){}};
  for(const [key,value] of Object.entries(env)){
@@ -104,6 +107,54 @@ for(const v of [1,2]){
   assert.deepEqual(store.data,other);
  });
 }
+test('V4 hides Load on first visit and keeps manual slots and V1 imports reachable without Continue',async t=>{
+ const store=memory();
+ const check=async hidden=>{
+  const before=new Map(store.data),title=await open(t,store,4);
+  assert.equal(title.get('#load').hidden,hidden);
+  assert.equal(title.get('#start').hidden,true);
+  assert.equal(title.get('#save').disabled,true);
+  assert.deepEqual(store.data,before);
+ };
+ await check(true);
+ // A previous visit has already added the prologue to the shared diary.
+ store.setItem(prefix+'diary','{"prologue":true}');
+ store.setItem(prefix+'slot.4',JSON.stringify(campaign));
+ await check(false);
+ store.removeItem(prefix+'slot.4');
+ assert.ok(openCampaign('?v=2',store).copy('1','feast'));
+ await check(false);
+ store.removeItem('fallow.varda.2.1');
+ await check(true);
+ assert.ok(createVault(store).put(freshBook(),'3'));
+ await check(false);
+});
+test('V4 Continue and Save recover the latest later act when a Glassfen visit left no autosave',async t=>{
+ let now=100;
+ t.mock.method(Date,'now',()=>++now);
+ const store=memory(),city=openCampaign('?v=2',store);
+ assert.ok(city.save(city.profile));
+ const check=async (route,save)=>{
+  // Earlier game versions marked even a first visit with no orders.
+  earlierActs(store);
+  const before=new Map(store.data),title=await open(t,store,4);
+  assert.equal(title.get('#start').hidden,false);
+  assert.equal(title.get('#start').href,route);
+  assert.equal(title.get('#load').hidden,false);
+  assert.match(title.get('#start small').textContent,/^Act (III|IV) · /);
+  assert.equal(title.get('#save').disabled,false);
+  title.click('save');
+  assert.equal(title.location.next,save);
+  assert.deepEqual(store.data,before);
+ };
+ await check('/v4/varda/?v=3','/v4/varda/?v=3&screen=save&back=title');
+ const book=openBook(2,{memory:store});
+ assert.ok(book.visit('prelude','quarry'));
+ await check('/v4/lantern/?v=3&screen=prelude&battle=quarry','/v4/lantern/?v=3&screen=save&battle=quarry&back=title');
+ const title=await open(t,store,4);
+ title.click('new');
+ assert.equal((await open(t,store,4)).get('#start').href,'/v4/prologue/?v=3');
+});
 test('V1 distinguishes prologue, chapter preview, regular Glassfen opening and battle',async t=>{
  const store=memory(),vault=createVault(store);
  (await open(t,store,1)).click('new');

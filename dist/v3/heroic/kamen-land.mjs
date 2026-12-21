@@ -24,7 +24,7 @@ function basaltPillar(m,r,p,radius,h,c){
     [x0*1.132,y-.213,radius*1.035],[-x0*.239,y-.336,radius*1.041]],.024);
  }
 }
-function gorge({r,base:m,landmark}){
+function gorge({r,base:m,landmark,art}){
  // Only the low broken lip is part of the continuous floor. The higher
  // faces behind the gauntlets independently disappear when occluding a cell.
  for(const s of sides){
@@ -39,6 +39,7 @@ function gorge({r,base:m,landmark}){
   for(const [x,z,radius,h] of [[5.988,-4.081,1.12,3.719],[7.267,-4.41,1.325,2.964],
    [9.56,-4.556,1.471,4.637],[10.688,-1.616,1.489,2.825],[3.937,-5.875,1.048,1.532],
    [7.431,2.661,1.087,1.393]]){
+   if(art.diorama&&x>8)continue;
    landmark('Split columns · '+s*x,[s*x,0,z],q=>{
     for(let i=0;i<8;i++){
      const a=i*2.381;
@@ -68,7 +69,7 @@ function gorge({r,base:m,landmark}){
    }
   }
   // The flooded stair to the old road vanishes just before the battle.
-  for(let i=0;i<4;i++){
+  for(let i=0;i<(art.diorama?2:4);i++){
    const x=1.42-.188*i,z=5.742+.396*i;
    m.box([s*x,.221-.108*i,z],[.88,.124,.413],'6e5b54',STONE);
    m.box([s*x,.288-.108*i,z+.174],[.91,.039,.065],brass,METAL);
@@ -133,7 +134,7 @@ function landscape(ctx){
 export function buildLand(art,board){
  // The opening looks up at a ten-storey figure. Carry the far boundary
  // of the painted water beyond the shot so its depth edge stays out of the sky.
- art.water?.scale?.setScalar(1.34);
+ if(!art.diorama)art.water?.scale?.setScalar(1.34);
  return makeLand(art,board,{
   act:'Heroic · The Cairn King',workshop:()=>({landscape}),kind:'quarry',skyDistance:14.19,
   peak:[0,10.48,-4.5],dusk:.213,mist:.032,horizon:'285469',sunrise:'febc78',sky:'416c86',

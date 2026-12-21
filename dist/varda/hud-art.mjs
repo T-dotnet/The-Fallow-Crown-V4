@@ -1,6 +1,7 @@
 // Shared engraving and type for the two editions. The brass comes from
 // the shrine's single set of paint servers, mounted once beside the field.
 import {icon} from '../shrine/icons.mjs';
+import {unitPortrait} from '../shrine/portraits.mjs';
 import {arch} from '../shrine/battle-ornaments.mjs';
 import {marks,headshot} from './gear.mjs';
 
@@ -55,6 +56,8 @@ function effigy(u){
   '<path d="M22 4 25 8 22 12 19 8Z" fill="#f5e1ad"/>');
 }
 export function likeness(u){
+ const painted=unitPortrait(u);
+ if(painted)return painted;
  if(u.side==='hero'){
   const id=u.recruit||({ivo:'archer',sela:'mage'}[u.id]||u.id);
   return headshot(id)||(u.id==='mara'?'/shrine/art/mara.webp':'/shrine/art/ally-'+id+'.jpg');

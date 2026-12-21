@@ -1,10 +1,14 @@
 import {makePaint} from '../../shrine/lacquer.mjs';
+import {isV4} from '../../v3/routes.mjs';
 import {densityChanges,villageQuality} from '../../shrine/resolution.mjs';
 import {createStage} from './stage.mjs';
 import {heroes} from './rehearsal.mjs';
 
 export async function renderer(canvas,quality,refresh,lost,restored){
- const art=await makePaint(canvas),stage=createStage(art);
+ // Shade the mosaic behind the turntable so facets of gold and red silk
+ // on the model remain legible at close range.
+ const veil=isV4()?'if(abs(mode-6.)<.25)c=mix(c,vec3(.042,.074,.15),.52);':'';
+ const art=await makePaint(canvas,veil),stage=createStage(art);
  let width,height,view;
  function resize(){
   width=Math.max(1,canvas.clientWidth);
@@ -25,7 +29,7 @@ export async function renderer(canvas,quality,refresh,lost,restored){
 
  function draw(state,redraw){
   view=stage.frame({...state,width,height});
-  art.draw({...view,redraw,moving:state.playing&&state.action!=='idle'});
+  art.draw({...view,redraw,moving:state.playing&&state.action!=='idle',onPortrait:refresh});
   canvas.dataset.hero=state.hero;
   canvas.dataset.action=state.action;
   canvas.dataset.time=state.t.toFixed(5);

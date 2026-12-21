@@ -1,7 +1,7 @@
 // The glacier crane folds each half of the long neck independently.
 // Every primary has a dark web, a silver edge and a face of blue ice.
-import {sin,cos,zero,shift,lerp,tint,gilt,gold,METAL,GLOW,ENAMEL,HORN,FUR,STEEL} from '../shrine/forge.mjs';
-import {figure,sides,night,ice,spark,eye,vane,crystal,wire,link,hinge,seal} from './foes-work.mjs';
+import {PI,TAU,sin,cos,zero,shift,lerp,tint,blend,gilt,gold,METAL,ENAMEL,HORN,FUR,GLOW} from '../shrine/forge.mjs';
+import {figure,sides,night,ice,eye,vane,crystal,wire,link,hinge,seal} from './foes-work.mjs';
 const snow='f5ffff',ruby='d62418',teal='2685af',navy='183773';
 const blue=[night,teal,ice],white=['75b5dc',ice,snow];
 
@@ -59,22 +59,96 @@ function leg(r,s){
   foot.rotation.set(up*1.8,s*.18,0);
  };
 }
+function bill(m,upper){
+ // Shape each mandible around a dark cutting line. The lower half is
+ // authored in the moving jaw's frame so both tips still meet at rest.
+ const rail=(u,v)=>[u*.049*(1-v**1.17),-.018*v+.007*sin(v*PI),(upper?.119:0)+v*(upper?.286:.276)];
+ const rows=[0,.092,.183,.287,.415,.56,.71,.852,.941,.997].map(v=>{
+  const P=(u,h)=>shift(rail(u,v),0,(upper?.019:.005)+(upper?1:-.76)*h*(1-v),0);
+  return [P(-1,0),P(-.99,.006),P(-.837,.028),P(-.41,.045),P(0,.05),
+   P(.41,.045),P(.837,.028),P(.99,.006),P(1,0),P(0,-.003)];
+ });
+ for(let i=1;i<rows.length;i++){
+  const band=upper?['7098ae',navy,teal,'82c4d2']:['44658d','102443','264a71','355c78'];
+  m.join(rows[i-1],rows[i],j=>j>=8?night:blend(band[Math.min(j,7-j)],gilt,.48*(i/9)**3),HORN);
+ }
+ m.fan(rows.at(-1),gilt,HORN);
+ if(upper)for(const s of sides){
+  const fold=[[s*.04,.043,.153],[s*.036,.046,.169],[s*.032,.042,.192],[s*.026,.038,.227]];
+  wire(m,fold,[.001,.005,.004,.0005],night,HORN);
+  wire(m,fold.map(v=>shift(v,.001*s,.004,0)),[.0006,.002,.001,.0004],ice,HORN);
+ }
+}
+
+// Two unequal webs rise to a curved shaft. Stagger the short barbs so
+// the pale trailing edge breaks into separate points against the water.
+function plume(m,s,a,b,width,bow,c,light){
+ const length=Math.hypot(b[1]-a[1],b[2]-a[2]);
+ const at=(t,u,d)=>{
+  const stroke=width*u;
+  return shift(lerp(a,b,t),s*(.014*sin(PI*t)+d*width),
+   bow*sin(PI*t)+stroke*(a[2]-b[2])/length,stroke*(b[1]-a[1])/length);
+ };
+ let row;
+ for(const [t,h] of [[0,.11],[.134,.45],[.284,.847],[.496,1],[.724,.61],[.901,.28]]){
+  const next=[at(t,-h,0),at(t,0,.32*h),at(t,.77*h,0)];
+  if(row)m.join(row,next,i=>blend(tint(c,i?1.06:.731),light,t*t*.47),FUR,false);
+  row=next;
+ }
+ for(let i=0;i<2;i++)m.tri(row[i],row[i+1],b,i?light:blend(c,light,.57),FUR);
+ for(const t of [.29,.49,.69]){
+  m.tri(at(t,0,.34),at(t+.029,-.12,.31),at(t+.233,-.84,.08),blend(c,light,.57),FUR);
+ }
+ m.tri(at(.251,0,.26),at(.531,.084,.334),at(.852,0,.15),light,FUR);
+}
+
+function gaze(m,s){
+ const P=(u,v,d)=>[s*(.083+.42*u+.908*d),.072+.151*u+v,.107-.908*u+.42*d];
+ const loop=(w,h,d,taper=0)=>Array.from({length:20},(_,i)=>{
+  const a=i*TAU/20,u=cos(a);
+  return P(w*u,h*sin(a)*(1-taper*Math.abs(u)),d-5*(u*w)**2);
+ });
+ const rim=loop(.034,.022,.002,.27),lid=loop(.03,.019,.005,.27);
+ const tear=loop(.025,.014,.003,.31),iris=loop(.014,.013,.005);
+ const irisEdge=loop(.0127,.0117,.006),pupil=loop(.0079,.008,.008);
+ m.join(loop(.046,.036,-.018,.2),rim,i=>i<10?navy:night,FUR);
+ m.join(rim,lid,i=>i<10?blend(gold,night,.38):'2f5c79',ENAMEL);
+ m.join(lid,tear,'090e1f',ENAMEL);
+ m.join(tear,iris,i=>i<10?night:'123c49',ENAMEL);
+ m.join(iris,irisEdge,i=>i<10?'12373a':'399aa3',ENAMEL);
+ m.join(irisEdge,pupil,i=>blend(i%2?'268092':'48acba',gilt,.27-.26*sin(i*TAU/20)),ENAMEL);
+ m.fan(pupil,'060913',ENAMEL,P(0,0,.009));
+ m.fan(loop(.0024,.0022,.0105).map(q=>shift(q,0,.004,.004)),snow,GLOW);
+ m.tri(P(.006,-.007,.009),P(.008,-.006,.009),P(.007,-.005,.009),ice,GLOW);
+}
 function skull(m){
- m.oval([0,.048,.038],[.094,.091,.138],ice,FUR,14,8,.55);
- m.oval([0,.116,.014],[.075,.041,.091],ruby,ENAMEL,14,6);
- m.rod([0,.031,.121],[0,.001,.401],.047,.003,teal,HORN,8);
- wire(m,[[0,.075,.128],[0,.049,.236],[0,.001,.405]],[.011,.009,.001],gilt);
+ m.oval([0,.048,.038],[.094,.091,.138],ice,FUR,18,10,.78);
+ m.oval([0,.116,.014],[.075,.041,.091],ruby,ENAMEL,18,7,.6);
+ bill(m,true);
+ wire(m,[[0,.071,.128],[0,.061,.176],[0,.049,.236],[0,.025,.327],[0,.001,.405]],[.006,.005,.004,.002,.0005],gilt);
  for(const s of sides){
   const p=(x,y,z)=>[x*s,y,z];
-  wire(m,[p(.019,.041,.189),p(.079,.069,.116),p(.089,.074,.027),p(.037,.056,-.137)],
-   [.011,.031,.041,.002],navy,ENAMEL,6);
-  eye(m,p(.084,.074,.104),.02,spark,GLOW);
-  eye(m,p(.09,.077,.115),.011,night);
-  wire(m,[p(.046,.139,.051),p(.063,.212,-.131),p(.021,.143,-.302)],
-   [.011,.023,.001],ruby,FUR);
-  for(let i=0;i<3;i++)
-   vane(m,p(.077,.057-.01*i,.013),p(.106,.109-.063*i,-.24+.028*i),.029,
-    p(1,.17,0),blue,p(.018,.013,0),i===1?ice:false);
+  // The midnight stripe follows the orbital bone and narrows into the bill.
+  wire(m,[p(.025,.044,.183),p(.052,.057,.142),p(.058,.071,.105),p(.073,.081,.047),p(.071,.077,.009),p(.037,.069,-.111)],
+   [.005,.014,.022,.026,.021,.002],night,FUR,9);
+  gaze(m,s);
+  for(let i=0;i<5;i++){
+   const k=i/4;
+   plume(m,s,p(.011+.038*k,.136,.082-.018*k),p(.046+.039*k,.13-.048*k,-.316+.135*k),
+    .012+.004*k,.071-.037*k,i%2?'9a1222':ruby,i%2?'ef3421':'ff9061');
+  }
+  for(let i=0;i<9;i++){
+   const k=i/8;
+   plume(m,s,p(.078,.095-.009*i,.02),p(.084+.028*k,.12-.19*k,-.258+.128*k+.018*sin(i*4)),
+    .021,.034-.018*k,i%2?navy:teal,ice);
+  }
+  for(let i=0;i<12;i++){
+   const k=i/11;
+   const ripple=sin(i*1.71);
+   plume(m,s,p(.068+.015*sin(k*PI),.099-.079*k+.006*ripple,.075+.013*cos(i*3.1)),
+    p(.094,.112-.164*k+.012*ripple,-.089+.031*cos(i*2.7)),
+    .012+.003*ripple,.019-.024*k,k<.47?night:blend('81bddd',snow,.59+.29*ripple),k<.42?teal:snow);
+  }
  }
 }
 export function crane(art){
@@ -103,12 +177,12 @@ export function crane(art){
   wire(m,path,[.058,.056,.053,.055,.071],snow,FUR,12);
   for(const s of sides){
    wire(m,path.map(p=>shift(p,.048*s,0,-.019)),.012,navy,FUR);
-   for(let j=0;j<3;j++)vane(m,[s*.016,.312-j*.037,.041],[s*.061,.23-j*.056,-.148],.043,[s,0,0],
-    blue,[.01*s,.007,-.026],false,FUR);
+   for(let j=0;j<10;j++)plume(m,s,[s*.038,.32-j*.013,.044-j*.006],
+    [s*.06,.261-j*.016,-.182+.052*sin(j*2.83)],.025,.006,j%2?teal:navy,ice);
   }
  });
  const head=part(throat,'Crimson poll',[0,.322,.074],skull);
- const bill=part(head,'Bill',[0,.012,.124],m=>m.rod(zero,[0,-.021,.272],.026,.001,navy,HORN,8));
+ const lowerBill=part(head,'Bill',[0,.012,.124],m=>bill(m,false));
  r.contact=r.socket(head,[0,0,.405]);
  const legs=sides.map(s=>leg(r,s));
  r.pose=({t,move,wind,push,hit,guard,fall})=>{
@@ -119,7 +193,7 @@ export function crane(art){
   stem.rotation.x=-.146+.055*sin(1.78*t)*f-.371*wind+.791*push-.262*hit-.181*guard+1.127*fall;
   throat.rotation.x=.281-.077*sin(1.78*t)*f+.199*push+.271*guard+1.414*fall;
   head.rotation.set(-.083+.119*wind-.99*push+.371*hit-.081*guard-.34*fall,.193*sin(t*1.9)*f,0);
-  bill.rotation.x=.452*wind+.031+.221*push;
+  lowerBill.rotation.x=.452*wind+.031+.221*push;
   sides.forEach((s,i)=>{
    wings[i].rotation.set(.096*move+.274*wind-.095*fall,s*(-.137-.891*wind-.471*push+.319*fall),
     s*(.187+.063*sin(2*t)*f+.534*move+.85*wind+.498*push-.395*guard-.247*fall));

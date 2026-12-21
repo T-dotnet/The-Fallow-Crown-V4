@@ -172,8 +172,10 @@ function buttress(ctx,s){
   const {breach}=stage(state,clip),k=smooth(s>0?.09:.216,s>0?.719:.896,breach);
   gate.position.y=-2.91*k;
   roof.position.y=3.221-2.801*k*k;
-  roof.position.x=1.011*s*k;
-  roof.rotation.z=-s*(k*.482+k*(1-k)*.123*sin(t*11.02));
+  // In the miniature the drums sink inside their own sluice gates.
+  const lean=ctx.art.diorama ? .44 : 1;
+  roof.position.x=1.011*s*k*lean;
+  roof.rotation.z=-s*lean*(k*.482+k*(1-k)*.123*sin(t*11.02));
   roof.rotation.x=.156*k;
   for(const {piece,x,phase} of rubble){
    const u=smooth(.11+phase,.68+phase,breach);
@@ -182,7 +184,7 @@ function buttress(ctx,s){
    piece.visible=u<.996;
   }
   water.visible=foot.visible&&k>.021;
-  water.scale.set(.291+.709*k,k,k);
+  water.scale.set((ctx.art.diorama ? .7 : 1)*(.291+.709*k),k,k);
  });
  // The flank drains leak even before the stone above them breaks.
  const drain=shift(p,s*1.037,.854,.608);
@@ -218,7 +220,7 @@ function locks(ctx,s){
 }
 
 export function landscape(ctx){
- city(ctx);
+ if(!ctx.art.diorama)city(ctx);
  for(const s of both){
   buttress(ctx,s);
   locks(ctx,s);

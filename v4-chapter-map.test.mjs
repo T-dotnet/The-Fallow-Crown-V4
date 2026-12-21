@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mapRoad} from './dist/v2/map/road.mjs';
+import {travel,battleIds} from './dist/v2/acts/profile.mjs';
+
+function session(t){
+ const values=new Map(),dataset={edition:'v3',campaign:'true',illumination:'v4'};
+ const env={document:{documentElement:{dataset}},location:new URL('https://crown.invalid/v4/acts/'),
+  localStorage:{getItem:key=>values.get(key)??null,setItem:assert.fail,removeItem:assert.fail}};
+ function install(entries){
+  for(const [key,value] of Object.entries(entries)){
+   const prior=Object.getOwnPropertyDescriptor(globalThis,key);
+   Object.defineProperty(globalThis,key,{value,configurable:true});
+   t.after(()=>prior?Object.defineProperty(globalThis,key,prior):delete globalThis[key]);
+  }
+ }
+ install(env);
+ return {values,dataset,install};
+}
+
+test('V4 keeps the requested chapter on a hidden road without lifting fog or advancing the story',t=>{
+ const {values,dataset}=session(t);
+ for(const id of battleIds){
+  location.href=new URL(travel(id,'atlas').map+'&back=chapters',location);
+  const {initial,back,backTo}=mapRoad(location.search);
+  const origin=initial.chapterId||initial.id;
+  assert.equal(origin,id);
+  assert.equal(back,'/v4/acts/#'+id);
+  assert.equal(backTo(origin),back);
+  assert.deepEqual(initial.road.map(c=>c.id),[initial.north?'scales':'glassfen']);
+  assert.deepEqual(initial.cuts,[]);
+  if(id!=='glassfen')assert.match(initial.caption,/play ahead from Chapters/i);
+  if(initial.north)assert.equal(initial.primary.label,'Act I map');
+  location.href=new URL(travel(origin,'map').jobs,location);
+  location.href=new URL(travel().back,location);
+  assert.equal(mapRoad(location.search).back,back);
+ }
+ const query='?battle=ford&back=chapters';
+ const road=mapRoad(query);
+ assert.match(road.initial.caption,/Alder Ford/);
+ assert.equal(road.select('glassfen').chapterId,undefined);
+ assert.equal(mapRoad('?battle=ford&back=battle').back,'/v4/acts/battle.html?battle=ford');
+ assert.equal(mapRoad('?battle=ford').back,'/v4/menu/');
+ assert.equal(mapRoad('?battle=<x>&back=chapters').back,'/v4/acts/#glassfen');
+ delete dataset.illumination;
+ assert.equal(mapRoad(query).back,'/v3/acts/#glassfen');
+ dataset.illumination='v4';
+ values.set('fallow.v2.victories','["glassfen"]');
+ assert.equal(mapRoad(query).initial.id,'ford');
+ assert.equal(mapRoad(query).initial.chapterId,undefined);
+ assert.doesNotMatch(mapRoad(query).initial.caption,/hidden/);
+});
+
+test('V4 distinguishes playing ahead from a normal launch, resume and replay in both chapter actions',async t=>{
+ const {values,install}=session(t);
+ const nodes=new Map(),callbacks={};
+ const node=()=>({dataset:{},style:{},children:[],classList:{toggle(){}},attrs:{},
+  setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]},
+  replaceChildren(...rows){this.children=rows},addEventListener(){},contains(){return false},close(){},
+  querySelector(){return this.label??=node()},before(n){this.note=n},closest(){return null}});
+ const get=key=>{if(!nodes.has(key))nodes.set(key,node());return nodes.get(key)};
+ const play=node(),story=node(),actions=get('.actions');
+ play.closest=()=>actions;
+ Object.assign(document,{querySelector:get,querySelectorAll:q=>q==='.enter'?[play,story]:[],createElement:node});
+ install({Image:class{dataset={};style={}},addEventListener:(key,fn)=>callbacks[key]=fn});
+ await import('./dist/v2/acts/atlas.mjs?chapter-map');
+ function check(id,label,ahead=false){
+  location.hash='#'+id;callbacks.hashchange();
+  for(const [button,note] of [[play,actions.note],[story,story.note]]){
+   assert.equal(button.label.textContent,label);
+   assert.equal(note.hidden,!ahead);
+   assert.equal(button.attrs['aria-describedby'],ahead?note.id:undefined);
+   assert.match(note.textContent,/first order.*Continue/);
+   assert.equal(new URL(button.href,location).searchParams.get('battle'),id);
+  }
+  const road=mapRoad(new URL(get('#map').href,location).search);
+  assert.equal(road.back,'/v4/acts/#'+id);
+ }
+ check('glassfen','Enter battle');
+ check('ford','Play ahead',true);
+ check('scales','Play ahead',true);
+ check('saltroad','Play ahead',true);
+ values.set('fallow.v2.victories','["glassfen","bell"]');
+ check('ford','Enter battle');
+ check('bell','Replay battle');
+ check('scales','Enter battle');
+ check('saltroad','Play ahead',true);
+ values.set('fallow.v2.orders.rope','[["guard",null]]');
+ check('rope','Resume');
+ values.set('fallow.v2.orders.rope','[["move","B6"],["undo",null]]');
+ check('rope','Enter battle');
+});

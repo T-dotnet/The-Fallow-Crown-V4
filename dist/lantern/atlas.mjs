@@ -138,7 +138,8 @@ export async function mountAtlas(root,ctx){
  const space=id=>id==='town'?town(volume):list.find(entry=>entry.id===id)?.title;
  const painting=paintedAtlas(root,()=>({
   selected:c.id,preferred:road.pending,chapters:list,cleared:wins,reveal,departed,space,roman,prefs,capture
- }),{src:plate.src,first:list[0].id,bounds:plate.bounds,create:world=>illuminate(world,plate)});
+ }),{src:plate.src,first:list[0].id,bounds:plate.bounds,panels:campaign3()?plate.panels:undefined,
+  create:(world,shown)=>illuminate(world,plate,shown)});
  const $=q=>root.querySelector(q);
  function render(){
   root.innerHTML=markup(road,c,!capture&&!prefs.reduce?reveal:'');

@@ -123,6 +123,9 @@ const marker=e=>e.target.closest?.('#marks button[data-do="tile"]');
 const button=e=>e.target.closest?.('button[data-do]');
 export function bindControls(canvas,{enabled,state,command,zoom,pan,rotate,level,hover}){
  const root=canvas.closest('#play'),doc=canvas.ownerDocument,view=doc.defaultView;
+ const page=doc.documentElement?.dataset;
+ const phoneTags=page?.illumination==='v4'&&page.encounter==='glassfen'&&
+  view.matchMedia('(max-width:535px),(max-height:510px)');
  const fingers=gestures({zoom,pan,rotate,level});
  const presses=new Map(),suppressed=new WeakSet();
  // An order, undo or hand-off replaces the immutable battle state. A
@@ -136,7 +139,10 @@ export function bindControls(canvas,{enabled,state,command,zoom,pan,rotate,level
  const overBoard=e=>e.target===canvas||!!marker(e);
  const point=e=>{
   const r=canvas.getBoundingClientRect(),m=marker(e);
-  const plate=m&&['marker','ring','unit','site'].some(name=>m.classList?.contains(name));
+  // On a phone the larger shrine tags can overlap another lit tile.
+  // Use the same projected-centre and preview safeguards as unit labels.
+  const plate=m&&(['marker','ring','unit','site'].some(name=>m.classList?.contains(name))||
+   phoneTags&&phoneTags.matches&&m.matches('.tile.candidate,.tile.post'));
   return {id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top,type:e.pointerType,
    button:e.button,shift:e.shiftKey,alt:e.altKey,tile:m?.dataset.key,plate};
  };

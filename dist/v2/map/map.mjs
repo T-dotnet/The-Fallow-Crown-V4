@@ -1,4 +1,5 @@
 import {route as editionURL} from '../../v3/routes.mjs';
+import {paintedPortrait} from '../../shrine/portraits.mjs';
 import {paintedAtlas,mapControls,mapKey} from '../../shrine/painted-atlas.mjs';
 import {viewSettings} from '../preferences.mjs';
 import {icon} from '../../shrine/icons.mjs';
@@ -17,6 +18,7 @@ const control=(action,label,sign)=>'<button type="button" class="seal" data-act=
  '" aria-label="'+label+'" title="'+label+'">'+icon(sign)+'</button>';
 const safe=url=>url.replaceAll('&','&amp;');
 let view=road.initial,departed=road.departed,reveal=road.reveal;
+const chapterId=()=>view.chapterId||view.id;
 const space=id=>id==='town'?view.town.name:view.list.find(c=>c.id===id)?.title;
 const painting=paintedAtlas(root,()=>({
  selected:view.selected,preferred:road.returnId||road.initial.id,chapters:view.list,cleared:view.lit,
@@ -27,19 +29,19 @@ function head(routes){
  const {act,north,progress,list}=view,returning=road.returnId;
  const balance=road.profile.silver;
  return '<header class="world-head"><div class="side">'+
-  link(road.backTo(view.id),'','left','seal back',returning?'Back to battle':road.chapters?'Chapter select':'Main menu')+
+  link(road.backTo(chapterId()),'','left','seal back',returning?'Back to battle':road.chapters?'Chapter select':'Main menu')+
   '<div class="heading"><span class="sup">Act '+(north?'II':'I')+' · '+progress+' of '+list.length+
   ' victories</span><h2>'+act.title+'</h2></div></div>'+
   '<nav aria-label="Campaign"><span class="currency" aria-label="'+balance+' silver">'+
   icon('coin')+balance+' <small>silver</small></span>'+
   link(safe(routes.jobs),'Jobs','jobs','cut compact','Jobs and gear')+
-  link('/v2/acts/#'+view.id,'Chapters','book','cut compact','Chapter select')+'</nav></header>';
+  link('/v2/acts/#'+chapterId(),'Chapters','book','cut compact','Chapter select')+'</nav></header>';
 }
 
 function waymarks(routes){
  const {north,otherId,town}=view;
- const party=['mara',...road.profile.party].map(id=>'<img src="/shrine/art/'+
-  (id==='mara'?'mara.webp':'ally-'+id+'.jpg')+'" alt="">').join('');
+ const party=['mara',...road.profile.party].map(id=>'<img src="'+
+  (paintedPortrait(id)||'/shrine/art/'+(id==='mara'?'mara.webp':'ally-'+id+'.jpg'))+'" alt="">').join('');
  const company='<a href="'+safe(routes.tavern)+'" class="travellers" aria-label="Manage companions in '+town.tavern+'">'+party+'</a>';
  const swap=link(safe(road.address(otherId)),north?'Act I':'Act II',north?'left':'right','cut volume-change');
  const varda=road.won('thresh')?link('/varda/?v=2','Act III','crown','cut volume-change varda','Act III · Varda'):'';
@@ -80,7 +82,7 @@ function foot(routes){
 let generation=0;
 async function render(initial=false){
  const revision=++generation,{id,north,selected}=view;
- const routes=travel(id,'map'),body=document.body;
+ const routes=travel(chapterId(),'map'),body=document.body;
  const previous=document.activeElement?.dataset.act;
  body.dataset.act=north?'II':'I';
  body.dataset.chapter=id;
@@ -103,9 +105,9 @@ async function render(initial=false){
 }
 
 function choose(id){
- if(id==='town'){location.assign(travel(view.id,'map').town);return}
+ if(id==='town'){location.assign(travel(chapterId(),'map').town);return}
  if(!view.available.some(c=>c.id===id))return;
- if(id===view.id){painting.focus(view.selected);return}
+ if(id===view.id&&!view.chapterId){painting.focus(view.selected);return}
  view=road.select(id);
  history.replaceState(null,'',road.address(id));
  render();
@@ -123,7 +125,7 @@ root.addEventListener('click',e=>{
 });
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented)return;
- if(e.key==='Escape'){e.preventDefault();location.assign(road.backTo(view.id))}
+ if(e.key==='Escape'){e.preventDefault();location.assign(road.backTo(chapterId()))}
  else mapKey(e,painting,view.selected,step=>choose(view.cycle(step)));
 });
 motion.addEventListener('change',()=>{

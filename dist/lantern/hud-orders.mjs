@@ -1,7 +1,10 @@
 import {brocade,divider,orderFrame,gildedSun,pennant} from '../shrine/battle-ornaments.mjs';
 import {commandButton,endFrame,locket,purse,turnBanner} from '../v2/command-art.mjs';
 import {currentAP} from '../v2/campaign-hud.mjs';
-import {campaign3} from '../v3/routes.mjs';
+import {campaign3,isV4} from '../v3/routes.mjs';
+import {previewAction,targetControls} from '../v4/ui/orders.mjs';
+import {hpForecast,impactBar} from '../v4/ui/impact.mjs';
+import {matchup,matchupBar} from '../v4/ui/matchup.mjs';
 import {header,commandRow,squareChoice,threatLine} from '../v3/command/field.mjs';
 import {artCopy,chanceLabel,condition,skyReport,targetState} from '../v3/command/weather.mjs';
 import {opposite} from './gems-core.mjs';
@@ -97,7 +100,7 @@ export function rail({s,u,ui,modern,arts,items,current,pane}){
   const label=book?'Arts':bag?'Bag':o?.label||id;
   const title=parts(label,(book||bag)&&o?.label,ap,o?.focus&&o.focus+' Focus',o?.reason||o?.description);
   const seal=selected?glyph(o.id):book||bag?'':glyph(id);
-  if(modern)return commandButton(id,esc(label),esc(title),pressed,enabled,seal,ap);
+  if(modern)return commandButton(id,esc(label),esc(title),pressed,enabled,seal,ap,selected&&{label:o.label,focus:o.focus});
   return '<button data-do="'+id+'" aria-pressed="'+pressed+'" aria-disabled="'+!enabled+'"'+named(title)+'>'+
    (pressed?orderFrame:'')+(seal||(bag?purse:glyph('arts')))+'<span>'+esc(label)+'</span></button>';
  }).join('');
@@ -210,7 +213,8 @@ function passCard({s,u,rules},id){
  const action=guard?'Guard':'End turn';
  const explanation=guard?'Brace against wind and reduce damage'+(u.loadout?' · Counter adjacent melee attacks':''):'Unspent AP expire';
  return '<section class="aim'+(lethal?' lethal':warning?' warning':'')+'">'+cancel('Cancel '+action)+
-  '<span><strong>'+esc(title)+'</strong>'+esc(detail)+(handoff?'<small>'+esc(handoff)+'</small>':'')+'</span>'+
+  '<span><strong>'+esc(title)+'</strong>'+esc(detail)+impactBar({...hpForecast(s,after,id),detail})+
+  (handoff?'<small>'+esc(handoff)+'</small>':'')+'</span>'+
   '<button data-do="confirm" class="resolve"'+named(parts('Confirm '+title,explanation,detail))+'>'+action+(lethal?' anyway':'')+'</button></section>';
 }
 export function pending({current,targets,ui,u,message}){
@@ -245,16 +249,30 @@ export function panel(ctx){
   const detail=third&&warning?parts('Threat',threatLine(lines)):lines.join(' · ');
   const type=preview?.damage&&preview.element,foe=type&&standing(s,target);
   const note=type&&names[type]&&(foe?.affinity===type?'Resists ':foe?.affinity===opposite[type]?'Weak to ':'')+names[type];
-  return '<section class="aim'+(warning?' warning':'')+'">'+cancel('Cancel '+esc(current.label))+'<span><strong>'+esc(name)+'</strong>'+
-   chanceLabel(esc(detail))+(note?' <b style="color:'+colours[type]+'">· '+note+'</b>':'')+'</span>'+
+  // Only resolve a cast on a copy if the forecast omits hit records. Never
+  // advance the turn to infer who was hit by a spell.
+  let pair;
+  if(isV4()&&target&&!moving(id)&&(id==='strike'||current.group==='art'||id==='tonic')){
+   const event=preview?.hits?{actor:s.active,order:id,hits:preview.hits}:rules.forecastCast(s,current,target);
+   pair=matchup(s,id,target,[event]);
+  }
+  const outcome=pair?matchupBar(pair,{choice:current,picture:portrait,glyph,format:chanceLabel,ap:current.cost,focus:current.focus,
+    detail:parts(detail,note,targetState(s,ctx.board,target,rules.wet,preview?.text||''))}):
+   '<span><strong>'+esc(name)+'</strong>'+chanceLabel(esc(detail))+
+   (note?' <b style="color:'+colours[type]+'">· '+note+'</b>':'')+'</span>';
+  const severity=pair?.actorHP===0?' lethal':warning||pair&&pair.actorHP<u.hp?' warning':'';
+  return '<section class="aim'+severity+'">'+cancel('Cancel '+esc(current.label))+outcome+
+   (isV4()?targetControls(targets,target):'')+
    '<button data-do="confirm" class="resolve"'+named('Confirm '+name)+'>Confirm</button></section>';
  }
  const free=items.filter(o=>o.enabled&&(o.id==='undo'||o.id==='use')).map(o=>
   '<button data-do="'+o.id+'"'+named(parts(o.label,price(o)))+'>'+glyph(o.id)+esc(o.label)+(o.cost?' · '+o.cost+' AP':'')+'</button>').join('');
  if(current&&current.id!=='move'){
   const line=parts(current.label,price(current,true));
+  const quick=isV4()&&targets.length===1&&previewAction({state:s,mode:current.id},'',()=>targets,current);
   return '<div class="aim">'+cancel('Cancel targeting')+'<span><strong>'+esc(line)+'</strong>'+
-   esc(current.reason||ui.hint||'Choose a highlighted tile.')+'</span><button class="resolve" data-do="list">Tiles · '+targets.length+'</button></div>';
+   esc(current.reason||ui.hint||'Choose a highlighted tile.')+'</span>'+
+   (quick||'<button class="resolve" data-do="list">Tiles · '+targets.length+'</button>')+'</div>';
  }
  const hint=ui.hint||rules.hint(s);
  return '<div class="advice">'+free+'<span>'+esc(hint)+'</span></div>';

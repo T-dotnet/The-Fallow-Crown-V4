@@ -47,9 +47,11 @@ export function build(art){
  deck(ctx);
  winches(ctx);
  chapels(ctx);
- heavens(ctx);
- torrent(ctx);
- weather(ctx);
+ if(!art.diorama){
+  heavens(ctx);
+  torrent(ctx);
+  weather(ctx);
+ }
  const walk=stone.bake(root,art.paint);
  walk.name='Granary Bridge';
  function tick(time,view=board.view,reduce=false,state={}){

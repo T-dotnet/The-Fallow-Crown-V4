@@ -5,7 +5,7 @@ import {makePaint} from '../shrine/lacquer.mjs';
 import {enemy} from './foes.mjs';
 import {pose} from './effects-motion.mjs';
 import {makeEffects} from './effects.mjs';
-import {readSquare} from './framing.mjs';
+import {readSquare,model} from './framing.mjs';
 import {build as courtyard} from './terrain.mjs';
 import {build as sanctuary} from './sanctuary.mjs';
 import {inlay} from './glass.mjs';
@@ -20,8 +20,10 @@ function cast(art){
 }
 export async function makeScene(canvas,_state,step=()=>{}){
  const art=await makePaint(canvas);
+ art.illumination?.stageBoard(art,model);
  step('paint');
  const {u}=art,court=courtyard(art),vault=sanctuary(art),units=cast(art),grid=inlay(art),effects=makeEffects(art);
+ art.illumination?.field(units,_state);
  step('cast');
  const v3=globalThis.document?.documentElement?.dataset?.edition==='v3';
  const [sky,weather]=await Promise.all([skyline(art),v3?import('../v3/weather-environment.mjs'):null,
@@ -39,6 +41,7 @@ export async function makeScene(canvas,_state,step=()=>{}){
   effects.update(s,units,view,clip,reduce,sample);
   air?.(s,moment,view,reduce,clip);
   grid(s,mode,target,!!clip,clean);
+  art.illumination?.turn(s,clip?.event);
   art.draw({...view,time:moment,moving:!!clip,redraw});
  }
  function pick(x,y,state,legal){return readSquare(art.project,x,y,art.u.sea.value,state,legal)}

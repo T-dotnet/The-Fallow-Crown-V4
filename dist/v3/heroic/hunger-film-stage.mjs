@@ -101,6 +101,7 @@ export async function directHunger(world,state,plan,company){
  const onStage={...plan,shots:plan.shots.filter(shot=>shot.speaker!=='Sera')};
  const actors=await company(world,b,onStage,async()=>null);
  const at=b.point(b.spawn.boss),dust=paintBox(art),keeper=millKeeper(art,at);
+ await keeper.ready;
  const sharp=readLens()==='sharp';
  const s=ending?{...state,phase:2,bells:[...b.wheels,b.goal],units:state.units.map(u=>
   u.side==='hero'?u:{...u,hp:u.id==='boss'?1:0})}:state;

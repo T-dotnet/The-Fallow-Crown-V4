@@ -3,6 +3,9 @@
 import {enamel,corner,crownFrame,nimbus} from './enamel.mjs';
 import {icon} from '../../shrine/icons.mjs';
 import {condition,conditionSeal,skyDial} from './weather.mjs';
+import {heroPortrait} from '../../shrine/portraits.mjs';
+import {isV4} from '../routes.mjs';
+import {turnCaption} from '../../v4/ui/orders.mjs';
 
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const parts=(...values)=>values.filter(Boolean).join(' · ');
@@ -21,16 +24,20 @@ export function threatLine(names){
 
 // The list is the alternative to aiming on the board, including on touch
 // screens where the player cannot hover to read a title attribute.
-export function squareChoice({at,subject,hp,condition,objective,threats=[],extra,selected}){
+export function squareChoice({at,subject,hp,condition,objective,threats=[],extra,selected,suggested}){
  const name=parts(subject,hp!=null&&hp+' HP',condition);
  const danger=threatLine(threats);
- const note=parts(objective&&'Objective',danger&&'Threat · '+danger);
+ const note=parts(suggested&&'Suggested',objective&&'Objective',danger&&'Threat · '+danger);
  return '<button type="button" class="v3-square choice square" data-do="tile" data-key="'+esc(at)+'"'+
-  (danger?' data-threat':'')+(objective?' data-objective':'')+' aria-pressed="'+!!selected+'"'+
+  (danger?' data-threat':'')+(objective?' data-objective':'')+(suggested?' data-suggested':'')+' aria-pressed="'+!!selected+'"'+
   tip(parts(at,name,note,extra))+'><b>'+esc(at)+'</b>'+
   '<span><strong>'+esc(name)+'</strong>'+(note?'<small>'+esc(note)+'</small>':'')+'</span></button>';
 }
 
+function paintedFace(u){
+ const src=heroPortrait(u);
+ return src?'<img alt="" draggable="false" src="'+src+'">':'';
+}
 export function turnStrip(s,picture,choose,board,wet,target){
  const party=!s.timeline||s.turnOrder==='party';
  const live=u=>u?.hp>0&&!u.safe;
@@ -50,8 +57,9 @@ export function turnStrip(s,picture,choose,board,wet,target){
    action==='select'&&s.undo&&'Closes Undo');
   return '<li><button type="button" class="v3-seat" data-side="'+u.side+'" data-do="'+action+'" data-key="'+esc(u.id)+'"'+
    (active?' aria-current="step"':'')+(party&&hero?' aria-keyshortcuts="'+(i+1)+'"':'')+
-   (aimed?' data-aimed':'')+(u.hp?'':' data-fallen')+tip(title)+'><span class="v3-face">'+picture(u)+'</span>'+crownFrame+
-   conditionSeal(status)+'<i class="v3-thread" '+health(u)+'></i>'+(ordinal?'<small>'+esc(ordinal)+'</small>':'')+'</button></li>';
+   (aimed?' data-aimed':'')+(u.hp?'':' data-fallen')+tip(title)+'><span class="v3-face">'+(paintedFace(u)||picture(u))+'</span>'+crownFrame+
+   conditionSeal(status)+'<i class="v3-thread" '+health(u)+'></i>'+(ordinal?'<small>'+esc(ordinal)+'</small>':'')+
+   (isV4()&&!party&&i<2?turnCaption(u,intent):'')+'</button></li>';
  }).join('');
  return '<ol class="v3-turns" aria-label="'+(party?'Company and enemies':'Turn order this round')+'">'+buttons+'</ol>';
 }
@@ -63,7 +71,7 @@ export function header({s,act,title,objective,level,links,picture,choose,jp,weak
   return '<'+control+' class="'+cls+'"'+tip(label)+'>'+content+(href?'</a>':'</button>');
  }
  const map=nav('atlas',parts(standalone?'Chapter select':'Open Act '+act+' map',title,objective),'<span class="v3-silk">'+enamel(act)+'</span>'+
-  '<span class="v3-mission"><strong role="heading" aria-level="1">'+esc(title)+'</strong><span>'+esc(objective)+'</span></span>','v3-map');
+  '<span class="v3-mission"><strong role="heading" aria-level="1">'+esc(title)+(isV4()&&title==='Glassfen'&&!standalone?' <small class="v4-destination">Map</small>':'')+'</strong><span>'+esc(objective)+'</span></span>','v3-map');
  const town=act==='III'?'Town':'Village';
  const travel=standalone?'':'<nav class="v3-places" aria-label="Campaign">'+nav('village',town,town,'v3-place')+
   nav('jobs',parts('Jobs and gear',jp),'Jobs'+(jp?' <small>'+esc(jp)+'</small>':''),'v3-place')+'</nav>';
@@ -77,15 +85,27 @@ export function header({s,act,title,objective,level,links,picture,choose,jp,weak
   '<section class="v3-watch">'+travel+weather+'<button type="button" data-do="menu" class="v3-menu"'+tip('Battle menu')+'>'+enamel('menu')+'</button></section>';
 }
 
-// Preserve the order's own icon when an Art or supply is armed. The slot
-// retains its shortcut and opens the same palette on the next press.
-export function orderButton(id,label,title,pressed,enabled,glyph,price=''){
+// Both rails keep their keyboard shortcuts when an Art or item is armed.
+// On very narrow buttons use the short name of a supply or the slot name.
+export function orderFace(glyph,label,price,key,selection){
+ const name=selection?.label?.split(',')[0];
+ const cost=selection?.focus;
+ const short=name&&name.length>7?(name.match(/ (Tonic|Salt|Balm)$/)?.[1]||label):'';
+ const caption=name?esc(name):label;
+ return '<i>'+glyph+'</i><span'+(short?' data-long':'')+'>'+caption+'</span>'+
+  (short?'<span data-short aria-hidden="true">'+short+'</span>':'')+
+  (price||cost?'<small>'+price+(cost?' <b>'+cost+'◆</b>':'')+'</small>':'')+
+  '<kbd aria-hidden="true">'+key+'</kbd>';
+}
+export function orderButton(id,label,title,pressed,enabled,glyph,price='',selection){
  const key=keys[id],armed=!!glyph&&(id==='arts'||id==='bag');
- const info=[title,price&&!title.includes(price)&&price].filter(Boolean).join(' · ');
+ const selected=isV4()&&pressed&&selection;
+ const focus=selected?.focus?selected.focus+' Focus':'';
+ const info=parts(title,price&&!title.includes(price)&&price,focus&&!title.includes(focus)&&focus);
+ const mark=armed?glyph:enamel(id)||glyph;
  return '<button type="button" class="v3-order" data-do="'+id+'" title="'+info+' ('+key+')" aria-label="'+info+
   '" aria-keyshortcuts="'+key+'" aria-disabled="'+!enabled+'" aria-pressed="'+!!pressed+'">'+
-  '<i>'+(armed?glyph:enamel(id)||glyph)+'</i><span>'+label+'</span>'+
-  (price?'<small>'+price+'</small>':'')+'<kbd aria-hidden="true">'+key+'</kbd></button>';
+  orderFace(mark,label,isV4()&&id==='guard'&&price?'Ends turn':price,key,selected)+'</button>';
 }
 
 function gauge(label,n,total){
@@ -95,7 +115,7 @@ function gauge(label,n,total){
   '<span aria-hidden="true">'+jewels+'</span></span>';
 }
 export function actor(u,picture){
- if(u.id==='mara')picture='<img alt="" src="/shrine/art/combat-mara.webp">';
+ picture=paintedFace(u)||(u.id==='mara'?'<img alt="" src="/shrine/art/combat-mara.webp">':picture);
  const effects=[[u.ward,'guard','Warded'],[u.guard,'armor','Guarding'],[u.light,'lantern','Lantern'],[u.poison,'leaf','Poisoned']].filter(([value])=>value);
  const status=parts(...effects.map(([,id,label])=>label));
  const ready=u.maxAP?u.ap+' of '+u.maxAP+' AP':u.side!=='hero'?'':u.moved&&u.acted?'Done':u.moved?'Action left':u.acted?'Move left':'Ready';
@@ -147,11 +167,15 @@ export function focusAfterDraw(doc){
  if(!field&&!current?.matches?.('#dock button:focus-visible'))return;
  return ()=>{
   if(doc.querySelector('dialog[open]')||doc.activeElement!==doc.body&&doc.activeElement!==current)return;
-  const cancel=doc.querySelector('#dock .aim:is(.fatal,.lethal) [data-do=cancel]');
+  const cancel=doc.querySelector('#dock :is(.aim,.g3-aim):is(.fatal,.lethal) [data-do=cancel]');
   if(field&&!cancel)return;
+  // Enter on a target arrow must keep browsing, even after the DOM is
+  // rebuilt. Moving focus to the canvas would turn the next Enter into an order.
+  const key=current?.dataset?.do;
+  const arrow=(key==='prev-target'||key==='next-target')&&doc.querySelector('#dock .v4-targets [data-do="'+key+'"]');
   const sheet=doc.querySelector('#dock > :is(.field-orders,.palette,.arts)');
   const next=sheet?sheet.querySelector('button[aria-disabled=false]')||sheet.querySelector('button[data-do=cancel]'):
-   cancel||doc.querySelector('#court');
+   cancel||arrow||doc.querySelector('#court');
   next?.focus({preventScroll:true});
  };
 }

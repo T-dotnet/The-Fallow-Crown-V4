@@ -203,6 +203,8 @@ function veil(texture,stage,scale,tide,windRose,cuts){
 const river={sites,seals,roads,tide,
  lifts:[[810,706,910],[1290,552,745],[1158,467,687],[621,420,890],[419,324,725],[736,268,760]]};
 export function illuminations(parent,theme=river,windows=[]){
+ const third=document.documentElement?.dataset?.campaign==='true';
+ const sharpAuto=third&&!(globalThis.navigator?.deviceMemory<4);
  const cuts=windows.map(d=>new Path2D(d));
  const {sites,seals,roads,tide,lifts}=theme;
  const windRose=theme.rose!==false;
@@ -366,10 +368,14 @@ export function illuminations(parent,theme=river,windows=[]){
   }
  }
  let stage=-1,bank=null,opening=null,revealed='',clouds=null,stars=[];
+ function finishLift(){
+  if(third&&opening)opening.frame.canvas.width=opening.before.width=0;
+  opening=null;
+ }
  function visit(target){
   const level=min(tide.length,route),changing=stage!==level;
   const shouldLift=!still&&!capture&&level>0&&target===sites[level+1]&&revealed!==target;
-  if(still||capture||changing)opening=null;
+  if(still||capture||changing)finishLift();
   if(!changing&&!shouldLift)return;
   if(!clouds&&(level<tide.length||shouldLift))clouds=iconClouds(scale);
   if(shouldLift){
@@ -390,7 +396,15 @@ export function illuminations(parent,theme=river,windows=[]){
    opening={start:time,x,y,r,before,frame,sparks};
    revealed=target;
   }else if(changing)revealed='';
-  stage=level;bank=veil(clouds,level,scale,tide,windRose,cuts);
+  // Replaying the same lift can reuse the destination bank. A bank that
+  // became the outgoing frame belongs to the lift until the fade finishes.
+  if(!third||changing){
+   if(third&&bank&&bank!==opening?.before)bank.width=0;
+   bank=veil(clouds,level,scale,tide,windRose,cuts);
+  }
+  stage=level;
+  // V3 needs only the masked clouds after the banks have been painted.
+  if(third&&clouds){clouds.width=0;clouds=null}
   if(!bank){clouds=null;stars=[];return}
   const outline=new Path2D(tide[stage]);
   const ctx=bank.getContext('2d');
@@ -411,7 +425,7 @@ export function illuminations(parent,theme=river,windows=[]){
   g.globalAlpha=1;
   if(!opening)return;
   const {start,x,y,r,before,frame:f}=opening,u=(t-start)/1.55;
-  if(u>=1){opening=null;return}
+  if(u>=1){finishLift();return}
   // Give the camera time to reach the cloud bank. The first stretch of
   // road opens halfway through the move, then the gold washes out to sea.
   const radius=max(1,(r+70)*u**5*(6-5*u)),spread=79;
@@ -454,7 +468,7 @@ export function illuminations(parent,theme=river,windows=[]){
   if(request)cancelAnimationFrame(request);
   request=0;stamp=0;
  }
- function hide(){enabled=false;pause();opening=null;revealed='';plate.style.display='none'}
+ function hide(){enabled=false;pause();finishLift();revealed='';plate.style.display='none'}
  function place(x,y,w,h,options={}){
   if(!(w>0&&h>0)){hide();return}
   selected=sites.indexOf(options.selected);
@@ -475,11 +489,16 @@ export function illuminations(parent,theme=river,windows=[]){
   const flags=lit*128+(selected+1)*4+2*Number(still)+Number(capture);
   // Fixed backing resolution while dragging or zooming. No texture
   // reallocations on pinch, and no work while browsing another panel.
+  // On a phone the focused map is over twice the width of the screen.
+  // Use the High density steps for V3 Auto, capped at 2090 × 1176.
   const high=options.quality==='high',ratio=window.devicePixelRatio||1;
-  const next=high?min(1.65,max(1,Math.ceil(innerWidth*ratio*1.6/width*4)/4)):min(1,max(.55,innerWidth*ratio/width));
+  const next=high||sharpAuto&&options.quality==='auto'?
+   min(high?1.65:1.25,max(high?1:.75,Math.ceil(innerWidth*ratio*1.6/width*4)/4)):
+   min(1,max(.55,innerWidth*ratio/width));
   const resized=next!==scale;
   if(resized){
-   stage=-1;bank=null;opening=null;clouds=null;
+   if(third&&bank)bank.width=0;
+   stage=-1;bank=null;finishLift();clouds=null;
    scale=next;plate.width=Math.round(width*scale);plate.height=Math.round(height*scale);
    g.setTransform(plate.width/width,0,0,plate.height/height,0,0);
    g.lineCap='round';g.lineJoin='round';

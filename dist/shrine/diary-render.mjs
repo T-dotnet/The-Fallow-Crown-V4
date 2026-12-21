@@ -1,7 +1,8 @@
 import {acts} from './chronicle.mjs';
-import {campaign3,fieldDiary} from '../v3/routes.mjs';
+import {campaign3,fieldDiary,illustratedRoot} from '../v3/routes.mjs';
 import {sections,actName,tally} from './diary-pages.mjs';
 import {flourish,corners,signature,glyph,medallion} from './diary-ink.mjs';
+import {diaryArt} from './diary-art.mjs';
 
 export const esc=value=>String(value??'').replace(/[<>&"']/g,x=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[x]));
 const title=section=>sections.find(s=>s.id===section)?.name||'All pages';
@@ -39,7 +40,7 @@ export function progress(pages,edition=false){
 function cover(enlarge=false){
  return `<div class="di-cover">
   <div class="di-plate">
-   <img alt="A kingfisher on a gilded key, framed in gold, wheat and reeds" src="./shrine/art/diary.webp" draggable="false" fetchpriority="high">
+   <img alt="A kingfisher on a gilded key, framed in gold, wheat and reeds" src="/shrine/art/diary.webp" draggable="false" fetchpriority="high">
    <i class="di-glint"></i><i class="di-glint"></i><i class="di-glint"></i>
   </div>
   ${button(enlarge?'enlarge-cover':'pocket',glyph(enlarge?'expand':'reliquary')+
@@ -70,7 +71,7 @@ export function contents(pages,temporary,edition=false){
   <nav aria-label="Table of contents">
    ${button('chronicles',medallion('seal',true)+'<span class="di-chapter"><span>Chronicles</span></span><span class="di-num">I – V</span>'+glyph('next'),'chapter-link',name('Chronicles'))}
    ${rows}
-   ${campaign3()?'<a class="di-chapter-link di-summons" href="/v3/summons/?back=diary'+(edition?'&amp;edition=complete':'')+'">'+
+   ${campaign3()?'<a class="di-chapter-link di-summons" href="'+illustratedRoot()+'summons/?back=diary'+(edition?'&amp;edition=complete':'')+'">'+
     medallion('crown',true)+'<span class="di-chapter"><span>Summon Gallery</span></span><span class="di-num">'+glyph('play')+'</span>'+glyph('next')+'</a>':''}
   </nav>
   <div class="di-quick">
@@ -133,10 +134,14 @@ export function indexPanel(state){
   <div class="di-list" aria-label="${title(section)}"></div>
  </aside>`;
 }
-const img=(p,priority='high')=>`<img draggable="false" alt="" src="${esc(p.src)}" style="object-position:${esc(p.position||'50% 50%')}" ${priority==='lazy'?'loading="lazy" decoding="async"':'fetchpriority="'+priority+'"'}>`;
+function img(p,priority='high',tier='leaf'){
+ const src=diaryArt(p.src,tier);
+ const fallback=src===p.src?'':' data-original="'+esc(p.src)+'"';
+ return `<img draggable="false" alt="" src="${esc(src)}"${fallback} style="object-position:${esc(p.position||'50% 50%')}" ${priority==='lazy'?'loading="lazy" decoding="async"':'fetchpriority="'+priority+'"'}>`;
+}
 const tag=p=>p.section==='cutscenes'?p.duration:p.section==='enemies'?p.hp+' HP':p.biome||p.kind;
 function thumbnail(p,priority='lazy'){
- return `<span class="di-thumb di-${p.section}">${p.found?glyph(p.sign)+img(p,priority):glyph('lock')}</span>`;
+ return `<span class="di-thumb di-${p.section}">${p.found?glyph(p.sign)+img(p,priority,'thumb'):glyph('lock')}</span>`;
 }
 export const rowLabel=p=>(p.found?'':'Locked · ')+p.title+', '+p.route+(p.unread?', new':'')+(p.pinned?', bookmarked':'');
 export const rowMarks=p=>(p.unread?newGem:'')+(p.pinned?glyph('marked'):'');

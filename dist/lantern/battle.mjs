@@ -1,7 +1,7 @@
 import {board,rules} from '../v2/edition.mjs';
 import {duration} from '../v2/tempo.mjs';
 import {bindControls,cycle,tileOrder} from '../v2/controls.mjs';
-import {readSquare,stepSquare} from '../v2/framing.mjs';
+import {readSquare,stepSquare,model} from '../v2/framing.mjs';
 import {battleResolution} from '../v2/battle-resolution.mjs';
 import {densityChanges} from '../shrine/resolution.mjs';
 import {toggleSetting} from '../v2/preferences.mjs';
@@ -122,7 +122,8 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   if(name==='auto'){
    if(ui.state.result)return;
    ui.auto=!ui.auto;ui.hint=run?ui.hint:'';ui.target=ui.cursor='';ui.mode='move';
-   if(!ui.auto)lens.reset();
+   if(ui.auto)lens.release();
+   else lens.reset();
    next=clock+.15;refresh();return;
   }
   if(name==='skip'){if(run)done();return}
@@ -130,6 +131,8 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   if(['threats','grid'].includes(name)){
    ui[name]=!ui[name];
    try{localStorage.setItem(key,JSON.stringify({grid:ui.grid,threats:ui.threats}))}catch{}
+  }else if(name==='blur'&&optics){
+   if(!optics.toggleBlur())warning('Blur settings could not be saved.');
   }else if(name==='quality'){
    if(capture)ui.quality={auto:'high',high:'low',low:'auto'}[ui.quality];
    else{
@@ -175,7 +178,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   if(!run.queue.length){done();return}
   const event=run.queue.shift();
   run.length=seconds(event,ui);run.elapsed=0;
-  clip={event,progress:0};ui.hint=event.text||'';
+  clip={event,progress:0,track:lens.track(run.state,event,run.length)};ui.hint=event.text||'';
   sound.play(event,run.state,run.length);refresh();
  }
  function done(){
@@ -188,7 +191,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
    ui.mode=actions.find(x=>x.id==='use')?.id||actions.find(x=>x.id==='strike')?.id||'move';
   }
   next=clock+(ui.reduce?.16:.45);refresh();
-  if(!ui.auto&&!ui.open)lens.toSquare(active().at);
+  if(!ui.auto&&!ui.open)lens.resume();
  }
  function update(dt){
   clock+=dt;
@@ -219,8 +222,8 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   if(optics?.step(now))dirty=true;
   const home=lens.sample(state,clip,clock,now);
   const shot=approach?approachView(board,state,home,size[0]/size[1],elapsed/(board.heroic?3.2:approachDuration)):home;
-  const view=optics?optics.frame(shot,{board,world,state,clip,approach:!!approach,base:lens.tactical,
-   width:size[0],height:size[1],manual:lens.manual,selected:ui.target,locked:lens.locked}):shot;
+  const view=optics?optics.frame(shot,{board,model,world,state,clip,approach:!!approach,base:lens.tactical,
+   width:size[0],height:size[1],tracking:lens.tracking,manual:lens.manual,selected:ui.target,locked:lens.locked}):shot;
   world.draw({state,view,clip,time:clock,mode:approach?'':ui.mode,target:approach?'':ui.target||ui.cursor,
    threats:!approach&&ui.threats,lines:!approach&&ui.grid,reduce:ui.reduce,
    redraw:!!approach||dirty||lens.sliding,clean:!!approach||ui.clean});

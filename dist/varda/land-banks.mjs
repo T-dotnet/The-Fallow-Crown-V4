@@ -70,7 +70,7 @@ function ripples(ctx){
  const {art,board,r,k,make,updates}=ctx;
  const storm=['salvage','hospice','dye'].includes(board.id);
  const edge=make('River margins',zero,m=>{
-  margins(ctx,m);
+  if(!art.diorama)margins(ctx,m);
   for(const tile of board.cells){
    if(tile.kind==='water')continue;
    for(const [dx,dz] of [[0,1],[0,-1],[1,0],[-1,0]]){
@@ -206,7 +206,7 @@ function quays(ctx){
 }
 
 export function banks(ctx){
- if(ctx.board.id==='courier')rooftops(ctx);
+ if(ctx.board.id==='courier'&&!ctx.art.diorama)rooftops(ctx);
  quays(ctx);
  ripples(ctx);
 }

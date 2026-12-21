@@ -125,6 +125,7 @@ export function cistern(ctx){
    voice.rotation.z=.06*sin(1.634*time+i*.93)+(.561*sin(k*TAU*1.43)+.287*sin(time*3.13+i*1.83))*k;
   });
  }
+ if(ctx.miniature)return;
  for(const s of sides){
   const id=s<0?'B5':'L5';
   const g=site('Gauge · '+id,[s*8.607,0,3.484],.105);

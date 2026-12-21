@@ -47,4 +47,12 @@ test('A companion keeps one sheet of goldwork, upgraded once on a large drawing 
  const direct=clothPaint('mage',original);
  assert.equal(direct.uniforms.vesture.value.image.width,1024);
  assert.equal(direct.onBeforeRender,original.onBeforeRender);
+ detailTier.value=0;
+ const small=clothPaint('healer',original);
+ const rows=[material,direct,small],drops=[0,0,0];
+ rows.forEach((m,i)=>m.uniforms.vesture.value.addEventListener('dispose',()=>drops[i]++));
+ detailTier.value=2;
+ for(const m of rows){m.dispose();m.dispose();m.onBeforeRender()}
+ assert.deepEqual(drops,[1,1,1],'release the current sheet once, including after an upgrade');
+ assert.equal(small.uniforms.vesture.value.image.width,512,'no deferred upgrade after eviction');
 });

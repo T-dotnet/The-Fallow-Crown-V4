@@ -1,4 +1,5 @@
 import {fail} from '../../shrine/arrival-frame.mjs';
+import {illustratedRoot} from '../../v3/routes.mjs';
 import {arrival as paintArrival} from '../../shrine/arrival.mjs';
 export {fail};
 export {step} from '../../shrine/arrival.mjs';
@@ -19,8 +20,8 @@ export async function boot(load,id,start){
   const v3=load.ownerDocument?.documentElement?.dataset?.edition==='v3';
   const problem=missing?'Some battle files could not load. Try again.':
    'The battlefield could not open. Try again or return to Chapters.';
-  const back=v3&&id==='glassfen'?{title:'Play standalone',href:'/v3/glassfen/'}:
-   {title:'Chapters',href:v3?'/v3/acts/':'/v2/acts/'};
+  const back=v3&&id==='glassfen'?{title:'Play standalone',href:illustratedRoot()+'glassfen/'}:
+   {title:'Chapters',href:v3?illustratedRoot()+'acts/':'/v2/acts/'};
   fail(load,problem,back);
  }
 }

@@ -94,18 +94,18 @@ function insert(source,changes){
  }
  return source;
 }
-const surfaceSource=shader=>insert(shader,[
- ['uniform float waterTime,','uniform vec2 riverClock;\nuniform float waterTime,'],
+const surfaceSource=(shader,glaze='',paintMap='')=>insert(shader,[
+ ['uniform float waterTime,',paintMap+'uniform vec2 riverClock;\nuniform float waterTime,'],
  ['if(farBank>7.72)discard;','if(farBank>10.1)discard;'],
  ['float t=waterTime;','float t=waterTime;'+stream],
  ['grain,q*vec2(.116,.175)','grain,drift*vec2(.116,.175)'],
  ['grain,q*vec2(.281,.705)','grain,drift*vec2(.281,.705)'],
  ['float edges=texture2D(shore,q/vec2(16.,12.)+.5).r;','float edges=banks.r;'],
  ['vec4 bounce=','d+=vec2(.0061*roll,.0053*slip);\n vec4 bounce='],
- ['vec3 reflected=',pigment+' vec3 reflected='],
- ['c+=vec3(1.,.566,.113)*gold;',leaf+' c+=vec3(1.,.654,.229)*gold;'],
+ ['vec3 reflected=',pigment+glaze+' vec3 reflected='],
+ ['c+=vec3(1.,.566,.113)*gold;',leaf+(glaze?' gold*=.27;':'')+' c+=vec3(1.,.654,.229)*gold;'],
  ['c=mix(c,lace,milk);',foam+' c=mix(c,lace,milk);'],
- ['c=mix(c,horizon*.81,smoothstep(5.64,7.64,farBank)*.96);\n gl_FragColor=vec4(c,(1.-sub*.524*(1.-.7*milk))*(1.-smoothstep(6.98,7.72,farBank)));',distance]
+ ['c=mix(c,horizon*.81,smoothstep(5.64,7.64,farBank)*.96);\n gl_FragColor=vec4(c,(1.-sub*.524*(1.-.7*milk))*(1.-smoothstep(6.98,7.72,farBank)));',glaze?'gl_FragColor=vec4(c,1.-sub*.524*(1.-.7*milk));':distance]
 ]);
 
 const owners=new WeakMap();
@@ -118,7 +118,7 @@ export function flood(art,{court,units}={}){
  if(!original?.isDataTexture||original.format!==T.RedFormat||
   original.image.width!==192||original.image.height!==144||!art.hidden)return plain;
  const surface=water.fragmentShader,vertex=falls.vertexShader,fragment=falls.fragmentShader;
- const river=surfaceSource(surface);
+ const river=surfaceSource(surface,art.illumination?.river,art.illumination?.paintMap);
  const curtain=insert(vertex,[['gl_Position=projectionMatrix',plume+' gl_Position=projectionMatrix']]);
  const foamfall=insert(fragment,[
   ['c+=energy*.42',cascade+' c+=energy*.42'],

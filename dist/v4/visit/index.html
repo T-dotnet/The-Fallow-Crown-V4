@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#031e22">
+  <title>The Fallow Crown · V4 — A turn-based tactical RPG</title>
+  <meta name="description" content="Lead Mara Venn home through a drowned kingdom. Watch the V4 trailer, meet her company and join the wishlist for The Fallow Crown.">
+  <link rel="icon" href="../ui/wheat-crown.png">
+  <link rel="preload" as="font" type="font/woff2" href="/shrine/vendor/cinzel.woff2" crossorigin>
+  <link rel="preload" as="image" href="../art/cover.webp" fetchpriority="high">
+  <link rel="stylesheet" href="visit.css">
+</head>
+<body id="top">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="star" viewBox="0 0 32 32">
+      <path fill="currentColor" d="M16 0l2.2 11 8.3-6.2-6.2 9 11.7 2.2-11.7 2 6.2 9-8.3-6L16 32l-2.2-11-8.3 6 6.2-9L0 16l11.7-2.2-6.2-9 8.3 6.2Z"/>
+    </symbol>
+    <symbol id="cross" viewBox="0 0 24 24">
+      <path d="M4 4l16 16M4 20 20 4" stroke="currentColor" stroke-width="1.7"/>
+    </symbol>
+    <symbol id="arrow" viewBox="0 0 60 24">
+      <path d="M1 12h57m-10-10 10 10-10 10" fill="none" stroke="currentColor" stroke-width="2"/>
+    </symbol>
+    <symbol id="expand" viewBox="0 0 24 24">
+      <path d="M3 21 21 3M7 3h14v14" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    </symbol>
+  </svg>
+  <header>
+    <a class="brand" href="#top" aria-label="The Fallow Crown V4 home">
+      <img src="../ui/wheat-crown.png" width="96" height="96" alt=""><span>V4</span>
+    </a>
+    <nav aria-label="Explore the game">
+      <a href="#story">Story</a>
+      <svg aria-hidden="true"><use href="#star"/></svg>
+      <a href="#company">Company</a>
+      <svg aria-hidden="true"><use href="#star"/></svg>
+      <a href="#gallery">Gallery</a>
+    </nav>
+    <button id="sound" type="button" aria-label="Sound" aria-pressed="false" hidden>
+      <svg viewBox="0 0 48 34" stroke="currentColor" stroke-width="2.25" aria-hidden="true">
+        <path d="M2 15v4m44-4v4M7 12v10m34-10v10M13 7v20m22-20v20M18 11v12m12-12v12M24 1v32"/>
+      </svg>
+      <span>Sound off</span>
+    </button>
+    <audio loop preload="none" src="/shrine/sound/music.mp3"></audio>
+  </header>
+
+  <main>
+    <div class="cover">
+      <img class="cover-art" src="../art/cover.webp" alt="" width="1670" height="941" fetchpriority="high">
+      <div class="title">
+        <h1><img src="../ui/wordmark.svg" width="440" height="306" alt="The Fallow Crown" fetchpriority="high"></h1>
+        <p>A turn-based tactical RPG<br> in a drowned kingdom.</p>
+        <div class="actions">
+          <button id="wishlist" class="banner" data-wishlist aria-haspopup="dialog" aria-controls="signup">Wishlist</button>
+          <a id="watch" href="trailer.mp4">
+            <svg viewBox="0 0 36 36" aria-hidden="true">
+              <circle cx="18" cy="18" r="16.4" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path fill="currentColor" d="M14 11v14l12-7Z"/>
+            </svg>
+            Watch trailer
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="rule seam" aria-hidden="true"><svg><use href="#star"/></svg></div>
+
+    <section id="story" aria-labelledby="premise">
+      <div class="plate"><div>
+        <img src="../art/glassfen.webp" width="1672" height="941" loading="lazy"
+             alt="A white crane flies above Mara as she approaches the flooded bell tower at Glassfen.">
+      </div></div>
+      <div class="prose">
+        <p class="label">Story</p>
+        <h2 id="premise">The queen has been dead for six years.</h2>
+        <p>This morning, she ordered the beacon at Glassfen put out. Lead her daughter, Mara&nbsp;Venn, home through a flooded kingdom.</p>
+        <a href="#gallery" class="more">
+          Explore the gallery
+          <svg viewBox="0 0 160 20" aria-hidden="true">
+            <path d="M1 10h157m-10-8 10 8-10 8" fill="none" stroke="currentColor" stroke-width="2"/>
+          </svg>
+        </a>
+      </div>
+    </section>
+    <section id="company" aria-labelledby="company-title">
+      <div class="rule" aria-hidden="true"><svg><use href="#star"/></svg></div>
+      <h2 id="company-title">The Company</h2>
+      <div class="portraits">
+        <a href="/v4/show/?hero=mara">
+          <img src="../art/mara.webp" alt="" width="412" height="412" loading="lazy">
+          <span>Mara Venn</span><small>Exile</small>
+        </a>
+        <a href="/v4/show/?hero=archer">
+          <img src="../art/archer.webp" alt="" width="412" height="412" loading="lazy">
+          <span>Ivo Ash</span><small>Ranger</small>
+        </a>
+        <a href="/v4/show/?hero=mage">
+          <img src="../art/mage.webp" alt="" width="412" height="412" loading="lazy">
+          <span>Sela Rill</span><small>Tidecaller</small>
+        </a>
+        <a href="/v4/show/?hero=guard">
+          <img src="../art/guard.webp" alt="" width="412" height="412" loading="lazy">
+          <span>Tovin Reed</span><small>Ferryman</small>
+        </a>
+        <a href="/v4/show/?hero=healer">
+          <img src="../art/healer.webp" alt="" width="412" height="412" loading="lazy">
+          <span>Ana Vale</span><small>Field surgeon</small>
+        </a>
+      </div>
+    </section>
+    <section id="gallery" aria-labelledby="gallery-title">
+      <div class="rule" aria-hidden="true"><svg><use href="#star"/></svg></div>
+      <div class="gallery-heading">
+        <h2 id="gallery-title">Gallery</h2>
+        <div class="arrows" hidden>
+          <button class="prev" aria-label="Previous image"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          <span aria-live="polite" aria-atomic="true"></span>
+          <button class="next" aria-label="Next image"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        </div>
+      </div>
+      <div class="prints">
+        <a href="media/glassfen-board.webp">
+          <img src="media/glassfen-board.webp" alt="Mara and her companions face a flooded shrine beneath a golden mosaic of Queen Vesna." width="2048" height="1280" loading="lazy">
+          <span>Glassfen</span><svg aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <a href="media/ford.jpg">
+          <img src="media/ford.jpg" alt="Two mounted riders cross the river beneath red banners." width="1672" height="941" loading="lazy">
+          <span>Alder Ford</span><svg aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <a href="media/ice-spirit.mp4" data-clip>
+          <img src="media/ice-spirit.jpg" alt="A blue, owl-shaped Ice Spirit emerges beside Sela as Mara casts Frost on B5." width="1440" height="900" loading="lazy">
+          <span>Ice Spirit</span>
+          <svg viewBox="0 0 24 24" aria-label="Video"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 6.5v11l9-5.5z" fill="currentColor"/></svg>
+        </a>
+        <a href="media/bell.jpg">
+          <img src="media/bell.jpg" alt="A crack glows red in the bronze bell half submerged beneath the arches." width="1672" height="941" loading="lazy">
+          <span>The Drowned Bell</span><svg aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <a href="media/feast.jpg">
+          <img src="media/feast.jpg" alt="The court raises a toast as the water rises around the banquet table." width="1672" height="941" loading="lazy">
+          <span>The Feast of Rain</span><svg aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <a href="media/quarry-board.webp">
+          <img src="media/quarry-board.webp" alt="Mara’s company stands below crystal-studded terraces, a waterwheel and a quarry crane." width="2048" height="1280" loading="lazy">
+          <span>Sunstone Quarry</span><svg aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <a href="media/frost.jpg">
+          <img src="media/frost.jpg" alt="Mara targets B5 with Frost in round two. The forecast shows a 10% chance of an Ice Spirit." width="1440" height="900" loading="lazy">
+          <span>Frost at Glassfen</span><svg aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <a href="media/firebird.jpg">
+          <img src="media/firebird.jpg" alt="A crimson phoenix soars above the walls of Lantern Gate." width="1672" height="941" loading="lazy">
+          <span>Lantern Gate</span><svg aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <a href="#top"><img src="../ui/wheat-crown.png" alt="" width="96" height="96">The Fallow Crown · V4</a>
+    <button data-wishlist aria-haspopup="dialog" aria-controls="signup">Join the wishlist <svg aria-hidden="true"><use href="#star"/></svg></button>
+  </footer>
+
+  <dialog id="signup" aria-labelledby="signup-title" aria-describedby="signup-intro">
+    <button class="close" aria-label="Close wishlist"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    <div class="invitation">
+      <img src="../ui/wheat-crown.png" width="96" height="96" alt="">
+      <h2 id="signup-title">Join the wishlist</h2>
+      <p id="signup-intro">Get an email when <em>The&nbsp;Fallow&nbsp;Crown</em> launches.</p>
+      <form method="post" action="/api/wishlist">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required
+               autocapitalize="none" spellcheck="false" maxlength="254" placeholder="you@example.com" autofocus>
+        <p id="signup-error" role="alert" hidden></p>
+        <button type="submit" class="banner">Join list</button>
+      </form>
+      <div id="joined" hidden>
+        <p role="status" tabindex="-1">You’re on the wishlist.</p>
+        <button type="button" class="banner">Done</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="film" aria-label="The Fallow Crown V4 trailer">
+    <button class="close" aria-label="Close trailer"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    <video controls playsinline preload="none" poster="trailer.webp" aria-label="V4 gameplay with music"></video>
+  </dialog>
+  <dialog id="profile" aria-labelledby="name">
+    <button class="close" aria-label="Close profile"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    <div class="biography">
+      <img width="412" height="412" alt="">
+      <div class="prose">
+        <p class="label"></p>
+        <h2 id="name"></h2>
+        <p class="bio"></p>
+        <a class="more" id="model">View in 3D <svg aria-hidden="true"><use href="#expand"/></svg></a>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="viewer" aria-labelledby="caption">
+    <div class="viewer-heading">
+      <h2 id="caption" aria-live="polite"></h2>
+      <button class="close" aria-label="Close image"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    </div>
+    <img alt="">
+    <video controls muted playsinline loop hidden preload="none" aria-label="Mara summons a neutral Ice Spirit on B5 in Glassfen"></video>
+    <div class="arrows">
+      <button class="prev" aria-label="Previous image"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      <a href="/v4/gallery/">Full gallery <svg aria-hidden="true"><use href="#expand"/></svg></a>
+      <button class="next" aria-label="Next image"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+    </div>
+  </dialog>
+  <script type="module" src="visit.mjs"></script>
+</body>
+</html>

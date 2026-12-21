@@ -1,0 +1,514 @@
+@font-face {
+  font-family: Cinzel;
+  src: url(/shrine/vendor/cinzel.woff2) format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+:root {
+  --ink: #031e22;
+  --paper: #ffedcd;
+  --gold: #ffc558;
+  --red: #ed3513;
+  --roman: Cinzel, Georgia, serif;
+  --gutter: clamp(18px, 5vw, 90px);
+  --head: clamp(58px, 4.8vw, 100px);
+  --seam: clamp(24px, 2.6vw, 60px);
+  color-scheme: dark;
+  background: var(--ink);
+  color: var(--paper);
+  font: 100% Georgia, 'Times New Roman', serif;
+  scroll-behavior: smooth;
+}
+* { box-sizing: border-box }
+body, h1, h2, p, figure { margin: 0 }
+img, svg { display: block; max-width: 100%; height: auto }
+.symbols { position: absolute; width: 0; height: 0 }
+button, a {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color .18s, filter .18s;
+}
+[hidden] { display: none !important }
+:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px }
+button:hover, a:hover { color: var(--gold) }
+nav, .brand, #sound, .actions, .rule { display: flex; align-items: center }
+header {
+  height: calc(var(--head) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) max(2.5vw, env(safe-area-inset-right)) 0 max(2.5vw, env(safe-area-inset-left));
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto 1fr;
+  border-bottom: 2px solid var(--gold);
+  font: 600 clamp(15px, 1.55vw, 32px)/1 var(--roman);
+  text-transform: uppercase;
+}
+.brand {
+  justify-self: start;
+  font-size: 1.4em;
+  color: var(--gold);
+}
+.brand img { width: calc(var(--head) * .83); margin-right: .78em }
+.brand span { border-left: 2px solid; padding-left: .78em }
+nav { gap: 1.15em; letter-spacing: .13em }
+nav svg, .rule svg { width: 1.05em; height: 1.05em; color: var(--red) }
+nav a, #sound, #watch { display: inline-flex; align-items: center; min-height: 44px }
+#sound {
+  justify-self: end;
+  gap: .8em;
+  font-size: .88em;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+#sound svg { width: 2.25em; color: var(--gold) }
+#sound[aria-pressed=true] svg { animation: wave 1.1s ease-in-out infinite }
+@keyframes wave {
+  0%, 100% { transform: scaleY(.65) }
+  30% { transform: scaleY(1) }
+  55% { transform: scaleY(.48) }
+  75% { transform: scaleY(.85) }
+}
+
+/* The left side of the print is uninked space for the title. */
+.cover {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: clamp(47vw, 100svh - var(--head) - 1.5 * var(--seam), 60vw);
+}
+.cover-art {
+  position: absolute;
+  right: 0;
+  width: 94%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 35% 41%;
+  mask-image: linear-gradient(to right, transparent, black 13%);
+}
+.title {
+  position: relative;
+  width: 39.5%;
+  text-align: center;
+  padding-block: 2vw;
+  margin-top: -1.5vw;
+}
+h1 { margin-inline: auto; width: 75%; position: relative }
+h1::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url(../ui/leaf-grain.svg);
+  mask: url(../ui/wordmark.svg) center/contain no-repeat;
+  opacity: .78;
+  pointer-events: none;
+}
+h1 img { width: 100% }
+.title p {
+  margin: 1.55vw 0 3vw;
+  font-size: max(18px, 2.1vw);
+  line-height: 1.15;
+}
+.actions {
+  justify-content: center;
+  gap: 1.35vw;
+  font: 650 1.5vw/1 var(--roman);
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+.banner {
+  display: grid;
+  place-items: center;
+  text-transform: uppercase;
+  width: 18vw;
+  height: max(44px, 3.65vw);
+  background: url(banner.svg) center/100% 100% no-repeat;
+  letter-spacing: .055em;
+  color: #fff0be;
+  text-shadow: 0 1px 1px #7b1809;
+}
+.banner:hover { filter: brightness(1.16) }
+#watch {
+  font-size: max(12px, 1.1vw);
+  letter-spacing: .075em;
+  gap: .78em;
+}
+#watch svg { width: 2.25em; color: var(--gold) }
+.rule {
+  font-size: clamp(19px, 1.55vw, 32px);
+  justify-content: center;
+  gap: .4em;
+}
+.rule::before, .rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold) 18%);
+}
+.rule::after { transform: rotate(180deg) }
+.seam { height: var(--seam); margin-inline: 2vw; font-size: 1.85vw }
+.seam::before, .seam::after { height: 2px; background: var(--gold) }
+
+html:has(dialog[open]) { overflow: hidden }
+dialog {
+  position: fixed;
+  color: var(--paper);
+  background: var(--ink);
+  padding: 0;
+  border: 1px solid var(--gold);
+  max-width: 94vw;
+  max-height: 94dvh;
+  overscroll-behavior: contain;
+}
+dialog::backdrop { background: rgb(0 10 13 / .94) }
+.close {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-left: auto;
+  color: var(--gold);
+}
+.close svg { width: 22px; height: 22px }
+.close:hover { color: var(--paper) }
+dialog :focus-visible { outline-offset: -3px }
+#signup { width: min(92vw, 490px) }
+#signup .close { position: absolute; right: 4px; top: 4px }
+.invitation {
+  padding: 26px clamp(22px, 6vw, 48px) 38px;
+  text-align: center;
+  font-size: clamp(17px, 3.65vw, 20px);
+  line-height: 1.35;
+}
+.invitation img { margin: 0 auto 10px; width: 74px }
+.invitation h2 {
+  font: 600 clamp(23px, 5.6vw, 33px)/1.2 var(--roman);
+  color: var(--gold);
+  text-wrap: balance;
+}
+#signup-intro { margin: .55em auto 0; max-width: 17em; text-wrap: balance }
+.invitation form, #joined { margin-top: 24px }
+.invitation label {
+  display: block;
+  text-align: left;
+  font: 650 14px/1.4 var(--roman);
+  letter-spacing: .09em;
+  color: var(--gold);
+}
+.invitation input {
+  margin-top: 7px;
+  padding: 13px 14px;
+  width: 100%;
+  color: var(--paper);
+  font: 18px/1.3 Georgia, serif;
+  background: #01161b;
+  border: 1px solid #be9a56;
+  border-radius: 0;
+}
+.invitation input::placeholder { color: #a9b5ae }
+.invitation input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px }
+.invitation .banner { width: min(100%, 242px); height: 50px; margin: 24px auto 0; font: 650 18px var(--roman) }
+.invitation button:disabled { cursor: wait; filter: saturate(.55) }
+#signup-error { color: #ffb596; text-align: left; font-size: 16px; margin-top: 10px }
+#joined p { color: var(--gold); outline: none }
+@media (max-height: 480px) {
+  .invitation { padding-block: 18px }
+  .invitation img { display: none }
+  .invitation form, #joined, .invitation .banner { margin-top: 14px }
+}
+#film { width: min(94vw, (94dvh - 50px) * 16 / 9, 1600px) }
+video { display: block; background: #000; width: 100%; aspect-ratio: 16/9 }
+
+@media (min-aspect-ratio: 5/3) {
+  .cover { min-height: max(46vw, 100svh - var(--head) - var(--seam) * 1.35) }
+  .cover-art { width: 89%; object-position: 35% 36% }
+}
+
+@media (max-width: 1000px) {
+  nav { gap: .8em }
+  .title { width: 41% }
+  .actions { gap: 1vw }
+  #wishlist { width: 19vw; font-size: 1.65vw; background-size: 100% 90% }
+  #watch { gap: .45em; letter-spacing: .03em }
+  #watch svg { width: 1.85em }
+}
+@media (max-width: 760px) {
+  :root { --head: 54px }
+  header { font-size: clamp(12px, 3vw, 16px); border-width: 1px }
+  .brand img { width: min(2.65em, var(--head) * .8); margin-right: .5em }
+  .brand span { font-size: .85em; padding-left: .5em; border-width: 1px }
+  nav { gap: clamp(5px, 1.55vw, 11px); letter-spacing: .06em }
+  nav svg { width: .72em }
+  #sound { width: 44px; justify-content: center }
+  #sound span { display: none }
+  #sound svg { width: 25px }
+  .actions { font-size: max(12px, 1.8vw) }
+  #wishlist { width: 19vw; background-size: 100% 80%; font-size: 1em }
+  #watch { font-size: 11px }
+  .title p { font-size: max(15px, 2.4vw) }
+}
+@media (max-width: 680px) and (max-aspect-ratio: 6/5), (max-aspect-ratio: 1/1) {
+  .cover { display: flex; flex-direction: column; min-height: auto }
+  .cover-art {
+    position: static;
+    width: 100%;
+    height: clamp(72vw, 52svh, 105vw);
+    object-position: 89% 20%;
+    mask-image: linear-gradient(black 76%, transparent);
+  }
+  .title { width: 100%; margin-top: -8vw; padding: 0 0 clamp(25px, 4svh, 52px) }
+  h1 { width: clamp(43vw, 27svh, 63vw); max-width: 420px }
+  .title p { margin: 2.1svh 0 3.2svh; font-size: clamp(18px, 5vw, 30px) }
+  .actions { gap: 4vw; font-size: clamp(12px, 3.7vw, 22px) }
+  #wishlist { width: 11.7em; font-size: 1em; height: 2.55em; min-height: 44px; background-size: 100% min(100%, 2.6em) }
+  #watch { font-size: .82em; gap: .6em; letter-spacing: .045em }
+  #watch svg { width: 2em }
+  .seam { font-size: 23px; margin-inline: var(--gutter) }
+  .seam::after, .seam::before { height: 1px }
+}
+@media (min-aspect-ratio: 6/5) and (max-width: 680px), (min-aspect-ratio: 2/1) {
+  :root { --head: clamp(46px, 12svh, 80px) }
+  .cover { min-height: max(35vw, 100svh - var(--head) - var(--seam)) }
+  .cover-art { width: 81%; object-position: 35% 28% }
+  .title { width: 45%; padding: 1vw 0; margin-top: 0 }
+  h1 { width: min(62%, 58svh) }
+  .title p { margin: 2.2svh 0 3.3svh; font-size: max(15px, 2.1vw) }
+  .actions { gap: 1.25vw }
+  #wishlist { width: 21vw }
+}
+@media (min-aspect-ratio: 6/5) and (max-width: 600px) {
+  .cover-art { width: 76% }
+  .title { width: 46% }
+  #wishlist { width: 23vw; background-size: 100% 75%; font-size: 11px }
+  #watch { font-size: 10px }
+}
+@media (max-width: 600px) {
+  .brand span { display: none }
+  .brand img { width: 34px; margin-right: 0 }
+  .brand { min-height: 44px }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto }
+  *, *::before, *::after { animation: none !important; transition: none !important }
+}
+
+/* A chapter print and the cast share a single spread. */
+section, footer {
+  max-width: 1720px;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  scroll-margin-top: 2rem;
+}
+#story {
+  display: grid;
+  grid-template-columns: 54.6% 1fr;
+  gap: 4.5%;
+  align-items: center;
+  padding-block: clamp(36px, 2.6vw, 72px) clamp(30px, 2.2vw, 56px);
+}
+.plate {
+  position: relative;
+  margin-left: 1vw;
+  border: 1px solid var(--gold);
+}
+.plate::before, .plate::after, .plate div::before, .plate div::after, .label::before {
+  content: "";
+  display: block;
+  width: 1em;
+  height: 1em;
+  background: var(--red);
+  clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
+}
+.plate::before, .plate::after, .plate div::before, .plate div::after {
+  position: absolute;
+  font-size: clamp(14px, 1.4vw, 24px);
+  top: -.55em;
+  left: -.55em;
+  background: var(--gold);
+}
+.plate::after { inset: auto -.55em -.55em auto }
+.plate div::before { inset: auto auto -.55em -.55em }
+.plate div::after { inset: -.55em -.55em auto auto }
+.plate img { width: 100%; aspect-ratio: 1.86; object-fit: cover }
+.prose { font-size: clamp(18px, 1.76vw, 31px); line-height: 1.37; text-wrap: pretty }
+.label, .more, small {
+  color: var(--gold);
+  font: 650 clamp(13px, 1.27vw, 23px)/1.3 var(--roman);
+  text-transform: uppercase;
+  letter-spacing: .24em;
+}
+.label, .more { display: flex; align-items: center; gap: .85em }
+.label { font-size: clamp(14px, 1.42vw, 25px); letter-spacing: .29em }
+.prose h2 {
+  font: 400 clamp(32px, 4.26vw, 76px)/.99 Georgia, 'Times New Roman', serif;
+  letter-spacing: -.035em;
+  margin-block: .3em;
+  text-wrap: balance;
+}
+.more {
+  min-height: 44px;
+  margin-top: 1.45em;
+  white-space: nowrap;
+  letter-spacing: .2em;
+}
+.more svg { width: 8em; min-width: 36px; flex-shrink: 1 }
+.more:hover, footer a:hover, footer button:hover { color: var(--paper) }
+#company { text-align: center }
+#company h2, #gallery h2 {
+  font: 550 clamp(36px, 3.8vw, 68px)/1.15 var(--roman);
+  color: var(--gold);
+  letter-spacing: .025em;
+}
+#company h2 { margin: .32em 0 .4em }
+.portraits, .prints {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1vw;
+}
+.portraits a, .prints a { font-size: clamp(20px, 2.23vw, 40px); line-height: 1.18 }
+.portraits img, .prints img, .biography img {
+  border: 1px solid var(--gold);
+  width: 100%;
+  margin-bottom: .5em;
+  transition: filter .2s;
+}
+.portraits a:hover img, .prints a:hover img { filter: brightness(1.1) }
+small { display: block; margin-top: .43em; letter-spacing: .2em }
+
+/* A printed strip, with a separate full-size view for each image. */
+#gallery, footer { --gutter: clamp(18px, 3.15vw, 54px); max-width: 1820px }
+#gallery .rule { margin-top: clamp(40px, 5vw, 90px) }
+.gallery-heading, .viewer-heading, .arrows, footer, footer a, footer button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.gallery-heading { margin: clamp(26px, 3vw, 56px) 0 clamp(18px, 2.4vw, 48px) }
+#gallery h2 { font-size: clamp(30px, 4.1vw, 75px) }
+.arrows { gap: 1em; font-size: clamp(18px, 2vw, 36px); font-variant-numeric: tabular-nums }
+.arrows button {
+  display: grid;
+  align-items: center;
+  width: max(44px, 2.1em);
+  height: max(44px, 1.5em);
+  color: var(--gold);
+}
+.arrows button:hover { color: var(--paper) }
+.arrows svg { width: 100%; height: auto; aspect-ratio: 60/24 }
+.prev svg { transform: rotate(180deg) }
+.prints { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.prints a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: .55em;
+  font-size: clamp(21px, 2vw, 36px);
+}
+.prints img { grid-column: 1 / -1; margin: 0; aspect-ratio: 1.7; object-fit: cover }
+.prints svg, footer svg, #model svg { width: .95em; height: .95em; color: var(--gold); margin-right: .2em }
+.prints:has(a[aria-haspopup]) a:nth-child(n+4) { display: none }
+footer {
+  flex-wrap: wrap;
+  gap: 10px;
+  color: var(--gold);
+  border-top: 1px solid;
+  width: calc(100% - 2 * var(--gutter));
+  max-width: calc(1820px - 2 * var(--gutter));
+  margin-top: clamp(44px, 6vw, 112px);
+  padding: clamp(20px, 2.2vw, 44px) 0 max(2.7vw, env(safe-area-inset-bottom), 20px);
+  font: 600 clamp(16px, 1.9vw, 34px)/1.25 var(--roman);
+}
+footer img { width: 2.25em }
+footer a, footer button { gap: .55em; min-height: 44px }
+footer button { text-transform: uppercase; font-size: .84em; letter-spacing: .04em }
+
+#profile { width: min(94vw, 860px) }
+.biography {
+  display: grid;
+  grid-template-columns: minmax(0, 42%) 1fr;
+  gap: 5%;
+  align-items: center;
+  padding: 0 5% 5%;
+}
+.biography img { margin: 0 }
+.biography .prose { font-size: clamp(17px, 2.1vw, 22px) }
+.biography h2 { font-size: clamp(34px, 5vw, 48px) }
+.biography .label, #model { font-size: 14px }
+#model { margin-top: .8em }
+#model svg { min-width: 1em }
+#viewer { width: min(94vw, (94dvh - 110px) * 1.6, 1440px) }
+.viewer-heading { padding-left: 16px }
+.viewer-heading h2 { font: 500 clamp(19px, 2vw, 28px)/1.15 var(--roman); color: var(--gold) }
+#viewer img, #viewer video { width: 100%; aspect-ratio: 1.6; object-fit: contain; background: #011215 }
+#viewer .arrows { padding: 4px 16px; font-size: 20px }
+#viewer a {
+  display: flex;
+  align-items: center;
+  gap: .6em;
+  min-height: 44px;
+  font: 600 clamp(14px, 1.2vw, 18px) var(--roman);
+}
+#viewer a svg { width: 1em; height: 1em; color: var(--gold) }
+.prints a, #viewer img { touch-action: pan-y pinch-zoom }
+@media (max-width: 1080px) {
+  #story { grid-template-columns: 51% 1fr; gap: 4% }
+  .prose h2 { font-size: 3.95vw }
+  .more { font-size: 13px; letter-spacing: .15em; margin-top: .8em }
+  .more svg { width: 5em }
+  small { font-size: 12px; letter-spacing: .1em }
+}
+@media (max-width: 820px) {
+  #story { grid-template-columns: 1fr; gap: 28px }
+  .plate { margin-left: 0 }
+  .prose { font-size: clamp(18px, 3.1vw, 22px) }
+  .prose h2 { font-size: clamp(34px, 7vw, 52px) }
+  .portraits {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 24px 2vw;
+  }
+  .portraits a { grid-column: span 2 }
+  .portraits a:nth-child(4) { grid-column: 2 / span 2 }
+  .portraits img { margin-bottom: .35em }
+  #company h2 { margin-block: .6em }
+  #gallery, footer { --gutter: 5vw }
+  .prints a { font-size: 18px }
+}
+@media (max-width: 680px) {
+  .arrows { gap: .55em }
+  .prints { grid-template-columns: 1fr; gap: 20px }
+  .prints a { font-size: 24px }
+  .prints:has(a[aria-haspopup]) a:nth-child(n+2) { display: none }
+  .biography { display: flex; flex-direction: column; text-align: center; padding: 0 7% 4%; gap: 20px }
+  .biography img { width: min(60vw, 32dvh) }
+  .biography .prose { text-wrap: balance }
+  .biography .label, #model { justify-content: center }
+  .biography .label::before { display: none }
+  footer { justify-content: center; column-gap: 32px }
+}
+@media (max-width: 520px) {
+  .portraits a { font-size: clamp(15px, 4.4vw, 20px) }
+  small { font-size: clamp(10px, 2.7vw, 13px); letter-spacing: .04em }
+  .more { letter-spacing: .11em }
+  .arrows { font-size: 16px; gap: .35em }
+  footer { flex-direction: column; gap: 2px; padding-top: 14px }
+}
+@media (max-width: 365px) {
+  .gallery-heading { flex-wrap: wrap; row-gap: 8px }
+  #gallery h2 { font-size: 26px }
+  .arrows svg { width: 36px }
+  .arrows .next { justify-items: end }
+  .arrows { gap: .1em }
+  .portraits { gap: 16px 1.5vw }
+  small { font-size: 10px; letter-spacing: .01em }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .biography { display: grid; grid-template-columns: 31% 1fr; padding: 0 5% 3%; text-align: left }
+  .biography img { width: 100% }
+  .biography .label, #model { justify-content: start }
+  .biography h2 { font-size: 28px }
+  #model { margin-top: .2em }
+}

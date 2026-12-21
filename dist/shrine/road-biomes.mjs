@@ -140,6 +140,8 @@ export function outerBanks(ctx){
  const r=rng(ctx.palette.seed*179);
  if(art.u.climate)art.u.climate.value=seas[board.id];
  if(art.u.horizon)art.u.horizon.value.set(...haze[board.id]);
+ // The edge of a mounted miniature replaces the distant river banks.
+ if(art.diorama)return;
  if(board.id==='ford')shallows(ctx,r);
  if(['archive','kiln','gate'].includes(board.id))escarpment(ctx,r);
  if(board.id==='archive')floes(ctx,r);

@@ -208,8 +208,7 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
    lens.before(shot,t,view,time,source,reduce);
    // Shadow and reflection caches normally advance with the clock.
    // Seeking backwards within a shot must also refresh both passes.
-   art.draw({...view,time,redraw:shot!==lastShot||time<lastTime});
-   lens.after();
+   art.draw({...view,time,redraw:shot!==lastShot||time<lastTime,afterDraw:lens.after});
    lastShot=shot;lastTime=time;
   }
   return {resize,draw,dispose};

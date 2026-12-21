@@ -58,7 +58,9 @@ export function preludeView(b,plan,shot,p,aspect,reduce=false){
   // Looking past his left shoulder hides Mara's face on her first line.
   if(i===2)return face('Mara',2.89,1.195,-.074,.229,.114);
   if(i===3)return face('Tovin',.891,1.47,.12,.079);
-  if(i===4)return face('Petar',-.765,1.012,-.091,.061,-.147);
+  // Follow his glance towards Tovin. The old diagonal through C11 put
+  // Mara's head over Petar's mouth during the question about the hinges.
+  if(i===4)return face('Petar',-1.177,1.012,-.085,.087,-.142);
   if(i===5&&!insert)return face('Tovin',1.011,1.074,.081,.114,-.196);
   if(i===5||i===6&&!insert){
    // The view holds across the speaker change while the four surviving
@@ -69,9 +71,9 @@ export function preludeView(b,plan,shot,p,aspect,reduce=false){
    return {look:[x-.086,y+.774-(aspect>1.95?.16:.106)*span/aspect,z+.266],
     span,yaw:-.404+.175*u,pitch:.184-.076*u};
   }
-  if(i===6)return face('Petar',-.527,1.336,-.105,.091,-.222);
+  if(i===6)return face('Petar',-.476,1.336,-.105,.091,-.164);
   if(i===7)return face('Mara',2.872,1.078,-.084,.178,-.138);
-  return face('Petar',-.573,1.085,-.082,.096,.134);
+  return face('Petar',-.502,1.085,-.082,.096,.132);
  }
  // Start down among the cutwaters, then make the full distance of the
  // bridge legible before moving from its commander to the hospital rolls.

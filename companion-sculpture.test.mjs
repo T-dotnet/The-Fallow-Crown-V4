@@ -28,7 +28,7 @@ test('The six painted faces keep their eye, lip and nose landmarks across the de
    if(!front.has(h))front.set(h,[]);
    front.get(h).push([x,z]);
   }
-  assert.ok(face/3>(id==='smith'?1700:4000),id);
+  assert.ok(face/3>4000,id);
   const nose=front.get(75),eyes=front.get(114);
   assert.ok(nose.some(([x,z])=>near(x,0)&&z>.113));
   assert.ok(front.get(46).some(([x,z])=>near(x,0)&&z>.088));

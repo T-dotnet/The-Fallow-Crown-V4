@@ -18,7 +18,7 @@ function options(args){
  const opts={};
  for(const flag of args){
   const [key,...tail]=flag.slice(2).split('=');
-  assert.ok(/^--(edition|battle|heroic|size|dpr|phone|quality|frames|yaw|diorama|film|shot|progress|image|webp|action|demo|detail|from|insets|steady)$/.test('--'+key)&&flag.startsWith('--'),flag);
+  assert.ok(/^--(edition|battle|heroic|size|dpr|phone|quality|frames|party|lens|focus|yaw|diorama|film|shot|progress|image|webp|action|demo|detail|from|insets|steady)$/.test('--'+key)&&flag.startsWith('--'),flag);
   opts[key]=tail.length?tail.join('='):true;
  }
  const [width,height]=(opts.size||'768x480').split('x').map(Number);
@@ -31,6 +31,8 @@ function options(args){
  assert.ok(!opts.image||/\.webp$/i.test(opts.image));
  assert.ok(!opts.webp||/^(?:[1-9][0-9]?|100)$/.test(opts.webp));
  assert.ok(!opts.demo||edition===3&&id==='glassfen');
+ if(opts.lens)assert.ok(edition===3&&!opts.film&&['gentle','action','sharp'].includes(opts.lens),'Choose a V3 battle lens');
+ if(opts.focus)assert.ok(edition===3&&!opts.film&&!opts.action,'Use --focus for a V3 character portrait');
  if(heroic)assert.equal(edition,3);
  if(opts.film)assert.ok(heroic&&['in','out'].includes(opts.film));
  if(opts.action)assert.ok(!opts.film&&Number.isInteger(Number(opts.action))&&Number(opts.action)>0);
@@ -135,9 +137,17 @@ async function film(o,env){
 async function battle(o,env){
  const {encounter,canvas,board,rules}=env;
  const stage=encounter==='glassfen'?'v'+o.edition+'/glassfen':encounter==='campaign'?'v2/acts':encounter==='choir'?'v2':encounter;
- const [{makeScene},{frameCourt,homeAngle},{freshCompany}]=await Promise.all([
+ const [{makeScene},{frameCourt,frameSquare,homeAngle},{freshCompany}]=await Promise.all([
   load(stage+'/scene.mjs'),load('v2/framing.mjs'),load('v2/acts/profile.mjs')]);
- let state=rules.start(['lantern','varda'].includes(encounter)?{}:freshCompany());
+ const company=['lantern','varda'].includes(encounter)?{}:freshCompany();
+ if(o.party!==undefined){
+  assert.equal(encounter,'varda','Use --party for a Varda encounter');
+  const {candidates}=await load('varda/gear.mjs');
+  const pair=String(o.party).split(',');
+  assert.ok(pair.length===2&&new Set(pair).size===2&&pair.every(key=>candidates.some(c=>c.id===key)),'Expected two distinct recruit IDs');
+  company.party=pair;
+ }
+ let state=rules.start(company);
  const scene=await makeScene(canvas,state,()=>{});
  const pose={yaw:homeAngle+Number(o.yaw||0),zoom:1,x:0,z:0,tilt:o.diorama?1:0};
  // On a wide V3 screen the watch moves to the side. Leave room for
@@ -146,9 +156,17 @@ async function battle(o,env){
  if(encounter==='glassfen'&&o.edition===3&&o.width>=640&&o.height>=360&&o.width>=o.height){
   bounds.vista=(await load('v3/glassfen/apse.mjs')).apseSummit;
  }
+ let locked;
+ if(o.focus){
+  const unit=state.units.find(u=>u.id===o.focus&&u.hp);
+  assert.ok(unit,'No such active unit: '+o.focus);
+  const {focusHeight}=await load('v2/edition.mjs');
+  locked=unit.at;
+  assert.ok(frameSquare(pose,[o.width,o.height],bounds,locked,scene.art.u.sea.value,focusHeight(unit.id)+.22,true));
+ }
  const base=frameCourt(o.width,o.height,pose,bounds);
- const lens=o.edition===3?(await load('v3/lens/camera.mjs')).lensView:v=>v;
- let clip,shot=base,tag='board';
+ const lens=o.edition===3?(await load('v3/lens/camera.mjs')).focusTrack():v=>v;
+ let clip,shot=base,tag=locked?'focus '+o.focus:'board';
  if(o.action){
   const late=encounter==='lantern',city=encounter==='varda';
   const choose=late?(await load('lantern/auto.mjs')).nextOrder:(await load(city?'varda/auto.mjs':'v2/autoplay.mjs')).autoOrder;
@@ -192,7 +210,7 @@ async function battle(o,env){
   assert.ok(clip,'No event '+o.action);
  }
  return {scene,tag,draw(dt){
-  const view=lens(shot,{base,zoom:1,mode:o.diorama?'diorama':clip?'action':'sharp',
+  const view=lens(shot,{base,locked,zoom:pose.zoom,mode:o.lens||(o.diorama?'diorama':'gentle'),
    state,width:o.width,height:o.height,board,world:scene,clip,auto:!!clip});
   scene.draw({state,time:2.315+dt,view,mode:'',target:'',clip,clean:true,redraw:!o.steady||dt===0});
  }};
@@ -217,12 +235,29 @@ async function run(o){
  const env=await environment(o);
  const {gl,canvas,size}=env;
  const start=now(),{scene,draw,tag}=await (o.film?film:battle)(o,env);
- // A frame captured before a companion plate finishes loading may still
- // draw a believable canvas fallback. Check the bound portrait directly.
- if(!o.film)scene.art.actors.traverse(node=>{
-  const projection=node.material?.uniforms?.visageBox?.value;
-  if(projection)assert.equal(projection.w,1,'Unfinished companion portrait on '+o.id);
+ // A local render should never certify the provisional painting on a slow
+ // machine. Wait for the final image, even when play has already started.
+ const painted=new Set();
+ scene.art.actors.traverse(node=>{
+  const u=node.material?.uniforms;
+  if(u?.tempera||u?.visageBox)painted.add(node.material);
  });
+ if(painted.size){
+  // Old comparison checkouts have no tempera materials or helper.
+  const {finalPortrait}=require('node:fs').existsSync(path.join(dist,'shrine/painted-head.mjs'))?
+   await load('shrine/painted-head.mjs'):{finalPortrait:p=>p};
+  await Promise.all([...painted].map(m=>finalPortrait(m.userData.ready)));
+ }
+ function checkFaces(){
+  for(const {uniforms:u} of painted){
+   if(u.visageBox)assert.equal(u.visageBox.value.w,1,'Unfinished companion portrait on '+o.id);
+   if(!u.tempera)continue;
+   assert.equal(u.tempera.value,1,'Provisional painting on '+o.id);
+   const panel=u.temperaMap.value?.image;
+   assert.deepEqual([panel?.width,panel?.height],[887,887],'Missing HD portrait on '+o.id);
+  }
+ }
+ checkFaces();
  scene.resize(o.width,o.height,1,o.quality);
  assert.deepEqual([canvas.width,canvas.height],[size.x,size.y]);
  const setup=round(now()-start),timings=[];
@@ -248,6 +283,7 @@ async function run(o){
    const t=now();
    draw(i/30);gl.finish();
    timings.push(round(now()-t));
+   checkFaces();
    assert.equal(gl.getError(),gl.NO_ERROR,'OpenGL error');
    assert.ok(info.render.triangles>1000,'Empty stage');
    assert.ok(info.programs.every(p=>p.diagnostics?.runnable!==false),'Shader compilation');
@@ -261,7 +297,7 @@ async function run(o){
   if(o.image)await sharp(pixels,{raw:{width:size.x,height:size.y,channels:4}}).flip().webp({quality:Number(o.webp||90)}).toFile(o.image);
   const report={
    battle:o.id,edition:o.edition,heroic:o.heroic,shot:tag,pixels:[size.x,size.y],
-   coarse:o.coarse,mode:o.quality,msaa:size.samples,relief:round(u.detailTier.value),
+   coarse:o.coarse,mode:o.quality,msaa:size.samples,blurPixels:round(Math.max(0,u.lensSpec?.value.y||0)),relief:round(u.detailTier.value),
    engraving:u.cuts.value?.image?.width||0,shadow:u.shadowInk.value?.image?.width||0,
    ...info.memory,drawCalls:info.render.calls,triangles:info.render.triangles,programs:info.programs.length,
    setupMs:setup,firstFrameMs:timings[0],medianWarmMs:timings.length>1?median(timings.slice(1)):null
@@ -275,4 +311,5 @@ async function run(o){
   gl.destroy?.();
  }
 }
-run(options(process.argv.slice(2))).catch(e=>{console.error(e);process.exitCode=1});
+if(require.main===module)run(options(process.argv.slice(2))).catch(e=>{console.error(e);process.exitCode=1});
+else module.exports={environment,options,load};

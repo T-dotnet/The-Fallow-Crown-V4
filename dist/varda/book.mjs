@@ -104,9 +104,9 @@ const faces={Mara:'mara',Sela:'mage',Tovin:'guard',Ivo:'archer',Ana:'healer',Mar
 const devices={Sera:'quill',Sima:'loaf',Councillor:'crown',Surveyor:'equip',Marko:'guard',Lida:'lantern'};
 function portrait(speaker){
  const id=faces[speaker];
- const url=speaker==='Sera'?'/varda/portraits/sera.webp':id==='mara'?'/shrine/art/mara.webp':id==='torch'||id==='marshal'?headshot(id):id?'/shrine/art/ally-'+id+'.jpg':'';
- const art=speaker==='Veyra'?'<i style="background-image:url('+captain+')"></i>':
-  url?'<img src="'+esc(url)+'" alt="">':glyph(devices[speaker]||'quill');
+ const url=headshot(id||speaker)||(speaker==='Sera'?'/varda/portraits/sera.webp':id==='mara'?'/shrine/art/mara.webp':id?'/shrine/art/ally-'+id+'.jpg':'');
+ const art=url?'<img src="'+esc(url)+'" alt="">':
+  speaker==='Veyra'?'<i style="background-image:url('+captain+')"></i>':glyph(devices[speaker]||'quill');
  return '<div class="vb-speaker" aria-hidden="true">'+art+arch+'</div>';
 }
 

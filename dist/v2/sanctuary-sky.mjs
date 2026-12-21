@@ -8,7 +8,8 @@ const vert=`
   corner=position.xy;
   gl_Position=vec4(position.xy*2.,.9999,1.);
  }`;
-const frag=`
+const skySource=(glaze='')=>`
+ ${glaze?'uniform sampler2D gouache;':''}
  uniform sampler2D grain;
  uniform vec4 framing;
  uniform float clock;
@@ -64,6 +65,7 @@ const frag=`
   float star=1.-smoothstep(.056,.093,(z.x+z.y*.76+12.*min(z.x,z.y))*1.2);
   c+=vec3(.29,.31,.24)*star*pulse*smoothstep(.145,.363,h);
   gl_FragColor=vec4(c,0.);
+  ${glaze}
  }`;
 
 export function skyFrame(view,aspect,sea=0){
@@ -85,10 +87,12 @@ export function skyFrame(view,aspect,sea=0){
  return [span/width,height/vertical,u,v];
 }
 export async function skyline(art){
+ if(art.diorama)return ()=>{};
  const frame=new T.Vector4();
  const mat=new T.ShaderMaterial({
-  uniforms:{grain:art.u.grain,horizon:art.u.horizon,waterline:{value:0},framing:{value:frame},clock:art.u.clockTime},
-  vertexShader:vert,fragmentShader:frag,depthWrite:false,depthTest:false
+  uniforms:{grain:art.u.grain,horizon:art.u.horizon,waterline:{value:0},framing:{value:frame},clock:art.u.clockTime,
+   ...(art.u.gouache?{gouache:art.u.gouache}:{})},
+  vertexShader:vert,fragmentShader:skySource(art.illumination?.sky),depthWrite:false,depthTest:false
  });
  const horizon=new T.Mesh(new T.PlaneGeometry(1,1),mat);
  horizon.name='The far river';

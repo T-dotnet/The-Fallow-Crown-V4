@@ -10,6 +10,8 @@ import {journal} from './dist/v2/acts/progress.mjs';
 import {mapRoad} from './dist/v2/map/road.mjs';
 import {describe,replaceCampaign,snapshot} from './dist/v2/menu/records.mjs';
 import {sceneRoute} from './dist/v2/scene/route.mjs';
+import {openBook} from './dist/lantern/book.mjs';
+import {campaignBookmarks} from './dist/varda/bookmark.mjs';
 
 function memory(t){
  const entries=new Map();
@@ -59,6 +61,26 @@ for(const id of ['glassfen',...campaignIds]){
   assert.deepEqual(open().restore(),start);
  });
 }
+
+test('Only a saved early order takes Continue back from a newer late campaign',t=>{
+ let now=100;
+ t.mock.method(Date,'now',()=>++now);
+ const store=memory(t),rules=initiative(fen),log=journal('glassfen',rules,store,{company:true});
+ const start=log.restore(),book=openBook(2,{memory:store});
+ assert.ok(book.visit('prelude','quarry'));
+ const latest=()=>campaignBookmarks(2,0,store).latest;
+ assert.equal(latest().chapter,'quarry');
+ const move=rules.apply(start,'move','F6');
+ assert.ok(move.ok);
+ const write=store.setItem;
+ store.setItem=()=>{throw Error('Storage full')};
+ assert.equal(log.record('move','F6',move.state,move.events),false);
+ store.setItem=write;
+ assert.equal(latest().chapter,'quarry');
+ assert.ok(log.record('move','F6',move.state,move.events));
+ assert.equal(latest(),null);
+ assert.equal(describe(snapshot(store)).dest.id,'glassfen');
+});
 
 test('V2 · legacy selections survive the Ford opening after Glassfen',t=>{
  const store=memory(t);

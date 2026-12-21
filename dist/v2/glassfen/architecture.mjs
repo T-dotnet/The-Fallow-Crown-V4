@@ -75,7 +75,7 @@ export function architecture(art){
  // Lift the red roof above the new willow canopy and keep the foot
  // of the tower beyond the two western landings.
  const towerAt=[-1.31,2.215,-3.28],belfry=shift(towerAt,0,.963);
- const island=buildIsland({solids,paint:art.paint},{tidal:true,towerAt});
+ const island=buildIsland({solids,paint:art.paint},{tidal:true,towerAt,openWater:!!art.illumination});
  const {arch,bell,decor}=island,stone=new Forge();
  well(stone);
  for(const c of cells)if(c.kind==='shelter')refuge(stone,c.p);
@@ -87,7 +87,7 @@ export function architecture(art){
   // the rune and the K6 beacon. Keep both routes clear from behind.
   const close=span<5.24,rear=cos(yaw)<.025;
   arch.visible=dot(toward,sub([2.6,2.4,-3.96],look))<(close?.84:2.55)&&cos(yaw+.41)>-.32;
-  bell.visible=!rear&&dot(toward,sub(belfry,look))<(close?.5:2.31);
+  if(bell)bell.visible=!rear&&dot(toward,sub(belfry,look))<(close?.5:2.31);
   decor.visible=!rear&&(!close||look[0]>3.74&&cos(yaw)>.6);
  }
  function dispose(){

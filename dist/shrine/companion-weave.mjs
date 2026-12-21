@@ -2,7 +2,7 @@
 // cloth sheet on a 512 × 768 grid. UVs belong to the cut of the garment, before either
 // the skeleton or the wind moves it. No sprite overlays or extra draw calls.
 import * as T from './vendor/three.module.min.js';
-import {Forge,GLAZE,PI,TAU,sin,cos,rng} from './forge.mjs';
+import {Forge,GLAZE,PI,TAU,sin,cos,rng,CLOTH,METAL,ENAMEL,STEEL,LEATHER} from './forge.mjs';
 import {mobileDisplay} from './resolution.mjs';
 
 const swatches={
@@ -329,6 +329,18 @@ function etch(ctx){
  ctx.fillStyle=cavity;ctx.fillRect(0,104,128,5);ctx.fillStyle=glint;ctx.fillRect(0,103,128,2);
  ctx.globalAlpha=1;
 }
+// The two river watch coats carry their seal as raised metal. Their
+// brocade can occupy the full, otherwise unused cloak square. Redraw
+// the paths at the new scale, keeping the same motif between the seams.
+function raincoat(ctx,id,p){
+ const scale=(swatches.cloak[2]-6)/(swatches.brocade[2]-6);
+ ctx.translate(3,3);ctx.scale(scale,scale);ctx.translate(-3,-3);
+ field(ctx,id,p);
+}
+export function raincoatChart(pattern){
+ return (pattern==='torch'||pattern==='marshal')&&
+  globalThis.document?.documentElement?.dataset?.illumination==='v4'?'cloak':'brocade';
+}
 function sheet(id,density=1,pattern=id){
  const canvas=document.createElement('canvas');
  canvas.width=512*density;canvas.height=768*density;
@@ -338,6 +350,7 @@ function sheet(id,density=1,pattern=id){
  const p=dye[id].map(c=>'#'+c);
  ctx.lineCap=ctx.lineJoin='round';
  const panels=third()?{cloak,brocade:field,stole,chasing:etch,binding}:{cloak,brocade:field,stole,etch};
+ if(raincoatChart(pattern)==='cloak')panels.cloak=raincoat;
  for(const [k,fn] of Object.entries(panels)){
   const [x,y,w,h]=swatches[k];
   ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
@@ -419,22 +432,35 @@ export function clothPaint(id,source,pattern=id){
  const density=level?.value>1?2:1;
  const texture=sheet(id,density,pattern);
  if(!texture)return source;
- const fragmentShader='uniform sampler2D vesture;\n'+source.fragmentShader
+ const civic=raincoatChart(pattern)==='cloak'?'#define CIVIC_BROCADE\n':'';
+ const fragmentShader=civic+'uniform sampler2D vesture;\n'+source.fragmentShader
     .replace('vec3 c;\n float relief=1.;',dyeLayer+'\n vec3 c;\n float relief=1.;')
     .replace('// Roll off sunlit',touch+'\n // Roll off sunlit');
  const material=new T.ShaderMaterial({
   uniforms:{...source.uniforms,vesture:{value:texture}},
   vertexShader:source.vertexShader,fragmentShader,side:T.DoubleSide
  });
+ // One costume owns one sheet. The head borrows its uniform, and a
+ // wardrobe may evict several meshes sharing the same fabric at once.
+ const original=material.onBeforeRender;
+ function release(){
+  material.removeEventListener('dispose',release);
+  material.onBeforeRender=original;
+  material.uniforms.vesture.value.dispose();
+ }
+ material.addEventListener('dispose',release);
  // Characters are often built before the first resize. Draw their
  // original vector work at double resolution once a large buffer needs
  // it, retaining its mip chain through later resizes. The face material
  // shares the same uniform and still samples the original painted face.
  if(level&&density===1&&!mobileDisplay()){
-  const before=material.onBeforeRender;
   material.onBeforeRender=()=>{
-   if(level.value<=1)return;
-   material.onBeforeRender=before;
+   // A small desktop viewport can still bring a single embroidered
+   // collar right up to the lens. Follow the actual projection there.
+   const near=source.uniforms.faceMap?.value?.userData?.closePortraits&&
+    level.value>.58&&source.uniforms.unitPixels?.value>650;
+   if(level.value<=1&&!near)return;
+   material.onBeforeRender=original;
    const full=sheet(id,2,pattern);
    if(!full)return;
    material.userData.restitch?.(full);
@@ -444,6 +470,155 @@ export function clothPaint(id,source,pattern=id){
  }
  return material;
 }
+// Filter around the projected shadow texel with the stage's own bias.
+// A phone can interpolate the four comparisons it already makes. A
+// dense desktop panel resolves the longer shoulders of a quadratic kernel.
+export const garmentShadow=(panel)=>`
+ bool turned=${panel};
+ float sunValue;
+ if(turned&&reflection<.5){
+  vec3 d=sunCoord.xyz*.5+.5;
+  float test=d.z-.00029-(1.-ndl)*.00077;
+  vec2 p=d.xy/bias;
+  if(detailTier<=.58){
+   vec2 phase=fract(p-.5),tap=(floor(p-.5)+.5)*bias;
+   vec4 z=vec4(texture2D(shadowInk,tap).r,texture2D(shadowInk,tap+vec2(bias,0.)).r,
+    texture2D(shadowInk,tap+vec2(0.,bias)).r,texture2D(shadowInk,tap+bias).r);
+   vec4 visible=step(test,z);
+   vec2 row=mix(visible.xz,visible.yw,phase.x);
+   sunValue=mix(row.x,row.y,phase.y);
+  }else{
+   vec2 delta=fract(p)-.5;
+   vec2 left=.5*(.5-delta)*(.5-delta),right=left+delta;
+   vec2 mid=1.-left-right;
+   vec3 wx=vec3(left.x,mid.x,right.x);
+   vec3 wy=vec3(left.y,mid.y,right.y);
+   vec2 texel=(floor(p)+.5)*bias;
+   sunValue=0.;
+   for(int j=0;j<3;j++)for(int i=0;i<3;i++){
+    vec2 tap=texel+vec2(i-1,j-1)*bias;
+    sunValue+=wx[i]*wy[j]*step(test,texture2D(shadowInk,tap).r);
+   }
+  }
+  sunValue=mix(sunValue,1.,smoothstep(.48,.50,max(abs(d.x-.5),abs(d.y-.5))));
+ }else sunValue=shade(sunCoord.xyz,ndl);
+`;
+
+// Anchor the silk pattern to the cut, including where a fold turns from
+// a vertical plane onto the shoulder. Keep a fixed number of rosettes
+// around each roll so the two ends meet without half a flower.
+const roll=`
+ bool scarf=abs(mode-14.)<.25&&st.x>.1&&st.x<1.;
+ bool fur=abs(mode-16.)<.25&&restPoint.y>.24;
+ float breadth=min(length(dFdx(restPoint)),length(dFdy(restPoint)));
+ float fineNap=1.-smoothstep(.0017,.005,breadth);
+ float spindle=(st.x-.125)/.75;
+ if(scarf){
+  // Undo the fan's contraction on the upper return. Otherwise every
+  // wedge on the inside of the scarf ends in a separate radial stripe.
+  float turn=spindle*32.;
+  float slip=fract(turn)-.5;
+  float fan=max(.14,1.-max(0.,st.y-.75)*4.);
+  spindle+=(slip/fan-slip)/32.;
+  brush.xy=vec2(spindle,.196*st.y);
+ }
+`;
+// Comb the winter collar downwards across the individual tufts. Rotate
+// the existing three-plane fur brush from the length of a beast's back
+// onto the drop of the collar, keeping detail end-on and in profile.
+const shear=`
+ }else if(fur){
+  relief=.58;
+  vec3 plait=restPoint.xzy*vec3(1.85,1.85,1.54);
+  if(st.x>.1)plait.x+=.0022*sin(6.283185*spindle+.62*st.y);
+  float tufts=texture2D(grain,brush.xy*vec2(5.38,2.77)).y-.5;
+  float tip=st.x>.1?smoothstep(.18,.95,st.y):.32;
+  c=base*(light*.78+vec3(.116,.127,.152))*(.898+.116*tip+.79*tufts+.134*tooth);
+  c+=vec3(.142,.121,.092)*fres*fres;
+  if(reflection<.5){
+   if(coatEnabled)c=combCoat(c,base,plait,key,fres);
+   else c*=1.+fineNap*.134*fibre(1317.*brush.x+71.*brush.y+tooth*3.2);
+  }
+`;
+const fibres=`
+ if(turned&&reflection<.5){
+  // Follow the roll, soften the contact with the neck and keep the
+  // silk thread visible on pale linen even in direct light.
+  if(scarf){
+   float pressure=smoothstep(.046,.132,length(restPoint.xz));
+   float thread=fibre(103.6726*spindle+st.y*14.2+2.8*sin(spindle*25.13274+st.y*7.));
+   c*=mix(1.,.755+.218*pressure+.043*thread,fineNap);
+  }
+  if(detailTier>.58&&!fur){
+   // Dry, broken strokes in the ground paint. Oblique silver scrapes
+   // stay on the enamel as the arm lifts. Use the existing paper mipmap.
+   bool hard=mode<1.5||abs(mode-13.)<.25||abs(mode-15.)<.25;
+   vec2 p=vec2(restPoint.x+.49*restPoint.z,restPoint.y-.55*restPoint.z);
+   if(scarf)p=brush.xy;
+   vec2 q=vec2(p.x+.36*p.y,p.y-.36*p.x)*vec2(1.7,6.25);
+   vec3 scrub=texture2D(grain,q).rgb-.5;
+   float dry=scrub.y+.63*scrub.z+.42*scrub.x;
+   float wet=smoothstep(.086,.395,dry);
+   float pressure=fineNap*fineCloth();
+   c*=1.+pressure*(.27*dry+.205*scrub.x);
+   if(hard)c+=mix(vec3(.37,.274,.122),vec3(.173,.285,.361),step(14.,mode))*pressure*wet*(.21+.37*gloss);
+  }
+ }
+`;
+export function finishWool(material){
+ const source=material.fragmentShader;
+ const shade='float sunValue=shade(sunCoord.xyz,ndl);';
+ if(!source?.includes(shade))return;
+ material.fragmentShader=source
+  .replace(shade,roll+garmentShadow('fineNap>0.&&(fur||st.x>.01&&st.x<3.5&&(st.x<1.5||mode>3.5)&&abs(mode-10.)>.25)'))
+  .replace('}else if(mode>11.5){',shear+'}else if(mode>11.5){')
+  .replace('// Roll off sunlit',fibres+'\n // Roll off sunlit');
+}
+
+// Positive U below one is reserved here for the interior of a roll and
+// the nap of a tuft. Keep the register of the embroidered lip (U >= 2).
+export function turnCloth(m,first,n){
+ const uv=m.uv;
+ for(let i=0;i<n;i++){
+  const u=.125+.75*i/n,a=u+.75/n;
+  for(let j=0;j<6;j++)rectangle(uv,first+(j*n+i)*6,u,j/8,a,(j+1)/8);
+  // The fan closes under the throat. Carry the last ring inwards and
+  // let the weave narrow as it disappears below the chin.
+  const k=2*(first+6*6*n+3*n+3*i);
+  uv[k]=(u+a)*.5;uv[k+1]=1;
+  uv[k+2]=u;uv[k+3]=.75;uv[k+4]=a;uv[k+5]=.75;
+ }
+}
+
+// A five-sided lock still has the same silhouette. Round the light over
+// each sweep with its radial normal and comb the grain from root to tip.
+export function combFleece(m,first,tuft,n){
+ for(let row=0;row<tuft.length-1;row++)for(let i=0;i<n;i++){
+  const k=first+(row*n+i)*6,u=.125+.75*i/n;
+  rectangle(m.uv,k,u,(row+1)/2,u+.75/n,row/2);
+  for(let j=0;j<6;j++){
+   const p=tuft[row+(j===0||j===1||j===3?1:0)],t=3*(k+j);
+   const x=m.pos[t]-p[0],y=m.pos[t+1]-p[1]+(p===tuft[0]?.0035:0),z=m.pos[t+2]-p[2];
+   const w=1/Math.hypot(x,y,z);
+   m.norm[t]=x*w;m.norm[t+1]=y*w;m.norm[t+2]=z*w;
+  }
+ }
+}
+
+// The outer steel and oversleeves are stamped on last. Tag only their
+// unpainted surfaces, so the material can leave the hands and tools alone.
+export function markSleeves(actor){
+ if(!third())return;
+ for(const {shoulder} of actor.arms){
+  const {surface,uv}=shoulder.children.find(o=>o.isMesh).geometry.attributes;
+  for(let i=0;i<uv.count;i++){
+   if(uv.getX(i)!==0)continue;
+   const s=surface.getX(i);
+   if(s===CLOTH||s===METAL||s===STEEL||s===ENAMEL||s===LEATHER)uv.setX(i,.03125);
+  }
+ }
+}
+
 const panel=kind=>swatches[kind==='etch'&&third()?'chasing':kind];
 export function textileUV(kind,u,v){
  const [x,y,width,height]=panel(kind);

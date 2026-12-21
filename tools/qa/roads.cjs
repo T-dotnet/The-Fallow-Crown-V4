@@ -6,6 +6,7 @@
 // contracts before the Thresher. QA_SHOTS=all keeps the full camera shot
 // list. The default saves a representative set. QA_SHOTS=none saves errors only.
 // Optional env: CHROMIUM (system binary), QA_OUT (screenshot directory).
+// QA_METAL=1 runs with hardware acceleration in Google Chrome on macOS.
 // QA_CHECKPOINT=1 saves the isolated browser's local storage between battles
 // in QA_OUT. QA_RESUME=1 continues from that checkpoint on the same origin
 // and device via the real title screen, including missing travel and hiring.
@@ -102,6 +103,14 @@ async function campaign(browser,phone){
   assert.equal(await p.locator('.cover-foot, .cover [data-act="volume"], .cover [data-act="challenge"], .cover [data-val="story"]').count(),0);
   assert.equal(await p.locator(button('go','diary')).count(),1);
  }
+ async function newGame(){
+  await tap('new');
+  await p.waitForURL(site+'/prologue/?v=1');
+  assert.equal((await record()).where,'prologue');
+  await click('dialog[open][data-film-id="prologue"]:not([inert]) #skip');
+  await wait('intro');
+  assert.equal((await record()).where,'intro');
+ }
  const shot=async(id,suffix='')=>{
   if(id!=='failure'&&shots!=='all'&&(shots==='none'||suffix||![
    'archive','relics','scales','furrow','recruits-north','mill','gorge','thresh','complete','diary'
@@ -146,9 +155,6 @@ async function campaign(browser,phone){
  // Each spoken scene has its own modal. Wait for it before using Skip or
  // the underlying illustrated dialogue can race the async player import.
  async function story(id,ending=false){
-  if(ending&&id!=='bell'&&!isWinter(id)){
-   await tap('skip');return;
-  }
   const reel=id+(ending?'-out':'-in');
   const film='dialog.cinema[open][data-film-id="'+reel+'"]';
   await click(film+' [data-film="exit"]');films++;
@@ -396,7 +402,7 @@ async function campaign(browser,phone){
   assert.equal(await p.locator('.di-chronicles .di-label').textContent(),'Act V');
   await click('.di-back');await click('.di-back');await title();
   assert.equal(await record(),null,'Opening the diary created campaign progress');
-  await tap('new',null,'intro');await story('glassfen');await battle('glassfen');
+  await newGame();await story('glassfen');await battle('glassfen');
   const [move,...rest]=routes.glassfen.solo.split(' ');
   await uiOrder(move);
   const other=await ctx.newPage();await other.bringToFront();
@@ -512,7 +518,7 @@ async function campaign(browser,phone){
    if(where==='town')await tap('go','map','map');
    if(prior.last!==through&&(prior.last==='bell'||prior.last==='scales'))await loafbridge(prior.last==='scales');
   }else{
-   log('New game');await tap('new',null,'intro');
+   log('New game');await newGame();
   }
   for(const [i,id] of ids.entries()){
    if(i<start||prior?.last===through)continue;
@@ -539,12 +545,15 @@ async function campaign(browser,phone){
    assert.equal(book.profile.silver,complete?630:284);assert.equal(book.where,'map');
    await shot('complete');
    if(complete){
-    assert.equal(films,30);
+    const {films:reels}=await import('../../dist/shrine/cinema-catalog.mjs');
+    const {campaignPages}=await import('../../dist/shrine/diary-pages.mjs');
+    const total=campaignPages(reels).length;
+    assert.equal(films,ids.length*2);
     await click('[data-page-link="menu"]');await title();await tap('go','diary','diary');
-    assert.equal(await p.locator('.di-progress strong').textContent(),'100');
+    assert.equal(await p.locator('.di-progress strong').textContent(),String(total));
     assert.equal(new URL(p.url()).searchParams.has('edition'),false);
     assert.deepEqual(await record(),book);
-    await shot('diary');log('Earned diary 100/100');
+    await shot('diary');log('Earned diary '+total+'/'+total);
    }
   }
   assert.deepEqual(errors,[]);log('PASS through',through,{orders,inputs,films});
@@ -558,9 +567,11 @@ async function campaign(browser,phone){
 
 (async()=>{
  const headless=!process.env.DISPLAY||process.env.HEADLESS==='1';
+ const metal=process.env.QA_METAL==='1';
  const browser=await chromium.launch({
+  channel:metal&&!process.env.CHROMIUM?'chrome':undefined,
   executablePath:process.env.CHROMIUM||undefined,headless,
-  args:['--disable-dev-shm-usage','--enable-unsafe-swiftshader',
+  args:metal?['--enable-gpu','--use-angle=metal']:['--disable-dev-shm-usage','--enable-unsafe-swiftshader',
     ...(headless?['--use-angle=swiftshader']:['--ignore-gpu-blocklist','--use-gl=angle','--use-angle=gl'])]
  });
  try{

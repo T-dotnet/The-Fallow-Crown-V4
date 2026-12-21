@@ -239,9 +239,12 @@ function kilnBack(m,p){
 // A stepped rain brim, shaped like the sluice roof. The lower edge slopes
 // away from the face. The narrow visor leaves the painted eyes visible.
 function canopy(m,p,scout){
- const h=scout?.183:.207,r=scout?.204:.254,n=20;
+ const h=scout?.194:.207,r=scout?.204:.254,n=20;
  const profile=[[h-.029,r*.94],[h-.016,r],[h,r],[h+.024,r*.873],[h+.111,.108],[h+.155,.049],[h+.167,.014]];
- const warp=(v,t)=>shift(v,0,(.029*cos(t)+.012*cos(4*t))*v[1]/h+(scout?.053*sin(t):0),-.009-.204*min(0,v[2]));
+ // Lift the falling side over the draw eye. The front lip needs extra
+ // clearance because it projects a full hand beyond the painted face.
+ const warp=(v,t)=>shift(v,0,(.029*cos(t)+.012*cos(4*t))*v[1]/h
+   +(scout?.018*sin(t)+.017*cos(t):0),-.009-.204*min(0,v[2]));
  m.lathe(zero,profile,(j,i)=>[brass,gold,p.dark,i%4?p.armor:p.mail,p.dark,gold][j],ENAMEL,n,0,0,warp);
  for(let i=0;i<n;i++){
   const a=i*TAU/n;
@@ -259,19 +262,36 @@ function canopy(m,p,scout){
  if(scout){
   for(let j=0;j<4;j++)leaf(m,[.114,.219,.066-.034*j],[.294-.014*j,.326+.033*j,-.077-.019*j],.032,j%2?p.glint:p.edge,.56);
   for(const s of both){
-   const veil=[[0,.054,.106],[s*.076,.092,.081],[s*.118,.042,.049],[s*.094,-.054,.024],[0,-.119,.092]];
-   m.fan(veil,'246774',CLOTH,[s*.051,.019,.106]);
+   const veil=[[0,.054,.11],[s*.076,.082,.091],[s*.118,.042,.069],[s*.094,-.054,.048],[0,-.119,.092]];
+   const tuck=[s*.051,.019,.115];
+   m.fan(veil,'246774',BROCADE,tuck);
    wire(m,veil.slice(0,3),.004,gold,4);
+   wire(m,veil.slice(0,3).map(a=>lerp(a,tuck,.09)),.00165,p.glint,3);
   }
   return;
  }
  for(const s of both){
-  const a=(x,y,z)=>[s*x,y,z];
-  const shell=[a(0,.078,.147),a(.057,.082,.132),a(.097,.094,.084),a(.103,.027,.077),a(.065,-.028,.116),a(0,-.048,.14)];
-  facet(m,shell,a(.042,.035,.156),p.armor,gold);
+  // Carry the three sluice ribs around the turn of the cheek. The old
+  // straight ribs projected past the plate when the guard turned his head.
+  const at=(u,t,d=0)=>[s*u*(.097+.009*sin(PI*t)-.025*t*t),
+   .078+.016*u*u-(.126-.043*u*u)*t,
+   .147-.063*u*u+.011*sin(PI*t)-.006*t+.018*u*u*t+d];
+  const rows=[0,.04,.31,.56,.79,.96,1].map(t=>Array.from({length:9},(_,i)=>at(i/8,t)));
+  for(let j=1;j<rows.length;j++){
+   m.join(rows[j-1],rows[j],j===1||j===6?gold:p.armor,j===1||j===6?METAL:ENAMEL,false);
+  }
+  const side=rows.map(row=>row.at(-1));
+  m.join(side,side.map(q=>shift(q,-s*.011,.004,-.034)),brass,METAL,false);
+  wire(m,side,.003,gold,4);
+  if(s>0)wire(m,rows.map(row=>row[0]),.004,gold,4);
   for(let i=0;i<3;i++){
-   const x=.017+.022*i;
-   wire(m,[a(x,.067,.153-i*.004),a(x+.003,.029,.161-i*.002),a(x*.68,-.009,.152-i*.003)],.005,i===0?p.glint:brass,4);
+   const cut=(u,t,d)=>at(.19+.232*i+.056*u,.09+.78*t,d);
+   const lip=[cut(0,0,.003),cut(-1,.16,.003),cut(-.9,.58,.003),
+    cut(0,1,.002),cut(.9,.58,.003),cut(1,.16,.003)];
+   const rim=lip.map(q=>lerp(q,cut(0,.39,.005),.25));
+   m.join(lip,rim,i===0?p.glint:gold,METAL);
+   m.fan(rim,p.dark,STEEL,cut(0,.42,.003));
+   wire(m,[lip[0],lip[1],lip[2],lip[3]],[.0006,.0027,.002,.0005],brass,4);
   }
  }
 }

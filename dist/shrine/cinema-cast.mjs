@@ -127,6 +127,19 @@ export async function makeCast(art,reel,board,profile){
    crew[id]=(await import('../varda/film-residents.mjs')).resident(id,art);
   }else if(!foes.includes(id))crew[id]=(await import('./companions.mjs')).recruit(id,art);
  }
+ // Varda already dresses its cast. Keep the early films' calibrated
+ // scale and joints, adding only the fittings worn by these two speakers.
+ if(!varda&&(crew.guard||crew.healer)&&globalThis.document?.documentElement?.dataset?.edition==='v3'){
+  const {markSleeves}=await import('./companion-weave.mjs');
+  if(crew.guard){
+   const kit=await import('../v2/tovin.mjs').catch(()=>null);
+   if(kit){kit.dressTovin(crew.guard,art);markSleeves?.(crew.guard)}
+  }
+  if(crew.healer){
+   const kit=await import('../v2/ana.mjs').catch(()=>null);
+   if(kit){kit.dressAna(crew.healer,art);markSleeves?.(crew.healer)}
+  }
+ }
  if(monster&&!varda){
   const [{dressWarden},{dressSentry},{thornback}]=await Promise.all([
    import('./warden.mjs'),import('./sentry.mjs'),import('./thorn.mjs')
@@ -139,6 +152,20 @@ export async function makeCast(art,reel,board,profile){
  }
  await Promise.all(Object.values(crew).map(a=>a.ready));
  const articulate=reel.shots.some(s=>['reach','scar'].includes(s.act?.mara))?gauntlet(art,crew.mara):null;
+ if(!varda&&art.illumination?.dressForFilm){
+  if(crew.mara)art.illumination.dressForFilm(crew.mara,profile?.job);
+  if(crew.archer){
+   // Fit the quiver and bow to the film rig without the field scale.
+   // Finish the surface tags only after the sleeve charts are in place.
+   const kit=await import('../v2/ivo.mjs').catch(()=>null);
+   if(kit){
+    kit.dressIvo(crew.archer,art);
+    const {markSleeves}=await import('./companion-weave.mjs');
+    markSleeves(crew.archer);
+   }
+   art.illumination.dressForFilm(crew.archer);
+  }
+ }
  const mark=at=>{
   if(Array.isArray(at))return at;
   const tile=at==='home'?board.home:at==='goal'?board.goal||board.seats?.heart:at;

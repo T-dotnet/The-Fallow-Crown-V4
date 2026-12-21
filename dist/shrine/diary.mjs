@@ -3,6 +3,7 @@ import {route as editionURL,campaign3} from '../v3/routes.mjs';
 import {diaryStore,unlockedPages} from './diary-progress.mjs';
 import {campaignPages,projectPages,selectPages,tally} from './diary-pages.mjs';
 import * as draw from './diary-render.mjs';
+import {diaryArt} from './diary-art.mjs';
 import {glyph} from './diary-ink.mjs';
 
 export function diaryCounts(book,films){
@@ -17,8 +18,9 @@ const compact='(max-width:720px), (max-height:499px)';
 const gestureSpace=el=>!el.closest('a, button, input, select, dialog');
 export const prologueReplay=(edition,complete=false)=>editionURL('/prologue/?v='+edition+'&replay=1'+(complete?'&edition=complete':''));
 
-export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
- const {discoveries,markRead,toggleBookmark,isTemporary,key,complete,edition}=diaryStore();
+export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn,
+ store=diaryStore(),loadNotes=()=>import('./diary-notes.mjs')}){
+ const {discoveries,markRead,toggleBookmark,isTemporary,key,complete,edition}=store;
  const controller=new AbortController(),{signal}=controller;
  const onePage=matchMedia(compact),less=matchMedia('(prefers-reduced-motion: reduce)');
  const reduced=()=>less.matches||document.body.classList.contains('still');
@@ -28,10 +30,29 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
  let view='home',state=defaults(),selected='',reading=false,playing=false;
  let queue=[],kept=0,noticeTimer,point,seq=0,fromChronicle=0;
  const page=id=>pages.find(p=>p.id===id);
- const listen=(el,event,handler,options={})=>el.addEventListener(event,handler,{...options,signal});
+ const listen=(el,event,handler,options={})=>{
+  if(el===onePage&&!el.addEventListener){
+   el.addListener?.(handler);
+   signal.addEventListener('abort',()=>el.removeListener?.(handler),{once:true});
+  }else el.addEventListener(event,handler,{...options,signal});
+ };
  root.innerHTML=draw.shell();
  const host=root.querySelector('.diary'),$=selector=>host.querySelector(selector);
  const spread=$('.di-book'),glass=$('.di-glass');
+ // A missing HD plate must never break the next page or loop on failure.
+ listen(host,'error',({target})=>{
+  const original=target.dataset?.original;
+  if(!original)return;
+  delete target.dataset.original;
+  target.src=original;
+ },{capture:true});
+ listen(glass,'close',()=>{
+  const image=$('.di-glass img');
+  if(!glass.open&&image.dataset.original){
+   delete image.dataset.original;
+   image.removeAttribute('src');
+  }
+ });
  const focus=selector=>$(selector)?.focus({preventScroll:true});
  const project=next=>{
   record=next;pages=projectPages(leaves,record,notes);
@@ -158,7 +179,7 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
   // Description text is consulted only on opening a section. The menu and
   // its progress badge need no enemy statistics or film player.
   if(!ready){
-   try{notes=await import('./diary-notes.mjs');ready=true}
+   try{notes=await loadNotes();ready=true}
    catch{
     if(!signal.aborted&&token===seq)announce('Could not load the field notes. Try again.',true);
     return;
@@ -258,10 +279,13 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn}){
   frame.scrollTop=(frame.scrollHeight-frame.clientHeight)/2;
  }
  function enlarge(plate=false){
-  const p=plate?{found:true,src:'./shrine/art/diary.webp',title:'The kingfisher and the key'}:page(selected);
+  const p=plate?{found:true,src:'/shrine/art/diary.webp',title:'The kingfisher and the key'}:page(selected);
   if(!p?.found)return;
   const image=$('.di-glass img');
-  image.src=p.src;image.alt=p.title;
+  const src=diaryArt(p.src);
+  if(src!==p.src)image.dataset.original=p.src;
+  else delete image.dataset.original;
+  image.src=src;image.alt=p.title;
   $('.di-glass footer span').textContent=p.title;
   glass.showModal();zoom(false);focus('.di-close');
  }

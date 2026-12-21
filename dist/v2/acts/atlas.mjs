@@ -1,10 +1,10 @@
-import {route as editionURL,campaign3} from '../../v3/routes.mjs';
+import {route as editionURL,campaign3,isV4} from '../../v3/routes.mjs';
 import {choice,seal,stateLabel,trigger,showChoice} from '../../v3/heroic/choice.mjs';
 import {acts,chapters} from '../../shrine/chronicle.mjs';
-import {winterRoute,contracts} from '../../shrine/winter-story.mjs';
+import {winterRoute,contracts,openWinter} from '../../shrine/winter-story.mjs';
 import {winterTown} from '../../shrine/winter-index.mjs';
 
-import {campaignArt} from '../../shrine/campaign-art.mjs';
+import {campaignArt,chapterPainting,paintingThumbnail} from '../../shrine/campaign-art.mjs';
 import {story as city} from '../../varda/story.mjs';
 import {engraving,city as cityMap} from '../../varda/book-art.mjs';
 import {openCampaign} from '../../varda/save.mjs';
@@ -31,12 +31,24 @@ const read=key=>{
  }catch{return []}
 };
 const unfinished=c=>c.act>=4?lantern.pending(c.id):city.includes(c)?varda.pending.includes(c.id):inProgress(read('orders.'+c.id));
-const plate=c=>city.includes(c)||winterRoute.includes(c)||c.id==='glassfen';
+const plate=c=>city.includes(c)||winterRoute.includes(c)||c.id==='glassfen'||campaign3()&&chapters.includes(c);
 const backup=c=>city.includes(c)?cityMap:art+(c.id==='glassfen'?'first-light.webp':bosses.includes(c.id)?'cinema-'+c.id+'-in.webp':'diary/'+c.id+'.webp');
 const backdrop=c=>c.mapArt||(plate(c)?campaignArt(c.id):backup(c));
 const entries=$('.entries'),scene=$('dialog');
 const actLinks=campaign3()?[...document.querySelectorAll('nav a[data-act]')]:null;
 const ledger=actLinks&&$('.ledger');
+const aheadNotes=new Map();
+if(isV4()){
+ for(const link of document.querySelectorAll('.enter')){
+  const note=document.createElement('p');
+  const actions=link.closest('.actions');
+  note.id=actions?'chapter-ahead':'story-ahead';
+  note.className='play-ahead';
+  note.textContent='Locked on the map. Your first order moves Continue here.';
+  (actions||link).before(note);
+  aheadNotes.set(link,note);
+ }
+}
 const modes=actLinks&&document.createElement('span');
 if(modes){
  modes.className='hc-slot';
@@ -61,9 +73,10 @@ function paintChapter(c){
   }
   if(shownArt===c)return;
  }
- const img=new Image(),src=backdrop(c);
+ const img=new Image(),painted=chapterPainting(c),src=painted||backdrop(c);
  img.alt='';img.dataset.id=c.id;
- if(c.crop){img.style.cssText=c.crop;img.fetchPriority='high'}
+ if(painted)img.style.objectPosition='center';
+ else if(c.crop){img.style.cssText=c.crop;img.fetchPriority='high'}
  let alternate=false;
  img.onload=()=>{
   if(current!==c||actLinks&&pendingArt!==img)return;
@@ -77,6 +90,9 @@ function paintChapter(c){
   pendingArt=img;img.fetchPriority='high';
   img.onerror=()=>{
    if(pendingArt!==img)return;
+   if(!alternate&&painted){
+    alternate=true;img.style.cssText=c.crop||'';img.src=backdrop(c);return;
+   }
    if(!alternate&&!c.mapArt&&src!==backup(c)){
     alternate=true;img.src=backup(c);return;
    }
@@ -128,7 +144,9 @@ function buildList(book){
   const heroic=actLinks&&choice(c.id,lantern);
   const badge=heroic?'<small class="hc-row">'+seal(heroic)+'Heroic · '+heroic.status+'</small>':'';
   row.setAttribute('aria-label',c.title+(boss?', boss battle':'')+(saved?', in progress':won?', complete':'')+stateLabel(heroic));
-  const thumb=c.mapArt?'<img src="'+c.mapArt+'" style="'+c.crop+'" alt="" loading="lazy" fetchpriority="low">':
+  const painted=chapterPainting(c);
+  const thumb=painted?'<img src="'+paintingThumbnail(painted)+'" alt="" loading="lazy" fetchpriority="low">':
+   c.mapArt?'<img src="'+c.mapArt+'" style="'+c.crop+'" alt="" loading="lazy" fetchpriority="low">':
    city.includes(c)?engraving(c.id):'<img loading="lazy" src="'+art+'diary/'+c.id+'.webp" alt="">';
   row.innerHTML='<span class="roman">'+numeral(i)+'</span><span class="mini">'+thumb+'</span><strong>'+c.title+badge+'</strong><svg><use href="#'+icon+'"/></svg>';
   row.onclick=e=>{
@@ -187,6 +205,10 @@ function select(c,reveal=false){
  $('#jobs').innerHTML=late?'Relics':icon('jobs')+'Jobs &amp; gear';
  $('#purse').textContent=late?'':(isCity?varda.profile:readProfile()).silver+' silver';
  const resume=late||isCity?unfinished(c):routes.pending;
+ // Only the early campaign hides unvisited battles on the map. An
+ // existing deployment remains reachable even after a full undo.
+ const ahead=isV4()&&!isCity&&!late&&!routes.deployed&&!complete.has(c.id)&&
+  (routes.north?!openWinter(c.id,[...complete]):chapters.slice(0,index).some(entry=>!complete.has(entry.id)));
  const launch=late?lantern.launch(c.id):isCity?varda.link(resume?'battle':'opening',c.id):routes.launch;
  const heroic=modes&&choice(c.id,lantern);
  if(modes){
@@ -196,7 +218,13 @@ function select(c,reveal=false){
  }
  document.querySelectorAll('.enter').forEach(a=>{
   a.href=launch;
-  const label=resume?'Resume':complete.has(c.id)?'Replay battle':'Enter battle';
+  const label=resume?'Resume':complete.has(c.id)?'Replay battle':ahead?'Play ahead':'Enter battle';
+  const note=aheadNotes.get(a);
+  if(note){
+   note.hidden=!ahead;
+   if(ahead)a.setAttribute('aria-describedby',note.id);
+   else a.removeAttribute('aria-describedby');
+  }
   const caption=a.querySelector('span');
   if(heroic)caption.innerHTML='<small>Standard</small>'+label;
   else caption.textContent=label;
@@ -296,8 +324,9 @@ $('#read').onclick=()=>{
   editionURL('/v2/scene/?battle='+c.id+'&when=in&back=chapters');
  $('#preface').textContent=volume.list[0]===c?volume.summary:volume.epigraph||volume.summary;
  const shots=c.contract?'diary/'+c.id:'cinema-'+c.id+'-in';
- $('.plate').style.backgroundImage='url('+(c.mapArt||plate(c)?backdrop(c):art+shots+'.webp')+')';
- $('.plate').style.backgroundPosition=c.position||'';
+ const painted=chapterPainting(c);
+ $('.plate').style.backgroundImage='url('+(painted||(c.mapArt||plate(c)?backdrop(c):art+shots+'.webp'))+')';
+ $('.plate').style.backgroundPosition=painted?'center':c.position||'';
  $('dl').replaceChildren(...c.opening.flatMap(({speaker,line})=>{
   const dt=document.createElement('dt'),dd=document.createElement('dd');
   dt.textContent=speaker;dd.textContent=line;return [dt,dd];

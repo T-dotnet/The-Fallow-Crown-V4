@@ -22,25 +22,61 @@ function scales(m,surface,cols,rows,seed){
   m.quad(P(.495,.183,.008),P(.358,.316,.008),P(.495,.46,.008),P(.636,.316,.008),light,METAL);
  }
 }
+// The paired muscles sweep from behind the ear to either side of the
+// breastbone. Keep their underpainting continuous onto the moving jaw.
+const muscle=(c,y)=>Math.exp(-(((c-.88+1.124*smooth(.481,.613,y))/.187)**2));
+export function throatTone(x,y,z){
+ const c=z/(Math.hypot(x,z)||1),side=1-c*c;
+ const open=smooth(.571+.014*side,.532+.01*side,y);
+ const hollow=muscle(c-.277,y),ridge=muscle(c,y);
+ const skinLight=blend('5c201c',skin,.094+.46*open+.182*side);
+ return tint(skinLight,.937+.041*c+.188*ridge-.118*hollow);
+}
 function neck(m){
- // The lower part of the throat is bound into the coat. Interleave it
- // with the rotating jaw so the hollow beneath the chin survives a bow.
  const rows=[[.438,.085,.066,0,.009],[.48,.073,.062,0,.011],[.511,.063,.058,0,.012],
-  [.535,.057,.055,0,.014],[.551,.055,.053,0,.015],[.566,.056,.051,0,.014],
-  [.578,.057,.053,0,.015],[.598,.055,.054,0,.017],[.625,.041,.04,0,.015]];
- const muscle=(a,t)=>Math.exp(-(((cos(a)-.15-.53*(1-t))/.17)**2));
+  [.526,.059,.056,0,.013],[.535,.057,.055,0,.014],[.542,.056,.054,0,.015],
+  [.549,.055,.0535,0,.015],[.555,.055,.0525,0,.015],[.562,.0555,.0515,0,.014],
+  [.568,.056,.051,0,.014],[.574,.0565,.052,0,.014],[.58,.057,.053,0,.015],
+  [.588,.0565,.054,0,.016],[.598,.055,.054,0,.017],[.625,.041,.04,0,.015]];
  const first=m.pos.length;
- m.lathe(zero,rows,skin,SKIN,28,0,.97,(v,a,i,j)=>{
-  const t=j/8,c=cos(a),lift=smooth(.19,.785,t);
-  const tendon=.0031*muscle(a,t)*sin(t*PI);
+ m.lathe(zero,rows,skin,SKIN,32,0,.97,(v,a,i,j)=>{
+  const y=rows[j][0],t=smooth(.445,.624,y),c=cos(a),lift=smooth(.19,.785,t);
+  const tendon=(.0043*muscle(c,y)-.0014*muscle(c-.277,y))*sin(t*PI);
   return shift(v,tendon*sin(a),.006*(1-c)*lift,tendon*c);
  });
- // A continuous wash across the throat follows its curved silhouette.
  for(let i=first;i<m.pos.length;i+=3){
-  const y=m.pos[i+1],a=Math.atan2(m.pos[i],m.pos[i+2]-.014);
-  const t=smooth(.436,.636,y),warm=.32+.61*smooth(.47,.523,y)-.54*smooth(.524,.56,y);
-  const colour=tint(blend('813822',skin,warm),.965+.051*cos(a)+.076*muscle(a,t));
+  const colour=throatTone(m.pos[i],m.pos[i+1],m.pos[i+2]-.014);
   for(let k=0;k<3;k++)m.tone[i+k]=colour[k];
+ }
+ // A folded silk lining rises behind the ear. Drop its front so a bowed
+ // chin still clears the gilt selvedge above the existing mantle.
+ const fold=(a,t,r,d=0)=>{
+  const c=cos(a),s=sin(a),wave=.0031*sin(2*a+.4)+.0017*sin(4*a+.8);
+  const top=.563-.014*c-.0028*cos(2*a)+wave-.0067*Math.max(0,c)**3;
+  const h=mix(.501-.009*c,top,t)+.0045*sin(PI*t)*sin(2*a-.92);
+  const w=r+d+.0014*sin(9*a+t*4)+.0007*cos(16*a-5*t);
+  return [w*s,h,.015+.925*w*c];
+ };
+ const folds=[
+  [0,.087,darkRed],[.243,.089,blood],[.391,.086,'701326'],[.492,.075,'461425'],
+  [.584,.071,'8c1524'],[.698,.076,'b6212a'],[.777,.074,darkRed],[.811,.069,'4c1322'],
+  [.856,.065,blood],[.927,.067,leaf],[.955,.066,light],[.979,.064,'8f1b23'],
+  [1,.06,'441320'],[.926,.049]
+ ];
+ const rings=folds.map(([t,r])=>line(32,u=>fold(TAU*u,t,r)));
+ m.join(line(32,u=>fold(TAU*u,.107,.104)),rings[0],'531626',BROCADE,false);
+ for(let i=1;i<rings.length;i++){
+  const [,,c]=folds[i-1];
+  m.join(rings[i-1],rings[i],c,c===leaf||c===light?METAL:BROCADE,false);
+ }
+ // Small running chevrons follow the lower turned edge. Their stitches
+ // are part of the same mesh as the armour, even on the handheld rig.
+ for(let i=-16;i<=16;i++){
+  const a=.107*i;
+  const stitch=(u,v)=>fold(a+.046*u,.691+.066*v,.076,.0012);
+  for(const s of sides){
+   m.quad(stitch(0,.51),stitch(s,-.84),stitch(s,-.32),stitch(0,1),i%4?leaf:light,METAL);
+  }
  }
 }
 function coat(m){

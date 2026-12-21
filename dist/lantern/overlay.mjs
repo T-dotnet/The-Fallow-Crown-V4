@@ -13,6 +13,7 @@ import {gems} from './gems-core.mjs';
 import {prize} from './honours.mjs';
 import {gemArt} from './gems-art.mjs';
 import {choice,emblem,prizes} from '../v3/heroic/choice.mjs';
+import {blurRow,blurNotice} from '../v3/lens/controls.mjs';
 
 const tactic=boss=>boss.order==='hunger'?
  'Each wheel interrupts one claw. Cast Storm along the running mill race. Once the wolf is exposed, dodge Devour. If it misses everyone, the wolf loses HP.':boss.challenge;
@@ -24,16 +25,23 @@ const top=(title,sub)=>'<header class="page-heading"><div><small>'+esc(sub)+'</s
 const levels={auto:'Adaptive',high:'Ultra',low:'Low'};
 const settings=[['sound','Sound','sound'],['reduce','Reduce motion','leaf'],['cinema','Camera cuts','video'],
  ['fast','Fast play','play'],['threats','Threats','enemy'],['grid','Grid','tiles']];
+const switches=settings.map(([key])=>key),v3Switches=[...switches,'blur'];
 const navigation=[['save','Save','save'],['load','Load','load'],['diary','Diary','quill'],
  ['jobs','Jobs','jobs'],['gems','Gems','magic'],['relics','Reliquary','crown'],['village','Village','home'],['atlas','Map','map']];
 
-function settingsMarkup(){
+function settingsMarkup(ui){
  return '<div class="lo-options" role="group" aria-label="Battle settings">'+settings.map(([key,label,icon])=>
   '<button type="button" data-toggle="'+key+'">'+glyph(icon)+'<span>'+label+'</span><b></b></button>').join('')+
+  blurRow(ui,glyph('inspect'),true)+
   '<button type="button" data-toggle="quality">'+glyph('sun')+'<span>Detail</span><b aria-live="polite"></b>'+glyph('right')+'</button></div>';
 }
 function settingsState(dialog,ui){
- for(const [key] of settings){
+ const third=typeof ui.blur==='boolean';
+ if(third){
+  const note=dialog.querySelector('#v3-blur-note'),text=blurNotice(ui);
+  if(note.textContent!==text)note.textContent=text;
+ }
+ for(const key of third?v3Switches:switches){
   const button=dialog.querySelector('[data-toggle="'+key+'"]'),on=!!ui[key];
   if(button.getAttribute('aria-pressed')===String(on))continue;
   button.setAttribute('aria-pressed',String(on));
@@ -47,16 +55,16 @@ function settingsState(dialog,ui){
  button.title='Switch to '+levels[next];
  button.querySelector('b').textContent=levels[level];
 }
-function menu(s,c,rules,guide){
+function menu(s,c,rules,ui){
  const objective=rules.objective(s);
  const order=s.turnOrder==='party'?
   'Choose any ready hero by portrait, figure or number key. The crown marks who has command. Each diamond on a portrait shows 1 AP. Switching heroes closes Undo. Guard finishes one hero. End round sends the whole company to the enemy phase.':
   'Read the portraits from left to right. Now marks the hero in command. Tap another portrait or press its hero’s number to inspect without switching. Spend all AP, Guard or End turn to let the next fighter act.';
  return top(c.title,parts(act(c),'Round '+s.round+' / '+s.limit))+
-  '<div class="page-body"><details class="lo-guide"'+(guide?' open':'')+'><summary>'+esc(objective)+'</summary><p>'+esc(c.tip)+'</p>'+
+  '<div class="page-body"><details class="lo-guide"'+(ui.guide?' open':'')+'><summary>'+esc(objective)+'</summary><p>'+esc(c.tip)+'</p>'+
    '<p>'+order+'</p><p>Choose an order and a lit tile, then tap it again or Confirm. Use Tiles to reach a crowded square. Strike or Guard to recover Focus.</p>'+
    '<p>Press 1–3 for your heroes and I to inspect the fighter under the cursor. Use the arrow keys to aim, Enter to preview and Enter again to confirm. Esc cancels an order. Shift+A starts Auto and Esc stops it.</p></details>'+
-  '<nav aria-label="Campaign">'+navigation.map(args=>route(...args)).join('')+'</nav>'+settingsMarkup()+
+  '<nav aria-label="Campaign">'+navigation.map(args=>route(...args)).join('')+'</nav>'+settingsMarkup(ui)+
   '<button type="button" data-ask>'+glyph('replay')+'Restart battle</button></div>'+
   '<footer><button type="button" data-close class="resolve" data-primary>'+glyph('play')+'Resume</button></footer>';
 }
@@ -178,7 +186,7 @@ export function makeOverlay(root,{edition,board,rules,go,toggle,restart,close}){
    else if(open==='details'){
     const person=unit(s,key)||unit(s,s.active)||s.units[0];
     show(top('Unit details',chapter.title)+'<div class="page-body">'+details(s,person.id,board,rules)+'</div>',open);
-   }else show(menu(s,chapter,rules,ui.guide),open);
+   }else show(menu(s,chapter,rules,ui),open);
   }
   if(open==='menu'&&!checking)settingsState(dialog,ui);
  }

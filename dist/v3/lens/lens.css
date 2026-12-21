@@ -1,5 +1,10 @@
 /* Share the small enamel lens between Glassfen's flyout and the campaign
    instruments. Its hit area occupies the full slot in either orientation. */
+#paper .v3-blur-state {margin-left:auto;color:var(--jade,#94e3c0);font-weight:600}
+#paper [aria-pressed=false] .v3-blur-state {color:#e5d3b8}
+#overlay .lo-options [data-toggle=blur] {grid-column:1/-1}
+#paper #v3-blur-note {grid-column:1/-1;margin:0 4px 8px;color:#f7d58a}
+#paper #v3-blur-note:empty {display:none}
 #play #tools #v3-lens {container-type:inline-size}
 #play #tools #v3-lens .v3-lens-toggle,
 #play #tools #g3-kit #camera-tray .v3-lens-toggle {
@@ -11,7 +16,7 @@
  font:inherit;font-family:var(--mono,Source,sans-serif);font-weight:600;line-height:1;text-align:center;letter-spacing:0;
  text-transform:none;touch-action:manipulation;cursor:pointer;pointer-events:auto;
 }
-#play #tools :is(#v3-lens,#g3-kit #camera-tray) .v3-lens-toggle[data-mode=diorama] {
+#play #tools :is(#v3-lens,#g3-kit #camera-tray) .v3-lens-toggle[data-mode=gentle] {
  background:linear-gradient(180deg,#2c7976,#153b48);border-color:#f7d58a
 }
 #play #tools :is(#v3-lens,#g3-kit #camera-tray) .v3-lens-toggle:is(:focus-visible,:hover) {

@@ -97,7 +97,7 @@ export async function buildLand(art,board){
  const floor=base.bake(root,art.paint);
  floor.name='Walkable terraces';
  fitPanels(root,art.paint);
- weather(ctx);
+ if(!art.diorama)weather(ctx);
  let key='';
  function update(time,state,view,reduce,clip){
   const t=reduce?2.47:time,u=art.u;

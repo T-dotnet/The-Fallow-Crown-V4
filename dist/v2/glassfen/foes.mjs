@@ -73,11 +73,11 @@ function sample(a,time,reduce,p){
  if(id==='thorn'&&!reduce)hooves(a,options);
 }
 
-export function enemy(art,id){
+export function enemy(art,id,kit){
  if(!Object.hasOwn(names,id))throw new Error('Unknown Glassfen enemy '+id);
  const a=id==='thorn'?thornback(art):soldier(id,art);
  if(id==='mire'){dressWarden(a,art);armWarden(a)}
- if(id==='extra'){dressSentry(a,art);armSentry(a)}
+ if(id==='extra'){dressSentry(a,art,kit);armSentry(a,kit)}
  if(id==='thorn')armThorn(a);
  a.root.name=names[id];
  patina(a,id==='mire'?8153:id==='extra'?1860:3841);

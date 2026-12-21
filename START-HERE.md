@@ -4,6 +4,58 @@ Play the [V3 campaign](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.
 
 ## Run locally
 
+On this Mac, open [V4](http://127.0.0.1:8004/v4/) in your usual browser, even with Wi-Fi off. The local server starts at login and macOS restarts it if it stops. Keep the same browser profile and address for your saved games. The native Mac app has separate saves.
+
+To install or refresh the offline copy on macOS, run the following from the project root. Stop any temporary server on port 8004 before the first install.
+
+```sh
+node tools/stage-v4.mjs --check
+python3 tools/offline/install-v4.py
+```
+
+The installer copies all of `dist`, including shared assets, into `~/Library/Application Support/The Fallow Crown V4/game`. It registers `~/Library/LaunchAgents/local.fallowcrown.v4.plist` for the current account. Check it with `launchctl print gui/$(id -u)/local.fallowcrown.v4`.
+
+To preview edits directly from the checkout while the installed copy is running, use `python3 tools/serve-v4.py --port 8005` and open [the development preview](http://127.0.0.1:8005/v4/). It has separate browser saves. Rerun the installer to update port 8004.
+
+The [mini site](http://127.0.0.1:8004/v4/visit/) saves wishlist emails through the local V4 server. Each address is stored once, with its first signup time in UTC. The SQLite database lives outside the served game folder and survives reinstalls. To view the list privately on this Mac after the first signup, run
+
+```sh
+sqlite3 -readonly -header -column "$HOME/Library/Application Support/The Fallow Crown V4/wishlist.sqlite3" "SELECT email, joined_at FROM wishlist ORDER BY joined_at"
+```
+
+Set `FALLOW_WISHLIST_DB` to a private scratch file outside `dist` when testing submissions. A static host needs a corresponding `POST /api/wishlist` endpoint. The site collects addresses only. Sending launch emails is a separate step.
+
+| V4 route | Destination |
+| --- | --- |
+| [Mini site](http://127.0.0.1:8004/v4/visit/) | Join the wishlist, watch the trailer, meet Mara’s company and see the Ice Spirit appear in Glassfen. |
+| [Glassfen](http://127.0.0.1:8004/v4/glassfen/) | Standalone encounter. Play without changing your campaign. |
+| [Title screen](http://127.0.0.1:8004/v4/) | Start or continue a five-act campaign. V2, V3 and V4 share campaign saves within the same browser and origin. |
+| [First battle](http://127.0.0.1:8004/v4/first/?journey=1) | Play Glassfen with campaign progress. |
+| [Chapters](http://127.0.0.1:8004/v4/acts/) | Choose a chapter or watch an opening. |
+| [The Company](http://127.0.0.1:8004/v4/show/?hero=mara) | Inspect the models, rotate the stage and replay actions. |
+
+All 42 V4 encounters use painted miniature boards. Press **Q** or **E** to rotate the board and **Home** to reset the view. The halo follows the current actor, even while you inspect another unit.
+
+In Glassfen, choose **Preview F6** to see what happens if Mara ends her turn on the causeway. Use the arrows beside the forecast or the **[** and **]** keys to compare other legal squares without spending AP. **Tiles** lists terrain, occupants and threats. Check the HP forecast before committing, especially when it depends on where you end the turn. Choose **Move** to commit or **Esc** to cancel.
+
+When you aim an attack, the preview replaces the action bar. The attacker is on the left, the target is on the right, and the centre shows the attack, damage and cost. If an attack hits someone beside the square you chose, the preview shows who takes the hit. Use **Cancel** or **Esc** to return to your actions, or **Confirm** to attack.
+
+The combat shortcuts are **M** for Move, **X** for Strike, **C** for Arts, **V** for Bag and **G** for Guard. On wider screens, the turn order also shows enemy plans. Open **Threats** for the full forecast.
+
+Choose **Camera → Lens** in standalone Glassfen or **Lens** on the campaign toolbar. **Gentle** is the default. It softens the edges of the board and increases the blur by up to 20% during action close-ups. **Action** adds blur only during action shots above 1.6× zoom. **Sharp** keeps the whole field in focus. **Low** lowers the camera and keeps the field sharp. Reduced motion disables blur. V4 remembers its lens choice separately from V3.
+
+Use **Background blur** in Settings or the battle menu to switch blur off. Switch it back on to restore Gentle or Action. The camera keeps its current zoom.
+
+During linked orders the camera shifts focus between the two groups before the next hit. When you attack from a zoomed view, it returns to your chosen framing. Heroic victories keep the defeated lord in focus through the final close-up.
+
+On the [Act I map](http://127.0.0.1:8004/v4/map/), press **End** to centre the selected location and **+** to zoom in. Six additional paintings cover the route from Alder Ford to the bell. **Home** restores the overview. The chapter selector keeps V4’s watercolours.
+
+Inspect [Lida](http://127.0.0.1:8004/v4/show/?hero=torch) and [Marko](http://127.0.0.1:8004/v4/show/?hero=marshal) in The Company. Their 3D faces use V4’s watercolours on the updated Glassfen sculpts. The roster keeps V4’s painted portraits.
+
+Run `node tools/stage-v4.mjs` after editing the page templates. It refreshes the V4 entry points, the menu copy of the title page and the compatibility files for older WebKit versions. See the [V4 artwork notes](art/v4/PAINTINGS.md) for texture locations and prompts.
+
+### Other editions
+
 From the repository root, use a current Node runtime for the tests and a web server for the modules.
 
 ```sh

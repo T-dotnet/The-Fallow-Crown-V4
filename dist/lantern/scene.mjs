@@ -1,7 +1,7 @@
 import {makePaint} from '../shrine/lacquer.mjs';
 import {smooth,shift,sin,lerp} from '../shrine/forge.mjs';
 import {board,rules} from '../v2/edition.mjs';
-import {frameCourt,homeAngle,readSquare} from '../v2/framing.mjs';
+import {frameCourt,homeAngle,readSquare,model} from '../v2/framing.mjs';
 import {hazards} from '../v2/glassfen/tidal-hazards.mjs';
 import {inlay} from '../v2/glass.mjs';
 import {makeEffects} from '../v2/effects.mjs';
@@ -66,10 +66,12 @@ export async function makeScene(canvas,state,step=()=>{}){
  ):final(board.id)?import('./finale-land.mjs'):import('./land.mjs'));
  const miniature=globalThis.document?.documentElement?.dataset?.edition==='v3';
  const gallery=globalThis.document?.documentElement?.dataset?.gallery==='summons';
+ art.illumination?.stageBoard(art,model);
  const [cast,court,islands,weather]=await Promise.all([createCast(art,board,state),buildLand(art,board),
   miniature&&!board.heroic?import('../v3/finale/islands.mjs').then(m=>m.makeIslands(art,board)):null,
   miniature&&!gallery?import('../v3/weather-environment.mjs'):null]);
  const air=weather?.makeAtmosphere(art,board);
+ art.illumination?.field(cast.units,state,cast.lord?.root,cast.bird?.root,cast.crown?.keeper);
  step('cast');
  const {litany,varda}=await earlier(art,cast.units,state);
  const elemental=makeElemental(art,board,cast.units);
@@ -108,6 +110,7 @@ export async function makeScene(canvas,state,step=()=>{}){
   marks.finish();
   air?.(s,moment,view,reduce,clip,!!afterPose);
   grid(threats?s:{...s,intents:[]},mode,target,!!clip,clean||!lines);
+  art.illumination?.turn(s,clip?.event);
   art.draw({...view,time:moment,moving:!!clip,redraw});
  }
  function pick(x,y,s,legal=[]){

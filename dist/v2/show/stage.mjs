@@ -105,7 +105,10 @@ export function createStage(art){
  u.night.value=.077;
  function prepare(hero){
   const h=subject(hero);
-  if(!rigs[h.id])rigs[h.id]=h.recruit?recruit(h.recruit,art):soldier('mara',art);
+  if(!rigs[h.id]){
+   rigs[h.id]=h.recruit?recruit(h.recruit,art):soldier('mara',art);
+   art.illumination?.dress(rigs[h.id]);
+  }
   return rigs[h.id];
  }
  function frame(options={}){

@@ -25,7 +25,7 @@ export function level(state,clip,reduce=false){
 export function build(art){
  const court=group(art.solids);
  court.name='Sunken Choir';
- const stone=masonry(art);
+ const stone=art.diorama?art.paint:masonry(art);
  flagstones().bake(court,stone).name='Terraces';
  pavement().bake(court,stone).name='The sun pavement';
  inlays().bake(court,stone).name='Lapis and brass course';

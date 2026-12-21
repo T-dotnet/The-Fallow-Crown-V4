@@ -1,10 +1,33 @@
 import {illuminations} from '../shrine/cartography.mjs';
 import {goldLeaf} from './atlas-ink.mjs';
 
+// Fit the full encounter paintings into the atlas coordinate system. Keep
+// their aspect ratio, align each seal to its landmark and soften the join
+// along the mountain saddles. Hard limits protect the gilded outer border.
+function district(key,x,y,w,[cx,cy,rx,ry,core],feather,[left=62,top=62,right=1610,bottom=878]=[]){
+ const h=w*941/1672,[l,t,r,b]=feather;
+ const west=Math.max(x,left),east=Math.min(x+w,right);
+ const north=Math.max(y,top),south=Math.min(y+h,bottom);
+ const pct=(step,size)=>100*step/size+'%';
+ const span=(direction,size,start,a,end,b)=>'linear-gradient(to '+direction+
+  ',transparent '+pct(start,size)+',black '+pct(start+a,size)+',black '+pct(end-b,size)+',transparent '+pct(end,size)+')';
+ const mask=[span('right',w,west-x,l,east-x,r),span('bottom',h,north-y,t,south-y,b),
+  'radial-gradient(ellipse '+pct(rx,w)+' '+pct(ry,h)+' at '+pct(cx-x,w)+' '+pct(cy-y,h)+',black '+core+'%,transparent 100%)'].join(',');
+ const x0=Math.max(west,cx-rx),y0=Math.max(north,cy-ry);
+ const extent=[x0,y0,Math.min(east,cx+rx)-x0,Math.min(south,cy+ry)-y0];
+ return {key,src:new URL('./art/'+key+'.webp',import.meta.url).href,rect:[x,y,w,h],extent,feather,mask};
+}
+
 // Roads, seals and cloud boundaries are inked on the 1672 × 941 paintings.
 // The label hangs below each landmark so the camera can keep its art clear.
 const ward={
  src:new URL('./art/ward.webp',import.meta.url).href,
+ panels:[
+  district('stormlift',69,62,915,[419,154,428,316,75],[36,4,36,55]),
+  district('quarry',20,445,863,[340,724,404,308,85],[8,43,65,21]),
+  district('rimeway',715,433,867,[1475,637,406,345,82],[45,22,55,50]),
+  district('firebird',799,62,852,[1305,205,391,272,88],[54,6,40,44],[937,62,1610,430])
+ ],
  // Keep both masons' haloes and the village visible at the first stop.
  // The later stops need room for the domes, pulleys and the phoenix.
  bounds:{
@@ -24,6 +47,11 @@ const ward={
 };
 const dam={
  src:new URL('./art/dam.webp',import.meta.url).href,
+ panels:[
+  district('rampart',41,438,802,[293,739,476,370,78],[19,31,43,19],[62,62,753]),
+  district('seedvault',541,281,1088,[1518,460,573,462,82],[52,17,29,79]),
+  district('daybreak',426,62,744,[798,235,406,276,75],[67,7,74,89])
+ ],
  bounds:{
   rampart:[212,398,994,851],seedvault:[1085,278,1558,727],
   daybreak:[516,40,1070,431]
@@ -61,8 +89,15 @@ function damFog(grain,crown){
 }
 
 const turn=Math.PI*2,phase=x=>x-Math.floor(x);
-const wardLamps=[[88,778],[201,779],[344,816],[663,716],[746,526],[807,516],[889,520],[427,293],[461,294],[1256,338],[1301,548],[1404,545]];
-const damLamps=[[120,591],[185,717],[249,638],[324,649],[420,623],[534,612],[620,610],[709,573],[961,470],[1098,572],[1192,506],[1278,549],[1387,542],[1485,503],[801,167]];
+const quarryLights=[[88,778],[201,779],[344,816],[663,716]],closeQuarryLights=[[195,694],[280,710],[430,742],[590,696]];
+const townLights=[[746,526],[807,516],[889,520]];
+const liftLights=[[427,293],[461,294]],closeLiftLights=[[425,283],[471,283]];
+const fireLights=[[1256,338]],closeFireLights=[[1382,354]];
+const iceLights=[[1301,548],[1404,545]],closeIceLights=[[1301,562],[1438,552]];
+const bridgeLights=[[120,591],[185,717],[249,638],[324,649],[420,623],[534,612],[620,610],[709,573]];
+const closeBridgeLights=[[128,545],[188,646],[269,533],[401,661],[499,659],[584,657],[629,683],[709,573]];
+const vaultLights=[[961,470],[1098,572],[1192,506],[1278,549],[1387,542],[1485,503],[801,167]];
+const closeVaultLights=[[961,470],[1034,557],[1188,552],[1262,516],[1411,522],[1477,544],[801,167]];
 function lamps(t,{glow,fleck},lights){
  for(const [x,y] of lights){
   const k=.64+.19*Math.sin(4.15*t+x)+.16*Math.sin(7.5*t+y);
@@ -81,22 +116,33 @@ function cascades(t,{grain,segment,fleck},arches){
 }
 const spillway=[[651,258,-33,74,37],[723,252,-22,105,42],[800,249,-4,126,49],[870,253,8,111,44],[938,262,20,60,36]];
 const cataract=[[1295,588,-15,39,28],[1380,584,-27,41,32],[1317,645,-33,50,64],[1275,706,-46,65,67],[1357,700,-11,113,56]];
-function wardLight(t,brush){
- lamps(t,brush,wardLamps);
- cascades(t,brush,cataract);
+// The near painting shows two broad spillways, leaving Mara in a clear
+// space between them. The master has five narrow falls across the dam.
+const closeFalls=[[689,202,-29,78,43],[706,203,-13,70,21],[910,202,25,78,44],[889,203,12,71,20]];
+const closeIce=[[1296,594,-24,42,38],[1421,586,-27,58,33],[1347,623,-39,70,60],[1234,653,-61,112,71],[1316,708,-27,72,65]];
+const overview=()=>false;
+function wardLight(t,brush,shown=overview){
+ const mine=shown('quarry'),ice=shown('rimeway'),lift=shown('stormlift');
+ lamps(t,brush,mine?closeQuarryLights:quarryLights);
+ lamps(t,brush,townLights);
+ lamps(t,brush,lift?closeLiftLights:liftLights);
+ lamps(t,brush,shown('firebird')?closeFireLights:fireLights);
+ lamps(t,brush,ice?closeIceLights:iceLights);
+ cascades(t,brush,ice?closeIce:cataract);
  const {glow,star,fleck,grain}=brush;
  for(let i=0;i<21;i++){
   const [a,b,c,d]=grain[i],u=phase(.33*t+b),fade=Math.sin(Math.PI*u);
   fleck(1254+(a-.5)*(50+110*u)+Math.sin(t*2+d*turn)*9,318-(76+89*c)*u,1+2*c,'#ffe39a',fade*.94);
  }
- const bolt=Math.max(0,Math.sin(1.6*t))**19;
- glow(433,148,75,.2+.58*bolt);star(433,148,7+10*bolt,.33+.64*bolt);
+ const bolt=Math.max(0,Math.sin(1.6*t))**19,y=lift?95:148;
+ glow(433,y,75,.2+.58*bolt);star(433,y,7+10*bolt,.33+.64*bolt);
  const cut=Math.max(0,Math.sin(2.1*t))**9;
- star(315,651,8+10*cut,.22+.73*cut);
+ star(mine?406:315,651,8+10*cut,.22+.73*cut);
 }
-function damLight(t,brush){
- lamps(t,brush,damLamps);
- cascades(t,brush,spillway);
+function damLight(t,brush,shown=overview){
+ lamps(t,brush,shown('rampart')?closeBridgeLights:bridgeLights);
+ lamps(t,brush,shown('seedvault')?closeVaultLights:vaultLights);
+ cascades(t,brush,shown('daybreak')?closeFalls:spillway);
  const {glow,grain,segment}=brush;
  glow(802,144,106,.31+.14*Math.sin(t*1.8));
  for(let i=0;i<33;i++){
@@ -117,9 +163,13 @@ export function paintingFor(act,list,isolated=[]){
 
 // The sheet is always below the animated road, opacifying clouds and
 // victory seals. At overview scale the original brushwork stands alone.
-export function illuminate(world,plate){
+export function illuminate(world,plate,shown){
  world.insertAdjacentHTML('beforeend',goldLeaf(plate.act));
- const sheet=world.lastElementChild,lights=illuminations(world,plate);
+ const sheet=world.lastElementChild;
+ // Keep the original tracery on its master painting, behind the new
+ // district art. Clouds, animated paths and seals stay on top of both.
+ world.querySelector('#atlas-plates')?.before(sheet);
+ const lights=illuminations(world,{...plate,light:(t,brush)=>plate.light(t,brush,shown)});
  function place(x,y,w,h,options){
   const opacity=Math.min(.86,Math.max(0,(w/Math.min(innerWidth,innerHeight*1672/941)-1)*1.68));
   Object.assign(sheet.style,{display:opacity?'block':'none',opacity,

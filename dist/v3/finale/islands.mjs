@@ -72,6 +72,9 @@ function obstructs({coarse,relief},targets,view){
 }
 
 export async function makeIslands(art,board){
+ // The miniature trays end at the last built quay. Only the quarry uses
+ // the nearer shore workshop, which also fits its drain and marble raft.
+ if(art.diorama&&board.id!=='quarry')return null;
  const {id}=board,build=(await workshops[id]())[id];
  const root=group(art.solids),parts=[];
  root.name='Varda · '+id+' · outer shore';
@@ -103,14 +106,14 @@ export async function makeIslands(art,board){
   const bounds=envelope(mount,padding,fixed?base:null);
   parts.push({mount,ticks,bounds});
  }
- build({site,r,board});
+ build({site,r,board,diorama:art.diorama});
  fitPanels(root,art.paint);
  let stamp,sky;
  function update(t,state,view,reduce=false,clip=null,visible=true){
   // The land and miniatures load concurrently. By first draw the
   // weather dome has been mounted and its uniforms belong to this page.
   sky??=chaseSky(art.hidden);
-  sky.value=Number(visible);
+  sky.value=Number(visible&&!art.illumination);
   root.visible=visible;
   if(!visible)return;
   const key=[view.yaw,view.pitch,view.span<7,...(view.span<7?view.look:[])].join('/');

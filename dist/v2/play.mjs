@@ -1,12 +1,14 @@
 import {step as stepLoad,fail as failLoad} from './acts/arrival.mjs';
 import {readProfile,freshCompany} from './acts/profile.mjs';
-import {iconEdition,varda,campaign,board,journey,mapId,cell,bells,point,aim,rules,glassfen,contextActions,titleOfBattle,focusHeight} from './edition.mjs';
-import {frameCourt,tacticalBeat,screenPoint,readSquare,frameSquare,stepSquare,zoomCourt,turnCourt,panCourt} from './framing.mjs';
+import {iconEdition,varda,campaign,board,journey,mapId,cell,bells,point,aim,rules,glassfen,contextActions,titleOfBattle,focusHeight,openingOrder} from './edition.mjs';
+import {isV4} from '../v3/routes.mjs';
+import {frameCourt,tacticalBeat,screenPoint,readSquare,frameSquare,stepSquare,zoomCourt,turnCourt,panCourt,model} from './framing.mjs';
 import {bindControls,cycle,tileOrder} from './controls.mjs';
 import {motion} from './terrain-motion.mjs';
 import {duration} from './tempo.mjs';
 import {rite} from '../shrine/callings.mjs';
 import {battleFocus,followAction,manualBeat,summonShot} from './action-camera.mjs';
+import {focusLock,trackActor} from './turn-focus.mjs';
 import {makeOptics} from '../v3/lens/controls.mjs';
 import {support} from './effects-steps.mjs';
 import {mobileDisplay,densityChanges} from '../shrine/resolution.mjs';
@@ -105,8 +107,8 @@ function home(instant=false){
 function reveal(id,focus=false){
  if(!cell(id))return;
  const hero=living(vm.state,id),height=hero?focusHeight(hero.id)+.22:.15;
- if(focus)locked={id,sea:world.art.u.sea.value,height};
- else if(locked?.id!==id)locked=null;
+ if(focus)locked=focusLock(id,world.art.u.sea.value,height,vm.auto);
+ else if(!locked?.follow&&locked?.id!==id)locked=null;
  easeCamera(v=>{
   if(!focus&&v.zoom<=1&&!v.x&&!v.z)return false;
   return frameSquare(v,size,bounds,id,world.art.u.sea.value,height,focus);
@@ -169,6 +171,9 @@ function step(){
  const e=play.queue.shift();
  if(!e){complete();return}
  play.event=e;play.elapsed=0;play.length=duration(e,vm);
+ play.track=trackActor(cam,locked,play.frame,e,{
+  size,bounds,length:play.length,reduce:vm.reduce,height:focusHeight(e.actor)+.22
+ });
  hud.busy(e);
  if(vm.sound)audio.play(rite(e.order)?.motion||sound[e.order]||e.order||sound[e.kind]||e.kind,play.length);
  dirty=true;
@@ -191,12 +196,15 @@ function update(now){
  const moved=vm.cursor!==lastCursor;
  if(!dirty&&!moved&&now-lastDraw<frameTime)return;
  const clip=play?{event:play.event,progress:clamp(play.elapsed/play.length)}:null;
+ play?.track?.(clip.progress);
  const tactical=view(),state=play?.frame||vm.state,settling=focus.live;
- const follow=followAction({phone,edition:ctx?.edition,auto:play?.auto??vm.auto,cinema:vm.cinema,reduce:vm.reduce})&&
+ const follow=!(play?.track&&clip.event.kind==='move')&&
+  followAction({phone,edition:ctx?.edition,auto:play?.auto??vm.auto,cinema:vm.cinema,reduce:vm.reduce})&&
   !summon(clip?.event);
  if(!follow&&settling)focus.reset();
  const shot=follow?followView(tactical,clip,state):clip?actionView(tactical,clip,play.frame):tactical;
- displayed=optics?optics.frame(shot,{board,world,state,clip,base:tactical,width:size[0],height:size[1],
+ displayed=optics?optics.frame(shot,{board,model,world,state,clip,base:tactical,width:size[0],height:size[1],
+  tracking:follow&&focus.live,
   manual:!phone&&!follow&&!play?.auto&&clip&&!summon(clip.event),
   selected:vm.pending&&vm.target,locked:locked?.id}):shot;
  const target=vm.pending?vm.target:keyboard||legal().includes(vm.cursor)?vm.cursor:'';
@@ -213,14 +221,14 @@ function resize(){
  phone=mobileDisplay();
  if(changed){measured=false;focus.reset();displayed=null}
  display.resize(...size,vm.quality);measure();dirty=true;
- if(changed&&!vm.busy)reveal(aimAt());
+ if(changed&&!vm.busy)reveal(locked?.follow?locked.id:aimAt(),locked?.follow);
 }
 function paint(){
  hud.render(vm);measure();dirty=true;
 }
 function mode(){
  const opts=rules.options(vm.state).filter(o=>o.enabled);
- return [...contextActions,'move','strike'].find(k=>opts.some(o=>o.id===k))||'';
+ return openingOrder(vm.state,opts)?.id||[...contextActions,'move','strike'].find(k=>opts.some(o=>o.id===k))||'';
 }
 function resetChoice(next=mode(),message=''){
  keyboard=false;vm.cursor='';
@@ -231,7 +239,7 @@ function complete(){
  if(vm.state.result)vm.auto=false;
  resetChoice(mode(),vm.saveWarning||'');
  if(vm.state.result)hud.overlay('conclusion',vm);
- else reveal(active(vm.state)?.at);
+ else reveal(active(vm.state)?.at,locked?.follow);
 }
 function commit(id,tile){
  const out=rules.apply(vm.state,id,tile||undefined);
@@ -247,7 +255,7 @@ function commit(id,tile){
  }
  if(!out.events.length){
   vm.state=out.state;resetChoice(mode(),vm.saveWarning||'');
-  if(id==='undo')reveal(active(vm.state)?.at);
+  if(id==='undo'||locked?.follow&&id!=='select')reveal(active(vm.state)?.at,locked?.follow);
   return true;
  }
  if(glide){Object.assign(cam,glide.to);glide=null}
@@ -319,6 +327,8 @@ function cycleHero(step){
 }
 function chooseFromKeys(){
  if(vm.cursor)return choose(vm.cursor);
+ const suggestion=openingOrder(vm.state,rules.options(vm.state));
+ if(suggestion&&suggestion.id===vm.mode)return arm(vm.mode,suggestion.at);
  const hint=rules.hint(vm.state).match(/\b[A-Z]\d{1,2}\b/)?.[0];
  const id=legal().includes(hint)?hint:legal()[0];
  if(id)return arm(vm.mode,id);
@@ -333,6 +343,7 @@ function stopAuto(note=''){
 }
 async function enableAuto(){
  if(vm.state.result||vm.auto||play||hud.paper.open||document.hidden)return;
+ if(locked?.follow)locked=null;
  // Make Stop available before the strategy module loads. A slow download
  // must never start making moves after the player returned to manual play.
  vm.auto=true;autoSteps=0;deadline=performance.now()+500;
@@ -391,6 +402,10 @@ function send(id,key){
  }
  if(cameraButton(id))return;
  if(['guide','controls','list','details','forecast','menu','conclusion','restart-check'].includes(id)){hud.overlay(id,vm,key);return}
+ if(id==='blur'&&optics){
+  if(!optics.toggleBlur())vm.message='Blur settings will last until you leave this battle.';
+  hud.overlay('menu',vm);return;
+ }
  if(['sound','cinema','quality','fast','reduce'].includes(id)){
   const reduced=vm.reduce,quality=vm.quality,sound=vm.sound;
   if(!toggleSetting(vm,id,ctx?.edition))vm.message='Settings will last until you leave this battle.';
@@ -427,7 +442,7 @@ function send(id,key){
   return;
  }
  if(id==='select'||id==='reselect'){
-  if(commit('select',key||vm.state.active))reveal(active(vm.state).at,id==='reselect');
+  if(commit('select',key||vm.state.active))reveal(active(vm.state).at,id==='reselect'||locked?.follow);
   return;
  }
  if(id==='tile')return choose(key);
@@ -441,6 +456,8 @@ function send(id,key){
  if(id==='undo')return commit(id);
  if(id==='guard'||id==='end')return arm(id);
  const tiles=rules.targets(vm.state,id);
+ if(id==='move'&&isV4()&&mapId==='glassfen'&&tiles.includes(rules.hint(vm.state).match(/\b[A-Z]\d{1,2}\b/)?.[0]))
+  return resetChoice(id);
  if(id!=='hour'&&(contextActions.includes(id)||opt.group==='bag'||opt.range===0&&opt.group==='art')&&tiles.length===1)return arm(id,tiles[0]);
  resetChoice(id,opt.description);
 }

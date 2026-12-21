@@ -33,9 +33,7 @@ function cliff(m,r,x,z,w,d,h){
  vein(m,r,[x,h*.459,z+d*.506],w*.95,.373);
 }
 
-function mason(m,s){
- const P=(x,y,z=0)=>[s*x,y,z],robe=s>0?'9b7049':'977759';
- // The bronze nimbus is cut into the wall just behind the stone head.
+function nimbus(m,P){
  const aureole=P(0,2.943,-.405);
  rim(m,aureole,.417,.826,.123,gold,28);
  m.ring(shift(aureole,0,0,.011),.669,.748,'166155',GLAZE,32,'xy');
@@ -44,6 +42,10 @@ function mason(m,s){
   m.tri(ray(aureole,.781,a-.087,.012),ray(aureole,.954,a,.019),ray(aureole,.781,a+.087,.012),gilt,METAL);
   m.rod(ray(aureole,.709,a,.017),ray(aureole,.709,a,.059),.034,.026,ivory,STONE,5);
  }
+}
+function mason(m,s,painted){
+ const P=(x,y,z=0)=>[s*x,y,z],robe=painted?'34566a':s>0?'9b7049':'977759';
+ if(!painted)nimbus(m,P);
  m.lathe(zero,[[0,.881,.649],[.161,.886,.646],[.217,.778,.551],[.339,.773,.542],[.388,.664,.486]],
   j=>j===1?earth:limestone,STONE,8,PI/8);
  const folds=m.lathe(zero,[[.342,.719,.464],[.463,.737,.452],[.591,.64,.391],[1.548,.482,.31],
@@ -101,7 +103,7 @@ function guardians(ctx){
   const x=s<0?-2.687:5.053,h=s<0?2.747:3.231;
   landmark('Carved mason · '+s,[x,0,-6.542],m=>{
    cliff(m,r,0,0,2.412,1.751,h);
-   stamp(m,[0,h,0],-.094*s,.951,t=>mason(t,s));
+   stamp(m,[0,h,0],-.094*s,.951,t=>mason(t,s,ctx.art.diorama));
    for(const d of both)firepot(m,[d*.897,h,.519],.521);
   });
  }
@@ -188,7 +190,19 @@ function outcrops(ctx){
   landmark('Seam of malachite · '+x,[x,0,z],t=>{
    cliff(t,r,0,0,w,1.512,h);
    for(let i=-2;i<=2;i++)shard(t,[i*w*.148,h,0],r(.413,1.289),w*.122,i%2?amethyst:jade,i*.139);
-   for(let j=0;j<2;j++)aperture(t,r,[(j-.5)*w*.418,h*.616,.782],w*.217,h*.282);
+   for(let j=0;j<2;j++){
+    const arch=[(j-.5)*w*.418,h*.616,.782];
+    aperture(t,r,arch,w*.217,h*.282,ctx.art.diorama?'12334a':undefined);
+    if(ctx.art.diorama){
+     // Inlaid sprigs on the two shutters match the cuts in the case.
+     const stem=shift(arch,0,h*.042,.027);
+     strut(t,stem,shift(stem,0,h*.174),.014,gilt);
+     for(const d of both)for(const level of [0,.065]){
+      const join=shift(stem,0,level*h);
+      t.tri(join,shift(join,d*w*.077,h*.055),shift(join,0,h*.027),gilt,METAL);
+     }
+    }
+   }
   });
  }
  for(const [x,z,w] of [[-5.61,1.44,1.001],[-1.396,4.21,.694],[5.083,3.911,.843],

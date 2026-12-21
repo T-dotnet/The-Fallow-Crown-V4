@@ -166,6 +166,7 @@ function balance(ctx,s){
 function winnow(ctx){
  // Wind curls the kernels through three offset gusts, clear of the road.
  const {r,make,updates}=ctx;
+ const span=ctx.art.diorama?6.24:10;
  for(let j=0;j<3;j++){
   const flurry=make('Threshing wind · '+j,zero,m=>{
    for(let i=0;i<68;i++){
@@ -179,7 +180,7 @@ function winnow(ctx){
   updates.push((t,state,v,still)=>{
    const phase=(t*.157+j/3)%1;
    flurry.visible=!still;
-   flurry.position.set(10-20*phase,1.677+2.118*phase+.31*sin(t*2+j),-4.54+7.204*phase);
+   flurry.position.set(span-2*span*phase,1.677+2.118*phase+.31*sin(t*2+j),-4.54+7.204*phase);
    flurry.rotation.x=.34*sin(t*1.38+j);flurry.rotation.z=.19*cos(t*2.76+j);
    flurry.scale.setScalar(smooth(0,.157,phase)*smooth(1,.843,phase));
   });
@@ -194,7 +195,7 @@ export function landscape(ctx){
   // Lean-to storerooms under a steep tiled roof. A broken pulley crane
   // and a gallery on the far bank carry the eye upstream.
   landmark('The granary bank',[s*6.273,0,-5.143],t=>{
-   for(let i=0;i<3;i++){
+   for(let i=0;i<(ctx.art.diorama?1:3);i++){
     const x=s*i*1.553,y=2.58-.413*i,z=-.419*i;
     t.box([x,y*.5-.16,z-.71],[1.565,y+.32,1.431],r.pick(ashlar));
     arcade(t,r,[x,.44,z+.142],1.482,1.144,.164,0,ashlar,gold,wine);

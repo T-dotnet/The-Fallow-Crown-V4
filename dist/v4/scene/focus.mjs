@@ -1,0 +1,87 @@
+// Glassfen B and B+ share one focal plane throughout a camera move.
+import {smooth,mix} from '../../shrine/forge.mjs';
+import {groundPoint,subjects,fitAction,focusShelf,activeShot,focusTrack as trackSubjects} from '../../v3/lens/camera.mjs';
+import {glassfen,outline} from './profile.mjs';
+import {tiltWeight} from './optics.mjs';
+
+export const focusThreshold=1.6;
+const gentleRadius=6.6;
+
+// Measure the chamfered tray along the focus axis. The window may include
+// substantial empty tabletop on a phone or after rotating a narrow map.
+function wideScene(view,model,radius){
+ const slope=.13;
+ let near=-Infinity,far=Infinity;
+ for(const corner of outline(0,0,model||glassfen)){
+  const [x,z]=groundPoint(corner,view);
+  const d=x*slope+z;
+  near=Math.max(near,d);
+  far=Math.min(far,d);
+ }
+ const half=(near-far)*.5;
+ const mid=(near+far)*.5-(1.26-view.look[1])*tiltWeight/Math.tan(view.pitch);
+ // Everything at a given depth gets the same lens, including the figures.
+ // A circular mask around a moving unit would sharpen the scenery behind it.
+ return {wide:true,plane:[slope,1,mid,.29*half],tilt:tiltWeight,feather:.71*half,radius,guards:[]};
+}
+
+export function lensView(view,opts){
+ const {base,zoom=1,mode='action',width=1280,height=800}=opts;
+ const active=activeShot(view,opts);
+ const cast=active?(opts.cast||subjects(opts)):null;
+ if(active&&opts.manual&&view!==base)view=fitAction(view,cast,opts);
+ if(mode==='sharp'||mode==='low'||opts.approach||opts.reduce)
+  return {...view,focusBand:null};
+
+ // Drive the transition with the camera itself, in either direction.
+ // A pan, a walk or a guard at the resting zoom cannot pulse the lens.
+ const push=base?base.span/view.span:active?14.5/view.span:1;
+ const close=zoom*push;
+ // A unit on a large campaign map can occupy half the pixels it does in
+ // Glassfen. Limit the circle of confusion by the projected tile scale
+ // so a distant miniature still has a readable silhouette.
+ const tilePixels=width/view.span;
+ const radius=Math.min(gentleRadius*Math.min(1,Math.min(width,height)/1150),.42+.072*tilePixels);
+ const boost=1+.2*smooth(focusThreshold,2.2,close);
+ if(mode!=='gentle'){
+  if(!cast?.length||close<=focusThreshold)return {...view,focusBand:null};
+  // A manually zoomed board starts sharp. Ease away from it and back
+  // even if the camera stays above the threshold for the entire shot.
+  let strength=smooth(focusThreshold,2.2,close);
+  if(opts.manual&&zoom>focusThreshold){
+   const t=opts.clip.progress;
+   strength*=smooth(0,.19,t)*(1-smooth(.81,1,t));
+   if(!strength)return {...view,focusBand:null};
+  }
+  return {...view,focusBand:{plane:focusShelf(view,cast),feather:1.71,
+   radius:radius*boost*strength,guards:[]}};
+ }
+
+ const band=wideScene(view,opts.model,radius);
+ const k=cast?.length||view.procession?smooth(1.03,2.2,push):0;
+ if(!k)return {...view,focusBand:band};
+ // Processions lift the spirit off the board. Track the camera's point
+ // of interest instead of the empty square under the apparition.
+ const shelf=view.procession?[0,1,0,1.46]:focusShelf(view,cast);
+ // Morph the plane itself. Fading the whole aperture out and back in made
+ // the field snap to full sharpness halfway through each attack.
+ const plane=band.plane.map((v,i)=>mix(v,shelf[i],k));
+ return {...view,focusBand:{plane,tilt:tiltWeight*(1-k)/plane[1],
+  feather:mix(band.feather,1.91,k),radius:radius*mix(1,boost,k),guards:[]}};
+}
+
+function samePose(a,b){
+ return a===b||a&&a.span===b.span&&a.pitch===b.pitch&&a.yaw===b.yaw&&
+  a.look.every((x,i)=>x===b.look[i]);
+}
+
+// Hold the subjects, not the projection. The V4 plane and tilt still need
+// to follow the camera as it settles during a pause or a silent reaction.
+export function focusTrack(){
+ const track=trackSubjects(lensView);
+ return (view,opts)=>{
+  if(opts.tracking===undefined&&opts.auto&&opts.base)
+   opts={...opts,tracking:!samePose(view,opts.base)};
+  return track(view,opts);
+ };
+}

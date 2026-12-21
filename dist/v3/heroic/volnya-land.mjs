@@ -114,7 +114,7 @@ function domes(ctx){
     m.oval([x,.105,0],[.061,.049,.079],ice,GLOW,7,4);
    }
   },high);
-  landmark('Lightning bridge · '+s,[s*8.15,0,-6.858],m=>{
+  if(!ctx.art.diorama)landmark('Lightning bridge · '+s,[s*8.15,0,-6.858],m=>{
    for(let j=0;j<3;j++){
     const p=[s*j*2.844,0,0],q=shift(p,s*1.411);
     m.lathe(p,[[-.156,.591],[.407,.509],[2.918,.407],[3.196,.528],[3.303,.363]],

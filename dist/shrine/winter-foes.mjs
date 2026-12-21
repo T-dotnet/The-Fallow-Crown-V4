@@ -1,6 +1,6 @@
 // Winter livery. Retain the painted faces, the queen's panel and the motion
 // pivots of the two human rigs. Company emblems recur on arms and headdress.
-import {PI,TAU,sin,cos,abs,arc,shift,lerp,zero,rng,tint,METAL,GLOW,GLAZE,CLOTH,brass,gold,gilt,ivory} from './forge.mjs';
+import {PI,TAU,sin,cos,abs,arc,shift,lerp,zero,rng,tint,unit,cross,sub,up,front,METAL,GLOW,GLAZE,CLOTH,brass,gold,gilt,ivory} from './forge.mjs';
 import {star,stamp,ray} from './road-craft.mjs';
 import {wire,bead,point,hoop,facet,attach,livery,changeCrest,leaf,crystal} from './patrol-craft.mjs';
 import {winterBeast} from './winter-beasts.mjs';
@@ -69,11 +69,24 @@ function feathers(m,s,root,n,w,h,p){
  }
 }
 function fleece(m,r,a,b,w,col){
- const path=Array.from({length:11},(_,i)=>lerp(a,b,i/10));
- m.tube(path,w*.774,col,FUR,7);
- for(let i=0;i<17;i++){
-  const v=lerp(a,b,r()),q=shift(v,r(-w,w)*.391,r(-w,w)*.636,r(-w,w)*.536);
-  m.rod(q,shift(q,r(-w,w)*.72,r(-1.73*w,.111*w),r(-w,w)),r(.395*w,.738*w),0,tint(col,r(.63,1.221)),FUR,4,false);
+ // Three staggered rows of folded locks follow a soft, capped roll.
+ // The sunward ridges pick up the warm tips of the white winter coat.
+ const axis=unit(sub(b,a)),u=unit(cross(axis,abs(axis[1])>.9?front:up)),v=cross(axis,u);
+ const core=[a,lerp(a,b,.35),lerp(a,b,.71),b];
+ m.tube(core,[.54*w,.65*w,.63*w,.52*w],tint(col,.74),FUR,7,true);
+ for(let j=0;j<3;j++)for(let i=0;i<7;i++){
+  const angle=TAU/7*(i+.5*(j%2)+r(-.15,.15));
+  const at=(t,s,h,drop=0)=>{
+   const p=lerp(a,b,(j+t)/3),x=cos(angle+s)*h*w,y=sin(angle+s)*h*w;
+   return p.map((d,k)=>d+x*u[k]+y*v[k]-(k===1?drop*w:0));
+  };
+  const end=at(1.29,r(-.22,.22),r(.83,1.18),r(.49,.93));
+  const lock=[at(-.2,0,.49),at(.17,.53,.69),at(.72,.43,.87),
+   end,at(.72,-.43,.8),at(.13,-.51,.61)];
+  const crest=at(.53,.08,.966,.18),shade=tint(col,r(.81,1.09));
+  for(let k=0;k<lock.length;k++){
+   m.tri(crest,lock[k],lock[(k+1)%lock.length],k===2?tint(col,1.14):shade,FUR);
+  }
  }
 }
 function levy(m,p,bow){
@@ -89,7 +102,7 @@ function levy(m,p,bow){
    const F=Q(s);
    fleece(m,r,F(.095,.183,.056),F(.027,.203,.109),.026,pale);
   }
-  jewel(m,[-.095,.157,.091],.049,icy,8);
+  jewel(m,[-.095,.183,.076],.042,icy,8);
   return;
  }
  m.lathe(zero,[[.169,.138],[.193,.153],[.227,.132],[.261,.119],[.299,.098],[.328,.018]],
@@ -102,7 +115,9 @@ function levy(m,p,bow){
  for(const s of both){
   const F=Q(s);
   fleece(m,r,F(.137,.186,-.014),F(.129,.041,-.044),.037,pale);
-  tassel(m,F(.131,.092,.043),.147,p);
+  const anchor=F(.131,.092,.043);
+  wire(m,[F(.111,.1,.037),F(.129,.11,.042),anchor],.0036,gold,5);
+  tassel(m,anchor,.147,p);
  }
  bead(m,[0,.331,0],.024,gilt);
  jewel(m,[0,.201,.154],.041,p,8);
@@ -116,7 +131,7 @@ function harvest(m,p,bow){
    const q=shift(tip,(i-2)*.012,0,-.009*i);
    leaf(m,q,shift(q,.089-.026*i,.082+.021*i,-.118),.034,[gold,p.edge,p.cloth,gilt,p.edge][i],i*.221);
   }
-  jewel(m,[.114,.159,.079],.039,p,6);
+  jewel(m,[.114,.179,.074],.037,p,6);
   return;
  }
  const warp=(q,t)=>shift(q,0,.011*sin(t*3)+.011*cos(t),0);
@@ -132,7 +147,7 @@ function harvest(m,p,bow){
 function gall(m,p,bow){
  for(const s of both){
   if(bow&&s<0)continue;
-  const F=Q(s),path=[F(.097,.131,.065),F(.137,.209,.029),F(.189,.278,-.041),F(.196,.349,-.106)];
+  const F=Q(s),path=[F(.097,bow?.152:.131,.065),F(.137,.209,.029),F(.189,.278,-.041),F(.196,.349,-.106)];
   wire(m,path,[.016,.014,.009,.001],p.dark);
   for(let j=0;j<4;j++){
    const q=path[j];
@@ -200,7 +215,7 @@ function court(m,p,bow){
  if(bow){
   const plumage={...p,mail:ivory,edge:pale,armor:p.glint};
   feathers(m,-1,[-.108,.158,.043],6,.181,.319,plumage);
-  jewel(m,[-.102,.157,.082],.041,p,8);
+  jewel(m,[-.102,.181,.073],.04,p,8);
   return;
  }
  m.lathe(zero,[[.171,.119],[.184,.131],[.211,.124],[.252,.119],[.268,.131],[.29,.132],[.327,.097],[.356,.034]],
@@ -262,9 +277,15 @@ function apiary(m,p,bow){
   const t=TAU*j/18;
   for(let k=0;k<3;k++){
    const a=t+(k%2?PI/18:0),y=h-.012-.051*k;
+   // The staggered middle row advances half a cell. Use the finished
+   // angle to leave an equally wide opening beside the two temples.
+   if(k===1&&cos(a)>(bow?.58:.79))continue;
    const cell=Array.from({length:7},(_,i)=>{
     const u=i*TAU/6;
-    return arc(zero,a+.199*sin(u),web,y+.034*cos(u));
+    const row=y+.034*cos(u);
+    // Stretch the lower knots together, keeping shared corners joined.
+    const pull=bow?0:Math.max(0,Math.min(.013,(.13-row)*.42));
+    return arc(zero,a+.199*sin(u),web,row-pull);
    });
    wire(m,cell,.00159,k===1?p.mail:gold,4);
   }
@@ -367,8 +388,14 @@ function weapon(m,id,p){
    const rib=t=>shift(lerp(inner(t),outside(t),.586),0,0,.012*(1-t));
    for(let i=0;i<12;i++){
     const a=i/12,b=(i+1)/12;
-    m.quad(outside(a),outside(b),rib(b),rib(a),p.mail,STEEL);
-    m.quad(inner(a),inner(b),rib(b),rib(a),i%2?p.glint:gilt,METAL);
+    // Both faces end at one point. A collapsed quad has no normal.
+    if(i===11){
+     m.tri(outside(a),outside(b),rib(a),p.mail,STEEL);
+     m.tri(inner(a),inner(b),rib(a),p.glint,METAL);
+    }else{
+     m.quad(outside(a),outside(b),rib(b),rib(a),p.mail,STEEL);
+     m.quad(inner(a),inner(b),rib(b),rib(a),i%2?p.glint:gilt,METAL);
+    }
    }
    wire(m,Array.from({length:13},(_,i)=>outside(i/12)),.005,gold);
   }

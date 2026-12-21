@@ -82,6 +82,7 @@ export function salvage(ctx){
    flag.rotation.y=.264*sin(time*2.166+i*2);
   });
  }
+ if(ctx.miniature)return;
  // Working nets sit just offshore. The corks rise with the actual tide.
  const net=site('The net loft',[-.967,0,5.17],[.12,.414,.129]);
  const corks=make(net,'Tarred line and floats',[0,.133,0],m=>{
@@ -187,5 +188,5 @@ export function toll(ctx){
   penny.rotation.y=.247*sin(time*1.321)+PI*turn+k*TAU;
   penny.rotation.x=.114*sin(time*1.743);
  });
- for(const s of sides)ferry(ctx,s);
+ if(!ctx.miniature)for(const s of sides)ferry(ctx,s);
 }

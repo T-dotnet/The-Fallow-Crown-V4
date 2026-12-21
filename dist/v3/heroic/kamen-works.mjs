@@ -125,12 +125,13 @@ function fall(ctx,pier,x){
 
 export function aqueduct(ctx){
  const {r,landmark}=ctx;
- for(let i=0;i<4;i++){
+ const end=ctx.art.diorama?1:0;
+ for(let i=end;i<4-end;i++){
   landmark('The four spans · '+i,[(i-1.5)*4.438,0,-6.842],m=>barrel(m,r));
  }
- for(let i=0;i<5;i++){
+ for(let i=end;i<5-end;i++){
   const x=(i-2)*4.438;
-  const pier=landmark('Aqueduct · pier '+(i+1),[x,0,-6.842],m=>spire(m,r,i===0||i===4));
+  const pier=landmark('Aqueduct · pier '+(i+1),[x,0,-6.842],m=>spire(m,r,i===end||i===4-end));
   if(i%2)fall(ctx,pier,i);
  }
 }

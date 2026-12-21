@@ -168,5 +168,5 @@ export function makeBird(art,board){
  function anchor(key){
   return joints[key]?.getWorldPosition(tip).toArray();
  }
- return {update,dispose,anchor};
+ return {root:solids,update,dispose,anchor};
 }

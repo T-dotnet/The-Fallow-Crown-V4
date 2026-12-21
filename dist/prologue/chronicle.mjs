@@ -1,4 +1,4 @@
-import {route as editionURL} from '../v3/routes.mjs';
+import {route as editionURL,isV4} from '../v3/routes.mjs';
 // Each shot is tied to the spoken cue that motivates the cut. Timings are
 // absolute so a jump by keyboard, a seek, and natural playback agree.
 import {cues,leaves,duration,current} from './cues.mjs';
@@ -21,14 +21,15 @@ const shots=[
  ['crossing',cue('home-4'),'east',.53,.41]
 ];
 const model=new Set(['lesson','sluice','bell','crossing']);
+const icons=isV4()?{valley:'/v4/art/valley.webp',vesna:'/v4/art/promise.webp'}:{};
 export const sequence=shots.map(([id,start,plate,x,fade],index)=>({
  index,id,start,end:shots[index+1]?.[1]??duration,plate,x,fade,
- theatre:model.has(id),file:plate+'.webp'
+ theatre:model.has(id),file:icons[id]||plate+'.webp'
 }));
 
 export function place(time){
  time=Math.min(duration,Math.max(0,Number.isFinite(time)?time:0));
- const shot=sequence.find(s=>time<s.end)??sequence.at(-1);
+ const shot=sequence.find(s=>time<s.end)??sequence[sequence.length-1];
  const after=sequence[shot.index+1];
  const shade=Math.max(shot.fade?1-(time-shot.start)/shot.fade:0,
   after?1-(shot.end-time)/after.fade:1-(duration-time)/1.15,0);

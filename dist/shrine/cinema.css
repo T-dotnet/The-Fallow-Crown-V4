@@ -171,6 +171,7 @@ dialog.cinema::backdrop{background:#041019;backdrop-filter:none}
  .cinema .cine-brand h2{font-size:clamp(14px,4.2vw,18px)}
  .cinema .cine-brand small{letter-spacing:.05em}
  .cinema button[data-film=exit]{padding-inline:10px}
+ html[data-illumination=v4] .cinema button[data-film=exit]{max-inline-size:max(108px,100vw - 230px);white-space:normal}
  .cinema button[data-film=listen]{font-size:14px;top:calc(max(13px,env(safe-area-inset-top)) + 50px)}
 }
 @media (max-height:510px){

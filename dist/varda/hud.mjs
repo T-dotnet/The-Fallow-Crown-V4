@@ -1,7 +1,8 @@
 import {divider,gildedSun,metal,pennant} from '../shrine/battle-ornaments.mjs';
 import {commandMetal,invokeCommand} from '../v2/command-art.mjs';
 import {phoneCommands} from '../v2/phone-command.mjs';
-import {campaign3} from '../v3/routes.mjs';
+import {campaign3,isV4} from '../v3/routes.mjs';
+import {previewInset} from '../v4/ui/orders.mjs';
 import {header,focusAfterDraw} from '../v3/command/field.mjs';
 import {condition} from '../v3/command/weather.mjs';
 import {esc,glyph,life,portrait} from './hud-art.mjs';
@@ -139,6 +140,8 @@ function markers(root,board,rules){
   }
   if(s.result||!box)return;
   const taken=[],avoid=legal.map(id=>project(id,.04));
+  const halo=world.art.illumination?.haloBounds(world.art.project);
+  if(halo)taken.push(halo);
   const cue=vm.target||vm.cursor;
   const moving=vm.mode==='move'||vm.mode==='jump';
   const compact=box.small;
@@ -273,8 +276,9 @@ export function createHud(send,ctx,board,rules){
   phone.layout(w,h,header,bar);
   const nav=tools.getBoundingClientRect();
   const short=h<=510,small=w<680||short;
+  const margin=short?39:small?55:65;
   const inset={top:Math.ceil(header.bottom+5),left:Math.ceil(header.left),
-   right:Math.ceil(w-header.right),bottom:Math.ceil(h-bar.top+(short?39:small?55:65))};
+   right:Math.ceil(w-header.right),bottom:Math.ceil(h-bar.top+(isV4()?previewInset(w,h,margin):margin))};
   if(nav.width>nav.height)inset.top=Math.ceil(nav.bottom+4);
   else if(nav.width)inset.right=Math.ceil(w-nav.left+4);
   box={small,top:inset.top,left:inset.left,right:w-inset.right,bottom:Math.min(h-inset.bottom,dock.getBoundingClientRect().top-4)};

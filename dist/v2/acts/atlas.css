@@ -382,3 +382,16 @@ html[data-campaign=true] .entries button:focus-visible{outline-offset:-5px}
  .entries button:has(.hc-row){padding-block:3px}
  .entries button:has(.hc-row) strong{font-size:14px}
 }
+
+html[data-v4-page=acts] .play-ahead{
+ margin-top:.45em;color:#ffdc88;font-size:clamp(14px,1.13vw,21px);font-weight:590;line-height:1.23;text-wrap:pretty
+}
+html[data-v4-page=acts] .play-ahead:not([hidden]) + :is(.actions,.enter){margin-top:.65em}
+@media(max-width:760px) and (orientation:portrait),(max-width:550px){
+ html[data-v4-page=acts] .story:has(.play-ahead:not([hidden])){padding-top:clamp(68px,24vw,165px)}
+}
+@media(max-height:400px) and (orientation:landscape){
+ html[data-v4-page=acts] .play-ahead{font-size:13px;margin-top:4px}
+ html[data-v4-page=acts] .play-ahead:not([hidden]) + .actions{margin-top:5px}
+ html[data-v4-page=acts] .story:has(.play-ahead:not([hidden])) .label{display:none}
+}

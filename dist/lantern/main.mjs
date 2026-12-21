@@ -181,8 +181,9 @@ function ready(){
 function resumeSlot(index){
  if(index!==undefined&&!book.load(index))return false;
  const {screen:restore,id:which,heroic:echo}=resumePoint(book.raw);
- if(echo)return leave(heroicLink(restore,which,{arrived:'1'}),true);
- leave(link(restore,which,restore==='scene'?{arrived:'1'}:{}),true);return true;
+ if(echo)leave(heroicLink(restore,which,{arrived:'1'}),true);
+ else leave(link(restore,which,restore==='scene'?{arrived:'1'}:{}),true);
+ return true;
 }
 if(loading)loading.step('hud');
 const ctx={edition,id,profile:book.profile,suspended:inBattle(book.current.battles[id]),returnTo:back,book,go,prefs,step:loading?.step,ready,capture,replay:filmReplay,back:()=>go('back')};

@@ -33,5 +33,6 @@ export async function makeCrown(art,board){
  }
  function dispose(){keeper.dispose()}
  pose(0);
- return {root,pose,dispose};
+ await keeper.ready;
+ return {root,pose,dispose,keeper:keeper.body,ready:keeper.ready};
 }

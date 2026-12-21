@@ -1,3 +1,5 @@
+import {paintedPortrait} from '../shrine/portraits.mjs';
+
 // Miniature enamel portraits. The same artwork is readable inside
 // the crown arch on the contract book, the battlefield and the tavern rail.
 const red=`
@@ -102,7 +104,15 @@ const ochre=`
  <path fill="#dffff1" d="M44 69L45 62L52 58ZM57 79L64 71L61 77Z"/>
  <path fill="#2b161d" stroke="url(#leaf)" stroke-width="2" d="M17 119L25 114L44 149H34ZM107 110L113 115L97 149H86Z"/>
  <circle cx="70" cy="124" r="10" fill="url(#leaf)"/><circle cx="70" cy="124" r="6" fill="#ba2420"/>`;
-export const artisan=miniature(ochre);
+export const artisan=paintedPortrait('Anka')||miniature(ochre);
 
 const faces={torch:miniature(red),marshal:miniature(blue)};
-export const headshot=id=>Object.hasOwn(faces,id)?faces[id]:'';
+// Use the painted icons across V3's recruiting, battle and chapter views.
+// Earlier editions retain the self-contained miniature for older saves.
+const portraits={torch:'/varda/portraits/lida.webp',marshal:'/varda/portraits/marko.webp'};
+export function headshot(id){
+ const portrait=paintedPortrait(id);
+ if(portrait)return portrait;
+ if(!Object.prototype.hasOwnProperty.call(faces,id))return '';
+ return globalThis.document?.documentElement?.dataset?.edition==='v3'?portraits[id]:faces[id];
+}

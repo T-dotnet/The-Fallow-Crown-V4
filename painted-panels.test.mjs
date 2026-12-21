@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {panels,winterPanels,vardaPanels,windowInto} from './dist/shrine/atlas-plates.mjs';
+import {riverPanels,winterPanels,vardaPanels,windowInto} from './dist/shrine/atlas-plates.mjs';
+import {riverAnchors} from './dist/shrine/atlas-view.mjs';
 import {winterAnchors} from './dist/shrine/winter-cartography.mjs';
 import {coords} from './dist/varda/atlas-paint.mjs';
 import {story} from './dist/varda/story.mjs';
@@ -11,7 +12,7 @@ const winter={entries:winterPanels,sourceWidth:1671,known:new Set(['scales','tow
 
 test('Close-up art covers its location with more source detail than the original atlas',()=>{
  const keys=new Set();
- for(const [entries,width,anchors] of [[panels,1672],[winterPanels,1671,winterAnchors],[vardaPanels,1672,coords]]){
+ for(const [entries,width,anchors] of [[riverPanels,1672,riverAnchors],[winterPanels,1671,winterAnchors],[vardaPanels,1672,coords]]){
   for(const {key,anchor=key,also=[],rect:[x,y,w,h],feather:[l,t,r,b]} of entries){
    assert.ok(!keys.has(key),key);
    keys.add(key);
@@ -29,6 +30,7 @@ test('Close-up art covers its location with more source detail than the original
    assert.ok(columns>w&&rows>h,key+' must have more native pixels along each axis');
   }
  }
+ assert.deepEqual(riverPanels.map(p=>p.anchor||p.key).sort(),Object.keys(riverAnchors).sort());
  assert.deepEqual(winterPanels.map(p=>p.anchor||p.key).sort(),Object.keys(winterAnchors).sort());
  assert.deepEqual(names(vardaPanels),story.map(c=>c.id).sort());
  assert.deepEqual(vardaPanels.flatMap(p=>[p.key,...(p.also||[])]).sort(),Object.keys(coords).sort());

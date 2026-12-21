@@ -67,7 +67,7 @@ function stance(a,t){
 
 // Mara rests her weight over the sword-side heel. The eyes lead a small
 // shoulder turn to each side, then settle back on the route in front of her.
-function survey(p,amount){
+function survey(p,amount,rest){
  const t=p.clock%10,cycle=t*PI/5;
  const gaze=s=>-.233*beat(s,1.14,1.64,2.4,3.55)+.185*beat(s,5.48,6.21,6.92,8.35);
  const breath=sin(3*cycle+.15*sin(cycle)),sway=sin(cycle+.26);
@@ -80,9 +80,9 @@ function survey(p,amount){
  p.pitch+=amount*(-.131-.027*sway+.142*glance);
  p.look+=amount*(-.326+glance-.123*follow);
  p.roll+=amount*(.022-.09*glance);
- p.hand.lerp(V(.257+.009*sway,.026+.007*breath,.086-.011*breath),amount);
+ p.hand.lerp(V((rest?.rx??.257)+.009*sway,(rest?.ry??.026)+.007*breath,.086-.011*breath),amount);
  p.sword.slerp(quat(2.238+.018*sin(3*cycle-.48),.862+.055*sway,.101),amount);
- p.left.lerp(V(-.272,.128+.008*breath,.235),amount);
+ p.left.lerp(V(rest?.lx??-.272,(rest?.ly??.128)+.008*breath,.235),amount);
  p.shield.slerp(quat(-.147,-.725+.024*sway,-.178),amount);
 }
 
@@ -155,12 +155,13 @@ function present(a,p){
 // her lamp high enough to read a face by its light.
 export function companionBase(a,clock,guard=null){
  const p=stance(a,clock);
- if(a.ally)companion(a,p);else if(a.id==='mara'&&!guard)survey(p,1);
+ if(a.ally)companion(a,p);else if(a.id==='mara'&&!guard)survey(p,1,a.restWrists);
  if(guard)brace(p,1,guard);
  return p;
 }
 
 function companion(a,p){
+ const rest=a.restWrists;
  const t=p.clock*PI/5,b=sin(3*t),c=sin(2*t+.45);
  const glance=beat(p.clock%10,2.1,2.65,3.54,4.2)-beat(p.clock%10,6,6.53,7.36,8.4);
  p.pitch-=.096+.023*b;p.look+=.168*glance;p.rest=.68;
@@ -170,9 +171,9 @@ function companion(a,p){
  p.sword.copy(quat(.153+.031*b,-.35,-.087));
  if(a.id==='archer'){
   p.turn-=.205;p.look+=.213;p.lean+=.021;
-  p.hand.set(.329,.159+.007*b,.237+.011*c);
+  p.hand.set(rest?.rx??.329,(rest?.ry??.159)+.007*b,.237+.011*c);
   p.sword.copy(quat(.247+.014*c,.56,-.41+.013*b));
-  p.left.set(-.146,.089+.007*c,.164);
+  p.left.set(rest?.lx??-.146,(rest?.ly??.089)+.007*c,.164);
  }else if(a.id==='guard'){
   p.turn+=.348;p.look-=.281;p.y-=.036;p.guarded=.69;
   p.left.set(-.222,.154+.007*c,.269);
@@ -186,8 +187,8 @@ function companion(a,p){
   p.sword.copy(quat(-.028+.02*b,-.072,-.021));
  }else if(a.id==='mage'){
   p.lean-=.047;p.turn-=.142;p.look+=.148;
-  p.hand.set(.319,.225+.008*b,.171);
-  p.left.set(-.336,.17+.021*c,.184);
+  p.hand.set(rest?.rx??.319,(rest?.ry??.225)+.008*b,.171);
+  p.left.set(rest?.lx??-.336,(rest?.ly??.17)+.021*c,.184);
   p.shield.copy(quat(-.98,-.84,-.52));
   p.sword.copy(quat(.037+.014*c,-.095,-.154+.017*b));
  }else if(a.id==='smith'){
@@ -1096,6 +1097,7 @@ export function animate(a,time,event=null,progress=1,options={}){
  }
  if(held&&heldPoses.get(a)===held)return;
  heldPoses.set(a,held);
+ a.expression?.(event,t,time,options);
  const clock=reduce||freeze?0:time+({mara:0,mire:1.75,extra:3.34,archer:4.7,guard:7.23,mage:2.17,healer:5.86,smith:8.61,scout:3.98}[id]||0);
  const p=stance(a,clock);
  a.walk=null;
@@ -1111,7 +1113,7 @@ export function animate(a,time,event=null,progress=1,options={}){
     else if(!guard&&struck)busy=beat(t,.46,.617,.751,1);
    }
    if(a.fitting&&!event)present(a,p);
-   else survey(p,1-busy);
+   else survey(p,1-busy,a.restWrists);
   }
   if(!reduce&&attacking){
    const kind=active?e.kind:e.attack;
@@ -1146,6 +1148,9 @@ export function animate(a,time,event=null,progress=1,options={}){
   }
  }
  if(!reduce&&!freeze)options.perform?.(a,p,e,t,options);
+ // Wardrobes and static poses don't run the combat performance layer.
+ if((reduce||!options.perform)&&!guard&&!dead&&(reduce||!event))a.restingTool?.(p,1);
  if(dead)collapse(p,collapseTime);
+ a.moveShoulders?.(p,t,active);
  plant(a,p,!reduce&&options.aside);reach(a,p);drape(a,p);bow(a,p);
 }

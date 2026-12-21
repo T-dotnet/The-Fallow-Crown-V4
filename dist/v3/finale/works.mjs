@@ -80,8 +80,33 @@ function scoop(m){
  flower(m,[0,0,.336],.326,pine);
 }
 
-export function quarry({site,r,board}){
- for(const s of pair){
+// A narrower axle fits the tray between the last switchback and the
+// gilded lip. The outlying aqueduct and mine stay on the open-water map.
+function drain(site,board){
+ site('East spillway',[6.79,0,-1.04],-.58,({m,moving,tick})=>{
+  const centre=[0,.948,0];
+  const wheel=moving('Buckets of the quarry drain',centre,f=>stamp(f,zero,0,.68,scoop));
+  for(const d of pair){
+   const z=.377*d;
+   for(const side of pair){
+    const foot=[side*.54,.014,z];
+    m.box(foot,[.247,.22,.197],brass,METAL);
+    strut(m,foot,[0,.948,z],.069,oak,WOOD,6);
+   }
+   strut(m,[-.427,.226,z],[.427,.226,z],.048,cedar,WOOD);
+  }
+  strut(m,[0,.948,-.54],[0,.948,.46],.127,brass,METAL,10);
+  flower(m,[0,.948,.482],.213);
+  tick((t,state,clip)=>{
+   const cuts=board.anchors.reduce((n,id)=>n+worked(state,clip,id),0);
+   wheel.rotation.z=.236*t+.414*cuts;
+  });
+ },.098);
+}
+
+export function quarry({site,r,board,diorama}){
+ if(diorama)drain(site,board);
+ else for(const s of pair){
   site('Dry aqueduct · '+s,[s*8.342,0,-5.641],-s*.706,({m})=>{
    gallery(m,r,s);
    for(let i=0;i<4;i++){
@@ -125,7 +150,8 @@ export function quarry({site,r,board}){
    }
   },s===1?.185:1.04);
  }
- site('Cut marble for the palace',[-.031,.048,7.786],-.088,({m,mount,tick})=>{
+ site('Cut marble for the palace',diorama?[5.24,.048,5.39]:[-.031,.048,7.786],-.088,({m,mount,tick})=>{
+  if(diorama)mount.scale.setScalar(.67);
   hull(m,3.427,1.162,pine);
   for(let j=0;j<3;j++)m.box([-.178,.461+.209*j,0],[1.51-.114*j,.199,.716],j%2?'d4a678':'efd2a6');
   for(const d of pair)m.tube([[-.18+d*.41,.317,-.39],[-.18+d*.41,1.007,-.368],[-.18+d*.41,1.007,.373],[-.18+d*.41,.31,.397]],.026,oak,WOOD,5);

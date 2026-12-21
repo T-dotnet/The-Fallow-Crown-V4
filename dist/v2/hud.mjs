@@ -3,17 +3,22 @@ import {dossier} from './dossier.mjs';
 import {metal,pennant,arch,brocade,divider} from '../shrine/battle-ornaments.mjs';
 import {commandButton,commandMetal,endButton,invokeCommand,locket} from './command-art.mjs';
 import {phoneCommands} from './phone-command.mjs';
-import {route as destination,campaign3} from '../v3/routes.mjs';
+import {blurRow} from '../v3/lens/controls.mjs';
+import {route as destination,campaign3,isV4} from '../v3/routes.mjs';
+import {paintedPortrait,unitPortrait} from '../shrine/portraits.mjs';
 import {header,commandRow,focusAfterDraw,squareChoice} from '../v3/command/field.mjs';
 import {artCopy,chanceLabel,condition,skyReport,targetState} from '../v3/command/weather.mjs';
-import {iconEdition,campaign,journey,board,chapter,mapId,rules,cell,bells,options,danger,hint,objective,targets,glassfen,focusHeight,titleOfBattle} from './edition.mjs';
+import {iconEdition,campaign,journey,board,chapter,mapId,rules,cell,bells,options,danger,hint,objective,targets,glassfen,focusHeight,titleOfBattle,openingOrder} from './edition.mjs';
 import {icon} from '../shrine/icons.mjs';
 import {relicCuts,relicIcon} from '../shrine/relic-icons.mjs';
 import {afterOrder,describe,forecast,terrain,orderState,waterLevel} from './tactics.mjs';
+import {impactBar} from '../v4/ui/impact.mjs';
+import {matchupBar} from '../v4/ui/matchup.mjs';
+import {previewAction,previewInset,targetControls} from '../v4/ui/orders.mjs';
 import * as field from './campaign-hud.mjs';
 const route=journey?field.destinations(mapId):null;
 const $=q=>document.querySelector(q);
-const portrait=id=>'../shrine/art/'+(id==='mara'?'mara.webp':'ally-'+({ivo:'archer',sela:'mage'}[id]||id)+'.jpg');
+const portrait=id=>paintedPortrait(id)||'../shrine/art/'+(id==='mara'?'mara.webp':'ally-'+({ivo:'archer',sela:'mage'}[id]||id)+'.jpg');
 const hp=a=>'style="--hp:'+100*a.hp/a.max+'%"';
 const keys={controls:'info',reset:'overview',pin:'arrow',ring:'chime',channel:'tempest',repair:'mallet',storm:'lightning',menu:'options',list:'tiles',back:'left',view:'inspect',guide:'info',dressing:'health',hammer:'mallet'};
 const sigil=k=>icon(keys[k]||k);
@@ -23,7 +28,8 @@ const row=(id,label,pic=id,tail='')=>'<button class="row" data-do="'+id+'">'+sig
 const tide=waterLevel;
 const name=(s,id)=>s.units.find(a=>a.id===id);
 const exposure=(s,u)=>condition(s,board,u,rules.wet);
-const menuLink='<a class="atlas-link" href="'+destination('/v2/menu/')+'">'+icon('crown')+'Main menu'+icon('right')+'</a>';
+const menuLink='<a class="atlas-link" href="'+destination('/v2/menu/',campaign3()||isV4())+'">'+icon('crown')+'Main menu'+icon('right')+'</a>';
+const visit=isV4()?'/v4/visit/':'/visit/';
 const diaryLink='<a class="atlas-link" href="'+destination('/v2/diary/')+'">'+icon('quill')+'Adventure Diary'+icon('right')+'</a>';
 const atlas=()=>'<a class="atlas-link" href="'+destination('/v2/acts/'+(journey?'#'+mapId:''))+'">'+icon('book')+'Chapter select'+icon('right')+'</a>';
 const mapLink=()=>journey?'<a class="atlas-link" href="'+field.mapURL(mapId)+'">'+icon('map')+'Campaign map'+icon('right')+'</a>':'';
@@ -98,7 +104,7 @@ function conclusion(vm){
   const rewards=vm.saveWarning?null:vm.rewards;
   return resultSheet({...base,chapter:chapter.title,error:vm.saveWarning,
    copy:won?'':chapter.brief,gains:winnings(rewards||{}),...field.firstGift(rewards),
-   primary:won?'<a data-primary data-ending href="'+next+'" aria-label="Continue to closing scene">'+icon('play')+'Continue</a>':retry('Retry'),
+   primary:won?'<a data-primary data-ending href="'+next+'" aria-label="'+(isV4()?'Watch closing scene':'Continue to closing scene')+'">'+icon('play')+(isV4()?'Watch closing scene':'Continue')+'</a>':retry('Retry'),
    secondary:'<a href="'+map+'">'+icon('map')+'Map</a>',
    label:rewards?'Rewards & options':'More options',
    extra:field.earnings(rewards)+field.companyLinks(vm,route)+atlas()+menuLink+(won?replay:'')});
@@ -108,8 +114,8 @@ function conclusion(vm){
   (won?'The bells answer. A hundred boats turn for home.':'Interrupt the Cantors or ring a wheel before they loose their arrows.');
  const result=glassfen?(s.beacon?'Beacon lit':'Beacon dark')+(s.channelled?' · Rune read':''):s.bells.length+' of 2 bells';
  return resultSheet({...base,chapter:titleOfBattle,copy:ending,caption:'Round '+s.round+' · '+result,
-  primary:retry(won?'Play again':'Retry'),secondary:iconEdition?'':menuLink,label:'More options',
-  extra:iconEdition?'<a href="/visit/">The Fallow Crown</a>':atlas()+diaryLink+otherEncounter()+'<a href="/visit/">The Fallow Crown</a>'});
+  primary:retry(won?'Play again':'Retry'),secondary:iconEdition&&!isV4()?'':menuLink,label:'More options',
+  extra:(iconEdition?'':atlas()+diaryLink+otherEncounter())+'<a href="'+visit+'">The Fallow Crown</a>'});
 }
 
 function nextWater(s){
@@ -146,12 +152,15 @@ function pinPoint(origin,occupied,tiles,rails){
 
 // Keep health labels apart when three allies share a narrow causeway. A
 // fine line still points to the original crest above the model's head.
-function labelPoint(point,occupied,rails){
+function labelPoint(point,occupied,rails,halo){
  const [x,y]=point;
  if(!rails||x<rails.left||x>rails.right||y<rails.top||y>rails.bottom)return point;
  const small=innerWidth<=535||innerHeight<=500;
  const w=small?35:48,h=small?18:35;
- const free=(u,v)=>!occupied.some(([a,b])=>Math.abs(u-a)<w&&Math.abs(v-15-b)<h);
+ const free=(u,v)=>{
+  if(halo&&Math.abs(u-halo[0])<w*.46+halo[2]&&Math.abs(v-(small?11:19)-halo[1])<halo[3]+h*.36)return false;
+  return !occupied.some(([a,b])=>Math.abs(u-a)<w&&Math.abs(v-15-b)<h);
+ };
  if(free(x,y))return point;
  let best=point,score=Infinity;
  for(const dx of [-w,-w/2,0,w/2,w])for(const dy of [0,-h/2,-h,h/2,h]){
@@ -165,6 +174,8 @@ function labelPoint(point,occupied,rails){
 
 // Reading a unit is independent of the active hero and any pending order.
 function picture(unit){
+  const painted=unitPortrait(unit);
+  if(painted)return '<img src="'+painted+'" alt="">';
   if(unit.side==='hero')return '<img src="'+portrait(unit.id)+'" alt="">';
   if(!glassfen)return sigil(unit.id==='knight'?'bash':'arrow');
   if(board.boss)return relicIcon(cuts,unit.id)||sigil('enemy');
@@ -236,6 +247,7 @@ export function createHud(send){
   read(vm,s);
   const strikes=glassfen&&['','move','arts','beacon','repair','channel'].includes(vm.mode)?targets(s,'strike'):[];
   const legal=targets(s,vm.mode),enemy=a=>a.side==='enemy',occupied=[];
+  const halo=scene.art.illumination?.haloBounds(p);
   for(const u of s.units){
    if(!u.hp)continue;
    const cellPoint=cell(u.at),chosen=u.id===s.active;
@@ -249,7 +261,7 @@ export function createHud(send){
    const text=u.name+', '+u.hp+' of '+u.max+' HP. '+u.at+(cut?', interrupted':'')+(state?', '+state:'');
    if(text!==m.title){
     m.title=text;m.setAttribute('aria-label',text);
-    m.innerHTML='<span>'+(cut?'Quiet':u.hp)+'</span><b class="line" '+hp(u)+'></b><i></i>';
+    m.innerHTML='<span>'+(cut?(isV4()?'Interrupted':'Quiet'):u.hp)+'</span><b class="line" '+hp(u)+'></b><i></i>';
    }
    // The low horns sit just below the queen's mosaic. Anchor the tag to
    // the armour, leaving the camera's taller focus point unchanged.
@@ -260,7 +272,19 @@ export function createHud(send){
     const t=cell(destination),xy=p(t.p);
     if(Math.abs(xy[0]-pos[0])<35&&Math.abs(xy[1]-pos[1]+13)<32){m.hidden=true;continue}
    }
-   const label=s.timeline?labelPoint(pos,occupied,rails):pos;
+   // At the shrine's upper terrace, keep the beast's tag clear of the
+   // painted face. Project the cheek at the current zoom and bearing so
+   // the tag returns over the horns when the player turns the camera.
+   let pin=pos;
+   if(isV4()&&u.id==='thorn'&&u.at==='H2'){
+    const [x,y]=p([2.6,3.35,-3.95]);
+    const radius=Math.abs(p([2.6,2.68,-3.95])[1]-y);
+    const side=pos[0]>=x?1:-1;
+    const edge=x+side*(radius+(innerWidth<535?16:23));
+    if(Math.abs(pos[0]-x)<radius+20&&Math.abs(pos[1]-20-y)<radius*1.5&&
+       edge>25&&edge<innerWidth-25)pin=[edge,pos[1]];
+   }
+   const label=s.timeline?labelPoint(pin,occupied,rails,halo):pin;
    if(label!==pos){
     const dx=pos[0]-label[0],dy=pos[1]-label[1];
     m.classList.add('offset');
@@ -351,7 +375,7 @@ export function createHud(send){
    const price=turns?field.actionPoints(id,obj,arts,choice):'';
    const glyph=armed?sigil(choice.id):id==='bag'||id==='arts'?'':sigil(id);
    const detail=third?[obj.label,armed&&choice.label,armed&&choice.cost&&choice.cost+' Focus',obj.reason||obj.description].filter(Boolean).join(' · '):obj.reason||obj.label;
-   return commandButton(id,label,detail,on,obj.enabled,glyph,price);
+   return commandButton(id,label,detail,on,obj.enabled,glyph,price,armed&&{label:choice.label,focus:choice.cost});
   }).join('');
   let pre='',message=vm.message||hint(s);
   if(vm.pending){
@@ -360,8 +384,12 @@ export function createHud(send){
    if(state)q.title+=' · '+state;
    const confirm=mode==='end'?(q.lethal?'End anyway':'End turn'):choice?.label?.length>12?'Confirm':choice?.label||'Confirm';
    const next=turns?field.handoff(s,q):'';
+   const matchup=q.pair&&choice&&matchupBar(q.pair,{choice,picture,glyph:sigil,
+    detail:[q.title,q.copy].filter(Boolean).join(' · '),line:next,format:chanceLabel});
    pre='<div class="aim'+(q.lethal?' lethal':q.warning?' risky':'')+'">'+btn('cancel','Cancel order (Esc)','close')+
-    '<span class="outlook"><b>'+q.title+'</b>'+chanceLabel(q.copy)+(next?'<small>'+next+'</small>':'')+'</span><button title="Confirm order (Enter)" class="confirm" data-do="confirm">'+confirm+'</button></div>';
+    (matchup||'<span class="outlook"><b>'+q.title+'</b>'+chanceLabel(q.copy)+impactBar(q)+(next?'<small>'+next+'</small>':'')+'</span>')+
+    (isV4()&&target?targetControls(targets(s,mode),target):'')+
+    '<button title="Confirm order (Enter)" class="confirm" data-do="confirm">'+(matchup?'Confirm':confirm)+'</button></div>';
    message=q.title+'. '+q.copy+' '+next;
   }else if(s.bag&&(mode==='arts'||mode==='bag')){
    pre=field.orders(vm,items,sigil,board);
@@ -372,9 +400,12 @@ export function createHud(send){
    const orders=s.units.filter(u=>u.hp&&u.side==='hero'&&(!u.moved||!u.acted));
    const other=orders.some(u=>u.id!==s.active);
    const next=!turns&&other&&(a.moved||a.acted)?'<button data-do="next-hero" class="next-hero" title="Next hero with orders left">Next hero'+icon('right')+'</button>':'';
+   const suggested=!vm.message&&openingOrder(s,items);
+   const lesson=suggested?.id===mode?suggested:null;
+   if(lesson)message=lesson.text;
    if(s.bag&&choice?.group==='art'&&vm.message)message=choice.label+' · '+vm.message;
    pre='<div class="hint">'+extra.map(o=>'<button class="'+(o.id==='undo'?'undo':'call')+'" data-do="'+o.id+'">'+sigil(o.id)+o.label+(o.ap?' · '+o.ap+' AP':'')+'</button>').join('')+
-    '<span class="advice">'+message+'</span>'+next+'</div>';
+    '<span class="advice">'+message+'</span>'+next+(isV4()&&(!extra.length||lesson)?previewAction(vm,message,targets,choice,lesson):'')+'</div>';
   }
   const stats=a.name+' · '+a.hp+' of '+a.max+' HP · '+(turns?a.ap+' of '+a.maxAP+' AP · ':'')+a.focus+' of '+a.maxFocus+' Focus';
   if(third)dock.innerHTML=pre+commandRow({u:a,picture:picture(a),commands:actions,done:!!s.result,round:!turns});
@@ -396,16 +427,28 @@ export function createHud(send){
    }else{
     title=action.label+' · '+a.name;
     const warnings=danger(s),posts=crossings(s);
-    const legal=targets(s,vm.mode);
-    const objectives=third&&rules.objectiveTiles?.(s);
-    const intro=third?'<p>'+[action.description,'Choose a square to preview.'].filter(Boolean).join(' ')+'</p><div class="tile-list v3-squares">':
+    let legal=targets(s,vm.mode);
+    let recommended;
+    if(isV4()&&mapId==='glassfen'&&!vm.pending){
+     const order=openingOrder(s,options(s));
+     const at=vm.mode==='move'?hint(s).match(/\b[A-Z]\d{1,2}\b/)?.[0]:order?.id===vm.mode?order?.at:null;
+     if(legal.includes(at)){
+      recommended=at;
+      legal=[at,...legal.filter(id=>id!==at)];
+     }
+    }
+    const standalone=iconEdition&&isV4(),detailed=third||standalone;
+    const objectives=detailed&&rules.objectiveTiles?.(s);
+    const instruction=isV4()&&vm.pending&&legal.includes(vm.target)?
+     'Choose '+vm.target+' again to confirm.':'Choose a square to preview.';
+    const intro=detailed?'<p>'+[action.description,instruction].filter(Boolean).join(' ')+'</p><div class="tile-list v3-squares">':
      '<p>'+action.description+' Red tiles are threatened.</p><div class="tile-list">';
     body=intro+legal.map(id=>{
      const point=posts.find(o=>o.at===id);
      const occupant=s.units.find(u=>u.hp&&u.at===id);
-     if(third)return squareChoice({at:id,subject:occupant?.name||point?.title||terrain(s,id),
+     if(detailed)return squareChoice({at:id,subject:occupant?.name||point?.title||terrain(s,id),
       hp:occupant?.hp,condition:exposure(s,occupant),objective:objectives?.includes(id)||point&&point.id!=='repair',
-      threats:warnings[id]?.map(i=>i.label)||[],selected:vm.target===id});
+      threats:warnings[id]?.map(i=>i.label)||[],selected:vm.target===id,suggested:id===recommended});
      const subject=point?.title||occupant&&[occupant.name,exposure(s,occupant)].filter(Boolean).join(' · ')||terrain(s,id);
      const title=id+' · '+subject+(warnings[id]?' · Threatened':'');
      return '<button class="'+(warnings[id]?'danger':'')+'" data-do="tile" data-key="'+id+'" title="'+title+'" aria-label="'+title+'">'+
@@ -431,7 +474,7 @@ export function createHud(send){
    body=guide(s);
   }else if(key==='controls'){
    title='Controls';
-   body='<h3>Touch and mouse</h3><p>'+(s.timeline?'Tap a portrait to inspect that unit.':'Choose a portrait or a hero.')+' Tap a lit square to see the outcome. Tap the square again or use the green button to commit. Use × to cancel. The quill opens a list of reachable squares.</p>'+
+   body='<h3>Touch and mouse</h3><p>'+(s.timeline?'Tap a portrait to inspect that unit.':'Choose a portrait or a hero.')+' Tap a lit square to see the outcome. Tap the square again or use the green button to commit. Use × to cancel. '+(isV4()?'Open Tiles to choose a square from a list.':'The quill opens a list of reachable squares.')+'</p>'+
     '<p>Drag to pan. Turn with two fingers, right-drag or Shift-drag. Pinch or scroll to zoom around a square. The reticle finds your hero or target. The circular arrow resets the view.</p>'+
     '<h3>Keyboard</h3><div class="bindings">'+[
      ['1 · 2 · 3',s.timeline?'Inspect heroes':'Choose Mara, Ivo or Sela'],['Arrows','Move the cursor'],['[  ]','Cycle legal targets'],['Enter','Choose or confirm'],['Esc','Cancel, stop Auto or skip'],['Shift + A','Toggle Auto battle'],['M · X','Move or strike'],['C · G','Arts or guard'],['4 · 5','First or second Art'],
@@ -445,14 +488,21 @@ export function createHud(send){
   }else if(key==='restart-check'){
    title='Restart the encounter?';body=(journey?'<p>Replay with your current party, gear and supplies. This clears the orders and unbanked JP for this battle. Spent items stay spent.</p>':'<p>Your orders from this battle will be cleared. Campaign saves are separate.</p>')+row('restart','Restart','replay');
   }else{
-   const company=journey?mapLink()+field.companyLinks(vm,route)+(!s.result&&(!s.bag||field.destinations(mapId).deployed)?'<p class="resume-note">Restart to use your current party, gear and supplies.</p>':''):'<p>Version '+(third?'3':'2')+' · Standalone encounter</p>';
+   const company=journey?mapLink()+field.companyLinks(vm,route)+(!s.result&&(!s.bag||field.destinations(mapId).deployed)?'<p class="resume-note">Restart to use your current party, gear and supplies.</p>':''):'<p>Version '+(isV4()?'4':third?'3':'2')+' · Standalone encounter</p>';
    const autoplay=s.result?'':row('auto','Auto battle',vm.auto?'pause':'play',vm.auto?'On':'Off')+
     '<p class="auto-note">Plays turns without using supplies. Stop at any time, even during an animation.</p>';
-   title=titleOfBattle;body=company+autoplay+row('details','View details','view')+row('guide','How to play','guide')+row('controls','Controls and shortcuts','move')+row('sound','Sound',vm.sound?'sound':'muted',vm.sound?'On':'Off')+
-    row('cinema','Action camera','video',vm.cinema?'On':'Off')+row('fast','Quick actions','charge',vm.fast?'On':'Off')+
-    row('reduce','Reduce motion','leaf',vm.reduce?'On':'Off')+row('quality','Detail','sun',vm.quality==='auto'?'Adaptive':vm.high?'High':'Performance')+
-    row('reselect','Find '+a.name,'focus')+row('reset','Full battlefield','reset')+row('restart-check','Restart encounter','replay')+
-    atlas()+diaryLink+menuLink+otherEncounter()+'<a href="/visit/">Return to the mini-site</a>';
+   title=titleOfBattle;
+   const help=row('details','View details','view')+row('guide','How to play','guide')+row('controls','Controls and shortcuts','move');
+   const settings=row('sound','Sound',vm.sound?'sound':'muted',vm.sound?'On':'Off')+
+    row('cinema','Action camera','video',vm.cinema?'On':'Off')+blurRow(vm,sigil('inspect'))+
+    row('fast','Quick actions','charge',vm.fast?'On':'Off')+
+    row('reduce','Reduce motion','leaf',vm.reduce?'On':'Off')+row('quality','Detail','sun',vm.quality==='auto'?'Adaptive':vm.high?'High':'Performance');
+   const view=row('reselect','Find '+a.name,'focus')+row('reset','Full battlefield','reset');
+   const restart=row('restart-check','Restart encounter','replay');
+   const more=otherEncounter()+'<a href="'+visit+'">Return to the mini-site</a>';
+   body=isV4()?menuLink+(journey?'<h3>Campaign</h3>':'')+company+(journey?atlas()+diaryLink:'')+
+    '<h3>Battle</h3>'+autoplay+help+view+restart+'<h3>Settings</h3>'+settings+'<h3>Explore</h3>'+more:
+    company+autoplay+help+settings+view+restart+atlas()+diaryLink+menuLink+more;
   }
   paper.classList.toggle('folio',key==='details');
   paper.dataset.page=key;
@@ -480,9 +530,10 @@ export function createHud(send){
   const edge=bar.width&&!horizontal?bar.left:prior?.right??header.right;
   // Keep the frame still when an order expands into a confirmation. The
   // extra row can occupy the same space as the hint and undo controls.
+  const margin=short?33:w<=535?51:50;
   const b={top:prior?.top??Math.ceil((horizontal?bar.bottom:header.bottom)+3),
    left:Math.max(6,header.left),right:Math.max(6,w-edge),
-   bottom:Math.ceil(h-stack.top+(short?33:w<=535?51:50))};
+   bottom:Math.ceil(h-stack.top+(isV4()?previewInset(w,h,margin):margin))};
   // The Arts tray and wrapped hints can sit higher than the fixed camera
   // margin. Move pennants clear of the actual tray without moving the board.
   rails={width:w,height:h,top:b.top,left:b.left,right:w-b.right,bottom:h-b.bottom,

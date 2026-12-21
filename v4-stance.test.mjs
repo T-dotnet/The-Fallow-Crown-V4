@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Box3,Vector3} from './dist/shrine/vendor/three.module.min.js';
+import {animate,companionBase} from './dist/shrine/motion.mjs';
+import {wearJob} from './dist/shrine/vesture.mjs';
+import {company} from './dist/v2/company.mjs';
+import {createCompanion} from './dist/v2/recruits.mjs';
+import {perform} from './dist/v2/performance.mjs';
+import {fitStance} from './dist/v4/scene/stance.mjs';
+
+const position=node=>node.getWorldPosition(new Vector3());
+const cloth=node=>node.children.find(child=>child.isMesh);
+function pose(actor,kind,t,height=0){
+ animate(actor,2.17,kind?{actor:actor.id,kind}:null,t,{perform,height,distance:1});
+ actor.root.updateMatrixWorld(true);
+}
+
+test('V4 fits the three opening heroes once and retains grounded boots and independent grips',()=>{
+ const cast=company({}),other=createCompanion('guard',{});
+ fitStance(other);
+ assert.equal(other.moveShoulders,undefined);
+ for(const actor of Object.values(cast)){
+  const {elbow,hand}=actor.arms[1],{shin,foot}=actor.legs[1];
+  const before=companionBase(actor,0),weaponScale=actor.sword.scale.clone();
+  const lengths=[elbow,hand,shin,foot].map(j=>j.position.y);
+  const greave=cloth(shin),original=greave.geometry.attributes.position.array.slice();
+  fitStance(actor);
+  const fitted=greave.geometry.attributes.position.array.slice();
+  assert.notDeepEqual(fitted,original);
+  fitStance(actor);
+  assert.deepEqual(greave.geometry.attributes.position.array,fitted);
+  assert.deepEqual([elbow,hand,shin,foot].map(j=>j.position.y),lengths.map((n,i)=>n*[1.099,1.085,1.102,1.082][i]));
+  assert.deepEqual(actor.sword.scale,weaponScale);
+  const after=companionBase(actor,0);
+  assert.ok(after.hand.y<before.hand.y&&after.left.y<before.left.y);
+  pose(actor,null,1);
+  for(const leg of actor.legs)assert.ok(Math.abs(new Box3().setFromObject(leg.foot,true).min.y)<.003);
+  assert.ok(position(actor.sword).distanceTo(position(hand))<1e-6);
+ }
+});
+
+test('New sleeves are tailored after a job change without lengthening the skeleton again',()=>{
+ const {mara}=company({}),{elbow}=mara.arms[0];
+ fitStance(mara);
+ const anchor=elbow.position.clone(),shape=cloth(elbow).geometry.attributes.position.array.slice();
+ wearJob(mara,{},'saint');
+ fitStance(mara);
+ assert.equal(cloth(elbow).scale.y,1.081);
+ wearJob(mara,{},'warden');
+ fitStance(mara);
+ assert.deepEqual(cloth(elbow).geometry.attributes.position.array,shape);
+ assert.deepEqual(elbow.position,anchor);
+});
+
+test('V4 shoulders follow the action on seek while the nock and the shield retain their contact points',()=>{
+ const {mara,ivo,sela}=company({});
+ for(const [actor,kind] of [[mara,'parry'],[ivo,'arrow'],[sela,'lightning']]){
+  fitStance(actor);
+  const shoulder=actor.arms[1].shoulder;
+  pose(actor,kind,.3);
+  const mark=shoulder.position.clone();
+  pose(actor,kind,.91);
+  assert.ok(shoulder.position.distanceTo(mark)>.001);
+  pose(actor,kind,.3);
+  assert.deepEqual(shoulder.position,mark);
+ }
+ for(const y of [-.38,0,.38]){
+  pose(mara,'parry',.46,y);
+  const boss=mara.guard.localToWorld(new Vector3(0,0,.136));
+  assert.ok(boss.distanceTo(new Vector3(-.037,.89+.22*y,.596))<.004);
+ }
+ pose(ivo,'arrow',.34499);
+ assert.ok(ivo.nocked.visible);
+ const nock=position(ivo.nocked);
+ for(const node of [ivo.arms[0].hand,...ivo.strings])assert.ok(position(node).distanceTo(nock)<1e-6);
+ pose(ivo,'arrow',.345);
+ assert.equal(ivo.nocked.visible,false);
+});

@@ -187,12 +187,12 @@ function sunWheel(ctx,id,side){
 }
 export function glass(ctx){
  const {k,r,board,make,landmark,mechanism,base:m}=ctx;
- nursery(ctx);
+ if(!ctx.art.diorama)nursery(ctx);
  const gateId=board.goal;
  gate(ctx,gateId,[.477,0,-6.041],{w:1.61,h:1.489,ice:true});
  for(const s of both){
   glasshouse(ctx,[s*4.391,0,-5.482],-s*.251);
-  landmark('Orchard',[s*7.312,0,.191],1.186,1.496,2.695,t=>{
+  if(!ctx.art.diorama)landmark('Orchard',[s*7.312,0,.191],1.186,1.496,2.695,t=>{
    pier(t,r,k,zero,1.179,1.49,.794);
    orangeTree(t,r,[0,.794,0],1.289);
    rosette(t,[0,.432,.719],.219,k.lacquer);
@@ -223,9 +223,12 @@ export function glass(ctx){
     }
    });
    mechanism(id,a=>shard.rotation.y=s*a*(.194+.068*j));
-   mechanism(gateId,a=>{shard.rotation.z=-s*a*(.397+.191*j);shard.position.y=-a*a*5.46});
+   // Let the ice sink more steeply so its tip clears the bevel.
+   const tilt=ctx.art.diorama ? .27+.079*j : .397+.191*j;
+   mechanism(gateId,a=>{shard.rotation.z=-s*a*tilt;shard.position.y=-a*a*5.46});
   }
  }
+ if(ctx.art.diorama)return;
  for(let j=0;j<26;j++){
   const x=r(-7.4,7.4),z=r(2.301,5.55);
   if(Math.abs(x)<4.237)continue;
@@ -389,7 +392,7 @@ function ward(ctx,id,p,side){
 }
 export function hospice(ctx){
  const {board,r,k,base:m,mechanism,landmark}=ctx;
- physicGarden(ctx);
+ if(!ctx.art.diorama)physicGarden(ctx);
  ward(ctx,board.goals[0],[-8.218,0,-1.427],-1);
  ward(ctx,board.goals[1],[0,0,-5.956],0);
  ward(ctx,board.goals[2],[7.808,0,-3.064],1);
@@ -405,8 +408,9 @@ export function hospice(ctx){
  for(const [i,p] of [[0,[-6.848,0,2.978]],[1,[1.114,0,4.576]],[2,[7.927,0,1.467]]]){
   const boat=skiff(ctx,p,i===1?.282:1.013,.953,'dddfd4');
   mechanism(board.goals[i],a=>{
-   boat.position.x=p[0]+a*(i===0?-1.433:i===1?0:1.369);
-   boat.position.z=p[2]+a*1.582;
+   const travel=ctx.art.diorama ? .28*a : a;
+   boat.position.x=p[0]+travel*(i===0?-1.433:i===1?0:1.369);
+   boat.position.z=p[2]+travel*1.582;
   });
  }
  // Waterborne debris on the hospital steps.

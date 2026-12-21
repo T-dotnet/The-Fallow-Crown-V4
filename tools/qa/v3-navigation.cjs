@@ -15,7 +15,7 @@ const storage={
 };
 const base='https://crown.invalid';
 const newURL=href=>new URL(href,base);
-let destination,index=0,readerMap;
+let destination,index=0;
 async function page(href,small){
  const location=newURL(href),{document,window}=parseHTML(read(location.pathname+'index.html'));
  const replace=u=>location.href=new URL(u,location.href);
@@ -31,11 +31,9 @@ async function page(href,small){
  window.scrollTo=()=>{};
  if(location.pathname==='/v3/diary/'){
   window.HTMLElement.prototype.scrollIntoView=()=>{};
-  globalThis.HTMLScriptElement={supports:k=>k==='importmap'};
+  globalThis.HTMLScriptElement={};
   globalThis.ResizeObserver=class{observe(){} disconnect(){}};
-  const {scopes}=JSON.parse(document.querySelector('script[type=importmap]').textContent);
-  const file=src=>pathToFileURL(path.join(dist,src)).href;
-  readerMap=new Map(Object.entries(scopes['/shrine/diary.mjs']).map(([src,target])=>[file(src),file(target)]));
+  assert.equal(document.querySelector('script[type=importmap]'),null);
  }
  for(const d of document.querySelectorAll('dialog')){
   d.showModal=()=>{d.open=true};
@@ -101,11 +99,9 @@ async function checkGallery(){
  panel.remove();
 }
 async function checkDiary(small){
- // Follow the same scoped import map as the illustrated diary reader.
+ // Give each page a new notebook as a fresh navigation would.
  const hook=registerHooks({resolve(spec,ctx,next){
   const result=next(spec,ctx),parent=ctx.parentURL||'';
-  if(parent.includes('/shrine/diary.mjs')&&readerMap.has(result.url))
-   return {url:readerMap.get(result.url)+'?qa='+index,shortCircuit:true};
   if(parent.includes('/diary/')&&(result.url.endsWith('/shrine/diary.mjs')||result.url.endsWith('/v2/diary/progress.mjs')))result.url+='?qa='+index;
   return result;
  }});
@@ -186,14 +182,32 @@ async function run(small){
  assert.equal($('.summons-link').href,'/v3/summons/');
  $('#settings').click();
  assert.ok($('#panel').open);
- for(const label of ['Action','Diorama','Sharp','Action']){
-  assert.equal($('#optic b').textContent,label);$('#optic').click();
+ const blur=$('#background-blur'),style=$('#optic');
+ assert.equal(blur.getAttribute('aria-pressed'),'true');
+ assert.equal(blur.querySelector('b').textContent,'On');
+ assert.equal(/Reduced motion pauses/.test($('#optic-note').textContent),small);
+ for(const label of ['Gentle','Action','Gentle']){
+  assert.equal($('#optic b').textContent,label);style.click();
  }
- assert.equal(book.get('fallow.v3.lens'),'diorama');
+ blur.click();
+ assert.equal(blur.getAttribute('aria-pressed'),'false');
+ assert.equal(blur.querySelector('b').textContent,'Off');
+ assert.ok(style.hidden);
+ assert.doesNotMatch($('#optic-note').textContent,/Reduced motion pauses/);
+ assert.equal(book.get('fallow.v3.lens'),'sharp');
+ assert.equal(book.get('fallow.v3.lens.resume'),'action');
+ blur.click();
+ assert.equal(book.get('fallow.v3.lens'),'action');
+ assert.ok(!style.hidden);
+ assert.equal($('#optic b').textContent,'Action');
+ blur.click();
  $('#tips').click();
- assert.match($('.leaves').textContent,/Diorama/);
+ assert.match($('.leaves').textContent,/action close-ups past 1.6×/);
  $('#close').click();
  assert.ok($('#panel').open&&$('#tips'));
+ assert.equal($('#background-blur b').textContent,'Off');
+ $('#background-blur').click();
+ assert.equal($('#optic b').textContent,'Action');
  $('#tips').click();
  const cancel=new window.Event('cancel',{cancelable:true});
  $('#panel').dispatchEvent(cancel);

@@ -140,6 +140,25 @@ function footer(){
  return '<span class="requirement">'+icon('lock')+reason+'</span>'+revert;
 }
 
+// Touch scrollbars disappear between gestures. Keep the cue in the action
+// row so it never covers a line of text or moves the details while reading.
+const jobScroll=document.documentElement.dataset.v4Page==='jobs'&&globalThis.ResizeObserver?
+ document.createElement('button'):null;
+let jobSize;
+if(jobScroll){
+ jobScroll.className='job-scroll';
+ jobScroll.setAttribute('aria-controls','detail');
+ const atEnd=()=>detail.scrollTop+detail.clientHeight>=detail.scrollHeight-1;
+ const update=()=>{
+  jobScroll.hidden=detail.scrollHeight<=detail.clientHeight+1;
+  const label=atEnd()?'Top ↑':'More ↓';
+  if(jobScroll.textContent!==label)jobScroll.textContent=label;
+ };
+ jobScroll.onclick=()=>{detail.scrollTop=atEnd()?0:detail.scrollTop+detail.clientHeight*.85};
+ detail.addEventListener('scroll',update,{passive:true});
+ jobSize=new ResizeObserver(update);
+}
+
 // Redrawing the lists must preserve the reader's scroll position when a
 // point is spent and the keyboard user's focus when a button changes role.
 function render({keep=false,reveal=false,focus}={}){
@@ -162,6 +181,12 @@ function render({keep=false,reveal=false,focus}={}){
  detail.innerHTML=({jobs:jobPage,skills:skillsPage,gear:gearPage,bag:bagPage})[tab]();
  actions.innerHTML=footer();
  detail.scrollTop=top;
+ jobSize?.disconnect();
+ if(jobScroll&&tab==='jobs'){
+  actions.lastElementChild.before(jobScroll);
+  jobSize.observe(detail);
+  jobSize.observe(detail.firstElementChild);
+ }
  const buttons=[...panel.querySelectorAll('button:enabled')];
  const next=focus?$(focus):previous?buttons.find(n=>n.dataset.do===previous&&n.dataset.value===id):null;
  if(next)next.focus({preventScroll:true});

@@ -37,7 +37,7 @@ function rose(m,p){
  medallion(m,shift(p,0,0,.091),.388,garnet);
 }
 
-function hall(m,r,s){
+function hall(m,r,s,miniature){
  m.box([0,2.09,-.414],[3.58,4.737,.824],dark);
  const outline=k=>Array.from({length:29},(_,i)=>[-1.805*k*cos(PI*i/28),4.47+1.98*k*sin(PI*i/28),-.028]);
  m.fan(outline(.992),blue);
@@ -72,6 +72,7 @@ function hall(m,r,s){
  star(m,crown,.423,gilt,8);
  jewel(m,shift(crown,0,0,.013),.097,.134,'f69735');
  // The rear of the neighbouring arch disappears into the flood.
+ if(miniature)return;
  for(let j=1;j<=2;j++){
   const x=s*(1.091+j*1.634),h=5.018-j*.69;
   m.box([x,h*.5,-.756],[1.632,h+.36,.936],iron);
@@ -114,7 +115,7 @@ function shafts({art,updates},parent,s){
 
 function hoist(ctx,s){
  const {make,landmark,r,updates}=ctx;
- const wall=landmark('Rose of the granary · '+s,[5.527*s,0,-6.258],m=>hall(m,r,s));
+ const wall=landmark('Rose of the granary · '+s,[5.527*s,0,-6.258],m=>hall(m,r,s,ctx.art.diorama));
  const elevator=landmark('Seed elevator · '+s,[s*7.916,0,-4.076],m=>{
   m.box([0,2.363,-.298],[.909,5.113,.591],dark);
   for(const d of both){

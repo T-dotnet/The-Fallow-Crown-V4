@@ -1,11 +1,14 @@
 // The royal millsmiths worked in fire-gilt iron over red bole. The wheel
 // repeats the wheat device cast into the gate. Its hub is a bronze falcon.
-import {Forge,PI,TAU,sin,cos,lerp,shift,zero,
+import {Forge,PI,TAU,sin,cos,mix,lerp,shift,zero,
  gold,gilt,brass,METAL,GLOW,WOOD} from './forge.mjs';
 import {night,lapis,ice,iron,black,vermilion,russet,pale,bronze,sides,radial,
  chase,jewel,garland,wheat,disc,hoop,cog,bolt} from './thresher-craft.mjs';
 
 import {ENAMEL,STEEL} from './materials.mjs';
+
+// The Harvest seal lands on the high facet as the wheel turns.
+export const crestJewel=[0,.478,.794];
 
 export function vane(m,i){
  const a=TAU*i/12,d=TAU/24,r=(dr,h,z=0)=>radial(zero,a+dr*d,h,z);
@@ -44,45 +47,157 @@ export function vane(m,i){
  m.panel(ray,gold,METAL,.11,brass);chase(m,ray,gilt,.065,pale);
  bolt(m,r(0,1.984,.1),.061,red?vermilion:lapis);
 }
-export function falcon(m){
- // Cheek vanes are broad overlapping hammered plates. There is no human
- // portrait behind the mask.
- const p=[0,0,.035];
- disc(m,p,.823,.38,bronze,METAL,32);
- hoop(m,[0,0,.113],.616,.783,.114,gold,40);
- hoop(m,[0,0,.124],.673,.723,.049,vermilion,36);
- for(let i=0;i<24;i++)bolt(m,radial(p,i*TAU/24,.696,.108),.031);
- m.lathe([0,0,.18],[[-.61,.26,.23,0,-.076],[-.35,.526,.463],[-.087,.612,.493],[.205,.578,.48],[.52,.397,.318],[.631,.107,.194]],'6e3c18',METAL,22,0,.68);
- for(const side of sides){
-  const v=(x,y,z)=>[x*side,y,z],plate=(points,c,thickness=.077)=>{
-   const shape=points.map(a=>v(...a));m.panel(shape,bronze,METAL,.086);
-   chase(m,shape,c,thickness,gold,c===black?STEEL:c===vermilion?ENAMEL:METAL);
-  };
-  for(let i=0;i<4;i++){
-   const k=i*.063;
-   plate([[.249,-.147-k,.55],[.59,-.099-k,.4],[.833-i*.136,-.402-k*1.83,.284],[.481-i*.06,-.32-k*1.26,.45]],i%2?gold:brass,.036);
-  }
-  plate([[.055,.084,.631],[.492,.318,.435],[.61,.163,.437],[.405,-.094,.515],[.14,-.138,.645]],black,.037);
-  const slit=[[.112,.024,.712],[.385,.106,.581],[.499,.132,.557],[.358,-.006,.594],[.183,-.062,.686]].map(a=>v(...a));
-  m.fan(slit,'69dfff',GLOW,v(.244,.032,.673));
-  jewel(m,v(.244,.035,.689),.035,.059,pale,.023,GLOW);
-  plate([[.006,.477,.548],[.279,.56,.446],[.878,.659,.21],[.627,.219,.456],[.108,.049,.714],[.004,.146,.771]],gold);
-  m.tube([v(.051,.092,.786),v(.294,.169,.672),v(.575,.256,.564),v(.889,.653,.258)],[.053,.052,.044,.008],gilt,METAL,7);
-  plate([[.052,.41,.573],[.267,.648,.396],[.456,.768,.272],[.429,.46,.474],[.194,.266,.611]],vermilion,.028);
-  plate([[.128,-.121,.694],[.399,-.072,.601],[.613,.102,.492],[.496,-.177,.563],[.233,-.344,.593]],'c98629',.035);
-  m.tube([v(.16,-.095,.74),v(.298,-.064,.7),v(.592,.137,.546)],[.023,.024,.011],pale,METAL,5);
-  for(let i=0;i<3;i++)garland(m,v(.196+.082*i,.255+.045*i,.739-.057*i),v(.365+.126*i,.421+.073*i,.622-.071*i),.037,gilt);
+// A single turned casting replaces the drum and its two overlapping hoops.
+// The back cap stays on the head when the four sections of the wheel fall.
+function bearing(m){
+ const rings=[[.79,-.345],[.823,-.3],[.823,.021],[.78,.085],[.758,.109],
+  [.726,.112],[.668,.112],[.645,.125],[.6,.114],[.55,.04]].map(([r,z])=>
+   Array.from({length:30},(_,i)=>radial(zero,i*TAU/30,r,z)));
+ m.fan(rings[0],bronze,METAL);
+ for(const [i,c] of [brass,bronze,gold,gilt,gold,vermilion,pale,gold,bronze].entries())
+  m.join(rings[i],rings[i+1],c,i===5?ENAMEL:METAL);
+ m.fan(rings.at(-1),black,STEEL);
+ for(let i=0;i<24;i++){
+  const p=radial(zero,i*TAU/24,.697,.114);
+  const rim=Array.from({length:6},(_,j)=>radial(p,j*PI/3,.029));
+  m.fan(rim,i%2?gold:gilt,METAL,shift(p,0,0,.026));
  }
- // Crown and culmen are separate folded, polished surfaces.
- chase(m,[[0,.902,.273],[.209,.482,.552],[.116,.124,.789],[0,.03,.815],[-.116,.124,.789],[-.209,.482,.552]],gold,.089,pale);
- jewel(m,[0,.462,.726],.091,.173,'be240e',.053,ENAMEL);
- m.lathe([0,0,.69],[[-.575,.016,.028,0,.296],[-.47,.087,.095,0,.267],[-.303,.166,.196,0,.196],
-  [-.193,.218,.221,0,.121],[-.105,.206,.229,0,.083],[.044,.117,.13,0,.042],[.1,.043,.036,0,.071]],
-  (j,i)=>i===0||i===11?gilt:i<3?'eaa738':i<7?brass:gold,METAL,12,0,.37);
- for(const side of sides)m.oval([side*.146,-.147,.914],[.037,.028,.023],black,STEEL,6,3);
+}
+
+// The crystal sits on the sloping cheek. Its twelve shutter blades echo
+// the wheel vanes. The ring, pupil and reflection share the head's joint.
+function falconEye(m,side){
+ const point=(u,v,d)=>[side*(.298+.88*u+.475*d),.024+v,.673-.475*u+.88*d-.42*u*u];
+ const loop=fn=>Array.from({length:24},(_,i)=>fn(cos(i*PI/12),sin(i*PI/12)));
+ const circle=(r,d)=>loop((x,y)=>point(x*r,y*r,d));
+ const slit=(r,d)=>loop((x,y)=>{
+  const u=(x<0?.227:.324)*x;
+  return point(u*r,(u*.306+y*(y>0?.099:.127)*(1-.41*x*x))*r,d);
+ });
+ const plate=slit(1.42,-.095),edge=slit(1.25,.017),lip=slit(1.128,.047),lid=slit(1.038,.049);
+ m.join(plate,edge,night,STEEL);
+ m.join(edge,lip,i=>i<12?gold:'ad5822',METAL);
+ m.join(lip,lid,i=>i<12?gilt:pale,METAL);
+ const shade=slit(.952,.029),rim=circle(.108,.037);
+ m.join(lid,shade,black,STEEL);
+ m.join(shade,rim,i=>i<12?'06152c':'103451',ENAMEL);
+ const glass=circle(.097,.055),iris=circle(.083,.064),pupil=circle(.047,.069);
+ m.join(rim,glass,i=>i%2?gold:gilt,METAL);
+ m.join(glass,iris,'076785',ENAMEL);
+ m.join(iris,pupil,i=>i%2?'24cfea':'91ffff',GLOW);
+ for(let i=0;i<24;i+=2){
+  const tip=lerp(iris[i],iris[i+1],.73);
+  m.tri(pupil[i],pupil[i+1],shift(tip,0,0,.004),'ecffdb',GLOW);
+ }
+ m.fan(pupil,'040a1b',ENAMEL,point(0,0,.078));
+ // Both crystals reflect the same patch of cold sky.
+ const glint=(u,v,r)=>m.quad(point(u-r,v,.079),point(u,v+r,.081),
+  point(u+r,v,.079),point(u,v-r,.081),'f9ffff',GLOW);
+ glint(-side*.031,.018,.016);
+ glint(-side*.051,.027,.006);
+ // The lip overhangs the crystal and dips down against the bill.
+ const visor=(a,b)=>loop((x,y)=>{
+  const u=(x<0?.223:.324)*x;
+  return point(u,.352*u+a*y*(1-.37*x*x),.049+b*(.25+.75*y));
+ }).slice(0,13);
+ const fold=visor(.082,.041),lash=visor(.061,.034);
+ m.join(lid.slice(0,13),fold,gilt,METAL,false);
+ m.join(fold,lash,night,ENAMEL,false);
+}
+
+// The falcon's malar stripe runs down the cheek in blue enamel. Each
+// gilded pinion has a raised quill and catches a separate strip of light.
+function plumes(m,s){
+ const p=(x,y,z)=>[s*x,y,z];
+ const feather=(root,tip,width,bend,col,edge)=>{
+  const rows=[0,.27,.58,.81,1].map((t,i)=>{
+   const [x,y,z]=lerp(root,tip,t);
+   const w=width*[.21,.84,1,.59,.022][i],h=4*t*(1-t);
+   const q=(a,d)=>p(x+a*w,y+bend*h+a*w*.29,z+h*.051-.47*a*w+d*w);
+   return [q(-1,-.1),q(-.81,.044),q(-.08,.34),q(.09,.34),q(.84,.038),q(1,-.13)];
+  });
+  for(let j=1;j<rows.length;j++)for(let i=0;i<5;i++){
+   const a=rows[j-1],b=rows[j];
+   m.quad(a[i],a[i+1],b[i+1],b[i],i%2?col:i===2?edge:gold,i%2?ENAMEL:METAL);
+  }
+  for(const j of [0,5]){
+   const rim=rows.map(row=>row[j]);
+   m.join(rim,rim.map(a=>shift(a,0,0,-.072)),bronze,METAL,false);
+  }
+ };
+ feather([.473,.061,.541],[.888,-.387,.188],.181,.02,lapis,gilt);
+ feather([.401,-.019,.61],[.719,-.544,.259],.146,.015,vermilion,pale);
+ feather([.304,-.063,.628],[.494,-.688,.374],.157,-.006,'c56822',gilt);
+ feather([.236,-.046,.679],[.303,-.584,.479],.104,.006,night,ice);
+}
+
+// A deep return under the hooked tip leaves room for the hinged mandible
+// and a dark cutting edge behind it. The two nares follow the curved cere.
+function bill(m){
+ const contour=[[-.597,.009,1.011,1.029],[-.534,.048,1.055,1.118],
+  [-.452,.085,1.069,1.188],[-.374,.111,1.049,1.222],[-.301,.138,.97,1.218],
+  [-.244,.163,.816,1.197],[-.21,.183,.574,1.176],[-.164,.205,.511,1.13],
+  [-.104,.197,.515,1.047],[-.041,.164,.568,.971],[.027,.108,.636,.871],[.088,.028,.695,.791]];
+ m.lathe(zero,contour.map(([y,w,a,b])=>[y,w,(b-a)/2,0,(a+b)/2]),(j,i)=>{
+  const k=Math.min(i,19-i);
+  if(j<3)return k===0?'496883':black;
+  return k===0?pale:k<3?'efad4b':k<6?gold:brass;
+ },METAL,20,0,.57);
+ for(const s of sides){
+  const nare=(r,d)=>Array.from({length:12},(_,i)=>{
+   const h=sin(i*PI/6),w=cos(i*PI/6);
+   const a=1.018+.285*w*r,y=-.114+(.025*h-.019*w)*r;
+   const j=contour.findIndex(row=>row[0]>=y)-1;
+   const t=(y-contour[j][0])/(contour[j+1][0]-contour[j][0]);
+   const v=k=>mix(contour[j][k],contour[j+1][k],t);
+   return [s*(v(1)+d)*sin(a),y,mix(v(2),v(3),.5)+(d+(v(3)-v(2))*.5)*cos(a)];
+  });
+  const rim=nare(1,.009),lip=nare(.75,.024),hole=nare(.58,.01);
+  m.join(rim,lip,gilt,METAL);m.join(lip,hole,bronze,METAL);m.fan(hole,black,STEEL);
+ }
+}
+
+export function falcon(m){
+ bearing(m);
+ m.lathe([0,0,.18],[[-.61,.26,.23,0,-.076],[-.35,.526,.463],[-.087,.612,.493],
+  [.205,.578,.48],[.52,.397,.318],[.631,.107,.194]],'502513',METAL,20,0,.68);
+ for(const side of sides){
+  const v=(x,y,z)=>[x*side,y,z],plate=(points,c,depth=.055)=>{
+   const shape=points.map(a=>v(...a));
+   m.panel(shape,bronze,METAL,.085);
+   chase(m,shape,c,depth,gold,c===gold?METAL:ENAMEL);
+  };
+  plumes(m,side);
+  falconEye(m,side);
+  // The brow sweeps up from the bridge to the tip of the crown.
+  plate([[.005,.431,.569],[.349,.501,.49],[.926,.643,.193],
+   [.623,.214,.458],[.345,.16,.655],[.118,.077,.787],[.008,.116,.808]],gold);
+  plate([[.077,.386,.592],[.256,.652,.408],[.453,.781,.216],
+   [.433,.46,.491],[.214,.272,.631]],vermilion,.046);
+  plate([[.163,.205,.766],[.441,.286,.661],[.816,.546,.331],
+   [.587,.252,.56],[.304,.182,.697]],lapis,.035);
+  m.tube([v(.057,.079,.816),v(.222,.143,.778),v(.399,.179,.682),
+   v(.59,.206,.557),v(.709,.359,.414),v(.925,.645,.197)],
+   [.029,.038,.039,.028,.022,.005],gilt,METAL,6);
+  for(let i=0;i<3;i++)garland(m,v(.245+.086*i,.246+.037*i,.758-.051*i),
+   v(.363+.106*i,.331+.063*i,.692-.081*i),.024,gilt);
+ }
+ const crest=[[0,.902,.273],[.209,.482,.552],[.116,.124,.789],[0,.03,.815],
+  [-.116,.124,.789],[-.209,.482,.552]];
+ m.panel(crest,bronze,METAL,.081);
+ chase(m,crest,gold,.089,pale);
+ // Sink a rubied bezel into the sloping ridge, even in profile.
+ const diamond=(w,h,z)=>[[-w,0],[0,-h],[w,0],[0,h]].map(([x,y])=>[x,.462+y,z-y*.663]);
+ const foot=diamond(.111,.193,.598),rim=diamond(.101,.18,.691),gem=diamond(.086,.157,.708);
+ m.join(foot,rim,brass,METAL);
+ m.join(rim,gem,gilt,METAL);
+ m.fan(gem,'c72410',ENAMEL,crestJewel);
+ bill(m);
 }
 export function mandible(m){
- m.lathe(zero,[[-.215,.063,.071,0,.236],[-.136,.126,.17,0,.18],[-.04,.138,.222,0,.118],[0,.109,.177,0,.094]],gold,METAL,10,0,.53);
+ m.lathe(zero,[[-.245,.032,.054,0,.396],[-.196,.092,.183,0,.287],
+  [-.107,.126,.243,0,.235],[-.043,.154,.269,0,.201],[-.013,.16,.267,0,.186],
+  [.012,.133,.232,0,.162]],j=>[bronze,gold,brass,gilt,black][j],METAL,14,0,.53);
 }
 
 export function sickle(m){

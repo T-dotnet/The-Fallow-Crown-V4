@@ -115,8 +115,8 @@ export function saltroad(ctx){
   tent(ctx,[x,y,z],k,a);
  }
  for(const s of both){
-  saltStack(ctx,s*7.923,-5.087,3.456,1.593);
-  saltStack(ctx,s*2.72,-7.423,3.234,1.721);
+  saltStack(ctx,s*7.923,-5.087,3.456,ctx.art.diorama ? .98 : 1.593);
+  if(!ctx.art.diorama)saltStack(ctx,s*2.72,-7.423,3.234,1.721);
   saltStack(ctx,s*7.821,3.471,1.885,1.088);
   for(let j=0;j<4;j++){
    const q=[s*(1.521+j*1.654),.28,5.448-j*.402];

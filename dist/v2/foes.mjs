@@ -7,6 +7,7 @@ import {pulse,loft,force,rebound} from './foes-beats.mjs';
 import {group,clamp,smooth,mix,TAU,PI,sin,cos} from '../shrine/forge.mjs';
 import {build,hand,boot,greave,thigh,sleeve,cuff,sides} from './foes-craft.mjs';
 import {casque,hood,cuirass,apron,flank,mantle} from './foes-vestments.mjs';
+import {choirPaint} from './foes-faces.mjs';
 import {reliquary,seal,setIcon,glaive,bow,arrow,quiver} from './foes-arms.mjs';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const Q=(x=0,y=0,z=0)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ'));
@@ -57,7 +58,8 @@ function solve(chain,goal,pole,orientation,guide=down){
 function equip(art,rig,archer){
  const body=group(rig),head=group(body,[0,.594,.016]);
  build(body,art,m=>cuirass(m,archer),'Cuirass');
- build(head,art,archer?hood:casque,archer?'Shrike hood':'Visored bell');
+ const mask=build(head,art,archer?hood:casque,archer?'Shrike hood':'Visored bell');
+ mask.material=choirPaint(mask.material,archer);
  const cloak=group(body,[0,.519,-.133]);
  const fabric=build(cloak,art,m=>mantle(m,archer),'Processional mantle');
  const limbs=sides.map(side=>{

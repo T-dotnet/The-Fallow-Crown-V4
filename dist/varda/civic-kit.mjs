@@ -1,8 +1,10 @@
 // Hospital lamplighter and river watch. These fittings use the original
 // joints and materials, with no new scene nodes or extra texture sheets.
+import {Quaternion} from '../shrine/vendor/three.module.min.js';
 import {PI,TAU,zero,arc,rgb,blend,sin,cos,smooth,
  METAL,CLOTH,WOOD,GLAZE,GLOW,ENAMEL,STEEL,BROCADE,LEATHER,gilt,gold,brass} from '../shrine/forge.mjs';
 import {direct,engrave,remake,line,wire,bezel,sides} from '../v2/glassfen/foes-craft.mjs';
+import {rollWeave,shoulderPanels} from './civic-weave.mjs';
 
 const ox='5e2020',hide='733825',honey='bc7037',shadow='2a1822',flax='ffe4ad',
  petrol='125264',lapis='172b4f',wave='55bebe',iron='405975',silver='bed7df',lac='b61d19';
@@ -29,12 +31,14 @@ function dye(mesh,fn){
 }
 
 function clothing(a,lamp,trim){
+ const torso=direct(a.torso);
+ if(trim)rollWeave(torso);
  // Across the front, the turned edge of the scarf dips with the neck.
  const scarf=(x,y,z)=>{
   const h=y+.43*Math.max(0,z)+.018*sin(24*x);
   return lamp?blend(ox,'d1a877',smooth(.383,.455,h)):blend(lapis,petrol,smooth(.345,.433,h));
  };
- dye(direct(a.torso),(type,x,y,z)=>{
+ dye(torso,(type,x,y,z)=>{
   if(type===BROCADE)return [CLOTH,scarf,trim];
   if(type===WOOD)return [LEATHER,hide];
   if(type===CLOTH&&y<.073)return [LEATHER,shadow];
@@ -63,7 +67,7 @@ function clothing(a,lamp,trim){
     m.box([sign*(r+.01),y+.014,-.004],[.006,.012,.021],ox,LEATHER);
    }
   });
-  engrave(sleeve,m=>shoulderFold(m,lamp,sign));
+  engrave(sleeve,m=>shoulderFold(m,lamp,sign,trim));
  }
 }
 
@@ -87,7 +91,7 @@ function boot(m,lamp){
  wire(m,rows[5],.0043,ox,LEATHER);
 }
 
-function shoulderFold(m,lamp,s){
+function shoulderFold(m,lamp,s,trim){
  // The lamplighter's short waxed capelet rolls over the sleeve. Separate
  // raised courses of steel turn outwards over the watchman's hook arm.
  const P=(a,h,d=0)=>{
@@ -99,11 +103,7 @@ function shoulderFold(m,lamp,s){
  const rows=lamp?[0,.16,.34,.6,.805,.846,.93,1]:[0,.18,.351,.566,.73,.783,.956,1];
  const colours=lamp?[ox,lac,'bf301b',lac,gold,ox,honey]:[iron,petrol,lapis,iron,gold,petrol,brass];
  const strip=y=>line(14,t=>P((t-.084)*PI*1.2,y));
- m.fan(strip(0),lamp?ox:iron,lamp?CLOTH:STEEL);
- for(let j=1;j<rows.length;j++){
-  const mat=j===5||j===7?METAL:lamp?CLOTH:STEEL;
-  m.join(strip(rows[j-1]),strip(rows[j]),colours[j-1],mat,false);
- }
+ shoulderPanels(m,P,rows,colours,lamp?CLOTH:STEEL,s,trim);
  const tuck=q=>[q[0]*.62,q[1]+.009,q[2]*.62];
  const hem=strip(1);
  m.join(hem,hem.map(tuck),lamp?ox:lapis,LEATHER,false);
@@ -247,7 +247,16 @@ function bearing(a,lamp,p,e,t,options){
  const struck=e.hits?.includes(a.id),fade=pulse(t,0,.16,.81,1);
  const walking=acting&&['move','enemy-move','jump'].includes(e.kind);
  const travel=walking?(options.footing?.active??fade):0;
- if(lamp)p.hand.x+=.032*(1-(walking?travel:acting||struck?fade:0));
+ // Blend back to the original grip before a strike, guard or parry
+ // makes contact. An observer can still see both faces between turns.
+ const idle=1-(walking?travel:acting||struck?fade:0);
+ if(lamp)p.hand.x+=.032*idle;
+ // A Guard order finishes braced. The tide releases that brace on
+ // the same beat as the body returns to standing in performance.mjs.
+ const held=options.bearingGuard??!!options.guard;
+ const carry=held?(e.kind==='tide'?smooth(.59,1,t):0):
+  acting&&e.kind==='guard'?1-smooth(0,.16,t):e.attacker===a.id?0:idle;
+ a.restingTool(p,carry);
  const scan=sin(p.clock*PI*.4+.63),rock=sin(p.clock*PI*.6);
  // Lida checks the wick, Marko scans the far bank above his buckler.
  p.look+=(lamp?.074*scan:-.113*scan)*(1-travel);
@@ -297,5 +306,21 @@ export function civicKit(a,lamp,trim=false){
   });
   a.civicTick=light(a.sword);
  }else engrave(direct(a.neck),riverHelm);
+ const pitch=new Quaternion();
+ a.restingTool=(p,weight)=>{
+  if(!weight)return;
+  // The lantern rides at Lida's hip. Marko balances the long hook
+  // nearly upright, outside the plumage of his helmet.
+  if(lamp){
+   p.hand.x+=.089*weight;
+   p.hand.y-=.146*weight;
+   p.hand.z-=.109*weight;
+  }else{
+   p.hand.x+=.011*weight;
+   p.hand.z-=.132*weight;
+   const half=-.212*weight;
+   p.sword.premultiply(pitch.set(sin(half),0,0,cos(half)));
+  }
+ };
  a.vardaBearing=(p,e,t,options)=>bearing(a,lamp,p,e,t,options);
 }

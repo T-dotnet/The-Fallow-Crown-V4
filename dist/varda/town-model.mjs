@@ -56,7 +56,7 @@ export async function fitting(figure){
    current.root.position.set(...shift(dais,0,.009));
    current.root.rotation.y=angle+.11;
    animate(current,time,null,1,{reduce});
-   art.draw({...view,time,redraw:dirty});
+   art.draw({...view,time,redraw:dirty,onPortrait:refresh});
    dirty=false;
    last=now;
    canvas.dataset.fitting=key;

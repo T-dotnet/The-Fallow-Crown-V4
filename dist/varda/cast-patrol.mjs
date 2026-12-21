@@ -204,7 +204,7 @@ function harness(m,id,colors,cap){
 }
 export function levy(art,board,unit){
  const {id,name}=unit,district=Object.hasOwn(dyes,board.id)?board.id:'feast';
- const a=enemy(art,id),colors=dyes[district];
+ const a=enemy(art,id,{replaceHood:true}),colors=dyes[district];
  livery(a.root,...colors);
  a.root.name=name||id;
  if(id==='thorn')beast(a,district,colors,pack);

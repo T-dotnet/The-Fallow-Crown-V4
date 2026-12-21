@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 56" preserveAspectRatio="none">
+  <path d="M2 2h276l-17 26 17 26H2l17-26Z" fill="#ba2712" stroke="#ffc457" stroke-width="2.2"/>
+  <g id="wheat" transform="translate(-7)" fill="#ffca62">
+    <path d="M31 18q7-1 12 4-8 1-12-4m11-4q6 2 9 9-7-1-9-9m9 2q8 3 9 12-7-4-9-12m9 7q8 2 9 10-7-2-9-10M38 25q6-3 13 1-9 3-13-1m9 6q6-5 13-1-6 4-13 1m11 4q6-4 10 0-4 3-10 0"/>
+    <path d="M36 20q22 6 34 19" stroke="#ffca62" stroke-width="1.4" fill="none"/>
+  </g>
+  <use href="#wheat" transform="translate(280) scale(-1 1)"/>
+</svg>

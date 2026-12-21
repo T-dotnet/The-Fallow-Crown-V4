@@ -71,17 +71,17 @@ export function winterCape(m,id,p){
  else swallow(m,medallion,1.45);
 }
 
-function collar(m,smith){
- const r=rng(smith?934:501),w=smith?.164:.174;
+function collar(m,smith,lined){
+ const r=rng(smith?934:501),w=smith?.164:.174,round=lined?.94:.44;
  const edge=(a,h=0,offset=0)=>[(w+offset)*sin(a),.385+h-.033*cos(a)+.008*sin(3*a),((smith?.088:.123)+offset)*cos(a)];
  m.join(row(32,t=>edge(t*TAU,-.025)),row(32,t=>edge(t*TAU,.029,-.035)),ivory,FUR,false);
  for(let i=0;i<40;i++){
   const a=i*TAU/40;
   const c=r.pick(smith?[ivory,milk,'e6c696','efdbab']:['9bb5b3','d2dbcf','bcc8be',milk]);
   const top=edge(a,r(.011,.033),-.007),tip=edge(a+r(-.06,.08),r(-.041,-.015),.009);
-  m.oval(top,[.027,.023,.025],c,FUR,6,3);
+  m.oval(top,[.027,.023,.025],c,FUR,6,3,round);
   m.rod(top,tip,.019,.005,c,FUR,5,false);
-  m.oval(lerp(top,tip,.54),[.019,.02,.021],c,FUR,6,3);
+  m.oval(lerp(top,tip,.54),[.019,.02,.021],c,FUR,6,3,round);
  }
 }
 function apron(m){
@@ -141,10 +141,10 @@ function chart(m){
  m.ring(shift(brooch,0,0,.007),.048,.053,gold,METAL,16,'xy');
  swallow(m,(x,y,z)=>shift(brooch,x,y,z+.018),.57);
 }
-export function winterKit(m,id){
+export function winterKit(m,id,lined){
  if(id==='smith')apron(m);
  else chart(m);
- collar(m,id==='smith');
+ collar(m,id==='smith',lined);
 }
 
 export function millHammer(m){

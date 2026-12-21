@@ -2,14 +2,21 @@
 // of the sculpt, with (0,0) at the chin. Light also moves across the nose,
 // eye ridges and silver locks when the Keeper turns to his guard.
 import * as T from './vendor/three.module.min.js';
-import {Forge,PI,TAU,sin,cos,mix,clamp,smooth,shift,sub,cross,unit,rng,SKIN,ENEMY,GLAZE} from './forge.mjs';
+import {portraitInk} from './portrait-ink.mjs';
+import {paintDask} from './painted-head.mjs';
+import {Forge,PI,TAU,sin,cos,mix,clamp,smooth,add,mul,sub,cross,unit,rng,blend,tint,SKIN,ENEMY,GLAZE} from './forge.mjs';
 import {both,row} from './foreshore-granary-relief.mjs';
 
-const skin='a15e39',temple='c98555';
-function paintDask(paint){
- if(!globalThis.document||!paint?.isShaderMaterial)return paint;
- const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
- canvas.width=576;canvas.height=1920;
+const skin='a15e39';
+function complexion(art){
+ // Three 288×320 mm paintings share a texture. Keep every mouth and
+ // eyelid on the same row when a full-sized desktop canvas is available.
+ const full=art.gl?.capabilities?.maxTextureSize<2880?576:864;
+ const material=portraitInk(art.paint,'Oran Dask',expressions,{grid:288,height:960,size:576,large:full});
+ if(material!==art.paint)material.name='Oran Dask · painted skin';
+ return paintDask(material,art.paint);
+}
+function expressions(g){
  const wash=(c,x,y,w,h)=>{
   g.save();g.translate(x,y);g.scale(w,h);
   const a=g.createRadialGradient(0,0,0,0,0,1);
@@ -21,7 +28,7 @@ function paintDask(paint){
  const oval=(c,x,y,w,h,a=0)=>{g.fillStyle='#'+c;g.beginPath();g.ellipse(x,y,w,h,a,0,TAU);g.fill()};
  function expression(pose){
   const random=rng(62104);
-  g.save();g.setTransform(2,0,0,-2,288,1920-pose*640);
+  g.save();g.translate(0,pose*320);
   g.beginPath();g.rect(-144,0,288,320);g.clip();
   g.fillStyle='#643523';g.fillRect(-150,-1,300,322);
   wash('c87e45',-12,156,132,174);wash('d3925a',-11,164,92,116);
@@ -51,11 +58,19 @@ function paintDask(paint){
    // Upper lid, tear duct, iris, hood and the lower crescent of reflected
    // light. The gold catchlights point to the same window on both eyes.
    if(pose===1){
-    path('7c3d21','M17 145Q41 169 66 151L52 145Q35 139 17 145Z');
-    path('c57740','M21 146Q31 161 56 152L44 148Z');
-    path('ffc686','M27 150L37 153 53 151 36 150Z');
-    path('311519','M16 144Q39 137 70 150Q50 136 29 139L20 142Z');
-    stroke('3c1b19',1.8,'M15 147Q36 164 62 152 M50 140L63 140');
+    // A flinch tucks the iris under a warm fold of skin. Preserve the
+    // recessed shadow under the brow and the scar beside the left eye.
+    wash('351414',41,154,30,17);
+    path('532215','M14 144Q40 164 67 149L50 144Q34 139 14 144Z');
+    path('874023','M18 144Q37 157 62 148Q39 141 18 144Z');
+    wash('b46332ae',38,147,17,4);
+    path('2e130f','M15 144Q39 138 66 150Q48 137 27 140Z');
+    stroke('d57d47b6',.92,'M25 140Q38 138 54 143 M37 145L49 146');
+    stroke('421c12bd',1.22,'M17 147Q39 161 61 151 M45 140L62 140 M50 142L67 144');
+    for(let j=0;j<18;j++){
+     const x=18+2.54*j,y=142+.009*(x-33)**2;
+     stroke('240f0db2',.7,'M'+x+' '+y+'l1.4 -1.3');
+    }
    }else{
    if(pose===2){g.translate(0,-16);g.scale(1,1.116)}
    path('331719','M16 144Q31 172 64 159L73 165 68 152Q56 129 16 144Z');
@@ -72,9 +87,11 @@ function paintDask(paint){
    path('271216','M15 144Q33 164 59 156L72 159 64 151Q44 158 20 144Z');
    path('3f1817','M22 143Q39 137 61 149L67 152Q49 134 22 143Z');
    }
+   if(pose!==1){
    path('eeab6bcb','M22 141Q36 135 57 142Q41 132 30 136Z');
    path('a35836','M19 141L29 132 52 132Q25 124 19 141Z');
    stroke('4d1f1b',1.9,'M16 143Q24 133 32 133 M35 132Q47 130 59 138 M14 148Q27 170 57 161');
+   }
    g.restore();
    g.save();if(s>0)g.translate(0,4.07);
    if(pose===2){g.translate(0,-4.32);g.transform(1,.129,0,1,0,0)}
@@ -111,24 +128,44 @@ function paintDask(paint){
   if(pose===2){
    // The missing sliver between the front teeth is how Mara recognised
    // the voice in the fired order at the Kiln Steps.
-   path('321619','M-30 52Q-16 62 0 59L17 58 28 54Q19 40 -6 42L-21 45Z');
-   path('ebcc9d','M-24 54L-14 57 -3 57 -2 52 -15 51Z');
-   path('f3d9ac','M1 57L17 56 22 54 15 51 3 51Z');
-   path('ce7d58','M-24 46L-4 42 17 45 4 40 -9 40Z');
+   path('271211','M-31 52Q-16 61 0 59L15 58 30 54Q19 40 -6 42L-21 45Z');
+   wash('100814',-3,48,31,8);
+   path('78342a','M-20 43Q-4 49 19 45L8 41 -7 40Z');
+   for(const s of both){
+    g.save();g.scale(s,1);
+    path('8c6444','M.4 56L11 57 24 53 19 50 1 50Z');
+    path('dbb483','M.4 56L10 56 10 51 3.7 50 2 52Z');
+    path('c79c6e','M10.6 56L17 54 17 50.6 11 51Z');
+    path('b48664','M17.4 54L22 53 21 51 18 50Z');
+    stroke('fee9bcad',.7,'M3 51L8 51.5 M12 51.4L15 51');
+    g.restore();
+   }
+   path('331314','M-24 54Q0 62 26 54Q0 59 -24 54');
+   path('b66745','M-24 46Q-4 39 19 45Q-5 36 -24 46Z');
+   stroke('f6c1888c',1.14,'M-13 43L1 42 M5 42L9 42');
   }
   for(let i=0;i<5364;i++){
    const x=random(-91,91),y=random(21,238);
-   if(y>137&&y<161&&Math.abs(x)>19)continue;
+   if(pose!==1&&y>137&&y<161&&Math.abs(x)>19)continue;
    oval(i%2?'f5ad6721':'45151523',x,y,random(.14,.81),random(.076,1.79),random(-.92,1.03));
   }
   g.restore();
  }
  for(let pose=0;pose<3;pose++)expression(pose);
- const map=new T.CanvasTexture(canvas);map.anisotropy=4;
- const material=new T.ShaderMaterial({vertexShader:paint.vertexShader,fragmentShader:paint.fragmentShader,
-  uniforms:{...paint.uniforms,enemyMap:{value:map}},side:T.DoubleSide});
- material.name='Oran Dask · painted skin';
- return material;
+ // The last 84 mm of the command panel sit under the hair. Fill this
+ // margin with brushwork and wrap it along each strand, preserving the
+ // underlying silver or umber. No second hair map or extra draw.
+ const r=rng(9144);
+ g.fillStyle='#b8b8b8';g.fillRect(-144,876,288,84);
+ for(let i=0;i<450;i++){
+  const x=r(-146,45),y=r(874,961),length=r(54,226),bend=r(-2.3,2.3);
+  const c=r.pick(['3616044a','291b136b','fff0c777','fff4cfba','53372751']);
+  const w=r(.17,.89);
+  g.beginPath();g.moveTo(x,y);
+  g.bezierCurveTo(x+.41*length,y+bend,x+.72*length,y-bend,x+length,y);
+  g.bezierCurveTo(x+.73*length,y-bend+w,x+.39*length,y+bend+w,x,y);
+  g.fillStyle='#'+c;g.fill();
+ }
 }
 function head(m){
  const profile=[[0,26,38,61],[12,44,59,48],[29,62,69,34],[53,79,79,23],[84,84,86,18],
@@ -139,86 +176,198 @@ function head(m){
   const b=profile[j],c=profile[j+1],u=clamp((y-b[0])/(c[0]-b[0])),v=i=>mix(b[i],c[i],u);
   const x=sin(a)*v(1);
   const stamp=(h,k,w,d)=>Math.exp(-(((Math.abs(x)-h)/w)**2+((y-k)/d)**2));
-  const bridge=35*stamp(0,99,15,16)+27*stamp(0,126,13,35)+13*stamp(15,96,7,9)+7*stamp(0,90,8,7);
-  const eyes=-11*stamp(41,149,26,17)+10*stamp(34,171,33,12)+13*stamp(62,123,22,17)+9*stamp(7,164,19,22);
+  const bridge=25*stamp(0,100,16,16)+23*stamp(0,126,14,34)+13*stamp(15,96,7,9)
+   +7*stamp(0,90,8,7)-4*stamp(12,92,5,3);
+  const eyes=-12*stamp(41,149,27,19)+7*stamp(41,149,13,9)+9*stamp(34,171,33,12)
+   +11*stamp(62,123,22,17)+8*stamp(7,164,19,22)+3*stamp(40,138,22,4);
   const jaw=9*stamp(0,56,28,9)+7*stamp(0,48,19,6)+12*stamp(0,26,22,12)-6*stamp(49,83,19,21);
   return [x/1000,y/1000,(v(3)+cos(a)*v(2)+(bridge+eyes+jaw)*clamp(cos(a)))/1000];
  }
- const rings=row(47,h=>row(54,u=>{
-  // Concentrate slices at the front rather than inside the hair.
-  const a=(u-.5)*TAU+.524*sin(u*TAU),y=h*314;
+ // Spend the rings where the light turns, especially at the nostrils,
+ // lower lash and moving lip. The top of the head is under the hair.
+ const levels=[0,10,19,28,36,41,45,48,51,54,57,60,65,72,80,85,89,92,95,98,101,105,110,116,
+  122,128,133,136,139,142,145,148,151,154,157,160,164,168,172,177,183,191,199,210,222,237,252,269,285,301,314];
+ const rings=levels.map(y=>row(52,u=>{
+  const a=(u-.5)*TAU+.543*sin(u*TAU);
   const p=carve(a,y);
   const n=unit(cross(sub(carve(a+.004,y),carve(a-.004,y)),sub(carve(a,y+.8),carve(a,y-.8))));
-  return {a,p,n,uv:[.5+p[0]/.288,y/320]};
+  // Ease the top of the painted forehead into the hairline. Keep the
+  // command face below the brushwork strip even on the exposed temple.
+  const high=y<=222?y:222+10*(1-Math.exp((222-y)/10));
+  return {a,p,n,uv:[.5+p[0]/.288,high/320]};
  }));
  for(let j=1;j<rings.length;j++)for(let i=1;i<rings[j].length;i++){
   const q=[rings[j-1][i-1],rings[j-1][i],rings[j][i],rings[j][i-1]];
   m.quad(...q.map(v=>v.p),skin,Math.abs(q[1].a)<1.747?ENEMY:SKIN,q.map(v=>v.n),q.map(v=>v.uv));
  }
- m.fan(rings[0].map(v=>v.p),skin,SKIN);
- for(const d of both){
-  const q=(x,y,z)=>[d*x,y,z];
-  m.oval(q(.104,.126,-.002),[.023,.043,.023],skin,SKIN,12,7,.66);
-  m.oval(q(.115,.131,.015),[.012,.025,.007],'713526',SKIN,8,5,.71);
-  m.tube([q(.106,.092,.008),q(.122,.111,.008),q(.124,.143,.011),q(.117,.159,.011),q(.105,.156,.014),q(.111,.14,.026),q(.115,.138,.027)],
-   [.002,.004,.004,.005,.006,.003,.001],temple,SKIN,6);
- }
+ m.fan(rings[0].slice(1).map(v=>v.p).reverse(),skin,SKIN);
+ for(const side of both)ear(m,side);
 }
-function curl(m,line,radii,c,highlight,dir=1){
- const points=new T.CatmullRomCurve3(line.map(v=>new T.Vector3(...v))).getPoints(10).map(p=>p.toArray());
- const widths=points.map((_,i)=>{const u=i/10*(radii.length-1),j=Math.min(Math.floor(u),radii.length-2);return mix(radii[j],radii[j+1],u-j)});
- m.tube(points,widths,c,GLAZE,6);
- const locks=points.map((v,i)=>shift(v,dir*.327*widths[i],.239*widths[i],.929*widths[i]));
- m.tube(locks,widths.map((w,i)=>w*(.006+.077*sin(PI*i/10))),highlight,GLAZE,3);
+// Ears tilt out from the temple. A continuous rolled rim catches the
+// light above the hollow, leaving the lower lobe round and unbroken.
+function ear(m,side){
+ const p=(x,y,z)=>[side*(103+.684*x+.73*z)*.001,(126+y)*.001,(-3-.73*x+.684*z)*.001];
+ const outline=[[-10,-25],[-5,-33],[2,-34],[9,-26],[15,-8],[19,13],[16,26],[8,34],
+  [-2,36],[-11,31],[-16,19],[-15,5],[-13,-12]];
+ const curve=new T.CatmullRomCurve3(outline.map(([x,y])=>new T.Vector3(x,y,0)),true);
+ const points=curve.getPoints(24).slice(1);
+ const sections=[[.61,-9,'65321e'],[.937,-5,'9c512b'],[1,1,skin],[.917,6,'ba7040'],[.795,8,'d38a56'],
+  [.683,5,'984622'],[.611,3,'6c2d18'],[.47,5,'a75a32'],[.316,3,'814125'],[.202,1,'522218']];
+ const rings=sections.map(([size,z,c])=>points.map(({x,y})=>{
+  const lobe=smooth(-13,-25,y);
+  return {v:p(x*size,y*size,z+lobe*(1-size)*11),c:blend(c,'ae633b',lobe*.69)};
+ }));
+ for(const [j,ring] of rings.entries())for(const [i,v] of ring.entries()){
+  const across=sub(ring[(i+1)%24].v,ring[(i+23)%24].v);
+  const depth=sub((rings[j+1]||ring)[i].v,(rings[j-1]||ring)[i].v);
+  v.n=unit(cross(across,depth));
+ }
+ for(let j=1;j<rings.length;j++)for(let i=0;i<24;i++){
+  const a=rings[j-1],b=rings[j],k=(i+1)%24;
+  for(const v of [a[i],a[k],b[k],a[i],b[k],b[i]])m.v(v.v,v.n,v.c,SKIN);
+ }
+ m.fan(rings.at(-1).map(v=>v.v),'542318',SKIN,p(0,0,.6));
+ m.tube([p(-9,-9,6),p(-7,-7,9),p(-6,-2,9),p(-9,1,7),p(-11,3,4)],
+  [.001,.0035,.004,.0025,.001],skin,SKIN,6);
+ m.tube([p(7,-9,6),p(8,0,6),p(7,7,7),p(3,12,6),p(-4,13,5),p(-7,19,6)],
+  [.001,.0026,.0021,.0022,.0016,.0003],'bc7244',SKIN,5);
+}
+// A curved ridge and two different washes run through each lock. The
+// wide face lies tangent to the skull, while the beard curls under the
+// jaw. The fine edge narrows to a point where it meets the next lock.
+function strand(m,path,widths,dye,highlight,steps,phase,beard=false){
+ const points=new T.CatmullRomCurve3(path.map(p=>new T.Vector3(...p))).getPoints(steps).map(p=>p.toArray());
+ const centre=beard?[0,.042,-.016]:[0,.176,-.025];
+ let prev;
+ for(let j=0;j<=steps;j++){
+  const t=j/steps,h=t*(widths.length-1),k=Math.min(Math.floor(h),widths.length-2);
+  const p=points[j],r=mix(widths[k],widths[k+1],h-k);
+  const axis=unit(sub(points[j+1]||p,points[j-1]||p));
+  const across=unit(cross(axis,sub(p,centre))),out=cross(across,axis);
+  const light=(.72+.23*cos(phase+7*t))*(.35+.65*sin(PI*t));
+  const twist=.261*sin(phase+6.84*t);
+  const rim=[-1.481,-.896,-.321,-.189,-.067,.546,1.24,2.892,4.268];
+  const next=rim.map((a,i)=>{
+   const x=sin(a+twist),z=cos(a+twist),depth=beard?.694:.589;
+   const v=add(p,add(mul(across,x*r),mul(out,z*r*depth)));
+   const norm=unit(add(mul(across,x*depth),mul(out,z)));
+   const root=beard?smooth(0,.36,t):1;
+   const base=tint(dye,(.58+.244*z+.144*light)*(.68+.32*root));
+   const mark=(i===3?.81:i===5?.24:i===1?.11:.02)*root;
+   const u=.146+.71*(phase%2?t:1-t)+.024*cos(phase);
+   const uv=[u,(887+6*i+6*sin(phase))/960];
+   return {v,norm,c:blend(base,highlight,mark*light),uv};
+  });
+  // Duplicate the seam at the back so the last facet never interpolates
+  // across all nine bands of the grain.
+  next.push({...next[0],uv:[next[0].uv[0],(941+6*sin(phase))/960]});
+  if(prev)for(let i=0;i<rim.length;i++){
+   const k=i+1;
+   for(const {v,norm,c,uv} of [prev[i],prev[k],next[k],prev[i],next[k],next[i]])m.v(v,norm,c,ENEMY,uv);
+  }
+  prev=next;
+ }
 }
 function hair(m){
- const r=rng(718),brown=['321914','3b2019','4b2115','58301e','46251b'],silver=['807069','99806e','b79e82','766357','c5ae96'];
- m.oval([0,.184,-.068],[.119,.143,.106],brown[1],GLAZE,23,11,.48);
- m.oval([0,.252,-.019],[.116,.081,.133],brown[1],GLAZE,23,10,.63);
- m.oval([0,.129,-.115],[.093,.101,.063],brown[1],GLAZE,16,8,.52);
- for(const d of both){
-  const q=(x,y,z)=>[d*x,y,z];
-  for(let i=0;i<9;i++){
-   const k=i/8;
-   curl(m,[q(.056,.287,-.061*k),q(.091,.263,.038-.146*k),q(.111,.211,.022-.16*k),q(.12-.054*k*k,.174+.009*sin(18*k),-.024-.139*k),q(.115-.043*k*k,.126+.017*sin(17*k),-.042-.132*k),q(.108-.067*k*k,.099+.017*cos(21*k),-.054-.131*k)],
-    [.021,.027,.024,.021,.018,.002],r.pick(brown),i%4?'925135':'ac6c42',d);
-   const v=k*.116;
-   curl(m,[q(.089,.146,-.047-v*.48),q(.104-.082*k*k,.111+.011*cos(14*k),-.062-v*.83),q(.111-.09*k*k,.077+.017*sin(15*k),-.052-v*.91),q(.097-.079*k*k,.046+.021*cos(19*k),-.065-v*.937),q(.081-.073*k*k,.039+.027*sin(17*k),-.104-v*.704)],
-    [.012,.017,.024,.018,.002],r.pick(brown),i%3?'60382b':'aa6241',d);
+ const r=rng(718);
+ const brown=['331817','401d18','4d261c','562d22','392024','552d22'];
+ const silver=['927665','aa8c77','a68d80','846860','976e55','bfa48c'];
+ const beard=['5a3730','5c433e','4e3938','745249','754f42'];
+ const light=['d9b58d','e1c694','ffddac','e0ba99'];
+ m.oval([0,.187,-.068],[.117,.143,.106],brown[0],GLAZE,22,9,.72);
+ m.oval([0,.253,-.019],[.111,.065,.121],brown[1],GLAZE,20,8,.83);
+ m.oval([0,.129,-.111],[.093,.097,.062],brown[0],GLAZE,16,7,.66);
+ for(const s of both){
+  const q=(x,y,z)=>[s*x,y,z];
+  // Long waves down the back, ending in loose hooks above the collar.
+  for(let i=0;i<12;i++){
+   const k=i/11,a=k*1.502,f=cos(a),u=sin(a),d=r(-.018,.018);
+   strand(m,[q(.038,.304,-.041),q(.094*f,.267+d,-.028-.113*u),
+    q(.117*f,.196+d,-.021-.15*u),q(.11*f+.008,.149,-.043-.121*u),
+    q(.112*f,.106+d,-.05-.127*u),q(.088*f,.069+d,-.071-.088*u),
+    q(.075*f+.012,.079+d,-.079-.072*u)],
+    [.012,.034,.027,.022,.022,.014,.0006],r.pick(brown),i%3?'8f5336':'c98452',9,i);
   }
-  for(let i=0;i<7;i++){
-   const k=i*.006;
-   curl(m,[q(.062,.253-k,.101),q(.093,.229-k,.076),q(.108,.204-k,.05),q(.116,.193-k,.016),q(.118,.192-k,-.039)],
-    [.003,.009,.012,.009,.0003],i%4?r.pick(silver):brown[2],i%2?'d4c1a8':'a78461',d);
+  // The streaks over each ear twist away from the sideburns.
+  for(let j=0;j<7;j++){
+   const k=j/6,d=r(-.006,.006);
+   strand(m,[q(.059,.251-.018*k,.084),q(.083,.235-.028*k,.079),
+    q(.103,.22-.034*k,.046),q(.116,.204-.039*k,.013),
+    q(.123,.187-.035*k,-.029),q(.116,.154-.044*k+d,-.06)],
+    [.005,.009,.009,.007,.005,.0006],j%3===1?r.pick(silver):r.pick(beard),r.pick(light),10,j+3);
   }
-  // The beard lies tight on the cheek, breaking into silver at the chin.
-  for(let i=0;i<18;i++){
-   const k=i/17,light=i<6||i>11;
-   const x=.009+.092*k,y=.039+.079*k*k*k+r(-.008,.01),z=.112-.068*k*k;
-   const end=r(-.012,.011);
-   curl(m,[q(x,y,z),q(.01+.092*k,.017+.071*k*k,.117-.058*k*k),q(.006+.082*k+.004*sin(i*1.76),-.001+.062*k*k,.115-.055*k*k),
-    q(.009+.065*k+.006*cos(i*2.85),-.023+.041*k*k,.104-.055*k*k),q(.002+.059*k,-.037+.062*k*k+end,.109-.062*k*k)],
-    [.009,.014,.017,.011,.0006],light?r.pick(silver):r.pick(['49322e','5b463f','6a5145']),light?r.pick(['d5bba4','e7d2b7','b29c88']):r.pick(silver),d);
+  for(let i=0;i<5;i++){
+   const h=.0043*i;
+   strand(m,[q(.094,.196,.041+h*.48),q(.101,.159,.019+h),q(.096,.118,.024+h),
+    q(.091,.083+h,.035+h),q(.075,.069,.054+h*.64)],
+    [.008,.007,.009,.006,.0005],i%4?r.pick(beard):r.pick(silver),r.pick(light),8,i,true);
   }
-  for(let i=0;i<4;i++){
-   const v=i*.0038;
-   curl(m,[q(.002,.078-v,.117),q(.016,.076-v,.124),q(.033,.07-v,.117),q(.048,.058-v,.105),
-    q(.06,.046-v,.095),q(.072,.041-v,.089)],[.004,.008,.009,.011,.009,.0006],
-    i%2?'796054':r.pick(silver),'ead3ac',d);
+  // The beard wraps under the jaw, from short sideburns to the long
+  // centre fork. Thinner grey hairs cross the dark roots at each bend.
+  for(let i=0;i<19;i++){
+   const k=i/18,edge=k*k*k,d=r(-.006,.007),end=r(-.008,.007);
+   const x=.007+.086*k,y=.039+.086*edge+d,z=.096-.069*k*k;
+   const sweep=.0039*sin(i*2.73);
+   strand(m,[q(x,y,z),q(.005+.089*k,.024+.067*edge,.113-.066*k*k),
+    q(.002+.086*k+sweep,.001+.068*edge,.117-.073*k*k),
+    q(.006+.067*k+sweep,-.021+.059*edge,.106-.062*k*k),
+    q(.008+.054*k,-.036+.047*edge+end,.093-.046*edge),
+    q(.005+.051*k,-.028+.044*edge+end,.081-.042*edge)],
+    [.004,.011,.013,.012,.006,.0005],i<5||i>13||i%4===0?r.pick(silver):r.pick(beard),r.pick(light),9,i,true);
+  }
+  for(let i=0;i<6;i++){
+   const v=.00235*i;
+   strand(m,[q(.001,.082-v,.109),q(.014,.08-v,.117),q(.032,.074-v,.115),
+    q(.054,.062-1.14*v,.103),q(.069,.057-.86*v,.086),q(.079,.067-1.21*v,.071)],
+    [.0015,.004,.006,.006,.004,.0004],i%3?r.pick(silver):r.pick(beard),r.pick(light),9,4+i,true);
   }
  }
- for(let j=0;j<7;j++){
-  const x=(j-3)*.008;
-  curl(m,[[x,.044,.109],[x-.003,.027,.116],[x*.906+.002,.011,.12],[x*.741,-.028,.116],[x*.4,-.052+.005*cos(j*2.61),.106]],
-   [.006,.009,.012,.01,.001],r.pick(silver),'cfb39e',1);
+ for(let j=0;j<8;j++){
+  const x=(j-3.5)*.0061,v=.004*sin(4*j);
+  strand(m,[[x,.038,.103],[x*.83,.019,.115],[x*.9+v,.004,.122],
+   [x*.769+v,-.025,.122],[x*.45,-.053+.005*cos(j*2.61),.108]],
+   [.003,.006,.009,.008,.0004],j%3?r.pick(silver):r.pick(beard),r.pick(light),8,j,true);
  }
- for(let i=0;i<17;i++){
-  const u=i/16,dx=-.084+u*.143,dy=.019*sin(u*PI),z=.094-.052*(2*u-1)**2;
-  const front=dy+.016*sin(i*1.376),up=.011*cos(i*3.713);
-  curl(m,[[dx*.68+.046,.293+dy,-.054],[dx+.031,.299+dy+up,.042],
-   [dx-.001,.269+dy+up,z+.011],[dx-.013,.233+front*.566,z+.014+.008*cos(i*1.7)],
-   [dx+.007,.205+.009*cos(16*u)+front*.56,z+.01],[dx+.031,.209+front*.32,z+.004]],
-   [.01,.021,.022,.017,.011,.0006],r.pick(brown),i%4?'875037':'aa7252',-1);
+ // A high part on Dask's left. The longer fringe sweeps across his
+ // brow, exposing the old scar, before breaking over the silver temple.
+ for(let i=0;i<13;i++){
+  const k=i/12,d=r(-.006,.005),fall=.017*cos(i*2.96)*(1-k);
+  strand(m,[[.056,.236+.049*k,.077-.072*k],[.036,.252+.064*k+d,.098-.076*k*k],
+   [-.004,.243+.087*k+fall,.115-.132*k*k],[-.045,.221+.084*k+fall,.111-.136*k*k],
+   [-.083,.221+.054*k+d,.081-.117*k],[-.112,.212+.024*k,.027-.104*k],
+   [-.119,.182+.025*k,-.003-.118*k]],
+   [.007,.015,.017,.017,.014,.011,.0006],r.pick(brown),i%3?'ad6642':'d39261',14,i);
+ }
+ // Carry the part across the crown so no smooth cap is exposed on the
+ // return shot from above the dam.
+ for(let i=0;i<10;i++){
+  const k=i/9,d=.006*sin(6.97*i);
+  strand(m,[[.042,.293,.056-.156*k],[.014,.324+d,.069-.152*k],
+   [-.039,.319+d,.054-.151*k],[-.08,.291+d,.046-.132*k],
+   [-.11,.252,.012-.109*k],[-.117,.2+.014*k,-.038-.076*k]],
+   [.007,.022,.024,.023,.016,.0004],r.pick(brown),'ae7048',11,i+8);
+ }
+ for(let i=0;i<9;i++){
+  const k=i/8;
+  strand(m,[[.044,.242+.065*k,.08-.107*k],[.067,.258+.052*k,.09-.123*k],
+   [.098,.252+.014*k,.067-.093*k],[.115,.221+.01*k,.031-.109*k],
+   [.121,.199+.007*k,-.023-.087*k],[.115,.172,-.065-.065*k]],
+   [.007,.017,.019,.011,.008,.0008],r.pick(brown),'b97d54',12,2*i);
+ }
+ // Shorter lifted strands spill across the part. Vary their sweep so
+ // no smooth patch of the skull shows through at a raking angle.
+ for(let j=0;j<5;j++){
+  const u=j/4;
+  strand(m,[[.046,.258+.033*u,.072-.049*u],[.017,.288+.029*u,.096-.046*u],
+   [-.021,.283+.033*u,.097-.039*u],[-.066,.269+.028*u,.084-.033*u],
+   [-.098,.245+.018*u,.059-.027*u],[-.114,.211,.012-.049*u]],
+   [.003,.015,.017,.014,.009,.0008],brown[j],j%2?'ba794d':'a66648',12,j);
+ }
+ for(let j=0;j<4;j++){
+  const w=j*.003;
+  strand(m,[[.047,.249,.096],[.01,.232+w,.112+w],[-.011-w,.214+w,.119+w],
+   [-.021-w,.203+w,.12+w],[-.016-w,.195+w,.116]],
+   [.004,.007,.006,.004,.0004],r.pick(brown),'b86f48',11,j);
  }
 }
 export function visage(art,parent){
@@ -226,28 +375,34 @@ export function visage(art,parent){
  head(m);
  const headUV=m.uv.length;
  hair(m);
- const face=m.bake(parent,paintDask(art.paint));
+ const face=m.bake(parent,complexion(art));
  face.name='Oran Dask · the man behind the seal';
  const {uv,position}=face.geometry.attributes;
  const original=uv.array.slice(0,headUV);
- const jaw=[];
+ const jaw=[],ranges=[];
  for(let i=0;i<position.count;i++){
   const y=position.getY(i),z=position.getZ(i);
   if(y<.062&&z>.04){
    const w=smooth(.062,.025,y)*smooth(.04,.109,z);
    jaw.push([i,y,z,w]);
+   // Bridge short gaps between neighbouring tufts. A spoken line never
+   // has to upload the back of the head or the whole of the fringe.
+   const last=ranges.at(-1);
+   if(!last||i-last.end>192)ranges.push({start:i,end:i+1});
+   else last.end=i+1;
   }
  }
  // The animation is sampled from time, also when the camera rewinds
  // through the command. No simulation state accumulates between takes.
  let last=-1,drop=0;
- return (t,order,lost)=>{
+ function pose(t,order,lost){
   const blink=(t+1.768)%5.761<.116||(t+3.038)%8.911<.089;
   const speak=smooth(.17,.341,order)-smooth(.613,.748,order);
-  const pose=lost>.51?1:speak>.205?2:blink?1:0;
-  if(last!==pose){
-   for(let j=1;j<headUV;j+=2)uv.array[j]=(original[j]+pose)/3;
-   uv.needsUpdate=true;last=pose;
+  const expression=lost>.51?1:speak>.205?2:blink?1:0;
+  if(last!==expression){
+   for(let j=1;j<headUV;j+=2)uv.array[j]=(original[j]+expression)/3;
+   uv.clearUpdateRanges();uv.addUpdateRange(0,headUV);
+   uv.needsUpdate=true;last=expression;
   }
   const motion=speak*(.008+.003*sin(order*PI*11.41));
   if(motion!==drop){
@@ -255,7 +410,11 @@ export function visage(art,parent){
     position.setY(i,y-motion*w);
     position.setZ(i,z-motion*.44*w);
    }
+   position.clearUpdateRanges();
+   for(const {start,end} of ranges)position.addUpdateRange(3*start,3*(end-start));
    position.needsUpdate=true;drop=motion;
   }
- };
+ }
+ pose.ready=face.material?.userData?.ready;
+ return pose;
 }

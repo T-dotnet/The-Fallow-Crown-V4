@@ -19,7 +19,7 @@ import {route as volume,markup as wardAtlas} from './dist/lantern/atlas.mjs';
 import {chapters,contracts} from './dist/lantern/story.mjs';
 import {buy,offers} from './dist/lantern/economy.mjs';
 import {survey} from './dist/lantern/survey.mjs';
-import {formation,restore} from './dist/lantern/book.mjs';
+import {formation,openBook,restore} from './dist/lantern/book.mjs';
 import {rules as wardRules} from './dist/lantern/combat.mjs';
 import {nextOrder} from './dist/lantern/auto.mjs';
 import {fittingFor} from './dist/lantern/jobs.mjs';
@@ -341,6 +341,20 @@ test('V3 · Ferry Steps and the Reliquary preserve the ending, epilogue and queu
  assert.equal(w.point().href,w.url('epilogue','daybreak'));
  const opening=await last.go('finished');
  assert.deepEqual([opening.page,opening.id],['scene','seedvault']);
+});
+test('V3 · loading a Heroic slot reports success to the ledger and resumes the saved opening',async t=>{
+ const w=ward(t),id='quarry';
+ const standard=openBook(2,{memory:w.storage});
+ assert.ok(standard.write({...standard.profile,cleared:[id]}));
+ assert.ok(standard.visit('map',id));
+ const heroic=openBook(2,{memory:w.storage,heroic:true});
+ assert.ok(heroic.visit('scene',id));
+ const save=await w.open(w.point().save);
+ assert.ok(save.ctx.save(0));
+ await w.open(w.url('map','rimeway'));
+ const load=await w.open(w.point().load);
+ assert.equal(load.ctx.load(0),true);
+ assert.equal(load.next,w.url('scene',id,{heroic:1,back:'map',arrived:1}));
 });
 for(const [id,act,request] of [['quarry',4,'kiln'],['rampart',5,'mooring']]){
  test('V3 · Act '+act+' shops and Jeweller keep the selected panel, deployed request and manual save',async t=>{

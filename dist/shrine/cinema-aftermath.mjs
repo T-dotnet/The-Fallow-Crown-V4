@@ -40,11 +40,11 @@ export const aftermathFilms=Object.fromEntries([
   {from:['guard',1.22,1.923,-.471,.101,.129],to:['guard',1.212,1.273,-.766,.069,.054],
    act:{guard:'lower'},fit:.616}
  ]),
- // They have carried the book all the way back to the entrance. Read the
- // eighteen lines, then settle on the three gold points of the glazed seal.
+ // Sera looks up from the book to meet Mara's eyes. Leave room for the
+ // quill above her brow, then cut to the three points on the glazed seal.
  coda('archive','Eighteen Houses',{scribe:['E8',.886],mara:['G8',-.9]},[
-  {from:[[0,1.526,3.82],0,6.27,.072,.244],to:['scribe',1.13,1.865,.546,.117,-.093],
-   act:{scribe:'lower',mara:'lower'},fit:.735,cue:'frost'},
+  {from:[[0,1.526,3.82],0,6.27,.072,.244],to:['scribe',1.154,1.434,.695,.078,-.098],
+   act:{scribe:'nod',mara:'lower'},fit:.626,cue:'frost'},
   {from:['mara',1.181,1.499,-.704,.119,.069],to:['mara',1.127,2.183,-.323,.102,.122],
    act:{mara:'nod'},fit:.622},
   {from:[[0,.598,4.02],0,1.837,-.296,.796],to:[[.306,.708,4.184],0,.616,.18,1.217],

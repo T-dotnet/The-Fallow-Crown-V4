@@ -59,8 +59,9 @@ for(const [id,file] of Object.entries(giants))test(id+' keeps the hero, giant an
     const shot=lens.sample(state,clip,t,1000*t);
     if(pose)assert.deepEqual(shot,pose,caption+' · moving goalpost');
     pose=shot;
-    const frame=track(shot,{board:b,world,state,clip,base,width,height,mode:'diorama',auto,cinema:true});
-    const {plane:[r,f,mid,half]}=frame.focusBand;
+    const frame=track(shot,{board:b,world,state,clip,base:lens.tactical,width,height,mode:'action',auto,cinema:true,tracking:lens.tracking});
+    if(base.span/shot.span<=1.6)assert.equal(frame.focusBand,null,caption);
+    else if(kind==='win')assert.ok(frame.focusBand?.radius>0,caption+' · hold the final close-up');
     lord.update(state,event,t,1.3+t,false,shot);
     const framed=(p,tag)=>{
      const [x,y]=screenPoint(p,frame,width,height);
@@ -81,6 +82,8 @@ for(const [id,file] of Object.entries(giants))test(id+' keeps the hero, giant an
      if(kind==='win'&&point[1]<b.point(b.spawn.boss)[1])continue;
      framed(point,target);
      if(kind==='win'||kind==='breach')continue;
+     if(!frame.focusBand)continue;
+     const {plane:[r,f,mid,half]}=frame.focusBand;
      const [x,z]=groundPoint(point,shot);
      const outside=Math.abs(x*r+z*f-mid)-half;
      assert.ok(outside<.15,caption+' · '+target+' out of focus by '+outside+' at '+t);

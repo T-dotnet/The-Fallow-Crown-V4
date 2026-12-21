@@ -284,5 +284,5 @@ export function dask(art){
   gust(t,order+call*.57,lost);
  }
  tick(0);
- return {root,tick};
+ return {root,tick,ready:expression.ready};
 }

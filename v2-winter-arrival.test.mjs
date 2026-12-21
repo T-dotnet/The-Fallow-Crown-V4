@@ -49,7 +49,8 @@ test('All V2 entry points use the shared opening with live status, accessible pr
   assert.match(html,/id="progress" role="progressbar" aria-label="Opening the battlefield"/);
   assert.match(html,/id="loading" role="status"/);
   assert.match(html,/id="rescue"[^>]*hidden><button type="button">Try again/);
-  assert.match(html,/import \{boot\} from '.\/acts\/arrival.mjs'/);
+  assert.ok(html.includes("import {boot} from '/v2/acts/arrival.mjs'"),page);
+  assert.ok(html.includes("import('/v2/main.mjs')"),page);
  }
 });
 
@@ -110,6 +111,21 @@ test('Act I battles open with their atlas paintings or a complete diary illustra
  solo.image.onerror();
  assert.equal(solo.image.isConnected,false);
  assert.equal(solo.requests.length,1);
+});
+
+test('The V4 Sunken Choir falls back to the sanctuary painting if its local panel fails',t=>{
+ const previous=globalThis.document;
+ globalThis.document={documentElement:{dataset:{edition:'v3',illumination:'v4'}}};
+ t.after(()=>{if(previous)globalThis.document=previous;else delete globalThis.document});
+ const solo=enter('choir');
+ assert.deepEqual(solo.requests,['/v4/art/choir.webp']);
+ solo.image.onerror();
+ assert.deepEqual(solo.requests,['/v4/art/choir.webp','/v2/queen.webp']);
+ assert.equal(solo.dataset.folio,undefined);
+ for(const url of solo.requests)assert.ok(dimensions(url).every(n=>n>0));
+ solo.image.onerror();
+ assert.equal(solo.image.isConnected,false);
+ assert.equal(solo.requests.length,2);
 });
 
 test('Unrecognised links never become image paths and campaign links match the edition fallback',()=>{

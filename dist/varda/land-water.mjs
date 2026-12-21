@@ -65,7 +65,7 @@ export function dye(ctx){
  indigo(ctx);
  for(const s of both)lamp(ctx,[s*5.916,0,2.891],.712);
  skiff(ctx,[-2.041,0,4.704],-.217,.869,'373474');
- skiff(ctx,[6.139,0,4.917],.496,1.059,'8a371e');
+ if(!ctx.art.diorama)skiff(ctx,[6.139,0,4.917],.496,1.059,'8a371e');
 }
 import {aqueduct} from './land-aqueduct.mjs';
 import {shipyard} from './land-shipyard.mjs';
@@ -94,6 +94,7 @@ export function cistern(ctx){
 
 export function salvage(ctx){
  shipyard(ctx);
+ if(ctx.art.diorama)return;
  skiff(ctx,[6.641,0,3.753],.436,1.139);
  skiff(ctx,[-6.376,0,3.946],-.661,.889);
 }
@@ -104,5 +105,5 @@ export function toll(ctx){
  customs(ctx,boat);
  valve(ctx,board.goal,.216,.79,.224);
  for(const s of both)lamp(ctx,[s*5.344,0,2.421],.922);
- skiff(ctx,[.046,0,3.711],-1.224,1.041);
+ if(!ctx.art.diorama)skiff(ctx,[.046,0,3.711],-1.224,1.041);
 }

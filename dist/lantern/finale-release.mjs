@@ -15,8 +15,8 @@ export function stage(s,clip){
 // The centre of the chute is one landing back from the north wall.
 // Keep these shoulders in world coordinates so the gold never cuts
 // through the vertical face between the two tiers.
-const mouth=-6.216,reach=19.703;
-function stream(sign,t,u){
+const mouth=-6.216,fullReach=19.703;
+function stream(sign,t,u,reach){
  const z=mouth+t*reach;
  const split=smooth(-5.63,-2.281,z),fan=smooth(1.832,7.046,z),drop=smooth(-2.019,-.813,z);
  // Let the inner banks meet without two sheets passing through each
@@ -28,7 +28,8 @@ function stream(sign,t,u){
  const x=sign*(inner+(outer-inner)*path);
  const y=3.876-.956*smooth(-6.14,-5.164,z)-.342*smooth(-3.04,-2.732,z)-
   1.886*drop-.291*smooth(5.877,6.604,z)+.116*(1-u*u)-
-  smooth(6.8,13.09,z)*(1.186+.303*sin(5.102*u+sign));
+  smooth(6.8,13.09,z)*(1.186+.303*sin(5.102*u+sign))-
+  (reach<fullReach?1.07*smooth(mouth+reach-.39,mouth+reach,z):0);
  return [x,y,z];
 }
 
@@ -88,14 +89,14 @@ void main(){
  #endif
 }`;
 const sections=104,stripes=10,stride=(stripes+1)*2;
-function current(ctx,seed){
+function current(ctx,seed,reach){
  const {art}=ctx,m=new Forge(),indices=[];
  // Index the two continuous sheets. Compute their motion once per join,
  // keeping the lips welded and the upload small even in the final shot.
  for(let i=0;i<=sections;i++)for(const side of [-1,1])for(let j=0;j<=stripes;j++){
-  const t=i/sections,u=j*2/stripes-1,p=stream(side,t,u),edge=u*u;
+  const t=i/sections,u=j*2/stripes-1,p=stream(side,t,u,reach),edge=u*u;
   const q=shift(p,0,seed?.048-.024*edge:0,.061*edge*sin(3.48*u));
-  const n=normal(p,stream(side,t+.004,u),stream(side,t,u+.02*side));
+  const n=normal(p,stream(side,t+.004,u,reach),stream(side,t,u+.02*side,reach));
   const v=m.tags.length,next=v+stride;
   m.v(q,n,seed?gold:'26788b',seed?METAL:FOAM,[u,side]);
   if(i<sections&&j<stripes){
@@ -140,7 +141,7 @@ function current(ctx,seed){
 // One batch of cut bronze kernels, independent of the board's animation
 // history. Each follows an arcing flight over the ledge before rejoining
 // the stream. The dormant batch incurs no per-frame vertex work.
-function kernels(ctx){
+function kernels(ctx,reach){
  const {art,r}=ctx,m=new Forge(),seeds=[],indices=[];
  // Two pale ridges catch the light on either side of a deep brown crease.
  // Index the facets so each kernel needs only eleven moving vertices.
@@ -177,7 +178,7 @@ function kernels(ctx){
   let k=0;
   for(const {sign,phase,rate,u,rise} of seeds){
    const f=(phase+time*rate)%1,t=f*flow;
-   const [x,y,z]=stream(sign,t,u);
+   const [x,y,z]=stream(sign,t,u,reach);
    const leap=smooth(-3.144,-2.01,z)*smooth(-.621,-1.247,z);
    const h=y+.127+rise*leap+rise*.137*sin(time*5+u*17+phase*8);
    const w=smooth(.001,.092,f)*smooth(1,.941,f)*(.834+.814*smooth(2.37,6.226,z));
@@ -192,7 +193,11 @@ function kernels(ctx){
 }
 
 export function release(ctx){
- const river=current(ctx,false),corn=current(ctx,true),seeds=kernels(ctx);
+ // The current and each loose kernel take the same path, sinking beneath
+ // the water before they reach the front edge of a finite basin.
+ const tray=ctx.art.diorama;
+ const reach=tray?.size?tray.centre[1]+tray.size[1]-.32-mouth:fullReach;
+ const river=current(ctx,false,reach),corn=current(ctx,true,reach),seeds=kernels(ctx,reach);
  ctx.updates.push((time,s,v,still,clip)=>{
   const {breach,grain}=stage(s,clip);
   const water=smooth(.126,.936,breach),wheat=smooth(.004,.801,grain);

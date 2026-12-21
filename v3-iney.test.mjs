@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Group,Vector3,Box3} from './dist/shrine/vendor/three.module.min.js';
+import {GLAZE} from './dist/shrine/forge.mjs';
+import {markFacings} from './dist/shrine/icon-work.mjs';
+import {packPaintedMeshes} from './dist/shrine/mesh-storage.mjs';
+import {buildLand as buildRimeway} from './dist/lantern/land.mjs';
 import {makeLord,makeHart} from './dist/v3/heroic/iney.mjs';
 import {buildLand} from './dist/v3/heroic/iney-land.mjs';
 import {approachView} from './dist/lantern/approach.mjs';
@@ -183,6 +187,41 @@ test('Reduced motion settles once, without a moving stepped pose or an attack fl
  assert.deepEqual(strokes(art),counts);
  assert.equal(counts[0],0);
  lord.dispose();
+});
+
+for(const heroic of [false,true])test((heroic?'Iney':'Rimeway')+' · each ice tile keeps one unbroken panel through mesh packing',async()=>{
+ const art=filmArt(),map=survey('rimeway',heroic);
+ const land=await (heroic?buildLand:buildRimeway)(art,map);
+ const check=()=>{
+  let tiles=0;
+  for(const [index,id] of map.sluices.entries()){
+   const span=land.root.getObjectByName((heroic?'Crystal crossing · ':'Rime span · ')+id);
+   const {position:p,normal,surface,uv}=span.geometry.attributes;
+   for(const key of map.crossings[index]){
+    const {x,z}=map.cell(key);
+    let vertices=0;
+    for(let i=0;i<p.count;i++){
+     const dx=p.getX(i)-x,dz=p.getZ(i)-z;
+     if(p.getY(i)!==0||normal.getY(i)<.999||Math.max(Math.abs(dx),Math.abs(dz))>.5)continue;
+     assert.equal(surface.getX(i),GLAZE,key);
+     // Decode the negative panel coordinates as courtFinish does. All
+     // eight sectors must share a single centre, scale and orientation.
+     for(const [q,offset] of [[-uv.getX(i),dx],[-uv.getY(i),dz]]){
+      assert.equal(Math.floor(q),64,key);
+      assert.ok(Math.abs((q-64.5)/.875-offset)<1e-5,key+' · discontinuous glaze');
+     }
+     vertices++;
+    }
+    assert.equal(vertices,24,key);
+    tiles++;
+   }
+  }
+  assert.equal(tiles,8);
+ };
+ check();
+ markFacings(land.root,art.paint);
+ packPaintedMeshes(land.root,art.paint,true);
+ check();
 });
 
 test('Both ice mills overlook the landing. The two gates, springs and tide are reversible',async()=>{

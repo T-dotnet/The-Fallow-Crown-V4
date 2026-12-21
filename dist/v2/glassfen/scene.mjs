@@ -11,6 +11,7 @@ import {architecture} from './architecture.mjs';
 import {crossing} from './crossing.mjs';
 import {grove} from './grove.mjs';
 import {build as beacon} from './beacon.mjs';
+import * as board from './board.mjs';
 
 export const mainView=frameCourt(1280,800,{yaw:homeAngle,zoom:1,x:0,z:0});
 
@@ -33,6 +34,7 @@ export async function makeScene(canvas,state,step=()=>{},design={}){
  const grid=(design.inlay||inlay)(art),effects=makeEffects(art);
  const layers=[court,vault,garden,lamp];
  const detail=design.build?.(art,{units,court,vault,garden,lamp});
+ art.illumination?.field(units,state);
  const [sky,summons]=await Promise.all([panorama,makeSummons(art,units,state),
   detail?.ready,...layers.map(a=>a.ready),...Object.values(units).map(a=>a.ready)]);
  step('effects');
@@ -55,6 +57,7 @@ export async function makeScene(canvas,state,step=()=>{},design={}){
   effects.update(s,units,view,clip,reduce,sample,moment);
   summons.update(s,clip?.event,clip?.progress??1,moment,reduce,view);
   grid(s,mode,target,!!clip,clean);
+  art.illumination?.turn(s,clip?.event);
   art.draw({...view,time:moment,moving:!!clip,redraw});
  }
  function pick(x,y,state,legal){return readSquare(art.project,x,y,u.sea.value,state,legal)}

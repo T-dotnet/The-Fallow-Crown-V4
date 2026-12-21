@@ -2,6 +2,7 @@ import {route as editionURL} from '../v3/routes.mjs';
 import {lord} from '../v3/heroic/legend.mjs';
 import {acts,byId,chapters} from './story.mjs';
 import {step,painting,fail} from '../shrine/arrival-frame.mjs';
+import {chapterPainting,chapterCrop} from '../shrine/campaign-art.mjs';
 
 // A portrait viewport holds on the subject of each full-width plate.
 // A wide viewport keeps the horizon and the face above the inscription.
@@ -26,6 +27,7 @@ export function makeLoading(root,{edition,id,reduce,heroic=false}={}){
  const v=String(edition)==='1'?'1':'2';
  const chapter=byId(id)??chapters[0],act=acts.find(a=>a.act===chapter.act);
  const {image,crop,portrait}=battlePainting(chapter.id);
+ const icon=chapterPainting(chapter);
  const url=editionURL('/lantern/?'+new URLSearchParams({v,screen:'map',battle:chapter.id}));
  root.id='load';root.classList.add('battle-arrival');
  root.hidden=false;root.innerHTML=markup;
@@ -40,7 +42,7 @@ export function makeLoading(root,{edition,id,reduce,heroic=false}={}){
  frame.style.setProperty('--crop',crop);
  frame.style.setProperty('--portrait-crop',portrait);
  frame.style.setProperty('--detail',1);
- painting(root,{image},frame);
+ painting(root,icon?{image:icon,crop:chapterCrop(chapter),fallback:{image,crop:'var(--centre)'}}:{image},frame);
  step(root,'entry');
  const bar=root.querySelector('#progress');
  const current=()=>root.querySelector('#progress')===bar;

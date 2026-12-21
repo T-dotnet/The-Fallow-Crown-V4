@@ -3,8 +3,26 @@ import assert from 'node:assert/strict';
 import {statSync} from 'node:fs';
 import {chapters,ending as endings} from './dist/lantern/story.mjs';
 import {survey} from './dist/lantern/survey.mjs';
-import {scenePlan,sceneView,playScene,scenePainting} from './dist/lantern/cutscene.mjs';
+import {scenePlan,sceneView,playScene,scenePainting,company} from './dist/lantern/cutscene.mjs';
 import {battlePainting} from './dist/lantern/loading.mjs';
+
+test('Standalone film assembly waits for the two freshly recruited lead portraits',async()=>{
+ const waits=[];
+ const lead=()=>({ready:new Promise(done=>waits.push(done))});
+ const world={art:{actors:{}},cast:{heroes:{mara:{},ivo:lead(),sela:lead()}}};
+ const plan={marks:{},shots:[{speaker:'Ivo'},{speaker:'Sela'}]};
+ let complete=false,assembled;
+ const staging=new Promise(resolve=>{assembled=resolve});
+ const built=company(world,{},plan,()=>assembled()).then(()=>{complete=true});
+ await staging;
+ for(const release of waits){
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(complete,false);
+  release(true);
+ }
+ await built;
+ assert.equal(complete,true);
+});
 
 test('The 3D fallback shares the arrival painting and responds to rotation and reduced data',()=>{
  for(const {id} of chapters){

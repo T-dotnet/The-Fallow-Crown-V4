@@ -1,4 +1,5 @@
 import {recruit} from '../shrine/companions.mjs';
+import {markSleeves} from '../shrine/companion-weave.mjs';
 import {dressIvo} from './ivo.mjs';
 import {dressSela} from './sela.mjs';
 import {dressBorin} from './borin.mjs';
@@ -14,6 +15,7 @@ export function createCompanion(id,art){
  const role=Object.hasOwn(roles,id)?roles[id]:id;
  const unit=recruit(role,art);
  if(Object.hasOwn(kits,role))kits[role](unit,art);
+ markSleeves(unit);
  if(role==='archer'||role==='mage')unit.root.scale.setScalar(role==='archer'?.985:.975);
  return unit;
 }

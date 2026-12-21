@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Group,ShaderMaterial} from './dist/shrine/vendor/three.module.min.js';
 import {Forge} from './dist/shrine/forge.mjs';
-import {clothPaint,textileUV} from './dist/shrine/companion-weave.mjs';
+import {Coiffure,clothPaint,textileUV} from './dist/shrine/companion-weave.mjs';
 import {recruit} from './dist/varda/cast.mjs';
 import {dressSela} from './dist/v2/sela.mjs';
 
@@ -68,13 +68,24 @@ test('The two Varda fittings skip discarded sculpts without changing the final g
  const data=edition(t),build=Forge.prototype.geometry;
  let count=0;
  t.after(()=>{Forge.prototype.geometry=build});
- Forge.prototype.geometry=function(){count+=this.tags.length;return build.call(this)};
+ Forge.prototype.geometry=function(){
+  // Both editions now skip the original healer/guard portrait. Catch it
+  // at construction even if the whole mesh is subsequently replaced.
+  if(this instanceof Coiffure)assert.equal(this.tags.length,0,'built a discarded head');
+  count+=this.tags.length;
+  return build.call(this);
+ };
  for(const id of ['torch','marshal']){
   data.edition='v2';count=0;
   const old=tailor(id),before=count;
   data.edition='v3';count=0;
   const fresh=tailor(id);
-  assert.ok((before-count)/3>=(id==='torch'?18000:26000),id+' built a discarded uniform');
+  // Measure the remaining saving separately. A V2 improvement must not
+  // hide V3 growing a discarded mantle, boots, shield or weapon.
+  const lamp=id==='torch';
+  assert.ok(before/3<=(lamp?31600:36100),id+' V2 construction budget');
+  assert.ok(count/3<=(lamp?29300:28300),id+' V3 construction budget');
+  assert.ok((before-count)/3>=(lamp?2276:7830),id+' built a discarded uniform');
   assert.equal(fresh.batches.length,old.batches.length);
   assert.equal(fresh.actor.sword.userData.tipY,old.actor.sword.userData.tipY);
   for(const [i,attr] of fresh.batches.entries()){

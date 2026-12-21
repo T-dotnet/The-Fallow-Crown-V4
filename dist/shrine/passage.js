@@ -6,7 +6,8 @@
  const kind=script.dataset.passage;
  const q=new URLSearchParams(location.search);
  const edition=kind==='crown'||script.dataset.version==='1'||(kind==='chapter'&&q.get('v')==='1')?1:2;
- const prefix=document.documentElement?.dataset?.campaign==='true'?'/v3/':'/v2/';
+ const data=document.documentElement?.dataset;
+ const prefix=data?.illumination==='v4'?'/v4/':data?.campaign==='true'?'/v3/':'/v2/';
  const title=edition===1?'/crown.html?screen=title':prefix+'menu/';
  const chapters=edition===1?'/crown.html?screen=chapters':prefix+'acts/';
  const screen=q.get('screen')||'';
@@ -25,7 +26,7 @@
   '<div><strong></strong><p role="status" aria-live="polite">Loading…</p></div>'+
   '<nav hidden><button type="button">Retry</button><a></a></nav>';
  const message=status.querySelector('p'),exits=status.querySelector('nav'),exit=status.querySelector('a');
- status.querySelector('strong').textContent=Object.hasOwn(labels,key)?labels[key]:labels.title;
+ status.querySelector('strong').textContent=Object.prototype.hasOwnProperty.call(labels,key)?labels[key]:labels.title;
  exit.href=onTitle?chapters:title;
  exit.textContent=onTitle?'Chapters':'Main menu';
  const retry=status.querySelector('button');
@@ -118,7 +119,8 @@
  function help(detail){
   if(check())return;
   status.hidden=false;status.dataset.help='';exits.hidden=false;
-  message.textContent=navigator.onLine===false?'You’re offline. Reconnect and try again.':detail;
+  const local=['127.0.0.1','localhost','[::1]'].includes(location.hostname);
+  message.textContent=!local&&navigator.onLine===false?'You’re offline. Reconnect and try again.':detail;
  }
  function failed(e){
   // Optional images, sounds and fonts have independent fallbacks.

@@ -337,7 +337,7 @@ function siblings(art){
  sima.root.scale.setScalar(1.025);sima.root.position.set(-.313,.64,-.337);sima.root.rotation.y=.79;
  sima.root.getObjectByName('The shared loaf').visible=false;
  const grip=sima.arms[1].hand;
- return (shot,p,t,reduce)=>{
+ return {ready:Promise.all([pair.ready,sima.ready]),update(shot,p,t,reduce){
   const i=shot.index,raise=i===20?smooth(.045,.414,p):0;
   const cut=i===20?smooth(.612,.821,p):i>20?1:0;
   updateDoor(i,cut);
@@ -373,7 +373,7 @@ function siblings(art){
   }else{
    knife.position.set(.083,1.216,.601);knife.rotation.set(0,-.43,0);
   }
- };
+ }};
 }
 function witnesses(art){
  const mara=soldier('mara',art),sera=resident('scribe',art),ivo=recruit('archer',art);
@@ -383,7 +383,7 @@ function witnesses(art){
   a.root.name=name;a.root.position.set(x,.42,z);a.root.rotation.y=yaw;
   a.sword.visible=false;if(a.guard)a.guard.visible=false;
  }
- return {ready:ivo.ready,update(shot,p,t,reduce){
+ return {ready:Promise.all([mara.ready,sera.ready,ivo.ready]),update(shot,p,t,reduce){
   const i=shot.index;
   for(const [a,x,z,yaw,name] of company){
    const active=i>=3&&i<=7||i>=11&&i<14&&a!==ivo;
@@ -413,13 +413,13 @@ export function buildEpilogue(art){
  const table=bench(art),food=winter(art),ledger=hearing(art),wheels=gate(art),map=schoolMap(art);
  const cast=witnesses(art),school=siblings(art);
  fitPanels(art.solids,art.paint);
- return {ready:cast.ready,update(shot,p,time,reduce){
+ return {ready:Promise.all([cast.ready,school.ready]),update(shot,p,time,reduce){
   const i=shot.index;
   if(reduce){p=1;time=2.47}
   table.visible=i!==8&&i!==9;
   food.visible=i<3;
   ledger(i,p);wheels(i,p,reduce);map(i,p);
-  cast.update(shot,p,time,reduce);school(shot,p,time,reduce);
+  cast.update(shot,p,time,reduce);school.update(shot,p,time,reduce);
  }};
 }
 

@@ -59,7 +59,7 @@ export function paintedAtlas(root,read,plate){
   detail?.hide();
   loadPainting();
   if(plate){
-   fx=plate.create($('#world'));coords=fx.coords;
+   fx=plate.create($('#world'),plates?.shown);coords=fx.coords;
    return;
   }
   if(!scenes.has(winter))scenes.set(winter,illuminations($('#world'),winter?northernAtlas:undefined,read().cuts));
@@ -109,7 +109,7 @@ export function paintedAtlas(root,read,plate){
   const nodes=[...root.querySelectorAll('.atlas .site')];
   const objective=activePin(nodes,preferred);
   plates?.place({x,y,w:width,h:height,top:a,bottom:b,winter:active,still:capture||prefs.reduce,mode:prefs.quality,selected,goal,
-   known:plate?.known||(active?new Set(nodes.map(n=>n.dataset.anchor)):null)});
+   known:plate?.known||(active||third?new Set(nodes.map(n=>n.dataset.anchor)):null)});
   fx.place(x,y,width,height,{selected,reveal,cleared,reduce:prefs.reduce,capture,quality:prefs.quality});
   const tools=$('.map-zoom'),rail=tools?.getBoundingClientRect();
   const crew=$('.map-links')?.getBoundingClientRect();

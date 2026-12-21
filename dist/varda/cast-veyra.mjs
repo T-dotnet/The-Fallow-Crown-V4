@@ -103,7 +103,9 @@ export function veyra(art){
  const a=captain(art);
  a.root.traverse(o=>{
   if(!o.isMesh)return;
-  if(o.name==='Cavalry helmet')engrave(o,circlet);
+  if(o.name==='Scar and amber eyes'&&o.material!==art.paint&&o.material.userData.ready)
+   a.ready=o.material.userData.ready;
+  else if(o.name==='Cavalry helmet')engrave(o,circlet);
   else if(o.name==='Lamellar spaulder')engrave(o,m=>shoulder(m,Math.sign(o.position.x)));
   else if(o.name==='Chamfron and bridle')engrave(o,charger);
   else if(o.name==='The Last Key')engrave(o,wards);

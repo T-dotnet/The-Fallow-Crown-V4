@@ -2,11 +2,11 @@ import {createCompanion} from '../v2/recruits.mjs';
 // Lida and Marko share the medic and shieldbearer skeletons. Their likenesses,
 // work clothes and tools are modelled on the joints, including the swinging hem.
 // This module also runs in the wardrobe, where there is no active battlefield.
-import {zero,arc,shift,cos,sin,PI,TAU,tint,METAL,STEEL,ENAMEL,
+import {zero,arc,shift,cos,sin,PI,TAU,tint,blend,METAL,STEEL,ENAMEL,
  BROCADE,CLOTH,WOOD,GLOW,FUR,brass,gold,gilt} from '../shrine/forge.mjs';
 import {recruit as cut} from '../shrine/companions.mjs';
-import {clothPaint,coatGrid,textileUV} from '../shrine/companion-weave.mjs';
-import {lock} from '../shrine/foreshore-veyra-craft.mjs';
+import {clothPaint,coatGrid,textileUV,raincoatChart} from '../shrine/companion-weave.mjs';
+import {wave,collar} from './watch-finery.mjs';
 import {animate} from '../shrine/motion.mjs';
 import {engrave,remake,direct,drop,bezel,line,sides} from '../v2/glassfen/foes-craft.mjs';
 import {disc,wire,livery} from './cast-regalia.mjs';
@@ -23,33 +23,43 @@ function likeness(m,role){
  for(const s of sides){
   const X=(x,y,z)=>[s*x*width,y,z];
   if(lamp){
-   const jewel=X(.102,.065,.014);
-   disc(m,X(.102,.079,.015),.0052,gilt);
+   // Pierce the low fold of the ear. Carry both loops on the same stud.
+   const jewel=X(.100,.059,.009);
+   disc(m,shift(jewel,0,.013),.0056,gilt);
    m.ring(jewel,.009,.013,gilt,METAL,12,'xy');
+   // A rolled suspension wire turns the hoop into the light even in profile.
+   wire(m,line(12,t=>[jewel[0]+s*.0054*sin(TAU*t),jewel[1]+.0117*cos(TAU*t),
+    jewel[2]+.0094*sin(TAU*t)]),.0014,gilt,METAL,4);
    drop(m,shift(jewel,0,-.022),.007,.012,orange);
    // A half turn of wool escapes the brim in front of each ear.
-   lock(m,[X(.047,.185,.076),X(.083,.151,.063),X(.091,.125,.041),
+   wave(m,[X(.047,.185,.076),X(.083,.151,.063),X(.091,.125,.041),
     X(.082,.111,.05),X(.083,.096,.066),X(.096,.083,.059),X(.089,.074,.045)],
-    [.009,.013,.013,.011,.007,.004,.001],C.hair,C.glint,s,14,FUR);
+    [.009,.013,.013,.011,.007,.004,.001],C.hair,C.glint,s,12,1.32);
+   // A narrow copper-lit curl tapers over the temple into the earring.
+   wave(m,[X(.056,.166,.081),X(.076,.144,.073),X(.079,.118,.057),
+    X(.081,.094,.069),X(.094,.076,.057),X(.085,.055,.037),X(.085,.039,.05)],
+    [.002,.007,.007,.005,.004,.0024,.0003],'682e18','c08047',s,15,2.3);
+   wire(m,[X(.083,.105,.068),X(.087,.095,.074),X(.098,.082,.068),X(.09,.073,.054)],
+    [.0004,.0011,.001,.0002],'874324',FUR,4);
   }else{
-   // Swept and forked above the gorget, with ochre in the curled tips.
-   for(let i=0;i<6;i++){
-    const P=(x,y,z)=>X(x,y+.00146*i,z+.0011*sin(i*PI/5));
-    lock(m,[P(.002,.0615,.103),P(.014,.060,.106),P(.028,.055,.101),
-      P(.042,.054+.00085*i,.092),P(.054,.058+.0009*i,.084),P(.059-.0013*i,.07+.0007*i,.077)],
-     [.0018,.0036,.0035,.0024,.0014,.0002],tint(C.hair,.76+.087*i),i===4?C.glint:null,s,10,FUR);
-   }
+   // The short moustache is sculpted into the lip plane. These two
+   // swept locks run under the cheek guards, right behind the eyes.
+   for(let i=0;i<2;i++)wave(m,[X(.056,.177,.085),X(.069,.144,.063),
+    X(.083,.119,.043-i*.014),X(.083,.097,.042-i*.015),X(.08,.078,.037-i*.013)],
+    [.006,.016,.012,.008,.0004],i?'432515':'56311d',i?'ae8358':'dfb985',s,9,i+1);
   }
  }
  if(lamp){
   // Wool knots frame the face under a wide, waxed rain hat.
-  m.oval([0,.12,-.048],[.109,.089,.092],C.hair,FUR,16,8,.81);
-  for(let i=0;i<16;i++){
-   const a=.975+4.33*i/15,side=i<8?1:-1;
+  m.oval([0,.124,-.055],[.103,.089,.092],C.hair,FUR,16,8,.81);
+  for(let i=0;i<14;i++){
+   const a=1.032+(TAU-2.064)*i/13,side=i<7?1:-1;
    const P=(r,h,d=0)=>arc([0,0,-.017],a+side*d,r,h+.006*cos(3*i));
-   lock(m,[P(.059,.174),P(.083,.148,.1),P(.111,.123,.14),P(.113,.102,.035),
-    P(.099,.089,-.09),P(.086,.101,-.17),P(.088,.113,-.126)],
-    [.022,.025,.023,.018,.013,.008,.002],tint(C.hair,i%2?.91:1.17),i%3?C.glint:null,side,12,FUR);
+   // Sweep the locks beside the ear upward so the lobe can carry the drop.
+   const high=i<=1||i>=12?.018:0;
+   wave(m,[P(.059,.174),P(.083,.148,.1),P(.111,.123+high*.54,.14),P(.113,.102+high,.035),
+    P(.099,.089+high,-.09),P(.086,.101+high,-.17),P(.088,.113+high,-.126)],
+    [.022,.025,.023,.018,.013,.008,.002],tint(C.hair,i%2?.91:1.17),C.glint,side,9,i*3.13);
   }
   const cap=m.tags.length;
   m.lathe(zero,[[.164,.107,.114],[.225,.103,.119],[.258,.083,.095],[.27,.033,.047]],
@@ -69,16 +79,34 @@ function likeness(m,role){
   m.oval([0,.273,0],[.024,.012,.024],gilt,METAL,9,5);
  }else{
   const crown=m.tags.length;
-  m.lathe(zero,[[.145,.119,.119],[.173,.125,.13],[.229,.112,.12],[.273,.075,.083],[.348,.007,.012]],
-   (j,i)=>j===0?gold:i%3===0?iron:blue,STEEL,18,0,.24);
-  coatGrid(m,crown,18,1,'etch',{repeat:3});
+  m.lathe(zero,[[.145,.119,.119],[.173,.125,.13],[.203,.122,.128],[.229,.112,.12],[.273,.075,.083],[.348,.007,.012]],
+   (j,i)=>j===0?gold:i%4===0||i%4===3?'192b46':'224460',STEEL,36,0,.92);
+  coatGrid(m,crown,36,1,'etch',{repeat:3});
+  // Two chased arches per rib. Each painted swatch contains four.
+  coatGrid(m,crown+36*6,36,4,'etch',{repeat:9/2});
   for(const [y,w,d] of [[.146,.12,.121],[.173,.127,.131]])
    wire(m,line(36,t=>[w*sin(TAU*t),y,d*cos(TAU*t)]),.0029,gilt);
   for(let i=0;i<9;i++){
    const a=TAU*i/9;
-   const route=[[.125,.173,.131],[.112,.229,.12],[.075,.273,.083],[.007,.348,.012]];
+   const route=[[.125,.173,.131],[.122,.203,.128],[.112,.229,.12],[.075,.273,.083],[.007,.348,.012]];
    wire(m,route.map(([x,y,z])=>[x*sin(a),y,z*cos(a)]),.0041,i%3?gold:gilt);
-   m.oval(arc(zero,a,.125,.159),[.006,.007,.006],gilt,METAL,7,4);
+   m.oval(arc(zero,a,.125,.159),[.006,.007,.006],gilt,METAL,6,3);
+   // A narrow kingfisher feather set between each pair of ribs. Split
+   // the leaf at the shoulder of the bowl so it follows the metal.
+   const vane=(u,h,d=0)=>{
+    const b=a+PI/9+u,t=h<0?-h:0,r=h>0?h:0;
+    return [(.115+.015*t-.037*r+d)*sin(b),.229-.056*t+.044*r,
+     (.123+.012*t-.037*r+d)*cos(b)];
+   };
+   for(const s of sides){
+    const tip=vane(0,.82),foot=vane(0,-.8),rim=vane(.124*s,0),mid=vane(0,0,.006);
+    const lip=vane(.086*s,0,.001),end=vane(0,-.63,.002);
+    m.tri(tip,rim,lip,s<0?gold:gilt,METAL);
+    m.quad(rim,foot,end,lip,s<0?brass:gold,METAL);
+    m.tri(tip,lip,mid,s<0?'21566b':'5bbbc5',ENAMEL);
+    m.tri(mid,lip,end,s<0?'133651':river,ENAMEL);
+    m.tri(end,vane(.018*s,.01,.006),mid,gilt,METAL);
+   }
   }
   m.rod([0,.33,0],[0,.375,0],.017,0,gilt,METAL);
   for(const s of sides){
@@ -108,7 +136,7 @@ function raincoat(m,lamp){
    m.quad(P(x,t),P(x+.0625,t),P(x+.0625,u),P(x,u),c,edge?METAL:BROCADE);
   }
  }
- coatGrid(m,weave,32,16,'brocade',{cape:true});
+ coatGrid(m,weave,32,16,raincoatChart(lamp?'torch':'marshal'),{cape:true});
  for(const s of sides)wire(m,line(18,t=>P(s,t,.004)),.005,gilt);
  for(const h of [.832,.908])wire(m,line(40,t=>P(2*t-1,h,.006)),.004,gold);
  // Sew the household seal through the pleats, in garment coordinates.
@@ -158,16 +186,46 @@ function firebasket(m){
   // Alternating garnet and carnelian lancets catch the firelight.
   const L=(v,u,d=0)=>arc(zero,a+u*.246,.094+v*.007+d,.242+v*.039);
   bezel(m,[L(-1,0),L(-.126,1),L(1,0),L(-.126,-1)],L(0,0,.011),i%2?rust:red,gilt);
-  for(const s of sides)wire(m,[L(.14,0,.004),L(.84,1.51*s)],.0036,gold,METAL,4);
+  // Eight interlocking ogees in beaten gold. The spaces between the
+  // carnelian settings stay open to the wick as the hand turns.
+  for(const s of sides)wire(m,[L(-1,0),L(-.36,1.08*s,.002),
+    L(.29,1.31*s,.004),L(.63,1.12*s,.004),L(1,0)],
+    [.0022,.0038,.0031,.0029,.0021],s<0?gold:gilt,METAL,4);
  }
- for(const [y,r] of [[.178,.083],[.202,.088],[.282,.103],[.3,.111]])wire(m,line(16,t=>arc(zero,t*TAU,r,y)),.0065,gilt);
- for(let i=0;i<7;i++){
-  const a=TAU*i/7;
-  const F=(r,y,d=0)=>arc(zero,a+d,r,y);
-  const ray=[F(.022,.18),F(.062,.257,-.14),F(.057,.304,.22),F(.047,.331+.052*sin(i*4),.49)];
-  wire(m,ray,[.012,.031,.022,.001],i%2?'ffb33e':orange,GLOW,6);
+ for(const [y,r,w] of [[.178,.083,.006],[.202,.088,.004],[.282,.103,.004],[.3,.111,.006]])
+  wire(m,line(20,t=>arc(zero,t*TAU,r,y)),w,gilt,METAL,4);
+ // All hot vertices stay contiguous for civicTick's reversible wind and
+ // casting motion. Each curved tongue changes width, drift and heat along
+ // its length, with a bright inner curl and a cooler vermilion tip.
+ const tongue=(i,height)=>{
+  const core=i===0,a=TAU*i/5+.3,phase=1.86*i;
+  const start=m.tags.length,base=core?.188:.201;
+  const rows=line(10,t=>{
+   // Ease the wind out at the tip. Even the shortest flame ends upwards.
+   const flow=t*t*(3-2*t),neck=t*t;
+   const wind=flow*(core?.039+.026*sin(flow*TAU*1.53):.014+.021*sin(flow*TAU*1.53-phase));
+   const radius=core?0:.05+.012*sin(4*flow+phase)+.008*sin(flow*PI);
+   const drift=core?0:a+.36*sin(4.5*flow+phase);
+   const r=(core?.055:.03)*(.55+.72*sin(t*PI)+.13*sin(3*PI*t+phase))*(1-neck)+.0003;
+   return [base+(height-base)*t,r,.83*r,radius*sin(drift)+wind,
+    radius*cos(drift)+flow*.014*sin(flow*TAU+phase)];
+  });
+  m.lathe(zero,rows,'ffde65',GLOW,7,0,.84,null,false);
+  for(let k=3*start;k<m.pos.length;k+=3){
+   const t=(m.pos[k+1]-base)/(height-base);
+   const edge=.5+.5*sin(71*m.pos[k]+39*m.pos[k+2]+t*4);
+   const color=core?blend('fffcc3','ff6314',t**3*(.68+.32*edge)):
+    blend('ffb51f','dd2107',.3*edge+.7*t*t);
+   m.tone[k]=color[0];m.tone[k+1]=color[1];m.tone[k+2]=color[2];
+  }
+ };
+ [.39,.344,.363,.321,.352,.329].forEach((height,i)=>tongue(i,height));
+ for(let i=0;i<5;i++){
+  const p=arc(zero,1.13*i,.081,.331+.009*i),d=.0033+.001*cos(5*i);
+  const rim=[0,1,2,3].map(j=>arc(p,PI*j*.5,d));
+  m.fan(rim,'ffb52e',GLOW,shift(p,.003,2*d,0));
+  m.fan(rim.reverse(),'ff7c15',GLOW,shift(p,0,-d,0));
  }
- m.lathe(zero,[[.198,.048],[.268,.062],[.335,.021],[.39,.004,0,.016,0]],'ffed87',GLOW,9);
 }
 function boathook(m){
  m.rod([0,-.271,0],[0,.535,0],.019,.015,'693315',WOOD,10);
@@ -197,28 +255,22 @@ export function recruit(id,art){
  // Skip the original model’s portrait card and garment swatches. Each
  // replacement has its own portrait fitted to the new sculpt.
  const refit=globalThis.document?.documentElement?.dataset?.edition==='v3';
- const a=cut(lamp?'healer':'guard',{actors:art.actors,paint:{}},{refit});
+ const a=cut(lamp?'healer':'guard',{actors:art.actors,paint:{}},{refit,customHead:true});
  // The bell-foundry's red damask and the ferry watch's blue etched trim
  // fit the same seams. Keep the new household seals in raised brass.
  const work=clothPaint(lamp?'smith':'guard',art.paint,id);
- if(work!==art.paint){
-  const release=()=>{
-   work.removeEventListener('dispose',release);
-   work.uniforms.vesture.value.dispose();
-  };
-  work.addEventListener('dispose',release);
- }
  a.root.traverse(o=>{if(o.isMesh)o.material=work});
  livery(a.root,lamp?red:blue,lamp?rust:ink,lamp?orange:river);
  // V3 has already followed the rolled seams in the base pattern.
  if(!refit)shawl(direct(a.torso));
- shadeNeck(direct(a.torso),id,a.neck.position.y);
  a.root.name=lamp?'Lida Wick':'Marko Quay';
  a.recruit=id;
  a.root.scale.setScalar(lamp?1.024:1.068);
  const head=direct(a.neck);
  remake(head,m=>likeness(m,id));
  head.material=portraitMaterial(work,id);
+ shadeNeck(direct(a.torso),id,a.neck.position.y);
+ a.ready=head.material?.userData?.ready;
  head.name=lamp?'Waxed rain hat and amber earrings':'The bridge watch · peaked helmet';
  remake(a.cape,m=>raincoat(m,lamp));
  remake(a.sword,lamp?firebasket:boathook);
@@ -233,6 +285,7 @@ export function recruit(id,art){
   else knot(m,[0,.258,.182],.052);
  });
  civicKit(a,lamp,refit);
+ engrave(direct(a.torso),m=>collar(m,lamp,a.neck.position.y));
  animate(a,0);
  return a;
 }

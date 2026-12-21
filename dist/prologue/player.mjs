@@ -1,4 +1,5 @@
 import {icon} from '../shrine/icons.mjs';
+import {isV4} from '../v3/routes.mjs';
 import {duration,leaves} from './cues.mjs';
 import {title,place,pathFor,handoff,clock,nextLeaf,sequence} from './chronicle.mjs';
 import {createSound} from './sound.mjs';
@@ -8,14 +9,27 @@ export function playPrologue(makeStage=stage){
 const $=s=>document.querySelector(s),film=$('dialog.cinema');
 const route=pathFor(location.search),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const chapters=$('#chapters'),slider=$('input'),track=$('.cine-bar'),lines=$('.cine-lines');
+// Older WebKit treats <dialog> as a plain element. Give the chapter list
+// its own page while open so the controls behind it cannot take a tap.
+const nativeMenu=typeof chapters.showModal==='function'&&typeof chapters.close==='function';
+if(!nativeMenu){
+ chapters.hidden=true;
+ chapters.setAttribute('role','dialog');
+ Object.assign(chapters.style,{display:'block',margin:'4vh auto'});
+}
 const delay=$('.cine-delay'),illustrated=$('#illustrated'),destination=handoff(route);
+const audioWait=$('#audio-wait');
 const numerals=['I','II','III','IV','V','VI','VII'];
 const initial=route.replay?leaves.find(x=>'#'+x.id===location.hash)?.start||0:0;
 let position=initial,anchor,run=false,disposed=false,prompt=false,attempted=false,raf=0;
 let lastLeaf,lastCue,lastTime=-1,scrub=false,resume=false,menuPlaying=false;
 let waiting=false,waiter,suspended=!!document.hidden;
 const frames=makeStage($('.cine-picture'),invalidate);
-const mix=createSound({edition:route.edition,onChange:()=>queueMicrotask(audioUI)});
+// Both tracks must still start in the original tap. Only the UI waits.
+const mix=createSound({edition:route.edition,onChange:()=>{
+ if(typeof queueMicrotask==='function')queueMicrotask(audioUI);
+ else Promise.resolve().then(audioUI);
+}});
 const button=(id,label,glyph)=>{
  const node=$('#'+id);
  node.setAttribute('aria-label',label);node.title=label;
@@ -31,7 +45,7 @@ for(const rose of document.querySelectorAll('.rose')){
 slider.max=duration;
 track.innerHTML=leaves.slice(1).map(l=>'<i style="left:'+100*l.start/duration+'%"></i>').join('');
 $('#prev').innerHTML=icon('left');$('#close').innerHTML=icon('close');
-$('#skip').textContent=route.replay?'Close':'Skip';
+$('#skip').textContent=route.replay?'Close':isV4()&&route.edition!=='1'?'Skip prologue':'Skip';
 $('#recover').innerHTML=icon('sound')+'Retry sound';
 $('#listen').innerHTML=icon('play')+'Play with sound';
 illustrated.innerHTML=icon('quill')+'Play illustrated version';
@@ -90,7 +104,7 @@ function draw(){
   lastLeaf=leaf;
   $('#folio').textContent='Prologue · '+numerals[leaf.index];
   $('#title').textContent=leaf.title;
-  const end=leaf===leaves.at(-1);
+  const end=leaf.index===leaves.length-1;
   const label=end?(route.replay?'Close':'Continue'):'Next chapter';
   const next=$('#next');
   next.setAttribute('aria-label',label);next.title=label;
@@ -114,9 +128,15 @@ function draw(){
  $('.cine-flash').style.opacity=waiting||!run?0:shade;
 }
 function frame(now){
- raf=0;if(disposed)return;
- if(playing()){
+ raf=0;if(disposed||(!nativeMenu&&chapters.open))return;
+ const play=playing(),preparing=play&&mix.preparing;
+ const showWait=preparing&&position<1.47;
+ if(audioWait&&audioWait.hidden===showWait)audioWait.hidden=!showWait;
+ if(play){
   // A slow shader compile or a suspended tab cannot spend a chapter.
+  // The opening frame is already drawn. Give the decoder time to work
+  // instead of sending the same 3D shot to the GPU on every frame.
+  if(preparing){anchor=now;invalidate();return}
   position+=Math.max(0,Math.min(.4,(now-anchor)/1000));
   anchor=now;
   if(position>=duration){leave();return}
@@ -126,7 +146,7 @@ function frame(now){
 }
 function start(gesture=true){
  if(disposed||chapters.open)return;
- attempted||=gesture;
+ if(gesture)attempted=true;
  prompt=false;run=true;
  anchor=performance.now();
  controls();
@@ -136,6 +156,7 @@ function start(gesture=true){
 function stop(){
  if(disposed)return;
  run=false;mix.pause();controls();
+ if(audioWait)audioWait.hidden=true;
 }
 function toggle(){
  if(run)stop();else start();
@@ -153,12 +174,20 @@ function seek(to){
 function dispose(){
  if(disposed)return;
  disposed=true;run=false;
+ if(reduced.addEventListener)reduced.removeEventListener?.('change',invalidate);
+ else reduced.removeListener?.(invalidate);
  clearTimeout(waiter);cancelAnimationFrame(raf);mix.dispose();frames.dispose();
 }
 function leave(){
  if(disposed)return;
  dispose();
  location.replace(destination());
+}
+function closeChapters(){
+ if(nativeMenu){chapters.close();return}
+ chapters.open=false;chapters.hidden=true;film.hidden=false;
+ $('#index').focus({preventScroll:true});
+ chapters.onclose();invalidate();
 }
 function browse(){
  menuPlaying=run;stop();
@@ -170,19 +199,23 @@ function browse(){
    choice.type='button';
    choice.innerHTML='<img src="'+shot.file+'" alt=""><span>'+leaf.title+'</span><time>'+clock(leaf.start)+'</time>';
    choice.onclick=()=>{
-    menuPlaying=false;chapters.close();seek(leaf.start);start();
+    menuPlaying=false;closeChapters();seek(leaf.start);start();
    };
    item.append(choice);$('#chapters ol').append(item);
   }
  }
  const list=Array.from(chapters.querySelectorAll('li button'));
  list.forEach((node,i)=>node.setAttribute('aria-current',String(i===lastLeaf.index)));
- chapters.showModal();
- list[lastLeaf.index].scrollIntoView({block:'center'});
+ if(nativeMenu)chapters.showModal();
+ else{
+  chapters.open=true;chapters.hidden=false;film.hidden=true;
+  list[lastLeaf.index].focus({preventScroll:true});
+ }
+ list[lastLeaf.index].scrollIntoView?.({block:'center'});
 }
 chapters.onclose=()=>{if(menuPlaying)start();menuPlaying=false};
 $('#index').onclick=browse;
-$('#close').onclick=()=>chapters.close();
+$('#close').onclick=closeChapters;
 $('#listen').onclick=()=>start();
 $('#silent').onclick=()=>{
  if(mix.enabled)mix.toggle(position,false);
@@ -210,7 +243,11 @@ window.addEventListener('pointerup',release);
 window.addEventListener('pointercancel',release);
 slider.addEventListener('blur',release);
 window.addEventListener('keydown',event=>{
- if(chapters.open||disposed||event.altKey||event.metaKey||event.ctrlKey||event.defaultPrevented)return;
+ if(disposed||event.altKey||event.metaKey||event.ctrlKey||event.defaultPrevented)return;
+ if(chapters.open){
+  if(!nativeMenu&&event.key==='Escape'){event.preventDefault();closeChapters()}
+  return;
+ }
  if(event.key==='Escape'){event.preventDefault();leave();return}
  if(prompt||event.target===slider)return;
  if(event.key===' '&&event.target.closest('button'))return;
@@ -244,7 +281,8 @@ document.addEventListener('visibilitychange',()=>document.hidden?suspend():wake(
 window.addEventListener('pagehide',event=>{if(event.persisted)suspend();else dispose()});
 window.addEventListener('pageshow',event=>{if(event.persisted)wake()});
 window.addEventListener('resize',invalidate);
-reduced.addEventListener('change',invalidate);
+if(reduced.addEventListener)reduced.addEventListener('change',invalidate);
+else reduced.addListener?.(invalidate);
 draw();controls();audioUI();start(false);
 return dispose;
 }

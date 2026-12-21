@@ -11,7 +11,7 @@ import {playScene,scenePlan} from './dist/lantern/cutscene.mjs';
 // Drive the production controller in its renderer-loss mode. The fake audio
 // device has independently loaded buffers, one per uninterrupted line.
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
-async function open(t,id,{ending=false,blocked=false,unavailable=false,mute=false,fail,wait,decode,replay=false,sound=false,music,film,stage,late=false,reduce=true,skipCover=false}={}){
+async function open(t,id,{ending=false,blocked=false,unavailable=false,mute=false,fail,wait,decode,replay=false,sound=false,music,film,stage,late=false,reduce=true,skipCover=false,v4=false}={}){
  const nodes=new Map(),starts=[],requests=[],writes=[];
  const plan=film||scenePlan(id,ending),leaves=[],sources=[];
  let next,ready=0;
@@ -63,6 +63,7 @@ async function open(t,id,{ending=false,blocked=false,unavailable=false,mute=fals
    return {ok:true,arrayBuffer:async()=>name};
   }
  };
+ if(v4)env.document.documentElement={dataset:{campaign:'true',illumination:'v4'}};
  if(late){
   const timer=globalThis.setTimeout;
   env.setTimeout=(fn,ms,...rest)=>ms===12000?queueMicrotask(fn):timer(fn,ms,...rest);
@@ -85,7 +86,7 @@ async function open(t,id,{ending=false,blocked=false,unavailable=false,mute=fals
    btn.events.click();
   });
  }
- dispose=await playScene(el('root'),{id,ending,edition:ending?'2':'1',reduce,sound,replay,ready:()=>ready++,
+ dispose=await playScene(el('root'),{id,ending,edition:ending||v4?'2':'1',reduce,sound,replay,ready:()=>ready++,
   go:(...args)=>leaves.push(args)},stage?{plan,stage}:film?{plan,stage:async()=>({dispose(){}})}:null);
  await settle();
  const button=k=>el('[data-film="'+k+'"]'),slider=el('input');
@@ -105,6 +106,16 @@ async function open(t,id,{ending=false,blocked=false,unavailable=false,mute=fals
   }
  };
 }
+
+for(const [kind,options,label] of [
+ ['opening',{},'Skip to battle'],['replay',{replay:true},'Close'],
+ ['prelude',{film:preludePlan('quarry')},'Skip'],['ending',{ending:true},'Skip']
+])test('V4 Lantern '+kind+' has the correct exit label',async t=>{
+ const p=await open(t,'quarry',{...options,v4:true});
+ assert.ok(p.dialog.innerHTML.includes('data-film="exit" aria-label="'+label+'" title="'+label+'"><span>'+label+'</span>'));
+ p.tap('exit');
+ assert.deepEqual(p.leaves,[['finished','quarry']]);
+});
 
 test('An interrupted scrub resumes the visible Act V caption only and does not undo Pause',async t=>{
  const p=await open(t,'rampart');

@@ -293,8 +293,10 @@ function crane(ctx,s,ship,deck,loads){
 }
 
 export function shipyard(ctx){
- wreck(ctx);
- stocks(ctx);
+ if(!ctx.art.diorama){
+  wreck(ctx);
+  stocks(ctx);
+ }
  const deck=ctx.board.cell('E1').y+.093;
  const hull=ship(ctx,deck),loads=ctx.board.goals.map((id,i)=>cargo(ctx,i));
  crane(ctx,-1,hull,deck,loads.slice(0,2));

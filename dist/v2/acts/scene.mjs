@@ -9,7 +9,7 @@ import {pose,impact,attack} from '../effects-motion.mjs';
 import {makeEffects} from '../effects.mjs';
 import {makeSummons} from '../effects-summons.mjs';
 import {paintBox,gilt,foil,ice,wine} from '../effects-paint.mjs';
-import {frameCourt,homeAngle,readSquare} from '../framing.mjs';
+import {frameCourt,homeAngle,readSquare,model} from '../framing.mjs';
 
 export const mainView=frameCourt(1280,800,{yaw:homeAngle,zoom:1,x:0,z:0});
 
@@ -134,6 +134,7 @@ function bossFrame(giant,state,e,t,time,reduce){
 
 export async function makeScene(canvas,state,step=()=>{}){
  const art=await makePaint(canvas),{u}=art;
+ art.illumination?.stageBoard(art,model);
  step('paint');
  const units=company(art,state);
  const v3=globalThis.document?.documentElement?.dataset?.edition==='v3';
@@ -142,6 +143,7 @@ export async function makeScene(canvas,state,step=()=>{}){
   v3?import('../../v3/glassfen/regalia.mjs'):null,v3?import('../../v3/weather-environment.mjs'):null
  ]);
  tailor?.regalia(art,units,state);
+ art.illumination?.field(units,state,giant?.root);
  const valley=valleys?.buildValley(art,board,court);
  const air=weather?.makeAtmosphere(art,board);
  step('cast');
@@ -180,6 +182,7 @@ export async function makeScene(canvas,state,step=()=>{}){
   summons.update(s,e,t,moment,reduce,view);
   air?.(s,moment,view,reduce,clip);
   grid(s,mode,target,!!clip,clean);
+  art.illumination?.turn(s,clip?.event);
   art.draw({...view,time:moment,moving:!!clip,redraw});
  }
  function pick(x,y,state,legal=[]){

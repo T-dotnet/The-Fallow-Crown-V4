@@ -1,4 +1,5 @@
 import {icon} from '../../shrine/icons.mjs';
+import {illustratedRoot} from '../routes.mjs';
 import {byId} from '../../lantern/story.mjs';
 import {openPlaceHint} from '../../lantern/kit-seats.mjs';
 import {tablet} from '../summons/icons.mjs';
@@ -33,7 +34,7 @@ export function cabinet(profile,id,seat,members,chapter){
  const record=normalizeRewards(profile.heroic);
  const earned=record.cleared.includes(id);
  const source=byId(id).title;
- const viewer='/v3/summons/?back=relics&amp;from='+(byId(chapter)?.id||'quarry')+'&amp;panel=heroic&amp;reward='+id+'#'+item.order;
+ const viewer=illustratedRoot()+'summons/?back=relics&amp;from='+(byId(chapter)?.id||'quarry')+'&amp;panel=heroic&amp;reward='+id+'#'+item.order;
  const origin='Heroic · '+source;
  const hint=members[seat].empty?openPlaceHint:'Each place keeps one Heroic piece per slot alongside its usual gear.';
  return '<section class="hq-cabinet" aria-label="Heroic rewards" data-set="'+id+'">'+

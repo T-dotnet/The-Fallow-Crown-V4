@@ -1,8 +1,9 @@
-import {campaign3,route as editionURL} from '../../v3/routes.mjs';
-import {readLens,nextLens,storeLens} from '../../v3/lens/settings.mjs';
+import {campaign3,isV4,route as editionURL} from '../../v3/routes.mjs';
+import {hasBlur,readLens,nextLens,storeLens} from '../../v3/lens/settings.mjs';
 import {campaignBookmarks,earlierActs} from '../../varda/bookmark.mjs';
 import {unread} from '../diary/progress.mjs';
 import {icon} from '../../shrine/icons.mjs';
+import {soundtrack} from '../../shrine/media-source.mjs';
 import {createVault,slots as v1slots,titleOf} from '../../shrine/vault.mjs';
 import {job,rank} from '../../shrine/jobs.mjs';
 import {parse,prefix,freshCompany} from '../acts/profile.mjs';
@@ -13,21 +14,51 @@ const $=q=>document.querySelector(q);
 const read=k=>localStorage.getItem(prefix+k);
 function get(k){try{return read(k)}catch{return null}}
 const panel=$('#panel'),leaves=$('.leaves'),audio=$('audio'),sound=$('#sound');
-const version='V2 and V3';
+const version=isV4()?'V2, V3 and V4':'V2 and V3';
 const status=text=>$('#status').textContent=text;
 let parentPanel;
+const panelVisible=()=>panel.open||panel.hasAttribute?.('open');
+// Older embedded WebKit can style a dialog but has no modal API or
+// method="dialog". Keep Cancel as the default on recovery prompts.
+function present(sheet){
+ if(typeof sheet.showModal==='function'){sheet.showModal();return}
+ const prior=document.activeElement;
+ const under=sheet!==panel&&panelVisible()?panel:$('#folio');
+ under.style.visibility='hidden';
+ sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');
+ sheet.setAttribute('open','');sheet.style.maxHeight='94vh';
+ function close(value){
+  sheet.removeAttribute('open');
+  sheet.removeEventListener('keydown',escape);
+  under.style.visibility='';
+  prior?.focus?.({preventScroll:true});
+  sheet.returnValue=value;sheet.onclose?.();
+ }
+ function escape(event){if(event.key==='Escape'){event.preventDefault();close('no')}}
+ sheet.addEventListener('keydown',escape);
+ const form=sheet.querySelector('form');
+ if(form){
+  form.onsubmit=event=>{event.preventDefault();close(event.submitter?.value||'no')};
+  form.onclick=event=>{
+   const button=event.target.closest('button');
+   if(button){event.preventDefault();close(button.value)}
+  };
+ }
+ sheet.dismiss=close;
+ sheet.querySelector('button')?.focus({preventScroll:true});
+}
 function show(title,subtitle,html,back){
  parentPanel=campaign3()?back:null;
  $('#panel-title').textContent=title;
  $('#eyebrow').textContent=subtitle;
  leaves.innerHTML=html;
  status('');
- if(!panel.open)panel.showModal();
+ if(!panelVisible())present(panel);
  else if(campaign3())$('#close').focus({preventScroll:true});
  leaves.scrollTop=0;
 }
 function error(text){
- if(!panel.open)show('Device storage','The Fallow Crown','');
+ if(!panelVisible())show('Device storage','The Fallow Crown','');
  status(text);
 }
 function confirmAction(title,body,ok,run){
@@ -43,14 +74,24 @@ function confirmAction(title,body,ok,run){
    return error('The autosave changed. Please choose again.');
   run();
  };
- modal.showModal();
+ present(modal);
+}
+function titleBookmarks(prior=describe(snapshot())){
+ const points=campaignBookmarks('2');
+ // Older visits to an empty early battlefield could mark it as newer
+ // than both later books. Only an actual autosave can own Continue.
+ if(!prior&&!points.latest){
+  const {varda,lantern}=points;
+  points.latest=lantern?.updated>(varda?.updated||0)?lantern:varda?.href?varda:null;
+ }
+ return points;
 }
 function update(){
  const amount=unread(),badge=$('.unread');
  badge.hidden=!amount;
  badge.textContent=amount;
  badge.setAttribute('aria-label',amount+' unread');
- const prior=describe(snapshot()),{varda,latest}=campaignBookmarks('2');
+ const prior=describe(snapshot()),{varda,lantern,latest}=titleBookmarks(prior);
  // Finishing The Gilded Thresher points to the capital even before the
  // first Act III order. A resumed earlier game still takes precedence.
  const arrival=prior?.complete&&!varda?.href&&!latest;
@@ -61,6 +102,12 @@ function update(){
  $('#start').hidden=!state;
  $('#new').classList.toggle('primary',!state);
  $('#save').disabled=!state;
+ if(isV4()){
+  // A manual save or an import can exist without a Continue destination.
+  const vault=createVault();
+  $('#load').hidden=!state&&!varda?.load&&!lantern?.load&&
+   ![1,2,3,4].some(i=>get('slot.'+i)!==null)&&!v1slots.some(slot=>vault.get(slot));
+ }
  if(state){
   $('#start').href=arrival?editionURL('/varda/?v=2'):state.href;
   $('#start small').textContent=arrival?'Act III · A Queen for an Hour':latest?latest.title:state.opening==='prologue'?'Prologue':state.dest.title+' · '+(state.ending?'Closing scene':state.pending.length?'Battle in progress':state.dest.act===2?'Act II':'Act I');
@@ -98,9 +145,10 @@ function imports(){
 }
 function slots(writing){
  show(writing?'Save game':'Load game','Device storage','');
- const third=campaign3(),points=campaignBookmarks('2'),action=writing?'save':'load';
+ const third=campaign3(),points=titleBookmarks(),action=writing?'save':'load';
  for(let i=0;i<=4;i++){
   const key='slot.'+i,raw=get(key),data=i?parse(raw):snapshot(),state=describe(data);
+  if(isV4()&&!writing&&!state&&(!i||raw===null))continue;
   const row=document.createElement('button'),label=(third?'Acts I–II · ':'')+(i?'Slot '+i:'Autosave');
   row.className='slot';
   row.disabled=writing?!i:!state;
@@ -157,24 +205,28 @@ function slots(writing){
   leaves.prepend(row);
  }
  if(!writing)imports();
- leaves.insertAdjacentHTML('beforeend','<p class="fine">'+(third?'V2 and V3 share saves in this browser. Acts I–II, Act III and Acts IV–V each have their own slots.':'Each slot keeps your '+version+' company, supplies, battles and victories in this browser.')+' Autosave never overwrites your manual saves.</p>');
+ leaves.insertAdjacentHTML('beforeend','<p class="fine">'+(third?version+' share saves in this browser. Acts I–II, Act III and Acts IV–V each have their own slots.':'Each slot keeps your '+version+' company, supplies, battles and victories in this browser.')+' Autosave never overwrites your manual saves.</p>');
 }
 function settings(){
  const prefs=battleSettings();
  const rows=[['sound','Battle sound','sound'],['cinema','Action camera','inspect'],['reduce','Reduced motion','pause'],['fast','Fast battles','play'],['quality','Resolution','sun']];
  show('Settings','The Fallow Crown','<button class="setting" id="theme">'+icon('sound')+'Title music<b></b></button>'+
   rows.map(([id,label,mark])=>'<button class="setting" data-pref="'+id+'">'+icon(mark)+'<span>'+label+'</span><b></b></button>').join('')+
-  (campaign3()?'<button class="setting" id="optic">'+icon('inspect')+'<span>Battle lens</span><b aria-live="polite"></b></button>':'')+
+  (campaign3()?'<button class="setting" id="background-blur" aria-label="Background blur" aria-controls="optic" aria-describedby="optic-note">'+
+   icon('inspect')+'<span>Background blur</span><b></b></button>'+
+   '<button class="setting" id="optic" aria-describedby="optic-note">'+icon('focus')+'<span>'+(isV4()?'Battle lens':'Blur style')+'</span><b aria-live="polite"></b></button>':'')+
+  (campaign3()?'<p class="fine" id="optic-note" role="status"></p>':'')+
   '<button class="setting" id="tips">'+icon('info')+'How to play'+icon('right')+'</button>'+
-  (campaign3()?'<p class="fine" id="optic-note"></p>':'')+
   '<p class="fine">Reduced motion shortens animations and turns off action shots.</p>');
  const controls=leaves.querySelectorAll('[data-pref]');
+ const blur=$('#background-blur'),lens=$('#optic');
  function paint(){
   for(const b of controls){
    const id=b.dataset.pref;
    if(id!=='quality')b.setAttribute('aria-pressed',prefs[id]);
    b.querySelector('b').textContent=id==='quality'?{auto:'Adaptive',low:'Performance',high:'High'}[prefs.quality]:prefs[id]?'On':'Off';
   }
+  if(lens)describe();
  }
  for(const b of controls)b.onclick=()=>{
   const stored=toggleSetting(prefs,b.dataset.pref);
@@ -182,23 +234,29 @@ function settings(){
   paint();
  };
  paint();
- const lens=$('#optic');
+ function describe(){
+  const mode=readLens(),enabled=hasBlur(mode);
+  blur.setAttribute('aria-pressed',String(enabled));
+  blur.querySelector('b').textContent=enabled?'On':'Off';
+  lens.hidden=!isV4()&&!enabled;
+  lens.querySelector('b').textContent={gentle:'Gentle',action:'Action',sharp:'Sharp',low:'Low'}[mode];
+  const note=enabled&&prefs.reduce?'Reduced motion pauses background blur. ':'';
+  $('#optic-note').textContent=note+{
+   gentle:'Gentle softens the edges of wide views and the background during close-ups.',
+   action:'Action softens the background only during action close-ups past 1.6× zoom.',
+   sharp:'The entire battlefield stays sharp, even during close-ups.',
+   low:'Low keeps the battlefield sharp and lowers the camera to show the figures in profile.'
+  }[mode];
+ }
  if(lens){
-  const describe=()=>{
+  const change=control=>{
    const mode=readLens();
-   lens.querySelector('b').textContent={action:'Action',diorama:'Diorama',sharp:'Sharp'}[mode];
-   $('#optic-note').textContent={
-    action:'Keep the board sharp while planning. Soften distant scenery during close-ups.',
-    diorama:'Tilt the battlefield and bring the figures into focus like a miniature.',
-    sharp:'Keep the entire battlefield sharp, even during close-ups.'
-   }[mode];
-  };
-  lens.onclick=()=>{
-   const saved=storeLens(nextLens(readLens()));
-   status(saved?'':'Could not save your lens choice. Check device storage.');
+   const saved=storeLens(nextLens(mode,control),mode);
+   status(saved?'':'Could not save your blur settings. Check device storage.');
    describe();
   };
-  describe();
+  blur.onclick=()=>change('blur');
+  lens.onclick=()=>change(isV4()?'cycle':'style');
  }
  $('#theme').onclick=toggle;
  $('#tips').onclick=()=>guide(()=>{settings();$('#tips').focus()});
@@ -214,10 +272,11 @@ function indicate(){
   $('#theme').setAttribute('aria-pressed',!audio.paused);
  }
 }
+const theme=soundtrack(audio);
 let titleMusic=get('title.music')==='on';
 async function toggle(){
- if(!audio.paused)audio.pause();
- else try{await audio.play()}catch{return error('Music unavailable. Please try again.')}
+ if(!audio.paused)theme.pause();
+ else try{await theme.play()}catch{return error('Music unavailable. Please try again.')}
  titleMusic=!audio.paused;
  try{localStorage.setItem(prefix+'title.music',titleMusic?'on':'off')}
  catch{status('Music settings will last until you leave this page.')}
@@ -225,7 +284,7 @@ async function toggle(){
 function resumeMusic(event){
  // Browsers may require a new gesture before playing the remembered theme.
  if(event?.target?.closest?.('#sound,#theme'))return;
- if(titleMusic&&audio.paused&&!document.hidden)audio.play().catch(()=>{});
+ if(titleMusic&&audio.paused&&!document.hidden)theme.play().catch(()=>{});
 }
 for(const node of document.querySelectorAll('[data-icon]'))node.outerHTML=icon(node.dataset.icon);
 audio.volume=.44;
@@ -241,18 +300,18 @@ $('#new').onclick=()=>{
 };
 $('#guide').onclick=()=>guide();
 $('#settings').onclick=settings;
-$('#close').onclick=()=>parentPanel?parentPanel():panel.close();
+$('#close').onclick=()=>parentPanel?parentPanel():panel.dismiss?panel.dismiss():panel.close();
 panel.addEventListener('cancel',e=>{
  if(!parentPanel)return;
  e.preventDefault();parentPanel();
 });
 $('#load').onclick=()=>slots(false);
 $('#save').onclick=()=>{
- const {latest}=campaignBookmarks('2');
+ const {latest}=titleBookmarks();
  if(latest)return location.assign(latest.save);
  slots(true);
 };
-addEventListener('pagehide',()=>audio.pause());
+addEventListener('pagehide',()=>theme.release());
 addEventListener('pageshow',update);
 addEventListener('pageshow',resumeMusic);
 addEventListener('pointerdown',resumeMusic,{passive:true});

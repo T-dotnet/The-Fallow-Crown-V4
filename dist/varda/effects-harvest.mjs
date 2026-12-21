@@ -78,16 +78,17 @@ export function harvest(art,board,units){
   root.position.set(...add(hub,spin([0,-4.638*size-.31*cut+.092*sin(t*18),4.927*size],yaw)));
   root.rotation.y=yaw-.24*wind+.17*after;
   root.updateMatrixWorld(true);
-  const blade=mill.anchor('hammer'),head=mill.anchor('halo'),kiln=mill.anchor('flame');
+  const blade=mill.anchor('hammer'),crest=mill.anchor('crest'),kiln=mill.anchor('flame');
   const seal=place(units.mara.sword,[0,.844,0]);
   const vertical=[sin(yaw+PI*.5),0,cos(yaw+PI*.5)];
   const spoke=lift(hub,.1);
   art.u.night.value=Math.min(.93,art.u.night.value+.346*rise);
   f.medallion(spoke,2.302*rise,gilt,.75*rise,t*2.8,vertical,[0,1,0],12);
-  const thread=v=>flight(seal,head,v,1.437);
+  // Catch the summoning thread on the ruby above the two lamp eyes.
+  const thread=v=>flight(seal,crest,v,1.437);
   ribbon(f,thread,gilt,wind,.046,26,smooth(.203,.387,t),smooth(.039,.205,t));
-  f.glow(head,.91,flame,.343*rise);
-  f.gleam(head,.53,foil,wind,2.06*t);
+  f.glow(crest,.376,flame,.174*rise);
+  f.gleam(crest,.211,foil,.834*wind,2.06*t);
   f.glow(kiln,.93,flame,.46*rise);
   f.gleam(blade,.433,foil,.86*rise,5.73*t);
   // Three bands describe the sweep of the mill. Their endpoints follow
@@ -111,7 +112,8 @@ export function harvest(art,board,units){
    f.gem(at,arc(at,a+q,.061,.071),.023,gilt,foil,k,a);
    f.line(at,lift(at,-.133),.007,foil,.69*k,0);
   }
-  f.illuminate(lerp(head,blade,cut),gilt,.892*rise+.69*cut,.171*cut);
+  // Keep the strong flash on the blade at contact, clear of the face.
+  f.illuminate(lerp(crest,blade,cut),gilt,.364*rise+1.218*cut,.171*cut);
  }
  return {root,camera,update};
 }

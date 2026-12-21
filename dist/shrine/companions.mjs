@@ -7,7 +7,7 @@ import {winterCompanions} from './winter-company.mjs';
 import {glove} from './vestments.mjs';
 import {animate} from './motion.mjs';
 import {facePaint,portrait,throat} from './companion-faces.mjs';
-import {clothPaint,Coiffure,coatGrid,textileUV,tailored,edging} from './companion-weave.mjs';
+import {clothPaint,Coiffure,coatGrid,textileUV,tailored,edging,finishWool} from './companion-weave.mjs';
 import {shawl,waist,spaulder,fleece,flyaways,lacing,fittings} from './companion-tailoring.mjs';
 
 const ink='111c24',hide='452622',mahogany='754026',stitch='d79356',bone='fff2ca';
@@ -97,7 +97,7 @@ function mantle(m,id,p){
  for(const x of [0,1])wire(m,row(12,y=>P(x,y)),.0032,brass);
  wire(m,row(24,x=>P(x,1)),.0033,gold);
 }
-function coat(m,id,p){
+function coat(m,id,p,lined){
  const heavy=id==='guard',archer=id==='archer';
  const shape=[[-.012,.131,.102],[.071,.114,.092],[.176,.122,.098],[.252,.15,.117],[.309,.157,.111],[.374,.141,.097],[.4,.083,.061]];
  tailored(m,heavy?'etch':'brocade',2,zero,shape,heavy?p.shade:p.main,heavy?METAL:CLOTH,18,0,.5);
@@ -148,13 +148,13 @@ function coat(m,id,p){
   m.lathe(zero,[[.308,.143,.121],[.34,.174,.139],[.383,.158,.121],[.408,.101,.091]],
    (j,k)=>j===0?brass:j===1?p.shade:p.main,CLOTH,22,0,.53,(q,a)=>shift(q,0,.017*sin(a*2)-.049*cos(a),.007*sin(4*a)));
   edging(m,first+22*6,22,1,11);
-  winterKit(m,id);fleece(m,id);
- }else shawl(m,id);
+  winterKit(m,id,lined);fleece(m,id,lined);
+ }else shawl(m,id,lined);
  waist(m,id,p);
  if(id==='archer')quiver(m);
  if(id==='healer')satchel(m,p);
 }
-function sleeve(m,s,id,p){
+function sleeve(m,s,id,p,lined){
  const thick=id==='guard'||id==='smith',light=id==='healer';
  m.lathe(zero,[[-.215,.041,.045],[-.142,.054,.056],[-.057,.069,.075],[.022,.052,.059]],p.shade,CLOTH,11,.42,.49);
  const warp=(q,a)=>shift(q,s*.017,-.022*s*sin(a));
@@ -162,11 +162,11 @@ function sleeve(m,s,id,p){
   for(let i=0;i<(thick?3:2);i++){
    const y=-.157+i*.058,w=.076+i*.008;
    tailored(m,'etch',2,zero,[[y,w,w+.013],[y+.011,w+.001,w+.014],[y+.048,w-.003,w+.009],[y+.079,w-.028,w-.011]],
-    j=>j===0?gold:id==='smith'?['354454','56616b','b4361c'][i]:i===0?p.shade:thick?p.main:mahogany,thick?METAL:CLOTH,12,0,.34,warp);
+    j=>j===0?gold:id==='smith'?['354454','56616b','b4361c'][i]:i===0?p.shade:thick?p.main:mahogany,thick?METAL:CLOTH,12,0,lined?.76:.34,warp);
   }
   spaulder(m,s,id,p);
  }else{
-  tailored(m,'brocade',2,zero,[[-.188,.051,.056],[-.17,.071,.074],[-.091,.081,.088],[-.028,.085,.084],[.034,.061,.061],[.048,.025,.039]],(j,i)=>j<1?p.trim:i%4?p.main:p.light,CLOTH,16,0,.48,warp);
+  tailored(m,'brocade',2,zero,[[-.188,.051,.056],[-.17,.071,.074],[-.091,.081,.088],[-.028,.085,.084],[.034,.061,.061],[.048,.025,.039]],(j,i)=>j<1?p.trim:i%4?p.main:p.light,CLOTH,16,0,lined?.87:.48,warp);
   for(const h of [-.148,-.137])m.lathe(zero,[[h,.083,.086],[h+.005,.084,.085]],light?p.trim:gold,METAL,16,0,.21,warp,false);
   if(id==='scout'||id==='mage'&&s>0)spaulder(m,s,id,p);
   else{
@@ -356,27 +356,31 @@ function tideglass(m,p){
 // Varda fits its own head, cloak, boots and tools to these joints.
 // Leave those batches empty until the civic sculptor fills them in place.
 const empty=()=>{};
-export function recruit(id,art,{refit=false}={}){
+// Residents keep the mantle, boots and carried items while fitting a different head.
+export function recruit(id,art,{refit=false,customHead=refit}={}){
  const p=cuts[id];
  if(!p)throw new Error('Unknown companion '+id);
  const root=group(art.actors),rig=group(root,[0,.635,0]),torso=group(rig),neck=group(torso,[0,id==='guard'||id==='smith'?.455:.446,.002]);
  root.name=p.name;root.scale.setScalar(p.size);
  const work=clothPaint(id,art.paint);
+ const lined=!customHead&&globalThis.document?.documentElement?.dataset?.edition==='v3';
  const bake=(joint,f,material=work,pos=zero)=>{
   const m=joint===neck?new Coiffure():new Forge();f(m);return m.bake(joint,material,pos);
  };
  const make=(joint,f)=>bake(joint,m=>f(m,id,p));
  make(rig,robe).scale.set(p.width,1,p.width);
- make(torso,coat).scale.set(p.width,1,p.width);
+ bake(torso,m=>coat(m,id,p,lined)).scale.set(p.width,1,p.width);
  const cape=make(torso,refit?empty:mantle),arms=[],legs=[];
- const head=refit?bake(neck,empty):bake(neck,m=>{portrait(m,id,p);flyaways(m,id)},facePaint(id,work));
+ const head=customHead?bake(neck,empty):bake(neck,m=>{portrait(m,id,p);flyaways(m,id)},facePaint(id,work));
+ // The head copies the base fabric shader for its own hair and face plate.
+ if(lined&&work!==art.paint&&work!==head.material)finishWool(work);
  head.scale.setScalar(id==='guard'||id==='smith'?.874:.829);
  for(const sign of [-1,1]){
   const thigh=group(rig,[sign*.077,0,0]),shin=group(thigh,[0,-.3,0]),foot=group(shin,[0,-.28,0]);
   for(const [name,joint] of Object.entries({thigh,shin,foot}))bake(joint,refit&&name==='foot'?empty:m=>legwear(m,name,id,p)).scale.set(p.width,1,p.width);
   legs.push({thigh,shin,foot,sign});
   const shoulder=group(torso,[sign*.145*p.width,.348,0]),elbow=group(shoulder,[0,-.211,0]),hand=group(elbow,[0,-.198,0]);
-  bake(shoulder,m=>sleeve(m,sign,id,p)).scale.set(p.width,1,p.width);
+  bake(shoulder,m=>sleeve(m,sign,id,p,lined)).scale.set(p.width,1,p.width);
   make(elbow,bracer).scale.set(p.width,1,p.width);
   bake(hand,m=>glove(m,sign)).scale.setScalar(.85*p.width);
   arms.push({shoulder,elbow,hand,sign});

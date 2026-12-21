@@ -7,7 +7,7 @@ import {orchard,crimson,amber,vine} from './orchard.mjs';
 
 export function feast(ctx){
  const {board,root,site,make,move,coarse}=ctx;
- orchard(ctx,'The goldsmiths’ rain maple',[8.961,0,-3.883],1.211,137,crimson);
+ if(!ctx.miniature)orchard(ctx,'The goldsmiths’ rain maple',[8.961,0,-3.883],1.211,137,crimson);
  // The guild slings strings of candles from the cupolas on market
  // morning. The short end rises as each gate is released.
  for(const s of sides){
@@ -116,6 +116,7 @@ export function witness(ctx){
   jewel(m,[0,.56,.312],.126,.196,ruby);
  });
  function gildedPage(i){return blend('ca9e62','ffdfad',.32+.37*sin(.29*i))}
+ if(ctx.miniature)return;
  // The roll stands at the water's edge where the gallery receives the
  // petitions. Its foundation, open sides and roof are visible on orbit.
  const gallery=site('Gallery of signatures',[7.592,0,-.531]);

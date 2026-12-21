@@ -9,6 +9,7 @@ import {bulk,mount as mountExchange,provisions} from '../../shrine/exchange.mjs'
 import {company,hiring,chooseSwap,positionControl,swapPlaces,navigateCompany,purse,openBag} from '../../shrine/village-party.mjs';
 import {showVillage,zoom} from './scene.mjs';
 import {campaign3} from '../../v3/routes.mjs';
+import {paintedPortrait,recruitmentCard} from '../../shrine/portraits.mjs';
 
 const accents=globalThis.document?.documentElement?.dataset?.edition==='v3'?
  import('../../v3/settlements/accent.mjs').catch(()=>null):null;
@@ -17,7 +18,7 @@ const $=q=>document.querySelector(q);
 const root=$('#folio'),modal=$('#swap'),notice=$('#notice');
 const art='/shrine/art/';
 const ally=id=>candidates.find(c=>c.id===id);
-const portrait=id=>'<img src="'+art+'ally-'+id+'.jpg" alt="">';
+const portrait=(id,source=paintedPortrait)=>'<img src="'+(source(id)||art+'ally-'+id+'.jpg')+'" alt="">';
 const seal={archer:'arrow',guard:'guard',mage:'frost',healer:'health',smith:'mallet',scout:'hook'};
 const coin=icon('coin');
 const atlas=[...chapters,...northernChapters];
@@ -78,7 +79,7 @@ function recruit(c){
  const ribbon=hired?'<span class="ribbon'+(deployed?'':' gold')+'">'+(deployed?icon('confirm'):'')+state+'</span>':
   '<span class="retainer'+(profile.silver<c.cost?' short':'')+'">'+coin+c.cost+'</span>';
  return '<button aria-pressed="'+(c.id===selected)+'" aria-label="'+label+'" class="recruit'+(c.id===selected?' picked':'')+'" data-act="candidate" data-val="'+c.id+'">'+
-  '<span class="effigy">'+portrait(c.id)+ribbon+'</span><b>'+c.name+'</b><small>'+icon(seal[c.id])+c.title+'</small></button>';
+  '<span class="effigy">'+portrait(c.id,recruitmentCard)+ribbon+'</span><b>'+c.name+'</b><small>'+icon(seal[c.id])+c.title+'</small></button>';
 }
 function tavern(){
  const list=company(profile,route.north);

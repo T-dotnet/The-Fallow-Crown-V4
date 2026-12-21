@@ -1,9 +1,10 @@
 // A lintel mask, a fisher's swept cap and a lightning kite. The arms
 // solve from the grip back to the shoulder so the weapon never drifts.
-import {PI,TAU,cos,sin,zero,shift,arc,lerp,tint,
+import {PI,TAU,cos,sin,zero,shift,arc,lerp,tint,blend,
  gold,gilt,ENAMEL,BROCADE,METAL,STEEL,LEATHER,WOOD,GLOW} from '../shrine/forge.mjs';
-import {figure,wire,line,sides,stud,seal,crystal,vane,eye,enamel,link,hinge,night,ice,
+import {figure,wire,line,sides,stud,seal,crystal,vane,enamel,link,hinge,night,ice,
  cream,spark,bronze} from './foes-work.mjs';
+import {visor} from './foes-visors.mjs';
 
 const hide='45202b',rust='8c3528',hot='f1461e';
 const livery={
@@ -11,29 +12,35 @@ const livery={
  duelist:{body:'106291',coat:'112462',hem:'12bbc7',trim:ice,gem:spark,metal:'4ca9bf',cloth:'aa1527',w:.155},
  kite:{body:'c14a24',coat:'3a1837',hem:'e73b17',trim:gilt,gem:'78fcff',metal:'ea8b39',cloth:'9d1522',w:.167}
 };
-function faceplate(m,type,L){
+// One stone cut three ways. The mason wears a broad octagon,
+// the harpooner a drop, the kite a pointed lozenge.
+function jewel(m,L,type){
+ const mason=type==='mason',kite=type==='kite',base=mason?.184:.161;
+ const height=mason?.274:.239,r=mason?.028:.033,cut=mason?8:kite?4:10;
+ const band=(k,d)=>line(cut,t=>{
+  const u=sin(TAU*t),v=cos(TAU*t);
+  const w=kite?1:mason?.91:.739*(1-.349*v);
+  return [r*k*w*u,height+r*k*v*(mason?1.13:1.44),base+d+(mason?0:-.007*k*v)];
+ }).slice(1);
+ const a=band(1.141,-.009),b=band(1,.003),c=band(.871,.007),d=band(.722,.016);
+ m.join(a,b,L.coat,ENAMEL);
+ m.join(b,c,gilt,METAL);
+ m.join(c,d,i=>i%2?L.metal:L.trim,METAL);
+ const shade=mason?'602c96':kite?'b93118':'135d97';
+ const light=mason?L.gem:kite?'ffb32d':L.gem;
+ const centre=[-.003,height+.004,base+.023];
+ for(let i=0;i<cut;i++){
+  const a=d[i],b=d[(i+1)%cut];
+  m.tri(a,b,centre,blend(shade,light,.584+.395*sin(i*TAU/cut-1.121)),ENAMEL);
+ }
+ m.tri(d.at(-1),d[0],shift(centre,-.001,.004,.003),cream,GLOW);
+}
+function helmet(m,type,L){
  const mason=type==='mason',kite=type==='kite',c=L.metal;
  m.lathe(zero,[[-.087,.068,.076],[.013,.109,.094],[.139,.132,.128],[.223,.127,.122],[.29,.068]],
   night,LEATHER,14,0,.54);
- // A recessed eye slit over a projecting beak and punched cheek scales.
  for(const s of sides){
   const P=(x,y,z)=>[x*s,y,z];
-  const q=[P(.007,.143,.154),P(.134,.163,.063),P(.116,.036,.08),P(.023,.006,.114)];
-  const cheek=P(.067,.086,.147);
-  enamel(m,q,cheek,mason?bronze:L.body,L.trim);
-  for(const u of [.172,.432,.73]){
-   const cut=(x,y)=>shift(lerp(cheek,lerp(q[3],q[2],x),y),0,0,.002);
-   m.quad(cut(u-.083,.224),cut(u+.083,.224),cut(u+.072,.655),cut(u-.072,.655),night,ENAMEL);
-  }
-  wire(m,[P(.012,.152,.147),P(.057,.153,.137),P(.115,.191,.086)],
-   [.002,.011,.004],L.gem,GLOW);
-  wire(m,[P(.007,.174,.151),P(.067,.19,.133),P(.136,.188,.061)],
-   [.016,.02,.009],L.trim);
-  // The mason's stiff, clipped bronze beard and bands of alternating punches.
-  if(mason)for(let i=0;i<4;i++){
-   const x=.014+.026*i,y=.044+.006*i,z=.122-.009*i;
-   wire(m,[P(x,y,z),P(x,.006,z+.004),P(x,-.059+.014*i,z-.016)],[.016,.012,.006],i%2?gold:bronze);
-  }
   if(kite)for(let j=0;j<3;j++){
    vane(m,P(.095,.182-.014*j,.014),P(.235,.421-.052*j,-.17-.036*j),.043,
     P(.619,.315,1),[rust,bronze,gilt],P(.01,.039,0),j===0,METAL);
@@ -43,8 +50,6 @@ function faceplate(m,type,L){
     P(1,.5,.2),[night,L.hem,ice],P(.021,.046,0),ice);
   }
  }
- const nose=[[0,.21,.152],[-.03,.126,.147],[0,kite?.03:.072,kite?.189:.164],[.03,.126,.147]];
- m.fan(nose,L.trim,METAL,[0,.125,kite?.223:.183]);
  if(mason){
   // Keystone crown. The headlamp is framed by the same fault as his pick.
   m.lathe(zero,[[.185,.152,.14],[.217,.17,.163],[.238,.164],[.286,.132],[.301,.086]],
@@ -54,7 +59,12 @@ function faceplate(m,type,L){
    enamel(m,[P(-.255,.224,.157),P(.255,.224,.157),P(.199,.322,.142),P(-.199,.322,.142)],
     P(0,.267,.17),L.coat,gold);
   }
-  seal(m,[0,.262,.171],.096,L.gem,8,true);
+  seal(m,[0,.274,.171],.073,L.gem,8,true);
+  for(let i=0;i<10;i++){
+   const a=i*TAU/10,Q=(u,y,r)=>arc(zero,a+u,r,y);
+   enamel(m,[Q(-.106,.271,.168),Q(0,.307,.159),Q(.106,.271,.168),Q(0,.244,.163)],
+    Q(0,.276,.174),i%2?L.hem:'a856bd',gilt);
+  }
   crystal(m,[0,.269,0],[0,.437,-.02],.078,[L.coat,'a856bd',L.gem],1);
  }else{
   m.lathe(zero,[[.191,.154,.147],[.209,.149,.139],[.264,.123,.112],[.303,.036,.076,0,-.025]],
@@ -65,8 +75,29 @@ function faceplate(m,type,L){
    vane(m,P(0,.271,-.062),P(.053,.29+.061*i,-.379),.059,[1,.207,0],
     [L.coat,L.cloth,i===3?L.trim:hot],P(0,.148,-.016),i===2,BROCADE);
   }
-  stud(m,[0,.226,.154],.039,.065,L.gem,true);
+  for(const s of sides){
+   const edge=(a,v,w=0)=>{
+    const r=.148-v*.48+w;
+    return [s*r*sin(a),.205+v,(r-.008)*cos(a)];
+   };
+   for(let i=0;i<5;i++){
+    const a=.26+i*.281,h=kite?.034:.024;
+    const tip=edge(a+.318,h,.011);
+    m.tri(edge(a,.005,.006),edge(a+.153,.006,.008),tip,L.coat,ENAMEL);
+    m.tri(edge(a+.153,.006,.008),edge(a+.263,.009,.008),tip,L.trim,METAL);
+   }
+  }
  }
+ jewel(m,L,type);
+}
+// The shank and lower half are buried in the armour. Keeping seven
+// lit facets per button leaves room for the animated eyes.
+function rivet(m,p,r,a){
+ const rim=line(7,t=>{
+  const k=r*cos(TAU*t);
+  return shift(p,k*cos(a),r*sin(TAU*t),-k*sin(a));
+ }).slice(1);
+ m.fan(rim,gilt,METAL,arc(p,a,r));
 }
 function hauberk(m,L,type){
  const r=L.w;
@@ -79,7 +110,7 @@ function hauberk(m,L,type){
    ([x,y,z],a)=>[x,y-.023*cos(a*2),z],false);
   for(let j=-3;j<=3;j++){
    const a=TAU*j/12;
-   eye(m,[(x-.001)*sin(a),y+.043-.023*cos(a*2),(z-.001)*cos(a)],.0065,gold,METAL);
+   rivet(m,[(x-.001)*sin(a),y+.043-.023*cos(a*2),(z-.001)*cos(a)],.0065,a);
   }
  }
  // A broad work belt, laced apron and split hems, cut around the legs.
@@ -111,7 +142,7 @@ function hauberk(m,L,type){
  stud(m,[0,.061,.153],.042,.046,L.hem);
  // The scarf crosses its own lower hem twice.
  for(let j=0;j<3;j++){
-  const path=line(20,t=>arc(zero,t*TAU,.137-j*.014,.427+j*.034-.019*cos(t*TAU+j)));
+  const path=line(20,t=>arc(zero,t*TAU,.137-j*.014,.414+j*.032-.019*cos(t*TAU+j)));
   wire(m,path,.039,j===1?L.cloth:tint(L.cloth,1.32),BROCADE,7);
  }
 }
@@ -208,7 +239,7 @@ function arm(r,body,s,type,L){
    m.lathe(zero,[[y,r],[y+.012,r+.005],[y+.073,r-.014],[y+.106,r*.57]],
     (j,k)=>j===0?L.trim:tint(i%2?L.body:L.metal,.841+.181*sin(k*3.3)),ENAMEL,12,0,.21);
   }
-  for(let i=-1;i<=1;i++)eye(m,[s*.094,-.019,.047*i],.009,gilt,METAL);
+  for(let i=-1;i<=1;i++)rivet(m,[s*.094,-.019,.047*i],.009,s*PI/2);
   if(type==='mason')for(let i=-1;i<=1;i++)
    crystal(m,[s*.058,0,.062*i],[s*.167,.112-.042*Math.abs(i),.092*i],.046,[L.body,'9541a9',L.gem],i);
  });
@@ -243,7 +274,7 @@ function arm(r,body,s,type,L){
  if(active)r.contact=r.socket(hand,type==='duelist'?[0,1.031,0]:type==='mason'?[.366,.426,0]:[0,.813,0]);
  return (t,stride,move,wind,push,hit,guard,fall)=>{
   const swing=.093*sin(stride)*move*s;
-  const wrist=active?[.287-.078*wind-.092*push-.06*guard,
+  const wrist=active?[.287-.078*wind-.092*push+.011*guard,
    .166+swing+.013*sin(2.1*t)*(1-fall)+wind*.316+.072*push+.143*guard-.123*fall,
    .249-.117*wind+.208*push-.063*hit]:[-.286+.061*push+.116*guard,
    .195+.012*cos(t*2.2)*(1-fall)+.1*guard-.098*fall,.196+swing+.122*wind-.068*push+.191*guard];
@@ -255,10 +286,11 @@ function arm(r,body,s,type,L){
    // The idle claw sits clear of the visor. During a fall the haft
    // folds alongside the arm before the breastplate meets the ground.
    const pick=type==='mason',roll=pick?-.317:-.213;
-   hand.rotation.set(.191-.974*wind+(pick?1.615:1.392)*push+
+   const rest=(1-wind)*(1-push)*(1-guard)*(1-fall);
+   hand.rotation.set(.191-(pick?.61:.301)*rest-.287*guard-.974*wind+(pick?1.615:1.392)*push+
     (pick?.097:type==='kite'?.319:.437)*fall+.054*sin(t*1.8)*(1-fall),
-    -.137+.35*fall-(pick?.65*(1-push)*(1-fall):0),
-    roll+(.664-roll)*guard+.136*wind-.32*fall-.14*push);
+    -.137+.35*fall-(pick?.65*(1-push)*(1-fall)-.49*rest:0),
+    roll-(pick?.18:.162)*rest+(-.042-roll)*guard+.136*wind-.32*fall-.14*push);
   }
   else hand.rotation.set(.148+push*.431-.449*guard+.38*fall,-.351+.35*guard,-.119+wind*.537);
  };
@@ -288,7 +320,7 @@ export function knight(art,type){
  const L=livery[type],kite=type==='kite',mason=type==='mason';
  const r=figure(art,mason?'Master mason':kite?'Kite knight':'Harpoon duelist'),{base,part}=r;
  const body=part(base,'Hauberk',zero,m=>hauberk(m,L,type));
- const head=part(body,'Visor',[0,.451,0],m=>faceplate(m,type,L));
+ const {head,blink}=visor(r,body,art.paint,type,L,helmet);
  const sail=kite?sides.map(s=>part(body,'Copper kite',[s*.087,.419,-.098],m=>kiteSail(m,s,L))):null;
  const mantle=kite?null:part(body,'Mantle',[0,.419,-.098],m=>{
   for(const s of sides)for(let i=0;i<4;i++){
@@ -297,7 +329,7 @@ export function knight(art,type){
   }
  });
  const legs=sides.map(s=>boot(r,s,L)),arms=sides.map(s=>arm(r,body,s,type,L));
- r.pose=({t,wind,push,hit,move,fall,guard})=>{
+ r.pose=({t,wind,push,hit,move,fall,guard,reduce})=>{
   const cycle=t*10.1,hip=[.036*sin(cycle)*move,.612-.066*wind-.041*push-.072*guard
    +.026*move*cos(2*cycle)+.008*sin(t*2)*(1-fall)-(mason?.274:.286)*fall,.061*push-.028*wind-.091*hit];
   body.position.set(...hip);
@@ -305,6 +337,7 @@ export function knight(art,type){
    -.082+.279*wind-.314*push+.274*guard,.073*sin(cycle)*move-.221*hit-.087*fall);
   head.rotation.set(.066+.027*cos(t*2.13)*(1-fall)+.139*guard-.127*push+.36*fall,
    .115+.121*sin(t*1.73)*(1-fall)-.107*wind,.064*hit);
+  blink({t,wind,hit,fall,guard,reduce});
   if(mantle)mantle.rotation.set(.055*sin(t*1.89)*(1-fall)+.317*move+.409*push-.679*fall,
    .076*cos(t*2.42)*(1-fall)+.375*wind-.261*push,.082*sin(t*2.1)*(1-fall));
   sides.forEach((s,i)=>{

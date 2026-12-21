@@ -249,10 +249,9 @@ export function commander(parent,art,stage){
   // He flinches, then opens his eyes to face the verdict.
   face(t,attack,yieldToMara<.941?yieldToMara:0);
  }
- return {body,pose,dispose(){
-  if(portrait&&portrait!==art.paint){
-   portrait.uniforms.enemyMap.value.dispose();
-   portrait.dispose();
-  }
+ return {body,pose,ready:face.ready,dispose(){
+  // The portrait material owns both its expression sheet and its
+  // reference to the shared painting. The field painter is borrowed.
+  if(portrait&&portrait!==art.paint)portrait.dispose();
  }};
 }

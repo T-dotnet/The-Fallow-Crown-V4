@@ -143,10 +143,13 @@ function hint(s){
  if(s.round===1&&!u.acted){
   if(u.id==='mara'&&path(s,'F6').length)return 'Move to F6, then Guard to parry the Warden.';
   if(u.id==='mara'&&u.moved)return ready(unit(s,'ivo'))?'Guard now, or switch to Ivo to interrupt the Sentry.':'Guard to halve the next hit, or use Frost to interrupt a foe.';
-  if(u.id==='ivo'&&path(s,'C7').length)return 'Move to C7 and Pin the Sentry on D3.';
-  if(targets(s,'pin').includes('D3'))return 'Pin D3 to stop the fire arrow.';
-  if(u.id==='sela'&&path(s,'E6').length)return 'Move to E6 and cast Frost on H6.';
-  if(targets(s,'frost').includes('H6'))return 'Freeze H6 to interrupt the Warden at I6.';
+  const arrow=unit(s,'extra')?.at==='D3'&&s.intents.some(i=>i.actor==='extra'&&!i.interrupted);
+  if(u.id==='ivo'&&path(s,'C7').length)return arrow?'Move to C7 and Pin the Sentry on D3.':'Move to C7.';
+  if(arrow&&targets(s,'pin').includes('D3'))return 'Pin D3 to stop the fire arrow.';
+  const warden=unit(s,'mire');
+  const inReach=warden?.hp&&cross('H6').includes(warden.at);
+  if(u.id==='sela'&&path(s,'E6').length)return inReach?'Move to E6 and cast Frost on H6.':'Move to E6.';
+  if(inReach&&targets(s,'frost').includes('H6'))return 'Aim Frost at H6 to hit the Warden at '+warden.at+'.';
  }
  if(!u.moved&&path(s,goal).length&&!u.acted)return 'Step onto K6 and keep your action for the beacon.';
  if(!u.moved&&danger(s)[u.at])return 'Leave the marked lane, interrupt the attack or Guard.';

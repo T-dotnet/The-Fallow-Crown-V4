@@ -413,8 +413,10 @@ export function indigo(ctx){
  factory(ctx);
  gallery(ctx,-4.102,-5.037,.142,'C2',3.727,2.437,true);
  gallery(ctx,5.353,-5.867,-.344,'L2',3.543,2.264,false);
- gallery(ctx,-8.224,-2.671,1.015,'B3',3.33,2.077,false);
- gallery(ctx,8.096,-1.374,-1.06,'M4',3.662,2.503,true);
+ if(!ctx.art.diorama){
+  gallery(ctx,-8.224,-2.671,1.015,'B3',3.33,2.077,false);
+  gallery(ctx,8.096,-1.374,-1.06,'M4',3.662,2.503,true);
+ }
  const [red,purple,yellow]=ctx.board.goals;
  leak(ctx,red,'D4','E4','fa2223',.18);
  leak(ctx,purple,'G4','F4','9338ff',2.21);

@@ -1,7 +1,7 @@
 import {makePaint} from '../shrine/lacquer.mjs';
 import {mix,smooth,shift,sin} from '../shrine/forge.mjs';
 import {board,rules} from '../v2/edition.mjs';
-import {frameCourt,homeAngle,readSquare} from '../v2/framing.mjs';
+import {frameCourt,homeAngle,readSquare,model} from '../v2/framing.mjs';
 import {skyline} from '../v2/sanctuary-sky.mjs';
 import {hazards} from '../v2/glassfen/tidal-hazards.mjs';
 import {inlay} from '../v2/glass.mjs';
@@ -47,6 +47,7 @@ function wardCast(s,e){
 }
 export async function makeScene(canvas,state,step=()=>{}){
  const art=await makePaint(canvas,courtFinish),{u}=art;
+ art.illumination?.stageBoard(art,model);
  step('paint');
  const v3=globalThis.document?.documentElement?.dataset?.edition==='v3';
  const [units,court,sky,capital,weather]=await Promise.all([
@@ -54,6 +55,7 @@ export async function makeScene(canvas,state,step=()=>{}){
   v3?import('../v3/capital/diorama.mjs'):null,v3?import('../v3/weather-environment.mjs'):null
  ]);
  const air=weather?.makeAtmosphere(art,board);
+ art.illumination?.field(units,state);
  step('cast');
  const [original,special,,district]=await Promise.all([
   makeSummons(art,units,state),directEffects(art,units,board,state),court.ready,capital?.diorama(art,board,court)
@@ -84,6 +86,7 @@ export async function makeScene(canvas,state,step=()=>{}){
   special.update(s,e,t,moment,reduce,view);
   air?.(s,moment,view,reduce,clip);
   grid(s,mode,target,!!clip,clean);
+  art.illumination?.turn(s,clip?.event);
   art.draw({...view,time:moment,moving:!!clip,redraw});
  }
  function pick(x,y,s,legal=[]){

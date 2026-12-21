@@ -359,9 +359,10 @@ export function hangingBanner(m,p,k=1){
 export function sidePassage(ctx,s,start){
  const {stone:m,r}=ctx,from=shift(start,s*.637,-2.13,.061);
  const yaw=s<0?.608:-.694,w=2.594,d=1.044;
- // The outermost arch carries the causeway through the edge of a wide view.
+ // On a tabletop end each causeway at the first complete, bannered arch.
+ const bays=ctx.art?.diorama?1:4;
  stamp(m,from,yaw,1,t=>{
-  for(let j=0;j<4;j++){
+  for(let j=0;j<bays;j++){
    const x=(j+.5)*w*s;
    barrel(t,r,x,.48,w,d*.5,d);
    t.box([x,1.932,0],[w,.197,d+.041],r.pick(chalk));
@@ -374,7 +375,7 @@ export function sidePassage(ctx,s,start){
     slab(t,r,q,.504,d-.137,.042,r.pick(walk),0,.031);
    }
   }
-  for(let j=0;j<=4;j++){
+  for(let j=0;j<=bays;j++){
    const x=j*w*s;
    t.box([x,.189,0],[.658,.859,d],r.pick(flank));
    for(let i=0;i<3;i++)t.box([x,i*.286-.197,0],[.673,.268,d+.068],r.pick(chalk));

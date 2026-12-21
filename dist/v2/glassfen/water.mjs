@@ -167,7 +167,7 @@ export function water(art){
  const u={...art.u,shore:U(map),waterTime:U(0),crest:U(8),pulse:U(0),depth:U(0),
   splash:U(new T.Vector3()),voice:U(new T.Vector3()),bridges:U(new T.Vector2()),egret:U(new T.Vector2(-1.73,3.98))};
  u.bridgeSplash=u.splash;
- const geometry=new T.PlaneGeometry(126,126,24,24);
+ const geometry=art.illumination?.basin(art)??new T.PlaneGeometry(126,126,24,24);
  const material=new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader,transparent:true,depthWrite:true});
  mesh.material=material;mesh.geometry=geometry;mesh.renderOrder=-2;
  function tick(time,reduce,state,clip){

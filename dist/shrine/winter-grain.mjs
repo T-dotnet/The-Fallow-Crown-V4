@@ -254,7 +254,7 @@ export function furrow(ctx){
   const goal=s<0?'C5':'N5';
   irrigation(ctx,s,goal);
   harvest(ctx,[s*4.438,1.296,-4.915],3.866,3,[[1.347*s,2.483],[.81*s,1.955]],s*.121);
-  harvest(ctx,[s*8.112,.338,-.891],3.367,2,[[-s,1.886],[.231,1.536]],-s*1.217);
+  if(!ctx.art.diorama)harvest(ctx,[s*8.112,.338,-.891],3.367,2,[[-s,1.886],[.231,1.536]],-s*1.217);
   harvest(ctx,[s*6.912,.452,4.114],2.823,1,[],s*.331);
   ridgeBank(ctx,7.728*s,-6.892,2.81,1.319,false,false);
   for(let j=0;j<3;j++){

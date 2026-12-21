@@ -2,6 +2,12 @@
 
 An original, painterly tactical RPG about Mara Venn and a drowned kingdom.
 
+**V4 on this Mac** · [Visit the mini site](http://127.0.0.1:8004/v4/visit/) · [Enter the campaign](http://127.0.0.1:8004/v4/) · [Play the Glassfen diorama](http://127.0.0.1:8004/v4/glassfen/) · [Examine the figures](http://127.0.0.1:8004/v4/show/?hero=mara)
+
+[Browse all 42 V4 battle boards](http://127.0.0.1:8004/v4/gallery/#Battlefields). Each act has its own tabletop and rim colour, from teal through glacial blue, crimson and violet to gold. The small islands beyond the rim are scenery. Select a board in the gallery to inspect it without changing your save.
+
+The default Gentle lens softens figures and scenery according to their depth. It stays on as the camera follows an attack and returns to the board. Standalone Glassfen keeps its progress separate from the campaign. The [offline installation](START-HERE.md#run-locally) starts automatically at login.
+
 **[Play the V3 campaign](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/)** · [Chapter Select](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/acts/) · [Summon gallery](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/summons/) · [Current routes and development guide](START-HERE.md)
 
 Travel through five acts, train companions and use the weather to turn a fight. Try Frost on a wet enemy or send lightning along a flooded channel. In V3, winning the first three battles of Act IV and the final battle of Act V on Standard unlocks a separate **Heroic** challenge for each victory. Each has a new opponent, voiced scenes and a summon to earn. Return to that chapter to choose your challenge. The Standard ending stays available.

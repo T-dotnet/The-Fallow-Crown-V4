@@ -2,6 +2,7 @@ import {soundtrack} from './film-score.mjs';
 import {byId,ending as conclusions,limits} from './story.mjs';
 import {voiceClip} from './voices/index.mjs';
 import {icon} from '../shrine/icons.mjs';
+import {isV4} from '../v3/routes.mjs';
 import {saveData} from '../shrine/arrival-frame.mjs';
 import {battlePainting} from './loading.mjs';
 
@@ -188,6 +189,15 @@ export async function company(world,b,plan,direct){
  }
  if(speaks('Tovin')){
   guests.Tovin=pair?.tovin||(await import('../shrine/companions.mjs')).recruit('guard',art);
+  // Only dress the visible ferryman. At Lantern Gate the director
+  // copies Little Hen from his wrist for the bell strike below.
+  if(globalThis.document?.documentElement?.dataset?.edition==='v3'){
+   const kit=await import('../v2/tovin.mjs').catch(()=>null);
+   if(kit){
+    kit.dressTovin(guests.Tovin,art);
+    (await import('../shrine/companion-weave.mjs')).markSleeves?.(guests.Tovin);
+   }
+  }
   guests.Tovin.root.scale.setScalar(1);
   guests.Tovin.sword.visible=false;
  }
@@ -201,6 +211,9 @@ export async function company(world,b,plan,direct){
  const actors={Mara:cast.heroes.mara,Ivo:cast.heroes.ivo,Sela:cast.heroes.sela,...guests};
  const stage={world,b,plan,slots,pair,actors};
  const gesture=direct?await direct(stage):(await import('./film-actors.mjs')).directScene(stage);
+ // Standalone films also build Ivo and Sela from scratch. Give them
+ // the same bounded first-frame wait as the visiting speakers.
+ await Promise.all([pair?.ready,...Object.values(actors).map(a=>a?.ready)]);
  return (shot,p,t,reduce,view)=>{
   const beat=reduce?0:Math.sin(Math.PI*p);
   if(pair){
@@ -241,11 +254,13 @@ const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const button=(cmd,title,glyph,label='')=>'<button type="button" data-film="'+cmd+'" aria-label="'+title+'" title="'+title+'">'+
  (glyph?icon(glyph):'')+(label?'<span>'+label+'</span>':'')+'</button>';
 function frame(root,plan,edition,reduce,replay){
- const exit=replay?'Close':'Skip';
  const {chapter,shots,duration,id,ending}=plan;
  const dialog=document.createElement('dialog');
  dialog.className='cinema lantern-film is-ready'+(reduce?' is-reduced':'');
  dialog.dataset.filmId=plan.filmId??id+(ending?'-out':'-in');
+ // The act preludes lead to another film. Only opening reels lead to battle.
+ const battle=isV4()&&dialog.dataset.filmId.endsWith('-in');
+ const exit=replay?'Close':battle?'Skip to battle':'Skip';
  dialog.dataset.edition=String(edition);dialog.dataset.renderer='loading';
  dialog.tabIndex=-1;dialog.open=true;
  dialog.setAttribute('aria-label',(plan.title||chapter.title)+' · Cutscene');

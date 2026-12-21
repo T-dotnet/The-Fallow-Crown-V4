@@ -1,4 +1,4 @@
-import {route as editionURL,campaign3} from '../../v3/routes.mjs';
+import {route as editionURL,campaign3,isV4} from '../../v3/routes.mjs';
 // Resolve a painted route from a read-only V2 snapshot. A chapter started
 // through Chapter Select may have its own pin beyond the clouds. It never
 // grants an intervening victory or advances the illuminated road.
@@ -65,13 +65,19 @@ export function mapRoad(search='',memory){
    locked?{label:'Act I map',icon:'left',url:address(frontier(river))}:
    saved.ending===c.id?{label:'Watch ending',icon:'play',url:editionURL('/v2/scene/?battle='+c.id+'&when=out')}:
    {label:done?'Replay':'Enter battle',icon:done?'replay':'strike',url:editionURL('/v2/scene/?battle='+c.id+'&when=in')};
-  const caption=locked?'Defeat the Drowned Bell to unlock Act II.':c.brief;
+  // Chapters can point beyond the visible road. Keep the origin for Back,
+  // Chapters and village trips, without uncovering the unvisited district.
+  const hidden=isV4()&&chapters&&requested===id&&c.id!==id?chapter(id):null;
+  const caption=hidden?hidden.title+' is hidden on this map. Play ahead from Chapters.':
+   locked&&isV4()?'Defeat the Drowned Bell to open this route, or play ahead from Chapters.':
+   locked?'Defeat the Drowned Bell to unlock Act II.':c.brief;
   const location=(c.contract?'Contract ':'Battle ')+roman[number]+' · '+c.location;
   const points=available.map(entry=>entry.id);
   const cycle=step=>points[(points.indexOf(c.id)+step+points.length)%points.length];
   const other=north?river:winterRoute;
   const otherId=other.find(entry=>deployed(entry.id))?.id||(!north&&!won('bell')?'scales':frontier(other));
   return {id:c.id,c,north,list,act:acts[north?1:0],town,road,available,lit,preview,
+   ...(hidden?{chapterId:hidden.id}:{}),
    ...(third?{isolated,cuts:districtCuts(isolated),bounds:districts}:{}),
    selected:c.contract?'town':c.id,progress:road.filter(entry=>won(entry.id)).length,
    number,location,caption,primary,busy,done,locked,cycle,otherId};
@@ -83,5 +89,5 @@ export function mapRoad(search='',memory){
  // A move from one painted plate to another has no shared coordinates.
  const departed=arrived?from:'',reveal=arrived?initial.id:'';
  const crossing=from==='bell'&&won('bell')&&initial.id==='scales';
- return {initial,select,back:backTo(initial.id),backTo,chapters,address,returnId,won,pending,deployed,visited,cleared,profile,departed,reveal,crossing};
+ return {initial,select,back:backTo(initial.chapterId||initial.id),backTo,chapters,address,returnId,won,pending,deployed,visited,cleared,profile,departed,reveal,crossing};
 }

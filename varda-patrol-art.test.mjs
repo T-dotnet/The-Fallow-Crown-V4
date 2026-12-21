@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from './dist/shrine/vendor/three.module.min.js';
-import {FUR,HORN,LEATHER} from './dist/shrine/forge.mjs';
+import {FUR,HORN,LEATHER,ENAMEL} from './dist/shrine/forge.mjs';
 import {board,ids} from './dist/varda/maps.mjs';
 import {rules} from './dist/varda/combat.mjs';
 import {levy} from './dist/varda/cast-patrol.mjs';
@@ -87,9 +87,15 @@ function animal(a,district){
  const ram=['cistern','salvage'].includes(district);
  const tags=node=>direct(node).geometry.attributes.surface.array;
  assert.equal(tags(a.neck).includes(HORN)||district==='cistern',ram);
- for(const {foot} of a.legs){
+ if(!ram){
+  const {position,pigment}=direct(a.tail).geometry.attributes;
+  assert.ok(position.count/3>200,district+' curved tail');
+  assert.ok(new Set(pigment.array.filter((_,i)=>i%3===0)).size>=2,district+' contrasting locks');
+ }
+ for(const {foot,shank} of a.legs){
   assert.equal(tags(foot).includes(LEATHER),ram);
   assert.ok(tags(foot).includes(FUR));
+  if(!ram)assert.ok(tags(shank).includes(ENAMEL),district+' ankle setting');
  }
  const step=progress=>{
   sample(a,2.34,{action:'attack',kind:'charge',progress,distance:1});

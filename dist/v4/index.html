@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" data-edition="v3" data-illumination="v4" data-v4-page="menu" data-campaign="true">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#031d21">
+<title>The Fallow Crown · V4</title>
+<link rel="icon" href="/v4/ui/wheat-crown.png">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/shrine/vendor/cinzel.woff2">
+<link rel="preload" as="image" href="/v4/art/cover-detail.webp" fetchpriority="high">
+<link rel="stylesheet" href="/shrine/ledger.css">
+<link rel="stylesheet" href="/v2/menu/menu.css?v=48">
+<noscript><link rel="stylesheet" href="/shrine/noscript.css"></noscript>
+<link rel="stylesheet" href="/v3/campaign.css">
+<script src="/v4/compat.js"></script>
+<link rel="stylesheet" href="/v4/icon.css">
+<link rel="stylesheet" href="/v4/cover.css">
+</head>
+<body data-page="title">
+<main id="folio" inert aria-busy="true">
+ <div class="front">
+  <div class="painting" aria-hidden="true">
+   <img src="/v4/art/cover-detail.webp" alt="" fetchpriority="high">
+   <div class="starlight"></div>
+  </div>
+  <div class="front-column">
+   <h1><img src="/v4/ui/wordmark.svg" alt="The Fallow Crown" width="440" height="306" fetchpriority="high"></h1>
+   <nav aria-label="Main menu">
+    <a hidden class="primary" id="start"><span>Continue</span><small></small></a>
+    <button class="primary" id="new"><span>New Game</span></button>
+    <div class="files">
+     <button id="save" disabled>Save Game</button>
+     <button id="load" hidden>Load Game</button>
+    </div>
+    <a id="chapters" href="/v4/acts/">Chapters</a>
+    <a id="map" href="/v4/map/">World Map</a>
+    <a class="journal" href="/v4/diary/">Adventure Diary<i class="unread" hidden></i></a>
+    <a href="/v4/summons/">Summons</a>
+   </nav>
+   <div class="services">
+    <button id="settings"><span data-icon="options"></span>Settings</button>
+    <i aria-hidden="true"></i>
+    <button id="guide"><span data-icon="info"></span>How to play</button>
+   </div>
+  </div>
+  <div class="controls">
+   <button id="sound" aria-label="Enable music" aria-pressed="false"><span data-icon="muted"></span></button>
+   <button hidden id="fullscreen" aria-label="Enter full screen" aria-pressed="false">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg>
+   </button>
+  </div>
+  <span class="folio-number" aria-label="Version 4">V4</span>
+ </div>
+</main>
+<audio loop preload="none" src="/shrine/sound/music.mp3"></audio>
+<dialog id="panel" aria-labelledby="panel-title">
+ <header><button class="seal" id="close" aria-label="Back"><span data-icon="left"></span></button>
+ <div><span id="eyebrow" class="sup"></span><h2 id="panel-title"></h2></div></header>
+ <div class="leaves"></div>
+ <div id="status" role="status"></div>
+</dialog>
+<dialog id="question" aria-labelledby="prompt">
+ <form method="dialog">
+  <div class="crest"><span data-icon="crown"></span></div>
+  <h2 id="prompt"></h2><p></p>
+  <footer><button value="no" autofocus>Cancel</button><button value="yes" class="primary"></button></footer>
+ </form>
+</dialog>
+<template id="instructions">
+ <p><b>Start at Glassfen.</b> Choose New Game to begin the story. Get any hero to K6 with 1 action point (AP) left, then choose Light beacon.</p>
+ <p><b>Preview a move.</b> On Mara’s first turn, choose Preview F6 or select F6 from Tiles. Check the forecast. Choose Move to commit or press × or Esc to cancel.</p>
+ <p><b>Guard on F6.</b> Mara starts with 3 AP. Moving costs 1 AP. Choose Preview Guard, then Guard to spend the remaining 2 AP, halve incoming damage and parry the Warden.</p>
+ <p><b>Follow Now and Next.</b> When Ivo acts, move him to C7. Choose Preview Pin, then Confirm to stop the Sentry’s attack at D3. You can also find Pin in Arts.</p>
+ <details>
+  <summary>Orders and threats</summary>
+  <p>Move once per turn. Strike and most Arts cost 2 AP. You can act before moving. Guard spends all remaining AP. End turn gives up any unused AP.</p>
+  <p>Tap a jade square to preview a move. Rings with inward points mark targets. Red crosses warn of incoming attacks. Open Threats to check enemy plans.</p>
+  <p>Auto plays for the whole company without using supplies. Choose Stop auto to take over after the current action.</p>
+ </details>
+ <details>
+  <summary>Camera and focus</summary>
+  <p>Drag to pan. Right-drag, Shift-drag or twist with two fingers to rotate. Pinch or scroll to zoom.</p>
+  <p>Gentle softens the board edges and follows the action. Action adds blur only during close-ups above 1.6×. Sharp keeps everything in focus. Low brings the camera down to the figures.</p>
+  <p>Turn off Background blur in Settings or the battle menu to keep the field sharp. Turn it back on to restore Gentle or Action.</p>
+ </details>
+ <details>
+  <summary>Campaign and saves</summary>
+  <p>Use World Map to follow the campaign. In Chapters, choose an act to browse its battles. View map opens that region.</p>
+  <p>Hire allies at the village tavern. Buy or sell supplies in the market. In Jobs &amp; gear, spend job points (JP) on skills and equip your next formation. An ongoing battle keeps the heroes and gear it started with.</p>
+  <p>Campaign orders save automatically in this browser when storage is available. V2, V3 and V4 share the same progress and save slots on this device.</p>
+ </details>
+ <details>
+  <summary>Weather and spirits</summary>
+  <p>Rain blocks fire spells. Frost can freeze a crossing or a wet enemy. Storm hits wet enemies harder and carries through connected water.</p>
+  <p>Try Frost on water to call a spirit. Some jobs, skills and weapons make spirits more likely to appear and join you. Friendly spirits attack only enemies. Others strike the nearest fighter on either side.</p>
+ </details>
+ <details>
+  <summary>Heroic challenges</summary>
+  <p>Starting in Act IV, win a marked battle on Standard to unlock its Heroic challenge. Each mode saves your battle separately. At the Crown Dam in Act V, Heroic offers an alternate ending that leaves your Standard story and epilogue intact.</p>
+ </details>
+</template>
+<noscript><div id="no-script">
+ <strong>The Fallow Crown</strong>
+ <p>Enable JavaScript and reload this page to play. You can also watch gameplay without JavaScript.</p>
+ <a href="/visit/">Visit the gallery</a>
+</div></noscript>
+<script defer src="/shrine/passage.js" data-passage="title"></script>
+<script type="module" src="/v2/menu/menu.mjs?v=48"></script>
+<script type="module" src="/v4/cover.mjs"></script>
+</body></html>

@@ -3,7 +3,7 @@
 // when a companion is benched or a different job is equipped in town.
 import {jobs,unlocked,allGear,available,bossCalls} from '../../shrine/jobs.mjs';
 import {purseVictory,supplies} from '../../shrine/provisions.mjs';
-import {prefix,readProfile,normalizeCompany,victories,parse} from './profile.mjs';
+import {prefix,readProfile,normalizeCompany,victories,parse,earlierActs} from './profile.mjs';
 import {battleWeather} from '../../v3/weather.mjs';
 import {replayCast} from '../../v3/summons/targeting.mjs';
 
@@ -154,6 +154,7 @@ export function journal(id,rules,memory,{company=false}={}){
     if(state.result||supply.has(order))updates.profile=JSON.stringify(next);
    }
    if(!writeCampaign(storage(),updates))return false;
+   if(company)earlierActs(storage());
    if(state.result)orders=[];else orders.push(packOrder(order,target));
    expected=updates[key];profile=next;rewards=award;
    return true;

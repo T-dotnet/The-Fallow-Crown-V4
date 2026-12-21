@@ -67,7 +67,16 @@ export function cypress(m,r,p,h,w=h*.103,hues=['1d3d34','223c32','1a2e2f','19312
  }
 }
 // Diagonal mountain fans rather than a continuous wall around the island.
+// Keep a complete clump of trees or rock spires inside the waterline.
+function room(ctx,x,z,reach){
+ const tray=ctx.art.diorama;
+ if(!tray)return true;
+ const dx=tray.size[0]-Math.abs(x-tray.centre[0]);
+ const dz=tray.size[1]-Math.abs(z-tray.centre[1]);
+ return Math.min(dx,dz,(dx+dz-tray.chamfer)*.7071)>reach;
+}
 export function ridgeBank(ctx,x,z,h,spread=1,frost=true,forest=true){
+ if(!room(ctx,x,z,1.56*spread))return;
  const {r,k}=ctx,p=[x,-.116,z];
  ctx.prop('Wind-carved ridge',p,spread*1.39,h*1.33,m=>{
   const colors=frost?dusk:k.edges;
@@ -85,6 +94,7 @@ export function ridgeBank(ctx,x,z,h,spread=1,frost=true,forest=true){
  });
 }
 export function copse(ctx,x,z,h,n=4,frost=true){
+ if(!room(ctx,x,z,1.11))return;
  const {r,k}=ctx,b=[x,.226,z];
  ctx.prop(frost?'Snow pines':'Black cypresses',b,.937,h,m=>{
   for(let j=0;j<n;j++){
@@ -99,6 +109,7 @@ export function copse(ctx,x,z,h,n=4,frost=true){
 // Loose ice in small groups along the outside bank, well clear of walkable
 // water. The ragged rim and its turquoise lower strip are separate faces.
 export function iceRafts(ctx,n=55){
+ if(ctx.art.diorama)return;
  const {r,board,art,animate}=ctx;
  const group=ctx.prop('Drifting floes',[0,0,0],0,-1,m=>{
   for(let i=0;i<n;i++){

@@ -1,5 +1,5 @@
 // One immutable survey per page, shared by actions, input and rendering.
-import {campaign3} from '../v3/routes.mjs';
+import {campaign3,isV4} from '../v3/routes.mjs';
 const page=globalThis.document?.documentElement?.dataset?.encounter;
 const params=new URLSearchParams(globalThis.location?.search);
 export const illuminated=page==='glassfen'&&globalThis.document?.documentElement?.dataset?.edition==='v3';
@@ -43,6 +43,27 @@ export const {cell,cells,point,aim,bells,bridges}=board;
 export const {options,targets,danger,path,hint,objective,preview,wet}=rules;
 export const contextActions=lantern?['use']:varda?['beacon','relay','channel','repair']:glassfen?['beacon','channel','repair']:['ring','repair'];
 export const mapId=campaign?board.id:glassfen?'glassfen':'choir';
+// The opening lesson can also be resumed or played with a different party.
+// Only suggest a follow-up while it can still do what the lesson promises.
+export function openingOrder(s,items){
+ if(!isV4()||mapId!=='glassfen'||!s.timeline||s.round!==1||s.result)return;
+ const actor=s.units.find(u=>u.id===s.active);
+ if(!actor?.moved||actor.ap<2)return;
+ const ready=id=>items.some(o=>o.enabled&&o.id===id);
+ if(items.some(o=>o.enabled&&contextActions.includes(o.id)))return;
+ const liveAttack=id=>s.intents.find(i=>i.actor===id&&!i.interrupted);
+ if(actor.id==='mara'&&actor.at==='F6'&&liveAttack('mire')?.tiles.includes('F6')&&ready('guard'))
+  return {id:'guard',text:'Parry the Warden with Guard.'};
+ if(actor.id==='ivo'&&liveAttack('extra')&&ready('pin')){
+  const at=s.units.find(u=>u.id==='extra'&&u.hp)?.at;
+  if(at&&targets(s,'pin').includes(at))return {id:'pin',at,text:'Pin '+at+' to stop the arrow.'};
+ }
+ if(actor.id==='sela'&&actor.at==='E6'&&ready('frost')&&targets(s,'frost').includes('H6')){
+  const warden=s.units.find(u=>u.id==='mire'&&u.hp);
+  if(warden&&['H6',...cell('H6').edges].includes(warden.at))
+   return {id:'frost',at:'H6',text:'Aim at H6 to hit the Warden.'};
+ }
+}
 export const chapters=lantern?(await import('../lantern/story.mjs')).chapters:varda?(await import('../varda/story.mjs')).chapters:journey?[...(await import('../shrine/chronicle.mjs')).chapters,...(await import('../shrine/winter-story.mjs')).northernChapters]:[];
 export const chapter=lantern?(await import('../lantern/story.mjs')).byId(mapId):chapters.find(c=>c.id===mapId);
 export const titleOfBattle=chapter?.title||(glassfen?'Glassfen':'The Sunken Choir');

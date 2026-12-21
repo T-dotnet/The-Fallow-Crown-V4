@@ -5,7 +5,16 @@ import {plateDetail} from './plate-detail.mjs';
 // rect = left, top, width, height. feather = left, top, right, bottom.
 export const panels=[
  {key:'glassfen',rect:[48,534,410,343],feather:[10,24,7,9]},
- {key:'reedmarket',rect:[405,535,440,342],feather:[41,26,20,7]}
+ {key:'reedmarket',anchor:'town',rect:[405,535,440,342],feather:[41,26,20,7]}
+];
+export const riverPanels=[
+ ...panels,
+ {key:'ford',rect:[806,514,816,356],feather:[38,47,25,20]},
+ {key:'ferry',rect:[1105,288,512,306],feather:[60,45,20,45]},
+ {key:'archive',rect:[618,310,576,302],feather:[72,18,63,46]},
+ {key:'kiln',rect:[54,282,602,312],feather:[11,56,65,34]},
+ {key:'gate',rect:[54,53,781,345],feather:[12,12,63,55]},
+ {key:'bell',rect:[804,52,556,307],feather:[50,8,48,23]}
 ];
 export const winterPanels=[
  {key:'rope',rect:[48,48,732,327],feather:[17,24,92,62]},
@@ -30,7 +39,7 @@ export const vardaPanels=[
 
 export function windowInto(x,y,w,h,top,bottom,viewportWidth,ratio,{entries=panels,sourceWidth=1672,known}={}){
  const scale=w/sourceWidth;
- const visible=entries.filter(({key,anchor=key,also,rect:[a,b,c,d]})=>
+ const visible=entries.filter(({key,anchor=key,also,rect,extent:[a,b,c,d]=rect})=>
   (!known||known.has(anchor)||also?.some(id=>known.has(id))) &&
   (a+c)*scale+x>0 && a*scale+x<viewportWidth &&
   (b+d)*h/941+y>top && b*h/941+y<bottom);
@@ -39,7 +48,10 @@ export function windowInto(x,y,w,h,top,bottom,viewportWidth,ratio,{entries=panel
  const near=Math.min(1,Math.max(0,(ratio*scale-.88)*3.2));
  const overview=Math.min(viewportWidth,(bottom-top)*1672/941);
  const mix=Math.min(1,Math.max(0,(w/overview-1.01)*3.85));
- return {visible,opacity:mix*near};
+ // The masked late encounter paintings have a different perspective. Never
+ // leave two towers superimposed when a pinch comes to rest mid-transition.
+ const opacity=mix*near;
+ return {visible,opacity:visible.some(e=>e.mask)?Number(opacity>=.5):opacity};
 }
 const fade=(a,b,length)=>'transparent,black '+100*a/length+'%,black '+(100-100*b/length)+'%,transparent';
 export function createPanels(image,custom){
@@ -57,7 +69,7 @@ export function createPanels(image,custom){
   const {key,rect:[x,y,w,h],feather:[l,t,r,b]}=entry;
   const el=document.createElement('img');
   el.alt='';el.decoding='async';el.draggable=false;el.dataset.site=key;
-  const mask='linear-gradient(to right,'+fade(l,r,w)+'),linear-gradient(to bottom,'+fade(t,b,h)+')';
+  const mask=entry.mask||'linear-gradient(to right,'+fade(l,r,w)+'),linear-gradient(to bottom,'+fade(t,b,h)+')';
   // Overlap in the painter's order regardless of decode or visit order.
   Object.assign(el.style,{position:'absolute',left:x/width*100+'%',top:y/941*100+'%',
    width:w/width*100+'%',height:h/941*100+'%',opacity:0,pointerEvents:'none',
@@ -88,10 +100,15 @@ export function createPanels(image,custom){
    },1200);
   }
   if(third&&!el.decode){el.onload=reveal;el.onerror=failed}
-  el.src=campaignArt(key);
+  el.src=entry.src||campaignArt(key);
   if(el.decode)el.decode().then(reveal).catch(failed);
  }
  function blank(){detail.hide();host.style.display='none'}
+ function shown(key){
+  if(host.style.display==='none')return false;
+  for(const [entry,el] of loaded)if(entry.key===key)return !el.hidden&&Number(el.style.opacity)===1;
+  return false;
+ }
  function reconnect(){
   for(const retry of failures.values())clearTimeout(retry.timer);
   failures.clear();
@@ -111,7 +128,7 @@ export function createPanels(image,custom){
  function place(options){
   const {x,y,w,h,top,bottom,winter,known,still,mode,selected,goal}=options;
   reduced=still;
-  const entries=custom||(winter?winterPanels:panels);
+  const entries=custom||(winter?winterPanels:third?riverPanels:panels);
   // The northern master is one pixel narrower than its design grid.
   const width=winter&&!custom?1671:1672;
   const crop={entries,sourceWidth:width,known};
@@ -160,5 +177,5 @@ export function createPanels(image,custom){
   Object.assign(host.style,{display:'block',left:x+'px',top:y+'px',width:w+'px',height:h+'px',opacity});
   detail.place({x,y,w,h,top,bottom,master:width,viewport:innerWidth,ratio:devicePixelRatio,opacity,mode,selected});
  }
- return {place,hide,reconnect};
+ return {place,hide,reconnect,shown};
 }

@@ -43,17 +43,40 @@ async function compile(dist){
  const version=require('node:crypto').createHash('sha256').update(code).digest('hex').slice(0,14);
  return {code,modules:Object.keys(r.metafile.inputs).length,version};
 }
+// Keep a second way into the opening for cached pages and interrupted
+// module transfers. Pack the controls, captions and score controller only.
+// Fetch sets and WebGL lazily, so the illustrated player still works alone.
+async function compileOpening(dist){
+ const esbuild=require('esbuild');
+ const r=await esbuild.build({absWorkingDir:dist,entryPoints:['prologue/player.mjs'],
+  platform:'browser',format:'esm',target:'es2020',bundle:true,charset:'utf8',
+  write:false,minify:true,metafile:true,legalComments:'inline',
+  banner:{js:"const openingBase=new URL('/prologue/player.mjs',import.meta.url).href;"},
+  define:{'import.meta.url':'openingBase'},
+  plugins:[{name:'opening-sets',setup(build){
+   build.onResolve({filter:/.*/},args=>{
+    if(args.kind!=='dynamic-import')return;
+    const file=path.relative(dist,path.resolve(args.resolveDir,args.path)).split(path.sep).join('/');
+    if(file.startsWith('../')||!fs.existsSync(path.join(dist,file)))throw Error('Missing opening set '+file);
+    return {path:'/'+file,external:true};
+   });
+  }}]});
+ const [output]=Object.values(r.metafile.outputs);
+ if(output.imports.some(i=>i.kind!=='dynamic-import'))throw Error('Opening still needs external startup modules');
+ return r.outputFiles[0].contents;
+}
 function stagePage(page,kind,url){
  const load="import('"+url+"')";
  // Keep source modules as a recovery path for interruptions and old caches.
- const normal="import('./main.mjs')";
+ const folder={early:'v2',city:'varda',late:'lantern'}[kind];
+ const normal="import('/"+folder+"/main.mjs')";
  const start=load+".then(pack=>pack."+kind+"(),error=>{console.warn('Battle bundle unavailable',error);return "+normal+"})";
  let html=page;
  if(kind==='early'){
   html=html.replace(normal,start).replace('</head>','<link rel="modulepreload" href="'+url+'">\n</head>');
  }else if(kind==='gallery'){
   html=html.replace('<script type="module" src="gallery.mjs"></script>',
-   '<script type="module">'+load+".then(pack=>pack.gallery(),()=>import('./gallery.mjs'))</script>");
+   '<script type="module">'+load+".then(pack=>pack.gallery(),()=>import('/v3/summons/gallery.mjs'))</script>");
  }else{
   const packed="params.get('screen')==='battle'"+(kind==='late'?"||params.get('heroic')==='1'":"");
   html=html.replace('<link rel="modulepreload" href="main.mjs">','')
@@ -73,8 +96,10 @@ async function stage(dist,target){
   fs.writeFileSync(out+'.new',contents);fs.renameSync(out+'.new',out);
  };
  output(bundle,code);
+ output('v3/prologue/player.mjs',await compileOpening(dist));
+ await require('./stage-book.cjs').stageBook(dist,output);
  for(const [file,kind] of pages)output(file,stagePage(fs.readFileSync(path.join(dist,file),'utf8'),kind,url));
  console.log('Campaign field',modules,'modules',code.length,'bytes',url);
 }
 if(require.main===module)stage(process.argv[2],process.argv[3]).catch(e=>{console.error(e.message.slice(0,1000));process.exitCode=1});
-module.exports={compile,stagePage,stage,pages};
+module.exports={compile,compileOpening,stagePage,stage,pages};

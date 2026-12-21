@@ -1,5 +1,6 @@
 import {frameCourt,homeAngle,screenPoint,panCourt,zoomCourt,turnCourt,frameSquare,tacticalBeat} from '../v2/framing.mjs';
 import {battleFocus,followAction} from '../v2/action-camera.mjs';
+import {focusLock,trackActor} from '../v2/turn-focus.mjs';
 import {mobileDisplay} from '../shrine/resolution.mjs';
 import {mix,smooth,shift} from '../shrine/forge.mjs';
 
@@ -221,12 +222,18 @@ export function makeLens(world,board,ui,actor,refresh){
   size=dim;
   bounds=insets;
  }
+ const height=1.52;
  function toSquare(at,zoom=false){
   const tile=board.cell(at);
   if(!tile)return;
-  const height=1.52;
-  locked=zoom?{id:at,sea:.032,height}:null;
+  if(zoom)locked=focusLock(at,.032,height,ui.auto);
+  else if(!locked?.follow)locked=null;
   ease(next=>frameSquare(next,size,bounds,at,.032,height,zoom));
+ }
+ function track(state,event,length){
+  if(!locked?.follow)return;
+  if(glide){Object.assign(cam,glide.to);glide=null}
+  return trackActor(cam,locked,state,event,{size,bounds,length,reduce:ui.reduce,height});
  }
  function refit(){
   if(locked&&!glide)frameSquare(cam,size,bounds,locked.id,locked.sea,locked.height,true);
@@ -250,7 +257,9 @@ export function makeLens(world,board,ui,actor,refresh){
   alter();ease(next=>zoomCourt(next,size,bounds,factor,level,from,to),source==='wheel'?95:0);
  }
  function rotate(angle){
-  alter();glide=null;turnCourt(cam,size,bounds,angle);refresh();
+  focus.interrupt(time);
+  if(!locked?.follow)locked=null;
+  glide=null;turnCourt(cam,size,bounds,angle,locked);refresh();
  }
  function button(id){
   focus.interrupt(time);
@@ -274,9 +283,11 @@ export function makeLens(world,board,ui,actor,refresh){
    for(const key of ['zoom','yaw','x','z'])cam[key]=mix(glide.from[key],glide.to[key],k);
    if(k>=1)glide=null;
   }
+  clip?.track?.(clip.progress);
   const base=view(),e=clip?.event,t=clip?.progress;
   tactical=base;manual=false;
-  if(ui.reduce||!ui.cinema||s.result&&!(board.heroic&&e?.kind==='win')){focus.reset();return base}
+  const walking=clip?.track&&e.kind==='move';
+  if(ui.reduce||!ui.cinema||walking||s.result&&!(board.heroic&&e?.kind==='win')){focus.reset();return base}
   const [width,height]=size,ratio=width/height;
   const mobile=mobileDisplay()||width<740||height<505;
   if(e?.kind==='summon'){if(third||!mobile)focus.reset();return world.summonView(s,e,t,ratio,base)}
@@ -294,6 +305,8 @@ export function makeLens(world,board,ui,actor,refresh){
    auto:ui.auto,zoom:cam.zoom,enemy:s.units.find(a=>a.id===e.actor)?.side!=='hero'
   });
  }
- return {cam,view,button,resize,pan,zoom,rotate,toSquare,sample,refit,reset:focus.reset,get sliding(){return !!glide},
-  get tactical(){return tactical},get manual(){return manual},get locked(){return locked?.id}};
+ function release(){if(locked?.follow)locked=null}
+ function resume(){toSquare(actor().at,locked?.follow)}
+ return {cam,view,button,resize,pan,zoom,rotate,toSquare,track,resume,release,sample,refit,reset:focus.reset,get sliding(){return !!glide},
+  get tactical(){return tactical},get tracking(){return focus.live},get manual(){return manual},get locked(){return locked?.id}};
 }

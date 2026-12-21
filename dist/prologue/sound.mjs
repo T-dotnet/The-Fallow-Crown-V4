@@ -1,4 +1,6 @@
 import {duration} from './cues.mjs';
+import {recording} from './recording.mjs';
+import {sourceRejected,completeTrack} from '../shrine/media-source.mjs';
 
 // The mono performance and the stereo score (including Foley) both
 // start at zero on the cue sheet. Neither is a looping ambience.
@@ -30,13 +32,12 @@ function stem(file,volume,now,changed){
  // Some file servers ignore Range, even when they have delivered the
  // complete MP3. A seek on that stream can hang forever at zero. Reuse
  // the unlocked element with a seekable copy only on those servers.
- async function localise(){
-  if(localURL||copy||!node.buffered?.length||node.buffered.end(0)<duration-.25)return;
+ async function localise(early=false){
+  if(localURL||copy||!node)return;
+  if(!early&&(!node.buffered?.length||node.buffered.end(0)<duration-.25))return;
   const request=copy=new AbortController();
   try{
-   const response=await fetch(url,{signal:request.signal});
-   if(!response.ok)throw Error();
-   const data=await response.blob();
+   const data=await completeTrack(url,request.signal);
    if(copy!==request)return;
    localURL=URL.createObjectURL(data);
    const resume=state==='starting'||state==='running';
@@ -53,7 +54,9 @@ function stem(file,volume,now,changed){
   if(!node||state==='failed'||node.readyState===0)return;
   const delta=now()-node.currentTime;
   if(streaming()){
-   if(Math.abs(delta)>.07&&state!=='blocked')localise();
+   // Some streaming responses have an unknown duration forever, so a
+   // chapter jump cannot wait for buffered.end() to reach the last cue.
+   if(Math.abs(delta)>.07&&state!=='blocked')localise(node.readyState>=2&&Math.abs(delta)>.35);
    return;
   }
   const hard=Math.abs(delta)>.165&&Math.abs(now()-correction)>.65;
@@ -94,6 +97,11 @@ function stem(file,volume,now,changed){
  }
  function reject(error,id){
   if(id!==ticket)return;
+  // The play promise and the media error can arrive in either order.
+  // Both share one request. A failure on the local copy stays retryable.
+  if(!localURL&&sourceRejected(node,error)&&(state==='starting'||state==='running')){
+   localise(true);return;
+  }
   const blocked=['NotAllowedError','SecurityError','AbortError'].includes(error?.name);
   pause();report(blocked?'blocked':'failed');
  }
@@ -166,9 +174,16 @@ export function createSound({edition='2',onChange}={}){
   blocked=b;failed=f;
   onChange?.({enabled,blocked,failed});
  }
- // Leave dialogue last in case a device only grants one audio session.
- if(score||!english)stems.push(stem('music',.88,now,notify));
- if(english||!score)stems.push(stem('prologue',.94,now,notify));
+ const files=[];
+ // Leave dialogue last if an older device only grants one audio session.
+ if(score||!english)files.push(['music',.88]);
+ if(english||!score)files.push(['prologue',.94]);
+ function prepare(){
+  if(stems.length)return;
+  const decoded=recording(files,now,notify);
+  if(decoded)stems.push(decoded);
+  else for(const [file,volume] of files)stems.push(stem(file,volume,now,notify));
+ }
 
  function pause(){
   playing=false;
@@ -179,7 +194,7 @@ export function createSound({edition='2',onChange}={}){
   time=clock(t);
   if(time>=duration){pause();return}
   playing=true;
-  if(enabled)for(const s of stems)s.start(gesture);
+  if(enabled){prepare();for(const s of stems)s.start(gesture)}
  }
  function seek(t){
   if(disposed)return;
@@ -198,7 +213,7 @@ export function createSound({edition='2',onChange}={}){
   if(!playing){play(target);return}
   const jumped=Math.abs(target-time)>.35;
   time=target;
-  if(enabled)for(const s of stems)jumped?s.seek():s.sync();
+  if(enabled)for(const s of stems)jumped&&!s.decoded?s.seek():s.sync();
  }
  function toggle(t,running){
   if(disposed)return;
@@ -215,5 +230,6 @@ export function createSound({edition='2',onChange}={}){
   for(const s of stems)s.release();
  }
  return {play,pause,seek,sync,toggle,dispose,get enabled(){return enabled},
-  get blocked(){return blocked},get failed(){return failed}};
+  get blocked(){return blocked},get failed(){return failed},
+  get preparing(){return enabled&&stems.some(s=>s.preparing)}};
 }

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-illumination="v4" data-edition="v3" data-campaign="true">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081d21">
+<title>V4 Gallery · The Fallow Crown</title>
+<link rel="icon" href="../ui/wheat-crown.png">
+<link rel="stylesheet" href="./gallery.css">
+</head>
+<body>
+<header>
+ <div class="wrap top">
+  <a href="#Battlefields" aria-label="The Fallow Crown gallery" class="brand"><img src="../ui/wordmark.svg" alt="The Fallow Crown"></a>
+  <nav aria-label="Gallery"></nav>
+  <label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="Search all categories" placeholder="Search all" autocomplete="off"><kbd>/</kbd></label>
+ </div>
+</header>
+<main>
+ <section class="banner">
+  <div class="wrap">
+   <div class="kicker">The Fallow Crown <b>✦</b> V4 Gallery</div>
+   <h1>Battlefields</h1>
+   <button id="reel"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3v18l15-9z"/></svg> Watch reel <span>1:30</span></button>
+  </div>
+ </section>
+ <div class="wrap">
+  <div class="toolbar">
+   <div id="filters" role="group" aria-label="Filter entries"></div>
+   <div class="layout">
+    <output aria-live="polite">Loading…</output>
+    <button id="grid" title="Grid view" aria-label="Grid view" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button>
+    <button id="list" title="List view" aria-label="List view" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 5h3m3 0h12M3 12h3m3 0h12M3 19h3m3 0h12"/></svg></button>
+   </div>
+  </div>
+  <section id="cards" aria-label="Gallery entries" aria-busy="true"></section>
+  <div id="empty" hidden><p>No entries match your search.</p><button>Clear search</button></div>
+ </div>
+</main>
+<dialog id="detail" aria-labelledby="name">
+ <div class="inside">
+  <div class="media"></div>
+  <section class="info">
+   <div class="step"><button aria-label="Previous entry">‹</button><span></span><button aria-label="Next entry">›</button><button class="close" aria-label="Close">×</button></div>
+   <div class="copy"><div class="kicker"></div><h2 id="name"></h2><p></p><div class="actions"></div><dl></dl></div>
+  </section>
+ </div>
+</dialog>
+<dialog id="film" aria-label="The Fallow Crown V4 extended reel">
+ <video controls playsinline preload="none" aria-label="V4 extended reel"></video>
+ <button class="close" aria-label="Close video">×</button>
+</dialog>
+<script type="module" src="gallery.mjs"></script>
+</body>
+</html>

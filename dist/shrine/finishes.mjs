@@ -154,26 +154,20 @@ vec3 steelFinish(vec3 pigment,vec3 lighting,vec2 p,vec4 grainMark,vec3 normal,fl
  return c+vec3(1.,.945,.799)*(.38*glint+.113*max(bevel,0.))*(.36+.64*keyLight);
 }
 vec3 furFinish(vec3 dye,vec3 lighting,vec2 p,vec4 brushMark,float rim,float bright){
- // Strand bundles follow the length of the limb. Two frequencies keep the
- // undercoat soft even after the finer outer hairs filter away.
- float groom=p.x+.13*p.y+.0042*brushMark.x;
- float barb=fibre(groom*867.+brushMark.y*1.41);
- float tufts=fibre(groom*346.+brushMark.y*.4);
- float breaks=clamp(.53+1.24*brushMark.y+.6*brushMark.z,0.,1.);
- vec3 under=dye*lighting*(.97+.54*brushMark.x+.29*brushMark.y+.19*brushMark.z+.27*brushMark.w);
- under+=dye*(.13*barb+.19*tufts)*(.32+.68*breaks);
- vec3 tips=mix(dye,vec3(.923,.759,.518),.44);
+ // Soft, irregular tufts at the roots. The blue channel supplies individual
+ // barbs. All three settle back into a broad wash at tactical distance.
+ float barb=brushMark.z;
+ float breaks=smoothstep(-.19,.24,brushMark.y+.38*barb);
+ vec3 under=dye*lighting*(.98+.43*brushMark.x+.77*brushMark.y+.41*barb+.16*brushMark.w);
+ vec3 tips=mix(dye,vec3(.923,.759,.518),.33);
  if(detailTier>.58){
-  // Pale guard hairs bend over small clumps of darker undercoat.
-  float curl=groom+.003*sin(40.*p.y+brushMark.x*2.);
-  float locks=fibre(curl*194.+brushMark.w);
-  under*=1.+fineCloth()*.094*locks;
-  if(detailTier>1.){
-   float hairs=fibre(curl*1111.+brushMark.z*1.8);
-   under+=tips*(detailTier-1.)*.116*hairs*breaks*(.61+.39*locks);
-  }
+  // Glints taper at the ends of the longer guard hairs.
+  float curl=p.x+.14*p.y+.018*brushMark.x;
+  float hairs=fibre(curl*1097.+brushMark.y*3.);
+  float shine=smoothstep(.07,.38,barb+.078*hairs);
+  under+=tips*(.08+.06*fineCloth())*shine*breaks*(.46+.54*bright);
  }
- return under+tips*rim*rim*(.17+.28*bright)*(.58+.61*breaks+.28*barb);
+ return under+tips*rim*rim*(.17+.28*bright)*(.58+.61*breaks+.54*barb);
 }
 vec3 hornFinish(vec3 dye,vec3 lighting,vec2 p,vec4 mark,float rim,float bright){
  // Tapered bands of old and new growth in horn, antlers and pale teeth.

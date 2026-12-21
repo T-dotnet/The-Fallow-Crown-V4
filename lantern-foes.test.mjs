@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Group,Box3,Vector3,ShaderMaterial} from './dist/shrine/vendor/three.module.min.js';
+import {Group,Box3,Vector3,ShaderMaterial,DoubleSide,Raycaster} from './dist/shrine/vendor/three.module.min.js';
 import {GLOW,ENAMEL,METAL} from './dist/shrine/forge.mjs';
 import {board} from './dist/lantern/maps.mjs';
 import {makeFoes,poseFoe} from './dist/lantern/foes.mjs';
@@ -107,4 +107,35 @@ test('Lantern foe construction follows the actual roster and leaves the firebird
  const boss=await makeFoes(art,{id:'firebird',boss:true},{units:patrol});
  assert.deepEqual(boss,{});
  assert.equal(art.actors.children.length,1);
+});
+
+test('Act IV animal pupils are visible under the crest and horns at both three-quarter angles',async()=>{
+ // Landmarks are in the moving skull, not in world space. Only a clear
+ // ray to dark enamel counts, so a gilded lid or swept horn fails the test.
+ const landmarks={
+  bull:['Brow',.124,.065,.210],
+  wolf:['Brow',.081,.049,.217],
+  crane:['Crimson poll',.091,.072,.111],
+  eel:['Antennae',.142,.063,.166]
+ };
+ for(const [id,roles] of Object.entries(patrols)){
+  const art=stage();
+  art.paint.side=DoubleSide;
+  const units=patrol.filter((_,i)=>roles[i] in landmarks);
+  for(const a of Object.values(await makeFoes(art,board(id),{units}))){
+   const [name,x,y,z]=landmarks[a.type];
+   const skull=a.root.getObjectByName(name);
+   for(const attack of [0,.52])for(const side of [-1,1]){
+    sample(a,.68,{attack});
+    const target=skull.localToWorld(new Vector3(side*x,y,z));
+    const origin=skull.localToWorld(new Vector3(side*(x+.85),y+.21,z+1));
+    const hit=new Raycaster(origin,target.sub(origin).normalize()).intersectObject(a.root)[0];
+    const label=a.type+' side '+side+' attack '+attack;
+    assert.equal(hit?.object.name,name,label);
+    const {surface,pigment}=skull.geometry.attributes;
+    assert.equal(surface.getX(hit.face.a),ENAMEL,label);
+    assert.ok(new Vector3().fromBufferAttribute(pigment,hit.face.a).length()<.19,label);
+   }
+  }
+ }
 });

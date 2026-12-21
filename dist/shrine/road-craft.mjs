@@ -29,6 +29,19 @@ export function slab(m,r,p,w,d,h,c,yaw=0,chip=.069,mat=STONE){
  if(lip)m.join(t,b,tint(c,1.26),mat);
  m.join(b,face(.986,-h),tint(c,.73),mat);
 }
+// Rimeway's moving spans use one glaze panel per grid square. Without
+// these coordinates fitPanels pairs the fan triangles into four panels
+// and the bevel cuts across the ice. Keep the lip and sides separate.
+export function iceSlab(m,r,p,w,d,h,c,chip){
+ const start=m.tags.length;
+ slab(m,r,p,w,d,h,c,0,chip,GLAZE);
+ for(let i=start;i<m.tags.length;i++){
+  if(m.norm[3*i+1]<.999)continue;
+  // One pace in 64ths, with 1/16 reserved at each end of the range.
+  m.uv[2*i]=-64.5-.875*(m.pos[3*i]-p[0]);
+  m.uv[2*i+1]=-64.5-.875*(m.pos[3*i+2]-p[2]);
+ }
+}
 // Northern flagstones and the granary use a second, local brush plane.
 // Store only the dressed face, so the wear follows the actual bevel and
 // props, steps and bridge timbers keep their original UVs. No overlay to

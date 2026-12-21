@@ -1,6 +1,10 @@
 import {icon} from './icons.mjs';
+import {isV4} from '../v3/routes.mjs';
 import {reelById,shotAt} from './cinema-catalog.mjs';
 import {createScore} from './cinema-score.mjs';
+import {chapterPainting,chapterCrop} from './campaign-art.mjs';
+import {saveData} from './arrival-frame.mjs';
+import {diaryArt} from './diary-art.mjs';
 export {films,filmById} from './cinema-catalog.mjs';
 
 let closeCurrent=null;
@@ -15,12 +19,14 @@ const medallion=()=>{
  '<path d="M50 24Q52 48 76 50Q52 52 50 76Q48 52 24 50Q48 48 50 24" fill="currentColor"/>'+
  '<path d="m50 41 6 9-6 9-6-9Z" fill="#ab3220" stroke="#fff1b7"/></svg>';
 };
-function frame(reel,replay){
+function frame(reel,{replay,endLabel}){
  const dialog=document.createElement('dialog');
  dialog.className='cinema';
  dialog.dataset.filmId=reel.id;
  dialog.setAttribute('aria-label',reel.title+' · Cutscene');
- const exit=replay?'Close':'Skip';
+ // Diary and chapter previews supply a return label even for opening reels.
+ const battle=isV4()&&reel.phase==='in'&&!endLabel;
+ const exit=replay?'Close':battle?'Skip to battle':'Skip';
  const chapter='Act '+(['I','II','III'][reel.act-1]||'I')+' · '+reel.place;
  const advance=button('next','Next','right','Next');
  dialog.innerHTML='<div class="cine-picture" aria-hidden="true"><canvas></canvas></div>'+
@@ -41,6 +47,15 @@ function frame(reel,replay){
  // The same poster is used from /crown.html, /visit/ and /v2/scene/.
  const poster=new URL(reel.poster,new URL('../',import.meta.url));
  dialog.querySelector('.cine-picture').style.backgroundImage='url("'+poster.href+'")';
+ // The printed title card lifts away when the film is ready. Keep the
+ // underlying film poster intact for illustrated playback and recovery.
+ const chapterArt={id:reel.battle,act:reel.act};
+ const print=chapterPainting(chapterArt);
+ if(print&&!saveData()){
+  const opening=dialog.querySelector('.cine-opening');
+  opening.style.setProperty('--chapter-print','url("'+print+'")');
+  opening.style.setProperty('--chapter-crop',chapterCrop(chapterArt));
+ }
  return dialog;
 }
 
@@ -63,7 +78,7 @@ export async function playReel(reel,options={},prepare=buildStage){
  if(signal?.aborted)return 'aborted';
  closeCurrent?.('aborted');
  const reduce=prefs.reduce??matchMedia('(prefers-reduced-motion: reduce)').matches;
- const dialog=frame(reel,replay),query=selector=>dialog.querySelector(selector);
+ const dialog=frame(reel,options),query=selector=>dialog.querySelector(selector);
  const picture=query('.cine-picture'),canvas=query('canvas'),foot=query('.cine-foot');
  const caption=query('.cine-lines'),text=query('blockquote'),speaker=query('.cine-lines strong');
  const timer=query('time'),track=query('.cine-track'),slider=query('input'),flash=query('.cine-flash');
@@ -144,6 +159,10 @@ export async function playReel(reel,options={},prepare=buildStage){
  }
  function fallback(){
   if(still)return;
+  // Keep the small still in place while loading the full V4 painting.
+  // Ordinary WebGL playback never fetches the recovery image.
+  const src=diaryArt(reel.poster);
+  if(src!==reel.poster&&!saveData())picture.style.backgroundImage='url("'+src+'"),'+picture.style.backgroundImage;
   still=true;loading.abort();canvas.hidden=true;
   stage?.dispose();stage=null;
   dialog.classList.add('is-still');
@@ -160,7 +179,7 @@ export async function playReel(reel,options={},prepare=buildStage){
    else if(reel.act===3)picture.style.backgroundImage='url("'+reel.poster+'")';
    caption.hidden=!phrase;
    speaker.textContent=phrase?.speaker??'';text.textContent=phrase?.line??'';
-   const last=shot===reel.shots.at(-1);
+   const last=shot===reel.shots[reel.shots.length-1];
    const endLabel=replay?'Replay':options.endLabel||(reel.phase==='in'?'Begin battle':'Continue');
    change('next',last?endLabel:'Next',last&&replay?'replay':'right',true);
    change('prev',shot.index?'Previous':'Restart',shot.index?'left':'replay');
@@ -221,7 +240,7 @@ export async function playReel(reel,options={},prepare=buildStage){
   if(key==='listen'||key==='voice'&&score.speech.state==='unavailable')retryVoices();
   else if(key==='voice'){score.speech.toggle();score.prime();sound()}
   if(key==='pause')toggle();
-  if(key==='next'&&replay&&previous===reel.shots.at(-1)){
+  if(key==='next'&&replay&&previous===reel.shots[reel.shots.length-1]){
    seek(0);if(paused)toggle();
   }else if(key==='next'||key==='prev')skip(key==='next'?1:-1);
  }

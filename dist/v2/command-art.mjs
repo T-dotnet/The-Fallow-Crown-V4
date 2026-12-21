@@ -82,8 +82,8 @@ export const purse=icon('bag');
 export const tome=icon('arts');
 
 // Keep the same art, shortcut and costs on every V2 battlefield.
-export function commandButton(id,label,title,pressed,enabled,glyph,price=''){
- if(campaign3())return orderButton(id,label,title,pressed,enabled,glyph,price);
+export function commandButton(id,label,title,pressed,enabled,glyph,price='',selection){
+ if(campaign3())return orderButton(id,label,title,pressed,enabled,glyph,price,selection);
  const key={move:'M',strike:'X',arts:'C',guard:'G',bag:'V'}[id];
  return '<button data-do="'+id+'" title="'+title+' ('+key+')" aria-keyshortcuts="'+key+'" aria-disabled="'+!enabled+'" aria-pressed="'+pressed+'" class="act'+(pressed?' on':'')+'">'+
   hinge+(pressed?panel:'')+'<i class="gem">'+rim+(glyph||(id==='bag'?purse:tome))+'</i><span>'+label+'</span>'+
@@ -101,7 +101,7 @@ export const endButton=finished=>'<button class="end" data-do="'+(finished?'conc
 export function invokeCommand(button,paper,send){
  if(!button||button.disabled)return;
  const {do:id,key}=button.dataset;
- const setting=paper.open&&['cinema','reduce','fast','quality','sound'].includes(id);
+ const setting=paper.open&&['cinema','reduce','fast','quality','sound','blur'].includes(id);
  const scroll=setting?paper.scrollTop:0;
  if(paper.open&&!setting&&id!=='details')paper.close();
  send(id,key);

@@ -556,11 +556,11 @@ const shell=node=>node.children.find(child=>child.isMesh);
 // Keep just the fitted ornament. Varda may replace its geometry in place
 // for the Hour Regent, so even fitting Saint again needs a clean crown.
 const headdresses=new WeakMap();
-function restoreWarden(a){
+function restoreWarden(a,art){
   // Most previews use separate, cached actors. Only a direct switch back
   // to Warden needs fresh cloth. Avoid retaining the original geometry on
   // every job and avoid copying a cape that may already be mid-stride.
-  const plain=soldier('mara',{});
+  const plain=soldier('mara',{illumination:art.illumination});
   const garments=u=>[shell(u.rig),shell(u.torso),u.cape,...u.tails,
     ...u.arms.flatMap(arm=>[shell(arm.shoulder),shell(arm.elbow)]),
     ...u.legs.flatMap(leg=>[shell(leg.thigh),shell(leg.shin)])];
@@ -573,13 +573,14 @@ function restoreWarden(a){
 }
 export function wearJob(a,art,jobId){
   if(a.id!=='mara'||jobId!=='warden'&&!Object.hasOwn(dyes,jobId))return a;
+  art.illumination?.dress(a,jobId);
   const prior=headdresses.get(a);
   if(prior){
     if(a.bunTies)delete a.bunTies;
     prior.removeFromParent();prior.geometry.dispose();headdresses.delete(a);
   }
   if(jobId==='warden'){
-    if(prior)restoreWarden(a);
+    if(prior)restoreWarden(a,art);
     return a;
   }
   const north=jobId==='founder';
@@ -589,7 +590,7 @@ export function wearJob(a,art,jobId){
   if(jobId==='cantor')hood(head);
   const ties=jobId==='duelist'?topknot(head):0;
   if(jobId==='storm')diadem(head,true);
-  if(jobId==='saint'){diadem(head,false);halo(head)}
+  if(jobId==='saint'){diadem(head,false);if(!art.illumination)halo(head)}
   // Use the likeness scale rather than the actor scale. No portrait vertices
   // or UVs are copied, moved or repainted when changing the headdress.
   const headScale=shell(a.neck).scale;

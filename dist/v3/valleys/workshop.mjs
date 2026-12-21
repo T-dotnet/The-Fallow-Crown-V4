@@ -36,6 +36,12 @@ export function workshop(art,board,court){
  const pieces=[];
  const seed=[...board.id].reduce((n,c)=>Math.imul(n,33)+c.charCodeAt(0),617);
  function piece(name,at,yaw,build,{scale=1,pad=0,ride=false,anchor,flight}={}){
+  // A boat, a waystation or a landing needs water all around its base.
+  // Omit whole outlying vignettes rather than cutting them at the lip.
+  if(art.diorama&&!anchor&&!flight&&at[1]<.25){
+   const {centre:[x,z],size:[w,d]}=art.diorama;
+   if(w-Math.abs(at[0]-x)<1.15||d-Math.abs(at[2]-z)<1.15)return;
+  }
   const m=new Forge(),children=[];
   function joint(title,p,make,pose){
    const b=new Forge();make(b);

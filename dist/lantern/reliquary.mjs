@@ -7,7 +7,7 @@ import {heroes,inventory} from './gems-core.mjs';
 import {previous,echoes,prize,attach,relics} from './honours.mjs';
 import {byId} from './story.mjs';
 import {equipmentPlaces,fittingSeat,openPlaceHint,returnLabel} from './kit-seats.mjs';
-import {campaign3} from '../v3/routes.mjs';
+import {campaign3,illustratedRoot} from '../v3/routes.mjs';
 import {heroicCalls,heroicSet,equipReward,normalizeRewards,rewardSlots} from '../v3/heroic/rewards.mjs';
 import {cabinet as heroicCabinet} from '../v3/heroic/rewards-ui.mjs';
 import {tablet} from '../v3/summons/icons.mjs';
@@ -91,7 +91,7 @@ function altar(hero,item,worn,members){
   (item.earned?action('equip',icon(same?'left':'confirm')+actionText):'<strong>'+icon('lock')+'Locked</strong>')+'</div></article>';
 }
 function ledger(calls,id){
- const viewer=campaign3()?'/v3/summons/?back=relics&amp;from='+(byId(id)?.id||'quarry'):'';
+ const viewer=campaign3()?illustratedRoot()+'summons/?back=relics&amp;from='+(byId(id)?.id||'quarry'):'';
  return '<section class="rq-calls"><p>In Acts IV and V, open <b>Arts</b> on any hero’s turn. Each summon can be called once per battle.</p>'+
   '<ol>'+calls.map(o=>'<li class="'+(o.earned?'earned':'locked')+'">'+seal(o,true)+'<div><h2>'+o.label+'</h2>'+
    '<small>'+icon(o.earned?'confirm':'lock')+(o.earned?'Earned':'Locked')+' · Act '+o.source+'</small>'+

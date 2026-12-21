@@ -141,7 +141,7 @@ function penny(m){
 export function customs(ctx,boat){
  const {landmark,r,k,make,updates,board}=ctx;
  hall(ctx);
- exchange(ctx);
+ if(!ctx.art.diorama)exchange(ctx);
  const tip=balance(ctx);
  const canal=landmark('Penny Gate',[0,0,-5.131],4.556,1.881,4.562,m=>{
   const seat=board.cell('I1').y;
@@ -199,7 +199,8 @@ export function customs(ctx,boat){
   const open=smooth(.12,.79,progress);
   // Give the lantern at the bow clearance even at the highest tide.
   grate.position.y=.073+1.615*open;
-  boat.position.z=origin-4.214*smooth(.427,1,progress);
+  // On the miniature the prow comes to rest in the open arch.
+  boat.position.z=origin-(ctx.art.diorama?2.28:4.214)*smooth(.427,1,progress);
   coin.rotation.z=(key-1+open)*PI*.5;
   flags.scale.y=.158+.842*key;
   tip(.182-.29*key+.108*open+.029*sin(1.756*t));

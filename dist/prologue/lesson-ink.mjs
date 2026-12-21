@@ -32,7 +32,7 @@ function makePath(paths){
  for(const [w,color,path] of paths){
   if(last)link(last,path[0]);
   for(let i=1;i<path.length;i++)link(path[i-1],path[i],color,w);
-  last=path.at(-1);
+  last=path[path.length-1];
  }
  return (c,p)=>{
   const at=total*p;

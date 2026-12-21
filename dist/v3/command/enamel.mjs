@@ -1,4 +1,4 @@
-import {miniature} from '../../shrine/icons.mjs';
+import {miniature,miniatureTile} from '../../shrine/icons.mjs';
 // Miniatures drawn on a 48-unit ground. A broad silhouette stays readable
 // on a phone. Smaller cuts and beads come through on the larger tablets.
 const leaf='url(#bh-leaf) #f7c974',gold='#fed783',light='#fff4c9',ochre='#bf7332';
@@ -9,7 +9,7 @@ const dot=(x,y,r,fill=gold,stroke='none')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r
 const reflect=(shape,w=48)=>shape+'<g transform="translate('+w+' 0) scale(-1 1)">'+shape+'</g>';
 const turn=(shape,n,c=24)=>Array.from({length:n},(_,i)=>'<g transform="rotate('+(360*i/n)+' '+c+' '+c+')">'+shape+'</g>').join('');
 const star=(x,y,r=5,color=light)=>'<path transform="translate('+x+' '+y+') scale('+r/6+')" d="M0-6 1.5-1.6 6 0 1.5 1.6 0 6-1.5 1.6-6 0-1.5-1.6Z" fill="'+color+'"/>';
-const svg=(art,cls='v3-enamel',box='0 0 48 48',stretch='')=>'<svg class="'+cls+'" viewBox="'+box+'" aria-hidden="true" focusable="false"'+stretch+'>'+art+'</svg>';
+const svg=(art,cls='v3-enamel',box='0 0 48 48',id='')=>'<svg class="'+cls+'" viewBox="'+box+'" aria-hidden="true" focusable="false"'+miniatureTile(id)+'>'+art+'</svg>';
 const cross=path('M22 7H26V12H31V16H26V23H22V16H17V12H22Z',light);
 const flame=path('M24 42C4 40 7 22 17 15Q16 22 19 24Q17 12 27 3Q24 14 32 19L33 13Q46 35 24 42Z',red,gold,2)+
  path('M24 39Q13 35 19 25L21 30Q25 23 25 17Q37 33 24 39Z',gold)+star(24,33,5);
@@ -34,7 +34,7 @@ const icons={
  V:path('M6 17 17 24 24 13 31 24 42 17 38 36H10Z',leaf)+cross+
   pen('M10 40H38',light,3)+path('M24 22 29 29 24 35 19 29Z',teal)+reflect(dot(6,15,2.4,light)+dot(14,29,2.3,red))
 };
-const art=Object.fromEntries(Object.entries(icons).map(([id,shape])=>[id,svg(shape)]));
+const art=Object.fromEntries(Object.entries(icons).map(([id,shape])=>[id,svg(shape,'v3-enamel','0 0 48 48',id)]));
 // The five standards and the danger and camera controls keep their own
 // silhouettes. The actual orders share the same dies as the job screens.
 for(const id of ['move','strike','arts','bag','guard','end','heart','tide'])

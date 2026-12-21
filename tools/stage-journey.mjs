@@ -43,7 +43,9 @@ function pageHTML(source){
  }
  if(source==='varda/')html=html.replace('href="./"','href="/v3/varda/"')
   .replace("href='./?v='+(params.get('v')==='1'?'1':'2');","href='/v3/varda/';");
- if(source==='prologue/')html=html.replace('V2 title','V3 title');
+ if(source==='prologue/')html=html.replace('V2 title','V3 title')
+  .replace("'/v2/diary/'","'/v3/diary/'")
+  .replace("'/v2/scene/?battle=glassfen&when=in'","'/v3/scene/?battle=glassfen&when=in'");
  if(source==='v2/acts/'){
   // Keep the act links on Chapter Select even before the saved company
   // loads. The live shelf replaces these defaults with the next battle.
@@ -63,7 +65,7 @@ function pageHTML(source){
   .replace('<div class="cover-foot">','<div class="cover-foot"><a class="cut quiet summons-link" href="/v3/summons/" aria-label="Summon Gallery"><span data-icon="vesna"></span>Summons</a>')
   .replace('<div class="cover-portrait"></div>','<div class="cover-portrait"></div><div class="illuminated-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>')
   .replace('<div class="rule"></div>','<div class="rule"></div><span class="edition-seal" aria-label="Version 3">V3</span>')
-  .replace('<p><b>Turn the view.</b>', '<p><b>Choose a lens.</b> Use the camera controls to cycle through Action, Diorama and Sharp. Action keeps the two combatants in focus. Diorama tilts the battlefield. Sharp keeps the whole scene clear.</p>\n <p><b>Turn the view.</b>');
+  .replace('<p><b>Turn the view.</b>', '<p><b>Background blur.</b> Switch it off in Settings or the battle menu to keep every distance sharp. Gentle softens wide views and close-ups. Action softens the scenery only during action close-ups past 1.6× zoom.</p>\n <p><b>Turn the view.</b>');
  if(source==='v2/glassfen/')html=html.replace('a standalone 3D encounter','the first battle of the five-act campaign');
  return html;
 }

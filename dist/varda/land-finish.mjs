@@ -34,9 +34,8 @@ export function fitPanels(root,paint){
  });
 }
 
-// Applied to the court only. Reuse the filtered pigment on phones and
-// take one wider impression of the existing cutting plate on HD displays.
-// Small scars in the plate otherwise collapse into one mip on a wide board.
+// The court takes one wider impression of the existing cutting plate on
+// desktop and V3 handheld High. Touch Auto keeps the filtered pigment.
 export const courtFinish=`
  if(detailTier>0.&&reflection<.5&&climate>15.5){
   bool panel=(mode<1.5||abs(mode-7.5)<.75)&&st.x<-2.&&st.y<-2.;
@@ -56,18 +55,30 @@ export const courtFinish=`
    vec3 bounce=mix(vec3(.179,.212,.253),shoalTint,.52);
    vec3 gleam=gilt?vec3(1.,.749,.331):oak?vec3(.739,.451,.202):
               glass?vec3(.669,.901,.931):mix(vec3(.93,.812,.632),vec3(.621,.796,.87),damp);
-   float scar=0.,vein=0.;
-   if(engraving>.5&&detailTier>.58){
+   float scar=0.,vein=0.,mobileCut=0.;
+   if(handheldCourt||detailTier>.58){
     // Orient oak along each board. The other materials keep their quarry
     // bedding across the block, with a separate cut for each pigment.
     vec2 board=face*extent;
     vec2 bed=oak?(extent.y>extent.x?board:board.yx)*vec2(.341,.16):
              mat2(.91,.415,-.415,.91)*brush.xy*.139;
-    vec2 uvCut=bed+col.gr*vec2(3.47,2.12);
-    vec4 mark=textureGrad(cuts,uvCut,dFdx(bed),dFdy(bed))-vec4(128./255.);
-    float detail=smoothstep(.58,.98,detailTier);
-    scar=detail*(oak?mark.b:gilt||glass?mark.a:col.r>col.b*1.08?mark.a:mark.r);
-    vein=detail*mark.g;
+    // Sample gradients before the coverage branch. In the mobile pass a
+    // narrow face fades from 18 pixels to 6. Large, distant blocks also
+    // lose the fine cut when one pace spans fewer than about 24 pixels.
+    vec2 dx=dFdx(bed),dy=dFdy(bed);
+    if(handheldCourt&&engraving>.5){
+     vec2 stepUV=fwidth(face),stepWorld=stepUV*extent;
+     float span=max(stepUV.x,stepUV.y);
+     float footprint=max(stepWorld.x,stepWorld.y);
+     mobileCut=.74*(1.-smoothstep(.056,.167,span))*(1.-smoothstep(.016,.042,footprint));
+    }
+    if(mobileCut>0.||engraving>.5&&detailTier>.58){
+     vec2 uvCut=bed+col.gr*vec2(3.47,2.12);
+     vec4 mark=textureGrad(cuts,uvCut,dx,dy)-vec4(128./255.);
+     float detail=max(mobileCut,smoothstep(.58,.98,detailTier));
+     scar=detail*(oak?mark.b:gilt||glass?mark.a:col.r>col.b*1.08?mark.a:mark.r);
+     vein=detail*mark.g;
+    }
    }
    // A narrow bevel goes into shadow on the far lip. The width is in
    // world units so it remains the same on a short tread or a long pier.
@@ -75,7 +86,7 @@ export const courtFinish=`
    float edgeWidth=min(.032,.21*breadth);
    float rise=smoothstep(-.32*pitch,edgeWidth+.5*pitch,chipped);
    float contact=(1.-rise)*exposed*(.56+.44*clear);
-   float hd=smoothstep(.58,.99,detailTier);
+   float hd=max(mobileCut,smoothstep(.58,.99,detailTier));
    // In perspective a narrow seam can contract into a dark double line
    // against the depth pass. Return the light to the inside of the cut
    // only while its face covers enough pixels to show a bevel.

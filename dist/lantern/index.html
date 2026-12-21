@@ -35,7 +35,7 @@
 <script type="module">
  const params=new URLSearchParams(location.search);
  const load=document.getElementById('load');
- try{await import('./main.mjs')}
+ try{await import('/lantern/main.mjs')}
  catch(err){
   console.error(err);
   load.hidden=false;

@@ -77,7 +77,7 @@ export function millKeeper(art,place){
   const seed=point(grain);
   return {dask,mouth,eyes,chest,grip,seed:grain.visible?seed:null,swallowed:gulp};
  }
- return {root,grain,pose,dispose(){
+ return {root,grain,pose,ready:keeper.ready,dispose(){
   keeper.dispose();
   face.material=art.paint;
  }};

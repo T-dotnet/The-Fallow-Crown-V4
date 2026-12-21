@@ -1,116 +1,159 @@
 // Tovin and Petar share the dock with Little Hen. The mallet is a rigid
 // tool. The elbow is solved from the known grip on every sampled frame.
 import * as T from './vendor/three.module.min.js';
-import {group,PI,TAU,sin,cos,max,rng,shift,add,sub,mul,lerp,smooth,brass,gold,gilt,METAL,WOOD,CLOTH,
- STONE,SKIN,zero,arc,cross,unit,up} from './forge.mjs';
-import {forge,sides,copper} from './foreshore-quarry-craft.mjs';
+import {group,PI,TAU,sin,cos,max,shift,add,sub,mul,lerp,smooth,blend,brass,gold,gilt,METAL,WOOD,CLOTH,
+ LEATHER,STEEL,BROCADE,SKIN,zero,arc,cross,unit,up} from './forge.mjs';
+import {forge,sides,copper,stud,jewel} from './foreshore-quarry-craft.mjs';
+import {edging} from './companion-weave.mjs';
+import {petarHead} from './petar.mjs';
+import {finishNeck} from './speaker-carving.mjs';
 import {recruit} from './companions.mjs';
 import {animate} from './motion.mjs';
 
-const skin='b97449',clay='854923',linen='ceb898',sleeve='98816a',boot='543124',
- coat='69412c',beard='3d2721',belt='39221b',apron='825038',red='a32b1b';
-function petarHead(m){
- const r=rng(1134);
- m.lathe(zero,[[-.081,.068,.071],[0,.056,.061],[.053,.066,.059]],skin,SKIN,11);
- // A broad chalk-dusted nose, a broken brow and close dark curls.
- m.lathe(zero,[[.012,.052,.053,0,.043],[.072,.081,.082,0,.02],
-   [.111,.089,.092,0,.006],[.151,.092,.093],[.194,.076,.084],[.224,.037,.039]],
-   skin,SKIN,16,0,.41);
- for(const s of sides){
-  m.oval([s*.089,.094,-.01],[.018,.032,.019],skin,SKIN,7,5);
-  m.oval([s*.102,.096,-.01],[.006,.019,.012],clay,SKIN,7,4);
-  m.oval([s*.101,.071,-.009],[.007,.008,.007],gold,METAL,7,4);
-  m.oval([s*.049,.084,.075],[.029,.017,.018],'c18254',SKIN,7,4);
-  m.oval([s*.03,.111,.094],[.021,.014,.011],'d49a6c',SKIN,7,4);
-  m.oval([s*.038,.103,.096],[.021,.006,.003],belt,SKIN,8,4);
-  m.oval([s*.035,.105,.099],[.005,.005,.003],gilt,SKIN,6,3);
-  m.tube([[s*.013,.115,.104],[s*.036,.126,.101],[s*.064,.119,.078]],[.004,.008,.003],beard,CLOTH,5);
-  m.tube([[s*.002,.064,.111],[s*.021,.063,.112],[s*.048,.046,.091]],[.004,.009,.006],beard,CLOTH,5);
- }
- const nose=[0,.077,.139];
- for(const s of sides){
-  m.tri([0,.125,.095],nose,[.022*s,.068,.102],s>0?skin:'d89b6e',SKIN);
-  m.tri(nose,[0,.059,.107],[.022*s,.068,.102],clay,SKIN);
- }
- m.oval([0,.076,.124],[.019,.011,.014],'e0a271',SKIN,7,4);
- m.oval([0,.051,.111],[.027,.007,.008],'612b20',CLOTH,7,4);
- m.oval([0,.048,.118],[.017,.003,.003],'c27958',SKIN,6,3);
- m.lathe([0,0,.061],[[-.018,.021,.036],[.008,.051,.056],[.033,.066,.059],[.056,.065,.044]],beard,CLOTH,11);
- for(const s of sides)for(let i=0;i<7;i++){
-  const u=i/6,toe=[.061*u*s,-.013+.043*u,.107-.064*u];
-  const root=[.081*u*s,.044+.043*u,.105-.079*u];
-  m.tube([root,shift(lerp(root,toe,.53),.011*s,0,.013),toe],[.013,.018,.006],
-   i===4?'725840':i%2?'503328':beard,CLOTH,5);
- }
- for(let i=0;i<19;i++){
-  const a=TAU*i/19;
-  const p=arc(zero,a,.082,.141+.056*cos(a));
-  m.oval(p,[.024,.037,.029],r.pick([belt,beard,'594032']),CLOTH,6,4);
- }
- m.oval([0,.176,-.007],[.106,.084,.104],beard,CLOTH,10,6);
- m.lathe([0,0,-.013],[[.146,.092,.103],[.153,.103,.111],[.169,.1,.112],[.184,.101,.107]],
-  j=>j===2?'cfb080':sleeve,CLOTH,13);
- for(let i=0;i<7;i++){
-  const p=arc([0,.231,0],TAU*i/7,.042,r(-.007,.014));
-  m.oval(p,[.038,.036,.034],r.pick([beard,belt]),CLOTH,6,4);
- }
-}
+const skin='b1653f',linen='d7c5a1',sleeve='9e8161',boot='543124',
+ coat='563328',belt='39221b',apron='87492e',red='a32b1b';
 function legs(m){
  for(const s of sides){
   const pos=[s*.117,.065,.111*s];
   const a=[s*.073,.539,0],k=shift(pos,0,.223,.031);
-  m.rod(a,k,.093,.076,coat,CLOTH,9);
-  m.rod(k,pos,.073,.052,boot,WOOD,8);
-  m.oval(k,[.076,.071,.089],coat,CLOTH,8,5);
-  m.oval(shift(pos,0,-.009,.033),[.067,.061,.123],boot,WOOD,8,5,.251);
-  m.lathe(shift(pos,0,-.069,.029),[[.006,.068,.119],[.031,.066,.127]],belt,WOOD,9);
-  for(let i=0;i<4;i++)m.lathe(pos,[[.027+i*.037,.066],[.041+i*.037,.073]],sleeve,CLOTH,8);
+  m.rod(a,k,.093,.076,coat,CLOTH,12);
+  m.rod(k,pos,.073,.052,boot,LEATHER,14);
+  m.oval(k,[.076,.071,.089],coat,CLOTH,12,7,.68);
+  m.oval(shift(pos,0,-.009,.033),[.067,.061,.123],boot,LEATHER,15,7,.61);
+  m.lathe(shift(pos,0,-.069,.029),[[.006,.068,.119],[.02,.068,.127],[.031,.066,.123]],belt,LEATHER,16);
+  for(let i=0;i<4;i++)m.lathe(pos,[[.027+i*.037,.066],[.044+i*.037,.073]],sleeve,CLOTH,14,0,.51,null,false);
  }
- m.lathe(zero,[[.315,.17,.154],[.364,.164,.151],[.555,.151,.117]],j=>j?apron:coat,CLOTH,14);
+ m.lathe(zero,[[.314,.182,.182],[.326,.184,.181],[.364,.18,.173],[.516,.167,.153],[.551,.157,.141]],
+  j=>j===0?belt:apron,LEATHER,24,0,.7,(q,a)=>shift(q,0,.01*sin(3*a),.007*sin(6*a)));
 }
 function jacket(m){
  m.lathe(zero,[[-.081,.142,.117],[.049,.149,.124],[.143,.133,.119],
-  [.269,.192,.141],[.334,.184,.111],[.38,.071,.08]],linen,CLOTH,16);
- m.lathe(zero,[[-.023,.166,.142],[.031,.169,.142],[.284,.173,.147],[.341,.152,.113]],
-  (j,i)=>i===0||i===1||i>11?apron:j===0?boot:'664332',CLOTH,14);
- m.lathe(zero,[[.007,.174,.144],[.043,.179,.149],[.076,.174,.147]],belt,WOOD,12);
- m.box([0,.042,.153],[.076,.049,.03],gold,METAL);
- m.box([0,.042,.169],[.049,.029,.012],belt,WOOD);
+  [.269,.192,.141],[.334,.184,.111],[.365,.074,.068],[.375,.054,.05]],linen,CLOTH,24,0,.65);
+ // The apron curves back under each arm and is cut low over the shirt.
+ m.lathe(zero,[[.014,.166,.148],[.049,.169,.151],[.146,.167,.153],[.227,.183,.156],
+  [.278,.187,.153],[.29,.19,.156]],(j,i)=>j===4?belt:i<5||i>26?apron:coat,LEATHER,32,0,.77,
+  (q,a)=>shift(q,0,-.161*(1-smooth(.45,1,cos(a)))*smooth(.08,.27,q[1]),.003*sin(a*8)));
+ m.lathe(zero,[[.007,.174,.159],[.014,.18,.163],[.067,.179,.162],[.075,.174,.159]],
+  j=>j===1?belt:boot,LEATHER,24,0,.5);
+ m.box([0,.042,.163],[.083,.054,.02],gold,METAL);
+ m.box([0,.042,.175],[.065,.038,.009],belt,LEATHER);
+ m.box([.017,.041,.18],[.055,.009,.008],brass,METAL);
+ jewel(m,[-.011,.041,.18],.008,.009,gilt);
  for(const s of sides){
-  m.tube([[.068*s,.203,.152],[.108*s,.321,.113],[.115*s,.376,.018],[.119*s,.273,-.111]],
-   [.018,.017,.024,.021],boot,WOOD,5);
-  m.oval([s*.084,.251,.153],[.012,.012,.008],gilt,METAL,6,3);
+  const at=(x,y,z)=>[x*s,y,z];
+  const strap=[at(.068,.216,.145),at(.091,.282,.137),at(.108,.331,.108),
+   at(.115,.372,.058),at(.114,.377,.012),at(.12,.348,-.067),at(.121,.256,-.111),at(.105,.156,-.121)];
+  m.tube(strap,[.016,.016,.017,.021,.022,.021,.019,.016],boot,LEATHER,8);
+  m.tube(strap.map(q=>shift(q,0,.011,.014)),.0016,'df9e59',CLOTH,5);
+  stud(m,at(.078,.255,.159),.01,gold,9);
+  stud(m,at(.072,.234,.161),.006,brass,8);
+  for(let i=0;i<5;i++){
+   const a=s*(i*.199+.38);
+   stud(m,[.181*sin(a),.04,.164*cos(a)],.0048,gold,7);
+  }
+  for(let i=0;i<15;i++){
+   const h=i*.008;
+   m.rod(at(.08,.09+h,.135),at(.081,.095+h,.136),.0014,.0012,'d6955e',CLOTH,4,false);
+  }
+  // Two brass dividers and the scored arc on the chest of the apron.
+  m.rod(at(.004,.228,.159),at(.036,.134,.159),.005,.0027,'d39554',METAL,6);
  }
- m.lathe([0,.337,0],[[0,.106,.09],[.026,.127,.097],[.051,.086,.092]],red,CLOTH,12);
+ stud(m,[0,.228,.158],.011,gold,12);stud(m,[0,.228,.164],.005,gilt);
+ const arcLine=Array.from({length:15},(_,i)=>{
+  const t=(i/14-.5)*1.32;
+  return [.08*sin(t),.228-.08*cos(t),.163-.006*sin(t)**2];
+ });
+ m.tube(arcLine,.0028,'d89753',METAL,5);
+ // The throat stays with the torso as Petar nods into the counter-shot.
+ m.lathe(zero,[[.334,.068,.063],[.359,.061,.058],[.38,.052,.051],[.397,.046,.046],
+  [.41,.044,.042],[.423,.043,.04],[.438,.046,.039],[.455,.048,.039],[.483,.031,.028]],
+  skin,SKIN,26,0,.92,([x,y,z],a)=>{
+   const front=cos(a),side=sin(a),rise=smooth(.361,.443,y);
+   const tendon=Math.exp(-(((front-.97+rise*.88)/.19)**2))*smooth(.354,.386,y)*(1-smooth(.439,.478,y));
+   const throat=smooth(.61,.98,front)*smooth(.36,.393,y)*(1-smooth(.39,.421,y));
+   return [x+.0042*side*tendon,y+.006*(1-front)*rise,z+.0042*front*tendon+.004*throat-.008*rise];
+  });
+ const start=m.tags.length;
+ m.lathe([0,.345,0],[[0,.106,.101],[.008,.115,.104],[.028,.116,.097],[.031,.109,.094],
+   [.036,.107,.099],[.051,.078,.079],[.055,.061,.067]],j=>['702114',red,'ce8a4c','69211b','ba3620',red][j],BROCADE,32,0,.54,
+  (q,a)=>shift(q,0,.009*sin(2*a)-.02*cos(a),.012*cos(a)));
+ edging(m,start+32*6,32,1,8);
 }
 function club(m){
- m.rod([0,-.168,0],[0,.486,0],.024,.021,coat,WOOD,10);
- for(const h of [-.141,.249,.341,.466])m.rod([0,h,0],[0,h+.029,0],.03,.026,copper,METAL,9);
- m.lathe([0,.417,0],[[-.144,.071],[-.117,.106],[.009,.101],[.108,.104],[.136,.069]],
-   (j,i)=>j===0||j===3?'af9d8b':'71685f',STONE,8,PI/8,.041,([x,y,z])=>[x,z,y]);
- for(const s of sides)m.rod([0,.417,.047*s],[0,.417,.082*s],.104,.107,brass,METAL,8);
- fistShape(m);
-}
-function fistShape(m){
- m.oval(zero,[.039,.056,.038],skin,SKIN,8,4);
- for(let i=0;i<4;i++){
-  const h=(i-1.5)*.024;
-  m.tube([[-.011,h,.021],[-.036,h,.011],[-.042,h,-.024],[-.019,h,-.028]],
-   [.011,.014,.013,.008],i%2?'bd8154':'c18a61',SKIN,5);
+ m.rod([0,-.168,0],[0,.486,0],.024,.021,coat,WOOD,14);
+ for(const h of [-.141,.249,.341,.466])m.rod([0,h,0],[0,h+.029,0],.03,.026,copper,METAL,12);
+ for(let i=-5;i<8;i++){
+  const h=i*.017;
+  m.lathe(zero,[[h,.025],[h+.003,.027],[h+.015,.026]],i%2?boot:belt,LEATHER,12,0,.53,
+   (q,a)=>shift(q,0,.006*sin(a)),false);
  }
- m.oval([-.012,.048,-.018],[.027,.014,.022],skin,SKIN,7,4);
+ // Forged, chamfered head. Both impact faces and the worn copper straps
+ // share the rigid transform used by Little Hen's strike calculation.
+ m.lathe([0,.417,0],[[-.144,.071],[-.124,.092],[-.116,.097],[-.095,.099],[0,.091],[.095,.099],
+   [.116,.097],[.124,.092],[.144,.071]],j=>j===0||j===7?'b7aca0':j===1||j===6?'827362':'526071',
+   STEEL,12,PI/12,.23,([x,y,z])=>[x,-z,y]);
+ for(const s of sides){
+  const base=[0,.417,0];
+  const warp=([x,y,z])=>[x,-z,y*s];
+  m.lathe(base,[[.041,.097],[.046,.101],[.072,.103],[.078,.097]],
+   j=>j===1?copper:gold,METAL,12,PI/12,.19,warp,false);
+  for(let i=0;i<6;i++){
+   const a=TAU*i/6;
+   m.oval([.099*sin(a),.417+.099*cos(a),.059*s],[.007,.007,.007],brass,METAL,6,3);
+  }
+ }
+ fistShape(m,true);
+}
+function fistShape(m,holding=false){
+ m.oval([.014,0,-.02],[.036,.051,.027],skin,SKIN,13,7,.76);
+ // His free hand rests closed. The same hand replaces the tool when
+ // he stands against the door, where the wrist is seen from above.
+ if(!holding){
+  m.oval([0,0,.004],[.035,.046,.032],skin,SKIN,11,6,.86);
+  m.oval([-.014,.04,0],[.03,.013,.024],'c37749',SKIN,12,6,.84);
+ }
+ for(let i=0;i<4;i++){
+  const h=(i-1.5)*.023,d=i===0?.9:1;
+  // Four smooth cross sections curl around the leather grip. Its radius
+  // stays inside each finger, leaving shallow creases between the digits.
+  const rings=Array.from({length:16},(_,j)=>[j,.014-.003*j/15-.004*smooth(12,15,j)]);
+  m.lathe(zero,rings,j=>j===5||j===9?'ce845a':i%2?'b97147':'bb7649',SKIN,9,0,.88,
+   ([x,,z],a,k,j)=>{
+    const t=-.61+j*(.293+.005*i),radius=.0365+.0027*cos(4.4*t)+z;
+    return [radius*cos(t),h+.85*x*d+.0021*cos(t),radius*sin(t)];
+   });
+  m.oval([.025,h,.024],[.011,.009,.012],i%2?'cc8958':'c68457',SKIN,8,4,.86);
+  m.rod([-.018,h-.006,.039],[-.02,h+.006,.04],.0011,.0005,'f4c38d',SKIN,5,false);
+ }
+ m.tube([[.027,.023,-.026],[.018,.041,-.028],[-.012,.045,-.025],[-.038,.033,-.006],[-.038,.019,.019]],
+  [.019,.017,.014,.013,.01],skin,SKIN,10);
+ m.oval([-.037,.022,.017],[.012,.011,.011],skin,SKIN,9,5,.88);
+ m.oval([-.044,.021,.016],[.006,.008,.007],'dd996a',SKIN,8,4,.78);
 }
 function upper(m){
- m.lathe(zero,[[0,.058],[.063,.078],[.139,.081],[.169,.059],[.192,.076],[.226,.075],[.235,.06]],
-  j=>j===4?sleeve:linen,CLOTH,9);
+ m.lathe(zero,[[-.039,.021],[-.023,.053],[.006,.074],[.062,.081],[.121,.076],[.15,.066],
+   [.164,.072],[.172,.065],[.178,.075],[.205,.078],[.224,.073],[.235,.06]],
+  j=>j===5||j===6?sleeve:linen,CLOTH,18,0,.75,(q,a)=>shift(q,.005*sin(4*a),.006*sin(3*a)));
+ const first=m.tags.length;
+ m.lathe(zero,[[.179,.078],[.183,.08],[.205,.081],[.21,.078]],j=>j===1?red:coat,CLOTH,20,0,.48,null,false);
+ edging(m,first+20*6,20,1,5);
 }
 function lower(m){
- m.lathe(zero,[[-.014,.042],[.037,.063],[.117,.059],[.211,.035],[.236,.039]],skin,SKIN,9);
- m.lathe(zero,[[.143,.053],[.178,.046]],coat,WOOD,9);
- m.lathe(zero,[[.184,.044],[.197,.043]],red,CLOTH,11);
+ const arm=m.tags.length;
+ m.lathe(zero,[[-.035,.029],[-.023,.047],[.008,.06],[.037,.063],[.077,.064],[.114,.058],
+   [.145,.05],[.211,.035],[.236,.039]],skin,SKIN,20,0,.89,
+  (q,a)=>shift(q,.006*sin(a*2)*sin(q[1]*14),0,.005*sin(a*3)*sin(q[1]*12)));
+ for(let i=arm*3;i<m.pos.length;i+=3){
+  const x=m.pos[i],y=m.pos[i+1],z=m.pos[i+2];
+  const wash=smooth(-.015,.077,y)*(1-.84*smooth(.092,.149,y));
+  const colour=blend('8c432b','ce8555',wash*(.73+.25*sin(49*x+23*y+41*z)));
+  for(let j=0;j<3;j++)m.tone[i+j]=colour[j];
+ }
+ m.lathe(zero,[[.13,.061],[.137,.061],[.168,.052],[.178,.05]],j=>j===1?boot:belt,LEATHER,16,0,.43);
+ m.lathe(zero,[[.184,.05],[.197,.048]],red,CLOTH,16);
  for(let i=0;i<7;i++){
   const a=TAU*i/7;
-  m.oval(arc([0,.192,0],a,.042),[.008,.01,.009],i>2?red:linen,CLOTH,5,3);
+  m.oval(arc([0,.192,0],a,.049),[.008,.01,.009],i>2?red:linen,CLOTH,7,4,.61);
  }
 }
 function arm(root,paint,s){
@@ -134,13 +177,18 @@ export function answer(art,parent,point,paint){
  const base=shift(point,-1.561,-.791,.034);
  const petar=group(parent,base);petar.rotation.y=PI/2;petar.name='Petar';
 
+ // Both men wear the same braided binding. Reuse its shader and thread
+ // atlas, including its close-up texture tier, across these two costumes.
+ const tovin=recruit('guard',{...art,actors:parent});
+ paint=tovin.cape.material||paint;
  forge(petar,paint,'Mason · working shoes',legs);
  const body=forge(petar,paint,'Mason · apron',jacket,[0,.517,0]);
- const head=forge(body,paint,'Petar · stonecutter',petarHead,[0,.423,.016]);
+ finishNeck(body,'petar',.423);
+ const head=petarHead(body,paint);
  const mallet=forge(petar,paint,'Petar · stone hammer',club);
  const left=arm(petar,paint,-1),right=arm(petar,paint,1);
  const fist=forge(petar,paint,'Stonecutter · chalk',fistShape);
- const tovin=recruit('guard',{...art,actors:parent});
+
  tovin.root.position.set(...shift(point,.921,-.791,-.18));tovin.root.rotation.y=-1.263;
  tovin.root.scale.setScalar(.878);
  // Little Hen's bronze rim is hanging on the chain now.
@@ -169,5 +217,6 @@ export function answer(art,parent,point,paint){
   const arm=tovin.arms[1];
   arm.shoulder.rotation.x-=.491+.551*step;
  }
- return {petar,tovin,mallet,tick};
+ petar.ready=head.material?.userData?.ready;
+ return {petar,tovin,mallet,tick,ready:Promise.all([petar.ready,tovin.ready])};
 }

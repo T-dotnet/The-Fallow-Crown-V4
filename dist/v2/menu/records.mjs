@@ -43,7 +43,7 @@ export function describe(data){
  // Other deployed parties can predate the latest victory. The first
  // order issued after that victory clears this checkpoint in journal().
  const ending=data.victories.includes(data.ending)&&!data['orders.'+data.ending]?data.ending:null;
- const dest=all.find(c=>c.id===ending)||recent||unfinished||story.at(-1);
+ const dest=all.find(c=>c.id===ending)||recent||unfinished||story[story.length-1];
  // Only New game creates the checkpoint. Older saves with an empty ledger
  // still resume on the map, and deployed orders always take precedence.
  const opening=!recent&&!wins&&!data.last&&scene(data.opening)?data.opening:null;

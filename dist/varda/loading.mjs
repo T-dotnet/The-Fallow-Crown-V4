@@ -1,5 +1,5 @@
 import {step,painting,fail} from '../shrine/arrival-frame.mjs';
-import {campaignArt} from '../shrine/campaign-art.mjs';
+import {campaignArt,chapterPainting,chapterCrop} from '../shrine/campaign-art.mjs';
 import {chapters} from './story.mjs';
 import {city,places} from './book-art.mjs';
 
@@ -12,6 +12,8 @@ const portraits={
 };
 const districts={courier:'witness',salvage:'feast',toll:'lastkey'};
 export function district({id}){
+ const image=chapterPainting({id});
+ if(image)return {image,crop:chapterCrop({id})};
  return {image:campaignArt(districts[id]||id),crop:portraits[id]};
 }
 

@@ -5,6 +5,7 @@ import {esc,frieze,glyph,life,portrait} from './hud-art.mjs';
 import {allowance,choice,clock,cost,find,forecast,hasHide,hero,isSummon,parts,present,surface} from './hud-orders.mjs';
 import {condition,skyReport} from '../v3/command/weather.mjs';
 import {campaign3} from '../v3/routes.mjs';
+import {blurRow} from '../v3/lens/controls.mjs';
 import {squareChoice} from '../v3/command/field.mjs';
 import {job,jobs,item,allGear,skill,candidates,rank,calls} from './gear.mjs';
 import {labels} from './workshop.mjs';
@@ -207,6 +208,7 @@ function menu(vm,ctx){
  return company(vm,ctx)+auto+link(visit('workshop'),'The Gilt Hide · Workshop','skin')+
   row('details','Unit details')+row('guide','How to play')+row('controls','Controls','move')+
   toggle('sound','Sound',vm.sound?'sound':'muted')+toggle('cinema','Action camera','video')+
+  blurRow(vm,glyph('inspect'))+
   toggle('fast','Quick actions','charge')+toggle('reduce','Reduce motion','leaf')+
   row('quality','Detail','sun',vm.quality==='auto'?'Adaptive':vm.high?'High':'Performance')+
   row('restart-check','Restart battle','replay')+

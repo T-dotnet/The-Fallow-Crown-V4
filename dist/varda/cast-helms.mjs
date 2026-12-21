@@ -1,7 +1,7 @@
 // Each officer and marksman wears the same district insignia, cut to fit
 // either a full sallet or the smaller cap worn under a bowstring.
-import {PI,TAU,sin,cos,zero,arc,shift,lerp,tint,brass,gold,gilt,METAL,
- ENAMEL,STEEL,BROCADE,GLOW,GLAZE} from '../shrine/forge.mjs';
+import {PI,TAU,sin,cos,zero,arc,shift,lerp,tint,blend,normal,brass,gold,gilt,METAL,
+ ENAMEL,STEEL,BROCADE,GLOW,GLAZE,SKIN} from '../shrine/forge.mjs';
 import {line,sides,drop,bezel} from '../v2/glassfen/foes-craft.mjs';
 import {wire} from './cast-regalia.mjs';
 
@@ -36,14 +36,111 @@ export function prism(m,a,b,w,c){
  }
  wire(m,[a,rim[0],b],[.004,.005,.001],gilt);
 }
-function lens(m,p,r,color,bars){
+// The watch keeps the lower face covered. Cut just the exposed strip of
+// skin into the visor or glass itself, with no extra portraits or draws.
+// The same warm key reflects in both eyes. All sizes here are millimetres.
+// Iris, complexion, inclination of the outer corner and lid opening.
+const features={
+ feast:['b75f26','aa5436',.145,.93],witness:['5f8777','d4895a',.065,.84],
+ dye:['6fa7b0','bd7046',.147,1],cistern:['ba8d3c','b7603c',.139,.91],
+ glass:['6ba9b0','ce885e',.09,1],hospice:['8f5027','ba6948',.127,.98],
+ lastkey:['516e93','c2744b',.179,.89],courier:['875339','a85a32',.114,.95],
+ salvage:['b47b36','c27e4d',.159,.93],toll:['9e6531','91452e',.102,.85]
+};
+function watchEye(m,s,id,cap,at,glass){
+ const [color,skin,tilt,open]=features[id];
+ const eye=cap?blend(color,'6ba89b',.4):color;
+ const pigment=(c,k=.23)=>glass?blend(c,glass,k):c;
+ const ink='20121b',rise=tilt*(cap?.58:.8);
+ const P=(x,y,h)=>at(x,y+rise*x,h);
+ const edge=(w,top,bottom,d,taper=.34,dx=0)=>Array.from({length:12},(_,i)=>{
+  const a=i*TAU/12,u=cos(a),v=sin(a);
+  return P(dx+w*u,v*(v>0?top:bottom)*(1-taper*Math.abs(u)),d);
+ });
+ const skinEdge=edge(48,32,31,-6),crease=edge(35,21,19,2);
+ const h=(cap?9.6:8.4)*open;
+ const lid=edge(30,h+4.7,11.8,4.7),opening=edge(27,h,8.6,5.3);
+ // Clip the iris under the upper lash. A complete bright circle around
+ // the pupil makes the watch look startled, even from several tiles away.
+ const iris=edge(11.4,h-.23,8.3,7.1,0,-1.65),limbus=edge(9.8,h-1.15,7.4,7.6,0,-1.65);
+ const pupil=edge(5.9,5.8,5.35,8.3,0,-1.65);
+ // From the dark recess out to the warmer return on the lower lid.
+ const inside=glass||'171224';
+ for(let i=0;i<12;i++){
+  const j=(i+1)%12,n=normal(skinEdge[i],skinEdge[j],crease[j]);
+  const fold=pigment(i<6?'6e2d25':skin,.56);
+  const a=skinEdge[i],b=skinEdge[j],c=crease[j],d=crease[i];
+  m.v(a,n,inside,SKIN);m.v(b,n,inside,SKIN);m.v(c,n,fold,SKIN);
+  m.v(a,n,inside,SKIN);m.v(c,n,fold,SKIN);m.v(d,n,fold,SKIN);
+ }
+ m.join(crease,lid,i=>pigment(i<6?'7d342a':i===7||i===8?blend(skin,'f9ac70',.55):skin,.5),SKIN);
+ m.join(lid,opening,i=>pigment(i<6?ink:'732925'),SKIN);
+ m.join(opening,iris,i=>pigment(i<6?'98715d':i<10?'edcfaa':'cca47f'),SKIN);
+ m.join(iris,limbus,ink,SKIN);
+ m.join(limbus,pupil,i=>i<6?tint(eye,i%2?.68:.59):blend(eye,'ffd988',i%2?.44:.24),SKIN);
+ m.fan(pupil,'120e18',SKIN,P(-1.65,.58,8.85));
+ const x=-1.65-3.35*s;
+ m.quad(P(x-2.4,3,9.2),P(x,6,9.35),P(x+2.75,3.8,9.4),P(x,1,9.4),ivory,GLOW);
+ m.tri(P(-2+4*s,-3,9),P(-2+7*s,-3.4,9),P(-2+5*s,-5.4,9),'ffe0a1',SKIN);
+ m.tri(P(-23,-6,5.9),P(-2,-11,5.8),P(-17,-10,5.5),pigment('e9a675'),SKIN);
+ m.tri(P(13,9.8,5.6),P(34,7,4.1),P(23,6,5.6),ink,SKIN);
+ m.tri(P(-26,9,5.6),P(3,17,4.8),P(-14,12.5,5.5),pigment('602020'),SKIN);
+ m.tri(P(6,-14.8,4.8),P(33,-7,4),P(19,-13.4,4.5),pigment('733228'),SKIN);
+ if(!glass){
+  const arch=cap?2:0;
+  m.quad(P(-36,13,5),P(-35,21,4),P(6,25+arch,3),P(6,19+arch,4),ink,SKIN);
+  m.tri(P(5,25+arch,3.1),P(34,17,3.1),P(5,19+arch,4.1),ink,SKIN);
+ }
+}
+function visor(m,s,id,cap,[field,shade]){
+ // A domed cheek, continued over the temple. Keep the brass brow well
+ // above the iris so the watch can look up past its own gilded rim.
+ const P=(x,y,h=0)=>[x*s,y,.149-3.95*x*x+h];
+ watchEye(m,s,id,cap,(x,y,h)=>P(.054+x*.001,.146+y*.001,h*.001));
+ const high=[P(.004,.183,.003),P(.058,.187,.002),P(.115,.199,.002)];
+ const fold=[P(.009,.174,.012),P(.06,.18,.014),P(.114,.19,.004)];
+ const low=[P(.01,.165,.006),P(.06,.171,.007),P(.115,.182,.005)];
+ m.join(high,fold,cap?field:shade,ENAMEL,false);
+ m.join(fold,low,id==='witness'?ivory:gilt,METAL,false);
+ const hinge=P(.114,.181,.01);
+ drop(m,hinge,.012,.018,field);
+ for(let i=0;i<3;i++){
+  const a=.021+.014*i;
+  m.tri(P(a,.175+.0017*i,.014),P(a+.01,.18+.0017*i,.014),
+   P(a+.003,.182+.0017*i,.012),i===1?ivory:gold,METAL);
+ }
+}
+// The diving bell has one broad port over two eyes. Cistern and indigo
+// goggles have separate openings, with the bars set outside the pupils.
+function lens(m,p,r,color,bars,id,cap,side){
  const P=(x,y,z)=>shift(p,x*r,y*r,z*r);
- m.rod(P(0,0,-.52),p,r*.96,r,brass,METAL,14);
- m.ring(P(0,0,.02),r*.77,r,gilt,METAL,16,'xy');
- m.oval(P(0,0,.03),[r*.805,r*.805,r*.24],color,GLAZE,12,5,.79);
- m.tri(P(-.63,.19,.218),P(-.14,.69,.184),P(-.26,.12,.273),ivory,ENAMEL);
- if(bars)for(const x of [-.38,0,.38]){
-  wire(m,[P(x,-.79,.065),P(x,0,.37),P(x,.79,.065)],.0057,gold);
+ const ring=(width,z)=>Array.from({length:16},(_,i)=>P(width*cos(i*PI/8),width*sin(i*PI/8),z));
+ m.join(ring(.966,-.52),ring(1,0),i=>i%4?brass:gold,METAL);
+ m.join(ring(1,0),ring(.88,.074),gilt,METAL);
+ m.join(ring(.88,.074),ring(.782,.031),i=>i<8?brass:gold,METAL);
+ const pane=ring(.79,.036),tinting=blend(color,'15303e',.51);
+ m.fan(pane,tinting,GLAZE,P(0,0,.096));
+ const wide=id==='salvage';
+ if(id){
+  for(const s of wide?sides:[side]){
+   const at=(x,y,d)=>{
+    const u=s*((wide?.377:0)+x*.001/r*(wide?.94:.88)),v=y*.001/r;
+    return P(u,v,.156-.091*(u*u+v*v)+.001*d/r);
+   };
+   watchEye(m,s,id,cap,at,blend(color,'27627c',.4));
+  }
+ }
+ // Two interrupted arcs of the reflected sky run over the glass.
+ for(const s of sides){
+  const arc=(w,x)=>P(s*w*cos(x),s*w*sin(x),.207);
+  const edge=t=>arc(.685,.5+t*.994);
+  m.join(line(6,edge),line(6,t=>arc(.679-.106*sin(PI*t),.5+t*.994)),
+   s<0?ivory:blend(color,ivory,.61),GLAZE,false);
+ }
+ m.tri(P(-.6,.21,.23),P(-.27,.673,.23),P(-.42,.278,.24),ivory,SKIN);
+ if(bars)for(const x of wide?[-.674,0,.674]:id?[-.58,.58]:[-.38,0,.38]){
+  const y=Math.sqrt(.751-x*x);
+  wire(m,[P(x,-y,.069),P(x,-.24,.33),P(x,.24,.33),P(x,y,.069)],r*.064,gold,METAL,5);
  }
 }
 function brasswork(m,cap,dive,shade,trim){
@@ -60,11 +157,11 @@ function brasswork(m,cap,dive,shade,trim){
    .021,cap?trim:gold,METAL,8);
  }
  if(dive){
-  lens(m,[0,.153,.194],.121,cap?'109387':'0e4b50',!cap);
+  lens(m,[0,.153,.194],.121,cap?'109387':'0e4b50',!cap,'salvage',cap);
   for(let i=0;i<8;i++)stud(m,[.107*sin(i*PI/4),.153+.107*cos(i*PI/4),.199],.008);
   wire(m,[[-.067,.313,0],[-.062,.374,0],[.062,.374,0],[.067,.313,0]],.015,brass);
  }else{
-  for(const s of sides)lens(m,[s*.062,.165,.173],.057,shade,true);
+  for(const s of sides)lens(m,[s*.062,.165,.173],.057,shade,true,'cistern',cap,s);
   for(let i=-2;i<=2;i++){
    const x=i*.021;
    m.rod([x,.033,.153],[x,.112,.184],.009,.008,i%2?shade:gilt,METAL,5);
@@ -173,11 +270,57 @@ function crest(m,id,[field,shade,trim],cap){
   for(const y of [-.086,-.115])m.box(shift(p,.014,y),[.032,.011,.009],gold,METAL);
  }
 }
+// Sweep the half-mask from the nose to the hinge behind the cheekbone.
+// Giving each lip an actual thickness keeps the enamel visible edge-on.
+function bevor(m,s,id,[field,shade,trim],cap){
+ const clerk=id==='witness',frost=id==='glass';
+ const plate=clerk?ivory:frost?'98d4e8':cap?field:'b37232';
+ const P=(u,v,h=0)=>{
+  const a=u*(1.63-.21*v);
+  const roll=sin(PI*v);
+  return [s*(.002+(.139-.023*v+.008*roll+h)*sin(a)),
+   .128+.021*u-.012*sin(1.39*PI*u)-(.119-.049*u)*v,
+   .004+(.155-.024*v+.015*roll+h)*cos(a)];
+ };
+ const levels=[0,.064,.312,.394,.9,.96,1],n=8;
+ const edge=v=>line(n,u=>P(u,v));
+ for(let j=0;j<levels.length-1;j++){
+  const upper=levels[j],lower=levels[j+1];
+  const color=[gilt,plate,cap?shade:gold,plate,gold,shade][j];
+  const metal=j===0||j===4||(!cap&&!clerk&&!frost&&j!==5);
+  for(let i=0;i<n;i++){
+   const u=i/n,w=(i+1)/n;
+   // Reserve a whole leaf of the existing chased gold shader for each
+   // broad flute. End the engraved field at the raised horizontal seam.
+   const left=8.0625+(i%2)*.4375,right=left+.4375;
+   const uv=j===3&&metal?[[left,8.0625],[right,8.0625],[right,8.9375],[left,8.9375]]:null;
+   m.quad(P(u,upper),P(w,upper),P(w,lower),P(u,lower),
+    tint(color,i%2?.92:1.026),metal?METAL:ENAMEL,null,uv);
+  }
+ }
+ m.join(edge(0),line(n,u=>P(u,.047,-.013)),brass,METAL,false);
+ m.join(edge(1),line(n,u=>P(u,.957,-.009)),brass,METAL,false);
+ wire(m,edge(0),.0033,gilt,METAL,4);
+ wire(m,line(5,t=>P(.004,t,.002)),.0032,gold,METAL,4);
+ // A sequence of pointed vents, their gold returns catching the lamp.
+ for(let i=0;i<4;i++){
+  const u=.083+i*.109,top=.365+.049*i;
+  const opening=(w,d)=>[P(u,top,d),P(u+w,.549,d),P(u-.015,.838-.027*i,d),P(u-w,.579,d)];
+  m.join(opening(.048,.0034),opening(.032,.005),i%2?gold:gilt,METAL);
+  m.fan(opening(.032,.005),clerk?shade:'231723',ENAMEL,P(u,.574,.0043));
+ }
+ const badge=(x,y,d=0)=>P(.754+.212*x,.415-.374*y,d);
+ const rim=line(12,t=>badge(sin(TAU*t),cos(TAU*t),.006)).slice(1);
+ bezel(m,rim,badge(0,0,.014),cap?shade:field,gilt);
+ for(let i=0;i<6;i++){
+  const a=TAU*i/6,q=(x,y,h)=>badge(x*cos(a)+y*sin(a),y*cos(a)-x*sin(a),h);
+  m.tri(q(-.095,.136,.015),q(0,.685,.011),q(.116,.162,.015),i%2?gilt:trim,METAL);
+ }
+}
 export function headpiece(m,id,colors,cap){
  const [field,shade,trim]=colors;
  if(id==='salvage'||id==='cistern')return brasswork(m,cap,id==='salvage',shade,trim);
  const clerk=id==='witness',veil=id==='hospice',mask=id==='dye';
- const cheek=clerk?ivory:id==='glass'?'98d4e8':cap?field:gold;
  m.lathe(zero,[[.003,.08,.09],[.06,.121,.115],[.123,.129,.135],[.186,.136,.137],
   [.25,.119,.122],[.305,.071,.071],[.326,.03,.027]],j=>j===2?black:j===5?gold:shade,STEEL,16,0,.53);
  band(m,.187,.14,.144,.008,gilt);
@@ -194,39 +337,22 @@ export function headpiece(m,id,colors,cap){
  }
  for(const s of sides){
   const P=(x,y,z)=>[x*s,y,z];
-  if(!veil){
-   const jaw=[P(.008,.128,.146),P(.108,.113,.088),P(.079,.039,.103),P(.009,.009,.13)];
-   const crown=P(.062,.082,.151);
-   bezel(m,jaw,crown,cheek,clerk?ivory:gold);
-   if(!clerk&&!mask){
-    // Three etched vents in each cheekpiece. The nose and brow stay
-    // clear of the archer's nocked arrow.
-    const cut=(u,v)=>shift(lerp(crown,lerp(jaw[3],jaw[2],u),v),0,0,.0018);
-    for(const u of [.16,.47,.78])
-     m.quad(cut(u-.062,.25),cut(u+.062,.25),cut(u+.074,.717),cut(u-.074,.717),shade,ENAMEL);
-   }
-  }
+  if(!veil)bevor(m,s,id,colors,cap);
   if(mask){
-   lens(m,P(.065,.14,.151),.061,'20bbc3',false);
+   lens(m,P(.065,.14,.151),.061,'20bbc3',false,id,cap,s);
    wire(m,[P(.088,.083,.109),P(.158,.041,.053),P(.151,.081,-.092)],.016,brass);
-  }else{
-   wire(m,[P(.013,.146,.136),P(.052,.142,.129),P(.105,.157,.095)],
-    [.002,.008,.002],clerk?'e23816':trim,GLOW);
-   wire(m,[P(.006,.155,.146),P(.059,.173,.134),P(.123,.191,.091)],
-    [.009,.017,.004],clerk?ivory:gilt);
-  }
-  if(clerk)wire(m,[P(.04,.115,.152),P(.053,.065,.154),P(.02,.031,.141)],
-   [.003,.007,.001],shade,ENAMEL);
+  }else visor(m,s,id,cap,colors);
  }
  if(mask){
   lens(m,[0,.07,.183],.049,shade,true);
  }else if(veil)shroud(m,field,cap);
  else{
-  const hook=id==='courier',tip=[0,hook?.047:.075,hook?.248:.172];
-  const side=hook?.048:.021;
-  const base=[[0,.177,.141],[side,.12,.145],[0,.08,.14],[-side,.12,.145]];
+  const hook=id==='courier',tip=[0,hook?.056:.083,hook?.236:.185];
+  const side=hook?.031:.022;
+  const base=[[0,.182,.16],[side,.116,.163],[0,.067,.159],[-side,.116,.163]];
   m.fan(base,clerk?ivory:gold,METAL,tip);
-  if(hook)wire(m,[base[0],[0,.137,.216],tip],[.011,.016,.001],gilt);
+  if(hook)wire(m,[base[0],[0,.135,.209],tip],[.006,.012,.001],gilt);
+  else drop(m,[0,.152,.171],.008,.019,trim);
  }
  crest(m,id,colors,cap);
 }

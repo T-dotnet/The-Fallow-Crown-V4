@@ -107,3 +107,26 @@ test('The civic accents stay on the new recruits. The wick returns to its rest s
  a.civicTick(u,e,1,4,true);assert.deepEqual(p,cold);
  for(const id of ['guard','healer'])assert.equal(recruit(id,stage()).vardaBearing,undefined);
 });
+
+for(const id of ['marshal','torch'])test(id+' · head turns leave a clear sight line past the tool at rest',()=>{
+ const a=recruit(id,stage()),rays=new Raycaster();
+ const head=a.neck.children.find(n=>n.isMesh);
+ for(const mode of [{},{reduce:true},{perform}]){
+  for(let phase=0;phase<(mode.reduce?1:24);phase++){
+   const t=phase*10/24;
+   animate(a,t,null,1,mode);a.root.updateMatrixWorld(true);
+   const axes=head.getWorldQuaternion(head.quaternion.clone());
+   for(const yaw of [-.93,-.46,0,.46,.65,.82,1.04,1.29,1.47]){
+    const eye=new Vector3(Math.sin(yaw),.116,Math.cos(yaw)).normalize().applyQuaternion(axes);
+    for(const feature of [[Math.sign(yaw||1)*.035,.106,.083],[0,.079,.116],[0,.051,.093]]){
+     // Start on the bridge of the nose, mouth and nearer eye. Any hit
+     // in front of them would hide the expression on a close-up turn.
+     const origin=new Vector3(...feature).applyMatrix4(head.matrixWorld);
+     rays.set(origin,eye);
+     assert.equal(rays.intersectObject(a.sword,true).length,0,
+      id+' at '+t+'s yaw '+yaw+' blocks '+feature.join(','));
+    }
+   }
+  }
+ }
+});

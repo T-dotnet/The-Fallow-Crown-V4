@@ -49,7 +49,7 @@
 </div></noscript>
 <script defer src="/shrine/passage.js" data-passage="battle"></script>
 <script type="module">
- import {boot} from './acts/arrival.mjs';
- boot(document.getElementById('load'),new URLSearchParams(location.search).get('battle'),()=>import('./main.mjs'));
+ import {boot} from '/v2/acts/arrival.mjs';
+ boot(document.getElementById('load'),new URLSearchParams(location.search).get('battle'),()=>import('/v2/main.mjs'));
 </script>
 </body></html>

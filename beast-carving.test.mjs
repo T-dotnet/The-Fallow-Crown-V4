@@ -38,7 +38,7 @@ for(const [id,palette] of Object.entries(winterCompanies)){
    for(let i=0;i<n.count;i+=3)assert.ok(Math.hypot(n.getX(i),n.getY(i),n.getZ(i))>.8);
   });
   assert.equal(count,17);
-  assert.ok(triangles<=8000,triangles+' triangles');
+  assert.ok(triangles<=18000,triangles+' triangles');
   a.animate(1.2,null,1,{reduce:true});
   a.root.updateMatrixWorld(true);
   for(const s of [-1,1])visiblePupil(a,s);

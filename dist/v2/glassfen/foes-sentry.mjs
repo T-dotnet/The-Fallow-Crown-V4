@@ -120,8 +120,8 @@ function broadhead(m){
   m.tri(q(0,.007,.62),q(s*.014,.007,.565),q(0,.013,.584),'ff9139',GLOW);
  }
 }
-export function armSentry(a){
- engrave(direct(a.neck),ibis);
+export function armSentry(a,{replaceHood=false}={}){
+ if(!replaceHood)engrave(direct(a.neck),ibis);
  for(const {shoulder,sign} of a.arms)remake(direct(shoulder),m=>flight(m,sign));
  remake(a.sword,bow);
  a.stave=a.sword;
@@ -135,13 +135,16 @@ export function fitArrow(a){
  shaft.scale.z=.636/.788;
  shaft.name='Arrow flight origin';
  const {pigment,surface}=a.nocked.geometry.attributes;
+ // Find the luminous tip before V4 marks the surface bytes for painting.
+ const tip=[];
+ for(let i=0;i<surface.count;i++)if(surface.getX(i)===GLOW)tip.push(i);
  let previous;
  return kind=>{
   shaft.visible=a.nocked.visible;
   if(!a.nocked.visible||kind===previous)return;
   previous=kind;
   const c=rgb(kind==='volley'?'9ff642':'ff7821');
-  for(let i=0;i<surface.count;i++)if(surface.getX(i)===GLOW)pigment.setXYZ(i,...c);
+  for(const i of tip)pigment.setXYZ(i,...c);
   pigment.needsUpdate=true;
  };
 }

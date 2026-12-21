@@ -39,6 +39,7 @@ function plinth(art){
 export async function portrait(canvas,controls){
  const art=await makePaint(canvas),{u}=art,units={mara:soldier('mara',art)};
  const dress=wardrobe(art,units);
+ art.illumination?.dress(units.mara);
  fittingRoom(art);
  plinth(art);
  u.night.value=.07;

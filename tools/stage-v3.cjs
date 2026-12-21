@@ -5,7 +5,8 @@ const esbuild=require('esbuild'),sharp=require('sharp');
 const dist=path.resolve(__dirname,'../dist'),source=path.join(dist,'v3/glassfen/index.html');
 const read=name=>fs.readFileSync(path.join(dist,name));
 const textures=['shrine/art/mara-face.webp','art/fen-warden-albedo.webp',
- 'shrine/art/queen.webp','art/glassfen-storybook-materials.webp','shrine/art/visages-archer-mage.webp'];
+ 'shrine/art/queen.webp','art/glassfen-storybook-materials.webp','shrine/art/visages-archer-mage.webp',
+ 'shrine/art/portrait-sentry.webp'];
 const icons={mara:'mara.webp',ivo:'ally-archer.jpg',sela:'ally-mage.jpg',
  mire:'diary/glassfen-mire.webp',extra:'diary/glassfen-extra.webp',thorn:'diary/glassfen-thorn.webp'};
 const inline=(bytes,type='image/webp')=>'data:'+type+';base64,'+bytes.toString('base64');

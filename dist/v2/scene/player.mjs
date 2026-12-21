@@ -1,6 +1,9 @@
-import {route as editionURL} from '../../v3/routes.mjs';
+import {route as editionURL,isV4} from '../../v3/routes.mjs';
+import {paintedPortrait} from '../../shrine/portraits.mjs';
 import {playFilm} from '../../shrine/cinema.mjs';
+import {diaryArt} from '../../shrine/diary-art.mjs';
 import {icon} from '../../shrine/icons.mjs';
+import {soundtrack} from '../../shrine/media-source.mjs';
 import {discover} from '../acts/progress.mjs';
 import {enterGlassfen,enterEnding} from '../menu/records.mjs';
 import {sceneRoute} from './route.mjs';
@@ -25,30 +28,39 @@ function illustrate({chapter,id,lines,out,diary,preview},leave){
  const back=at('[data-film=prev]'),advance=at('[data-film=next]'),sound=at('[data-film=sound]');
  at('small').textContent=(chapter.contract?'Tavern':chapter.act===2?'Act II':'Act I')+(out?' · After battle':' · Before battle');
  at('#chapter').textContent=chapter.title;
- at('.cine-picture').style.backgroundImage='url("/shrine/art/diary/'+id+'.webp")';
+ const original='/shrine/art/diary/'+id+'.webp';
+ const plate=diaryArt(original);
+ at('.cine-picture').style.backgroundImage='url("'+plate+'")'+(plate===original?'':',url("'+original+'")');
  back.innerHTML=icon('left');
  const ambience=new Audio('/shrine/sound/ambient.mp3');
+ const background=soundtrack(ambience);
  ambience.loop=true;ambience.volume=.25;
  function audioIcon(){
   const label=ambience.paused?'Play ambience':'Mute ambience';
   sound.setAttribute('aria-label',label);sound.title=label;sound.innerHTML=icon(ambience.paused?'muted':'sound');
  }
- function play(){ambience.play().catch(audioIcon)}
+ function play(){background.play().catch(audioIcon)}
  ambience.addEventListener('playing',audioIcon);ambience.addEventListener('pause',audioIcon);
  sound.onclick=()=>{
-  if(ambience.paused){remember(true);play()}else{remember(false);ambience.pause()}
+  if(ambience.paused){remember(true);play()}else{remember(false);background.pause()}
  };
  let index=0;
  function paint(){
   const {speaker,line}=lines[index];
-  at('.cine-lines img').src='/shrine/art/'+(portrait[speaker]||'crown.svg');
+  at('.cine-lines img').src=paintedPortrait(speaker)||'/shrine/art/'+(portrait[speaker]||'crown.svg');
   at('strong').textContent=speaker;at('blockquote').textContent=line;
   at('.pages').innerHTML=lines.map((_,i)=>'<i class="'+(i<=index?'lit':'')+'"></i>').join('');
   back.disabled=index===0;
   const label=index<lines.length-1?'Next':preview?'Chapters':diary?'Diary':out?'Continue':'Begin battle';
   advance.innerHTML=icon('right')+'<span>'+label+'</span>';
  }
- function stop(){ambience.pause();dialog.close();leave()}
+ function stop(){
+  document.removeEventListener('visibilitychange',visibility);
+  background.release();
+  if(dialog.close)dialog.close();
+  dialog.remove();
+  leave();
+ }
  function next(){
   if(index===lines.length-1)return stop();
   if(preferences.sound&&ambience.paused)play();
@@ -56,6 +68,7 @@ function illustrate({chapter,id,lines,out,diary,preview},leave){
  }
  back.onclick=()=>{if(index>0){index--;paint()}};
  advance.onclick=next;
+ if(isV4()&&!out&&!diary&&!preview)at('[data-film=exit]').textContent='Skip to battle';
  at('[data-film=exit]').onclick=stop;
  dialog.oncancel=e=>{e.preventDefault();stop()};
  dialog.onkeydown=e=>{
@@ -63,8 +76,16 @@ function illustrate({chapter,id,lines,out,diary,preview},leave){
   if(e.key==='ArrowLeft'){e.preventDefault();back.click()}
   if(e.key==='ArrowRight'){e.preventDefault();next()}
  };
- document.addEventListener('visibilitychange',()=>{if(document.hidden)ambience.pause();else if(preferences.sound)play()});
- audioIcon();paint();dialog.showModal();advance.focus({preventScroll:true});
+ function visibility(){if(document.hidden)background.pause();else if(preferences.sound)play()}
+ document.addEventListener('visibilitychange',visibility);
+ audioIcon();paint();
+ if(typeof dialog.showModal==='function')dialog.showModal();
+ else{
+  document.querySelector('#cover').hidden=true;
+  dialog.setAttribute('role','dialog');
+  dialog.setAttribute('open','');
+ }
+ advance.focus({preventScroll:true});
  if(preferences.sound)play();
 }
 

@@ -4,6 +4,7 @@
 import * as T from '../../shrine/vendor/three.module.min.js';
 import {Forge,group,add,sub,mul,unit,dot,shift,clamp,smooth,mix,PI,sin,cos,zero,WOOD,CLOTH,METAL,GLOW,GLAZE,SKIN,FUR,BROCADE,LEATHER,gilt,gold,brass,ivory,ink,tint} from '../../shrine/forge.mjs';
 import {strut,star} from '../../shrine/road-craft.mjs';
+import {carvedFace} from '../../shrine/miniatures.mjs';
 
 const both=[-1,1],wine='951e17',deep='143d55',shoe='502b24',dark='321b1c';
 const face='d9905d',linen='f6d69d';
@@ -92,27 +93,19 @@ function carving(art,parent,name){
 }
 
 function features(m,{skin,hair,hat,wrap,trim}){
- // Model the brow, lids, nose bridge, cheeks and chin. A narrow central
- // highlight survives the switch from the quay to a close shop view.
- m.lathe(zero,[[-.096,.037,.048,0,.013],[-.061,.078,.073,0,.006],
-  [-.004,.088,.092],[.054,.084,.085],[.092,.047,.051]],skin,SKIN,10,PI/10,.52);
- for(const s of both){
-  const eye=[.034*s,.003,.085],end=shift(eye,s*.018,.006,-.009);
-  strut(m,shift(eye,-s*.014,0,.003),end,.005,dark,SKIN,4);
-  strut(m,shift(eye,-s*.013,.016,.004),shift(end,.004*s,.012),.0058,hair,SKIN,4);
-  m.tri(shift(eye,.019*s,-.013,-.009),shift(eye,-.011*s,-.009),shift(eye,.007*s,-.029,-.004),tint(skin,1.12),SKIN);
- }
- m.panel([[-.011,-.023,.098],[.008,-.03,.102],[.012,-.018,.092],[0,.016,.09]],tint(skin,1.14),SKIN,.012);
- strut(m,[-.019,-.046,.078],[.018,-.046,.078],.005,'923926',SKIN,4);
+ carvedFace(m,zero,[.088,.097,.092],skin,hair);
  if(hat==='scarf'||hat==='veil'){
   m.lathe(zero,[[-.158,.122,.073,0,-.078],[-.069,.103,.072,0,-.051],
-   [.019,.105,.094,0,-.019],[.081,.099,.105],[.113,.059,.078,0,-.008],[.119,.014,.028]],wrap,CLOTH,10);
+   [.019,.105,.094,0,-.019],[.081,.099,.105],[.113,.059,.078,0,-.008],[.119,.014,.028]],wrap,CLOTH,14);
   for(const s of both){
    const edge=[[0,.068,.096],[s*.07,.039,.079],[s*.091,-.025,.054],[s*.074,-.105,.072],[s*.041,-.165,.112]];
    for(let i=0;i<edge.length-1;i++){
     const a=edge[i],b=edge[i+1];
     const fold=(p,j)=>shift(p,s*(j===4?.044:.038),.011,-.074);
-    m.quad(a,b,fold(b,i+1),fold(a,i),wrap,CLOTH);
+    const hem=fold(a,i),next=fold(b,i+1);
+    const inset=p=>shift(p,s*.012,.003,-.018);
+    m.quad(a,b,inset(b),inset(a),wrap,CLOTH);
+    m.quad(inset(a),inset(b),next,hem,tint(wrap,.73),CLOTH);
     strut(m,a,b,.006,trim,METAL,4);
    }
    m.oval([s*.081,-.046,.072],[.009,.016,.008],gilt,METAL,4,3);
@@ -127,11 +120,18 @@ function features(m,{skin,hair,hat,wrap,trim}){
   if(hat!=='youth'){
    m.lathe(zero,[[-.141,.014,.023,0,.058],[-.099,.058,.053,0,.042],
     [-.064,.075,.047,0,.043],[-.037,.067,.028,0,.038]],hair,FUR,8);
-   for(const s of both)m.rod([0,-.037,.092],[s*.056,-.056,.081],.012,.02,hair,FUR,5);
+   for(const s of both){
+    m.tube([[0,-.033,.095],[s*.032,-.042,.098],[s*.056,-.065,.079],[s*.051,-.094,.063]],
+     [.009,.015,.017,.002],hair,FUR,6);
+    m.tube([[s*.032,-.067,.09],[s*.027,-.097,.096],[s*.008,-.138,.082]],
+     [.009,.012,.002],tint(hair,1.32),FUR,5);
+   }
   }
-  m.lathe(zero,[[.045,.103,.109],[.088,.11,.108],[.133,.075,.076,-.015],[.14,.017,.041,-.027]],wrap,CLOTH,10);
-  m.lathe(zero,[[.034,.106],[.041,.115],[.073,.115],[.08,.105]],hat==='fur'?dark:tint(wrap,.68),hat==='fur'?FUR:CLOTH,10,0,.48,null,false);
-  m.lathe(zero,[[.074,.113],[.083,.113]],trim,METAL,10,0,0,null,false);
+  const crown=m.lathe(zero,[[.045,.103,.109],[.088,.11,.108],[.133,.075,.076,-.015],[.14,.017,.041,-.027]],wrap,CLOTH,14);
+  for(const i of [0,4,7,10])m.tube(crown.slice(1).map(row=>row[i]),.003,trim,METAL,4);
+  m.lathe(zero,[[.034,.106],[.041,.115],[.073,.115],[.08,.105]],hat==='fur'?dark:tint(wrap,.68),hat==='fur'?FUR:CLOTH,14,0,.48,null,false);
+  m.lathe(zero,[[.074,.115],[.083,.113]],trim,METAL,14,0,0,null,false);
+  star(m,[0,.056,.117],.019,gilt,8);
  }
 }
 function coat(m,{color,trim,hat,wrap,apron}){
@@ -152,14 +152,19 @@ function coat(m,{color,trim,hat,wrap,apron}){
  m.lathe(zero,[[.027,.124,.111],[.038,.129,.114],[.067,.129,.114],[.077,.118,.108]],j=>j===1?shoe:trim,LEATHER,10,0,0,null,false);
  m.box([0,.055,.121],[.067,.048,.025],gold,METAL);
  m.rod([0,.2,.125],[0,.2,.136],.023,.022,gilt,METAL,8);
+ m.rod([0,.2,.136],[0,.2,.143],.017,.013,deep,GLAZE,8);
+ star(m,[0,.2,.144],.011,ivory,6);
  m.rod([0,.318,0],[0,.39,0],.061,.055,face,SKIN,7);
 }
-function sleeves(m,{color,trim},lower){
+function sleeves(m,{color,trim,skin},lower,side){
  const h=lower?.165:.177;
  m.lathe(zero,lower?[[-h,.034],[-h+.012,.05],[-h+.047,.054],[-.07,.05],[0,.06]]:
   [[-h-.021,.063],[-h+.021,.063],[-.043,.079],[.014,.077],[.042,.042]],
   (j,i)=>lower&&j===1?trim:i%4===0?tint(color,.87):color,CLOTH,8,0,.26);
- if(lower)m.oval([0,-h-.008,0],[.036,.039,.033],face,SKIN,7,3);
+ if(lower){
+  m.oval([0,-h-.008,0],[.036,.039,.033],skin,SKIN,8,4);
+  m.rod([-.022*side,-h+.002,.011],[-.027*side,-h-.023,.026],.015,.011,skin,SKIN,6);
+ }
 }
 function basket(m,loaf){
  m.lathe(zero,[[-.055,.128,.097],[.052,.17,.13],[.066,.168,.13],[.061,.149,.111]],
@@ -217,7 +222,7 @@ export function villager(art,name,p,opts={}){
     j=>j?shoe:dark,LEATHER,8);
   });
   part('sleeve'+side,m=>sleeves(m,clothes,false));
-  part('cuff'+side,m=>sleeves(m,clothes,true));
+  part('cuff'+side,m=>sleeves(m,clothes,true,side));
  }
  const hasTool=!['talk','wave','walk'].includes(task);
  if(hasTool)part('tool',m=>tool(m,task));

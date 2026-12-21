@@ -1,5 +1,5 @@
 import * as T from '../../shrine/vendor/three.module.min.js';
-import {Forge,group,rng,add,sub,mul,lerp,shift,arc,unit,cross,front,tint,
+import {Forge,group,rng,add,sub,mul,lerp,shift,arc,unit,cross,front,tint,blend,
   sin,cos,TAU,PI,mix,clamp,smooth,WOOD,LEAF,CLOTH,METAL} from '../../shrine/forge.mjs';
 import {leaf} from '../../shrine/garden.mjs';
 import {cell,cells,reeds} from './board.mjs';
@@ -54,17 +54,68 @@ function branch(m,r,path,widths,carving){
  }
 }
 
+// Carry the brush around the trunk, following its bends instead of
+// projecting straight wood grain over each fork. Rings share normals.
+function paintedBranch(m,r,path,widths,carving){
+ const count=carving>4?16:9,c=r.pick(bark);
+ const curve=new T.CatmullRomCurve3(path.map(p=>new T.Vector3(...p)));
+ const smoothed=curve.getPoints(2*(path.length-1)).map(p=>p.toArray());
+ let across,last,distance=0;
+ for(let j=0;j<smoothed.length;j++){
+  const p=smoothed[j],w=j%2?mix(widths[(j-1)/2],widths[(j+1)/2],.5):widths[j/2];
+  if(j)distance+=Math.hypot(...sub(p,smoothed[j-1]));
+  const along=unit(sub(smoothed[Math.min(smoothed.length-1,j+1)],smoothed[Math.max(0,j-1)]));
+  const other=unit(cross(along,across??front));
+  across=cross(other,along);
+  const ring=[];
+  for(let i=0;i<=count;i++){
+   const u=i/count,phi=u*TAU;
+   const n=add(mul(across,sin(phi)),mul(other,cos(phi)));
+   const swell=1+.066*sin(5*phi+.58*distance)+.041*cos(3*phi-1.76*distance);
+   ring.push({p:add(p,mul(n,w*swell)),n,uv:[u,distance]});
+   if(j&&i){
+    const a=ring[i-1],b=ring[i],d=last[i-1],e=last[i];
+    m.quad(a.p,b.p,e.p,d.p,c,WOOD,[a.n,b.n,e.n,d.n],[a.uv,b.uv,e.uv,d.uv]);
+   }
+  }
+  last=ring;
+ }
+}
+
+// A curved pull of the brush. The two edges round out under pressure,
+// then lift at different rates. The crease follows the bend of the leaf.
+function blade(m,p,tip,w,angle,bow,c,kind=LEAF){
+ const dir=unit(sub(tip,p));
+ const side=unit(cross(dir,Math.abs(dir[2])>.8?[0,1,0]:front));
+ const axis=add(mul(side,cos(angle)),mul(cross(dir,side),sin(angle)));
+ const n=cross(axis,dir);
+ let previous;
+ for(const [t,width] of [[0,.095],[.16,.824],[.38,1],[.666,.725],[.879,.332],[1,.012]]){
+  const middle=add(lerp(p,tip,t),mul(bow,t*(1-t)*4));
+  const offset=mul(axis,width*w);
+  const row=[-1,1].map(s=>[add(middle,mul(offset,s)),n,tint(c,1+s*.071),kind,[s,t]]);
+  if(previous){
+   m.v(...previous[0]);m.v(...previous[1]);m.v(...row[1]);
+   m.v(...previous[0]);m.v(...row[1]);m.v(...row[0]);
+  }
+  previous=row;
+ }
+}
+
 // A long terminal spray with a slender leading twig, paired lanceolate
 // leaves, a central crease and an occasional fleck of exposed gold.
-function frond(m,r,origin,azimuth,reach,length,shade){
+function frond(m,r,origin,azimuth,reach,length,shade,painted){
  const phase=r(0,TAU),bend=r(-.097,.125),a=r(.045,.176);
  const path=Array.from({length:8},(_,i)=>{
   const k=i/7;
   const p=arc(origin,azimuth+bend*k,reach*(1-Math.exp(-4.65*k)),a*sin(PI*k)-length*k*k);
   return shift(p,.173*k*k+.026*sin(phase+11*k)*k,.011*sin(phase+7*k)*k,.022*k*cos(13*k+phase));
  });
- m.tube(path,[.015,.013,.01,.009,.007,.006,.004,.002],r.pick(['9c4b26','7a3d22','4e291c']),WOOD,3);
+ const twig=r.pick(['9c4b26','7a3d22','4e291c']);
+ const widths=[.015,.013,.01,.009,.007,.006,.004,.002];
+ m.tube(path,painted?widths.map(w=>w*.68):widths,twig,WOOD,3);
  const hue=r.pick(scarlet),n=Math.floor(r(11,18));
+ const glow=painted?sin(origin[0]*4.22+origin[1]*3.35+origin[2]*3.26+phase*.39):0;
  for(let i=0;i<n;i++){
   const k=(i+r(.074,.608))/n,j=Math.floor(k*7);
   const p=lerp(path[j],path[j+1],k*7-j),side=i%2?1:-1;
@@ -73,19 +124,32 @@ function frond(m,r,origin,azimuth,reach,length,shade){
    r(.021,.148),0,r(-.043,.043));
   const size=r(.032,.077)*(1-.325*k);
   const c=tint(i%3?hue:r.pick(scarlet),shade*(1.12-.239*k)*r(.856,1.097));
-  leaf(m,p,tip,size,r(-1.51,1.51),c,LEAF);
-  if(r()<.213){
+  const tilt=r(-1.51,1.51),glint=r()<.213?r.pick(gilding):null;
+  if(painted){
+   // Group each pair under one colour, with a few ochre tips in the
+   // sun. Keep the original seed sequence and silhouette of the canopy.
+   if(i%4>1)continue;
+   const end=shift(tip,.062*k,-.133+.048*k,.025*side);
+   const bow=arc([0,0,0],azimuth+side*.67,.063+.047*k,.049*(1-k));
+   const wash=blend(tint(hue,shade),c,.43);
+   const tone=glow>0?blend(wash,'ff922c',.78*smooth(.52,1,glow)):blend(wash,'731e3a',-.58*glow);
+   blade(m,p,end,size*.98,tilt*.8,bow,glint?blend(tone,glint,.27):tone);
+  }else{
+   leaf(m,p,tip,size,tilt,c,LEAF);
+  }
+  if(!painted&&glint){
    const spine=lerp(p,tip,.45);
-   m.tri(p,shift(spine,-.009,.014,.014),tip,r.pick(gilding),LEAF);
+   m.tri(p,shift(spine,-.009,.014,.014),tip,glint,LEAF);
   }
  }
 }
-function willow(m){
+function willow(m,painted){
  const r=rng(4390723),pt=(x,y,z)=>shift(willowSeat,x,y,z);
+ const bough=painted?paintedBranch:branch;
  for(let i=0;i<10;i++){
   const a=i*TAU/10;
   const end=r(.462,.689);
-  branch(m,r,[pt(.039,.521,.02),arc(willowSeat,a,.229,.167),arc(willowSeat,a+.142,.361,.057),
+  bough(m,r,[pt(.039,.521,.02),arc(willowSeat,a,.229,.167),arc(willowSeat,a+.142,.361,.057),
    arc(willowSeat,a-.153,end,-.015),arc(willowSeat,a-.209,end*.996,-.253)],
    [.126,.119,.088,.05,.009],3);
  }
@@ -93,7 +157,7 @@ function willow(m){
   const curve=new T.CatmullRomCurve3(row.map(([x,y,z])=>new T.Vector3(...pt(x,y,z))));
   const path=curve.getPoints(2*(row.length-1)).map(p=>p.toArray());
   const radii=path.map((_,i)=>i%2?(row[(i-1)/2][3]+row[(i+1)/2][3])*.5:row[i/2][3]);
-  branch(m,r,path,radii,index===0?10:index<5?5:3);
+  bough(m,r,path,radii,index===0?10:index<5?5:3);
   const bias=index===7?.794:index===5?1.077:1;
   const west=[2,3,7,8].includes(index);
   const n=index===1?10:7;
@@ -105,9 +169,9 @@ function willow(m){
    const end=arc(bent,a+r(-.717,.717),r(.132,.313),r(-.128,.175));
    m.tube([source,bent,end],[.029,.015,.006],r.pick(bark),WOOD,4);
    const length=r(.455,1.116)*bias;
-   frond(m,r,end,a,r(.192,.525),length,r(.87,1.193));
-   frond(m,r,bent,a+r(-1.34,1.41),r(.14,.437),length*r(.657,1.294),r(.76,1.036));
-   if(j%2===0)frond(m,r,end,a+r(-1.31,1.093),r(.065,.223),length*.741,r(.798,1.031));
+   frond(m,r,end,a,r(.192,.525),length,r(.87,1.193),painted);
+   frond(m,r,bent,a+r(-1.34,1.41),r(.14,.437),length*r(.657,1.294),r(.76,1.036),painted);
+   if(j%2===0)frond(m,r,end,a+r(-1.31,1.093),r(.065,.223),length*.741,r(.798,1.031),painted);
   }
  }
  // Pale old growth curls away from the bark around scars on the trunk.
@@ -127,14 +191,14 @@ function willow(m){
   for(const s of [-1,1]){
    const top=shift(p,s*r(.079,.194),r(.082,.235),r(-.134,.148));
    m.rod(p,top,.019,.009,r.pick(bark),WOOD,4,false);
-   frond(m,r,top,s*.893,r(.251,.63),r(.442,.844),r(1.002,1.247));
+   frond(m,r,top,s*.893,r(.251,.63),r(.442,.844),r(1.002,1.247),painted);
   }
  }
 }
 
 // Lichen, ivy and thin stalks use the same local leaf construction as
 // the crown. The reed beds deliberately preserve each square's centre.
-function understory(m){
+function understory(m,painted){
  const r=rng(613582);
  for(const id of reeds){
   const c=cell(id);
@@ -146,8 +210,14 @@ function understory(m){
     const bend=arc(p,a,h*.049,h*.62);
     const yellow=r()<.399;
     const c=yellow?'c5903e':r.pick(['506936','77773b','547363','816b27']);
-    m.tri(shift(p,-.021),shift(p,.021),top,c,CLOTH);
-    m.tri(shift(p,0,0,-.013),bend,top,tint(c,.673),CLOTH);
+    if(painted){
+     const lean=shift(top,.041*sin(3*a)+.028,0,.033*cos(2*a));
+     const bow=arc([-.026,0,0],a,-h*.103,.017);
+     blade(m,p,lean,.019+.004*sin(a*5),sin(a)*.96,bow,blend(c,yellow?'f2bf68':'426e69',.42),CLOTH);
+    }else{
+     m.tri(shift(p,-.021),shift(p,.021),top,c,CLOTH);
+     m.tri(shift(p,0,0,-.013),bend,top,tint(c,.673),CLOTH);
+    }
     if(j%4===0){
      m.rod(p,top,.007,.004,'9a782e',CLOTH,3,false);
      m.rod(top,shift(top,0,.081,.008),.018,.012,'8c4226',CLOTH,5);
@@ -167,7 +237,9 @@ function understory(m){
      const size=r(.037,.113)*(1-.29*k);
      const tip=shift(p,size*s,-size*r(.879,1.41),r(.013,.047));
      const c=r()<.07?'e39d47':r.pick(scarlet);
-     leaf(m,p,tip,size*.47,r(-1.26,1.26),tint(c,.994-.216*k),LEAF);
+     const tilt=r(-1.26,1.26),hue=tint(c,.994-.216*k);
+     if(painted)blade(m,p,tip,size*.366,tilt,[s*size*.14,size*.23,.009],hue);
+     else leaf(m,p,tip,size*.47,tilt,hue,LEAF);
     }
    }
    m.tube(path,.006,'69462a',WOOD,3);
@@ -201,8 +273,15 @@ uniform vec3 focus;
 uniform vec4 protect[6];
 varying float kind,cover;
 varying vec3 world,colour,normalWorld,ray;
+#ifdef DUSK
+varying vec2 stroke;
+varying vec3 still;
+#endif
 void main(){
  kind=surface;colour=pigment;
+ #ifdef DUSK
+ stroke=uv;still=position;
+ #endif
  vec3 q=position;
  float t=windTime;
  float w=.793*sin(t*1.16+q.z*.746)+.387*cos(t*2.174+q.x*.673);
@@ -241,6 +320,11 @@ uniform vec3 energy,spell,sun,eye;
 uniform float reflection,sea;
 varying float kind,cover;
 varying vec3 world,colour,normalWorld,ray;
+#ifdef DUSK
+uniform sampler2D gouache;
+varying vec2 stroke;
+varying vec3 still;
+#endif
 void main(){
  if(reflection>.5&&world.y<sea-.012)discard;
  float gap=fract(52.982*.999*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
@@ -249,9 +333,43 @@ void main(){
  float light=dot(sun,n),edge=1.-abs(dot(eye,n));
  float direct=step(ray.z-.0011,texture2D(shadowInk,ray.xy).r);
  direct=mix(direct,1.,smoothstep(.41,.498,max(abs(ray.x-.5),abs(ray.y-.5))));
+ vec3 c=colour;
+ #ifdef DUSK
+ // Drag the pigments with the leaf right through the wind animation.
+ // Broad shapes describe each spray, with a warm glint on a few edges.
+ vec2 panel=still.yx+still.z*vec2(.147,.426);
+ if(abs(kind-2.)<.1){
+  float load=texture2D(gouache,panel*vec2(.336,.478)).g;
+  float dry=texture2D(gouache,panel*vec2(.83,2.1)+.033*stroke.yx).g;
+  float ridge=smoothstep(.47,.91,stroke.x+.37*(dry-.53));
+  float gleam=smoothstep(.52,.74,dry+.043*stroke.y);
+  float lightness=.512*colour.r+.106*direct+.158*abs(light)+.138*stroke.y;
+  lightness+=.907*(load-.54)+.63*(dry-.54);
+  vec3 shade=mix(vec3(.144,.072,.176),vec3(.458,.081,.122),smoothstep(.19,.57,lightness));
+  vec3 flame=mix(vec3(.708,.121,.074),vec3(.973,.411,.121),smoothstep(.71,1.14,lightness));
+  c=mix(shade,flame,smoothstep(.353,.957,lightness));
+  c+=vec3(.247,.207,.102)*gleam*ridge;
+  c+=vec3(.178,.309,.051)*smoothstep(.188,.451,colour.g)*(.41+.86*gleam);
+  c+=vec3(.173,.087,.035)*(dry-.54);
+ }else if(kind<1.5){
+  c*=.792+.45*direct+.221*max(0.,light);
+ }else{
+  // Tapered glaze and broken, twisting lines of raw sienna. Thin twigs
+  // have no ring coordinates and share the movement of the canopy.
+  vec2 grainUV=vec2(stroke.y,stroke.x+.053*sin(stroke.y*3.142));
+  if(stroke.y==0.)grainUV=panel;
+  float grainLoad=texture2D(gouache,grainUV*vec2(.32,2.)).g;
+  float bristle=texture2D(gouache,grainUV*vec2(.63,5.)).g;
+  float pigment=.712*(grainLoad-.54)+.91*(bristle-.54);
+  float value=.342+.134*direct+.278*light+pigment;
+  c=mix(vec3(.069,.073,.143),vec3(.349,.156,.117),smoothstep(.11,.65,value));
+  c+=vec3(.322,.231,.095)*smoothstep(.542,.988,value);
+  c+=vec3(.546,.389,.173)*smoothstep(.583,.808,bristle)*(.77+.23*direct);
+  c+=vec3(.237,.154,.057)*edge*edge*max(0.,light+.43);
+ }
+ #else
  vec3 paper=texture2D(grain,world.xy*vec2(1.866,.493)+world.z*.164).rgb;
  float wash=paper.r*.6+paper.g*.4;
- vec3 c=colour;
  if(abs(kind-2.)<.1){
   float glimmer=smoothstep(.56,.914,wash+.11*edge);
   c*=vec3(1.,.823,.781)*(.616+.258*abs(light)+.329*direct+.338*(wash-.47));
@@ -264,6 +382,7 @@ void main(){
   c*=.664+.262*direct+.48*max(0.,light)+.412*(wash-.427);
   c+=vec3(.253,.111,.032)*edge*edge*direct;
  }
+ #endif
  c+=energy*exp(-1.364*length(world-spell));
  gl_FragColor=vec4(c,reflection>.5?1.:.53);
 }`;
@@ -314,10 +433,11 @@ function castOff(root,clock){
 export function grove(art){
  const court=group(art.solids),air=group(art.hidden??art.stage);
  const crown=new Forge(),banks=new Forge();
- willow(crown);understory(banks);
+ willow(crown,art.illumination);understory(banks,art.illumination);
  const clock={value:0},positions=Array.from({length:6},()=>new T.Vector4(0,0,0,0));
  const uniforms={...art.u,windTime:clock,protect:{value:positions},closeView:{value:0},focus:{value:new T.Vector3()}};
  const paint=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,side:T.DoubleSide});
+ if(art.illumination)paint.defines.DUSK=1;
  const tree=crown.bake(court,paint);tree.name='The willow at the western crossing';
  const ivy=banks.bake(court,art.paint);ivy.name='Copper rushes and red ivy';
  const leaves=castOff(air,clock);

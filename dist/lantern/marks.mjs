@@ -70,6 +70,8 @@ export function makeMarks(node,board,rules,world){
   const small=w<670||h<485;
   const box={left:8,right:w-(insets.right||0),top:insets.top-3,bottom:h-insets.bottom+6};
   const taken=[],avoid=legal.map(at=>project(at,.05));
+  const halo=world.art.illumination?.haloBounds(world.art.project);
+  if(halo)taken.push(halo);
   const actors=s.units.filter(u=>u.hp&&!(s.airborne&&birdParts.includes(u.id)));
   for(const u of actors){
    const joint=birdParts.includes(u.id)&&(world.cast.lord||world.cast.bird)?.anchor(u.id),face=joint&&u.id==='boss';

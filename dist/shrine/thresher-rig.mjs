@@ -81,6 +81,7 @@ export function colossus(art){
    case 'censer':return world(arms[1].tool,[0,-.067,.735]);
    case 'flame':return world(arms[1].tool,[0,1.185,-.081]);
    case 'halo':case 'head':case 'face':return world(falcon,[0,.066,.661]);
+   case 'crest':return world(falcon,mill.crestJewel);
    case 'heart':return world(axle,[0,0,.457]);
    case 'drum':return world(body,[0,2.31,.755]);
   }

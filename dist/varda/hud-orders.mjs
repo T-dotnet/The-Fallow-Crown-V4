@@ -4,8 +4,11 @@ import {esc,glyph,life,likeness,portrait} from './hud-art.mjs';
 import {brocade,orderFrame} from '../shrine/battle-ornaments.mjs';
 import {commandButton,endFrame,locket,purse,turnBanner} from '../v2/command-art.mjs';
 import {currentAP} from '../v2/campaign-hud.mjs';
-import {campaign3} from '../v3/routes.mjs';
+import {campaign3,isV4} from '../v3/routes.mjs';
+import {targetControls} from '../v4/ui/orders.mjs';
 import {commandRow} from '../v3/command/field.mjs';
+import {hpForecast,impactBar} from '../v4/ui/impact.mjs';
+import {matchup,matchupBar} from '../v4/ui/matchup.mjs';
 import {artCopy,chanceLabel,targetState} from '../v3/command/weather.mjs';
 import {supplies} from '../shrine/provisions.mjs';
 import {fieldArt} from './plunder.mjs';
@@ -88,7 +91,7 @@ export function after(vm,rules,board){
  const line=names.length?'Next · '+names.join(' → '):'';
  const budget=s.timeline?actor.ap+' AP left':count(s.units.filter(u=>hero(u)&&u.hp&&(!u.moved||!u.acted)).length,'hero')+' ready';
  let [title,...rest]=q.summary.split(' · ');
- let detail=rest.join(' · '),lethal=next.result==='loss',warning=false;
+ let detail=rest.join(' · '),lethal=next.result==='loss',warning=false,projected=next;
  if(id==='hour'&&!next.result){
   const fighter=find(s,q.target);
   return {title:parts(['Turn the Hour',fighter.name+' '+q.tile+' → '+q.echo]),
@@ -106,7 +109,7 @@ export function after(vm,rules,board){
   // A free move is only a prediction of danger. A handoff, on the other
   // hand, can resolve an enemy before the player gets control back.
   const resolves=end||s.timeline&&finish;
-  const projected=resolves?next:rules.preview(next,'round').state;
+  if(!resolves)projected=rules.preview(next,'round').state;
   const tracked=resolves?s.units.filter(u=>present(u)&&u.side!=='enemy'):[actor];
   const changes=tracked.flatMap(u=>{
    const n=find(projected,u.id);
@@ -129,7 +132,8 @@ export function after(vm,rules,board){
   });
   detail=parts([detail,...missing]);
  }
- return {title,detail,line,lethal,warning};
+ const pair=matchup(s,id,target,q.events,projected);
+ return {title,detail,line,lethal,warning,...hpForecast(s,projected,id,target),...(pair?{pair}:{})};
 }
 
 export function choice(o,s,board){
@@ -181,7 +185,8 @@ function toolbar(vm,items,u){
   const hint=parts([label,s.timeline&&selected&&pick.label,ap,o?.reason||o?.description,ready&&'Turn the Hour ready']);
   const pressed=id===mode||!!selected,enabled=art||bag||o?.enabled;
   const mark=selected?pick.id:ready?'hour':id;
-  if(s.timeline||third)return commandButton(id,esc(label),esc(hint),pressed,!!enabled,mark==='arts'||mark==='bag'?'':glyph(mark),ap);
+  if(s.timeline||third)return commandButton(id,esc(label),esc(hint),pressed,!!enabled,mark==='arts'||mark==='bag'?'':glyph(mark),ap,
+   selected&&{label:pick.label,focus:pick.cost});
   return '<button data-do="'+id+'" aria-pressed="'+pressed+'" aria-disabled="'+!enabled+'" title="'+esc(hint)+'">'+
    (pressed?orderFrame:'')+(mark==='bag'?purse:glyph(mark))+'<span>'+esc(label)+'</span></button>';
  }).join('');
@@ -208,9 +213,12 @@ export function orders(vm,board,rules){
   if(state)q.title+=' · '+state;
   const action=q.lethal?'Proceed':mode==='end'?endLabel(s):'Confirm';
   notice=parts([q.title,q.detail,q.line]);
+  const duel=q.pair&&selected&&matchupBar(q.pair,{choice:selected,picture:portrait,glyph,
+   detail:parts([q.title,q.detail]),line:q.line,format:chanceLabel});
   panel='<div class="aim'+(q.lethal?' fatal':q.warning?' warning':'')+'">'+
    '<button data-do="cancel" aria-label="Cancel order">'+glyph('close')+'</button>'+
-   '<div><strong>'+esc(q.title)+'</strong> '+chanceLabel(esc(q.detail))+(q.line?'<small>'+esc(q.line)+'</small>':'')+'</div>'+
+   (duel||'<div><strong>'+esc(q.title)+'</strong> '+chanceLabel(esc(q.detail))+impactBar(q)+(q.line?'<small>'+esc(q.line)+'</small>':'')+'</div>')+
+   (isV4()&&vm.target?targetControls(rules.targets(s,mode),vm.target):'')+
    '<button class="resolve" data-do="confirm" '+(q.invalid?'disabled':'')+'>'+action+'</button></div>';
  }else if(mode==='hour'){
   notice='Turn the Hour · Choose a marked fighter';

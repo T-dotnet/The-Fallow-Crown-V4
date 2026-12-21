@@ -43,7 +43,7 @@ function booth(ctx,p,yaw,colour,level){
 export function feast(ctx){
  const {k,board,base:m}=ctx;
  pavilion(ctx);
- barge(ctx);
+ if(!ctx.art.diorama)barge(ctx);
  for(const s of both){
   const tile=board.goals[s<0?0:1];
   gate(ctx,tile,[s*6.916,0,-2.156],{yaw:-s*.79});
@@ -400,6 +400,7 @@ export function courier(ctx){
  const west=board.cell('B2').y,east=board.cell('K1').y;
  eaves(ctx,[-1.297,0,-5.241],west+.086,jade);
  eaves(ctx,[1.227,0,-5.722],east+.417,russet);
+ if(ctx.art.diorama)return;
  eaves(ctx,[-6.884,0,-.294],1.607,marine);
  eaves(ctx,[7.083,0,.26],1.862,jade);
  eaves(ctx,[3.977,0,4.695],.629,russet);

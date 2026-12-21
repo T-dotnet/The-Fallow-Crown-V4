@@ -34,15 +34,34 @@ const icons={
 // Seals for the more advanced jobs borrow these same weapons and elements.
 Object.assign(icons,callingIcons(icons,tools));
 
+// The two V4 sheets are read left to right, top to bottom. Store the
+// coordinates on the mount so cached sigils work across editions. Only
+// V4's stylesheet uses them, leaving the inline drawing as the default.
+const tiles=new Map();
+for(const [sheet,names] of Object.entries({
+ orders:['move','strike','arts','bag','guard','end','beacon','tide',
+  'camera','forecast','tiles','details','rally','tonic','mallet','crown'],
+ arts:['bash','pin','lantern','heart','ember','frost','lightning','channel',
+  'salt','balm','options','auto','map','book','village','coin']
+})){
+ names.forEach((name,i)=>tiles.set(name,` data-miniature="${sheet}" data-cell="${i%4}-${Math.floor(i/4)}"`));
+}
+for(const [name,key] of Object.entries({I:'beacon',V:'crown',arrow:'pin',health:'heart',
+ healthPotion:'heart',home:'village',inspect:'details',storm:'lightning'}))tiles.set(name,tiles.get(key));
+export const miniatureTile=name=>tiles.get(name)||'';
+
 // Keep identical SVG markup between a menu entry, order and report. Only
 // the outer class changes when a command fills an illuminated mount.
+const hasIcon=name=>Object.prototype.hasOwnProperty.call(icons,name);
 export function miniature(name,cls){
- const shape=Object.hasOwn(icons,name)?icons[name]:icons.info;
- return `<svg xmlns="http://www.w3.org/2000/svg" class="${cls}" aria-hidden="true" focusable="false" width="1em" height="1em" viewBox="0 0 32 32" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`;
+ const key=hasIcon(name)?name:'info';
+ // Storm is a cloud on the weather dial and a bolt in the Arts palette.
+ const tile=cls==='sky-art'?'':miniatureTile(key);
+ return `<svg xmlns="http://www.w3.org/2000/svg" class="${cls}" aria-hidden="true" focusable="false" width="1em" height="1em" viewBox="0 0 32 32" stroke-linecap="round" stroke-linejoin="round"${tile}>${icons[key]}</svg>`;
 }
 const stamps=new Map();
 export function icon(name){
- const key=Object.hasOwn(icons,name)?name:'info';
+ const key=hasIcon(name)?name:'info';
  if(!stamps.has(key))stamps.set(key,miniature(key,'sigil sigil-'+key));
  return stamps.get(key);
 }

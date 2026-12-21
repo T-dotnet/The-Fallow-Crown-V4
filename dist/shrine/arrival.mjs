@@ -1,5 +1,6 @@
 import {step,painting} from './arrival-frame.mjs';
-import {campaignArt} from './campaign-art.mjs';
+import {diaryArt} from './diary-art.mjs';
+import {campaignArt,chapterPainting,chapterCrop} from './campaign-art.mjs';
 import {acts,chapters} from './chronicle.mjs';
 import {northernChapters} from './winter-story.mjs';
 export {step};
@@ -32,9 +33,14 @@ export function arrival(load,id,fallback){
  if(!load.querySelector('#progress').hidden)load.querySelector('#loading').textContent=chapter.location;
  step(load,'entry');
 
- const diary={image:'/shrine/art/diary/'+id+'.webp',folio:true};
+ const diary={image:diaryArt('/shrine/art/diary/'+id+'.webp'),folio:true};
  const crop=crops[id]||'center';
- if(chapter===choir)painting(load,{image:'/v2/queen.webp',crop});
+ const image=chapterPainting(chapter);
+ const sanctuary={image:'/v2/queen.webp',crop};
+ if(image&&id==='glassfen'&&load.ownerDocument.defaultView?.matchMedia?.('(max-aspect-ratio: 3/4)').matches)
+  painting(load,{image:'/v4/art/glassfen-detail.webp',crop:'center top',fallback:{image,crop:chapterCrop(chapter)}});
+ else if(image)painting(load,{image,crop:chapterCrop(chapter),fallback:chapter===choir?sanctuary:diary});
+ else if(chapter===choir)painting(load,sanctuary);
  else if(chapter.contract||!winter&&!south[id])painting(load,{...diary,crop});
  else painting(load,{image:winter?campaignArt(id):'/shrine/art/'+south[id]+'.webp',crop,fallback:diary});
  return chapter;

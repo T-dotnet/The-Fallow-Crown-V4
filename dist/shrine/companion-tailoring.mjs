@@ -4,7 +4,7 @@
 import {GLAZE,METAL,CLOTH,SKIN,brass,gold,gilt,ivory,PI,TAU,sin,cos,
  shift,lerp,blend,tint,zero,rng,spin} from './forge.mjs';
 import {STEEL,LEATHER,ENAMEL,BROCADE,FUR} from './materials.mjs';
-import {edging,tailored} from './companion-weave.mjs';
+import {edging,tailored,turnCloth,combFleece} from './companion-weave.mjs';
 
 const onyx='111b2b',mahogany='633322',brandy='824322',copper='bb7036';
 const row=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n,i));
@@ -37,13 +37,13 @@ function fasten(m,p,r,id){
 }
 // A wool collar crosses the breast on the bias. Each pass has a lip and
 // turns back at the seam. The upper fold lies behind the wearer's chin.
-export function shawl(m,id){
+export function shawl(m,id,lined=false){
  const [shade,mid,top,light,jewel]=palette[id];
  const right=id==='guard'||id==='mage'?1:-1;
  const healer=id==='healer',bow=id==='archer',mage=id==='mage';
  const breadth=bow?.942:mage?1.07:healer?.97:1;
  m.lathe(zero,[[.312,.133,.105],[.354,.121,.11],[.389,.088,.079],[bow?.434:.423,bow?.06:.054,bow?.064:.047]],
-  j=>j===2?mid:shade,BROCADE,20,0,.42,(q,a)=>shift(q,0,.009*sin(2*a)-(bow?.013:.021)*cos(a)));
+  j=>j===2?mid:shade,BROCADE,20,0,lined?.85:.42,(q,a)=>shift(q,0,.009*sin(2*a)-(bow?.013:.021)*cos(a)));
  for(let j=0;j<3;j++){
   const hue=[shade,mid,top][j];
   const y=.315+j*(bow?.032:.035),w=.177-.023*j;
@@ -60,7 +60,8 @@ export function shawl(m,id){
   const first=m.tags.length;
   const rings=m.lathe(zero,profile.map(([h,w,r])=>[h,w*breadth,r]),i=>[
     tint(hue,.56),j===0?brass:tint(hue,.72),hue,blend(hue,light,.16),blend(hue,light,.36),tint(hue,.71)
-   ][i],BROCADE,32,0,.46,wave);
+   ][i],BROCADE,32,0,lined?.92:.46,wave);
+  if(lined)turnCloth(m,first,32);
   if(j===2)edging(m,first+2*32*6,32,2,8);
   if(j===0||j===2){
    const fold=rings[2];
@@ -167,7 +168,7 @@ export function spaulder(m,s,id,p){
 
 // The outside of the winter roll is sheared in clumps; the long tips below
 // the seam catch the light even from the top of a steep tactical camera.
-export function fleece(m,id){
+export function fleece(m,id,lined=false){
  if(id==='scout')snowCowl(m);
  const smith=id==='smith',pick=rng(smith?718:377);
  const palette=smith?['d5a261','ebd397','bd8451','ffe5ae']:['908075','68544c','b5a99c','c8c0ab'];
@@ -179,7 +180,9 @@ export function fleece(m,id){
   const b=point(pick(.006,.021),pick(-.09,.09));
   const c=shift(point(pick(.009,.025),pick(-.084,.099)),0,pick(-.032,-.012));
   const color=pick.pick(palette);
-  m.tube([a,b,c],[.012,.018,.0018],color,FUR,5);
+  const tuft=[a,b,c],first=m.tags.length;
+  m.tube(tuft,[.012,.018,.0018],color,FUR,5);
+  if(lined)combFleece(m,first,tuft,5);
   for(const s of [-1,1])m.tube([shift(b,s*.008,.013,.008),shift(b,s*.017,-.007,.009),shift(c,s*.012,-.009,.008)],
     [.003,.004,.0005],s>0?ivory:color,FUR,3);
  }
@@ -200,17 +203,29 @@ export function flyaways(m,id){
   for(let i=0;i<n;i++){
    const k=i/(n-1),phase=pick(-.68,.7);
    const length=(pale?.278:short?.149:old?.133:.193)-k*.057+pick(-.019,.011);
-   const width=pick(.004,.0084);
+   const width=pick(.003,.0064);
    const path=row(12,t=>{
     const coil=t*(short?8.2:old?5.9:10.9)+phase+k*2.7;
     const curl=Math.max(0,t-.65)**2;
+    if(pale)return [
+     s*(.078+.018*k+.012*sin(PI*t)+.009*cos(coil)),
+     .18-(length-.071-.032*k)*t+.005*sin(coil),
+     .066-.059*k+.009*sin(coil)+.031*t-.14*k*curl
+    ];
+    // Ana tucks her hair beneath the veil and Zora under the hood.
+    // Their short tips turn back toward the ear as they leave the cheek.
+    if(short)return [
+     s*(.075+.017*k+.009*sin(PI*t)+(.005+.004*t)*cos(coil)),
+     .166-length*t+.004*sin(coil)+.052*curl,
+     .063-.059*k+.008*sin(coil)+.008*t-.25*curl
+    ];
     return [
-     s*((old?.079:.067)+.023*k+.018*sin(PI*t)+(.007+.009*t)*cos(coil)-.077*curl),
-     (pale?.187:.162)-length*t+.005*sin(coil),
-     (old?.048:.068)-.074*k+.011*sin(coil)+.028*t+curl*(pale?.377:.081)
+     s*((old?.082:.073)+.023*k+.014*sin(PI*t)+(.006+.006*t)*cos(coil)-.035*curl),
+     .162-length*t+.005*sin(coil),
+     (old?.045:.065)-.074*k+.009*sin(coil)+.021*t-.073*curl
     ];
    });
-   const radii=row(12,u=>.0004+width*(.12+sin(PI*u)**.733)*(1-.32*u));
+   const radii=row(12,u=>.00024+width*(.05+sin(PI*u)**.733)*(1-.37*u));
    m.tube(path,radii,i%3?mid:dark,GLAZE,5);
    if(i%2===0)m.tube(path.map((q,j)=>shift(q,.16*s*radii[j],0,.88*radii[j])),
     radii.map(v=>v*.16),bright,GLAZE,3);
@@ -360,12 +375,15 @@ function nape(m,id,colors){
   }
  }
  if(bow){
+  // Thin copper strands cross the part at different heights. The ends
+  // return into the temple locks before reaching the archer's eyes.
   for(let j=0;j<5;j++){
    const path=row(10,t=>[
-    .073-.143*t,.182-.043*t-.006*j+.008*sin(PI*t),
-    .071+.039*sin(PI*t)-.002*j
+    .059-.124*t+.007*sin(PI*t*1.8+j),
+    .19-.04*t-.0033*j+.008*sin(PI*1.66*t+j*.71),
+    .071+.037*sin(PI*t*.95)+.005*cos(t*4.7+j)
    ]);
-   m.tube(path,row(10,t=>.0006+.012*sin(PI*t)**1.39),j%2?dark:mid,GLAZE,5);
+   m.tube(path,row(10,t=>.0004+(.008-.0009*j)*sin(PI*t)**1.39),j%2?dark:mid,j%2?FUR:GLAZE,5);
   }
  }
  if(id==='healer'){

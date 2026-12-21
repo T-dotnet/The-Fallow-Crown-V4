@@ -593,7 +593,7 @@ function lamplight(art,fires,r){
   if(p[0]!==4.68)primitive([p[0],.014,p[2]],square,'ff9b37',4,scale,phase,.71);
  }
  for(let j=0;j<110;j++){
-  const p=arc([0,0,.47],r(0,TAU),r(j%4?4.07:2.1,7.56));
+  const p=arc([0,0,.47],r(0,TAU),r(j%4?4.07:2.1,art.diorama?5.53:7.56));
   const color=r.pick(petals),k=r(.047,.105),phase=r(0,TAU);
   primitive(p,[[-.55,0,0],[.143,.136,.328],[.51,.03,0]],color,3,k,phase);
   primitive(p,[[-.55,0,0],[.042,.193,-.264],[.51,.03,0]],tint(color,.69),3,k,phase);

@@ -14,7 +14,7 @@ const pages=[
 
 // Run the real classic script in isolation, using the markers in each
 // shipped shell. Deliver observer batches explicitly, without wall time.
-function shell(file,search=''){
+function shell(file,search='',hostname='game.test'){
  const source=read(file).replace(/<(noscript|template)\b[^>]*>[\s\S]*?<\/\1>/g,'');
  const find=regex=>source.match(regex)?.[0]||'';
  const script=find(/<script [^>]+data-passage[^>]*>/);
@@ -56,7 +56,7 @@ function shell(file,search=''){
   disconnect(){changes=null}
  }
  const context={window,document,navigator,MutationObserver,URLSearchParams,
-  location:{search,reload(){attempts++}},
+  location:{search,hostname,reload(){attempts++}},
   setTimeout(fn,ms){tick=fn;delay=ms;return 7},clearTimeout(){tick=null},
   addEventListener(event,fn){handlers[event]=fn},
   removeEventListener(event,fn){if(handlers[event]===fn)delete handlers[event]}
@@ -137,6 +137,20 @@ test('A broken module reports immediately. Optional assets and cancelled errors 
  s.handlers.unhandledrejection({target:s.window});
  assert.match(s.controls.p.textContent,/offline/);
  s.ready();s.released();
+});
+
+test('Local V4 loading and recovery still work without an internet connection',()=>{
+ for(const host of ['127.0.0.1','localhost','[::1]']){
+  const s=shell('v4/index.html','',host);
+  s.navigator.onLine=false;
+  s.boot();s.slow();
+  assert.match(s.controls.p.textContent,/Still loading/);
+  s.handlers.error({target:{tagName:'SCRIPT'}});
+  assert.match(s.controls.p.textContent,/could not open/);
+  s.controls.button.onclick();
+  assert.equal(s.attempts,1);
+  s.ready();s.released();
+ }
 });
 
 test('Recovery stays out of an already ready page, including in the gap before its observer callback',()=>{

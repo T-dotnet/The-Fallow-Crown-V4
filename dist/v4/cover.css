@@ -1,0 +1,213 @@
+/* The portrait, lettering and sash are separate plates so the whole title
+   stays legible when a narrow view moves the portrait above the menu. */
+body[data-page=title] {background:#031d21}
+body[data-page=title] #folio {overflow:auto}
+.front {
+ --center:20.4vw;
+ --mark:min(31vw,42.5dvh);
+ --choice:clamp(16px,min(1.55vw,2.44dvh),32px);
+ --pitch:clamp(34px,5.35dvh,75px);
+ --edge:clamp(16px,3.45vmin,55px);
+ --paper:#ffeac3;
+ --ink:#031d21;
+ position:relative;isolation:isolate;display:flex;align-items:center;
+ min-height:100%;padding-block:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-bottom));
+ background:var(--ink);color:var(--paper);
+}
+.painting,.painting img,.painting::after,.starlight {position:absolute;inset:0;pointer-events:none}
+.painting {z-index:-1;overflow:hidden}
+/* The square print devotes its full height to Mara. Continue the dark ink
+   under the menu instead of enlarging an empty third of a wide plate. */
+.painting img {
+ left:auto;width:min(62%,107dvh);height:100%;object-fit:cover;object-position:20% 5%;
+ mask-image:linear-gradient(90deg,transparent,#000 10%);
+}
+.painting::after {
+ content:"";opacity:.24;background:url(ui/leaf-grain.svg);
+ mask-image:linear-gradient(90deg,#000,transparent 40%);
+}
+.front-column {
+ width:calc(var(--center)*2);display:flex;flex-direction:column;align-items:center;
+ text-align:center;position:relative;
+}
+.front h1 {width:var(--mark);position:relative}
+.front h1 img {display:block;width:100%;height:auto}
+.front h1::after {
+ content:"";position:absolute;inset:0;background:url(ui/leaf-grain.svg);
+ mask:url(ui/wordmark.svg) center/contain no-repeat;opacity:.7;pointer-events:none
+}
+.front nav {
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ margin-top:3.15dvh;font:540 var(--choice)/1.2 var(--serif);
+}
+.front :is(a,button) {touch-action:manipulation;text-decoration:none;position:relative}
+.front nav :is(a,button),.services button {
+ color:var(--paper);letter-spacing:.065em;display:inline-flex;justify-content:center;align-items:center;
+ height:var(--pitch);padding:0 .72em;
+ text-shadow:0 1px 3px #031115,0 0 10px #031115;
+ transition:color .16s,filter .16s;
+}
+.front nav .primary {
+ font-size:1.11em;font-weight:650;line-height:1.06;color:#fff2c7;
+ letter-spacing:.084em;text-shadow:0 1px #6b1509;
+ --sash:max(48px,min(5.6vw,8.2dvh));
+ width:min(29vw,43dvh);height:var(--sash);
+ padding-inline:0;margin-bottom:1.2dvh;
+ background:url(ui/sash.svg) center/100% 100% no-repeat;
+}
+/* Leave the full width below the ribbon for the destination, including
+   long chapter names and Heroic saves on short landscape screens. */
+.front nav #start {
+ display:grid;grid-template-columns:100%;grid-template-rows:var(--sash) auto;
+ height:auto;background-position:center top;background-size:100% var(--sash);
+}
+.front nav #start small {
+ font:550 clamp(13px,.65em,22px)/1.18 var(--body);letter-spacing:.02em;color:#ffeabf;
+ text-shadow:0 1px 4px #031115;text-wrap:balance;
+}
+#panel details {border-top:1px solid var(--rule);margin-inline:3px}
+#panel summary {cursor:pointer;padding:12px 2px;color:var(--cream);font-weight:650}
+#panel summary::marker {color:var(--gold)}
+#panel summary:focus-visible {outline-offset:-2px}
+#panel details p:first-of-type {margin-top:0}
+.files {display:flex;align-items:center}
+.front #save:disabled {display:none}
+.files:has(#save:enabled)::before,.services>i {
+ content:"";flex:none;display:block;width:.34em;height:.34em;
+ background:#f24824;transform:rotate(45deg);
+}
+.files #save {order:-1}
+.unread {
+ position:absolute;left:100%;transform:translateX(-.49em);
+ padding:.11em .29em;min-width:1.55em;
+ font:675 .68em/1.3 var(--body);letter-spacing:.01em;text-shadow:none;
+ border-radius:50%;border:1px solid #efad4e;background:#ae2511;color:#ffeaba;
+}
+.services {
+ display:flex;align-items:center;justify-content:center;
+ font:540 clamp(13px,min(1.2vw,1.95dvh),23px)/1.3 var(--body);
+ margin-top:2.55dvh;padding-top:1.15dvh;position:relative;
+}
+.services::before {
+ content:"";position:absolute;top:0;left:0;right:0;height:1px;
+ background:linear-gradient(90deg,transparent,#eeb050a6,transparent);
+}
+.services button {color:#eed2a2;height:clamp(40px,4.7dvh,56px);padding-inline:1em;gap:.45em;letter-spacing:.03em}
+.services button .sigil {width:1.18em;height:1.18em;color:#efbd6b}
+.controls {
+ position:absolute;top:max(var(--edge),env(safe-area-inset-top));
+ right:max(var(--edge),env(safe-area-inset-right));display:flex;gap:clamp(8px,1.25vmin,15px);
+}
+.controls button {
+ width:clamp(42px,5.2vmin,62px);aspect-ratio:1;border-radius:50%;
+ color:#ffe5a1;border:1px solid #e7b758;background:#022025ed;
+ box-shadow:0 1px 5px #1405086b,inset 0 0 0 3px #062027,inset 0 0 0 4px #d4aa5e45;
+}
+.controls :is(svg,.sigil) {width:48%;height:48%;color:inherit}
+.controls #sound .sigil {width:57%;height:57%}
+.folio-number {
+ position:absolute;right:var(--edge);bottom:var(--edge);
+ font:600 clamp(12px,1.7vmin,18px)/1 var(--serif);letter-spacing:.09em;
+ color:#ffe3ac;text-shadow:0 1px 4px #190b04,0 0 5px #080814,0 0 9px #080814;
+}
+.front :is(button,a):focus-visible {outline:2px solid #ffe083;outline-offset:1px}
+@media(hover:hover) {
+ .front nav :is(a,button):hover:not(:disabled),.services button:hover:not(:disabled) {
+  color:#ffbd5f;filter:none;
+ }
+ .front nav .primary:hover:not(:disabled) {color:#fff3cb;filter:brightness(1.18)}
+ .controls button:hover:not(:disabled) {color:#ffdf97;background:#96200e}
+}
+.front nav :is(a,button):active:not(:disabled) {filter:brightness(.82)}
+.starlight i {
+ position:absolute;display:block;width:clamp(3px,.65vmin,9px);aspect-ratio:1.3;
+ background:#ffdf78;clip-path:polygon(0 50%,41% 38%,53% 0,60% 38%,100% 50%,60% 61%,50% 100%,40% 61%);
+ opacity:0;animation:votive 7s linear infinite;
+}
+@keyframes votive {
+ 0% {opacity:0;transform:translate(0,0) scale(.5)}
+ 48% {opacity:.97;transform:translate(7px,-2.8vh) scale(1)}
+ 100% {opacity:0;transform:translate(-2px,-6vh) scale(.35)}
+}
+@media(min-aspect-ratio:21/10) {
+ .front {--center:25vw}
+ .painting img {width:110dvh}
+}
+@media(min-aspect-ratio:9/10) and (min-height:631px) {
+ .front:has(#save:enabled) {--pitch:clamp(31px,5.08dvh,72px);--mark:min(31vw,39dvh)}
+}
+@media(max-aspect-ratio:13/10) {
+ .front {--center:22vw;--choice:clamp(15px,1.78vw,27px);--pitch:min(5.6dvh,5.65vw)}
+ .painting img {width:59%;object-position:19% top}
+ .front nav .primary {width:35vw;--sash:max(48px,6.4vw)}
+}
+@media(max-aspect-ratio:9/10) {
+ .front {
+  --center:50%;--mark:min(56vw,24dvh);
+  --choice:clamp(15px,min(4.25vw,2.29dvh),28px);
+  --pitch:clamp(33px,4.76dvh,69px);
+  padding-top:36dvh;padding-bottom:max(20px,calc(12px + env(safe-area-inset-bottom)));
+  align-items:flex-end;
+ }
+ .painting img {
+  width:100%;height:46dvh;object-position:44% 17%;
+  mask-image:linear-gradient(to bottom,black 62%,#000b 76%,transparent 97%);
+ }
+ .painting::after {mask-image:linear-gradient(0deg,#000,transparent 68%)}
+ .front h1 {filter:drop-shadow(0 2px 4px #011215)}
+ .front nav {margin-top:1.55dvh}
+ .front nav .primary {width:min(71vw,36dvh);--sash:max(48px,min(13vw,7dvh));margin-bottom:.8dvh}
+ .front:has(#save:enabled) {--mark:min(51vw,22dvh);--pitch:clamp(32px,4.35dvh,62px);padding-top:34dvh}
+ .services {margin-top:1.4dvh;padding-top:.6dvh;font-size:clamp(13px,1.92dvh,19px)}
+ .controls button {width:40px}
+ .folio-number {right:16px;bottom:15px;font-size:11px}
+}
+@media(max-width:360px) and (max-aspect-ratio:9/10) {
+ .services button {padding-inline:.81em}
+}
+@media(max-height:670px) and (max-aspect-ratio:9/10) {
+ .front,.front:has(#save:enabled) {
+  --pitch:clamp(29px,5.08dvh,33px);--mark:min(46vw,20dvh);
+  padding-top:30dvh;padding-bottom:max(16px,env(safe-area-inset-bottom));
+ }
+ .front nav {margin-top:1.45dvh}
+ .front nav .primary {--sash:max(42px,min(13vw,7dvh))}
+ .services {margin-top:1.1dvh;padding-top:0}
+ .services button {height:34px}
+ .painting img {height:40dvh}
+ .folio-number {display:none}
+}
+@media(max-height:630px) and (min-aspect-ratio:9/10) {
+ .front {--center:22vw;--pitch:clamp(30px,5.35dvh,36px);--mark:min(31vw,38dvh);--choice:clamp(14px,min(1.95vw,3.02dvh),18px)}
+ .front nav {margin-top:2dvh}
+ .front nav .primary {width:min(35vw,50dvh);--sash:max(40px,9.35dvh)}
+ .services {margin-top:1.7dvh;padding-top:.4dvh}
+ .services button {height:34px}
+ .front:has(#save:enabled) {--mark:min(30vw,34dvh)}
+}
+@media(max-height:478px) and (min-aspect-ratio:9/10) {
+ .front,.front:has(#save:enabled) {--center:22vw;--mark:31dvh;--choice:clamp(13px,3.66dvh,17px);--pitch:clamp(29px,7.55dvh,36px);padding-block:10px}
+ .painting img {width:min(58%,109dvh);object-position:22% top}
+ .painting::after {
+  opacity:1;mask-image:none;
+  background:radial-gradient(ellipse 49% 21% at 8% 98%,var(--ink) 35%,transparent);
+ }
+ .front nav .primary {--sash:max(35px,10.5dvh);width:min(39vw,54dvh)}
+ .front:has(#save:enabled) {--mark:26dvh}
+ .services {margin-top:.9dvh}
+ .controls button {width:37px}
+ .folio-number {font-size:10px}
+}
+@media(max-height:350px) and (min-aspect-ratio:9/10) {
+ .front,.front:has(#save:enabled) {--pitch:26px;--mark:22dvh;padding-block:8px}
+ .services button {height:30px;padding-inline:.65em}
+ .front nav .primary {margin-bottom:1px}
+}
+@media(prefers-reduced-motion:reduce) {
+ .starlight {display:none}
+ .front :is(a,button) {transition:none}
+}
+@media(forced-colors:active) {
+ .front nav .primary {outline:2px solid}
+ .front h1::after {display:none}
+}

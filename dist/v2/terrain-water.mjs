@@ -5,19 +5,19 @@ import {point} from './board.mjs';
 // The mirror, sun and depth buffers are the ones already made by makePaint.
 // A drawing of the masonry in the water shader keeps foam in contact with
 // the four mouths of the falls, the steps and the flooded lip of the court.
-const waterVertex=`
+const waterVertex=(bounded=false)=>`
 uniform mat4 sunMatrix;
 varying vec3 p,shadowCoord;
 void main(){
  // An exceptionally tall screen at maximum zoom-out can see past the near
  // plane. Only the far corners of the subdivided sheet need clamping.
- p=(modelMatrix*vec4(position*1.65,1.)).xyz;
+ p=(modelMatrix*vec4(position${bounded?'':'*1.65'},1.)).xyz;
  shadowCoord=(sunMatrix*vec4(p,1.)).xyz*.5+.5;
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  gl_Position.z=max(gl_Position.z,-.999*gl_Position.w);
 }`;
 
-const waterFragment=`
+const waterFragment=(painted=false)=>`
 uniform sampler2D grain,mirror,shadowInk;
 uniform vec3 horizon,energy,spell,eye;
 uniform float sea,clockTime,unitPixels,reflection,agitation;
@@ -129,6 +129,10 @@ void main(){
  // changing the square to which the moving unit is anchored.
  float clarity=bottom*smoothstep(.137,.188,sea)*(1.-.49*froth);
  float edge=1.-smoothstep(6.94,7.64,horizonDistance);
+ ${painted?`
+ vec3 lake=layPaint(vec2(0.,1.),v*vec2(.142,.226)+.017*vec2(t*.34,swell));
+ c=mix(c,lake*(.74+.29*day),.73*(1.-froth)*(1.-.82*clarity));
+ edge=1.;`:''}
  gl_FragColor=vec4(c,(1.-.584*clarity)*edge);
 }`;
 
@@ -213,9 +217,10 @@ export function runningWater(art){
  const uniforms={...art.u,agitation,bridgeSplash,floodFront,chime};
  const previous=art.water.material,order=art.water.renderOrder;
  const previousGeometry=art.water.geometry;
- const sheet=new T.PlaneGeometry(90,90,22,22);
+ const sheet=art.diorama?previousGeometry:new T.PlaneGeometry(90,90,22,22);
  art.water.geometry=sheet;
- const water=new T.ShaderMaterial({vertexShader:waterVertex,fragmentShader:waterFragment,side:T.FrontSide,
+ const water=new T.ShaderMaterial({vertexShader:waterVertex(!!art.diorama),
+  fragmentShader:(art.diorama?art.illumination.paintMap:'')+waterFragment(!!art.diorama),side:T.FrontSide,
   uniforms,transparent:true,depthWrite:true});
  art.water.material=water;art.water.renderOrder=-2;
  const {obj,foam}=cataracts(art,uniforms);
@@ -249,7 +254,8 @@ export function runningWater(art){
   disposed=true;
   if(art.water.geometry===sheet)art.water.geometry=previousGeometry;
   if(art.water.material===water){art.water.material=previous;art.water.renderOrder=order}
-  sheet.dispose();water.dispose();
+  if(sheet!==previousGeometry)sheet.dispose();
+  water.dispose();
   for(const node of [obj,foam,beads,drift,rowan]){node.removeFromParent();node.geometry.dispose()}
   obj.material.dispose();beads.material.dispose();rowan.material.dispose();
  }
@@ -366,6 +372,11 @@ function fallenRowan(art,uniforms){
    if(i%4===0)leaf.tri(mid,p(.011,.013,.028),tip,'e7ae4e',seed);
   }
  }
+ if(art.diorama){
+  cluster(-7.55,2.74,12,.51);
+  cluster(7.18,1.22,9,.53);
+  cluster(-.83,5.93,7,.41);
+ }else{
  for(const [distance,count] of [[8.39,7],[12.28,8],[17.31,7],[22.96,6]]){
   const start=r(.28,.65);
   for(let j=0;j<count;j++){
@@ -375,6 +386,7 @@ function fallenRowan(art,uniforms){
   }
  }
  cluster(-.21,10.614,9,1.33);
+ }
  const material=new T.ShaderMaterial({uniforms,vertexShader:leafVertex,fragmentShader:leafFragment,
   side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true});
  const mesh=leaf.bake(art.hidden,material);

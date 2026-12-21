@@ -4,7 +4,7 @@ import {candidates,headshot,marks,newcomer} from '../varda/gear.mjs';
 import {companionInfo} from '../v2/acts/kit.mjs';
 
 const mara={id:'mara',name:'Mara',fullName:'Mara Venn',role:'Captain',mark:'sword',
- portrait:'/shrine/art/mara.webp',hp:42,power:11,range:1,move:5,technique:'Strike',
+ portrait:headshot('mara')||'/shrine/art/mara.webp',hp:42,power:11,range:1,move:5,technique:'Strike',
  description:'Close in to use her sword. Ember sets a cross of tiles on fire.'};
 const kit={
  archer:['Arrow','arrow','Take the high ground to extend an arrow’s range. Pin interrupts a soldier’s warning. Ember ignites dry ground.'],

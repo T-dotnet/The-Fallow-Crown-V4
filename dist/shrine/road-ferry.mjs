@@ -447,5 +447,5 @@ export function ferry(ctx){
  stores(ctx,lights,[4.073,.367,4.078],PI*.5);
  stores(ctx,lights,[-4.174,.367,-.013],-PI*.5);
  lamplight(ctx,lights);
- riverFog(ctx);
+ if(!ctx.art.diorama)riverFog(ctx);
 }

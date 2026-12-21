@@ -193,7 +193,7 @@ export function soldier(id,art){
  make(rig,zero,m=>skirt(m,fen)).scale.set(.85,1.08,.85);
  make(torso,zero,m=>body(m,fen,ranger)).scale.set(.83,1.055,.84);
  make(neck,zero,m=>head(m,fen,ranger)).scale.setScalar(fen?.79:.776);
- const cape=make(torso,zero,m=>fen?cloak(m,true):surcoat(m)),tails=fen?[]:[0,1].map(k=>make(torso,zero,m=>scarf(m,k)));
+ const cape=make(torso,zero,m=>fen?cloak(m,true):surcoat(m,!!art.illumination)),tails=fen?[]:[0,1].map(k=>make(torso,zero,m=>scarf(m,k)));
  const legs=[],arms=[];
  for(const sign of [-1,1]){
   const thigh=group(rig,[sign*.077,0,0]),shin=group(thigh,[0,-.30,0]),foot=group(shin,[0,-.28,0]);

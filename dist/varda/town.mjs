@@ -223,7 +223,7 @@ export function mount(root,ctx){
   canvas.setAttribute('aria-label',label);
   if(art.dataset.actor!==id){
    art.dataset.actor=id;
-   art.src=c?likeness(c.id):'/shrine/art/mara.webp';
+   art.src=c?likeness(c.id):headshot('mara')||'/shrine/art/mara.webp';
   }
   $('figcaption').textContent=c?c.name:book.caption(p);
   const inset=$('.mn-inset'),piece=book?.illustration(p);

@@ -13,10 +13,12 @@ function section(rows,y){
 }
 
 export function sculpt(m,{profile,levels,grid,width=1,skin,shadow,relief}){
- const captain=grid===320,front=captain?40:34,count=front+12;
+ // Under the civic hats the hidden back needs fewer facets. Keep the
+ // captain's uncovered hairline and move the rest to the mouth and lids.
+ const captain=grid===320,front=40,back=captain?12:8,count=front+back;
  const meridians=Array.from({length:count},(_,i)=>{
   const t=i/front-.5;
-  const a=i<=front?PI*t-.146*sin(t*TAU):PI*(.5+(i-front)/12);
+  const a=i<=front?PI*t-.146*sin(t*TAU):PI*(.5+(i-front)/back);
   return [sin(a),cos(a)];
  });
  const rows=levels.map(y=>{

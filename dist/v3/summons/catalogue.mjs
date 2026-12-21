@@ -1,5 +1,6 @@
 // A read-only folio. No profile, deployment, inventory or save adapter.
 import {heroicCalls,heroicSet} from '../heroic/rewards.mjs';
+import {illustratedRoot,isV4} from '../routes.mjs';
 import {echoes,previous} from '../../lantern/honours.mjs';
 import {byId} from '../../lantern/story.mjs';
 
@@ -58,21 +59,21 @@ export function returnLink(search){
  const query=new URLSearchParams(search);
  if(query.get('back')==='diary'){
   const suffix=query.get('edition')==='complete'?'?edition=complete':'';
-  return {href:'/v3/diary/'+suffix,label:'Diary'};
+  return {href:illustratedRoot()+'diary/'+suffix,label:'Diary'};
  }
  if(query.get('back')==='relics'){
   const battle=byId(query.get('from')||query.get('battle'))?.id||'quarry';
   const id=heroicSet(query.get('reward'))?.id;
   const panel=query.get('panel')==='heroic'?'heroic'+(id?'&reward='+id:''):'summons';
-  return {href:'/v3/lantern/?v=3&screen=relics&battle='+battle+'&panel='+panel,label:'Relics'};
+  return {href:illustratedRoot()+'lantern/?v=3&screen=relics&battle='+battle+'&panel='+panel,label:'Relics'};
  }
- return {href:'/v3/menu/',label:'V3 menu'};
+ return {href:illustratedRoot()+'menu/',label:isV4()?'V4 menu':'V3 menu'};
 }
 
 export function returnInHistory(url,referrer,length){
  if(url.searchParams.get('back')!=='relics'||!referrer||length<2)return false;
  try{
   const origin=new URL(referrer);
-  return origin.origin===url.origin&&origin.pathname==='/v3/lantern/';
+  return origin.origin===url.origin&&origin.pathname===illustratedRoot()+'lantern/';
  }catch{return false}
 }

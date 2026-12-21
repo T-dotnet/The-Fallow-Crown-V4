@@ -1,6 +1,7 @@
 // Borin's mill shoes are blackened by the forge. The hammered creases pick
 // up the same gold as his wheat stamp. Each plate rides an existing joint.
-import {Forge,TAU,PI,cos,sin,zero,shift,lerp,METAL,STEEL,ENAMEL,LEATHER} from '../shrine/forge.mjs';
+import {Forge,TAU,PI,cos,sin,zero,shift,lerp,unit,blend,METAL,STEEL,ENAMEL,LEATHER} from '../shrine/forge.mjs';
+import {coatGrid} from '../shrine/companion-weave.mjs';
 import {mobileDisplay} from '../shrine/resolution.mjs';
 import {engrave,direct,sides,line} from './glassfen/foes-craft.mjs';
 import {frame,rays,stone,gold,garnet,amber} from '../v3/glassfen/regalia-craft.mjs';
@@ -126,8 +127,24 @@ function shoulder(m,s,small){
  m.join(trim,edge,gold[1],METAL);
  m.join(edge,roll,i=>gold[i%3?2:3],METAL);
  const mid=blank(.817,.059,.005),peak=blank(.418,.072,.003);
- m.join(roll,mid,i=>ember[i%3?2:1],ENAMEL);
- m.join(mid,peak,i=>ember[1+i%2],ENAMEL);
+ if(globalThis.document?.documentElement?.dataset?.edition==='v3'){
+  // Two chased rings follow the dome above the gold hem. The reflected
+  // sky turns across the rings while the little mill windows stay sharp.
+  const first=m.tags.length,rows=[roll,mid,peak];
+  const normals=[.99,.58,.22].map(slope=>roll.map((_,i)=>{
+   const a=(i+.5)*TAU/n;
+   return unit([s*(.218+slope*cos(a)),1,.856*slope*sin(a)]);
+  }));
+  for(let j=0;j<2;j++)for(let i=0;i<n;i++){
+   const k=(i+1)%n,a=rows[j],b=rows[j+1],u=normals[j],v=normals[j+1];
+   const tint=j?1+i%2:i%3?2:1;
+   m.quad(a[i],a[k],b[k],b[i],blend(ember[tint],ember[2],.53),ENAMEL,[u[i],u[k],v[k],v[i]]);
+  }
+  coatGrid(m,first,n,2,'etch',{repeat:2});
+ }else{
+  m.join(roll,mid,i=>ember[i%3?2:1],ENAMEL);
+  m.join(mid,peak,i=>ember[1+i%2],ENAMEL);
+ }
  m.fan(peak,iron[1],STEEL,[s*.026,.077,0]);
  for(let i=0;i<n;i+=2){
   const a=roll[i],b=roll[i+1],c=mid[i],d=mid[i+1];

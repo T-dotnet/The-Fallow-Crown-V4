@@ -1,11 +1,12 @@
 // The hoist and the quarry both bind a living eye inside a machine.
 // One hangs in an open cage, the other crouches on three articulated claws.
-import {PI,TAU,sin,cos,arc,zero,shift,lerp,tint,ENAMEL,METAL,STEEL,GLOW,
+import {PI,TAU,sin,cos,arc,zero,shift,ENAMEL,METAL,STEEL,GLOW,
  brass,gilt,gold} from '../shrine/forge.mjs';
-import {figure,sides,night,spark,cream,bronze,wire,line,crystal,enamel,stud,eye,vane} from './foes-work.mjs';
+import {figure,sides,night,spark,cream,bronze,wire,line,crystal,enamel,eye,vane} from './foes-work.mjs';
+import {lensSheet} from './foes-gilding.mjs';
 
-const purple=['451563','9447c8','ffbffa'],coal='25172f',amber='ff8624',teal='078597',red='aa2113';
-function iris(m,coil){
+const purple=['451563','9447c8','ffbffa'],coal='25172f',teal='078597',red='aa2113';
+function iris(m,coil,sheet){
  const c=coil?spark:purple[2],field=coil?bronze:purple[0];
  m.oval(zero,[.169,.167,.154],field,ENAMEL,16,8);
  for(const s of sides){
@@ -13,32 +14,66 @@ function iris(m,coil){
   m.rod(p,[s*.254,0,0],.041,.031,gold,METAL,9);
   eye(m,p,.067,brass,METAL);
  }
- // Six subtly tilted iris vanes, a dark pupil and a needle of light.
- for(let i=0;i<12;i++){
-  const a=i*TAU/12;
-  const P=(r,u,z)=>[r*sin(a+u),r*cos(a+u),z];
-  enamel(m,[P(.065,0,.181),P(.152,.186,.123),P(.178,.524,.101),P(.089,.525,.17)],
-   P(.116,.273,.175),i%2?gold:field,gilt,METAL);
+ // Each shutter grows from the bearing behind the glass. Only the
+ // blue dial turns clockwise, against the winding of its live wire.
+ const n=coil?12:10,step=TAU/n;
+ for(let i=0;i<n;i++){
+  const a=i*step;
+  const P=(r,u,z)=>[r*sin(a+(coil?1:-1)*u*step),r*cos(a+(coil?1:-1)*u*step),z];
+  enamel(m,[P(.085,0,.16),P(.159,.146,.107),P(.184,.71,.091),P(.101,1,.167)],
+   P(.133,.593,.174),i%2?gold:field,gilt,METAL);
+  m.tri(P(.12,.151,.165),P(.16,.312,.13),P(.125,.411,.176),i%2?night:c,ENAMEL);
  }
- m.oval([0,0,.161],[.092,.092,.053],c,GLOW,12,6);
- m.oval([0,0,.214],[.028,.071,.012],night,ENAMEL,8,5);
- eye(m,[.014,.024,.227],.017,cream,GLOW);
- for(const [r,d] of [[.169,.089],[.108,.176],[.077,.199]]){
-  wire(m,line(20,t=>[r*sin(TAU*t),r*cos(TAU*t),d]),.007,gilt);
+ const ring=(x,y,z,slit=0)=>line(32,t=>{
+  const u=cos(TAU*t),v=sin(TAU*t);
+  return [x*u*(1-slit*Math.abs(v)),y*v,z];
+ });
+ const join=(a,b,c,mat)=>m.join(a,b,c,mat,false);
+ const base=ring(.113,.114,.147),band=ring(.109,.109,.173),edge=ring(.10,.10,.182);
+ join(base,band,field,METAL);
+ join(band,edge,i=>i%4===0?cream:gilt,METAL);
+ const glass=ring(.093,.093,.187),rise=ring(.073,.073,.205);
+ join(edge,glass,night,ENAMEL);
+ const rim=coil?ring(.036,.069,.212,.3):ring(.045,.045,.218);
+ const core=coil?ring(.024,.064,.219,.56):ring(.037,.037,.223);
+ const pupil=coil?ring(.021,.057,.223,.61):ring(.032,.032,.225);
+ sheet.join(m,glass,rise,i=>i%2?field:c,ENAMEL);
+ sheet.join(m,rise,rim,i=>i%2?c:cream,GLOW);
+ join(rim,core,c,GLOW);
+ join(core,pupil,coil?gold:purple[0],METAL);
+ m.fan(pupil.slice(1),'090c21',ENAMEL,[0,0,.229]);
+ const light=(x,y,r)=>m.quad([x-r,y,.231],[x,y+r,.232],[x+r,y,.231],[x,y-r,.232],cream,GLOW);
+ light(-.013,.02,.012);light(-.029,.03,.004);light(.014,-.022,.003);
+ // The outboard wire is kept clear of the opening at every lid angle.
+ wire(m,line(24,t=>[.173*sin(TAU*t),.173*cos(TAU*t),.094]),.007,gilt);
+}
+function shutter(m,s,coil){
+ const P=(u,v,lift=0)=>{
+  const a=1-u*u;
+  const k=coil?.012*cos(u*PI*2):.013*cos(u*PI*3);
+  return [.136*u,s*(.006+.041*a+(.024+.066*a+k)*v),.157+.071*a-v*(.018+.023*a)+lift];
+ };
+ const band=(v,z)=>line(16,t=>P(2*t-1,v,z));
+ const join=(a,b,c,mat)=>m.join(a,b,c,mat,false);
+ join(band(0),band(.079,.003),night,ENAMEL);
+ join(band(.079,.003),band(.161,.003),gilt,METAL);
+ join(band(.161,.003),band(.86,.002),coil?red:purple[0],ENAMEL);
+ join(band(.86,.002),band(1),coil?gold:gilt,METAL);
+ join(band(1),band(1,-.037),coil?bronze:purple[1],METAL);
+ for(let i=-3;i<=3;i++){
+  const u=.238*i,v=i%2?.48:.245;
+  enamel(m,[P(u,v,.009),P(u-.108,.758,.009),P(u,1.064,.008),P(u+.108,.758,.009)],
+   P(u,.682,.018),i%2?bronze:coil?spark:purple[2],gilt);
  }
 }
-function lens(r,parent,coil){
- const orb=r.part(parent,'Eye of the prison',zero,m=>iris(m,coil));
- const lid=sides.map(s=>r.part(orb,s===1?'Crown lid':'Lower lid',zero,m=>{
-  const P=(u,t)=>[.13*u,s*.114*t,.203-.026*u*u-.012*t*t];
-  const edge=[P(-1,0),P(-.65,.8),P(0,1.21),P(.65,.8),P(1,0),P(0,.17)];
-  enamel(m,edge,P(0,.77),coil?red:purple[0],gold);
-  for(let i=-1;i<=1;i++)wire(m,[P(i*.45,.39),P(i*.53,.937)],.005,gilt);
- }));
+function lens(r,parent,coil,paint){
+ const sheet=lensSheet(paint,coil);
+ const orb=r.part(parent,'Eye of the prison',zero,m=>iris(m,coil,sheet),sheet.material);
+ const lid=sides.map(s=>r.part(orb,s===1?'Crown lid':'Lower lid',zero,m=>shutter(m,s,coil)));
  r.contact=r.socket(orb,[0,0,.234]);
  return ({t,push,guard,wind,hit,fall})=>{
   orb.rotation.set(.088*sin(t*1.3)*(1-fall)-.186*hit+.59*fall,.152*sin(t*1.6)*(1-push)*(1-fall),.141*wind);
-  sides.forEach((s,i)=>lid[i].rotation.x=-s*(.25+.162*push-.149*guard-.393*fall));
+  sides.forEach((s,i)=>lid[i].rotation.x=-s*(.189+.141*push-.112*guard-.427*fall));
  };
 }
 function cage(m,r,n){
@@ -73,7 +108,7 @@ function sentinel(art){
   // The pins cross the inner ring at opposite poles.
   for(const s of sides)m.rod([0,.162*s,0],[0,.334*s,0],.028,.036,brass,METAL,8);
  });
- const pupil=lens(r,chamber,false);
+ const pupil=lens(r,chamber,false,art.paint);
  const outer=part(chamber,'Sign of the meridian',zero,m=>cage(m,.336,14));
  const inner=part(chamber,'Sign of the azimuth',zero,m=>cage(m,.246,10));
  const motes=sides.map(s=>part(chamber,'Suspended splinter',zero,m=>{
@@ -145,7 +180,7 @@ function coil(art){
    eye(m,[s*.187,.552,.13],.042,spark,GLOW);
   }
  });
- const pupil=lens(r,pivot,true);
+ const pupil=lens(r,pivot,true,art.paint);
  const arcJet=part(pivot,'Corona',zero,m=>{
   const bolt=[[-.186,.559,.137],[-.081,.601,.135],[-.033,.558,.132],[.008,.657,.119],
    [.041,.55,.137],[.096,.582,.112],[.188,.556,.136]];

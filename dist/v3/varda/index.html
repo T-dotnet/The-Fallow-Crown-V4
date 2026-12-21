@@ -70,10 +70,10 @@
  const load=document.getElementById('load'),params=new URLSearchParams(location.search);
  try{
   if(params.get('screen')==='battle'){
-   const {begin}=await import('./loading.mjs');
+   const {begin}=await import('/varda/loading.mjs');
    begin(load,params);
   }
-  await import('./main.mjs');
+  await import('/varda/main.mjs');
  }catch(error){
   // A failed module transfer can prevent the campaign's error handler starting.
   console.error(error);

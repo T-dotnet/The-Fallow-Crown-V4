@@ -1,7 +1,7 @@
 // The keeper at the ford. The crown of reeds, the two tears and the little
 // travelling icon all echo the damaged mosaic lodged in the cliff.
-import {Forge,PI,TAU,sin,cos,shift,lerp,zero,rng,tint,blend,
-        METAL,CLOTH,WOOD,MOSAIC,GLOW} from './forge.mjs';
+import {Forge,PI,TAU,sin,cos,shift,lerp,zero,rng,tint,blend,unit,
+        METAL,CLOTH,WOOD,MOSAIC,GLOW,SKIN} from './forge.mjs';
 
 import {boot,shoulder as pauldron,loft} from './patrol-armour.mjs';
 import {LEATHER,ENAMEL,BROCADE,STEEL,FUR} from './materials.mjs';
@@ -28,6 +28,93 @@ function hammered(m,path,c=iron,edge=bronze,depth=.009){
  m.fan(inner,c,c===iron?STEEL:c==='391c21'?ENAMEL:METAL,shift(center,0,0,depth));
 }
 
+// The brow and the bevor taper towards each other at the nose. Roll the
+// lids around that same curve, with the far corners higher than the tear
+// ducts. Only the iris takes the lamp colour of a river or winter patrol.
+function watchfulEye(m,s){
+ const at=(x,y,d)=>[s*x*.001,y*.001,(124-7.55e-3*x*x+d)*.001];
+ // Sample the aperture more often where the iris meets the lids. The
+ // heavy upper lid drops on the shield side; the tear duct turns down.
+ const steps=[19,16.5,12,7.3,4.1,2,0,-2,-4.1,-7.3,-12,-16.5,-19];
+ const n=2*(steps.length-1);
+ const edge=(x,upper)=>{
+  const u=x/19,open=1-u*u;
+  return 102.4+3.4*u+open*(upper?(4.03+.37*s)*(1-.23*u):-5.74*(1+.17*u));
+ };
+ const points=Array.from({length:n},(_,i)=>{
+  const t=i*TAU/n,x=steps[Math.min(i,n-i)];
+  return {x,u:x/19,v:sin(t),r:cos(t),y:edge(x,i<n/2)};
+ });
+ const contour=(width,h,d,tilt=0,offset=0)=>points.map(({u,v,y})=>{
+  const sweep=v>0?1-.29*u:.83+.14*u;
+  return at(36.8+offset+width*u,y+h*v*sweep+tilt*u,d-1.4*u*u);
+ });
+ const socket=contour(38,13,-6,3,5),bone=contour(31,9.8,-1.5,2.7,3);
+ const crease=contour(28,7.3,-2.2,2.1,2),fold=contour(26.5,6.2,-1.4,2,2);
+ const rim=contour(22,2.15,.98,1.3,1),lid=contour(19,0,.15);
+ // Fold the cornea back under the lash. At the centre the upper lid
+ // hides a third of the iris, plus the top edge of the pupil.
+ const disc=(radius,d)=>points.map(({r,v})=>{
+  const x=radius*r,y=102.65+radius*v;
+  const h=Math.max(edge(x,false)+.13,Math.min(edge(x,true)-.13,y));
+  return at(36.8+x,h,d);
+ });
+ const iris=disc(7.55,1.02),ring=disc(6.44,1.36),pupil=disc(3.56,2.11);
+ // Fade the skin into the soot-dark lining and turn the whites from
+ // warm rose at the ducts to cool grey under the shadow of the lashes.
+ function wash(outer,inner,shadow,light,taper=0,corner='26131a'){
+  function paint(row,i,tones){
+   const {v,r}=points[i],p=row[i];
+   const c=blend(tones[0],tones[1],.5-.5*v);
+   m.v(p,unit([15.1*p[0],.34*v,1]),blend(c,corner,taper*r**4),SKIN);
+  }
+  for(let i=0;i<n;i++){
+   const j=(i+1)%n;
+   paint(outer,i,shadow);paint(outer,j,shadow);paint(inner,j,light);
+   paint(outer,i,shadow);paint(inner,j,light);paint(inner,i,light);
+  }
+ }
+ wash(socket,bone,['0d0e16','15101b'],['583128','864731'],.78);
+ wash(bone,crease,['55261f','b26643'],['36191e','5a2220'],.74);
+ wash(crease,fold,['1d1217','37161b'],['47231c','763325'],.8);
+ wash(fold,rim,['50302a','93422a'],['a06040','f0ab70'],.51);
+ m.join(rim,lid,i=>i<n/2?'160e17':'572223',SKIN);
+ wash(lid,iris,['7c5249','edbc8f'],['ac9181','fff3c7'],.46,'8a302b');
+ m.join(iris,ring,'29161f',SKIN);
+ // A dark limbal ring and short spokes break the lamp reflection.
+ // The bright spokes, alone, catch the river company's livery.
+ for(let i=0;i<n;i++){
+  const j=(i+1)%n;
+  const fire=i>n/2&&i<n-1;
+  const stripe=fire?i%2?'da621c':'a14a21':'5c261e';
+  m.tri(ring[i],ring[j],pupil[j],stripe,SKIN);
+  m.tri(ring[i],pupil[j],pupil[i],fire?'ff9124':'873323',fire?GLOW:SKIN);
+ }
+ m.fan(pupil,'100e18',SKIN,at(36.8,102.4,2.6));
+ // Both corneas return the same point of light. Extend the outer fold
+ // into a tapered brush stroke and catch the waterline in broken gold.
+ const x=36.8-s*2.25;
+ m.fan([at(x-1.37,103.8,2.85),at(x-.52,105.05,2.88),
+  at(x+1.37,104.3,2.94),at(x+.68,102.9,2.93)],'fff5d3',GLOW,at(x,104,3.1));
+ m.tri(at(36.8+s*3.6,100.5,2.65),at(36.8+s*4.2,99.2,2.71),
+  at(36.8+s*5.4,100.9,2.64),'ffdaa2',SKIN);
+ const lash=points.slice(0,n/2+1).map(({x,y,u,v})=>{
+  const depth=.6+1.9*v-1.05*u*u;
+  return [at(36.8+x,y-.29*v,depth),at(36.8+x,y+.27+.94*v,depth-.1)];
+ });
+ for(let i=1;i<lash.length;i++){
+  m.quad(lash[i-1][0],lash[i][0],lash[i][1],lash[i-1][1],'180f16',SKIN);
+ }
+ m.tri(lid[0],rim[1],at(64,110.5,-.55),'210e18',SKIN);
+ m.tri(shift(fold[n-2],0,0,.0006),rim[n-1],at(65,103,-.57),'502320',SKIN);
+ m.tri(rim[n-1],shift(fold[n-1],0,0,.0006),at(62,102,-1),'a76440',SKIN);
+ for(const i of [14,17,20]){
+  const end=lerp(rim[i+1],lid[i+1],.63);
+  m.tri(shift(lid[i],0,0,.00035),shift(lid[i+1],0,0,.00035),
+   shift(end,0,0,.00045),'ffcb87',SKIN);
+ }
+}
+
 function helmet(m,neck){
  // Riveted skull, fluted and swept into a narrow crest socket.
  const shape=[[.061,.099,.098,0,-.008],[.125,.104,.108],[.16,.101,.103],
@@ -48,9 +135,12 @@ function helmet(m,neck){
   m.join(row(-.017,r+.004),row(-.009,r+.005),i===0?gold:bronze,METAL,false);
   m.join(row(-.009,r+.005),row(.046,r-.009),i===1?'33313a':iron,STEEL,false);
  }
- // A dark socket sits behind the visor. Its high outer corners keep a
- // threatening expression even at a distant three-quarter angle.
- m.oval([0,.086,.051],[.091,.055,.063],'080913',CLOTH,16,6);
+ // The shell closes the back. A short lining seals the slit to the cheeks.
+ const lining=y=>Array.from({length:13},(_,j)=>{
+  const t=(j-6)*.224;
+  return [.089*sin(t),y,.035+.075*cos(t)];
+ });
+ m.join(lining(.079),lining(.134),'080913',CLOTH,false);
  for(const s of signs){
   const pt=(x,y,z)=>[x*s,y,z];
   // Fit the bevor over the bridge of the nose and roll the bottom
@@ -102,12 +192,24 @@ function helmet(m,neck){
    [pt(0,.133,.127),pt(.029,.14,.123),pt(.051,.146,.111),pt(.071,.148,.091),pt(.09,.144,.067),pt(.106,.137,.038)],
    [pt(0,.157,.11),pt(.028,.161,.107),pt(.051,.163,.096),pt(.07,.162,.08),pt(.086,.158,.058),pt(.097,.154,.032)]
   ];
-  loft(m,brow,j=>[gold,'4b3531',umber][j],METAL);
+  const bandStart=m.tags.length;
+  // Red bole under the chased gold stays outside the company dye
+  // swatches even after Glassfen's per-triangle patina.
+  loft(m,brow,j=>[gold,'4d3033','46292c'][j],METAL);
+  // Follow the three raised studs with one chased field. The virtual
+  // panel is stored in 64ths and read only on close desktop views.
+  const panels=brow[0].length-1;
+  for(let j=0;j<panels;j++){
+   const u=bandStart+(panels+j)*6;
+   for(const [k,x,y] of [[0,0,0],[1,1,0],[2,1,1],[3,0,0],[4,1,1],[5,0,1]]){
+    m.uv[2*(u+k)]=24.0625+.875*(j+x)/panels;
+    m.uv[2*(u+k)+1]=10.0625+.875*y;
+   }
+  }
   m.join(brow[0],brow[0].map(v=>shift(v,0,0,-.024)),bronze,METAL,false);
   band(m,brow[3],.0032,copper);
   for(const [x,y,z] of [[.028,.131,.127],[.055,.138,.109],[.078,.138,.088]])stud(m,pt(x,y,z),.004,leaf);
-  m.tri(pt(.016,.095,.124),pt(.061,.11,.1),pt(.037,.096,.116),'f24616',GLOW);
-  m.tri(pt(.025,.097,.124),pt(.049,.104,.112),pt(.037,.098,.119),'ffbe61',GLOW);
+  watchfulEye(m,s);
   const feather=[pt(.005,.12,.138),pt(.018,.152,.119),pt(.054,.181,.083),pt(.032,.144,.119)];
   m.fan(feather,leaf,METAL,pt(.026,.146,.123));
  }

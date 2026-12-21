@@ -1,9 +1,10 @@
 // The hot mineral springs never close. Two suspended bronze combs cut
 // off the glacier race and release a railed crossing of blue ice below.
 import {DoubleSide,ShaderMaterial} from '../shrine/vendor/three.module.min.js';
-import {Forge,PI,TAU,cos,sin,shift,arc,zero,STONE,GLAZE,METAL,GLOW,
+import {Forge,PI,TAU,cos,sin,shift,arc,zero,STONE,GLAZE,METAL,GLOW,FUR,CLOTH,
  FOAM,BROCADE,ivory,ink,gold,gilt,brass} from '../shrine/forge.mjs';
-import {stamp,ray,slab,crag,arch,star,strut} from '../shrine/road-craft.mjs';
+import {stamp,ray,iceSlab,crag,arch,star,strut} from '../shrine/road-craft.mjs';
+import {carvedFace} from '../shrine/miniatures.mjs';
 import {both,marine,rime,aperture} from '../shrine/winter-trim.mjs';
 import {crossKey} from '../shrine/foreshore-bridge-stone.mjs';
 import {pour} from '../shrine/winter-stream.mjs';
@@ -121,7 +122,7 @@ function crossing(ctx,house,index){
  const plate=make('Rime span · '+id,zero,m=>{
   for(const key of tiles){
    const t=b.cell(key),q=[t.x,0,t.z];
-   slab(m,ctx.r,q,.997,.967,.19,ctx.r.pick(['84cedd','6eb9d7','a2d3e8']),0,.081,GLAZE);
+   iceSlab(m,ctx.r,q,.997,.967,.19,ctx.r.pick(['84cedd','6eb9d7','a2d3e8']),.081);
    for(const d of both){
     const point=(x,z)=>shift(q,x,.013,z*d);
     m.quad(point(-.491,.382),point(.491,.382),point(.491,.418),point(-.491,.418),azure,GLAZE);
@@ -147,6 +148,60 @@ function crossing(ctx,house,index){
  });
 }
 
+// The two icons fold down with the ice. Keep the relief shallow enough
+// to clear the walkable squares in both orientations.
+function cutter(m,veiled){
+ const robe=veiled?azure:'a63221',shade=veiled?lapis:'702426',hair=veiled?'70371f':'412228';
+ m.oval([0,.658,.018],[.132,.145,.069],ink,GLAZE,16,8);
+ carvedFace(m,[0,.669,.051],[.096,.106,.063],veiled?'f2c48d':'da965f',hair);
+ if(veiled){
+  for(const s of both){
+   const veil=[[0,.772,.084],[s*.077,.746,.079],[s*.112,.67,.06],
+    [s*.099,.602,.073],[s*.142,.509,.065]];
+   m.tube(veil,[.031,.032,.029,.034,.044],ivory,CLOTH,8);
+   m.tube(veil.map(p=>shift(p,-s*.013,-.006,.028)),.006,gold,METAL,5);
+   m.oval([s*.1,.617,.11],[.013,.022,.008],gilt,METAL,7,4);
+  }
+  star(m,[0,.772,.119],.03,lapis,8);
+ }else{
+  m.lathe([0,.705,.032],[[0,.125,.086],[.028,.134,.088],[.048,.124,.08],[.087,.091,.058],[.098,.044,.039]],
+   i=>[hair,gold,robe,shade][i],BROCADE,16,0,.52);
+  for(const s of both){
+   m.tube([[s*.074,.665,.08],[s*.081,.625,.081],[s*.06,.594,.097],[0,.554,.117]],
+    [.015,.026,.033,.011],hair,FUR,7);
+   m.tube([[0,.635,.112],[s*.031,.63,.115],[s*.062,.606,.108]],
+    [.007,.014,.006],hair,FUR,6);
+  }
+  star(m,[0,.743,.123],.024,gilt,8);
+ }
+ const rows=m.lathe([0,.083,.022],[[0,.174,.069],[.024,.171,.075],[.191,.116,.073],
+  [.229,.118,.078],[.35,.171,.07],[.386,.158,.063],[.454,.084,.058],[.508,.06,.046]],
+  (n,i)=>n===0||n===5?gold:n===2?brass:i%3?robe:shade,BROCADE,16,0,.37);
+ for(const s of both){
+  for(const i of [1,3])m.tube(rows.slice(0,5).map(row=>row[(16+s*i)%16]),.005,gilt,METAL,5);
+  m.tube([[s*.124,.462,.052],[s*.141,.393,.067],[s*.117,.343,.081],[s*.041,.362,.112]],
+   [.042,.046,.043,.033],robe,BROCADE,9);
+  m.rod([s*.083,.351,.095],[s*.054,.359,.108],.044,.037,gilt,METAL,8);
+  m.oval([s*.028,.366,.12],[.028,.034,.029],ivory,CLOTH,8,5);
+  m.tube([[s*.112,.479,.079],[s*.06,.446,.097],[0,.412,.105]],.009,gilt,METAL,6);
+ }
+ // The pale pick remains the common rescue sign, with a brass socket
+ // and two bevels along the cutting edge.
+ m.rod([0,.121,.095],[0,.593,.138],.016,.016,ice,GLAZE,8);
+ m.rod([0,.53,.132],[0,.588,.138],.028,.028,brass,METAL,8);
+ const blade=[[-.11,.535,.543],[-.064,.547,.57],[0,.549,.582],[.076,.546,.573],[.112,.536,.544]];
+ const edge=blade.map(([x,y])=>[x,y,.147]),spine=blade.map(([x,,h])=>[x,h,.148]);
+ const ridge=blade.map(([x,y,h])=>[x,(y+h)/2,.157]);
+ m.join(edge,ridge,azure,GLAZE,false);
+ m.join(ridge,spine,ice,GLAZE,false);
+ const rim=[...edge,...spine.slice().reverse()],back=rim.map(p=>shift(p,0,0,-.024));
+ m.join(back,rim,azure,GLAZE);
+ m.join(back.slice(blade.length).reverse(),back.slice(0,blade.length),ice,GLAZE,false);
+ m.tri(edge[0],ridge[0],spine[0],azure,GLAZE);
+ m.tri(edge.at(-1),spine.at(-1),ridge.at(-1),azure,GLAZE);
+ star(m,[0,.562,.158],.021,gilt,6);
+}
+
 function cutters(ctx){
  const {board:b,r,make,control}=ctx;
  for(const [j,id] of b.workers.entries()){
@@ -160,16 +215,8 @@ function cutters(ctx){
     strut(m,[x,.039,-.045],[x,.72,-.045],.049,azure,GLAZE,6);
     strut(m,[x,.598,-.045],[x,.713,-.045],.063,gilt);
    }
-   m.oval([0,.659,.011],[.132,.139,.055],ink,GLAZE,7,5);
-   m.oval([0,.655,.037],[.096,.109,.056],ivory,STONE,7,4);
-   m.lathe([0,.083,.022],[[0,.174,.069],[.226,.114,.073],[.361,.171,.07],[.455,.054,.037]],
-    n=>n===1?'933e28':brass,BROCADE,7);
-   for(const s of both){
-    m.tube([[s*.105,.452,.052],[s*.138,.354,.062],[0,.364,.113]],.041,gilt,METAL,5);
-    shard(m,[s*.231,.026,.043],s<0?.56:.371,.086,facets,-s*.097);
-   }
-   m.rod([0,.121,.095],[0,.593,.138],.016,.016,ice,GLAZE,5);
-   m.box([0,.561,.136],[.198,.072,.035],ice,GLAZE);
+   cutter(m,j===1);
+   for(const s of both)shard(m,[s*.231,.026,.043],s<0?.56:.371,.086,facets,-s*.097);
    star(m,[0,.989,.037],.11,gilt,6);
   });
   cell.rotation.y=j?-.543:0;

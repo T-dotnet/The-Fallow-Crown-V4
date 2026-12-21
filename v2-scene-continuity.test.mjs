@@ -55,6 +55,22 @@ function screen(t){
  };
 }
 
+test('Only V4 campaign openings promise a battle when skipped',async t=>{
+ const p=screen(t);
+ for(const [version,query,exit] of [
+  [4,'when=in','Skip to battle'],[4,'when=in&back=diary','Skip'],
+  [4,'when=in&back=chapters','Skip'],[4,'when=out','Skip'],
+  [3,'when=in','Skip'],[2,'when=in','Skip']
+ ]){
+  document.documentElement={dataset:{campaign:String(version>=3),illumination:version===4?'v4':''}};
+  const search='?battle=ford&'+query;
+  await p.visit('/v'+version+'/scene/'+search);
+  assert.ok(p.dialog.innerHTML.includes('data-film="exit" title="'+exit+'" aria-label="'+exit+'"><span>'+exit+'</span>'));
+  await p.tap('exit');
+  assert.equal(p.destinations.at(-1),sceneRoute(search).destination);
+ }
+});
+
 test('Every V2 victory handoff and contract plays its next opening before entering the field',async t=>{
  const p=screen(t),wins=[];
  let next='/v2/map/?battle=glassfen';

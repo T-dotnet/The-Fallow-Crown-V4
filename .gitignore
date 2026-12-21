@@ -4,3 +4,7 @@ __pycache__/
 .DS_Store
 .env
 .env.*
+/outputs/
+/.impeccable/
+*.sqlite3
+*.sqlite3-*

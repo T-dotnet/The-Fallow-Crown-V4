@@ -190,7 +190,8 @@ function migrate(birds,time,view,reduce,c,s,cp,sp){
 }
 
 export function shallows(art){
- const banks=[bank(art,-4.36,-4.74,124,2),bank(art,7.97,-1.38,440,1),
+ const banks=art.illumination?[bank(art,-4.36,-4.74,124,2),bank(art,6.36,-1.38,440,1),
+  bank(art,-5.96,.24,732,0)]:[bank(art,-4.36,-4.74,124,2),bank(art,7.97,-1.38,440,1),
   bank(art,7.1,4.12,337,0),bank(art,-6.58,.55,732,0)];
  const birds=flock(art);
  function tick(time,view,reduce){

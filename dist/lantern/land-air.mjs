@@ -13,7 +13,8 @@ void main(){
  hill=vec2(bearing-atan(position.x,skyDistance)*.15915494,position.y+9.);
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }`;
-const wash=`
+const wash=(glaze='')=>`
+${glaze?'uniform sampler2D gouache;':''}
 varying vec2 hill;
 uniform sampler2D grain;
 uniform float clock;
@@ -41,6 +42,7 @@ void main(){
  c=mix(c,mix(veil,sky,.73),.62*jut);
  float tip=(1.-smoothstep(.063,.372,abs(crest-h)))*smoothstep(.36,.69,cloud.b);
  c+=shine*(.063*tip+.036*(skiff.b-.5)+.047*torch);
+ ${glaze}
  gl_FragColor=vec4(c,.962*fade);
 }`;
 
@@ -126,9 +128,11 @@ export function atmosphere({board,art,k,updates,vents=[]}){
  // Extend only the top. Keeping the lower edge at local -9 preserves
  // the original shoreline, cloud scale and vertex count.
  const dome=new Mesh(new PlaneGeometry(84,42,96,1).translate(0,12,0),
-  shader(pass,wash,{bearing,clock,skyDistance:{value:skyDistance},grain:art.u.grain,horizon:art.u.horizon,sky:{value:new Vector3(...rgb(k.sky))},
-   sunrise:{value:new Vector3(...rgb(k.sunrise??k.horizon))},shine:colour}));
+  shader(pass,wash(art.illumination?.lateSky),{bearing,clock,skyDistance:{value:skyDistance},grain:art.u.grain,horizon:art.u.horizon,sky:{value:new Vector3(...rgb(k.sky))},
+   sunrise:{value:new Vector3(...rgb(k.sunrise??k.horizon))},shine:colour,
+   ...(art.u.gouache?{gouache:art.u.gouache}:{})}));
  dome.position.y=9;
+ dome.visible=!art.diorama;
  dome.name='Beyond the spillway';dome.renderOrder=1;
  const position=[],source=[],course=[];
  function stroke(x,y,z,rate,d,size){

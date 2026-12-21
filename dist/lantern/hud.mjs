@@ -3,7 +3,9 @@
 import {metal} from '../shrine/battle-ornaments.mjs';
 import {commandMetal} from '../v2/command-art.mjs';
 import {phoneCommands} from '../v2/phone-command.mjs';
-import {campaign3} from '../v3/routes.mjs';
+import {cycle} from '../v2/controls.mjs';
+import {campaign3,isV4} from '../v3/routes.mjs';
+import {previewInset} from '../v4/ui/orders.mjs';
 import {callFor} from './honours.mjs';
 import {unit} from './roster.mjs';
 import {glyph} from './hud-signs.mjs';
@@ -38,8 +40,9 @@ export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,
    danger.setAttribute('aria-pressed',String(!!ctx.ui.threats));
   }
   const nav=tools.getBoundingClientRect();
+  const margin=h<=510?39:w<680?55:65;
   boundsCache={top:Math.ceil(header.bottom+5),left:Math.ceil(header.left),right:Math.ceil(w-header.right),
-   bottom:Math.ceil(h-bar.top+(h<=510?39:w<680?55:65))};
+   bottom:Math.ceil(h-bar.top+(isV4()?previewInset(w,h,margin):margin))};
   if(nav.width>nav.height)boundsCache.top=Math.ceil(nav.bottom+4);
   else if(nav.width)boundsCache.right=Math.ceil(w-nav.left+4);
   return boundsCache;
@@ -128,6 +131,11 @@ export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,
     if(leaveList)tools.querySelector('[data-do=list]')?.focus({preventScroll:true});
    }
    else choose('move');
+   return true;
+  }
+  if(id==='prev-target'||id==='next-target'){
+   if(!current||!targets.includes(ui.target))return false;
+   choose(current.id,cycle(targets,ui.target,id==='next-target'?1:-1));
    return true;
   }
   if(id==='tile'){

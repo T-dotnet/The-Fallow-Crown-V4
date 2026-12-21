@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="-200 -200 400 400">
+ <defs>
+  <linearGradient id="leaf" x1="0" y1="0" x2="1" y2=".6">
+   <stop stop-color="#a3581d"/><stop offset=".27" stop-color="#ffea96"/><stop offset=".47" stop-color="#cc8332"/>
+   <stop offset=".64" stop-color="#f6c15b"/><stop offset=".78" stop-color="#fff4bb"/><stop offset="1" stop-color="#b97e34"/>
+  </linearGradient>
+  <g id="quart">
+   <path fill="#f7cd6a" d="M0 -198 4 -152 0 -138 -4 -152ZM12 -171 16 -148 13 -142Z"/>
+   <path fill="#f7cd6a" d="M0 -175 3 -148 0 -142 -3 -148Z" transform="rotate(11.25)"/>
+   <path fill="#ffe5a1" d="M0 -186 4 -152 0 -138 -4 -152Z" transform="rotate(22.5)"/>
+   <path fill="#f7cd6a" d="M0 -175 3 -148 0 -142 -3 -148Z" transform="rotate(33.75)"/>
+   <path fill="#f7cd6a" d="M-12 -171 -16 -148 -13 -142ZM-28 -162 -30 -145 -26 -140Z"/>
+   <path fill="#ab2e1a" stroke="#ffe495" stroke-width="1.8" d="M0 -146 9 -128 0 -115 -9 -128Z"/>
+   <circle cy="-129" r="3.5" fill="#fff3c5"/>
+   <path d="M9 -128Q41 -129 74 -96Q52 -94 42 -109Q36 -124 52 -121Q61 -119 59 -112Q58 -108 54 -108" stroke="#fcc969" stroke-width="2" fill="none"/>
+   <path d="M12 -120Q26 -123 33 -114Q20 -113 12 -120M31 -133Q42 -131 44 -123Q35 -123 31 -133M62 -111Q73 -114 77 -103Q65 -103 62 -111" fill="#f0bf59"/>
+  </g>
+ </defs>
+ <g fill="none" stroke="url(#leaf)">
+  <circle r="159" stroke-width=".9"/>
+  <circle r="151" stroke-width="1.5"/>
+  <circle r="144" stroke-width="2.5" stroke-linecap="round" stroke-dasharray=".2 6.08"/>
+  <circle r="139" stroke-width="2"/>
+  <circle r="127" stroke-width="20" stroke="#131832"/>
+  <circle r="116" stroke-width="2"/>
+  <circle r="112" stroke-width="1.2"/>
+ </g>
+ <use href="#quart"/><use href="#quart" transform="rotate(45)"/>
+ <use href="#quart" transform="rotate(90)"/><use href="#quart" transform="rotate(135)"/>
+ <use href="#quart" transform="rotate(180)"/><use href="#quart" transform="rotate(225)"/>
+ <use href="#quart" transform="rotate(270)"/><use href="#quart" transform="rotate(315)"/>
+</svg>

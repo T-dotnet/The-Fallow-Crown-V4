@@ -239,7 +239,7 @@ test('A pinch never selects a tile, including cancellation or an extra finger',(
  g.down(a);g.down(b);assert.equal(g.up(a),null);assert.equal(g.up(b),null);
 });
 
-function controller(){
+function controller(dataset={},media={}){
  const events=()=>{
   const callbacks=new Map();
   return {
@@ -253,6 +253,8 @@ function controller(){
   };
  };
  const host=events(),view=events(),doc={...events(),defaultView:view};
+ doc.documentElement={dataset};
+ view.matchMedia=()=>media;
  const court={...events(),ownerDocument:doc,style:{},clientHeight:410,
   closest:s=>s==='#play'?host:null,getBoundingClientRect:()=>({left:8,top:12}),
   focus(){},setPointerCapture(){}};
@@ -411,6 +413,27 @@ test('A named HP label keeps its pointer coordinates for an unambiguous preview'
   assert.equal(tileOrder({tile:''},'H7'),'tile');
  }
  assert.equal(commands.length,4);
+});
+
+test('Only mobile V4 Glassfen pennants defer to nearby legal squares, including after resize',()=>{
+ for(const [illumination,encounter] of [['v4','glassfen'],['v3','glassfen'],['v4','campaign']]){
+  const media={matches:true};
+  const {host,view,court,cue,commands}=controller({illumination,encounter},media);
+  for(const kind of ['candidate','post']){
+   cue.matches=selector=>selector.includes('.'+kind);
+   for(const mobile of [true,false]){
+    media.matches=mobile;
+    host.fire('pointerdown',cue);
+    view.fire('pointerup',court);
+    const [order,p]=commands.at(-1);
+    if(mobile&&illumination==='v4'&&encounter==='glassfen'){
+     assert.equal(order,'pick');
+     assert.equal(tileOrder(p,p.tile),'tile');
+     assert.equal(tileOrder(p,'H7'),'preview');
+    }else assert.deepEqual([order,p],['tile','F7']);
+   }
+  }
+ }
 });
 
 test('auto has an explicit shortcut and Escape stops it even during playback',()=>{

@@ -7,7 +7,7 @@ import {winterTown} from '../shrine/winter-index.mjs';
 import {travel} from './acts/profile.mjs';
 import {arch} from '../shrine/battle-ornaments.mjs';
 import {supplyText} from './acts/kit.mjs';
-import {route} from '../v3/routes.mjs';
+import {route,isV4} from '../v3/routes.mjs';
 import {artCopy} from '../v3/command/weather.mjs';
 
 const url=s=>s.replaceAll('&','&amp;');
@@ -105,6 +105,7 @@ export function earnings(rewards){
 
 export function orderPrice(o,s){
  if(o.group==='bag')return '×'+number(s.bag[o.id]);
+ if(o.id==='guard'&&isV4()&&s.timeline)return 'All remaining AP';
  const ap=o.ap!=null?o.ap+' AP':o.id==='jump'?'Move':'';
  return [ap,o.cost&&o.cost+' ◆',o.uses!=null&&o.uses+' left'].filter(Boolean).join(' · ')||'Free';
 }
@@ -139,8 +140,9 @@ export function orders(vm,items,pic,board){
    bag?'<div class="field-stock">'+stock+'</div>':'')+'</section>';
 }
 
-export const turns='<h3>Turn order</h3><p>Read the portraits from left to right. The hero marked Now has 3 action points (AP). Tap a portrait to inspect that combatant. When AP runs out or you choose End turn, the next enemy acts automatically.</p>'+
- '<p>Move once for 1 AP. Attacks and most Arts cost 2 AP. Lantern, repairs and objective orders cost 1 AP. Arts also use Focus (◆). Strike restores 1 Focus. Guard uses the remaining AP, restores 1 Focus and halves incoming damage.</p>';
+export const turns='<h3>Turn order</h3><p>Follow the portraits marked Now and Next. Each hero starts with 3 action points (AP). Tap a portrait to inspect that combatant. When AP runs out or you choose End turn, any enemies before the next hero act automatically.</p>'+
+ '<p>Move once for 1 AP. Attacks and most Arts cost 2 AP. Lantern, repairs and objective orders cost 1 AP. Arts also use Focus (◆). Strike restores 1 Focus. Guard uses the remaining AP, restores 1 Focus and halves incoming damage.</p>'+
+ (isV4()?'<p>When a move leaves AP to spend, its forecast assumes every hero passes until the round ends. Guard and End turn show what happens before your next order.</p>':'');
 
 export const guide='<h3>Bag and supplies</h3><p>Mara can use one item each round without spending AP. Confirming the order spends the item immediately. Visit the village market to buy more.</p>'+
  '<h3>Jobs and companions</h3><p>Mara earns 4 job points (JP) for a move, 8 for an action and 4 for each parry or finishing blow. Victory adds 16 JP and silver. Defeat adds 4 JP. The battle must end to keep the points.</p>'+
@@ -150,6 +152,7 @@ export const guide='<h3>Bag and supplies</h3><p>Mara can use one item each round
 // long signature names, which appear in the order sheet and the forecast.
 export function actionPoints(id,obj,arts,choice){
  if(id==='bag')return '0 AP';
+ if(id==='guard'&&isV4())return 'Ends turn';
  if(id==='arts'){
   if(choice?.group==='art')return choice.ap+' AP';
   const costs=arts.map(o=>o.ap);

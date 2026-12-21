@@ -1,6 +1,7 @@
 import {PI,TAU,sin,cos,shift,arc,tint,blend,smooth,gold,gilt,brass,ivory,ink,STONE,
  METAL,GLAZE,GLOW,WOOD,CLOTH,LEAF} from '../../shrine/forge.mjs';
 import {strut,ray,stamp} from '../../shrine/road-craft.mjs';
+import {carvedFace} from '../../shrine/miniatures.mjs';
 import {gildRibs} from '../valleys/gilding.mjs';
 
 export const pair=[-1,1];
@@ -125,19 +126,26 @@ export function hull(m,length,beam,paint=blue){
  }
 }
 
-// A small, faceless worker in a hood. The angle of the paired sleeves
+// A boatman's hood with a gilt band. The angle of the paired sleeves
 // follows a rope, oar or basket instead of copying a combat pose.
 export function worker(m,p,k,coat,work=.23,yaw=0){
  stamp(m,p,yaw,k,f=>{
-  f.lathe([0,0,0],[[0,.186],[.28,.154],[.46,.191],[.519,.093]],coat,CLOTH,7,0,.32);
+  f.lathe([0,0,0],[[0,.186],[.031,.185],[.28,.154],[.46,.191],[.519,.093]],
+   (j,i)=>j===0?brass:i%3?coat:tint(coat,.74),CLOTH,10,0,.32);
   f.rod([0,.268,0],[0,.313,0],.166,.16,brass,METAL,7,false);
-  f.oval([0,.617,.032],[.139,.149,.143],ink,CLOTH,7,4);
-  f.oval([0,.604,.102],[.107,.11,.094],'c17d54',CLOTH,6,3);
-  f.rod([0,.677,.044],[0,.756,.039],.143,.107,coat,CLOTH,8);
+  f.oval([0,.617,.032],[.139,.149,.143],ink,CLOTH,12,5);
+  carvedFace(f,[0,.604,.112],[.107,.11,.094],'c17d54',oak);
+  f.lathe([0,.677,.044],[[0,.143],[.017,.147],[.065,.123],[.079,.066]],
+   j=>j===0?gilt:coat,CLOTH,12,0,.42);
   for(const s of pair){
+   const lapel=[s*.126,.463,.139];
+   f.tri(lapel,[0,.517,.109],[0,.361,.184],ink,CLOTH);
+   strut(f,lapel,[0,.361,.184],.009,gilt,METAL,4);
    const a=[s*.157,.423,0],b=[s*.187,.297,.119],c=[s*.098,work,.271];
    strut(f,a,b,.073,coat,CLOTH);strut(f,b,c,.055,coat,CLOTH);
-   f.oval(c,[.046,.055,.049],ivory,CLOTH,5,3);
+   const cuff=t=>b.map((v,i)=>v+(c[i]-v)*t);
+   f.rod(cuff(.63),cuff(.79),.06,.06,gold,METAL,7,false);
+   f.oval(c,[.046,.055,.049],ivory,CLOTH,7,4);
   }
  });
 }

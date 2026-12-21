@@ -17,10 +17,11 @@ function workshop(id){
 
 export async function diorama(art,board,land){
  const ctx=atelier(art,board,land);
+ ctx.miniature=!!art.diorama;
  // The earliest saved patrols predate the raised survey. Their doorways
  // and roofs sit lower, so carry over their original landmark heights.
  const district=board.revision===1?null:workshop(board.id);
  if(!board.boss)terraces(ctx);
  if(district)(await district)[board.id](ctx);
- return {...ctx.finish(),river:board.boss?null:riverSky(art,board)};
+ return {...ctx.finish(),river:board.boss||ctx.miniature?null:riverSky(art,board)};
 }

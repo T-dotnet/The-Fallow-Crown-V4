@@ -24,6 +24,32 @@ test('the six Act I victories keep their original three speakers and takes witho
  }
 });
 
+test('Eighteen Houses holds Sera at Mara’s scale with her eyes up and the feather below the title',async()=>{
+ const reel=reelById('archive-out'),[read,reply]=reel.shots;
+ const art={actors:new T.Group(),paint:new T.MeshBasicMaterial()};
+ const {crew,update,mark}=await makeCast(art,reel,roadBoard('archive'));
+ const head=crew.scribe.neck.children.find(m=>m.isMesh);
+ const vertices=head.geometry.attributes.position;
+ const tip=new T.Vector3();
+ for(let i=0;i<vertices.count;i++)if(vertices.getY(i)>tip.y)tip.fromBufferAttribute(vertices,i);
+ assert.ok(tip.y>.33,'Sera wears her quill');
+ for(const t of [.9,1]){
+  const poses=update(read,t,read.start+t*read.duration+2.18);
+  const position=key=>poses[key]?.pos??mark(key);
+  const feather=head.localToWorld(tip.clone());
+  const face=head.getWorldDirection(new T.Vector3());
+  for(const [w,h] of [[390,844],[1055,979],[1440,810],[844,390],[667,375]]){
+   const view=cameraAt(read,t,w/h,position,h<506);
+   const cut=cameraAt(reply,0,w/h,position,h<506);
+   const {up,toward}=axes(view.yaw,view.pitch);
+   const y=.5-feather.clone().sub(new T.Vector3(...view.look)).dot(new T.Vector3(...up))*w/h/view.span;
+   assert.ok(y>.12,'quill too high at '+w+'×'+h);
+   assert.ok(face.dot(new T.Vector3(...toward))>.92,'Sera is looking down');
+   assert.ok(Math.abs(view.span/cut.span-1)<.15,'camera changes scale across the cut');
+  }
+ }
+});
+
 test('Act I victory close-ups keep the speaker’s moving face above captions, including on a seek',async()=>{
  const paint=new T.MeshBasicMaterial();
  const V=xyz=>new T.Vector3(...xyz);

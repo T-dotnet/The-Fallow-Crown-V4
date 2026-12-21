@@ -11,7 +11,7 @@ const capture=new URLSearchParams(location.search).has('capture');
 const log=!journey||capture?null:varda?(await import('../varda/save.mjs')).journal(ctx,rules):
  journal(mapId,rules,undefined,{company:true});
 play({makeScene,mainView,createHud,ctx,log,
- ready(){discover(mapId);earlierActs()},
+ ready(){discover(mapId);if(log.resumed)earlierActs()},
  planner:()=>varda?import('../varda/auto.mjs'):import('./autoplay.mjs')
 }).catch(err=>{
  console.error(err);

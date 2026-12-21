@@ -2,13 +2,17 @@ import {campaign,board,cells,cell,glassfen,focusHeight,lantern} from './edition.
 // Fit the marble court between the actual rails. Look and zoom always use
 // CSS pixels. Device resolution, MSAA and render scale do not affect aiming.
 import {clamp,sin,cos,smooth} from '../shrine/forge.mjs';
-import {campaign3} from '../v3/routes.mjs';
+import {campaign3,isV4} from '../v3/routes.mjs';
 import {valleyVista} from '../v3/valleys/vistas.mjs';
 import {capitalVista} from '../v3/capital/vistas.mjs';
 
 export const homeAngle=glassfen?-.367:-.092;
+const profiles=isV4()?await import('../v4/scene/profile.mjs'):null;
+export const model=profiles&&await profiles.profileFor(board,document.documentElement.dataset);
+const plinth=model&&profiles.outline(.28,-.69,model);
 export function frameCourt(w,h,cam,bounds={}){
  const portrait=w/h<.91,short=h<=510;
+ const phoneShrine=portrait&&w<=535&&model?.id==='glassfen';
  const top=bounds.top??(w<=535?113:short?51:76);
  const bottom=bounds.bottom??(short?98:w<=535?138:145);
  const left=bounds.left??7,right=bounds.right??(w>535?49:7);
@@ -17,9 +21,12 @@ export function frameCourt(w,h,cam,bounds={}){
  const summit=campaign3()&&campaign&&!lantern&&board.revision!==1?
   capitalVista(board.id)??valleyVista(board.id):undefined;
  const vista=summit??bounds.vista??(typeof board.vista==='function'?board.vista(w,h):board.vista);
- const facade=clock||canopy||vista?smooth(.42,.92,cos(yaw)):0;
+ const facade=!model&&(clock||canopy||vista)?smooth(.42,.92,cos(yaw)):0;
  let pitch=campaign?(portrait?.69:short?.423:.502-(clock?.036:.047)*facade)+.21*rear+turn*.14:glassfen?(portrait?.633:short?.331:.376)+.228*rear+turn*.174:(portrait?.735:short?.353:.393)+.199*rear+turn*.12;
- if(cam.tilt)pitch=Math.min(1.24,pitch+(portrait?.163:.231)*cam.tilt);
+ // Separate the crossing from the upper terraces on tall phones. Keep
+ // the Low lens unchanged and let the height fit limit shorter views.
+ const rise=phoneShrine?.163+.115*smooth(1.8,2.08,h/w):portrait?.163:model&&(campaign||!glassfen)?.101:.231;
+ if(cam.tilt)pitch=Math.min(1.24,pitch+rise*cam.tilt);
  const c=cos(yaw),s=sin(yaw),cv=cos(pitch),sv=sin(pitch);
  const half=.44*(Math.abs(s)+Math.abs(c));
  let west=Infinity,east=-Infinity,high=-Infinity,low=Infinity;
@@ -29,17 +36,30 @@ export function frameCourt(w,h,cam,bounds={}){
   high=Math.max(high,py+cv*(board.boss&&cell(id).kind==='boss'?3.15:glassfen?1.52:id==='G3'?2.08:1.47));
   low=Math.min(low,py-half*sv);
  }
+ if(plinth)for(const [x,y,z] of plinth){
+  const px=x*c-z*s,depth=x*s+z*c;
+  west=Math.min(west,px);east=Math.max(east,px);
+  high=Math.max(high,(.34+(model.lift??0))*cv-depth*sv);
+  low=Math.min(low,y*cv-depth*sv);
+ }
  // The gilded apse rises behind the playable ridge. Let its crown reach
  // into the clear space between the two HUD panels in the opening view.
- if(glassfen&&!campaign){
+ if(model&&(campaign||!glassfen)){
+  high=Math.max(high,profiles.silhouette(model,c,s,cv,sv));
+ }else if(glassfen&&!campaign){
   const front=smooth(.28,.92,c),portraitLift=portrait?.99:short?.4:.81;
-  high=Math.max(high,5.08*cv-(2.02*s-3.68*c)*sv-(1-portraitLift)*.94*front);
+  const peak=5.08*cv-(2.02*s-3.68*c)*sv-(1-portraitLift)*.94*front;
+  if(model){
+   const room=bounds.vista&&!short?.85:0;
+   high=Math.max(high,model.displayHeight(c,s,cv,sv)-room);
+  }else high=Math.max(high,peak);
  }
- const head=glassfen&&!campaign&&!portrait?short?-13:-21:short?9:portrait?13:24;
+ const head=model&&campaign?9:glassfen&&!campaign&&!portrait?short?-13:-21:short?9:portrait?13:24;
  const boxW=Math.max(w*.6,w-left-right),boxH=Math.max(68,h-top-bottom-head-3);
- // Limit extra empty sea at the foot of a portrait phone while leaving
- // enough depth above the loft for the bell and the gold sky.
- const floor=Math.max(glassfen?(portrait?11.8:13.58):(portrait?13.85:15.26),(east-west)*w/boxW);
+ // The shrine's bevel already clears the screen edge by the HUD inset.
+ // Use its full width on phones for both the drawing and the hit test.
+ const width=(east-west)*(model&&portrait&&!phoneShrine?1.12:1);
+ const floor=Math.max(glassfen?(portrait?11.8:13.58):(portrait?13.85:15.26),width*w/boxW);
  if(facade){
   // Fit the dial or processional canopy in the clear gap between the
   // banners. Use any empty sky before changing map scale. Keep the whole

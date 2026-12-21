@@ -1,7 +1,7 @@
 // The crossing of the two bells. The east and west races retain their
 // old sluice wheels. Past each, the warm spring can free one antler.
 import {PI,TAU,sin,cos,shift,arc,zero,smooth,mix,GLAZE,METAL,GLOW,gold,gilt,brass} from '../../shrine/forge.mjs';
-import {slab,arch,stamp,strut,ray} from '../../shrine/road-craft.mjs';
+import {iceSlab,arch,stamp,strut,ray} from '../../shrine/road-craft.mjs';
 import {makeLand} from '../../lantern/land.mjs';
 import {atmosphere} from '../../lantern/land-air.mjs';
 import {crag,doorway,cupola,evergreen,lamp} from '../finale/craft.mjs';
@@ -63,8 +63,9 @@ function throne({base:m,board:b,r}){
  }
 }
 
-function belfry({r,landmark,make,updates,board:b},s,i){
- const tower=landmark('Cliff bell · '+b.workers[i],[s<0?-5.456:8.988,0,s<0?-7.608:-6.59],m=>{
+function belfry({r,landmark,make,updates,board:b,art},s,i){
+ const p=art.diorama?[s*5.456,0,-7.608]:[s<0?-5.456:8.988,0,s<0?-7.608:-6.59];
+ const tower=landmark('Cliff bell · '+b.workers[i],p,m=>{
   crag(m,r,zero,1.794,1.258,1.537,rock,-s*.13);
   for(let j=-3;j<=3;j++)spar(m,r,[j*.346,.002,.965],.289,r(.818,1.781),j*.047);
   // A pierced arch on two fluted piers. The bell inside it swings
@@ -121,12 +122,13 @@ function belfry({r,landmark,make,updates,board:b},s,i){
  });
 }
 
-function cliffs({r,base:m,landmark}){
+function cliffs({r,base:m,landmark,art}){
  // Islands of blue fir and the saw-toothed front of the glacier.
  for(const s of pair){
   for(const [x,z,w,h,d,n] of [[s<0?8.81:11.32,s<0?-7.12:-4.38,2.41,s<0?3.38:2.74,1.57,10],
    [s<0?8.46:9.66,-3.617,1.77,s<0?2.116:1.168,1.807,8],
    [8.395,-.73,1.53,1.304,1.48,5],[6.99,2.676,1.323,.541,1.658,4],[5.42,5.781,1.357,.418,.804,0]]){
+   if(art.diorama&&x>8)continue;
    const p=[x*s,0,z];
    crag(m,r,p,w,h,d,rock,.091*s);
    if(n)landmark('Pines on the rime',p,f=>{
@@ -149,7 +151,7 @@ function cliffs({r,base:m,landmark}){
   }
   // Golden reed tips and drifting plates right at the front of the island.
   for(let j=0;j<12;j++){
-   const x=r(1.91,7.982),z=x<4.13?r(5.284,6.044):r(4.434,6.823);
+   const x=r(1.91,7.982),z=x<4.13?r(5.284,6.044):r(4.434,art.diorama?6.17:6.823);
    const w=r(.083,.459);
    m.lathe([s*x,.012,z],[[-.14,w,w*.756],[.059,w*.86,w*.613],[.067,.651*w,.391*w]],
     j=>j?rime[1]:rime[3],GLAZE,6,x);
@@ -165,7 +167,7 @@ function crossing({board:b,r,make,updates},i){
  const plate=make('Crystal crossing · '+id,zero,m=>{
   for(const key of keys){
    const {x,z}=b.cell(key),p=[x,0,z];
-   slab(m,r,p,.996,.981,.198,r.pick(['55a1c9','5ab4d6','69bbd1']),0,.085,GLAZE);
+   iceSlab(m,r,p,.996,.981,.198,r.pick(['55a1c9','5ab4d6','69bbd1']),.085);
    for(const s of pair){
     const P=(u,y,v)=>shift(p,u,y,v*s);
     m.box(P(0,-.074,.496),[.885,.043,.012],gold,METAL);

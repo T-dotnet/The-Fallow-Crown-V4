@@ -4,6 +4,7 @@ import {candidates,trade} from './provisions.mjs';
 import {winterFormation} from './winter-index.mjs';
 import {icon} from './icons.mjs';
 import {emblem} from './treasure.mjs';
+import {paintedPortrait} from './portraits.mjs';
 
 const person=id=>candidates.find(c=>c.id===id);
 const first=id=>person(id).name.split(' ')[0];
@@ -92,7 +93,7 @@ export function chooseSwap(dialog,p,id,hp,commit){
  if(!incoming||hiring(p,incoming).action!=='swap')return;
  const rows=p.party.map((out,i)=>{
   const c=person(out);
-  return '<button data-out="'+out+'" value="'+out+'"><img src="/shrine/art/ally-'+out+'.jpg" alt="">'+
+  return '<button data-out="'+out+'" value="'+out+'"><img src="'+(paintedPortrait(out)||'/shrine/art/ally-'+out+'.jpg')+'" alt="">'+
    '<span>'+c.name+'<small>Slot '+(i+1)+' · '+c.title+' · '+hp(c)+' HP</small></span>'+icon('right')+'</button>';
  }).join('');
  show(dialog,'<h2 id="prompt" tabindex="-1" autofocus>Deploy '+incoming.name+'</h2><p>Who should move to reserve?</p>'+rows,out=>{

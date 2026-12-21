@@ -178,7 +178,7 @@ export function scarf(m,index){
   strip(m,26,(u,v)=>P(u,widths[v<0?i:i+1]),colors[i],trim?METAL:i===5?BROCADE:CLOTH);
  }
 }
-export function surcoat(m){
+export function surcoat(m,royal=false){
  const P=(t,k)=>{
   const u=t*2-1;
   return [.14*u+k*(.186*u-.079)+.034*sin(4*t+k*2)*k,.391-.783*k+.059*k*Math.cos(t*PI*3.4)+.036*k*u,-.127-.28*k*k-.126*k+.018*u*u+.032*sin(t*29+k*1.7)*(k+.212)];
@@ -189,8 +189,11 @@ export function surcoat(m){
  for(let i=0;i<36;i++)for(let j=0;j<26;j++){
   const u=i/36,k=j/26;
   const mat=i===0||i===35||j===25||j===23||j===2;
-  const c=mat?(j===25?gold:'be8c47'):j===24||j===1?'8d271a':i%9<=2?'d4b989':ivory;
-  m.quad(P(u,k),P(u+1/36,k),P(u+1/36,k+1/26),P(u,k+1/26),c,mat?METAL:BROCADE);
+  const cloth=royal?(i%9<=2?'881624':'b7271e'):(i%9<=2?'d4b989':ivory);
+  const c=mat?(j===25?gold:'be8c47'):j===24||j===1?'8d271a':cloth;
+  // The V4 goldwork has a single continuous pattern over all the pleats.
+  const uv=royal&&!mat?[[8+u,k],[8+u+1/36,k],[8+u+1/36,k+1/26],[8+u,k+1/26]]:null;
+  m.quad(P(u,k),P(u+1/36,k),P(u+1/36,k+1/26),P(u,k+1/26),c,mat?METAL:BROCADE,null,uv);
  }
  const sew=embroidery(m,36,26,P);
  for(let i=1;i<12;i++){

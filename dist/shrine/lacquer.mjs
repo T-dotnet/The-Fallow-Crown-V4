@@ -1,9 +1,11 @@
 import {finishes,carvingStrength} from './finishes.mjs';
-import {engrave,engravingPlate} from './handcut.mjs';
+import {engrave,engravingPlate,mobileSize} from './handcut.mjs';
 import {edgeLight} from './edge-light.mjs';
+import {coatShader,coatSize,coatPlate} from './coat.mjs';
 import {stonework,reflectedLight} from './stonework.mjs';
 import {iconWork,markFacings} from './icon-work.mjs';
 import {packPaintedMeshes} from './mesh-storage.mjs';
+import {portraitFrames} from './portrait-refresh.mjs';
 import {mobileDisplay,rasterSize,surfaceDetail} from './resolution.mjs';
 import {aperture,guardLimit,lensShader} from '../v3/lens/optics.mjs';
 import * as T from './vendor/three.module.min.js';
@@ -38,6 +40,9 @@ vec3 mist(vec3 c,vec3 p){
 const vert=`
 attribute vec3 pigment;
 attribute float surface;
+#ifdef PAINTED_FIGURES
+varying float figure;
+#endif
 varying vec3 world,norm,col,brush,restPoint;
 varying vec2 st;
 varying float mode;
@@ -46,13 +51,21 @@ uniform mat4 sunMatrix;
 uniform float clockTime;
 void main(){
  mode=surface;st=uv;col=pigment;
+ #ifdef PAINTED_FIGURES
+ figure=step(128.,surface);
+ mode-=128.*figure;
+ #endif
  // Keep the established plane for the separate stone and quarry programs.
  // The shared painter receives the unposed position instead. WebGL drops
  // the unused varying from each linked program.
  restPoint=position;
  brush.xy=abs(normal.y)>.68?position.xz:(abs(normal.z)>.66?position.xy:position.zy);
  brush.z=position.y*475.+position.x*36.;
+ #ifdef FACIAL_POSE
+ vec4 q=modelMatrix*vec4(poseFace(position,mode),1.);
+ #else
  vec4 q=modelMatrix*vec4(position,1.);
+ #endif
  // Account for nonuniform scales on the rig and return to world space.
  norm=normalize((vec4(normalMatrix*normal,0.)*viewMatrix).xyz);
  if(abs(mode-2.)<.1){
@@ -65,14 +78,17 @@ void main(){
  gl_Position=projectionMatrix*viewMatrix*q;
 }
 `;
-export const paintSource=(finishLayer='')=>common+finishes+stonework+iconWork+`
+export const paintSource=(finishLayer='',portraitDetail='')=>common+finishes+stonework+coatShader+iconWork+`
 uniform sampler2D faceMap,enemyMap,queenMap,shadowInk;
 uniform float reflection,bias,beacon;
+uniform bool handheldCourt;
 uniform vec3 sun,eye;
 varying vec3 world,norm,col,restPoint;
 varying vec2 st;
 varying float mode;
 varying vec4 sunCoord;
+${portraitDetail}
+// Portrait projection
 float shade(vec3 coord,float ndl){
  vec3 d=coord*.5+.5;
  if(any(greaterThan(abs(d.xy-.5),vec2(.5))))return 1.;
@@ -194,6 +210,12 @@ void main(){
  }else if(mode<5.5||abs(mode-9.)<.2){
   relief=0.;
   vec3 paint=mode<5.5?texture2D(faceMap,st).rgb:texture2D(enemyMap,st).rgb;
+  #ifdef CLOSE_PORTRAITS
+  if(mode<5.5)paint=resolvePigment(faceMap,st,paint);
+  #endif
+  #ifdef FACIAL_POSE
+  paint=expressionInk(paint,restPoint);
+  #endif
   base=mix(base,paint,sat((.51-abs(st.x-.5))*9.));
   c=base*mix(light,vec3(1.045,1.025,1.02),.81)+vec3(.07,.04,.025)*key;
  }else if(mode<6.5){
@@ -203,8 +225,13 @@ void main(){
   c*=mix(light,vec3(1.,.94,.90),.66);c+=.07*max(.0,tooth);
  }else if(mode>11.5){
   vec4 mark=wash-vec4(.5);
-  vec4 detail=textureGrad(grain,brush.xy*vec2(3.04,3.86),dFdx(brush.xy)*vec2(3.04,3.86),dFdy(brush.xy)*vec2(3.04,3.86));
-  mark=mark*.45+(detail-vec4(.5))*.55;
+  // Stretch the existing pigment sample down the coat or feather shaft.
+  // Non-repeating lengths break up the straight grooves on curved muzzles.
+  bool coat=mode>15.5&&mode<16.5;
+  vec2 grainUV=brush.xy*vec2(3.04,3.86);
+  if(coat)grainUV=vec2(2.7*(brush.x+.14*brush.y+.012*mark.x),.24*brush.y);
+  vec4 detail=textureGrad(grain,grainUV,dFdx(grainUV),dFdy(grainUV));
+  mark=mix(mark,detail-vec4(.5),coat?.82:.55);
   if(mode<12.5){
    relief=.78;c=hideFinish(base,light,brush.xy,mark,fres,key);
   }else if(mode<13.5){
@@ -217,6 +244,7 @@ void main(){
    if(carving>.0&&reflection<.5)c=damascene(c,brush.xy*vec2(17.,12.),vec3(.755,.875,.94),key,.60*carving);
   }else if(mode<16.5){
    relief=.73;c=furFinish(base,light,brush.xy,mark,fres,key);
+   if(coatEnabled&&reflection<.5)c=combCoat(c,base,restPoint,key,fres);
   }else if(mode<17.5){
    relief=.81;c=hornFinish(base,light,brush.xy,mark,fres,key);
   }else{
@@ -263,7 +291,7 @@ void main(){
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }
 `;
-const seaFragment=common+reflectedLight+`
+const seaFragment=(pigment='')=>common+reflectedLight+`
 uniform sampler2D mirror,shadowInk;
 uniform vec2 viewport;
 uniform vec3 eye;
@@ -406,6 +434,7 @@ void main(){
   }
   c+=vec3(.81,.469,.074)*foil*gilding*smoothstep(5.12,7.85,bankDistance)*(.86-.79*edge);
  }
+${pigment}
  c+=energy*.47*exp(-length(v-spell.xz)*1.34)*(1.+wave+scum);
  c*=mix(vec3(1.),vec3(.71,.81,1.04),night);
  // Near the far edge a depth sample can cross from water into sky.
@@ -418,12 +447,12 @@ const finishVertex=`
 varying vec2 tex;
 void main(){tex=uv;gl_Position=vec4(position.xy,0.,1.);}
 `;
-const finishFragment=optical=>`
+const finishFragment=(optical,panel)=>`
 varying vec2 tex;
 uniform sampler2D picture,sceneDepth;
 uniform float hit,focus,unitPixels,depthRange,detailTier;
 uniform vec2 pixel;
-${optical?lensShader():''}
+${panel?.preamble??(optical?lensShader():'')}
 ${edgeLight}
 // Orthographic depth is linear. Opposite samples cancel on inclined faces,
 // while concave joints and feet get a short, cool contact shadow.
@@ -464,6 +493,7 @@ void main(){
   float contact=clamp(weight,0.,.535-.038*quality)*ink.a;
   c*=1.-contact*vec3(1.,.934,.832);
  }
+ ${panel?.paint??`
  vec3 halo=textureLod(picture,tex,3.).rgb;
  vec3 wide=textureLod(picture,tex,4.7).rgb;
  // Keep paint and engraving distinct, even on high-density displays.
@@ -488,6 +518,7 @@ void main(){
  // A half-strength grain on dense panels leaves the actual weave and
  // gold leaf visible without stacking a second noisy edge on every fibre.
  c+=(grit-.5)*mix(.024,.012,smoothstep(.58,1.35,detailTier));
+ `}
  c=mix(c,c*vec3(.78,.89,1.08)+.07,hit*.65);
  gl_FragColor=vec4(c,1.);
 }
@@ -538,6 +569,15 @@ const tex=async url=>{
  const map=await new T.TextureLoader().loadAsync(new URL(url,import.meta.url).href);
  map.anisotropy=4;return map;
 };
+// Keep the compact editions on touch devices and metered connections.
+// Older cached releases may have the compact plate but lack the master.
+export function finePlates(coarse,nav=globalThis.navigator){
+ return !coarse&&!nav?.connection?.saveData&&(nav?.deviceMemory??8)>=4;
+}
+export function paintedPlate(name,fine,load=tex){
+ const compact=()=>load('../v4/art/'+(name==='mara'?'faces/':'')+name+'.webp');
+ return fine?load('../v4/art/detail/'+name+'.webp').catch(compact):compact();
+}
 const orth=()=>new T.OrthographicCamera(-1,1,1,-1,.1,90);
 const eyeDistance=27;
 const pass=()=>new T.WebGLRenderTarget(1,1,{depthBuffer:true});
@@ -571,18 +611,36 @@ export function shadowPass(renderer,size,compact=false){
  return {target,bind};
 }
 const U=value=>({value});
+// Use the requested plate for this frame. Auto may still have the larger
+// texture resident after a change of quality or a density adjustment.
+export function handheldCourtHigh(v3,coarse,{mode,detailed},side){
+ return v3&&coarse&&detailed&&mode==='high'&&side===mobileSize;
+}
 export async function makePaint(canvas,finishLayer=''){
  const optical=globalThis.document?.documentElement?.dataset?.edition==='v3';
+ const illuminated=globalThis.document?.documentElement?.dataset?.illumination==='v4';
+ const coarse=mobileDisplay(),fine=illuminated&&finePlates(coarse);
  const gl=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance'});
  gl.autoClear=false;gl.info.autoReset=false;
  const stage=new T.Scene(),camera=orth(),lower=orth(),light=orth();
- const [faceMap,enemyMap,queenMap,atlas]=await Promise.all(['art/mara-face.webp','../art/fen-warden-albedo.webp','art/queen.webp','../art/glassfen-storybook-materials.webp'].map(tex));
+ const [faceMap,enemyMap,queenMap,atlas,studio,thread,strokes,pigments]=await Promise.all([
+  illuminated?paintedPlate('mara',fine):tex('art/mara-face.webp'),tex('../art/fen-warden-albedo.webp'),
+  illuminated?paintedPlate('vesna',fine):tex('art/queen.webp'),
+  tex(illuminated?'../v4/art/ground.webp':'../art/glassfen-storybook-materials.webp'),
+  illuminated?import('../v4/scene/tempera.mjs'):null,
+  illuminated?paintedPlate('brocade',fine):null,
+  illuminated?paintedPlate('brush',fine):null,
+  illuminated?(canvas.id==='court'?tex('../v4/art/washes.webp'):paintedPlate('pigments',fine)):null
+ ]);
  const surface=pass(),mirror=pass();
  surface.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);
  const sm=Math.min(gl.capabilities.maxTextureSize,2048);
  // Full anisotropy preserves the painted flagstones near a low horizon.
  const anisotropy=Math.min(16,gl.capabilities.getMaxAnisotropy());
  for(const map of [atlas,queenMap,faceMap,enemyMap])map.anisotropy=anisotropy;
+ // The battle camera stays well below the resolution of the compact
+ // face sheets, even at maximum zoom. Reserve full portraits for close-ups.
+ if(fine&&canvas.id!=='court')faceMap.userData.closePortraits=true;
  const {target:shadow,bind:bindShadow}=shadowPass(gl,sm,optical);
  const depth=new T.MeshDepthMaterial({side:T.DoubleSide});
  const sun=new T.Vector3(-.84,1,.43).normalize();
@@ -592,7 +650,9 @@ export async function makePaint(canvas,finishLayer=''){
  const sunMatrix=new T.Matrix4().multiplyMatrices(light.projectionMatrix,light.matrixWorldInverse);
  const air=new T.Color();
  const u={
-  cuts:U(null),carving:U(0),detailTier:U(0),sun:U(sun),eye:U(new T.Vector3()),sunMatrix:U(sunMatrix),shadowInk:U(shadow.depthTexture),bias:U(1/sm),
+  coatPlate:U(null),coatEnabled:U(false),
+  cuts:U(null),carving:U(0),detailTier:U(0),handheldCourt:U(false),
+  sun:U(sun),eye:U(new T.Vector3()),sunMatrix:U(sunMatrix),shadowInk:U(shadow.depthTexture),bias:U(1/sm),
   deepTint:U(new T.Vector3()),shoalTint:U(new T.Vector3()),
   engraving:U(1),climate:U(0),horizon:U(new T.Vector3(.055,.108,.122)),clockTime:U(0),grain:U(paper()),sea:U(0),night:U(0),tide:U(0),veil:U(0),reflection:U(0),
   flame:U(new T.Vector3(5.49,1.54,2)),beacon:U(1),spell:U(new T.Vector3()),energy:U(new T.Vector3()),
@@ -602,21 +662,37 @@ export async function makePaint(canvas,finishLayer=''){
   picture:U(surface.texture),resolveCorners:U(false),hit:U(0),focus:U(.27),pixel:U(new T.Vector2())
  };
  if(optical)Object.assign(u,{
-  lensPlane:U(new T.Vector4()),lensFrame:U(new T.Vector4()),
+  lensPlane:U(new T.Vector4()),lensFrame:U(new T.Vector4()),lensTilt:U(0),
+  lensPrior:U(new T.Vector4()),lensHold:U(0),
   lensSpec:U(new T.Vector3(1,-1,eyeDistance-camera.near)),
+  lensBudget:U(23),lensWide:U(false),lensRim:U(0),lensRimRadius:U(0),
   lensGuards:U(new Float32Array(3*guardLimit)),lensCount:U(0)
  });
  const program=(vertexShader,fragmentShader,rest={})=>new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader,side:T.DoubleSide,...rest});
- const paint=program(vert,finishLayer?paintSource(finishLayer):frag);
- const water=new T.Mesh(new T.PlaneGeometry(90,90),program(seaVertex,seaFragment));
+ if(thread){
+  thread.anisotropy=anisotropy;
+  thread.wrapS=thread.wrapT=T.MirroredRepeatWrapping;
+  u.embroidery=U(thread);
+  // One mipmapped plate shared by the scene, water and distant skies.
+  if(fine)pigments.anisotropy=Math.min(8,anisotropy);
+  strokes.anisotropy=Math.min(fine?8:4,anisotropy);
+  strokes.wrapS=strokes.wrapT=T.RepeatWrapping;
+  u.gouache=U(strokes);
+  u.pigments=U(pigments);
+  finishLayer+=studio.tempera+studio.weave+studio.figurePaint;
+ }
+ const brushMap=studio?.paintMap??'';
+ const paint=program((studio?'#define PAINTED_FIGURES\n':'')+vert,
+  brushMap+(thread?'uniform sampler2D embroidery;\nvarying float figure;\nuniform float unitPixels;\n':'')+
+  (finishLayer?paintSource(finishLayer,fine?studio.portraitDetail:''):frag));
+ const water=new T.Mesh(new T.PlaneGeometry(90,90),program(seaVertex,brushMap+seaFragment(studio?.sea)));
  water.rotation.x=-PI/2;water.renderOrder=3;stage.add(water);
  const finish=new T.Scene(),fCam=orth();
- const quad=new T.Mesh(new T.PlaneGeometry(2,2),program(finishVertex,finishFragment(optical),{depthTest:false,depthWrite:false}));
+ const quad=new T.Mesh(new T.PlaneGeometry(2,2),program(finishVertex,finishFragment(optical,studio?.panel),{depthTest:false,depthWrite:false}));
  quad.frustumCulled=false;finish.add(quad);
  surface.samples=2;surface.texture.generateMipmaps=true;surface.texture.minFilter=T.LinearMipmapLinearFilter;
  const context=gl.getContext();
  const limit=Math.min(gl.capabilities.maxTextureSize,context.getParameter(context.MAX_RENDERBUFFER_SIZE),...context.getParameter(context.MAX_VIEWPORT_DIMS));
- const coarse=mobileDisplay();
  let w=0,h=0,last=null;
  function resize(width,height,quality=1,mode='auto'){
   const setting=rasterSize(width,height,{ratio:window.devicePixelRatio,coarse,mode,scale:quality,limit});
@@ -625,6 +701,22 @@ export async function makePaint(canvas,finishLayer=''){
   u.carving.value=carvingStrength(setting,coarse);
   u.detailTier.value=surfaceDetail(setting,coarse);
   const side=engravingPlate(setting,coarse,limit,u.detailTier.value);
+  u.handheldCourt.value=handheldCourtHigh(optical,coarse,setting,side);
+  // One R8 plate per renderer. A detailed close-up can resolve individual
+  // strokes. Let the original wash handle mobile Auto and all reflections.
+  u.coatEnabled.value=optical&&detailed&&limit>=coatSize&&
+   (setting.mode==='high'||!coarse&&setting.mode==='auto'&&u.detailTier.value>.58);
+  if(!u.coatEnabled.value&&u.coatPlate.value&&(coarse||setting.mode!=='auto')){
+   u.coatPlate.value.dispose();u.coatPlate.value=null;
+  }
+  if(u.coatEnabled.value&&!u.coatPlate.value){
+   const fur=new T.DataTexture(coatPlate(),coatSize,coatSize,T.RedFormat);
+   fur.wrapS=fur.wrapT=T.RepeatWrapping;
+   fur.generateMipmaps=true;
+   fur.minFilter=T.LinearMipmapLinearFilter;fur.magFilter=T.LinearFilter;
+   fur.anisotropy=Math.min(4,anisotropy);fur.needsUpdate=true;
+   u.coatPlate.value=fur;
+  }
   u.engraving.value=detailed&&(!coarse||side)?1:0;
   // Keep a warm plate while Adaptive fluctuates. Rebuild only if a
   // larger drawing is needed, or after an explicit quality downgrade.
@@ -672,8 +764,13 @@ export async function makePaint(canvas,finishLayer=''){
  const hidden=new T.Group();stage.add(hidden);
  const solids=new T.Group();stage.add(solids);
  const actors=new T.Group();stage.add(actors);
+ const illumination=studio?.workshop({hidden,camera,actors,paint,u});
  let lastStamp='',lastReflection=-1,lastShadow=-1,marked=false,packed=false;
- function draw({look,span,yaw,pitch,time,moving=false,redraw=false,focusBand}){
+ const remember=portraitFrames(paint,frame=>{
+  if(!context.isContextLost?.())draw({...frame,redraw:true});
+ });
+ function draw(frame){
+  const {look,span,yaw,pitch,time,moving=false,redraw=false,focusBand}=frame;
   // Land is complete by the first draw. Actors, labels and effects
   // retain their own UVs, including equipment made of the same metal.
   if(!marked&&u.detailTier.value>.58&&solids.children.length){
@@ -689,15 +786,23 @@ export async function makePaint(canvas,finishLayer=''){
   water.position.y=level;
   u.clockTime.value=time;
   u.unitPixels.value=last?.detailed?u.viewport.value.x/span:0;
-  if(optical){
+  if(u.lensSpec){
    // Unrelated films can use their original finish. A battle explicitly
    // passes null to keep the planning grid sharp all the way to its edges.
    u.lensSpec.value.y=focusBand===undefined?-1:0;
    if(focusBand){
     const {plane,radius,feather,guards}=focusBand;
+    u.lensWide.value=!!focusBand.wide;
+    u.lensRim.value=focusBand.rim||0;
+    u.lensBudget.value=!last.detailed?5:coarse&&last.mode!=='high'||last.mode==='balanced'?8:coarse?12:23;
     u.lensPlane.value.fromArray(plane);
+    u.lensHold.value=focusBand.hold||0;
+    if(focusBand.prior)u.lensPrior.value.fromArray(focusBand.prior);
     u.lensFrame.value.set(span,span*h/w,cos(pitch),sin(pitch));
-    u.lensSpec.value.set(feather,aperture(radius,last,coarse),eyeDistance-camera.near);
+    u.lensTilt.value=focusBand.tilt??0;
+    const open=studio?.aperture??aperture;
+    u.lensRimRadius.value=focusBand.rim?open(focusBand.rimRadius,last,coarse,true):0;
+    u.lensSpec.value.set(feather,open(radius,last,coarse,focusBand.wide),eyeDistance-camera.near);
     u.lensCount.value=guards.length/3;
     if(guards.length)u.lensGuards.value.set(guards);
    }
@@ -715,6 +820,7 @@ export async function makePaint(canvas,finishLayer=''){
    u.reflection.value=0;lastStamp=stamp;lastReflection=time;
   }
   place(camera,look,span,yaw,pitch);
+  illumination?.frame();
   hidden.visible=true;water.visible=true;
   // Low cinematic views may see past the end of the water plane.
   // Fill the horizon with the same colour as the distant haze.
@@ -723,6 +829,8 @@ export async function makePaint(canvas,finishLayer=''){
   else air.setRGB(.055+.055*n+.32*v,.108+.072*n+.33*v,.122+.158*n+.32*v);
   gl.setRenderTarget(surface);gl.setClearColor(air,1);gl.clear();gl.render(stage,camera);
   gl.setRenderTarget(null);gl.clear();gl.render(finish,fCam);
+  frame.afterDraw?.();
+  remember(frame);
  }
- return {gl,stage,paint,actors,solids,hidden,camera,place,water,u,resize,draw,project};
+ return {gl,stage,paint,actors,solids,hidden,camera,place,water,u,resize,draw,project,illumination};
 }

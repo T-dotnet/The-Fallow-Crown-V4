@@ -26,7 +26,7 @@ export const leaves=chapters.map(([id,title,parts],i)=>{
 });
 export const duration=+at.toFixed(2);
 export function current(at){
- const leaf=leaves.find(x=>at<x.end)||leaves.at(-1);
+ const leaf=leaves.find(x=>at<x.end)||leaves[leaves.length-1];
  const index=cues.findIndex(c=>at>=c.start&&at<c.start+c.voice+.46);
  return {leaf,cue:cues[index]||null,t:(at-leaf.start)/leaf.duration};
 }

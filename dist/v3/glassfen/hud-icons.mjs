@@ -1,4 +1,4 @@
-import {miniature} from '../../shrine/icons.mjs';
+import {miniature,miniatureTile} from '../../shrine/icons.mjs';
 // A small book of enamels. Inline paths avoid bitmap scaling and cross-page
 // gradient references on Glassfen’s <base href="/v2/">.
 const gilt='#f6cc77',light='#fff3c3',bronze='#ad6734',jade='#81e9da',red='#be4639',ink='#101e34';
@@ -7,7 +7,7 @@ const rule=(d,s=gilt,w=1.35)=>path(d,'none',s,w);
 const orb=(x,y,r,f,s='none')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'" stroke="'+s+'"/>';
 const spin=(leaf,n,x=24,y=24)=>Array.from({length:n},(_,i)=>'<g transform="rotate('+i*360/n+' '+x+' '+y+')">'+leaf+'</g>').join('');
 const reflect=(leaf,x=48)=>leaf+'<g transform="translate('+x+' 0) scale(-1 1)">'+leaf+'</g>';
-const svg=(shape,size='48 48',name='emblem')=>'<svg aria-hidden="true" focusable="false" class="g3-'+name+'" viewBox="0 0 '+size+'" fill="none" stroke-linejoin="round" stroke-linecap="round">'+shape+'</svg>';
+const svg=(shape,size='48 48',name='emblem',id='')=>'<svg aria-hidden="true" focusable="false" class="g3-'+name+'" viewBox="0 0 '+size+'" fill="none" stroke-linejoin="round" stroke-linecap="round"'+miniatureTile(id)+'>'+shape+'</svg>';
 const glint=(x,y,r=4,f=light)=>'<g transform="translate('+x+' '+y+') scale('+r/4+')">'+path('M0-5Q.3-.5 4 0Q.3.3 0 5Q-.3.3-4 0Q-.3-.5 0-5',f)+'</g>';
 const arrow=rule('M8 40L37 11',light,2.7)+path('M44 4L28 9L36 12L39 20Z',gilt)+path('M5 42L5 32L13 24L14 34L23 35L16 42Z',jade)+rule('M4 44L17 31',gilt);
 const marks={
@@ -23,7 +23,8 @@ for(const id of ['move','strike','guard','arts','end','bash','rally','ember','fr
  'lantern','bag','tonic','salt','balm','beacon','close','undo'])inlays[id]=miniature(id,'g3-emblem');
 for(const [id,key] of Object.entries({list:'tiles',menu:'options',wave:'tide',repair:'mallet'}))
  inlays[id]=miniature(key,'g3-emblem');
-export function enamel(id){return inlays[id]||(marks[id]?svg(marks[id]):inlays.arts)}
+for(const [id,shape] of Object.entries(marks))inlays[id]=svg(shape,'48 48','emblem',id);
+export function enamel(id){return inlays[id]||inlays.arts}
 
 export const compass=svg(
  orb(40,40,31,ink,gilt)+orb(40,40,28,'none',bronze)+spin(orb(40,11.5,1.15,light),32,40,40)+

@@ -8,6 +8,29 @@ export const sides=[-1,1],night='0a1731',cream='fff1c4',bronze='ba592c',ice='c9f
 export const line=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n,i));
 export const wire=(m,path,r=.005,c=gilt,tag=METAL,n=5)=>m.tube(path,r,c,tag,n);
 export const eye=(m,p,r,c,tag=ENAMEL)=>m.oval(p,[r,r,.83*r],c,tag,7,4);
+// A raised, almond-shaped lid sinks into the side of the skull. The
+// brow tilts towards the temple. Keep the catchlight on the sunward side
+// of both pupils, even when the head turns far enough to show one eye.
+export function creatureEye(m,p,s,r,turn,colour,trim,wide=false){
+ const a=sin(turn),b=cos(turn);
+ const point=(u,v,d)=>shift(p,s*r*(b*u+a*d),r*(v+.17*u),r*(b*d-a*u));
+ const ring=(w,h,depth,taper=0)=>line(14,t=>{
+  const u=cos(t*TAU),v=sin(t*TAU);
+  return point(u*w,v*h*(1-taper*Math.abs(u)),depth-.19*u*u*w*w);
+ }).slice(1);
+ const rim=ring(1.13,.77,-.32,.37),lid=ring(1,.69,.19,.4),sclera=ring(.82,.48,.29,.45);
+ const iris=ring(.453,.428,.381),core=ring(.36,.343,.434);
+ const pupil=wide?ring(.316,.124,.496):ring(.142,.31,.496);
+ m.fan(rim,night,ENAMEL,point(0,0,-.69));
+ m.join(rim,lid,i=>i<7?trim:night,ENAMEL);
+ m.join(lid,sclera,night,ENAMEL);
+ m.join(sclera,iris,i=>i<7?tint(colour,.33):colour,ENAMEL);
+ m.join(iris,core,i=>i%2?colour:blend(colour,trim,.4),GLOW);
+ m.join(core,pupil,i=>i<7?colour:blend(colour,cream,.74),GLOW);
+ m.fan(pupil,night,ENAMEL,point(0,0,.543));
+ const x=-s*.136;
+ m.quad(point(x-.102,.149,.565),point(x,.274,.565),point(x+.094,.17,.565),point(x,.07,.565),cream,GLOW);
+}
 const down=new Vector3(0,-1,0),aim=new Vector3();
 // Mesh coordinates point down from the pin, with the origin fixed at a
 // shoulder or hip. Both endpoints remain tied to their sockets.
