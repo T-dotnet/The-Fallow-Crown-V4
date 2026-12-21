@@ -1,3 +1,5 @@
+@import url("./battle-intro.css");
+
 /* V4 battle instruments. The camera measures #top and .stack, so the
    transient preview and the open order books never change the board fit. */
 html[data-illumination=v4] #play {

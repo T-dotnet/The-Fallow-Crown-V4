@@ -36,6 +36,8 @@ Set `FALLOW_WISHLIST_DB` to a private scratch file outside `dist` when testing s
 
 All 42 V4 encounters use painted miniature boards. Press **Q** or **E** to rotate the board and **Home** to reset the view. The halo follows the current actor, even while you inspect another unit.
 
+Before the first turn, the battle map shows the act, battle number, name, victory condition and any round limit. The note below the objective explains a special rule or tactic. Choose **Begin battle** or press **Enter** when you’re ready. Restarting shows the briefing again. Resuming a battle in progress takes you straight to your orders.
+
 In Glassfen, choose **Preview F6** to see what happens if Mara ends her turn on the causeway. Use the arrows beside the forecast or the **[** and **]** keys to compare other legal squares without spending AP. **Tiles** lists terrain, occupants and threats. Check the HP forecast before committing, especially when it depends on where you end the turn. Choose **Move** to commit or **Esc** to cancel.
 
 When you aim an attack, the preview replaces the action bar. The attacker is on the left, the target is on the right, and the centre shows the attack, damage and cost. If an attack hits someone beside the square you chose, the preview shows who takes the hit. Use **Cancel** or **Esc** to return to your actions, or **Confirm** to attack.

@@ -1,4 +1,5 @@
 import {board,rules} from '../v2/edition.mjs';
+import {isV4} from '../v3/routes.mjs';
 import {duration} from '../v2/tempo.mjs';
 import {bindControls,cycle,tileOrder} from '../v2/controls.mjs';
 import {readSquare,stepSquare,model} from '../v2/framing.mjs';
@@ -58,6 +59,8 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  const sound=makeSound({edition,enabled:ui.sound,board});
  const active=()=>unit(ui.state,ui.state.active)||ui.state.units[0];
  const changed=()=>{dirty=true};
+ const intro=isV4()&&!saved&&!capture?
+  (await import('../v4/ui/battle-intro.mjs')).battleIntro(canvas,ui,changed):null;
  let dirty=true,raf=0,last=0,previous=0,next=0,clock=2.31,size=[0,0],bounds={},run=null,clip=null,stopped=false;
  let world,marks,buffer,controls,watch,approach,elapsed=0;
  const hud=makeHud(root.querySelector('#hud'),{edition,board,rules,order,select,go,camera:button=>lens.button(button),toggle,inspect});
@@ -220,15 +223,16 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  function render(now=performance.now()){
   const state=run?.state||ui.state;
   if(optics?.step(now))dirty=true;
-  const home=lens.sample(state,clip,clock,now);
+  const presenting=!!approach||intro?.open;
+  const home=presenting&&intro?intro.view(size,lens.cam):lens.sample(state,clip,clock,now);
   const shot=approach?approachView(board,state,home,size[0]/size[1],elapsed/(board.heroic?3.2:approachDuration)):home;
   const view=optics?optics.frame(shot,{board,model,world,state,clip,approach:!!approach,base:lens.tactical,
    width:size[0],height:size[1],tracking:lens.tracking,manual:lens.manual,selected:ui.target,locked:lens.locked}):shot;
-  world.draw({state,view,clip,time:clock,mode:approach?'':ui.mode,target:approach?'':ui.target||ui.cursor,
-   threats:!approach&&ui.threats,lines:!approach&&ui.grid,reduce:ui.reduce,
-   redraw:!!approach||dirty||lens.sliding,clean:!!approach||ui.clean});
-  if(!approach)marks(state,ui,clip,size,bounds);
-  const tile=!approach&&!clip&&!ui.auto&&!ui.open&&!ui.pending&&!ui.clean&&board.cell(ui.cursor);
+  world.draw({state,view,clip,time:clock,mode:presenting?'':ui.mode,target:presenting?'':ui.target||ui.cursor,
+   threats:!presenting&&ui.threats,lines:!presenting&&ui.grid,reduce:ui.reduce,
+   redraw:!!approach||dirty||lens.sliding,clean:presenting||ui.clean});
+  if(!presenting)marks(state,ui,clip,size,bounds);
+  const tile=!presenting&&!clip&&!ui.auto&&!ui.open&&!ui.pending&&!ui.clean&&board.cell(ui.cursor);
   tileInfo.hidden=!tile;
   if(tile){
    const here=standing(state,ui.cursor);
@@ -240,6 +244,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  }
  function arrive(natural){
   approach(natural);approach=null;
+  intro?.show();
   changed();
   if(!natural){sound.unlock();render()}
  }
@@ -353,7 +358,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  }
  controls=bindControls(canvas,{state:ui,command,hover,pan:lens.pan,zoom:lens.zoom,
   rotate:(dx,angle)=>lens.rotate(angle??(-dx*3.25/size[0])),
-  level:p=>Math.max(.032,board.cell(under(p))?.y??.35),enabled:()=>!stopped&&!approach&&!ui.open});
+  level:p=>Math.max(.032,board.cell(under(p))?.y??.35),enabled:()=>!stopped&&!approach&&!intro?.open&&!ui.open});
  root.querySelector('#marks').addEventListener('click',e=>{
   const marker=e.target.closest('button[data-do="tile"]');
   if(marker&&e.detail===0)command('tile',marker.dataset.key);
@@ -370,17 +375,20 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  canvas.addEventListener('webglcontextlost',e=>{
   e.preventDefault();stopped=true;sound.pause(true);
   approach?.();approach=null;
+  if(intro?.open)intro.hide();
   warning('Display interrupted. Reload to resume.');
  },{signal});
  canvas.addEventListener('webglcontextrestored',()=>location.reload(),{signal});
  refresh();resize();
  if(!capture){render();if(!saved)checkpoint(ui.state)}
  ready();
+ if(!approach)intro?.show();
  if(capture){
   window.choir={world,vm:ui,resize,render,hud,order,command,toggle,lens,rules,board,
    seek(dt){update(dt);render()},get clip(){return clip},get shown(){return run?.state||ui.state}};
  }else raf=requestAnimationFrame(tick);
  return ()=>{
+  if(intro?.open)intro.hide();
   approach?.();root.classList.remove('arrived');
   stopped=true;cancelAnimationFrame(raf);listen.abort();watch();controls();hud.destroy();
   modal.destroy();sound.dispose();world.dispose();

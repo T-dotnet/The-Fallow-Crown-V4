@@ -41,7 +41,7 @@ advance('hud');
 const active=s=>s.units.find(a=>a.id===s.active);
 const living=(s,id)=>s.units.find(a=>a.at===id&&a.hp&&!a.safe&&!a.yielded);
 const sound={skin:'plank',steal:'lantern',sunder:'bash',relief:'lantern',seal:'frost',relay:'plank',prism:'lightning',spill:'weather',hour:'beacon',deluge:'beacon',veyrahour:'beacon',writ:'lantern',charge:'bash',decree:'lightning',hammer:'bash',hook:'spear',dressing:'lantern',oath:'beacon',salt:'lantern',balm:'lantern',tonic:'lantern',ring:'beacon',repair:'plank',pin:'arrow',volley:'arrow',fire:'ember',cleave:'strike',storm:'lightning',slam:'bash',tide:'weather',rally:'lantern',interrupt:'guard'};
-let world,size=[0,0],dirty=true,stamp=0,play=null,clock=2.15,lastDraw=-Infinity;
+let world,intro,size=[0,0],dirty=true,stamp=0,play=null,clock=2.15,lastDraw=-Infinity;
 const display=battleResolution((w,h,scale,mode)=>world.resize(w,h,scale,mode));
 const cam={zoom:1,yaw:mainView.yaw,x:0,z:0};
 let bounds={},glide=null,locked=null,keyboard=false,lastCursor='',selection;
@@ -197,8 +197,9 @@ function update(now){
  if(!dirty&&!moved&&now-lastDraw<frameTime)return;
  const clip=play?{event:play.event,progress:clamp(play.elapsed/play.length)}:null;
  play?.track?.(clip.progress);
- const tactical=view(),state=play?.frame||vm.state,settling=focus.live;
- const follow=!(play?.track&&clip.event.kind==='move')&&
+ const presenting=intro?.open;
+ const tactical=presenting?intro.view(size,cam):view(),state=play?.frame||vm.state,settling=focus.live;
+ const follow=!presenting&&!(play?.track&&clip.event.kind==='move')&&
   followAction({phone,edition:ctx?.edition,auto:play?.auto??vm.auto,cinema:vm.cinema,reduce:vm.reduce})&&
   !summon(clip?.event);
  if(!follow&&settling)focus.reset();
@@ -208,9 +209,9 @@ function update(now){
   manual:!phone&&!follow&&!play?.auto&&clip&&!summon(clip.event),
   selected:vm.pending&&vm.target,locked:locked?.id}):shot;
  const target=vm.pending?vm.target:keyboard||legal().includes(vm.cursor)?vm.cursor:'';
- world.draw({state,time:clock,view:displayed,clip,mode:vm.mode,target,reduce:vm.reduce,redraw:dirty,clean:vm.clean});
+ world.draw({state,time:clock,view:displayed,clip,mode:presenting?'':vm.mode,target,reduce:vm.reduce,redraw:dirty,clean:presenting||vm.clean});
  display.rendered(now);
- if(clip||dirty||moved||settling)hud.place(vm,world,state,clip);
+ if(!presenting&&(clip||dirty||moved||settling))hud.place(vm,world,state,clip);
  dirty=false;lastDraw=now;lastCursor=vm.cursor;
 }
 function loop(now){automate(now);update(now);requestAnimationFrame(loop)}
@@ -398,7 +399,7 @@ function send(id,key){
   if(log)vm.profile=log.profile;
   const cast=s=>JSON.stringify(s.units.filter(u=>u.side==='hero').map(u=>[u.id,u.loadout]));
   if(cast(old)!==cast(vm.state))return location.reload();
-  home(true);resetChoice();return;
+  home(true);resetChoice();intro?.show();return;
  }
  if(cameraButton(id))return;
  if(['guide','controls','list','details','forecast','menu','conclusion','restart-check'].includes(id)){hud.overlay(id,vm,key);return}
@@ -462,7 +463,7 @@ function send(id,key){
  resetChoice(id,opt.description);
 }
 bindControls(canvas,{
- enabled:()=>!!world&&!hud.paper.open,
+ enabled:()=>!!world&&!intro?.open&&!hud.paper.open,
  state:{get turn(){return vm.state},get busy(){return vm.busy},get auto(){return vm.auto},get pending(){return vm.pending},get zoom(){return cam.zoom}},
  command:send,zoom,hover,level:ground,
  pan:(dx,dy)=>manual(v=>panCourt(v,size,bounds,dx,dy)),
@@ -485,11 +486,16 @@ addEventListener('storage',e=>{
 });
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('The graphics context was interrupted.')});
 function fail(message){
+ if(intro?.open)intro.hide();
  if(varda)return ctx.loader.fail(message);
  failLoad(loader,message);
 }
 async function init(){
  advance('scene');
+ if(isV4()&&!capture){
+  const {battleIntro}=await import('../v4/ui/battle-intro.mjs');
+  intro=battleIntro(canvas,vm,()=>{dirty=true});
+ }
  world=await makeScene(canvas,vm.state,advance);
  if(log?.resumed){
   vm.mode=mode();
@@ -501,6 +507,7 @@ async function init(){
  advance('ready');
  if(log&&!varda)ready?.()
  loader.hidden=true;document.body.dataset.ready='true';
+ if(!log?.resumed)intro?.show();
  if(capture)window.choir={vm,send,world,cam,view,resize,paint,render:()=>{dirty=true;update(performance.now())},get play(){return play},seek:t=>{if(play)play.elapsed=play.length*t;dirty=true;update(performance.now())}};
  if(capture&&varda)window.varda=window.choir;
  else if(capture&&glassfen)window.glassfen2=window.choir;
