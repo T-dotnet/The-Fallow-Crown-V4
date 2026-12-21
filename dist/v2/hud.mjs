@@ -40,8 +40,45 @@ function heading(vm){
  const text='<h1>'+titleOfBattle+(journey?' <small>Map ›</small>':'')+'</h1><p>◇ '+objective(vm.state)+'</p>';
  return journey?'<a class="field-map" href="'+field.mapURL(mapId)+'" title="Open campaign map">'+text+'</a>'+field.fieldLinks(vm,route):text;
 }
-const otherEncounter=()=>'<a class="other-encounter" href="'+destination(glassfen?'/v2/':'/v2/glassfen/')+'">'+
+const otherEncounter=()=>'<a class="other-encounter" href="'+destination(glassfen?'/v2/':'/v2/glassfen/',campaign3()||isV4())+'">'+
  sigil(glassfen?'ring':'beacon')+'Play '+(glassfen?'The Sunken Choir':'Glassfen')+icon('right')+'</a>';
+
+function battleMenu(pages,selected){
+ const tabs=Object.keys(pages).map(label=>{
+  const active=label===selected;
+  return `<button role="tab" id="tab-${label}" aria-controls="page-${label}" aria-selected="${active}" tabindex="${active?0:-1}">${label}</button>`;
+ });
+ const panels=Object.entries(pages).map(([label,content])=>
+  `<div role="tabpanel" id="page-${label}" aria-labelledby="tab-${label}"${label===selected?'':' hidden'}>${content}</div>`);
+ return '<div role="tablist" aria-label="Battle menu">'+tabs.join('')+'</div>'+
+  '<div class="menu-pages">'+panels.join('')+'</div>'+
+  '<div class="menu-footer">'+menuLink+'<button data-do="close">Resume'+icon('play')+'</button></div>';
+}
+
+function menuTabs(paper){
+ function select(tab){
+  for(const button of paper.querySelectorAll('[role=tab]')){
+   const active=button===tab;
+   button.setAttribute('aria-selected',String(active));
+   button.tabIndex=active?0:-1;
+   paper.querySelector('#'+button.getAttribute('aria-controls')).hidden=!active;
+  }
+  paper.scrollTop=0;
+  tab.focus({preventScroll:true});
+ }
+ paper.addEventListener('click',e=>{
+  const tab=e.target.closest('[role=tab]');
+  if(tab)select(tab);
+ });
+ paper.addEventListener('keydown',e=>{
+  if(!e.target.matches('[role=tab]'))return;
+  const tabs=[...paper.querySelectorAll('[role=tab]')],index=tabs.indexOf(e.target);
+  const to={ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:tabs.length-1}[e.key];
+  if(to===undefined)return;
+  e.preventDefault();
+  select(tabs[(to+tabs.length)%tabs.length]);
+ });
+}
 
 function crossings(s){
  if(!glassfen)return [];
@@ -213,6 +250,7 @@ export function createHud(send){
   invokeCommand(button,paper,button?.dataset.sky?()=>send('forecast','weather'):send);
  };
  $('#play').addEventListener('click',actions);paper.addEventListener('click',actions);
+ if(isV4())menuTabs(paper);
  paper.addEventListener('click',e=>{if(e.target===paper)paper.close()});
  const positions=new Map();
  let seenCursor='',readout=null,rails=null;
@@ -488,21 +526,29 @@ export function createHud(send){
   }else if(key==='restart-check'){
    title='Restart the encounter?';body=(journey?'<p>Replay with your current party, gear and supplies. This clears the orders and unbanked JP for this battle. Spent items stay spent.</p>':'<p>Your orders from this battle will be cleared. Campaign saves are separate.</p>')+row('restart','Restart','replay');
   }else{
-   const company=journey?mapLink()+field.companyLinks(vm,route)+(!s.result&&(!s.bag||field.destinations(mapId).deployed)?'<p class="resume-note">Restart to use your current party, gear and supplies.</p>':''):'<p>Version '+(isV4()?'4':third?'3':'2')+' · Standalone encounter</p>';
+   const restartNote=isV4()?'Restart to apply party and gear changes.':'Restart to use your current party, gear and supplies.';
+   const company=journey?mapLink()+field.companyLinks(vm,route)+(!s.result&&(!s.bag||field.destinations(mapId).deployed)?'<p class="resume-note">'+restartNote+'</p>':''):'<p>Version '+(isV4()?'4':third?'3':'2')+' · Standalone encounter</p>';
    const autoplay=s.result?'':row('auto','Auto battle',vm.auto?'pause':'play',vm.auto?'On':'Off')+
-    '<p class="auto-note">Plays turns without using supplies. Stop at any time, even during an animation.</p>';
+    (isV4()?'<div class="auto-note">Uses no supplies. Stop at any time.</div>':'<p class="auto-note">Plays turns without using supplies. Stop at any time, even during an animation.</p>');
    title=titleOfBattle;
-   const help=row('details','View details','view')+row('guide','How to play','guide')+row('controls','Controls and shortcuts','move');
+   const details=row('details',isV4()?'Unit details':'View details','view');
+   const help=row('guide','How to play','guide')+row('controls',isV4()?'Controls':'Controls and shortcuts','move');
    const settings=row('sound','Sound',vm.sound?'sound':'muted',vm.sound?'On':'Off')+
     row('cinema','Action camera','video',vm.cinema?'On':'Off')+blurRow(vm,sigil('inspect'))+
     row('fast','Quick actions','charge',vm.fast?'On':'Off')+
     row('reduce','Reduce motion','leaf',vm.reduce?'On':'Off')+row('quality','Detail','sun',vm.quality==='auto'?'Adaptive':vm.high?'High':'Performance');
    const view=row('reselect','Find '+a.name,'focus')+row('reset','Full battlefield','reset');
    const restart=row('restart-check','Restart encounter','replay');
-   const more=otherEncounter()+'<a href="'+visit+'">Return to the mini-site</a>';
-   body=isV4()?menuLink+(journey?'<h3>Campaign</h3>':'')+company+(journey?atlas()+diaryLink:'')+
-    '<h3>Battle</h3>'+autoplay+help+view+restart+'<h3>Settings</h3>'+settings+'<h3>Explore</h3>'+more:
-    company+autoplay+help+settings+view+restart+atlas()+diaryLink+menuLink+more;
+   const more=otherEncounter()+'<a href="'+visit+'">'+(isV4()?'Mini-site':'Return to the mini-site')+'</a>';
+   if(isV4()){
+    // Settings redraw the open dialog. A fresh visit always starts on Battle.
+    const settingsOpen=paper.open&&paper.querySelector('#tab-Settings[aria-selected=true]');
+    body=battleMenu({
+     Battle:(autoplay?'<div class="menu-auto">'+autoplay+'</div>':'')+details+view+restart+'<div class="menu-help">'+help+'</div>',
+     [journey?'Campaign':'Explore']:company+(journey?atlas()+diaryLink+'<div class="menu-more">'+more+'</div>':more),
+     Settings:settings
+    },settingsOpen?'Settings':'Battle');
+   }else body=company+autoplay+details+help+settings+view+restart+atlas()+diaryLink+menuLink+more;
   }
   paper.classList.toggle('folio',key==='details');
   paper.dataset.page=key;
