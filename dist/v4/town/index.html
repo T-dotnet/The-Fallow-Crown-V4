@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="/v3/settlements/town.css">
 <script src="/v4/compat.js"></script>
 <link rel="stylesheet" href="/v4/icon.css">
+<link rel="stylesheet" href="/v4/ui/city-arrival.css">
 </head>
 <body data-page="town" data-view="paint">
 <div id="quay" aria-hidden="true">
@@ -23,6 +24,10 @@
  <canvas id="realm"></canvas>
 </div>
 <div id="veil"></div>
+<div id="city-loading" class="city-arrival-screen" role="status">
+ <div class="crossing"><small>Village</small><h1>Village</h1><p>Entering the village…</p></div>
+</div>
+<script src="/v4/town/preview.js"></script>
 <main id="folio"></main>
 <dialog id="swap" aria-labelledby="prompt"></dialog>
 <div role="status" aria-live="polite" id="notice" hidden></div>
