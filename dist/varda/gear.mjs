@@ -1,5 +1,7 @@
 // Varda's campaign adds to the existing catalogue. Keep its rules independent
 // of both save adapters, so the fitting room and a replay see the same kit.
+import {restorePaths,ledger} from '../v4/company/traits.mjs';
+import {normalize} from '../lantern/gems-core.mjs';
 import * as old from '../shrine/jobs.mjs';
 import {candidates as visitors,trade,tradeNote,profileField} from '../shrine/provisions.mjs';
 import {companionInfo} from '../v2/acts/kit.mjs';
@@ -135,6 +137,8 @@ export function restoreCompany(raw,wins=[]){
  const kept=field('legacyHarvest'),previous=field('varda');
  p.legacyHarvest=p.varda.includes('witness')&&Array.isArray(previous)&&previous.includes('witness')&&
   (kept===undefined||kept===true);
+ if(field('workbench'))p.workbench=ledger(field('workbench'));
+ if(field('gems'))p.gems=normalize(field('gems'));
  p.materials=materials(field('materials'));
  p.crafted=unique(field('crafted'),id=>recipes.some(r=>r.id===id));
  p.roster=unique(field('roster'),member);
@@ -151,7 +155,7 @@ export function restoreCompany(raw,wins=[]){
  p.jp.regent=bank===undefined?left:Math.min(points(bank),left);
  let next=p;
  for(const k of ['job','active','trait','weapon','shield'])next=equip(next,k,field(k));
- return next;
+ return restorePaths(next,source,jobs,rank);
 }
 
 export function purseFor(id,repeat){

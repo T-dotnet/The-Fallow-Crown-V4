@@ -1,3 +1,4 @@
+import {damage} from '../lantern/gems-core.mjs';
 import {counter,emit,gain,hurt,immune,restore} from '../v2/acts/arts.mjs';
 import {unit,foes,occupant,friends,party} from './combat-company.mjs';
 import {equipment} from './plunder.mjs';
@@ -161,7 +162,8 @@ export function patrol(board,field,mission){
    const protectedByEscort=v.side==='neutral'&&party(s).some(u=>u.guard&&dist(u.at,v.at)<=1);
    const dodge=protectedByEscort||ranged&&!!(s.steam[v.at]||cell(v.at).kind==='shelter');
    const force=(v.side==='neutral'?Math.min(4,i.power):i.power)-(v.loadout?.shield==='rainshield'?2:0);
-   const h=hurt(s,e,v,force,{dodge,ranged});
+   const element=({flame:'fire',flare:'fire',ice:'ice',ink:'storm',blackwrit:'storm',decree:'storm'})[i.order]||'earth';
+   const h=hurt(s,e,v,v.stones?.armor?damage(force,element,{},v.stones):force,{dodge,ranged});
    if(h.damage&&v.hp&&!v.guard){
     if(i.order==='shove'||i.order==='sluiceram'){
      const to=beyond(f.at,v.at);

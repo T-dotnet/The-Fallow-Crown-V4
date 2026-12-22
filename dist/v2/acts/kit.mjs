@@ -1,5 +1,7 @@
 // The village, job book and battlefield use one set of V2 descriptions.
 // Prices, training, provenance and signature use limits belong to the V1 ledger.
+import {assignCalls} from '../../v4/company/summons.mjs';
+import {bonuses} from '../../v4/company/traits.mjs';
 import {activeSkills,item,job,battleArt,skill,bossCalls} from '../../shrine/jobs.mjs';
 import {rite} from '../../shrine/callings.mjs';
 import {candidates,supplies} from '../../shrine/provisions.mjs';
@@ -119,6 +121,8 @@ export function deploy(board,profile){
   units.push(place({...slot,...status,id,name,kind:id,recruit,hp,max:hp,move,range,power},slot.id));
   if(units.length===3)break;
  }
+ bonuses(profile,units);
+ assignCalls(profile,units,bossCalls(profile));
  return {units,bag:{...profile.bag},bagUsed:false};
 }
 
@@ -149,6 +153,9 @@ export function book(u,boss=false){
  }else if(u.recruit)result.push(...roles[u.recruit].arts);
  else if(u.id==='mara')result.push(bash,common.rally);
  else result.push(...roles[u.id==='ivo'?'archer':'mage'].arts);
+ if(!loadout&&u.uses)for(const id of ['vesna','harvest']){
+  if(Object.hasOwn(u.uses,id))result.push({...signatureArt(id),uses:u.uses[id]});
+ }
  result.push(common.guard);
  return result.map(o=>{
   if(boss&&bossNotes[o.id])return {...o,description:bossNotes[o.id]};

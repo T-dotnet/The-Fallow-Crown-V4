@@ -1,3 +1,4 @@
+import {armPatrol,collect,plunder} from './plunder.mjs';
 import {encounter,unit,squad,arms,nests,birdParts,standing,final} from './roster.mjs';
 import {damage,attackElement} from './gems-core.mjs';
 import {honours,callFor} from './honours.mjs';
@@ -50,6 +51,7 @@ export function rules(b){
  }
  function start(profile={}){
   const s=honours(encounter(b,profile),profile);
+  if(profile.fieldArts)armPatrol(s);
   registerWeather(s,b,b.heroic?{weatherVersion:1,spiritVersion:profile.spiritVersion}:profile);
   // The deployment, not the current menu, determines how its orders replay.
   // Untagged journals in either edition predate free party order.
@@ -72,6 +74,7 @@ export function rules(b){
   if(!u?.hp)return 0;
   let n=damage(base,element,source,u)+bonus;
   if(n<=0||u.ward)return 0;
+  if(source.side==='hero')n+=u.shieldState==='broken'?3:u.shieldState==='stolen'?2:0;
   if(u.loadout&&source.side==='enemy')n=Math.max(0,n-reduction(s,u,!melee(source,u)));
   if(u.guard)n=Math.ceil(n*.38);
   if(u.side==='hero'){
@@ -278,6 +281,10 @@ export function rules(b){
  }
  function cast(s,a,option,to,emit){
   const id=option.id;
+  if(plunder(id)){
+   const result=collect(s,id,to,(u,n)=>hit(s,u,n,'physical',a,id));
+   return emit({kind:id,order:id,actor:a.id,from:a.at,to,tiles:[to],...result});
+  }
   const action=a.loadout&&id!=='tonic'&&!s.calls.includes(id)?school.cast:art;
   action(s,a,option,to,e=>{
    if(sky.applies(s,id))sky.describe(e);
@@ -469,6 +476,11 @@ export function rules(b){
   if(!q&&x.tiles.length===1)q=x.tiles[0];
   if(!x.tiles.includes(q))return blank(order==='move'?step.hint(s):x.label+' · Choose a target');
   const price=x.cost+' AP',at=b.cell(q);
+  if(plunder(order)){
+   const {text,hits}=forecastCast(s,x,q);
+   const loss=hits.length?' · −'+hits[0].damage+' HP':'';
+   return {text:text+loss+' · '+price,tiles:[q],hits};
+  }
   if(order==='move'||order==='jump'){
    const risks=s.intents.filter(o=>o.tiles.includes(q)).map(o=>o.name);
    if(s.spirits?.length){

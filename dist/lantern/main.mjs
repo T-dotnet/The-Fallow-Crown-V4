@@ -1,4 +1,5 @@
-import {route as editionURL,campaign3,chronicleReturn} from '../v3/routes.mjs';
+import {companyLink,navigation} from '../v4/company/routes.mjs';
+import {route as editionURL,campaign3,chronicleReturn,isV4} from '../v3/routes.mjs';
 import {lord} from '../v3/heroic/legend.mjs';
 import {heroicEntry,heroicReturn} from '../v3/heroic/route.mjs';
 import {pages,entry,mainRoad,afterFilm,firstOfAct,preparePath,villagePanel,partyChoice} from './journey.mjs';
@@ -170,6 +171,8 @@ function go(to,which=id,options={}){
   return leave(link(to,destination,battle?{}:replayOptions),battle);
  }
  if(to==='village')return leave(preparation(to,road(which)));
+ if(to==='formation'&&isV4()&&screen==='map')return leave(companyLink(preparation('jobs',which),location.pathname+location.search+location.hash)+'&edit=1');
+ if(to==='jobs'&&['map','village'].includes(screen))return leave(companyLink(preparation(to,which),location.pathname+location.search+location.hash));
  if(pages.includes(to))leave(preparation(to,which));
 }
 function ready(){
@@ -225,6 +228,11 @@ if(!capture&&!filmReplay&&heroic&&(book.raw.ending||id==='daybreak'&&book.raw.pe
    suspended:heldIds().some(k=>byId(k).act===chapter.act)});
  }else if(screen==='jobs'){
   cleanup=await page.mountJobs(root,{...ctx,act:chapter.act,heldIds:heldIds(),returnHref:returnUrl(),preparation});
+ }else if(screen==='gems'&&isV4()&&third&&!capture){
+  const member=q.get('companion');
+  const pick=book.profile.fielded?.includes(member)?({archer:'ivo',mage:'sela'})[member]||member:'mara';
+  const nav=navigation(new URLSearchParams({room:preparation('jobs'),back:link('map')}));
+  location.replace(nav.menu(pick,'gems'));
  }else if(screen==='gems'){
   const dialog=page.mountGems(root,{profile:book.profile,suspended:ctx.suspended,returnTo:ctx.returnTo,loadout:book.profile.gems,cleared:book.profile.cleared,
    onChange:gems=>book.write({...book.profile,gems}),onClose:ctx.back});
