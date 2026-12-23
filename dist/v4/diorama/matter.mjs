@@ -1,6 +1,8 @@
 // Physical surfaces for the Glassfen model. Everything is evaluated in board
 // coordinates, in linear light, then developed once at the end. The figures
 // keep their own paint. This only ever edits the page's private materials.
+import {centre,size,chamfer} from '../scene/profile.mjs';
+const list=v=>v.map(n=>n.toFixed(3)).join();
 export const noise=`
 float mHash(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float mNoise(vec3 p){
@@ -30,8 +32,11 @@ float mStone(vec3 p,float fine){
 float mSoil(vec3 p,float fine){return .055*mNoise(p*7.)+.030*mNoise(p*19.)+.016*mNoise(p*44.)*fine;}
 float mWood(vec3 p,float fine){return .010*mNoise(vec3(p.x*3.,p.y*34.,p.z*34.))+.006*mNoise(vec3(p.x*9.,p.y*80.,p.z*80.))*fine;}
 `;
+// The small islands beyond the case keep the game's painted finish.
 const ground=`
- if(figure<.5&&abs(mode-3.)>.25&&abs(mode-11.)>.25){
+ vec2 beyond=abs(world.xz-vec2(${list(centre)}))-vec2(${list(size)});
+ bool model=max(max(beyond.x,beyond.y),.7071*(beyond.x+beyond.y+${chamfer.toFixed(3)}))<.75;
+ if(model&&figure<.5&&abs(mode-3.)>.25&&abs(mode-11.)>.25){
   vec3 P=world;
   float footprint=max(length(dFdx(P)),length(dFdy(P)));
   float fine=1.-smoothstep(.007,.026,footprint);

@@ -1,10 +1,12 @@
 // A separate staging of Glassfen. The rules, squares, tide, figures and
 // camera are the game's own modules; only this page's materials are edited.
+// The painted sea, outer islands and cranes stay as designed.
 import {DataTexture} from '../../shrine/vendor/three.module.min.js';
 import {buildApse} from '../../v3/glassfen/apse.mjs';
 import {vigil} from '../../v3/glassfen/vigil.mjs';
 import {regalia} from '../../v3/glassfen/regalia.mjs';
 import {inlay} from '../../v3/glassfen/inlay.mjs';
+import {shallows} from '../../v3/glassfen/shallows.mjs';
 import {flood} from '../../v3/glassfen/water.mjs';
 import {makeAtmosphere} from '../../v3/weather-environment.mjs';
 import {board} from '../../v2/edition.mjs';
@@ -42,7 +44,7 @@ export function makeScene(canvas,state,step){
   build(art,parts){
    regalia(art,parts.units,state);
    vigil(art,parts.units);
-   const river=flood(art,parts),apse=buildApse(art,parts.vault.arch),plants=growth(art);
+   const river=flood(art,parts),apse=buildApse(art,parts.vault.arch),plants=growth(art),birds=shallows(art);
    // Rain and night still follow the forecast shown in the battle.
    const air=makeAtmosphere(art,board);
    groundMaterial(art.paint);
@@ -53,8 +55,8 @@ export function makeScene(canvas,state,step){
    return {
     // The case is staged right after this hook returns.
     ready:Promise.resolve().then(()=>base(art)),
-    tick(...args){river.tick(...args);apse.tick(...args)},
-    dispose(){apse.dispose();plants.dispose()},
+    tick(...args){river.tick(...args);birds.tick(...args);apse.tick(...args)},
+    dispose(){birds.dispose();apse.dispose();plants.dispose()},
     light(time,view,reduce,s,clip){
      art.u.horizon.value.set(.42,.39,.33);art.u.veil.value=0;
      air(s,time,view,reduce,clip);

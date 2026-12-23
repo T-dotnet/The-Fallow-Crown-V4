@@ -1,7 +1,6 @@
-// The model stands in an oiled walnut tray on a workbench. These replace
-// the enamel case and the painted star chart for this page only.
+// The model stands in an oiled walnut tray. The painted sea around it, its
+// small islands and the cranes stay as the game draws them.
 import {ShaderMaterial,DoubleSide} from '../../shrine/vendor/three.module.min.js';
-import {glassfen} from '../scene/profile.mjs';
 import {noise} from './matter.mjs';
 const grain=`
 vec3 plank(vec2 p,float scale){
@@ -16,31 +15,8 @@ export function base(art){
  // The basin hangs from the crossing's own group, below art.hidden.
  const all=[];art.stage.traverse(o=>{if(o.isMesh)all.push(o)});
  const find=text=>all.filter(o=>o.name.includes(text));
- const [table]=find('Indigo table'),[tray]=find('Lacquer and gold leaf');
- if(!table||!tray)throw Error('Diorama: missing display case');
- // Four painted islets were part of the star chart, not the fen.
- const islands=find('Outer shore');
- const {centre,size,chamfer}=glassfen;
- const ground={value:[...centre,...size]},cut={value:chamfer};
- table.material=new ShaderMaterial({
-  uniforms:{ground,chamfer:cut},
-  vertexShader:'varying vec2 p;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}',
-  fragmentShader:noise+grain+`
-   varying vec2 p;uniform vec4 ground;uniform float chamfer;
-   float tray(vec2 q){vec2 e=abs(q-ground.xy)-ground.zw-.15;return max(max(e.x,e.y),.7071*(e.x+e.y+chamfer));}
-   void main(){
-    vec2 q=mat2(.956,.292,-.292,.956)*p;
-    float board=floor(q.y/2.35),edge=abs(fract(q.y/2.35)-.5)*2.35;
-    vec3 c=plank(vec2(q.x*.42+board*7.3,q.y*.42+board*3.1),1.)*(.78+.34*mHash(vec3(board,2.,5.)));
-    c*=mix(.18,1.,smoothstep(.0,.022,1.175-edge));
-    float d=tray(p),thrown=tray(p-vec2(.62,-.32));
-    float lamp=exp(-dot(p-vec2(-3.,1.),p-vec2(-3.,1.))*.0062);
-    float shadow=mix(.24,1.,smoothstep(-.25,1.0,thrown))*mix(.40,1.,smoothstep(0.,.75,d));
-    vec3 lin=c*(vec3(2.15,1.78,1.36)*lamp*shadow+vec3(.10,.115,.135)*mix(.45,1.,smoothstep(0.,1.6,d)));
-    lin+=vec3(.040,.033,.025)*lamp*shadow*mNoise(vec3(q*vec2(1.,3.),3.));
-    gl_FragColor=vec4(mDevelop(lin),0.);
-   }`
- });
+ const [tray]=find('Lacquer and gold leaf');
+ if(!tray)throw Error('Diorama: missing display case');
  tray.material=new ShaderMaterial({
   side:DoubleSide,uniforms:{sun:art.u.sun,eye:art.u.eye},
   vertexShader:`attribute float surface;attribute vec3 pigment;varying vec3 w,n;varying float kind;
@@ -63,5 +39,4 @@ export function base(art){
     gl_FragColor=vec4(mDevelop(lin),.4);
    }`
  });
- for(const o of islands)o.visible=false;
 }
