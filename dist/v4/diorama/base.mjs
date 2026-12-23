@@ -2,32 +2,29 @@
 // small islands and the cranes stay as the game draws them.
 import {ShaderMaterial,DoubleSide} from '../../shrine/vendor/three.module.min.js';
 import {noise} from './matter.mjs';
-const grain=`
-vec3 plank(vec2 p,float scale){
- float ring=mNoise(vec3(p.x*.55,p.y*5.2,1.))*5.+p.y*2.3;
- float line=.5+.5*sin(ring*6.2831+2.*mNoise(vec3(p.x*1.2,p.y*9.,4.)));
- float pore=smoothstep(.62,.86,mNoise(vec3(p.x*5.5,p.y*112.,8.)));
- vec3 c=mix(vec3(.050,.024,.012),vec3(.155,.078,.036),.28+.55*line*mNoise(vec3(p*vec2(.8,3.),6.))+.25*mNoise(vec3(p*vec2(2.,17.),2.)));
- return c*(1.-.45*pore*scale);
-}
-`;
-export function base(art){
+import {scan} from './scans.mjs';
+export function base(art,scans){
  // The basin hangs from the crossing's own group, below art.hidden.
  const all=[];art.stage.traverse(o=>{if(o.isMesh)all.push(o)});
  const find=text=>all.filter(o=>o.name.includes(text));
  const [tray]=find('Lacquer and gold leaf');
  if(!tray)throw Error('Diorama: missing display case');
  tray.material=new ShaderMaterial({
-  side:DoubleSide,uniforms:{sun:art.u.sun,eye:art.u.eye},
+  side:DoubleSide,uniforms:{sun:art.u.sun,eye:art.u.eye,scanColour:scans.scanColour,scanRelief:scans.scanRelief},
   vertexShader:`attribute float surface;attribute vec3 pigment;varying vec3 w,n;varying float kind;
    void main(){kind=surface;w=(modelMatrix*vec4(position,1.)).xyz;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-  fragmentShader:noise+grain+`
+  fragmentShader:noise+scan+`
    varying vec3 w,n;varying float kind;uniform vec3 sun,eye;
    void main(){
     vec3 N=normalize(n);if(dot(N,eye)<0.)N=-N;
     vec2 t=normalize(vec2(N.z,-N.x)+vec2(1.e-5,0.));
     float along=abs(N.y)>.9?w.x:dot(w.xz,t);
-    vec3 c=plank(vec2(along*.8,(w.y+w.z*.18+w.x*.11)*1.7),1.)*1.15;
+    // One sawn board to a side, with an oiled finish.
+    vec2 cut=vec2(along*.24,(abs(N.y)>.9?w.z:w.y)*.52+.31*floor(atan(N.x,N.z)*1.3));
+    vec3 c=pow(texture(scanColour,vec3(cut,S_WALNUT)).rgb,vec3(2.2)),relief=texture(scanRelief,vec3(cut,S_WALNUT)).rgb;
+    c=mix(c,vec3(dot(c,vec3(.33)))*vec3(1.35,.95,.62),.45)*1.25*mix(.7,1.1,relief.z);
+    c*=.82+.4*mFbm(w*vec3(.7,3.,.7));
+    N=mTilt(N,vec3(t.x,0.,t.y)*(relief.x*2.-1.)+vec3(0.,1.,0.)*(relief.y*2.-1.),.5);
     // One slim brass lip where the pool meets the case.
     bool brass=kind<1.5&&w.y>.255;
     if(brass)c=mix(vec3(.22,.125,.042),vec3(.47,.30,.105),mNoise(w*vec3(14.,30.,14.)));

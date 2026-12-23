@@ -2,6 +2,7 @@
 // coordinates, in linear light, then developed once at the end. The figures
 // keep their own paint. This only ever edits the page's private materials.
 import {centre,size,chamfer} from '../scene/profile.mjs';
+import {scan,scanUniforms} from './scans.mjs';
 const list=v=>v.map(n=>n.toFixed(3)).join();
 export const noise=`
 float mHash(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
@@ -17,21 +18,6 @@ vec3 mDevelop(vec3 x){
  return pow(clamp(x,0.,1.),vec3(.4545));
 }
 `;
-const relief=`
-// Jagged splits that open and close along their length.
-float mCrack(vec3 p){
- vec3 q=p*2.3+.42*mNoise(p*8.7)+.22*mNoise(p*21.);
- float open=smoothstep(.47,.66,mNoise(p*1.15+31.));
- return open*(1.-smoothstep(.0,.021,abs(mNoise(q)-.5)));
-}
-float mStone(vec3 p,float fine){
- float bed=mNoise(vec3(p.x*2.1,p.y*15.,p.z*2.1));
- float chip=mNoise(p*8.3),pit=mNoise(p*27.);
- return .030*chip+.013*bed+.011*pit*fine-.013*mCrack(p);
-}
-float mSoil(vec3 p,float fine){return .055*mNoise(p*7.)+.030*mNoise(p*19.)+.016*mNoise(p*44.)*fine;}
-float mWood(vec3 p,float fine){return .010*mNoise(vec3(p.x*3.,p.y*34.,p.z*34.))+.006*mNoise(vec3(p.x*9.,p.y*80.,p.z*80.))*fine;}
-`;
 // The small islands beyond the case keep the game's painted finish.
 const ground=`
  vec2 beyond=abs(world.xz-vec2(${list(centre)}))-vec2(${list(size)});
@@ -39,60 +25,83 @@ const ground=`
  if(model&&figure<.5&&abs(mode-3.)>.25&&abs(mode-11.)>.25){
   vec3 P=world;
   float footprint=max(length(dFdx(P)),length(dFdy(P)));
-  float fine=1.-smoothstep(.007,.026,footprint);
+  // The mirror under the water needs no fine grain.
+  float fine=reflection>.5?0.:1.-smoothstep(.007,.026,footprint);
   bool earth=mode<.5&&col.g>col.r*1.12&&col.g>col.b*1.35;
   bool rock=mode<.5&&!earth,timber=abs(mode-7.)<.25,foliage=abs(mode-2.)<.25,metal=abs(mode-1.)<.25;
   float flatTop=smoothstep(.72,.94,n.y);
   float large=mFbm(P*1.37),middle=mFbm(P*5.1+2.);
   vec3 N=n,ex=dFdx(P),ey=dFdy(P);
-  if(rock||earth||timber){
-   vec3 r1=cross(ey,n),r2=cross(n,ex);float det=dot(ex,r1);
-   float h0,hx,hy;
-   if(rock){h0=mStone(P,fine);hx=mStone(P+ex,fine)-h0;hy=mStone(P+ey,fine)-h0;}
-   else if(earth){h0=mSoil(P,fine);hx=mSoil(P+ex,fine)-h0;hy=mSoil(P+ey,fine)-h0;}
-   else{h0=mWood(P,fine);hx=mWood(P+ex,fine)-h0;hy=mWood(P+ey,fine)-h0;}
-   N=normalize(abs(det)*n-sign(det)*(hx*r1+hy*r2)*(1.-.45*flatTop)+n*1.e-9);
-  }
   vec3 albedo=pow(max(col,vec3(0.)),vec3(2.2));
   float rough=.86,translucent=0.,spec=.035;
   float tone=dot(col,vec3(.3,.59,.11));
   // How far this point stands above the water of the current tide.
   float above=P.y-sea;
   if(rock){
-   vec3 cool=vec3(.158,.156,.148),warmStone=vec3(.330,.286,.219);
+   // Quarried faces below, and flags cut from a finer bed on top. Every
+   // flag comes from its own part of the slab.
+   vec2 flag=floor(P.xz+.5);
+   Scan face;
+   if(flatTop<1.)face=mScan(P,n,ex,ey,S_LIMESTONE,.60,vec2(0.));
+   if(flatTop>0.){
+    Scan top=mScan(P,n,ex,ey,S_PAVING,.56,vec2(mHash(vec3(flag,1.)),mHash(vec3(flag,7.))));
+    top.colour*=.82+.30*mHash(vec3(flag,4.));
+    if(flatTop<1.)face=mBlend(face,top,flatTop);else face=top;
+   }
+   // Ease the darkest veins of the scan, so blocks still read as blocks.
+   face.colour=mix(max(face.colour,vec3(.085,.073,.058)),vec3(.27,.232,.180),.20*(1.-flatTop));
    float warm=smoothstep(-.02,.15,col.r-col.b);
-   albedo=mix(cool,warmStone,clamp(.23+.55*warm+.5*(large-.5),0.,1.))*(.58+.95*tone);
-   albedo*=.69+.66*middle;
+   albedo=face.colour*mix(vec3(.74,.84,.96),vec3(1.04,1.,.92),clamp(.25+.6*warm+.7*(large-.5),0.,1.));
+   albedo*=(.60+.72*tone)*(.80+.42*middle)*mix(.72,1.08,face.height);
+   vec3 slope=face.slope;
+   // A second, smaller sampling carries the grain of the stone up close.
+   if(fine>0.){
+    Scan tooth=mScan(P,n,ex,ey,S_PAVING,2.35,vec2(.37,.11));
+    slope+=.42*fine*tooth.slope;
+    albedo*=mix(1.,clamp(.55+1.42*dot(tooth.colour,vec3(.33)),.6,1.35),.6*fine);
+   }
    // Rust seeps down the joints. Lichen dries to pale discs on the tops.
    float seep=smoothstep(.54,.75,mNoise(vec3(P.x*4.1,P.y*.8,P.z*4.1)))*(1.-flatTop);
-   albedo=mix(albedo,albedo*vec3(.62,.47,.35),seep*.6);
-   float lichen=smoothstep(.66,.74,mNoise(P*6.7+19.))*smoothstep(.38,.62,mNoise(P*31.));
-   albedo=mix(albedo,vec3(.40,.39,.27),lichen*.46*(.3+.7*flatTop));
-   albedo*=1.-.50*mCrack(P);
-   // Moss takes the seams between paving squares and any damp ledge.
+   albedo=mix(albedo,albedo*vec3(.58,.42,.29),seep*.55);
+   // Moss starts in the cracks of the scan, the seams and any damp ledge.
    vec2 joint=abs(fract(P.xz+.5)-.5);
    float seam=smoothstep(.39,.5,max(joint.x,joint.y)+.10*(middle-.5));
    float damp=1.-smoothstep(.05,1.3,above);
-   float grow=.52*seam*flatTop+.56*(large-.39)+.21*damp+.13*(mNoise(P*17.)-.5)+.17*n.y-.18;
-   float moss=smoothstep(.145,.27,grow)*smoothstep(-.35,.45,n.y);
-   vec3 green=mix(vec3(.027,.040,.011),vec3(.100,.112,.030),mFbm(P*vec3(23.,23.,23.)));
-   albedo=mix(albedo,green,moss*.93);
-   rough=mix(rough,1.,moss);translucent=.12*moss;
+   float grow=.50*seam*flatTop+.56*(large-.39)+.21*damp+.13*(mNoise(P*17.)-.5)+.17*n.y-.19;
+   float moss=smoothstep(.12,.24,grow+.30*(.52-face.height))*smoothstep(-.35,.45,n.y);
+   if(moss>.004){
+    Scan green=mScan(P,n,ex,ey,S_MOSS,.95,vec2(.2,.6));
+    float body=dot(green.colour,vec3(.3,.6,.1));
+    vec3 leafy=mix(vec3(body)*vec3(.60,.80,.27),green.colour*vec3(.50,.80,.52),.38)*(.70+.60*middle);
+    albedo=mix(albedo*mix(1.,.62,smoothstep(0.,.5,moss)),leafy,smoothstep(.25,.75,moss));
+    slope=mix(slope,green.slope*1.25,moss);
+   }
+   rough=mix(.80,1.,moss);translucent=.12*moss;
+   N=mTilt(n,slope,mix(.92,.80,flatTop));
    float algae=(1.-smoothstep(.03,.30+.22*(middle-.5),above));
-   albedo=mix(albedo,vec3(.030,.035,.014),algae*.63*(1.-.55*flatTop));
+   albedo=mix(albedo,albedo*vec3(.34,.42,.20),algae*.8*(1.-.55*flatTop));
   }else if(earth){
-   vec3 mud=mix(vec3(.052,.035,.020),vec3(.128,.088,.050),middle);
-   vec3 turf=mix(vec3(.034,.045,.013),vec3(.118,.116,.036),mFbm(P*13.));
-   float grass=smoothstep(.06,.19,above+.17*(large-.5))*smoothstep(.45,.8,n.y);
-   float gravel=smoothstep(.61,.70,mNoise(P*23.))*(1.-grass);
-   albedo=mix(mud,turf,grass);
-   albedo=mix(albedo,vec3(.21,.19,.155)*(.6+.7*mNoise(P*47.)),gravel*.72);
+   Scan mud=mScan(P,n,ex,ey,S_MUD,.62,vec2(.3));
+   Scan shingle=mScan(P,n,ex,ey,S_PEBBLES,.85,vec2(.1,.7));
+   Scan turf=mScan(P,n,ex,ey,S_TURF,.72,vec2(.5,.2)),moss=mScan(P,n,ex,ey,S_MOSS,.66,vec2(.8,.4));
+   float body=dot(turf.colour,vec3(.3,.6,.1)),pile=dot(moss.colour,vec3(.3,.6,.1));
+   turf.colour=mix(vec3(body)*vec3(1.45,1.80,.62),vec3(pile)*vec3(.70,.80,.29),smoothstep(.40,.62,middle+.35*(moss.height-.5)))*(.72+.62*large);
+   mud.colour*=1.18;
+   float gravel=smoothstep(.40,.60,mFbm(P*2.3+4.)+.25*(shingle.height-.5)-.25*smoothstep(.10,.32,above));
+   Scan soil=mBlend(mud,shingle,gravel*.92);
+   float grass=smoothstep(.05,.17,above+.17*(large-.5)+.09*(.5-soil.height))*smoothstep(.45,.8,n.y);
+   soil=mBlend(soil,turf,grass);
+   albedo=soil.colour*mix(.66,1.12,soil.height);
+   N=mTilt(n,soil.slope,1.15);
    rough=1.;translucent=.10*grass;
   }else if(timber){
-   float grain=mNoise(vec3(P.x*3.,P.y*42.,P.z*42.));
-   float weather=smoothstep(.34,.68,large+.23*n.y-.08);
-   albedo=mix(vec3(.108,.057,.028),vec3(.205,.176,.142),weather)*(.48+.86*grain)*(.7+.6*tone);
-   albedo=mix(albedo,vec3(.037,.050,.014),smoothstep(.6,.74,middle)*.5*(1.-smoothstep(.1,.6,above)));
+   // Boards run along z on the bridge. Trunks and stakes take bark.
+   Scan wood=mScan(P.zyx,n.zyx,ex.zyx,ey.zyx,S_TIMBER,.86,vec2(.13*floor(P.x*7.),0.));
+   wood.slope=wood.slope.zyx;
+   float weather=smoothstep(.34,.68,large+.23*n.y-.08),line=dot(wood.colour,vec3(.33));
+   albedo=mix(wood.colour*vec3(.62,.45,.32),vec3(line)*vec3(.80,.76,.69),weather)*(.52+.62*tone)*mix(.62,1.1,wood.height);
+   albedo=mix(albedo,albedo*vec3(.42,.60,.24),smoothstep(.52,.70,middle+.2*(.5-wood.height))*.7*(1.-smoothstep(.1,.6,above)));
+   N=mTilt(n,wood.slope,1.1);
   }else if(foliage){
    // Vary each spray, then let the low sun glow through its thin side.
    float red=smoothstep(.10,.42,col.r-col.g);
@@ -143,11 +152,12 @@ const replaceOnce=(source,key,value)=>{
  if(at<0)throw Error('Diorama: missing shader anchor '+key);
  return source.slice(0,at)+value+source.slice(at+key.length);
 };
-export function groundMaterial(material){
+export function groundMaterial(material,scans){
+ material.uniforms.scanColour=scans.scanColour;material.uniforms.scanRelief=scans.scanRelief;
  let s=material.fragmentShader;
  const uniforms=['queenMap','flame','beacon'].filter(name=>!new RegExp('uniform [^;]*\\b'+name+'\\b').test(s));
  const types={queenMap:'sampler2D',flame:'vec3',beacon:'float'};
- s=replaceOnce(s,'void main(){',uniforms.map(k=>'uniform '+types[k]+' '+k+';\n').join('')+noise+relief+'void main(){');
+ s=replaceOnce(s,'void main(){',uniforms.map(k=>'uniform '+types[k]+' '+k+';\n').join('')+noise+scan+'void main(){');
  // The local lamps and spells are added after this point as before.
  s=replaceOnce(s,'// Roll off sunlit stone',ground+'// Roll off sunlit stone');
  // Some block faces are wound inward. Lift the shadow lookup clear of its
@@ -155,12 +165,28 @@ export function groundMaterial(material){
  s=replaceOnce(s,'shade(sunCoord.xyz,ndl)','shade((sunMatrix*vec4(world+n*.017,1.)).xyz,ndl)');
  if(!/uniform mat4 sunMatrix/.test(s))s=replaceOnce(s,'void main(){','uniform mat4 sunMatrix;\nvoid main(){');
  material.fragmentShader=s;
+ // Gusts cross the board from the west. Planted growth bends from its own
+ // root, and the willow answers as the same front reaches it.
+ let v=material.vertexShader;
+ const a=v.indexOf('if(abs(mode-2.)<.1){'),b=v.indexOf('\n }',a);
+ if(a<0||b<0)throw Error('Diorama: missing leaf motion');
+ v=v.slice(0,a)+`vec2 windward=vec2(.8645,.5026);
+ float front=.5+.5*sin(dot(q.xz,windward)*.9-clockTime*1.25+.8*sin(q.z*.7+clockTime*.21));
+ float gust=front*front*(3.-2.*front);
+ if(abs(mode-2.)<.1&&uv.x>59.){
+  float h=uv.y,bend=pow(max(h,0.),1.35)*(.07+.50*gust);
+  float shiver=.10*pow(max(h,0.),1.3)*sin(clockTime*5.1+q.x*9.+q.z*7.)*(.35+gust);
+  q.xz+=windward*bend+vec2(-windward.y,windward.x)*shiver;q.y-=1.1*bend*bend;
+ }else `+v.slice(a,b)+`
+  q.xz+=windward*.075*gust*smoothstep(1.2,3.6,q.y);`+v.slice(b);
+ material.vertexShader=v;
  material.needsUpdate=true;
 }
 
 // The current, shore survey, reflections, foam and tide warnings are the
 // game's own. This replaces the painted cobalt with a clear, peaty pool.
-export function waterMaterial(material){
+export function waterMaterial(material,scans){
+ material.uniforms.scanColour=scans.scanColour;material.uniforms.scanRelief=scans.scanRelief;
  let s=material.fragmentShader;
  const end=s.lastIndexOf('gl_FragColor=');
  if(end<0)throw Error('Diorama: missing water output');
@@ -177,7 +203,11 @@ export function waterMaterial(material){
   slope=slope*rough_+vec2(.02*roll,.02*slip)*.3+vec2(wakeWave+chime+impact)*.10;
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
   float deepness=smoothstep(.05,.92,1.-near+.10*(wv-.5));
-  vec3 bed=mix(vec3(.105,.112,.050),vec3(.016,.050,.043),deepness);
+  // River stones on the bottom, displaced by the ripples above them.
+  vec2 floorAt=q*.72+slope*.55-eye.xz*.035*deepness;
+  vec3 stones=pow(texture(scanColour,vec3(floorAt,5.)).rgb,vec3(2.2)),silt=pow(texture(scanColour,vec3(floorAt*.8,4.)).rgb,vec3(2.2));
+  stones=mix(silt*1.9,stones,smoothstep(.36,.60,mFbm(vec3(q*1.1,3.))));
+  vec3 bed=mix(stones*vec3(.74,.80,.46),stones*vec3(.10,.26,.20)+vec3(.012,.042,.036),deepness);
   bed*=.45+.75*lit;
   // Light focused by the ripples settles on the shallow bottom.
   float net=1.-abs(mNoise(vec3(q*7.+slope*4.,t*.42))-.5)*2.;
@@ -206,7 +236,7 @@ export function waterMaterial(material){
   gl_FragColor=vec4(real,opacity*(1.-sub*.524*(1.-.7*white)));
  }`;
  s=s.slice(0,end)+clear+s.slice(stop);
- material.fragmentShader=replaceOnce(s,'void main(){',noise+'void main(){');
+ material.fragmentShader=replaceOnce(s,'void main(){',noise+scanUniforms+'void main(){');
  material.needsUpdate=true;
 }
 
@@ -234,10 +264,58 @@ export function fallMaterial(material){
  material.needsUpdate=true;
 }
 
+// The willow is painted by its own program. Give it bark, and thin leaves
+// that glow where the sun stands behind them.
+export function willowMaterial(material,scans){
+ material.uniforms.scanColour=scans.scanColour;material.uniforms.scanRelief=scans.scanRelief;
+ let s=material.fragmentShader;
+ s=replaceOnce(s,'void main(){',noise+scan+'void main(){');
+ s=replaceOnce(s,' c+=energy*exp(-1.364*length(world-spell));',`
+ {
+  vec3 P=still,ex=dFdx(P),ey=dFdy(P),N=normalize(n),albedo;
+  float lit=0.;
+  for(int i=0;i<4;i++){
+   vec2 o=vec2(i&1,i>>1)-.5;
+   lit+=.25*step(ray.z-.0016,texture(shadowInk,ray.xy+o*.0011).r);
+  }
+  lit=mix(lit,1.,smoothstep(.41,.498,max(abs(ray.x-.5),abs(ray.y-.5))));
+  float broad=mFbm(P*1.9),translucent=0.;
+  vec3 gleam=vec3(0.),H=normalize(sun+eye);
+  if(abs(kind-2.)<.1){
+   float green=smoothstep(.0,.16,colour.g-.55*colour.r);
+   float vein=1.-smoothstep(.0,.10,abs(stroke.x));
+   float mottle=mNoise(P*31.);
+   albedo=mix(vec3(.115,.010,.008),vec3(.37,.030,.013),smoothstep(.30,.72,broad+.30*(colour.r-.6)+.22*(mottle-.5)));
+   albedo=mix(albedo,vec3(.46,.155,.022),smoothstep(.60,.80,broad+.2*mottle)*.42);
+   albedo=mix(albedo,vec3(.10,.12,.022),green*.7)*(.74+.45*mottle)*(1.+.25*vein);
+   translucent=.75;
+   gleam=vec3(.20,.17,.13)*pow(max(dot(N,H),0.),22.);
+  }else{
+   Scan bark=mScan(P,N,ex,ey,S_BARK,.95,vec2(0.));
+   albedo=mix(bark.colour*vec3(3.1,2.9,2.7),vec3(dot(bark.colour,vec3(.33)))*vec3(3.6,3.3,2.8),.35)*mix(.50,1.25,bark.height);
+   float moss=smoothstep(.50,.66,broad+.25*(.5-bark.height)+.16*N.y-.10*smoothstep(1.4,3.2,P.y));
+   if(moss>.004){
+    Scan soft=mScan(P,N,ex,ey,S_MOSS,1.3,vec2(.4));
+    albedo=mix(albedo,vec3(dot(soft.colour,vec3(.3,.6,.1)))*vec3(.60,.78,.27),moss*.8);
+   }
+   N=mTilt(N,bark.slope,1.35);
+  }
+  float key=max(dot(N,sun),0.)*lit;
+  vec3 warmSun=vec3(3.55,2.86,2.02),lin=albedo*(warmSun*key+mix(vec3(.225,.205,.170),vec3(.62,.74,.93),.5+.5*N.y)*mix(.62,1.,lit));
+  lin+=albedo*warmSun*translucent*(.16+.84*lit)*max(0.,.30-.75*dot(N,sun))*vec3(1.15,.95,.6);
+  lin+=gleam*warmSun*lit;
+  c=mDevelop(lin*.92);
+ }
+ c+=energy*exp(-1.364*length(world-spell));`);
+ material.fragmentShader=s;material.needsUpdate=true;
+}
+
 // A photographic finish: wide ambient occlusion, a soft highlight and the
 // existing depth of field. No ink line and no value steps.
 export function photograph(material){
  let s=material.fragmentShader;
+ s=replaceOnce(s,'float blur=t*mix(.46,1.,t);','float blur=bokeh*t*mix(.46,1.,t);');
+ s=replaceOnce(s,'uniform float lensTilt;','uniform float lensTilt;\nuniform float bokeh;');
  const from=s.lastIndexOf('void main(){');
  if(from<0||!s.includes('developLens'))throw Error('Diorama: missing lens');
  s=s.slice(0,from)+`
@@ -245,7 +323,8 @@ float occlude(vec2 dir,float radius,float centre,vec2 slope){
  // Depth is stored per pixel. Land on centres or tilted planes stipple.
  vec2 whole=floor(dir*radius+.5),o=whole*pixel;
  float a=textureLod(sceneDepth,tex+o,0.).r,b=textureLod(sceneDepth,tex-o,0.).r;
- float s=max(1.,length(whole))/unitPixels,away=dot(slope,whole);
+ // Relief thinner than an inlay is colour, not a hollow.
+ float s=max(max(1.,length(whole))/unitPixels,.026),away=dot(slope,whole);
  vec2 rise=(vec2(centre-a+away,centre-b-away))*depthRange;
  vec2 open=rise*inversesqrt(rise*rise+s*s);
  vec2 fall=1.-smoothstep(vec2(2.2*s),vec2(5.5*s),abs(rise));
@@ -260,11 +339,12 @@ void main(){
   float z=texture2D(sceneDepth,tex).r;
   float l=texture2D(sceneDepth,tex-vec2(pixel.x,0.)).r,r=texture2D(sceneDepth,tex+vec2(pixel.x,0.)).r;
   float d=texture2D(sceneDepth,tex-vec2(0.,pixel.y)).r,u=texture2D(sceneDepth,tex+vec2(0.,pixel.y)).r;
-  vec2 slope=vec2(abs(l-z)<abs(r-z)?z-l:r-z,abs(d-z)<abs(u-z)?z-d:u-z);
+  // At a crest the nearer side says nothing about the plane beneath it.
+  vec2 slope=vec2((z-l)*(r-z)<0.?.5*(r-l):abs(l-z)<abs(r-z)?z-l:r-z,(z-d)*(u-z)<0.?.5*(u-d):abs(d-z)<abs(u-z)?z-d:u-z);
   float shade=0.,total=0.;
-  float angle=grit*.262;
-  for(int i=0;i<12;i++){
-   float f=(float(i)+.5+.4*(grit-.5))/12.;
+  float angle=grit*.14;
+  for(int i=0;i<16;i++){
+   float f=(float(i)+.5+.22*(grit-.5))/16.;
    vec2 dir=vec2(cos(angle),sin(angle));angle+=2.39996;
    float radius=max(1.5,unitPixels*mix(.025,.42,f*f));
    float w=mix(1.25,.72,f);
@@ -272,6 +352,10 @@ void main(){
   }
   float ao=clamp(shade/total*1.22,0.,.82)*smoothstep(.0,.25,ink.a);
   c*=mix(vec3(1.),vec3(.16,.17,.20),ao);
+  // Light catches worn outer edges. Skip silhouettes against the distance.
+  vec2 bow=vec2(2.*z-l-r,2.*z-d-u)*depthRange*unitPixels;
+  float arris=smoothstep(.5,2.2,max(-bow.x,-bow.y))*(1.-smoothstep(9.,22.,max(-bow.x,-bow.y)));
+  c+=c*.20*arris*smoothstep(.3,.45,ink.a)*(1.-smoothstep(.55,.70,ink.a));
  }
  c=developLens(c,ink.rgb);
  vec3 glow=textureLod(picture,tex,3.6).rgb,wide=textureLod(picture,tex,5.2).rgb;
@@ -285,5 +369,6 @@ void main(){
  c=mix(c,c*vec3(.78,.89,1.08)+.07,hit*.65);
  gl_FragColor=vec4(c,1.);
 }`;
+ material.uniforms.bokeh={value:1};
  material.fragmentShader=s;material.needsUpdate=true;
 }

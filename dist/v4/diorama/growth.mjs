@@ -67,6 +67,10 @@ function boulder(m,p,size,seed,flat=.68){
  }
 }
 const greens=['5d7136','73833c','889147','4c6631','9b9652','6c7a3a'],straw=['b09a5c','c0aa6b','958149'];
+// Flag growth for the wind and store how far each point stands above its root.
+function flex(m,from,root){
+ for(let i=from;i<m.tags.length;i++){m.uv[i*2]=60;m.uv[i*2+1]=Math.max(0,m.pos[i*3+1]-root)}
+}
 function blade(m,root,a,h,reach,w,c){
  const s=[cos(a)*w,0,-sin(a)*w],at=t=>add(root,[sin(a)*reach*t*t,h*(t-.22*t*t*t),cos(a)*reach*t*t]);
  const p0=at(0),p1=at(.48),p2=at(.8),p3=at(1);
@@ -75,21 +79,25 @@ function blade(m,root,a,h,reach,w,c){
  m.tri(sub(p2,mul(s,.5)),add(p2,mul(s,.5)),p3,tint(c,1.1),LEAF);
 }
 function tuft(m,r,p,n,h,spread=.07,w=.0075){
+ const from=m.tags.length;
  for(let i=0;i<n;i++){
   const a=r(0,TAU),d=spread*Math.sqrt(r()),tall=h*r(.55,1.12);
   blade(m,arc(p,r(0,TAU),d),a,tall,tall*r(.18,.78),w*r(.7,1.25),r()<.17?r.pick(straw):r.pick(greens));
  }
+ flex(m,from,p[1]);
 }
 function cattail(m,r,p,h){
+ const from=m.tags.length;
  tuft(m,r,p,11,h*.86,.06,.011);
  for(let i=0;i<3;i++){
   const top=add(p,[r(-.11,.11),h*r(.86,1.14),r(-.11,.11)]),neck=lerp(p,top,.8);
   m.rod(p,top,.006,.004,'8b8448',LEAF,5,false);
   m.rod(neck,lerp(p,top,.955),.0165,.0145,'5a3520',LEAF,8);
  }
+ flex(m,from,p[1]);
 }
 function fern(m,r,p,size){
- const turn=r(0,TAU);
+ const turn=r(0,TAU),from=m.tags.length;
  for(let i=0;i<8;i++){
   const a=turn+i*TAU/8+r(-.2,.2),length=size*r(.75,1.15),c=r.pick(['4d6d2b','5f7e33','71893b']);
   const at=t=>arc(p,a,length*t,size*(.72*t-.78*t*t));
@@ -101,21 +109,39 @@ function fern(m,r,p,size){
    }
   }
  }
+ flex(m,from,p[1]);
+}
+// Five blunt lobes about a sunken midrib, hung from a short stalk.
+const lobes=[[0,.30],[.30,.62],[.62,.50],[1,.40],[.70,.02],[.80,-.42],[.40,-.44],[.20,-.95],[0,-1.32]];
+function ivyLeaf(m,at,side,out,size,roll,c){
+ const down=[0,1,0],cs=cos(roll),sn=sin(roll);
+ const place=([x,y])=>{
+  const u=(x*cs-y*sn)*size,v=(x*sn+y*cs)*size,lift=size*(.30*Math.abs(x)-.16*x*x-.20*Math.max(0,-y)*Math.max(0,-y)+.22);
+  return add(at,add(mul(side,u),add(mul(down,v),mul(out,lift))));
+ };
+ const heart=place([0,-.12]),face=k=>unit(add(mul(out,.8),add(mul(side,k*.42),[0,.45,0])));
+ for(const s of [-1,1])for(let i=1;i<lobes.length;i++){
+  const a=place([lobes[i-1][0]*s,lobes[i-1][1]]),b=place([lobes[i][0]*s,lobes[i][1]]);
+  m.tri(heart,a,b,tint(c,(s>0?1.08:.90)*(.93+.14*(i%2))),LEAF,[face(0),face(s),face(s)]);
+ }
 }
 function ivy(m,r,top,out,length){
  const side=[out[2],0,-out[0]];let p=add(top,mul(out,.03));
- const pts=[p];
- for(let i=0;i<Math.ceil(length/.075);i++){
-  p=add(p,add([0,-.075,0],add(mul(side,r(-.036,.036)),mul(out,r(-.006,.011)))));pts.push(p);
-  for(let k=0;k<3;k++){
-   const c=add(p,add(mul(side,r(-.085,.085)),add(mul(out,r(.012,.065)),[0,r(-.04,.04),0]))),w=r(.021,.043);
-   const col=r()<.13?r.pick(['8c4526','a15c2b']):r.pick(['3d5a27','4d6a2c','5d7a35']);
-   const mid=add(c,mul(out,.013)),tip=add(c,[0,-w*1.35,0]),up=add(c,[0,w*.75,0]);
-   m.tri(up,mid,add(c,mul(side,w)),col,LEAF);m.tri(mid,tip,add(c,mul(side,w)),tint(col,.86),LEAF);
-   m.tri(up,add(c,mul(side,-w)),mid,tint(col,.93),LEAF);m.tri(mid,add(c,mul(side,-w)),tip,tint(col,.8),LEAF);
+ const pts=[p],from=m.tags.length;
+ const steps=Math.ceil(length/.055);
+ for(let i=0;i<steps;i++){
+  p=add(p,add([0,-.055,0],add(mul(side,r(-.032,.032)),mul(out,r(-.006,.011)))));pts.push(p);
+  // Older leaves are larger. The runner ends in a few small new ones.
+  const age=1-.5*i/steps;
+  for(let k=0;k<4;k++){
+   const c=add(p,add(mul(side,r(-.095,.095)),add(mul(out,r(.010,.055)),[0,r(-.04,.04),0])));
+   const col=r()<.09?r.pick(['8c4526','a15c2b']):r.pick(['34502a','41602c','4f6d33','5c7638']);
+   ivyLeaf(m,c,side,out,r(.024,.040)*age,r(-.75,.75),col);
   }
  }
- m.tube(pts,.005,'4c3a26',WOOD,4);
+ m.tube(pts,.005,'4c3a26',WOOD,5);
+ // Only the leaves tremble. The runner is rooted to the wall.
+ for(let i=from;i<m.tags.length;i++)if(m.tags[i]===LEAF){m.uv[i*2]=60;m.uv[i*2+1]=.05}
 }
 function pad(m,r,x,z){
  const a=r(0,TAU),w=r(.075,.14),n=14,c=r.pick(['5a7237','6b7e3b','4d6a38']),p=[x,.052,z];
