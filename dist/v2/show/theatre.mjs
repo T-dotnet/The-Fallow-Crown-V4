@@ -85,7 +85,7 @@ function gallery(art,plan,pedestal){
   for(const sign of [-1,1]){
    const n=levels===1?10:4;
    for(let i=0;i<n;i++){
-    const x=sign*((shape==='study'?3.55:levels===1?.801:half-.704)+i*.144);
+    const x=sign*((levels===1?.801:half-.704)+i*.144);
     lamps.push(candle(m,[x,top,z-.59+.136*(i%3)],.262+[.04,.17,0,.091,.239][i%5],.024));
    }
   }

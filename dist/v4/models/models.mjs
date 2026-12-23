@@ -3,7 +3,7 @@ import {makePaint} from '../../shrine/lacquer.mjs';
 import {villageQuality} from '../../shrine/resolution.mjs';
 import {soldier} from '../../shrine/figures.mjs';
 import {clamp} from '../../shrine/forge.mjs';
-import {theatre} from '../../v2/show/theatre.mjs';
+import {theatre} from './stage.mjs';
 import {sample,seconds} from '../../v2/show/rehearsal.mjs';
 import {refineFigure,triangles} from '../scene/refine.mjs';
 import {combHair,finishFigure} from '../scene/surfaces.mjs';
