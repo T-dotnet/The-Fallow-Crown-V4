@@ -225,7 +225,7 @@ function understory(m,painted){
    }
   }
  }
- for(const [x,y,z,drop,count,spacing] of [[-2.182,1.235,.501,.719,6,.067],[-1.103,2.,-.498,1.43,11,.073],[3.162,2.,-.498,1.58,6,.043]]){
+ for(const [x,y,z,drop,count,spacing] of [[-2.182,1.235,.501,.719,6,.067],[-1.103,1.235,-.498,.9,11,.073],[3.162,2.,-.498,1.58,6,.043]]){
   for(let i=0;i<count;i++){
    const a=[x+(i-(count-1)*.5)*spacing,y,z+r(.013,.079)];
    const fall=.31+.654*Math.abs(sin(i*.346+x*.884));
