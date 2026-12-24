@@ -51,7 +51,7 @@ html:is([data-diorama=village],[data-diorama=company]) {
  & #folio .recruit img {width:46px;height:46px;border:0;border-radius:50%;box-shadow:0 0 0 1px #e8bd6c73}
  & #folio .recruit.picked {color:var(--lampgold)}& #folio .recruit.picked img {box-shadow:var(--halo)}
  & .v-painting>div {inset-inline:0}& :is(.v-bio,.v-arts) {margin-inline:0}
- & .v-board {padding:0}& .v-board article {padding:14px 0;border-radius:0;background:none;box-shadow:0 1px var(--hair)}& .v-board img {border-radius:2px}
+ & .v-board article {padding:14px 0;border-radius:0;background:none;box-shadow:0 1px var(--hair)}& .v-board img {border-radius:2px}
  & :is(dialog#swap,#notice) {border:0;border-radius:2px;background:#071230f2;box-shadow:inset 0 0 0 1px #e8bd6c66,0 20px 60px #0009}
 }
 html[data-diorama=village] .v-sheet {width:clamp(540px,46vw,680px)}

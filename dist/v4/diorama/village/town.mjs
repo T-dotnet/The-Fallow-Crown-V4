@@ -49,7 +49,7 @@ function header(){
  return '<header class="v-head"><div class="v-title">'+back+'<div><h1 tabindex="-1">'+nameOf(page)+'</h1><p>'+
   (page==='town'?(north?'Winter mills · Act II':'River district · Act I'):town.name)+(live&&road.deployed&&page!=='town'?' · Changes apply after this battle':'')+'</p></div></div>'+
   '<nav aria-label="Company"><button type="button" class="v-chip v-silver" data-act="bag" aria-haspopup="dialog" aria-label="Open bag, '+profile.silver+' silver">'+icon('coin')+'<b>'+profile.silver+'</b><span>silver</span></button>'+
-  '<a class="v-chip" href="'+(live?esc(road.jobs):'/v4/diorama/company/')+'">'+icon('jobs')+'<span>Company</span></a>'+
+  '<a class="v-chip" href="'+(live?esc(road.jobs):'/v4/diorama/company/')+'" aria-label="Company" title="Company">'+icon('jobs')+'<span>Company</span></a>'+
   (live?'<a class="v-chip v-menu" href="'+road.menu+'" aria-label="Main menu" title="Main menu">'+icon('crown')+'</a>':'')+'</nav></header>';
 }
 function party(){
@@ -99,11 +99,11 @@ function tavern(){
 const market=()=>'<div class="v-sheet v-market"><div class="town-stock"></div></div>';
 function board(){
  const patrons=['Borin · Winter colonies','Zora · Flour convoy','Tovin · Night ferry'];
- return '<div class="v-sheet v-board">'+contracts.map((c,i)=>{
+ return '<div class="v-sheet v-board"><div class="v-list">'+contracts.map((c,i)=>{
   const won=profile.cleared.includes(c.id),pay=purseVictory(profile,c.id).silver-profile.silver;
   return '<article><img src="/shrine/art/diary/'+c.id+'.webp" alt=""><div><h2>'+c.title+'</h2><small>'+patrons[i]+'</small><p>'+c.brief+'</p><b>'+icon(won?'confirm':'coin')+(won?'Fulfilled':pay+' silver')+'</b>'+
    (live?(trip=>'<a class="v-primary" href="'+esc(trip.launch)+'">'+(trip.pending?'Resume':won?'Replay':'Accept')+'</a>')(travel(c.id,'atlas')):'')+'</div></article>';
- }).join('')+(live?'':'<p class="v-foot">Contracts are fought in the campaign. This study only shows them.</p>')+'</div>';
+ }).join('')+(live?'':'<p class="v-foot">Contracts are fought in the campaign. This study only shows them.</p>')+'</div></div>';
 }
 function mountCounter(){
  mountExchange(root.querySelector('.town-stock'),{...review,read:()=>provisions(profile,supplies,supplyText),note:'Mara can use one supply per round.',

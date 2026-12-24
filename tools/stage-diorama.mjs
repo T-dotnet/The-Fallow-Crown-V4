@@ -10,6 +10,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
+import {execFileSync} from 'node:child_process';
 
 const D=fileURLToPath(new URL('../dist',import.meta.url)),O=path.resolve(process.argv[2]||'crown-diorama');
 const esbuild=createRequire(path.resolve(process.env.ESBUILD||process.cwd())+'/')('esbuild');
@@ -82,7 +83,8 @@ const files=new Set(),absent=new Set();
 const take=(f,by)=>{f=f.split(/[?#]/)[0];isFile(f)?files.add(f):absent.add(f+' < '+by)};
 const media=/\.(webp|png|jpe?g|svg|mp3|wav|woff2|json|bin|glb|gif)$/;
 const walk=(dir,skip=()=>false)=>{for(const e of fs.readdirSync(D+dir,{withFileTypes:true})){const f=dir+'/'+e.name;if(e.isDirectory()){if(!skip(f))walk(f,skip)}else if(media.test(e.name)&&!skip(f))files.add(f)}};
-for(const dir of ['/shrine','/varda','/lantern','/prologue','/art','/v2'])walk(dir);
+for(const dir of ['/shrine','/varda','/lantern','/prologue','/v2'])walk(dir);
+for(const f of ['fen-warden-albedo','glassfen-storybook-materials'])take('/art/'+f+'.webp','the first battle');
 walk('/v3');walk('/v4/art',f=>f==='/v4/art/hd');walk('/v4/ui');walk('/v4/diorama',f=>/campaign/.test(f));
 
 for(const [f] of read('/shrine/diary-render.mjs').match(/chroniclePaintings=\[(.*?)\]/)[1].matchAll(/(?<=')[^',]+(?=')/g))take('/'+f,'the diary');
@@ -117,29 +119,75 @@ function page(name){
  });
  s=s.replace(/<(link|img|audio|source|image)\b[^>]*>/g,m=>m.replace(/\s(href|src|poster)="(?!data:|https?:|#|\.\.\/(?:css|js)\/)([^"]+)"/g,(m,a,u)=>' '+a+'="'+at(u)+'"'))
   .replace(/url\((['"]?)(?!data:|#|https?:|\.\.\/)([^'")]+)\1\)/g,(m,q,u)=>'url('+q+at(u)+q+')');
- const lead='<script src="../js/compass.js"></script>\n'+(screens.includes(name)?'':'<script src="../js/study.js"></script>\n');
+ const lead='<script src="../js/compass.js"></script>\n<script src="../js/packs.js"></script>\n<script src="../js/larder.js"></script>\n'+(screens.includes(name)?'':'<script src="../js/study.js"></script>\n');
  s=s.replace(/(<meta charset="[^"]+">\n?)/i,'$1'+lead);
  put('/game/'+name+'.html',s);
 }
 for(const name in pages)page(name);
 const C=V+'campaign/';
-put('/js/compass.js',read(C+'compass.js'));
+put('/js/compass.js',read(C+'compass.js'));put('/js/larder.js',read(C+'larder.js'));
 // The studies play on a sample company, in a drawer of their own.
 put('/js/study.js','if(__place.study){\n'+read(V+'realm/private-save.js')+read(V+'realm/veteran.js')+read(C+'rematch.js')+'}\n');
 put('/game/gallery.html','<!doctype html><title>Dioramas</title><script>{const go=window.parent===window?location:window.parent.location;try{window.parent===window?location.replace("../index.html#dioramas"):window.parent.postMessage({crown:"dioramas"},location.origin)}catch{}}</script>');
 put('/index.html',read(C+'shell.html'));
 for(const f of fs.readdirSync(D+C+'cards'))put('/cards/'+f,fs.readFileSync(D+C+'cards/'+f));
 
-await bundle(Object.fromEntries(Object.entries(starts).map(([f,k])=>[k,f])),screenSwap,{shut:closed,splitting:true,chunkNames:'part-[hash]'});
+await bundle(Object.fromEntries(Object.entries(starts).map(([f,k])=>[k,f])),screenSwap,{shut:closed});
 await bundle({arrival:'/v2/acts/arrival.mjs'},{},{});
 await bundle({'ward-curtain':'/varda/loading.mjs'},swapOf('ward'),{});
 const entry={first:'/v2/main.mjs',act:'/v2/main.mjs',choir:'/v2/main.mjs',ward:'/varda/main.mjs',works:'/lantern/main.mjs',phoenix:'/lantern/main.mjs',village:V+'village/town.mjs',company:V+'company/company.mjs'};
 await Promise.all(Object.entries(entry).map(([k,f])=>bundle({[k]:f},swapOf(k),{})));
-for(const f of files)if(!f.startsWith(C))put(f,fs.readFileSync(D+f));
+// Artwork that no page, module or style here names.
+const idle=/^\/(?:v2\/mountains|screens\/bell-face|v4\/ui\/(?:leaf-grain|regalia|sash|wordmark)|v4\/art\/battle-portraits\/(?:healer|marshal|scout|smith|torch)\.png|v3\/frames\/)/;
+for(const f of files)if(!f.startsWith(C)&&!idle.test(f))put(f,fs.readFileSync(D+f));
+
+// ---- Large paintings ----
+// One page may hold 256 MiB, so the big PNG paintings travel as WebP.
+{const big=['v4/company/illumination','v4/company/loading-apse','v4/art/battle-portraits/archer','v4/art/battle-portraits/guard','v4/art/battle-portraits/mage'];
+ execFileSync('python3',['-c',"import sys\nfrom PIL import Image\nfor f in sys.argv[1:]:Image.open(f+'.png').save(f+'.webp','WEBP',quality=93,method=5)",...big.map(f=>O+'/'+f)]);
+ for(const f of big)fs.rmSync(O+'/'+f+'.png');
+ const names=/(illumination|loading-apse)\.png/g,choice=/\(\["archer",\s*"mage",\s*"guard"\]\.includes\(\w+\)\s*\?\s*"\.png"\s*:\s*"\.webp"\)/g;let found=0;
+ for(const d of ['/js','/css','/game'])for(const e of fs.readdirSync(O+d)){const f=O+d+'/'+e,a=fs.readFileSync(f,'utf8'),b=a.replace(names,'$1.webp').replace(choice,()=>{found++;return '".webp"'});if(a!==b)fs.writeFileSync(f,b)}
+ if(!found)throw Error('battle portraits are chosen another way now');
+}
+
+// ---- Packs ----
+// One page may carry 512 files. Spoken lines and effects that are wanted
+// together share one recording, small paintings share a contact sheet, and
+// campaign/larder.js hands each one back under its own address. Whatever a
+// style sheet or a page names outright stays a file.
+// Style sheets nothing here asks for stay home, and so does their artwork.
+{const all=[];const look=dir=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const f=dir+'/'+e.name;if(e.isDirectory())look(f);else if(/\.(js|html|css)$/.test(f))all.push([f,fs.readFileSync(f,'utf8')])}};look(O);
+ for(const f of fs.readdirSync(O+'/css'))if(!/^(lantern|varda)__/.test(f)&&!all.some(([g,s])=>!g.endsWith('/'+f)&&s.includes(f))&&!all.some(([g,s])=>/\/js\/(lantern|varda)\.js$/.test(g)&&s.includes('../'+f.slice(0,-4).replaceAll('__','/')+"'")))fs.rmSync(O+'/css/'+f)}
+const text=[];
+const texts=dir=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const f=dir+'/'+e.name;if(e.isDirectory())texts(f);else if(/\.(css|html)$/.test(f))text.push(fs.readFileSync(f,'utf8'))}};
+texts(O);const named=text.join('\n'),packs={};
+const shelf=(dir,group)=>{
+ for(const e of fs.readdirSync(O+dir,{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:1)){
+  const f=dir+'/'+e.name,ext=f.split('.').pop();if(!e.isFile()||!/^(webp|mp3)$/.test(ext)||named.includes(f.slice(1)))continue;
+  const k=group(e.name.replace(/\.\w+$/,''));if(k)(packs['packs/'+k+'.'+ext]??=[]).push(f.slice(1));
+ }
+};
+const every=(tag,n)=>{let i=0;return ()=>tag+'-'+Math.floor(i++/n)},first=n=>n.split('-')[0],weight=f=>fs.statSync(O+f).size;
+shelf('/lantern/voices',n=>'voices-'+first(n));shelf('/v3/heroic/voices',n=>'heroic-'+first(n));shelf('/shrine/sound/dialogue',every('films',10));
+shelf('/shrine/sound',n=>/ambient|music|theme/.test(n)||weight('/shrine/sound/'+n+'.mp3')>2e5?'':'effects');
+shelf('/shrine/art/diary',every('diary',9));shelf('/v4/art/diary',every('faces',9));shelf('/v4/art/cards/diary',every('foes',4));shelf('/v4/art/thumbs',every('views',6));shelf('/cards',every('cards',6));
+const list={},sheetsOf={};
+for(const [pack,items] of Object.entries(packs)){
+ if(pack.endsWith('.webp')){sheetsOf[pack]=items;continue}
+ let at=0;put('/'+pack,Buffer.concat(items.map(f=>fs.readFileSync(O+'/'+f))));
+ list[pack]=items.map(f=>{const size=weight('/'+f),row=[f,at,size];at+=size;return row});
+}
+Object.assign(list,JSON.parse(execFileSync('python3',[fileURLToPath(new URL('./diorama-sheets.py',import.meta.url)),O],{input:JSON.stringify(sheetsOf),maxBuffer:1e8})));
+for(const items of Object.values(packs))for(const f of items)fs.rmSync(O+'/'+f);
+put('/js/packs.js','window.__packs='+JSON.stringify(list)+';\n');
+const bare=dir=>{for(const e of fs.readdirSync(dir,{withFileTypes:true}))if(e.isDirectory())bare(dir+'/'+e.name);if(dir!==O&&!fs.readdirSync(dir).length)fs.rmdirSync(dir)};bare(O);
 
 const sum={};let n=0,total=0;
 const count=dir=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const f=dir+'/'+e.name;if(e.isDirectory())count(f);else{const z=fs.statSync(f).size,k=f.slice(O.length+1).split('/').slice(0,2).join('/');n++;total+=z;sum[k]=(sum[k]||0)+z}}};
 count(O);
 console.log(n+' files, '+(total/1e6).toFixed(1)+' MB');
 console.log(Object.entries(sum).sort((a,b)=>b[1]-a[1]).slice(0,14).map(([k,z])=>(z/1e6).toFixed(1)+' '+k).join('\n'));
+if(total>2**28)throw Error('One page may hold 256 MiB, this one is '+(total/2**20).toFixed(1));
+if(n>512)throw Error('One page may carry 512 files, this one has '+n);
 if(absent.size)console.log('Not in dist:\n '+[...absent].join('\n '));
