@@ -19,9 +19,12 @@ export const occupant=(s,at)=>s.units.find(v=>present(v)&&v.at===at);
 export const ready=u=>u?.hp>0&&u.side==='hero'&&(!u.moved||!u.acted);
 export const isRite=local;
 
+import {assignCalls} from '../v4/company/summons.mjs';
+import {bonuses} from '../v4/company/traits.mjs';
+import {normalize,heroes} from '../lantern/gems-core.mjs';
 export function formation(board,profile){
  const p={...createProfile(),party:['archer','mage'],...profile};
- const {units:[mara,...slots],bag,bagUsed}=deploy(board,{...p,party:['archer','mage']});
+ const {units:[mara,...slots],bag,bagUsed}=deploy(board,{...p,branches:[],workbench:null,callers:null,party:['archer','mage']});
  const k=mara.loadout;
  k.job=job(p.job)?.id||k.job;
  if(item(p.weapon)?.slot==='weapon')k.weapon=p.weapon;
@@ -48,6 +51,12 @@ export function formation(board,profile){
   units.push({...slots[units.length-1],id,kind:id,recruit,hp,max:hp,move,power,range,name});
   if(units.length===3)break;
  }
+ if(p.gems){
+  const gems=normalize(p.gems);
+  units.forEach((u,i)=>u.stones=gems[heroes[i]]);
+ }
+ bonuses(p,units);
+ assignCalls(p,units,summons(p));
  return {units,bag,bagUsed};
 }
 
@@ -60,10 +69,13 @@ export function commands(u){
   return deck;
  }
  const recruit=newcomer(u.recruit);
- if(!recruit)return book(u);
- // The new recruits share the same Move, Strike and Guard rules.
- const deck=book({...u,recruit:null}).filter(o=>o.group==='main');
- deck.splice(2,0,...recruit.arts);
+ const deck=recruit?book({...u,recruit:null,uses:null}).filter(o=>o.group==='main'):book({...u,uses:null});
+ if(recruit)deck.splice(2,0,...recruit.arts);
+ if(u.uses)for(const call of calls){
+  if(!Object.hasOwn(u.uses,call.id))continue;
+  const card=call.id==='vesna'?book({...u,recruit:null}).find(o=>o.id==='vesna'):call;
+  deck.splice(-1,0,{...card,uses:u.uses[call.id]});
+ }
  return deck;
 }
 
@@ -86,7 +98,7 @@ export function castRite(s,events,u,o,dist){
  if(attack){
   for(const foe of targets)hurt(s,e,foe,(foe.id==='boss'?5:7)+callingBonus(u,o.id,dist(u.at,foe.at),foe));
   const fallen=e.hits.filter(h=>h.dead).length;
-  if(fallen&&u.loadout.trait==='mercy')restore(e,u,fallen*4);
+  if(fallen&&u.loadout?.trait==='mercy')restore(e,u,fallen*4);
  }else{
   for(const ally of targets){
    restore(e,ally,o.id==='writ'?6:8);

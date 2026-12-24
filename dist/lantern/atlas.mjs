@@ -8,7 +8,7 @@ import {acts,chapters} from './story.mjs';
 import {bySeat} from './companions.mjs';
 import {inventory} from './gems-core.mjs';
 import {paintingFor,illuminate} from './atlas-paint.mjs';
-import {campaign3} from '../v3/routes.mjs';
+import {campaign3,isV4} from '../v3/routes.mjs';
 import {choice,seal,stateLabel,trigger,showChoice} from '../v3/heroic/choice.mjs';
 
 const roman=['I','II','III','IV'];
@@ -50,7 +50,7 @@ function head({list,volume,wins,classic,gems,back}){
   ' victories</span><h2>'+volume.name+'</h2></div></div><nav aria-label="Campaign">'+
   '<button type="button" data-page-link="gems" class="currency" aria-label="'+gems+' gems · Fit gems" title="'+fit+'">'+
   '<i aria-hidden="true"></i>'+gems+' <small>gems</small></button>'+
-  link('jobs','Jobs','jobs','cut compact','Jobs · Train skills and equip gear')+
+  link('jobs',isV4()?'Company':'Jobs','jobs','cut compact',isV4()?'Company':'Jobs · Train skills and equip gear')+
   link('relics','Relics','crown','cut compact','The Reliquary · Relics and summons')+
   (classic?link('save','','save','seal','Save game'):'')+
   control('menu','Campaign menu','options','aria-haspopup="dialog" aria-controls="vm-menu"')+'</nav></header>';
@@ -62,6 +62,7 @@ function company({classic,volume,wins,party}){
  const next=volume.act===4&&wins.includes('firebird');
  const shortcut=next?link('nextAct','Act V','right','cut volume-change','Act V map'):
   link('previousAct',volume.act===4?'Act III':'Act IV','left','cut volume-change',volume.act===4?'Act III map':'Act IV map');
+ if(isV4())return '<div class="map-links"><button type="button" class="travellers" data-page-link="formation" aria-label="Edit formation" title="Edit formation">'+portraits+'</button>'+select+shortcut+'</div>';
  return '<div class="map-links"><button type="button" class="travellers" data-page-link="gems" aria-label="Fit the company’s gems" title="'+
   fit+'">'+portraits+'</button>'+select+shortcut+'</div>';
 }

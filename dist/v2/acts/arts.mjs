@@ -266,7 +266,7 @@ export function describeWeather(e){
  if(e.hits.some(h=>h.frozen))e.text+=' · Frozen';
 }
 
-export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,visit,finish}){
+export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,visit,finish,attackPower}){
  const {cell,cells,dist,aim}=board;
  const open=(s,p)=>!s.broken.includes(p)&&!occupant(s,p);
  const cross=p=>[p,...cell(p).edges];
@@ -359,7 +359,8 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
    const physical=['pin','hammer','hook','lunge'].includes(id)||id==='strike'&&!['sela','healer'].includes(u.id);
    const shield=physical&&f.id==='mire'&&!s.intents.find(i=>i.actor===f.id)?.interrupted&&
     Math.cos(aim(f.at,e.from)-f.face)>.7;
-   const hit=hurt(s,e,f,power+bonus(u,id,to,f,distance)+(effect?.bonus||0),{shield});
+   const base=power+bonus(u,id,to,f,distance)+(effect?.bonus||0);
+   const hit=hurt(s,e,f,attackPower?attackPower(base,u,id):base,{shield});
    markWeatherHit(s,f,hit,effect);
    if(!hit.frozen&&['pin','bash','frost','hook'].includes(id))interrupt(s,events,f);
   }

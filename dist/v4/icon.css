@@ -1,3 +1,5 @@
+@import url("./ui/manuscript.css");
+@import url("./ui/bands.css");
 @import url("./ui/miniatures.css");
 
 /* Painted busts are already cropped to the eyes and shoulders. */
@@ -504,3 +506,21 @@ html[data-illumination=v4][data-campaign=true] #play #dock .v3-end::after {
 html[data-illumination=v4] #play #tools #v3-lens .v3-lens-toggle:not([data-mode=diorama]) {
  background:var(--v4-blue);border-radius:5px;
 }
+
+/* The same character selector is reachable from all three fitting rooms. */
+html[data-illumination=v4] figure .cp-characters{
+ position:absolute;z-index:4;top:calc(var(--top,16px) + 58px);left:var(--left,18px);
+ background:#091832ed;color:#ffdf91;min-height:44px;padding:8px 16px
+}
+html[data-illumination=v4] .arcade figure .cp-characters{top:auto;bottom:var(--gap);left:var(--gap)}
+@media(max-width:970px){
+ html[data-illumination=v4] .arcade figure .cp-characters{bottom:auto;top:65px;left:10px}
+}
+.arcade .gem-cast .kit-slot{justify-content:center;gap:.6em;padding:.45em .3em}
+.arcade .gem-cast img{width:2.4em;height:2.4em;border-radius:50%;border:3px double #e1b264;object-fit:cover}
+.arcade .gem-cast .open-seat{font-size:.88em;color:#eac988}
+.arcade .gem-cast+.gear-tabs .kit-slot{padding:.55em 1em}
+.arcade .gem-cast+.gear-tabs small{font-size:.83em;color:#eacc90}
+.arcade .foot-gems{justify-content:space-between}
+@media(max-width:500px){.arcade .gem-cast img{width:1.75em;height:1.75em}}
+.arcade .gem-cast~.talent .cut{margin-left:auto;min-width:5em}

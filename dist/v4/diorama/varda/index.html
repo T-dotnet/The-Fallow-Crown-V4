@@ -1,0 +1,131 @@
+<!doctype html>
+<!-- Separate study. Act III, staged by /v4/diorama/varda/scene.mjs -->
+<html lang="en" data-edition="v3" data-illumination="v4" data-v4-page="varda" data-campaign="true" data-diorama="acts" data-region="varda">
+<head>
+<meta charset="utf-8">
+<base href="/varda/">
+<script src="/v4/diorama/realm/private-save.js"></script>
+<script src="/v4/diorama/realm/veteran.js"></script>
+<script>
+ // This page only ever opens a battle.
+ {const q=new URLSearchParams(location.search);
+  for(const [k,v] of [['v','3'],['screen','battle'],['arrived','1']])q.set(k,v);
+  if(!q.has('battle'))q.set('battle','feast');
+  history.replaceState(history.state,'',location.pathname+'?'+q)}
+
+ // Village and Jobs open the matching studies instead of the campaign.
+ addEventListener('click',e=>{
+  const to={village:'village/?region=2',jobs:'company/',atlas:''}[e.target.closest?.('#top [data-do]')?.dataset.do];
+  if(to===undefined)return;
+  e.preventDefault();e.stopImmediatePropagation();location.href='/v4/diorama/'+to;
+ },true);
+</script>
+<script type="importmap">{"imports":{
+ "/shrine/lacquer.mjs":"/v4/diorama/realm/painter.mjs",
+ "/varda/scene.mjs":"/v4/diorama/varda/scene.mjs",
+ "/v2/action-camera.mjs":"/v4/diorama/realm/director.mjs",
+ "/shrine/motion.mjs":"/v4/diorama/realm/performance.mjs"
+},"scopes":{"/v4/diorama/":{
+ "/shrine/lacquer.mjs":"/shrine/lacquer.mjs",
+ "/varda/scene.mjs":"/varda/scene.mjs",
+ "/v2/action-camera.mjs":"/v2/action-camera.mjs",
+ "/shrine/motion.mjs":"/shrine/motion.mjs"
+}}}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101320">
+<title>The Fallow Crown · Act III · Diorama</title>
+<meta name="description" content="Mara has an hour to save the flooded wards of Varda. Lead the company across ten tactical encounters in the third act of The Fallow Crown.">
+<link rel="icon" href="/v4/ui/wheat-crown.png">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../shrine/vendor/cinzel.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../shrine/vendor/source.woff2">
+<link rel="stylesheet" href="basics.css">
+<link rel="stylesheet" href="../shrine/arrival.css">
+<link rel="stylesheet" href="loading.css">
+<link rel="stylesheet" href="/v4/ui/city-arrival.css">
+<link rel="modulepreload" href="loading.mjs">
+<link rel="modulepreload" href="../shrine/arrival-frame.mjs">
+<link rel="modulepreload" href="main.mjs">
+<link rel="modulepreload" href="story.mjs">
+<link rel="modulepreload" href="save.mjs">
+<noscript><link rel="stylesheet" href="/shrine/noscript.css"></noscript>
+<link rel="stylesheet" href="/v3/campaign.css">
+<link rel="stylesheet" href="/v3/settlements/town.css">
+<link rel="stylesheet" href="/v3/command/command.css">
+<link rel="stylesheet" href="/v3/lens/lens.css">
+<script src="/v4/compat.js"></script>
+<link rel="stylesheet" href="/v4/icon.css">
+<link rel="stylesheet" href="/v4/ui/combat.css">
+<link rel="stylesheet" href="/v4/ui/rail.css">
+<link rel="stylesheet" href="/v4/ui/matchup.css">
+<link rel="stylesheet" href="/v4/diorama/acts/battle.css">
+<link rel="stylesheet" href="/v4/diorama/realm/gilding.css">
+</head>
+<body>
+<main id="folio" aria-busy="true"></main>
+<template id="field">
+ <main id="play" aria-label="Battle of Varda">
+  <canvas id="court" tabindex="0" aria-label="Battlefield. Drag to pan, twist or Shift-drag to turn, pinch to zoom. Tap a square to preview. Use arrows and Enter, or L for a list."></canvas>
+  <div id="marks"></div>
+  <div id="top"></div>
+  <div id="tools" role="group" aria-label="View and tactics"></div>
+  <div id="inspect-tile" hidden></div>
+  <div id="dock"></div>
+  <div id="beats" role="status"></div>
+  <div id="voice" class="sr" aria-live="polite"></div>
+ </main>
+ <dialog id="paper"></dialog>
+</template>
+<div id="load">
+ <div class="crossing">
+  <small>Act III <b>✦</b> A Queen for an Hour</small>
+  <h1>The Fallow Crown</h1>
+  <div id="progress" role="progressbar" aria-label="Opening the battlefield" hidden><div></div></div>
+  <p id="loading" role="status">Entering Varda…</p>
+  <nav id="rescue" aria-label="Loading options" hidden><button>Try again</button><a href="/v4/varda/">Act III atlas</a></nav>
+ </div>
+</div>
+<script>
+ // Set the battle curtain before the first paint, even on a slow link.
+ if(new URLSearchParams(location.search).get('screen')==='battle'){
+  const load=document.getElementById('load');
+  load.classList.add('battle-arrival');
+  load.dataset.curtain='';
+  load.querySelector('h1').textContent='';
+  load.querySelector('#loading').textContent='Preparing the battlefield…';
+  load.querySelector('#progress').hidden=false;
+ }else if(['town','market','tavern','contracts'].includes(new URLSearchParams(location.search).get('screen'))){
+  const load=document.getElementById('load');
+  load.classList.add('city-arrival-screen');
+  load.querySelector('small').textContent='Act III';
+  const screen=new URLSearchParams(location.search).get('screen');
+  const place={town:'Varda',market:'Gilt & Glass',tavern:'The Rain Barrel',contracts:'Tavern contracts'}[screen];
+  load.querySelector('h1').textContent=place;
+  load.querySelector('#loading').textContent=screen==='town'?'Entering Varda…':'Opening '+place+'…';
+ }
+</script>
+<noscript><div id="no-script">
+ <strong>The Fallow Crown</strong>
+ <p>Enable JavaScript and reload this page to play. You can also watch gameplay without JavaScript.</p>
+ <a href="/visit/">Visit the gallery</a>
+</div></noscript>
+<script defer src="/shrine/passage.js" data-passage="chapter"></script>
+<script type="module">
+ const load=document.getElementById('load'),params=new URLSearchParams(location.search);
+ try{
+  if(params.get('screen')==='battle'){
+   const {begin}=await import('/varda/loading.mjs');
+   begin(load,params);
+  }
+  await import('/varda/main.mjs');
+ }catch(error){
+  // A failed module transfer can prevent the campaign's error handler starting.
+  console.error(error);
+  load.querySelector('#progress').hidden=true;
+  load.querySelector('#loading').textContent='Varda could not load. Check your connection and try again.';
+  const rescue=load.querySelector('#rescue');
+  rescue.hidden=false;
+  rescue.querySelector('button').onclick=()=>location.reload();
+  rescue.querySelector('a').href='/v4/varda/';
+ }
+</script>
+</body></html>

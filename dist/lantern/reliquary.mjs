@@ -2,12 +2,13 @@
 // own scroll region and uses the same prize ledger as battle preparation.
 import {arch,workshop} from './shop.mjs';
 import {icon} from '../shrine/icons.mjs';
-import {engraving,setting,gemArt} from './gems-art.mjs';
-import {heroes,inventory} from './gems-core.mjs';
+import {engraving,setting} from './gems-art.mjs';
+import {heroes} from './gems-core.mjs';
+import {corners} from '../v4/company/folios.mjs';
 import {previous,echoes,prize,attach,relics} from './honours.mjs';
 import {byId} from './story.mjs';
 import {equipmentPlaces,fittingSeat,openPlaceHint,returnLabel} from './kit-seats.mjs';
-import {campaign3,illustratedRoot} from '../v3/routes.mjs';
+import {campaign3} from '../v3/routes.mjs';
 import {heroicCalls,heroicSet,equipReward,normalizeRewards,rewardSlots} from '../v3/heroic/rewards.mjs';
 import {cabinet as heroicCabinet} from '../v3/heroic/rewards-ui.mjs';
 import {tablet} from '../v3/summons/icons.mjs';
@@ -90,23 +91,12 @@ function altar(hero,item,worn,members){
   '<p>'+item.perk+'</p></div><div class="rq-switch">'+(note?'<p>'+note+'</p>':'')+
   (item.earned?action('equip',icon(same?'left':'confirm')+actionText):'<strong>'+icon('lock')+'Locked</strong>')+'</div></article>';
 }
-function ledger(calls,id){
- const viewer=campaign3()?illustratedRoot()+'summons/?back=relics&amp;from='+(byId(id)?.id||'quarry'):'';
- return '<section class="rq-calls"><p>In Acts IV and V, open <b>Arts</b> on any hero’s turn. Each summon can be called once per battle.</p>'+
-  '<ol>'+calls.map(o=>'<li class="'+(o.earned?'earned':'locked')+'">'+seal(o,true)+'<div><h2>'+o.label+'</h2>'+
-   '<small>'+icon(o.earned?'confirm':'lock')+(o.earned?'Earned':'Locked')+' · Act '+o.source+'</small>'+
-   '<p>'+o.effect+'</p><strong>'+o.cost+'</strong>'+
-   (viewer?'<a class="rq-watch" aria-label="Watch '+o.label+'" href="'+viewer+'#'+o.order+'">'+icon('play')+'Watch</a>':'')+
-   '</div></li>').join('')+'</ol></section>';
-}
-
 export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,returnTo,panel:requestedPanel}){
  const query=new URLSearchParams(globalThis.location?.search),selectedPanel=query.get('panel')||requestedPanel;
  const third=campaign3(),hash=globalThis.location?.hash||'';
  const prizeId=heroicSet(hash.replace(/^#heroic-/,''))?.id||heroicSet(query.get('reward'))?.id;
  let current=profile,hero=fittingSeat(profile),tab='relics';
  let hunt=prizeId||(selectedPanel==='heroic'&&heroicSet(id)?.id)||normalizeRewards(profile.heroic).cleared[0]||heroicCalls[0].id;
- if(third&&(selectedPanel==='summons'||hash==='#summons'))tab='summons';
  if(third&&(selectedPanel==='heroic'||hash.startsWith('#heroic-')))tab='heroic';
  const members=equipmentPlaces(profile);
  const initial=treasury(current).filter(o=>o.relic);
@@ -115,21 +105,20 @@ export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,r
  const mapButton=action('map',icon(fromBattle?'quill':'left')+back);
  const battleButton=action('battle',icon(fromBattle?'left':suspended?'play':'strike')+(suspended?'Resume':'Battle'),
   'aria-label="'+(suspended?'Resume battle':fromBattle?'Return to battle':'Enter battle')+'"');
- root.innerHTML='<section class="reliquary" aria-label="The Reliquary" data-edition="'+(Number(edition)===1?1:2)+'">'+workshop('reliquary')+'<div class="rq-body">'+
-  '<header class="rq-head">'+(fromBattle?battleButton:mapButton)+
-   '<div><small'+(suspended?' class="shop-note"':'')+'>'+(suspended?'Changes apply next battle.':here?'Act '+site(id):'Acts IV and V')+'</small><h1>The Reliquary</h1></div>'+(fromBattle?mapButton:battleButton)+'</header>'+
+ const returns=fromBattle?battleButton+mapButton:mapButton;
+ const heading='<div><small'+(suspended?' class="shop-note"':'')+'>'+(suspended?'Changes apply next battle.':here?'Act '+site(id):'Acts IV and V')+'</small><h1>The Reliquary</h1></div>';
+ root.innerHTML='<section class="reliquary" aria-label="The Reliquary" data-edition="'+(Number(edition)===1?1:2)+'">'+workshop('reliquary')+
+  (third?'<nav class="rq-return" aria-label="Return navigation">'+returns+'</nav>':'')+'<div class="rq-body">'+
+  (third?'<div class="rq-corners" aria-hidden="true">'+corners(62,1)+'</div>':'')+
+  '<header class="rq-head">'+(third?'':fromBattle?battleButton:mapButton)+heading+(third?'':fromBattle?mapButton:'')+'</header>'+
   '<div class="rq-panel"></div><div class="rq-status" role="status" aria-live="polite"></div></div></section>';
  const screen=root.querySelector('.reliquary'),panel=screen.querySelector('.rq-panel'),status=screen.querySelector('.rq-status');
  function draw(focus){
   const gear=relics(current),calls=treasury(current),list=calls.filter(o=>o.relic),choice=list.find(o=>o.id===selected);
-  const gems=inventory(current.cleared).length;
   const before=screen.scrollTop;
   panel.innerHTML='<nav '+(third?'class="rq-hero-nav" ':'')+'aria-label="Collection">'+action('relics','Relics <small>'+count(list)+'</small>',active(tab==='relics'))+
-   action('summons','Summons <small>'+count(calls)+'</small>',active(tab==='summons'))+
-   (third?action('heroic','Heroic <small>'+count(calls.filter(o=>o.heroic))+'</small>',active(tab==='heroic')):'')+
-   action('gems','<i>'+gemArt('ice1')+'</i> Gems <small>'+gems+'</small>')+
-   action('jobs',icon('jobs')+'Jobs')+'</nav>'+
-   (tab==='summons'?ledger(calls,id):tab==='heroic'?heroicCabinet(current,hunt,hero,members,id):
+   (third?action('heroic','Heroic <small>'+count(calls.filter(o=>o.heroic))+'</small>',active(tab==='heroic')):'')+'</nav>'+
+   (tab==='heroic'?heroicCabinet(current,hunt,hero,members,id):
     '<div class="rq-inventory"><div class="rq-left">'+company(gear,hero,members)+'<p>Choose a hero and a relic. Relics stay with each numbered place.</p>'+
      cabinet(list,selected,members)+'</div>'+altar(hero,choice,prize(gear[hero]),members)+'</div>');
   if(focus){
@@ -145,10 +134,10 @@ export function mountTreasury(root,{profile,edition,save,go,id,suspended=false,r
   let fitted=false;
   status.textContent='';
   if((rq==='battle'&&returnTo==='battle')||(rq==='map'&&back!=='Map')){go('back',id);return}
-  if(['map','battle','gems','jobs'].includes(rq)){go(rq,id);return}
+  if(['map','battle'].includes(rq)){go(rq,id);return}
   if((rq==='hero'||rq==='wearer')&&heroes.includes(key))hero=key;
   if(rq==='relic')selected=key;
-  if(rq==='relics'||rq==='summons'||third&&(rq==='heroic'||rq==='hunt')){
+  if(rq==='relics'||third&&(rq==='heroic'||rq==='hunt')){
    if(rq==='hunt'&&heroicSet(key))hunt=key;
    tab=rq==='hunt'?'heroic':rq;
    if(campaign3()&&globalThis.history?.replaceState&&globalThis.location?.href){

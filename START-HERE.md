@@ -33,6 +33,17 @@ Set `FALLOW_WISHLIST_DB` to a private scratch file outside `dist` when testing s
 | [First battle](http://127.0.0.1:8004/v4/first/?journey=1) | Play Glassfen with campaign progress. |
 | [Chapters](http://127.0.0.1:8004/v4/acts/) | Choose a chapter or watch an opening. |
 | [The Company](http://127.0.0.1:8004/v4/show/?hero=mara) | Inspect the models, rotate the stage and replay actions. |
+| [Royal Vestry company](http://127.0.0.1:8004/v4/company/stone.html) | Open the Act III diorama directly. Use **Company** on a campaign map to manage that act’s company. |
+
+In the diorama, click Mara or her nameplate to open **Jobs**. Click a companion to inspect them, or use **Inspect** for a close-up of any selected figure. Hover over one figure to turn it or drag it to set its angle. Scroll or pinch to zoom. Drag the background to pan. The arrow keys select figures, Q and E turn the current figure, and Esc resets the view.
+
+The battle party stands on the top shelf. **Add to party** is available for a selected reserve on the shelves and in the close-up view. Choosing a replacement saves that change immediately. Open **Formation**, select a reserve below and click a companion above to replace them. You can also swap places or send a companion to reserve. **Save formation** applies the lineup to new battles. **Reset** discards lineup edits. Recruiting spends silver when you confirm the purchase. In Acts IV and V, **Camp supports** assigns two additional specialists.
+
+The header contains **Formation**, **Bag**, **Gem forge** and **Skin workshop**. The workshop previews and saves colours for each miniature on this device.
+
+The lower menu follows the selected figure. Select Mara and open **Skills** to equip a signature, trait or final skill. Choose **Skill tree** to learn skills with JP across three paths per job. Companions have fixed skills and equipment. Use **Summons** to choose a caster from the active party. **Gems** fits stones to a party place.
+
+**Gem forge** opens in Act III. Merging takes two matching spare stones, shattering gives two shards, and creating a spare costs four shards. The forge keeps socketed gems safe.
 
 All 42 V4 encounters use painted miniature boards. Press **Q** or **E** to rotate the board and **Home** to reset the view. The halo follows the current actor, even while you inspect another unit.
 

@@ -32,6 +32,13 @@ export function honours(s,profile){
   if(a.relic==='daybreak'){a.ap++;a.maxAP++}
  }
  s.calls=echoes.filter(x=>profile.prior?.includes(x.order)||profile.cleared?.includes(x.id)||x.id==='firebird'&&s.call).map(x=>x.order);
+ if(profile.callers){
+  for(const a of s.units.filter(u=>u.side==='hero')){
+   const key=a.recruit||a.id;
+   a.reservedCalls=s.calls.filter(id=>profile.callers[id]&&profile.callers[id]!==key&&
+    s.units.some(u=>u.side==='hero'&&(u.recruit||u.id)===profile.callers[id]));
+  }
+ }
  fitRewards(s,profile.heroic);
  return s;
 }

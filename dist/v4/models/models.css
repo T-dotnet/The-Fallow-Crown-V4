@@ -1,0 +1,20 @@
+@font-face{font-family:Cinzel;src:url(/shrine/vendor/cinzel.woff2);font-weight:400 900}
+@font-face{font-family:Source;src:url(/shrine/vendor/source.woff2);font-weight:200 900}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-rows:auto 1fr auto;background:#101626;color:#f6e6c4;font:600 15px/1.3 Source,sans-serif}
+header{display:flex;align-items:center;gap:20px;padding:10px 16px;border-bottom:1px solid #a8743a}
+h1{font:600 20px Cinzel,serif;margin:0}
+a{color:#ffd98a}
+main{position:relative;min-height:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#labels span{position:absolute;bottom:14px;transform:translateX(-50%);text-align:center;white-space:nowrap;padding:5px 12px;background:#101626e0;border:1px solid #a8743a;border-radius:4px}
+#labels small{display:block;color:#d9c49b;font-weight:400;font-size:13px}
+#status{position:absolute;inset:0;margin:0;display:grid;place-items:center;background:#101626}
+#status[hidden]{display:none}
+footer{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;padding:10px 12px;border-top:1px solid #a8743a}
+footer div{display:flex;gap:4px}
+button{font:inherit;color:inherit;background:#1b2740;border:1px solid #54617c;border-radius:4px;min-height:40px;padding:0 13px;cursor:pointer}
+button[aria-pressed=true]{background:#96291b;border-color:#ffd98a}
+:focus-visible{outline:2px solid #ffd98a;outline-offset:2px}
+@media(max-width:640px){button{padding:0 9px;font-size:14px}#labels span{font-size:12px;padding:4px 6px}#labels small{font-size:11px}}
