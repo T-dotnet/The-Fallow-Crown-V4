@@ -153,9 +153,8 @@ body:has(#dais canvas:not([data-ready=true])) :is(#shelf-title,#names,#views,#ac
 
 /* Match the village inscription while retaining the Company mosaic. */
 #dais #loading.company-arrival{
- position:fixed;inset:0;transform:none;padding:0;border:0;
- background:linear-gradient(0deg,#07141ff2,#07141f95 40%,#07141f26);
- display:grid;place-items:end start;z-index:200
+ position:fixed;inset:0;transform:none;border:0;z-index:200;
+ background:linear-gradient(0deg,#020b13fd,transparent 41%),radial-gradient(ellipse at 2% 93%,#04121cf7,transparent 51%)
 }
 #dais #loading.company-arrival[data-error=true]{
  padding:clamp(24px,5vw,80px);color:#ffe4b1

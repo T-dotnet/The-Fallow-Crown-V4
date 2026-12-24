@@ -48,7 +48,16 @@ export function* illuminatedPages(){
   const place={town:'Varda',market:'Gilt & Glass',tavern:'The Rain Barrel',contracts:'Tavern contracts'}[screen];
   load.querySelector('h1').textContent=place;
   load.querySelector('#loading').textContent=screen==='town'?'Entering Varda…':'Opening '+place+'…';
+ }else{
+  const load=document.getElementById('load');
+  load.classList.add('city-arrival-screen');
+  load.querySelector('small').textContent='Act III';
+  load.querySelector('h1').textContent='Varda';
 `);
+  }
+  if(page==='lantern'){
+   output=output.replace('<noscript><div id="no-script">',
+    "<script>\n // The chapter's painting, before the game modules arrive.\n {const id=new URLSearchParams(location.search).get('battle');\n  const known=['quarry','rimeway','stormlift','firebird','rampart','seedvault','daybreak','kiln','mooring'];\n  document.getElementById('load').style.setProperty('--district','url(/v4/art/'+(known.includes(id)?id:'quarry')+'.webp)')}\n</script>\n"+'<noscript><div id="no-script">');
   }
   if(page==='summons'){
    // Keep #order fragments on the gallery itself, without a base element.

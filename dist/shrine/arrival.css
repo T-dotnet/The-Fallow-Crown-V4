@@ -55,6 +55,7 @@
  margin:1vmin 0 2.85vmin;text-shadow:0 3px 13px #050910;text-wrap:balance;
 }
 :is(#load,#veil).battle-arrival[data-curtain] .crossing h1:empty{display:none}
+:is(#load,#veil).battle-arrival[data-curtain] .crossing h1:empty+#progress{margin-top:48px}
 :is(#load,#veil).battle-arrival #loading{
  font:500 clamp(14px,2.1vmin,20px)/1.26 Source,"Source Sans 3",system-ui,sans-serif;
  color:#ede2bb;max-width:440px;margin:2.2vmin 0 0;padding:0;text-shadow:0 1px 3px #010811;
