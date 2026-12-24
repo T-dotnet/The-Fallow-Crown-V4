@@ -206,7 +206,7 @@ function update(now){
  }
  if(!world)return;
  const presenting=!!intro?.open;
- if(display.frame(now,capture||vm.reduce||hud.paper.open,presenting))dirty=true;
+ if(display.frame(now,capture||vm.reduce||hud.paper.open,presenting,cine.active))dirty=true;
  // A 48 Hz cutoff discards alternate animation frames on 60 Hz displays.
  // Follow the display during movement, keeping the idle water on its budget.
  const frameTime=capture?Infinity:play?0:vm.reduce?Infinity:vm.high?1000/26:1000/20;
@@ -225,7 +225,7 @@ function update(now){
   tracking:!!film||follow&&focus.live,
   manual:!film&&!phone&&!follow&&!play?.auto&&clip&&!summon(clip.event),
   selected:vm.pending&&vm.target,locked:film?undefined:locked?.id,
-  ...(film?{base:film.base,zoom:1,cinema:true}:{})}):shot;
+  ...(film?{base:film.base,zoom:1,cinema:true,film:{time:now/1000}}:{})}):shot;
  const target=vm.pending?vm.target:keyboard||legal().includes(vm.cursor)?vm.cursor:'';
  const bare=!!film;
  world.draw({state,time:clock,view:displayed,clip,mode:presenting||bare?'':vm.mode,target:bare?'':target,reduce:vm.reduce,redraw:dirty,clean:presenting||bare||vm.clean,bare});
