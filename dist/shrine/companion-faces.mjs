@@ -1,5 +1,6 @@
 // Portraits use the same pigment and light shader as the existing soldiers.
 // The millimetre portrait grid is used for both carving and painting.
+import {mobileDisplay} from './resolution.mjs';
 import * as T from './vendor/three.module.min.js';
 import {loadPortrait,portraitReady,projectPortrait} from './portrait-refresh.mjs';
 import {edging,cordEdge} from './companion-weave.mjs';
@@ -421,7 +422,8 @@ function brooch(m,p,r,c){
 }
 export function curl(m,path,radii,c,highlight,dir=1,sides=6,material=GLAZE){
  const cr=new T.CatmullRomCurve3(path.map(q=>new T.Vector3(...q)),false,'centripetal');
- const points=cr.getPoints(path.length*2).map(v=>v.toArray());
+ // Half the rings on a phone: the locks are only a few pixels across.
+ const points=cr.getPoints(path.length*(mobileDisplay()?1:2)).map(v=>v.toArray());
  const widths=points.map((_,i)=>{const a=i/(points.length-1)*(radii.length-1),j=Math.min(radii.length-2,Math.floor(a));return mix(radii[j],radii[j+1],a-j)});
  const start=m.tags.length;
  cast(m,points,widths,c,material,sides);

@@ -1,23 +1,49 @@
 // A long upper palate and a separate jaw keep the tusks interlocking when
 // the wyrm calls. Eyes, paired brows, ruff, pendants and the two feelers all
 // live in head space, even at the bottom of the strike.
-import {group,shift,unit,lerp,clamp,smooth,cos,sin,tint,front,
+import {group,shift,unit,lerp,clamp,smooth,cos,sin,tint,rgb,front,
  SCALE,ENAMEL,HORN,FUR,METAL,GLOW} from '../../shrine/forge.mjs';
 import {piece,cabochon,foil,vane,sweep,lancet,dial,sides,ink,plum,lapis,azure,king,water,
  cyan,mist,ice,ochre,copper,gold,leaf,ruby,pearl,bone,maroon} from './volnya-gold.mjs';
+import {field,egg,bone as strut,carve,mottle,grain,curve,sweep as sculpt,spread,lock as tuft} from '../command/spirit-sculpt.mjs';
 
 const origin=[0,0,0],muzzle=[0,-.213,1.093];
 
+// Rows of overlapping scales, painted into the carving itself.
+function scales(u,v){
+ const row=Math.floor(u),x=u-row-.5,y=v+(row&1)*.5-Math.floor(v+(row&1)*.5)-.5;
+ return clamp((Math.hypot(x*.9+.18,y)-.34)*4.5);
+}
+function hide([x,y,z],[,ny]){
+ const wash=mottle(x*5,y*5,z*5),round=Math.atan2(x,y+.05);
+ let c=lerp(rgb(azure),rgb(water),clamp(ny*.7+.25+(wash-.5)*1.5));
+ c=lerp(c,rgb(king),clamp((z-.55)*-1.4+(wash-.62)*2));
+ c=lerp(c,rgb('2fb3b0'),clamp((ny-.55)*2.2)*wash);
+ c=lerp(c,rgb(ochre),clamp((-.22-y)*5));
+ return lerp(c,rgb('0c2244'),scales(z*7.5+Math.abs(x)*1.2,round*3.3)*.75);
+}
+// A round horn, tusk or spur along points of [x, y, z, radius].
+function spur(m,path,colour,mat=HORN,n=10){
+ const line=curve(path.map(p=>p.slice(0,3))),girth=curve(path.map(p=>[p[3],0,0]));
+ sculpt(m,line,u=>Array(2).fill(Math.max(.003,girth(u)[0])),colour,mat,{seg:(path.length-1)*4,n,cap:true});
+}
 function palate(m){
- m.lathe(origin,[[-.446,.272,.296,0,-.141],[-.37,.437,.382,0,-.074],
-  [-.189,.561,.468],[-.02,.593,.501],[.143,.586,.466,0,-.054],
-  [.302,.501,.398,0,-.075],[.403,.347,.271,0,-.106],[.493,.164,.125,0,-.163]],
-  (j,i)=>tint([ochre,lapis,'1a3965',water,king,azure,king][j],.826+.155*(i%3)),SCALE,20,0,.72);
- // Raised upper lip. The blunt back of the muzzle meets the cheek and
- // narrows toward the prominent nose cap. Leave the underside in shadow.
- sweep(m,[[0,-.032,.254,.39,.25],[0,-.02,.445,.357,.22],[0,-.047,.606,.312,.192],
-  [0,-.056,.821,.274,.177],[0,-.042,1.01,.31,.169],[0,-.044,1.154,.245,.152],
-  [0,-.096,1.267,.101,.091]],(j,i)=>tint(i<4||i>12?'167b90':'152f59',1.13-j*.048),SCALE,16);
+ const f=field([-.74,-.58,-.56],[.74,.6,1.42],.046*grain(m));
+ f.join(...[[-.37,.4,.36,-.074],[-.19,.54,.45,0],[-.02,.58,.49,0],[.14,.56,.45,-.054],
+  [.3,.48,.38,-.075],[.4,.33,.27,-.106]].map(([y,rx,rz,z],i)=>egg([0,y,z],[rx,.17,rz],i?.11:0)));
+ f.join(...[[.3,-.03,.37,.23],[.5,-.035,.34,.205],[.72,-.052,.29,.185],[.94,-.046,.3,.168],
+  [1.12,-.046,.245,.148],[1.22,-.085,.14,.11]].map(([z,y,w,h])=>egg([0,y,z],[w,h,.19],.11)));
+ for(const s of sides){
+  f.join(egg([s*.187,.05,1.08],[.11,.085,.12],.07),strut([s*.12,.22,.55],[s*.44,.24,.3],.085,.09,.09),
+   egg([s*.37,-.14,.18],[.24,.2,.26],.13));
+  f.join(carve(egg([s*.5,.06,.57],[.19,.13,.19],.07)));
+ }
+ const verts=f.skin(m,hide,SCALE);
+ // Larger plates lift from the brow and cheeks, lying back toward the mane.
+ for(const v of spread(verts,.17*grain(m),({p:[x,y,z]})=>z<.3&&y>-.25)){
+  const [x,y,z]=v.p,tone=mottle(x*6,y*6,z*6);
+  tuft(m,v,[x*.5,.15,-1],.15+.08*tone,.062,tone>.6?water:tone>.44?lapis:azure,SCALE,.2);
+ }
  m.oval([0,-.211,.742],[.279,.049,.46],'62102a',FUR,12,4);
  for(const s of sides){
   const pt=(x,y,z)=>[x*s,y,z];
@@ -28,14 +54,14 @@ function palate(m){
   // A pair of recurved ivory sabres, then smaller teeth behind them.
   for(const [x,z,r,h] of [[.267,.927,.068,.297],[.269,.746,.052,.171],
    [.299,.559,.034,.114],[.333,.46,.033,.098],[.156,1.139,.035,.099],[.061,1.174,.032,.08]]){
-   sweep(m,[[s*x,-.165,z,r],[s*(x+.006),-.206,z+.003,r*.936],
+   spur(m,[[s*x,-.165,z,r],[s*(x+.006),-.206,z+.003,r*.936],
     [s*(x+.014),-.2-h*.5,z-.006,r*.571],[s*(x+.018),-.186-h*.84,z-.048,r*.289],
-    [s*(x+.019),-.18-h,z-.084,.003]],j=>j===1?bone:j===2?'f0c172':pearl,HORN,7);
+    [s*(x+.019),-.18-h,z-.084,.003]],u=>u<.3?bone:u<.5?'f0c172':pearl,HORN,10);
   }
   // The cut nostril, returning copper crease, and short snout scales.
   const nostril=pt(.187,.059,1.085);
-  m.oval(nostril,[.103,.054,.114],copper,METAL,10,5);
-  m.oval(shift(nostril,s*.013,.023,.027),[.076,.046,.078],ink,ENAMEL,10,5);
+  m.oval(nostril,[.103,.054,.114],copper,METAL,18,9);
+  m.oval(shift(nostril,s*.013,.023,.027),[.076,.046,.078],ink,ENAMEL,16,8);
   m.tube([pt(.303,.002,1.018),pt(.274,.093,1.006),pt(.206,.134,1.019),pt(.123,.101,1.118)],
    [.012,.029,.035,.004],leaf,METAL,6);
   for(let i=0;i<4;i++){
@@ -51,9 +77,16 @@ function palate(m){
 }
 
 function jaw(m){
- sweep(m,[[0,-.021,-.078,.227,.153],[0,-.118,.079,.369,.136],[0,-.155,.283,.335,.099],
-  [0,-.141,.51,.28,.078],[0,-.116,.69,.244,.09],[0,-.091,.848,.194,.091],
-  [0,-.071,.938,.041,.054]],(j,i)=>i<3||i>10?maroon:i<5||i>8?water:'be6739',SCALE,14);
+ const f=field([-.46,-.34,-.34],[.46,.1,1.04],.036*grain(m));
+ f.join(...[[0,-.05,.22,.125],[.12,-.12,.34,.12],[.3,-.15,.31,.095],[.51,-.14,.27,.08],
+  [.69,-.115,.235,.09],[.84,-.092,.18,.09],[.9,-.078,.09,.06]].map(([z,y,w,h],i)=>egg([0,y,z],[w,h,.16],i?.09:0)));
+ f.skin(m,(p,[,ny])=>{
+  const [x,y,z]=p;
+  if(ny>.66&&z>.1&&Math.abs(x)<.2)return maroon;
+  const wash=mottle(x*6,y*6,z*6);
+  const c=lerp(rgb('8a3a3c'),rgb(water),clamp(ny*1.6+1.05+(wash-.5)));
+  return lerp(c,rgb(ochre),clamp((-.62-ny)*3));
+ },SCALE);
  // Tongue and a lacquered cleft below the chin.
  m.oval([0,-.068,.469],[.221,.068,.333],'a42444',FUR,12,6);
  m.tube([[0,-.008,.224],[0,.007,.442],[0,-.016,.677],[0,-.03,.788]],[.05,.072,.054,.027],ruby,FUR,7);
@@ -63,7 +96,7 @@ function jaw(m){
    pt(.241,-.082,.739),pt(.131,-.065,.885),pt(0,-.057,.936)],
    [.039,.021,.022,.03,.021,.012],gold,METAL,6);
   for(const [z,x,r] of [[.787,.171,.044],[.602,.224,.036],[.414,.268,.032],[.327,.285,.027]]){
-   sweep(m,[[s*x,-.096,z,r],[s*x,-.036,z,r*.754],[s*(x+.005),r*1.58-.016,z+.017,.003]],pearl,HORN,7);
+   spur(m,[[s*x,-.096,z,r],[s*x,-.036,z,r*.754],[s*(x+.005),r*1.58-.016,z+.017,.003]],pearl,HORN,8);
   }
   for(let i=0;i<4;i++){
    const q=pt(.056+i*.041,-.142,.838-.068*i);
@@ -78,15 +111,17 @@ function antlers(m,s){
  const p=(x,y,z,r)=>[s*x,y,z,r];
  const path=[p(.416,.242,-.196,.177),p(.613,.456,-.309,.149),p(.86,.566,-.459,.137),
   p(1.05,.717,-.673,.094),p(1.167,.981,-.831,.057),p(1.271,1.206,-.86,.026),p(1.439,1.364,-.911,.004)];
- sweep(m,path,(j,i)=>tint([ochre,ochre,copper,bone,'ffca69',pearl,mist][j],i%3?.939:.718),HORN,10);
+ const ivory=(u,a)=>lerp(lerp(rgb(ochre),rgb(pearl),clamp(u*1.5-.35)),rgb(copper),
+  clamp((mottle(u*26,a*2,s)-.55)*2.2)*(1-u));
+ spur(m,path,ivory,HORN,14);
  for(const [a,b,t] of [[0,1,.843],[1,2,.128],[1,2,.784],[2,3,.105],[2,3,.743],[3,4,.183],[4,5,.175]]){
   const x=path[a],y=path[b],r=x[3]*(1-t)+y[3]*t;
-  m.rod(lerp(x,y,t-.113),lerp(x,y,t+.087),r*1.138,r*1.075,a%2?gold:leaf,METAL,11);
+  m.rod(lerp(x,y,t-.113),lerp(x,y,t+.087),r*1.16,r*1.095,a%2?gold:leaf,METAL,16);
  }
- sweep(m,[p(.751,.497,-.412,.099),p(.87,.75,-.421,.078),p(.853,.941,-.463,.051),
-  p(.944,1.142,-.546,.007)],j=>j===1?copper:j===2?leaf:pearl,HORN,8);
- sweep(m,[p(1.053,.746,-.717,.073),p(1.234,.808,-.863,.068),p(1.416,.916,-.919,.038),
-  p(1.565,.919,-.984,.004)],j=>j<2?bone:pearl,HORN,8);
+ spur(m,[p(.751,.497,-.412,.099),p(.87,.75,-.421,.078),p(.853,.941,-.463,.051),p(.944,1.142,-.546,.007)],
+  u=>u>.6?pearl:u>.3?leaf:copper);
+ spur(m,[p(1.053,.746,-.717,.073),p(1.234,.808,-.863,.068),p(1.416,.916,-.919,.038),p(1.565,.919,-.984,.004)],
+  u=>u>.55?pearl:bone);
 }
 
 function diadem(m){
@@ -180,8 +215,9 @@ function feeler(m,s){
  const path=[[0,0,0],[.191,-.093,.084],[.484,-.162,.097],[.764,-.054,.151],
   [1.046,.139,.129],[1.376,.197,.058],[1.693,.157,-.127],[1.913,.276,-.36],
   [2.019,.518,-.526],[2.25,.592,-.717]].map(([x,y,z])=>[x*s,y,z]);
- m.tube(path,[.044,.043,.039,.037,.034,.03,.024,.021,.013,.002],ice,GLOW,6);
- m.tube(path.map(p=>shift(p,0,.014,.023)),[.013,.018,.02,.018,.014,.012,.011,.009,.006,.001],mist,GLOW,5);
+ const flow=curve(path),thin=u=>Array(2).fill(.002+.043*(1-u)**.7);
+ sculpt(m,flow,thin,ice,GLOW,{seg:36,n:9});
+ sculpt(m,u=>shift(flow(u),0,.014,.023),u=>Array(2).fill(.001+.018*sin(Math.PI*(.15+.85*u))),mist,GLOW,{seg:36,n:6});
  for(const [i,d] of [[3,-1],[5,1],[7,-1]]){
   const p=path[i];
   m.tube([p,shift(p,.164*s,.146*d,.015),shift(p,.231*s,.139*d,-.02),shift(p,.413*s,.241*d,-.093)],

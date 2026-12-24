@@ -1,16 +1,25 @@
-import {PI,TAU,sin,cos,shift,rng,FUR,GLOW,METAL,BROCADE,gold,gilt} from '../../shrine/forge.mjs';
-import {joint,batch,lock,rose,bell,hoop,line,pair,white,chalk,fawn,steel,iris,lapis,indigo,
+import {PI,TAU,sin,cos,shift,add,mul,lerp,rgb,clamp,rng,FUR,GLOW,METAL,BROCADE,gold,gilt} from '../../shrine/forge.mjs';
+import {joint,batch,rose,bell,hoop,line,pair,white,chalk,fawn,steel,iris,lapis,indigo,
  rich,light,red,edge} from './iney-craft.mjs';
+import {field,egg,mottle,grain,sweep,leaf as tongue} from '../command/spirit-sculpt.mjs';
 
+// The neck is a single smooth column under tiers of long, curling guard hairs.
 function ruff(m){
  const r=rng(17361);
- const profile=[
-  [-.392,.632,.519,0,.098],[-.13,.778,.751,0,.076],[.203,.813,.818,0,.099],
-  [.496,.785,.768,0,.146],[.763,.681,.694,0,.214],[1.107,.604,.624,0,.287],
-  [1.451,.51,.547,0,.411],[1.701,.435,.514,0,.507],[1.95,.372,.423,0,.629],
-  [2.236,.321,.308,0,.671]
- ];
- m.lathe([0,0,0],profile,(j,i)=>i>4&&i<14?fawn:white,FUR,18,0,.647);
+ const f=field([-.95,-.68,-.86],[.95,2.5,1.16],.1*grain(m));
+ f.join(...[
+  [-.3,.62,.5,.098],[-.08,.74,.71,.078],[.2,.78,.77,.1],[.5,.75,.73,.146],[.78,.66,.66,.214],
+  [1.1,.585,.6,.29],[1.45,.49,.52,.41],[1.7,.42,.49,.507],[1.95,.36,.4,.63],[2.18,.31,.3,.67]
+ ].map(([y,rx,rz,z],i)=>egg([0,y,z],[rx,.3,rz],i?.16:0)));
+ f.skin(m,([x,y,z],[nx,,nz])=>{
+  const stroke=mottle(x*7,y*2.6,z*7);
+  return lerp(rgb('b9d0d6'),rgb(white),clamp(nz*.8+.4+(stroke-.5)*1.3));
+ },FUR);
+ const guard=(p,d,tip,w,c,edge)=>{
+  const mid=add(lerp(p,tip,.45),mul(d,.09));
+  sweep(m,[p,mid,tip],tongue(w*grain(m),w*.42),(u,a)=>u>.74?edge:Math.sin(a)>.7?white:c,
+   FUR,{seg:6,n:6,face:d});
+ };
  // Coarser, swept guard hairs at the nape, fine pale bib on the breast.
  for(const [tier,count,y,rx,rz,z,h] of [
   [0,18,.198,.751,.738,.146,.681],
@@ -22,24 +31,21 @@ function ruff(m){
  ]){
   for(let i=0;i<count;i++){
    const a=TAU*(i+.486*(tier%2))/count+.021*sin(i*1.912);
-   const p=[rx*sin(a),y+r(-.054,.039),z+rz*cos(a)];
+   const p=[rx*.95*sin(a),y+r(-.054,.039),z+rz*.95*cos(a)];
    const d=[sin(a),-.14,cos(a)],reach=cos(a)<-.54?.327:.206;
    const tip=shift(p,reach*sin(a)+r(-.053,.066),-h*r(.91,1.29),reach*cos(a)-.133);
    if(cos(a)>.296)tip[2]+=.114;
-   lock(m,p,tip,(.197-.012*tier)*r(.774,1.304),d,
-    i%2?white:'c3d8df',i%3?'7598a9':steel,cos(a)>0?chalk:white);
+   guard(p,d,tip,(.16-.01*tier)*r(.774,1.304),i%2?white:'c3d8df',i%3?'9bb8c4':chalk);
   }
  }
  // The white fall below the breastplate.
  for(let i=-4;i<=4;i++){
   const k=i/4,p=[k*.433,-.021,.891-.076*k*k];
-  lock(m,p,[.399*k,-1.143+.439*Math.abs(k),.964-.133*k*k],.131,
-   [.36*k,-.011,1],white,fawn,chalk);
+  guard(p,[.36*k,-.011,1],[.399*k,-1.143+.439*Math.abs(k),.964-.133*k*k],.11,white,fawn);
  }
  for(let i=-2;i<=2;i++){
   const k=i/2,p=[k*.237,.051,.966-.034*k*k];
-  lock(m,p,[.261*k,-.821+.191*Math.abs(k),1.061-.126*k*k],.102,
-   [.36*k,-.011,1],white,steel,chalk);
+  guard(p,[.36*k,-.011,1],[.261*k,-.821+.191*Math.abs(k),1.061-.126*k*k],.088,white,chalk);
  }
 }
 

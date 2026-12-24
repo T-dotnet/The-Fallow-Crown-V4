@@ -61,7 +61,7 @@ test('A complete painted wolf also fits a moving miniature parent and can be pos
   }
   node.geometry.addEventListener('dispose',()=>disposed++);
  });
- assert.ok(triangles<55000&&count<=38);
+ assert.ok(triangles<112000&&count<=38);
  wolf.pose(5.43,{actor:'boss',attack:.273,phase:2});
  assert.notDeepEqual(snapshot(wolf.root),idle);
  wolf.pose();
