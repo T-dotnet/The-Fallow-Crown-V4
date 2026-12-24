@@ -1,5 +1,5 @@
 // Lantern Gate, restaged. The board, rules, boss, brood and camera are the
-// game's own; this wraps them with photographed stone and live firelight.
+// game's own; this wraps them with the caldera and live firelight, in V4's paint.
 import {makeScene as original} from '/lantern/scene.mjs';
 import {board} from '../../../v2/edition.mjs';
 import {unit,nests} from '../../../lantern/roster.mjs';

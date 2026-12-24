@@ -11,8 +11,8 @@ import {flood} from '../../v3/glassfen/water.mjs';
 import {makeAtmosphere} from '../../v3/weather-environment.mjs';
 import {board} from '../../v2/edition.mjs';
 import {makeScene as world,mainView} from '../../v2/glassfen/scene.mjs';
-import {groundMaterial,waterMaterial,fallMaterial,willowMaterial,photograph} from './matter.mjs';
-import {loadScans} from './scans.mjs';
+import {groundMaterial,photograph} from './matter.mjs';
+import {loadScans} from './realm/scans.mjs';
 import {growth} from './growth.mjs';
 import {base} from './base.mjs';
 import {prepass} from './prepass.mjs';
@@ -47,7 +47,8 @@ function shelve(material,bed){
 }
 export async function makeScene(canvas,state,step){
  let bokeh,depth,wanted=1,people;
- const scans=await loadScans();
+ // The walnut case is the one surface still taken from a photograph.
+ const scans=await loadScans(['walnut']);
  const scene=await world(canvas,state,step,{
   inlay,
   build(art,parts){
@@ -57,12 +58,7 @@ export async function makeScene(canvas,state,step){
    const river=flood(art,parts),apse=buildApse(art,parts.vault.arch),plants=growth(art),birds=shallows(art);
    // Rain and night still follow the forecast shown in the battle.
    const air=makeAtmosphere(art,board);
-   groundMaterial(art.paint,scans);
-   let willow;art.stage.traverse(o=>{if(o.name==='The willow at the western crossing')willow=o});
-   if(!willow)throw Error('Diorama: missing willow');
-   willowMaterial(willow.material,scans);
-   waterMaterial(art.water.material,scans);
-   fallMaterial(parts.court.falls.falls.material);
+   groundMaterial(art.paint);
    shelve(art.water.material,plants.bed);
    onFinish(art,material=>{photograph(material);bokeh=material.uniforms.bokeh;bokeh.value=wanted});
    people=parts.units;const flow=secondary(parts.units),air2=ambience(art),hits=blows(art,board);

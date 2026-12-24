@@ -10,7 +10,7 @@ const start=views[q.get('view')]?q.get('view'):'board';
 const cam={yaw:homeAngle+number('turn',0)*Math.PI/180,...views[start]};
 const still=q.has('t')||matchMedia('(prefers-reduced-motion: reduce)').matches;
 let tide=clamp(Math.round(number('tide',0)),0,2),dirty=true;
-$('look').innerHTML=[['realistic','Realistic'],['original','Original']].map(([id,label])=>'<a href="?look='+id+'"'+((id==='original')===original?' aria-current="page"':'')+'>'+label+'</a>').join('')+'<a href="play/">Play</a>';
+$('look').innerHTML=[['diorama','Diorama'],['original','Original']].map(([id,label])=>'<a href="?look='+id+'"'+((id==='original')===original?' aria-current="page"':'')+'>'+label+'</a>').join('')+'<a href="play/">Play</a>';
 // Zooming in opens the aperture. The focal plane passes through the point
 // the camera looks at, so everything nearer or farther falls away.
 let blur=q.get('blur')!=='0';

@@ -67,3 +67,21 @@ test('The firebird has long displayed wings, a small high head and a wide train'
  const all=new Box3().setFromObject(root,true).getSize(new Vector3()),body=size('Heart of the gate');
  assert.ok(all.x>9&&all.x>5*body.x);assert.ok(size('Silken streamers').x>7);assert.ok(size('Falcon mask').y<body.y*.6);
 });
+test('The dioramas keep the paint of V4 and add only ground, lamps and fire',async()=>{
+ const {surface}=await import('./dist/v4/diorama/realm/surface.mjs');
+ const {groundMaterial}=await import('./dist/v4/diorama/matter.mjs');
+ const {stone,setting}=await import('./dist/v4/diorama/acts/stone.mjs');
+ const {themes}=await import('./dist/v4/diorama/acts/themes.mjs');
+ const {paintSource}=await import('./dist/shrine/lacquer.mjs');
+ const {tempera,paintMap}=await import('./dist/v4/scene/tempera.mjs');
+ const painted=()=>({uniforms:{},vertexShader:'if(abs(mode-2.)<.1){\n }',fragmentShader:paintMap+paintSource(tempera)});
+ const finishes=[m=>groundMaterial(m),...[0,1,2].map(look=>m=>surface(m,{},{look})),
+  ...Object.values(themes).map(t=>m=>surface(m,{},{look:3,rock:stone(t),setting:setting(t)}))];
+ for(const finish of finishes){
+  const material=painted();finish(material);
+  assert.ok(material.fragmentShader.includes(tempera),'the painter’s tempera is still applied');
+  assert.match(material.fragmentShader,/vec3 mWash\(/);
+  assert.doesNotMatch(material.fragmentShader,/mScan|scanColour|mDevelop\(lin/,'no photograph replaces it');
+ }
+ for(const page of ['scene.mjs','acts/stage.mjs'])assert.doesNotMatch(read(page),/waterMaterial|willowMaterial|fallMaterial|from '\.\/water\.mjs'/,page+': water and willow stay the game’s own');
+});
