@@ -134,6 +134,25 @@ function limb(art,parent,side,front){
  meshed(art,foot,zero,hoof);
  return {thigh,shank,foot,side,front};
 }
+// The company stands tall on long legs, and so does the herd. Segment length
+// and shoulder height are shared by the meshes and the planted-foot solver.
+export const span=.258;
+const stand=.1,short=.222;
+// Draw each leg out to the longer segments. The hind cannon bows back into
+// a hock, so the near and far pairs no longer fold as mirror images.
+export function stretch(legs){
+ for(const {thigh,shank,front} of legs)for(const part of [thigh,shank]){
+  const mesh=part.children.find(n=>n.isMesh);
+  mesh.geometry.scale(1,span/short,1);
+  if(front||part!==shank)continue;
+  const p=mesh.geometry.attributes.position;
+  for(let i=0;i<p.count;i++){
+   const t=clamp(-p.getY(i)/span);
+   p.setZ(i,p.getZ(i)-.062*sin(PI*t));
+  }
+  p.needsUpdate=true;
+ }
+}
 export function thornback(art){
  const root=group(art.actors),rig=group(root),body=group(rig),neck=group(body,[0,.003,.31]),jaw=group(neck,[0,-.1,.063]),tail=group(body,[0,-.009,-.379]);
  meshed(art,body,zero,shell);
@@ -150,6 +169,7 @@ export function thornback(art){
   for(let i=1;i<4;i++)band(m,p[i],lerp(p[i],p[i+1],.21),.074-i*.014);
  });
  const legs=sides.flatMap(s=>[true,false].map(f=>limb(art,rig,s,f)));
+ stretch(legs);
  for(const {thigh,foot} of legs){
   thigh.rotation.order='ZXY';foot.rotation.order='XZY';
  }
@@ -207,7 +227,7 @@ export function poseThorn(a,time=0,event=null,progress=1,{dead=false,reduce=fals
  const breathe=wave(2.15)*.01,slump=smooth(.49,.96,death);
  const roll=1.38*smooth(.16,.88,death)+.136*pulse(.7,.87,1,death);
  const bounce=.016*Math.abs(sin(phase*TAU))*move;
- rig.position.set(.13*death,.422+breathe-.071*wind-.033*drive-.026*recoil+bounce,-.079*wind+.222*drive-stop-.152*recoil);
+ rig.position.set(.13*death,.422+stand+breathe-.071*wind-.033*drive-.026*recoil+bounce,-.079*wind+.222*drive-stop-.152*recoil);
  rig.rotation.set(0,0,roll);
  body.rotation.set(.109*wind+.052*drive-.053*brace-.173*recoil+.024*wave(2.15)+.045*move*sin(phase*TAU*2)-.33*clamp(height,-.7,.7)*drive,
   .034*wave(1.19)+.069*move*cos(phase*TAU),-.17*recoil+.047*move*sin(phase*TAU));
@@ -228,14 +248,14 @@ export function poseThorn(a,time=0,event=null,progress=1,{dead=false,reduce=fals
   const drape=.128*side;
   const y=(rig.position.y-.074-lift*.108)/cos(drape);
   const z=.043*dir+move*reach+.079*wind-.136*drive+.613*stop+.07*recoil;
-  const d=Math.min(.444,Math.hypot(y,z)),angle=Math.atan2(-z,y),bend=Math.acos(d/.444);
+  const d=Math.min(2*span,Math.hypot(y,z)),angle=Math.atan2(-z,y),bend=Math.acos(d/(2*span));
   const fold=smooth(0,.61,death);
   const upper=mix(angle+dir*bend,dir*1.19+.129*side,fold);
   thigh.position.set(side*.206,0,dir*.198);
   thigh.rotation.set(upper,0,mix(drape,side<0?-.258:-.53,fold));
-  shank.position.set(0,-.222,0);
+  shank.position.set(0,-span,0);
   shank.rotation.x=mix(-2*dir*bend,-dir*1.93,fold);
-  foot.position.set(0,-.222,0);
+  foot.position.set(0,-span,0);
   foot.rotation.set(-upper-shank.rotation.x+.092*lift-.58*death,.14*side,-thigh.rotation.z);
  }
  if(death>0)settle(a);

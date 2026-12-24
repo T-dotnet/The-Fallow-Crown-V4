@@ -5,6 +5,7 @@ import {Forge,PI,TAU,sin,cos,zero,shift,tint,lerp,normal,gold,gilt,brass,METAL,
 import {direct,remake,line,sides,bezel,reed} from '../v2/glassfen/foes-craft.mjs';
 import {spline} from '../shrine/foreshore-quarry-craft.mjs';
 import {wire} from './cast-regalia.mjs';
+import {stretch} from '../shrine/thorn.mjs';
 import {prism} from './cast-helms.mjs';
 import {animalFace,faceEyes,faceJaw,eyeHeight} from './cast-muzzles.mjs';
 import {chamfron} from './cast-chamfron.mjs';
@@ -162,14 +163,22 @@ function harness(m,id,colors,coat,pack){
  const [field,shade,trim]=colors,[fur,,width,,plates]=coat;
  const ram=id==='cistern'||id==='salvage',lean=id==='courier';
  const R=(lean?.223:.248)*width;
- m.oval(zero,[R,.251,.455],fur,FUR,18,9,.58,([x,y,z])=>[x,y+(lean?.058:0)*Math.max(0,-z*2),z]);
+ // The loin draws in behind a deep breast. The back stays level and the
+ // belly rises, as it does on a running hound.
+ const tuck=z=>Math.exp(-(((z+.11)/.15)**2));
+ const waist=([x,y,z])=>{
+  const k=tuck(z);
+  return [x*(1-(ram?.11:.19)*k),(y<0?y*(1-(ram?.16:.3)*k):y)+(lean?.058:0)*Math.max(0,-z*2),z];
+ };
+ m.oval(zero,[R,.251,.455],fur,FUR,18,9,.58,waist);
  // A shaped saddle follows the coat. Each visible edge curves down
  // towards the spine, so the lames catch the light from both flanks.
  const at=(t,z,h=0)=>{
-  const a=(t-.5)*(lean?3.38:4.08);
+  const a=(t-.5)*(lean?2.7:3.2);
   const r=Math.sqrt(1-z*z/.235);
   const skirt=(id==='hospice'?.086:id==='witness'?.054:.016)*Math.abs(sin(a))**3;
-  return [sin(a)*(R*r+.027+h),cos(a)*(.249*r+.023+h)-skirt,z];
+  const [x,y]=waist([sin(a)*R*r,cos(a)*.249*r,z]);
+  return [x+sin(a)*(.016+h),y+cos(a)*(.014+h)-skirt,z];
  };
  const rim=(z,h)=>line(ram?14:20,t=>at(t,z,h));
  const start=lean?-.221:-.365,step=(.216-start)/plates;
@@ -323,6 +332,7 @@ export function beast(a,id,colors,pack){
  if(id==='lastkey')id='toll';
  const coat=coats[id],ram=id==='cistern'||id==='salvage';
  legs(a,id,colors,coat,ram);
+ stretch(a.legs);
  remake(direct(a.neck),m=>skull(m,id,colors,coat,ram));
  a.eyes.position.y=eyeHeight;
  remake(a.eyes,m=>faceEyes(m,id,coat,ram));
