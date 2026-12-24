@@ -361,12 +361,12 @@ function visor(m,small,type){
 
 // Three swept blades form a narrow crest between the ears. The smaller
 // version also fits between the eel's two lightning horns.
-function aigrette(m,small,p,dye,k){
+function aigrette(m,small,p,dye,k,side=lapis){
  for(let i=-1;i<=1;i++){
   leaf(m,small,(t,v,h)=>shift(p,
    k*(i*.107*t+.046*v),k*((.312-.053*Math.abs(i))*t-.022*i*v),
    k*(-.153*t+.038*sin(PI*t)+.024*h)
-  ),i===0?dye:lapis,gold,8,true);
+  ),i===0?dye:side,gold,8,true);
  }
  const P=frame(shift(p,0,.061*k,-.007*k),[0,.61,1]);
  rays(m,P,.081*k,8);
@@ -453,7 +453,7 @@ export function vestFoes(art,units,state){
    else{
     const dye=family==='glassfen-thorn'?gold:family==='ram'||family==='ibex'?snow:
      family==='wolf'?wing:family==='hound'?crimson:ochre;
-    fit(head,null,'Herald plume',m=>aigrette(m,small,[0,.201,.185],dye,.88));
+    fit(head,null,'Herald plume',m=>aigrette(m,small,[0,.19,.18],dye,.54,dye));
    }
   }else if(actor.fen&&actor.neck)watch(actor,small,opening,family);
   else if(actor.head&&actor.limbs){

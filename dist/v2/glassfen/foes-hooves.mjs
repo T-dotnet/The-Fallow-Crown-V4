@@ -2,6 +2,7 @@
 // Keep each upper leg and shank at the length built into the shared rig.
 import {clamp,smooth,sin,cos,PI,mix} from '../../shrine/forge.mjs';
 import {pulse,rebound,force} from '../foes-beats.mjs';
+import {span} from '../../shrine/thorn.mjs';
 
 function plant(a,leg,lift,advance,amount){
  const {thigh,shank,foot,front,side}=leg,dir=front?1:-1;
@@ -9,7 +10,7 @@ function plant(a,leg,lift,advance,amount){
  const dx=.25*side-thigh.position.x-x,h=y-.074-lift;
  const reach=dir*.241+advance-thigh.position.z-z;
  const length=Math.hypot(h,dx),d=Math.hypot(length,reach);
- const fold=dir*Math.acos(clamp(d/.444));
+ const fold=dir*Math.acos(clamp(d/(2*span)));
  const drape=Math.atan2(dx,h),upper=Math.atan2(-reach,length)+fold;
  thigh.rotation.z=mix(thigh.rotation.z,drape,amount);
  thigh.rotation.x=mix(thigh.rotation.x,upper,amount);
