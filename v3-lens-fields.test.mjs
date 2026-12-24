@@ -146,7 +146,7 @@ async function lateCamera(id,hard,version){
  }finally{hooks.deregister()}
 }
 
-test('V3 and V4 hold focus between real orders in late acts, including the four Heroic endings',async t=>{
+test('V3 and V4 hold focus between real orders in late acts, including the four Heroic endings. V4 Auto stays sharp',async t=>{
  const store=new Map();
  for(const key of ['document','location','localStorage']){
   const previous=Object.getOwnPropertyDescriptor(globalThis,key);
@@ -175,9 +175,11 @@ test('V3 and V4 hold focus between real orders in late acts, including the four 
     const pose=lens.sample(state,clip,time,time*1000);
     const view=optics.frame(pose,{board,model,state,world,clip,base:lens.tactical,width,height,
      tracking:lens.tracking,manual:lens.manual,locked:lens.locked});
-    if(lens.tactical.span/view.span>1.65){
+    const name=[version,label,width,auto?'Auto':'Manual',mode,clip?.event.kind||'pause'].join(' · ');
+    // V4's Auto battle keeps every distance sharp, however close the shot.
+    if(version==='v4'&&auto)assert.equal(view.focusBand,null,name);
+    else if(lens.tactical.span/view.span>1.65){
      const {focusBand:band}=view;
-     const name=[version,label,width,auto?'Auto':'Manual',mode,clip?.event.kind||'pause'].join(' · ');
      assert.ok(band&&!band.wide&&band.radius>0,name);
      if(!clip&&lens.tracking&&previous){
       assert.deepEqual(band.plane,previous.focusBand.plane,name);
