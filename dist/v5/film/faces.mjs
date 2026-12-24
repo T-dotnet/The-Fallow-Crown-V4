@@ -1,8 +1,8 @@
 // Every sculpted head in a cut scene gets brows, lids, a smile and a jaw.
 // Marks are half the pupil spacing, eye height, then the lip line and half
 // its width, all in the head's own space.
-import {fitFace} from '../../scene/expressions.mjs';
-import {FACE,ENEMY} from '../../../shrine/forge.mjs';
+import {fitFace} from '../../v4/scene/expressions.mjs';
+import {FACE,ENEMY} from '../../shrine/forge.mjs';
 
 const rgb=hex=>[0,2,4].map(i=>(parseInt(hex.slice(i,i+2),16)/255).toFixed(3)).join(',');
 const face=(gap,eye,lip,width,shade,light,tag=ENEMY)=>

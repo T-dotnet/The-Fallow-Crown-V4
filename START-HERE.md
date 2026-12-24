@@ -164,7 +164,7 @@ Version 5 is the diorama campaign packed into one folder. It needs `esbuild` ins
 ESBUILD=/path/with/node_modules node tools/stage-diorama.mjs crown-diorama
 ```
 
-Its cut scenes use the diorama figures, with V4's paint and costumes, and a performance layer over the authored staging (`dist/v4/diorama/film/`):
+Its cut scenes use the diorama figures, with V4's paint and costumes, and a performance layer over the authored staging (`dist/v5/film/`):
 
 - Mouths follow the voice recordings, including when the sound is off. Petar and Dask speak too.
 - Characters blink, breathe, shift their weight, turn to whoever is talking and use a free hand on their lines.

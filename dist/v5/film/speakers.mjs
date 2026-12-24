@@ -1,6 +1,6 @@
 // Voices without the shared rig. Each takes the director's face channels
 // for this frame.
-import {combHair,finishFigure} from '../../scene/surfaces.mjs';
+import {combHair,finishFigure} from '../../v4/scene/surfaces.mjs';
 import {fitHead} from './faces.mjs';
 
 export function petarVoice(petar,paint){

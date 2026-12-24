@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {readdirSync} from 'node:fs';
 import {Group,MeshBasicMaterial,DoubleSide} from './dist/shrine/vendor/three.module.min.js';
 import {visage} from './dist/shrine/foreshore-granary-visage.mjs';
-import {createDirector} from './dist/v4/diorama/film/acting.mjs';
-import {mouthLevel,clipKey,reading} from './dist/v4/diorama/film/lines.mjs';
-import {mouths} from './dist/v4/diorama/film/mouths.mjs';
+import {createDirector} from './dist/v5/film/acting.mjs';
+import {mouthLevel,clipKey,reading} from './dist/v5/film/lines.mjs';
+import {mouths} from './dist/v5/film/mouths.mjs';
 import {folders} from './tools/films/mouths.mjs';
 
 test('every recorded line has a mouth track',()=>{

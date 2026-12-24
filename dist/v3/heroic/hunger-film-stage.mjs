@@ -102,7 +102,7 @@ export async function directHunger(world,state,plan,company){
  const actors=await company(world,b,onStage,async()=>null);
  const at=b.point(b.spawn.boss),dust=paintBox(art),keeper=millKeeper(art,at);
  await keeper.ready;
- const lips=globalThis.document?.documentElement?.dataset?.cinema==='v5'?await import('../../v4/diorama/film/lines.mjs'):null;
+ const lips=globalThis.document?.documentElement?.dataset?.cinema==='v5'?await import('../../v5/film/lines.mjs'):null;
  const sharp=readLens()==='sharp';
  const s=ending?{...state,phase:2,bells:[...b.wheels,b.goal],units:state.units.map(u=>
   u.side==='hero'?u:{...u,hp:u.id==='boss'?1:0})}:state;

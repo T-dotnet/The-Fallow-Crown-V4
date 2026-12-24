@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {isV5} from '../v4/diorama/film/edition.mjs';
+import {isV5} from '../v5/film/edition.mjs';
 import {soldier} from './figures.mjs';
 import {animate} from './motion.mjs';
 import {Forge,group,gold,gilt,brass,CLOTH,METAL,zero,clamp,smooth,lerp,shift,mix,sin,cos,PI} from './forge.mjs';
@@ -153,7 +153,7 @@ export async function makeCast(art,reel,board,profile){
   for(const id of foes)if(crew[id]&&!slots.includes(id))crew[id].root.visible=false;
  }
  const v5=isV5()?await Promise.all([
-  import('../v4/diorama/film/dress.mjs'),import('../v4/diorama/film/acting.mjs'),import('../v4/diorama/film/walk.mjs')
+  import('../v5/film/dress.mjs'),import('../v5/film/acting.mjs'),import('../v5/film/walk.mjs')
  ]).then(([dress,acting,walk])=>({...dress,...acting,...walk})):null;
  // Ivo keeps his film quiver below. Everyone else is fitted here.
  v5?.dressCast(art,crew,profile);

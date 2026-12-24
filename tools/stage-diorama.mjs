@@ -32,7 +32,10 @@ const pages={
 // the ones that stand on the dioramas.
 const screens=['menu','prologue','map','chapters','jobs','diary','show','scene','summons','varda','lantern'];
 const own=['motion','figures','companions'],same=Object.fromEntries(own.map(k=>['/shrine/'+k+'.mjs','/shrine/'+k+'.mjs']));
-const screenSwap={imports:Object.fromEntries(own.map(k=>['/shrine/'+k+'.mjs',V+'campaign/'+k+'.mjs'])),scopes:{[V]:same}};
+// Cut scenes, wherever they play, finish their figures like the company.
+const films={'/v5/film/finish.mjs':V+'campaign/finish.mjs'};
+const screenSwap={imports:{...Object.fromEntries(own.map(k=>['/shrine/'+k+'.mjs',V+'campaign/'+k+'.mjs'])),...films},scopes:{[V]:same}};
+const filmed=({imports,scopes})=>({imports:{...imports,...films},scopes});
 // A battle never opens inside these pages; its address leads to a diorama.
 const closed=['/v2/main.mjs','/lantern/battle.mjs'];
 const starts={
@@ -150,7 +153,7 @@ await bundle(Object.fromEntries(Object.entries(starts).map(([f,k])=>[k,f])),scre
 await bundle({arrival:'/v2/acts/arrival.mjs'},{},{});
 await bundle({'ward-curtain':'/varda/loading.mjs'},swapOf('ward'),{});
 const entry={first:'/v2/main.mjs',act:'/v2/main.mjs',choir:'/v2/main.mjs',ward:'/varda/main.mjs',works:'/lantern/main.mjs',phoenix:'/lantern/main.mjs',village:V+'village/town.mjs',company:V+'company/company.mjs'};
-await Promise.all(Object.entries(entry).map(([k,f])=>bundle({[k]:f},swapOf(k),{})));
+await Promise.all(Object.entries(entry).map(([k,f])=>bundle({[k]:f},filmed(swapOf(k)),{})));
 // Artwork that no page, module or style here names.
 const idle=/^\/(?:v2\/mountains|screens\/bell-face|v4\/ui\/(?:leaf-grain|regalia|sash|wordmark)|v4\/art\/battle-portraits\/(?:healer|marshal|scout|smith|torch)\.png|v3\/frames\/)/;
 for(const f of files)if(!f.startsWith(C)&&!idle.test(f))put(f,fs.readFileSync(D+f));

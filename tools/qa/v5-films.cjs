@@ -12,7 +12,8 @@ const scene='/v3/scene/?battle=glassfen&when=in';
 const lantern=id=>'/v3/lantern/?v=3&screen=map&battle='+id;
 const swaps=['motion','figures','companions'].map(k=>['/shrine/'+k+'.mjs',k]);
 const importmap=JSON.stringify({
- imports:Object.fromEntries(swaps.map(([from,k])=>[from,'/v4/diorama/campaign/'+k+'.mjs'])),
+ imports:{...Object.fromEntries(swaps.map(([from,k])=>[from,'/v4/diorama/campaign/'+k+'.mjs'])),
+  '/v5/film/finish.mjs':'/v4/diorama/campaign/finish.mjs'},
  scopes:{'/v4/diorama/':Object.fromEntries(swaps.map(([from])=>[from,from]))}
 });
 async function dress(page){

@@ -2,9 +2,9 @@
 // weight, eyes to whoever is talking, a free hand for the line, and a face
 // that follows the recording. Every channel is a function of the film
 // clock, so a seek lands on the same frame as continuous playback.
-import {Vector3,Quaternion} from '../../../shrine/vendor/three.module.min.js';
-import {handAt} from '../../../shrine/cinema-cast.mjs';
-import {smooth} from '../../../shrine/forge.mjs';
+import {Vector3,Quaternion} from '../../shrine/vendor/three.module.min.js';
+import {handAt} from '../../shrine/cinema-cast.mjs';
+import {smooth} from '../../shrine/forge.mjs';
 import {mouthLevel,stress,reading} from './lines.mjs';
 
 const {sin,PI,atan2,asin,max,min,hypot}=Math;

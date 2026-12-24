@@ -5,7 +5,7 @@ import {axes} from './director.mjs';
 import {add,sub,mul,lerp,mix,clamp,smooth,shift,sin,cos,dot} from './forge.mjs';
 import {makeCast} from './cinema-cast.mjs';
 import {optics} from './cinema-optics.mjs';
-import {isV5} from '../v4/diorama/film/edition.mjs';
+import {isV5} from '../v5/film/edition.mjs';
 
 const dusk={glassfen:.1,ford:.047,ferry:.847,archive:.316,kiln:.289,gate:.236,bell:.498,thresh:.358};
 const giantSockets=new Set(['halo','hammer','censer','heart','flame','face','drum']);
@@ -118,7 +118,7 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
   if(cancelled(signal)){dispose();return}
   const props=giant?(await import('./cinema-relics.mjs')).relics(art,reel,cast.crew):null;
   lens=optics(art,reel);
-  const performed=isV5()?await import('../v4/diorama/film/camera.mjs'):null;
+  const performed=isV5()?await import('../v5/film/camera.mjs'):null;
   const {u}=art;
   const active={turn:1,held:0,foes:[{hp:1}],seals:[],stock:3,braked:false,result:null,ice:{},fire:{}};
   // The rescued ledger belongs on the entrance step. Move the real prop,
