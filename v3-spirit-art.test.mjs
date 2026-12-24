@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Group,Vector3,Box3} from './dist/shrine/vendor/three.module.min.js';
 import {paintBox} from './dist/v2/effects-paint.mjs';
 import {spiritArt} from './dist/v3/command/spirit-art.mjs';
+import {spiritModel} from './dist/v3/command/spirit-models.mjs';
 import {campaignBoard,campaignIds} from './dist/v2/acts/boards.mjs';
 import {board as city,ids} from './dist/varda/maps.mjs';
 import {board as north,ids as northIds,villageIds} from './dist/lantern/maps.mjs';
@@ -168,4 +169,15 @@ test('A foreground ally makes a lone spirit choose the open shoulder',()=>{
  assert.ok(side()<-.3);
  s.units.push({id:'sela',at:'B7',hp:9,side:'hero'});
  assert.ok(side()>.3);
+});
+
+test('The V4 finish paints each elemental with the company’s broad planes, and only there',()=>{
+ for(const element of elements){
+  const tags=paintWith=>{
+   const art={...paint(),paint:paintWith};
+   return spiritModel(art,element).root.children.flatMap(m=>[...m.geometry.attributes.surface.array]);
+  };
+  assert.ok(tags({uniforms:{pigments:{}}}).every(v=>v>=128),element);
+  assert.ok(tags({}).every(v=>v<128),element);
+ }
 });
