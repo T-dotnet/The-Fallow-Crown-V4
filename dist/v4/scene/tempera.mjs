@@ -1,5 +1,6 @@
 // The underpainting is shared by the field, the villages and the wardrobe.
 // Apply it in object space before weather, lanterns or a spell add light.
+import {tint} from '../company/skins.mjs';
 import {Vector3} from '../../shrine/vendor/three.module.min.js';
 import {paintSampling} from '../../shrine/paint-sampling.mjs';
 import {nimbus} from './nimbus.mjs';
@@ -256,6 +257,7 @@ export function workshop(art){
    const scale=unit?.id==='mara'?1.38*.88:['archer','mage'].includes(unit?.id)?1.28*.88:1.28;
    sizeHead(unit,scale);
    paintFigure(unit?.root);
+   tint(unit);
   }
  }
  // Offsets are local to the animated head. The engine's eye and the
@@ -285,6 +287,14 @@ export function workshop(art){
    place(root.getObjectByName(name),y,z,scale);
   }
  }
+ // The company shelf has a selection but no battle or turn order.
+ function highlight(actor){
+  if(!actor?.root){current=null;return}
+  if(current?.root===actor.root)return;
+  disc??=nimbus(art);
+  register('selection',actor);
+  current=mounts.get('selection');
+ }
  function field(units,state,...bosses){
   vestFoes(art,units,state);
   for(const u of state.units){
@@ -303,9 +313,9 @@ export function workshop(art){
  }
  // The acting rig can differ from the incoming player's active id while
  // a turn is resolving. A cursor or inspection never changes ownership.
- function turn(state,event){
+ function turn(state,event,bare=false){
   const id=event?.kind==='inspect'?state.active:event?.actor??state.active;
-  const done=state.result||event?.kind==='win'||event?.kind==='loss';
+  const done=bare||state.result||event?.kind==='win'||event?.kind==='loss';
   const alive=!done&&state.units.some(u=>u.id===id&&u.hp>0&&!u.dead&&!u.safe&&!u.yielded);
   current=alive?mounts.get(id):null;
  }
@@ -329,5 +339,5 @@ export function workshop(art){
   const radius=Math.abs(project(rim.toArray())[0]-x);
   return [x,y,radius,radius];
  }
- return {sky,lateSky,river,paintMap,basin,stageBoard,dress,dressForFilm,field,turn,frame,haloBounds};
+ return {sky,lateSky,river,paintMap,basin,stageBoard,dress,dressForFilm,highlight,field,turn,frame,haloBounds};
 }

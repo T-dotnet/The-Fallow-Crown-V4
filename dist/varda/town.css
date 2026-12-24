@@ -212,7 +212,7 @@
 .arcade dialog p{margin:.8em 0}
 .arcade dialog .swap-row{justify-content:flex-start;border-top:1px solid var(--line);padding:.64em;width:100%}
 .arcade dialog .swap-row .sigil{margin-left:auto}
-.arcade .vestry-tabs,.arcade .gear-tabs{display:flex;justify-content:space-between;background:#0a1b25da}
+.arcade .vestry-tabs,.arcade .gear-tabs:not(.arm-slots){display:flex;justify-content:space-between;background:#0a1b25da}
 .arcade .section,.arcade .kit-slot{flex:1;min-height:max(46px,6dvh);color:var(--muted)}
 .arcade .section[aria-pressed=true],.arcade .kit-slot[aria-pressed=true]{color:var(--cream);box-shadow:inset 0 -3px var(--gold);background:linear-gradient(#5c2724,#932a21)}
 .arcade .kit-slot{min-width:0;padding:.65em .54em;gap:.65em;text-align:left;justify-content:flex-start}
@@ -744,4 +744,96 @@ html[data-campaign=true] .arcade.tavern :is(.holder,.mn-cycle) {min-height:44px;
  html[data-campaign=true] .arcade.tavern .party {gap:4px}
  html[data-campaign=true] .arcade.tavern footer .primary {flex:1;min-width:7.6em;line-height:1.1;padding-inline:5px;white-space:normal}
  html[data-campaign=true] .arcade.tavern footer .primary .sigil {display:none}
+}
+
+/* Jobs and Gear stay in the Vestry. The framed links open character screens. */
+.arcade .vestry-tabs.illuminated{
+ display:flex;
+ background:linear-gradient(#142743d9,#081426f5),url(/v4/art/brocade.webp) center/cover;
+ border-bottom:1px solid #bd904c;
+}
+.vestry-tabs.illuminated :is(.section,.screen-link){
+ position:relative;isolation:isolate;min-width:0;min-height:clamp(62px,8dvh,96px);
+ flex-direction:column;gap:.17em;padding:.36em 0;color:#e8dec8;font-size:clamp(14px,1.23vw,22px);
+}
+.vestry-tabs.illuminated :is(.section,.screen-link)>svg{
+ width:1.78em;height:1.78em;font-size:inherit;filter:drop-shadow(0 2px 2px #040710bf);pointer-events:none;
+}
+.vestry-local,.vestry-pages{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);min-width:0}
+.vestry-local{flex:2}
+.vestry-pages{flex:var(--pages);border-left:1px solid #c6974f;background:#050f1fb8}
+.vestry-tabs.illuminated .screen-link{
+ min-height:0;margin:5px 3px;padding:.18em 0;color:#ffedca;font-size:clamp(14px,1.15vw,21px);
+ border:1px solid #b48b51aa;background:linear-gradient(155deg,#223956,#0c172e);
+}
+.vestry-tabs.illuminated .screen-link:hover{border-color:#ffe499;background:#28456a}
+.vestry-tabs.illuminated .screen-link:after{
+ content:"";position:absolute;top:.47em;right:.48em;width:.78em;height:.78em;background:var(--gold);
+ clip-path:polygon(0 88%,71% 17%,24% 17%,24% 0,100% 0,100% 76%,83% 76%,83% 29%,12% 100%);
+}
+.vestry-tabs.illuminated .section+.section:before{
+ content:"";position:absolute;left:0;inset-block:10%;width:1px;
+ background:linear-gradient(transparent,#cb9b57ac,transparent);
+}
+.vestry-tabs.illuminated .section:hover{color:#fff1c0;background-color:#dcb0621c}
+.vestry-tabs.illuminated .section[aria-pressed=true]{
+ color:#fff2cf;background:linear-gradient(#75231de6,#aa3827ee),url(/v4/art/brocade.webp) center/cover;
+ box-shadow:inset 0 -3px #f6c971,inset 0 0 0 1px #deaa58;
+}
+.vestry-tabs.illuminated .section[aria-pressed=true]:after{
+ content:"";position:absolute;inset:4px;border:1px solid #f3c771a6;z-index:-1;
+ clip-path:polygon(0 0,13px 0,13px 1px,calc(100% - 13px) 1px,calc(100% - 13px) 0,100% 0,100% 100%,0 100%);
+}
+@media(max-width:800px){
+ .vestry-tabs.illuminated :is(.section,.screen-link){font-size:clamp(12px,3.45vw,14px);min-height:54px}
+ .vestry-tabs.illuminated :is(.section,.screen-link)>svg{width:1.62em;height:1.62em}
+ .vestry-tabs.illuminated .section[aria-pressed=true]:after{display:none}
+}
+@media(max-height:560px) and (orientation:landscape){
+ .vestry-tabs.illuminated :is(.section,.screen-link){min-height:42px;font-size:13px;gap:.26em;flex-direction:row}
+ .vestry-tabs.illuminated :is(.section,.screen-link)>svg{width:1.35em;height:1.35em}
+}
+@media(max-height:560px) and (orientation:landscape) and (max-width:920px){
+ .vestry-tabs.illuminated :is(.section,.screen-link)>svg{display:none}
+}
+@media(max-width:1000px){
+ .vestry-tabs.illuminated .screen-link{margin:4px 1px;font-size:clamp(12px,3.3vw,14px)}
+ .vestry-tabs.illuminated .screen-link:after{top:.32em;right:.3em;width:.65em;height:.65em}
+}
+@media(max-height:560px) and (orientation:landscape){
+ .vestry-tabs.illuminated .screen-link{min-height:38px;margin-block:2px;font-size:13px}
+ .vestry-tabs.illuminated .screen-link:after{position:static;flex:none;width:.66em;height:.66em}
+}
+/* On the character sheet keep the worn item and usable alternatives above unlocks. */
+.arm-inventory .arm-owned .arm-pieces{grid-template-columns:1fr;gap:0;padding:0}
+.arm-inventory .arm-owned button.arm-piece{
+ min-height:5.25em;padding:.65em var(--inset);gap:.92em;border:0;border-bottom:1px solid var(--rule);
+ background:linear-gradient(100deg,#243552a6,#101d32ae);
+}
+.arm-inventory .arm-owned button.arm-piece[aria-pressed=true]{
+ background:linear-gradient(105deg,#154343e6,#0d2933e6);box-shadow:inset 3px 0 var(--mint);
+}
+.arm-inventory .arm-owned button.arm-piece:hover{background-color:#394b64}
+.arm-inventory .arm-owned button.arm-piece .treasure{
+ width:3.95em;height:3.95em;padding:.28em;border-radius:50%;border:1px solid #bd904c;
+ background:radial-gradient(#283b56,#091528 67%,#9a672c 69%,#102030 71%);
+}
+.arm-inventory .arm-owned button.arm-piece b{font:650 1.18em/1.25 var(--display);color:#ffe2a5}
+.arm-inventory .arm-owned button.arm-piece small{font-size:1em;line-height:1.24;color:#e7e5da}
+.arm-inventory .arm-owned strong{margin-left:auto;display:flex;align-items:center;gap:.23em;color:var(--mint);font-size:.96em}
+.arm-inventory .arm-chapter h3.chapter{
+ margin:0;padding:.68em var(--inset);background:linear-gradient(90deg,#67291ec9,#281c25bb),url(/v4/art/brocade.webp) center/cover;
+ border-block:1px solid #b38950a3;border-left:0;
+}
+.arm-inventory .chapter>span{display:flex;align-items:center;gap:.52em}
+.arm-inventory .arm-chapter:not(.arm-owned) .arm-pieces{gap:1px;background:#bc905329;padding:0}
+.arm-inventory .arm-pieces button.arm-piece.locked:not([aria-pressed=true]){background:#0c1829ee;border-color:transparent}
+.arm-inventory .arm-pieces button.arm-piece.locked:hover{border-color:var(--brass)}
+.arm-inventory button.arm-piece.locked small .sigil{display:none}
+.arm-inventory button.arm-piece.locked .treasure{opacity:.8}
+@container(max-width:440px){
+ .arm-inventory .arm-owned button.arm-piece{gap:.55em}
+ .arm-inventory .arm-owned button.arm-piece .treasure{width:3em;height:3em}
+ .arm-inventory .arm-owned strong{font-size:0}
+ .arm-inventory .arm-owned strong .sigil{font-size:18px}
 }

@@ -39,6 +39,7 @@ export const squad=s=>s.units.filter(u=>u.side==='hero'&&u.hp>0);
 export const unit=(s,id)=>s.units.find(u=>u.id===id);
 export const standing=(s,at)=>s.units.find(u=>u.hp>0&&u.at===at&&!(s.airborne&&birdParts.includes(u.id)));
 export const final=id=>Object.hasOwn(limits,id);
+import {bonuses} from '../v4/company/traits.mjs';
 export function encounter(board,profile={}){
  const {gems={},cleared=[],pursuit={}}=profile;
  const id=board.id,late=!board.heroic&&final(id),bird=id==='firebird';
@@ -59,6 +60,7 @@ export function encounter(board,profile={}){
   const u=add([id,recruit?name:fullName,hp+rescued*3,power,range,move,technique,description],null,{...fits[seat],...member});
   if(id==='mara')prepare(u,profile.training);
  }
+ bonuses(profile.training,units);
  if(board.heroic)lordParts(board,add);
  else if(bird){
   add(['boss','The Phoenix',84,14,16,0,'Sunfall','Leaves the perch to dive. An intact egg can revive the phoenix.'], 'fire');

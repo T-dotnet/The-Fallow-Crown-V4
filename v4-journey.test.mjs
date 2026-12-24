@@ -76,7 +76,7 @@ test('One saved prologue opens in each edition without migrating the slot or rew
  const dataset=visit(t);
  localStorage.setItem('fallow.v2.profile','{}');
  localStorage.setItem('fallow.v2.opening','prologue');
- assert.equal(saveEdition(2),'Version 4 · Shares saves with V2 and V3');
+ assert.equal(saveEdition(2),'Version 4a · Shares saves with V2 and V3');
  assert.equal(describe(snapshot()).href,'/v4/prologue/?v=3');
  assert.equal(pathFor('?v=3').href,'/v4/scene/?battle=glassfen&when=in');
  assert.equal(pathFor('?v=3&replay=1').href,'/v4/diary/#prologue');
@@ -131,7 +131,7 @@ test('Varda, the late campaign, Heroic challenges and diary returns stay in V4',
 test('Gallery links remember the edition, the caller and the selected Heroic reward',t=>{
  visit(t);
  assert.match(contents([],false,true),/href="\/v4\/summons\/\?back=diary&amp;edition=complete"/);
- assert.deepEqual(returnLink(''),{href:'/v4/menu/',label:'V4 menu'});
+ assert.deepEqual(returnLink(''),{href:'/v4/menu/',label:'Version 4a menu'});
  assert.equal(returnLink('?back=diary&edition=complete').href,'/v4/diary/?edition=complete');
  const q='?back=relics&from=quarry&panel=heroic&reward=rimeway';
  const ref=returnLink(q).href,gallery=url('/v4/summons/'+q);

@@ -99,25 +99,31 @@ export function gearShelf(host,p,all,slot,id,north,api){
   '<div class="arm-equipped" role="status">'+icon('confirm')+'<span>'+bonus(worn)+'</span></div>';
  let menu='';
  const order=host==='city'?[3,2,1]:north?[2,1]:[1,2];
- const bands=order.map(n=>{
-  const group=items.filter(g=>act(g)===n);
+ const owned=items.filter(has);
+ const groups=api.ownedFirst?
+  [[null,[worn,...owned.filter(g=>g!==worn)]],...order.map(n=>[n,items.filter(g=>act(g)===n&&!has(g))])]:
+  order.map(n=>[n,items.filter(g=>act(g)===n)]);
+ const bands=groups.map(([n,group])=>{
   if(!group.length)return '';
-  return '<section class="arm-chapter"><h3 class="chapter cp-catalog"><span>'+chapter(n)+'</span><small>'+
-   group.filter(has).length+' / '+group.length+'</small></h3><div class="arm-pieces">'+group.map(g=>{
+  const heading=n===null?'':'<h3 class="chapter cp-catalog"><span>'+(api.ownedFirst?icon('lock'):'')+chapter(n)+'</span><small>'+
+   (api.ownedFirst?group.length+' locked':group.filter(has).length+' / '+group.length)+'</small></h3>';
+  return '<section class="arm-chapter'+(n===null?' arm-owned':'')+'">'+heading+'<div class="arm-pieces">'+group.map(g=>{
     const equipped=g===worn,ready=has(g),text=bonus(g);
     const status=tag(g),mark=equipped?'confirm':ready?'':'lock';
     const key='g'+g.id;
-    menu+=entry(key,g.name,emblem(g.id),status,ready?'ready':'locked',chapter(n)+' '+g.slot+' '+g.requirement,text,
+    menu+=entry(key,g.name,emblem(g.id),status,ready?'ready':'locked',chapter(act(g))+' '+g.slot+' '+g.requirement,text,
        'aria-pressed="'+(choice.id===g.id)+'"');
+    const detail=n===null?'<small>'+esc(text)+'</small></span>'+(equipped?'<strong>'+icon('confirm')+'Equipped</strong>':''):
+      '<small>'+(mark?icon(mark):'')+status+'</small></span>';
     return '<button type="button" '+h.data('item',g.id)+' class="arm-piece '+h.piece+(ready?'':' locked')+
       '" title="'+esc(g.name+' · '+text+' · '+status)+'" aria-label="'+esc(g.name+' · '+text+' · '+status)+
       '" data-ref="'+key+'" aria-pressed="'+(choice.id===g.id)+'">'+emblem(g.id)+'<span><b>'+g.name+
-      '</b><small>'+(mark?icon(mark):'')+status+'</small></span></button>';
+      '</b>'+detail+'</button>';
    }).join('')+'</div></section>';
  }).join('');
- return '<fc-armoury class="arm-gear arm-'+host+'">'+
-  ribbon(h,'gear',items.filter(has).length+' / '+items.length+' '+(slot==='weapon'?'weapons':'shields'),api.totalJP(p)+' JP earned','Find gear')+
-  comparison+bands+template('gear',menu)+'</fc-armoury>';
+ return '<fc-armoury class="arm-gear arm-'+host+(api.ownedFirst?' arm-inventory':'')+'">'+
+  ribbon(h,'gear',owned.length+' / '+items.length+' '+(slot==='weapon'?'weapons':'shields')+(api.ownedFirst?' owned':''),api.totalJP(p)+' JP earned','Find gear')+
+  (api.ownedFirst&&!swapping?'':comparison)+bands+template('gear',menu)+'</fc-armoury>';
 }
 export function requirements(p,j,api){
  if(api.unlocked(p,j.id))return '';

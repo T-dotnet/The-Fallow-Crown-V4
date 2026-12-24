@@ -1,8 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {village} from './dist/lantern/village.mjs';
-import {compose,doorway} from './dist/lantern/village-view.mjs';
+import {compose,doorway,useRelief} from './dist/lantern/village-view.mjs';
 import {seal} from './dist/lantern/village-gold.mjs';
+
+test('V4 Ferry Steps keeps its own painted village plate by default',()=>{
+ assert.equal(village(5).painting,'ferry-steps');
+ assert.equal(village(4).painting,'chalk-hollow');
+ assert.equal(useRelief(5,'v3','v4',null),false);
+ assert.equal(useRelief(5,'v3','v4','paint'),false);
+ assert.equal(useRelief(5,'v3','v4','relief'),true);
+ assert.equal(useRelief(4,'v3','v4',null),true);
+ assert.equal(useRelief(5,'v3',undefined,null),true);
+});
 import {byId} from './dist/lantern/story.mjs';
 import {offers,purseFor} from './dist/lantern/economy.mjs';
 import {mountTreasury} from './dist/lantern/reliquary.mjs';

@@ -224,7 +224,8 @@ for(const view of [{width:1888,height:1336,room:1080,ratio:1},{...views[1],width
   cam.hide();
  });
 
-// Lantern Gate has no close-up of its own, so the ward painting stays.
+// Lantern Gate has no close-up: its battle painting is a different scene from
+// the ward map, so the overview painting stays while zooming.
 test('Six late encounters use higher-density paintings within the gilt border and keep the original overview',()=>{
  for(const act of [4,5]){
   const list=chapters.filter(c=>c.act===act),art=paintingFor(act,list);

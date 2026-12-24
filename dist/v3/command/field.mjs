@@ -5,6 +5,7 @@ import {icon} from '../../shrine/icons.mjs';
 import {condition,conditionSeal,skyDial} from './weather.mjs';
 import {heroPortrait} from '../../shrine/portraits.mjs';
 import {isV4} from '../routes.mjs';
+import {battlePortrait,battleName} from '../../v4/ui/battle-portrait.mjs';
 import {turnCaption} from '../../v4/ui/orders.mjs';
 
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -122,8 +123,8 @@ export function actor(u,picture){
  const stats=parts(u.name,u.at,u.hp+' of '+u.max+' HP',ready,u.maxFocus&&u.focus+' of '+u.maxFocus+' Focus',status);
  const pips=u.maxAP?gauge('AP',u.ap,u.maxAP):'<span class="v3-legacy">'+ready+'</span>';
  return '<button type="button" class="v3-actor" data-do="details" data-hero="'+esc(u.id)+'" data-key="'+esc(u.id)+'" aria-keyshortcuts="I"'+
-  tip('Inspect '+stats)+'><span class="v3-icon"><span class="v3-face">'+picture+'</span>'+nimbus+'</span>'+
-  '<span class="v3-meters"><span class="v3-name"><strong>'+esc(u.name.split(' ')[0])+'</strong><em>'+esc(u.at)+'</em></span>'+
+  tip('Inspect '+stats)+'>'+(isV4()?battlePortrait(u):'')+'<span class="v3-icon"><span class="v3-face">'+picture+'</span>'+nimbus+'</span>'+
+  '<span class="v3-meters"><span class="v3-name"><strong>'+esc(isV4()?battleName(u):u.name.split(' ')[0])+'</strong><em>'+esc(u.at)+'</em></span>'+
   '<span class="v3-health">'+enamel('heart')+'<b>'+u.hp+'</b><small>/ '+u.max+' HP</small></span>'+
   '<i class="v3-life" '+health(u)+'></i><span class="v3-resources">'+pips+gauge('Focus',u.focus,u.maxFocus)+'</span></span>'+
   (status?'<small class="v3-ailment" aria-hidden="true">'+effects.map(([,id])=>icon(id)).join('')+'</small>':'')+'</button>';

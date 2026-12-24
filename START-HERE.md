@@ -1,5 +1,7 @@
 # The Fallow Crown
 
+This is **Version 4a**: the V4 campaign and painted boards, with the Version 5 interface and company diorama. Folder names, addresses and saves are the same as V4, so installing it replaces a local V4 copy.
+
 Play the [V3 campaign](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/), [The Flood Ledger](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/) or [open the gallery](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/screens/). The repository keeps the original game history. The static game runs in a mobile or desktop browser with WebGL 2.
 
 ## Run locally
@@ -33,6 +35,11 @@ Set `FALLOW_WISHLIST_DB` to a private scratch file outside `dist` when testing s
 | [First battle](http://127.0.0.1:8004/v4/first/?journey=1) | Play Glassfen with campaign progress. |
 | [Chapters](http://127.0.0.1:8004/v4/acts/) | Choose a chapter or watch an opening. |
 | [The Company](http://127.0.0.1:8004/v4/show/?hero=mara) | Inspect the models, rotate the stage and replay actions. |
+| [Company](http://127.0.0.1:8004/v4/company/stone.html) | The company on its dais. Use **Company** on a campaign map to manage that act’s company. |
+
+Click a figure or its card to open its sheet. **Gear** changes Mara’s job, weapon and armour. **Skills** equips and learns skills. In Acts I and II it opens the skill books. **Gems** (from Act III), **Summons** and **Colours** cover the rest. Drag to turn a figure, and scroll or pinch to zoom. The arrow keys step between figures and Esc closes the sheet.
+
+From a companion’s sheet, choose **Join party**, **To reserve** or **Swap places**. Each change is saved at once. The card beside the company leads to the next battle. **Bag** and **All jobs** sit at the top of the page, joined by **Supports** in Acts IV and V. The gem bench is under **Gems**.
 
 All 42 V4 encounters use painted miniature boards. Press **Q** or **E** to rotate the board and **Home** to reset the view. The halo follows the current actor, even while you inspect another unit.
 
@@ -134,6 +141,8 @@ The first Heroic win in each chapter awards a weapon, armour, gem and summon. Yo
 In V3 use **Settings → Battle lens** or the lens control in battle. **Action** keeps the field sharp for planning and softens distant scenery in close shots. **Diorama** tilts the field and keeps the foreground and far shore soft. **Sharp** keeps every distance in focus. You can still rotate, pan and zoom with any lens.
 
 All editions have **Auto** by the camera controls. Press **Shift+A** to toggle it or **Esc** to stop after the current order. Auto spends no supplies, pauses when the page is hidden and starts off after every load.
+
+In V4, choose **Cinematic** beside Stop auto, or press **Shift+C**, to hide the controls and film the battle. The film opens on the whole court under the battle’s name, glides in, then cuts between angles from a lower, closer viewpoint. It never sweeps across the court. The background stays softly out of focus throughout, at one strength, while the figures in frame stay sharp; switch **Background blur** off to keep the whole film sharp. A finishing blow cuts in close and plays in slow motion, and after victory the camera arcs once around the company. Tap or move the pointer for **Show controls** and **Stop auto**. **Esc** brings the controls back while Auto keeps playing. V4 remembers the choice for the next time you start Auto. Reduced motion keeps a still, wide view.
 
 On the V2 and V3 campaign timeline, a hero has 3 action points (AP) per round. A move costs 1 AP, most attacks cost 2 and Guard spends the balance. The next enemy acts as soon as the hero runs out of AP or passes. Inspect other portraits without skipping the current turn. A saved battle keeps its deployed gear and party when you visit the village. Finish or restart that encounter to field the new team. Battles saved before initiative keep their original turn rules until then.
 

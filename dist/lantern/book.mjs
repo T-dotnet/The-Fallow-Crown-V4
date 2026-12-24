@@ -1,7 +1,8 @@
 import {byId,chapters} from './story.mjs';
 import {battleWeather} from '../v3/weather.mjs';
 import {replayCast} from '../v3/summons/targeting.mjs';
-import {campaign3} from '../v3/routes.mjs';
+import {haul} from './plunder.mjs';
+import {campaign3,isV4} from '../v3/routes.mjs';
 import {lord} from '../v3/heroic/legend.mjs';
 import {normalizeRewards} from '../v3/heroic/rewards.mjs';
 import {wins,journey,release,keyFor,validOrder,validOrders} from './progress.mjs';
@@ -10,6 +11,8 @@ import {previous,relics} from './honours.mjs';
 import {unit,arms} from './roster.mjs';
 import {travellers,fielded} from './companions.mjs';
 import {inventory,purseFor} from './economy.mjs';
+import {callers} from '../v4/company/summons.mjs';
+import {forge,learn,setFinal} from '../v4/company/progress.mjs';
 import {train,equip} from '../varda/gear.mjs';
 import {openCampaign} from '../varda/save.mjs';
 import {verifiedTraining,inheritTraining,settleTraining} from './training.mjs';
@@ -23,6 +26,8 @@ const merge=(a,b)=>[...new Set([...a,...b])];
 function cleanProfile(p={}){
  const cleared=wins(p.cleared),reached=wins(merge(wins(p.reached),cleared));
  const gear={cleared,reached,prior:prior(p.prior),relics:relics({...p,cleared}),gems:normalize(p.gems,cleared)};
+ if(p.callers)gear.callers=callers(p.callers);
+ if(p.haul)gear.haul=haul(p.haul);
  if(dictionary(p.heroic)){
   const earned=wins(p.heroic.cleared).filter(id=>cleared.includes(id)&&lord(id));
   gear.heroic=normalizeRewards({cleared:earned,gear:p.heroic.gear});
@@ -48,6 +53,9 @@ export function formation(profile,id,edition){
  // Shared V2 and V3 slots retain the prizes. A fresh V2 deployment
  // leaves them at home. A recorded one keeps the rules it started with.
  if(edition!=null&&(String(edition)==='1'||!campaign3()))delete p.heroic;
+ // New orders are additive. Old logs may resume in V4, and once
+ // recorded their actions must still replay in the shared save.
+ if(isV4()||edition==null&&profile.fieldArts===true)p.fieldArts=true;
  const broken=id==='daybreak'?traces.seedvault:id==='seedvault'?traces.rampart:[];
  // A recorded formation freezes its own initiative rules. Untagged orders
  // in a legacy V1 save still replay against their original alternating queue.
@@ -66,7 +74,14 @@ export function award(profile,s){
   pursuit[s.id]=merge(pursuit[s.id],arms.filter(key=>unit(s,key)?.hp===0));
   if(s.id==='seedvault')pursuit.rescued=Math.max(pursuit.rescued,s.evacuated||0);
  }
- const silver=Math.min(Number.MAX_SAFE_INTEGER,p.silver+purseFor(s.id,p.cleared.includes(s.id)));
+ if(s.loot&&p.training){
+  p.haul={...p.haul};
+  for(const [key,n] of Object.entries(haul(s.loot))){
+   p.haul[key]=Math.min(Number.MAX_SAFE_INTEGER,(p.haul[key]||0)+n);
+   p.training.materials[key]=Math.min(Number.MAX_SAFE_INTEGER,p.training.materials[key]+n);
+  }
+ }
+ const silver=Math.min(Number.MAX_SAFE_INTEGER,p.silver+(s.loot?.silver===12?12:0)+purseFor(s.id,p.cleared.includes(s.id)));
  return cleanProfile({...p,silver,cleared:[...p.cleared,s.id],pursuit});
 }
 function normalizeBook(data,v){
@@ -118,6 +133,7 @@ export function openBook(edition,{memory,inherited=[],training,readonly=false,he
  const check=data=>normalizeBook(decode(data),v);
  function inherit(data,firstFitting=false){
   const p=data.profile;
+  if(firstFitting&&training?.gems)p.gems=normalize(training.gems);
   p.prior=merge(p.prior,prior(inherited));
   // A visit to an earlier town can add a recruit to the travelling party.
   // Preserve a deliberate bench or swap and never change a held formation.
@@ -129,7 +145,7 @@ export function openBook(edition,{memory,inherited=[],training,readonly=false,he
   if((firstFitting||first&&!Array.isArray(p.fielded))&&Array.isArray(training?.party)&&coming.length)
    p.fielded=fielded({...p,fielded:training.party});
   else p.fielded=fielded(p);
-  p.training=inheritTraining(p.training,training,p.cleared,firstFitting);
+  p.training=inheritTraining(p.training,training,p.cleared,firstFitting,p.haul);
   return data;
  }
  // Starting a chapter film records a discovery before the first fitting.
@@ -207,7 +223,7 @@ export function openBook(edition,{memory,inherited=[],training,readonly=false,he
    battles[id]={formation:deployment,orders};
   }
   const profile=award({...book.profile,reached:[...book.profile.reached,id]},s);
-  if(s.result&&held&&!special)profile.training=settleTraining(book.profile.training,held.formation,s.result);
+  if(s.result&&held&&!special)profile.training=settleTraining(profile.training,held.formation,s.result);
   const ending=s.result==='win'?id:'';
   return commit({...bookmark({battles,active:id,ending,screen:ending?'ending':s.result?'map':'battle'}),profile},true);
  }
@@ -247,6 +263,7 @@ export function openBook(edition,{memory,inherited=[],training,readonly=false,he
   return commit({...book,profile:{...profile,training:book.profile.training}});
  }
  return {seen,visit,checkpoint,save,load,slots,finish,finishCoda,write,
+  setFinal:key=>change(setFinal,key),forge:(mode,i)=>change(forge,mode,i),learn:(b,i,school)=>change(learn,b,i,school),
   train:id=>change(train,id),equip:(slot,id)=>change(equip,slot,id),
   get profile(){return book.profile},
   get raw(){return book},get current(){return special?{...book,...branch()}:book},

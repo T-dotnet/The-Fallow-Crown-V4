@@ -382,13 +382,11 @@ test('The V3 Reliquary distinguishes standard and Heroic rewards and returns dir
  assert.match(panel.innerHTML,/All spirits · \+4% summon, \+15% friendly/);
  assert.equal((panel.innerHTML.match(/data-rq="wear"/g)||[]).length,3);
  assert.equal(screen.scrollTop,85);
- click('summons');
- assert.equal(page.hash,'#summons');
+ assert.doesNotMatch(panel.innerHTML,/data-rq="(?:summons|gems|jobs)"/);
+ click('relics');
+ assert.equal(page.hash,'');
  assert.equal(screen.scrollTop,0);
- for(const {order,label} of heroicCalls){
-  assert.ok(panel.innerHTML.includes('from=seedvault#'+order));
-  assert.ok(panel.innerHTML.includes(label));
- }
+ assert.match(panel.innerHTML,/Crown of Dawn|Ashen Plume/);
  assert.equal(changes.length,0);
  click('heroic');
  assert.equal(page.hash,'#heroic-quarry');
@@ -511,9 +509,7 @@ test('The Wolfskin, Scythe and Ember Grain can all be fitted alongside the Crown
  assert.deepEqual(s.calls,['river','hunger']);
  click('relics');
  assert.match(panel.innerHTML,/Crown of Dawn/);
- click('summons');
- assert.match(panel.innerHTML,/The Open River/);
- assert.match(panel.innerHTML,/The Gilded Hunger/);
+ assert.doesNotMatch(panel.innerHTML,/data-rq="summons"/);
  close();
 });
 

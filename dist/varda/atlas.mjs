@@ -1,4 +1,5 @@
-import {route as editionURL,campaign3} from '../v3/routes.mjs';
+import {companyLink} from '../v4/company/routes.mjs';
+import {route as editionURL,campaign3,isV4} from '../v3/routes.mjs';
 // The Act III road uses the painted camera and controls of Acts I and II.
 // Neither changing a pin nor opening the map can grant a discovery.
 import {paintedAtlas,mapControls,mapKey} from '../shrine/painted-atlas.mjs';
@@ -58,7 +59,7 @@ function head(ctx,c){
   '<div class="heading"><span class="sup">Act III · '+wins+' of '+story.length+' victories</span><h2>A Queen for an Hour</h2></div></div>'+
   '<nav aria-label="Campaign"><span class="currency" aria-label="'+ctx.profile.silver+' silver">'+
   icon('coin')+ctx.profile.silver+' <small>silver</small></span>'+
-  link('jobs',ctx.link('jobs',c.id),'Jobs','jobs','cut compact','Jobs and gear')+
+  link('jobs',companyLink(ctx.link('jobs',c.id),ctx.link('atlas',c.id)),isV4()?'Company':'Jobs','jobs','cut compact',isV4()?'Company':'Jobs and gear')+
   (classic?link('save',ctx.link('save',c.id),'','save','seal','Save game'):'')+
   control('menu','Campaign menu','options','aria-haspopup="dialog" aria-controls="vm-menu"')+'</nav></header>';
 }
@@ -76,6 +77,8 @@ function company(ctx,c){
   ctx.wins.includes('lastkey')?link('nextAct',ward(ctx),'Act IV','right','cut volume-change','Act IV map'):
   link('previous',previousMap(ctx),'Act II','left','cut volume-change','Act II map');
  const select=ctx.edition==='1'?link('chapters',chapterAddress(ctx,c),'Chapter select','book','cut volume-change chapter-access'):'';
+ if(isV4())return '<div class="map-links"><a class="travellers" aria-label="Edit formation" href="'+
+  esc(companyLink(ctx.link('jobs',c.id),ctx.link('atlas',c.id)))+'&amp;edit=1">'+party+'</a>'+select+swap+'</div>';
  return '<div class="map-links"><a class="travellers" data-page-link="tavern" aria-label="Manage companions in The Rain Barrel" href="'+
    esc(ctx.link('tavern',c.id))+'">'+party+'</a>'+select+swap+'</div>';
 }

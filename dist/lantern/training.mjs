@@ -7,6 +7,7 @@ export function verifiedTraining(raw){
  const p=restoreCompany(raw,raw?.varda);
  const keys=['job','active','trait','weapon','shield','xp','jp','learned',
   'cleared','trophies','varda','legacyHarvest','materials','crafted'];
+ for(const key of ['branches','finalSkill','workbench'])if(Object.hasOwn(p,key))keys.push(key);
  return Object.fromEntries(keys.map(key=>[key,p[key]]));
 }
 
@@ -22,7 +23,7 @@ function credit(p,job,amount){
 // A previous journal had no choice of job. Credit the starting job once
 // for each distinct victory. Loading an old slot rebuilds that slot's own
 // starting balance, independent of any progress made since it was saved.
-export function inheritTraining(current,earlier,cleared,firstFitting=false){
+export function inheritTraining(current,earlier,cleared,firstFitting=false,haul={}){
  if(!current)return credit(verifiedTraining(earlier),'warden',cleared.length*trainingReward('win'));
  if(!earlier)return current;
  const source=verifiedTraining(earlier);
@@ -31,9 +32,10 @@ export function inheritTraining(current,earlier,cleared,firstFitting=false){
  // refund spent points or replace a formation that's already deployed.
  // Captured gear can be consumed at the forge. Mirror the remaining
  // stock from Varda so reopening an old slot never restores spent gear.
- const {blade,shield}=source.materials;
+ const materials={...source.materials};
+ for(const key of Object.keys(materials))materials[key]=Math.min(Number.MAX_SAFE_INTEGER,materials[key]+(haul[key]||0));
  const local={...current,cleared:union('cleared'),trophies:union('trophies'),
-  varda:union('varda'),crafted:union('crafted'),materials:{...current.materials,blade,shield}};
+  varda:union('varda'),crafted:union('crafted'),materials};
  return verifiedTraining(carryTraining(local,source,firstFitting));
 }
 

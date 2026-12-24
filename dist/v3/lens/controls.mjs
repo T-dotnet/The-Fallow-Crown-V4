@@ -4,7 +4,8 @@ import {focusTrack} from './camera.mjs';
 import {hasBlur,readLens,nextLens,storeLens} from './settings.mjs';
 
 const illustrated=isV4();
-const makeTrack=illustrated?(await import('../../v4/scene/focus.mjs')).focusTrack:focusTrack;
+const v4=illustrated?await import('../../v4/scene/focus.mjs'):null;
+const makeTrack=v4?v4.focusTrack:focusTrack;
 
 function reading(mode){
  if(mode==='gentle')return ['Gentle','Soften the edges in wide views. Keep heroes and targets sharp during close-ups.',
@@ -25,7 +26,7 @@ function reading(mode){
 export function makeOptics(cam,settings,refresh,{capture=false,doc=globalThis.document,refit}={}){
  if(doc?.documentElement?.dataset?.edition!=='v3')return null;
  const campaign=doc.documentElement.dataset.campaign==='true';
- const track=makeTrack();
+ const track=makeTrack(),soften=v4?.filmFocus();
  let mode=readLens(),button,tilt;
  settings.blur=hasBlur(mode);
  const target=()=>Number(mode!=='low');
@@ -81,8 +82,18 @@ export function makeOptics(cam,settings,refresh,{capture=false,doc=globalThis.do
   else pitch(tilt.from+(target()-tilt.from)*k);
   return true;
  }
+ // In V4, Auto battle stays close and changes actor with every order. A lens
+ // that follows them pulls figures in and out of focus, so keep every distance
+ // sharp until the player takes over. An order that began under Auto stays
+ // sharp to its end, so stopping never flashes the blur back mid-swing. The
+ // cinematic view instead keeps one soft background for as long as it is up.
+ let autoOrder;
  function frame(view,opts){
-  return track(view,{...opts,mode,zoom:cam.zoom,reduce:settings.reduce,cinema:settings.cinema,auto:settings.auto});
+  if(settings.auto)autoOrder=opts.clip?.event;
+  const film=illustrated&&!!opts.film;
+  const sharp=illustrated&&(settings.auto||film||!!autoOrder&&opts.clip?.event===autoOrder);
+  const shown=track(view,{zoom:cam.zoom,cinema:settings.cinema,...opts,mode:sharp?'sharp':mode,reduce:settings.reduce,auto:settings.auto});
+  return film&&hasBlur(mode)&&!settings.reduce?{...shown,focusBand:soften(shown,opts)}:shown;
  }
  return {mount,step,frame,toggleBlur:()=>change('blur'),get moving(){return !!tilt},get mode(){return mode}};
 }
