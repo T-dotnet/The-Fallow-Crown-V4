@@ -82,7 +82,7 @@ export function makeOptics(cam,settings,refresh,{capture=false,doc=globalThis.do
   return true;
  }
  function frame(view,opts){
-  return track(view,{...opts,mode,zoom:cam.zoom,reduce:settings.reduce,cinema:settings.cinema,auto:settings.auto});
+  return track(view,{zoom:cam.zoom,cinema:settings.cinema,...opts,mode,reduce:settings.reduce,auto:settings.auto});
  }
  return {mount,step,frame,toggleBlur:()=>change('blur'),get moving(){return !!tilt},get mode(){return mode}};
 }

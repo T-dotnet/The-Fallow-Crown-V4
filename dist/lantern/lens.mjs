@@ -305,8 +305,22 @@ export function makeLens(world,board,ui,actor,refresh){
    auto:ui.auto,zoom:cam.zoom,enemy:s.units.find(a=>a.id===e.actor)?.side!=='hero'
   });
  }
+ // Cinematic Auto films from a full-screen home view. Summons and giants keep
+ // the shots composed for them.
+ function film(s,clip){
+  const base=frameCourt(...size,home(),{top:0,bottom:0,left:0,right:0});
+  const e=clip?.event,[width,height]=size,ratio=width/height;
+  let authored=null;
+  if(e&&!ui.reduce){
+   const mobile=mobileDisplay()||width<740||height<505;
+   authored=e.kind==='summon'?world.summonView(s,e,clip.progress,ratio,base):
+    board.heroic?heroicShot(board,s,e,size,true):
+    board.id==='firebird'?phoenixShot(board,s,e,size,true):spectacle(board,s,e,ratio,mobile);
+  }
+  return {base,authored};
+ }
  function release(){if(locked?.follow)locked=null}
  function resume(){toSquare(actor().at,locked?.follow)}
- return {cam,view,button,resize,pan,zoom,rotate,toSquare,track,resume,release,sample,refit,reset:focus.reset,get sliding(){return !!glide},
+ return {cam,view,button,resize,pan,zoom,rotate,toSquare,track,resume,release,sample,film,refit,reset:focus.reset,get sliding(){return !!glide},
   get tactical(){return tactical},get tracking(){return focus.live},get manual(){return manual},get locked(){return locked?.id}};
 }

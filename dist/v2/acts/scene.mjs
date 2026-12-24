@@ -154,7 +154,7 @@ export async function makeScene(canvas,state,step=()=>{}){
  const anchor=id=>giant&&Object.hasOwn(board.raw.seats,id)?giant.anchor(id):undefined;
  let width=1,lens=mainView;
  function resize(w,h,q=1,mode){width=w;art.resize(w,h,q,mode)}
- function draw({state:s,mode='',target='',time=2.2,view=mainView,clip=null,reduce=false,clean=false,redraw=false}){
+ function draw({state:s,mode='',target='',time=2.2,view=mainView,clip=null,reduce=false,clean=false,redraw=false,bare=false}){
   lens=view;
   const moment=reduce?2.45:time;
   const e=clip?.event,t=clip?.progress??1,state=scenery(s);
@@ -182,7 +182,7 @@ export async function makeScene(canvas,state,step=()=>{}){
   summons.update(s,e,t,moment,reduce,view);
   air?.(s,moment,view,reduce,clip);
   grid(s,mode,target,!!clip,clean);
-  art.illumination?.turn(s,clip?.event);
+  art.illumination?.turn(s,clip?.event,bare);
   art.draw({...view,time:moment,moving:!!clip,redraw});
  }
  function pick(x,y,state,legal=[]){

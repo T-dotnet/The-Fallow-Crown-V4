@@ -42,7 +42,7 @@ export async function makeScene(canvas,state,step=()=>{},design={}){
  u.horizon.value.set(.81,.702,.505);
  u.veil.value=.033;
  function resize(w,h,q=1,mode){art.resize(w,h,q,mode)}
- function draw({state:s,mode='',target='',time=2.2,view=mainView,clip=null,reduce=false,clean=false,redraw=false}){
+ function draw({state:s,mode='',target='',time=2.2,view=mainView,clip=null,reduce=false,clean=false,redraw=false,bare=false}){
   const moment=reduce?2.45:time;
   u.night.value=0;
   u.focus.value=view.span<6?.32:.048;
@@ -57,7 +57,7 @@ export async function makeScene(canvas,state,step=()=>{},design={}){
   effects.update(s,units,view,clip,reduce,sample,moment);
   summons.update(s,clip?.event,clip?.progress??1,moment,reduce,view);
   grid(s,mode,target,!!clip,clean);
-  art.illumination?.turn(s,clip?.event);
+  art.illumination?.turn(s,clip?.event,bare);
   art.draw({...view,time:moment,moving:!!clip,redraw});
  }
  function pick(x,y,state,legal){return readSquare(art.project,x,y,u.sea.value,state,legal)}

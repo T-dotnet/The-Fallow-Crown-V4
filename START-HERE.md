@@ -146,6 +146,8 @@ In V3 use **Settings → Battle lens** or the lens control in battle. **Action**
 
 All editions have **Auto** by the camera controls. Press **Shift+A** to toggle it or **Esc** to stop after the current order. Auto spends no supplies, pauses when the page is hidden and starts off after every load.
 
+In V4, choose **Cinematic** beside Stop auto, or press **Shift+C**, to hide the controls and film the battle. The camera keeps one steady angle and moves only when the next action would leave the frame. A finishing blow plays in slow motion, and after victory it settles on the company. Tap or move the pointer for **Show controls** and **Stop auto**. **Esc** brings the controls back while Auto keeps playing. V4 remembers the choice for the next time you start Auto. Reduced motion keeps a still, wide view.
+
 On the V2 and V3 campaign timeline, a hero has 3 action points (AP) per round. A move costs 1 AP, most attacks cost 2 and Guard spends the balance. The next enemy acts as soon as the hero runs out of AP or passes. Inspect other portraits without skipping the current turn. A saved battle keeps its deployed gear and party when you visit the village. Finish or restart that encounter to field the new team. Battles saved before initiative keep their original turn rules until then.
 
 **Load game → Copy V1 company** on the V2 menu copies a chosen V1 save from this browser. This replaces the V2 autosave after confirmation. V1 remains independent, and battles in progress stay in their original edition.
