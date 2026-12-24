@@ -112,6 +112,23 @@ for(const [i,id] of finalIds.entries()){
  });
 }
 
+test('the Carmine train follows the Keeper’s shoulders when he bows in defeat',async()=>{
+ const {root,pose}=await cast('daybreak');
+ const train=root.getObjectByName('Carmine train').geometry;
+ const forward=(low,high)=>{
+  const p=train.attributes.position;
+  let z=-Infinity;
+  for(let i=0;i<p.count;i++)if(p.getY(i)>=low&&p.getY(i)<=high)z=Math.max(z,p.getZ(i));
+  return z;
+ };
+ const rest=train.attributes.position.array.slice(),shoulders=forward(1.6,2),hem=forward(0,.4);
+ pose(0,{fall:1,breach:1});
+ assert.ok(forward(1.3,2)>shoulders+.25);
+ assert.equal(forward(0,.4),hem);
+ pose(0);
+ assert.deepEqual(train.attributes.position.array,rest);
+});
+
 test('the paired doors open the full daybreak spillway beneath the last wheel',async()=>{
  const {rear,pose}=await cast('daybreak');
  const ray=new Raycaster(new Vector3(),new Vector3(0,0,-1),0,1.062);
