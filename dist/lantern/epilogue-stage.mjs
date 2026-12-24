@@ -462,9 +462,12 @@ export async function makeEpilogue(canvas,step){
  };
  try{
   step?.('paint');
+  const table=isV5()&&art.illumination?await import('../v5/film/table.mjs'):null;
   const stage=buildEpilogue(art);
   await stage.ready;
   if(isV5())stage.direct(await performance(art,stage));
+  // The common room is indoors: the diorama's lens, no tray.
+  table?.photographed(art);
   step?.('cast');
   u.beacon.value=0;u.sea.value=.02;u.tide.value=.05;u.focus.value=.122;
   step?.('effects');

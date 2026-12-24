@@ -5,6 +5,7 @@ import {heroicClip} from './voices/index.mjs';
 import {lord} from './legend.mjs';
 import {hungerView} from './hunger-film.mjs';
 import {heroicPainting} from './painting.mjs';
+import {isV5} from '../../v5/film/edition.mjs';
 
 // Marks are in the same world coordinates as the live encounter. Ice is
 // seen from Sela's bank, copper from Ivo's. Neither visit changes the party.
@@ -98,11 +99,14 @@ export async function makeHeroicStage(canvas,plan,profile,progress){
  const world=await makeScene(canvas,s,progress);
  const {art,cast}=world;
  world.board=b;
+ const table=isV5()&&art.illumination?await import('../../v5/film/table.mjs'):null;
+ table?.photographed(art);
  if(b.id==='daybreak'){
   try{return await (await import('./hunger-film-stage.mjs')).directHunger(world,s,plan,company)}
   catch(error){world.dispose();throw error}
  }
  const actors=await company(world,b,plan,async()=>null);
+ let aspect=16/9;
  const sparkle=paint.paintBox(art);
  const hue=b.id==='rimeway'?paint.ice:b.id==='stormlift'?[.54,.36,1]:paint.gilt;
  const at=b.point(b.spawn.boss);
@@ -116,6 +120,7 @@ export async function makeHeroicStage(canvas,plan,profile,progress){
   const falling=plan.ending&&shot.index===0;
   const current=plan.ending&&!restoring&&!falling?broken:s;
   const v={...view};
+  if(table&&!reduce&&!plan.ending&&shot.index===0)Object.assign(v,table.reveal(art,v,aspect,p));
   const rite=restoring&&shot.index===gift;
   if(rite)v.entrance=reduce?1:transition(-.38,.42,p);
   world.draw({state:current,view:v,time,clean:true,reduce,redraw:true,afterPose(){
@@ -139,7 +144,8 @@ export async function makeHeroicStage(canvas,plan,profile,progress){
    sparkle.finish();
   }});
  }
- return {board:b,art,cast,draw,resize:world.resize,dispose:world.dispose};
+ const resize=(w,h,...rest)=>{aspect=w/h;return world.resize(w,h,...rest)};
+ return {board:b,art,cast,draw,resize,dispose:world.dispose};
 }
 export function playScene(root,options){
  const plan=heroicPlan(options.id,options.ending);

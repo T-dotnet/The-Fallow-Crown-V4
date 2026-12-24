@@ -1,7 +1,7 @@
 // Render every shot of every V5 cut scene and report errors or fallbacks. Serve
 // dist, then: node tools/qa/v5-films.cjs http://127.0.0.1:8000 /tmp/films [filter]
 // The source pages are dressed as tools/stage-diorama.mjs packages them: V5 and
-// V4-paint flags, and the dioramas' figures. EDITION=v3 renders the same shots
+// V4-paint flags, and the dioramas' figures and sets. EDITION=v3 renders the same shots
 // without them, for comparison. REDUCE=1 asks for reduced motion.
 const {chromium}=require('playwright');
 const fs=require('node:fs');
@@ -13,7 +13,7 @@ const lantern=id=>'/v3/lantern/?v=3&screen=map&battle='+id;
 const swaps=['motion','figures','companions'].map(k=>['/shrine/'+k+'.mjs',k]);
 const importmap=JSON.stringify({
  imports:{...Object.fromEntries(swaps.map(([from,k])=>[from,'/v4/diorama/campaign/'+k+'.mjs'])),
-  '/v5/film/finish.mjs':'/v4/diorama/campaign/finish.mjs'},
+  '/v5/film/finish.mjs':'/v4/diorama/campaign/finish.mjs','/v5/film/table.mjs':'/v4/diorama/campaign/table.mjs'},
  scopes:{'/v4/diorama/':Object.fromEntries(swaps.map(([from])=>[from,from]))}
 });
 async function dress(page){

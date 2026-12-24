@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync} from 'node:fs';
@@ -90,4 +91,26 @@ test('Dask’s jaw follows a recording and returns to rest',()=>{
  assert.ok(position.array.some((v,i)=>v<rest[i]-.002));
  part.userData.say(0);
  assert.deepEqual(position.array,rest);
+});
+
+test('the packaged films stand on the diorama tabletop, and no other edition does',async()=>{
+ const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
+ const view={look:[0,0,0],span:4,yaw:0,pitch:.2};
+ const still=await import('./dist/v5/film/table.mjs');
+ assert.equal(still.reveal({},view,16/9,0),view);
+ await still.tabletop({},null,'glassfen');
+ const stage=read('./tools/stage-diorama.mjs');
+ assert.ok(stage.includes("'/v5/film/table.mjs':V+'campaign/table.mjs'"));
+ const real=await import('./dist/v4/diorama/campaign/table.mjs');
+ for(const name of Object.keys(still))assert.equal(typeof real[name],'function',name);
+ for(const file of ['shrine/cinema-stage.mjs','lantern/film-stage.mjs','lantern/epilogue-stage.mjs','v3/heroic/film.mjs'])
+  assert.match(read('./dist/'+file),/isV5\(\)&&art\.illumination\?await import\('[./]+v5\/film\/table\.mjs'\)/,file);
+});
+
+test('a Version 5 cut scene paints and dresses its set as the battle does',()=>{
+ const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
+ const paint=read('./dist/shrine/lacquer.mjs');
+ assert.match(paint,/washed=canvas\.id==='court'\|\|isV5\(\)&&!!canvas\.closest\?\.\('\.cinema'\)/);
+ assert.match(paint,/washed\?tex\('\.\.\/v4\/art\/washes\.webp'\)/);
+ for(const file of ['shrine/cinema-stage.mjs','lantern/film-stage.mjs'])assert.match(read('./dist/'+file),/const repaint=table\?\.dress\(art,\{act[^]*table\?\.dye[^]*repaint\?\.\(\);/,file);
 });
