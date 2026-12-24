@@ -101,8 +101,9 @@ function enrich(a,p,e,t,options){
  }
  if(!c)return;
  if(!kind&&c.harm)stagger(a,p,t,c);
- // The game's own idle already stoops the badly hurt. Never bend them twice.
- if(c.wound&&!c.dead&&!a.fitting&&!options?.life?.hurt){
+ // The game's own idle already stoops the badly hurt. Never bend them twice,
+ // nor at the end of a heal, where the health read for the cue is stale.
+ if(c.wound&&!c.dead&&!a.fitting&&!options?.life){
   const calm=kind||c.harm?arc(t,-1,-.5,0,.12)+smooth(.88,1,t):1;
   if(calm)wounded(p,c.wound*min(1,calm),p.clock);
  }

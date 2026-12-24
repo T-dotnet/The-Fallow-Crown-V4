@@ -5,7 +5,8 @@ import {cell,cells,bridges,bells} from './dist/v2/board.mjs';
 import {start,apply} from './dist/v2/rules.mjs';
 import {build,level} from './dist/v2/terrain.mjs';
 import {runningWater} from './dist/v2/terrain-water.mjs';
-import {motion} from './dist/v2/terrain-motion.mjs';
+import {motion,settle,lowered} from './dist/v2/terrain-motion.mjs';
+import {turned} from './dist/v2/effects-steps.mjs';
 
 const art={
  solids:new T.Group(),actors:new T.Group(),hidden:new T.Group(),
@@ -295,4 +296,42 @@ test('Herons clear the shallows before the plume forms and return as steam expir
  set(state);assert.ok(world.birds.every(b=>!b.root.visible));
  set({...state,steam:{L7:1}},{event:{kind:'tide',tide:1},progress:.96});
  assert.ok(world.birds.every(b=>b.root.visible));
+});
+
+test('A figure the rules turn after the last clip comes round during it',()=>{
+ let s=start(),turns=0;
+ for(let i=0;i<24&&!s.result;i++){
+  const q=apply(s,'end');
+  assert.ok(q.ok,q.reason);
+  const events=settle(s,q.events,q.state),played=events.reduce(motion,s),last=events.at(-1);
+  for(const u of q.state.units)if(u.hp){
+   const face=last?.turn?.[u.id]??played.units.find(v=>v.id===u.id).face;
+   close(Math.cos(face-u.face),1,.001);
+  }
+  turns+=Object.keys(last?.turn||{}).length;
+  s=q.state;
+ }
+ assert.ok(turns);
+ const e={turn:{extra:2}},yaw=t=>turned(.5,e,'extra','A1',t,false);
+ close(yaw(0),.5);close(yaw(.6),.5);close(yaw(1),2);
+ assert.ok(yaw(.8)>.5&&yaw(.8)<2);
+ close(turned(.5,e,'mire','A1',1,false),.5);
+});
+
+test('A figure the new round releases is roused by the last clip',()=>{
+ const s=start();
+ s.intents=s.intents.map(i=>i.actor==='east'?{...i,interrupted:true}:i);
+ const rested={...s,intents:s.intents.map(i=>({...i,interrupted:false}))},events=[{kind:'tide',hits:[],tiles:[],tide:1}];
+ assert.deepEqual(settle(s,events,rested).at(-1).rouse,['east']);
+ assert.equal(settle(s,events,s),events);
+ assert.deepEqual(settle(rested,events,s).at(-1).slump,['east']);
+});
+
+test('A battle decided after the tide rests with the guards the tide took down',()=>{
+ const s={result:'win',units:[{id:'mara',guard:true}]};
+ assert.equal(lowered(s,[{kind:'guard'},{kind:'tide'},{kind:'win'}]).units[0].guard,false);
+ assert.equal(s.units[0].guard,true);
+ assert.equal(lowered(s,[{kind:'win'}]),s);
+ const going={...s,result:''};
+ assert.equal(lowered(going,[{kind:'tide'}]),going);
 });

@@ -19,7 +19,7 @@ function plant(a,leg,lift,advance,amount){
  foot.rotation.z=mix(foot.rotation.z,-drape,amount);
 }
 
-export function hooves(a,{action,order,progress:t,quiet,time}){
+export function hooves(a,{action,order,progress:t,quiet,time,daze}){
  // The original roll projects the entire silhouette onto the floor,
  // including racks, horns, saddles and each district's crest.
  if(action==='death'&&t>=.191)return;
@@ -64,10 +64,6 @@ export function hooves(a,{action,order,progress:t,quiet,time}){
   neck.rotation.z+=.104*rear-.061*recoil;
   jaw.rotation.x+=.117*rear-.116*stamp+.067*recoil;
   tail.rotation.z+=.246*rear-.161*stamp;
- }else if(action==='stun'){
-  const k=order.kind==='interrupt'?smooth(0,.397,t):1;
-  neck.rotation.x+=.349*k;jaw.rotation.x+=.171*k;
-  tail.rotation.x-=.274*k;
  }else if(action==='hurt'){
   const pain=force(order)*pulse(t,0,.171,.226,.787);
   const side=sin(order.hitAngle||0),front=cos(order.hitAngle||0);
@@ -76,6 +72,10 @@ export function hooves(a,{action,order,progress:t,quiet,time}){
   body.rotation.z+=.195*pain*side;
   neck.rotation.y-=.29*pain*side;
   jaw.rotation.x+=.082*pain;
+ }
+ if(daze){
+  neck.rotation.x+=.349*daze;jaw.rotation.x+=.171*daze;
+  tail.rotation.x-=.274*daze;
  }
  const amount=action==='death'?1-smooth(0,.092,t):1;
  if(!amount)return;

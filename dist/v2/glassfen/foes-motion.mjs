@@ -1,5 +1,6 @@
 // Perform in chest space before the campaign solver fixes the wrists,
 // weapon point, boot contacts and folds. No additive changes after IK.
+import {blend} from '../performance.mjs';
 import * as T from '../../shrine/vendor/three.module.min.js';
 import {clamp,sin,cos,smooth,mix,PI} from '../../shrine/forge.mjs';
 import {pulse,rebound,loft,force} from '../foes-beats.mjs';
@@ -100,8 +101,14 @@ function recoil(p,t,order){
 }
 
 export function patrol(a,p,event,t,options){
- const {action,order,progress,quiet,time}=options;
+ const {action,order,progress,quiet,time,daze}=options;
  const warden=a.id==='mire';
+ // A blocked blow is met from the standing pose and returns to it. The
+ // parry itself has no wind-up, so ease the arms across as heroes do.
+ if(action==='guard'||action==='dodge'){
+  const rest=1-smooth(0,order.kind==='arrow'?.088:.187,t)+smooth(.721,.997,t);
+  if(rest)blend(a,p,null,rest);
+ }
  if(quiet){
   const phase=time+(warden?1.61:6.14),u=phase%11.8;
   const scan=t=>-.269*pulse(t,.38,1.06,2.13,3.98)+.211*pulse(t,5.08,5.54,6.18,7.19);
@@ -130,10 +137,10 @@ export function patrol(a,p,event,t,options){
   // As the knees give, keep the wrist up long enough for the horn
   // recurves and their ivory inlays to roll flat before the arm lands.
   if(!warden&&action==='death')p.hand.y+=.153*pulse(progress,.177,.362,.471,.628);
- }else if(action==='stun'){
-  const amount=order.kind==='interrupt'?smooth(0,.397,progress):1;
-  p.y-=.072*amount;p.lean+=.192*amount;
-  p.pitch+=.327*amount;p.roll-=.122*amount;
-  p.left.y-=.069*amount;
+ }
+ if(daze){
+  p.y-=.072*daze;p.lean+=.192*daze;
+  p.pitch+=.327*daze;p.roll-=.122*daze;
+  p.left.y-=.069*daze;
  }
 }

@@ -4,7 +4,7 @@ import {iconEdition,varda,campaign,board,journey,mapId,cell,bells,point,aim,rule
 import {isV4} from '../v3/routes.mjs';
 import {frameCourt,homeAngle,tacticalBeat,screenPoint,readSquare,frameSquare,stepSquare,zoomCourt,turnCourt,panCourt,model} from './framing.mjs';
 import {bindControls,cycle,tileOrder} from './controls.mjs';
-import {motion} from './terrain-motion.mjs';
+import {motion,settle,lowered} from './terrain-motion.mjs';
 import {duration} from './tempo.mjs';
 import {rite} from '../shrine/callings.mjs';
 import {battleFocus,followAction,manualBeat,summonShot} from './action-camera.mjs';
@@ -256,7 +256,7 @@ function resetChoice(next=mode(),message=''){
 }
 function complete(){
  const out=play.out,filming=cine.active;
- play=null;vm.busy=false;hud.busy(null);vm.state=out.state;
+ play=null;vm.busy=false;hud.busy(null);vm.state=lowered(out.state,out.events);
  if(vm.state.result)vm.auto=false;
  resetChoice(mode(),vm.saveWarning||'');
  // A filmed victory takes its curtain call before the spoils.
@@ -282,7 +282,7 @@ function commit(id,tile){
   return true;
  }
  if(glide){Object.assign(cam,glide.to);glide=null}
- keyboard=false;vm.cursor='';vm.busy=true;play={queue:out.events.slice(),out,frame:vm.state,event:null,elapsed:0,auto:vm.auto};
+ keyboard=false;vm.cursor='';vm.busy=true;play={queue:settle(vm.state,out.events,out.state).slice(),out,frame:vm.state,event:null,elapsed:0,auto:vm.auto};
  if(vm.sound)audio.play('confirm',.7);
  step();return true;
 }

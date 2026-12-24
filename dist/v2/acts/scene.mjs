@@ -126,7 +126,7 @@ function bossFrame(giant,state,e,t,time,reduce){
  const kind=e?.kind==='win'?'ruin':e?.actor==='mara'?e.kind:
   ['strike','bash','riposte'].includes(action)?'companion':action;
  const event=e?{...e,kind,attack:undefined,
-  target:board.point(e.to),hits:hits.filter(h=>h.damage).map(h=>h.id),broken:defeated,defeated}:null;
+  target:board.point(e.to),hits:hits.filter(h=>h.damage).map(h=>h.id),broken:defeated,defeated,prior:true}:null;
  giant.update({parts,event,t,time,reduce});
  giant.root.updateMatrixWorld(true);
  return event;
