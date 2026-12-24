@@ -145,7 +145,7 @@ export function pose(units,s,e,t,moment,reduce,u){
   }else{
    const guard=a.guard&&!(active&&e.kind==='parry')?'parry':null;
    animate(unit,moment,response(a,e,shot),active?animationTime(e,t):t,
-    {perform,received:hit,bearingGuard:!!a.guard,riposte:active&&e.kind==='parry',reduce,dead:a.hp<=0,guard,distance,height:dy,travel,footing,pos:p,yaw});
+    {perform,received:hit,lowering:!!e?.lower?.includes(a.id),bearingGuard:!!a.guard,riposte:active&&e.kind==='parry',reduce,dead:a.hp<=0,guard,distance,height:dy,travel,footing,pos:p,yaw});
   }
  }
  return sample;

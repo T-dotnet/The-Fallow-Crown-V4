@@ -177,6 +177,12 @@ function struck(p,t,e,id){
 // through a riposte and several more attacks. Match only the outside of the
 // clip to the live stance. Leave arrow release and the blade trace alone.
 const posture=['x','y','z','lean','tilt','turn','pitch','look','roll','guarded','rest'];
+function blend(a,p,guard,weight){
+ const base=companionBase(a,p.clock,guard);
+ for(const k of posture)p[k]+=(base[k]-p[k])*weight;
+ p.hand.lerp(base.hand,weight);p.left.lerp(base.left,weight);
+ p.sword.slerp(base.sword,weight);p.shield.slerp(base.shield,weight);
+}
 function bearing(a,p,kind,e,t,options){
  const held=options.bearingGuard??!!options.guard;
  const tide=e.kind==='tide'&&held;
@@ -187,11 +193,7 @@ function bearing(a,p,kind,e,t,options){
  if(!watching&&!tide&&!(held&&options.riposte)&&kind!=='parry'&&kind!=='counter'&&kind!=='dodge')return;
  if(!a.ally&&options.bearingGuard===undefined)return;
  const weight=watching?1:tide?smooth(.59,1,t):1-smooth(0,kind==='arrow'?.088:.187,t)+smooth(.721,.997,t);
- if(!weight)return;
- const base=companionBase(a,p.clock,!tide&&held?'parry':null);
- for(const k of posture)p[k]+=(base[k]-p[k])*weight;
- p.hand.lerp(base.hand,weight);p.left.lerp(base.left,weight);
- p.sword.slerp(base.sword,weight);p.shield.slerp(base.shield,weight);
+ if(weight)blend(a,p,!tide&&held?'parry':null,weight);
 }
 
 // Marko's hook has a short handle. Open the elbow for the near catch,
@@ -356,5 +358,9 @@ export function perform(a,p,e,t,options={}){
   if(ward||options.received?.heal>0||e.order==='dressing'&&options.received)relief(p,t,ward);
  }
  bearing(a,p,kind,e,t,options);
+ // Acts IV and V have no tide. A guard that runs out there comes down at
+ // the end of the last clip before it does.
+ const down=options.lowering?smooth(.72,1,t):0;
+ if(down)blend(a,p,null,down);
  if(a.recruit==='torch'||a.recruit==='marshal')a.vardaBearing?.(p,e,t,options);
 }
