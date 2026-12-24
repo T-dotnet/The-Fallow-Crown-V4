@@ -31,6 +31,25 @@ export function* illuminatedPages(){
    const styles=['combat','rail','matchup',...(page==='glassfen'?['squares']:[])];
    output=output.replace('</head>',styles.map(name=>'<link rel="stylesheet" href="/v4/ui/'+name+'.css">\n').join('')+'</head>');
   }
+  // The towns open on their own painted arrival screen in V4.
+  if(page==='town'){
+   output=output.replace('<link rel="stylesheet" href="/v4/icon.css">\n','$&<link rel="stylesheet" href="/v4/ui/city-arrival.css">\n')
+    .replace('<div id="veil"></div>\n','$&<div id="city-loading" class="city-arrival-screen" role="status">\n'+
+     ' <div class="crossing"><small>Village</small><h1>Village</h1><p>Entering the village…</p></div>\n</div>\n'+
+     '<script src="/v4/town/preview.js"></script>\n');
+  }
+  if(page==='varda'){
+   output=output.replace('<link rel="stylesheet" href="loading.css">\n','$&<link rel="stylesheet" href="/v4/ui/city-arrival.css">\n')
+    .replace("load.querySelector('#progress').hidden=false;\n",`$& }else if(['town','market','tavern','contracts'].includes(new URLSearchParams(location.search).get('screen'))){
+  const load=document.getElementById('load');
+  load.classList.add('city-arrival-screen');
+  load.querySelector('small').textContent='Act III';
+  const screen=new URLSearchParams(location.search).get('screen');
+  const place={town:'Varda',market:'Gilt & Glass',tavern:'The Rain Barrel',contracts:'Tavern contracts'}[screen];
+  load.querySelector('h1').textContent=place;
+  load.querySelector('#loading').textContent=screen==='town'?'Entering Varda…':'Opening '+place+'…';
+`);
+  }
   if(page==='summons'){
    // Keep #order fragments on the gallery itself, without a base element.
    output=output.replace(/((?:src|href)=")([a-z]+\.(?:css|mjs))"/g,'$1/v3/summons/$2"')
