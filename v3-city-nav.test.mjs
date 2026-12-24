@@ -226,7 +226,7 @@ function ward(t){
   assert.equal(location.pathname,'/v3/lantern/');
   let next;
   location.assign=location.replace=to=>{destination(to);next=to};
-  const history={state:null,replaceState(_,title,href){location.href=href}};
+  const history={state:null,replaceState(_,title,href){location.href=href},pushState(_,title,href){location.href=href}};
   Object.assign(globalThis,{document,location,history,cityMount:null});
   await import('./dist/lantern/main.mjs?citynav='+ ++serial);
   const ctx=globalThis.cityMount,{page,chapter:id}=document.body.dataset;

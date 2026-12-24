@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="448" height="84" viewBox="0 0 448 84" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="silk" x1="0" y1=".2" x2="1" y2=".23">
+   <stop stop-color="#56141a"/><stop offset=".12" stop-color="#802112"/><stop offset=".33" stop-color="#b42d1a"/><stop offset=".57" stop-color="#982011"/><stop offset=".75" stop-color="#a72a17"/><stop offset=".9" stop-color="#7a190f"/><stop offset="1" stop-color="#41101b"/>
+  </linearGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+   <stop stop-color="#2f1015" stop-opacity=".85"/><stop offset=".18" stop-color="#ff9040" stop-opacity=".19"/><stop offset=".36" stop-color="#d12518" stop-opacity=".12"/><stop offset=".7" stop-color="#5a0d06" stop-opacity=".1"/><stop offset="1" stop-color="#3c1510" stop-opacity=".84"/>
+  </linearGradient>
+  <linearGradient id="foil" x1="0" y1=".5" x2="1" y2=".6">
+   <stop stop-color="#9b5e29"/><stop offset=".12" stop-color="#fff0ac"/><stop offset=".25" stop-color="#d79948"/><stop offset=".53" stop-color="#fadd8e"/><stop offset=".74" stop-color="#c4823c"/><stop offset=".87" stop-color="#ffe899"/><stop offset="1" stop-color="#b5712e"/>
+  </linearGradient>
+  <path id="seal" d="M16 42L41 31Q54 25 58 10L192 10Q216 10 224 4Q232 10 256 10H390Q394 25 407 31L432 42L407 53Q394 59 390 74H256Q232 74 224 80Q216 74 192 74H58Q54 59 41 53Z"/>
+  <g id="end">
+   <path fill="#eac477" d="M14 41Q38 41 44 33Q40 39 46 42Q40 44 44 51Q38 43 14 43Z"/>
+   <path d="M47 31Q55 26 61 14L202 14M47 53Q55 58 61 70L202 70" fill="none" stroke="#f1bb63" stroke-width=".95"/>
+   <path d="M55 42L69 28L83 42L69 56Z" fill="#5c100b" stroke="#d99b42" stroke-width="1"/>
+   <path d="M69 29L72 39L82 42L72 45L69 55L66 45L56 42L66 39Z" fill="#ffe3a0"/>
+   <circle cx="69" cy="42" r="3.4" fill="#b83317"/>
+   <path d="M56 39Q47 31 52 29Q58 28 55 33Q54 32 56 39ZM60 33C57 25 63 24 66 17Q71 24 60 33ZM72 27Q77 16 94 18C82 19 85 28 72 27ZM76 31Q83 30 87 24Q87 31 76 31Z" fill="#e2ac50" id="vine"/>
+   <use href="#vine" transform="translate(0 84) scale(1 -1)"/>
+   <circle cx="91" cy="42" r="2.1" fill="#e6b35e"/>
+   <circle cx="9" cy="42" r="2.6" fill="#e2b767"/>
+   <path d="M2 38L6 42L2 46L0 42Z" fill="#ac7843"/>
+  </g>
+  <pattern id="flecks" width="46" height="31" patternUnits="userSpaceOnUse">
+   <path d="M3 8L10 7L6 10ZM20 4L23 6L16 6ZM19 21L30 19L23 22ZM40 17L42 15L44 17ZM13 30L6 29L4 28Z" fill="#ffbc56"/>
+   <path d="M12 4L17 1L14 6ZM30 4L31 14L27 12ZM13 15H16L8 21ZM40 24L42 21L44 28ZM13 26L6 23L4 23Z" fill="#280916"/>
+  </pattern>
+ </defs>
+ <use href="#seal" fill="url(#silk)"/>
+ <use href="#seal" fill="url(#edge)"/>
+ <use href="#seal" fill="url(#flecks)" fill-opacity=".095" stroke="url(#foil)" stroke-width="2"/>
+ <use href="#end"/><use href="#end" transform="translate(448 0) scale(-1 1)"/>
+ <path d="M211 12L224 8L237 12L224 11ZM211 72L224 76L237 72L224 73Z" fill="#e9b752"/>
+</svg>

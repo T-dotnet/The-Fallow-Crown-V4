@@ -1,0 +1,62 @@
+<!doctype html>
+<!-- Separate study. The bonus battle of Act I, staged by /v4/diorama/choir/scene.mjs -->
+<html lang="en" data-edition="v3" data-illumination="v4" data-v4-page="choir" data-campaign="true" data-diorama="acts" data-region="choir">
+<head>
+<meta charset="UTF-8">
+<script src="../js/compass.js"></script>
+<script src="../js/study.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101320">
+<title>The Fallow Crown · The Sunken Choir · Diorama</title>
+<meta name="description" content="Ring both bells and defeat the Choir Knight before the tide does.">
+<link rel="icon" href="../v4/ui/wheat-crown.png">
+<link rel="apple-touch-icon" href="../shrine/art/touch.png">
+<link rel="stylesheet" href="../css/v2__screen.css">
+<link rel="stylesheet" href="../css/v2__illumination.css">
+<link rel="stylesheet" href="../css/shrine__arrival.css">
+<link rel="preload" href="../shrine/vendor/cinzel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../shrine/vendor/source.woff2" as="font" type="font/woff2" crossorigin>
+
+<link rel="stylesheet" href="../css/v3__campaign.css">
+<link rel="stylesheet" href="../css/v3__command__command.css">
+<link rel="stylesheet" href="../css/v3__lens__lens.css">
+<script src="../js/compat.js"></script>
+<link rel="stylesheet" href="../css/v4__icon.css">
+<link rel="stylesheet" href="../css/v4__ui__combat.css">
+<link rel="stylesheet" href="../css/v4__ui__rail.css">
+<link rel="stylesheet" href="../css/v4__ui__matchup.css">
+<link rel="stylesheet" href="../css/v4__diorama__acts__battle.css">
+<link rel="stylesheet" href="../css/v4__diorama__realm__gilding.css">
+</head>
+<body>
+<main id="play" aria-label="The Sunken Choir">
+ <canvas id="court" tabindex="0" aria-label="Battlefield. Drag to pan, twist or Shift-drag to turn, pinch to zoom, tap to choose a tile. Use arrow keys and Enter, or choose a destination from the list."></canvas>
+ <div id="marks"></div>
+ <div id="top"></div>
+ <div id="tools" role="group" aria-label="View and tactics"></div>
+ <div id="inspect-tile" hidden></div>
+ <div id="dock"></div>
+ <div id="beats" role="status"></div>
+ <div class="sr" id="voice" aria-live="polite"></div>
+</main>
+<dialog id="paper"></dialog>
+<div id="load" class="battle-arrival" data-curtain>
+ <div class="crossing">
+  <small>The Fallow Crown</small>
+  <h1></h1>
+  <div id="progress" role="progressbar" aria-label="Opening the battlefield"><div></div></div>
+  <p id="loading" role="status">Preparing the battlefield…</p>
+  <nav id="rescue" aria-label="Loading options" hidden><button type="button">Try again</button><a href="../visit/">Gallery</a></nav>
+ </div>
+</div>
+<noscript><div id="no-script">
+ <strong>The Fallow Crown</strong>
+ <p>Enable JavaScript and reload this page to play. You can also watch gameplay without JavaScript.</p>
+ <a href="/visit/">Visit the gallery</a>
+</div></noscript>
+<script defer src="../js/passage.js" data-passage="battle"></script>
+<script type="module">
+ import {boot} from '../js/arrival.js';
+ boot(document.getElementById('load'),'choir',()=>import('../js/choir.js'));
+</script>
+</body></html>

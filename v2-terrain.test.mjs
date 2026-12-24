@@ -224,6 +224,14 @@ test('Frost on a cantor survives the interrupt and keeps the original playback s
  assert.deepEqual(s,original);
 });
 
+test('A wheel’s spill or prism does not turn the hero who set it off',()=>{
+ const s=start(),mara=s.units.find(u=>u.id==='mara'),to=cells.find(c=>c.id!==mara.at).id;
+ for(const order of ['spill','prism']){
+  const next=motion(s,{kind:'ring',order,actor:'mara',from:mara.at,to,hits:[],signal:{}});
+  assert.equal(next.units.find(u=>u.id==='mara').face,mara.face);
+ }
+});
+
 test('A fire arrow melts protected planks into steam before the next volley',()=>{
  const s=follow('select sela, frost D6');
  const {events,state}=order(s,'end');

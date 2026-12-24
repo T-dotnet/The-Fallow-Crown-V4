@@ -1,0 +1,339 @@
+/* The studies' shared dress. Words and small painted icons rest on the scene;
+   shade, never a box, keeps them readable. A fine gold rule parts one passage
+   from the next, and a halo marks what is chosen, as it does in an icon. */
+:root {
+ --gold:#e8bd6c;--fine:linear-gradient(90deg,transparent,#e8bd6c80 14%,#e8bd6c80 86%,transparent);
+ --halo:0 0 0 1.5px #ffe3a0,0 0 0 4px #ffd27a2e,0 0 18px #ffc75c73;
+ --ink:0 1px 2px #020817,0 0 10px #020817b3;
+}
+html:is([data-diorama=village],[data-diorama=company]) {
+ --panel:none;--edge:transparent;--hair:#e8bd6c2e;--red:none;--mist:#d3cbb6;--mint:#a9e8d3;--paper:#fff3d8;--lampgold:#ffd98f;
+ & .v-head {z-index:5;background:linear-gradient(#050d22c9,#050d2247 60%,transparent)}
+ & .v-title h1::before {content:"";display:inline-block;width:1.2em;height:1.2em;margin-right:.3em;background:url("../v4/diorama/realm/art/seraph.webp") center/contain no-repeat;vertical-align:-.22em}
+ & #folio :is(.v-round,.v-chip) {border:0;border-radius:0;background:none;box-shadow:none;text-shadow:var(--ink)}
+ & #folio :is(.v-round,.v-chip,.v-seat,.v-place,.c-card,.c-step):hover {background:none;color:#ffe3a0}
+ & .v-round .sigil,& .v-lens .sigil {filter:drop-shadow(0 1px 3px #020817)}
+ & .v-lens {gap:0}
+ /* the foot of the page */
+ & .v-dock {border:0;border-radius:0;background:none;box-shadow:none;isolation:isolate}
+ & .v-dock::before {content:"";position:absolute;inset:-46px -50vw -40px;z-index:-1;pointer-events:none;background:linear-gradient(transparent,#050d22b8 48%,#050d22e6)}
+ & :is(.v-party,.c-rest) {border-color:var(--hair)}
+ & :is(.v-seat,.c-card) {text-shadow:var(--ink)}
+ & #folio :is(.v-seat,.c-card) {border-radius:0;background:none;box-shadow:none}
+ & :is(.v-seat,.c-card) :is(img,i) {width:50px;height:50px;border:0;border-radius:50%;box-shadow:0 0 0 1px #e8bd6c8c}
+ & .c-rest .c-card img {box-shadow:0 0 0 1px #d3cbb64d;filter:saturate(.7) brightness(.86)}
+ & .v-seat.lead img,& .c-card[aria-pressed=true] img {box-shadow:var(--halo);filter:none}
+ & .c-card[aria-pressed=true] {color:var(--lampgold)}
+ & #folio .v-battle {overflow:visible;align-self:center;margin:0 0 0 14px;min-height:76px;padding:8px 62px;justify-content:center;text-align:center;font-size:20px;background:url("../v4/ui/ribbon.svg") center/100% 100% no-repeat;box-shadow:none;border-radius:0;text-shadow:var(--ink)}
+ & #folio .v-battle:hover {filter:brightness(1.18)}
+ & #folio .v-battle .sigil {display:none}
+ & .v-battle img {display:none}
+ /* signs over the village model */
+ & #folio .v-sign {padding:4px 8px;gap:8px;border:0;border-radius:0;background:radial-gradient(closest-side,#050d22c7,#050d2280 60%,transparent);box-shadow:none;text-shadow:var(--ink)}
+ & .v-sign i {width:36px;height:36px;background:none;box-shadow:none}
+ & #folio .v-sign:hover {color:#ffe3a0;filter:none}
+ /* one column of words, fading into the scene */
+ --fade:150px;
+ & .v-sheet {z-index:4;top:0;right:0;bottom:0;padding:84px max(40px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) var(--fade);border:0;border-radius:0;box-shadow:none;overflow:visible;
+  background:linear-gradient(90deg,transparent,#07123024 calc(var(--fade)*.2),#07123073 calc(var(--fade)*.45),#071230c4 calc(var(--fade)*.72),#071230ec var(--fade),#071230f2);text-shadow:0 1px 2px #02081799}
+ & .v-commit {background:none;border:0;padding:12px 2px 0;position:relative;min-height:62px}
+ & .v-commit::before {content:"";position:absolute;inset:0 0 auto;height:1px;background:var(--fine)}
+ & #folio .v-primary {min-height:54px;min-width:178px;padding:0 52px;border-radius:0;background:url("../v4/ui/ribbon.svg") center/100% 100% no-repeat;color:#fff0cf;box-shadow:none;text-shadow:0 1px 2px #3a0905;font-weight:640;font-size:17px}
+ & #folio .v-primary:not(:disabled):hover {background:url("../v4/ui/ribbon.svg") center/100% 100% no-repeat;color:#fff;filter:brightness(1.18)}
+ & #folio .v-primary:disabled {display:none}
+ & #folio .v-quiet {min-height:44px;padding:0 4px;border-radius:0;box-shadow:none;color:var(--lampgold)}
+ & #folio .v-quiet:hover {color:#fff;background:none}
+ & .v-stats {margin:12px 0 0;border-radius:0;background:none;box-shadow:none}
+ & .v-stats div {padding:0 4px}& .v-stats div+div {box-shadow:none}
+ & .v-stats dd {font-size:20px;font-weight:640}& .v-stats dt {font-size:14px}
+ & .v-picks {padding:0 0 12px;border:0}
+ & #folio .recruit,& #folio .recruit:hover {border-radius:0;background:none;box-shadow:none}
+ & #folio .recruit img {width:46px;height:46px;border:0;border-radius:50%;box-shadow:0 0 0 1px #e8bd6c73}
+ & #folio .recruit.picked {color:var(--lampgold)}& #folio .recruit.picked img {box-shadow:var(--halo)}
+ & .v-painting>div {inset-inline:0}& :is(.v-bio,.v-arts) {margin-inline:0}
+ & .v-board {padding:0}& .v-board article {padding:14px 0;border-radius:0;background:none;box-shadow:0 1px var(--hair)}& .v-board img {border-radius:2px}
+ & :is(dialog#swap,#notice) {border:0;border-radius:2px;background:#071230f2;box-shadow:inset 0 0 0 1px #e8bd6c66,0 20px 60px #0009}
+}
+html[data-diorama=village] .v-sheet {width:clamp(540px,46vw,680px)}
+html[data-diorama=company] {
+ & .c-sheet {width:clamp(530px,41vw,610px)}
+ &:has([data-page=member]) .v-dock {right:clamp(530px,41vw,610px)}
+ & .c-person {padding:0 0 4px;gap:4px}
+ & .c-person>div {text-align:left}
+ & .c-person h2 {font-size:28px;font-weight:500;color:#fff3d8}
+ & .c-person h2::first-letter {color:#ff7d50}
+ & .c-person p {color:var(--mist);font-size:16px;margin-top:5px}
+ & #folio .c-step {width:44px;box-shadow:none;border-radius:0}
+ & .c-stats {margin:10px 0 16px;display:flex;justify-content:space-between}
+ & .c-stats div {align-items:flex-start;padding:0}
+ & .c-swap {padding:4px 0 8px}
+ & .c-tabs {gap:0;padding:0;border:0;justify-content:space-between;position:relative}
+ & .c-tabs::after {content:"";position:absolute;inset:auto 0 0;height:1px;background:#e8bd6c40}
+ & #folio .c-tabs button {flex:none;display:block;min-height:44px;padding:10px 1px 11px;border-radius:0;background:none;box-shadow:none;font:580 17px/1.2 var(--ui);color:var(--mist)}
+ & #folio .c-tabs button:hover {color:#fff}
+ & #folio .c-tabs [aria-pressed=true] {color:#ffe3a0}
+ & .c-tabs [aria-pressed=true]::after {inset:auto 0 0;height:2px;border-radius:0;background:#ffd98f;z-index:1}
+ & .c-body {padding:14px 0;scrollbar-color:#e8bd6c4d transparent}
+ & .c-text {margin:0 0 12px;color:var(--mist)}
+ /* what is worn: three small icons on a line */
+ & .c-slots {gap:4px 14px;margin-bottom:8px}
+ & #folio .c-slot {padding:6px 0 8px;border-radius:0;background:none;box-shadow:none;gap:5px}
+ & #folio .c-slot i {width:44px;height:44px;border-radius:50%}
+ & #folio .c-slot[aria-pressed=true] i {box-shadow:var(--halo)}
+ & #folio .c-slot[aria-pressed=true] b {color:#ffe3a0}
+ & #folio :is(.c-two,.c-four) .c-slot {padding:7px 4px;gap:12px}
+ & #folio .c-slot:hover b,& #folio .c-row:hover b,& #folio .c-gems button:hover b {color:#ffe3a0}
+ /* the list */
+ & .c-list {gap:0;border-top:1px solid var(--hair)}
+ & #folio .c-row {grid-template-columns:38px minmax(0,1fr) auto;gap:14px;padding:9px 4px;border-radius:0;background:none;box-shadow:0 1px var(--hair)}
+ & .c-row i {width:36px;height:36px;border-radius:50%}
+ & .c-row b {font-weight:600}
+ & .c-row em {display:none}
+ & #folio .c-row[aria-pressed=true] em {display:block;color:var(--mist)}
+ & #folio .c-row[aria-pressed=true] b {color:#ffe3a0}
+ & #folio .c-row[aria-pressed=true] i {box-shadow:var(--halo)}
+ & .c-row strong {font-weight:560;color:var(--mint)}
+ & :is(.c-switch,.c-paths) {gap:22px;padding:0;border-radius:0;background:none;margin-bottom:8px}
+ & #folio :is(.c-switch,.c-paths) button {flex:none;padding:4px 0;border-radius:0;background:none;box-shadow:none;min-height:40px;color:var(--mist)}
+ & #folio :is(.c-switch,.c-paths) [aria-pressed=true] {color:#ffe3a0;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:7px}
+ & .c-school select {border:0;border-bottom:1px solid #e8bd6c66;border-radius:0;background:#0a1638;padding:0 4px}
+ & .c-tree {height:410px}
+ & .c-tree i {width:46px;height:46px;background:#0a1638;box-shadow:0 0 0 1px #e8bd6c59}
+ & #folio .c-tree .sigil {width:30px;height:30px}
+ & .c-tree path {stroke:#e8bd6c40;stroke-width:1}& .c-tree path.on {stroke:#ffd98f}
+ & .c-tree :is(b,small) {background:#071230;border-radius:0;text-shadow:none}
+ & .c-school b {font:640 18px/1 var(--ui)}
+ & .c-tree .known i {background:#0a1638;box-shadow:0 0 0 1.5px var(--mint)}
+ & .c-tree .ready i {box-shadow:0 0 0 1.5px #ffd98f}
+ & #folio .c-tree [aria-pressed=true] i {box-shadow:var(--halo)}
+ & .c-gems {gap:14px 6px}
+ & #folio .c-gems button {padding:4px 2px;border-radius:0;background:none;box-shadow:none}
+ & .c-gems i {width:62px;height:62px;border-radius:50%}
+ & #folio .c-gems [aria-pressed=true] {background:none;box-shadow:none;& i{box-shadow:var(--halo)}& b{color:#ffe3a0}}
+ & .c-bench {margin-top:16px;border-radius:0;background:none;box-shadow:0 -1px var(--hair)}
+ & .c-bench summary {padding:12px 0}& .c-bench div {padding:3px 0}& .c-bench p {padding:6px 0}
+ & #folio .c-bench button {box-shadow:none;border-radius:0;color:var(--lampgold);padding:0 8px}
+ & .c-dyes {grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 8px;padding-top:8px}
+ & #folio .c-dyes button {padding:2px;border-radius:0;background:none;box-shadow:none}
+ & .c-dyes i {width:46px;height:46px;box-shadow:0 0 0 1px #e8bd6c73}
+ & #folio .c-dyes [aria-pressed=true] {background:none;box-shadow:none;color:#ffe3a0;& i{box-shadow:var(--halo)}}
+ & .c-commit {gap:8px 14px}
+ /* moves: small icons at the figure's feet, named on touch */
+ & .c-moves {bottom:134px;gap:10px;right:clamp(530px,41vw,610px)}
+ & #folio .c-moves button {position:relative;width:44px;height:44px;padding:0;justify-content:center;border:0;border-radius:50%;background:radial-gradient(#071230b3 40%,transparent 72%)}
+ & .c-moves span {position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding:0 0 4px;white-space:nowrap;text-shadow:var(--ink);opacity:0;transition:opacity .15s}
+ & .c-moves button:is(:hover,:focus-visible) span {opacity:1}
+}
+@media(max-width:1099px) and (min-width:700px){
+ html[data-diorama=company] {--fade:90px;& .c-sheet {width:430px;padding-right:22px}& .c-moves {right:400px}&:has([data-page=member]) .v-dock {right:400px;max-width:none}}
+}
+@media(max-width:699px){
+ html[data-diorama=village] .v-sheet {width:auto}
+ html:is([data-diorama=village],[data-diorama=company]) {
+  & .v-sheet {top:auto;padding:30px 18px max(12px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#071230d9 34px,#071230f0 90px)}
+  & .v-title h1::before {display:none}
+  & :is(.v-seat,.c-card) :is(img,i) {width:40px;height:40px}
+  & .v-places {border-bottom-color:transparent}
+  & .v-commit {min-height:54px;padding:8px 0 0}
+ }
+ html[data-diorama=company] {
+  & .c-sheet {width:auto}& .c-person h2 {font-size:23px}& .c-stats {margin:6px 0 6px}& #folio .c-tabs button {font-size:16px;padding:9px 0}
+  & .c-moves {right:0;bottom:calc(62dvh - 8px);justify-content:center;gap:6px}
+ }
+}
+
+/* Both battles */
+html[data-diorama]:not([data-diorama=village],[data-diorama=company]) #play#play {
+ --deep:none;--line:transparent;--line-soft:#e8bd6c2e;--inset:0 0 #0000;--lift:0 0 #0000;
+ & #top#top :is(.v3-menu,button.sky-dial,.g3-menu,.g3-auto) {border:0;border-radius:0;background:none;box-shadow:none;text-shadow:var(--ink)}
+ & #top#top .g3-initiative .v4-caption,& #top#top .g3-initiative [aria-current] .v4-caption {background:none;text-shadow:var(--ink)}
+ & #tools#tools {border:0;background:none;box-shadow:none;text-shadow:var(--ink)}
+ & #tools #g3-kit#g3-kit::before {background:none;border:0;box-shadow:none}
+ & #tools#tools#tools button {border:0;border-radius:0;background:none;box-shadow:none;border-color:transparent;text-shadow:var(--ink)}
+ & #tools#tools#tools button:is([aria-pressed=true],[aria-expanded=true],:hover) {background:none;color:#ffe3a0}
+ & #tools#tools#tools button[aria-pressed=true] :is(svg,i,.sigil) {filter:drop-shadow(0 0 5px #ff8a4d) brightness(1.15)}
+ & #tools #camera-tray#camera-tray:not([hidden]) {background:#050d22c7;border:0;border-radius:2px}
+ & #dock#dock#dock :is(.advice,.aim,.palette,.g3-hint,.g3-aim,.g3-book):not(.lethal,.warning) {border:0;border-radius:2px;background:#050d22b8;box-shadow:none}
+ & #dock#dock#dock :is(.advice,.g3-hint):not(.lethal,.warning) {background:radial-gradient(closest-side,#050d22d9,#050d228c 65%,transparent);text-shadow:var(--ink)}
+ & #dock#dock#dock .hint {border:0;clip-path:none;border-radius:0;box-shadow:none;background:radial-gradient(closest-side,#050d22d9,#050d228c 65%,transparent);text-shadow:var(--ink)}
+ & #dock#dock#dock .hint button {border:0;box-shadow:none;background:none;color:#ffe3a0}
+ & #dock#dock#dock :is(.advice,.g3-hint) button {border:0;background:none;box-shadow:none;color:#ffe3a0}
+ & #dock#dock#dock :is(.advice,.g3-hint) :is(p,span,strong) {outline:0}
+ & #brood#brood {width:236px;border:0;border-radius:0;box-shadow:none;background:none;text-shadow:var(--ink);
+  & h2 {border-color:#e8bd6c2e}& .bar {height:3px;box-shadow:none;background:#0009}& .boss .bar {height:4px}
+  & button:hover {background:none;color:#ffe3a0}& .soon {background:none}& small strong {font-size:18px}}
+}
+@media(min-width:760px) and (min-height:611px){
+ html[data-diorama]:not([data-diorama=village],[data-diorama=company]) #play#play {
+  &::before,&::after {pointer-events:none}
+  & #dock#dock#dock {
+   &::before {content:"";position:absolute;inset:auto -50vw -30px;height:176px;z-index:-1;pointer-events:none;background:linear-gradient(transparent,#050d22b3 46%,#050d22e0)}
+   & .stack:is(.v3-rail,.g3-row):is(.v3-rail,.g3-row) {width:min(1200px,100%);border:0;border-radius:0;background:none;box-shadow:none;text-shadow:var(--ink)}
+   & .stack :is(.v3-actor,.g3-portrait):is(.v3-actor,.g3-portrait):is(.v3-actor,.g3-portrait) {border:0;background:none;box-shadow:none}
+   & .stack :is(.v3-life,.g3-life):is(.v3-life,.g3-life) {height:5px;box-shadow:none}
+   & .stack :is(.v3-gauge,.g3-resources) i i {height:3px}
+   & .stack :is(.v3-order,.g3-order):is(.v3-order,.g3-order):is(.v3-order,.g3-order) {
+    border-radius:0;background:none;box-shadow:none;
+    & >i {width:42px;height:42px;border-radius:50%}
+    & kbd {display:none}
+    &:not([aria-disabled=true]):hover {background:none}
+    &[aria-pressed=true] {background:none;box-shadow:none;color:#ffe3a0}
+    &[aria-pressed=true] >i {box-shadow:var(--halo)}
+    &[aria-pressed=true] >i::after {content:none}
+   }
+   & .stack :is(.v3-end,.g3-end):is(.v3-end,.g3-end):is(button) {
+    flex-direction:row;gap:6px;min-width:178px;min-height:58px;margin:0 0 0 12px;align-self:center;padding:0 34px;border-radius:0;background:url("../v4/ui/ribbon.svg") center/100% 100% no-repeat;box-shadow:none;color:#fff0cf;text-shadow:0 1px 2px #3a0905;
+    &::before,&::after {content:none}
+    & svg {width:24px;height:28px}
+    &:hover {color:#fff;filter:brightness(1.18)}
+   }
+  }
+ }
+}
+/* The same console on a phone: no boxes, a small ribbon to end the turn. */
+@media(max-width:759px),(max-height:610px){
+ html[data-diorama]:not([data-diorama=village],[data-diorama=company]) #play#play {
+  & #dock#dock#dock {
+   &::before {content:"";position:absolute;inset:auto -20px -20px;height:200px;z-index:-1;pointer-events:none;background:linear-gradient(transparent,#050d22c4 44%,#050d22ee)}
+   & .stack:is(.v3-rail,.g3-row):is(.v3-rail,.g3-row) {border:0;border-radius:0;background:none;box-shadow:none;text-shadow:var(--ink)}
+   & .stack:is(.v3-rail,.g3-row)::before,& .stack:is(.v3-rail,.g3-row)::after {content:none}
+   & .stack :is(.v3-actor,.g3-portrait):is(.v3-actor,.g3-portrait):is(.v3-actor,.g3-portrait) {border:0;background:none;box-shadow:none}
+   & .stack :is(.v3-life,.g3-life):is(.v3-life,.g3-life) {height:5px;border:0;box-shadow:none}
+   & .stack :is(.v3-orders,.g3-commands):is(.v3-orders,.g3-commands) {border:0;background:none;box-shadow:none}
+   & .stack :is(.v3-order,.g3-order):is(.v3-order,.g3-order):is(.v3-order,.g3-order) {
+    border:0;border-radius:0;background:none;box-shadow:none;
+    &::before,&::after {content:none}
+    & >i {border-radius:50%}
+    &[aria-pressed=true] {color:#ffe3a0}
+    &[aria-pressed=true] >i {box-shadow:var(--halo)}
+    &[aria-pressed=true] >i::after {content:none}
+   }
+   & .stack :is(.v3-end,.g3-end):is(.v3-end,.g3-end):is(button) {
+    border:0;border-radius:0;background:url("../v4/ui/ribbon.svg") center/100% 100% no-repeat;box-shadow:none;color:#fff0cf;text-shadow:0 1px 2px #3a0905;
+    &::before,&::after {content:none}
+    & svg {display:none}
+   }
+   & .stack.v3-rail.v3-rail.v3-rail:not(.g3-row) {grid-template-columns:minmax(0,1fr) 78px}
+   & .stack .v3-end.v3-end.v3-end:is(button) {width:88px;margin:0 -6px 0 0;padding:0 11px;background-size:100% 44px;font-size:14px;line-height:1;white-space:nowrap}
+   & .g3-portrait.g3-portrait .g3-vitals strong {font-size:15px;white-space:nowrap}
+   & .g3-portrait.g3-portrait .g3-vitals {white-space:nowrap;gap:5px}
+   & .g3-portrait.g3-portrait .g3-vitals >small {display:none}
+   & .g3-end.g3-end:is(button) {width:104px;padding:0 14px;min-height:46px;right:0}
+   & .g3-portrait.g3-portrait {max-width:calc(100% - 114px)}
+  }
+ }
+}
+/* Arts, bag, tiles and targets: a ruled list on dark glass. A summon is
+   named in vermilion instead of standing on a red slab. */
+html[data-diorama]:not([data-diorama=village],[data-diorama=company]) #play#play #dock#dock#dock :is(.palette,.g3-book,.field-orders) {
+ background:#050d22e6;border-top:1px solid #e8bd6c4d;border-bottom:1px solid #e8bd6c4d;
+ & header {border:0;background:none}
+ & button:not(header button):is(button) {
+  border:0;border-radius:0;background:none;box-shadow:inset 0 -1px #e8bd6c2e;
+  &:not([aria-disabled=true]):hover {background:linear-gradient(90deg,transparent,#e8bd6c1f 20%,#e8bd6c1f 80%,transparent)}
+  &[aria-pressed=true] {background:linear-gradient(90deg,transparent,#e8bd6c2b 20%,#e8bd6c2b 80%,transparent);box-shadow:inset 0 -1px #ffd98f}
+  &::before,&::after {content:none}
+  &:focus-visible {outline:2px solid #ffe59c;outline-offset:-2px}
+ }
+ & .choice.summon.summon strong {color:#ff9d7e}
+}
+/* Menus, help, details and results, in both battles: one dark leaf between
+   two gold hairlines. Lines divide; only the main action has a ribbon. */
+html[data-diorama]:not([data-diorama=village],[data-diorama=company]) dialog#paper#paper#paper {
+ border:0;border-radius:0;background:linear-gradient(#0a1638f7,#071029fa);
+ box-shadow:0 0 0 1px #e8bd6c59,0 26px 70px #0109;
+ & >header.page-heading {background:none;box-shadow:none;border:0;&::before,&::after {content:none}}
+ & .page-body {background:none;border:0;box-shadow:none;&::before,&::after {content:none}}
+ & :is(header,.read) button {border:0;border-radius:50%;background:none;box-shadow:none}
+ & h2 {color:#fff0c6}& h2::first-letter {color:#ff7d55}
+ & [id^=tab-][aria-selected=true] {background:none;box-shadow:inset 0 -2px #ffd98f;color:#ffe3a0}
+ & :is(nav,.lo-options) button,& .page-body >button,& .lo-options+button {
+  border:0;border-radius:0;background:none;box-shadow:inset 0 -1px #e8bd6c2e;
+  &::before,&::after {content:none}
+  &:hover {background:linear-gradient(90deg,transparent,#e8bd6c1f 20%,#e8bd6c1f 80%,transparent);color:#ffe3a0}
+ }
+ & .page-body >button:not(.primary) {color:#ff9d7e}
+ & >footer,& .menu-footer {background:none;box-shadow:none;border:0;&::before,&::after {content:none}}
+ & .menu-footer a {border:0;background:none;box-shadow:none;color:#ffe3a0}
+ & :is(.resolve,.primary,.menu-footer button):is(button,a) {
+  border:0;border-radius:0;clip-path:none;min-height:54px;color:#fff0cf;text-shadow:0 1px 2px #3a0905;
+  background:url("../v4/ui/ribbon.svg") center/min(100%,330px) 100% no-repeat;box-shadow:none;
+  &::before,&::after {content:none}
+  &:hover {color:#fff;filter:brightness(1.15)}
+ }
+ & button:focus-visible {outline:2px solid #ffe59c;outline-offset:2px}
+ & :is(.resolve,.primary,.menu-footer button):is(button,a):focus-visible {outline:0;filter:brightness(1.12) drop-shadow(0 0 1px #ffe59c) drop-shadow(0 0 5px #ffe59c)}
+}
+@media(min-width:760px) and (min-height:611px){
+ html[data-diorama]:not([data-diorama=village],[data-diorama=company]) #play#play #dock#dock#dock .stack .g3-end.g3-end.g3-end:is(button) {display:flex;align-items:center;justify-content:center;& span {position:static;margin:0;transform:none}& svg {position:static;margin:0}}
+}
+/* Victory and defeat */
+html[data-diorama]:not([data-diorama=village],[data-diorama=company]) dialog#paper#paper#paper {
+ &:has(.fc-result) {background:none;box-shadow:none}
+ & .fc-result.fc-result {
+  border:0;border-radius:0;background:radial-gradient(90% 60% at 50% 0,#1d4a78b3,transparent),linear-gradient(#0a1638f7,#071029fa);
+  box-shadow:0 0 0 1px #e8bd6c59,0 26px 70px #0109;
+  &::before,&::after {content:none}
+  &[data-outcome=loss] {background:radial-gradient(90% 60% at 50% 0,#7a2430b3,transparent),linear-gradient(#0a1638f7,#071029fa)}
+  & h2::first-letter {color:inherit}
+  & .fc-actions >:is(a,button):is(a,button) {
+   border:0;border-radius:0;clip-path:none;background:none;box-shadow:none;color:#ffe3a0;min-height:56px;
+   &::before,&::after {content:none}
+   &:first-child {background:url("../v4/ui/ribbon.svg") center/100% 100% no-repeat;color:#fff0cf;padding-inline:30px;text-shadow:0 1px 2px #3a0905}
+   &:focus-visible {outline:0;filter:brightness(1.12) drop-shadow(0 0 1px #ffe59c) drop-shadow(0 0 5px #ffe59c)}
+  }
+  & .fc-challenge {border:0;border-top:1px solid #e8bd6c2e;border-radius:0;background:none}
+ }
+}
+/* The village header and next battle, on a narrow phone */
+@media(max-width:699px){
+ html[data-diorama=village] {
+  & .v-head {gap:4px;& .v-title {min-width:0;flex:1 1 auto;gap:2px}& .v-title h1 {font-size:clamp(17px,4.9vw,22px);white-space:nowrap}}
+  & #folio .v-chip {padding:0 6px}
+  & #folio .v-battle {padding:6px 24px;line-height:1.1;font-size:14px;white-space:nowrap;& small {font-size:13px}}
+  & #folio .v-sign {flex-direction:column;gap:0;width:min-content;min-width:104px;padding:8px 14px;font-size:15px;line-height:1.1;text-align:center;background:radial-gradient(closest-side,#050d22f0,#050d22c7 60%,transparent)}
+ }
+}
+@media(max-width:480px){html[data-diorama] dialog#paper#paper#paper .fc-result.fc-result .fc-actions >:is(a,button):is(a,button) {white-space:nowrap;&:first-child {padding-inline:20px;& .sigil {display:none}}}}
+
+/* While the battle plays itself: plain words and one gold line, no plate. */
+html[data-diorama]:not([data-diorama=village],[data-diorama=company]) #play#play {
+ & #beats#beats {background:none;border:0;box-shadow:none;clip-path:none;&::before,&::after {content:none}}
+ & #beats#beats span {border:0;border-radius:0;background:radial-gradient(closest-side,#050d22d9,transparent);box-shadow:none;padding:8px 34px;color:#fff0cf;text-shadow:0 1px 3px #000c}
+ & #beats#beats button,& [data-do=stop-auto][data-do=stop-auto] {
+  border:0;border-radius:0;clip-path:none;background:linear-gradient(90deg,transparent,#e8bd6c,transparent) bottom/100% 1px no-repeat,radial-gradient(closest-side,#050d22d9,transparent);
+  box-shadow:none;color:#ffe3a0;text-shadow:0 1px 3px #000c;
+  &::before,&::after {content:none}
+  &:hover {color:#fff6df}
+  &:focus-visible {outline:2px solid #ffe59c;outline-offset:2px}
+ }
+}
+/* Below a wide desktop the orders stack, so that each keeps its whole name. */
+@media(min-width:1100px) and (max-width:1299px) and (min-height:611px){
+ html[data-diorama]:not([data-diorama=village],[data-diorama=company]) #play#play #dock#dock#dock {
+  & .stack:is(.v3-rail,.g3-row) {grid-template-columns:326px minmax(0,1fr) auto}
+  & :is(.v3-order,.g3-order):is(.v3-order,.g3-order):is(.v3-order,.g3-order) {
+   grid-template-columns:minmax(0,1fr);justify-items:center;justify-content:stretch;padding:4px 2px 7px;row-gap:1px;
+   & >i {grid-row:auto;width:38px;height:38px}
+   & >span:not([data-short]),& >small {grid-column:1;grid-row:auto;justify-self:center;align-self:center;font-size:16px}
+   & >small {font-size:14px}
+  }
+ }
+}
+@media(min-width:760px) and (max-width:1299px) and (min-height:611px){
+ html[data-diorama]:not([data-diorama=village],[data-diorama=company]) #play#play #dock#dock#dock .stack .v3-actor {
+  & .v3-meters {column-gap:12px}& .v3-health {font-size:15px}& .v3-health small {font-size:13px}
+ }
+}
+@media(min-width:760px) and (max-width:1099px) and (min-height:611px){
+ html[data-diorama]:not([data-diorama=village],[data-diorama=company]) #play#play #dock#dock#dock .stack.v3-rail {
+  grid-template-columns:270px minmax(0,1fr) auto;
+  & .v3-actor.v3-actor.v3-actor.v3-actor {padding-left:96px}& .v3-name strong {font-size:15px}
+ }
+}
+/* A phone on its side has one short row for everything. */
+@media(min-width:560px) and (max-height:610px){
+ html[data-diorama]:not([data-diorama=village],[data-diorama=company]) #play#play #dock#dock#dock .stack.v3-rail.v3-rail.v3-rail:not(.g3-row) {
+  width:min(100%,900px);margin-inline:auto;grid-template-columns:clamp(176px,27%,250px) minmax(0,1fr) 94px;column-gap:8px;
+ }
+}

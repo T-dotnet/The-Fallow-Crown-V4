@@ -40,6 +40,12 @@
   <nav id="rescue" aria-label="Loading options" hidden><button type="button">Try again</button><a>Chapter select</a></nav>
  </div>
 </div>
+<script>
+ // The chapter's painting, before the game modules arrive.
+ {const id=new URLSearchParams(location.search).get('battle');
+  const known=['quarry','rimeway','stormlift','firebird','rampart','seedvault','daybreak','kiln','mooring'];
+  document.getElementById('load').style.setProperty('--district','url(/v4/art/'+(known.includes(id)?id:'quarry')+'.webp)')}
+</script>
 <noscript><div id="no-script">
  <strong>The Fallow Crown</strong>
  <p>Enable JavaScript and reload this page to play. You can also watch gameplay without JavaScript.</p>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 68" preserveAspectRatio="none">
+ <defs>
+  <path id="edge" d="M0 34 22 25 28 11 92 9 175 8 180 4 185 8 332 11 338 25 360 34 338 42 332 57 185 60 180 64 175 60 28 57 22 42Z"/>
+  <g id="sprig" fill="#ffda84">
+   <path d="M16 34 37 33 45 20 47 31 58 25 52 33 75 34 52 36 58 43 47 37 45 48 37 35Z"/>
+   <path d="M35 34 43 30 49 34 43 38Z" fill="#ad2213"/>
+   <path d="M22 30 32 24 36 17 40 18 34 26ZM22 38 32 44 36 51 40 50 34 42Z"/>
+   <path d="M76 34 81 31 86 34 81 37Z"/>
+  </g>
+ </defs>
+ <use href="#edge" fill="#b12514" stroke="#edb65e" stroke-width="1.25"/>
+ <path d="M29 14 172 11 164 13 70 16 56 14ZM331 14 182 11 194 13 297 16ZM29 54 180 57 331 54 285 53 158 55 58 51Z" fill="#ed9533"/>
+ <use href="#sprig"/><use href="#sprig" transform="translate(360) scale(-1 1)"/>
+</svg>

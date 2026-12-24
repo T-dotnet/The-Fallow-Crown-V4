@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="name">
+<title id="name">The Fallow Crown</title>
+<defs>
+ <radialGradient id="lake" cx=".49" cy=".45" r=".65">
+  <stop stop-color="#254856"/><stop offset=".54" stop-color="#152e3d"/><stop offset="1" stop-color="#08161f"/>
+ </radialGradient>
+ <linearGradient id="gold" x1="0" x2=".95" y1="0" y2=".84">
+  <stop stop-color="#d47b29"/><stop offset=".19" stop-color="#f8b74e"/><stop offset=".35" stop-color="#ffedac"/>
+  <stop offset=".49" stop-color="#eaa444"/><stop offset=".64" stop-color="#ffda74"/><stop offset=".86" stop-color="#b46523"/><stop offset="1" stop-color="#ffde88"/>
+ </linearGradient>
+ <linearGradient id="band" x1="0" x2="0" y1="0" y2="1">
+  <stop stop-color="#fff5bb"/><stop offset=".43" stop-color="#ffc74f"/><stop offset="1" stop-color="#b05a1c"/>
+ </linearGradient>
+ <linearGradient id="scarf" x1="0" x2="1" y1="0" y2="1">
+  <stop stop-color="#ff8335"/><stop offset=".4" stop-color="#e94517"/><stop offset="1" stop-color="#8f1612"/>
+ </linearGradient>
+ <g id="sunray">
+  <path d="M128 19V41M138 21L136 40M147 23L143 41M158 26L151 44M167 29L159 46" stroke="#57361f" fill="none" stroke-width="1.25"/>
+  <path d="M133 21L132 38M153 24L149 39M172 31L167 43" stroke="#ffdc84" fill="none" stroke-width="1.2"/>
+ </g>
+ <g id="willow">
+  <path d="M123 224Q29 209 18 143Q42 209 123 220Z" fill="#b17033"/>
+  <path d="M94 216Q71 212 54 196L82 200Q95 204 101 216ZM76 211Q55 189 42 195Q54 191 68 200ZM61 199Q47 192 44 175Q61 181 61 199ZM34 178Q18 164 21 146Q36 164 34 178ZM28 173Q12 168 7 151Q20 157 28 173ZM45 191Q22 191 14 178Q34 177 45 191ZM69 209Q37 210 30 199Q56 197 69 209ZM96 220Q76 235 58 223Q77 216 96 220Z" fill="url(#scarf)"/>
+  <path d="M32 175L24 154M55 199L48 183M98 214L65 199M40 188L22 182M60 207L40 202M88 222L69 224" fill="none" stroke="#ffd573" opacity=".52" stroke-width="1.25"/>
+ </g>
+</defs>
+<rect width="256" height="256" rx="45" fill="url(#lake)"/>
+<rect x="6" y="6" width="244" height="244" rx="40" fill="none" stroke="#94623c" stroke-width="1.6"/>
+<rect x="10" y="10" width="236" height="236" rx="36" fill="none" stroke="#b48542" stroke-width=".8" opacity=".55"/>
+<!-- The halo is cast in separate copper-backed gilt sections. -->
+<path d="M22 143A107 107 0 0 1 159 25L154 40L148 45A85 85 0 0 0 43 139ZM164 27A107 107 0 0 1 223 78L204 84L195 77L199 81A85 85 0 0 0 158 48L163 41L159 40ZM225 83A107 107 0 0 1 234 143L212 139A85 85 0 0 0 207 89L214 87L216 91Z" fill="url(#gold)"/>
+<use xlink:href="#sunray" transform="rotate(-90 128 128)"/><use xlink:href="#sunray" transform="rotate(-60 128 128)"/>
+<use xlink:href="#sunray" transform="rotate(-30 128 128)"/><use xlink:href="#sunray"/>
+<use xlink:href="#sunray" transform="rotate(30 128 128)"/><use xlink:href="#sunray" transform="rotate(60 128 128)"/>
+<path d="M26 139A103 103 0 0 1 156 29M166 32A103 103 0 0 1 219 80M222 86A103 103 0 0 1 230 139" fill="none" stroke="#6b3b20" stroke-width="1.1"/>
+<path d="M47 135A81.5 81.5 0 0 1 209 135M54 133A74 74 0 0 1 202 133" fill="none" stroke="#b48648" stroke-width=".93"/>
+<path d="M57 47L59 60L64 57L63 65L74 67L62 70L56 61L51 58ZM95 25L98 32L95 34L100 40L97 46L91 40L95 38L93 32ZM206 65L203 70L201 62L195 59L196 53L189 49L197 50Z" fill="#16292f"/>
+<path d="M46 81L59 89M74 46L76 49M111 41L113 36M183 59L184 54M179 37L183 44M194 64L199 67M222 107L230 102" stroke="#372f2a" stroke-width="1.6" opacity=".66"/>
+<use xlink:href="#willow"/><use xlink:href="#willow" transform="translate(256 0) scale(-1 1)"/>
+<!-- Split coronet and hand-cut central garnet. -->
+<path d="M37 87L70 101L93 123L113 91L128 48L143 91L164 123L186 101L219 87L193 176L169 172L153 159L129 177L107 170L63 176Z" fill="#0b1821" stroke="#0b1821" stroke-width="9" stroke-linejoin="round"/>
+<path d="M41 88L72 106L94 141L114 97L128 55L142 97L162 141L184 106L215 88L193 168L164 164L149 151L129 167L104 163L63 168Z" fill="url(#gold)" stroke="#ffdf91" stroke-width="1.25"/>
+<path d="M128 59L129 151L148 146L164 153L144 131ZM43 90L72 131L88 156L72 107ZM212 92L188 157L162 161L181 144Z" fill="#8e431d" opacity=".72"/>
+<path d="M44 94L65 166L74 156ZM191 113L169 149L186 135ZM127 60L110 113L128 93Z" fill="#fff1b0"/>
+<path d="M128 48L138 66L128 79L118 66ZM38 79L52 86L49 100L34 96ZM218 79L222 96L207 100L204 86Z" fill="url(#band)" stroke="#1b2428" stroke-width="2.4"/>
+<path d="M127 93L148 124L128 154L108 124Z" fill="#172734" stroke="#ffe29a" stroke-width="2.7"/>
+<path d="M128 103L141 124L128 145L115 124Z" fill="url(#scarf)"/>
+<path d="M128 105L128 125L116 124Z" fill="#ffe5aa"/>
+<path d="M141 124L128 145L128 125Z" fill="#91181b"/>
+<path d="M64 174L105 169L130 174L149 158L162 170L192 174L188 190Q128 179 68 190Z" fill="url(#band)" stroke="#ffda81" stroke-width="1.3"/>
+<path d="M76 183Q122 176 172 181L186 183M82 198Q128 189 174 198" fill="none" stroke="#d7994a" stroke-width="3"/>
+<path d="M130 182L141 175L138 179L146 182L149 172L152 184L159 188L146 187L141 182Z" fill="#15232d"/>
+<path d="M128 207L133 220L144 224L133 228L128 241L123 228L112 224L123 220Z" fill="url(#band)"/>
+<path d="M128 218L131 224L128 230L125 224Z" fill="#b53218"/>
+</svg>

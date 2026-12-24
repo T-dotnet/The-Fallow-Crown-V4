@@ -61,13 +61,19 @@ const filmReplay=film&&replay;
 const chronicle=screen==='diary'||filmReplay&&back==='diary'?chronicleReturn('lantern',q):null;
 const showPanel=third&&screen==='relics'&&q.get('panel')==='heroic'?'heroic':villagePanel(q.get('panel'));
 function setPanel(panel,companion){
+ const open=q.has('panel');
  panel=screen==='relics'&&third&&panel==='heroic'?'heroic':villagePanel(panel);
  if(panel)q.set('panel',panel);else q.delete('panel');
  if(third&&screen==='village'){
   const pick=panel==='party'&&partyChoice(companion);
   if(pick)q.set('companion',pick);else q.delete('companion');
  }
- history.replaceState(history.state,'',url);
+ // A village counter gets its own history entry, as in the earlier towns,
+ // so the browser's Back closes it instead of leaving the village.
+ if(screen!=='village')history.replaceState(history.state,'',url);
+ else if(panel&&!open)history.pushState({...history.state,counter:true},'',url);
+ else if(!panel&&open&&history.state?.counter)history.back();
+ else history.replaceState(history.state,'',url);
 }
 function link(screen,battle=id,extra={}){
  const params=new URLSearchParams({v:version,screen,battle});
@@ -196,7 +202,7 @@ const synced=!!history.state?.synced;
 const remember=key=>{
  if(!capture&&!filmReplay&&(!synced||key!==id))book.visit(screen,key);
 };
-if(synced)history.replaceState(null,'',url);
+if(synced)history.replaceState(history.state.counter?{counter:true}:null,'',url);
 if(!capture&&!filmReplay&&heroic&&(book.raw.ending||id==='daybreak'&&book.raw.pendingCoda)){
  leave(challenge(id),true);
 }else if(!capture&&!filmReplay&&book.current.ending&&(battle||prelude||screen==='scene')){
@@ -245,9 +251,16 @@ if(!capture&&!filmReplay&&heroic&&(book.raw.ending||id==='daybreak'&&book.raw.pe
 }
 addEventListener('pagehide',()=>{if(typeof cleanup==='function')cleanup()},{once:true});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+addEventListener('popstate',()=>{
+ if(screen!=='village')return;
+ const now=new URL(location.href).searchParams;
+ for(const key of ['panel','companion'])
+  if(now.has(key))q.set(key,now.get(key));else q.delete(key);
+ cleanup?.show?.(villagePanel(now.get('panel')),partyChoice(now.get('companion')));
+});
 addEventListener('storage',e=>{
  if(!battle&&!film&&(!e.key||e.key===keyFor(edition))){
-  history.replaceState({synced:true},'',url);
+  history.replaceState({...history.state,synced:true},'',url);
   location.reload();
  }
 });

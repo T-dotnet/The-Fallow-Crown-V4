@@ -1,7 +1,7 @@
 // Hospital lamplighter and river watch. These fittings use the original
 // joints and materials, with no new scene nodes or extra texture sheets.
 import {Quaternion} from '../shrine/vendor/three.module.min.js';
-import {PI,TAU,zero,arc,rgb,blend,sin,cos,smooth,
+import {PI,TAU,zero,arc,rgb,blend,mix,sin,cos,smooth,
  METAL,CLOTH,WOOD,GLAZE,GLOW,ENAMEL,STEEL,BROCADE,LEATHER,gilt,gold,brass} from '../shrine/forge.mjs';
 import {direct,engrave,remake,line,wire,bezel,sides} from '../v2/glassfen/foes-craft.mjs';
 import {rollWeave,shoulderPanels} from './civic-weave.mjs';
@@ -256,7 +256,7 @@ function bearing(a,lamp,p,e,t,options){
  const held=options.bearingGuard??!!options.guard;
  const carry=held?(e.kind==='tide'?smooth(.59,1,t):0):
   acting&&e.kind==='guard'?1-smooth(0,.16,t):e.attacker===a.id?0:idle;
- a.restingTool(p,carry);
+ a.restingTool(p,options.lowering?mix(carry,1,smooth(.72,1,t)):carry);
  const scan=sin(p.clock*PI*.4+.63),rock=sin(p.clock*PI*.6);
  // Lida checks the wick, Marko scans the far bank above his buckler.
  p.look+=(lamp?.074*scan:-.113*scan)*(1-travel);

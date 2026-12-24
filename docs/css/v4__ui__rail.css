@@ -1,0 +1,263 @@
+/* A pressed command keeps the same footprint. A small gilt marker, the
+   raised rim and a lit centre distinguish it even without the colour. */
+html[data-illumination=v4][data-v4-page] #play #dock .stack {
+ & :is(.v3-order,.g3-order) {
+  container-type:inline-size;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  line-height:1.08;
+ }
+ & :is(.v3-order,.g3-order):not([aria-pressed=true],[aria-disabled=true])::after {
+  background:radial-gradient(ellipse at 50% 36%,#31466788,transparent 75%),linear-gradient(#1a2c48,#101d35);
+ }
+ & :is(.v3-order,.g3-order)[aria-pressed=true]::after {
+  background:var(--v4-silk),radial-gradient(ellipse at 50% 36%,#389786,#175954 61%,#0a383b);
+  box-shadow:inset 0 0 0 2px #0b302d,inset 0 0 0 3px #e9d89377;
+ }
+ & :is(.v3-order,.g3-order)[aria-pressed=true]::before {
+  inset:-1px;background:linear-gradient(120deg,#ffea93,#b67a2e 28%,#fff9ca 56%,#d8a354 83%,#ffe4a7);
+ }
+ & :is(.v3-order,.g3-order)>span {
+  max-width:calc(100% - 6px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-weight:675;
+ }
+ & :is(.v3-order,.g3-order)>[data-short] {display:none}
+ & :is(.v3-order,.g3-order)>small {white-space:nowrap;font-variant-numeric:tabular-nums}
+ & :is(.v3-order,.g3-order)>small b {margin-left:2px;color:#acf9df;font-weight:670}
+ & :is(.v3-order,.g3-order)>i {flex:none;isolation:isolate}
+ & :is(.v3-order,.g3-order)>i svg {
+  position:absolute;inset:-5%;width:110%;height:110%;filter:drop-shadow(0 2px 1px #05112399);
+ }
+ & :is(.v3-order,.g3-order)[aria-pressed=true]>i::after {
+  content:"";position:absolute;inset:-8%;z-index:-1;opacity:.42;
+  background:var(--v4-halo);pointer-events:none;
+ }
+ & :is(.v3-order,.g3-order)[aria-disabled=true]>i {filter:grayscale(.8);opacity:.65}
+ & .v3-end::after,& .g3-end::before {
+  background:var(--v4-silk),radial-gradient(ellipse at 50% 30%,#b44523,#831f19 60%,#56111a);
+  box-shadow:inset 0 0 0 2px #50121c,inset 0 0 0 3px #f0bd7880;
+ }
+ & :is(.v3-end,.g3-end) span {font-weight:680;color:#fff3d6}
+ & :is(.v3-end,.g3-end)[aria-disabled=true] {filter:grayscale(.8);opacity:.65}
+}
+
+/* The name of an equipped Art can run to several words. On a narrow
+   key the open preview keeps the full name, as does the button's label. */
+@container (max-width:96px){
+ html[data-illumination=v4][data-v4-page] #play #dock .stack :is(.v3-order,.g3-order) {
+  & >[data-long] {display:none}
+  & >[data-short] {display:block}
+ }
+}
+
+/* On larger keys, put price and shortcut on the shoulders so the whole
+   centre is available to the miniature. Keep the button's hit area intact. */
+@media(min-width:1000px) and (min-height:611px) {
+ html[data-illumination=v4][data-v4-page] #play #dock .stack {
+  & :is(.v3-order,.g3-order) {
+   justify-content:end;gap:0;padding-bottom:clamp(7px,.63vw,11px);
+   font:670 clamp(16px,1.3vw,23px)/1.08 var(--ui);
+  }
+  & :is(.v3-order,.g3-order)>i {
+   width:clamp(40px,3.95vw,68px);height:clamp(40px,3.95vw,68px);
+   transform:none;
+  }
+  & :is(.v3-order,.g3-order)>small {
+   position:absolute;top:7px;left:10px;line-height:19px;
+   color:var(--sunlight);font-size:clamp(13px,1vw,17px);font-weight:645;
+  }
+  & :is(.v3-order,.g3-order)>small b {
+   display:block;text-align:left;margin:0;line-height:1;
+  }
+  & :is(.v3-order,.g3-order)>[data-long] {font-size:.82em}
+  & :is(.v3-order,.g3-order)[aria-disabled=true]>small {color:#a8b6c6}
+  & :is(.v3-order,.g3-order)[aria-pressed=true]>small {color:#ffecb3}
+  & :is(.v3-order,.g3-order)[aria-pressed=true]>span::before {
+   content:"";width:7px;height:7px;position:absolute;top:-3px;left:calc(50% - 4px);
+   background:var(--v4-leaf);transform:rotate(45deg);box-shadow:0 0 0 1px #4d3622;
+  }
+  & :is(.v3-end,.g3-end) {
+   gap:3px;justify-content:center;font-size:clamp(16px,1.25vw,22px);
+  }
+  & .g3-end svg,& .v3-end .v3-enamel {width:clamp(36px,3.3vw,59px)}
+  & .v3-end {margin-left:5px}
+  & .v3-end .v3-fleur {display:none}
+  & .v3-end span {padding-bottom:0}
+
+  /* Gold segments count actions and jade ones count Focus. Their
+     lengths adapt to each character's actual capacity. */
+  & :is(.g3-stats,.v3-meters) {row-gap:clamp(6px,.5vw,9px)}
+  & :is(.g3-resources,.v3-resources) {
+   display:grid;grid-template-columns:1fr 1.15fr;gap:clamp(10px,1vw,16px);
+   font-variant-numeric:tabular-nums;
+  }
+  & :is(.g3-ap,.g3-focus,.v3-gauge) {
+   display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px;
+   font:630 clamp(14px,1.08vw,19px)/1.1 var(--ui);color:var(--sunlight);
+  }
+  & .g3-focus,& .v3-gauge[data-meter=Focus] {color:var(--sea-light)}
+  & :is(.g3-ap,.g3-focus,.v3-gauge)>b {color:var(--v4-cream);font-size:1em}
+  & .v3-gauge small {color:#c0ccdc;font-weight:530;font-size:.93em}
+  & :is(.g3-resources span>i,.v3-gauge>span) {
+   grid-column:1/-1;display:flex;gap:3px;margin:0;
+  }
+  & :is(.g3-resources i i,.v3-gauge i) {
+   flex:1;transform:none;border-radius:1px;aspect-ratio:auto;min-width:0;
+   margin:0;height:clamp(5px,.4vw,7px);background:#081425;
+   border:1px solid color-mix(in srgb,currentColor 48%,transparent);
+  }
+  & :is(.g3-resources i.g3-full,.v3-gauge i[data-lit]) {
+   background:linear-gradient(#fff8,transparent 50%,#34150047),currentColor;
+   border-color:currentColor;box-shadow:0 0 4px #f3b55014;
+  }
+ }
+}
+@media(max-width:535px){
+ html[data-illumination=v4][data-v4-page] #play #dock .stack .g3-order {
+  gap:0;padding-block:3px 6px;
+  & >i {width:calc(var(--g3-icon)*.8);height:calc(var(--g3-icon)*.8)}
+ }
+}
+@media(max-height:510px){
+ html[data-illumination=v4][data-v4-page] #play #dock .stack :is(.g3-order,.v3-order) {
+  gap:0;
+  & >i {transform:scale(.92)}
+ }
+}
+@container (max-width:60px){
+ html[data-illumination=v4][data-v4-page] #play #dock .stack :is(.v3-order,.g3-order)>small:has(b) {
+  font-size:11px;letter-spacing:0;
+  & b {margin-left:0}
+ }
+}
+
+/* Leave a clear gap between the suggested square and its pennant.
+   The rune and beacon still point to the centre of their own landings. */
+@media(max-width:535px),(max-height:510px) {
+ html[data-illumination=v4][data-encounter=glassfen] #marks {
+  & .tile.focus.candidate {
+   min-width:32px;min-height:24px;font-size:14px;
+   transform:translate(-50%,calc(-100% - 7px));
+  }
+  & .tile.post {width:44px;height:24px;font-size:13px}
+ }
+}
+
+/* Keep the board's measured command height. Only the transparent painting
+   rises above it, so the exposed part never catches a click on a tile. */
+@media (min-width:760px) and (min-height:611px) {
+ html[data-illumination=v4][data-v4-page] #play #dock:has(.stack:is(.v3-rail,.g3-row)) {
+  inset-inline:env(safe-area-inset-left) env(safe-area-inset-right);
+  bottom:env(safe-area-inset-bottom);
+  --bust:clamp(110px,11.4vw,194px);
+  --portrait-panel:linear-gradient(90deg,#771d16cf,#451522e0 57%,#1c1323f2),url("../v4/art/brocade.webp") center/cover;
+  & .stack:is(.v3-rail,.g3-row) {
+   width:100%;--v3-hero:clamp(320px,31.5vw,570px);--g3-ledger:0px;
+   border:0;border-top:1px solid #fcd17d;border-radius:0;
+   background:var(--folio-ground);box-shadow:0 -3px 10px #010b1885,inset 0 3px #401413,inset 0 4px #b7904e;
+   padding:6px clamp(9px,1.2vw,24px) 5px 0;
+   overflow:visible;
+  }
+  & .stack.g3-row {grid-template-columns:var(--v3-hero) minmax(0,1fr) auto}
+  & .stack:is(.g3-row,.v3-rail)::before,& .stack.g3-row::after {content:none}
+  & .stack :is(.v3-actor,.g3-portrait) {
+   align-self:stretch;isolation:isolate;overflow:visible;
+   padding:0 1.45vw 0 1vw;gap:1.2vw;justify-content:space-evenly;
+   border-right:1px solid #e5b76299;
+  }
+  & .stack :is(.v3-actor,.g3-portrait)::before {
+   content:"";position:absolute;inset:-3px 0 -5px;z-index:-1;
+   background:var(--portrait-panel);box-shadow:inset 0 1px #f3b457,inset 0 -2px #a57037;
+  }
+  & .stack :is(.v3-actor,.g3-portrait)[data-key=mara] {
+   padding-left:calc(var(--bust) + 1.2vw);
+   & :is(.v3-icon,.g3-locket) {
+    position:absolute;left:0;bottom:-5px;width:var(--bust);height:auto;aspect-ratio:4/5;
+    border-radius:0;background:url("../shrine/art/combat-mara.webp") left bottom/contain no-repeat;
+    filter:drop-shadow(2px -2px 5px #2f0c0e5e);pointer-events:none;
+   }
+   & :is(.v3-face,.v3-nimbus,.g3-face,.g3-illumination) {display:none}
+   & :is(.v3-name,.g3-vitals) strong::after {content:none !important}
+  }
+  & .stack :is(.v3-meters,.g3-stats) {
+   width:100%;grid-template-columns:minmax(0,1fr);grid-template-areas:"name" "hp" "life" "reserve";
+   row-gap:clamp(3px,.32vw,6px);
+  }
+  & .stack :is(.v3-name,.g3-vitals) {
+   display:flex;flex-flow:column;gap:3px;align-items:center;justify-content:center;
+   & strong {
+    font:680 clamp(18px,1.65vw,30px)/1.05 Cinzel,serif;text-align:center;width:100%;
+    color:var(--v4-cream);text-shadow:0 1px 2px #2f0e09;
+    border-bottom:1px solid #d6a96661;padding-bottom:2px;
+   }
+   & >:is(em,small) {position:absolute;left:.6vw;bottom:3px;color:#ffe3a9;background:#220f19d9;padding:3px 6px;border:1px solid #edc98b70}
+   & >span {margin:auto}
+  }
+  & .stack :is(.v3-health,.g3-vitals>span) {justify-content:center;font-size:clamp(15px,1.25vw,23px);line-height:1}
+  & .stack .v3-life::before {background:linear-gradient(#b3f8de,#63c8ac 48%,#338c85)}
+  & .stack .g3-life {background:linear-gradient(to right,transparent var(--hp),#1a1220 var(--hp)),linear-gradient(#b3f8de,#63c8ac 48%,#338c85)}
+  & .stack :is(.v3-order,.g3-order):not([aria-pressed=true])::before {background:linear-gradient(transparent,#be9656a6,transparent) left/1px 100% no-repeat}
+  & .stack :is(.v3-order,.g3-order):not([aria-pressed=true])::after {background:none}
+  & .stack :is(.v3-order,.g3-order):not([aria-disabled=true],[aria-pressed=true]):hover::after {background:var(--folio-ruby)}
+  & .stack .v3-end::after,& .stack .g3-end::before {background:var(--folio-ruby)}
+ }
+}
+
+/* A painted bust can rise above the command bar without changing board size. */
+.battle-bust{display:none}
+@media(min-width:760px) and (min-height:611px){
+ html[data-illumination=v4][data-v4-page] #play #dock .stack {
+  --portrait-width:clamp(110px,11.4vw,194px);
+  & .battle-bust{
+   display:block;position:absolute;left:0;bottom:-5px;width:var(--portrait-width);
+   aspect-ratio:4/5;pointer-events:none;z-index:1;
+   & img{display:block;width:100%;height:100%;object-fit:fill;filter:drop-shadow(1px 0 3px #160d13aa)}
+  }
+  & .battle-bust.painted-crop{
+   background:url("../v4/ui/halo.svg") center 12% / 95% auto no-repeat;
+   & img{
+    position:absolute;bottom:0;width:100%;height:auto;aspect-ratio:1;object-fit:cover;
+    clip-path:polygon(28% 1%,69% 0%,88% 13%,96% 35%,91% 61%,100% 81%,100% 100%,0 100%,0 82%,12% 65%,8% 39%,13% 18%);
+   }
+  }
+  & :is(.v3-actor,.g3-portrait):has(.battle-bust){
+   padding-left:calc(var(--portrait-width) + .9vw);
+   & :is(.v3-icon,.g3-locket){display:none}
+   & :is(.v3-name,.g3-vitals) strong::after{content:none}
+  }
+ }
+}
+@media(min-width:760px) and (min-height:611px){
+ html[data-illumination=v4][data-v4-page] #play #dock .stack :is(.v3-actor,.g3-portrait)[data-key]:has(.battle-bust) :is(.v3-name,.g3-vitals) strong::after{content:none}
+ html[data-illumination=v4][data-v4-page] #play #dock .stack :is(.v3-actor,.g3-portrait)[data-key]:has(.battle-bust) :is(.v3-name,.g3-vitals)>:is(em,small){display:none}
+}
+@media(min-width:760px) and (min-height:611px){
+ html[data-illumination=v4][data-v4-page] #play #dock .stack :is(.v3-actor,.g3-portrait)[data-key]:has(.battle-bust){
+  padding-left:calc(var(--portrait-width) + 22px);
+ }
+}
+
+@media(min-width:760px) and (max-width:999px) and (min-height:611px){
+ html[data-illumination=v4][data-v4-page] #play #dock .stack {
+  --portrait-width:120px;
+  & :is(.v3-actor,.g3-portrait)[data-key]:has(.battle-bust){
+   padding-left:136px;padding-right:18px;
+   & :is(.v3-name,.g3-vitals) strong{font-size:18px;overflow:visible;text-overflow:clip}
+  }
+ }
+}
+
+
+/* One continuous painted band beneath the portrait, orders and End turn. */
+@media(min-width:760px) and (min-height:611px){
+ html[data-illumination=v4][data-v4-page] #play #dock:has(.stack:is(.v3-rail,.g3-row)) .stack:is(.v3-rail,.g3-row){
+  background:var(--v4-silk),linear-gradient(90deg,#76291f,#64232a 38%,#58212a 72%,#69251e);
+  border-top:1px solid #edbd71;
+  box-shadow:inset 0 3px #4c1719,inset 0 4px #b68b4b,inset 0 -2px #b88b46,0 -3px 12px #07101b80;
+ }
+ html[data-illumination=v4][data-v4-page] #play #dock:has(.stack:is(.v3-rail,.g3-row)) .stack :is(.v3-actor,.g3-portrait)::before{
+  background:none;box-shadow:none;
+ }
+ html[data-illumination=v4][data-v4-page] #play #dock:has(.stack:is(.v3-rail,.g3-row)) .stack :is(.v3-order,.g3-order):not([aria-pressed=true])::after{
+  background:none;box-shadow:none;
+ }
+}

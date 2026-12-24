@@ -347,3 +347,9 @@ body #notice {top:auto;bottom:var(--B);width:max-content;z-index:10}
  html[data-campaign=true] #folio .world-head .side>div {min-width:0;overflow-wrap:anywhere}
  html[data-campaign=true] #folio .world-head .sup {letter-spacing:.045em}
 }
+/* At 320px, give the district and shop names their full width. */
+@media(max-width:340px){
+ html[data-campaign=true] #folio .world-head :is(.side,nav) {gap:3px}
+ html[data-campaign=true] #folio .world-head .sup {letter-spacing:0;font-size:9.5px}
+ html[data-campaign=true] #folio .world-head h1 {white-space:normal;line-height:1.05}
+}
