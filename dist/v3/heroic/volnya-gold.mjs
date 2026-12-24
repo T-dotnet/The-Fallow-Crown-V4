@@ -3,6 +3,7 @@
 import {add,sub,mul,lerp,shift,cross,unit,front,PI,TAU,sin,cos,tint,blend,
  ENAMEL,METAL,GLOW} from '../../shrine/forge.mjs';
 import {piece,cabochon,foil,sweep,basis} from '../../lantern/phoenix-gold.mjs';
+import {grain} from '../command/spirit-sculpt.mjs';
 
 export {piece,cabochon,foil,sweep,basis};
 export const sides=[-1,1],ink='0b0c28',plum='42164d',lapis='142a70',azure='235ac6',
@@ -27,25 +28,42 @@ export function vane(m,a,b,n,w,{bend=[0,0,0],base=lapis,mid=azure,tip=cyan,
  };
  const outline=split?[[0,.221],[.219,.78],[.458,1],[.642,.82],[.603,.49],[.693,.739],[.847,.394],[1,.005]]:
   [[0,.22],[.297,.913],[.483,1],[.762,.615],[1,.005]];
- let prev;
- for(const [j,[t,width]] of outline.entries()){
-  const p=pt(t,0,.331*width),r=pt(t,width,0),l=pt(t,-width,.04*width);
-  if(prev){
-   const shade=t<.51?blend(base,mid,t*1.94):blend(mid,tip,(t-.51)*2);
-   const surf=flare&&j===outline.length-1?GLOW:mat;
-   m.quad(prev.p,p,r,prev.r,shade,surf);
-   m.quad(prev.l,l,p,prev.p,tint(shade,.742),surf);
-   if(rim){
-    const c=j===1?ochre:j===outline.length-1?leaf:rim;
-    const inset=pt(t,.856*width,.083*width);
-    m.quad(prev.r,r,inset,prev.inset,c,METAL);
-   }
+ // Each half of the plate is one curved sheet: more stations along it, and
+ // light that runs over them, with the crease kept down the middle.
+ const steps=grain(m)>1?1:2,last=outline.length-1;
+ const stations=Array.from({length:last*steps+1},(_,i)=>{
+  const j=Math.min(last-1,Math.floor(i/steps)),f=i/steps-j;
+  const [p0,p1,p2,p3]=[j-1,j,j+1,j+2].map(k=>outline[Math.max(0,Math.min(last,k))]);
+  return p1.map((v,k)=>.5*(2*v+(p2[k]-p0[k])*f+(2*p0[k]-5*v+4*p2[k]-p3[k])*f*f+(3*v-p0[k]-3*p2[k]+p3[k])*f*f*f));
+ });
+ const rows=stations.map(([t,width])=>({t,p:pt(t,0,.331*width),r:pt(t,width,0),l:pt(t,-width,.04*width),
+  inset:pt(t,.856*width,.083*width)}));
+ for(const [j,row] of rows.entries()){
+  const along=sub(rows[Math.min(rows.length-1,j+1)].p,rows[Math.max(0,j-1)].p);
+  row.right=unit(cross(along,sub(row.r,row.p)));
+  row.left=unit(cross(along,sub(row.p,row.l)));
+  row.shade=row.t<.51?blend(base,mid,row.t*1.94):blend(mid,tip,(row.t-.51)*2);
+ }
+ const sheet=(corners,surf)=>{
+  for(const k of [0,1,2,0,2,3]){
+   const [p,n,c]=corners[k];
+   m.v(p,n,c,surf);
   }
-  prev={p,r,l,inset:pt(t,.856*width,.083*width)};
+ };
+ for(let j=1;j<rows.length;j++){
+  const prev=rows[j-1],row=rows[j],surf=flare&&j>rows.length-1-steps?GLOW:mat;
+  sheet([[prev.p,prev.right,prev.shade],[row.p,row.right,row.shade],
+   [row.r,row.right,row.shade],[prev.r,prev.right,prev.shade]],surf);
+  sheet([[prev.l,prev.left,tint(prev.shade,.742)],[row.l,row.left,tint(row.shade,.742)],
+   [row.p,row.left,tint(row.shade,.742)],[prev.p,prev.left,tint(prev.shade,.742)]],surf);
+  if(rim){
+   const c=j<=steps?ochre:j>rows.length-1-steps?leaf:rim;
+   m.quad(prev.r,row.r,row.inset,prev.inset,c,METAL);
+  }
  }
  if(shaft){
-  const path=outline.map(([t,width])=>pt(t,0,.345*width));
-  m.tube(path,outline.map(([t])=>w*(.071-.062*t)),shaft===true?gold:shaft,METAL,4);
+  const path=stations.map(([t,width])=>pt(t,0,.345*width));
+  m.tube(path,stations.map(([t])=>w*(.071-.062*t)),shaft===true?gold:shaft,METAL,5);
  }
  if(jewel){
   foil(m,pt(.321,0,.346),pt(.779,0,.265),w*.54,h,leaf);

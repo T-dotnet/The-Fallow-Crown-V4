@@ -1,21 +1,28 @@
-import {PI,sin,cos,zero,front,up,group,shift,FUR,METAL,ENAMEL,BROCADE,GLOW} from '../../shrine/forge.mjs';
+import {PI,sin,cos,zero,front,up,group,shift,add,sub,mul,lerp,rgb,clamp,FUR,METAL,ENAMEL,BROCADE,GLOW} from '../../shrine/forge.mjs';
 import {piece,path,polar,jewel,blade,ridge,rivet,chain,halo,sides,brass,gold,leaf,red,lapis,
  peacock,turquoise,sun} from './kamen-craft.mjs';
-import {night,black,coal,iron,flint,slate,burgundy,cinnabar,copper,amber,biscuit,yolk,blue,loft,
- plume,wheat} from './hunger-craft.mjs';
+import {night,black,coal,iron,flint,slate,burgundy,cinnabar,copper,amber,biscuit,yolk,blue,
+ wheat,tress as plume} from './hunger-craft.mjs';
+import {field,egg,mottle,grain} from '../command/spirit-sculpt.mjs';
 
 export const breast=[0,1.354,-.032];
 export const scruff=[0,3.312,-1.828];
 
+function coat([x,y,z],[,ny]){
+ const stroke=mottle(x*4,y*4,z*1.4),wash=mottle(x*.9+5,y*.9,z*.9);
+ let c=lerp(rgb(night),rgb(iron),clamp(wash*1.6-.25));
+ c=lerp(c,rgb(flint),clamp(ny*.8+stroke-.85));
+ return lerp(c,rgb(slate),clamp((stroke-.64)*2.6)*.6);
+}
 function hide(m){
- // Hips, saddle, the deep ribcage of a running wolf and a high nape.
- loft(m,[[-4.438,2.189,.476,.538],[-4.027,2.177,.954,.922],[-3.612,2.172,1.113,1.033],
-  [-3.066,2.278,1.104,.98],[-2.419,2.213,1.297,1.216],[-1.729,2.186,1.445,1.419],
-  [-1.262,2.191,1.342,1.386],[-.771,2.247,1.016,1.211],[-.461,2.287,.716,.996]],
-  (i,j)=>[black,coal,iron,night,coal][(i+j)%5],FUR,16);
- m.lathe([0,2.347,-1.754],[[-.514,.937,.826],[.129,1.339,1.079],[.702,1.251,1.137,0,.137],
-  [1.328,1.194,1.183,0,.366],[1.774,1.089,1.091,0,.597],[2.172,.623,.73,0,.618]],
-  (j,i)=>i%3?coal:black,FUR,16);
+ // Hips, saddle, the deep ribcage of a running wolf and a high nape, all
+ // one rounded body under the raked locks.
+ const f=field([-1.62,.66,-4.72],[1.62,4.1,.42],.15*grain(m));
+ f.join(...[[-4.3,2.19,.52,.56],[-4.0,2.18,.95,.92],[-3.6,2.17,1.11,1.03],[-3.07,2.28,1.1,.98],
+  [-2.42,2.21,1.29,1.21],[-1.73,2.19,1.43,1.4],[-1.26,2.19,1.33,1.37],[-.77,2.25,1.02,1.2],
+  [-.52,2.29,.72,.98]].map(([z,y,w,h],i)=>egg([0,y,z],[w,h,.48],i?.22:0)));
+ f.join(egg([0,3.05,-1.5],[1.16,.95,1.1],.3));
+ f.skin(m,coat,FUR);
  for(const s of sides){
   const p=(x,y,z)=>[x*s,y,z];
   // The head drops below the nape in the closing bite. Rake the fur
@@ -32,19 +39,19 @@ function hide(m){
   for(let i=0;i<15;i++){
    const k=i/14,a=p(.096+.711*k,3.458-.236*k,-1.823-.141*k);
    const b=p(.588+1.431*k,4.52-2.612*k+.233*cos(3.296*i),-3.316-.284*sin(i*1.423));
-   plume(m,a,b,.327,.371,i%3?coal:iron,i%2?flint:slate,.142*s,up);
+   plume(m,a,b,.3,.3,i%3?coal:iron,i%2?flint:slate,.142*s,up);
   }
   for(let i=0;i<19;i++){
    const k=i/18;
    const a=p(.957+.231*sin(k*PI),2.849-.722*k,-1.917-1.719*k);
    const b=p(1.619+.188*cos(2.369*i),1.417-.394*sin(i*.713),-2.629-1.493*k);
-   plume(m,a,b,.278,.252,i%3?black:coal,i%2?flint:iron,.093*s,[s,0,0]);
+   plume(m,a,b,.25,.2,i%3?black:coal,i%2?flint:iron,.093*s,[s,0,0]);
   }
   for(let i=0;i<13;i++){
    const k=i/12;
    const a=p(.467+.697*k,3.064+.269*cos(i*4.237),-.494-.44*k);
    const b=p(.466+1.815*k,1.249+.677*k+.218*sin(i*3.47),-.137-.682*k);
-   plume(m,a,b,.261,.289,i%3===0?flint:coal,i%3?slate:iron,-.212*s);
+   plume(m,a,b,.235,.23,i%3===0?flint:coal,i%3?slate:iron,-.212*s);
   }
   const cords=path(9,t=>p(.22+1.297*t,1.633+.68*t+.12*sin(PI*t),-.14-.299*t*t));
   m.tube(cords,.172,burgundy,BROCADE,7);

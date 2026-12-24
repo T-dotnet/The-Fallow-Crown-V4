@@ -42,7 +42,7 @@ test('Volnya has a charged, three-part silhouette with distinct instruments and 
   for(const a of Object.values(n.geometry.attributes))assert.ok(a.array.every(Number.isFinite),n.name);
   for(const type of n.geometry.attributes.surface.array)surfaces.add(type);
  });
- assert.ok(meshes<=38&&faces<50000,JSON.stringify({meshes,faces}));
+ assert.ok(meshes<=38&&faces<85000,JSON.stringify({meshes,faces}));
  for(const m of [SCALE,ENAMEL,METAL,HORN,GLOW])assert.ok(surfaces.has(m));
  for(const id of ['left','right','boss']){
   const p=board.point(board.spawn[id]),q=lord.anchor(id);

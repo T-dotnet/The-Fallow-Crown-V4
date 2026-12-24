@@ -2,6 +2,7 @@
 // blade are drawn with the same long, pointed brushstroke.
 import {PI,sin,cos,abs,add,sub,mul,lerp,tint,unit,cross,front,up,side,FUR,METAL,HORN,GLOW} from '../../shrine/forge.mjs';
 import {circle,path,gold,leaf,brass,bone,sun,spark} from './kamen-craft.mjs';
+import {sweep,leaf as leafed} from '../command/spirit-sculpt.mjs';
 
 export const night='0c0c19',black='111326',coal='16192b',iron='242942',flint='323b53',
  slate='424e65',dove='697287',rime='abaeaa',ink='080612',burgundy='450b1e',
@@ -38,6 +39,15 @@ export function plume(m,a,b,w,h,c,edge=flint,bow=0,axis=front,mat=FUR){
   m.quad(A[i],B[i],B[j],A[j],v,mat);
   m.tri(B[i],b,B[j],v,mat);
  }
+}
+
+// The same brushstroke rounded into a guard-hair lock, its lit edge along
+// one side.
+export function tress(m,a,b,w,h,c,edge=flint,bow=0,axis=front,mat=FUR){
+ let across=unit(cross(unit(sub(b,a)),axis));
+ if(!Math.hypot(...across))across=side;
+ sweep(m,[a,add(lerp(a,b,.5),mul(across,bow*1.25)),b],leafed(w,h*.55),
+  (u,t)=>cos(t)<-.55?edge:c,mat,{seg:5,n:6,face:axis});
 }
 
 // A lenticular cross section with a honed edge, a dark fuller and a

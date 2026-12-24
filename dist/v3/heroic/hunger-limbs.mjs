@@ -2,7 +2,8 @@ import {Vector3,Quaternion,Euler} from '../../shrine/vendor/three.module.min.js'
 import {PI,TAU,sin,cos,zero,front,add,sub,mul,lerp,shift,arc,unit,dot,hypot,clamp,smooth,FUR,
  METAL,HORN,ENAMEL,GLOW} from '../../shrine/forge.mjs';
 import {piece,path,jewel,blade,ridge,rivet,chain,halo,brass,gold,leaf,bone,lapis,turquoise,sun} from './kamen-craft.mjs';
-import {night,black,coal,iron,flint,slate,burgundy,cinnabar,blue,loft,plume,sickle} from './hunger-craft.mjs';
+import {night,black,coal,iron,flint,slate,burgundy,cinnabar,blue,loft,sickle,tress as plume} from './hunger-craft.mjs';
+import {turned,sweep,curve,mottle} from '../command/spirit-sculpt.mjs';
 
 const upper=2.013,lower=2.218,sunY=new Vector3(0,1,0);
 function span(mesh,a,b,length){
@@ -13,9 +14,14 @@ function span(mesh,a,b,length){
 }
 const attitude=(x,y,z)=>new Quaternion().setFromEuler(new Euler(x,y,z,'YXZ'));
 
+// Dark fleece streaked along the limb.
+const fleece=(u,a)=>{
+ const streak=mottle(a*4.5,u*5,1.7);
+ return streak>.66?iron:streak>.42?coal:streak>.24?black:night;
+};
 function thigh(m){
- m.lathe(zero,[[-.33,.327],[.013,.557],[.64,.728],[1.129,.599],[1.709,.461],[2.109,.319]],
-  (j,i)=>[coal,black,night,iron][(i+j)%4],FUR,12);
+ turned(m,[[-.33,.327,.327],[.013,.557,.557],[.64,.728,.728],[1.129,.599,.599],[1.709,.461,.461],[2.109,.319,.319]],
+  fleece,FUR,{seg:16,n:18});
  for(let i=0;i<14;i++){
   const a=i*PI/7;
   const p=(u,r,y)=>arc(zero,a+u,r,y);
@@ -32,8 +38,8 @@ function thigh(m){
 }
 
 function foreleg(m){
- m.lathe(zero,[[-.273,.236],[-.086,.468],[.276,.562],[.843,.419],[1.267,.484],[1.98,.389],[2.408,.32]],
-  (j,i)=>i%3?coal:iron,FUR,10);
+ turned(m,[[-.273,.236,.236],[-.086,.468,.468],[.276,.562,.562],[.843,.419,.419],[1.267,.484,.484],
+  [1.98,.389,.389],[2.408,.32,.32]],fleece,FUR,{seg:18,n:18});
  for(let i=0;i<12;i++){
   const a=i*PI/6;
   const p=(u,r,y)=>arc(zero,a+u,r,y);
@@ -62,7 +68,7 @@ function sole(m,s){
  for(let i=0;i<4;i++){
   const x=(i-1.5)*.367,t=.073-.245*Math.abs(x),z=.411-.338*x*x;
   const toe=p(x,t,z);
-  m.oval(toe,[.216,.294,.376],i%2?iron:coal,FUR,9,5,.217);
+  m.oval(toe,[.216,.294,.376],i%2?iron:coal,FUR,14,8,.217);
   const a=p(x,t-.043,z+.269);
   const b=p(x*1.126,t-.368,z+.709);
   const k=p(x*1.127,t+.154,z+.684);
@@ -181,20 +187,21 @@ export function haunch(parent,paint,s){
  const leg=piece(parent,paint,'The hock · '+s,zero,m=>{
   const p=(x,y,z)=>[s*x,y,z];
   const hip=p(.113,0,0),knee=p(.422,-.97,.619),heel=p(.468,-1.63,-.223);
-  m.oval(hip,[.631,.882,.721],iron,FUR,11,6,.156);
-  m.rod(hip,knee,.627,.396,coal,FUR,10);
-  m.rod(knee,heel,.384,.251,iron,FUR,9);
-  m.rod(heel,p(.426,-2.047,-.117),.289,.16,black,FUR,8);
+  // Haunch, shank and hock are turned as one rounded run of muscle.
+  const run=[p(.1,.62,0),p(.113,.3,0),p(.2,-.3,.2),knee,heel,p(.426,-2.047,-.117)];
+  const thick=[.02,.6,.58,.4,.255,.165];
+  const line=curve(run),girth=curve(thick.map(r=>[r,0,0]));
+  sweep(m,line,u=>Array(2).fill(girth(u)[0]),fleece,FUR,{seg:30,n:16,cap:true});
   for(let i=0;i<8;i++){
    const a=i*PI/4;
    plume(m,arc(hip,a,.258),arc(knee,a+.263,.487,.117*cos(i*1.813)),
     .177,.19,i%2?iron:coal,slate,.042,[sin(a),0,cos(a)]);
   }
   m.rod(p(.457,-1.677,-.205),p(.447,-1.757,-.183),.296,.284,gold,METAL,9);
-  m.oval(p(.43,-2.089,.091),[.323,.211,.426],coal,FUR,8,4);
+  m.oval(p(.43,-2.089,.091),[.323,.211,.426],coal,FUR,16,9);
   for(let i=0;i<3;i++){
    const q=p(.433+(i-1)*.178,-2.128,.311);
-   m.oval(q,[.109,.136,.211],flint,FUR,7,4);
+   m.oval(q,[.109,.136,.211],flint,FUR,12,7);
    m.rod(shift(q,0,.019,.123),shift(q,0,-.146,.384),.081,0,bone,HORN,7);
   }
  });

@@ -50,7 +50,7 @@ function strokes(art){
 test('Iney keeps his poses, pick points and rig when mounted as a miniature or a full figure',()=>{
  const art=filmArt(),mount=new Group(),hart=makeHart(mount,art.paint);
  const {root}=hart,counts=geometry(root),box=new Box3().setFromObject(root,true);
- assert.ok(counts.triangles<53000&&counts.batches<50);
+ assert.ok(counts.triangles<110000&&counts.batches<50);
  assert.ok(box.max.y>8&&box.max.y<9&&box.max.x-box.min.x>8);
  assert.ok(Math.abs(box.min.y)<.045);
  const pose={step:.34,turn:-.5,cry:.3,glow:.4};

@@ -2,12 +2,14 @@
 // neck and haunches are soft-unioned in a distance field and meshed once. Fur,
 // feathers and horns are swept along curves. Both write into a court Forge.
 import {add,sub,mul,lerp,cross,unit,dot,hypot,clamp,sin,cos,TAU,rgb,GLOW,ENAMEL} from '../../shrine/forge.mjs';
+import {mobileDisplay} from '../../shrine/resolution.mjs';
 
 const {min,max,sqrt,abs,floor,ceil,round}=Math;
-// Phones build the same sculptures from a coarser grain.
-export const grain=m=>m.light?1.5:1;
+// Phones build the same sculptures from a coarser grain. A caller may set
+// m.light itself; otherwise the device decides, on the first cut.
+export const grain=m=>(m.light??=mobileDisplay())?1.5:1;
 // A sculpture has tens of thousands of corners: write them without spreading.
-function emit(m,p,n,c,kind){
+export function emit(m,p,n,c,kind){
  m.pos.push(p[0],p[1],p[2]);m.norm.push(n[0],n[1],n[2]);m.tone.push(c[0],c[1],c[2]);
  m.tags.push(kind);m.uv.push(0,0);
 }
@@ -32,19 +34,33 @@ export function bone(a,b,r,s,k=.012){
  }};
 }
 
+// A hollow pressed into whatever has been joined so far.
+export const carve=shape=>({...shape,cut:true});
+// Smooth 0..1 variation, so paint drifts across a surface instead of
+// changing from one face to the next.
+export function mottle(x,y,z){
+ const at=(i,j,k)=>{const v=Math.sin(i*127.1+j*311.7+k*74.7)*43758.5453;return v-floor(v)};
+ const i=floor(x),j=floor(y),k=floor(z),f=[x-i,y-j,z-k].map(v=>v*v*(3-2*v));
+ let out=0;
+ for(let c=0;c<8;c++)out+=at(i+(c&1),j+(c>>1&1),k+(c>>2&1))*
+  (c&1?f[0]:1-f[0])*(c&2?f[1]:1-f[1])*(c&4?f[2]:1-f[2]);
+ return out;
+}
+
 export function field(lo,hi,cell){
  const n=[0,1,2].map(i=>ceil((hi[i]-lo[i])/cell)+1);
  const [nx,ny,nz]=n,value=new Float32Array(nx*ny*nz).fill(1);
  const step=[1,nx,nx*ny];
  const at=(x,y,z)=>x+nx*(y+ny*z);
  function join(...shapes){
-  for(const {k,d,lo:a,hi:b} of shapes){
+  for(const {k,d,lo:a,hi:b,cut} of shapes){
    const from=a.map((v,i)=>max(0,floor((v-k-2*cell-lo[i])/cell)));
    const to=b.map((v,i)=>min(n[i]-1,ceil((v+k+2*cell-lo[i])/cell)));
    for(let z=from[2];z<=to[2];z++)for(let y=from[1];y<=to[1];y++)for(let x=from[0];x<=to[0];x++){
     const i=at(x,y,z),old=value[i],near=d(lo[0]+x*cell,lo[1]+y*cell,lo[2]+z*cell);
     const h=k?max(k-abs(old-near),0)/k:0;
-    value[i]=min(old,near)-h*h*k*.25;
+    const rim=cut&&k?max(k-abs(old+near),0)/k:0;
+     value[i]=cut?max(old,-near)+rim*rim*k*.25:min(old,near)-h*h*k*.25;
    }
   }
  }
@@ -128,8 +144,8 @@ export function curve(points){
 }
 // Sweep an ellipse along a curve. `half` gives its two radii at u, `face`
 // turns the broad side. Colour and material may vary with u and the angle.
-export function sweep(m,path,half,colour,mat=ENAMEL,{seg=12,n=8,face=[0,0,1]}={}){
- if(m.light){seg=max(3,round(seg*.55));n=max(4,round(n*.65))}
+export function sweep(m,path,half,colour,mat=ENAMEL,{seg=12,n=8,face=[0,0,1],cap=false}={}){
+ if(grain(m)>1){seg=max(3,round(seg*.55));n=max(4,round(n*.65))}
  const line=typeof path==='function'?path:curve(path);
  const rows=[];
  let side=null;
@@ -156,6 +172,13 @@ export function sweep(m,path,half,colour,mat=ENAMEL,{seg=12,n=8,face=[0,0,1]}={}
   put(j,i,c,kind);put(j+1,k,c,kind);put(j+1,i,c,kind);
  }
  m.fan([...rows[0]].reverse(),rgb(pick(colour,0,0)),pick(mat,0,0));
+ if(cap)m.fan(rows[seg],rgb(pick(colour,1,0)),pick(mat,1,0));
+}
+// A limb turned from rows of [y, half width, half depth, x, z], smooth
+// where a lathe would show its sides.
+export function turned(m,rows,colour,mat,{seg=18,n=14}={}){
+ const line=curve(rows.map(r=>[r[3]||0,r[0],r[4]||0])),half=curve(rows.map(r=>[r[1],r[2],0]));
+ sweep(m,line,u=>half(u),colour,mat,{seg,n,cap:true});
 }
 // A leaf-shaped lock: narrow at the root, full a third of the way, a point.
 export const leaf=(w,t=w*.3)=>u=>{
@@ -206,7 +229,7 @@ export function eye(m,at,facing,w,h,iris,{pupil=[.42,.62],tilt=0,lid='121030'}={
   if(r>.82)return [lid,ENAMEL];
   return [lerp(rgb(iris),[1,1,.86],clamp(-y*.55)),GLOW];
  };
- const rings=m.light?5:9,n=m.light?14:24;
+ const small=grain(m)>1,rings=small?5:9,n=small?14:24;
  for(let j=0;j<rings;j++)for(let i=0;i<n;i++){
   const r=j/rings,s=(j+1)/rings,a=TAU*i/n,b=TAU*(i+1)/n;
   const [c,k]=paint((r+s)/2,(a+b)/2);

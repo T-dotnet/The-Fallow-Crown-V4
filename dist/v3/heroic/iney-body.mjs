@@ -1,6 +1,7 @@
-import {Forge,PI,sin,cos,shift,clamp,smooth,rng,FUR,HORN,BROCADE,METAL,gold,gilt,brass} from '../../shrine/forge.mjs';
-import {joint,batch,lock,spine,rose,line,pair,white,chalk,fawn,slate,dark,steel,lapis,indigo,
+import {Forge,PI,sin,cos,shift,clamp,smooth,lerp,rgb,FUR,HORN,BROCADE,METAL,gold,gilt,brass} from '../../shrine/forge.mjs';
+import {joint,batch,rose,line,pair,white,chalk,fawn,slate,dark,steel,lapis,indigo,
  rich,light,red,jewel,edge} from './iney-craft.mjs';
+import {field,egg,mottle,grain,turned,sweep,leaf as tongue,spread,lock} from '../command/spirit-sculpt.mjs';
 
 const chest=[
  [-2.793,.176,.282,.136],[-2.64,.439,.511,.117],[-2.419,.614,.674,.079],[-2.183,.668,.723,.023],
@@ -9,29 +10,23 @@ const chest=[
  [.389,.537,.741,.105],[.556,.369,.588,.131],[.653,.131,.291,.156]
 ];
 
+function hide([x,y,z],[,ny]){
+ const stroke=mottle(x*6,y*6,z*3),wash=mottle(x*1.7+2,y*1.7,z*1.7);
+ let c=lerp(rgb('c6dadd'),rgb(white),clamp(ny*.7+.55+(stroke-.5)));
+ c=lerp(c,rgb(fawn),clamp((-.05-y)*1.1+(wash-.55)*2)*.8);
+ return lerp(c,rgb('86a3b4'),clamp(-ny*1.3-.2));
+}
 function barrel(m){
- const r=rng(6135);
- spine(m,chest,(i,j)=>j>10?white:j<4?fawn:'d2e3e1',20);
+ const f=field([-1.12,-1.12,-3.2],[1.12,1.1,.92],.104*grain(m));
+ f.join(...chest.map(([z,w,h,y],i)=>egg([0,y,z],[w,h,.36],i?.14:0)));
  for(const side of pair){
   // Separate, rounded shoulder blade and haunch under the long coat.
-  m.oval([side*.419,.056,-.092],[.371,.829,.537],white,FUR,12,8,.715);
-  m.oval([side*.394,-.188,-2.208],[.353,.782,.572],fawn,FUR,13,8,.632);
-  for(let i=0;i<15;i++){
-   const k=i/14,h=sin(k*PI);
-   const p=[side*(.694+.081*h),.021+h*.073,-2.417+k*2.489];
-   lock(m,p,shift(p,.019*side,-.324-.22*r(),-.219),.117,[side,0,0],white,fawn,chalk);
-  }
-  for(let i=0;i<17;i++){
-   const k=i/16;
-   const p=[side*(.546+.123*sin(k*PI)),-.367-.288*k,-1.876+1.691*k];
-   lock(m,p,shift(p,-.039*side,-.182-.179*r(),-.194),.081,
-    [side,-.291,-.139],white,'7fa0b0',fawn);
-  }
-  for(let i=0;i<13;i++){
-   const h=i/12;
-   const p=[side*(.252+.363*sin(h*PI*.684)),.577-.994*h,-2.468-.217*cos(h*PI*.5)];
-   lock(m,p,shift(p,side*.018,-.326,-.137),.102,[side*.47,0,-.8]);
-  }
+  f.join(egg([side*.419,.056,-.092],[.371,.8,.537],.12),egg([side*.394,-.188,-2.208],[.353,.76,.572],.12));
+ }
+ const verts=f.skin(m,hide,FUR);
+ for(const v of spread(verts,.3*grain(m),({p:[x,y,z]})=>z<.5&&!(y>.1&&z>-2.45&&z<-.3))){
+  const [x,y,z]=v.p,tone=mottle(x*5,y*5,z*5);
+  lock(m,v,[x*.15,-.55,-1],.27+.2*tone,.075,tone>.62?white:tone>.44?chalk:y<-.2?fawn:'cfdfe2',FUR,.2);
  }
 }
 
@@ -96,7 +91,7 @@ function shoe(m){
 function limb(group,paint,side,rear){
  const label=(rear?'hind ':'fore ')+(side<0?'left':'right');
  const bone=(title,rows,extra)=>batch(group,paint,label+' '+title,m=>{
-  m.lathe([0,0,0],rows,(j,i)=>i===4||i===5?fawn:white,FUR,11,0,.635);
+  turned(m,rows,(u,a)=>sin(a)<-.72?fawn:sin(a)>.82?white:'d8e6e7',FUR);
   extra?.(m);
  });
  const thigh=bone('upper',rear?
@@ -104,7 +99,8 @@ function limb(group,paint,side,rear){
   [[-.054,.146,.173],[.157,.19,.207],[.418,.251,.277],[.802,.351,.397],[1.076,.277,.303]],m=>{
    for(let i=0;i<6;i++){
     const p=[side*.187,.116*i+.186,-.152-.031*i];
-    lock(m,p,shift(p,.01*side,-.242,-.121),.086,[side,0,-.57],fawn,steel,white);
+    sweep(m,[p,shift(p,.05*side,-.12,-.08),shift(p,.01*side,-.27,-.12)],tongue(.07,.03),
+     u=>u>.65?steel:fawn,FUR,{seg:6,n:6});
    }
   });
  const shin=bone(rear?'hock':'radius',[
@@ -151,11 +147,12 @@ export function body(parent,paint){
  batch(ribs,paint,'winter hindquarters',barrel);
  batch(ribs,paint,'saddle cloth',mantle);
  const tail=batch(ribs,paint,'brush',m=>{
-  m.lathe([0,0,0],[[-.813,.052,.068,0,-.238],[-.428,.21,.174,0,-.191],
-   [-.171,.184,.131,0,-.146],[.037,.11,.099]],white,FUR,9,0,.57);
+  turned(m,[[-.813,.052,.068,0,-.238],[-.6,.15,.14,0,-.215],[-.428,.21,.174,0,-.191],
+   [-.171,.184,.131,0,-.146],[.037,.11,.099]],white,FUR);
   for(let i=-3;i<=3;i++){
    const p=[i*.058,-.227+Math.abs(i)*.041,-.263];
-   lock(m,p,shift(p,i*.021,-.719+Math.abs(i)*.145,-.097),.073,[0,0,-1]);
+   sweep(m,[p,shift(p,i*.015,-.38+Math.abs(i)*.07,-.11),shift(p,i*.021,-.719+Math.abs(i)*.145,-.097)],
+    tongue(.075,.04),u=>u>.68?steel:i%2?chalk:white,FUR,{seg:8,n:6});
   }
  },[0,.422,-2.636]);
  const hooves=pair.flatMap(s=>[limb(torso,paint,s,false),limb(torso,paint,s,true)]);
