@@ -1,8 +1,8 @@
 // The scenery of a crossing, refined in place: painted canopies become
 // leaves and turned work becomes round. Anything the game animates by moving
 // its corners is left exactly as it is.
-import {BufferGeometry,Float32BufferAttribute} from '../../../shrine/vendor/three.module.min.js';
-import {rng} from '../../../shrine/forge.mjs';
+import {BufferGeometry,Float32BufferAttribute,Mesh} from '../../../shrine/vendor/three.module.min.js';
+import {rng,rgb} from '../../../shrine/forge.mjs';
 import {mobileDisplay} from '../../../shrine/resolution.mjs';
 import {round} from '../realm/round.mjs';
 import {leafify} from '../flora.mjs';
@@ -29,13 +29,14 @@ export function refine(root,paint,keep,plan){
   if(area<.25||list.length<20)return;
   const more=leafify(p.array,c.array,list,r,{...plan,density:plan.density*(small?.45:1),most:small?6000:26000}),n=more.pos.length/3;
   const add={position:more.pos,normal:more.norm,pigment:more.col,surface:new Array(n).fill(2),uv:more.uv},next=new BufferGeometry();
+  if(plan.flush){const to=rgb(plan.flush);for(let i=0;i<more.col.length;i+=3){const l=(more.col[i]+more.col[i+1]+more.col[i+2])/1.9;for(let k=0;k<3;k++)more.col[i+k]+=(Math.min(1,to[k]*(.45+.75*l))-more.col[i+k])*.62}}
   // What is left of the painted patches becomes the shade inside the crown.
   // Most of them go; the rest shrink back behind the leaves.
   const pig=Float32Array.from(c.array),at=p.array;
   for(const i of list){
    const k=r()<(plan.open??.62)?0:.72;
    for(let a=0;a<3;a++){const mid=(at[i*3+a]+at[i*3+3+a]+at[i*3+6+a])/3;for(let b=0;b<3;b++)at[(i+b)*3+a]=mid+(at[(i+b)*3+a]-mid)*k}
-   for(let q=0;q<9;q++)pig[i*3+q]*=.45;
+   for(let q=0;q<9;q++)pig[i*3+q]*=plan.shade??.45;
   }
   for(const [k,size] of names){
    const from=k==='pigment'?pig:g.attributes[k].array,out=new Float32Array(p.count*size+n*size);out.set(from.subarray(0,p.count*size));out.set(add[k],p.count*size);
@@ -43,6 +44,21 @@ export function refine(root,paint,keep,plan){
   }
   next.computeBoundingSphere();const old=o.geometry;if(old.boundingBox)next.computeBoundingBox();o.geometry=next;old.dispose();
  });
+}
+// Clipped beds belong to the floor, whose corners the game keeps count of, so
+// their leaves are laid over them as a piece of their own.
+export function hedge(floor,paint,clear,plan){
+ const g=floor?.geometry;if(!g||g.index)return;
+ const {position:p,pigment:c,surface:s}=g.attributes,list=[];
+ for(let i=0;i<p.count;i+=3){
+  if(Math.abs(s.getX(i)-2)>.1)continue;
+  const x=(p.getX(i)+p.getX(i+1)+p.getX(i+2))/3,z=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3;
+  if(clear(x,z)>.10)list.push(i);
+ }
+ if(list.length<20)return;
+ const small=mobileDisplay(),more=leafify(p.array,c.array,list,rng(4409),{...plan,density:small?300:950,most:small?7000:42000,size:.066,narrow:.44,droop:.2,gain:1.15}),n=more.pos.length/3,next=new BufferGeometry();
+ for(const [k,a,size] of [['position',more.pos,3],['normal',more.norm,3],['pigment',more.col,3],['surface',new Array(n).fill(2),1],['uv',more.uv,2]])next.setAttribute(k,new Float32BufferAttribute(a,size));
+ const o=new Mesh(next,paint);o.name='Diorama · Clipped beds';o.castShadow=o.receiveShadow=true;floor.add(o);return o;
 }
 // Every painted flame and lantern pane becomes a light source.
 export function lights(root,most){

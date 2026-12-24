@@ -29,6 +29,10 @@ test('Every dressed crossing is a real battle with surfaces, light and water',()
 test('Act I is dressed from the ford to the bell',()=>{
  for(const id of ['ford','ferry','archive','kiln','gate','bell'])assert.ok(themes[id],id);
 });
+test('Act II is dressed from the scales to the thresher, with its three contracts',()=>{
+ for(const id of ['scales','furrow','orchard','weir','mill','letter','rope','thresh','honey','saltroad','gorge'])assert.ok(themes[id],id);
+ assert.deepEqual(campaignIds.filter(id=>id!=='glassfen'&&!themes[id]),[]);
+});
 test('The battles share one performance, and it can still reach the original',()=>{
  for(const page of ['play','phoenix','acts']){
   const {imports,scopes}=map(page+'/index.html');

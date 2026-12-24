@@ -53,12 +53,12 @@ export function stone(theme){
     vec3 Q=turn>.5?vec3(-P.z,P.y,P.x):P,nq=turn>.5?vec3(-n.z,n.y,n.x):n,eq=turn>.5?vec3(-ex.z,ex.y,ex.x):ex,fq=turn>.5?vec3(-ey.z,ey.y,ey.x):ey;
     Scan laid=mScan(Q,nq,eq,fq,S_TOP,${n(top.scale)},vec2(a_,b_));
     if(turn>.5)laid.slope=vec3(laid.slope.z,laid.slope.y,-laid.slope.x);
-    laid.colour*=${dye(of('top'),top.colour)}*mix(${vec(linear(top.vary?.[0]??'ffffff'))},${vec(linear(top.vary?.[1]??'ffffff'))},b_)*(.80+.34*d_);
+    laid.colour*=${top.second?`mix(${dye(of('top'),top.colour)},${dye(of('top'),top.second)},step(${n(1-top.share)},mHash(vec3(flag,23.))))`:dye(of('top'),top.colour)}*mix(${vec(linear(top.vary?.[0]??'ffffff'))},${vec(linear(top.vary?.[1]??'ffffff'))},b_)*(.80+.34*d_);
     vec2 rim=abs(fract(P.xz+.5)-.5);float lip=max(rim.x,rim.y)+.035*(mNoise(P*9.)-.5);
     laid.colour*=mix(1.,.36,smoothstep(.462,.495,lip))*(1.+.34*smoothstep(.41,.445,lip)*(1.-smoothstep(.45,.47,lip)));
     if(flatTop<1.)face=mBlend(face,laid,flatTop);else face=laid;
    }
-   albedo=face.colour*mix(vec3(1.),min(paintHue,2.),${n(theme.hue)})*(.56+.86*tone)*(.82+.36*middle)*mix(.70,1.10,face.height);
+   albedo=face.colour*mix(vec3(1.),min(paintHue,2.),mix(${n(theme.hue)},${n(top.hue??theme.hue)},flatTop))*(.56+.86*tone)*(.82+.36*middle)*mix(.70,1.10,face.height);
    vec3 slope=face.slope;
    if(fine>0.){
     Scan tooth=mScan(P,n,ex,ey,S_TOP,2.35,vec2(.37,.11));

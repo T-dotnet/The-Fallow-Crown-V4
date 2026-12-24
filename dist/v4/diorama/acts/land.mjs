@@ -82,12 +82,14 @@ export function landscape(art,board,theme,land){
  // Growth: each recipe is asked for a plant at a spot and may decline it.
  for(const [name,plan] of Object.entries(theme.plants)){
   const grow=recipes[plan.kind??name];if(!grow)throw Error('Diorama: unknown plant '+name);
+  const kept=[];
   put(name,m=>{
    for(let i=0;i<plan.count*few;i++){
     const x=land.cx+r(-1,1)*land.sx,z=land.cz+r(-1,1)*land.sz,h=land.height(x,z),d=land.clear(x,z);
     if(land.inset(x,z)<(plan.inset??.16)||d<(plan.away??.14)||land.busy(x,z,plan.room??.14))continue;
     const [lo,hi]=plan.level??[.04,9];if(h<lo||h>hi)continue;
     if(noise(x*1.15+50+(plan.patch??0),z*1.15)<(plan.thin??.40))continue;
+    if(plan.space){if(kept.length>=(plan.most??40)*few||kept.some(k=>Math.hypot(k[0]-x,k[1]-z)<plan.space))continue;kept.push([x,z])}
     grow(m,r,[x,Math.max(h,plan.float?.0:-9)-.01,z],{...plan,front:z-land.cz>land.sz*.5});
    }
   });

@@ -1,6 +1,9 @@
 // How each crossing of the campaign is dressed. Colours are the ones the
 // photographs should come out as; everything else is an amount.
 import {stone,setting} from './stone.mjs';
+import {harvest} from './harvest.mjs';
+import {capital} from './capital.mjs';
+import {heights} from './heights.mjs';
 const walls=['timber','walnut'];
 export const themes={
  // Alder Ford: low gold sun after rain, wet leaves on old river stone.
@@ -109,8 +112,12 @@ export const themes={
    'Broken glass':{kind:'shards',count:160,colours:['2a66a0','b5322c','e0a840','2a8a78','6a3f90'],level:[-.06,.4],thin:.42}
   },
   weeds:{rate:.30,size:.09,tones:['55693c','6d7a45','465a38']},leaves:{density:140,size:.05},lamps:8,lampPower:.70
- }
+ },
+ ...harvest
 };
 export const id=new URLSearchParams(globalThis.location?.search).get('battle');
-export const theme=themes[id]||themes.ford;
+// Acts I and IV both have a kiln, so each region keeps its own list.
+const region=globalThis.document?.documentElement?.dataset?.region;
+const dressed=region==='varda'?capital:region==='lantern'?heights:themes;
+export const theme=dressed[id]||Object.values(dressed)[0];
 export const plan={look:3,layers:theme.layers,rock:stone(theme),setting:setting(theme)};
