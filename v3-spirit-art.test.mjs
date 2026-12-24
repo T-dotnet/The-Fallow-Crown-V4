@@ -129,7 +129,7 @@ test('Three neighbours can occupy a fighter’s tile while the board stays selec
    for(const a of Object.values(mesh.geometry.attributes))assert.ok(a.array.every(Number.isFinite));
   }
  }
- assert.ok(triangles<9000);
+ assert.ok(triangles<70000,triangles);
  assert.ok(idle.bodies.length<=10);
  assert.deepEqual(phone.draw(s,null,0,1,true),phone.draw(s,null,0,13,true));
  assert.notDeepEqual(phone.draw(s,null,0,5),idle);
@@ -179,5 +179,26 @@ test('The V4 finish paints each elemental with the company’s broad planes, and
   };
   assert.ok(tags({uniforms:{pigments:{}}}).every(v=>v>=128),element);
   assert.ok(tags({}).every(v=>v<128),element);
+ }
+});
+
+test('Each elemental is a smooth, whole sculpture, with a lighter build for phones',()=>{
+ for(const element of elements){
+  const count=light=>{
+   const {root}=spiritModel(paint(),element,{light});
+   root.visible=true;root.updateMatrixWorld(true);
+   let triangles=0;
+   for(const mesh of root.children){
+    const {position,normal,pigment}=mesh.geometry.attributes;
+    triangles+=position.count/3;
+    assert.ok([position,normal,pigment].every(a=>a.array.every(Number.isFinite)),mesh.name);
+   }
+   const {min,max}=new Box3().setFromObject(root);
+   assert.ok(Math.max(-min.x,max.x)<.62&&min.y>-.42&&max.y<.52&&min.z>-.65&&max.z<.42,element);
+   return triangles;
+  };
+  const full=count(false),phone=count(true);
+  assert.ok(full>30000&&full<75000,element+' '+full);
+  assert.ok(phone>8000&&phone<full*.5,element+' '+phone);
  }
 });
