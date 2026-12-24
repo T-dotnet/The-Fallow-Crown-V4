@@ -224,11 +224,12 @@ for(const view of [{width:1888,height:1336,room:1080,ratio:1},{...views[1],width
   cam.hide();
  });
 
-test('Seven late encounters use higher-density paintings within the gilt border and keep the original overview',()=>{
+// Lantern Gate has no close-up of its own, so the ward painting stays.
+test('Six late encounters use higher-density paintings within the gilt border and keep the original overview',()=>{
  for(const act of [4,5]){
   const list=chapters.filter(c=>c.act===act),art=paintingFor(act,list);
   const {panels:entries}=art;
-  assert.deepEqual(entries.map(e=>e.key).sort(),list.map(c=>c.id).sort());
+  assert.deepEqual(entries.map(e=>e.key).sort(),list.map(c=>c.id).filter(id=>id!=='firebird').sort());
   for(const {key,src,rect:[,,w,h],extent:[x,y,d,e]} of entries){
    const image=readFileSync(new URL(src));
    const extended=image.toString('ascii',12,16)==='VP8X';
