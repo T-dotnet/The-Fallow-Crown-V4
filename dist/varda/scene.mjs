@@ -67,7 +67,7 @@ export async function makeScene(canvas,state,step=()=>{}){
   return special.camera(s,e,t,ratio,base);
  }
  function resize(w,h,q=1,mode='high'){art.resize(w,h,q,mode)}
- function draw({state:s,view=mainView,time=2.3,clip=null,mode='',target='',redraw=false,clean=false,reduce=false}){
+ function draw({state:s,view=mainView,time=2.3,clip=null,mode='',target='',redraw=false,clean=false,reduce=false,bare=false}){
   const moment=reduce?2.47:time,e=clip?.event,t=clip?.progress??1;
   const from=board.seaLevels[s.tide],to=e?.kind==='tide'?board.seaLevels[e.tide]:from;
   const tide=mix(from,to,reduce?1:smooth(.04,.83,t));
@@ -86,7 +86,7 @@ export async function makeScene(canvas,state,step=()=>{}){
   special.update(s,e,t,moment,reduce,view);
   air?.(s,moment,view,reduce,clip);
   grid(s,mode,target,!!clip,clean);
-  art.illumination?.turn(s,clip?.event);
+  art.illumination?.turn(s,clip?.event,bare);
   art.draw({...view,time:moment,moving:!!clip,redraw});
  }
  function pick(x,y,s,legal=[]){

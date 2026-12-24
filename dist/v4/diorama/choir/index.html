@@ -1,0 +1,90 @@
+<!doctype html>
+<!-- Separate study. The bonus battle of Act I, staged by /v4/diorama/choir/scene.mjs -->
+<html lang="en" data-edition="v3" data-illumination="v4" data-v4-page="choir" data-campaign="true" data-diorama="acts" data-region="choir">
+<head>
+<meta charset="UTF-8">
+<base href="/v2/">
+<script src="/v4/diorama/realm/private-save.js"></script>
+<script src="/v4/diorama/realm/veteran.js"></script>
+<script>
+ // Always the current edition, and always a battle.
+ {const q=new URLSearchParams(location.search);
+  for(const [k,v] of [['v','3'],['screen','battle'],['arrived','1']])q.set(k,v);
+  q.delete('battle');document.documentElement.dataset.battle='choir';
+  history.replaceState(history.state,'',location.pathname+'?'+q)}
+
+ // Village and Jobs open the matching studies instead of the campaign.
+ addEventListener('click',e=>{
+  const to={village:'village/?region=2',jobs:'company/',atlas:''}[e.target.closest?.('#top [data-do]')?.dataset.do];
+  if(to===undefined)return;
+  e.preventDefault();e.stopImmediatePropagation();location.href='/v4/diorama/'+to;
+ },true);
+</script>
+<script type="importmap">{"imports":{
+ "/shrine/lacquer.mjs":"/v4/diorama/realm/painter.mjs",
+ "/v2/scene.mjs":"/v4/diorama/choir/scene.mjs",
+ "/v3/glassfen/regalia.mjs":"/v4/diorama/acts/regalia.mjs",
+ "/shrine/motion.mjs":"/v4/diorama/realm/performance.mjs"
+},"scopes":{"/v4/diorama/":{
+ "/shrine/lacquer.mjs":"/shrine/lacquer.mjs",
+ "/v2/scene.mjs":"/v2/scene.mjs",
+ "/v3/glassfen/regalia.mjs":"/v3/glassfen/regalia.mjs",
+ "/shrine/motion.mjs":"/shrine/motion.mjs"
+}}}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101320">
+<title>The Fallow Crown · The Sunken Choir · Diorama</title>
+<meta name="description" content="Ring both bells and defeat the Choir Knight before the tide does.">
+<link rel="icon" href="/v4/ui/wheat-crown.png">
+<link rel="apple-touch-icon" href="../shrine/art/touch.png">
+<link rel="modulepreload" href="acts/arrival.mjs">
+<link rel="stylesheet" href="screen.css">
+<link rel="stylesheet" href="illumination.css">
+<link rel="stylesheet" href="../shrine/arrival.css">
+<link rel="preload" href="../shrine/vendor/cinzel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../shrine/vendor/source.woff2" as="font" type="font/woff2" crossorigin>
+<noscript><link rel="stylesheet" href="/shrine/noscript.css"></noscript>
+<link rel="stylesheet" href="/v3/campaign.css">
+<link rel="stylesheet" href="/v3/command/command.css">
+<link rel="stylesheet" href="/v3/lens/lens.css">
+<script src="/v4/compat.js"></script>
+<link rel="stylesheet" href="/v4/icon.css">
+<link rel="stylesheet" href="/v4/ui/combat.css">
+<link rel="stylesheet" href="/v4/ui/rail.css">
+<link rel="stylesheet" href="/v4/ui/cinematic.css">
+<link rel="stylesheet" href="/v4/ui/matchup.css">
+<link rel="stylesheet" href="/v4/diorama/acts/battle.css">
+<link rel="stylesheet" href="/v4/diorama/realm/gilding.css">
+</head>
+<body>
+<main id="play" aria-label="The Sunken Choir">
+ <canvas id="court" tabindex="0" aria-label="Battlefield. Drag to pan, twist or Shift-drag to turn, pinch to zoom, tap to choose a tile. Use arrow keys and Enter, or choose a destination from the list."></canvas>
+ <div id="marks"></div>
+ <div id="top"></div>
+ <div id="tools" role="group" aria-label="View and tactics"></div>
+ <div id="inspect-tile" hidden></div>
+ <div id="dock"></div>
+ <div id="beats" role="status"></div>
+ <div class="sr" id="voice" aria-live="polite"></div>
+</main>
+<dialog id="paper"></dialog>
+<div id="load" class="battle-arrival" data-curtain>
+ <div class="crossing">
+  <small>The Fallow Crown</small>
+  <h1></h1>
+  <div id="progress" role="progressbar" aria-label="Opening the battlefield"><div></div></div>
+  <p id="loading" role="status">Preparing the battlefield…</p>
+  <nav id="rescue" aria-label="Loading options" hidden><button type="button">Try again</button><a href="../visit/">Gallery</a></nav>
+ </div>
+</div>
+<noscript><div id="no-script">
+ <strong>The Fallow Crown</strong>
+ <p>Enable JavaScript and reload this page to play. You can also watch gameplay without JavaScript.</p>
+ <a href="/visit/">Visit the gallery</a>
+</div></noscript>
+<script defer src="/shrine/passage.js" data-passage="battle"></script>
+<script type="module">
+ import {boot} from '/v2/acts/arrival.mjs';
+ boot(document.getElementById('load'),'choir',()=>import('/v2/main.mjs'));
+</script>
+</body></html>

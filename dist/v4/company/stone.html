@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-illumination="v4" data-edition="v3" data-campaign="true">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Company · The Fallow Crown</title>
+<link rel="icon" href="../ui/wheat-crown.png">
+<link rel="stylesheet" href="stage.css">
+<link rel="stylesheet" href="character.css">
+<link rel="stylesheet" href="/v4/ui/city-arrival.css">
+</head>
+<body class="company">
+<header><a id="return-vestry" class="cut"></a><h1>Company</h1>
+ <nav aria-label="Company tools"><a id="bag">Bag</a><a id="forge">Gem forge</a><button id="skins">Skin workshop</button><button id="form" class="cut primary" aria-pressed="false">Edit formation</button></nav></header>
+<div class="stage-wrap">
+<main id="dais">
+ <div id="shelf-title"></div>
+ <canvas aria-label="Company diorama. Drag a figure to turn it. Use the wheel or pinch to zoom." tabindex="0"></canvas>
+ <div id="names" role="group" aria-label="Choose a character"></div>
+ <div id="loading" class="company-arrival city-arrival-screen" role="status">
+  <div class="crossing"><small>The Fallow Crown</small><h1>Company</h1><p>Preparing the company…</p></div>
+ </div>
+
+ <div id="views" role="group" aria-label="View controls"></div>
+ <div id="actions" hidden>
+  <button data-action="strike">Strike</button>
+  <button data-action="art">Skill</button>
+ </div>
+</main>
+ <div id="wardrobe" hidden role="region" aria-label="Skin workshop">
+  <small>Skin workshop</small>
+  <div class="wardrobe-person">
+   <button id="wardrobe-prev" class="step-person" aria-label="Previous character">‹</button>
+   <h2 aria-live="polite"></h2>
+   <button id="wardrobe-next" class="step-person" aria-label="Next character">›</button>
+  </div>
+  <div class="division"></div><div class="swatches"></div><span id="colour" role="status"></span>
+  <div class="dyes"><button id="cancel" class="cut">Close</button><button id="wear" class="cut primary">Apply</button></div>
+ </div>
+<aside id="character" hidden aria-labelledby="panel-name">
+ <div class="person">
+  <button class="step-person" aria-label="Previous character">‹</button>
+  <div><small class="hero-role"></small><h2 class="hero-name" id="panel-name"></h2></div>
+  <button class="step-person" aria-label="Next character">›</button>
+  <button class="close-panel" aria-label="Close character">×</button>
+ </div>
+ <div role="group" class="character-tabs" aria-label="Character settings"></div>
+ <div class="section-title"><button class="step-back"></button><h2 class="panel-title" aria-live="polite"></h2></div>
+ <div class="rows"></div>
+ <div class="panel-actions"><span class="feedback" role="status"></span><button class="cut party-action"></button></div>
+</aside>
+</div>
+<footer>
+ <div class="who">
+  <button id="prev" aria-label="Previous character"></button>
+  <button id="portrait" aria-label="Inspect selected figure"><img alt=""></button>
+  <div aria-live="polite"><small id="role"></small><b id="who"></b><span id="state"></span></div>
+  <button id="next" aria-label="Next character"></button>
+ </div>
+ <div id="edit" hidden>
+  <div id="hint" role="status"></div>
+  <div id="moves"></div>
+ </div>
+ <nav id="menus"  aria-label="Character"></nav>
+ <button class="cut primary" id="focus"></button>
+</footer>
+<dialog id="confirm"><h2></h2><p></p><form method="dialog"><button class="cut">Cancel</button><button class="cut primary" value="accept"></button></form></dialog>
+<script type="module"  src="stone.mjs"></script>
+</body>
+</html>

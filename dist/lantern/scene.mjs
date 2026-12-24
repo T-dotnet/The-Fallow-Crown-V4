@@ -87,7 +87,7 @@ export async function makeScene(canvas,state,step=()=>{}){
   art.resize(w,h,q,mode==='ultra'?'high':mode==='hd'?'balanced':mode);
  }
  function draw({state:s,view=mainView,time=2.3,clip=null,mode='',target='',redraw=false,clean=false,
-                reduce=false,threats=true,lines=true,afterPose}){
+                reduce=false,threats=true,lines=true,afterPose,bare=false}){
   const moment=reduce?2.47:time,e=clip?.event,t=clip?.progress??1;
   u.focus.value=view.span<6?.24:.038;
   u.sea.value=.032;u.tide.value=.11;u.wake.value.set(-50,-50);
@@ -110,7 +110,7 @@ export async function makeScene(canvas,state,step=()=>{}){
   marks.finish();
   air?.(s,moment,view,reduce,clip,!!afterPose);
   grid(threats?s:{...s,intents:[]},mode,target,!!clip,clean||!lines);
-  art.illumination?.turn(s,clip?.event);
+  art.illumination?.turn(s,clip?.event,bare);
   art.draw({...view,time:moment,moving:!!clip,redraw});
  }
  function pick(x,y,s,legal=[]){

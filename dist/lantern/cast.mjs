@@ -108,7 +108,7 @@ export async function createCast(art,b,s){
   let sample=pose(heroes,party,motion,t,time,reduce,art.u);
   for(const {id,rig,local} of roles){
    const u=unit(s,id);
-   const solo={...s,units:[{...u,id:rig.id}]};
+   const solo={...s,active:s.active===id?rig.id:null,units:[{...u,id:rig.id}]};
    sample=pose({[rig.id]:rig},solo,local(motion),t,time,reduce,art.u)??sample;
    rig.civicTick?.(u,e,t,time,reduce);
   }

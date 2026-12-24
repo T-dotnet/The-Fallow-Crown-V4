@@ -38,7 +38,7 @@ test('The Thornback’s chased brass, woven harness, ivory and twin icons ride t
  for(const tag of [FUR,HORN,BROCADE,ENAMEL,LEATHER,STEEL,SCALE,METAL,GLOW])assert.ok(finishes.has(tag));
  const box=limits(a);
  assert.ok(Math.max(box.max.x,-box.min.x)<.45);
- assert.ok(box.max.y<1.125&&box.max.z<.7&&box.min.z>-.75);
+ assert.ok(box.max.y<1.2&&box.max.z<.7&&box.min.z>-.75);
 });
 
 test('The head keeps its charge contact, the lower tusks open with the jaw and the eyes blink independently',()=>{

@@ -1,88 +1,91 @@
-import {PI,sin,cos,shift,add,mix,FUR,GLOW,ENAMEL,METAL,LEATHER,gold,gilt} from '../../shrine/forge.mjs';
+import {PI,sin,cos,shift,add,mix,mul,lerp,rgb,clamp,FUR,GLOW,ENAMEL,METAL,LEATHER,gold,gilt} from '../../shrine/forge.mjs';
 import {joint,batch,lock,spine,hoop,line,pair,white,chalk,fawn,slate,dark,steel,iris,indigo,
  rich,light,jewel,edge} from './iney-craft.mjs';
+import {field,egg,bone as limb,carve,mottle,grain,sweep,leaf as tongue,spread,lock as tuft} from '../command/spirit-sculpt.mjs';
 
 const ink='0a1323',velvet='334058',peony='874849',rosewood='874533';
+// The stag's mask is one smooth carving: a rounded brow, full cheeks and a
+// long muzzle, with a down of short locks lying back from the eyes.
+const sections=(rows,k)=>rows.map(([z,w,h,y],i)=>egg([0,y,z],[w,h,Math.max(.14,w*.6)],i?k:0));
+function coat([x,y,z],[,ny]){
+ const stroke=mottle(x*13,y*13,z*5),wash=mottle(x*3+4,y*3,z*3);
+ let c=lerp(rgb(chalk),rgb(white),clamp(ny*.9+.55+(stroke-.5)*.9));
+ c=lerp(c,rgb('b7cfd8'),clamp((-.25-ny)*1.4+(wash-.6)*1.6));
+ // Winter slate around the eyes and down to the soft muzzle.
+ const mask=1-Math.hypot((Math.abs(x)-.36)/.24,(y-.03)/.2,(z-.46)/.36);
+ c=lerp(c,rgb(slate),clamp(mask*1.9+(stroke-.5)*.5));
+ return lerp(c,rgb('8fa5b4'),clamp((z-.98)/.3)*clamp(.75-ny*.3+stroke-.5));
+}
 function skull(m){
- // The bridge of the nose drops between the orbits. Flat planes at
- // its sides taper into the separate pad and cleft of the upper lip.
- spine(m,[
-  [-.588,.147,.207,.09],[-.482,.334,.409,.093],[-.306,.468,.551,.076],
-  [-.045,.526,.611,.054],[.176,.497,.58,.051],[.326,.433,.464,.018],
-  [.491,.378,.359,-.054],[.669,.31,.294,-.143],[.849,.272,.246,-.228],
-  [1.046,.243,.217,-.317],[1.194,.244,.191,-.374],[1.278,.196,.137,-.371]
- ],(i,j)=>j>6&&j<13?i>6?'c7dbdf':white:i<7?'c2d6d9':chalk,20,.604);
+ const f=field([-.66,-.66,-.78],[.66,.76,1.46],.053*grain(m));
+ f.join(...sections([
+  [-.51,.29,.37,.09],[-.3,.45,.53,.076],[-.05,.52,.6,.054],[.17,.49,.56,.05],[.33,.42,.45,.016],
+  [.5,.36,.34,-.06],[.67,.3,.28,-.14],[.85,.265,.24,-.23],[1.03,.24,.215,-.31],[1.18,.225,.18,-.37]],.13));
  for(const s of pair){
-  m.oval([s*.336,-.133,.158],[.196,.297,.291],white,FUR,11,7,.586);
-  for(let i=0;i<6;i++){
-   const k=i/5;
-   const p=[s*(.426+.069*sin(k*PI)),.126-.361*k,.256-.242*k];
-   lock(m,p,shift(p,s*(.184-.104*k),-.275-.021*i,-.058-.081*k),
-    .099,[s*.835,-.087,.51],white,fawn,chalk);
+  f.join(egg([s*.3,-.14,.17],[.22,.3,.3],.14),egg([s*.125,-.395,1.14],[.155,.155,.19],.06),
+   limb([s*.1,.3,.38],[s*.4,.3,.24],.11,.09,.08));
+ }
+ for(const s of pair)f.join(carve(egg([s*.55,.07,.53],[.17,.13,.17],.07)));
+ const verts=f.skin(m,coat,FUR);
+ const on=(p,off=.008)=>{const hit=f.cast([p[0]*1.9,p[1]+.1,p[2]+.3],[-p[0]*.9,-.1,-.3],1.4);
+  return hit?add(hit.p,mul(hit.n,off)):p};
+ for(const v of spread(verts,.15*grain(m),({p:[x,y,z]})=>z<.3&&!(Math.abs(x)<.2&&y>.3&&z>0))){
+  const [x,y,z]=v.p,tone=mottle(x*7,y*7,z*7);
+  tuft(m,v,[x*.6,-.55,-1],.17+.12*tone,.042,tone>.58?white:tone>.4?chalk:'cfdfe2',FUR,.22);
+ }
+ for(const s of pair){
+  for(let i=0;i<7;i++){
+   const k=i/6,root=[s*(.4+.07*sin(k*PI)),.13-.4*k,.22-.22*k];
+   const tip=shift(root,s*(.24-.11*k),-.27-.02*i,-.09-.07*k);
+   sweep(m,[root,add(lerp(root,tip,.5),[s*.05,.02,.04]),tip],tongue(.072,.035),
+    u=>u>.7?fawn:i%2?white:chalk,FUR,{seg:7,n:7});
   }
   // Indigo tear groove, narrowing towards the soft skin of the muzzle.
-  m.tube([[s*.464,.092,.331],[s*.407,-.002,.426],[s*.322,-.072,.596],
-   [s*.276,-.124,.776],[s*.251,-.188,.901]],[.071,.067,.041,.016,.005],slate,FUR,7);
-  m.tube([[s*.425,.052,.408],[s*.288,.002,.633],[s*.233,-.082,.816]],
-   [.037,.026,.004],chalk,FUR,7);
-  m.tube([[s*.458,.264,.293],[s*.367,.263,.421],[s*.213,.266,.491]],
-   [.073,.057,.021],chalk,FUR,7);
-  m.oval([s*.126,-.399,1.139],[.152,.152,.19],chalk,FUR,13,7,.481);
-  for(let i=0;i<3;i++)m.oval([s*(.141+.035*i),-.402+.031*i,1.297-.035*i],
-   [.012,.017,.013],slate,FUR,5,3);
+  const groove=[[s*.46,.07,.36],[s*.4,-.02,.47],[s*.33,-.09,.62],[s*.29,-.14,.78],[s*.25,-.2,.93]].map(q=>on(q));
+  sweep(m,groove,u=>Array(2).fill(.004+.026*(1-u)*Math.min(1,u*5+.4)),slate,FUR,{seg:16,n:7});
+  sweep(m,[[s*.47,.24,.31],[s*.43,.27,.43],[s*.34,.24,.55]].map(q=>on(q)),
+   u=>Array(2).fill(.008+.04*sin(PI*(.15+.8*u))),chalk,FUR,{seg:12,n:8});
+  for(let i=0;i<3;i++)m.oval([s*(.141+.035*i),-.402+.031*i,1.318-.038*i],[.012,.017,.013],slate,FUR,6,4);
  }
- // Nose leather. The rim of each nostril is raised over a dark hollow.
- spine(m,[[1.166,.216,.127,-.303],[1.251,.239,.132,-.326],
-  [1.34,.211,.106,-.347],[1.399,.143,.072,-.367],[1.405,.062,.047,-.371]],
-  (i,j)=>j<4||j>12?ink:velvet,16,.516,LEATHER);
- for(const s of pair){
-  const at=(u,v,w=0)=>[s*(.136+.089*u),-.329+.048*v+.037*u,1.365-.057*u+.003*v+w];
-  const loop=hoop(15,a=>at(cos(a),sin(a),.014));
-  m.fan(loop,ink,LEATHER,at(.06,.094,.023));
-  m.tube(line(8,u=>loop[u*8]),.011,slate,LEATHER,5);
-  m.tube([at(-.52,.47,.031),at(-.066,.926,.029),at(.49,.85,.025)],
-   [.005,.012,.003],fawn,ENAMEL,5);
- }
- m.tube([[0,-.353,1.411],[0,-.422,1.385],[0,-.539,1.267]],[.014,.016,.006],ink,LEATHER,5);
- m.tube([[-.109,-.227,1.289],[0,-.225,1.293],[.059,-.239,1.317]],
-  [.007,.018,.005],steel,ENAMEL,5);
+ // Nose leather, with dark hollows sunk into it.
+ const nose=field([-.3,-.52,1.04],[.3,-.17,1.48],.022*grain(m));
+ nose.join(egg([0,-.305,1.25],[.215,.11,.15],0),egg([0,-.37,1.265],[.11,.09,.13],.05));
+ for(const s of pair)nose.join(egg([s*.11,-.31,1.29],[.11,.09,.1],.05));
+ for(const s of pair)nose.join(carve(egg([s*.125,-.305,1.39],[.055,.038,.075],.02)));
+ nose.skin(m,([x,y,z],[,ny])=>Math.hypot((Math.abs(x)-.125)/.065,(y+.305)/.048,(z-1.36)/.08)<1?ink:
+  lerp(rgb(ink),rgb(velvet),clamp(ny*1.3-.1+.4*(mottle(x*30,y*30,z*30)-.5))),LEATHER);
+ sweep(m,[[0,-.36,1.4],[0,-.44,1.35],[0,-.54,1.25]],u=>Array(2).fill(.016-.01*u),ink,LEATHER,{seg:8,n:6});
 }
 
 function jawbone(m){
- spine(m,[
-  [-.119,.191,.116,-.053],[.103,.302,.173,-.062],[.367,.298,.16,-.065],
-  [.65,.244,.149,-.093],[.838,.233,.133,-.125],[.957,.164,.073,-.147]
- ],(i,j)=>j>4&&j<11?ink:chalk,14,.418);
- m.oval([0,.031,.467],[.257,.086,.454],peony,LEATHER,12,6);
- m.oval([0,-.037,.713],[.194,.056,.196],'c37273',LEATHER,11,6);
- for(const s of pair)m.tube([[s*.291,.011,.352],[s*.232,-.034,.671],[s*.199,-.035,.868],[s*.119,-.031,.936],[0,-.029,.962]],
-  [.014,.026,.023,.013,.012],dark,LEATHER,6);
+ const f=field([-.34,-.3,-.34],[.34,.14,1.14],.042*grain(m));
+ f.join(...sections([[-.06,.18,.11,-.055],[.12,.29,.16,-.062],[.37,.285,.152,-.066],
+  [.64,.232,.14,-.093],[.83,.215,.124,-.124],[.93,.16,.08,-.145]],.09));
+ f.skin(m,(p,[,ny])=>ny>.65&&p[2]>.15&&Math.abs(p[0])<.2?ink:lerp(rgb('b7cfd8'),rgb(chalk),clamp(ny+.8)),FUR);
+ sweep(m,[[0,.02,.12],[0,.04,.45],[0,.01,.72],[0,-.02,.88]],u=>[.23-.08*u*u,.06-.03*u],
+  (u,a)=>u>.45?'c37273':peony,LEATHER,{seg:14,n:10,face:[0,1,0]});
+ for(const s of pair)sweep(m,[[s*.27,.01,.34],[s*.22,-.035,.66],[s*.19,-.035,.86],[s*.11,-.033,.93],[0,-.031,.955]],
+  u=>Array(2).fill(.016+.012*sin(PI*u)),dark,LEATHER,{seg:14,n:7});
  for(let i=-2;i<=2;i++){
-  const p=[i*.081,-.122,.224];
-  lock(m,p,[i*.071,-.423,.092],.047,[0,0,.92],white,fawn,chalk);
+  const p=[i*.075,-.15,.22];
+  sweep(m,[p,shift(p,i*.03,-.2,.06),shift(p,i*.07,-.4,.07)],tongue(.05,.028),u=>u>.7?fawn:white,FUR,{seg:6,n:6});
  }
 }
 
 function ear(m,s){
  // Spear-shaped pinna with a deep, warm hollow, shaded white outside,
  // and a lit fringe of fine down along the near edge.
- const boundary=[[0,0],[.151,.211],[.346,.347],[.597,.382],[.863,.362],
-  [.779,.203],[.664,.022],[.475,-.096],[.274,-.122],[.072,-.097]];
  const p=(u,v,z)=>[s*u,v+u*.285,z-.18*u-.037*sin(v*6.8)];
- const root=[.316,.11];
- const loop=(scale,d)=>boundary.map(([x,y])=>p(mix(root[0],x,scale),mix(root[1],y,scale),d));
- m.fan(loop(1,-.027),fawn,FUR,p(.4,.089,-.151));
- m.join(loop(1,-.027),loop(.942,.042),white,FUR);
- m.join(loop(.942,.042),loop(.791,.075),chalk,FUR);
- m.join(loop(.791,.075),loop(.627,.032),slate,FUR);
- m.fan(loop(.633,.035),rosewood,LEATHER,p(.354,.061,-.076));
+ sweep(m,[p(.03,.02,0),p(.3,.05,.02),p(.6,.05,.01),p(.87,.11,-.03)],
+  u=>[.25*sin(PI*(.22+.77*u))**.75+.004,.05*(1-u)+.01],
+  (u,a)=>sin(a)<0?white:Math.abs(cos(a))>.74?chalk:u>.85?slate:fawn,FUR,{seg:18,n:16});
+ sweep(m,[p(.12,.02,.07),p(.34,.04,.085),p(.56,.05,.06),p(.72,.07,.02)],
+  u=>[.125*sin(PI*(.12+.88*u))+.004,.028],(u,a)=>Math.abs(cos(a))>.66?slate:rosewood,LEATHER,{seg:14,n:10});
  for(let i=0;i<7;i++){
-  const u=i/7;
-  lock(m,p(.114+.393*u,-.02-.02*sin(u*PI),.063),
-   p(.289+.244*u,.137+.083*u,.021),.031,[0,.02,1],white,fawn,chalk);
+  const u=i/7,q=p(.12+.39*u,-.05-.02*sin(u*PI),.09);
+  sweep(m,[q,p(.22+.3*u,.04+.03*u,.11),p(.29+.26*u,.13+.08*u,.05)],tongue(.028,.016),
+   white,FUR,{seg:6,n:5});
  }
- m.tube([p(.188,.026,.056),p(.356,.077,.037),p(.67,.272,.023)],[.016,.014,.003],
-  'd88a64',FUR,5);
 }
 
 function eye(parent,paint,s){

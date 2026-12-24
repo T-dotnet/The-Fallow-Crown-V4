@@ -42,7 +42,7 @@ export function build(){
   Object.entries(table).map(([k,v])=>' "'+k+'":"'+v+'"').join(',\n')+'\n};\n';
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
- const out=new URL('v5/film/mouths.mjs',root),next=build();
+ const out=new URL('v4/diorama/film/mouths.mjs',root),next=build();
  if(process.argv.includes('--check')){
   if(readFileSync(out,'utf8')!==next)throw Error('Rebuild with node tools/films/mouths.mjs');
  }else writeFileSync(out,next);

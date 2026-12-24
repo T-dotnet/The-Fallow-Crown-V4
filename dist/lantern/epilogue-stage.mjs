@@ -10,7 +10,7 @@ import {resident} from '../varda/film-residents.mjs';
 import {makePaint} from '../shrine/lacquer.mjs';
 import {courtFinish,fitPanels} from '../varda/land-finish.mjs';
 import {account} from './film-actors.mjs';
-import {isV5} from '../v5/film/edition.mjs';
+import {isV5} from '../v4/diorama/film/edition.mjs';
 import {sheave} from './land-tools.mjs';
 
 const oak='713922',dark='3b1e19',teal='175466',blue='16344c',red='9d2217',ink='33282a';
@@ -435,8 +435,8 @@ export function buildEpilogue(art){
 // The V5 sculpts and performance, over the staging above.
 async function performance(art,stage){
  const [{dressCast},{createDirector},{clipKey},{petarVoice},{epiloguePlan}]=await Promise.all([
-  import('../v5/film/dress.mjs'),import('../v5/film/acting.mjs'),import('../v5/film/lines.mjs'),
-  import('../v5/film/speakers.mjs'),import('./epilogue.mjs')]);
+  import('../v4/diorama/film/dress.mjs'),import('../v4/diorama/film/acting.mjs'),import('../v4/diorama/film/lines.mjs'),
+  import('../v4/diorama/film/speakers.mjs'),import('./epilogue.mjs')]);
  const {people,petar}=stage;
  dressCast(art,people);
  const head=petar.getObjectByName('Petar · stonecutter');

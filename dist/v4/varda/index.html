@@ -6,7 +6,7 @@
 <base href="/varda/">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101320">
-<title>A Queen for an Hour · The Fallow Crown · V4</title>
+<title>A Queen for an Hour · The Fallow Crown · Version 5</title>
 <meta name="description" content="Mara has an hour to save the flooded wards of Varda. Lead the company across ten tactical encounters in the third act of The Fallow Crown.">
 <link rel="icon" href="/v4/ui/wheat-crown.png">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../shrine/vendor/cinzel.woff2">
@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="basics.css">
 <link rel="stylesheet" href="../shrine/arrival.css">
 <link rel="stylesheet" href="loading.css">
+<link rel="stylesheet" href="/v4/ui/city-arrival.css">
 <link rel="modulepreload" href="loading.mjs">
 <link rel="modulepreload" href="../shrine/arrival-frame.mjs">
 <link rel="modulepreload" href="main.mjs">
@@ -29,6 +30,7 @@
 <link rel="stylesheet" href="/v4/ui/combat.css">
 <link rel="stylesheet" href="/v4/ui/rail.css">
 <link rel="stylesheet" href="/v4/ui/matchup.css">
+<link rel="stylesheet" href="/v4/ui/cinematic.css">
 </head>
 <body>
 <main id="folio" aria-busy="true"></main>
@@ -63,6 +65,14 @@
   load.querySelector('h1').textContent='';
   load.querySelector('#loading').textContent='Preparing the battlefield…';
   load.querySelector('#progress').hidden=false;
+ }else if(['town','market','tavern','contracts'].includes(new URLSearchParams(location.search).get('screen'))){
+  const load=document.getElementById('load');
+  load.classList.add('city-arrival-screen');
+  load.querySelector('small').textContent='Act III';
+  const screen=new URLSearchParams(location.search).get('screen');
+  const place={town:'Varda',market:'Gilt & Glass',tavern:'The Rain Barrel',contracts:'Tavern contracts'}[screen];
+  load.querySelector('h1').textContent=place;
+  load.querySelector('#loading').textContent=screen==='town'?'Entering Varda…':'Opening '+place+'…';
  }
 </script>
 <noscript><div id="no-script">

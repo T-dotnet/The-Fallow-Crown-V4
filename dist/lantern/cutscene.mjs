@@ -5,8 +5,8 @@ import {icon} from '../shrine/icons.mjs';
 import {isV4} from '../v3/routes.mjs';
 import {saveData} from '../shrine/arrival-frame.mjs';
 import {battlePainting} from './loading.mjs';
-import {isV5} from '../v5/film/edition.mjs';
-import {breathe} from '../v5/film/camera.mjs';
+import {isV5} from '../v4/diorama/film/edition.mjs';
+import {breathe} from '../v4/diorama/film/camera.mjs';
 
 // An establishing view and two inserts for each chapter, in world units.
 // [x, y, z, minimum width, height, yaw, elevation]
@@ -218,8 +218,8 @@ export async function company(world,b,plan,direct){
  let director;
  if(isV5()){
   const [{dressCast},{createDirector},{clipKey},{petarVoice,daskVoice}]=await Promise.all([
-   import('../v5/film/dress.mjs'),import('../v5/film/acting.mjs'),import('../v5/film/lines.mjs'),
-   import('../v5/film/speakers.mjs')]);
+   import('../v4/diorama/film/dress.mjs'),import('../v4/diorama/film/acting.mjs'),import('../v4/diorama/film/lines.mjs'),
+   import('../v4/diorama/film/speakers.mjs')]);
   dressCast(art,actors,{job:world.state?.units.find(u=>u.id==='mara')?.loadout?.job});
   // Speakers without a shared rig still draw the company's eyes.
   const anchors={};

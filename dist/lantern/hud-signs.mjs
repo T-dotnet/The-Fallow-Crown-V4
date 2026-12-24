@@ -24,7 +24,7 @@ const eel=seal('<path d="M11 8Q15 4 25 9L19 16Q9 9 7 16C7 21 28 11 27 22Q27 29 9
 const signs={Hammerfall:'mallet','Rime lance':'frost','Forked arc':'lightning',Hammer:'mallet',Prism:'targets',Gore:ox,Hook:'spear',Hail:feather,Bite:wolf,Discharge:'lightning',
  'Sky lance':'armor',Arc:eel,Sunfall:phoenix,'Cinder wind':feather,Bastion:'guard',Winch:'replay',Reaper:'strike'};
 const saints=new Map(heroicCalls.map(({order})=>[order,emblem(order).replace('class="hc-emblem"','class="sigil"')]));
-const symbols={arts:'arts',pin:'arrow',mend:'health',use:'lantern',menu:'options',list:'tiles',auto:'play',
+const symbols={steal:'coin',skin:'sickle',sunder:'bash',arts:'arts',pin:'arrow',mend:'health',use:'lantern',menu:'options',list:'tiles',auto:'play',
  reset:'overview',dressing:'health',hammer:'mallet'};
 export const glyph=id=>saints.get(id)||icon(symbols[id]||id);
 export function portrait(u){

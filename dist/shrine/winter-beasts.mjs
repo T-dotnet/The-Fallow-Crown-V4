@@ -4,6 +4,7 @@
 import {add,sub,cross,unit,mul,Forge,PI,TAU,sin,cos,shift,arc,lerp,zero,rng,tint,blend,METAL,GLOW,CLOTH,gold,gilt,brass} from './forge.mjs';
 import {star,stamp} from './road-craft.mjs';
 import {fluted,lock} from './thorn-craft.mjs';
+import {stretch} from './thorn.mjs';
 import {nosePad,nostril,mandible} from './beast-carving.mjs';
 
 import {LEATHER,ENAMEL,BROCADE,STEEL,FUR,HORN} from './materials.mjs';
@@ -16,6 +17,10 @@ const rosters={
 };
 const hoof=kind=>['hart','ram','ox','ibex','boar'].includes(kind);
 const canine=kind=>kind==='wolf'||kind==='hound';
+// Ram, hart and ibex carry a narrow face that tapers to a small, soft nose,
+// apart from the broad snouts of the boar and the ox.
+const fine=kind=>['ram','hart','ibex'].includes(kind);
+const slim=kind=>fine(kind)?.82:1;
 const reach=kind=>canine(kind)?.354:kind==='boar'?.343:kind==='bear'?.254:.284;
 const Q=s=>(x,y,z)=>[x*s,y,z];
 const mesh=part=>part.children.find(o=>o.isMesh);
@@ -33,15 +38,21 @@ function enamel(m,points,peak,c,trim=gold){
 // Cross-sections in the animal's long axis. Relatively few continuous
 // facets on the cheek, more pigment variation and short strokes at the ruff.
 function loft(m,profile,c,n=18){
- let previous;
- for(const [j,[z,x,y,h]] of profile.entries()){
-  const row=Array.from({length:n},(_,i)=>[x*sin(i*TAU/n),h+y*cos(i*TAU/n),z]);
-  if(previous)m.join(previous,row,i=>typeof c==='function'?c(i,j):c,FUR);
-  else m.fan(row.reverse(),typeof c==='function'?c(0,j):c,FUR);
-  if(!j)row.reverse();
-  previous=row;
+ const rows=profile.map(([z,x,y,h])=>
+  Array.from({length:n},(_,i)=>[x*sin(i*TAU/n),h+y*cos(i*TAU/n),z]));
+ // Blend each facet towards the curve of the hide, as on the company's
+ // armour, so the flanks read as broad painted planes.
+ const smooth=rows.map((row,j)=>row.map((_,i)=>unit(cross(
+  sub(rows[Math.min(j+1,rows.length-1)][i],rows[Math.max(0,j-1)][i]),
+  sub(row[(i+1)%n],row[(i+n-1)%n])))));
+ m.fan([...rows[0]].reverse(),typeof c==='function'?c(0,0):c,FUR);
+ for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++){
+  const k=(i+1)%n,a=rows[j-1],b=rows[j];
+  const flat=unit(cross(sub(a[k],a[i]),sub(b[k],a[i])));
+  const soft=[smooth[j-1][i],smooth[j-1][k],smooth[j][k],smooth[j][i]].map(v=>unit(lerp(flat,v,.6)));
+  m.quad(a[i],a[k],b[k],b[i],typeof c==='function'?c(i,j):c,FUR,soft);
  }
- m.fan(previous,typeof c==='function'?c(0,profile.length-1):c,FUR);
+ m.fan(rows.at(-1),typeof c==='function'?c(0,profile.length-1):c,FUR);
 }
 function fur(m,r,root,tip,w,c){
  const q=shift(lerp(root,tip,.46),0,.014,.013);
@@ -338,11 +349,12 @@ function cheek(m,r,kind,p,s){
  const pale=boar?'bb5531':dog?'fff2d6':blend(p.mark,bone,.38);
  // The long mantle sits behind the jaw. Each shorter course sweeps over
  // the roots of the previous one, leaving the corners of the eyes clear.
- for(let j=0;j<4;j++)for(let i=0;i<15;i++){
-  const t=(i+r(.02,.94))/15,u=j/3;
+ const sleek=hoof(kind)&&!boar,courses=sleek?2:4,count=sleek?10:15;
+ for(let j=0;j<courses;j++)for(let i=0;i<count;i++){
+  const t=(i+r(.02,.94))/count,u=j/3;
   const ear=.061-.164*t;
   const q=F((dog?.157:.174)-.034*u-.019*t+.009*sin(t*PI),ear+.014*u,.042+.078*u+r(-.008,.009));
-  const l=r(.071,.139)*(1-.37*u)*(wolf?1.41:1);
+  const l=r(.071,.139)*(1-.37*u)*(wolf?1.41:sleek?.56:1);
   const tip=shift(q,s*l*(.59+.42*t),l*(.268-.984*t),-l*(1.17-.53*t));
   const c=blend(base,p.fur,r(.32,.85));
   const lit=blend(c,pale,(boar?.08:dog?.23:.14)+.46*u*t+.09*sin(i+j));
@@ -359,7 +371,7 @@ function head(m,r,kind,p){
  const hound=canine(kind),ox=kind==='ox',boar=kind==='boar',bear=kind==='bear';
  const w=hound?.858:bear||ox?1.113:1;
  const length=reach(kind);
- const nose=boar?.106:ox?.124:bear?.107:hound?.058:.076;
+ const nose=boar?.106:ox?.124:bear?.107:hound?.058:fine(kind)?.058:.076;
  const {fur:coat,mark}=p;
  // Taper the bridge into the nose without a sharp step at the jowls.
  const sides=36;
@@ -375,10 +387,11 @@ function head(m,r,kind,p){
   cheek(m,r,kind,p,s);
   ear(m,F,p,kind);
   if(!hound&&!boar&&!bear)antlers(m,p,kind,s);
-  for(let j=0;j<26;j++){
-   const k=j/25;
+  const sleek=hoof(kind)&&!boar,crest=sleek?12:26;
+  for(let j=0;j<crest;j++){
+   const k=j/(crest-1);
    const q=F(.013+.062*k,.136-.032*k,.068-.063*k-r(0,.047));
-   const tip=shift(q,s*r(.014,.059),r(.041,.107)*(boar?1.8:1),-r(.128,.237));
+   const tip=shift(q,s*r(.014,.059),r(.041,.107)*(boar?1.8:sleek?.5:1),-r(.128,.237)*(sleek?.6:1));
    tuft(m,q,tip,[s*.46,1,.11],r(.008,.021),boar?blend(coat,p.mark,r(.31,1)):coat,boar?'e27931':bone,r(-.42,.34));
   }
  }
@@ -389,7 +402,7 @@ function head(m,r,kind,p){
  frontlet(m,p,w,length,kind);
 }
 function jaw(m,kind,p){
- const w=kind==='ox'||kind==='boar'?.118:kind==='bear'?.104:.083,z=(reach(kind)-.054)/2;
+ const w=kind==='ox'||kind==='boar'?.118:kind==='bear'?.104:fine(kind)?.064:.083,z=(reach(kind)-.054)/2;
  mandible(m,w,z*2,p.mark);
  for(const s of both){
   const F=Q(s);
@@ -411,9 +424,10 @@ function jaw(m,kind,p){
 function saddle(m,p,s,kind,id,w,h){
  const F=Q(s),wolf=kind==='wolf';
  const at=(u,v,d=0)=>{
-  const a=v*(wolf?1.48:1.82),z=u*(wolf?.144:.192)-.048;
-  const r=wolf?.889+.087*u:1-.057*u*u;
-  return F(sin(a)*(w*r+.025+d),(wolf?.096:.061)+cos(a)*(h*r+.033+d),z);
+  const fall=(wolf?1.2:1.34)+(wolf?.34:.58)*(1-Math.abs(u));
+  const a=v*fall,z=u*(wolf?.132:.168)-.048;
+  const r=wolf?.889+.087*u:.93+.04*u*u;
+  return F(sin(a)*(w*r+.012+d),(wolf?.096:.066)+cos(a)*(h*r+.014+d),z);
  };
  for(let i=0;i<6;i++)for(let j=0;j<5;j++){
   const u=i/3-1,v=j/5;
@@ -481,9 +495,10 @@ function trunk(m,r,kind,p,id,lift){
  // deep breast and lift the withers above its hips.
  loft(m,wolf?[[-.436,.088,.115,.051],[-.354,.162,.178,.068],[-.229,.195,.181,.094],
   [-.109,.158,.136,.125],[.027,.192,.189,.083],[.171,.219,.237,.081],[.262,.193,.212,.105],[.356,.126,.159,.124]]:
-  [[-.439,w*.369,h*.486,.023],[-.356,w*.741,h*.807,.038],[-.239,w*.929,h*.97,.047],
-  [-.109,w,h,.061],[.027,w,h,.061],[.171,w*.979,h*1.054,.051],[.262,w*.812,h*.934,.029],[.341,w*.524,h*.594,-.021]],
-  (i,j)=>tint(i>=7&&i<=11?p.mark:p.fur,1+.07*sin(i*3+j*.31)));
+  [[-.47,w*.14,h*.2,.052],[-.439,w*.46,h*.53,.036],[-.356,w*.79,h*.82,.048],[-.239,w*.91,h*.91,.063],
+  [-.109,w*.83,h*.79,.092],[.027,w*.96,h*.95,.068],[.171,w,h*1.07,.045],[.262,w*.83,h*.94,.029],
+  [.341,w*.524,h*.594,-.021],[.366,w*.16,h*.2,-.028]],
+  (i,j)=>tint(i>=7&&i<=11?p.mark:p.fur,1+.035*sin(i*3+j*.31)));
  if(wolf){
   // Taper the white bib into the breast, clear of the rotating jaw.
   m.lathe([0,0,.273],[[-.137,.083,.061,0,-.013],[-.086,.126,.097],[-.011,.159,.119],
@@ -534,7 +549,7 @@ function trunk(m,r,kind,p,id,lift){
    }
   }
   const harness=wolf?[F(.063,.208,-.338),F(.164,.183,-.24),F(.212,.146,-.137),F(.222,.137,.064),F(.225,.121,.177),F(.145,-.079,.294),F(0,-.149,.337)]:
-   [F(.063,.21,-.343),F(w*.812,.176,-.275),F(w+.023,.104,-.177),F(w+.023,.126,.069),F(w+.021,.094,.177),F(.197,-.112,.294),F(0,-.183,.339)];
+   [F(.063,.21,-.343),F(w*.812,.176,-.275),F(w*.89+.016,.108,-.177),F(w+.012,.122,.069),F(w+.018,.094,.177),F(.197,-.112,.294),F(0,-.183,.339)];
   m.tube(harness,.023,p.dark,LEATHER,8);
   wire(m,harness.map(q=>shift(q,.012*s,.016,.009)),.008,gold);
   for(let j=1;j<6;j++){
@@ -633,5 +648,9 @@ export function winterBeast(a,id,palette){
  remodel(a.eyes,kind+' eyes',m=>{
   for(const s of both)eye(m,Q(s),p,kind,true);
  });
+ for(const part of [mesh(a.neck),a.jaw,a.eyes]){
+  (part.isMesh?part:mesh(part)).geometry.scale(slim(kind),1,1);
+ }
  for(const leg of a.legs)legs(leg,kind,p);
+ stretch(a.legs);
 }

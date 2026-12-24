@@ -7,6 +7,8 @@ import {company} from './dist/v2/company.mjs';
 import {createCompanion} from './dist/v2/recruits.mjs';
 import {perform} from './dist/v2/performance.mjs';
 import {fitStance} from './dist/v4/scene/stance.mjs';
+import {enemy} from './dist/v2/glassfen/foes.mjs';
+import {thornback} from './dist/shrine/thorn.mjs';
 
 const position=node=>node.getWorldPosition(new Vector3());
 const cloth=node=>node.children.find(child=>child.isMesh);
@@ -15,10 +17,8 @@ function pose(actor,kind,t,height=0){
  actor.root.updateMatrixWorld(true);
 }
 
-test('V4 fits the three opening heroes once and retains grounded boots and independent grips',()=>{
- const cast=company({}),other=createCompanion('guard',{});
- fitStance(other);
- assert.equal(other.moveShoulders,undefined);
+test('V4 fits each figure once and retains grounded boots and independent grips',()=>{
+ const cast=company({});
  for(const actor of Object.values(cast)){
   const {elbow,hand}=actor.arms[1],{shin,foot}=actor.legs[1];
   const before=companionBase(actor,0),weaponScale=actor.sword.scale.clone();
@@ -75,4 +75,46 @@ test('V4 shoulders follow the action on seek while the nock and the shield retai
  for(const node of [ivo.arms[0].hand,...ivo.strings])assert.ok(position(node).distanceTo(nock)<1e-6);
  pose(ivo,'arrow',.345);
  assert.equal(ivo.nocked.visible,false);
+});
+
+test('V4 gives the later companions and the human patrols the same long limbs, and leaves the beasts alone',()=>{
+ for(const id of ['guard','healer','smith','scout']){
+  const actor=createCompanion(id,{}),{shin}=actor.arms&&actor.legs[0],length=shin.position.y;
+  fitStance(actor);
+  assert.equal(shin.position.y,length*1.102,id);
+  pose(actor,null,1);
+  for(const leg of actor.legs)assert.ok(Math.abs(new Box3().setFromObject(leg.foot,true).min.y)<.003,id);
+ }
+ for(const id of ['mire','extra']){
+  const actor=enemy({},id),{shin}=actor.legs[0],length=shin.position.y;
+  fitStance(actor);
+  assert.equal(shin.position.y,length*1.102,id);
+  for(const action of ['idle','move','attack','guard','hurt','death'])for(const progress of [0,.46,1]){
+   actor.tick(2.1,false,{action,progress,distance:2,steps:2});
+   actor.root.updateMatrixWorld(true);
+   const floor=Math.min(...actor.legs.map(l=>new Box3().setFromObject(l.foot,true).min.y));
+   assert.ok(floor>-.003&&floor<.02,id+' '+action+' '+floor);
+  }
+ }
+ const beast=thornback({});
+ fitStance(beast);
+ assert.equal(beast.moveShoulders,undefined);
+});
+
+test('V4 narrows the others towards Mara once, and leaves her carving as it was',()=>{
+ const {mara}=company({}),guard=createCompanion('guard',{});
+ const coat=actor=>actor.torso.children.find(o=>o.isMesh);
+ const hat=actor=>actor.neck.children.find(o=>o.isMesh);
+ const top=mesh=>{mesh.geometry.computeBoundingBox();return mesh.geometry.boundingBox.max.y*mesh.scale.y};
+ const measure=actor=>[coat(actor).scale.x,coat(actor).scale.y,top(hat(actor)),actor.neck.position.y];
+ const before={mara:measure(mara),guard:measure(guard)};
+ fitStance(mara);fitStance(guard);
+ assert.deepEqual(measure(mara),before.mara);
+ const fitted=measure(guard);
+ assert.ok(fitted[0]<before.guard[0]*.9);
+ assert.equal(fitted[1],before.guard[1]);
+ assert.ok(fitted[2]<before.guard[2]*.9);
+ assert.equal(fitted[3],before.guard[3]);
+ fitStance(guard);
+ assert.deepEqual(measure(guard),fitted);
 });

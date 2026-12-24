@@ -63,3 +63,16 @@ body[data-version="2"] .world-head .compact{width:auto}
  }
  [data-version="1"] .map-links :is(.chapter-access,[data-page-link="atlas"]) .sigil{display:none}
 }
+
+#varda-welcome{
+ margin:auto;width:min(92vw,34rem);max-height:88dvh;overflow:auto;
+ padding:clamp(20px,4vw,36px);color:#fff0d1;background:linear-gradient(145deg,#48202a,#102531 55%,#091721);
+ border:1px solid #dcae61;outline:1px solid #dcae6177;outline-offset:-7px;
+ box-shadow:0 14px 45px #04090c99;font:inherit
+}
+#varda-welcome::backdrop{background:#070e19a8}
+#varda-welcome h2{font:normal clamp(24px,4vw,36px) Georgia,serif;margin:.25em 0 .5em}
+#varda-welcome small,#varda-welcome b{color:#f6cd84}
+#varda-welcome p{font-size:clamp(15px,2vw,18px);line-height:1.45;margin:.7em 0}
+#varda-welcome footer{display:flex;gap:10px;flex-wrap:wrap;margin-top:1.3em}
+#varda-welcome .cut{min-height:44px;flex:1;white-space:nowrap}

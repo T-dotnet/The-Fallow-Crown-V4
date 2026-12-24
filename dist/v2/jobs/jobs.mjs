@@ -1,3 +1,4 @@
+import {companyLink,folioLink} from '../../v4/company/routes.mjs';
 import {campaign3} from '../../v3/routes.mjs';
 import {jobShelf,gearShelf,gearTabs,requirements,fittingLink} from '../../shrine/armoury.mjs';
 import {emblem} from '../../shrine/treasure.mjs';
@@ -26,6 +27,25 @@ const tabFromURL=()=>{
 let profile=readProfile(),routes=travel(),tab=tabFromURL(),selected=fittingLink(jobs,location.hash.slice(1))||profile.job;
 let slot='weapon',piece=profile[slot],dress,timer;
 const third=campaign3();
+if(document.documentElement.dataset.illumination==='v4'){
+ const bag=tabs.find(b=>b.dataset.tab==='bag');
+ if(bag){
+  bag.hidden=true;
+  bag.style.display='none';
+  bag.parentElement.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';
+  tabs.splice(tabs.indexOf(bag),1);
+ }
+ if(tab==='bag')location.replace(folioLink('bag','jobs'));
+ if(tab==='skills')location.replace(folioLink('setup','jobs',selected));
+ const item=allGear.find(g=>g.id===new URLSearchParams(location.search).get('piece'));
+ if(item&&tab==='gear'){slot=item.slot;piece=item.id}
+ const a=document.createElement('a');
+ a.className='cut cp-characters';
+ a.textContent='Characters';
+ a.addEventListener('click',()=>{a.href=companyLink(location.pathname+location.search+location.hash)});
+ a.href=companyLink(location.pathname+location.search+location.hash);
+ $('#back').after(a);
+}
 if(third&&!location.hash){
  // This entry remembers previews only. Re-read all ownership from the save.
  const prior=history.state?.villageFit;
@@ -207,10 +227,15 @@ function render({keep=false,reveal=false,focus}={}){
  preview();
 }
 function selectTab(id){
+ if(id==='skills'&&document.documentElement.dataset.illumination==='v4'){
+  location.assign(folioLink('setup',tab,tab==='jobs'?selected:profile.job));
+  return;
+ }
  tab=id;
  const url=new URL(location.href);
  url.hash='';
  url.searchParams.set('tab',id);
+ url.searchParams.delete('piece');
  history.replaceState(third?history.state:null,'',url);
  render({reveal:tab==='gear'});
 }

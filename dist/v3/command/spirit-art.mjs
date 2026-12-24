@@ -87,7 +87,7 @@ export function spiritArt(art,board){
    const active=id===familiar?.id,appear=spawn&&active,attack=strike&&active;
    const expire=attack&&e.expired;
    const birth=appear?smooth(.095,.6,t):1,fade=expire?smooth(.562,.929,t):0;
-   if(!models.has(element))models.set(element,spiritModel(art,element));
+   if(!models.has(element))models.set(element,spiritModel(art,element,{light:small}));
    const {root,pose}=models.get(element);
    const crowd=crowded(s,e,q,t);
    const side=crowd?shoulder(f,s,board,q,element,sea):1;

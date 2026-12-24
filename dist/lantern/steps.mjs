@@ -1,3 +1,4 @@
+import {fieldOrders} from './plunder.mjs';
 import {battleCalls,previous} from './honours.mjs';
 import {callReason} from '../v3/summons/targeting.mjs';
 import * as lord from '../v3/heroic/rules.mjs';
@@ -171,8 +172,10 @@ export function ways(b,blocked){
    option.range=range;
    option.description=description;
   }
+  if(s.loot)fieldOrders(s,q=>near(from,q),put);
   const exposed=living.filter(u=>u.id!=='boss'||!sealed(s));
   for(const call of battleCalls(s)){
+   if(a.reservedCalls?.includes(call.order))continue;
    const early=previous.includes(call);
    const why=call.order==='hunger'&&!exposed.some(u=>!u.ward)?'No exposed foes':callReason(s,call.order,exposed.length);
    const option=put(call.order,call.label,early?2:3,why?[]:only,why,early?3:2,'art');

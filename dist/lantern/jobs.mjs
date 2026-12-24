@@ -4,7 +4,7 @@ import {campaign3} from '../v3/routes.mjs';
 import {normalizeRewards,heroicSet,rewardSlots} from '../v3/heroic/rewards.mjs';
 import {mount as fittingRoom} from '../varda/town.mjs';
 import {glyph} from '../varda/hud-art.mjs';
-import {allGear,available,workshopGear} from '../varda/gear.mjs';
+import {labels,allGear,available,workshopGear} from '../varda/gear.mjs';
 import {trainingReward} from './training.mjs';
 import {chapters} from './story.mjs';
 import {crew,goods,inventory} from './economy.mjs';
@@ -20,9 +20,12 @@ export function fieldBag(p){
  const {goods:stock,party}=inventory(p),worn=relics(p),stones=normalize(p.gems,p.cleared);
  const places=equipmentPlaces(p),heroic=campaign3()?normalizeRewards(p.heroic).gear:{};
  const provisions=goods.filter(g=>g.id!=='flask'&&stock[g.id]);
+ const stockList=Object.entries(labels).filter(([id])=>p.training?.materials?.[id])
+  .map(([id,name])=>name+' × '+p.training.materials[id]).join(' · ');
  const support=party.map(id=>crew.find(c=>c.id===id));
  return '<div class="bio"><h2>Company kit</h2><p>Ready for the next battle.</p></div>'+
   badge('tonic','Tonic × '+(2+stock.flask),'Each restores up to 16 HP. Flasks refill before battle.')+
+  (stockList?badge('bag','Field loot',stockList):'')+
   provisions.map(g=>badge(g.mark,g.name,g.description)).join('')+
   '<h3 class="band">Gems &amp; relics</h3>'+heroes.map(h=>{
    const relic=prize(worn[h]),member=places[h];

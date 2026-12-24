@@ -33,28 +33,17 @@ Set `FALLOW_WISHLIST_DB` to a private scratch file outside `dist` when testing s
 | [First battle](http://127.0.0.1:8004/v4/first/?journey=1) | Play Glassfen with campaign progress. |
 | [Chapters](http://127.0.0.1:8004/v4/acts/) | Choose a chapter or watch an opening. |
 | [The Company](http://127.0.0.1:8004/v4/show/?hero=mara) | Inspect the models, rotate the stage and replay actions. |
+| [Royal Vestry company](http://127.0.0.1:8004/v4/company/stone.html) | Open the Act III diorama directly. Use **Company** on a campaign map to manage that act’s company. |
 
-## V5 cut scenes
+In the diorama, click Mara or her nameplate to open **Jobs**. Click a companion to inspect them, or use **Inspect** for a close-up of any selected figure. Hover over one figure to turn it or drag it to set its angle. Scroll or pinch to zoom. Drag the background to pan. The arrow keys select figures, Q and E turn the current figure, and Esc resets the view.
 
-[V5](http://127.0.0.1:8004/v5/) is the V4 campaign with a new performance in every cut scene, from Glassfen to the epilogue and the Heroic scenes. It shares campaign saves with V2, V3 and V4, and V4 plays its films as before.
+The battle party stands on the top shelf. **Add to party** is available for a selected reserve on the shelves and in the close-up view. Choosing a replacement saves that change immediately. Open **Formation**, select a reserve below and click a companion above to replace them. You can also swap places or send a companion to reserve. **Save formation** applies the lineup to new battles. **Reset** discards lineup edits. Recruiting spends silver when you confirm the purchase. In Acts IV and V, **Camp supports** assigns two additional specialists.
 
-- The cast wears the V4 sculpts, headpieces, painted surfaces and faces.
-- Mouths follow the voice recordings, including when the sound is off. Petar and Dask speak too.
-- Characters blink, breathe, shift their weight, turn to whoever is talking and use a free hand on their lines.
-- Walks keep each boot planted on the ground, and the camera drifts slightly within a shot.
+The header contains **Formation**, **Bag**, **Gem forge** and **Skin workshop**. The workshop previews and saves colours for each miniature on this device.
 
-The script, shot list and staging are the same as V4's, with the performance added on top. The one exception is a shot of the mill in *Waste Paper*, which opened on a bare wall and now starts further back. The prologue shows places and objects, so it plays as in V4. Reduced motion holds the mouths, breathing and camera drift still.
+The lower menu follows the selected figure. Select Mara and open **Skills** to equip a signature, trait or final skill. Choose **Skill tree** to learn skills with JP across three paths per job. Companions have fixed skills and equipment. Use **Summons** to choose a caster from the active party. **Gems** fits stones to a party place.
 
-After changing V4's page templates, rebuild both editions. Rebuild the mouth table after adding or re-recording a voice line (this needs `ffmpeg`).
-
-```sh
-node tools/stage-v4.mjs && node tools/stage-v5.mjs
-node tools/films/mouths.mjs
-```
-
-To render a still from every shot of every film for review, serve `dist` and run `node tools/qa/v5-films.cjs <address> <output folder>`.
-
-## V4 battle boards
+**Gem forge** opens in Act III. Merging takes two matching spare stones, shattering gives two shards, and creating a spare costs four shards. The forge keeps socketed gems safe.
 
 All 42 V4 encounters use painted miniature boards. Press **Q** or **E** to rotate the board and **Home** to reset the view. The halo follows the current actor, even while you inspect another unit.
 
@@ -156,6 +145,8 @@ The first Heroic win in each chapter awards a weapon, armour, gem and summon. Yo
 In V3 use **Settings → Battle lens** or the lens control in battle. **Action** keeps the field sharp for planning and softens distant scenery in close shots. **Diorama** tilts the field and keeps the foreground and far shore soft. **Sharp** keeps every distance in focus. You can still rotate, pan and zoom with any lens.
 
 All editions have **Auto** by the camera controls. Press **Shift+A** to toggle it or **Esc** to stop after the current order. Auto spends no supplies, pauses when the page is hidden and starts off after every load.
+
+In V4, choose **Cinematic** beside Stop auto, or press **Shift+C**, to hide the controls and film the battle. The camera keeps one steady angle and moves only when the next action would leave the frame. A finishing blow plays in slow motion, and after victory it settles on the company. Tap or move the pointer for **Show controls** and **Stop auto**. **Esc** brings the controls back while Auto keeps playing. V4 remembers the choice for the next time you start Auto. Reduced motion keeps a still, wide view.
 
 On the V2 and V3 campaign timeline, a hero has 3 action points (AP) per round. A move costs 1 AP, most attacks cost 2 and Guard spends the balance. The next enemy acts as soon as the hero runs out of AP or passes. Inspect other portraits without skipping the current turn. A saved battle keeps its deployed gear and party when you visit the village. Finish or restart that encounter to field the new team. Battles saved before initiative keep their original turn rules until then.
 

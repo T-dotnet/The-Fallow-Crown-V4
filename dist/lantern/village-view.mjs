@@ -11,6 +11,12 @@ export function compose(w,h,ratio,zoom=1,u=.5,v=.5){
 export function doorway(sites,x,y){
  return sites.find(({door:[left,right,top,bottom]})=>x>=left&&x<=right&&y>=top&&y<=bottom)?.id;
 }
+// Ferry Steps has a dedicated painted plate. Keep it visible in V4 instead
+// of replacing it with the differently composed procedural waterfront.
+export function useRelief(act,edition,illumination,view){
+ if(edition!=='v3'||view==='paint')return false;
+ return !(illumination==='v4'&&Number(act)===5&&view!=='relief');
+}
 export function panorama(root,sites,home,enter){
  const surface=root.querySelector('.vh-view'),field=surface.querySelector('.vh-paint'),art=field.querySelector('img');
  const controls=root.querySelector('.vh-viewtools'),signs=[...field.querySelectorAll('.vh-sign')];
@@ -120,8 +126,9 @@ export function panorama(root,sites,home,enter){
  // Keep the illustrated shops operable through every loading state, and
  // share the panorama transform with the relief. The canvas never handles
  // input and can disappear at any point without orphaning an open shop.
- const festival=globalThis.document?.documentElement?.dataset?.edition==='v3';
- if(festival&&new URLSearchParams(globalThis.location?.search).get('view')!=='paint'){
+ const edition=globalThis.document?.documentElement?.dataset;
+ const requestedView=new URLSearchParams(globalThis.location?.search).get('view');
+ if(useRelief(root.dataset.act,edition?.edition,edition?.illumination,requestedView)){
   const original=sites;
   const locate=points=>{
    sites=points?original.map(site=>({...site,...points[site.id]})):original;

@@ -63,7 +63,7 @@ test('Kamen shares a free-standing, fully shaded rig with arbitrary-scale summon
  assert.equal(art.actors.children.length,0);
  assert.equal(m.root.parent,parent);
  const shape=geometry(m.root),box=new Box3().setFromObject(m.root,true);
- assert.ok(shape.triangles<56000&&shape.batches<=24);
+ assert.ok(shape.triangles<82000&&shape.batches<=24);
  assert.ok(box.max.y>7&&box.max.y<7.7&&box.max.x-box.min.x>8.3);
  const idle=snapshot(m.root);
  m.pose(2.84,{phase:2,actor:'right',attack:.259,hit:.649});

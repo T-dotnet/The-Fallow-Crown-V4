@@ -19,6 +19,7 @@ import {restore,formation} from './book.mjs';
 import {trainingSummary} from './training.mjs';
 import {inBattle} from './progress.mjs';
 import {makeSound} from './sound.mjs';
+import {noCinematic} from '../v4/ui/cinematic.mjs';
 
 const extra={rebirth:2.83,shatter:1.51,hatch:1.75,launch:2.78,dive:2.51,peck:1.26,
  gust:2.33,decree:2.45,sweep:2.05,breach:3.38,attack:1.61,end:.33,thaw:1.86,fracture:1.69,
@@ -62,7 +63,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  const intro=isV4()&&!saved&&!capture?
   (await import('../v4/ui/battle-intro.mjs')).battleIntro(canvas,ui,changed):null;
  let dirty=true,raf=0,last=0,previous=0,next=0,clock=2.31,size=[0,0],bounds={},run=null,clip=null,stopped=false;
- let world,marks,buffer,controls,watch,approach,elapsed=0;
+ let world,marks,buffer,controls,watch,approach,elapsed=0,cine=noCinematic;
  const hud=makeHud(root.querySelector('#hud'),{edition,board,rules,order,select,go,camera:button=>lens.button(button),toggle,inspect});
  const modal=makeOverlay(root.querySelector('#overlay'),{edition,board,rules,go,toggle,restart,close});
  const refresh=()=>{
@@ -185,21 +186,27 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   sound.play(event,run.state,run.length);refresh();
  }
  function done(){
+  const filming=cine.active;
   ui.state=run.result.state;
   run=null;clip=null;
   ui.busy=false;ui.hint='';ui.mode='move';ui.cursor=ui.target='';
-  if(ui.state.result){ui.auto=false;ui.open=ui.state.result}
+  if(ui.state.result){
+   ui.auto=false;
+   // A filmed victory takes its curtain call before the spoils.
+   if(filming)cine.finale(()=>{ui.open=ui.state.result;refresh()});
+   else ui.open=ui.state.result;
+  }
   else if(!ui.state.undo&&!rules.targets(ui.state,'move').length){
    const actions=rules.menu(ui.state).filter(x=>x.enabled);
    ui.mode=actions.find(x=>x.id==='use')?.id||actions.find(x=>x.id==='strike')?.id||'move';
   }
-  next=clock+(ui.reduce?.16:.45);refresh();
+  next=clock+(ui.reduce?.16:cine.active?.8:.45);refresh();
   if(!ui.auto&&!ui.open)lens.resume();
  }
  function update(dt){
   clock+=dt;
   if(run){
-   run.elapsed+=dt;
+   run.elapsed+=dt*cine.rate(clip);
    clip.progress=Math.min(1,run.elapsed/run.length);
    if(clip.progress>=1){
     run.state=clip.event.frame;
@@ -225,14 +232,20 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   if(optics?.step(now))dirty=true;
   const presenting=!!approach||intro?.open;
   const home=presenting&&intro?intro.view(size,lens.cam):lens.sample(state,clip,clock,now);
-  const shot=approach?approachView(board,state,home,size[0]/size[1],elapsed/(board.heroic?3.2:approachDuration)):home;
+  // The film leaves the player's camera where it was for their return.
+  const bare=cine.active&&!presenting;
+  const film=bare?lens.film(state,clip):null;
+  const shot=approach?approachView(board,state,home,size[0]/size[1],elapsed/(board.heroic?3.2:approachDuration)):
+   film?cine.frame({...film,from:home,state,clip,time:now/1000,width:size[0],height:size[1],reduce:ui.reduce,
+    anchor:world.anchor,point:id=>board.cell(id)?board.point(id):null}):home;
   const view=optics?optics.frame(shot,{board,model,world,state,clip,approach:!!approach,briefing:!!intro?.open,base:lens.tactical,
-   width:size[0],height:size[1],tracking:lens.tracking,manual:lens.manual,selected:ui.target,locked:lens.locked}):shot;
-  world.draw({state,view,clip,time:clock,mode:presenting?'':ui.mode,target:presenting?'':ui.target||ui.cursor,
-   threats:!presenting&&ui.threats,lines:!presenting&&ui.grid,reduce:ui.reduce,
-   redraw:!!approach||dirty||lens.sliding,clean:presenting||ui.clean});
-  if(!presenting)marks(state,ui,clip,size,bounds);
-  const tile=!presenting&&!clip&&!ui.auto&&!ui.open&&!ui.pending&&!ui.clean&&board.cell(ui.cursor);
+   width:size[0],height:size[1],tracking:lens.tracking,manual:lens.manual,selected:ui.target,locked:lens.locked,
+   ...(film?{base:film.base,zoom:1,cinema:true,tracking:true,manual:false,selected:'',locked:undefined}:{})}):shot;
+  world.draw({state,view,clip,time:clock,mode:presenting||bare?'':ui.mode,target:presenting||bare?'':ui.target||ui.cursor,
+   threats:!presenting&&!bare&&ui.threats,lines:!presenting&&!bare&&ui.grid,reduce:ui.reduce,
+   redraw:!!approach||bare||dirty||lens.sliding,clean:presenting||bare||ui.clean,bare});
+  if(!presenting&&!bare)marks(state,ui,clip,size,bounds);
+  const tile=!presenting&&!bare&&!clip&&!ui.auto&&!ui.open&&!ui.pending&&!ui.clean&&board.cell(ui.cursor);
   tileInfo.hidden=!tile;
   if(tile){
    const here=standing(state,ui.cursor);
@@ -255,6 +268,8 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   const delta=previous?Math.max(0,(now-previous)/1000):0;
   const dt=Math.min(.1,delta);
   previous=now;
+  cine.tick(dt);
+  if(cine.sync())dirty=true;
   if(approach){
    elapsed+=delta;clock+=dt;
    if(elapsed>=(board.heroic?3.2:approachDuration))arrive(true);
@@ -352,6 +367,10 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  const optics=makeOptics(lens.cam,ui,changed,{capture,refit:lens.refit});
  optics?.mount();
  marks=makeMarks(root.querySelector('#marks'),board,rules,world);
+ if(isV4()&&!capture){
+  const {makeCinematic}=await import('../v4/ui/cinematic.mjs');
+  cine=makeCinematic(root,{auto:()=>ui.auto,stop:()=>{if(ui.auto)toggle('auto')},changed});
+ }
  buffer=battleResolution(world.resize);
  if(shouldApproach({capture,held,reduce:ui.reduce,cinema:ui.cinema})){
   approach=stageApproach(root,canvas,ui,()=>arrive(false));
@@ -390,7 +409,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  return ()=>{
   if(intro?.open)intro.hide();
   approach?.();root.classList.remove('arrived');
-  stopped=true;cancelAnimationFrame(raf);listen.abort();watch();controls();hud.destroy();
+  stopped=true;cancelAnimationFrame(raf);listen.abort();watch();controls();hud.destroy();cine.destroy();
   modal.destroy();sound.dispose();world.dispose();
  };
 }

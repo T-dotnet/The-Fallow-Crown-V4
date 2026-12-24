@@ -64,10 +64,10 @@ export function returnLink(search){
  if(query.get('back')==='relics'){
   const battle=byId(query.get('from')||query.get('battle'))?.id||'quarry';
   const id=heroicSet(query.get('reward'))?.id;
-  const panel=query.get('panel')==='heroic'?'heroic'+(id?'&reward='+id:''):'summons';
-  return {href:illustratedRoot()+'lantern/?v=3&screen=relics&battle='+battle+'&panel='+panel,label:'Relics'};
+  const panel=query.get('panel')==='heroic'?'&panel=heroic'+(id?'&reward='+id:''):'';
+  return {href:illustratedRoot()+'lantern/?v=3&screen=relics&battle='+battle+panel,label:'Relics'};
  }
- return {href:illustratedRoot()+'menu/',label:isV4()?'V4 menu':'V3 menu'};
+ return {href:illustratedRoot()+'menu/',label:isV4()?'Version 5 menu':'V3 menu'};
 }
 
 export function returnInHistory(url,referrer,length){

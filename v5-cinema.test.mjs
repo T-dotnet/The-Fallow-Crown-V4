@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readdirSync,readFileSync} from 'node:fs';
+import {readdirSync} from 'node:fs';
 import {Group,MeshBasicMaterial,DoubleSide} from './dist/shrine/vendor/three.module.min.js';
 import {visage} from './dist/shrine/foreshore-granary-visage.mjs';
-import {createDirector} from './dist/v5/film/acting.mjs';
-import {mouthLevel,clipKey,reading} from './dist/v5/film/lines.mjs';
-import {mouths} from './dist/v5/film/mouths.mjs';
+import {createDirector} from './dist/v4/diorama/film/acting.mjs';
+import {mouthLevel,clipKey,reading} from './dist/v4/diorama/film/lines.mjs';
+import {mouths} from './dist/v4/diorama/film/mouths.mjs';
 import {folders} from './tools/films/mouths.mjs';
-import {performedPages} from './tools/stage-v5.mjs';
 
 test('every recorded line has a mouth track',()=>{
  let lines=0;
@@ -91,14 +90,4 @@ test('Dask’s jaw follows a recording and returns to rest',()=>{
  assert.ok(position.array.some((v,i)=>v<rest[i]-.002));
  part.userData.say(0);
  assert.deepEqual(position.array,rest);
-});
-
-test('V5 pages are built from the current V4 pages',()=>{
- let count=0;
- for(const {file,html} of performedPages()){
-  assert.equal(readFileSync(new URL('./dist/'+file,import.meta.url),'utf8'),html,file);
-  assert.match(html,/data-cinema="v5"/);
-  count++;
- }
- assert.ok(count>=17);
 });

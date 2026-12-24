@@ -1,7 +1,8 @@
 import {campaignPath,campaign3,route} from '../../v3/routes.mjs';
 // V2 owns its saves. The two games share the same checked profile schema,
 // equipment, rank gates and prices, never a writable localStorage key.
-import {createProfile,restoreProfile,reward} from '../../shrine/jobs.mjs';
+import {restorePaths} from '../../v4/company/traits.mjs';
+import {jobs,rank,createProfile,restoreProfile,reward} from '../../shrine/jobs.mjs';
 import {purseVictory,candidates} from '../../shrine/provisions.mjs';
 import {chapters} from '../../shrine/chronicle.mjs';
 import {isWinter,winterChapters} from '../../shrine/winter-index.mjs';
@@ -54,7 +55,8 @@ export function normalizeCompany(raw,wins=[]){
  if(!Array.isArray(wins))wins=[];
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return freshCompany(wins);
  const cleared=[...new Set(wins.filter(id=>battleIds.includes(id)))];
- return restoreProfile({...raw,profile:null,cleared,trophies:cleared.filter(id=>id==='bell'||id==='thresh')});
+ const p=restoreProfile({...raw,profile:null,cleared,trophies:cleared.filter(id=>id==='bell'||id==='thresh')});
+ return restorePaths(p,raw,jobs,rank);
 }
 export function readProfile(memory){
  return normalizeCompany(parse(stored('profile',memory)),victories(memory));

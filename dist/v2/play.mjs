@@ -2,7 +2,7 @@ import {step as stepLoad,fail as failLoad} from './acts/arrival.mjs';
 import {readProfile,freshCompany} from './acts/profile.mjs';
 import {iconEdition,varda,campaign,board,journey,mapId,cell,bells,point,aim,rules,glassfen,contextActions,titleOfBattle,focusHeight,openingOrder} from './edition.mjs';
 import {isV4} from '../v3/routes.mjs';
-import {frameCourt,tacticalBeat,screenPoint,readSquare,frameSquare,stepSquare,zoomCourt,turnCourt,panCourt,model} from './framing.mjs';
+import {frameCourt,homeAngle,tacticalBeat,screenPoint,readSquare,frameSquare,stepSquare,zoomCourt,turnCourt,panCourt,model} from './framing.mjs';
 import {bindControls,cycle,tileOrder} from './controls.mjs';
 import {motion} from './terrain-motion.mjs';
 import {duration} from './tempo.mjs';
@@ -16,6 +16,7 @@ import {battleResolution} from './battle-resolution.mjs';
 import {clamp,sin,cos,mix,smooth,PI} from '../shrine/forge.mjs';
 import {createAudio} from '../shrine/audio.mjs';
 import {battleSettings,toggleSetting} from './preferences.mjs';
+import {noCinematic} from '../v4/ui/cinematic.mjs';
 
 // Each edition supplies a scene and its instruments. Pointer input, AP,
 // aiming, turn timing and camera movement stay on this one controller.
@@ -49,6 +50,7 @@ const optics=makeOptics(cam,vm,()=>{dirty=true},{capture,refit(){
  if(locked&&!glide)frameSquare(cam,size,bounds,locked.id,locked.sea,locked.height,true);
 }});
 const focus=battleFocus();
+let cine=noCinematic;
 let phone=false,displayed=null,measured=false;
 function measure(){
  const next=hud.bounds(...size);
@@ -165,6 +167,17 @@ function actionView(base,clip,s){
  });
  return manualBeat(base,from,to,t,aim(e.from,e.to),r);
 }
+// The film uses the whole screen and its own bearing. The player's camera
+// waits underneath, unchanged, for the controls to return.
+function filmView(clip,state,now,tactical){
+ const base=frameCourt(...size,{zoom:1,yaw:homeAngle,x:0,z:0},{top:0,bottom:0,left:0,right:0});
+ const authored=clip&&world.summonView&&summonShot(clip.event.order,{fast:vm.fast,third:true})?
+  world.summonView(play.frame,clip.event,clip.progress,size[0]/size[1],base):null;
+ const view=cine.frame({base,from:displayed||tactical,state,clip,authored,time:now/1000,
+  width:size[0],height:size[1],reduce:vm.reduce,anchor:world.anchor,
+  point:id=>cell(id)?support(state,id,world.art.u.sea.value):null});
+ return {base,view};
+}
 function step(){
  if(!play)return;
  if(play.event)play.frame=motion(play.frame,play.event);
@@ -184,8 +197,11 @@ function update(now){
  cameraStep(now);
  if(optics?.step(now))dirty=true;
  if(!capture)clock+=dt;
+ cine.tick(dt);
+ const filming=cine.sync();
+ if(filming)dirty=true;
  if(play&&!capture){
-  play.elapsed+=dt;
+  play.elapsed+=dt*cine.rate({event:play.event,progress:play.elapsed/play.length});
   if(play.elapsed>=play.length)step();
  }
  if(!world)return;
@@ -203,15 +219,18 @@ function update(now){
   followAction({phone,edition:ctx?.edition,auto:play?.auto??vm.auto,cinema:vm.cinema,reduce:vm.reduce})&&
   !summon(clip?.event);
  if(!follow&&settling)focus.reset();
- const shot=follow?followView(tactical,clip,state):clip?actionView(tactical,clip,play.frame):tactical;
+ const film=cine.active&&!presenting?filmView(clip,state,now,tactical):null;
+ const shot=film?film.view:follow?followView(tactical,clip,state):clip?actionView(tactical,clip,play.frame):tactical;
  displayed=optics?optics.frame(shot,{board,model,world,state,clip,briefing:presenting,base:tactical,width:size[0],height:size[1],
-  tracking:follow&&focus.live,
-  manual:!phone&&!follow&&!play?.auto&&clip&&!summon(clip.event),
-  selected:vm.pending&&vm.target,locked:locked?.id}):shot;
+  tracking:!!film||follow&&focus.live,
+  manual:!film&&!phone&&!follow&&!play?.auto&&clip&&!summon(clip.event),
+  selected:vm.pending&&vm.target,locked:film?undefined:locked?.id,
+  ...(film?{base:film.base,zoom:1,cinema:true}:{})}):shot;
  const target=vm.pending?vm.target:keyboard||legal().includes(vm.cursor)?vm.cursor:'';
- world.draw({state,time:clock,view:displayed,clip,mode:presenting?'':vm.mode,target,reduce:vm.reduce,redraw:dirty,clean:presenting||vm.clean});
+ const bare=!!film;
+ world.draw({state,time:clock,view:displayed,clip,mode:presenting||bare?'':vm.mode,target:bare?'':target,reduce:vm.reduce,redraw:dirty,clean:presenting||bare||vm.clean,bare});
  display.rendered(now);
- if(!presenting&&(clip||dirty||moved||settling))hud.place(vm,world,state,clip);
+ if(!presenting&&!bare&&(clip||dirty||moved||settling))hud.place(vm,world,state,clip);
  dirty=false;lastDraw=now;lastCursor=vm.cursor;
 }
 function loop(now){automate(now);update(now);requestAnimationFrame(loop)}
@@ -236,10 +255,13 @@ function resetChoice(next=mode(),message=''){
  vm.mode=next;vm.target='';vm.pending=false;vm.message=message;paint();
 }
 function complete(){
- const out=play.out;play=null;vm.busy=false;hud.busy(null);vm.state=out.state;
+ const out=play.out,filming=cine.active;
+ play=null;vm.busy=false;hud.busy(null);vm.state=out.state;
  if(vm.state.result)vm.auto=false;
  resetChoice(mode(),vm.saveWarning||'');
- if(vm.state.result)hud.overlay('conclusion',vm);
+ // A filmed victory takes its curtain call before the spoils.
+ if(vm.state.result&&filming)cine.finale(()=>hud.overlay('conclusion',vm));
+ else if(vm.state.result)hud.overlay('conclusion',vm);
  else reveal(active(vm.state)?.at,locked?.follow);
 }
 function commit(id,tile){
@@ -354,7 +376,7 @@ async function enableAuto(){
 }
 function automate(now){
  if(!vm.auto||!decide||play||!world||document.hidden||hud.paper.open)return;
- if(!deadline){deadline=now+(vm.fast||vm.reduce?220:510);return}
+ if(!deadline){deadline=now+(vm.fast||vm.reduce?220:cine.active?850:510);return}
  if(now<deadline)return;
  deadline=0;
  try{
@@ -493,6 +515,8 @@ function fail(message){
 async function init(){
  advance('scene');
  if(isV4()&&!capture){
+  const {makeCinematic}=await import('../v4/ui/cinematic.mjs');
+  cine=makeCinematic($('#play'),{auto:()=>vm.auto,stop:()=>stopAuto('Manual control'),changed:()=>{dirty=true}});
   const {battleIntro}=await import('../v4/ui/battle-intro.mjs');
   intro=battleIntro(canvas,vm,()=>{dirty=true});
  }

@@ -1,6 +1,8 @@
 // A Queen for an Hour. Both editions play the same surveys and missions.
 // Edition 1 gives each fighter a move and an action in any order. Edition 2
 // alternates actors through the existing three-AP initiative scheduler.
+import {damage} from '../lantern/gems-core.mjs';
+import {elementOf} from '../v3/weather.mjs';
 import {initiative} from '../v2/acts/initiative.mjs';
 import {callReason} from '../v3/summons/targeting.mjs';
 import {arts,autoTarget,emit,hurt,immune,movement,renew,restore,skipWeather,venom,weatherReport} from '../v2/acts/arts.mjs';
@@ -29,7 +31,8 @@ const relay=context('relay','Pass packet',5,'Pass the names to another hero with
 export function rules(board,edition='2'){
  const {cell,dist,goal,rune}=board;
  const terrain=field(board),quest=mission(board,terrain),enemy=patrol(board,terrain,quest);
- const player=arts(board,{...terrain,foes,interrupt:enemy.interrupt,finish});
+ const player=arts(board,{...terrain,foes,interrupt:enemy.interrupt,finish,
+  attackPower:(base,u,id)=>u.stones?.weapon?damage(base,id==='strike'?'basic':elementOf(id)||'physical',u.stones):base});
  const {objective,objectiveTiles,actionLabel,aiGoals}=quest;
  const {wet}=terrain;
  const second=String(edition)==='2';

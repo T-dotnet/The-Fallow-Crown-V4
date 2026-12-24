@@ -1,5 +1,6 @@
 // The underpainting is shared by the field, the villages and the wardrobe.
 // Apply it in object space before weather, lanterns or a spell add light.
+import {tint} from '../company/skins.mjs';
 import {Vector3} from '../../shrine/vendor/three.module.min.js';
 import {paintSampling} from '../../shrine/paint-sampling.mjs';
 import {nimbus} from './nimbus.mjs';
@@ -232,6 +233,21 @@ export function workshop(art){
   for(const part of actor.neck.children)if(part.isMesh)part.scale.multiplyScalar(scale);
   fitted.add(actor.neck);
  }
+ // The lantern knights and the choir have their own rigs. Narrow their
+ // armour piece by piece and draw the head in; no pivot moves.
+ const girth={Cuirass:.88,Tassets:.88,'Split tabard':.88,Cuisses:.83,Greaves:.85,Pauldron:.84,Brace:.86,Boot:.92,
+  Hauberk:.86,Breeches:.84,Sabatons:.86,'Lamellar shoulder':.84,Bracer:.87};
+ function slimKnight(actor){
+  const joint=actor?.limbs?actor.head:['mason','kite','duelist'].includes(actor?.type)?
+   actor.root.getObjectByName('Visor'):null;
+  if(!joint||fitted.has(joint))return;
+  for(const part of joint.children)if(part.isMesh)part.scale.multiplyScalar(.82);
+  actor.root.traverse(part=>{
+   const k=part.isMesh&&Object.hasOwn(girth,part.name)&&girth[part.name];
+   if(k){part.scale.x*=k;part.scale.z*=k}
+  });
+  fitted.add(joint);
+ }
  function costume(unit,job){
   fitCompanion(art,unit);
   dressHero(art,unit,job);
@@ -252,10 +268,11 @@ export function workshop(art){
   if(!job){
    fitStance(unit);
    fitExpression(unit,art.paint);
-   // The three leads keep the smaller head silhouette from the action study.
-   const scale=unit?.id==='mara'?1.38*.88:['archer','mage'].includes(unit?.id)?1.28*.88:1.28;
+   // The whole company keeps the smaller head silhouette from the action study.
+   const scale=(unit?.id==='mara'?1.38:1.28)*.88;
    sizeHead(unit,scale);
    paintFigure(unit?.root);
+   tint(unit);
   }
  }
  // Offsets are local to the animated head. The engine's eye and the
@@ -285,13 +302,24 @@ export function workshop(art){
    place(root.getObjectByName(name),y,z,scale);
   }
  }
+ // The company shelf has a selection but no battle or turn order.
+ function highlight(actor){
+  if(!actor?.root){current=null;return}
+  if(current?.root===actor.root)return;
+  disc??=nimbus(art);
+  register('selection',actor);
+  current=mounts.get('selection');
+ }
  function field(units,state,...bosses){
   vestFoes(art,units,state);
   for(const u of state.units){
    const actor=units[u.id];
    if(u.side==='hero')dress(actor);
    else{
-    if(actor?.fen&&!actor.royalBoar)sizeHead(actor,1.18);
+    if(actor?.fen&&!actor.royalBoar){
+     fitStance(actor);
+     sizeHead(actor,1.18*.88);
+    }else slimKnight(actor);
     paintFigure(actor?.root);
    }
   }
@@ -303,9 +331,9 @@ export function workshop(art){
  }
  // The acting rig can differ from the incoming player's active id while
  // a turn is resolving. A cursor or inspection never changes ownership.
- function turn(state,event){
+ function turn(state,event,bare=false){
   const id=event?.kind==='inspect'?state.active:event?.actor??state.active;
-  const done=state.result||event?.kind==='win'||event?.kind==='loss';
+  const done=bare||state.result||event?.kind==='win'||event?.kind==='loss';
   const alive=!done&&state.units.some(u=>u.id===id&&u.hp>0&&!u.dead&&!u.safe&&!u.yielded);
   current=alive?mounts.get(id):null;
  }
@@ -329,5 +357,5 @@ export function workshop(art){
   const radius=Math.abs(project(rim.toArray())[0]-x);
   return [x,y,radius,radius];
  }
- return {sky,lateSky,river,paintMap,basin,stageBoard,dress,dressForFilm,field,turn,frame,haloBounds};
+ return {sky,lateSky,river,paintMap,basin,stageBoard,dress,dressForFilm,highlight,field,turn,frame,haloBounds};
 }

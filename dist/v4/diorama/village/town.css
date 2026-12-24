@@ -1,0 +1,157 @@
+/* The village page. River teal for surfaces, lamp gold for what you can do,
+   one red for going to battle. */
+:root {
+ --panel:linear-gradient(180deg,#123740f5,#0b252ef8 60%,#091d26fa);--edge:#d8b36b80;--hair:#d8b36b33;
+ --lampgold:#ffd98d;--paper:#fff3da;--mist:#c3d6d3;--mint:#9ff0da;--red:linear-gradient(180deg,#b8432a,#7f231a);
+ --ui:Source,system-ui,sans-serif;--pad:max(18px,env(safe-area-inset-left));
+}
+body {background:#0c2129;color:var(--paper);font:500 17px/1.3 var(--ui)}
+#quay,#quay>* {position:absolute;inset:0;width:100%;height:100%}
+#quay img {object-fit:cover}
+#quay canvas {opacity:0;transition:opacity .5s ease}
+[data-view=relief] #quay canvas {opacity:1}
+#folio {display:block;pointer-events:none;z-index:1}
+#folio :is(button,a,.v-sheet,.v-dock) {pointer-events:auto}
+#folio a {color:inherit;text-decoration:none;touch-action:manipulation}
+#folio :is(button,a):focus-visible {outline:2px solid #fff0ab;outline-offset:2px}
+#folio h1:focus {outline:none}
+#folio .sigil {width:26px;height:26px;flex:none}
+
+.v-head {position:absolute;inset:0 0 auto;z-index:3;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:max(16px,env(safe-area-inset-top)) var(--pad) 34px;background:linear-gradient(#06171ddb,#06171d66 55%,transparent)}
+.v-title {display:flex;align-items:center;gap:14px;min-width:0;text-shadow:0 1px 3px #021015,0 0 14px #021015}
+.v-title h1 {font:600 clamp(24px,2.6vw,36px)/1.05 Cinzel,Georgia,serif;letter-spacing:.01em}
+.v-title p {margin-top:4px;color:var(--lampgold);font-size:16px;line-height:1.2}
+.v-head nav {display:flex;gap:8px}
+#folio .v-round {display:grid;place-items:center;width:46px;height:46px;flex:none;background:var(--panel);border:1px solid var(--edge);border-radius:12px;box-shadow:inset 0 1px #ffffff1c,0 4px 14px #01081266}
+#folio .v-chip {display:flex;align-items:center;gap:8px;min-height:46px;padding:0 16px 0 12px;font:620 17px/1 var(--ui);background:var(--panel);border:1px solid var(--edge);border-radius:12px;box-shadow:inset 0 1px #ffffff1c,0 4px 14px #01081266;text-shadow:none}
+.v-chip b {font:700 19px/1 var(--ui);color:var(--lampgold);font-variant-numeric:tabular-nums}
+.v-chip.v-silver span {color:var(--mist);font-weight:500}
+@media(hover:hover){#folio :is(.v-round,.v-chip,.v-seat,.v-place):hover {background-color:#1d5a5e;background-image:linear-gradient(#ffffff12,transparent);filter:none;color:inherit}}
+
+/* Shop signs hang from the model */
+.v-signs {position:absolute;inset:0}
+.v-sign {position:absolute;left:0;top:0;gap:12px;padding:9px 20px 9px 10px;text-align:left;color:var(--paper);background:var(--panel);border:1px solid var(--edge);border-radius:14px;box-shadow:inset 0 1px #ffffff1c,0 10px 24px #0108128c;font:600 clamp(18px,1.6vw,23px)/1.1 Cinzel,Georgia,serif;white-space:nowrap;opacity:0;transition:opacity .4s ease .1s}
+[data-view=relief][data-ready=true] .v-sign {opacity:1}
+.v-sign::before {content:"";position:absolute;left:50%;bottom:100%;width:2px;height:16px;background:linear-gradient(transparent,#d8b36b)}
+.v-sign i {display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:#062028;box-shadow:inset 0 0 0 1px var(--hair)}
+#folio .v-sign .sigil {width:32px;height:30px}
+.v-sign small {display:block;margin-top:4px;font:520 15px/1.1 var(--ui);color:var(--mint)}
+.v-sign:is(:hover,:focus-visible) {border-color:#ffe2a4;filter:brightness(1.1)}
+.v-lens {position:absolute;right:max(18px,env(safe-area-inset-right));top:50%;display:grid;gap:8px;transform:translateY(-60%)}
+
+/* One dock: who travels, where to go, what comes next */
+.v-dock {position:absolute;z-index:3;inset:auto max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) var(--pad);margin-inline:auto;max-width:1240px;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(210px,auto);align-items:stretch;background:var(--panel);border:1px solid var(--edge);border-radius:18px;box-shadow:inset 0 1px #ffffff1c,0 14px 34px #01081280}
+.v-party {display:flex;gap:4px;padding:10px 14px 10px 12px;border-right:1px solid var(--hair)}
+#folio .v-seat {display:grid;justify-items:center;align-content:center;gap:5px;min-width:74px;padding:5px 6px;border-radius:12px;font:620 16px/1.1 var(--ui);text-align:center}
+.v-seat img,.v-seat i {width:50px;height:50px;border-radius:50%;object-fit:cover;object-position:50% 25%;display:grid;place-items:center;box-shadow:0 0 0 2px #0a242d,0 0 0 3.5px #d8b36b}
+.v-seat.lead img {box-shadow:0 0 0 2px #0a242d,0 0 0 4px #e2643c}
+.v-seat i {background:#06202a;box-shadow:0 0 0 1.5px #d8b36b80}
+.v-seat small {display:block;font-weight:500;font-size:14px;color:var(--mist);margin-top:2px}
+.v-places {display:flex;justify-content:center;gap:4px;padding:10px}
+#folio .v-place {flex:1 1 0;max-width:190px;min-width:0;display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 10px;border-radius:12px;font:640 18px/1.1 var(--ui);transition:background .15s ease}
+#folio .v-place .sigil {width:42px;height:42px}
+.v-place small {display:block;margin-top:4px;font:500 14px/1.1 var(--ui);color:var(--mist);white-space:nowrap}
+#folio .v-battle {position:relative;isolation:isolate;overflow:hidden;margin:9px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-radius:12px;background:var(--red);box-shadow:inset 0 0 0 1.5px #ffc98aa6,0 4px 14px #01081266;font:600 22px/1.1 Cinzel,Georgia,serif;transition:filter .15s ease}
+.v-battle img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.34;mix-blend-mode:luminosity}
+.v-battle small {display:block;margin-bottom:4px;font:600 15px/1 var(--ui);color:#ffdca8}
+#folio .v-battle .sigil {width:40px;height:40px}
+#folio .v-battle:hover {filter:brightness(1.15)}
+
+/* Rooms: the model stays in view, the work happens on one sheet */
+.v-sheet {position:absolute;z-index:2;right:max(18px,env(safe-area-inset-right));top:max(88px,calc(env(safe-area-inset-top) + 76px));bottom:max(18px,env(safe-area-inset-bottom));width:clamp(430px,42vw,600px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--edge);border-radius:18px;box-shadow:inset 0 1px #ffffff1c,0 14px 40px #01081299;overflow:hidden;scrollbar-width:thin;scrollbar-color:#d8b36b88 transparent}
+.v-picks {flex:none;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;padding:10px 10px 8px;border-bottom:1px solid var(--hair)}
+#folio .recruit {display:grid;justify-items:center;gap:6px;padding:8px 2px 7px;border:0;border-radius:12px;background:none;box-shadow:none;font:620 16px/1.1 var(--ui);min-width:0}
+#folio .recruit img {width:54px;height:54px;border-radius:50%;object-fit:cover;object-position:50% 25%;box-shadow:0 0 0 2px #0a242d,0 0 0 3px #d8b36b80}
+#folio .recruit.picked {background:#1e5d5c;box-shadow:inset 0 0 0 1.5px var(--lampgold)}
+#folio .recruit.picked img {box-shadow:0 0 0 2px #0a242d,0 0 0 4px var(--lampgold)}
+#folio .recruit:not(.picked):hover {background:#ffffff12}
+#folio .recruit small {display:block;margin-top:3px;font-size:14px;font-weight:500;color:var(--mist)}
+#folio .recruit small.on {color:var(--mint)}#folio .recruit small.cost {color:var(--lampgold)}#folio .recruit small.short {color:#ffb59a}
+.v-person {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:14px;user-select:text}
+.v-painting {position:relative;height:clamp(170px,31vh,310px);overflow:hidden}
+.v-painting img {width:100%;height:100%;object-fit:cover;object-position:50% 22%;display:block;mask-image:linear-gradient(#000 60%,transparent)}
+.v-painting>div {position:absolute;inset:auto 22px 0;text-shadow:0 1px 3px #021015,0 0 14px #021015}
+.v-painting h2 {font:600 30px/1.1 Cinzel,Georgia,serif}
+.v-painting p {display:flex;align-items:center;gap:8px;margin-top:4px;font-size:18px;color:var(--lampgold)}
+.v-stats {display:grid;grid-template-columns:repeat(4,1fr);margin:14px 22px 0;border-radius:12px;background:#061b2499;box-shadow:inset 0 0 0 1px var(--hair)}
+.v-stats div {display:flex;flex-direction:column-reverse;align-items:center;gap:1px;padding:9px 4px 8px}
+.v-stats div+div {box-shadow:-1px 0 var(--hair)}
+.v-stats dt {font-size:15px;color:var(--mist)}.v-stats dd {margin:0;font:680 24px/1.1 var(--ui);font-variant-numeric:tabular-nums}
+.v-bio {margin:14px 22px 0;color:#e6ebdf;font-size:17px;line-height:1.38}
+.v-arts {margin:14px 22px 0;padding:0;list-style:none}
+.v-arts li {display:grid;grid-template-columns:1fr auto;gap:3px 12px;padding:11px 0;border-top:1px solid var(--hair)}
+.v-arts b {font:650 18px/1.2 var(--ui);color:var(--paper)}.v-arts em {font-style:normal;font-weight:600;color:var(--mint)}
+.v-arts p {grid-column:1/-1;color:var(--mist);font-size:16px;line-height:1.35}
+.v-commit {flex:none;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px 12px 22px;border-top:1px solid var(--hair);background:#07212ab3}
+.v-commit>div {display:flex;gap:8px}
+.v-commit .hint {color:var(--mist);font-size:16px;line-height:1.25}
+:is(.hint,#notice).receipt {color:var(--mint)!important}:is(.hint,#notice).fault {color:#ffb59a!important}
+#folio .v-primary {min-height:52px;padding:0 22px;border-radius:12px;background:linear-gradient(180deg,#f1c779,#c8893b);color:#231505;font:700 18px/1.1 var(--ui);box-shadow:inset 0 1px #fff6,0 4px 14px #01081259;white-space:nowrap}
+#folio .v-primary:disabled {background:#33474a;color:#a9bcbc;box-shadow:none;opacity:1}
+#folio .v-quiet {min-height:52px;padding:0 14px;border-radius:12px;font:620 16px/1.1 var(--ui);box-shadow:inset 0 0 0 1px var(--edge);white-space:nowrap}
+
+/* The shared trade counter, in this page's colours */
+.v-market .town-stock {flex:1;min-height:0;display:grid}
+.v-market .fc-exchange.fc-exchange {height:100%;max-height:none;min-height:0;background:none;border:0;box-shadow:none;border-radius:0;font-family:var(--ui)}
+.v-list {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.v-board article {display:grid;grid-template-columns:128px 1fr;gap:16px;padding:12px;border-radius:14px;background:#061b2480;box-shadow:inset 0 0 0 1px var(--hair)}
+.v-board img {width:128px;height:100%;min-height:128px;object-fit:cover;border-radius:9px}
+.v-board h2 {font:600 21px/1.15 Cinzel,Georgia,serif}.v-board small {display:block;margin:4px 0 7px;font-size:15px;color:var(--lampgold)}
+.v-board p {color:#e6ebdf;font-size:16px}.v-board b {display:flex;align-items:center;gap:7px;margin-top:9px;font:650 17px/1 var(--ui);color:var(--mint)}
+.v-foot {padding:2px 8px;color:var(--mist)!important}
+#notice {position:absolute;z-index:12;left:50%;bottom:150px;top:auto;transform:translateX(-50%);padding:12px 20px;border-radius:12px;background:var(--panel);border:1px solid var(--edge)}
+dialog#swap {border-radius:18px;border:1px solid var(--edge);background:var(--panel);box-shadow:0 20px 60px #000b}
+dialog::backdrop {background:#03121ab3}
+
+/* Fallback painting keeps the signs as two plain buttons */
+[data-view=paint][data-ready=true] .v-signs {display:flex;justify-content:space-around;align-items:center;pointer-events:none}
+[data-view=paint][data-ready=true] .v-sign {position:relative;opacity:1;transform:none!important}
+[data-view=paint] .v-lens {display:none}
+
+@media(max-width:1099px){
+ .v-dock {grid-template-columns:auto minmax(0,1fr)}
+ .v-places {grid-column:1/-1;grid-row:1;border-bottom:1px solid var(--hair)}
+ .v-party {border:0}
+ #folio .v-place {max-width:none}
+}
+@media(max-width:699px){
+ :root {--pad:12px}
+ .v-head {padding-top:max(10px,env(safe-area-inset-top));gap:8px}
+ .v-title {gap:10px}.v-title h1 {font-size:clamp(18px,5.6vw,24px)}.v-title p {font-size:14px}
+ #folio .v-round {width:44px;height:44px}
+ #folio .v-chip span {display:none}
+ #folio .v-chip {min-height:44px;padding:0 11px;gap:5px}
+ .v-chip.v-silver span {display:none}
+ .v-dock {right:12px;border-radius:16px}
+ .v-places {padding:6px;gap:2px}
+ #folio .v-place {flex-direction:column;gap:3px;padding:6px 2px;font-size:15px;text-align:center}
+ #folio .v-place .sigil {width:32px;height:32px}.v-place small {font-size:13px;margin-top:2px}
+ .v-party {padding:6px 4px;gap:0}
+ #folio .v-seat {min-width:56px;padding:4px 2px;font-size:14px}.v-seat img,.v-seat i {width:40px;height:40px}.v-seat small {display:none}
+ #folio .v-battle {margin:7px;padding:8px 12px;font-size:18px}#folio .v-battle .sigil {display:none}
+ .v-sign {padding:7px 12px 7px 7px;gap:8px;font-size:16px;border-radius:12px}.v-sign i {width:34px;height:34px}#folio .v-sign .sigil {width:26px;height:24px}
+ .v-sign small {display:none}
+ .v-lens {top:96px;right:12px;transform:none}
+ .v-sheet {left:0;right:0;bottom:0;top:auto;width:auto;height:min(70dvh,680px);border-radius:18px 18px 0 0;border-width:1px 0 0}
+ .v-painting {height:clamp(120px,20dvh,190px)}.v-painting>div {inset-inline:16px}.v-painting h2 {font-size:24px}
+ .v-stats,.v-bio,.v-arts {margin-inline:16px}
+ #folio .recruit {font-size:15px}#folio .recruit img {width:46px;height:46px}
+ .v-picks:has(:nth-child(5)) {display:flex;overflow-x:auto;scrollbar-width:none}.v-picks:has(:nth-child(5)) .recruit {flex:0 0 78px}
+ .v-commit {padding:10px 12px max(10px,env(safe-area-inset-bottom)) 16px}
+ #folio .v-primary {padding:0 16px;font-size:17px}#folio .v-quiet {font-size:0;gap:0;padding:0 12px}
+ .v-board article {grid-template-columns:88px 1fr}.v-board img {width:88px}
+ #notice {bottom:200px;width:max-content;max-width:90vw}
+}
+/* Short landscape screens: slimmer bars, same order */
+@media(max-height:560px) and (min-width:700px){
+ .v-head {padding-top:8px}.v-title p {display:none}
+ .v-dock {grid-template-columns:auto minmax(0,1fr) auto;border-radius:14px}.v-places {grid-column:auto;grid-row:auto;border:0;padding:5px}
+ .v-party {padding:4px 8px}.v-seat small,.v-place small {display:none}.v-seat img,.v-seat i {width:34px;height:34px}
+ #folio .v-seat {min-width:56px;font-size:14px;padding:2px}#folio .v-place {font-size:15px;gap:6px}#folio .v-place .sigil {width:26px;height:26px}
+ #folio .v-battle {margin:6px;padding:6px 12px;font-size:17px}
+ .v-sheet {top:62px;bottom:8px}.v-painting {height:110px}
+ .v-lens {grid-auto-flow:column;top:64px;transform:none}
+}
+@media(prefers-reduced-motion:reduce){#quay canvas,#folio * {transition:none!important}}
+.v-board a.v-primary {display:inline-flex;align-items:center;margin-top:12px;text-decoration:none}
+#folio .v-menu {padding:0 12px}

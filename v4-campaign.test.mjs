@@ -1,0 +1,49 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {Group,ShaderMaterial} from './dist/shrine/vendor/three.module.min.js';
+import {makeFoes} from './dist/lantern/foes.mjs';
+import {carve} from './dist/v4/diorama/lantern/carve.mjs';
+
+const site='https://example.test/a/b/';
+function compass(file){
+ const seen=[],real=new URL(site+'game/'+file);
+ real.assign=v=>seen.push(v);real.replace=v=>seen.push(v);real.reload=()=>{};
+ const window={location:real},context={window,URL,URLSearchParams,seen,console,
+  document:{referrer:'',documentElement:{dataset:{}},querySelectorAll:()=>[],addEventListener(){}},
+  history:{state:null,pushState(){},replaceState(){}},addEventListener(){},localStorage:{getItem:()=>null}};
+ Object.assign(window,context);
+ vm.runInNewContext(readFileSync('dist/v4/diorama/campaign/compass.js','utf8'),context);
+ return {place:window.__place,to(href){seen.length=0;window.__place.assign(href);return seen[0].slice(site.length)}};
+}
+
+test('the packaged campaign finds a file for every address the game asks for',()=>{
+ const {place,to}=compass('map.html');
+ assert.equal(place.pathname,'/v3/map/');
+ for(const [href,file] of [
+  ['/v3/menu/','menu.html'],['/v2/prologue/','prologue.html'],['/v3/map/?act=2','map.html?act=2'],
+  ['/v4/first/','first.html'],['/v2/','choir.html'],
+  ['/v3/acts/battle.html?battle=bell','act.html?battle=bell'],['/v3/acts/','chapters.html'],
+  ['/v3/varda/?screen=battle&battle=gate','ward.html?screen=battle&battle=gate'],
+  ['/v3/varda/?screen=map','varda.html?screen=map'],
+  ['/v3/lantern/?screen=battle&battle=quarry','works.html?screen=battle&battle=quarry'],
+  ['/v3/lantern/?screen=battle&battle=firebird','phoenix.html?screen=battle&battle=firebird'],
+  ['/v3/lantern/?screen=battle&battle=firebird&heroic=1','works.html?screen=battle&battle=firebird&heroic=1']
+ ])assert.equal(to(href),'game/'+file,href);
+ assert.match(to('/v3/jobs/'),/^game\/company\.html\?room=/);
+ assert.match(to('/v3/lantern/?screen=gems'),/^game\/company\.html\?.*tab=gems/);
+});
+
+test('every patrol of Acts IV and V is finished once, at a bounded weight',async()=>{
+ for(const id of ['quarry','rimeway','stormlift']){
+  const art={actors:new Group(),paint:new ShaderMaterial({uniforms:{clockTime:{value:0}}})};
+  const foes=await makeFoes(art,{id},{units:['mire','extra','thorn'].map(id=>({id,side:'enemy'}))});
+  for(const a of Object.values(foes)){
+   const count=()=>{let n=0;a.root.traverse(o=>{if(o.isMesh){assert.ok(o.geometry.attributes.position.array.every(Number.isFinite),a.type);n+=o.geometry.attributes.position.count/3}});return n};
+   const before=count();carve(a);const after=count();
+   assert.ok(after>=before,a.type);
+   assert.ok(after<9e4,a.type+' '+after);
+  }
+ }
+});

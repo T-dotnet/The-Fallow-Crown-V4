@@ -14,7 +14,7 @@ const $=q=>document.querySelector(q);
 const read=k=>localStorage.getItem(prefix+k);
 function get(k){try{return read(k)}catch{return null}}
 const panel=$('#panel'),leaves=$('.leaves'),audio=$('audio'),sound=$('#sound');
-const version=isV4()?'V2, V3 and V4':'V2 and V3';
+const version=isV4()?'V2, V3 and Version 5':'V2 and V3';
 const status=text=>$('#status').textContent=text;
 let parentPanel;
 const panelVisible=()=>panel.open||panel.hasAttribute?.('open');
