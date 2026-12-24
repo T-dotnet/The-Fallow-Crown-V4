@@ -248,7 +248,8 @@ export function buildHour(parent,paint){
   const beat=!reduce&&e?.actor==='boss'?smooth(.021,.367,k)*smooth(.875,.523,k):0;
   const charge=e?.order==='charge'?beat:0,decree=e?.order==='decree'?beat:0;
   const release=state.result==='win'||state.units?.some(u=>u.id==='boss'&&u.yielded);
-  const eased=release?1:!reduce&&e?.hits?.some(h=>h.id==='boss'&&h.yielded)?smooth(.46,.96,k):0;
+  const eased=release?1:reduce?0:e?.kind==='win'?smooth(0,.79,k):
+   e?.hits?.some(h=>h.id==='boss'&&h.yielded)?smooth(.46,.96,k):0;
   const round=clamp(state.round||1,1,8),drive=1-eased;
   key.rotation.z=-hour*round+eased*hour*(round-8)-.146*decree+.012*sin(t*2.75)*drive;
   sweep.rotation.z=2.21-t*.336-.703*decree-.311*charge;

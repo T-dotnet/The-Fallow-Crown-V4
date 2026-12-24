@@ -202,9 +202,12 @@ test('Faults open in order. Shock travels across the ledge, except through shelt
  // A crowded terrace with two allies on the same fault, one in cover.
  for(const [id,q] of Object.entries({mara:'J9',ivo:'D8',sela:'C8',mire:'G8'}))unit(s,id).at=q;
  s.intents=r.plan(s);
+ unit(s,'mara').face=0;
  assert.equal(r.apply(s,'use','C5').ok,false);
  const {events:[shock],state}=play(r,s,'use','J8');
  assert.equal(shock.kind,'fracture');
+ // She stays turned to the fault, so she does not snap back after the clip.
+ assert.equal(unit(state,'mara').face,r.board.aim('J9','J8'));
  assert.equal(hit(shock,'mire').damage,17);
  assert.equal(hit(shock,'sela').damage,4);
  assert.equal(hit(shock,'ivo'),undefined);
