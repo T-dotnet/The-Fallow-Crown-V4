@@ -1,6 +1,7 @@
 // Glassfen B and B+ share one focal plane throughout a camera move.
 import {smooth,mix} from '../../shrine/forge.mjs';
-import {groundPoint,subjects,fitAction,focusShelf,activeShot,focusTrack as trackSubjects} from '../../v3/lens/camera.mjs';
+import {groundPoint,subjects,fitAction,focusShelf,activeShot,giantJoint,footprint,
+ focusTrack as trackSubjects} from '../../v3/lens/camera.mjs';
 import {glassfen,outline} from './profile.mjs';
 import {tiltWeight} from './optics.mjs';
 
@@ -75,6 +76,40 @@ export function lensView(view,opts){
  const plane=band.plane.map((v,i)=>mix(v,shelf[i],k));
  return {...view,focusBand:{plane,tilt:tiltWeight*(1-k)/plane[1],
   feather:mix(band.feather,1.91,k),radius:radius*mix(1,boost,k),guards:[]}};
+}
+
+// The cinematic view keeps one soft background from start to finish. Its
+// strength never changes and it never follows one actor: the sharp zone holds
+// the point of aim and every standing figure in frame. It lands with a cut,
+// opens quickly for a figure that needs it and closes slowly.
+export function filmFocus(){
+ let last,lo,hi;
+ return (view,{state,board,world,width=1280,height=800,film})=>{
+  const {yaw,pitch,span,look}=view,time=film?.time;
+  const tall=span*height/width;
+  let near=-1,far=1;
+  for(const u of state?.units||[]){
+   if(!u.hp||u.safe||u.yielded||!board?.cell(u.at))continue;
+   const feet=world?.anchor?.(u.id)||giantJoint(world,u.id)||board.point(u.at);
+   const [x,z]=groundPoint(feet,view);
+   const up=(feet[1]+1-look[1])*Math.cos(pitch)-z*Math.sin(pitch);
+   if(Math.abs(x)>span*.55||Math.abs(up)>tall*.55)continue;
+   const reach=footprint(u.id,world);
+   near=Math.min(near,z-reach);far=Math.max(far,z+reach);
+  }
+  const dt=time-last?.time;
+  const cut=!(dt>=0&&dt<1)||Math.abs(Math.sin((yaw-last.yaw)/2))>.04||
+   Math.abs(Math.log(span/last.span))>.15||Math.hypot(...look.map((v,i)=>v-last.look[i]))>span*.2;
+  if(cut){lo=near;hi=far}
+  else{
+   const ease=widening=>1-Math.exp(-dt/(widening?.12:.8));
+   lo=mix(lo,near,ease(near<lo));
+   hi=mix(hi,far,ease(far>hi));
+  }
+  last={time,yaw,span,look};
+  return {plane:[0,1,(lo+hi)/2,(hi-lo)/2+.15],feather:1.36,
+   radius:gentleRadius*Math.max(.45,Math.min(1,Math.min(width,height)/1150)),guards:[]};
+ };
 }
 
 function samePose(a,b){
