@@ -222,7 +222,7 @@ function update(now){
  const film=cine.active&&!presenting?filmView(clip,state,now,tactical):null;
  const shot=film?film.view:follow?followView(tactical,clip,state):clip?actionView(tactical,clip,play.frame):tactical;
  displayed=optics?optics.frame(shot,{board,model,world,state,clip,briefing:presenting,base:tactical,width:size[0],height:size[1],
-  tracking:!film&&follow&&focus.live,
+  tracking:!!film||follow&&focus.live,
   manual:!film&&!phone&&!follow&&!play?.auto&&clip&&!summon(clip.event),
   selected:vm.pending&&vm.target,locked:film?undefined:locked?.id,
   ...(film?{base:film.base,zoom:1,cinema:true}:{})}):shot;
