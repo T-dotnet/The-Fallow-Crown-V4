@@ -107,7 +107,7 @@ function birch(parent,p,size,seed){
 }
 
 function yard(root){
- cut(root,m=>{
+ const mesh=cut(root,m=>{
   const r=rng(9127),oval=(a,k)=>[sin(a)*.47*k,0,cos(a)*.31*k+.01];
   // A shallow plot of the bare earth, ploughed once and left.
   const rim=Array.from({length:40},(_,i)=>oval(TAU*i/40,r(.95,1.05)));
@@ -135,6 +135,8 @@ function yard(root){
    m.oval([x,.028,.17+r(-.008,.008)],[.01,.01,.01],r.pick([red,'d7441f']),0,6,3);
   }
  },.04,.8);
+ mesh.material.transparent=true;
+ return mesh;
 }
 
 function city(root){
@@ -188,7 +190,7 @@ export function overtureSet(scene,{glow,camera,lens,sky,sun,rim,noon,moon}){
  const root=group(scene);
  root.name='The house in the ring';
  const plot=group(root,home);
- yard(plot);
+ const soil=yard(plot);
  const cottage=group(plot);
  const panes=house(cottage);
  const trees=[birch(plot,[-.285,.01,-.01],1.08,71),birch(plot,[.29,.01,-.045],1.22,1907),
@@ -281,9 +283,9 @@ export function overtureSet(scene,{glow,camera,lens,sky,sun,rim,noon,moon}){
    tree.visible=s>.015;tree.scale.y=tree.scale.x*Math.max(.015,s);
    tree.rotation.z=reduced?0:.022*sin(t*1.7+i*2.1);
   });
-  plot.scale.setScalar(1-.999*ease(4.45,4.95,reduced?0:time));
-  plot.visible=plot.scale.x>.15;
-  plot.position.set(...home);
+  // The ploughed earth soaks back into the vellum last of all.
+  soil.material.opacity=1-ease(4.3,4.85,reduced?0:time);
+  soil.visible=soil.material.opacity>.01;
   plotShadow.opacity=.62*(1-folding);
   townShadow.opacity=.6*Math.min(1,lift);
 
