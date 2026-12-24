@@ -59,6 +59,26 @@ test('The Warden opens his guard before a clean strike and recoils from a blocke
  const attack={action:'attack',kind:'cleave',progress:.59};
  assert.notDeepEqual(pose(mire,3.8,attack),pose(mire,3.8,{...attack,blocked:'parry'}));
 });
+test('A blocked blow is met from the standing pose and the parry returns to it',()=>{
+ const idle=pose(mire,2.1),at=progress=>pose(mire,2.1,{action:'guard',kind:'strike',progress});
+ const delta=(a,b)=>a.reduce((m,x,i)=>Math.max(m,Math.abs(x-b[i])),0);
+ assert.ok(delta(at(0),idle)<1e-6,'starts');
+ assert.ok(delta(at(.001),idle)<.002,'enters gently');
+ assert.ok(delta(at(.46),idle)>.1,'parries at contact');
+ assert.ok(delta(at(.999),at(1))<.002,'settles');
+ assert.ok(delta(at(1),idle)<1e-6,'ends');
+});
+test('A dazed figure eases into the slump and keeps it through a blow',()=>{
+ const delta=(a,b)=>a.reduce((m,x,i)=>Math.max(m,Math.abs(x-b[i])),0);
+ for(const a of [mire,extra,thorn]){
+  const at=p=>pose(a,2.1,p),idle=at({}),slump=at({action:'stun',daze:1});
+  assert.ok(delta(idle,slump)>.02,a.id+' slumps');
+  assert.ok(delta(at({action:'stun',kind:'interrupt',progress:0}),idle)<1e-6,a.id+' starts upright');
+  assert.ok(delta(at({action:'stun',kind:'interrupt',progress:1}),slump)<1e-6,a.id+' ends slumped');
+  assert.ok(delta(at({action:'hurt',kind:'strike',progress:1,daze:1}),slump)<1e-6,a.id+' stays down');
+  assert.ok(delta(at({action:'stun',daze:0}),idle)<1e-6,a.id+' rouses');
+ }
+});
 test('Both Sentry arrows share the wrist, string, in-flight launch point and release frame',()=>{
  for(const kind of ['fire','volley']){
   const shoot=progress=>pose(extra,3.8,{action:'attack',kind,progress,height:-.76,distance:4.1});

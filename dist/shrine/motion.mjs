@@ -1145,7 +1145,7 @@ export function animate(a,time,event=null,progress=1,options={}){
    let busy=guard?1:0;
    if(!reduce){
     if(reaction)busy=1-ramp(t,.836,1);
-    else if(e.kind==='guard')busy=ramp(t,.04,.68);
+    else if(e.kind==='guard'&&(active||!guard))busy=ramp(t,.04,.68);
     else if(!guard&&attacking&&!['weather','poison','burn'].includes(e.kind))busy=options.footing?.active??beat(t,0,.197,.836,1);
     else if(!guard&&struck)busy=beat(t,.46,.617,.751,1);
    }
@@ -1185,7 +1185,11 @@ export function animate(a,time,event=null,progress=1,options={}){
   }
  }
  if(!reduce&&!freeze)options.perform?.(a,p,e,t,options);
- if(!reduce&&!dead&&options.life)live(p,options.life);
+ // A blow that will kill has not landed yet, so the idle life lets go only
+ // as the body does.
+ const vigour=1-collapseTime;
+ if(!reduce&&!options.dead&&options.life&&vigour)live(p,vigour===1?options.life:
+  Object.fromEntries(Object.entries(options.life).map(([k,v])=>[k,v*vigour])));
  // Wardrobes and static poses don't run the combat performance layer.
  if((reduce||!options.perform)&&!guard&&!dead&&(reduce||!event))a.restingTool?.(p,1);
  if(dead)collapse(p,collapseTime);

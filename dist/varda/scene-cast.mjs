@@ -3,7 +3,7 @@
 import {clamp,sin,cos,lerp,mix,smooth,shift} from '../shrine/forge.mjs';
 import {company} from '../v2/company.mjs';
 import {pose,impact,pulse,place} from '../v2/effects-motion.mjs';
-import {support} from '../v2/effects-steps.mjs';
+import {support,turned} from '../v2/effects-steps.mjs';
 import {recruit,dress} from './cast.mjs';
 import {levy} from './cast-patrol.mjs';
 import {reversePose,unfold} from './effects-hour.mjs';
@@ -54,7 +54,7 @@ function procession(a,u,e,t,time,reduce,sea,state,board){
  }
  const hit=e?.hits.find(h=>h.id===u.id);
  const collapse=clamp((t-impact)/(1-impact));
- a.root.position.set(...pos);a.root.rotation.y=yaw;
+ a.root.position.set(...pos);a.root.rotation.y=turned(yaw,e,u.id,moving?e.to:u.at,t,reduce);
  a.tick(time,reduce,{moving,travel,progress:t,hit:hit?.damage?pulse(t,.45,.54,.58,.87):0,
   dead:!u.hp||hit?.dead&&t>=impact,collapse:u.hp?collapse:1,hide:u.safe,
   leaving:moving&&e.safe?smooth(.82,1,t):0});
@@ -80,6 +80,7 @@ function cavalry(a,u,e,t,time,reduce,board){
  // A contract can be won with Veyra still up. She yields as it is won.
  const conceding=e?.kind==='win'&&!u.yielded,loss=u.yielded||conceding||hit?.yielded&&t>=impact;
  a.root.position.set(...pos);
+ yaw=turned(yaw,e,u.id,u.at,t,reduce);
  a.root.rotation.set(-.052*stagger,yaw-.113*stagger,.085*stagger,'YXZ');
  a.tick(time,reduce,{action:charge?'boss':loss?'win':'idle',
   progress:!loss||conceding?t:u.yielded?1:clamp((t-impact)/(1-impact)),result:loss?'win':''});
@@ -93,7 +94,8 @@ function cavalry(a,u,e,t,time,reduce,board){
 function roleEvent(e,id,alias){
  if(!e)return null;
  const change=k=>k===id?alias:k===alias?'other':k;
- const event={...e,actor:change(e.actor),hits:e.hits.map(h=>({...h,id:change(h.id)}))};
+ const event={...e,actor:change(e.actor),hits:e.hits.map(h=>({...h,id:change(h.id)})),
+  turn:e.turn&&Object.fromEntries(Object.entries(e.turn).map(([k,v])=>[change(k),v]))};
  if(e.actor==='torch'&&e.kind==='ember'){
   event.kind='lantern';
   event.order??='ember';

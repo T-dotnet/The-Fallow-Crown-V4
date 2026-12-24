@@ -102,6 +102,7 @@ test('Turn boundaries preserve head, weapon, hands and feet through Guard, ward,
    [{kind:'guard',actor:'other',guard:'parry'},{bearingGuard:false},free,free],
    [attack,{bearingGuard:true,riposte:true},held,held],
    [{kind:'tide'},brace,held,free],
+   [{kind:'guard',actor:'other',guard:'parry'},brace,held,held],
    // Acts IV and V mark the clip before a guard runs out.
    [{kind:'sweep',actor:'other'},{...brace,lowering:true},held,free],
    [{kind:'guard',actor:a.id,guard:'parry'},{bearingGuard:false,lowering:true},free,free]

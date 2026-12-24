@@ -109,7 +109,8 @@ function sample(archer,time,reduced,pose){
  const pain=struck?force(pose)*pulse(t,0,.15,.23,.877)*(1-drop):0;
  const side=sin(pose.hitAngle||0)*pain,back=(1-cos(pose.hitAngle||0))*pain;
  const thud=fallen?pulse(t,.736,.825,.832,.982):0;
- const stun=action==='stun'?(kind==='interrupt'?smooth(0,.207,t)*(1-.26*smooth(.31,1,t)):.74):0;
+ const stun=action==='death'?0:action==='stun'&&kind==='interrupt'?smooth(0,.207,t)*(1-.26*smooth(.31,1,t)):
+  .74*(pose.daze??+(action==='stun'));
  const coil=(cleave||slam)?pulse(t,.001,.106,.118,.285):0;
  const lift=cleave?pulse(t,.02,.322,.337,.465):slam?pulse(t,.037,.256,.295,.465):0;
  const contact=(cleave||slam)?pulse(t,.32,.465,.576,.937):0;

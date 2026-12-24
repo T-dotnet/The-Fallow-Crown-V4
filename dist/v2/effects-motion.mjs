@@ -5,7 +5,8 @@ import {impact,pulse,lift,place} from './effects-strokes.mjs';
 export {impact,pulse,lift,place};
 import {animate} from '../shrine/motion.mjs';
 import {sin,cos,mix,smooth} from '../shrine/forge.mjs';
-import {support,walkPose,stanceYaw,landing} from './effects-steps.mjs';
+import {dazed} from './terrain-motion.mjs';
+import {support,walkPose,stanceYaw,turned,landing} from './effects-steps.mjs';
 export {moveSeconds} from './effects-steps.mjs';
 
 // Match the local boss used by the shared wrist and spear solver.
@@ -140,6 +141,7 @@ export function pose(units,s,e,t,moment,reduce,u){
    yaw+=Math.atan2(sin(orient-yaw),cos(orient-yaw))*pulse(t,0,.24,.68,1);
    dy=support(s,e.from,sea)[1]-p[1];
   }
+  yaw=turned(yaw,e,a.id,move?e.to:a.at,t,reduce);
   unit.root.position.set(...p);unit.root.rotation.y=yaw;
   const life=vitality(s,a,e,t);
   // The held shaft and the one in flight must coincide. Sample the wrist
@@ -156,17 +158,25 @@ export function pose(units,s,e,t,moment,reduce,u){
   if(unit.tick){
    const struck=hit?.damage>0&&t>=impact;
    const block=hit?.guarded&&!hit.dead;
+   // A daze lasts through whatever else happens to the figure. The last clip
+   // of an order eases it in or out where the new round changes it.
+   // Some staggers pass at once, and are roused in the clip that lands them.
+   const down=dazed(s,a),jolted=!down&&active&&e.kind==='interrupt',rousing=!!e?.rouse?.includes(a.id);
+   const fresh=jolted&&!rousing;
+   let daze=down?1:jolted?smooth(0,.397,t):hit?.frozen?smooth(impact,1,t):0;
+   if(rousing)daze*=1-smooth(.6,1,t);
+   if(e?.slump?.includes(a.id))daze=mix(daze,1,smooth(.6,1,t));
    const action=a.hp<=0||struck&&hit.dead?'death':block?'guard':struck?'hurt':move?'move':
-    active?(e.kind==='interrupt'?'stun':'attack'):s.intents.find(i=>i.actor===a.id&&i.interrupted)?'stun':'idle';
+    jolted||down?'stun':active?'attack':'idle';
    const progress=a.hp<=0?1:struck&&!block?(t-impact)/(1-impact):t;
    // Open a path through the Warden's shield *before* the blade arrives.
    // Continue the same solver at contact so a riposte cannot pop the wrist.
    const cut=a.id==='mire'&&hit?.damage>0&&!block&&['strike','spear','lunge'].includes(shot?.kind);
-   const kind=cut?'strike':e?.kind;
+   const kind=cut?'strike':!fresh&&e?.kind==='interrupt'?'daze':e?.kind;
    const incoming=cut&&!struck?{kind,progress:t,dead:hit.dead}:null;
    unit.tick(moment,reduce,{action,bells,kind,progress,dead:a.hp<=0,distance,height:dy,
     hitAngle:hit&&e.actor&&cell(e.from)&&a.at!==e.from?aim(a.at,e.from)-yaw:0,damage:hit?.damage??0,
-    incoming,blocked,travel,footing,life,steps:move?e.path.length-1:0});
+    incoming,blocked,travel,footing,life,steps:move?e.path.length-1:0,daze:fresh?undefined:daze});
   }else{
    const guard=a.guard&&!(active&&e.kind==='parry')?'parry':null;
    animate(unit,moment,response(a,e,shot),active?animationTime(e,t):t,
