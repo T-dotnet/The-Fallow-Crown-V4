@@ -65,7 +65,7 @@ test('Unknown hashes and untrusted return parameters cannot take the gallery off
  assert.equal(returnLink('?back=diary').href,'/v3/diary/');
  assert.equal(returnLink('?back=diary&edition=complete').href,'/v3/diary/?edition=complete');
  const q='?back=relics&from=seedvault';
- assert.equal(returnLink(q).href,'/v3/lantern/?v=3&screen=relics&battle=seedvault&panel=summons');
+ assert.equal(returnLink(q).href,'/v3/lantern/?v=3&screen=relics&battle=seedvault');
  assert.equal(returnLink('?back=relics&from=javascript:alert(1)').href,returnLink('?back=relics&from=quarry').href);
  assert.equal(returnLink(q+'&panel=heroic&reward=rimeway').href,'/v3/lantern/?v=3&screen=relics&battle=seedvault&panel=heroic&reward=rimeway');
  assert.equal(returnLink('?back=relics&from=daybreak&panel=heroic&reward=daybreak').href,'/v3/lantern/?v=3&screen=relics&battle=daybreak&panel=heroic&reward=daybreak');

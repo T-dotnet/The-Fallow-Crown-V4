@@ -141,3 +141,123 @@ html[data-illumination=v4][data-v4-page] #play #dock .stack {
   & .tile.post {width:44px;height:24px;font-size:13px}
  }
 }
+
+/* Keep the board's measured command height. Only the transparent painting
+   rises above it, so the exposed part never catches a click on a tile. */
+@media (min-width:760px) and (min-height:611px) {
+ html[data-illumination=v4][data-v4-page] #play #dock:has(.stack:is(.v3-rail,.g3-row)) {
+  inset-inline:env(safe-area-inset-left) env(safe-area-inset-right);
+  bottom:env(safe-area-inset-bottom);
+  --bust:clamp(110px,11.4vw,194px);
+  --portrait-panel:linear-gradient(90deg,#771d16cf,#451522e0 57%,#1c1323f2),url(/v4/art/brocade.webp) center/cover;
+  & .stack:is(.v3-rail,.g3-row) {
+   width:100%;--v3-hero:clamp(320px,31.5vw,570px);--g3-ledger:0px;
+   border:0;border-top:1px solid #fcd17d;border-radius:0;
+   background:var(--folio-ground);box-shadow:0 -3px 10px #010b1885,inset 0 3px #401413,inset 0 4px #b7904e;
+   padding:6px clamp(9px,1.2vw,24px) 5px 0;
+   overflow:visible;
+  }
+  & .stack.g3-row {grid-template-columns:var(--v3-hero) minmax(0,1fr) auto}
+  & .stack:is(.g3-row,.v3-rail)::before,& .stack.g3-row::after {content:none}
+  & .stack :is(.v3-actor,.g3-portrait) {
+   align-self:stretch;isolation:isolate;overflow:visible;
+   padding:0 1.45vw 0 1vw;gap:1.2vw;justify-content:space-evenly;
+   border-right:1px solid #e5b76299;
+  }
+  & .stack :is(.v3-actor,.g3-portrait)::before {
+   content:"";position:absolute;inset:-3px 0 -5px;z-index:-1;
+   background:var(--portrait-panel);box-shadow:inset 0 1px #f3b457,inset 0 -2px #a57037;
+  }
+  & .stack :is(.v3-actor,.g3-portrait)[data-key=mara] {
+   padding-left:calc(var(--bust) + 1.2vw);
+   & :is(.v3-icon,.g3-locket) {
+    position:absolute;left:0;bottom:-5px;width:var(--bust);height:auto;aspect-ratio:4/5;
+    border-radius:0;background:url(/shrine/art/combat-mara.webp) left bottom/contain no-repeat;
+    filter:drop-shadow(2px -2px 5px #2f0c0e5e);pointer-events:none;
+   }
+   & :is(.v3-face,.v3-nimbus,.g3-face,.g3-illumination) {display:none}
+   & :is(.v3-name,.g3-vitals) strong::after {content:none !important}
+  }
+  & .stack :is(.v3-meters,.g3-stats) {
+   width:100%;grid-template-columns:minmax(0,1fr);grid-template-areas:"name" "hp" "life" "reserve";
+   row-gap:clamp(3px,.32vw,6px);
+  }
+  & .stack :is(.v3-name,.g3-vitals) {
+   display:flex;flex-flow:column;gap:3px;align-items:center;justify-content:center;
+   & strong {
+    font:680 clamp(18px,1.65vw,30px)/1.05 Cinzel,serif;text-align:center;width:100%;
+    color:var(--v4-cream);text-shadow:0 1px 2px #2f0e09;
+    border-bottom:1px solid #d6a96661;padding-bottom:2px;
+   }
+   & >:is(em,small) {position:absolute;left:.6vw;bottom:3px;color:#ffe3a9;background:#220f19d9;padding:3px 6px;border:1px solid #edc98b70}
+   & >span {margin:auto}
+  }
+  & .stack :is(.v3-health,.g3-vitals>span) {justify-content:center;font-size:clamp(15px,1.25vw,23px);line-height:1}
+  & .stack .v3-life::before {background:linear-gradient(#b3f8de,#63c8ac 48%,#338c85)}
+  & .stack .g3-life {background:linear-gradient(to right,transparent var(--hp),#1a1220 var(--hp)),linear-gradient(#b3f8de,#63c8ac 48%,#338c85)}
+  & .stack :is(.v3-order,.g3-order):not([aria-pressed=true])::before {background:linear-gradient(transparent,#be9656a6,transparent) left/1px 100% no-repeat}
+  & .stack :is(.v3-order,.g3-order):not([aria-pressed=true])::after {background:none}
+  & .stack :is(.v3-order,.g3-order):not([aria-disabled=true],[aria-pressed=true]):hover::after {background:var(--folio-ruby)}
+  & .stack .v3-end::after,& .stack .g3-end::before {background:var(--folio-ruby)}
+ }
+}
+
+/* A painted bust can rise above the command bar without changing board size. */
+.battle-bust{display:none}
+@media(min-width:760px) and (min-height:611px){
+ html[data-illumination=v4][data-v4-page] #play #dock .stack {
+  --portrait-width:clamp(110px,11.4vw,194px);
+  & .battle-bust{
+   display:block;position:absolute;left:0;bottom:-5px;width:var(--portrait-width);
+   aspect-ratio:4/5;pointer-events:none;z-index:1;
+   & img{display:block;width:100%;height:100%;object-fit:fill;filter:drop-shadow(1px 0 3px #160d13aa)}
+  }
+  & .battle-bust.painted-crop{
+   background:url(/v4/ui/halo.svg) center 12% / 95% auto no-repeat;
+   & img{
+    position:absolute;bottom:0;width:100%;height:auto;aspect-ratio:1;object-fit:cover;
+    clip-path:polygon(28% 1%,69% 0%,88% 13%,96% 35%,91% 61%,100% 81%,100% 100%,0 100%,0 82%,12% 65%,8% 39%,13% 18%);
+   }
+  }
+  & :is(.v3-actor,.g3-portrait):has(.battle-bust){
+   padding-left:calc(var(--portrait-width) + .9vw);
+   & :is(.v3-icon,.g3-locket){display:none}
+   & :is(.v3-name,.g3-vitals) strong::after{content:none}
+  }
+ }
+}
+@media(min-width:760px) and (min-height:611px){
+ html[data-illumination=v4][data-v4-page] #play #dock .stack :is(.v3-actor,.g3-portrait)[data-key]:has(.battle-bust) :is(.v3-name,.g3-vitals) strong::after{content:none}
+ html[data-illumination=v4][data-v4-page] #play #dock .stack :is(.v3-actor,.g3-portrait)[data-key]:has(.battle-bust) :is(.v3-name,.g3-vitals)>:is(em,small){display:none}
+}
+@media(min-width:760px) and (min-height:611px){
+ html[data-illumination=v4][data-v4-page] #play #dock .stack :is(.v3-actor,.g3-portrait)[data-key]:has(.battle-bust){
+  padding-left:calc(var(--portrait-width) + 22px);
+ }
+}
+
+@media(min-width:760px) and (max-width:999px) and (min-height:611px){
+ html[data-illumination=v4][data-v4-page] #play #dock .stack {
+  --portrait-width:120px;
+  & :is(.v3-actor,.g3-portrait)[data-key]:has(.battle-bust){
+   padding-left:136px;padding-right:18px;
+   & :is(.v3-name,.g3-vitals) strong{font-size:18px;overflow:visible;text-overflow:clip}
+  }
+ }
+}
+
+
+/* One continuous painted band beneath the portrait, orders and End turn. */
+@media(min-width:760px) and (min-height:611px){
+ html[data-illumination=v4][data-v4-page] #play #dock:has(.stack:is(.v3-rail,.g3-row)) .stack:is(.v3-rail,.g3-row){
+  background:var(--v4-silk),linear-gradient(90deg,#76291f,#64232a 38%,#58212a 72%,#69251e);
+  border-top:1px solid #edbd71;
+  box-shadow:inset 0 3px #4c1719,inset 0 4px #b68b4b,inset 0 -2px #b88b46,0 -3px 12px #07101b80;
+ }
+ html[data-illumination=v4][data-v4-page] #play #dock:has(.stack:is(.v3-rail,.g3-row)) .stack :is(.v3-actor,.g3-portrait)::before{
+  background:none;box-shadow:none;
+ }
+ html[data-illumination=v4][data-v4-page] #play #dock:has(.stack:is(.v3-rail,.g3-row)) .stack :is(.v3-order,.g3-order):not([aria-pressed=true])::after{
+  background:none;box-shadow:none;
+ }
+}

@@ -2,6 +2,7 @@
 // announcements and combat rules. Only the permanent instruments change.
 import {createHud as fieldHud} from '../../v2/hud.mjs';
 import {isV4} from '../routes.mjs';
+import {battlePortrait,battleName} from '../../v4/ui/battle-portrait.mjs';
 import {turnCaption} from '../../v4/ui/orders.mjs';
 import {heroPortrait} from '../../shrine/portraits.mjs';
 import {options,objective,board,rules} from '../../v2/edition.mjs';
@@ -53,9 +54,9 @@ function gauge(count,total,label){
 function hero(u){
  const status=u.ward||u.light||u.poison?currentAP(u):'';
  const stats=u.name+' · '+u.at+' · '+u.hp+' of '+u.max+' HP · '+u.ap+' of '+u.maxAP+' AP · '+u.focus+' of '+u.maxFocus+' Focus'+(u.ward?' · Warded':'')+(u.light?' · Lantern':'')+(u.poison?' · Poisoned':'');
- return '<button class="g3-portrait" data-do="details" data-key="'+u.id+'" '+tip('Inspect '+stats)+'>'+
-  '<span class="g3-locket">'+portrait(u)+illumination+status+'</span><span class="g3-stats">'+
-  '<span class="g3-vitals"><strong>'+u.name+'</strong><small>'+u.at+'</small><span>'+u.hp+'<small> / '+u.max+' HP</small></span></span>'+
+ return '<button class="g3-portrait" data-do="details" data-key="'+u.id+'" '+tip('Inspect '+stats)+'>' +
+  (isV4()?battlePortrait(u):'')+'<span class="g3-locket">'+portrait(u)+illumination+status+'</span><span class="g3-stats">'+
+  '<span class="g3-vitals"><strong>'+(isV4()?battleName(u):u.name)+'</strong><small>'+u.at+'</small><span>'+u.hp+'<small> / '+u.max+' HP</small></span></span>'+
   '<i class="g3-life" '+hp(u)+'></i><span class="g3-resources">'+gauge(u.ap,u.maxAP,'AP')+gauge(u.focus,u.maxFocus,'Focus')+'</span></span></button>';
 }
 export function commandRow(vm,items=options(vm.state)){
@@ -166,7 +167,7 @@ export function createHud(send){
   field.overlay(key,vm,who);
   const {paper}=field;
   for(const link of paper.querySelectorAll('a[href^="/v2/"]'))link.remove();
-  if(key==='menu')paper.querySelector('p').textContent='Standalone encounter · '+(isV4()?'V4':'V3');
+  if(key==='menu')paper.querySelector('p').textContent='Standalone encounter · '+(isV4()?'Version 4a':'V3');
   if(key==='guide'){
    // The campaign guide discusses progression beyond this encounter.
    // This standalone field book follows the same AP and turn rules.

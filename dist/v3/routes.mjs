@@ -11,7 +11,7 @@ export function illustratedRoot(){
 }
 export function saveEdition(edition){
  if(String(edition)==='1')return 'Version 1';
- if(isV4())return 'Version 4 · Shares saves with V2 and V3';
+ if(isV4())return 'Version 4a · Shares saves with V2 and V3';
  return campaign3()?'Version 3 · Shares saves with V2':'Version 2 · Shares saves with V3';
 }
 const destinations=/^\/(?:v2\/(?:menu|jobs|map|town|diary|acts|scene|show)\/(?:battle\.html|index\.html)?|varda\/|lantern\/|prologue\/)(?=[?#]|$)/;

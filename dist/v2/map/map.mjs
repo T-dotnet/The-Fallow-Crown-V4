@@ -1,4 +1,5 @@
-import {route as editionURL} from '../../v3/routes.mjs';
+import {companyLink} from '../../v4/company/routes.mjs';
+import {route as editionURL,isV4} from '../../v3/routes.mjs';
 import {paintedPortrait} from '../../shrine/portraits.mjs';
 import {paintedAtlas,mapControls,mapKey} from '../../shrine/painted-atlas.mjs';
 import {viewSettings} from '../preferences.mjs';
@@ -34,7 +35,7 @@ function head(routes){
   ' victories</span><h2>'+act.title+'</h2></div></div>'+
   '<nav aria-label="Campaign"><span class="currency" aria-label="'+balance+' silver">'+
   icon('coin')+balance+' <small>silver</small></span>'+
-  link(safe(routes.jobs),'Jobs','jobs','cut compact','Jobs and gear')+
+  link(safe(companyLink(routes.jobs,routes.map)),isV4()?'Company':'Jobs','jobs','cut compact',isV4()?'Company':'Jobs and gear')+
   link('/v2/acts/#'+chapterId(),'Chapters','book','cut compact','Chapter select')+'</nav></header>';
 }
 
@@ -42,7 +43,8 @@ function waymarks(routes){
  const {north,otherId,town}=view;
  const party=['mara',...road.profile.party].map(id=>'<img src="'+
   (paintedPortrait(id)||'/shrine/art/'+(id==='mara'?'mara.webp':'ally-'+id+'.jpg'))+'" alt="">').join('');
- const company='<a href="'+safe(routes.tavern)+'" class="travellers" aria-label="Manage companions in '+town.tavern+'">'+party+'</a>';
+ const company=isV4()?'<a href="'+safe(companyLink(routes.jobs,routes.map))+'&amp;edit=1" class="travellers" aria-label="Edit formation">'+party+'</a>':
+  '<a href="'+safe(routes.tavern)+'" class="travellers" aria-label="Manage companions in '+town.tavern+'">'+party+'</a>';
  const swap=link(safe(road.address(otherId)),north?'Act I':'Act II',north?'left':'right','cut volume-change');
  const varda=road.won('thresh')?link('/varda/?v=2','Act III','crown','cut volume-change varda','Act III · Varda'):'';
  return '<div class="map-links">'+company+swap+varda+'</div>';

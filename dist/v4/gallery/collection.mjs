@@ -64,7 +64,7 @@ function items(add){
   {Shop:g.id==='flask'?'Acts IV–V':g.act===4?'Act IV':'Act V',Buy:silver(g.price),Sell:silver(g.sale),Limit:g.limit}));
  for(const g of gems)add(entry('Items',g.id,g.name,'Gems',
   'In a weapon, adds '+g.element+' to ordinary strikes and increases '+g.element+' damage by 50%. In armour, halves incoming '+g.element+' damage.',g.element,
-  {Element:g.element,'Strong against':opposite[g.element],Source:g.district?'Clear '+byId(g.district).title:'Act IV · Starting gem'}));
+  {Element:g.element,'Strong against':opposite[g.element],Source:g.district?'Clear '+byId(g.district).title:'Act III · Royal Vestry'}));
  for(const r of spoils)add(entry('Items','relic-'+r.id,r.relic,'Relics',r.perk,r.mark,
   {Source:byId(r.id).title,Summon:r.label}));
  for(const s of sets)for(const slot of rewardSlots)add(entry('Items','heroic-'+slot+'-'+s.id,s[slot],
@@ -138,7 +138,7 @@ function commands(add){
  ];
  for(const a of actions)add(entry('Arts',a.id,a.label,'Field arts',a.description,a.id,{
   Cost:cost(a.id==='hour'?0:['ring','sunder','steal'].includes(a.id)?2:1,0,a.range),
-  Source:({channel:'Acts I–III',repair:'Acts I–III',ring:'The Sunken Choir',beacon:'Glassfen',relay:'The Last Delivery'})[a.id]||'Act III'}));
+  Source:({channel:'Acts I–III',repair:'Acts I–III',ring:'The Sunken Choir',beacon:'Glassfen',relay:'The Last Delivery'})[a.id]||(fieldArts.includes(a)?'Acts III–V':'Act III')}));
  for(const s of catalogue){
   if(s.order==='vesna'||pool.has(s.order))continue;
   add(entry('Arts',s.order,s.label,'Summon arts',s.effect,s.mark,

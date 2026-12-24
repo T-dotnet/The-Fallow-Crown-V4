@@ -8,7 +8,8 @@ import {companionInfo,supplyText} from '../acts/kit.mjs';
 import {bulk,mount as mountExchange,provisions} from '../../shrine/exchange.mjs';
 import {company,hiring,chooseSwap,positionControl,swapPlaces,navigateCompany,purse,openBag} from '../../shrine/village-party.mjs';
 import {showVillage,zoom} from './scene.mjs';
-import {campaign3} from '../../v3/routes.mjs';
+import {companyLink} from '../../v4/company/routes.mjs';
+import {campaign3,isV4} from '../../v3/routes.mjs';
 import {paintedPortrait,recruitmentCard} from '../../shrine/portraits.mjs';
 
 const accents=globalThis.document?.documentElement?.dataset?.edition==='v3'?
@@ -40,7 +41,8 @@ function header(){
   (back?'data-screen="back" ':'')+'href="'+route.back+'">'+icon('left')+(third?'<span class="room-key">Back</span>':'')+'</a>'+
   '<div><span class="sup">'+(back?nameOf(back):district)+'</span><h1 tabindex="-1">'+nameOf(page)+'</h1></div></div>'+
   '<nav aria-label="Campaign">'+(page==='market'?'':purse(profile))+
-  '<a class="cut compact" id="jobs" href="'+route.jobs+'" aria-label="Jobs and gear" title="Jobs and gear">'+icon('jobs')+'<span>Jobs &amp; gear</span>'+(third?'<span class="room-key">Jobs</span>':'')+'</a>'+
+  (isV4()?'<a class="cut compact" id="jobs" href="'+companyLink(route.jobs,location.pathname+location.search+location.hash)+'" aria-label="Company">'+icon('jobs')+'<span>Company</span><span class="room-key">Company</span></a>':
+  '<a class="cut compact" id="jobs" href="'+route.jobs+'" aria-label="Jobs and gear" title="Jobs and gear">'+icon('jobs')+'<span>Jobs &amp; gear</span>'+(third?'<span class="room-key">Jobs</span>':'')+'</a>')+
   '<a class="cut compact" id="menu" href="'+route.menu+'" aria-label="Main menu" title="Main menu">'+icon('crown')+'<span>Menu</span>'+(third?'<span class="room-key">Menu</span>':'')+'</a></nav></header>';
 }
 

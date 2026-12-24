@@ -157,7 +157,7 @@ const hazards=lines=>lines.filter(line=>line==='Burn'||line==='Thaws next round'
 function squares({s,ui,board,current,targets,rules}){
  const third=campaign3(),sites=third?rules.stations(s):[];
  const list=targets.map(tile=>{
-  const fighter=standing(s,tile);
+  const fighter=current?.id==='skin'?s.units.find(u=>u.at===tile&&u.skinned===false&&!u.hp):standing(s,tile);
   const threats=s.intents.filter(i=>!i.interrupted&&i.tiles?.includes(tile)).map(i=>i.name);
   if(third){
    if(moving(current?.id)&&(s.fire?.[tile]||s.frozen?.includes(tile)||s.spirits?.length)){

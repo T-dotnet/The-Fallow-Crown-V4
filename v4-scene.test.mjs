@@ -215,3 +215,20 @@ test('Dusk and tempera belong to V4 only, with no extra sky geometry',async()=>{
   assert.doesNotMatch(sky,/incision|orbit/);
  }
 });
+
+test('the company selection reuses one battle halo when switching or refitting figures',()=>{
+ const art=studio(),scene=workshop(art)
+ const actors=company(art,{units:[{id:'mara',side:'hero',hp:40},{id:'ivo',side:'hero',hp:31}]})
+ for(const [i,actor] of [actors.mara,actors.ivo,actors.mara].entries()){
+  actor.root.position.x=i*3
+  scene.highlight(actor)
+  scene.frame()
+  const rings=art.hidden.children.filter(o=>o.name==='Active turn')
+  assert.equal(rings.length,1)
+  assert.ok(rings[0].visible)
+  assert.ok(Math.abs(rings[0].position.x-i*3)<.25)
+ }
+ scene.highlight(null)
+ scene.frame()
+ assert.equal(art.hidden.getObjectByName('Active turn').visible,false)
+})

@@ -1,4 +1,5 @@
-import {campaign3} from '../v3/routes.mjs';
+import {companyLink,folioLink} from '../v4/company/routes.mjs';
+import {campaign3,isV4} from '../v3/routes.mjs';
 import {campaignArt} from '../shrine/campaign-art.mjs';
 import {arch,metal} from '../shrine/battle-ornaments.mjs';
 import {supplies} from '../shrine/provisions.mjs';
@@ -35,6 +36,17 @@ export function waitingCompanion(p){
 
 export function mount(root,ctx){
  const third=campaign3();
+ if(isV4()&&ctx.screen==='jobs'&&['#gems','#bag','#summons'].includes(location.hash)){
+  const seat=new URLSearchParams(location.search).get('seat');
+  const code=location.hash==='#gems'?ctx.profile.party?.[['ivo','sela'].indexOf(seat)]:undefined;
+  location.replace(folioLink(location.hash.slice(1),'job-'+ctx.profile.job,'',code));
+  return;
+ }
+ if(isV4()&&ctx.screen==='jobs'&&/^#skills(?:-|$)/.test(location.hash)){
+  const school=job(location.hash.slice(8))?.id||ctx.profile.job;
+  location.replace(folioLink(location.hash==='#skills'?'setup':'skills','job-'+school,school));
+  return;
+ }
  const {screen,chapters,wins,deployed}=ctx;
  const outside=screen==='town'||screen==='market';
  const fitting=screen==='jobs'?ctx.fitting:null;
@@ -67,10 +79,12 @@ export function mount(root,ctx){
  const exits={town:['jobs','menu'],tavern:['jobs','market'],jobs:['market','tavern'],
   workshop:['bag','gear'],contracts:['town','jobs','tavern'],market:['jobs','tavern']};
  // Keep a direct route to the square on deep links, without duplicating Back.
- const shortcuts=fitting?Object.keys(fitting.links):screen==='town'?exits.town:
+ const shortcuts=isV4()&&!fitting&&screen==='jobs'?['workshop','town'].filter(page=>page!==back):fitting?Object.keys(fitting.links):screen==='town'?exits.town:
   [...new Set(['town',...exits[screen]])].filter(id=>id!==back).slice(0,2);
+ const companyHref=()=>companyLink(link('jobs'),location.pathname+location.search+location.hash);
  const quick=id=>{
-  const [mark,text]=fitting?.links[id]||{diary:['quill','Field diary'],menu:['crown','Menu'],town:['home','Town'],market:['store','Market'],
+  if(id==='jobs'&&isV4())return go(companyHref(),glyph('jobs')+'<span>Company</span><span class="mn-mini">Company</span>','cut quick','aria-label="Company"');
+  const [mark,text]=fitting?.links[id]||{diary:['quill','Field diary'],menu:['crown','Menu'],town:['home','Town'],market:['store','Market'],workshop:['hammer','Workshop'],
    tavern:['hire','Tavern'],jobs:['jobs','Jobs &amp; gear'],
    gear:['armor','Gear'],bag:['bag','Bag']}[id];
   const href=id==='menu'?ctx.menu:['gear','bag'].includes(id)?link('jobs')+'#'+id:fitting&&third?link(id,view()):link(id);
@@ -90,7 +104,8 @@ export function mount(root,ctx){
   '<canvas tabindex="0" role="img" aria-describedby="mn-controls"></canvas>'+
   '<p class="reader" id="mn-controls">Drag to turn. Pinch or scroll to zoom. Use the arrows to turn or adjust height, plus and minus to zoom, and Home to reset.</p>'+
   '<div class="view-tools">'+tools+'</div>'+press('expand','',glyph('focus'),'expand cut','aria-label="Enlarge preview" aria-pressed="false"')+
-  '<div class="mn-inset"></div><figcaption></figcaption></figure>';
+  '<div class="mn-inset"></div><figcaption></figcaption>'+
+  (screen==='jobs'&&ctx.edition!=='1'&&isV4()?'<a class="cut cp-characters">Characters</a>':'')+'</figure>';
  const island='<canvas class="mn-island" '+(screen==='town'?'role="img" aria-label="Candle Arcade, the merchants’ quays in Varda" aria-describedby="town-controls"':'aria-hidden="true"')+'></canvas>';
  root.innerHTML='<div class="arcade '+screen+'">'+metal+(outside?plaza(campaignArt('feast'))+island:'')+top+
   '<div class="mn-main">'+(portrait?stage:'')+'<div class="mn-sheet"></div></div>'+
@@ -115,8 +130,8 @@ export function mount(root,ctx){
   }).join('')+'</div>';
  }
  function town(){
-  const signs=['workshop','jobs','tavern','market'].map(id=>go(link(id),seal(id)+
-   '<span>'+names[id]+'<small>'+lines[id]+'</small></span>','cut port','data-shop="'+id+'"')).join('');
+  const signs=['workshop','jobs','tavern','market'].map(id=>go(id==='jobs'&&isV4()?companyHref():link(id),seal(id)+
+   '<span>'+(isV4()&&id==='jobs'?'Company':isV4()&&id==='workshop'?'Workshop':names[id])+'<small>'+(isV4()&&id==='jobs'?'Formation &amp; gear':lines[id])+'</small></span>','cut port','data-shop="'+id+'"')).join('');
   const lens=[['in','Zoom in'],['out','Zoom out'],['reset','Reset view']].map(([op,title])=>
    '<button class="cut" data-lens="'+op+'" aria-label="'+title+'" title="'+title+'">'+glyph(op)+'</button>').join('');
   const next=ctx.chapter;
@@ -225,6 +240,12 @@ export function mount(root,ctx){
    art.dataset.actor=id;
    art.src=c?likeness(c.id):headshot('mara')||'/shrine/art/mara.webp';
   }
+  const characters=isV4()&&$('.cp-characters');
+  if(characters){
+   const current=location.pathname+location.search+'#'+book.fragment();
+   const pick=({archer:'ivo',mage:'sela'})[id]||id;
+   characters.href=companyLink(current)+'&pick='+encodeURIComponent(pick);
+  }
   $('figcaption').textContent=c?c.name:book.caption(p);
   const inset=$('.mn-inset'),piece=book?.illustration(p);
   if(inset.dataset.piece!==(piece||'')){
@@ -246,7 +267,14 @@ export function mount(root,ctx){
    // The browser's own Back and refresh should reopen the same preview.
    const url=new URL(location.href);
    if(screen==='tavern')url.searchParams.set('companion',selected);
-   else url.hash=view();
+   else {
+    url.hash=view();
+    if(book?.socketView){
+     const state=book.socketView();
+     if(state){url.searchParams.set('seat',state.seat);url.searchParams.set('socket',state.socket)}
+     else{url.searchParams.delete('seat');url.searchParams.delete('socket')}
+    }
+   }
    if(url.href!==location.href)history.replaceState(history.state,'',url);
   }
   if(screen==='market')provisionsCounter();
@@ -284,6 +312,11 @@ export function mount(root,ctx){
   const {do:act,id}=b.dataset;
   if(act==='expand')return expand(!sheet.inert);
   if(act==='close')return dialog.close();
+  if(book&&isV4()&&screen==='jobs'&&id==='skills'&&act==='view'){
+   const at=book.fragment(),school=at.startsWith('job-')?at.slice(4):p.job;
+   location.assign(folioLink(school!==p.job?'skills':'setup',at,school));
+   return;
+  }
   if(book)return book.choose(act,id,p,refresh);
   if(third&&act==='reorder'&&screen==='tavern'&&p.party.length===2)
    return commit({...p,party:[p.party[1],p.party[0]]},'Companions switched places.','.mn-order');
