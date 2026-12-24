@@ -16,7 +16,12 @@ export function dressActor(art,actor,job){
  // Mara and the companions arrive waiting for their detail. Residents,
  // wardens and guests get the same finish here.
  finish(actor);
- if(!actor.detailed)detail({[actor.id]:actor},{units:[{id:actor.id,side:'hero'}]});
+ if(!actor.detailed){
+  // Gatekeepers and other walk-ons have simpler rigs than the company. They
+  // take the finish the dioramas give an enemy.
+  const whole=actor.rig&&actor.torso&&actor.tails&&actor.legs&&actor.arms;
+  detail({[actor.id]:actor},{units:[{id:actor.id,side:whole?'hero':'foe'}]});
+ }
  giveFace(actor,art.paint);
  return actor;
 }
