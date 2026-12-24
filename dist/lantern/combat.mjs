@@ -151,6 +151,8 @@ export function rules(b){
   }
  }
  function interact(s,a,q,emit){
+  // Stay facing what was just worked, as after a blow or a spell.
+  if(q!==a.at)a.face=b.aim(a.at,q);
   if(b.heroic)return useSite(b,s,a,q,{hit,heal,thaw},emit);
   const verb=step.verb(s,q),tiles=[q],hits=[];
   s.bells.push(q);

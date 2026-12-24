@@ -77,11 +77,12 @@ function cavalry(a,u,e,t,time,reduce,board){
   yaw=turn(yaw,aim,pulse(t,.03,.204,.77,.991));
  }
  const stagger=hit?.damage&&!reduce?pulse(t,.446,.529,.633,.91):0;
- const loss=u.yielded||hit?.yielded&&t>=impact;
+ // A contract can be won with Veyra still up. She yields as it is won.
+ const conceding=e?.kind==='win'&&!u.yielded,loss=u.yielded||conceding||hit?.yielded&&t>=impact;
  a.root.position.set(...pos);
  a.root.rotation.set(-.052*stagger,yaw-.113*stagger,.085*stagger,'YXZ');
  a.tick(time,reduce,{action:charge?'boss':loss?'win':'idle',
-  progress:loss?u.yielded?1:clamp((t-impact)/(1-impact)):t,result:loss?'win':''});
+  progress:!loss||conceding?t:u.yielded?1:clamp((t-impact)/(1-impact)),result:loss?'win':''});
  a.key.rotation.z=decree&&!reduce?-.556*pulse(t,0,.27,.515,.915):0;
  a.root.updateMatrixWorld(true);
 }
