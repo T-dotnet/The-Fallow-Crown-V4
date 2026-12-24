@@ -112,11 +112,17 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
  }
  try{
   if(cancelled(signal)){dispose();return}
+  // V5 films stand on the painted tabletop of their own battle.
+  const table=isV5()&&art.illumination?await import('../v5/film/table.mjs'):null;
+  if(table)await table.tabletop(art,reel.act===3?(await import('../varda/maps.mjs')).board(reel.battle):
+    reel.battle==='glassfen'?null:(await import('../v2/acts/boards.mjs')).campaignBoard(reel.battle),
+   reel.act===3?'varda':reel.battle==='glassfen'?'glassfen':'campaign');
   const {board,island,giant}=await set(art,reel);
   if(cancelled(signal)){dispose();return}
   const cast=await makeCast(art,reel,board,profile);
   if(cancelled(signal)){dispose();return}
   const props=giant?(await import('./cinema-relics.mjs')).relics(art,reel,cast.crew):null;
+  table?.dye(Object.values(cast.crew));
   lens=optics(art,reel);
   const performed=isV5()?await import('../v5/film/camera.mjs'):null;
   const {u}=art;
@@ -176,7 +182,9 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
    const tracking=shot.from[0]==='dispatch'||shot.to?.[0]==='dispatch';
    // Set the mill in motion before pulling focus onto the rotating letter.
    if(tracking)island.tick(time,{look:[0,1,-5],yaw:0,pitch:.1,span:3},reduce,active);
-   const framed=cameraAt(performed?performed.reframe(reel.id,shot):shot,t,aspect,where,short);
+   let framed=cameraAt(performed?performed.reframe(reel.id,shot):shot,t,aspect,where,short);
+   // The first shot shows the whole model before it moves in.
+   if(table&&!reduce&&shot.index===0)framed=table.reveal(art,framed,aspect,progress);
    const view=performed?performed.breathe(framed,{time,local:t*shot.duration,reduce}):framed;
    if(coda&&reel.battle==='kiln')active.seals=board.goals.slice(0,shot.index);
    island.tick(time,view,reduce,active,shot,t);

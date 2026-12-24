@@ -39,8 +39,9 @@ const own={
 };
 // The replacements build on the originals, so their own imports are left alone.
 const same=Object.fromEntries(Object.keys(own).map(k=>[k,k]));
-// Cut scenes, wherever they play, finish their figures like the company.
-const films={'/v5/film/finish.mjs':V+'campaign/finish.mjs'};
+// Cut scenes, wherever they play, finish their figures like the company and
+// stand on the diorama tabletop.
+const films={'/v5/film/finish.mjs':V+'campaign/finish.mjs','/v5/film/table.mjs':V+'campaign/table.mjs'};
 const screenSwap={imports:{...Object.fromEntries(Object.entries(own).map(([k,f])=>[k,V+f])),...films},scopes:{[V]:same}};
 const filmed=({imports,scopes})=>({imports:{...imports,...films},scopes});
 // A battle never opens inside these pages; its address leads to a diorama.

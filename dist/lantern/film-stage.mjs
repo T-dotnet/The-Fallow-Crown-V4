@@ -12,6 +12,7 @@ import {openingAction} from './film-opening.mjs';
 import {stageState,company} from './cutscene.mjs';
 import {buildLand as district} from './land.mjs';
 import {buildLand as palace} from './finale-land.mjs';
+import {isV5} from '../v5/film/edition.mjs';
 
 export function filmState(board,plan,profile){
  const cast=['archer','mage'];
@@ -77,6 +78,8 @@ export async function buildFilmStage(art,plan,profile,step,direct){
  const b=survey(plan.id),state=filmState(b,plan,profile);
  const {u}=art;
  const terrain=final(b.id)?palace:district;
+ const table=isV5()&&art.illumination?await import('../v5/film/table.mjs'):null;
+ await table?.tabletop(art,b,'lantern');
  const [court,enemies]=await Promise.all([terrain(art,b),opponents(art,b,state,plan)]);
  const kit=unit(state,'mara').loadout;
  const leads=heroes(art,{units:state.units.filter(a=>a.side==='hero').map(a=>({...a,loadout:null}))});
@@ -86,11 +89,17 @@ export async function buildFilmStage(art,plan,profile,step,direct){
  const world={art,board:b,cast,court,state};
  const opening=!plan.ending&&!plan.filmId?openingAction(art,b,leads):null;
  const perform=await company(world,b,plan,direct);
+ table?.dye(Object.values(leads));
  step?.('effects');
- let disposed=false;
+ // The battle board takes its far sky down to show the table. Close film
+ // shots look across the board, so they keep it behind the players.
+ const sky=table&&art.stage.getObjectByName('Beyond the spillway');
+ let disposed=false,aspect=16/9;
  function draw({shot,p,time,view,reduce}){
   if(disposed)return;
   const t=reduce?2.47:time;
+  if(table&&!reduce&&shot.index===0)view=table.reveal(art,view,aspect,p);
+  if(sky)sky.visible=shot.index>0;
   u.focus.value=view.span<6?.24:.038;
   u.sea.value=.032;u.tide.value=.11;u.wake.value.set(-50,-50);
   u.night.value=court.dusk;u.veil.value=court.mist;
@@ -110,7 +119,7 @@ export async function buildFilmStage(art,plan,profile,step,direct){
   art.draw({...view,time:t,redraw:true});
  }
  return {...world,draw,
-  resize(w,h,q){art.resize(w,h,q,'high')},
+  resize(w,h,q){aspect=w/h;art.resize(w,h,q,'high')},
   dispose(){
    if(disposed)return;
    disposed=true;
