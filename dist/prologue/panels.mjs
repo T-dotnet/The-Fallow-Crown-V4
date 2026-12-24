@@ -2,7 +2,7 @@ import * as T from '../shrine/vendor/three.module.min.js';
 import {clamp,mix,smooth,rng} from '../shrine/forge.mjs';
 import {place} from './chronicle.mjs';
 import {tabernacle} from './tabernacle.mjs';
-import {isV4} from '../v3/routes.mjs';
+import {isPainted} from '../v3/routes.mjs';
 import {paintSampling} from '../shrine/paint-sampling.mjs';
 
 // World-space camera marks on a single immobile icon. Coordinates are read
@@ -39,7 +39,7 @@ export function framing(shot,time,aspect,reduced=false){
 // A tiny amount of gold leaf catches the moving light. The pigment and
 // carved frame remain still. No screen-space displacement of the painting.
 function gilding(uniforms){
- const detail=isV4();
+ const detail=isPainted();
  return new T.ShaderMaterial({uniforms,vertexShader:`
  varying vec2 st;
  varying vec3 world;
