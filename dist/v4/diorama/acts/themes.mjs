@@ -115,9 +115,26 @@ export const themes={
  },
  ...harvest
 };
+// The Sunken Choir: a drowned loft at sunset, with a rowan turning red.
+export const nave={
+  layers:['wall=limestone','top=travertine','cover=moss','shore=mud',...walls],
+  light:{sun:[3.55,2.62,1.66],sky:[.50,.62,.74],ground:[.22,.21,.19],lamp:[3.1,1.42,.40],exposure:1.10},
+  wall:{scale:.55,colour:'c4a274',relief:1.1},top:{scale:.40,colour:'e6bb8e',vary:['ead4ba','ffdeb4'],relief:.75},
+  cover:{scale:.95,colour:'5c6a48',bias:-.17,clear:.92},shore:{scale:.66,colour:'5a6458'},hue:.12,rough:.48,tide:[.36,.48,.40],
+  ground:{seed:83,rise:.10,high:.10,back:.16,flank:.16,cover:.55,stones:190,keep:1},
+  rocks:['7e776c','6a685f','90866f'],
+  water:{deep:'0c5a6a',shoal:'4c9a90',sky:'4f93a8',haze:'9fb09c',clear:.24,bed:.055,caustic:.06,foam:.42,fall:.26,chop:.030},
+  plants:{
+   'Fallen masonry':{kind:'rubble',count:90,colours:['a89a84','8f8674','c0ae90'],level:[-.24,.3],away:.25,room:.26,inset:.35,thin:.3},
+   Weed:{kind:'kelp',count:420,size:.24,level:[-.24,.06],thin:.46},
+   'Lily pads':{kind:'lilies',count:160,level:[-.4,-.08],away:.2,thin:.48,patch:20,float:true},
+   'Broken glass':{kind:'shards',count:160,colours:['2a66a0','b5322c','e0a840','2a8a78','6a3f90'],level:[-.06,.4],thin:.42}
+  },
+  weeds:{rate:.22,size:.09,tones:['55693c','6d7a45','465a38']},leaves:{density:560,size:.075,open:.4,shade:.9,flush:'d8452a'},lamps:8,lampPower:.70
+};
 export const id=new URLSearchParams(globalThis.location?.search).get('battle');
 // Acts I and IV both have a kiln, so each region keeps its own list.
 const region=globalThis.document?.documentElement?.dataset?.region;
-const dressed=region==='varda'?capital:region==='lantern'?heights:themes;
+const dressed=region==='varda'?capital:region==='lantern'?heights:region==='choir'?{choir:nave}:themes;
 export const theme=dressed[id]||Object.values(dressed)[0];
 export const plan={look:3,layers:theme.layers,rock:stone(theme),setting:setting(theme)};

@@ -13,6 +13,7 @@ const swings=new Set(['strike','spear','bash']);
 const spells=new Set(['lightning','tempest','ember','frost','sunburst','harvest','rally','sanctuary','lantern','beacon']);
 // What each figure is going through, set by the stage once a frame.
 const cues=new WeakMap();
+export const cueOf=a=>cues.get(a);
 export function cue(units,state,clip){
  const e=clip?.event,from=e&&units[e.actor]?.root?.position;
  for(const u of state.units){

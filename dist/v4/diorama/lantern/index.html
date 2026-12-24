@@ -11,6 +11,12 @@
  {const q=new URLSearchParams(location.search);
   for(const [k,v] of [['v','3'],['screen','battle'],['arrived','1']])q.set(k,v);
   if(!q.has('battle'))q.set('battle','quarry');
+  // A rematch opens only after its first victory. Grant that in this
+  // study's own drawer, never in the campaign's.
+  if(q.get('heroic')==='1')try{
+   const key='fallow.lantern.2',book=JSON.parse(localStorage.getItem(key)),done=book.profile.cleared,id=q.get('battle');
+   if(!done.includes(id)){done.push(id);localStorage.setItem(key,JSON.stringify(book))}
+  }catch{}
   history.replaceState(history.state,'',location.pathname+'?'+q)}
 
  // Village and Jobs open the matching studies instead of the campaign.
@@ -24,12 +30,14 @@
  "/shrine/lacquer.mjs":"/v4/diorama/realm/painter.mjs",
  "/lantern/scene.mjs":"/v4/diorama/lantern/scene.mjs",
  "/lantern/lens.mjs":"/v4/diorama/phoenix/lens.mjs",
+ "/lantern/foes.mjs":"/v4/diorama/lantern/foes.mjs",
  "/v2/action-camera.mjs":"/v4/diorama/realm/director.mjs",
  "/shrine/motion.mjs":"/v4/diorama/realm/performance.mjs"
 },"scopes":{"/v4/diorama/":{
  "/shrine/lacquer.mjs":"/shrine/lacquer.mjs",
  "/lantern/scene.mjs":"/lantern/scene.mjs",
  "/lantern/lens.mjs":"/lantern/lens.mjs",
+ "/lantern/foes.mjs":"/lantern/foes.mjs",
  "/v2/action-camera.mjs":"/v2/action-camera.mjs",
  "/shrine/motion.mjs":"/shrine/motion.mjs"
 }}}</script>

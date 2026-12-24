@@ -43,7 +43,7 @@ export const heights={
   wall:{scale:.60,colour:'8a94a0',relief:1.2},top:{scale:.62,colour:'bd9468',second:'a67c54',share:.34,hue:.06,turn:0,vary:['f0e2d2','fff0de'],relief:1.2},
   cover:{scale:.95,colour:'4c5a52',bias:-.12,clear:.9},shore:{scale:.78,colour:'565c68'},hue:.20,rough:.62,seep:[.46,.46,.52],tide:[.42,.50,.56],
   ground:bank(313,{rise:.18,high:.24,back:.34,stones:300,tone:'6a6c66'}),rocks:['5a6272','4c5464','6c7484'],
-  water:tarn({deep:'123e5c',shoal:'5e7a80',sky:'6c92b4',haze:'7c80a4',clear:.36,foam:.66,chop:.052,glint:2.4}),
+  water:tarn({deep:'163c50',shoal:'5e767a',sky:'6c8aa4',haze:'7c80a4',clear:.36,foam:.66,chop:.052,glint:2.4}),
   plants:{
    'Storm glass':{kind:'crystals',count:500,most:26,space:.5,size:.28,colours:gems,level:[-.2,9],thin:.42,away:.26,room:.18,inset:.32},
    'Bent sedge':{kind:'grass',count:800,size:.17,tones:['5c6a52','74805a','465440'],level:[.03,9],thin:.42},

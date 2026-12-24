@@ -28,6 +28,10 @@ export function flood(material,scans,theme,{map,frame}){
  material.uniforms={...material.uniforms,...scans,bedMap:{value:map},bedFrame:{value:frame}};
  delete material.uniforms.glsl;
  let s=material.fragmentShader.replace('if(toBank<0.)discard;','');
+ // The Sunken Choir's older water has its own ripple, a bell's ring and a
+ // tide that rolls in over the court. Keep all three; its case has corners.
+ const bore=s.includes('float bore=')&&s.includes('float brass=');
+ if(bore)s=s.replace('if(horizonDistance>7.64)discard;','');
  const end=s.lastIndexOf('gl_FragColor='),stop=s.indexOf(';',end)+1;
  if(end<0||!s.includes('shadowCoord'))throw Error('Diorama: missing water output');
  s=s.slice(0,end)+`
@@ -77,11 +81,12 @@ export function flood(material,scans,theme,{map,frame}){
    lin+=vec3(1.9,.34,.03)*vein*${n(water.heat)}*(.7+.3*sin(t*.9+q.x*2.))*(1.-.5*F);}`:''}
   vec3 real=mDevelop(lin*${n(light.exposure*(water.exposure??1))});
   real+=energy*.40*exp(-1.41*length(q-spell.xz));
+  ${bore?'real+=.55*brass*vec3(1.,.72,.24);white=max(white,.8*bore*smoothstep(.3,.6,bubbles));real=mix(real,vec3(.86,.92,.92),.8*bore*smoothstep(.3,.6,bubbles));':''}
   float opacity=mix(${n(water.clear??.40)},.97,smoothstep(0.,${n((water.fall??.19)*.8)},depth+.04*(wv-.5)));
   opacity=max(opacity,max(white*.9,F));
   gl_FragColor=vec4(real,opacity);
  }`+s.slice(stop);
  const main=s.lastIndexOf('void main(){');
- material.fragmentShader=s.slice(0,main)+noise+(scans.glsl??scan)+'uniform sampler2D bedMap;uniform vec4 bedFrame;\n'+s.slice(main);
+ material.fragmentShader=s.slice(0,main)+noise+(scans.glsl??scan)+'uniform sampler2D bedMap;uniform vec4 bedFrame;\n'+(bore?'float rip(vec2 v,vec2 o){return ripples(length(v-o),clockTime);}\n':'')+s.slice(main);
  material.transparent=true;material.needsUpdate=true;
 }

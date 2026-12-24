@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
-import {themes} from './dist/v4/diorama/acts/themes.mjs';
+import {themes,nave} from './dist/v4/diorama/acts/themes.mjs';
 import {capital} from './dist/v4/diorama/acts/capital.mjs';
 import {heights} from './dist/v4/diorama/acts/heights.mjs';
 import {stone} from './dist/v4/diorama/acts/stone.mjs';
@@ -13,7 +13,7 @@ const map=p=>JSON.parse(read(p).match(/<script type="importmap">([^]*?)<\/script
 const hex=/^[0-9a-f]{6}$/;
 
 test('Every dressed crossing is a real battle with surfaces, light and water',()=>{
- for(const [id,t] of [themes,capital,heights].flatMap(Object.entries)){
+ for(const [id,t] of [themes,capital,heights,{choir:nave}].flatMap(Object.entries)){
   if(themes[id]===t)assert.ok(campaignIds.includes(id),id);
   for(const layer of t.layers){
    const name=layer.split('=').at(-1);
@@ -40,7 +40,7 @@ test('Acts III to V are dressed, and every floor has a measured colour',()=>{
  assert.deepEqual(Object.keys(capital),['feast','witness','dye','cistern','glass','hospice','lastkey','courier','salvage','toll']);
  // The phoenix has a page of her own.
  assert.deepEqual(Object.keys(heights),['quarry','rimeway','stormlift','kiln','mooring','rampart','seedvault','daybreak']);
- for(const [id,t] of [themes,capital,heights].flatMap(Object.entries)){
+ for(const [id,t] of [themes,capital,heights,{choir:nave}].flatMap(Object.entries)){
   assert.doesNotThrow(()=>stone(t),id);
   // Planks and rails are drawn with this photograph on every map.
   assert.ok(t.layers.includes('timber'),id);
@@ -54,7 +54,7 @@ test('Each act opens its own dressed maps',()=>{
  }
 });
 test('The battles share one performance, and it can still reach the original',()=>{
- for(const page of ['play','phoenix','acts','varda','lantern']){
+ for(const page of ['play','phoenix','acts','choir','varda','lantern']){
   const {imports,scopes}=map(page+'/index.html');
   assert.equal(imports['/shrine/motion.mjs'],'/v4/diorama/realm/performance.mjs',page);
   // Each module a page replaces must stay reachable from the study.
@@ -65,4 +65,19 @@ test('The battles share one performance, and it can still reach the original',()
 test('The crossings keep their own save and the shared stylesheet',()=>{
  const html=read('acts/index.html');
  for(const f of [/private-save\.js/,/realm\/gilding\.css/,/data-diorama="acts"/])assert.match(html,f);
+});
+test('The Sunken Choir and the four heroic rematches open on the same stage',()=>{
+ const html=read('choir/index.html');
+ for(const f of [/private-save\.js/,/realm\/gilding\.css/,/data-region="choir"/])assert.match(html,f);
+ assert.equal(map('choir/index.html').imports['/v2/scene.mjs'],'/v4/diorama/choir/scene.mjs');
+ // A rematch is dressed like the battle it returns to, and writes only
+ // after the private drawer has replaced the campaign's.
+ for(const id of ['quarry','rimeway','stormlift','daybreak'])assert.ok(heights[id],id);
+ const page=read('lantern/index.html');
+ assert.ok(page.indexOf('private-save.js')<page.indexOf("'fallow.lantern.2'"));
+});
+test('The patrols of Acts IV and V carry the added weight',()=>{
+ assert.equal(map('lantern/index.html').imports['/lantern/foes.mjs'],'/v4/diorama/lantern/foes.mjs');
+ const own=read('lantern/foes.mjs'),game=readFileSync(new URL('./dist/lantern/foes.mjs',import.meta.url),'utf8');
+ for(const type of ['wolf','mason','sentinel','eel','duelist','kite','bull','crane','coil']){assert.ok(own.includes(type+':{reach'),type);assert.ok(game.includes(type),type)}
 });
