@@ -16,7 +16,10 @@ export function battleResolution(apply){
   width=w;height=h;mode=quality;scale=1;overview=false;
   apply(width,height,scale,mode);
  }
- function frame(now,paused,briefing=false){
+ // A film may still shed resolution to keep moving, but never takes it back
+ // mid-shot: a picture that sharpens and softens again reads as a blur
+ // switching off and on.
+ function frame(now,paused,briefing=false,filming=false){
   // The fixed briefing camera can use the same native phone budget as
   // a village. Don't carry a slow approach or a restart into this view.
   if(mode==='auto'&&briefing!==overview){
@@ -34,7 +37,7 @@ export function battleResolution(apply){
   const elapsed=now-drawn;
   drawn=null;
   const next=budget.sample(elapsed,scale);
-  if(next===scale)return false;
+  if(next===scale||filming&&next>scale)return false;
   scale=next;
   // Only the physical buffer changes. Keep the camera, HUD measurements
   // and hit testing in CSS pixels, including during a continuous drag.

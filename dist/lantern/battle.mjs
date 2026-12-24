@@ -240,7 +240,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
     anchor:world.anchor,point:id=>board.cell(id)?board.point(id):null}):home;
   const view=optics?optics.frame(shot,{board,model,world,state,clip,approach:!!approach,briefing:!!intro?.open,base:lens.tactical,
    width:size[0],height:size[1],tracking:lens.tracking,manual:lens.manual,selected:ui.target,locked:lens.locked,
-   ...(film?{base:film.base,zoom:1,cinema:true,tracking:true,manual:false,selected:'',locked:undefined}:{})}):shot;
+   ...(film?{base:film.base,zoom:1,cinema:true,film:true,tracking:false,manual:false,selected:'',locked:undefined}:{})}):shot;
   world.draw({state,view,clip,time:clock,mode:presenting||bare?'':ui.mode,target:presenting||bare?'':ui.target||ui.cursor,
    threats:!presenting&&!bare&&ui.threats,lines:!presenting&&!bare&&ui.grid,reduce:ui.reduce,
    redraw:!!approach||bare||dirty||lens.sliding,clean:presenting||bare||ui.clean,bare});
@@ -274,7 +274,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
    elapsed+=delta;clock+=dt;
    if(elapsed>=(board.heroic?3.2:approachDuration))arrive(true);
   }else if(!ui.open)update(dt);
-  const resized=buffer.frame(now,!!ui.open||ui.reduce&&!ui.busy,!!intro?.open);
+  const resized=buffer.frame(now,!!ui.open||ui.reduce&&!ui.busy,!!intro?.open,cine.active);
   if(!approach&&!dirty&&!resized&&!run&&!lens.sliding&&!optics?.moving&&(ui.reduce||now-last<33))return;
   render(now);buffer.rendered(now);
  }
