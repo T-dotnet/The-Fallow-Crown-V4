@@ -6,6 +6,11 @@ export function campaign3(){
 export function isV4(){
  return globalThis.document?.documentElement?.dataset?.illumination==='v4';
 }
+// The V4 paint, grain and sharpened plates alone. The packaged Version 5 asks
+// for them on its film pages, which keep their V3 addresses and controls.
+export function isPainted(){
+ return isV4()||globalThis.document?.documentElement?.dataset?.paint==='v4';
+}
 export function illustratedRoot(){
  return isV4()?'/v4/':'/v3/';
 }

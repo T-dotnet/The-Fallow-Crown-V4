@@ -2,6 +2,7 @@
 // cloth sheet on a 512 × 768 grid. UVs belong to the cut of the garment, before either
 // the skeleton or the wind moves it. No sprite overlays or extra draw calls.
 import * as T from './vendor/three.module.min.js';
+import {isPainted} from '../v3/routes.mjs';
 import {Forge,GLAZE,PI,TAU,sin,cos,rng,CLOTH,METAL,ENAMEL,STEEL,LEATHER} from './forge.mjs';
 import {mobileDisplay} from './resolution.mjs';
 
@@ -338,8 +339,7 @@ function raincoat(ctx,id,p){
  field(ctx,id,p);
 }
 export function raincoatChart(pattern){
- return (pattern==='torch'||pattern==='marshal')&&
-  globalThis.document?.documentElement?.dataset?.illumination==='v4'?'cloak':'brocade';
+ return (pattern==='torch'||pattern==='marshal')&&isPainted()?'cloak':'brocade';
 }
 function sheet(id,density=1,pattern=id){
  const canvas=document.createElement('canvas');

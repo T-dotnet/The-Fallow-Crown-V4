@@ -2,6 +2,7 @@ import * as T from './vendor/three.module.min.js';
 import {Forge,group,clamp,sin,cos,PI,TAU,mix,lerp,shift,add,sub,mul,arc,unit,cross,rgb,rng,zero,front,side,up,gold,gilt,brass,ivory,red,METAL,GLOW,GLAZE,CLOTH,MOSAIC,tint,smooth} from './forge.mjs';
 
 import {ENAMEL,BROCADE,STEEL} from './materials.mjs';
+import {isPainted} from '../v3/routes.mjs';
 
 const iron='233344', blue='1a4550', verdigris='3c7773', pitch='101420', bronze='744122', wine='74191a', ember='ff7821', lit='ffdb64', glass='53cabb';
 const sides=[-1,1];
@@ -50,7 +51,7 @@ export function effigy(m,scars){
   line[Math.max(0,i-1)],line[i],line[i+1],line[Math.min(line.length-1,i+2)],f)).slice(i?1:0));
  // The V4 icon sits differently on its plate, so its painted brow, closed
  // eyes, nose and lips are pinned to the carved ones.
- const plated=globalThis.document?.documentElement?.dataset?.illumination==='v4';
+ const plated=isPainted();
  const pins=[[101,160],[182,196],[198,230],[250,292],[278,325],[347,378]];
  const painted=y=>{
   if(!plated)return y;
