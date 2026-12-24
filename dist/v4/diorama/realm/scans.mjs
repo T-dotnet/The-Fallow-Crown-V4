@@ -3,9 +3,12 @@ import {DataArrayTexture,RGBAFormat,UnsignedByteType,RepeatWrapping,LinearMipmap
 import {mobileDisplay} from '../../../shrine/resolution.mjs';
 import {scan} from '../scans.mjs';
 const local=['basalt','slabs','ash','slate','plaster','travertine'];
-const place=name=>new URL((local.includes(name)?'./scans/':'../scans/')+name,import.meta.url).href;
+const acts=['leaves','salt','snow','brick','flags','cliff','sandstone','ashlar','rubble','cobble','straw','ochre'];
+const place=name=>new URL((local.includes(name)?'./scans/':acts.includes(name)?'../acts/scans/':'../scans/')+name,import.meta.url).href;
 
-export async function loadScans(layers,size=mobileDisplay()?512:1024){
+// A layer may be given a part to play: 'face=cliff' is sampled as S_FACE.
+export async function loadScans(plan,size=mobileDisplay()?512:1024){
+ const parts=plan.map(n=>n.split('=')),layers=parts.map(p=>p.at(-1));
  const pen=new OffscreenCanvas(size,size).getContext('2d',{willReadFrequently:true});
  async function stack(suffix){
   const images=await Promise.all(layers.map(async name=>{
@@ -26,5 +29,5 @@ export async function loadScans(layers,size=mobileDisplay()?512:1024){
  }
  const [colour,relief]=await Promise.all([stack('.webp'),stack('-relief.jpg')]);
  return {scanColour:{value:colour},scanRelief:{value:relief},
-  glsl:'uniform highp sampler2DArray scanColour,scanRelief;\n'+layers.map((n,i)=>`#define S_${n.toUpperCase()} ${i}.\n`).join('')+scan.slice(scan.indexOf('struct Scan'))};
+  glsl:'uniform highp sampler2DArray scanColour,scanRelief;\n'+parts.map(([n],i)=>`#define S_${n.toUpperCase()} ${i}.\n`).join('')+scan.slice(scan.indexOf('struct Scan'))};
 }

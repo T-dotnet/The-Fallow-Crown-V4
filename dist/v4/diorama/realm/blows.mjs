@@ -43,7 +43,7 @@ export function blows(art,board){
       p=o-push*.62+out_*drag/1.9+vec3(0.,y+.03,0.);
       float vy=t<land?lift-grav*t:0.;vec3 vel=out_*exp(-1.9*t)+vec3(0.,vy,0.);
       e=viewMatrix*vec4(p,1.);vec2 dir=(viewMatrix*vec4(vel,0.)).xy;float l=length(dir);dir=l>.01?dir/l:vec2(1.,0.);
-      if(chip){float w=t*9.*(seed.w-.5)+a;dir=vec2(cos(w),sin(w));size=vec2(.034,.026)*(.6+seed.w);ink=vec4(vec3(.13,.11,.12)*(.5+seed.y),1.)*(1.-smoothstep(.75,1.,life));}
+      if(chip){float w=t*9.*(seed.w-.5)+a;dir=vec2(cos(w),sin(w));size=vec2(.022,.015)*(.5+seed.w);ink=vec4(vec3(.40,.35,.30)*(.5+.8*seed.y),1.)*(1.-smoothstep(.75,1.,life));}
       else{size=vec2(.030+.030*l,.0155)*(1.-.55*life)*(.7+.6*power);ink=vec4(mix(vec3(1.,.95,.78),tone,smoothstep(0.,.45,life))*1.5*(1.-smoothstep(.55,1.,life)),.0);}
       e.xy+=dir*position.x*size.x+vec2(-dir.y,dir.x)*position.y*size.y;
      }else if(kind<1.5){

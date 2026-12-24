@@ -12,7 +12,8 @@ const looks={
  company:{look:2,layers:['travertine','limestone','paving','timber','walnut']}
 };
 export async function makePaint(canvas,finish){
- const plan=looks[document.documentElement.dataset.diorama];
+ const page=document.documentElement.dataset.diorama;
+ const plan=page==='acts'?(await import('../acts/themes.mjs')).plan:looks[page];
  if(!plan)throw Error('Diorama: unknown page');
  const [art,scans]=await Promise.all([original(canvas,finish),loadScans(plan.layers)]);
  const lamps={value:new Float32Array(4*lampLimit)};

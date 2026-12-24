@@ -3,7 +3,8 @@
 import {makeScene as original} from '/lantern/scene.mjs';
 import {board} from '../../../v2/edition.mjs';
 import {unit,nests} from '../../../lantern/roster.mjs';
-import {weigh,jolt} from '../motion.mjs';
+import {weigh,jolt,secondary} from '../motion.mjs';
+import {cue} from '../realm/performance.mjs';
 import {detail} from '../figures.mjs';
 import {prepass} from '../prepass.mjs';
 import {round} from '../realm/round.mjs';
@@ -24,9 +25,12 @@ export async function makeScene(canvas,state,step){
  for(const nest of hatchery)round(nest,{level:small?2:3,crease:46});
  if(!small)round(scene.cast.bird.root,{level:2,crease:46,gem:18,only:o=>!feathered(o)});
  const ground=caldera(art,board);base(art,art.scans);
- const sparks=embers(art,board),hits=blows(art,board),flames=blaze(art,scene.cast.bird.root);
+ const sparks=embers(art,board),hits=blows(art,board),flames=blaze(art,scene.cast.bird.root),flow=secondary(scene.units);
  const panel=broodPanel();
- let depth;
+ let depth,frame;
+ // Cloth and breath go on between the game's posing and its painting.
+ const paint=art.draw;
+ art.draw=view=>{if(frame)flow.tick(frame.time??2.3,frame.reduce,frame.state,frame.clip);paint(view)};
  const towers=[[-7.51,4.1,-.98],[7.51,4.1,-.98],[-5.78,3.9,-4.0],[5.78,3.9,-4.0]];
  towers.forEach((p,i)=>art.lamp(4+i,p,.72));
  function light(s,e,t){
@@ -50,6 +54,7 @@ export async function makeScene(canvas,state,step){
   if(!options.clean)panel.draw(options.state);
   if(!depth)depth=prepass(art);
   if(kick)view={...view,look:[view.look[0],view.look[1]+.03*kick,view.look[2]]};
+  flow.restore();frame={...options,clip};if(!reduce)cue(scene.units,options.state,clip);
   scene.draw({...options,clip,view});
  }
  return {...scene,draw,dispose(){panel.remove();ground.dispose();hits.dispose();flames.dispose();depth?.dispose();sparks.dispose();scene.dispose()}};

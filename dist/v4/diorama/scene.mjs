@@ -19,6 +19,7 @@ import {prepass} from './prepass.mjs';
 import {ambience} from './ambience.mjs';
 import {sculpt,detail} from './figures.mjs';
 import {secondary,weigh,jolt} from './motion.mjs';
+import {cue} from './realm/performance.mjs';
 import {blows} from './realm/blows.mjs';
 export {mainView};
 
@@ -45,7 +46,7 @@ function shelve(material,bed){
  map.needsUpdate=true;
 }
 export async function makeScene(canvas,state,step){
- let bokeh,depth,wanted=1;
+ let bokeh,depth,wanted=1,people;
  const scans=await loadScans();
  const scene=await world(canvas,state,step,{
   inlay,
@@ -64,7 +65,7 @@ export async function makeScene(canvas,state,step){
    fallMaterial(parts.court.falls.falls.material);
    shelve(art.water.material,plants.bed);
    onFinish(art,material=>{photograph(material);bokeh=material.uniforms.bokeh;bokeh.value=wanted});
-   const flow=secondary(parts.units),air2=ambience(art),hits=blows(art,board);
+   people=parts.units;const flow=secondary(parts.units),air2=ambience(art),hits=blows(art,board);
    return {
     // The case is staged right after this hook returns.
     ready:Promise.resolve().then(()=>{base(art,scans);detail(parts.units,state);if(!globalThis.__nopre)depth=prepass(art)}),
@@ -87,6 +88,7 @@ export async function makeScene(canvas,state,step){
   let {view}=options;
   wanted=view.aperture??1;if(bokeh)bokeh.value=wanted;
   if(kick)view={...view,look:[view.look[0],view.look[1]+.028*kick,view.look[2]]};
+  if(people&&!options.reduce)cue(people,options.state,clip);
   scene.draw({...options,clip,view});
  }
  return {...scene,draw};

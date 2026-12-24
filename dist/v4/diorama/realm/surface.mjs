@@ -121,7 +121,7 @@ const rockHall=`
    rough=.30+.42*middle;spec=.055;
    N=mTilt(n,slope,mix(.75,.42,flatTop));
 `;
-const paint=(look,extent)=>`
+const paint=(look,extent,own)=>`
  vec3 emit=vec3(0.);
  if(figure<.5&&abs(mode-3.)>.25&&abs(mode-11.)>.25${extent}){
   vec3 P=world,R0=restPoint;
@@ -135,7 +135,7 @@ const paint=(look,extent)=>`
   vec3 albedo=pow(max(col,vec3(0.)),vec3(2.2));
   float rough=.86,translucent=0.,spec=.035;
   float tone=dot(col,vec3(.3,.59,.11));
-  if(rock){${[rockGate,rockVillage,rockHall][look]}
+  if(rock){${own??[rockGate,rockVillage,rockHall][look]}
   }else if(timber){
    bool along=length(vec2(n.x,0.))<.5;
    Scan wood=mScan(along?P.zyx:P.xzy,along?n.zyx:n.xzy,along?ex.zyx:ex.xzy,along?ey.zyx:ey.xzy,S_TIMBER,.86,vec2(.13*floor((along?P.x:P.z)*5.),0.));
@@ -278,13 +278,13 @@ Scan roof(vec3 P,vec3 n,vec3 ex,vec3 ey){
  Scan s=Scan(vec3(0.),vec3(0.),0.);mTake(at,dx,dy,S_SLATE,1.,t,b,s);return s;
 }
 `;
-export function surface(material,scans,lamps,{look,extent=''}){
+export function surface(material,scans,lamps,{look,extent='',rock,setting}){
  Object.assign(material.uniforms,{scanColour:scans.scanColour,scanRelief:scans.scanRelief,lamps,lavaMap:{value:null},lavaPower:{value:0}});
  let s=material.fragmentShader;
  const types={queenMap:'sampler2D',flame:'vec3',beacon:'float'};
  const missing=Object.keys(types).filter(name=>!new RegExp('uniform [^;]*\\b'+name+'\\b').test(s));
- s=replaceOnce(s,'void main(){',missing.map(k=>'uniform '+types[k]+' '+k+';\n').join('')+settings[look]+noise+helpers+scans.glsl+(look===1?roof:'')+'void main(){');
- s=replaceOnce(s,'// Roll off sunlit stone',paint(look,extent)+'// Roll off sunlit stone');
+ s=replaceOnce(s,'void main(){',missing.map(k=>'uniform '+types[k]+' '+k+';\n').join('')+(setting??settings[look])+noise+helpers+scans.glsl+(look===1?roof:'')+'void main(){');
+ s=replaceOnce(s,'// Roll off sunlit stone',paint(look,extent,rock)+'// Roll off sunlit stone');
  s=replaceOnce(s,'shade(sunCoord.xyz,ndl)','shade((sunMatrix*vec4(world+n*.017,1.)).xyz,ndl)');
  if(!/uniform mat4 sunMatrix/.test(s))s=replaceOnce(s,'void main(){','uniform mat4 sunMatrix;\nvoid main(){');
  material.fragmentShader=s;material.needsUpdate=true;

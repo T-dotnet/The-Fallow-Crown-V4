@@ -152,19 +152,7 @@ const replaceOnce=(source,key,value)=>{
  if(at<0)throw Error('Diorama: missing shader anchor '+key);
  return source.slice(0,at)+value+source.slice(at+key.length);
 };
-export function groundMaterial(material,scans){
- material.uniforms.scanColour=scans.scanColour;material.uniforms.scanRelief=scans.scanRelief;
- let s=material.fragmentShader;
- const uniforms=['queenMap','flame','beacon'].filter(name=>!new RegExp('uniform [^;]*\\b'+name+'\\b').test(s));
- const types={queenMap:'sampler2D',flame:'vec3',beacon:'float'};
- s=replaceOnce(s,'void main(){',uniforms.map(k=>'uniform '+types[k]+' '+k+';\n').join('')+noise+scan+'void main(){');
- // The local lamps and spells are added after this point as before.
- s=replaceOnce(s,'// Roll off sunlit stone',ground+'// Roll off sunlit stone');
- // Some block faces are wound inward. Lift the shadow lookup clear of its
- // own texel along the corrected normal instead of the stored one.
- s=replaceOnce(s,'shade(sunCoord.xyz,ndl)','shade((sunMatrix*vec4(world+n*.017,1.)).xyz,ndl)');
- if(!/uniform mat4 sunMatrix/.test(s))s=replaceOnce(s,'void main(){','uniform mat4 sunMatrix;\nvoid main(){');
- material.fragmentShader=s;
+export function sway(material){
  // Gusts cross the board from the west. Planted growth bends from its own
  // root, and the willow answers as the same front reaches it.
  let v=material.vertexShader;
@@ -180,6 +168,21 @@ export function groundMaterial(material,scans){
  }else `+v.slice(a,b)+`
   q.xz+=windward*.075*gust*smoothstep(1.2,3.6,q.y);`+v.slice(b);
  material.vertexShader=v;
+}
+export function groundMaterial(material,scans){
+ material.uniforms.scanColour=scans.scanColour;material.uniforms.scanRelief=scans.scanRelief;
+ let s=material.fragmentShader;
+ const uniforms=['queenMap','flame','beacon'].filter(name=>!new RegExp('uniform [^;]*\\b'+name+'\\b').test(s));
+ const types={queenMap:'sampler2D',flame:'vec3',beacon:'float'};
+ s=replaceOnce(s,'void main(){',uniforms.map(k=>'uniform '+types[k]+' '+k+';\n').join('')+noise+scan+'void main(){');
+ // The local lamps and spells are added after this point as before.
+ s=replaceOnce(s,'// Roll off sunlit stone',ground+'// Roll off sunlit stone');
+ // Some block faces are wound inward. Lift the shadow lookup clear of its
+ // own texel along the corrected normal instead of the stored one.
+ s=replaceOnce(s,'shade(sunCoord.xyz,ndl)','shade((sunMatrix*vec4(world+n*.017,1.)).xyz,ndl)');
+ if(!/uniform mat4 sunMatrix/.test(s))s=replaceOnce(s,'void main(){','uniform mat4 sunMatrix;\nvoid main(){');
+ material.fragmentShader=s;
+ sway(material);
  material.needsUpdate=true;
 }
 
