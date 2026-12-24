@@ -106,3 +106,11 @@ test('the packaged films stand on the diorama tabletop, and no other edition doe
  for(const file of ['shrine/cinema-stage.mjs','lantern/film-stage.mjs','lantern/epilogue-stage.mjs','v3/heroic/film.mjs'])
   assert.match(read('./dist/'+file),/isV5\(\)&&art\.illumination\?await import\('[./]+v5\/film\/table\.mjs'\)/,file);
 });
+
+test('a Version 5 cut scene paints and dresses its set as the battle does',()=>{
+ const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
+ const paint=read('./dist/shrine/lacquer.mjs');
+ assert.match(paint,/washed=canvas\.id==='court'\|\|isV5\(\)&&!!canvas\.closest\?\.\('\.cinema'\)/);
+ assert.match(paint,/washed\?tex\('\.\.\/v4\/art\/washes\.webp'\)/);
+ for(const file of ['shrine/cinema-stage.mjs','lantern/film-stage.mjs'])assert.match(read('./dist/'+file),/table\?\.dress\(art,\{act/,file);
+});

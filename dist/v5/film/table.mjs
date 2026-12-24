@@ -5,3 +5,4 @@ export async function tabletop(){}
 export function photographed(){}
 export function reveal(art,view){return view}
 export function dye(){}
+export function dress(){}

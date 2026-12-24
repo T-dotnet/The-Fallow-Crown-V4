@@ -81,6 +81,9 @@ export async function buildFilmStage(art,plan,profile,step,direct){
  const table=isV5()&&art.illumination?await import('../v5/film/table.mjs'):null;
  await table?.tabletop(art,b,'lantern');
  const [court,enemies]=await Promise.all([terrain(art,b),opponents(art,b,state,plan)]);
+ table?.dress(art,{act:4,battle:b.id,board:b,floor:court.floor,rehearse(){
+  for(const t of [1,1.37])court.update(t,state,{look:[0,0,0],yaw:.6,pitch:.5,span:12},false);
+ }});
  const kit=unit(state,'mara').loadout;
  const leads=heroes(art,{units:state.units.filter(a=>a.side==='hero').map(a=>({...a,loadout:null}))});
  if(kit)dress(leads.mara,art,kit);

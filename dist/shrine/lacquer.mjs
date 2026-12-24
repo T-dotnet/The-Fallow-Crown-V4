@@ -1,4 +1,5 @@
 import {isPainted} from '../v3/routes.mjs';
+import {isV5} from '../v5/film/edition.mjs';
 import {finishes,carvingStrength} from './finishes.mjs';
 import {engrave,engravingPlate,mobileSize} from './handcut.mjs';
 import {edgeLight} from './edge-light.mjs';
@@ -621,6 +622,8 @@ export async function makePaint(canvas,finishLayer=''){
  const optical=globalThis.document?.documentElement?.dataset?.edition==='v3';
  const illuminated=isPainted();
  const coarse=mobileDisplay(),fine=illuminated&&finePlates(coarse);
+ // Version 5's cut scenes paint from the same washed sheet as its battles.
+ const washed=canvas.id==='court'||isV5()&&!!canvas.closest?.('.cinema');
  const gl=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance'});
  gl.autoClear=false;gl.info.autoReset=false;
  const stage=new T.Scene(),camera=orth(),lower=orth(),light=orth();
@@ -631,7 +634,7 @@ export async function makePaint(canvas,finishLayer=''){
   illuminated?import('../v4/scene/tempera.mjs'):null,
   illuminated?paintedPlate('brocade',fine):null,
   illuminated?paintedPlate('brush',fine):null,
-  illuminated?(canvas.id==='court'?tex('../v4/art/washes.webp'):paintedPlate('pigments',fine)):null
+  illuminated?(washed?tex('../v4/art/washes.webp'):paintedPlate('pigments',fine)):null
  ]);
  const surface=pass(),mirror=pass();
  surface.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);

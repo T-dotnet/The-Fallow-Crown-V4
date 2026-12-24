@@ -114,11 +114,16 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
   if(cancelled(signal)){dispose();return}
   // V5 films stand on the painted tabletop of their own battle.
   const table=isV5()&&art.illumination?await import('../v5/film/table.mjs'):null;
-  if(table)await table.tabletop(art,reel.act===3?(await import('../varda/maps.mjs')).board(reel.battle):
-    reel.battle==='glassfen'?null:(await import('../v2/acts/boards.mjs')).campaignBoard(reel.battle),
-   reel.act===3?'varda':reel.battle==='glassfen'?'glassfen':'campaign');
+  const field=!table?null:reel.act===3?(await import('../varda/maps.mjs')).board(reel.battle):
+    reel.battle==='glassfen'?null:(await import('../v2/acts/boards.mjs')).campaignBoard(reel.battle);
+  if(table)await table.tabletop(art,field,reel.act===3?'varda':reel.battle==='glassfen'?'glassfen':'campaign');
   const {board,island,giant}=await set(art,reel);
   if(cancelled(signal)){dispose();return}
+  // The players arrive after the set is dressed, so it rounds none of them.
+  table?.dress(art,{act:reel.act,battle:reel.battle,board:field,floor:island.floor,rehearse(){
+   const view={look:[0,0,0],yaw:.6,pitch:.5,span:12},state={turn:1,held:0,foes:[{hp:1}],seals:[],stock:3,braked:false,result:null,ice:{},fire:{}};
+   for(const time of [1,1.37])for(const shot of reel.shots)island.tick(time,view,false,state,shot,.5);
+  }});
   const cast=await makeCast(art,reel,board,profile);
   if(cancelled(signal)){dispose();return}
   const props=giant?(await import('./cinema-relics.mjs')).relics(art,reel,cast.crew):null;
