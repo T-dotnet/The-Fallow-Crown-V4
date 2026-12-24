@@ -4,16 +4,15 @@
 import {makePaint as original} from '/shrine/lacquer.mjs';
 export * from '/shrine/lacquer.mjs';
 import {photograph} from '../matter.mjs';
-import {loadScans} from './scans.mjs';
 import {surface,lampLimit} from './surface.mjs';
 const looks={phoenix:{look:0},village:{look:1},company:{look:2}};
 export async function makePaint(canvas,finish){
  const page=document.documentElement.dataset.diorama;
  const plan=page==='acts'?(await import('../acts/themes.mjs')).plan:looks[page];
  if(!plan)throw Error('Diorama: unknown page');
- const [art,scans]=await Promise.all([original(canvas,finish),loadScans(['walnut'])]);
+ const art=await original(canvas,finish);
  const lamps={value:new Float32Array(4*lampLimit)};
- art.scans=scans;art.lensOpen={value:1};
+ art.lensOpen={value:1};
  // x, y, z and strength. Strength above .9 also heats the stone at the gate.
  art.lamp=(i,p,power)=>{if(i<lampLimit)lamps.value.set([p[0],p[1],p[2],power],i*4)};
  surface(art.paint,lamps,plan);

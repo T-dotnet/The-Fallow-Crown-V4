@@ -85,3 +85,11 @@ test('The dioramas keep the paint of V4 and add only ground, lamps and fire',asy
  }
  for(const page of ['scene.mjs','acts/stage.mjs'])assert.doesNotMatch(read(page),/waterMaterial|willowMaterial|fallMaterial|from '\.\/water\.mjs'/,page+': water and willow stay the game’s own');
 });
+
+test('The dioramas show the lacquer and gold rim of V4',()=>{
+ // Battles get the rim from the game's own board; nothing may cover it.
+ assert.match(read('../scene/diorama.mjs'),/export function rim\(art,line,rise,act\)/);
+ assert.match(read('realm/case.mjs'),/import \{rim\} from '\.\.\/\.\.\/scene\/diorama\.mjs'/);
+ for(const page of ['scene.mjs','acts/stage.mjs','phoenix/scene.mjs'])assert.doesNotMatch(read(page),/base\.mjs/,page+': no tray round the board');
+ assert.ok(!existsSync(new URL('base.mjs',dir)));
+});

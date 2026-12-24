@@ -1,11 +1,10 @@
-// One display-case stage for every battle of the campaign: a walnut case,
-// planted banks and live lamplight. The boards, rules, buildings, machines,
-// cameras, stone and water are always the game's own, in V4's paint.
+// One stage for every battle of the campaign: planted banks and live
+// lamplight. The boards, rules, buildings, machines, cameras, stone, water
+// and lacquered rim are always the game's own, in V4's paint.
 import {weigh,jolt,secondary} from '../motion.mjs';
 import {cue} from '../realm/performance.mjs';
 import {detail} from '../figures.mjs';
 import {prepass} from '../prepass.mjs';
-import {base} from '../base.mjs';
 import {sway} from '../matter.mjs';
 import {blows} from '../realm/blows.mjs';
 import {round} from '../realm/round.mjs';
@@ -25,7 +24,7 @@ export function stage(scene,{board,state,floor,rehearse,giant,home,cast=state,fi
  if(giant&&!mobileDisplay())round(giant,{level:2,crease:46,gem:18});
  const land=terrain(theme,board,art.diorama,art.solids,floor),ground=landscape(art,board,theme,land);
  if(theme.leaves.beds)hedge(floor,art.paint,land.clear,theme.leaves);
- base(art,art.scans,true);
+
  const glow=lights(art.solids,theme.lamps),flow=secondary(units),hits=blows(art,board);
  glow.forEach(({p,w},i)=>art.lamp(i,p,theme.lampPower*Math.min(1.25,.62+w*2.2)));
  let depth,frame;
