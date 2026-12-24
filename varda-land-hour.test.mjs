@@ -107,3 +107,14 @@ test('The Last Key loads its dial alongside the original bridge controls',async(
  land.update(1,idle,front,false);
  assert.equal(find('Lock ring · M7').rotation.z,before);
 });
+
+test('A victory over a standing Veyra releases the hour with the clip, not after it',()=>{
+ update(2,{...idle,result:'win'},front,false);
+ const released=pose();
+ const win=progress=>update(2,idle,front,false,{event:{kind:'win'},progress});
+ win(0);const held=pose();
+ update(2,idle,front,false);
+ assert.deepEqual(pose(),held);
+ win(1);
+ pose().forEach((v,i)=>assert.ok(Math.abs(v-released[i])<1e-9,i+' still jumps'));
+});

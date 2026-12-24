@@ -101,6 +101,7 @@ export function vitality(s,a,e,t){
  let guard=a.guard?1:0;
  if(e?.kind==='guard'&&e.actor===a.id)guard=mix(guard,1,smooth(.04,.68,t));
  if(e?.kind==='tide')guard*=1-smooth(.59,1,t);
+ if(e?.lower?.includes(a.id))guard*=1-smooth(.72,1,t);
  return {
   calm:calm*(1-.6*guard)*(1-won),
   ready:hero&&s.active===a.id&&!s.result?calm*(1-guard)*(1-hurt):0,
@@ -169,7 +170,7 @@ export function pose(units,s,e,t,moment,reduce,u){
   }else{
    const guard=a.guard&&!(active&&e.kind==='parry')?'parry':null;
    animate(unit,moment,response(a,e,shot),active?animationTime(e,t):t,
-    {perform,received:hit,bearingGuard:!!a.guard,riposte:active&&e.kind==='parry',life,reduce,dead:a.hp<=0,guard,distance,height:dy,travel,footing,pos:p,yaw});
+    {perform,received:hit,lowering:!!e?.lower?.includes(a.id),bearingGuard:!!a.guard,riposte:active&&e.kind==='parry',life,reduce,dead:a.hp<=0,guard,distance,height:dy,travel,footing,pos:p,yaw});
   }
  }
  return sample;

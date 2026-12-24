@@ -164,3 +164,19 @@ test('Act III • the household, the rider and all three local summons replay fr
   assert.deepEqual(Object.values(off.performances),[undefined,undefined,undefined]);
  });
 });
+
+test('Veyra surrenders during the victory clip even when they were not struck down',async()=>{
+ const s=rules.start(profile),art=studio(),units=await cast(art,board,s);
+ const boss=s.units.find(u=>u.id==='boss');
+ const won={kind:'win',actor:'mara',from:s.units[0].at,to:s.units[0].at,tiles:[],hits:[]};
+ const bow=(state,e,t)=>{
+  actors(board,units,state,e,t,2.4,false,art);
+  return units.boss.root.getObjectByName('Withers').quaternion.toArray();
+ };
+ const standing=bow(s,null,1),first=bow(s,won,0),last=bow(s,won,1);
+ const rest=bow({...s,result:'win',units:s.units.map(u=>u===boss?{...u,yielded:true}:u)},null,1);
+ const apart=(a,b)=>Math.max(...a.map((v,i)=>Math.abs(v-b[i])));
+ assert.ok(apart(first,standing)<.001,'the clip opens on the standing pose');
+ assert.ok(apart(last,rest)<.001,'and closes on the surrender');
+ assert.ok(apart(rest,standing)>.1);
+});

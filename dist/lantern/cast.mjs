@@ -68,7 +68,7 @@ function localMotion(id,alias){
   if(!e)return null;
   if(!cache.has(e))cache.set(e,{...e,actor:change(e.actor),
    kind:e.actor==='torch'&&e.order==='ember'?'lantern':e.kind,
-   hits:e.hits.map(h=>({...h,id:change(h.id)}))});
+   lower:e.lower?.map(change),hits:e.hits.map(h=>({...h,id:change(h.id)}))});
   return cache.get(e);
  };
 }

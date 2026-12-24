@@ -154,6 +154,8 @@ export function rules(b){
   }
  }
  function interact(s,a,q,emit){
+  // Stay facing what was just worked, as after a blow or a spell.
+  if(q!==a.at)a.face=b.aim(a.at,q);
   if(b.heroic)return useSite(b,s,a,q,{hit,heal,thaw},emit);
   const verb=step.verb(s,q),tiles=[q],hits=[];
   s.bells.push(q);
@@ -383,7 +385,7 @@ export function rules(b){
   if(counter?.hp&&u.hp)school.cast(s,counter,{id:'counter',label:'Counter'},u.at,emit);
  }
  function beginTurn(u,emit){
-  u.guard=false;
+  if(u.guard){u.guard=false;emit.lower?.(u.id)}
   if(u.light)u.light--;
   if(u.relic==='seedvault')heal(u,4);
   if(u.loadout?.job==='saint'&&u.hp<u.max){
@@ -574,6 +576,14 @@ export function rules(b){
   const emit=e=>{
    if((e.kind==='move'&&e.order!=='undo')||e.hits?.some(h=>h.at!==h.to)||e.order==='summon')trackWet(s,b,wet);
    events.push({order:e.kind,hits:[],tiles:[],...e,frame:snap(s)});
+  };
+  // A guard runs out with no order of its own. The clip before it takes
+  // the shield down, and the frame it leaves behind has it down already.
+  emit.lower=id=>{
+   const last=events.at(-1);
+   if(!last)return;
+   (last.lower??=[]).push(id);
+   last.frame.units.find(u=>u.id===id).guard=false;
   };
   if(!to)to=order==='tonic'&&x.tiles.includes(a.at)?a.at:x.tiles.length===1?x.tiles[0]:undefined;
   if(!x.tiles.includes(to))return fail('Choose a valid tile');
