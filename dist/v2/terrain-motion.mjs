@@ -37,7 +37,9 @@ export function motion(s,e){
   const active=s.spirits||[];
   q.spirits=e.expired?active.filter(v=>v.id!==e.actor):
    active.map(v=>v.id===e.actor?{...v,life:e.spirit.life-1}:v);
- }else if(e.actor&&e.from!==e.to&&point(e.from)&&point(e.to))unit(e.actor).face=aim(e.from,e.to);
+ // A wheel's spill or prism is the machine's work. Its hero does not turn.
+ }else if(e.actor&&e.from!==e.to&&point(e.from)&&point(e.to)&&!['spill','prism'].includes(e.order))
+  unit(e.actor).face=aim(e.from,e.to);
  if(e.kind==='move'){
   unit(e.actor).at=e.to;
   if(e.safe)unit(e.actor).safe=true;

@@ -196,15 +196,35 @@ test('A first strike reflects both weapon attunement and the target affinity in 
  }
 });
 
+test('A guard that runs out is lowered by the clip before it does',()=>{
+ const r=game('quarry');
+ let s=r.start(),lowered=0;
+ for(let i=0;i<14&&!s.result;i++){
+  const before=s,{state,events}=play(r,s,'guard');
+  const last=events.at(-1).frame;
+  for(const u of squad(state)){
+   assert.equal(unit(last,u.id).guard,u.guard,u.id+' playback ends on the resting guard');
+   const ran=(u.id===before.active||unit(before,u.id).guard)&&!u.guard&&u.hp>0;
+   assert.equal(events.filter(e=>e.lower?.includes(u.id)).length,+ran,u.id+' is lowered once');
+   lowered+=ran;
+  }
+  s=state;
+ }
+ assert.ok(lowered>2);
+});
+
 test('Faults open in order. Shock travels across the ledge, except through shelter',()=>{
  const r=game('quarry'),s=r.start();
  assert.deepEqual(r.stations(s),['J8']);
  // A crowded terrace with two allies on the same fault, one in cover.
  for(const [id,q] of Object.entries({mara:'J9',ivo:'D8',sela:'C8',mire:'G8'}))unit(s,id).at=q;
  s.intents=r.plan(s);
+ unit(s,'mara').face=0;
  assert.equal(r.apply(s,'use','C5').ok,false);
  const {events:[shock],state}=play(r,s,'use','J8');
  assert.equal(shock.kind,'fracture');
+ // She stays turned to the fault, so she does not snap back after the clip.
+ assert.equal(unit(state,'mara').face,r.board.aim('J9','J8'));
  assert.equal(hit(shock,'mire').damage,17);
  assert.equal(hit(shock,'sela').damage,4);
  assert.equal(hit(shock,'ivo'),undefined);
