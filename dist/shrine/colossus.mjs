@@ -540,10 +540,10 @@ export function colossus(art){
   chest.position.set(strength*(.22*(-slam+incense)*(drive-wind)+.055*shiver*sin(27*t)),
     2.4+.043*breath+strength*(.207*wind-.14*strike+.16*toll*drive)-.19*shock-6.12*collapse**2,
     -2.62+strength*(.42*strike-.191*wind)-.34*shock-.27*shiver);
-  chest.rotation.set(strength*(.168*strike-.115*wind-.13*toll*drive)-.134*shock+.54*collapse,
+  chest.rotation.set(strength*(.168*strike-.115*wind-.13*toll*drive)-.134*shock+.26*collapse,
     strength*((incense-slam)*.31*(wind-drive)+.082*judgment*drive*target[0])+.22*(hit('hammer')-hit('censer'))+.24*collapse,
     strength*.124*(slam-incense)*(drive-wind)+.12*(hit('censer')-hit('hammer'))-.28*collapse);
-  head.rotation.set(-.075+.028*sin(1.33*now)+strength*(.14*wind-.096*strike-.32*toll*wind+.23*toll*drive)-.39*hit('halo')+.69*shiver,
+  head.rotation.set(-.075+.028*sin(1.33*now)+strength*(.14*wind-.096*strike-.32*toll*wind+.23*toll*drive)-.39*hit('halo')+.2*shiver,
     -.068+.08*sin(.66*now)+strength*(strike*(.122*target[0])+.12*(incense-slam)*wind),.056*sin(.88*now)-.22*shiver);
   eyes.visible=(wind+.86*drive>.18||hit('halo')>.04)&&!collapse;
   const loss=fall('halo'),lost=fall('heart');
