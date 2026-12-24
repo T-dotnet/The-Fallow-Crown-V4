@@ -352,4 +352,5 @@ body #notice {top:auto;bottom:var(--B);width:max-content;z-index:10}
  html[data-campaign=true] #folio .world-head :is(.side,nav) {gap:3px}
  html[data-campaign=true] #folio .world-head .sup {letter-spacing:0;font-size:9.5px}
  html[data-campaign=true] #folio .world-head h1 {white-space:normal;line-height:1.05}
+ html[data-campaign=true] #folio .world-head .room-key {font-size:10px}
 }
