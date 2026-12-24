@@ -102,3 +102,8 @@ for(const {act,numeral,name} of acts){
   }
  });
 }
+
+test('Lantern Gate keeps the master painting when zoomed, with no mismatched close-up',()=>{
+ const list=chapters.filter(c=>c.act===4);
+ assert.ok(!paintingFor(4,list).panels.some(p=>p.key==='firebird'));
+});

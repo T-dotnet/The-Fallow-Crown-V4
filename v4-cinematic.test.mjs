@@ -59,6 +59,18 @@ test('The film opens wide, then glides in on the attacker and the target',()=>{
  for(const s of shots)assert.ok(pose(s).every(Number.isFinite));
 });
 
+test('An early action turns the opening glide toward it without a cut',()=>{
+ const {step,run}=film();
+ const shots=run(null,12);
+ const far={kind:'move',actor:'mire',from:'B3',to:'B4',path:['B3','B4'],hits:[]};
+ for(let i=0;i<=Math.ceil(arrival*30);i++)shots.push(step({event:far,progress:Math.min(1,i/60)}));
+ for(let i=1;i<shots.length;i++){
+  assert.ok(Math.abs(shots[i].span-shots[i-1].span)<.6,'no jump in width at frame '+i);
+  assert.ok(Math.abs(shots[i].yaw-shots[i-1].yaw)<.05,'no jump in bearing at frame '+i);
+ }
+ assert.ok(framed(shots.at(-1),chest('B3'))&&framed(shots.at(-1),chest('B4')));
+});
+
 test('A held shot only creeps in: same aim, same bearing, never wider',()=>{
  const {run}=film(),first=strike();
  run(first,120);
