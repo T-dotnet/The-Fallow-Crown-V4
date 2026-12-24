@@ -1,8 +1,8 @@
-// Physical surfaces for the Glassfen model. Everything is evaluated in board
-// coordinates, in linear light, then developed once at the end. The figures
-// keep their own paint. This only ever edits the page's private materials.
+// The Glassfen model keeps the paint of V4. Stone, timber, gilding, willow,
+// falls and water are the game's own; this paints the banks built around them
+// and lays the lens over the picture.
 import {centre,size,chamfer} from '../scene/profile.mjs';
-import {scan,scanUniforms} from './scans.mjs';
+import {brushwork} from './brushwork.mjs';
 const list=v=>v.map(n=>n.toFixed(3)).join();
 export const noise=`
 float mHash(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
@@ -18,132 +18,18 @@ vec3 mDevelop(vec3 x){
  return pow(clamp(x,0.,1.),vec3(.4545));
 }
 `;
-// The small islands beyond the case keep the game's painted finish.
+// The banks are the only new ground: mud at the waterline, sedge above it.
 const ground=`
  vec2 beyond=abs(world.xz-vec2(${list(centre)}))-vec2(${list(size)});
  bool model=max(max(beyond.x,beyond.y),.7071*(beyond.x+beyond.y+${chamfer.toFixed(3)}))<.75;
- if(model&&figure<.5&&abs(mode-3.)>.25&&abs(mode-11.)>.25){
+ if(model&&figure<.5&&mode<.5&&col.g>col.r*1.12&&col.g>col.b*1.35){
   vec3 P=world;
-  float footprint=max(length(dFdx(P)),length(dFdy(P)));
-  // The mirror under the water needs no fine grain.
-  float fine=reflection>.5?0.:1.-smoothstep(.007,.026,footprint);
-  bool earth=mode<.5&&col.g>col.r*1.12&&col.g>col.b*1.35;
-  bool rock=mode<.5&&!earth,timber=abs(mode-7.)<.25,foliage=abs(mode-2.)<.25,metal=abs(mode-1.)<.25;
-  float flatTop=smoothstep(.72,.94,n.y);
-  float large=mFbm(P*1.37),middle=mFbm(P*5.1+2.);
-  vec3 N=n,ex=dFdx(P),ey=dFdy(P);
-  vec3 albedo=pow(max(col,vec3(0.)),vec3(2.2));
-  float rough=.86,translucent=0.,spec=.035;
-  float tone=dot(col,vec3(.3,.59,.11));
-  // How far this point stands above the water of the current tide.
-  float above=P.y-sea;
-  if(rock){
-   // Quarried faces below, and flags cut from a finer bed on top. Every
-   // flag comes from its own part of the slab.
-   vec2 flag=floor(P.xz+.5);
-   Scan face;
-   if(flatTop<1.)face=mScan(P,n,ex,ey,S_LIMESTONE,.60,vec2(0.));
-   if(flatTop>0.){
-    Scan top=mScan(P,n,ex,ey,S_PAVING,.56,vec2(mHash(vec3(flag,1.)),mHash(vec3(flag,7.))));
-    top.colour*=.82+.30*mHash(vec3(flag,4.));
-    if(flatTop<1.)face=mBlend(face,top,flatTop);else face=top;
-   }
-   // Ease the darkest veins of the scan, so blocks still read as blocks.
-   face.colour=mix(max(face.colour,vec3(.085,.073,.058)),vec3(.27,.232,.180),.20*(1.-flatTop));
-   float warm=smoothstep(-.02,.15,col.r-col.b);
-   albedo=face.colour*mix(vec3(.74,.84,.96),vec3(1.04,1.,.92),clamp(.25+.6*warm+.7*(large-.5),0.,1.));
-   albedo*=(.60+.72*tone)*(.80+.42*middle)*mix(.72,1.08,face.height);
-   vec3 slope=face.slope;
-   // A second, smaller sampling carries the grain of the stone up close.
-   if(fine>0.){
-    Scan tooth=mScan(P,n,ex,ey,S_PAVING,2.35,vec2(.37,.11));
-    slope+=.42*fine*tooth.slope;
-    albedo*=mix(1.,clamp(.55+1.42*dot(tooth.colour,vec3(.33)),.6,1.35),.6*fine);
-   }
-   // Rust seeps down the joints. Lichen dries to pale discs on the tops.
-   float seep=smoothstep(.54,.75,mNoise(vec3(P.x*4.1,P.y*.8,P.z*4.1)))*(1.-flatTop);
-   albedo=mix(albedo,albedo*vec3(.58,.42,.29),seep*.55);
-   // Moss starts in the cracks of the scan, the seams and any damp ledge.
-   vec2 joint=abs(fract(P.xz+.5)-.5);
-   float seam=smoothstep(.39,.5,max(joint.x,joint.y)+.10*(middle-.5));
-   float damp=1.-smoothstep(.05,1.3,above);
-   float grow=.50*seam*flatTop+.56*(large-.39)+.21*damp+.13*(mNoise(P*17.)-.5)+.17*n.y-.19;
-   float moss=smoothstep(.12,.24,grow+.30*(.52-face.height))*smoothstep(-.35,.45,n.y);
-   if(moss>.004){
-    Scan green=mScan(P,n,ex,ey,S_MOSS,.95,vec2(.2,.6));
-    float body=dot(green.colour,vec3(.3,.6,.1));
-    vec3 leafy=mix(vec3(body)*vec3(.60,.80,.27),green.colour*vec3(.50,.80,.52),.38)*(.70+.60*middle);
-    albedo=mix(albedo*mix(1.,.62,smoothstep(0.,.5,moss)),leafy,smoothstep(.25,.75,moss));
-    slope=mix(slope,green.slope*1.25,moss);
-   }
-   rough=mix(.80,1.,moss);translucent=.12*moss;
-   N=mTilt(n,slope,mix(.92,.80,flatTop));
-   float algae=(1.-smoothstep(.03,.30+.22*(middle-.5),above));
-   albedo=mix(albedo,albedo*vec3(.34,.42,.20),algae*.8*(1.-.55*flatTop));
-  }else if(earth){
-   Scan mud=mScan(P,n,ex,ey,S_MUD,.62,vec2(.3));
-   Scan shingle=mScan(P,n,ex,ey,S_PEBBLES,.85,vec2(.1,.7));
-   Scan turf=mScan(P,n,ex,ey,S_TURF,.72,vec2(.5,.2)),moss=mScan(P,n,ex,ey,S_MOSS,.66,vec2(.8,.4));
-   float body=dot(turf.colour,vec3(.3,.6,.1)),pile=dot(moss.colour,vec3(.3,.6,.1));
-   turf.colour=mix(vec3(body)*vec3(1.45,1.80,.62),vec3(pile)*vec3(.70,.80,.29),smoothstep(.40,.62,middle+.35*(moss.height-.5)))*(.72+.62*large);
-   mud.colour*=1.18;
-   float gravel=smoothstep(.40,.60,mFbm(P*2.3+4.)+.25*(shingle.height-.5)-.25*smoothstep(.10,.32,above));
-   Scan soil=mBlend(mud,shingle,gravel*.92);
-   float grass=smoothstep(.05,.17,above+.17*(large-.5)+.09*(.5-soil.height))*smoothstep(.45,.8,n.y);
-   soil=mBlend(soil,turf,grass);
-   albedo=soil.colour*mix(.66,1.12,soil.height);
-   N=mTilt(n,soil.slope,1.15);
-   rough=1.;translucent=.10*grass;
-  }else if(timber){
-   // Boards run along z on the bridge. Trunks and stakes take bark.
-   Scan wood=mScan(P.zyx,n.zyx,ex.zyx,ey.zyx,S_TIMBER,.86,vec2(.13*floor(P.x*7.),0.));
-   wood.slope=wood.slope.zyx;
-   float weather=smoothstep(.34,.68,large+.23*n.y-.08),line=dot(wood.colour,vec3(.33));
-   albedo=mix(wood.colour*vec3(.62,.45,.32),vec3(line)*vec3(.80,.76,.69),weather)*(.52+.62*tone)*mix(.62,1.1,wood.height);
-   albedo=mix(albedo,albedo*vec3(.42,.60,.24),smoothstep(.52,.70,middle+.2*(.5-wood.height))*.7*(1.-smoothstep(.1,.6,above)));
-   N=mTilt(n,wood.slope,1.1);
-  }else if(foliage){
-   // Vary each spray, then let the low sun glow through its thin side.
-   float red=smoothstep(.10,.42,col.r-col.g);
-   albedo=mix(albedo,vec3(dot(albedo,vec3(.3,.6,.1))),.20);
-   albedo=mix(albedo,vec3(.23,.066,.021)*(.35+1.5*tone),.62*red)*(.63+.72*middle)*.86;
-   translucent=.55;rough=.72;spec=.025;
-  }else if(metal){
-   float worn=mFbm(P*9.);
-   bool brassy=col.r-col.b>.12;
-   if(brassy){
-    albedo=mix(vec3(.145,.080,.027),vec3(.50,.315,.105),smoothstep(.34,.67,worn+.17*tone));
-    albedo=mix(albedo,vec3(.070,.145,.112),smoothstep(.55,.72,mNoise(P*7.3+4.))*.55*(1.-.5*flatTop));
-   }else albedo*=.75+.4*worn;
-   rough=.38+.3*worn;spec=.34;
-  }else if(abs(mode-6.)<.25){
-   vec3 icon=pow(max(texture2D(queenMap,st).rgb,vec3(0.)),vec3(2.2));
-   float grime=mFbm(P*2.7);
-   icon=mix(vec3(dot(icon,vec3(.3,.59,.11))),icon,.74);
-   albedo=icon*vec3(.78,.75,.78)*(.30+.62*grime);
-   rough=.42;spec=.10;
-  }else if(abs(mode-4.)<.25||abs(mode-14.)<.25){
-   albedo=mix(albedo,vec3(dot(albedo,vec3(.33))),.13)*(.62+.6*middle);translucent=.23;
-  }else{
-   albedo=mix(vec3(dot(albedo,vec3(.3,.59,.11))),albedo,.66)*(.52+.55*middle);rough=.42;spec=.09;
-  }
-  float wet=(rock||earth||timber)?1.-smoothstep(.012,.15+.13*middle,above):0.;
-  albedo*=1.-.52*wet;rough=mix(rough,.16,wet*.85);spec=mix(spec,.11,wet);
-  float nl=dot(N,sun),direct=sat(nl)*sunValue;
-  vec3 sunlight=vec3(3.55,2.86,2.02);
-  vec3 skyLight=mix(vec3(.225,.205,.170),vec3(.62,.74,.93),.5+.5*N.y);
-  skyLight*=mix(.60,1.,sunValue)*mix(.62,1.,smoothstep(-.1,1.1,above));
-  vec3 lin=albedo*(sunlight*direct+skyLight);
-  lin+=albedo*sunlight*translucent*(.18+.82*sunValue)*sat(.34-.66*nl)*vec3(.95,1.04,.55);
-  vec3 H=normalize(sun+eye);
-  float power=mix(160.,6.,rough);
-  float fresnel=spec+(1.-spec)*pow(1.-sat(dot(eye,N)),5.)*(1.-rough)*.7;
-  lin+=(metal?albedo*2.1:vec3(1.))*sunlight*direct*fresnel*pow(sat(dot(N,H)),power)*(power+8.)*.05;
-  lin+=(metal?albedo*1.5:vec3(1.))*fresnel*mix(vec3(.16,.13,.10),vec3(.50,.60,.72),sat(.5+.6*reflect(-eye,N).y))*(1.-rough)*.75;
-  // The K6 brazier warms the masonry around it.
-  vec3 toLamp=flame-P;float lampRange=dot(toLamp,toLamp);
-  lin+=albedo*vec3(3.4,1.27,.28)*beacon*sat(dot(N,toLamp*inversesqrt(lampRange+.001))*.7+.3)/(1.+2.6*lampRange);
-  c=mDevelop(lin*.92);
+  float large=mFbm(P*1.37),middle=mFbm(P*5.1+2.),above=P.y-sea;
+  float grass=smoothstep(.02,.17,above+.17*(large-.5))*smoothstep(.45,.8,n.y);
+  vec3 sedge=mix(vec3(.29,.34,.16),vec3(.55,.45,.17),smoothstep(.42,.66,middle));
+  vec3 hue=mix(vec3(.31,.22,.19),sedge,grass);
+  c=mWash(hue,P,n,key);
+  c*=1.-.3*(1.-smoothstep(.01,.12+.1*middle,above));
   relief=.5;
  }
 `;
@@ -169,12 +55,9 @@ export function sway(material){
   q.xz+=windward*.075*gust*smoothstep(1.2,3.6,q.y);`+v.slice(b);
  material.vertexShader=v;
 }
-export function groundMaterial(material,scans){
- material.uniforms.scanColour=scans.scanColour;material.uniforms.scanRelief=scans.scanRelief;
+export function groundMaterial(material){
  let s=material.fragmentShader;
- const uniforms=['queenMap','flame','beacon'].filter(name=>!new RegExp('uniform [^;]*\\b'+name+'\\b').test(s));
- const types={queenMap:'sampler2D',flame:'vec3',beacon:'float'};
- s=replaceOnce(s,'void main(){',uniforms.map(k=>'uniform '+types[k]+' '+k+';\n').join('')+noise+scan+'void main(){');
+ s=replaceOnce(s,'void main(){',noise+brushwork+'void main(){');
  // The local lamps and spells are added after this point as before.
  s=replaceOnce(s,'// Roll off sunlit stone',ground+'// Roll off sunlit stone');
  // Some block faces are wound inward. Lift the shadow lookup clear of its
@@ -186,135 +69,8 @@ export function groundMaterial(material,scans){
  material.needsUpdate=true;
 }
 
-// The current, shore survey, reflections, foam and tide warnings are the
-// game's own. This replaces the painted cobalt with a clear, peaty pool.
-export function waterMaterial(material,scans){
- material.uniforms.scanColour=scans.scanColour;material.uniforms.scanRelief=scans.scanRelief;
- let s=material.fragmentShader;
- const end=s.lastIndexOf('gl_FragColor=');
- if(end<0)throw Error('Diorama: missing water output');
- const stop=s.indexOf(';',end)+1;
- const clear=`
- {
-  float near=banks.r;
-  vec2 w1=q*2.3+vec2(.11,-.17)*t,w2=q*5.7+vec2(-.16,.10)*t,w3=q*15.+vec2(.21,-.33)*t;
-  float e=.045;
-  #define MW(d) (.55*mNoise(vec3(w1+(d)*2.3,t*.17))+.29*mNoise(vec3(w2+(d)*5.7,t*.24))+.12*mNoise(vec3(w3+(d)*15.,t*.4)))
-  float wv=MW(vec2(0.));
-  vec2 slope=vec2(MW(vec2(e,0.))-wv,MW(vec2(0.,e))-wv)/e;
-  float rough_=.030+.10*pressure;
-  slope=slope*rough_+vec2(.02*roll,.02*slip)*.3+vec2(wakeWave+chime+impact)*.10;
-  vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
-  float deepness=smoothstep(.05,.92,1.-near+.10*(wv-.5));
-  // River stones on the bottom, displaced by the ripples above them.
-  vec2 floorAt=q*.72+slope*.55-eye.xz*.035*deepness;
-  vec3 stones=pow(texture(scanColour,vec3(floorAt,5.)).rgb,vec3(2.2)),silt=pow(texture(scanColour,vec3(floorAt*.8,4.)).rgb,vec3(2.2));
-  stones=mix(silt*1.9,stones,smoothstep(.36,.60,mFbm(vec3(q*1.1,3.))));
-  vec3 bed=mix(stones*vec3(.74,.80,.46),stones*vec3(.10,.26,.20)+vec3(.012,.042,.036),deepness);
-  bed*=.45+.75*lit;
-  // Light focused by the ripples settles on the shallow bottom.
-  float net=1.-abs(mNoise(vec3(q*7.+slope*4.,t*.42))-.5)*2.;
-  bed+=vec3(.115,.120,.056)*pow(net,9.)*lit*(1.-deepness)*(1.-below);
-  vec2 su=clamp(vec2(uv.x,1.-uv.y)+N.xz*vec2(.42,.55),.002,.998);
-  vec4 mir=texture2D(mirror,su);
-  vec3 image=pow(max(mir.rgb,vec3(0.)),vec3(2.2));
-  vec3 R=reflect(-eye,N);
-  vec3 heaven=mix(vec3(.31,.27,.20),vec3(.19,.265,.355),smoothstep(.05,.75,R.y));
-  image=mix(heaven,image,smoothstep(.05,.8,mir.a));
-  float F=.055+.945*pow(1.-clamp(dot(eye,N),0.,1.),4.2);
-  F=clamp(F*1.5,.07,.72);
-  vec3 lin=mix(bed,image,F);
-  vec3 H=normalize(normalize(vec3(-.84,1.,.43))+eye);
-  lin+=vec3(3.1,2.5,1.75)*pow(max(dot(N,H),0.),420.)*lit*1.7;
-  float bubbles=mNoise(vec3(q*26.+slope*3.,t*1.1))*.6+mNoise(vec3(q*61.,t*1.7))*.4;
-  float white=clamp(pressure*.92+.5*foam*smoothstep(.42,.7,wash)+.6*froth+.5*(wakeWave+impact)+.25*birds,0.,1.);
-  white*=smoothstep(.26,.68,bubbles+.42*white);
-  lin=mix(lin,vec3(.56,.62,.60)*(.42+.62*lit),white*.86);
-  lin+=vec3(.62,.27,.07)*lantern*beacon*(.10+.9*spark)*.42;
-  vec3 real=mDevelop(lin*.95);
-  real+=vec3(.55,.46,.17)*chime+energy*.40*exp(-1.41*length(q-spell.xz));
-  real+=vec3(.05,.10,.11)*pulse*band(crossway.y,.68);
-  float opacity=mix(.30,.95,smoothstep(.0,.72,1.-near+.05*(wv-.5)));
-  opacity=max(opacity,max(white*.9,F));
-  gl_FragColor=vec4(real,opacity*(1.-sub*.524*(1.-.7*white)));
- }`;
- s=s.slice(0,end)+clear+s.slice(stop);
- material.fragmentShader=replaceOnce(s,'void main(){',noise+scanUniforms+'void main(){');
- material.needsUpdate=true;
-}
-
-// White water torn into strands, with the wet stone showing between them.
-export function fallMaterial(material){
- let s=material.fragmentShader;
- const end=s.lastIndexOf('gl_FragColor=');
- if(end<0)throw Error('Diorama: missing fall output');
- const stop=s.indexOf(';',end)+1;
- s=s.slice(0,end)+`
- {
-  float drop=path.y*path.z-time;
-  vec3 strand=vec3(path.x*13.+path.w,drop*2.1,path.w);
-  float thick=.55*mNoise(strand)+.45*mNoise(strand*vec3(2.7,2.3,1.)+4.);
-  float bead=mNoise(vec3(path.x*44.,drop*11.,2.));
-  float body=smoothstep(.30,.72,thick+.10*(bead-.5)+.16*v);
-  float mistFoot=smoothstep(.80,1.,v);
-  vec3 lin=mix(vec3(.060,.092,.085),vec3(.66,.72,.70),clamp(body*.80+mistFoot*.35,0.,1.));
-  lin+=vec3(.5,.42,.30)*smoothstep(.70,.86,bead)*body;
-  vec3 real=mDevelop(lin)+energy*.42*exp(-length(world-spell)*1.32);
-  float cover=(.24+.68*body+.2*mistFoot)*smoothstep(0.,.13,edge+.05*(thick-.5));
-  gl_FragColor=vec4(real,clamp(cover,0.,.93)*(1.-.6*torn));
- }`+s.slice(stop);
- material.fragmentShader=replaceOnce(s,'void main(){',noise+'void main(){');
- material.needsUpdate=true;
-}
-
-// The willow is painted by its own program. Give it bark, and thin leaves
-// that glow where the sun stands behind them.
-export function willowMaterial(material,scans){
- material.uniforms.scanColour=scans.scanColour;material.uniforms.scanRelief=scans.scanRelief;
- let s=material.fragmentShader;
- s=replaceOnce(s,'void main(){',noise+scan+'void main(){');
- s=replaceOnce(s,' c+=energy*exp(-1.364*length(world-spell));',`
- {
-  vec3 P=still,ex=dFdx(P),ey=dFdy(P),N=normalize(n),albedo;
-  float lit=0.;
-  for(int i=0;i<4;i++){
-   vec2 o=vec2(i&1,i>>1)-.5;
-   lit+=.25*step(ray.z-.0016,texture(shadowInk,ray.xy+o*.0011).r);
-  }
-  lit=mix(lit,1.,smoothstep(.41,.498,max(abs(ray.x-.5),abs(ray.y-.5))));
-  float broad=mFbm(P*1.9),translucent=0.;
-  vec3 gleam=vec3(0.),H=normalize(sun+eye);
-  if(abs(kind-2.)<.1){
-   float green=smoothstep(.0,.16,colour.g-.55*colour.r);
-   float vein=1.-smoothstep(.0,.10,abs(stroke.x));
-   float mottle=mNoise(P*31.);
-   albedo=mix(vec3(.115,.010,.008),vec3(.37,.030,.013),smoothstep(.30,.72,broad+.30*(colour.r-.6)+.22*(mottle-.5)));
-   albedo=mix(albedo,vec3(.46,.155,.022),smoothstep(.60,.80,broad+.2*mottle)*.42);
-   albedo=mix(albedo,vec3(.10,.12,.022),green*.7)*(.74+.45*mottle)*(1.+.25*vein);
-   translucent=.75;
-   gleam=vec3(.20,.17,.13)*pow(max(dot(N,H),0.),22.);
-  }else{
-   Scan bark=mScan(P,N,ex,ey,S_BARK,.95,vec2(0.));
-   albedo=mix(bark.colour*vec3(3.1,2.9,2.7),vec3(dot(bark.colour,vec3(.33)))*vec3(3.6,3.3,2.8),.35)*mix(.50,1.25,bark.height);
-   float moss=smoothstep(.50,.66,broad+.25*(.5-bark.height)+.16*N.y-.10*smoothstep(1.4,3.2,P.y));
-   if(moss>.004){
-    Scan soft=mScan(P,N,ex,ey,S_MOSS,1.3,vec2(.4));
-    albedo=mix(albedo,vec3(dot(soft.colour,vec3(.3,.6,.1)))*vec3(.60,.78,.27),moss*.8);
-   }
-   N=mTilt(N,bark.slope,1.35);
-  }
-  float key=max(dot(N,sun),0.)*lit;
-  vec3 warmSun=vec3(3.55,2.86,2.02),lin=albedo*(warmSun*key+mix(vec3(.225,.205,.170),vec3(.62,.74,.93),.5+.5*N.y)*mix(.62,1.,lit));
-  lin+=albedo*warmSun*translucent*(.16+.84*lit)*max(0.,.30-.75*dot(N,sun))*vec3(1.15,.95,.6);
-  lin+=gleam*warmSun*lit;
-  c=mDevelop(lin*.92);
- }
- c+=energy*exp(-1.364*length(world-spell));`);
- material.fragmentShader=s;material.needsUpdate=true;
-}
-
-// A photographic finish: wide ambient occlusion, a soft highlight and the
-// existing depth of field. No ink line and no value steps.
+// The lens over the finished painting: wide ambient occlusion, a soft
+// highlight and the existing depth of field.
 export function photograph(material){
  let s=material.fragmentShader;
  s=replaceOnce(s,'float blur=t*mix(.46,1.,t);','float blur=bokeh*t*mix(.46,1.,t);');

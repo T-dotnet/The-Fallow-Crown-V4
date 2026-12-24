@@ -1,11 +1,10 @@
-// One display-case stage for every battle of the campaign: photographed
-// stone, water with a bottom, planted banks and live lamplight. The boards,
-// rules, buildings, machines and cameras are always the game's own.
+// One stage for every battle of the campaign: planted banks and live
+// lamplight. The boards, rules, buildings, machines, cameras, stone, water
+// and lacquered rim are always the game's own, in V4's paint.
 import {weigh,jolt,secondary} from '../motion.mjs';
 import {cue} from '../realm/performance.mjs';
 import {detail} from '../figures.mjs';
 import {prepass} from '../prepass.mjs';
-import {base} from '../base.mjs';
 import {sway} from '../matter.mjs';
 import {blows} from '../realm/blows.mjs';
 import {round} from '../realm/round.mjs';
@@ -13,7 +12,6 @@ import {mobileDisplay} from '../../../shrine/resolution.mjs';
 import {theme} from './themes.mjs';
 import {terrain,landscape} from './land.mjs';
 import {still,refine,hedge,lights} from './foliage.mjs';
-import {survey,flood} from './water.mjs';
 
 // `rehearse` lets the game move its own scenery twice, so that nothing it
 // animates by hand is ever rebuilt. `figures` are roots to leave alone.
@@ -24,9 +22,9 @@ export function stage(scene,{board,state,floor,rehearse,giant,home,cast=state,fi
  for(const root of figures)root?.traverse(o=>moving.add(o));
  refine(art.solids,art.paint,moving,theme.leaves);
  if(giant&&!mobileDisplay())round(giant,{level:2,crease:46,gem:18});
- const land=terrain(theme,board,art.diorama,art.solids,floor),ground=landscape(art,board,theme,land),chart=survey(land,art.diorama);
+ const land=terrain(theme,board,art.diorama,art.solids,floor),ground=landscape(art,board,theme,land);
  if(theme.leaves.beds)hedge(floor,art.paint,land.clear,theme.leaves);
- flood(art.water.material,art.scans,theme,chart);base(art,art.scans,true);
+
  const glow=lights(art.solids,theme.lamps),flow=secondary(units),hits=blows(art,board);
  glow.forEach(({p,w},i)=>art.lamp(i,p,theme.lampPower*Math.min(1.25,.62+w*2.2)));
  let depth,frame;
@@ -43,5 +41,5 @@ export function stage(scene,{board,state,floor,rehearse,giant,home,cast=state,fi
   flow.restore();frame={...options,clip};if(!reduce)cue(units,options.state,clip);
   scene.draw({...options,clip,view});
  }
- return {...scene,draw,dispose(){ground.dispose();hits.dispose();depth?.dispose();chart.map.dispose();scene.dispose?.()}};
+ return {...scene,draw,dispose(){ground.dispose();hits.dispose();depth?.dispose();scene.dispose?.()}};
 }

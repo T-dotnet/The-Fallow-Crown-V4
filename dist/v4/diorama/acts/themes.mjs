@@ -1,5 +1,5 @@
 // How each crossing of the campaign is dressed. Colours are the ones the
-// photographs should come out as; everything else is an amount.
+// ground should be painted; everything else is an amount.
 import {stone,setting} from './stone.mjs';
 import {harvest} from './harvest.mjs';
 import {capital} from './capital.mjs';
