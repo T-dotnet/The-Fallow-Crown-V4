@@ -175,9 +175,14 @@ test('V3 and V4 hold focus between real orders in late acts, including the four 
     const pose=lens.sample(state,clip,time,time*1000);
     const view=optics.frame(pose,{board,model,state,world,clip,base:lens.tactical,width,height,
      tracking:lens.tracking,manual:lens.manual,locked:lens.locked});
-    if(lens.tactical.span/view.span>1.65){
-     const {focusBand:band}=view;
-     const name=[version,label,width,auto?'Auto':'Manual',mode,clip?.event.kind||'pause'].join(' · ');
+    const {focusBand:band}=view;
+    const name=[version,label,width,auto?'Auto':'Manual',mode,clip?.event.kind||'pause'].join(' · ');
+    // V4's Action lens clears between orders in Auto and behind a following camera.
+    const paced=version==='v4'&&mode==='action'&&(auto||lens.tracking);
+    const e=clip?.event;
+    const silent=['tide','interrupt','weather','recovery'].includes(e?.kind)&&!e.hits?.length&&!e.damage?.length;
+    if(paced&&(!clip?.progress||silent||/move$/.test(e.kind)))assert.equal(band,null,name);
+    else if(lens.tactical.span/view.span>1.65){
      assert.ok(band&&!band.wide&&band.radius>0,name);
      if(!clip&&lens.tracking&&previous){
       assert.deepEqual(band.plane,previous.focusBand.plane,name);

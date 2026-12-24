@@ -101,14 +101,14 @@ test('The curtain call settles on the winning company and stays',()=>{
  assert.deepEqual(pose(director.frame(options({state:done,clip:null,time:8}))),pose(view));
 });
 
-test('The Action lens holds its subjects while the film holds its shot',()=>{
+test('The Gentle lens holds its subjects while the film holds its shot',()=>{
  const tiles={D9:[-2,.4,1],H9:[2,.4,1]},board={cell:id=>tiles[id],point:id=>tiles[id]};
  const film={look:[0,1,0],span:6,yaw:-.367,pitch:.336};
  const track=focusTrack(),opts={board,state,base:{...film,span:22},zoom:1,cinema:true,
-  mode:'action',width:1280,height:720,tracking:true};
+  mode:'gentle',width:1280,height:720,tracking:true};
  const lit=track(film,{...opts,clip:{event:strike(),progress:.5}}).focusBand;
  assert.ok(lit.radius>0);
- // Between orders, and through a silent beat, the blur must not snap off.
+ // Between orders, and through a silent beat, the focus must not jump wide.
  for(const clip of [null,{event:{kind:'weather'},progress:.5},null])
   assert.deepEqual(track(film,{...opts,clip}).focusBand,lit);
  // Both battle controllers have to ask the lens to hold on during the film.

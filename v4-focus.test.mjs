@@ -105,12 +105,13 @@ test('V4 follows a settling shot across silent beats and drops the subject when 
   const track=focusTrack(),opts={...wide,mode,tracking:true};
   const close=zoom(2.2),settling={...zoom(2.06),yaw:base.yaw+.1};
   continuous(track(close,{...opts,clip}).focusBand);
-  const expected=lensView(settling,{...opts,clip}).focusBand;
+  // Gentle holds its subjects. Action is sharp until the next order.
+  const expected=mode==='gentle'?lensView(settling,{...opts,clip}).focusBand:null;
   for(const silent of [weather,null]){
    assert.deepEqual(track(settling,{...opts,clip:silent}).focusBand,expected);
   }
   const idle=lensView(settling,{...opts,tracking:false}).focusBand;
-  assert.notDeepEqual(idle,expected);
+  if(mode==='gentle')assert.notDeepEqual(idle,expected);
   assert.deepEqual(track(settling,{...opts,tracking:false}).focusBand,idle);
   assert.deepEqual(track(settling,opts).focusBand,idle);
   track(close,{...opts,clip});
@@ -127,9 +128,10 @@ test('Only a tracked guard gets an action close-up, and a tactical move keeps th
   assert.equal(track(base,{...opts,tracking:false,clip:action}).focusBand,null);
 });
 
-test('Connected V4 orders blend the two focus fields through the same tilt, but cuts start fresh',()=>{
+test('Connected Gentle orders blend the two focus fields through the same tilt, but cuts start fresh',()=>{
  const move={actor:'ivo',kind:'move',from:'D',to:'A',path:['D','A']};
- for(const mode of ['gentle','action'])for(const factor of [1.75,2.4]){
+ const mode='gentle';
+ for(const factor of [1.75,2.4]){
   const track=focusTrack(),view=zoom(factor);
   const draw=(event,progress,v=view)=>continuous(track(v,{...wide,mode,tracking:true,
    clip:event?{event,progress}:null}).focusBand);
@@ -143,7 +145,7 @@ test('Connected V4 orders blend the two focus fields through the same tilt, but 
   assert.equal(first.feather,old.feather);
   const tilt=band=>(band.tilt??0)*band.plane[1];
   assert.ok(Math.abs(tilt(first)-tilt(old))<1e-9);
-  if(mode==='gentle'&&factor<2.2)assert.ok(tilt(first)>0);
+  if(factor<2.2)assert.ok(tilt(first)>0);
   const mid=draw(clip.event,.105);
   assert.deepEqual(mid.prior,old.plane);
   assert.ok(Math.abs(mid.hold-.5)<1e-9);
@@ -153,6 +155,30 @@ test('Connected V4 orders blend the two focus fields through the same tilt, but 
   assert.deepEqual(draw(null),end);
   assert.equal(draw(move,0,{...view,look:[6,2,-4]}).prior,undefined);
  }
+});
+
+test('Action in Auto rises and clears with each order without a jump',()=>{
+ const track=focusTrack(),view=zoom(2.4),opts={...wide,mode:'action',auto:true,tracking:true};
+ const radius=(event,progress,extra)=>track(view,{...opts,...extra,
+  clip:event?{event,progress}:null}).focusBand?.radius??0;
+ const move={actor:'ivo',kind:'move',from:'D',to:'A',path:['D','A']};
+ for(const event of [clip.event,{...clip.event,kind:'strike'}]){
+  let previous=radius(event,0),peak=0;
+  assert.equal(previous,0);
+  for(let i=1;i<=100;i++){
+   const next=radius(event,i/100);
+   assert.ok(Math.abs(next-previous)<1.5,'jump at '+i);
+   peak=Math.max(peak,previous=next);
+  }
+  assert.ok(peak>7.9);
+  assert.equal(previous,0);
+  for(const silent of [null,weather.event])assert.equal(radius(silent,.5),0);
+ }
+ // A walk is the way to an action, and can be over too quickly to fade.
+ for(const event of [move,{...move,kind:'enemy-move'}])assert.equal(radius(event,.5),0);
+ // The next order starts on its own subjects.
+ radius(move,.5);
+ assert.equal(track(view,{...opts,clip:{event:clip.event,progress:.1}}).focusBand.prior,undefined);
 });
 
 test('A V4 manual attack from high zoom returns exactly to its resting lens',()=>{
