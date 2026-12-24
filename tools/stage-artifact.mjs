@@ -24,6 +24,7 @@ const pages={
  menu:'v4/menu/index.html',prologue:'v4/prologue/index.html',map:'v4/map/index.html',acts:'v4/acts/index.html',
  jobs:'v4/jobs/index.html',diary:'v4/diary/index.html',show:'v4/show/index.html',scene:'v4/scene/index.html',
  summons:'v4/summons/index.html',town:'v4/town/index.html',first:'v4/first/index.html',battle:'v4/acts/battle.html',
+ company:'v4/company/index.html',stone:'v4/company/stone.html',
  choir:'v4/choir/index.html',varda:'v4/varda/index.html',lantern:'v4/lantern/index.html',glassfen:'v4/glassfen/index.html'
 };
 
@@ -134,7 +135,10 @@ const define={location:'__place','window.location':'__place','globalThis.locatio
 const patches={
  // V4's sharper diary plates, at the size a leaf shows them. The 3200px
  // originals would more than double the size of the artifact.
- 'shrine/diary-art.mjs':[["src.match(","src.replace(__root,'/').match("],["(tier?tier+'/':'')","(tier==='thumb'?'thumb/':'leaf/')"]]
+ 'shrine/diary-art.mjs':[["src.match(","src.replace(__root,'/').match("],["(tier?tier+'/':'')","(tier==='thumb'?'thumb/':'leaf/')"]],
+ // Only the company screen borrows this painter here. The act themes it would
+ // load for a battle are not part of this edition.
+ 'v4/diorama/realm/painter.mjs':[["(await import('../acts/themes.mjs')).plan","null"]]
 };
 function source(name){
  let code=readFileSync(path.join(dist,name),'utf8');
@@ -149,7 +153,7 @@ mkdirSync(path.join(out,'js'),{recursive:true});
 mkdirSync(path.join(out,'game'));
 
 // ---- pages
-const entries=new Map(),virtual=new Map(),classics=new Map();
+const entries=new Map(),virtual=new Map(),classics=new Map(),swaps=new Map();
 const flat=name=>name.replace(/\.(mjs|js)$/,'').replaceAll('/','__');
 function classic(name){
  if(!classics.has(name))classics.set(name,flat(name)+'.js');
@@ -164,6 +168,8 @@ for(const [room,page] of Object.entries(pages)){
  const folder=from.slice(0,from.lastIndexOf('/')+1);
  bases.add(folder);
  html=html.replace(/<base\s[^>]*>\n?/g,'').replace(/<link rel="modulepreload"[^>]*>\n?/g,'');
+ // A bundle never consults an import map, so its swaps are made while building.
+ html=html.replace(/<script type="importmap">([\s\S]*?)<\/script>\n?/,(_,map)=>{swaps.set(room,JSON.parse(map));return ''});
 
  // A page's module scripts become one bundle, so their shared modules keep
  // one state and the artifact keeps one script file per page.
@@ -206,13 +212,16 @@ for(const [room,page] of Object.entries(pages)){
 }
 
 // ---- modules
-const plugin={name:'fallow',setup(build){
+const plugin=({imports={},scopes={}})=>({name:'fallow',setup(build){
  build.onResolve({filter:/.*/},args=>{
   if(args.path.startsWith('virtual:'))return {path:args.path.slice(8),namespace:'virtual'};
   const wanted=bare(args.path);
   const base=args.namespace==='virtual'?virtual.get(args.importer).folder:
    args.importer?path.relative(dist,args.importer).replaceAll(path.sep,'/'):'';
-  const name=args.kind==='entry-point'?wanted:resolve(wanted,base);
+  let name=args.kind==='entry-point'?wanted:resolve(wanted,base);
+  const importer=args.namespace==='virtual'?'':'/'+base;
+  const scope=Object.keys(scopes).filter(s=>importer.startsWith(s)).sort((a,b)=>b.length-a.length).find(s=>scopes[s]['/'+name]);
+  name=(scope?scopes[scope]['/'+name]:imports['/'+name]||'/'+name).slice(1);
   if(!files.has(name))return {errors:[{text:'Missing module '+args.path+' from '+args.importer}]};
   return {path:path.join(dist,name)};
  });
@@ -225,12 +234,17 @@ const plugin={name:'fallow',setup(build){
   const vendor=name.includes('/vendor/');
   return {contents:vendor?source(name):rewrite(source(name),name,true),loader:'js'};
  });
-}};
-await esbuild.build({
- entryPoints:[...entries].map(([out,name])=>({out,in:name})),
- bundle:true,format:'esm',outdir:path.join(out,'js'),
- define,plugins:[plugin],target:'es2022',charset:'utf8',legalComments:'inline',logLevel:'warning'
-});
+}});
+// Pages that share their modules build together. A page with its own import map
+// builds alone, so its swaps reach no other page.
+const together=[...entries].filter(([room])=>!swaps.has(room));
+for(const [group,map] of [[together,{}],...[...entries].filter(([room])=>swaps.has(room)).map(e=>[[e],swaps.get(e[0])])])
+ await esbuild.build({
+  entryPoints:group.map(([out,name])=>({out,in:name})),
+  bundle:true,format:'esm',outdir:path.join(out,'js'),
+  define,plugins:[plugin(map)],target:'es2022',charset:'utf8',legalComments:'inline',logLevel:'warning',
+  minifyWhitespace:true,minifySyntax:true
+ });
 for(const [name,file] of classics)
  writeFileSync(path.join(out,'js',file),esbuild.transformSync(rewrite(source(name),name,false),{define,charset:'utf8'}).code);
 
@@ -292,6 +306,11 @@ let count=0;
 // encoded again at the same size in pixels. dist/ keeps the originals.
 async function bytes(name){
  const data=readFileSync(path.join(dist,name));
+ // The large cut-outs keep their names and pixels, with 256 colours.
+ if(name.endsWith('.png')&&data.length>5e5){
+  const small=await sharp(data).png({palette:true}).toBuffer();
+  return small.length<data.length*.95?small:data;
+ }
  if(!name.endsWith('.webp')||data.length<40e3)return data;
  const small=await sharp(data,{animated:true}).webp({quality:85,effort:4}).toBuffer();
  return small.length<data.length*.95?small:data;
