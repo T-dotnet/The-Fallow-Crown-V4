@@ -1,6 +1,7 @@
 // The diorama study's end of dist/v5/film/table.mjs, which the packaged
 // edition swaps for this one: the tabletop, and on it the set a battle is
 // fought on, with its banks, growth, leaves, painted stone and lamplight.
+import {buildValley} from '../../../v3/valleys/scene.mjs';
 import {tint} from '../../company/skins.mjs';
 import {surface,lampLimit} from '../realm/surface.mjs';
 import {sway,groundMaterial} from '../matter.mjs';
@@ -13,6 +14,13 @@ import {terrain,landscape} from '../acts/land.mjs';
 import {still,refine,hedge,lights} from '../acts/foliage.mjs';
 export {tabletop,photographed,reveal} from '../film.mjs';
 export function dye(actors){for(const actor of actors)if(actor?.root)tint(actor)}
+
+// The houses, trees and landmarks that stand round a battle in Acts I and II.
+// Call before `dress`, and call what it returns on every frame.
+export function valley(art,{board,island,state}){
+ const scenery=buildValley(art,board,island);
+ return (time,view,reduce)=>{scenery.tick(time,view,reduce,state)};
+}
 
 // Call once the set stands and before anyone is on it. `rehearse` plays the
 // film's own scenery through, so that nothing it moves by hand is rebuilt.

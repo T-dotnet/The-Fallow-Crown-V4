@@ -119,10 +119,15 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
   if(table)await table.tabletop(art,field,reel.act===3?'varda':reel.battle==='glassfen'?'glassfen':'campaign');
   const {board,island,giant}=await set(art,reel);
   if(cancelled(signal)){dispose();return}
+  const active={turn:1,held:0,foes:[{hp:1}],bells:[],seals:[],stock:3,braked:false,result:null,ice:{},fire:{}};
+  const scenery=reel.act<3&&reel.battle!=='glassfen'?table?.valley(art,{board:field,island,state:active}):null;
   // The players arrive after the set is dressed, so it rounds none of them.
   const repaint=table?.dress(art,{act:reel.act,battle:reel.battle,board:field,floor:island.floor,rehearse(){
-   const view={look:[0,0,0],yaw:.6,pitch:.5,span:12},state={turn:1,held:0,foes:[{hp:1}],seals:[],stock:3,braked:false,result:null,ice:{},fire:{}};
-   for(const time of [1,1.37])for(const shot of reel.shots)island.tick(time,view,false,state,shot,.5);
+   const view={look:[0,0,0],yaw:.6,pitch:.5,span:12};
+   for(const time of [1,1.37]){
+    for(const shot of reel.shots)island.tick(time,view,false,active,shot,.5);
+    scenery?.(time,view,false);
+   }
   }});
   const cast=await makeCast(art,reel,board,profile);
   if(cancelled(signal)){dispose();return}
@@ -132,7 +137,6 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
   lens=optics(art,reel);
   const performed=isV5()?await import('../v5/film/camera.mjs'):null;
   const {u}=art;
-  const active={turn:1,held:0,foes:[{hp:1}],seals:[],stock:3,braked:false,result:null,ice:{},fire:{}};
   // The rescued ledger belongs on the entrance step. Move the real prop,
   // keeping its eighteen lines and the raised enamel seal for the insert.
   const coda=reel.act===1&&reel.phase==='out'&&!giant;
@@ -194,6 +198,7 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
    const view=performed?performed.breathe(framed,{time,local:t*shot.duration,reduce}):framed;
    if(coda&&reel.battle==='kiln')active.seals=board.goals.slice(0,shot.index);
    island.tick(time,view,reduce,active,shot,t);
+   scenery?.(time,view,reduce);
    if(ledger){
     ledger.visible=true;
     ledger.position.set(0,board.cell(board.home).y+.069,4);
