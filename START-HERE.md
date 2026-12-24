@@ -2,6 +2,8 @@
 
 This is **Version 4a**: the V4 campaign and painted boards, with the Version 5 interface and company diorama. Folder names, addresses and saves are the same as V4, so installing it replaces a local V4 copy.
 
+The cut scenes are staged on the same models. Each one stands on the painted tabletop of its battle, opens on the whole diorama before moving in, and casts the company diorama's finer figures. The epilogue stays indoors, and the illustrated prologue is unchanged. Desktop browsers also get the diorama lens; phones leave it off to keep the films smooth. `dist/v4/diorama/film.mjs` holds these steps and does nothing in the other editions.
+
 Play the [V3 campaign](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/), [The Flood Ledger](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/) or [open the gallery](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/screens/). The repository keeps the original game history. The static game runs in a mobile or desktop browser with WebGL 2.
 
 ## Run locally

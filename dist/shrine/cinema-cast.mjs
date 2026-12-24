@@ -119,6 +119,7 @@ export async function makeCast(art,reel,board,profile){
   if(varda)crew[id]=await varda.player(art,id,profile,board);
   else if(id==='mara'){
    crew.mara=soldier(id,art);
+   if(art.illumination)(await import('../v4/diorama/film.mjs')).sculpted(art,crew.mara);
    if(profile){
     const {wardrobe}=await import('./wardrobe.mjs');
     wardrobe(art,crew)(profile,false);
