@@ -37,6 +37,29 @@
  I.setAttribute=function(k,v){k.toLowerCase()==='src'?show(this,v):set.call(this,k,v)};
  I.getAttribute=function(k){return k.toLowerCase()==='src'&&asked.has(this)?asked.get(this).u:read.call(this,k)};
 
+ // Backgrounds set on an element, whether in markup or by script. The address
+ // is swapped for a blank before the browser asks for it, then for the picture.
+ let blank=0;
+ const dress=el=>{
+  const style=el.getAttribute?.('style');if(!style?.includes('url('))return;
+  const waiting=[];
+  const next=style.replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/g,(m,q,u)=>{
+   const k=find(u);if(!k)return m;
+   const mark='data:,larder-'+blank++;waiting.push([mark,k]);return 'url("'+mark+'")';
+  });
+  if(!waiting.length)return;
+  set.call(el,'style',next);
+  for(const [mark,k] of waiting)link(k).then(real=>{
+   const now=read.call(el,'style');if(now?.includes(mark+'"'))set.call(el,'style',now.replace(mark+'"',real+'"'));
+  },()=>{});
+ };
+ new MutationObserver(changes=>{
+  for(const {type,target,addedNodes} of changes){
+   if(type==='attributes'){dress(target);continue}
+   for(const node of addedNodes)if(node.nodeType===1){dress(node);node.querySelectorAll('[style*="url("]').forEach(dress)}
+  }
+ }).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['style']});
+
  // Markup written as text would ask for its pictures at once.
  const mark=s=>typeof s==='string'&&s.includes('<img')?s.replace(/(<img\b[^>]*?\s)src=(["'])(.*?)\2/g,(m,a,q,u)=>find(u.replaceAll('&amp;','&'))?a+'data-larder='+q+u+q:m):s;
  const settle=box=>{for(const img of box?.querySelectorAll?.('img[data-larder]')||[]){const u=read.call(img,'data-larder');img.removeAttribute('data-larder');show(img,u)}};

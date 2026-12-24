@@ -1,7 +1,7 @@
 // Package the V4 campaign as a claude.ai artifact: a folder of plain files
 // served from an address the game cannot know in advance.
 //
-//   npm i --prefix /some/folder esbuild acorn acorn-walk magic-string
+//   npm i --prefix /some/folder esbuild acorn acorn-walk magic-string sharp
 //   FALLOW_BUILD_DEPS=/some/folder node tools/stage-artifact.mjs <new folder>
 //
 // Pages are flattened into game/, their modules bundled into js/, and every
@@ -17,7 +17,7 @@ const dist=path.join(project,'dist');
 const out=path.resolve(process.argv[2]||'');
 if(!process.argv[2]||existsSync(out))throw Error('Give a new folder to build into.');
 const need=createRequire(path.join(path.resolve(process.env.FALLOW_BUILD_DEPS||project),'package.json'));
-const esbuild=need('esbuild'),acorn=need('acorn'),walk=need('acorn-walk'),magic=need('magic-string');
+const esbuild=need('esbuild'),acorn=need('acorn'),walk=need('acorn-walk'),magic=need('magic-string'),sharp=need('sharp');
 const MagicString=magic.default||magic.MagicString||magic;
 
 const pages={
@@ -36,7 +36,7 @@ const everything=[];
 })('');
 const files=new Set(everything);
 const ASSET=/\.(webp|jpe?g|png|svg|mp3|mp4|woff2|vtt|json)$/i;
-const assets=new Set(),styles=new Set(),missing=new Set();
+const assets=new Set(),styles=new Set(),missing=new Set(),loose=new Set();
 const bare=u=>u.replace(/[?#].*$/,'');
 const resolve=(url,from)=>bare(new URL(url,'http://d/'+from).pathname.slice(1));
 const relative=(fromFolder,to)=>path.posix.relative('/'+fromFolder,'/'+to)||'.';
@@ -51,6 +51,8 @@ function point(url,from,folder){
  const name=resolve(url,from);
  if(!files.has(name)){if(ASSET.test(name)||name.endsWith('.css'))missing.add(name+' (from '+from+')');return url}
  take(name);
+ // Markup and stylesheets ask the browser directly, past the larder.
+ loose.add(name);
  return relative(folder,name)+url.slice(bare(url).length);
 }
 // A url() held in a custom property resolves against whichever stylesheet
@@ -183,6 +185,7 @@ for(const [room,page] of Object.entries(pages)){
   }
   if(src)return hold('<script'+rest+' src="../js/'+classic(resolve(src,folder))+'"></script>');
   if(/type=/.test(attributes))return hold(tag);
+  for(const f of files)if(ASSET.test(f)&&body.includes('/'+f))loose.add(f);
   return hold('<script'+attributes+'>'+esbuild.transformSync(rewrite(body,page,false,load),{define,charset:'utf8'}).code+'</script>');
  });
  if(lazy.size)modules.push('export const load={'+[...lazy].map(([spec,name])=>JSON.stringify(spec)+':()=>import('+JSON.stringify('/'+name)+')').join()+'};');
@@ -278,22 +281,42 @@ for(let more=true;more;){
   writeFileSync(to,cssURLs(readFileSync(path.join(dist,name),'utf8'),name,folder));
  }
 }
-// Recordings the game fetches are joined into packs of about a megabyte. The
-// menu music and ambience play from their own addresses and stay loose.
-const packable=f=>/^(shrine\/sound|lantern\/voices|v3\/heroic\/voices)\/.*\.mp3$/.test(f)&&!/\/(music|ambient)\.mp3$/.test(f);
+// Recordings the game fetches and pictures it asks for by script are joined
+// into packs. The menu music, the ambience and the prologue play from their own
+// addresses and stay loose, as does anything markup or a stylesheet names.
+const packable=f=>!loose.has(f)&&(/\.(webp|jpg)$/.test(f)||
+ /^(shrine\/sound|lantern\/voices|v3\/heroic\/voices)\/.*\.mp3$/.test(f)&&!/\/(music|ambient)\.mp3$/.test(f));
 const shelves={},open=new Map();
 let count=0;
+// One version of an artifact holds at most 256 MiB, so the larger paintings are
+// encoded again at the same size in pixels. dist/ keeps the originals.
+async function bytes(name){
+ const data=readFileSync(path.join(dist,name));
+ if(!name.endsWith('.webp')||data.length<40e3)return data;
+ const small=await sharp(data,{animated:true}).webp({quality:85,effort:4}).toBuffer();
+ return small.length<data.length*.95?small:data;
+}
+// The film players paint their posters as backgrounds in the same turn.
+for(const f of assets)if(/(^|\/)cinema-[a-z-]+\.webp$/.test(f))loose.add(f);
 mkdirSync(path.join(out,'packs'));
 for(const name of [...assets].sort()){
+ const data=await bytes(name);
  if(!packable(name)){
   const to=path.join(out,name);mkdirSync(path.dirname(to),{recursive:true});
-  copyFileSync(path.join(dist,name),to);
+  writeFileSync(to,data);
   continue;
  }
- const folder=path.posix.dirname(name),data=readFileSync(path.join(dist,name));
+ // The standalone Glassfen page paints these before the larder can swap them
+ // in, so they travel loose as well.
+ if(/^v4\/art\/((archer|guard|healer|mage|scout|smith)|diary\/glassfen-[a-z]+)\.webp$/.test(name)){
+  const to=path.join(out,name);mkdirSync(path.dirname(to),{recursive:true});
+  writeFileSync(to,data);
+ }
+ const sound=name.endsWith('.mp3'),folder=path.posix.dirname(name);
  let pack=open.get(folder);
- if(!pack||pack.size+data.length>1.2e6){
-  pack={file:'packs/sound-'+count++ +'.mp3',size:0,parts:[]};
+ if(!pack||pack.size+data.length>(sound?1.2e6:2.5e6)){
+  // A pack is only ever read as bytes. Its extension just has to be served.
+  pack={file:'packs/'+(sound?'sound-':'art-')+count++ +(sound?'.mp3':'.webp'),size:0,parts:[]};
   open.set(folder,pack);shelves[pack.file]=[];
  }
  shelves[pack.file].push([name,pack.size,data.length]);
@@ -305,9 +328,13 @@ for(const name of ['compass.js','larder.js'])copyFileSync(path.join(project,'too
 copyFileSync(path.join(project,'tools/artifact/index.html'),path.join(out,'index.html'));
 writeFileSync(path.join(out,'js/packs.js'),'window.__packs='+JSON.stringify(shelves)+';\n');
 
-const size=[...assets].reduce((n,f)=>n+statSync(path.join(dist,f)).size,0);
-console.log({pages:Object.keys(pages).length,assets:assets.size,styles:written.size,megabytes:Math.round(size/1e6)});
-const by={};
-for(const f of assets){const key=f.split('/').slice(0,-1).join('/')+' .'+f.split('.').pop();(by[key]||=[0,0]);by[key][0]++;by[key][1]+=statSync(path.join(dist,f)).size}
-console.log(Object.entries(by).sort((a,b)=>b[1][0]-a[1][0]).map(([k,[n,s]])=>k+' '+n+' '+(s/1e6).toFixed(1)+'MB').join('\n'));
+let count_=0,total=0;
+(function weigh(folder){
+ for(const entry of readdirSync(folder,{withFileTypes:true})){
+  const at=path.join(folder,entry.name);
+  if(entry.isDirectory())weigh(at);else{count_++;total+=statSync(at).size}
+ }
+})(out);
+console.log({pages:Object.keys(pages).length,assets:assets.size,styles:written.size,files:count_,mebibytes:Math.round(total/1048576)});
+if(total>=256*1048576)throw Error('Over the 256 MiB an artifact version can hold.');
 if(missing.size)console.log('Missing:\n'+[...missing].join('\n'));
