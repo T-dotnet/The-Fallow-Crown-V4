@@ -66,6 +66,8 @@ test('V4 keeps every distance sharp while Auto battle plays and focuses again fo
  for(const [view,clip] of [[base,null],[close,order()],[close,null],[close,running]])
   assert.equal(band(view,clip),null);
  ui.auto=false;
+ assert.equal(lens.frame(close,{base,board,state,clip:order(),width:1280,height:800,film:true}).focusBand,null,
+  'the cinematic curtain call stays sharp');
  assert.equal(band(close,{...running,progress:.8}),null,'the order under way stays sharp after Stop auto');
  assert.ok(band(close,order()),'the next order the player gives is focused again');
 });

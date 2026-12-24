@@ -84,11 +84,12 @@ export function makeOptics(cam,settings,refresh,{capture=false,doc=globalThis.do
  // In V4, Auto battle stays close and changes actor with every order. A lens
  // that follows them pulls figures in and out of focus, so keep every distance
  // sharp until the player takes over. An order that began under Auto stays
- // sharp to its end, so stopping never flashes the blur back mid-swing.
+ // sharp to its end, so stopping never flashes the blur back mid-swing. The
+ // cinematic view stays sharp through its curtain call, after Auto has ended.
  let autoOrder;
  function frame(view,opts){
   if(settings.auto)autoOrder=opts.clip?.event;
-  const sharp=illustrated&&(settings.auto||!!autoOrder&&opts.clip?.event===autoOrder);
+  const sharp=illustrated&&(settings.auto||!!opts.film||!!autoOrder&&opts.clip?.event===autoOrder);
   return track(view,{zoom:cam.zoom,cinema:settings.cinema,...opts,mode:sharp?'sharp':mode,reduce:settings.reduce,auto:settings.auto});
  }
  return {mount,step,frame,toggleBlur:()=>change('blur'),get moving(){return !!tilt},get mode(){return mode}};
