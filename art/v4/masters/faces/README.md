@@ -4,6 +4,10 @@ See [Film residents](RESIDENTS.md) for Sera, Sima, the Councillor and the Survey
 
 Imagegen restored the five companion sheets and two film portraits from their compact counterparts in `dist/v4/art/faces/`. Mara's 1254 × 1254 painting comes directly from the original source and keeps its existing UV coordinates. The full-size PNGs here retain the uncropped output. The WebP exports in `dist/v4/art/detail/` use libwebp quality 95, effort 5 and smart chroma subsampling, without resizing.
 
+## Softening
+
+`soften.py` writes the shipped plates for the companions, the townspeople and Petar: it flattens the engraved hatching on skin, eases the orange wash without changing lightness, and sharpens eyes, brows and lips. It reads the PNG masters here and the unaltered compact paintings in `compact/`, so it is safe to run again. Mara is the reference and Dask carries animated overlays matched to his painting; neither is processed. Do not export these plates straight from the masters, or the hatching returns.
+
 ## Registration
 
 The three diptychs are 1774 × 887 pixels. Read each square from its top left and follow the measured pupil gap, eye line, nose, lips and chin in `dist/shrine/companion-faces.mjs`. Lida, Marko, Dask and Petar have 1254 × 1254 plates. `dist/shrine/painted-head.mjs` maps their measured marks to the 887-unit facial grid. Dask retains the animated eyelid and mouth overlays used in the Daybreak film. The shader updates the landmarks with the image, so a compact fallback uses its original registration. The sculpt, head pivots and expression controls remain unchanged.
