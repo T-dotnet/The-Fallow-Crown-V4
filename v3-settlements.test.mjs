@@ -8,7 +8,7 @@ import {buildTown as arcade} from './dist/varda/town-island.mjs';
 import {village} from './dist/lantern/village.mjs';
 import {compose,doorway} from './dist/lantern/village-view.mjs';
 import {people} from './dist/v3/settlements/river.mjs';
-import {crossing,hinge} from './dist/v3/settlements/people.mjs';
+import {crossing,hinge,HIP,THIGH,SHIN,PELVIS} from './dist/v3/settlements/people.mjs';
 import {directions,frameFor,settlement,ratio} from './dist/v3/settlements/districts.mjs';
 
 const stage=()=>({solids:group(),actors:group(),hidden:group(),paint:{}});
@@ -30,7 +30,9 @@ function validate(art){
   }
  }
  assert.ok(draw.length<=55,'Batch static detail and leave the actors independent');
- assert.ok(triangles<190000,'Keep the whole unculled scene within the mobile mesh budget');
+ // Villagers are turned finely on desktop. Phones keep the plain count
+ // (v4-townsfolk.test.mjs), so their scenes stay near 173,000.
+ assert.ok(triangles<220000,'Keep the whole unculled scene within the mesh budget');
 }
 function rehearsal(art,scene){
  const cast=objects(art).filter(o=>o.name.endsWith('articulated carving'));
@@ -68,7 +70,7 @@ test('Two-link joints preserve both lengths, and the feet stay planted on the st
  for(let i=0;i<3800;i++){
   const {base:[x,y],feet,lift,yaw}=crossing(i*.01,route,size);
   const local=feet.map(([u,v,z])=>{
-   assert.ok(Math.hypot(u-Math.sign(u)*.072,.454+lift-v,z)<.413);
+   assert.ok(Math.hypot(u-Math.sign(u)*PELVIS,HIP+.005+lift-v,z)<THIGH+SHIN);
    return [x+size*(Math.cos(yaw)*u+Math.sin(yaw)*z),y+size*(v-.058)];
   });
   assert.ok(x>=route[0]&&x<=route[1]);
