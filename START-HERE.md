@@ -156,6 +156,29 @@ In V1, tap an order and a tile, then tap the same tile or Confirm. The Targets l
 
 The game stores one autosave and four manual slots in this browser on this device. The first launch migrates saves from the standalone battles. Use a manual slot before starting a new campaign. The public URL and localhost have separate storage.
 
+## Version 5
+
+Version 5 is the diorama campaign packed into one folder. It needs `esbuild` installed somewhere and Python with Pillow.
+
+```sh
+ESBUILD=/path/with/node_modules node tools/stage-diorama.mjs crown-diorama
+```
+
+Its cut scenes use the diorama figures, with V4's paint and costumes, and a performance layer over the authored staging (`dist/v5/film/`):
+
+- Mouths follow the voice recordings, including when the sound is off. Petar and Dask speak too.
+- Characters blink, breathe, shift their weight, turn to whoever is talking and use a free hand on their lines.
+- Walks keep each boot planted on the ground, and the camera drifts slightly within a shot.
+
+The script, shot list and staging are unchanged, except one mill shot in *Waste Paper* that opened on a bare wall and now starts further back. The prologue shows places and objects, so it has no performance. Reduced motion holds the mouths, breathing and camera drift still. The packager marks its pages `data-cinema="v5"`, so V3 and V4 play their films as before.
+
+Rebuild the mouth table after adding or re-recording a voice line (this needs `ffmpeg`). To render a still from every shot for review, serve `dist` and run the second command.
+
+```sh
+node tools/films/mouths.mjs
+node tools/qa/v5-films.cjs http://127.0.0.1:8000 /tmp/films
+```
+
 ## Opening and Adventure Diary
 
 Fresh campaign entries include an animated film for each of the 29 story battles and eight optional contracts. Give the 3D stage time to load. After 12 seconds you can choose illustrated playback or keep waiting for the animation. Skip and genuine battle resumes take you straight to the field. The direct battlefield links above are useful for testing combat.

@@ -11,7 +11,9 @@ export function sculpt(units){if(units.mara)sculptLimbs(units.mara)}
 export function detail(units,state){
  const small=mobileDisplay();
  for(const {id,side} of state.units){
-  const unit=units[id];if(!unit)continue;
+  // A figure is detailed once: subdividing it again would only cost.
+  const unit=units[id];if(!unit||unit.detailed)continue;
+  unit.detailed=true;
   if(side==='hero'){
    combHair(unit.root);
    // Phones keep every figure at its built count; level one only smooths.

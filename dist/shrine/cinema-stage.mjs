@@ -5,6 +5,7 @@ import {axes} from './director.mjs';
 import {add,sub,mul,lerp,mix,clamp,smooth,shift,sin,cos,dot} from './forge.mjs';
 import {makeCast} from './cinema-cast.mjs';
 import {optics} from './cinema-optics.mjs';
+import {isV5} from '../v5/film/edition.mjs';
 
 const dusk={glassfen:.1,ford:.047,ferry:.847,archive:.316,kiln:.289,gate:.236,bell:.498,thresh:.358};
 const giantSockets=new Set(['halo','hammer','censer','heart','flame','face','drum']);
@@ -117,6 +118,7 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
   if(cancelled(signal)){dispose();return}
   const props=giant?(await import('./cinema-relics.mjs')).relics(art,reel,cast.crew):null;
   lens=optics(art,reel);
+  const performed=isV5()?await import('../v5/film/camera.mjs'):null;
   const {u}=art;
   const active={turn:1,held:0,foes:[{hp:1}],seals:[],stock:3,braked:false,result:null,ice:{},fire:{}};
   // The rescued ledger belongs on the entrance step. Move the real prop,
@@ -153,7 +155,7 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
    // In particular, keep the page on both completed signatures.
    const t=reduce?(shot.event==='release'?1:{sign:.995,ascend:.82,sink:.71}[shot.relic]??.53):clamp(progress);
    const time=shot.start+t*shot.duration+2.18;
-   const poses=cast.update(shot,t,time);
+   const poses=cast.update(shot,t,time,reduce);
    machineAt(giant,reel,shot,time,t,impact);
    const lightTime=shot.relic==='watch'?.965:['page','sign','dawn'].includes(shot.relic)?.087:undefined;
    u.night.value=lightTime??island.dusk??dusk[reel.battle]??.22;
@@ -174,7 +176,8 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
    const tracking=shot.from[0]==='dispatch'||shot.to?.[0]==='dispatch';
    // Set the mill in motion before pulling focus onto the rotating letter.
    if(tracking)island.tick(time,{look:[0,1,-5],yaw:0,pitch:.1,span:3},reduce,active);
-   const view=cameraAt(shot,t,aspect,where,short);
+   const framed=cameraAt(performed?performed.reframe(reel.id,shot):shot,t,aspect,where,short);
+   const view=performed?performed.breathe(framed,{time,local:t*shot.duration,reduce}):framed;
    if(coda&&reel.battle==='kiln')active.seals=board.goals.slice(0,shot.index);
    island.tick(time,view,reduce,active,shot,t);
    if(ledger){
