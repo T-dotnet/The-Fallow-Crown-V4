@@ -71,12 +71,13 @@ export function handAt(arm,target,amount,roll=0){
  elbow.quaternion.slerp(upper.invert().multiply(lower),amount);
  hand.quaternion.slerp(lower.invert().multiply(wrist),amount);
 }
-function gesture(a,shot,verb,t,time){
+function gesture(a,shot,verb,t,time,directed){
  const {id,arms,neck,torso}=a;
  if(id==='thorn')return;
  const beat=ease(t),hold=beat*(1-smooth(.79,1,t));
- const speaking=(a.speaker||names[id])===shot.caption?.speaker;
- const answer=sin(PI*t)*(speaking?.061:.014);
+ // A director performs the line itself, from the recording.
+ const speaking=!directed&&(a.speaker||names[id])===shot.caption?.speaker;
+ const answer=directed?0:sin(PI*t)*(speaking?.061:.014);
  neck.rotation.x+=answer*(.57*sin(6.8*time)+.63*sin(3.43*time));
  neck.rotation.y+=answer*sin(1.48*time+.9);
  if(verb==='bow'||verb==='lower'){
@@ -185,7 +186,16 @@ export async function makeCast(art,reel,board,profile){
   }
   return here;
  });
- function update(shot,t,time){
+ const called=id=>crew[id].speaker||names[id]||id[0].toUpperCase()+id.slice(1);
+ const stride=art.illumination?(await import('../v4/film/walk.mjs')).walkRoute:null;
+ const director=art.illumination?(await import('../v4/film/perform.mjs')).perform({
+  cast:slots.map(id=>({name:called(id),actor:crew[id]})),shots:reel.shots,
+  voice:shot=>({key:'dialogue/'+reel.id,offset:shot.start})
+ }):null;
+ // A film with nothing to fight: Mara slings her shield and talks with that hand.
+ const parley=!!director&&!slots.some(id=>foes.includes(id))&&
+  !reel.shots.some(s=>Object.values(s.act??{}).some(v=>v==='draw'||v==='guard'||v==='warn'||v?.[0]==='warn'));
+ function update(shot,t,time,reduce=false){
   const poses={};
   for(const id of slots){
    const a=crew[id],[tile,yaw]=starts[shot.index][id],verb=shot.act?.[id];
@@ -201,6 +211,9 @@ export async function makeCast(art,reel,board,profile){
     if(verb[2]!=null)pose.yaw=angle(pose.yaw,verb[2],smooth(.69,.986,t));
     if(Math.abs(dest[1]-p[1])>.39)pose.pos[1]=mix(p[1],dest[1],dest[1]>p[1]?smooth(0,.58,k):smooth(.42,1,k));
     event={actor:a.id,kind:'move'};
+    // Creatures and riders keep their own gait.
+    if(stride&&a.legs&&!a.perform)
+     Object.assign(pose,stride(p,dest,yaw,verb[2]??Math.atan2(dx,dz),k));
    }else if(draw||guard){
     k=draw?.322*smooth(.024,.83,t):smooth(0,.75,t);
     event={actor:a.id,kind:draw?'arrow':'guard',guard:'parry'};
@@ -209,12 +222,17 @@ export async function makeCast(art,reel,board,profile){
    if(!a.root.visible)continue;
    a.root.position.set(...pose.pos);a.root.rotation.y=pose.yaw;
    if(a.perform){a.perform(shot,verb,t,time);continue}
-   animate(a,time,event,k,pose);
    if(a.sword)a.sword.visible=!a.civilian&&verb!=='scar'&&verb!=='reach'&&!(reel.phase==='out'&&id==='mara');
-   if(a.guard)a.guard.visible=reel.phase!=='out'||id!=='mara';
-   gesture(a,shot,verb,t,time);
+   if(a.guard)a.guard.visible=!(id==='mara'&&(reel.phase==='out'||parley));
+   animate(a,time,event,k,!director?pose:{...pose,perform:director.body(called(id),shot,t,time,
+    {authored:Array.isArray(verb)?verb[0]:verb,reduce})});
+   gesture(a,shot,verb,t,time,!!director);
    if(id==='mara')articulate?.(verb,t);
   }
+  director?.apply(shot,t,time,{reduce,authored:name=>{
+   const verb=shot.act?.[slots.find(key=>called(key)===name)];
+   return Array.isArray(verb)?verb[0]:verb??'';
+  }});
   return poses;
  }
  return {crew,mark,update};

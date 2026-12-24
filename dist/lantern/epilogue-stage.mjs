@@ -337,7 +337,7 @@ function siblings(art){
  sima.root.scale.setScalar(1.025);sima.root.position.set(-.313,.64,-.337);sima.root.rotation.y=.79;
  sima.root.getObjectByName('The shared loaf').visible=false;
  const grip=sima.arms[1].hand;
- return {rigs:[petar,pair.tovin.root,sima.root],ready:Promise.all([pair.ready,sima.ready]),update(shot,p,t,reduce){
+ return {petar,sima,rigs:[petar,pair.tovin.root,sima.root],ready:Promise.all([pair.ready,sima.ready]),update(shot,p,t,reduce,act){
   const i=shot.index,raise=i===20?smooth(.045,.414,p):0;
   const cut=i===20?smooth(.612,.821,p):i>20?1:0;
   updateDoor(i,cut);
@@ -368,6 +368,8 @@ function siblings(art){
     pose.hand.set((dx*cos(theta)-dz*sin(theta))/k,(y-a.root.position.y)/k-pose.y,(dx*sin(theta)+dz*cos(theta))/k);
    }
   }});
+  // The performance turns the chest a little, so the blade takes the grip after it.
+  act?.(shot,p,t,reduce,name=>i>=17?'bow':'turn');
   if(i>=17){
    grip.getWorldPosition(knife.position);knife.rotation.set(0,yaw,0);
   }else{
@@ -383,7 +385,7 @@ function witnesses(art){
   a.root.name=name;a.root.position.set(x,.42,z);a.root.rotation.y=yaw;
   a.sword.visible=false;if(a.guard)a.guard.visible=false;
  }
- return {mara,rigs:[mara.root,sera.root,ivo.root],ready:Promise.all([mara.ready,sera.ready,ivo.ready]),update(shot,p,t,reduce){
+ return {mara,sera,ivo,rigs:[mara.root,sera.root,ivo.root],ready:Promise.all([mara.ready,sera.ready,ivo.ready]),update(shot,p,t,reduce,act){
   const i=shot.index;
   for(const [a,x,z,yaw,name] of company){
    const active=i>=3&&i<=7||i>=11&&i<14&&a!==ivo;
@@ -393,7 +395,9 @@ function witnesses(art){
    const signing=i===7&&a===mara;
    a.root.position.set(signing?.022:x,.42,signing?-.303:z);
    a.root.rotation.y=signing?0:yaw;
+   const body=signing?null:act?.body?.(name,shot,p,t,reduce);
    animate(a,t,null,1,{perform(person,pose){
+    body?.(person,pose);
     pose.pitch+=.078*beat*sin(4.01*t)+(i===5||i===7?.227:.014);
     pose.look+=.123*beat*sin(t*1.25);
     if(i===6&&a===ivo)pose.hand.set(.173,.238+.049*beat,.207);
@@ -405,6 +409,8 @@ function witnesses(art){
     }
    }});
   }
+  if(i>=3&&i<=7||i>=11&&i<14)act?.(shot,p,t,reduce,name=>
+   i===7&&name==='Mara'?'bow':i===6&&name==='Ivo'?'reach':'');
  }};
 }
 
@@ -413,14 +419,33 @@ export function buildEpilogue(art){
  const table=bench(art),food=winter(art),ledger=hearing(art),wheels=gate(art),map=schoolMap(art);
  const cast=witnesses(art),school=siblings(art);
  fitPanels(art.solids,art.paint);
- return {mara:cast.mara,rigs:()=>[...cast.rigs,...school.rigs],ready:Promise.all([cast.ready,school.ready]),update(shot,p,time,reduce){
+ let act;
+ return {mara:cast.mara,rigs:()=>[...cast.rigs,...school.rigs],ready:Promise.all([cast.ready,school.ready]),
+  people:{Mara:cast.mara,Sera:cast.sera,Ivo:cast.ivo,Sima:school.sima},petar:school.petar,
+  direct(next){act=next},
+  update(shot,p,time,reduce){
   const i=shot.index;
   if(reduce){p=1;time=2.47}
   table.visible=i!==8&&i!==9;
   food.visible=i<3;
   ledger(i,p);wheels(i,p,reduce);map(i,p);
-  cast.update(shot,p,time,reduce);school.update(shot,p,time,reduce);
+  cast.update(shot,p,time,reduce,act);school.update(shot,p,time,reduce,act);
  }};
+}
+
+// The performance, over the staging above.
+async function performance(stage){
+ const [{perform,clipKey},{epiloguePlan}]=await Promise.all([
+  import('../v4/film/perform.mjs'),import('./epilogue.mjs')]);
+ const {people,petar}=stage;
+ const head=()=>petar.getObjectByName('Petar · stonecutter');
+ const director=perform({shots:epiloguePlan().shots,
+  cast:Object.entries(people).map(([name,actor])=>({name,actor})),
+  anchors:{Petar:()=>head().getWorldPosition(petar.position.clone()).toArray()},
+  voice:shot=>shot.clip&&{key:clipKey(shot.clip.url),offset:0}});
+ const apply=(shot,p,time,reduce,authored)=>director.apply(shot,p,time,{reduce,authored});
+ apply.body=(name,shot,p,time,reduce)=>director.body(name,shot,p,time,{reduce,seated:true});
+ return apply;
 }
 
 export async function makeEpilogue(canvas,step){
@@ -444,6 +469,7 @@ export async function makeEpilogue(canvas,step){
   v4?.sculpted(art,stage.mara);
   v4?.miniatures(art,stage.rigs());
   v4?.photographed(art);
+  if(art.illumination)stage.direct(await performance(stage));
   step?.('cast');
   u.beacon.value=0;u.sea.value=.02;u.tide.value=.05;u.focus.value=.122;
   step?.('effects');

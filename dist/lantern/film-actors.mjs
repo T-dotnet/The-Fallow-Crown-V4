@@ -125,6 +125,8 @@ export function directScene(stage){
    actors.Mara.neck.rotation.x+=reading?.259:0;
    actors.Mara.arms[0].shoulder.rotation.x-=index===8?beat*.59:0;
   }
+  // Where a director acts the lines, the hands are already busy.
+  if(stage.acted)return;
   const gripping=!plan.ending&&(plan.id==='quarry'||plan.id==='daybreak');
   if(speaker==='Mara'&&!gripping)actors.Mara.arms[1].shoulder.rotation.x-=beat*(plan.ending?.24:.42);
   if(speaker==='Sera'&&actors.Sera)actors.Sera.arms[0].shoulder.rotation.x-=.31*beat;
