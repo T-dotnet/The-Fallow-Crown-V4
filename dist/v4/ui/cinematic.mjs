@@ -24,7 +24,7 @@ export function makeCinematic(root,{auto,stop,changed,store=globalThis.localStor
 
  // The opening caption repeats the battle's own heading and objective.
  function caption(){
-  const heading=root.querySelector('.chapter h1,.heading h1');
+  const heading=root.querySelector('.v3-mission [role=heading],.chapter h1,.heading h1');
   layer.querySelector('.cine-title b').textContent=heading?.firstChild?.textContent.trim()||'';
   layer.querySelector('.cine-title span').textContent=heading?.nextElementSibling?.textContent.replace('◇','').trim()||'';
  }
