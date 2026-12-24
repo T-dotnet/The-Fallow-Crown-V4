@@ -101,6 +101,11 @@ for(const dir of ['/shrine','/varda','/lantern','/prologue','/v2','/v3','/v4/ui'
 
 function page(name){
  const src=pages[name];let s=read(src);
+ // This package is Version 5. V3's own menu keeps its badge.
+ if(name==='menu')for(const [was,now] of [['aria-label="Version 3">V3<','aria-label="Version 5">V5<'],['Main Menu · V3<','Main Menu · V5<']]){
+  if(!s.includes(was))throw Error('the menu names its edition another way now');
+  s=s.replace(was,now);
+ }
  const base=s.match(/<base href="([^"]+)">/)?.[1]||P.dirname(src)+'/',battle=!screens.includes(name)&&!['village','company'].includes(name);
  const at=u=>{const [p,h='']=u.split(/(?=[?#])/),t=P.resolve(base,p);if(t.endsWith('.css')){style(t);return '..'+flat(t)}take(t,src);return '..'+t+h};
  const script=t=>'../js/'+(screens.includes(name)?starts[t]:t==='/v2/acts/arrival.mjs'?'arrival':t==='/varda/loading.mjs'?'ward-curtain':name)+'.js';
