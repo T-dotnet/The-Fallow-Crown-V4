@@ -282,6 +282,7 @@ export function overtureSet(scene,{glow,camera,lens,sky,sun,rim,noon,moon}){
    tree.rotation.z=reduced?0:.022*sin(t*1.7+i*2.1);
   });
   plot.scale.setScalar(1-.999*ease(4.45,4.95,reduced?0:time));
+  plot.visible=plot.scale.x>.15;
   plot.position.set(...home);
   plotShadow.opacity=.62*(1-folding);
   townShadow.opacity=.6*Math.min(1,lift);
