@@ -59,10 +59,22 @@ function point(url,from,folder){
 // A url() held in a custom property resolves against whichever stylesheet
 // later uses it, at any depth, so those small pictures travel inside the value.
 const MIME={svg:'image/svg+xml',webp:'image/webp',png:'image/png'};
+// The large cut-outs keep their names and pixels, with 256 colours.
+async function shrunk(name){
+ const data=readFileSync(path.join(dist,name));
+ if(!name.endsWith('.png')||data.length<=5e5)return data;
+ const small=await sharp(data).png({palette:true}).toBuffer();
+ return small.length<data.length*.95?small:data;
+}
+// A picture carried inside a page is as small as the one that travels beside it.
+const prints=new Map();
+for(const page of Object.values(pages))
+ for(const [,u] of readFileSync(path.join(dist,page),'utf8').matchAll(/--[\w-]+\s*:[^;{}"]*?url\(\s*["']?\/([^"')]+\.png)/g))
+  if(files.has(u))prints.set(u,await shrunk(u));
 const carried=(text,from)=>text.replace(/(--[\w-]+\s*:[^;{}]*?)url\(\s*(["']?)\/([^"')]+\.(svg|webp|png))\2\s*\)/g,(all,before,q,u,kind)=>{
  const name=resolve('/'+u,from);
  if(!files.has(name))return all;
- return before+'url("data:'+MIME[kind]+';base64,'+readFileSync(path.join(dist,name)).toString('base64')+'")';
+ return before+'url("data:'+MIME[kind]+';base64,'+(prints.get(name)||readFileSync(path.join(dist,name))).toString('base64')+'")';
 });
 const cssURLs=(text,from,folder)=>carried(text,from)
  .replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/g,(all,q,u)=>/^data:/.test(u)?all:'url('+q+point(u,from,folder)+q+')')
@@ -199,7 +211,8 @@ for(const [room,page] of Object.entries(pages)){
  html=html.replace(/<style>([\s\S]*?)<\/style>/g,(_,css)=>'<style>'+cssURLs(css,folder,folder)+'</style>');
  html=html.replace(/<(link|img|audio|video|source|image|track)\b[^>]*>/g,tag=>
   tag.replace(/\s(href|src|poster)="([^"]*)"/g,(_,key,url)=>' '+key+'="'+point(url,folder,folder)+'"'));
- html=html.replace(/\sstyle="([^"]*)"/g,(_,css)=>' style="'+cssURLs(css,folder,folder)+'"');
+ // A carried picture brings double quotes, which would end the attribute.
+ html=html.replace(/\sstyle="([^"]*)"/g,(_,css)=>' style="'+cssURLs(css,folder,folder).replaceAll('"','&quot;')+'"');
  html=html.replace(/\u0001(\d+)\u0001/g,(_,i)=>holds[+i]);
  const boot=['compass','packs','larder'].map(n=>'<script src="../js/'+n+'.js"></script>').join('\n');
  html=html.replace(/<meta charset="[^"]*">/i,m=>m+'\n'+boot+'\n<base href="../'+folder+'">');
@@ -305,12 +318,8 @@ let count=0;
 // One version of an artifact holds at most 256 MiB, so the larger paintings are
 // encoded again at the same size in pixels. dist/ keeps the originals.
 async function bytes(name){
+ if(name.endsWith('.png'))return shrunk(name);
  const data=readFileSync(path.join(dist,name));
- // The large cut-outs keep their names and pixels, with 256 colours.
- if(name.endsWith('.png')&&data.length>5e5){
-  const small=await sharp(data).png({palette:true}).toBuffer();
-  return small.length<data.length*.95?small:data;
- }
  if(!name.endsWith('.webp')||data.length<40e3)return data;
  const small=await sharp(data,{animated:true}).webp({quality:85,effort:4}).toBuffer();
  return small.length<data.length*.95?small:data;
