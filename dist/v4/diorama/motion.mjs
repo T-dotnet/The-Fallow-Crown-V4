@@ -19,12 +19,14 @@ export function weigh(clip){
  if(!e||!melee.has(e.order||e.kind)||!melee.has(e.kind))return clip;
  return {...clip,progress:timing(clip.progress)};
 }
-// A short push toward the blow. Zero before contact and after it settles.
+// A short push at the blow, as strong as the harm it does. Zero before
+// contact and after it settles.
 export function jolt(clip){
  const e=clip?.event;
- if(!e||!melee.has(e.kind)||!e.hits?.some(h=>h.damage>0))return 0;
+ const harm=Math.max(0,...(e?.hits||[]).map(h=>h.damage||0));
+ if(!harm&&!['rebirth','shatter','hatch'].includes(e?.kind))return 0;
  const t=(clip.progress-impact)/.2;
- return t<0||t>1?0:sin(t*18.85)*(1-t)**2;
+ return t<0||t>1?0:sin(t*18.85)*(1-t)**2*Math.min(1.9,.7+harm/12);
 }
 
 const gust=(x,z,t)=>{const v=.5+.5*sin((x*.86+z*.5)*.9-t*1.25+.8*sin(z*.7+t*.21));return v*v*(3-2*v)};

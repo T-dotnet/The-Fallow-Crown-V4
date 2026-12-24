@@ -13,7 +13,7 @@ export function base(art,scans){
   side:DoubleSide,uniforms:{sun:art.u.sun,eye:art.u.eye,scanColour:scans.scanColour,scanRelief:scans.scanRelief},
   vertexShader:`attribute float surface;attribute vec3 pigment;varying vec3 w,n;varying float kind;
    void main(){kind=surface;w=(modelMatrix*vec4(position,1.)).xyz;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-  fragmentShader:noise+scan+`
+  fragmentShader:noise+(scans.glsl??scan)+`
    varying vec3 w,n;varying float kind;uniform vec3 sun,eye;
    void main(){
     vec3 N=normalize(n);if(dot(N,eye)<0.)N=-N;

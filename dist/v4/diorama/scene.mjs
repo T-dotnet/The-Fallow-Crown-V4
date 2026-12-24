@@ -19,6 +19,7 @@ import {prepass} from './prepass.mjs';
 import {ambience} from './ambience.mjs';
 import {sculpt,detail} from './figures.mjs';
 import {secondary,weigh,jolt} from './motion.mjs';
+import {blows} from './realm/blows.mjs';
 export {mainView};
 
 // The post process belongs to the painter. Catch it on its first pass.
@@ -63,15 +64,15 @@ export async function makeScene(canvas,state,step){
    fallMaterial(parts.court.falls.falls.material);
    shelve(art.water.material,plants.bed);
    onFinish(art,material=>{photograph(material);bokeh=material.uniforms.bokeh;bokeh.value=wanted});
-   const flow=secondary(parts.units),air2=ambience(art);
+   const flow=secondary(parts.units),air2=ambience(art),hits=blows(art,board);
    return {
     // The case is staged right after this hook returns.
     ready:Promise.resolve().then(()=>{base(art,scans);detail(parts.units,state);if(!globalThis.__nopre)depth=prepass(art)}),
     tick(time,view,reduce,s,clip){
      for(const part of [river,birds,apse])part.tick(time,view,reduce,s,clip);
-     flow.tick(time,reduce,s,clip);air2.tick(time,reduce);
+     flow.tick(time,reduce,s,clip);air2.tick(time,reduce);hits.tick(clip,reduce);
     },
-    dispose(){depth?.dispose();scans.dispose();air2.dispose();birds.dispose();apse.dispose();plants.dispose()},
+    dispose(){depth?.dispose();scans.dispose();air2.dispose();hits.dispose();birds.dispose();apse.dispose();plants.dispose()},
     light(time,view,reduce,s,clip){
      flow.restore();
      art.u.horizon.value.set(.42,.39,.33);art.u.veil.value=0;
