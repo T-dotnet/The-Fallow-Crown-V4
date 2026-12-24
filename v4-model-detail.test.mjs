@@ -37,7 +37,7 @@ test('The quarry boatman and all five town head coverings leave both eyes and th
   const person=villager({actors:new Group(),paint},hat,zero,{hat});
   person.tick(0);
   assert.equal(person.root.children.length,1);
-  portrait(person.root.children[0],.034,.861);
+  portrait(person.root.children[0],.0275,.88);
  }
 });
 

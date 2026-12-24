@@ -70,10 +70,12 @@ function lacquer(art){
  });
 }
 
-function mount(art,profile){
+// The rim itself, round any eight-sided outline: `line(offset,height)` gives
+// its corners, long and short sides in turn, and `rise` places each height.
+export function rim(art,line,rise,act){
  const board=new Forge();
- const {enamel}=palettes[profile.act];
- const band=profile.act===5?METAL:ENAMEL;
+ const {enamel}=palettes[act];
+ const band=act===5?METAL:ENAMEL;
  // Dark cherry lacquer between two steps of burnished and shadowed leaf.
  const rows=[
   [.035,-.632,'241b2c',WOOD],[.143,-.542,'94602d',METAL],
@@ -86,12 +88,11 @@ function mount(art,profile){
   [-.002,.307,'a4652e',METAL],[-.016,.261,'15364c',ENAMEL],
   [-.016,-.116,'13243d',ENAMEL]
  ];
- const rise=y=>y+(profile.lift??0)*Math.max(0,(y+.095)/.411);
- const rims=rows.map(([offset,height])=>outline(offset,rise(height),profile));
+ const rims=rows.map(([offset,height])=>line(offset,rise(height)));
  for(let i=1;i<rows.length;i++)board.join(rims[i-1],rims[i],rows[i-1][2],rows[i-1][3]);
  board.fan(rims[rims.length-1],'16314a',ENAMEL);
  // Set the fastenings flush with the outside of the case.
- const corners=outline(.143,0,profile);
+ const corners=line(.143,0);
  for(let i=0;i<corners.length;i++){
   const a=corners[i],b=corners[(i+1)%corners.length];
   const wide=i%2===0;
@@ -104,7 +105,11 @@ function mount(art,profile){
    }
   }
  }
- board.bake(art.hidden,lacquer(art)).name=profile.name+' · Lacquer and gold leaf';
+ return board.bake(art.hidden,lacquer(art));
+}
+function mount(art,profile){
+ const rise=y=>y+(profile.lift??0)*Math.max(0,(y+.095)/.411);
+ rim(art,(offset,height)=>outline(offset,height,profile),rise,profile.act).name=profile.name+' · Lacquer and gold leaf';
 }
 
 // A single painted table. Project the compass, worn foil and brushwork

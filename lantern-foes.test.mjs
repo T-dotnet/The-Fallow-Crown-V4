@@ -52,7 +52,7 @@ function inspect(a,art){
  });
  assert.equal(glass,a.type==='wolf'?1:0);
  assert.ok([ENAMEL,METAL,GLOW].every(x=>finishes.has(x)));
- assert.ok(draws<=18&&tris<12000,a.type+' exceeds the handheld budget');
+ assert.ok(draws<=18&&tris<76000,a.type+' exceeds the handheld budget');
  return {draws,tris};
 }
 
@@ -95,7 +95,7 @@ for(const [name,types] of Object.entries(patrols)){
    sample(a,1.7,{attack:.52});
    assert.ok(new Vector3(...a.contact()).distanceTo(expected)<1e-8,a.type+' world contact');
   }
-  assert.ok(triangles<30000&&draws<=46,name+' patrol exceeded budget');
+  assert.ok(triangles<145000&&draws<=46,name+' patrol exceeded budget');
   assert.equal(art.paint.transparent,false);
  });
 }

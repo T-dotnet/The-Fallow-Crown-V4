@@ -5,10 +5,15 @@ import * as T from '../../shrine/vendor/three.module.min.js';
 import {Forge,group,add,sub,mul,unit,dot,shift,clamp,smooth,mix,PI,sin,cos,zero,WOOD,CLOTH,METAL,GLOW,GLAZE,SKIN,FUR,BROCADE,LEATHER,gilt,gold,brass,ivory,ink,tint} from '../../shrine/forge.mjs';
 import {strut,star} from '../../shrine/road-craft.mjs';
 import {carvedFace} from '../../shrine/miniatures.mjs';
+import {Rounded,reshape} from './rounded.mjs';
 
 const both=[-1,1],wine='951e17',deep='143d55',shoe='502b24',dark='321b1c';
 const face='d9905d',linen='f6d69d';
 const down=new T.Vector3(0,-1,0);
+// Grown proportions, matching the company: long legs and forearms under a
+// small head. The leg is thigh plus shin; HIP keeps a slight bend in it.
+export const HIP=.505,THIGH=.235,SHIN=.236,PELVIS=.062;
+const UPPER=.182,FORE=.19,HEAD=.8,NECK=.372,SHOULDER=.135;
 const vector=p=>new T.Vector3(...p);
 const rotation=(x=0,y=0,z=0)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ'));
 const rotate=(q,v)=>vector(v).applyQuaternion(q).toArray();
@@ -40,16 +45,16 @@ export function crossing(t,[west,east,z,height],size=1){
   const swing=j<=n&&j%2===i;
   const from=Math.max(0,j-1),to=Math.min(n,j+1);
   const ahead=where(swing?mix(from,to,smooth(0,1,f)):Math.min(n,j));
-  return [s*.068,.058+(height(ahead)-y)/size+(swing?.082*sin(PI*f):0),way*(ahead-x)/size];
+  return [s*.058,.058+(height(ahead)-y)/size+(swing?.082*sin(PI*f):0),way*(ahead-x)/size];
  });
  // On the steep winter bridge drop a hip to meet the downhill boot.
  // The clearance includes the breathing cycle and avoids straight knees.
- const lift=Math.min(.012*sin(PI*f),...feet.map(([,y,z])=>y+Math.sqrt(.406**2-z*z)-.449));
+ const lift=Math.min(.012*sin(PI*f),...feet.map(([,y,z])=>y+Math.sqrt((THIGH+SHIN-.007)**2-z*z)-HIP));
  return {base:[x,y,z],yaw,feet,swing:j<=n?sin(PI*k):0,lift};
 }
 
 function carving(art,parent,name){
- const root=group(parent),wood=new Forge(),pieces={};
+ const root=group(parent),wood=new Rounded(),pieces={};
  root.name=name;
  const transform=new T.Matrix4(),scale=new T.Vector3(1,1,1);
  let rest,normal,mesh,attributes;
@@ -183,7 +188,7 @@ function tool(m,task){
    m.box([0,0,.244],[.074,.136,.073],'4d4a50',METAL);
    m.box([0,.021,.244],[.08,.029,.081],gold,METAL);break;
   case 'star':
-   strut(m,[0,-.421,0],[0,.712,0],.017,brass,WOOD);
+   strut(m,[0,-.477,0],[0,.712,0],.017,brass,WOOD);
    star(m,[0,.715,.013],.195,gilt,8);
    m.rod([0,.715,.018],[0,.715,.034],.062,.068,'ffc05b',GLOW,10);break;
   case 'candle':
@@ -211,18 +216,18 @@ export function villager(art,name,p,opts={}){
  const clothes={skin:face,hat:'scarf',wrap:ivory,color:deep,trim:gilt,hair:'542b21',...opts};
  const {root,part,bake,pose,bone,flush}=carving(art,parent,name);
  root.scale.setScalar(size);
- part('coat',m=>coat(m,clothes));
- part('face',m=>features(m,clothes));
+ part('coat',m=>reshape(m,[.84,.92,.86],t=>coat(t,clothes)));
+ part('face',m=>reshape(m,[HEAD,HEAD,HEAD],t=>features(t,clothes)));
  for(const side of both){
-  part('thigh'+side,m=>m.rod(zero,[0,-.206,0],.064,.047,ink,CLOTH,7));
-  part('calf'+side,m=>m.lathe(zero,[[-.209,.039],[-.17,.041],[-.066,.056],[-.043,.056],[.012,.046]],
-   j=>j===2?brass:shoe,LEATHER,7));
-  part('sole'+side,m=>{
-   m.lathe(zero,[[-.057,.054,.096,0,.026],[-.04,.061,.099,0,.027],[-.007,.054,.092,0,.029],[.035,.039,.047]],
+  part('thigh'+side,m=>m.rod(zero,[0,-THIGH,0],.05,.036,ink,CLOTH,7));
+  part('calf'+side,m=>reshape(m,[.8,SHIN/.207,.8],t=>t.lathe(zero,
+   [[-.209,.039],[-.17,.041],[-.066,.056],[-.043,.056],[.012,.046]],j=>j===2?brass:shoe,LEATHER,7)));
+  part('sole'+side,m=>reshape(m,[.84,1,.9],t=>{
+   t.lathe(zero,[[-.057,.054,.096,0,.026],[-.04,.061,.099,0,.027],[-.007,.054,.092,0,.029],[.035,.039,.047]],
     j=>j?shoe:dark,LEATHER,8);
-  });
-  part('sleeve'+side,m=>sleeves(m,clothes,false));
-  part('cuff'+side,m=>sleeves(m,clothes,true,side));
+  }));
+  part('sleeve'+side,m=>reshape(m,[.8,UPPER/.177,.8],t=>sleeves(t,clothes,false)));
+  part('cuff'+side,m=>reshape(m,[.82,FORE/.165,.82],t=>sleeves(t,clothes,true,side)));
  }
  const hasTool=!['talk','wave','walk'].includes(task);
  if(hasTool)part('tool',m=>tool(m,task));
@@ -236,11 +241,11 @@ export function villager(art,name,p,opts={}){
   const weave=sin(t*1.637),breath=sin(t*2.091),lift=walk?.lift||0;
   const rowing=task==='oar',hit=task==='hammer'?Math.pow(.5-.5*cos(4.5*t),1.71):0;
   const bend=rowing?.17+.157*cos(t*2.5):task==='hammer'?.061+.254*hit:.034+.023*weave;
-  const hip=[.013*stride,.449+lift+.005*breath-.044*hit,0];
+  const hip=[.013*stride,HIP+lift+.005*breath-.044*hit,0];
   const body=rotation(bend,.081*stride+.049*sin(.92*t),-.023*stride);
   const local=(x,y,z)=>offset(hip,body,[x,y,z]);
   pose('coat',hip,body);
-  pose('face',local(0,.414,.012),rotation(.033+.032*weave+bend*.71,.161*sin(1.11*t)+.104*weave,.029*sin(1.7*t)));
+  pose('face',local(0,NECK,.012),rotation(.033+.032*weave+bend*.71,.161*sin(1.11*t)+.104*weave,.029*sin(1.7*t)));
   const hands=both.map(s=>local(s*.151,-.039,.118+s*.102*stride));
   let object=local(0,.111,.24),q=rotation();
   switch(task){
@@ -257,7 +262,8 @@ export function villager(art,name,p,opts={}){
     object=local(.105,.142+.012*weave,.193);
     hands[1]=object;hands[0]=shift(object,-.102,-.043);break;
    case 'hammer':
-    object=local(.099,.312-.188*hit,.193+.055*hit);
+    // The strike still lands where the bench work was laid out.
+    object=local(.099,.312-(.188+HIP-.449)*hit,.193+.055*hit);
     q=rotation(-1.41+1.15*hit,0,0);
     hands[1]=object;hands[0]=local(-.072,.069,.267);break;
    case 'trade':
@@ -276,13 +282,13 @@ export function villager(art,name,p,opts={}){
   }
   if(hasTool)pose('tool',object,q);
   for(let i=0;i<2;i++){
-   const s=both[i],heel=walk?.feet[i]||[s*.078,.058,-s*.035];
-   const pelvis=shift(hip,s*.072,0,0),knee=hinge(pelvis,heel,[s*.093,0,1],.206,.207);
-   bone('thigh'+s,pelvis,knee,.206);bone('calf'+s,knee,heel,.207);
+   const s=both[i],heel=walk?.feet[i]||[s*.068,.058,-s*.035];
+   const pelvis=shift(hip,s*PELVIS,0,0),knee=hinge(pelvis,heel,[s*.093,0,1],THIGH,SHIN);
+   bone('thigh'+s,pelvis,knee,THIGH);bone('calf'+s,knee,heel,SHIN);
    pose('sole'+s,heel,rotation(0,s*.081));
-   const shoulder=local(.153*s,.251,0);
-   const elbow=hinge(shoulder,hands[i],[s*.429,-1,-.76],.177,.165);
-   bone('sleeve'+s,shoulder,elbow,.177);bone('cuff'+s,elbow,hands[i],.165);
+   const shoulder=local(SHOULDER*s,.232,0);
+   const elbow=hinge(shoulder,hands[i],[s*.429,-1,-.76],UPPER,FORE);
+   bone('sleeve'+s,shoulder,elbow,UPPER);bone('cuff'+s,elbow,hands[i],FORE);
   }
   flush();
  }

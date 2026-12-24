@@ -1,35 +1,49 @@
 // Warm coats and a pale headcloth distinguish the people waiting for help
 // from the armored fighters. The tools are visible in a close inspection.
-import {WOOD,METAL,GLAZE,GLOW,BROCADE,SKIN,ink,gold,gilt,brass,tint} from '../shrine/forge.mjs';
-import {stamp,strut} from '../shrine/road-craft.mjs';
+// They share the company's grown proportions: long legs under a small head.
+import {WOOD,CLOTH,LEATHER,METAL,GLOW,BROCADE,SKIN,ink,gold,gilt,brass,tint} from '../shrine/forge.mjs';
+import {strut} from '../shrine/road-craft.mjs';
+import {carvedFace} from '../shrine/miniatures.mjs';
+import {Rounded} from '../v3/settlements/rounded.mjs';
 
 export function neighbour(m,p,angle,size,coat,scarf,smith=false){
- stamp(m,p,angle,size,t=>{
-  const skin='ba7451',shadow=tint(coat,.53);
-  for(const x of [-.083,.083])t.box([x,.075,.036],[.124,.147,.218],ink);
-  t.lathe([0,0,0],[[.122,.209,.136],[.157,.208,.135],[.449,.127,.107],[.482,.136,.117],
-   [.681,.194,.123],[.736,.109,.091]],(i,j)=>i===0?gold:i===2?brass:j%2?coat:tint(coat,.86),BROCADE,9);
-  t.quad([-.112,.476,.118],[.077,.476,.131],[.119,.17,.138],[-.151,.17,.137],smith?'c8aa75':shadow,BROCADE);
-  t.oval([0,.842,.016],[.132,.175,.121],shadow,GLAZE,8,5);
-  t.oval([0,.834,.069],[.101,.129,.095],skin,SKIN,8,5);
-  for(const x of [-.04,.04])t.box([x,.857,.156],[.035,.013,.009],ink);
-  t.rod([0,.84,.152],[0,.818,.181],.016,.013,'df9966',SKIN,5);
-  t.lathe([0,.918,.01],[[-.014,.136,.134],[.034,.147,.14],[.089,.087,.098,0,-.047],[.106,.023,.031,0,-.088]],
-   i=>i?scarf:gilt,BROCADE,9);
-  t.tube([[-.11,.911,.064],[-.132,.761,.068],[.025,.682,.133],[.118,.725,.083],[.133,.918,.058]],
-   [.035,.056,.067,.061,.03],scarf,BROCADE,6);
-  for(const s of [-1,1]){
-   const hand=smith?[s*.159,s>0?.818:.586,.186]:[s*.036,.57,.222];
-   t.tube([[s*.146,.663,0],[s*.222,.517,.123],hand],[.069,.076,.045],coat,BROCADE,6);
-   t.oval(hand,[.047,.048,.042],skin,SKIN,6,3);
-  }
-  if(smith){
-   strut(t,[.129,.68,.18],[.209,1.058,.198],.022,'67391e',WOOD);
-   t.box([.197,1.024,.201],[.213,.089,.088],ink,METAL);
-   t.box([.103,1.026,.201],[.05,.101,.099],gilt,METAL);
-  }else{
-   t.lathe([0,.433,.25],[[0,.078],[.087,.073],[.125,.035]],i=>i?brass:'ffbb60',GLOW,6);
-   t.rod([0,.414,.25],[0,.439,.25],.086,.072,gold,METAL,6);
-  }
- });
+ const t=new Rounded(),skin='c27f57',shadow=tint(coat,.53),boot='502b24';
+ for(const s of [-1,1]){
+  t.rod([s*.064,.46,0],[s*.064,.21,.008],.05,.036,ink,CLOTH,7);
+  t.lathe([s*.066,0,.008],[[0,.043],[.032,.051],[.06,.034],[.17,.045],[.22,.041],[.232,.047]],
+   i=>i<1?ink:i===4?brass:boot,LEATHER,7);
+  t.oval([s*.067,.03,.045],[.044,.032,.072],boot,LEATHER,8,3);
+ }
+ // The coat falls to the knee and is belted at a natural waist.
+ t.lathe([0,0,0],[[.24,.15,.11],[.262,.146,.108],[.47,.094,.078],[.502,.1,.083],
+  [.66,.137,.092],[.712,.14,.082],[.748,.062,.056]],
+  (i,j)=>i===0?gold:i===2?brass:j%4<2?coat:tint(coat,.86),BROCADE,10);
+ t.quad([-.075,.47,.082],[.058,.47,.088],[.092,.262,.115],[-.113,.262,.113],smith?'c8aa75':shadow,BROCADE);
+ t.rod([0,.73,0],[0,.79,.004],.037,.033,skin,SKIN,7);
+ // Headcloth behind the face, with its folds resting on the shoulders.
+ t.oval([0,.853,-.02],[.086,.102,.077],scarf,CLOTH,10,6);
+ t.oval([0,.858,-.002],[.073,.092,.064],shadow,CLOTH,10,6);
+ carvedFace(t,[0,.848,.022],[.061,.075,.058],skin,'4a2519');
+ t.lathe([0,.885,-.004],[[0,.084,.09],[.03,.087,.09],[.068,.055,.061,0,-.02],[.082,.014,.018,0,-.036]],
+  i=>i?scarf:gilt,BROCADE,10);
+ t.tube([[-.066,.882,.036],[-.084,.79,.046],[0,.724,.076],[.076,.762,.054],[.078,.884,.032]],
+  [.021,.032,.04,.035,.018],scarf,BROCADE,7);
+ for(const s of [-1,1]){
+  const shoulder=[s*.125,.69,0],elbow=[s*.172,.55,smith?.05:.035];
+  const hand=smith?[s*.135,s>0?.74:.455,.15]:[s*.04,.555,.165];
+  t.tube([shoulder,elbow],[.044,.035],coat,BROCADE,8);
+  t.tube([elbow,hand],[.035,.025],coat,BROCADE,8);
+  t.oval(elbow,[.035,.035,.035],coat,BROCADE,8,4);
+  t.oval(hand,[.027,.032,.027],skin,SKIN,8,4);
+ }
+ if(smith){
+  strut(t,[.118,.62,.14],[.19,1.04,.165],.017,'67391e',WOOD);
+  t.box([.18,1.008,.167],[.17,.07,.072],ink,METAL);
+  t.box([.105,1.01,.167],[.04,.082,.082],gilt,METAL);
+ }else{
+  t.lathe([0,.42,.19],[[0,.058],[.064,.054],[.094,.026]],i=>i?brass:'ffbb60',GLOW,8);
+  t.rod([0,.404,.19],[0,.424,.19],.064,.055,gold,METAL,8);
+  strut(t,[0,.51,.19],[0,.56,.165],.006,brass,METAL);
+ }
+ m.stamp(t,p,angle,size);
 }

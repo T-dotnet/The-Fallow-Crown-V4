@@ -1,36 +1,24 @@
-import {TAU,sin,cos,shift,add,sub,mul,lerp,unit,cross,front,up,zero,smooth,rng,GLOW,HORN,GLAZE,
+import {TAU,sin,cos,shift,add,sub,mul,lerp,unit,cross,front,up,zero,smooth,rng,rgb,clamp,GLOW,HORN,GLAZE,
  ENAMEL,METAL,gold,gilt} from '../../shrine/forge.mjs';
 import {joint,batch,rose,bell,sleeve,hoop,line,pair,slate,iris,lapis,rich,red,edge,ice,cyan} from './iney-craft.mjs';
+import {curve,sweep,mottle} from '../command/spirit-sculpt.mjs';
 
-const tones=['176b9f','1094b3','51cdd3','b8f5fb','409cca','114879','082f51','0a6792','73bddb'];
-// The cross-section twists with the beam. Split the larger ice faces
-// diagonally. A silver thread follows the actual high edge of each tine.
+// Each bough is one round of river ice, deep at the root and lit at the
+// point, with a silver-white edge along its upper side. Gilt veins follow
+// the main beams.
 function branch(m,points,widths,main=false){
- const rows=[],faces=9;
- for(let i=0;i<points.length-1;i++){
-  const p=points[i],w=widths[i];
-  const d=unit(sub(points[i+1],points[Math.max(0,i-1)]));
-  const across=unit(cross(front,d)),toward=unit(cross(d,across));
-  const angle=.29+.158*sin(1.11*i+p[2]);
-  const contour=hoop(faces,(a,k)=>{
-   const f=w*(k===2?1.18:k===5?.77:1);
-   return add(p,add(mul(across,cos(a+angle)*f),mul(toward,sin(a+angle)*f*.866)));
-  });
-  rows.push(contour);
- }
- m.fan(rows[0],lapis,HORN,points[0]);
- for(let i=0;i<rows.length;i++){
-  const a=rows[i],b=rows[i+1];
-  for(let j=0;j<faces;j++){
-   const k=(j+1)%faces,col=tones[j];
-   if(!b){m.tri(a[j],a[k],points.at(-1),j<4?ice:col,j<3?GLOW:GLAZE);continue}
-   m.tri(a[j],a[k],b[j],col,j===2?GLOW:GLAZE);
-   m.tri(a[k],b[j],b[k],j===2?cyan:j===1?'69dcf4':tones[(j+(i%3===0?1:0))%faces],j===1?GLOW:GLAZE);
-  }
-  if(b&&main){
-   m.rod(a[1],b[1],widths[i]*.139,widths[i+1]*.135,rich,METAL,5,false);
-   m.rod(a[3],b[3],widths[i]*.107,widths[i+1]*.104,gilt,METAL,5,false);
-  }
+ const path=curve(points),girth=curve(widths.concat(0).slice(0,points.length).map(w=>[w,0,0]));
+ const body=(u,a)=>{
+  const frost=mottle(u*points.length*2.2,a*2.4,points[0][0]*5);
+  let c=lerp(rgb('0e4c80'),rgb('179db4'),clamp(u*1.6+(frost-.5)*1.1));
+  c=lerp(c,rgb('4fd8e0'),clamp((u-.5)*1.8+(frost-.58)*1.6));
+  return lerp(c,rgb('9cf0f4'),clamp(Math.sin(a)*3-2.4+(u-.9)*6));
+ };
+ sweep(m,path,u=>{const w=Math.max(.004,girth(u)[0]);return [w*1.14,w]},body,
+  u=>u>.9?GLOW:ENAMEL,{seg:(points.length-1)*4,n:12,face:front});
+ if(main)for(const [side,w,c] of [[1,.13,rich],[-1,.1,gilt]]){
+  const vein=points.map((p,i)=>shift(p,side*(widths[i]||0)*.35,0,(widths[i]||0)*.8));
+  sweep(m,vein,u=>Array(2).fill(Math.max(.003,girth(u)[0]*w)),c,METAL,{seg:(points.length-1)*3,n:6});
  }
 }
 

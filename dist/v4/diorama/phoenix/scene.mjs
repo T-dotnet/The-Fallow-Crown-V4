@@ -1,5 +1,5 @@
 // Lantern Gate, restaged. The board, rules, boss, brood and camera are the
-// game's own; this wraps them with photographed stone and live firelight.
+// game's own; this wraps them with the caldera and live firelight, in V4's paint.
 import {makeScene as original} from '/lantern/scene.mjs';
 import {board} from '../../../v2/edition.mjs';
 import {unit,nests} from '../../../lantern/roster.mjs';
@@ -12,7 +12,6 @@ import {mobileDisplay} from '../../../shrine/resolution.mjs';
 import {broodPanel} from './brood.mjs';
 import {embers} from './embers.mjs';
 import {caldera} from './caldera.mjs';
-import {base} from '../base.mjs';
 import {blaze} from './blaze.mjs';
 import {blows} from '../realm/blows.mjs';
 const feathered=o=>{const a=o.geometry.attributes.uv;let n=0;for(let i=0;i<a.count;i+=9)if(a.getX(i)>15)n++;return n*18>a.count};
@@ -24,7 +23,7 @@ export async function makeScene(canvas,state,step){
  art.solids.traverse(o=>{if(o.name.endsWith(' brazier'))hatchery.push(o)});
  for(const nest of hatchery)round(nest,{level:small?2:3,crease:46});
  if(!small)round(scene.cast.bird.root,{level:2,crease:46,gem:18,only:o=>!feathered(o)});
- const ground=caldera(art,board);base(art,art.scans);
+ const ground=caldera(art,board);
  const sparks=embers(art,board),hits=blows(art,board),flames=blaze(art,scene.cast.bird.root),flow=secondary(scene.units);
  const panel=broodPanel();
  let depth,frame;

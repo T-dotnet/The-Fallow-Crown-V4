@@ -1,4 +1,4 @@
-// The game's own Glassfen battle on the separate realistic staging.
+// The game's own Glassfen battle on the separate diorama staging.
 import {play} from '../../../v2/play.mjs';
 import {arrival} from '../../../v2/acts/arrival.mjs';
 import {fail} from '../../../shrine/arrival-frame.mjs';

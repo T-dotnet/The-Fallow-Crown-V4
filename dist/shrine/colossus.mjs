@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {Forge,group,clamp,sin,cos,PI,TAU,mix,lerp,shift,add,sub,mul,arc,unit,cross,rng,zero,front,side,up,gold,gilt,brass,ivory,red,METAL,GLOW,GLAZE,CLOTH,MOSAIC,tint,smooth} from './forge.mjs';
+import {Forge,group,clamp,sin,cos,PI,TAU,mix,lerp,shift,add,sub,mul,arc,unit,cross,rgb,rng,zero,front,side,up,gold,gilt,brass,ivory,red,METAL,GLOW,GLAZE,CLOTH,MOSAIC,tint,smooth} from './forge.mjs';
 
 import {ENAMEL,BROCADE,STEEL} from './materials.mjs';
 
@@ -42,16 +42,39 @@ export function effigy(m,scars){
   let j=0;while(j<rows.length-2&&rows[j+1][0]<y)j++;
   return lerp(surface(rows[j],x),surface(rows[j+1],x),(y-rows[j][0])/(rows[j+1][0]-rows[j][0]));
  }
- const rings=rows.map(row=>[-1,-.9,-.76,-.62,-.51,-.39,-.28,-.19,-.107,-.048,0,.048,.107,.19,.28,.39,.51,.62,.76,.9,1].map(k=>{
-  const x=k*row[1];return {p:surface(row,x),uv:[(276+x)/550,1-row[0]/550]};
+ // The porcelain is fired smooth: splines run down and across the carved
+ // stations, and each corner takes its light from the curve it lies on.
+ const across=[-1,-.9,-.76,-.62,-.51,-.39,-.28,-.19,-.107,-.048,0,.048,.107,.19,.28,.39,.51,.62,.76,.9,1];
+ const spline=(a,b,c,d,f)=>b.map((v,k)=>.5*(2*v+(c[k]-a[k])*f+(2*a[k]-5*v+4*c[k]-d[k])*f*f+(3*v-a[k]-3*c[k]+d[k])*f*f*f));
+ const refine=(line,n)=>line.slice(1).flatMap((_,i)=>path(n+1,f=>spline(
+  line[Math.max(0,i-1)],line[i],line[i+1],line[Math.min(line.length-1,i+2)],f)).slice(i?1:0));
+ // The V4 icon sits differently on its plate, so its painted brow, closed
+ // eyes, nose and lips are pinned to the carved ones.
+ const plated=globalThis.document?.documentElement?.dataset?.illumination==='v4';
+ const pins=[[101,160],[182,196],[198,230],[250,292],[278,325],[347,378]];
+ const painted=y=>{
+  if(!plated)return y;
+  const i=Math.max(1,pins.findIndex(p=>p[0]>=y)),[a,b]=[pins[i-1],pins[i]];
+  return mix(a[1],b[1],(y-a[0])/(b[0]-a[0]));
+ };
+ const carved=rows.map(row=>across.map(k=>{
+  const x=k*row[1];return [...surface(row,x),(276+x*(plated?.96:1))/550,1-painted(row[0])/550];
  }));
- for(let j=1;j<rings.length;j++){
-  const a=rings[j-1],b=rings[j];
-  for(let i=1;i<a.length;i++){
-   const q=[b[i-1],b[i],a[i],a[i-1]];
-   m.quad(...q.map(v=>v.p),ivory,MOSAIC,null,q.map(v=>v.uv));
-  }
- }
+ const tall=across.map((_,i)=>refine(carved.map(row=>row[i]),3));
+ const rings=tall[0].map((_,j)=>refine(tall.map(column=>column[j]),2));
+ const normal=rings.map((row,j)=>row.map((_,i)=>{
+  const along=sub(row[Math.min(row.length-1,i+1)],row[Math.max(0,i-1)]);
+  const down=sub(rings[Math.min(rings.length-1,j+1)][i],rings[Math.max(0,j-1)][i]);
+  const n=unit(cross(along.slice(0,3),down.slice(0,3)));
+  return n[2]<0?n.map(v=>-v):n;
+ }));
+ const porcelain=rgb(ivory);
+ const corner=(j,i)=>{
+  const [x,y,z,u,v]=rings[j][i];
+  m.pos.push(x,y,z);m.norm.push(...normal[j][i]);m.tone.push(...porcelain);m.tags.push(MOSAIC);m.uv.push(u,v);
+ };
+ for(let j=1;j<rings.length;j++)for(let i=1;i<rings[j].length;i++)
+  for(const [a,b] of [[j,i-1],[j,i],[j-1,i],[j,i-1],[j-1,i],[j-1,i-1]])corner(a,b);
  for(const crack of [
   [[33,119],[27,133],[42,144],[39,156],[51,168],[45,173],[61,192]],
   [[39,156],[18,151],[8,153]],

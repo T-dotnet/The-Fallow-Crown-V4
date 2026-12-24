@@ -1,4 +1,4 @@
-// The scanned surfaces cost more per pixel than the painted ones. Lay down
+// The painted surfaces are costly for every pixel. Lay down
 // the depth of the scenery first, so only the visible stone is ever shaded.
 // The proxies live in art.hidden, which the shadow and mirror passes skip.
 import {Mesh,Matrix4,ShaderMaterial} from '../../shrine/vendor/three.module.min.js';

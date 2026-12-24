@@ -1,5 +1,6 @@
 // Plants, river stones and drift for the models, laid by hand from the
 // game's own mesh builder. None of it is part of any board's rules.
+import {mobileDisplay} from '../../shrine/resolution.mjs';
 import {TAU,PI,sin,cos,add,sub,mul,unit,cross,arc,lerp,mix,tint,LEAF,WOOD,STONE} from '../../shrine/forge.mjs';
 export const hash=(x,y,z=0)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)};
 export function noise(x,y,z=0){
@@ -9,7 +10,8 @@ export function noise(x,y,z=0){
 }
 // One rounded, split river stone.
 export function boulder(m,p,size,seed,flat=.68,tones=['77736a','6d6b66','857c6d','615f5c']){
- const nu=15,nv=9,at=(i,j)=>{
+ // A phone shows a stone a few pixels wide.
+ const [nu,nv]=mobileDisplay()?[9,6]:[15,9],at=(i,j)=>{
   const a=TAU*i/nu,b=PI*(j/nv-.5),d=[cos(b)*sin(a),sin(b),cos(b)*cos(a)];
   let r=.70+.50*noise(d[0]*1.45+seed,d[1]*1.45+3,d[2]*1.45+seed*.7)+.17*noise(d[0]*4+seed,d[1]*4,d[2]*4);
   // Two cleavage planes keep the stones from reading as pebbles of clay.

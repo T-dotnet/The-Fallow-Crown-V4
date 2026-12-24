@@ -1,6 +1,7 @@
-import {PI,TAU,sin,cos,arc,lerp,shift,zero,group,METAL,GLAZE,STEEL,STONE,ENAMEL,GLOW} from '../../shrine/forge.mjs';
+import {PI,TAU,sin,cos,arc,lerp,shift,add,mul,rgb,clamp,zero,group,METAL,GLAZE,STEEL,STONE,ENAMEL,GLOW} from '../../shrine/forge.mjs';
 import {piece,path,polar,halo,jewel,blade,ridge,rivet,fissure,chain,sides,basalt,slate,ash,
  edge,ink,brass,gold,leaf,bone,red,lapis,turquoise,flame,sun,spark} from './kamen-craft.mjs';
+import {field,egg,bone as strut,carve,mottle,grain,curve,sweep,leaf as leaf_} from '../command/spirit-sculpt.mjs';
 
 function aureole(m){
  // An openwork nimbus hammered from two leaves. The longer five rays
@@ -39,59 +40,68 @@ function daywheel(m){
  }
 }
 
-// Broad, block-cut features, with sloping planes between the temples,
-// cheekbones and the ridge of the nose. The eye sockets are recessed
-// beneath two broken slabs. No face texture or camera-facing card.
-function visage(m){
- const shale='57637b',light='92919b',dark='393a50';
- m.lathe(zero,[[-.956,.418,.426,0,.147],[-.773,.71,.649,0,.103],[-.432,.871,.766],
-  [-.136,.962,.814],[.056,.952,.744],[.313,1.012,.854],[.651,.948,.806],
-  [.847,.786,.683],[.987,.474,.451]],(j,i)=>j<2?basalt:i%3?slate:shale,STONE,20,.157,.111);
+// A king cut from one block of river basalt and worn smooth: heavy brow,
+// long straight nose and high cheeks, with the eyes set deep between them.
+function stone([x,y,z],[,ny]){
+ const grainy=mottle(x*11,y*11,z*11),vein=mottle(x*2.6+3,y*2.6,z*2.6),fleck=mottle(x*31,y*31,z*31);
+ let c=lerp(rgb('2a3350'),rgb('59668a'),clamp((vein-.3)*1.7));
+ c=lerp(c,rgb('8d96ad'),clamp(ny*.75+(grainy-.72)*1.8)*.8);
+ c=lerp(c,rgb('161b30'),clamp(-ny*1.1-.1)+clamp((fleck-.7)*2.4)*.5);
+ const orbit=1-Math.hypot((Math.abs(x)-.42)/.37,(y-.09)/.2,(z-.98)/.3);
+ return lerp(c,rgb(ink),clamp(orbit*2.4));
+}
+function carving(cell){
+ const f=field([-1.16,-1.14,-.95],[1.16,1.2,1.36],cell);
+ f.join(...[[-.82,.56,.54,.12],[-.55,.78,.7,.08],[-.26,.89,.76,.02],[.05,.93,.75,0],
+  [.34,.99,.84,0],[.62,.94,.8,0],[.84,.74,.63,0]].map(([y,rx,rz,z],i)=>egg([0,y,z],[rx,.3,rz],i?.16:0)));
+ f.join(egg([0,.08,.5],[.93,.52,.51],.14),egg([0,-.6,.66],[.46,.3,.34],.12));
  for(const s of sides){
   const p=(x,y,z)=>[x*s,y,z];
-  const temple=[p(.593,.342,.699),p(.989,.417,.352),p(1.015,-.172,.25),
-   p(.914,-.681,.357),p(.632,-.378,.671)];
-  ridge(m,temple,p(.895,-.048,.671),basalt,STONE,slate,.185,.263);
-  const bone=[p(.122,-.082,.844),p(.517,-.077,.793),p(.819,.027,.636),
-   p(.759,-.313,.669),p(.438,-.579,.849),p(.246,-.402,.913)];
-  ridge(m,bone,p(.561,-.201,.936),shale,STONE,ash,.193,.094);
-  // Sunken, almond-shaped apertures. The individual lids converge
-  // toward a narrow bridge, leaving the pupils visible from either side.
-  const orbit=[p(.095,.178,.887),p(.602,.339,.833),p(.821,.233,.699),p(.711,.012,.766),
-   p(.293,-.089,.897),p(.151,-.016,.939)];
-  ridge(m,orbit,p(.44,.102,.976),ink,GLAZE,dark,.124,.085);
-  m.tube([p(.163,.035,.966),p(.293,-.035,.966),p(.521,-.004,.925),p(.737,.078,.796)],
-   [.012,.029,.035,.007],brass,METAL,5);
-  const brow=[p(.056,.362,.859),p(.317,.497,.873),p(.781,.522,.634),
-   p(.999,.323,.408),p(.708,.254,.871),p(.194,.125,1.025)];
-  ridge(m,brow,p(.476,.346,1.022),dark,STONE,shale,.177,.155);
-  blade(m,p(.104,.168,1.011),p(.907,.377,.654),.092,.051,slate,STEEL,ash,.009);
-  m.tube([p(.193,.164,1.054),p(.417,.226,1.052),p(.682,.312,.908),p(.841,.396,.738)],
-   [.007,.026,.018,.003],gold,METAL,5);
+  f.join(strut(p(.09,.31,.98),p(.5,.45,.93),.13,.14,.09),strut(p(.5,.45,.93),p(.9,.34,.6),.14,.09,.1),
+   egg(p(.5,-.25,.68),[.34,.24,.3],.14),egg(p(.34,-.46,.7),[.36,.3,.3],.12),
+   egg(p(.14,-.34,1.04),[.13,.1,.13],.07));
+ }
+ f.join(strut([0,.3,.94],[0,-.27,1.15],.08,.13,.07),egg([0,-.33,1.12],[.15,.12,.14],.07));
+ for(const s of sides)f.join(carve(egg([s*.43,.09,1.13],[.34,.125,.18],.06)),
+  carve(egg([s*.1,-.43,1.19],[.06,.035,.08],.02)));
+ return f;
+}
+function visage(m){
+ const f=carving(.052*grain(m));
+ f.skin(m,stone,STONE);
+ const on=([x,y,z],off=.006)=>{
+  const hit=f.cast([x,y,z+.8],[0,0,-1],1.8);
+  return hit?add(hit.p,mul(hit.n,off)):[x,y,z];
+ };
+ const trail=points=>curve(points);
+ const incise=(points,half,colour,mat=STONE,off=.006)=>{
+  const line=trail(points);
+  sweep(m,Array.from({length:13},(_,i)=>on(line(i/12),off)),
+   u=>Array(2).fill(half*(.2+.8*sin(PI*(.05+.9*u)))),colour,mat,{seg:14,n:7});
+ };
+ for(const s of sides){
+  const p=(x,y,z)=>[x*s,y,z];
+  // Carved lids close round the lamps, over a thread of old brass.
+  sweep(m,[p(.13,.11,1.03),p(.29,.2,1.08),p(.53,.235,1.02),p(.74,.19,.88)],
+   u=>[.02+.04*sin(PI*u),.02+.035*sin(PI*u)],'3d476a',STONE,{seg:14,n:8});
+  sweep(m,[p(.15,.04,1.02),p(.33,-.02,1.05),p(.54,.0,1),p(.73,.11,.87)],
+   u=>Array(2).fill(.012+.024*sin(PI*u)),brass,METAL,{seg:14,n:7});
+  // Each brow is a slate slab, combed into three ridges and edged in gilt.
+  for(let i=0;i<3;i++)sweep(m,[p(.07+.03*i,.29+.07*i,1.11-.02*i),p(.4,.43+.07*i,1.08-.04*i),
+   p(.72,.45+.06*i,.91-.05*i),p(1,.3+.07*i,.56)],leaf_(.075-.012*i,.045),
+   u=>u>.75?ash:i?slate:'333d60',STONE,{seg:14,n:8});
+  sweep(m,[p(.1,.24,1.14),p(.42,.36,1.13),p(.72,.37,.97),p(.92,.28,.72)],
+   u=>Array(2).fill(.006+.02*sin(PI*u)),gold,METAL,{seg:16,n:6});
+  incise([p(.24,-.2,1),p(.37,-.33,1),p(.46,-.52,.95)],.022,'1b2138');
   // A chisel scar crosses one eyelid, then forks in the rock below it.
   if(s<0){
-   fissure(m,[p(.562,.511,.811),p(.464,.406,.986),p(.491,.321,1.047),p(.416,.241,1.069)],.034);
-   fissure(m,[p(.397,-.005,.974),p(.426,-.097,.922),p(.513,-.195,.961),
-    p(.481,-.244,.952),p(.617,-.397,.874),p(.549,-.567,.821)],.032);
-   fissure(m,[p(.496,-.197,.963),p(.674,-.201,.855),p(.714,-.144,.822)],.018);
-  }else{
-   for(let j=0;j<3;j++)m.tube([p(.391,-.125-j*.076,.924),p(.581,-.119-j*.076,.939),
-    p(.732,-.046-j*.076,.767)],[.004,.014,.002],j===1?ash:dark,STEEL,4);
-  }
-  const cheek=[p(.137,-.221,.901),p(.295,-.278,.872),p(.541,-.548,.88),
-   p(.424,-.751,.804),p(.027,-.692,.914)];
-  ridge(m,cheek,p(.208,-.489,1.005),slate,STONE,dark,.107,.099);
-  m.tube([p(.207,-.272,.972),p(.325,-.37,.978),p(.427,-.517,.919)],[.007,.027,.008],dark,STONE,5);
+   fissure(m,[p(.562,.511,.99),p(.464,.406,1.09),p(.491,.321,1.14),p(.416,.241,1.13)].map(q=>on(q,.012)),.03);
+   fissure(m,[p(.397,-.02,1),p(.426,-.12,1),p(.513,-.21,1),p(.481,-.28,1),p(.617,-.42,.9),
+    p(.549,-.56,.86)].map(q=>on(q,.012)),.03);
+  }else for(let j=0;j<3;j++)incise([p(.36,-.14-j*.08,1),p(.56,-.13-j*.08,1),p(.74,-.04-j*.08,.85)],
+   .012,j===1?ash:'161b30',STEEL,.004);
  }
- // Nose and nostril wings carved as one stepped keystone.
- m.lathe([0,0,.892],[[-.407,.078,.084,0,.194],[-.345,.201,.166,0,.193],[-.247,.157,.164,0,.159],
-  [.034,.121,.136,0,.059],[.299,.093,.083],[.476,.151,.093,0,-.071]],
-  (j,i)=>j===0?dark:i===0||i===7?light:shale,STONE,8,PI/8,.166);
- for(const s of sides){
-  m.oval([s*.177,-.336,1.035],[.099,.071,.123],shale,STONE,8,4,.206);
-  m.oval([s*.156,-.375,1.101],[.064,.023,.052],ink,GLAZE,7,3);
- }
- m.oval([0,-.702,.822],[.443,.178,.167],ink,GLAZE,12,5);
+ m.oval([0,-.702,.822],[.443,.178,.167],ink,GLAZE,18,8);
 }
 
 function eyes(m){
@@ -107,10 +117,12 @@ function eyes(m){
  }
 }
 function beard(m){
- // Basalt columns grow towards the chin. Gilt wire binds the centre
- // lock, while the two outer locks are left angular and broken.
- m.lathe([0,-.789,.494],[[-.904,.132,.148,0,.336],[-.68,.457,.288,0,.299],
-  [-.391,.663,.392,0,.207],[-.034,.837,.443,0,.111],[.196,.711,.392]],basalt,STONE,12);
+ // Basalt locks flow towards the chin, curled at their ends. Gilt rings
+ // bind them, and the seams of the mountain still burn between.
+ const f=field([-1,-1.86,-.05],[1,-.45,1.12],.066*grain(m));
+ f.join(egg([0,-.78,.5],[.78,.3,.42],0),egg([0,-1.08,.6],[.62,.36,.4],.18),
+  egg([0,-1.42,.72],[.4,.36,.3],.18),strut([0,-1.45,.76],[0,-1.72,.86],.24,.08,.14));
+ f.skin(m,stone,STONE);
  for(const s of sides){
   const p=(x,y,z)=>[x*s,y,z];
   for(let i=0;i<8;i++){
@@ -118,22 +130,28 @@ function beard(m){
    const a=p(x,-.647+.269*k,.913-.438*k*k);
    const b=p(.04+.719*k,-1.882+.774*k+.089*cos(i*2.35+s),1.081-.421*k);
    const c=[basalt,slate,'343e59',ironstone][i%4];
-   blade(m,a,b,.194-.044*k,.216,c,STONE,i%3===0?brass:ash,.089*s);
-   const line=(u)=>shift(lerp(a,b,u),s*.053,-.073,.185*sin(PI*u)+.014);
-   m.tube([line(.146),line(.337),line(.578),line(.867)],[.008,.022,.017,.003],i%2?edge:slate,STEEL,5);
+   const wave=(u,w)=>shift(lerp(a,b,u),s*w,0,.13*sin(PI*u));
+   const tress=[a,wave(.28,.06),wave(.55,-.035),wave(.8,.02),b,shift(b,s*(.05+.05*k),.02,.09)];
+   const thick=.125-.03*k;
+   sweep(m,tress,u=>{const w=thick*(u<.2?.6+2*u:1-((u-.2)/.8)**2*.93);return [w,w*.72]},
+    (u,a)=>u>.86?ash:Math.sin(a*3)>.6?edge:Math.sin(a*3)<-.7?'1b2138':c,STONE,{seg:18,n:10});
+   if(i%3===0)m.ring(wave(.62,-.01),thick*.55,thick*1.02,gold,METAL,14,'xz');
   }
   // The split moustache turns back over the upper lip.
-  const strand=path(9,t=>p(.031+.716*t,-.449-.226*t+.053*sin(t*TAU),1.093-.256*t*t));
-  m.tube(strand,strand.map((v,i)=>.022+.101*sin((i/9+.067)*PI*.932)),basalt,STONE,8,true);
-  for(let i=-1;i<=1;i++)m.tube(strand.map((v,j)=>shift(v,0,-.038*i,.119*sin(j/9*PI)+.028)),
-   strand.map((v,j)=>.004+.013*sin(j/9*PI)),i===1?ash:slate,STEEL,5);
-  fissure(m,[p(.221,-.763,1.091),p(.256,-.936,1.157),p(.179,-1.058,1.201),
-   p(.263,-1.213,1.211),p(.164,-1.591,1.188)],.031);
+  const strand=path(9,t=>p(.031+.716*t,-.449-.226*t+.053*sin(t*TAU),1.13-.27*t*t));
+  const fat=u=>.014+.1*sin((u*.89+.067)*PI*.932);
+  sweep(m,strand,u=>[fat(u),fat(u)*.8],(u,a)=>Math.sin(a*4)>.65?ash:Math.sin(a*4)<-.65?'1b2138':basalt,
+   STONE,{seg:24,n:14,cap:true});
+  sweep(m,strand.map((v,j)=>shift(v,0,.035,.1*sin(j/8*PI)+.035)),u=>Array(2).fill(.003+.014*sin(PI*u)),
+   gold,METAL,{seg:20,n:6});
+  fissure(m,[p(.221,-.763,1.16),p(.256,-.936,1.21),p(.179,-1.058,1.25),
+   p(.263,-1.213,1.26),p(.164,-1.591,1.23)],.031);
  }
- blade(m,[0,-.817,1.097],[0,-1.917,1.187],.131,.126,slate,STONE,gold);
+ sweep(m,[[0,-.82,1.1],[0,-1.2,1.22],[0,-1.6,1.24],[0,-1.93,1.19]],leaf_(.11,.085),
+  (u,a)=>Math.sin(a)>.85?gold:u>.8?ash:slate,STONE,{seg:18,n:12});
  for(let i=0;i<3;i++){
-  m.tube(path(8,t=>[(t-.5)*(.345-.055*i),-1.339-.079*i+.053*(2*t-1)**2,1.326-.121*(2*t-1)**2]),
-   .021,leaf,METAL,5);
+  sweep(m,path(9,t=>[(t-.5)*(.345-.055*i),-1.339-.079*i+.053*(2*t-1)**2,1.36-.121*(2*t-1)**2]),
+   u=>[.021,.021],leaf,METAL,{seg:14,n:7,cap:true});
  }
 }
 const ironstone='27344a';

@@ -10,12 +10,12 @@ import {round} from '../realm/round.mjs';
 import {showcase} from '../realm/case.mjs';
 const P=(x,y,z,w)=>[...add(inn,spin([x,y,z],west)),w],Q=(x,y,z,w)=>[...add(hall,spin([x,y,z],east)),w];
 const places={
- reedmarket:{title:'Reedmarket',shape:{x:8.1,z0:-5.0,z1:6.25,cut:1.3},
+ reedmarket:{title:'Reedmarket',act:1,shape:{x:8.1,z0:-5.0,z1:6.25,cut:1.3},
   view:{look:[.05,1.15,.65],span:18.3,yaw:-.13,pitch:.43},
   river:{deep:[.022,.082,.112],pale:[.070,.235,.255],glint:[.86,.56,.20],haze:[.42,.30,.15]},
   lamps:[[-5.65,1.72,2.72,.42],[-1.59,1.72,-.6,.3],[5.87,1.72,3.12,.42],[1.64,1.72,2.59,.42],[6.63,1.72,.27,.34],
    [-3.55,1.55,1.25,.85],[3.30,1.55,1.75,.85],[-1.45,1.25,1.9,.3],[1.45,1.25,1.9,.3],[-4.75,1.35,1.2,.5]]},
- loafbridge:{title:'Loafbridge',shape:{x:8.1,z0:-5.0,z1:6.25,cut:1.3},
+ loafbridge:{title:'Loafbridge',act:2,shape:{x:8.1,z0:-5.0,z1:6.25,cut:1.3},
   view:{look:[.05,1.4,.65],span:18.3,yaw:.11,pitch:.42},
   river:{deep:[.030,.066,.135],pale:[.105,.200,.315],glint:[.62,.52,.48],haze:[.26,.29,.40]},
   lamps:[P(-1.85,1.32,1.7,.5),P(-.46,1.32,1.7,.45),P(1.77,1.32,1.7,.5),P(.63,.95,1.9,.85),Q(-1.62,1.71,1.5,.5),Q(1.62,1.71,1.5,.5),Q(0,1.4,1.9,.7),P(-2.1,1.1,.5,.3)]}
@@ -23,7 +23,7 @@ const places={
 export function dress(art,name,built){
  const plan=places[name],{root}=built,r=rng(2207),small=mobileDisplay();
  if(!small)round(root.parent,{level:2,crease:38});
- const set=showcase(art,plan.shape,{title:plan.title,river:plan.river});
+ const set=showcase(art,plan.shape,{title:plan.title,river:plan.river,act:plan.act});
  // Out on the river: two islets with a mooring light, reeds and lilies.
  const m=new Forge(),y=-1.06;
  const islet=(x,z,k)=>{

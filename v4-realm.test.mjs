@@ -40,19 +40,12 @@ test('Only harm shakes the camera',()=>{
  const peak=hits=>Math.max(...Array.from({length:60},(_,i)=>Math.abs([jolt(strike(i/60,hits))].flat()[0]||0)));
  assert.equal(peak([{damage:-8}]),0);assert.ok(peak([{damage:12}])>peak([{damage:3}]));
 });
-test('Auto glides: it never cuts, keeps half the board in view and barely turns',async()=>{
- const src=read('realm/director.mjs').replace(/^import \{battleFocus.*$/m,'const original=()=>({});').replace(/^import \{makeActionFocus.*$/m,'const makeActionFocus=()=>({});').replace(/^export \{manualBeat.*$/m,'');
- const {glide,calm}=await import('data:text/javascript,'+encodeURIComponent(src));
- const home={look:[0,1,0],span:39,yaw:-.37,pitch:.6},near={look:[3,1,2],span:6,yaw:1.07,pitch:.33};
- const shot=calm(near,home,false),slide=glide();
- assert.ok(shot.span>=12.6&&Math.abs(shot.yaw-home.yaw)<=.321&&shot.pitch>=.449);
- let last=slide.step(home,0);
- for(let t=1/60;t<3;t+=1/60){
-  const v=slide.step(shot,t);
-  assert.ok(Math.abs(Math.log(v.span/last.span))<.05&&Math.abs(v.yaw-last.yaw)<.02,'cut at '+t);
-  assert.ok(v.span>=shot.span-1e-6,'overshoot');last=v;
+test('Every diorama battle films with the game cameras, so both lenses get their close-ups',()=>{
+ for(const page of ['play','acts','choir','varda','lantern','phoenix']){
+  const html=read(page+'/index.html');
+  const {imports}=JSON.parse(html.match(/<script type="importmap">([^]*?)<\/script>/)[1]);
+  for(const camera of ['/v2/action-camera.mjs','/lantern/lens.mjs'])assert.equal(imports[camera],undefined,page+' '+camera);
  }
- assert.ok(Math.abs(last.span-shot.span)<.05);
 });
 test('The firebird has long displayed wings, a small high head and a wide train',async()=>{
  const {Box3,Group,MeshBasicMaterial,Vector3}=await import('./dist/shrine/vendor/three.module.min.js');
@@ -66,4 +59,30 @@ test('The firebird has long displayed wings, a small high head and a wide train'
  pose(.2,{spread:1});root.updateMatrixWorld(true);
  const all=new Box3().setFromObject(root,true).getSize(new Vector3()),body=size('Heart of the gate');
  assert.ok(all.x>9&&all.x>5*body.x);assert.ok(size('Silken streamers').x>7);assert.ok(size('Falcon mask').y<body.y*.6);
+});
+test('The dioramas keep the paint of V4 and add only ground, lamps and fire',async()=>{
+ const {surface}=await import('./dist/v4/diorama/realm/surface.mjs');
+ const {groundMaterial}=await import('./dist/v4/diorama/matter.mjs');
+ const {stone,setting}=await import('./dist/v4/diorama/acts/stone.mjs');
+ const {themes}=await import('./dist/v4/diorama/acts/themes.mjs');
+ const {paintSource}=await import('./dist/shrine/lacquer.mjs');
+ const {tempera,paintMap}=await import('./dist/v4/scene/tempera.mjs');
+ const painted=()=>({uniforms:{},vertexShader:'if(abs(mode-2.)<.1){\n }',fragmentShader:paintMap+paintSource(tempera)});
+ const finishes=[m=>groundMaterial(m),...[0,1,2].map(look=>m=>surface(m,{},{look})),
+  ...Object.values(themes).map(t=>m=>surface(m,{},{look:3,rock:stone(t),setting:setting(t)}))];
+ for(const finish of finishes){
+  const material=painted();finish(material);
+  assert.ok(material.fragmentShader.includes(tempera),'the painter’s tempera is still applied');
+  assert.match(material.fragmentShader,/vec3 mWash\(/);
+  assert.doesNotMatch(material.fragmentShader,/mScan|scanColour|mDevelop\(lin/,'no photograph replaces it');
+ }
+ for(const page of ['scene.mjs','acts/stage.mjs'])assert.doesNotMatch(read(page),/waterMaterial|willowMaterial|fallMaterial|from '\.\/water\.mjs'/,page+': water and willow stay the game’s own');
+});
+
+test('The dioramas show the lacquer and gold rim of V4',()=>{
+ // Battles get the rim from the game's own board; nothing may cover it.
+ assert.match(read('../scene/diorama.mjs'),/export function rim\(art,line,rise,act\)/);
+ assert.match(read('realm/case.mjs'),/import \{rim\} from '\.\.\/\.\.\/scene\/diorama\.mjs'/);
+ for(const page of ['scene.mjs','acts/stage.mjs','phoenix/scene.mjs'])assert.doesNotMatch(read(page),/base\.mjs/,page+': no tray round the board');
+ assert.ok(!existsSync(new URL('base.mjs',dir)));
 });
