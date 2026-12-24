@@ -18,8 +18,8 @@ export function terrain(theme,board,{centre:[cx,cz],size:[sx,sz],chamfer},solids
  const cellAt=(x,z)=>{const i=Math.floor((x-cx+sx)/.12),j=Math.floor((z-cz+sz)/.12);return i<0||j<0||i>=W||j>=H?-1:j*W+i};
  solids.updateMatrixWorld(true);
  solids.traverse(o=>{
-  const p=o!==floorMesh&&o.isMesh&&!o.isInstancedMesh&&o.geometry.attributes.position;if(!p)return;
-  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);if(v.y>.75)continue;const q=cellAt(v.x,v.z);if(q>=0)used[q]=1}
+  const p=o!==floorMesh&&o.isMesh&&o.visible&&!o.isInstancedMesh&&o.geometry.attributes.position;if(!p)return;
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);if(v.y>.75||v.y<-.35)continue;const q=cellAt(v.x,v.z);if(q>=0)used[q]=1}
  });
  const busy=(x,z,reach=.18)=>{for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const q=cellAt(x+a*reach,z+b*reach);if(q>=0&&used[q])return true}return false};
  function height(x,z){
@@ -37,7 +37,7 @@ export function terrain(theme,board,{centre:[cx,cz],size:[sx,sz],chamfer},solids
   return h;
  }
  const known=new Map(),ground=(x,z)=>{const k=Math.round(x*400)+'_'+Math.round(z*400);let y=known.get(k);if(y===undefined){y=height(x,z);known.set(k,y)}return y};
- const floor=(x,z)=>gap(x,z,dry)===0?.8:Math.max(height(x,z),busy(x,z,0)?.05:-1);
+ const floor=(x,z)=>gap(x,z,dry)===0?.8:height(x,z);
  return {height:ground,floor,clear,over,inset,busy,gap:(x,z)=>gap(x,z,dry),cx,cz,sx,sz};
 }
 const mark=(m,from,kind)=>{for(let i=from;i<m.tags.length;i++){m.uv[i*2]=40;m.uv[i*2+1]=kind}};
@@ -52,7 +52,6 @@ function lay(m,land,tone){
   const raw=[[x,z],[x,z+step],[x+step,z+step],[x+step,z]];
   if(raw.every(p=>Math.max(...over(...p))>0)||raw.every(p=>land.gap(...p)===0))continue;
   const q=raw.map(p=>inside(...p)),y=q.map(p=>height(...p));
-  if(Math.max(...y)<-.125)continue;
   const from=m.tags.length;
   m.quad(...q.map((p,i)=>[p[0],y[i],p[1]]),tone,STONE,q.map(p=>normal(...p)));mark(m,from,0);
  }

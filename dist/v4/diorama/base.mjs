@@ -3,7 +3,7 @@
 import {ShaderMaterial,DoubleSide} from '../../shrine/vendor/three.module.min.js';
 import {noise} from './matter.mjs';
 import {scan} from './scans.mjs';
-export function base(art,scans){
+export function base(art,scans,open=false){
  // The basin hangs from the crossing's own group, below art.hidden.
  const all=[];art.stage.traverse(o=>{if(o.isMesh)all.push(o)});
  const find=text=>all.filter(o=>o.name.includes(text));
@@ -17,6 +17,7 @@ export function base(art,scans){
    varying vec3 w,n;varying float kind;uniform vec3 sun,eye;
    void main(){
     vec3 N=normalize(n);if(dot(N,eye)<0.)N=-N;
+    ${open?'if(abs(N.y)>.9&&w.y>-.2&&w.y<0.)discard;':''}
     vec2 t=normalize(vec2(N.z,-N.x)+vec2(1.e-5,0.));
     float along=abs(N.y)>.9?w.x:dot(w.xz,t);
     // One sawn board to a side, with an oiled finish.
