@@ -2,6 +2,8 @@ import {smooth} from '../../shrine/forge.mjs';
 
 // Resting hand targets in chest space. Grips for attacks, guards and the bow
 // are still solved from the live rig by the shared movement system.
+// The company and the human patrols share this fit. Beasts have their own rig.
+const company=new Set(['mara','archer','mage','guard','healer','smith','scout']);
 const rests={
  mara:{rx:.249,ry:-.019,lx:-.273,ly:.091},
  archer:{rx:.318,ry:.127,lx:-.154,ly:.047},
@@ -56,7 +58,7 @@ function shoulderMotion(arms){
 }
 
 export function fitStance(actor){
- if(!actor?.arms||!actor.legs||!Object.hasOwn(rests,actor.id))return;
+ if(!actor?.arms||!actor.legs||actor.royalBoar||!(company.has(actor.id)||actor.fen))return;
  if(!actor.moveShoulders){
   // The solver reads reach from the child pivots. Keep joint groups at
   // unit scale so weapons, hands and planted boots stay independent.

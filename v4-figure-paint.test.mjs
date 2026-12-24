@@ -1,4 +1,6 @@
 import test from 'node:test';
+import {fitStance} from './dist/v4/scene/stance.mjs';
+import {enemy as choir} from './dist/v2/foes.mjs';
 import assert from 'node:assert/strict';
 import {Group,ShaderMaterial,Vector3} from './dist/shrine/vendor/three.module.min.js';
 import {Forge,FACE,METAL,CLOTH,SKIN} from './dist/shrine/forge.mjs';
@@ -39,6 +41,8 @@ test('V4 headwear follows the face without moving weapon contacts, and Warden dr
  const state={active:'mara',units:[{id:'mara',side:'hero',hp:27},{id:'extra',side:'enemy',hp:20,name:'Ridge Sentry'}]};
  const head=mara.neck.children.find(o=>o.isMesh),start=head.scale.x;
  const contacts=()=>['head','guard','tip'].map(key=>extra.contact(key));
+ // The field lengthens the patrol's limbs; nothing after that may move them.
+ fitStance(extra);
  const before=contacts(),uv=head.geometry.attributes.uv;
  const field=()=>art.illumination.field({mara,extra},state);
  field();field();
@@ -56,4 +60,15 @@ test('V4 headwear follows the face without moving weapon contacts, and Warden dr
   assert.equal(head.scale.x,start*(1.38*.88));
   assert.ok(mara.cape.geometry.attributes.surface.array.every(v=>v>=128&&v<256));
  }
+});
+
+test('The V4 field fits the patrols and trims the Choir heads exactly once',()=>{
+ const art=studio(),extra=enemy(art,'extra'),knight=choir(art,'knight');
+ const state={active:'extra',units:[{id:'extra',side:'enemy',hp:20,name:'Ridge Sentry'},{id:'knight',side:'enemy',hp:20,name:'Choir Knight'}]};
+ const {shin}=extra.legs[0],length=shin.position.y;
+ const head=knight.head.children.find(o=>o.isMesh),size=head.scale.x;
+ const field=()=>art.illumination.field({extra,knight},state);
+ field();field();
+ assert.equal(shin.position.y,length*1.102);
+ assert.equal(head.scale.x,size*.9);
 });

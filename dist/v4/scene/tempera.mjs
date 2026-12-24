@@ -232,6 +232,14 @@ export function workshop(art){
   for(const part of actor.neck.children)if(part.isMesh)part.scale.multiplyScalar(scale);
   fitted.add(actor.neck);
  }
+ // The lantern knights and the choir carry their heads on other joints.
+ function trimHead(actor){
+  const joint=actor?.limbs?actor.head:['mason','kite','duelist'].includes(actor?.type)?
+   actor.root.getObjectByName('Visor'):null;
+  if(!joint||fitted.has(joint))return;
+  for(const part of joint.children)if(part.isMesh)part.scale.multiplyScalar(.9);
+  fitted.add(joint);
+ }
  function costume(unit,job){
   fitCompanion(art,unit);
   dressHero(art,unit,job);
@@ -252,8 +260,8 @@ export function workshop(art){
   if(!job){
    fitStance(unit);
    fitExpression(unit,art.paint);
-   // The three leads keep the smaller head silhouette from the action study.
-   const scale=unit?.id==='mara'?1.38*.88:['archer','mage'].includes(unit?.id)?1.28*.88:1.28;
+   // The whole company keeps the smaller head silhouette from the action study.
+   const scale=(unit?.id==='mara'?1.38:1.28)*.88;
    sizeHead(unit,scale);
    paintFigure(unit?.root);
   }
@@ -291,7 +299,10 @@ export function workshop(art){
    const actor=units[u.id];
    if(u.side==='hero')dress(actor);
    else{
-    if(actor?.fen&&!actor.royalBoar)sizeHead(actor,1.18);
+    if(actor?.fen&&!actor.royalBoar){
+     fitStance(actor);
+     sizeHead(actor,1.18*.88);
+    }else trimHead(actor);
     paintFigure(actor?.root);
    }
   }
