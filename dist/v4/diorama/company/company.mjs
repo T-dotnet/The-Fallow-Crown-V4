@@ -4,39 +4,51 @@ import {company} from '/v4/company/campaign.mjs';
 import {formation as lineup,memberFor} from '/v4/company/formation.mjs';
 import {personalOptions} from '/v4/company/equipment.mjs';
 import {skillSlots} from '/v4/company/setup.mjs';
-import {tree,links,ledger,forge,learn,setFinal} from '/v4/company/progress.mjs';
+import {tree,links,ledger,learn,setFinal,forge} from '/v4/company/progress.mjs';
 import {palettes,colour,saveColour} from '/v4/company/skins.mjs';
 import {jewelArt} from '/v4/company/folios.mjs';
 import {heroes} from '/v2/show/rehearsal.mjs';
-import {gearText,perkText,skillText} from '/v2/acts/kit.mjs';
-import * as city from '/varda/gear.mjs';
-import * as early from '/shrine/jobs.mjs';
+import {gearText,perkText,skillText,deploy} from '/v2/acts/kit.mjs';
+import {travel} from '/v2/acts/profile.mjs';
+import {openCampaign} from '/varda/save.mjs';
+import {all as chaptersOf} from './chapters.mjs';
+import * as rules from '/varda/gear.mjs';
 import {survey} from '/lantern/survey.mjs';
 import {rules as combat} from '/lantern/combat.mjs';
 import {formation as deployment} from '/lantern/book.mjs';
-import {byId} from '/lantern/story.mjs';
 import {icon} from '/shrine/icons.mjs';
 import {emblem} from '/shrine/treasure.mjs';
 import {paintedPortrait} from '/shrine/portraits.mjs';
 
 const $=q=>document.querySelector(q),root=$('#folio'),canvas=$('#realm'),body=document.body;
-const campaign=company(new URLSearchParams(location.search)),{nav,camp}=campaign,line=lineup(campaign);
-const rules=nav.early?early:city,reduced=matchMedia('(prefers-reduced-motion: reduce)');
-// Acts IV and V keep their own camp book. Earlier acts save the company itself.
-const change=(rule,...args)=>{const p=campaign.profile,next=rule(p,...args);return next!==p&&campaign.save(next)};
-const book=camp||{
- write:next=>campaign.save(next),forge:(mode,i)=>change(forge,mode,i),
- equip:(slot,id)=>change(rules.equip,slot,id),train:id=>change(city.train,id),
- learn:(b,i,school)=>change(learn,b,i,school),setFinal:key=>change(setFinal,key)
-};
-// Battle numbers are previewed on the Act IV and V board only.
-const fight=nav.late?byId(nav.battle)?.id||'firebird':'',battle=fight&&combat(survey(fight,false));
+const asked=new URLSearchParams(location.search),book=company(asked),{nav}=book;
+// A save from Acts I and II has no record of the city yet. The shared gear
+// rules expect one, so show them an empty one and keep it out of the save.
+const campaign=!nav.early?book:{nav,get profile(){return {...book.profile,varda:[]}},save({varda,...next}){return book.save(next)}},line=lineup(campaign);
+// Acts I to III keep one plain profile. Give it the later book's verbs.
+const change=action=>(...args)=>{const p=campaign.profile,next=action(p,...args);return next!==p&&campaign.save(next)};
+const camp=campaign.camp||{get profile(){const p=campaign.profile;return {...p,training:p,fielded:p.party}},write:next=>campaign.save(next),
+ equip:change(rules.equip),train:change(rules.train),learn:change(learn),setFinal:change(setFinal),forge:change(forge)};
+const room=new URL(nav.room,'https://game.invalid'),chapter=chaptersOf(nav)[nav.battle]||null;
+// Where this page was opened from, and the fight it is preparing for.
+const door=nav.home;
+const from=/battle\.html|screen=battle|\/first\/|\/choir\//.test(door)?'battle':nav.title.toLowerCase();
+function onward(){
+ if(!chapter)return null;
+ const {id,title,act}=chapter,art='/v4/art/thumbs/'+(id==='kiln'&&act===4?'broken-kiln':id)+'.webp';
+ if(from==='battle')return {href:door,art,label:'Return to',title};
+ if(nav.early){const go=travel(id,'map');return {href:go.closing||go.launch,art,label:go.closing?'Watch ending':go.pending?'Resume':'Next battle',title}}
+ if(nav.late){const held=!!camp.current?.battles[id];return {href:'/v4/lantern/?v=3&screen='+(held?'battle':'scene')+'&battle='+id,art,label:held?'Resume':'Next battle',title}}
+ const city=openCampaign('?v=3&battle='+id),held=city.pending.includes(id);
+ return {href:city.link(held?'battle':'opening',id),art,label:held?'Resume':'Next battle',title};
+}
+const battle=combat(survey('firebird',false)),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const cast=()=>heroes.filter(h=>h.id==='mara'||line.hired(h.id));
 const person=id=>heroes.find(h=>h.id===id);
 const inParty=id=>id==='mara'||line.party.includes(id);
 const face=id=>'<img src="'+(paintedPortrait(memberFor(id))||'/v4/art/cards/'+memberFor(id)+'.webp')+'" alt="">';
 const titles={gear:['Gear','armor'],skills:['Skills','skill'],gems:['Gems','magic'],summons:['Summons','crown'],colours:['Colours','sun']};
-const tabsFor=id=>['gear','skills','gems','summons','colours'].filter(k=>(k!=='gear'||id==='mara')&&(k!=='gems'||!nav.early));
+const tabsFor=id=>id==='mara'?['gear','skills','gems','summons','colours']:['skills','gems','summons','colours'];
 const first=new URLSearchParams(location.search);
 const ui={pick:cast().some(h=>h.id===first.get('pick'))?first.get('pick'):'mara',open:false,tab:'gear',slot:'weapon',choice:'',learn:false,path:0,node:0,school:'',gem:'weapon',dye:-1,bench:false,swap:false,note:'',bad:false};
 let world,timer;
@@ -45,22 +57,28 @@ let world,timer;
 function kit(id,training){
  const p=camp.profile,rest=line.party.map(memberFor),mine=memberFor(id);
  const fielded=inParty(id)?p.fielded:[mine,...rest].slice(0,2);
- const s=battle.start(deployment({...p,fielded,training:training||p.training},fight,2));
+ if(nav.early){
+  const units=deploy({spawn:{},aim:()=>0},{...(training||p.training),party:fielded}).units;
+  return units.find(u=>(u.recruit||({ivo:'archer',sela:'mage'})[u.id]||u.id)===mine);
+ }
+ const s=battle.start(deployment({...p,fielded,training:training||p.training},'firebird',2));
  return s.units.find(u=>u.side==='hero'&&(u.recruit||u.id)===mine);
 }
 const status=id=>id==='mara'?'Captain':inParty(id)?'In party':'Reserve';
 const nameOf=id=>id==='mara'?'Mara Venn':person(id).fullName;
 const roleOf=id=>id==='mara'?rules.job(campaign.profile.job).name:person(id).role;
 
-const tool=(screen,title,mark)=>'<a class="v-chip" title="'+title+'" aria-label="'+title+'" href="'+nav.menu(ui.pick,screen).replace(/&/g,'&amp;')+'">'+icon(mark)+'<span>'+title+'</span></a>';
-const home=()=>nav.home.replace(/&/g,'&amp;');
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;');
+// The full jobs book, for the jobs still to be unlocked.
+const path=u=>u.pathname+u.search+u.hash;
+const tool=(screen,title,mark)=>'<a class="v-chip" title="'+title+'" aria-label="'+title+'" href="'+esc(nav.menu(ui.pick,screen))+'">'+icon(mark)+'<span>'+title+'</span></a>';
 function header(){
  return '<header class="v-head"><div class="v-title">'+
   (ui.open?'<button type="button" class="v-round" data-act="close" aria-label="Back to the company" title="Back to the company">'+icon('left')+'</button>':
-   '<a class="v-round" href="'+home()+'" aria-label="Back to '+nav.title+'" title="Back to '+nav.title+'">'+icon('left')+'</a>')+
+   '<a class="v-round" href="'+esc(door)+'" aria-label="Back to the '+from+'" title="Back to the '+from+'">'+icon('left')+'</a>')+
   '<div><h1 tabindex="-1">'+(ui.open?'<span class="c-long">Company</span><span class="c-short">'+person(ui.pick).name+'</span>':'Company')+'</h1><p>'+(line.party.length+1)+' of 3 in the party</p></div></div>'+
-  '<nav aria-label="Company books">'+(ui.open?'':tool('bag','Bag','bag')+(nav.early?'':tool('merge','Gem forge','magic'))+(camp?tool('supports','Supports','hire'):''))+
-  '<span class="v-chip v-silver" title="Silver">'+icon('coin')+'<b>'+campaign.profile.silver+'</b><span>silver</span></span></nav></header>';
+  '<nav aria-label="Company books">'+(ui.open?'':tool('bag','Bag','bag')+(campaign.camp?tool('supports','Supports','hire'):''))+
+  '<a class="v-chip" aria-label="All jobs" title="All jobs" href="'+esc(path(room))+'">'+icon('book')+'<span>All jobs</span></a><span class="v-chip v-silver" title="Silver">'+icon('coin')+'<b>'+campaign.profile.silver+'</b><span>silver</span></span></nav></header>';
 }
 function roster(){
  const card=h=>'<button type="button" class="c-card"'+(h.id==='mara'?' data-lead':'')+' data-act="pick" data-val="'+h.id+'" aria-pressed="'+(ui.open&&h.id===ui.pick)+'" aria-label="'+[h.fullName,roleOf(h.id),status(h.id)].join(', ')+'">'+
@@ -69,7 +87,7 @@ function roster(){
  const open=line.party.length<2&&rest.length?'<span class="c-card c-empty"><i>'+icon('hire')+'</i><span>Open<small>Pick a reserve</small></span></span>':'';
  return '<footer class="v-dock c-dock"><div class="c-group" role="group" aria-label="Party">'+active.map(card).join('')+open+'</div>'+
   (rest.length?'<div class="c-group c-rest" role="group" aria-label="Reserve">'+rest.map(card).join('')+'</div>':'<div></div>')+
-  (ui.open?'':'<a class="v-battle" href="'+home()+'"><span><small>Return to</small>'+nav.title+'</span></a>')+'</footer>';
+  (ui.open||!onward()?'':(({href,art,label,title})=>'<a class="v-battle" href="'+esc(href)+'"><img src="'+art+'" alt=""><span><small>'+label+'</small>'+title+'</span>'+icon('strike')+'</a>')(onward()))+'</footer>';
 }
 function moves(){
  const arts=person(ui.pick).arts;
@@ -90,7 +108,7 @@ function gear(){
  return {html:'<div class="c-slots">'+Object.keys(slots).map(k=>slotTile('slot',k,ui.slot===k,mark[k](p[k]),slots[k]+(k==='job'?' · Rank '+rules.rank(p):''),of(k,p[k]).name)).join('')+'</div>'+
   '<div class="c-list" role="group" aria-label="'+slots[ui.slot]+'">'+items.map(i=>row({act:'choice',val:i.id,on:i===pick,art:mark[ui.slot](i.id),title:i.name,text:text(i),tag:i.id===worn?'Equipped':ui.slot==='job'?'Rank '+rules.rank(p,i.id):''})).join('')+'</div>',
   hint:pick.id===worn?'Pick a '+slots[ui.slot].toLowerCase()+' to try it on.':'Trying on '+pick.name+'.',label:pick.id===worn?'Equipped':'Equip '+(pick.name.length>18?slots[ui.slot].toLowerCase():pick.name),
-  run:pick.id===worn?null:()=>book.equip(ui.slot,pick.id),done:pick.name+' equipped.'};
+  run:pick.id===worn?null:()=>camp.equip(ui.slot,pick.id),done:pick.name+' equipped.'};
 }
 const slotNames={active:'Extra signature',trait:'Trait',finalSkill:'Final skill'};
 const lesson={active:'Learn another job’s signature to carry it here.',trait:'Learn a trait from the second or third path.',finalSkill:'Reach rank 5 in this job, then learn a final skill.'};
@@ -99,8 +117,7 @@ function skills(){
  if(ui.pick!=='mara'){
   return {html:'<h3>'+h.technique+'</h3><p class="c-text">'+h.description+'</p><div class="c-list">'+h.arts.map(a=>row({act:'play',val:a.id,art:icon(a.id),title:a.label,text:a.description,tag:a.focus+' Focus'})).join('')+'</div>',hint:'Tap a skill to watch it.'};
  }
- const p=campaign.profile,toggle=nav.early?'<div class="c-switch"><button type="button" data-act="books">Skill books · '+p.jp[p.job]+' JP</button></div>':
-  '<div class="c-switch" role="group" aria-label="Skills"><button type="button" data-act="learn" data-val="" aria-pressed="'+!ui.learn+'">Equipped</button><button type="button" data-act="learn" data-val="1" aria-pressed="'+ui.learn+'">Learn</button></div>';
+ const p=campaign.profile,toggle='<div class="c-switch" role="group" aria-label="Skills"><button type="button" data-act="learn" data-val="" aria-pressed="'+!ui.learn+'">Equipped</button><button type="button" data-act="learn" data-val="1" aria-pressed="'+ui.learn+'">Learn</button></div>';
  if(ui.learn)return study(p,toggle);
  const {j,signature,options}=skillSlots(p),key=slotNames[ui.slot]?ui.slot:'active',list=options[key],worn=list.find(s=>s.id===p[key]);
  const mark=s=>icon(s.key?'crown':s.id),pick=list.find(s=>s.id===ui.choice)||worn||list[0];
@@ -108,8 +125,8 @@ function skills(){
    Object.keys(slotNames).map(k=>{const s=options[k].find(x=>x.id===p[k]);return slotTile('slot',k,k===key,s?mark(s):icon({active:'sword',trait:'leaf',finalSkill:'crown'}[k]),slotNames[k],s?.name||'Empty')}).join('')+'</div>'+
    (list.length?'<div class="c-list">'+list.map(s=>row({act:'choice',val:s.id,on:s===pick,art:mark(s),title:s.name,text:skillText(s.id)||s.description,tag:s===worn?'Equipped':''})).join('')+'</div>':
    '<div class="c-none">'+icon('skill')+'<p>'+lesson[key]+'</p></div>'),
-  hint:!pick?'':pick===worn?pick.name+' is equipped.':'Goes into the '+slotNames[key].toLowerCase()+' slot.',label:!pick?(nav.early?'Open skill books':'Open skill paths'):pick===worn?'Remove':'Equip',
-  run:!pick?()=>{if(nav.early)return acts.books(),true;ui.learn=true;return true}:()=>{const id=pick===worn?'':pick.id;return key==='finalSkill'?book.setFinal(id):book.equip(key,id)},done:pick?pick.name+(pick===worn?' removed.':' equipped.'):''};
+  hint:!pick?'':pick===worn?pick.name+' is equipped.':'Goes into the '+slotNames[key].toLowerCase()+' slot.',label:!pick?'Open skill paths':pick===worn?'Remove':'Equip',
+  run:!pick?()=>{ui.learn=true;return true}:()=>{const id=pick===worn?'':pick.id;return key==='finalSkill'?camp.setFinal(id):camp.equip(key,id)},done:pick?pick.name+(pick===worn?' removed.':' equipped.'):''};
 }
 const coords=[[50,9],[27,36],[73,36],[17,63],[50,63],[83,63],[30,90],[70,90]];
 const marks=[['','heart','sanctuary','leaf','lantern','sun','beacon','sunburst'],['','sword','warden','duelist','mason','lancer','sun','lightning'],['','ember','magic','censer','beacon','hearth','sunburst','phoenix']];
@@ -126,24 +143,24 @@ function study(p,toggle){
   '<div class="c-tree" aria-label="'+title+'"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+wires+'</svg>'+
   rows.map((r,i)=>'<button type="button" data-act="node" data-val="'+i+'" aria-pressed="'+(i===ui.node)+'" class="'+(r.owned&&!(i===0&&base&&!ui.path)?'known':r.open?'ready':'shut')+'" style="left:'+coords[i][0]+'%;top:'+coords[i][1]+'%"><i>'+icon(i?marks[ui.path][i]:school.skills[ui.path].id)+'</i><b>'+r.name+'</b><small>'+state(r,i)+'</small></button>').join('')+'</div>',
   detail:'<b>'+node.name+'</b> '+node.description,hint:known?'Learned.':rank<node.needed?'Needs rank '+node.needed+'.':!node.open&&!base?'Learn '+need+' first.':bank<node.cost?'Needs '+(node.cost-bank)+' more JP.':'Costs '+node.cost+' of '+bank+' JP.',
-  label:known?'Learned':'Learn',run:can?()=>base||(!ui.node&&ui.path)?book.train(school.skills[ui.path].id):book.learn(ui.path,ui.node,school.id):null,done:node.name+' learned.'};
+  label:known?'Learned':'Learn',run:can?()=>base||(!ui.node&&ui.path)?camp.train(school.skills[ui.path].id):camp.learn(ui.path,ui.node,school.id):null,done:node.name+' learned.'};
 }
 const outside=()=>({html:'<div class="c-none">'+icon('hire')+'<p>'+person(ui.pick).name+' is in reserve. Gems and summons travel with the party.</p></div>',hint:'Join the party to use this.'});
 function gems(){
  if(!inParty(ui.pick))return outside();
- let ok=false;const write=next=>{ok=book.write(next)};
+ let ok=false;const write=next=>{ok=camp.write(next)};
  const o=personalOptions(campaign,ui.pick,'gems',ui.gem,ui.choice||undefined,write),item=o.list.find(g=>g.id===o.focus);
- const bag=ledger(campaign.profile.workbench),runes=['earth1','ice1','storm1','fire1'],names=['Root Jasper','Rime Pearl','Violet Bell','Lamp Garnet'];
+ const book=ledger(campaign.profile.workbench),runes=['earth1','ice1','storm1','fire1'],names=['Root Jasper','Rime Pearl','Violet Bell','Lamp Garnet'];
  const bench=(mode,i,label,can)=>'<button type="button" data-act="'+mode+'" data-val="'+i+'"'+(can?'':' disabled')+'>'+label+'</button>';
  return {html:'<div class="c-slots c-two">'+o.tabs.map(t=>slotTile('gem',t.id,t.id===ui.gem,t.mark,t.detail+' gem',t.title)).join('')+'</div>'+
   '<p class="c-text">'+o.note+'</p><div class="c-gems" role="group" aria-label="Gem case">'+o.list.map(g=>'<button type="button" data-act="choice" data-val="'+g.id+'" aria-pressed="'+(g===item)+'"><i>'+g.mark+'</i><b>'+g.title+'</b><small'+(g.owner?' class="used"':'')+'>'+(g.owner?g.label:'Free')+'</small></button>').join('')+'</div>'+
-  '<details class="c-bench"'+(ui.bench?' open':'')+'><summary>Gem bench <b>'+bag.shards+' shards</b></summary>'+runes.map((id,i)=>'<div><i>'+jewelArt(id,34)+'</i><span>'+names[i]+(bag.fine.includes(id)?' II':'')+'<small>'+bag.spares[i]+' spare</small></span>'+
-   bench('merge',i,'Merge 2',bag.spares[i]>1&&!bag.fine.includes(id))+bench('shatter',i,'Break',bag.spares[i]>0)+bench('create',i,'Make',bag.shards>3)+'</div>').join('')+'<p>Merge two spares to improve a gem. Break one for 2 shards. Make one for 4.</p></details>',
+  (nav.early?'':'<details class="c-bench"'+(ui.bench?' open':'')+'><summary>Gem bench <b>'+book.shards+' shards</b></summary>'+runes.map((id,i)=>'<div><i>'+jewelArt(id,34)+'</i><span>'+names[i]+(book.fine.includes(id)?' II':'')+'<small>'+book.spares[i]+' spare</small></span>'+
+   bench('merge',i,'Merge 2',book.spares[i]>1&&!book.fine.includes(id))+bench('shatter',i,'Break',book.spares[i]>0)+bench('create',i,'Make',book.shards>3)+'</div>').join('')+'<p>Merge two spares to improve a gem. Break one for 2 shards. Make one for 4.</p></details>'),
   detail:item?'<b>'+item.title+'</b> '+item.text:'',hint:o.confirm?'Now with '+item.label+'.':item?.owner?'Fitted here.':'Ready to fit.',label:o.action,run:()=>{o.apply();return ok},done:o.action==='Remove'?item.title+' removed.':item.title+' fitted.'};
 }
 function summons(){
  if(!inParty(ui.pick))return outside();
- let ok=false;const o=personalOptions(campaign,ui.pick,'summons','all',ui.choice||undefined,next=>{ok=book.write(next)}),item=o.list.find(c=>c.id===o.focus);
+ let ok=false;const o=personalOptions(campaign,ui.pick,'summons','all',ui.choice||undefined,next=>{ok=camp.write(next)}),item=o.list.find(c=>c.id===o.focus);
  return {html:'<p class="c-text">Each summon works once per battle. Share it, or save it for one caster.</p><div class="c-list">'+o.list.map(c=>row({act:'choice',val:c.id,on:c===item,art:c.mark,title:c.title,text:c.text,tag:c.known?c.detail.replace('Caster · ',''):'Locked',off:!c.known})).join('')+'</div>',
   hint:item.known?'':'Defeat its guardian to earn it.',label:o.action,run:o.apply?()=>{o.apply();return ok}:null,done:o.action==='Share'?item.title+' is shared.':item.title+' saved for '+person(ui.pick).name+'.'};
 }
@@ -155,21 +172,18 @@ function colours(){
 let commit=null;
 function sheet(){
  const id=ui.pick,h=person(id),view={gear,skills,gems,summons,colours}[ui.tab]();commit=view;
- const base=fight&&kit(id);let trial=base;
- const p=camp?.profile.training;
- if(fight&&id==='mara'&&ui.choice&&(ui.tab==='gear'||ui.tab==='skills'&&!ui.learn)){
+ const base=kit(id);let trial=base;
+ const p=camp.profile.training;
+ if(id==='mara'&&ui.choice&&(ui.tab==='gear'||ui.tab==='skills'&&!ui.learn)){
   const next=ui.slot==='finalSkill'?p:rules.equip(p,ui.slot,ui.choice);if(next!==p)trial=kit(id,next);
  }
  const stat=(label,a,b)=>'<div'+(a!==b?' class="'+(b>a?'up':'down')+'"':'')+'><dt>'+label+'</dt><dd>'+(a===b?a:'<s>'+a+'</s>'+b)+'</dd></div>';
- const fact=(label,a)=>stat(label,a,a),mine=campaign.profile;
- const numbers=fight?stat('HP',base.max,trial.max)+stat('Power',base.power,trial.power)+stat('Move',base.move,trial.move)+stat('Range',base.range,trial.range)+stat('Focus',base.maxFocus,trial.maxFocus):
-  id==='mara'?fact('Rank',rules.rank(mine))+fact('JP',mine.jp[mine.job])+fact('Silver',mine.silver):fact('HP',h.hp)+fact('Move',h.move)+fact('Range',h.range);
- const swap=line.party.length===2&&inParty(id)?'<button type="button" class="v-quiet" data-act="swap">Swap places</button>':'';
- const party=id==='mara'?'':ui.swap?'':inParty(id)?swap+'<button type="button" class="v-quiet" data-act="bench">To reserve</button>':'<button type="button" class="v-quiet" data-act="join">Join party</button>';
+ const places=line.party.length===2&&inParty(id)?'<button type="button" class="v-quiet" data-act="swap">Swap places</button>':'';
+ const party=id==='mara'?'':ui.swap?'':inParty(id)?places+'<button type="button" class="v-quiet" data-act="bench">To reserve</button>':'<button type="button" class="v-quiet" data-act="join">Join party</button>';
  return '<section class="v-sheet c-sheet" aria-label="'+h.fullName+'"><div class="c-person">'+
   '<div><h2>'+nameOf(id)+'</h2><p>'+roleOf(id)+' · '+status(id)+'</p></div>'+party+'<button type="button" class="c-step" data-act="step" data-val="-1" aria-label="Previous character">'+icon('left')+'</button>'+'<button type="button" class="c-step" data-act="step" data-val="1" aria-label="Next character">'+icon('right')+'</button></div>'+
   (ui.swap?'<div class="c-swap"><p>Who goes to reserve?</p>'+line.party.map((k,i)=>'<button type="button" class="v-quiet" data-act="seat" data-val="'+i+'">'+face(k)+person(k).name+'</button>').join('')+'<button type="button" class="v-quiet" data-act="unswap">Cancel</button></div>':'')+
-  '<dl class="v-stats c-stats">'+numbers+'</dl>'+
+  '<dl class="v-stats c-stats">'+stat('HP',base.max,trial.max)+stat('Power',base.power,trial.power)+stat('Move',base.move,trial.move)+stat('Range',base.range,trial.range)+stat('Focus',base.maxFocus,trial.maxFocus)+'</dl>'+
   '<nav class="c-tabs" aria-label="'+h.name+'">'+tabsFor(id).map(k=>'<button type="button" data-act="tab" data-val="'+k+'" aria-pressed="'+(k===ui.tab)+'">'+titles[k][0]+'</button>').join('')+'</nav>'+
   '<div class="c-body">'+view.html+'</div>'+
   '<div class="v-commit c-commit">'+(view.detail?'<p class="c-detail">'+view.detail+'</p>':'')+'<p class="hint'+(ui.note?ui.bad?' fault':' receipt':'')+'" role="status">'+(ui.note||view.hint||'')+'</p>'+
@@ -193,7 +207,7 @@ const trial=()=>{
 function settle(){ui.choice='';ui.dye=-1;ui.note='';ui.bad=false;ui.swap=false;world?.refit();world?.tint(ui.pick,colour(memberFor(ui.pick)))}
 function show(pick,open=true,push=true){
  settle();ui.pick=pick;ui.open=open;if(ui.tab==='skills'&&pick==='mara'&&!slotNames[ui.slot])ui.slot='active';
- if(push){const at=new URL(location.href);at.searchParams.set('pick',pick);at.hash=open?pick:'';history.pushState({pick,open},'',at)}
+ if(push)history.pushState({pick,open},'',location.pathname+location.search.replace(/([?&])pick=\w+&?/,'$1')+(open?'#'+pick:''));
  render(false);world?.show(pick,open);
 }
 function say(text,bad=false){
@@ -215,14 +229,19 @@ const acts={
  join(){if(line.party.length<2){line.seat(ui.pick,line.party.length);saveLine(person(ui.pick).name+' joined the party.')}else{ui.swap=true;render()}},
  unswap(){ui.swap=false;render()},
  swap(){line.seat(line.party[0],1);saveLine('Party places swapped.')},
- books(){location.assign(nav.menu('mara','skills'))},seat(v){line.seat(ui.pick,+v);saveLine(person(ui.pick).name+' joined the party.')},
+ seat(v){line.seat(ui.pick,+v);saveLine(person(ui.pick).name+' joined the party.')},
  bench(){line.bench(ui.pick);saveLine(person(ui.pick).name+' moved to reserve.')}
 };
-for(const mode of ['merge','shatter','create'])acts[mode]=v=>{ui.bench=true;const ok=book.forge(mode,+v);say(ok?{merge:'Gem improved.',shatter:'Gem broken into 2 shards.',create:'New gem made.'}[mode]:failed,!ok)};
-root.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)acts[b.dataset.act]?.(b.dataset.val)});
+for(const mode of ['merge','shatter','create'])acts[mode]=v=>{ui.bench=true;const ok=camp.forge(mode,+v);say(ok?{merge:'Gem improved.',shatter:'Gem broken into 2 shards.',create:'New gem made.'}[mode]:failed,!ok)};
+// A tap on a figure opens its sheet under the finger. The click the browser
+// sends after that same tap is not meant for whatever now lies there.
+let tapped=-Infinity;canvas.addEventListener('pointerup',e=>{tapped=e.timeStamp},true);
+root.addEventListener('click',e=>{if(e.detail&&e.timeStamp-tapped<350)return;const b=e.target.closest('[data-act]');if(b&&!b.disabled)acts[b.dataset.act]?.(b.dataset.val)});
 root.addEventListener('change',e=>{if(e.target.id==='school'){ui.school=e.target.value;ui.path=ui.node=0;render();$('#school')?.focus()}});
 root.addEventListener('toggle',e=>{if(e.target.matches('.c-bench'))ui.bench=e.target.open},true);
 canvas.addEventListener('choose',e=>{if(e.detail.startsWith('open')){const spare=cast().find(h=>!inParty(h.id));if(spare)show(spare.id)}else show(e.detail)});
+canvas.addEventListener('hover',e=>{for(const n of root.querySelectorAll('[data-name]'))n.classList.toggle('hot',n.dataset.name===e.detail);
+ for(const n of root.querySelectorAll('.c-card'))n.classList.toggle('hot',n.dataset.val===e.detail)});
 addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches?.('select'))return;
  if(e.key==='Escape'&&ui.open){e.preventDefault();return ui.swap?acts.unswap():show(ui.pick,false)}
@@ -250,4 +269,4 @@ try{
 }catch(error){console.error(error);body.dataset.view='paint'}
 body.dataset.ready='true';
 reduced.addEventListener('change',()=>world?.settings(reduced.matches));
-if(first.has('capture'))window.study={world,ui,acts,show,campaign};
+if(first.has('capture'))window.study={world,ui,acts,show,camp,campaign};

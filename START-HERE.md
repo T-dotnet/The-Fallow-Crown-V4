@@ -39,7 +39,7 @@ Set `FALLOW_WISHLIST_DB` to a private scratch file outside `dist` when testing s
 
 Click a figure or its card to open its sheet. **Gear** changes Mara’s job, weapon and armour. **Skills** equips and learns skills. In Acts I and II it opens the skill books. **Gems** (from Act III), **Summons** and **Colours** cover the rest. Drag to turn a figure, and scroll or pinch to zoom. The arrow keys step between figures and Esc closes the sheet.
 
-From a companion’s sheet, choose **Join party**, **To reserve** or **Swap places**. Each change is saved at once. **Bag**, **Gem forge** and **Supports** sit at the top of the page when the act has them.
+From a companion’s sheet, choose **Join party**, **To reserve** or **Swap places**. Each change is saved at once. The card beside the company leads to the next battle. **Bag** and **All jobs** sit at the top of the page, joined by **Supports** in Acts IV and V. The gem bench is under **Gems**.
 
 All 42 V4 encounters use painted miniature boards. Press **Q** or **E** to rotate the board and **Home** to reset the view. The halo follows the current actor, even while you inspect another unit.
 
@@ -141,6 +141,8 @@ The first Heroic win in each chapter awards a weapon, armour, gem and summon. Yo
 In V3 use **Settings → Battle lens** or the lens control in battle. **Action** keeps the field sharp for planning and softens distant scenery in close shots. **Diorama** tilts the field and keeps the foreground and far shore soft. **Sharp** keeps every distance in focus. You can still rotate, pan and zoom with any lens.
 
 All editions have **Auto** by the camera controls. Press **Shift+A** to toggle it or **Esc** to stop after the current order. Auto spends no supplies, pauses when the page is hidden and starts off after every load.
+
+In V4, choose **Cinematic** beside Stop auto, or press **Shift+C**, to hide the controls and film the battle. The camera keeps one steady angle and moves only when the next action would leave the frame. A finishing blow plays in slow motion, and after victory it settles on the company. Tap or move the pointer for **Show controls** and **Stop auto**. **Esc** brings the controls back while Auto keeps playing. V4 remembers the choice for the next time you start Auto. Reduced motion keeps a still, wide view.
 
 On the V2 and V3 campaign timeline, a hero has 3 action points (AP) per round. A move costs 1 AP, most attacks cost 2 and Guard spends the balance. The next enemy acts as soon as the hero runs out of AP or passes. Inspect other portraits without skipping the current turn. A saved battle keeps its deployed gear and party when you visit the village. Finish or restart that encounter to field the new team. Battles saved before initiative keep their original turn rules until then.
 

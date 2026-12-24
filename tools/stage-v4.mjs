@@ -28,7 +28,7 @@ export function* illuminatedPages(){
    .replace(/(["'])\/v3\/(?=[a-z]+\/[?#"'])/g,'$1/v4/')
    .replace('</head>','<script src="/v4/compat.js"></script>\n<link rel="stylesheet" href="/v4/icon.css">\n</head>');
   if(page==='glassfen'||html.includes('/v3/command/command.css')){
-   const styles=['combat','rail','matchup',...(page==='glassfen'?['squares']:[])];
+   const styles=['combat','rail','matchup','cinematic',...(page==='glassfen'?['squares']:[])];
    output=output.replace('</head>',styles.map(name=>'<link rel="stylesheet" href="/v4/ui/'+name+'.css">\n').join('')+'</head>');
    // Version 4a: the light gilded console, menus and results over the painted boards.
    // The campaign command rail and the standalone Glassfen HUD each have their own sheet.

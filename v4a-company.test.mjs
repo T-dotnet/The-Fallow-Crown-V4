@@ -8,7 +8,14 @@ test('the company dais opens on the campaign save, not the diorama practice save
  const page=read('v4/company/stone.html');
  assert.match(page,/\/v4\/diorama\/company\/company\.mjs/);
  assert.doesNotMatch(page,/private-save|veteran/);
- assert.match(read('v4/diorama/company/company.mjs'),/company\(new URLSearchParams\(location\.search\)\)/);
+ const code=read('v4/diorama/company/company.mjs');
+ assert.match(code,/asked=new URLSearchParams\(location\.search\),book=company\(asked\)/);
+ assert.doesNotMatch(code,/__place|\/v4\/diorama\/(village|phoenix)\/|'\/v3\//,'no study doors and no V3 addresses');
+});
+
+test('the company keeps the bag, camp supports and party swap of V4',()=>{
+ const code=read('v4/diorama/company/company.mjs');
+ for(const piece of [/tool\('bag','Bag','bag'\)/,/tool\('supports','Supports','hire'\)/,/data-act="swap"/])assert.match(code,piece);
 });
 
 test('every battle page wears the light console that matches its command bar',()=>{

@@ -1,0 +1,29 @@
+/* Cinematic Auto battle. The field alone between two bars of film black. */
+.cine-enter,.cine-controls button{
+ font:600 13px/1 Cinzel,serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;
+ min-height:40px;padding:0 18px;color:#ffe9b8;background:#101320e8;border:1px solid #c9a45a;border-radius:3px;
+}
+.cine-enter:focus-visible,.cine-controls button:focus-visible{outline:3px solid #fff9b4;outline-offset:2px}
+/* Offered beside Stop auto while the battle plays itself. */
+#play .cine-enter{position:fixed;z-index:6;left:50%;top:70%;pointer-events:auto}
+#play .cine-enter[hidden],.cine[hidden]{display:none}
+#play.cinematic > :not(#court,#persistence,.cine){opacity:0!important;pointer-events:none!important}
+#play .cine{position:fixed;inset:0;z-index:20;overflow:hidden;touch-action:none;cursor:none}
+#play .cine.awake,#play .cine:focus-within{cursor:default}
+.cine-bar{
+ position:absolute;left:0;right:0;height:clamp(20px,7.5vh,76px);background:#05060b;pointer-events:none;
+ animation:cine-close .7s cubic-bezier(.2,.7,.2,1) both;
+}
+.cine-bar:first-child{top:0;transform-origin:top}
+.cine-bar:nth-child(2){bottom:0;transform-origin:bottom}
+@media (orientation:portrait){.cine-bar{height:clamp(24px,5.5vh,60px)}}
+@keyframes cine-close{from{transform:scaleY(0)}}
+.cine-controls{
+ position:absolute;left:0;right:0;bottom:max(calc(env(safe-area-inset-bottom) + 10px),2vh);
+ display:flex;justify-content:center;gap:10px;opacity:0;transition:opacity .35s;
+}
+.cine-controls button{pointer-events:none}
+.cine.awake .cine-controls,.cine-controls:focus-within{opacity:1}
+.cine.awake .cine-controls button,.cine-controls button:focus-visible{pointer-events:auto}
+.cine-note{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+@media (prefers-reduced-motion:reduce){.cine-bar{animation:none}.cine-controls{transition:none}}

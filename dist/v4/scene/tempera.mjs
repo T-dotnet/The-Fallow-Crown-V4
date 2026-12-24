@@ -313,9 +313,9 @@ export function workshop(art){
  }
  // The acting rig can differ from the incoming player's active id while
  // a turn is resolving. A cursor or inspection never changes ownership.
- function turn(state,event){
+ function turn(state,event,bare=false){
   const id=event?.kind==='inspect'?state.active:event?.actor??state.active;
-  const done=state.result||event?.kind==='win'||event?.kind==='loss';
+  const done=bare||state.result||event?.kind==='win'||event?.kind==='loss';
   const alive=!done&&state.units.some(u=>u.id===id&&u.hp>0&&!u.dead&&!u.safe&&!u.yielded);
   current=alive?mounts.get(id):null;
  }
