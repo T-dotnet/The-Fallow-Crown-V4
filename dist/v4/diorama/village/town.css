@@ -93,7 +93,7 @@ body {background:#0c2129;color:var(--paper);font:500 17px/1.3 var(--ui)}
 /* The shared trade counter, in this page's colours */
 .v-market .town-stock {flex:1;min-height:0;display:grid}
 .v-market .fc-exchange.fc-exchange {height:100%;max-height:none;min-height:0;background:none;border:0;box-shadow:none;border-radius:0;font-family:var(--ui)}
-.v-board {overflow:auto;padding:14px;gap:12px}
+.v-list {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .v-board article {display:grid;grid-template-columns:128px 1fr;gap:16px;padding:12px;border-radius:14px;background:#061b2480;box-shadow:inset 0 0 0 1px var(--hair)}
 .v-board img {width:128px;height:100%;min-height:128px;object-fit:cover;border-radius:9px}
 .v-board h2 {font:600 21px/1.15 Cinzel,Georgia,serif}.v-board small {display:block;margin:4px 0 7px;font-size:15px;color:var(--lampgold)}
@@ -119,6 +119,7 @@ dialog::backdrop {background:#03121ab3}
  .v-head {padding-top:max(10px,env(safe-area-inset-top));gap:8px}
  .v-title {gap:10px}.v-title h1 {font-size:clamp(18px,5.6vw,24px)}.v-title p {font-size:14px}
  #folio .v-round {width:44px;height:44px}
+ #folio .v-chip span {display:none}
  #folio .v-chip {min-height:44px;padding:0 11px;gap:5px}
  .v-chip.v-silver span {display:none}
  .v-dock {right:12px;border-radius:16px}
@@ -152,3 +153,5 @@ dialog::backdrop {background:#03121ab3}
  .v-lens {grid-auto-flow:column;top:64px;transform:none}
 }
 @media(prefers-reduced-motion:reduce){#quay canvas,#folio * {transition:none!important}}
+.v-board a.v-primary {display:inline-flex;align-items:center;margin-top:12px;text-decoration:none}
+#folio .v-menu {padding:0 12px}
