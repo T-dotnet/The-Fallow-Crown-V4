@@ -75,6 +75,11 @@
   const place={town:'Varda',market:'Gilt & Glass',tavern:'The Rain Barrel',contracts:'Tavern contracts'}[screen];
   load.querySelector('h1').textContent=place;
   load.querySelector('#loading').textContent=screen==='town'?'Entering Varda…':'Opening '+place+'…';
+ }else{
+  const load=document.getElementById('load');
+  load.classList.add('city-arrival-screen');
+  load.querySelector('small').textContent='Act III';
+  load.querySelector('h1').textContent='Varda';
  }
 </script>
 <noscript><div id="no-script">

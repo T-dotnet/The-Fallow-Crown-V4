@@ -113,3 +113,6 @@ body {background:#0a1424}
 @media(max-height:560px) and (min-width:700px){.c-moves {display:none}[data-page=member] .v-dock {display:none}.c-person,.c-stats {padding-block:4px}.v-stats.c-stats div {padding:3px}.c-card small {display:none}.c-card :is(img,i) {width:36px;height:36px}}
 /* Narrow phones keep the books as marks beside the title. */
 @media(max-width:699px){.v-head a.v-chip span {display:none}#folio .v-head a.v-chip {padding:0 8px}.v-head nav {gap:0}}
+
+/* The arrival inscription leaves once the dais is set. */
+body[data-ready=true] #company-loading{display:none}
