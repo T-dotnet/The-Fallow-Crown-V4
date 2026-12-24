@@ -27,8 +27,9 @@ body {background:#0a1424}
 .c-sheet {width:clamp(440px,39vw,580px)}
 [data-page=member] .v-dock {right:calc(clamp(440px,39vw,580px) + max(18px,env(safe-area-inset-right)) + 14px);left:var(--pad);width:fit-content;max-width:calc(100% - clamp(440px,39vw,580px) - 50px);grid-template-columns:auto minmax(0,auto)}
 [data-page=member] .c-card {min-width:66px;font-size:15px}[data-page=member] .c-card :is(img,i) {width:44px;height:44px}[data-page=member] .c-card small {display:none}
-.c-person {display:flex;align-items:center;gap:10px;padding:12px 12px 8px}
-.c-person>div {flex:1;min-width:0}
+.c-person {display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 12px 8px}
+.c-person>div {flex:1 1 170px;min-width:0}
+.c-person .c-step[data-val="-1"] {margin-left:auto}
 .c-person h2 {font:600 25px/1.1 Cinzel,Georgia,serif;white-space:nowrap}
 .c-person p {margin-top:3px;color:var(--lampgold);font-size:16px;line-height:1.2}
 #folio .c-step {width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:10px;box-shadow:inset 0 0 0 1px var(--hair)}
