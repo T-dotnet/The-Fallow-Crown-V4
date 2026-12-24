@@ -34,6 +34,7 @@ function pedestal(art){
  m.bake(art.solids,art.paint);
 }
 
+import {tint} from '../v4/company/skins.mjs';
 export async function fitting(figure){
  const canvas=figure.querySelector('canvas'),art=await makePaint(canvas);
  fittingRoom(art);
@@ -131,6 +132,7 @@ export async function fitting(figure){
   if(!cache.has(id)){
    const actor=p.recruit?recruit(p.recruit,art):dress(soldier('mara',art),art,p);
    if(!p.recruit)actor.fitting={job:p.job,weapon:p.weapon,shield:p.shield};
+   if(art.illumination)tint(actor);
    cache.set(id,actor);
   }
   current=cache.get(id);

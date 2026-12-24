@@ -1,4 +1,4 @@
-.reliquary .rq-panel nav.rq-hero-nav{grid-template-columns:1fr 1.15fr 1fr .85fr .77fr;gap:.38em}
+.reliquary .rq-panel nav.rq-hero-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:.38em}
 .reliquary .rq-panel nav.rq-hero-nav button{padding-inline:.25em}
 .reliquary .rq-panel nav.rq-hero-nav small{white-space:nowrap}
 .rq-calls .rq-medal .portrait{width:100%;height:auto}
@@ -11,6 +11,7 @@
 .hq-cabinet[data-set=stormlift]{--hq-flare:#9346c484;--hq-enamel:#25244e}
 .hq-cabinet[data-set=daybreak]{--hq-flare:#be521bbc;--hq-enamel:#421622}
 .hq-sets{grid-template-columns:repeat(4,minmax(0,1fr));gap:.44em}
+.hq-sets{container:heroic-sets / inline-size}
 .hq-places,.hq-trio{grid-template-columns:repeat(3,minmax(0,1fr));gap:.58em}
 .reliquary .hq-sets button{gap:1em;padding:.35em}
 .hq-sets .portrait{display:block;width:clamp(49px,9dvh,6em);max-width:38%;filter:drop-shadow(0 3px 4px #0e021a)}
@@ -65,6 +66,12 @@
 .hq-item .hq-action small{justify-content:center;line-height:1.22}
 .reliquary .hq-action [data-worn=false]::before{background:linear-gradient(135deg,#164145,#176555 62%,#0e363b)}
 .reliquary .hq-action [data-worn=true]::before{background:linear-gradient(135deg,#461027,#8f2f25 62%,#461226)}
+@container heroic-sets (max-width:740px){
+ .reliquary .hq-sets button{flex-direction:column;gap:.3em;text-align:center}
+ .hq-sets .portrait{width:clamp(40px,6dvh,62px);max-width:70%}
+ .hq-sets span{font-size:1.04em;overflow-wrap:normal}
+ .hq-sets span small{justify-content:center}
+}
 @media(max-width:850px){
  .reliquary .rq-panel nav.rq-hero-nav :is(i,.sigil){display:none}
  .reliquary .hq-sets button{gap:.53em}
@@ -88,7 +95,7 @@
  .reliquary .hq-item .hq-action button{font-size:.92em;padding-inline:.27em}
 }
 @media(max-width:540px){
- .reliquary .rq-panel nav.rq-hero-nav{grid-template-columns:1fr 1.36fr 1fr .8fr .78fr;gap:3px}
+ .reliquary .rq-panel nav.rq-hero-nav{gap:3px}
  .reliquary .rq-panel nav.rq-hero-nav button{font-size:clamp(13px,3.8vw,16px);padding-inline:1px;letter-spacing:-.012em}
  .hq-sets,.hq-places{gap:4px}
  .reliquary .hq-sets button{flex-direction:column;gap:3px;padding:.44em .15em;text-align:center}

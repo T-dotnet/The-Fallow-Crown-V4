@@ -90,10 +90,12 @@ function progress(s,win,settlement){
  return '<div class="lo-reward lo-training"><i>'+mark+'</i><div><b>'+esc(label)+'</b><p>'+
   (to>from?'<strong>'+level+'</strong>':level)+' · '+next+'</p>'+unlocks+'</div></div>';
 }
-function honours(c,profile,first,points){
+function honours(c,profile,first,points,loot){
  if(!profile.cleared?.includes(c.id))return '<p class="lo-alert">This victory has not been saved.</p>';
  const gem=gems.find(g=>g.district===c.id),gift=prize(c.id);
- const purse=reward(glyph('coin'),purseFor(c.id,!first)+' silver','Purse · '+profile.silver+' silver');
+ const items=['hide','horn','shield','blade'].filter(k=>loot?.[k]).map(k=>loot[k]+' × '+k).join(' · ');
+ if(items)points+=reward(glyph('bag'),'Field loot',items);
+ const purse=reward(glyph('coin'),(purseFor(c.id,!first)+(loot?.silver||0))+' silver','Purse · '+profile.silver+' silver');
  const jewel=gem?reward(gemArt(gem.id),'Gem · '+gem.name,'Fit this '+names[gem.element].toLowerCase()+' gem at the Jeweller.'):'';
  const relic=gift?reward(glyph(gift.mark),'Relic · '+gift.relic,gift.perk)+
   reward(glyph(gift.order),'Summon · '+gift.label,gift.effect):'';
@@ -138,14 +140,14 @@ function result(s,c,win,profile,first,rules,settlement,mode,heroic){
  const ferry=c.id==='seedvault'&&s.evacuated?'Ferries saved · '+s.evacuated+' of 2. Each hero gains '+(3*s.evacuated)+' HP at the dam.':'';
  const earned=settlement?.training,gift=prize(c.id);
  const jp=earned?.gain??(settlement?0:trainingReward(win?'win':'loss'));
- const extras=win?error?'':honours(c,profile,first,points)+'<p class="lo-next">'+esc(continuation)+'</p>':
+ const extras=win?error?'':honours(c,profile,first,points,s.loot)+'<p class="lo-next">'+esc(continuation)+'</p>':
   '<section class="lo-spoils"><p>'+esc(c.tip)+'</p>'+(error?'':points)+'</section>';
  const primary=win?route('ending',c.contract?'Finish request':next?'Continue':'Watch finale','play','class="resolve" data-primary data-ending'+(!c.contract&&next?' aria-label="Continue to closing scene"':'')):
   '<button type="button" class="resolve" data-primary data-restart>'+glyph('replay')+'Retry</button>';
  const standout=win&&gift?{highlight:'Summon · '+gift.label,awardIcon:gift.order}:
   earned?.opened?.length?{highlight:'New job · '+job(earned.opened[0]).name,awardIcon:'job-'+earned.opened[0]}:{};
  return resultSheet({won:win,id:'lo-title',chapter:c.title,caption,error,
-  copy:win?error?'':ferry:c.goal,gains:winnings({jp,silver:win?purseFor(c.id,!first):0}),...standout,
+  copy:win?error?'':ferry:c.goal,gains:winnings({jp,silver:win?purseFor(c.id,!first)+(s.loot?.silver||0):0}),...standout,
   primary,secondary:c.contract?route('village','Village','home'):route('atlas','Map','map'),
   challenge:win&&!error?invitation(mode,first):'',extra:extras,label:win?'View rewards':'Battle tips & progress'});
 }

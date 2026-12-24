@@ -527,7 +527,7 @@ export function createHud(send){
    title='Restart the encounter?';body=(journey?'<p>Replay with your current party, gear and supplies. This clears the orders and unbanked JP for this battle. Spent items stay spent.</p>':'<p>Your orders from this battle will be cleared. Campaign saves are separate.</p>')+row('restart','Restart','replay');
   }else{
    const restartNote=isV4()?'Restart to apply party and gear changes.':'Restart to use your current party, gear and supplies.';
-   const company=journey?mapLink()+field.companyLinks(vm,route)+(!s.result&&(!s.bag||field.destinations(mapId).deployed)?'<p class="resume-note">'+restartNote+'</p>':''):'<p>Version '+(isV4()?'4':third?'3':'2')+' · Standalone encounter</p>';
+   const company=journey?mapLink()+field.companyLinks(vm,route)+(!s.result&&(!s.bag||field.destinations(mapId).deployed)?'<p class="resume-note">'+restartNote+'</p>':''):'<p>Version '+(isV4()?'5':third?'3':'2')+' · Standalone encounter</p>';
    const autoplay=s.result?'':row('auto','Auto battle',vm.auto?'pause':'play',vm.auto?'On':'Off')+
     (isV4()?'<div class="auto-note">Uses no supplies. Stop at any time.</div>':'<p class="auto-note">Plays turns without using supplies. Stop at any time, even during an animation.</p>');
    title=titleOfBattle;

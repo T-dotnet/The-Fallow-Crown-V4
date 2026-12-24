@@ -1,5 +1,7 @@
 # The Fallow Crown
 
+This is **Version 4a**: the V4 campaign and painted boards, with the Version 5 interface and company diorama. Folder names, addresses and saves are the same as V4, so installing it replaces a local V4 copy.
+
 Play the [V3 campaign](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/), [The Flood Ledger](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/) or [open the gallery](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/screens/). The repository keeps the original game history. The static game runs in a mobile or desktop browser with WebGL 2.
 
 ## Run locally
@@ -33,6 +35,11 @@ Set `FALLOW_WISHLIST_DB` to a private scratch file outside `dist` when testing s
 | [First battle](http://127.0.0.1:8004/v4/first/?journey=1) | Play Glassfen with campaign progress. |
 | [Chapters](http://127.0.0.1:8004/v4/acts/) | Choose a chapter or watch an opening. |
 | [The Company](http://127.0.0.1:8004/v4/show/?hero=mara) | Inspect the models, rotate the stage and replay actions. |
+| [Company](http://127.0.0.1:8004/v4/company/stone.html) | The company on its dais. Use **Company** on a campaign map to manage that act’s company. |
+
+Click a figure or its card to open its sheet. **Gear** changes Mara’s job, weapon and armour. **Skills** equips and learns skills. In Acts I and II it opens the skill books. **Gems** (from Act III), **Summons** and **Colours** cover the rest. Drag to turn a figure, and scroll or pinch to zoom. The arrow keys step between figures and Esc closes the sheet.
+
+From a companion’s sheet, choose **Join party**, **To reserve** or **Swap places**. Each change is saved at once. **Bag**, **Gem forge** and **Supports** sit at the top of the page when the act has them.
 
 All 42 V4 encounters use painted miniature boards. Press **Q** or **E** to rotate the board and **Home** to reset the view. The halo follows the current actor, even while you inspect another unit.
 

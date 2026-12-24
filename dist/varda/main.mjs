@@ -1,3 +1,4 @@
+import {isV4} from '../v3/routes.mjs';
 import {entry} from './loading.mjs';
 import {openCampaign} from './save.mjs';
 
@@ -57,6 +58,7 @@ async function boot(){
  root.removeAttribute('aria-busy');
  load.hidden=true;
  document.body.dataset.ready='true';
+ if(page==='atlas'&&isV4()&&!capture)(await import('./welcome.mjs')).welcome(ctx);
  // A cached view cannot write an older company over a more recent one.
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
  addEventListener('storage',e=>{if(!e.key||e.key===ctx.key)location.reload()});
