@@ -13,6 +13,30 @@ export function ignition(s,e){
  return {fire:e.to};
 }
 
+// Interrupted or frozen, a figure slumps until the rules let it act again.
+export const dazed=(s,u)=>!!u.frozen||!!s.intents?.some(i=>i.actor===u.id&&i.interrupted);
+// The rules may change a figure after the last clip has played, as when a
+// new warning is laid. That clip carries the change, so a figure comes
+// round, or out of its daze, instead of jumping once control returns.
+export function settle(s,events,rested){
+ if(!events.length)return events;
+ const played=events.reduce(motion,s),turn={};
+ const rouse=[],slump=[];
+ for(const u of rested.units){
+  const v=played.units.find(x=>x.id===u.id);
+  if(!v||!u.hp)continue;
+  if(Math.abs(Math.atan2(Math.sin(u.face-v.face),Math.cos(u.face-v.face)))>.01)turn[u.id]=u.face;
+  if(dazed(played,v)!==dazed(rested,u))(dazed(rested,u)?slump:rouse).push(u.id);
+ }
+ if(!rouse.length&&!slump.length&&!Object.keys(turn).length)return events;
+ return [...events.slice(0,-1),{...events.at(-1),turn,rouse,slump}];
+}
+// A battle decided after the tide ends before the rules reach the new
+// round, which leaves the guards flagged though the tide took them down.
+export function lowered(s,events){
+ if(!s.result||!s.units.some(u=>u.guard)||!events.some(e=>e.kind==='tide'))return s;
+ return {...s,units:s.units.map(u=>({...u,guard:false}))};
+}
 // The authoritative next state is committed only after the event queue
 // finishes. Advance visible terrain between clips without mutating either
 // that state or the tactical preview on which the animation started.
