@@ -121,7 +121,7 @@ vec3 expressionInk(vec3 ink,vec3 rest){
 
 // Give one sculpted head its own copy of the face program. The returned
 // weights are the brow, lid, smile and jaw channels sampled by the shader.
-export function fitFace(actor,paint,profile,closeGrin=false){
+export function fitFace(actor,paint,profile,closeGrin=false,copy=false){
  const head=actor.neck?.children.find(part=>part.isMesh&&
   part.geometry.attributes.surface?.array.some(tag=>(tag&127)===profile.tag));
  if(!head?.material?.isShaderMaterial||head.material.uniforms?.expression)return null;
@@ -129,7 +129,13 @@ export function fitFace(actor,paint,profile,closeGrin=false){
  const base=head.material;
  // Mara shares the stage material. The companions already own their face
  // materials, including the async texture loader and disposal callback.
- const material=base===paint?new ShaderMaterial({side:base.side,uniforms:{...base.uniforms}}):base;
+ // A finished figure may share both with its neighbours, so it asks for a copy.
+ const material=copy||base===paint?new ShaderMaterial({side:base.side,uniforms:{...base.uniforms}}):base;
+ if(material!==base&&copy){
+  Object.assign(material,{defines:{...base.defines},transparent:base.transparent,
+   depthWrite:base.depthWrite,userData:base.userData});
+  if(Object.hasOwn(base,'onBeforeRender'))material.onBeforeRender=(...v)=>base.onBeforeRender(...v);
+ }
  material.vertexShader=vertex+base.vertexShader;
  material.fragmentShader=fragment+base.fragmentShader;
  const weights=new Vector4(0,0,0,0);

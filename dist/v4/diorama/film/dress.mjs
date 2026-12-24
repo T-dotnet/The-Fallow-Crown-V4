@@ -1,6 +1,10 @@
-// The cast wears the same sculpts as the V4 field: tailored sleeves and
-// greaves, the new headpieces, the painted surfaces and a working face.
+// The cast of a V5 cut scene is the company from the dioramas: V4's costume
+// and paint, the rounder forms, combed hair and carved surfaces of the study,
+// and a working face. In that order, so added headpieces are finished too and
+// the face goes onto the material the figure ends up with.
 import {fitStance} from '../../scene/stance.mjs';
+import {finish} from '../campaign/figures.mjs';
+import {detail} from '../figures.mjs';
 import {giveFace} from './faces.mjs';
 
 const dressed=new WeakSet();
@@ -9,6 +13,10 @@ export function dressActor(art,actor,job){
  dressed.add(actor);
  art.illumination?.dressForFilm(actor,job);
  if(!actor.civilian)fitStance(actor);
+ // Mara and the companions arrive waiting for their detail. Residents,
+ // wardens and guests get the same finish here.
+ finish(actor);
+ if(!actor.detailed)detail({[actor.id]:actor},{units:[{id:actor.id,side:'hero'}]});
  giveFace(actor,art.paint);
  return actor;
 }

@@ -112,6 +112,9 @@ function page(name){
   if(!s.includes(tag))throw Error(name+' opens its page another way now');
   s=s.replace(tag,tag+' data-paint="v4"');
  }
+ // This package is Version 5: every cut scene gets its performance.
+ if(!s.includes('<html '))throw Error(name+' opens its page another way now');
+ s=s.replace('<html ','<html data-cinema="v5" ');
  const base=s.match(/<base href="([^"]+)">/)?.[1]||P.dirname(src)+'/',battle=!screens.includes(name)&&!['village','company'].includes(name);
  const at=u=>{const [p,h='']=u.split(/(?=[?#])/),t=P.resolve(base,p);if(t.endsWith('.css')){style(t);return '..'+flat(t)}take(t,src);return '..'+t+h};
  const script=t=>'../js/'+(screens.includes(name)?starts[t]:t==='/v2/acts/arrival.mjs'?'arrival':t==='/varda/loading.mjs'?'ward-curtain':name)+'.js';

@@ -1,15 +1,30 @@
-// Render every shot of every V5 cut scene and report errors or fallbacks.
-// Serve dist, then: node tools/qa/v5-films.cjs http://127.0.0.1:8000 /tmp/films [filter]
-// EDITION=v4 renders the same frames from V4 for comparison. REDUCE=1 asks for
-// reduced motion.
+// Render every shot of every V5 cut scene and report errors or fallbacks. Serve
+// dist, then: node tools/qa/v5-films.cjs http://127.0.0.1:8000 /tmp/films [filter]
+// The source pages are dressed as tools/stage-diorama.mjs packages them: V5 and
+// V4-paint flags, and the dioramas' figures. EDITION=v3 renders the same shots
+// without them, for comparison. REDUCE=1 asks for reduced motion.
 const {chromium}=require('playwright');
 const fs=require('node:fs');
 const [base,out,filter='']=process.argv.slice(2);
-const edition=process.env.EDITION||'v5';
+const packaged=process.env.EDITION!=='v3';
 const size={width:+(process.env.WIDTH||640),height:+(process.env.HEIGHT||400)};
-const scene='/'+edition+'/scene/?battle=glassfen&when=in';
+const scene='/v3/scene/?battle=glassfen&when=in';
+const lantern=id=>'/v3/lantern/?v=3&screen=map&battle='+id;
+const swaps=['motion','figures','companions'].map(k=>['/shrine/'+k+'.mjs',k]);
+const importmap=JSON.stringify({
+ imports:Object.fromEntries(swaps.map(([from,k])=>[from,'/v4/diorama/campaign/'+k+'.mjs'])),
+ scopes:{'/v4/diorama/':Object.fromEntries(swaps.map(([from])=>[from,from]))}
+});
+async function dress(page){
+ if(!packaged)return;
+ await page.route(url=>url.pathname.endsWith('/'),async route=>{
+  const response=await route.fetch(),html=await response.text();
+  await route.fulfill({response,body:html
+   .replace('<html ','<html data-cinema="v5" data-paint="v4" ')
+   .replace('<head>','<head><script type="importmap">'+importmap+'</script>')});
+ });
+}
 const reducedMotion=process.env.REDUCE?'reduce':'no-preference';
-const lantern=id=>'/'+edition+'/lantern/?v=3&screen=map&battle='+id;
 
 async function catalogue(page){
  await page.goto(base+scene);
@@ -78,6 +93,7 @@ async function start(film){
  fs.mkdirSync(out,{recursive:true});
  const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
  const first=await browser.newPage({viewport:size});
+ await dress(first);
  const list=(await catalogue(first)).filter(f=>new RegExp(filter).test(f.id));
  await first.close();
  console.log(list.length+' films');
@@ -85,6 +101,7 @@ async function start(film){
  for(const film of list){
   const page=await browser.newPage({viewport:size,reducedMotion});
   const problems=[];
+  await dress(page);
   page.on('pageerror',e=>problems.push(e.message));
   page.on('console',m=>{
    const text=m.text();

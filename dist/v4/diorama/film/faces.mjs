@@ -30,8 +30,8 @@ export function giveFace(actor,paint){
  if(actor?.face)return actor.face;
  const key=faceKey(actor);
  if(!Object.hasOwn(castFaces,key))return null;
- return fitFace(actor,paint,castFaces[key],key==='archer');
+ return fitFace(actor,paint,castFaces[key],key==='archer',true);
 }
 
 // Petar's head is carved apart from the shared rig, on the same height marks.
-export const fitHead=(mesh,paint,key)=>fitFace({neck:{children:[mesh]}},paint,castFaces[key]);
+export const fitHead=(mesh,paint,key)=>fitFace({neck:{children:[mesh]}},paint,castFaces[key],false,true);
