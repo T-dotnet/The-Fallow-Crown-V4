@@ -225,7 +225,7 @@ function update(now){
   tracking:!!film||follow&&focus.live,
   manual:!film&&!phone&&!follow&&!play?.auto&&clip&&!summon(clip.event),
   selected:vm.pending&&vm.target,locked:film?undefined:locked?.id,
-  ...(film?{base:film.base,zoom:1,cinema:true,film:true}:{})}):shot;
+  ...(film?{base:film.base,zoom:1,cinema:true,film:{time:now/1000}}:{})}):shot;
  const target=vm.pending?vm.target:keyboard||legal().includes(vm.cursor)?vm.cursor:'';
  const bare=!!film;
  world.draw({state,time:clock,view:displayed,clip,mode:presenting||bare?'':vm.mode,target:bare?'':target,reduce:vm.reduce,redraw:dirty,clean:presenting||bare||vm.clean,bare});
