@@ -25,8 +25,9 @@ const ward={
  panels:[
   district('stormlift',69,62,915,[419,154,428,316,75],[36,4,36,55]),
   district('quarry',20,445,863,[340,724,404,308,85],[8,43,65,21]),
-  district('rimeway',715,433,867,[1475,637,406,345,82],[45,22,55,50]),
-  district('firebird',799,62,852,[1305,205,391,272,88],[54,6,40,44],[937,62,1610,430])
+  district('rimeway',715,433,867,[1475,637,406,345,82],[45,22,55,50])
+  // Lantern Gate has no close-up: firebird.webp is a different scene from
+  // the wheel and towers on ward.webp, so the master stays while zooming.
  ],
  // Keep both masons' haloes and the village visible at the first stop.
  // The later stops need room for the domes, pulleys and the phoenix.
