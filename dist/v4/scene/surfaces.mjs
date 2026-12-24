@@ -44,6 +44,7 @@ float reliefHeight(vec3 p,vec2 b,vec2 s,bool chart,vec3 fade){
   float u=s.x,v=-s.y;
   return .0024*reliefNoise(vec3(u*2.1,v*.21,1.))*medium+.0021*reliefNoise(vec3(u*8.5+.6*sin(v*.8),v*.19,5.))*medium+.0009*reliefNoise(vec3(u*21.+.9*sin(v*.6),v*.14,9.))*fine;
  }
+ /* beast */
  return 0.;
 }
 `;
@@ -100,6 +101,7 @@ const layer=`
    glaze=mix(vec3(.55,.44,.45),vec3(1.4,1.36,1.27),smoothstep(.2,.8,tone_));
    sheen=vec3(1.,.69,.38);shine=.3;depth=1.;
   }
+  /* beast */
   if(depth>0.){
    // Tilt the light across the relief without changing the silhouette.
    vec3 px=dFdx(world),py=dFdy(world),r1=cross(py,n),r2=cross(n,px);
@@ -119,21 +121,56 @@ const layer=`
   }
  }
 `;
+// Hide, horn and scale, for the beasts and their riders.
+const beastHeight=`
+ if(abs(mode)<.25||abs(mode-17.)<.25)return .0011*reliefNoise(p*52.)*medium+.0009*reliefPebble(p*128.)*fine+.0005*reliefNoise(p*vec3(210.,60.,210.))*fine;
+ if(abs(mode-16.)<.25)return .0016*reliefNoise(vec3(p.x*150.,p.y*34.+reliefNoise(p*30.)*2.,p.z*60.))*medium+.0008*reliefNoise(vec3(p.x*330.,p.y*70.,p.z*130.))*fine;
+ if(abs(mode-18.)<.25)return .0012*reliefPebble(p*96.)*medium;
+`;
+const beastLayer=`
+  else if(abs(mode)<.25||abs(mode-17.)<.25){
+   float grain=reliefPebble(rp*128.),streak=reliefNoise(rp*vec3(210.,60.,210.));
+   glaze=mix(vec3(.80,.77,.84),vec3(1.16,1.11,1.05),.6*cloud+.4*mottle)*mix(1.,.78+.34*grain,.6*fine)*(.93+.14*streak*fine);
+   sheen=vec3(1.,.9,.74);shine=.17;depth=1.;
+  }else if(abs(mode-16.)<.25){
+   float tuft=reliefNoise(vec3(rp.x*150.,rp.y*34.+reliefNoise(rp*30.)*2.,rp.z*60.));
+   glaze=mix(vec3(.70,.74,.84),vec3(1.22,1.21,1.17),.55*tuft+.45*cloud);
+   sheen=vec3(.86,.93,1.);shine=.12;depth=1.;
+  }else if(abs(mode-18.)<.25){
+   glaze=vec3(.72)+.44*mix(.6,reliefPebble(rp*96.),medium);
+   sheen=vec3(.8,1.,.95);shine=.42;depth=.9;
+  }
+`;
 const marker='// Roll off sunlit stone';
 const made=new WeakMap();
-function finish(base){
- if(made.has(base))return made.get(base);
+// `grain` is the size of the surface: a giant wears a coarser hide.
+function finish(base,beast,grain=1){
+ const kept=made.get(base)||{},key=beast+grain;
+ if(kept[key])return kept[key];
  const source=base.fragmentShader;
  if(!source?.includes(marker)||!source.includes('void main(){')||!source.includes('varying float figure'))return base;
+ let lay=layer,relief=helpers;
+ if(beast){
+  relief=relief.replace('/* beast */',beastHeight);lay=lay.replace('/* beast */',beastLayer);
+  // Silver pelts and plumage take a cold shade, where a head of hair is warm.
+  if(beast==='cold')lay=lay.replace('vec3(.55,.44,.45),vec3(1.4,1.36,1.27)','vec3(.66,.72,.84),vec3(1.24,1.25,1.24)').replace('sheen=vec3(1.,.69,.38);shine=.3','sheen=vec3(.82,.93,1.);shine=.16');
+ }
+ // Gilding on that scale is burnished, not hammered.
+ if(grain!==1)relief=relief.replace('.0013*reliefNoise(p*118.)*medium+.0005*reliefNoise(p*260.)*fine','.00042*reliefNoise(p*118.)*medium+.0004*reliefNoise(p*260.)*fine');
+ if(grain!==1)lay=lay.replace('vec3 rp=restPoint;','vec3 rp=restPoint*'+(1/grain).toFixed(4)+';').replace('grad*1.35','grad*'+(1.35*grain).toFixed(3));
  const material=new ShaderMaterial({
   uniforms:base.uniforms,defines:{...base.defines},side:base.side,vertexShader:base.vertexShader,
-  fragmentShader:source.replace('void main(){',()=>helpers+'void main(){').replace(marker,()=>layer+marker)
+  transparent:base.transparent,depthWrite:base.depthWrite,
+  fragmentShader:source.replace('void main(){',()=>relief+'void main(){').replace(marker,()=>lay+marker)
  });
- made.set(base,material);
+ // A portrait sheet trades itself for a larger one the first time it is
+ // seen up close. Both materials read the same slot.
+ if(Object.hasOwn(base,'onBeforeRender'))material.onBeforeRender=(...v)=>base.onBeforeRender(...v);
+ kept[key]=material;made.set(base,kept);
  return material;
 }
-export function finishFigure(actor){
- actor.root.traverse(o=>{if(o.isMesh&&o.geometry.attributes.pigment)o.material=finish(o.material)});
+export function finishFigure(actor,beast='',grain=1){
+ actor.root.traverse(o=>{if(o.isMesh&&o.geometry.attributes.pigment)o.material=finish(o.material,beast,grain)});
  return actor;
 }
 

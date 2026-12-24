@@ -89,14 +89,20 @@ export async function makeStage(canvas,{reduce=false,profile,dye,onframe}){
   if(dirty||from||action!=='idle'||now-last>1000/30)render(now);
   if(!single&&(!reduce||from||action!=='idle'))frame=requestAnimationFrame(loop);
  }
+ // A figure answers anywhere between its feet and its crown, with room
+ // around it for a finger. While one is open, its neighbours still answer.
  function hit(x,y){
   let best='',near=Infinity;
-  for(const {id,p} of open?[place(hero)]:cast){
-   const [ax,ay]=screenPoint([p[0],p[1]+.9,p[2]]),k=innerWidth/view.span,dx=Math.abs(x-ax)/k,dy=Math.abs(y-ay)/k,d=dx+dy*.4;
-   if(dx<.62&&dy<1.15&&d<near){near=d;best=id}
+  for(const {id,p} of cast){
+   if(open&&(id===hero||id.startsWith('open')))continue;
+   const [fx,fy]=screenPoint([p[0],p[1]-.05,p[2]]),[hx,hy]=screenPoint([p[0],p[1]+2,p[2]]);
+   const wide=Math.max(26,Math.abs(fy-hy)*.30),d=Math.abs(x-(fx+hx)/2)/wide;
+   if(d<1&&y>hy-14&&y<fy+18&&d<near){near=d;best=id}
   }
   return best;
  }
+ let hot='';
+ const hover=id=>{canvas.style.cursor=id?'pointer':'grab';if(id!==hot){hot=id;canvas.dispatchEvent(new CustomEvent('hover',{detail:id}))}};
  const screenPoint=p=>art.project(p);
  const fingers=new Map();let spread=0,drag=null;
  const gap=()=>{const [a,b]=fingers.values();return b?Math.hypot(a.x-b.x,a.y-b.y):0};
@@ -106,9 +112,10 @@ export async function makeStage(canvas,{reduce=false,profile,dye,onframe}){
  });
  canvas.addEventListener('pointermove',e=>{
   const old=fingers.get(e.pointerId);
-  if(!old){if(view&&e.pointerType==='mouse')canvas.style.cursor=hit(e.clientX,e.clientY)?'pointer':'grab';return}
+  if(!old){if(view&&e.pointerType==='mouse')hover(hit(e.clientX,e.clientY));return}
   const dx=e.clientX-old.x,dy=e.clientY-old.y;fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.moved=true;
+  // A fingertip rolls as it lifts. Only a real pull turns the view.
+  if(drag&&(fingers.size>1||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>(e.pointerType==='mouse'?6:16)))drag.moved=true;
   if(!drag?.moved)return;from=null;
   const now=gap();
   if(now&&spread){zoom=clamp(zoom*now/spread,.8,3.4);spread=now}
@@ -117,7 +124,7 @@ export async function makeStage(canvas,{reduce=false,profile,dye,onframe}){
   size();wake();
  });
  for(const end of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(end,e=>{
-  if(end==='pointerup'&&drag&&!drag.moved&&drag.id&&fingers.size===1&&!open)canvas.dispatchEvent(new CustomEvent('choose',{detail:drag.id}));
+  if(end==='pointerup'&&drag&&!drag.moved&&drag.id&&fingers.size===1)canvas.dispatchEvent(new CustomEvent('choose',{detail:drag.id}));
   fingers.delete(e.pointerId);spread=gap();if(!fingers.size)drag=null;
  });
  canvas.addEventListener('wheel',e=>{e.preventDefault();from=null;zoom=clamp(zoom*Math.exp(-clamp(e.deltaY,-200,200)*.0018),.8,3.4);if(zoom<=1.05)lift=0;size();wake()},{passive:false});

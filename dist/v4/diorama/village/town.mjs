@@ -5,7 +5,9 @@ import {winterTown} from '../../../shrine/winter-index.mjs';
 import {contracts} from '../../../shrine/winter-story.mjs';
 import {candidates,supplies,trade,tradeNote,purseVictory} from '../../../shrine/provisions.mjs';
 import {icon} from '../../../shrine/icons.mjs';
-import {readProfile,saveProfile} from '../../../v2/acts/profile.mjs';
+import {readProfile,saveProfile,travel} from '../../../v2/acts/profile.mjs';
+import {chapters} from '../../../shrine/chronicle.mjs';
+import {northernChapters} from '../../../shrine/winter-story.mjs';
 import {companionInfo,supplyText} from '../../../v2/acts/kit.mjs';
 import {bulk,mount as mountExchange,provisions} from '../../../shrine/exchange.mjs';
 import {company,hiring,chooseSwap,swapPlaces,navigateCompany,openBag} from '../../../shrine/village-party.mjs';
@@ -20,10 +22,19 @@ const first=c=>c.name.split(' ')[0];
 const portrait=(id,card=false)=>'<img src="'+((card?recruitmentCard:paintedPortrait)(id)||'/shrine/art/ally-'+id+'.jpg')+'" alt="">';
 const seal={archer:'arrow',guard:'guard',mage:'frost',healer:'health',smith:'mallet',scout:'hook'};
 const rooms=['town','tavern','market','contracts'];
-let profile,town,north,page,selected,timer,review;
+// In the packaged campaign this is the village of Acts I and II, on the
+// player's own save and road. Everywhere else it is a study.
+const live=!!globalThis.__place&&!globalThis.__place.study;
+let profile,town,north,page,selected,timer,review,road;
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;');
 
 const query=()=>new URLSearchParams(location.search);
 function address(screen,region=north){
+ if(live){
+  const q=query();for(const k of ['screen','path','companion'])q.delete(k);
+  q.set('region',region?'2':'1');if(screen!=='town')q.set('screen',screen);
+  return location.pathname+'?'+q;
+ }
  const q=new URLSearchParams();
  if(region)q.set('region','2');if(screen!=='town')q.set('screen',screen);
  for(const k of ['capture','view'])if(query().has(k))q.set(k,query().get(k));
@@ -33,12 +44,13 @@ const nameOf=k=>({town:town.name,tavern:town.tavern,market:town.market,contracts
 const goto=(k,content,cls='',extra='')=>'<a class="'+cls+'" data-screen="'+k+'" href="'+address(k)+'"'+extra+'>'+content+'</a>';
 
 function header(){
- const back=page==='town'?'<a class="v-round" id="back" href="/v4/diorama/" aria-label="Back to the dioramas" title="Back to the dioramas">'+icon('left')+'</a>':
+ const back=page==='town'?(live?'<a class="v-round" id="back" href="'+esc(road.back)+'" aria-label="Back" title="Back">':'<a class="v-round" id="back" href="/v4/diorama/" aria-label="Back to the dioramas" title="Back to the dioramas">')+icon('left')+'</a>':
   goto('town',icon('left'),'v-round',' id="back" aria-label="Back to '+town.name+'" title="Back to '+town.name+'"');
  return '<header class="v-head"><div class="v-title">'+back+'<div><h1 tabindex="-1">'+nameOf(page)+'</h1><p>'+
-  (page==='town'?(north?'Winter mills · Act II':'River district · Act I'):town.name)+'</p></div></div>'+
+  (page==='town'?(north?'Winter mills · Act II':'River district · Act I'):town.name)+(live&&road.deployed&&page!=='town'?' · Changes apply after this battle':'')+'</p></div></div>'+
   '<nav aria-label="Company"><button type="button" class="v-chip v-silver" data-act="bag" aria-haspopup="dialog" aria-label="Open bag, '+profile.silver+' silver">'+icon('coin')+'<b>'+profile.silver+'</b><span>silver</span></button>'+
-  '<a class="v-chip" href="/v4/diorama/company/">'+icon('jobs')+'<span>Company</span></a></nav></header>';
+  '<a class="v-chip" href="'+(live?esc(road.jobs):'/v4/diorama/company/')+'">'+icon('jobs')+'<span>Company</span></a>'+
+  (live?'<a class="v-chip v-menu" href="'+road.menu+'" aria-label="Main menu" title="Main menu">'+icon('crown')+'</a>':'')+'</nav></header>';
 }
 function party(){
  const seat=i=>{
@@ -48,18 +60,23 @@ function party(){
  };
  return '<div class="v-party" role="group" aria-label="Travelling party"><div class="v-seat lead"><img src="'+paintedPortrait('mara')+'" alt=""><span>Mara<small>Leads</small></span></div>'+seat(0)+seat(1)+'</div>';
 }
+function onward(){
+ if(!live)return north?['/v4/diorama/phoenix/','Lantern Gate','/v4/art/firebird.webp','Next battle']:['/v4/diorama/play/','Glassfen','/v4/art/glassfen.webp','Next battle'];
+ const {title}=[...chapters,...northernChapters].find(c=>c.id===road.id);
+ return [road.closing||road.launch,title,'/v4/art/thumbs/'+road.id+'.webp',road.closing?'Watch ending':road.pending?'Resume':profile.cleared.includes(road.id)?'Replay':'Next battle'];
+}
 function village(){
  const sign=(k,mark,line)=>'<button type="button" class="v-sign" data-anchor="'+k+'" data-act="visit" data-val="'+k+'"><i>'+icon(mark)+'</i><span>'+nameOf(k)+'<small>'+line+'</small></span></button>';
  const place=(k,mark,name,line)=>goto(k,icon(mark)+'<span>'+name+'<small>'+line+'</small></span>','v-place');
  const hired=company(profile,north).filter(c=>!profile.roster.includes(c.id)).length;
- const other=north?riverTown:winterTown,battle=north?['/v4/diorama/phoenix/','Lantern Gate','firebird']:['/v4/diorama/play/','Glassfen','glassfen'];
+ const other=north?riverTown:winterTown,battle=onward();
  return '<section class="v-signs" aria-label="'+town.name+' shops">'+sign('tavern',north?'loaf':'boot','Recruit companions')+sign('market','store','Buy and sell')+'</section>'+
   '<div class="v-lens" role="group" aria-label="View">'+[['in','Zoom in'],['out','Zoom out'],['reset','Reset view']].map(([k,t])=>'<button type="button" class="v-round" data-act="zoom" data-val="'+k+'" aria-label="'+t+'" title="'+t+'">'+icon(k)+'</button>').join('')+'</div>'+
   '<footer class="v-dock">'+party()+'<nav class="v-places" aria-label="Places">'+
   place('tavern',north?'loaf':'boot','Tavern',hired?hired+' to hire':'Your company')+place('market','trade','Exchange',supplies.reduce((n,i)=>n+profile.bag[i.id],0)+' in bag')+
   (north?place('contracts','quill','Contracts',contracts.filter(c=>!profile.cleared.includes(c.id)).length+' open'):'')+
   '<a class="v-place" data-region="'+(north?1:2)+'" href="'+address('town',!north)+'">'+icon('home')+'<span>'+other.name+'<small>Next village</small></span></a></nav>'+
-  '<a class="v-battle" href="'+battle[0]+'"><img src="'+'/v4/art/'+battle[2]+'.webp'+'" alt=""><span><small>Next battle</small>'+battle[1]+'</span>'+icon('strike')+'</a></footer>';
+  '<a class="v-battle" href="'+esc(battle[0])+'"><img src="'+battle[2]+'" alt=""><span><small>'+battle[3]+'</small>'+battle[1]+'</span>'+icon('strike')+'</a></footer>';
 }
 function pick(c){
  const active=profile.party.includes(c.id),hired=profile.roster.includes(c.id),state=active?'In party':hired?'Reserve':c.cost+' silver';
@@ -84,8 +101,9 @@ function board(){
  const patrons=['Borin · Winter colonies','Zora · Flour convoy','Tovin · Night ferry'];
  return '<div class="v-sheet v-board">'+contracts.map((c,i)=>{
   const won=profile.cleared.includes(c.id),pay=purseVictory(profile,c.id).silver-profile.silver;
-  return '<article><img src="/shrine/art/diary/'+c.id+'.webp" alt=""><div><h2>'+c.title+'</h2><small>'+patrons[i]+'</small><p>'+c.brief+'</p><b>'+icon(won?'confirm':'coin')+(won?'Fulfilled':pay+' silver')+'</b></div></article>';
- }).join('')+'<p class="v-foot">Contracts are fought in the campaign. This study only shows them.</p></div>';
+  return '<article><img src="/shrine/art/diary/'+c.id+'.webp" alt=""><div><h2>'+c.title+'</h2><small>'+patrons[i]+'</small><p>'+c.brief+'</p><b>'+icon(won?'confirm':'coin')+(won?'Fulfilled':pay+' silver')+'</b>'+
+   (live?(trip=>'<a class="v-primary" href="'+esc(trip.launch)+'">'+(trip.pending?'Resume':won?'Replay':'Accept')+'</a>')(travel(c.id,'atlas')):'')+'</div></article>';
+ }).join('')+(live?'':'<p class="v-foot">Contracts are fought in the campaign. This study only shows them.</p>')+'</div>';
 }
 function mountCounter(){
  mountExchange(root.querySelector('.town-stock'),{...review,read:()=>provisions(profile,supplies,supplyText),note:'Mara can use one supply per round.',
@@ -100,11 +118,11 @@ function mountCounter(){
 function render(keep=false){
  const old=keep&&root.contains(document.activeElement)?document.activeElement.dataset:null,scroll=root.querySelector('.v-sheet')?.scrollTop||0,strip=root.querySelector('.v-picks')?.scrollLeft||0;
  const q=query(),before=north;
- north=q.get('region')==='2';profile=readProfile();town=north?winterTown:riverTown;
+ if(live)road=travel();north=live?road.north:q.get('region')==='2';profile=readProfile();town=north?winterTown:riverTown;
  page=rooms.includes(q.get('screen'))&&(north||q.get('screen')!=='contracts')?q.get('screen'):'town';
  if(before!==north&&!company(profile,north).some(c=>c.id===selected))selected=north?'smith':'archer';
  body.dataset.page=page;body.dataset.village=north?'loafbridge':'reedmarket';
- document.title=nameOf(page)+' · The Fallow Crown dioramas';
+ document.title=nameOf(page)+' · The Fallow Crown'+(live?'':' dioramas');
  clearTimeout(timer);notice.hidden=true;
  root.innerHTML=header()+{town:village,tavern,market,contracts:board}[page]();
  if(page==='market')mountCounter();
@@ -173,6 +191,6 @@ addEventListener('keydown',e=>{
 });
 addEventListener('popstate',()=>{if(modal.open)modal.close();render()});
 addEventListener('pageshow',e=>{if(e.persisted)render()});
-addEventListener('storage',e=>{if(!e.key||e.key.startsWith('diorama:fallow.v2.')){if(modal.open)modal.close();render(true)}});
+addEventListener('storage',e=>{if(!e.key||e.key.startsWith((live?'':'diorama:')+'fallow.v2.')){if(modal.open)modal.close();render(true)}});
 render();
 if(query().has('capture'))window.study={get world(){return world},engine:()=>engine};

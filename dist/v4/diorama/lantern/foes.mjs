@@ -6,6 +6,7 @@ export * from '/lantern/foes.mjs';
 import {makeFoes as original,poseFoe as pose} from '/lantern/foes.mjs';
 import {Group} from '../../../shrine/vendor/three.module.min.js';
 import {clamp,smooth} from '../../../shrine/forge.mjs';
+import {carve} from './carve.mjs';
 import {cueOf,topple} from '../realm/performance.mjs';
 
 const {sin,cos,atan2}=Math;
@@ -22,6 +23,7 @@ const builds={
 export async function makeFoes(...given){
  const foes=await original(...given);
  for(const a of Object.values(foes)){
+  carve(a);
   const body=a.body_=new Group();
   body.add(...a.root.children);a.root.add(body);
  }

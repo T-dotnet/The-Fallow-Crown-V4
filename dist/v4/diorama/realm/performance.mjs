@@ -91,7 +91,7 @@ function wounded(p,k,clock){
  p.y-=.034*k;p.lean+=(.115+.022*pant)*k;p.pitch+=(.075-.02*pant)*k;p.tilt+=.045*k;p.guarded+=.4*k;
  p.hand.y-=(.030-.008*pant)*k;p.left.lerp({x:-.17,y:.055+.008*pant,z:.19},.55*k);
 }
-function enrich(a,p,e,t){
+function enrich(a,p,e,t,options){
  const c=cues.get(a),active=e.actor===a.id,kind=active?e.kind:e.attacker===a.id?e.attack:null;
  if(kind&&e.order!=='lunge'){
   if(swings.has(kind)&&!p.blocked)blow(p,t,kind);
@@ -101,7 +101,8 @@ function enrich(a,p,e,t){
  }
  if(!c)return;
  if(!kind&&c.harm)stagger(a,p,t,c);
- if(c.wound&&!c.dead&&!a.fitting){
+ // The game's own idle already stoops the badly hurt. Never bend them twice.
+ if(c.wound&&!c.dead&&!a.fitting&&!options?.life?.hurt){
   const calm=kind||c.harm?arc(t,-1,-.5,0,.12)+smooth(.88,1,t):1;
   if(calm)wounded(p,c.wound*min(1,calm),p.clock);
  }
@@ -114,5 +115,5 @@ export function animate(a,time,event=null,progress=1,options={}){
  if(!event&&!options.perform)return original(a,time,event,progress,options);
  const under=options.perform,falls=event?.defeated?.includes(a.id);
  if(falls&&progress>hit)progress=hit+(1-hit)*topple((progress-hit)/(1-hit));
- return original(a,time,event,progress,{...options,perform(...v){under?.(...v);if(!options.dead)enrich(v[0],v[1],v[2],v[3])}});
+ return original(a,time,event,progress,{...options,perform(...v){under?.(...v);if(!options.dead)enrich(v[0],v[1],v[2],v[3],v[4])}});
 }

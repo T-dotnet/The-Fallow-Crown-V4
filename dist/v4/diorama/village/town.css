@@ -152,3 +152,5 @@ dialog::backdrop {background:#03121ab3}
  .v-lens {grid-auto-flow:column;top:64px;transform:none}
 }
 @media(prefers-reduced-motion:reduce){#quay canvas,#folio * {transition:none!important}}
+.v-board a.v-primary {display:inline-flex;align-items:center;margin-top:12px;text-decoration:none}
+#folio .v-menu {padding:0 12px}

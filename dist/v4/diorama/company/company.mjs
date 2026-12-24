@@ -5,11 +5,14 @@ import {company} from '/v4/company/campaign.mjs';
 import {formation as lineup,memberFor} from '/v4/company/formation.mjs';
 import {personalOptions} from '/v4/company/equipment.mjs';
 import {skillSlots} from '/v4/company/setup.mjs';
-import {tree,links,ledger} from '/v4/company/progress.mjs';
+import {tree,links,ledger,learn,setFinal,forge} from '/v4/company/progress.mjs';
 import {palettes,colour,saveColour} from '/v4/company/skins.mjs';
 import {jewelArt} from '/v4/company/folios.mjs';
 import {heroes} from '/v2/show/rehearsal.mjs';
-import {gearText,perkText,skillText} from '/v2/acts/kit.mjs';
+import {gearText,perkText,skillText,deploy} from '/v2/acts/kit.mjs';
+import {travel} from '/v2/acts/profile.mjs';
+import {openCampaign} from '/varda/save.mjs';
+import {all as chaptersOf} from './chapters.mjs';
 import * as rules from '/varda/gear.mjs';
 import {survey} from '/lantern/survey.mjs';
 import {rules as combat} from '/lantern/combat.mjs';
@@ -19,7 +22,31 @@ import {emblem} from '/shrine/treasure.mjs';
 import {paintedPortrait} from '/shrine/portraits.mjs';
 
 const $=q=>document.querySelector(q),root=$('#folio'),canvas=$('#realm'),body=document.body;
-const campaign=company(new URLSearchParams({room:'/v4/lantern/?v=3&screen=battle&battle=firebird'})),{camp}=campaign,line=lineup(campaign);
+// In the packaged campaign this is the fitting room of every act, and works
+// on the player's own save. Everywhere else it is a study.
+const live=!!globalThis.__place&&!globalThis.__place.study,asked=new URLSearchParams(location.search);
+const book=company(live?asked:new URLSearchParams({room:'/v4/lantern/?v=3&screen=battle&battle=firebird'})),{nav}=book;
+// A save from Acts I and II has no record of the city yet. The shared gear
+// rules expect one, so show them an empty one and keep it out of the save.
+const campaign=!nav.early?book:{nav,get profile(){return {...book.profile,varda:[]}},save({varda,...next}){return book.save(next)}},line=lineup(campaign);
+// Acts I to III keep one plain profile. Give it the later book's verbs.
+const change=action=>(...args)=>{const p=campaign.profile,next=action(p,...args);return next!==p&&campaign.save(next)};
+const camp=campaign.camp||{get profile(){const p=campaign.profile;return {...p,training:p,fielded:p.party}},write:next=>campaign.save(next),
+ equip:change(rules.equip),train:change(rules.train),learn:change(learn),setFinal:change(setFinal),forge:change(forge)};
+const room=new URL(nav.room,'https://game.invalid'),chapter=live&&chaptersOf(nav)[nav.battle||room.searchParams.get('battle')]||null;
+// Where this page was opened from, and the fight it is preparing for.
+const door=live?asked.get('back')||nav.home:'/v4/diorama/village/?region=2';
+const from=/\/(town)\/|screen=(town|village|market|tavern)/.test(door)?'village':/battle\.html|screen=battle|\/first\/|\/choir\//.test(door)?'battle':/\/acts\//.test(door)?'chapters':live?'map':'village';
+function onward(){
+ if(!live)return {href:'/v4/diorama/phoenix/',art:'/v4/art/firebird.webp',label:'Next battle',title:'Lantern Gate'};
+ if(!chapter)return null;
+ const {id,title,act}=chapter,art='/v4/art/thumbs/'+(id==='kiln'&&act===4?'broken-kiln':id)+'.webp';
+ if(from==='battle')return {href:door,art,label:'Return to',title};
+ if(nav.early){const go=travel(id,'map');return {href:go.closing||go.launch,art,label:go.closing?'Watch ending':go.pending?'Resume':'Next battle',title}}
+ if(nav.late){const held=!!camp.current?.battles[id];return {href:'/v3/lantern/?v=3&screen='+(held?'battle':'scene')+'&battle='+id,art,label:held?'Resume':'Next battle',title}}
+ const city=openCampaign('?v=3&battle='+id),held=city.pending.includes(id);
+ return {href:city.link(held?'battle':'opening',id),art,label:held?'Resume':'Next battle',title};
+}
 const battle=combat(survey('firebird',false)),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const cast=()=>heroes.filter(h=>h.id==='mara'||line.hired(h.id));
 const person=id=>heroes.find(h=>h.id===id);
@@ -35,6 +62,10 @@ let world,timer;
 function kit(id,training){
  const p=camp.profile,rest=line.party.map(memberFor),mine=memberFor(id);
  const fielded=inParty(id)?p.fielded:[mine,...rest].slice(0,2);
+ if(nav.early){
+  const units=deploy({spawn:{},aim:()=>0},{...(training||p.training),party:fielded}).units;
+  return units.find(u=>(u.recruit||({ivo:'archer',sela:'mage'})[u.id]||u.id)===mine);
+ }
  const s=battle.start(deployment({...p,fielded,training:training||p.training},'firebird',2));
  return s.units.find(u=>u.side==='hero'&&(u.recruit||u.id)===mine);
 }
@@ -42,12 +73,15 @@ const status=id=>id==='mara'?'Captain':inParty(id)?'In party':'Reserve';
 const nameOf=id=>id==='mara'?'Mara Venn':person(id).fullName;
 const roleOf=id=>id==='mara'?rules.job(campaign.profile.job).name:person(id).role;
 
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;');
+// The full jobs book of V3, for the jobs still to be unlocked.
+const bookOf=()=>{const u=new URL(room);u.searchParams.set('classic','1');return u.pathname+u.search};
 function header(){
  return '<header class="v-head"><div class="v-title">'+
   (ui.open?'<button type="button" class="v-round" data-act="close" aria-label="Back to the company" title="Back to the company">'+icon('left')+'</button>':
-   '<a class="v-round" href="/v4/diorama/village/?region=2" aria-label="Back to the village" title="Back to the village">'+icon('left')+'</a>')+
+   '<a class="v-round" href="'+esc(door)+'" aria-label="Back to the '+from+'" title="Back to the '+from+'">'+icon('left')+'</a>')+
   '<div><h1 tabindex="-1">'+(ui.open?'<span class="c-long">Company</span><span class="c-short">'+person(ui.pick).name+'</span>':'Company')+'</h1><p>'+(line.party.length+1)+' of 3 in the party</p></div></div>'+
-  '<nav aria-label="Purse"><span class="v-chip v-silver" title="Silver">'+icon('coin')+'<b>'+campaign.profile.silver+'</b><span>silver</span></span></nav></header>';
+  '<nav aria-label="Purse">'+(live?'<a class="v-chip c-book" aria-label="All jobs" title="All jobs" href="'+esc(bookOf())+'">'+icon('book')+'<span>All jobs</span></a>':'')+'<span class="v-chip v-silver" title="Silver">'+icon('coin')+'<b>'+campaign.profile.silver+'</b><span>silver</span></span></nav></header>';
 }
 function roster(){
  const card=h=>'<button type="button" class="c-card"'+(h.id==='mara'?' data-lead':'')+' data-act="pick" data-val="'+h.id+'" aria-pressed="'+(ui.open&&h.id===ui.pick)+'" aria-label="'+[h.fullName,roleOf(h.id),status(h.id)].join(', ')+'">'+
@@ -56,7 +90,7 @@ function roster(){
  const open=line.party.length<2&&rest.length?'<span class="c-card c-empty"><i>'+icon('hire')+'</i><span>Open<small>Pick a reserve</small></span></span>':'';
  return '<footer class="v-dock c-dock"><div class="c-group" role="group" aria-label="Party">'+active.map(card).join('')+open+'</div>'+
   (rest.length?'<div class="c-group c-rest" role="group" aria-label="Reserve">'+rest.map(card).join('')+'</div>':'<div></div>')+
-  (ui.open?'':'<a class="v-battle" href="/v4/diorama/phoenix/"><img src="/v4/art/firebird.webp" alt=""><span><small>Next battle</small>Lantern Gate</span>'+icon('strike')+'</a>')+'</footer>';
+  (ui.open||!onward()?'':(({href,art,label,title})=>'<a class="v-battle" href="'+esc(href)+'"><img src="'+art+'" alt=""><span><small>'+label+'</small>'+title+'</span>'+icon('strike')+'</a>')(onward()))+'</footer>';
 }
 function moves(){
  const arts=person(ui.pick).arts;
@@ -123,8 +157,8 @@ function gems(){
  const bench=(mode,i,label,can)=>'<button type="button" data-act="'+mode+'" data-val="'+i+'"'+(can?'':' disabled')+'>'+label+'</button>';
  return {html:'<div class="c-slots c-two">'+o.tabs.map(t=>slotTile('gem',t.id,t.id===ui.gem,t.mark,t.detail+' gem',t.title)).join('')+'</div>'+
   '<p class="c-text">'+o.note+'</p><div class="c-gems" role="group" aria-label="Gem case">'+o.list.map(g=>'<button type="button" data-act="choice" data-val="'+g.id+'" aria-pressed="'+(g===item)+'"><i>'+g.mark+'</i><b>'+g.title+'</b><small'+(g.owner?' class="used"':'')+'>'+(g.owner?g.label:'Free')+'</small></button>').join('')+'</div>'+
-  '<details class="c-bench"'+(ui.bench?' open':'')+'><summary>Gem bench <b>'+book.shards+' shards</b></summary>'+runes.map((id,i)=>'<div><i>'+jewelArt(id,34)+'</i><span>'+names[i]+(book.fine.includes(id)?' II':'')+'<small>'+book.spares[i]+' spare</small></span>'+
-   bench('merge',i,'Merge 2',book.spares[i]>1&&!book.fine.includes(id))+bench('shatter',i,'Break',book.spares[i]>0)+bench('create',i,'Make',book.shards>3)+'</div>').join('')+'<p>Merge two spares to improve a gem. Break one for 2 shards. Make one for 4.</p></details>',
+  (nav.early?'':'<details class="c-bench"'+(ui.bench?' open':'')+'><summary>Gem bench <b>'+book.shards+' shards</b></summary>'+runes.map((id,i)=>'<div><i>'+jewelArt(id,34)+'</i><span>'+names[i]+(book.fine.includes(id)?' II':'')+'<small>'+book.spares[i]+' spare</small></span>'+
+   bench('merge',i,'Merge 2',book.spares[i]>1&&!book.fine.includes(id))+bench('shatter',i,'Break',book.spares[i]>0)+bench('create',i,'Make',book.shards>3)+'</div>').join('')+'<p>Merge two spares to improve a gem. Break one for 2 shards. Make one for 4.</p></details>'),
   detail:item?'<b>'+item.title+'</b> '+item.text:'',hint:o.confirm?'Now with '+item.label+'.':item?.owner?'Fitted here.':'Ready to fit.',label:o.action,run:()=>{o.apply();return ok},done:o.action==='Remove'?item.title+' removed.':item.title+' fitted.'};
 }
 function summons(){
@@ -166,7 +200,7 @@ function render(keep=true){
   const b=root.querySelector('.c-body');if(b)b.scrollTop=scroll;
   if(old?.act)[...root.querySelectorAll('[data-act]')].find(n=>n.dataset.act===old.act&&n.dataset.val===old.val&&!n.disabled)?.focus({preventScroll:true});
  }
- document.title=(ui.open?nameOf(ui.pick)+' · ':'')+'Company · The Fallow Crown dioramas';
+ document.title=(ui.open?nameOf(ui.pick)+' · ':'')+'Company · The Fallow Crown'+(live?'':' dioramas');
 }
 const trial=()=>{
  const p=campaign.profile;if(!ui.open||ui.pick!=='mara'||ui.tab!=='gear'||!ui.choice)return p;
@@ -175,7 +209,7 @@ const trial=()=>{
 function settle(){ui.choice='';ui.dye=-1;ui.note='';ui.bad=false;ui.swap=false;world?.refit();world?.tint(ui.pick,colour(memberFor(ui.pick)))}
 function show(pick,open=true,push=true){
  settle();ui.pick=pick;ui.open=open;if(ui.tab==='skills'&&pick==='mara'&&!slotNames[ui.slot])ui.slot='active';
- if(push)history.pushState({pick,open},'',location.pathname+location.search.replace(/[?&]pick=\w+/,'')+(open?'#'+pick:''));
+ if(push)history.pushState({pick,open},'',location.pathname+location.search.replace(/([?&])pick=\w+&?/,'$1')+(open?'#'+pick:''));
  render(false);world?.show(pick,open);
 }
 function say(text,bad=false){
@@ -199,10 +233,15 @@ const acts={
  bench(){line.bench(ui.pick);saveLine(person(ui.pick).name+' moved to reserve.')}
 };
 for(const mode of ['merge','shatter','create'])acts[mode]=v=>{ui.bench=true;const ok=camp.forge(mode,+v);say(ok?{merge:'Gem improved.',shatter:'Gem broken into 2 shards.',create:'New gem made.'}[mode]:failed,!ok)};
-root.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)acts[b.dataset.act]?.(b.dataset.val)});
+// A tap on a figure opens its sheet under the finger. The click the browser
+// sends after that same tap is not meant for whatever now lies there.
+let tapped=-Infinity;canvas.addEventListener('pointerup',e=>{tapped=e.timeStamp},true);
+root.addEventListener('click',e=>{if(e.detail&&e.timeStamp-tapped<350)return;const b=e.target.closest('[data-act]');if(b&&!b.disabled)acts[b.dataset.act]?.(b.dataset.val)});
 root.addEventListener('change',e=>{if(e.target.id==='school'){ui.school=e.target.value;ui.path=ui.node=0;render();$('#school')?.focus()}});
 root.addEventListener('toggle',e=>{if(e.target.matches('.c-bench'))ui.bench=e.target.open},true);
 canvas.addEventListener('choose',e=>{if(e.detail.startsWith('open')){const spare=cast().find(h=>!inParty(h.id));if(spare)show(spare.id)}else show(e.detail)});
+canvas.addEventListener('hover',e=>{for(const n of root.querySelectorAll('[data-name]'))n.classList.toggle('hot',n.dataset.name===e.detail);
+ for(const n of root.querySelectorAll('.c-card'))n.classList.toggle('hot',n.dataset.val===e.detail)});
 addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches?.('select'))return;
  if(e.key==='Escape'&&ui.open){e.preventDefault();return ui.swap?acts.unswap():show(ui.pick,false)}
