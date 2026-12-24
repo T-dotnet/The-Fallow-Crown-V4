@@ -166,13 +166,13 @@ ESBUILD=/path/with/node_modules node tools/stage-diorama.mjs crown-diorama
 
 Its cut scenes use the diorama figures, with V4's paint and costumes, and a performance layer over the authored staging (`dist/v5/film/`):
 
-- Mouths follow the voice recordings, including when the sound is off. Petar and Dask speak too.
+- Mouths stay as painted while a line plays. Brows, lids and the body still perform it.
 - Characters blink, breathe, shift their weight, turn to whoever is talking and use a free hand on their lines.
 - Walks keep each boot planted on the ground, and the camera drifts slightly within a shot.
 
 They are also staged on the diorama their battle is fought on, with its stone, banks, planting and lamplight, on the painted tabletop. Acts I and II keep the houses, trees and landmarks that stand round their battles. The first shot of a film opens on the whole model and settles into its framing.
 
-The script, shot list and staging are unchanged, except that opening move and one mill shot in *Waste Paper* that opened on a bare wall and now starts further back. The prologue shows places and objects, so it has no performance. It opens instead on a miniature of the house in the ring, standing on the lesson's desk until the camera draws back and the model folds into the map (`dist/v5/film/overture-set.mjs`). Reduced motion holds the mouths, breathing and camera drift still. The packager marks its pages `data-cinema="v5"`, so V3 and V4 play their films as before.
+The script, shot list and staging are unchanged, except that opening move and one mill shot in *Waste Paper* that opened on a bare wall and now starts further back. The prologue shows places and objects, so it has no performance. It opens instead on a miniature of the house in the ring, standing on the lesson's desk until the camera draws back and the model folds into the map (`dist/v5/film/overture-set.mjs`). Reduced motion holds the breathing and camera drift still. The packager marks its pages `data-cinema="v5"`, so V3 and V4 play their films as before.
 
 Rebuild the mouth table after adding or re-recording a voice line (this needs `ffmpeg`). To render a still from every shot for review, serve `dist` and run the second command.
 

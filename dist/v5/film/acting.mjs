@@ -103,15 +103,16 @@ export function createDirector({cast,anchors={},voices={},shots,voice}){
   const accent=level?stress(track.key,at):0;
   return {local,speaking,spoken:reading(lineOf(shot)),at,level,accent};
  }
- function expression(name,{local,speaking,spoken,at,level,accent},shot,time,reduce){
+ // Mouths stay as painted. Only the brows and lids move on a line.
+ function expression(name,{local,speaking,spoken,accent},shot,time,reduce){
   const felt=speaking?1:.42;
   const ease=reduce?1:smooth(0,.4,local);
   return {
-   level,
+   level:0,
    brow:clamp(spoken.brow*felt*ease-.55*accent,-1,1),
    lids:reduce?0:max(blinkAt(name,time),shot.index?bump(local,.04,.11,.14,.26):0),
-   smile:clamp(spoken.smile*felt*ease*(1-.45*level),-1,1),
-   jaw:reduce?0:clamp(level*(.62+.38*sin(at*17.3)**2),0,.92)
+   smile:0,
+   jaw:0
   };
  }
  function perform(person,shot,p,time,{reduce=false,authored=''}={}){
