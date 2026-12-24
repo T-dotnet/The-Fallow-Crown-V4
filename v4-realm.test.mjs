@@ -41,7 +41,7 @@ test('Only harm shakes the camera',()=>{
  assert.equal(peak([{damage:-8}]),0);assert.ok(peak([{damage:12}])>peak([{damage:3}]));
 });
 test('Every diorama battle films with the game cameras, so both lenses get their close-ups',()=>{
- for(const page of ['play','acts','choir','varda','lantern','phoenix']){
+ for(const page of ['play','first','acts','choir','varda','lantern','phoenix']){
   const html=read(page+'/index.html');
   const {imports}=JSON.parse(html.match(/<script type="importmap">([^]*?)<\/script>/)[1]);
   for(const camera of ['/v2/action-camera.mjs','/lantern/lens.mjs'])assert.equal(imports[camera],undefined,page+' '+camera);
