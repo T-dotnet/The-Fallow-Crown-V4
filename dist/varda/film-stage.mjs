@@ -7,7 +7,8 @@ import {buildLand} from './land.mjs';
 
 export async function vardaStage(art,reel){
  const board=survey(reel.battle),u=art.u;
- const original=new Set(art.hidden.children);
+ // A tray goes with the district it frames, out of the lamplit cutaway.
+ const original=new Set(art.hidden.children.filter(o=>!o.userData.tray));
  const court=await buildLand(art,board);
  await court.ready;
  const sky=board.boss?null:await skyline(art);

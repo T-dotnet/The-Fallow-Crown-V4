@@ -77,20 +77,30 @@ export async function buildFilmStage(art,plan,profile,step,direct){
  const b=survey(plan.id),state=filmState(b,plan,profile);
  const {u}=art;
  const terrain=final(b.id)?palace:district;
+ const v4=art.illumination?await import('../v4/diorama/film.mjs'):null;
+ await v4?.tabletop(art,b,'lantern');
  const [court,enemies]=await Promise.all([terrain(art,b),opponents(art,b,state,plan)]);
  const kit=unit(state,'mara').loadout;
  const leads=heroes(art,{units:state.units.filter(a=>a.side==='hero').map(a=>({...a,loadout:null}))});
+ v4?.sculpted(art,leads.mara);
  if(kit)dress(leads.mara,art,kit);
  const cast={heroes:leads,units:{...leads,...enemies.foes},crown:enemies.crown,bird:enemies.bird};
  step?.('cast');
  const world={art,board:b,cast,court,state};
  const opening=!plan.ending&&!plan.filmId?openingAction(art,b,leads):null;
  const perform=await company(world,b,plan,direct);
+ // The keeper and the firebird are built to their own measure.
+ v4?.miniatures(art,[...world.rigs??[],...Object.values(enemies.foes??{}).map(a=>a.root)],{dyed:Object.values(leads)});
  step?.('effects');
- let disposed=false;
+ // The battle board takes its far sky down to show the table. Close film
+ // shots look across the board, so they keep it behind the players.
+ const sky=v4&&art.stage.getObjectByName('Beyond the spillway');
+ let disposed=false,aspect=16/9;
  function draw({shot,p,time,view,reduce}){
   if(disposed)return;
   const t=reduce?2.47:time;
+  if(v4&&!reduce&&shot.index===0)view=v4.reveal(art,view,aspect,p);
+  if(sky)sky.visible=shot.index>0;
   u.focus.value=view.span<6?.24:.038;
   u.sea.value=.032;u.tide.value=.11;u.wake.value.set(-50,-50);
   u.night.value=court.dusk;u.veil.value=court.mist;
@@ -110,7 +120,7 @@ export async function buildFilmStage(art,plan,profile,step,direct){
   art.draw({...view,time:t,redraw:true});
  }
  return {...world,draw,
-  resize(w,h,q){art.resize(w,h,q,'high')},
+  resize(w,h,q){aspect=w/h;art.resize(w,h,q,'high')},
   dispose(){
    if(disposed)return;
    disposed=true;

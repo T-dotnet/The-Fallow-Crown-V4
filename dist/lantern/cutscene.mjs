@@ -209,6 +209,8 @@ export async function company(world,b,plan,direct){
  for(const [name,actor] of Object.entries(guests))place(name,actor.root);
  if(pair)place('Petar',pair.petar);
  const actors={Mara:cast.heroes.mara,Ivo:cast.heroes.ivo,Sela:cast.heroes.sela,...guests};
+ // The guests are built here, so hand every figure's root back to the stage.
+ world.rigs=[...Object.values(actors).map(a=>a?.root),pair?.petar];
  const stage={world,b,plan,slots,pair,actors};
  const gesture=direct?await direct(stage):(await import('./film-actors.mjs')).directScene(stage);
  // Standalone films also build Ivo and Sela from scratch. Give them

@@ -32,6 +32,7 @@ export async function player(art,id,profile,board){
  if(id==='veyra')return mounted(art);
  if(id==='mara'){
   const a=soldier('mara',art);
+  if(art.illumination)(await import('../v4/diorama/film.mjs')).sculpted(art,a);
   if(profile&&job(profile.job)&&item(profile.weapon)?.slot==='weapon'&&item(profile.shield)?.slot==='shield')dress(a,art,profile);
   return a;
  }

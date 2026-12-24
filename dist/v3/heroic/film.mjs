@@ -98,11 +98,19 @@ export async function makeHeroicStage(canvas,plan,profile,progress){
  const world=await makeScene(canvas,s,progress);
  const {art,cast}=world;
  world.board=b;
+ const v4=art.illumination?await import('../../v4/diorama/film.mjs'):null;
+ v4?.photographed(art);
  if(b.id==='daybreak'){
-  try{return await (await import('./hunger-film-stage.mjs')).directHunger(world,s,plan,company)}
-  catch(error){world.dispose();throw error}
+  try{
+   const directed=await (await import('./hunger-film-stage.mjs')).directHunger(world,s,plan,company);
+   v4?.miniatures(art,[cast.units.mara?.root,cast.units.ivo?.root,cast.units.sela?.root]);
+   return directed;
+  }catch(error){world.dispose();throw error}
  }
  const actors=await company(world,b,plan,async()=>null);
+ // The company and their guests. The apparition keeps its own carving.
+ v4?.miniatures(art,world.rigs??[]);
+ let aspect=16/9;
  const sparkle=paint.paintBox(art);
  const hue=b.id==='rimeway'?paint.ice:b.id==='stormlift'?[.54,.36,1]:paint.gilt;
  const at=b.point(b.spawn.boss);
@@ -116,6 +124,7 @@ export async function makeHeroicStage(canvas,plan,profile,progress){
   const falling=plan.ending&&shot.index===0;
   const current=plan.ending&&!restoring&&!falling?broken:s;
   const v={...view};
+  if(v4&&!reduce&&!plan.ending&&shot.index===0)Object.assign(v,v4.reveal(art,v,aspect,p));
   const rite=restoring&&shot.index===gift;
   if(rite)v.entrance=reduce?1:transition(-.38,.42,p);
   world.draw({state:current,view:v,time,clean:true,reduce,redraw:true,afterPose(){
@@ -139,7 +148,8 @@ export async function makeHeroicStage(canvas,plan,profile,progress){
    sparkle.finish();
   }});
  }
- return {board:b,art,cast,draw,resize:world.resize,dispose:world.dispose};
+ const resize=(w,h,...rest)=>{aspect=w/h;return world.resize(w,h,...rest)};
+ return {board:b,art,cast,draw,resize,dispose:world.dispose};
 }
 export function playScene(root,options){
  const plan=heroicPlan(options.id,options.ending);
