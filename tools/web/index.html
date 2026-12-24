@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Fallow Crown</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101320">
+<link rel="icon" href="v4a/icon-192.png">
+<style>
+@font-face{font-family:Title;src:url(v4a/shrine/vendor/cinzel.woff2);font-weight:400 900}
+@font-face{font-family:Text;src:url(v4a/shrine/vendor/source.woff2);font-weight:200 900}
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#101320;color:#fff1cf;font:500 17px/1.45 Text,sans-serif;padding:32px 16px}
+main{max-width:720px;margin:auto}
+h1{font:500 clamp(30px,6vw,46px)/1.1 Title,serif;margin:0 0 24px;text-align:center}
+.editions{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+article{border:1px solid #e8bd6c59;border-radius:14px;padding:20px;background:#071230;text-align:center;display:flex;flex-direction:column;gap:12px}
+article img{width:128px;height:128px;margin:auto;border-radius:24px}
+h2{font:500 26px/1.2 Title,serif;margin:0;color:#ffe3a0}
+p{margin:0;color:#e2d5b4}
+a,button{font:inherit;font-weight:700;display:block;width:100%;min-height:48px;border-radius:12px;padding:11px 16px;cursor:pointer}
+a{background:linear-gradient(180deg,#f1c779,#c8893b);color:#231505;text-decoration:none;margin-top:auto}
+button{background:none;color:#ffe3a0;border:1px solid #e8bd6c80}
+button:disabled{cursor:default;opacity:.7}
+:focus-visible{outline:3px solid #ffe59c;outline-offset:2px}
+footer{margin-top:28px;font-size:15px;color:#c3bba6}
+footer p{margin:8px 0;color:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1>The Fallow Crown</h1>
+<div class="editions">
+<article data-app="v4a">
+<img src="v4a/icon-512.png" alt="">
+<h2>Version 4a</h2>
+<p>The V4 campaign and painted boards, with the V5 interface and company diorama.</p>
+<a href="v4a/">Play V4a</a>
+<button type="button" hidden>Save for offline play</button>
+<p role="status"></p>
+</article>
+<article data-app="v5">
+<img src="v5/icon-512.png" alt="">
+<h2>Version 5</h2>
+<p>The campaign fought on 3D dioramas, with staged cut scenes and a battle gallery.</p>
+<a href="v5/">Play V5</a>
+<button type="button" hidden>Save for offline play</button>
+<p role="status"></p>
+</article>
+</div>
+<footer>
+<p>To install, open a version and choose <strong>Add to Home Screen</strong> or <strong>Install app</strong> in your browser’s menu.</p>
+<p>Both versions read the same campaign saves in this browser.</p>
+</footer>
+</main>
+<script>
+if('serviceWorker' in navigator&&'caches' in window)for(const card of document.querySelectorAll('[data-app]')){
+ const app=card.dataset.app,button=card.querySelector('button'),status=card.querySelector('[role=status]'),key='fallow-web:saved:'+app;
+ const base=new URL(app+'/',location.href);
+ const list=()=>fetch(new URL('files.json',base),{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
+ const size=files=>Math.round(files.reduce((sum,f)=>sum+f[1],0)/1048576)+' MB';
+ const label=(build,files)=>{
+  const saved=localStorage.getItem(key);
+  button.hidden=false;button.disabled=saved===build;
+  button.textContent=saved===build?'Saved for offline play':(saved?'Update the offline copy':'Save for offline play')+' · '+size(files);
+ };
+ list().then(async({build,files})=>{
+  // The browser may have cleared the copy since it was saved.
+  if(!await caches.has('fallow-web-'+app))localStorage.removeItem(key);
+  label(build,files);
+ }).catch(()=>{});
+ button.onclick=async()=>{
+  button.disabled=true;
+  try{
+   await navigator.serviceWorker.register(new URL('sw.js',base),{scope:base.pathname});
+   await navigator.storage?.persist?.();
+   const {build,files}=await list(),cache=await caches.open('fallow-web-'+app);
+   localStorage.removeItem(key);
+   const wanted=files.map(([name])=>new URL(name,base).href),queue=[...wanted];let done=0;
+   await Promise.all(Array.from({length:6},async()=>{
+    for(let url;(url=queue.pop());){
+     const response=await fetch(url,{cache:'no-cache'});
+     if(!response.ok)throw Error(response.status+' '+url);
+     await cache.put(url,response);
+     status.textContent='Saving '+(++done)+' of '+wanted.length+' files';
+    }
+   }));
+   const kept=new Set(wanted);
+   for(const request of await cache.keys())if(!kept.has(request.url))await cache.delete(request);
+   localStorage.setItem(key,build);
+   status.textContent='';label(build,files);
+  }catch(error){
+   button.disabled=false;
+   status.textContent=error.name==='QuotaExceededError'?'Not enough storage on this device.':'The download stopped. Try again.';
+  }
+ };
+}
+</script>
+</body>
+</html>

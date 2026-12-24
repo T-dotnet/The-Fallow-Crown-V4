@@ -1,0 +1,55 @@
+# Builds Version 4a (main) and Version 5 (the v5 branch) as installable web apps
+# and publishes them to GitHub Pages. It only runs when started by hand, from
+# Actions → Web app → Run workflow. Set Settings → Pages → Source to
+# "GitHub Actions" first.
+name: Web app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+      - uses: actions/checkout@v4
+        with:
+          ref: v5
+          path: v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install build tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/deps" esbuild acorn acorn-walk magic-string sharp
+          pip install pillow
+      - name: Package V4a
+        run: FALLOW_BUILD_DEPS="$RUNNER_TEMP/deps" node main/tools/stage-artifact.mjs "$RUNNER_TEMP/v4a"
+      - name: Package V5
+        working-directory: v5
+        run: ESBUILD="$RUNNER_TEMP/deps" node tools/stage-diorama.mjs "$RUNNER_TEMP/v5"
+      - name: Assemble the site
+        run: FALLOW_BUILD_DEPS="$RUNNER_TEMP/deps" node main/tools/stage-web.mjs "$RUNNER_TEMP/site" "$RUNNER_TEMP/v4a" "$RUNNER_TEMP/v5"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+      - id: deploy
+        uses: actions/deploy-pages@v4
