@@ -6,6 +6,10 @@ The cut scenes are staged on the same models. Each one stands on the painted tab
 
 Play the [V3 campaign](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/), [The Flood Ledger](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/) or [open the gallery](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/screens/). The repository keeps the original game history. The static game runs in a mobile or desktop browser with WebGL 2.
 
+## Web app
+
+`tools/stage-web.mjs` puts V4a and Version 5 (the `v5` branch) side by side as installable web apps with an offline copy. Its header lists the three build commands. To publish on GitHub Pages, set **Settings → Pages → Source** to **GitHub Actions**, then run the **Web app** workflow. The two versions read the same campaign saves in one browser.
+
 ## Run locally
 
 On this Mac, open [V4](http://127.0.0.1:8004/v4/) in your usual browser, even with Wi-Fi off. The local server starts at login and macOS restarts it if it stops. Keep the same browser profile and address for your saved games. The native Mac app has separate saves.
