@@ -1108,7 +1108,7 @@ export function animate(a,time,event=null,progress=1,options={}){
    let busy=guard?1:0;
    if(!reduce){
     if(reaction)busy=1-ramp(t,.836,1);
-    else if(e.kind==='guard')busy=ramp(t,.04,.68);
+    else if(e.kind==='guard'&&(active||!guard))busy=ramp(t,.04,.68);
     else if(!guard&&attacking&&!['weather','poison','burn'].includes(e.kind))busy=options.footing?.active??beat(t,0,.197,.836,1);
     else if(!guard&&struck)busy=beat(t,.46,.617,.751,1);
    }

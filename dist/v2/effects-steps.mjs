@@ -15,6 +15,13 @@ const company=!(varda||lantern)||new URLSearchParams(globalThis.location?.search
 // This keeps their weapons clear without changing the square used by rules.
 const atLamp=id=>glassfen&&!campaign&&id==='K6';
 export const stanceYaw=(id,facing)=>atLamp(id)?PI/2:facing;
+// Come round to the heading that the clip's `turn` asks of this figure.
+export function turned(yaw,e,id,at,t,reduce){
+ const facing=e?.turn?.[id];
+ if(facing===undefined||reduce)return yaw;
+ const to=stanceYaw(at,facing);
+ return yaw+Math.atan2(Math.sin(to-yaw),Math.cos(to-yaw))*smooth(.6,1,t);
+}
 export const stancePoint=(id,p)=>atLamp(id)?[p[0]-.22,p[1],p[2]-.21]:p;
 
 // The event queue, the boot solver and the water all read the same clock.

@@ -177,7 +177,7 @@ function struck(p,t,e,id){
 // through a riposte and several more attacks. Match only the outside of the
 // clip to the live stance. Leave arrow release and the blade trace alone.
 const posture=['x','y','z','lean','tilt','turn','pitch','look','roll','guarded','rest'];
-function blend(a,p,guard,weight){
+export function blend(a,p,guard,weight){
  const base=companionBase(a,p.clock,guard);
  for(const k of posture)p[k]+=(base[k]-p[k])*weight;
  p.hand.lerp(base.hand,weight);p.left.lerp(base.left,weight);

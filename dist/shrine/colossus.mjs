@@ -507,7 +507,9 @@ export function colossus(art){
   const hit=id=>hits.includes(id)||broken.includes(id)?strength*sin(9*dt)*Math.exp(-4.4*dt)*(1-dt):0;
   const damage=id=>{
    const part=parts[id];
-   if(!part?.max||hits.includes(id)&&t<contact)return 0;
+   // A caller that still shows the health from before the blow says so,
+   // and its wounds already on show stay there while the next one falls.
+   if(!part?.max||!event?.prior&&hits.includes(id)&&t<contact)return 0;
    return 1-part.hp/part.max;
   };
   const shock=hit('heart')+.53*hit('halo')+.26*(hit('hammer')+hit('censer'));

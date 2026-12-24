@@ -38,10 +38,11 @@ function sample(a,time,reduce,p){
  const {id}=a,action=p.dead?'death':p.action||'idle';
  const t=p.dead?1:clamp(p.progress??1);
  const down=action==='death',moving=action==='move',attacking=action==='attack';
- const quiet=action==='idle'?1:down?1-smooth(0,.191,t):
-  action==='hurt'?1-pulse(t,0,.17,.693,1):action==='stun'?0:1-pulse(t,0,.14,.854,1);
+ const daze=down?0:action==='stun'&&p.kind==='interrupt'?smooth(0,.397,t):p.daze??+(action==='stun');
+ const quiet=(1-daze)*(action==='idle'||action==='stun'?1:down?1-smooth(0,.191,t):
+  action==='hurt'?1-pulse(t,0,.17,.693,1):1-pulse(t,0,.14,.854,1));
  const options={reduce,dead:down&&t===1,distance:p.distance??1,height:p.height??0,
-  action,quiet,order:p,progress:t,time,perform:patrol};
+  action,quiet,daze,order:p,progress:t,time,perform:patrol};
  let at=t,event=null;
  if(down||action==='hurt'){
   // V2 reports only the post-impact part of hurt and death. The campaign
