@@ -17,6 +17,10 @@ const rosters={
 };
 const hoof=kind=>['hart','ram','ox','ibex','boar'].includes(kind);
 const canine=kind=>kind==='wolf'||kind==='hound';
+// Ram, hart and ibex carry a narrow face that tapers to a small, soft nose,
+// apart from the broad snouts of the boar and the ox.
+const fine=kind=>['ram','hart','ibex'].includes(kind);
+const slim=kind=>fine(kind)?.82:1;
 const reach=kind=>canine(kind)?.354:kind==='boar'?.343:kind==='bear'?.254:.284;
 const Q=s=>(x,y,z)=>[x*s,y,z];
 const mesh=part=>part.children.find(o=>o.isMesh);
@@ -367,7 +371,7 @@ function head(m,r,kind,p){
  const hound=canine(kind),ox=kind==='ox',boar=kind==='boar',bear=kind==='bear';
  const w=hound?.858:bear||ox?1.113:1;
  const length=reach(kind);
- const nose=boar?.106:ox?.124:bear?.107:hound?.058:.076;
+ const nose=boar?.106:ox?.124:bear?.107:hound?.058:fine(kind)?.058:.076;
  const {fur:coat,mark}=p;
  // Taper the bridge into the nose without a sharp step at the jowls.
  const sides=36;
@@ -398,7 +402,7 @@ function head(m,r,kind,p){
  frontlet(m,p,w,length,kind);
 }
 function jaw(m,kind,p){
- const w=kind==='ox'||kind==='boar'?.118:kind==='bear'?.104:.083,z=(reach(kind)-.054)/2;
+ const w=kind==='ox'||kind==='boar'?.118:kind==='bear'?.104:fine(kind)?.064:.083,z=(reach(kind)-.054)/2;
  mandible(m,w,z*2,p.mark);
  for(const s of both){
   const F=Q(s);
@@ -644,6 +648,9 @@ export function winterBeast(a,id,palette){
  remodel(a.eyes,kind+' eyes',m=>{
   for(const s of both)eye(m,Q(s),p,kind,true);
  });
+ for(const part of [mesh(a.neck),a.jaw,a.eyes]){
+  (part.isMesh?part:mesh(part)).geometry.scale(slim(kind),1,1);
+ }
  for(const leg of a.legs)legs(leg,kind,p);
  stretch(a.legs);
 }
