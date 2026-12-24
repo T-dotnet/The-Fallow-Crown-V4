@@ -1,0 +1,217 @@
+/* A self-contained pair of ledger leaves. Size the fold to the actual
+   counter, which may occupy just one side of a much wider village. */
+.fc-exchange {
+ --xc-foil:linear-gradient(118deg,#ad7739,#f4d89a 32%,#ce9955 48%,#ffe9ad 73%,#956735);
+ --xc-line:#dbb76658;--xc-gold:#ffdc93;--xc-mint:#a7efd8;--xc-text:#fff1d2;--xc-muted:#d2c9b9;
+ --xc-display:Cinzel,Georgia,serif;--xc-body:Source,'Source Sans 3',system-ui,sans-serif;
+ --xc-stone:repeating-linear-gradient(121deg,#fae1a103 0 1px,transparent 1px 4px);
+ --xc-active:linear-gradient(110deg,#225e58,#154445 78%,#11383f);
+ position:relative;isolation:isolate;container:exchange / inline-size;pointer-events:auto;
+ display:block;width:100%;min-width:0;flex:none;margin:0;padding:2px;
+ background:var(--xc-stone),radial-gradient(ellipse at 13% 0,#1d364a,#0b1a29 72%);
+ color:var(--xc-text);font:520 16px/1.2 var(--xc-body);font-variant-numeric:tabular-nums;
+ border:1px solid #c69d5c;box-shadow:inset 0 0 0 2px #050f18,0 5px 15px #0004;
+ text-align:left;letter-spacing:normal;text-transform:none;
+}
+.fc-exchange * {box-sizing:border-box;min-width:0}
+.fc-exchange [hidden]{display:none!important}
+section.fc-exchange button:is([data-x],[data-x-item]) {
+ min-width:44px;min-height:44px;height:auto;display:flex;justify-content:center;align-items:center;
+ position:relative;appearance:none;margin:0;padding:0;gap:0;isolation:auto;clip-path:none;
+ color:inherit;background:none;border:0;border-radius:0;box-shadow:none;touch-action:manipulation;
+ font:inherit;line-height:1.15;letter-spacing:inherit;cursor:pointer;text-transform:none;
+ transition:background-color .14s,filter .14s;
+}
+section.fc-exchange button:is([data-x],[data-x-item])::before {content:none}
+section.fc-exchange button:disabled {cursor:default;opacity:1;filter:none;color:#b6b4ab}
+section.fc-exchange button:focus-visible,.fc-exchange input:focus-visible {
+ outline:2px solid #ffedb9;outline-offset:-3px;z-index:1
+}
+section.fc-exchange button:enabled:active {filter:brightness(.84)}
+@media (hover:hover){section.fc-exchange button:enabled:hover {filter:brightness(1.17);color:#fff6dc}}
+.fc-exchange .xc-top,.fc-exchange .xc-tabs,.fc-exchange .xc-filters,
+.fc-exchange .xc-purse,.fc-exchange .xc-worth {display:flex;align-items:center}
+.fc-exchange .xc-top {justify-content:space-between;background:#081526b0;border-bottom:1px solid #d2a764}
+.fc-exchange .xc-tabs {flex:1;max-width:65%}
+section.fc-exchange .xc-tabs button {
+ flex:1;padding:0 5px;border-right:1px solid var(--xc-line);
+ font:670 1em/1.12 var(--xc-display);color:var(--xc-gold)
+}
+.fc-exchange .xc-tabs button[aria-pressed=true] {
+ background:var(--xc-stone),var(--xc-active);box-shadow:inset 0 -3px var(--xc-mint);color:#fff9dc
+}
+.fc-exchange .xc-purse,.fc-exchange .xc-worth {gap:.34em;font-weight:715;color:var(--xc-gold)}
+.fc-exchange .xc-purse {font-size:1.12em;padding:0 .85em;overflow-wrap:anywhere}
+.fc-exchange .xc-purse>span:last-child {font-size:.79em;font-weight:560;color:var(--xc-muted)}
+.fc-exchange .sigil.sigil-coin {
+ display:inline-block;vertical-align:-.18em;flex:none;font-size:inherit;color:inherit;width:1.12em;height:1.12em
+}
+.fc-exchange .xc-filters {border-bottom:1px solid var(--xc-line);background:#102538}
+section.fc-exchange .xc-filters button {
+ flex:1;padding:0 .3em;font-size:.92em;font-weight:625;color:var(--xc-muted)
+}
+section.fc-exchange .xc-filters button:nth-child(2) {flex:1.56}
+.fc-exchange .xc-filters button[aria-pressed=true] {
+ color:var(--xc-gold);box-shadow:inset 0 -2px #eabe73;background:linear-gradient(0deg,#e6b76d1a,transparent)
+}
+.fc-exchange input {
+ font:580 16px/1.16 var(--xc-body);color:var(--xc-text);background:#081827;padding:0 .75em;
+ appearance:none;border:1px solid var(--xc-line);border-radius:0;min-height:44px;
+ user-select:text;touch-action:manipulation
+}
+.fc-exchange .xc-search {width:100%;display:block;border-width:0 0 1px}
+.fc-exchange .xc-search::placeholder {opacity:1;color:var(--xc-muted)}
+.fc-exchange .xc-list {overflow-y:auto;max-height:clamp(152px,24dvh,255px);scrollbar-width:thin;scrollbar-color:#c39354 #081624}
+.fc-exchange .xc-none {padding:1.7em .6em;text-align:center;color:var(--xc-muted)}
+section.fc-exchange button.xc-row {
+ width:100%;display:grid;grid-template-columns:2.8em 1fr auto;gap:.7em;
+ padding:.36em .94em .36em .79em;text-align:left;
+ background:#09182780;border-bottom:1px solid #d6b0723d
+}
+.fc-exchange button.xc-row[aria-pressed=true] {
+ background:linear-gradient(98deg,#184f50,#133a41 69%,#11313d);
+ box-shadow:inset 3px 0 var(--xc-mint),inset 0 1px #9cecd762,inset 0 -1px #9cecd762
+}
+.fc-exchange button.xc-row[aria-pressed=true]::after {
+ content:"";position:absolute;left:0;width:.49em;height:.49em;transform:rotate(45deg);
+ background:var(--xc-foil);box-shadow:0 0 0 1px #734b1a
+}
+.fc-exchange .xc-art {
+ color:var(--xc-gold);width:100%;aspect-ratio:1;display:grid;place-items:center;
+ position:relative;isolation:isolate
+}
+.fc-exchange .xc-heading .xc-art::before {
+ content:"";position:absolute;inset:-3%;z-index:-1;border-radius:50%;
+ background:radial-gradient(ellipse at 45% 67%,#edbd5533,#0c203333 62%,#072032 69%);
+ border:1px solid #ce9f505e;box-shadow:0 0 0 2px #0d1a2e,0 0 0 3px #bf843a4a
+}
+.fc-exchange .xc-art>svg {width:100%;height:100%;color:inherit;display:block;filter:drop-shadow(0 2px 1px #060a11b3)}
+.fc-exchange .xc-info,.fc-exchange .xc-name,.fc-exchange .xc-small {display:block;overflow-wrap:anywhere}
+.fc-exchange .xc-name {font-weight:680;font-size:1.07em}
+.fc-exchange .xc-small {color:var(--xc-muted);font-size:.86em;margin-top:.16em;font-weight:525}
+.fc-exchange [aria-pressed=true] .xc-small {color:var(--xc-mint)}
+.fc-exchange .xc-worth {justify-self:end;font-size:1.06em}
+.fc-exchange .xc-dim {color:#c9bdac}
+.fc-exchange .xc-order {
+ display:flex;flex-direction:column;gap:.54em;justify-content:center;padding:.81em .94em .73em;
+ background:var(--xc-stone),radial-gradient(ellipse at 0 0,#234462,#101f33 69%);
+ border-top:1px solid #cb9a53
+}
+.fc-exchange .xc-heading {
+ display:grid;grid-template-columns:4.17em minmax(0,1fr);align-items:center;gap:.87em
+}
+.fc-exchange .xc-title {font:675 1.14em/1.18 var(--xc-display);color:var(--xc-gold);overflow-wrap:anywhere}
+.fc-exchange .xc-description {margin-top:.2em;line-height:1.2;color:#fcf1dc;overflow-wrap:anywhere}
+.fc-exchange .xc-step {
+ display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(50px,22%) 44px minmax(49px,17%);
+ gap:3px;align-items:center
+}
+.fc-exchange .xc-step input {
+ width:100%;text-align:center;font-size:1.14em;font-weight:675;appearance:textfield;padding:0 .2em;
+ border-color:#c79f60;background:#071421
+}
+.fc-exchange .xc-step input::-webkit-inner-spin-button,
+.fc-exchange .xc-step input::-webkit-outer-spin-button {appearance:none;margin:0}
+section.fc-exchange .xc-step button {
+ padding:0;background:linear-gradient(#253e51,#142939);border:1px solid #b88d54;
+ font:620 1.5em/1 var(--xc-body);color:var(--xc-gold)
+}
+section.fc-exchange .xc-step button[data-x=max] {font-size:.97em}
+section.fc-exchange .xc-step button:disabled {color:#a4a49c;border-color:#495054;background:#132333}
+.fc-exchange .xc-caption {font-size:.875em;font-weight:550;color:var(--xc-muted)}
+.fc-exchange .xc-totals {
+ display:grid;grid-template-columns:1.1fr 1fr 1.1fr;padding:.4em 0;
+ border-top:1px solid var(--xc-line);font-size:1.04em;font-weight:680;overflow-wrap:anywhere
+}
+.fc-exchange .xc-totals>span {display:grid;gap:.1em;place-items:center}
+.fc-exchange .xc-totals>span+span {border-left:1px solid var(--xc-line)}
+.fc-exchange .xc-totals .sigil-coin {margin-right:.25em}
+.fc-exchange [data-x-after] {color:var(--xc-mint)}
+.fc-exchange .xc-warning,.fc-exchange .xc-note {font-size:.93em;text-align:center;color:#ffd39e;overflow-wrap:anywhere}
+.fc-exchange .xc-warning:empty,.fc-exchange .xc-note:empty {display:none}
+.fc-exchange .xc-note {padding:.57em .72em;border-top:1px solid var(--xc-line);color:#ebdfc4;background:#091723}
+section.fc-exchange button.xc-confirm {
+ align-self:stretch;min-height:46px;
+ color:#fff3d1;padding:.47em .9em;font:700 1.05em/1.12 var(--xc-display);letter-spacing:.04em;
+ background:var(--xc-stone),linear-gradient(175deg,#bc4729,#8b211b 80%);
+ border:1px solid #ffca72;box-shadow:inset 0 0 0 2px #6c231c,inset 0 0 0 3px #d1834e;
+ text-shadow:0 1px #3b1414
+}
+section.fc-exchange button.xc-confirm:disabled {background:#233139;box-shadow:none;color:#cbc2b3;border-color:#827865}
+@container exchange (min-width:502px){
+ .fc-exchange .xc-body {display:grid;grid-template-columns:minmax(217px,45%) 1fr}
+ .fc-exchange .xc-index {display:flex;flex-direction:column;min-height:0}
+ .fc-exchange .xc-list {max-height:clamp(174px,42dvh,410px)}
+ .fc-exchange .xc-order {border-left:1px solid #cca46599;border-top:0}
+ .fc-exchange .xc-index:has(+[hidden]) {grid-column:1/-1}
+}
+@container exchange (min-width:502px) and (max-width:650px){
+ .fc-exchange .xc-heading {grid-template-columns:3.14em 1fr;gap:.53em}
+ .fc-exchange .xc-step .xc-caption {display:none}
+ .fc-exchange .xc-step {grid-template-columns:44px 1fr 44px 52px}
+ section.fc-exchange button.xc-row {gap:.44em;padding-inline:.63em}
+ .fc-exchange .xc-name {font-size:.98em}
+}
+@container exchange (min-width:750px){
+ .fc-exchange .xc-body {font-size:clamp(16px,2.06cqi,21px)}
+ .fc-exchange .xc-top {font-size:1.15em}
+ .fc-exchange .xc-step {grid-template-columns:1fr 2.85em 4.6em 2.85em 3.7em}
+}
+@container exchange (max-width:339px){
+ .fc-exchange .xc-order {padding:.6em;gap:.42em}
+ .fc-exchange .xc-heading {grid-template-columns:3.3em 1fr;gap:.66em}
+ .fc-exchange .xc-title {font-size:1.05em}
+ .fc-exchange .xc-purse {padding:0 .45em;font-size:1.03em}
+ .fc-exchange .xc-purse>span:last-child,.fc-exchange .xc-step .xc-caption {display:none}
+ .fc-exchange .xc-step {grid-template-columns:44px 1fr 44px 52px}
+}
+@media (max-height:720px){
+ .fc-exchange .xc-order {gap:.35em;padding:.55em .73em}
+ .fc-exchange .xc-heading {grid-template-columns:3.5em 1fr}
+ .fc-exchange .xc-totals {padding:.2em 0}
+ section.fc-exchange button.xc-row {grid-template-columns:2.45em 1fr auto;padding-block:.29em}
+}
+@media (min-height:700px){
+ @container exchange (min-width:610px){
+  .fc-exchange .xc-body {font-size:clamp(17px,2.69cqi,21px)}
+  .fc-exchange .xc-top {font-size:1.15em}
+  .fc-exchange .xc-order {gap:.82em;padding:1.22em 1em 1em}
+  .fc-exchange .xc-heading {grid-template-columns:4.55em minmax(0,1fr)}
+  .fc-exchange .xc-step {grid-template-columns:1fr 2.56em 3.7em 2.56em 3.1em}
+  section.fc-exchange button.xc-row {grid-template-columns:3.12em 1fr auto;padding-block:.55em}
+  section.fc-exchange .xc-tabs button {min-height:50px}
+  section.fc-exchange button.xc-confirm {min-height:51px}
+ }
+}
+/* The smallest shelves still have room for full-height touch controls. */
+@media (max-height:625px){
+ .fc-exchange .xc-order {padding:.34em .55em;gap:.25em}
+ .fc-exchange .xc-heading {grid-template-columns:2.88em 1fr;gap:.65em}
+ .fc-exchange .xc-title {font-size:1.04em}
+ .fc-exchange .xc-description {font-size:.94em;margin-top:.08em}
+ .fc-exchange .xc-note {font-size:.875em;padding:.29em .31em}
+ section.fc-exchange button.xc-row {grid-template-columns:2.22em 1fr auto;padding-block:.2em}
+ .fc-exchange .xc-name {font-size:1em}
+ .fc-exchange .xc-small {margin-top:.08em}
+}
+@media (max-height:435px){
+ @container exchange (min-width:502px){
+  .fc-exchange .xc-tabs {flex:none;width:30%}
+  .fc-exchange .xc-purse {font-size:1em;padding:0 .65em}
+  .fc-exchange .xc-purse>span:last-child {display:none}
+  .fc-exchange .xc-filters {
+   position:absolute;top:2px;left:30%;width:52%;border-inline:1px solid var(--xc-line);
+   border-bottom:0
+  }
+  .fc-exchange .xc-totals {padding:.11em 0;font-size:.945em}
+  .fc-exchange .xc-totals>span {display:flex;justify-content:center;gap:.32em}
+  .fc-exchange .xc-totals .xc-caption {text-transform:capitalize}
+  .fc-exchange .xc-totals .xc-caption span {display:none}
+  .fc-exchange .xc-heading {grid-template-columns:2.6em 1fr;gap:.6em}
+  .fc-exchange .xc-description {font-size:.91em}
+  .fc-exchange .xc-order {gap:.19em;padding:.28em .51em}
+  section.fc-exchange button.xc-confirm {min-height:44px}
+  .fc-exchange .xc-list {max-height:clamp(138px,46dvh,212px)}
+ }
+}
+@media (prefers-reduced-motion:reduce){section.fc-exchange button {transition:none}}

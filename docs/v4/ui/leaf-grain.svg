@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="182" height="107">
+ <filter id="pitting" x="0" y="0" width="100%" height="100%">
+  <feTurbulence baseFrequency=".57" numOctaves="3" type="fractalNoise" stitchTiles="stitch"/>
+  <feColorMatrix values="0 0 0 0 .28  0 0 0 0 .11  0 0 0 0 .04  2 0 0 0 -.98"/>
+ </filter>
+ <rect width="100%" height="100%" filter="url(#pitting)" opacity=".56"/>
+</svg>

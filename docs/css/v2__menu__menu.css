@@ -1,0 +1,73 @@
+a.cut{display:inline-flex;align-items:center;justify-content:center;gap:.56em;text-decoration:none;text-align:center}
+a.cut:hover{filter:brightness(1.22)}
+#panel{max-width:650px;text-align:left}
+#panel header{display:flex;gap:16px;align-items:center;margin-bottom:14px}
+#panel button.seal{padding:0}
+#panel p{margin:12px 3px;font-size:1em}
+#panel .slot{padding:10px;gap:10px}
+#panel .slot .date{min-width:60px}
+#panel .slot h3{font-size:clamp(17px,2vw,23px)}
+#panel .slot .sup{margin-bottom:2px}
+#status:not(:empty){margin-top:12px;color:var(--green)}
+#panel .setting,.slot{margin:4px 0}
+#panel .setting{padding:12px}
+#panel #tips .sigil:last-child{margin-left:auto}
+#panel .setting[data-pref] b{flex:none}
+@media(max-height:520px) and (orientation:landscape){
+ #panel .leaves:has([data-pref]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #panel .leaves:has([data-pref]) .setting{margin:0;padding:6px 10px;gap:7px}
+ #panel .leaves:has([data-pref]) :is(#tips,.fine){grid-column:1/-1}
+ #panel .leaves:has([data-pref]) .fine{margin:5px 3px}
+ #panel header{margin-bottom:8px}
+}
+.cover-foot{z-index:2}
+@media(max-width:680px){
+ .cover-foot .quiet{font-size:14px;padding-inline:12px;gap:6px}
+ #panel .slot{font-size:15px}
+ #panel .slot .date{font-size:12px;max-width:80px}
+}
+@media(max-height:620px) and (orientation:portrait){
+ .cover{padding-bottom:72px}
+ .cover-panel{gap:10px}
+ .cover .menu,.cover .menu.diary-link,.cover .twins .menu{min-height:38px;padding-block:5px}
+ .cover .logotype h1{font-size:5.3vh}
+}
+@media(max-height:470px) and (orientation:landscape){
+ .cover .cover-foot{flex-direction:column;gap:4px;bottom:15px}
+ .cover .cover-foot .quiet{padding:5px 10px;font-size:13px;min-height:34px}
+ .cover .menu small{display:none}
+}
+@media(max-width:370px) or (max-height:365px){
+ .cover .twins .menu{gap:4px;padding-inline:5px}
+ .cover .menu.diary-link{padding-inline:42px}
+ .diary-link .unread{font-size:11px}
+}
+
+#panel .from-v1 .entry{min-width:0;line-height:1.1}
+#copy-v1{margin-top:12px;border-block:1px solid var(--bronze,#906e40)}
+#copy-v1 .sigil:last-child{margin-left:auto}
+@media(max-height:405px) and (orientation:landscape){
+ .cover-panel{gap:5px}
+ .logotype h1{font-size:min(4.5vw,8vh)}
+ .logotype h1 br{display:none}
+ .cover nav{gap:4px}
+}
+@media(max-height:345px) and (orientation:landscape){
+ .cover .menu,.cover .menu.diary-link,.cover .twins .menu{min-height:34px;padding-block:3px}
+ .cover .logotype .ornament,.cover .logotype .rule{display:none}
+}
+/* The V2 guide and the Choir have their own row below the V1 cover. */
+@media (max-width:700px) and (orientation:portrait),(max-width:540px) and (min-height:440px),(max-aspect-ratio:4/5){
+ .cover{padding-bottom:max(11vh,calc(var(--foot-space) + 60px))}
+}
+@media (max-height:300px) and (orientation:landscape){
+ .cover nav{gap:3px}
+ .cover .menu,.cover .menu.diary-link,.cover .twins .menu{min-height:30px;padding-block:2px}
+}
+.cover .journey-links{display:grid;grid-template-columns:.79fr 1.12fr 1.05fr;gap:6px}
+.cover .journey-links .menu{padding-inline:4px;gap:.3em}
+@media(max-width:560px),(orientation:landscape) and (max-height:620px){
+ .cover .journey-links .menu{font-size:clamp(13px,3.7vw,16px)}
+ .cover .journey-links .sigil{display:none}
+}
+@media(max-width:360px),(max-height:350px){.cover .journey-links{gap:3px}.cover .journey-links .menu{font-size:13px}}

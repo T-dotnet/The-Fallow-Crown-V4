@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90" viewBox="0 0 90 90">
+ <g stroke="#fcd280" stroke-opacity=".055" fill="none" stroke-width=".75">
+  <path d="M45 0C45 17 17 45 0 45C17 45 45 73 45 90C45 73 73 45 90 45C73 45 45 17 45 0Z"/>
+  <path d="M0 12C12 12 12 0 12 0M78 0Q78 12 90 12M90 78Q78 78 78 90M12 90Q12 78 0 78"/>
+  <path d="M45 27 50 40 63 45 50 50 45 63 40 50 27 45 40 40Z"/>
+ </g>
+ <g fill="#f8cd77" fill-opacity=".058">
+  <path d="M45 32 47 41 54 36 49 43 58 45 49 47 54 54 47 49 45 58 43 49 36 54 41 47 32 45 41 43 36 36 43 41Z"/>
+  <path id="leaf" d="M14 14Q26 15 27 27Q16 26 14 14M25 13Q29 15 29 21Q25 19 25 13M13 25Q19 25 21 29Q15 29 13 25"/>
+  <use href="#leaf" transform="rotate(90 45 45)"/>
+  <use href="#leaf" transform="rotate(180 45 45)"/>
+  <use href="#leaf" transform="rotate(270 45 45)"/>
+  <circle cx="0" cy="0" r="4"/><circle cx="90" cy="0" r="4"/>
+  <circle cx="0" cy="90" r="4"/><circle cx="90" cy="90" r="4"/>
+ </g>
+</svg>

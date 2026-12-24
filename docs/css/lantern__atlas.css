@@ -1,0 +1,102 @@
+/* The seal in the header counts collected gems in the shared case. */
+[data-lantern-atlas] .world-head .currency i{
+ font-size:.8em;display:inline-grid;place-content:center;
+ width:1.2em;height:1.32em;clip-path:polygon(50% 0,98% 31%,88% 76%,50% 100%,12% 76%,2% 31%);
+ background:conic-gradient(from 25deg at 48% 47%,#ffecaa,#d87a36,#70322a,#fff4b9,#ce9d40,#ffecaa)
+}
+[data-lantern-atlas] .world-head .currency i:before{
+ content:"";width:.93em;height:1.03em;clip-path:inherit;
+ background:conic-gradient(from 8deg at 48% 38%,#98f8ef 0 13%,#2f9994 13% 30%,#0d5968 30% 48%,#108d96 48% 68%,#52dcd3 68% 84%,#e1ffff 84%)
+}
+
+/* On narrow phones keep enough room between the two rails for a full
+   location name. The camera measures the rails to place edge markers. */
+@media(max-width:390px) and (orientation:portrait){
+ [data-lantern-atlas][data-version="1"] .map-links{flex-direction:column;align-items:flex-start}
+ [data-lantern-atlas][data-version="1"] .map-links .volume-change{
+  width:82px;min-height:36px;padding:3px 4px;white-space:normal;font-size:13px;line-height:1.04
+ }
+ [data-lantern-atlas][data-version="1"] .chapter-access .sigil{display:none}
+ [data-lantern-atlas][data-version="1"] .world-head .currency{display:none}
+}
+/* Edition two keeps the Jobs label on its compact campaign button. */
+@media(max-width:690px) and (orientation:landscape){
+ [data-lantern-atlas][data-version="2"] .world-head button.compact{width:auto;padding-inline:10px}
+ [data-lantern-atlas][data-version="2"] .world-head button.compact span{display:inline}
+}
+
+/* Keep Jobs identifiable beside the separate Reliquary on the classic map. */
+@media(max-width:700px),(max-aspect-ratio:4/5){
+ [data-lantern-atlas][data-version="1"] .world-head button.compact{
+  display:flex;flex-direction:column;justify-content:center;gap:1px;padding:1px;
+  width:39px;height:40px;font:620 12px/1 Source,sans-serif;letter-spacing:0
+ }
+ [data-lantern-atlas][data-version="1"] .world-head button.compact .sigil{width:17px;height:17px}
+ [data-lantern-atlas][data-version="1"] .world-head button.compact span{display:block}
+}
+
+/* An act title can span three lines on compact displays. Align both
+   upper rails below it so the party and camera remain tappable. */
+@media(max-width:760px) and (orientation:portrait){
+ [data-lantern-atlas][data-version="1"]{--rail-gap:104px}
+ [data-lantern-atlas] :is(.map-links,.map-zoom){top:calc(var(--T) + var(--rail-gap,77px))}
+ @supports (top:anchor(bottom)){
+  [data-lantern-atlas] .world-head{anchor-name:--lantern-title}
+  [data-lantern-atlas] :is(.map-links,.map-zoom){top:calc(anchor(--lantern-title bottom) + 7px)}
+ }
+}
+/* On a low, wide screen the stacked buttons cover the mason's face.
+   The cloud bank above the quarry has room for a single row. */
+@media(orientation:landscape) and (max-height:540px) and (min-width:540px){
+ [data-lantern-atlas]:is([data-chapter=quarry],[data-chapter=rampart]) .map-links{
+  flex-direction:row;align-items:center
+ }
+}
+
+/* Preserve the Standard marker, including its bearing arrow at the
+   viewport edge. The second, smaller seal remains on numbered pins. */
+[data-lantern-atlas] .atlas .site:not(.index):has(.hc-seal){padding-right:23px}
+.atlas .site .hc-seal{
+ position:absolute;right:4px;top:50%;transform:translateY(-50%);
+ pointer-events:none;filter:drop-shadow(0 1px 1px #100810)
+}
+.atlas .site .hc-mark{width:15px;height:15px}
+.atlas .site.index .hc-seal{right:1px;top:auto;bottom:1px;transform:none}
+.atlas .site.index .hc-mark{width:10px;height:10px}
+.world-foot .hc-standard span small{
+ display:block;margin-bottom:1px;color:#ffe299;font:660 11px/1 Source,sans-serif;
+ text-transform:uppercase;letter-spacing:.08em
+}
+.world-foot .actions .hc-standard{min-height:46px;padding-block:5px}
+@media(max-width:930px){
+ html[data-campaign=true] .world-foot .actions .hc-trigger{font-size:15px;gap:4px;padding-inline:8px}
+ .world-foot .actions .hc-standard .sigil{display:none}
+ .world-foot .actions .hc-standard{padding-inline:9px}
+}
+@media(max-width:810px) and (orientation:landscape),(max-width:385px){
+ [data-version="2"] .world-foot .actions:has(.hc-trigger) .town{width:45px;padding:4px;flex:none}
+ [data-version="2"] .world-foot .actions:has(.hc-trigger) .town span{display:none}
+ [data-version="2"] .world-foot .actions:has(.hc-trigger) .town .sigil{display:block}
+}
+@media(max-width:650px) and (orientation:landscape),(max-width:350px){
+ .world-foot .actions .hc-trigger .hc-mark{display:none}
+ html[data-campaign=true] .world-foot .actions .hc-trigger{text-align:center;padding-inline:10px}
+}
+@media(max-height:420px) and (orientation:landscape){
+ html[data-campaign=true] .world-foot .actions .hc-trigger,
+ .world-foot .actions .hc-standard{min-height:39px;padding-block:3px}
+}
+
+/* A side-by-side chapter, village, Standard and Heroic row can leave
+   less than one word for the objective on a small landscape screen. */
+@media(orientation:landscape) and (max-width:520px) and (max-height:439px){
+ html[data-campaign=true] .world-foot .actions:has(.turn-page):has(.hc-trigger){
+  display:grid;grid-template-columns:auto auto;gap:4px
+ }
+ html[data-campaign=true] .world-foot .actions:has(.hc-trigger) .turn-page{justify-content:center}
+ html[data-campaign=true] [data-version="2"] .world-foot .actions:has(.hc-trigger):has(.turn-page) .town{
+  width:auto;min-height:36px
+ }
+ html[data-campaign=true] .world-foot .actions:has(.hc-trigger):has(.turn-page) .town span{display:inline}
+ html[data-campaign=true] .world-foot .actions:has(.hc-trigger):has(.turn-page) .town .sigil{display:none}
+}

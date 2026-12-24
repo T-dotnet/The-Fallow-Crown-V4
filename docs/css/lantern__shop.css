@@ -1,0 +1,121 @@
+/* A painted header on phones, a room beside the cabinet on wide screens. */
+:is(dialog.gem-bench[open],section.reliquary){
+ --sill:max(9px,env(safe-area-inset-bottom));
+ --top:env(safe-area-inset-top);
+ --recess:clamp(64px,calc(100dvh - 40.6em - var(--sill)),29dvh);
+ --inlay:repeating-linear-gradient(128deg,#fadf8805 0 1px,transparent 1px 5px);
+ --enamel:conic-gradient(from 18deg,#defffe,#4fe0d3,#0a6163,#103338,#1ca399,#e8fff0);
+ --mural-x:31%;
+ --mural-y:42%;
+ background:#0a1725;
+ isolation:isolate;
+ scrollbar-width:thin;
+ scrollbar-color:#c18c46 #0c1520
+}
+section.reliquary{--enamel:conic-gradient(from 18deg,#ffeab2,#f05d35,#611231,#380c1f,#dc5335,#ffe99b)}
+.shop-wall{
+ position:fixed;inset:0;z-index:-1;pointer-events:none;user-select:none;
+ background:var(--inlay),radial-gradient(ellipse at 66% 0,#72322280,transparent 67%),
+  linear-gradient(118deg,#291728,#14202e 72%,#061220)
+}
+.shop-mural{position:absolute;inset:0 0 auto;height:calc(var(--recess) + 26px);overflow:hidden;background:#251925;mask-image:linear-gradient(black 88%,transparent)}
+.shop-mural img{display:block;width:100%;height:100%;object-fit:cover;object-position:var(--mural-x) var(--mural-y)}
+section.reliquary .shop-mural img{object-position:13% 21%}
+.shop-mural:after{
+ content:'';position:absolute;inset:0;
+ background:linear-gradient(180deg,#090f1c13 0%,transparent 33%,#08132723 52%,#091824ec 84%,#091824);
+}
+:is(.gb-preview,.rq-altar) .shop-arch{display:none}
+:is(.gb-heading,.rq-head) :is(h1,small){text-shadow:0 1px 2px #090914,0 0 13px #090914}
+.gb-heading h1[autofocus]{outline:none}
+:is(dialog.gem-bench[open],section.reliquary) :is(.gb-heading,.rq-head):after{
+ width:10px;height:10px;border:1px solid #ffdd93;bottom:-6px;
+ background:var(--enamel);box-shadow:0 0 0 2px #8c5227,0 0 0 3px #ebc46d
+}
+:is(dialog.gem-bench[open],section.reliquary) :is(.gb-sun,.rq-icon .rq-medal){
+ filter:drop-shadow(0 3px 0 #5c2d17) drop-shadow(0 4px 5px #080c17db)
+}
+:is(dialog.gem-bench[open],section.reliquary) :is(.gb-tray,.rq-case){
+ border-block:2px solid #c49557;outline:1px solid #58271c;
+ box-shadow:inset 0 0 0 2px #3a1b22,inset 0 0 0 3px #f3ca7566,inset 0 0 1.25em #180a15aa,0 3px 5px #080c1760
+}
+:is(dialog.gem-bench[open],section.reliquary) :is(.gb-preview,.rq-altar){
+ background:var(--inlay),radial-gradient(ellipse at 50% 12%,#9f582858,transparent 64%),linear-gradient(146deg,#331e24,#101e2c 70%,#0b2430);
+ border:1px solid #d4a664;outline:none;
+ box-shadow:inset 0 0 0 3px #12131f,inset 0 0 0 4px #e7ad5b66,inset 0 -1px 13px #08061599
+}
+:is(dialog.gem-bench[open],section.reliquary) :is(.gb-work,.rq-panel,.rq-body,.gb-board){min-width:0}
+:is(dialog.gem-bench[open],section.reliquary) :is(.gb-board,.rq-body){
+ width:100%;max-width:66em;margin-inline:auto;
+ align-content:safe center;min-height:0
+}
+:is(dialog.gem-bench[open],section.reliquary){
+ padding-top:max(calc(var(--top) + 4px),calc(var(--recess) - 36px));
+ padding-bottom:var(--sill);align-content:safe start;
+ scroll-padding-block:max(5px,var(--top)) var(--sill)
+}
+dialog.gem-bench[open]{grid-template-rows:max-content}
+dialog.gem-bench .gb-board{margin-block:0}
+section.reliquary .rq-panel nav{top:var(--top)}
+section.reliquary{scroll-padding-top:calc(var(--top) + 57px)}
+section.reliquary .rq-status:empty{display:none}
+section.reliquary .rq-status{background:#081727d9;border:1px solid #b48a52;border-radius:3px;padding:.28em}
+@media(max-height:745px){
+ :is(dialog.gem-bench[open],section.reliquary){--recess:clamp(56px,calc(100dvh - 34em - var(--sill)),22dvh)}
+}
+@media(orientation:landscape) and (max-height:520px){
+ :is(dialog.gem-bench[open],section.reliquary){--recess:clamp(42px,calc(100dvh - 18.4em - var(--sill)),22dvh)}
+ .shop-mural:after{background:linear-gradient(#08142173,#08142188 48%,#101d2f 95%)}
+}
+:is(dialog.gem-bench,section.reliquary) .shop-note{display:block;font:570 .85em/1.2 Source,system-ui,sans-serif;color:#ffdc95}
+:is(.gb-preview,.rq-altar){position:relative;isolation:isolate}
+@media(min-width:841px) and (min-height:576px),(min-width:710px) and (orientation:portrait){
+ :is(.gb-preview,.rq-altar) .shop-arch{
+  display:block;position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);pointer-events:none;z-index:-1;
+  mask-image:linear-gradient(black,transparent 64%);opacity:.75
+ }
+ .rq-altar .shop-arch{display:none}
+ .gb-show{padding-top:1em}
+}
+@media(min-width:841px) and (min-height:576px){
+ .rq-altar .shop-arch{display:block}
+ .rq-altar .rq-icon{margin-top:1em}
+}
+@media(max-width:540px){
+ :is(dialog.gem-bench,section.reliquary) .shop-note{font-size:13px}
+}
+/* Give the working hand and the open case room to the left of the
+   controls. On squat landscape screens use the painting's native centre
+   to crop excess wall on both sides, preserving the intended focal point. */
+@media(min-width:960px) and (min-aspect-ratio:6/5) and (min-height:521px),
+ (min-width:800px) and (orientation:landscape) and (max-height:520px){
+ :is(dialog.gem-bench[open],section.reliquary){
+  --space:max(14px,1.7vw);
+  --wall:clamp(34vw,calc(100vw - 645px),48vw);
+  --left:calc(var(--wall) + var(--space) + env(safe-area-inset-left));
+  padding:max(14px,var(--top)) max(var(--space),env(safe-area-inset-right)) max(14px,var(--sill)) var(--left);
+  align-content:safe center;font-size:clamp(15px,1.2vw,30px)
+ }
+ :is(dialog.gem-bench,section.reliquary) :is(.gb-board,.rq-body){
+  width:100%;max-width:61em;margin-inline:0 auto
+ }
+ section.reliquary .rq-body{min-height:100%}
+ .shop-wall .shop-mural{inset:0;width:100%;height:100%;border:0;mask-image:none;background:#0b1c28}
+ .shop-wall .shop-mural img{
+  width:calc(var(--left) + 79dvh);object-position:right 44%;
+  mask-image:linear-gradient(90deg,black 76%,transparent)
+ }
+ section.reliquary .shop-wall .shop-mural img{object-position:17% 18%}
+ .shop-wall .shop-mural:after{
+  background:linear-gradient(90deg,transparent 15%,#090e1406 calc(var(--left) - 5vw),#05142498 calc(var(--left) + 1vw),#081427af 77%),
+   radial-gradient(ellipse at 24% 36%,transparent 28%,#100b16a6 90%);
+  box-shadow:inset 0 0 0 4px #061324,inset 0 0 0 5px #9c653a,inset 0 0 0 9px #28131b,inset 0 0 0 10px #ffd18188
+ }
+ .reliquary :is(.rq-left,.rq-calls)>p{text-shadow:0 1px 3px black}
+}
+@media(min-width:800px) and (orientation:landscape) and (max-height:520px){
+ :is(dialog.gem-bench[open],section.reliquary){
+  --wall:clamp(18vw,calc(100vw - 690px),43vw);--space:14px;
+  padding-block:max(11px,var(--top)) max(11px,var(--sill));font-size:15px
+ }
+}

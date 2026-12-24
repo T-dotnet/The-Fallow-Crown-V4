@@ -1,0 +1,13 @@
+/* The Gem Forge's ground, gold leaf, vermilion selection and painted margins. */
+:root{
+ --folio-ground:radial-gradient(ellipse at center,#102b39e6,#071523f3 85%),url("../v4/art/brocade.webp") center/cover;
+ --folio-inset:linear-gradient(125deg,#0d2836ed,#081926f5),url("../v4/art/ground.webp") center/cover;
+ --folio-ruby:linear-gradient(90deg,#642521e8,#9a3329e8,#642521e8),url("../v4/art/brocade.webp") center/cover;
+ --folio-edge:inset 0 0 0 1px #e1af5e,inset 0 0 0 4px #4b181988,inset 0 0 0 5px #e1af5e77;
+ --folio-rule:linear-gradient(90deg,#865023,#ffe497 25%,#cc9241 40%,#f9d897 72%,#9f6429);
+ --folio-action:linear-gradient(#ffe3a1,#d7a14f);
+ --folio-rim:inset 0 0 0 3px #e3b569,inset 0 0 0 4px #775323;
+ --folio-vine:url("../v4/ui/vine.svg") center/contain no-repeat;
+ --folio-corner:url("../v4/company/illumination.png") 2.66% 93.55% / 322.37% 300.72% no-repeat;
+ --folio-clip:polygon(0 0,100% 0,100% 22%,44% 46%,34% 78%,29% 100%,0 100%);
+}

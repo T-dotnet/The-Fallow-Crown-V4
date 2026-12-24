@@ -1,0 +1,78 @@
+/* Varda uses the same painted stage and navigation as the river road. */
+#world :is([data-varda-roads],[data-varda-stars]){position:absolute;display:none;pointer-events:none;user-select:none;overflow:hidden}
+#vm-menu{
+ inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ margin:auto;transform:none;width:min(94vw,456px);height:fit-content;max-height:calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ max-width:calc(100vw - 18px - env(safe-area-inset-left) - env(safe-area-inset-right));
+ padding:18px;color:var(--cream);flex-direction:column;overflow-y:auto;overscroll-behavior:contain;
+ border:1px solid var(--gold);outline:1px solid #eac06e66;outline-offset:-6px;
+ background:linear-gradient(125deg,#331a23,#152a36 37%,#081620);
+ box-shadow:0 14px 45px #04090c99;scrollbar-width:thin
+}
+#vm-menu header{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;gap:8px}
+#vm-menu h2{font-size:clamp(18px,2vw,26px);color:var(--cream)}
+#vm-menu nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#vm-menu nav .cut{justify-content:flex-start;padding:9px 13px;min-height:48px;font-size:17px}
+#vm-menu nav .cut:last-child:nth-child(odd){grid-column:1/-1;justify-content:center}
+#vm-menu header button{padding:0}
+/* Classic uses the original ledger. Its navigation buttons are links here
+   so that returning to a chapter keeps the correct Varda save. */
+:where([data-version="1"]) .map-link{
+ display:inline-flex;align-items:center;justify-content:center;gap:.56em;
+ text-decoration:none;white-space:nowrap
+}
+[data-version="1"] .map-link:active{filter:brightness(.86)}
+[data-version="1"] .world-head h2{text-wrap:balance}
+@media(hover:hover){
+ [data-version="1"] :is(.map-link,.travellers):hover{filter:brightness(1.23);color:#fff7d4}
+}
+@media(max-width:690px) and (orientation:landscape){
+ [data-version="1"] .world-head .compact{width:35px;padding:4px}
+ [data-version="1"] .world-head .compact span{display:none}
+}
+body[data-version="2"] .world-head .compact{width:auto}
+/* Classic keeps the ledger's round seals. V2 uses clipped gilt corners. */
+.illuminated[data-version="2"] .atlas .site.index,.illuminated[data-version="2"] .atlas .site.index:before{
+ border-radius:0;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)
+}
+.illuminated[data-version="2"] .atlas .site.index.picked:before{inset:2px}
+.illuminated[data-version="2"] .atlas .site.index:focus-visible:before{inset:4px}
+@media(max-width:460px),(max-height:420px){
+ #vm-menu{padding:13px}
+ #vm-menu header{margin-bottom:9px}
+ #vm-menu nav .cut{font-size:15px;padding:7px 9px;min-height:40px;gap:5px}
+}
+@media(max-height:300px) and (orientation:landscape){
+ #vm-menu header{margin-bottom:5px}
+ #vm-menu nav{gap:4px}
+ #vm-menu nav .cut{min-height:33px}
+}
+@media(max-height:320px) and (min-width:550px){
+ #vm-menu nav:has(.cut:nth-child(9)){grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #vm-menu nav:has(.cut:nth-child(9)) .cut{padding-inline:5px;min-height:40px;font-size:14px}
+ #vm-menu nav .cut:last-child:nth-child(9){grid-column:auto;justify-content:flex-start}
+}
+@media(max-width:360px) and (orientation:portrait){
+ .world-foot .actions .cut{font-size:14px;padding-inline:4px;gap:3px}
+ .world-foot .actions .primary .sigil{display:none}
+ /* Keep a single row at either zoom so the upper road does not move
+    under the chapter shortcut as the camera switches to numbered seals. */
+ [data-version="1"] .map-links{top:calc(var(--T) + 71px);flex-direction:row;align-items:center;gap:6px}
+ [data-version="1"] .map-links .volume-change{
+  width:60px;min-height:36px;padding:3px 4px;text-align:center;white-space:normal;font-size:13px;line-height:1.04
+ }
+ [data-version="1"] .map-links :is(.chapter-access,[data-page-link="atlas"]) .sigil{display:none}
+}
+
+#varda-welcome{
+ margin:auto;width:min(92vw,34rem);max-height:88dvh;overflow:auto;
+ padding:clamp(20px,4vw,36px);color:#fff0d1;background:linear-gradient(145deg,#48202a,#102531 55%,#091721);
+ border:1px solid #dcae61;outline:1px solid #dcae6177;outline-offset:-7px;
+ box-shadow:0 14px 45px #04090c99;font:inherit
+}
+#varda-welcome::backdrop{background:#070e19a8}
+#varda-welcome h2{font:normal clamp(24px,4vw,36px) Georgia,serif;margin:.25em 0 .5em}
+#varda-welcome small,#varda-welcome b{color:#f6cd84}
+#varda-welcome p{font-size:clamp(15px,2vw,18px);line-height:1.45;margin:.7em 0}
+#varda-welcome footer{display:flex;gap:10px;flex-wrap:wrap;margin-top:1.3em}
+#varda-welcome .cut{min-height:44px;flex:1;white-space:nowrap}

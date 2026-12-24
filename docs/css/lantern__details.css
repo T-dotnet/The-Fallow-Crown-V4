@@ -1,0 +1,51 @@
+/* The host owns the dialog, scroll and close controls. */
+.ld-sheet{
+ color:var(--cream);font:520 clamp(14px,2.5vw,16px)/1.24 var(--body);
+ overflow-wrap:anywhere;min-width:0
+}
+.ld-sheet .portrait-row{gap:13px;padding:6px 4px 9px}
+.ld-sheet .portrait-row .vault{width:clamp(56px,15vw,76px)}
+.ld-sheet .portrait-row small{display:block;color:#f3dab5;font-weight:600;letter-spacing:.035em}
+.ld-sheet .portrait-row h2{font:680 clamp(18px,4.4vw,23px)/1.1 var(--title);margin:3px 0;color:var(--gold)}
+.ld-sheet .portrait-row b,.ld-sheet .ld-ground strong,.ld-sheet .ld-fee,.ld-sheet .ld-orders b{color:var(--mint)}
+.ld-sheet .portrait-row .life{margin-top:3px}
+.ld-sheet .ld-stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:7px 0;margin:0}
+.ld-sheet .ld-stats>div{display:block;padding:0;text-align:center;border:0;font-variant-numeric:tabular-nums}
+.ld-sheet .ld-stats>div+div{border-left:1px solid var(--hair)}
+.ld-sheet .ld-stats dt{font-size:.92em;color:var(--gold)}
+.ld-sheet .ld-stats dd{margin:1px 0 0;font-size:1.07em;font-weight:690}
+.ld-ground{text-align:center;background:#0715219c;padding:6px 4px;border-block:1px solid var(--hair)}
+.ld-ground strong{display:block}
+.ld-sheet h3{font:650 16px/1.2 var(--title);margin:15px 0 5px;color:var(--gold)}
+.ld-sheet .ld-entry{display:flex;gap:8px;align-items:center;padding:7px 2px;border-bottom:1px solid #f2c87e33}
+.ld-entry>span{flex:1;min-width:0}
+.ld-entry>span b{color:var(--cream)}
+.ld-entry>span small{display:block;margin-top:2px;color:#ecdabd;font-size:.94em}
+.ld-gem,.ld-entry .sigil{width:25px;height:25px;flex:none}
+.ld-gem svg{width:100%;height:100%;display:block}
+.ld-sheet .ld-fee,.ld-sheet .ld-element{max-width:41%;font-size:.95em;text-align:right}
+.ld-sheet .ld-element{color:var(--tone)}
+.ld-sheet .ld-defence{margin-top:7px;display:flex;align-items:baseline;justify-content:space-evenly;gap:5px}
+.ld-sheet .ld-defence b{max-width:none;text-align:center}
+.ld-sheet p.ld-note{
+ margin:9px 0;line-height:1.26;background:linear-gradient(95deg,#0a1b28d9,transparent);
+ padding:7px 10px;border-inline-start:2px solid var(--gold)
+}
+.ld-sheet p.ld-note.risk{color:#ffc0a4;border-color:#ed7657}
+.ld-tiles summary{cursor:pointer;padding:9px 0;color:var(--gold);font-weight:640}
+.ld-tiles div,.ld-orders{display:flex;gap:4px;flex-wrap:wrap}
+.ld-tiles span,.ld-orders span{padding:3px 6px;background:#081522c9;border:1px solid var(--hair)}
+.ld-tiles span{background:#491c29;color:#ffe2c6}
+.ld-orders b{white-space:nowrap}
+@media(max-width:360px){
+ .ld-sheet .ld-stats dt{font-size:12px}
+ .ld-sheet .ld-entry{gap:6px}
+ .ld-sheet .ld-fee{max-width:33%}
+ .ld-sheet .ld-defence b{font-size:12px}
+}
+
+.ld-entry .ld-support{
+ display:block;width:38px;height:38px;flex:none;align-self:center;justify-self:center;
+ border:1px solid #d6a45a;border-radius:50%;
+ background:url("../lantern/art/crew.webp") 0 0 / 200% 200% no-repeat;
+}

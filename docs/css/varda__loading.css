@@ -1,0 +1,9 @@
+/* Atlas, dialogue and town use only the small crown. Their load state
+   must never start a request for a battle painting. */
+#load:not(.battle-arrival) .crossing::before{
+ display:block;content:"";width:64px;height:64px;margin:0 auto 12px;
+ background:url("../shrine/art/crown.svg") center/contain no-repeat
+}
+#load:not(.battle-arrival) small{letter-spacing:.16em;text-transform:uppercase;color:#ffd78f}
+#load:not(.battle-arrival) h1{margin-top:12px}
+#load:not(.battle-arrival) #loading{letter-spacing:normal;text-transform:none;color:#bfdecf}

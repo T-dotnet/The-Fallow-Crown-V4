@@ -1,0 +1,48 @@
+/* Standalone Glassfen shares the campaign's square choices without its toolbar. */
+html[data-v4-page=glassfen] #paper[data-page=list] {
+ width:min(94vw,560px);
+ padding:0 clamp(13px,3vw,22px) 14px;
+ scroll-padding-top:62px;
+}
+html[data-v4-page=glassfen] #paper[data-page=list] .read {
+ position:sticky;top:0;z-index:1;background:var(--v4-blue);
+ padding-top:7px;margin-bottom:9px;border-bottom:1px solid var(--v4-rule);
+}
+html[data-v4-page=glassfen] #paper p:has(+ .v3-squares) {
+ margin:0 0 6px;line-height:1.25;font-size:clamp(14px,3.9vw,17px);
+}
+html[data-v4-page=glassfen] #paper .v3-squares {
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));
+}
+html[data-v4-page=glassfen] #paper .v3-square {
+ display:grid;grid-template-columns:2em minmax(0,1fr);align-items:center;
+ gap:7px;min-height:54px;padding:7px;border-radius:5px;
+ font:580 16px/1.15 var(--mono);text-align:left;overflow-wrap:anywhere;
+ color:var(--v4-cream);background:#203555;border:1px solid var(--v4-rule);
+}
+html[data-v4-page=glassfen] #paper .v3-square b {
+ padding:5px 0;background:var(--v4-night);border-radius:4px;text-align:center;
+ color:var(--v4-gold);font-variant-numeric:tabular-nums;
+}
+html[data-v4-page=glassfen] #paper .v3-square strong {font:inherit}
+html[data-v4-page=glassfen] #paper .v3-square small {
+ display:block;margin-top:3px;color:var(--v4-jade);font-size:.94em;
+}
+html[data-v4-page=glassfen] #paper .v3-square[data-threat] {
+ background:linear-gradient(115deg,#672529,#361e30);border-color:#ee986d;
+}
+html[data-v4-page=glassfen] #paper .v3-square[data-threat] small {color:#ffd0ad}
+html[data-v4-page=glassfen] #paper .v3-square[aria-pressed=true] {
+ border-color:var(--v4-jade);box-shadow:inset 0 0 0 1px var(--v4-jade);
+}
+html[data-v4-page=glassfen] #paper .v3-square:focus-visible {
+ outline:2px solid #fff2ac;outline-offset:-4px;
+}
+@media(max-width:520px),(max-height:510px) {
+ html[data-v4-page=glassfen] #paper .v3-squares {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr));gap:5px;
+ }
+ html[data-v4-page=glassfen] #paper .v3-square {
+  min-height:46px;padding:5px;gap:5px;font-size:14px;
+ }
+}

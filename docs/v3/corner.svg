@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+ <defs>
+  <linearGradient id="gold" x2=".86" y2=".51">
+   <stop stop-color="#fff4ae"/><stop offset=".31" stop-color="#cf832e"/><stop offset=".64" stop-color="#fff4ae"/><stop offset="1" stop-color="#b46523"/>
+  </linearGradient>
+  <g id="vine" stroke="url(#gold)" stroke-width="1.25" stroke-linecap="round">
+   <path d="M1 99V2h97M26 8h55l13-6H3v4h78" fill="#573221"/>
+   <path d="M10 14c15 7 28-12 40-3 5 5-6 10-7 4 0-2 2-3 3-2M27 13c23 5 32-6 50-5"/>
+   <path d="M24 13q10 1 11 10-8-1-11-10M54 12q14-3 16-2-12 8-16 2M77 8l7 3 6-4-7-2Z" fill="url(#gold)"/>
+   <path d="M8 5h14l4 4-7 7-11-1Z" fill="#233e4a"/>
+  </g>
+ </defs>
+ <use href="#vine"/><use href="#vine" transform="matrix(0 1 1 0 0 0)"/>
+ <g transform="translate(14 14)" stroke="url(#gold)">
+  <path d="M0-13 5-6 12-5 8 0 12 6 6 5 0 13-6 5-12 6-8 0-12-6-5-6Z" fill="#471716"/>
+  <circle r="7" fill="#bb3219" stroke-width="1.5"/><path d="M0-6 3 0 0 6-3 0Z" fill="#ffda71"/>
+  <circle r="2" fill="#fff5c3"/>
+ </g>
+</svg>

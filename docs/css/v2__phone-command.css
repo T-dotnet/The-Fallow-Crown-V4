@@ -1,0 +1,82 @@
+/* Keep every edge and the camera's fitting rectangle independent of the
+   open tray. The plate only intercepts touches on its own buttons. */
+#play:not(.busy) #tools[data-phone]{
+ --pc-cut:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
+ --pc-gilt:linear-gradient(125deg,#a97635,#ffe99c 25%,#bc7e42 50%,#ffe49a 79%,#be7731);
+ --pc-navy:linear-gradient(143deg,#243748,#0a1927 70%,#131c2c);
+ position:absolute;display:grid;inset:var(--pc-y) auto auto 50%;transform:translateX(-50%);z-index:3;
+ width:min(356px,calc(100% - max(6px,env(safe-area-inset-left)) - max(6px,env(safe-area-inset-right))));
+ height:var(--pc-h);padding:0;border:0;outline:0;background:none;gap:2px;clip-path:none;
+ grid-auto-flow:column;grid-template-columns:1.25fr 1.12fr .84fr .79fr;grid-template-rows:1fr;
+ filter:drop-shadow(0 2px 3px #070b19b3);pointer-events:none;
+}
+#play:not(.busy) #tools[data-phone=side]{
+ left:auto;right:var(--R,var(--right,6px));transform:none;width:57px;
+ grid-auto-flow:row;grid-template-columns:1fr;grid-template-rows:repeat(4,1fr);
+}
+#play #tools[data-phone] button{
+ position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:3px;
+ min-height:0;min-width:0;width:100%;height:100%;aspect-ratio:auto;
+ padding:0;border:0;border-radius:0;box-shadow:none;clip-path:var(--pc-cut);
+ color:#ffedc4;background:var(--pc-gilt);text-align:center;white-space:nowrap;
+ font:660 clamp(13px,3.7vw,15px)/1.04 Source,system-ui,sans-serif;
+}
+#play #tools[data-phone] button::before{
+ content:"";position:absolute;z-index:-1;inset:1px;clip-path:inherit;background:var(--pc-navy);
+}
+#play #tools[data-phone] button svg{width:19px;height:19px;color:#ffd58a;flex:none;pointer-events:none}
+#play #tools[data-phone] button[data-do=camera]::before{background:linear-gradient(133deg,#541224,#972f28 55%,#50131e)}
+#play.finished #tools[data-phone] button[data-do=auto]{display:none}
+#play #tools[data-phone=row] [data-do=camera]::after{
+ content:"";width:5px;height:5px;transform:rotate(45deg);margin:-3px 1px 0 3px;border:solid #ffda8c;border-width:0 2px 2px 0;
+}
+#play #tools[data-phone=row] [data-do=camera][aria-expanded=true]::after{transform:rotate(225deg);margin-top:4px}
+#play #tools[data-phone] [data-do=forecast] svg{color:#ff986f}
+#play #tools[data-phone] :is([data-do=auto],[data-do=focus]) svg{color:#95f6dc}
+#play #tools[data-phone] button:is(:focus-visible,[aria-expanded=true]){
+ outline:2px solid #ffe6a1;outline-offset:-3px;
+}
+#play #tools[data-phone=side]>button{flex-direction:column;gap:1px;font-size:13px}
+#play #tools[data-phone=side]>button svg{width:17px;height:17px}
+#play #tools[data-phone] #camera-tray:not([hidden]){
+ position:absolute;left:0;right:0;top:calc(100% + 4px);display:grid;
+ grid-template-columns:repeat(3,1fr);grid-auto-rows:44px;gap:1px;clip-path:var(--pc-cut);
+ color:#fff0bc;background:var(--pc-gilt);padding:1px;pointer-events:none;
+}
+#play #tools[data-phone] #camera-tray button{
+ background:radial-gradient(ellipse at 55% -70%,#80543490,transparent 64%),var(--pc-navy);
+ clip-path:none;font-size:14px;gap:4px;
+}
+#play #tools[data-phone] #camera-tray button::before{display:none}
+#play #tools[data-phone=side] #camera-tray:not([hidden]){
+ right:calc(100% + 4px);left:auto;top:50%;transform:translateY(-50%);width:221px;
+ grid-template-columns:repeat(2,1fr);grid-auto-rows:min(44px,calc((var(--pc-h) - 4px)/3));
+}
+#play #tools[data-phone=side] #camera-tray [data-do=focus]{grid-area:3/1}
+/* A wide context action can use all the space to the left of the rail. */
+#tools[data-phone=side]~#dock>:is(.hint,.aim,.arts,.field-orders,.palette,.advice){
+ position:relative;right:31px;max-width:calc(100% - 62px);
+}
+#play #tools[data-phone=side][data-compact]>button svg{display:none}
+@media(max-width:355px){
+ #play #tools[data-phone] button svg{width:16px;height:16px}
+ #play #tools[data-phone] #camera-tray button{font-size:13px}
+}
+
+/* The locket sits in the existing name line. Neither the command widths
+   nor the size of the battlefield depend on the portrait. */
+#tools[data-phone=row]~#dock .gilded .cap{align-items:flex-start}
+#tools[data-phone=row]~#dock .gilded .cap .locket{
+ display:block;position:absolute;left:0;top:1px;width:19px;margin:0;
+}
+#tools[data-phone=row]~#dock .gilded .cap .portrait{display:block;object-position:50% 23%}
+#tools[data-phone=row]~#dock .gilded .cap .solar{width:128%;top:-14%;left:-14%}
+#tools[data-phone=row]~#dock .gilded .cap .meter{gap:1px;font-variant-numeric:tabular-nums}
+#tools[data-phone=row]~#dock .gilded .cap .meter strong{
+ display:block;padding-left:23px;letter-spacing:0;font:700 13px/21px Source,system-ui,sans-serif;
+}
+#tools[data-phone=row]~#dock .gilded .cap .meter .life{height:6px}
+@media(max-width:365px){
+ #tools[data-phone=row]~#dock .gilded .cap .locket{width:17px}
+ #tools[data-phone=row]~#dock .gilded .cap .meter strong{font-size:12px;line-height:19px;padding-left:20px}
+}

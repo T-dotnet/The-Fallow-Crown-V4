@@ -1,0 +1,37 @@
+@font-face{font-family:Cinzel;src:url("../shrine/vendor/cinzel.woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:Source;src:url("../shrine/vendor/source.woff2");font-weight:200 900;font-display:swap}
+:root{color-scheme:dark;--body:Source,system-ui,sans-serif;--serif:Cinzel,Georgia,serif;background:#08131d;color:#fff0cc;font:500 16px var(--body)}
+*{box-sizing:border-box}
+body,button,h1,h2,p{margin:0}
+button{border:0;touch-action:manipulation}
+[hidden]{display:none!important}
+.sigil{fill:currentColor}
+#cover{height:100dvh;display:grid;place-content:center;justify-items:center;gap:18px}
+#cover img{width:84px}
+#cover h1{font:600 clamp(23px,5vw,55px) var(--serif)}
+#cover a{color:#ffdc86}
+.illustrated .cine-picture{background-position:center 42%}
+.illustrated .cine-shade{background:linear-gradient(#020c17ef,transparent 27%,#02091626 39%,#040d18e8 77%,#030d15),radial-gradient(ellipse at 50% 35%,transparent 25%,#01101b70)}
+.illustrated .cine-lines img{width:clamp(66px,13vmin,135px);aspect-ratio:1;border:2px solid var(--foil);box-shadow:0 0 0 3px #06151d,0 0 0 4px #daa152,0 0 40px #0b1022;background:#0b202c;border-radius:50%;object-fit:cover;margin-bottom:10px}
+.illustrated .cine-controls{justify-content:space-between}
+.illustrated button[data-film=next],.illustrated button[data-film=prev]{width:145px}
+.illustrated button[data-film=prev]{justify-content:start}
+.illustrated button[data-film=next]{justify-content:start}
+.illustrated button:disabled{opacity:.3;cursor:default}
+.pages{display:flex;gap:12px;align-items:center}
+.pages i{width:9px;height:9px;border:1px solid var(--foil);transform:rotate(45deg)}
+.pages .lit{background:var(--foil)}
+@media(max-width:500px){
+ .illustrated .cine-lines{max-width:100%}
+ .illustrated button[data-film=prev]{width:72px}
+ .pages{gap:8px}
+ .pages i{width:7px;height:7px}
+}
+@media(max-height:460px){
+ .illustrated .cine-lines img{display:none}
+ .illustrated .cine-lines blockquote{font-size:17px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .illustrated .cine-picture{animation:at-dusk 2.3s ease-out both}
+ @keyframes at-dusk{from{opacity:.15}to{opacity:1}}
+}
