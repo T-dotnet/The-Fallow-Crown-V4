@@ -37,6 +37,10 @@ export function* illuminatedPages(){
     .replace('</head>',['/v4/diorama/'+(rail?'acts':'play')+'/battle.css','/v4/diorama/realm/gilding.css']
      .map(href=>'<link rel="stylesheet" href="'+href+'">\n').join('')+'</head>');
   }
+  // Version 4a opens the prologue with its own painted title sequence.
+  if(page==='prologue'){
+   output=output.replace('<link rel="stylesheet" href="/v4/icon.css">\n','$&<link rel="stylesheet" href="/v4/prologue/overture.css">\n');
+  }
   // The towns open on their own painted arrival screen in V4.
   if(page==='town'){
    output=output.replace('<link rel="stylesheet" href="/v4/icon.css">\n','$&<link rel="stylesheet" href="/v4/ui/city-arrival.css">\n')
