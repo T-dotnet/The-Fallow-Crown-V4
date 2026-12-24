@@ -1,0 +1,162 @@
+@font-face{font-family:Text;src:url("../shrine/vendor/source.woff2")}
+@font-face{font-family:Title;src:url("../shrine/vendor/cinzel.woff2")}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#09182a;color:#ffebbf;font:600 18px Text;height:100dvh;display:flex;flex-direction:column}
+#dais{position:relative;flex:1;min-height:0;background:#0b1523 url("../v4/company/loading-apse.png") center / cover no-repeat;overflow:hidden}
+#dais:has(canvas[data-ready=true]){background:#0b1523}
+#dais canvas:not([data-ready=true]){visibility:hidden}
+canvas{display:block;touch-action:none;width:100%;height:100%;cursor:grab;outline:none}
+canvas:active{cursor:grabbing}
+button,a{color:inherit;background:none;font:inherit;border:0;cursor:pointer;padding:0 13px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;touch-action:manipulation}
+button:disabled{opacity:.55;cursor:default}
+button:enabled:hover,a:hover{color:#fff2ca;filter:brightness(1.22)}
+:focus-visible{outline:3px solid #ffe283;outline-offset:-4px}
+.sigil{font-size:26px;pointer-events:none}
+#loading,#actions{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);color:#ffe9a9;background:#081727f5;border:1px solid #dfb562}
+#loading{padding:8px 20px}
+#actions{display:flex}
+#views{position:absolute;top:16px}
+
+#views{right:18px;display:flex;gap:10px;filter:drop-shadow(0 2px 6px #130b15aa)}
+#views button[data-view=right] svg{transform:scaleX(-1)}
+#views button{min-width:47px;padding:0 10px}
+#views .tools{display:flex;padding:0 1px}
+#views .tools button+button,#actions button+button{border-left:1px solid #b98c5657}
+#views button:enabled:hover,#actions button:hover{background:#792b1c}
+#views [data-view=inspect]{padding:0 18px}
+.cut{--shape:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px);isolation:isolate;position:relative;clip-path:var(--shape);background:linear-gradient(115deg,#9d6137,#ffdf84,#996330,#ffda89);padding:0 19px;min-height:48px}
+.cut:before{content:"";position:absolute;inset:1px;clip-path:inherit;background:linear-gradient(#172745f8,#070e21);z-index:-1;border-block:2px solid #a471352f}
+.cut:hover:before,.primary:before,#form:before{background:linear-gradient(#a63622,#661913)}
+.plate{position:absolute;transform:translate(-50%,-50%);padding:0 8px;font:700 clamp(13px,1.24vw,19px) Text;min-width:clamp(84px,8.3vw,130px);min-height:36px;filter:drop-shadow(0 2px 2px #42200b66);color:#ffedc7;gap:6px}
+.plate:before,.plate:after{content:"";position:absolute;inset:4px 0;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%);background:linear-gradient(#f9d987,#915222,#ffd995);z-index:-2}
+.plate:after{inset:5px 2px;background:linear-gradient(#1b2b43,#091327);z-index:-1}
+.plate[aria-pressed=true]:after{background:linear-gradient(#b73f21,#78180f)}
+.plate[aria-pressed=true],button.plate.lit{filter:drop-shadow(0 0 5px #ffbc2b);color:#fff7cf}
+.plate .sigil{font-size:17px}
+.plate i{width:7px;height:7px;transform:rotate(45deg);background:#ffe0a0;box-shadow:0 0 6px #fdba5a}
+footer,.who,nav,.side{display:flex;align-items:center;justify-content:space-between;gap:8px}
+footer{position:relative;background:linear-gradient(#0b1b34eb,#071221f5),url("../v4/art/brocade.webp") center/cover;min-height:110px;border-block:4px double #c99b54;padding:10px max(12px,1.5vw);box-shadow:0 -5px 28px #06132566}
+.who{gap:9px}
+.who div{min-width:166px}
+.who button{padding:0 3px}
+#portrait img{height:70px;width:65px;display:block;object-fit:cover;border-radius:50% 50% 6px 6px;border:3px double #f0c16b;box-shadow:0 0 0 2px #80451e}
+small,b{display:block}
+small{font-size:13px;color:#edbc6d;text-transform:uppercase;letter-spacing:1.4px}
+b{font:21px Title;margin:3px 0}
+#state{font-size:16px;color:#e2d7bd}
+#menus{gap:0;border-inline:1px solid #b1804555;padding:0 10px;flex:1;max-width:600px}
+#menus a{flex-direction:column;gap:4px;flex:1;min-height:72px;padding:0 8px}
+#menus a:hover{background:linear-gradient(transparent,#952914b5,transparent)}
+#menus .sigil{font-size:32px}
+@media(max-width:1190px){
+ body{font-size:16px}.side .cut{padding:0 11px}.side svg{display:none}
+ .who div{min-width:145px}b{font-size:18px}#portrait img{width:53px;height:60px}
+ footer{min-height:96px}
+}
+@media(max-width:950px){
+ footer{display:grid;grid-template-columns:auto auto;gap:1px;padding:6px 14px}
+ nav{grid-column:1/-1;grid-row:2}
+ #menus{max-width:none;border:0;border-top:1px solid #e2b36159}
+ #menus a{flex-direction:row;min-height:46px}
+ #menus .sigil{font-size:23px}
+ .who div{min-width:130px}
+ #views{top:8px}
+ #views{right:8px;gap:4px}
+ #views .tools button{padding:0 6px;min-width:40px}
+}
+@media(max-width:640px){
+ #portrait,.plate .sigil,.plate i,#menus .sigil,#views [data-view=inspect] .sigil,#return-vestry .sigil{display:none}
+ .side{gap:4px}.side .cut,#views [data-view=inspect],#return-vestry{padding:0 9px}
+ .plate{min-width:64px;min-height:32px}
+ footer{padding:4px 6px}body{font-size:14px}
+ .who{gap:1px}.who div{min-width:106px;text-align:center}
+ .who button{padding:0;width:29px}small{font-size:10px}b{font-size:14px}#state{font-size:12px}
+ #views .tools button{min-width:32px;padding:0 5px}.sigil{font-size:21px}
+ #menus{padding:0}#menus a{padding:0 3px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ footer{display:flex;min-height:72px;padding:2px 5px;gap:3px}
+ #portrait,.side svg,#menus svg{display:none}
+ #menus{border:0;padding:0}#menus a{padding:0 3px}
+ .who{gap:1px}.who div{text-align:center;min-width:108px}
+ body{font-size:14px}.who b{font-size:15px}small{font-size:10px}#state{font-size:12px}
+ .plate{min-height:29px;min-width:69px}
+ .side{flex-direction:column;gap:1px}.side a.cut{min-height:31px;width:100%}
+}
+
+header{display:flex;align-items:center;gap:24px;min-height:73px;padding:7px 2vw;border-bottom:4px double #c99b54;background:linear-gradient(#0e2241d9,#080f23f7),url("../v4/art/brocade.webp") center/cover}
+h1,h2{font:26px Title;margin:0}
+header nav{margin-left:auto;gap:10px}
+header nav>*{background:#08132899;border:1px solid #b0894b;padding:0 18px}
+header nav>*:hover,header button[aria-pressed=true]{background:#842818}
+#menus{max-width:740px}
+.swatches button:before{content:"";width:38px;height:38px;border:3px double #ecb954;border-radius:50%;background:radial-gradient(circle at 34% 29%,#fff9,transparent 32%),linear-gradient(155deg,transparent,#130f1233),var(--dye)}
+.swatches button[aria-pressed=true]:before{outline:2px solid #fff2c2;outline-offset:3px}
+@media(max-width:950px){
+ header{min-height:56px;padding:4px 10px;gap:10px}header nav{grid-column:auto;gap:5px}
+ header nav>*{padding:0 9px}
+ header h1{font-size:20px}
+ #focus{justify-self:end}#menus{max-width:none}
+}
+@media(max-width:740px){
+ header h1,header .sigil,#focus .sigil{display:none}
+ header{padding:3px;gap:3px}
+ header nav{flex:1;gap:2px}
+ header nav>*{font-size:14px;flex:auto;white-space:nowrap;padding:0 4px}
+ #menus a{font-size:13px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ header{min-height:42px;padding:0 8px}header a,header button,#return-vestry{min-height:36px}#focus{padding:0 7px}
+}
+
+/* Reserve the header space until the campaign links have been resolved. */
+header a:not([href]), header:not(:has(#return-vestry[href])) nav {visibility:hidden}
+#edit{flex:1;text-align:center;min-width:0}
+#hint{font:600 16px Text;color:#ffdc99;margin-bottom:5px}
+#moves{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+#moves button{padding:0 13px}
+#menus button{margin:auto}
+.plate.deployed:not([aria-pressed=true]):after{background:linear-gradient(#644214,#352210)}
+.plate.target:after,.plate.vacant:after{background:#195045}
+.plate.target{filter:drop-shadow(0 0 6px gold)}
+#confirm{border:4px double #dbad60;background:linear-gradient(#122440ed,#080f20),url("../v4/art/brocade.webp");color:#ffedbf;padding:32px;width:min(440px,94vw)}
+#confirm::backdrop{background:#030716b0}
+#confirm form{display:flex;justify-content:flex-end;gap:12px}
+@media(max-width:950px){
+ .editing footer{display:flex;flex-direction:column}
+ .editing .who{width:100%;justify-content:center}
+ #moves button,#menus button{font-size:14px;padding:0 8px;min-height:38px}
+ #hint{font-size:14px}
+ #menus button{white-space:nowrap}
+}
+
+#menus>span{margin:auto;text-align:center}
+@media(max-width:380px){header nav>*{padding:0 2px;font-size:12px}#return-vestry{font-size:12px;padding:0 7px}}
+
+.replace-options{display:flex;gap:10px;margin-bottom:22px}
+.replace-options button{flex:1;flex-direction:column;padding:12px 5px;border:1px solid #d7ab5c;background:#102338}
+.replace-options button:hover{background:#782519}
+.replace-options img{width:72px;height:84px;object-fit:cover;border:3px double #edae54;border-radius:48% 48% 7px 7px}
+#confirm{max-height:94dvh;overflow:auto}
+@media(max-width:480px){#menus>span{font-size:12px}#confirm{padding:20px}.replace-options button{font-size:15px}}
+
+/* Restore the game bands when the scene is ready. */
+body:has(#dais canvas:not([data-ready=true])) > :is(header,footer){display:none!important}
+body:has(#dais canvas:not([data-ready=true])) .stage-wrap{
+ position:fixed;inset:0;display:block;padding:0!important;margin:0!important
+}
+body:has(#dais canvas:not([data-ready=true])) #dais{
+ width:100%;height:100%;border:0;box-shadow:none
+}
+body:has(#dais canvas:not([data-ready=true])) :is(#shelf-title,#names,#views,#actions){display:none!important}
+
+/* Match the village inscription while retaining the Company mosaic. */
+#dais #loading.company-arrival{
+ position:fixed;inset:0;transform:none;padding:0;border:0;
+ background:linear-gradient(0deg,#07141ff2,#07141f95 40%,#07141f26);
+ display:grid;place-items:end start;z-index:200
+}
+#dais #loading.company-arrival[data-error=true]{
+ padding:clamp(24px,5vw,80px);color:#ffe4b1
+}

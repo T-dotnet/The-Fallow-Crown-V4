@@ -1,0 +1,10 @@
+/* Keep the shared tessellated room and use this act's own vista behind it. */
+.arcade.jobs::before{background-image:url("../lantern/art/chalk-hollow.webp")}
+[data-act="5"] .arcade.jobs::before{
+ background-image:url("../lantern/art/ferry-steps.webp")
+}
+.arcade.jobs .foot-bag .cut{min-width:0;white-space:normal;line-height:1.06}
+@media(max-width:400px){
+ .arcade.jobs .foot-bag .cut{padding-inline:.55em}
+ .arcade.jobs .mn-head .hour-standard{display:none}
+}

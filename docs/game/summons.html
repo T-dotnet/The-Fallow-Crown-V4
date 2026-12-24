@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-edition="v3" data-campaign="true" data-encounter="lantern" data-gallery="summons">
+<head>
+<meta charset="utf-8">
+<script src="../js/compass.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a1428">
+<title>Summon Gallery · The Fallow Crown</title>
+<meta name="description" content="Watch all twelve campaign summons and Tovin’s Ferryman’s Oath. Browse their stories, effects and origins. Includes story spoilers.">
+<link rel="icon" href="../shrine/art/crown.svg">
+<link rel="preload" as="font" href="../shrine/vendor/cinzel.woff2" crossorigin>
+<link rel="preload" as="font" href="../shrine/vendor/source.woff2" crossorigin>
+<link rel="stylesheet" href="../css/v3__summons__gallery.css">
+<script type="module" src="../js/summons.js"></script>
+</head>
+<body>
+<div id="gold" aria-hidden="true"></div>
+<header>
+ <a id="back" class="cut" href="/v3/menu/"><i data-icon="back"></i><span>V3 menu</span></a>
+ <div class="mast">
+  <h1>Summon Gallery</h1>
+  <p>Story spoilers · Viewing grants no rewards</p>
+ </div>
+ <button type="button" class="cut" id="copy" aria-label="Copy link to this animation" title="Copy link to this animation">
+  <i data-icon="link"></i><span>Copy link</span>
+ </button>
+</header>
+<main id="gallery">
+ <section id="viewer" aria-label="Summon player">
+  <div class="take"><span id="number"></span><strong id="name"></strong></div>
+  <div class="frame">
+   <div id="opening" aria-busy="true">
+    <canvas id="stage" role="img" aria-label="Summon animation"></canvas>
+    <div id="poster">
+     <div id="portrait"></div>
+     <p id="status" role="status">Preparing the stage</p>
+     <button type="button" class="cut" id="retry" hidden>Try again</button>
+    </div>
+   </div>
+  </div>
+  <div class="controls" role="group" aria-label="Animation controls">
+   <button id="previous" type="button" data-icon="previous" title="Previous animation" aria-label="Previous animation" aria-keyshortcuts="ArrowLeft"></button>
+   <button id="play" type="button" data-icon="play" title="Play" aria-label="Play" aria-keyshortcuts="Space" disabled></button>
+   <button id="next" type="button" data-icon="next" title="Next animation" aria-label="Next animation" aria-keyshortcuts="ArrowRight"></button>
+   <button id="replay" type="button" data-icon="replay" title="Replay from the start" aria-label="Replay from the start" aria-keyshortcuts="R" disabled></button>
+   <label class="progress">
+    <span id="elapsed" aria-hidden="true">0:00.0</span>
+    <input id="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek through animation" disabled>
+    <span id="duration" aria-hidden="true">–:––.–</span>
+   </label>
+   <label class="speed">
+    <select id="rate" aria-label="Playback speed" title="Playback speed">
+     <option value="0.25">¼×</option><option value="0.5">½×</option>
+     <option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+    </select>
+   </label>
+   <button id="expand" type="button" data-icon="expand" title="Full view" aria-label="Full view" aria-pressed="false" aria-keyshortcuts="F"></button>
+  </div>
+ </section>
+ <nav id="collection" aria-label="Twelve summons and one companion art"></nav>
+ <article id="leaf" aria-label="Story, cost and unlock conditions" tabindex="0"></article>
+</main>
+<p id="speech" class="sr" role="status" aria-atomic="true"></p>
+<dialog id="share">
+ <form method="dialog">
+  <label for="address">Link to this animation</label>
+  <input id="address" readonly>
+  <button class="cut">Close</button>
+ </form>
+</dialog>
+<noscript><p>JavaScript is required to play the animations. <a href="/v3/menu/">Back to the V3 menu</a></p></noscript>
+</body>
+</html>

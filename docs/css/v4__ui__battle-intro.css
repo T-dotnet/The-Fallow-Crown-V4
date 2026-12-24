@@ -1,0 +1,130 @@
+/* Leave the instruments in layout so the first playable shot already
+   knows the rails' true size. The dialog itself is the only input target. */
+#play.introducing > :not(#court,#persistence) {opacity:0!important;pointer-events:none}
+#battle-intro {
+ --edge:clamp(9px,2.1vmin,29px);
+ --column:42vw;
+ --compass:clamp(82px,14vmin,174px);
+ --gold:#ffd787;
+ --ivory:#fff2d3;
+ position:fixed;inset:0;margin:0;border:0;padding:0;max-width:none;max-height:none;
+ width:100%;height:100%;height:100dvh;overflow:auto;overscroll-behavior:contain;
+ color:var(--ivory);font-family:Source,system-ui,sans-serif;text-align:center;
+ background:linear-gradient(90deg,#040e1afc 0%,#071524f7 18%,#061322ed 30%,#04101fc9 36%,#04132350 42%,transparent 51%),
+  radial-gradient(ellipse at 69% 50%,transparent 40%,#020b1b77 100%);
+}
+#battle-intro[open] {display:flex;flex-direction:column}
+#battle-intro::backdrop {background:transparent}
+#battle-intro::before,#battle-intro::after {
+ content:"";position:fixed;pointer-events:none;
+ inset:var(--edge);width:clamp(50px,11vmin,125px);aspect-ratio:1;
+ background:url("../v4/ui/illuminated-corner.svg") center/contain no-repeat;
+}
+#battle-intro::after {top:auto;left:auto;transform:rotate(180deg)}
+#battle-intro .intro-text {
+ flex:none;width:var(--column);margin-block:auto;position:relative;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ padding:max(24px,env(safe-area-inset-top)) 3.5vw max(24px,env(safe-area-inset-bottom)) max(3.5vw,env(safe-area-inset-left));
+ text-shadow:0 2px 6px #040b16;
+}
+#battle-intro :is(p,h1,h2) {margin:0;padding:0;text-wrap:balance}
+#battle-intro .intro-seal {
+ flex:none;display:grid;place-items:center;width:var(--compass);height:var(--compass);
+ background:var(--v4-halo),radial-gradient(closest-side,#a1351e,#621912 55%,transparent 57%);
+ margin-bottom:clamp(9px,1.85vmin,24px);
+}
+#battle-intro .intro-seal .sigil {width:47%;height:47%;filter:drop-shadow(0 3px 2px #240803)}
+#battle-intro #intro-order,#battle-intro #intro-goal h2 {
+ color:var(--gold);font:650 clamp(14px,1.9vmin,24px)/1.25 Source,system-ui,sans-serif;
+ text-transform:uppercase;letter-spacing:.19em;padding-left:.19em;white-space:pre-wrap;
+}
+#battle-intro #intro-title {
+ margin-top:clamp(7px,1.1vmin,18px);color:var(--ivory);
+ font:580 clamp(32px,min(4.25vw,7.6vh),86px)/1.06 Cinzel,Georgia,serif;
+ letter-spacing:.008em;
+}
+#battle-intro #intro-site:not(:empty) {
+ margin-top:9px;color:#ffdb97;font:550 clamp(16px,2.2vmin,26px)/1.15 Source,system-ui,sans-serif;
+}
+#battle-intro .intro-divider {
+ position:relative;display:flex;align-items:center;justify-content:center;
+ margin-block:clamp(14px,2.5vmin,34px);width:min(95%,45vh);height:clamp(19px,3vmin,39px);
+}
+#battle-intro .intro-divider::before {
+ content:"";width:100%;height:1px;background:linear-gradient(90deg,transparent,#d3a153 24%,#ffdf9a 50%,#d3a153 76%,transparent);
+}
+#battle-intro .intro-divider::after {content:"";position:absolute;inset:0;background:var(--v4-star)}
+#battle-intro #intro-goal h2 {font-size:clamp(13px,1.7vmin,21px);letter-spacing:.16em}
+#battle-intro #intro-goal p {
+ margin-top:.4em;font:600 clamp(21px,min(2vw,3.45vh),40px)/1.22 Source,system-ui,sans-serif;
+ max-width:32ch;
+}
+#battle-intro #intro-rule {
+ color:#d5dfe2;max-width:38ch;margin-top:.85em;
+ font:470 clamp(17px,min(1.42vw,2.4vh),29px)/1.36 Source,system-ui,sans-serif;
+}
+#battle-intro button {
+ appearance:none;display:grid;place-items:center;
+ width:min(100%,clamp(255px,35vmin,444px));height:clamp(52px,7.3vmin,95px);
+ margin:clamp(22px,4.25vmin,62px) 0 0;padding:0;border:0;
+ background:url("../v4/ui/ribbon.svg") center/100% 100% no-repeat;
+ color:#fff3cd;letter-spacing:.04em;font:650 clamp(16px,2.22vmin,28px)/1 Cinzel,Georgia,serif;
+ text-shadow:0 1px 3px #520f08;touch-action:manipulation;
+}
+#battle-intro button:hover,#battle-intro button:focus-visible {filter:brightness(1.21)}
+#battle-intro button:focus-visible {
+ outline:2px solid transparent;outline-offset:3px;box-shadow:none;
+ filter:brightness(1.15) drop-shadow(0 0 5px #ffa934a6);
+}
+#battle-intro button:active {filter:brightness(.9)}
+@media(max-width:899px) and (min-aspect-ratio:11/10){
+ #battle-intro {--column:50vw;background:linear-gradient(90deg,#050f1c 0%,#071523f5 35%,#031120d9 44%,transparent 55%)}
+}
+@media(max-aspect-ratio:11/10){
+ #battle-intro {
+  --column:100%;--compass:clamp(60px,9.5vh,122px);
+  background:linear-gradient(to top,#040d1c,#061425fa calc(var(--inscription) - 11vh),
+   #041221da calc(var(--inscription) - 4vh),transparent calc(var(--inscription) + 8vh));
+ }
+ #battle-intro .intro-text {
+  margin-top:auto;margin-bottom:0;padding:0 max(6vw,env(safe-area-inset-right)) max(4.6vh,env(safe-area-inset-bottom)) max(6vw,env(safe-area-inset-left));
+ }
+ #battle-intro .intro-seal {margin-bottom:1.1vh}
+ #battle-intro #intro-title {font-size:clamp(31px,min(8.6vw,5vh),68px);margin-top:6px}
+ #battle-intro .intro-divider {margin-block:1.4vh;height:clamp(15px,2.4vh,28px)}
+ #battle-intro #intro-goal p {font-size:clamp(19px,2.7vh,31px)}
+ #battle-intro #intro-rule {font-size:clamp(16px,2vh,22px);margin-top:.55em}
+ #battle-intro button {margin-top:2.4vh;width:min(88%,clamp(252px,32vh,360px));height:clamp(50px,6.6vh,76px)}
+}
+@media(max-height:670px){
+ #battle-intro {--compass:70px}
+ #battle-intro #intro-order,#battle-intro #intro-goal h2 {font-size:13px;letter-spacing:.12em}
+ #battle-intro #intro-title {font-size:clamp(26px,5.4vh,36px);margin-top:5px}
+ #battle-intro .intro-divider {height:14px;margin-block:10px}
+ #battle-intro #intro-goal p {font-size:19px;margin-top:.2em}
+ #battle-intro #intro-rule {font-size:16px;line-height:1.25;margin-top:.5em}
+ #battle-intro button {margin-top:16px;height:48px;width:min(100%,243px);font-size:15px}
+}
+@media(max-height:540px),(max-height:700px) and (max-aspect-ratio:11/10){
+ #battle-intro .intro-seal {display:none}
+}
+@media(max-height:620px) and (max-aspect-ratio:11/10){
+ #battle-intro #intro-title {font-size:26px}
+ #battle-intro .intro-text {padding-bottom:max(18px,env(safe-area-inset-bottom))}
+ #battle-intro .intro-divider {margin-block:7px}
+ #battle-intro button {margin-top:12px}
+}
+@media(max-height:440px){
+ #battle-intro .intro-text {padding-block:14px}
+ #battle-intro #intro-title {font-size:clamp(22px,3.7vw,31px)}
+ #battle-intro #intro-site:not(:empty) {font-size:14px;margin-top:4px}
+ #battle-intro .intro-divider {margin-block:6px}
+ #battle-intro #intro-rule {font-size:15px}
+ #battle-intro #intro-goal p {font-size:17px}
+ #battle-intro button {height:44px;margin-top:10px}
+ #battle-intro::before {display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ #battle-intro[open][data-reduce=false] .intro-text {animation:field-title .42s ease-out}
+}
+@keyframes field-title {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}

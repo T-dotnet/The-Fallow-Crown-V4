@@ -1,0 +1,22 @@
+/* Requested only by browsers with scripting disabled. All controls in
+   the campaign shell need a script, so leave a single usable way out. */
+body>:not(noscript){display:none!important}
+body>noscript{display:block}
+#no-script{
+ position:fixed;inset:0;overflow:auto;box-sizing:border-box;
+ display:flex;flex-direction:column;align-items:center;text-align:center;
+ padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right))
+  max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+ color:#f6e8cd;background:radial-gradient(ellipse at 50% 32%,#24404f,#0a1927 58%,#070f19);
+ font:500 17px/1.45 Source,system-ui,sans-serif;
+}
+#no-script strong{
+ margin:auto 0 12px;color:#ffe1a3;font:650 clamp(23px,6vmin,46px)/1.16 Cinzel,Georgia,serif;
+}
+#no-script p{font:inherit;margin:0 0 20px;max-width:27em;color:inherit}
+#no-script a{
+ display:inline-flex;align-items:center;min-height:44px;margin:0 0 auto;padding:6px 20px;
+ color:#fff1ce;background:#6c231d;border:1px solid #edc581;font:650 17px/1.2 Source,system-ui,sans-serif;
+ text-decoration:none;
+}
+#no-script a:focus-visible{outline:3px solid #9de8d5;outline-offset:3px}

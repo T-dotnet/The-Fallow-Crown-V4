@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="142" height="18" viewBox="0 0 142 18">
+ <defs>
+  <linearGradient id="metal" x2="0" y2="1">
+   <stop stop-color="#dea958"/><stop offset=".45" stop-color="#fff1ad"/><stop offset="1" stop-color="#c08439"/>
+  </linearGradient>
+  <g id="vine">
+   <path d="M0 9Q10 -2 19 9T36 9T54 9T71 9" fill="none" stroke="url(#metal)" stroke-width="1.7"/>
+   <path d="M6 13Q12 6 17 11Q13 16 6 13M20 6Q24 1 30 5Q24 10 20 6M41 13Q48 6 52 11Q48 16 41 13M55 6Q59 1 66 5Q59 10 55 6" fill="#dba851"/>
+   <path d="M34 9 36 4 38 9 36 14Z" fill="#ebca6d"/>
+  </g>
+  <path id="gem" d="M0 0 2 5 6 6 2 7 0 12 -2 7 -6 6 -2 5Z" fill="#fff1bf"/>
+ </defs>
+ <path fill="#261b26" stroke="#e6bd60" stroke-width="1.2" d="M-1 .7H143V17.3H-1Z"/>
+ <use href="#vine"/><use href="#vine" transform="translate(71)"/>
+ <g stroke="#f7d678">
+  <path fill="#892318" d="M-10 9 0 1 10 9 0 17ZM132 9 142 1 152 9 142 17Z"/>
+  <path fill="#114542" d="M61 9 71 1 81 9 71 17Z"/>
+ </g>
+ <use href="#gem" y="3"/><use href="#gem" x="71" y="3"/><use href="#gem" x="142" y="3"/>
+</svg>

@@ -1,0 +1,52 @@
+/* Shop signs for the modelled streets. The illustrated alternatives use
+   their own, larger hit areas which are already aligned to the paintings. */
+html[data-campaign=true] body[data-view=relief] #folio .ports .site,
+html[data-campaign=true] .arcade.town[data-relief=ready] .port {
+ font-size:clamp(15px,1.22vw,23px);
+ line-height:1.12;min-height:44px;
+ padding:.45em .88em .46em .65em;gap:.6em;
+ color:#fff5d5;text-shadow:0 1px 3px #030e17;
+ filter:drop-shadow(0 3px 4px #07111fc9);
+}
+html[data-campaign=true] .arcade.town[data-relief=ready] .port {width:min(13.45em,50% - 5px)}
+html[data-campaign=true] body[data-view=relief] #folio .ports .site small,
+html[data-campaign=true] .arcade.town[data-relief=ready] .port small{
+ font-size:max(.77em,12px);line-height:1.16;letter-spacing:.01em;margin-top:.17em
+}
+/* Each late town has five clickable doors. Put the gilded trade seal
+   at the side of its nameplate so the sign clears the shop windows. */
+html[data-campaign=true] .vh-town[data-relief=ready] .vh-sign{
+ min-width:0;min-height:48px;display:flex;flex-direction:row;align-items:center;
+ font-size:clamp(14px,1.11vw,22px);padding:0 0 7px;
+ transform:translate(-50%,-68%);filter:drop-shadow(0 3px 3px #100917d9)
+}
+html[data-campaign=true] .vh-town[data-relief=ready] .vh-sign .vh-seal{
+ width:2.86em;height:2.86em;margin:0 -.98em 0 0;
+ filter:drop-shadow(0 1px 2px #0e0a12);
+}
+html[data-campaign=true] .vh-town[data-relief=ready] .vh-sign>span{
+ min-width:0;text-align:left;font-size:1em;padding:.5em .8em .54em 1.25em;
+}
+html[data-campaign=true] .vh-town[data-relief=ready] .vh-sign:after{
+ width:11px;height:11px;bottom:2px;left:calc(50% - 5.5px);
+ box-shadow:inset 0 0 0 1px #ffdb88,inset 0 0 0 3px #74202b
+}
+html[data-campaign=true] .vh-town[data-relief=ready] .vh-sign:is(:hover,:focus-visible){
+ z-index:5;filter:brightness(1.16) drop-shadow(0 3px 5px #42151c)
+}
+@media (max-width:1180px),(max-height:620px){
+ html[data-campaign=true] .vh-town[data-relief=ready] .vh-sign>span :is(b,small){display:none}
+ html[data-campaign=true] .vh-town[data-relief=ready] .vh-sign>span em{display:block}
+ html[data-campaign=true] .vh-town[data-relief=ready] .vh-sign .vh-seal{width:2.34em;height:2.34em}
+ html[data-campaign=true] .vh-town[data-relief=ready] .vh-sign>span{padding:.69em .72em .68em 1.14em}
+}
+@media (max-width:640px),(max-height:480px){
+ html[data-campaign=true] body[data-view=relief] #folio .ports .site,
+ html[data-campaign=true] .arcade.town[data-relief=ready] .port{
+  padding:.42em .53em;font-size:clamp(12px,3.54vw,15px);gap:.31em
+ }
+ html[data-campaign=true] .vh-town[data-relief=ready] .vh-sign{font-size:13px}
+}
+@media (max-width:410px){
+ html[data-campaign=true] .arcade.town[data-relief=ready] .port{padding:.33em .35em;gap:.18em}
+}

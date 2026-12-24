@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 306" fill="#ffe4a2">
+ <title>The Fallow Crown</title>
+ <defs>
+  <!-- Long stems, fine hairlines and split terminals echo the painted inscriptions. -->
+  <linearGradient id="leaf" x2=".12" y2="1">
+   <stop stop-color="#f6c260"/><stop offset=".25" stop-color="#ffe9a9"/>
+   <stop offset=".56" stop-color="#e9ab46"/><stop offset=".7" stop-color="#ffeca9"/>
+   <stop offset="1" stop-color="#f6c363"/>
+  </linearGradient>
+  <path id="star" d="M0-19 3-5 10-10 5-3 14 0 5 3 10 10 3 5 0 19-3 5-10 10-5 3-14 0-5-3-10-10-3-5Z"/>
+  <g id="ear">
+   <path d="M44 21Q104 18 160 22L141 23Q87 20 44 21M54 21Q41 26 27 20Q39 15 54 21M83 19Q75 9 57 9Q65 18 83 19M84 22Q74 33 57 32Q63 24 84 22M111 19Q104 9 87 7Q95 18 111 19M111 22Q101 34 87 34Q93 24 111 22M136 20Q128 12 114 10Q119 18 136 20M137 23Q130 31 114 33Q120 25 137 23"/>
+   <path fill="#f14923" d="M158 9 160 18 168 21 160 24 158 33 155 24 147 21 155 18Z"/>
+  </g>
+  <path id="L" d="M0 1H37L27 7 28 100 41 98Q50 95 59 77L57 108H1L9 102 8 8Z"/>
+  <path id="O" fill-rule="evenodd" d="M36-2C60 6 71 25 71 54Q71 98 35 111C10 103 0 83 0 54Q0 11 36-2ZM35 5C22 14 21 28 21 53S24 98 36 104C48 96 50 78 50 54S48 13 35 5Z"/>
+  <path id="W" d="M0 0H36L27 6 40 73 50 29 45 6 39 0H74L65 6 78 75 91 8 80 0H106L99 7 75 110H69L53 47 37 110H31L7 7Z"/>
+ </defs>
+ <use href="#ear"/><use href="#ear" transform="translate(440 0) scale(-1 1)"/>
+ <path d="M181 8H204L205 16 200 11H196V32L199 35H186L189 32V11H185L180 16ZM208 8H220L217 11V20H226V11L223 8H235L232 11V32L235 35H223L226 32V23H217V32L220 35H208L211 32V11ZM238 8H258V15L253 11H247V20H252L255 16V26L252 23H247V32H253L259 27 258 35H238L241 32V11Z"/>
+ <g fill="url(#leaf)">
+  <g transform="translate(2 51)">
+   <!-- Fallow -->
+   <path d="M0-6Q19 2 72 1L69 29 60 14Q53 7 33 8L32 51 47 50 55 38 53 70 46 58 32 57 32 102 42 108H3L12 101 12 8 6 6 10 19Z"/>
+   <path fill-rule="evenodd" d="M55 108 63 100 94-1 100-4 127 101 131 108H98L108 102 103 80H77L71 101 82 108ZM79 73H101L91 33Z"/>
+   <use href="#L" x="135"/><use href="#L" x="199"/>
+   <use href="#O" x="261"/><use href="#W" x="329"/>
+  </g>
+  <g transform="translate(8 175)">
+   <!-- Crown -->
+   <path d="M73 4 70 36Q62 9 45 7C29 16 24 35 24 58Q24 105 48 112Q63 109 74 82L74 106 46 121Q1 111 1 60Q1 15 46-2L66 7Z"/>
+   <path fill-rule="evenodd" d="M82 0H121C148 0 158 12 158 30Q158 53 133 60C148 66 149 103 179 129Q152 125 141 112C125 96 128 68 111 64L112 111 122 118H81L91 111 90 8ZM111 6V58C128 56 136 50 136 31Q136 7 111 6Z"/>
+   <use href="#O" transform="translate(163 1) scale(1.14 1.08)"/>
+   <use href="#W" transform="translate(246) scale(1.04 1.09)"/>
+   <path d="M355 118 365 110 365 11 355 0H383L417 75 416 7 405 0H432L425 8 424 125 414 118 373 29 374 110 385 118Z"/>
+  </g>
+ </g>
+ <use href="#star" fill="#ed4321" transform="translate(212 234) scale(.98 1.3)"/>
+ <path fill="#ee4823" d="M299 90 302 105 299 119 296 105Z"/>
+ <!-- Cuts down the illuminated strokes -->
+ <path fill="#97511c" opacity=".78" d="M19 62 21 135 18 148ZM103 76 116 132 111 118ZM151 66 151 144 149 109ZM215 69 215 147 213 116ZM279 69Q265 99 278 135Q261 100 279 69M345 66 361 131 354 113ZM44 190Q12 230 42 281Q8 240 44 190M105 186 107 262 104 281ZM185 196Q170 236 186 278Q165 238 185 196M270 197 285 270 279 253ZM388 194 422 275 405 239Z"/>
+</svg>

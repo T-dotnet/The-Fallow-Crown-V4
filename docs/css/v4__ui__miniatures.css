@@ -1,0 +1,24 @@
+/* Use the SVG's existing dimensions, including the small inline emblems.
+   Forced colours suppress background art, so keep the vector in that mode. */
+@media (forced-colors: none) {
+ html[data-illumination=v4] svg[data-miniature] {
+  background-repeat:no-repeat;
+  background-size:400% 400%;
+  background-position:0 0;
+ }
+ html[data-illumination=v4] svg[data-miniature=orders] {background-image:url("../v4/ui/orders.webp")}
+ html[data-illumination=v4] svg[data-miniature=arts] {background-image:url("../v4/ui/arts.webp")}
+ html[data-illumination=v4] svg[data-miniature][data-cell^="1-"] {background-position-x:calc(100% / 3)}
+ html[data-illumination=v4] svg[data-miniature][data-cell^="2-"] {background-position-x:calc(200% / 3)}
+ html[data-illumination=v4] svg[data-miniature][data-cell^="3-"] {background-position-x:100%}
+ html[data-illumination=v4] svg[data-miniature][data-cell$="-1"] {background-position-y:calc(100% / 3)}
+ html[data-illumination=v4] svg[data-miniature][data-cell$="-2"] {background-position-y:calc(200% / 3)}
+ html[data-illumination=v4] svg[data-miniature][data-cell$="-3"] {background-position-y:100%}
+ html[data-illumination=v4] svg[data-miniature] > * {display:none}
+
+ /* Early campaign actions share the Tempest SVG. Only Channel gets the drop. */
+ html[data-illumination=v4] #dock [data-do=channel] svg.sigil-tempest {
+  background:url("../v4/ui/arts.webp") 100% calc(100% / 3) / 400% 400% no-repeat;
+ }
+ html[data-illumination=v4] #dock [data-do=channel] svg.sigil-tempest > * {display:none}
+}

@@ -1,0 +1,32 @@
+@import "shrine__cinema.css";
+
+/* Stay under the shared arrival frame until the first 3D draw is ready. */
+dialog.cinema.lantern-film{--body:Source,system-ui,sans-serif;--serif:Cinzel,Georgia,serif;z-index:50}
+.lantern-film button{border:0}
+.lantern-film .cine-seal .sigil{width:100%;height:100%}
+.lantern-film .cine-seal{display:grid;place-items:center}
+.lantern-film .cine-picture canvas[hidden]{display:none}
+#load.battle-arrival .lantern-film-skip{
+ position:absolute;z-index:4;top:max(3.2vh,env(safe-area-inset-top));right:max(3vw,env(safe-area-inset-right));
+ padding:0 1.24em;min-height:44px;background:#08121bd9;color:#ffe8b4;border:1px solid #facc8180;
+ border-radius:4px;cursor:pointer;font:600 clamp(16px,1.3vw,20px)/1.2 Source,system-ui,sans-serif;letter-spacing:.04em
+}
+#load.battle-arrival .lantern-film-skip:focus-visible{outline:2px solid #fff4bb;outline-offset:2px}
+@media(max-height:390px){
+ .lantern-film .cine-lines{max-width:min(100%,40em)}
+ .lantern-film .cine-lines blockquote{font-size:clamp(15px,4.4vh,17px)}
+ .lantern-film .cine-brand h2{font-size:15px}
+}
+@media(max-width:370px){
+ .lantern-film .cine-brand h2{font-size:14px}
+ .lantern-film .cine-brand small{font-size:10px}
+ .lantern-film button[data-film=next]{max-width:none}
+}
+/* Each of the twenty-one lines in the epilogue is a seekable point. */
+[data-film-id="daybreak-epilogue"] .cine-bar i{width:5px;height:5px}
+@media (max-width:530px){
+ [data-film-id="daybreak-epilogue"] .cine-bar i:nth-child(even){display:none}
+}
+@media (max-width:370px){
+ [data-film-id="daybreak-epilogue"] .cine-bar i:not(:nth-child(4n+1)){display:none}
+}

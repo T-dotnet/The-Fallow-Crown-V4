@@ -1,0 +1,526 @@
+@import "v4__ui__manuscript.css";
+@import "v4__ui__bands.css";
+@import "v4__ui__miniatures.css";
+
+/* Painted busts are already cropped to the eyes and shoulders. */
+html[data-v4-page=glassfen] #top .g3-initiative .g3-face[data-unit],
+html[data-v4-page=glassfen] #dock .g3-locket .g3-face {
+ background-size:cover;
+ background-position:center;
+}
+html[data-illumination=v4] .vault[data-face=mara] img {visibility:visible}
+html[data-illumination=v4] .vault[data-face=mara]::before {content:none}
+html[data-v4-page=jobs] figure {background-image:url("../v4/art/mara.webp")}
+
+/* The icon painter’s palette. Page selectors keep the menu independent.
+   The campaign still uses the earlier editions' layout and input targets. */
+html[data-illumination="v4"] {
+ --v4-gold:#ffd77c;
+ --v4-cream:#fff0ca;
+ --v4-jade:#97e7c4;
+ --v4-rule:#d1a35578;
+ --v4-night:#090e21;
+ --v4-leaf:linear-gradient(123deg,#a06028,#f5c564 14%,#fff2ab 25%,#c18536 39%,#f9d779 57%,#c27e35 76%,#ffe99e 90%,#b4742d);
+ --v4-blue:linear-gradient(112deg,#203355,#111d3a 49%,#0d142b 93%);
+ --v4-red:linear-gradient(119deg,#8c1913,#b33922 36%,#8a2118 75%,#641411);
+ --v4-green:linear-gradient(122deg,#125852,#195046 51%,#0a342f);
+ /* These tokens are also consumed in stylesheets rooted at /lantern
+    and /v3/summons, where a relative URL would resolve differently. */
+ --v4-silk:url("../v4/ui/silk.svg") center / 72px 72px;
+ --v4-brocade:var(--v4-silk),radial-gradient(ellipse at 22% 0,#1b3052,transparent 75%),var(--v4-night);
+ --v4-braid:url("../v4/ui/vine.svg") center / auto 100% repeat-x;
+ --v4-star:url("../v4/ui/star.svg") center / contain no-repeat;
+ --v4-halo:url("../v4/ui/halo.svg") center / contain no-repeat;
+ --v4-spandrels:
+  url("../v4/ui/star.svg") left top / 22px auto no-repeat,
+  url("../v4/ui/star.svg") right top / 22px auto no-repeat,
+  url("../v4/ui/star.svg") right bottom / 22px auto no-repeat,
+  url("../v4/ui/star.svg") left bottom / 22px auto no-repeat;
+}
+html[data-illumination="v4"] body:not([data-page=title]){
+ --gold:var(--v4-gold);
+ --cream:var(--v4-cream);
+ --jade:var(--v4-jade);
+ --teal:var(--v4-jade);
+ --crown-verdigris:var(--v4-jade);
+ --thread:var(--v4-rule);
+ --crown-gold:var(--v4-gold);
+}
+
+/* The upper and lower bands echo the red and gilt edge of a painted panel. */
+html[data-v4-page=acts] body>header,
+html[data-illumination=v4] #folio :is(.world-head,.world-foot,.mn-head),
+html[data-v4-page=show] main>:is(header,footer),
+html[data-v4-page=jobs] .panel>:is(header,footer),
+html[data-illumination=v4] .vb>header,
+html[data-illumination=v4] .book-heading {
+ background:var(--v4-brocade);
+ border-color:#dfa652;
+ box-shadow:inset 0 -3px #781d17,inset 0 -4px #ae803c,0 4px 16px #02041075;
+}
+html[data-illumination=v4] #folio .world-foot,
+html[data-v4-page=show] main>footer,
+html[data-v4-page=jobs] .panel>footer {
+ box-shadow:inset 0 3px #781d17,inset 0 4px #ae803c,0 -4px 16px #02041075;
+}
+html[data-illumination=v4] #folio :is(.world-head,.world-foot,.mn-head) :is(h1,h2,h3),
+html[data-v4-page=acts] .brand,
+html[data-v4-page=jobs] .panel h1,
+html[data-v4-page=summons] .mast h1 {
+ color:var(--v4-cream);
+ text-shadow:0 1px #764822,0 2px 6px #060814;
+}
+html[data-illumination=v4] #folio :is(.world-head,.world-foot,.ports) :is(.cut,.seal,.site),
+html[data-v4-page=acts] :is(.back,.turn-list button,.extra,.enter) {
+ background:var(--v4-leaf);
+}
+html[data-illumination=v4] #folio :is(.world-head,.world-foot,.ports) :is(.cut,.seal,.site):not(.primary,.picked)::before,
+html[data-v4-page=acts] :is(.turn-list button,.extra)::before,
+html[data-v4-page=jobs] :is(#back,#expand)::before {
+ background:var(--v4-blue);
+ box-shadow:inset 0 0 0 2px #111426,inset 0 0 0 3px #e6b4574f;
+}
+html[data-illumination=v4] #folio :is(.world-head,.world-foot) .cut.primary::before,
+html[data-illumination=v4] #folio .atlas .site.picked::before,
+html[data-v4-page=acts] :is(.back,.enter)::before,
+html[data-v4-page=jobs] .cut.primary:enabled::before {
+ background:var(--v4-silk),var(--v4-red);
+ box-shadow:inset 0 0 0 2px #7e2017,inset 0 0 0 3px #fadd8752,inset 0 0 16px #390b0899;
+}
+
+/* Chapter select. The small portraits sit in pointed arches. On the large
+   panel the vignette follows the copy, leaving its sky in the clear. */
+html[data-v4-page=acts] body{
+ --midnight:var(--v4-night);
+ --parchment:#fff0cb;
+ --pale:#ede2cb;
+}
+html[data-v4-page=acts] nav a.chosen,
+html[data-v4-page=jobs] .panel nav button[aria-pressed=true] {
+ color:var(--v4-cream);
+ background:var(--v4-silk),var(--v4-red);
+ box-shadow:inset 1px 0 #ebbd64ba,inset -1px 0 #eabe68ba,inset 0 -3px #f3c669;
+}
+html[data-v4-page=acts] nav a.chosen::after,
+html[data-v4-page=jobs] .panel nav button[aria-pressed=true]::after {
+ content:"";background:var(--v4-star);transform:none;border:none;
+ width:22px;height:22px;bottom:-10px;left:calc(50% - 11px);z-index:1;
+}
+html[data-v4-page=acts] .ledger {
+ background:var(--v4-silk),linear-gradient(160deg,#1c3051,#0e1933 35%,#0a1125 90%);
+ border-color:#e2b65f;
+}
+html[data-v4-page=acts] .chapter .label{color:var(--v4-gold)}
+html[data-v4-page=acts] .chapter #progress{color:#e6d3b4}
+html[data-v4-page=acts] .turn-list h2{color:#fff1c7}
+html[data-v4-page=acts] .entries .roman{color:#d8b470}
+html[data-v4-page=acts] .entries .mini {
+ clip-path:polygon(0 100%,0 45%,4% 31%,12% 22%,32% 13%,50% 0,68% 13%,88% 22%,96% 31%,100% 45%,100% 100%);
+ background:var(--v4-leaf);
+ padding:1.5px;
+}
+html[data-v4-page=acts] .entries .mini:has(svg){
+ background:radial-gradient(ellipse at 50% 70%,#24574c,#102533);
+ box-shadow:inset 0 -1px #cc9847;
+}
+html[data-v4-page=acts] .entries button[aria-pressed=true] {
+ background:var(--v4-silk),linear-gradient(110deg,#782318,#a52c19 38%,#841d16 80%,#4b181a);
+ border-color:#eac46f;
+ box-shadow:inset 4px 0 #ffe7a1,inset 0 2px #651514,inset 0 -2px #651514;
+}
+html[data-v4-page=acts] .entries button[aria-pressed=true] .roman,
+html[data-v4-page=acts] .entries button[aria-pressed=true] strong{color:#fff1ce}
+html[data-v4-page=acts] article {
+ background:var(--v4-brocade);
+ --v4-inset:clamp(8px,1.65vmin,18px);
+}
+html[data-v4-page=acts] article::before {
+ background:
+  linear-gradient(0deg,#080d20 0%,#080d20ed 15%,#080d2099 32%,transparent 58%),
+  radial-gradient(ellipse at 3% 88%,#080d20e0,transparent 61%);
+ box-shadow:inset 0 0 48px #180b12b3;
+}
+html[data-v4-page=acts] article::after {
+ inset:var(--v4-inset);
+ border:1px solid #ffe59cb3;
+ outline:1px solid #deb057a8;
+ outline-offset:4px;
+ background:none;
+ box-shadow:0 0 0 4px #70180fd4,0 0 0 24px #090d2080,inset 0 0 0 1px #29131387;
+}
+html[data-v4-page=acts] .story {
+ text-shadow:0 2px 4px #040712,0 3px 16px #03040a;
+}
+html[data-v4-page=acts] .story::before {
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:var(--v4-spandrels);
+ background-size:calc(var(--v4-inset) * 2.15) auto;
+}
+html[data-v4-page=acts] .story h1 {color:#ffebb8;font-weight:650}
+html[data-v4-page=acts] .story .label {color:#ffdc88}
+html[data-v4-page=acts] #objective {color:#fff2d9}
+html[data-v4-page=acts] .enter::after{border:none}
+html[data-v4-page=acts] .company{border-color:var(--v4-rule)}
+html[data-v4-page=acts] dialog:has(.plate) {
+ background:var(--v4-brocade);
+ box-shadow:0 0 0 4px #771917,0 0 0 5px #e3ae54,0 20px 95px #020309;
+}
+html[data-v4-page=acts] dialog .plate{position:relative;box-shadow:inset 0 -22px 40px #0a0f23}
+html[data-v4-page=acts] dialog .plate::after {
+ content:"";position:absolute;inset:auto 0 0;height:12px;background:var(--v4-braid);
+}
+@media(max-width:760px),(max-height:589px){
+ html[data-v4-page=acts] article::before {
+  background:linear-gradient(0deg,#080d20 12%,#080d20e8 39%,#080d20a9 57%,transparent 83%);
+ }
+ html[data-v4-page=acts] nav a.chosen::after{width:16px;height:16px;left:calc(50% - 8px);bottom:-6px}
+}
+@media(max-width:760px) and (orientation:portrait),(max-width:550px){
+ html[data-v4-page=acts] article{flex-grow:1}
+}
+
+/* Character rooms, the travelling book and the spirit gallery. */
+html[data-v4-page=jobs] body{--plate:var(--v4-leaf)}
+html[data-v4-page=show] body{--leaf:var(--v4-leaf)}
+html[data-v4-page=jobs] .panel,
+html[data-v4-page=show] :is(.rail,.camera,dialog),
+html[data-v4-page=jobs] dialog,
+html[data-v4-page=prologue] #chapters {
+ background:var(--v4-brocade);
+ border-color:#d19647;
+}
+html[data-v4-page=jobs] .panel nav{background:#0a1226}
+html[data-v4-page=jobs] .jobs [aria-pressed=true] .arch::before,
+html[data-v4-page=show] :is(#roster,#actions) [aria-pressed=true]::before,
+html[data-v4-page=prologue] #chapters li button[aria-current=true] {
+ background:var(--v4-silk),var(--v4-red);
+}
+html[data-v4-page=show] :is(#roster,#actions) button[aria-pressed=false]::before{background:var(--v4-blue)}
+html[data-v4-page=jobs] #turn,
+html[data-v4-page=jobs] #trial {background:var(--v4-blue);border-color:#f4cb74}
+html[data-v4-page=jobs] .job-scroll{display:none}
+@media (orientation:portrait) and (max-width:900px){
+ html[data-v4-page=jobs] .job-scroll{
+  display:flex;min-height:44px;min-width:44px;white-space:nowrap;color:var(--v4-gold);
+ }
+}
+@media (orientation:portrait) and (max-width:534px){
+ /* Reserve enough space for a typical job through the mastery row. */
+ html[data-v4-page=jobs] body:not(.expanded) main{
+  grid-template-rows:clamp(33%,100% - 546px - env(safe-area-inset-bottom),39%) minmax(0,1fr);
+ }
+}
+html[data-v4-page=summons] body{
+ --enamel:var(--v4-red);
+ --gilding:var(--v4-leaf);
+ --stone:var(--v4-blue);
+ --paper:var(--v4-silk),var(--v4-blue);
+ --sage:var(--v4-jade);
+ background:var(--v4-brocade);
+}
+html[data-v4-page=summons] :is(#opening,#poster) {
+ background:var(--v4-halo),radial-gradient(#9c6b24,#121f3b 63%,#080d21);
+}
+html[data-v4-page=summons] #collection a[aria-current] {
+ background:var(--v4-silk),var(--v4-red);
+ box-shadow:inset 0 0 0 2px #6b1412,inset 0 0 0 3px #f7c76591;
+}
+html[data-v4-page=summons] #viewer .controls{background:var(--v4-blue)}
+html[data-v4-page=summons] #viewer .frame {
+ background:linear-gradient(#962f17,#711b14) padding-box,var(--v4-leaf) border-box;
+}
+html[data-v4-page=diary] .diary {
+ --di-brass:var(--v4-gold);
+ --di-maroon:#8e2116;
+ --di-ink:#161d32;
+ --di-leather:var(--di-grain),linear-gradient(92deg,#060f20,transparent 6% 88%,#050917),var(--v4-blue);
+ background:var(--v4-brocade);
+}
+html[data-v4-page=diary] .diary .di-cover {background:var(--v4-silk),var(--v4-red);background-blend-mode:normal}
+/* Keep the six campaign links and the inscription inside the binding. */
+@media (orientation:portrait) and (max-width:580px){
+ html[data-v4-page=diary] .diary[data-view=home] .di-book{
+  --cover:clamp(18%,100% - 480px,36%);
+  grid-template-rows:var(--cover) minmax(0,1fr);
+ }
+ html[data-v4-page=diary] .diary[data-view=home] .di-book::after{top:var(--cover)}
+ html[data-v4-page=diary] .di-contents nav:has(.di-summons){grid-template-rows:repeat(6,minmax(44px,1fr))}
+ html[data-v4-page=diary] .di-chapter-link .di-coin{width:clamp(35px,4.5dvh,45px)}
+}
+@media (orientation:portrait) and (max-width:580px) and (max-height:640px){
+ html[data-v4-page=diary] .diary[data-view=home] .di-book{--cover:clamp(18%,100% - 390px,29%)}
+}
+html[data-v4-page=diary] .diary .di-ribbon:not([aria-pressed=true])::before {background:var(--v4-blue)}
+html[data-v4-page=diary] .diary .di-part[aria-pressed=true] {
+ background:var(--v4-red);
+ box-shadow:inset 0 0 0 2px #6e160f,inset 0 0 0 3px #eeb565;
+}
+
+/* The later acts load their own villages, armories and ledgers. */
+html[data-illumination=v4] #folio .arcade {
+ --leather:var(--v4-brocade);--gold:var(--v4-gold);
+ --metal:var(--v4-leaf);--mint:var(--v4-jade);
+}
+html[data-illumination=v4] #folio .arcade .cut:not(.apply,.primary,:disabled)::before {
+ background:var(--v4-blue);
+}
+html[data-illumination=v4] #folio .arcade .cut.primary:not(:disabled)::before {
+ background:var(--v4-silk),var(--v4-red);
+}
+html[data-illumination=v4] #folio .arcade :is(.landing,footer) {
+ background:var(--v4-brocade);
+ box-shadow:inset 0 3px #781d17,inset 0 4px #ae803c;
+}
+html[data-illumination=v4] #folio .vh-town {
+ --vh-foil:var(--v4-leaf);--vh-cream:var(--v4-cream);
+ --vh-texture:var(--v4-silk);--vh-mint:var(--v4-jade);
+ --vh-organ:var(--v4-red);--vh-ink:var(--v4-blue);
+}
+html[data-illumination=v4] #folio :is(.ll-shell,.records article,.records dialog),
+html[data-illumination=v4] #vm-menu {
+ --ll-gold:var(--v4-gold);--ll-night:var(--v4-night);
+ background:var(--v4-brocade);
+}
+
+/* The foreground of each print is left dark for the inscription. The
+   boat follows the seven actual loading milestones, including on retry. */
+html[data-illumination=v4] :is(#load,#veil).battle-arrival {
+ --leaf:#f5b64d;
+ color:#fff0ca;background-color:#041d23;
+ padding-bottom:max(6vmin,env(safe-area-inset-bottom));
+}
+html[data-illumination=v4] :is(#load,#veil).battle-arrival::before {
+ background:radial-gradient(ellipse 82% 47% at 5% 100%,#021319 4%,#03191ee8 43%,transparent 92%),
+  linear-gradient(0deg,#01162299,transparent 35%);
+}
+/* Only the full-data Glassfen pages add this preload. Show it while the
+   engine modules are in flight, then hand off to the normal image node. */
+html[data-illumination=v4]:has(link[rel=preload][href="/v4/art/glassfen.webp"]) #load.battle-arrival[data-curtain] {
+ /* The background consumes this URL in /shrine/arrival.css. */
+ --district:url("../v4/art/glassfen.webp");--crop:62% top;--portrait-crop:var(--crop);
+}
+html[data-illumination=v4]:has(link[rel=preload][href="/v4/art/glassfen-detail.webp"]) #load.battle-arrival[data-curtain] {
+ --district:url("../v4/art/glassfen-detail.webp");--crop:center top;--portrait-crop:var(--crop);
+}
+html[data-illumination=v4] :is(#load,#veil).battle-arrival::after {content:none}
+html[data-illumination=v4] :is(#load,#veil).battle-arrival .crossing small {
+ color:#ffce72;letter-spacing:.19em;gap:.85em;
+}
+html[data-illumination=v4] :is(#load,#veil).battle-arrival small b {color:#ff5429}
+html[data-illumination=v4] :is(#load,#veil).battle-arrival .crossing h1 {
+ font-weight:650;letter-spacing:.015em;line-height:1.11;
+ margin:1.05vmin 0 4.65vmin;text-shadow:0 2px 5px #001014,0 0 20px #001014;
+}
+html[data-illumination=v4] :is(#load,#veil).battle-arrival #progress {
+ height:2px;background:#ebc17e77;
+}
+html[data-illumination=v4] :is(#load,#veil).battle-arrival #progress::before,
+html[data-illumination=v4] :is(#load,#veil).battle-arrival #progress::after {
+ box-shadow:none;transform:none;top:-6px;width:14px;height:14px;
+ clip-path:polygon(0 50%,38% 39%,50% 0,62% 39%,100% 50%,62% 60%,50% 100%,38% 60%);
+}
+html[data-illumination=v4] :is(#load,#veil).battle-arrival #progress div {
+ background:#ff5429;box-shadow:none;
+}
+html[data-illumination=v4] :is(#load,#veil).battle-arrival #progress div::after {
+ top:auto;right:0;bottom:1px;width:clamp(22px,4.2vmin,42px);height:auto;aspect-ratio:46/40;
+ transform:translateX(50%);background:url("../v4/ui/skiff.svg") center/contain no-repeat;
+ box-shadow:none;filter:drop-shadow(0 1px 2px #001018);
+}
+html[data-illumination=v4] :is(#load,#veil).battle-arrival #loading {
+ color:#ffe7b7;margin-top:max(12px,1.8vmin);letter-spacing:.045em;
+}
+@media(max-aspect-ratio:1/1) {
+ html[data-illumination=v4] :is(#load,#veil).battle-arrival {
+  padding-bottom:max(10vw,25px + env(safe-area-inset-bottom));
+ }
+ html[data-illumination=v4] :is(#load,#veil).battle-arrival::before {
+  background:linear-gradient(to top,#031820 2%,#031820f2 19%,#031820cc 29%,transparent 50%);
+ }
+ html[data-illumination=v4] :is(#load,#veil).battle-arrival .crossing small {
+  text-align:center;letter-spacing:.12em;gap:.55em;
+ }
+ html[data-illumination=v4] :is(#load,#veil).battle-arrival .crossing h1 {
+  margin:2.2vmin 0 max(24px,5vmin);
+ }
+}
+@media(max-height:540px) and (orientation:landscape) {
+ html[data-illumination=v4] :is(#load,#veil).battle-arrival::before {
+  background:radial-gradient(ellipse 95% 65% at 2% 100%,#031820 12%,#031820e8 45%,transparent);
+ }
+ html[data-illumination=v4] :is(#load,#veil).battle-arrival .crossing h1 {margin-bottom:23px}
+}
+
+/* Keep the film controls independent of the opening print. */
+html[data-illumination=v4] dialog.cinema {
+ --foil:var(--v4-gold);--paper:var(--v4-cream);--ink:var(--v4-night);
+}
+html[data-illumination=v4] .cinema .cine-opening {
+ background:radial-gradient(ellipse at center,#041b21ef,#0419219c 41%,#0419212b 80%),
+  var(--chapter-print,none) var(--chapter-crop,center)/cover #051b21;
+ text-shadow:0 2px 6px #021316,0 0 16px #021316;text-align:center;
+}
+html[data-illumination=v4] .cinema .cine-opening::after {
+ content:"";position:absolute;inset:clamp(8px,1.75vmin,20px);pointer-events:none;
+ border:1px solid #f7d18ac2;outline:1px solid #ebbb75ae;outline-offset:4px;
+ box-shadow:0 0 0 4px #811d15bf,0 0 0 24px #080e2480,inset 0 0 10vmin #0b0a19a8;
+}
+html[data-illumination=v4] .cinema .cine-opening::before {
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+ background:var(--v4-spandrels);
+ background-size:clamp(17px,3.6vmin,42px) auto;
+}
+html[data-v4-page=prologue] .cinema .cine-opening {
+ background:radial-gradient(ellipse 43% 42% at 50% 49%,#02141df2,#02141da8 50%,transparent 95%),
+  url("../v4/art/frontispiece.webp") center/cover #051b21;
+}
+html[data-v4-page=prologue] .frontispiece .rose {display:none}
+html[data-v4-page=prologue] .cinema .frontispiece small {
+ color:#ffe590;
+ text-shadow:0 1px 4px #080711,0 0 12px #040817;
+}
+html[data-v4-page=prologue] .cinema .frontispiece strong{
+ color:#fff0be;
+ text-shadow:0 2px 0 #7f3817,0 3px 9px #060917,0 0 40px #090510;
+}
+html[data-v4-page=prologue] .frontispiece .rule {
+ height:12px;background:var(--v4-braid);
+ mask-image:linear-gradient(90deg,transparent,#000 18% 82%,transparent);
+}
+html[data-v4-page=prologue] .frontispiece .rule::before{display:none}
+html[data-v4-page=prologue] #consent button {
+ background:var(--v4-silk),var(--v4-blue);border:1px solid #ffd888;
+ box-shadow:inset 0 0 0 2px #0d1225,inset 0 0 0 3px #efc5715c,0 4px 18px #06091370;
+}
+html[data-v4-page=prologue] #consent #listen {
+ background:var(--v4-silk),var(--v4-red);
+ box-shadow:inset 0 0 0 2px #741713,inset 0 0 0 3px #ffda7b87,0 4px 18px #06091370;
+}
+html[data-illumination=v4] .cinema .cine-lines strong::before,
+html[data-illumination=v4] .cinema .cine-lines strong::after {
+ background:var(--v4-star),linear-gradient(90deg,transparent,#f2c773 84%,transparent 85%) center / 100% 1px no-repeat;
+ background-position:right center,center;clip-path:none;height:.94em;
+}
+
+/* Painted lacquer on the command rail, with guild colours reserved for
+   actionable orders. Leave all the camera's measured hit boxes in place. */
+html[data-illumination=v4] #play {
+ --v4-brush:url("../v4/art/brush.webp") center / 308px auto repeat;
+ --v4-plaque:linear-gradient(109deg,#162b4ce8,#0a142ced 46%,#0b1226ed 92%),var(--v4-brush);
+ --v4-order:linear-gradient(120deg,#247964e0,#075047ea 65%,#0b3d41ed),var(--v4-brush);
+ --v4-end:linear-gradient(140deg,#ad311de6,#831b17e8 73%,#641118ed),var(--v4-brush);
+ --v4-bevel:inset 0 0 0 2px #0d1427,inset 0 0 0 3px #d9ae623d;
+}
+html[data-illumination=v4][data-campaign=true] {
+ --v3-gold:var(--v4-gold);--v3-ivory:#fff0ce;--v3-mint:var(--v4-jade);
+ --v3-ink:var(--v4-night);--v3-leaf:var(--v4-leaf);
+ --v3-blue:var(--v4-blue);--v3-red:var(--v4-red);--v3-green:var(--v4-green);
+ --v3-rule:var(--v4-rule);
+}
+html[data-v4-page=glassfen][data-illumination=v4] {
+ --g3-glass:var(--v4-blue);--g3-blue:var(--v4-night);
+ --g3-foil:var(--v4-gold);--g3-light:var(--v4-cream);--g3-mint:var(--v4-jade);
+}
+html[data-v4-page=glassfen] .g3-row::before{background:var(--v4-leaf)}
+html[data-v4-page=glassfen] .g3-row::after {
+ background:var(--v4-plaque);
+ box-shadow:var(--v4-bevel);
+}
+html[data-v4-page=glassfen] #g3-kit::before {
+ background:var(--v4-plaque) padding-box,var(--v4-leaf) border-box;
+ box-shadow:var(--v4-bevel);
+ border-radius:10px;
+ border-color:#f1c374c9;
+}
+html[data-v4-page=glassfen] .g3-end::before{background:var(--v4-end)}
+html[data-v4-page=glassfen] .g3-order:not(:first-child)::after{display:none}
+html[data-v4-page=glassfen] .g3-order:not([aria-pressed=true]) i{
+ border-color:transparent;background:none;box-shadow:none;
+ filter:drop-shadow(0 2px 2px #0008);
+}
+html[data-v4-page=glassfen] .g3-order[aria-disabled=true] i{
+ filter:grayscale(.88) brightness(.8);
+}
+html[data-v4-page=glassfen] .g3-order[aria-pressed=true] i{
+ background:var(--v4-order);
+ box-shadow:0 0 0 2px #0d172b,0 0 0 3px #dba764,0 0 17px #6cecc65c;
+}
+html[data-v4-page=glassfen] #play #dock .g3-order:not([aria-pressed=true]) svg {width:88%;height:88%}
+html[data-v4-page=glassfen] #play #tools #g3-kit>button {border-radius:7px}
+html[data-v4-page=glassfen] #play #top .g3-auto {border-radius:7px}
+html[data-v4-page=glassfen] #play #top .g3-menu {border-radius:50%}
+html[data-v4-page=glassfen] #play #top .g3-initiative li:not(:first-child) button {
+ background:var(--v4-night);box-shadow:0 0 0 1px #051222;
+}
+html[data-illumination=v4][data-campaign=true] #play::before {
+ background:linear-gradient(#080d21f0,#121936b8 49%,transparent);
+}
+html[data-illumination=v4] #play #top button.sky-dial:not([data-sky=storm]) {
+ background:var(--v4-silk),var(--v4-blue);
+ border-color:#edd085aa;border-radius:5px;
+}
+html[data-illumination=v4][data-campaign=true] #play #top .v3-silk::after,
+html[data-v4-page=glassfen] #play #top .g3-silk::after{
+ background:var(--v4-silk),var(--v4-red);
+ border-inline-color:#ffe6a8a6;
+}
+html[data-illumination=v4][data-campaign=true] #play #top .v3-seat[aria-current] .v3-crown {
+ filter:brightness(1.28) drop-shadow(0 0 3px #f5ac2b);
+}
+html[data-illumination=v4][data-campaign=true] #play #top .v3-seat:not([aria-current]) .v3-crown{display:none}
+html[data-illumination=v4][data-campaign=true] #play #top .v3-seat:not([aria-current]) .v3-face{
+ inset:5%;border-radius:50%;outline:1px solid var(--v3-side);
+ box-shadow:0 0 0 3px #101829;
+}
+html[data-illumination=v4][data-campaign=true] #play #top .v3-turns li+li::before{height:1px;border:none;background:var(--v4-rule)}
+html[data-illumination=v4][data-campaign=true] #play #top .v3-thread{inset:auto 21% 19%;border-radius:3px}
+html[data-illumination=v4][data-campaign=true] #play #top .v3-seat small{border-radius:9px}
+html[data-illumination=v4][data-campaign=true] #play #tools[data-v3-tools],
+html[data-illumination=v4][data-campaign=true] #play #dock .stack.v3-rail {
+ background:var(--v4-plaque);
+ border-radius:7px;
+ border-color:#edc279cf;
+ box-shadow:var(--v4-bevel),0 4px 10px #020415a3;
+}
+html[data-illumination=v4][data-campaign=true] dialog#paper {
+ background:var(--v4-silk) padding-box,var(--v4-blue) padding-box,var(--v4-leaf) border-box;
+ border-radius:7px;
+ box-shadow:inset 0 0 0 3px #0d1225,inset 0 0 0 4px #e7b96378,0 4px 10px #020415a3;
+}
+html[data-illumination=v4][data-campaign=true] #play #dock .v3-rail::before {
+ background:var(--v4-spandrels);
+ inset:-7px;background-size:14px auto;
+}
+html[data-illumination=v4][data-campaign=true] #play #dock .v3-order[aria-pressed=true]::after {
+ inset:1px;background:var(--v4-order);
+ box-shadow:inset 0 0 0 2px #0b302c;
+}
+html[data-illumination=v4][data-campaign=true] #play #dock .v3-order:not([aria-pressed=true])::before{
+ background:linear-gradient(to right,#dbbf825c,transparent 1px);
+}
+html[data-illumination=v4][data-campaign=true] #play #dock .v3-order[aria-disabled=true]::after{background:#090f253d}
+html[data-illumination=v4][data-campaign=true] #play #dock .v3-end::after {
+ background:var(--v4-end);
+ box-shadow:inset 0 0 0 2px #6a1812;
+}
+html[data-illumination=v4] #play #tools #v3-lens .v3-lens-toggle:not([data-mode=diorama]) {
+ background:var(--v4-blue);border-radius:5px;
+}
+
+/* The same character selector is reachable from all three fitting rooms. */
+html[data-illumination=v4] figure .cp-characters{
+ position:absolute;z-index:4;top:calc(var(--top,16px) + 58px);left:var(--left,18px);
+ background:#091832ed;color:#ffdf91;min-height:44px;padding:8px 16px
+}
+html[data-illumination=v4] .arcade figure .cp-characters{top:auto;bottom:var(--gap);left:var(--gap)}
+@media(max-width:970px){
+ html[data-illumination=v4] .arcade figure .cp-characters{bottom:auto;top:65px;left:10px}
+}
+.arcade .gem-cast .kit-slot{justify-content:center;gap:.6em;padding:.45em .3em}
+.arcade .gem-cast img{width:2.4em;height:2.4em;border-radius:50%;border:3px double #e1b264;object-fit:cover}
+.arcade .gem-cast .open-seat{font-size:.88em;color:#eac988}
+.arcade .gem-cast+.gear-tabs .kit-slot{padding:.55em 1em}
+.arcade .gem-cast+.gear-tabs small{font-size:.83em;color:#eacc90}
+.arcade .foot-gems{justify-content:space-between}
+@media(max-width:500px){.arcade .gem-cast img{width:1.75em;height:1.75em}}
+.arcade .gem-cast~.talent .cut{margin-left:auto;min-width:5em}
