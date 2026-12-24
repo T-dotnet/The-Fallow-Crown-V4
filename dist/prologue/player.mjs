@@ -4,6 +4,7 @@ import {duration,leaves} from './cues.mjs';
 import {title,place,pathFor,handoff,clock,nextLeaf,sequence} from './chronicle.mjs';
 import {createSound} from './sound.mjs';
 import {stage} from './stage.mjs';
+import {overture} from '../v5/film/overture.mjs';
 
 export function playPrologue(makeStage=stage){
 const $=s=>document.querySelector(s),film=$('dialog.cinema');
@@ -25,6 +26,7 @@ let position=initial,anchor,run=false,disposed=false,prompt=false,attempted=fals
 let lastLeaf,lastCue,lastTime=-1,scrub=false,resume=false,menuPlaying=false;
 let waiting=false,waiter,suspended=!!document.hidden;
 const frames=makeStage($('.cine-picture'),invalidate);
+const opening=overture(film,$('.cine-opening'));
 // Both tracks must still start in the original tap. Only the UI waits.
 const mix=createSound({edition:route.edition,onChange:()=>{
  if(typeof queueMicrotask==='function')queueMicrotask(audioUI);
@@ -99,6 +101,7 @@ function draw(){
  const {shot,leaf,cue,shade}=state;
  film.classList.toggle('is-reduced',reduced.matches);
  film.classList.toggle('is-ready',!prompt&&position>=1.47);
+ opening?.(position,{reduced:reduced.matches,prompt});
  if(film.dataset.shot!==shot.id)film.dataset.shot=shot.id;
  if(lastLeaf!==leaf){
   lastLeaf=leaf;

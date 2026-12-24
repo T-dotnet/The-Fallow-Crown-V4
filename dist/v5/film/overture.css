@@ -1,0 +1,58 @@
+/* The Version 5 prologue opening. overture.mjs sets the moving values from the
+   film clock. The lettering only moves over the 3D desk: while it loads, or on
+   the illustrated fallback, the plain frontispiece stays. */
+.ov5-veil {position:absolute;inset:0;background:#0b0504;opacity:0;pointer-events:none}
+.cinema.has-v5-overture:not([data-renderer="3d"]) .ov5-veil {display:none}
+
+.cinema.has-v5-overture[data-renderer="3d"] .cine-opening {
+ display:block;opacity:1;transition:none;
+ background:linear-gradient(#08030399,#08030340 24%,transparent 44%);
+}
+/* The dark lifts off the desk once the set is ready. */
+.cinema.has-v5-overture[data-renderer="3d"] .ov5-veil {
+ background:#0b0504;opacity:var(--dip,0);animation:ov5-lift .7s ease-out backwards;
+}
+@keyframes ov5-lift {from{opacity:1}}
+/* Only the lettering fades. The veil has its own say under reduced motion. */
+.cinema.has-v5-overture[data-renderer="3d"] .cine-opening {
+ background:linear-gradient(rgb(8 3 3/calc(var(--words,1) * .62)),rgb(8 3 3/calc(var(--words,1) * .24)) 24%,transparent 44%);
+}
+.cinema.has-v5-overture.overture-done[data-renderer="3d"] .cine-opening {visibility:hidden}
+.cinema.has-v5-overture.in-overture[data-renderer="3d"] .cine-brand {opacity:0}
+
+.cinema.has-v5-overture[data-renderer="3d"] .frontispiece {
+ position:absolute;left:0;right:0;top:max(7vh,calc(env(safe-area-inset-top) + 62px));
+ padding:0 20px;gap:clamp(4px,1.2vmin,14px);opacity:var(--words,1);
+}
+.cinema.has-v5-overture[data-renderer="3d"] .frontispiece .rose {display:none}
+.cinema.has-v5-overture[data-renderer="3d"] .frontispiece small {
+ color:#ffd98a;font-size:clamp(11px,1.6vmin,19px);
+ letter-spacing:calc(.24em + (1 - var(--gild,1)) * .2em);
+ text-shadow:0 1px 3px #0b0302,0 0 14px #0b0302;
+}
+/* Gold leaf laid from left to right, with the burnisher's glint following. */
+.cinema.has-v5-overture[data-renderer="3d"] .frontispiece strong {
+ font:600 clamp(30px,min(6vw,9.6vh),104px)/1.1 var(--serif,serif);
+ padding:.02em .06em .08em;text-shadow:none;color:transparent;
+ background:
+  linear-gradient(105deg,transparent 42%,#fffdf0 50%,transparent 58%) no-repeat calc(var(--gild,1) * 260% - 80%) 0/55% 100%,
+  linear-gradient(#fff6d2 18%,#ffd27a 52%,#c98a2c 68%,#ffe6a4 90%);
+ -webkit-background-clip:text;background-clip:text;
+ filter:drop-shadow(0 2px 0 #6d2a12) drop-shadow(0 4px 12px #0b0302);
+ -webkit-mask-image:linear-gradient(105deg,#000 calc(var(--gild,1) * 120% - 16%),#0003 calc(var(--gild,1) * 120%));
+ mask-image:linear-gradient(105deg,#000 calc(var(--gild,1) * 120% - 16%),#0003 calc(var(--gild,1) * 120%));
+}
+.cinema.has-v5-overture[data-renderer="3d"] .rule {width:calc(clamp(180px,42vw,660px) * var(--gild,1))}
+@media(max-aspect-ratio:11/10){
+ .cinema.has-v5-overture[data-renderer="3d"] .frontispiece {top:max(14vh,calc(env(safe-area-inset-top) + 76px))}
+ .cinema.has-v5-overture[data-renderer="3d"] .frontispiece strong {font-size:clamp(32px,10.6vw,72px);max-width:9em;text-wrap:balance}
+ /* Upright screens keep the sound choice below the house. */
+ .cinema.has-v5-overture[data-renderer="3d"].has-prompt #consent {
+  position:fixed;left:0;right:0;bottom:max(7vh,calc(env(safe-area-inset-bottom) + 20px));justify-content:center;
+ }
+}
+@media(max-height:540px) and (min-aspect-ratio:11/10){
+ .cinema.has-v5-overture[data-renderer="3d"] .frontispiece {top:max(46px,env(safe-area-inset-top));gap:2px}
+ .cinema.has-v5-overture[data-renderer="3d"] .frontispiece .rule {height:8px}
+ .cinema.has-v5-overture[data-renderer="3d"].has-prompt .frontispiece {margin:0;top:max(8px,env(safe-area-inset-top))}
+}

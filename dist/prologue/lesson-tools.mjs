@@ -5,7 +5,7 @@ import {surface} from './lesson-map.mjs';
 const gilt='df9d35',brass='97632a',light='ffe398',ruby='a8170a',sea='10405b',night='091625',pale='fff2ca';
 const origin=[0,0,0];
 const table=Array.from({length:256},(_,i)=>T.ColorManagement.toWorkingColorSpace(new T.Color().setRGB(i/255,0,0),T.SRGBColorSpace).r);
-function cut(parent,build,metalness=.28,roughness=.46){
+export function cut(parent,build,metalness=.28,roughness=.46){
  const m=new Forge();
  build(m);
  const g=m.geometry(),color=g.attributes.pigment;

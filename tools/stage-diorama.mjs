@@ -123,6 +123,11 @@ function page(name){
   if(!s.includes(tag))throw Error(name+' opens its page another way now');
   s=s.replace(tag,tag+' data-paint="v4"');
  }
+ // Version 5 opens the prologue on a miniature of its own.
+ if(name==='prologue'){
+  if(!s.includes('</head>'))throw Error('the prologue opens its page another way now');
+  s=s.replace('</head>','<link rel="stylesheet" href="/v5/film/overture.css">\n</head>');
+ }
  // This package is Version 5: every cut scene gets its performance.
  if(!s.includes('<html '))throw Error(name+' opens its page another way now');
  s=s.replace('<html ','<html data-cinema="v5" ');

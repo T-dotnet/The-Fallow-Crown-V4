@@ -9,6 +9,8 @@ import {cues,leaves} from './cues.mjs';
 import {mapCanvas,surface} from './lesson-map.mjs';
 import {handwriting,first,last,shoot,bud,scrapeX} from './lesson-ink.mjs';
 import {well,quill,scraper,carving,wood,furniture} from './lesson-tools.mjs';
+import {isV5} from '../v5/film/edition.mjs';
+import {overtureSet} from '../v5/film/overture-set.mjs';
 
 const [memory,paint,teacher,night]=cues;
 const end=leaves[0].end;
@@ -198,6 +200,7 @@ function frame(camera,lens,t,aspect,reduced){
  camera.fov=2*Math.atan(slope/aspect)*180/PI;
  camera.aspect=aspect;camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld();
  lens.value.set(distance+lift/Math.tan(pitch),reduced?1.14:mix(mix(1.47,.91,tall),mix(3.54,1.63,tall),read));
+ return target;
 }
 
 export function lesson(){
@@ -223,9 +226,11 @@ export function lesson(){
  scene.add(sky,sun,rim,flame,lamp);
  const noon=new T.Color(0xffedcc),moon=new T.Color(0x8fafe8),sunlit=new T.Color(0xffe4c4),cool=new T.Color(0x7893ce);
  let lastTip;
+ // Version 5 opens on the house itself, standing where Mara will paint it.
+ const opening=isV5()?overtureSet(scene,{glow,camera,lens,sky,sun,rim,noon,moon}):null;
  function tick(time,aspect=1,reducedMotion=false){
   const t=clamp(time,0,end),still=!!reducedMotion;
-  frame(camera,lens,t,aspect,still);
+  const target=frame(camera,lens,t,aspect,still);
   const back=t>=night.start;
   const house=still?+(back?t>=restore+.26:t>start+.47):back?smooth(restore,flowers-.072,t):smooth(start,finish,t);
   const garden=still?+(t>=flowers):smooth(flowers,bloom,t);
@@ -256,6 +261,7 @@ export function lesson(){
   wick.scale.y=fire;wick.rotation.z=still?0:.08*cos(t*9.1);
   flame.intensity=1.73*fire;halo.material.opacity=.51*fire;
   lamp.intensity=blue*4.86*(.65+.35*fire);
+  opening?.(t,aspect,still,target);
  }
  function dispose(){
   const owned=new Set();
