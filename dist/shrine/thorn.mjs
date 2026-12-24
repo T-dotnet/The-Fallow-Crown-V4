@@ -178,7 +178,7 @@ function settle(a){
  a.rig.position.y=-bottom-.001;
  a.rig.updateWorldMatrix(true,true);
 }
-export function poseThorn(a,time=0,event=null,progress=1,{dead=false,reduce=false,moving=false,travel,height=0}={}){
+export function poseThorn(a,time=0,event=null,progress=1,{dead=false,reduce=false,moving=false,travel,height=0,life:vital}={}){
  const {rig,body,neck,jaw,eyes,tail,legs}=a,t=clamp(progress);
  const e=event||{},attacks=e.actor==='thorn'&&e.kind==='charge'||e.attacker==='thorn';
  const parried=attacks&&['parry','counter'].includes(e.kind);
@@ -204,20 +204,22 @@ export function poseThorn(a,time=0,event=null,progress=1,{dead=false,reduce=fals
  // even if the finishing blow comes late in the encounter.
  const phase=distance*1.5,life=reduce?0:(1-death)*(1-brace);
  const wave=(rate,offset=0)=>life*sin(time*rate+offset);
- const breathe=wave(2.15)*.01,slump=smooth(.49,.96,death);
+ // A battle asks for flanks and a head that can be seen moving from the court.
+ const calm=vital?.calm||0;
+ const breathe=wave(2.15)*(.01+.013*calm),slump=smooth(.49,.96,death);
  const roll=1.38*smooth(.16,.88,death)+.136*pulse(.7,.87,1,death);
  const bounce=.016*Math.abs(sin(phase*TAU))*move;
  rig.position.set(.13*death,.422+breathe-.071*wind-.033*drive-.026*recoil+bounce,-.079*wind+.222*drive-stop-.152*recoil);
  rig.rotation.set(0,0,roll);
- body.rotation.set(.109*wind+.052*drive-.053*brace-.173*recoil+.024*wave(2.15)+.045*move*sin(phase*TAU*2)-.33*clamp(height,-.7,.7)*drive,
+ body.rotation.set(.028*calm*wave(2.15,-.3)+.109*wind+.052*drive-.053*brace-.173*recoil+.024*wave(2.15)+.045*move*sin(phase*TAU*2)-.33*clamp(height,-.7,.7)*drive,
   .034*wave(1.19)+.069*move*cos(phase*TAU),-.17*recoil+.047*move*sin(phase*TAU));
  neck.position.set(-.102*slump,.003-.02*slump,.31+.037*slump);
- neck.rotation.set(.112+.044*wave(2.15,-.65)+.097*wind-.112*drive-.246*brace-.28*recoil+.108*death,.092*wave(1.08)+.15*recoil-.465*slump,-.045*wave(.84)-.194*recoil-.314*slump);
+ neck.rotation.set(.1*calm*wave(2.15,-.65)+.112+.044*wave(2.15,-.65)+.097*wind-.112*drive-.246*brace-.28*recoil+.108*death,.19*calm*wave(.53)+.092*wave(1.08)+.15*recoil-.465*slump,-.045*wave(.84)-.194*recoil-.314*slump);
  jaw.rotation.x=.034+.017*wave(2.15)+.26*wind+.42*drive+.25*recoil+.097*death;
  const blink=life*(1-drive)*pulse(4.86,4.92,5.04,time%5.21);
  eyes.scale.y=Math.max(.001,(1-blink+.17*drive)*(1-smooth(.09,.69,death)));
  eyes.visible=eyes.scale.y>.03;
- tail.rotation.set(.09*life*cos(time*2.3)+.49*wind,-.27*wave(1.71)+.3*move*sin(phase*TAU),0);
+ tail.rotation.set(.09*life*cos(time*2.3)+.49*wind,-(.27+.25*calm)*wave(1.71)+.3*move*sin(phase*TAU),0);
  for(const {thigh,shank,foot,front,side} of legs){
   const dir=front?1:-1;
   // Diagonal pairs alternate. During support the backward speed exactly

@@ -41,7 +41,7 @@ function sample(a,time,reduce,p){
  const quiet=action==='idle'?1:down?1-smooth(0,.191,t):
   action==='hurt'?1-pulse(t,0,.17,.693,1):action==='stun'?0:1-pulse(t,0,.14,.854,1);
  const options={reduce,dead:down&&t===1,distance:p.distance??1,height:p.height??0,
-  action,quiet,order:p,progress:t,time,perform:patrol};
+  action,quiet,order:p,progress:t,time,perform:patrol,life:p.life};
  let at=t,event=null;
  if(down||action==='hurt'){
   // V2 reports only the post-impact part of hurt and death. The campaign

@@ -4,7 +4,7 @@ import {aim,cell,point} from './edition.mjs';
 import {impact,pulse,lift,place} from './effects-strokes.mjs';
 export {impact,pulse,lift,place};
 import {animate} from '../shrine/motion.mjs';
-import {sin,cos,smooth} from '../shrine/forge.mjs';
+import {sin,cos,mix,smooth} from '../shrine/forge.mjs';
 import {support,walkPose,stanceYaw,landing} from './effects-steps.mjs';
 export {moveSeconds} from './effects-steps.mjs';
 
@@ -86,6 +86,29 @@ function trace(unit,e,shot,bells,distance,height,blocked){
  return result;
 }
 
+// How much of the idle life a figure shows. Those taking part in an order
+// hand over to its choreography and pick the idle up again as it ends.
+export function vitality(s,a,e,t){
+ const hit=e?.hits.find(h=>h.id===a.id);
+ const calm=e&&(e.actor===a.id||hit)?1-smooth(0,.12,t)+smooth(.86,1,t):1;
+ const hero=a.side==='hero';
+ const won=!hero?0:e?.kind==='win'?smooth(0,.35,t):+(s.result==='win');
+ // The solo stage has no health to show.
+ const wounded=hp=>hp>0?1-smooth(.2,.5,hp/(a.max||hp)):0;
+ let hurt=wounded(a.hp);
+ if(hit)hurt=mix(hurt,wounded(hit.hp),smooth(.75,1,t));
+ // A raised guard holds still. It goes up with the order and drops on the tide.
+ let guard=a.guard?1:0;
+ if(e?.kind==='guard'&&e.actor===a.id)guard=mix(guard,1,smooth(.04,.68,t));
+ if(e?.kind==='tide')guard*=1-smooth(.59,1,t);
+ return {
+  calm:calm*(1-.6*guard)*(1-won),
+  ready:hero&&s.active===a.id&&!s.result?calm*(1-guard)*(1-hurt):0,
+  hurt:hurt*calm*(1-won),
+  cheer:won
+ };
+}
+
 export function pose(units,s,e,t,moment,reduce,u){
  let sample;
  const sea=u.sea.value,shot=shotEvent(e);
@@ -117,6 +140,7 @@ export function pose(units,s,e,t,moment,reduce,u){
    dy=support(s,e.from,sea)[1]-p[1];
   }
   unit.root.position.set(...p);unit.root.rotation.y=yaw;
+  const life=vitality(s,a,e,t);
   // The held shaft and the one in flight must coincide. Sample the wrist
   // immediately before release, even when playback jumps straight to impact.
   if(active&&!reduce&&shot.kind==='arrow'&&t>=release(e)&&t<.62){
@@ -141,11 +165,11 @@ export function pose(units,s,e,t,moment,reduce,u){
    const incoming=cut&&!struck?{kind,progress:t,dead:hit.dead}:null;
    unit.tick(moment,reduce,{action,bells,kind,progress,dead:a.hp<=0,distance,height:dy,
     hitAngle:hit&&e.actor&&cell(e.from)&&a.at!==e.from?aim(a.at,e.from)-yaw:0,damage:hit?.damage??0,
-    incoming,blocked,travel,footing,steps:move?e.path.length-1:0});
+    incoming,blocked,travel,footing,life,steps:move?e.path.length-1:0});
   }else{
    const guard=a.guard&&!(active&&e.kind==='parry')?'parry':null;
    animate(unit,moment,response(a,e,shot),active?animationTime(e,t):t,
-    {perform,received:hit,bearingGuard:!!a.guard,riposte:active&&e.kind==='parry',reduce,dead:a.hp<=0,guard,distance,height:dy,travel,footing,pos:p,yaw});
+    {perform,received:hit,bearingGuard:!!a.guard,riposte:active&&e.kind==='parry',life,reduce,dead:a.hp<=0,guard,distance,height:dy,travel,footing,pos:p,yaw});
   }
  }
  return sample;

@@ -700,6 +700,43 @@ function defense(p,t,kind,distance,height,step){
  p.contact={kind,height,amount:clash};
 }
 
+// Life between the orders. The small breaths in the resting stance vanish at
+// board size, so a battle asks for broader ones that can be read from the
+// whole court: a shifting weight, a turning head and tools that settle late.
+// Only the body moves. Both soles stay planted and the knees take it up.
+function live(p,{calm=0,ready=0,hurt=0,cheer=0}){
+ const t=p.clock;
+ const breath=sin(t*2.15),late=sin(t*2.15-.75),sway=sin(t*.87+.4);
+ const gaze=sin(t*.53+1.2),watch=gaze*gaze*gaze;
+ p.x+=calm*.03*sway;
+ p.y+=calm*(.014*breath-.012*sway*sway);
+ p.lean-=calm*.045*breath;p.tilt-=calm*.035*sway;
+ p.turn+=calm*.085*sin(t*.61);
+ p.pitch+=calm*.05*late;p.look+=calm*.3*watch;p.roll+=calm*.035*sway;
+ p.hand.y+=calm*.032*late;p.hand.x+=calm*.012*sway;
+ p.left.y+=calm*.028*sin(t*2.15-1.1);p.left.z+=calm*.012*breath;
+ // Whoever holds the turn springs lightly on bent knees, weapon forward.
+ const spring=abs(sin(t*3.5));
+ p.y+=ready*(.026*spring-.034);
+ p.lean+=ready*.075;p.pitch-=ready*.06;
+ p.hand.y+=ready*(.035+.02*spring);p.hand.z+=ready*.045;
+ p.left.y+=ready*(.022+.014*spring);
+ // Badly hurt, the shoulders drop and each breath is fought for.
+ const pant=sin(t*4.7);
+ p.y-=hurt*(.065-.014*pant);
+ p.lean+=hurt*(.19+.06*pant);p.tilt+=hurt*.06;
+ p.pitch+=hurt*.14;
+ p.hand.y-=hurt*(.085-.02*pant);p.left.y-=hurt*(.06-.02*pant);
+ // The field is won. Raise the tool to the sky and pump it.
+ if(!cheer)return;
+ const pump=max(0,sin(t*4.4));
+ p.y+=cheer*.045*pump;
+ p.lean-=.11*cheer;p.pitch-=.2*cheer;
+ p.hand.lerp(V(.33,.56+.09*pump,.16),cheer);
+ p.sword.slerp(quat(.12,.22,-.16),cheer);
+ p.left.y+=cheer*(.05+.04*pump);
+}
+
 function recoil(p,t,power){
  const hit=beat(t,0,.208,.23,.736),bend=beat(t,.098,.35,.41,.91);
  const kick=damp(t,.017,18,6);
@@ -1148,6 +1185,7 @@ export function animate(a,time,event=null,progress=1,options={}){
   }
  }
  if(!reduce&&!freeze)options.perform?.(a,p,e,t,options);
+ if(!reduce&&!dead&&options.life)live(p,options.life);
  // Wardrobes and static poses don't run the combat performance layer.
  if((reduce||!options.perform)&&!guard&&!dead&&(reduce||!event))a.restingTool?.(p,1);
  if(dead)collapse(p,collapseTime);
