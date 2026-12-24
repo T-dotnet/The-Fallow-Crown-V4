@@ -1,7 +1,7 @@
 // Oran in field harness. His face, silver locks and speaking pose are the
 // sculpture from the bridge. The helmet stays off so the man who gave the
 // order can still be recognised inside the ironwork.
-import {group,shift,zero,PI,TAU,sin,cos,
+import {group,shift,zero,PI,TAU,sin,cos,smooth,
  METAL,ENAMEL,STEEL,LEATHER,BROCADE,CLOTH} from '../shrine/forge.mjs';
 import {visage} from '../shrine/foreshore-granary-visage.mjs';
 import {both,ear,wheel,grain,leaf,saffron,bronze,row,ray,
@@ -62,7 +62,8 @@ function skirt(m,stage){
 }
 
 // Shoulder cloak with a torn lower selvedge in the last two encounters.
-// It hangs from the body, so bending at the waist never drives it into the floor.
+// It belongs to the body, so bending at the waist never drives the hem into
+// the floor. See hang() for the shoulders.
 function mantle(m,stage){
  const at=(u,v)=>{
   const a=(u-.5)*2.93,k=.519+.195*v+.037*cos(a*11+4*v)+.014*cos(a*27);
@@ -75,6 +76,30 @@ function mantle(m,stage){
   m.join(row(42,t=>at(t,bands[j-1])),row(42,t=>at(t,bands[j])),
    i=>[8,10].includes(j)||i===0||i===41?saffron:i%3?velvet:'a11c24',j===8||j===10?METAL:BROCADE,false);
  }
+}
+
+// Pinned at the shoulders: the upper cloth follows him as he bows from the
+// waist, fading out towards the hem, which stays where it hangs. Rest is
+// taken from the current geometry, in case a stage has refined it.
+function hang(cloak,waist){
+ let geometry,position,normal,held,bowed=0,sunk=0;
+ return (bow,drop)=>{
+  if(geometry===cloak.geometry&&bow===bowed&&drop===sunk)return;
+  if(geometry!==cloak.geometry){
+   geometry=cloak.geometry;({position,normal}=geometry.attributes);
+   held={position:position.array.slice(),normal:normal.array.slice()};
+  }
+  bowed=bow;sunk=drop;
+  for(let i=0;i<position.count;i++){
+   const j=i*3,y=held.position[j+1],z=held.position[j+2],w=smooth(.55,1.45,y);
+   const c=cos(bow*w),n=sin(bow*w),ny=held.normal[j+1],nz=held.normal[j+2];
+   position.array[j+1]=waist+(y-waist)*c-z*n+drop*w;
+   position.array[j+2]=(y-waist)*n+z*c;
+   normal.array[j+1]=ny*c-nz*n;normal.array[j+2]=ny*n+nz*c;
+  }
+  position.needsUpdate=normal.needsUpdate=true;
+  geometry.computeBoundingSphere();
+ };
 }
 
 function harness(m,stage){
@@ -213,7 +238,7 @@ export function commander(parent,art,stage){
  body.name='Oran Dask · field harness';
  const bind=(root,name,work,p)=>cast(root,art.paint,name,work,p);
  bind(body,'Gilt tassets and sabatons',m=>skirt(m,stage));
- const cloak=bind(body,'Carmine train',m=>mantle(m,stage));
+ const cloak=bind(body,'Carmine train',m=>mantle(m,stage)),drape=hang(cloak,torso.position.y);
  bind(torso,'The Keeper’s wheat seal',m=>harness(m,stage));
  const face=visage(art,head);
  head.scale.setScalar(1.093);
@@ -237,6 +262,7 @@ export function commander(parent,art,stage){
   head.rotation.set(-.056+.032*cos(2.11*t)-.117*command+.22*yieldToMara,
    -.091+.189*idle+.273*side*wind,-.016+.044*sin(.61*t)-.119*yieldToMara);
   cloak.rotation.x=.028*sin(t*2.311)+.078*wind+.054*fire;
+  drape(torso.rotation.x,-.059*yieldToMara);
   for(let i=0;i<2;i++){
    const {upper,elbow,hand,prop}=hands[i],s=both[i];
    const lift=s>0?.81*wind+.58*fire:.28*wind+.472*fire;
