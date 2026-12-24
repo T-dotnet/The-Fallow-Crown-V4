@@ -116,6 +116,13 @@ export function makeDirector(){
   }
   const aim=move?.to||shot,aspect=o.width/o.height,goal=compose(o,subjects);
   if(holds(aim,goal,subjects,aspect))return;
+  // An early action doesn't cut the opening short: the glide turns to it.
+  const left=move?move.at+move.length-o.time:0;
+  if(left>.8){
+   side=turn(subjects,o.base.yaw,side);
+   glide(o,compose(o,subjects),left);
+   return;
+  }
   if(o.time-since<dwell&&holds(aim,goal,subjects,aspect,true))return;
   side=turn(subjects,o.base.yaw,side);
   cut(o,compose(o,subjects));
