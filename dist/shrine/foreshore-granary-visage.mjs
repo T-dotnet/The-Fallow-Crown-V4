@@ -395,16 +395,15 @@ export function visage(art,parent){
  // The animation is sampled from time, also when the camera rewinds
  // through the command. No simulation state accumulates between takes.
  let last=-1,drop=0;
- function pose(t,order,lost){
-  const blink=(t+1.768)%5.761<.116||(t+3.038)%8.911<.089;
-  const speak=smooth(.17,.341,order)-smooth(.613,.748,order);
-  const expression=lost>.51?1:speak>.205?2:blink?1:0;
+ let ordered=0,spoken=0,voice=0,closed=false,fallen=false;
+ function show(){
+  const expression=fallen?1:spoken>.205?2:closed?1:0;
   if(last!==expression){
    for(let j=1;j<headUV;j+=2)uv.array[j]=(original[j]+expression)/3;
    uv.clearUpdateRanges();uv.addUpdateRange(0,headUV);
    uv.needsUpdate=true;last=expression;
   }
-  const motion=speak*(.008+.003*sin(order*PI*11.41));
+  const motion=Math.max(ordered,voice*.011);
   if(motion!==drop){
    for(const [i,y,z,w] of jaw){
     position.setY(i,y-motion*w);
@@ -415,6 +414,17 @@ export function visage(art,parent){
    position.needsUpdate=true;drop=motion;
   }
  }
+ function pose(t,order,lost){
+  closed=(t+1.768)%5.761<.116||(t+3.038)%8.911<.089;
+  spoken=smooth(.17,.341,order)-smooth(.613,.748,order);
+  ordered=spoken*(.008+.003*sin(order*PI*11.41));
+  fallen=lost>.51;
+  show();
+ }
+ // A film's recording works the jaw over whatever the battle pose holds.
+ face.userData.say=level=>{
+  if(level!==voice){voice=level;show()}
+ };
  pose.ready=face.material?.userData?.ready;
  return pose;
 }

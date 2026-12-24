@@ -34,6 +34,28 @@ Set `FALLOW_WISHLIST_DB` to a private scratch file outside `dist` when testing s
 | [Chapters](http://127.0.0.1:8004/v4/acts/) | Choose a chapter or watch an opening. |
 | [The Company](http://127.0.0.1:8004/v4/show/?hero=mara) | Inspect the models, rotate the stage and replay actions. |
 
+## V5 cut scenes
+
+[V5](http://127.0.0.1:8004/v5/) is the V4 campaign with a new performance in every cut scene, from Glassfen to the epilogue and the Heroic scenes. It shares campaign saves with V2, V3 and V4, and V4 plays its films as before.
+
+- The cast wears the V4 sculpts, headpieces, painted surfaces and faces.
+- Mouths follow the voice recordings, including when the sound is off. Petar and Dask speak too.
+- Characters blink, breathe, shift their weight, turn to whoever is talking and use a free hand on their lines.
+- Walks keep each boot planted on the ground, and the camera drifts slightly within a shot.
+
+The script, shot list and staging are the same as V4's, with the performance added on top. The one exception is a shot of the mill in *Waste Paper*, which opened on a bare wall and now starts further back. The prologue shows places and objects, so it plays as in V4. Reduced motion holds the mouths, breathing and camera drift still.
+
+After changing V4's page templates, rebuild both editions. Rebuild the mouth table after adding or re-recording a voice line (this needs `ffmpeg`).
+
+```sh
+node tools/stage-v4.mjs && node tools/stage-v5.mjs
+node tools/films/mouths.mjs
+```
+
+To render a still from every shot of every film for review, serve `dist` and run `node tools/qa/v5-films.cjs <address> <output folder>`.
+
+## V4 battle boards
+
 All 42 V4 encounters use painted miniature boards. Press **Q** or **E** to rotate the board and **Home** to reset the view. The halo follows the current actor, even while you inspect another unit.
 
 Before the first turn, the battle map shows the act, battle number, name, victory condition and any round limit. The note below the objective explains a special rule or tactic. Choose **Begin battle** or press **Enter** when you’re ready. Restarting shows the briefing again. Resuming a battle in progress takes you straight to your orders.

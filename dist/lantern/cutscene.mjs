@@ -5,6 +5,8 @@ import {icon} from '../shrine/icons.mjs';
 import {isV4} from '../v3/routes.mjs';
 import {saveData} from '../shrine/arrival-frame.mjs';
 import {battlePainting} from './loading.mjs';
+import {isV5} from '../v5/film/edition.mjs';
+import {breathe} from '../v5/film/camera.mjs';
 
 // An establishing view and two inserts for each chapter, in world units.
 // [x, y, z, minimum width, height, yaw, elevation]
@@ -213,6 +215,26 @@ export async function company(world,b,plan,direct){
  const gesture=direct?await direct(stage):(await import('./film-actors.mjs')).directScene(stage);
  // Standalone films also build Ivo and Sela from scratch. Give them
  // the same bounded first-frame wait as the visiting speakers.
+ let director;
+ if(isV5()){
+  const [{dressCast},{createDirector},{clipKey},{petarVoice,daskVoice}]=await Promise.all([
+   import('../v5/film/dress.mjs'),import('../v5/film/acting.mjs'),import('../v5/film/lines.mjs'),
+   import('../v5/film/speakers.mjs')]);
+  dressCast(art,actors,{job:world.state?.units.find(u=>u.id==='mara')?.loadout?.job});
+  // Speakers without a shared rig still draw the company's eyes.
+  const anchors={};
+  if(pair)anchors.Petar=()=>pair.petar.localToWorld(pair.petar.position.clone().set(0,1,0)).toArray();
+  if(b.spawn?.boss){
+   const [x,y,z]=b.point(b.spawn.boss);
+   anchors.Dask=[x,y+2.05,z];
+  }
+  const voices={};
+  if(pair)voices.Petar=petarVoice(pair.petar,art.paint);
+  if(art.stage)voices.Dask=daskVoice(art.stage);
+  director=createDirector({anchors,voices,shots:plan.shots,
+   cast:Object.entries(actors).filter(([,actor])=>actor).map(([name,actor])=>({name,actor})),
+   voice:shot=>shot.clip&&{key:clipKey(shot.clip.url),offset:0}});
+ }
  await Promise.all([pair?.ready,...Object.values(actors).map(a=>a?.ready)]);
  return (shot,p,t,reduce,view)=>{
   const beat=reduce?0:Math.sin(Math.PI*p);
@@ -239,7 +261,7 @@ export async function company(world,b,plan,direct){
    if(a.sword)a.sword.visible=false;
    if(name==='Tovin'&&a.guard&&!plan.ending&&!direct)a.guard.visible=true;
    if(a.guard&&plan.ending&&name==='Mara')a.guard.visible=false;
-   if(shot.speaker!==name||!a.neck)continue;
+   if(director||shot.speaker!==name||!a.neck)continue;
    const lookUp=plan.id==='firebird'||plan.id==='stormlift';
    a.neck.rotation.y+=.14*beat*Math.sin(1.37*t);
    a.neck.rotation.x+=beat*((lookUp?-.19:.03)+.057*Math.sin(t*5.04)+.043*Math.sin(t*3.37));
@@ -247,6 +269,7 @@ export async function company(world,b,plan,direct){
    if(name==='Tovin'&&plan.id==='firebird')a.arms[0].shoulder.rotation.x-=.43*beat;
   }
   gesture?.(shot,p,t,reduce,view);
+  director?.apply(shot,p,t,{reduce});
  };
 }
 
@@ -398,8 +421,9 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
    flash.style.opacity=String(waiting||paused||drag?0:Math.max(0,fadeIn,fadeOut));
   }
   if(!world)return;
-  const view=camera(world.board,plan,shot,p,aspect,reduce);
+  let view=camera(world.board,plan,shot,p,aspect,reduce);
   const moment=reduce?2.47:time+.81;
+  if(isV5())view=breathe(view,{time:moment,local:time-shot.start,reduce});
   // Reduced motion holds a composition between cuts. Insert shots still
   // change with the script, even when their voice continues unbroken.
   if(reduce){

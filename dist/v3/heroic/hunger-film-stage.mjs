@@ -102,6 +102,7 @@ export async function directHunger(world,state,plan,company){
  const actors=await company(world,b,onStage,async()=>null);
  const at=b.point(b.spawn.boss),dust=paintBox(art),keeper=millKeeper(art,at);
  await keeper.ready;
+ const lips=globalThis.document?.documentElement?.dataset?.cinema==='v5'?await import('../../v5/film/lines.mjs'):null;
  const sharp=readLens()==='sharp';
  const s=ending?{...state,phase:2,bells:[...b.wheels,b.goal],units:state.units.map(u=>
   u.side==='hero'?u:{...u,hp:u.id==='boss'?1:0})}:state;
@@ -113,7 +114,8 @@ export async function directHunger(world,state,plan,company){
    const mara=cast.heroes.mara;
    if(reduce)animate(mara,0);
    actors(shot,p,moment,reduce,v);
-   const dask=keeper.pose(shot,ending,v,moment);
+   const heard=lips&&!reduce&&shot.clip?lips.mouthLevel(lips.clipKey(shot.clip.url),time-shot.start):null;
+   const dask=keeper.pose(shot,ending,v,moment,heard);
    together(mara,dask,b,shot,ending);
    support(v,dask,mara,cast.lord);
    // Keep the entire glove and the face on one focal plane. Only the

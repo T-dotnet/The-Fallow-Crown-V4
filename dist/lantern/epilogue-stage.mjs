@@ -10,6 +10,7 @@ import {resident} from '../varda/film-residents.mjs';
 import {makePaint} from '../shrine/lacquer.mjs';
 import {courtFinish,fitPanels} from '../varda/land-finish.mjs';
 import {account} from './film-actors.mjs';
+import {isV5} from '../v5/film/edition.mjs';
 import {sheave} from './land-tools.mjs';
 
 const oak='713922',dark='3b1e19',teal='175466',blue='16344c',red='9d2217',ink='33282a';
@@ -337,7 +338,7 @@ function siblings(art){
  sima.root.scale.setScalar(1.025);sima.root.position.set(-.313,.64,-.337);sima.root.rotation.y=.79;
  sima.root.getObjectByName('The shared loaf').visible=false;
  const grip=sima.arms[1].hand;
- return {ready:Promise.all([pair.ready,sima.ready]),update(shot,p,t,reduce){
+ return {petar,sima,ready:Promise.all([pair.ready,sima.ready]),update(shot,p,t,reduce,act){
   const i=shot.index,raise=i===20?smooth(.045,.414,p):0;
   const cut=i===20?smooth(.612,.821,p):i>20?1:0;
   updateDoor(i,cut);
@@ -368,6 +369,8 @@ function siblings(art){
     pose.hand.set((dx*cos(theta)-dz*sin(theta))/k,(y-a.root.position.y)/k-pose.y,(dx*sin(theta)+dz*cos(theta))/k);
    }
   }});
+  // The performance turns the chest a little, so the blade takes the grip after it.
+  act?.(shot,p,t,reduce,name=>i>=17?'bow':'turn');
   if(i>=17){
    grip.getWorldPosition(knife.position);knife.rotation.set(0,yaw,0);
   }else{
@@ -383,7 +386,7 @@ function witnesses(art){
   a.root.name=name;a.root.position.set(x,.42,z);a.root.rotation.y=yaw;
   a.sword.visible=false;if(a.guard)a.guard.visible=false;
  }
- return {ready:Promise.all([mara.ready,sera.ready,ivo.ready]),update(shot,p,t,reduce){
+ return {mara,sera,ivo,ready:Promise.all([mara.ready,sera.ready,ivo.ready]),update(shot,p,t,reduce,act){
   const i=shot.index;
   for(const [a,x,z,yaw,name] of company){
    const active=i>=3&&i<=7||i>=11&&i<14&&a!==ivo;
@@ -405,6 +408,8 @@ function witnesses(art){
     }
    }});
   }
+  if(i>=3&&i<=7||i>=11&&i<14)act?.(shot,p,t,reduce,name=>
+   i===7&&name==='Mara'?'bow':i===6&&name==='Ivo'?'reach':'');
  }};
 }
 
@@ -413,14 +418,34 @@ export function buildEpilogue(art){
  const table=bench(art),food=winter(art),ledger=hearing(art),wheels=gate(art),map=schoolMap(art);
  const cast=witnesses(art),school=siblings(art);
  fitPanels(art.solids,art.paint);
- return {ready:Promise.all([cast.ready,school.ready]),update(shot,p,time,reduce){
+ let act;
+ return {ready:Promise.all([cast.ready,school.ready]),
+  people:{Mara:cast.mara,Sera:cast.sera,Ivo:cast.ivo,Sima:school.sima},petar:school.petar,
+  direct(next){act=next},
+  update(shot,p,time,reduce){
   const i=shot.index;
   if(reduce){p=1;time=2.47}
   table.visible=i!==8&&i!==9;
   food.visible=i<3;
   ledger(i,p);wheels(i,p,reduce);map(i,p);
-  cast.update(shot,p,time,reduce);school.update(shot,p,time,reduce);
+  cast.update(shot,p,time,reduce,act);school.update(shot,p,time,reduce,act);
  }};
+}
+
+// The V5 sculpts and performance, over the staging above.
+async function performance(art,stage){
+ const [{dressCast},{createDirector},{clipKey},{petarVoice},{epiloguePlan}]=await Promise.all([
+  import('../v5/film/dress.mjs'),import('../v5/film/acting.mjs'),import('../v5/film/lines.mjs'),
+  import('../v5/film/speakers.mjs'),import('./epilogue.mjs')]);
+ const {people,petar}=stage;
+ dressCast(art,people);
+ const head=petar.getObjectByName('Petar · stonecutter');
+ const director=createDirector({shots:epiloguePlan().shots,
+  cast:Object.entries(people).map(([name,actor])=>({name,actor})),
+  anchors:{Petar:()=>head.getWorldPosition(petar.position.clone()).toArray()},
+  voices:{Petar:petarVoice(petar,art.paint)},
+  voice:shot=>shot.clip&&{key:clipKey(shot.clip.url),offset:0}});
+ return (shot,p,time,reduce,authored)=>director.apply(shot,p,time,{reduce,authored});
 }
 
 export async function makeEpilogue(canvas,step){
@@ -439,6 +464,7 @@ export async function makeEpilogue(canvas,step){
   step?.('paint');
   const stage=buildEpilogue(art);
   await stage.ready;
+  if(isV5())stage.direct(await performance(art,stage));
   step?.('cast');
   u.beacon.value=0;u.sea.value=.02;u.tide.value=.05;u.focus.value=.122;
   step?.('effects');

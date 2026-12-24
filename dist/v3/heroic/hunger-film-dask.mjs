@@ -12,7 +12,7 @@ export function millKeeper(art,place){
  const head=face.parent,torso=head.parent,glove=hands(keeper.body,art.paint);
  const grain=kernel(torso,art.paint);
  const onFace=(y,z)=>vec([0,y,z]).multiply(head.scale).applyQuaternion(head.quaternion).add(head.position).toArray();
- function pose(shot,ending,view,time){
+ function pose(shot,ending,view,time,heard=null){
   const {frame,index}=shot,p=view.filmProgress;
   const rise=view.entrance??1,release=view.release??0;
   // The change takes hold at the sternum. His boots leave the stone
@@ -34,7 +34,8 @@ export function millKeeper(art,place){
   const retreat=swallow?smooth(.868,.998,p):frame==='transform'?1:0;
   const gulp=swallow?smooth(.779,.956,p):frame==='transform'?1:0;
   const speak=shot.speaker==='Dask'?pulse(p,.021,.093,swallow?.726:.883,swallow?.78:.966):0;
-  const syllable=.5+.36*sin(time*20.8)+.14*sin(time*30.7);
+  // A recording, where the edition reads one, replaces the invented syllables.
+  const syllable=heard??.5+.36*sin(time*20.8)+.14*sin(time*30.7);
   const attack=Math.max(speak*(.081+.363*syllable),swallow?.446*pulse(p,.773,.827,.884,.923):0);
   keeper.pose(time,{attack,side:0,wind:0,fire:0,hit:0,loss:0,breach:0,health:ending?.32:1});
   root.rotation.y=ending?-.514-.327*gift:-.255+.379*lift;

@@ -119,14 +119,13 @@ vec3 expressionInk(vec3 ink,vec3 rest){
  return {vertex,fragment};
 }
 
-export function fitExpression(actor,paint){
- const id=actor?.id;
- if(!Object.hasOwn(profiles,id)||actor.expression)return false;
- const profile=profiles[id];
+// Give one sculpted head its own copy of the face program. The returned
+// weights are the brow, lid, smile and jaw channels sampled by the shader.
+export function fitFace(actor,paint,profile,closeGrin=false){
  const head=actor.neck?.children.find(part=>part.isMesh&&
   part.geometry.attributes.surface?.array.some(tag=>(tag&127)===profile.tag));
- if(!head?.material?.isShaderMaterial)return false;
- const {vertex,fragment}=shaders(profile,id==='archer');
+ if(!head?.material?.isShaderMaterial||head.material.uniforms?.expression)return null;
+ const {vertex,fragment}=shaders(profile,closeGrin);
  const base=head.material;
  // Mara shares the stage material. The companions already own their face
  // materials, including the async texture loader and disposal callback.
@@ -137,6 +136,15 @@ export function fitExpression(actor,paint){
  material.uniforms.expression={value:weights};
  material.needsUpdate=true;
  head.material=material;
+ actor.face=weights;
+ return weights;
+}
+
+export function fitExpression(actor,paint){
+ const id=actor?.id;
+ if(!Object.hasOwn(profiles,id)||actor.expression)return false;
+ const weights=fitFace(actor,paint,profiles[id],id==='archer');
+ if(!weights)return false;
  actor.expression=(event,t,time,options)=>expressionAt(weights,id,event,t,time,options);
  return true;
 }

@@ -584,7 +584,7 @@ export function resident(id,art){
  const [name,role,scale,colour,shade,trim]=roles[id];
  const a=recruit(role,{actors:art.actors,paint:{}},{customHead:true});
  a.root.traverse(o=>{if(o.isMesh)o.material=art.paint});
- a.root.name=name;a.speaker=name;a.civilian=true;
+ a.root.name=name;a.speaker=name;a.civilian=true;a.resident=id;
  a.root.scale.setScalar(scale);a.sword.visible=false;
  const face=direct(a.neck);
  livery(a.root,colour,shade,trim);

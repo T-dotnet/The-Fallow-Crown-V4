@@ -4,6 +4,8 @@ An original, painterly tactical RPG about Mara Venn and a drowned kingdom.
 
 **V4 on this Mac** · [Visit the mini site](http://127.0.0.1:8004/v4/visit/) · [Enter the campaign](http://127.0.0.1:8004/v4/) · [Play the Glassfen diorama](http://127.0.0.1:8004/v4/glassfen/) · [Examine the figures](http://127.0.0.1:8004/v4/show/?hero=mara)
 
+**[V5 performs every cut scene again](http://127.0.0.1:8004/v5/)** with the V4 figures, lips that follow the recordings and a livelier cast. It shares saves with V2, V3 and V4. See [what changed](START-HERE.md#v5-cut-scenes).
+
 [Browse all 42 V4 battle boards](http://127.0.0.1:8004/v4/gallery/#Battlefields). Each act has its own tabletop and rim colour, from teal through glacial blue, crimson and violet to gold. The small islands beyond the rim are scenery. Select a board in the gallery to inspect it without changing your save.
 
 The default Gentle lens softens figures and scenery according to their depth. It stays on as the camera follows an attack and returns to the board. Standalone Glassfen keeps its progress separate from the campaign. The [offline installation](START-HERE.md#run-locally) starts automatically at login.

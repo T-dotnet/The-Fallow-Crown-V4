@@ -1,5 +1,7 @@
 // V3 and V4 share the initiative campaign. Only document destinations
 // change. Asset URLs, save keys, the v=3 protocol and V1 links stay intact.
+import {isV5} from '../v5/film/edition.mjs';
+export {isV5};
 export function campaign3(){
  return globalThis.document?.documentElement?.dataset?.campaign==='true';
 }
@@ -7,10 +9,11 @@ export function isV4(){
  return globalThis.document?.documentElement?.dataset?.illumination==='v4';
 }
 export function illustratedRoot(){
- return isV4()?'/v4/':'/v3/';
+ return isV5()?'/v5/':isV4()?'/v4/':'/v3/';
 }
 export function saveEdition(edition){
  if(String(edition)==='1')return 'Version 1';
+ if(isV5())return 'Version 5 · Shares saves with V2, V3 and V4';
  if(isV4())return 'Version 4 · Shares saves with V2 and V3';
  return campaign3()?'Version 3 · Shares saves with V2':'Version 2 · Shares saves with V3';
 }
@@ -26,7 +29,7 @@ export function route(href,third=campaign3()){
 
 // For pages that need to identify the calling room in either edition.
 export function campaignPath(path=globalThis.location?.pathname||''){
- return path.replace(/^\/v[34]\/(menu|map|jobs|town|acts|scene|diary|show)\//,'/v2/$1/');
+ return path.replace(/^\/v[345]\/(menu|map|jobs|town|acts|scene|diary|show)\//,'/v2/$1/');
 }
 
 // Acts I and II use the illustrated diary's own film index. The later

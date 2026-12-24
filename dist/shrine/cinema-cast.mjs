@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import {isV5} from '../v5/film/edition.mjs';
 import {soldier} from './figures.mjs';
 import {animate} from './motion.mjs';
 import {Forge,group,gold,gilt,brass,CLOTH,METAL,zero,clamp,smooth,lerp,shift,mix,sin,cos,PI} from './forge.mjs';
@@ -71,12 +72,13 @@ export function handAt(arm,target,amount,roll=0){
  elbow.quaternion.slerp(upper.invert().multiply(lower),amount);
  hand.quaternion.slerp(lower.invert().multiply(wrist),amount);
 }
-function gesture(a,shot,verb,t,time){
+function gesture(a,shot,verb,t,time,directed){
  const {id,arms,neck,torso}=a;
  if(id==='thorn')return;
  const beat=ease(t),hold=beat*(1-smooth(.79,1,t));
- const speaking=(a.speaker||names[id])===shot.caption?.speaker;
- const answer=sin(PI*t)*(speaking?.061:.014);
+ // V5 performs the line itself, from the recording.
+ const speaking=!directed&&(a.speaker||names[id])===shot.caption?.speaker;
+ const answer=directed?0:sin(PI*t)*(speaking?.061:.014);
  neck.rotation.x+=answer*(.57*sin(6.8*time)+.63*sin(3.43*time));
  neck.rotation.y+=answer*sin(1.48*time+.9);
  if(verb==='bow'||verb==='lower'){
@@ -150,6 +152,11 @@ export async function makeCast(art,reel,board,profile){
   if(road)(await import('./road-foes.mjs')).dressPatrol(art,crew,board);
   for(const id of foes)if(crew[id]&&!slots.includes(id))crew[id].root.visible=false;
  }
+ const v5=isV5()?await Promise.all([
+  import('../v5/film/dress.mjs'),import('../v5/film/acting.mjs'),import('../v5/film/walk.mjs')
+ ]).then(([dress,acting,walk])=>({...dress,...acting,...walk})):null;
+ // Ivo keeps his film quiver below. Everyone else is fitted here.
+ v5?.dressCast(art,crew,profile);
  await Promise.all(Object.values(crew).map(a=>a.ready));
  const articulate=reel.shots.some(s=>['reach','scar'].includes(s.act?.mara))?gauntlet(art,crew.mara):null;
  if(!varda&&art.illumination?.dressForFilm){
@@ -184,7 +191,13 @@ export async function makeCast(art,reel,board,profile){
   }
   return here;
  });
- function update(shot,t,time){
+ const called=id=>crew[id].speaker||names[id]||id[0].toUpperCase()+id.slice(1);
+ const director=v5?.createDirector({
+  cast:slots.map(id=>({name:called(id),actor:crew[id]})),
+  shots:reel.shots,
+  voice:shot=>({key:'dialogue/'+reel.id,offset:shot.start})
+ });
+ function update(shot,t,time,reduce=false){
   const poses={};
   for(const id of slots){
    const a=crew[id],[tile,yaw]=starts[shot.index][id],verb=shot.act?.[id];
@@ -200,6 +213,11 @@ export async function makeCast(art,reel,board,profile){
     if(verb[2]!=null)pose.yaw=angle(pose.yaw,verb[2],smooth(.69,.986,t));
     if(Math.abs(dest[1]-p[1])>.39)pose.pos[1]=mix(p[1],dest[1],dest[1]>p[1]?smooth(0,.58,k):smooth(.42,1,k));
     event={actor:a.id,kind:'move'};
+    // Creatures and riders keep their own gait.
+    if(v5&&a.legs&&!a.perform){
+     const heading=Math.atan2(dx,dz);
+     Object.assign(pose,v5.walkRoute(p,dest,yaw,verb[2]??heading,k));
+    }
    }else if(draw||guard){
     k=draw?.322*smooth(.024,.83,t):smooth(0,.75,t);
     event={actor:a.id,kind:draw?'arrow':'guard',guard:'parry'};
@@ -211,9 +229,13 @@ export async function makeCast(art,reel,board,profile){
    animate(a,time,event,k,pose);
    if(a.sword)a.sword.visible=!a.civilian&&verb!=='scar'&&verb!=='reach'&&!(reel.phase==='out'&&id==='mara');
    if(a.guard)a.guard.visible=reel.phase!=='out'||id!=='mara';
-   gesture(a,shot,verb,t,time);
+   gesture(a,shot,verb,t,time,!!director);
    if(id==='mara')articulate?.(verb,t);
   }
+  director?.apply(shot,t,time,{reduce,authored:name=>{
+   const verb=shot.act?.[slots.find(key=>called(key)===name)];
+   return Array.isArray(verb)?verb[0]:verb??'';
+  }});
   return poses;
  }
  return {crew,mark,update};
