@@ -148,3 +148,25 @@ test('Auto ignores loading hitches, menus and hidden tabs, then resets on a resi
  run(220,122);
  assert.deepEqual([latest().mode,latest().scale,latest().tier],['high',1,2]);
 });
+
+test('A film sheds resolution when it stalls and never takes it back mid-shot',()=>{
+ const sizes=[];
+ const display=battleResolution((width,height,scale)=>sizes.push(scale));
+ display.resize(1920,1080,'auto');
+ let now=0;
+ const run=(count,ms,filming)=>{
+  for(let i=0;i<count;i++){
+   display.frame(now,false,false,filming);
+   display.rendered(now);
+   now+=ms;
+  }
+ };
+ run(20,130,true);
+ const softened=sizes.at(-1);
+ assert.ok(softened<1);
+ const held=sizes.length;
+ run(300,16.67,true);
+ assert.equal(sizes.length,held);
+ run(300,16.67,false);
+ assert.equal(sizes.at(-1),1);
+});
