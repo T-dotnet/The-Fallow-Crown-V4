@@ -313,5 +313,12 @@ export function mountVillage(root,ctx){
  dialog.addEventListener('close',()=>{if(!dialog.open)ctx.setPanel?.('')},{signal:events.signal});
  refresh();
  if(['party','camp','shop','requests'].includes(ctx.panel))visit(ctx.panel);
- return ()=>{events.abort();counter?.destroy();pan.destroy();if(dialog.open)dialog.close()};
+ const leaveVillage=()=>{events.abort();counter?.destroy();pan.destroy();if(dialog.open)dialog.close()};
+ // Follow the browser's history without adding to it.
+ leaveVillage.show=(panel,person)=>{
+  if(!panel){if(dialog.open)dialog.close();return}
+  if(panel==='party'&&person)inspected=person;
+  visit(panel);
+ };
+ return leaveVillage;
 }
