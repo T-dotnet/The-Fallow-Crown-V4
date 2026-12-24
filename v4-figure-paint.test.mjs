@@ -62,13 +62,15 @@ test('V4 headwear follows the face without moving weapon contacts, and Warden dr
  }
 });
 
-test('The V4 field fits the patrols and trims the Choir heads exactly once',()=>{
+test('The V4 field fits the patrols and slims the Choir exactly once',()=>{
  const art=studio(),extra=enemy(art,'extra'),knight=choir(art,'knight');
  const state={active:'extra',units:[{id:'extra',side:'enemy',hp:20,name:'Ridge Sentry'},{id:'knight',side:'enemy',hp:20,name:'Choir Knight'}]};
  const {shin}=extra.legs[0],length=shin.position.y;
  const head=knight.head.children.find(o=>o.isMesh),size=head.scale.x;
+ const coat=knight.root.getObjectByName('Cuirass'),tall=coat.scale.y;
  const field=()=>art.illumination.field({extra,knight},state);
  field();field();
  assert.equal(shin.position.y,length*1.102);
- assert.equal(head.scale.x,size*.9);
+ assert.equal(head.scale.x,size*.82);
+ assert.deepEqual([coat.scale.x,coat.scale.y],[.88,tall]);
 });

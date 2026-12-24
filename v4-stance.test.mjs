@@ -100,3 +100,21 @@ test('V4 gives the later companions and the human patrols the same long limbs, a
  fitStance(beast);
  assert.equal(beast.moveShoulders,undefined);
 });
+
+test('V4 narrows the others towards Mara once, and leaves her carving as it was',()=>{
+ const {mara}=company({}),guard=createCompanion('guard',{});
+ const coat=actor=>actor.torso.children.find(o=>o.isMesh);
+ const hat=actor=>actor.neck.children.find(o=>o.isMesh);
+ const top=mesh=>{mesh.geometry.computeBoundingBox();return mesh.geometry.boundingBox.max.y*mesh.scale.y};
+ const measure=actor=>[coat(actor).scale.x,coat(actor).scale.y,top(hat(actor)),actor.neck.position.y];
+ const before={mara:measure(mara),guard:measure(guard)};
+ fitStance(mara);fitStance(guard);
+ assert.deepEqual(measure(mara),before.mara);
+ const fitted=measure(guard);
+ assert.ok(fitted[0]<before.guard[0]*.9);
+ assert.equal(fitted[1],before.guard[1]);
+ assert.ok(fitted[2]<before.guard[2]*.9);
+ assert.equal(fitted[3],before.guard[3]);
+ fitStance(guard);
+ assert.deepEqual(measure(guard),fitted);
+});

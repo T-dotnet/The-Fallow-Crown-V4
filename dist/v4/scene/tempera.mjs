@@ -232,12 +232,19 @@ export function workshop(art){
   for(const part of actor.neck.children)if(part.isMesh)part.scale.multiplyScalar(scale);
   fitted.add(actor.neck);
  }
- // The lantern knights and the choir carry their heads on other joints.
- function trimHead(actor){
+ // The lantern knights and the choir have their own rigs. Narrow their
+ // armour piece by piece and draw the head in; no pivot moves.
+ const girth={Cuirass:.88,Tassets:.88,'Split tabard':.88,Cuisses:.83,Greaves:.85,Pauldron:.84,Brace:.86,Boot:.92,
+  Hauberk:.86,Breeches:.84,Sabatons:.86,'Lamellar shoulder':.84,Bracer:.87};
+ function slimKnight(actor){
   const joint=actor?.limbs?actor.head:['mason','kite','duelist'].includes(actor?.type)?
    actor.root.getObjectByName('Visor'):null;
   if(!joint||fitted.has(joint))return;
-  for(const part of joint.children)if(part.isMesh)part.scale.multiplyScalar(.9);
+  for(const part of joint.children)if(part.isMesh)part.scale.multiplyScalar(.82);
+  actor.root.traverse(part=>{
+   const k=part.isMesh&&Object.hasOwn(girth,part.name)&&girth[part.name];
+   if(k){part.scale.x*=k;part.scale.z*=k}
+  });
   fitted.add(joint);
  }
  function costume(unit,job){
@@ -302,7 +309,7 @@ export function workshop(art){
     if(actor?.fen&&!actor.royalBoar){
      fitStance(actor);
      sizeHead(actor,1.18*.88);
-    }else trimHead(actor);
+    }else slimKnight(actor);
     paintFigure(actor?.root);
    }
   }
