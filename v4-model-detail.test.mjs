@@ -86,10 +86,10 @@ test('V4 film costumes retain Mara’s scar gesture, Ivo’s drawing hand and th
  }
  function sample(cast,shot){
   cast.update(shot,.62,shot.start+.62*shot.duration);
-  cast.crew.archer.root.updateMatrixWorld(true);
-  // The scripted arm itself. The rest of a V4a company is free to act.
-  const {shoulder,elbow,hand}=cast.crew.mara.arms[1];
-  return [shoulder,elbow,hand].flatMap(j=>j.quaternion.toArray());
+  return [cast.crew.mara,cast.crew.archer].flatMap(a=>{
+   a.root.updateMatrixWorld(true);
+   return [a.neck,...a.arms.map(arm=>arm.hand)].flatMap(j=>j.matrixWorld.toArray());
+  });
  }
  const scar=film.shots.find(s=>s.act?.mara==='scar');
  assert.deepEqual(sample(fitted,scar),sample(classic,scar));

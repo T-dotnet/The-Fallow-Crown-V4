@@ -160,7 +160,7 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
    // In particular, keep the page on both completed signatures.
    const t=reduce?(shot.event==='release'?1:{sign:.995,ascend:.82,sink:.71}[shot.relic]??.53):clamp(progress);
    const time=shot.start+t*shot.duration+2.18;
-   const poses=cast.update(shot,t,time,reduce);
+   const poses=cast.update(shot,t,time);
    machineAt(giant,reel,shot,time,t,impact);
    const lightTime=shot.relic==='watch'?.965:['page','sign','dawn'].includes(shot.relic)?.087:undefined;
    u.night.value=lightTime??island.dusk??dusk[reel.battle]??.22;

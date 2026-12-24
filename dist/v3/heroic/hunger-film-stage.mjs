@@ -113,7 +113,7 @@ export async function directHunger(world,state,plan,company){
    const mara=cast.heroes.mara;
    if(reduce)animate(mara,0);
    actors(shot,p,moment,reduce,v);
-   const dask=keeper.pose(shot,ending,v,moment,!!art.illumination);
+   const dask=keeper.pose(shot,ending,v,moment);
    together(mara,dask,b,shot,ending);
    support(v,dask,mara,cast.lord);
    // Keep the entire glove and the face on one focal plane. Only the

@@ -4,8 +4,6 @@ This is **Version 4a**: the V4 campaign and painted boards, with the Version 5 i
 
 The cut scenes are staged on the same models. Each one stands on the painted tabletop of its battle, opens on the whole diorama before moving in, and casts the company diorama's finer figures. The epilogue stays indoors, and the illustrated prologue is unchanged. Desktop browsers also get the diorama lens; phones leave it off to keep the films smooth. `dist/v4/diorama/film.mjs` holds these steps and does nothing in the other editions.
 
-The company also acts its lines (`dist/v4/film/`). Speakers stand at ease, turn to their listener, gesture phrase by phrase and lean or step into an order, keeping time with the voice recording. In films with nothing to fight, Mara slings her shield so one hand is free. Faces are left as they are painted. Reduced motion holds the performance still. Rebuild the voice table with `node tools/films/voices.mjs` (needs `ffmpeg`) after adding or re-recording a line.
-
 Play the [V3 campaign](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/), [The Flood Ledger](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/) or [open the gallery](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/screens/). The repository keeps the original game history. The static game runs in a mobile or desktop browser with WebGL 2.
 
 ## Run locally

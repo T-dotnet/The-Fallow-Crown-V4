@@ -215,22 +215,7 @@ export async function company(world,b,plan,direct){
  const gesture=direct?await direct(stage):(await import('./film-actors.mjs')).directScene(stage);
  // Standalone films also build Ivo and Sela from scratch. Give them
  // the same bounded first-frame wait as the visiting speakers.
- let director;
- if(art.illumination){
-  const {perform,clipKey}=await import('../v4/film/perform.mjs');
-  // Speakers without a shared rig still draw the company's eyes.
-  const anchors={};
-  if(pair)anchors.Petar=()=>pair.petar.localToWorld(pair.petar.position.clone().set(0,1,0)).toArray();
-  if(b.spawn?.boss){
-   const [x,y,z]=b.point(b.spawn.boss);
-   anchors.Dask=[x,y+2.05,z];
-  }
-  director=perform({anchors,shots:plan.shots,
-   cast:Object.entries(actors).map(([name,actor])=>({name,actor})),
-   voice:shot=>shot.clip&&{key:clipKey(shot.clip.url),offset:0}});
- }
  await Promise.all([pair?.ready,...Object.values(actors).map(a=>a?.ready)]);
- stage.acted=!!director;
  return (shot,p,t,reduce,view)=>{
   const beat=reduce?0:Math.sin(Math.PI*p);
   if(pair){
@@ -256,10 +241,7 @@ export async function company(world,b,plan,direct){
    if(a.sword)a.sword.visible=false;
    if(name==='Tovin'&&a.guard&&!plan.ending&&!direct)a.guard.visible=true;
    if(a.guard&&plan.ending&&name==='Mara')a.guard.visible=false;
-   // Pose the speaker afresh, so the whole body can act the line.
-   const act=director?.body(name,shot,p,t,{reduce});
-   if(act&&a.neck)animate(a,t,null,1,{perform:act});
-   if(director||shot.speaker!==name||!a.neck)continue;
+   if(shot.speaker!==name||!a.neck)continue;
    const lookUp=plan.id==='firebird'||plan.id==='stormlift';
    a.neck.rotation.y+=.14*beat*Math.sin(1.37*t);
    a.neck.rotation.x+=beat*((lookUp?-.19:.03)+.057*Math.sin(t*5.04)+.043*Math.sin(t*3.37));
@@ -267,7 +249,6 @@ export async function company(world,b,plan,direct){
    if(name==='Tovin'&&plan.id==='firebird')a.arms[0].shoulder.rotation.x-=.43*beat;
   }
   gesture?.(shot,p,t,reduce,view);
-  director?.apply(shot,p,t,{reduce});
  };
 }
 
