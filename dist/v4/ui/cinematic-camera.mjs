@@ -1,20 +1,28 @@
 // The film director for cinematic Auto battle. It only reads the battle: the
 // player's own camera, the rules and the save never change. The camera is
 // orthographic, so a shot is a bearing, a tilt, a width and a point of aim.
-// It holds still. The bearing never turns, and the frame moves only when the
-// next action would leave it.
+// It never sweeps across the court. A new angle arrives on a cut, and a held
+// shot only creeps slowly in. The two long moves open and close the film.
 import {actionSubjects} from '../../shrine/action-focus.mjs';
 import {smooth,mix,lerp,sin,cos} from '../../shrine/forge.mjs';
 
 const quiet=['weather','tide','interrupt','recovery'];
 const delta=(a,b)=>Math.atan2(sin(a-b),cos(a-b));
-// How long one reframing takes, and the slower settle for the curtain call.
-export const ease=1.3,curtainEase=3;
+// The opening move from the whole court, and the settle for the curtain call.
+export const arrival=3.4,curtainEase=3;
+// A shot is kept this long while the next action is still on screen.
+export const dwell=2.6;
+// A held shot closes in by this share, and the curtain call circles this far.
+const creep=.07,orbit=.45,slow=7;
+// Bearings to cut between, either side of the player's home view.
+const angles=[-.32,0,.32];
+// How far into a killing blow the camera moves in: the moment of contact.
+const contact=.46;
 
 // Frame standing figures in the projected axes, then aim at their middle.
 // The film bars cover the top and bottom, so keep everyone between them.
-const open=.84;
-export function fit(subjects,yaw,pitch,aspect,{height=3.4,width=3.2,pad=.55}={}){
+const open=.74;
+export function fit(subjects,yaw,pitch,aspect,{height=3.4,width=3.2,pad=.55,clear=open}={}){
  const right=[cos(yaw),0,-sin(yaw)],up=[-sin(yaw)*sin(pitch),cos(pitch),-cos(yaw)*sin(pitch)];
  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
  let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity;
@@ -25,7 +33,7 @@ export function fit(subjects,yaw,pitch,aspect,{height=3.4,width=3.2,pad=.55}={})
   b=Math.min(b,y-.2);t=Math.max(t,y+tall*up[1]+.2);
   for(let i=0;i<3;i++)middle[i]+=feet[i]/subjects.length;
  }
- const span=Math.max(width,height*aspect,r-l+pad*2,(t-b+pad*2)*aspect/open);
+ const span=Math.max(width,height*aspect,r-l+pad*2,(t-b+pad*2)*aspect/clear);
  const x=(l+r)/2-dot(middle,right),y=(b+t)/2-dot(middle,up);
  return {look:middle.map((v,i)=>v+right[i]*x+up[i]*y),span,yaw,pitch};
 }
@@ -42,7 +50,7 @@ const fatal=e=>!!e?.hits?.some(h=>h.dead);
 // The killing blow lingers. Start after contact so its sound stays in time.
 export function slowMotion(clip){
  if(!clip||!fatal(clip.event))return 1;
- return clip.progress>=.46&&clip.progress<.7?.42:1;
+ return clip.progress>=contact&&clip.progress<.72?.34:1;
 }
 
 // Screen position in shares of the frame's width and height, from its middle.
@@ -53,17 +61,30 @@ function onScreen(view,p,aspect){
  return [across/span,up*aspect/span];
 }
 // Everyone already stands well inside this shot, and it isn't much too wide.
-function holds(view,goal,subjects,aspect){
- if(view.span>goal.span*1.4)return false;
+// A young shot is allowed to run on while they are merely still on screen.
+function holds(view,goal,subjects,aspect,young=false){
+ if(!young&&view.span>goal.span*1.4)return false;
+ const across=young?.47:.42,up=young?.4:.37;
  return subjects.every(({feet,height=1.76})=>[0,height].every(h=>{
   const [x,y]=onScreen(view,[feet[0],feet[1]+h,feet[2]],aspect);
-  return Math.abs(x)<.4&&Math.abs(y)<.4;
+  return Math.abs(x)<across&&Math.abs(y)<up;
  }));
 }
 
+// The next angle: never the last one, and the one that sets the subjects
+// furthest apart across the screen, so an attack reads in profile.
+function turn(subjects,yaw,last){
+ const spread=side=>{
+  const x=subjects.map(({feet})=>feet[0]*cos(yaw+side)-feet[2]*sin(yaw+side));
+  return Math.max(...x)-Math.min(...x);
+ };
+ return angles.filter(side=>side!==last).reduce((best,side)=>spread(side)>spread(best)+1e-9?side:best);
+}
+
 export function makeDirector(){
- let shot,move,event,curtain=false;
- function reset(){shot=move=event=undefined;curtain=false}
+ let shot,move,event,side,since,crept,curtain,framed,struck;
+ function reset(){shot=move=event=side=curtain=undefined;since=crept=0;framed=struck=false}
+ reset();
 
  const figures=(o,list)=>list.flatMap(u=>{const feet=o.anchor?.(u.id)||o.point(u.at);return feet?[{feet}]:[]});
  const standing=o=>o.state.units.filter(u=>u.hp&&!u.safe&&!u.yielded);
@@ -74,59 +95,81 @@ export function makeDirector(){
   if(quiet.includes(e.kind)&&!e.hits?.length&&!e.damage?.length||e.kind==='win'||e.kind==='loss')return [];
   return actionSubjects(e,{point:o.point,anchor:o.anchor,units:o.state.units});
  }
- function compose(o,subjects){
-  const aspect=o.width/o.height;
-  return fit(subjects,o.base.yaw,o.base.pitch-.04,aspect,{height:4.4,width:5,pad:.8});
+ // Lower than the player's view, so that the figures stand against the set.
+ function compose(o,subjects,close=false){
+  return fit(subjects,o.base.yaw+side,Math.max(.24,o.base.pitch-(close?.16:.11)),o.width/o.height,
+   // A close-up may run its margins under the bars.
+   close?{height:2.7,width:3.4,pad:.3,clear:.88}:{height:3.4,width:4,pad:.35});
  }
- function steer(o,goal,length){
-  // A cut is calmer than sweeping across the court.
-  const far=Math.hypot(...goal.look.map((v,i)=>v-shot.look[i]))>shot.span*.75||
-   Math.abs(delta(goal.yaw,shot.yaw))>.6;
-  if(far){shot=goal;move=undefined}
-  else move={from:shot,to:goal,at:o.time,length};
+ function cut(o,goal){shot=goal;move=undefined;since=crept=o.time}
+ function glide(o,goal,length){
+  move={from:shot,to:goal,at:o.time,length};
+  since=o.time;crept=o.time+length;
+ }
+ // Compose for an action or a company: the first time by gliding in from
+ // the whole court, afterwards by cutting to a fresh angle.
+ function setUp(o,subjects){
+  if(!framed){
+   framed=true;side=turn(subjects,o.base.yaw,side);
+   glide(o,compose(o,subjects),arrival);
+   return;
+  }
+  const aim=move?.to||shot,aspect=o.width/o.height,goal=compose(o,subjects);
+  if(holds(aim,goal,subjects,aspect))return;
+  if(o.time-since<dwell&&holds(aim,goal,subjects,aspect,true))return;
+  side=turn(subjects,o.base.yaw,side);
+  cut(o,compose(o,subjects));
  }
 
  // `authored` is a shot already composed for a summons or a giant. Those
- // are kept whole. Everything else holds, or eases once to a new frame.
+ // are kept whole.
  function frame(o){
-  if(o.reduce)return shot=o.base;
+  if(o.reduce)return o.base;
   if(o.authored){
-   event=move=undefined;
+   event=move=undefined;framed=true;since=crept=o.time;
    return shot=o.authored;
   }
-  const first=!shot;
-  if(first){
-   const {look,span,yaw,pitch}=o.from||o.base;
-   shot={look,span,yaw,pitch};
-  }
+  // The whole court first, from a little to one side.
+  if(!shot){shot={...o.base,yaw:o.base.yaw+.3};since=crept=o.time}
   if(o.clip){
    if(o.clip.event!==event){
-    event=o.clip.event;
+    event=o.clip.event;struck=false;
     const subjects=cast(o);
-    if(subjects.length){
-     const goal=compose(o,subjects);
-     if(first||!holds(move?.to||shot,goal,subjects,o.width/o.height))steer(o,goal,ease);
+    if(subjects.length)setUp(o,subjects);
+   }
+   if(!struck&&fatal(event)&&o.clip.progress>=contact){
+    struck=true;
+    const dead=event.hits.filter(h=>h.dead).map(h=>h.id);
+    const fallen=cast(o).filter(f=>dead.includes(f.id));
+    if(fallen.length){
+     framed=true;side=turn(fallen,o.base.yaw,side);
+     cut(o,compose(o,fallen,true));
     }
    }
   }else if(o.state.result){
-   if(!curtain){
-    curtain=true;
+   if(curtain===undefined){
+    curtain=o.time;
     const alive=standing(o),heroes=alive.filter(u=>u.side==='hero');
     const subjects=figures(o,o.state.result==='win'&&heroes.length?heroes:alive);
-    if(subjects.length)steer(o,compose(o,subjects),curtainEase);
+    if(subjects.length){
+     side??=0;framed=true;
+     glide(o,compose(o,subjects),curtainEase);
+    }
    }
-  }else if(first){
-   // Turned on between orders: settle once on whoever acts next.
+  }else if(!framed){
+   // Turned on between orders: move in on whoever acts next.
    const alive=standing(o),actor=alive.find(u=>u.id===o.state.active);
    const subjects=figures(o,actor?[actor]:alive);
-   if(subjects.length)steer(o,compose(o,subjects),ease);
+   if(subjects.length)setUp(o,subjects);
   }
   if(move){
    const k=smooth(0,move.length,o.time-move.at);
    shot=between(move.from,move.to,k);
    if(k===1)move=undefined;
   }
-  return shot;
+  const push=creep*smooth(0,slow,o.time-crept);
+  const round=curtain===undefined?0:orbit*smooth(0,slow,o.time-curtain);
+  return {...shot,span:shot.span*(1-push),yaw:shot.yaw+round};
  }
  return {frame,reset};
 }
