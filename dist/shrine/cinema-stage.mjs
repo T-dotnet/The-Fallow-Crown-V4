@@ -120,7 +120,7 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
   const {board,island,giant}=await set(art,reel);
   if(cancelled(signal)){dispose();return}
   // The players arrive after the set is dressed, so it rounds none of them.
-  table?.dress(art,{act:reel.act,battle:reel.battle,board:field,floor:island.floor,rehearse(){
+  const repaint=table?.dress(art,{act:reel.act,battle:reel.battle,board:field,floor:island.floor,rehearse(){
    const view={look:[0,0,0],yaw:.6,pitch:.5,span:12},state={turn:1,held:0,foes:[{hp:1}],seals:[],stock:3,braked:false,result:null,ice:{},fire:{}};
    for(const time of [1,1.37])for(const shot of reel.shots)island.tick(time,view,false,state,shot,.5);
   }});
@@ -128,6 +128,7 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
   if(cancelled(signal)){dispose();return}
   const props=giant?(await import('./cinema-relics.mjs')).relics(art,reel,cast.crew):null;
   table?.dye(Object.values(cast.crew));
+  repaint?.();
   lens=optics(art,reel);
   const performed=isV5()?await import('../v5/film/camera.mjs'):null;
   const {u}=art;

@@ -16,16 +16,18 @@ export function dye(actors){for(const actor of actors)if(actor?.root)tint(actor)
 
 // Call once the set stands and before anyone is on it. `rehearse` plays the
 // film's own scenery through, so that nothing it moves by hand is rebuilt.
+// It returns the repainting of the stone, to run once the players are dressed:
+// costumes are cut from the plain paint and cannot be cut from the new one.
 export function dress(art,{act,battle,board,floor,rehearse}){
  if(!art.diorama)return;
- if(battle==='glassfen'){groundMaterial(art.paint);growth(art);return}
+ if(battle==='glassfen'){growth(art);return ()=>groundMaterial(art.paint)}
  const theme=(act===3?capital:act>3?heights:themes)[battle];
  if(!theme)return;
  const lamps={value:new Float32Array(4*lampLimit)};
- surface(art.paint,lamps,{look:3,rock:stone(theme),setting:setting(theme)});sway(art.paint);
  const moving=still(art.stage,rehearse);if(floor)moving.add(floor);
  refine(art.solids,art.paint,moving,theme.leaves);
  const land=terrain(theme,board,art.diorama,art.solids,floor);landscape(art,board,theme,land);
  if(theme.leaves.beds)hedge(floor,art.paint,land.clear,theme.leaves);
  lights(art.solids,theme.lamps).forEach(({p,w},i)=>lamps.value.set([...p,theme.lampPower*Math.min(1.25,.62+w*2.2)],i*4));
+ return ()=>{surface(art.paint,lamps,{look:3,rock:stone(theme),setting:setting(theme)});sway(art.paint)};
 }

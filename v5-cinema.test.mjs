@@ -112,5 +112,5 @@ test('a Version 5 cut scene paints and dresses its set as the battle does',()=>{
  const paint=read('./dist/shrine/lacquer.mjs');
  assert.match(paint,/washed=canvas\.id==='court'\|\|isV5\(\)&&!!canvas\.closest\?\.\('\.cinema'\)/);
  assert.match(paint,/washed\?tex\('\.\.\/v4\/art\/washes\.webp'\)/);
- for(const file of ['shrine/cinema-stage.mjs','lantern/film-stage.mjs'])assert.match(read('./dist/'+file),/table\?\.dress\(art,\{act/,file);
+ for(const file of ['shrine/cinema-stage.mjs','lantern/film-stage.mjs'])assert.match(read('./dist/'+file),/const repaint=table\?\.dress\(art,\{act[^]*table\?\.dye[^]*repaint\?\.\(\);/,file);
 });

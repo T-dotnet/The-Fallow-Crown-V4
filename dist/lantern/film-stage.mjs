@@ -81,7 +81,7 @@ export async function buildFilmStage(art,plan,profile,step,direct){
  const table=isV5()&&art.illumination?await import('../v5/film/table.mjs'):null;
  await table?.tabletop(art,b,'lantern');
  const [court,enemies]=await Promise.all([terrain(art,b),opponents(art,b,state,plan)]);
- table?.dress(art,{act:4,battle:b.id,board:b,floor:court.floor,rehearse(){
+ const repaint=table?.dress(art,{act:4,battle:b.id,board:b,floor:court.floor,rehearse(){
   for(const t of [1,1.37])court.update(t,state,{look:[0,0,0],yaw:.6,pitch:.5,span:12},false);
  }});
  const kit=unit(state,'mara').loadout;
@@ -93,6 +93,7 @@ export async function buildFilmStage(art,plan,profile,step,direct){
  const opening=!plan.ending&&!plan.filmId?openingAction(art,b,leads):null;
  const perform=await company(world,b,plan,direct);
  table?.dye(Object.values(leads));
+ repaint?.();
  step?.('effects');
  // The battle board takes its far sky down to show the table. Close film
  // shots look across the board, so they keep it behind the players.
