@@ -122,7 +122,7 @@ export function actors(board,units,s,e,t,time,reduce,art){
   if(u.side==='enemy')equipmentPose(a,u,e,t);
   if(!newcomer(u.id))continue;
   const local=roleEvent(shot,u.id,a.id);
-  const part=pose({[a.id]:a},{...s,units:[{...u,id:a.id}]},local,t,time,reduce,art.u);
+  const part=pose({[a.id]:a},{...s,active:s.active===u.id?a.id:null,units:[{...u,id:a.id}]},local,t,time,reduce,art.u);
   a.civicTick?.(u,e,t,time,reduce);
   if(part)sample=part;
  }
