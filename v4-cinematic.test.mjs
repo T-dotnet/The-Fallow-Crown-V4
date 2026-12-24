@@ -1,8 +1,8 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeDirector,fit,slowMotion,arrival,dwell} from './dist/v4/ui/cinematic-camera.mjs';
 import {point} from './dist/v2/edition.mjs';
-import {readFileSync} from 'node:fs';
 import {focusTrack} from './dist/v4/scene/focus.mjs';
 
 // Real squares on the Glassfen court, which a walk's clock also reads.
@@ -155,4 +155,9 @@ test('The Gentle lens holds its subjects while the film holds its shot',()=>{
  const read=file=>readFileSync(new URL('./dist/'+file,import.meta.url),'utf8');
  assert.match(read('v2/play.mjs'),/tracking:!!film\|\|follow&&focus\.live,/);
  assert.match(read('lantern/battle.mjs'),/\{base:film\.base,zoom:1,cinema:true,tracking:true,/);
+});
+
+test('The film hides the console shading, which otherwise comes and goes with each order',()=>{
+ const css=readFileSync(new URL('./dist/v4/ui/cinematic.css',import.meta.url),'utf8');
+ assert.match(css,/#play\.cinematic::before,#play\.cinematic::after\{display:none!important\}/);
 });
