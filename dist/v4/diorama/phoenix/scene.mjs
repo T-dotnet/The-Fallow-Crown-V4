@@ -12,6 +12,7 @@ import {broodPanel} from './brood.mjs';
 import {embers} from './embers.mjs';
 import {caldera} from './caldera.mjs';
 import {base} from '../base.mjs';
+import {blaze} from './blaze.mjs';
 import {blows} from '../realm/blows.mjs';
 const feathered=o=>{const a=o.geometry.attributes.uv;let n=0;for(let i=0;i<a.count;i+=9)if(a.getX(i)>15)n++;return n*18>a.count};
 export async function makeScene(canvas,state,step){
@@ -23,7 +24,7 @@ export async function makeScene(canvas,state,step){
  for(const nest of hatchery)round(nest,{level:small?2:3,crease:46});
  if(!small)round(scene.cast.bird.root,{level:2,crease:46,gem:18,only:o=>!feathered(o)});
  const ground=caldera(art,board);base(art,art.scans);
- const sparks=embers(art,board),hits=blows(art,board);
+ const sparks=embers(art,board),hits=blows(art,board),flames=blaze(art,scene.cast.bird.root);
  const panel=broodPanel();
  let depth;
  const towers=[[-7.51,4.1,-.98],[7.51,4.1,-.98],[-5.78,3.9,-4.0],[5.78,3.9,-4.0]];
@@ -45,10 +46,11 @@ export async function makeScene(canvas,state,step){
   sparks.tick(options.time??2.3,options.state,clip,reduce);
   ground.tick(options.time??2.3,view??scene.mainView??{yaw:.5,pitch:.6},clip,reduce);
   const flash=hits.tick(clip,reduce);art.lamp(9,flash?[flash.p[0],flash.p[1]+.9,flash.p[2]+.2]:[0,-9,0],flash?.85*flash.k:0);
+  flames.tick(options.time??2.3,options.state,clip,reduce);
   if(!options.clean)panel.draw(options.state);
   if(!depth)depth=prepass(art);
   if(kick)view={...view,look:[view.look[0],view.look[1]+.03*kick,view.look[2]]};
   scene.draw({...options,clip,view});
  }
- return {...scene,draw,dispose(){panel.remove();ground.dispose();hits.dispose();depth?.dispose();sparks.dispose();scene.dispose()}};
+ return {...scene,draw,dispose(){panel.remove();ground.dispose();hits.dispose();flames.dispose();depth?.dispose();sparks.dispose();scene.dispose()}};
 }

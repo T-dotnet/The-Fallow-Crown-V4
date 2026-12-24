@@ -26,7 +26,7 @@ export function jolt(clip){
  const harm=Math.max(0,...(e?.hits||[]).map(h=>h.damage||0));
  if(!harm&&!['rebirth','shatter','hatch'].includes(e?.kind))return 0;
  const t=(clip.progress-impact)/.2;
- return t<0||t>1?0:sin(t*18.85)*(1-t)**2*Math.min(1.9,.7+harm/12);
+ return t<0||t>1?0:sin(t*18.85)*(1-t)**2*Math.min(1,.35+harm/20);
 }
 
 const gust=(x,z,t)=>{const v=.5+.5*sin((x*.86+z*.5)*.9-t*1.25+.8*sin(z*.7+t*.21));return v*v*(3-2*v)};
