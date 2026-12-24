@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeDirector,fit,slowMotion,ease} from './dist/v4/ui/cinematic-camera.mjs';
 import {point} from './dist/v2/edition.mjs';
+import {readFileSync} from 'node:fs';
+import {focusTrack} from './dist/v4/scene/focus.mjs';
 
 // Real squares on the Glassfen court, which a walk's clock also reads.
 const base={look:[0,0,0],span:16,yaw:-.367,pitch:.376};
@@ -97,4 +99,20 @@ test('The curtain call settles on the winning company and stays',()=>{
  for(let i=0;i<=150;i++)view=director.frame(options({state:done,clip:null,time:i/30}));
  assert.ok(framed(view,chest('D9')));
  assert.deepEqual(pose(director.frame(options({state:done,clip:null,time:8}))),pose(view));
+});
+
+test('The Gentle lens holds its subjects while the film holds its shot',()=>{
+ const tiles={D9:[-2,.4,1],H9:[2,.4,1]},board={cell:id=>tiles[id],point:id=>tiles[id]};
+ const film={look:[0,1,0],span:6,yaw:-.367,pitch:.336};
+ const track=focusTrack(),opts={board,state,base:{...film,span:22},zoom:1,cinema:true,
+  mode:'gentle',width:1280,height:720,tracking:true};
+ const lit=track(film,{...opts,clip:{event:strike(),progress:.5}}).focusBand;
+ assert.ok(lit.radius>0);
+ // Between orders, and through a silent beat, the focus must not jump wide.
+ for(const clip of [null,{event:{kind:'weather'},progress:.5},null])
+  assert.deepEqual(track(film,{...opts,clip}).focusBand,lit);
+ // Both battle controllers have to ask the lens to hold on during the film.
+ const read=file=>readFileSync(new URL('./dist/'+file,import.meta.url),'utf8');
+ assert.match(read('v2/play.mjs'),/tracking:!!film\|\|follow&&focus\.live,/);
+ assert.match(read('lantern/battle.mjs'),/\{base:film\.base,zoom:1,cinema:true,tracking:true,/);
 });

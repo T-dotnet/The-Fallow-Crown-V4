@@ -48,12 +48,16 @@ export function lensView(view,opts){
  const boost=1+.2*smooth(focusThreshold,2.2,close);
  if(mode!=='gentle'){
   if(!cast?.length||close<=focusThreshold)return {...view,focusBand:null};
-  // A manually zoomed board starts sharp. Ease away from it and back
-  // even if the camera stays above the threshold for the entire shot.
+  // Stay sharp between orders in Auto, behind a following camera or on a
+  // manually zoomed board. Ease the blur up and away again with each one,
+  // even if the camera stays above the threshold the whole time.
   let strength=smooth(focusThreshold,2.2,close);
-  if(opts.manual&&zoom>focusThreshold){
-   const t=opts.clip.progress;
-   strength*=smooth(0,.19,t)*(1-smooth(.81,1,t));
+  if(opts.auto||opts.tracking||opts.manual&&zoom>focusThreshold){
+   // A held shot has no clock. A walk leads up to an action and can be too
+   // short to fade, so an order that only moves stays sharp too.
+   const walk=(opts.auto||opts.tracking)&&/move$/.test(opts.clip.event.kind);
+   const t=opts.clip.progress??1;
+   strength*=walk?0:smooth(0,.19,t)*(1-smooth(.81,1,t));
    if(!strength)return {...view,focusBand:null};
   }
   return {...view,focusBand:{plane:focusShelf(view,cast),feather:1.71,
@@ -85,6 +89,9 @@ export function focusTrack(){
  return (view,opts)=>{
   if(opts.tracking===undefined&&opts.auto&&opts.base)
    opts={...opts,tracking:!samePose(view,opts.base)};
-  return track(view,opts);
+  const frame=track(view,opts),band=frame.focusBand;
+  // Action has cleared since the last order, so don't pull focus from it.
+  if(opts.mode!=='gentle'&&band?.prior){delete band.prior;delete band.hold}
+  return frame;
  };
 }
