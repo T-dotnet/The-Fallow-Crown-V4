@@ -196,6 +196,23 @@ test('A first strike reflects both weapon attunement and the target affinity in 
  }
 });
 
+test('A guard that runs out is lowered by the clip before it does',()=>{
+ const r=game('quarry');
+ let s=r.start(),lowered=0;
+ for(let i=0;i<14&&!s.result;i++){
+  const before=s,{state,events}=play(r,s,'guard');
+  const last=events.at(-1).frame;
+  for(const u of squad(state)){
+   assert.equal(unit(last,u.id).guard,u.guard,u.id+' playback ends on the resting guard');
+   const ran=(u.id===before.active||unit(before,u.id).guard)&&!u.guard&&u.hp>0;
+   assert.equal(events.filter(e=>e.lower?.includes(u.id)).length,+ran,u.id+' is lowered once');
+   lowered+=ran;
+  }
+  s=state;
+ }
+ assert.ok(lowered>2);
+});
+
 test('Faults open in order. Shock travels across the ledge, except through shelter',()=>{
  const r=game('quarry'),s=r.start();
  assert.deepEqual(r.stations(s),['J8']);
