@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {themes} from './dist/v4/diorama/acts/themes.mjs';
+import {capital} from './dist/v4/diorama/acts/capital.mjs';
+import {heights} from './dist/v4/diorama/acts/heights.mjs';
+import {stone} from './dist/v4/diorama/acts/stone.mjs';
 import {recipes} from './dist/v4/diorama/acts/plants.mjs';
 import {campaignIds} from './dist/v2/acts/boards.mjs';
 
@@ -10,8 +13,8 @@ const map=p=>JSON.parse(read(p).match(/<script type="importmap">([^]*?)<\/script
 const hex=/^[0-9a-f]{6}$/;
 
 test('Every dressed crossing is a real battle with surfaces, light and water',()=>{
- for(const [id,t] of Object.entries(themes)){
-  assert.ok(campaignIds.includes(id),id);
+ for(const [id,t] of [themes,capital,heights].flatMap(Object.entries)){
+  if(themes[id]===t)assert.ok(campaignIds.includes(id),id);
   for(const layer of t.layers){
    const name=layer.split('=').at(-1);
    assert.ok(['scans/','realm/scans/','acts/scans/'].some(d=>existsSync(new URL(d+name+'.webp',dir))&&existsSync(new URL(d+name+'-relief.jpg',dir))),id+' '+name);
@@ -33,8 +36,25 @@ test('Act II is dressed from the scales to the thresher, with its three contract
  for(const id of ['scales','furrow','orchard','weir','mill','letter','rope','thresh','honey','saltroad','gorge'])assert.ok(themes[id],id);
  assert.deepEqual(campaignIds.filter(id=>id!=='glassfen'&&!themes[id]),[]);
 });
+test('Acts III to V are dressed, and every floor has a measured colour',()=>{
+ assert.deepEqual(Object.keys(capital),['feast','witness','dye','cistern','glass','hospice','lastkey','courier','salvage','toll']);
+ // The phoenix has a page of her own.
+ assert.deepEqual(Object.keys(heights),['quarry','rimeway','stormlift','kiln','mooring','rampart','seedvault','daybreak']);
+ for(const [id,t] of [themes,capital,heights].flatMap(Object.entries)){
+  assert.doesNotThrow(()=>stone(t),id);
+  // Planks and rails are drawn with this photograph on every map.
+  assert.ok(t.layers.includes('timber'),id);
+ }
+});
+test('Each act opens its own dressed maps',()=>{
+ for(const page of ['varda','lantern']){
+  const html=read(page+'/index.html');
+  assert.match(html,new RegExp('data-region="'+page+'"'));assert.match(html,/realm\/private-save\.js/);assert.match(html,/realm\/gilding\.css/);
+  assert.equal(map(page+'/index.html').imports['/'+page+'/scene.mjs'],'/v4/diorama/'+page+'/scene.mjs');
+ }
+});
 test('The battles share one performance, and it can still reach the original',()=>{
- for(const page of ['play','phoenix','acts']){
+ for(const page of ['play','phoenix','acts','varda','lantern']){
   const {imports,scopes}=map(page+'/index.html');
   assert.equal(imports['/shrine/motion.mjs'],'/v4/diorama/realm/performance.mjs',page);
   // Each module a page replaces must stay reachable from the study.

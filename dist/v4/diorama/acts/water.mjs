@@ -40,6 +40,8 @@ export function flood(material,scans,theme,{map,frame}){
   #define MW(d) (.55*mNoise(vec3(w1+(d)*2.3,t*.17))+.29*mNoise(vec3(w2+(d)*5.7,t*.24))+.12*mNoise(vec3(w3+(d)*15.,t*.4)))
   float wv=MW(vec2(0.));
   vec2 slope=vec2(MW(vec2(e,0.))-wv,MW(vec2(0.,e))-wv)/e*${n(water.chop??.034)};
+  // Ripples finer than a pixel would only shred the reflections.
+  slope*=mix(1.,.30,smoothstep(.013,.034,length(fwidth(q))));
   slope+=.05*vec2(rip(q+vec2(.03,0.),wake)-rip(q-vec2(.03,0.),wake),rip(q+vec2(0.,.03),wake)-rip(q-vec2(0.,.03),wake));
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
   float shade_=step(shadowCoord.z-.0004,texture2D(shadowInk,shadowCoord.xy).r);

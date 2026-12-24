@@ -293,3 +293,39 @@ html[data-diorama]:not([data-diorama=village],[data-diorama=company]) dialog#pap
  }
 }
 @media(max-width:480px){html[data-diorama] dialog#paper#paper#paper .fc-result.fc-result .fc-actions >:is(a,button):is(a,button) {white-space:nowrap;&:first-child {padding-inline:20px;& .sigil {display:none}}}}
+
+/* While the battle plays itself: plain words and one gold line, no plate. */
+html[data-diorama]:not([data-diorama=village],[data-diorama=company]) #play#play {
+ & #beats#beats {background:none;border:0;box-shadow:none;clip-path:none;&::before,&::after {content:none}}
+ & #beats#beats span {border:0;border-radius:0;background:radial-gradient(closest-side,#050d22d9,transparent);box-shadow:none;padding:8px 34px;color:#fff0cf;text-shadow:0 1px 3px #000c}
+ & #beats#beats button,& [data-do=stop-auto][data-do=stop-auto] {
+  border:0;border-radius:0;clip-path:none;background:linear-gradient(90deg,transparent,#e8bd6c,transparent) bottom/100% 1px no-repeat,radial-gradient(closest-side,#050d22d9,transparent);
+  box-shadow:none;color:#ffe3a0;text-shadow:0 1px 3px #000c;
+  &::before,&::after {content:none}
+  &:hover {color:#fff6df}
+  &:focus-visible {outline:2px solid #ffe59c;outline-offset:2px}
+ }
+}
+/* Below a wide desktop the orders stack, so that each keeps its whole name. */
+@media(min-width:1100px) and (max-width:1299px) and (min-height:611px){
+ html[data-diorama]:not([data-diorama=village],[data-diorama=company]) #play#play #dock#dock#dock {
+  & .stack:is(.v3-rail,.g3-row) {grid-template-columns:326px minmax(0,1fr) auto}
+  & :is(.v3-order,.g3-order):is(.v3-order,.g3-order):is(.v3-order,.g3-order) {
+   grid-template-columns:minmax(0,1fr);justify-items:center;justify-content:stretch;padding:4px 2px 7px;row-gap:1px;
+   & >i {grid-row:auto;width:38px;height:38px}
+   & >span:not([data-short]),& >small {grid-column:1;grid-row:auto;justify-self:center;align-self:center;font-size:16px}
+   & >small {font-size:14px}
+  }
+ }
+}
+@media(min-width:760px) and (max-width:1299px) and (min-height:611px){
+ html[data-diorama]:not([data-diorama=village],[data-diorama=company]) #play#play #dock#dock#dock .stack .v3-actor {
+  & .v3-meters {column-gap:12px}& .v3-health {font-size:15px}& .v3-health small {font-size:13px}
+ }
+}
+@media(min-width:760px) and (max-width:1099px) and (min-height:611px){
+ html[data-diorama]:not([data-diorama=village],[data-diorama=company]) #play#play #dock#dock#dock .stack.v3-rail {
+  grid-template-columns:270px minmax(0,1fr) auto;
+  & .v3-actor.v3-actor.v3-actor.v3-actor {padding-left:96px}& .v3-name strong {font-size:15px}
+ }
+}

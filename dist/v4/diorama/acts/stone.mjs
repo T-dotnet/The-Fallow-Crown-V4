@@ -8,7 +8,8 @@ import {rgb} from '../../../shrine/forge.mjs';
 const means={ashlar:[.164,.119,.062],brick:[.105,.072,.050],cliff:[.212,.131,.073],cobble:[.226,.207,.172],flags:[.121,.083,.055],leaves:[.135,.080,.028],
  ochre:[.383,.267,.137],rubble:[.164,.142,.097],salt:[.293,.264,.228],sandstone:[.445,.253,.122],snow:[.205,.204,.211],straw:[.330,.235,.153],
  ash:[.081,.060,.042],basalt:[.035,.027,.019],slabs:[.042,.034,.026],slate:[.116,.121,.120],travertine:[.425,.327,.185],limestone:[.316,.261,.198],
- moss:[.179,.108,.030],mud:[.058,.045,.028],paving:[.370,.314,.250],pebbles:[.177,.149,.117],turf:[.065,.037,.012]};
+ moss:[.179,.108,.030],mud:[.058,.045,.028],paving:[.370,.314,.250],pebbles:[.177,.149,.117],turf:[.065,.037,.012],
+ timber:[.337,.250,.158],plaster:[.241,.371,.347]};
 const linear=c=>rgb(c).map(v=>v**2.2);
 const vec=v=>'vec3('+v.map(n=>(+n).toFixed(4)).join()+')';
 const dye=(layer,colour)=>{const m=means[layer];if(!m)throw Error('Diorama: unmeasured surface '+layer);return vec(linear(colour).map((v,i)=>v/m[i]))};
