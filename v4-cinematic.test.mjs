@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeDirector,fit,slowMotion,ease} from './dist/v4/ui/cinematic-camera.mjs';
+import {makeDirector,fit,slowMotion,arrival,dwell} from './dist/v4/ui/cinematic-camera.mjs';
 import {point} from './dist/v2/edition.mjs';
 import {readFileSync} from 'node:fs';
 import {focusTrack} from './dist/v4/scene/focus.mjs';
@@ -42,16 +42,56 @@ test('Fitting keeps both ends of a long shot inside a wide or a tall screen',()=
 
 const pose=v=>[...v.look,v.span,v.yaw,v.pitch];
 
-test('An attack is one steady composition of the attacker and the target',()=>{
- const shots=play(strike()),settled=shots[Math.ceil(ease*30)];
+// Frames at 30 a second after the opening move, with a director kept running.
+function film(){
+ const director=makeDirector();
+ let time=0;
+ const step=(clip,extra={})=>director.frame(options({clip,time:time+=1/30,...extra}));
+ const run=(event,frames=60)=>Array.from({length:frames+1},(_,i)=>step(event&&{event,progress:i/frames}));
+ return {step,run};
+}
+
+test('The film opens wide, then glides in on the attacker and the target',()=>{
+ const {run}=film(),first=strike();
+ const shots=run(first,Math.ceil(arrival*30)+1),settled=shots.at(-1);
+ assert.ok(shots[0].span>base.span*.95,'starts on the whole court');
  assert.ok(framed(settled,chest('D9'))&&framed(settled,chest('H9')));
  assert.ok(settled.span<base.span*.7,'closer than the tactical view');
- for(const s of shots){
-  assert.ok(pose(s).every(Number.isFinite));
-  assert.ok(Math.abs(s.yaw-base.yaw)<1e-9||s===shots[0],'the bearing never turns');
+ assert.ok(settled.pitch<base.pitch,'lower than the tactical view');
+ for(const s of shots)assert.ok(pose(s).every(Number.isFinite));
+});
+
+test('A held shot only creeps in: same aim, same bearing, never wider',()=>{
+ const {run}=film(),first=strike();
+ run(first,120);
+ const held=run(null,120);
+ for(let i=1;i<held.length;i++){
+  assert.deepEqual(held[i].look,held[0].look);
+  assert.equal(held[i].yaw,held[0].yaw);
+  assert.ok(held[i].span<=held[i-1].span);
  }
- // Once it arrives the frame does not drift, push or shake.
- for(const s of shots.slice(Math.ceil(ease*30)))assert.deepEqual(pose(s),pose(settled));
+ assert.ok(held.at(-1).span>held[0].span*.9,'a gentle push');
+});
+
+test('A new angle arrives as a cut, and not while a young shot still holds the action',()=>{
+ const far=strike(),back={kind:'move',actor:'mire',from:'B3',to:'B4',path:['B3','B4'],hits:[]};
+ const late=film();
+ const before=late.run(far,Math.ceil((arrival+dwell)*30)).at(-1);
+ const after=late.step({event:back,progress:0});
+ assert.ok(Math.abs(after.yaw-before.yaw)>.2,'a different bearing on the very next frame');
+ assert.ok(framed(after,chest('B3'))&&framed(after,chest('B4')));
+ const young=film();
+ const start=young.run(far,15).at(-1);
+ const again=young.step({event:strike(),progress:0});
+ assert.ok(Math.abs(again.yaw-start.yaw)<.01,'no cut for an action already on screen');
+});
+
+test('A killing blow cuts in close on the fallen at contact',()=>{
+ const {run,step}=film(),fatal=strike({dead:true});
+ run(null,150);
+ const wide=step({event:fatal,progress:.3}),close=step({event:fatal,progress:.5});
+ assert.ok(close.span<wide.span*.85);
+ assert.ok(framed(close,chest('H9')));
 });
 
 test('A walk is framed whole, so the runner crosses a still picture',()=>{
@@ -62,20 +102,7 @@ test('A walk is framed whole, so the runner crosses a still picture',()=>{
 
 test('Figures at the extremes stand clear of the film bars',()=>{
  const view=fit([{feet:[0,0,-6]},{feet:[0,0,6]}],0,.34,1280/720,{height:4.4,width:5,pad:.8});
- for(const p of [[0,0,-6],[0,1.76,-6],[0,0,6],[0,1.76,6]])assert.ok(Math.abs(screen(view,p)[1])<.42,''+p);
-});
-
-test('The camera holds between orders and through an action already in frame',()=>{
- const director=makeDirector(),first=strike();
- let time=0,view;
- const step=clip=>view=director.frame(options({clip,time:time+=1/30}));
- for(let i=0;i<=60;i++)step({event:first,progress:i/60});
- const held=pose(view);
- for(let i=0;i<90;i++)assert.deepEqual(pose(step(null)),held);
- const again=strike();
- for(let i=0;i<=60;i++)assert.deepEqual(pose(step({event:again,progress:i/60})),held);
- const tide={kind:'tide',hits:[]};
- assert.deepEqual(pose(step({event:tide,progress:.5})),held);
+ for(const p of [[0,0,-6],[0,1.76,-6],[0,0,6],[0,1.76,6]])assert.ok(Math.abs(screen(view,p)[1])<.37,''+p);
 });
 
 test('Only a killing blow slows down, and only after contact',()=>{
@@ -92,13 +119,14 @@ test('Reduced motion holds the wide view and composed shots are left alone',()=>
  for(const s of play(strike(),{authored}))assert.equal(s,authored);
 });
 
-test('The curtain call settles on the winning company and stays',()=>{
+test('The curtain call circles the winning company once and comes to rest',()=>{
  const director=makeDirector();
  const done={...state,result:'win',units:[unit('mara','D9','hero'),unit('mire','H9','enemy',0)]};
- let view;
- for(let i=0;i<=150;i++)view=director.frame(options({state:done,clip:null,time:i/30}));
- assert.ok(framed(view,chest('D9')));
- assert.deepEqual(pose(director.frame(options({state:done,clip:null,time:8}))),pose(view));
+ const at=time=>director.frame(options({state:done,clip:null,time}));
+ const shots=Array.from({length:241},(_,i)=>at(i/30));
+ assert.ok(framed(shots.at(-1),chest('D9')));
+ assert.ok(shots.at(-1).yaw-shots[120].yaw>.05,'still turning midway');
+ assert.deepEqual(pose(at(11)),pose(at(14)));
 });
 
 test('The Gentle lens holds its subjects while the film holds its shot',()=>{

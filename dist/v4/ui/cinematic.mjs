@@ -5,7 +5,7 @@ import {makeDirector,slowMotion} from './cinematic-camera.mjs';
 import {keyOrder} from '../../v2/controls.mjs';
 
 export const cinematicKey='fallow.v4.cinematic';
-const curtain=5.2,wake=2600;
+const curtain=6.5,wake=2600;
 
 export function makeCinematic(root,{auto,stop,changed,store=globalThis.localStorage}){
  const doc=root.ownerDocument,view=doc.defaultView,director=makeDirector(),events=new view.AbortController();
@@ -15,10 +15,19 @@ export function makeCinematic(root,{auto,stop,changed,store=globalThis.localStor
  const button=(id,label,keys)=>'<button type="button" data-cine="'+id+'"'+(keys?' aria-keyshortcuts="'+keys+'"':'')+'>'+label+'</button>';
  root.insertAdjacentHTML('beforeend',
   '<button type="button" class="cine-enter" data-cine="enter" aria-keyshortcuts="Shift+C" title="Hide the controls and film the battle (Shift + C)" hidden>Cinematic</button>'+
-  '<div class="cine" hidden><i class="cine-bar"></i><i class="cine-bar"></i><div class="cine-controls">'+
+  '<div class="cine" hidden><i class="cine-grade"></i><i class="cine-fade"></i>'+
+  '<i class="cine-bar"></i><i class="cine-bar"></i>'+
+  '<p class="cine-title" aria-hidden="true"><b></b><span></span></p><div class="cine-controls">'+
   button('exit','Show controls','Escape Shift+C')+button('stop','Stop auto','Shift+A')+'</div>'+
   '<p class="cine-note" role="status"></p></div>');
  const enter=root.querySelector('.cine-enter'),layer=root.querySelector('.cine'),note=layer.querySelector('.cine-note');
+
+ // The opening caption repeats the battle's own heading and objective.
+ function caption(){
+  const heading=root.querySelector('h1');
+  layer.querySelector('.cine-title b').textContent=heading?.firstChild?.textContent.trim()||'';
+  layer.querySelector('.cine-title span').textContent=heading?.nextElementSibling?.textContent.replace('◇','').trim()||'';
+ }
 
  // Each page places Stop auto differently. Sit beside it, or above it when
  // a narrow screen has no room.
@@ -52,6 +61,7 @@ export function makeCinematic(root,{auto,stop,changed,store=globalThis.localStor
   if(next===active)return active;
   active=next;
   director.reset();
+  if(active)caption();
   layer.hidden=!active;
   cover(active);
   note.textContent=active?'Cinematic view. Press Escape to show the controls.':'';
