@@ -7,7 +7,7 @@ import {mobileDisplay} from '../../shrine/resolution.mjs';
 const {min,max,sqrt,abs,floor,ceil,round}=Math;
 // Phones build the same sculptures from a coarser grain. A caller may set
 // m.light itself; otherwise the device decides, on the first cut.
-export const grain=m=>(m.light??=mobileDisplay())?1.5:1;
+export const grain=m=>(m.light??=mobileDisplay())?1.9:1;
 // A sculpture has tens of thousands of corners: write them without spreading.
 export function emit(m,p,n,c,kind){
  m.pos.push(p[0],p[1],p[2]);m.norm.push(n[0],n[1],n[2]);m.tone.push(c[0],c[1],c[2]);
