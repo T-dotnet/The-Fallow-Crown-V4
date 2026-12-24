@@ -170,7 +170,7 @@ Its cut scenes use the diorama figures, with V4's paint and costumes, and a perf
 - Characters blink, breathe, shift their weight, turn to whoever is talking and use a free hand on their lines.
 - Walks keep each boot planted on the ground, and the camera drifts slightly within a shot.
 
-The script, shot list and staging are unchanged, except one mill shot in *Waste Paper* that opened on a bare wall and now starts further back. The prologue shows places and objects, so it has no performance. Reduced motion holds the mouths, breathing and camera drift still. The packager marks its pages `data-cinema="v5"`, so V3 and V4 play their films as before.
+The script, shot list and staging are unchanged, except one mill shot in *Waste Paper* that opened on a bare wall and now starts further back. The prologue shows places and objects, so it has no performance. It opens instead on a miniature of the house in the ring, standing on the lesson's desk until the camera draws back and the model folds into the map (`dist/v5/film/overture-set.mjs`). Reduced motion holds the mouths, breathing and camera drift still. The packager marks its pages `data-cinema="v5"`, so V3 and V4 play their films as before.
 
 Rebuild the mouth table after adding or re-recording a voice line (this needs `ffmpeg`). To render a still from every shot for review, serve `dist` and run the second command.
 
