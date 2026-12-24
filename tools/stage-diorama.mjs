@@ -106,6 +106,12 @@ function page(name){
   if(!s.includes(was))throw Error('the menu names its edition another way now');
   s=s.replace(was,now);
  }
+ // The films are V3's pages. Give them V4's washed paint, grain and texture.
+ if(['prologue','scene','varda','lantern'].includes(name)){
+  const tag='<html lang="en" data-edition="v3"';
+  if(!s.includes(tag))throw Error(name+' opens its page another way now');
+  s=s.replace(tag,tag+' data-paint="v4"');
+ }
  const base=s.match(/<base href="([^"]+)">/)?.[1]||P.dirname(src)+'/',battle=!screens.includes(name)&&!['village','company'].includes(name);
  const at=u=>{const [p,h='']=u.split(/(?=[?#])/),t=P.resolve(base,p);if(t.endsWith('.css')){style(t);return '..'+flat(t)}take(t,src);return '..'+t+h};
  const script=t=>'../js/'+(screens.includes(name)?starts[t]:t==='/v2/acts/arrival.mjs'?'arrival':t==='/varda/loading.mjs'?'ward-curtain':name)+'.js';

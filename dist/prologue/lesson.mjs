@@ -2,7 +2,7 @@
 // share one arc length, and the knife and the shaved vellum one edge.
 // All poses are functions of the narration clock, including the shavings.
 import * as T from '../shrine/vendor/three.module.min.js';
-import {isV4} from '../v3/routes.mjs';
+import {isPainted} from '../v3/routes.mjs';
 import {mobileDisplay} from '../shrine/resolution.mjs';
 import {rng,mix,smooth,clamp,lerp,shift,PI,TAU,sin,cos} from '../shrine/forge.mjs';
 import {cues,leaves} from './cues.mjs';
@@ -204,7 +204,7 @@ export function lesson(){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.033,110);
  const lens={value:new T.Vector2(8,2)};
  scene.background=new T.Color(0x190d0a);
- const detailWidth=isV4()?(mobileDisplay()?2100:3000):0;
+ const detailWidth=isPainted()?(mobileDisplay()?2100:3000):0;
  table(scene,lens,detailWidth);
  const {pool,wick}=furniture(scene);
  const pen=quill(scene),knife=scraper(scene),dust=chaff(scene);

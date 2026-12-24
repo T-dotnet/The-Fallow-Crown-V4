@@ -1,3 +1,4 @@
+import {isPainted} from '../v3/routes.mjs';
 import {finishes,carvingStrength} from './finishes.mjs';
 import {engrave,engravingPlate,mobileSize} from './handcut.mjs';
 import {edgeLight} from './edge-light.mjs';
@@ -618,7 +619,7 @@ export function handheldCourtHigh(v3,coarse,{mode,detailed},side){
 }
 export async function makePaint(canvas,finishLayer=''){
  const optical=globalThis.document?.documentElement?.dataset?.edition==='v3';
- const illuminated=globalThis.document?.documentElement?.dataset?.illumination==='v4';
+ const illuminated=isPainted();
  const coarse=mobileDisplay(),fine=illuminated&&finePlates(coarse);
  const gl=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance'});
  gl.autoClear=false;gl.info.autoReset=false;

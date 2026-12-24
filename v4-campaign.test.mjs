@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import {Group,ShaderMaterial} from './dist/shrine/vendor/three.module.min.js';
 import {makeFoes} from './dist/lantern/foes.mjs';
 import {carve} from './dist/v4/diorama/lantern/carve.mjs';
+import {isPainted,isV4} from './dist/v3/routes.mjs';
 
 const site='https://example.test/a/b/';
 function compass(file){
@@ -46,4 +47,15 @@ test('every patrol of Acts IV and V is finished once, at a bounded weight',async
    assert.ok(after<9e4,a.type+' '+after);
   }
  }
+});
+
+test('the packaged films take the V4 paint and keep their V3 addresses',t=>{
+ const had=globalThis.document;t.after(()=>{globalThis.document=had});
+ const page=dataset=>{globalThis.document={documentElement:{dataset}};return [isPainted(),isV4()]};
+ assert.deepEqual(page({paint:'v4'}),[true,false]);
+ assert.deepEqual(page({illumination:'v4'}),[true,true]);
+ assert.deepEqual(page({edition:'v3'}),[false,false]);
+ const packager=readFileSync('tools/stage-diorama.mjs','utf8');
+ assert.match(packager,/\['prologue','scene','varda','lantern'\]\.includes\(name\)/);
+ assert.match(packager,/data-paint="v4"/);
 });
