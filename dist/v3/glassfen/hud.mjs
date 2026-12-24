@@ -167,7 +167,7 @@ export function createHud(send){
   field.overlay(key,vm,who);
   const {paper}=field;
   for(const link of paper.querySelectorAll('a[href^="/v2/"]'))link.remove();
-  if(key==='menu')paper.querySelector('p').textContent='Standalone encounter · '+(isV4()?'V4':'V3');
+  if(key==='menu')paper.querySelector('p').textContent='Standalone encounter · '+(isV4()?'Version 5':'V3');
   if(key==='guide'){
    // The campaign guide discusses progression beyond this encounter.
    // This standalone field book follows the same AP and turn rules.

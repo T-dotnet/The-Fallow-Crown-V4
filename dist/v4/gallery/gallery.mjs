@@ -102,7 +102,7 @@ function render(){
  if(!groups.includes(filter))filter='All';
  const current=all?'Results':category;
  $('h1').textContent=current;
- document.title=current+' · The Fallow Crown V4 Gallery';
+ document.title=current+' · The Fallow Crown Version 5 Gallery';
  for(const a of $('nav').children){
   if(a.textContent===current)a.setAttribute('aria-current','page');
   else a.removeAttribute('aria-current');

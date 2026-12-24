@@ -67,7 +67,7 @@ export function returnLink(search){
   const panel=query.get('panel')==='heroic'?'&panel=heroic'+(id?'&reward='+id:''):'';
   return {href:illustratedRoot()+'lantern/?v=3&screen=relics&battle='+battle+panel,label:'Relics'};
  }
- return {href:illustratedRoot()+'menu/',label:isV4()?'V4 menu':'V3 menu'};
+ return {href:illustratedRoot()+'menu/',label:isV4()?'Version 5 menu':'V3 menu'};
 }
 
 export function returnInHistory(url,referrer,length){

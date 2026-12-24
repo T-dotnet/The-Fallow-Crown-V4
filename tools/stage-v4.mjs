@@ -24,7 +24,7 @@ export function* illuminatedPages(){
    .replace(/<link rel="icon" href="[^"]+">/,'<link rel="icon" href="/v4/ui/wheat-crown.png">')
    .replace("plate.href='../shrine/art/first-light.webp'",
     "if(matchMedia('(max-aspect-ratio: 3/4)').matches)plate.href='/v4/art/glassfen-detail.webp';\n  else plate.href='/v4/art/glassfen.webp'")
-   .replace(/\bV3\b/g,'V4')
+   .replace(/\bV3\b/g,'Version 5')
    .replace(/(["'])\/v3\/(?=[a-z]+\/[?#"'])/g,'$1/v4/')
    .replace('</head>','<script src="/v4/compat.js"></script>\n<link rel="stylesheet" href="/v4/icon.css">\n</head>');
   if(page==='glassfen'||html.includes('/v3/command/command.css')){
@@ -53,7 +53,7 @@ export function* illuminatedPages(){
   if(page==='summons'){
    // Keep #order fragments on the gallery itself, without a base element.
    output=output.replace(/((?:src|href)=")([a-z]+\.(?:css|mjs))"/g,'$1/v3/summons/$2"')
-    .replace('</title>',' · V4</title>');
+    .replace('</title>',' · Version 5</title>');
   }
   if(page==='glassfen'){
    // The hosted demo fallback is for the original standalone release.
