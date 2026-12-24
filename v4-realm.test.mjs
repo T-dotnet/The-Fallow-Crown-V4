@@ -40,19 +40,12 @@ test('Only harm shakes the camera',()=>{
  const peak=hits=>Math.max(...Array.from({length:60},(_,i)=>Math.abs([jolt(strike(i/60,hits))].flat()[0]||0)));
  assert.equal(peak([{damage:-8}]),0);assert.ok(peak([{damage:12}])>peak([{damage:3}]));
 });
-test('Auto glides: it never cuts, keeps half the board in view and barely turns',async()=>{
- const src=read('realm/director.mjs').replace(/^import \{battleFocus.*$/m,'const original=()=>({});').replace(/^import \{makeActionFocus.*$/m,'const makeActionFocus=()=>({});').replace(/^export \{manualBeat.*$/m,'');
- const {glide,calm}=await import('data:text/javascript,'+encodeURIComponent(src));
- const home={look:[0,1,0],span:39,yaw:-.37,pitch:.6},near={look:[3,1,2],span:6,yaw:1.07,pitch:.33};
- const shot=calm(near,home,false),slide=glide();
- assert.ok(shot.span>=12.6&&Math.abs(shot.yaw-home.yaw)<=.321&&shot.pitch>=.449);
- let last=slide.step(home,0);
- for(let t=1/60;t<3;t+=1/60){
-  const v=slide.step(shot,t);
-  assert.ok(Math.abs(Math.log(v.span/last.span))<.05&&Math.abs(v.yaw-last.yaw)<.02,'cut at '+t);
-  assert.ok(v.span>=shot.span-1e-6,'overshoot');last=v;
+test('Every diorama battle films with the game cameras, so both lenses get their close-ups',()=>{
+ for(const page of ['play','acts','choir','varda','lantern','phoenix']){
+  const html=read(page+'/index.html');
+  const {imports}=JSON.parse(html.match(/<script type="importmap">([^]*?)<\/script>/)[1]);
+  for(const camera of ['/v2/action-camera.mjs','/lantern/lens.mjs'])assert.equal(imports[camera],undefined,page+' '+camera);
  }
- assert.ok(Math.abs(last.span-shot.span)<.05);
 });
 test('The firebird has long displayed wings, a small high head and a wide train',async()=>{
  const {Box3,Group,MeshBasicMaterial,Vector3}=await import('./dist/shrine/vendor/three.module.min.js');
