@@ -28,13 +28,20 @@ const pages={
  first:V+'first/index.html',act:V+'acts/index.html',choir:V+'choir/index.html',ward:V+'varda/index.html',works:V+'lantern/index.html',phoenix:V+'phoenix/index.html',
  village:V+'village/index.html',company:V+'company/index.html'
 };
-// Everything that is not a battle shares its modules. The figures in it are
-// the ones that stand on the dioramas.
+// Everything that is not a battle shares its modules. The figures in it, in
+// films too, are the ones that stand on the dioramas.
 const screens=['menu','prologue','map','chapters','jobs','diary','show','scene','summons','varda','lantern'];
-const own=['motion','figures','companions'],same=Object.fromEntries(own.map(k=>['/shrine/'+k+'.mjs','/shrine/'+k+'.mjs']));
+const own={
+ '/shrine/motion.mjs':'campaign/motion.mjs','/shrine/figures.mjs':'campaign/figures.mjs','/shrine/companions.mjs':'campaign/companions.mjs',
+ '/shrine/colossus.mjs':'campaign/colossus.mjs','/shrine/thresher-rig.mjs':'campaign/thresher-rig.mjs',
+ '/lantern/cast.mjs':'campaign/court.mjs','/lantern/foes.mjs':'lantern/foes.mjs','/lantern/bird-actor.mjs':'campaign/bird.mjs',
+ '/lantern/phoenix.mjs':'phoenix/phoenix.mjs','/lantern/phoenix-plume.mjs':'phoenix/plume.mjs','/lantern/phoenix-wings.mjs':'phoenix/wings.mjs'
+};
+// The replacements build on the originals, so their own imports are left alone.
+const same=Object.fromEntries(Object.keys(own).map(k=>[k,k]));
 // Cut scenes, wherever they play, finish their figures like the company.
 const films={'/v5/film/finish.mjs':V+'campaign/finish.mjs'};
-const screenSwap={imports:{...Object.fromEntries(own.map(k=>['/shrine/'+k+'.mjs',V+'campaign/'+k+'.mjs'])),...films},scopes:{[V]:same}};
+const screenSwap={imports:{...Object.fromEntries(Object.entries(own).map(([k,f])=>[k,V+f])),...films},scopes:{[V]:same}};
 const filmed=({imports,scopes})=>({imports:{...imports,...films},scopes});
 // A battle never opens inside these pages; its address leads to a diorama.
 const closed=['/v2/main.mjs','/lantern/battle.mjs'];

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {Group,ShaderMaterial} from './dist/shrine/vendor/three.module.min.js';
 import {makeFoes} from './dist/lantern/foes.mjs';
@@ -58,4 +58,17 @@ test('the packaged films take the V4 paint and keep their V3 addresses',t=>{
  const packager=readFileSync('tools/stage-diorama.mjs','utf8');
  assert.match(packager,/\['prologue','scene','varda','lantern'\]\.includes\(name\)/);
  assert.match(packager,/data-paint="v4"/);
+});
+
+test('the packaged films borrow the giants, lords and firebird of the dioramas',()=>{
+ const stage=readFileSync(new URL('./tools/stage-diorama.mjs',import.meta.url),'utf8');
+ const table=stage.slice(stage.indexOf('const own={'),stage.indexOf('// The replacements build on the originals'));
+ const swaps=[...table.matchAll(/'(\/[^']+\.mjs)':'([^']+)'/g)];
+ assert.ok(swaps.length>=11);
+ for(const [,from,to] of swaps){
+  assert.ok(existsSync(new URL('./dist'+from,import.meta.url)),from);
+  assert.ok(existsSync(new URL('./dist/v4/diorama/'+to,import.meta.url)),to);
+ }
+ for(const name of ['colossus','thresher-rig'])assert.ok(swaps.some(([,from])=>from==='/shrine/'+name+'.mjs'),name);
+ for(const name of ['cast','foes','bird-actor','phoenix'])assert.ok(swaps.some(([,from])=>from==='/lantern/'+name+'.mjs'),name);
 });
