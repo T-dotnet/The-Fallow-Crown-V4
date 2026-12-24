@@ -76,32 +76,30 @@ export function scraper(scene){
  const root=group(scene);
  root.name='The teacher’s scraper';
  cut(root,m=>{
-  // A broad single-edged knife. Its bright honing bevel alone meets the
-  // surface. The darker ground and brass inlay sit well above the ink.
-  const slices=[[0,.002,.304,0],[.043,.018,.302,0],[.15,.051,.282,.011],
-    [.337,.104,.214,.027],[.673,.236,.151,.066],[.792,.286,.102,.061]];
+  // A scrivener's scraper: a shallow curved edge drawing back into a narrow
+  // tang. The steel stays quiet so only the honed edge catches the lamp.
+  const slices=[[0,.002,.25,.075],[.035,.016,.268,.068],[.13,.046,.248,.045],
+    [.3,.104,.165,.015],[.48,.174,.083,0],[.65,.244,.052,0],[.792,.292,.086,0]];
+  const across=[-1,-.7,-.35,0,.35,.7,1];
   let prev,back;
-  for(const [j,[x,y,w,d]] of slices.entries()){
-   const row=[[x,y,-w],[x,y+d,-w*.41],[x,y+d,w*.36],[x,y,w]];
-   const thickness=Math.min(.037,x*.25);
-   const base=[[x,y-thickness,-w],[x,y-thickness,w]];
+  for(const [j,[x,y,w,bow]] of slices.entries()){
+   const thickness=Math.min(.026,x*.3);
+   const row=across.map(u=>[x+bow*u*u,y+Math.min(.014,x*.2)*(1-u*u),u*w]);
+   const base=across.map(u=>[x+bow*u*u,y-thickness,u*w]);
    if(prev){
-    for(let i=0;i<3;i++){
-     const tone=j===1?'fff8d9':j===2?['a5a8a1','e4e2d4','b1c1c8'][i]:['627185','93a0af','44596b'][i];
+    for(let i=0;i<6;i++){
+     const tone=j===1?'e9dfc2':['4d5a63','46535e','414e59','3c4954','37434e','323e49'][i];
      m.quad(prev[i],row[i],row[i+1],prev[i+1],tone);
+     m.quad(back[i],back[i+1],base[i+1],base[i],'1d2830');
     }
-    m.quad(back[0],back[1],base[1],base[0],'2b4051');
-    m.quad(back[0],prev[0],row[0],base[0],'7b8896');
-    m.quad(back[1],prev[3],row[3],base[1],'44596b');
+    for(const i of [0,6])m.quad(back[i],prev[i],row[i],base[i],'8c979c');
    }
    prev=row;back=base;
   }
-  for(const z of [-.031,.031])m.tube([[.278,.116,z],[.507,.215,z],[.746,.336,z]],.0048,'394d60',0,5);
-  for(let i=0;i<11;i++){
-   const x=.27+.037*i;
-   m.rod([x,.114+(x-.27)*.435,-.026],[x+.016,.122+(x-.27)*.435,.025],.003,.003,gilt,0,4);
-  }
- },.57,.335);
+  // One gilt line is chased down the spine and set with three seeds.
+  m.tube([[.13,.064,0],[.3,.122,0],[.48,.19,0],[.65,.26,0],[.78,.306,0]],.0055,gilt,0,5);
+  for(const [x,y] of [[.14,.066],[.21,.091],[.28,.117]])m.oval([x,y,0],[.017,.011,.017],light,0,7,4);
+ },.3,.42);
  const grip=group(root,[.757,.303,0]);
  grip.rotation.z=-1.094;
  cut(grip,m=>{
