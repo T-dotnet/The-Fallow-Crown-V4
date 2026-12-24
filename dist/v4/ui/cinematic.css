@@ -31,7 +31,7 @@
  color:#fff2d0;text-shadow:0 2px 12px #000,0 0 3px #000;animation:cine-caption 4.6s .5s ease both;
 }
 .cine-title b{display:block;font:600 clamp(22px,4.4vw,52px)/1.1 Cinzel,serif;letter-spacing:.14em;text-transform:uppercase}
-.cine-title span{display:block;margin-top:.5em;font:italic 400 clamp(13px,1.6vw,19px)/1.35 serif;letter-spacing:.04em}
+.cine-title span{display:block;margin-top:.5em;font:italic 400 clamp(13px,1.6vw,19px)/1.35 Source,serif;letter-spacing:.04em}
 @keyframes cine-caption{0%,100%{opacity:0;transform:translateY(8px)}18%,78%{opacity:1;transform:none}}
 @keyframes cine-close{from{transform:scaleY(0)}}
 .cine-controls{
