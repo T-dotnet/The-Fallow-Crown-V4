@@ -4,6 +4,8 @@ import {readFileSync,existsSync} from 'node:fs';
 import {themes,nave} from './dist/v4/diorama/acts/themes.mjs';
 import {capital} from './dist/v4/diorama/acts/capital.mjs';
 import {heights} from './dist/v4/diorama/acts/heights.mjs';
+import {depths} from './dist/v4/diorama/acts/depths.mjs';
+import {themes as regions} from './dist/dungeon/bestiary.mjs';
 import {stone} from './dist/v4/diorama/acts/stone.mjs';
 import {recipes} from './dist/v4/diorama/acts/plants.mjs';
 import {campaignIds} from './dist/v2/acts/boards.mjs';
@@ -13,7 +15,7 @@ const map=p=>JSON.parse(read(p).match(/<script type="importmap">([^]*?)<\/script
 const hex=/^[0-9a-f]{6}$/;
 
 test('Every dressed crossing is a real battle with surfaces, light and water',()=>{
- for(const [id,t] of [themes,capital,heights,{choir:nave}].flatMap(Object.entries)){
+ for(const [id,t] of [themes,capital,heights,{choir:nave},depths].flatMap(Object.entries)){
   if(themes[id]===t)assert.ok(campaignIds.includes(id),id);
   for(const layer of t.layers){
    const name=layer.split('=').at(-1);
@@ -40,7 +42,7 @@ test('Acts III to V are dressed, and every floor has a measured colour',()=>{
  assert.deepEqual(Object.keys(capital),['feast','witness','dye','cistern','glass','hospice','lastkey','courier','salvage','toll']);
  // The phoenix has a page of her own.
  assert.deepEqual(Object.keys(heights),['quarry','rimeway','stormlift','kiln','mooring','rampart','seedvault','daybreak']);
- for(const [id,t] of [themes,capital,heights,{choir:nave}].flatMap(Object.entries)){
+ for(const [id,t] of [themes,capital,heights,{choir:nave},depths].flatMap(Object.entries)){
   assert.doesNotThrow(()=>stone(t),id);
   // Planks and rails are drawn with this photograph on every map.
   assert.ok(t.layers.includes('timber'),id);
@@ -80,4 +82,11 @@ test('The patrols of Acts IV and V carry the added weight',()=>{
  assert.equal(map('lantern/index.html').imports['/lantern/foes.mjs'],'/v4/diorama/lantern/foes.mjs');
  const own=read('lantern/foes.mjs'),game=readFileSync(new URL('./dist/lantern/foes.mjs',import.meta.url),'utf8');
  for(const type of ['wolf','mason','sentinel','eel','duelist','kite','bull','crane','coil']){assert.ok(own.includes(type+':{reach'),type);assert.ok(game.includes(type),type)}
+});
+test('Every region under the river is dressed, and its page stages the dungeon',()=>{
+ assert.deepEqual(Object.keys(depths),regions.map(r=>r.id));
+ const html=read('dungeon/index.html'),{imports,scopes}=map('dungeon/index.html');
+ for(const f of [/data-region="dungeon"/,/data-encounter="dungeon"/,/realm\/private-save\.js/,/realm\/gilding\.css/])assert.match(html,f);
+ // The halls are fought with the modules of Acts IV and V.
+ assert.deepEqual({imports,scopes},map('lantern/index.html'));
 });

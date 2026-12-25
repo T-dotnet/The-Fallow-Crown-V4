@@ -54,7 +54,7 @@ test('V4 keeps the requested chapter on a hidden road without lifting fog or adv
 test('V4 distinguishes playing ahead from a normal launch, resume and replay in both chapter actions',async t=>{
  const {values,install}=session(t);
  const nodes=new Map(),callbacks={};
- const node=()=>({dataset:{},style:{},children:[],classList:{toggle(){}},attrs:{},
+ const node=()=>({dataset:{},style:{},children:[],classList:{toggle(){},remove(){}},attrs:{},
   setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]},
   replaceChildren(...rows){this.children=rows},addEventListener(){},contains(){return false},close(){},
   querySelector(){return this.label??=node()},before(n){this.note=n},closest(){return null}});
@@ -89,4 +89,20 @@ test('V4 distinguishes playing ahead from a normal launch, resume and replay in 
  check('rope','Resume');
  values.set('fallow.v2.orders.rope','[["move","B6"],["undo",null]]');
  check('rope','Enter battle');
+ // The dungeon follows Act V. Its floors stay shut until the story is done,
+ // then each opens alone, and the map and village belong to the acts again.
+ const visit=id=>{location.hash='#'+id;callbacks.hashchange()};
+ visit('floor-5');
+ assert.equal(get('#title').textContent,'Othrak, the Tomb Warden');
+ assert.equal(get('#number').textContent,'Floor 5 · Boss');
+ assert.equal(get('.entries').children.length,15);
+ assert.ok(actions.hidden);assert.match(get('#objective').textContent,/Win The Crown Dam/);
+ values.set('fallow.trials','{"completed":true,"floors":[5]}');
+ visit('floor-5');
+ assert.ok(!actions.hidden);assert.ok(get('#map').hidden&&get('.company').hidden);
+ assert.equal(play.label.textContent,'Replay floor');assert.equal(play.href,'/v4/dungeon/?floor=5');
+ assert.match(get('#read').innerHTML,/Full run$/);
+ visit('floor-6');assert.equal(play.label.textContent,'Enter floor');
+ check('ford','Enter battle');
+ assert.ok(!get('#map').hidden&&!get('.company').hidden);assert.match(get('#read').innerHTML,/Story$/);
 });

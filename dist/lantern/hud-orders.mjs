@@ -59,10 +59,10 @@ function ranks(s,rules){
  return '<ol class="ranks'+(queue.length>6?' extended':'')+'" aria-label="Turn order">'+buttons+'</ol>';
 }
 export function heading({s,ui,rules,modern,board,pane}){
- const chapter=byId(s.id),boss=s.heroic&&heroicSet(s.id);
+ const chapter=board.chapter??byId(s.id),boss=s.heroic&&heroicSet(s.id);
  const weak=opposite[boss?.element||chapter.element];
  const title=boss?'Heroic · '+(boss.short||boss.title.split(',')[0]):chapter.title;
- if(campaign3())return header({s,board,wet:rules.wet,forecastOpen:pane==='weather',target:!pane&&!ui.busy&&!ui.auto&&ui.target,
+ if(campaign3())return header({s,board,standalone:!!board.dungeon,wet:rules.wet,forecastOpen:pane==='weather',target:!pane&&!ui.busy&&!ui.auto&&ui.target,
   act:chapter.act===4?'IV':'V',title,objective:rules.objective(s),
   level:'Weak to '+names[weak],weak:colours[weak],threats:!!ui.threats,picture:portrait,choose:u=>heroAction(s,rules,u)});
  const clock='Round '+s.round+(s.limit?' / '+s.limit:'');

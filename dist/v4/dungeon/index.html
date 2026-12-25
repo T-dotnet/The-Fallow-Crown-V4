@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-edition="v3" data-illumination="v4" data-v4-page="dungeon" data-campaign="true" data-encounter="dungeon">
+<head>
+<meta charset="utf-8">
+<base href="/lantern/">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101320">
+<title>Dungeon Mode · The Fallow Crown · Version 5</title>
+<meta name="description" content="Fifteen battles under the river. Every run builds new halls, creatures and puzzles, with a boss on floors 5, 10 and 15.">
+<link rel="icon" href="/v4/ui/wheat-crown.png">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../shrine/vendor/cinzel.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../shrine/vendor/source.woff2">
+<link rel="stylesheet" href="../varda/basics.css">
+<link rel="stylesheet" href="../shrine/arrival.css">
+<link rel="modulepreload" href="../shrine/arrival-frame.mjs">
+<link rel="modulepreload" href="/dungeon/main.mjs">
+<noscript><link rel="stylesheet" href="/shrine/noscript.css"></noscript>
+<link rel="stylesheet" href="/v3/campaign.css">
+<link rel="stylesheet" href="/v3/settlements/town.css">
+<link rel="stylesheet" href="/v3/command/command.css">
+<link rel="stylesheet" href="/v3/lens/lens.css">
+<script src="/v4/compat.js"></script>
+<link rel="stylesheet" href="/v4/icon.css">
+<link rel="stylesheet" href="/v4/ui/combat.css">
+<link rel="stylesheet" href="/v4/ui/rail.css">
+<link rel="stylesheet" href="/v4/ui/matchup.css">
+<link rel="stylesheet" href="/v4/ui/cinematic.css">
+<link rel="stylesheet" href="/dungeon/dungeon.css">
+</head>
+<body>
+<main id="folio" aria-busy="true"></main>
+<div id="load" class="battle-arrival" data-curtain>
+ <div class="crossing"><small>The Fallow Crown</small><h1>Dungeon Mode</h1>
+  <div id="progress" role="progressbar" aria-label="Opening"><div></div></div>
+  <p id="loading" role="status"></p>
+  <nav id="rescue" aria-label="Loading options" hidden><button type="button">Try again</button><a href="/v4/menu/">Title</a></nav>
+ </div>
+</div>
+<noscript><div id="no-script">
+ <strong>The Fallow Crown</strong>
+ <p>Enable JavaScript and reload this page to play. You can also watch gameplay without JavaScript.</p>
+ <a href="/visit/">Visit the gallery</a>
+</div></noscript>
+<script type="module">
+ const load=document.getElementById('load');
+ try{await import('/dungeon/main.mjs')}
+ catch(err){
+  console.error(err);
+  load.hidden=false;
+  load.querySelector('#progress').hidden=true;
+  load.querySelector('#loading').textContent='The stairs could not open. Check your connection and try again.';
+  const rescue=load.querySelector('#rescue');
+  rescue.hidden=false;rescue.querySelector('button').onclick=()=>location.reload();
+ }
+</script>
+</body>
+</html>

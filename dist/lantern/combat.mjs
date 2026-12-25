@@ -6,8 +6,10 @@ import {victory,settleLord,useSite} from '../v3/heroic/rules.mjs';
 import {ways} from './steps.mjs';
 import {threats} from './intents.mjs';
 import {byId,limits} from './story.mjs';
+import * as depths from '../dungeon/rules.mjs';
 import * as errand from './village-tactics.mjs';
 import {fireproof,reduction,techniques,network,wet as water} from './callings.mjs';
+import {endurance,sharpen,toughen} from '../trials/hard.mjs';
 import {registerWeather,trackWet,soaked} from '../v3/weather.mjs';
 import {summonSpirit,releaseSpirits,spiritName} from '../v3/spirits.mjs';
 import {weatherArts} from './weather-arts.mjs';
@@ -25,7 +27,8 @@ const strength=(order,base,q,u)=>order==='hammer'&&u.at!==q?5:base;
 
 export function rules(b){
  const id=b.id,bird=id==='firebird',late=final(id);
- const enemies=b.boss?[...arms,'boss']:['mire','extra','thorn'];
+ const under=b.dungeon;
+ const enemies=under?[...(b.boss?[...arms,'boss']:[]),...under.foes.map(u=>u.key)]:b.boss?[...arms,'boss']:['mire','extra','thorn'];
  const wet=(s,q)=>water(b,s,q);
  const sky=weatherArts(b,wet);
  const step=ways(b,sky.blocked),hazard=threats(b,step);
@@ -39,6 +42,7 @@ export function rules(b){
   trackWet(s,b,wet);
   if(sky.raining(s))s.fire={};
  }
+ const declare=s=>sharpen(s,hazard.plan(s));
  function schedule(s){
   const heroes=heroSlots(s),alive=key=>unit(s,key).hp>0;
   // Keep the original initiative slots, including the places vacated by
@@ -47,15 +51,17 @@ export function rules(b){
    enemies.flatMap((key,i)=>heroes[i]?[heroes[i],key]:[key]);
   s.timeline=sequence.filter(alive);
   if(bird)s.timeline.push(...nests.filter(key=>alive(key)&&!unit(s,key).egg));
-  s.intents=hazard.plan(s);
+  s.intents=declare(s);
  }
  function start(profile={}){
   const s=honours(encounter(b,profile),profile);
   if(profile.fieldArts)armPatrol(s);
-  registerWeather(s,b,b.heroic?{weatherVersion:1,spiritVersion:profile.spiritVersion}:profile);
+  if(under)depths.descend(b,s,profile.dungeon);
+  toughen(s,profile);
+  registerWeather(s,b,b.heroic&&!under?{weatherVersion:1,spiritVersion:profile.spiritVersion}:profile);
   // The deployment, not the current menu, determines how its orders replay.
   // Untagged journals in either edition predate free party order.
-  if(!b.heroic&&freeOrder(profile))s.turnOrder='party';
+  if(under||!b.heroic&&freeOrder(profile))s.turnOrder='party';
   if(unit(s,'mara').uses?.vesna&&!s.calls.includes('vesna'))s.calls.unshift('vesna');
   conditions(s);thaw(s);schedule(s);return s;
  }
@@ -66,14 +72,15 @@ export function rules(b){
   if(b.heroic)return u.id==='boss'&&step.sealed(s)?u.hp:0;
   if(u.id!=='boss'||!late)return 0;
   if(step.sealed(s))return u.hp;
-  return limits[id];
+  return endurance(s,limits[id]);
  }
  // Every number in a target card comes from the same calculation as the hit.
- const melee=(v,u)=>['Hammer','Hammerfall','Gore','Bite','Hook','Bastion','Winch','Reaper','Judgment','The Crown'].includes(v.technique)&&step.near(v.at,u.at);
+ const melee=(v,u)=>(['Hammer','Hammerfall','Gore','Bite','Hook','Bastion','Winch','Reaper','Judgment','The Crown'].includes(v.technique)||v.close)&&step.near(v.at,u.at);
  function amount(s,u,base,element,source={},bonus=0){
   if(!u?.hp)return 0;
   let n=damage(base,element,source,u)+bonus;
   if(n<=0||u.ward)return 0;
+  if(under&&source.side==='hero'&&depths.shelled(b,s,u))n=Math.ceil(n*2/3);
   if(source.side==='hero')n+=u.shieldState==='broken'?3:u.shieldState==='stolen'?2:0;
   if(u.loadout&&source.side==='enemy')n=Math.max(0,n-reduction(s,u,!melee(source,u)));
   if(u.guard)n=Math.ceil(n*.38);
@@ -111,7 +118,8 @@ export function rules(b){
  }
  function settle(s,emit){
   if(s.result)return;
-  if(b.heroic)settleLord(b,s,emit);
+  if(under)depths.settle(b,s,emit,{hit,brand,scale:n=>endurance(s,n)});
+  else if(b.heroic)settleLord(b,s,emit);
   else if(bird){
    for(const key of nests){
     const u=unit(s,key);
@@ -124,19 +132,19 @@ export function rules(b){
    if(body.hp===0){
     const egg=s.units.find(u=>u.egg&&u.hp);
     if(egg){
-     egg.hp=0;egg.cracked=true;body.hp=22;s.eggsUsed++;
+     egg.hp=0;egg.cracked=true;body.hp=endurance(s,22);s.eggsUsed++;
      if(!s.timeline.includes('boss')){
       // Rebirth cannot cut in front of a hero who has yet to act.
       const p=freeOrder(s)?s.timeline.findLastIndex(key=>!nests.includes(key)):s.timeline.indexOf(heroSlots(s).at(-1));
       if(p>=0)s.timeline.splice(p+1,0,'boss');
       else s.timeline.push('boss');
-      s.intents.push(...hazard.plan(s).filter(x=>x.actor==='boss'));
+      s.intents.push(...declare(s).filter(x=>x.actor==='boss'));
      }
-     emit({kind:'rebirth',actor:'boss',from:egg.at,to:body.at,tiles:[egg.at,body.at],hits:[{id:'boss',hp:22,damage:-22,at:body.at,to:body.at}],text:'The '+egg.name.toLowerCase()+' rekindles the phoenix'});
+     emit({kind:'rebirth',actor:'boss',from:egg.at,to:body.at,tiles:[egg.at,body.at],hits:[{id:'boss',hp:body.hp,damage:-body.hp,at:body.at,to:body.at}],text:'The '+egg.name.toLowerCase()+' rekindles the phoenix'});
     }else s.result='win';
    }
   }else if(late){
-   if(!step.sealed(s)&&unit(s,'boss').hp===limits[id]){
+   if(!step.sealed(s)&&unit(s,'boss').hp===endurance(s,limits[id])){
     if(id==='daybreak'){s.breached=true;emit({kind:'breach',actor:'boss',from:b.spawn.boss,to:b.home,tiles:[...b.controls],text:'The Crown opens'})}
     s.result='win';
    }
@@ -149,13 +157,14 @@ export function rules(b){
    s.undo=null;s.timeline=[];s.intents=[];
    const f=b.boss?b.spawn.boss:s.bells.at(-1)||b.home;
    const loss=b.contract&&errand.loss(b,s)||(s.round>s.limit?'Time ran out':'The company fell');
-   const win=b.heroic?victory(id):id==='daybreak'?'The river is free':byId(id).title+' · Victory';
+   const win=under?depths.victory(b):b.heroic?victory(id):id==='daybreak'?'The river is free':byId(id).title+' · Victory';
    emit({kind:s.result,actor:b.boss?'boss':s.active,from:f,to:f,text:s.result==='loss'?loss:win});
   }
  }
  function interact(s,a,q,emit){
   // Stay facing what was just worked, as after a blow or a spell.
   if(q!==a.at)a.face=b.aim(a.at,q);
+  if(under)return depths.useSite(b,s,a,q,{hit,heal},emit);
   if(b.heroic)return useSite(b,s,a,q,{hit,heal,thaw},emit);
   const verb=step.verb(s,q),tiles=[q],hits=[];
   s.bells.push(q);
@@ -366,20 +375,35 @@ export function rules(b){
    s.airborne=false;
    brand(s,x.tiles);
   }
+  if(x.brand)brand(s,x.tiles);
   if(blast)brand(s,unique([...x.tiles,...hits.map(h=>h.to)]));
   if(u&&!b.boss&&u.at!==x.to)u.face=b.aim(u.at,x.to);
   const text=collapse?x.name+' · '+b.cell(x.to).name+' cut off':x.name;
   emit({...x,from:u?.at||x.from,hits,text:text+(hits.length?' · '+hits.map(h=>h.damage?'−'+h.damage:'Blocked').join(' · '):x.power&&!collapse?' · Miss':'')});
+  if(x.aid&&u?.hp){
+   const kin=unit(s,x.aid);
+   if(kin?.hp){
+    const h=heal(kin,u.power);kin.ward=true;
+    emit({kind:'mend',order:'feed',actor:u.id,from:u.at,to:kin.at,tiles:[kin.at],hits:[h],text:u.name+' mends and wards '+kin.name});
+   }
+  }
+  if(x.siphon&&u?.hp){
+   const taken=hits.reduce((sum,h)=>sum+h.damage,0);
+   if(taken&&u.hp<u.max){
+    const h=heal(u,taken);
+    emit({kind:'mend',order:'feed',actor:u.id,from:u.at,to:u.at,tiles:[u.at],hits:[h],text:u.name+' feeds · +'+(-h.damage)+' HP'});
+   }
+  }
   if(x.drain&&u?.hp){
    const drained=hits.reduce((sum,h)=>sum+h.damage,0);
    if(!hits.length){
     const recoil=hit(s,u,x.drain,'physical');
     emit({kind:'interrupt',order:'starve',actor:u.id,from:u.at,to:u.at,tiles:[u.at],hits:[recoil],
-     text:'The wolf starves · −'+recoil.damage+' HP'});
+     text:(under?'The King goes hungry':'The wolf starves')+' · −'+recoil.damage+' HP'});
    }else if(drained&&u.hp<u.max){
     const restored=heal(u,Math.min(drained,x.drain));
     emit({kind:'mend',order:'feed',actor:u.id,from:u.at,to:u.at,tiles:[u.at],hits:[restored],
-     text:'The wolf feeds · +'+(-restored.damage)+' HP'});
+     text:(under?'The King feeds':'The wolf feeds')+' · +'+(-restored.damage)+' HP'});
    }
   }
   if(counter?.hp&&u.hp)school.cast(s,counter,{id:'counter',label:'Counter'},u.at,emit);
@@ -409,6 +433,7 @@ export function rules(b){
     emit({kind:'hatch',actor:key,from:u.at,to:u.at,tiles:[u.at],text:u.name+' hatches'});
    }
   }
+  if(under){depths.newRound(b,s,emit);settle(s,emit);if(s.result)return}
   if(id==='rimeway'){
    const was=s.frozen;thaw(s);
    const vanished=was.filter(q=>s.broken.includes(q)),hits=[];
@@ -501,10 +526,13 @@ export function rules(b){
   if(order==='end')return finishPreview(s,order,q,freeOrder(s)?'End the party’s round. All remaining AP expire and enemies act.':'Pass to the next fighter. Unspent AP will expire.',[]);
   if(order==='undo')return blank('Return to '+q+' · Recover 1 AP');
   if(order==='use'){
-   if(!b.heroic)return {text:x.label+' · '+at.name+' · '+price,tiles:[q]};
+   if(!b.heroic&&!under)return {text:x.label+' · '+at.name+' · '+price,tiles:[q]};
+   // A sigil keeps its secret until it is touched.
+   if(under?.answer.length)return {text:at.name+' · '+x.label+' · '+price,tiles:[q]};
    const copy=snap(s),events=[],emit=e=>events.push(e);
    interact(copy,unit(copy,a.id),q,emit);
-   settleLord(b,copy,emit);
+   if(under)depths.settle(b,copy,emit,{hit,brand,scale:n=>endurance(copy,n)});
+   else settleLord(b,copy,emit);
    return {...events[0],text:[...events.map(e=>e.text),price].join(' · ')};
   }
   if(sky.applies(s,order))return sky.preview(s,x,q,forecastCast(s,x,q));

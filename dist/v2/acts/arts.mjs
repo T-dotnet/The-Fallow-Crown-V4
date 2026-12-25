@@ -5,6 +5,7 @@ import {protection,winterBonus} from '../../shrine/winter-gear.mjs';
 import {vesnaHeal} from '../../shrine/jobs.mjs';
 import {rite,selfRite,ritePower,addForce,armour} from '../../shrine/callings.mjs';
 import {elemental,elementOf,raining,registerWeather,soaked,trackWet,weather} from '../../v3/weather.mjs';
+import {sharpen,toughen} from '../../trials/hard.mjs';
 import {releaseSpirits,resonance,spiritChance,spiritName,summonSpirit,disposition} from '../../v3/spirits.mjs';
 
 const party=s=>s.units.filter(u=>u.hp&&u.side==='hero');
@@ -164,7 +165,7 @@ function iceWarning(i){
 // same weather, hit markers and turn losses as the travelling company.
 export function battleClimate(board,wet,finish,damage){
  const track=s=>trackWet(s,board,wet);
- const register=(s,profile)=>registerWeather(s,board,profile);
+ const register=(s,profile)=>registerWeather(toughen(s,profile),board,profile);
  function blocked(s,u,id){
   if(elementOf(id)!=='fire')return '';
   const cast=elemental(s,board,id,u,wet);
@@ -226,6 +227,7 @@ export function battleClimate(board,wet,finish,damage){
   return out;
  }
  function forecast(s){
+  sharpen(s,s.intents);
   const sky=weather(s,board);
   if(!sky)return;
   track(s);

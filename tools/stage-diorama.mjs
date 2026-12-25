@@ -26,7 +26,7 @@ const pages={
  menu:'/v3/menu/index.html',prologue:'/v3/prologue/index.html',map:'/v3/map/index.html',chapters:'/v3/acts/index.html',jobs:'/v3/jobs/index.html',
  diary:'/v3/diary/index.html',show:'/v3/show/index.html',scene:'/v3/scene/index.html',summons:'/v3/summons/index.html',varda:'/v3/varda/index.html',lantern:'/v3/lantern/index.html',
  first:V+'first/index.html',act:V+'acts/index.html',choir:V+'choir/index.html',ward:V+'varda/index.html',works:V+'lantern/index.html',phoenix:V+'phoenix/index.html',
- village:V+'village/index.html',company:V+'company/index.html'
+ village:V+'village/index.html',company:V+'company/index.html',dungeon:V+'dungeon/index.html'
 };
 // Everything that is not a battle shares its modules. The figures in it, in
 // films too, are the ones that stand on the dioramas.
@@ -46,6 +46,9 @@ const screenSwap={imports:{...Object.fromEntries(Object.entries(own).map(([k,f])
 const filmed=({imports,scopes})=>({imports:{...imports,...films},scopes});
 // A battle never opens inside these pages; its address leads to a diorama.
 const closed=['/v2/main.mjs','/lantern/battle.mjs'];
+// The dungeon's halls and figures travel with its own page only. The chapter
+// list reads the run and the plan of each floor.
+const below=['land','strikes','lord','guise','bodies/index'].map(f=>'/dungeon/'+f+'.mjs');
 const starts={
  '/v2/menu/menu.mjs':'menu','/prologue/player.mjs':'prologue','/v2/map/map.mjs':'map','/v2/acts/atlas.mjs':'chapters','/v2/jobs/jobs.mjs':'jobs','/v2/diary/book.mjs':'diary',
  '/v2/show/player.mjs':'show','/v2/scene/player.mjs':'scene','/v3/summons/gallery.mjs':'summons','/varda/main.mjs':'varda','/varda/loading.mjs':'curtain','/lantern/main.mjs':'lantern'
@@ -53,9 +56,9 @@ const starts={
 const swapOf=name=>{const m=read(pages[name]).match(/<script type="importmap">([^]*?)<\/script>/);return m?JSON.parse(m[1]):{}};
 
 // ---- Addresses of artwork and sound inside modules ----
-const art='(?:shrine/(?:art|sound|vendor)|v4/(?:art|ui|diary/hd)|v3/(?:heroic|frames)|varda/portraits|lantern/(?:art|voices)|art)/(?!["\'`])|(?:[\\w.-]+/)+[\\w.-]+\\.(?:webp|png|jpe?g|svg|mp3|wav|woff2|json|bin|glb)\\b';
+const art='(?:shrine/(?:art|sound|vendor)|dungeon/portraits|v4/(?:art|ui|diary/hd)|v3/(?:heroic|frames)|varda/portraits|lantern/(?:art|voices)|art)/(?!["\'`])|(?:[\\w.-]+/)+[\\w.-]+\\.(?:webp|png|jpe?g|svg|mp3|wav|woff2|json|bin|glb)\\b';
 const assets=s=>s.replace(new RegExp('(["\'`(=])/(?='+art+')','g'),'$1../')
- .replace(/(["'`])\/(shrine\/(?:art|sound)|v4\/(?:art|ui)|v3\/frames|lantern\/(?:art|voices)|varda\/portraits)\/(?=\1)/g,'$1../$2/')
+ .replace(/(["'`])\/(shrine\/(?:art|sound)|dungeon\/portraits|v4\/(?:art|ui)|v3\/frames|lantern\/(?:art|voices)|varda\/portraits)\/(?=\1)/g,'$1../$2/')
  .replace(/(["'`(])\.\/(?=shrine\/(?:art|sound)\/)/g,'$1../');
 function module(s,f){
  // Specifiers keep their leading slash for the resolver below.
@@ -70,6 +73,8 @@ function module(s,f){
  if(f==='/shrine/cinema.mjs')s=s.replace(/new URL\(reel\.poster,new URL\('\.\.\/',.*?\)\);/,'new URL(reel.poster,document.baseURI);');
  if(f==='/varda/main.mjs')s=s.replace("link.href=id+'.css'","link.href=sheet('varda',id)").replace(/import\('\.\/'\+id\+'\.mjs'\)/,"({atlas:()=>import('./atlas.mjs'),records:()=>import('./records.mjs'),town:()=>import('./town.mjs'),book:()=>import('./book.mjs')})[id]()")+sheet;
  if(f==='/lantern/main.mjs')s=s.replace("link.href=file+'.css'","link.href=sheet('lantern',file)").replace("import('./'+moduleName+'.mjs')",'({'+['village','jobs','prelude','epilogue','battle','cutscene','atlas','gems','reliquary','ledger'].map(k=>k+":()=>import('./"+k+".mjs')").join(',')+'})[moduleName]()')+sheet;
+ if(f==='/dungeon/hall.mjs')s=s.replaceAll('src="/dungeon/','src="../dungeon/');
+ if(f==='/dungeon/main.mjs')s=s.replace('link.href=new URL(url,base).href',"link.href=sheet('dungeon',url.replace(/\\.css$/,''))")+sheet;
  return assets(s).replaceAll('@@/','/');
 }
 const sheet="\nfunction sheet(room,name){const up=name.match(/^\\.\\.\\/(.*)$/);return '../css/'+(up?up[1]:room+'/'+name).replaceAll('/','__')+'.css'}\n";
@@ -94,7 +99,7 @@ const files=new Set(),absent=new Set();
 const take=(f,by)=>{f=f.split(/[?#]/)[0];isFile(f)?files.add(f):absent.add(f+' < '+by)};
 const media=/\.(webp|png|jpe?g|svg|mp3|wav|woff2|json|bin|glb|gif)$/;
 const walk=(dir,skip=()=>false)=>{for(const e of fs.readdirSync(D+dir,{withFileTypes:true})){const f=dir+'/'+e.name;if(e.isDirectory()){if(!skip(f))walk(f,skip)}else if(media.test(e.name)&&!skip(f))files.add(f)}};
-for(const dir of ['/shrine','/varda','/lantern','/prologue','/v2'])walk(dir);
+for(const dir of ['/shrine','/varda','/lantern','/dungeon','/prologue','/v2'])walk(dir);
 for(const f of ['fen-warden-albedo','glassfen-storybook-materials'])take('/art/'+f+'.webp','the first battle');
 walk('/v3');walk('/v4/art',f=>f==='/v4/art/hd');walk('/v4/ui');walk('/v4/diorama',f=>/campaign/.test(f));
 
@@ -108,7 +113,7 @@ function style(f){
 }
 const sources=f=>/\.(mjs|js|css|html)$/.test(f);
 const everyStyle=(dir)=>{for(const e of fs.readdirSync(D+dir,{withFileTypes:true})){const f=dir+'/'+e.name;if(e.isDirectory())everyStyle(f);else if(e.name.endsWith('.css'))style(f)}};
-for(const dir of ['/shrine','/varda','/lantern','/prologue','/v2','/v3','/v4/ui','/v4/company','/v4/diorama'])everyStyle(dir);
+for(const dir of ['/shrine','/varda','/lantern','/dungeon','/prologue','/v2','/v3','/v4/ui','/v4/company','/v4/diorama'])everyStyle(dir);
 
 function page(name){
  const src=pages[name];let s=read(src);
@@ -133,7 +138,7 @@ function page(name){
  s=s.replace('<html ','<html data-cinema="v5" ');
  const base=s.match(/<base href="([^"]+)">/)?.[1]||P.dirname(src)+'/',battle=!screens.includes(name)&&!['village','company'].includes(name);
  const at=u=>{const [p,h='']=u.split(/(?=[?#])/),t=P.resolve(base,p);if(t.endsWith('.css')){style(t);return '..'+flat(t)}take(t,src);return '..'+t+h};
- const script=t=>'../js/'+(screens.includes(name)?starts[t]:t==='/v2/acts/arrival.mjs'?'arrival':t==='/varda/loading.mjs'?'ward-curtain':name)+'.js';
+ const script=t=>'../js/'+(screens.includes(name)?starts[t]:t==='/v2/acts/arrival.mjs'?'arrival':t==='/varda/loading.mjs'?'ward-curtain':name==='dungeon'?'works':name)+'.js';
  s=s.replace(/<base [^>]*>\n?/,'').replace(/,\s*viewport-fit=cover/,'').replace(/<noscript><link[^]*?<\/noscript>/g,'').replace(/<link rel="modulepreload"[^>]*>\n?/g,'')
   .replace(/<script type="importmap">[^]*?<\/script>\n?/,'').replace(/<script src="\/v4\/diorama\/realm\/(?:private-save|veteran)\.js"><\/script>\n?/g,'')
   // The studies' own doors and fixed addresses are the compass's work here.
@@ -162,11 +167,11 @@ put('/game/gallery.html','<!doctype html><title>Dioramas</title><script>{const g
 put('/index.html',read(C+'shell.html'));
 for(const f of fs.readdirSync(D+C+'cards'))put('/cards/'+f,fs.readFileSync(D+C+'cards/'+f));
 
-await bundle(Object.fromEntries(Object.entries(starts).map(([f,k])=>[k,f])),screenSwap,{shut:closed});
+await bundle(Object.fromEntries(Object.entries(starts).map(([f,k])=>[k,f])),screenSwap,{shut:[...closed,...below]});
 await bundle({arrival:'/v2/acts/arrival.mjs'},{},{});
 await bundle({'ward-curtain':'/varda/loading.mjs'},swapOf('ward'),{});
-const entry={first:'/v2/main.mjs',act:'/v2/main.mjs',choir:'/v2/main.mjs',ward:'/varda/main.mjs',works:'/lantern/main.mjs',phoenix:'/lantern/main.mjs',village:V+'village/town.mjs',company:V+'company/company.mjs'};
-await Promise.all(Object.entries(entry).map(([k,f])=>bundle({[k]:f},filmed(swapOf(k)),{})));
+const entry={first:'/v2/main.mjs',act:'/v2/main.mjs',choir:'/v2/main.mjs',ward:'/varda/main.mjs',works:C+'works.mjs',phoenix:'/lantern/main.mjs',village:V+'village/town.mjs',company:V+'company/company.mjs'};
+await Promise.all(Object.entries(entry).map(([k,f])=>bundle({[k]:f},filmed(swapOf(k)),{shut:k==='works'?[]:below})));
 // Artwork that no page, module or style here names.
 const idle=/^\/(?:v2\/mountains|screens\/bell-face|v4\/ui\/(?:leaf-grain|regalia|sash|wordmark)|v4\/art\/battle-portraits\/(?:healer|marshal|scout|smith|torch)\.png|v3\/frames\/)/;
 for(const f of files)if(!f.startsWith(C)&&!idle.test(f))put(f,fs.readFileSync(D+f));
@@ -201,7 +206,7 @@ const shelf=(dir,group)=>{
 const every=(tag,n)=>{let i=0;return ()=>tag+'-'+Math.floor(i++/n)},first=n=>n.split('-')[0],weight=f=>fs.statSync(O+f).size;
 shelf('/lantern/voices',n=>'voices-'+first(n));shelf('/v3/heroic/voices',n=>'heroic-'+first(n));shelf('/shrine/sound/dialogue',every('films',10));
 shelf('/shrine/sound',n=>/ambient|music|theme/.test(n)||weight('/shrine/sound/'+n+'.mp3')>2e5?'':'effects');
-shelf('/shrine/art/diary',every('diary',9));shelf('/v4/art/diary',every('faces',9));shelf('/v4/art/cards/diary',every('foes',4));shelf('/v4/art/thumbs',every('views',6));shelf('/cards',every('cards',6));
+shelf('/shrine/art/diary',every('diary',9));shelf('/v4/art/diary',every('faces',9));shelf('/v4/art/cards/diary',every('foes',4));shelf('/v4/art/thumbs',every('views',6));shelf('/cards',every('cards',6));shelf('/dungeon/portraits',every('depths',9));
 const list={},sheetsOf={};
 for(const [pack,items] of Object.entries(packs)){
  if(pack.endsWith('.webp')){sheetsOf[pack]=items;continue}

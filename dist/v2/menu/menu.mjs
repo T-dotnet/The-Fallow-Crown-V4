@@ -9,6 +9,7 @@ import {job,rank} from '../../shrine/jobs.mjs';
 import {parse,prefix,freshCompany} from '../acts/profile.mjs';
 import {keys,snapshot,describe,replaceCampaign,copyCompany} from './records.mjs';
 import {battleSettings,toggleSetting} from '../preferences.mjs';
+import {offered,unlocked,trials,setHard,battles,dungeonPath} from '../../trials/record.mjs';
 
 const $=q=>document.querySelector(q);
 const read=k=>localStorage.getItem(prefix+k);
@@ -262,6 +263,48 @@ function settings(){
  $('#tips').onclick=()=>guide(()=>{settings();$('#tips').focus()});
  indicate();
 }
+// Both modes wait for the end of the story. Before that the menu says
+// how to earn them, so nobody has to guess.
+const requirement='Finish the story to unlock this mode. Win the last battle, The Crown Dam, in Act V.';
+function hardPanel(){
+ const open=unlocked(),{hard,won}=trials();
+ show('Hard Mode',open?'Unlocked':'Locked',
+  '<p>'+(open?'Replay any battle in the story against stronger enemies.':requirement)+'</p>'+
+  '<p>Every enemy has 75% more HP and hits 50% harder. Your company, gear and rewards stay the same.</p>'+
+  (open?'<button class="setting" id="hard-switch" aria-pressed="'+hard+'">'+icon('strike')+'<span>Hard Mode</span><b>'+(hard?'On':'Off')+'</b></button>'+
+   '<button class="setting" id="hard-chapters">'+icon('map')+'<span>Choose a battle</span>'+icon('right')+'</button>'+
+   '<p class="fine">Won on Hard: '+won.length+' of '+battles+'. A battle in progress keeps the difficulty it started with.</p>':''));
+ if(!open)return;
+ $('#hard-switch').onclick=()=>{
+  const saved=setHard(!trials().hard);
+  hardPanel();modes();$('#hard-switch').focus();
+  if(!saved)status('Hard Mode could not be saved. Check device storage.');
+ };
+ $('#hard-chapters').onclick=()=>location.assign($('#chapters').href);
+}
+function dungeonPanel(){
+ show('Dungeon Mode','Locked','<p>'+requirement+'</p><p>Fight 15 battles in a row. Every run builds new halls, creatures and puzzles. Bosses wait on floors 5, 10 and 15.</p>');
+}
+function modes(){
+ if(!offered())return;
+ let row=$('#trials');
+ if(!row){
+  row=document.createElement('div');row.id='trials';// Version 5 keeps V3's cover, where every entry is a cut plate.
+  const plate=document.documentElement.dataset.cinema==='v5'?' class="cut menu"':'';
+  row.className=(plate?'twins':'files')+' trials';
+  row.innerHTML='<button'+plate+' id="dungeon-mode"></button><button'+plate+' id="hard-mode"></button>';
+  ($('#chapters').closest('nav')||$('#chapters').parentNode).append(row);
+  $('#dungeon-mode').onclick=()=>unlocked()?location.assign(dungeonPath()):dungeonPanel();
+  $('#hard-mode').onclick=hardPanel;
+ }
+ const open=unlocked(),{hard}=trials();
+ for(const [id,label] of [['dungeon','Dungeon Mode'],['hard','Hard Mode']]){
+  const button=$('#'+id+'-mode');
+  button.innerHTML=(open?'':icon('lock'))+'<span>'+label+(id==='hard'&&open&&hard?' · On':'')+'</span>';
+  button.classList.toggle('locked',!open);
+  button.setAttribute('aria-label',label+(open?id==='hard'?hard?', on':', off':'':', locked'));
+ }
+}
 function guide(back){show('How to play','Battle guide',$('#instructions').innerHTML,back)}
 function indicate(){
  sound.setAttribute('aria-pressed',!audio.paused);
@@ -313,11 +356,14 @@ $('#save').onclick=()=>{
 };
 addEventListener('pagehide',()=>theme.release());
 addEventListener('pageshow',update);
+addEventListener('pageshow',modes);
+addEventListener('storage',modes);
 addEventListener('pageshow',resumeMusic);
 addEventListener('pointerdown',resumeMusic,{passive:true});
 addEventListener('keydown',resumeMusic);
 addEventListener('storage',update);
 update();
+modes();
 $('#folio').inert=false;
 $('#folio').removeAttribute('inert');
 $('#folio').removeAttribute('aria-busy');

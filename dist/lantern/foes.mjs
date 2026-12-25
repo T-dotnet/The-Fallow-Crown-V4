@@ -17,11 +17,13 @@ async function model(art,type){
  return (await import('./foes-knights.mjs')).knight(art,type);
 }
 export async function makeFoes(art,board,state){
- const set=fields[board.id];
+ const under=board.dungeon?.foes;
+ const set=under?Object.fromEntries(under.map(f=>[f.key,f.body])):fields[board.id];
  if(!set)return {};
  const entries=await Promise.all(state.units.filter(u=>u.side==='enemy'&&Object.hasOwn(set,u.id)).map(async u=>{
-  const type=set[u.id],a=await model(art,type);
+  const type=set[u.id],a=under?(await import('../dungeon/bodies/index.mjs')).body(art,type):await model(art,type);
   a.id=u.id;a.type=type;
+  if(under)(await import('../dungeon/guise.mjs')).disguise(art,a,under.find(f=>f.key===u.id));
   poseFoe(a,0);
   return [u.id,a];
  }));

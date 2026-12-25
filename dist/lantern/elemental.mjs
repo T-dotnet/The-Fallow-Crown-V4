@@ -105,16 +105,16 @@ function crown({f,t,e,src,goal,base,tiles,colour,cast,wind,burst,travel,right}){
  return p;
 }
 
-function spell(s,e){
+function spell(s,e,own){
  if(!e)return;
  if(e.actor==='field')return e.kind==='surge'||e.kind==='thaw'?weather:null;
  const u=fighter(s,e.actor);
  if(u?.side!=='enemy')return;
- if(e.kind==='decree'||e.kind==='sweep')return crown;
- if(e.kind==='attack'||e.kind==='hook'||e.kind==='snare')return strikes[u.technique];
+ if(e.kind==='decree'||e.kind==='sweep')return own?.[u.technique]||crown;
+ if(e.kind==='attack'||e.kind==='hook'||e.kind==='snare')return (own||strikes)[u.technique];
 }
 
-export function makeElemental(art,board,units){
+export function makeElemental(art,board,units,own=null,lord=null){
  const u=art.u,pins={};
  let f,active=false;
  const ground=q=>{
@@ -122,6 +122,7 @@ export function makeElemental(art,board,units){
   return [x,Math.max(y,u.sea.value)+.059,z];
  };
  function tip(e){
+  if(lord)return units[e.actor]?.contact?.()||lord.anchor(e.actor);
   if(units[e.actor]?.contact)return units[e.actor].contact();
   // The three animated Crown targets belong to one rig outside units.
   const key=e.actor,center=key==='boss';
@@ -133,7 +134,7 @@ export function makeElemental(art,board,units){
   return place(pins[key],center?[.067,-.55,.078]:[0,0,.037],lift(ground(e.from),center?1.611:1.16));
  }
  function update(s,e,progress,time,reduce,view){
-  const show=board.id!=='firebird'&&!(board.heroic&&['decree','sweep'].includes(e?.kind))&&spell(s,e);
+  const show=board.id!=='firebird'&&!(board.heroic&&!board.dungeon&&['decree','sweep'].includes(e?.kind))&&spell(s,e,own);
   if(!show||progress<=0||progress>=1||!e.tiles?.length){
    if(active){f.begin(view);f.finish();active=false}
    return;
