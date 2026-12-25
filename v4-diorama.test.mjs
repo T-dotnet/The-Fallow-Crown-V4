@@ -67,3 +67,15 @@ test('Cloth and breath leave the rig exactly as the game posed it',()=>{
  }
  assert.notDeepEqual(unit.cape.position.toArray(),before[2].slice(0,3));
 });
+
+test('the Glassfen marsh stays inside the rim of its base',async()=>{
+ const {bed,over}=await import('./dist/v4/diorama/growth.mjs');
+ let edge=0;
+ for(let x=-6.8;x<=7.15;x+=.05)for(let z=-6.7;z<=4.95;z+=.05){
+  const inside=-Math.max(...over(x,z));
+  if(inside<0||inside>.06)continue;
+  edge++;
+  assert.ok(bed(x,z)<.29,'grass above the rim at '+x.toFixed(2)+', '+z.toFixed(2));
+ }
+ assert.ok(edge>100);
+});
