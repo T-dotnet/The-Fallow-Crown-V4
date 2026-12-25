@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../varda/basics.css">
 <link rel="stylesheet" href="../shrine/arrival.css">
 <link rel="modulepreload" href="../shrine/arrival-frame.mjs">
-<link rel="modulepreload" href="/dungeon/main.mjs">
+<link rel="modulepreload" href="/dungeon/arrival.mjs">
 <noscript><link rel="stylesheet" href="/shrine/noscript.css"></noscript>
 <link rel="stylesheet" href="/v3/campaign.css">
 <link rel="stylesheet" href="/v3/settlements/town.css">
@@ -43,12 +43,19 @@
 </div></noscript>
 <script type="module">
  const load=document.getElementById('load');
- try{await import('/dungeon/main.mjs')}
+ const q=new URLSearchParams(location.search);
+ const castle=q.has('siege')||q.has('sieges');
+ if(castle)load.querySelector('h1').textContent='Castle Siege';
+ try{
+  const {begin}=await import('/dungeon/arrival.mjs');
+  begin(load,q);
+  await import('/dungeon/main.mjs');
+ }
  catch(err){
   console.error(err);
   load.hidden=false;
   load.querySelector('#progress').hidden=true;
-  load.querySelector('#loading').textContent='The stairs could not open. Check your connection and try again.';
+  load.querySelector('#loading').textContent=(castle?'The siege':'The stairs')+' could not open. Check your connection and try again.';
   const rescue=load.querySelector('#rescue');
   rescue.hidden=false;rescue.querySelector('button').onclick=()=>location.reload();
  }
