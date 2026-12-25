@@ -12,6 +12,10 @@ const clear=(x,z,list=cells)=>{
  for(const c of list)d=Math.min(d,Math.hypot(Math.max(0,Math.abs(x-c.x)-.5),Math.max(0,Math.abs(z-c.z)-.5)));
  return d;
 };
+// How far a point lies past the inner edge of the case, with its cut corners.
+export const over=(x,z)=>{
+ const a=Math.abs(x-.19)-6.95,b=Math.abs(z+.86)-5.81;return [a,b,(a+b+1.31)*.7071];
+};
 // Low banks stay behind and beside the board so the approach is unobstructed.
 export function bed(x,z){
  const d=clear(x,z),land=clear(x,z,dry);
@@ -20,12 +24,12 @@ export function bed(x,z){
  const back=smooth(-1.5,-4.5,z),flank=smooth(5.4,6.8,Math.abs(x-.19));
  const rise=smooth(.46,.70,wide+.24*back+.19*flank+.04)*smooth(.42,1.35,d);
  h+=rise*(.17+.30*back+.05*flank+.15*small);
- return h;
+ // The bank runs down inside the rim. Standing higher than the case at its
+ // edge, it showed daylight between the grass and the base.
+ return Math.min(h,.25+.45*Math.max(0,-Math.max(...over(x,z))));
 }
 function marsh(m){
- const step=.115,over=(x,z)=>{
-  const a=Math.abs(x-.19)-6.95,b=Math.abs(z+.86)-5.81;return [a,b,(a+b+1.31)*.7071];
- };
+ const step=.115;
  // Draw the last row in to meet the case along its cut corners.
  const inside=(x,z)=>{
   let [a,b]=over(x,z);const sx=Math.sign(x-.19),sz=Math.sign(z+.86);
