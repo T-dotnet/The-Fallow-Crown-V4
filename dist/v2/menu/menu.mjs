@@ -105,11 +105,19 @@ function update(){
  $('#start').hidden=!state;
  $('#new').classList.toggle('primary',!state);
  $('#save').disabled=!state;
- if(isV4()){
+ const five=globalThis.document?.documentElement?.dataset?.cinema==='v5';
+ if(isV4()||five){
   // A manual save or an import can exist without a Continue destination.
   const vault=createVault();
-  $('#load').hidden=!state&&!varda?.load&&!lantern?.load&&
-   ![1,2,3,4].some(i=>get('slot.'+i)!==null)&&!v1slots.some(slot=>vault.get(slot));
+  const saved=!!(state||varda?.load||lantern?.load||
+   [1,2,3,4].some(i=>get('slot.'+i)!==null)||v1slots.some(slot=>vault.get(slot)));
+  $('#load').hidden=!saved;
+  // With nothing saved, Version 5 shows neither Save nor Load.
+  if(five){
+   $('#save').hidden=!saved;
+   const row=$('#save').parentElement;
+   if(row)row.hidden=!saved;
+  }
  }
  if(state){
   $('#start').href=arrival?editionURL('/varda/?v=2'):state.href;
