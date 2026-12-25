@@ -60,11 +60,14 @@ const under={
  hall:[[0,5.6,-7.4],...pair(5.6,5.9,-8.3),...pair(7,3.2,-4.9)],
  court:[[0,7.8,-7.6],...pair(5.9,4.9,-7),...pair(7,3.2,-4.9)]
 };
+// The roof is cut away over the nave. The great gable and its domes remain.
+const basilica=[[0,11,-7.6],...pair(5,7.9,-7.6),...pair(7.2,4.9,-4.9)];
 // A stronghold brings its own tray. Harrow Keep's is more than twice as wide.
 // The table takes the pigment of the chapter whose number it carries.
 const stronghold=({title,size,peaks,scale,chamfer,table=1})=>({act:table,...tray(title,...size,peaks),...(chamfer?{chamfer}:{}),...(scale?{scale}:{})});
 export function heightsProfile({id,heroic:challenge,dungeon,rig}){
  if(dungeon?.siege)return {id,theme:dungeon.place,...stronghold(sites[dungeon.place])};
+ if(dungeon?.nave)return {id:dungeon.nave.id,act:5,theme:dungeon.nave.id,...tray(dungeon.nave.name,9.2,9.5,6.5,basilica)};
  if(dungeon){
   const peaks=dungeon.floor===15?[...heroic.stormlift.peaks,...heroic.daybreak.peaks,[0,10.2,-7.6]]:
    challenge?heroic[rig].peaks:under[dungeon.theme==='court'?'court':'hall'];

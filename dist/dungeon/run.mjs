@@ -3,6 +3,7 @@
 import {dungeonBoard,dice} from './generator.mjs';
 import {boons,boon,stacks,lastFloor,bossFloors} from './bestiary.mjs';
 import {siegeBoard} from '../siege/board.mjs';
+import {basilicaBoard,drawer as chapel} from './basilica.mjs';
 import {trials,recordFloor,recordRun} from '../trials/record.mjs';
 import {dioramaBoard} from '../v4/dioramas/battles.mjs';
 
@@ -132,6 +133,26 @@ export function openFloor(floor,company,{memory}={}){
   after:()=>({stage:'floor'})
  };
 }
+// The Queen's Glass is a single battle too, with a drawer to itself. Its
+// record can only be resumed there, and it counts toward no run or floor.
+export function openPlace(company,{memory}={}){
+ const storage=()=>memory??globalThis.localStorage;
+ let record=null;
+ try{
+  const held=JSON.parse(storage().getItem(chapel));
+  if(held?.version===1&&object(held.record?.formation)&&orders(held.record.orders))record=held.record;
+ }catch{}
+ const {seed,floor}=basilicaBoard().dungeon;
+ return {
+  get record(){return record},
+  formation:()=>({...company,turnOrder:'party',dungeon:{seed,floor,hp:{},boons:kit.slice(0,3),spent:[],supplies:3}}),
+  checkpoint(start,log,s){
+   record=s.result?null:{formation:start,orders:log.map(([a,b])=>[a,b])};
+   try{record?storage().setItem(chapel,JSON.stringify({version:1,record})):storage().removeItem(chapel);return true}catch{return false}
+  },
+  after:()=>({stage:'floor'})
+ };
+}
 export function heldFloor(memory){
  try{
   const {version,floor,record}=JSON.parse((memory??globalThis.localStorage).getItem(bench));
@@ -142,6 +163,7 @@ export function heldFloor(memory){
 export function hall(params){
  if(params?.has('diorama'))return dioramaBoard(params.get('diorama'));
  if(params?.has('siege'))return siegeBoard(params.get('siege')||'keep');
+ if(params?.has('basilica'))return basilicaBoard();
  const run=openRun().run,seed=Number(params?.get('seed')),floor=Number(params?.get('floor'));
  if(params?.has('capture')&&Number.isSafeInteger(seed)&&floor>=1)return dungeonBoard(seed,floor);
  if(singleFloor(floor))return dungeonBoard(listed,floor);
