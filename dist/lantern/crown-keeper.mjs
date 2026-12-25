@@ -68,8 +68,11 @@ function mantle(m,stage){
  const at=(u,v)=>{
   const a=(u-.5)*2.93,k=.519+.195*v+.037*cos(a*11+4*v)+.014*cos(a*27);
   const torn=(.076+.046*sin(u*71))*(stage>0&&u<.31?stage:0)*v**5;
-  return [k*sin(a),1.706-1.542*v+.13*(1-v)*cos(a)+torn+.045*cos(a*7)*v,
-   -.087-k*.602*cos(a)-.204*v+.143*sin(a)**8];
+  // The collar lies on the shoulders. Held high and clear of his back, it
+  // swung up behind his head whenever he bowed.
+  const depth=.44+.162*smooth(0,.3,v);
+  return [k*sin(a),1.642-1.478*v+.045*(1-v)*cos(a)+torn+.045*cos(a*7)*v,
+   -.087-k*depth*cos(a)-.204*v+.143*sin(a)**8];
  };
  const bands=[0,.061,.113,.252,.416,.602,.81,.91,.937,.963,.986,1];
  for(let j=1;j<bands.length;j++){

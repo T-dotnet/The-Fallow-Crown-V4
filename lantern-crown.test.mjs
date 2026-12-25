@@ -121,9 +121,12 @@ test('the Carmine train follows the Keeper’s shoulders when he bows in defeat'
   for(let i=0;i<p.count;i++)if(p.getY(i)>=low&&p.getY(i)<=high)z=Math.max(z,p.getZ(i));
   return z;
  };
- const rest=train.attributes.position.array.slice(),shoulders=forward(1.6,2),hem=forward(0,.4);
+ const rest=train.attributes.position.array.slice(),shoulders=forward(1.55,2),hem=forward(0,.4);
+ const crest=()=>Math.max(...Array.from({length:train.attributes.position.count},(_,i)=>train.attributes.position.getY(i)));
+ assert.ok(crest()<1.75,'the collar rests on his shoulders');
  pose(0,{fall:1,breach:1});
  assert.ok(forward(1.3,2)>shoulders+.25);
+ assert.ok(crest()<1.82,'bowing does not lift the collar behind his head');
  assert.equal(forward(0,.4),hem);
  pose(0);
  assert.deepEqual(train.attributes.position.array,rest);
