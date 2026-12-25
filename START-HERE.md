@@ -6,9 +6,15 @@ The cut scenes are staged on the same models. Each one stands on the painted tab
 
 Play the [V3 campaign](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/), [The Flood Ledger](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/) or [open the gallery](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/screens/). The repository keeps the original game history. The static game runs in a mobile or desktop browser with WebGL 2.
 
+## Version 4b
+
+`/v4b/` is V4a with Version 5's character, enemy, boss, summon and phoenix models. The boards, villages, townspeople, paint, shaders and interface are V4a's own files, and both versions share campaign saves. V5's battle animation, effects and film staging are not part of it.
+
+The pages in `dist/v4b/` are V4a's pages with an import map that swaps the figure modules. `dist/v4b/cast/` holds V5's sculpture and `dist/v4b/stage/` fits it to V4a's scenes. After changing a page under `dist/v4/`, run `node tools/stage-v4b.mjs`. Add `--check` to only verify.
+
 ## Web app
 
-`tools/stage-web.mjs` puts V4a and Version 5 (the `v5` branch) side by side as installable web apps with an offline copy. Its header lists the three build commands. To publish on GitHub Pages, set **Settings → Pages → Source** to **GitHub Actions**, then run the **Web app** workflow. The two versions read the same campaign saves in one browser.
+`tools/stage-web.mjs` puts V4a, V4b and Version 5 (the `v5` branch) side by side as installable web apps with an offline copy. Its header lists the four build commands. To publish on GitHub Pages, set **Settings → Pages → Source** to **GitHub Actions**, then run the **Web app** workflow. The three versions read the same campaign saves in one browser.
 
 ## Run locally
 

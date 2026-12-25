@@ -1,10 +1,11 @@
-// Put the packaged Version 4a and Version 5 side by side as installable web
-// apps, for any static host. Each gets its own icon, manifest and offline copy.
+// Put the packaged Versions 4a, 4b and 5 side by side as installable web apps,
+// for any static host. Each gets its own icon, manifest and offline copy.
 //
 //   node tools/stage-artifact.mjs <v4a build>        (on main)
+//   node tools/stage-artifact.mjs <v4b build> v4b    (on main)
 //   node tools/stage-diorama.mjs <v5 build>          (on the v5 branch)
 //   FALLOW_BUILD_DEPS=/folder/with/sharp \
-//    node tools/stage-web.mjs <new folder> <v4a build> <v5 build>
+//    node tools/stage-web.mjs <new folder> <v4a build> <v4b build> <v5 build>
 import {cpSync,existsSync,mkdirSync,readFileSync,readdirSync,statSync,writeFileSync,copyFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
@@ -12,15 +13,16 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const project=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const [out,v4a,v5]=process.argv.slice(2).map(p=>path.resolve(p));
-if(!v5)throw Error('Give a new folder, the V4a build and the V5 build.');
+const [out,v4a,v4b,v5]=process.argv.slice(2).map(p=>path.resolve(p));
+if(!v5)throw Error('Give a new folder, the V4a build, the V4b build and the V5 build.');
 if(existsSync(out))throw Error('Give a new folder to build into.');
-for(const build of [v4a,v5])if(!existsSync(path.join(build,'index.html')))throw Error('No packaged game in '+build);
+for(const build of [v4a,v4b,v5])if(!existsSync(path.join(build,'index.html')))throw Error('No packaged game in '+build);
 const need=createRequire(path.join(path.resolve(process.env.FALLOW_BUILD_DEPS||project),'package.json'));
 const sharp=need('sharp');
 
 const editions={
  v4a:{build:v4a,name:'The Fallow Crown · V4a',short:'Crown V4a',art:'v4/art/cover-detail.webp',scale:1},
+ v4b:{build:v4b,name:'The Fallow Crown · V4b',short:'Crown V4b',art:'v4/art/firebird.webp',scale:1,fit:'cover'},
  // The seraph is a cut-out, so it sits inside the area every icon shape keeps.
  v5:{build:v5,name:'The Fallow Crown · V5',short:'Crown V5',art:'v4/diorama/realm/art/seraph.webp',scale:.76}
 };
@@ -33,18 +35,20 @@ function list(folder,under=''){
  }).sort();
 }
 
-async function icon(art,scale,size){
+async function icon(art,scale,size,fit='contain'){
  const inner=Math.round(size*scale);
- const picture=await sharp(art).resize(inner,inner,{fit:'contain',background:'#0000'}).png().toBuffer();
+ const picture=await sharp(art).resize(inner,inner,{fit,background:'#0000'}).png().toBuffer();
  return sharp({create:{width:size,height:size,channels:4,background:ground}})
   .composite([{input:picture}]).flatten({background:ground}).png().toBuffer();
 }
 
 mkdirSync(out,{recursive:true});
-for(const [app,{build,name,short,art,scale}] of Object.entries(editions)){
+for(const [app,{build,name,short,art,scale,fit}] of Object.entries(editions)){
  const at=path.join(out,app);
  cpSync(build,at,{recursive:true});
- for(const size of [180,192,512])writeFileSync(path.join(at,'icon-'+size+'.png'),await icon(path.join(at,art),scale,size));
+ // A build keeps most paintings inside packs. dist/ still has them whole.
+ const picture=[at,path.join(project,'dist')].map(folder=>path.join(folder,art)).find(existsSync);
+ for(const size of [180,192,512])writeFileSync(path.join(at,'icon-'+size+'.png'),await icon(picture,scale,size,fit));
  writeFileSync(path.join(at,'manifest.webmanifest'),JSON.stringify({
   name,short_name:short,id:'./',start_url:'./',scope:'./',display:'standalone',
   background_color:ground,theme_color:ground,

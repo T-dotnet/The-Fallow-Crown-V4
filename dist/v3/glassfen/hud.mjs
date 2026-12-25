@@ -1,7 +1,7 @@
 // Glassfen keeps the same controller, previews, markers, accessibility
 // announcements and combat rules. Only the permanent instruments change.
 import {createHud as fieldHud} from '../../v2/hud.mjs';
-import {isV4} from '../routes.mjs';
+import {editionName,isV4} from '../routes.mjs';
 import {battlePortrait,battleName} from '../../v4/ui/battle-portrait.mjs';
 import {turnCaption} from '../../v4/ui/orders.mjs';
 import {heroPortrait} from '../../shrine/portraits.mjs';
@@ -167,7 +167,7 @@ export function createHud(send){
   field.overlay(key,vm,who);
   const {paper}=field;
   for(const link of paper.querySelectorAll('a[href^="/v2/"]'))link.remove();
-  if(key==='menu')paper.querySelector('p').textContent='Standalone encounter · '+(isV4()?'Version 4a':'V3');
+  if(key==='menu')paper.querySelector('p').textContent='Standalone encounter · '+(isV4()?editionName():'V3');
   if(key==='guide'){
    // The campaign guide discusses progression beyond this encounter.
    // This standalone field book follows the same AP and turn rules.

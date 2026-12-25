@@ -7,6 +7,7 @@ import {skillSlots} from '/v4/company/setup.mjs';
 import {tree,links,ledger,learn,setFinal,forge} from '/v4/company/progress.mjs';
 import {palettes,colour,saveColour} from '/v4/company/skins.mjs';
 import {jewelArt} from '/v4/company/folios.mjs';
+import {editionName,illustratedRoot} from '/v4/company/routes.mjs';
 import {heroes} from '/v2/show/rehearsal.mjs';
 import {gearText,perkText,skillText,deploy} from '/v2/acts/kit.mjs';
 import {travel} from '/v2/acts/profile.mjs';
@@ -38,7 +39,7 @@ function onward(){
  const {id,title,act}=chapter,art='/v4/art/thumbs/'+(id==='kiln'&&act===4?'broken-kiln':id)+'.webp';
  if(from==='battle')return {href:door,art,label:'Return to',title};
  if(nav.early){const go=travel(id,'map');return {href:go.closing||go.launch,art,label:go.closing?'Watch ending':go.pending?'Resume':'Next battle',title}}
- if(nav.late){const held=!!camp.current?.battles[id];return {href:'/v4/lantern/?v=3&screen='+(held?'battle':'scene')+'&battle='+id,art,label:held?'Resume':'Next battle',title}}
+ if(nav.late){const held=!!camp.current?.battles[id];return {href:illustratedRoot()+'lantern/?v=3&screen='+(held?'battle':'scene')+'&battle='+id,art,label:held?'Resume':'Next battle',title}}
  const city=openCampaign('?v=3&battle='+id),held=city.pending.includes(id);
  return {href:city.link(held?'battle':'opening',id),art,label:held?'Resume':'Next battle',title};
 }
@@ -198,7 +199,7 @@ function render(keep=true){
   const b=root.querySelector('.c-body');if(b)b.scrollTop=scroll;
   if(old?.act)[...root.querySelectorAll('[data-act]')].find(n=>n.dataset.act===old.act&&n.dataset.val===old.val&&!n.disabled)?.focus({preventScroll:true});
  }
- document.title=(ui.open?nameOf(ui.pick)+' · ':'')+'Company · The Fallow Crown · Version 4a';
+ document.title=(ui.open?nameOf(ui.pick)+' · ':'')+'Company · The Fallow Crown · '+editionName();
 }
 const trial=()=>{
  const p=campaign.profile;if(!ui.open||ui.pick!=='mara'||ui.tab!=='gear'||!ui.choice)return p;

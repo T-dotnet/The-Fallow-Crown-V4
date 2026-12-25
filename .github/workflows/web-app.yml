@@ -1,4 +1,4 @@
-# Builds Version 4a (main) and Version 5 (the v5 branch) as installable web apps
+# Builds Versions 4a and 4b (main) and Version 5 (the v5 branch) as installable web apps
 # and publishes them to GitHub Pages. It only runs when started by hand, from
 # Actions → Web app → Run workflow. Set Settings → Pages → Source to
 # "GitHub Actions" first.
@@ -43,11 +43,13 @@ jobs:
           pip install pillow
       - name: Package V4a
         run: FALLOW_BUILD_DEPS="$RUNNER_TEMP/deps" node main/tools/stage-artifact.mjs "$RUNNER_TEMP/v4a"
+      - name: Package V4b
+        run: FALLOW_BUILD_DEPS="$RUNNER_TEMP/deps" node main/tools/stage-artifact.mjs "$RUNNER_TEMP/v4b" v4b
       - name: Package V5
         working-directory: v5
         run: ESBUILD="$RUNNER_TEMP/deps" node tools/stage-diorama.mjs "$RUNNER_TEMP/v5"
       - name: Assemble the site
-        run: FALLOW_BUILD_DEPS="$RUNNER_TEMP/deps" node main/tools/stage-web.mjs "$RUNNER_TEMP/site" "$RUNNER_TEMP/v4a" "$RUNNER_TEMP/v5"
+        run: FALLOW_BUILD_DEPS="$RUNNER_TEMP/deps" node main/tools/stage-web.mjs "$RUNNER_TEMP/site" "$RUNNER_TEMP/v4a" "$RUNNER_TEMP/v4b" "$RUNNER_TEMP/v5"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ runner.temp }}/site

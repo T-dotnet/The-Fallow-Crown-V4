@@ -7,7 +7,7 @@
  const q=new URLSearchParams(location.search);
  const edition=kind==='crown'||script.dataset.version==='1'||(kind==='chapter'&&q.get('v')==='1')?1:2;
  const data=document.documentElement?.dataset;
- const prefix=data?.illumination==='v4'?'/v4/':data?.campaign==='true'?'/v3/':'/v2/';
+ const prefix=data?.illumination==='v4'?data.cast==='v4b'?'/v4b/':'/v4/':data?.campaign==='true'?'/v3/':'/v2/';
  const title=edition===1?'/crown.html?screen=title':prefix+'menu/';
  const chapters=edition===1?'/crown.html?screen=chapters':prefix+'acts/';
  const screen=q.get('screen')||'';

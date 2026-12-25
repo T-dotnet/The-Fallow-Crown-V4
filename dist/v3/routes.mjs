@@ -6,12 +6,19 @@ export function campaign3(){
 export function isV4(){
  return globalThis.document?.documentElement?.dataset?.illumination==='v4';
 }
+// Version 4b is V4a with V5's figures. Only its pages have their own address.
+export function isV4b(){
+ return globalThis.document?.documentElement?.dataset?.cast==='v4b';
+}
+export function editionName(){
+ return isV4b()?'Version 4b':'Version 4a';
+}
 export function illustratedRoot(){
- return isV4()?'/v4/':'/v3/';
+ return !isV4()?'/v3/':isV4b()?'/v4b/':'/v4/';
 }
 export function saveEdition(edition){
  if(String(edition)==='1')return 'Version 1';
- if(isV4())return 'Version 4a · Shares saves with V2 and V3';
+ if(isV4())return editionName()+' · Shares saves with V2 and V3';
  return campaign3()?'Version 3 · Shares saves with V2':'Version 2 · Shares saves with V3';
 }
 const destinations=/^\/(?:v2\/(?:menu|jobs|map|town|diary|acts|scene|show)\/(?:battle\.html|index\.html)?|varda\/|lantern\/|prologue\/)(?=[?#]|$)/;
@@ -26,7 +33,7 @@ export function route(href,third=campaign3()){
 
 // For pages that need to identify the calling room in either edition.
 export function campaignPath(path=globalThis.location?.pathname||''){
- return path.replace(/^\/v[34]\/(menu|map|jobs|town|acts|scene|diary|show)\//,'/v2/$1/');
+ return path.replace(/^\/v(?:3|4b?)\/(menu|map|jobs|town|acts|scene|diary|show)\//,'/v2/$1/');
 }
 
 // Acts I and II use the illustrated diary's own film index. The later
