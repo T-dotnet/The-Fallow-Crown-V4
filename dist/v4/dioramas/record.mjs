@@ -16,13 +16,14 @@ export function openBattle(id,company,{memory}={}){
  let record=shelf(memory).battles[id]??null;
  return {
   get record(){return record},
-  formation:()=>({...company,turnOrder:'party',dungeon:{place:id,seed:1,floor:1,hp:{},boons:[...gifts],spent:[],supplies:3}}),
+  formation:()=>({...company,turnOrder:'party',dungeon:{diorama:id,seed:1,floor:1,hp:{},boons:[...gifts],spent:[],supplies:3}}),
   checkpoint(start,log,s){
    record=s.result?null:{formation:start,orders:log.map(([a,b])=>[a,b])};
    return write(next=>{
     if(record)next.battles[id]=record;else delete next.battles[id];
     if(s.result==='win'&&!next.won.includes(id))next.won.push(id);
    });
-  }
+  },
+  after:()=>({stage:'diorama'})
  };
 }

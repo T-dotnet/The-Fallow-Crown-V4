@@ -4,14 +4,16 @@ import {mechanisms} from '../../dungeon/land.mjs';
 import {terrain} from './terrain.mjs';
 import * as swamp from './swamp.mjs';
 import * as forest from './forest.mjs';
+import * as desert from './desert.mjs';
+import * as ship from './ship.mjs';
 
-const places={swamp,forest};
+const places={swamp,forest,desert,ship};
 export function tray(board){
- const {look}=places[board.dungeon.place];
- return {id:'dungeon',act:1,name:look.name,theme:'crypt',heroic:false,centre:[0,-.72],size:[6.85,5.9],chamfer:1.45,peaks:look.crest};
+ const {look}=places[board.dungeon.diorama];
+ return {id:'dungeon',act:look.table??1,name:look.name,theme:board.dungeon.diorama,heroic:false,centre:[0,-.72],size:[6.85,5.9],chamfer:1.45,peaks:look.crest};
 }
 export function buildLand(art,board){
- const {look,scenery}=places[board.dungeon.place];
+ const {look,scenery}=places[board.dungeon.diorama];
  return makeLand(art,board,{...look.light,paving:ctx=>terrain(ctx,look.ground),
   workshop:async()=>({landscape(ctx){scenery(ctx);mechanisms(ctx)}})});
 }

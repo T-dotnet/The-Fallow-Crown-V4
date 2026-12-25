@@ -11,7 +11,7 @@ function flight(b,a,next,{lantern,varda}){
  const stair=b.stair?.(a.id,next.id);
  // Sizes come from each terrain builder. Offset the vertical stroke
  // slightly towards the low landing to clear the projecting metal lip.
- if(b.dungeon?.place){
+ if(b.dungeon?.diorama){
   // Cut steps on dressed stone, a grassy slope on open ground.
   if(stair)return a.paved||next.paved?{n:3,start:.23,end:.5,lip:true}:{start:.16,end:.5,ramp:true};
   if(a.kind==='water')return {n:3,start:.239,end:.48,lip:true};

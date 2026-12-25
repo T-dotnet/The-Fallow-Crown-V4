@@ -10,7 +10,7 @@ const gentleRadius=6.6;
 
 // Measure the chamfered tray along the focus axis. The window may include
 // substantial empty tabletop on a phone or after rotating a narrow map.
-function wideScene(view,model,radius,briefing){
+function wideScene(view,model,radius,briefing,ratio){
  const slope=.13;
  let near=-Infinity,far=Infinity;
  for(const corner of outline(0,0,model||glassfen)){
@@ -18,6 +18,11 @@ function wideScene(view,model,radius,briefing){
   const d=x*slope+z;
   near=Math.max(near,d);
   far=Math.min(far,d);
+ }
+ // On a castle the tray runs far beyond the frame. Measure what is in view.
+ if(model?.scale&&!briefing){
+  const seen=.62*view.span*ratio/Math.sin(view.pitch);
+  near=Math.max(1,Math.min(near,seen));far=Math.min(-1,Math.max(far,-seen));
  }
  const half=(near-far)*.5;
  // Keep the full tray, including raised scenery and the front rank, in
@@ -61,7 +66,7 @@ export function lensView(view,opts){
    radius:radius*boost*strength,guards:[]}};
  }
 
- const band=wideScene(view,opts.model,radius,opts.briefing);
+ const band=wideScene(view,opts.model,radius,opts.briefing,height/width);
  const k=cast?.length||view.procession?smooth(1.03,2.2,push):0;
  if(!k)return {...view,focusBand:band};
  // Processions lift the spirit off the board. Track the camera's point

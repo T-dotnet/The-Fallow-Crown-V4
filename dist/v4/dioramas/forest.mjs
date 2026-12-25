@@ -6,20 +6,30 @@ import {star,arch,slab,rush,tassels} from '../../shrine/road-craft.mjs';
 import {ENAMEL} from '../../shrine/materials.mjs';
 import {pier,ear} from '../../shrine/lapidary.mjs';
 import {limb,spray,blade,foliage} from './foliage.mjs';
-import {tuft} from './terrain.mjs';
+import {dome,ogee,belfry,cross,candles,standard} from './holy.mjs';
 
-const pale=['cbb28f','b49c80','dcc59d','c2a886'],bone=['efe2bf','d8c49a','f8efd2','c3ab82'];
+const pale=['cbb28f','b49c80','dcc59d','c2a886'],bone=['9fabb0','8e9aa0','b2bdc0','7f8b92'];
 export const look={
- name:'The Stag Gate',crest:[[-6.4,5.15,-2.4],[-3.4,5.9,-2.6],[0,6.25,-5],[4.9,5.4,-4.6]],
+ name:'The Stag Gate',crest:[[-6.4,5.15,-2.4],[-3.4,5.9,-2.6],[0,6.9,-5.3],[4.9,5.6,-4.8]],
  light:{act:'The Stag Gate',kind:'quarry',dusk:.05,mist:.03,horizon:'7b8a4a',sunrise:'f2cf7c',sky:'4d7a5a',deep:'0d3433',shoal:'3f8a6d',skyDistance:11.4,
   stone:['a39c8c','b3aa96','978f82','c0b69c'],wall:['5b5a50','6a675a','4d4f49','77725f'],lacquer:'205c46',leaf:'ffe29a',glow:'ffe08a',metal:'b98a3c',flame:[0,3,-4]},
- ground:{rock:['626c75','727b82','565f6b','7f878c','6a7278'],flag:['717d86','828d94','66737e','8f999e'],soil:['6a4a34','785540'],
+ ground:{beds:['6b5138','7c6043','5a4a34','8a6d4b','5f6640'],drape,rock:['626c75','727b82','565f6b','7f878c','6a7278'],flag:['717d86','828d94','66737e','8f999e'],soil:['6a4a34','785540'],
   turf:['5d7a34','6d8a3a','527030','7d9440'],blades:['86a344','a5b84e','6a8d3c','c2c765','55793a'],wear:['e0b04a','c4682e','f0d27a'],enamel:'2a6a4c',
   rough(m,r,p){for(let i=0;i<3;i++)fern(m,r,shift(p,r(-.38,.38),0,-.36+.07*i),r(.3,.42))}},
  leaves:{leafDark:'14322a',leafShade:'2c5f34',leafBody:'8fa336',leafLight:'f6dc72',leafTurn:'e2702a',barkDark:'241d2c',barkBody:'6b4f42',barkLight:'e6b878'},
  copper:{leafDark:'3a1a2a',leafShade:'87301f',leafBody:'d8742a',leafLight:'ffd06a',leafTurn:'b9c04a',barkDark:'241d2c',barkBody:'6b4f42',barkLight:'e6b878'},
  fir:{leafDark:'0d2632',leafShade:'1a4a48',leafBody:'3f7f5a',leafLight:'c3cf7c',leafTurn:'8fae58',barkDark:'241d2c',barkBody:'5f4a40',barkLight:'c99e6a'}
 };
+// Ivy has the cliffs. Its leaves turn at the ends.
+function drape(m,r,P,drop){
+ for(let i=0;i<3;i++){
+  let x=r(-.4,.4),y=.02;const l=drop*r(.55,1),n=Math.round(l/.075);
+  for(let j=0;j<n;j++){
+   x+=r(-.04,.04);y-=l/n;const s=j%2?1:-1,k=r(.045,.075),q=P(x+s*.035,y,.565+r(0,.05)),c=j>n-3?r.pick(['d8742a','e2a83a']):r.pick(['3f6b34','568a3c','78a043','2f5a38']);
+   m.quad(q,shift(q,k*s,k*.5,.015),shift(q,k*1.5*s,-k*.3,.02),shift(q,k*.5*s,-k,.03),c,CLOTH);
+  }
+ }
+}
 function fern(m,r,p,k){
  for(let i=0;i<7;i++){
   const a=i*TAU/7+r(-.2,.2),at=t=>arc(p,a,k*t,k*(1.1*t-1.15*t*t));
@@ -82,9 +92,9 @@ function stag(m,r,P){
   const s=[cos(a)*.085,sin(a)*.085];for(const e of [-1,1])m.tri(p,q,shift(c,s[0]*e,s[1]*e,-.05),e>0?(j+i)%3?gold:gilt:brass,METAL),m.tri(p,q,c,(j+i)%3===1?'2d7a52':gilt,(j+i)%3===1?ENAMEL:METAL);
  }
  star(m,P(0,.33,.37),.1,'ffe9a8',8,'xy',GLOW);
- // The sun between the antlers.
- const c=P(0,1.52,.02);m.ring(c,.0,.2,'c23a1e',ENAMEL,28,'xy');m.ring(shift(c,0,0,.01),.2,.25,gilt,METAL,28,'xy');
- for(let i=0;i<16;i++){const a=i*TAU/16,l=i%2?.36:.46;m.tri(shift(c,.27*cos(a-.1),.27*sin(a-.1),.01),shift(c,.27*cos(a+.1),.27*sin(a+.1),.01),shift(c,l*cos(a),l*sin(a),.01),i%2?gold:gilt,METAL)}
+ // The cross that the huntsman saw between the antlers.
+ const c=P(0,1.52,.02);m.ring(shift(c,0,0,-.02),.0,.4,'8e1f1c',ENAMEL,28,'xy');m.ring(shift(c,0,0,.01),.38,.44,gilt,METAL,28,'xy');cross(m,shift(c,0,-.34,.05),.72);
+ for(let i=0;i<16;i++){const a=i*TAU/16,l=i%2?.54:.64;m.tri(shift(c,.44*cos(a-.1),.44*sin(a-.1),.01),shift(c,.44*cos(a+.1),.44*sin(a+.1),.01),shift(c,l*cos(a),l*sin(a),.01),i%2?gold:gilt,METAL)}
 }
 function gate(m,r){
  const P=(x,y,z=0)=>[x,y,z],R=1.42,S=.72;
@@ -98,7 +108,10 @@ function gate(m,r){
  arch(m,r,P(0,S,.1),R,R+.07,0,PI,.36,gold,METAL,34);arch(m,r,P(0,S,.13),R+.07,R+.33,0,PI,.44,pale,STONE,17);arch(m,r,P(0,S,.16),R+.33,R+.38,0,PI,.46,gilt,METAL,34);
  for(let i=0;i<17;i++){const a=PI*(i+.5)/17,c=at(a,R+.2,.14),k=.07;m.fan([shift(c,-k,0),shift(c,0,-k),shift(c,k,0),shift(c,0,k)],i%4===0?'a8301e':i%2?gilt:'2d7a52',i%2&&i%4?METAL:ENAMEL,shift(c,0,0,.035))}
  for(const s of [-1,1]){pier(m,P(s*(R+.2),.02,.08),S+.02,.15,'dcc59d');m.box(P(s*(R+.2),S+.03,.02),[.46,.08,.5],gold,METAL)}
- stag(m,r,(x,y,z=0)=>P(x*.86,1.0+y*.86,.02+z*.86));
+ stag(m,r,(x,y,z=0)=>P(x*.78,.86+y*.78,.02+z*.8));
+ // A painted gable closes the arch, and a gold dome stands on it.
+ ogee(m,P(0,S+R+.22,.06),1.15,.86,'8e1f1c',{icon:true,deep:.4});dome(m,P(0,S+R+.72,-.3),.42,{kind:'gold',drum:.42});
+ for(const s of [-1,1])dome(m,P(s*1.18,S+R*.62+.36,-.2),.24,{kind:'blue',drum:.3});
 }
 function cascades(ctx,runs,pools){
  const {art,root,updates}=ctx,pos=[],uv=[],mode=[],clock={value:0};
@@ -139,11 +152,13 @@ export function scenery(ctx){
  const solid=q=>{const c=b.solids.find(c=>c.id===q);return [c.x,c.y,c.z]};
  const plant=(name,material,draw,cut=true)=>{const m=new Forge();draw(m);const o=m.bake(root,material);o.name=name;if(cut)ctx.cutaways.push({o});return o};
  landmark('The stag gate',[0,2.38,-5.12],m=>gate(m,r));
+ for(const s of [-1,1])landmark('Bell arcade '+s,[s*2.42,2.38,-5.2],m=>belfry(m,r,zero,{w:.82,h:1.12,size:.25}));
+ standard(ctx,shift(b.point('D2'),-.36,0,-.36),1.35);standard(ctx,shift(b.point('I2'),.36,0,-.36),1.35);
  const crown=plant('The joined oaks',green,m=>{
   for(const s of [-1,1]){
-   const p=[s*2.62,2.36,-5.2],P=(x,y,z=0)=>shift(p,-s*x,y,z);
+   const p=[s*3.55,1.98,-5.3],P=(x,y,z=0)=>shift(p,-s*x,y,z);
    roots(m,r,p,.95);
-   const at=limb(m,[P(0,-.2),P(-.05,.4,.02),P(-.14,1.1,.05),P(.1,1.8,0),P(.72,2.5,-.03),P(1.6,2.98,s*.08),P(2.55,3.15,s*.12)],[.36,.3,.22,.2,.17,.12,.05],.13,3);
+   const at=limb(m,[P(0,-.2),P(-.05,.4,.02),P(-.14,1.1,.05),P(.1,1.8,0),P(.6,2.6,-.03),P(1.2,3.15,s*.08),P(1.75,3.4,s*.12)],[.36,.3,.22,.2,.17,.12,.05],.13,3);
    boughs(m,r,at,.36,.6,4,{k:.95,out:.95,up:.5,side:s*PI/2,wide:2.3,size:.95});
    boughs(m,r,at,.62,1,5,{k:.85,out:.42,up:.52,side:0,wide:3,size:.9});
   }

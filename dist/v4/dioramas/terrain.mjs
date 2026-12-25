@@ -1,10 +1,11 @@
 // Ground cut into columns. Dressed stone carries the gold line and the gilded
 // steps of the first battle. Turf spills over bare rock, and slopes where the
 // climb is a single step.
-import {PI,TAU,sin,cos,mix,arc,shift,tint,blend,lerp,STONE,METAL,WOOD,CLOTH,GLAZE,gold,gilt,brass} from '../../shrine/forge.mjs';
+import {PI,TAU,sin,cos,mix,arc,shift,tint,blend,lerp,STONE,METAL,WOOD,CLOTH,GLAZE,GLOW,gold,gilt,brass} from '../../shrine/forge.mjs';
 import {slab,dressFace,local,strut,cord} from '../../shrine/road-craft.mjs';
 import {ENAMEL} from '../../shrine/materials.mjs';
-import {verge,sluice,ear} from '../../shrine/lapidary.mjs';
+import {verge} from '../../shrine/lapidary.mjs';
+import {niche} from './holy.mjs';
 
 const ways=[[0,1],[1,0],[0,-1],[-1,0]],pale=['8b97a0','98a3aa','7f8b96'];
 const timbers=['7c4b2b','8f5733','6a3f29','9a6236'];
@@ -30,12 +31,35 @@ export function planking(m,r,t,b,{rope=false}={}){
   if(rope){cord(m,P(s*.47,.36,-.4),P(s*.47,.36,.4),.017,.1);cord(m,P(s*.47,.36,.4),P(s*.47,.36,.6),.017,.02)}
  }
 }
+// A square of a ship: planks on top, courses of planking where a side shows.
+function deck(m,r,t,at,{deck:planks,side,glint}){
+ const p=[t.x,t.y,t.z];
+ m.box(shift(p,0,-t.y/2-.12,0),[.97,t.y+.1,.97],side[0],GLAZE);
+ for(let i=0;i<6;i++){
+  const z=(i-2.5)/6,cut=r(-.3,.3),c=r.pick(planks);
+  for(const [a,b] of [[-.498,cut-.006],[cut+.006,.498]]){m.box(shift(p,(a+b)/2,-.035+r(-.007,.004),z),[b-a,.07,.156],tint(c,r(.9,1.1)),GLAZE);for(const e of [-.035,.035])m.oval(shift(p,(a<0&&b<.4?a+.04:b-.04),.002,z+e),[.009,.006,.009],brass,METAL,5,3)}
+ }
+ for(let j=0;j<4;j++){
+  const n=at(t,...ways[j]),P=local(p,j*PI/2),yaw=j*PI/2,rise=n&&n.level-t.level,joined=!!n&&!!t.links?.includes(n.id);
+  if(rise===1&&joined)for(let i=0;i<2;i++){
+   const h=.38*(i+1)/3,z=.23+.135*i;
+   m.box(P(0,h-.02,z+.0675),[.8,.04,.15],r.pick(planks),GLAZE,yaw);m.box(P(0,h/2-.02,z+.09),[.76,h,.1],side[1],GLAZE,yaw);m.box(P(0,h-.02,z-.006),[.8,.03,.014],i?gilt:gold,METAL,yaw);
+   for(const s of [-1,1])m.box(P(s*.43,h/2+.03,z+.0675),[.06,h+.1,.16],side[2],GLAZE,yaw);
+  }
+  const drop=t.y-(n?.y??0);if(drop<.3)continue;
+  const rows=Math.max(1,Math.round(drop/.19));
+  for(let i=0;i<rows;i++)m.box(P(r(-.01,.01),-.09-i*drop/rows,.485+.012*(i%2)),[1,drop/rows-.012,.05],tint(r.pick(side),r(.85,1.12)),GLAZE,yaw);
+  m.box(P(0,-.05,.525),[1.01,.055,.035],gold,METAL,yaw);m.box(P(0,-.12,.522),[1.01,.03,.03],brass,METAL,yaw);
+  if(rise<=-2&&!joined)for(const x of [-.25,.25]){m.panel([P(x-.1,-.62,.535),P(x+.1,-.62,.535),P(x+.1,-.34,.535),P(x,-.24,.535),P(x-.1,-.34,.535)],glint,GLOW,.01);for(const e of [-.12,0,.12])m.rod(P(x+e,-.64,.55),P(x+e,-.3+(e?0:.08),.55),.012,.012,gold,METAL,5)}
+ }
+}
 export function terrain(ctx,look){
  const {board:b,base:m,r}=ctx,ground=new Map([...b.cells,...b.solids].map(c=>[c.col+','+c.row,c]));
  const at=(t,x,z)=>ground.get((t.col+x)+','+(t.row+z));
  const dry=c=>c&&c.kind!=='water'&&c.kind!=='bridge';
  for(const t of ground.values()){
-  const g=look.zone?.(t)??look,{rock,flag,soil,turf,blades,wear,tufts=58,tongue=1}=g,p=[t.x,t.y,t.z],solid=!t.links;
+  const g=look.zone?.(t)??look,{rock,flag,soil,turf,blades,wear,tufts=58,tongue=1,beds}=g,p=[t.x,t.y,t.z],solid=!t.links;
+  if(g.deck){deck(m,r,t,at,g);continue}
   if(t.kind==='bridge'){planking(m,r,t,b,{rope:t.level>0});if(!t.level)continue;continue}
   if(t.kind==='water'){
    if(!t.level){
@@ -46,7 +70,7 @@ export function terrain(ctx,look){
    // A basin of a spring, lined with stone. The water itself is laid by the scene.
    m.box(shift(p,0,-t.y/2-.14),[1,t.y+.02,1],r.pick(rock));
   }else{
-   m.box(shift(p,0,-t.y/2-.1),[.98,t.y+.06,.98],r.pick(rock));
+   m.box(shift(p,0,-t.y/2-.1),[.98,t.y+.06,.98],beds&&!t.paved?beds[0]:r.pick(rock),beds&&!t.paved?GLAZE:STONE);
    const head=m.tags.length;
    if(t.paved){slab(m,r,p,1,1,.16,r.pick(flag),0,.05);dressFace(m,head,p)}
    else{
@@ -74,18 +98,20 @@ export function terrain(ctx,look){
    if(drop<.3||(n&&dry(n)&&t.y-n.y<.02))continue;
    const joined=n&&t.level-n.level===1&&n.links?.includes(t.id);
    if(!joined){
-    if(t.paved&&drop>1.25&&(t.col+t.row)%2===0&&(j===0||j===3)){
-     m.box(P(0,-drop/2-.12,.45),[1.01,drop+.02,.12],tint(rock[0],.7),STONE,yaw);
-     const F=(x,y,z=0)=>P(x,y,.44+z);sluice(m,F,drop);ear(m,(x,y,z=0)=>F(x*.7,-1.1+y*.68,.11+z*.7));
-     for(const s of [-1,1])for(let y=.16;y<drop;y+=.36)slab(m,r,P(s*.45,-y,.5),.16,.2,.4,r.pick(rock),yaw,.03);
-    }else{
+    // White stone has an arched door in every face, the way it does at Glassfen.
+    if(t.paved&&drop>.7)niche(m,r,p,yaw,drop,flag,t.col+t.row+j);
+    else{
      // Bedded rock: broad courses that lean out of the face, no two alike.
      const rows=Math.max(1,Math.round(drop/.4));
      for(let i=0;i<rows;i++)for(let k=0;k<3;k++){
       const w=r(.3,.5),x=(k-1)*.33+r(-.06,.06),y=-.1-i*drop/rows;
-      slab(m,r,P(x,y+r(-.05,.03),.46+r(-.03,.07)),w,r(.16,.3),drop/rows+.1,r.pick(rock),yaw+r(-.14,.14),.06);
+      if(beds&&!t.paved){
+       // Sandstone keeps one colour for each bed all the way round the hill.
+       const n=3;for(let q=0;q<n;q++){const Y=t.y+y-q*drop/rows/n,c=beds[((Math.round(Y*7.9)%beds.length)+beds.length)%beds.length];slab(m,r,P(x+r(-.03,.03),y-q*drop/rows/n,.46+r(-.03,.05)+(q%2)*.025),w+.06,r(.14,.22),drop/rows/n+.03,tint(c,r(.9,1.08)),yaw+r(-.08,.08),.035,GLAZE)}
+      }else slab(m,r,P(x,y+r(-.05,.03),.46+r(-.03,.07)),w,r(.16,.3),drop/rows+.1,r.pick(rock),yaw+r(-.14,.14),.06);
      }
     }
+    if(!t.paved)g.drape?.(m,r,P,drop,!n||n.kind==='water');
     // Loose blocks break the line where a cliff meets the water.
     if(!n||n.kind==='water')for(let i=0;i<2;i++)slab(m,r,P(r(-.45,.45),-t.y+r(.05,.2),.6+r(0,.16)),r(.2,.42),r(.16,.32),.4,r.pick(rock),r(0,3),.06);
    }

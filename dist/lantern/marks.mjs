@@ -10,7 +10,7 @@ function height(b,s,u){
   if(b.id==='firebird')return u.id==='boss'?5.01:3.35;
   return u.id==='boss'?4.2:2.06;
  }
- return u.side==='hero'?1.64:u.id==='thorn'?1.34:1.7;
+ return u.side!=='enemy'?1.64:u.id==='thorn'?1.34:1.7;
 }
 export function makeMarks(node,board,rules,world){
  const pool=new Map();
@@ -82,7 +82,7 @@ export function makeMarks(node,board,rules,world){
    const effect=u.guard||u.ward?'guard':u.egg?'phase':'';
    const badge=u.egg?'◷ '+u.hatch:effect?glyph(effect):'';
    const ship=board.boss&&birdParts.includes(u.id);
-   const label=parts(u.name,u.hp+' / '+u.max+' HP',u.at,u.egg?'Hatches in '+u.hatch+' rounds':u.guard?'Guarding':u.ward?'Warded':'');
+   const label=parts(u.name,u.hp+' / '+u.max+' HP',u.at,u.side==='captive'?'Captive · Stand beside the cage to free':u.egg?'Hatches in '+u.hatch+' rounds':u.guard?'Guarding':u.ward?'Warded':'');
    const scale=w/(world.art.camera.right-world.art.camera.left);
    let x=origin[0],y=origin[1]-(small?8:13);
    if(face){

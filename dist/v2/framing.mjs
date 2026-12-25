@@ -6,6 +6,8 @@ import {campaign3,isV4} from '../v3/routes.mjs';
 import {valleyVista} from '../v3/valleys/vistas.mjs';
 import {capitalVista} from '../v3/capital/vistas.mjs';
 
+// A castle is wider than a hall. The closest view shows the same few tiles.
+const broad=board.scale||1;
 export const homeAngle=glassfen?-.367:-.092;
 const profiles=isV4()?await import('../v4/scene/profile.mjs'):null;
 export const model=profiles&&await profiles.profileFor(board,document.documentElement.dataset);
@@ -156,7 +158,7 @@ export function panCourt(cam,size,bounds,dx,dy){
 // and magnification together also covers two fingers moving in parallel.
 export function zoomCourt(cam,size,bounds,factor,level,from,to=from){
  const prev=frameCourt(...size,cam,bounds);
- cam.zoom=clamp(cam.zoom*factor,.72,3.35);
+ cam.zoom=clamp(cam.zoom*factor,.72,3.35*broad);
  if(!from)return settle(cam,size,bounds);
  const [x,z]=planePoint(from.x,from.y,level,prev,...size);
  const view=frameCourt(...size,cam,bounds);
@@ -184,7 +186,7 @@ export function turnCourt(cam,size,bounds,angle,focus){
  // screen. At overview distance, retain the full-board fit at each yaw.
  if(cam.zoom>1.09){
   const base=view.span*cam.zoom;
-  cam.zoom=clamp(base/prev.span,1.09,3.35);
+  cam.zoom=clamp(base/prev.span,1.09,3.35*broad);
   view.span=base/cam.zoom;
  }
  const [tx,tz]=planePoint(x,y,.62,view,...size);
@@ -193,6 +195,7 @@ export function turnCourt(cam,size,bounds,angle,focus){
 
 // Keep an inspected square and the standing figure inside the free area
 // between the HUD rails. Merely changing selection preserves the zoom.
+// A number in place of true asks for that exact zoom.
 export function frameSquare(cam,size,bounds,id,sea,height=0,focus=false){
  const q=cell(id);if(!q)return false;
  const area=safeRect(size,bounds),w=size[0];
@@ -201,7 +204,7 @@ export function frameSquare(cam,size,bounds,id,sea,height=0,focus=false){
  if(focus){
   const base=frameCourt(...size,{...cam,zoom:1},bounds);
   const desired=Math.min((area.right-area.left)/5.68,room/3.34);
-  cam.zoom=clamp(desired*base.span/w,1.31,2.77);
+  cam.zoom=focus===true?clamp(desired*base.span/w,1.31,2.77*broad):focus;
  }
  const v=frameCourt(...size,cam,bounds);
  const [px,py]=screenPoint([q.x,y,q.z],v,...size);
