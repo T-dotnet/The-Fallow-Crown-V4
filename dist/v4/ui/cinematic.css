@@ -8,6 +8,9 @@
 #play .cine-enter{position:fixed;z-index:6;left:50%;top:70%;pointer-events:auto}
 #play .cine-enter[hidden],.cine[hidden]{display:none}
 #play.cinematic > :not(#court,#persistence,.cine){opacity:0!important;pointer-events:none!important}
+/* So are the dark bands behind them. The battle drops those for each order and
+   brings them back after it, which would pulse across the film. */
+#play.cinematic::before,#play.cinematic::after{display:none!important}
 #play .cine{position:fixed;inset:0;z-index:20;overflow:hidden;touch-action:none;cursor:none}
 #play .cine.awake,#play .cine:focus-within{cursor:default}
 /* Dark corners, a cool sky and a warm floor. */

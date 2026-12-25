@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeDirector,fit,slowMotion,arrival,dwell} from './dist/v4/ui/cinematic-camera.mjs';
@@ -137,4 +138,9 @@ test('The curtain call circles the winning company once and comes to rest',()=>{
  assert.ok(framed(shots.at(-1),chest('D9')));
  assert.ok(shots.at(-1).yaw-shots[120].yaw>.05,'still turning midway');
  assert.deepEqual(pose(at(11)),pose(at(14)));
+});
+
+test('The film hides the console shading, which otherwise comes and goes with each order',()=>{
+ const css=readFileSync(new URL('./dist/v4/ui/cinematic.css',import.meta.url),'utf8');
+ assert.match(css,/#play\.cinematic::before,#play\.cinematic::after\{display:none!important\}/);
 });

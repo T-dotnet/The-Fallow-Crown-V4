@@ -169,9 +169,11 @@ function details(m,tidal,openWater){
   for(const id of ['G1','J1'])pennant(m,shift(point(id),id==='G1'?-.38:.38,-.025,-.36),1.29,-.3,true);
   return;
  }
- for(const [x,y,z,h] of [[-2.75,1.26,-2.36,1.56],[5.62,1.22,-.02,2.47],[.34,2,-2.58,1.82],[5.2,2,-2.77,1.62]]){
+ for(const [x,y,z,h,short] of [[-2.75,1.26,-2.36,1.56,true],[5.62,1.22,-.02,2.47],[.34,1.88,-2.58,1.94],[5.2,1.78,-2.77,1.84]]){
   if(x>5.5)stone(m,[x,y,z],.46,.75,y+.12,r.pick(rock));
-  pennant(m,[x,y,z],h,-.3,h<1.6);
+  // The western standard is past the terrace edge, so it needs its own footing.
+  if(x<0){m.box([x,(y-.18)/2,z],[.38,y+.06,.4],rock[1]);m.box([x,y-.03,z],[.46,.06,.46],slate[1])}
+  pennant(m,[x,y,z],h,-.3,short);
  }
  if(tidal)return;
  for(const t of field){
