@@ -12,6 +12,8 @@ The default Gentle lens softens figures and scenery according to their depth. It
 
 Travel through five acts, train companions and use the weather to turn a fight. Try Frost on a wet enemy or send lightning along a flooded channel. In V3, winning the first three battles of Act IV and the final battle of Act V on Standard unlocks a separate **Heroic** challenge for each victory. Each has a new opponent, voiced scenes and a summon to earn. Return to that chapter to choose your challenge. The Standard ending stays available.
 
+**Castle Siege** is on the title screen from the start. Take Harrow Keep, a castle on a board four times the size of a dungeon hall, by the drawbridge, the fallen wall or the siege tower. [How it works](START-HERE.md#castle-siege).
+
 **Hard Mode and Dungeon Mode** open on the title screen once you win the last battle of Act V. Hard Mode makes every enemy tougher. Dungeon Mode is a run of 15 generated battles with new creatures and puzzles, and a boss on floors 5, 10 and 15. [How they work](START-HERE.md#hard-mode-and-dungeon-mode)
 
 ## Original edition

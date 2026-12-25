@@ -164,6 +164,17 @@ In V1, tap an order and a tile, then tap the same tile or Confirm. The Targets l
 
 The game stores one autosave and four manual slots in this browser on this device. The first launch migrates saves from the standalone battles. Use a manual slot before starting a new campaign. The public URL and localhost have separate storage.
 
+### Castle Siege
+
+**Harrow Keep** is one battle on a 26×22 board, four times the area of a dungeon hall. Choose **Castle Siege** on the title screen. It is open from the start and uses your current company. Nothing you win or lose there changes the campaign.
+
+- Get in by the drawbridge, by the fallen wall to the west, or from the siege tower onto the wall walk.
+- Defeat the Castellan on the great tower, then open the barred door behind him. You have 30 rounds.
+- Each guard holds a post until a hero comes near or draws blood.
+- The view opens beside your company. Zoom out, or press Home, to see the whole castle. Drag to look around.
+
+`dist/siege/` holds the board, the scenery and the save. To look at the castle without starting a siege, open `/v4/dungeon/?capture&siege`.
+
 ### Hard Mode and Dungeon Mode
 
 Win **The Crown Dam**, the last battle of Act V, to unlock both modes on the title screen. An earlier win in any manual slot counts too. Starting a new game doesn’t lock them again.
@@ -178,7 +189,7 @@ Win **The Crown Dam**, the last battle of Act V, to unlock both modes on the tit
 | 6–10 | The Ember Foundry | Cindermane, the Furnace Lion |
 | 11–15 | The Hollow Court | The Hollow King, a mega boss with three forms |
 
-Between bosses you face straight battles and four kinds of puzzle: wake the sigils in the order the wall describes, light braziers that also turn over their neighbours, hold every plate at once, or take the key to a locked vault. Creatures under the river appear nowhere else in the game.
+Between bosses you face straight battles and four kinds of puzzle: wake the sigils in the order the wall describes, light braziers that also turn over their neighbours, hold every plate at once, or take the key to a locked vault. Creatures under the river appear nowhere else in the game, except for the few that garrison Harrow Keep.
 
 The company keeps its wounds between floors. It recovers 20% HP after each win and everything after a boss. Choose one of three gifts on every landing. A spare lamp lets you retry a lost floor, and each boss gives you another. The run saves after every order, so you can leave and resume. It copies your company when you begin and never changes your campaign.
 
