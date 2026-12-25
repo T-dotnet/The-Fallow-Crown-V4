@@ -55,6 +55,8 @@ test('The V4 campaign uses current entry pages and shared assets with local docu
  const pages=[...illuminatedPages()];
  assert.equal(pages.length,15);
  const cover=read('v4/index.html');
+ // The map opens from Chapters, and the summons from the diary.
+ assert.doesNotMatch(cover,/World Map|v4\/summons\//);
  pages.push({file:'v4/index.html',html:cover},{file:'v4/menu/index.html',html:cover});
  for(const {file,html} of pages){
   assert.equal(read(file),html,'Regenerate '+file+' with node tools/stage-v4.mjs');
