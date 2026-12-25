@@ -172,6 +172,8 @@ Win **The Crown Dam**, the last battle of Act V, to unlock both modes on the tit
 
 Between bosses you face straight battles and four kinds of puzzle: wake the sigils in the order the wall describes, light braziers that also turn over their neighbours, hold every plate at once, or take the key to a locked vault. Creatures under the river appear nowhere else in the game.
 
+**Begin the descent** opens **Choose your company**. Mara always leads, and up to two companions you have hired can join her. The screen starts with your campaign party. With two already chosen, tapping a third swaps out the one you chose first. Your choice lasts for the whole run and doesn’t change the campaign party. Gems and relics stay with their places, so a companion uses whatever is fitted to the place they take.
+
 The company keeps its wounds between floors. It recovers 20% HP after each win and everything after a boss. Choose one of three gifts on every landing. A spare lamp lets you retry a lost floor, and each boss gives you another. The run saves after every order, so you can leave and resume. It copies your company when you begin and never changes your campaign.
 
 The **Dungeon** tab in Chapters lists all 15 floors. Open any floor on its own there at any time, in halls that stay the same. Your company arrives unhurt, with a gift for each floor above. The list ticks off floors you have won, holds the floor you left and, once Dungeon Mode is unlocked, also opens the full run.
