@@ -211,3 +211,11 @@ body[data-page=title] #folio {overflow:auto}
  .front nav .primary {outline:2px solid}
  .front h1::after {display:none}
 }
+/* Two modes open after the last battle. Until then a key marks them. */
+.front nav .trials {font-size:.86em;color:#ffd98f}
+.front nav .trials::before {order:1}
+.front nav .trials button {gap:.4em;padding-inline:.62em;white-space:nowrap}
+.front nav .trials #hard-mode {order:2}
+.front nav .trials .locked {color:#c9b68e}
+.front nav .trials .sigil {width:1em;height:1em;flex:none}
+.front nav .trials::before {content:"";flex:none;display:block;width:.34em;height:.34em;background:#f24824;transform:rotate(45deg)}

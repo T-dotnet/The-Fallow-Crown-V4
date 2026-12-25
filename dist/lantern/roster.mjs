@@ -39,6 +39,7 @@ export const squad=s=>s.units.filter(u=>u.side==='hero'&&u.hp>0);
 export const unit=(s,id)=>s.units.find(u=>u.id===id);
 export const standing=(s,at)=>s.units.find(u=>u.hp>0&&u.at===at&&!(s.airborne&&birdParts.includes(u.id)));
 export const final=id=>Object.hasOwn(limits,id);
+import {cast as dungeonCast,limitOf} from '../dungeon/rules.mjs';
 import {bonuses} from '../v4/company/traits.mjs';
 export function encounter(board,profile={}){
  const {gems={},cleared=[],pursuit={}}=profile;
@@ -61,7 +62,8 @@ export function encounter(board,profile={}){
   if(id==='mara')prepare(u,profile.training);
  }
  bonuses(profile.training,units);
- if(board.heroic)lordParts(board,add);
+ if(board.dungeon)dungeonCast(board,add);
+ else if(board.heroic)lordParts(board,add);
  else if(bird){
   add(['boss','The Phoenix',84,14,16,0,'Sunfall','Leaves the perch to dive. An intact egg can revive the phoenix.'], 'fire');
   for(const side of arms)add([side,(side==='left'?'West':'East')+' wing',19,9,14,0,'Cinder wind',
@@ -92,5 +94,5 @@ export function encounter(board,profile={}){
   ...fieldKit(units,profile),call:late&&(cleared.includes('firebird')||pursuit.phoenix===true),rescued,evacuated:0,
   ...(id==='kiln'?{buried:[]}:{}),
   ...(board.heroic?{heroic:true}:{}),
-  limit:board.heroic?lordTrial(id).limit:({kiln:6,mooring:6,quarry:9,rimeway:10,stormlift:9,firebird:14,rampart:8,seedvault:8,daybreak:10})[id]};
+  limit:board.dungeon?limitOf(board):board.heroic?lordTrial(id).limit:({kiln:6,mooring:6,quarry:9,rimeway:10,stormlift:9,firebird:14,rampart:8,seedvault:8,daybreak:10})[id]};
 }

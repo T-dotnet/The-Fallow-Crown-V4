@@ -31,7 +31,7 @@ export async function profileFor(board,{encounter,gallery}){
  if(gallery)return null;
  if(encounter==='glassfen')return glassfen;
  if(!encounter)return choir;
- if(encounter==='lantern'){
+ if(encounter==='lantern'||encounter==='dungeon'){
   if(quarryDisplay(board))return quarry;
   return (await import('./heights.mjs')).heightsProfile(board);
  }

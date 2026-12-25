@@ -4,6 +4,8 @@ import {callReason} from '../v3/summons/targeting.mjs';
 import * as lord from '../v3/heroic/rules.mjs';
 import {standing,unit,squad,arms,birdParts,final} from './roster.mjs';
 import {limits,byId} from './story.mjs';
+import {endurance} from '../trials/hard.mjs';
+import * as depths from '../dungeon/rules.mjs';
 import * as errand from './village-tactics.mjs';
 import {orders,fireproof,network,wet} from './callings.mjs';
 import {companion} from './companions.mjs';
@@ -13,8 +15,9 @@ export function ways(b,blocked){
  // A giant's chest spans the whole upper dais. A second melee fighter can
  // reach the exposed heart from a shoulder without walking through it.
  const near=(a,c)=>a===c||b.cell(a)?.links.includes(c)||!!(b.heroic&&c===b.spawn.boss&&b.dais.includes(a));
- const remaining=s=>b.heroic?lord.remaining(b,s):b.controls.filter(q=>!s.bells.includes(q));
+ const remaining=s=>b.dungeon?depths.remaining(b,s):b.heroic?lord.remaining(b,s):b.controls.filter(q=>!s.bells.includes(q));
  function stations(s){
+  if(b.dungeon)return depths.stations(b,s);
   if(b.heroic)return lord.stations(b,s);
   if(b.contract)return errand.stations(b,s);
   if(bird||id==='rampart')return [];
@@ -55,6 +58,7 @@ export function ways(b,blocked){
   !(b.heroic&&u.id==='boss'&&!s.phase));
  const sealed=s=>b.heroic?!s.phase:id==='rampart'?arms.some(key=>unit(s,key).hp):id==='daybreak'&&remaining(s).length>0;
  function verb(s,q){
+  if(b.dungeon)return depths.verb(b,s,q);
   if(b.heroic)return lord.verb(b,q);
   if(b.contract)return errand.verb(b,q);
   if(id==='rimeway')return b.workers.includes(q)?'Rescue':'Sluice';
@@ -62,6 +66,7 @@ export function ways(b,blocked){
   return ({quarry:'Fracture',seedvault:'Cast off',daybreak:'Release'})[id]||'Use';
  }
  function objective(s){
+  if(b.dungeon)return depths.objective(b,s);
   if(b.heroic)return lord.objective(b,s);
   if(b.contract)return errand.objective(b,s);
   const count=s.bells.length,body=unit(s,'boss');
@@ -70,18 +75,19 @@ export function ways(b,blocked){
   if(id==='stormlift')return count>=3?'Ground the hoist at '+b.hoist:'Charge the relays · '+count+'/3';
   if(bird)return s.airborne?'Leave the shadow before the dive':'Defeat the phoenix · '+body.hp+' HP';
   if(sealed(s))return id==='rampart'?'Break the shields · '+arms.filter(key=>!unit(s,key).hp).length+'/2':'Free the keystones · '+count+'/2';
-  if(id==='seedvault')return 'Dask to 39 HP · Ferries '+count+'/2';
-  return 'Dask · '+body.hp+' HP → '+limits[id]+' HP';
+  if(id==='seedvault')return 'Dask to '+endurance(s,limits[id])+' HP · Ferries '+count+'/2';
+  return 'Dask · '+body.hp+' HP → '+endurance(s,limits[id])+' HP';
  }
  function hint(s){
   if(s.result==='loss'&&b.contract&&errand.loss(b,s))return errand.loss(b,s);
   if(s.result)return s.result==='win'?'Victory':s.round>s.limit?'Time ran out':'The company has fallen';
   const a=unit(s,s.active);
-  const now=stations(s).find(q=>near(a.at,q));
+  const now=(!b.dungeon||depths.usable(b))&&stations(s).find(q=>near(a.at,q));
   if(now)return verb(s,now)+' at '+now+' · 1 AP';
   const risk=s.intents.find(x=>x.tiles.includes(a.at));
   if(risk&&!a.guard)return risk.name+' threatens '+a.at+' · Move or Guard';
   if(s.fire[a.at]&&!(a.loadout&&fireproof(a)))return 'Leave the flames at '+a.at+' before ending your turn.';
+  if(b.dungeon)return depths.hint(b,s);
   if(b.heroic)return lord.hint(b,s);
   if(b.contract)return errand.hint(b,s);
   if(bird)return s.airborne?'Strike the nests while the bird circles.':'Break a wing to stop its burning wind.';
@@ -143,7 +149,7 @@ export function ways(b,blocked){
   }
   function controls(){
    const sites=stations(s);
-   if(!sites.length)return;
+   if(!sites.length||b.dungeon&&!depths.usable(b))return;
    const adj=sites.filter(q=>near(from,q));
    put('use',verb(s,adj[0]||sites[0]),1,adj,'Move beside the marked site');
   }

@@ -4,6 +4,7 @@ import {unit,squad} from './roster.mjs';
 import {opposite,elementOf} from './gems-core.mjs';
 import {weather} from '../v3/weather.mjs';
 import {weatherShots} from './auto-weather.mjs';
+import {answer} from '../dungeon/rules.mjs';
 import {lordTactics} from '../v3/heroic/rules-auto.mjs';
 export function nextOrder(s,r){
  if(!s||s.result)return null;
@@ -11,12 +12,18 @@ export function nextOrder(s,r){
  const options=r.menu(s);
  const menu=Object.fromEntries(options.filter(o=>o.enabled).map(o=>[o.id,o.tiles]));
  const action=(order,to)=>({order,to});
- if(menu.use)return action('use',menu.use[0]);
+ const solved=b.dungeon&&answer(b,s);
+ const site=solved?menu.use?.find(q=>solved.includes(q)):menu.use?.[0];
+ if(site)return action('use',site);
  const friends=squad(s);
  const hurt=friends.filter(u=>u.hp<=u.max*.5).sort((a,c)=>a.hp-c.hp);
  const rescue=b.id==='seedvault'&&s.bells.length<2&&s.round<=4;
  const foes=r.foes(s).filter(x=>x.id!=='boss'||!rescue&&!r.sealed(s));
- const slots=r.stations(s);
+ const slots=(solved||r.stations(s)).filter(q=>!b.dungeon||!foes.some(u=>u.at===q)),plate=b.dungeon?.task==='plates';
+ // Someone already on a plate holds it and fights from there.
+ // A creature on a plate has to be cleared off before anyone else waits.
+ const squatter=plate&&!s.solved&&foes.find(u=>b.controls.includes(u.at));
+ if(plate&&!s.solved&&!squatter&&b.controls.includes(h.at))delete menu.move;
  const threat=q=>(danger[q]||0)+(s.fire[q]?3:0);
  const cases=b.crossings||[];
  const risks=q=>threat(q)+(s.frozen.includes(q)&&cases.some((keys,i)=>keys.includes(q)&&!s.bells.includes(b.sluices[i]))?9:0);
@@ -58,14 +65,14 @@ export function nextOrder(s,r){
  }).sort((a,c)=>a.score-c.score)[0];
  const important=goal&&(b.id!=='daybreak'||r.sealed(s));
  if(important&&menu.move){
-  const reachable=menu.move.filter(q=>r.near(q,goal.q)).sort((a,c)=>risks(a)-risks(c));
-  if(reachable.length&&h.ap>=2)return action('move',reachable[0]);
+  const reachable=menu.move.filter(q=>plate?q===goal.q:r.near(q,goal.q)).sort((a,c)=>risks(a)-risks(c));
+  if(reachable.length&&h.ap>=(plate?1:2))return action('move',reachable[0]);
  }
  function priority(u){
   if(trial)return trial.priority(u);
   if(b.id==='firebird')return u.egg?22-u.hatch: u.id==='boss'?8:u.technique==='Cinder wind'?13:2;
   if(b.boss)return u.id==='boss'?10:5;
-  return u.power+(s.intents.find(x=>x.actor===u.id)?.tiles.includes(h.at)?7:0);
+  return u.power+(squatter===u?25:0)+(s.intents.find(x=>x.actor===u.id)?.tiles.includes(h.at)?7:0);
  }
  const forecasts=weather(s,b)&&weatherShots(s,r,h,foes,priority,options);
  function attacks(q){

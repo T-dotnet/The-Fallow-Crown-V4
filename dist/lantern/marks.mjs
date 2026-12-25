@@ -1,6 +1,7 @@
 import {standing,birdParts} from './roster.mjs';
 import {glyph} from './hud-signs.mjs';
 import {life,parts,esc} from './hud-orders.mjs';
+import {rigOf} from '../dungeon/rules.mjs';
 import {labelPoint} from '../varda/hud.mjs';
 
 function height(b,s,u){
@@ -92,7 +93,7 @@ export function makeMarks(node,board,rules,world){
      x+=(x>w/2?-1:1)*Math.max(50,scale*1.95);
      y=origin[1]-scale*1.14;
     }
-   }else if(joint&&world.cast.lord&&board.id==='daybreak'){
+   }else if(joint&&world.cast.lord&&['daybreak','throne','king'].includes(rigOf(board,s))){
     // The paw sits directly above the next walkable step. Lead its
     // counter out to the bank instead of covering an adjacent fighter.
     const [centre]=world.art.project(world.cast.lord.anchor('boss'));

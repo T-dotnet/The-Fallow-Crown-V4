@@ -1,0 +1,110 @@
+// One run at a time, in its own drawer. The campaign is read when a run
+// starts and is never written to, so the company loses nothing below.
+import {dungeonBoard,dice} from './generator.mjs';
+import {boons,boon,stacks,lastFloor,bossFloors} from './bestiary.mjs';
+import {trials,recordRun} from '../trials/record.mjs';
+
+export const drawer='fallow.dungeon.1';
+const seats=['mara','ivo','sela'];
+const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const whole=(n,lo,hi)=>Number.isSafeInteger(n)?Math.max(lo,Math.min(hi,n)):lo;
+const orders=log=>Array.isArray(log)&&log.length<=512&&log.every(x=>Array.isArray(x)&&x.length===2&&typeof x[0]==='string'&&(x[1]===null||typeof x[1]==='string'));
+
+export function clean(raw){
+ if(!object(raw)||raw.version!==1||!object(raw.company)||!Number.isSafeInteger(raw.seed))return null;
+ const run={version:1,seed:raw.seed>>>0,floor:whole(raw.floor,1,lastFloor),stage:['camp','battle','boon','won','lost'].includes(raw.stage)?raw.stage:'camp',
+  company:raw.company,hp:{},vigour:{},boons:(Array.isArray(raw.boons)?raw.boons:[]).filter(id=>boon(id)).slice(0,40),
+  spent:(Array.isArray(raw.spent)?raw.spent:[]).filter(x=>typeof x==='string').slice(0,20),
+  supplies:whole(raw.supplies,0,9),lamps:whole(raw.lamps,0,9),felled:whole(raw.felled,0,9999),rounds:whole(raw.rounds,0,9999),
+  hard:raw.hard===true,updated:whole(raw.updated,0,Number.MAX_SAFE_INTEGER),record:null};
+ for(const seat of seats)if(Number.isFinite(raw.hp?.[seat]))run.hp[seat]=Math.max(0,Math.min(500,raw.hp[seat]));
+ for(const seat of seats)if(Number.isFinite(raw.vigour?.[seat]))run.vigour[seat]=Math.max(1,Math.min(500,raw.vigour[seat]));
+ if(run.stage==='battle'&&object(raw.record)&&object(raw.record.formation)&&orders(raw.record.orders))
+  run.record={formation:raw.record.formation,orders:raw.record.orders.map(([a,b])=>[a,b])};
+ return run;
+}
+// Three gifts at every landing. Rest is always among them, so a wounded
+// company can choose to heal. A gift at its limit is not offered again.
+export function offers(run){
+ const r=dice(run.seed,'gifts',run.floor),held=id=>run.boons.filter(b=>b===id).length;
+ const open=boons.filter(b=>b.id!=='rest'&&!(stacks[b.id]&&held(b.id)>=stacks[b.id])&&
+  !(b.id==='echo'&&!run.spent.length)&&!(b.id==='flask'&&run.supplies>=8));
+ return [...r.shuffle(open).slice(0,2),boon('rest')];
+}
+export const active=run=>!!run&&!['won','lost'].includes(run.stage);
+
+export function openRun({memory}={}){
+ const storage=()=>memory??globalThis.localStorage;
+ let run=load();
+ function load(){try{return clean(JSON.parse(storage().getItem(drawer)))}catch{return null}}
+ function save(next){
+  try{storage().setItem(drawer,JSON.stringify({...next,updated:Date.now()}));run=next;return true}catch{return false}
+ }
+ // The deployment keeps everything a replay needs, whatever changes later.
+ function formation(){
+  const {seed,floor,hp,boons,spent,supplies,company,hard}=run;
+  return {...company,...(hard?{hard:true}:{}),turnOrder:'party',dungeon:{seed,floor,hp:{...hp},boons:[...boons],spent:[...spent],supplies}};
+ }
+ return {
+  get run(){return run},load(){run=load();return run},
+  begin(company,{seed,hard=false}={}){
+   const {hard:_,...kit}=company;
+   return save({version:1,seed:(seed??Math.floor(Math.random()*4294967296))>>>0,floor:1,stage:'camp',company:kit,hp:{},boons:[],spent:[],vigour:{},
+    supplies:3,lamps:1,felled:0,rounds:0,hard:hard===true,record:null});
+  },
+  board:()=>run&&dungeonBoard(run.seed,run.floor),
+  formation,
+  enter(){return active(run)&&run.stage!=='boon'&&(run.stage==='battle'||save({...run,stage:'battle',record:null}))},
+  checkpoint(start,log,s){
+   if(!run||run.stage!=='battle')return false;
+   if(!s.result)return save({...run,record:{formation:start,orders:log.map(([a,b])=>[a,b])}});
+   const heroes=s.units.filter(u=>u.side==='hero'),fallen=s.units.filter(u=>u.side==='enemy'&&!u.hp&&!u.dormant).length;
+   const next={...run,record:null,felled:run.felled+fallen,rounds:run.rounds+Math.min(s.round,s.limit)};
+   if(s.result==='loss'){
+    if(run.lamps>0)return save({...next,stage:'camp',lamps:run.lamps-1});
+    const saved=save({...next,stage:'lost'});
+    if(saved)recordRun(run.floor-1,false,memory);
+    return saved;
+   }
+   // A boss clears the air. Everyone recovers and every summon returns.
+   const boss=bossFloors.includes(run.floor),rest=boss?1:.2+.1*run.boons.filter(b=>b==='ember').length;
+   next.hp=Object.fromEntries(heroes.map(u=>[u.seat||u.id,u.hp?Math.min(u.max,Math.round(u.hp+u.max*rest)):Math.round(u.max*(boss?1:.4))]));
+   next.vigour=Object.fromEntries(heroes.map(u=>[u.seat||u.id,u.max]));
+   const known=s.known||[];
+   next.spent=boss?[]:[...new Set([...run.spent,...known.filter(id=>!s.calls.includes(id))])];
+   next.supplies=s.supplies+Number(boss);
+   if(boss)next.lamps=Math.min(9,run.lamps+1);
+   next.stage=run.floor===lastFloor?'won':'boon';
+   const saved=save(next);
+   if(saved&&next.stage==='won')recordRun(lastFloor,true,memory);
+   return saved;
+  },
+  choose(id){
+   if(run?.stage!=='boon'||!offers(run).some(b=>b.id===id))return false;
+   const next={...run,floor:run.floor+1,stage:'camp',boons:[...run.boons,id],hp:{...run.hp}};
+   const count=run.boons.filter(b=>b===id).length;
+   if(id==='flask')next.supplies=Math.min(9,run.supplies+2);
+   if(id==='lamp')next.lamps=Math.min(9,run.lamps+1);
+   if(id==='echo')next.spent=[];
+   if(id==='marrow'&&count<stacks.marrow){
+    next.vigour={...run.vigour};
+    for(const k in next.hp){next.hp[k]+=5;next.vigour[k]+=5}
+   }
+   if(id==='rest')for(const k in next.hp)next.hp[k]=Math.min(run.vigour[k]||500,next.hp[k]+Math.round((run.vigour[k]||44)*.6));
+   return save(next);
+  },
+  abandon(){
+   if(!active(run))return false;
+   const floor=run.floor-1,saved=save({...run,stage:'lost',record:null});
+   if(saved)recordRun(floor,false,memory);
+   return saved;
+  },
+  best:()=>trials(memory).dungeon
+ };
+}
+// The page's own hall: the current run's, or a named one for a preview.
+export function hall(params){
+ const run=openRun().run,seed=Number(params?.get('seed')),floor=Number(params?.get('floor'));
+ if(params?.has('capture')&&Number.isSafeInteger(seed)&&floor>=1)return dungeonBoard(seed,floor);
+ return dungeonBoard(run?.seed??1,run?.floor??1);
+}

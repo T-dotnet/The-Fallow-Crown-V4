@@ -71,6 +71,8 @@ export function recruitmentCard(id){
 }
 export function unitPortrait(unit){
  if(unit.side==='hero')return paintedPortrait(unit.recruit||unit.id);
+ // Everything met in the dungeon has its own picture.
+ if(unit.body)return '/dungeon/portraits/'+unit.body+'.webp';
  return unit.side==='enemy'&&isV4()?diary(unit.name):'';
 }
 export {unitPortrait as heroPortrait};

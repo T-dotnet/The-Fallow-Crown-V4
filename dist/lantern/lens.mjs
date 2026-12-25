@@ -3,6 +3,7 @@ import {battleFocus,followAction} from '../v2/action-camera.mjs';
 import {focusLock,trackActor} from '../v2/turn-focus.mjs';
 import {mobileDisplay} from '../shrine/resolution.mjs';
 import {mix,smooth,shift} from '../shrine/forge.mjs';
+import {rigOf} from '../dungeon/rules.mjs';
 
 // The combat squares of these giants are several storeys below their
 // faces and weapons. The cuts use their reach through a whole swing.
@@ -25,7 +26,13 @@ const giants={
  daybreak:{
   face:[0,6.56,-2.49],arm:[3,2.61,-1.91],crest:[0,10.64,-5.99],reach:4.73,
   front:-.433,bank:-.388,pitch:.294
- }
+ },
+ // The five bodies of the Dungeon's bosses.
+ othrak:{face:[0,6.9,-2.6],arm:[3,3.2,-2],crest:[0,9.5,-3.4],crowned:true,reach:4.4,front:-.2,bank:-.37,pitch:.34},
+ cindermane:{face:[0,5.6,-2.2],arm:[2.4,3.4,-2],crest:[0,8,-2.6],crowned:true,reach:4.2,front:-.3,bank:-.36,pitch:.34},
+ shroud:{face:[0,6.9,-2.6],arm:[3,3.1,-2],crest:[0,10.2,-2.8],crowned:true,reach:4.6,front:-.25,bank:-.39,pitch:.34},
+ throne:{face:[0,6.7,-3.3],arm:[3.2,3.4,-2],crest:[0,9.8,-3.6],crowned:true,reach:4.8,front:-.36,bank:-.38,pitch:.33},
+ king:{face:[0,6.9,-2.5],arm:[3,3.4,-2],crest:[0,9.9,-2.8],crowned:true,reach:4.9,front:-.28,bank:-.38,pitch:.33}
 };
 
 // Fit both the near boot and the far crown in the actual orthographic
@@ -48,9 +55,9 @@ function compose(points,yaw,pitch,size,auto,minSpan){
 }
 
 function heroicShot(b,s,e,size,auto){
- const g=giants[b.id],kind=e.kind;
+ const id=rigOf(b,s),g=giants[id],kind=e.kind;
  if(!g||['move','end','guard','loss','weather','tide','interrupt'].includes(kind))return;
- const quarry=b.id==='quarry',hart=b.id==='rimeway',wolf=b.id==='daybreak';
+ const quarry=id==='quarry',hart=id==='rimeway',wolf=id==='daybreak';
  const cut=kind==='breach'||kind==='win',strike=kind==='sweep'||kind==='decree';
  const hit=new Set([e.actor,...(e.hits||[]).map(h=>h.id)]);
  for(const id of parts)if(b.spawn[id]===e.to&&s.units.some(u=>u.id===id&&u.hp))hit.add(id);
@@ -87,7 +94,7 @@ function heroicShot(b,s,e,size,auto){
    for(const d of [-1,1])add(shift(target,3.16*d,2.368,.591),.662);
   }
  }
- if(b.id==='stormlift'&&(strike||cut)){
+ if(id==='stormlift'&&(strike||cut)){
   // Volnya's leading pinions rise and fold behind her head before
   // the dive. Keep the high beat and the landing in the same cut.
   for(const d of [-1,1]){
@@ -100,7 +107,7 @@ function heroicShot(b,s,e,size,auto){
   // The antlers have already shattered by the time the Hart is
   // exposed. Move in to his bare nimbus and leave room for the fall.
   add(b.point(b.spawn.boss),.63);add(g.face,hart?2.49:1.817);
-  if(quarry||wolf)add(g.crest,.346);
+  if(quarry||wolf||g.crowned)add(g.crest,.346);
   for(const d of [-1,1])add([d*(quarry?3.7:hart?2.447:4.29),g.face[1]-.92,-3],.411);
   return compose(points,g.front,quarry?.216:.273,size,auto,hart?6.87:8.83);
  }

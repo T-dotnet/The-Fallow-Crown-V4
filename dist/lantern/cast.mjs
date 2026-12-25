@@ -29,6 +29,8 @@ function stageFoes(foes,b,s,e,t,time,reduce,sea){
   const run=active&&e.kind==='move';
   const footing=run?walkPose(s,e,t,sea,u.face,reduce):null;
   const p=footing?.p||ground(u.at,sea);
+  // A creature waiting in its grave has not been seen yet.
+  m.root.visible=!u.dormant;
   let yaw=footing?.yaw??u.face;
   if(swing)yaw=rotate(yaw,b.aim(u.at,e.to),smooth(0,.19,t));
   if(hit&&hit.to!==hit.at)p.splice(0,3,...lerp(p,ground(hit.to,sea),smooth(.43,.84,t)));
@@ -87,8 +89,9 @@ export async function createCast(art,b,s){
  }
  if(s.units.some(u=>u.heroic))(await import('../v3/heroic/rewards-rig.mjs')).dressRewards(art,heroes,s);
  const roles=guests.map(({id})=>({id,rig:heroes[id],local:localMotion(id,heroes[id].id)}));
- const foes=b.heroic?{}:await makeFoes(art,b,s);
+ const foes=b.heroic&&!b.dungeon?{}:await makeFoes(art,b,s);
  const lord=b.heroic?await (await (
+  b.dungeon?import('../dungeon/lord.mjs'):
   b.id==='quarry'?import('../v3/heroic/kamen.mjs'):
   b.id==='rimeway'?import('../v3/heroic/iney.mjs'):
   b.id==='daybreak'?import('../v3/heroic/hunger.mjs'):

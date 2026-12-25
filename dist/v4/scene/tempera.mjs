@@ -274,7 +274,8 @@ export function workshop(art){
   function place(joint,y,z,scale){
    if(joint)mounts.set(id,{root,joint,offset:new Vector3(0,y,z),scale});
   }
-  if(neck){
+  if(actor.mount)place(...actor.mount);
+  else if(neck){
    if(actor.royalBoar)place(neck,.167,.114,1.34);
    else if(actor.fen&&!actor.ally)place(neck,.198,0,1.04);
    else place(neck,.145,-.011,.92);

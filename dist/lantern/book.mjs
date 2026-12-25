@@ -2,6 +2,7 @@ import {byId,chapters} from './story.mjs';
 import {battleWeather} from '../v3/weather.mjs';
 import {replayCast} from '../v3/summons/targeting.mjs';
 import {haul} from './plunder.mjs';
+import {recordHard} from '../trials/record.mjs';
 import {campaign3,isV4} from '../v3/routes.mjs';
 import {lord} from '../v3/heroic/legend.mjs';
 import {normalizeRewards} from '../v3/heroic/rewards.mjs';
@@ -225,7 +226,9 @@ export function openBook(edition,{memory,inherited=[],training,readonly=false,he
   const profile=award({...book.profile,reached:[...book.profile.reached,id]},s);
   if(s.result&&held&&!special)profile.training=settleTraining(profile.training,held.formation,s.result);
   const ending=s.result==='win'?id:'';
-  return commit({...bookmark({battles,active:id,ending,screen:ending?'ending':s.result?'map':'battle'}),profile},true);
+  const saved=commit({...bookmark({battles,active:id,ending,screen:ending?'ending':s.result?'map':'battle'}),profile},true);
+  if(saved&&ending&&s.hard&&!special&&!readonly)recordHard('lantern',id,memory);
+  return saved;
  }
  const safe=i=>Number.isInteger(i)&&i>=0&&i<4;
  const slot=i=>key+'.slot.'+(i+1);

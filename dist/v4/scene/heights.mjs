@@ -53,6 +53,17 @@ const heroic={
  ])
 };
 
-export function heightsProfile({id,heroic:challenge}){
+// Every hall under the river fits the same tray. The bosses bring their own
+// height, taken from the giant whose frame they wear.
+const under={
+ hall:[[0,5.6,-7.4],...pair(5.6,5.9,-8.3),...pair(7,3.2,-4.9)],
+ court:[[0,7.8,-7.6],...pair(5.9,4.9,-7),...pair(7,3.2,-4.9)]
+};
+export function heightsProfile({id,heroic:challenge,dungeon,rig}){
+ if(dungeon){
+  const peaks=dungeon.floor===15?[...heroic.stormlift.peaks,...heroic.daybreak.peaks,[0,10.2,-7.6]]:
+   challenge?heroic[rig].peaks:under[dungeon.theme==='court'?'court':'hall'];
+  return {id,act:5,theme:dungeon.theme,heroic:challenge,...tray(dungeon.trial?.name||'Under the river',9.2,9.3,6.5,peaks)};
+ }
  return {id,act:byId(id).act,heroic:challenge,...(challenge?heroic:districts)[id]};
 }

@@ -1,5 +1,6 @@
 import {route as editionURL,chronicleReturn} from '../v3/routes.mjs';
 import {battleWeather} from '../v3/weather.mjs';
+import {recordHard} from '../trials/record.mjs';
 // One record per edition keeps the town, campaign and unfinished battles
 // together. No writes or migrations to the first two acts' records.
 import {chapters,story} from './story.mjs';
@@ -190,7 +191,7 @@ export function openCampaign(search='',memory){
   return !!next&&commit(next);
  }
  const from=ids.includes(params.get('from'))?params.get('from'):'';
- return {edition,key,id,screen,from,back,returnTo,nextBattle,capture,chronicle,chapter:chapters.find(c=>c.id===id),chapters,link,
+ return {edition,key,id,memory,screen,from,back,returnTo,nextBattle,capture,chronicle,chapter:chapters.find(c=>c.id===id),chapters,link,
   menu:edition==='1'?'/crown.html?screen=title':editionURL('/v2/menu/'),slots,slot,copy,load,save,writeBattle,
   get writable(){return writable},get profile(){return book.profile},get active(){return book.active},
   get deployed(){return Object.keys(book.battles)},get record(){return book.battles[id]},
@@ -256,6 +257,7 @@ export function journal(ctx,rules){
    ({actor,earned,prior}=previous);
    return false;
   }
+  if(state.hard&&state.result==='win')recordHard('varda',ctx.id,ctx.memory);
   rewards=award;orders=state.result?[]:next;
   return true;
  }
