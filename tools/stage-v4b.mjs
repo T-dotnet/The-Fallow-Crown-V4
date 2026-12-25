@@ -47,7 +47,7 @@ export const swaps={
 const pages=['index.html','menu/index.html','prologue/index.html','map/index.html','acts/index.html','acts/battle.html',
  'jobs/index.html','diary/index.html','show/index.html','scene/index.html','summons/index.html','town/index.html',
  'first/index.html','glassfen/index.html','choir/index.html','varda/index.html','lantern/index.html',
- 'company/index.html','company/stone.html'];
+ 'company/index.html','company/stone.html','dungeon/index.html'];
 const rooms=[...new Set(pages.map(page=>page.split('/')[0]))].filter(name=>!name.includes('.'));
 const links=new RegExp('(["\'])/v4/(?=(?:'+rooms.join('|')+')/(?:[?#"\']|(?:stone|battle)\\.html))','g');
 

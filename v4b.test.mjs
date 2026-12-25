@@ -38,10 +38,10 @@ test('every V4b page is V4a’s page with the figure modules swapped',()=>{
   assert.equal(html.match(/type="importmap"/g).length,1,file);
   const map=html.indexOf('type="importmap"'),first=html.search(/type="module"|rel="modulepreload"/);
   assert.ok(first<0||map<first,file+' names a module before its import map');
-  assert.doesNotMatch(html,/href="\/v4\/(menu|map|acts|town|jobs|diary|show|summons|varda|lantern)\/["?#]/,file+' links out of V4b');
+  assert.doesNotMatch(html,/href="\/v4\/(menu|map|acts|town|jobs|diary|show|summons|varda|lantern|dungeon)\/["?#]/,file+' links out of V4b');
   pages++;
  }
- assert.equal(pages,19);
+ assert.equal(pages,20);
 });
 
 test('boards, villages, shaders and paint stay V4a’s own files',()=>{
