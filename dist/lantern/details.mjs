@@ -51,7 +51,7 @@ function inbound(s,u){
  const threats=s.intents.filter(i=>i.tiles.includes(u.at));
  if(!threats.length)return '';
  return heading('Incoming at '+esc(u.at))+threats.map(i=>entry(glyph('enemy'),i.name,
-  unit(s,i.actor)?.name||'Field hazard',chip(i.element,parts(i.power+' power',names[i.element])))).join('');
+  unit(s,i.actor)?.name||'Field hazard',chip(i.element,parts(i.power+' power',names[i.element],i.dark&&'Out of the dark')))).join('');
 }
 function plan(s,u){
  if(s.result||!u.hp||u.egg)return '';
@@ -62,7 +62,7 @@ function plan(s,u){
  const route=parts(intent.from!==to&&intent.from+' → '+to,victims.join(', '));
  const marks=tiles.length?'<details class="ld-tiles"><summary>Marked squares · '+tiles.length+'</summary>'+
   '<div>'+tiles.map(q=>'<span>'+esc(q)+'</span>').join('')+'</div></details>':'';
- return heading('Next order')+entry(glyph('enemy'),name,route,power?chip(element,parts(power+' power',names[element])):'')+marks;
+ return heading('Next order')+entry(glyph('enemy'),name,route,power?chip(element,parts(power+' power',names[element],intent.dark&&'Out of the dark')):'')+marks;
 }
 
 function calling(u){

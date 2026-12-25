@@ -39,7 +39,7 @@ const nave=Object.freeze({
 });
 const foes=()=>names.map((name,i)=>{
  const c=creatures.find(c=>c.name===name);
- return {...c,key:keys[i],affix:'',max:Math.round(c.max*2.05),power:c.power+6,
+ return {...c,key:keys[i],affix:'',max:Math.round(c.max*3),power:c.power+6,
   ...(name==='Candle Hound'?{snuffs:true,tactic:'It runs for the nearest lit stand and snuffs it, then burns whoever is close. Stand beside the candles to shield them.'}:{})};
 });
 let board=null;
@@ -51,7 +51,7 @@ export function basilicaBoard(){
   puzzle:{sites:stands,order:Object.keys(stands),lit:['I2']},
   title:'The Queen’s Glass',
   goal:'Light all eighteen candles, then clear the nave.',
-  tip:'Stand beside a candle stand to light it. A creature beside it, ice or a cold draught puts it out, and the Candle Hound hunts them. Fire lights a stand from afar. In the dark, creatures take a third less damage.'
+  tip:'Stand beside a candle stand to light it. A creature beside it, ice or a cold draught puts it out, and the Candle Hound hunts them. Fire lights a stand from afar. Creatures in the dark take a third less damage, hit half as hard again and reach one square further.'
  });
 }
 export function waiting(memory){

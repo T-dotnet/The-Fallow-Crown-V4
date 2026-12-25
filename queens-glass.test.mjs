@@ -4,7 +4,7 @@ import {existsSync,readFileSync} from 'node:fs';
 import {basilicaBoard,drawer} from './dist/dungeon/basilica.mjs';
 import {dungeonBoard} from './dist/dungeon/generator.mjs';
 import {openPlace,hall,heldFloor,bench,drawer as run} from './dist/dungeon/run.mjs';
-import {objective,hint,victory,candles,bright,shelled,warnings} from './dist/dungeon/rules.mjs';
+import {objective,hint,victory,candles,bright,shelled,warnings,lurk} from './dist/dungeon/rules.mjs';
 import {heightsProfile} from './dist/v4/scene/heights.mjs';
 import {siegeBoard} from './dist/siege/board.mjs';
 import {rules} from './dist/lantern/combat.mjs';
@@ -67,6 +67,22 @@ test('The Candle Hound goes for a lit stand, and says so first',()=>{
  for(let i=0;i<4&&s.bells.includes('I2');i++)s=engine.apply(s,'end',null).state;
  assert.ok(!s.bells.includes('I2'),'nobody guarded it');
  assert.ok(!('snuffs' in dungeonBoard(7,4).dungeon.foes[0]));
+});
+test('A blow from the dark is stronger and wider, and candlelight takes that away',()=>{
+ const s=quiet();at(s,'shade').at='C5';s.bells=[];
+ const order=(kind='attack')=>({actor:'shade',kind,from:'C5',to:'C7',tiles:['C7'],power:13});
+ let [x]=lurk(b,s,[order()]);
+ assert.equal(x.dark,true);assert.equal(x.power,20);
+ assert.deepEqual(new Set(x.tiles),new Set(['C7',...b.cell('C7').edges]));
+ // The rope takes one hero, and the draught is the same everywhere.
+ assert.deepEqual(lurk(b,s,[order('hook')])[0].tiles,['C7']);
+ assert.equal(lurk(b,s,[{...order(),actor:'field'}])[0].power,13);
+ // Lighting the stand beside it changes the order already announced, and back.
+ s.bells=['D4'];lurk(b,s,[x]);
+ assert.equal(x.dark,false);assert.equal(x.power,13);assert.deepEqual(x.tiles,['C7']);
+ s.bells=[];lurk(b,s,[x]);assert.equal(x.power,20);
+ // Some of the opening orders already come out of the dark.
+ const f=fresh(),warned=f.intents.find(i=>i.dark&&i.power>0);assert.ok(warned);
 });
 test('A draught is forecast along one row and spares a shielded stand',()=>{
  let s=quiet(),a=engine.apply(s,'end',null);

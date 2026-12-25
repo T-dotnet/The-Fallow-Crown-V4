@@ -91,6 +91,19 @@ function tend(b,s,emit,windy=-1){
  if(out.length)emit({kind:'surge',order:'gutter',actor:'field',name:'Candles gutter',from:out[0][0],to:out.at(-1)[0],tiles:out.map(([q])=>q),element:'storm',power:0,
   text:(out[0][1]?out[0][1].name+' snuffs ':'The draught takes ')+out.map(([q])=>b.cell(q).name.toLowerCase()).join(' and ')+count});
 }
+// A creature that strikes out of the dark hits half as hard again and reaches
+// one square further. A rope still takes only one hero. The announced order
+// carries both, so the warning always matches the blow.
+export function lurk(b,s,list){
+ if(candlelit(b))for(const x of list)if(x.actor!=='field'&&x.power>0){
+  x.calm??=x.power;
+  x.dark=!bright(b,s,x.from);
+  x.power=x.dark?Math.ceil(x.calm*1.5):x.calm;
+  x.seen??=x.tiles;
+  x.tiles=x.dark&&x.kind!=='hook'?[...new Set(x.seen.flatMap(q=>[q,...b.cell(q).edges]))].filter(q=>q!==x.from):x.seen;
+ }
+ return list;
+}
 export const shelled=(b,s,u)=>candlelit(b)?u.side==='enemy'&&!bright(b,s,u.at):!s.solved&&s.round<=shellRounds&&u.side==='enemy'&&shells.includes(b.dungeon.task);
 export function remaining(b,s){
  const {task}=b.dungeon;
