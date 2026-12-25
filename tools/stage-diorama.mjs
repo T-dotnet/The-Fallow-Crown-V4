@@ -100,7 +100,7 @@ const files=new Set(),absent=new Set();
 const take=(f,by)=>{f=f.split(/[?#]/)[0];isFile(f)?files.add(f):absent.add(f+' < '+by)};
 const media=/\.(webp|png|jpe?g|svg|mp3|wav|woff2|json|bin|glb|gif)$/;
 const walk=(dir,skip=()=>false)=>{for(const e of fs.readdirSync(D+dir,{withFileTypes:true})){const f=dir+'/'+e.name;if(e.isDirectory()){if(!skip(f))walk(f,skip)}else if(media.test(e.name)&&!skip(f))files.add(f)}};
-for(const dir of ['/shrine','/varda','/lantern','/dungeon','/prologue','/v2'])walk(dir);
+for(const dir of ['/shrine','/varda','/lantern','/dungeon','/siege','/prologue','/v2'])walk(dir);
 for(const f of ['fen-warden-albedo','glassfen-storybook-materials'])take('/art/'+f+'.webp','the first battle');
 walk('/v3');walk('/v4/art',f=>f==='/v4/art/hd');walk('/v4/ui');walk('/v4/diorama',f=>/campaign/.test(f));
 
@@ -116,7 +116,7 @@ function style(f){
 }
 const sources=f=>/\.(mjs|js|css|html)$/.test(f);
 const everyStyle=(dir)=>{for(const e of fs.readdirSync(D+dir,{withFileTypes:true})){const f=dir+'/'+e.name;if(e.isDirectory())everyStyle(f);else if(e.name.endsWith('.css'))style(f)}};
-for(const dir of ['/shrine','/varda','/lantern','/dungeon','/prologue','/v2','/v3','/v4/ui','/v4/company','/v4/diorama'])everyStyle(dir);
+for(const dir of ['/shrine','/varda','/lantern','/dungeon','/siege','/prologue','/v2','/v3','/v4/ui','/v4/company','/v4/diorama'])everyStyle(dir);
 
 function page(name){
  const src=pages[name];let s=read(src);
@@ -184,6 +184,9 @@ for(const f of files)if(!f.startsWith(C)&&!idle.test(f))put(f,fs.readFileSync(D+
  if(!found)throw Error('battle portraits are chosen another way now');
 }
 
+// The four castle pictures are smaller here, to stay inside the page's room.
+execFileSync('python3',['-c',"import sys\nfrom PIL import Image\nfor f in sys.argv[1:]:\n i=Image.open(f).convert('RGB');i.resize((480,round(480*i.height/i.width)),Image.LANCZOS).save(f,'WEBP',quality=90,method=5)",...fs.readdirSync(O+'/siege/art').map(f=>O+'/siege/art/'+f)]);
+
 // ---- Packs ----
 // One page may carry 512 files. Spoken lines and effects that are wanted
 // together share one recording, small paintings share a contact sheet, and
@@ -191,7 +194,7 @@ for(const f of files)if(!f.startsWith(C)&&!idle.test(f))put(f,fs.readFileSync(D+
 // style sheet or a page names outright stays a file.
 // Style sheets nothing here asks for stay home, and so does their artwork.
 {const all=[];const look=dir=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const f=dir+'/'+e.name;if(e.isDirectory())look(f);else if(/\.(js|html|css)$/.test(f))all.push([f,fs.readFileSync(f,'utf8')])}};look(O);
- for(const f of fs.readdirSync(O+'/css'))if(!/^(lantern|varda)__/.test(f)&&!all.some(([g,s])=>!g.endsWith('/'+f)&&s.includes(f))&&!all.some(([g,s])=>/\/js\/(lantern|varda)\.js$/.test(g)&&s.includes('../'+f.slice(0,-4).replaceAll('__','/')+"'")))fs.rmSync(O+'/css/'+f)}
+ for(const f of fs.readdirSync(O+'/css'))if(!/^(lantern|varda|siege)__/.test(f)&&!all.some(([g,s])=>!g.endsWith('/'+f)&&s.includes(f))&&!all.some(([g,s])=>/\/js\/(lantern|varda)\.js$/.test(g)&&s.includes('../'+f.slice(0,-4).replaceAll('__','/')+"'")))fs.rmSync(O+'/css/'+f)}
 const text=[];
 const texts=dir=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const f=dir+'/'+e.name;if(e.isDirectory())texts(f);else if(/\.(css|html)$/.test(f))text.push(fs.readFileSync(f,'utf8'))}};
 texts(O);const named=text.join('\n'),packs={};
@@ -204,7 +207,8 @@ const shelf=(dir,group)=>{
 const every=(tag,n)=>{let i=0;return ()=>tag+'-'+Math.floor(i++/n)},first=n=>n.split('-')[0],weight=f=>fs.statSync(O+f).size;
 shelf('/lantern/voices',n=>'voices-'+first(n));shelf('/v3/heroic/voices',n=>'heroic-'+first(n));shelf('/shrine/sound/dialogue',every('films',10));
 shelf('/shrine/sound',n=>/ambient|music|theme/.test(n)||weight('/shrine/sound/'+n+'.mp3')>2e5?'':'effects');
-shelf('/shrine/art/diary',every('diary',9));shelf('/v4/art/diary',every('faces',9));shelf('/v4/art/cards/diary',every('foes',4));shelf('/v4/art/thumbs',every('views',6));shelf('/cards',every('cards',6));shelf('/dungeon/portraits',every('depths',9));
+shelf('/shrine/art/diary',every('diary',9));shelf('/v4/art/diary',every('faces',9));shelf('/v4/art/cards/diary',every('foes',4));shelf('/v4/art/thumbs',every('views',6));shelf('/cards',every('cards',6));// The castle pictures ride on the last portrait sheet: no file to spare.
+const depths=every('depths',9);shelf('/dungeon/portraits',depths);shelf('/siege/art',depths);
 const list={},sheetsOf={};
 for(const [pack,items] of Object.entries(packs)){
  if(pack.endsWith('.webp')){sheetsOf[pack]=items;continue}
