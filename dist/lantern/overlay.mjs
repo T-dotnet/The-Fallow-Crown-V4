@@ -135,14 +135,14 @@ function floorResult(s,c,win,settlement){
  const {floor,trial}=c.board,after=settlement?.after,failed=settlement?.saved===false;
  const heroes=squad(s).length,caption=win?parts('Round '+s.round,heroes+' '+(heroes===1?'hero':'heroes')+' standing'):
   s.round>s.limit?'Time ran out after '+s.limit+' rounds.':'The company fell in round '+s.round+'.';
- const last=win&&floor===15,ended=!win&&after?.stage==='lost';
- const label=last?'See your victory':win?'Continue':ended?'See your run':'Return to the stairs';
+ const alone=after?.stage==='floor',last=!alone&&win&&floor===15,ended=!win&&after?.stage==='lost';
+ const label=alone?win?'Choose a floor':'Try again':last?'See your victory':win?'Continue':ended?'See your run':'Return to the stairs';
  return resultSheet({won:win,id:'lo-title',chapter:'Floor '+floor+' · '+c.title,caption,
   title:last?'Dungeon cleared':win?trial?'Boss defeated':'Floor cleared':ended?'The run is over':'Floor lost',
   error:failed?'Could not save this result. Check storage or other open tabs.':'',
-  copy:win?trial?'The company recovers fully. All summons are ready again.':'':
+  copy:alone?win?'':'Your company is unhurt. Try this floor again.':win?trial?'The company recovers fully. All summons are ready again.':'':
    ended?'No lamps are left to light the way back.':'A spare lamp lights the way back. Try this floor again.',
-  primary:route('atlas',label,win?'play':'replay','class="resolve" data-primary'),secondary:'',
+  primary:route(alone&&!win?'again':'atlas',label,win?'play':'replay','class="resolve" data-primary'),secondary:alone&&!win?route('atlas','Choose a floor','map'):'',
   extra:'<section class="lo-spoils"><p>'+esc(c.tip)+'</p></section>',label:'About this floor'});
 }
 function result(s,c,win,profile,first,rules,settlement,mode,heroic){

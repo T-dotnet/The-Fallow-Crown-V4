@@ -2,7 +2,7 @@
 // starts and is never written to, so the company loses nothing below.
 import {dungeonBoard,dice} from './generator.mjs';
 import {boons,boon,stacks,lastFloor,bossFloors} from './bestiary.mjs';
-import {trials,recordRun} from '../trials/record.mjs';
+import {trials,recordFloor,recordRun} from '../trials/record.mjs';
 
 export const drawer='fallow.dungeon.1';
 const seats=['mara','ivo','sela'];
@@ -73,6 +73,7 @@ export function openRun({memory}={}){
    const known=s.known||[];
    next.spent=boss?[]:[...new Set([...run.spent,...known.filter(id=>!s.calls.includes(id))])];
    next.supplies=s.supplies+Number(boss);
+   recordFloor(run.floor,memory);
    if(boss)next.lamps=Math.min(9,run.lamps+1);
    next.stage=run.floor===lastFloor?'won':'boon';
    const saved=save(next);
@@ -102,9 +103,43 @@ export function openRun({memory}={}){
   best:()=>trials(memory).dungeon
  };
 }
+// One floor by itself, chosen from the chapter list. Its halls never change,
+// so they keep their names there. The company arrives unhurt, with a gift for
+// every floor above. Nothing here touches the run or the campaign.
+export const listed=7;
+export const bench='fallow.dungeon.floor.1';
+const kit=['marrow','whetstone','psalm','marrow','boots','cistern','whetstone','marrow','boots','whetstone','marrow'];
+export const singleFloor=n=>{n=Number(n);return Number.isSafeInteger(n)&&n>=1&&n<=lastFloor?n:0};
+export function openFloor(floor,company,{memory}={}){
+ const storage=()=>memory??globalThis.localStorage;
+ const held=heldFloor(memory);
+ let record=held?.floor===floor?held.record:null;
+ return {
+  get record(){return record},
+  formation:()=>({...company,turnOrder:'party',dungeon:{seed:listed,floor,hp:{},boons:kit.slice(0,floor-1),spent:[],supplies:Math.min(5,3+Math.floor(floor/6))}}),
+  checkpoint(start,log,s){
+   try{
+    if(!s.result){
+     record={formation:start,orders:log.map(([a,b])=>[a,b])};
+     storage().setItem(bench,JSON.stringify({version:1,floor,record}));return true;
+    }
+    if(heldFloor(memory)?.floor===floor)storage().removeItem(bench);
+    record=null;return s.result!=='win'||recordFloor(floor,memory);
+   }catch{return false}
+  },
+  after:()=>({stage:'floor'})
+ };
+}
+export function heldFloor(memory){
+ try{
+  const {version,floor,record}=JSON.parse((memory??globalThis.localStorage).getItem(bench));
+  return version===1&&singleFloor(floor)&&object(record?.formation)&&orders(record.orders)?{floor,record}:null;
+ }catch{return null}
+}
 // The page's own hall: the current run's, or a named one for a preview.
 export function hall(params){
  const run=openRun().run,seed=Number(params?.get('seed')),floor=Number(params?.get('floor'));
  if(params?.has('capture')&&Number.isSafeInteger(seed)&&floor>=1)return dungeonBoard(seed,floor);
+ if(singleFloor(floor))return dungeonBoard(listed,floor);
  return dungeonBoard(run?.seed??1,run?.floor??1);
 }

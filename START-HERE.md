@@ -176,7 +176,9 @@ Between bosses you face straight battles and four kinds of puzzle: wake the sigi
 
 The company keeps its wounds between floors. It recovers 20% HP after each win and everything after a boss. Choose one of three gifts on every landing. A spare lamp lets you retry a lost floor, and each boss gives you another. The run saves after every order, so you can leave and resume. It copies your company when you begin and never changes your campaign.
 
-`dist/trials/` holds the unlock record and Hard Mode’s two numbers. `dist/dungeon/` holds the generator, rules, figures and pages. To look at one floor without starting a run, open `/v4/dungeon/?capture&seed=7&floor=15`.
+The **Dungeon** tab in Chapters lists all 15 floors. Open any floor on its own there, in halls that stay the same. Your company arrives unhurt, with a gift for each floor above. The list ticks off floors you have won, holds the floor you left and also opens the full run.
+
+`dist/trials/` holds the unlock record and Hard Mode’s two numbers. `dist/dungeon/` holds the generator, rules, figures, pages and chapter shelf. To look at one floor without starting a run, open `/v4/dungeon/?capture&seed=7&floor=15`.
 
 ## Opening and Adventure Diary
 

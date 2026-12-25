@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {dungeonBoard,taskOf,trials} from './dist/dungeon/generator.mjs';
 import {bossFloors,bosses,creatures,courtiers,boons,stacks,lastFloor,themeOf} from './dist/dungeon/bestiary.mjs';
-import {openRun,offers,clean,drawer} from './dist/dungeon/run.mjs';
+import {openRun,openFloor,heldFloor,singleFloor,bench,listed,hall,offers,clean,drawer} from './dist/dungeon/run.mjs';
+import {list} from './dist/dungeon/shelf.mjs';
 import {trials as record} from './dist/trials/record.mjs';
 import {rules} from './dist/lantern/combat.mjs';
 import {nextOrder} from './dist/lantern/auto.mjs';
 
-const store=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v))}};
+const store=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)}};
 const company={turnOrder:'party',weatherVersion:1,spiritVersion:1};
 function fight(run,limit=600){
  const board=run.board(),engine=rules(board),start=run.formation(),log=[];
@@ -133,4 +134,31 @@ test('Gifts stop at their limits and damaged saves are refused',()=>{
 test('Hard deepens a run in the same way as the campaign',()=>{
  const foes=hard=>{const run=openRun({memory:store()});run.begin(company,{seed:9,hard});return rules(run.board()).start(run.formation()).units.filter(u=>u.side==='enemy').map(u=>u.max)};
  assert.deepEqual(foes(true),foes(false).map(n=>Math.ceil(n*1.75)));
+});
+
+test('The chapter list names all fifteen floors, and each one opens alone and can be won',()=>{
+ assert.deepEqual(list.map(c=>c.id),Array.from({length:lastFloor},(_,i)=>'floor-'+(i+1)));
+ assert.deepEqual(list.filter(c=>c.boss).map(c=>c.floor),bossFloors);
+ for(const c of list){
+  for(const url of [c.mapArt,c.print])assert.ok(existsSync(new URL('./dist'+url,import.meta.url)),url);
+  assert.equal(hall(new URLSearchParams({floor:c.floor})).chapter.title,c.title);
+  const memory=store(),single=openFloor(c.floor,company,{memory});
+  const {s,log,start,engine}=fight({board:()=>dungeonBoard(listed,c.floor),formation:()=>single.formation()});
+  assert.equal(s.result,'win',c.title);
+  // Leaving halfway holds the floor. Winning ticks it off and lets it go.
+  const half=log.slice(0,2).reduce((s,[id,at])=>engine.apply(s,id,at).state,engine.start(structuredClone(start)));
+  assert.ok(single.checkpoint(start,log.slice(0,2),half));
+  assert.deepEqual(openFloor(c.floor,company,{memory}).record.orders,log.slice(0,2));
+  assert.equal(openFloor(c.floor%15+1,company,{memory}).record,null);
+  assert.ok(single.checkpoint(start,log,s));
+  assert.equal(heldFloor(memory),null);assert.deepEqual(record(memory).floors,[c.floor]);
+  // The run in progress and its record are left alone.
+  assert.equal(memory.getItem(drawer),null);assert.equal(record(memory).dungeon.runs,0);
+ }
+});
+test('A single floor ignores a damaged save and an unknown number',()=>{
+ for(const n of [null,'','0','16','2.5','x'])assert.equal(singleFloor(n),0);
+ for(const text of ['{','null','{"version":1,"floor":3}','{"version":1,"floor":99,"record":{"formation":{},"orders":[]}}']){
+  const memory=store();memory.setItem(bench,text);assert.equal(heldFloor(memory),null);
+ }
 });

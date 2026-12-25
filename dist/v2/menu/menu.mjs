@@ -9,7 +9,7 @@ import {job,rank} from '../../shrine/jobs.mjs';
 import {parse,prefix,freshCompany} from '../acts/profile.mjs';
 import {keys,snapshot,describe,replaceCampaign,copyCompany} from './records.mjs';
 import {battleSettings,toggleSetting} from '../preferences.mjs';
-import {offered,unlocked,trials,setHard,battles} from '../../trials/record.mjs';
+import {offered,unlocked,trials,setHard,battles,dungeonPath} from '../../trials/record.mjs';
 
 const $=q=>document.querySelector(q);
 const read=k=>localStorage.getItem(prefix+k);
@@ -303,7 +303,6 @@ function modes(){
   button.setAttribute('aria-label',label+(open?id==='hard'?hard?', on':', off':'':', locked'));
  }
 }
-const dungeonPath=()=>'/v4/dungeon/';
 function guide(back){show('How to play','Battle guide',$('#instructions').innerHTML,back)}
 function indicate(){
  sound.setAttribute('aria-pressed',!audio.paused);
