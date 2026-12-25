@@ -66,17 +66,15 @@ test('the performance follows the clock: a seek matches playback and nothing acc
  snapshot(sought.sera).forEach((v,i)=>assert.ok(Math.abs(v-once[i])<1e-9,'held '+i));
 });
 
-test('only the speaker’s mouth opens, and reduced motion keeps it shut',()=>{
+test('a line moves no mouth, for the sculpted heads or the voices without a rig',()=>{
  const heard=[];
  const {sera,mara,director}=stage({voices:{Sera:face=>heard.push(face)}});
  assert.ok(mouthLevel(key,4*loud)>.9);
  director.apply(shots[0],loud,4*loud);
- assert.ok(sera.weights[3]>.4);
- assert.equal(mara.weights[3],0);
- assert.ok(heard.at(-1).level>.9);
- director.apply(shots[0],loud,4*loud,{reduce:true});
- assert.equal(sera.weights[3],0);
- assert.equal(heard.at(-1).level,0);
+ assert.deepEqual([sera.weights[2],sera.weights[3],mara.weights[2],mara.weights[3]],[0,0,0,0]);
+ assert.deepEqual([heard.at(-1).smile,heard.at(-1).jaw,heard.at(-1).level],[0,0,0]);
+ // The brow still takes the line.
+ assert.ok(sera.weights[0]<0);
 });
 
 test('Dask’s jaw follows a recording and returns to rest',()=>{

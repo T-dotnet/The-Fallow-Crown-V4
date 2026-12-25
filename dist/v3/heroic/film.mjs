@@ -96,6 +96,7 @@ export async function makeHeroicStage(canvas,plan,profile,progress){
   const name={mara:'Mara',ivo:'Ivo',sela:'Sela'}[a.id];
   [a.at,a.face]=plan.marks[name];
  }
+ s.film=true;
  const world=await makeScene(canvas,s,progress);
  const {art,cast}=world;
  world.board=b;

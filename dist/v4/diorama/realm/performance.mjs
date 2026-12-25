@@ -111,7 +111,7 @@ function enrich(a,p,e,t,options){
 // Weight gathers before a body goes down, then it drops.
 export const topple=u=>u<=0?0:u>=1?1:u-.095*sin(2*PI*u);
 export function animate(a,time,event=null,progress=1,options={}){
- if(a.id==='thorn'||options.reduce||a.fitting&&!event)return original(a,time,event,progress,options);
+ if(a.id==='thorn'||options.reduce||options.film||a.fitting&&!event)return original(a,time,event,progress,options);
  // Some callers test for a performance to know they are not in a portrait.
  if(!event&&!options.perform)return original(a,time,event,progress,options);
  const under=options.perform,falls=event?.defeated?.includes(a.id);

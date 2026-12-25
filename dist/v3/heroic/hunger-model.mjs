@@ -1,5 +1,6 @@
 import {Vector3} from '../../shrine/vendor/three.module.min.js';
 import {PI,sin,cos,atan2,clamp,smooth,group,zero,add,sub,mul,spin,shift} from '../../shrine/forge.mjs';
+import {isV5} from '../../v5/film/edition.mjs';
 import {face} from './hunger-face.mjs';
 import {pelt} from './hunger-pelt.mjs';
 import {paw,haunch} from './hunger-limbs.mjs';
@@ -46,7 +47,7 @@ export function makeHunger(art,parent=art.actors){
   const fume=clamp(opt.stagger??0);
   const eat=clamp(opt.feed??0);
   const howl=film==='threaten'?sin(u*PI):0;
-  const talk=film==='claim'&&!still?.041+.173*(.5+.5*sin(u*37+.477))*(.5+.5*sin(u*13.47)):0;
+  const talk=film==='claim'&&!still&&!isV5()?.041+.173*(.5+.5*sin(u*37+.477))*(.5+.5*sin(u*13.47)):0;
   const breath=still?0:sin(clock*(1.719+.847*rage));
   const wind=still?0:sin(clock*1.418);
   const actorSign=actor==='left'?-1:actor==='right'?1:0;
