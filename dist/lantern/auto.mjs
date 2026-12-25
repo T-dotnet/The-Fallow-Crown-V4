@@ -1,3 +1,4 @@
+import {safeCounter} from '../v5/reactions.mjs';
 // The companion AI sees the same current orders, paths and telegraphs as
 // the player. Leave consumable items for manual orders in both editions.
 import {unit,squad} from './roster.mjs';
@@ -89,6 +90,7 @@ export function nextOrder(s,r){
   }
   return scores.sort((a,c)=>c.value-a.value)[0];
  }
+ if(menu.guard&&!important&&safeCounter(s,r,h))return action('guard');
  // Move out of fixed lanes even if the current square has a legal shot.
  const distance=foes.map(x=>distances(x.at)),plans=[];
  for(const q of choices){

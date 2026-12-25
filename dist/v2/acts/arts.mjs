@@ -1,3 +1,4 @@
+import {readyReaction} from '../../v5/reactions.mjs';
 // Shared player transactions for roads and giants. Encounters supply their
 // own live targets, currents and terrain effects. An animation alias is
 // always recorded alongside the order that spent Focus or a provision.
@@ -102,6 +103,7 @@ export function renew(s,events){
  if(s.bag)s.bagUsed=false;
  for(const u of party(s)){
   u.moved=u.acted=u.guard=false;
+  delete u.reaction;
   gain(u);
   if(!u.loadout)continue;
   u.travelled=false;
@@ -133,9 +135,9 @@ function recover(e,u){
  const brand=u.loadout.weapon==='vesper'&&e.kind==='strike'&&!e.order&&e.hits.some(h=>h.damage)?2:0;
  if(rites+brand)restore(e,u,rites+brand);
 }
-export function counter(s,events,u,foe){
- const e=emit(events,'parry',u,foe.at,[foe.at],u.name+(s.boss?' counters':' parries'),foe.id);
- hurt(s,e,foe,5+bonus(u,'parry',foe.at,foe,1));
+export function counter(s,events,u,foe,distance=1){
+ const e=emit(events,'parry',u,foe.at,[foe.at],u.name+(s.boss||s.reactions?' counters':' parries'),foe.id);
+ hurt(s,e,foe,5+(u.guard?bonus(u,'parry',foe.at,foe,distance):0));
  recover(e,u);
 }
 
@@ -304,6 +306,7 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
   if(!s.boss)e.forced=false;
   if(id!=='move')e.order=id;
   if(id!=='lunge')u.moved=true;
+  readyReaction(s,u,id,path.length-1);
   if(u.loadout)u.travelled=true;
   u.face=aim(path.at(-2),to);u.at=to;
   track(s);
@@ -413,6 +416,7 @@ export function arts(board,{wet,conducts,circuit,foes,interrupt,ignite,freeze,vi
   if(o.uses)u.uses[id]--;
   if(to!==u.at)u.face=aim(u.at,to);
   if(id==='guard'){
+   readyReaction(s,u,id);
    u.guard=true;u.moved=true;gain(u);e.text=u.name+' guards';
   }else if(id==='rally'){
    for(const v of party(s))if(e.tiles.includes(v.at)){

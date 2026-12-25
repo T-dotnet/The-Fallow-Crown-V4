@@ -28,7 +28,8 @@ export function threats(b,steps){
  function force(s,x){
   const occupied={},changes={};
   // Resolve back-to-front so a row of soldiers slides as a line.
-  const victims=squad(s).filter(a=>x.tiles.includes(a.at)&&!a.guard).sort((a,c)=>
+  const victims=squad(s).filter(a=>x.tiles.includes(a.at)&&!a.guard&&
+   !(a.reaction==='step'&&x.power&&(x.kind==='gust'||!steps.near(unit(s,x.actor).at,a.at)))).sort((a,c)=>
    cell(c.at).row-cell(a.at).row||Math.abs(cell(c.at).x)-Math.abs(cell(a.at).x));
   for(const u of victims){
    const to=push(s,u.at,x.actor,occupied);

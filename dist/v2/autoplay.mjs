@@ -1,3 +1,4 @@
+import {safeCounter} from '../v5/reactions.mjs';
 // One decision at a time. Use the legal targets and forecasts the player can
 // see, then discard the plan. A new warning, casualty or manual order can
 // change the route before the same hero spends their remaining AP.
@@ -230,6 +231,7 @@ export function autoOrder(s,rules,board){
  }
  const plan=mission(s,rules,board,u,allies,foes);
  const risk=hazards(s,rules,board,u);
+ if(has('guard')&&safeCounter(s,rules,u))return guard;
  if(plan.holding&&risk(u.at)>0&&!u.acted)return guard;
  const {move,distance}=position(s,rules,board,u,allies,foes,plan,menu,risk);
  if(move&&!plan.holding)return move;

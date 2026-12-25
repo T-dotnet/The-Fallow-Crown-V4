@@ -1,3 +1,4 @@
+import {defend,canAnswer} from '../../v5/reactions.mjs';
 // One V2 combat resolver for Glassfen, campaign roads and contracts.
 // Board functions are bound per encounter. The party, attacks, forecasts,
 // animation events and undo rules are shared across every crossing.
@@ -142,7 +143,7 @@ function hint(s){
  if(targets(s,'repair').length)return 'Repair the timber span from this bank.';
  if(s.round===1&&!u.acted){
   if(u.id==='mara'&&path(s,'F6').length)return 'Move to F6, then Guard to parry the Warden.';
-  if(u.id==='mara'&&u.moved)return ready(unit(s,'ivo'))?'Guard now, or switch to Ivo to interrupt the Sentry.':'Guard to halve the next hit, or use Frost to interrupt a foe.';
+  if(u.id==='mara'&&u.moved)return ready(unit(s,'ivo'))?'Guard now, or switch to Ivo to interrupt the Sentry.':s.reactions?'Guard to parry or dodge, or use Frost to interrupt a foe.':'Guard to halve the next hit, or use Frost to interrupt a foe.';
   const arrow=unit(s,'extra')?.at==='D3'&&s.intents.some(i=>i.actor==='extra'&&!i.interrupted);
   if(u.id==='ivo'&&path(s,'C7').length)return arrow?'Move to C7 and Pin the Sentry on D3.':'Move to C7.';
   if(arrow&&targets(s,'pin').includes('D3'))return 'Pin D3 to stop the fire arrow.';
@@ -315,7 +316,9 @@ function resolve(s,events,i){
  const parries=[];
  for(const u of heroesUp(s))if(i.tiles.includes(u.at)){
   const dodge=ranged&&!!(s.steam[u.at]||cell(u.at).kind==='shelter');
-  const h=hurt(s,e,u,i.power+(f.effect==='sleet'&&s.ice[u.at]?3:0),{dodge,ranged});
+  const reaction=defend(u,ranged,i.power);
+  if(reaction)e.hits.push(reaction);
+  const h=reaction||hurt(s,e,u,i.power+(f.effect==='sleet'&&s.ice[u.at]?3:0),{dodge,ranged});
   const poison=f.effect==='venom'||!f.effect&&i.kind==='volley'&&!i.damp;
   if(h.damage&&!u.guard&&!(poison&&immune(u))){
    if(mission)mission.onHit(s,e,f,u,{restore,shift:to=>step(events,u,[u.at,to],true)});
@@ -324,14 +327,14 @@ function resolve(s,events,i){
     if(s.bag&&u.hp)u.poison=2;
    }
   }
-  if(!ranged&&u.guard&&u.hp&&cell(f.at).links.includes(u.at))parries.push(u);
+  if(canAnswer(board,u,f,h,ranged))parries.push(u);
  }
  if(i.kind==='fire')ignite(s,events,e);
  if(mission)mission.onAttack(s,e,f,wet);
  player.track(s);
  for(const u of parries){
   if(!f.hp)break;
-  counter(s,events,u,f);
+  counter(s,events,u,f,dist(u.at,f.at));
  }
 }
 

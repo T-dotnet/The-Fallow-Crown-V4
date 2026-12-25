@@ -46,6 +46,7 @@ function passive(u,v,kind,distance){
  return addForce(u.loadout,{kind,distance,hp:u.hp,max:u.max,targetHP:v.hp,targetMax:v.max,light:u.light,ward:u.ward});
 }
 function force(b,s,u,id,to,v,soaked){
+ if(id==='counter'&&(!u.guard||!u.loadout))return 5;
  const k=u.loadout,distance=b.dist(u.at,v.at),kind=id==='storm'?'lightning':id;
  const extra=passive(u,v,kind,distance)+
   winterBonus(u.lunged?{...u,moved:true}:u,{kind,actor:u.id,to},v);
@@ -158,7 +159,7 @@ export function techniques(b,step,{hit,heal,brand,soaked}){
  }
  function cast(s,u,o,to,emit){
   const id=o.id,k=u.loadout,r=rite(id);
-  if(u.uses[id]!=null)u.uses[id]--;
+  if(u.uses?.[id]!=null)u.uses[id]--;
   if(id==='lunge'){
    const from=u.at;
    u.at=landing(b,s,u,to,step.blocks);
@@ -189,7 +190,7 @@ export function techniques(b,step,{hit,heal,brand,soaked}){
   }
   let recovery=r?.heal||0;
   if(id==='sanctuary')recovery=12;
-  if(k.weapon==='vesper'&&id==='strike'&&hits.some(h=>h.damage))recovery+=2;
+  if(id==='strike'&&k.weapon==='vesper'&&hits.some(h=>h.damage))recovery+=2;
   if(id==='rally'||id==='writ'){
    for(const v of s.units)if(v.side==='hero'&&v.hp&&tiles.includes(v.at)){
     const h=heal(v,id==='rally'?8:6);

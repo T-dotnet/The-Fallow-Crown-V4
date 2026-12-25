@@ -3,7 +3,7 @@
 import {cadence} from '../shrine/cadence.mjs';
 
 const loops={music:90,ambient:30};
-const spans={strike:1.45,bash:1.51,spear:1.59,arrow:1.58,'arrow-fast':.79,charge:1.52,
+const spans={parry:1.62,dodge:1.35,strike:1.45,bash:1.51,spear:1.59,arrow:1.58,'arrow-fast':.79,charge:1.52,
  lightning:2.08,frost:1.86,ember:1.73,lantern:1,beacon:2.28,slam:1.86,toll:2.24,judgment:2.36,ruin:3.4};
 const element={ice:'frost',earth:'bash',storm:'lightning',fire:'ember'};
 const foe={Hammer:'bash',Prism:'beacon',Gore:'charge',Hook:'spear',Hail:'frost',Bite:'strike',
@@ -60,10 +60,12 @@ export function soundCues(e,s,board,seconds){
   const span=spans[key],rate=span?Math.max(.81,Math.min(1.24,span/length)):1;
   add(key,span?hit-span*.46/rate:0,gain,rate);
  }
- const primary=call?seals[call]:e.actor==='mara'&&Object.hasOwn(school,e.order)?school[e.order]:kind==='strike'?weapons[e.actor]||'strike':
+ const primary=call?seals[call]:e.actor==='mara'&&Object.hasOwn(school,e.order)?school[e.order]:(kind==='strike'||kind==='parry'&&s.reactions)?weapons[e.actor]||'strike':
   kind==='use'?({rimeway:'frost',seedvault:'plank',daybreak:'break'})[id]||'beacon':
   kind==='attack'?foe[e.name]||element[e.element]:kind==='surge'?(id==='seedvault'?'weather':element[e.element]):
   kind==='dive'&&e.power===0?'weather':effect[kind];
+ const reaction=e.hits?.find(h=>h.reaction)?.reaction;
+ if(reaction)impact(reaction.toLowerCase(),.67);
  if(!primary)return clips;
  if(call)add('lantern',0,.38,.91);
  impact(call==='vesna'&&length<4.35?'vesna-fast':primary);

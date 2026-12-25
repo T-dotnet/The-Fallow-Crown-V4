@@ -1,3 +1,4 @@
+import {readyReaction,defend,guardTip} from '../v5/reactions.mjs';
 import {armPatrol,collect,plunder} from './plunder.mjs';
 import {encounter,unit,squad,arms,nests,birdParts,standing,final} from './roster.mjs';
 import {damage,attackElement} from './gems-core.mjs';
@@ -58,7 +59,7 @@ export function rules(b){
   if(profile.fieldArts)armPatrol(s);
   if(under)depths.descend(b,s,profile.dungeon);
   toughen(s,profile);
-  registerWeather(s,b,b.heroic&&!under?{weatherVersion:1,spiritVersion:profile.spiritVersion}:profile);
+  registerWeather(s,b,b.heroic&&!under?{weatherVersion:1,spiritVersion:profile.spiritVersion,reactions:profile.reactions}:profile);
   // The deployment, not the current menu, determines how its orders replay.
   // Untagged journals in either edition predate free party order.
   if(under||!b.heroic&&freeOrder(profile))s.turnOrder='party';
@@ -360,11 +361,16 @@ export function rules(b){
   if(x.kind==='advance')return;
   const victims=squad(s).filter(h=>x.tiles.includes(h.at));
   const blast=x.kind==='gust',to=blast||x.kind==='hook'?hazard.force(s,x):{};
-  const counter=victims.find(v=>v.loadout&&v.guard&&u&&melee(u,v));
+  const counters=[];
   const hits=[];
   for(const v of victims){
-   const h=hit(s,v,x.power,x.element,u);
-   if(to[v.id]&&!h.dead){
+   const close=u&&melee(u,v);
+   const reaction=u&&defend(v,!close,x.power);
+   const h=reaction||hit(s,v,x.power,x.element,u);
+   if(reaction)h.element=attackElement(x.element,u);
+   // A trained fighter retains the usual adjacent riposte on later blows.
+   if((close&&v.guard&&v.loadout)||(reaction&&step.range(v,v.at,u.at)))counters.push(v);
+   if(to[v.id]&&!h.dead&&!reaction){
     h.to=to[v.id];v.at=h.to;
    }
    hits.push(h);
@@ -380,7 +386,7 @@ export function rules(b){
   if(blast)brand(s,unique([...x.tiles,...hits.map(h=>h.to)]));
   if(u&&!b.boss&&u.at!==x.to)u.face=b.aim(u.at,x.to);
   const text=collapse?x.name+' · '+b.cell(x.to).name+' cut off':x.name;
-  emit({...x,from:u?.at||x.from,hits,text:text+(hits.length?' · '+hits.map(h=>h.damage?'−'+h.damage:'Blocked').join(' · '):x.power&&!collapse?' · Miss':'')});
+  emit({...x,from:u?.at||x.from,hits,text:text+(hits.length?' · '+hits.map(h=>h.reaction||(h.damage?'−'+h.damage:'Blocked')).join(' · '):x.power&&!collapse?' · Miss':'')});
   if(x.aid&&u?.hp){
    const kin=unit(s,x.aid);
    if(kin?.hp){
@@ -397,7 +403,7 @@ export function rules(b){
   }
   if(x.drain&&u?.hp){
    const drained=hits.reduce((sum,h)=>sum+h.damage,0);
-   if(!hits.length){
+   if(hits.every(h=>h.reaction==='Dodge')){
     const recoil=hit(s,u,x.drain,'physical');
     emit({kind:'interrupt',order:'starve',actor:u.id,from:u.at,to:u.at,tiles:[u.at],hits:[recoil],
      text:(under?'The King goes hungry':'The wolf starves')+' · −'+recoil.damage+' HP'});
@@ -407,9 +413,13 @@ export function rules(b){
      text:(under?'The King feeds':'The wolf feeds')+' · +'+(-restored.damage)+' HP'});
    }
   }
-  if(counter?.hp&&u.hp)school.cast(s,counter,{id:'counter',label:'Counter'},u.at,emit);
+  for(const counter of counters){
+   if(!u.hp||(s.reactions&&!step.foes(s).includes(u)))break;
+   if(counter.hp)school.cast(s,counter,{id:'counter',label:'Counter'},u.at,emit);
+  }
  }
  function beginTurn(u,emit){
+  delete u.reaction;
   if(u.guard){u.guard=false;emit.lower?.(u.id)}
   if(u.light)u.light--;
   if(u.relic==='seedvault')heal(u,4);
@@ -520,9 +530,11 @@ export function rules(b){
    if(id==='rimeway'&&s.frozen.includes(q)&&!s.bells.includes(b.sluices[b.crossings.findIndex(row=>row.includes(q))]))risks.push('Thaws next round');
    const label=step.stations(s).find(c=>step.near(q,c));
    const desc=risks.length||burn?[...risks,...(burn?['Burn']:[])].join(' · '):label?step.verb(s,label)+' within reach':at.name;
-   return {text:q+' · '+desc+' · '+price,tiles:order==='jump'?[q]:step.path(s,q)};
+   const tiles=order==='jump'?[q]:step.path(s,q);
+   const dodge=s.reactions&&order==='move'&&tiles.length===1?'Dodge ready vs ranged · ':'';
+   return {text:q+' · '+dodge+desc+' · '+price,tiles};
   }
-  if(order==='guard')return finishPreview(s,order,q,a.loadout?'Brace against wind, reduce damage and counter adjacent melee attacks.':'Brace against wind and reduce damage until your next turn.',[a.at]);
+  if(order==='guard')return finishPreview(s,order,q,s.reactions?guardTip:a.loadout?'Brace against wind, reduce damage and counter adjacent melee attacks.':'Brace against wind and reduce damage until your next turn.',[a.at]);
   if(order==='end')return finishPreview(s,order,q,freeOrder(s)?'End the party’s round. All remaining AP expire and enemies act.':'Pass to the next fighter. Unspent AP will expire.',[]);
   if(order==='undo')return blank('Return to '+q+' · Recover 1 AP');
   if(order==='use'){
@@ -624,16 +636,18 @@ export function rules(b){
    if(a.wetUntil!=null)s.undo.wetUntil=a.wetUntil;
    if(order==='jump')s.undo.jump=true;
    if(b.cell(to).kind==='rune')a.focus=Math.min(a.maxFocus,a.focus+1);
+   readyReaction(s,a,order,path.length);
    a.moved=true;a.face=b.aim(path.at(-2)||a.at,to);a.at=to;
    emit({kind:'move',order,actor:a.id,from,to,path:[from,...path],tiles:path,text:a.name+' · '+to});
   }else if(order==='undo'){
+   delete a.reaction;
    const prev=s.undo,path=[prev.at,...prev.path.slice(0,-1)].reverse();
    Object.assign(a,{at:prev.at,moved:false,face:prev.face,focus:prev.focus,ap:a.ap+1});s.undo=null;
    if(prev.wetUntil!=null)a.wetUntil=prev.wetUntil;
    else delete a.wetUntil;
    emit({kind:'move',order,actor:a.id,from,to,path:[from,...path],tiles:path,text:'Move undone'});
   }else if(order==='guard'||order==='end'){
-   if(order==='guard'){a.guard=true;a.focus=Math.min(a.maxFocus,a.focus+1)}
+   if(order==='guard'){readyReaction(s,a,order);a.guard=true;a.focus=Math.min(a.maxFocus,a.focus+1)}
    emit({kind:order,actor:a.id,from,to,text:order==='guard'?a.name+' braces':freeOrder(s)?'End round':'End turn'});
   }else if(order==='use')interact(s,a,to,emit);
   else invoke(s,a,x,to,emit);

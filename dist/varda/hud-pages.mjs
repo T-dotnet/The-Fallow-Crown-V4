@@ -1,3 +1,4 @@
+import {reactionHelp} from '../v5/reactions.mjs';
 // Page renderers are pure. Looking at another combatant, their kit or a
 // projected round never selects a hero, spends AP or replaces an undo.
 import {resultSheet,winnings} from '../shrine/battle-result.mjs';
@@ -54,7 +55,7 @@ function projection(s,i,end){
  const index=end.events.findIndex(e=>e.actor===i.actor&&e.order===i.order&&e.kind===i.kind);
  if(index<0)return '';
  const hits=end.events[index].hits.map(h=>{
-  const impact=h.dodged?'dodges':h.warded?'warded':h.damage?'−'+h.damage+' HP':h.guarded?'guards':'unhurt';
+  const impact=h.reaction==='Parry'?'parries':h.dodged?'dodges':h.warded?'warded':h.damage?'−'+h.damage+' HP':h.guarded?'guards':'unhurt';
   let detail=impact+(h.focus?', '+(h.focus>0?'+':'−')+Math.abs(h.focus)+' Focus':'');
   for(let n=index+1;end.events[n]?.forced;n++){
    const e=end.events[n];
@@ -286,7 +287,7 @@ function guide(s,ctx,rules){
   '<p><b>Break shield</b> interrupts a guard and adds 3 damage to later hits. It destroys the shield.</p>'+
   '<p><b>Steal</b> takes silver from an archer or a shield from a wounded or interrupted guard. With the shield gone, steal the sword to lower the guard’s power by 3.</p>'+
   '<p><b>Take hide</b> works on or beside a fallen beast. Look for a gold hide on its square. Rams also yield a horn.</p>'+
-  '<h3>Focus and supplies</h3><p>Most Arts spend Focus (◆). Strike or Guard to recover it. Guard halves damage and ends that hero’s turn. Find unlocked summons under Arts.</p>'+
+  '<h3>Focus and supplies</h3><p>Most Arts spend Focus (◆). Strike or Guard to recover it. Guard ends that hero’s turn. '+(s.reactions?reactionHelp:'Guard halves damage.')+' Find unlocked summons under Arts.</p>'+
   '<p>Mara can use one item per round for free. Confirming spends it immediately. Restock in Candle Arcade.</p>'+row('controls','Controls','move');
 }
 

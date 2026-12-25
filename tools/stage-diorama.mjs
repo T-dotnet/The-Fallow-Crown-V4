@@ -169,7 +169,9 @@ await bundle(Object.fromEntries(Object.entries(starts).map(([f,k])=>[k,f])),scre
 await bundle({arrival:'/v2/acts/arrival.mjs'},{},{});
 await bundle({'ward-curtain':'/varda/loading.mjs'},swapOf('ward'),{});
 const entry={first:'/v2/main.mjs',act:'/v2/main.mjs',choir:'/v2/main.mjs',ward:'/varda/main.mjs',works:C+'works.mjs',phoenix:'/lantern/main.mjs',village:V+'village/town.mjs',company:V+'company/company.mjs'};
-await Promise.all(Object.entries(entry).map(([k,f])=>bundle({[k]:f},filmed(swapOf(k)),{shut:k==='works'?[]:below})));
+// The combat rules ship in each standalone battle bundle. Shorten local
+// identifiers to keep the campaign under 256 MiB without shrinking artwork.
+await Promise.all(Object.entries(entry).map(([k,f])=>bundle({[k]:f},filmed(swapOf(k)),{minifyIdentifiers:true,shut:k==='works'?[]:below})));
 // Artwork that no page or module here names.
 const idle=/^\/(?:v2\/mountains|screens\/bell-face|v4\/ui\/(?:leaf-grain|regalia|sash)|v4\/art\/battle-portraits\/(?:healer|marshal|scout|smith|torch)\.png|v3\/frames\/)/;
 for(const f of files)if(!f.startsWith(C)&&!idle.test(f))put(f,fs.readFileSync(D+f));

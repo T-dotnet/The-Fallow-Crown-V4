@@ -1,3 +1,4 @@
+import {reactionPreview} from '../v5/reactions.mjs';
 // All previews use the same transaction as play. Keep them outside the
 // draw loop, especially when a full round of enemies is still to come.
 import {esc,glyph,life,likeness,portrait} from './hud-art.mjs';
@@ -119,6 +120,12 @@ export function after(vm,rules,board){
    if(!n.hp)lethal=true;
    return [u.name+(!n.hp?' falls':' '+change(u.hp,n.hp))];
   });
+  if(s.reactions){
+   const reply=reactionPreview(q.events,actor.id);
+   if(reply)changes.push(reply);
+   else if(guard)changes.push('Parry or dodge ready');
+   else if(id==='move'&&q.events.some(e=>e.actor===actor.id&&e.path?.length===2))changes.push('Dodge ready vs ranged');
+  }
   detail=(changes.join(' · ')||'Safe')+(resolves?'':' if all pass');
   if(projected.result==='loss'){detail='Defeat if all pass';lethal=true}
  }else{

@@ -91,7 +91,9 @@ export function blows(art,board){
   }
   spots=spots.filter(s=>s.p);if(!spots.length)return null;
   force.value.fill(0);spots.forEach((s,i)=>{at.value.set([s.p[0],s.p[1]+.02,s.p[2],s.w],i*4);force.value[i]=s.k});
-  const first=e.hits?.find(h=>h.element)?.element;
+  // The metal flash reads separately from the element on the incoming blow.
+  const caught=e.hits?.some(h=>h.reaction==='Parry');
+  const first=caught?'ice':e.hits?.find(h=>h.element)?.element;
   u.tone.value=colours[mode===1?'mend':first&&first!=='basic'?first:e.element&&colours[e.element]&&e.element!=='basic'?e.element:elements[e.order]||elements[e.kind]||'physical']||colours.physical;
   const a=point(e.from),b=spots[0].p;let push=[0,0,0];if(a&&b&&mode===0){const x=b[0]-a[0],z=b[2]-a[2],l=Math.hypot(x,z);if(l>.1)push=[x/l*.62,0,z/l*.62]}
   u.push.value=push;u.mode.value=mode;mesh.visible=true;

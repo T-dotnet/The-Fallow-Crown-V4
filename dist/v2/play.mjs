@@ -1,3 +1,4 @@
+import {diorama} from '../v5/reactions.mjs';
 import {step as stepLoad,fail as failLoad} from './acts/arrival.mjs';
 import {readProfile,freshCompany} from './acts/profile.mjs';
 import {iconEdition,varda,campaign,board,journey,mapId,cell,bells,point,aim,rules,glassfen,contextActions,titleOfBattle,focusHeight,openingOrder} from './edition.mjs';
@@ -30,7 +31,11 @@ if(campaign){
  $('#play').setAttribute('aria-label',titleOfBattle);
  $('#load h1').textContent=titleOfBattle;
 }
-const start=()=>log?log.restore():rules.start(iconEdition?freshCompany():varda?ctx.profile:journey?readProfile():undefined);
+const start=()=>{
+ if(log)return log.restore();
+ const profile=iconEdition?freshCompany():varda?ctx.profile:journey?readProfile():undefined;
+ return rules.start(diorama()?{...profile,reactions:1}:profile);
+};
 const vm={state:start(),profile:journey?(log?.profile||ctx?.profile||readProfile()):null,earned:log?.earned||0,rewards:null,auto:false,mode:'move',target:'',cursor:'',pending:false,message:'',busy:false,
  ...battleSettings(ctx?.edition)};
 audio.setEnabled(vm.sound);
@@ -189,7 +194,14 @@ function step(){
   size,bounds,length:play.length,reduce:vm.reduce,height:focusHeight(e.actor)+.22
  });
  hud.busy(e);
- if(vm.sound)audio.play(rite(e.order)?.motion||sound[e.order]||e.order||sound[e.kind]||e.kind,play.length);
+ if(vm.sound){
+  const reaction=e.hits.find(h=>h.reaction)?.reaction;
+  const answer=play.frame.reactions&&e.kind==='parry';
+  const cue=answer?({ivo:'arrow',sela:'frost',scout:'spear',healer:'lantern',torch:'lantern',marshal:'spear'}[e.actor]||'strike'):
+   rite(e.order)?.motion||sound[e.order]||e.order||sound[e.kind]||e.kind;
+  audio.play(cue,play.length);
+  if(reaction)audio.play(reaction.toLowerCase(),play.length);
+ }
  dirty=true;
 }
 function update(now){

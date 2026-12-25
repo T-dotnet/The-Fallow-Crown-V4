@@ -1,3 +1,4 @@
+import {impactLabel} from '../v5/reactions.mjs';
 import {standing,birdParts} from './roster.mjs';
 import {glyph} from './hud-signs.mjs';
 import {life,parts,esc} from './hud-orders.mjs';
@@ -55,7 +56,7 @@ export function makeMarks(node,board,rules,world){
    if(t<.415||t>.974)return;
    for(const hit of clip.event.hits){
     const n=hit.damage;
-    const text=n>0?'−'+n:n<0?'+'+(-n):hit.guarded?'Guard':'';
+    const text=impactLabel(s,clip.event,hit)||(n>0?'−'+n:n<0?'+'+(-n):hit.guarded?'Guard':'');
     if(!text||!board.cell(hit.at))continue;
     const anchor=birdParts.includes(hit.id)&&world.cast.lord?.anchor(hit.id);
     const p=anchor?world.art.project([anchor[0],anchor[1]+.3+t,anchor[2]]):project(t>.8&&hit.to||hit.at,.77+t);

@@ -1,3 +1,4 @@
+import {impactLabel} from '../v5/reactions.mjs';
 import {divider,gildedSun,metal,pennant} from '../shrine/battle-ornaments.mjs';
 import {commandMetal,invokeCommand} from '../v2/command-art.mjs';
 import {phoneCommands} from '../v2/phone-command.mjs';
@@ -131,7 +132,7 @@ function markers(root,board,rules){
   if(clip){
    const t=clip.progress;
    if(t>.37&&t<.98)for(const h of clip.event.hits||[]){
-    const text=impact(h);
+    const text=impactLabel(s,clip.event,h)||impact(h);
     if(!text||!board.cell(h.at))continue;
     const point=project(h.at,1+t);
     mark('hit-'+h.id,'impact','',point,text,esc(text),point);

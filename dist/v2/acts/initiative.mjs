@@ -1,3 +1,4 @@
+import {guardTip,stepTip} from '../../v5/reactions.mjs';
 // An activation belongs to one fighter. AP buy orders within it; Focus
 // powers arts across rounds. Enemy warnings stay on their original tiles
 // until that enemy's place in the line. There is no hidden retargeting.
@@ -95,7 +96,8 @@ export function initiative(rules){
   const u=unit(s,who);
   return list.map(o=>{
    const reason=why(s,u,o.id)||o.reason;
-   const description=o.id==='end'?'Pass remaining AP and let the next unit act.':o.description;
+   const description=s.reactions&&o.id==='guard'?guardTip:s.reactions&&o.id==='move'?stepTip:
+    o.id==='end'?'Pass remaining AP and let the next unit act.':o.description;
    return {...o,ap:price(s,o.id,u),description,reason,enabled:o.enabled&&!reason};
   });
  }

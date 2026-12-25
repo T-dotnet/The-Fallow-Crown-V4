@@ -29,6 +29,8 @@ export function attack(e){
  if(motion)return motion==='lightning'?'storm':motion;
  if(['oath','dressing','hammer','hook','lantern','sunburst','lunge','tempest',
      'sanctuary','vesna','harvest','tonic','balm','salt','recovery','venom'].includes(e.order))return e.order;
+ if(e.kind==='parry'&&e.actor==='torch')return 'lamp';
+ if(e.kind==='parry'&&e.actor==='marshal')return 'spear';
  if(e.kind==='strike'||e.kind==='parry')return weapons[e.actor]||(e.kind==='strike'?'strike':'riposte');
  return e.kind;
 }

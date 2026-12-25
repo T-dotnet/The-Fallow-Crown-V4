@@ -1,3 +1,4 @@
+import {diorama} from '../v5/reactions.mjs';
 import {hardOn} from '../trials/record.mjs';
 // The sky is part of the encounter, not the clock. A restored order book and
 // an aim preview always see the same conditions as the eventual cast.
@@ -38,7 +39,9 @@ const signed=n=>n>0?'+'+n:'−'+Math.abs(n);
 // Hard Mode travels the same way: chosen at deployment, then held.
 export function battleWeather(formation,recorded){
  if(!formation)return formation;
- const {hard,...result}=underSky(formation,recorded);
+ const {hard,reactions,...result}=underSky(formation,recorded);
+ // Old orders must replay under their original combat rules.
+ if(recorded===undefined?diorama():recorded?.reactions===1)result.reactions=1;
  return (recorded===undefined?hardOn():recorded?.hard===true)?{...result,hard:true}:result;
 }
 function underSky(formation,recorded){
@@ -55,6 +58,7 @@ function underSky(formation,recorded){
 }
 const pattern=(s,b)=>b?.fronts||fronts[b?.id||s?.id||(typeof b==='string'?b:'glassfen')]||fronts.glassfen;
 export function registerWeather(s,board,profile){
+ if(profile?.reactions===1)s.reactions=1;
  if(profile?.weatherVersion===1||(profile?.weatherVersion==null&&weatherEdition())){
   s.weatherVersion=1;
   if(profile?.spiritVersion===1||profile?.weatherVersion==null)s.spiritVersion=1;

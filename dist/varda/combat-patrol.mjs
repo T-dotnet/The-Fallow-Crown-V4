@@ -1,3 +1,4 @@
+import {defend,canAnswer} from '../v5/reactions.mjs';
 import {damage} from '../lantern/gems-core.mjs';
 import {counter,emit,gain,hurt,immune,restore} from '../v2/acts/arts.mjs';
 import {unit,foes,occupant,friends,party} from './combat-company.mjs';
@@ -163,7 +164,9 @@ export function patrol(board,field,mission){
    const dodge=protectedByEscort||ranged&&!!(s.steam[v.at]||cell(v.at).kind==='shelter');
    const force=(v.side==='neutral'?Math.min(4,i.power):i.power)-(v.loadout?.shield==='rainshield'?2:0);
    const element=({flame:'fire',flare:'fire',ice:'ice',ink:'storm',blackwrit:'storm',decree:'storm'})[i.order]||'earth';
-   const h=hurt(s,e,v,v.stones?.armor?damage(force,element,{},v.stones):force,{dodge,ranged});
+   const reaction=defend(v,ranged,i.power);
+   if(reaction)e.hits.push(reaction);
+   const h=reaction||hurt(s,e,v,v.stones?.armor?damage(force,element,{},v.stones):force,{dodge,ranged});
    if(h.damage&&v.hp&&!v.guard){
     if(i.order==='shove'||i.order==='sluiceram'){
      const to=beyond(f.at,v.at);
@@ -173,14 +176,14 @@ export function patrol(board,field,mission){
     if((i.order==='venom'||i.order==='vial')&&!immune(v,s)&&v.side==='hero')v.poison=2;
     if((i.order==='ink'||i.order==='blackwrit')&&v.focus){h.focus=-Math.min(2,v.focus);gain(v,h.focus)}
    }
-   if(!ranged&&v.hp&&v.guard&&cell(f.at).links.includes(v.at))parries.push(v);
+   if(canAnswer(board,v,f,h,ranged))parries.push(v);
   }
   if(i.kind==='fire')field.ignite(s,events,e);
   if(i.order==='ice'){
    const cold=emit(events,'frost',f,i.to,i.tiles.filter(p=>!s.broken.includes(p)),'Frozen ground');
    field.freeze(s,events,cold);
   }
-  for(const v of parries)if(f.hp)counter(s,events,v,f);
+  for(const v of parries)if(f.hp)counter(s,events,v,f,dist(v.at,f.at));
   checkLanes(s,events);
  }
  const respond=(s,events,action)=>local.react(s,events,interrupt,action);

@@ -1,3 +1,4 @@
+import {diorama} from '../v5/reactions.mjs';
 import {moveSeconds} from './effects-steps.mjs';
 
 // Seconds at regular speed. Give the big attacks time to wind up. Keep
@@ -14,7 +15,8 @@ const seconds={strike:1.62,guard:.89,parry:1.53,frost:2.03,storm:2.31,pin:1.56,b
 export function duration(e,{fast,reduce}){
  const move=e.kind==='move';
  const patient=move&&e.actor?.startsWith('patient');
- const base=e.order==='hour'?2.25:patient?.9*Math.max(1,(e.path?.length||2)-1)+.3:move?moveSeconds(e):seconds[e.order]??seconds[e.kind]??1.4;
+ // A quick counter follows contact before the next turn.
+ const base=e.kind==='parry'&&diorama()?1.16:e.order==='hour'?2.25:patient?.9*Math.max(1,(e.path?.length||2)-1)+.3:move?moveSeconds(e):seconds[e.order]??seconds[e.kind]??1.4;
  const length=base*(fast?(move?.24:.65):1);
  return reduce?Math.min(.36,length):length;
 }

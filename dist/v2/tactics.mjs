@@ -1,3 +1,4 @@
+import {reactionPreview} from '../v5/reactions.mjs';
 import {cell,danger,preview,path,wet,glassfen} from './edition.mjs';
 import {isV4} from '../v3/routes.mjs';
 import {hpForecast} from '../v4/ui/impact.mjs';
@@ -84,7 +85,8 @@ export function afterOrder(s,id,tile){
  if(id==='move'){
   const f=planMove(s,tile,q);
   if(f.impact)handoff.impact=f.impact;
-  const title=tile+' · '+f.ground+' · '+f.steps+'/'+f.budget+' move';
+  const step=s.reactions&&q.events.some(e=>e.kind==='move'&&e.actor===s.active&&!e.forced&&e.path?.length===2);
+  const title=tile+' · '+f.ground+' · '+(step?reactionPreview(q.events,s.active)||'Dodge ready vs ranged':f.steps+'/'+f.budget+' move');
   if(resolved)return {title,copy:losses.join(' · ')||'Party safe',...handoff};
   const when=isV4()&&s.timeline?' by round end if all pass':' if you end here';
   const copy=(f.falls?'Fatal':f.loss?'−'+f.loss+' HP':'Safe')+when;
@@ -96,7 +98,8 @@ export function afterOrder(s,id,tile){
   const title=id==='guard'?'Guard · '+(resolved?actor.ap+' AP':actor.name):'End '+actor.name+'’s turn · '+actor.ap+' AP left';
   const next=resolved&&hero(s,handoff.next);
   const when=next?' before '+next.name+' acts':'';
-  const outcome=losses.join(' · ')||(id==='guard'?'Guard and counter':'Party safe');
+  const reaction=s.reactions&&reactionPreview(q.events,s.active);
+  const outcome=[reaction,...losses].filter(Boolean).join(' · ')||(id==='guard'?(s.reactions?'Parry or dodge ready':'Guard and counter'):'Party safe');
   return {title,copy:outcome+(losses.length?when:''),...handoff};
  }
  if(id==='end'){
@@ -106,6 +109,7 @@ export function afterOrder(s,id,tile){
  }
  if(id==='guard'){
   const f=forecast(q.state).reports.find(u=>u.id===s.active);
+  if(s.reactions&&!f?.loss)return {title:'Guard · '+hero(s,s.active).name,copy:reactionPreview(q.events,s.active)||'Parry or dodge ready'};
   return {title:'Guard · '+hero(s,s.active).name,copy:f?.falls?'Still fatal if you end now':f?.loss?'−'+f.loss+' HP if you end now':'Safe if you end now',warning:f?.loss>0,lethal:f?.falls};
  }
  const [a,...rest]=q.summary.split(' · ');

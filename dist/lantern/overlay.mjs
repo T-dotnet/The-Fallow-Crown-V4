@@ -1,3 +1,4 @@
+import {reactionHelp} from '../v5/reactions.mjs';
 // Load ./overlay.css after ./hud.css. The caller owns ui.open and routing.
 // Use one modal for the entire battle so a repaint never stacks dialogs.
 import {breakdown,resultSheet,winnings} from '../shrine/battle-result.mjs';
@@ -66,6 +67,7 @@ function menu(s,c,rules,ui){
  return top(c.title,parts(act(c),'Round '+s.round+' / '+s.limit))+
   '<div class="page-body"><details class="lo-guide"'+(ui.guide?' open':'')+'><summary>'+esc(objective)+'</summary><p>'+esc(c.tip)+'</p>'+
    '<p>'+order+'</p><p>Choose an order and a lit tile, then tap it again or Confirm. Use Tiles to reach a crowded square. Strike or Guard to recover Focus.</p>'+
+   (s.reactions?'<p>'+reactionHelp+'</p>':'')+
    '<p>Press 1–3 for your heroes and I to inspect the fighter under the cursor. Use the arrow keys to aim, Enter to preview and Enter again to confirm. Esc cancels an order. Shift+A starts Auto and Esc stops it.</p></details>'+
   (c.dungeon?'<nav aria-label="Dungeon">'+route('atlas','Leave and save','map')+'</nav>'+settingsMarkup(ui):
   '<nav aria-label="Campaign">'+navigation.map(args=>route(...args)).join('')+'</nav>'+settingsMarkup(ui)+

@@ -1,3 +1,4 @@
+import {defend,canAnswer} from '../../v5/reactions.mjs';
 // The old surveys and windups own each giant's geometry. V2 owns the
 // party, combat orders, surface durations and deterministic replay events.
 import * as bell from '../../shrine/boss-rules.mjs';
@@ -173,10 +174,11 @@ export function bossRules(board){
   const parry=[];
   for(const v of party(s))if(i.tiles.includes(v.at)){
    const dodge=!!(i.kind==='incense'&&s.ice[v.at]||i.kind==='judgment'&&s.steam[v.at]);
-   if(i.kind==='slam'&&v.guard){
-    hurt(s,e,v,0);
-    if(cell(v.at).links.includes(f.at))parry.push(v);
-   }else hurt(s,e,v,i.power,{dodge,ranged:i.kind!=='slam'});
+   const ranged=i.kind!=='slam',reaction=defend(v,ranged,i.power);
+   if(reaction)e.hits.push(reaction);
+   else if(!ranged&&v.guard)hurt(s,e,v,0);
+   else hurt(s,e,v,i.power,{dodge,ranged});
+   if(exposed(s).includes(f)&&canAnswer(board,v,f,e.hits.at(-1),ranged))parry.push(v);
   }
   // Everyone checks cover against the same ice before it melts.
   if(i.kind==='incense')for(const p of i.tiles){
@@ -189,7 +191,7 @@ export function bossRules(board){
   }
   for(const v of parry){
    if(!f.hp)break;
-   counter(s,events,v,f);
+   counter(s,events,v,f,board.dist(v.at,f.at));
   }
  }
  function advance(s,events,skipAttacks=false){

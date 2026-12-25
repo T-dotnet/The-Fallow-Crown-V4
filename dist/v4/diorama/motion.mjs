@@ -16,14 +16,17 @@ export function timing(t){
 }
 export function weigh(clip){
  const e=clip?.event;
- if(!e||!melee.has(e.order||e.kind)||!melee.has(e.kind))return clip;
+ if(!e)return clip;
+ const caught=e.hits?.some(h=>h.reaction==='Parry');
+ if(!caught&&e.kind!=='parry'&&!(melee.has(e.order||e.kind)&&melee.has(e.kind)))return clip;
  return {...clip,progress:timing(clip.progress)};
 }
 // A short push at the blow, as strong as the harm it does. Zero before
 // contact and after it settles.
 export function jolt(clip){
  const e=clip?.event;
- const harm=Math.max(0,...(e?.hits||[]).map(h=>h.damage||0));
+ // A caught blade makes a small, sharp contact even at zero damage.
+ const harm=Math.max(0,...(e?.hits||[]).map(h=>h.reaction==='Parry'?3:h.damage||0));
  if(!harm&&!['rebirth','shatter','hatch'].includes(e?.kind))return 0;
  const t=(clip.progress-impact)/.2;
  return t<0||t>1?0:sin(t*18.85)*(1-t)**2*Math.min(1,.35+harm/20);

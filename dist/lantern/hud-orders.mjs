@@ -1,3 +1,4 @@
+import {guardTip,reactionPreview} from '../v5/reactions.mjs';
 import {brocade,divider,orderFrame,gildedSun,pennant} from '../shrine/battle-ornaments.mjs';
 import {commandButton,endFrame,locket,purse,turnBanner} from '../v2/command-art.mjs';
 import {currentAP} from '../v2/campaign-hud.mjs';
@@ -208,10 +209,11 @@ function passCard({s,u,rules},id){
  const delta=unit(after,u.id)?.focus-u.focus;
  const gain=guard&&delta>0?'+'+delta+' Focus':'';
  const spirit=events.filter(e=>e.kind==='spiritStrike').map(e=>e.text).join(' · ');
+ const reaction=s.reactions&&(reactionPreview(events,u.id)||(guard?'Parry or dodge ready':''));
  const detail=parts(after.result==='loss'?'Defeat':after.result==='win'?'Victory':'',gain,
-  changes.join(' · ')||(!after.result&&'HP unchanged'),spirit);
+  changes.join(' · ')||(!after.result&&!reaction&&'HP unchanged'),reaction,spirit);
  const action=guard?'Guard':'End turn';
- const explanation=guard?'Brace against wind and reduce damage'+(u.loadout?' · Counter adjacent melee attacks':''):'Unspent AP expire';
+ const explanation=guard&&s.reactions?guardTip:guard?'Brace against wind and reduce damage'+(u.loadout?' · Counter adjacent melee attacks':''):'Unspent AP expire';
  return '<section class="aim'+(lethal?' lethal':warning?' warning':'')+'">'+cancel('Cancel '+action)+
   '<span><strong>'+esc(title)+'</strong>'+esc(detail)+impactBar({...hpForecast(s,after,id),detail})+
   (handoff?'<small>'+esc(handoff)+'</small>':'')+'</span>'+

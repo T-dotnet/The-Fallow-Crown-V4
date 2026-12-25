@@ -206,6 +206,14 @@ Chapters opens every battle from a new save, including the eight side contracts.
 
 ## Version 5
 
+### Parry, dodge and counterattack
+
+In a fresh V5 battle, use **Guard** to parry the next melee attack or dodge the next ranged attack. Either reaction stops all damage from that attack. Guard still reduces later hits. **Move exactly one tile** to ready a ranged dodge and keep your remaining AP for an attack. Guard replaces that dodge. Reactions expire when the fighter readies again.
+
+A hero who parries or dodges this way automatically counters if the attacker is within Strike range. A counter costs no AP or Focus. Fire on the ground, floods and other hazards still apply. In Glassfen, move Mara to F6 and Guard to see her parry the Warden and strike back. Battles already in progress keep their original rules until you restart or enter a new battle.
+
+### Package the campaign
+
 Version 5 is the diorama campaign packed into one folder. It needs `esbuild` installed somewhere and Python with Pillow.
 
 ```sh

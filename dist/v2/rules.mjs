@@ -1,3 +1,4 @@
+import {readyReaction,defend,canAnswer,guardTip,stepTip} from '../v5/reactions.mjs';
 // The Sunken Choir. No clock or random rolls. A preview is the very same
 // transaction used to commit an order, including an entire enemy phase.
 import * as board from './board.mjs';
@@ -24,7 +25,7 @@ function figure(id,name,kind,hp,move,range,power,side='hero') {
     focus:maxFocus,face:side === 'hero' ? Math.PI : 0,moved:false,acted:false,guard:false};
 }
 
-export function start() {
+export function start(profile) {
   const s = {
     round:1, active:'mara', tide:0, nextTide:1, result:null, undo:null,
     units:[
@@ -37,7 +38,7 @@ export function start() {
     ],
     broken:[], bells:[], ice:{}, fire:{}, steam:{}, intents:[]
   };
-  climate.register(s);
+  climate.register(s,profile);
   plan(s);
   return s;
 }
@@ -153,7 +154,7 @@ export function options(s,actorId=s.active) {
   const out = [];
   for (const id of ['move','strike',...arts[u.id],'guard','ring','repair','undo','end']) {
     const [label,group,cost,,detail] = commands[id];
-    const description = id==='strike'
+    const description = s.reactions&&id==='guard'?guardTip:s.reactions&&id==='move'?stepTip:id==='strike'
       ? 'Hit for '+u.power+' and regain 1 focus. High ground adds 2 damage.'
       : detail;
     let reason = unavailable(s,u,id);
@@ -338,7 +339,9 @@ function ignite(s,events,id) {
 
 function playerOrder(s,events,u,id,to) {
   if (id==='move') {
-    walk(events,u,path(s,to));
+    const route=path(s,to);
+    readyReaction(s,u,id,route.length-1);
+    walk(events,u,route);
     u.moved = true;
     return;
   }
@@ -350,6 +353,7 @@ function playerOrder(s,events,u,id,to) {
   u.focus -= commands[id][2];
   if (u.at!==to) u.face = aim(u.at,to);
   if (id==='guard') {
+    readyReaction(s,u,id);
     u.guard = u.moved = true;
     focus(u);
     e.text = u.name+' guards';
@@ -403,7 +407,11 @@ function resolve(s,events,i) {
   const e = event(events,i.kind,f,i.to,[...i.tiles],i.label);
   const counters = [];
   for (const u of party(s).filter(u=>i.tiles.includes(u.at))) {
-    if (f.kind==='cantor' && s.steam[u.at]) {
+    const ranged=f.kind==='cantor',reaction=defend(u,ranged,i.power);
+    if (reaction) {
+      e.hits.push(reaction);
+      if(canAnswer(board,u,f,reaction,ranged))counters.push(u);
+    } else if (ranged && s.steam[u.at]) {
       e.hits.push({id:u.id,at:u.at,damage:0,heal:0,hp:u.hp,dead:false,guarded:false,dodged:true});
     } else {
       hurt(s,e,u,i.power);
@@ -413,7 +421,7 @@ function resolve(s,events,i) {
   if (i.kind==='fire') ignite(s,events,i.to);
   for (const u of counters) {
     if (!alive(f)) break;
-    const reaction = event(events,'parry',u,f.at,[f.at],u.name+' parries');
+    const reaction = event(events,'parry',u,f.at,[f.at],u.name+(s.reactions?' counters':' parries'));
     hurt(s,reaction,f,5);
   }
 }
@@ -468,6 +476,7 @@ function advance(s,events) {
   if (climate.release(s,events)) return;
   for (const u of party(s)) {
     u.guard = u.moved = u.acted = false;
+    delete u.reaction;
     focus(u);
   }
   s.round++;

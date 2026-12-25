@@ -1,3 +1,4 @@
+import {impactLabel,reactionHelp} from '../v5/reactions.mjs';
 import {resultSheet,winnings} from '../shrine/battle-result.mjs';
 import {dossier} from './dossier.mjs';
 import {metal,pennant,arch,brocade,divider} from '../shrine/battle-ornaments.mjs';
@@ -97,6 +98,8 @@ function crossings(s){
 }
 
 function impact(s,event,h){
+ const label=impactLabel(s,event,h);
+ if(label)return label;
  if(h.dodged)return 'Dodge';
  if(h.warded)return 'Ward';
  const hp=h.heal?'+'+h.heal:h.damage?'−'+h.damage:'';
@@ -120,7 +123,8 @@ function guide(s){
   'Fire breaks wooden bridges. Repair one from an adjacent square. Freeze water to cross, thaw ice into steam to evade arrows, or send Storm through connected water. Every third round, reach dry ground or freeze a safe square.';
  return first+crossing+
   (s.timeline?field.turns:'<h3>One move and one action</h3><p>Choose any portrait. Tap a lit tile, then confirm. Arts spend Focus. A basic attack restores one Focus. Guard also restores one and ends that hero’s turn.</p>')+
-  '<h3>Read the red crosses</h3><p>Tap the round number to preview enemy plans. Bash, Pin and Frost can interrupt an attack. Guard halves damage and counters '+(campaign?'a melee attack':glassfen?'the Warden or Thornback':'the Knight')+' up close.</p>'+
+  '<h3>Read the red crosses</h3><p>Tap the round number to preview enemy plans. Bash, Pin and Frost can interrupt an attack. '+
+  (s.reactions?reactionHelp:'Guard halves damage and counters '+(campaign?'a melee attack':glassfen?'the Warden or Thornback':'the Knight')+' up close.')+'</p>'+
   '<h3>Control the water</h3><p>'+water+'</p>'+
   (s.bag?field.guide:'<p>Each portrait has two marks. Jade means the hero can still move. Gold means they can still act.</p>')+
   '<p>'+(journey?'Orders save in this browser.':'This battle is separate from campaign saves.')+'</p>'+row('controls','Controls and shortcuts','move');
