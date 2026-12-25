@@ -2,7 +2,8 @@ import {route} from '../v3/routes.mjs';
 import {step,painting} from '../shrine/arrival-frame.mjs';
 import {unlocked,trials} from '../trials/record.mjs';
 import {themeOf} from './bestiary.mjs';
-import {openRun,openFloor,singleFloor,active,drawer} from './run.mjs';
+import {openRun,openFloor,heldFloor,singleFloor,active,drawer} from './run.mjs';
+import {everyone} from './crew.mjs';
 
 const q=new URL(location.href).searchParams,capture=q.has('capture');
 const root=document.getElementById('folio'),load=document.getElementById('load');
@@ -27,13 +28,15 @@ function opened(){
  root.removeAttribute('aria-busy');document.body.dataset.ready='true';
 }
 
+// A floor on its own is open to everyone, and its address names the team.
+const team=single?q.get('party'):null;
 // The Lantern battle asks a book for its deployment and hands back every
 // order. This one answers from the run, and never touches the campaign.
 async function company(party){
  const [{openBook,formation},{openCampaign},{summons}]=await Promise.all([
   import('../lantern/book.mjs'),import('../varda/save.mjs'),import('../varda/gear.mjs')]);
  const training=openCampaign('?v=2').profile;
- const {profile}=openBook(2,{inherited:summons(training),training,readonly:true});
+ const own=openBook(2,{inherited:summons(training),training,readonly:true}).profile,profile=single?everyone(own):own;
  return {profile,kit:formation(party?{...profile,fielded:party}:profile,'dungeon',2)};
 }
 async function play(){
@@ -42,7 +45,7 @@ async function play(){
  load.querySelector('h1').textContent=chapter.title;
  painting(load,{image:new URL('../lantern/art/'+arts[hall.theme]+'.webp',import.meta.url).href,crop:'50% 42%'});
  step(load,'hud');
- const [{playBattle},{battleSettings},{profile,kit}]=await Promise.all([import('../lantern/battle.mjs'),import('../v2/preferences.mjs'),company(),
+ const [{playBattle},{battleSettings},{profile,kit}]=await Promise.all([import('../lantern/battle.mjs'),import('../v2/preferences.mjs'),company(team?.split(',')),
   ...['hud','overlay','battle'].map(name=>file('../lantern/'+name+'.css'))]);
  const alone=single&&openFloor(single,kit);
  if(!capture&&!alone&&!dungeon.enter())throw Error('The run could not be saved.');
@@ -56,6 +59,14 @@ async function play(){
  const cleanup=await playBattle(root,{book,prefs:battleSettings('2'),edition:2,id:'dungeon',capture,ready:opened,
   step:name=>step(load,name),go:to=>alone?location[to==='again'?'reload':'assign'](route('/v2/acts/')+'#floor-'+single):location.replace(here())});
  addEventListener('pagehide',()=>cleanup?.(),{once:true});
+}
+async function floor(){
+ step(load,'hud');
+ const [{mountFloor},{profile}]=await Promise.all([import('./hall.mjs'),company()]);
+ document.body.dataset.page='dungeon';
+ mountFloor(root,{floor:single,profile,back:route('/v2/acts/')+'#floor-'+single,
+  enter:party=>location.replace(here({floor:single,party:party.join()}))});
+ opened();
 }
 async function hall(){
  step(load,'hud');
@@ -73,4 +84,5 @@ async function hall(){
  addEventListener('storage',e=>{if(!e.key||e.key===drawer)location.reload()});
 }
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-await (battle?play():hall());
+// A floor left halfway resumes with the team it started with.
+await (single&&team===null&&heldFloor()?.floor!==single?floor():battle?play():hall());
