@@ -30,7 +30,7 @@ You can play through the campaign in order or test a battle directly. Opening a 
 | [Lantern Gate](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/glassfen-3d?battle=gate) | Hold the high wheel for two turns in a row. |
 | [The Drowned Bell](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/glassfen-3d?battle=bell) | Break the three moving seals and destroy the heart. |
 
-[Story teaser](dist/screens/story-teaser.mp4) · [Gameplay teaser](dist/screens/gameplay-teaser.mp4) · [Map reveal](dist/screens/map-motion.mp4)
+[Story teaser](dist/screens/story-teaser.mp4) · [Gameplay teaser](dist/screens/gameplay-teaser.mp4) · [Map reveal](dist/screens/map-motion.mp4) · [Dungeon Mode trailer](dist/screens/dungeon-trailer.mp4)
 
 ## Run the game
 
