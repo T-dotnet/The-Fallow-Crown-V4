@@ -63,3 +63,11 @@ export const handOn=(p,id,rest,{height=2.7,far=1,drop=.1}={})=>{
  return shift(q,0,-1.6*p.broken[id],0);
 };
 export {find,beat};
+// Embers, souls and sparks that climb around a boss and wink out above it.
+export function motes(r,parent,n,cols,{wide=2.4,tall=5.5,low=-1,size=.09,z=0}={}){
+ const bits=Array.from({length:n},(_,i)=>r.part(parent,'Mote',zero,m=>{const s=size*(.7+.6*((i*.618)%1));m.lathe(zero,[[-s*2,.002],[0,s],[s*2.6,.002]],cols[i%cols.length],GLOW,6)}));
+ return (time,alive=1,rush=0)=>bits.forEach((o,i)=>{
+  const u=(time*(.11+.05*((i*.38)%1))*(1+.6*rush)+i*.618)%1,a=i*2.4+time*(.25+.1*(i%3)),q=wide*(.72+.28*sin(i*1.9))*(1-.35*u);
+  o.position.set(q*sin(a),low+tall*u,z+q*.6*cos(a));o.scale.setScalar(Math.max(.001,alive*sin(PI*u)*(1+.5*rush)));o.rotation.z=.3*sin(time*2+i);
+ });
+}

@@ -4,7 +4,7 @@ import {figure} from '../bodies/chisel.mjs';
 import {line,wire,sides,night,stud,crystal,vane,seal,TAU,PI,sin,cos,zero,arc,shift,lerp,blend,tint,gold,gilt,brass,ivory,METAL,GLOW,CLOTH,ENAMEL,STEEL,HORN,
  bone,marrow,iron,teal,bonePiece,skull,jawBone,robe,rags,taper,flame,chain,rope,band,scroll,rivets,shingles,tassel,rosette,flicker} from '../bodies/craft.mjs';
 import {STONE,group} from '../../shrine/forge.mjs';
-import {greatHand,reach,carriage,handOn} from './stage.mjs';
+import {greatHand,reach,carriage,handOn,motes} from './stage.mjs';
 
 const slab='7d7898',light='a9a4bf',dark='47425f',lac='4a2a63';
 const arch=(w,h,n=10)=>[[-w,0],...line(n,u=>{const a=PI*(1-u);return [w*cos(a),h-w*1.15+w*1.15*Math.sqrt(Math.max(0,1-cos(a)**2))]}),[w,0]];
@@ -29,7 +29,18 @@ export function othrak(art,rest){
   // Roof slates and a parapet of candles.
   for(let j=0;j<5;j++)for(let i=0;i<9;i++)for(const s of sides){const u=(j+.5)/5,x=s*(1.9*(1-u)),y=2.12+1.02*u;vane(m,[x-s*.0,y+.14,.42-.14*i],[x+s*.22,y-.09,.42-.14*i],.09,[s*.5,.85,0],[dark,blend(slab,lac,.35),light],zero,false,ENAMEL)}
   for(const s of sides)for(let i=0;i<6;i++)taper(m,[s*(2.05-.1*(i%2)),1.98,.4-.2*i],.24+.2*((i*.618)%1),.055);
-  rivets(m,[0,-.78,0],.0001,1,.0001);
+  // Two bell towers lean on the walls, each with a lit lancet window.
+  for(const s of sides){const x=s*2.62,z=-.35;
+   m.lathe([x,0,z],[[-1.5,.66],[-1.3,.66],[-1.22,.54],[.95,.5],[1.0,.62],[1.12,.62],[1.18,.48],[1.95,.46],[2.0,.6],[2.12,.6]],(j,i)=>(i+j)%3?slab:light,STONE,12);
+   m.lathe([x,2.1,z],[[0,.62],[.5,.42],[1.05,.2],[1.6,.02]],(j,i)=>(i+j)%2?dark:'5d4a78',ENAMEL,12);
+   for(const y of [-1.24,1.06,2.06])band(m,[x,y,z],y<0?.58:.62,gilt,.035);m.rod([x,3.6,z],[x,4.15,z],.05,.004,gilt,METAL,8);stud(m,[x,3.72,z+.03],.1,.16,teal,true);
+   for(const [y,h,q] of [[-.75,1.35,.53],[1.28,.62,.48]]){const P=arch(.17,h,8);m.fan(P.map(([a,b])=>[x+a,y+b,z+q+.015]).reverse(),y>0?'0a0818':teal,y>0?ENAMEL:GLOW);wire(m,P.map(([a,b])=>[x+a*1.25,y+b*1.05,z+q+.03]),.035,gilt,METAL,6)}
+   m.lathe([x,1.36,z+.36],[[0,.15],[.05,.13],[.2,.08],[.28,.02]],gold,METAL,14);m.box([x,-.1,z+.56],[.36,.045,.03],gilt,METAL);
+   for(let i=0;i<4;i++)taper(m,[x+s*.12*(i-1.5),-1.24,z+.62+.05*(i%2)],.26+.12*(i%3),.05);
+   // Flying buttresses.
+   for(let i=0;i<2;i++)m.tube([[s*2.2,.5+.8*i,.05],[s*1.95,1.0+.8*i,.1],[s*1.5,1.2+.8*i,.1]],.09,light,STONE,8)}
+  // Stone mourners weep beside the door.
+  for(const s of sides){const x=s*1.26,z=.86;m.lathe([x,-1.05,z],[[0,.33,.27],[.1,.29,.24],[.75,.2,.17],[1.05,.22,.17],[1.2,.12,.1]],(j,i)=>i%3?light:slab,STONE,16,0,.5);m.lathe([x,.1,z+.03],[[-.06,.13],[.1,.19],[.28,.15],[.4,.03]],light,STONE,14,0,.5);m.oval([x,.23,z+.15],[.1,.13,.06],'1b1530',ENAMEL,10,7);m.tube([[x-.18,-.12,z+.1],[x-.05,.02,z+.24],[x,.12,z+.26]],[.07,.055,.05],light,STONE,8,true);m.tube([[x+.18,-.12,z+.1],[x+.05,.02,z+.24],[x,.12,z+.26]],[.07,.055,.05],light,STONE,8,true);wire(m,[[x,.2,z+.2],[x+.01,-.3,z+.25],[x,-.85,z+.27]],[.012,.02,.006],teal,GLOW)}
  });
  const lights=sides.flatMap(s=>[0,2,4].map(i=>part(body,'Votive flame',[s*2.05,2.28+.2*((i*.618)%1)-.02,.4-.2*i],m=>flame(m,zero,.26,.075,teal))));
  const heart=part(body,'Soul lamp',[0,.35,.32],m=>{
@@ -64,12 +75,16 @@ export function othrak(art,rest){
  });
  const jaw=part(head,'Jaw',[0,-.3,.3],m=>{jawBone(m,zero,1.02);for(let i=0;i<9;i++){const x=(i-4)*.075;m.tube([[x,-.08,.26-.02*Math.abs(i-4)],[x*1.1,-.35,.25],[x*.8,-.62-.09*Math.sin(i*2),.16]],[.05,.04,.004],i%2?'d9d6ea':'a6a2bf',CLOTH,6,true)}});
  const arms=sides.map(s=>{
-  const upper=part(rig,'Upper arm',zero,m=>{m.tube([[0,0,0],[.02,-.4,.03],[0,-1,0]],[.27,.23,.17],lac,CLOTH,11,true);for(let i=0;i<5;i++)band(m,[0,-.15-.18*i,0],.27-.022*i,i%2?gilt:'8a4fc0',.026)});
-  const lower=part(rig,'Forearm',zero,m=>{bonePiece(m,[-.075,0,0],[-.075,-1,0],.085);bonePiece(m,[.075,0,0],[.075,-1,0],.085);for(const y of [-.72,-.84]){m.rod([0,y,0],[0,y-.07,0],.2,.2,iron,STEEL,14);band(m,[0,y-.035,0],.21,gilt,.025)}});
-  const elbow=part(rig,'Elbow',zero,m=>{m.oval(zero,[.24,.24,.24],light,STONE,14,9);band(m,zero,.25,gilt,.03);m.rod(zero,[s*.45,.18,-.1],.1,.004,gilt,METAL,8)});
-  return {upper,lower,elbow,hand:greatHand(r,rig,s,{size:1.12})};
+  const upper=part(rig,'Upper arm',zero,m=>{m.tube([[0,.1,0],[.02,-.4,.03],[0,-1,0]],[.44,.4,.35],lac,CLOTH,14,true);for(let i=0;i<5;i++)band(m,[0,-.12-.19*i,0],.45-.02*i,i%2?gilt:'8a4fc0',.034);shingles(m,zero,[[-.1,.42,.42,.2],[-.36,.4,.4,.24]],14,['2f1a45','7a4a9c','c9a4e6'],{len:.2,w:.1,tag:CLOTH});for(let i=0;i<12;i++){const a=i*TAU/12;m.tube([[.33*sin(a),-.98,.33*cos(a)],[.4*sin(a),-1.08,.4*cos(a)],[.36*sin(a),-1.16-.05*(i%2),.36*cos(a)]],[.07,.06,.006],i%2?'efe3c6':'cbb8dc',CLOTH,6,true)}});
+  const lower=part(rig,'Forearm',zero,m=>{bonePiece(m,[-.12,0,0],[-.11,-1,0],.13);bonePiece(m,[.12,0,0],[.11,-1,0],.13);for(const y of [-.1,-.62,-.78]){m.rod([0,y,0],[0,y-.09,0],.3,.3,iron,STEEL,18);band(m,[0,y-.045,0],.31,gilt,.032);for(let i=0;i<8;i++){const a=i*TAU/8;m.oval([.31*sin(a),y-.045,.31*cos(a)],[.04,.04,.04],i%2?teal:gilt,i%2?GLOW:METAL,7,5)}}chain(m,[.3,-.7,0],[.42,-1.05,.1],5,.045,iron,.05)});
+  const elbow=part(rig,'Elbow',zero,m=>{m.oval(zero,[.36,.34,.36],light,STONE,18,11);band(m,zero,.37,gilt,.04);skull(m,[s*.12,.04,.3],.34,{eye:teal});for(let i=0;i<3;i++)m.rod([0,.1*(i-1),0],[s*(.7-.12*Math.abs(i-1)),.2+.2*(i-1),-.15],.12,.004,gilt,METAL,8)});
+  return {upper,lower,elbow,hand:greatHand(r,rig,s,{size:1.42})};
  });
- // The dead wait their turn inside.
+ // The dead wait their turn inside, and reach out when the door gives way.
+ const dead=[0,1,2,3,4].map(i=>part(body,'Hand of the dead',[(i-2)*.27,-.55+.42*((i*.618)%1),.5],m=>{const s=i%2?1:-1;bonePiece(m,[0,-.1,-.5],[0,0,.1],.05,'c9fff0');m.oval([0,.02,.2],[.1,.05,.12],'c9fff0',HORN,8,6);for(let j=0;j<4;j++)m.tube([[(j-1.5)*.05,.02,.28],[(j-1.5)*.075,.09,.42],[(j-1.5)*.08,-.02,.54]],[.026,.022,.004],j%2?teal:'c9fff0',HORN,5,true);m.oval([0,.02,.02],[.07,.07,.03],teal,GLOW,8,5);m.tube([[s*.05,0,.16],[s*.16,.03,.26],[s*.16,-.03,.36]],[.026,.022,.004],'c9fff0',HORN,5,true)}));
+ // Funeral candles circle the bishop.
+ const candles=Array.from({length:9},(_,i)=>part(rig,'Funeral candle',zero,m=>{taper(m,[0,-.28,0],.42+.1*(i%3),.075);m.lathe([0,-.3,0],[[-.03,.05],[0,.14],[.04,.15]],gilt,METAL,12);flame(m,[0,.18+.1*(i%3),0],.34,.085,teal)}));
+ const souls=motes(r,rig,14,[teal,'c9fff0','8a4fc0'],{wide:3.1,tall:7,z:-1.6,size:.085});
  const pose=(time,p)=>{
   const c=carriage(rig,p,time),boss=p.actor==='boss';
   const w=boss?p.wind:.35*p.wind,k=boss?p.push:.3*p.push;
@@ -81,11 +96,13 @@ export function othrak(art,rest){
   doors.forEach((o,i)=>o.rotation.y=sides[i]*(.05+1.75*p.open+.3*p.shock+.12*k));heart.scale.setScalar(.72+.28*p.open+.05*c.breath+.12*p.rage);heart.position.z=.32+.28*p.open;
   arms.forEach((o,i)=>{const s=sides[i],id=i?'right':'left',gone=p.broken[id];
    const q=handOn(p,id,shift(rest[id],0,.12+.03*sin(time*1.6+i),0),{height:2.9});
-   const a=[s*1.32,3.12+.05*c.breath,-1.35];reach(o.upper,o.lower,o.elbow,a,shift(q,0,.1,-.42),shift(lerp(a,q,.5),s*2.2,1.6,-.6),1.9,1.9);
+   const a=[s*1.62,3.32+.05*c.breath,-1.45];reach(o.upper,o.lower,o.elbow,a,shift(q,0,.1,-.42),shift(lerp(a,q,.5),s*2.4,1.7,-.6),2.05,2.05);
    for(const x of [o.upper,o.lower,o.elbow,o.hand.root])x.visible=gone<.97;
    o.lower.scale.x=o.lower.scale.z=Math.max(.01,1-gone);o.hand.root.position.set(...q);o.hand.root.scale.setScalar(Math.max(.01,1-.8*gone));
    o.hand.root.rotation.set((p.actor===id?-.95*p.wind+.15*p.push:-.35*(boss?p.wind:0))+1.2*gone,s*-.12,s*.5*gone);o.hand.curl((p.actor===id?.15*p.wind+.75*p.push:.28+.08*sin(time*1.3+i*2))+.5*p.hurt[id],p.wind)});
-  flicker(lights,time,c.alive);
+  bishop.scale.setScalar(1.34);flicker(lights,time,c.alive);souls(time,c.alive,w+p.shock);
+  dead.forEach((o,i)=>{const out=Math.max(p.open,.35*p.shock);o.visible=out>.02;o.scale.setScalar(Math.max(.01,out)*1.15);o.position.z=.3+.45*out+.12*sin(time*3+i*2);o.rotation.set(.25*sin(time*2.3+i),.2*sin(time*1.7+i*2),.2*(i-2)*.4)});
+  candles.forEach((o,i)=>{const q=i*TAU/9+time*.22+1.4*w,far=2.75+.5*w-.4*k;o.position.set(far*sin(q),4.5+.18*sin(time*1.3+i*1.7)+.5*w-3*c.bow,-1.9+.95*cos(q));o.scale.setScalar(Math.max(.01,1.15*c.rise*(1-c.bow)));o.rotation.z=-.12*sin(q)});
  };
  return {root:r.root,rig,pose,anchors:{boss:[heart,[0,.1,.5]],head:[head,[0,.2,.8]],left:[arms[0].hand.root,[0,.1,.2]],right:[arms[1].hand.root,[0,.1,.2]]}};
 }

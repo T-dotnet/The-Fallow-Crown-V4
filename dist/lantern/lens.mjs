@@ -28,11 +28,11 @@ const giants={
   front:-.433,bank:-.388,pitch:.294
  },
  // The five bodies of the Dungeon's bosses.
- othrak:{face:[0,6.9,-2.6],arm:[3,3.2,-2],crest:[0,9.5,-3.4],crowned:true,reach:4.4,front:-.2,bank:-.37,pitch:.34},
- cindermane:{face:[0,5.6,-2.2],arm:[2.4,3.4,-2],crest:[0,8,-2.6],crowned:true,reach:4.2,front:-.3,bank:-.36,pitch:.34},
+ othrak:{face:[0,6.9,-2.6],arm:[3,3.2,-2],crest:[0,10.7,-3.4],crowned:true,reach:4.4,front:-.2,bank:-.37,pitch:.34},
+ cindermane:{face:[0,5.4,-1.9],arm:[2.4,3.4,-2],crest:[0,8.9,-2.6],crowned:true,reach:4.2,front:-.3,bank:-.36,pitch:.34},
  shroud:{face:[0,6.9,-2.6],arm:[3,3.1,-2],crest:[0,10.2,-2.8],crowned:true,reach:4.6,front:-.25,bank:-.39,pitch:.34},
- throne:{face:[0,6.7,-3.3],arm:[3.2,3.4,-2],crest:[0,9.8,-3.6],crowned:true,reach:4.8,front:-.36,bank:-.38,pitch:.33},
- king:{face:[0,6.9,-2.5],arm:[3,3.4,-2],crest:[0,9.9,-2.8],crowned:true,reach:4.9,front:-.28,bank:-.38,pitch:.33}
+ throne:{face:[0,6.7,-3.3],arm:[3.2,3.4,-2],crest:[0,10.3,-3.6],crowned:true,reach:4.8,front:-.36,bank:-.38,pitch:.33},
+ king:{face:[0,6.9,-2.5],arm:[3,3.4,-2],crest:[0,10.9,-2.8],crowned:true,reach:4.9,front:-.28,bank:-.38,pitch:.33}
 };
 
 // Fit both the near boot and the far crown in the actual orthographic

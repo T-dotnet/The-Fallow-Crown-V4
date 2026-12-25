@@ -36,7 +36,7 @@ test('Every boss form is sculpted, detailed and holds each pose',()=>{
  assert.deepEqual(Object.keys(lords),['othrak','cindermane','shroud','throne','king']);
  for(const [id,make] of Object.entries(lords)){
   const lord=make(stage(),{left:[-3,-.76,1],right:[3,-.76,1]}),n=weigh(lord.root);
-  assert.ok(n>30000&&n<100000,id+' '+n);
+  assert.ok(n>30000&&n<150000,id+' '+n);
   for(const p of [{},{enter:0},{enter:.3},{actor:'boss',wind:1},{actor:'left',push:1},{actor:'right',wind:1},{actor:'boss',push:1},{broken:{left:1,right:.5}},{fall:.5},{fall:1},{open:1,rage:1,lit:1}]){
    lord.pose(2,{...base,...p});steady(lord.root);
   }

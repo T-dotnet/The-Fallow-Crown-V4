@@ -3,7 +3,7 @@
 import {figure} from '../bodies/chisel.mjs';
 import {line,wire,sides,night,stud,crystal,vane,seal,TAU,PI,sin,cos,zero,arc,shift,lerp,blend,tint,gold,gilt,brass,ivory,METAL,GLOW,CLOTH,ENAMEL,STEEL,HORN,
  violet,chain,band,scroll,rivets,shingles,tassel,rosette,flicker} from '../bodies/craft.mjs';
-import {greatHand,carriage,handOn} from './stage.mjs';
+import {greatHand,carriage,handOn,motes} from './stage.mjs';
 
 const cloak='2c2358',plum='4a3590',lilac='8d74d8',spark='d9c8ff',steel='9aa6cc',ermine='efe8f6';
 const wide=y=>y<0?2.15-.1*y:2.15-.36*y,deep=y=>y<0?1.35-.06*y:1.35-.2*y;
@@ -22,11 +22,26 @@ export function shroud(art,rest){
   for(let i=0;i<9;i++){const a=i*TAU/9;wire(m,line(7,u=>[(.4+1.1*u)*sin(a)+.13*sin(i*3+u*21),(.5+1.4*u)*cos(a)+.13*cos(i*5+u*17),.3-.3*u]),line(7,u=>.05*(1-u)+.004),i%2?spark:violet,GLOW,5)}
  });
  const tails=[];for(let i=0;i<13;i++){const a=.75+(TAU-1.5)*i/12,R=2.3;tails.push(part(body,'Torn hem',[R*sin(a),-2.7,1.45*cos(a)],m=>{const l=1.4+.7*sin(i*2.3)**2;m.tube([[0,.25,0],[.1*sin(a),-.4*l,.08*cos(a)],[.32*sin(a),-l,.3*cos(a)]],[.3,.22,.012],i%2?plum:cloak,CLOTH,9,true);m.tube([[.02,.2,.1*cos(a)],[.16*sin(a),-.5*l,.2*cos(a)],[.32*sin(a),-l*.92,.33*cos(a)]],[.03,.03,.005],i%3?lilac:gilt,i%3?CLOTH:METAL,5)}))}
+ // It stands on its own weather.
+ const clouds=Array.from({length:9},(_,i)=>{const a=(i-4)*.5,s=i%2?1:-1;return part(body,'Storm cloud',[2.0*sin(a),-3.3+.22*(i%2),.1+1.25*cos(a)],m=>{
+  // Each bank is a pair of long curls, the way old maps draw weather.
+  for(let k=0;k<3;k++){const q=.5-.1*k,P=line(20,u=>{const t=s*(u*TAU*1.25),v=q*(1-.72*u);return [s*(.15-.42*k)+v*sin(t),.3*k-.12+v*cos(t)*.8,.12*k-.3*u]});m.tube(P,line(20,u=>.17*(1-u)**.6+.035),[cloak,plum,lilac][k],CLOTH,9,true);wire(m,P.slice(0,15).map(p=>shift(p,0,.07,.13)),line(15,u=>.024*(1-u)+.004),k?spark:gilt,k?GLOW:METAL,5)}
+  m.tube([[-.75,-.2,-.1],[0,-.05,.05],[.75,-.2,-.1]],[.05,.3,.05],'241a52',CLOTH,12,true);if(i%2)wire(m,[[0,-.2,.3],[.14,-.5,.36],[-.06,-.62,.34],[.12,-1.05,.36],[.02,-1.4,.3]],[.05,.06,.04,.04,.004],i%4===1?spark:violet,GLOW,5)})});
+ // Old kings press their faces against the lining.
+ const faces=[[-.74,2.05,.36],[.76,1.7,.32],[-.86,-.35,.42],[.88,-.65,.38],[0,-1.75,.5]].map(([x,y,z],i)=>part(body,'Old king',[x,y,.42],m=>{const q=(a,b,c)=>[a*z,b*z,c*z],c=i%2?'6f5cc0':'8674d2';
+  m.lathe(zero,[[-1.35*z,.14*z,.14*z],[-.95*z,.42*z,.36*z],[-.3*z,.68*z,.5*z],[.35*z,.74*z,.54*z],[.95*z,.5*z,.4*z],[1.15*z,.08*z,.08*z]],c,CLOTH,20,0,.8);
+  m.tube([q(0,.35,.5),q(0,.05,.66),q(0,-.12,.62)],[.07*z,.11*z,.06*z],lilac,CLOTH,8,true);
+  for(const s of sides){m.oval(q(s*.29,.16,.44),[.2*z,.17*z,.12*z],night,ENAMEL,12,8);m.oval(q(s*.29,.13,.53),[.07*z,.07*z,.05*z],'ffffff',GLOW,7,5);m.tube([q(s*.06,.3,.56),q(s*.3,.5,.5),q(s*.6,.24,.3)],[.06*z,.11*z,.03*z],lilac,CLOTH,8,true);m.tube([q(s*.5,.0,.4),q(s*.42,-.4,.46),q(s*.2,-.72,.42)],[.05*z,.08*z,.03*z],lilac,CLOTH,7,true)}
+  m.oval(q(0,-.55,.46),[.2*z,.34*z,.1*z],night,ENAMEL,14,9);m.oval(q(0,-.5,.5),[.1*z,.2*z,.07*z],violet,GLOW,9,7);
+  m.lathe([0,.7*z,0],[[0,.66*z,.52*z],[.2*z,.7*z,.55*z]],gold,METAL,20);for(let j=0;j<9;j++){const a=j*TAU/9;vane(m,arc([0,.85*z,0],a,.62*z),arc([0,.85*z,0],a,.75*z,(j%2?.4:.75)*z),.14*z,[sin(a),0,cos(a)],[brass,gold,gilt],zero,gilt)}}));
+ // Six thin hands hold the cloak open.
+ for(const s of sides)for(let i=0;i<3;i++)part(body,'Holding hand',[s*(1.16+.1*i),2.0-1.55*i,1.32],m=>{m.oval([s*.05,0,0],[.15,.11,.08],steel,STEEL,10,7);for(let j=0;j<4;j++)m.tube([[s*.02,.09-.06*j,.05],[-s*.16,.1-.065*j,.13],[-s*.27,.08-.065*j,-.02]],[.035,.032,.004],j%2?steel:'cfd6ee',STEEL,6,true);band(m,[s*.2,0,0],.1,gilt,.025)});
+ const sparks=motes(r,rig,16,[spark,violet,'ffffff'],{wide:3.2,tall:8,low:-2,z:-1.9,size:.08});
  const mantle=part(body,'Royal mantle',[0,3.1,0],m=>{
   m.lathe(zero,[[-.55,1.75,1.15],[-.2,1.62,1.08],[.3,1.12,.82],[.62,.66,.58]],plum,CLOTH,26,0,.6);
   shingles(m,zero,[[.42,.98,.74,.14],[.12,1.32,.94,.15],[-.2,1.6,1.1,.16]],26,['1d1540',plum,lilac],{len:.44,w:.12,tag:CLOTH});
   for(let i=0;i<24;i++){const a=i*TAU/24;m.oval([.74*sin(a),.62+.04*sin(i*2),.62*cos(a)],[.2,.17,.2],i%3?ermine:'d9cfe6',CLOTH,9,6);if(i%2)m.oval([.86*sin(a),.55,.76*cos(a)],[.03,.08,.03],night,CLOTH,5,3)}
-  for(const s of sides){m.lathe([s*1.62,.05,.05],[[-.25,.48],[0,.53],[.2,.4],[.4,.12]],steel,STEEL,16,0,.5);band(m,[s*1.62,-.17,.05],.51,gilt,.04);rivets(m,[s*1.62,-.05,.05],.52,12,.032);for(let i=0;i<3;i++)crystal(m,[s*(1.62+.18*(i-1)),.25,.05],[s*(1.9+.3*(i-1)),.95+.3*(i===1),-.1],.09,['4a3aa8',violet,'ffffff'],i,true);rosette(m,[s*1.62,.02,.57],.17,'6a5ac0',spark,9)}
+  for(const s of sides){m.lathe([s*1.62,.05,.05],[[-.25,.58],[0,.64],[.22,.48],[.44,.14]],steel,STEEL,18,0,.5);for(let i=0;i<5;i++)m.tube([[s*(1.75+.05*i),-.05,.45-.22*i],[s*2.35,.12,.5-.25*i],[s*2.7,.55,.52-.27*i]],[.1,.08,.004],i%2?steel:'cfd6ee',STEEL,8,true);band(m,[s*1.62,-.17,.05],.51,gilt,.04);rivets(m,[s*1.62,-.05,.05],.52,12,.032);for(let i=0;i<3;i++)crystal(m,[s*(1.62+.18*(i-1)),.25,.05],[s*(1.9+.3*(i-1)),.95+.3*(i===1),-.1],.09,['4a3aa8',violet,'ffffff'],i,true);rosette(m,[s*1.62,.02,.57],.17,'6a5ac0',spark,9)}
   chain(m,[-1.0,.2,.78],[1.0,.2,.78],15,.07,gilt,.62);seal(m,[0,-.5,.95],.27,violet,12,true);for(const s of sides)tassel(m,[s*.24,-.72,.95],.55,lilac);
  });
  const head=part(body,'Empty hood',[0,4.1,.28],m=>{
@@ -57,6 +72,8 @@ export function shroud(art,rest){
   crown.position.y=1.55+.08*sin(time*1.3)+.35*w+.5*p.shock-1.6*smoothDrop(p.fall);crown.rotation.set(.1*sin(time)+1.1*smoothDrop(p.fall),time*.35,.06*cos(time*.8));
   ring.rotation.z=time*.12+2.2*w+1.1*p.shock;ring.scale.setScalar((.86+.05*c.breath+.22*k)*Math.max(.01,1-c.bow));ring.visible=c.bow<.98;
   storm.scale.setScalar((.55+.45*Math.max(p.open,charge)+.12*sin(time*5)*charge+.3*w)*Math.max(.01,1-c.bow));storm.rotation.z=time*.9;storm.position.z=.35+.4*p.open;
+  clouds.forEach((o,i)=>{o.scale.setScalar((1+.08*sin(time*1.4+i*1.9)+.15*w)*Math.max(.01,1-c.bow));o.position.y=-3.35+.3*(i%3===0)+.1*sin(time*1.1+i*2.3)});
+  faces.forEach((o,i)=>{o.position.z=.3+.26*sin(time*.9+i*1.8)+.25*k+.2*p.shock;o.rotation.set(.1*sin(time*.7+i),.25*sin(time*.6+i*2),.12*sin(time+i*3));o.scale.setScalar(1+.15*w)});sparks(time,c.alive,w+p.shock);
   tails.forEach((o,i)=>o.rotation.set(.16*sin(time*1.7+i*.9)+.3*w,0,.14*cos(time*1.4+i*1.1)));
   hands.forEach((o,i)=>{const s=sides[i],id=i?'right':'left',gone=p.broken[id],live=gone<.97,q=handOn(p,id,shift(rest[id],0,.3+.1*sin(time*1.5+i*2),0),{height:2.4,drop:.35});
    const a=[s*1.55,3.15+.12*c.breath,-1.7];o.hand.root.visible=live;o.hand.root.position.set(...q);o.hand.root.scale.setScalar(Math.max(.01,1-.8*gone));o.hand.root.rotation.set(p.actor===id?-.9*p.wind+.25*p.push:-.2,s*-.15,s*(.12+.5*gone));o.hand.curl(p.actor===id?.8*p.wind+.1*p.push:.22+.08*sin(time+i),p.push);
