@@ -3,7 +3,7 @@ body[data-page=dungeon]{min-height:100dvh;background:#06141b;overflow:auto}
 body[data-page=dungeon] #folio{position:static;height:auto;overflow:visible}
 .dg{
  --tone:#7ff2d8;--deep:#0b2730;--glow:#164a51;
- min-height:100dvh;color:#ffeac3;font:450 17px/1.45 Source,system-ui,sans-serif;
+ min-height:100dvh;overflow-x:clip;color:#ffeac3;font:450 17px/1.45 Source,system-ui,sans-serif;
  padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
  background:radial-gradient(ellipse 90% 60% at 50% 0,var(--glow),transparent),linear-gradient(#081c25,#040c12);
 }
@@ -16,7 +16,7 @@ body[data-page=dungeon] #folio{position:static;height:auto;overflow:visible}
 .dg p{margin:0;max-width:62ch}
 .dg-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px 0 4px;text-decoration:none}
 .dg .sigil{width:1.35em;height:1.35em;flex:none}
-.dg-lead{font-size:19px}
+.dg-lead{font-size:19px;text-wrap:balance}
 .dg-track{list-style:none;margin:0;padding:0;width:100%;display:grid;grid-template-columns:repeat(15,1fr);gap:6px;align-items:end}
 .dg-track li{--c:#5ea79c;position:relative;display:grid;place-items:center;height:42px;border:1px solid var(--c);border-radius:8px;background:#04121999;font-variant-numeric:tabular-nums}
 .dg-track li[data-region=foundry]{--c:#b86a34}
@@ -50,6 +50,24 @@ body[data-page=dungeon] #folio{position:static;height:auto;overflow:visible}
 .dg-party span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px}
 .dg-party small{font-size:15px;color:#e2d3b2;font-variant-numeric:tabular-nums}
 .dg-party i{height:9px;border-radius:5px;background:linear-gradient(90deg,#6fe0a8 calc(var(--life)*100%),#ffffff24 0)}
+.dg-over{display:grid;gap:2px;color:var(--tone)}
+.dg-over b{font:600 21px/1.2 Cinzel,serif;color:#ffe3a6}
+.dg-over span{font-weight:650}
+.dg-roster{list-style:none;margin:0;padding:0;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dg-roster li{display:grid}
+.dg-roster button{position:relative;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;width:100%;padding:12px;text-align:left;border:1px solid #d8b36b52;border-radius:14px;background:#0005;transition:background .16s,border-color .16s}
+.dg-roster img{width:72px;height:72px;border-radius:50%;border:1px solid #d8b36b;object-fit:cover;object-position:50% 12%}
+.dg-roster b{font:600 19px/1.2 Cinzel,serif;color:#ffe3a6;margin-right:8px}
+.dg-roster span>*{overflow-wrap:break-word}
+.dg-roster em{display:block;margin:2px 0 4px;font-style:normal;font-weight:650;font-variant-numeric:tabular-nums}
+.dg-roster b+small{display:inline-block;padding-right:34px}
+.dg-roster span span{display:block;font-size:16px;line-height:1.35;color:#e2d3b2}
+.dg-roster i{position:absolute;top:10px;right:10px;box-sizing:border-box;width:28px;height:28px;border-radius:50%;border:1px solid #d8b36b85;display:grid;place-items:center}
+.dg-roster i .sigil{width:18px;height:18px}
+.dg-roster button[aria-pressed=true]{border-color:var(--tone);background:var(--deep)}
+.dg-roster button[aria-pressed=true] i{background:var(--tone);border-color:var(--tone);color:#04121a}
+@media(hover:hover){.dg-roster button:hover{border-color:#ffe3a6}}
+.dg-roster small{font-size:15px;color:#e2d3b2}
 .dg-stock{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px}
 .dg-stock li{display:inline-flex;align-items:center;gap:6px}
 .dg-hard{color:#ff9c7a}
@@ -70,6 +88,12 @@ body[data-page=dungeon] #folio{position:static;height:auto;overflow:visible}
 .dg-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
 .dg-actions button{min-height:50px;padding:8px 24px;border:1px solid #d8b36b85;border-radius:10px;background:#0005}
 .dg-actions .dg-primary{font:600 19px/1.2 Cinzel,serif;background:linear-gradient(#d0692f,#93361f);border-color:#ffc98a;color:#fff6e2}
+/* The way on stays in reach however long the page is. */
+.dg-dock{position:sticky;bottom:0;z-index:2;width:100%;padding:14px 0 max(12px,env(safe-area-inset-bottom))}
+.dg-dock::before{background:linear-gradient(transparent,#050f16 14px)}
+.dg-dock::before{content:'';position:absolute;z-index:-1;inset:0 -50vw}
+.dg-dock p{flex-basis:100%;max-width:none;font-weight:650;color:var(--tone)}
+.dg-dock button:not(.dg-primary){background:#0b1c24}
 .dg-actions button:hover{filter:brightness(1.14)}
 .dg-ask{display:grid;justify-items:center;gap:12px}
 .dg-sum{margin:0;display:flex;flex-wrap:wrap;justify-content:center;gap:12px 32px}
@@ -85,6 +109,12 @@ body[data-page=dungeon] #folio{position:static;height:auto;overflow:visible}
  .dg-gifts .sigil{grid-row:1/3}
  .dg-rules{grid-template-columns:1fr}
  .dg-party{grid-template-columns:1fr;gap:9px}
+ .dg-roster button{gap:12px;padding:11px}
+ .dg-roster img{width:60px;height:60px}
+ .dg-roster em{font-size:15px}
+ .dg-roster{grid-template-columns:1fr}
+ .dg-dock button{flex:0 1 auto}
+ .dg-dock .dg-primary{flex:1}
  .dg-gallery{gap:7px}
  .dg-gallery span{position:static;padding:7px 6px 9px;background:none}
  .dg-gallery b{font-size:15px}
@@ -92,4 +122,6 @@ body[data-page=dungeon] #folio{position:static;height:auto;overflow:visible}
  .dg-foes li{width:96px}
  .dg-foes img{width:84px;height:84px}
 }
+/* A phone on its side has no height to spare for the bar. */
+@media(max-height:520px){.dg-dock{position:relative}}
 @media(prefers-reduced-motion:reduce){.dg *{transition:none!important}}

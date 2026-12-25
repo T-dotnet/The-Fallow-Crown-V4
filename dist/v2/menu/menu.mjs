@@ -97,7 +97,7 @@ function update(){
  // first Act III order. A resumed earlier game still takes precedence.
  const arrival=prior?.complete&&!varda?.href&&!latest;
  const state=latest||prior;
- // Version 5's title has no Map button.
+ // V4's title has no World Map entry.
  const map=$('#map');
  if(map)map.href=editionURL(latest?.map||(arrival?'/varda/?v=2':'/v2/map/'));
  const selected=latest?.chapter||(arrival?'feast':prior?.dest.id);
@@ -299,12 +299,9 @@ function modes(){
  if(!offered())return;
  let row=$('#trials');
  if(!row){
-  row=document.createElement('div');row.id='trials';// Version 5 keeps V3's cover, where every entry is a cut plate.
-  const plate=document.documentElement.dataset.cinema==='v5'?' class="cut menu"':'';
-  row.className=(plate?'twins':'files')+' trials';
-  row.innerHTML='<button'+plate+' id="dungeon-mode"></button><button'+plate+' id="hard-mode"></button>';
-  // Version 5 keeps Chapters below the menu, so look from Settings too.
-  ($('#chapters').closest('nav')||$('#settings')?.closest?.('nav')||$('#chapters').parentNode).append(row);
+  row=document.createElement('div');row.id='trials';row.className='files trials';
+  row.innerHTML='<button id="dungeon-mode"></button><button id="hard-mode"></button>';
+  ($('#chapters').closest('nav')||$('#chapters').parentNode).append(row);
   $('#dungeon-mode').onclick=()=>unlocked()?location.assign(dungeonPath()):dungeonPanel();
   $('#hard-mode').onclick=hardPanel;
  }

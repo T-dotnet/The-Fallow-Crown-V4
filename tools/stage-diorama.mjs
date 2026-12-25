@@ -23,7 +23,8 @@ const flat=f=>'/css/'+f.slice(1).replaceAll('/','__');
 // ---- Pages. Each becomes game/<name>.html ----
 const V='/v4/diorama/';
 const pages={
- menu:'/v3/menu/index.html',prologue:'/v3/prologue/index.html',map:'/v3/map/index.html',chapters:'/v3/acts/index.html',jobs:'/v3/jobs/index.html',
+ // The title is V4's painted cover, which names this edition itself.
+ menu:'/v4/menu/index.html',prologue:'/v3/prologue/index.html',map:'/v3/map/index.html',chapters:'/v3/acts/index.html',jobs:'/v3/jobs/index.html',
  diary:'/v3/diary/index.html',show:'/v3/show/index.html',scene:'/v3/scene/index.html',summons:'/v3/summons/index.html',varda:'/v3/varda/index.html',lantern:'/v3/lantern/index.html',
  first:V+'first/index.html',act:V+'acts/index.html',choir:V+'choir/index.html',ward:V+'varda/index.html',works:V+'lantern/index.html',phoenix:V+'phoenix/index.html',
  village:V+'village/index.html',company:V+'company/index.html',dungeon:V+'dungeon/index.html'
@@ -50,7 +51,7 @@ const closed=['/v2/main.mjs','/lantern/battle.mjs'];
 // list reads the run and the plan of each floor.
 const below=['land','strikes','lord','guise','bodies/index'].map(f=>'/dungeon/'+f+'.mjs');
 const starts={
- '/v2/menu/menu.mjs':'menu','/prologue/player.mjs':'prologue','/v2/map/map.mjs':'map','/v2/acts/atlas.mjs':'chapters','/v2/jobs/jobs.mjs':'jobs','/v2/diary/book.mjs':'diary',
+ '/v2/menu/menu.mjs':'menu','/v4/cover.mjs':'cover','/prologue/player.mjs':'prologue','/v2/map/map.mjs':'map','/v2/acts/atlas.mjs':'chapters','/v2/jobs/jobs.mjs':'jobs','/v2/diary/book.mjs':'diary',
  '/v2/show/player.mjs':'show','/v2/scene/player.mjs':'scene','/v3/summons/gallery.mjs':'summons','/varda/main.mjs':'varda','/varda/loading.mjs':'curtain','/lantern/main.mjs':'lantern'
 };
 const swapOf=name=>{const m=read(pages[name]).match(/<script type="importmap">([^]*?)<\/script>/);return m?JSON.parse(m[1]):{}};
@@ -105,11 +106,13 @@ walk('/v3');walk('/v4/art',f=>f==='/v4/art/hd');walk('/v4/ui');walk('/v4/diorama
 
 for(const [f] of read('/shrine/diary-render.mjs').match(/chroniclePaintings=\[(.*?)\]/)[1].matchAll(/(?<=')[^',]+(?=')/g))take('/'+f,'the diary');
 const sheets=new Set();
+// Two small ornaments of the title travel inside its style sheet.
+const within=/^\/v4\/ui\/(?:leaf-grain|sash)\.svg$/;
 function style(f){
  if(sheets.has(f)||!isFile(f))return;sheets.add(f);
  const dir=P.dirname(f);
  put(flat(f),read(f).replace(/@import\s+(?:url\()?(['"]?)([^'")\s;]+)\1\)?/g,(m,q,u)=>{const t=P.resolve(dir,u);style(t);return '@import "'+P.basename(flat(t))+'"'})
-  .replace(/url\((['"]?)(?!data:|#|https?:)([^'")]+)\1\)/g,(m,q,u)=>{const [p,h]=u.split(/(?=[#?])/),t=P.resolve(dir,p);take(t,f);return 'url("..'+t+(h||'')+'")'}));
+  .replace(/url\((['"]?)(?!data:|#|https?:)([^'")]+)\1\)/g,(m,q,u)=>{const [p,h]=u.split(/(?=[#?])/),t=P.resolve(dir,p);if(within.test(t))return 'url("data:image/svg+xml,'+encodeURIComponent(read(t))+'")';take(t,f);return 'url("..'+t+(h||'')+'")'}));
 }
 const sources=f=>/\.(mjs|js|css|html)$/.test(f);
 const everyStyle=(dir)=>{for(const e of fs.readdirSync(D+dir,{withFileTypes:true})){const f=dir+'/'+e.name;if(e.isDirectory())everyStyle(f);else if(e.name.endsWith('.css'))style(f)}};
@@ -117,19 +120,6 @@ for(const dir of ['/shrine','/varda','/lantern','/dungeon','/prologue','/v2','/v
 
 function page(name){
  const src=pages[name];let s=read(src);
- // This package is Version 5. V3's own menu keeps its badge.
- if(name==='menu')for(const [was,now] of [['aria-label="Version 3">V3<','aria-label="Version 5">V5<'],['Main Menu · V3<','Main Menu · V5<']]){
-  if(!s.includes(was))throw Error('the menu names its edition another way now');
-  s=s.replace(was,now);
- }
- // Version 5's title: Chapters takes the Summons place below the menu, there is
- // no Map button, and Settings spans the menu like the entry above it.
- if(name==='menu'){
-  const row=/<div class="twins journey-links">[^]*?<\/div>/,gallery=/<a class="cut quiet summons-link"[^]*?<\/a>/;
-  const settings=s.match(/<button class="cut menu" id="settings">[^]*?<\/button>/)?.[0];
-  if(!row.test(s)||!gallery.test(s)||!settings)throw Error('the menu lays out its buttons another way now');
-  s=s.replace(row,()=>settings).replace(gallery,'<a class="cut quiet summons-link" id="chapters" href="/v3/acts/"><span data-icon="book"></span>Chapters</a>');
- }
  // The films are V3's pages. Give them V4's washed paint, grain and texture.
  if(['prologue','scene','varda','lantern'].includes(name)){
   const tag='<html lang="en" data-edition="v3"';
@@ -180,8 +170,8 @@ await bundle({arrival:'/v2/acts/arrival.mjs'},{},{});
 await bundle({'ward-curtain':'/varda/loading.mjs'},swapOf('ward'),{});
 const entry={first:'/v2/main.mjs',act:'/v2/main.mjs',choir:'/v2/main.mjs',ward:'/varda/main.mjs',works:C+'works.mjs',phoenix:'/lantern/main.mjs',village:V+'village/town.mjs',company:V+'company/company.mjs'};
 await Promise.all(Object.entries(entry).map(([k,f])=>bundle({[k]:f},filmed(swapOf(k)),{shut:k==='works'?[]:below})));
-// Artwork that no page, module or style here names.
-const idle=/^\/(?:v2\/mountains|screens\/bell-face|v4\/ui\/(?:leaf-grain|regalia|sash|wordmark)|v4\/art\/battle-portraits\/(?:healer|marshal|scout|smith|torch)\.png|v3\/frames\/)/;
+// Artwork that no page or module here names.
+const idle=/^\/(?:v2\/mountains|screens\/bell-face|v4\/ui\/(?:leaf-grain|regalia|sash)|v4\/art\/battle-portraits\/(?:healer|marshal|scout|smith|torch)\.png|v3\/frames\/)/;
 for(const f of files)if(!f.startsWith(C)&&!idle.test(f))put(f,fs.readFileSync(D+f));
 
 // ---- Large paintings ----
