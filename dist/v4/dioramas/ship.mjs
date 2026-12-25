@@ -5,7 +5,7 @@ import {star,slab,strut,chain,local,rush} from '../../shrine/road-craft.mjs';
 import {ENAMEL} from '../../shrine/materials.mjs';
 import {tuft} from './terrain.mjs';
 import {dome,church,cross,bell,ox} from './holy.mjs';
-import {octopus,fronted} from './octopus.mjs';
+import {octopus} from './octopus.mjs';
 import {sheet,drift,motes,fog} from './works.mjs';
 
 const planks=['a3b3ab','93a59f','b2bfb3','87999a'],side=['34585f','3f676b','4d7776'],spar=['6f6a62','827a6c'],bone=['c9cdb6','dcdcc2','b3baa8'],ghost='8dffd0',pale='d6ffec';
@@ -120,7 +120,7 @@ export function scenery(ctx){
   }
   const tip=shift(G,.05,5.3,0);for(const q of [shift(K,.05,3.0,0),[-8.2,3.6,mid]])m.tube(Array.from({length:9},(_,i)=>shift(lerp(tip,q,i/8),0,-.35*sin(PI*i/8),0)),.012,'a39a80',WOOD,4);
  });
- const canvas=(name,draw)=>{const o=make(name,zero,draw);updates.push((t,s,view)=>{o.visible=fronted(view)});return o};
+ const canvas=(name,draw)=>landmark(name,zero,draw);
  canvas('The mainsail',m=>sail(m,shift(G,.03,3.42,.14),-.42,1.5,1.72,1.95,3,true));
  canvas('The topsail',m=>sail(m,shift(G,.04,4.82,.14),-.42,1.05,1.48,1.32,11));
  canvas('The mizzen',m=>sail(m,shift(K,.04,2.52,.14),-.55,.88,1.05,1.3,19));
@@ -133,7 +133,7 @@ export function scenery(ctx){
   for(const [x,z] of [[-5.9,-.2],[-3.4,.05],[3.05,-.1],[-5.7,2.8]])for(let i=0;i<2;i++)m.ring([x,.034+.002*i,z],.2+.17*i,.22+.17*i,'4fae98',GLOW,22);
  });
  // The crew built her chapel on the stern. The captain keeps the wheel below it.
- {const o=make('The deck chapel',shift(solid('L1'),.12,0,-.12),m=>church(m,r,{w:1.15,d:.8,h:.95,size:.27}));updates.push((t,s,view)=>{o.visible=fronted(view)})}
+ landmark('The deck chapel',shift(solid('L1'),.12,0,-.12),m=>church(m,r,{w:1.15,d:.8,h:.95,size:.27}));
  const L=shift(solid('K1'),.42,0,.2);
  make('The wheel',shift(L,-.36,0,.12),m=>{
   m.lathe(zero,[[0,.16],[.06,.17],[.12,.08],[.5,.07],[.56,.1]],i=>i%2?gold:spar[1],WOOD,8);const c=[-.06,.72,0],R=(a,q)=>shift(c,0,q*sin(a),q*cos(a));

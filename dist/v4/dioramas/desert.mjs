@@ -98,11 +98,9 @@ function dunes(m){
 export function scenery(ctx){
  const {board:b,root,r,make,landmark}=ctx,leaves=foliage(ctx,look.palm,1.2);
  const solid=q=>{const c=b.solids.find(c=>c.id===q);return [c.x,c.y,c.z]};
- // The church stands behind every square, so it only has to go when seen from the back.
- const tall=(name,at,draw)=>{const o=make(name,at,draw);ctx.updates.push((t,s,view)=>{o.visible=cos(view.yaw)>.1&&view.span>5});return o};
  make('The dunes',zero,dunes);
  landmark('The buried king',[-1.3,3.02,-4.8],m=>{const f=new Forge();king(f,r);m.stamp(f,zero,-.34,1.2,-.08,.1)});
- tall('The sunken church',[1.75,1.96,-5.0],m=>church(m,r,{w:2.7,d:1.0,h:1.6,size:.48,bare:2}));
+ landmark('The sunken church',[1.75,1.96,-5.0],m=>church(m,r,{w:2.7,d:1.0,h:1.6,size:.48,bare:2}));
  standard(ctx,shift(b.point('K2'),.36,0,-.36),1.3);standard(ctx,shift(b.point('D4'),-.36,0,-.36),1.2);
  make('Fallen stones',zero,m=>{
   column(m,r,shift(solid('J1'),.18,-.02,0),2,.17,pale,{broken:.3});column(m,r,shift(solid('K1'),.1,-.02,0),2,.17,pale,{broken:.66});

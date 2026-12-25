@@ -154,7 +154,7 @@ export function scenery(ctx){
  landmark('The stag gate',[0,2.38,-5.12],m=>gate(m,r));
  for(const s of [-1,1])landmark('Bell arcade '+s,[s*2.42,2.38,-5.2],m=>belfry(m,r,zero,{w:.82,h:1.12,size:.25}));
  standard(ctx,shift(b.point('D2'),-.36,0,-.36),1.35);standard(ctx,shift(b.point('I2'),.36,0,-.36),1.35);
- const crown=plant('The joined oaks',green,m=>{
+ plant('The joined oaks',green,m=>{
   for(const s of [-1,1]){
    const p=[s*3.55,1.98,-5.3],P=(x,y,z=0)=>shift(p,-s*x,y,z);
    roots(m,r,p,.95);
@@ -162,9 +162,7 @@ export function scenery(ctx){
    boughs(m,r,at,.36,.6,4,{k:.95,out:.95,up:.5,side:s*PI/2,wide:2.3,size:.95});
    boughs(m,r,at,.62,1,5,{k:.85,out:.42,up:.52,side:0,wide:3,size:.9});
   }
- },false);
- // Seen from behind, the crown would hang over the whole hill.
- ctx.updates.push((t,s,view)=>{crown.visible=cos(view.yaw)>.1&&view.span>5});
+ });
  plant('The copper oak',copper,m=>{
   const p=shift(solid('A4'),.0,-.02,0),P=(x,y,z=0)=>shift(p,x,y,z);roots(m,r,p,1.05,10);
   const at=limb(m,[P(0,-.3),P(.03,.4),P(-.12,1.1,.06),P(.1,1.8,-.02),P(.02,2.5,.02),P(.2,3.1)],[.36,.28,.21,.19,.13,.05],.13,3);

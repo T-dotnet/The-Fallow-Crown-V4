@@ -49,11 +49,9 @@ function body(m){
  // The siphon.
  m.tube([[.0,-.05,.86],[.05,.03,1.05],[.16,.02,1.2]],[.17,.15,.17],skin[1],GLAZE,14);m.oval([.17,.02,1.2],[.12,.12,.02],'2a0f20',GLAZE,12,5);
 }
-// Seen from behind, tall things at the back would hang over the whole deck.
-export const fronted=view=>cos(view.yaw)>.1&&view.span>5;
 export function octopus(ctx,{mast,far}){
- const {board:b,make,updates}=ctx,seat=[1.12,2.02,-5.6];
- const head=make('The octopus',seat,body);
+ const {board:b,make,landmark,updates}=ctx,seat=[1.12,2.02,-5.6];
+ const head=landmark('The octopus',seat,body);
  // Each arm turns about its root, so that it can sway and sink.
  const arms=[],limb=(name,root,path,w,face,sway=.03)=>{const o=make(name,root,m=>arm(m,path.map(p=>sub(p,root)),w,typeof face==='function'?(p,t)=>face(add(p,root),t):face));arms.push([o,root,sway,arms.length*1.7]);return o};
  const wind=(p,y0,y1,turns,R,from=0)=>Array.from({length:Math.round(turns*7)+1},(_,i)=>{const t=i/(turns*7);return [p[0]+R*(1-.3*t)*sin(from+t*turns*TAU),mix(y0,y1,t),p[2]+R*(1-.3*t)*cos(from+t*turns*TAU)]});
@@ -72,7 +70,7 @@ export function octopus(ctx,{mast,far}){
  updates.push((t,s,view,still,clip)=>{
   const e=clip?.event,k=clip?.progress??1,after=e?.frame?.solved&&!s.solved?smooth(.25,1,k):+!!s.solved,time=still?1.3:t;
   const breath=1+.018*sin(time*1.15);
-  head.scale.set(breath,1/breath,breath);head.position.set(seat[0],seat[1]-6*after+.05*sin(time*.7),seat[2]);head.rotation.set(.03*sin(time*.6),.07*sin(time*.37),.025*sin(time*.5));head.visible=after<.98&&fronted(view);
+  head.scale.set(breath,1/breath,breath);head.position.set(seat[0],seat[1]-6*after+.05*sin(time*.7),seat[2]);head.rotation.set(.03*sin(time*.6),.07*sin(time*.37),.025*sin(time*.5));head.visible=after<.98;
   for(const [o,p,a,f] of arms){o.rotation.set(a*sin(time*.8+f),0,a*1.3*sin(time*.63+f));o.position.set(p[0],p[1]-5*after,p[2]);o.visible=after<.98}
   foam.visible=after<.98;foam.position.y=.008*sin(time*2);
   const hit=e?.kind==='surge'&&e.name==='Octopus slam';slam.visible=hit&&k<.97;
