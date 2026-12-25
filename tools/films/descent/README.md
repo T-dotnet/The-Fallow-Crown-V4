@@ -3,7 +3,10 @@
 The Dungeon Mode trailer for *The Fallow Crown* runs for 80 seconds at 24 fps.
 Every battle shot is the game itself: `/v4/dungeon/` draws each frame through
 its own renderer, and the moves come from Auto playing out a hall under the
-mode's rules. The gift page is a photograph of the real page after floor 9.
+mode's rules. The shots come from separate halls. Each starts with a rested
+company and a fixed list of gifts for its floor. The cameras are chosen for the
+film and the interface is hidden. The gift page is a photograph of the real
+page after floor 9.
 The score and mix are synthesized, with the game's own strike, spell and
 machinery sounds on their contact frames. There is no spoken performance.
 
@@ -39,6 +42,7 @@ node tools/films/descent/capture.cjs
 python3 tools/films/descent/score.py
 python3 tools/films/descent/compose.py --proof
 python3 tools/films/descent/compose.py
+python3 tools/films/descent/verify.py
 ```
 
 `capture.cjs` films 1,530 frames and takes most of the time: about half an
@@ -50,7 +54,9 @@ The released cut films the halls at 1280×720 and enlarges them under cards
 drawn at 1920×1080. `HEIGHT=1080` films the halls at full size and takes about
 twice as long.
 
-`compose.py` writes `descent-master.mp4` at 1080p and `descent.mp4` at 720p.
-They are published as `art/films/dungeon-trailer.mp4` and
+`compose.py` writes a large working master, then `descent-1080.mp4` and the
+720p `descent.mp4` from it. `--release` repeats only those two. They are
+published as `art/films/dungeon-trailer.mp4` and
 `dist/screens/dungeon-trailer.mp4`, with a poster and an English caption track
-beside the web copy.
+beside the web copy. The poster is the frame at 70.2 seconds. `verify.py` checks
+both encodes.

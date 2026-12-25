@@ -138,15 +138,28 @@ def encode():
     video=['-c:v','libx264','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-movflags','+faststart','-c:a','aac','-shortest']
     bt='scale=out_color_matrix=bt709:out_range=tv'
     p=subprocess.Popen(['ffmpeg','-v','error','-y',*source,
-        '-map','0:v','-map','1:a','-vf',bt,*video,'-preset','slow','-crf','19','-maxrate','14M','-bufsize','24M','-b:a','256k',str(WORK/'descent-master.mp4'),
-        '-map','0:v','-map','1:a','-vf','scale=1280:720:flags=lanczos:out_color_matrix=bt709:out_range=tv',*video,'-preset','slow','-crf','23','-maxrate','3M','-bufsize','6M','-b:a','160k',str(WORK/'descent.mp4')],stdin=subprocess.PIPE)
+        '-map','0:v','-map','1:a','-vf',bt,*video,'-preset','slow','-crf','19','-maxrate','14M','-bufsize','24M','-b:a','256k',str(WORK/'descent-master.mp4')],stdin=subprocess.PIPE)
     with Pool(int(os.environ.get('JOBS',4))) as pool:
         for i,x in enumerate(pool.imap(frame,range(FRAMES),chunksize=4)):
             p.stdin.write(x.tobytes())
             if i%240==0:print(i,FRAMES,flush=True)
     p.stdin.close()
     if p.wait():raise SystemExit('Encoder failed')
+    releases()
     print('COMPLETE',LENGTH)
+
+def release(name,width,rate,level):
+    """Two passes from the master, so that the size is known in advance."""
+    base=['ffmpeg','-v','error','-y','-i',str(WORK/'descent-master.mp4'),'-i',str(WORK/'score.wav'),'-map','0:v',
+        '-vf',f'scale={width}:-2:flags=lanczos,hqdn3d=1:1:2:2','-c:v','libx264','-preset','slow','-profile:v','high','-level',level,
+        '-b:v',f'{rate}k','-maxrate',f'{rate*2}k','-bufsize',f'{rate*4}k','-pix_fmt','yuv420p',
+        '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-passlogfile',str(WORK/name)]
+    subprocess.run([*base,'-pass','1','-an','-f','null','-'],check=True)
+    subprocess.run([*base,'-pass','2','-map','1:a','-c:a','aac','-b:a','160k' if width<1920 else '256k','-shortest','-movflags','+faststart',str(WORK/f'{name}.mp4')],check=True)
+
+def releases():
+    release('descent',1280,2200,'3.1')
+    release('descent-1080',1920,5200,'4.0')
 
 if __name__=='__main__':
     if PROOF or '--stills' in sys.argv:
@@ -158,4 +171,5 @@ if __name__=='__main__':
             cv2.imwrite(str(WORK/'proof.jpg'),np.vstack([np.hstack(tiles[i:i+5]) for i in range(0,len(tiles),5)]))
         else:
             for f,x in zip(picks,out):cv2.imwrite(str(WORK/f'still-{f:04d}.jpg'),x,[cv2.IMWRITE_JPEG_QUALITY,94])
+    elif '--release' in sys.argv:releases()
     else:encode()
