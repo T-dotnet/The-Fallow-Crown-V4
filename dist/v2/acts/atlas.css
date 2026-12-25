@@ -12,7 +12,7 @@ button,a{color:inherit;font:inherit;border:0;background:transparent;padding:0;cu
 button:focus-visible,a:focus-visible{outline:solid 2px var(--teal);outline-offset:-3px}
 svg{display:block;flex:none;width:1.24em;height:1.24em;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
 svg[hidden]{display:none}
-:is(.extra,.actions,.company)[hidden]{display:none}
+:is(.extra,#read,.company)[hidden]{display:none}
 h1,h2,p,dl,dd{margin:0}
 h1,h2,.brand,.roman,nav,.enter{font-family:var(--face);font-weight:680}
 header{

@@ -142,7 +142,7 @@ export function siegeBoard(id='keep'){
  const chapter=freeze({id:'dungeon',dungeon:true,siege:true,act:5,number:1,element:'earth',title:d.title,subtitle:d.subtitle,
   goal:d.aim,tip:d.tip,opening:list()});
  return made[id]=freeze({...raw,id:'dungeon',revision:1,width:d.levels[0].length,height:d.levels.length,...(d.scale?{scale:d.scale}:{}),boss:false,contract:false,
-  dungeon:freeze({siege:true,place:id,seed:1,floor:12,limit,task:'vault',theme:'keep',shape:'castle',foes:freeze(foes.map(freeze)),trial:null,
+  dungeon:freeze({siege:true,place:id,reach:1.6,seed:1,floor:12,limit,task:'vault',theme:'keep',shape:'castle',foes:freeze(foes.map(freeze)),trial:null,
    clue:'',answer:list(),lit:list(),keeper:'mire',
    masses:freeze(d.masses||[]),
    words:freeze({keeper:d.keeper,hint:d.hint,climb:d.climb,taken:d.taken}),

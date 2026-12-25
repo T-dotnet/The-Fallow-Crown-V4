@@ -66,7 +66,9 @@ export async function makeScene(canvas,state,step=()=>{}){
  ):final(board.id)?import('./finale-land.mjs'):import('./land.mjs'));
  const miniature=globalThis.document?.documentElement?.dataset?.edition==='v3';
  const gallery=globalThis.document?.documentElement?.dataset?.gallery==='summons';
- if(board.scale>1)art.widen(board.scale);
+ // A tall board needs the eye farther back too, or a phone cuts off its domes.
+ const reach=board.scale||board.dungeon?.reach||1;
+ if(reach>1)art.widen(reach);
  art.illumination?.stageBoard(art,model);
  const [cast,court,islands,weather]=await Promise.all([createCast(art,board,state),buildLand(art,board),
   miniature&&!board.heroic&&!board.dungeon?import('../v3/finale/islands.mjs').then(m=>m.makeIslands(art,board)):null,
