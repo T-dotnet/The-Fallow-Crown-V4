@@ -29,12 +29,12 @@ function opened(){
 
 // The Lantern battle asks a book for its deployment and hands back every
 // order. This one answers from the run, and never touches the campaign.
-async function company(){
+async function company(party){
  const [{openBook,formation},{openCampaign},{summons}]=await Promise.all([
   import('../lantern/book.mjs'),import('../varda/save.mjs'),import('../varda/gear.mjs')]);
  const training=openCampaign('?v=2').profile;
  const {profile}=openBook(2,{inherited:summons(training),training,readonly:true});
- return {profile,kit:formation(profile,'dungeon',2)};
+ return {profile,kit:formation(party?{...profile,fielded:party}:profile,'dungeon',2)};
 }
 async function play(){
  const {board}=await import('../v2/edition.mjs'),{chapter,dungeon:hall}=board;
@@ -59,11 +59,13 @@ async function play(){
 }
 async function hall(){
  step(load,'hud');
- const {mountHall}=await import('./hall.mjs');
+ const open=unlocked(),{mountHall}=await import('./hall.mjs');
+ // Without a readable campaign the page still opens, and Begin says why not.
+ const profile=open?await company().then(c=>c.profile,err=>{console.error(err);return null}):null;
  document.body.dataset.page='dungeon';
- mountHall(root,{dungeon,open:unlocked(),title,hard:trials().hard,
-  async begin(options){
-   const {kit}=await company();
+ mountHall(root,{dungeon,open,title,profile,hard:trials().hard,
+  async begin({party,...options}){
+   const {kit}=await company(party);
    return dungeon.begin(kit,options);
   },
   enter:()=>location.assign(here({screen:'battle'}))});
