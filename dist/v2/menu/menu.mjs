@@ -97,7 +97,9 @@ function update(){
  // first Act III order. A resumed earlier game still takes precedence.
  const arrival=prior?.complete&&!varda?.href&&!latest;
  const state=latest||prior;
- $('#map').href=editionURL(latest?.map||(arrival?'/varda/?v=2':'/v2/map/'));
+ // Version 5's title has no Map button.
+ const map=$('#map');
+ if(map)map.href=editionURL(latest?.map||(arrival?'/varda/?v=2':'/v2/map/'));
  const selected=latest?.chapter||(arrival?'feast':prior?.dest.id);
  $('#chapters').href=editionURL('/v2/acts/')+(selected?'#'+selected:'');
  $('#start').hidden=!state;
@@ -293,7 +295,8 @@ function modes(){
   const plate=document.documentElement.dataset.cinema==='v5'?' class="cut menu"':'';
   row.className=(plate?'twins':'files')+' trials';
   row.innerHTML='<button'+plate+' id="dungeon-mode"></button><button'+plate+' id="hard-mode"></button>';
-  ($('#chapters').closest('nav')||$('#chapters').parentNode).append(row);
+  // Version 5 keeps Chapters below the menu, so look from Settings too.
+  ($('#chapters').closest('nav')||$('#settings')?.closest?.('nav')||$('#chapters').parentNode).append(row);
   $('#dungeon-mode').onclick=()=>unlocked()?location.assign(dungeonPath()):dungeonPanel();
   $('#hard-mode').onclick=hardPanel;
  }

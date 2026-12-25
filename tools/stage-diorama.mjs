@@ -122,6 +122,14 @@ function page(name){
   if(!s.includes(was))throw Error('the menu names its edition another way now');
   s=s.replace(was,now);
  }
+ // Version 5's title: Chapters takes the Summons place below the menu, there is
+ // no Map button, and Settings spans the menu like the entry above it.
+ if(name==='menu'){
+  const row=/<div class="twins journey-links">[^]*?<\/div>/,gallery=/<a class="cut quiet summons-link"[^]*?<\/a>/;
+  const settings=s.match(/<button class="cut menu" id="settings">[^]*?<\/button>/)?.[0];
+  if(!row.test(s)||!gallery.test(s)||!settings)throw Error('the menu lays out its buttons another way now');
+  s=s.replace(row,()=>settings).replace(gallery,'<a class="cut quiet summons-link" id="chapters" href="/v3/acts/"><span data-icon="book"></span>Chapters</a>');
+ }
  // The films are V3's pages. Give them V4's washed paint, grain and texture.
  if(['prologue','scene','varda','lantern'].includes(name)){
   const tag='<html lang="en" data-edition="v3"';
