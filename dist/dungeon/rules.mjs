@@ -3,6 +3,7 @@
 // five tasks, the creatures' techniques and the three bosses.
 import {affixes,stacks,bosses} from './bestiary.mjs';
 import {turned,solve} from './generator.mjs';
+import * as siege from '../siege/rules.mjs';
 
 const parts=['left','right'];
 const find=(s,id)=>s.units.find(u=>u.id===id);
@@ -14,7 +15,7 @@ export const formOf=(b,s)=>b.dungeon.trial?.forms?.[Math.max(0,(s.form||1)-1)]||
 export const rigOf=(b,s)=>b.dungeon?(b.heroic?formOf(b,s).body:''):b.id;
 
 // ---- Deployment
-export function cast(b,add){
+export function cast(b,add,profile){
  const {trial,foes}=b.dungeon;
  if(trial){
   const f={...trial,...(trial.forms?.[0]||{})};
@@ -28,6 +29,7 @@ export function cast(b,add){
   if(c.dormant)u.hp=0;
   if(c.affix==='warded')u.ward=true;
  }
+ if(b.dungeon.siege)siege.imprison(b,add,profile);
 }
 export const limitOf=b=>b.dungeon.trial?.limit||b.dungeon.limit||24;
 // A castle guard keeps to its post until a hero comes near or draws blood.
@@ -35,7 +37,7 @@ export const waits=(b,s,u)=>!!u.watch&&u.hp===u.max&&!squad(s).some(h=>b.dist(h.
 // Wounds, spent summons and gifts come down the stairs with the company.
 export function descend(b,s,run={}){
  const have=id=>Math.min(stacks[id]||0,(run.boons||[]).filter(x=>x===id).length);
- for(const u of s.units.filter(u=>u.side==='hero')){
+ for(const u of s.units.filter(u=>u.side==='hero'||siege.captive(u))){
   const seat=u.seat||u.id;
   u.max+=5*have('marrow');u.power+=have('whetstone');u.move+=have('boots');
   if(have('cistern'))u.focus=u.maxFocus;
@@ -49,6 +51,7 @@ export function descend(b,s,run={}){
  s.call=s.calls.includes('summon');
  s.form=b.dungeon.trial?.forms?1:0;
  s.bells=[...b.dungeon.lit];
+ if(b.dungeon.siege)siege.besiege(b,s);
  return s;
 }
 
@@ -72,6 +75,7 @@ export function remaining(b,s){
  return [];
 }
 export function stations(b,s){
+ if(b.dungeon.siege)return siege.stations(b,s);
  const {task,keeper}=b.dungeon;
  if(s.result||s.solved||task==='rout')return [];
  if(task==='vault')return alive(s,keeper)?[]:remaining(b,s);
@@ -82,6 +86,7 @@ export function stations(b,s){
 }
 export const usable=b=>b.dungeon.task!=='plates';
 export function verb(b,s,q){
+ if(b.dungeon.siege)return siege.verb(b,s,q);
  const {task,floor}=b.dungeon;
  return task==='braziers'?used(s,q)?'Turn':'Light':task==='sigils'?'Wake':task==='vault'?'Open':
   task==='plates'?'Stand':floor===5?'Seal':floor===10?'Open font':'Ground';
@@ -89,6 +94,7 @@ export function verb(b,s,q){
 export function objective(b,s){
  const {task,floor,keeper}=b.dungeon,boss=find(s,'boss');
  if(s.result)return s.result==='win'?b.dungeon.siege?'Castle taken':'Hall cleared':s.round>s.limit?'Time ran out':'The company fell';
+ if(b.dungeon.siege)return siege.objective(b,s);
  if(task==='rout'||s.solved)return (s.solved?'Shells broken · ':'')+'Creatures left · '+wardens(s).length;
  if(task==='sigils')return 'Sigils '+s.bells.length+'/'+b.controls.length+' · “'+b.dungeon.clue+'”';
  if(task==='braziers')return 'Braziers lit · '+s.bells.length+'/'+b.controls.length;
@@ -102,6 +108,7 @@ export function objective(b,s){
  return s.form===1?'Pillars '+s.bells.length+'/3 · “'+b.dungeon.clue+'”':form+' · '+(s.form===3?'Hands':'Scythes')+' broken '+down+'/2';
 }
 export function hint(b,s){
+ if(b.dungeon.siege)return siege.hint(b,s);
  const {task,floor}=b.dungeon,next=stations(b,s);
  if(task==='rout'||s.solved)return 'Defeat every creature to clear the hall.';
  if(shells.includes(task)&&!wardens(s).length)return 'Finish the lock to open the way down.';
@@ -116,6 +123,7 @@ export function hint(b,s){
 }
 // Auto reads the inscription as a careful player would.
 export function answer(b,s){
+ if(b.dungeon.siege)return siege.answer(b,s);
  const {task,floor}=b.dungeon;
  if(task==='sigils'||floor===15&&s.form===1)return b.dungeon.answer.slice(s.bells.length,s.bells.length+1);
  if(task==='braziers')return solve(b.controls,s.bells)||[];
@@ -123,6 +131,7 @@ export function answer(b,s){
 }
 
 export function useSite(b,s,a,q,{hit,heal},emit){
+ if(b.dungeon.siege)return siege.work(b,s,a,q,{hit},emit);
  const {task,floor}=b.dungeon,tiles=[q],hits=[],stopped=[],place=b.cell(q).name;
  let text=place,kind='use';
  const crack=(key,n)=>{
@@ -235,6 +244,8 @@ export function newRound(b,s,emit){
   if(open.length&&key)rise(b,s,key,open[(s.round/3)%open.length|0]??open[0],emit,' climbs out of the grave');
  }
 }
+// Archers on a wall hit harder, and those below them hit less hard.
+export const slope=(b,from,to)=>b.dungeon.siege?siege.slope(b,from,to):0;
 export const victory=b=>b.dungeon.floor===15?'The Hollow King is no more':b.heroic?b.dungeon.trial.name.split(',')[0]+' defeated':b.chapter.title+(b.dungeon.siege?' · Taken':' · Cleared');
 
 // ---- Warnings
@@ -279,6 +290,7 @@ export function warnings(b,s,sky){
  const area=test=>b.cells.filter(test).map(c=>c.id);
  const surge=(name,tiles,power,element)=>{if(tiles.length)list.push({actor:'field',kind:'surge',name,from:tiles[0],to:tiles.at(-1),tiles,power,element})};
  if(!heroes.length||s.result)return list;
+ if(b.dungeon.siege)return siege.warnings(b,s);
  if(!b.heroic){
   // The hall itself is a hazard from the second region on.
   if(theme==='crypt'&&floor>2&&s.round>1)surge('Falling masonry',area(c=>c.row===[7,4,2,5][s.round%4]&&c.kind!=='shelter'),4,'earth');

@@ -1,59 +1,68 @@
-// Harrow Keep. One hand-drawn board, twice as wide and twice as deep as a
-// hall under the river, so a castle fits on it at the figures' own scale.
+// Harrow Keep. One hand-drawn board, far larger than a hall under the river,
+// so a castle fits on it at the figures' own scale. It climbs from the bank
+// to the great tower, and every ward stands well above the last.
 //
-//   the bank      level 1, where the company lands
-//   the moat      open water, crossed by the drawbridge, the fallen wall
-//                 and the siege tower
-//   the walls     level 5, with a walk along the top and towers at level 7
-//   the courtyard level 3
-//   the keep      terraces at 5 and 7, a roof at 9 and the great tower at
-//                 B, which is 11, with the barred door
+//   the bank        1, with the siege camp and the siege tower
+//   the lower ward  3, behind a wall at 7 and towers at 10
+//   the upper ward  7, behind an inner wall at 10 and gate towers at 12
+//   the keep        a terrace at 11, the hall roof at 14, the great tower at 17
 //
-// Digits are terrace heights. A blank is open water or a solid prop.
+// Digits are terrace heights and letters go on from A, which is 10. A blank
+// is open water or a solid prop. A flight of up to 2 is a stair. More is a ladder.
 import {survey,furnish} from '../dungeon/generator.mjs';
 import {creatures,courtiers} from '../dungeon/bestiary.mjs';
 
 export const scale=2;
 const levels=[
- '         99BBBB99         ',
- '         99BBBB99         ',
- '       779999999977       ',
- ' 997   777777777777   799 ',
- ' 997555777777777777555799 ',
- ' 777335555555555555533777 ',
- ' 553335555555555555533355 ',
- ' 553333333333333333333355 ',
- ' 553335553333333355533355 ',
- ' 55 33555333  33355533 55 ',
- ' 55 33333333  33333333 55 ',
- ' 55 333333333333333333 55 ',
- ' 777333337773377733333777 ',
- ' 777533357771177755555777 ',
- ' 777511157771177755555777 ',
- '     111    11     5      ',
- '    1111    11     5      ',
- '  1111111 11111111 3 111  ',
- ' 111111111111111111111111 ',
- ' 112221111111111111122211 ',
- '  12221111111111111122211 ',
- '     1111111111111111     '
+ ' DDD     EEEEHHHHEEE  DDD ',
+ ' DDD     EEEEHHHHEEE  DDD ',
+ ' DDDBBBBBEEEEHHHHEEEBBDDD ',
+ ' 9977777BBBBBBBBBBBB77799 ',
+ ' 9977777BBBBBBBBBBBB77799 ',
+ ' 997AAA777799997777777799 ',
+ ' 997AAA7777777777AAAA7799 ',
+ ' 997AAA7777777777AAAA7799 ',
+ ' 997777777777777777777799 ',
+ ' AAAAAAAACC77CCAAAAAAAAAA ',
+ ' 773335555555555533333377 ',
+ ' 773333333333333333333377 ',
+ ' 773666333333333333555377 ',
+ ' 77366633  33333333555377 ',
+ ' 77333333  33333333333377 ',
+ ' AAA333353333333353333AAA ',
+ ' AAA733377AA22AA777777AAA ',
+ ' AAA722277AA11AA777777AAA ',
+ '     111    11     7      ',
+ '     111    11     77     ',
+ '      11    11     4      ',
+ '  1111111111111111111111  ',
+ ' 122211111111111111122211 ',
+ ' 122211111111111111122211 ',
+ '    111111111111111111    '
 ];
 const stairs=[
- // The gate passage climbs into the courtyard, and the fallen wall is a ramp.
- 'M14 M13','N14 N13','F15 F14','G15 G14','H15 H14',
- // The siege tower and the two knolls on the bank.
- 'T19 T18','T18 T17','G20 F20','T20 U20',
- // Up to the wall-walk, then from the walk into each tower.
- 'E13 E14','I13 I14','S13 S14','V13 V14',
- 'E14 D14','I14 J14','R14 Q14','V14 W14','D9 C9','W9 X9','B12 B13','Y12 Y13','B7 B6','Y7 Y6',
- // The chapel and the barracks.
- 'G11 G10','S11 S10',
- // Three terraces of the keep, and the north wall that joins it.
- 'H8 H7','M8 M7','N8 N7','S8 S7','J6 J5','Q6 Q5','M4 M3','N4 N3','L3 L2','O3 O2','E5 D5','V5 W5','C6 C5','X6 X5'
+ // The gate passage, the fallen wall, and the ladders up the siege tower.
+ 'M18 M17','N18 N17','M17 M16','N17 N16','F19 F18','G19 G18','H19 H18','F18 F17','G18 G17','H18 H17',
+ 'T22 T21','T21 T20','C22 C23','V22 V23','F24 E24','B23 C23',
+ // The lower ward up to the front wall, and along it into the towers.
+ 'H16 I16','I16 I17','Q16 R16','R16 R17','J17 K17','Q17 P17','E17 D17','V17 W17','B15 B16','Y15 Y16',
+ // Stable and smithy roofs.
+ 'F15 F14','T15 T14','S13 T13',
+ // The long climb through the inner gate.
+ 'L12 L11','M12 M11','G12 G11','P12 P11','L11 L10','M11 M10',
+ // The inner wall and the side walls.
+ 'F9 F10','U9 U10','I10 J10','P10 O10','B11 B10','Y11 Y10','B9 B10','Y9 Y10','D9 C9','W9 X9',
+ // Chapel and barracks roofs.
+ 'H7 G7','Q8 R8','S9 S8',
+ // The forebuilding, the keep, the hall roof and the great tower.
+ 'L7 L6','M7 M6','N6 N5','O6 O5','J4 J3','S4 S3','I3 J3','U3 T3','M2 N2','R2 Q2',
+ 'E3 D3','V3 W3','B4 B3','Y4 Y3','U4 U3'
 ];
-const cables='F16 G16 H16 M16 N16 M17 N17 T17 T16';
-const marks={'%':'K12 P12 E9 V11 J17 Q18 L6 O6','^':'B14 X14 K14 P14 B5 X5',r:'F14 G15 H14 F17 G17 E18','+':'M20'};
-const home='M21',party=['K21','P21'],goal='M1';
+const cables='F19 G19 H19 F20 G20 H20 G21 H21 M19 N19 M20 N20 M21 N21 T19';
+const marks={'%':'K15 P13 E11 V11 J8 O9 L5 P5 K3','^':'B17 Y17 K18 P18 B1 Y1 J10 O10',r:'F18 G17 H18 F17 E16 I22','+':'I12'};
+const home='M24',party=['K24','P24'],goal='O1';
+// The siege works. Both stone throwers and the shut doors block their tiles.
+const works={gate:['M18','N18'],own:'D23',enemy:'T5',cages:['W13','D7','X2'],oil:['M18','N18','M19','N19','M20','N20','M17','N17']};
 
 // The garrison. watch is how near a hero may come before that guard leaves
 // the post. Without it the whole castle would empty onto the bank at once.
@@ -61,29 +70,45 @@ const known=Object.fromEntries([...creatures,...courtiers].map(c=>[c.body,c]));
 const guard=(key,at,body,name,max,power,watch,tactic,extra={})=>({...known[body],key,at,name,max,power,watch,affix:'',
  tactic:tactic+' Holds the post until a hero comes within '+watch+' squares or draws blood.',...extra});
 const garrison=[
- guard('mire','M2','crownlessKnight','The Castellan',96,14,6,'His sweep takes a whole row. Move forward or back. He carries the key to the barred door.',{keeper:true}),
- guard('extra','M12','royalGuard','Gate Warden',54,12,7,'His halberd falls down 5 squares of one column. Spread out in the gate.'),
- guard('thorn','G13','candleHound','Kennel Hound',38,10,7,'It hunts whoever is weakest and leaves the square burning.'),
- guard('shade','K13','starReader','Tower Watcher',38,10,8,'Falling stars land on alternate squares. Read the pattern and step between them.'),
- guard('relict','T14','royalHerald','Wall Herald',46,10,7,'The horns blast a widening cone and heal the herald.'),
- guard('rook','S8','winterRook','Courtyard Rook',52,12,6,'It slides through its target to the far wall. Get off the line.'),
- guard('usher','H6','hollowUsher','Chapel Usher',40,9,6,'He mends and wards the others. Stop him first.'),
- guard('sentinel','Q4','royalGuard','Keep Warden',60,12,6,'His halberd falls down 5 squares of one column. Climb the other stair.')
+ guard('mire','P2','crownlessKnight','The Voivode',124,16,8,'His sweep takes a whole row. Move forward or back. He carries the key to the barred door.',{keeper:true}),
+ guard('sentryWest','J18','tearGlass','West Sentry',36,10,12,'Its light falls down a whole column. Stand to one side of it.',{range:7}),
+ guard('sentryEast','S18','graveHeron','East Sentry',36,10,12,'Hail lands on the diagonals of its target. Stand directly beside the marked square.',{range:7}),
+ guard('oil','P17','crucibleEye','Oil Keeper',40,10,10,'Tips boiling oil over the gate on even rounds. Defeat the keeper to stop it.'),
+ guard('extra','N15','royalGuard','Gate Warden',60,13,7,'His halberd falls down 5 squares of one column. Spread out in the gate.'),
+ guard('thorn','G15','candleHound','Kennel Hound',44,11,8,'It hunts whoever is weakest and leaves the square burning.'),
+ guard('gaoler','V12','ropePenitent','Gaoler',46,11,7,'The rope drags you toward him. Guard to hold your ground.'),
+ guard('herald','O11','royalHerald','Ward Herald',48,11,7,'The horns blast a widening cone and heal the herald.'),
+ guard('rook','M8','winterRook','Courtyard Rook',60,13,7,'It slides through its target to the far wall. Get off the line.'),
+ guard('usher','F7','hollowUsher','Church Usher',46,11,7,'He mends and wards the others. Stop him first.'),
+ guard('dancer','S7','wireDancer','Barracks Dancer',48,12,7,'She spins along her own row and column. Stand on a diagonal from her.'),
+ guard('engineer','R5','anvilBeetle','Engine Beetle',56,12,7,'It charges its target and shakes every square around it. Leave the lane and the landing.'),
+ guard('watcher','C3','starReader','Tower Watcher',46,12,10,'Falling stars land on alternate squares. Read the pattern and step between them.'),
+ guard('sentinel','K4','royalGuard','Palace Warden',68,14,7,'His halberd falls down 5 squares of one column. Climb the other ladder.')
 ];
 
-const region=t=>{
- const {row,col,level}=t;
- if(row>=17)return level===2?'Siege camp':level===3?'Siege tower':'River bank';
- if(level===11)return 'Great tower';
- if(level===9)return col>=7&&col<=18?'Keep roof':'Watchtower';
- if(level===7)return col>=7&&col<=18&&row<=4?'Upper keep':row>=12&&col>=9&&col<=16?'Gate tower':'Corner tower';
- if(level===5){
-  const inner=col>=5&&col<=20;
-  return inner&&row<=6?'Keep terrace':inner&&row<=9?col<13?'Chapel roof':'Barracks roof':'Wall walk';
+// The part of the castle that a tile belongs to. The scenery dresses each
+// part in its own ground, and the tile card gives its name.
+export function part({row,col,level}){
+ if(row>=18)return level>2?'engine':level===2?'camp':'bank';
+ if(row>=16&&level<4)return col>9?'gate':'breach';
+ if(row>=10){
+  if(level===3)return 'yard';
+  if(level===6)return 'stable';
+  if(level===5)return row===10?'terrace':col>=19&&col<=21?'smithy':'steps';
+  return level===7?'walk':'tower';
  }
- if(row>=13)return col>=12&&col<=13?'Gate passage':'Fallen wall';
- return level===1?'Causeway':'Courtyard';
-};
+ if(row===9)return level===7?'gate2':level===12?'tower':'walk';
+ if(level===17)return 'great';
+ if(level===14)return 'hall';
+ if(level===13)return 'tower';
+ if(level===11)return row===2?'walk':'keep';
+ if(level===10)return col<8?'chapel':'barracks';
+ if(level===9)return col>2&&col<23?'steps':'walk';
+ return 'court';
+}
+const names={bank:'River bank',camp:'Siege camp',engine:'Siege tower',gate:'Gate passage',breach:'Fallen wall',yard:'Lower ward',stable:'Stable roof',
+ smithy:'Smithy roof',terrace:'Rock terrace',steps:'Stair landing',walk:'Wall walk',tower:'Tower top',gate2:'Icon gate',great:'Great tower',hall:'Palace roof',
+ keep:'Palace terrace',chapel:'Church roof',barracks:'Barracks roof',court:'Cathedral court'};
 const spans={M:'Drawbridge',N:'Drawbridge',T:'Boarding bridge'};
 
 const freeze=Object.freeze,list=(a=[])=>freeze([...a]);
@@ -92,15 +117,16 @@ export function siegeBoard(){
  if(made)return made;
  const spawns=Object.fromEntries(garrison.map(g=>[g.key,g.at]));
  const raw=survey({home,spawns,levels,marks,stairs,sites:{[goal]:'Barred door'},types:{'.':'Flagstone',r:'Rubble'}});
- const {bridges,positions,cells}=furnish(raw,cables,t=>t.name==='Flagstone'?region(t):t.name,t=>spans[t.id[0]]||'Fallen wall');
+ const {bridges,positions,cells}=furnish(raw,cables,t=>t.name==='Flagstone'?names[part(t)]:t.name,t=>spans[t.id[0]]||'Fallen wall');
  const cell=q=>positions[q],marked=glyph=>list(cells.filter(c=>c.glyph===glyph).map(c=>c.id));
  const controls=list([goal]);
  const chapter=freeze({id:'dungeon',dungeon:true,siege:true,act:5,number:1,element:'earth',title:'Harrow Keep',subtitle:'Castle siege',
-  goal:'Defeat the Castellan, then open the barred door on the great tower.',
-  tip:'Storm the drawbridge, climb the fallen wall to the west, or cross from the siege tower to the wall walk. Each guard holds a post until you come close.',opening:list()});
+  goal:'Defeat the Voivode, then open the barred door on the great tower.',
+  tip:'Ram the shut gate, climb the fallen wall to the west, or take the siege tower onto the wall. Free the three captives and they fight for you. High ground adds 3 damage.',opening:list()});
  made=freeze({...raw,id:'dungeon',revision:1,width:levels[0].length,height:levels.length,scale,boss:false,contract:false,
-  dungeon:freeze({siege:true,seed:1,floor:12,limit:30,task:'vault',theme:'keep',shape:'castle',foes:freeze(garrison.map(freeze)),trial:null,
-   clue:'',answer:list(),lit:list(),keeper:'mire'}),
+  dungeon:freeze({siege:true,seed:1,floor:12,limit:40,task:'vault',theme:'keep',shape:'castle',foes:freeze(garrison.map(freeze)),trial:null,
+   clue:'',answer:list(),lit:list(),keeper:'mire',
+   works:freeze({...works,gate:list(works.gate),cages:list(works.cages),oil:list(works.oil)})}),
   chapter,fronts:'CCRTRC',
   party:list(party),spawn:freeze({mara:home,ivo:party[0],sela:party[1],...spawns}),spawns:freeze(spawns),
   positions,cells,field:cells,cell,point:q=>cell(q)?.p,types:freeze(raw.types),plan:list(raw.plan),

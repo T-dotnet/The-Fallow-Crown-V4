@@ -59,8 +59,8 @@ const under={
  hall:[[0,5.6,-7.4],...pair(5.6,5.9,-8.3),...pair(7,3.2,-4.9)],
  court:[[0,7.8,-7.6],...pair(5.9,4.9,-7),...pair(7,3.2,-4.9)]
 };
-// Harrow Keep fills a tray twice as wide and twice as deep.
-const keep={...tray('Harrow Keep',15.4,14.6,12.6,[[0,14.2,-12.6],...pair(5.3,9.4,-11.5),...pair(12.6,8.3,-7.5)]),chamfer:2.3,scale:2};
+// Harrow Keep fills a tray more than twice as wide and twice as deep.
+const keep={...tray('Harrow Keep',15.4,18.2,14.4,[[2,15.5,-15.2],[-4.6,12.4,-14.5],[7,10.6,-14.1],...pair(11.6,11.2,-14.2)]),chamfer:2.3,scale:2};
 export function heightsProfile({id,heroic:challenge,dungeon,rig}){
  if(dungeon?.siege)return {id,act:5,theme:dungeon.theme,...keep};
  if(dungeon){

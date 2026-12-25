@@ -9,7 +9,7 @@ export const drawer='fallow.dungeon.1';
 const seats=['mara','ivo','sela'];
 const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const whole=(n,lo,hi)=>Number.isSafeInteger(n)?Math.max(lo,Math.min(hi,n)):lo;
-export const orders=log=>Array.isArray(log)&&log.length<=512&&log.every(x=>Array.isArray(x)&&x.length===2&&typeof x[0]==='string'&&(x[1]===null||typeof x[1]==='string'));
+export const orders=log=>Array.isArray(log)&&log.length<=1500&&log.every(x=>Array.isArray(x)&&x.length===2&&typeof x[0]==='string'&&(x[1]===null||typeof x[1]==='string'));
 
 export function clean(raw){
  if(!object(raw)||raw.version!==1||!object(raw.company)||!Number.isSafeInteger(raw.seed))return null;

@@ -25,6 +25,7 @@ const rank=(s,u)=>{
  if(!u.hp)return 'Fallen';
  if(u.egg)return 'Hatches in '+u.hatch+(u.hatch===1?' round':' rounds');
  if(s.result)return 'Battle over';
+ if(u.side==='captive')return 'Captive';
  const turn=s.timeline.indexOf(u.id);
  if(s.turnOrder==='party'){
   if(turn===-1)return 'Turn finished';
@@ -121,7 +122,7 @@ function companySupport(s){
 export function details(s,id,board,rules){
  const u=unit(s,id);
  if(!u)return '<p>No fighter here.</p>';
- const hero=u.side==='hero',type=u.affinity;
+ const hero=u.side!=='enemy',type=u.affinity;
  const intro='<header class="portrait-row">'+portrait(u)+'<div><small>'+esc(parts(hero?u.role||'Company':names[type],rank(s,u)))+
   '</small><h2>'+esc(u.name)+'</h2><b>'+glyph('health')+u.hp+' / '+u.max+' HP</b>'+life(u)+'</div></header>';
  const stats='<dl class="ld-stats">'+(hero?stat('AP',u.ap+' / '+u.maxAP)+stat('Focus',u.focus+' / '+u.maxFocus):'')+
