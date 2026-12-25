@@ -25,7 +25,8 @@ const pages={
  jobs:'v4/jobs/index.html',diary:'v4/diary/index.html',show:'v4/show/index.html',scene:'v4/scene/index.html',
  summons:'v4/summons/index.html',town:'v4/town/index.html',first:'v4/first/index.html',battle:'v4/acts/battle.html',
  company:'v4/company/index.html',stone:'v4/company/stone.html',
- choir:'v4/choir/index.html',varda:'v4/varda/index.html',lantern:'v4/lantern/index.html',glassfen:'v4/glassfen/index.html'
+ choir:'v4/choir/index.html',varda:'v4/varda/index.html',lantern:'v4/lantern/index.html',glassfen:'v4/glassfen/index.html',
+ dungeon:'v4/dungeon/index.html'
 };
 
 const everything=[];
@@ -82,7 +83,7 @@ const cssURLs=(text,from,folder)=>carried(text,from)
 
 // Root-relative asset addresses inside code. Routes (/v4/map/, /varda/?v=2)
 // are left for the compass to map.
-const ROOTED=/(^|[\s"'(,=])\/((?:v[234]|shrine|lantern|varda|prologue|art|screens)\/[^\s"'()<>?#]*)/g;
+const ROOTED=/(^|[\s"'(,=])\/((?:v[234]|shrine|lantern|varda|prologue|dungeon|art|screens)\/[^\s"'()<>?#]*)/g;
 const assetish=p=>ASSET.test(p)||/\.css$/.test(p)||/(^|\/)(art|portraits|sound|voices|hd|ui|cards|scans|thumbs|frames|dialogue|audio|screens)\//.test(p)&&!/\.(mjs|js|html)$/.test(p);
 
 // What the code might ask for, as patterns. \0 stands for a computed part.
@@ -291,7 +292,7 @@ for(const name of [...assets]){
 for(const f of candidates)if(/^v4\/(art|ui|diary\/hd\/(leaf|thumb))\//.test(f))take(f);
 
 // Stylesheets are often named piece by piece, so the game folders' all travel.
-for(const f of candidates)if(/^(shrine|lantern|varda|prologue|v2|v3|v4)\/.*\.css$/.test(f))styles.add(f);
+for(const f of candidates)if(/^(shrine|lantern|varda|prologue|dungeon|v2|v3|v4)\/.*\.css$/.test(f))styles.add(f);
 
 // Recordings are named from parts too.
 for(const f of candidates)if(/^(shrine\/sound|lantern\/voices|v3\/heroic\/voices|prologue)\/.*\.mp3$/.test(f))assets.add(f);

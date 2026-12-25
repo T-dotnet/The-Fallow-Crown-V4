@@ -10,7 +10,7 @@ body[data-page=dungeon] #folio{position:static;height:auto;overflow:visible}
 .dg[data-region=foundry]{--tone:#ffb455;--deep:#321a17;--glow:#6a2a18}
 .dg[data-region=court]{--tone:#cdb6ff;--deep:#201a3c;--glow:#3c3073}
 .dg header{max-width:880px;margin:0 auto}
-.dg-leaf{max-width:880px;margin:0 auto;display:grid;gap:18px;justify-items:center;text-align:center}
+.dg-leaf{max-width:880px;margin:0 auto;display:grid;gap:16px;justify-items:center;text-align:center}
 .dg h1{font:600 clamp(27px,4.4vw,46px)/1.15 Cinzel,serif;margin:4px 0 0;color:#ffe3a6;text-wrap:balance}
 .dg h2{font:600 clamp(21px,2.6vw,30px)/1.2 Cinzel,serif;margin:0;color:#ffe3a6;text-wrap:balance}
 .dg p{margin:0;max-width:62ch}
@@ -38,7 +38,8 @@ body[data-page=dungeon] #folio{position:static;height:auto;overflow:visible}
 .dg-gallery li[data-region=foundry]{--c:#b86a34}
 .dg-gallery li[data-region=court]{--c:#8a78c9}
 .dg-gallery li[data-boss=mega]{border:2px solid #ffcf6e}
-.dg-gallery img{display:block;width:100%;height:auto}
+.dg-gallery img{display:block;width:100%;height:auto;aspect-ratio:7/6;object-fit:cover;object-position:50% 0}
+.dg-trophy{border:2px solid #ffcf6e;border-radius:16px}
 .dg-gallery span{position:absolute;inset:auto 0 0;display:grid;padding:44px 12px 12px;background:linear-gradient(transparent,#040c12f2 62%)}
 .dg-gallery small{font-size:15px;color:#e2d3b2}
 .dg-gallery b{font:600 19px/1.2 Cinzel,serif;color:#ffe3a6}

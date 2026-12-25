@@ -57,7 +57,7 @@ export function mountHall(root,{dungeon,open,title,hard,begin,enter}){
  };
  function view(){
   const {run}=dungeon;
-  if(!open)return '<h1>Dungeon Mode</h1>'+track(null)+'<section class="dg-next dg-locked">'+icon('lock')+'<h2>Locked</h2><p>Finish the story to open the stairs under the dam. Win the final battle, The Crown Dam, in Act V.</p></section>';
+  if(!open)return '<h1>Dungeon Mode</h1>'+track(null)+'<section class="dg-next dg-locked">'+icon('lock')+'<h2>Locked</h2><p>Finish the story to open the stairs under the dam. Win the final battle, The Crown Dam, in Act V.</p></section>'+gallery();
   if(!run||asking==='new')return '<h1>Dungeon Mode</h1><p class="dg-lead">Fifteen battles, one after another, in halls that change every run.</p>'+track(null)+record()+gallery()+
    '<ul class="dg-rules"><li>'+icon('heart')+'<span><b>Wounds carry over.</b> The company recovers 20% HP after each floor and all of it after a boss.</span></li>'+
    '<li>'+icon('book')+'<span><b>Choose a gift</b> after every floor you clear.</span></li>'+
@@ -70,7 +70,7 @@ export function mountHall(root,{dungeon,open,title,hard,begin,enter}){
   if(!active(run)){
    const won=run.stage==='won',reached=won?lastFloor:run.floor-1;
    return '<h1>'+(won?'The Hollow King is gone':'The run is over')+'</h1><p class="dg-lead">'+(won?'All fifteen floors are clear.':run.floor===1?'The company turned back on the first floor.':'The company cleared '+plural(reached,'floor')+'.')+'</p>'+
-    track(run)+'<dl class="dg-sum"><div><dt>Floors cleared</dt><dd>'+reached+' / 15</dd></div><div><dt>Enemies defeated</dt><dd>'+run.felled+'</dd></div><div><dt>Rounds fought</dt><dd>'+run.rounds+'</dd></div><div><dt>Gifts taken</dt><dd>'+run.boons.length+'</dd></div><div><dt>Difficulty</dt><dd>'+(run.hard?'Hard':'Standard')+'</dd></div></dl>'+
+    track(run)+(won?'<img class="dg-trophy" src="/dungeon/portraits/floor-15.webp" alt="The Hollow King" width="240" height="240" draggable="false">':'')+'<dl class="dg-sum"><div><dt>Floors cleared</dt><dd>'+reached+' / 15</dd></div><div><dt>Enemies defeated</dt><dd>'+run.felled+'</dd></div><div><dt>Rounds fought</dt><dd>'+run.rounds+'</dd></div><div><dt>Gifts taken</dt><dd>'+run.boons.length+'</dd></div><div><dt>Difficulty</dt><dd>'+(run.hard?'Hard':'Standard')+'</dd></div></dl>'+
     record()+'<div class="dg-actions">'+button('new','New run','dg-primary')+'</div>';
   }
   return '<h1>Dungeon Mode</h1>'+track(run)+ahead(run)+party(run)+stock(run)+
