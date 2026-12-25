@@ -63,6 +63,8 @@ function action(e,b,s){
 // hit ids only for the duration of their own pose so Ana and Tovin can
 // stand beside them. Keep one animation clock per order, even while seeking.
 const civic=u=>u.id==='torch'||u.id==='marshal';
+// A caged companion stands on the board like any hero until someone frees them.
+const ours=list=>list.map(u=>u.side==='captive'?{...u,side:'hero'}:u);
 function localMotion(id,alias){
  const cache=new WeakMap();
  const change=k=>k===id?alias:k===alias?'other':k;
@@ -78,7 +80,7 @@ export async function createCast(art,b,s){
  // Use a bare rig first. The capital fitting includes the older wardrobe
  // and must be the sole owner of the coat, coronet and weapon sockets.
  const kit=unit(s,'mara')?.loadout;
- const heroes=company(art,{units:s.units.filter(u=>!civic(u)).map(u=>u.id==='mara'?{...u,loadout:null}:u)});
+ const heroes=company(art,{units:ours(s.units).filter(u=>!civic(u)).map(u=>u.id==='mara'?{...u,loadout:null}:u)});
  if(kit)dress(heroes.mara,art,kit);
  if(globalThis.document?.documentElement?.dataset?.edition==='v3')
   (await import('../v3/glassfen/regalia.mjs')).regalia(art,heroes,s);
@@ -107,11 +109,11 @@ export async function createCast(art,b,s){
  await Promise.all(Object.values(heroes).map(hero=>hero.ready));
  function update(s,e,t,time,reduce,view){
   const sea=art.u.sea.value;
-  const party={...s,units:s.units.filter(a=>a.side==='hero'&&!civic(a))},motion=action(e,b,s);
+  const party={...s,units:ours(s.units).filter(a=>a.side==='hero'&&!civic(a))},motion=action(e,b,s);
   let sample=pose(heroes,party,motion,t,time,reduce,art.u);
   for(const {id,rig,local} of roles){
    const u=unit(s,id);
-   const solo={...s,active:s.active===id?rig.id:null,units:[{...u,id:rig.id}]};
+   const solo={...s,active:s.active===id?rig.id:null,units:ours([{...u,id:rig.id}])};
    sample=pose({[rig.id]:rig},solo,local(motion),t,time,reduce,art.u)??sample;
    rig.civicTick?.(u,e,t,time,reduce);
   }

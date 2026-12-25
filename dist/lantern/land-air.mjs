@@ -141,8 +141,9 @@ export function atmosphere({board,art,k,updates,vents=[]}){
    position.push(u,w,0);source.push(x,y,z);course.push(seed,rate,d,size);
   }
  }
- for(let j=0;j<n;j++){
-  const x=r(-9,8),z=r(-7,6);
+ const wide=board.scale||1;
+ for(let j=0;j<n*wide;j++){
+  const x=wide*r(-9,8),z=wide*r(-7,6);
   const tile=board.cell(board.coords(Math.round(x+(board.width-1)*.5),Math.round(z+(board.height-1)*.5)));
   stroke(x,tile?.y??.043,z,kind==='RAIN'?r(.831,1.21):r(.115,.273),r(2.917,6.023),r(.61,1.24));
  }

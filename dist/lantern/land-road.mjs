@@ -6,7 +6,7 @@ import {slab,dressFace,local,star,strut,inlay} from '../shrine/road-craft.mjs';
 import {both} from '../shrine/winter-trim.mjs';
 
 const edges=[[1,0],[-1,0],[0,1],[0,-1]];
-function incline({base:m,r,k},P,a,h,ramp){
+export function incline({base:m,r,k},P,a,h,ramp){
  const n=ramp?1:Math.ceil(h/.183),width=.869;
  if(ramp){
   const A=(x,t)=>P(x,.014-t*h,.457+t*.452);

@@ -1,0 +1,26 @@
+/* Four pictures of four battles. The big castle takes the full width. */
+.sieges{box-sizing:border-box;position:absolute;inset:0;overflow:auto;padding:clamp(18px,3.4vw,48px);background:#12162a;color:#fff1d2;font:17px/1.45 Source,system-ui,sans-serif}
+.sieges *{box-sizing:border-box}
+.sieges header{display:flex;align-items:baseline;justify-content:space-between;gap:20px;max-width:1280px;margin:0 auto 20px}
+.sieges h1{margin:0;font:600 clamp(30px,4.6vw,48px)/1.1 Cinzel,serif}
+.sieges .back{padding:10px 4px;color:#ecd9b0;text-underline-offset:4px}
+.sieges ul{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:1280px;margin:0 auto;padding:0;list-style:none}
+.sieges li:first-child{grid-column:1/-1}
+.sieges li a{display:flex;flex-direction:column;height:100%;background:#1c2240;border:1px solid #6d5a37;color:inherit;text-decoration:none}
+.sieges img{display:block;width:100%;aspect-ratio:4/3;height:auto;object-fit:cover}
+.sieges .words{display:flex;flex-direction:column;flex:1;gap:4px;padding:14px 18px 18px}
+.sieges small{color:#d9b36a;font-size:15px}
+.sieges strong{font:600 24px/1.2 Cinzel,serif}
+.sieges .aim{color:#dcd3c0}
+.sieges b{align-self:flex-start;margin-top:auto;padding:9px 24px;background:#9a1f22;border:1px solid #e9b84e;font-weight:650}
+.sieges .aim+b{transform:translateY(6px)}
+.sieges li a:hover b{background:#b3282b}
+.sieges li a:hover{border-color:#e9b84e}
+.sieges a:focus-visible{outline:3px solid #86efdd;outline-offset:3px}
+@media(min-width:761px){
+ .sieges li:first-child a{flex-direction:row}
+ .sieges li:first-child img{width:58%;aspect-ratio:2/1}
+ .sieges li:first-child .words{justify-content:center;padding:18px 28px}
+ .sieges li:first-child b{margin-top:14px}
+}
+@media(max-width:760px){.sieges ul{grid-template-columns:1fr}.sieges .words{padding-bottom:22px}}

@@ -300,8 +300,9 @@ function modes(){
  let row=$('#trials');
  if(!row){
   row=document.createElement('div');row.id='trials';row.className='files trials';
-  row.innerHTML='<button id="dungeon-mode"></button><button id="hard-mode"></button>';
+  row.innerHTML='<button id="siege-mode">Castle Siege</button><button id="dungeon-mode"></button><button id="hard-mode"></button>';
   ($('#chapters').closest('nav')||$('#chapters').parentNode).append(row);
+  $('#siege-mode').onclick=()=>location.assign(dungeonPath()+'?sieges');
   $('#dungeon-mode').onclick=()=>unlocked()?location.assign(dungeonPath()):dungeonPanel();
   $('#hard-mode').onclick=hardPanel;
  }

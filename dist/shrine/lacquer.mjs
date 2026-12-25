@@ -14,7 +14,7 @@ import * as T from './vendor/three.module.min.js';
 import {rng,clamp,add,mul,cos,sin,PI} from './forge.mjs';
 
 const common=`
-uniform float clockTime,sea,tide,veil,night,climate;
+uniform float clockTime,sea,tide,veil,night,climate,reach;
 uniform float detailTier;
 uniform vec3 horizon,deepTint,shoalTint;
 uniform sampler2D grain,atlas;
@@ -30,7 +30,7 @@ vec3 swatch(vec2 cell,vec2 uv){
  return textureGrad(atlas,vec2(tc.x,1.-tc.y),dFdx(uv)*slope,dFdy(uv)*slope).rgb;
 }
 vec3 mist(vec3 c,vec3 p){
- float distanceXZ=length(p.xz*.94);
+ float distanceXZ=length(p.xz*.94)*reach;
  float farBank=climate>5.5?smoothstep(8.44,17.92,distanceXZ):smoothstep(5.5,17.,distanceXZ);
  float h=exp(-max(0.,p.y-.1)*1.13);
  vec3 air=climate>.5?horizon:mix(vec3(.055,.108,.122),vec3(.11,.18,.28),night);
@@ -401,7 +401,7 @@ void main(){
  // Diffuse the strongest lantern and sun flecks. Preserve the warm core
  // and the reflected building colours beneath it without clipping at white.
  vec3 spec=vec3(1.,.61,.163)*sunStreak+vec3(1.37,.694,.091)*fireStreak;
- float nearBank=1.-smoothstep(5.81,9.32,length(v));
+ float nearBank=1.-smoothstep(5.81,9.32,length(v)*reach);
  if(detailTier>0.){
   c=waterGlaze(c,v,vec2(n.r,b.g),chop,edge,daylight,nearBank*(1.-mineral),
    smoothstep(.31,.83,left+beacon*trail),t);
@@ -419,7 +419,7 @@ void main(){
  if(climate>5.5){
   // Splintered gold wavelets on lapis. Project from the painted water
   // plane to keep each stroke anchored as the camera orbits the island.
-  float bankDistance=length(v*vec2(.82,1.04));
+  float bankDistance=length(v*vec2(.82,1.04))*reach;
   float whorl=bankDistance*25.3+sin(v.y*1.83+wave*.57+n.x*5.)+.72*t;
   float nib=abs(fract(whorl*.15915)-.5);
   float aa=clamp(fwidth(whorl)*.082,.014,.21);
@@ -441,7 +441,7 @@ ${pigment}
  c*=mix(vec3(1.),vec3(.71,.81,1.04),night);
  // Near the far edge a depth sample can cross from water into sky.
  // Fade the contact mask before that edge to avoid a dark horizon line.
- float bank=1.-smoothstep(9.,15.,length(v));
+ float bank=1.-smoothstep(9.,15.,length(v)*reach);
  gl_FragColor=vec4(mist(c,p),bank);
 }
 `;
@@ -581,7 +581,6 @@ export function paintedPlate(name,fine,load=tex){
  return fine?load('../v4/art/detail/'+name+'.webp').catch(compact):compact();
 }
 const orth=()=>new T.OrthographicCamera(-1,1,1,-1,.1,90);
-const eyeDistance=27;
 const pass=()=>new T.WebGLRenderTarget(1,1,{depthBuffer:true});
 // Only the depth texture reaches the painter and the water. For V3 the
 // unused colour attachment can be one byte per pixel (WebGL 2 R8).
@@ -645,19 +644,24 @@ export async function makePaint(canvas,finishLayer=''){
  // The battle camera stays well below the resolution of the compact
  // face sheets, even at maximum zoom. Reserve full portraits for close-ups.
  if(fine&&canvas.id!=='court')faceMap.userData.closePortraits=true;
+ let eyeDistance=27,spread=1;
  const {target:shadow,bind:bindShadow}=shadowPass(gl,sm,optical);
  const depth=new T.MeshDepthMaterial({side:T.DoubleSide});
  const sun=new T.Vector3(-.84,1,.43).normalize();
- light.position.copy(sun).multiplyScalar(23);light.lookAt(0,0,0);
- light.left=-9;light.right=9;light.top=9;light.bottom=-9;light.far=45;
- light.updateProjectionMatrix();light.updateMatrixWorld();
- const sunMatrix=new T.Matrix4().multiplyMatrices(light.projectionMatrix,light.matrixWorldInverse);
+ const sunMatrix=new T.Matrix4();
+ function castLight(){
+  light.position.copy(sun).multiplyScalar(23*spread);light.lookAt(0,0,0);
+  light.left=-9*spread;light.right=9*spread;light.top=9*spread;light.bottom=-9*spread;light.far=45*spread;
+  light.updateProjectionMatrix();light.updateMatrixWorld();
+  sunMatrix.multiplyMatrices(light.projectionMatrix,light.matrixWorldInverse);
+ }
+ castLight();
  const air=new T.Color();
  const u={
   coatPlate:U(null),coatEnabled:U(false),
   cuts:U(null),carving:U(0),detailTier:U(0),handheldCourt:U(false),
   sun:U(sun),eye:U(new T.Vector3()),sunMatrix:U(sunMatrix),shadowInk:U(shadow.depthTexture),bias:U(1/sm),
-  deepTint:U(new T.Vector3()),shoalTint:U(new T.Vector3()),
+  reach:U(1),deepTint:U(new T.Vector3()),shoalTint:U(new T.Vector3()),
   engraving:U(1),climate:U(0),horizon:U(new T.Vector3(.055,.108,.122)),clockTime:U(0),grain:U(paper()),sea:U(0),night:U(0),tide:U(0),veil:U(0),reflection:U(0),
   flame:U(new T.Vector3(5.49,1.54,2)),beacon:U(1),spell:U(new T.Vector3()),energy:U(new T.Vector3()),
   faceMap:U(faceMap),enemyMap:U(enemyMap),queenMap:U(queenMap),atlas:U(atlas),
@@ -745,13 +749,25 @@ export async function makePaint(canvas,finishLayer=''){
   last=setting;
   gl.setSize(x,y,false);
   const high=detailed&&!coarse&&setting.mode==='high';
-  const size=high&&x*y>2900000?Math.min(limit,3072):detailed?sm:Math.min(sm,1024);
+  const sheet=high&&x*y>2900000?3072:detailed?sm:Math.min(sm,1024);
+  // A larger board spreads the same sheet thinner. Give it finer paper.
+  const size=Math.min(limit,spread>1?Math.max(sheet,detailed&&!coarse?4096:2048):sheet);
   shadow.setSize(size,size);u.bias.value=1/size;
   const scale=high?Math.min(.68,Math.sqrt(3100000/(x*y))):
    detailed?Math.min(.46,Math.sqrt(1500000/(x*y))):.32;
   surface.setSize(x,y);mirror.setSize(Math.ceil(x*scale),Math.ceil(y*scale));
   lastStamp='';lastShadow=-1;
   u.viewport.value.set(x,y);u.pixel.value.set(1/x,1/y);
+ }
+ // Some boards are wider than the hall this sheet was cut for. Move the lamp
+ // and the eye back, and let the haze begin beyond the farther shore.
+ function widen(k){
+  spread=k;eyeDistance=27*k;u.reach.value=1/k;
+  castLight();
+  for(const cam of [camera,lower])cam.far=90*k;
+  u.depthRange.value=camera.far-camera.near;
+  if(u.lensSpec)u.lensSpec.value.z=eyeDistance-camera.near;
+  lastShadow=-1;
  }
  function place(cam,look,span,yaw,pitch){
   const dir=[sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)];
@@ -836,5 +852,5 @@ export async function makePaint(canvas,finishLayer=''){
   frame.afterDraw?.();
   remember(frame);
  }
- return {gl,stage,paint,actors,solids,hidden,camera,place,water,u,resize,draw,project,illumination};
+ return {gl,stage,paint,actors,solids,hidden,camera,place,water,u,resize,draw,project,widen,illumination};
 }

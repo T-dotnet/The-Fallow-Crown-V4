@@ -1,9 +1,11 @@
 import {frameCourt,homeAngle,screenPoint,panCourt,zoomCourt,turnCourt,frameSquare,tacticalBeat} from '../v2/framing.mjs';
-import {battleFocus,followAction} from '../v2/action-camera.mjs';
+import {battleFocus,followAction,between} from '../v2/action-camera.mjs';
 import {focusLock,trackActor} from '../v2/turn-focus.mjs';
 import {mobileDisplay} from '../shrine/resolution.mjs';
 import {mix,smooth,shift} from '../shrine/forge.mjs';
 import {rigOf} from '../dungeon/rules.mjs';
+import {sightline} from '../siege/sightline.mjs';
+import {actionSubjects} from '../shrine/action-focus.mjs';
 
 // The combat squares of these giants are several storeys below their
 // faces and weapons. The cuts use their reach through a whole swing.
@@ -222,12 +224,35 @@ const home=()=>({yaw:homeAngle,zoom:1,x:0,z:0});
 export function makeLens(world,board,ui,actor,refresh){
  const focus=battleFocus(),cam=home();
  const third=globalThis.document?.documentElement?.dataset?.edition==='v3'||String(ui.edition)==='3';
+ // A castle does not fit the frame at a playable size. Begin beside the
+ // active hero, and look across to any order given out of view.
+ const broad=board.scale||1,aside=[0,0,0],sight=board.dungeon?.siege?sightline(board):undefined;
+ const behind={};
+ let opened=broad===1||!!ui.capture,seen=0,looking=false;
  let size=[1280,800],bounds={},glide,locked,time=0,tactical,manual;
  const view=()=>frameCourt(...size,cam,bounds);
  function resize(dim,insets){
   if(size[0]!==dim[0]||size[1]!==dim[1])focus.reset();
   size=dim;
   bounds=insets;
+  if(!opened&&size[0]>1){opened=true;frameSquare(cam,size,bounds,actor().at,.032,height,broad)}
+ }
+ function glance(base,e,now){
+  if(broad===1)return base;
+  const from=e&&board.cell(e.from)&&board.point(e.from),to=e&&board.cell(e.to)&&board.point(e.to);
+  let want=[0,0,0];
+  if(from&&to){
+   const [w,h]=size,half=[(w-(bounds.left||0)-(bounds.right||0))*.36,(h-(bounds.top||0)-(bounds.bottom||0))*.33];
+   const mid=from.map((a,i)=>(a+to[i])*.5),[x,y]=screenPoint(mid,base,...size);
+   if(Math.abs(x-w*.5)>half[0]||Math.abs(y-h*.5)>half[1])want=mid.map((a,i)=>a-base.look[i]);
+  }
+  const k=ui.reduce?1:1-Math.exp(-Math.min(.1,Math.max(0,(now-seen)/1000))*7);
+  seen=now;looking=false;
+  for(let i=0;i<3;i++){
+   aside[i]+=(want[i]-aside[i])*k;
+   if(Math.abs(want[i]-aside[i])<.004)aside[i]=want[i];else looking=true;
+  }
+  return aside.some(Boolean)?{...base,look:base.look.map((a,i)=>a+aside[i])}:base;
  }
  const height=1.52;
  function toSquare(at,zoom=false){
@@ -291,7 +316,7 @@ export function makeLens(world,board,ui,actor,refresh){
    if(k>=1)glide=null;
   }
   clip?.track?.(clip.progress);
-  const base=view(),e=clip?.event,t=clip?.progress;
+  const e=clip?.event,t=clip?.progress,base=glance(view(),e,now);
   tactical=base;manual=false;
   const walking=clip?.track&&e.kind==='move';
   if(ui.reduce||!ui.cinema||walking||s.result&&!(board.heroic&&e?.kind==='win')){focus.reset();return base}
@@ -301,9 +326,15 @@ export function makeLens(world,board,ui,actor,refresh){
   const special=e&&(board.heroic?heroicShot(board,s,e,size,ui.auto):
    third&&board.id==='firebird'?phoenixShot(board,s,e,size,ui.auto):spectacle(board,s,e,ratio,mobile));
   if(special){if(third||board.heroic||!mobile)focus.reset();return special}
-  if(followAction({phone:mobile,edition:ui.edition,auto:ui.auto,cinema:ui.cinema,reduce:ui.reduce})){
-   return focus.follow(base,{time,width,height,insets:bounds,phone:mobile,progress:t,point:id=>board.cell(id)?board.point(id):null,
-    surfaces:board.cells,units:s.units,event:e,auto:ui.auto,finished:!!s.result,includeLandings:third});
+  const point=id=>board.cell(id)?board.point(id):null;
+  const options={time,width,height,insets:bounds,phone:mobile,progress:t,point,
+   surfaces:board.cells,units:s.units,event:e,auto:ui.auto,finished:!!s.result,includeLandings:third,sight};
+  if(followAction({phone:mobile,edition:ui.edition,auto:ui.auto,cinema:ui.cinema,reduce:ui.reduce}))return focus.follow(base,options);
+  // On a computer the board stays put for the player's own orders, unless a
+  // castle wall stands in front of the blow. Then look round it and come back.
+  if(sight&&e&&board.cell(e.from)&&board.cell(e.to)&&!['move','guard','end','win','loss'].includes(e.kind)){
+   if(behind.event!==e){behind.event=e;behind.wall=sight(actionSubjects(e,options),base.yaw,base.pitch)>.3}
+   if(behind.wall)return between(base,focus.follow(base,options),1-smooth(.8,1,t));
   }
   if(focus.live)focus.reset();
   if(!e||!board.cell(e.from)||!board.cell(e.to)||['move','guard','end','win','loss'].includes(e.kind))return base;
@@ -328,6 +359,6 @@ export function makeLens(world,board,ui,actor,refresh){
  }
  function release(){if(locked?.follow)locked=null}
  function resume(){toSquare(actor().at,locked?.follow)}
- return {cam,view,button,resize,pan,zoom,rotate,toSquare,track,resume,release,sample,film,refit,reset:focus.reset,get sliding(){return !!glide},
+ return {cam,sight,view,button,resize,pan,zoom,rotate,toSquare,track,resume,release,sample,film,refit,reset:focus.reset,get sliding(){return !!glide||looking},
   get tactical(){return tactical},get tracking(){return focus.live},get manual(){return manual},get locked(){return locked?.id}};
 }

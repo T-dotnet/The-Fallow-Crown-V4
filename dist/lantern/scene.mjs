@@ -58,7 +58,7 @@ async function earlier(art,units,s){
 export async function makeScene(canvas,state,step=()=>{}){
  const art=await makePaint(canvas,courtFinish),{u}=art;
  step('paint');
- const {buildLand}=await (board.dungeon?import('../dungeon/land.mjs'):board.heroic?(
+ const {buildLand}=await (board.dungeon?.siege?import('../siege/land.mjs'):board.dungeon?import('../dungeon/land.mjs'):board.heroic?(
   board.id==='quarry'?import('../v3/heroic/kamen-land.mjs'):
   board.id==='rimeway'?import('../v3/heroic/iney-land.mjs'):
   board.id==='daybreak'?import('../v3/heroic/hunger-land.mjs'):
@@ -66,6 +66,9 @@ export async function makeScene(canvas,state,step=()=>{}){
  ):final(board.id)?import('./finale-land.mjs'):import('./land.mjs'));
  const miniature=globalThis.document?.documentElement?.dataset?.edition==='v3';
  const gallery=globalThis.document?.documentElement?.dataset?.gallery==='summons';
+ // A tall board needs the eye farther back too, or a phone cuts off its domes.
+ const reach=board.scale||board.dungeon?.reach||1;
+ if(reach>1)art.widen(reach);
  art.illumination?.stageBoard(art,model);
  const [cast,court,islands,weather]=await Promise.all([createCast(art,board,state),buildLand(art,board),
   miniature&&!board.heroic&&!board.dungeon?import('../v3/finale/islands.mjs').then(m=>m.makeIslands(art,board)):null,

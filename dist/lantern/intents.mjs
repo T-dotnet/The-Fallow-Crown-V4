@@ -49,7 +49,7 @@ export function threats(b,steps){
   function arc(q,n=1){return area(c=>dist(c.id,q)<=n)}
   const actors=s.airborne?[...steps.foes(s),unit(s,'boss')]:steps.foes(s);
   for(const u of actors){
-   if(u.egg||u.frozen||b.dungeon&&birdParts.includes(u.id))continue;
+   if(u.egg||u.frozen||b.dungeon&&(birdParts.includes(u.id)||depths.waits(b,s,u)))continue;
    const p=cell(u.at),west=u.id==='left';
    if(id==='firebird'){
     if(nests.includes(u.id)){

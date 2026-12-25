@@ -156,6 +156,28 @@ In V1, tap an order and a tile, then tap the same tile or Confirm. The Targets l
 
 The game stores one autosave and four manual slots in this browser on this device. The first launch migrates saves from the standalone battles. Use a manual slot before starting a new campaign. The public URL and localhost have separate storage.
 
+### Castle Siege
+
+Four sieges wait behind **Castle Siege** on the title screen. Each is one battle with its own save, so one can wait while you fight another.
+
+- **Harrow Keep** is the great castle described below.
+- **The Red Gate** is a brick wall over a moat, at the size of a dungeon hall. Ram the gate at G9 or H9, or climb the ladder from the raft. The Oil Keeper and a stone thrower defend it.
+- **Abbey of the Nine Bells** is a monastery. Its church stays barred until you climb the belfry and ring the great bell at K1. The stroke hurts every guard and cancels the attacks they were preparing.
+- **Veil Falls** climbs twenty levels beside a waterfall. On even rounds the river sweeps both crossings, and the squares are marked a round ahead.
+
+**Harrow Keep** is a 26×25 board, more than four times the area of a dungeon hall. It is a river kremlin: brick walls outside, a white cathedral with onion domes inside, and sixteen levels of height between the bank and the great tower. It is open from the start and uses your current company. Nothing you win or lose there changes the campaign.
+
+- **Three ways in.** Ram the shut gate at M18 or N18 four times, climb the fallen wall to the west, or take the siege tower onto the wall. Anyone already inside can lift the bar in one go.
+- **Three captives.** Companions who did not come with you wait in cages at W13, D7 and X2. Stand beside a cage and spend 1 AP. They join you at once with full AP.
+- **Stone throwers.** Your trebuchet stands at D23 and throws once a round. The garrison's mangonel at T5 throws on odd rounds until someone seizes it. Then it is yours.
+- **Boiling oil.** It falls on the gate on even rounds while the Oil Keeper lives. The squares are marked a round ahead.
+- **High ground.** Three levels above your target add 3 damage. Three levels below take 2 away.
+- Guards hold their posts until you come near or wound them.
+- Defeat the Voivode, then open the barred door on the great tower. You have 40 rounds.
+- The siege saves after every order and resumes where you left it.
+
+`dist/siege/` holds the boards (`board.mjs` and `places.mjs`), the rules, the scenery and the saves. The willow, the alders and the water race come from Glassfen and Alder Ford. `/v4/dungeon/?sieges` opens the list, and `/v4/dungeon/?capture&siege=falls` shows a map without starting a siege. The names are `keep`, `gate`, `abbey` and `falls`.
+
 ### Hard Mode and Dungeon Mode
 
 Win **The Crown Dam**, the last battle of Act V, to unlock both modes on the title screen. An earlier win in any manual slot counts too. Starting a new game doesn’t lock them again.
@@ -170,7 +192,7 @@ Win **The Crown Dam**, the last battle of Act V, to unlock both modes on the tit
 | 6–10 | The Ember Foundry | Cindermane, the Furnace Lion |
 | 11–15 | The Hollow Court | The Hollow King, a mega boss with three forms |
 
-Between bosses you face straight battles and four kinds of puzzle: wake the sigils in the order the wall describes, light braziers that also turn over their neighbours, hold every plate at once, or take the key to a locked vault. Creatures under the river appear nowhere else in the game.
+Between bosses you face straight battles and four kinds of puzzle: wake the sigils in the order the wall describes, light braziers that also turn over their neighbours, hold every plate at once, or take the key to a locked vault. Creatures under the river appear nowhere else in the game, except for the few that garrison Harrow Keep.
 
 **Begin the descent** opens **Choose your company**. Mara always leads, and up to two companions you have hired can join her. The screen starts with your campaign party. With two already chosen, tapping a third swaps out the one you chose first. Your choice lasts for the whole run and doesn’t change the campaign party. Gems and relics stay with their places, so a companion uses whatever is fitted to the place they take. A single floor from Chapters asks for a team too. Everyone can join there, hired or not, and it remembers your last team.
 
