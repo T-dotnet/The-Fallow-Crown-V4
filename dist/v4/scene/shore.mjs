@@ -142,7 +142,7 @@ const heroic={
  stormlift:[storm,storm,spire,storm],daybreak:[spire,brazier,spire,brazier]
 };
 
-const under={crypt:[ruin,glacier,ruin,marsh],foundry:[brazier,seam,storm,brazier],court:[spire,storm,spire,ruin]};
+const under={crypt:[ruin,glacier,ruin,marsh],foundry:[brazier,seam,storm,brazier],court:[spire,storm,spire,ruin],keep:[harbour,ruin,spire,reeds]};
 
 export function outerShore(art,{act,id,theme,heroic:challenge,name,centre:[cx,cz],size:[w,d]},level){
  const motifs=theme?under[theme]:challenge?heroic[id]:shores[act][id];

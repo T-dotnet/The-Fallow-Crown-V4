@@ -3,15 +3,18 @@ import {step,painting} from '../shrine/arrival-frame.mjs';
 import {unlocked,trials} from '../trials/record.mjs';
 import {themeOf} from './bestiary.mjs';
 import {openRun,openFloor,singleFloor,active,drawer} from './run.mjs';
+import {openSiege} from '../siege/run.mjs';
 
 const q=new URL(location.href).searchParams,capture=q.has('capture');
 const root=document.getElementById('folio'),load=document.getElementById('load');
 const title=route('/v2/menu/');
-const arts={crypt:'rimeway',foundry:'kiln',court:'daybreak'};
+const arts={crypt:'rimeway',foundry:'kiln',court:'daybreak',keep:'rampart'};
 const dungeon=openRun();
+// The title opens the castle by name, and to everyone.
+const siege=q.has('siege');
 // The chapter list opens one floor. Without a number this is the run.
-const single=!capture&&unlocked()?singleFloor(q.get('floor')):0;
-const battle=capture||single||q.get('screen')==='battle'&&unlocked()&&active(dungeon.run)&&dungeon.run.stage!=='boon';
+const single=!capture&&!siege&&unlocked()?singleFloor(q.get('floor')):0;
+const battle=capture||siege||single||q.get('screen')==='battle'&&unlocked()&&active(dungeon.run)&&dungeon.run.stage!=='boon';
 const file=(url,base=import.meta.url)=>new Promise((resolve,reject)=>{
  const link=document.createElement('link');
  link.rel='stylesheet';link.href=new URL(url,base).href;link.onload=resolve;link.onerror=reject;
@@ -38,23 +41,23 @@ async function company(){
 }
 async function play(){
  const {board}=await import('../v2/edition.mjs'),{chapter,dungeon:hall}=board;
- load.querySelector('small').innerHTML='Floor '+hall.floor+' <b>✦</b> '+themeOf(hall.floor).name;
+ load.querySelector('small').innerHTML=siege?chapter.subtitle:'Floor '+hall.floor+' <b>✦</b> '+themeOf(hall.floor).name;
  load.querySelector('h1').textContent=chapter.title;
  painting(load,{image:new URL('../lantern/art/'+arts[hall.theme]+'.webp',import.meta.url).href,crop:'50% 42%'});
  step(load,'hud');
  const [{playBattle},{battleSettings},{profile,kit}]=await Promise.all([import('../lantern/battle.mjs'),import('../v2/preferences.mjs'),company(),
   ...['hud','overlay','battle'].map(name=>file('../lantern/'+name+'.css'))]);
- const alone=single&&openFloor(single,kit);
+ const alone=siege?openSiege(kit):single&&openFloor(single,kit);
  if(!capture&&!alone&&!dungeon.enter())throw Error('The run could not be saved.');
- document.title='Floor '+hall.floor+' · '+chapter.title+' · The Fallow Crown';
+ document.title=(siege?chapter.subtitle:'Floor '+hall.floor)+' · '+chapter.title+' · The Fallow Crown';
  Object.assign(document.body.dataset,{version:'2',page:'battle',chapter:'dungeon'});
  root.id='play';root.setAttribute('aria-label',chapter.title);
  const run=alone||dungeon.run;
  const book={profile,current:{battles:capture||!run.record?{}:{dungeon:run.record}},raw:{},
-  formation:()=>alone?alone.formation():capture?{...kit,turnOrder:'party',dungeon:{seed:hall.seed,floor:hall.floor}}:dungeon.formation(),
+  formation:()=>capture&&!siege?{...kit,turnOrder:'party',dungeon:{seed:hall.seed,floor:hall.floor}}:(alone||dungeon).formation(),
   checkpoint:(id,start,log,s)=>(alone||dungeon).checkpoint(start,log,s),after:()=>alone?alone.after():({stage:dungeon.run.stage,lamps:dungeon.run.lamps})};
  const cleanup=await playBattle(root,{book,prefs:battleSettings('2'),edition:2,id:'dungeon',capture,ready:opened,
-  step:name=>step(load,name),go:to=>alone?location[to==='again'?'reload':'assign'](route('/v2/acts/')+'#floor-'+single):location.replace(here())});
+  step:name=>step(load,name),go:to=>alone?location[to==='again'?'reload':'assign'](siege?title:route('/v2/acts/')+'#floor-'+single):location.replace(here())});
  addEventListener('pagehide',()=>cleanup?.(),{once:true});
 }
 async function hall(){

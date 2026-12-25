@@ -2,13 +2,14 @@
 // starts and is never written to, so the company loses nothing below.
 import {dungeonBoard,dice} from './generator.mjs';
 import {boons,boon,stacks,lastFloor,bossFloors} from './bestiary.mjs';
+import {siegeBoard} from '../siege/board.mjs';
 import {trials,recordFloor,recordRun} from '../trials/record.mjs';
 
 export const drawer='fallow.dungeon.1';
 const seats=['mara','ivo','sela'];
 const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const whole=(n,lo,hi)=>Number.isSafeInteger(n)?Math.max(lo,Math.min(hi,n)):lo;
-const orders=log=>Array.isArray(log)&&log.length<=512&&log.every(x=>Array.isArray(x)&&x.length===2&&typeof x[0]==='string'&&(x[1]===null||typeof x[1]==='string'));
+export const orders=log=>Array.isArray(log)&&log.length<=512&&log.every(x=>Array.isArray(x)&&x.length===2&&typeof x[0]==='string'&&(x[1]===null||typeof x[1]==='string'));
 
 export function clean(raw){
  if(!object(raw)||raw.version!==1||!object(raw.company)||!Number.isSafeInteger(raw.seed))return null;
@@ -138,6 +139,7 @@ export function heldFloor(memory){
 }
 // The page's own hall: the current run's, or a named one for a preview.
 export function hall(params){
+ if(params?.has('siege'))return siegeBoard();
  const run=openRun().run,seed=Number(params?.get('seed')),floor=Number(params?.get('floor'));
  if(params?.has('capture')&&Number.isSafeInteger(seed)&&floor>=1)return dungeonBoard(seed,floor);
  if(singleFloor(floor))return dungeonBoard(listed,floor);

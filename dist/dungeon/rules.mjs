@@ -24,12 +24,14 @@ export function cast(b,add){
  }
  for(const c of foes){
   const u=add([c.key,c.name,c.max,c.power,c.range,c.move,c.technique,c.tactic],c.element,
-   {body:c.body,hunts:!!c.hunts,close:!!c.close,pulls:!!c.pulls,affix:c.affix,...(c.keeper?{keeper:true}:{}),...(c.dormant?{dormant:true}:{})});
+   {body:c.body,hunts:!!c.hunts,close:!!c.close,pulls:!!c.pulls,affix:c.affix,...(c.keeper?{keeper:true}:{}),...(c.dormant?{dormant:true}:{}),...(c.watch?{watch:c.watch}:{})});
   if(c.dormant)u.hp=0;
   if(c.affix==='warded')u.ward=true;
  }
 }
-export const limitOf=b=>b.dungeon.trial?.limit||24;
+export const limitOf=b=>b.dungeon.trial?.limit||b.dungeon.limit||24;
+// A castle guard keeps to its post until a hero comes near or draws blood.
+export const waits=(b,s,u)=>!!u.watch&&u.hp===u.max&&!squad(s).some(h=>b.dist(h.at,u.at)<=u.watch);
 // Wounds, spent summons and gifts come down the stairs with the company.
 export function descend(b,s,run={}){
  const have=id=>Math.min(stacks[id]||0,(run.boons||[]).filter(x=>x===id).length);
@@ -86,7 +88,7 @@ export function verb(b,s,q){
 }
 export function objective(b,s){
  const {task,floor,keeper}=b.dungeon,boss=find(s,'boss');
- if(s.result)return s.result==='win'?'Hall cleared':s.round>s.limit?'Time ran out':'The company fell';
+ if(s.result)return s.result==='win'?b.dungeon.siege?'Castle taken':'Hall cleared':s.round>s.limit?'Time ran out':'The company fell';
  if(task==='rout'||s.solved)return (s.solved?'Shells broken · ':'')+'Creatures left · '+wardens(s).length;
  if(task==='sigils')return 'Sigils '+s.bells.length+'/'+b.controls.length+' · “'+b.dungeon.clue+'”';
  if(task==='braziers')return 'Braziers lit · '+s.bells.length+'/'+b.controls.length;
@@ -233,7 +235,7 @@ export function newRound(b,s,emit){
   if(open.length&&key)rise(b,s,key,open[(s.round/3)%open.length|0]??open[0],emit,' climbs out of the grave');
  }
 }
-export const victory=b=>b.dungeon.floor===15?'The Hollow King is no more':b.heroic?b.dungeon.trial.name.split(',')[0]+' defeated':b.chapter.title+' · Cleared';
+export const victory=b=>b.dungeon.floor===15?'The Hollow King is no more':b.heroic?b.dungeon.trial.name.split(',')[0]+' defeated':b.chapter.title+(b.dungeon.siege?' · Taken':' · Cleared');
 
 // ---- Warnings
 // Extra squares for the techniques only these creatures know.
