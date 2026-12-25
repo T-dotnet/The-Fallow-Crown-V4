@@ -8,6 +8,7 @@ import {esc,glyph,standard,hourglass} from './hud-art.mjs';
 import {headshot} from './town-faces.mjs';
 import {townRoutes} from './town-routes.mjs';
 import {chapters,story,contracts} from './story.mjs';
+import {offered} from '../trials/record.mjs';
 import {engraving,roman,city,captain,scenery} from './book-art.mjs';
 
 const byId=id=>chapters.find(c=>c.id===id);
@@ -15,10 +16,11 @@ const won=(ctx,c)=>ctx.wins.includes(c.id);
 const pending=(ctx,c)=>ctx.pending.includes(c.id);
 const nextChapter=ctx=>story.find(c=>!won(ctx,c))||story.at(-1);
 // The diary follows the road. A practice link may open a later battlefield
-// without making every intervening scene available for replay.
+// without making every intervening scene available for replay. Versions 4 and 5
+// also list the contracts in Chapters, so their openings play from there.
 function locked(ctx,c){
  if(won(ctx,c)||ctx.deployed.includes(c.id))return false;
- if(c.contract)return !ctx.wins.includes(c.requires);
+ if(c.contract)return !ctx.wins.includes(c.requires)&&!(offered()&&ctx.screen==='opening'&&['','chapters'].includes(ctx.back||''));
  return (ctx.screen==='diary'||ctx.back==='diary')&&nextChapter(ctx)!==c;
 }
 const mapTarget=(ctx,c)=>locked(ctx,c)?nextChapter(ctx):c;
@@ -113,7 +115,7 @@ function portrait(speaker){
 // Replays are read-only. Derive every return URL from a known page and
 // chapter so even a shared preview can only return to a campaign screen.
 function returnLink(ctx,c){
- if(ctx.back==='chapters'&&!c.contract)return {label:'Chapter select',icon:'quill',
+ if(ctx.back==='chapters'&&(!c.contract||offered()))return {label:'Chapter select',icon:'quill',
   url:ctx.edition==='1'?'/crown.html?screen=chapters&chapter='+c.id:editionURL('/v2/acts/#'+c.id)};
  if(ctx.back==='diary')return {label:'Field diary',icon:'quill',url:ctx.link('diary',c.id)};
  if(ctx.back==='battle')return {label:'Return to battle',icon:'play',url:ctx.link('battle',c.id)};

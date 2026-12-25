@@ -6,25 +6,31 @@ import {winterRoute,contracts,openWinter} from '../../shrine/winter-story.mjs';
 import {winterTown} from '../../shrine/winter-index.mjs';
 
 import {campaignArt,chapterPainting,paintingThumbnail} from '../../shrine/campaign-art.mjs';
-import {story as city} from '../../varda/story.mjs';
+import {story as district,contracts as cityContracts} from '../../varda/story.mjs';
 import {engraving,city as cityMap} from '../../varda/book-art.mjs';
 import {openCampaign} from '../../varda/save.mjs';
-import {laterBooks,laterShelf,lanternRoute} from '../../shrine/later-chapters.mjs';
+import {laterBooks,laterContracts,laterShelf,lanternRoute} from '../../shrine/later-chapters.mjs';
 import {travel,readProfile,inProgress,validOrders} from './profile.mjs';
 import {icon} from '../../shrine/icons.mjs';
 import {offered} from '../../trials/record.mjs';
 const $=q=>document.querySelector(q);
 const art='/shrine/art/';
-// Versions 4 and 5 list the dungeon after the last act.
+// Versions 4 and 5 list the dungeon after the last act, and every contract.
 const below=offered()?await import('../../dungeon/shelf.mjs'):null;
+const errands=below?cityContracts:[],requests=below?laterContracts:[];
+const city=[...district,...errands];
+// A late contract keeps the battle ID that its own pages know.
+const battleId=c=>c.battle||c.id,known=c=>c.battle?{...c,id:c.battle}:c;
 const books=[
  {...acts[0],label:'Act I',list:chapters},
  {...acts[1],label:'Act II',list:winterRoute},
- {...acts[2],label:'Act III',list:city},
+ {...acts[2],label:'Act III',list:district},
  ...laterBooks,
  ...(below?[below.book]:[]),
  {title:winterTown.tavern,label:'Tavern contracts',list:contracts,
-  summary:winterTown.description}
+  summary:winterTown.description},
+ ...(below?[{title:'The Rain Barrel',label:'Act III contracts',list:errands,summary:'Three jobs posted in Varda’s tavern.'},
+  {title:'Village Requests',label:'Act IV–V contracts',list:requests,summary:'Chalk Hollow and Ferry Steps need the company’s help.'}]:[])
 ];
 const all=books.flatMap(b=>b.list);
 const bosses=['bell','thresh','lastkey',...all.filter(c=>c.boss).map(c=>c.id)];
@@ -35,10 +41,10 @@ const read=key=>{
   return Array.isArray(list)?list:[];
  }catch{return []}
 };
-const unfinished=c=>c.dungeon?under.pending(c):c.act>=4?lantern.pending(c.id):city.includes(c)?varda.pending.includes(c.id):inProgress(read('orders.'+c.id));
+const unfinished=c=>c.dungeon?under.pending(c):c.act>=4?lantern.pending(battleId(c)):city.includes(c)?varda.pending.includes(c.id):inProgress(read('orders.'+c.id));
 const plate=c=>city.includes(c)||winterRoute.includes(c)||c.id==='glassfen'||campaign3()&&chapters.includes(c);
 const backup=c=>city.includes(c)?cityMap:art+(c.id==='glassfen'?'first-light.webp':bosses.includes(c.id)?'cinema-'+c.id+'-in.webp':'diary/'+c.id+'.webp');
-const backdrop=c=>c.mapArt||(plate(c)?campaignArt(c.id):backup(c));
+const backdrop=c=>c.mapArt||(errands.includes(c)?'/v4/art/'+c.id+'.webp':plate(c)?campaignArt(c.id):backup(c));
 const entries=$('.entries'),scene=$('dialog');
 if(below){
  const link=document.createElement('a');
@@ -84,7 +90,7 @@ function paintChapter(c){
   }
   if(shownArt===c)return;
  }
- const img=new Image(),painted=chapterPainting(c),src=painted||backdrop(c);
+ const img=new Image(),painted=chapterPainting(known(c)),src=painted||backdrop(c);
  img.alt='';img.dataset.id=c.id;
  if(painted)img.style.objectPosition='center';
  else if(c.crop){img.style.cssText=c.crop;img.fetchPriority='high'}
@@ -138,7 +144,7 @@ function buildList(book){
  $('#act').textContent=book.title;
  $('#volume').textContent=book.label;
  $('#progress').textContent=tally+' / '+book.list.length+' complete';
- const act=book.list[0].contract?2:books.indexOf(book)+1;
+ const act=book.list[0].contract?book.list[0].act:books.indexOf(book)+1;
  document.querySelectorAll('nav a').forEach(el=>el.classList.toggle('chosen',Number(el.dataset.act)===act));
  for(const el of document.querySelectorAll('[data-change]')){
   const dest=books[(books.indexOf(book)+Number(el.dataset.change)+books.length)%books.length];
@@ -155,7 +161,7 @@ function buildList(book){
   const heroic=actLinks&&choice(c.id,lantern);
   const badge=heroic?'<small class="hc-row">'+seal(heroic)+'Heroic · '+heroic.status+'</small>':'';
   row.setAttribute('aria-label',c.title+(boss?', boss battle':'')+(saved?', in progress':won?', complete':'')+stateLabel(heroic));
-  const painted=chapterPainting(c);
+  const painted=chapterPainting(known(c));
   const thumb=painted?'<img src="'+paintingThumbnail(painted)+'" alt="" loading="lazy" fetchpriority="low">':
    c.mapArt?'<img src="'+(c.print||c.mapArt)+'" style="'+(c.print?'':c.crop)+'" alt="" loading="lazy" fetchpriority="low">':
    city.includes(c)?engraving(c.id):'<img loading="lazy" src="'+art+'diary/'+c.id+'.webp" alt="">';
@@ -205,13 +211,13 @@ function select(c,reveal=false){
  document.title=c.title+' · The Fallow Crown';
  if(c.dungeon)return settle(c,reveal,changed);
  const isCity=city.includes(c),late=c.act>=4;
- const routes=late?{map:lantern.map(c.act,c.id),town:lanternRoute(2,'gems',c.id),jobs:lanternRoute(2,'relics',c.id)}:
+ const routes=late?{map:lantern.map(c.act,battleId(c)),town:lanternRoute(2,'gems',battleId(c)),jobs:lanternRoute(2,'relics',battleId(c))}:
   isCity?{map:varda.link('atlas',c.id,{back:'chapters'}),town:varda.link('town',c.id,{back:'chapters'}),jobs:varda.link('jobs',c.id,{back:'chapters'})}:travel(c.id,'atlas');
  $('#map').href=late||isCity?routes.map:routes.map+'&back=chapters';
  $('#late-town').hidden=$('#late-jobs').hidden=!late;
  if(late){
-  $('#late-town').href=lanternRoute(2,'village',c.id);
-  $('#late-jobs').href=companyLink(lanternRoute(2,'jobs',c.id),'/v4/acts/#'+c.id);
+  $('#late-town').href=lanternRoute(2,'village',battleId(c));
+  $('#late-jobs').href=companyLink(lanternRoute(2,'jobs',battleId(c)),'/v4/acts/#'+c.id);
  }
  $('#village').href=routes.town;
  $('#village').innerHTML=late?'Gems':icon('home')+(isCity?'Candle Arcade':routes.north?'Loafbridge':'Reedmarket');
@@ -224,7 +230,7 @@ function select(c,reveal=false){
  // existing deployment remains reachable even after a full undo.
  const ahead=isV4()&&!isCity&&!late&&!routes.deployed&&!complete.has(c.id)&&
   (routes.north?!openWinter(c.id,[...complete]):chapters.slice(0,index).some(entry=>!complete.has(entry.id)));
- const launch=late?lantern.launch(c.id):isCity?varda.link(resume?'battle':'opening',c.id):routes.launch;
+ const launch=late?lantern.launch(battleId(c)):isCity?varda.link(resume?'battle':'opening',c.id):routes.launch;
  const heroic=modes&&choice(c.id,lantern);
  if(modes){
   modes.hidden=!heroic;
@@ -266,15 +272,15 @@ function settle(c,reveal,changed){
  }
 }
 // A floor has no map, village or opening scene. Its second button opens the
-// full run, and before the story is finished neither button is offered.
+// full run, which is only offered once the story is finished.
 function floorDoors(c){
  const floor=c.dungeon===true;
  document.documentElement.dataset.shelf=floor?'dungeon':'acts';
  $('#map').hidden=$('.company').hidden=floor;
- $('.actions').hidden=floor&&!under.open;
+ $('#read').hidden=floor&&!under.open;
  $('#read').innerHTML='<svg><use href="#'+(floor?'crown':'book')+'"/></svg>'+(floor?under.run:'Story');
  if(!floor)return;
- c.brief=under.open?c.goal:below.requirement;
+ c.brief=c.goal;
  if(modes)modes.hidden=true;
  for(const a of document.querySelectorAll('.enter')){
   const label=under.pending(c)?'Resume floor':complete.has(c.id)?'Replay floor':'Enter floor';
@@ -294,8 +300,8 @@ function restore(){
  lantern=laterShelf(2);
  under=below?.shelf();
  // The Broken Kiln request and Act I's Kiln Steps share a local ID.
- // Only the numbered late chapters belong to this shelf.
- const later=laterBooks.flatMap(b=>b.list).filter(c=>lantern.won(c.id));
+ // The late one is listed under its own name.
+ const later=[...laterBooks.flatMap(b=>b.list),...requests].filter(c=>lantern.won(battleId(c)));
  complete=new Set([...read('victories'),...varda.wins,...later.map(c=>c.id),...(under?.won||[])]);
  volume=null;
  select(all.find(c=>c.id===location.hash.slice(1))||first(all.filter(c=>!c.contract&&!c.dungeon)));
@@ -357,11 +363,11 @@ $('#read').onclick=()=>{
  $('#scene-act').textContent=volume.label+' · '+volume.title;
  $('#scene-title').textContent=c.title;
  $('#scene-play').textContent='Watch opening';
- $('.watch').href=c.mapArt?lantern.preview(c.id):city.includes(c)?varda.link('opening',c.id,{back:'chapters'}):
+ $('.watch').href=c.mapArt?lantern.preview(battleId(c)):city.includes(c)?varda.link('opening',c.id,{back:'chapters'}):
   editionURL('/v2/scene/?battle='+c.id+'&when=in&back=chapters');
  $('#preface').textContent=volume.list[0]===c?volume.summary:volume.epigraph||volume.summary;
  const shots=c.contract?'diary/'+c.id:'cinema-'+c.id+'-in';
- const painted=chapterPainting(c);
+ const painted=chapterPainting(known(c));
  $('.plate').style.backgroundImage='url('+(painted||(c.mapArt||plate(c)?backdrop(c):art+shots+'.webp'))+')';
  $('.plate').style.backgroundPosition=painted?'center':c.position||'';
  $('dl').replaceChildren(...c.opening.flatMap(({speaker,line})=>{

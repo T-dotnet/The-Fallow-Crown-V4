@@ -7,6 +7,8 @@ import {resumePoint} from './bookmark.mjs';
 import {byId,chapters} from './story.mjs';
 import {makeLoading} from './loading.mjs';
 import {progress,keyFor,inBattle} from './progress.mjs';
+import {listedAs} from '../shrine/later-chapters.mjs';
+import {offered} from '../trials/record.mjs';
 
 const url=new URL(location.href),q=url.searchParams;
 const edition=q.get('v')==='1'?1:2,version=String(edition);
@@ -111,7 +113,7 @@ function launch(which){
 function returnUrl(which=id){
  if(screen==='diary'&&chronicle)return chronicle.href;
  if(back==='title')return title;
- if(back==='chapters')return shelf(which);
+ if(back==='chapters')return film&&offered()&&byId(which)?.contract?shelfUrl(listedAs(which)):shelf(which);
  const prior=preparePath(screen,'back',q);
  const target=origin||which;
  if(back==='ending'&&returnRecord.ending===target)return (returningHeroic?heroicLink:link)('ending',target);
