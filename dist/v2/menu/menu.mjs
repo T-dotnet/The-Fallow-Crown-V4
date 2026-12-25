@@ -283,7 +283,7 @@ function hardPanel(){
  $('#hard-chapters').onclick=()=>location.assign($('#chapters').href);
 }
 function dungeonPanel(){
- show('Dungeon Mode','Locked','<p>'+requirement+'</p><p>Fight 15 battles in a row. Every run builds new halls, creatures and puzzles. Bosses wait on floors 5, 10 and 15.</p>');
+ show('Dungeon Mode','Locked','<p>'+requirement+'</p><p>Fight 15 battles in a row. Every run builds new halls, creatures and puzzles. Bosses wait on floors 5, 10 and 15.</p><p>You can already play any single floor from the Dungeon tab in Chapters.</p>');
 }
 function modes(){
  if(!offered())return;

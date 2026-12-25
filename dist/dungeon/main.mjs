@@ -9,8 +9,9 @@ const root=document.getElementById('folio'),load=document.getElementById('load')
 const title=route('/v2/menu/');
 const arts={crypt:'rimeway',foundry:'kiln',court:'daybreak'};
 const dungeon=openRun();
-// The chapter list opens one floor. Without a number this is the run.
-const single=!capture&&unlocked()?singleFloor(q.get('floor')):0;
+// The chapter list opens one floor at any time, as it does every battle.
+// Without a number this is the run, which waits for the end of the story.
+const single=capture?0:singleFloor(q.get('floor'));
 const battle=capture||single||q.get('screen')==='battle'&&unlocked()&&active(dungeon.run)&&dungeon.run.stage!=='boon';
 const file=(url,base=import.meta.url)=>new Promise((resolve,reject)=>{
  const link=document.createElement('link');

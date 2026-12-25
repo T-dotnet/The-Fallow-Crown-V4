@@ -89,20 +89,22 @@ test('V4 distinguishes playing ahead from a normal launch, resume and replay in 
  check('rope','Resume');
  values.set('fallow.v2.orders.rope','[["move","B6"],["undo",null]]');
  check('rope','Enter battle');
- // The dungeon follows Act V. Its floors stay shut until the story is done,
- // then each opens alone, and the map and village belong to the acts again.
+ // The dungeon follows Act V. Each floor opens alone at any time, and the
+ // full run joins it once the story is done.
  const visit=id=>{location.hash='#'+id;callbacks.hashchange()};
  visit('floor-5');
  assert.equal(get('#title').textContent,'Othrak, the Tomb Warden');
  assert.equal(get('#number').textContent,'Floor 5 · Boss');
  assert.equal(get('.entries').children.length,15);
- assert.ok(actions.hidden);assert.match(get('#objective').textContent,/Win The Crown Dam/);
+ assert.equal(play.label.textContent,'Enter floor');assert.equal(play.href,'/v4/dungeon/?floor=5');
+ assert.doesNotMatch(get('#objective').textContent,/Locked/);assert.ok(get('#read').hidden);
  values.set('fallow.trials','{"completed":true,"floors":[5]}');
  visit('floor-5');
- assert.ok(!actions.hidden);assert.ok(get('#map').hidden&&get('.company').hidden);
+ assert.ok(!get('#read').hidden);assert.ok(get('#map').hidden&&get('.company').hidden);
  assert.equal(play.label.textContent,'Replay floor');assert.equal(play.href,'/v4/dungeon/?floor=5');
  assert.match(get('#read').innerHTML,/Full run$/);
  visit('floor-6');assert.equal(play.label.textContent,'Enter floor');
- check('ford','Enter battle');
+ values.delete('fallow.trials');visit('floor-6');assert.ok(get('#read').hidden);
+ check('ford','Enter battle');assert.ok(!get('#read').hidden);
  assert.ok(!get('#map').hidden&&!get('.company').hidden);assert.match(get('#read').innerHTML,/Story$/);
 });

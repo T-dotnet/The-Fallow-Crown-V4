@@ -266,15 +266,15 @@ function settle(c,reveal,changed){
  }
 }
 // A floor has no map, village or opening scene. Its second button opens the
-// full run, and before the story is finished neither button is offered.
+// full run, which is only offered once the story is finished.
 function floorDoors(c){
  const floor=c.dungeon===true;
  document.documentElement.dataset.shelf=floor?'dungeon':'acts';
  $('#map').hidden=$('.company').hidden=floor;
- $('.actions').hidden=floor&&!under.open;
+ $('#read').hidden=floor&&!under.open;
  $('#read').innerHTML='<svg><use href="#'+(floor?'crown':'book')+'"/></svg>'+(floor?under.run:'Story');
  if(!floor)return;
- c.brief=under.open?c.goal:below.requirement;
+ c.brief=c.goal;
  if(modes)modes.hidden=true;
  for(const a of document.querySelectorAll('.enter')){
   const label=under.pending(c)?'Resume floor':complete.has(c.id)?'Replay floor':'Enter floor';
