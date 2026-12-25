@@ -138,7 +138,7 @@ function wideScene(view,{state,board,world},radius){
   guards.push(x,y,Math.max(.702,footprint(u.id,world)*.9));
  }
  const n=Math.hypot(.21,1);
- return {wide:true,plane:[.21/n,1/n,0,1.34],feather:3.98,radius,guards};
+ return {wide:true,plane:[.21/n,1/n,0,1.34],feather:3.98,radius:radius*(board.aperture??1),guards};
 }
 
 function portrait({state,locked,world,board}){
