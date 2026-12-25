@@ -62,7 +62,7 @@ export function encounter(board,profile={}){
   if(id==='mara')prepare(u,profile.training);
  }
  bonuses(profile.training,units);
- if(board.dungeon)dungeonCast(board,add);
+ if(board.dungeon)dungeonCast(board,add,profile);
  else if(board.heroic)lordParts(board,add);
  else if(bird){
   add(['boss','The Phoenix',84,14,16,0,'Sunfall','Leaves the perch to dive. An intact egg can revive the phoenix.'], 'fire');

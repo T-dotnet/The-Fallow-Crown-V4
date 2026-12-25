@@ -30,7 +30,7 @@ export function summonShot(order,{auto,fast,third=false}){
  return (!auto||third)&&['vesna','oath','harvest','deluge','veyrahour'].includes(order);
 }
 
-function between(a,b,k){
+export function between(a,b,k){
  if(k<=0)return a;
  if(k>=1)return b;
  const turn=b.yaw-a.yaw;

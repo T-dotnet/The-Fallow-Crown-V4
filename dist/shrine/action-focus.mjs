@@ -194,12 +194,12 @@ export function cutView(base,cast,opts,previous){
  }
  for(const turn of turns){
   const yaw=bearing+turn;
-  for(const pitch of [path?.42:.328,.52,.68,.85]){
+  for(const pitch of opts.sight?[path?.42:.328,.52,.68,.85,1]:[path?.42:.328,.52,.68,.85]){
    const {right,up}=basis({yaw,pitch}),{l,r,b:bottom,t:top}=limits(cast,right,up);
    const span=Math.max(floor,(r-l+(tall?.16:.32))*w/W,(top-bottom+(magic?.64:.32))*w/H);
    const separation=distance>.1?Math.abs(dot(axis,right))/distance:.76;
    const side=delta(yaw,previous?.yaw??bearing);
-   const shotCost=occlusion(cast,blockers,right,up)*2.8+
+   const shotCost=occlusion(cast,blockers,right,up)*2.8+(opts.sight?opts.sight(cast,yaw,pitch)*6:0)+
     1.32*Math.abs(axisAim-separation)+3*clamp((long?.27:.52)-separation)+
     .27*Math.abs(turn)+(previous?.345:.13)*Math.abs(side)+
     1.54*(pitch-.3)+(long?1.7:1.09)*Math.log(span/floor);
@@ -211,7 +211,8 @@ export function cutView(base,cast,opts,previous){
   }
  }
  if(previous&&previous.span<best.span*1.32&&usable(previous,cast,rect)&&
-  occlusion(cast,blockers,basis(previous).right,basis(previous).up)<.53)return previous;
+  occlusion(cast,blockers,basis(previous).right,basis(previous).up)<.53&&
+  (!opts.sight||opts.sight(cast,previous.yaw,previous.pitch)<.2))return previous;
  return best;
 }
 

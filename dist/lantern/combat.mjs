@@ -80,6 +80,7 @@ export function rules(b){
   if(!u?.hp)return 0;
   let n=damage(base,element,source,u)+bonus;
   if(n<=0||u.ward)return 0;
+  if(under&&source.at)n=Math.max(1,n+depths.slope(b,source.at,u.at));
   if(under&&source.side==='hero'&&depths.shelled(b,s,u))n=Math.ceil(n*2/3);
   if(source.side==='hero')n+=u.shieldState==='broken'?3:u.shieldState==='stolen'?2:0;
   if(u.loadout&&source.side==='enemy')n=Math.max(0,n-reduction(s,u,!melee(source,u)));
@@ -418,8 +419,7 @@ export function rules(b){
   }
  }
  function newRound(s,emit){
-  const env=s.intents.find(x=>x.actor==='field');
-  if(env){enemy(s,env,emit);settle(s,emit);if(s.result)return}
+  for(const env of s.intents.filter(x=>x.actor==='field')){enemy(s,env,emit);settle(s,emit);if(s.result)return}
   if(s.spirits?.length){spirits(s,emit);if(s.result)return}
   trackWet(s,b,wet);
   age(s.fire);age(s.ice);age(s.steam);

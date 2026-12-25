@@ -108,7 +108,7 @@ export function buildRoadBoard(id,def){
   let bands='';
   for(const [col,digit] of [...line].entries()){
    if(digit===' '){bands+=' ';continue}
-   const tile=coords(col,row),level=Number(digit),kind=kinds[tile]??(level?'.':'~');
+   const tile=coords(col,row),level=parseInt(digit,36),kind=kinds[tile]??(level?'.':'~');
    bands+=kind;
    const t={id:tile,col,row,level,kind,name:def.names?.[tile]??types[kind],x:col-centre[0],z:row-centre[1],
     y:kind==='='?.215:level?.102+.38*level:.012,links:[],edges:[]};
