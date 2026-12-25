@@ -1,3 +1,4 @@
+import {hasGraphicsChoice,graphicsName} from '../../v5/graphics.mjs';
 import {isV4} from '../routes.mjs';
 import {smooth} from '../../shrine/forge.mjs';
 import {focusTrack} from './camera.mjs';
@@ -106,8 +107,11 @@ export function blurNotice({blur,reduce}){
 export function blurRow(ui,mark,late=false){
  const on=ui.blur;
  if(typeof on!=='boolean')return '';
+ const style=late?'data-toggle="graphics"':'class="row" data-do="graphics"';
+ const graphics=hasGraphicsChoice()?'<button type="button" '+style+'>'+mark+
+  (late?'<span>Graphics style</span>':'Graphics style')+'<b class="v3-blur-state" aria-live="polite">'+graphicsName()+'</b></button>':'';
  const command=late?'data-toggle="blur"':'class="row" data-do="blur"';
  return '<button type="button" '+command+' aria-pressed="'+on+'" aria-label="Background blur" aria-describedby="v3-blur-note">'+
   mark+(late?'<span>Background blur</span>':'Background blur')+'<b class="v3-blur-state">'+(on?'On':'Off')+'</b></button>'+
-  '<p id="v3-blur-note" role="status">'+blurNotice(ui)+'</p>';
+  '<p id="v3-blur-note" role="status">'+blurNotice(ui)+'</p>'+graphics;
 }

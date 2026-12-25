@@ -1,3 +1,4 @@
+import {hasGraphicsChoice,v4bPaint} from '../../v5/graphics.mjs';
 import {ShaderMaterial} from '../../shrine/vendor/three.module.min.js';
 import {GLAZE,FUR} from '../../shrine/forge.mjs';
 
@@ -150,6 +151,11 @@ function finish(base,beast,grain=1){
  const source=base.fragmentShader;
  if(!source?.includes(marker)||!source.includes('void main(){')||!source.includes('varying float figure'))return base;
  let lay=layer,relief=helpers;
+ if(hasGraphicsChoice()){
+  base.uniforms.v4bPaint=v4bPaint;
+  relief='uniform bool v4bPaint;\n'+relief;
+  lay='if(!v4bPaint){'+lay+'}';
+ }
  if(beast){
   relief=relief.replace('/* beast */',beastHeight);lay=lay.replace('/* beast */',beastLayer);
   // Silver pelts and plumage take a cold shade, where a head of hair is warm.

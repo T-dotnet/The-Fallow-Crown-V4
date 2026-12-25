@@ -2,6 +2,7 @@
 // falls and water are the game's own; this paints the banks built around them
 // and lays the lens over the picture.
 import {centre,size,chamfer} from '../scene/profile.mjs';
+import {hasGraphicsChoice,v4bPaint} from '../../v5/graphics.mjs';
 import {brushwork} from './brushwork.mjs';
 const list=v=>v.map(n=>n.toFixed(3)).join();
 export const noise=`
@@ -77,6 +78,10 @@ export function photograph(material){
  s=replaceOnce(s,'uniform float lensTilt;','uniform float lensTilt;\nuniform float bokeh;');
  const from=s.lastIndexOf('void main(){');
  if(from<0||!s.includes('developLens'))throw Error('Diorama: missing lens');
+ // Keep the original V4b gouache, ink edges and paper grain available
+ // alongside V5's photographic finish. Both use the same lens and hit flash.
+ const choice=hasGraphicsChoice();
+ const painted=choice?s.slice(from).replace('void main(){','void painted(){'):'';
  s=s.slice(0,from)+`
 float occlude(vec2 dir,float radius,float centre,vec2 slope){
  // Depth is stored per pixel. Land on centres or tilted planes stipple.
@@ -89,7 +94,9 @@ float occlude(vec2 dir,float radius,float centre,vec2 slope){
  vec2 fall=1.-smoothstep(vec2(2.2*s),vec2(5.5*s),abs(rise));
  return dot(max(open-.19,0.),fall);
 }
+${choice?'uniform bool v4bPaint;'+painted:''}
 void main(){
+ ${choice?'if(v4bPaint){painted();return;}':''}
  vec2 v=tex*2.-1.;
  vec4 ink=texture2D(picture,tex);
  vec3 c=ink.rgb;
@@ -128,6 +135,7 @@ void main(){
  c=mix(c,c*vec3(.78,.89,1.08)+.07,hit*.65);
  gl_FragColor=vec4(c,1.);
 }`;
+ if(choice)material.uniforms.v4bPaint=v4bPaint;
  material.uniforms.bokeh={value:1};
  material.fragmentShader=s;material.needsUpdate=true;
 }

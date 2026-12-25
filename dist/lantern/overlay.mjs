@@ -13,6 +13,7 @@ import {gems} from './gems-core.mjs';
 import {prize} from './honours.mjs';
 import {gemArt} from './gems-art.mjs';
 import {choice,emblem,prizes} from '../v3/heroic/choice.mjs';
+import {graphicsName} from '../v5/graphics.mjs';
 import {blurRow,blurNotice} from '../v3/lens/controls.mjs';
 
 const tactic=boss=>boss.order==='hunger'?
@@ -40,6 +41,8 @@ function settingsState(dialog,ui){
  if(third){
   const note=dialog.querySelector('#v3-blur-note'),text=blurNotice(ui);
   if(note.textContent!==text)note.textContent=text;
+  const style=dialog.querySelector('[data-toggle="graphics"] b');
+  if(style&&style.textContent!==graphicsName())style.textContent=graphicsName();
  }
  for(const key of third?v3Switches:switches){
   const button=dialog.querySelector('[data-toggle="'+key+'"]'),on=!!ui[key];

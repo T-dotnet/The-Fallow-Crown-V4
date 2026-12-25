@@ -1,4 +1,5 @@
 import {campaign3,isV4,route as editionURL} from '../../v3/routes.mjs';
+import {hasGraphicsChoice,graphicsName,toggleGraphics} from '../../v5/graphics.mjs';
 import {hasBlur,readLens,nextLens,storeLens} from '../../v3/lens/settings.mjs';
 import {campaignBookmarks,earlierActs} from '../../varda/bookmark.mjs';
 import {unread} from '../diary/progress.mjs';
@@ -223,12 +224,18 @@ function settings(){
  const rows=[['sound','Battle sound','sound'],['cinema','Action camera','inspect'],['reduce','Reduced motion','pause'],['fast','Fast battles','play'],['quality','Resolution','sun']];
  show('Settings','The Fallow Crown','<button class="setting" id="theme">'+icon('sound')+'Title music<b></b></button>'+
   rows.map(([id,label,mark])=>'<button class="setting" data-pref="'+id+'">'+icon(mark)+'<span>'+label+'</span><b></b></button>').join('')+
+  (hasGraphicsChoice()?'<button class="setting" id="graphics">'+icon('sun')+'<span>Graphics style</span><b aria-live="polite">'+graphicsName()+'</b></button>':'')+
   (campaign3()?'<button class="setting" id="background-blur" aria-label="Background blur" aria-controls="optic" aria-describedby="optic-note">'+
    icon('inspect')+'<span>Background blur</span><b></b></button>'+
    '<button class="setting" id="optic" aria-describedby="optic-note">'+icon('focus')+'<span>'+(isV4()?'Battle lens':'Blur style')+'</span><b aria-live="polite"></b></button>':'')+
   (campaign3()?'<p class="fine" id="optic-note" role="status"></p>':'')+
   '<button class="setting" id="tips">'+icon('info')+'How to play'+icon('right')+'</button>'+
   '<p class="fine">Reduced motion shortens animations and turns off action shots.</p>');
+ const graphics=$('#graphics');
+ if(graphics)graphics.onclick=()=>{
+  status(toggleGraphics()?'':'Could not save the graphics style. Check device storage.');
+  graphics.querySelector('b').textContent=graphicsName();
+ };
  const controls=leaves.querySelectorAll('[data-pref]');
  const blur=$('#background-blur'),lens=$('#optic');
  function paint(){

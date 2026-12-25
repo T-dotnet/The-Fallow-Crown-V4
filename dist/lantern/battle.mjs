@@ -7,6 +7,7 @@ import {battleResolution} from '../v2/battle-resolution.mjs';
 import {densityChanges} from '../shrine/resolution.mjs';
 import {toggleSetting} from '../v2/preferences.mjs';
 import {makeLens} from './lens.mjs';
+import {toggleGraphics} from '../v5/graphics.mjs';
 import {makeOptics} from '../v3/lens/controls.mjs';
 import {approachDuration,approachView,shouldApproach,stageApproach} from './approach.mjs';
 import {makeHud} from './hud.mjs';
@@ -135,6 +136,8 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   if(['threats','grid'].includes(name)){
    ui[name]=!ui[name];
    try{localStorage.setItem(key,JSON.stringify({grid:ui.grid,threats:ui.threats}))}catch{}
+  }else if(name==='graphics'){
+   if(!toggleGraphics())warning('Graphics style will last until you leave this battle.');
   }else if(name==='blur'&&optics){
    if(!optics.toggleBlur())warning('Blur settings could not be saved.');
   }else if(name==='quality'){

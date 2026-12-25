@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {photograph} from './dist/v4/diorama/matter.mjs';
+import {finishFigure} from './dist/v4/scene/surfaces.mjs';
+import {panel} from './dist/v4/scene/panel.mjs';
+import {blurRow} from './dist/v3/lens/controls.mjs';
+import {invokeCommand} from './dist/v2/command-art.mjs';
+import {graphicsName,toggleGraphics,v4bPaint} from './dist/v5/graphics.mjs';
+
+function page(t,dataset,storage){
+ for(const [key,value] of Object.entries({document:{documentElement:{dataset}},localStorage:storage})){
+  const old=Object.getOwnPropertyDescriptor(globalThis,key);
+  Object.defineProperty(globalThis,key,{configurable:true,value});
+  t.after(()=>old?Object.defineProperty(globalThis,key,old):delete globalThis[key]);
+ }
+}
+
+test('V5 settings persist separately and both battle menus follow the live paint choice',async t=>{
+ const store=new Map();
+ page(t,{cinema:'v5'},{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)});
+ assert.equal(graphicsName(),'V5');
+ const finish={uniforms:{},fragmentShader:panel.preamble+'void main(){'+panel.paint+'}'};
+ photograph(finish);
+ assert.ok(finish.fragmentShader.includes(panel.paint));
+ const mesh={isMesh:true,geometry:{attributes:{pigment:{}}},material:{
+  uniforms:{},side:0,transparent:false,depthWrite:true,vertexShader:'',fragmentShader:'varying float figure; void main(){\n// Roll off sunlit stone\n}'
+ }};
+ finishFigure({root:{traverse:fn=>fn(mesh)}});
+ assert.equal(mesh.material.uniforms.v4bPaint,v4bPaint);
+ assert.equal(finish.uniforms.v4bPaint,v4bPaint);
+ assert.ok(toggleGraphics());
+ assert.equal(finish.uniforms.v4bPaint.value,true);
+ assert.match(blurRow({blur:true},''),/data-do="graphics".*V4b/);
+ assert.match(blurRow({blur:false},'',true),/data-toggle="graphics".*V4b/);
+ assert.deepEqual([...store],[['fallow.v5.graphics','v4b']]);
+ const next=await import('./dist/v5/graphics.mjs?next');
+ assert.equal(next.graphicsName(),'V4b');
+ assert.ok(toggleGraphics());
+ assert.equal(mesh.material.uniforms.v4bPaint.value,false);
+ assert.equal(graphicsName(),'V5');
+});
+
+test('Older editions ignore the V5 setting',async t=>{
+ page(t,{edition:'v3'},{getItem:()=> 'v4b'});
+ const earlier=await import('./dist/v5/graphics.mjs?earlier');
+ assert.equal(earlier.graphicsName(),'V5');
+ assert.doesNotMatch(blurRow({blur:true},''),/graphics/);
+});
+
+test('Storage failures keep switching available within the current battle',async t=>{
+ const blocked=()=>{throw Error('blocked')};
+ page(t,{diorama:'acts'},{getItem:blocked,setItem:blocked});
+ const study=await import('./dist/v5/graphics.mjs?study');
+ assert.equal(study.graphicsName(),'V5');
+ assert.equal(study.toggleGraphics(),false);
+ assert.equal(study.graphicsName(),'V4b');
+});
+
+test('Changing graphics preserves the open Settings tab, scroll and keyboard focus',()=>{
+ let focus;
+ const paper={open:true,scrollTop:75,close(){this.open=false},querySelector:q=>({focus(){focus=q}})};
+ invokeCommand({dataset:{do:'graphics'}},paper,id=>{
+  assert.equal(id,'graphics');
+  assert.ok(paper.open);
+  paper.scrollTop=0;
+ });
+ assert.equal(paper.scrollTop,75);
+ assert.equal(focus,'[data-do="graphics"]');
+});
