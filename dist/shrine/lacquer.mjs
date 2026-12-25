@@ -616,6 +616,9 @@ const U=value=>({value});
 export function handheldCourtHigh(v3,coarse,{mode,detailed},side){
  return v3&&coarse&&detailed&&mode==='high'&&side===mobileSize;
 }
+// The battle board and every cut scene are painted from the same sheet, so a
+// film shows the stone, water and leaves the player has just fought across.
+export const battleWashes=canvas=>canvas.id==='court'||!!canvas.closest?.('.cine-picture');
 export async function makePaint(canvas,finishLayer=''){
  const optical=globalThis.document?.documentElement?.dataset?.edition==='v3';
  const illuminated=globalThis.document?.documentElement?.dataset?.illumination==='v4';
@@ -630,7 +633,7 @@ export async function makePaint(canvas,finishLayer=''){
   illuminated?import('../v4/scene/tempera.mjs'):null,
   illuminated?paintedPlate('brocade',fine):null,
   illuminated?paintedPlate('brush',fine):null,
-  illuminated?(canvas.id==='court'?tex('../v4/art/washes.webp'):paintedPlate('pigments',fine)):null
+  illuminated?(battleWashes(canvas)?tex('../v4/art/washes.webp'):paintedPlate('pigments',fine)):null
  ]);
  const surface=pass(),mirror=pass();
  surface.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);

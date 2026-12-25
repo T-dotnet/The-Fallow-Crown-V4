@@ -6,6 +6,7 @@ import {miniatures,reveal,tabletop} from './dist/v4/diorama/film.mjs';
 import {glassfen,outline} from './dist/v4/scene/profile.mjs';
 import {triangles} from './dist/v4/scene/refine.mjs';
 import {soldier} from './dist/shrine/figures.mjs';
+import {battleWashes} from './dist/shrine/lacquer.mjs';
 
 const read=path=>readFileSync(new URL('dist/'+path,import.meta.url),'utf8');
 const view={look:[-3,1,2],span:4,width:4,yaw:-.3,pitch:.2};
@@ -20,6 +21,15 @@ test('every film player dresses its stage for Version 4a',()=>{
   assert.match(code,/art\.illumination\?await import\('[./]+v4\/diorama\/film\.mjs'\)/,file);
   assert.match(code,/v4\?\.miniatures\(art,/,file);
  }
+});
+
+test('cut scenes are painted from the same sheet as the battle board',()=>{
+ const canvas=(id,picture)=>({id,closest:selector=>picture&&selector==='.cine-picture'?{}:null});
+ assert.equal(battleWashes(canvas('court')),true);
+ assert.equal(battleWashes(canvas('',true)),true);
+ assert.equal(battleWashes(canvas('')),false);
+ for(const file of ['shrine/cinema.mjs','lantern/cutscene.mjs'])
+  assert.match(read(file),/<div class="cine-picture"[^>]*><canvas>/,file);
 });
 
 test('other editions keep their own figures and sets',async()=>{
