@@ -272,7 +272,9 @@ for(const [name,file] of classics)
  writeFileSync(path.join(out,'js',file),esbuild.transformSync(rewrite(source(name),name,false),{define,charset:'utf8'}).code);
 
 // ---- assets the code names
-const skipped=/^(v4\/(visit|gallery)\/|v4\/diary\/hd\/[^/]+$|compare\/)/;
+// The gallery stays behind, and so do the full-size portraits only it opens.
+// Five battle portraits are asked for as WebP, never as the PNG beside it.
+const skipped=/^(v4\/(visit|gallery)\/|v4\/diary\/hd\/[^/]+$|v4\/art\/hd\/|v4\/art\/battle-portraits\/(healer|marshal|scout|smith|torch)\.png$|compare\/)/;
 const candidates=everything.filter(f=>(ASSET.test(f)||f.endsWith('.css'))&&!skipped.test(f));
 const folders=['','shrine/','shrine/art/','shrine/sound/','v4/art/','v4/ui/','lantern/art/','prologue/',...bases];
 const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -296,7 +298,7 @@ for(const [pattern,users] of patterns){
 // Smaller prints of a picture are named by swapping a folder into its path.
 for(const name of [...assets]){
  const m=name.match(/^(.*\/art)\/([^/]+)$/);
- if(m)for(const tier of ['thumbs','faces','detail','cards','hd'])if(files.has(m[1]+'/'+tier+'/'+m[2]))assets.add(m[1]+'/'+tier+'/'+m[2]);
+ if(m)for(const tier of ['thumbs','faces','detail','cards'])if(files.has(m[1]+'/'+tier+'/'+m[2]))assets.add(m[1]+'/'+tier+'/'+m[2]);
 }
 for(const f of candidates)if(/^v4\/(art|ui|diary\/hd\/(leaf|thumb))\//.test(f))take(f);
 
@@ -321,7 +323,9 @@ for(let more=true;more;){
 // Recordings the game fetches and pictures it asks for by script are joined
 // into packs. The menu music, the ambience and the prologue play from their own
 // addresses and stay loose, as does anything markup or a stylesheet names.
-const packable=f=>!loose.has(f)&&(/\.(webp|jpg)$/.test(f)||
+// A loading print is the first thing a battle shows, so it never waits for a
+// pack to arrive.
+const packable=f=>!loose.has(f)&&!/\/prints\//.test(f)&&(/\.(webp|jpg)$/.test(f)||
  /^(shrine\/sound|lantern\/voices|v3\/heroic\/voices)\/.*\.mp3$/.test(f)&&!/\/(music|ambient)\.mp3$/.test(f));
 const shelves={},open=new Map();
 let count=0;

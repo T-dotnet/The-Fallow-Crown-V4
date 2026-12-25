@@ -4,13 +4,13 @@ import {unlocked,trials} from '../trials/record.mjs';
 import {themeOf} from './bestiary.mjs';
 import {openRun,openFloor,heldFloor,singleFloor,active,drawer} from './run.mjs';
 import {everyone} from './crew.mjs';
+import {arrivalPrint} from './prints.mjs';
 import {openSiege} from '../siege/run.mjs';
 import {openBattle} from '../v4/dioramas/record.mjs';
 
 const q=new URL(location.href).searchParams,capture=q.has('capture');
 const root=document.getElementById('folio'),load=document.getElementById('load');
 const title=route('/v2/menu/');
-const arts={crypt:'rimeway',foundry:'kiln',court:'daybreak',keep:'rampart'};
 const dungeon=openRun();
 // The title opens the castle by name, and to everyone.
 const siege=q.has('siege'),field=q.has('diorama'),choosing=q.has('sieges');
@@ -48,7 +48,12 @@ async function play(){
  const {board}=await import('../v2/edition.mjs'),{chapter,dungeon:hall}=board;
  load.querySelector('small').innerHTML=siege||field?chapter.subtitle:'Floor '+hall.floor+' <b>✦</b> '+themeOf(hall.floor).name;
  load.querySelector('h1').textContent=chapter.title;
- painting(load,{image:new URL(field?'../v4/dioramas/art/'+hall.diorama+'.webp':'../lantern/art/'+arts[hall.theme]+'.webp',import.meta.url).href,crop:'50% 42%'});
+ const print=field?null:arrivalPrint(board);
+ if(field)painting(load,{image:new URL('../v4/dioramas/art/'+hall.diorama+'.webp',import.meta.url).href,crop:'50% 42%'});
+ else if(print){
+  load.style.setProperty('--crop',print.crop);load.style.setProperty('--portrait-crop',print.portrait);
+  painting(load,{image:print.image});
+ }
  step(load,'hud');
  const [{playBattle},{battleSettings},{profile,kit}]=await Promise.all([import('../lantern/battle.mjs'),import('../v2/preferences.mjs'),company(team?.split(',')),
   ...['hud','overlay','battle'].map(name=>file('../lantern/'+name+'.css'))]);

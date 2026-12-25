@@ -221,6 +221,8 @@ The **Dungeon** tab in Chapters lists all 15 floors. Open any floor on its own t
 
 Chapters opens every battle from a new save, including the eight side contracts. The arrows beside the chapter title lead past the dungeon to the contracts for Acts II to V.
 
+Each room, boss and siege has its own loading print. The [artwork notes](art/v4/PAINTINGS.md#dungeon-and-siege-prints) explain how to redraw them.
+
 `dist/trials/` holds the unlock record and Hard Mode’s two numbers. `dist/dungeon/` holds the generator, rules, figures, pages and chapter shelf. To look at one floor without starting a run, open `/v4/dungeon/?capture&seed=7&floor=15`.
 
 ## Opening and Adventure Diary
