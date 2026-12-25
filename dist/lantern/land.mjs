@@ -5,6 +5,7 @@ import {Forge,group,rng,cos,sin,zero,rgb,smooth} from '../shrine/forge.mjs';
 import {fitPanels} from '../varda/land-finish.mjs';
 import {paving} from './land-road.mjs';
 import {atmosphere} from './land-air.mjs';
+import {veils} from './veil.mjs';
 
 const districts={
  kiln:{
@@ -104,7 +105,7 @@ export async function makeLand(art,board,k){
    fn(open,t,broken,s,opening);
   });
  }
- const ctx={art,board,root,r,base,k,make,landmark,control,updates,vents:[]};
+ const ctx={art,board,root,r,base,k,make,landmark,control,updates,cutaways,vents:[]};
  (k.paving??paving)(ctx);
  landscape(ctx);
  const floor=base.bake(root,art.paint,zero);
@@ -113,6 +114,9 @@ export async function makeLand(art,board,k){
  root.updateMatrixWorld(true);
  for(const item of cutaways)item.box=new Box3().setFromObject(item.o);
  (k.atmosphere??atmosphere)(ctx);
+ // Sieges and field battles keep every building standing, from any side.
+ const veil=board.dungeon?.siege||board.dungeon?.diorama?veils(board):null;
+ if(veil)for(const {o,box} of cutaways)veil.drape(o,box);
  let stamp='';
  function update(time,state,view,reduce=false,clip=null){
   const t=reduce?2.47:time,u=art.u;
@@ -120,7 +124,8 @@ export async function makeLand(art,board,k){
   u.horizon.value.set(...rgb(k.horizon));u.deepTint.value.set(...rgb(k.deep));u.shoalTint.value.set(...rgb(k.shoal));
   u.flame.value.set(...k.flame);u.beacon.value=1.19+.073*sin(t*4.23)+.038*sin(t*7.93);
   const key=[view.yaw,view.pitch,view.span,...view.look].join();
-  if(stamp!==key){
+  if(veil)veil.follow(state,view,reduce?null:clip);
+  else if(stamp!==key){
    for(const item of cutaways)item.o.visible=!blocks(item.box,board,view);
    stamp=key;
   }
