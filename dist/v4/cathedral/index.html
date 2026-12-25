@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- The Church of the Sign: an Orthodox interior, cut open as a diorama. -->
+<html lang="en" data-edition="v3" data-illumination="v4" data-v4-page="cathedral">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d16">
+<title>The Church of the Sign · The Fallow Crown</title>
+<link rel="icon" href="/v4/ui/wheat-crown.png">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/shrine/vendor/cinzel.woff2">
+<link rel="stylesheet" href="/v4/cathedral/cathedral.css">
+</head>
+<body data-ready="false">
+<canvas id="church" tabindex="0" aria-label="A Russian Orthodox church cut open as a diorama, with a great glass mosaic of Our Lady of the Sign above the icon screen. Drag to turn, scroll or pinch to zoom."></canvas>
+<header><h1>The Church of the Sign</h1></header>
+<nav aria-label="Diorama">
+ <div role="group" aria-label="View"><button data-view="nave" aria-pressed="true">Nave</button><button data-view="glass" aria-pressed="false">Mosaic</button><button data-view="screen" aria-pressed="false">Icons</button><button data-view="whole" aria-pressed="false">Whole</button></div>
+ <div role="group" aria-label="Hour"><button data-hour="morning" aria-pressed="true">Morning</button><button data-hour="vespers" aria-pressed="false">Vespers</button><button data-hour="night" aria-pressed="false">Night</button></div>
+</nav>
+<p id="wait" role="status">Setting the glass…</p>
+<noscript><p>Turn on JavaScript to enter the church.</p></noscript>
+<script type="module" src="/v4/cathedral/main.mjs"></script>
+</body>
+</html>
