@@ -143,7 +143,8 @@ export function pose(units,s,e,t,moment,reduce,u){
   }
   yaw=turned(yaw,e,a.id,move?e.to:a.at,t,reduce);
   unit.root.position.set(...p);unit.root.rotation.y=yaw;
-  const life=vitality(s,a,e,t);
+  // A film keeps its authored head and body, with none of the board's idle.
+  const life=s.film?undefined:vitality(s,a,e,t);
   // The held shaft and the one in flight must coincide. Sample the wrist
   // immediately before release, even when playback jumps straight to impact.
   if(active&&!reduce&&shot.kind==='arrow'&&t>=release(e)&&t<.62){
@@ -180,7 +181,7 @@ export function pose(units,s,e,t,moment,reduce,u){
   }else{
    const guard=a.guard&&!(active&&e.kind==='parry')?'parry':null;
    animate(unit,moment,response(a,e,shot),active?animationTime(e,t):t,
-    {perform,received:hit,lowering:!!e?.lower?.includes(a.id),bearingGuard:!!a.guard,riposte:active&&e.kind==='parry',life,reduce,dead:a.hp<=0,guard,distance,height:dy,travel,footing,pos:p,yaw});
+    {perform,received:hit,lowering:!!e?.lower?.includes(a.id),bearingGuard:!!a.guard,riposte:active&&e.kind==='parry',life,film:s.film,reduce,dead:a.hp<=0,guard,distance,height:dy,travel,footing,pos:p,yaw});
   }
  }
  return sample;
