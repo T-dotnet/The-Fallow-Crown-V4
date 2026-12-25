@@ -70,11 +70,14 @@ export async function makeScene(canvas,state,step=()=>{}){
  const reach=board.scale||board.dungeon?.reach||1;
  if(reach>1)art.widen(reach);
  art.illumination?.stageBoard(art,model);
+ // The basilica is fought by candlelight. Darken the paint before it is used.
+ const night=board.dungeon?.nave?(await import('../dungeon/basilica-night.mjs')).nightfall(art,board):null;
  const [cast,court,islands,weather]=await Promise.all([createCast(art,board,state),buildLand(art,board),
   miniature&&!board.heroic&&!board.dungeon?import('../v3/finale/islands.mjs').then(m=>m.makeIslands(art,board)):null,
   miniature&&!gallery?import('../v3/weather-environment.mjs'):null]);
  const air=weather?.makeAtmosphere(art,board);
  art.illumination?.field(cast.units,state,cast.lord?.root,cast.bird?.root,cast.crown?.keeper);
+ night?.cover();
  step('cast');
  const {litany,varda}=await earlier(art,cast.units,state);
  const elemental=makeElemental(art,board,cast.units,board.dungeon?(await import('../dungeon/strikes.mjs')).strikes:null,board.dungeon?cast.lord:null);
@@ -100,6 +103,7 @@ export async function makeScene(canvas,state,step=()=>{}){
   surface.tick(moment,reduce,s,clip);
   const frame=cast.update(s,e,t,moment,reduce,view);
   afterPose?.();
+  night?.update(s,e,t,moment,reduce,cast.units);
   effects.update(s,cast.units,view,e?{event:frame.event,progress:t}:null,reduce,frame.sample,moment);
   elemental.update(s,e,t,moment,reduce,view);
   litany.update(s,e,t,moment,reduce,view);

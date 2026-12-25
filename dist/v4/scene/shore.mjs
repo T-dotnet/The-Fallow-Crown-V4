@@ -144,7 +144,7 @@ const heroic={
 
 const under={crypt:[ruin,glacier,ruin,marsh],foundry:[brazier,seam,storm,brazier],court:[spire,storm,spire,ruin],keep:[harbour,ruin,spire,reeds],
  swamp:[marsh,harbour,reeds,ruin],forest:[reeds,ruin,marsh,spire],desert:[spire,ruin,brazier,ruin],ship:[skiff,harbour,ruin,skiff],
- gate:[harbour,ruin,spire,reeds],abbey:[skiff,spire,ruin,reeds],falls:[ruin,harbour,spire,marsh]};
+ gate:[harbour,ruin,spire,reeds],abbey:[skiff,spire,ruin,reeds],falls:[ruin,harbour,spire,marsh],basilica:[spire,harbour,spire,reeds]};
 
 export function outerShore(art,{act,id,theme,heroic:challenge,name,centre:[cx,cz],size:[w,d]},level){
  const motifs=theme?under[theme]:challenge?heroic[id]:shores[act][id];

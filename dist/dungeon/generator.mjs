@@ -330,6 +330,28 @@ export function furnish(raw,cables='',title=t=>t.name,span=()=>'Chain bridge'){
  }));
  return {bridges,positions:freeze(positions),cells};
 }
+// Lay out a surveyed hall. The basilica upstairs brings its own survey, and a
+// place that names it.
+export function raise({seed,floor,theme,def,task,trial=null,foes,puzzle,title,goal,tip,nave=null}){
+ const big=!!trial,sites=puzzle.sites,controls=list(puzzle.order??Object.keys(sites));
+ const spawns=def.spawns??Object.fromEntries(foes.map((f,i)=>[f.key,def.spots[i]]));
+ const raw=survey({home:def.home,spawns,levels:def.levels.map(s=>s.replaceAll('-',' ')),marks:Object.fromEntries(Object.entries(def.marks).filter(([,v])=>v)),
+  stairs:def.stairs,sites,types:{'.':nave?.floor??(theme.id==='crypt'?'Tomb slab':theme.id==='foundry'?'Iron floor':'Court tile'),'~':'Black water',r:'Rubble'}});
+ const {bridges,positions,cells}=furnish(raw,def.cables);
+ const cell=q=>positions[q],marked=glyph=>list(cells.filter(c=>c.glyph===glyph).map(c=>c.id));
+ const chapter=freeze({id:'dungeon',dungeon:true,act:5,number:floor,element:big?trial.element:theme.element,title,
+  subtitle:nave?.name??theme.name,goal,tip:(puzzle.clue?'The wall reads: “'+puzzle.clue+'” ':'')+tip,opening:list()});
+ return freeze({...raw,id:'dungeon',revision:1,width:W,height:H,boss:big,contract:false,
+  dungeon:freeze({seed,floor,task,theme:theme.id,shape:def.shape,foes:freeze(foes),trial:trial||null,
+   clue:puzzle.clue||'',answer:list(puzzle.answer),lit:list(puzzle.lit),keeper:task==='vault'?'mire':'',...(nave?{nave}:{})}),
+  chapter,fronts:nave?.fronts??theme.fronts,...(big?{heroic:true,rig:trial.rig,dais:list(['F4','G4','H4'])}:{}),
+  party:list(def.party),spawn:freeze({mara:def.home,ivo:def.party[0],sela:def.party[1],...spawns}),spawns:freeze(spawns),
+  positions,cells,field:cells,cell,point:q=>cell(q)?.p,types:freeze(raw.types),plan:list(raw.plan),
+  stairs:list(raw.stairs.map(list)),bridges,causeway:list(),ramps:list(),goals:controls,goal:controls.at(-1),controls,bells:controls,
+  anchors:list(),sluices:list(),workers:list(),crossings:list(),relays:floor===15?controls:list(),conductors:list(),
+  nests:list(),lanes:list(),charge:list(),evacuees:list(),lanterns:list(),pools:marked('~'),reeds:marked('r'),rune:marked('+')[0],
+  seaLevels:list([.032,.137,.335]),oldIds:freeze({}),vista:nave?.vista??(big?[0,10.48,-4.6]:[0,6.6,-6.3])});
+}
 const cache=new Map();
 export function dungeonBoard(seed,floor){
  floor=Math.max(1,Math.min(lastFloor,floor|0));seed=seed>>>0;
@@ -347,27 +369,10 @@ export function dungeonBoard(seed,floor){
  else if(task==='braziers')puzzle=embers(def,r);
  else if(big)puzzle={sites:def.names,...(def.answer?{answer:def.answer,clue:def.clue}:{})};
  else puzzle={sites:Object.fromEntries(def.sites.map((q,i)=>[q,task==='plates'?['First','Second'][i]+' plate':task==='vault'?'Barred door':'The way down']))};
- const sites=puzzle.sites,controls=list(puzzle.order??Object.keys(sites));
  const names=dice(seed,'title',Math.floor((floor-1)/5)),step=(floor-1)%5;
  const title=big?trial.name:'The '+names.shuffle(theme.adjectives)[step]+' '+names.shuffle(theme.nouns)[step];
  const [goal,tip]=big?[trial.objective,trial.tip]:goals[task];
- const spawns=def.spawns??Object.fromEntries(foes.map((f,i)=>[f.key,def.spots[i]]));
- const raw=survey({home:def.home,spawns,levels:def.levels.map(s=>s.replaceAll('-',' ')),marks:Object.fromEntries(Object.entries(def.marks).filter(([,v])=>v)),
-  stairs:def.stairs,sites,types:{'.':theme.id==='crypt'?'Tomb slab':theme.id==='foundry'?'Iron floor':'Court tile','~':'Black water',r:'Rubble'}});
- const {bridges,positions,cells}=furnish(raw,def.cables);
- const cell=q=>positions[q],marked=glyph=>list(cells.filter(c=>c.glyph===glyph).map(c=>c.id));
- const chapter=freeze({id:'dungeon',dungeon:true,act:5,number:floor,element:big?trial.element:theme.element,title,
-  subtitle:theme.name,goal,tip:(puzzle.clue?'The wall reads: “'+puzzle.clue+'” ':'')+tip,opening:list()});
- const board=freeze({...raw,id:'dungeon',revision:1,width:W,height:H,boss:big,contract:false,
-  dungeon:freeze({seed,floor,task,theme:theme.id,shape:def.shape,foes:freeze(foes),trial:trial||null,
-   clue:puzzle.clue||'',answer:list(puzzle.answer),lit:list(puzzle.lit),keeper:task==='vault'?'mire':''}),
-  chapter,fronts:theme.fronts,...(big?{heroic:true,rig:trial.rig,dais:list(['F4','G4','H4'])}:{}),
-  party:list(def.party),spawn:freeze({mara:def.home,ivo:def.party[0],sela:def.party[1],...spawns}),spawns:freeze(spawns),
-  positions,cells,field:cells,cell,point:q=>cell(q)?.p,types:freeze(raw.types),plan:list(raw.plan),
-  stairs:list(raw.stairs.map(list)),bridges,causeway:list(),ramps:list(),goals:controls,goal:controls.at(-1),controls,bells:controls,
-  anchors:list(),sluices:list(),workers:list(),crossings:list(),relays:floor===15?controls:list(),conductors:list(),
-  nests:list(),lanes:list(),charge:list(),evacuees:list(),lanterns:list(),pools:marked('~'),reeds:marked('r'),rune:marked('+')[0],
-  seaLevels:list([.032,.137,.335]),oldIds:freeze({}),vista:big?[0,10.48,-4.6]:[0,6.6,-6.3]});
+ const board=raise({seed,floor,theme,def,task,trial,foes,puzzle,title,goal,tip});
  if(cache.size>60)cache.clear();
  cache.set(key,board);
  return board;

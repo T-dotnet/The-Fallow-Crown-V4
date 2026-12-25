@@ -42,7 +42,7 @@ export function rules(b){
   trackWet(s,b,wet);
   if(sky.raining(s))s.fire={};
  }
- const declare=s=>sharpen(s,hazard.plan(s));
+ const declare=s=>{const list=sharpen(s,hazard.plan(s));return under?depths.lurk(b,s,list):list};
  function schedule(s){
   const heroes=heroSlots(s),alive=key=>unit(s,key).hp>0;
   // Keep the original initiative slots, including the places vacated by
@@ -119,7 +119,7 @@ export function rules(b){
  }
  function settle(s,emit){
   if(s.result)return;
-  if(under)depths.settle(b,s,emit,{hit,brand,scale:n=>endurance(s,n)});
+  if(under){depths.settle(b,s,emit,{hit,brand,scale:n=>endurance(s,n)});depths.lurk(b,s,s.intents)}
   else if(b.heroic)settleLord(b,s,emit);
   else if(bird){
    for(const key of nests){

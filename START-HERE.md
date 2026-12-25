@@ -46,7 +46,7 @@ Set `FALLOW_WISHLIST_DB` to a private scratch file outside `dist` when testing s
 | [Title screen](http://127.0.0.1:8004/v4/) | Start or continue a five-act campaign. V2, V3 and V4 share campaign saves within the same browser and origin. |
 | [First battle](http://127.0.0.1:8004/v4/first/?journey=1) | Play Glassfen with campaign progress. |
 | [Chapters](http://127.0.0.1:8004/v4/acts/) | Choose a chapter or watch an opening. |
-| [The Church of the Sign](http://127.0.0.1:8004/v4/cathedral/) | Look around an Orthodox church cut open as a diorama, with a great glass mosaic. Choose a view and an hour, drag to turn and pinch to zoom. |
+| [The Queen’s Glass](http://127.0.0.1:8004/v4/dungeon/?basilica) | A bonus battle fought by candlelight in the royal basilica. Light eighteen candles, one for each house on Candle Row, to wake Vesna’s great glass mosaic, then clear the nave. It is also under **Castle Siege** on the title screen. It keeps its own save. |
 | [The Company](http://127.0.0.1:8004/v4/show/?hero=mara) | Inspect the models, rotate the stage and replay actions. |
 | [Company](http://127.0.0.1:8004/v4/company/stone.html) | The company on its dais. Use **Company** on a campaign map to manage that act’s company. |
 

@@ -231,7 +231,8 @@ function planks({board:b,base:m,k}){
   }
  }
 }
-export function buildLand(art,board){
+export async function buildLand(art,board){
+ if(board.dungeon.nave)return (await import('./basilica-land.mjs')).buildBasilica(art,board);
  const {theme,seed,floor}=board.dungeon,look=looks[theme],scenery={crypt,foundry,court}[theme];
  return makeLand(art,board,{...look,act:'Under the river',peak:board.vista,skyDistance:11.4,
   flame:theme==='foundry'?[0,1.6,-6.7]:[0,2.6,-6.2],

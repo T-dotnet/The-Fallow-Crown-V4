@@ -25,7 +25,7 @@ export function cast(b,add,profile){
  }
  for(const c of foes){
   const u=add([c.key,c.name,c.max,c.power,c.range,c.move,c.technique,c.tactic],c.element,
-   {body:c.body,hunts:!!c.hunts,close:!!c.close,pulls:!!c.pulls,affix:c.affix,...(c.keeper?{keeper:true}:{}),...(c.dormant?{dormant:true}:{}),...(c.watch?{watch:c.watch}:{})});
+   {body:c.body,hunts:!!c.hunts,close:!!c.close,pulls:!!c.pulls,affix:c.affix,...(c.keeper?{keeper:true}:{}),...(c.dormant?{dormant:true}:{}),...(c.watch?{watch:c.watch}:{}),...(c.snuffs?{snuffs:true}:{})});
   if(c.dormant)u.hp=0;
   if(c.affix==='warded')u.ward=true;
  }
@@ -64,12 +64,52 @@ const shells=['sigils','braziers','plates'];
 // that shell away and turns the hall's own weapon on them.
 // Old shells do not outlast the tenth round.
 export const shellRounds=10;
-export const shelled=(b,s,u)=>!s.solved&&s.round<=shellRounds&&u.side==='enemy'&&shells.includes(b.dungeon.task);
+// Candles for Candle Row. A stand lights beside a hero or on burning ground,
+// and gutters beside a creature, on ice or in a draught. Two squares around
+// a lit stand are bright, and so is the square around each hero's taper.
+const candlelit=b=>b.dungeon.task==='candles';
+const beside=(b,u,q)=>u.at===q||b.cell(q).edges.includes(u.at);
+export const bright=(b,s,q)=>!!s.solved||b.controls.some(c=>used(s,c)&&b.dist(c,q)<=2)||squad(s).some(u=>b.dist(u.at,q)<=1);
+const draughts=[5,7,3,1],gust=round=>round>1?draughts[round%4]:-1;
+const three=b=>18/b.controls.length;
+export const candles=(b,s)=>s.bells.length*three(b);
+function tend(b,s,emit,windy=-1){
+ const lit=[],out=[];
+ for(const q of b.controls){
+  const hero=squad(s).find(u=>beside(b,u,q)),foe=wardens(s).find(u=>beside(b,u,q)),was=used(s,q);
+  const now=hero||s.fire[q]?true:foe||s.ice[q]||b.cell(q).row===windy?false:was;
+  if(now&&!was)lit.push([q,hero]);
+  if(was&&!now)out.push([q,foe]);
+ }
+ if(!lit.length&&!out.length)return;
+ s.bells=b.controls.filter(q=>out.every(([p])=>p!==q)&&(used(s,q)||lit.some(([p])=>p===q)));
+ // A step that changed the light cannot be taken back.
+ s.undo=null;
+ const count=' · '+candles(b,s)+' of 18 candles';
+ for(const [q,hero] of lit)emit(hero?{kind:'use',order:'use',actor:hero.id,from:hero.at,to:q,tiles:[q],text:hero.name.split(' ')[0]+' lights '+b.cell(q).name.toLowerCase()+count}:
+  {kind:'surge',order:'kindle',actor:'field',name:'Candles catch',from:q,to:q,tiles:[q],element:'fire',power:0,text:b.cell(q).name+' catches'+count});
+ if(out.length)emit({kind:'surge',order:'gutter',actor:'field',name:'Candles gutter',from:out[0][0],to:out.at(-1)[0],tiles:out.map(([q])=>q),element:'storm',power:0,
+  text:(out[0][1]?out[0][1].name+' snuffs ':'The draught takes ')+out.map(([q])=>b.cell(q).name.toLowerCase()).join(' and ')+count});
+}
+// A creature that strikes out of the dark hits half as hard again and reaches
+// one square further. A rope still takes only one hero. The announced order
+// carries both, so the warning always matches the blow.
+export function lurk(b,s,list){
+ if(candlelit(b))for(const x of list)if(x.actor!=='field'&&x.power>0){
+  x.calm??=x.power;
+  x.dark=!bright(b,s,x.from);
+  x.power=x.dark?Math.ceil(x.calm*1.5):x.calm;
+  x.seen??=x.tiles;
+  x.tiles=x.dark&&x.kind!=='hook'?[...new Set(x.seen.flatMap(q=>[q,...b.cell(q).edges]))].filter(q=>q!==x.from):x.seen;
+ }
+ return list;
+}
+export const shelled=(b,s,u)=>candlelit(b)?u.side==='enemy'&&!bright(b,s,u.at):!s.solved&&s.round<=shellRounds&&u.side==='enemy'&&shells.includes(b.dungeon.task);
 export function remaining(b,s){
  const {task}=b.dungeon;
  if(s.solved)return [];
  if(task==='boss'&&s.form<2)return b.controls.filter(q=>!used(s,q));
- if(task==='sigils'||task==='braziers')return b.controls.filter(q=>!used(s,q));
+ if(['sigils','braziers','candles'].includes(task))return b.controls.filter(q=>!used(s,q));
  if(task==='plates')return b.controls.filter(q=>!standing(s,q));
  if(task==='vault')return b.controls.filter(q=>!used(s,q));
  return [];
@@ -84,22 +124,23 @@ export function stations(b,s){
  if(task==='boss')return s.phase&&b.dungeon.floor!==5?[]:remaining(b,s);
  return remaining(b,s);
 }
-export const usable=b=>b.dungeon.task!=='plates';
+export const usable=b=>!['plates','candles'].includes(b.dungeon.task);
 export function verb(b,s,q){
  if(b.dungeon.siege)return siege.verb(b,s,q);
  const {task,floor}=b.dungeon;
- return task==='braziers'?used(s,q)?'Turn':'Light':task==='sigils'?'Wake':task==='vault'?'Open':
+ return task==='candles'?'Candles':task==='braziers'?used(s,q)?'Turn':'Light':task==='sigils'?'Wake':task==='vault'?'Open':
   task==='plates'?'Stand':floor===5?'Seal':floor===10?'Open font':'Ground';
 }
 export function objective(b,s){
  const {task,floor,keeper,diorama,words={}}=b.dungeon,boss=find(s,'boss');
  if(s.result)return s.result==='win'?words.taken||'Hall cleared':s.round>s.limit?'Time ran out':'The company fell';
  if(b.dungeon.siege)return siege.objective(b,s);
- if(task==='rout'||s.solved)return (s.solved?'Shells broken · ':'')+(diorama?'Enemies left · ':'Creatures left · ')+wardens(s).length;
+ if(task==='rout'||s.solved)return (s.solved?candlelit(b)?'Every candle lit · ':'Shells broken · ':'')+(diorama?'Enemies left · ':'Creatures left · ')+wardens(s).length;
  if(task==='sigils')return (words.group||'Sigils')+' '+s.bells.length+'/'+b.controls.length+' · “'+b.dungeon.clue+'”';
  if(task==='braziers')return (words.group||'Braziers lit')+' · '+s.bells.length+'/'+b.controls.length;
  if(task==='plates')return (words.group||'Plates held')+' · '+pressed(b,s).length+'/'+platesNeeded(b,s);
  if(task==='vault')return alive(s,keeper)?(diorama?'Captain · ':'Keybearer · ')+find(s,keeper).name+' · '+find(s,keeper).hp+' HP':'Open the door at '+b.goal;
+ if(task==='candles')return 'Candles lit · '+candles(b,s)+' of 18';
  const form=b.dungeon.trial.forms?formOf(b,s).name:b.dungeon.trial.name.split(',')[0];
  if(s.phase)return (s.phase===2?'Enraged · ':'Exposed · ')+form+' · '+boss.hp+' HP';
  const down=parts.filter(k=>!alive(s,k)).length;
@@ -120,7 +161,8 @@ export function hint(b,s){
  if(b.dungeon.siege)return siege.hint(b,s);
  const {task,floor,diorama}=b.dungeon,next=stations(b,s);
  if(diorama){const own=dioramaHint(b,s,next);if(own)return own}
- if(task==='rout'||s.solved)return 'Defeat every creature to clear the hall.';
+ if(task==='rout'||s.solved)return 'Defeat every creature to clear the '+(b.dungeon.nave?'nave.':'hall.');
+ if(task==='candles')return next.length>1?'Stand beside '+next.slice(0,2).join(' or ')+' to light three candles.':'One stand left. Light '+next[0]+' to wake the glass.';
  if(shells.includes(task)&&!wardens(s).length)return 'Finish the lock to open the way down.';
  if(task==='sigils')return 'Stand beside a sigil and spend 1 AP. The wall reads: “'+b.dungeon.clue+'”';
  if(task==='braziers')return 'In the row '+b.controls.join(', ')+', each brazier also turns over its neighbours.';
@@ -203,6 +245,17 @@ export function settle(b,s,emit,tools){
  burst(b,s,tools,emit);
  const {task,trial}=b.dungeon;
  if(task==='vault'){if(!remaining(b,s).length)s.result='win';return}
+ if(candlelit(b)){
+  if(!s.solved&&squad(s).length)tend(b,s,emit);
+  if(!s.solved&&!remaining(b,s).length){
+   s.solved=true;
+   const foes=wardens(s),hits=foes.map(u=>tools.hit(s,u,12,'fire'));
+   emit({kind:'charge',order:'solve',actor:s.active,from:b.controls[0],to:b.controls.at(-1),tiles:[...b.controls,...foes.map(u=>u.at)],hits,text:b.dungeon.nave.words.solve});
+  }
+  // The candles were the reason to come, so an empty nave is not enough.
+  if(s.solved&&!wardens(s).length)s.result='win';
+  return;
+ }
  if(task!=='boss'){
   if(shells.includes(task)&&!s.solved&&(task==='plates'?pressed(b,s).length>=platesNeeded(b,s)&&squad(s).length>0:!remaining(b,s).length)){
    s.solved=true;
@@ -248,6 +301,7 @@ export function settle(b,s,emit,tools){
 }
 export function newRound(b,s,emit){
  for(const u of s.units)if(u.affix==='warded'&&u.hp&&s.round%2===0)u.ward=true;
+ if(candlelit(b)&&!s.solved&&squad(s).length)tend(b,s,emit,gust(s.round-1));
  if(b.dungeon.floor===5&&s.round%3===0){
   const open=b.controls.filter(q=>!used(s,q));
   const key=['mire','extra'].find(k=>!find(s,k).hp);
@@ -256,7 +310,7 @@ export function newRound(b,s,emit){
 }
 // Archers on a wall hit harder, and those below them hit less hard.
 export const slope=(b,from,to)=>b.dungeon.siege?siege.slope(b,from,to):0;
-export const victory=b=>b.dungeon.floor===15?'The Hollow King is no more':b.heroic?b.dungeon.trial.name.split(',')[0]+' defeated':b.chapter.title+(b.dungeon.siege?' · Won':' · Cleared');
+export const victory=b=>b.dungeon.nave?b.dungeon.nave.words.win:b.dungeon.floor===15?'The Hollow King is no more':b.heroic?b.dungeon.trial.name.split(',')[0]+' defeated':b.chapter.title+(b.dungeon.siege?' · Won':' · Cleared');
 
 // ---- Warnings
 // Extra squares for the techniques only these creatures know.
@@ -305,6 +359,11 @@ export function warnings(b,s,sky){
  if(b.dungeon.diorama){
   const {name,power,element,tiles}=b.dungeon.hazard;
   if(s.round>1)surge(name,tiles(b,s).filter(c=>c.kind!=='shelter').map(c=>c.id),power,element);
+  return list;
+ }
+ if(candlelit(b)){
+  // A draught runs along one row. It puts out any stand no hero is shielding.
+  if(!s.solved&&gust(s.round)>=0)surge('Cold draught',area(c=>c.row===gust(s.round)&&c.kind!=='shelter'),3,'ice');
   return list;
  }
  if(!b.heroic){
