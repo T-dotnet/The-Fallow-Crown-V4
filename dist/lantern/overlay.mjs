@@ -136,7 +136,7 @@ function floorResult(s,c,win,settlement){
  const heroes=squad(s).length,caption=win?parts('Round '+s.round,heroes+' '+(heroes===1?'hero':'heroes')+' standing'):
   s.round>s.limit?'Time ran out after '+s.limit+' rounds.':'The company fell in round '+s.round+'.';
  const alone=after?.stage==='floor',last=!alone&&win&&floor===15,ended=!win&&after?.stage==='lost';
- if(c.siege||c.diorama)return resultSheet({won:win,id:'lo-title',chapter:c.subtitle+' · '+c.title,caption,title:win?c.board.dungeon.words.taken:'Driven back',
+ if(c.siege||c.diorama)return resultSheet({won:win,id:'lo-title',chapter:c.subtitle+' · '+c.title,caption,title:win?c.board.words.taken:'Driven back',
   error:failed?'Could not save this result. Check storage or other open tabs.':'',copy:win?'':'Your company is unhurt. Try again.',
   primary:route(win?'atlas':'again',win?'Choose a battle':'Try again',win?'play':'replay','class="resolve" data-primary'),
   secondary:win?route('again','Play again','replay'):route('atlas','Leave','map'),

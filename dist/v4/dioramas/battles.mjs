@@ -105,6 +105,14 @@ const battles={
  }
 };
 export const playable=freeze(Object.keys(battles));
+// What the list of battles says about each one.
+const aims={
+ swamp:'Light three icon lamps in the right order under the chapel on hen’s legs.',
+ forest:'Climb past the waterfall and drive five enemies away from the stag’s shrine.',
+ desert:'Win the key on the east ridge, then open the church in the sand.',
+ ship:'Light four lanterns on a ghost ship to make the octopus let go.'
+};
+export const fields=freeze(Object.fromEntries(playable.map(id=>[id,freeze({title:battles[id].title,subtitle:battles[id].kind,aim:aims[id]})])));
 
 const roster=foes=>foes.map(([title,,threat,gift],i)=>{
  const c=creatures.find(c=>c.name===title),tier=Math.floor((threat-1)/5),step=(threat-1)%5;

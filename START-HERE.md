@@ -186,6 +186,17 @@ Four sieges wait behind **Castle Siege** on the title screen. Each is one battle
 
 `dist/siege/` holds the boards (`board.mjs` and `places.mjs`), the rules, the scenery and the saves. The willow, the alders and the water race come from Glassfen and Alder Ford. `/v4/dungeon/?sieges` opens the list, and `/v4/dungeon/?capture&siege=falls` shows a map without starting a siege. The names are `keep`, `gate`, `abbey` and `falls`.
 
+### Field battles
+
+Four more battles sit under the sieges in the same list. Each is one hand-built map with its own save, uses your current company and changes nothing in the campaign.
+
+- **Grandmother's Island** is a flooded marsh below a log chapel on hen's legs. Light the three icon lamps in the order the stone gives, then clear the marsh. Standing in water leaves you wet, and marsh gas burns above it.
+- **The Stag Gate** is a forest shrine under a carved stag. Defeat every guard within 18 rounds.
+- **The Buried King** is a church sunk in the desert beside a fallen king. The door at H2 opens the way out.
+- **The Pale Galleon** is a ghost ship aground on the rocks, with an octopus wrapped around it. Lighting a lantern also turns over the lanterns next to it in the list. All four alight drive the octopus off. Its arms come down across the deck, and the strip is marked a round ahead.
+
+`dist/v4/dioramas/` holds the maps and rules (`battles.mjs`), the scenery for each map, the terrain, and `holy.mjs`, the domes, bells, icons and candles taken from Act I. `/v4/dungeon/?diorama=desert` opens a battle directly. The names are `swamp`, `forest`, `desert` and `ship`.
+
 ### Hard Mode and Dungeon Mode
 
 Win **The Crown Dam**, the last battle of Act V, to unlock both modes on the title screen. An earlier win in any manual slot counts too. Starting a new game doesn’t lock them again.

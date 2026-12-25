@@ -48,7 +48,7 @@ async function play(){
  const {board}=await import('../v2/edition.mjs'),{chapter,dungeon:hall}=board;
  load.querySelector('small').innerHTML=siege||field?chapter.subtitle:'Floor '+hall.floor+' <b>✦</b> '+themeOf(hall.floor).name;
  load.querySelector('h1').textContent=chapter.title;
- painting(load,{image:new URL('../lantern/art/'+arts[hall.theme]+'.webp',import.meta.url).href,crop:'50% 42%'});
+ painting(load,{image:new URL(field?'../v4/dioramas/art/'+hall.diorama+'.webp':'../lantern/art/'+arts[hall.theme]+'.webp',import.meta.url).href,crop:'50% 42%'});
  step(load,'hud');
  const [{playBattle},{battleSettings},{profile,kit}]=await Promise.all([import('../lantern/battle.mjs'),import('../v2/preferences.mjs'),company(team?.split(',')),
   ...['hud','overlay','battle'].map(name=>file('../lantern/'+name+'.css'))]);
@@ -65,11 +65,11 @@ async function play(){
   step:name=>step(load,name),go:to=>alone?location[to==='again'?'reload':'assign'](siege||field?here({sieges:''}):route('/v2/acts/')+'#floor-'+single):location.replace(here())});
  addEventListener('pagehide',()=>cleanup?.(),{once:true});
 }
-// Four strongholds, each with its own picture and its own saved battle.
+// Four strongholds and four field battles, each with its own picture and its own saved battle.
 async function choose(){
  const [{mountSieges}]=await Promise.all([import('../siege/choose.mjs'),file('../siege/choose.css')]);
  document.body.dataset.page='sieges';document.title='Castle Siege · The Fallow Crown';
- mountSieges(root,{title,open:place=>here({siege:place})});
+ mountSieges(root,{title,open:place=>here({siege:place}),enter:id=>here({diorama:id})});
  opened();
 }
 async function floor(){
