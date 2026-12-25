@@ -4,12 +4,20 @@ const page=globalThis.document?.documentElement?.dataset?.encounter;
 const params=new URLSearchParams(globalThis.location?.search);
 export const illuminated=page==='glassfen'&&globalThis.document?.documentElement?.dataset?.edition==='v3';
 export const iconEdition=illuminated&&!campaign3();
-export const lantern=page==='lantern';
+export const dungeon=page==='dungeon';
+export const lantern=page==='lantern'||dungeon;
 export const varda=page==='varda';
 export const campaign=page==='campaign'||varda||lantern;
 export const glassfen=page==='glassfen'||campaign;
 export const journey=campaign||glassfen&&!iconEdition&&(campaign3()||params.has('journey'));
 async function encounter(){
+ if(dungeon){
+  // The run's seed and floor are the whole map. A preview may name both.
+  const {rules}=await import('../lantern/combat.mjs');
+  const {hall}=await import('../dungeon/run.mjs');
+  const field=hall(params);
+  return [field,rules(field)];
+ }
  if(lantern){
   const {survey}=await import('../lantern/survey.mjs');
   const {rules}=await import('../lantern/combat.mjs');
@@ -64,7 +72,7 @@ export function openingOrder(s,items){
    return {id:'frost',at:'H6',text:'Aim at H6 to hit the Warden.'};
  }
 }
-export const chapters=lantern?(await import('../lantern/story.mjs')).chapters:varda?(await import('../varda/story.mjs')).chapters:journey?[...(await import('../shrine/chronicle.mjs')).chapters,...(await import('../shrine/winter-story.mjs')).northernChapters]:[];
-export const chapter=lantern?(await import('../lantern/story.mjs')).byId(mapId):chapters.find(c=>c.id===mapId);
+export const chapters=dungeon?[board.chapter]:lantern?(await import('../lantern/story.mjs')).chapters:varda?(await import('../varda/story.mjs')).chapters:journey?[...(await import('../shrine/chronicle.mjs')).chapters,...(await import('../shrine/winter-story.mjs')).northernChapters]:[];
+export const chapter=board.chapter??(lantern?(await import('../lantern/story.mjs')).byId(mapId):chapters.find(c=>c.id===mapId));
 export const titleOfBattle=chapter?.title||(glassfen?'Glassfen':'The Sunken Choir');
 export const focusHeight=id=>varda&&id==='boss'?2.55:id==='knight'?2.04:id==='thorn'?1.31:id==='mire'?1.86:1.55;

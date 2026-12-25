@@ -16,7 +16,7 @@
  const rooms={
   menu:'/v4/menu/',prologue:'/v4/prologue/',map:'/v4/map/',acts:'/v4/acts/',jobs:'/v4/jobs/',diary:'/v4/diary/',
   show:'/v4/show/',scene:'/v4/scene/',summons:'/v4/summons/',town:'/v4/town/',first:'/v4/first/',
-  battle:'/v4/acts/battle.html',company:'/v4/company/',stone:'/v4/company/stone.html',choir:'/v4/choir/',varda:'/v4/varda/',lantern:'/v4/lantern/',glassfen:'/v4/glassfen/'
+  battle:'/v4/acts/battle.html',company:'/v4/company/',stone:'/v4/company/stone.html',choir:'/v4/choir/',varda:'/v4/varda/',lantern:'/v4/lantern/',glassfen:'/v4/glassfen/',dungeon:'/v4/dungeon/'
  };
  const file=real.pathname.slice((root+'game/').length).replace(/\.html$/,''),room=rooms[file]||rooms.menu;
  const address=()=>real.origin+room+real.search+real.hash;

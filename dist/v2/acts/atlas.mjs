@@ -12,13 +12,17 @@ import {openCampaign} from '../../varda/save.mjs';
 import {laterBooks,laterShelf,lanternRoute} from '../../shrine/later-chapters.mjs';
 import {travel,readProfile,inProgress,validOrders} from './profile.mjs';
 import {icon} from '../../shrine/icons.mjs';
+import {offered} from '../../trials/record.mjs';
 const $=q=>document.querySelector(q);
 const art='/shrine/art/';
+// Versions 4 and 5 list the dungeon after the last act.
+const below=offered()?await import('../../dungeon/shelf.mjs'):null;
 const books=[
  {...acts[0],label:'Act I',list:chapters},
  {...acts[1],label:'Act II',list:winterRoute},
  {...acts[2],label:'Act III',list:city},
  ...laterBooks,
+ ...(below?[below.book]:[]),
  {title:winterTown.tavern,label:'Tavern contracts',list:contracts,
   summary:winterTown.description}
 ];
@@ -31,11 +35,17 @@ const read=key=>{
   return Array.isArray(list)?list:[];
  }catch{return []}
 };
-const unfinished=c=>c.act>=4?lantern.pending(c.id):city.includes(c)?varda.pending.includes(c.id):inProgress(read('orders.'+c.id));
+const unfinished=c=>c.dungeon?under.pending(c):c.act>=4?lantern.pending(c.id):city.includes(c)?varda.pending.includes(c.id):inProgress(read('orders.'+c.id));
 const plate=c=>city.includes(c)||winterRoute.includes(c)||c.id==='glassfen'||campaign3()&&chapters.includes(c);
 const backup=c=>city.includes(c)?cityMap:art+(c.id==='glassfen'?'first-light.webp':bosses.includes(c.id)?'cinema-'+c.id+'-in.webp':'diary/'+c.id+'.webp');
 const backdrop=c=>c.mapArt||(plate(c)?campaignArt(c.id):backup(c));
 const entries=$('.entries'),scene=$('dialog');
+if(below){
+ const link=document.createElement('a');
+ link.dataset.act='6';link.href=location.pathname+'#'+below.list[0].id;link.textContent='Dungeon';
+ link.setAttribute('aria-controls','battle-list');link.setAttribute('aria-label','Dungeon floors');
+ $('nav').append?.(link);
+}
 const actLinks=campaign3()?[...document.querySelectorAll('nav a[data-act]')]:null;
 const ledger=actLinks&&$('.ledger');
 const aheadNotes=new Map();
@@ -60,7 +70,7 @@ const compact=()=>matchMedia('(max-width:760px) and (orientation:portrait),(max-
 const target=book=>remembered.get(book)||first(book.list);
 $('#map').innerHTML=icon('map')+'View map';
 $('.back').innerHTML=icon('left');
-let complete,current,volume,varda,lantern;
+let complete,current,volume,varda,lantern,under;
 let pendingArt,shownArt;
 function paintChapter(c){
  if(actLinks){
@@ -147,9 +157,9 @@ function buildList(book){
   row.setAttribute('aria-label',c.title+(boss?', boss battle':'')+(saved?', in progress':won?', complete':'')+stateLabel(heroic));
   const painted=chapterPainting(c);
   const thumb=painted?'<img src="'+paintingThumbnail(painted)+'" alt="" loading="lazy" fetchpriority="low">':
-   c.mapArt?'<img src="'+c.mapArt+'" style="'+c.crop+'" alt="" loading="lazy" fetchpriority="low">':
+   c.mapArt?'<img src="'+(c.print||c.mapArt)+'" style="'+(c.print?'':c.crop)+'" alt="" loading="lazy" fetchpriority="low">':
    city.includes(c)?engraving(c.id):'<img loading="lazy" src="'+art+'diary/'+c.id+'.webp" alt="">';
-  row.innerHTML='<span class="roman">'+numeral(i)+'</span><span class="mini">'+thumb+'</span><strong>'+c.title+badge+'</strong><svg><use href="#'+icon+'"/></svg>';
+  row.innerHTML='<span class="roman">'+(c.dungeon?c.floor:numeral(i))+'</span><span class="mini">'+thumb+'</span><strong>'+c.title+badge+'</strong><svg><use href="#'+icon+'"/></svg>';
   row.onclick=e=>{
    select(c,true);
    if(actLinks&&e?.detail&&compact())$('article').scrollIntoView?.({block:'nearest'});
@@ -172,7 +182,7 @@ function select(c,reveal=false){
  current=c;navigation();
  const boss=bosses.includes(c.id);
  const index=book.list.indexOf(c);
- const marker=boss?'Boss battle':(c.contract?'Contract ':'Battle ')+numeral(index);
+ const marker=c.dungeon?'Floor '+c.floor+' · '+c.kind:boss?'Boss battle':(c.contract?'Contract ':'Battle ')+numeral(index);
  const row=entries.children[index];
  for(const item of entries.children)item.setAttribute('aria-pressed',item===row);
  if(entries.scrollHeight>entries.clientHeight){
@@ -186,11 +196,14 @@ function select(c,reveal=false){
  }
  if(actLinks)markOverflow();
  paintChapter(c);
+ if(below)floorDoors(c);
  $('#number').textContent=marker;
  $('#place').textContent=c.location;
  $('#title').textContent=c.title;
  $('#title').className=c.title.length>15?'long':'';
  $('#objective').textContent=c.brief;
+ document.title=c.title+' · The Fallow Crown';
+ if(c.dungeon)return settle(c,reveal,changed);
  const isCity=city.includes(c),late=c.act>=4;
  const routes=late?{map:lantern.map(c.act,c.id),town:lanternRoute(2,'gems',c.id),jobs:lanternRoute(2,'relics',c.id)}:
   isCity?{map:varda.link('atlas',c.id,{back:'chapters'}),town:varda.link('town',c.id,{back:'chapters'}),jobs:varda.link('jobs',c.id,{back:'chapters'})}:travel(c.id,'atlas');
@@ -235,7 +248,9 @@ function select(c,reveal=false){
    a.setAttribute('aria-label',label+(heroic?' · Standard':''));
   }
  });
- document.title=c.title+' · The Fallow Crown';
+ settle(c,reveal,changed);
+}
+function settle(c,reveal,changed){
  if(reveal&&actLinks){
   // Back returns to the previous act's last selection. Moving through
   // individual rows in one act should not fill the history stack.
@@ -250,6 +265,24 @@ function select(c,reveal=false){
   if(matchMedia('(max-width: 760px)').matches)window.scrollTo(0,0);
  }
 }
+// A floor has no map, village or opening scene. Its second button opens the
+// full run, and before the story is finished neither button is offered.
+function floorDoors(c){
+ const floor=c.dungeon===true;
+ document.documentElement.dataset.shelf=floor?'dungeon':'acts';
+ $('#map').hidden=$('.company').hidden=floor;
+ $('.actions').hidden=floor&&!under.open;
+ $('#read').innerHTML='<svg><use href="#'+(floor?'crown':'book')+'"/></svg>'+(floor?under.run:'Story');
+ if(!floor)return;
+ c.brief=under.open?c.goal:below.requirement;
+ if(modes)modes.hidden=true;
+ for(const a of document.querySelectorAll('.enter')){
+  const label=under.pending(c)?'Resume floor':complete.has(c.id)?'Replay floor':'Enter floor';
+  a.href=under.launch(c);a.querySelector('span').textContent=label;
+  a.classList.remove('hc-standard');a.setAttribute('aria-label',label+' '+c.floor);a.removeAttribute('aria-describedby');
+ }
+ for(const note of aheadNotes.values())note.hidden=true;
+}
 function first(list){
  return list.find(unfinished)||list.find(c=>!complete.has(c.id))||list[0];
 }
@@ -259,12 +292,13 @@ function restore(){
  const refocusAct=actLinks?.includes(document.activeElement);
  varda=openCampaign('?v=2');
  lantern=laterShelf(2);
+ under=below?.shelf();
  // The Broken Kiln request and Act I's Kiln Steps share a local ID.
  // Only the numbered late chapters belong to this shelf.
  const later=laterBooks.flatMap(b=>b.list).filter(c=>lantern.won(c.id));
- complete=new Set([...read('victories'),...varda.wins,...later.map(c=>c.id)]);
+ complete=new Set([...read('victories'),...varda.wins,...later.map(c=>c.id),...(under?.won||[])]);
  volume=null;
- select(all.find(c=>c.id===location.hash.slice(1))||first(all.filter(c=>!c.contract)));
+ select(all.find(c=>c.id===location.hash.slice(1))||first(all.filter(c=>!c.contract&&!c.dungeon)));
  if(refocusRow)entries.children[volume.list.indexOf(current)].focus({preventScroll:true});
  if(refocusAct)actLinks.find(a=>a.classList.contains('chosen'))?.focus({preventScroll:true});
 }
@@ -319,6 +353,7 @@ entries.addEventListener('keydown',e=>{
 });
 $('#read').onclick=()=>{
  const c=current;
+ if(c.dungeon){location.assign(under.all);return}
  $('#scene-act').textContent=volume.label+' · '+volume.title;
  $('#scene-title').textContent=c.title;
  $('#scene-play').textContent='Watch opening';
@@ -343,5 +378,5 @@ scene.addEventListener('click',e=>{
 });
 addEventListener('pageshow',e=>{if(e.persisted){if(scene.open)scene.close();restore()}});
 addEventListener('hashchange',restore);
-addEventListener('storage',e=>{if(!e.key||e.key==='fallow.varda.2'||e.key==='fallow.lantern.2'||e.key.startsWith('fallow.v2.'))restore()});
+addEventListener('storage',e=>{if(!e.key||e.key==='fallow.varda.2'||e.key==='fallow.lantern.2'||e.key==='fallow.trials'||e.key.startsWith('fallow.dungeon.')||e.key.startsWith('fallow.v2.'))restore()});
 restore();

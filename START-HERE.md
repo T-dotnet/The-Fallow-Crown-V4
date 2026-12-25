@@ -164,6 +164,28 @@ In V1, tap an order and a tile, then tap the same tile or Confirm. The Targets l
 
 The game stores one autosave and four manual slots in this browser on this device. The first launch migrates saves from the standalone battles. Use a manual slot before starting a new campaign. The public URL and localhost have separate storage.
 
+### Hard Mode and Dungeon Mode
+
+Win **The Crown Dam**, the last battle of Act V, to unlock both modes on the title screen. An earlier win in any manual slot counts too. Starting a new game doesn’t lock them again.
+
+**Hard Mode** gives every enemy 75% more HP and makes its attacks hit 50% harder. Turn it on from the title screen, then choose any battle in Chapters. Your company, gear and rewards stay the same. A battle in progress keeps the difficulty it started with. V2 and V3 don’t offer the mode, but they can finish a Hard battle that was saved here.
+
+**Dungeon Mode** is a run of 15 battles in a row. Every run builds new halls from a seed.
+
+| Floors | Halls | Boss |
+| --- | --- | --- |
+| 1–5 | The Drowned Crypt | Othrak, the Tomb Warden |
+| 6–10 | The Ember Foundry | Cindermane, the Furnace Lion |
+| 11–15 | The Hollow Court | The Hollow King, a mega boss with three forms |
+
+Between bosses you face straight battles and four kinds of puzzle: wake the sigils in the order the wall describes, light braziers that also turn over their neighbours, hold every plate at once, or take the key to a locked vault. Creatures under the river appear nowhere else in the game.
+
+The company keeps its wounds between floors. It recovers 20% HP after each win and everything after a boss. Choose one of three gifts on every landing. A spare lamp lets you retry a lost floor, and each boss gives you another. The run saves after every order, so you can leave and resume. It copies your company when you begin and never changes your campaign.
+
+The **Dungeon** tab in Chapters lists all 15 floors. Open any floor on its own there, in halls that stay the same. Your company arrives unhurt, with a gift for each floor above. The list ticks off floors you have won, holds the floor you left and also opens the full run.
+
+`dist/trials/` holds the unlock record and Hard Mode’s two numbers. `dist/dungeon/` holds the generator, rules, figures, pages and chapter shelf. To look at one floor without starting a run, open `/v4/dungeon/?capture&seed=7&floor=15`.
+
 ## Opening and Adventure Diary
 
 Fresh campaign entries include an animated film for each of the 29 story battles and eight optional contracts. Give the 3D stage time to load. After 12 seconds you can choose illustrated playback or keep waiting for the animation. Skip and genuine battle resumes take you straight to the field. The direct battlefield links above are useful for testing combat.

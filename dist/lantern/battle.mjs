@@ -42,7 +42,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  const record=inBattle(held)&&held;
  const saved=record&&restore(record,rules);
  if(record&&!saved)throw Error('This set of orders could not be resumed.');
- const start=saved?record.formation:formation(book.profile,id,edition);
+ const start=saved?record.formation:book.formation?.()??formation(book.profile,id,edition);
  const log=saved?[...record.orders]:[];
  let selection;
  const ui={...prefs,mode:'move',target:'',cursor:'',open:'',unit:'',clean:capture&&params.has('clean'),
@@ -84,7 +84,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   if(capture)return;
   const held=s.result&&book.current.battles[id],before=book.profile.training;
   const saved=book.checkpoint(id,start,log,s);
-  if(s.result)ui.settlement={saved,training:saved&&held&&!board.heroic?trainingSummary(before,book.profile.training,held.formation):null};
+  if(s.result)ui.settlement={saved,...(book.after?{after:book.after()}:{}),training:saved&&held&&!board.heroic&&!board.dungeon?trainingSummary(before,book.profile.training,held.formation):null};
   if(!saved){
    ui.auto=false;
    warning('Could not autosave. Check storage or other open tabs.');
@@ -161,7 +161,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   if(!result.ok){ui.hint=result.reason;refresh();return false}
   // Resolve and record the whole command, including the enemy response,
   // before animating it. A hidden tab can never pay for one action twice.
-    ui.firstWin=!(board.heroic?book.profile.heroic?.cleared:book.profile.cleared)?.includes(id);
+    ui.firstWin=!board.dungeon&&!(board.heroic?book.profile.heroic?.cleared:book.profile.cleared)?.includes(id);
   // Browsing the party cannot fill the save. Preserve a switch that closed
   // Undo, even if the player immediately returns to the previous fighter.
   if(name==='select'){

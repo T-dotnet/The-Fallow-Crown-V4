@@ -75,7 +75,7 @@ export async function buildLand(art,board){return makeLand(art,board,districts[b
 
 export async function makeLand(art,board,k){
  const {landscape}=await k.workshop();
- const root=group(art.solids),base=new Forge(),r=rng(477+board.id.charCodeAt(2)*133);
+ const root=group(art.solids),base=new Forge(),r=rng(477+board.id.charCodeAt(2)*133+(board.dungeon?.floor??0)*31);
  root.name=(k.act??'The Uncounted Ward')+' · '+board.id;
  const updates=[],cutaways=[];
  function make(name,p,draw,parent=root){

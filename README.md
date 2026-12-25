@@ -12,6 +12,8 @@ The default Gentle lens softens figures and scenery according to their depth. It
 
 Travel through five acts, train companions and use the weather to turn a fight. Try Frost on a wet enemy or send lightning along a flooded channel. In V3, winning the first three battles of Act IV and the final battle of Act V on Standard unlocks a separate **Heroic** challenge for each victory. Each has a new opponent, voiced scenes and a summon to earn. Return to that chapter to choose your challenge. The Standard ending stays available.
 
+**Hard Mode and Dungeon Mode** open on the title screen once you win the last battle of Act V. Hard Mode makes every enemy tougher. Dungeon Mode is a run of 15 generated battles with new creatures and puzzles, and a boss on floors 5, 10 and 15. [How they work](START-HERE.md#hard-mode-and-dungeon-mode)
+
 ## Original edition
 
 [Play on mobile or desktop](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/) · [Open the campaign map](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/crown?screen=map) · [Watch gameplay](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/screens/)

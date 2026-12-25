@@ -58,7 +58,7 @@ async function earlier(art,units,s){
 export async function makeScene(canvas,state,step=()=>{}){
  const art=await makePaint(canvas,courtFinish),{u}=art;
  step('paint');
- const {buildLand}=await (board.heroic?(
+ const {buildLand}=await (board.dungeon?import('../dungeon/land.mjs'):board.heroic?(
   board.id==='quarry'?import('../v3/heroic/kamen-land.mjs'):
   board.id==='rimeway'?import('../v3/heroic/iney-land.mjs'):
   board.id==='daybreak'?import('../v3/heroic/hunger-land.mjs'):
@@ -68,13 +68,13 @@ export async function makeScene(canvas,state,step=()=>{}){
  const gallery=globalThis.document?.documentElement?.dataset?.gallery==='summons';
  art.illumination?.stageBoard(art,model);
  const [cast,court,islands,weather]=await Promise.all([createCast(art,board,state),buildLand(art,board),
-  miniature&&!board.heroic?import('../v3/finale/islands.mjs').then(m=>m.makeIslands(art,board)):null,
+  miniature&&!board.heroic&&!board.dungeon?import('../v3/finale/islands.mjs').then(m=>m.makeIslands(art,board)):null,
   miniature&&!gallery?import('../v3/weather-environment.mjs'):null]);
  const air=weather?.makeAtmosphere(art,board);
  art.illumination?.field(cast.units,state,cast.lord?.root,cast.bird?.root,cast.crown?.keeper);
  step('cast');
  const {litany,varda}=await earlier(art,cast.units,state);
- const elemental=makeElemental(art,board,cast.units);
+ const elemental=makeElemental(art,board,cast.units,board.dungeon?(await import('../dungeon/strikes.mjs')).strikes:null,board.dungeon?cast.lord:null);
  const echoes=await encounterEchoes(art,board,state);
  const grid=inlay(art),surface=hazards(art,board),effects=makeEffects(art),marks=paintBox(art);
  step('effects');

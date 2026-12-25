@@ -71,7 +71,7 @@ export function header({s,act,title,objective,level,links,picture,choose,jp,weak
   const control=href?'a href="'+esc(href)+'"':'button type="button" data-do="'+id+'"';
   return '<'+control+' class="'+cls+'"'+tip(label)+'>'+content+(href?'</a>':'</button>');
  }
- const map=nav('atlas',parts(standalone?'Chapter select':'Open Act '+act+' map',title,objective),'<span class="v3-silk">'+enamel(act)+'</span>'+
+ const map=nav('atlas',parts(board?.dungeon?'Dungeon floors':standalone?'Chapter select':'Open Act '+act+' map',title,objective),'<span class="v3-silk">'+enamel(act)+'</span>'+
   '<span class="v3-mission"><strong role="heading" aria-level="1">'+esc(title)+(isV4()&&title==='Glassfen'&&!standalone?' <small class="v4-destination">Map</small>':'')+'</strong><span>'+esc(objective)+'</span></span>','v3-map');
  const town=act==='III'?'Town':'Village';
  const travel=standalone?'':'<nav class="v3-places" aria-label="Campaign">'+nav('village',town,town,'v3-place')+
