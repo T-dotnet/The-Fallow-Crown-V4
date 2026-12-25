@@ -20,7 +20,10 @@
  };
  const file=real.pathname.slice((root+'game/').length).replace(/\.html$/,''),room=rooms[file]||rooms.menu;
  const address=()=>real.origin+room+real.search+real.hash;
- const packed=u=>u.origin===real.origin&&u.pathname.startsWith(root);
+ // The folder may stand at the top of its own address, where a room and a
+ // file both begin with /v4/. A file never ends in a slash.
+ const halls=new Set(Object.values(rooms));
+ const packed=u=>u.origin===real.origin&&u.pathname.startsWith(root)&&!u.pathname.endsWith('/')&&!halls.has(u.pathname);
 
  function chart(u){
   const [,edition='',path]=u.pathname.match(/^\/(?:v(4b|[234])\/)?(.*)$/);

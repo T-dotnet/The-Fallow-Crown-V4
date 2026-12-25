@@ -1,0 +1,19 @@
+[
+{"id":"finished","shot":"open","from":8,"to":58,"kind":"line","text":"The story is finished."},
+{"id":"stairs","shot":"heroes","from":30,"to":88,"kind":"low","text":"The stairs are open."},
+{"id":"crypt","shot":"crypt","from":14,"to":88,"kind":"region","small":"Floors 1–5","text":"The Drowned Crypt","tone":"#7fd8cd"},
+{"id":"fifteen","shot":"hall-1","from":2,"to":58,"kind":"line","text":"Fifteen battles."},
+{"id":"change","shot":"hall-5","from":0,"to":60,"kind":"line","text":"Halls that change every run."},
+{"id":"othrak","shot":"othrak","from":40,"to":89,"kind":"boss","small":"Floor 5","text":"Othrak","sub":"The Tomb Warden","tone":"#6fe0c0"},
+{"id":"foundry","shot":"foundry","from":4,"to":58,"kind":"region","small":"Floors 6–10","text":"The Ember Foundry","tone":"#ffb35c"},
+{"id":"sigil","shot":"sigil","from":2,"to":30,"kind":"low","text":"Wake the sigils."},
+{"id":"brazier","shot":"brazier","from":0,"to":30,"kind":"low","text":"Light the braziers."},
+{"id":"plate","shot":"plate","from":0,"to":30,"kind":"low","text":"Hold the plates."},
+{"id":"vault","shot":"vault","from":0,"to":29,"kind":"low","text":"Open the vault."},
+{"id":"wounds","shot":"gift","from":14,"to":112,"kind":"foot","text":"Wounds carry over. So do gifts."},
+{"id":"cindermane","shot":"cindermane","from":32,"to":74,"kind":"boss","small":"Floor 10","text":"Cindermane","sub":"The Furnace Lion","tone":"#ffb347"},
+{"id":"court","shot":"court","from":4,"to":58,"kind":"region","small":"Floors 11–15","text":"The Hollow Court","tone":"#c9aaff"},
+{"id":"last","shot":"hush","from":2,"to":29,"kind":"line","text":"The last floor."},
+{"id":"king","shot":"shroud","from":40,"to":89,"kind":"boss","small":"Floor 15","text":"The Hollow King","sub":"Three forms","tone":"#e7c6ff"},
+{"id":"title","shot":"title","from":14,"to":172,"kind":"title"}
+]

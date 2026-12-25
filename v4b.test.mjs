@@ -38,7 +38,7 @@ test('every V4b page is V4a’s page with the figure modules swapped',()=>{
   assert.equal(html.match(/type="importmap"/g).length,1,file);
   const map=html.indexOf('type="importmap"'),first=html.search(/type="module"|rel="modulepreload"/);
   assert.ok(first<0||map<first,file+' names a module before its import map');
-  assert.doesNotMatch(html,/href="\/v4\/(menu|map|acts|town|jobs|diary|show|summons|varda|lantern)\/["?#]/,file+' links out of V4b');
+  assert.doesNotMatch(html,/href="\/v4\/(menu|map|acts|town|jobs|diary|show|summons|varda|lantern|dungeon)\/["?#]/,file+' links out of V4b');
   pages++;
  }
  assert.equal(pages,20);
@@ -47,7 +47,7 @@ test('every V4b page is V4a’s page with the figure modules swapped',()=>{
 test('boards, villages, shaders and paint stay V4a’s own files',()=>{
  const figures=[
   /^\/lantern\/(foes|foes-(beasts|crane|eel|engines)|phoenix(-plume|-wings)?|bird-actor|cast|scene)\.mjs$/,
-  /^\/shrine\/(thorn|winter-beasts|colossus|thresher-rig|figures|companions|motion)\.mjs$/,
+  /^\/shrine\/(thorn|winter-beasts|colossus|thresher-rig|figures|companions|motion|cinema-optics)\.mjs$/,
   /^\/v2\/(glassfen\/foes-hooves|acts\/scene|scene)\.mjs$/,/^\/varda\/(cast-beasts|scene)\.mjs$/,
   /^\/v3\/(command\/spirit-models|glassfen\/scene|heroic\/(hunger|iney|kamen|volnya)-(craft|face|limbs|model|pelt|antlers|body|mantle|gold|head))\.mjs$/,
   /^\/v4\/(scene\/(stance|foes|sculpt)|diorama\/(film|figures))\.mjs$/
@@ -107,6 +107,34 @@ test('the company and the watch keep their paint and stand on the ground',async(
    assert.ok(Math.abs(floor)<.02,id+' '+floor);
   }
  }
+});
+
+test('V4b’s cut scenes wear the battles’ paint',async()=>{
+ const {miniatures,photographed}=await import('./dist/v4/diorama/film.mjs');
+ const {optics}=await import('./dist/shrine/cinema-optics.mjs');
+ const {soldier}=await import('./dist/shrine/figures.mjs');
+ const {fitStance}=await import('./dist/v4/scene/stance.mjs');
+ const {detail}=await import('./dist/v4b/stage/finish.mjs');
+ const {paintFigure}=await import('./dist/v4/scene/figures.mjs');
+ const materials=root=>{const set=new Set();root.traverse(o=>{if(o.isMesh)set.add(o.material)});return set};
+ const hair=root=>{let n=0;root.traverse(o=>{const uv=o.isMesh&&o.geometry.attributes.uv;if(uv)for(let i=0;i<uv.count;i++)if(uv.getY(i)<0)n++});return n>0};
+ const player=()=>soldier('mara',{...studio(),illumination:{}});
+ const art={...studio(),illumination:{}},fighter=player(),actor=player();
+ fitStance(fighter);paintFigure(fighter.root);detail({mara:fighter},{units:[{id:'mara',side:'hero'}]});
+ const before=materials(actor.root),coarse=count(actor.root);
+ miniatures(art,[actor.root]);
+ assert.ok(count(actor.root)>coarse*1.5);
+ assert.deepEqual(materials(actor.root),before,'no relief material');
+ assert.equal(hair(actor.root),hair(fighter.root),'hair is drawn as in battle');
+ const once=count(actor.root);miniatures(art,[actor.root]);
+ assert.equal(count(actor.root),once,'rounded once');
+ const gl={render(){}},render=gl.render;photographed({...art,gl});
+ assert.equal(gl.render,render,'the battle lens stays');
+ const drawn=[];
+ const lens=optics({...art,camera:{near:1},gl:{render:scene=>drawn.push(scene)},
+  u:{unitPixels:{value:90},viewport:{value:new T.Vector2(1,1)}}},{act:1,battle:'ford'});
+ lens.after();
+ assert.doesNotMatch(drawn[0].children[0].material.fragmentShader,/texture(?:2D|Lod)\(ink/,'no blurred copy over the brushwork');
 });
 
 test('fitting rooms finish a figure when it is first posed, and leave townspeople alone',async()=>{

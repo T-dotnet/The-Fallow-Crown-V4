@@ -12,7 +12,9 @@ The default Gentle lens softens figures and scenery according to their depth. It
 
 Travel through five acts, train companions and use the weather to turn a fight. Try Frost on a wet enemy or send lightning along a flooded channel. In V3, winning the first three battles of Act IV and the final battle of Act V on Standard unlocks a separate **Heroic** challenge for each victory. Each has a new opponent, voiced scenes and a summon to earn. Return to that chapter to choose your challenge. The Standard ending stays available.
 
-**Hard Mode and Dungeon Mode** open on the title screen once you win the last battle of Act V. Hard Mode makes every enemy tougher. Dungeon Mode is a run of 15 generated battles with new creatures and puzzles, and a boss on floors 5, 10 and 15. [How they work](START-HERE.md#hard-mode-and-dungeon-mode)
+**Castle Siege** is on the title screen from the start and opens four battles: Harrow Keep, The Red Gate, Abbey of the Nine Bells and Veil Falls. Take Harrow Keep, a river kremlin on a board more than four times the size of a dungeon hall. Ram the gate, climb the fallen wall or use the siege tower, free the captives, and turn the garrison's own stone thrower on it. [How it works](START-HERE.md#castle-siege).
+
+**Hard Mode and Dungeon Mode** open on the title screen once you win the last battle of Act V. Hard Mode makes every enemy tougher. Dungeon Mode is a run of 15 generated battles with new creatures and puzzles, and a boss on floors 5, 10 and 15. Chapters opens any single floor from the start. [How they work](START-HERE.md#hard-mode-and-dungeon-mode)
 
 ## Original edition
 
@@ -32,7 +34,7 @@ You can play through the campaign in order or test a battle directly. Opening a 
 | [Lantern Gate](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/glassfen-3d?battle=gate) | Hold the high wheel for two turns in a row. |
 | [The Drowned Bell](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/glassfen-3d?battle=bell) | Break the three moving seals and destroy the heart. |
 
-[Story teaser](dist/screens/story-teaser.mp4) · [Gameplay teaser](dist/screens/gameplay-teaser.mp4) · [Map reveal](dist/screens/map-motion.mp4)
+[Story teaser](dist/screens/story-teaser.mp4) · [Gameplay teaser](dist/screens/gameplay-teaser.mp4) · [Map reveal](dist/screens/map-motion.mp4) · [Dungeon Mode trailer](dist/screens/dungeon-trailer.mp4)
 
 ## Run the game
 

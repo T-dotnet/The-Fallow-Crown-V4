@@ -236,7 +236,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   const bare=cine.active&&!presenting;
   const film=bare?lens.film(state,clip):null;
   const shot=approach?approachView(board,state,home,size[0]/size[1],elapsed/(board.heroic?3.2:approachDuration)):
-   film?cine.frame({...film,from:home,state,clip,time:now/1000,width:size[0],height:size[1],reduce:ui.reduce,
+   film?cine.frame({...film,from:home,state,clip,time:now/1000,width:size[0],height:size[1],reduce:ui.reduce,sight:lens.sight,
     anchor:world.anchor,point:id=>board.cell(id)?board.point(id):null}):home;
   const view=optics?optics.frame(shot,{board,model,world,state,clip,approach:!!approach,briefing:!!intro?.open,base:lens.tactical,
    width:size[0],height:size[1],tracking:lens.tracking,manual:lens.manual,selected:ui.target,locked:lens.locked,

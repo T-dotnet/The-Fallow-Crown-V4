@@ -142,7 +142,7 @@ function steps(board,from){
  for(const q of queue)for(const p of board.cell(q).links)if(!(p in d)){d[p]=d[q]+1;queue.push(p)}
  return d;
 }
-const survey=(def)=>{
+export const survey=(def)=>{
  const width=def.levels[0].length,height=def.levels.length,goals=Object.keys(def.sites);
  return buildRoadBoard('dungeon',{...def,goals,goal:goals.at(-1),names:def.sites,object:def.sites[goals.at(-1)]??'Stone',
   centre:[(width-1)/2,(height-1)/2]});
@@ -321,6 +321,15 @@ const goals={
  plates:['Hold every plate at once, then clear the hall.','Only heroes are heavy enough. If one falls, one fewer plate is needed.'+shell],
  vault:['Defeat the keybearer, then open the door.','The key drops where the keybearer falls. Any hero can use the door.']
 };
+// Freeze a survey into the tiles that the rules, camera and scenery share.
+export function furnish(raw,cables='',title=t=>t.name,span=()=>'Chain bridge'){
+ const bridges=list(cables?cables.split(' '):[]),positions=Object.create(null);
+ const cells=list(raw.field.map(t=>{
+  const kind=bridges.includes(t.id)?'bridge':kinds[t.kind];
+  return positions[t.id]=freeze({...t,glyph:t.kind,kind,name:kind==='bridge'?span(t):title(t),p:list([t.x,t.y,t.z]),edges:list(t.edges),links:list(t.links)});
+ }));
+ return {bridges,positions:freeze(positions),cells};
+}
 const cache=new Map();
 export function dungeonBoard(seed,floor){
  floor=Math.max(1,Math.min(lastFloor,floor|0));seed=seed>>>0;
@@ -345,12 +354,7 @@ export function dungeonBoard(seed,floor){
  const spawns=def.spawns??Object.fromEntries(foes.map((f,i)=>[f.key,def.spots[i]]));
  const raw=survey({home:def.home,spawns,levels:def.levels.map(s=>s.replaceAll('-',' ')),marks:Object.fromEntries(Object.entries(def.marks).filter(([,v])=>v)),
   stairs:def.stairs,sites,types:{'.':theme.id==='crypt'?'Tomb slab':theme.id==='foundry'?'Iron floor':'Court tile','~':'Black water',r:'Rubble'}});
- const bridges=list(def.cables?def.cables.split(' '):[]),positions=Object.create(null);
- const cells=list(raw.field.map(t=>{
-  const kind=bridges.includes(t.id)?'bridge':kinds[t.kind];
-  return positions[t.id]=freeze({...t,glyph:t.kind,kind,name:kind==='bridge'?'Chain bridge':t.name,p:list([t.x,t.y,t.z]),edges:list(t.edges),links:list(t.links)});
- }));
- freeze(positions);
+ const {bridges,positions,cells}=furnish(raw,def.cables);
  const cell=q=>positions[q],marked=glyph=>list(cells.filter(c=>c.glyph===glyph).map(c=>c.id));
  const chapter=freeze({id:'dungeon',dungeon:true,act:5,number:floor,element:big?trial.element:theme.element,title,
   subtitle:theme.name,goal,tip:(puzzle.clue?'The wall reads: “'+puzzle.clue+'” ':'')+tip,opening:list()});

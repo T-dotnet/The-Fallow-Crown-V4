@@ -88,7 +88,7 @@ const cssURLs=(text,from,folder)=>carried(text,from)
 
 // Root-relative asset addresses inside code. Routes (/v4/map/, /varda/?v=2)
 // are left for the compass to map.
-const ROOTED=/(^|[\s"'(,=])\/((?:v[234]|shrine|lantern|varda|prologue|dungeon|art|screens)\/[^\s"'()<>?#]*)/g;
+const ROOTED=/(^|[\s"'(,=])\/((?:v[234]|shrine|lantern|varda|prologue|dungeon|siege|art|screens)\/[^\s"'()<>?#]*)/g;
 const assetish=p=>ASSET.test(p)||/\.css$/.test(p)||/(^|\/)(art|portraits|sound|voices|hd|ui|cards|scans|thumbs|frames|dialogue|audio|screens)\//.test(p)&&!/\.(mjs|js|html)$/.test(p);
 
 // What the code might ask for, as patterns. \0 stands for a computed part.
@@ -272,7 +272,9 @@ for(const [name,file] of classics)
  writeFileSync(path.join(out,'js',file),esbuild.transformSync(rewrite(source(name),name,false),{define,charset:'utf8'}).code);
 
 // ---- assets the code names
-const skipped=/^(v4\/(visit|gallery)\/|v4\/diary\/hd\/[^/]+$|compare\/)/;
+// The gallery stays behind, and so do the full-size portraits only it opens.
+// Five battle portraits are asked for as WebP, never as the PNG beside it.
+const skipped=/^(v4\/(visit|gallery)\/|v4\/diary\/hd\/[^/]+$|v4\/art\/hd\/|v4\/art\/battle-portraits\/(healer|marshal|scout|smith|torch)\.png$|compare\/)/;
 const candidates=everything.filter(f=>(ASSET.test(f)||f.endsWith('.css'))&&!skipped.test(f));
 const folders=['','shrine/','shrine/art/','shrine/sound/','v4/art/','v4/ui/','lantern/art/','prologue/',...bases];
 const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -296,12 +298,12 @@ for(const [pattern,users] of patterns){
 // Smaller prints of a picture are named by swapping a folder into its path.
 for(const name of [...assets]){
  const m=name.match(/^(.*\/art)\/([^/]+)$/);
- if(m)for(const tier of ['thumbs','faces','detail','cards','hd'])if(files.has(m[1]+'/'+tier+'/'+m[2]))assets.add(m[1]+'/'+tier+'/'+m[2]);
+ if(m)for(const tier of ['thumbs','faces','detail','cards'])if(files.has(m[1]+'/'+tier+'/'+m[2]))assets.add(m[1]+'/'+tier+'/'+m[2]);
 }
 for(const f of candidates)if(/^v4\/(art|ui|diary\/hd\/(leaf|thumb))\//.test(f))take(f);
 
 // Stylesheets are often named piece by piece, so the game folders' all travel.
-for(const f of candidates)if(/^(shrine|lantern|varda|prologue|dungeon|v2|v3|v4)\/.*\.css$/.test(f))styles.add(f);
+for(const f of candidates)if(/^(shrine|lantern|varda|prologue|dungeon|siege|v2|v3|v4)\/.*\.css$/.test(f))styles.add(f);
 
 // Recordings are named from parts too.
 for(const f of candidates)if(/^(shrine\/sound|lantern\/voices|v3\/heroic\/voices|prologue)\/.*\.mp3$/.test(f))assets.add(f);
@@ -321,7 +323,9 @@ for(let more=true;more;){
 // Recordings the game fetches and pictures it asks for by script are joined
 // into packs. The menu music, the ambience and the prologue play from their own
 // addresses and stay loose, as does anything markup or a stylesheet names.
-const packable=f=>!loose.has(f)&&(/\.(webp|jpg)$/.test(f)||
+// A loading print is the first thing a battle shows, so it never waits for a
+// pack to arrive.
+const packable=f=>!loose.has(f)&&!/\/prints\//.test(f)&&(/\.(webp|jpg)$/.test(f)||
  /^(shrine\/sound|lantern\/voices|v3\/heroic\/voices)\/.*\.mp3$/.test(f)&&!/\/(music|ambient)\.mp3$/.test(f));
 const shelves={},open=new Map();
 let count=0;

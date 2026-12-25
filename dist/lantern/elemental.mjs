@@ -36,7 +36,7 @@ function water(f,p,t,i,wide){
 }
 
 function weather({f,t,e,tiles,goal,burst}){
- const thaw=e.kind==='thaw',fall=e.name==='Rockfall',flash=e.name==='Lightning';
+ const thaw=e.kind==='thaw',fall=e.name==='Rockfall'||!!e.shot,flash=e.name==='Lightning';
  for(const [i,p] of tiles.entries()){
   const a=pulse(t,.103,.341,.46,.567),seed=grain(i);
   if(fall){

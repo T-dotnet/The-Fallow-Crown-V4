@@ -22,8 +22,8 @@ function stoneBank(ctx,p,k){
   if(i%2===1)rush(m,r,q,k*r(.24,.47),7,true);
  }
 }
-function alder(ctx,p,k,main=false){
- const {r,prop}=ctx;
+export function alder(ctx,p,k,main=false,lamp=main){
+ const {r,prop,hues=leaves}=ctx;
  const trunk=shift(p,0,-.17);
  const mesh=prop(shift(p,-.16,k*1.96),1.32*k,m=>{
   const P=(x,y,z)=>shift(trunk,k*x,k*y,k*z);
@@ -53,7 +53,7 @@ function alder(ctx,p,k,main=false){
     const t=a+j-1;
     const q=arc(end,t,r(.13,.5)*k,r(-.23,.29)*k);
     wood([lerp(b,c,.64),end,q],[.042,.022,.003],4);
-    const hue=r.pick(leaves),radius=r(.274,.461)*k;
+    const hue=r.pick(hues),radius=r(.274,.461)*k;
     // Each branch carries a low, scalloped spray. Let the top catch
     // honey-coloured light over a broken skirt of russet underside.
     const layers=[[-.44,.29],[-.13,.94],[.19,.68],[.38,.24]].map(([y,w])=>[y*radius,w*radius,.86*w*radius]);
@@ -64,12 +64,12 @@ function alder(ctx,p,k,main=false){
      const angle=TAU*d*.618,spread=r(.38,1.08),lift=r(-.37,.38),high=d%4===0;
      const pos=arc(q,angle,spread*radius*(high?.46:1),(high?.35+.26*lift:lift)*radius);
      const tip=arc(pos,angle+.18*sin(d),r(.12,.313)*k,r(-.29,.022)*k);
-     const w=k*r(.029,.072),roll=r(-1,1.24),c=tint(d%3?hue:r.pick(leaves),r(.71,1.12));
+     const w=k*r(.029,.072),roll=r(-1,1.24),c=tint(d%3?hue:r.pick(hues),r(.71,1.12));
      leaf(m,pos,tip,w,roll,blend(c,high?'ffd46a':'962e13',high?.29:.15));
     }
    }
   }
-  if(main){
+  if(lamp){
    const a=P(.38,1.16,.19);
    for(let i=0;i<3;i++)rim(m,shift(a,0,k*i*.055,-.206),.268*k,.035*k,i===1?'843020':gold);
    const b=P(.67,1.85,.56);
@@ -144,7 +144,7 @@ function toll(ctx){
   pennon(m,r,P(1.054,.215,.12),1.93,-.62,'90341a');
  });
 }
-function race(ctx){
+export function race(ctx,wheelhouse=true){
  const {prop,r,base,art,animate}=ctx;
  const wet=['3b4c42','555548','575447','545945','675b50'];
  const F=local([-.95,0,-3.86]);
@@ -192,6 +192,7 @@ function race(ctx){
   pennon(m,r,F(-1.59,2.82,-.142),1.445,-.298);
   pennon(m,r,F(1.72,2.82,-.142),1.206,.298,green);
  });
+ if(!wheelhouse)return;
  const wheel=[-1.18,1.031,-2.216],W=local(wheel);
  // Draft the race past the blades of the overshot wheel. Keep the stream
  // entirely beyond the playable shallows even while the wheel turns.

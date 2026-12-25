@@ -1,0 +1,31 @@
+/* Art direction study. The switcher, and just enough shade behind the
+   instruments for them to read on a pale or a coloured table. */
+.look-bar {
+ position:absolute;z-index:30;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+ display:flex;padding:3px;border-radius:23px;background:#070c18d9;box-shadow:0 0 0 1px #e8bd6c66,0 4px 16px #0006;
+}
+.look-bar button {
+ min-height:40px;padding:0 16px;border:0;border-radius:20px;background:none;color:#f4e6c6;
+ font:600 15px/1 Source,system-ui,sans-serif;cursor:pointer;white-space:nowrap;
+}
+.look-bar button:hover {background:#ffffff1c}
+.look-bar button[aria-pressed=true] {background:#f2cf85;color:#1a1224}
+.look-bar button:focus-visible {outline:2px solid #fff;outline-offset:1px}
+#battle-intro .look-bar {position:fixed;top:auto;bottom:max(22px,env(safe-area-inset-bottom));left:auto;right:29vw;transform:translateX(50%);text-shadow:none}
+#battle-intro .look-bar button {margin:0;width:auto;min-width:0;height:40px;padding:0 16px;border:0;background:none;color:#f4e6c6;box-shadow:none;letter-spacing:0;text-transform:none;filter:none;animation:none;font:600 15px/1 Source,system-ui,sans-serif}
+#battle-intro .look-bar button[aria-pressed=true] {background-color:#f2cf85;color:#1a1224;text-shadow:none}
+#battle-intro .look-bar button::before,#battle-intro .look-bar button::after {content:none}
+#play.filming .look-bar,#play.busy .look-bar {display:none}
+.look-veil {position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s}
+#play.introducing>.look-veil {opacity:0!important}
+[data-look=chronicle] .look-veil {opacity:1;background:linear-gradient(90deg,#0b1024a6,#0b102457 12%,transparent 21%),linear-gradient(270deg,#0b102480,transparent 12%)}
+[data-look=saltglass] .look-veil {opacity:1;background:linear-gradient(90deg,#2a0c08b0,#2a0c0861 12%,transparent 22%),linear-gradient(270deg,#2a0c0880,transparent 12%)}
+@media(max-width:1100px){.look-bar button {padding:0 11px;font-size:14px}}
+@media(max-width:759px),(max-height:610px){
+ .look-bar {top:calc(152px + env(safe-area-inset-top))}
+ .look-bar button {padding:0 10px}
+ [data-look] .look-veil {background:none}
+ #battle-intro .look-bar {position:static;transform:none;align-self:center;margin:0 0 14px;flex:none}
+}
+@media(max-height:610px) and (min-width:700px){.look-bar {top:4px}.look-bar button {min-height:36px;padding:0 9px;font-size:13px}}
+@media(max-height:610px) and (min-width:480px) and (max-width:699px){.look-bar {top:54px}}

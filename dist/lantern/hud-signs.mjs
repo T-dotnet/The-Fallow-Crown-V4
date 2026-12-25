@@ -31,7 +31,7 @@ export function portrait(u){
  const boss=u.id==='boss'&&heroicCalls.find(c=>c.label===u.name);
  const paw=u.weapon==='Reaping arc'&&scythes[u.id];
  const sign=boss?glyph(boss.order):paw||(u.technique==='Spark'?phoenix:signs[u.weapon]||'crown');
- const image=unitPortrait(u)||(u.side==='hero'?likeness(u.id):'');
+ const image=unitPortrait(u)||(u.side!=='enemy'?likeness(u.id):'');
  const face=image?'<img alt="" draggable="false" src="'+image+'">':
   '<span class="effigy" style="--enamel:'+colours[u.affinity]+'">'+(sign.startsWith('<')?sign:icon(sign))+'</span>';
  return '<span class="vault" data-face="'+u.id+'">'+face+arch+'</span>';

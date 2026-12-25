@@ -27,7 +27,7 @@ const stage={
  '/shrine/colossus.mjs':'colossus','/shrine/thresher-rig.mjs':'thresher',
  '/lantern/foes.mjs':'foes','/lantern/cast.mjs':'lords','/lantern/bird-actor.mjs':'bird',
  '/v4/scene/stance.mjs':'stance','/v4/scene/foes.mjs':'patrol','/v4/scene/sculpt.mjs':'sculpt',
- '/v4/diorama/film.mjs':'film','/v4/diorama/figures.mjs':'company',
+ '/v4/diorama/film.mjs':'film','/shrine/cinema-optics.mjs':'optics','/v4/diorama/figures.mjs':'company',
  '/v2/acts/scene.mjs':'scene-acts','/v2/scene.mjs':'scene-choir','/v3/glassfen/scene.mjs':'scene-glassfen',
  '/varda/scene.mjs':'scene-varda','/lantern/scene.mjs':'scene-lantern'
 };

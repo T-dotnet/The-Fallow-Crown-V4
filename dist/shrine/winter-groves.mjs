@@ -168,7 +168,7 @@ export function orchard(ctx){
 
 // Straw skeps sit in stone bee boles. The ribs follow the bulge of each
 // basket and the beekeeper has set a copper band above each landing board.
-function hive(m,p,k=1,deluxe=false){
+export function hive(m,p,k=1,deluxe=false){
  stamp(m,p,0,k,b=>{
   const profile=[[0,.344],[.083,.419],[.197,.396],[.477,.385],[.708,.326],[.872,.224],[.938,.051]];
   b.lathe(zero,profile,(j,i)=>j===0?'5c311e':i%3?'da8a24':'eea537',CLOTH,12);
