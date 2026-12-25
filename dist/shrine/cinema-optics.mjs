@@ -111,13 +111,13 @@ function resonance(art){
  };
 }
 
-export function optics(art,reel){
+export function optics(art,reel,layer=glaze){
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,10);
  const uniforms={nearPlane:{value:0},span:{value:1},quality:{value:1},time:{value:0},
   embers:{value:['kiln','thresh','mill','orchard'].includes(reel.battle)?1:0},
   ink:art.u.picture,depthMap:art.u.sceneDepth,paper:art.u.grain};
  const finish=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-  uniforms,vertexShader:vertex,fragmentShader:glaze,transparent:true,depthTest:false,depthWrite:false
+  uniforms,vertexShader:vertex,fragmentShader:layer,transparent:true,depthTest:false,depthWrite:false
  }));
  finish.frustumCulled=false;scene.add(finish);
  const dust=motes(art,reel),rings=reel.battle==='bell'||reel.battle==='thresh'?resonance(art):null;
