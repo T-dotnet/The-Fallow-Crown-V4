@@ -200,6 +200,21 @@ BOTTOM RIGHT — A HOUSE IN THE RING. On the RIGHT and LEFT edges, dark silhouet
 The capitalized scene names are for context only. NO TEXT AT ALL. Full bleed 2 by 2 grid, 4 pictures.
 ```
 
+## Dungeon and siege prints
+
+Dungeon Mode and Castle Siege open on their own prints, in [dist/dungeon/prints/](../../dist/dungeon/prints/) and [dist/siege/prints/](../../dist/siege/prints/). There are 28: seven rooms for each of the three regions, the three bosses and the four sieges. A run draws its halls from a seed, so [the picture follows the room in the title](../../dist/dungeon/prints.mjs), not the floor number.
+
+These prints are drawn by code, not generated from a prompt. They follow the chapter prints: one gold halo, ink contours with cut hatching, petrol, cinnabar and ivory, and a small company for scale. The Drowned Crypt is teal, the Ember Foundry is soot and fire, and the Hollow Court is night blue. Keep the lower left dark and quiet, because the title sits there.
+
+`kit.mjs` in [tools/prints/](../../tools/prints/) holds the shared ornament. `crypt.mjs`, `foundry.mjs`, `court.mjs` and `castle.mjs` hold the scenes. `press.py` adds the uneven cut, the grain and the worn gold. To redraw one print or all of them:
+
+```sh
+NODE_PATH=$(npm root -g) node tools/prints/render.cjs othrak
+NODE_PATH=$(npm root -g) node tools/prints/render.cjs
+```
+
+There are no separate masters, because the scripts can draw every print again. [The print tests](../../dungeon-prints.test.mjs) check that each room, boss and siege has its own picture.
+
 ## Company portraits
 
 The links below show the current watercolours. The prompt records the original tempera portraits.
