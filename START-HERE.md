@@ -8,7 +8,7 @@ Play the [V3 campaign](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.
 
 ## Version 4b
 
-`/v4b/` is V4a with Version 5's character, enemy, boss, summon and phoenix models. The boards, villages, townspeople, paint, shaders and interface are V4a's own files, and both versions share campaign saves. V5's battle animation, effects and film staging are not part of it.
+`/v4b/` is V4a with Version 5's character, enemy, boss, summon and phoenix models. The boards, villages, townspeople, paint, shaders and interface are V4a's own files, and both versions share campaign saves. Its cut scenes use the battles' flat brushwork in place of V4a's relief finish, glow and soft backdrops. V5's battle animation, effects and film staging are not part of it.
 
 The pages in `dist/v4b/` are V4a's pages with an import map that swaps the figure modules. `dist/v4b/cast/` holds V5's sculpture and `dist/v4b/stage/` fits it to V4a's scenes. After changing a page under `dist/v4/`, run `node tools/stage-v4b.mjs`. Add `--check` to only verify.
 
