@@ -199,7 +199,8 @@ function table(art,profile){
     gl_FragColor=vec4(colour,0.);
    }`
  });
- const cloth=new Mesh(new PlaneGeometry(110,110),material);
+ const reach=110*(profile.scale||1);
+ const cloth=new Mesh(new PlaneGeometry(reach,reach),material);
  cloth.rotation.x=-Math.PI/2;cloth.position.y=tableY;
  cloth.name=name+' · Indigo table';
  art.hidden.add(cloth);
