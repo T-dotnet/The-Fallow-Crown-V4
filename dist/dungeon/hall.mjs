@@ -4,14 +4,49 @@ import {icon} from '../shrine/icons.mjs';
 import {paintedPortrait} from '../shrine/portraits.mjs';
 import {bySeat} from '../lantern/companions.mjs';
 import {bossFloors,bosses,boon,boons,lastFloor,themes,themeOf} from './bestiary.mjs';
-import {offers,active} from './run.mjs';
-import {hired,campaignParty,pick,chosen} from './crew.mjs';
+import {offers,active,listed} from './run.mjs';
+import {dungeonBoard} from './generator.mjs';
+import {hired,campaignParty,lastTeam,keepTeam,pick,chosen} from './crew.mjs';
 
 const esc=text=>String(text).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const tasks={rout:'Battle',sigils:'Sigil puzzle',braziers:'Brazier puzzle',plates:'Plate puzzle',vault:'Locked vault',boss:'Boss'};
 const people=['mara','ivo','sela'];
 const picture=(id,size=192)=>'<img src="/dungeon/portraits/'+id+'.webp" alt="" width="'+size+'" height="'+size+'" draggable="false">';
 const plural=(n,word)=>n+' '+word+(n===1?'':'s');
+
+const button=(id,label,cls='')=>'<button type="button" data-do="'+id+'" class="'+cls+'">'+label+'</button>';
+// Everyone who can come, with a tick on those who do. The bar below names them
+// however far down the list the player is.
+function crew(profile,picks,{lead,over='',enter}){
+ const list=hired(profile),{party}=picks,names=[bySeat(profile,'mara').name,...chosen(picks).map(code=>list.find(c=>c.recruit===code).name)];
+ return over+'<h1>Choose your company</h1><p class="dg-lead">'+lead+'</p>'+
+  '<ul class="dg-roster" aria-label="Companions">'+list.map(c=>
+   '<li><button type="button" data-pick="'+c.recruit+'" aria-pressed="'+party.includes(c.recruit)+'"><img src="'+esc(paintedPortrait(c.recruit)||c.portrait)+'" alt="" width="72" height="72" draggable="false">'+
+    '<span><b>'+esc(c.name)+'</b><small>'+esc(c.role)+'</small><em>'+c.hp+' HP · Move '+c.move+' · Range '+c.range+' · Power '+c.power+'</em><span>'+esc(c.description)+'</span></span>'+
+    '<i>'+(party.includes(c.recruit)?icon('confirm'):'')+'</i></button></li>').join('')+'</ul>'+
+  '<div class="dg-actions dg-dock"><p role="status">'+esc(names.length>1?names.slice(0,-1).join(', ')+' and '+names.at(-1):names[0]+' alone')+'</p>'+
+   button('back','Back')+button('begin',enter,'dg-primary')+'</div>';
+}
+// A floor from the chapter list stops here once on its way to the battle.
+export function mountFloor(root,{floor,profile,back,enter,memory}){
+ const {chapter,dungeon:{task}}=dungeonBoard(listed,floor),theme=themeOf(floor);
+ let picks=lastTeam(profile,memory);
+ const over='<p class="dg-over">Floor '+floor+' · '+esc(theme.name)+'<b>'+esc(chapter.title)+'</b><span>'+(floor===lastFloor?'Mega boss':tasks[task])+'</span></p>';
+ function paint(focus){
+  root.innerHTML='<div class="dg" data-region="'+theme.id+'"><header><a class="dg-back" href="'+esc(back)+'">'+icon('left')+'Chapters</a></header><div class="dg-leaf">'+
+   crew(profile,picks,{over,enter:'Enter floor '+floor,lead:'Mara leads. Pick up to two companions for this floor. Everyone can join you here, hired or not.'})+'</div></div>';
+  if(focus)root.querySelector(focus)?.focus({preventScroll:true});
+ }
+ root.addEventListener('click',e=>{
+  const el=e.target.closest('button');
+  if(!el)return;
+  if(el.dataset.pick){picks=pick(picks,el.dataset.pick);return paint('[data-pick="'+el.dataset.pick+'"]')}
+  if(el.dataset.do==='back')return location.assign(back);
+  if(el.dataset.do==='begin'){keepTeam(chosen(picks),memory);enter(chosen(picks))}
+ });
+ document.title='Floor '+floor+' · '+chapter.title+' · The Fallow Crown';
+ paint();
+}
 
 export function mountHall(root,{dungeon,open,title,hard,profile,begin,enter}){
  let notice='',wild=hard,asking=false,shown=false,picks=profile&&campaignParty(profile);
@@ -32,18 +67,6 @@ export function mountHall(root,{dungeon,open,title,hard,profile,begin,enter}){
     '<i style="--life:'+(first||!max?1:Math.max(0,Math.min(1,hp/max)))+'"></i></li>';
   }).join('')+'</ul>';
  }
- // The second page of a new run: everyone hired, with a tick on those who come.
- // The bar below names them however far down the list the player is.
- function crew(){
-  const list=hired(profile),{party}=picks,names=[bySeat(profile,'mara').name,...chosen(picks).map(code=>list.find(c=>c.recruit===code).name)];
-  return '<h1>Choose your company</h1><p class="dg-lead">Mara leads. Pick up to two companions for the whole run. Your campaign party doesn’t change.</p>'+
-   '<ul class="dg-roster" aria-label="Companions you have hired">'+list.map(c=>
-    '<li><button type="button" data-pick="'+c.recruit+'" aria-pressed="'+party.includes(c.recruit)+'"><img src="'+esc(paintedPortrait(c.recruit)||c.portrait)+'" alt="" width="72" height="72" draggable="false">'+
-     '<span><b>'+esc(c.name)+'</b><small>'+esc(c.role)+'</small><em>'+c.hp+' HP · Move '+c.move+' · Range '+c.range+' · Power '+c.power+'</em><span>'+esc(c.description)+'</span></span>'+
-     '<i>'+(party.includes(c.recruit)?icon('confirm'):'')+'</i></button></li>').join('')+'</ul>'+
-   '<div class="dg-actions dg-dock"><p role="status">'+esc(names.length>1?names.slice(0,-1).join(', ')+' and '+names.at(-1):names[0]+' alone')+'</p>'+
-    button('back','Back')+button('begin','Enter the dungeon','dg-primary')+'</div>';
- }
  function stock(run){
   const held=boons.filter(b=>run.boons.includes(b.id)&&!['rest','flask','echo','lamp'].includes(b.id));
   return '<ul class="dg-stock"><li>'+icon('lantern')+plural(run.lamps,'spare lamp')+'</li><li>'+icon('tonic')+plural(run.supplies,'Tonic')+'</li>'+
@@ -57,7 +80,6 @@ export function mountHall(root,{dungeon,open,title,hard,profile,begin,enter}){
    '<p class="dg-kind">'+(floor===lastFloor?'Mega boss':tasks[task])+'</p><p>'+esc(b.chapter.goal)+'</p>'+
    '<ul class="dg-foes"'+(trial?' data-boss':'')+'>'+list.map(([body,name])=>'<li>'+picture(body)+(trial?'':'<span>'+esc(name)+'</span>')+'</li>').join('')+'</ul></section>';
  }
- const button=(id,label,cls='')=>'<button type="button" data-do="'+id+'" class="'+cls+'">'+label+'</button>';
  const home='<a class="dg-back" href="'+esc(title)+'">'+icon('left')+'Title</a>';
  // Three plates of what waits at the foot of each stair.
  const gallery=()=>'<ul class="dg-gallery">'+bossFloors.map(n=>{
@@ -71,7 +93,7 @@ export function mountHall(root,{dungeon,open,title,hard,profile,begin,enter}){
  function view(){
   const {run}=dungeon;
   if(!open)return '<h1>Dungeon Mode</h1>'+track(null)+'<section class="dg-next dg-locked">'+icon('lock')+'<h2>Locked</h2><p>Finish the story to open the stairs under the dam. Win the final battle, The Crown Dam, in Act V.</p></section>'+gallery();
-  if(asking==='crew')return crew();
+  if(asking==='crew')return crew(profile,picks,{enter:'Enter the dungeon',lead:'Mara leads. Pick up to two companions for the whole run. Your campaign party doesn’t change.'});
   if(!run||asking==='new')return '<h1>Dungeon Mode</h1><p class="dg-lead">Fifteen battles, one after another, in halls that change every run.</p>'+track(null)+record()+gallery()+
    '<ul class="dg-rules"><li>'+icon('heart')+'<span><b>Wounds carry over.</b> The company recovers 20% HP after each floor and all of it after a boss.</span></li>'+
    '<li>'+icon('book')+'<span><b>Choose a gift</b> after every floor you clear.</span></li>'+

@@ -4,9 +4,9 @@ import {existsSync} from 'node:fs';
 import {dungeonBoard,taskOf,trials} from './dist/dungeon/generator.mjs';
 import {bossFloors,bosses,creatures,courtiers,boons,stacks,lastFloor,themeOf} from './dist/dungeon/bestiary.mjs';
 import {openRun,openFloor,heldFloor,singleFloor,bench,listed,hall,offers,clean,drawer} from './dist/dungeon/run.mjs';
-import {hired,campaignParty,pick,chosen} from './dist/dungeon/crew.mjs';
+import {hired,campaignParty,everyone,lastTeam,pick,chosen} from './dist/dungeon/crew.mjs';
 import {formation} from './dist/lantern/book.mjs';
-import {mountHall} from './dist/dungeon/hall.mjs';
+import {mountHall,mountFloor} from './dist/dungeon/hall.mjs';
 import {list} from './dist/dungeon/shelf.mjs';
 import {trials as record} from './dist/trials/record.mjs';
 import {rules} from './dist/lantern/combat.mjs';
@@ -219,4 +219,25 @@ test('The stairs offer hired companions and send the chosen ones down',async()=>
  assert.deepEqual(sent,[{hard:false,party:['guard']}]);
  // Only the two who came are listed. An empty place is not another Mara.
  assert.equal(root.innerHTML.match(/<ul class="dg-party".*?<\/ul>/)[0].match(/<li>/g).length,2);
+});
+test('A floor from the chapter list asks for a team, offers everyone and remembers it',async()=>{
+ const listeners={},root={innerHTML:'',addEventListener:(type,f)=>listeners[type]=f,querySelector:()=>null};
+ globalThis.document??={};
+ const memory=store(),sent=[],own={travellers:['archer','mage'],fielded:['archer','mage']},profile=everyone(own);
+ const press=dataset=>listeners.click({target:{closest:()=>({dataset})}});
+ mountFloor(root,{floor:3,profile,back:'/',memory,enter:party=>sent.push(party)});
+ assert.equal(root.innerHTML.match(/data-pick=/g).length,8);
+ assert.match(root.innerHTML,/Enter floor 3/);
+ press({pick:'torch'});press({pick:'marshal'});press({do:'begin'});
+ assert.deepEqual(sent,[['torch','marshal']]);
+ assert.deepEqual(lastTeam(profile,memory).party,['torch','marshal']);
+ const single=openFloor(3,formation({...profile,fielded:sent[0]},'dungeon',2),{memory});
+ const heroes=rules(dungeonBoard(listed,3)).start(single.formation()).units.filter(u=>u.side==='hero');
+ assert.deepEqual(heroes.slice(1).map(u=>u.recruit),['torch','marshal']);
+ for(const bad of ['{','null','["nobody"]']){
+  memory.setItem('fallow.dungeon.team.1',bad);
+  assert.ok(chosen(lastTeam(profile,memory)).every(id=>profile.travellers.includes(id)));
+ }
+ // The campaign still knows only the two it hired.
+ assert.deepEqual(own.travellers,['archer','mage']);
 });
