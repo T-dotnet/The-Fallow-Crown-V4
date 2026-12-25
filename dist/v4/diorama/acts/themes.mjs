@@ -139,5 +139,6 @@ const region=globalThis.document?.documentElement?.dataset?.region;
 const dressed=region==='varda'?capital:region==='lantern'?heights:region==='choir'?{choir:nave}:themes;
 // A dungeon floor is known by its depth. Its run decides which one is open.
 const hall=region==='dungeon'&&(await import('../../../v2/edition.mjs')).board.dungeon.theme;
-export const theme=hall?depths[hall]:dressed[id]||Object.values(dressed)[0];
+// The castle sieges stand in daylight, in the Lantern Gate's weathered stone.
+export const theme=hall?depths[hall]||themes.gate:dressed[id]||Object.values(dressed)[0];
 export const plan={look:3,layers:theme.layers,rock:stone(theme),setting:setting(theme)};

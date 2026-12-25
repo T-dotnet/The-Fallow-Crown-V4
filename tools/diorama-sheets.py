@@ -22,6 +22,8 @@ for sheet, files in json.load(sys.stdin).items():
     (root / sheet).parent.mkdir(parents=True, exist_ok=True)
     if canvas.getextrema()[3][0] == 255 and all(p.getextrema()[3][0] == 255 for p in pictures):
         canvas = canvas.convert('RGB')
-    canvas.save(root / sheet, 'WEBP', quality=92, method=4)
+    # The sheet that also carries the castle pictures is packed harder, to fit.
+    quality = 80 if any(f.startswith('siege/') for f in files) else 92
+    canvas.save(root / sheet, 'WEBP', quality=quality, method=4)
     out[sheet] = [[f, *place] for f, place in zip(files, places)]
 print(json.dumps(out))
