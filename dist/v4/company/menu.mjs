@@ -56,7 +56,7 @@ const studying=()=>!choice&&special.includes(location.hash.slice(1))
 function returnToPanel(){
  if(document.referrer&&history.length>1){
   const prev=new URL(document.referrer)
-  if(prev.origin===location.origin&&prev.pathname==='/v4/company/stone.html')return history.back()
+  if(prev.origin===location.origin&&prev.pathname===companyURL.replace(/\?.*/s,''))return history.back()
  }
  location.replace(companyURL+'#skills')
 }

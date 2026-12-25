@@ -1,5 +1,5 @@
 import {companyLink} from '../../v4/company/routes.mjs';
-import {route as editionURL,campaign3,isV4} from '../../v3/routes.mjs';
+import {route as editionURL,campaign3,illustratedRoot,isV4} from '../../v3/routes.mjs';
 import {choice,seal,stateLabel,trigger,showChoice} from '../../v3/heroic/choice.mjs';
 import {acts,chapters} from '../../shrine/chronicle.mjs';
 import {winterRoute,contracts,openWinter} from '../../shrine/winter-story.mjs';
@@ -198,11 +198,11 @@ function select(c,reveal=false){
  $('#late-town').hidden=$('#late-jobs').hidden=!late;
  if(late){
   $('#late-town').href=lanternRoute(2,'village',c.id);
-  $('#late-jobs').href=companyLink(lanternRoute(2,'jobs',c.id),'/v4/acts/#'+c.id);
+  $('#late-jobs').href=companyLink(lanternRoute(2,'jobs',c.id),illustratedRoot()+'acts/#'+c.id);
  }
  $('#village').href=routes.town;
  $('#village').innerHTML=late?'Gems':icon('home')+(isCity?'Candle Arcade':routes.north?'Loafbridge':'Reedmarket');
- $('#jobs').href=late?routes.jobs:companyLink(routes.jobs,'/v4/acts/#'+c.id);
+ $('#jobs').href=late?routes.jobs:companyLink(routes.jobs,illustratedRoot()+'acts/#'+c.id);
  $('#jobs').innerHTML=late?'Relics':icon('jobs')+(isV4()?'Company':'Jobs &amp; gear');
  if(late&&isV4())$('#late-jobs').innerHTML=icon('jobs')+'Company';
  $('#purse').textContent=late?'':(isCity?varda.profile:readProfile()).silver+' silver';

@@ -3,6 +3,8 @@
 // stands between the two: the game keeps reading and asking for its own
 // addresses, and every one of them opens the matching file.
 //
+// The copy packed with Version 4b answers to /v4b/ instead of /v4/.
+//
 // tools/stage-artifact.mjs points the game's `location` at `__place`, its
 // root-relative assets at `__root` and its `import.meta.url` at `__at()`.
 (()=>{
@@ -21,7 +23,7 @@
  const packed=u=>u.origin===real.origin&&u.pathname.startsWith(root);
 
  function chart(u){
-  const [,edition='',path]=u.pathname.match(/^\/(?:v([234])\/)?(.*)$/);
+  const [,edition='',path]=u.pathname.match(/^\/(?:v(4b|[234])\/)?(.*)$/);
   const [door]=path.replace(/index\.html$/,'').split('/');
   if(path.startsWith('acts/battle.html'))return 'battle';
   if(path.startsWith('company/stone.html'))return 'stone';

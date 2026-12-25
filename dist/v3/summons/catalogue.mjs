@@ -1,6 +1,6 @@
 // A read-only folio. No profile, deployment, inventory or save adapter.
 import {heroicCalls,heroicSet} from '../heroic/rewards.mjs';
-import {illustratedRoot,isV4} from '../routes.mjs';
+import {editionName,illustratedRoot,isV4} from '../routes.mjs';
 import {echoes,previous} from '../../lantern/honours.mjs';
 import {byId} from '../../lantern/story.mjs';
 
@@ -67,7 +67,7 @@ export function returnLink(search){
   const panel=query.get('panel')==='heroic'?'&panel=heroic'+(id?'&reward='+id:''):'';
   return {href:illustratedRoot()+'lantern/?v=3&screen=relics&battle='+battle+panel,label:'Relics'};
  }
- return {href:illustratedRoot()+'menu/',label:isV4()?'Version 4a menu':'V3 menu'};
+ return {href:illustratedRoot()+'menu/',label:isV4()?editionName()+' menu':'V3 menu'};
 }
 
 export function returnInHistory(url,referrer,length){

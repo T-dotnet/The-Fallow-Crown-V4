@@ -1,8 +1,8 @@
-// Package the V4 campaign as a claude.ai artifact: a folder of plain files
+// Package Version 4a or 4b as a claude.ai artifact: a folder of plain files
 // served from an address the game cannot know in advance.
 //
 //   npm i --prefix /some/folder esbuild acorn acorn-walk magic-string sharp
-//   FALLOW_BUILD_DEPS=/some/folder node tools/stage-artifact.mjs <new folder>
+//   FALLOW_BUILD_DEPS=/some/folder node tools/stage-artifact.mjs <new folder> [v4a|v4b]
 //
 // Pages are flattened into game/, their modules bundled into js/, and every
 // other asset the game names keeps its path under dist/. See
@@ -16,6 +16,9 @@ const project=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const dist=path.join(project,'dist');
 const out=path.resolve(process.argv[2]||'');
 if(!process.argv[2]||existsSync(out))throw Error('Give a new folder to build into.');
+const edition=process.argv[3]||'v4a';
+if(!['v4a','v4b'].includes(edition))throw Error('The edition is v4a or v4b.');
+const site=edition==='v4b'?'v4b/':'v4/';
 const need=createRequire(path.join(path.resolve(process.env.FALLOW_BUILD_DEPS||project),'package.json'));
 const esbuild=need('esbuild'),acorn=need('acorn'),walk=need('acorn-walk'),magic=need('magic-string'),sharp=need('sharp');
 const MagicString=magic.default||magic.MagicString||magic;
@@ -27,6 +30,8 @@ const pages={
  company:'v4/company/index.html',stone:'v4/company/stone.html',
  choir:'v4/choir/index.html',varda:'v4/varda/index.html',lantern:'v4/lantern/index.html',glassfen:'v4/glassfen/index.html'
 };
+
+for(const room of Object.keys(pages))pages[room]=pages[room].replace('v4/',site);
 
 const everything=[];
 (function scan(folder){
@@ -248,10 +253,14 @@ const plugin=({imports={},scopes={}})=>({name:'fallow',setup(build){
   return {contents:vendor?source(name):rewrite(source(name),name,true),loader:'js'};
  });
 }});
-// Pages that share their modules build together. A page with its own import map
-// builds alone, so its swaps reach no other page.
-const together=[...entries].filter(([room])=>!swaps.has(room));
-for(const [group,map] of [[together,{}],...[...entries].filter(([room])=>swaps.has(room)).map(e=>[[e],swaps.get(e[0])])])
+// Pages that share their modules build together. Pages with another import map
+// build apart, so its swaps reach no other page.
+const groups=new Map();
+for(const entry of entries){
+ const map=swaps.get(entry[0])||{},key=JSON.stringify(map);
+ (groups.get(key)||groups.set(key,{map,group:[]}).get(key)).group.push(entry);
+}
+for(const {group,map} of groups.values())
  await esbuild.build({
   entryPoints:group.map(([out,name])=>({out,in:name})),
   bundle:true,format:'esm',outdir:path.join(out,'js'),
@@ -352,8 +361,17 @@ for(const name of [...assets].sort()){
  writeFileSync(path.join(out,pack.file),Buffer.concat(pack.parts));
 }
 
-for(const name of ['compass.js','larder.js'])copyFileSync(path.join(project,'tools/artifact',name),path.join(out,'js',name));
-copyFileSync(path.join(project,'tools/artifact/index.html'),path.join(out,'index.html'));
+copyFileSync(path.join(project,'tools/artifact/larder.js'),path.join(out,'js/larder.js'));
+writeFileSync(path.join(out,'js/compass.js'),readFileSync(path.join(project,'tools/artifact/compass.js'),'utf8').replaceAll("'/v4/","'/"+site));
+let cover=readFileSync(path.join(project,'tools/artifact/index.html'),'utf8');
+if(edition==='v4b')for(const [find,swap] of [
+ ['The Fallow Crown · V4a','The Fallow Crown · V4b'],
+ ['This is Version 4a, the Version 4 campaign with the Version 5 interface and diorama company screen,',
+  'This is Version 4b, the painted Version 4a campaign with the Version 5 character, enemy and boss models,']]){
+ if(!cover.includes(find))throw Error('The cover page no longer says '+find);
+ cover=cover.replace(find,swap);
+}
+writeFileSync(path.join(out,'index.html'),cover);
 writeFileSync(path.join(out,'js/packs.js'),'window.__packs='+JSON.stringify(shelves)+';\n');
 
 let count_=0,total=0;

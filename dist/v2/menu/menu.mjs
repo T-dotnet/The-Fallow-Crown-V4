@@ -1,4 +1,4 @@
-import {campaign3,isV4,route as editionURL} from '../../v3/routes.mjs';
+import {campaign3,editionName,isV4,route as editionURL} from '../../v3/routes.mjs';
 import {hasBlur,readLens,nextLens,storeLens} from '../../v3/lens/settings.mjs';
 import {campaignBookmarks,earlierActs} from '../../varda/bookmark.mjs';
 import {unread} from '../diary/progress.mjs';
@@ -14,7 +14,7 @@ const $=q=>document.querySelector(q);
 const read=k=>localStorage.getItem(prefix+k);
 function get(k){try{return read(k)}catch{return null}}
 const panel=$('#panel'),leaves=$('.leaves'),audio=$('audio'),sound=$('#sound');
-const version=isV4()?'V2, V3 and Version 4a':'V2 and V3';
+const version=isV4()?'V2, V3 and '+editionName():'V2 and V3';
 const status=text=>$('#status').textContent=text;
 let parentPanel;
 const panelVisible=()=>panel.open||panel.hasAttribute?.('open');

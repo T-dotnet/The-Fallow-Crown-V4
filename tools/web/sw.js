@@ -1,5 +1,5 @@
 // Service worker for one edition of the web app. tools/stage-web.mjs copies it
-// into v4a/ and v5/ and fills in the two names below.
+// into v4a/, v4b/ and v5/ and fills in the two names below.
 //
 // The network comes first, so a player online never mixes files from two
 // builds. The cache answers when the network can't.
