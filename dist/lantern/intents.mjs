@@ -95,7 +95,15 @@ export function threats(b,steps){
    const paths=steps.routes(s,u),footing=[u.at,...Object.keys(paths)];
    // The dungeon's creatures know better than to stand on a trapped plate.
    const free=b.dungeon?.task==='plates'&&!s.solved?footing.filter(q=>!b.controls.includes(q)):footing,possible=free.length?free:footing;
-   const rank=q=>dist(q,to)<=u.range?(q===u.at?0:paths[q].length):100+dist(q,to);
+   // In the basilica they would rather strike from beside a lit candle, and
+   // the hound goes after the candles before anything else.
+   const wax=b.dungeon?.task==='candles'&&!s.solved?s.bells:[],hound=u.snuffs&&wax.length;
+   const lure=q=>{
+    if(!wax.length)return 0;
+    const near=Math.min(...wax.map(c=>c===q||cell(c).edges.includes(q)?0:dist(c,q)));
+    return hound?near*200:near?0:-2.5;
+   };
+   const rank=q=>dist(q,to)<=u.range?(q===u.at?0:paths[q].length)+lure(q):100+dist(q,to)+lure(q);
    const from=possible.sort((a,c)=>rank(a)-rank(c))[0];
    const path=paths[from]||[];
    if(dist(from,to)>u.range){

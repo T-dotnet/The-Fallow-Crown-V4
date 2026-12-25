@@ -17,7 +17,7 @@ import {blurRow,blurNotice} from '../v3/lens/controls.mjs';
 
 const tactic=boss=>boss.order==='hunger'?
  'Each wheel interrupts one claw. Cast Storm along the running mill race. Once the wolf is exposed, dodge Devour. If it misses everyone, the wolf loses HP.':boss.challenge;
-const act=c=>c.dungeon?'Floor '+c.number+' of 15':'Act '+(c.act===4?'IV':'V');
+const act=c=>c.board?.place?c.board.place.label:c.dungeon?'Floor '+c.number+' of 15':'Act '+(c.act===4?'IV':'V');
 const route=(id,label,mark,attrs='')=>'<button type="button" data-go="'+id+'" '+attrs+'>'+glyph(mark)+label+'</button>';
 const dismiss=label=>'<button type="button" data-close aria-label="'+esc(label)+'">'+glyph('close')+'</button>';
 const top=(title,sub)=>'<header class="page-heading"><div><small>'+esc(sub)+'</small><h2 id="lo-title">'+esc(title)+'</h2></div>'+
@@ -132,18 +132,18 @@ function trialResult(mode,win,first,caption,warning,points){
 // Below the river there is one way on. The hall keeps the spoils, the
 // spare lamps and the choice of gifts.
 function floorResult(s,c,win,settlement){
- const {floor,trial}=c.board,after=settlement?.after,failed=settlement?.saved===false;
+ const {floor,trial,place}=c.board,after=settlement?.after,failed=settlement?.saved===false;
  const heroes=squad(s).length,caption=win?parts('Round '+s.round,heroes+' '+(heroes===1?'hero':'heroes')+' standing'):
   s.round>s.limit?'Time ran out after '+s.limit+' rounds.':'The company fell in round '+s.round+'.';
  const alone=after?.stage==='floor',last=!alone&&win&&floor===15,ended=!win&&after?.stage==='lost';
- const label=alone?win?'Choose a floor':'Try again':last?'See your victory':win?'Continue':ended?'See your run':'Return to the stairs';
- return resultSheet({won:win,id:'lo-title',chapter:'Floor '+floor+' · '+c.title,caption,
-  title:last?'Dungeon cleared':win?trial?'Boss defeated':'Floor cleared':ended?'The run is over':'Floor lost',
+ const label=alone?win?place?'Title':'Choose a floor':'Try again':last?'See your victory':win?'Continue':ended?'See your run':'Return to the stairs';
+ return resultSheet({won:win,id:'lo-title',chapter:(place?place.label:'Floor '+floor)+' · '+c.title,caption,
+  title:last?'Dungeon cleared':win?place?place.words.win:trial?'Boss defeated':'Floor cleared':ended?'The run is over':place?'The candles go out':'Floor lost',
   error:failed?'Could not save this result. Check storage or other open tabs.':'',
-  copy:alone?win?'':'Your company is unhurt. Try this floor again.':win?trial?'The company recovers fully. All summons are ready again.':'':
+  copy:place?place.words[win?'won':'lost']:alone?win?'':'Your company is unhurt. Try this floor again.':win?trial?'The company recovers fully. All summons are ready again.':'':
    ended?'No lamps are left to light the way back.':'A spare lamp lights the way back. Try this floor again.',
-  primary:route(alone&&!win?'again':'atlas',label,win?'play':'replay','class="resolve" data-primary'),secondary:alone&&!win?route('atlas','Choose a floor','map'):'',
-  extra:'<section class="lo-spoils"><p>'+esc(c.tip)+'</p></section>',label:'About this floor'});
+  primary:route(alone&&!win?'again':'atlas',label,win?'play':'replay','class="resolve" data-primary'),secondary:alone&&!win?route('atlas',place?'Title':'Choose a floor','map'):'',
+  extra:'<section class="lo-spoils"><p>'+esc(c.tip)+'</p></section>',label:place?'About this battle':'About this floor'});
 }
 function result(s,c,win,profile,first,rules,settlement,mode,heroic){
  if(c.dungeon)return floorResult(s,c,win,settlement);

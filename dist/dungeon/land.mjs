@@ -138,7 +138,7 @@ function court({r,k,art,board,landmark,make,updates}){
 }
 
 // ---- Things to touch
-function mechanisms(ctx){
+export function mechanisms(ctx){
  const {board:b,make,updates,k,r}=ctx,{task,floor,keeper}=b.dungeon;
  const after=e=>e?.frame;
  const live=(id,fn)=>updates.push((t,s,v,still,clip)=>{
@@ -231,7 +231,8 @@ function planks({board:b,base:m,k}){
   }
  }
 }
-export function buildLand(art,board){
+export async function buildLand(art,board){
+ if(board.dungeon.place)return (await import('./basilica-land.mjs')).buildBasilica(art,board);
  const {theme,seed,floor}=board.dungeon,look=looks[theme],scenery={crypt,foundry,court}[theme];
  return makeLand(art,board,{...look,act:'Under the river',peak:board.vista,skyDistance:11.4,
   flame:theme==='foundry'?[0,1.6,-6.7]:[0,2.6,-6.2],
