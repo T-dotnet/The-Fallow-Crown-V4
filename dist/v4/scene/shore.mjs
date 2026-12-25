@@ -142,8 +142,10 @@ const heroic={
  stormlift:[storm,storm,spire,storm],daybreak:[spire,brazier,spire,brazier]
 };
 
-export function outerShore(art,{act,id,heroic:challenge,name,centre:[cx,cz],size:[w,d]},level){
- const motifs=challenge?heroic[id]:shores[act][id];
+const under={crypt:[ruin,glacier,ruin,marsh],foundry:[brazier,seam,storm,brazier],court:[spire,storm,spire,ruin]};
+
+export function outerShore(art,{act,id,theme,heroic:challenge,name,centre:[cx,cz],size:[w,d]},level){
+ const motifs=theme?under[theme]:challenge?heroic[id]:shores[act][id];
  const seed=[...id].reduce((n,c)=>n*31+c.charCodeAt(0),act);
  const r=rng(seed),batch=new Forge(),shadows=[];
  // The Choir opens nearly square to the camera, with less room beside

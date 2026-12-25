@@ -1,5 +1,7 @@
 import {standing,unit,squad,arms,nests,birdParts} from './roster.mjs';
 import {warning} from './village-tactics.mjs';
+import * as depths from '../dungeon/rules.mjs';
+import {weather} from '../v3/weather.mjs';
 import {lordWarnings} from '../v3/heroic/rules-attacks.mjs';
 
 // Plan once, at the end of the previous round. Actors may change position
@@ -35,7 +37,7 @@ export function threats(b,steps){
   return changes;
  }
  function plan(s){
-  if(b.heroic)return lordWarnings(b,s);
+  if(b.heroic&&!b.dungeon)return lordWarnings(b,s);
   const round=s.round,heroes=squad(s),list=[];
   if(!heroes.length||s.result)return list;
   const choose=(u,score)=>heroes.slice().sort((a,c)=>score(a)-score(c)||dist(a.at,u.at)-dist(c.at,u.at))[0].at;
@@ -47,7 +49,7 @@ export function threats(b,steps){
   function arc(q,n=1){return area(c=>dist(c.id,q)<=n)}
   const actors=s.airborne?[...steps.foes(s),unit(s,'boss')]:steps.foes(s);
   for(const u of actors){
-   if(u.egg||u.frozen)continue;
+   if(u.egg||u.frozen||b.dungeon&&birdParts.includes(u.id))continue;
    const p=cell(u.at),west=u.id==='left';
    if(id==='firebird'){
     if(nests.includes(u.id)){
@@ -67,7 +69,7 @@ export function threats(b,steps){
     }
     continue;
    }
-   if(b.boss){
+   if(b.boss&&!b.dungeon){
     let q=choose(u,h=>Math.abs(side(h.at)-(west?-2:2)));
     if(u.id==='boss'){
      q=heroes[(round-1)%heroes.length].at;
@@ -83,10 +85,16 @@ export function threats(b,steps){
     }
     continue;
    }
-   const wolf=u.technique==='Bite',to=choose(u,h=>wolf?100*h.hp/h.max:dist(u.at,h.at));
+   const kin=b.dungeon&&depths.aid(b,s,u);
+   if(kin){
+    aim(u,'attack',kin.at,[],u.affinity,0,u.technique,u.at);list.at(-1).aid=kin.id;continue;
+   }
+   const wolf=u.technique==='Bite'||u.hunts,to=choose(u,h=>wolf?100*h.hp/h.max:dist(u.at,h.at));
    const target=cell(to);
    const escape=c=>Math.abs(c.col-target.col)+Math.abs(c.row-target.row);
-   const paths=steps.routes(s,u),possible=[u.at,...Object.keys(paths)];
+   const paths=steps.routes(s,u),footing=[u.at,...Object.keys(paths)];
+   // The dungeon's creatures know better than to stand on a trapped plate.
+   const free=b.dungeon?.task==='plates'&&!s.solved?footing.filter(q=>!b.controls.includes(q)):footing,possible=free.length?free:footing;
    const rank=q=>dist(q,to)<=u.range?(q===u.at?0:paths[q].length):100+dist(q,to);
    const from=possible.sort((a,c)=>rank(a)-rank(c))[0];
    const path=paths[from]||[];
@@ -108,9 +116,14 @@ export function threats(b,steps){
     case 'Discharge':tiles=area(c=>escape(c)<=1||b.bridges.includes(c.id)&&dist(c.id,from)<=3);break;
     case 'Arc':tiles=arc(to,2);break;
    }
-   aim(u,u.technique==='Hook'?'hook':'attack',to,tiles,u.affinity,u.power,u.technique,from);
+   const special=b.dungeon&&depths.footprint(b,u,from,to);
+   if(special)tiles=special.tiles;
+   aim(u,u.technique==='Hook'||u.pulls?'hook':'attack',to,tiles,u.affinity,u.power,u.technique,from);
    list.at(-1).path=path;
+   if(special?.extra)Object.assign(list.at(-1),special.extra);
+   if(u.affix==='thirsting')list.at(-1).siphon=true;
   }
+  if(b.dungeon)return list.concat(depths.warnings(b,s,weather(s,b)));
   if(b.contract){
    const pending=warning(b,s);
    if(pending)list.push(pending);

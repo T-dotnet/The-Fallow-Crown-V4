@@ -4,6 +4,7 @@ import {stone,setting} from './stone.mjs';
 import {harvest} from './harvest.mjs';
 import {capital} from './capital.mjs';
 import {heights} from './heights.mjs';
+import {depths} from './depths.mjs';
 const walls=['timber','walnut'];
 export const themes={
  // Alder Ford: low gold sun after rain, wet leaves on old river stone.
@@ -136,5 +137,7 @@ export const id=new URLSearchParams(globalThis.location?.search).get('battle');
 // Acts I and IV both have a kiln, so each region keeps its own list.
 const region=globalThis.document?.documentElement?.dataset?.region;
 const dressed=region==='varda'?capital:region==='lantern'?heights:region==='choir'?{choir:nave}:themes;
-export const theme=dressed[id]||Object.values(dressed)[0];
+// A dungeon floor is known by its depth. Its run decides which one is open.
+const hall=region==='dungeon'&&(await import('../../../v2/edition.mjs')).board.dungeon.theme;
+export const theme=hall?depths[hall]:dressed[id]||Object.values(dressed)[0];
 export const plan={look:3,layers:theme.layers,rock:stone(theme),setting:setting(theme)};

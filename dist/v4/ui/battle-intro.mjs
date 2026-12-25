@@ -43,7 +43,7 @@ export function battleIntro(canvas,ui,redraw){
   const {act,number,title,heroic,victory,limit,rule}=briefing(field,ui.state);
   get('#intro-order').textContent=act+'  ✦  '+number;
   get('#intro-title').textContent=title;
-  get('#intro-site').textContent=heroic?'Heroic · '+heroic:'';
+  get('#intro-site').textContent=[ui.state.hard&&'Hard',heroic&&'Heroic · '+heroic].filter(Boolean).join(' · ');
   get('#intro-goal h2').textContent=limit?'Win within '+limit+' rounds':'Victory condition';
   get('#intro-goal p').textContent=victory;
   get('#intro-rule').textContent=rule;

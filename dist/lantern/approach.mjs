@@ -66,7 +66,8 @@ export function stageApproach(root,canvas,ui,skip){
 }
 
 export function approachView(board,state,home,ratio,progress){
- const plan=(board.heroic&&heroicOpenings[board.id])||openings[board.id];
+ const set=board.rig??board.id;
+ const plan=(board.heroic&&heroicOpenings[set])||openings[board.dungeon?'kiln':set];
  if(!plan||progress>=1)return home;
  const t=Math.max(0,progress);
  const [actor,x,y,z,yaw,pitch,narrow,wide,height]=plan;
@@ -81,13 +82,13 @@ export function approachView(board,state,home,ratio,progress){
  const crest=board.id==='firebird'||board.heroic?1-ease(.82,1.17,ratio):0;
  // Keep Dask in the upper frame on the way down the steps to the heroes.
  const rise=actor==='boss'&&board.id!=='firebird'?ease(.86,1.51,ratio):0;
- const hart=board.heroic&&board.id==='rimeway',wolf=board.heroic&&board.id==='daybreak';
+ const hart=board.heroic&&set==='rimeway',wolf=board.heroic&&set==='daybreak';
  const near=[centre[0]*.91,centre[1]+1.26+crest*2.36+rise*.76,centre[2]-.82];
  if(board.heroic){
   // Hold the crown in frame as the party comes into view on a wide
   // display. A low dive to the boots would lose the boss mid-entrance.
   if(hart||wolf)near[1]=5.04;
-  else near[1]+=ease(.96,1.58,ratio)*(board.id==='stormlift'?1.67:2.47);
+  else near[1]+=ease(.96,1.58,ratio)*(set==='stormlift'?1.67:2.47);
   near[2]-=1.38;
  }
  const travel=ease(.046,.724,t),settle=ease(.564,1,t);

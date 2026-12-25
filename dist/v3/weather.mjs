@@ -1,3 +1,4 @@
+import {hardOn} from '../trials/record.mjs';
 // The sky is part of the encounter, not the clock. A restored order book and
 // an aim preview always see the same conditions as the eventual cast.
 const skies={C:'clear',R:'rain',T:'storm',N:'snow',H:'heat'};
@@ -34,8 +35,13 @@ const signed=n=>n>0?'+'+n:'−'+Math.abs(n);
 // A manual slot can travel between V2 and V3. Choose the rules only
 // when deploying a new party, never when replaying an existing journal.
 // Only the formation carries this tag, not the jobs or shopping profile.
+// Hard Mode travels the same way: chosen at deployment, then held.
 export function battleWeather(formation,recorded){
  if(!formation)return formation;
+ const {hard,...result}=underSky(formation,recorded);
+ return (recorded===undefined?hardOn():recorded?.hard===true)?{...result,hard:true}:result;
+}
+function underSky(formation,recorded){
  const enabled=recorded===undefined?weatherEdition():recorded?.weatherVersion===1;
  if(enabled){
   const result={...formation,weatherVersion:1};
@@ -47,7 +53,7 @@ export function battleWeather(formation,recorded){
  if(weatherEdition())return {...formation,weatherVersion:0};
  return formation;
 }
-const pattern=(s,b)=>fronts[b?.id||s?.id||(typeof b==='string'?b:'glassfen')]||fronts.glassfen;
+const pattern=(s,b)=>b?.fronts||fronts[b?.id||s?.id||(typeof b==='string'?b:'glassfen')]||fronts.glassfen;
 export function registerWeather(s,board,profile){
  if(profile?.weatherVersion===1||(profile?.weatherVersion==null&&weatherEdition())){
   s.weatherVersion=1;

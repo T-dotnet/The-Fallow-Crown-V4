@@ -5,6 +5,7 @@ import {jobs,unlocked,allGear,available,bossCalls} from '../../shrine/jobs.mjs';
 import {purseVictory,supplies} from '../../shrine/provisions.mjs';
 import {prefix,readProfile,normalizeCompany,victories,parse,earlierActs} from './profile.mjs';
 import {battleWeather} from '../../v3/weather.mjs';
+import {recordHard} from '../../trials/record.mjs';
 import {replayCast} from '../../v3/summons/targeting.mjs';
 
 const supply=new Set(supplies.map(i=>i.id));
@@ -155,6 +156,7 @@ export function journal(id,rules,memory,{company=false}={}){
    }
    if(!writeCampaign(storage(),updates))return false;
    if(company)earlierActs(storage());
+   if(state.hard&&state.result==='win')recordHard('acts',id,storage());
    if(state.result)orders=[];else orders.push(packOrder(order,target));
    expected=updates[key];profile=next;rewards=award;
    return true;

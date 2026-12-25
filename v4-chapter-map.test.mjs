@@ -54,7 +54,7 @@ test('V4 keeps the requested chapter on a hidden road without lifting fog or adv
 test('V4 distinguishes playing ahead from a normal launch, resume and replay in both chapter actions',async t=>{
  const {values,install}=session(t);
  const nodes=new Map(),callbacks={};
- const node=()=>({dataset:{},style:{},children:[],classList:{toggle(){}},attrs:{},
+ const node=()=>({dataset:{},style:{},children:[],classList:{toggle(){},remove(){}},attrs:{},
   setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]},
   replaceChildren(...rows){this.children=rows},addEventListener(){},contains(){return false},close(){},
   querySelector(){return this.label??=node()},before(n){this.note=n},closest(){return null}});
@@ -89,4 +89,43 @@ test('V4 distinguishes playing ahead from a normal launch, resume and replay in 
  check('rope','Resume');
  values.set('fallow.v2.orders.rope','[["move","B6"],["undo",null]]');
  check('rope','Enter battle');
+ // The dungeon follows Act V. Each floor opens alone at any time, and the
+ // full run joins it once the story is done.
+ const visit=id=>{location.hash='#'+id;callbacks.hashchange()};
+ // Every contract is listed too. The Broken Kiln keeps apart from Kiln Steps.
+ for(const [id,title,link] of [['courier','The Last Delivery',/screen=opening&battle=courier/],
+  ['broken-kiln','The Broken Kiln',/screen=scene&battle=kiln/],['mooring','The Last Ferry',/screen=scene&battle=mooring/]]){
+  visit(id);assert.equal(get('#title').textContent,title);assert.match(play.href,link);
+  assert.equal(play.label.textContent,'Enter battle');assert.equal(actions.note.hidden,true);
+ }
+ values.set('fallow.lantern.2',JSON.stringify({version:1,edition:'2',profile:{cleared:['kiln']},battles:{}}));
+ visit('broken-kiln');assert.equal(play.label.textContent,'Replay battle');
+ visit('kiln');assert.equal(get('#title').textContent,'The Kiln Steps');assert.equal(play.label.textContent,'Play ahead');
+ values.delete('fallow.lantern.2');
+ visit('floor-5');
+ assert.equal(get('#title').textContent,'Othrak, the Tomb Warden');
+ assert.equal(get('#number').textContent,'Floor 5 · Boss');
+ assert.equal(get('.entries').children.length,15);
+ assert.equal(play.label.textContent,'Enter floor');assert.equal(play.href,'/v4/dungeon/?floor=5');
+ assert.doesNotMatch(get('#objective').textContent,/Locked/);assert.ok(get('#read').hidden);
+ values.set('fallow.trials','{"completed":true,"floors":[5]}');
+ visit('floor-5');
+ assert.ok(!get('#read').hidden);assert.ok(get('#map').hidden&&get('.company').hidden);
+ assert.equal(play.label.textContent,'Replay floor');assert.equal(play.href,'/v4/dungeon/?floor=5');
+ assert.match(get('#read').innerHTML,/Full run$/);
+ visit('floor-6');assert.equal(play.label.textContent,'Enter floor');
+ values.delete('fallow.trials');visit('floor-6');assert.ok(get('#read').hidden);
+ check('ford','Enter battle');assert.ok(!get('#read').hidden);
+ assert.ok(!get('#map').hidden&&!get('.company').hidden);assert.match(get('#read').innerHTML,/Story$/);
+});
+
+test('V4 plays a contract opening from Chapters while the older editions keep it locked',async t=>{
+ const {dataset}=session(t);
+ const {openCampaign}=await import('./dist/varda/save.mjs'),{markup}=await import('./dist/varda/book.mjs');
+ const page=(back='')=>markup(openCampaign('?v=2&screen=opening&battle=toll'+(back&&'&back='+back)));
+ for(const back of ['','chapters'])assert.doesNotMatch(page(back),/vb-missing/);
+ assert.match(page('chapters'),/acts\/#toll/);
+ assert.match(page('diary'),/vb-missing/);
+ delete dataset.illumination;
+ assert.match(page(),/vb-missing/);
 });

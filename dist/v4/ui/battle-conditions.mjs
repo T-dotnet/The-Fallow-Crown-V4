@@ -1,5 +1,6 @@
 import {battleBrief} from '../../varda/story.mjs';
 import {limits} from '../../lantern/story.mjs';
+import {endurance} from '../../trials/hard.mjs';
 import {lord} from '../../v3/heroic/legend.mjs';
 
 const orders=(victory,rule)=>({victory,rule});
@@ -105,11 +106,11 @@ export function conditions({mapId,chapter,board,state={}}){
    'Each intact egg can revive the phoenix. Strike the nests while the bird circles.');
   case 'mooring':return orders(brief,
    'Load the first cart by the end of round 3 and both by the end of round 5.');
-  case 'rampart':return orders('Break both shields, then reduce Dask to '+limits[mapId]+' HP.',
+  case 'rampart':return orders('Break both shields, then reduce Dask to '+endurance(state,limits[mapId])+' HP.',
    'Destroy the shields at E3 and G3 to weaken the hoists in the next battle.');
-  case 'seedvault':return orders('Reduce Dask to '+limits[mapId]+' HP.',
+  case 'seedvault':return orders('Reduce Dask to '+endurance(state,limits[mapId])+' HP.',
    'Each ferry you save before Dask retreats gives every hero 3 extra HP at the dam.');
-  case 'daybreak':return orders('Free both keystones, then reduce Dask to '+limits[mapId]+' HP.',
+  case 'daybreak':return orders('Free both keystones, then reduce Dask to '+endurance(state,limits[mapId])+' HP.',
    'Release the keystones at D5 and L5. Breaking an arm stops its attacks.');
  }
 }
@@ -118,6 +119,11 @@ const roman=['','I','II','III','IV','V','VI','VII','VIII'];
 // Contracts count separately on the chapter maps. A Heroic rematch keeps
 // the story number. The Choir and late village requests each stand alone.
 export function briefing({mapId,chapter,chapters,titleOfBattle,board},state){
+ if(board?.dungeon){
+  const {floor,trial}=board.dungeon;
+  return {act:'Floor '+floor+' of 15',number:floor===15?'Mega boss':trial?'Boss':chapter.subtitle,title:chapter.title,heroic:'',
+   victory:chapter.goal,rule:chapter.tip,limit:state.limit};
+ }
  const act=chapter?.act??1,contract=!!chapter?.contract;
  const route=chapters.filter(c=>(c.act??1)===act&&!!c.contract===contract);
  const number=chapter?.number||route.findIndex(c=>c.id===mapId)+1||1;

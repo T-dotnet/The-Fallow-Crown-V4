@@ -4,6 +4,7 @@ import {existsSync,readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {Group,ShaderMaterial} from './dist/shrine/vendor/three.module.min.js';
 import {makeFoes} from './dist/lantern/foes.mjs';
+import {bodies,body} from './dist/dungeon/bodies/index.mjs';
 import {carve} from './dist/v4/diorama/lantern/carve.mjs';
 import {isPainted,isV4} from './dist/v3/routes.mjs';
 
@@ -30,7 +31,8 @@ test('the packaged campaign finds a file for every address the game asks for',()
   ['/v3/varda/?screen=map','varda.html?screen=map'],
   ['/v3/lantern/?screen=battle&battle=quarry','works.html?screen=battle&battle=quarry'],
   ['/v3/lantern/?screen=battle&battle=firebird','phoenix.html?screen=battle&battle=firebird'],
-  ['/v3/lantern/?screen=battle&battle=firebird&heroic=1','works.html?screen=battle&battle=firebird&heroic=1']
+  ['/v3/lantern/?screen=battle&battle=firebird&heroic=1','works.html?screen=battle&battle=firebird&heroic=1'],
+  ['/v4/dungeon/','dungeon.html'],['/v4/dungeon/?screen=battle','dungeon.html?screen=battle']
  ])assert.equal(to(href),'game/'+file,href);
  assert.match(to('/v3/jobs/'),/^game\/company\.html\?room=/);
  assert.match(to('/v3/lantern/?screen=gems'),/^game\/company\.html\?.*tab=gems/);
@@ -46,6 +48,14 @@ test('every patrol of Acts IV and V is finished once, at a bounded weight',async
    assert.ok(after>=before,a.type);
    assert.ok(after<9e4,a.type+' '+after);
   }
+ }
+});
+
+test('every creature under the river takes the same finish',()=>{
+ for(const type of Object.keys(bodies)){
+  const paint=new ShaderMaterial({uniforms:{clockTime:{value:0}}}),actor=carve(Object.assign(body({actors:new Group(),paint},type),{type}));
+  let n=0;actor.root.traverse(o=>{if(o.isMesh){assert.ok(o.geometry.attributes.position.array.every(Number.isFinite),type);n+=o.geometry.attributes.position.count/3}});
+  assert.ok(n<9e4,type+' '+n);
  }
 });
 
@@ -71,4 +81,16 @@ test('the packaged films borrow the giants, lords and firebird of the dioramas',
  }
  for(const name of ['colossus','thresher-rig'])assert.ok(swaps.some(([,from])=>from==='/shrine/'+name+'.mjs'),name);
  for(const name of ['cast','foes','bird-actor','phoenix'])assert.ok(swaps.some(([,from])=>from==='/lantern/'+name+'.mjs'),name);
+});
+
+test('Version 5 packs the dungeon and finds it from the title',()=>{
+ const stage=readFileSync(new URL('./tools/stage-diorama.mjs',import.meta.url),'utf8');
+ assert.match(stage,/dungeon:V\+'dungeon\/index\.html'/);
+ assert.equal(compass('dungeon.html').place.pathname,'/v4/dungeon/');
+ // Modules left out of the other pages must exist under the names given.
+ const names=stage.match(/const below=\[(.*?)\]/)[1].match(/[\w/]+/g);
+ assert.equal(names.length,5);
+ // The chapter list needs the run and the plan of each floor.
+ for(const name of ['run','generator','bestiary','shelf'])assert.ok(!names.includes(name),name);
+ for(const name of names)assert.ok(existsSync(new URL('./dist/dungeon/'+name+'.mjs',import.meta.url)),name);
 });

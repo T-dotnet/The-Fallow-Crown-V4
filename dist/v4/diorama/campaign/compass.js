@@ -14,10 +14,10 @@
   show:'/v3/show/',scene:'/v3/scene/',summons:'/v3/summons/',varda:'/v3/varda/',lantern:'/v3/lantern/',
   village:'/v4/town/',company:'/v4/company/stone.html',
   first:'/v4/first/',act:'/v4/acts/battle.html',choir:'/v4/choir/',ward:'/v4/varda/',works:'/v4/lantern/',phoenix:'/v4/lantern/',
-  gallery:'/v4/visit/'
+  dungeon:'/v4/dungeon/',gallery:'/v4/visit/'
  };
  const studies=['first','act','choir','ward','works','phoenix','company','village'];
- const plain={'':'menu',menu:'menu',map:'map',town:'village',diary:'diary',show:'show',scene:'scene',summons:'summons',prologue:'prologue',first:'first',glassfen:'first',choir:'choir',visit:'gallery',diorama:'gallery'};
+ const plain={'':'menu',menu:'menu',map:'map',town:'village',diary:'diary',show:'show',scene:'scene',summons:'summons',prologue:'prologue',first:'first',glassfen:'first',choir:'choir',visit:'gallery',diorama:'gallery',dungeon:'dungeon'};
  const file=real.pathname.slice((root+'game/').length).replace(/\.html$/,''),room=rooms[file]||rooms.menu;
  const params=()=>{const q=new URLSearchParams(real.search);q.delete('study');const s=q.toString();return s?'?'+s:''};
  const address=()=>real.origin+room+params()+real.hash;
