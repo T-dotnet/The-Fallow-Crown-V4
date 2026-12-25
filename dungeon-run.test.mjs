@@ -4,6 +4,9 @@ import {existsSync} from 'node:fs';
 import {dungeonBoard,taskOf,trials} from './dist/dungeon/generator.mjs';
 import {bossFloors,bosses,creatures,courtiers,boons,stacks,lastFloor,themeOf} from './dist/dungeon/bestiary.mjs';
 import {openRun,openFloor,heldFloor,singleFloor,bench,listed,hall,offers,clean,drawer} from './dist/dungeon/run.mjs';
+import {hired,campaignParty,everyone,lastTeam,pick,chosen} from './dist/dungeon/crew.mjs';
+import {formation} from './dist/lantern/book.mjs';
+import {mountHall,mountFloor} from './dist/dungeon/hall.mjs';
 import {list} from './dist/dungeon/shelf.mjs';
 import {trials as record} from './dist/trials/record.mjs';
 import {rules} from './dist/lantern/combat.mjs';
@@ -161,4 +164,80 @@ test('A single floor ignores a damaged save and an unknown number',()=>{
  for(const text of ['{','null','{"version":1,"floor":3}','{"version":1,"floor":99,"record":{"formation":{},"orders":[]}}']){
   const memory=store();memory.setItem(bench,text);assert.equal(heldFloor(memory),null);
  }
+});
+
+test('A run takes the companions chosen at the stairs and leaves the campaign party alone',()=>{
+ const profile={travellers:['archer','mage','guard','healer'],fielded:['archer','mage']},before=structuredClone(profile);
+ assert.deepEqual(hired(profile).map(c=>c.recruit),profile.travellers);
+ const start=campaignParty(profile);
+ assert.deepEqual(start,{party:['archer','mage'],at:0});
+ // The last two tapped are the two who come, each in the place they took.
+ const swapped=pick(start,'guard');
+ assert.deepEqual(swapped,{party:['guard','mage'],at:1});
+ assert.deepEqual(pick(swapped,'healer'),{party:['guard','healer'],at:0});
+ // A second tap sends someone back, and the empty place fills first.
+ const short=pick(swapped,'guard'),alone=pick(short,'mage');
+ assert.deepEqual(short,{party:[null,'mage'],at:0});
+ assert.deepEqual(pick(short,'archer'),{party:['archer','mage'],at:1});
+ assert.deepEqual(alone.party,[null,null]);
+ assert.deepEqual(chosen(pick(alone,'healer')),['healer']);
+ for(const [team,size] of [[swapped,3],[short,2],[alone,1]]){
+  const run=openRun({memory:store()});
+  assert.ok(run.begin(formation({...profile,fielded:chosen(team)},'dungeon',2),{seed:11}));
+  const heroes=rules(run.board()).start(run.formation()).units.filter(u=>u.side==='hero');
+  assert.deepEqual(heroes.slice(1).map(u=>u.recruit),chosen(team));assert.equal(heroes.length,size);
+  run.enter();assert.ok(fight(run).s.result);
+ }
+ // A name that was never hired is dropped, whatever the page sends.
+ assert.deepEqual(formation({...profile,fielded:['marshal','mage']},'dungeon',2).fielded,['mage']);
+ assert.deepEqual(profile,before);
+});
+test('The stairs offer hired companions and send the chosen ones down',async()=>{
+ const listeners={},root={innerHTML:'',addEventListener:(type,f)=>listeners[type]=f,querySelector:()=>null};
+ globalThis.document??={};
+ const memory=store(),dungeon=openRun({memory}),sent=[];
+ const press=dataset=>listeners.click({target:{closest:()=>({dataset})}});
+ const profile={travellers:['archer','mage','guard'],fielded:['mage']};
+ mountHall(root,{dungeon,open:true,title:'/',hard:false,profile,enter(){},
+  begin(options){sent.push(options);return dungeon.begin(formation({...profile,fielded:options.party},'dungeon',2),{seed:3})}});
+ // The first page only leads on to the company. Nothing starts until it is chosen.
+ assert.doesNotMatch(root.innerHTML,/data-pick/);
+ await press({do:'crew'});
+ const cards=()=>Object.fromEntries([...root.innerHTML.matchAll(/data-pick="(\w+)" aria-pressed="(\w+)"/g)].map(m=>[m[1],m[2]==='true']));
+ assert.deepEqual(cards(),{archer:false,mage:true,guard:false});
+ assert.match(root.innerHTML,/>Mara and Sela</);
+ await press({pick:'guard'});
+ assert.deepEqual(cards(),{archer:false,mage:true,guard:true});
+ assert.match(root.innerHTML,/>Mara, Sela and Tovin</);
+ await press({do:'back'});assert.doesNotMatch(root.innerHTML,/data-pick/);
+ await press({do:'crew'});
+ assert.deepEqual(cards(),{archer:false,mage:true,guard:true});
+ await press({pick:'mage'});
+ assert.match(root.innerHTML,/>Mara and Tovin</);
+ assert.equal(dungeon.run,null);
+ await press({do:'begin'});
+ assert.deepEqual(sent,[{hard:false,party:['guard']}]);
+ // Only the two who came are listed. An empty place is not another Mara.
+ assert.equal(root.innerHTML.match(/<ul class="dg-party".*?<\/ul>/)[0].match(/<li>/g).length,2);
+});
+test('A floor from the chapter list asks for a team, offers everyone and remembers it',async()=>{
+ const listeners={},root={innerHTML:'',addEventListener:(type,f)=>listeners[type]=f,querySelector:()=>null};
+ globalThis.document??={};
+ const memory=store(),sent=[],own={travellers:['archer','mage'],fielded:['archer','mage']},profile=everyone(own);
+ const press=dataset=>listeners.click({target:{closest:()=>({dataset})}});
+ mountFloor(root,{floor:3,profile,back:'/',memory,enter:party=>sent.push(party)});
+ assert.equal(root.innerHTML.match(/data-pick=/g).length,8);
+ assert.match(root.innerHTML,/Enter floor 3/);
+ press({pick:'torch'});press({pick:'marshal'});press({do:'begin'});
+ assert.deepEqual(sent,[['torch','marshal']]);
+ assert.deepEqual(lastTeam(profile,memory).party,['torch','marshal']);
+ const single=openFloor(3,formation({...profile,fielded:sent[0]},'dungeon',2),{memory});
+ const heroes=rules(dungeonBoard(listed,3)).start(single.formation()).units.filter(u=>u.side==='hero');
+ assert.deepEqual(heroes.slice(1).map(u=>u.recruit),['torch','marshal']);
+ for(const bad of ['{','null','["nobody"]']){
+  memory.setItem('fallow.dungeon.team.1',bad);
+  assert.ok(chosen(lastTeam(profile,memory)).every(id=>profile.travellers.includes(id)));
+ }
+ // The campaign still knows only the two it hired.
+ assert.deepEqual(own.travellers,['archer','mage']);
 });

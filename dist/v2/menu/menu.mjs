@@ -97,7 +97,9 @@ function update(){
  // first Act III order. A resumed earlier game still takes precedence.
  const arrival=prior?.complete&&!varda?.href&&!latest;
  const state=latest||prior;
- $('#map').href=editionURL(latest?.map||(arrival?'/varda/?v=2':'/v2/map/'));
+ // V4's title has no World Map entry.
+ const map=$('#map');
+ if(map)map.href=editionURL(latest?.map||(arrival?'/varda/?v=2':'/v2/map/'));
  const selected=latest?.chapter||(arrival?'feast':prior?.dest.id);
  $('#chapters').href=editionURL('/v2/acts/')+(selected?'#'+selected:'');
  $('#start').hidden=!state;
