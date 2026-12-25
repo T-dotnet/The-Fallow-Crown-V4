@@ -91,7 +91,8 @@ test('Version 5 packs the dungeon and finds it from the title',()=>{
  assert.match(stage,/menu:'\/v4\/menu\/index\.html'/);
  const title=readFileSync(new URL('./dist/v4/menu/index.html',import.meta.url),'utf8');
  assert.match(title,/folio-number" aria-label="Version 5"/);
- for(const id of ['new','save','load','chapters','map','settings','guide'])assert.ok(title.includes('id="'+id+'"'),id);
+ for(const id of ['new','save','load','chapters','settings','guide'])assert.ok(title.includes('id="'+id+'"'),id);
+ assert.doesNotMatch(title,/id="map"|World Map|v4\/summons\//);
  // Modules left out of the other pages must exist under the names given.
  const names=stage.match(/const below=\[(.*?)\]/)[1].match(/[\w/]+/g);
  assert.equal(names.length,5);
