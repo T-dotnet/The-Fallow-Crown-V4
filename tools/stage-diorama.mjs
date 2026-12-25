@@ -81,7 +81,7 @@ const sheet="\nfunction sheet(room,name){const up=name.match(/^\\.\\.\\/(.*)$/);
 const define={location:'__place','globalThis.location':'__place','window.location':'__place','document.location':'__place','document.referrer':'__place.from'};
 const inline=s=>s.replace(/(?<![.\w'"/-])location\b(?![\w'"-])/g,'__place');
 const bundle=(entryPoints,{imports={},scopes={}},{shut=[],...rest})=>esbuild.build({
- entryPoints:Object.fromEntries(Object.entries(entryPoints).map(([k,f])=>[k,D+f])),bundle:true,format:'esm',target:'es2022',minifyWhitespace:true,legalComments:'none',define,outdir:O+'/js',logLevel:'error',...rest,
+ entryPoints:Object.fromEntries(Object.entries(entryPoints).map(([k,f])=>[k,D+f])),bundle:true,format:'esm',target:'es2022',minifyWhitespace:true,minifySyntax:true,legalComments:'none',define,outdir:O+'/js',logLevel:'error',...rest,
  plugins:[{name:'crown',setup(b){
   b.onResolve({filter:/^[./]/},a=>{
    if(a.kind==='entry-point')return;
