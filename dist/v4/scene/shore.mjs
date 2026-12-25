@@ -142,7 +142,8 @@ const heroic={
  stormlift:[storm,storm,spire,storm],daybreak:[spire,brazier,spire,brazier]
 };
 
-const under={crypt:[ruin,glacier,ruin,marsh],foundry:[brazier,seam,storm,brazier],court:[spire,storm,spire,ruin],keep:[harbour,ruin,spire,reeds]};
+const under={crypt:[ruin,glacier,ruin,marsh],foundry:[brazier,seam,storm,brazier],court:[spire,storm,spire,ruin],keep:[harbour,ruin,spire,reeds],
+ gate:[harbour,ruin,spire,reeds],abbey:[skiff,spire,ruin,reeds],falls:[ruin,harbour,spire,marsh]};
 
 export function outerShore(art,{act,id,theme,heroic:challenge,name,centre:[cx,cz],size:[w,d]},level){
  const motifs=theme?under[theme]:challenge?heroic[id]:shores[act][id];
@@ -175,7 +176,7 @@ export function outerShore(art,{act,id,theme,heroic:challenge,name,centre:[cx,cz
    for(let j=0;j<6;j++){
     const q=shift(p,r(-.46,.41)*k,0,side*k*(1.25+j*.271));
     const w=k*r(.26,.54)*(1-j*.107);
-    const frozen=act===2||id==='rimeway'||id==='archive';
+    const frozen=act===2&&!theme||id==='rimeway'||id==='archive';
     crag(batch,r,shift(q,0,w*.38),w*1.31,w,w*.5,frozen?r.pick(ice.slice(2,5)):r.pick(slate));
     if(!frozen&&act!==4&&j%2===0)rush(batch,r,shift(q,0,w*.29),w*1.32,9);
    }

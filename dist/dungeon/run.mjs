@@ -139,7 +139,7 @@ export function heldFloor(memory){
 }
 // The page's own hall: the current run's, or a named one for a preview.
 export function hall(params){
- if(params?.has('siege'))return siegeBoard();
+ if(params?.has('siege'))return siegeBoard(params.get('siege')||'keep');
  const run=openRun().run,seed=Number(params?.get('seed')),floor=Number(params?.get('floor'));
  if(params?.has('capture')&&Number.isSafeInteger(seed)&&floor>=1)return dungeonBoard(seed,floor);
  if(singleFloor(floor))return dungeonBoard(listed,floor);

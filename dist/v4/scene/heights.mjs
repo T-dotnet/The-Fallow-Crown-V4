@@ -1,4 +1,5 @@
 import {byId} from '../../lantern/story.mjs';
+import {sites} from '../../siege/board.mjs';
 
 // Measure the waterline around each district, including the moving
 // parts at its edges. The camera also needs the highest points of the
@@ -59,10 +60,11 @@ const under={
  hall:[[0,5.6,-7.4],...pair(5.6,5.9,-8.3),...pair(7,3.2,-4.9)],
  court:[[0,7.8,-7.6],...pair(5.9,4.9,-7),...pair(7,3.2,-4.9)]
 };
-// Harrow Keep fills a tray more than twice as wide and twice as deep.
-const keep={...tray('Harrow Keep',15.4,18.2,14.4,[[2,15.5,-15.2],[-4.6,12.4,-14.5],[7,10.6,-14.1],...pair(11.6,11.2,-14.2)]),chamfer:2.3,scale:2};
+// A stronghold brings its own tray. Harrow Keep's is more than twice as wide.
+// The table takes the pigment of the chapter whose number it carries.
+const stronghold=({title,size,peaks,scale,chamfer,table=1})=>({act:table,...tray(title,...size,peaks),...(chamfer?{chamfer}:{}),...(scale?{scale}:{})});
 export function heightsProfile({id,heroic:challenge,dungeon,rig}){
- if(dungeon?.siege)return {id,act:5,theme:dungeon.theme,...keep};
+ if(dungeon?.siege)return {id,theme:dungeon.place,...stronghold(sites[dungeon.place])};
  if(dungeon){
   const peaks=dungeon.floor===15?[...heroic.stormlift.peaks,...heroic.daybreak.peaks,[0,10.2,-7.6]]:
    challenge?heroic[rig].peaks:under[dungeon.theme==='court'?'court':'hall'];

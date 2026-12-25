@@ -4,10 +4,7 @@ import {bird} from './flight.mjs';
 
 // The central water chapel spans the race. Its breast is open, so the
 // flags on either side still show against the gold from a low camera.
-export function ford({piece,small}){
- const ford=[5.836,4.317,-1.547];
- bird(piece,'Ford swift',ford,.636,.769);
- if(!small)bird(piece,'Yearling',shift(ford,.309,-.167,.464),.506,-.236);
+export function raceChapel({piece,small}){
  piece('Alder Ford · chapel over the race',[-.95,2.915,-4.046],0,(m,joint)=>{
   for(const s of sides){
    for(const z of [-.21,.224]){
@@ -43,6 +40,12 @@ export function ford({piece,small}){
    }
   },sway(.4));
  });
+}
+export function ford({piece,small}){
+ const ford=[5.836,4.317,-1.547];
+ bird(piece,'Ford swift',ford,.636,.769);
+ if(!small)bird(piece,'Yearling',shift(ford,.309,-.167,.464),.506,-.236);
+ raceChapel({piece,small});
  // The orders lie on a little customs table under a gilded hanging sign.
  piece('Crown customs · sealed orders',[5.59,0,1.107],-.64,(m,joint)=>{
   boards(m,[0,.675,0],1.43,1.081);

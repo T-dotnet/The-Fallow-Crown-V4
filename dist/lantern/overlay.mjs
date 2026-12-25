@@ -136,11 +136,11 @@ function floorResult(s,c,win,settlement){
  const heroes=squad(s).length,caption=win?parts('Round '+s.round,heroes+' '+(heroes===1?'hero':'heroes')+' standing'):
   s.round>s.limit?'Time ran out after '+s.limit+' rounds.':'The company fell in round '+s.round+'.';
  const alone=after?.stage==='floor',last=!alone&&win&&floor===15,ended=!win&&after?.stage==='lost';
- if(c.siege)return resultSheet({won:win,id:'lo-title',chapter:c.subtitle+' · '+c.title,caption,title:win?'Castle taken':'Siege broken',
-  error:failed?'Could not save this result. Check storage or other open tabs.':'',copy:win?'':'Your company is unhurt. Try the siege again.',
-  primary:route(win?'atlas':'again',win?'Return to the title':'Try again',win?'play':'replay','class="resolve" data-primary'),
+ if(c.siege)return resultSheet({won:win,id:'lo-title',chapter:c.subtitle+' · '+c.title,caption,title:win?c.board.dungeon.words.taken:'Driven back',
+  error:failed?'Could not save this result. Check storage or other open tabs.':'',copy:win?'':'Your company is unhurt. Try again.',
+  primary:route(win?'atlas':'again',win?'Choose a battle':'Try again',win?'play':'replay','class="resolve" data-primary'),
   secondary:win?route('again','Play again','replay'):route('atlas','Leave','map'),
-  extra:'<section class="lo-spoils"><p>'+esc(c.tip)+'</p></section>',label:'About this siege'});
+  extra:'<section class="lo-spoils"><p>'+esc(c.tip)+'</p></section>',label:'About this battle'});
  const label=alone?win?'Choose a floor':'Try again':last?'See your victory':win?'Continue':ended?'See your run':'Return to the stairs';
  return resultSheet({won:win,id:'lo-title',chapter:'Floor '+floor+' · '+c.title,caption,
   title:last?'Dungeon cleared':win?trial?'Boss defeated':'Floor cleared':ended?'The run is over':'Floor lost',

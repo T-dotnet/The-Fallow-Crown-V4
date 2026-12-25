@@ -2,11 +2,17 @@
 // goes back to it unchanged. A new player brings the opening party.
 import {orders} from '../dungeon/run.mjs';
 
-export const drawer='fallow.siege.1';
+// Each stronghold keeps its own battle, so one can wait while another is fought.
+export const drawerOf=place=>'fallow.siege.'+(place==='keep'?'1':place+'.1');
+export const drawer=drawerOf('keep');
+export function waiting(place,memory){
+ try{return !!JSON.parse((memory??globalThis.localStorage).getItem(drawerOf(place)))?.record}catch{return false}
+}
 const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 // The gifts and stores that every company brings to the river bank.
 export const stores={boons:['marrow','whetstone','boots','cistern'],supplies:6};
-export function openSiege(company,{memory}={}){
+export function openSiege(company,{memory,place='keep'}={}){
+ const drawer=drawerOf(place);
  const storage=()=>memory??globalThis.localStorage;
  let record=null;
  try{

@@ -93,7 +93,7 @@ export function verb(b,s,q){
 }
 export function objective(b,s){
  const {task,floor,keeper}=b.dungeon,boss=find(s,'boss');
- if(s.result)return s.result==='win'?b.dungeon.siege?'Castle taken':'Hall cleared':s.round>s.limit?'Time ran out':'The company fell';
+ if(s.result)return s.result==='win'?b.dungeon.siege?b.dungeon.words.taken:'Hall cleared':s.round>s.limit?'Time ran out':'The company fell';
  if(b.dungeon.siege)return siege.objective(b,s);
  if(task==='rout'||s.solved)return (s.solved?'Shells broken · ':'')+'Creatures left · '+wardens(s).length;
  if(task==='sigils')return 'Sigils '+s.bells.length+'/'+b.controls.length+' · “'+b.dungeon.clue+'”';
@@ -246,7 +246,7 @@ export function newRound(b,s,emit){
 }
 // Archers on a wall hit harder, and those below them hit less hard.
 export const slope=(b,from,to)=>b.dungeon.siege?siege.slope(b,from,to):0;
-export const victory=b=>b.dungeon.floor===15?'The Hollow King is no more':b.heroic?b.dungeon.trial.name.split(',')[0]+' defeated':b.chapter.title+(b.dungeon.siege?' · Taken':' · Cleared');
+export const victory=b=>b.dungeon.floor===15?'The Hollow King is no more':b.heroic?b.dungeon.trial.name.split(',')[0]+' defeated':b.chapter.title+(b.dungeon.siege?' · Won':' · Cleared');
 
 // ---- Warnings
 // Extra squares for the techniques only these creatures know.

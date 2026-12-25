@@ -11,6 +11,7 @@
 // is open water or a solid prop. A flight of up to 2 is a stair. More is a ladder.
 import {survey,furnish} from '../dungeon/generator.mjs';
 import {creatures,courtiers} from '../dungeon/bestiary.mjs';
+import {places} from './places.mjs';
 
 export const scale=2;
 const levels=[
@@ -88,7 +89,7 @@ const garrison=[
 
 // The part of the castle that a tile belongs to. The scenery dresses each
 // part in its own ground, and the tile card gives its name.
-export function part({row,col,level}){
+function part({row,col,level}){
  if(row>=18)return level>2?'engine':level===2?'camp':'bank';
  if(row>=16&&level<4)return col>9?'gate':'breach';
  if(row>=10){
@@ -111,28 +112,46 @@ const names={bank:'River bank',camp:'Siege camp',engine:'Siege tower',gate:'Gate
  keep:'Palace terrace',chapel:'Church roof',barracks:'Barracks roof',court:'Cathedral court'};
 const spans={M:'Drawbridge',N:'Drawbridge',T:'Boarding bridge'};
 
+const keep={title:'Harrow Keep',subtitle:'Castle siege',front:'CCRTRC',limit:40,keeper:'Voivode',taken:'Castle taken',scale,
+ aim:'Defeat the Voivode, then open the barred door on the great tower.',
+ tip:'Ram the shut gate, climb the fallen wall to the west, or take the siege tower onto the wall. Free the three captives and they fight for you. High ground adds 3 damage.',
+ hint:'Ram the gate at M18, climb the fallen wall at F18, or take the ladder at T22.',climb:'Climb to the great tower and defeat the Voivode.',
+ levels,stairs,cables,spans,span:'Fallen wall',marks,home,party,goal,door:'Barred door',works,guards:garrison,part,names,
+ // Brick outside, limewash inside. The inner wall stands on the crag.
+ brick:t=>t.row>=10||(t.col<3||t.col>22)&&t.row>2,crag:t=>t.level>=7&&t.row>=9&&t.row<11,
+ // Round towers and the siege tower: x, z, radius and height. The camera looks past them.
+ masses:[-1,1].flatMap(s=>[[s*2.02,5.55,1.1,4.35],[s*12.05,5.5,1.3,4.35],[s*12.35,-.2,1.12,3.6],[s*12.35,-6.4,1.12,4.5]]).concat([[7,7.1,1,3.6]]),
+ peaks:[[2,15.5,-15.2],[-4.6,12.4,-14.5],[7,10.6,-14.1],[-11.6,11.2,-14.2],[11.6,11.2,-14.2]],size:[15.4,18.2,14.4],chamfer:2.3,table:2};
+export const sites=Object.freeze({keep,...places});
+export const placeOf=id=>Object.hasOwn(sites,id)?id:'keep';
+
 const freeze=Object.freeze,list=(a=[])=>freeze([...a]);
-let made;
-export function siegeBoard(){
- if(made)return made;
- const spawns=Object.fromEntries(garrison.map(g=>[g.key,g.at]));
- const raw=survey({home,spawns,levels,marks,stairs,sites:{[goal]:'Barred door'},types:{'.':'Flagstone',r:'Rubble'}});
- const {bridges,positions,cells}=furnish(raw,cables,t=>t.name==='Flagstone'?names[part(t)]:t.name,t=>spans[t.id[0]]||'Fallen wall');
+const made={};
+export function siegeBoard(id='keep'){
+ id=placeOf(id);
+ if(made[id])return made[id];
+ const d=sites[id],{goal,home,party,works,limit}=d;
+ const foes=d.guards.map(g=>Array.isArray(g)?guard(...g):g),spawns=Object.fromEntries(foes.map(g=>[g.key,g.at]));
+ const raw=survey({home,spawns,levels:d.levels,marks:d.marks,stairs:d.stairs,sites:{[goal]:d.door},types:{'.':'Flagstone',r:'Rubble'}});
+ // Every tile knows its part of the castle and what its walls are made of.
+ const field=raw.field.map(t=>({...t,zone:d.part(t),brick:!!d.brick(t),crag:!!d.crag?.(t)}));
+ const name={...names,...d.names};
+ const {bridges,positions,cells}=furnish({...raw,field},d.cables,t=>t.name==='Flagstone'?name[t.zone]:t.name,t=>d.spans[t.id[0]]||d.span);
  const cell=q=>positions[q],marked=glyph=>list(cells.filter(c=>c.glyph===glyph).map(c=>c.id));
  const controls=list([goal]);
- const chapter=freeze({id:'dungeon',dungeon:true,siege:true,act:5,number:1,element:'earth',title:'Harrow Keep',subtitle:'Castle siege',
-  goal:'Defeat the Voivode, then open the barred door on the great tower.',
-  tip:'Ram the shut gate, climb the fallen wall to the west, or take the siege tower onto the wall. Free the three captives and they fight for you. High ground adds 3 damage.',opening:list()});
- made=freeze({...raw,id:'dungeon',revision:1,width:levels[0].length,height:levels.length,scale,boss:false,contract:false,
-  dungeon:freeze({siege:true,seed:1,floor:12,limit:40,task:'vault',theme:'keep',shape:'castle',foes:freeze(garrison.map(freeze)),trial:null,
+ const chapter=freeze({id:'dungeon',dungeon:true,siege:true,act:5,number:1,element:'earth',title:d.title,subtitle:d.subtitle,
+  goal:d.aim,tip:d.tip,opening:list()});
+ return made[id]=freeze({...raw,id:'dungeon',revision:1,width:d.levels[0].length,height:d.levels.length,...(d.scale?{scale:d.scale}:{}),boss:false,contract:false,
+  dungeon:freeze({siege:true,place:id,seed:1,floor:12,limit,task:'vault',theme:'keep',shape:'castle',foes:freeze(foes.map(freeze)),trial:null,
    clue:'',answer:list(),lit:list(),keeper:'mire',
-   works:freeze({...works,gate:list(works.gate),cages:list(works.cages),oil:list(works.oil)})}),
-  chapter,fronts:'CCRTRC',
+   masses:freeze(d.masses||[]),
+   words:freeze({keeper:d.keeper,hint:d.hint,climb:d.climb,taken:d.taken}),
+   works:freeze({...works,gate:list(works.gate),cages:list(works.cages),oil:list(works.oil),flood:list(works.flood)})}),
+  chapter,fronts:d.front,
   party:list(party),spawn:freeze({mara:home,ivo:party[0],sela:party[1],...spawns}),spawns:freeze(spawns),
   positions,cells,field:cells,cell,point:q=>cell(q)?.p,types:freeze(raw.types),plan:list(raw.plan),
   stairs:list(raw.stairs.map(list)),bridges,causeway:list(),ramps:list(),goals:controls,goal,controls,bells:controls,
   anchors:list(),sluices:list(),workers:list(),crossings:list(),relays:list(),conductors:list(),
   nests:list(),lanes:list(),charge:list(),evacuees:list(),lanterns:list(),pools:marked('~'),reeds:marked('r'),rune:marked('+')[0],
   seaLevels:list([.032,.137,.335]),oldIds:freeze({}),vista:undefined});
- return made;
 }

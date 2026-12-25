@@ -143,7 +143,7 @@ function frond(m,r,origin,azimuth,reach,length,shade,painted){
   }
  }
 }
-function willow(m,painted){
+export function willow(m,painted){
  const r=rng(4390723),pt=(x,y,z)=>shift(willowSeat,x,y,z);
  const bough=painted?paintedBranch:branch;
  for(let i=0;i<10;i++){
@@ -351,6 +351,11 @@ void main(){
   c+=vec3(.247,.207,.102)*gleam*ridge;
   c+=vec3(.178,.309,.051)*smoothstep(.188,.451,colour.g)*(.41+.86*gleam);
   c+=vec3(.173,.087,.035)*(dry-.54);
+  #ifdef OWN_LEAF
+  // Copper, amber and green crowns keep their pigment under the same brush.
+  c=colour*(.56+.62*smoothstep(.1,.95,.55*direct+.5*abs(light)+.8*(load-.54)+.5*(dry-.54)));
+  c+=colour*vec3(.5,.42,.2)*gleam*(.35+.65*direct);
+  #endif
  }else if(kind<1.5){
   c*=.792+.45*direct+.221*max(0.,light);
  }else{
@@ -405,13 +410,13 @@ void main(){
  p+=vec3(.562*cos(turn),sin(turn),.43)*uv.x+vec3(-sin(turn),cos(turn),.51*cos(.59*turn))*uv.y;
  life=smoothstep(.0,.116,age)*(1.-smoothstep(.724,.999,age));
  colour=pigment*(.821+.214*cos(turn));
- gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
 }`;
 const driftFragment=`
 varying vec3 colour;
 varying float life;
 void main(){gl_FragColor=vec4(colour,life);}`;
-function castOff(root,clock){
+export function castOff(root,clock){
  const r=rng(8514074),m=new Forge(),flight=[];
  for(let i=0;i<42;i++){
   const p=shift(willowSeat,r(-1.701,1.521),r(2.084,3.682),r(-1.181,.849));
@@ -430,14 +435,21 @@ function castOff(root,clock){
  mesh.name='Leaves above the west stair';return mesh;
 }
 
-export function grove(art){
- const court=group(art.solids),air=group(art.hidden??art.stage);
- const crown=new Forge(),banks=new Forge();
- willow(crown,art.illumination);understory(banks,art.illumination);
+// The paint for foliage. A leaf in front of a fighter dissolves, so a crown
+// can hang over the board. Six places are protected at one time.
+export function foliage(art,own=false){
  const clock={value:0},positions=Array.from({length:6},()=>new T.Vector4(0,0,0,0));
  const uniforms={...art.u,windTime:clock,protect:{value:positions},closeView:{value:0},focus:{value:new T.Vector3()}};
  const paint=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,side:T.DoubleSide});
  if(art.illumination)paint.defines.DUSK=1;
+ if(own)paint.defines.OWN_LEAF=1;
+ return {clock,positions,uniforms,paint};
+}
+export function grove(art){
+ const court=group(art.solids),air=group(art.hidden??art.stage);
+ const crown=new Forge(),banks=new Forge();
+ willow(crown,art.illumination);understory(banks,art.illumination);
+ const {clock,positions,uniforms,paint}=foliage(art);
  const tree=crown.bake(court,paint);tree.name='The willow at the western crossing';
  const ivy=banks.bake(court,art.paint);ivy.name='Copper rushes and red ivy';
  const leaves=castOff(air,clock);

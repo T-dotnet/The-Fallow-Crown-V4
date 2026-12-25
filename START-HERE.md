@@ -166,7 +166,14 @@ The game stores one autosave and four manual slots in this browser on this devic
 
 ### Castle Siege
 
-**Harrow Keep** is one battle on a 26×25 board, more than four times the area of a dungeon hall. It is a river kremlin: brick walls outside, a white cathedral with onion domes inside, and sixteen levels of height between the bank and the great tower. Choose **Castle Siege** on the title screen. It is open from the start and uses your current company. Nothing you win or lose there changes the campaign.
+Four sieges wait behind **Castle Siege** on the title screen. Each is one battle with its own save, so one can wait while you fight another.
+
+- **Harrow Keep** is the great castle described below.
+- **The Red Gate** is a brick wall over a moat, at the size of a dungeon hall. Ram the gate at G9 or H9, or climb the ladder from the raft. The Oil Keeper and a stone thrower defend it.
+- **Abbey of the Nine Bells** is a monastery. Its church stays barred until you climb the belfry and ring the great bell at K1. The stroke hurts every guard and cancels the attacks they were preparing.
+- **Veil Falls** climbs twenty levels beside a waterfall. On even rounds the river sweeps both crossings, and the squares are marked a round ahead.
+
+**Harrow Keep** is a 26×25 board, more than four times the area of a dungeon hall. It is a river kremlin: brick walls outside, a white cathedral with onion domes inside, and sixteen levels of height between the bank and the great tower. It is open from the start and uses your current company. Nothing you win or lose there changes the campaign.
 
 - **Three ways in.** Ram the shut gate at M18 or N18 four times, climb the fallen wall to the west, or take the siege tower onto the wall. Anyone already inside can lift the bar in one go.
 - **Three captives.** Companions who did not come with you wait in cages at W13, D7 and X2. Stand beside a cage and spend 1 AP. They join you at once with full AP.
@@ -177,7 +184,7 @@ The game stores one autosave and four manual slots in this browser on this devic
 - Defeat the Voivode, then open the barred door on the great tower. You have 40 rounds.
 - The siege saves after every order and resumes where you left it.
 
-`dist/siege/` holds the board, the rules, the scenery and the save. To look at the castle without starting a siege, open `/v4/dungeon/?capture&siege`.
+`dist/siege/` holds the boards (`board.mjs` and `places.mjs`), the rules, the scenery and the saves. The willow, the alders and the water race come from Glassfen and Alder Ford. `/v4/dungeon/?sieges` opens the list, and `/v4/dungeon/?capture&siege=falls` shows a map without starting a siege. The names are `keep`, `gate`, `abbey` and `falls`.
 
 ### Hard Mode and Dungeon Mode
 

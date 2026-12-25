@@ -11,7 +11,7 @@ const title=route('/v2/menu/');
 const arts={crypt:'rimeway',foundry:'kiln',court:'daybreak',keep:'rampart'};
 const dungeon=openRun();
 // The title opens the castle by name, and to everyone.
-const siege=q.has('siege');
+const siege=q.has('siege'),choosing=q.has('sieges');
 // The chapter list opens one floor. Without a number this is the run.
 const single=!capture&&!siege&&unlocked()?singleFloor(q.get('floor')):0;
 const battle=capture||siege||single||q.get('screen')==='battle'&&unlocked()&&active(dungeon.run)&&dungeon.run.stage!=='boon';
@@ -47,7 +47,7 @@ async function play(){
  step(load,'hud');
  const [{playBattle},{battleSettings},{profile,kit}]=await Promise.all([import('../lantern/battle.mjs'),import('../v2/preferences.mjs'),company(),
   ...['hud','overlay','battle'].map(name=>file('../lantern/'+name+'.css'))]);
- const alone=siege?openSiege(kit):single&&openFloor(single,kit);
+ const alone=siege?openSiege(kit,{place:hall.place}):single&&openFloor(single,kit);
  if(!capture&&!alone&&!dungeon.enter())throw Error('The run could not be saved.');
  document.title=(siege?chapter.subtitle:'Floor '+hall.floor)+' · '+chapter.title+' · The Fallow Crown';
  Object.assign(document.body.dataset,{version:'2',page:'battle',chapter:'dungeon'});
@@ -57,8 +57,15 @@ async function play(){
   formation:()=>capture&&!siege?{...kit,turnOrder:'party',dungeon:{seed:hall.seed,floor:hall.floor}}:(alone||dungeon).formation(),
   checkpoint:(id,start,log,s)=>(alone||dungeon).checkpoint(start,log,s),after:()=>alone?alone.after():({stage:dungeon.run.stage,lamps:dungeon.run.lamps})};
  const cleanup=await playBattle(root,{book,prefs:battleSettings('2'),edition:2,id:'dungeon',capture,ready:opened,
-  step:name=>step(load,name),go:to=>alone?location[to==='again'?'reload':'assign'](siege?title:route('/v2/acts/')+'#floor-'+single):location.replace(here())});
+  step:name=>step(load,name),go:to=>alone?location[to==='again'?'reload':'assign'](siege?here({sieges:''}):route('/v2/acts/')+'#floor-'+single):location.replace(here())});
  addEventListener('pagehide',()=>cleanup?.(),{once:true});
+}
+// Four strongholds, each with its own picture and its own saved battle.
+async function choose(){
+ const [{mountSieges}]=await Promise.all([import('../siege/choose.mjs'),file('../siege/choose.css')]);
+ document.body.dataset.page='sieges';document.title='Castle Siege · The Fallow Crown';
+ mountSieges(root,{title,open:place=>here({siege:place})});
+ opened();
 }
 async function hall(){
  step(load,'hud');
@@ -74,4 +81,4 @@ async function hall(){
  addEventListener('storage',e=>{if(!e.key||e.key===drawer)location.reload()});
 }
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-await (battle?play():hall());
+await (choosing?choose():battle?play():hall());

@@ -1,11 +1,13 @@
 // Harrow Keep, a river kremlin in brick, whitewash, timber and gold leaf. The survey decides where every wall
 // stands. This file only dresses it, so the scenery cannot block a tile.
-import {TAU,PI,zero,arc,shift,smooth,mix,sin,tint,STONE,METAL,GLAZE,GLOW,WOOD,CLOTH,gilt} from '../shrine/forge.mjs';
-import {arch,pennon,chain,crag,strut,star,local} from '../shrine/road-craft.mjs';
+import {TAU,PI,rng,zero,arc,shift,smooth,mix,sin,tint,STONE,METAL,GLAZE,GLOW,WOOD,CLOTH,gilt} from '../shrine/forge.mjs';
+import {arch,pennon,chain,crag,strut,star,local,stamp} from '../shrine/road-craft.mjs';
 import {banks,firepot} from '../lantern/land-tools.mjs';
 import {incline} from '../lantern/land-road.mjs';
 import {makeLand} from '../lantern/land.mjs';
-import {part} from './board.mjs';
+import {cliff,buttress} from './cliffs.mjs';
+import {grove} from './trees.mjs';
+import {onion as gilded,casement,mosaic} from '../v3/settlements/goldsmith.mjs';
 
 const look={
  kind:'firebird',act:'Harrow Keep',dusk:.24,mist:.022,horizon:'55525f',sunrise:'e0a674',sky:'4a5a80',deep:'10283c',shoal:'2c6a72',
@@ -13,9 +15,8 @@ const look={
  lacquer:'56606e',leaf:'c9d2dc',glow:'ffb84a',metal:'8a6a3c',skyDistance:20,flame:[0,1.9,3.5]
 };
 // Brick outside, limewash inside. The church carries the gold.
-const brick=['6e2f27','75362c','662a24','7a3b30'],trim=['b9bec8','c3c8d2','aeb4bf','c3c8d2'],lime=['b4bac5','bdc3ce','a9b0bc','c4cad4'],domes=['2d4f8e','2f7a5b','2d4f8e','2f7a5b'],tent=['2f6a55','367560','295d4b'];
-const outside=t=>t.row>=10||(t.col<3||t.col>22)&&t.row>2;
-const red='9a1f22',oak=['5d3a26','6e462c','4d3022'],slate=['3d4660','47506c','343c54'],tiles=['7a3a2c','8a4634','6b3227'];
+export const brick=['6e2f27','75362c','662a24','7a3b30'],trim=['b9bec8','c3c8d2','aeb4bf','c3c8d2'],lime=['b4bac5','bdc3ce','a9b0bc','c4cad4'],domes=['2d4f8e','2f7a5b','2d4f8e','2f7a5b'],tent=['2f6a55','367560','295d4b'];
+export const red='9a1f22',oak=['5d3a26','6e462c','4d3022'],slate=['3d4660','47506c','343c54'],tiles=['7a3a2c','8a4634','6b3227'];
 const rock=['5a5450','655e58','4e4945','6c655d'],plaster=['a39a82','aba28a','999079'];
 const sides=[[1,0],[-1,0],[0,1],[0,-1]];
 // Plain ground, one quiet colour for each part of the castle. GLAZE keeps
@@ -23,24 +24,27 @@ const sides=[[1,0],[-1,0],[0,1],[0,-1]];
 const grounds={bank:['59624c','5f6851','535c47'],camp:['6b6047','72674d'],engine:oak,breach:['6a665f','615d57'],gate:['585c62','5e6268'],
  yard:['68655c','6e6b61','625f57'],terrace:['7b7a74','84837c'],court:['5c674e','626d53','566149'],steps:['878d95','8f959d'],gate2:['6f747c','777c84'],
  walk:['868c94','8d939b'],tower:['8f949f','969ba6'],keep:['7a7f8c','818693'],hall:['8a8f9c','9196a2'],great:['999ead','a1a6b4'],
+ raft:oak,garden:['5c674e','626d53','566149'],porch:['8a8f9c','9196a2'],belfry:['8f949f','969ba6'],cells:tiles,shrine:['7b7a74','84837c'],
+ shore:['8a7f68','958a72','7e745f'],ledge:['6d8243','778c4a','647a3e'],crown:['648040','6e8a47','5a763b'],
  stable:['7d6a42','87734a','74623c'],smithy:tiles,barracks:tiles,chapel:tent};
-const roofs=['stable','smithy','barracks','chapel','engine'];
+const rocky=['shore','ledge','crown'],grassy=['bank','court','garden','ledge','crown'];
+const roofs=['cells','raft','stable','smithy','barracks','chapel','engine'];
 const cobbled=['yard','gate','gate2','terrace'];
 
 function paving(ctx){
  const {board:b,base:m,r,k}=ctx;
  for(const t of b.cells){
   if(t.kind==='bridge')continue;
-  const {p,x,y,z}=t,kind=part(t),tone=r.pick(grounds[kind]);
-  if(kind!=='engine')m.box([x,y*.5-.12,z],[.99,y+.04,.99],k.wall[0],STONE);
+  const {p,x,y,z}=t,kind=t.zone,tone=r.pick(grounds[kind]);
+  if(kind!=='engine'&&kind!=='raft')m.box([x,y*.5-.12,z],[.99,y+.04,.99],rocky.includes(kind)?'4a5058':k.wall[0],rocky.includes(kind)?GLAZE:STONE);
   if(cobbled.includes(kind)){
    // Four worn setts to a square.
    for(const u of [-1,1])for(const v of [-1,1])m.box(shift(p,u*.248,-.05,v*.248),[.484,.1,.484],tint(tone,r(.95,1.05)),GLAZE);
   }else if(roofs.includes(kind)){
    // Boards, thatch or tiles laid in courses across the roof.
    for(let i=0;i<4;i++)m.box(shift(p,0,-.05,-.375+i*.25),[.99,.1+.012*(i%2),.238],tint(r.pick(grounds[kind]),r(.94,1.06)),GLAZE);
-  }else m.box(shift(p,0,-.05),[kind==='bank'||kind==='court'?1:.982,.1,kind==='bank'||kind==='court'?1:.982],tone,GLAZE);
-  if(kind==='bank'||kind==='court')for(let i=0;i<3;i++){
+  }else m.box(shift(p,0,-.05),[grassy.includes(kind)?1:.982,.1,grassy.includes(kind)?1:.982],tone,GLAZE);
+  if(grassy.includes(kind))for(let i=0;i<3;i++){
    const q=shift(p,r(-.4,.4),.002,r(-.4,.4)),w=r(.05,.11);
    m.tri(q,shift(q,w,.004,w*.4),shift(q,w*.3,.004,-w),tint(tone,1.18),GLAZE);
   }
@@ -55,7 +59,8 @@ function paving(ctx){
    if(h<.24)continue;
    const a=Math.atan2(dx,dz),P=local(p,a),way=next&&b.stair(t.id,next.id);
    if(way&&t.level-next.level<=2){incline({...ctx,k:{...k,lacquer:'4c535e'}},P,a,h,false);continue}
-   if(kind!=='engine')face(ctx,t,kind,P,a,h,!next);
+   if(rocky.includes(kind))cliff(ctx,t,[dx,dz],h,!next);
+   else if(kind!=='engine'&&kind!=='raft')face(ctx,t,kind,P,a,h,!next);
    if(way)ladder(ctx,P,h);
   }
  }
@@ -74,7 +79,7 @@ function courses(m,r,k,P,a,from,to){
  }
 }
 // A row of keel-shaped gables, the crown of every Russian church wall.
-function kokoshnik(m,P,a,y,z=.56,w=.46){
+export function kokoshnik(m,P,a,y,z=.56,w=.46){
  for(const x of [-.25,.25]){
   const at=(u,v)=>P(x+u*w*.5,y+v*w,z),rim=[[-1,-.35],[-1,.12],[-.72,.42],[-.3,.62],[0,.92],[.3,.62],[.72,.42],[1,.12],[1,-.35]];
   for(let i=0;i<rim.length-1;i++){m.tri(at(0,0),at(...rim[i+1]),at(...rim[i]),i%2?'c4cad4':'b9c0cb',GLAZE);m.rod(at(...rim[i]),at(...rim[i+1]),.024,.024,gilt,METAL,5)}
@@ -91,7 +96,7 @@ const window=(m,k,P,a,y,lit,w=.2,tall=.36)=>{
 // the houses. The mix shows how tall each climb is at a glance.
 function face({base:m,r,k},t,kind,P,a,h,outer){
  if(kind==='bank'||kind==='camp'){m.box(P(0,-h*.5-.03,.49),[1,h-.02,.05],'4a4436',STONE,a);return}
- if(kind==='stable'||kind==='smithy'||kind==='barracks'){
+ if(kind==='cells'||kind==='stable'||kind==='smithy'||kind==='barracks'){
   m.box(P(0,-h*.5-.05,.495),[1,h-.1,.04],r.pick(plaster),GLAZE,a);
   m.box(P(0,-h+.12,.51),[1,.24,.07],k.wall[1],STONE,a);
   for(const x of [-.47,.47])m.box(P(x,-h*.5,.525),[.09,h,.05],oak[2],WOOD,a);
@@ -101,11 +106,11 @@ function face({base:m,r,k},t,kind,P,a,h,outer){
   return;
  }
  // The stone brush is always pale, so brick takes the glaze brush.
- const mat=outside(t)?GLAZE:STONE;
- k={...k,wall:outside(t)?brick:lime,stone:trim,mat};
+ const mat=t.brick?GLAZE:STONE;
+ k={...k,wall:t.brick?brick:lime,stone:trim,mat};
  m.box(P(0,-.13,.51),[1,.09,.08],k.stone[1],STONE,a);
  // Everything above the lower ward stands on the crag.
- const foot=t.level>=7&&!outer&&t.row>=9&&t.row<11?Math.max(0,h-.95):0,wall=foot?h-foot:h;
+ const foot=t.crag&&!outer?Math.max(0,h-.95):0,wall=foot?h-foot:h;
  courses(m,r,k,P,a,.17,wall);
  if(foot)for(let j=0;j<Math.ceil(foot/.42);j++)for(const x of [-.27,.27])
   m.box(P(x+r(-.05,.05),-wall-.42*(j+.5),.5+r(0,.1)+.05*j),[.6,.46,.2],r.pick(rock),STONE,a+r(-.12,.12));
@@ -121,14 +126,14 @@ function face({base:m,r,k},t,kind,P,a,h,outer){
  if(kind==='chapel'||kind==='great'||kind==='hall')kokoshnik(m,P,a,-.02);
 }
 // Battlements stand on the open edge of each wall, tower and stone roof.
-function battlements({board:b,base:m,r,k}){
+export function battlements({board:b,base:m,r,k}){
  for(const t of b.cells){
-  if(t.kind==='bridge'||!['walk','tower','keep','hall','great'].includes(part(t)))continue;
+  if(t.kind==='bridge'||!['walk','tower','keep','hall','great','belfry'].includes(t.zone))continue;
   for(const [dx,dz] of sides){
    const next=b.cell(b.near(t.id,dx,dz)),drop=t.level-(next?.level??0);
    if(next&&(t.links.includes(next.id)||next.kind==='bridge'||drop<1))continue;
    const a=Math.atan2(dx,dz),P=local(t.p,a);
-   const tone=outside(t)?brick:lime,mat=outside(t)?GLAZE:STONE;
+   const tone=t.brick?brick:lime,mat=t.brick?GLAZE:STONE;
    m.box(P(0,.06,.44),[1,.12,.13],r.pick(tone),mat,a);
    // Swallowtails, as on the walls of Moscow and Novgorod.
    for(const x of [-.32,.32]){
@@ -136,19 +141,19 @@ function battlements({board:b,base:m,r,k}){
     for(const s of [-1,1]){m.box(P(x+s*.105,.35,.44),[.11,.14,.14],r.pick(tone),mat,a);m.box(P(x+s*.105,.43,.44),[.13,.03,.17],trim[1],STONE,a)}
    }
    // Corbels carry the overhang on the towers.
-   if(['tower','great'].includes(part(t))&&drop>1)for(const x of [-.36,-.12,.12,.36])m.box(P(x,-.25,.57),[.1,.2,.14],trim[2],STONE,a);
+   if(['tower','great'].includes(t.zone)&&drop>1)for(const x of [-.36,-.12,.12,.36])m.box(P(x,-.25,.57),[.1,.2,.14],trim[2],STONE,a);
   }
  }
 }
 // Eight-pointed Orthodox cross. The lowest bar rises to the viewer's left.
-function cross(m,p,h){
+export function cross(m,p,h){
  const w=h*.052,bar=(y,l,tilt=0)=>m.rod(shift(p,-l*h,y*h+tilt*h,0),shift(p,l*h,y*h-tilt*h,0),w,w,gilt,METAL,6);
  m.rod(p,shift(p,0,h,0),w*1.15,w,gilt,METAL,6);bar(.86,.12);bar(.68,.29);bar(.36,.16,.07);
  m.oval(p,[h*.12,h*.12,h*.12],gilt,METAL,10,6);
 }
 // An onion dome on its drum. The belly is wider than the neck it stands on.
 const onion=[[0,.72],[.12,.9],[.34,1.08],[.6,1.12],[.86,1.0],[1.1,.76],[1.34,.46],[1.58,.23],[1.82,.09],[2.02,.03]];
-function cupola(m,p,w,drum,c,mat=GLAZE,stars=false){
+export function cupola(m,p,w,drum,c,mat=GLAZE,stars=false){
  const lit='ffc45e';
  m.lathe(p,[[0,w*.92],[.08,w*.92],[.1,w*.76],[drum-.14,w*.76],[drum-.08,w*.94],[drum,w*.94]],i=>lime[i%4],STONE,16);
  for(let i=0;i<8;i++){const a=i*TAU/8;
@@ -156,16 +161,17 @@ function cupola(m,p,w,drum,c,mat=GLAZE,stars=false){
   m.rod(arc(p,a+TAU/16,w*.79,.1),arc(p,a+TAU/16,w*.79,drum-.12),w*.05,w*.05,trim[1],STONE,6);
  }
  const o=shift(p,0,drum,0);
+ if(mat===METAL){gilded(m,o,w);return drum+w*3.3}
  m.ring(shift(o,0,.02,0),w*.7,w*.97,gilt,METAL,18);
  // Twelve gores with raised ribs catch the light as the camera turns.
- m.lathe(o,onion.map(([y,q])=>[y*w,q*w]),(j,i)=>mat===METAL?(i%2?gilt:'e9b84e'):tint(c,i%2?1.08:.9),mat,24);
+ m.lathe(o,onion.map(([y,q])=>[y*w,q*w]),(j,i)=>tint(c,i%2?1.08:.9),mat,24);
  if(stars)for(let j=1;j<4;j++)for(let i=0;i<8;i++){const [y,q]=onion[j+1],a=(i+(j%2)*.5)*TAU/8;m.oval(arc(o,a,q*w*1.005,y*w),[w*.055,w*.055,w*.055],gilt,METAL,6,4)}
  m.lathe(shift(o,0,1.9*w,0),[[0,w*.09],[.05,w*.13],[.1,w*.05]],gilt,METAL,10);
  cross(m,shift(o,0,2.02*w,0),w*1.25);
  return drum+w*3.3;
 }
 // A round wall tower in brick, banded with white stone.
-function drum(m,r,w,top){
+export function drum(m,r,w,top){
  m.lathe(zero,[[0,w*1.3],[.6,w*1.08],[top-.35,w],[top-.2,w*1.16],[top,w*1.16],[top,0]],i=>brick[i%4],GLAZE,16);
  for(const y of [.64,top*.5,top-.4])m.ring([0,y,0],w*1.0,w*1.09,trim[0],STONE,16);
  for(let i=0;i<4;i++){const a=-1.2+i*.8;m.box([w*1.02*sin(a),top*.55+.3*(i%2),w*1.02*Math.cos(a)],[.22,.56,.07],trim[1],STONE,a);m.box([w*1.05*sin(a),top*.55+.3*(i%2),w*1.05*Math.cos(a)],[.1,.4,.06],'171a24',STONE,a)}
@@ -173,16 +179,65 @@ function drum(m,r,w,top){
  for(let i=0;i<n;i++){const a=i*TAU/n,q=[w*1.06*sin(a),top+.13,w*1.06*Math.cos(a)];m.box(q,[.3,.26,.15],r.pick(brick),GLAZE,a);m.box(shift(q,0,.15),[.33,.04,.19],trim[1],STONE,a)}
 }
 // The open top stays. A green tent roof lifts away when it would hide a tile.
-function bastion({make,landmark,r},name,[x,z],w,top){
+export function bastion({make,landmark,r},name,[x,z],w,top){
  make(name,[x,-.12,z],m=>drum(m,r,w,top+.12));
  landmark(name+' · tent roof',[x,top,z],m=>shatyor(m,w*.92,.75));
 }
-function shatyor(m,w,open){
+export function shatyor(m,w,open){
  for(let i=0;i<8;i++){const a=i*TAU/8;m.rod(arc(zero,a,w*.88),arc(zero,a,w*.88,open),.07,.07,trim[1],STONE,6)}
  const h=w*2.7;
  m.lathe([0,open,0],[[-.04,w*1.16],[.1,w*1.1],[h*.34,w*.7],[h*.68,w*.36],[h,.12]],(j,i)=>tent[(i+j)%3],GLAZE,8);
  for(let i=0;i<8;i++){const a=(i+.5)*TAU/8;m.rod(arc([0,open,0],i*TAU/8,w*1.1,.1),arc([0,open,0],i*TAU/8,.12,h),.022,.018,gilt,METAL,5);if(i%2)m.box(arc([0,open,0],a,w*.72,h*.28),[.16,.24,.14],trim[1],STONE,a)}
  cross(m,[0,open+h,0],.7);
+}
+export function cathedral(m){
+  m.box([0,3.9,0],[4.6,7.8,3.9],lime[1],STONE);m.box([0,.4,0],[4.9,.8,4.2],trim[2],STONE);
+  for(const y of [2.6,5.2,7.7])m.box([0,y,0],[4.78,.14,4.08],trim[1],STONE);
+  const r=rng(311);
+  for(const s of sides){
+   const a=Math.atan2(...s),deep=s[0]?2.3:1.95,wide=s[0]?3.9:4.6,P=local(zero,a);
+   stamp(m,zero,a,1,f=>{
+    // Round columns divide the wall. A belt of blind arches runs between them.
+    for(let i=0;i<4;i++){
+     const x=(i/3-.5)*(wide-.2);
+     f.rod([x,.8,deep+.04],[x,7.5,deep+.04],.13,.12,trim[1],STONE,10);
+     for(const y of [.86,4.42,7.5])f.lathe([x,y-.06,deep+.04],[[0,.16],[.06,.2],[.13,.15]],gilt,METAL,10);
+    }
+    for(let i=0;i<11;i++){
+     const x=((i+.5)/11-.5)*(wide-.36),w=(wide-.36)/11;
+     arch(f,r,[x,4.02,deep+.03],w*.32,w*.5,0,PI,.12,trim,STONE,7);
+     f.rod([x-w*.5,3.2,deep+.06],[x-w*.5,4.02,deep+.06],.034,.034,trim[1],STONE,6);
+     f.box([x,3.6,deep+.01],[w*.64,.84,.03],i%2?'27477f':'8d1d24',GLAZE);
+    }
+    f.box([0,3.14,deep+.04],[wide-.2,.09,.16],gilt,METAL);
+    for(const x of [-1,0,1].map(u=>u*wide*.315)){
+     casement(f,r,[x,5.02,deep+.04],.4,1.75);
+     if(s[1]>0||x)casement(f,r,[x*1.06,1.5,deep+.04],.3,1.05,false,x!==0);
+    }
+    if(s[1]>0){mosaic(f,[0,2.5,deep+.12],.34);for(const x of [-1.45,1.45])mosaic(f,[x,8.12,deep+.12],.2);mosaic(f,[0,8.12,deep+.12],.2)}
+   });
+   for(let i=0;i<3;i++){const x=(i-1)*wide*.315;kokoshnik(m,(u,v,z)=>P(x+u,v,z),a,7.95,deep+.08,.72)}
+  }
+  m.box([0,8.3,0],[3.7,.9,3.1],lime[2],STONE);
+  for(const s of sides){const a=Math.atan2(...s);for(const x of [-.95,0,.95])kokoshnik(m,(u,v,z)=>local(zero,a)(x+u,v,z),a,8.75,(s[0]?1.85:1.55)+.05,.5)}
+  cupola(m,[0,8.7,0],1.18,1.5,gilt,METAL);
+  [[-1.5,1.15],[1.5,1.15],[-1.5,-1.15],[1.5,-1.15]].forEach(([x,z],i)=>cupola(m,[x,8,z],.66,1.05,domes[i],GLAZE,true));
+}
+export function belltower(m){
+  let y=0;
+  for(const [w,h] of [[1.9,5],[1.6,2.1],[1.3,1.5]]){
+   m.box([0,y+h*.5,0],[w,h,w],lime[0],STONE);m.box([0,y+h,0],[w+.22,.16,w+.22],trim[1],STONE);
+   for(const s of sides){const a=Math.atan2(...s),P=local([0,y,0],a);m.box(P(0,h*.55,w*.5+.01),[w*.42,h>3?1.2:h*.6,.05],h>3?'ffc45e':'171a24',h>3?GLOW:STONE,a);
+    if(h<3)m.lathe(P(0,h*.42,w*.5+.05),[[0,.2],[.06,.17],[.2,.11],[.3,.03]],gilt,METAL,10);
+    kokoshnik(m,(u,v,z)=>P(u,v,z),a,h+.05,w*.5+.08,.5)}
+   y+=h;
+  }
+  cupola(m,[0,y,0],.62,.8,gilt,METAL);
+}
+export function parish(m,w,h,c){
+  m.lathe(zero,[[0,w*1.35],[h-.3,w*1.15],[h-.2,w*1.4],[h,w*1.4],[h,0]],i=>lime[i%4],STONE,8);
+  for(let i=0;i<8;i++){const a=i*TAU/8;m.box(arc(zero,a,w*1.2,h*.72),[.2,.8,.12],i%2?'ffc45e':'171a24',i%2?GLOW:STONE,a);kokoshnik(m,(u,v,q)=>local(zero,a)(u*.8,v,q),a,h,w*1.32,.34)}
+  cupola(m,[0,h,0],w,.95,c,GLAZE,true);
 }
 function towers(ctx){
  const {landmark,make,board:b,r}=ctx;
@@ -197,40 +252,11 @@ function towers(ctx){
  }
  // The cathedral stands behind the great tower: one gold dome over four
  // painted ones, on a white cube with three rows of gables.
- landmark('Cathedral of the River',[2,-.12,-15.2],m=>{
-  m.box([0,3.9,0],[4.6,7.8,3.9],lime[1],STONE);m.box([0,.4,0],[4.9,.8,4.2],trim[2],STONE);
-  for(const y of [2.6,5.2,7.7])m.box([0,y,0],[4.78,.14,4.08],trim[1],STONE);
-  for(const s of sides){
-   const a=Math.atan2(...s),deep=s[0]?2.3:1.95,wide=s[0]?3.9:4.6,P=local(zero,a);
-   for(let i=0;i<4;i++)m.box(P((i/3-.5)*(wide-.2),3.9,deep+.05),[.2,7.7,.14],trim[1],STONE,a);
-   for(let i=0;i<3;i++){const x=(i-1)*wide*.315;
-    m.box(P(x,6.4,deep+.03),[.3,1.3,.06],'ffc45e',GLOW,a);m.box(P(x,3.9,deep+.03),[.24,.9,.06],i%2?'ffc45e':'171a24',i%2?GLOW:STONE,a);
-    const Q=(u,v,z)=>P(x+u,v,z);kokoshnik(m,Q,a,7.95,deep+.08,.72);
-   }
-  }
-  m.box([0,8.3,0],[3.7,.9,3.1],lime[2],STONE);
-  for(const s of sides){const a=Math.atan2(...s);for(const x of [-.95,0,.95])kokoshnik(m,(u,v,z)=>local(zero,a)(x+u,v,z),a,8.75,(s[0]?1.85:1.55)+.05,.5)}
-  cupola(m,[0,8.7,0],1.18,1.5,gilt,METAL);
-  [[-1.5,1.15],[1.5,1.15],[-1.5,-1.15],[1.5,-1.15]].forEach(([x,z],i)=>cupola(m,[x,8,z],.66,1.05,domes[i],GLAZE,true));
- });
+ landmark('Cathedral of the River',[2,-.12,-15.2],cathedral);
  // The bell tower rises in shrinking tiers to its own dome.
- landmark('Bell tower',[-4.6,-.12,-14.5],m=>{
-  let y=0;
-  for(const [w,h] of [[1.9,5],[1.6,2.1],[1.3,1.5]]){
-   m.box([0,y+h*.5,0],[w,h,w],lime[0],STONE);m.box([0,y+h,0],[w+.22,.16,w+.22],trim[1],STONE);
-   for(const s of sides){const a=Math.atan2(...s),P=local([0,y,0],a);m.box(P(0,h*.55,w*.5+.01),[w*.42,h>3?1.2:h*.6,.05],h>3?'ffc45e':'171a24',h>3?GLOW:STONE,a);
-    if(h<3)m.lathe(P(0,h*.42,w*.5+.05),[[0,.2],[.06,.17],[.2,.11],[.3,.03]],gilt,METAL,10);
-    kokoshnik(m,(u,v,z)=>P(u,v,z),a,h+.05,w*.5+.08,.5)}
-   y+=h;
-  }
-  cupola(m,[0,y,0],.62,.8,gilt,METAL);
- });
+ landmark('Bell tower',[-4.6,-.12,-14.5],belltower);
  // Two parish chapels fill the skyline on either side.
- for(const [x,z,w,h,c] of [[7,-14.1,.78,6.2,'2f7a5b'],[-8.2,-12.6,.72,5.4,'8d1d24']])landmark('Chapel dome '+x,[x,-.12,z],m=>{
-  m.lathe(zero,[[0,w*1.35],[h-.3,w*1.15],[h-.2,w*1.4],[h,w*1.4],[h,0]],i=>lime[i%4],STONE,8);
-  for(let i=0;i<8;i++){const a=i*TAU/8;m.box(arc(zero,a,w*1.2,h*.72),[.2,.8,.12],i%2?'ffc45e':'171a24',i%2?GLOW:STONE,a);kokoshnik(m,(u,v,q)=>local(zero,a)(u*.8,v,q),a,h,w*1.32,.34)}
-  cupola(m,[0,h,0],w,.95,c,GLAZE,true);
- });
+ for(const [x,z,w,h,c] of [[7,-14.1,.78,6.2,'2f7a5b'],[-8.2,-12.6,.72,5.4,'8d1d24']])landmark('Chapel dome '+x,[x,-.12,z],m=>parish(m,w,h,c));
  // Small gilded domes on the corners of the walls, clear of every tile.
  for(const [id,s] of [['B1',-1],['Y1',1],['J1',-1],['K17',-1],['P17',1]]){
   const p=b.point(id);
@@ -268,8 +294,8 @@ function timber(ctx){
  for(const z of [7.56,8.44])for(const x of [6.06,6.94])m.box([x,mid*.5,z],[.1,mid,.1],r.pick(oak),WOOD);
  m.box([6.5,mid-.1,8],[.98,.12,.98],oak[0],WOOD);
 }
-function courtyard({make,board:b,base:m,r,k,updates}){
- const y=b.point('M14')[1],door=b.point(b.goal),{works}=b.dungeon;
+function courtyard(ctx){
+ const {make,board:b,base:m,r,k}=ctx,y=b.point('M14')[1];
  // A well fills the hole in the middle of the lower ward.
  m.box([-3,y*.5-.1,1.5],[2,y+.1,2],k.wall[1],STONE);
  make('Harrow Keep · well',[-3,y,1.5],m=>{
@@ -281,6 +307,11 @@ function courtyard({make,board:b,base:m,r,k,updates}){
  for(const id of ['L16','O16','K9','N9'])firepot(m,shift(b.point(id),0,0,-.36),.5);
  // Chimneys on the smithy and the barracks.
  for(const [id,h] of [['V13',.7],['U7',.8]]){const p=shift(b.point(id),.36,h*.5,-.34);m.box(p,[.3,h,.3],k.wall[1],STONE);m.box(shift(p,0,h*.5+.03),[.38,.08,.38],k.stone[3],STONE)}
+ doors(ctx);
+}
+// The barred door of the goal, the leaves of the gate, the engines and the cages.
+export function doors(ctx){
+ const {make,board:b,r,k,updates}=ctx,{works}=b.dungeon,door=b.point(b.goal);
  make('Barred door',shift(door,0,0,-.43),m=>{
   for(const s of [-1,1])m.box([s*.46,.82,0],[.15,1.64,.18],k.wall[1],STONE);
   arch(m,r,[0,1.5,0],.38,.55,0,PI,.2,k.stone,STONE,9);cross(m,[0,2.05,.03],.6);
@@ -294,6 +325,8 @@ function courtyard({make,board:b,base:m,r,k,updates}){
   const from=+s.bells.includes(b.goal),to=+(clip?.event?.frame||s).bells.includes(b.goal);
   leaf.rotation.y=-1.75*(from===to?to:mix(from,to,smooth(.2,.7,clip?.progress??1)));
  });
+ engines({make,b,k,updates});cages({make,b,k,updates,works});
+ if(!works.gate.length)return;
  // The gate is two heavy leaves between the towers.
  const p=b.point(works.gate[0]),leaves=[-1,1].map(s=>make('Gate leaf '+s,[s*.99,p[1],p[2]+.1],m=>{
   m.box([-s*.49,.95,0],[.97,1.9,.14],oak[1],WOOD);
@@ -305,12 +338,12 @@ function courtyard({make,board:b,base:m,r,k,updates}){
   const open=1-(a===z?z:mix(a,z,smooth(.42,.8,q))),hit=e?.order==='use'&&works.gate.includes(e.to)&&a?sin(smooth(.4,.75,q)*PI*3)*.05:0;
   leaves.forEach((o,i)=>{o.rotation.y=(i?-1:1)*(1.45*open+hit)});
  });
- engines({make,b,k,updates,r});cages({make,b,k,updates,works});
 }
 // A stone thrower: a frame, a long arm with a weight, and the flying stone.
 function engines({make,b,k,updates}){
  const {works}=b.dungeon;
  for(const [id,face,size] of [[works.own,PI,1.15],[works.enemy,0,.95]]){
+  if(!id)continue;
   const p=b.point(id),turn=o=>{o.rotation.y=face;o.scale.setScalar(size);return o};
   turn(make('Stone thrower '+id,p,m=>{
    for(const s of [-1,1]){
@@ -350,8 +383,22 @@ function cages({make,b,k,updates,works}){
   });
  });
 }
+// The willow of the first battle stands on the near bank. Alders grow outside
+// the wall and behind the churches.
+function orchard(ctx){
+ const {base:m,r}=ctx;
+ const plan=[['willow',12.4,.4,9.6,1.05,2.8],['alder',-12.6,.4,9.4,1.15,.8],['alder',-13.3,.3,3.6,.95,2.4,'olive'],['alder',13.6,.3,-3.6,1,1.2],
+  ['alder',-1.4,.4,-16,1.5,.3],['alder',4.9,.4,-16.2,1.5,2.2,'olive'],['alder',9.3,.4,-15.8,1.45,3.9],['alder',-7.9,.4,-15.4,1.5,5.1]];
+ for(const [k,x,h,z,size] of plan)buttress(m,r,[x,z],size*(k==='willow'?1.15:.85),size*.95,h);
+ grove(ctx,plan.map(([kind,x,h,z,size,yaw,hue])=>({kind,at:[x,h+.02,z],size,yaw,hue,rich:true})));
+}
 export function buildLand(art,board){
+ const {place}=board.dungeon,{title}=board.chapter;
+ if(place!=='keep')return makeLand(art,board,{...look,act:title,paving,workshop:async()=>{
+  const scenes=await import('./scenes.mjs');
+  return {landscape(ctx){battlements(ctx);scenes[place](ctx);doors(ctx);banks(ctx)}};
+ }});
  return makeLand(art,board,{...look,paving,workshop:async()=>({landscape(ctx){
-  battlements(ctx);timber(ctx);towers(ctx);courtyard(ctx);banks(ctx);
+  battlements(ctx);timber(ctx);towers(ctx);courtyard(ctx);orchard(ctx);banks(ctx);
  }})});
 }

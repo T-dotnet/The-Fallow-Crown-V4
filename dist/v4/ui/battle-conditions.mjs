@@ -121,7 +121,7 @@ const roman=['','I','II','III','IV','V','VI','VII','VIII'];
 export function briefing({mapId,chapter,chapters,titleOfBattle,board},state){
  if(board?.dungeon){
   const {floor,trial,siege}=board.dungeon;
-  return {act:siege?'Castle siege':'Floor '+floor+' of 15',number:siege?'One battle':floor===15?'Mega boss':trial?'Boss':chapter.subtitle,title:chapter.title,heroic:'',
+  return {act:siege?chapter.subtitle:'Floor '+floor+' of 15',number:siege?'One battle':floor===15?'Mega boss':trial?'Boss':chapter.subtitle,title:chapter.title,heroic:'',
    victory:chapter.goal,rule:chapter.tip,limit:state.limit};
  }
  const act=chapter?.act??1,contract=!!chapter?.contract;

@@ -6,6 +6,7 @@
 import {actionSubjects} from '../../shrine/action-focus.mjs';
 import {smooth,mix,lerp,sin,cos} from '../../shrine/forge.mjs';
 
+const moving=['move','jump','enemy-move'];
 const quiet=['weather','tide','interrupt','recovery'];
 const delta=(a,b)=>Math.atan2(sin(a-b),cos(a-b));
 // The opening move from the whole court, and the settle for the curtain call.
@@ -81,9 +82,28 @@ function turn(subjects,yaw,last){
  return angles.filter(side=>side!==last).reduce((best,side)=>spread(side)>spread(best)+1e-9?side:best);
 }
 
+// Among walls the next angle must first of all see the figures. It may come
+// round further and look down more steeply, but a clear low shot wins.
+const wide=[-1.15,-.78,-.4,0,.4,.78,1.15],rises=[0,.14,.3,.46,.62];
+function survey(o,subjects,close,last){
+ const low=Math.max(.24,o.base.pitch-(close?.16:.11));
+ let best,cost=Infinity;
+ for(const side of wide)for(const rise of rises){
+  const yaw=o.base.yaw+side,pitch=low+rise,x=subjects.map(({feet})=>feet[0]*cos(yaw)-feet[2]*sin(yaw));
+  const flat=subjects.map(({feet})=>feet),far=Math.max(...flat.map(p=>Math.hypot(p[0]-flat[0][0],p[2]-flat[0][2])));
+  const profile=far>.1?(Math.max(...x)-Math.min(...x))/far:.7;
+  const now=6*o.sight(subjects,yaw,pitch)+1.25*rise+.32*Math.abs(side)+.7*Math.max(0,.7-profile)+(side===last?.22:0);
+  if(now<cost-1e-9){cost=now;best={side,pitch}}
+ }
+ return best;
+}
+// A stone or an arrow can cross the whole castle. Past this width the figures
+// are too small, so film the shooter first and then cut to where it lands.
+const farthest=12.5,release=.3;
+
 export function makeDirector(){
- let shot,move,event,side,since,crept,curtain,framed,struck;
- function reset(){shot=move=event=side=curtain=undefined;since=crept=0;framed=struck=false}
+ let tilt,later,shot,move,event,side,since,crept,curtain,framed,struck;
+ function reset(){tilt=later=shot=move=event=side=curtain=undefined;since=crept=0;framed=struck=false}
  reset();
 
  const figures=(o,list)=>list.flatMap(u=>{const feet=o.anchor?.(u.id)||o.point(u.at);return feet?[{feet}]:[]});
@@ -97,9 +117,13 @@ export function makeDirector(){
  }
  // Lower than the player's view, so that the figures stand against the set.
  function compose(o,subjects,close=false){
-  return fit(subjects,o.base.yaw+side,Math.max(.24,o.base.pitch-(close?.16:.11)),o.width/o.height,
+  return fit(subjects,o.base.yaw+side,tilt??Math.max(.24,o.base.pitch-(close?.16:.11)),o.width/o.height,
    // A close-up may run its margins under the bars.
    close?{height:2.7,width:3.4,pad:.3,clear:.88}:{height:3.4,width:4,pad:.35});
+ }
+ function look(o,subjects,close=false){
+  if(!o.sight){side=turn(subjects,o.base.yaw,side);return}
+  ({side,pitch:tilt}=survey(o,subjects,close,side));
  }
  function cut(o,goal){shot=goal;move=undefined;since=crept=o.time}
  function glide(o,goal,length){
@@ -110,21 +134,23 @@ export function makeDirector(){
  // the whole court, afterwards by cutting to a fresh angle.
  function setUp(o,subjects){
   if(!framed){
-   framed=true;side=turn(subjects,o.base.yaw,side);
+   framed=true;look(o,subjects);
    glide(o,compose(o,subjects),arrival);
    return;
   }
   const aim=move?.to||shot,aspect=o.width/o.height,goal=compose(o,subjects);
-  if(holds(aim,goal,subjects,aspect))return;
+  // A shot that a wall has come into is never held.
+  const seen=!o.sight||o.sight(subjects,aim.yaw,aim.pitch)<.2;
+  if(seen&&holds(aim,goal,subjects,aspect))return;
   // An early action doesn't cut the opening short: the glide turns to it.
   const left=move?move.at+move.length-o.time:0;
   if(left>.8){
-   side=turn(subjects,o.base.yaw,side);
+   look(o,subjects);
    glide(o,compose(o,subjects),left);
    return;
   }
-  if(o.time-since<dwell&&holds(aim,goal,subjects,aspect,true))return;
-  side=turn(subjects,o.base.yaw,side);
+  if(seen&&o.time-since<dwell&&holds(aim,goal,subjects,aspect,true))return;
+  look(o,subjects);
   cut(o,compose(o,subjects));
  }
 
@@ -142,14 +168,22 @@ export function makeDirector(){
    if(o.clip.event!==event){
     event=o.clip.event;struck=false;
     const subjects=cast(o);
-    if(subjects.length)setUp(o,subjects);
+    later=undefined;
+    if(o.sight&&subjects.length>1&&!moving.includes(event.kind)&&fit(subjects,o.base.yaw,o.base.pitch,o.width/o.height,{height:3.4,width:4,pad:.35}).span>farthest){
+     const [first,...rest]=subjects;
+     later=rest;setUp(o,[first]);
+    }else if(subjects.length)setUp(o,subjects);
+   }
+   if(later&&o.clip.progress>=release){
+    const rest=later;later=undefined;framed=true;
+    look(o,rest);cut(o,compose(o,rest));
    }
    if(!struck&&fatal(event)&&o.clip.progress>=contact){
     struck=true;
     const dead=event.hits.filter(h=>h.dead).map(h=>h.id);
     const fallen=cast(o).filter(f=>dead.includes(f.id));
     if(fallen.length){
-     framed=true;side=turn(fallen,o.base.yaw,side);
+     framed=true;look(o,fallen,true);
      cut(o,compose(o,fallen,true));
     }
    }
