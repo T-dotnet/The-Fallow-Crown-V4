@@ -1,0 +1,17 @@
+// A diorama as a battlefield: the ground from its map, then its own scenery.
+import {makeLand} from '../../lantern/land.mjs';
+import {mechanisms} from '../../dungeon/land.mjs';
+import {terrain} from './terrain.mjs';
+import * as swamp from './swamp.mjs';
+import * as forest from './forest.mjs';
+
+const places={swamp,forest};
+export function tray(board){
+ const {look}=places[board.dungeon.place];
+ return {id:'dungeon',act:1,name:look.name,theme:'crypt',heroic:false,centre:[0,-.72],size:[6.85,5.9],chamfer:1.45,peaks:look.crest};
+}
+export function buildLand(art,board){
+ const {look,scenery}=places[board.dungeon.place];
+ return makeLand(art,board,{...look.light,paving:ctx=>terrain(ctx,look.ground),
+  workshop:async()=>({landscape(ctx){scenery(ctx);mechanisms(ctx)}})});
+}

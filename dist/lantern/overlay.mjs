@@ -17,7 +17,7 @@ import {blurRow,blurNotice} from '../v3/lens/controls.mjs';
 
 const tactic=boss=>boss.order==='hunger'?
  'Each wheel interrupts one claw. Cast Storm along the running mill race. Once the wolf is exposed, dodge Devour. If it misses everyone, the wolf loses HP.':boss.challenge;
-const act=c=>c.dungeon?'Floor '+c.number+' of 15':'Act '+(c.act===4?'IV':'V');
+const act=c=>c.place?c.subtitle:c.dungeon?'Floor '+c.number+' of 15':'Act '+(c.act===4?'IV':'V');
 const route=(id,label,mark,attrs='')=>'<button type="button" data-go="'+id+'" '+attrs+'>'+glyph(mark)+label+'</button>';
 const dismiss=label=>'<button type="button" data-close aria-label="'+esc(label)+'">'+glyph('close')+'</button>';
 const top=(title,sub)=>'<header class="page-heading"><div><small>'+esc(sub)+'</small><h2 id="lo-title">'+esc(title)+'</h2></div>'+
@@ -64,7 +64,7 @@ function menu(s,c,rules,ui){
   '<div class="page-body"><details class="lo-guide"'+(ui.guide?' open':'')+'><summary>'+esc(objective)+'</summary><p>'+esc(c.tip)+'</p>'+
    '<p>'+order+'</p><p>Choose an order and a lit tile, then tap it again or Confirm. Use Tiles to reach a crowded square. Strike or Guard to recover Focus.</p>'+
    '<p>Press 1–3 for your heroes and I to inspect the fighter under the cursor. Use the arrow keys to aim, Enter to preview and Enter again to confirm. Esc cancels an order. Shift+A starts Auto and Esc stops it.</p></details>'+
-  (c.dungeon?'<nav aria-label="Dungeon">'+route('atlas','Leave and save','map')+'</nav>'+settingsMarkup(ui):
+  (c.dungeon?'<nav aria-label="Dungeon">'+route('atlas',c.place?'Save and leave':'Leave and save','map')+'</nav>'+settingsMarkup(ui):
   '<nav aria-label="Campaign">'+navigation.map(args=>route(...args)).join('')+'</nav>'+settingsMarkup(ui)+
   '<button type="button" data-ask>'+glyph('replay')+'Restart battle</button>')+'</div>'+
   '<footer><button type="button" data-close class="resolve" data-primary>'+glyph('play')+'Resume</button></footer>';
@@ -132,9 +132,14 @@ function trialResult(mode,win,first,caption,warning,points){
 // Below the river there is one way on. The hall keeps the spoils, the
 // spare lamps and the choice of gifts.
 function floorResult(s,c,win,settlement){
- const {floor,trial}=c.board,after=settlement?.after,failed=settlement?.saved===false;
+ const {floor,trial,place}=c.board,after=settlement?.after,failed=settlement?.saved===false;
  const heroes=squad(s).length,caption=win?parts('Round '+s.round,heroes+' '+(heroes===1?'hero':'heroes')+' standing'):
   s.round>s.limit?'Time ran out after '+s.limit+' rounds.':'The company fell in round '+s.round+'.';
+ if(place)return resultSheet({won:win,id:'lo-title',chapter:c.subtitle+' · '+c.title,caption,title:win?'Battle won':'Battle lost',
+  error:failed?'Could not save this result. Check storage or other open tabs.':'',copy:win?'':'Your company is unhurt. Try this battle again.',
+  primary:route(win?'atlas':'again',win?'Choose a battle':'Try again',win?'play':'replay','class="resolve" data-primary'),
+  secondary:win?route('again','Play again','replay'):route('atlas','Choose a battle','map'),
+  extra:'<section class="lo-spoils"><p>'+esc(c.tip)+'</p></section>',label:'About this battle'});
  const alone=after?.stage==='floor',last=!alone&&win&&floor===15,ended=!win&&after?.stage==='lost';
  const label=alone?win?'Choose a floor':'Try again':last?'See your victory':win?'Continue':ended?'See your run':'Return to the stairs';
  return resultSheet({won:win,id:'lo-title',chapter:'Floor '+floor+' · '+c.title,caption,

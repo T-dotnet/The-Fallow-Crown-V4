@@ -104,7 +104,7 @@ export async function makeLand(art,board,k){
    fn(open,t,broken,s,opening);
   });
  }
- const ctx={art,board,root,r,base,k,make,landmark,control,updates,vents:[]};
+ const ctx={art,board,root,r,base,k,make,landmark,control,updates,cutaways,vents:[]};
  (k.paving??paving)(ctx);
  landscape(ctx);
  const floor=base.bake(root,art.paint,zero);

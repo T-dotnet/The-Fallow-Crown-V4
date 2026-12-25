@@ -29,7 +29,7 @@ export function cast(b,add){
   if(c.affix==='warded')u.ward=true;
  }
 }
-export const limitOf=b=>b.dungeon.trial?.limit||24;
+export const limitOf=b=>b.dungeon.trial?.limit||b.dungeon.limit||24;
 // Wounds, spent summons and gifts come down the stairs with the company.
 export function descend(b,s,run={}){
  const have=id=>Math.min(stacks[id]||0,(run.boons||[]).filter(x=>x===id).length);
@@ -85,13 +85,13 @@ export function verb(b,s,q){
   task==='plates'?'Stand':floor===5?'Seal':floor===10?'Open font':'Ground';
 }
 export function objective(b,s){
- const {task,floor,keeper}=b.dungeon,boss=find(s,'boss');
- if(s.result)return s.result==='win'?'Hall cleared':s.round>s.limit?'Time ran out':'The company fell';
- if(task==='rout'||s.solved)return (s.solved?'Shells broken · ':'')+'Creatures left · '+wardens(s).length;
- if(task==='sigils')return 'Sigils '+s.bells.length+'/'+b.controls.length+' · “'+b.dungeon.clue+'”';
- if(task==='braziers')return 'Braziers lit · '+s.bells.length+'/'+b.controls.length;
- if(task==='plates')return 'Plates held · '+pressed(b,s).length+'/'+platesNeeded(b,s);
- if(task==='vault')return alive(s,keeper)?'Keybearer · '+find(s,keeper).name+' · '+find(s,keeper).hp+' HP':'Open the door at '+b.goal;
+ const {task,floor,keeper,place,words={}}=b.dungeon,boss=find(s,'boss');
+ if(s.result)return s.result==='win'?place?'Battle won':'Hall cleared':s.round>s.limit?'Time ran out':'The company fell';
+ if(task==='rout'||s.solved)return (s.solved?'Shells broken · ':'')+(place?'Enemies left · ':'Creatures left · ')+wardens(s).length;
+ if(task==='sigils')return (words.group||'Sigils')+' '+s.bells.length+'/'+b.controls.length+' · “'+b.dungeon.clue+'”';
+ if(task==='braziers')return (words.group||'Braziers lit')+' · '+s.bells.length+'/'+b.controls.length;
+ if(task==='plates')return (words.group||'Plates held')+' · '+pressed(b,s).length+'/'+platesNeeded(b,s);
+ if(task==='vault')return alive(s,keeper)?(place?'Captain · ':'Keybearer · ')+find(s,keeper).name+' · '+find(s,keeper).hp+' HP':'Open the door at '+b.goal;
  const form=b.dungeon.trial.forms?formOf(b,s).name:b.dungeon.trial.name.split(',')[0];
  if(s.phase)return (s.phase===2?'Enraged · ':'Exposed · ')+form+' · '+boss.hp+' HP';
  const down=parts.filter(k=>!alive(s,k)).length;
@@ -99,8 +99,18 @@ export function objective(b,s){
  if(floor===10)return 'Cold fonts opened · '+s.bells.length+'/3';
  return s.form===1?'Pillars '+s.bells.length+'/3 · “'+b.dungeon.clue+'”':form+' · '+(s.form===3?'Hands':'Scythes')+' broken '+down+'/2';
 }
+// The dioramas have street lamps, sluices and skull posts, not halls.
+function placeHint(b,s,next){
+ const {task,clue,keeper}=b.dungeon;
+ if(task==='rout'||s.solved)return 'Defeat every enemy to win.';
+ if(task==='sigils')return 'Stand beside '+next.join(', ')+' and spend 1 AP. “'+clue+'”';
+ if(task==='braziers')return 'Lighting a lamp also turns over its neighbours in the row '+b.controls.join(', ')+'.';
+ if(task==='plates')return 'End a move on '+next.join(' and ')+' so both are held at once.';
+ if(task==='vault'&&alive(s,keeper))return 'Defeat '+find(s,keeper).name+' to get the key.';
+}
 export function hint(b,s){
- const {task,floor}=b.dungeon,next=stations(b,s);
+ const {task,floor,place}=b.dungeon,next=stations(b,s);
+ if(place){const own=placeHint(b,s,next);if(own)return own}
  if(task==='rout'||s.solved)return 'Defeat every creature to clear the hall.';
  if(shells.includes(task)&&!wardens(s).length)return 'Finish the lock to open the way down.';
  if(task==='sigils')return 'Stand beside a sigil and spend 1 AP. The wall reads: “'+b.dungeon.clue+'”';
@@ -187,7 +197,7 @@ export function settle(b,s,emit,tools){
    s.solved=true;
    const foes=wardens(s),hits=foes.map(u=>tools.hit(s,u,12,({sigils:'storm',braziers:'fire'})[task]||'physical'));
    emit({kind:'charge',order:'solve',actor:s.active,from:b.controls[0],to:b.controls.at(-1),tiles:[...b.controls,...foes.map(u=>u.at)],hits,
-    text:({sigils:'The sigils answer together',braziers:'The whole row burns',plates:'Blades drop from the ceiling'})[task]+' · Every shell breaks'});
+    text:(b.dungeon.words?.solve||{sigils:'The sigils answer together',braziers:'The whole row burns',plates:'Blades drop from the ceiling'}[task])+' · Every shell breaks'});
    burst(b,s,tools,emit);
   }
   // A fallen patrol leaves the lock with nothing to guard.
@@ -277,6 +287,12 @@ export function warnings(b,s,sky){
  const area=test=>b.cells.filter(test).map(c=>c.id);
  const surge=(name,tiles,power,element)=>{if(tiles.length)list.push({actor:'field',kind:'surge',name,from:tiles[0],to:tiles.at(-1),tiles,power,element})};
  if(!heroes.length||s.result)return list;
+ // A diorama brings its own weather, stones or steam. Nothing falls in the opening round.
+ if(b.dungeon.place){
+  const {name,power,element,tiles}=b.dungeon.hazard;
+  if(s.round>1)surge(name,tiles(b,s).filter(c=>c.kind!=='shelter').map(c=>c.id),power,element);
+  return list;
+ }
  if(!b.heroic){
   // The hall itself is a hazard from the second region on.
   if(theme==='crypt'&&floor>2&&s.round>1)surge('Falling masonry',area(c=>c.row===[7,4,2,5][s.round%4]&&c.kind!=='shelter'),4,'earth');

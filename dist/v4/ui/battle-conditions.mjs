@@ -120,7 +120,8 @@ const roman=['','I','II','III','IV','V','VI','VII','VIII'];
 // the story number. The Choir and late village requests each stand alone.
 export function briefing({mapId,chapter,chapters,titleOfBattle,board},state){
  if(board?.dungeon){
-  const {floor,trial}=board.dungeon;
+  const {floor,trial,place}=board.dungeon;
+  if(place)return {act:'Dioramas',number:chapter.subtitle,title:chapter.title,heroic:'',victory:chapter.goal,rule:chapter.tip,limit:state.limit};
   return {act:'Floor '+floor+' of 15',number:floor===15?'Mega boss':trial?'Boss':chapter.subtitle,title:chapter.title,heroic:'',
    victory:chapter.goal,rule:chapter.tip,limit:state.limit};
  }
