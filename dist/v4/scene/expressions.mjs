@@ -1,4 +1,4 @@
-import {ShaderMaterial,Vector4} from '../../shrine/vendor/three.module.min.js';
+import {ShaderMaterial,Vector3,Vector4} from '../../shrine/vendor/three.module.min.js';
 import {FACE,ENEMY,smooth} from '../../shrine/forge.mjs';
 
 // Local measurements on the three sculpts, in rig coordinates. The companion
@@ -51,12 +51,12 @@ export function expressionAt(out,id,event,t,time,options={}){
 // Evaluate the shapes on the GPU. The original face remains available for
 // the painted details, and the much larger hair and costume buffers never
 // have to be re-uploaded just because a character blinked.
-function shaders({tag,eye:[cx,eye],mouth:[centre,lip,width],lid},archer){
+function shaders({tag,eye:[cx,eye],mouth:[centre,lip,width],lid,dialogue},archer){
  const header=`
 #define FACIAL_POSE
 uniform vec4 expression;
 `;
- const vertex=header+`
+ const vertex=header+(dialogue?'uniform vec3 focusAndLips;\n':'')+`
 float falloff(float distanceToMark,float spread){
  float k=distanceToMark/spread;
  return exp(-k*k);
@@ -80,6 +80,13 @@ vec3 poseFace(vec3 p,float faceMode){
  p+=expression.y*vec3(0.,-(y-${eye})*.79*orbit-.0013*lid,.0029*lid+.0014*cheek);
  p+=expression.z*vec3(sign(x)*.002*corners,rise,.00255*cheek+.0017*corners);
  p+=expression.w*vec3(.0036*sign(x)*mouth,-.0118*jaw+.0056*mouth*tanh((y-${lip})*440.),-.0045*chin-.0047*mouth+.0012*corners);
+ ${dialogue?`
+ // The centre of each eye leads the lids, then disappears under a blink.
+ float pupil=orbit*falloff(ab-${cx},.013)*(1.-expression.y);
+ p.xy+=focusAndLips.xy*vec2(.0038,.0023)*pupil;
+ // Pull the lip corners apart or bring the lips forward on a round sound.
+ p.x+=sign(x)*.0042*corners*focusAndLips.z;
+ p.z+=.0048*mouth*max(0.,-focusAndLips.z);`:''}
  return p;
 }
 `;
@@ -140,6 +147,10 @@ export function fitFace(actor,paint,profile,closeGrin=false,copy=false){
  material.fragmentShader=fragment+base.fragmentShader;
  const weights=new Vector4(0,0,0,0);
  material.uniforms.expression={value:weights};
+ if(profile.dialogue){
+  weights.focusAndLips=new Vector3();
+  material.uniforms.focusAndLips={value:weights.focusAndLips};
+ }
  material.needsUpdate=true;
  head.material=material;
  actor.face=weights;

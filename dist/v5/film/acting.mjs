@@ -5,15 +5,17 @@
 import {Vector3,Quaternion} from '../../shrine/vendor/three.module.min.js';
 import {handAt} from '../../shrine/cinema-cast.mjs';
 import {smooth} from '../../shrine/forge.mjs';
-import {mouthLevel,stress,reading} from './lines.mjs';
+import {articulation,clipKey,reading} from './lines.mjs';
+import {poseFace} from './faces.mjs';
 
-const {sin,PI,atan2,asin,max,min,hypot}=Math;
+const {sin,atan2,asin,max,min,hypot}=Math;
 const clamp=(v,a,b)=>max(a,min(b,v));
 const wrap=a=>atan2(sin(a),Math.cos(a));
 const bump=(t,a,b,c,d)=>smooth(a,b,t)*(1-smooth(c,d,t));
 const seed=name=>[...name].reduce((n,c)=>n*31+c.charCodeAt(0),7)%997;
 export const speakerOf=shot=>shot?.caption?.speaker??shot?.speaker??'';
 export const lineOf=shot=>shot?.caption?.line??shot?.line??'';
+export const lineTrack=shot=>shot.clip&&{key:clipKey(shot.clip.url),offset:0};
 const answers=(name,speaker)=>!!speaker&&speaker.split(/[\s,]+/).includes(name)||speaker===name;
 
 // Where a hand goes for each kind of line, in chest space.
@@ -24,8 +26,8 @@ const gestures={
  explain:{at:[.232,.178,.262],roll:-.85}
 };
 // Authored business keeps the head or the hands it already uses.
-const heads=new Set(['turn','watch','bow','lower','draw','walk','yielded']);
-const hands=new Set(['reach','scar','warn','draw','guard','walk','bow','yielded']);
+const heads=new Set(['contact','turn','watch','bow','lower','draw','walk','yielded']);
+const hands=new Set(['contact','prop','reach','scar','warn','draw','guard','walk','bow','yielded']);
 
 export function blinkAt(name,time){
  const n=seed(name),period=3.1+(n%23)*.1;
@@ -35,9 +37,9 @@ export function blinkAt(name,time){
 
 function freeArm(actor){
  const [left,right]=actor.arms;
- if(actor.civilian)return [right,1];
- if(!actor.guard?.visible&&!['archer','guard'].includes(actor.id))return [left,1];
- return actor.sword?.visible?[right,.34]:[right,1];
+ if(actor.civilian)return right;
+ if(!actor.guard?.visible&&!['archer','guard'].includes(actor.id))return left;
+ return right;
 }
 
 // Turn the neck and, a little, the shoulders from their posed heading.
@@ -61,7 +63,10 @@ function bearing(actor,target){
 // voices: speakers without a rig that still have a mouth to move
 // voice: shot => {key,offset} for the recording behind its caption
 export function createDirector({cast,anchors={},voices={},shots,voice}){
- const people=cast.filter(c=>c.actor?.neck&&c.actor.arms&&!c.actor.perform);
+ const people=cast.filter(c=>c.actor?.neck&&c.actor.torso&&c.actor.arms?.length===2&&!c.actor.perform)
+  .map(person=>({...person,pose:rememberPose(person.actor),phase:seed(person.name)*.071}));
+ const lines=new Map(shots.map(shot=>[shot,{track:voice?.(shot),spoken:reading(lineOf(shot))}]));
+ const byIndex=new Map(shots.map(s=>[s.index,s]));
  const head=new Vector3();
  function position(name){
   const person=cast.find(c=>answers(c.name,name));
@@ -79,7 +84,7 @@ export function createDirector({cast,anchors={},voices={},shots,voice}){
  function focusFor(name,index){
   let speaker='';
   for(let i=index;i>=0;i--){
-   const who=speakerOf(shots[i]);
+   const who=speakerOf(byIndex.get(i));
    if(!who)continue;
    if(!answers(name,who))return who;
    speaker=who;
@@ -89,70 +94,66 @@ export function createDirector({cast,anchors={},voices={},shots,voice}){
  }
  // A rig that was not posed again since the last frame still carries that
  // frame's performance. Take it off before adding this one.
- const held=new WeakMap();
- function joints(actor){
-  return [actor.neck,actor.torso,...actor.arms.flatMap(a=>[a.shoulder,a.elbow,a.hand])];
+ function rememberPose(actor){
+  const joints=[actor.neck,actor.torso,...actor.arms.flatMap(a=>[a.shoulder,a.elbow,a.hand])];
+  // Reuse storage across frames, including a long paused scrub.
+  return joints.map(({quaternion:q})=>({q,base:q.clone(),after:q.clone()}));
  }
  // What this person hears of the current line, and how loudly they say it.
  function listen(name,shot,p,reduce){
   const local=p*shot.duration;
   const speaking=answers(name,speakerOf(shot));
-  const track=voice?.(shot);
-  const at=track?track.offset+local:0;
-  // A syllable is faster than a head nod. Sample a short window of the
-  // recording so a hard consonant cannot snap the chin up for one frame.
-  let level=0,accent=0;
-  if(speaking&&track&&!reduce){
-   const fade=bump(local,0,.10,shot.duration-.14,shot.duration);
-   for(let i=-2;i<=2;i++){
-    const sample=at-.035+i/30,weight=fade*(3-Math.abs(i))/9;
-    level+=weight*mouthLevel(track.key,sample);
-    accent+=weight*stress(track.key,sample);
-   }
-  }
-  return {local,speaking,spoken:reading(lineOf(shot)),at,level,accent};
+  const {track,spoken}=lines.get(shot)??{track:voice?.(shot),spoken:reading(lineOf(shot))};
+  const {level,accent,spread}=speaking&&track&&!reduce?articulation(track.key,track.offset+local):{level:0,accent:0,spread:0};
+  return {local,speaking,spoken,level,accent,spread};
  }
- // Mouths stay as painted. Only the brows and lids move on a line.
- function expression(name,{local,speaking,spoken,accent},shot,time,reduce){
-  const felt=speaking?1:.42;
-  const ease=reduce?1:bump(local,0,.4,shot.duration-.30,shot.duration);
+ // Let the line register on the listener a beat later. No collective blink
+ // on a cut, and never leave a mouth hanging open over the following shot.
+ function expression(name,{local,speaking,spoken,accent,level,spread},shot,time,reduce){
+  const ease=reduce?0:bump(local,speaking?0:.19,speaking?.37:.69,shot.duration-.29,shot.duration);
+  const felt=(speaking?1:.38)*ease;
+  const jaw=.81*level*smooth(0,.075,local)*smooth(0,.09,shot.duration-local);
   return {
-   level:0,
-   brow:clamp(spoken.brow*felt*ease-.55*accent,-1,1),
-   lids:reduce?0:max(blinkAt(name,time),shot.index?bump(local,.04,.11,.14,.26):0),
-   smile:0,
-   jaw:0
+   level:jaw,
+   brow:clamp(spoken.brow*felt-.38*accent,-1,1),
+   lids:reduce?0:blinkAt(name,time),
+   smile:spoken.smile*felt*(.68-.24*level),
+   spread:spread*ease,
+   jaw
   };
  }
  function perform(person,shot,p,time,{reduce=false,authored=''}={}){
-  const {actor,name}=person,{neck,torso}=actor;
-  const parts=joints(actor),last=held.get(actor);
-  if(last)parts.forEach((part,i)=>{
-   if(part.quaternion.equals(last.after[i]))part.quaternion.copy(last.base[i]);
-  });
-  if(!actor.root.visible)return held.delete(actor);
-  const base=parts.map(part=>part.quaternion.clone());
+  const {actor,name,phase,pose}=person,{neck,torso}=actor;
+  for(const {q,after,base} of pose){
+   if(q.equals(after))q.copy(base);
+   else base.copy(q);
+  }
+  if(!actor.root.visible)return;
   const heard=listen(name,shot,p,reduce);
-  const {local,speaking,spoken,at,level,accent}=heard;
-  const duration=shot.duration,phase=seed(name)*.071;
+  const {local,speaking,spoken,accent}=heard;
+  const duration=shot.duration;
 
-  // Eyes first, then the head, then the shoulders.
-  if(!heads.has(authored)){
+  // Eyes move first. Then the head catches up, followed by the shoulders.
+  let eyeX=0,eyeY=0;
+  if(!reduce&&!heads.has(authored)){
    const now=bearing(actor,position(focusFor(name,shot.index)));
    const before=shot.index?bearing(actor,position(focusFor(name,shot.index-1))):[0,0];
-   // Blend both the direction and the attention of the preceding line.
-   // The listener's shoulders follow a fraction behind their gaze.
-   const previous=answers(name,speakerOf(shots[shot.index-1]))?.55:.78;
-   const weight=speaking?.55:.78;
-   const look=reduce?1:smooth(.06,.52,local);
-   const follow=reduce?1:smooth(.15,.70,local);
-   const turn=(axis,t)=>before[axis]*previous*(1-t)+now[axis]*weight*t;
-   neck.rotation.y+=turn(0,look)*.76;
-   torso.rotation.y+=turn(0,follow)*.2;
-   neck.rotation.x+=turn(1,look);
+   const turn=smooth(.055,.54,local),follow=smooth(.17,.79,local);
+   const glance=smooth(.008,.132,local);
+   eyeX=(before[0]+(now[0]-before[0])*glance)*(1.12-.43*turn);
+   eyeY=-(before[1]+(now[1]-before[1])*glance)*(2.1-.73*turn);
+   // A momentary downward glance on a difficult admission.
+   if(speaking&&spoken.smile<-.4){
+    const down=bump(p,.26,.31,.52,.56);
+    eyeX*=1-.56*down;eyeY-=.55*down;
+   }
+   const weight=speaking?.4:.64;
+   neck.rotation.y+=(before[0]+(now[0]-before[0])*turn)*weight*.78;
+   torso.rotation.y+=(before[0]+(now[0]-before[0])*follow)*weight*.22;
+   neck.rotation.x+=(before[1]+(now[1]-before[1])*turn)*weight;
   }
 
-  if(!reduce){
+  if(!reduce&&authored!=='contact'){
    const breath=sin(time*1.72+phase),shift=sin(time*.61+phase*1.7);
    torso.rotation.x+=.015*breath;neck.rotation.x-=.01*breath;
    torso.rotation.z+=.019*shift;neck.rotation.z-=.013*shift;
@@ -160,36 +161,49 @@ export function createDirector({cast,anchors={},voices={},shots,voice}){
    if(speaking){
     // A small breath in before the line, then lean into it.
     torso.rotation.x+=-.026*bump(local,0,.14,.18,.42)+.046*bump(local,.2,.75,duration-.6,duration-.05);
-    neck.rotation.x+=.12*accent-.02*level;
-    neck.rotation.z+=(spoken.asks?.085:.028*sin(at*2.3+phase))*bump(local,.1,.5,duration-.55,duration-.1);
+    const phrase=bump(local,.12,.58,duration-.51,duration-.06);
+    const question=spoken.asks?bump(local,duration-.95,duration-.38,duration-.24,duration):0;
+    neck.rotation.x+=.105*accent-.102*question;
+    neck.rotation.z+=(spoken.asks?.081:.037*sin(local*2.3+phase))*phrase;
+    torso.rotation.y+=.059*sin(phase)*phrase;
    }else if(speakerOf(shot)&&!heads.has(authored)){
     // One listener in three or so answers the end of a line with a nod.
     if((seed(name)+shot.index)%3===0){
      const t=local-duration*.72;
-     neck.rotation.x+=.13*bump(t,0,.16,.18,.44)*smooth(0,.15,duration-local);
+     neck.rotation.x+=.13*bump(t,0,.16,.18,.44);
     }
    }
   }
 
   // The hand trails the head by a few frames and is home before the cut.
   const shape=speaking&&!hands.has(authored)&&gestures[spoken.gesture];
-  if(shape&&duration>1.3){
-   const [arm,share]=freeArm(actor);
-   const lift=reduce?.6:bump(local-.12,.16,.72,duration-.95,duration-.22);
-   const beat=reduce?0:.022*accent+.006*sin(at*3.1);
+  if(!reduce&&shape&&duration>1.3){
+   const arm=freeArm(actor);
+   const delay=.12+(seed(name)%5)*.045;
+   const lift=bump(local,delay,delay+(spoken.urgent?.55:.66),duration-.81,duration-.06);
+   const arc=sin(Math.PI*lift),beat=.034*accent+.012*sin(local*3.1+phase);
    const [x,y,z]=shape.at;
-   handAt(arm,[arm.sign*x,y+beat,z],lift*share*(spoken.urgent?1:.88),arm.sign*shape.roll*share);
+   const wrist=smooth(delay+.14,delay+.78,local)*shape.roll+.12*sin(local*2.7+phase);
+   if(arm.sign===1&&actor.sword?.visible){
+    // A sword grip faces the other way from an open palm. Blending them
+    // can flip through 180 degrees in the middle of a line. Keep the grip
+    // and let the elbow lift first, with a much smaller roll of the hilt.
+    const carry=lift*(.94+beat*4)*(spoken.urgent?1:.8);
+    arm.shoulder.rotateX(-.084*carry);
+    arm.elbow.rotateX(-.182*carry);
+    arm.hand.rotateX(.14*carry);
+    arm.hand.rotateY(.15*lift*wrist);
+   }else{
+    handAt(arm,[arm.sign*(x+.052*arc),y+beat,z+.065*arc],lift*(spoken.urgent?1:.86),arm.sign*wrist);
+   }
   }
 
-  if(actor.face){
-   const {brow,lids,smile,jaw}=expression(name,heard,shot,time,reduce);
-   actor.face.set(brow,lids,smile,jaw);
-  }
-  held.set(actor,{base,after:parts.map(part=>part.quaternion.clone())});
+  if(actor.face)poseFace(actor.face,expression(name,heard,shot,time,reduce),eyeX,eyeY);
+  for(const {q,after} of pose)after.copy(q);
  }
  return {
   apply(shot,p,time,options={}){
-   for(const person of people)perform(person,shot,p,time,{...options,authored:options.authored?.(person.name)??''});
+   for(const person of people)perform(person,shot,p,time,{...options,authored:options.authored?.(person.name,person)??''});
    const reduce=options.reduce??false;
    for(const [name,set] of Object.entries(voices))
     set?.(expression(name,listen(name,shot,p,reduce),shot,time,reduce));

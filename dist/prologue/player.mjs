@@ -1,3 +1,5 @@
+import {isV5} from '../v5/film/edition.mjs';
+import {atmosphere} from '../v5/film/atmosphere.mjs';
 import {icon} from '../shrine/icons.mjs';
 import {isV4} from '../v3/routes.mjs';
 import {duration,leaves} from './cues.mjs';
@@ -23,7 +25,7 @@ const audioWait=$('#audio-wait');
 const numerals=['I','II','III','IV','V','VI','VII'];
 const initial=route.replay?leaves.find(x=>'#'+x.id===location.hash)?.start||0:0;
 let position=initial,anchor,run=false,disposed=false,prompt=false,attempted=false,raf=0;
-let lastLeaf,lastCue,lastTime=-1,scrub=false,resume=false,menuPlaying=false;
+let air,lastLeaf,lastCue,lastTime=-1,scrub=false,resume=false,menuPlaying=false;
 let waiting=false,waiter,suspended=!!document.hidden;
 const frames=makeStage($('.cine-picture'),invalidate);
 const opening=overture(film,$('.cine-opening'));
@@ -127,7 +129,12 @@ function draw(){
  }
  if(!scrub)slider.value=position;
  track.style.setProperty('--played',100*position/duration+'%');
- rendering(frames.draw(state,reduced.matches));
+ const status=frames.draw(state,reduced.matches);
+ rendering(status);
+ if(status==='plate'&&isV5()&&!reduced.matches){
+  if(air===undefined)air=atmosphere($('.cine-picture'));
+  air?.draw(position,shot.id);
+ }else if(air){air.remove();air=undefined}
  $('.cine-flash').style.opacity=waiting||!run?0:shade;
 }
 function frame(now){
@@ -283,7 +290,7 @@ function wake(){
 document.addEventListener('visibilitychange',()=>document.hidden?suspend():wake());
 window.addEventListener('pagehide',event=>{if(event.persisted)suspend();else dispose()});
 window.addEventListener('pageshow',event=>{if(event.persisted)wake()});
-window.addEventListener('resize',invalidate);
+window.addEventListener('resize',()=>{air?.resize();invalidate()});
 if(reduced.addEventListener)reduced.addEventListener('change',invalidate);
 else reduced.addListener?.(invalidate);
 draw();controls();audioUI();start(false);

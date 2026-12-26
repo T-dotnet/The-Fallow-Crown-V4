@@ -120,10 +120,16 @@ export async function buildFilmStage(art,plan,profile,step,direct){
    animate(a,t,null,1,{perform:gesture});
   }
   perform(shot,p,t,reduce,view);
+  // Hold the speaking figure and the tool they carry in the same focal
+  // plane. A cutaway to the crane or a flight returns to the wide lens.
+  if(isV5()&&shot.speaker&&view.span<4.6&&!view.focusBand){
+   const close=Math.min(1,(4.6-view.span)/1.9);
+   view={...view,focusBand:{plane:[0,1,.09,.5],feather:1.13,radius:6.25*close,guards:[]}};
+  }
   art.draw({...view,time:t,redraw:true});
  }
  return {...world,draw,
-  resize(w,h,q){aspect=w/h;art.resize(w,h,q,'high')},
+  resize(w,h,q,mode){aspect=w/h;art.resize(w,h,q,isV5()?mode??'high':'high')},
   dispose(){
    if(disposed)return;
    disposed=true;

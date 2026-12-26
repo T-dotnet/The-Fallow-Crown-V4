@@ -170,8 +170,15 @@ function yard(root){
 }
 
 export function city(root){
- cut(root,m=>{
-  const r=rng(5519),wall=.7;
+ // Give each part of the miniature its own hinge on the page. Raise the
+ // ramparts first, then the houses behind them and finally the high roofs.
+ const layers=[];
+ const layer=(delay,build)=>{
+  const mesh=cut(root,build,.22,.5);
+  layers.push({mesh,delay});
+ };
+ const r=rng(5519),wall=.7;
+ layer(0,m=>{
   for(let i=0;i<56;i++){
    const a=TAU*i/56,p=arc([0,0,0],a,wall);
    m.box(shift(p,0,.038),[.08,.076,.03],stone,0,a);
@@ -183,6 +190,8 @@ export function city(root){
    m.lathe(p,[[.155,.064],[.265,.002]],red,0,10);
    m.oval(shift(p,0,.275),[.009,.012,.009],light,0,6,3);
   }
+ });
+ layer(.16,m=>{
   // Courts of painted houses, leaving the cathedral square clear.
   for(let i=0;i<64;i++){
    const a=TAU*i/64*5+r(-.1,.1),d=.27+.36*((i*.618)%1);
@@ -190,6 +199,8 @@ export function city(root){
    m.box(shift(p,0,h/2),[w,h,w*.8],r.pick([ivory,stone,'f3d697','dbb377']),0,yaw);
    m.lathe(shift(p,0,h),[[0,w*.78],[w*.72,.002]],r.pick([red,red,'c2451c',teal]),0,4,yaw+PI/4);
   }
+ });
+ layer(.34,m=>{
   m.box([0,.09,0],[.29,.18,.25],ivory);
   m.box([0,.186,0],[.31,.016,.27],gilt);
   for(const x of [-.085,0,.085]){
@@ -202,9 +213,12 @@ export function city(root){
    m.lathe([x,.19,z],[[0,.036],[.07,.034],[.082,.042]],ivory,0,10);
    onion(m,[x,.284,z],.046,teal);
   }
+ });
+ layer(.48,m=>{
   m.lathe([.02,0,-.3],[[0,.06],[.39,.048],[.405,.064],[.42,.064]],stone,0,8);
   onion(m,[.02,.44,-.3],.055,gilt);
- },.22,.5);
+ });
+ return layers;
 }
 
 // Gold wire laid along the ring. Segments are in drawing order, so the draw
@@ -226,7 +240,7 @@ export function overtureSet(scene,{glow,camera,lens,sky,sun,rim,noon,moon}){
  const trees=[birch(plot,[-.285,.01,-.01],1.08,71),birch(plot,[.29,.01,-.045],1.22,1907),
   birch(plot,[.39,.01,.075],.68,433)];
  const town=group(root,capital);
- city(town);
+ const cityLayers=city(town);
  const nightSky=skyCloth(root,{star:[-.18,.107]});
  const horizon=group(root,capital);
  const peaks=mountains(horizon,[0,0,0],4.31);
@@ -351,15 +365,21 @@ export function overtureSet(scene,{glow,camera,lens,sky,sun,rim,noon,moon}){
 
   const folding=reduced?0:ease(3.75,4.75,time);
   const flat=(g,s)=>{g.visible=s>.015;g.scale.y=Math.max(.015,s)};
-  const lift=reduced?1:.67*(1-ease(3.6,4.42,t))+.33*rise(t,[.99,2.716],[3.61,4.38]);
-  flat(town,lift);
+  const lift=reduced?1:rise(t,[1.05,2.35],[3.7,4.55]);
+  for(const {mesh,delay} of cityLayers){
+   const u=reduced?1:rise(t,[1.05+delay,2.1+delay],[3.86-delay*.64,4.6-delay*.64]);
+   flat(mesh,u);
+  }
   flat(horizon,1-ease(3.34,4.33,t));
   flat(fence,1-ease(3.88,4.64,t));
   flat(cottage,1-ease(4,4.8,reduced?0:time));
   trees.forEach((tree,i)=>{
    const s=1-ease(3.85+i*.08,4.6+i*.08,reduced?0:time);
    tree.visible=s>.015;tree.scale.y=tree.scale.x*Math.max(.015,s);
-   tree.rotation.z=reduced?0:.022*sin(t*1.7+i*2.1);
+   // A gust passes from one birch to the next before the page folds.
+   const gust=sin((t-i*.13)*2.65)*ease(.15,1.08,t);
+   tree.rotation.z=reduced?0:.026*sin(t*1.7+i*2.1)+.058*gust;
+   tree.rotation.x=reduced?0:.024*sin(t*2.65-i*.34-.7);
   });
   // The ploughed earth soaks back into the vellum last of all.
   soil.material.opacity=1-ease(4.3,4.85,reduced?0:time);

@@ -23,15 +23,24 @@ export function reframe(film,shot){
  return from?{...shot,from}:shot;
 }
 
-// A held frame still breathes, and each cut settles into place. Reduced
-// motion keeps the authored composition exactly.
-export function breathe(view,{time,local,reduce}){
- if(reduce||!view)return view;
+// Drift on the camera's own axes. In dialogue, arc gently around the
+// subject and come to rest at the authored end frame. Leave object inserts,
+// long establishing moves and the reduced-motion composition alone.
+export function breathe(view,{time,local,reduce,shot}){
+ // Some authored moves (the close-up of Petar's knots) span two lines.
+ // Don't start another camera move at the change of speaker.
+ if(reduce||!view||view.continuous)return view;
  const settle=Math.exp(-Math.max(0,local)/.42);
- const [x,y,z]=view.look,sway=view.span*.0031;
+ const [x,y,z]=view.look,sway=view.span*.0022;
+ const p=shot?Math.min(1,Math.max(0,local/shot.duration)):0;
+ const close=Math.min(1,Math.max(0,(4.5-(view.width??view.span))/2.5));
+ const arc=(shot?.caption||shot?.speaker)?Math.sin(Math.PI*p)**2*close:0;
+ // Choose the side once per shot, including moves that cross yaw zero.
+ const side=shot?.from?(shot.from[3]<0?-1:1):(shot?.index%2?-1:1);
+ const across=sway*Math.sin(time*.53+1.1)+side*.009*view.span*arc;
  return {...view,
-  look:[x+sway*Math.sin(time*.53+1.1),y+sway*Math.sin(time*.81),z],
-  yaw:view.yaw+.0155*Math.sin(time*.39),
-  pitch:view.pitch+.0041*Math.sin(time*.57+.8),
-  span:view.span*(1+.028*settle)};
+  look:[x+across*Math.cos(view.yaw),y+sway*Math.sin(time*.81),z-across*Math.sin(view.yaw)],
+  yaw:view.yaw+.0065*Math.sin(time*.39)+side*.046*arc,
+  pitch:view.pitch+.0035*Math.sin(time*.57+.8)-.009*arc,
+  span:view.span*(1+.028*settle-.024*arc)};
 }

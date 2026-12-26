@@ -1,4 +1,7 @@
-import {cadence as frameCadence} from './frame-cadence.mjs';
+import {atmosphere} from '../v5/film/atmosphere.mjs';
+import {qualityMode} from './resolution.mjs';
+import {filmClock,filmScale} from '../v5/film/cadence.mjs';
+import {isV5} from '../v5/film/edition.mjs';
 import {icon} from './icons.mjs';
 import {filmWebGL} from '../v5/webgl.mjs';
 import {isV4} from '../v3/routes.mjs';
@@ -79,7 +82,9 @@ export async function playReel(reel,options={},prepare=buildStage){
  const {signal,replay=false,profile,prefs={}}=options;
  if(signal?.aborted)return 'aborted';
  closeCurrent?.('aborted');
+ const v5=isV5();
  const reduce=prefs.reduce??matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const scale=v5&&!reduce&&qualityMode(prefs.quality)==='auto'?filmScale():null;
  const dialog=frame(reel,options),query=selector=>dialog.querySelector(selector);
  const picture=query('.cine-picture'),canvas=query('canvas'),foot=query('.cine-foot');
  const caption=query('.cine-lines'),text=query('blockquote'),speaker=query('.cine-lines strong');
@@ -88,8 +93,8 @@ export async function playReel(reel,options={},prepare=buildStage){
  const action=key=>query('[data-film="'+key+'"]');
  const lifecycle=new AbortController(),listen=(el,key,fn,opts={})=>
   el.addEventListener(key,fn,{...opts,signal:lifecycle.signal});
- let finish,done=false,ready=false,paused=false,drag=false,stage,still=false;
- const frameDue=frameCadence();
+ const due=filmClock(v5,12);
+ let air,finish,done=false,ready=false,paused=false,drag=false,stage,still=false;
  let playhead=0,previous=null,raf=0,stamp=null,lastUI=0,stallTimer,recovery;
  const score=createScore(reel,options,()=>playhead,sound);
  const settled=new Promise(resolve=>finish=resolve);
@@ -169,6 +174,7 @@ export async function playReel(reel,options={},prepare=buildStage){
   still=true;loading.abort();canvas.hidden=true;
   stage?.dispose();stage=null;
   dialog.classList.add('is-still');
+  if(v5&&!reduce)air=atmosphere(picture);
  }
  function draw(force=false){
   if(done||!ready)return;
@@ -196,12 +202,16 @@ export async function playReel(reel,options={},prepare=buildStage){
    track.style.setProperty('--played',(100*playhead/reel.duration).toFixed(3)+'%');
   }
   if(!reduce){
-   const fadeIn=at<.19?1-at/.19:0;
+   const fadeIn=v5&&shot.index?0:Math.max(0,1-at/.19);
    const fadeOut=playhead>reel.duration-.53?1-(reel.duration-playhead)/.53:0;
    flash.style.opacity=String(paused||drag?0:Math.max(fadeOut,fadeIn*.29));
   }
+  air?.draw(playhead,reel.battle);
   if(stage&&(!reduce||force||changed)){
-   try{stage.draw(shot,at/shot.duration)}catch(error){
+   try{
+    if(changed&&scale?.cut())sizeStage();
+    stage.draw(shot,at/shot.duration);
+   }catch(error){
     console.warn('Using the cutscene still.',error);fallback();
    }
   }
@@ -233,7 +243,8 @@ export async function playReel(reel,options={},prepare=buildStage){
   // Web Audio keeps running across long frames. Rejoin the current
   // caption without replaying its accompanying music or Foley.
   if(elapsed>.4&&previous?.caption&&previous===shotAt(reel,playhead))score.speech.play(previous);
-  if(frameDue(now,false,reduce||still?12:60))draw();
+  if(stage)scale?.sample(elapsed*1000);
+  if(due(now,reduce||still&&!air))draw();
   request();
  }
  function control(key){
@@ -247,8 +258,9 @@ export async function playReel(reel,options={},prepare=buildStage){
    seek(0);if(paused)toggle();
   }else if(key==='next'||key==='prev')skip(key==='next'?1:-1);
  }
+ function sizeStage(){stage?.resize(dialog.clientWidth,dialog.clientHeight,scale?.value??1)}
  function resize(){
-  stage?.resize(dialog.clientWidth,dialog.clientHeight);draw(true);
+  air?.resize();sizeStage();draw(true);
  }
  function start(){
   if(done)return;

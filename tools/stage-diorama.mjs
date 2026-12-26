@@ -85,6 +85,9 @@ const sheet="\nfunction sheet(room,name){const up=name.match(/^\\.\\.\\/(.*)$/);
 // surfaces. Standalone editions have no dependency on the study artwork.
 const define={'import.meta.tabletopRoot':JSON.stringify('..'+V),location:'__place','globalThis.location':'__place','window.location':'__place','document.location':'__place','document.referrer':'__place.from'};
 const inline=s=>s.replace(/(?<![.\w'"/-])location\b(?![\w'"-])/g,'__place');
+const filmLibrary='/v5/film/library.mjs';
+const sharedFilmFiles=new Set([...read(filmLibrary).matchAll(/export \* from '([^']+)'/g)]
+ .map(([,file])=>P.resolve(P.dirname(filmLibrary),file)));
 const bundle=(entryPoints,{imports={},scopes={}},{shut=[],...rest})=>esbuild.build({
  entryPoints:Object.fromEntries(Object.entries(entryPoints).map(([k,f])=>[k,D+f])),bundle:true,format:'esm',target:'es2022',minifyWhitespace:true,minifySyntax:true,legalComments:'none',define,outdir:O+'/js',logLevel:'error',...rest,
  plugins:[{name:'crown',setup(b){
@@ -92,6 +95,7 @@ const bundle=(entryPoints,{imports={},scopes={}},{shut=[],...rest})=>esbuild.bui
    if(a.kind==='entry-point')return;
    let t=(a.path[0]==='/'?a.path:P.resolve(a.resolveDir.slice(D.length)||'/',a.path)).split('?')[0];const from=a.importer.slice(D.length);
    if(t==='/shrine/vendor/three.module.min.js')return {path:'./three.js',external:true};
+   if(from!==filmLibrary&&sharedFilmFiles.has(t))return {path:'./film-library.js',external:true};
    const scope=Object.keys(scopes).filter(s=>from.startsWith(s)).sort((x,y)=>y.length-x.length).find(s=>scopes[s][t]);
    t=scope?scopes[scope][t]:imports[t]||t;
    return shut.includes(t)?{path:t,namespace:'shut'}:{path:D+t};
@@ -183,6 +187,9 @@ await esbuild.build({entryPoints:{three:D+'/shrine/vendor/three.module.min.js'},
  banner:{js:'/*! '+read('/shrine/vendor/three.LICENSE.txt')+' */'}});
 // These players share the same detailed cast. Store the cast once in the
 // offline game. The dispatcher starts only the player for the current room.
+// Campaign entries can play the same films. Moving between acts reuses
+// the same 245 performance tracks and the same lighting and lens shaders.
+await bundle({'film-library':filmLibrary},{},{minifyIdentifiers:true});
 const screenEntries=Object.fromEntries(Object.entries(starts).map(([f,k])=>[k,f]));
 screenEntries.reels='/v5/film/reels.mjs';
 await bundle(screenEntries,screenSwap,{minifyIdentifiers:true,shut:[...closed,...below]});
@@ -230,7 +237,7 @@ const every=(tag,n)=>{let i=0;return ()=>tag+'-'+Math.floor(i++/n)},first=n=>n.s
 shelf('/lantern/voices',n=>'voices-'+first(n));shelf('/v3/heroic/voices',n=>'heroic-'+first(n));shelf('/shrine/sound/dialogue',every('films',20));
 shelf('/shrine/sound',n=>/ambient|music|theme/.test(n)||weight('/shrine/sound/'+n+'.mp3')>2e5?'':'effects');
 shelf('/shrine/art/diary',every('diary',9));shelf('/v4/art/diary',every('faces',9));shelf('/v4/art/cards/diary',every('foes',9));shelf('/v4/art/thumbs',every('views',6));shelf('/cards',every('cards',6));
-shelf('/dungeon/portraits',every('depths',16));
+shelf('/dungeon/portraits',every('depths',24));
 // Give both entry screens their own request so the selector never waits
 // on unrelated floors or strongholds. Group neighbouring floors for a run.
 shelf('/siege/art',()=>'battlefields');

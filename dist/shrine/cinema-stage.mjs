@@ -160,10 +160,10 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
   const dispatch=art.solids.getObjectByName('Misfiled dispatch');
   const impact=reel.battle==='bell'?[-1.46,.482,1.57]:[.06,.159,.3];
   let aspect=1,short=false,lastShot,lastTime=-Infinity;
-  function resize(w,h){
+  function resize(w,h,scale=1){
    if(disposed||w<1||h<1)return;
    aspect=w/h;short=h<506;
-   art.resize(w,h,1,qualityMode(prefs.quality));
+   art.resize(w,h,scale,qualityMode(prefs.quality));
   }
   function draw(shot,progress){
    if(disposed)return;
@@ -171,7 +171,7 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
    // In particular, keep the page on both completed signatures.
    const t=reduce?(shot.event==='release'?1:{sign:.995,ascend:.82,sink:.71}[shot.relic]??.53):clamp(progress);
    const time=shot.start+t*shot.duration+2.18;
-   const poses=cast.update(shot,t,time);
+   const poses=cast.update(shot,t,time,reduce);
    machineAt(giant,reel,shot,time,t,impact);
    const lightTime=shot.relic==='watch'?.965:['page','sign','dawn'].includes(shot.relic)?.087:undefined;
    u.night.value=lightTime??island.dusk??dusk[reel.battle]??.22;
@@ -195,7 +195,7 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
    let framed=cameraAt(performed?performed.reframe(reel.id,shot):shot,t,aspect,where,short);
    if(table&&!reduce&&shot.index===0&&!performed?.followsActor(reel.id,shot))
     framed=table.reveal(art,framed,aspect,progress);
-   const view=performed?performed.breathe(framed,{time,local:t*shot.duration,reduce}):framed;
+   const view=performed?performed.breathe(framed,{time,local:t*shot.duration,reduce,shot}):framed;
    if(coda&&reel.battle==='kiln')active.seals=board.goals.slice(0,shot.index);
    island.tick(time,view,reduce,active,shot,t);
    scenery?.(time,view,reduce);

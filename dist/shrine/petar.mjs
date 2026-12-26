@@ -233,13 +233,13 @@ function crown(m){
  strand(m,[[-.035,.212,.054],[-.061,.213,.079],[-.075,.187,.093],[-.062,.172,.089],
   [-.057,.181,.084]],[.012,.016,.011,.004,.0004],locks[2],'7e4936',-1);
 }
-export function petarHead(body,work){
+export function petarHead(body,work,hair=crown){
  const m=new Coiffure();
  const skin='ae5a30',shadow='6f3625';
  sculpt(m,{profile,levels,relief,skin,shadow,grid:256});
  finishSkin(m,'petar');
  for(const s of sides)ear(m,s,.09,.094,.004,skin,shadow);
- beard(m);crown(m);
+ beard(m);hair(m);
  const head=m.bake(body,paintFace(work),[0,.423,.016]);
  head.name='Petar · stonecutter';
  return head;

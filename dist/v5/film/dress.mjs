@@ -5,6 +5,7 @@
 import {fitStance} from '../../v4/scene/stance.mjs';
 import {finishActor} from './finish.mjs';
 import {giveFace} from './faces.mjs';
+import {clothNormals} from './cloth.mjs';
 
 const dressed=new WeakSet();
 export function dressActor(art,actor,job){
@@ -13,6 +14,7 @@ export function dressActor(art,actor,job){
  art.illumination?.dressForFilm(actor,job);
  if(!actor.civilian)fitStance(actor);
  finishActor(actor);
+ actor.clothNormals=clothNormals;
  giveFace(actor,art.paint);
  return actor;
 }

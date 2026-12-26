@@ -35,7 +35,7 @@ export function millKeeper(art,place){
   const gulp=swallow?smooth(.779,.956,p):frame==='transform'?1:0;
   const speak=shot.speaker==='Dask'?pulse(p,.021,.093,swallow?.726:.883,swallow?.78:.966):0;
   const syllable=.5+.36*sin(time*20.8)+.14*sin(time*30.7);
-  // A still mouth where the edition asks; he still nods over his words.
+  // The V5 film supplies the recorded jaw. Keep the swallow on its own cue.
   const attack=Math.max(still?0:speak*(.081+.363*syllable),swallow?.446*pulse(p,.773,.827,.884,.923):0);
   keeper.pose(time,{attack,side:0,wind:0,fire:0,hit:0,loss:0,breach:0,health:ending?.32:1});
   root.rotation.y=ending?-.514-.327*gift:-.255+.379*lift;

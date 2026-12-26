@@ -6,6 +6,7 @@ import {soldier} from '../shrine/figures.mjs';
 import {recruit} from '../shrine/companions.mjs';
 import {animate} from '../shrine/motion.mjs';
 import {answer} from '../shrine/foreshore-quarry-answer.mjs';
+import {stonecutter} from '../v5/film/mason.mjs';
 import {resident} from '../varda/film-residents.mjs';
 import {makePaint} from '../shrine/lacquer.mjs';
 import {courtFinish,fitPanels} from '../varda/land-finish.mjs';
@@ -328,12 +329,13 @@ function penknife(art){
 // hand remains in the same solved position after the hammer is gone.
 function siblings(art){
  const updateDoor=oldDoor(art),knife=penknife(art);
- const pair=answer(art,art.actors,zero,art.paint),{petar,mallet}=pair;
+ const v5=isV5(),atSchool=(parent,paint)=>stonecutter(parent,paint,true);
+ const pair=answer(art,art.actors,zero,art.paint,v5?atSchool:undefined),{petar,mallet}=pair;
  pair.tovin.root.visible=false;petar.scale.setScalar(1.17);
  petar.position.set(.19,.42,-.467);petar.rotation.y=0;
  const head=petar.getObjectByName('Petar · stonecutter');
- const hand=petar.getObjectByName('Stonecutter · chalk').clone();
- hand.name='Petar · right hand';petar.add(hand);mallet.visible=false;
+ const hand=v5?null:petar.getObjectByName('Stonecutter · chalk').clone();
+ if(hand){hand.name='Petar · right hand';petar.add(hand);mallet.visible=false}
  const sima=resident('baker',art);
  sima.root.scale.setScalar(1.025);sima.root.position.set(-.313,.64,-.337);sima.root.rotation.y=.79;
  sima.root.getObjectByName('The shared loaf').visible=false;
@@ -348,9 +350,11 @@ function siblings(art){
   if(!active)return;
   const straight=i===19?smooth(.35,.91,p):i>19?1:0;
   const speak=reduce?0:sin(p*PI)*sin(t*4.21);
-  pair.tick(t,reduce,false,0);
-  hand.position.copy(mallet.position);hand.rotation.set(.536,.18,-.291);
-  head.parent.rotation.x*=1-straight;
+  pair.tick(t,reduce,false,0,v5?{shot,p,straight}:undefined);
+  if(hand){
+   hand.position.copy(mallet.position);hand.rotation.set(.536,.18,-.291);
+   head.parent.rotation.x*=1-straight;
+  }
   head.rotation.x=mix(head.rotation.x+(i===18?.082*speak:0),.01,straight);
   head.rotation.y=mix(-.688,-.138,straight);
   const lean=i===20?smooth(.0,.11,p):0;
@@ -427,14 +431,16 @@ export function buildEpilogue(art){
 }
 
 // The V5 sculpts, over the staging above.
-async function sculpt(art,{people,petar}){
- const [{dressCast},{petarVoice}]=await Promise.all([
-  import('../v5/film/dress.mjs'),import('../v5/film/speakers.mjs')]);
+async function sculpt(art,{people,petar},plan){
+ const [{dressCast},{petarVoice},{createDirector,lineTrack}]=await Promise.all([
+  import('../v5/film/dress.mjs'),import('../v5/film/speakers.mjs'),import('../v5/film/acting.mjs')]);
  dressCast(art,people);
- petarVoice(petar,art.paint);
+ return createDirector({shots:plan.shots,voice:lineTrack,
+  cast:Object.entries(people).map(([name,actor])=>({name,actor})),
+  voices:{Petar:petarVoice(petar,art.paint)},anchors:{Petar:[.19,1.73,-.467]}});
 }
 
-export async function makeEpilogue(canvas,step){
+export async function makeEpilogue(canvas,step,plan){
  const art=await makePaint(canvas,courtFinish),{u}=art;
  const dispose=()=>{
   const parts=new Set();
@@ -451,18 +457,23 @@ export async function makeEpilogue(canvas,step){
   const table=isV5()&&art.illumination?await import('../v5/film/table.mjs'):null;
   const stage=buildEpilogue(art);
   await stage.ready;
-  if(isV5())await sculpt(art,stage);
+  const director=isV5()?await sculpt(art,stage,plan):null;
   // The common room is indoors: the diorama's lens, no tray.
   table?.photographed(art);
   step?.('cast');
   u.beacon.value=0;u.sea.value=.02;u.tide.value=.05;u.focus.value=.122;
   step?.('effects');
   return {
-   resize(w,h,q){art.resize(w,h,q,'high')},
+   resize(w,h,q,mode){art.resize(w,h,q,isV5()?mode??'high':'high')},
    draw({shot,p,time,view,reduce}){
     u.night.value=shot.index<3?.313:shot.index<=7?.114:.013;
     u.veil.value=shot.index<3?.063:.019;
     stage.update(shot,p,time,reduce);
+    // Keep the pen on its stroke and the knife in Sima's grip.
+    director?.apply(shot,p,time,{reduce,authored:name=>{
+     if(name==='Sima'||shot.index===7&&name==='Mara')return 'contact';
+     if(shot.index===6&&name==='Ivo')return 'prop';
+    }});
     art.draw({...view,time,redraw:true});
    },
    dispose

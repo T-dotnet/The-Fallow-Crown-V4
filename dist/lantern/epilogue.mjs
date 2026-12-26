@@ -68,7 +68,8 @@ export function epiloguePainting(shot,view=globalThis){
   backgroundSize:'cover',backgroundPosition:'50% 43%'};
 }
 export function epilogue({root,prefs={},sound=prefs.sound??true,reduce=prefs.reduce,...ctx}={}){
- const stage=async(canvas,step)=>(await import('./epilogue-stage.mjs')).makeEpilogue(canvas,step);
- return playScene(root,{...ctx,id:'daybreak',ending:true,sound,reduce},
-  {plan:epiloguePlan(),view:epilogueView,painting:epiloguePainting,stage,requiresWebGL:true});
+ const plan=epiloguePlan();
+ const stage=async(canvas,step)=>(await import('./epilogue-stage.mjs')).makeEpilogue(canvas,step,plan);
+ return playScene(root,{...ctx,prefs,id:'daybreak',ending:true,sound,reduce},
+  {plan,view:epilogueView,painting:epiloguePainting,stage,requiresWebGL:true});
 }

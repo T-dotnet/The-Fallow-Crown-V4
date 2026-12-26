@@ -68,7 +68,7 @@ export function preludeView(b,plan,shot,p,aspect,reduce=false){
    const u=reduce?.5:i===5?.5*t:.5+.5*t;
    const [x,y,z]=b.point(marks.Petar[0]);
    const span=Math.max(.508,.652*aspect)*(1.08-.16*u);
-   return {look:[x-.086,y+.774-(aspect>1.95?.16:.106)*span/aspect,z+.266],
+   return {continuous:true,look:[x-.086,y+.774-(aspect>1.95?.16:.106)*span/aspect,z+.266],
     span,yaw:-.404+.175*u,pitch:.184-.076*u};
   }
   if(i===6)return face('Petar',-.476,1.336,-.105,.091,-.164);

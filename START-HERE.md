@@ -284,14 +284,13 @@ Run `node tools/qa/v5-forecasts.mjs` without a server to check movement forecast
 
 ### V5 cut scenes
 
-The diorama figures use V4’s paint and costumes with V4a’s original head and body motion.
+The packaged campaign draws moving scenes on each display refresh. On the prologue desk the city rises in stages, then folds into Mara’s map. The story films keep their battle terrain, dialogue and shot timings.
 
-- Mouths stay as painted while a line plays.
-- The camera drifts slightly within a shot. Reduced motion holds it still.
+The actors follow the film clock. The volume and brightness of each recording guide the speaker’s jaw, lip shape and emphasis even with the sound off. Listeners glance at the speaker before turning their heads. The camera arcs gradually around close dialogue. Walking uses the field’s planted footsteps. The original choreography controls prop work such as touching a scar or signing the ledger.
 
-They are also staged on the diorama their battle is fought on, with its stone, banks, planting and lamplight, on the painted tabletop. Acts I and II keep the houses, trees and landmarks that stand round their battles. The first shot of a film opens on the whole model and settles into its framing.
+Petar has a separate V5 sculpt with articulated fingers, a layered work apron and a steel hammer. His free hand points out the Firebird, the camera follows her bank and the striking face of the hammer meets the shield on the bell cue. His schoolroom pose keeps the original height mark.
 
-The script, shot list and staging are unchanged, except that opening move and one mill shot in *Waste Paper* that opened on a bare wall and now starts further back. The prologue shows places and objects. It opens instead on a miniature of the house in the ring, standing on the lesson's desk until the camera draws back and the model folds into the map (`dist/v5/film/overture-set.mjs`). The packager marks its pages `data-cinema="v5"`, so V3 and V4 play their films as before.
+Reduced motion holds the shot and keeps the mouths closed. Illustrated playback can show drifting leaves, snow, sparks or rain without WebGL. Use `node --expose-gc tools/qa/v3-cinema.mjs --v5 --geometry` to exercise the campaign’s 3D stages and controls. Omit `--geometry` to check illustrated playback.
 
 Rebuild the mouth table after adding or re-recording a voice line (this needs `ffmpeg`). To render a still from every shot for review, serve `dist` and run the second command.
 

@@ -1032,7 +1032,7 @@ function drape(a,p){
    out[i]=x;out[i+1]=y;out[i+2]=z;
   }
   attr.needsUpdate=true;
-  g.computeVertexNormals();
+  if(a.clothNormals)a.clothNormals(g);else g.computeVertexNormals();
  }
  flutter(a.cape,false);
  a.tails?.forEach((tail,i)=>flutter(tail,true,i));

@@ -173,7 +173,19 @@ function arm(root,paint,s){
   direct(upperArm,a,p);direct(lowerArm,p,b);
  };
 }
-export function answer(art,parent,point,paint){
+function quarryFigure(petar,paint){
+ const body=forge(petar,paint,'Mason · apron',jacket,[0,.517,0]);
+ finishNeck(body,'petar',.423);
+ const head=petarHead(body,paint);
+ const mallet=forge(petar,paint,'Petar · stone hammer',club);
+ const left=arm(petar,paint,-1),right=arm(petar,paint,1);
+ const fist=forge(petar,paint,'Stonecutter · chalk',fistShape);
+ return {body,head,mallet,fist,place(){
+  const joint=s=>new T.Vector3(.169*s,.329,0).applyQuaternion(body.quaternion).add(body.position).toArray();
+  left(joint(-1),fist.position.toArray());right(joint(1),mallet.position.toArray());
+ }};
+}
+export function answer(art,parent,point,paint,figure=quarryFigure){
  const base=shift(point,-1.561,-.791,.034);
  const petar=group(parent,base);petar.rotation.y=PI/2;petar.name='Petar';
 
@@ -182,18 +194,13 @@ export function answer(art,parent,point,paint){
  const tovin=recruit('guard',{...art,actors:parent});
  paint=tovin.cape.material||paint;
  forge(petar,paint,'Mason · working shoes',legs);
- const body=forge(petar,paint,'Mason · apron',jacket,[0,.517,0]);
- finishNeck(body,'petar',.423);
- const head=petarHead(body,paint);
- const mallet=forge(petar,paint,'Petar · stone hammer',club);
- const left=arm(petar,paint,-1),right=arm(petar,paint,1);
- const fist=forge(petar,paint,'Stonecutter · chalk',fistShape);
+ const {body,head,mallet,fist,place}=figure(petar,paint);
 
  tovin.root.position.set(...shift(point,.921,-.791,-.18));tovin.root.rotation.y=-1.263;
  tovin.root.scale.setScalar(.878);
  // Little Hen's bronze rim is hanging on the chain now.
  tovin.guard.visible=false;tovin.sword.visible=false;
- function tick(time,reduce,active,t){
+ function tick(time,reduce,active,t,line){
   const now=reduce?2.4:time,b=sin(now*1.711);
   const k=active&&!reduce?1:0;
   const lift=k*smooth(.018,.241,t)*(1-smooth(.25,.462,t));
@@ -208,8 +215,8 @@ export function answer(art,parent,point,paint){
   const other=[-.237,.637+.086*lift+.116*step,.289+.051*lift-.084*step];
   mallet.position.set(...grip);mallet.rotation.x=.472-.908*lift+1.314*swing-.477*recoil;
   fist.position.set(...other);fist.rotation.set(.615,-.414,.233);
-  const joint=s=>new T.Vector3(.169*s,.329,0).applyQuaternion(body.quaternion).add(body.position).toArray();
-  left(joint(-1),other);right(joint(1),grip);
+  place(now,reduce,active,line,t);
+  if(figure!==quarryFigure&&!tovin.root.visible)return;
   animate(tovin,now);
   tovin.torso.rotation.x+=.057*(1-step)-.093*step;
   tovin.neck.rotation.y-=.318-.125*step;

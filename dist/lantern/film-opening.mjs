@@ -2,6 +2,7 @@
 // targets are chest-local, sampled before the campaign's two-joint solve.
 import {Forge,group,gilt,gold,brass,ivory,METAL,WOOD,CLOTH,GLAZE,GLOW,PI,TAU,
  cos,sin,shift,smooth} from '../shrine/forge.mjs';
+import {isV5} from '../v5/film/edition.mjs';
 
 function chart(art,mara){
  const m=new Forge(),spool=new Forge(),paper=group(mara.torso,[0,.184,.284]);
@@ -69,6 +70,7 @@ function wire(art,ivo){
  };
 }
 function hammer(art,mara){
+ const v5=isV5();
  const m=new Forge();
  m.rod([0,-.132,0],[0,.346,0],.018,.015,'784120',WOOD,11);
  for(let i=0;i<6;i++)m.rod([0,-.076+.03*i,0],[0,-.063+.03*i,0],.022,.022,'803024',CLOTH,8);
@@ -79,11 +81,14 @@ function hammer(art,mara){
  grip.name='Mara’s foundation hammer';
  return (pose,i,p)=>{
   const lift=i===8?smooth(.153,.648,p):0;
-  grip.visible=lift>0;
+  grip.visible=v5?i===8:lift>0;
   if(!grip.visible)return;
-  pose.hand.set(.226,.088+.201*lift,.233);
-  pose.sword.identity();grip.rotation.z=.067-.504*lift;
-  pose.turn=.341;pose.look+=.217*lift;
+  // Start with the hammer down by her hip. The hand is already closed
+  // round the shaft when the elbow brings it up to shoulder height.
+  const low=v5?1-smooth(.025,.24,p):0;
+  pose.hand.set(.226+.033*low,.088+.201*lift-.13*low,.233-.062*low);
+  pose.sword.identity();grip.rotation.z=.067-.504*lift-.92*low;
+  pose.turn=.341-.122*low;pose.look+=.217*lift;
  };
 }
 

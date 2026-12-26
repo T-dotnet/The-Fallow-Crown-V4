@@ -1,4 +1,6 @@
-import {cadence as frameCadence} from '../shrine/frame-cadence.mjs';
+import {atmosphere} from '../v5/film/atmosphere.mjs';
+import {qualityMode} from '../shrine/resolution.mjs';
+import {filmClock,filmScale} from '../v5/film/cadence.mjs';
 import {soundtrack} from './film-score.mjs';
 import {byId,ending as conclusions,limits} from './story.mjs';
 import {voiceClip} from './voices/index.mjs';
@@ -114,9 +116,20 @@ export function sceneView(b,plan,shot,p,aspect,reduce=false){
     const bank=Math.sin(Math.PI*smooth(Math.max(0,Math.min(1,(p-.603)/.357))));
     x-=2.38*bank;y+=2.42*rise;z+=2.22*rise;
     w+=2.09*rise+.67*bank;h+=1.38*rise;
+    if(isV5()){
+     // The long diorama neck clears the gate ahead of the wings.
+     // Lead the first downbeat, then settle as the body catches up.
+     const climb=smooth(Math.max(0,Math.min(1,(p-.59)/.13)));
+     const settle=smooth(Math.max(0,Math.min(1,(p-.735)/.174)));
+     const room=1-smooth(Math.min(1,(p-.58)/.07));
+     y+=.345+.838*climb*(1-settle)+.103*room;
+     w+=1.28;h+=1.39;
+    }
    }
    if(shot.index===2){
     y+=2.03-.75*u;h+=1.62;w+=.86;
+    // The diorama's gold halo rises over the gate on the recovery.
+    if(isV5())y+=.78*smooth(Math.max(0,Math.min(1,(p-.805)/.105)));
    }
   }
   if(!subject&&!ending){
@@ -187,7 +200,8 @@ export async function company(world,b,plan,direct){
  let pair;
  if(speaks('Petar')){
   const {answer}=await import('../shrine/foreshore-quarry-answer.mjs');
-  pair=answer(art,art.actors,[0,0,0],art.paint);
+  const figure=isV5()?(await import('../v5/film/mason.mjs')).stonecutter:undefined;
+  pair=answer(art,art.actors,[0,0,0],art.paint,figure);
   pair.petar.scale.setScalar(1.17);
   pair.tovin.root.visible=speaks('Tovin');
  }
@@ -217,24 +231,39 @@ export async function company(world,b,plan,direct){
  const gesture=direct?await direct(stage):(await import('./film-actors.mjs')).directScene(stage);
  // Standalone films also build Ivo and Sela from scratch. Give them
  // the same bounded first-frame wait as the visiting speakers.
+ let director;
  if(isV5()){
-  const [{dressCast},{petarVoice}]=await Promise.all([
-   import('../v5/film/dress.mjs'),import('../v5/film/speakers.mjs')]);
+  const [{dressCast},{petarVoice,daskVoice},{createDirector,lineTrack}]=await Promise.all([
+   import('../v5/film/dress.mjs'),import('../v5/film/speakers.mjs'),import('../v5/film/acting.mjs')]);
   dressCast(art,actors,{job:world.state?.units.find(u=>u.id==='mara')?.loadout?.job});
   // Petar's voice rig also finishes his hair and coat.
-  if(pair)petarVoice(pair.petar,art.paint);
+  const voices={},anchors={};
+  const eye=(tile,h)=>{const [x,y,z]=b.point(tile);return [x,y+h,z]};
+  if(pair){
+   voices.Petar=petarVoice(pair.petar,art.paint);
+   anchors.Petar=eye(slots.Petar[0],1.3);
+  }
+  if(speaks('Dask')){
+   // The Heroic miller arrives after the company, so find him on the first frame.
+   voices.Dask=daskVoice(world.cast.crown?.root??art.stage);
+   anchors.Dask=eye(b.spawn.boss,2);
+  }
+  director=createDirector({shots:plan.shots,voice:lineTrack,voices,anchors,
+   cast:Object.entries(actors).filter(([,a])=>a).map(([name,actor])=>({name,actor}))});
  }
  await Promise.all([pair?.ready,...Object.values(actors).map(a=>a?.ready)]);
  return (shot,p,t,reduce,view)=>{
   const beat=reduce?0:Math.sin(Math.PI*p);
   if(pair){
-   pair.tick(t,reduce,false,0);
-   // The working grip is shared with the quarry strike. Settle the
-   // shaft outwards around the grip so the iron clears his eyeline.
-   pair.mallet.rotation.z=-.98-beat*.053;
-   pair.mallet.rotation.x=.66+.07*beat;
-   const head=pair.petar.getObjectByName('Petar · stonecutter');
-   if(head&&shot.speaker==='Petar')head.rotation.x+=beat*(.072*Math.sin(t*4.1)-.063);
+   if(director)pair.tick(t,reduce,false,0,{shot,p,plan});
+   else{
+    pair.tick(t,reduce,false,0);
+    // The working grip is shared with the quarry strike.
+    pair.mallet.rotation.z=-.98-beat*.053;
+    pair.mallet.rotation.x=.66+.07*beat;
+    const head=pair.petar.getObjectByName('Petar · stonecutter');
+    if(head&&shot.speaker==='Petar')head.rotation.x+=beat*(.072*Math.sin(t*4.1)-.063);
+   }
   }
   for(const [name,a] of Object.entries(actors)){
    if(!a)continue;
@@ -252,12 +281,26 @@ export async function company(world,b,plan,direct){
    if(a.guard&&plan.ending&&name==='Mara')a.guard.visible=false;
    if(shot.speaker!==name||!a.neck)continue;
    const lookUp=plan.id==='firebird'||plan.id==='stormlift';
-   a.neck.rotation.y+=.14*beat*Math.sin(1.37*t);
-   a.neck.rotation.x+=beat*((lookUp?-.19:.03)+.057*Math.sin(t*5.04)+.043*Math.sin(t*3.37));
-   a.torso.rotation.x+=beat*(name==='Sera'?.092:.049);
+   if(director){
+    if(lookUp)a.neck.rotation.x-=.19*beat;
+   }else{
+    a.neck.rotation.y+=.14*beat*Math.sin(1.37*t);
+    a.neck.rotation.x+=beat*((lookUp?-.19:.03)+.057*Math.sin(t*5.04)+.043*Math.sin(t*3.37));
+    a.torso.rotation.x+=beat*(name==='Sera'?.092:.049);
+   }
    if(name==='Tovin'&&plan.id==='firebird')a.arms[0].shoulder.rotation.x-=.43*beat;
   }
   gesture?.(shot,p,t,reduce,view);
+  director?.apply(shot,p,t,{reduce,authored:name=>{
+   // Preserve the wrist targets for the map, mallet, wire, book and
+   // shield. The special preludes have their own glances and blocking.
+   if(plan.filmId?.endsWith('-prelude'))return 'watch';
+   if(name==='Mara'&&['quarry','daybreak'].includes(plan.id))return 'contact';
+   if(name==='Ivo'&&['stormlift','mooring'].includes(plan.id))return 'prop';
+   if(name==='Tovin'&&['firebird','seedvault'].includes(plan.id))return 'contact';
+   if(name==='Sera'&&plan.id==='daybreak'&&plan.ending)return 'contact';
+   if(!plan.ending&&['Sela','Mara'].includes(name))return 'prop';
+  }});
  };
 }
 
@@ -306,7 +349,8 @@ export function scenePainting(id,view=globalThis){
 
 // Completion belongs to the route controller. Disposing a player, including
 // during a route replacement, must never write a victory or advance a film.
-export async function playScene(root,{id,edition='2',ending=false,profile,go,reduce,sound=false,step,ready,replay=false}={},direction){
+export async function playScene(root,{id,edition='2',ending=false,profile,go,reduce,prefs={},sound=false,step,ready,replay=false}={},direction){
+ const v5=isV5();
  const plan=direction?.plan??scenePlan(id,ending);
  const camera=direction?.view??sceneView;
  step?.('scene');
@@ -314,13 +358,15 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
   ready?.();return ()=>{};
  }
  reduce??=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
+ const quality=v5?qualityMode(prefs.quality):'ultra';
+ const scale=!reduce&&quality==='auto'?filmScale():null;
  const dialog=frame(root,plan,edition,reduce,replay),q=sel=>dialog.querySelector(sel);
  const canvas=q('canvas'),caption=q('.cine-lines'),timer=q('time'),slider=q('input'),flash=q('.cine-flash'),delay=q('.cine-delay');
  const action=cmd=>q('[data-film="'+cmd+'"]');
  const life=new AbortController(),{signal}=life;
  const listen=(el,key,fn)=>el.addEventListener(key,fn,{signal});
- const frameDue=frameCadence();
- let world,generation=0,started=false,paused=false,drag=false,raf=0,stamp=null,heldView;
+ const due=filmClock(v5,16);
+ let air,world,generation=0,started=false,paused=false,drag=false,raf=0,stamp=null,lastUI=-1,heldView;
  let time=0,shot=plan.shots[0],displayed,aspect=1,still=false,waiting=false,illustrated=false,recovery;
  function playing(){return started&&!waiting&&!paused&&!drag&&!recovery&&!document.hidden&&!signal.aborted}
  function change(cmd,label,glyph,words=false){
@@ -383,7 +429,10 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
   dialog.classList.toggle('is-still',!pending);
   dialog.dataset.renderer=pending?'loading':'painting';
   resize();
-  if(!pending){world?.dispose();world=null}
+  if(!pending){
+   world?.dispose();world=null;
+   if(v5&&!reduce&&!air)air=atmosphere(q('.cine-picture'));
+  }
   hold(pending);
  }
  function draw(force=false,seeked=false){
@@ -401,18 +450,22 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
    if(!reduce&&shot.line&&playing()&&!seeked)caption.animate?.([{opacity:.45},{opacity:1}],{duration:170});
   }
   if(changed||seeked)score.sync(seeked);
-  slider.value=String(time);
-  const elapsed=clock(time)+' / '+clock(plan.duration);
-  if(timer.textContent!==elapsed){timer.textContent=elapsed;slider.setAttribute('aria-valuetext',elapsed)}
-  q('.cine-track').style.setProperty('--played',100*time/plan.duration+'%');
+  if(!v5||force||changed||time-lastUI>.075){
+   lastUI=time;
+   slider.value=String(time);
+   const elapsed=clock(time)+' / '+clock(plan.duration);
+   if(timer.textContent!==elapsed){timer.textContent=elapsed;slider.setAttribute('aria-valuetext',elapsed)}
+   q('.cine-track').style.setProperty('--played',100*time/plan.duration+'%');
+  }
   if(!reduce){
    const fadeIn=1-time/.57,fadeOut=1-(plan.duration-time)/(plan.fadeOut||.51);
    flash.style.opacity=String(waiting||paused||drag?0:Math.max(0,fadeIn,fadeOut));
   }
+  air?.draw(time,plan.filmId==='daybreak-epilogue'?'hearing':id);
   if(!world)return;
   let view=camera(world.board,plan,shot,p,aspect,reduce);
   const moment=reduce?2.47:time+.81;
-  if(isV5())view=breathe(view,{time:moment,local:time-shot.start,reduce});
+  if(v5)view=breathe(view,{time:moment,local:time-shot.start,reduce,shot});
   // Reduced motion holds a composition between cuts. Insert shots still
   // change with the script, even when their voice continues unbroken.
   if(reduce){
@@ -421,15 +474,23 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
    heldView=key;
   }
   try{
+   if(changed&&!view.continuous&&scale?.cut())sizeStage();
    world.draw({shot,p,time:moment,view,reduce});
   }catch(error){fallback(error)}
  }
- function resize(){
-  if(still){Object.assign(q('.cine-picture').style,direction?.painting?.(shot,window)??scenePainting(id,window));return}
-  if(!world)return;
+ function sizeStage(){
   const w=Math.max(1,dialog.clientWidth),h=Math.max(1,dialog.clientHeight);
   aspect=w/h;
-  try{world.resize(w,h,Math.min(window.devicePixelRatio||1,2,Math.sqrt(3100000/(w*h))),'ultra')}
+  const density=scale?.value??Math.min(window.devicePixelRatio||1,2,Math.sqrt(3100000/(w*h)));
+  world.resize(w,h,density,quality);
+ }
+ function resize(){
+  if(still){
+   Object.assign(q('.cine-picture').style,direction?.painting?.(shot,window)??scenePainting(id,window));
+   air?.resize();return;
+  }
+  if(!world)return;
+  try{sizeStage()}
   catch(error){fallback(error)}
   if(started)draw(true);
  }
@@ -440,7 +501,8 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
   const elapsed=Math.max(0,(now-(stamp??now))/1000);stamp=now;
   time+=Math.min(.4,elapsed);
   if(time>=plan.duration){finish();return}
-  if(frameDue(now,false,reduce||still?16:60))draw(false,elapsed>.4);
+  if(world)scale?.sample(elapsed*1000);
+  if(due(now,reduce||still&&!air))draw(false,elapsed>.4);
   raf=requestAnimationFrame(loop);
  }
  function resume(){
@@ -549,6 +611,7 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
    if(still||!current())return;
    if(!started)draw(true);
    if(still||!current())return;
+   air?.remove();air=null;
    canvas.hidden=false;
    dialog.classList.toggle('is-still',false);
    dialog.dataset.renderer='3d';

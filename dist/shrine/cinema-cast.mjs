@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import {walkRoute} from '../v5/film/walk.mjs';
 import {isV5} from '../v5/film/edition.mjs';
 import {soldier} from './figures.mjs';
 import {animate} from './motion.mjs';
@@ -72,12 +73,12 @@ export function handAt(arm,target,amount,roll=0){
  elbow.quaternion.slerp(upper.invert().multiply(lower),amount);
  hand.quaternion.slerp(lower.invert().multiply(wrist),amount);
 }
-function gesture(a,shot,verb,t,time){
+function gesture(a,shot,verb,t,time,directed){
  const {id,arms,neck,torso}=a;
  if(id==='thorn')return;
  const beat=ease(t),hold=beat*(1-smooth(.79,1,t));
  const speaking=(a.speaker||names[id])===shot.caption?.speaker;
- const answer=sin(PI*t)*(speaking?.061:.014);
+ const answer=directed?0:sin(PI*t)*(speaking?.061:.014);
  neck.rotation.x+=answer*(.57*sin(6.8*time)+.63*sin(3.43*time));
  neck.rotation.y+=answer*sin(1.48*time+.9);
  if(verb==='bow'||verb==='lower'){
@@ -188,7 +189,21 @@ export async function makeCast(art,reel,board,profile){
   }
   return here;
  });
- function update(shot,t,time){
+ // The early reels share one continuous recording. Aim after all roots
+ // are placed so the actor walking into a shot is never a frame behind.
+ const voices={};
+ if(v5&&crew.veyra){
+  const {fitHead,poseFace}=await import('../v5/film/faces.mjs');
+  const face=crew.veyra.root.getObjectByName('Scar and amber eyes');
+  const weights=face&&fitHead(face,art.paint,'veyra');
+  if(weights)voices.Veyra=expression=>poseFace(weights,expression);
+ }
+ const cast=slots.map(id=>({id,actor:crew[id],name:crew[id].speaker||
+  (id==='mire'&&reel.battle==='ford'?'Captain':id==='veyra'?'Veyra':names[id]||id)}));
+ const director=v5&&(await import('../v5/film/acting.mjs')).createDirector({
+  cast,voices,shots:reel.shots,voice:shot=>({key:'dialogue/'+reel.id,offset:shot.start})
+ });
+ function update(shot,t,time,reduce=false){
   const poses={};
   for(const id of slots){
    const a=crew[id],[tile,yaw]=starts[shot.index][id],verb=shot.act?.[id];
@@ -199,25 +214,37 @@ export async function makeCast(art,reel,board,profile){
     const dest=mark(verb[1]),dx=dest[0]-p[0],dz=dest[2]-p[2];
     k=smooth(.04,.9,t);
     pose.pos=lerp(p,dest,k);
-    pose.travel=Math.hypot(dx,dz)*k;
+    if(director&&!reduce&&a.legs)Object.assign(pose,walkRoute(p,dest,yaw,verb[2],k));
+    else pose.travel=Math.hypot(dx,dz)*k;
     pose.yaw=angle(yaw,Math.atan2(dx,dz),smooth(0,.22,t));
     if(verb[2]!=null)pose.yaw=angle(pose.yaw,verb[2],smooth(.69,.986,t));
     if(Math.abs(dest[1]-p[1])>.39)pose.pos[1]=mix(p[1],dest[1],dest[1]>p[1]?smooth(0,.58,k):smooth(.42,1,k));
     event={actor:a.id,kind:'move'};
    }else if(draw||guard){
-    k=draw?.322*smooth(.024,.83,t):smooth(0,.75,t);
+    // Spend more of the wind-up finding the string. The combat clip
+    // passes the elbow pole very quickly here when seen in close-up.
+    if(draw&&director&&!reduce)k=.099*smooth(.024,.58,t)+.223*smooth(.39,.92,t);
+    else k=draw?.322*smooth(.024,.83,t):smooth(0,.75,t);
     event={actor:a.id,kind:draw?'arrow':'guard',guard:'parry'};
    }
    a.root.visible=shot.event!=='release'&&!shot.hide?.includes(id)&&!['warning','page','sign'].includes(shot.relic);
    if(!a.root.visible)continue;
    a.root.position.set(...pose.pos);a.root.rotation.y=pose.yaw;
    if(a.perform){a.perform(shot,verb,t,time);continue}
-   animate(a,time,event,k,{...pose,film:true});
+   // Shift weight through the hips and planted feet before solving the
+   // wrists. Leave travel, weapon cues and close prop work to their clips.
+   const idle=director&&!reduce&&!event&&!shot.relic&&verb!=='reach'&&verb!=='scar';
+   animate(a,time,event,k,{...pose,film:true,life:idle?{calm:.36}:null});
    if(a.sword)a.sword.visible=!a.civilian&&verb!=='scar'&&verb!=='reach'&&!(reel.phase==='out'&&id==='mara');
    if(a.guard)a.guard.visible=reel.phase!=='out'||id!=='mara';
-   gesture(a,shot,verb,t,time);
+   gesture(a,shot,verb,t,time,!!director&&!reduce);
    if(id==='mara')articulate?.(verb,t);
   }
+  director?.apply(shot,t,time,{reduce,authored:(_,{id})=>{
+   const action=shot.act?.[id];
+   if(shot.relic==='slip'&&id==='archer')return 'contact';
+   return Array.isArray(action)?action[0]:action;
+  }});
   return poses;
  }
  return {crew,mark,update};

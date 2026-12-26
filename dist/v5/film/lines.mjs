@@ -1,6 +1,6 @@
 // What a line asks of a face and a free hand, and how open the mouth is at
 // any instant of its recording. No renderer: these are read in tests too.
-import {mouths,rate} from './mouths.mjs';
+import {mouths,tones,rate} from './mouths.mjs';
 
 export function mouthLevel(key,seconds){
  const track=mouths[key];
@@ -8,6 +8,25 @@ export function mouthLevel(key,seconds){
  const at=seconds*rate,i=Math.floor(at),u=at-i;
  const a=Number(track[i]??0),b=Number(track[i+1]??0);
  return (a+(b-a)*u)/9;
+}
+// The recording is sampled at 30 Hz. Round the jaw's attack and release
+// across neighbouring samples, then give the much heavier head a slower
+// envelope. Absolute offsets keep playback, muted films and seeking in sync.
+export function articulation(key,at){
+ const step=1/rate;
+ const sample=n=>mouthLevel(key,at+n*step);
+ const level=(sample(-2)+3*sample(-1)+4*sample(0)+3*sample(1)+sample(2))/12;
+ // Triangular 230 ms window. One stress carries into a nod without
+ // vibrating the head at the recording's syllable rate.
+ let accent=0;
+ for(let i=0;i<7;i++)accent+=stress(key,at-i*step)*(4-Math.abs(3-i))/16;
+ // Corners lead the jaw into a sound. Interpolate a short, symmetric
+ // filter on the slower brightness track. Quiet frames tend to neutral.
+ const track=tones[key],k=at*rate/2+.24,i=Math.floor(k),f=k-i;
+ const tone=n=>(Number(track?.[i+n]??4)-4)*.25;
+ const a=tone(-1),b=tone(0),c=tone(1),d=tone(2);
+ const spread=((a+2*b+c)*(1-f)+(b+2*c+d)*f)*.25*Math.min(1,level*1.8);
+ return {level,accent,spread};
 }
 // The part of a syllable that rises above the last half second. Heads and
 // brows move on these, not on every frame of sound.

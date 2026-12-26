@@ -1,5 +1,6 @@
 // node tools/qa/v3-cinema.mjs
 // node --expose-gc tools/qa/v3-cinema.mjs --geometry
+// Add --v5 to run the same checks with the packaged film direction and figures.
 // Add --geometry to construct the Three stages on the CPU. This tests the
 // actual players and their clocks. It never uses a browser, a network
 // request, an audio device or a GPU. Raster and asset QA are separate.
@@ -23,6 +24,7 @@ import {playPrologue} from '../../dist/prologue/player.mjs';
 import {duration,leaves} from '../../dist/prologue/cues.mjs';
 import {sequence,place} from '../../dist/prologue/chronicle.mjs';
 
+const v5=process.argv.includes('--v5');
 const geometry=process.argv.includes('--geometry');
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 let stages=0,frames=0,shots=0,played=0,clock=0,handle=0;
@@ -124,6 +126,7 @@ function visit(href,encounter){
  const doc=new Element(),win=new Element(),url=new URL(href,'https://game.test');
  doc.ownerDocument=null;win.ownerDocument=doc;
  doc.documentElement={dataset:{edition:'v3',campaign:'true',encounter}};
+ if(v5)Object.assign(doc.documentElement.dataset,{cinema:'v5',paint:'v4'});
  doc.body=new Element('body');doc.hidden=false;
  win.matchMedia=()=>Object.assign(new Element(),{matches:false});
  win.devicePixelRatio=1;
@@ -176,9 +179,22 @@ if(geometry){
    }
   }
  };
+ const dist=new URL('../../dist/',import.meta.url).href;
+ const diorama=dist+'v4/diorama/';
+ // Mirror the scene import map in tools/stage-diorama.mjs. The substitutes
+ // themselves still import the original rigs under /shrine and /lantern.
+ const swaps=new Map(['motion','figures','companions','thresher-rig','colossus']
+  .map(f=>[dist+'shrine/'+f+'.mjs',diorama+'campaign/'+f+'.mjs']));
+ for(const [name,file] of Object.entries({cast:'campaign/court',foes:'lantern/foes','bird-actor':'campaign/bird',
+  phoenix:'phoenix/phoenix','phoenix-plume':'phoenix/plume','phoenix-wings':'phoenix/wings'}))
+  swaps.set(dist+'lantern/'+name+'.mjs',diorama+file+'.mjs');
+ for(const name of ['finish','table'])swaps.set(dist+'v5/film/'+name+'.mjs',diorama+'campaign/'+name+'.mjs');
  registerHooks({resolve(spec,ctx,next){
   if(spec!==original&&spec.endsWith('/three.module.min.js'))return {url:bridge,shortCircuit:true};
-  return next(spec,ctx);
+  if(v5&&/^\/(shrine|lantern)\//.test(spec))spec=dist+spec.slice(1);
+  const resolved=next(spec,ctx);
+  if(v5&&!ctx.parentURL?.startsWith(diorama)&&swaps.has(resolved.url))return next(swaps.get(resolved.url),ctx);
+  return resolved;
  }});
 }
 
@@ -526,7 +542,7 @@ if(!geometry)for(const option of ['silent','listen']){
 assert.equal(played,77);
 if(geometry)assert.equal(stages,played+1);
 for(const id of Object.keys(legend)){
- execFileSync(process.execPath,[process.argv[1],'--heroic='+id,...(geometry?['--geometry']:[])],{stdio:'inherit'});
+ execFileSync(process.execPath,[process.argv[1],'--heroic='+id,...(geometry?['--geometry']:[]),...(v5?['--v5']:[])],{stdio:'inherit'});
 }
 console.log('Title → prologue ('+sequence.length+' shots) → Glassfen, 37 openings and endings, two act preludes, one epilogue, '+shots+' more shots. '+
  (geometry?stages+' CPU stages and '+frames+' render calls.':'Illustrated playback.'));
