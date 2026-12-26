@@ -36,7 +36,7 @@ function stageFoes(foes,b,s,e,t,time,reduce,sea){
   if(hit&&hit.to!==hit.at)p.splice(0,3,...lerp(p,ground(hit.to,sea),smooth(.43,.84,t)));
   m.root.position.set(...p);m.root.rotation.y=yaw;
   poseFoe(m,time,{phase:i*.62,attack:swing?t:0,move:run?sin(Math.PI*t)**.36:0,
-    hit:thrust(s,e,hit,t),fall:down,reduce});
+    step:footing,hit:thrust(s,e,hit,t),fall:down,reduce});
  }
 }
 const convert=new WeakMap();

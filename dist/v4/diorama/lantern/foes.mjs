@@ -7,6 +7,7 @@ import {makeFoes as original,poseFoe as pose} from '/lantern/foes.mjs';
 import {Group} from '../../../shrine/vendor/three.module.min.js';
 import {clamp,smooth} from '../../../shrine/forge.mjs';
 import {carve} from './carve.mjs';
+import {stride} from './stride.mjs';
 import {cueOf,topple} from '../realm/performance.mjs';
 
 const {sin,cos,atan2}=Math;
@@ -23,6 +24,7 @@ const builds={
 export async function makeFoes(...given){
  const foes=await original(...given);
  for(const a of Object.values(foes)){
+  a.stride=stride(a,given[1]);
   carve(a);
   given[0].hall?.dress(a);
   const body=a.body_=new Group();
@@ -32,10 +34,10 @@ export async function makeFoes(...given){
 }
 export function poseFoe(a,time,state={}){
  const {move=0,attack:t=0,hit=0,fall=0,phase=0,reduce=false}=state,body=a.body_;
- pose(a,time,reduce?state:{...state,fall:topple(fall)});
+ pose(a,time,reduce?state:{...state,move:a.stride?0:move,fall:topple(fall)});
  if(!body)return a;
  body.position.set(0,0,0);body.rotation.set(0,0,0);body.scale.set(1,1,1);
- if(reduce)return a;
+ if(reduce){a.stride?.(time,state);return a}
  const b=builds[a.type]||builds.duelist,live=1-smooth(0,.7,fall),clock=time+phase;
  const coil=arc(t,.02,.19,.23,.40),drive=arc(t,.25,.41,.50,.80),through=arc(t,.50,.62,.68,.92),settle=arc(t,.74,.85,.88,1);
  const c=cueOf(a),p=body.position,r=body.rotation;
@@ -57,5 +59,6 @@ export function poseFoe(a,time,state={}){
   p.y-=.012*k;r.x+=(.05+.012*pant)*b.tilt*k;r.z+=.035*k;squash+=(-.025+.012*pant)*k;
  }
  body.scale.set(1-squash*.45,1+squash,1-squash*.45);
+ a.stride?.(time,state);
  return a;
 }

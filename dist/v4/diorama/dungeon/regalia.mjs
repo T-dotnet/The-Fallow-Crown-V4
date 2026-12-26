@@ -134,17 +134,24 @@ const crypt={
  },
  candleHound(on,k){
   on('Wax body',m=>{
+   // Small overlapping lappets leave the forward shoulder and the
+   // back of the hock free. Pin everything to the moving rib cage.
    for(const s of sides)for(let i=0;i<4;i++){
-    const a=[s*.147,.154,-.35+.198*i],b=[s*(.219+.02*i),-.232,-.428+.213*i];
-    const p=shift(lerp(a,b,.45),s*.087,.018,-.013);
-    m.tube([a,p,b],[.082,.1,.012],i%2?'983833':coal,ENAMEL,7);
-    m.tube([shift(a,s*.048),shift(p,s*.096),shift(b,s*.012)],.014,gilt,METAL,5);
+    const z=.244-i*.141,x=.204-.021*Math.abs(i-1.5);
+    const point=(dx,y,dz)=>[s*(x+dx),y,z+dz];
+    const edge=[point(-.073,.164,.086),point(-.073,.164,-.081),
+     point(.043,.037,-.118),point(.053,-.085,-.146),
+     point(.062,-.16,-.082),point(.068,-.082,.031),point(.049,.036,.056)];
+    const peak=point(.108,.017,-.043);
+    m.join(edge,edge.map(p=>lerp(p,peak,.105)),gold,METAL);
+    m.fan(edge.map(p=>lerp(p,peak,.105)),i%2?'862127':'4b1930',ENAMEL,peak);
+    m.tube([edge[0],peak,edge[4]],[.005,.009,.002],gilt,METAL,5);
+    m.oval(peak,[.014,.017,.016],gold,METAL,6,3);
    }
   });
   on('Head',m=>{
    for(const s of sides){
-    thorn(m,[s*.102,-.038,.285],[s*.119,-.239,.333],.045);
-    feather(m,[s*.102,.136,.057],[s*.32,.375,-.24],.092,'bf4226');
+    feather(m,[s*.142,.101,-.031],[s*.281,.268,-.278],.061,'ae2b1d');
    }
   });
  },
