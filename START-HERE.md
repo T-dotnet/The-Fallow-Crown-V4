@@ -206,6 +206,14 @@ Chapters opens every battle from a new save, including the eight side contracts.
 
 ## Version 5
 
+### Dungeon Mode and Castle Siege
+
+Use **Chapters → Dungeon** to play a single floor, or **Castle Siege** on the title screen to pick a stronghold. Each of the fifteen floors and four strongholds has its own loading illustration. The stairs and siege selection screen have separate illustrations too.
+
+The Drowned Crypt has a flooded chapel, the Ember Foundry has furnace grates and molten channels, and the Hollow Court has an orrery above its throne. In the foundry, blue-black water marks traversable squares. The orange channels are outside the movement grid. In sieges, damage to the gate shows on its leaves, and cage fittings disappear when the prisoner is freed.
+
+Choose **Settings → Graphics style** on the title screen or in battle to switch between **V5** and **V4b** paint. The choice is stored separately from your campaign. Both styles use the new enemy models and the same battlefield.
+
 ### Parry, dodge and counterattack
 
 In a fresh V5 battle, use **Guard** to parry the next melee attack or dodge the next ranged attack. Either reaction stops all damage from that attack. Guard still reduces later hits. **Move exactly one tile** to ready a ranged dodge and keep your remaining AP for an attack. Guard replaces that dodge. Reactions expire when the fighter readies again.

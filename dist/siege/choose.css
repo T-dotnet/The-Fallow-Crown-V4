@@ -19,7 +19,8 @@
 .sieges a:focus-visible{outline:3px solid #86efdd;outline-offset:3px}
 @media(min-width:761px){
  .sieges li:first-child a{flex-direction:row}
- .sieges li:first-child img{width:58%;aspect-ratio:2/1}
+ /* Keep the palace domes and the approach visible together. */
+ .sieges li:first-child img{width:clamp(45%,67vh,58%);align-self:center;object-fit:contain}
  .sieges li:first-child .words{justify-content:center;padding:18px 28px}
  .sieges li:first-child b{margin-top:14px}
 }

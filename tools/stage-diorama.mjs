@@ -193,8 +193,9 @@ for(const f of files)if(!f.startsWith(C)&&!idle.test(f))put(f,fs.readFileSync(D+
 const arrivals=['/dungeon/arrivals','/siege/arrivals'];
 execFileSync('python3',['-c',"import sys\nfrom PIL import Image\nfor f in sys.argv[1:]:\n i=Image.open(f).convert('RGB');i.thumbnail((1280,720),Image.LANCZOS);i.save(f,'WEBP',quality=85,method=5)",...arrivals.flatMap(dir=>fs.readdirSync(O+dir).map(f=>O+dir+'/'+f))]);
 
-// The four castle pictures are smaller here, to stay inside the page's room.
-execFileSync('python3',['-c',"import sys\nfrom PIL import Image\nfor f in sys.argv[1:]:\n i=Image.open(f).convert('RGB');i.resize((480,round(480*i.height/i.width)),Image.LANCZOS).save(f,'WEBP',quality=90,method=5)",...fs.readdirSync(O+'/siege/art').map(f=>O+'/siege/art/'+f)]);
+// Keep the wide Harrow Keep card at full size. The other castles sit three
+// across on desktop and share a smaller print size on the portrait sheet.
+execFileSync('python3',['-c',"import sys\nfrom PIL import Image\nfor f in sys.argv[1:]:\n i=Image.open(f).convert('RGB');i.thumbnail((720,540),Image.LANCZOS);i.save(f,'WEBP',quality=90,method=5)",...['gate','abbey','falls'].map(f=>O+'/siege/art/'+f+'.webp')]);
 
 // ---- Packs ----
 // One page may carry 512 files. Spoken lines and effects that are wanted
