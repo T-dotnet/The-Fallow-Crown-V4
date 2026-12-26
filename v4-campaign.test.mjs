@@ -38,6 +38,24 @@ test('the packaged campaign finds a file for every address the game asks for',()
  assert.match(to('/v3/lantern/?screen=gems'),/^game\/company\.html\?.*tab=gems/);
 });
 
+test('a gallery visit stays in its own village, including the later service pages',()=>{
+ const varda=compass('varda.html?study=1&battle=feast&screen=town');
+ assert.equal(varda.place.study,true);
+ for(const screen of ['town','market','tavern','workshop','contracts']){
+  assert.equal(varda.to('/v3/varda/?screen='+screen+'&battle=feast'),
+   'game/varda.html?screen='+screen+'&battle=feast&study=1');
+ }
+ for(const battle of ['quarry','mooring']){
+  const port=compass('lantern.html?study=1&battle='+battle+'&screen=village');
+  assert.equal(port.to('/v3/lantern/?screen=village&battle='+battle),
+   'game/lantern.html?screen=village&battle='+battle+'&study=1');
+  assert.equal(port.to('/v3/map/'),'game/gallery.html');
+ }
+ const river=compass('village.html?region=1&study=1');
+ assert.equal(river.to('/v4/town/?region=2'),'game/village.html?region=2&study=1');
+ assert.equal(river.to('/v4/town/'),'game/village.html?study=1');
+});
+
 test('every patrol of Acts IV and V is finished once, at a bounded weight',async()=>{
  for(const id of ['quarry','rimeway','stormlift']){
   const art={actors:new Group(),paint:new ShaderMaterial({uniforms:{clockTime:{value:0}}})};

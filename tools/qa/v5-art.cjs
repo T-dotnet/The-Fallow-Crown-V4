@@ -65,11 +65,16 @@ async function check(browser){
  await page.waitForSelector('.room img');
  const rooms=await cards('.room img');
  const {records}=await import('../battlegrounds.mjs');
- assert.equal(rooms.length,68);
- assert.deepEqual(rooms.map(([id])=>id).sort(),[...records.map(r=>r.id),'company','village'].sort());
+ const villages=['reedmarket','loafbridge','candle-arcade','chalk-hollow','ferry-steps'];
+ assert.equal(rooms.length,72);
+ assert.deepEqual(rooms.map(([id])=>id).sort(),[...records.map(r=>r.id),'company',...villages].sort());
  assert.equal(await page.locator('#matches').textContent(),'66 maps');
  for(const [id,src] of rooms)assert.equal(src,new URL('cards/'+id+'.webp',base).href);
- console.log('Gallery decoded 66 battlefields, Company and Village on demand');
+ await page.locator('#towns').click();
+ await page.waitForURL(base.href+'#villages');
+ assert.deepEqual(await page.locator('.room:visible').evaluateAll(nodes=>nodes.map(n=>n.dataset.go)),villages);
+ assert.equal(await page.locator('#matches').textContent(),'5 villages');
+ console.log('Gallery decoded 66 battlefields, Company and all five villages on demand');
 
  // A shared settings link opens the actual title control, even for a player
  // using V4b paint. Neither value may substitute a 3D campaign atlas.

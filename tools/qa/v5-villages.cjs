@@ -15,7 +15,7 @@ const towns=[
  ['Ferry Steps','lantern.html?v=3&screen=village&battle=mooring','Tavern,Market,Request,Gems,Relics']
 ];
 
-async function check(browser,[town,url,labels]){
+async function openPage(browser){
  const page=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
  const errors=[];
  page.setDefaultTimeout(Number(process.env.QA_TIMEOUT||30000));
@@ -33,6 +33,47 @@ async function check(browser,[town,url,labels]){
    return route.abort();
   });
  });
+ return {page,errors};
+}
+
+async function gallery(browser){
+ const {page,errors}=await openPage(browser);
+ const visit=async i=>{
+  const [name]=towns[i],frame=page.frameLocator('iframe');
+  await frame.locator('h1').filter({hasText:name}).first().waitFor();
+  assert.equal(await page.locator('#choose-town option:checked').textContent(),name);
+  assert.equal(await frame.locator('body').evaluate(()=>window.__place.study),true);
+  // A visit may use the sample party but must not write to the real drawer.
+  await frame.locator('body').evaluate(()=>localStorage.setItem('village-qa','sample'));
+  assert.equal(await page.evaluate(()=>localStorage.getItem('village-qa')),'campaign');
+ };
+ try{
+  await page.goto(new URL('index.html#villages',base).href);
+  await page.locator('.village-list .room').first().waitFor();
+  await page.evaluate(()=>localStorage.setItem('village-qa','campaign'));
+  assert.equal(await page.locator('.room:visible').count(),5);
+  await page.locator('[data-go=reedmarket]').tap();
+  await visit(0);
+  for(let i=1;i<towns.length;i++){
+   await page.getByRole('button',{name:'Next village'}).tap();
+   await visit(i);
+  }
+  await page.locator('#choose-town').selectOption({label:'Candle Arcade'});
+  await visit(2);
+  const frame=page.frameLocator('iframe');
+  await frame.locator('.v-ways [data-service=market]').tap();
+  await frame.locator('.v-local [aria-current=page]').filter({hasText:'Market'}).waitFor();
+  assert.equal(await frame.locator('body').evaluate(()=>window.__place.study),true);
+  await page.getByRole('button',{name:'All villages'}).tap();
+  await page.locator('.village-list').waitFor();
+  assert.equal(await page.locator('.room:visible').count(),5);
+  assert.deepEqual(errors,[]);
+  console.log('Gallery visits keep the campaign save separate');
+ }finally{await page.close()}
+}
+
+async function check(browser,[town,url,labels]){
+ const {page,errors}=await openPage(browser);
  const find=target=>page.locator(target).first();
  const tap=target=>find(target).tap();
  const wait=target=>find(target).waitFor();
@@ -155,6 +196,7 @@ async function check(browser,[town,url,labels]){
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--disable-webgl']});
  try{
+  await gallery(browser);
   for(const entry of towns)await check(browser,entry);
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

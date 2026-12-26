@@ -16,7 +16,8 @@
   first:'/v4/first/',act:'/v4/acts/battle.html',choir:'/v4/choir/',ward:'/v4/varda/',works:'/v4/lantern/',phoenix:'/v4/lantern/',
   dungeon:'/v4/dungeon/',gallery:'/v4/visit/'
  };
- const studies=['first','act','choir','ward','works','phoenix','company','village','dungeon'];
+ const fields=['first','act','choir','ward','works','phoenix'];
+ const studies=[...fields,'company','village','dungeon'];
  const plain={'':'menu',menu:'menu',map:'map',town:'village',diary:'diary',show:'show',scene:'scene',summons:'summons',prologue:'prologue',first:'first',glassfen:'first',choir:'choir',visit:'gallery',diorama:'gallery',dungeon:'dungeon'};
  const file=real.pathname.slice((root+'game/').length).replace(/\.html$/,''),room=rooms[file]||rooms.menu;
  const params=()=>{const q=new URLSearchParams(real.search);q.delete('study');const s=q.toString();return s?'?'+s:''};
@@ -52,6 +53,10 @@
  }
  // Doors inside a study lead to another study, or back to the gallery.
  function inside([name,q],u){
+  // The late villages share their own host with their shops. Returning
+  // through the generic village route would land the player in Act II.
+  if(name===file&&(file==='varda'||file==='lantern')&&
+    ['town','village','market','tavern','contracts','workshop'].includes(q.get('screen')))return [name,q];
   if(name==='village'||['town','village','market','tavern'].includes(q.get('screen')))return ['village',new URLSearchParams(file==='village'?q:{region:'2'})];
   if(name==='company'&&file!=='company')return ['company',new URLSearchParams()];
   if(!studies.includes(name)||name===file&&u.search&&q.get('battle')!==asked.get('battle'))return ['gallery',new URLSearchParams()];
@@ -86,19 +91,29 @@
  Object.defineProperty(window,'__place',{value:place});
 
  // A battle study opens straight on the field.
- if(study&&studies.indexOf(file)<6){
+ if(study&&fields.includes(file)){
   for(const [k,v] of [['v','3'],['screen','battle'],['arrived','1']])asked.set(k,v);
   if(file==='phoenix')asked.set('battle','firebird');
   history.replaceState(history.state,'',real.pathname+'?'+asked);
  }
  document.documentElement.dataset.battle=asked.get('battle')||file;
 
+ function report(){
+  if(!window.parent||window.parent===window)return;
+  const q=new URLSearchParams(real.search);
+  window.parent.postMessage({crown:file,study,battle:q.get('battle')||'',heroic:q.get('heroic')==='1',region:q.get('region')},real.origin);
+ }
+
  for(const key of ['pushState','replaceState']){
   const original=history[key].bind(history);
   history[key]=(state,title,url)=>{
    if(url===undefined||url===null)return original(state,title);
    const u=open(locate(url));
-   if(u.pathname===real.pathname)return original(state,title,u.href);
+   if(u.pathname===real.pathname){
+    original(state,title,u.href);
+    if(study&&file==='village')report();
+    return;
+   }
    key==='pushState'?real.assign(u.href):real.replace(u.href);
   };
  }
@@ -115,5 +130,6 @@
   e.preventDefault();go(u);
  });
  // The frame around the game keeps its own title and address in step.
- if(window.parent!==window)addEventListener('DOMContentLoaded',()=>window.parent.postMessage({crown:file,study,battle:asked.get('battle')||'',heroic:asked.get('heroic')==='1'},real.origin));
+ if(window.parent!==window)addEventListener('DOMContentLoaded',report);
+ if(study&&file==='village')addEventListener('popstate',report);
 })();

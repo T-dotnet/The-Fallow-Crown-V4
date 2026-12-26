@@ -8,6 +8,8 @@ The review branch is [codex/v5-improvements-review](https://github.com/T-dotnet/
 
 **Change job is on every Act map.** Choose it to open Mara’s job sheet in one step. The party portraits or **Company** label in the header open the roster. Choose **Edit formation** to change the party. Use the back arrow to return to the same map location. Check both orientations on a phone.
 
+**See all five villages.** From the main menu, choose Map gallery, then [Villages](http://127.0.0.1:8050/index.html#villages). Pick a model. Use the village name at the top to jump to another Act, or try the previous and next arrows. Gallery visits use a sample party and a separate save. The links below open the campaign.
+
 **Each village has a moving landmark.** Look for the bell in [Reedmarket](http://127.0.0.1:8050/game/village.html?battle=glassfen&back=map), the mill wheel in Loafbridge, the floating lights in Candle Arcade, the waterfall in Chalk Hollow and the beacon at Ferry Steps. The villages keep their painted backgrounds and their own time of day.
 
 **Explore the model.** Drag to turn it, or use Q and E. Pinch or use + and − to zoom. Drag to pan when close. On a tall phone, zoom out once to fit the whole model. Home restores the opening view. The eye button or H toggles the signs. On short landscape screens the signs start hidden. Select a building directly or use the row below it. The row also works when WebGL is unavailable.

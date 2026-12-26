@@ -66,7 +66,7 @@ main{scroll-padding-top:80px}
  header{flex-wrap:wrap}header .play{margin:0;width:100%}section,section.two{grid-template-columns:minmax(0,1fr);gap:18px}
  header img{width:62px}h3{margin:34px 0 12px}
  nav{padding:0 4px;gap:0}
- nav [data-go=dioramas]{width:44px;padding:0;display:grid;place-items:center}
+ nav :is([data-go=dioramas],[data-go=villages]){width:44px;padding:0;display:grid;place-items:center}
  nav img{width:32px;height:32px;object-fit:contain}
  nav h2{flex:1;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:clamp(13px,3.9vw,18px);text-align:center}
  nav [data-go=play]{padding:0 5px;font-size:15px}
@@ -75,18 +75,90 @@ main{scroll-padding-top:80px}
 @media(max-width:419px){
  nav h2{font:600 clamp(13.5px,3.8vw,15px)/1.05 Text,sans-serif;-webkit-line-clamp:3;text-wrap:balance}
 }
+#choose-town{color:#ffe9b8;background:#102842;border:1px solid #d5aa6266;border-radius:4px;
+ font:600 19px/1.1 Text,sans-serif;cursor:pointer;height:42px;padding:0 12px}
+#choose-town option{color:#ffe9b8;background:#0b1b44}
+#towns,#all-studies{flex:none;padding:0 16px;min-height:46px;color:#ffe0a0;font-weight:650;
+ border:1px solid #d7ad64a1;border-radius:6px;background:#0e2641}
+#towns:hover,#all-studies:hover{color:#10213a;background:#ffe0a0}
+.village-list img{aspect-ratio:16/9}
+.village-list .room span{padding:10px 15px 13px}
+.village-list .room small{display:block;line-height:1.28;margin-top:3px}
+.village-title,#all-studies{display:none}
+.town-gallery{padding-block:clamp(14px,2.9vh,32px);background:linear-gradient(180deg,#0b1c34,#071226 52%,#050f1d)}
+.town-gallery :is(header div:first-of-type,.catalog,h3){display:none}
+.town-gallery .village-title,.town-gallery #all-studies{display:block}
+.town-gallery header{margin-bottom:clamp(14px,2.7vh,28px);gap:14px}
+.town-gallery header img{width:64px}
+.town-gallery h1{font-size:clamp(28px,2.6vw,41px)}
+.town-gallery header p{margin:4px 0 0;font-size:17px}
+.town-gallery #all-studies{margin-left:auto}
+.town-gallery header .play{height:46px;margin:0;border-radius:6px}
+.town-gallery .room{background:#10233a}
+.town-gallery .room:hover{background:#173449}
+@media(min-width:901px){
+ .village-list{grid-template-columns:repeat(6,minmax(0,1fr));gap:18px}
+ .village-list button{grid-column:span 2}
+ .village-list:not(:has([hidden])) button:nth-child(4){grid-column:2/span 2}
+ .town-gallery :is(header,#rooms){max-width:min(1240px,max(820px,calc((100vh - 286px)*2.65)))}
+}
+@media(max-width:900px){
+ .town-gallery header img{width:48px}
+ .town-gallery header p{font-size:16px}
+ .town-gallery .village-list{gap:14px}
+}
+@media(min-width:741px) and (max-width:900px){
+ .town-gallery .village-list{display:flex;flex-wrap:wrap;justify-content:center}
+ .town-gallery .room{width:calc((100% - 28px)/3)}
+ .town-gallery .room span{padding:10px}
+ .town-gallery .room b{font-size:18px}
+ .town-gallery .room small{font-size:15px}
+}
+@media(max-width:740px){
+ #towns{padding-inline:10px}
+ .catalog input{flex:1}
+ .catalog select{width:32%}
+ .town-gallery header{flex-wrap:wrap;gap:12px}
+ .town-gallery header :is(.play,#all-studies){flex:1;white-space:nowrap;margin:0;padding:0 8px;font-size:16px}
+ .town-gallery .village-title{width:calc(100% - 60px)}
+}
+@media(max-width:620px){
+ #choose-town{flex:1;padding-inline:5px;font-size:16px}
+ .catalog output{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .town-gallery{padding:14px 12px}
+ .town-gallery header{margin-bottom:12px}
+ .town-gallery .village-list{gap:10px}
+ .town-gallery .room{flex-direction:row;align-items:center}
+ .town-gallery .room img{width:44%;align-self:stretch;object-fit:cover}
+ .town-gallery .room span{padding:8px 10px}
+ .town-gallery .room b{font-size:clamp(16px,4.7vw,21px)}
+ .town-gallery .room small{font-size:15px}
+}
+@media(max-width:390px){
+ nav:has(#choose-town:not([hidden])) [data-go=play]{display:none}
+ .town-gallery .room small{font-size:14px}
+}
+@media(max-width:375px) and (max-height:650px){
+ .town-gallery{padding-block:8px}
+ .town-gallery header{gap:8px;margin-bottom:8px}
+ .town-gallery header p{font-size:15px;line-height:1.2}
+ .town-gallery .village-list{gap:7px}
+}
 </style>
 </head>
 <body>
 <nav id="bar" aria-label="Dioramas" hidden></nav>
 <main id="home" hidden>
- <header><img src="v4/diorama/realm/art/seraph.webp" alt=""><div><h1>The Fallow Crown</h1><p>Explore every battlefield, or play the full Version 5 campaign.</p></div><a class="play" href="game/menu.html">Play campaign</a></header>
+ <header><img src="v4/diorama/realm/art/seraph.webp" alt=""><div><h1>The Fallow Crown</h1><p>Explore every battlefield, or play the full Version 5 campaign.</p></div>
+  <div class="village-title"><h1>Villages</h1><p>Try a sample party without changing your campaign save.</p></div>
+  <button id="all-studies" data-go="dioramas">All dioramas</button><a class="play" href="game/menu.html">Play campaign</a></header>
  <div class="catalog">
-  <input type="search" id="search" aria-label="Search maps" placeholder="Search maps" autocomplete="off">
+  <input type="search" id="search" aria-label="Search maps and villages" placeholder="Search" autocomplete="off">
   <select id="section" aria-label="Map group"><option value="">All groups</option></select>
+  <button type="button" id="towns" data-go="villages">Villages</button>
   <output id="matches" for="search section" aria-live="polite"></output>
  </div>
- <p id="empty" hidden>No matching maps. <button type="button">Clear search</button></p>
+ <p id="empty" hidden>No matches. <button type="button">Clear search</button></p>
  <div id="rooms"></div>
 </main>
 <script src="js/packs.js"></script>
@@ -97,6 +169,13 @@ const act=(id,name,line)=>[id,name,line,'act',id];
 const ward=(id,name,line)=>[id,name,line,'ward',id];
 const high=(id,name,line,battle=id)=>[id,name,line,'works',battle];
 const lord=(id,name,line)=>[id+'-heroic',name,line,'works',id,1];
+const villages=[
+ ['reedmarket','Reedmarket','Act I · Tavern and market','village','',0,'region=1'],
+ ['loafbridge','Loafbridge','Act II · Market and contracts','village','',0,'region=2'],
+ ['candle-arcade','Candle Arcade','Act III · Workshop and contracts','varda','feast',0,'v=3&screen=town'],
+ ['chalk-hollow','Chalk Hollow','Act IV · Requests and gems','lantern','quarry',0,'v=3&screen=village'],
+ ['ferry-steps','Ferry Steps','Act V · Camp and relics','lantern','mooring',0,'v=3&screen=village']
+];
 const halls=[
  ['Act I',[['glassfen','Glassfen','Light the beacon through the flood','first'],
   act('ford','Alder Ford','Rout the toll patrol'),
@@ -141,9 +220,11 @@ const halls=[
   lord('stormlift','Volnya, the Storm Coil','Ground both coils and haul her down'),
   lord('daybreak','The Gilded Hunger','Break the scythe claws and free Dask')]],
  .../* additional battlefields */[],
- ['Between battles',[['company','Company','Gear, skills, gems, summons and colours','company'],
-  ['village','Village','Tavern, market and contracts','village']]]];
-const rooms=halls.flatMap(h=>h[1]),battles=rooms.slice(0,-2);
+];
+const battles=halls.flatMap(h=>h[1]);
+halls.push(['Villages',villages],['Between battles',[['company','Company','Gear, skills, gems, summons and colours','company']]]);
+const rooms=halls.flatMap(h=>h[1]);
+const isVillage=id=>villages.some(r=>r[0]===id);
 const at=id=>document.getElementById(id),bar=at('bar'),home=at('home');
 for(const [name] of halls)at('section').add(new Option(name,name));
 const words=s=>s.toLowerCase().replace(/[’']/g,'').replaceAll('-',' ');
@@ -163,33 +244,53 @@ function filterRooms(){
   title.hidden=list.hidden=!list.querySelector('.room:not([hidden])');
  }
  at('empty').hidden=shown>0;
- at('matches').textContent=!count&&shown?(shown===1?'1 study':shown+' studies'):count===1?'1 map':count+' maps';
+ at('matches').textContent=group==='Villages'?(shown===1?'1 village':shown+' villages'):
+  !count&&shown?(shown===1?'1 study':shown+' studies'):count===1?'1 map':count+' maps';
  // A filter applied deep in the list should reveal its first match.
  const header=home.querySelector('header').getBoundingClientRect();
  if(header.bottom<0)home.scrollTop+=header.bottom;
 }
 at('search').addEventListener('input',filterRooms);
-at('section').addEventListener('change',filterRooms);
+at('section').addEventListener('change',()=>at('section').value==='Villages'?go('villages'):filterRooms());
 at('empty').querySelector('button').onclick=()=>{at('search').value='';at('section').value='';filterRooms();at('search').focus()};
 // The pack loader resolves even lazy image URLs. Build the gallery only on entry.
 function galleryCards(){
  if(at('rooms').childElementCount)return;
- at('rooms').innerHTML=halls.map(([title,list])=>`<h3>${title}</h3><section${list.length<3?' class="two"':''}>`+list.map(([id,name,line])=>`<button class="room" data-go="${id}"><img src="cards/${id}.webp" alt="" loading="lazy"><span><b>${name}</b><small>${line}</small></span></button>`).join('')+'</section>').join('');
+ at('rooms').innerHTML=halls.map(([title,list])=>{
+  const style=list===villages?'village-list':list.length<3?'two':'';
+  return '<h3>'+title+'</h3><section class="'+style+'">'+list.map(([id,name,line])=>
+   '<button class="room" data-go="'+id+'"><img src="cards/'+id+'.webp" alt="" loading="lazy"><span><b>'+name+'</b><small>'+line+'</small></span></button>').join('')+'</section>';
+ }).join('');
  filterRooms();
 }
 const step=(way,label,d)=>`<button class="step" data-step="${way}" aria-label="${label}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg></button>`;
-bar.innerHTML='<button data-go="dioramas" aria-label="All dioramas"><img src="v4/diorama/realm/art/seraph.webp" alt=""></button>'+step(-1,'Previous battle','M12 4 6 10l6 6')+'<h2 id="now"></h2>'+step(1,'Next battle','m8 4 6 6-6 6')+'<i></i><button data-go="play" aria-label="Play campaign"><span class="wide">Play </span>Campaign</button>';
+bar.innerHTML='<button data-go="dioramas" aria-label="All dioramas"><img src="v4/diorama/realm/art/seraph.webp" alt=""></button>'+step(-1,'Previous battle','M12 4 6 10l6 6')+'<h2 id="now"></h2><select id="choose-town" aria-label="Village" hidden></select>'+step(1,'Next battle','m8 4 6 6-6 6')+'<i></i><button data-go="play" aria-label="Play campaign"><span class="wide">Play </span>Campaign</button>';
 // The campaign fills the page. The gallery and its studies are one hash away,
 // and never touch the campaign's save.
 let frame=null,shown=null;
 const film={play:'game/menu.html'};
-const source=([,,,file,battle,heroic,query])=>'game/'+file+'.html?study=1'+(battle?'&battle='+battle:'')+(heroic?'&heroic=1':'')+(file==='village'?'&region=2':'')+(query?'&'+query:'');
+const picker=at('choose-town'),back=bar.querySelector('[data-go=dioramas]');
+for(const [id,name] of villages)picker.add(new Option(name,id));
+picker.onchange=()=>go(picker.value);
+const source=([,,,file,battle,heroic,query])=>'game/'+file+'.html?study=1'+(battle?'&battle='+battle:'')+(heroic?'&heroic=1':'')+(query?'&'+query:'');
 function mark(id){
  shown=id;at('now').textContent=rooms.find(r=>r[0]===id)?.[1]||'';
- for(const b of bar.querySelectorAll('[data-step]'))b.hidden=!battles.some(r=>r[0]===id);
+ document.title=(id==='villages'?'Villages':at('now').textContent||'Dioramas')+' · The Fallow Crown';
+ const town=isVillage(id);
+ at('now').hidden=town;
+ picker.hidden=!town;
+ if(town)picker.value=id;
+ back.dataset.go=town?'villages':'dioramas';
+ back.setAttribute('aria-label',town?'All villages':'All dioramas');
+ for(const b of bar.querySelectorAll('[data-step]')){
+  b.hidden=!town&&!battles.some(r=>r[0]===id);
+  b.setAttribute('aria-label',(b.dataset.step==='1'?'Next ':'Previous ')+(town?'village':'battle'));
+ }
 }
 function show(id){
- const room=rooms.find(r=>r[0]===id),gallery=id==='dioramas';
+ // Keep old links to the original single study working.
+ if(id==='village')id='loafbridge';
+ const room=rooms.find(r=>r[0]===id),gallery=id==='dioramas'||id==='villages';
  if(!room&&!gallery)id='play';
  // Run the campaign as the top-level page. This gives online play the full
  // viewport and keeps browser history and fullscreen with the game itself.
@@ -200,7 +301,13 @@ function show(id){
  frame?.remove();frame=null;mark(id);
  home.hidden=!gallery;bar.hidden=!room;
  if(gallery){
+  home.classList.toggle('town-gallery',id==='villages');
   galleryCards();
+  if(id==='villages'||at('section').value==='Villages'){
+   at('section').value=id==='villages'?'Villages':'';
+   at('search').value='';
+   filterRooms();home.scrollTop=0;
+  }
   if(prior)at('rooms').querySelector('[data-go="'+prior+'"]:not([hidden])')?.focus();
   return;
  }
@@ -213,15 +320,16 @@ const go=id=>{if(location.hash.slice(1)===id)show(id);else location.hash=id};
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-go],[data-step]');if(!b)return;
  if(!b.dataset.step)return go(b.dataset.go);
- const i=battles.findIndex(r=>r[0]===shown);go(battles[(i+ +b.dataset.step+battles.length)%battles.length][0]);
+ const list=isVillage(shown)?villages:battles;
+ const i=list.findIndex(r=>r[0]===shown);go(list[(i+Number(b.dataset.step)+list.length)%list.length][0]);
 });
 // Doors inside a study can lead to another study. Keep the bar in step.
 addEventListener('message',e=>{
  if(e.source!==frame?.contentWindow||!e.data?.crown)return;
- const {crown,study,battle,heroic}=e.data;
- if(crown==='dioramas')return go('dioramas');
+ const {crown,study,battle,heroic,region}=e.data;
+ if(crown==='dioramas')return go(isVillage(shown)?'villages':'dioramas');
  if(!study||shown==='play'||crown==='dungeon')return;
- const next=rooms.find(r=>r[3]===crown&&(!r[4]||r[4]===battle)&&!!r[5]===!!heroic);
+ const next=crown==='village'?villages[region==='2'?1:0]:rooms.find(r=>r[3]===crown&&(!r[4]||r[4]===battle)&&!!r[5]===!!heroic);
  if(next&&next[0]!==shown){mark(next[0]);try{history.replaceState(null,'','#'+next[0])}catch{}}
 });
 addEventListener('hashchange',()=>show(location.hash.slice(1)));

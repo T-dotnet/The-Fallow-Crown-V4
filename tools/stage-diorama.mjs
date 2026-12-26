@@ -199,7 +199,10 @@ function page(name){
  });
  s=s.replace(/<(link|img|audio|source|image)\b[^>]*>/g,m=>m.replace(/\s(href|src|poster)="(?!data:|https?:|#|\.\.\/(?:css|js)\/)([^"]+)"/g,(m,a,u)=>' '+a+'="'+at(u)+'"'))
   .replace(/url\((['"]?)(?!data:|#|%23|https?:|\.\.\/)([^'")]+)\1\)/g,(m,q,u)=>'url('+q+at(u)+q+')');
- const lead='<script src="../js/compass.js"></script>\n<script src="../js/packs.js"></script>\n<script src="../js/larder.js"></script>\n'+(screens.includes(name)||name==='models'?'':'<script src="../js/study.js"></script>\n');
+ // Towns in Acts III–V also open from the gallery. The study script
+ // isolates their sample company before any game code reads a save.
+ const study=(!screens.includes(name)&&name!=='models')||name==='varda'||name==='lantern';
+ const lead='<script src="../js/compass.js"></script>\n<script src="../js/packs.js"></script>\n<script src="../js/larder.js"></script>\n'+(study?'<script src="../js/study.js"></script>\n':'');
  s=s.replace(/(<meta charset="[^"]+">\n?)/i,'$1'+lead);
  put('/game/'+name+'.html',s);
 }
