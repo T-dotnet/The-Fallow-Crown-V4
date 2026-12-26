@@ -24,10 +24,9 @@
 /* The bars make a wide picture of an ordinary screen. */
 .cine-bar{
  position:absolute;left:0;right:0;height:clamp(7vh,calc((100vh - 41.84vw)/2),13vh);background:#05060b;pointer-events:none;
- animation:cine-close .7s cubic-bezier(.2,.7,.2,1) both;
+ top:0;transform-origin:top;animation:cine-close .7s cubic-bezier(.2,.7,.2,1) both;
 }
-.cine-bar:first-child{top:0;transform-origin:top}
-.cine-bar:nth-child(2){bottom:0;transform-origin:bottom}
+.cine-bar+.cine-bar{top:auto;bottom:0;transform-origin:bottom}
 @media (orientation:portrait){.cine-bar{height:clamp(24px,5.5vh,60px)}}
 .cine-title{
  position:absolute;left:max(6vw,env(safe-area-inset-left));right:6vw;bottom:calc(13vh + 3vh);margin:0;pointer-events:none;

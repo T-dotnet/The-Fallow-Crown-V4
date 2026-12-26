@@ -2,14 +2,15 @@
 // Each real battle gets its own save drawer. Use --canvas to disable WebGL,
 // --orders to compare destinations, move one hero and undo the move,
 // --maps to switch the battlefield in Settings without losing a turn,
-// --auto to play through the result sheet,
+// --auto to play through the result sheet, --cinematic to do so with the film controls,
 // FILTER='^act-ford$' for one route or QA_DIR for screenshots and a JSON report.
 const {chromium}=require('playwright');
 const {mkdirSync,writeFileSync}=require('node:fs');
 const assert=require('node:assert/strict');
 const base=process.argv[2]||'http://127.0.0.1:8000/';
 const canvas=process.argv.includes('--canvas'), filter=new RegExp(process.env.FILTER||'.');
-const orders=process.argv.includes('--orders'),auto=process.argv.includes('--auto');
+const cinematic=process.argv.includes('--cinematic');
+const orders=process.argv.includes('--orders'),auto=cinematic||process.argv.includes('--auto');
 const switchMaps=process.argv.includes('--maps');
 // Mesa's surfaceless driver is also useful on Linux hosts without a GPU.
 const mesa=!canvas&&process.env.QA_GL==='mesa';
@@ -209,6 +210,26 @@ async function playToResult(page){
  const button=page.locator('button[data-do=auto]:visible').first();
  if(width<=560)await button.tap();else await button.click();
  await page.locator('#play.automatic').waitFor();
+ if(cinematic){
+  const enter=page.locator('[data-cine=enter]');
+  if(width<=560)await enter.tap();else await enter.click();
+  const film=page.locator('#play.automatic.cinematic');
+  await film.waitFor();
+  // Wait for the letterbox animation, then check both screen edges.
+  const [top,bottom]=await film.locator('.cine-bar').evaluateAll(async bars=>{
+   await Promise.all(bars.flatMap(el=>el.getAnimations().map(a=>a.finished)));
+   return bars.map(el=>el.getBoundingClientRect().toJSON());
+  });
+  assert.ok(top.height>0&&top.top===0&&bottom.top>top.bottom&&Math.abs(bottom.bottom-height)<1);
+  await page.keyboard.press('Escape');
+  await page.locator('#play.automatic:not(.cinematic)').waitFor();
+  await page.keyboard.press('Shift+c');
+  await film.waitFor();
+  await page.keyboard.press('Shift+a');
+  await page.locator('#play:not(.automatic):not(.cinematic):not(.performing)').waitFor();
+  await page.keyboard.press('Shift+a');
+  await film.waitFor();
+ }
  await page.waitForFunction(()=>document.querySelector('.fc-result')||!document.querySelector('#play.automatic'),
   null,{polling:500,timeout:Number(process.env.QA_TIMEOUT||1200000)});
  const sheet=page.locator('.fc-result:visible');
@@ -221,7 +242,7 @@ async function playToResult(page){
  }));
 }
 async function check(browser,{id,route,title,group,dialogue}){
- const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',deviceScaleFactor:1,
+ const page=await browser.newPage({viewport:{width,height},reducedMotion:cinematic?'no-preference':'reduce',deviceScaleFactor:1,
   hasTouch:width<=560,isMobile:width<=560});
  const errors=[];
  page.on('pageerror',e=>errors.push(e.stack?.slice(0,500)||e.message));

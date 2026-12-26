@@ -94,7 +94,7 @@ export function filmFocus(){
   const tall=span*height/width;
   let near=-1,far=1;
   for(const u of state?.units||[]){
-   if(!u.hp||u.safe||u.yielded||!board?.cell(u.at))continue;
+   if(!u.hp||u.swallowed||u.safe||u.yielded||!board?.cell(u.at))continue;
    const feet=world?.anchor?.(u.id)||giantJoint(world,u.id)||board.point(u.at);
    const [x,z]=groundPoint(feet,view);
    const up=(feet[1]+1-look[1])*Math.cos(pitch)-z*Math.sin(pitch);

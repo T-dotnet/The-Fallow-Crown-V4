@@ -108,15 +108,16 @@ function pieces(g,project,s,sea,state,clip,reduce,depth,texture,field,counters){
  const point=id=>{
   const a=cell(id);return [a.x,Math.max(a.y,sea)+.09,a.z];
  };
- if(garden&&(event?.name==='Spiked roots'||event?.name==='Toxic pollen')){
-  for(const id of event.tiles)gardenMark(g,...project(point(id)),s,event.name==='Spiked roots',reduce?1:Math.sin(t*Math.PI));
- }
+ const eruption=garden&&event?.kind==='surge';
  const bite=garden?bitePose(state,event,t,reduce):null;
  const alive=state.units.filter(u=>u.hp&&u.id!==bite?.hero&&!u.swallowed&&!u.safe&&!u.yielded&&cell(u.at));
  if(garden)for(const leaf of alive.filter(u=>u.body==='westLeaf'||u.body==='eastLeaf')){
   leafBlade(g,project(point(board.goal)),project(point(leaf.at)),s);
  }
- alive.sort((u,v)=>depth(cell(u.at))-depth(cell(v.at)));
+ // Draw ground hazards above the corolla but behind their victims.
+ // A hero acting behind the flower also needs to stay visible.
+ const layer=u=>eruption&&u.id==='mire'?-1:garden&&u.side==='hero'&&event?.actor===u.id?1:0;
+ alive.sort((u,v)=>layer(u)-layer(v)||depth(cell(u.at))-depth(cell(v.at)));
  for(const u of alive){
   let p=point(u.at);
   if(event?.kind==='move'&&u.id===event.actor&&event.path?.length>1){
@@ -127,7 +128,12 @@ function pieces(g,project,s,sea,state,clip,reduce,depth,texture,field,counters){
   const mark=field?.aid.has(u.at)?teal:field?.harm.has(u.at)?coral:
    field?.enemies.has(u.at)&&(field.direct.has(u.at)||field.legal.has(u.at)||field.area.has(u.at))?gold:null;
   counters.set(u.id,counter(g,project(p),s,u,state.active===u.id,texture.get(unitPortrait(u)),mark,bite?.closed));
+  if(eruption&&u.id==='mire'){
+   for(const id of event.tiles)gardenMark(g,...project(point(id)),s,event.name==='Spiked roots',reduce?1:Math.sin(t*Math.PI));
+  }
  }
+ // Each hazard erupts in place without a projectile between marks.
+ if(eruption)return;
  if(bite?.hero){
   const hero=state.units.find(u=>u.id===bite.hero),maw=counters.get('mire');
   if(hero&&maw&&bite.inward<.97){
@@ -138,9 +144,12 @@ function pieces(g,project,s,sea,state,clip,reduce,depth,texture,field,counters){
   }
   return;
  }
- if(event&&!reduce&&event.kind!=='move'&&cell(event.to)){
-  const to=project(point(event.to)),c=event.kind==='guard'?teal:gold;
-  if(cell(event.from)&&event.from!==event.to){
+ // A lily attack lists the first threatened tile as its destination.
+ // Aim at the actual victim when the attack connects.
+ const target=garden&&event?.kind==='attack'&&event.hits?.[0]?.at||event?.to;
+ if(event&&!reduce&&event.kind!=='move'&&cell(target)){
+  const to=project(point(target)),c=event.kind==='guard'?teal:gold;
+  if(cell(event.from)&&event.from!==target){
    const a=project(point(event.from)),f=Math.min(1,2*t);
    line(g,[a,[a[0]+(to[0]-a[0])*f,a[1]+(to[1]-a[1])*f-s*.21]],c,Math.max(1,s*.058));
   }

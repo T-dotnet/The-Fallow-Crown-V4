@@ -107,7 +107,7 @@ export function makeDirector(){
  reset();
 
  const figures=(o,list)=>list.flatMap(u=>{const feet=o.anchor?.(u.id)||o.point(u.at);return feet?[{feet}]:[]});
- const standing=o=>o.state.units.filter(u=>u.hp&&!u.safe&&!u.yielded);
+ const standing=o=>o.state.units.filter(u=>u.hp&&!u.swallowed&&!u.safe&&!u.yielded);
  // One composition takes in the whole action: a walk's full path, or the
  // attacker together with everyone the blow reaches.
  function cast(o){

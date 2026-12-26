@@ -20,8 +20,8 @@ export function passingRoom(e,poses,units,cell){
  const runner=poses[e.actor],points=runner?.footing?.points;
  if(!points)return;
  const passing=[];
- for(const {at,id,hp} of units){
-  if(!hp||id===e.actor)continue;
+ for(const {at,id,hp,swallowed} of units){
+  if(!hp||swallowed||id===e.actor)continue;
   const i=e.path.indexOf(at);
   if(i<=0||i===points.length-1)continue;
   const a=cell(e.path[i-1]),b=cell(at),c=cell(e.path[i+1]);
@@ -76,7 +76,7 @@ export function actionSubjects(e,{point,anchor,units=[],includeLandings=false}){
   include(e.to,e.actor);
  }else{
   const target=e.origin?e.from:e.to;
-  const primary=e.origin?'mara':hit.find(id=>hitAt(id)===target)||units.find(u=>u.hp&&u.at===target)?.id;
+  const primary=e.origin?'mara':hit.find(id=>hitAt(id)===target)||units.find(u=>u.hp&&!u.swallowed&&u.at===target)?.id;
   const source=e.origin||e.from,actor=e.part||e.attacker||e.actor;
   const passive=e.kind==='weather'||e.kind==='tide';
   if(!passive)include(source,actor);
@@ -137,7 +137,7 @@ function obstructions(cast,{surfaces=[],units=[],point,passing,event,party}){
  const beast=party&&event.hits?.includes('thorn')&&cast.find(a=>a.id==='thorn')?.feet;
  const blockers=passing?.slice()||[];
  for(const a of units){
-  if(a.safe||a.yielded||!a.hp||cast.some(u=>u.id===a.id||u.at===a.at))continue;
+  if(a.safe||a.yielded||a.swallowed||!a.hp||cast.some(u=>u.id===a.id||u.at===a.at))continue;
   const pos=point(a.at);
   if(pos)blockers.push([pos,a.id==='boss'?2.25:1.65,
    beast&&Math.hypot(beast[0]-pos[0],beast[2]-pos[2])<1.01?.72:.51]);
@@ -228,6 +228,8 @@ export function makeActionFocus(){
   lastEvent=e;
   if(ending(e)){held=null;return base}
   if(quiet(e))return held||base;
+  const authored=opts.actionShot?.(e);
+  if(authored)return held=authored;
   const cast=actionSubjects(e,opts);
   if(cast.length)held=cutView(base,cast,opts,held);
   return held||base;

@@ -41,9 +41,10 @@ const giants={
 // Fit both the near boot and the far crown in the actual orthographic
 // axes. The command deck hides during an order. Reserve only the narrow
 // caption and, in Auto, its separate stop control.
-function compose(points,yaw,pitch,size,auto,minSpan){
+function compose(points,yaw,pitch,size,auto,minSpan,film=false){
  const [w,h]=size;
- const top=Math.min(.058*h,33),bottom=Math.min(.36*h,(auto?123:69)+(w<536?27:0));
+ const bar=h*(w>h?.14:.07);
+ const top=film?bar:Math.min(.058*h,33),bottom=film?bar:Math.min(.36*h,(auto?123:69)+(w<536?27:0));
  const s=Math.sin(yaw),c=Math.cos(yaw),v=Math.sin(pitch),u=Math.cos(pitch);
  let left=Infinity,right=-Infinity,low=Infinity,high=-Infinity,near=-Infinity,far=Infinity;
  for(const [x,y,z,r] of points){
@@ -55,6 +56,37 @@ function compose(points,yaw,pitch,size,auto,minSpan){
  const span=Math.max(minSpan,(right-left)/.891,(high-low)*w/(h-top-bottom));
  const x=(left+right)*.5,y=(high+low+(top-bottom)*span/w)*.5,z=(near+far)*.5;
  return {yaw,pitch,span,look:[x*c+z*s,(y+z*v)/u,z*c-x*s]};
+}
+
+// The lily faces the front of the orchard. Frame the full flower through
+// the bite and the return arc. A field attack has several impact sites,
+// often well outside the line between its first and last squares.
+function lilyShot(b,e,size,auto,film,flat){
+ const sweep=e.kind==='attack'&&(e.actor==='extra'||e.actor==='thorn'),field=e.kind==='surge';
+ const heart=e.from===b.goal||e.to===b.goal||e.hits?.some(h=>h.id==='mire');
+ if(!sweep&&!field&&!heart)return;
+ const center=b.point(b.goal),points=[];
+ const side=e.actor==='extra'?-1:1;
+ const pitch=field?.94:sweep?.59:.47;
+ const yaw=field?-.12:sweep?side*.68:-.23;
+ const seat=at=>{
+  const p=b.point(at);
+  if(!p||at===b.goal)return;
+  points.push([...p,.58],[...shift(p,0,1.8),.55]);
+ };
+ // Tabletop petals face the screen. The 3D crown tilts back and
+ // extends behind the stem, lifting the far tips in projection.
+ if(flat)points.push([...shift(center,0,2.22/Math.cos(pitch)),2.48]);
+ else points.push([...shift(center,0,2.36),3.08]);
+ points.push([...center,.65]);
+ if(sweep&&!flat){
+  // The sickle pivots at the stem, well past the square of its joint.
+  points.push([...shift(center,side*4.4,.62,1.4),.68],[...shift(center,side*2,-.5,5.65),.66]);
+ }
+ if(sweep||field)for(const at of e.tiles)seat(at);
+ seat(e.from);seat(e.to);
+ for(const h of e.hits||[]){seat(h.at);if(h.to)seat(h.to)}
+ return compose(points,yaw,pitch,size,auto,5.7,film);
 }
 
 function heroicShot(b,s,e,size,auto){
@@ -232,6 +264,8 @@ export function makeLens(world,board,ui,actor,refresh){
  let opened=broad===1||!!ui.capture,seen=0,looking=false;
  let size=[1280,800],bounds={},glide,locked,time=0,tactical,manual;
  const view=()=>frameCourt(...size,cam,bounds);
+ const garden=board.dungeon?.diorama==='bloom'?
+  (event,film=false)=>lilyShot(board,event,size,ui.auto,film,!!world.art?.counters):null;
  function resize(dim,insets){
   if(size[0]!==dim[0]||size[1]!==dim[1])focus.reset();
   size=dim;
@@ -342,7 +376,7 @@ export function makeLens(world,board,ui,actor,refresh){
   if(special){if(third||board.heroic||!mobile)focus.reset();return special}
   const point=id=>board.cell(id)?board.point(id):null;
   const options={time,width,height,insets:bounds,phone:mobile,progress:t,point,
-   surfaces:board.cells,units:s.units,event:e,auto:ui.auto,finished:!!s.result,includeLandings:third,sight};
+   surfaces:board.cells,units:s.units,event:e,auto:ui.auto,finished:!!s.result,includeLandings:third,sight,actionShot:garden};
   if(followAction({phone:mobile,edition:ui.edition,auto:ui.auto,cinema:ui.cinema,reduce:ui.reduce}))return focus.follow(base,options);
   // On a computer the board stays put for the player's own orders, unless a
   // castle wall stands in front of the blow. Then look round it and come back.
@@ -366,7 +400,7 @@ export function makeLens(world,board,ui,actor,refresh){
   if(e&&!ui.reduce){
    const mobile=mobileDisplay()||width<740||height<505;
    authored=e.kind==='summon'?world.summonView(s,e,clip.progress,ratio,base):
-    board.heroic?heroicShot(board,s,e,size,true):
+    garden?garden(e,true):board.heroic?heroicShot(board,s,e,size,true):
     board.id==='firebird'?phoenixShot(board,s,e,size,true):spectacle(board,s,e,ratio,mobile);
   }
   return {base,authored};
