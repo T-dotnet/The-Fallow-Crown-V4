@@ -116,18 +116,18 @@ function gulletLily(art){
  const jaw=part(base,'Ring of teeth',[0,2.32,0],m=>throat(m,r));
  const outer=part(base,'Lily petals',zero,m=>petals(m,r,false));
  const inner=part(base,'Stamens',zero,m=>petals(m,r,true));
- rig.pose=({t,wind,push,hit,fall})=>{
+ rig.pose=({t,wind,push,hit,fall,closed=0})=>{
   const breath=sin(t*1.7),sway=.047*sin(t*.91);
   base.scale.setScalar(1-.99*fall);
   jaw.position.set(sway,2.32+.06*breath+.22*wind-.46*push,.68*push-.24*hit);
   jaw.rotation.set(-.56+.49*push-.16*hit,sway,.05*breath);
-  jaw.scale.set(1+.09*wind,1-.76*push+.13*wind,1);
+  jaw.scale.set(1+.09*wind+.08*closed,(1-.76*push+.13*wind)*(1-.76*closed),1+.1*closed);
   for(const [i,o] of [outer,inner].entries()){
    o.position.copy(jaw.position);
    o.rotation.copy(jaw.rotation);
    o.rotation.z+=(i?1:-1)*(.04*breath+.16*hit);
    const size=1-(i?.4:.17)*push+.055*wind+.025*breath;
-   o.scale.set(size,size,1+push*.45);
+   o.scale.set(size,size*(1-(i?.28:.08)*closed),1+push*.45+.24*closed);
   }
  };
  return finish(rig,[jaw,[0,0,.74]],[jaw,.5,.42,1.1]);

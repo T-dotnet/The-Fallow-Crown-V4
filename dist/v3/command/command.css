@@ -81,6 +81,8 @@ html[data-edition=v3][data-campaign=true] #play #top .v3-seat{
 html[data-edition=v3][data-campaign=true] #play #top .v3-seat[data-side=enemy]{--v3-side:#ffab84;--v3-tone:#8f2f28}
 html[data-edition=v3][data-campaign=true] #play #top .v3-seat[aria-current]{--v3-side:#fff0af;--v3-tone:#eec474;width:calc(var(--v3-seat)*1.13)}
 html[data-edition=v3][data-campaign=true] #play #top .v3-seat[data-fallen]{filter:grayscale(.85);opacity:.73}
+html[data-edition=v3][data-campaign=true] #play #top .v3-seat[data-swallowed]{--v3-tone:#791b36;--v3-side:#ffd48c}
+html[data-edition=v3][data-campaign=true] #play #top .v3-seat[data-swallowed] .v3-face{filter:sepia(.6) brightness(.7)}
 /* A small sight opposite the weather seal connects the selected target to
    its place in the queue. The gold frame still denotes the current turn. */
 html[data-edition=v3][data-campaign=true] #play #top .v3-seat[data-aimed]::before{

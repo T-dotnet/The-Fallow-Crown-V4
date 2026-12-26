@@ -31,12 +31,12 @@ export async function makeFoes(art,board,state){
  }));
  return Object.fromEntries(entries);
 }
-export function poseFoe(a,time,{move=0,attack=0,hit=0,fall=0,guard=0,phase=0,reduce=false}={}){
+export function poseFoe(a,time,{move=0,attack=0,hit=0,fall=0,guard=0,closed=0,phase=0,reduce=false}={}){
  const loss=smooth(0,1,fall),alive=1-loss;
  const swing=clamp(attack),force=alive*(reduce?.32:1);
  const wind=smooth(.014,.289,swing)*(1-smooth(.309,.51,swing))*force;
  const push=smooth(.311,.52,swing)*(1-smooth(.58,.974,swing))*force;
- a.pose({t:reduce?0:time+phase,move:reduce?0:clamp(move)*alive,attack:swing,wind,push,
+ a.pose({t:reduce?0:time+phase,move:reduce?0:clamp(move)*alive,attack:swing,wind,push,closed,
   hit:clamp(hit)*force,fall:loss,guard:clamp(guard)*alive,reduce,outer:a.body_});
  return a;
 }

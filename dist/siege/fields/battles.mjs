@@ -115,7 +115,7 @@ const battles={
   home:'B10',party:['B2','L2','L10'],sites:{G6:'Lily heart'},
   foes:[['Gullet Lily','G6'],['West leaf','D6'],['East leaf','J6']],
   hazard:{name:'Spiked roots',element:'earth',note:'Move off the cracks before the roots erupt. Toxic pollen damages heroes in the gold clouds at the end of the round.'},
-  goal:'Kill the Gullet Lily at G6.',tip:'Cut a leaf to stop its sweep. The mouth can swallow one hero for up to two turns. Deal 12 damage to the heart to free them early.'
+  goal:'Kill the Gullet Lily at G6.',tip:'Guard within two squares of the heart. A swallowed hero misses two turns. Cut a leaf to stop its sweep.'
  },
  ship:{
   title:'The Pale Galleon',kind:'Ghost ship',task:'braziers',element:'storm',fronts:'RCRTRC',limit:22,
@@ -143,7 +143,7 @@ const battles={
 export const playable=freeze(Object.keys(battles));
 // What the list of battles says about each one.
 const aims={
- bloom:'Dodge the spiked roots and cut your companions out of a giant lily.',
+ bloom:'Dodge spiked roots and strike the heart. One bite costs a hero two turns.',
  swamp:'Light three icon lamps in the right order under the chapel on hen’s legs.',
  forest:'Climb past the waterfall and drive five enemies away from the stag’s shrine.',
  desert:'Win the key on the east ridge, then open the church in the sand.',
@@ -152,7 +152,7 @@ const aims={
 export const fields=freeze(Object.fromEntries(playable.map(id=>[id,freeze({title:battles[id].title,subtitle:battles[id].kind,aim:aims[id]})])));
 
 const lilyParts={
- 'Gullet Lily':{body:'gulletLily',max:106,power:8,range:2,technique:'Swallow',tactic:'Guard or step out of the jaws. Destroy this heart to end the battle.'},
+ 'Gullet Lily':{body:'gulletLily',max:106,power:8,range:2,technique:'Swallow',tactic:'Swallows one unprotected hero for two turns. Guard or stay more than two squares away.'},
  'West leaf':{body:'westLeaf',max:23,power:8,range:8,technique:'Leaf scythe',tactic:'Cuts across the western steps. Sever it to stop the sweep.'},
  'East leaf':{body:'eastLeaf',max:23,power:8,range:8,technique:'Leaf scythe',tactic:'Cuts across the eastern steps. Sever it to stop the sweep.'}
 };

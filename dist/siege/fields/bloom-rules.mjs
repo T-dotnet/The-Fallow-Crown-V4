@@ -2,13 +2,14 @@
 // Both forecast and journal replay get the same roots, even after a dodge.
 const heart=s=>s.units.find(u=>u.body==='gulletLily');
 const captive=s=>s.units.find(u=>u.swallowed);
-const rescue=12;
+const holdTurns=2;
+export function swallowTime(s,u){
+ const turns=Math.min(holdTurns,u.swallowed.until-s.round);
+ return turns+' turn'+(turns===1?'':'s');
+}
 export function lilyObjective(s){
  const held=captive(s),flower=heart(s);
- if(held){
-  const turns=Math.min(2,held.swallowed.until-s.round);
-  return held.name+' swallowed · '+turns+' turn'+(turns===1?'':'s')+' · Deal '+(flower.hp-held.swallowed.freeAt)+' to free';
- }
+ if(held)return held.name+' swallowed · '+swallowTime(s,held)+' left · Returns round '+held.swallowed.until;
  return 'Gullet Lily · '+flower.hp+' HP · Strike '+flower.at;
 }
 export function lilyPlan(b,s,heroes){
@@ -53,8 +54,8 @@ export function gardenHazards(b,s,heroes){
  return [group('Spiked roots',[...roots],8,'earth'),group('Toxic pollen',cloud,6,'earth')];
 }
 
-// A bite can pull in one unprotected survivor. Reserve no empty square for
-// the victim. A rescuer can step into the gap and the spit finds a clear tile.
+// The bite resolves after the party has acted. A round 1 bite skips the
+// next two party phases (2 and 3), then returns the hero before round 4 AP.
 export function swallow(s,hits,emit){
  const flower=heart(s);
  if(!flower.hp||captive(s))return;
@@ -62,16 +63,19 @@ export function swallow(s,hits,emit){
  const caught=hits.find(h=>h.damage>0&&!h.guarded&&!h.dead&&!h.reaction);
  if(!caught||heroes.length<2)return;
  const victim=heroes.find(u=>u.id===caught.id);
- victim.swallowed={until:s.round+3,freeAt:Math.max(0,flower.hp-rescue)};
+ victim.swallowed={until:s.round+1+holdTurns};
+ if(s.replayRescue)s.replayRescue.freeAt=flower.hp-12;
  victim.ap=0;
  s.timeline=s.timeline.filter(key=>key!==victim.id);
  emit({kind:'hook',order:'swallow',actor:flower.id,victim:victim.id,from:flower.at,to:victim.at,
-  tiles:[victim.at],text:victim.name+' swallowed for two turns · Deal '+(flower.hp-victim.swallowed.freeAt)+' to the heart to free them'});
+  tiles:[victim.at],text:victim.name+' swallowed for two turns · Returns round '+victim.swallowed.until});
 }
 export function settleLily(b,s,emit){
  const flower=heart(s),held=captive(s);
- if(held&&(!flower.hp||flower.hp<=held.swallowed.freeAt||s.round>=held.swallowed.until||
-   !s.units.some(u=>u.side==='hero'&&u.hp&&!u.swallowed)||s.round>s.limit)){
+ // Only orders already played under the old rules can trigger a rescue.
+ const rescued=s.replayRescue&&(flower.hp<=s.replayRescue.freeAt||
+  !s.units.some(u=>u.side==='hero'&&u.hp&&!u.swallowed));
+ if(held&&(!flower.hp||s.round>=held.swallowed.until||s.round>s.limit||rescued)){
   const empty=b.cells.filter(c=>!s.units.some(u=>u!==held&&u.hp&&u.at===c.id));
   held.at=empty.sort((a,z)=>b.dist(a.id,held.at)-b.dist(z.id,held.at))[0].id;
   delete held.swallowed;

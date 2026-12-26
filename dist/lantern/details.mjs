@@ -1,5 +1,6 @@
 // Read-only content for the battle dialog. A forecast reports the plan
 // as drawn on the board. Guard, movement and other orders can still change it.
+import {swallowTime} from '../siege/fields/bloom-rules.mjs';
 import {goods,crew} from './economy.mjs';
 import {unit,birdParts,squad} from './roster.mjs';
 import {gems,opposite} from './gems-core.mjs';
@@ -25,6 +26,7 @@ const rank=(s,u)=>{
  if(!u.hp)return 'Fallen';
  if(u.egg)return 'Hatches in '+u.hatch+(u.hatch===1?' round':' rounds');
  if(s.result)return 'Battle over';
+ if(u.swallowed)return 'Swallowed · '+swallowTime(s,u)+' left';
  if(u.side==='captive')return 'Captive';
  const turn=s.timeline.indexOf(u.id);
  if(s.turnOrder==='party'){
@@ -127,6 +129,8 @@ export function details(s,id,board,rules){
   '</small><h2>'+esc(u.name)+'</h2><b>'+glyph('health')+u.hp+' / '+u.max+' HP</b>'+life(u)+'</div></header>';
  const stats='<dl class="ld-stats">'+(hero?stat('AP',u.ap+' / '+u.maxAP)+stat('Focus',u.focus+' / '+u.maxFocus):'')+
   stat('Power',u.power)+stat('Range',u.range)+stat('Move',u.move)+'</dl>';
+ if(u.swallowed)return '<article class="ld-sheet">'+intro+stats+
+  note('Inside the Gullet Lily. Returns with full AP at the start of round '+u.swallowed.until+'.',true)+'</article>';
  const defence=hero?'':'<div class="ld-defence">'+chip(type,'Resists '+names[type]+' ×0.5')+
   chip(opposite[type],'Weak to '+names[opposite[type]]+' ×1.5')+'</div>';
  const info=hero?(u.hp&&!s.result?inbound(s,u):''):plan(s,u);

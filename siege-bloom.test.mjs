@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {dioramaBoard} from './dist/siege/fields/battles.mjs';
 import {openBattle} from './dist/siege/fields/record.mjs';
 import {rules} from './dist/lantern/combat.mjs';
+import {restore} from './dist/lantern/book.mjs';
+import {details} from './dist/lantern/details.mjs';
+import {turnStrip} from './dist/v3/command/field.mjs';
 import {squad,standing,unit} from './dist/lantern/roster.mjs';
 import {keyOrder} from './dist/v2/controls.mjs';
 import {objective} from './dist/dungeon/rules.mjs';
@@ -75,20 +78,80 @@ test('bloom · the lily can hold only one hero and returns them after two missed
  assert.equal(standing(s,'G7').id,'mara');
 });
 
-test('bloom · hits to the heart free a captive early, even with someone on their square',()=>{
+test('bloom · hitting the heart cannot shorten a hold, even if another hero takes the square',()=>{
  let s=caught();
+ const hp=unit(s,'mire').hp;
  unit(s,'ivo').at='G7';
  unit(s,'sela').at='I7';
- assert.equal(standing(s,'G7').id,'ivo');
  s=order(s,'strike','G6').state;
- assert.match(objective(board,s),/Deal 4 to free/);
  s=order(s,'select','sela').state;
- const a=order(s,'strike','G6');
- assert.equal(a.events.find(e=>e.order==='release').actor,'mara');
- const freed=unit(a.state,'mara');
+ s=order(s,'strike','G6').state;
+ assert.ok(hp-unit(s,'mire').hp>=12);
+ for(const label of ['2 turns','1 turn']){
+  const strip=turnStrip(s,()=>'',null,board,game.wet);
+  assert.match(strip,new RegExp('data-swallowed[^>]*Swallowed until round 4[^>]*>.*?<small>'+label+'</small>'));
+  const sheet=details(s,'mara',board,game);
+  assert.ok(sheet.includes('Swallowed · '+label+' left'));
+  assert.ok(sheet.includes('start of round 4'));
+  assert.doesNotMatch(sheet,/Incoming at|Turn finished|<h3>Orders/);
+  assert.equal(standing(s,'G7').id,'ivo');
+  s=order(s,'end').state;
+ }
+ const freed=unit(s,'mara');
  assert.equal(freed.swallowed,undefined);
  assert.equal(board.dist(freed.at,'G7'),1);
- assert.equal(standing(a.state,'G7').id,'ivo');
+ assert.equal(standing(s,'G7').id,'ivo');
+ assert.equal(freed.ap,freed.maxAP);
+ assert.ok(!s.intents.some(i=>i.bite));
+});
+
+test('bloom · a captive survives alone while the remaining two party phases pass',()=>{
+ const s=caught();
+ const pollen=s.intents.find(x=>x.name==='Toxic pollen');
+ for(const [i,u] of squad(s).entries()){u.hp=1;u.at=pollen.tiles[i]}
+ const a=order(s,'end');
+ assert.ok(!a.state.result);
+ assert.equal(a.state.round,4);
+ assert.deepEqual(squad(a.state).map(u=>u.id),['mara']);
+ assert.equal(a.state.active,'mara');
+ assert.equal(a.events.filter(e=>e.order==='release').length,1);
+ assert.equal(unit(a.state,'mara').ap,unit(a.state,'mara').maxAP);
+});
+
+test('bloom · saves preserve prior rescues and count two full turns after resuming',()=>{
+ const company={weatherVersion:1,reactions:1};
+ const log=[['move','D8'],['end',null],['move','G7'],['end',null]];
+ const hits=[['move','E6'],['strike','G6'],['select','sela'],['move','I5'],['strike','G6']];
+ const formation=openBattle('bloom',company).formation();
+ const prior=structuredClone(formation);
+ delete prior.dungeon.rescueOrders;
+ let raw;
+ const memory={getItem:()=>raw,setItem:(k,v)=>{raw=v}};
+ const recorded=(formation,orders)=>JSON.stringify({version:1,battles:{bloom:{formation,orders}}});
+ const read=()=>openBattle('bloom',company,{memory});
+ raw=recorded(prior,[...log,...hits]);
+ const rescued=restore(read().record,game);
+ assert.equal(unit(rescued,'mara').swallowed,undefined);
+ assert.ok(!rescued.replayRescue);
+ for(const start of [formation,prior]){
+  raw=recorded(start,log);
+  const book=read();
+  let s=restore(book.record,game);
+  assert.equal(unit(s,'mara').swallowed.until,5);
+  for(const [o,q] of hits)s=order(s,o,q).state;
+  const orders=[...log,...hits];
+  for(const round of [3,4,5]){
+   assert.equal(s.round,round);
+   assert.equal(!!unit(s,'mara').swallowed,round<5);
+   assert.ok(book.checkpoint(book.record.formation,orders,s));
+   const loaded=restore(read().record,game);
+   assert.deepEqual(loaded,s);
+   if(round<5){
+    orders.push(['end',null]);
+    s=order(loaded,'end').state;
+   }
+  }
+ }
 });
 
 test('bloom · a guard, a ward or being the last survivor prevents capture',()=>{

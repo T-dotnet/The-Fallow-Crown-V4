@@ -112,7 +112,7 @@ export function objective(b,s){
 // The dioramas have street lamps, sluices and skull posts, not halls.
 function dioramaHint(b,s,next){
  const {task,clue,keeper}=b.dungeon;
- if(b.dungeon.diorama==='bloom')return 'Guard against Swallow. Cut the leaves at D6 and J6 to stop their sweeps. Shelter at C6 and K6 blocks roots and pollen.';
+ if(b.dungeon.diorama==='bloom')return 'Guard within two squares of G6 or risk losing two turns to Swallow. Cut the leaves at D6 and J6. Shelter at C6 and K6 blocks roots and pollen.';
  if(task==='rout'||s.solved)return 'Defeat every enemy to win.';
  if(task==='sigils')return 'Stand beside '+next.join(', ')+' and spend 1 AP. “'+clue+'”';
  if(task==='braziers')return 'Each lantern flips its neighbours in '+b.controls.join(', ')+'. Dodge the marked columns. Four lights stop the slams.';

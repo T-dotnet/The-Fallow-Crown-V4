@@ -22,7 +22,7 @@ Choose **Castle Siege** on the title screen to play any of nine battles. Each ha
 | :---: | :---: | :---: | :---: | :---: |
 | [![Grandmother’s Island](dist/siege/art/swamp.webp)](dist/siege/art/swamp.webp) | [![The Stag Gate](dist/siege/art/forest.webp)](dist/siege/art/forest.webp) | [![The Buried King](dist/siege/art/desert.webp)](dist/siege/art/desert.webp) | [![The Gullet Lily](dist/siege/art/bloom.webp)](dist/siege/art/bloom.webp) | [![The Pale Galleon](dist/siege/art/ship.webp)](dist/siege/art/ship.webp) |
 
-[The Gullet Lily](dist/siege/arrivals/bloom.webp) waits in the Sunken Orchard. Guard against its bite, dodge erupting roots and cut off its leaves. Deal 12 damage to the heart to free a swallowed ally early.
+[The Gullet Lily](dist/siege/arrivals/bloom.webp) waits in the Sunken Orchard. Guard against its bite, dodge erupting roots and cut off its leaves. A swallowed hero misses two turns, then returns with full AP.
 
 ### Dungeon Mode
 

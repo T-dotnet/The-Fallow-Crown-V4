@@ -6,6 +6,7 @@ import {condition,conditionSeal,skyDial} from './weather.mjs';
 import {heroPortrait} from '../../shrine/portraits.mjs';
 import {isV4} from '../routes.mjs';
 import {battlePortrait,battleName} from '../../v4/ui/battle-portrait.mjs';
+import {swallowTime} from '../../siege/fields/bloom-rules.mjs';
 import {turnCaption} from '../../v4/ui/orders.mjs';
 
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -49,16 +50,16 @@ export function turnStrip(s,picture,choose,board,wet,target){
   const hero=u.side==='hero',active=party?u.id===s.active:i===0;
   const action=party&&hero?choose?.(u)||'details':'details';
   const aimed=target&&live(u)&&u.at===target;
-  const ordinal=u.swallowed?'Held':party?(active?'Now':!u.hp?'Fallen':!hero?'':u.maxAP?u.ap+' AP':u.acted&&u.moved?'Done':u.name.split(' ')[0]):number(i);
+  const ordinal=u.swallowed?swallowTime(s,u):party?(active?'Now':!u.hp?'Fallen':!hero?'':u.maxAP?u.ap+' AP':u.acted&&u.moved?'Done':u.name.split(' ')[0]):number(i);
   const intent=s.intents?.find(a=>a.actor===u.id);
-  const status=board?condition(s,board,u,wet):'';
+  const status=board&&!u.swallowed?condition(s,board,u,wet):'';
   const allowance=u.swallowed?'Swallowed until round '+u.swallowed.until:u.hp?(u.maxAP?u.ap+' AP':[!u.moved&&'Move',!u.acted&&'Action'].filter(Boolean).join(' + ')):'Fallen';
   const title=(action==='select'?'Choose ':'Inspect ')+parts(!party&&(i>1?'Turn '+(i+1):ordinal),u.name,!u.swallowed&&u.at,
    aimed&&'Preview target',u.hp+' / '+u.max+' HP',hero&&allowance,status,intent?.interrupted?'Interrupted':intent?.label||intent?.name,
    action==='select'&&s.undo&&'Closes Undo');
   return '<li><button type="button" class="v3-seat" data-side="'+u.side+'" data-do="'+action+'" data-key="'+esc(u.id)+'"'+
    (active?' aria-current="step"':'')+(party&&hero?' aria-keyshortcuts="'+(i+1)+'"':'')+
-   (aimed?' data-aimed':'')+(u.hp?'':' data-fallen')+tip(title)+'><span class="v3-face">'+(paintedFace(u)||picture(u))+'</span>'+crownFrame+
+   (aimed?' data-aimed':'')+(u.swallowed?' data-swallowed':'')+(u.hp?'':' data-fallen')+tip(title)+'><span class="v3-face">'+(paintedFace(u)||picture(u))+'</span>'+crownFrame+
    conditionSeal(status)+'<i class="v3-thread" '+health(u)+'></i>'+(ordinal?'<small>'+esc(ordinal)+'</small>':'')+
    (isV4()&&!party&&i<2?turnCaption(u,intent):'')+'</button></li>';
  }).join('');

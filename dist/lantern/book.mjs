@@ -117,10 +117,14 @@ function normalizeBook(data,v){
 export function restore(record,rules){
  if(!record)return null;
  let s=rules.start(battleWeather(record.formation,record.formation));
+ const field=record.formation.dungeon;
+ let legacy=field?.diorama==='bloom'&&field.rescueOrders;
+ if(Number.isInteger(legacy)&&legacy>0&&legacy<=record.orders.length)s.replayRescue={};
  for(const [order,to] of record.orders){
   const a=replayCast(rules,s,order,to);
   if(!a.ok||a.state.result)return null;
   s=a.state;
+  if(s.replayRescue&&--legacy===0)delete s.replayRescue;
  }
  return s;
 }

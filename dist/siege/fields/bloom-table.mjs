@@ -3,10 +3,10 @@
 import {oval,plate,shade,line} from '../../v5/tabletop-ground.mjs';
 import {TAU,sin,cos} from '../../shrine/forge.mjs';
 
-export function corolla(g,x,y,s){
+export function corolla(g,x,y,s,closed=0){
  g.save();
  g.translate(x,y);
- g.scale(s,s);
+ g.scale(s,s*(1-.1*closed));
  for(const layer of [0,1]){
   const n=layer?7:11;
   for(let i=0;i<n;i++){
@@ -25,6 +25,7 @@ export function corolla(g,x,y,s){
    g.restore();
   }
  }
+ g.scale(1+.08*closed,1-.76*closed);
  oval(g,0,0,.79,.79,'#2b0919','#ffa538',.11);
  for(let i=0;i<23;i++){
   g.rotate(TAU/23);

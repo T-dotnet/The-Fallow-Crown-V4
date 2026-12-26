@@ -8,6 +8,7 @@ import {unitPortrait} from '../shrine/portraits.mjs';
 import {lerp} from '../shrine/forge.mjs';
 import {v4bPaint,originalBattleMaps} from './graphics.mjs';
 
+import {bitePose} from '../siege/fields/bloom-motion.mjs';
 import {corolla,leafBlade,gardenMark} from '../siege/fields/bloom-table.mjs';
 
 const garden=board.dungeon?.diorama==='bloom';
@@ -63,7 +64,7 @@ function inlays(g,project,s,sea,state,mode,target,field,threats,lines){
  }
 }
 
-function counter(g,[x,y],s,u,active,image,mark){
+function counter(g,[x,y],s,u,active,image,mark,closed){
  const boss=u.id==='boss'||u.id==='knight',lily=u.body==='gulletLily';
  const leaf=u.body==='westLeaf'||u.body==='eastLeaf';
  const r=Math.max(6,s*(lily?1.21:leaf?.55:boss?.49:.359));
@@ -79,9 +80,14 @@ function counter(g,[x,y],s,u,active,image,mark){
  if(lily){
   line(g,[[x,y],[x-s*.28,y-s],[x,cy]],'#3a4a18',s*.48);
   line(g,[[x,y],[x-s*.28,y-s],[x,cy]],'#97af29',s*.18);
-  corolla(g,x,cy,s);
+  corolla(g,x,cy,s,closed);
   return [x,cy,1.82*s,1.96*s];
  }
+ portrait(g,x,cy,r,u,image,c,active);
+ if(active)gilt(g,x,y,r*.49);
+ return [x,cy,r*1.1,r*1.1];
+}
+function portrait(g,x,cy,r,u,image,c,active){
  const rim=shade(g.createLinearGradient(x,cy-r,x,cy+r),'#fff9c1','#a56b2d',gold,'#652705');
  oval(g,x,cy,r*1.07,r*1.07,active?gold:rim,ink,1.3);
  oval(g,x,cy,r*.91,r*.91,ink,c,Math.max(1,r*.1));
@@ -95,8 +101,6 @@ function counter(g,[x,y],s,u,active,image,mark){
   g.fillText((u.name||u.id).slice(0,1).toUpperCase(),x,cy+r*.38);
  }
  if(u.guard||u.frozen)oval(g,x,cy,r*1.22,r*1.22,u.frozen?'#72bcfd9e':null,'#c4faff',2);
- if(active)gilt(g,x,y,r*.49);
- return [x,cy,r*1.1,r*1.1];
 }
 function pieces(g,project,s,sea,state,clip,reduce,depth,texture,field,counters){
  counters.clear();
@@ -107,7 +111,8 @@ function pieces(g,project,s,sea,state,clip,reduce,depth,texture,field,counters){
  if(garden&&(event?.name==='Spiked roots'||event?.name==='Toxic pollen')){
   for(const id of event.tiles)gardenMark(g,...project(point(id)),s,event.name==='Spiked roots',reduce?1:Math.sin(t*Math.PI));
  }
- const alive=state.units.filter(u=>u.hp&&!u.swallowed&&!u.safe&&!u.yielded&&cell(u.at));
+ const bite=garden?bitePose(state,event,t,reduce):null;
+ const alive=state.units.filter(u=>u.hp&&u.id!==bite?.hero&&!u.swallowed&&!u.safe&&!u.yielded&&cell(u.at));
  if(garden)for(const leaf of alive.filter(u=>u.body==='westLeaf'||u.body==='eastLeaf')){
   leafBlade(g,project(point(board.goal)),project(point(leaf.at)),s);
  }
@@ -121,7 +126,17 @@ function pieces(g,project,s,sea,state,clip,reduce,depth,texture,field,counters){
   }
   const mark=field?.aid.has(u.at)?teal:field?.harm.has(u.at)?coral:
    field?.enemies.has(u.at)&&(field.direct.has(u.at)||field.legal.has(u.at)||field.area.has(u.at))?gold:null;
-  counters.set(u.id,counter(g,project(p),s,u,state.active===u.id,texture.get(unitPortrait(u)),mark));
+  counters.set(u.id,counter(g,project(p),s,u,state.active===u.id,texture.get(unitPortrait(u)),mark,bite?.closed));
+ }
+ if(bite?.hero){
+  const hero=state.units.find(u=>u.id===bite.hero),maw=counters.get('mire');
+  if(hero&&maw&&bite.inward<.97){
+   const [x,y]=project(point(event.to)),k=bite.inward,r=Math.max(6,s*.359);
+   const cy=y-1.3*r;
+   portrait(g,x+(maw[0]-x)*k,cy+(maw[1]-cy)*k-s*.77*Math.sin(Math.PI*k),
+    r*(1-.64*k),hero,texture.get(unitPortrait(hero)),teal,false);
+  }
+  return;
  }
  if(event&&!reduce&&event.kind!=='move'&&cell(event.to)){
   const to=project(point(event.to)),c=event.kind==='guard'?teal:gold;

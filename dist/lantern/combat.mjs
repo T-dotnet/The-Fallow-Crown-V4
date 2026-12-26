@@ -19,7 +19,9 @@ import {weatherArts} from './weather-arts.mjs';
 const snap=structuredClone;
 const unique=list=>[...new Set(list)];
 const age=table=>{for(const q of Object.keys(table))if(--table[q]<=0)delete table[q]};
-const lost=s=>!squad(s).length||s.round>s.limit;
+// A swallowed hero is still alive. If the others fall, advance through
+// the empty party phases until the lily releases them or time runs out.
+const lost=s=>!s.units.some(u=>u.side==='hero'&&u.hp>0)||s.round>s.limit;
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 const freeOrder=s=>s.turnOrder==='party';
 const heroSlots=s=>s.units.filter(u=>u.side==='hero').map(u=>u.id);
