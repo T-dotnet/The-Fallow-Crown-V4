@@ -1,4 +1,5 @@
 import {standing,unit,squad,arms,nests,birdParts} from './roster.mjs';
+import {lilyPlan} from '../siege/fields/bloom-rules.mjs';
 import {warning} from './village-tactics.mjs';
 import * as depths from '../dungeon/rules.mjs';
 import {weather} from '../v3/weather.mjs';
@@ -41,6 +42,7 @@ export function threats(b,steps){
   if(b.heroic&&!b.dungeon)return lordWarnings(b,s);
   const round=s.round,heroes=squad(s),list=[];
   if(!heroes.length||s.result)return list;
+  if(b.dungeon?.diorama==='bloom')return lilyPlan(b,s,heroes).concat(depths.warnings(b,s));
   const choose=(u,score)=>heroes.slice().sort((a,c)=>score(a)-score(c)||dist(a.at,u.at)-dist(c.at,u.at))[0].at;
   const aim=(u,kind,to,tiles,element=u.affinity,power=u.power,name=u.technique,from=u.at)=>
    list.push({actor:u.id,name,kind,from,to,tiles:[...new Set(tiles)],power,element});

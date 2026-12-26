@@ -31,13 +31,14 @@ const cancel=label=>'<button data-do="cancel" aria-label="'+label+'">'+glyph('cl
 // initiative queue. Reading a portrait never advances that queue.
 export function heroAction(s,rules,u){
  if(!u||s.result)return '';
+ if(u.swallowed)return 'details';
  return s.turnOrder==='party'&&u.side==='hero'&&u.id!==s.active&&u.hp&&
   rules.targets(s,'select').includes(u.at)?'select':'details';
 }
 function company(s,rules){
  const heroes=s.units.filter(u=>u.side==='hero').map((u,i)=>{
   const action=heroAction(s,rules,u),active=u.id===s.active,spent=!u.hp||!u.ap;
-  const role=!u.hp?'Fallen':spent?'Turn finished':active?'In command':'Ready';
+  const role=u.swallowed?'Swallowed until round '+u.swallowed.until:!u.hp?'Fallen':spent?'Turn finished':active?'In command':'Ready';
   const title=parts((action==='select'?'Choose ':'Inspect ')+describe(u),role,s.undo&&action==='select'&&'Closes Undo');
   const pips=Array.from({length:u.maxAP},(_,j)=>'<i'+(u.hp&&j<u.ap?'':' class="spent"')+'></i>').join('');
   return '<li><button data-do="'+action+'" data-key="'+u.id+'" class="hero'+(spent?' spent':'')+'"'+named(title)+

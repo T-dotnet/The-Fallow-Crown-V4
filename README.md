@@ -8,13 +8,23 @@ An original, painterly tactical RPG about Mara Venn and a drowned kingdom.
 
 Choose **Move → Tiles** to [compare destinations](START-HERE.md#compare-destinations) before spending an action point. Try **Preview F6** in Glassfen to compare passing with guarding. For a lighter view, choose **Settings → Battle view → 2D** on the title screen.
 
-Choose **Castle Siege** on the title screen to play any of eight battles. Each has its own save. Use **Field battles** to jump to the swamp, forest, desert and ghost ship. Select a picture below to see the full battlefield.
+Choose **Castle Siege** on the title screen to play any of nine battles. Each has its own save. Use **Field battles** to jump to the swamp, forest, desert, sunken orchard and ghost ship. Select a picture below to see the full battlefield.
 
-| Grandmother’s Island | The Stag Gate | The Buried King | The Pale Galleon |
+### Strongholds
+
+| Harrow Keep | The Red Gate | Abbey of the Nine Bells | Veil Falls |
 | :---: | :---: | :---: | :---: |
-| [![Swamp chapel](dist/siege/art/swamp.webp)](dist/siege/art/swamp.webp) | [![Forest deer altar](dist/siege/art/forest.webp)](dist/siege/art/forest.webp) | [![Desert ruins](dist/siege/art/desert.webp)](dist/siege/art/desert.webp) | [![Octopus on the ghost ship](dist/siege/art/ship.webp)](dist/siege/art/ship.webp) |
-| **Harrow Keep** | **The Red Gate** | **Abbey of the Nine Bells** | **Veil Falls** |
-| [![River fortress](dist/siege/art/keep.webp)](dist/siege/art/keep.webp) | [![Gate and moat](dist/siege/art/gate.webp)](dist/siege/art/gate.webp) | [![Monastery](dist/siege/art/abbey.webp)](dist/siege/art/abbey.webp) | [![Waterfall](dist/siege/art/falls.webp)](dist/siege/art/falls.webp) |
+| [![Harrow Keep](dist/siege/art/keep.webp)](dist/siege/art/keep.webp) | [![The Red Gate](dist/siege/art/gate.webp)](dist/siege/art/gate.webp) | [![Abbey of the Nine Bells](dist/siege/art/abbey.webp)](dist/siege/art/abbey.webp) | [![Veil Falls](dist/siege/art/falls.webp)](dist/siege/art/falls.webp) |
+
+### Field battles
+
+| Grandmother’s Island | The Stag Gate | The Buried King | The Gullet Lily | The Pale Galleon |
+| :---: | :---: | :---: | :---: | :---: |
+| [![Grandmother’s Island](dist/siege/art/swamp.webp)](dist/siege/art/swamp.webp) | [![The Stag Gate](dist/siege/art/forest.webp)](dist/siege/art/forest.webp) | [![The Buried King](dist/siege/art/desert.webp)](dist/siege/art/desert.webp) | [![The Gullet Lily](dist/siege/art/bloom.webp)](dist/siege/art/bloom.webp) | [![The Pale Galleon](dist/siege/art/ship.webp)](dist/siege/art/ship.webp) |
+
+[The Gullet Lily](dist/siege/arrivals/bloom.webp) waits in the Sunken Orchard. Guard against its bite, dodge erupting roots and cut off its leaves. Deal 12 damage to the heart to free a swallowed ally early.
+
+### Dungeon Mode
 
 Open **Chapters → Dungeon** to try any of the 15 floors. Win the last battle of Act V to unlock [Hard Mode and the full dungeon run](START-HERE.md#hard-mode-and-dungeon-mode). In **Settings → Graphics style**, switch between V5 and V4b paint while keeping the new models and your progress.
 

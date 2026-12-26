@@ -14,9 +14,12 @@ export const gifts=['marrow','whetstone','psalm','marrow','boots','cistern'];
 export function openBattle(id,company,{memory}={}){
  const write=change=>{const next=shelf(memory);change(next);try{(memory??globalThis.localStorage).setItem(drawer,JSON.stringify(next));return true}catch{return false}};
  let record=shelf(memory).battles[id]??null;
+ // Orders on the former three-hero layout reference different squares.
+ // Only a new checkpoint replaces the older record in storage.
+ if(id==='bloom'&&record?.formation.dungeon?.layout!==2)record=null;
  return {
   get record(){return record},
-  formation:()=>({...company,turnOrder:'party',dungeon:{diorama:id,seed:1,floor:1,hp:{},boons:[...gifts],spent:[],supplies:3}}),
+  formation:()=>({...company,turnOrder:'party',dungeon:{diorama:id,...(id==='bloom'?{layout:2}:{}),seed:1,floor:1,hp:{},boons:[...gifts],spent:[],supplies:3}}),
   checkpoint(start,log,s){
    record=s.result?null:{formation:start,orders:log.map(([a,b])=>[a,b])};
    return write(next=>{

@@ -36,11 +36,11 @@ async function check(browser){
  await page.waitForSelector('.room img');
  const rooms=await cards('.room img');
  const {records}=await import('../battlegrounds.mjs');
- assert.equal(rooms.length,67);
+ assert.equal(rooms.length,68);
  assert.deepEqual(rooms.map(([id])=>id).sort(),[...records.map(r=>r.id),'company','village'].sort());
- assert.equal(await page.locator('#matches').textContent(),'65 maps');
+ assert.equal(await page.locator('#matches').textContent(),'66 maps');
  for(const [id,src] of rooms)assert.equal(src,new URL('cards/'+id+'.webp',base).href);
- console.log('Gallery decoded 65 battlefields, Company and Village on demand');
+ console.log('Gallery decoded 66 battlefields, Company and Village on demand');
 
  // A shared settings link opens the actual title control, even for a player
  // using V4b paint. Neither value may substitute a 3D campaign atlas.
@@ -140,8 +140,8 @@ async function check(browser){
  for(const id of floors)await load('dungeon.html?floor='+id.slice(6),arrival('dungeon',id));
  await load('dungeon.html?sieges',arrival('siege','sieges'));
  for(const id of ['keep','gate','abbey','falls'])await load('dungeon.html?siege='+id,arrival('siege',id));
- for(const id of ['swamp','forest','desert','ship'])await load('dungeon.html?diorama='+id,arrival('siege',id));
- console.log('All 25 dungeon and siege loading illustrations');
+ for(const id of ['swamp','forest','desert','bloom','ship'])await load('dungeon.html?diorama='+id,arrival('siege',id));
+ console.log('All 26 dungeon and siege loading illustrations');
  assert.deepEqual(errors,[]);
 }
 (async()=>{

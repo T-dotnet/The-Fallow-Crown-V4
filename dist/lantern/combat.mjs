@@ -7,6 +7,7 @@ import {victory,settleLord,useSite} from '../v3/heroic/rules.mjs';
 import {ways} from './steps.mjs';
 import {threats} from './intents.mjs';
 import {byId,limits} from './story.mjs';
+import {swallow} from '../siege/fields/bloom-rules.mjs';
 import * as depths from '../dungeon/rules.mjs';
 import * as errand from './village-tactics.mjs';
 import {fireproof,reduction,techniques,network,wet as water} from './callings.mjs';
@@ -45,7 +46,7 @@ export function rules(b){
  }
  const declare=s=>sharpen(s,hazard.plan(s));
  function schedule(s){
-  const heroes=heroSlots(s),alive=key=>unit(s,key).hp>0;
+  const heroes=heroSlots(s),alive=key=>unit(s,key).hp>0&&!unit(s,key).swallowed;
   // Keep the original initiative slots, including the places vacated by
   // fallen companions. In party order all surviving heroes go first.
   const sequence=freeOrder(s)?[...heroes,...enemies]:
@@ -387,6 +388,7 @@ export function rules(b){
   if(u&&!b.boss&&u.at!==x.to)u.face=b.aim(u.at,x.to);
   const text=collapse?x.name+' · '+b.cell(x.to).name+' cut off':x.name;
   emit({...x,from:u?.at||x.from,hits,text:text+(hits.length?' · '+hits.map(h=>h.reaction||(h.damage?'−'+h.damage:'Blocked')).join(' · '):x.power&&!collapse?' · Miss':'')});
+  if(x.bite)swallow(s,hits,emit);
   if(x.aid&&u?.hp){
    const kin=unit(s,x.aid);
    if(kin?.hp){
@@ -415,7 +417,7 @@ export function rules(b){
   }
   for(const counter of counters){
    if(!u.hp||(s.reactions&&!step.foes(s).includes(u)))break;
-   if(counter.hp)school.cast(s,counter,{id:'counter',label:'Counter'},u.at,emit);
+   if(counter.hp&&!counter.swallowed)school.cast(s,counter,{id:'counter',label:'Counter'},u.at,emit);
   }
  }
  function beginTurn(u,emit){

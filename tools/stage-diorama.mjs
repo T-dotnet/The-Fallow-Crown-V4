@@ -259,7 +259,7 @@ const every=(tag,n)=>{let i=0;return ()=>tag+'-'+Math.floor(i++/n)},first=n=>n.s
 shelf('/lantern/voices',n=>'voices-'+first(n));shelf('/v3/heroic/voices',n=>'heroic-'+first(n));shelf('/shrine/sound/dialogue',every('films',20));
 shelf('/shrine/sound',n=>/ambient|music|theme/.test(n)||weight('/shrine/sound/'+n+'.mp3')>2e5?'':'effects');
 shelf('/shrine/art/diary',every('diary',9));shelf('/v4/art/diary',every('faces',9));shelf('/v4/art/cards/diary',every('foes',9));shelf('/v4/art/thumbs',every('views',6));
-// Keep all 65 battlefields and the two company views in five downloads.
+// Keep all 66 battlefields and the two company views in five downloads.
 shelf('/cards',every('cards',14));
 // All stills share a request on devices without a 3D context.
 shelf(V+'models/stills',()=>'models');
@@ -268,7 +268,7 @@ shelf('/dungeon/portraits',every('depths',24));
 // on unrelated floors or strongholds. Group neighbouring floors for a run.
 shelf('/siege/art',()=>'battlefields');
 shelf('/dungeon/arrivals',name=>name==='stairs'?name:'floors-'+Math.floor((Number(name.split('-')[1])-1)/3));
-shelf('/siege/arrivals',name=>name==='sieges'?name:['swamp','forest','ship','desert'].includes(name)?'fields':'castles');
+shelf('/siege/arrivals',name=>name==='sieges'?name:['swamp','forest','ship','desert','bloom'].includes(name)?'fields':'castles');
 const list={};
 for(const [pack,items] of Object.entries(packs)){
  let at=0;put('/'+pack,Buffer.concat(items.map(f=>fs.readFileSync(O+'/'+f))));

@@ -20,7 +20,7 @@ const floors=[
  [72,18],[64,18],[67,22],[67,22],[62,16]
 ];
 const sieges={gate:[67,34],abbey:[89,27],falls:[64,30],keep:[65,33],
- swamp:[66,35],forest:[64,33],desert:[65,34],ship:[66,36]};
+ swamp:[66,35],forest:[64,33],desert:[65,34],ship:[66,36],bloom:[74,39]};
 export function begin(load,q){
  const {choosing,battle}=destination(q,openRun().run);
  let title='Dungeon Mode',over='The Fallow Crown',name='stairs',focus=[72,35],castle=false;

@@ -6,6 +6,7 @@ import {rigOf} from '../dungeon/rules.mjs';
 import {labelPoint} from '../varda/hud.mjs';
 
 function height(b,s,u){
+ if(u.body==='gulletLily')return 5.21;
  if(u.egg)return .99;
  if(b.boss&&birdParts.includes(u.id)){
   if(b.id==='firebird')return u.id==='boss'?5.01:3.35;
@@ -76,7 +77,7 @@ export function makeMarks(node,board,rules,world){
   if(counters)taken.push(...counters.values());
   const halo=world.art.illumination?.haloBounds(world.art.project);
   if(halo)taken.push(halo);
-  const actors=s.units.filter(u=>u.hp&&!(s.airborne&&birdParts.includes(u.id)));
+  const actors=s.units.filter(u=>u.hp&&!u.swallowed&&!(s.airborne&&birdParts.includes(u.id)));
   const cue=ui.target||ui.cursor;
   for(const u of actors){
    const disc=counters?.get(u.id);

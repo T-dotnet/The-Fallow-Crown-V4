@@ -5,7 +5,7 @@ const bindings={
  pageup:'prev-hero',pagedown:'next-hero','[':'prev-target',']':'next-target',
  '+':'in','=':'in','-':'out','?':'guide',h:'controls'
 };
-export function keyOrder(e,{busy,pending,auto}){
+export function keyOrder(e,{busy,pending,auto,turn}){
  if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing||e.defaultPrevented)return null;
  const el=e.target;
  if(el?.isContentEditable||el?.closest?.('input,textarea,select,dialog'))return null;
@@ -24,7 +24,10 @@ export function keyOrder(e,{busy,pending,auto}){
  if(['w','a','s','d'].includes(k))return ['pan',k];
  if(e.repeat)return null;
  if(['1','2','3'].includes(k))return ['hero',Number(k)-1];
- if(k==='4'||k==='5')return ['art',Number(k)-4];
+ // The orchard adds a fourth seat, so its two Arts shortcuts follow it.
+ const firstArt=turn?.units?.some(u=>u.seat==='guest')?5:4;
+ if(k==='4'&&firstArt===5)return ['hero',3];
+ if(k===String(firstArt)||k===String(firstArt+1))return ['art',Number(k)-firstArt];
  return Object.hasOwn(bindings,k)?[bindings[k]]:null;
 }
 // A tap through an overlapping label is ambiguous. It may show a

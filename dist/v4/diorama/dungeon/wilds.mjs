@@ -7,6 +7,7 @@ import {drift,noise} from '../../../siege/fields/works.mjs';
 import {path,sides} from './goldwork.mjs';
 
 const palettes={
+ bloom:{turf:['154339','3d713d','adc94a'],rock:['294345','545254','917963'],soil:'6b4437',bloom:['ffe3af','f24b53','ffe757']},
  swamp:{turf:['224637','457446','94a044'],rock:['233b40','3f4b47','777b54'],soil:'563b2c',bloom:['ffd0ae','e384af','ffc349']},
  forest:{turf:['244828','508437','a9b749'],rock:['303846','536067','917d61'],soil:'935c39',bloom:['fa5b31','ffc14c','cc8dff','fff6c1']},
  desert:{turf:['b75932','e19746','fed17a'],rock:['844031','b96532','e8a264'],soil:'c88341',bloom:['fff8b6','ffc452']},

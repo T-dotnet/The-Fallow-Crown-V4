@@ -65,12 +65,14 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  const sound=makeSound({edition,enabled:ui.sound,board});
  const active=()=>unit(ui.state,ui.state.active)||ui.state.units[0];
  const changed=()=>{dirty=true};
- const intro=isV4()&&!saved&&!capture?
+ // The standalone field has its own start screen and opens on the first order.
+ const fieldOnly=!!board.dungeon?.diorama&&board.dungeon.diorama===root.ownerDocument.documentElement.dataset.fieldOnly;
+ const intro=isV4()&&!saved&&!capture&&!fieldOnly?
   (await import('../v4/ui/battle-intro.mjs')).battleIntro(canvas,ui,changed):null;
  let dirty=true,raf=0,previous=0,next=0,clock=2.31,size=[0,0],bounds={},run=null,clip=null,stopped=false;
  let world,marks,buffer,controls,watch,approach,elapsed=0,cine=noCinematic;
  const hud=makeHud(root.querySelector('#hud'),{edition,board,rules,order,select,go,camera:button=>lens.button(button),toggle,inspect});
- const modal=makeOverlay(root.querySelector('#overlay'),{edition,board,rules,go,toggle,restart,close});
+ const modal=makeOverlay(root.querySelector('#overlay'),{edition,board,rules,go,toggle,restart,close,fieldOnly});
  const refresh=()=>{
   bounds=hud(ui.state,ui);
   modal(ui.state,ui,book.profile);
@@ -96,7 +98,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   }
  }
  function restart(){
-  const setup=formation(book.profile,id,edition);
+  const setup=fieldOnly?book.formation():formation(book.profile,id,edition);
   if(!book.checkpoint(id,setup,[],rules.start(setup))){
    const text='Could not restart. Check storage or other open tabs.';
    if(ui.state.result){
@@ -384,7 +386,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   cine=makeCinematic(root,{auto:()=>ui.auto,stop:()=>{if(ui.auto)toggle('auto')},changed});
  }
  buffer=battleResolution(world.resize);
- if(shouldApproach({capture,held,reduce:ui.reduce,cinema:ui.cinema})){
+ if(!fieldOnly&&shouldApproach({capture,held,reduce:ui.reduce,cinema:ui.cinema})){
   approach=stageApproach(root,canvas,ui,()=>arrive(false));
  }
  controls=bindControls(canvas,{state:ui,command,hover,pan:lens.pan,zoom:lens.zoom,

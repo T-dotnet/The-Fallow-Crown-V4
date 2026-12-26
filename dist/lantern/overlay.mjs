@@ -63,6 +63,7 @@ function settingsState(dialog,ui){
  button.title='Switch to '+levels[next];
  button.querySelector('b').textContent=levels[level];
 }
+const askRestart=()=>'<button type="button" data-ask>'+glyph('replay')+'Restart battle</button>';
 function menu(s,c,rules,ui){
  const objective=rules.objective(s);
  const order=s.turnOrder==='party'?
@@ -72,10 +73,10 @@ function menu(s,c,rules,ui){
   '<div class="page-body"><details class="lo-guide"'+(ui.guide?' open':'')+'><summary>'+esc(objective)+'</summary><p>'+esc(c.tip)+'</p>'+
    '<p>'+order+'</p><p>Choose an order and a lit tile, then tap it again or Confirm. Use Tiles to reach a crowded square. Strike or Guard to recover Focus.</p>'+
    movementGuide(s)+(s.reactions?'<p>'+reactionHelp+'</p>':'')+
-   '<p>Press 1–3 for your heroes and I to inspect the fighter under the cursor. Use the arrow keys to aim, Enter to preview and Enter again to confirm. Esc cancels an order. Shift+A starts Auto and Esc stops it.</p></details>'+
-  (c.dungeon?'<nav aria-label="'+(c.siege||c.diorama?'Castle Siege':'Dungeon')+'">'+route('atlas','Leave and save','map')+'</nav>'+settingsMarkup(ui):
+   '<p>Press 1–'+(c.diorama==='bloom'?4:3)+' for your heroes and I to inspect the fighter under the cursor. Use the arrow keys to aim, Enter to preview and Enter again to confirm. Esc cancels an order. Shift+A starts Auto and Esc stops it.</p></details>'+
+  (c.dungeon?'<nav aria-label="'+(c.siege||c.diorama?'Castle Siege':'Dungeon')+'">'+route('atlas','Leave and save','map')+'</nav>'+settingsMarkup(ui)+(c.fieldOnly?askRestart():''):
   '<nav aria-label="Campaign">'+navigation.map(args=>route(...args)).join('')+'</nav>'+settingsMarkup(ui)+
-  '<button type="button" data-ask>'+glyph('replay')+'Restart battle</button>')+'</div>'+
+  askRestart())+'</div>'+
   '<footer><button type="button" data-close class="resolve" data-primary>'+glyph('play')+'Resume</button></footer>';
 }
 function check(c){
@@ -147,8 +148,9 @@ function floorResult(s,c,win,settlement){
  const alone=after?.stage==='floor',last=!alone&&win&&floor===15,ended=!win&&after?.stage==='lost';
  if(c.siege||c.diorama)return resultSheet({won:win,id:'lo-title',chapter:c.subtitle+' · '+c.title,caption,title:win?c.board.words.taken:'Driven back',
   error:failed?'Could not save this result. Check storage or other open tabs.':'',copy:win?'':'Your company is unhurt. Try again.',
-  primary:route(win?'atlas':'again',win?'Choose a battle':'Try again',win?'play':'replay','class="resolve" data-primary'),
-  secondary:win?route('again','Play again','replay'):route('atlas','Leave','map'),
+  primary:c.fieldOnly?route('again',win?'Play again':'Try again','replay','class="resolve" data-primary'):
+   route(win?'atlas':'again',win?'Choose a battle':'Try again',win?'play':'replay','class="resolve" data-primary'),
+  secondary:c.fieldOnly?route('atlas','Castle Siege','map'):win?route('again','Play again','replay'):route('atlas','Leave','map'),
   extra:'<section class="lo-spoils"><p>'+esc(c.tip)+'</p></section>',label:'About this battle'});
  const label=alone?win?'Choose a floor':'Try again':last?'See your victory':win?'Continue':ended?'See your run':'Return to the stairs';
  return resultSheet({won:win,id:'lo-title',chapter:'Floor '+floor+' · '+c.title,caption,
@@ -184,8 +186,8 @@ function result(s,c,win,profile,first,rules,settlement,mode,heroic){
   challenge:win&&!error?invitation(mode,first):'',extra:extras,label:win?'View rewards':'Battle tips & progress'});
 }
 
-export function makeOverlay(root,{edition,board,rules,go,toggle,restart,close}){
- const standard=board.chapter?{...board.chapter,board:board.dungeon}:byId(board.id);
+export function makeOverlay(root,{edition,board,rules,go,toggle,restart,close,fieldOnly=false}){
+ const standard=board.chapter?{...board.chapter,board:board.dungeon,fieldOnly}:byId(board.id);
  const boss=board.heroic&&Number(edition)!==1&&choice(board.id)?.boss;
  const chapter=boss?{...standard,title:boss.name,goal:boss.objective,tip:tactic(boss)}:standard;
  root.innerHTML='<dialog id="paper" aria-labelledby="lo-title" class="lo-paper" data-version="'+(Number(edition)===1?1:2)+'"></dialog>';

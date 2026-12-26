@@ -71,7 +71,7 @@ for(const id of playable)test(id+' · continuous banks keep every foothold at it
   }
  }
 });
-const accents={swamp:'Diorama · Peat pools',forest:'Hart · Votive 4',desert:'The buried king',ship:'Striking arm',
+const accents={bloom:'Orchard lamps',swamp:'Diorama · Peat pools',forest:'Hart · Votive 4',desert:'The buried king',ship:'Striking arm',
  keep:'Diorama · Pavises 1',gate:'Diorama · Sun pennon -1',abbey:'Diorama · Gate bell 5',falls:'Diorama · Mill wheel'};
 for(const id of [...playable,...Object.keys(sites)])test(id+' · V5 land and every garrison miniature have finite geometry and seekable joints',async()=>{
  const open=playable.includes(id),b=open?dioramaBoard(id):siegeBoard(id);
@@ -103,6 +103,19 @@ for(const id of [...playable,...Object.keys(sites)])test(id+' · V5 land and eve
   const foe=state.units.find(u=>u.id===b.dungeon.foes[4].key),before=foe.hp;
   foe.hp=0;land.update(3,state,view);assert.ok(accent.visible);
   foe.hp=before;land.update(2,state,view);assert.equal(accent.visible,false);
+ }
+ if(id==='bloom'){
+  const spike=sole(root,'Thorn cluster 0'),dust=sole(root,'Toxic pollen 0');
+  const attack=state.intents.find(x=>x.name==='Spiked roots');
+  const pollen=state.intents.find(x=>x.name==='Toxic pollen');
+  assert.deepEqual(spike.position.toArray(),[...b.point(attack.tiles[0])]);
+  assert.equal(dust.position.x,b.cell(pollen.tiles[0]).x);
+  assert.equal(dust.position.z,b.cell(pollen.tiles[0]).z);
+  const initial=spike.scale.y;
+  land.update(2,state,view,false,{event:attack,progress:.46});
+  assert.ok(spike.scale.y>initial*2);
+  land.update(2,state,view,false,{event:attack,progress:.98});
+  assert.equal(spike.scale.y,initial);
  }
  if(id==='ship'){
   state.round=4;

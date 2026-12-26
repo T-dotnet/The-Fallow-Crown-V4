@@ -16,8 +16,8 @@ const auto=(e,s,limit=900)=>{
  return {s,log};
 };
 
-test('four field battles are offered, each with a picture',()=>{
- assert.deepEqual([...playable],['swamp','forest','desert','ship']);
+test('five field battles are offered, each with a picture',()=>{
+ assert.deepEqual([...playable],['swamp','forest','desert','bloom','ship']);
  for(const id of playable){
   assert.ok(fields[id].title&&fields[id].subtitle&&fields[id].aim,id);
   assert.ok(existsSync(new URL('./dist/siege/art/'+id+'.webp',import.meta.url)),id+' has no picture');

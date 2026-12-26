@@ -273,6 +273,15 @@ export function outfit(actor,hall,k){
  };
  shapes?.(on,k,guard?.keeper);
  const place=hall.diorama||hall.place;
+ if(place==='bloom'){
+  // Tiny amber pollen sacs on the base of each moving blade and filament.
+  on(type==='gulletLily'?'Stamens':'Leaf joint',m=>{
+   for(let i=0;i<16;i++){
+    const a=TAU*i/16,p=type==='gulletLily'?[1.11*sin(a),1.11*cos(a),.61]:arc(zero,a,.22,.33);
+    m.oval(p,[.038,.058,.039],i%3?gilt:k.glint,GLOW,6,4);
+   }
+  });
+ }
  if(place)livery(place,type,on,k,guard?.keeper);
 }
 

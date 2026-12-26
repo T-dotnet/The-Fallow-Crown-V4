@@ -143,7 +143,7 @@ const heroic={
 };
 
 const under={crypt:[ruin,glacier,ruin,marsh],foundry:[brazier,seam,storm,brazier],court:[spire,storm,spire,ruin],keep:[harbour,ruin,spire,reeds],
- swamp:[marsh,harbour,reeds,ruin],forest:[reeds,ruin,marsh,spire],desert:[spire,ruin,brazier,ruin],ship:[skiff,harbour,ruin,skiff],
+ swamp:[marsh,harbour,reeds,ruin],forest:[reeds,ruin,marsh,spire],bloom:[ruin,marsh,reeds,ruin],desert:[spire,ruin,brazier,ruin],ship:[skiff,harbour,ruin,skiff],
  gate:[harbour,ruin,spire,reeds],abbey:[skiff,spire,ruin,reeds],falls:[ruin,harbour,spire,marsh]};
 
 export function outerShore(art,{act,id,theme,heroic:challenge,name,centre:[cx,cz],size:[w,d]},level){

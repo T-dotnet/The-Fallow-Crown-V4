@@ -8,12 +8,17 @@ import {unitPortrait} from '../shrine/portraits.mjs';
 import {lerp} from '../shrine/forge.mjs';
 import {v4bPaint,originalBattleMaps} from './graphics.mjs';
 
+import {corolla,leafBlade,gardenMark} from '../siege/fields/bloom-table.mjs';
+
+const garden=board.dungeon?.diorama==='bloom';
 const gold='#ffdc82',coral='#ff7048',teal='#67ffdf',ink='#071721';
 
 function inlays(g,project,s,sea,state,mode,target,field,threats,lines){
  const goals=field?.objectives||new Set(rules.stations?.(state)??rules.objectiveTiles?.(state)??[]);
  const route=field?.path||[];
  const weight=Math.max(1,s*.038);
+ const roots=garden?state.intents?.find(e=>e.name==='Spiked roots')?.tiles:null;
+ const cloud=garden?state.intents?.find(e=>e.name==='Toxic pollen')?.tiles:null;
  for(const a of cells){
   const {id,x,z,kind}=a,ready=field?.legal.has(id),tip=target===id,hit=field?.area.has(id);
   if(state.broken.includes(id)&&!(ready&&mode==='repair')&&!hit)continue;
@@ -37,7 +42,10 @@ function inlays(g,project,s,sea,state,mode,target,field,threats,lines){
    if(hit)plate(g,square(project,a,y,.34),null,helping?teal:'#ffefab',weight);
   }else if(lines)plate(g,points,null,'#fff0c74f',.69);
   const danger=threats&&field.warning(id);
-  if(danger){
+  if(danger&&(roots?.includes(id)||cloud?.includes(id))){
+   gardenMark(g,px,py,s,roots?.includes(id));
+   if(danger>1)plate(g,points,null,'#c33323',weight);
+  }else if(danger){
    plate(g,square(project,a,y,.37),'#e738302e','#c33323',weight);
    for(const i of [0,1])line(g,[points[i],points[i+2]],'#a71611',weight);
    if(danger>1)plate(g,square(project,a,y,.28),null,'#ffb46c',weight);
@@ -56,15 +64,23 @@ function inlays(g,project,s,sea,state,mode,target,field,threats,lines){
 }
 
 function counter(g,[x,y],s,u,active,image,mark){
- const boss=u.id==='boss'||u.id==='knight',r=Math.max(6,s*(boss?.49:.359));
+ const boss=u.id==='boss'||u.id==='knight',lily=u.body==='gulletLily';
+ const leaf=u.body==='westLeaf'||u.body==='eastLeaf';
+ const r=Math.max(6,s*(lily?1.21:leaf?.55:boss?.49:.359));
  const c=u.side==='enemy'?coral:u.side==='hero'?teal:gold;
- const cy=y-r*1.3;
+ const cy=y-r*(lily?1.76:1.3);
  oval(g,x,y,r*1.18,r*.48,'#06151ecd',active?gold:c,active||mark?2:1);
  if(mark){
   const reach=r*1.45;
   oval(g,x,y,reach,r*.68,null,ink,3);
   oval(g,x,y,reach,r*.68,null,mark,1.6);
   for(const d of [-1,1])line(g,[[x+d*r*.95,y],[x+d*r*1.74,y]],mark,2);
+ }
+ if(lily){
+  line(g,[[x,y],[x-s*.28,y-s],[x,cy]],'#3a4a18',s*.48);
+  line(g,[[x,y],[x-s*.28,y-s],[x,cy]],'#97af29',s*.18);
+  corolla(g,x,cy,s);
+  return [x,cy,1.82*s,1.96*s];
  }
  const rim=shade(g.createLinearGradient(x,cy-r,x,cy+r),'#fff9c1','#a56b2d',gold,'#652705');
  oval(g,x,cy,r*1.07,r*1.07,active?gold:rim,ink,1.3);
@@ -88,7 +104,13 @@ function pieces(g,project,s,sea,state,clip,reduce,depth,texture,field,counters){
  const point=id=>{
   const a=cell(id);return [a.x,Math.max(a.y,sea)+.09,a.z];
  };
- const alive=state.units.filter(u=>u.hp&&!u.safe&&!u.yielded&&cell(u.at));
+ if(garden&&(event?.name==='Spiked roots'||event?.name==='Toxic pollen')){
+  for(const id of event.tiles)gardenMark(g,...project(point(id)),s,event.name==='Spiked roots',reduce?1:Math.sin(t*Math.PI));
+ }
+ const alive=state.units.filter(u=>u.hp&&!u.swallowed&&!u.safe&&!u.yielded&&cell(u.at));
+ if(garden)for(const leaf of alive.filter(u=>u.body==='westLeaf'||u.body==='eastLeaf')){
+  leafBlade(g,project(point(board.goal)),project(point(leaf.at)),s);
+ }
  alive.sort((u,v)=>depth(cell(u.at))-depth(cell(v.at)));
  for(const u of alive){
   let p=point(u.at);
@@ -126,7 +148,14 @@ export function tabletop(canvas,state,step,redraw){
  const project=p=>screenPoint(p,view,w,h);
  // Let the labels avoid the real portrait radius at every zoom.
  const art={u:{sea},camera,project,counters:new Map()};
- const pick=(x,y,state,legal)=>readSquare(project,x,y,sea.value,state,legal);
+ const pick=(x,y,state,legal=[])=>{
+  if(garden){
+   const heart=art.counters.get('mire');
+   if(heart&&(!legal.length||legal.includes(board.goal))&&Math.hypot(x-heart[0],y-heart[1])<heart[2])return board.goal;
+   state={...state,units:state.units.filter(u=>!u.swallowed)};
+  }
+  return readSquare(project,x,y,sea.value,state,legal);
+ };
  // The scans and portraits are decoration. A slow or unavailable pack
  // must never block the first turn or make a unit disappear.
  function load(src){

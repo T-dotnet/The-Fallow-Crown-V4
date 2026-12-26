@@ -7,6 +7,10 @@ const [base,folder]=process.argv.slice(2);
 if(!base||!folder)throw Error('Supply a staged game URL and a directory for the PNGs');
 const filter=new RegExp(process.env.FILTER||'.');
 const compare=process.argv.includes('--compare');
+// The Castle Siege selector displays a tighter 4:3 view of the same stage.
+// Render directly at the native 960×720 card size, including the whole base.
+const siege=process.argv.includes('--siege');
+const viewport=siege?{width:960,height:720}:{width:1248,height:780};
 function route(record,field){
  if(record.query)return 'dungeon.html?'+record.query;
  const {battle,encounter,heroic}=field;
@@ -18,7 +22,7 @@ function route(record,field){
  return file+'.html?v=3&screen=battle&arrived=1&battle='+battle;
 }
 async function render(browser,url,id){
- const page=await browser.newPage({viewport:{width:1248,height:780},deviceScaleFactor:1,reducedMotion:'reduce'});
+ const page=await browser.newPage({viewport,deviceScaleFactor:1,reducedMotion:'reduce'});
  const errors=[];
  page.on('pageerror',e=>errors.push(String(e)));
  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
@@ -28,7 +32,7 @@ async function render(browser,url,id){
   url.searchParams.set('capture','1');url.searchParams.set('clean','1');
   await page.goto(url.href,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.choir?.world||document.querySelector('#rescue')?.getClientRects().length);
-  const info=await page.evaluate(({id,compare})=>{
+  const info=await page.evaluate(({id,compare,siege})=>{
    const {world,vm}=window.choir;
    const {art}=world,canvas=document.querySelector('#court'),gl=canvas.getContext('webgl2');
    if(!gl||gl.isContextLost())throw Error('WebGL2 unavailable');
@@ -41,12 +45,14 @@ async function render(browser,url,id){
    const low=-.79*cs-(cx*S+cz*C+Math.abs(w*S)+Math.abs(d*C)-(m.chamfer-.47)*Math.min(Math.abs(S),Math.abs(C)))*sn;
    const high=Math.max(m.displayHeight?.(C,S,cs,sn)||-5,...(m.peaks||[]).map(([x,y,z])=>y*cs-(x*S+z*C)*sn),.65*cs-(cx*S+cz*C-Math.abs(w*S)-Math.abs(d*C))*sn);
    const bottom=low-.12,top=high+(m.id==='firebird'?1.52:m.id==='daybreak'?1.15:.47);
-   const h=(bottom+top)*.5,span=Math.max(rad*2/.849,(top-bottom)*1.6/.874);
+   // Allow room above the orchard for the two tree canopies.
+   const h=(bottom+top)*.5+(siege&&id==='field-bloom' ? .43 : 0);
+   const span=siege?Math.max(rad*2/.934,(top-bottom)*4/3/.911):Math.max(rad*2/.849,(top-bottom)*1.6/.874);
    const view={pitch,yaw,look:[cx,(h+(cx*S+cz*C)*sn)/cs,cz],span,aperture:0,focusBand:null};
    if(!Number.isFinite(span))throw Error(id+' invalid camera');
    const draw=()=>{
     world.draw({state:vm.state,view,time:2.45,reduce:true,mode:'',clip:null,clean:true,bare:true,redraw:true});
-    return canvas.toDataURL('image/png').split(',')[1];
+    return canvas.toDataURL(siege?'image/webp':'image/png',.94).split(',')[1];
    };
    const image=draw();
    let original;
@@ -62,11 +68,13 @@ async function render(browser,url,id){
    let invalid=0;
    art.stage.traverse(o=>{if(o.matrixWorld.elements.some(n=>!Number.isFinite(n)))invalid++});
    return {view,width:canvas.width,height:canvas.height,profile:m.id,invalid,error:gl.getError(),image,original};
-  },{id,compare});
+  },{id,compare,siege});
   assert.deepEqual(errors,[]);assert.equal(info.invalid,0);assert.equal(info.error,0);
-  assert.ok(info.width>=864&&Math.abs(info.width/info.height-1.6)<.01);
-  fs.writeFileSync(path.join(folder,id+'.png'),Buffer.from(info.image,'base64'));
-  if(compare)fs.writeFileSync(path.join(folder,'original',id+'.png'),Buffer.from(info.original,'base64'));
+  if(siege)assert.deepEqual([info.width,info.height],[960,720]);
+  else assert.ok(info.width>=864&&Math.abs(info.width/info.height-1.6)<.01);
+  const filename=siege?id.replace(/^(field|siege)-/,'')+'.webp':id+'.png';
+  fs.writeFileSync(path.join(folder,filename),Buffer.from(info.image,'base64'));
+  if(compare)fs.writeFileSync(path.join(folder,'original',filename),Buffer.from(info.original,'base64'));
   delete info.image;delete info.original;return info;
  }finally{await page.close()}
 }
@@ -80,7 +88,7 @@ async function render(browser,url,id){
  fs.mkdirSync(folder,{recursive:true});
  if(compare)fs.mkdirSync(path.join(folder,'original'),{recursive:true});
  try{
-  for(const [i,record] of records.entries())if(filter.test(record.id)){
+  for(const [i,record] of records.entries())if(filter.test(record.id)&&(!siege||/^(field|siege)-/.test(record.id))){
    const url=new URL('game/'+route(record,fields[i]),base);
    try{console.log(record.id,JSON.stringify(await render(browser,url,record.id)))}
    catch(error){console.error(record.id,error);process.exitCode=1}

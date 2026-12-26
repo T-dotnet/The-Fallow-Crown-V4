@@ -2,7 +2,7 @@ import {normalize} from './gems-core.mjs';
 import {limits,byId} from './story.mjs';
 import {fieldKit} from './economy.mjs';
 import {prepare} from './callings.mjs';
-import {bySeat} from './companions.mjs';
+import {bySeat,companion} from './companions.mjs';
 import {lordParts,lordTrial} from '../v3/heroic/rules.mjs';
 
 // The position of each workshop enemy, role and motion rig use the same key.
@@ -35,9 +35,9 @@ export const residents={
 };
 export const nests=['sun','crescent','star'],arms=['left','right'];
 export const birdParts=['boss',...arms];
-export const squad=s=>s.units.filter(u=>u.side==='hero'&&u.hp>0);
+export const squad=s=>s.units.filter(u=>u.side==='hero'&&u.hp>0&&!u.swallowed);
 export const unit=(s,id)=>s.units.find(u=>u.id===id);
-export const standing=(s,at)=>s.units.find(u=>u.hp>0&&u.at===at&&!(s.airborne&&birdParts.includes(u.id)));
+export const standing=(s,at)=>s.units.find(u=>u.hp>0&&!u.swallowed&&u.at===at&&!(s.airborne&&birdParts.includes(u.id)));
 export const final=id=>Object.hasOwn(limits,id);
 import {cast as dungeonCast,limitOf} from '../dungeon/rules.mjs';
 import {bonuses} from '../v4/company/traits.mjs';
@@ -53,12 +53,22 @@ export function encounter(board,profile={}){
   units.push(u);return u;
  }
  const rescued=late&&id==='daybreak'?Math.max(0,Math.min(2,pursuit.rescued|0)):0;
- for(const seat of ['mara','ivo','sela']){
-  const hero=bySeat(profile,seat);
+ const seats=['mara','ivo','sela'];
+ const party=seats.map(seat=>bySeat(profile,seat));
+ if(board.spawn.guest){
+  // A corner for each hero. Honour the campaign lineup, then fill any gaps
+  // with guests just for this field, keeping the three existing gem seats.
+  seats.push('guest');
+  const reserves=['archer','mage','guard'].map(companion).filter(u=>!party.includes(u));
+  for(let i=1;i<seats.length;i++)party[i]??=reserves.shift();
+ }
+ for(const [i,seat] of seats.entries()){
+  const hero=party[i];
   if(!hero)continue;
   const {id,name,fullName,hp,power,range,move,technique,description,recruit,role}=hero;
   const member=recruit?{seat,kind:id,recruit,role}:{};
   const u=add([id,recruit?name:fullName,hp+rescued*3,power,range,move,technique,description],null,{...fits[seat],...member});
+  if(board.spawn.guest)u.face=board.aim(u.at,board.goal);
   if(id==='mara')prepare(u,profile.training);
  }
  bonuses(profile.training,units);

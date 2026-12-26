@@ -19,7 +19,7 @@ const regions={
  desert: {stone:'a16c3f',edge:'edc277',cover:'bf914c',cloth:'197a82',bloom:'f5a653',shore:'ruins'},
  ship:   {stone:'455779',edge:'83b9c3',cover:'37686d',cloth:'3e6990',bloom:'8ff4db',shore:'wreck'}
 };
-const outposts={swamp:'fen',forest:'woods',desert:'desert',ship:'ship',crypt:'crypt',foundry:'fire',
+const outposts={swamp:'fen',forest:'woods',bloom:'woods',desert:'desert',ship:'ship',crypt:'crypt',foundry:'fire',
  court:'court',keep:'keep',gate:'keep',abbey:'city',falls:'fen'};
 const places={glassfen:'fen',ford:'ford',archive:'salt',kiln:'fire',ferry:'sea',gate:'sea',bell:'sea',
  choir:'sea',furrow:'harvest',letter:'harvest',honey:'harvest',saltroad:'salt',
@@ -29,7 +29,7 @@ const province=['','sea','snow','city','ore','crown'];
 // rules but use green turf, salt-stained planks or wind-cut sandstone.
 const local={
  glassfen:['limestone','paving','moss','pebbles'],firebird:['basalt','slabs','ash','basalt'],
- forest:['cliff','paving','turf','leaves'],swamp:['rubble','slate','moss','mud'],
+ bloom:['limestone','paving','moss','leaves'],forest:['cliff','paving','turf','leaves'],swamp:['rubble','slate','moss','mud'],
  desert:['sandstone','ochre','straw','sandstone'],ship:['slate','timber','bark','pebbles'],
  keep:['ashlar','cobble','turf','pebbles'],gate:['brick','flags','turf','mud'],
  abbey:['limestone','travertine','moss','pebbles'],falls:['cliff','paving','moss','pebbles']
@@ -45,7 +45,7 @@ export function materials(profile,theme){
  const surfaces=own?roles.map((role,i)=>role+'='+own[i]):theme.layers.filter(s=>s.includes('='));
  return {
   layers:[...surfaces,'timber'],
-  outdoor:['swamp','forest','desert','ship'].includes(profile.theme)?profile.theme:null,
+  outdoor:['swamp','forest','desert','ship','bloom'].includes(profile.theme)?profile.theme:null,
   scale:roles.map(role=>theme?.[role]?.scale??(role==='top'?.48:.71)),
   relief:[theme?.wall.relief??1.1,theme?.top.relief??.91],
   palette:region(profile)

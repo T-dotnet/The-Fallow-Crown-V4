@@ -97,6 +97,26 @@ const battles={
    tiles:(b,s)=>b.cells.filter(c=>(c.col-c.row+3*s.round+60)%7===0)},
   goal:'Take the key from the Tithe Taker, then open the church door at H2.',tip:'The Tithe Taker counts coins at the sun altar on the east ridge. Climb the dunes or take the church steps to reach the ridge.'
  },
+ bloom:{
+  title:'The Gullet Lily',kind:'Sunken orchard',task:'rout',element:'earth',fronts:'CCRCRC',limit:18,
+  map:[
+   '   a     a  ',
+   ' 54321012345',
+   ' 43211111234',
+   ' 32111111123',
+   ' 21111111112',
+   ' 11111111111',
+   ' 21111111112',
+   ' 32111111123',
+   ' 33211111233',
+   ' 33321012333'],
+  paved:'B2 C2 K2 L2 B3 C3 D3 J3 K3 L3 C4 D4 E4 I4 J4 K4 D5 E5 F5 G5 H5 I5 J5 C6 D6 E6 F6 G6 H6 I6 J6 K6 D7 E7 F7 G7 H7 I7 J7 C8 D8 E8 I8 J8 K8 B9 C9 D9 J9 K9 L9 B10 C10 K10 L10',
+  marks:{'%':'C6 K6',r:'B6 L6 F2 H10','+':'G8','^':'C3 K3 C9 K9'},
+  home:'B10',party:['B2','L2','L10'],sites:{G6:'Lily heart'},
+  foes:[['Gullet Lily','G6'],['West leaf','D6'],['East leaf','J6']],
+  hazard:{name:'Spiked roots',element:'earth',note:'Move off the cracks before the roots erupt. Toxic pollen damages heroes in the gold clouds at the end of the round.'},
+  goal:'Kill the Gullet Lily at G6.',tip:'Cut a leaf to stop its sweep. The mouth can swallow one hero for up to two turns. Deal 12 damage to the heart to free them early.'
+ },
  ship:{
   title:'The Pale Galleon',kind:'Ghost ship',task:'braziers',element:'storm',fronts:'RCRTRC',limit:22,
   map:[
@@ -123,6 +143,7 @@ const battles={
 export const playable=freeze(Object.keys(battles));
 // What the list of battles says about each one.
 const aims={
+ bloom:'Dodge the spiked roots and cut your companions out of a giant lily.',
  swamp:'Light three icon lamps in the right order under the chapel on hen’s legs.',
  forest:'Climb past the waterfall and drive five enemies away from the stag’s shrine.',
  desert:'Win the key on the east ridge, then open the church in the sand.',
@@ -130,7 +151,13 @@ const aims={
 };
 export const fields=freeze(Object.fromEntries(playable.map(id=>[id,freeze({title:battles[id].title,subtitle:battles[id].kind,aim:aims[id]})])));
 
+const lilyParts={
+ 'Gullet Lily':{body:'gulletLily',max:106,power:8,range:2,technique:'Swallow',tactic:'Guard or step out of the jaws. Destroy this heart to end the battle.'},
+ 'West leaf':{body:'westLeaf',max:23,power:8,range:8,technique:'Leaf scythe',tactic:'Cuts across the western steps. Sever it to stop the sweep.'},
+ 'East leaf':{body:'eastLeaf',max:23,power:8,range:8,technique:'Leaf scythe',tactic:'Cuts across the eastern steps. Sever it to stop the sweep.'}
+};
 const roster=foes=>foes.map(([title,,threat,gift],i)=>{
+ if(Object.hasOwn(lilyParts,title))return freeze({name:title,key:keys[i],element:'earth',move:0,close:true,affix:'',...lilyParts[title]});
  const c=creatures.find(c=>c.name===title),tier=Math.floor((threat-1)/5),step=(threat-1)%5;
  return freeze({...c,key:keys[i],affix:'',max:Math.round((c.max+Math.max(0,tier-c.depth)*6)*(1.4+.05*(threat-1))),
   power:c.power+3+2*tier+Math.floor(step/2)-(c.depth>tier?1:0),...(gift==='keeper'?{keeper:true}:{})});
@@ -165,7 +192,7 @@ export function dioramaBoard(id){
  const board=freeze({...raw,id:'dungeon',revision:1,width,height,aperture:.32,boss:false,contract:false,
   dungeon:freeze({seed:1,floor:1,diorama:id,task:d.task,theme:'crypt',shape:id,foes:list(foes),trial:null,limit:d.limit,hazard:freeze(d.hazard),words:freeze({taken:'Battle won',...d.words}),
    clue:d.clue??'',answer:list(d.answer),lit:list(d.lit),keeper:keys[d.foes.findIndex(f=>f[3]==='keeper')]??''}),
-  solids:list(solids),chapter,fronts:d.fronts,party:list(d.party),spawn:freeze({mara:d.home,ivo:d.party[0],sela:d.party[1],...spawns}),spawns:freeze(spawns),
+  solids:list(solids),chapter,fronts:d.fronts,party:list(d.party),spawn:freeze({mara:d.home,ivo:d.party[0],sela:d.party[1],...(d.party[2]?{guest:d.party[2]}:{}),...spawns}),spawns:freeze(spawns),
   positions,cells,field:cells,cell,point:q=>cell(q)?.p,types:freeze(raw.types),plan:list(raw.plan),stairs:list(raw.stairs.map(list)),
   bridges:list(cells.filter(c=>c.kind==='bridge').map(c=>c.id)),causeway:list(),ramps:list(),goals:controls,goal:controls.at(-1),controls,bells:controls,
   anchors:list(),sluices:list(),workers:list(),crossings:list(),relays:list(),conductors:list(),nests:list(),lanes:list(),charge:list(),evacuees:list(),lanterns:list(),

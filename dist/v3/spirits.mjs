@@ -29,7 +29,7 @@ function score(...parts){
 }
 
 function combatant(s,b,u){
- if(!(u.hp>0)||u.safe||u.yielded||u.egg||!['hero','enemy'].includes(u.side))return false;
+ if(!(u.hp>0)||u.swallowed||u.safe||u.yielded||u.egg||!['hero','enemy'].includes(u.side))return false;
  if(s.airborne&&['boss','left','right'].includes(u.id))return false;
  if(u.id==='heart'&&s.sealed||u.id==='knight'&&s.bells.length<2)return false;
  if(u.id==='boss'){

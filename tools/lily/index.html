@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Gullet Lily · The Fallow Crown V5</title>
+<meta name="description" content="Four heroes take on a carnivorous flower in the Sunken Orchard. Play a turn-based battle in 3D or 2D.">
+<link rel="icon" href="v4/ui/wheat-crown.png">
+<link rel="preload" as="image" href="siege/arrivals/bloom.webp">
+<link rel="stylesheet" href="css/varda__basics.css">
+<link rel="stylesheet" href="orchard.css">
+</head>
+<body>
+<div class="painting" aria-hidden="true"></div>
+<main>
+ <img class="crown" src="v4/ui/wheat-crown.png" alt="">
+ <p class="series">The Fallow Crown</p>
+ <h1>The Gullet Lily</h1>
+ <p class="goal">Destroy the flower’s heart at <strong>G6</strong> within <strong>18 rounds</strong>.</p>
+ <div class="rule"></div>
+ <nav aria-label="Start battle">
+  <a class="play" href="play/?tabletop=0">Play in 3D</a>
+  <a class="flat" href="play/?tabletop=1">Play in 2D</a>
+ </nav>
+ <div class="links">
+  <a href="play/?sieges#bloom">Castle Siege</a>
+  <button id="help" type="button" aria-haspopup="dialog">How to play</button>
+ </div>
+ <noscript>Enable JavaScript in your browser to play.</noscript>
+</main>
+<dialog aria-labelledby="guide">
+ <form method="dialog">
+  <h2 id="guide">How to play</h2>
+  <p><strong>Move.</strong> Choose a hero by portrait or press 1–4. Tap a lit square, then choose Move. Use Tiles to aim behind the flower.</p>
+  <p><strong>Attack.</strong> Strike up close or use Arts at range. Cut the leaves at D6 and J6 to stop their sweeps.</p>
+  <p><strong>Survive.</strong> Move off cracks and gold pollen before the round ends. The shelters at C6 and K6 protect you from both.</p>
+  <p><strong>Rescue.</strong> Guard to resist Swallow. If the lily eats a hero, deal 12 damage to its heart to free them early or wait two turns.</p>
+  <p><strong>End round</strong> lets the plant act. Your progress saves in this browser after each order.</p>
+  <button class="play" autofocus>Back</button>
+ </form>
+</dialog>
+<script>
+ const guide=document.querySelector('dialog');
+ document.querySelector('#help').onclick=()=>guide.showModal();
+ addEventListener('pageshow',()=>{
+  let saved=false;
+  try{
+   const record=JSON.parse(localStorage.getItem('fallow.dioramas.1'))?.battles?.bloom;
+   saved=record?.formation?.dungeon?.layout===2&&record.orders?.length>0;
+  }catch{}
+  for(const link of document.querySelectorAll('nav a')){
+   link.textContent=(saved?'Resume':'Play')+' in '+(link.classList.contains('flat')?'2D':'3D');
+  }
+ });
+</script>
+</body>
+</html>

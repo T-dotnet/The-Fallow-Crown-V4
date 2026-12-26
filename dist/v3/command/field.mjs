@@ -41,7 +41,7 @@ function paintedFace(u){
 }
 export function turnStrip(s,picture,choose,board,wet,target){
  const party=!s.timeline||s.turnOrder==='party';
- const live=u=>u?.hp>0&&!u.safe;
+ const live=u=>u?.hp>0&&!u.safe&&!u.swallowed;
  const ordered=s.timeline?.map(id=>s.units.find(u=>u.id===id)).filter(live);
  const seats=party?[...s.units.filter(u=>u.side==='hero'),...(ordered||s.units).filter(u=>u.side==='enemy'&&live(u))]:ordered;
  if(!seats.length)return '';
@@ -49,11 +49,11 @@ export function turnStrip(s,picture,choose,board,wet,target){
   const hero=u.side==='hero',active=party?u.id===s.active:i===0;
   const action=party&&hero?choose?.(u)||'details':'details';
   const aimed=target&&live(u)&&u.at===target;
-  const ordinal=party?(active?'Now':!u.hp?'Fallen':!hero?'':u.maxAP?u.ap+' AP':u.acted&&u.moved?'Done':u.name.split(' ')[0]):number(i);
+  const ordinal=u.swallowed?'Held':party?(active?'Now':!u.hp?'Fallen':!hero?'':u.maxAP?u.ap+' AP':u.acted&&u.moved?'Done':u.name.split(' ')[0]):number(i);
   const intent=s.intents?.find(a=>a.actor===u.id);
   const status=board?condition(s,board,u,wet):'';
-  const allowance=u.hp?(u.maxAP?u.ap+' AP':[!u.moved&&'Move',!u.acted&&'Action'].filter(Boolean).join(' + ')):'Fallen';
-  const title=(action==='select'?'Choose ':'Inspect ')+parts(!party&&(i>1?'Turn '+(i+1):ordinal),u.name,u.at,
+  const allowance=u.swallowed?'Swallowed until round '+u.swallowed.until:u.hp?(u.maxAP?u.ap+' AP':[!u.moved&&'Move',!u.acted&&'Action'].filter(Boolean).join(' + ')):'Fallen';
+  const title=(action==='select'?'Choose ':'Inspect ')+parts(!party&&(i>1?'Turn '+(i+1):ordinal),u.name,!u.swallowed&&u.at,
    aimed&&'Preview target',u.hp+' / '+u.max+' HP',hero&&allowance,status,intent?.interrupted?'Interrupted':intent?.label||intent?.name,
    action==='select'&&s.undo&&'Closes Undo');
   return '<li><button type="button" class="v3-seat" data-side="'+u.side+'" data-do="'+action+'" data-key="'+esc(u.id)+'"'+

@@ -117,6 +117,10 @@ export async function makeScene(canvas,state,step=()=>{}){
   art.draw({...view,time:moment,moving:!!clip,redraw});
  }
  function pick(x,y,s,legal=[]){
+  if(board.dungeon?.diorama==='bloom'&&unit(s,'mire').hp&&(!legal.length||legal.includes(board.goal))){
+   const [a,b]=art.project(cast.units.mire.contact());
+   if(Math.hypot(x-a,y-b)<1.23*canvas.clientWidth/(art.camera.right-art.camera.left))return board.goal;
+  }
   const giant=cast.lord||cast.bird;
   if(giant&&!s.airborne){
    let closest=Infinity,part;
@@ -130,7 +134,7 @@ export async function makeScene(canvas,state,step=()=>{}){
    }
    if(part)return part;
   }
-  const units=s.units.filter(a=>a.hp>0&&!(s.airborne&&birdParts.includes(a.id)));
+  const units=s.units.filter(a=>a.hp>0&&!a.swallowed&&!(s.airborne&&birdParts.includes(a.id)));
   return readSquare(art.project,x,y,u.sea.value,{...s,units},legal);
  }
  function dispose(){

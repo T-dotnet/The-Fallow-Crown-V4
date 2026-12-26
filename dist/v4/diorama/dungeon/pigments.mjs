@@ -1,6 +1,12 @@
 // Shared dyes for the case, paving, water, stained glass and the garrison.
 // The order within a group is shadow, body, high light.
 export const pigments={
+ bloom:{
+  table:{shade:'101c2b',light:'237368',enamel:'bd7848'},
+  ground:['585052','aa9073','e3cf9d'],edge:['4f242e','aa2937','ffba60'],
+  cloth:['402134','ce3541','ffd46b'],pool:['072237','218f82'],glint:'ffe04f',ink:'232631',
+  turf:['16352c','3d6a34','93af41','dea736']
+ },
  swamp:{
   table:{shade:'061c27',light:'116b60',enamel:'37b396'},
   ground:['44575b','788c7e','bdc7a8'],edge:['153534','187763','b6f589'],

@@ -158,7 +158,7 @@ The game stores one autosave and four manual slots in this browser on this devic
 
 ### Castle Siege
 
-Choose **Castle Siege** on the title screen for four strongholds and four field battles. Each battle has its own save. Use **Field battles** to jump to the second row, or **Strongholds** to return to the castles.
+Choose **Castle Siege** on the title screen for four strongholds and five field battles. Each battle has its own save. Use **Field battles** to jump to the second row, or **Strongholds** to return to the castles.
 
 - **Harrow Keep** is the great castle described below.
 - **The Red Gate** is a brick wall over a moat, at the size of a dungeon hall. Ram the gate at G9 or H9, or climb the ladder from the raft. The Oil Keeper and a stone thrower defend it.
@@ -181,9 +181,10 @@ Choose **Castle Siege** on the title screen for four strongholds and four field 
 - **Grandmother’s Island** (`swamp`). Light the three icon lamps in order, then clear the marsh. Stay on the boardwalk or the banks when gas rises over the water.
 - **The Stag Gate** (`forest`). Drive five guardians from the hill. Each defeat lights a votive at the deer altar. Step off the marked squares before the branches fall.
 - **The Buried King** (`desert`). Dodge the diagonal sand squalls, take the key from the Tithe Taker on the eastern ridge and open the church at H2.
+- **The Gullet Lily** (`bloom`). Your party enters from four corners, with Tovin joining the default trio. Kill the heart at G6. Cut the leaves at D6 and J6 to stop their sweeps. Dodge three spiked roots and two clouds of toxic pollen each round. C6 and K6 offer shelter. Guard within two squares of the heart to avoid being swallowed. A captive misses two turns unless allies deal 12 damage to the heart first.
 - **The Pale Galleon** (`ship`). The octopus targets one column from round 2 and two from round 4. Strikes deal 10 damage, rising to 12 in round 4 and 14 in round 7. Move out of the marked columns or take shelter. Light all four lanterns to stop the attacks, then clear the deck.
 
-`dist/siege/` holds the strongholds, rules and saves. `dist/siege/fields/` holds the four field battles. Open `/v4/diorama/dungeon/?sieges` during development or `/game/dungeon.html?sieges` in the packaged game. Replace the query with `?capture&siege=falls` or `?capture&diorama=swamp` to preview a map without starting a save. The stronghold names are `keep`, `gate`, `abbey` and `falls`.
+`dist/siege/` holds the strongholds, rules and saves. `dist/siege/fields/` holds the five field battles. Open `/v4/diorama/dungeon/?sieges` during development or `/game/dungeon.html?sieges` in the packaged game. Use `?diorama=bloom` to go straight to the lily. Replace the query with `?capture&siege=falls` or `?capture&diorama=swamp` to preview a map without starting a save. The stronghold names are `keep`, `gate`, `abbey` and `falls`.
 
 ### Hard Mode and Dungeon Mode
 
@@ -243,7 +244,7 @@ Drag to rotate, scroll or pinch to zoom, and use **Head** and **Legs** to inspec
 
 ### Dungeon Mode and Castle Siege
 
-Use **Chapters → Dungeon** to play a single floor, or **Castle Siege** on the title screen to pick a stronghold or field battle. Each of the fifteen floors and eight siege maps has its own loading illustration. The stairs and siege selection screen have separate illustrations too.
+Use **Chapters → Dungeon** to play a single floor, or **Castle Siege** on the title screen to pick a stronghold or field battle. Each of the fifteen floors and nine siege maps has its own loading illustration. The stairs and siege selection screen have separate illustrations too.
 
 The Drowned Crypt has a flooded chapel, the Ember Foundry has furnace grates and molten channels, and the Hollow Court has an orrery above its throne. In the foundry, blue-black water marks traversable squares. The orange channels are outside the movement grid. In sieges, damage to the gate shows on its leaves, and cage fittings disappear when the prisoner is freed.
 
@@ -274,15 +275,25 @@ python3 -m http.server 8050 --bind 127.0.0.1 --directory crown-diorama
 
 Open the [V5 title screen](http://127.0.0.1:8050/) or go straight to [Castle Siege](http://127.0.0.1:8050/game/dungeon.html?sieges). If you already have the packaged game, you can serve its extracted folder with the second command. Keep the same address and browser profile between sessions to resume your saves.
 
-V5 keeps all 25 dungeon and siege loading illustrations at 1672 × 941. Chapter Select uses the same full-size painting as each battle or floor. The gallery loads its previews when opened.
+To launch **The Gullet Lily** directly and keep the full **Castle Siege** list available, build the V5 campaign as above and export the nine battles into an empty folder.
+
+```sh
+node tools/stage-lily.mjs crown-diorama outputs/lily
+node tools/qa/lily.mjs outputs/lily
+python3 -m http.server 8051 --bind 127.0.0.1 --directory outputs/lily
+```
+
+Open the [battle](http://127.0.0.1:8051/) and choose **Play in 3D** or **Play in 2D**. Mara starts on B10. Choose **Tiles**, select B9, then choose **Move**. Switch heroes by portrait or with keys 1–4. **End round** gives the plant its turn. Both views use the same save on this address. From the gear menu, choose **Leave and save** to return to **Castle Siege**, or **Restart battle** for a fresh attempt. On the siege list, switch views or select another battle. **Title** returns to the lily's quick start.
+
+V5 keeps all 26 dungeon and siege loading illustrations at 1672 × 941. Chapter Select uses the same full-size painting as each battle or floor. The gallery loads its previews when opened.
 
 With Playwright and Chromium installed, run `node tools/qa/v5-art.cjs http://127.0.0.1:8050/` against the packaged folder. It checks the gallery, all five maps and their detail paintings, chapter previews, and loading screens. The check pauses independent battle renderers to inspect the loading art.
 
 Run `node tools/qa/v5-enemy-study.cjs http://127.0.0.1:8050/` for the 3D viewer and repeat with `--stills` for the mobile fallback. The checks cover the title link, all 29 models, camera controls, model links, unchanged save data and the return to the title screen. Set `QA_DIR` to save screenshots.
 
-To check the eight siege images, run `node tools/qa/v5-pictures.cjs http://127.0.0.1:8050/` with Playwright and Chromium installed. The check covers four screen widths and retries after a partial download, an interrupted connection or a server error.
+To check the nine siege images, run `node tools/qa/v5-pictures.cjs http://127.0.0.1:8050/` with Playwright and Chromium installed. The check covers four screen widths and retries after a partial download, an interrupted connection or a server error.
 
-To check all 65 playable encounters, serve the packaged game and run the commands below with Playwright and Chromium. Set `CHROMIUM` to a local Chromium executable if needed. Each battle opens in a fresh browser context. The check verifies the title, opening dialogue where available, renderer, Guard preview and cancellation. Set `QA_DIR` to save a screenshot of each battle and a JSON report.
+To check all 66 playable encounters, serve the packaged game and run the commands below with Playwright and Chromium. Set `CHROMIUM` to a local Chromium executable if needed. Each battle opens in a fresh browser context. The check verifies the title, opening dialogue where available, renderer, Guard preview and cancellation. Set `QA_DIR` to save a screenshot of each battle and a JSON report.
 
 ```sh
 node tools/qa/v5-battles.cjs http://127.0.0.1:8050/
@@ -298,7 +309,7 @@ Use `--maps` to switch to **Original V5** and back in the pause menu. The check 
 
 The Penny Gate test exercises the three-column **Dodge** filter with native scrollbars. Hold the pointer on C6, then release. The tile should stay in place and open the move preview without spending AP.
 
-Add `--auto` to play through the result screen using the in-game Auto button. The check requires a win on the right map with no save warning. The last example tests The Salvage Bell, including the turn when the party hoists the ship’s papers. Omit `FILTER` to play all 65 battles. With `QA_DIR` set, the report includes the outcome and a second screenshot shows the result. Set `QA_TIMEOUT` in milliseconds to adjust the 20-minute limit per Auto battle.
+Add `--auto` to play through the result screen using the in-game Auto button. The check requires a win on the right map with no save warning. The last example tests The Salvage Bell, including the turn when the party hoists the ship’s papers. Omit `FILTER` to play all 66 battles. With `QA_DIR` set, the report includes the outcome and a second screenshot shows the result. Set `QA_TIMEOUT` in milliseconds to adjust the 20-minute limit per Auto battle.
 
 For a single map, set `FILTER='^act-ford$'`. On Linux, set `QA_GL=mesa` to run WebGL 2 through Mesa's software renderer. The default WebGL check uses SwiftShader.
 

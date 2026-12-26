@@ -103,7 +103,7 @@ export function artCopy(s,board,o,text=o.reason||o.description){
 
 export function targetState(s,board,at,wet,summary){
  if(!at||s?.weatherVersion!==1||!weatherEdition())return '';
- const label=condition(s,board,s.units.find(u=>u.hp&&u.at===at),wet);
+ const label=condition(s,board,s.units.find(u=>u.hp&&!u.swallowed&&u.at===at),wet);
  return label&&!summary.includes(label)?label:'';
 }
 

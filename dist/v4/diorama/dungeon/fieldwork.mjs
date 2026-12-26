@@ -1,4 +1,4 @@
-// The four open-air encounters share the dungeon's action and save format.
+// The open-air encounters share the dungeon's action and save format.
 // Give each its own daylight, shoreline and hand-painted scenery.
 import {TAU,PI,sin,cos,shift,arc,zero,rng,smooth,mix,lerp,STONE,WOOD,METAL,GLOW,CLOTH,GLAZE,gold,gilt,brass} from '../../../shrine/forge.mjs';
 import {stamp,strut,lily,rush} from '../../../shrine/road-craft.mjs';
@@ -7,6 +7,17 @@ import {vigil} from './stag.mjs';
 import {sides,path,cord,seal,lamp,ivy,standard,disk} from './goldwork.mjs';
 
 const settings={
+ bloom:{
+  light:{sun:[3.38,2.43,1.83],sky:[.49,.69,.81],ground:[.27,.22,.16],lamp:[3.29,1.72,.55],exposure:1.08},
+  ground:{seed:925,back:.23,high:.12,flank:.24,rise:.21,cover:.81,stones:171},
+  rocks:['314747','605347','827455'],water:{sky:'7cb795',haze:'f1af59',caustic:.08,foam:.48},
+  cover:'658836',shore:'375545',lampPower:.87,
+  plants:{
+   'Orchard ferns':{kind:'fern',count:213,size:.31,level:[.02,9],away:.2},
+   'Wild hyacinth':{kind:'heather',count:365,colours:['ffa9ae','ffd256','b68bef'],size:.3,level:[.04,9],thin:.35,away:.24},
+   'Water lilies':{kind:'lilies',count:315,bloom:'ffdeaa',level:[-.37,-.08],away:.13,thin:.37,patch:16,float:true}
+  }
+ },
  swamp:{
   light:{sun:[1.42,1.97,2.25],sky:[.29,.55,.72],ground:[.13,.21,.23],lamp:[3.54,1.68,.37],exposure:1.13},
   ground:{seed:127,back:.27,high:.17,flank:.22,rise:.13,stones:140},
@@ -122,7 +133,8 @@ function bird(m,p,i,k){
 export function fieldDecor(ctx,k){
  const name=ctx.board.dungeon.diorama,r=rng(613);
  if(name==='swamp'||name==='ship')lanterns(ctx,k,name==='ship');
- scenery[name](ctx,k,r);
+ // The orchard's lamps, trees and erupting roots share its field rig.
+ if(name!=='bloom')scenery[name](ctx,k,r);
 }
 const scenery={swamp,forest,desert,ship};
 

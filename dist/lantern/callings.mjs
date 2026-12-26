@@ -74,7 +74,7 @@ export function network(b,s,q,depth=Infinity){
  return [...found.keys()];
 }
 function vacant(s,q,blocks){
- return !blocks(s,q)&&!s.units.some(v=>v.hp&&v.at===q);
+ return !blocks(s,q)&&!s.units.some(v=>v.hp&&!v.swallowed&&v.at===q);
 }
 function landing(b,s,u,to,blocks){
  return b.cell(u.at).links.find(q=>b.cell(q).links.includes(to)&&vacant(s,q,blocks));
@@ -131,7 +131,7 @@ const kindFor={rally:'rally',lantern:'mend',sanctuary:'mend',writ:'rally',sunbur
  whiteout:'frost',pyre:'ember',poultice:'mend',masonward:'mend',nightreel:'storm',polestar:'storm'};
 function area(b,s,u,id,to,step){
  if(id==='storm')return network(b,s,to);
- if(id==='writ')return s.units.filter(v=>v.hp&&v.side==='hero').map(v=>v.at);
+ if(id==='writ')return s.units.filter(v=>v.hp&&!v.swallowed&&v.side==='hero').map(v=>v.at);
  if(id==='tempest'||id==='nightreel')return step.foes(s).filter(v=>id==='tempest'||b.dist(v.at,u.at)<=2).map(v=>v.at);
  if(['ember','frost','sunburst','rally'].includes(id)||rite(id)?.area==='cross'){
   const spread=id==='frost'&&u.loadout.trait==='deepfreeze'?network(b,s,to,3):[];

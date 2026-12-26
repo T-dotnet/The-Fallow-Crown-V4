@@ -62,7 +62,7 @@ test('The active material set fits two arrays and every role has a matching colo
   }
   looks.add(plan.palette.shore);total++;
  }
- assert.equal(total,65);assert.ok(checked.size>=22);assert.equal(looks.size,12);
+ assert.equal(total,66);assert.ok(checked.size>=22);assert.equal(looks.size,12);
  const grey=new Uint8Array(16*16*4).fill(127);
  assert.ok(Math.abs(exposure(grey,16)-127/255)<1e-6);
  assert.ok(exposure(grey.fill(0),16)>0);
@@ -98,7 +98,7 @@ test('Regional models on every map stay within the bevel and outside all tiles, 
   verify(small.fixed,board,profile,id);verify(small.floating,board,profile,id);
   peak=Math.max(peak,count);total++;
  }
- assert.equal(total,65);t.diagnostic('Maximum new triangles per map '+peak);
+ assert.equal(total,66);t.diagnostic('Maximum new triangles per map '+peak);
 });
 
 test('Decorations avoid crystal beds in a transformed floor mesh while low riverbed vertices stay available',async t=>{
@@ -140,7 +140,7 @@ test('The tabletop builds finite skyline models for all campaign, siege and dung
   }
   peak=Math.max(peak,cost);count++;
  }
- assert.equal(count,65);t.diagnostic('Maximum triangles in the cached skyline '+peak);
+ assert.equal(count,66);t.diagnostic('Maximum triangles in the cached skyline '+peak);
 });
 
 // Keep the browser globals isolated to one test, even on assertion failure.
@@ -234,9 +234,9 @@ test('The tabletop reuses its shaded sprites on a pan or tide change and relight
  draw(.54,.276);assert.ok(allocations>first&&allocations<2*first);
 });
 
-test('Sixty-five gallery cards point to distinct studies. Every extra study matches its actual game board',()=>{
- assert.equal(records.length,65);assert.equal(new Set(records.map(r=>r.id)).size,65);
- assert.equal(excursions.length,23);
+test('Sixty-six gallery cards point to distinct studies. Every extra study matches its actual game board',()=>{
+ assert.equal(records.length,66);assert.equal(new Set(records.map(r=>r.id)).size,66);
+ assert.equal(excursions.length,24);
  const paths=new Set();
  for(const [,entries] of studyGroups())for(const [id,name,goal,file,,,query] of entries){
   const {chapter}=hall(new URLSearchParams(query));
@@ -245,7 +245,7 @@ test('Sixty-five gallery cards point to distinct studies. Every extra study matc
   if(id.startsWith('floor-'))assert.equal(new URLSearchParams(query).get('party'),'archer,mage',id);
   paths.add(query);
  }
- assert.equal(paths.size,23);
+ assert.equal(paths.size,24);
 });
 
 test('Every encounter has a distinct 16:10 WebP in the campaign card budget',()=>{

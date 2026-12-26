@@ -1,11 +1,11 @@
 // Serve the output of stage-diorama.mjs and pass its root URL as the first argument.
-// The eight cards share a binary download. Exercise real decoding and simulate a
+// The nine cards share a binary download. Exercise real decoding and simulate a
 // cut connection, a short response, a server error and a normal visit.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const base=process.argv[2]||'http://127.0.0.1:8000/';
 const url=new URL('game/dungeon.html?sieges',base);
-const castles=['keep','gate','abbey','falls'],fields=['swamp','forest','desert','ship'];
+const castles=['keep','gate','abbey','falls'],fields=['swamp','forest','desert','bloom','ship'];
 
 async function visit(browser,mode,width){
  const page=await browser.newPage({viewport:{width,height:844}});
@@ -42,7 +42,7 @@ async function visit(browser,mode,width){
    assert.equal(await page.evaluate(()=>document.activeElement.dataset.field||document.activeElement.dataset.place),key);
   }
   assert.deepEqual(errors,[]);
-  console.log(mode,width,attempts+' request(s), all eight siege pictures decoded');
+  console.log(mode,width,attempts+' request(s), all nine siege pictures decoded');
  }finally{await page.close()}
 }
 (async()=>{

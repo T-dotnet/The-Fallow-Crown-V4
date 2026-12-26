@@ -3,12 +3,13 @@
 // five tasks, the creatures' techniques and the three bosses.
 import {affixes,stacks,bosses} from './bestiary.mjs';
 import {turned,solve} from './generator.mjs';
+import {gardenHazards,lilyObjective,settleLily} from '../siege/fields/bloom-rules.mjs';
 import * as siege from '../siege/rules.mjs';
 
 const parts=['left','right'];
 const find=(s,id)=>s.units.find(u=>u.id===id);
 const alive=(s,id)=>find(s,id)?.hp>0;
-const squad=s=>s.units.filter(u=>u.side==='hero'&&u.hp>0);
+const squad=s=>s.units.filter(u=>u.side==='hero'&&u.hp>0&&!u.swallowed);
 const used=(s,q)=>s.bells.includes(q);
 const wardens=s=>s.units.filter(u=>u.side==='enemy'&&u.hp>0);
 export const formOf=(b,s)=>b.dungeon.trial?.forms?.[Math.max(0,(s.form||1)-1)]||b.dungeon.trial;
@@ -94,6 +95,7 @@ export function verb(b,s,q){
 export function objective(b,s){
  const {task,floor,keeper,diorama,words={}}=b.dungeon,boss=find(s,'boss');
  if(s.result)return s.result==='win'?words.taken||'Hall cleared':s.round>s.limit?'Time ran out':'The company fell';
+ if(diorama==='bloom')return lilyObjective(s);
  if(b.dungeon.siege)return siege.objective(b,s);
  if(task==='rout'||s.solved)return (s.solved?'Shells broken · ':'')+(diorama?'Enemies left · ':'Creatures left · ')+wardens(s).length;
  if(task==='sigils')return (words.group||'Sigils')+' '+s.bells.length+'/'+b.controls.length+' · “'+b.dungeon.clue+'”';
@@ -110,6 +112,7 @@ export function objective(b,s){
 // The dioramas have street lamps, sluices and skull posts, not halls.
 function dioramaHint(b,s,next){
  const {task,clue,keeper}=b.dungeon;
+ if(b.dungeon.diorama==='bloom')return 'Guard against Swallow. Cut the leaves at D6 and J6 to stop their sweeps. Shelter at C6 and K6 blocks roots and pollen.';
  if(task==='rout'||s.solved)return 'Defeat every enemy to win.';
  if(task==='sigils')return 'Stand beside '+next.join(', ')+' and spend 1 AP. “'+clue+'”';
  if(task==='braziers')return 'Each lantern flips its neighbours in '+b.controls.join(', ')+'. Dodge the marked columns. Four lights stop the slams.';
@@ -200,6 +203,7 @@ function burst(b,s,{hit,brand},emit){
  }
 }
 export function settle(b,s,emit,tools){
+ if(b.dungeon.diorama==='bloom')return settleLily(b,s,emit);
  burst(b,s,tools,emit);
  const {task,trial}=b.dungeon;
  if(task==='vault'){if(!remaining(b,s).length)s.result='win';return}
@@ -303,6 +307,7 @@ export function warnings(b,s,sky){
  const area=test=>b.cells.filter(test).map(c=>c.id);
  const surge=(name,tiles,power,element)=>{if(tiles.length)list.push({actor:'field',kind:'surge',name,from:tiles[0],to:tiles.at(-1),tiles,power,element})};
  if(!heroes.length||s.result)return list;
+ if(b.dungeon.diorama==='bloom')return gardenHazards(b,s,heroes);
  if(b.dungeon.siege)return siege.warnings(b,s);
  // A diorama brings its own weather, stones or steam. Nothing falls in the opening round.
  if(b.dungeon.diorama){

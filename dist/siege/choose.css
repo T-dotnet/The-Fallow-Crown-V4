@@ -2,7 +2,10 @@
 .sieges{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;padding:clamp(16px,3vw,48px) clamp(16px,4vw,70px) max(40px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 42% 0,#223545,transparent 71%),#0b111d;color:#fff1d2;font:17px/1.35 Source,system-ui,sans-serif}
 .sieges header,.sieges .row,.sieges ul{max-width:1550px;margin:0 auto}
 .sieges header,.sieges .row{display:flex;align-items:center;justify-content:space-between;gap:18px}
-.sieges header{padding-bottom:6px}
+.sieges header{padding-bottom:6px;flex-wrap:wrap;row-gap:0}
+.sieges header nav{display:flex;align-items:center;gap:clamp(16px,2.5vw,34px)}
+.sieges header nav .back{font-size:clamp(15px,1.5vw,18px)}
+.sieges header .view{color:#bde5d9}
 .sieges h1,.sieges h2,.sieges strong{margin:0;font:600 clamp(28px,4vw,48px)/1.13 Cinzel,serif;text-wrap:balance}
 .sieges h2{scroll-margin:20px;font-size:clamp(19px,2.1vw,27px);color:#e8c180}
 .sieges .row{margin-block:12px 14px;gap:14px}
@@ -23,5 +26,6 @@
 .sieges li a:is(:hover,:focus-visible) b{background:#b9332c}
 .sieges li a:is(:hover,:focus-visible){border-color:#ffdc91}
 .sieges :focus-visible{outline:3px solid #9bf8df;outline-offset:3px}
+@media(min-width:1091px){.sieges .fields{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:1090px){.sieges ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.sieges ul{grid-template-columns:1fr}.sieges .row{gap:9px}.sieges h1{font-size:clamp(21px,6.6vw,32px)}.sieges h2{font-size:clamp(15px,4.7vw,21px)}.sieges .words{padding:16px}.sieges button{font-size:16px}}

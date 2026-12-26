@@ -6,6 +6,7 @@ import {siegeBoard,sites} from './dist/siege/board.mjs';
 
 // The names a player would miss.
 const tall={
+ bloom:['Orchard arch'],
  desert:['The buried king','The sunken church','The far palms'],swamp:['The hut on hen’s legs'],
  forest:['The stag gate','The joined oaks'],ship:['The octopus','The mainsail','The topsail','The mizzen','The deck chapel']
 };

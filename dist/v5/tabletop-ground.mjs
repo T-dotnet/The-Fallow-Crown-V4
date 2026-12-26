@@ -139,7 +139,7 @@ function underlay(g,w,h,project,s,sea,r,classic,texture,yaw,state){
 // Anchor them to the edge furthest from the current camera, not to the HUD.
 function banks(g,project,s,sea,r,yaw){
  const [cx,cz]=model.centre,[rx,rz]=model.size;
- const shore=['forest','swamp','ford','orchard'].includes(place)||place==='glassfen'&&!originalBattleMaps.value;
+ const shore=['forest','swamp','ford','orchard','bloom'].includes(place)||place==='glassfen'&&!originalBattleMaps.value;
  const underground=hall&&!hall.diorama&&!hall.siege;
  const foundry=underground&&hall.theme==='foundry';
  const dark=frost?'#275668':place==='desert'?'#875437':foundry?'#542521':'#303e42';

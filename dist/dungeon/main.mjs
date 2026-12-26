@@ -9,7 +9,8 @@ import {openBattle} from '../siege/fields/record.mjs';
 
 const q=new URL(location.href).searchParams;
 const root=document.getElementById('folio'),load=document.getElementById('load');
-const title=route('/v2/menu/');
+const collection=document.documentElement.hasAttribute('data-siege-collection');
+const title=collection?'../':route('/v2/menu/');
 const dungeon=openRun();
 const {capture,siege,choosing,single,battle}=destination(q,dungeon.run);
 const file=(url,base=import.meta.url)=>new Promise((resolve,reject)=>{
@@ -20,6 +21,12 @@ const file=(url,base=import.meta.url)=>new Promise((resolve,reject)=>{
 load.querySelector('#rescue a').href=title;
 const here=(params={})=>{
  const url=new URL(location.href);url.search=new URLSearchParams(params);url.hash='';
+ if(collection){
+  // Keep the selected renderer when the player moves between battles.
+  const view=q.get('tabletop');
+  if(view!==null&&!url.searchParams.has('tabletop'))url.searchParams.set('tabletop',view);
+  if(url.searchParams.has('sieges'))url.hash=q.get('diorama')||q.get('siege')||location.hash;
+ }
  return url.href;
 };
 function opened(){
@@ -56,12 +63,14 @@ async function play(){
   step:name=>step(load,name),go:to=>alone?location[to==='again'?'reload':'assign'](siege?here({sieges:''}):route('/v2/acts/')+'#floor-'+single):location.replace(here())});
  addEventListener('pagehide',()=>cleanup?.(),{once:true});
 }
-// Four strongholds and four field battles, each with a separate save.
+// Each stronghold and field battle has a separate save.
 async function choose(){
  step(load,'hud');
  const [{mountSieges}]=await Promise.all([import('../siege/choose.mjs'),file('../siege/choose.css')]);
  document.body.dataset.page='sieges';document.title='Castle Siege · The Fallow Crown';
- mountSieges(root,{title,open:place=>here({siege:place}),enter:id=>here({diorama:id})});
+ const flat=q.get('tabletop')==='1';
+ mountSieges(root,{title,open:place=>here({siege:place}),enter:id=>here({diorama:id}),
+  selected:location.hash.slice(1),view:collection?{flat,href:here({sieges:'',tabletop:flat?'0':'1'})}:null});
  opened();
 }
 async function floor(){

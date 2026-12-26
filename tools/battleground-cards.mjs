@@ -1,5 +1,5 @@
 // Regenerate the in-game gallery cards from HUD-free views of each map.
-// All 65 images share the V5 package budget with the rest of the campaign.
+// All 66 images share the V5 package budget with the rest of the campaign.
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';

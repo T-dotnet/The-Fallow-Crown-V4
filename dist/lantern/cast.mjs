@@ -34,7 +34,7 @@ function stageFoes(foes,b,s,e,t,time,reduce,sea){
   let yaw=footing?.yaw??u.face;
   if(swing)yaw=rotate(yaw,b.aim(u.at,e.to),smooth(0,.19,t));
   if(hit&&hit.to!==hit.at)p.splice(0,3,...lerp(p,ground(hit.to,sea),smooth(.43,.84,t)));
-  m.root.position.set(...p);m.root.rotation.y=yaw;
+  m.root.position.set(...p);m.root.rotation.y=b.dungeon?.diorama==='bloom'?0:yaw;
   poseFoe(m,time,{phase:i*.62,attack:swing?t:0,move:run?sin(Math.PI*t)**.36:0,
     step:footing,hit:thrust(s,e,hit,t),fall:down,reduce});
  }
@@ -54,7 +54,7 @@ function action(e,b,s){
  // The ledger records healing as negative damage. The motion rig uses
  // separate channels, including when a single order both harms and mends.
  const event={...e,order,kind,hits:e.hits.map(h=>h.damage<0?{...h,damage:kit?0:h.damage,heal:-h.damage}:h)};
- if(order==='oath')event.target=s.units.find(a=>a.hp&&a.at===e.to)?.id;
+ if(order==='oath')event.target=s.units.find(a=>a.hp&&!a.swallowed&&a.at===e.to)?.id;
  convert.set(e,event);
  return event;
 }
@@ -123,6 +123,15 @@ export async function createCast(art,b,s){
    const v=smooth(e.kind==='gust'?.49:.44,.935,t);
    const p=lerp(ground(h.at,sea),ground(h.to,sea),v);
    m.root.position.set(...shift(p,0,reduce?0:.284*sin(Math.PI*v)));
+  }
+  if(b.dungeon?.diorama==='bloom')for(const [id,hero] of Object.entries(heroes)){
+   const u=unit(s,id),taking=e?.order==='swallow'&&e.victim===id,free=e?.order==='release'&&e.actor===id;
+   hero.root.visible=!u.swallowed||free;
+   if(!taking&&!free)continue;
+   const k=reduce?1:smooth(.11,.88,t),inward=taking?k:1-k;
+   const p=ground(free?e.to:u.at,sea),maw=shift(b.point(b.goal),0,2.42,.49);
+   hero.root.position.set(...shift(lerp(p,maw,inward),0,.66*sin(3.14159*inward)));
+   hero.root.visible=inward<.91;
   }
   stageFoes(foes,b,s,e,t,time,reduce,sea);
   if(crown)stageCrown(b,crown,s,e,t,time,reduce,view);

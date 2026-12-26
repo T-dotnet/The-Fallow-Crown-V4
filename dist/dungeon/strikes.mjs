@@ -227,7 +227,7 @@ function lastDecree({f,t,src,base,goal,tiles}){
  order(base,tiles).forEach(([p,d],i)=>{const k=pulse(t,.42+.028*d,.5+.028*d,.68,.95),row=Math.abs(p[2]-base[2])<.2,u=row?[.5,0,0]:[0,0,.5];f.line(sub(lift(p,.04),u),add(lift(p,.04),u),.2,gilt,.75*k,.75*k,.6);f.line(sub(lift(p,.06),u),add(lift(p,.06),u),.05,paper,k,k);for(const s of both){const q=add(p,mul(row?[0,0,1]:[1,0,0],s*.24));f.gem(q,lift(q,(.35+.5*grain(i))*k),.07*k,flame,foil,k,i)}});
  return sunAt;
 }
-export const strikes={Furrow:furrow,Waxfire:waxfire,'Weeping ray':weeping,'Cold rain':coldRain,Noose:noose,Toll:toll,'Last spadeful':spadeful,Grasp:grasp,
+export const strikes={'Leaf scythe':reaping,Swallow:devour,Furrow:furrow,Waxfire:waxfire,'Weeping ray':weeping,'Cold rain':coldRain,Noose:noose,Toll:toll,'Last spadeful':spadeful,Grasp:grasp,
  'Anvil run':anvil,'Slag pour':slag,'Ember ring':emberRing,Pirouette:pirouette,Tithe:tithe,'Black flue':flue,
  'Reaping line':reaping,'White road':whiteRoad,'Last hymn':hymn,Constellation:starfall,'Grave song':graveSong,Undertow:undertow,'Sun halberd':halberd,Fanfare:fanfare,
  Gravefall:gravefall,Burial:burial,Firebrand:firebrand,Wildfire:wildfire,'Chain of office':chainOfOffice,'Royal tempest':tempest,Devour:devour,'Reaping arc':reapingArc,'Royal verdict':verdict,'Last decree':lastDecree};
