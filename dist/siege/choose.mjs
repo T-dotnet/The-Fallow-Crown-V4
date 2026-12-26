@@ -1,21 +1,32 @@
-// The four sieges on one page, and four battles in the open under them.
-// A battle that waits is offered first by name.
+// Both groups share one list, with a shortcut over each row. Returning to a
+// battle in progress focuses its card even when it is on the lower bank.
 import {sites} from './board.mjs';
 import {waiting} from './run.mjs';
 import {fields} from './fields/battles.mjs';
 import {shelf} from './fields/record.mjs';
 
-const wide='Four times the size of the others';
 const card=({href,mark,image,small,title,aim,on,won})=>'<li><a href="'+href+'" '+mark+'><img src="'+image+'" alt="" width="960" height="720">'+
  '<span class="words"><small>'+small+(won?' · Won':'')+'</small><strong>'+title+'</strong><span class="aim">'+aim+'</span>'+
- '<b>'+(on?'Continue':won?'Play again':'Start')+'</b></span></a></li>';
+ '<b>'+(on?'Continue':won?'Play again':'Start')+' <span aria-hidden="true">→</span></b></span></a></li>';
+const row=(label,target,back)=>'<div class="row"><h2 id="'+label+'">'+(back?'Field battles':'Strongholds')+'</h2>'+
+ '<button type="button" data-jump="'+target+'">'+(back?'Strongholds ↑':'Field battles ↓')+'</button></div>';
 export function mountSieges(root,{title,open,enter}){
  const held=shelf(),art=path=>new URL(path,import.meta.url).href;
  root.className='sieges';root.setAttribute('aria-labelledby','sieges-title');
- root.innerHTML='<header><h1 id="sieges-title">Castle Siege</h1><a class="back" href="'+title+'">Title</a></header><ul class="strongholds">'+
-  Object.entries(sites).map(([id,d])=>card({href:open(id),mark:'data-place="'+id+'"',image:art('./art/'+id+'.webp'),small:d.subtitle+(id==='keep'?' · '+wide:''),title:d.title,aim:d.aim,on:waiting(id)})).join('')+
-  '</ul><h2>Field battles</h2><ul class="fields">'+
+ root.innerHTML='<header><h1 id="sieges-title">Castle Siege</h1><a class="back" href="'+title+'">← Title</a></header>'+
+  row('forts','fields',false)+'<ul class="strongholds" aria-labelledby="forts">'+
+  Object.entries(sites).map(([id,d])=>card({href:open(id),mark:'data-place="'+id+'"',image:art('./art/'+id+'.webp'),small:d.subtitle+(id==='keep'?' · Grand map':''),title:d.title,aim:d.aim,on:waiting(id)})).join('')+
+  '</ul>'+row('fields','forts',true)+'<ul class="fields" aria-labelledby="fields">'+
   Object.entries(fields).map(([id,d])=>card({href:enter(id),mark:'data-field="'+id+'"',image:art('./art/'+id+'.webp'),small:d.subtitle,title:d.title,aim:d.aim,on:!!held.battles[id],won:held.won.includes(id)})).join('')+'</ul>';
  const place=Object.keys(sites).find(id=>waiting(id)),field=Object.keys(held.battles)[0];
- root.querySelector(!place&&field?'a[data-field="'+field+'"]':'a[data-place="'+(place||'gate')+'"]')?.focus({preventScroll:!!place||!field});
+ const focus=(id,field)=>root.querySelector(field?'a[data-field="'+id+'"]':'a[data-place="'+id+'"]');
+ const chosen=focus(place||field||'keep',!place&&field);
+ chosen?.focus({preventScroll:true});
+ if(place||field)chosen?.scrollIntoView({block:'center'});
+ for(const button of root.querySelectorAll('[data-jump]'))button.onclick=()=>{
+  const toFields=button.dataset.jump==='fields';
+  focus(toFields?'swamp':'keep',toFields)?.focus({preventScroll:true});
+  if(toFields)root.querySelector('#fields').scrollIntoView({block:'start'});
+  else root.scrollTop=0;
+ };
 }

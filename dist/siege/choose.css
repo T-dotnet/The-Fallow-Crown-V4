@@ -1,29 +1,27 @@
-/* Castle sieges and field battles. Harrow Keep takes the full width. */
-.sieges{box-sizing:border-box;position:absolute;inset:0;overflow:auto;padding:clamp(18px,3.4vw,48px);background:#12162a;color:#fff1d2;font:17px/1.45 Source,system-ui,sans-serif}
-.sieges *{box-sizing:border-box}
-.sieges header{display:flex;align-items:baseline;justify-content:space-between;gap:20px;max-width:1280px;margin:0 auto 20px}
-.sieges h1{margin:0;font:600 clamp(30px,4.6vw,48px)/1.1 Cinzel,serif}
-.sieges h2{max-width:1280px;margin:36px auto 16px;font:600 clamp(24px,3vw,32px)/1.2 Cinzel,serif}
-.sieges .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
-.sieges .back{padding:10px 4px;color:#ecd9b0;text-underline-offset:4px}
-.sieges ul{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:1280px;margin:0 auto;padding:0;list-style:none}
-.sieges .strongholds li:first-child{grid-column:1/-1}
-.sieges li a{display:flex;flex-direction:column;height:100%;background:#1c2240;border:1px solid #6d5a37;color:inherit;text-decoration:none}
-.sieges img{display:block;width:100%;aspect-ratio:4/3;height:auto;object-fit:cover}
-.sieges .words{display:flex;flex-direction:column;flex:1;gap:4px;padding:14px 18px 18px}
-.sieges small{color:#d9b36a;font-size:15px}
-.sieges strong{font:600 24px/1.2 Cinzel,serif}
-.sieges .aim{color:#dcd3c0}
-.sieges b{align-self:flex-start;margin-top:auto;padding:9px 24px;background:#9a1f22;border:1px solid #e9b84e;font-weight:650}
-.sieges .aim+b{transform:translateY(6px)}
-.sieges li a:hover b{background:#b3282b}
-.sieges li a:hover{border-color:#e9b84e}
-.sieges a:focus-visible{outline:3px solid #86efdd;outline-offset:3px}
-@media(min-width:761px){
- .sieges .strongholds li:first-child a{flex-direction:row}
- /* Keep the palace domes and the approach visible together. */
- .sieges .strongholds li:first-child img{width:clamp(45%,67vh,58%);align-self:center;object-fit:contain}
- .sieges .strongholds li:first-child .words{justify-content:center;padding:18px 28px}
- .sieges .strongholds li:first-child b{margin-top:14px}
-}
-@media(max-width:760px){.sieges ul,.sieges .fields{grid-template-columns:1fr}.sieges .words{padding-bottom:22px}}
+/* Each print keeps its full 4:3 view including the shore and the case. */
+.sieges{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;padding:clamp(16px,3vw,48px) clamp(16px,4vw,70px) max(40px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 42% 0,#223545,transparent 71%),#0b111d;color:#fff1d2;font:17px/1.35 Source,system-ui,sans-serif}
+.sieges header,.sieges .row,.sieges ul{max-width:1550px;margin:0 auto}
+.sieges header,.sieges .row{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.sieges header{padding-bottom:6px}
+.sieges h1,.sieges h2,.sieges strong{margin:0;font:600 clamp(28px,4vw,48px)/1.13 Cinzel,serif;text-wrap:balance}
+.sieges h2{scroll-margin:20px;font-size:clamp(19px,2.1vw,27px);color:#e8c180}
+.sieges .row{margin-block:12px 14px;gap:14px}
+.sieges ul+.row{margin-top:32px}
+.sieges .row:before{content:'';flex:1;height:1px;background:linear-gradient(90deg,#9a7646,#605137)}
+.sieges .row h2{order:-1}
+.sieges .back,.sieges button{display:inline-flex;align-items:center;min-height:44px;background:transparent;color:#ffe4a9;border:0;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#93774a;padding:3px 1px;white-space:nowrap}
+.sieges .back:hover,.sieges button:hover{color:white;text-decoration-color:currentColor}
+.sieges ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,1.4vw,26px);padding:0;list-style:none}
+.sieges li a{display:flex;flex-direction:column;height:100%;background:linear-gradient(#1b293b,#132030);border:1px solid #816441;color:inherit;text-decoration:none;box-shadow:0 12px 28px #05081450;transition:border-color .15s ease}
+.sieges img{display:block;width:100%;aspect-ratio:4/3;height:auto;object-fit:contain;box-shadow:0 1px #816441}
+.sieges .words{display:flex;flex-direction:column;flex:1;gap:7px;padding:clamp(13px,1.4vw,20px)}
+.sieges small{color:#e9bb73;font-weight:600;letter-spacing:.065em;font-size:13px;text-transform:uppercase}
+.sieges strong{font-size:clamp(21px,1.73vw,27px)}
+.sieges .aim{color:#e0dcd2;font-size:clamp(16px,1.16vw,18px);padding-bottom:11px}
+.sieges b{align-self:flex-start;margin-top:auto;padding:7px 19px;background:#932825;border:1px solid #dcb270;font-weight:650}
+.sieges b span{margin-left:10px;color:#ffe6ad}
+.sieges li a:is(:hover,:focus-visible) b{background:#b9332c}
+.sieges li a:is(:hover,:focus-visible){border-color:#ffdc91}
+.sieges :focus-visible{outline:3px solid #9bf8df;outline-offset:3px}
+@media(max-width:1090px){.sieges ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.sieges ul{grid-template-columns:1fr}.sieges .row{gap:9px}.sieges h1{font-size:clamp(21px,6.6vw,32px)}.sieges h2{font-size:clamp(15px,4.7vw,21px)}.sieges .words{padding:16px}.sieges button{font-size:16px}}
