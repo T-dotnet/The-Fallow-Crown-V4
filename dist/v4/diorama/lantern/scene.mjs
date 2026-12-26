@@ -8,7 +8,10 @@ import {stage} from '../acts/stage.mjs';
 const home=frameCourt(1280,800,{yaw:homeAngle,zoom:1,x:0,z:0});
 export async function makeScene(canvas,state,step){
  const scene=await original(canvas,state,step),{court,cast}=scene;
- if(cast.lord?.root)enthrone(cast.lord,{cold:board.id==='rimeway'});
+ if(cast.lord?.root){
+  enthrone(cast.lord,{cold:board.id==='rimeway'});
+  scene.art.hall?.dress(cast.lord);
+ }
  return stage(scene,{board,state,floor:court.floor,home,cast:{units:state.units.filter(u=>u.side==='hero')},
   figures:[cast.lord?.root,cast.bird?.root,cast.crown?.keeper],
   rehearse(){for(const t of [1,1.37])court.update(t,state,home,false,null)}});

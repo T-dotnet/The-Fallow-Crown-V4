@@ -157,7 +157,7 @@ function finish(base,beast,grain=1){
   lay='if(!v4bPaint){'+lay+'}';
  }
  if(beast){
-  relief=relief.replace('/* beast */',beastHeight);lay=lay.replace('/* beast */',beastLayer);
+  relief=relief.replace('/* beast */',beastHeight);lay=lay.replace('/* beast */',beastLayer+(base.userData?.beastFinish||''));
   // Silver pelts and plumage take a cold shade, where a head of hair is warm.
   if(beast==='cold')lay=lay.replace('vec3(.55,.44,.45),vec3(1.4,1.36,1.27)','vec3(.66,.72,.84),vec3(1.24,1.25,1.24)').replace('sheen=vec3(1.,.69,.38);shine=.3','sheen=vec3(.82,.93,1.);shine=.16');
  }

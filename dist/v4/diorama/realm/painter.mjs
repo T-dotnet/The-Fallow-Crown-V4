@@ -16,6 +16,7 @@ export async function makePaint(canvas,finish){
  // x, y, z and strength. Strength above .9 also heats the stone at the gate.
  art.lamp=(i,p,power)=>{if(i<lampLimit)lamps.value.set([p[0],p[1],p[2],power],i*4)};
  surface(art.paint,lamps,plan);
+ plan.studio?.prepare(art);
  // The post process belongs to the painter. Catch it on its first pass.
  const {gl}=art,render=gl.render.bind(gl);
  gl.render=(scene,camera)=>{

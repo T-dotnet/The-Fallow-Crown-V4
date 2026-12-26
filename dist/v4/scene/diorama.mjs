@@ -74,8 +74,8 @@ function lacquer(art){
 // its corners, long and short sides in turn, and `rise` places each height.
 export function rim(art,line,rise,act){
  const board=new Forge();
- const {enamel}=palettes[act];
- const band=act===5?METAL:ENAMEL;
+ const {enamel}=art.hall?.table??palettes[act];
+ const band=act===5&&!art.hall?METAL:ENAMEL;
  // Dark cherry lacquer between two steps of burnished and shadowed leaf.
  const rows=[
   [.035,-.632,'241b2c',WOOD],[.143,-.542,'94602d',METAL],
@@ -116,7 +116,7 @@ function mount(art,profile){
 // into its wooden surface so they stay put as the camera orbits.
 function table(art,profile){
  const {name,centre,size,chamfer,act}=profile;
- const {light,shade}=palettes[act];
+ const {light,shade}=art.hall?.table??palettes[act];
  const shadows=outerShore(art,profile,tableY);
  const material=new ShaderMaterial({
   uniforms:{gouache:art.u.gouache,pigments:art.u.pigments,ground:{value:[...centre,...size]},chamfer:{value:chamfer},

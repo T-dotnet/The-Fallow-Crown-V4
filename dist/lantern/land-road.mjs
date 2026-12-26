@@ -34,7 +34,7 @@ export function incline({base:m,r,k},P,a,h,ramp){
  }
 }
 
-function parapet({base:m,r,k,board:b},P,a,h){
+function parapet({base:m,r,k,board:b,art},P,a,h){
  const chalk=b.id==='quarry',ice=b.id==='rimeway',storm=b.id==='stormlift';
  const strip=(z,w,y,c,mat)=>m.quad(P(-.464,y,z),P(.464,y,z),P(.464,y,z+w),P(-.464,y,z+w),c,mat);
  strip(.395,.075,.007,k.lacquer,GLAZE);
@@ -77,6 +77,7 @@ function parapet({base:m,r,k,board:b},P,a,h){
     i%3?'79c0d8':'c1eaeb',GLAZE,5,false);
   }
  }else if(h>.79&&!chalk){
+  if(art?.hall?.edge)return art.hall.edge(m,P,a,h);
   row(0,-.387,.321,.46,k.lacquer,.544,GLAZE);
   for(const s of both)m.tri(P(0,-.234,.577),P(s*.109,-.433,.58),P(0,-.537,.578),s<0?gilt:gold,METAL);
  }
@@ -95,6 +96,7 @@ function foundation(ctx,tile){
  const start=m.tags.length;
  slab(m,r,p,.995,.995,.146,tone,0,.067);
  dressFace(m,start,p);
+ ctx.art?.hall?.pave(m,start,tile);
  if(b.id==='quarry'){
   // Small fossils continue through the cut corners into the exposed bed.
   const x0=r(-.384,.094);
@@ -108,7 +110,7 @@ function foundation(ctx,tile){
    m.tri(pos(.439,-.414),pos(.21,-.438),pos(.467,.217),blend(tone,'a2eff0',.557),GLAZE);
    m.tri(pos(.231,-.426),pos(.147,-.442),pos(.371,-.064),blend(tone,'cee7f2',.44),GLAZE);
   }
- }else{
+ }else if(!ctx.art?.hall){
   const storm=b.id==='stormlift';
   for(const sx of both)for(const sz of both){
    const B=(u,v,h=.007)=>shift(p,sx*u,h,sz*v);

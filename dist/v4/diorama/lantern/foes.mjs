@@ -24,6 +24,7 @@ export async function makeFoes(...given){
  const foes=await original(...given);
  for(const a of Object.values(foes)){
   carve(a);
+  given[0].hall?.dress(a);
   const body=a.body_=new Group();
   body.add(...a.root.children);a.root.add(body);
  }

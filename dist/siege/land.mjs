@@ -37,6 +37,7 @@ function paving(ctx){
   if(t.kind==='bridge')continue;
   const {p,x,y,z}=t,kind=t.zone,tone=r.pick(grounds[kind]);
   if(kind!=='engine'&&kind!=='raft')m.box([x,y*.5-.12,z],[.99,y+.04,.99],rocky.includes(kind)?'4a5058':k.wall[0],rocky.includes(kind)?GLAZE:STONE);
+  const start=m.tags.length;
   if(cobbled.includes(kind)){
    // Four worn setts to a square.
    for(const u of [-1,1])for(const v of [-1,1])m.box(shift(p,u*.248,-.05,v*.248),[.484,.1,.484],tint(tone,r(.95,1.05)),GLAZE);
@@ -44,6 +45,7 @@ function paving(ctx){
    // Boards, thatch or tiles laid in courses across the roof.
    for(let i=0;i<4;i++)m.box(shift(p,0,-.05,-.375+i*.25),[.99,.1+.012*(i%2),.238],tint(r.pick(grounds[kind]),r(.94,1.06)),GLAZE);
   }else m.box(shift(p,0,-.05),[grassy.includes(kind)?1:.982,.1,grassy.includes(kind)?1:.982],tone,GLAZE);
+  ctx.art.hall?.pave(m,start,t);
   if(grassy.includes(kind))for(let i=0;i<3;i++){
    const q=shift(p,r(-.4,.4),.002,r(-.4,.4)),w=r(.05,.11);
    m.tri(q,shift(q,w,.004,w*.4),shift(q,w*.3,.004,-w),tint(tone,1.18),GLAZE);
@@ -311,6 +313,10 @@ function courtyard(ctx){
 }
 // The barred door of the goal, the leaves of the gate, the engines and the cages.
 export function doors(ctx){
+ doorWorks(ctx);
+ ctx.art.hall?.fortify(ctx);
+}
+function doorWorks(ctx){
  const {make,board:b,r,k,updates}=ctx,{works}=b.dungeon,door=b.point(b.goal);
  make('Barred door',shift(door,0,0,-.43),m=>{
   for(const s of [-1,1])m.box([s*.46,.82,0],[.15,1.64,.18],k.wall[1],STONE);

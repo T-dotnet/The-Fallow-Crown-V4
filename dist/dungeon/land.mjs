@@ -220,9 +220,10 @@ function mechanisms(ctx){
  }
  if(keeper)ctx.keeper=keeper;
 }
-function planks({board:b,base:m,k}){
+function planks({board:b,base:m,k,art}){
  for(const id of b.bridges){
   const p=b.point(id);
+  if(art.hall?.bridge){art.hall.bridge(m,p,!b.bridges.includes(b.near(id,0,1)));continue}
   for(let i=-2;i<=2;i++)m.box(shift(p,0,-.04,i*.2),[.9,.075,.17],i%2?k.metal:'5d3a2a',i%2?METAL:STONE);
   for(const s of [-1,1]){
    strut(m,shift(p,s*.46,.02,-.5),shift(p,s*.46,.02,.5),.035,k.metal);
@@ -237,6 +238,6 @@ export function buildLand(art,board){
   flame:theme==='foundry'?[0,1.6,-6.7]:[0,2.6,-6.2],
   workshop:async()=>({landscape(ctx){
    ctx.r=rng(seed%65521+floor*977);
-   scenery(ctx);mechanisms(ctx);planks(ctx);banks(ctx);
+   (art.hall?.scenery??scenery)(ctx);mechanisms(ctx);planks(ctx);banks(ctx);
   }})});
 }

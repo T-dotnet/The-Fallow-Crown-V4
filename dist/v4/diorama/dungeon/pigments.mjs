@@ -1,0 +1,39 @@
+// Shared dyes for the case, paving, water, stained glass and the garrison.
+// The order within a group is shadow, body, high light.
+export const pigments={
+ crypt:{
+  table:{shade:'091422',light:'245961',enamel:'51c6b4'},
+  ground:['4d6969','78958c','b6c6b2'],edge:['153f45','246764','7ad4b7'],
+  cloth:['082832','105056','8bdbc4'],pool:['041c29','1a807a'],glint:'96ffe2',ink:'102737'
+ },
+ foundry:{
+  table:{shade:'210f25',light:'96321c',enamel:'d75223'},
+  ground:['4f3b3b','796059','aa8971'],edge:['3c2323','a54c22','ffc870'],
+  cloth:['46131d','a22e17','ffc258'],pool:['2c0e17','b53612'],glint:'ffb947',ink:'271b25'
+ },
+ court:{
+  table:{shade:'120f2b',light:'513183',enamel:'ab7bd9'},
+  ground:['645779','9b8bb0','d7cee3'],edge:['271a4f','513984','af92ee'],
+  cloth:['211239','51338c','d5bdff'],pool:['0f1037','543594'],glint:'d9beff',ink:'191334'
+ },
+ keep:{
+  table:{shade:'0e1c36',light:'365986',enamel:'386abd'},
+  ground:['6a7079','9a9ea0','caced0'],edge:['293753','48629c','97c4e3'],
+  cloth:['142041','21467e','8ecce5'],pool:['0a2837','26687d'],glint:'93dfff',ink:'17263d'
+ },
+ gate:{
+  table:{shade:'1c1220',light:'773339',enamel:'cd3f32'},
+  ground:['776d66','a1998b','d3c3a9'],edge:['562025','a6311f','ffba66'],
+  cloth:['4e0e17','ae2020','ff9852'],pool:['0c2b36','31685d'],glint:'ffc064',ink:'371d27'
+ },
+ abbey:{
+  table:{shade:'131b2b',light:'356151',enamel:'69baa0'},
+  ground:['807663','b6aa93','e6dac2'],edge:['203c3c','32785e','8ecf8f'],
+  cloth:['0c3536','197461','91e5c7'],pool:['102433','427970'],glint:'ffdd87',ink:'1c3132'
+ },
+ falls:{
+  table:{shade:'0b1d38',light:'206686',enamel:'56d9da'},
+  ground:['606e74','8b9f97','bac6ad'],edge:['12434d','147b81','a6ebcb'],
+  cloth:['12395f','1e7b94','a0e3db'],pool:['062d47','289b9e'],glint:'94faff',ink:'142a3e'
+ }
+};

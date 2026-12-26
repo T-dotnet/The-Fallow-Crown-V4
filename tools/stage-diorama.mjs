@@ -50,6 +50,8 @@ const closed=['/v2/main.mjs','/lantern/battle.mjs'];
 // The dungeon's halls and figures travel with its own page only. The chapter
 // list reads the run and the plan of each floor.
 const below=['land','strikes','lord','guise','bodies/index'].map(f=>'/dungeon/'+f+'.mjs');
+// The four castles and the workshop for the halls are used only by works.js.
+below.push('/siege/land.mjs',V+'dungeon/studio.mjs');
 const starts={
  '/v2/menu/menu.mjs':'menu','/v4/cover.mjs':'cover','/prologue/player.mjs':'prologue','/v2/map/map.mjs':'map','/v2/acts/atlas.mjs':'chapters','/v2/jobs/jobs.mjs':'jobs','/v2/diary/book.mjs':'diary',
  '/v2/show/player.mjs':'show','/v2/scene/player.mjs':'scene','/v3/summons/gallery.mjs':'summons','/varda/main.mjs':'varda','/varda/loading.mjs':'curtain','/lantern/main.mjs':'lantern'
