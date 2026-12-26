@@ -153,7 +153,7 @@ html[data-diorama]:not([data-diorama=village],[data-diorama=company]) #play#play
  & #tools#tools#tools button:is([aria-pressed=true],[aria-expanded=true],:hover) {background:none;color:#ffe3a0}
  & #tools#tools#tools button[aria-pressed=true] :is(svg,i,.sigil) {filter:drop-shadow(0 0 5px #ff8a4d) brightness(1.15)}
  & #tools #camera-tray#camera-tray:not([hidden]) {background:#050d22c7;border:0;border-radius:2px}
- & #dock#dock#dock :is(.advice,.aim,.palette,.g3-hint,.g3-aim,.g3-book):not(.lethal,.warning) {border:0;border-radius:2px;background:#050d22b8;box-shadow:none}
+ & #dock#dock#dock :is(.advice,.aim,.palette,.g3-hint,.g3-aim,.g3-book):not(.lethal,.warning) {border:0;border-radius:2px;background:var(--order-surface,#050d22b8);box-shadow:none}
  & #dock#dock#dock :is(.advice,.g3-hint):not(.lethal,.warning) {background:radial-gradient(closest-side,#050d22d9,#050d228c 65%,transparent);text-shadow:var(--ink)}
  & #dock#dock#dock .hint {border:0;clip-path:none;border-radius:0;box-shadow:none;background:radial-gradient(closest-side,#050d22d9,#050d228c 65%,transparent);text-shadow:var(--ink)}
  & #dock#dock#dock .hint button {border:0;box-shadow:none;background:none;color:#ffe3a0}

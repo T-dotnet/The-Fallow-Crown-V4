@@ -595,7 +595,7 @@ export function rules(b){
   if(interrupts(order)&&!b.boss&&s.intents.some(x=>x.actor===target.id))extra.push('Interrupt');
   return {text:[text,...extra].join(' · '),tiles,damage:n,element:attackElement(element,a)};
  }
- function apply(original,order,to){
+ function apply(original,order,to,frames=true){
   const fail=reason=>({ok:false,state:original,events:[],reason,summary:reason});
   if(!original||original.id!==id||!!original.heroic!==!!b.heroic||original.result)return fail('Battle over');
   if(order==='select'){
@@ -615,7 +615,9 @@ export function rules(b){
   const s=snap(original),a=unit(s,s.active),events=[];
   const emit=e=>{
    if((e.kind==='move'&&e.order!=='undo')||e.hits?.some(h=>h.at!==h.to)||e.order==='summon')trackWet(s,b,wet);
-   events.push({order:e.kind,hits:[],tiles:[],...e,frame:snap(s)});
+   const event={order:e.kind,hits:[],tiles:[],...e};
+   if(frames)event.frame=snap(s);
+   events.push(event);
   };
   // A guard runs out with no order of its own. The clip before it takes
   // the shield down, and the frame it leaves behind has it down already.
@@ -623,7 +625,7 @@ export function rules(b){
    const last=events.at(-1);
    if(!last)return;
    (last.lower??=[]).push(id);
-   last.frame.units.find(u=>u.id===id).guard=false;
+   if(frames)last.frame.units.find(u=>u.id===id).guard=false;
   };
   if(!to)to=order==='tonic'&&x.tiles.includes(a.at)?a.at:x.tiles.length===1?x.tiles[0]:undefined;
   if(!x.tiles.includes(to))return fail('Choose a valid tile');
@@ -655,5 +657,8 @@ export function rules(b){
   if(!s.result&&(!a.hp||a.ap<=0||order==='end'))advance(s,emit,order==='end'&&freeOrder(s));
   return {ok:true,state:s,events,summary:events.map(e=>e.text).join(' · ')};
  }
- return {start,apply,preview,forecastCast,wet,...step,...hazard,danger,targets,spiritForecast,board:b};
+ // Comparing positions on a large siege board only needs outcomes. Avoid
+ // copying every unit for every animation beat at every possible square.
+ const project=(s,id,to)=>apply(s,id,to,false);
+ return {start,apply,project,preview,forecastCast,wet,...step,...hazard,danger,targets,spiritForecast,board:b};
 }

@@ -142,6 +142,8 @@ function markers(root,board,rules){
   }
   if(s.result||!box)return;
   const taken=[],avoid=legal.map(id=>project(id,.04));
+  const counters=world.art.counters;
+  if(counters)taken.push(...counters.values());
   const halo=world.art.illumination?.haloBounds(world.art.project);
   if(halo)taken.push(halo);
   const cue=vm.target||vm.cursor;
@@ -182,7 +184,8 @@ function markers(root,board,rules){
    if(!present(u))continue;
    const chosen=u.id===s.active;
    if(chosen&&moving&&cue&&legal.includes(cue))continue;
-   const origin=project(u.at,elevation(u));
+   const disc=counters?.get(u.id);
+   const origin=disc?[disc[0],disc[1]-disc[3]-3]:project(u.at,elevation(u));
    const candidate=[origin[0],origin[1]-(compact?8:12)];
    const point=labelPoint(candidate,box,compact?30:40,compact?16:24,taken,avoid);
    if(!point)continue;

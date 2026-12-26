@@ -94,7 +94,7 @@ function impact(rules,s,mode,to,lantern){
   const events=discharge?rules.apply(s,mode,to).events:q.events;
   const e=events?.find(e=>e.order==='hour'||e.actor===s.active&&e.kind!=='move');
   for(const p of q.tiles||e?.tiles||[])area.add(p);
-  for(const hit of e?.hits||[]){
+  for(const hit of e?.hits||q.hits||[]){
    if(hit.damage>0)harm.add(hit.at);
    if(hit.damage<0||hit.heal||hit.focus>0)aid.add(hit.at);
   }
@@ -114,8 +114,29 @@ function warnings(s,rules,lantern){
  return p=>zones[p]?Math.max(1,(counts[p]||0)+Number(!!s.fire[p])):0;
 }
 
+// Both the relief and the portrait board use this same survey. It is
+// independent of camera position, render scale and the animation clock.
+export function fieldPreview(board,rules,{contextActions=[],lantern=false},s,mode,to){
+ const active=s.units.find(u=>u.id===s.active);
+ const legal=new Set(mode?rules.targets(s,mode):[]);
+ const shortcuts=lantern?mode==='move':['','move','arts',...contextActions].includes(mode);
+ const direct=new Set(shortcuts?rules.targets(s,'strike'):[]);
+ const walking=mode==='move',steps=walking&&legal.has(to)?rules.path(s,to):[];
+ // Lantern's movement paths omit the starting tile, including on the
+ // shortest possible walk. Never alter the path stored by the resolver.
+ const path=steps.length&&steps[0]!==active.at?[active.at,...steps]:steps;
+ const {area,harm,aid}=impact(rules,s,mode,legal.has(to)?to:'',lantern);
+ const warning=warnings(s,rules,lantern);
+ const objectives=new Set(rules.objectiveTiles?.(s)||rules.stations?.(s)||
+  board.bells?.filter(p=>!s.bells.includes(p)));
+ if(board.rune&&!s.channelled&&!s.rune)objectives.add(board.rune);
+ const enemies=new Set((rules.foes?.(s)||s.units).filter(u=>u.side==='enemy'&&u.hp&&!u.yielded&&
+  !(s.sealed&&u.id==='heart')).map(u=>u.at));
+ return {active,legal,direct,walking,path,area,harm,aid,warning,objectives,enemies,support:colours[mode]===silk};
+}
+
 export function inlay(art,board,rules,region){
- const {contextActions,lantern=false}=region,tiles=paving(board,region),resolution={value:1};
+ const {lantern=false}=region,tiles=paving(board,region),resolution={value:1};
  let size=0;
  for(const t of tiles.values())size+=t.faces.length*6;
  const grid=batch(art,size,false,resolution),route=batch(art,size+tiles.size*12,true,resolution);
@@ -133,21 +154,7 @@ export function inlay(art,board,rules,region){
    !last.s.intents.length&&!s.intents.length&&last.s.fire===s.fire&&last.s.bells===s.bells;
   if(same&&last.mode===mode&&last.to===to&&last.sea===sea)return;
   last={s,mode,to,sea};
-  const active=s.units.find(u=>u.id===s.active);
-  const legal=new Set(mode?rules.targets(s,mode):[]);
-  const shortcuts=lantern?mode==='move':['','move','arts',...contextActions].includes(mode);
-  const direct=new Set(shortcuts?rules.targets(s,'strike'):[]);
-  const walking=mode==='move',steps=walking&&legal.has(to)?rules.path(s,to):[];
-  // Lantern's movement paths omit the starting tile, including on the
-  // shortest possible walk. Never alter the path stored by the resolver.
-  const path=steps.length&&steps[0]!==active.at?[active.at,...steps]:steps;
-  const {area,harm,aid}=impact(rules,s,mode,legal.has(to)?to:'',lantern);
-  const warning=warnings(s,rules,lantern);
-  const objectives=new Set(rules.objectiveTiles?.(s)||rules.stations?.(s)||
-   board.bells?.filter(p=>!s.bells.includes(p)));
-  if(board.rune&&!s.channelled&&!s.rune)objectives.add(board.rune);
-  const enemies=new Set((rules.foes?.(s)||s.units).filter(u=>u.side==='enemy'&&u.hp&&!u.yielded&&
-   !(s.sealed&&u.id==='heart')).map(u=>u.at));
+  const {active,legal,direct,walking,path,area,harm,aid,warning,objectives,enemies}=fieldPreview(board,rules,region,s,mode,to);
   for(const tile of tiles.values()){
    const {a,sides}=tile,p=a.id,dest=legal.has(p),hit=area.has(p),enemy=enemies.has(p);
    const hole=s.broken.includes(p),repair=hole&&mode==='repair'&&dest;

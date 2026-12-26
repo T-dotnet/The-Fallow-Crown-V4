@@ -6,6 +6,7 @@ import {mix,smooth,shift} from '../shrine/forge.mjs';
 import {rigOf} from '../dungeon/rules.mjs';
 import {sightline} from '../siege/sightline.mjs';
 import {actionSubjects} from '../shrine/action-focus.mjs';
+import {isV5} from '../v5/film/edition.mjs';
 
 // The combat squares of these giants are several storeys below their
 // faces and weapons. The cuts use their reach through a whole swing.
@@ -235,7 +236,20 @@ export function makeLens(world,board,ui,actor,refresh){
   if(size[0]!==dim[0]||size[1]!==dim[1])focus.reset();
   size=dim;
   bounds=insets;
-  if(!opened&&size[0]>1){opened=true;frameSquare(cam,size,bounds,actor().at,.032,height,broad)}
+  if(!opened&&size[0]>1){
+   opened=true;
+   frameSquare(cam,size,bounds,actor().at,.032,height,broad);
+   // The opening camp can be right against a castle wall or river bank.
+   // Show more of the approach without shrinking the reachable squares.
+   if(isV5()){
+    const [w,h]=size,v=view(),top=bounds.top||0,bottom=h-(bounds.bottom||0);
+    const room=bottom-top,margin=Math.max(18,w/v.span);
+    const reserve=w<=620&&h>510?88:42;
+    const edge=Math.max(...board.cells.map(a=>screenPoint([a.x,a.y,a.z],v,w,h)[1]));
+    const shift=Math.min(room*.24,bottom-edge-margin-reserve);
+    if(shift>0)panCourt(cam,size,bounds,0,shift);
+   }
+  }
  }
  function glance(base,e,now){
   if(broad===1)return base;

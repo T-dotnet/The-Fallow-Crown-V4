@@ -9,6 +9,7 @@ import {toggleSetting} from '../v2/preferences.mjs';
 import {makeLens} from './lens.mjs';
 import {toggleGraphics} from '../v5/graphics.mjs';
 import {battleView} from '../v5/battle-view.mjs';
+import {browseTargets} from '../v5/move-preview.mjs';
 import {fail as failLoad} from '../shrine/arrival-frame.mjs';
 import {makeOptics} from '../v3/lens/controls.mjs';
 import {approachDuration,approachView,shouldApproach,stageApproach} from './approach.mjs';
@@ -128,7 +129,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  function toggle(name){
   if(name==='auto'){
    if(ui.state.result)return;
-   ui.auto=!ui.auto;ui.hint=run?ui.hint:'';ui.target=ui.cursor='';ui.mode='move';
+   ui.auto=!ui.auto;ui.hint=run?ui.hint:'';ui.target=ui.cursor='';ui.mode='move';ui.moveFilter=undefined;
    if(ui.auto)lens.release();
    else lens.reset();
    next=clock+.15;refresh();return;
@@ -155,8 +156,9 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   }
   refresh();
  }
- function select(mode='move',target=''){
+ function select(mode='move',target='',filter){
   if(ui.busy||ui.auto||ui.open||ui.state.result)return;
+  ui.moveFilter=filter;
   ui.mode=mode;ui.target=target;ui.cursor='';ui.hint='';refresh();
   if(target)lens.toSquare(target);
  }
@@ -179,7 +181,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   }
   checkpoint(result.state);
   run={state:ui.state,result,queue:[...result.events],elapsed:0};
-  ui.busy=true;ui.target=ui.cursor='';
+  ui.busy=true;ui.target=ui.cursor='';ui.moveFilter=undefined;
   advance();
   return true;
  }
@@ -334,7 +336,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
    if(at){
     if(hud.hasPanel())hud.command('cancel');
     ui.mode=fields.includes(ui.mode)?'move':ui.mode;
-    ui.target='';ui.cursor=at;
+    ui.target='';ui.cursor=at;ui.moveFilter=undefined;
     const fighter=standing(ui.state,at);
     ui.hint=parts(at,fighter?.name||board.cell(at)?.name,legal().includes(at)&&'Enter to preview');
     lens.toSquare(at);refresh();
@@ -342,8 +344,8 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
    return;
   }
   if(id==='next-target'||id==='prev-target'){
-   const tile=cycle(legal(),ui.target||ui.cursor,id==='next-target'?1:-1);
-   if(tile)select(ui.mode,tile);
+   const tile=cycle(browseTargets(legal(),ui.target,ui.moveFilter),ui.target||ui.cursor,id==='next-target'?1:-1);
+   if(tile)select(ui.mode,tile,ui.moveFilter);
    return;
   }
   if(id==='pan')return lens.pan(({a:65,d:-65})[key]||0,({w:65,s:-65})[key]||0);

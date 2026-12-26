@@ -1,4 +1,5 @@
 import {reactionHelp} from '../v5/reactions.mjs';
+import {movementChoices,movementGuide} from '../v5/move-preview.mjs';
 // Page renderers are pure. Looking at another combatant, their kit or a
 // projected round never selects a hero, spends AP or replaces an undo.
 import {resultSheet,winnings} from '../shrine/battle-result.mjs';
@@ -154,6 +155,11 @@ function targets(vm,board,rules){
   }).join('')+'</div>'];
  }
  const risks=rules.danger(s),objective=rules.objectiveTiles(s);
+ const choices=movementChoices(rules,s,mode,legal,vm.target,id=>({
+  subject:surface(s,id,board,rules),objective:objective.includes(id),threats:risks[id]?.map(i=>i.label),
+  extra:risks[id]?.map(i=>tactic(s,i,board)?.tip).filter(Boolean).join(', ')
+ }),false,vm.moveFilter);
+ if(choices)return [action.label+' · '+find(s,s.active).name,choices];
  const third=campaign3();
  const intro=third?' Choose a square to preview.</p><div class="squares v3-squares">':
   ' Red marks warn of danger.</p><div class="squares">';
@@ -287,7 +293,7 @@ function guide(s,ctx,rules){
   '<p><b>Break shield</b> interrupts a guard and adds 3 damage to later hits. It destroys the shield.</p>'+
   '<p><b>Steal</b> takes silver from an archer or a shield from a wounded or interrupted guard. With the shield gone, steal the sword to lower the guard’s power by 3.</p>'+
   '<p><b>Take hide</b> works on or beside a fallen beast. Look for a gold hide on its square. Rams also yield a horn.</p>'+
-  '<h3>Focus and supplies</h3><p>Most Arts spend Focus (◆). Strike or Guard to recover it. Guard ends that hero’s turn. '+(s.reactions?reactionHelp:'Guard halves damage.')+' Find unlocked summons under Arts.</p>'+
+  movementGuide(s)+'<h3>Focus and supplies</h3><p>Most Arts spend Focus (◆). Strike or Guard to recover it. Guard ends that hero’s turn. '+(s.reactions?reactionHelp:'Guard halves damage.')+' Find unlocked summons under Arts.</p>'+
   '<p>Mara can use one item per round for free. Confirming spends it immediately. Restock in Candle Arcade.</p>'+row('controls','Controls','move');
 }
 

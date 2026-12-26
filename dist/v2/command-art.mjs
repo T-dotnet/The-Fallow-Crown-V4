@@ -1,4 +1,5 @@
 import {icon} from '../shrine/icons.mjs';
+import {chosenFilter} from '../v5/move-preview.mjs';
 // Small enamel inlays for the V2 battlefield. Paint servers and the
 // pierced border are shared by every button, including the standalone
 // battles. Their labels and costs always remain real HTML.
@@ -104,7 +105,8 @@ export function invokeCommand(button,paper,send){
  const setting=paper.open&&['cinema','reduce','fast','quality','sound','blur','graphics'].includes(id);
  const scroll=setting?paper.scrollTop:0;
  if(paper.open&&!setting&&id!=='details')paper.close();
- send(id,key);
+ if(id==='preview')send(id,key,chosenFilter(button));
+ else send(id,key);
  if(setting&&paper.open){
   paper.scrollTop=scroll;
   paper.querySelector('[data-do="'+id+'"]')?.focus({preventScroll:true});

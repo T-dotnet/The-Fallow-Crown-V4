@@ -118,7 +118,10 @@ function style(f){
  if(sheets.has(f)||!isFile(f))return;sheets.add(f);
  const dir=P.dirname(f);
  // Match the rewritten relative preload URL in the Glassfen curtain too.
- const css=read(f).replaceAll('[href="/v4/art/', '[href="../v4/art/');
+ // All seven battle pages end with the gilding sheet. Keep V5's combat
+ // controls here so the campaign stays within the 512-file limit.
+ const css=read(f).replaceAll('[href="/v4/art/', '[href="../v4/art/')+
+  (f===V+'realm/gilding.css'?'\n'+read('/v5/orders.css'):'');
  put(flat(f),css.replace(/@import\s+(?:url\()?(['"]?)([^'")\s;]+)\1\)?/g,(m,q,u)=>{const t=P.resolve(dir,u);style(t);return '@import "'+P.basename(flat(t))+'"'})
   .replace(/url\((['"]?)(?!data:|#|%23|https?:)([^'")]+)\1\)/g,(m,q,u)=>{const [p,h]=u.split(/(?=[#?])/),t=P.resolve(dir,p);if(within.test(t))return 'url("data:image/svg+xml,'+encodeURIComponent(read(t))+'")';take(t,f);return 'url("..'+t+(h||'')+'")'}));
 }

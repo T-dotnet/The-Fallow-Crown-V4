@@ -1,6 +1,7 @@
 // The same orthographic camera, rules, HUD and save as the 3D game. Only
 // the miniature changes when a browser cannot create a WebGL2 context.
-import {board,cells,cell,rules,mapId} from '../v2/edition.mjs';
+import {board,cells,cell,rules,mapId,lantern,contextActions} from '../v2/edition.mjs';
+import {fieldPreview} from '../v3/command/inlay.mjs';
 import {screenPoint,readSquare} from '../v2/framing.mjs';
 import {line,oval,gilt,plate,shade,square,prepare,landscape} from './tabletop-ground.mjs';
 import {unitPortrait} from '../shrine/portraits.mjs';
@@ -9,15 +10,13 @@ import {v4bPaint} from './graphics.mjs';
 
 const gold='#ffdc82',coral='#ff7048',teal='#67ffdf',ink='#071721';
 
-function inlays(g,project,s,sea,state,mode,target,clean,threats,lines){
- const legal=new Set(!clean&&mode?rules.targets(state,mode):[]);
- const dangers=!clean&&threats?rules.danger(state):{};
- const goals=new Set(rules.stations?.(state)??rules.objectiveTiles?.(state)??[]);
- const route=mode==='move'&&legal.has(target)?rules.path(state,target):[];
+function inlays(g,project,s,sea,state,mode,target,field,threats,lines){
+ const goals=field?.objectives||new Set(rules.stations?.(state)??rules.objectiveTiles?.(state)??[]);
+ const route=field?.path||[];
  const weight=Math.max(1,s*.038);
  for(const a of cells){
-  const {id,x,z,kind}=a,ready=legal.has(id),tip=target===id;
-  if(state.broken.includes(id)&&!(ready&&mode==='repair'))continue;
+  const {id,x,z,kind}=a,ready=field?.legal.has(id),tip=target===id,hit=field?.area.has(id);
+  if(state.broken.includes(id)&&!(ready&&mode==='repair')&&!hit)continue;
   const y=Math.max(sea,a.y)+.047;
   const [px,py]=project([x,y,z]),points=square(project,a,y,.433);
   if(state.ice?.[id])plate(g,points,'#a3edffbb','#d5fcff');
@@ -29,30 +28,44 @@ function inlays(g,project,s,sea,state,mode,target,clean,threats,lines){
    oval(g,px,py,s*.32,s*.21,'#112d35',c,weight*.76);
    gilt(g,px,py,s*.21,c);
   }
-  if(clean)continue;
-  if(ready||tip){
-   const c=tip?gold:mode==='move'?teal:coral;
-   plate(g,points,c+(tip?'9c':'57'),c,weight*(tip?1.8:1));
+  if(!field)continue;
+  const reachable=field.direct.has(id)&&field.enemies.has(id);
+  if(ready||tip||hit||reachable){
+   const helping=field.support||field.aid.has(id),travel=mode==='move'||mode==='jump';
+   const c=helping?teal:hit||reachable?coral:tip?gold:travel?teal:coral;
+   plate(g,points,c+(hit?'94':tip?'9c':'57'),tip?gold:c,weight*(tip?1.8:1));
+   if(hit)plate(g,square(project,a,y,.34),null,helping?teal:'#ffefab',weight);
   }else if(lines)plate(g,points,null,'#fff0c74f',.69);
-  if(dangers[id]){
-   plate(g,square(project,a,y,.37),'#e738302e','#e7281f',weight);
-   for(const i of [0,1])line(g,[points[i],points[i+2]],'#b62015',weight);
+  const danger=threats&&field.warning(id);
+  if(danger){
+   plate(g,square(project,a,y,.37),'#e738302e','#c33323',weight);
+   for(const i of [0,1])line(g,[points[i],points[i+2]],'#a71611',weight);
+   if(danger>1)plate(g,square(project,a,y,.28),null,'#ffb46c',weight);
   }
  }
  if(route.length>1){
   const points=route.map(id=>{
    const a=cell(id);return project([a.x,Math.max(a.y,sea)+.1,a.z]);
   });
-  line(g,points,ink,weight*2.66);line(g,points,teal,weight*1.45);
-  for(const p of points)oval(g,...p,weight*1.68,weight*1.68,teal,ink);
+  line(g,points,ink,weight*3.4);line(g,points,gold,weight*1.75);
+  for(const p of points)oval(g,...p,weight*1.75,weight*1.75,gold,ink);
+  const [x,y]=points.at(-1);
+  oval(g,x,y,s*.19,s*.14,ink,gold,weight);
+  gilt(g,x,y,s*.135);
  }
 }
 
-function counter(g,[x,y],s,u,active,image){
+function counter(g,[x,y],s,u,active,image,mark){
  const boss=u.id==='boss'||u.id==='knight',r=Math.max(6,s*(boss?.49:.359));
  const c=u.side==='enemy'?coral:u.side==='hero'?teal:gold;
  const cy=y-r*1.3;
- oval(g,x,y,r*1.18,r*.48,'#06151ecd',active?gold:c,active?2:1);
+ oval(g,x,y,r*1.18,r*.48,'#06151ecd',active?gold:c,active||mark?2:1);
+ if(mark){
+  const reach=r*1.45;
+  oval(g,x,y,reach,r*.68,null,ink,3);
+  oval(g,x,y,reach,r*.68,null,mark,1.6);
+  for(const d of [-1,1])line(g,[[x+d*r*.95,y],[x+d*r*1.74,y]],mark,2);
+ }
  const rim=shade(g.createLinearGradient(x,cy-r,x,cy+r),'#fff9c1','#a56b2d',gold,'#652705');
  oval(g,x,cy,r*1.07,r*1.07,active?gold:rim,ink,1.3);
  oval(g,x,cy,r*.91,r*.91,ink,c,Math.max(1,r*.1));
@@ -67,8 +80,10 @@ function counter(g,[x,y],s,u,active,image){
  }
  if(u.guard||u.frozen)oval(g,x,cy,r*1.22,r*1.22,u.frozen?'#72bcfd9e':null,'#c4faff',2);
  if(active)gilt(g,x,y,r*.49);
+ return [x,cy,r*1.1,r*1.1];
 }
-function pieces(g,project,s,sea,state,clip,reduce,depth,texture){
+function pieces(g,project,s,sea,state,clip,reduce,depth,texture,field,counters){
+ counters.clear();
  const event=clip?.event,t=reduce?1:clip?.progress??0;
  const point=id=>{
   const a=cell(id);return [a.x,Math.max(a.y,sea)+.09,a.z];
@@ -82,7 +97,9 @@ function pieces(g,project,s,sea,state,clip,reduce,depth,texture){
    p=lerp(point(path[i]),point(path[i+1]),pos-i);
    p[1]+=.14*Math.sin((pos-i)*Math.PI);
   }
-  counter(g,project(p),s,u,state.active===u.id,texture.get(unitPortrait(u)));
+  const mark=field?.aid.has(u.at)?teal:field?.harm.has(u.at)?coral:
+   field?.enemies.has(u.at)&&(field.direct.has(u.at)||field.legal.has(u.at)||field.area.has(u.at))?gold:null;
+  counters.set(u.id,counter(g,project(p),s,u,state.active===u.id,texture.get(unitPortrait(u)),mark));
  }
  if(event&&!reduce&&event.kind!=='move'&&cell(event.to)){
   const to=project(point(event.to)),c=event.kind==='guard'?teal:gold;
@@ -104,10 +121,11 @@ export function tabletop(canvas,state,step,redraw){
  const cache=canvas.ownerDocument.createElement('canvas');
  const bg=cache.getContext('2d',{alpha:false});
  const texture=new Map();
- let w,h,density,view,last='',disposed=false;
+ let w,h,density,view,last='',disposed=false,preview;
  const sea={value:.032},camera={left:-1,right:1};
  const project=p=>screenPoint(p,view,w,h);
- const art={u:{sea},camera,project};
+ // Let the labels avoid the real portrait radius at every zoom.
+ const art={u:{sea},camera,project,counters:new Map()};
  const pick=(x,y,state,legal)=>readSquare(project,x,y,sea.value,state,legal);
  // The scans and portraits are decoration. A slow or unavailable pack
  // must never block the first turn or make a unit disappear.
@@ -145,8 +163,15 @@ export function tabletop(canvas,state,step,redraw){
   }
   g.drawImage(cache,0,0,w,h);
   for(const u of state.units)load(unitPortrait(u));
-  inlays(g,project,s,sea.value,state,mode,target,clean||!!clip,threats,lines);
-  pieces(g,project,s,sea.value,state,clip,reduce,depth,texture);
+  // Resolving a spell on every frame would make a slow device slower.
+  // A camera change only moves the existing marks on screen.
+  const visible=!clean&&!clip&&!state.result;
+  if(visible&&(preview?.state!==state||preview.mode!==mode||preview.target!==target)){
+   preview={state,mode,target,field:fieldPreview(board,rules,{lantern,contextActions},state,mode,target)};
+  }
+  const field=visible?preview.field:null;
+  inlays(g,project,s,sea.value,state,mode,target,field,threats,lines);
+  pieces(g,project,s,sea.value,state,clip,reduce,depth,texture,field,art.counters);
  }
  step('effects');
  function dispose(){disposed=true;texture.clear();cache.width=cache.height=0}

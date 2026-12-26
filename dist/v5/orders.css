@@ -1,0 +1,162 @@
+/* Stretch only the plain middle of the ribbon. Give the lettering clear
+   space between its gilt ends, even when the exits wrap onto two rows. */
+html[data-cinema=v5][data-diorama] dialog#paper#paper#paper .fc-result.fc-result .fc-actions > :is(a,button) {
+ flex:1 1 max-content;max-width:100%;white-space:normal;
+ &[data-primary]:first-child {
+  flex-grow:2;padding:15px 52px;font-size:clamp(.875rem,4.3vw,1.125rem);
+  background:none;border-image:url(/v4/ui/ribbon.svg) 0 104 fill / 0 48px stretch;
+ }
+ &:not(:first-child) {min-height:44px}
+}
+
+/* Rely on the actual camera rail. The older 38px correction for two
+   columns would push the first column of the palette off a short screen. */
+html[data-cinema=v5] #play #dock > :is(.palette,.field-orders,.aim,.advice) {
+ right:auto;
+}
+html[data-cinema=v5] #play #dock > :is(.palette,.field-orders,.v5-route) {
+ --order-surface:linear-gradient(112deg,#0d2039fa,#061127f7);
+}
+html[data-cinema=v5] #play:has(#tools[data-v3-tools=fold]) {--v5-tools:99px}
+html[data-cinema=v5] #play:has(#tools[data-v3-tools=side]) {--v5-tools:calc(var(--v3-r,8px) + 78px)}
+html[data-cinema=v5][data-illumination=v4] #play #dock > :is(.palette,.field-orders) {
+ margin-right:var(--v5-tools,0px);
+ max-width:min(1020px,100% - var(--v5-tools,0px));
+}
+html[data-cinema=v5] dialog#paper .v5-tiles {
+ max-height:max(110px,100dvh - 215px);overflow-y:auto;overscroll-behavior:contain;
+ scrollbar-width:thin;scrollbar-color:#d6ad66 #091128;
+}
+html[data-cinema=v5] dialog#paper :is(.v5-legend,.v5-filters) {font-size:clamp(13px,1.05vw,17px)}
+
+/* After moving, Tiles can show a full spellbook alongside the basic orders. */
+html[data-cinema=v5][data-illumination=v4] #play #dock > .palette:has(.v5-orders) {
+ & header :is(b,span), & .choice small {line-height:1.35}
+ & .choice {align-items:center}
+ @media (510px<height<=600px) {
+  & .v5-orders {row-gap:3px}
+  & .choice {min-height:46px;padding-block:4px}
+ }
+ @media (max-height:510px) {
+  & .v5-orders:has(> :nth-child(10)) {grid-template-columns:repeat(4,minmax(0,1fr))}
+  & .choice {min-height:40px;padding-block:2px}
+ }
+ @media (max-height:510px) and (max-width:670px) {
+  & .v5-orders:has(> :nth-child(10)) .choice svg {display:none}
+ }
+}
+
+html[data-cinema=v5][data-illumination=v4] #play #dock > :is(.advice,.hint).v5-next {
+ gap:10px;padding:5px 8px;display:flex;align-items:center;
+ & span {min-width:0;flex:1;text-align:center;text-wrap:balance}
+ & button {flex:none;min-height:39px;white-space:normal}
+ & .v4-preview {color:#a2f7df;padding:4px 8px}
+ @media (max-width:540px){
+  gap:5px;width:100%;padding-inline:4px;
+  & button {max-width:28vw;padding-inline:4px}
+  & button svg {display:none}
+ }
+}
+
+/* Read the destination, then two alternative outcomes on the same scale. */
+html[data-cinema=v5][data-v4-page][data-illumination=v4] #play #dock > .aim.v5-route {
+ width:min(100%,clamp(700px,52vw,880px));
+ & .v5-plan {min-width:0;line-height:1.2;overflow-wrap:break-word;color:#fff1d9}
+ & .v5-destination, & .v5-comparison {display:flex;align-items:baseline;justify-content:space-between;gap:.85em}
+ & .v5-destination b {font-weight:730;color:#fff1d9}
+ & .v5-destination span {flex:none;color:#ffdc8b;font-weight:680}
+ & .v5-horizon {color:#ded8cc;font-size:.89em;margin:2px 0 0}
+ & .v5-comparison {margin:4px 0 2px;gap:1.3em}
+ & .v5-health {
+  display:flex;flex:1;flex-wrap:wrap;align-items:baseline;gap:3px .38em;
+  font-size:.96em;color:#eee9df;white-space:nowrap;
+  & b {margin-left:auto;color:#a8f4dc;font-weight:700}
+  & b.v5-fallen {color:#ffbc9f}
+  & em {color:#ffb492;font-weight:700;font-style:normal}
+  & i {
+   flex:0 0 100%;height:5px;border-radius:2px;
+   background:linear-gradient(to right,#8bdfc9 0 var(--to),#fd916c var(--to) var(--from),#d9d9df35 var(--from));
+  }
+ }
+ /* Give the last line room for descenders without a one-pixel scrollbar. */
+ & .v5-follow {margin-top:4px;color:#ffe2a6;font-size:.93em;line-height:1.4}
+ & .v4-targets .v5-filter {
+  color:#afeedc;background:#143b43;border-color:#82baa9;gap:0;
+  font-size:.92em;line-height:1.05;white-space:nowrap;padding:3px 6px;
+  & small {margin:0;font-variant-numeric:tabular-nums}
+  &::after {display:none}
+ }
+ @media (max-width:370px),(max-height:510px) {
+  &:has(.v5-filter), & .v4-targets:has(.v5-filter) {gap:4px}
+  & .v4-targets .v5-filter {padding-inline:3px}
+ }
+ &.v5-round {
+  & .v5-plan {max-height:max(106px,36dvh)}
+  & .v5-comparison {gap:1em;margin-block:6px}
+  & .v5-health {display:grid;grid-template-columns:auto 1fr;column-gap:.25em}
+  & .v5-health span, & .v5-health i {grid-column:1/-1}
+  & .v5-health b {margin:0}
+  & .v5-health em {text-align:right}
+  /* A rescue can double the size of the company during a siege. */
+  & .v5-comparison:has(> :nth-child(4)) {
+   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 12px;
+   &:not(:has(> :nth-child(5))) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-height:510px) {
+   & .v5-comparison {margin-block:3px}
+   & .v5-comparison:has(> :nth-child(4)) {
+    gap:5px 8px;
+    & .v5-health span {grid-column:auto}
+    & .v5-health b {text-align:right}
+    & .v5-health em {position:absolute;clip-path:inset(50%)}
+   }
+  }
+ }
+ @media (max-width:620px) and (height>510px){
+  & .v5-plan {grid-column:1/-1;grid-row:1;padding-inline:3px}
+  &:not(:has(.v4-targets)) {grid-template-columns:1fr auto;grid-template-rows:auto auto}
+  & .v5-comparison {gap:1em}
+  & [data-do=cancel] {justify-self:start}
+  &.v5-round [data-do=confirm] {max-width:none;white-space:nowrap;padding-inline:14px}
+ }
+ @media (max-height:510px){
+  width:min(100%,650px);
+  & .v5-plan {max-height:30dvh}
+  & .v5-horizon {margin:0}
+  & .v5-follow {margin-top:2px}
+  & .v5-comparison {gap:.9em;margin-top:2px}
+  & .v5-health {row-gap:2px}
+  & .v5-health i {height:3px}
+ }
+}
+
+/* Native radio controls let the arrow keys browse filters without also
+   moving the battlefield cursor. Count only squares the hero can reach. */
+html[data-cinema=v5] :is(#play #dock,dialog#paper) {
+ & .v5-legend {font:530 clamp(13px,1.05vw,17px)/1.2 var(--ui,var(--v3-text));color:#e6e5d6;margin:4px 0 7px}
+ & .v5-filters {
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;flex:none;
+  margin:0 0 8px;font:630 clamp(13px,1.05vw,17px)/1.1 var(--ui,var(--v3-text));color:#f9eed5;
+  & label {
+   position:relative;display:inline-flex;align-items:center;justify-content:center;
+   min-height:37px;flex:auto;gap:5px;padding:5px 7px;background:#142743;
+   border:1px solid #d1b47761;border-radius:5px;cursor:pointer;
+   &:has(:checked) {background:#164446;color:#b1ffe3;border-color:#92dfc8}
+   &:has(:focus-visible) {outline:2px solid #ffe59c;outline-offset:1px}
+  }
+  & input {position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;margin:0}
+  & span {color:#ffe29b;font-variant-numeric:tabular-nums}
+ }
+ & .v5-tiles {align-content:start}
+ & .v5-filters:has([value=clear]:checked)+.v5-tiles button.v3-square:not([data-clear]),
+ & .v5-filters:has([value=strike]:checked)+.v5-tiles button.v3-square:not([data-strike]),
+ & .v5-filters:has([value=dodge]:checked)+.v5-tiles button.v3-square:not([data-dodge]),
+ & .v5-filters:has([value=action]:checked)+.v5-tiles button.v3-square:not([data-action]) {display:none}
+ & .v5-tiles button.v3-square .v5-risk {display:block;margin-top:2px;font:510 .9em/1.15 var(--ui,var(--v3-text));color:#ffcca7}
+ & .v5-tiles button.v3-square[data-clear] small {color:#a1efcf}
+ @media (max-width:540px),(max-height:510px) {
+  & .v5-filters {gap:4px;margin-bottom:5px}
+  & .v5-filters label {min-height:34px;padding:4px 6px;gap:4px}
+  & .v5-legend {margin:2px 0 5px}
+ }
+}

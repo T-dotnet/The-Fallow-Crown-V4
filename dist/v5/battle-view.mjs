@@ -1,4 +1,5 @@
 import {isV5} from './film/edition.mjs';
+import {tabletopPreferred} from './graphics.mjs';
 import {hasWebGL} from './webgl.mjs';
 
 // A scene or asset error should not silently switch to the tabletop.
@@ -6,7 +7,7 @@ export async function battleView(makeScene,canvas,state,step,redraw){
  if(isV5()){
   const doc=canvas.ownerDocument;
   const url=doc?.URL?new URL(doc.URL):null;
-  if(url?.searchParams.get('tabletop')==='1'||!hasWebGL(canvas)){
+  if(tabletopPreferred(url)||!hasWebGL(canvas)){
    const {tabletop}=await import('./tabletop.mjs');
    return tabletop(canvas,state,step,redraw);
   }

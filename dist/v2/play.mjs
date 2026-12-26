@@ -1,4 +1,5 @@
 import {diorama} from '../v5/reactions.mjs';
+import {browseTargets} from '../v5/move-preview.mjs';
 import {step as stepLoad,fail as failLoad} from './acts/arrival.mjs';
 import {readProfile,freshCompany} from './acts/profile.mjs';
 import {iconEdition,varda,campaign,board,journey,mapId,cell,bells,point,aim,rules,glassfen,contextActions,titleOfBattle,focusHeight,openingOrder} from './edition.mjs';
@@ -266,6 +267,7 @@ function mode(){
 }
 function resetChoice(next=mode(),message=''){
  keyboard=false;vm.cursor='';
+ vm.moveFilter=undefined;
  vm.mode=next;vm.target='';vm.pending=false;vm.message=message;paint();
 }
 function complete(){
@@ -300,9 +302,10 @@ function commit(id,tile){
  if(vm.sound)audio.play('confirm',.7);
  step();return true;
 }
-function arm(id,target){
+function arm(id,target,filter){
  const q=rules.preview(vm.state,id,target||undefined);
  if(!q.ok){vm.message=q.reason;paint();return}
+ vm.moveFilter=filter;
  keyboard=false;vm.cursor='';vm.pending=true;vm.target=target||'';vm.mode=id;vm.message='';paint();reveal(target);
 }
 function choose(id){
@@ -338,17 +341,18 @@ function choose(id){
 function cursor(id){
  if(!cell(id))return;
  if(vm.pending&&!vm.target||vm.mode==='arts'||vm.mode==='bag')vm.mode=mode();
+ vm.moveFilter=undefined;
  keyboard=true;vm.pending=false;vm.target='';vm.cursor=id;
  const occupant=living(vm.state,id),risk=rules.danger(vm.state)[id];
  vm.message=[id,occupant?.name||cell(id).name,risk?'Threatened':'',legal().includes(id)?'Enter to preview':''].filter(Boolean).join(' · ');
  paint();reveal(id);
 }
 function cycleTarget(step){
- const target=cycle(legal(),vm.target||vm.cursor,step);
+ const target=cycle(browseTargets(legal(),vm.target,vm.moveFilter),vm.target||vm.cursor,step);
  if(!target){hud.overlay('list',vm);return}
  // A target change while the confirmation is visible updates the preview
  // only. Reaching the same square again can never commit the action.
- if(vm.pending)arm(vm.mode,target);else cursor(target);
+ if(vm.pending)arm(vm.mode,target,vm.moveFilter);else cursor(target);
 }
 function cycleHero(step){
  const s=vm.state;
@@ -401,7 +405,7 @@ function automate(now){
  }catch(err){console.error(err)}
  stopAuto('Auto battle paused · Choose the next order.');
 }
-function send(id,key){
+function send(id,key,filter){
  if(!world)return;
  if(hud.phoneCommand(id))return;
  if(id==='stop-auto'||id==='auto'&&vm.auto)return stopAuto('Manual control');
@@ -487,6 +491,9 @@ function send(id,key){
   if(commit('select',key||vm.state.active))reveal(active(vm.state).at,id==='reselect'||locked?.follow);
   return;
  }
+ // A list choice only previews, even if this square was already armed.
+ if(id==='preview'&&legal().includes(key))return arm(vm.mode,key,filter);
+ if(id==='aim-strike'&&rules.targets(vm.state,'strike').includes(key))return arm('strike',key);
  if(id==='tile')return choose(key);
  if(varda&&id==='skin'&&key)return arm('skin',key);
  if(id==='confirm'&&vm.pending)return commit(vm.mode,vm.target);

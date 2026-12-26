@@ -6,6 +6,8 @@ An original, painterly tactical RPG about Mara Venn and a drowned kingdom.
 
 [Run the V5 campaign](START-HERE.md#package-the-campaign) · [Dungeon Mode and graphics settings](START-HERE.md#version-5) · [Siege objectives and hazards](START-HERE.md#castle-siege)
 
+Choose **Move → Tiles** to [compare destinations](START-HERE.md#compare-destinations) before spending an action point. Try **Preview F6** in Glassfen to compare passing with guarding. For a lighter view, choose **Settings → Battle view → 2D** on the title screen.
+
 Choose **Castle Siege** on the title screen to play any of eight battles. Each has its own save. Use **Field battles** to jump to the swamp, forest, desert and ghost ship. Select a picture below to see the full battlefield.
 
 | Grandmother’s Island | The Stag Gate | The Buried King | The Pale Galleon |

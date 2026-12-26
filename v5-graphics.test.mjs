@@ -5,7 +5,7 @@ import {finishFigure} from './dist/v4/scene/surfaces.mjs';
 import {panel} from './dist/v4/scene/panel.mjs';
 import {blurRow} from './dist/v3/lens/controls.mjs';
 import {invokeCommand} from './dist/v2/command-art.mjs';
-import {graphicsName,toggleGraphics,v4bPaint} from './dist/v5/graphics.mjs';
+import {graphicsName,toggleGraphics,v4bPaint,tabletopPreferred,toggleBattleView} from './dist/v5/graphics.mjs';
 
 function page(t,dataset,storage){
  for(const [key,value] of Object.entries({document:{documentElement:{dataset}},localStorage:storage})){
@@ -45,6 +45,31 @@ test('Older editions ignore the V5 setting',async t=>{
  const earlier=await import('./dist/v5/graphics.mjs?earlier');
  assert.equal(earlier.graphicsName(),'V5');
  assert.doesNotMatch(blurRow({blur:true},''),/graphics/);
+ assert.equal(tabletopPreferred(new URL('https://crown.invalid/?tabletop=1')),false);
+ assert.equal(toggleBattleView(),false);
+});
+
+test('2D is opt-in and a single link can request either view without touching the save or paint',t=>{
+ const store=new Map([['fallow.v5.graphics','v4b'],['fallow.v2.orders.glassfen','unchanged']]);
+ page(t,{cinema:'v5'},{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)});
+ const request=value=>new URL('https://crown.invalid/game/first.html?journey=1&tabletop='+value);
+ assert.equal(tabletopPreferred(),false);
+ assert.equal(tabletopPreferred(request(1)),true);
+ assert.equal(toggleBattleView(),true);
+ assert.equal(tabletopPreferred(),true);
+ assert.equal(tabletopPreferred(request(0)),false);
+ assert.equal(tabletopPreferred(),true);
+ assert.equal(toggleBattleView(),true);
+ assert.equal(tabletopPreferred(),false);
+ assert.deepEqual([...store],[['fallow.v5.graphics','v4b'],['fallow.v2.orders.glassfen','unchanged'],['fallow.v5.battleView','auto']]);
+});
+
+test('Storage failure keeps automatic battle selection and explicit recovery available',t=>{
+ const blocked=()=>{throw Error('blocked')};
+ page(t,{cinema:'v5'},{getItem:blocked,setItem:blocked});
+ assert.equal(toggleBattleView(),false);
+ assert.equal(tabletopPreferred(),false);
+ assert.equal(tabletopPreferred(new URL('https://crown.invalid/?tabletop=1')),true);
 });
 
 test('Storage failures keep switching available within the current battle',async t=>{

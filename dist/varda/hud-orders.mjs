@@ -1,4 +1,5 @@
 import {reactionPreview} from '../v5/reactions.mjs';
+import {movePreview,nextOrder,followUpButton} from '../v5/move-preview.mjs';
 // All previews use the same transaction as play. Keep them outside the
 // draw loop, especially when a full round of enemies is still to come.
 import {esc,glyph,life,likeness,portrait} from './hud-art.mjs';
@@ -214,7 +215,10 @@ export function orders(vm,board,rules){
  if(s.result)return {html:'<div class="stack result"><button class="resolve" data-do="conclusion">View result</button></div>',notice:s.result==='win'?'Victory':'Defeat'};
  const u=find(s,s.active),items=rules.options(s),selected=items.find(o=>o.id===mode);
  let panel,notice;
- if(vm.pending){
+ const plan=vm.pending&&movePreview(rules,s,mode,vm.target,()=>({ground:surface(s,vm.target,board,rules)}),vm.moveFilter);
+ if(plan){
+  panel=plan.html;notice=plan.notice;
+ }else if(vm.pending){
   const q=after(vm,rules,board);
   const state=targetState(s,board,vm.target,rules.wet,q.title+' '+q.detail);
   if(state)q.title+=' · '+state;
@@ -242,14 +246,16 @@ export function orders(vm,board,rules){
   notice=mode==='arts'?'Choose an Art':'Choose a supply';
  }else{
   const label=selected?.group==='art'||selected?.group==='bag'?selected.label:'';
-  const message=vm.message||rules.hint(s);
+  const reply=!vm.message&&(!mode||mode==='strike')&&nextOrder(rules,s,items);
+  const message=vm.message||reply?.text||rules.hint(s);
   notice=parts([label,message]);
   const actions=items.filter(o=>o.group==='context'&&o.enabled);
   const hour=items.find(o=>o.id==='hour'&&o.enabled);
   if(hour&&!label&&actions.every(o=>o.id==='undo'))actions.push(hour);
   const extra=actions.map(o=>'<button data-do="'+o.id+'" title="'+esc(o.description)+'">'+glyph(o.id)+
     esc(o.id==='undo'?'Undo':o.label)+(o.ap?' · '+o.ap+' AP':'')+'</button>').join('');
-  panel='<div class="advice">'+extra+'<span>'+esc(notice)+'</span>'+
+  const shortcut=followUpButton(reply);
+  panel='<div class="advice'+(shortcut?' v5-next':'')+'">'+extra+'<span>'+esc(notice)+'</span>'+shortcut+
     (label?'<button data-do="cancel" aria-label="Cancel order">'+glyph('close')+'</button>':'')+'</div>';
  }
  return {html:panel+toolbar(vm,items,u),notice:parts([u.name,allowance(s,u),notice])};

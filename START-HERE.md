@@ -213,6 +213,20 @@ Chapters opens every battle from a new save, including the eight side contracts.
 
 ## Version 5
 
+### Compare destinations
+
+Choose **Move**, then **Tiles** or press **L**. Filter for squares where the hero loses no HP, can attack, gains a ranged dodge, or can interact with a nearby objective. The list shows the actions available to that hero with the AP left after moving. A threatened tile can still show **No loss** if the hero will dodge the attack.
+
+Choose a destination to preview it. Browse the matching squares with the arrows or **[** and **]**. Tap the filter name between the arrows to change it or choose **All**. Choosing the same destination again in the list keeps the preview open. Choose **Move** to commit, or **×** or **Esc** to cancel. On the board itself, tapping the same tile twice still confirms.
+
+Try **Preview F6** on Mara’s first turn in a new Glassfen campaign. **Pass** and **Guard** show her HP at round end if her allies pass. To parry the Warden, confirm the move and then choose **Guard**. If Ivo interrupts the Sentry, Mara can finish the round with more HP than the forecast showed. A move that spends the last AP shows only what happens before you regain control.
+
+After moving, look beside **Undo**. You can preview **Guard** if it would prevent damage, or preview an attack when only one enemy is in range and the square is clear. Cancelling the preview still lets you undo the move.
+
+When you have already moved, open **Tiles** again to see your remaining orders. In Acts IV and V, dungeons and sieges, a nearby objective comes first. At Harrow Keep, try moving to M19 and opening **Tiles** to find **Ram gate**.
+
+In dungeon and siege battles, **Guard** finishes one hero’s turn. **End round** gives up the remaining AP of the entire party. Check the unused AP, each hero’s projected HP and any falls before confirming.
+
 ### Dungeon Mode and Castle Siege
 
 Use **Chapters → Dungeon** to play a single floor, or **Castle Siege** on the title screen to pick a stronghold or field battle. Each of the fifteen floors and eight siege maps has its own loading illustration. The stairs and siege selection screen have separate illustrations too.
@@ -225,7 +239,9 @@ Choose **Settings → Graphics style** on the title screen or in battle to switc
 
 Choose **Opening dialogue** above **Begin battle** to read the scene. During a battle, open the gear menu and choose **Opening dialogue**. The reader only shows the current encounter’s opening. Closing it returns you to the same turn. The Choir, dungeon floors and siege maps have no opening conversation.
 
-V5 uses the 3D diorama when WebGL 2 is available. Browsers without it draw a tactical board with portrait pieces on the same tiles. If 3D starts and then fails, choose **Play in 2D** on the recovery screen. You can also [open Alder Ford in 2D](http://127.0.0.1:8050/game/act.html?battle=ford&tabletop=1) on the local server described below. Both views use the same saves and controls.
+On the title screen, **Settings → Battle view** starts on **Auto**. It uses the 3D diorama when WebGL 2 is available and a tactical board with portrait pieces otherwise. Choose **2D** to always use the lighter board. Both views use the same saves and controls.
+
+If 3D starts and then fails, choose **Play in 2D** on the recovery screen. For one encounter you can also [open Alder Ford in 2D](http://127.0.0.1:8050/game/act.html?battle=ford&tabletop=1) on the local server described below. Use `tabletop=0` for one automatic selection. Neither link changes the saved preference.
 
 ### Parry, dodge and counterattack
 
@@ -258,11 +274,13 @@ QA_SIZE=390x844 node tools/qa/v5-battles.cjs http://127.0.0.1:8050/ --canvas --o
 FILTER='^ward-salvage$' node tools/qa/v5-battles.cjs http://127.0.0.1:8050/ --canvas --auto
 ```
 
-Use `--canvas` to disable WebGL. Add `--orders` to either check to preview a move, cancel, move, and verify that Undo restores the hero’s square and resources. At phone widths these checks use touch controls for cancel, confirm and Undo.
+Use `--canvas` to disable WebGL. Add `--orders` to check filtered navigation, reselect a square without committing, cancel a preview, move and undo. The test verifies that cancelling a suggested follow-up costs nothing and Undo restores the hero’s square and resources. At phone widths it uses touch controls.
 
 Add `--auto` to play through the result screen using the in-game Auto button. The check requires a win on the right map with no save warning. The last example tests The Salvage Bell, including the turn when the party hoists the ship’s papers. Omit `FILTER` to play all 65 battles. With `QA_DIR` set, the report includes the outcome and a second screenshot shows the result. Set `QA_TIMEOUT` in milliseconds to adjust the 20-minute limit per Auto battle.
 
 For a single map, set `FILTER='^act-ford$'`. On Linux, set `QA_GL=mesa` to run WebGL 2 through Mesa's software renderer. The default WebGL check uses SwiftShader.
+
+Run `node tools/qa/v5-forecasts.mjs` without a server to check movement forecasts. It compares every reachable opening move and a last-AP scenario with actual combat orders, including Guard, enemy replies, casualties and reactions. Add `--deep` for later turns and more party configurations. Set `FILTER='^siege-keep$'` to check just Harrow Keep.
 
 ### V5 cut scenes
 

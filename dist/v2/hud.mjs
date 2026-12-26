@@ -1,4 +1,5 @@
 import {impactLabel,reactionHelp} from '../v5/reactions.mjs';
+import {movePreview,movementChoices,movementGuide,nextOrder,followUpButton} from '../v5/move-preview.mjs';
 import {dialogueButton} from '../v5/dialogue.mjs';
 import {resultSheet,winnings} from '../shrine/battle-result.mjs';
 import {dossier} from './dossier.mjs';
@@ -13,7 +14,7 @@ import {artCopy,chanceLabel,condition,skyReport,targetState} from '../v3/command
 import {iconEdition,campaign,journey,board,chapter,mapId,rules,cell,bells,options,danger,hint,objective,targets,glassfen,focusHeight,titleOfBattle,openingOrder} from './edition.mjs';
 import {icon} from '../shrine/icons.mjs';
 import {relicCuts,relicIcon} from '../shrine/relic-icons.mjs';
-import {afterOrder,describe,forecast,terrain,orderState,waterLevel} from './tactics.mjs';
+import {afterOrder,approach,describe,forecast,terrain,orderState,waterLevel} from './tactics.mjs';
 import {impactBar} from '../v4/ui/impact.mjs';
 import {matchupBar} from '../v4/ui/matchup.mjs';
 import {previewAction,previewInset,targetControls} from '../v4/ui/orders.mjs';
@@ -124,7 +125,7 @@ function guide(s){
   'Fire breaks wooden bridges. Repair one from an adjacent square. Freeze water to cross, thaw ice into steam to evade arrows, or send Storm through connected water. Every third round, reach dry ground or freeze a safe square.';
  return first+crossing+
   (s.timeline?field.turns:'<h3>One move and one action</h3><p>Choose any portrait. Tap a lit tile, then confirm. Arts spend Focus. A basic attack restores one Focus. Guard also restores one and ends that hero’s turn.</p>')+
-  '<h3>Read the red crosses</h3><p>Tap the round number to preview enemy plans. Bash, Pin and Frost can interrupt an attack. '+
+  movementGuide(s)+'<h3>Read the red crosses</h3><p>Tap the round number to preview enemy plans. Bash, Pin and Frost can interrupt an attack. '+
   (s.reactions?reactionHelp:'Guard halves damage and counters '+(campaign?'a melee attack':glassfen?'the Warden or Thornback':'the Knight')+' up close.')+'</p>'+
   '<h3>Control the water</h3><p>'+water+'</p>'+
   (s.bag?field.guide:'<p>Each portrait has two marks. Jade means the hero can still move. Gold means they can still act.</p>')+
@@ -201,7 +202,7 @@ function labelPoint(point,occupied,rails,halo){
  const w=small?35:48,h=small?18:35;
  const free=(u,v)=>{
   if(halo&&Math.abs(u-halo[0])<w*.46+halo[2]&&Math.abs(v-(small?11:19)-halo[1])<halo[3]+h*.36)return false;
-  return !occupied.some(([a,b])=>Math.abs(u-a)<w&&Math.abs(v-15-b)<h);
+  return !occupied.some(([a,b,r=w/2,t=h/2])=>Math.abs(u-a)<w/2+r&&Math.abs(v-15-b)<h/2+t);
  };
  if(free(x,y))return point;
  let best=point,score=Infinity;
@@ -290,6 +291,8 @@ export function createHud(send){
   read(vm,s);
   const strikes=glassfen&&['','move','arts','beacon','repair','channel'].includes(vm.mode)?targets(s,'strike'):[];
   const legal=targets(s,vm.mode),enemy=a=>a.side==='enemy',occupied=[];
+  const counters=scene.art.counters;
+  if(counters)occupied.push(...counters.values());
   const halo=scene.art.illumination?.haloBounds(p);
   for(const u of s.units){
    if(!u.hp)continue;
@@ -310,7 +313,8 @@ export function createHud(send){
    // the armour, leaving the camera's taller focus point unchanged.
    const pinHeight=u.id==='thorn'?1.0:focusHeight(u.id);
    const anchor=board.boss&&scene.anchor?.(u.id);
-   const pos=anchor?p([anchor[0],anchor[1]+.46,anchor[2]]):p([cellPoint.x,cellPoint.y+pinHeight,cellPoint.z]);
+   const disc=counters?.get(u.id);
+   const pos=disc?[disc[0],disc[1]-disc[3]-2]:anchor?p([anchor[0],anchor[1]+.46,anchor[2]]):p([cellPoint.x,cellPoint.y+pinHeight,cellPoint.z]);
    if(destination&&legal.includes(destination)&&innerWidth<=720){
     const t=cell(destination),xy=p(t.p);
     if(Math.abs(xy[0]-pos[0])<35&&Math.abs(xy[1]-pos[1]+13)<32){m.hidden=true;continue}
@@ -421,7 +425,13 @@ export function createHud(send){
    return commandButton(id,label,detail,on,obj.enabled,glyph,price,armed&&{label:choice.label,focus:choice.cost});
   }).join('');
   let pre='',message=vm.message||hint(s);
-  if(vm.pending){
+  const plan=vm.pending&&movePreview(rules,s,mode,target,()=>{
+   const road=approach(s,target);
+   return {ground:terrain(s,target),detail:road&&road.steps+'/'+road.budget+' move'};
+  },vm.moveFilter);
+  if(plan){
+   pre=plan.html;message=plan.notice;
+  }else if(vm.pending){
    const q=afterOrder(s,mode,target);
    const state=targetState(s,board,target,rules.wet,q.title+' '+q.copy);
    if(state)q.title+=' · '+state;
@@ -445,10 +455,13 @@ export function createHud(send){
    const next=!turns&&other&&(a.moved||a.acted)?'<button data-do="next-hero" class="next-hero" title="Next hero with orders left">Next hero'+icon('right')+'</button>':'';
    const suggested=!vm.message&&openingOrder(s,items);
    const lesson=suggested?.id===mode?suggested:null;
+   const reply=!vm.message&&!suggested&&turns&&(!mode||mode==='strike')&&nextOrder(rules,s,items);
+   if(reply)message=reply.text;
    if(lesson)message=lesson.text;
    if(s.bag&&choice?.group==='art'&&vm.message)message=choice.label+' · '+vm.message;
-   pre='<div class="hint">'+extra.map(o=>'<button class="'+(o.id==='undo'?'undo':'call')+'" data-do="'+o.id+'">'+sigil(o.id)+o.label+(o.ap?' · '+o.ap+' AP':'')+'</button>').join('')+
-    '<span class="advice">'+message+'</span>'+next+(isV4()&&(!extra.length||lesson)?previewAction(vm,message,targets,choice,lesson):'')+'</div>';
+   const shortcut=followUpButton(reply);
+   pre='<div class="hint'+(shortcut?' v5-next':'')+'">'+extra.map(o=>'<button class="'+(o.id==='undo'?'undo':'call')+'" data-do="'+o.id+'">'+sigil(o.id)+o.label+(o.ap?' · '+o.ap+' AP':'')+'</button>').join('')+
+    '<span class="advice">'+message+'</span>'+next+(shortcut||(isV4()&&(!extra.length||lesson)?previewAction(vm,message,targets,choice,lesson):''))+'</div>';
   }
   const stats=a.name+' · '+a.hp+' of '+a.max+' HP · '+(turns?a.ap+' of '+a.maxAP+' AP · ':'')+a.focus+' of '+a.maxFocus+' Focus';
   if(third)dock.innerHTML=pre+commandRow({u:a,picture:picture(a),commands:actions,done:!!s.result,round:!turns});
@@ -486,7 +499,11 @@ export function createHud(send){
      'Choose '+vm.target+' again to confirm.':'Choose a square to preview.';
     const intro=detailed?'<p>'+[action.description,instruction].filter(Boolean).join(' ')+'</p><div class="tile-list v3-squares">':
      '<p>'+action.description+' Red tiles are threatened.</p><div class="tile-list">';
-    body=intro+legal.map(id=>{
+    body=movementChoices(rules,s,vm.mode,legal,vm.target,id=>{
+     const point=posts.find(o=>o.at===id);
+     return {subject:point?.title||terrain(s,id),objective:objectives?.includes(id)||point&&point.id!=='repair',
+      threats:warnings[id]?.map(i=>i.label),suggested:id===recommended};
+    },false,vm.moveFilter)||intro+legal.map(id=>{
      const point=posts.find(o=>o.at===id);
      const occupant=s.units.find(u=>u.hp&&u.at===id);
      if(detailed)return squareChoice({at:id,subject:occupant?.name||point?.title||terrain(s,id),

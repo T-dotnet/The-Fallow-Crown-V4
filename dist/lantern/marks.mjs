@@ -72,12 +72,17 @@ export function makeMarks(node,board,rules,world){
   const small=w<670||h<485;
   const box={left:8,right:w-(insets.right||0),top:insets.top-3,bottom:h-insets.bottom+6};
   const taken=[],avoid=legal.map(at=>project(at,.05));
+  const counters=world.art.counters;
+  if(counters)taken.push(...counters.values());
   const halo=world.art.illumination?.haloBounds(world.art.project);
   if(halo)taken.push(halo);
   const actors=s.units.filter(u=>u.hp&&!(s.airborne&&birdParts.includes(u.id)));
+  const cue=ui.target||ui.cursor;
   for(const u of actors){
+   const disc=counters?.get(u.id);
+   if(disc&&u.id===s.active&&(mode==='move'||mode==='jump')&&legal.includes(cue))continue;
    const joint=birdParts.includes(u.id)&&(world.cast.lord||world.cast.bird)?.anchor(u.id),face=joint&&u.id==='boss';
-   const origin=joint?world.art.project(joint):project(u.at,height(board,s,u));
+   const origin=disc?[disc[0],disc[1]-disc[3]-3]:joint?world.art.project(joint):project(u.at,height(board,s,u));
    const current=u.id===s.active;
    const active=legal.includes(u.at)||mode==='move'&&attacks.includes(u.at);
    const effect=u.guard||u.ward?'guard':u.egg?'phase':'';
@@ -114,7 +119,6 @@ export function makeMarks(node,board,rules,world){
    const point=labelPoint([origin[0],origin[1]-12],box,46,22,taken,avoid);
    mark('site-'+at,at,origin,point,rules.verb(s,at)+' · '+at,'site beacon',glyph('lantern')+at);
   }
-  const cue=ui.target||ui.cursor;
   if(cue&&board.cell(cue)&&!standing(s,cue)&&!sites.includes(cue)){
    const origin=project(cue,.062);
    mark('cursor',cue,origin,labelPoint([origin[0],origin[1]-24],box,40,21,taken,avoid),cue,'marker destination',cue);

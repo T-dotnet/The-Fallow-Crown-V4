@@ -1,4 +1,6 @@
 import {guardTip,reactionPreview} from '../v5/reactions.mjs';
+import {movePreview,movementChoices,nextOrder,followUpButton,roundPreview} from '../v5/move-preview.mjs';
+import {isV5} from '../v5/film/edition.mjs';
 import {brocade,divider,orderFrame,gildedSun,pennant} from '../shrine/battle-ornaments.mjs';
 import {commandButton,endFrame,locket,purse,turnBanner} from '../v2/command-art.mjs';
 import {currentAP} from '../v2/campaign-hud.mjs';
@@ -154,17 +156,45 @@ function book({s,u,arts,items,pane,board}){
 // Movement forecasts already account for sealed sluices, rain, armour
 // and whether a spirit would switch targets after this particular move.
 const moving=id=>id==='move'||id==='jump';
+const groundAt=(s,board,tile)=>s.ice?.[tile]?'Ice':s.fire?.[tile]?'Fire':s.steam?.[tile]?'Steam':board.cell(tile)?.name;
 const hazards=lines=>lines.filter(line=>line==='Burn'||line==='Thaws next round'||/\bspirit −\d+ HP/.test(line));
-function squares({s,ui,board,current,targets,rules}){
+// Once a hero has moved, Tiles still needs to offer a way to act. As in
+// the early chapters, reuse the available orders and their usual handlers.
+// Put the objective first, so a gate or rescue is easy to find after a move.
+function availableOrders({s,u,items,current},grid){
+ const list=items.filter(o=>o.enabled).sort((a,b)=>Number(b.id==='use')-Number(a.id==='use'));
+ const choices=list.map(o=>{
+  const cost=o.id==='undo'?'Back to '+s.undo.at:o.id==='end'?
+   (s.turnOrder==='party'?'All unused AP':'Pass'):price(o,true);
+  const title=parts(o.label,o.id==='undo'||o.id==='end'?cost:price(o),o.description);
+  return '<button type="button" data-do="'+o.id+'" class="choice" aria-disabled="false"'+named(title)+'>'+
+   glyph(o.id)+'<span><strong>'+esc(o.label)+'</strong><small>'+esc(cost)+'</small></span></button>';
+ }).join('');
+ const summary=parts(current?.reason,u.ap+' AP');
+ return palette('Orders',summary,'<div class="choices v5-orders" data-count="'+list.length+'">'+choices+'</div>',grid);
+}
+function squares(ctx){
+ const {s,ui,board,current,targets,rules}=ctx;
+ const grid='<button data-do="grid" aria-pressed="'+!!ui.grid+'">Grid</button>';
+ if(isV5()&&!targets.length)return availableOrders(ctx,grid);
  const third=campaign3(),sites=third?rules.stations(s):[];
+ const threatsAt=tile=>{
+  const threats=s.intents.filter(i=>!i.interrupted&&i.tiles?.includes(tile)).map(i=>i.name);
+  if(third&&moving(current?.id)&&(s.fire?.[tile]||s.frozen?.includes(tile)||s.spirits?.length)){
+   threats.push(...hazards(rules.preview(s,current.id,tile).text.split(' · ')));
+  }
+  return threats;
+ };
+ const summary=parts(current?.label,targets.length+' available');
+ const choices=movementChoices(rules,s,current?.id,targets,ui.target,tile=>({
+  subject:groundAt(s,board,tile),objective:sites.includes(tile),threats:threatsAt(tile)
+ }),true,ui.moveFilter);
+ if(choices)return palette('Tiles',summary,choices,grid);
  const list=targets.map(tile=>{
   const fighter=current?.id==='skin'?s.units.find(u=>u.at===tile&&u.skinned===false&&!u.hp):standing(s,tile);
-  const threats=s.intents.filter(i=>!i.interrupted&&i.tiles?.includes(tile)).map(i=>i.name);
+  const threats=threatsAt(tile);
   if(third){
-   if(moving(current?.id)&&(s.fire?.[tile]||s.frozen?.includes(tile)||s.spirits?.length)){
-    threats.push(...hazards(rules.preview(s,current.id,tile).text.split(' · ')));
-   }
-   const ground=s.ice?.[tile]?'Ice':s.fire?.[tile]?'Fire':s.steam?.[tile]?'Steam':board.cell(tile)?.name;
+   const ground=groundAt(s,board,tile);
    return squareChoice({at:tile,subject:fighter?.name||ground,hp:fighter?.hp,
     condition:condition(s,board,fighter,rules.wet),objective:sites.includes(tile),threats,selected:ui.target===tile});
   }
@@ -173,8 +203,7 @@ function squares({s,ui,board,current,targets,rules}){
   return '<button class="choice square" data-do="tile" data-key="'+tile+'" aria-pressed="'+(ui.target===tile)+'"><b>'+tile+'</b>'+
    '<span><strong>'+esc(detail)+'</strong>'+(danger?'<small>'+esc(danger)+'</small>':'')+'</span></button>';
  }).join('');
- const grid='<button data-do="grid" aria-pressed="'+!!ui.grid+'">Grid</button>';
- return palette('Tiles',parts(current?.label,targets.length+' available'),'<div class="choices squares'+(third?' v3-squares':'')+'">'+
+ return palette('Tiles',summary,'<div class="choices squares'+(third?' v3-squares':'')+'">'+
   (list||'<p>No available tiles.</p>')+'</div>',grid);
 }
 
@@ -182,9 +211,10 @@ const noTile=id=>['guard','end','undo'].includes(id);
 
 // End and Guard have no target. At confirmation, show the same intervening
 // attacks and next hero that combat will resolve. apply works on a copy.
-// Never run this on hover, in an idle frame, or for a free-order journal.
+// Never run this on hover or in an idle frame.
 function passCard({s,u,rules},id){
- const result=rules.apply(s,id);
+ if(id==='end'&&s.turnOrder==='party')return roundPreview(rules,s);
+ const result=(rules.project||rules.apply)(s,id);
  if(!result.ok)return '';
  const {state:after,events}=result,guard=id==='guard';
  const title=guard?parts('Guard',u.ap+' AP'):parts('End '+u.name.split(' ')[0]+'’s turn',u.ap+' AP left');
@@ -238,7 +268,10 @@ export function panel(ctx){
  if(ready){
   const {id,target}=ready;
   const third=campaign3();
-  if(third&&s.turnOrder!=='party'&&(id==='guard'||id==='end')){
+  const plan=movePreview(rules,s,id,target,()=>({ground:groundAt(s,ctx.board,target),
+   hazard:hazards(rules.preview(s,id,target).text.split(' · ')).join(' · ')}),ui.moveFilter);
+  if(plan)return plan.html;
+  if(third&&(s.turnOrder!=='party'||isV5())&&(id==='guard'||id==='end')){
    const card=passCard(ctx,id);
    if(card)return card;
   }
@@ -276,6 +309,8 @@ export function panel(ctx){
    esc(current.reason||ui.hint||'Choose a highlighted tile.')+'</span>'+
    (quick||'<button class="resolve" data-do="list">Tiles · '+targets.length+'</button>')+'</div>';
  }
- const hint=ui.hint||rules.hint(s);
- return '<div class="advice">'+free+'<span>'+esc(hint)+'</span></div>';
+ const next=!ui.hint&&nextOrder(rules,s,items);
+ const hint=ui.hint||next?.text||rules.hint(s);
+ const preview=followUpButton(next);
+ return '<div class="advice'+(preview?' v5-next':'')+'">'+free+'<span>'+esc(hint)+'</span>'+preview+'</div>';
 }

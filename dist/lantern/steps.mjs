@@ -84,9 +84,9 @@ export function ways(b,blocked){
   const a=unit(s,s.active);
   const now=(!b.dungeon||depths.usable(b))&&stations(s).find(q=>near(a.at,q));
   if(now)return verb(s,now)+' at '+now+' · 1 AP';
-  const risk=s.intents.find(x=>x.tiles.includes(a.at));
-  if(risk&&!a.guard)return risk.name+' threatens '+a.at+' · Move or Guard';
-  if(s.fire[a.at]&&!(a.loadout&&fireproof(a)))return 'Leave the flames at '+a.at+' before ending your turn.';
+  const risk=s.intents.find(x=>!x.interrupted&&x.tiles.includes(a.at));
+  if(risk&&!a.guard)return risk.name+' threatens '+a.at+(a.moved?' · Guard':' · Move or Guard');
+  if(s.fire[a.at]&&!(a.loadout&&fireproof(a)))return a.moved?'Fire at '+a.at+' · Check the burn before ending your turn.':'Leave the flames at '+a.at+' before ending your turn.';
   if(b.dungeon)return depths.hint(b,s);
   if(b.heroic)return lord.hint(b,s);
   if(b.contract)return errand.hint(b,s);
@@ -153,6 +153,11 @@ export function ways(b,blocked){
    const adj=sites.filter(q=>near(from,q));
    put('use',verb(s,adj[0]||sites[0]),1,adj,'Move beside the marked site');
   }
+  function finish(){
+   put('guard','Guard',a.ap,only,'');
+   put('end',s.turnOrder==='party'?'End round':'End turn',0,only,'');
+  }
+  if(query==='guard'||query==='end'){finish();return opts}
   if(query==='use'){controls();return opts}
   if(!query||query==='move')put('move','Move',1,a.moved?[]:Object.keys(routes(s)),a.moved?'Already moved':'No open route');
   if(query==='move')return opts;
@@ -193,8 +198,7 @@ export function ways(b,blocked){
   }
   put('tonic','Tonic',1,s.supplies?friends.filter(u=>close(u,2)&&u.hp<u.max).map(u=>u.at):[],s.supplies?'No wounded ally within 2':'No tonics left');
   controls();
-  put('guard','Guard',a.ap,only,'');
-  put('end',s.turnOrder==='party'?'End round':'End turn',0,only,'');
+  finish();
   if(s.undo?.id===a.id)put('undo','Undo move',0,[s.undo.at],'');
   return opts;
  }

@@ -40,11 +40,15 @@ export function previewInset(w,h,base){
  return base;
 }
 
-export function targetControls(targets,at){
+export function targetControls(targets,at,filter){
  const index=targets.indexOf(at);
- if(index<0||targets.length<2)return '';
- const step=(id,label,key)=>'<button type="button" data-do="'+id+'-target" title="'+label+' target ('+key+')" '+
+ if(index<0||targets.length<2&&!filter)return '';
+ const step=(id,label,key)=>targets.length<2?'':'<button type="button" data-do="'+id+'-target" title="'+label+' target ('+key+')" '+
   'aria-keyshortcuts="'+key+'" aria-label="'+label+' target"></button>';
+ const position=(index+1)+' / '+targets.length;
+ const counter=filter?'<button class="v5-filter" type="button" data-do="list" aria-keyshortcuts="L" '+
+  'title="Change filter in Tiles (L)" aria-label="Tiles · '+esc(filter)+' · '+position+' · Change filter">'+
+  esc(filter)+'<small>'+position+'</small></button>':'<span>'+position+'</span>';
  return '<nav class="v4-targets" aria-label="Preview targets">'+step('prev','Previous','[')+
-  '<span>'+(index+1)+' / '+targets.length+'</span>'+step('next','Next',']')+'</nav>';
+  counter+step('next','Next',']')+'</nav>';
 }

@@ -4,6 +4,23 @@ import {isV5} from './film/edition.mjs';
 // Keep this preference separate from campaign saves and camera settings.
 export const hasGraphicsChoice=()=>isV5()||globalThis.document?.documentElement?.dataset?.diorama!==undefined;
 const key='fallow.v5.graphics';
+const boardKey='fallow.v5.battleView';
+
+// The renderer is chosen before the canvas obtains its first context.
+// A link can override the saved preference for just one encounter.
+export function tabletopPreferred(url){
+ if(!isV5())return false;
+ const override=url?.searchParams.get('tabletop');
+ if(override==='1'||override==='0')return override==='1';
+ try{return localStorage.getItem(boardKey)==='2d'}catch{return false}
+}
+export function toggleBattleView(){
+ if(!isV5())return false;
+ try{
+  localStorage.setItem(boardKey,tabletopPreferred()?'auto':'2d');
+  return true;
+ }catch{return false}
+}
 function read(){
  try{return localStorage.getItem(key)==='v4b'}catch{return false}
 }

@@ -1,6 +1,6 @@
 // Point this at a local HTTP server hosting the output of stage-diorama.mjs.
 // Each real battle gets its own save drawer. Use --canvas to disable WebGL,
-// --orders to move one hero and undo the move,
+// --orders to compare destinations, move one hero and undo the move,
 // --auto to play through the result sheet,
 // FILTER='^act-ford$' for one route or QA_DIR for screenshots and a JSON report.
 const {chromium}=require('playwright');
@@ -36,8 +36,9 @@ async function battles(){
 }
 // Use the accessible controls in both battle engines. The first cycles a
 // cursor before previewing. The second previews a target immediately.
-async function checkMove(page){
- const button=id=>page.locator('#dock [data-do="'+id+'"]');
+async function checkMove(page,id){
+ // "Preview Guard" and the regular command can appear together.
+ const button=id=>page.locator('#dock [data-do="'+id+'"]:not(.v4-preview)');
  const activate=locator=>width<=560?locator.tap():locator.click();
  const actor=page.locator('#dock [data-do=details][data-hero]');
  // The desktop rail hides the square visually but keeps it in the label.
@@ -55,7 +56,65 @@ async function checkMove(page){
   await button('guard').waitFor();
  };
  const before=await stats();
+ const route=page.locator('#dock .v5-route');
+ if(id==='glassfen'){
+  // The opening suggestion is a real comparison. A one-pixel overflow
+  // here can add a native scrollbar even when every number is visible.
+  await activate(page.getByRole('button',{name:'Preview F6',exact:true}));
+  await route.waitFor();
+  assert.deepEqual(await route.locator('.v5-health b').allInnerTexts(),['23 HP','34 HP']);
+  const fits=await route.locator('.v5-plan').evaluate(async el=>{
+   await document.fonts.ready;
+   return el.scrollHeight<=el.clientHeight&&el.scrollWidth<=el.clientWidth;
+  });
+  assert.ok(fits,'Opening forecast should fit without scrolling');
+  assert.equal(await stats(),before,'Opening suggestion spent a resource');
+  await activate(button('cancel'));
+  await button('guard').waitFor();
+ }
  await preview();
+ await route.waitFor();
+ const target=square(await route.locator('.v5-destination').innerText());
+ assert.ok(target,'Missing destination');
+ const first=await route.locator('.v5-plan').innerText();
+ assert.match(first,/HP|Falls/);
+ // The list is an alternative way to aim. Opening it again and selecting
+ // the same square must never double as confirmation.
+ await page.locator('#court').focus();
+ await page.keyboard.press('l');
+ const tiles=page.locator('.v5-tiles .v3-square');
+ await tiles.first().waitFor();
+ const total=await tiles.count();
+ const selected=page.locator('.v5-tiles [aria-pressed=true]');
+ assert.equal(await selected.getAttribute('data-key'),target);
+ await activate(selected);
+ await route.waitFor();
+ assert.equal(await route.locator('.v5-plan').innerText(),first,'List changed the selected order');
+ await page.locator('#court').focus();
+ await page.keyboard.press('l');
+ await selected.waitFor();
+ const filters=page.locator('.v5-filters input');
+ if(await filters.count()>1){
+  const filter=filters.last();
+  const count=Number(await filter.locator('..').locator('span').innerText());
+  await activate(filter);
+  const matches=page.locator('.v5-tiles .v3-square:visible');
+  const keys=await matches.evaluateAll(list=>list.map(b=>b.dataset.key));
+  assert.equal(keys.length,count);
+  await activate(matches.first());
+  const group=route.locator('.v5-filter');
+  await group.waitFor();
+  if(count>1)await activate(route.locator('[data-do=next-target]'));
+  assert.equal(square(await route.locator('.v5-destination').innerText()),keys[1]||keys[0]);
+  await activate(group);
+  assert.ok(await filter.isChecked(),'Changing square dropped the filter');
+  await activate(filters.first());
+  assert.equal(await matches.count(),total);
+ }
+ await activate(page.locator('.v5-tiles [data-key="'+target+'"]'));
+ await route.waitFor();
+ assert.equal(await route.locator('.v5-plan').innerText(),first,'Filtering changed the selected order');
+ assert.equal(await stats(),before,'Selecting a preview issued an order');
  await activate(button('cancel'));
  await button('guard').waitFor();
  assert.equal(await stats(),before,'Cancel changed the active hero');
@@ -71,11 +130,35 @@ async function checkMove(page){
   const points=label=>Number(label.match(/(\d+) of \d+ AP/)?.[1]);
   assert.equal(points(moved),points(before)-1,'Move should cost one AP');
  }else assert.ok(moved.includes('Action left'),'The hero should still have an action');
+ // In the later acts, dungeons and sieges, Move is spent now. Tiles
+ // must offer the remaining legal orders instead of an empty grid.
+ if(/^(works|heroic|phoenix|floor|siege|field)-/.test(id)){
+  await page.locator('#court').focus();
+  await page.keyboard.press('l');
+  const choices=page.locator('#dock .v5-orders');
+  await choices.waitFor();
+  assert.equal(await choices.locator('[data-do=move]').count(),0);
+  assert.equal(await choices.locator('[data-do=undo]').count(),1);
+  await activate(choices.locator('[data-do=guard]'));
+  await button('confirm').waitFor();
+  assert.equal(await stats(),moved,'Browsing post-move orders changed the turn');
+  await activate(button('cancel'));
+  await button('undo').waitFor();
+ }
+ const follow=page.locator('#dock .v5-next .v4-preview');
+ if(await follow.count()){
+  await activate(follow);
+  await button('confirm').waitFor();
+  assert.equal(await stats(),moved,'The suggested order spent a resource');
+  await activate(button('cancel'));
+  await button('undo').waitFor();
+  assert.equal(await stats(),moved,'Cancelling a suggestion changed the turn');
+ }
  await activate(button('undo'));
  await finish();
  await button('undo').waitFor({state:'hidden'});
  assert.equal(await stats(),before,'Undo did not restore the hero’s position and resources');
- return {from,to,undo:true};
+ return {from,to,destinations:total,undo:true};
 }
 // Run the real on-screen orders, including enemy turns and reward animations.
 // A paused Auto button or an unrelated dialog isn't a finished battle.
@@ -145,7 +228,7 @@ async function check(browser,{id,route,title,group,dialogue}){
   assert.equal(result.heroic,id.startsWith('heroic-'));
   result.guard=true;
   await shot();
-  if(orders)result.move=await checkMove(page);
+  if(orders)result.move=await checkMove(page,id);
   if(auto){
    result.auto=await playToResult(page);
    await shot('-result');
@@ -167,7 +250,7 @@ async function check(browser,{id,route,title,group,dialogue}){
  const graphics=canvas?['--disable-webgl']:mesa?
   ['--enable-gpu','--ignore-gpu-blocklist','--use-gl=angle','--use-angle=gl-egl']:
   ['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'];
- const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM,
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM,ignoreDefaultArgs:['--hide-scrollbars'],
   env:mesa?{...process.env,LIBGL_ALWAYS_SOFTWARE:'1',EGL_PLATFORM:'surfaceless'}:undefined,
   args:['--disable-dev-shm-usage','--disable-gpu-watchdog',...graphics]});
  const results=[];

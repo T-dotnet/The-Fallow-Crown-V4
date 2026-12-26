@@ -4,6 +4,7 @@ import {metal} from '../shrine/battle-ornaments.mjs';
 import {commandMetal} from '../v2/command-art.mjs';
 import {phoneCommands} from '../v2/phone-command.mjs';
 import {cycle} from '../v2/controls.mjs';
+import {browseTargets,chosenFilter} from '../v5/move-preview.mjs';
 import {campaign3,isV4} from '../v3/routes.mjs';
 import {previewInset} from '../v4/ui/orders.mjs';
 import {callFor} from './honours.mjs';
@@ -14,7 +15,7 @@ import {heading,panel,rail,pending,heroAction,parts} from './hud-orders.mjs';
 const lenses={in:'Zoom in',out:'Zoom out','rotate-left':'Rotate left','rotate-right':'Rotate right',reset:'Full field',focus:'Focus'};
 const buttons=Object.entries({...lenses,list:'Tiles',auto:'Auto battle'}).map(([id,title])=>
  '<button data-do="'+id+'" title="'+title+'" aria-label="'+title+'">'+glyph(id)+(id==='auto'?'Auto':'')+'</button>').join('');
-const viewKeys=['mode','target','auto','busy','hint','open','threats','grid','reduce'];
+const viewKeys=['mode','target','moveFilter','auto','busy','hint','open','threats','grid','reduce'];
 
 export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,inspect}){
  const modern=Number(edition)===2,doc=root.ownerDocument,play=root.closest('#play');
@@ -102,7 +103,7 @@ export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,
   // Selecting the current mode again still closes an open local palette.
   if(ctx===old)paint();
  }
- function command(id,key){
+ function command(id,key,filter){
   if(!ctx||ctx.ui.open)return false;
   const {s,u,ui,items,targets,current}=ctx;
   if(id==='stop-auto'||id==='auto'&&ui.auto){toggle('auto');return true}
@@ -135,12 +136,17 @@ export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,
   }
   if(id==='prev-target'||id==='next-target'){
    if(!current||!targets.includes(ui.target))return false;
-   choose(current.id,cycle(targets,ui.target,id==='next-target'?1:-1));
+   const group=browseTargets(targets,ui.target,ui.moveFilter);
+   choose(current.id,cycle(group,ui.target,id==='next-target'?1:-1),ui.moveFilter);
    return true;
   }
   if(id==='tile'){
    if(!targets.includes(key))return false;
-   choose(current.id,key);return true;
+   choose(current.id,key,filter);return true;
+  }
+  if(id==='aim-strike'){
+   if(!rules.targets(s,'strike').includes(key))return false;
+   choose('strike',key);return true;
   }
   if(id==='confirm'){
    if(ctx.pane)return false;
@@ -167,7 +173,7 @@ export function makeHud(root,{edition,board,rules,order,select,go,camera,toggle,
  }
  function click(event){
   const b=event.target.closest('button[data-do]');
-  if(b&&root.contains(b)&&!b.disabled)command(b.dataset.do,b.dataset.key);
+  if(b&&root.contains(b)&&!b.disabled)command(b.dataset.do,b.dataset.key,chosenFilter(b));
  }
  // Let the browser scroll this report and open its native disclosure.
  // The window's battle shortcuts would otherwise move the cursor or act.
