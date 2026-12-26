@@ -148,6 +148,9 @@ html[data-cinema=v5] :is(#play #dock,dialog#paper) {
   & span {color:#ffe29b;font-variant-numeric:tabular-nums}
  }
  & .v5-tiles {align-content:start}
+ /* Moving the last row down a pixel can add a scrollbar and reflow the
+    filtered grid between pointerdown and pointerup. Light the tile in place. */
+ & .v5-tiles button.v3-square:active {translate:none;filter:brightness(1.13)}
  & .v5-filters:has([value=clear]:checked)+.v5-tiles button.v3-square:not([data-clear]),
  & .v5-filters:has([value=strike]:checked)+.v5-tiles button.v3-square:not([data-strike]),
  & .v5-filters:has([value=dodge]:checked)+.v5-tiles button.v3-square:not([data-dodge]),
