@@ -1,13 +1,12 @@
 // The octopus that holds the ship. Seven arms wrap the wreck and its reef.
 // The eighth reaches over the marked deck during a slam.
 import * as T from '../../shrine/vendor/three.module.min.js';
-import {PI,TAU,sin,cos,smooth,zero,arc,shift,mix,tint,unit,sub,add,mul,cross,lerp,rng,GLOW,GLAZE,WOOD} from '../../shrine/forge.mjs';
+import {PI,TAU,sin,cos,smooth,zero,arc,shift,mix,tint,unit,sub,add,mul,cross,lerp,dot,rng,GLOW,GLAZE,WOOD} from '../../shrine/forge.mjs';
 import {sheet,drift} from './works.mjs';
 
 const oxblood='74122e',coral='db423c',wine='461531',cream='ffe1aa',peach='ec9176';
 const hide=(u,v)=>[42+u,v],tentacle=(u,v)=>[44+u,v];
 const path=(n,point)=>Array.from({length:n+1},(_,i)=>point(i/n));
-const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 
 // Raised, hollow cups. Tilt each pair away from the centre of the web and
 // space them by the local arm diameter, even on a tightly curled tip.
@@ -121,6 +120,46 @@ function eye(m){
  m.oval([-.015,.042,.306],[.019,.016,.013],'ffe48c',GLOW,8,4);
 }
 
+// Fit the striking arm to the *announced* column. A hit can run from a
+// high quarterdeck down to the reef, with safe shelter between. Deform the
+// rest mesh once per change of target, never from a previous deformation.
+function strikingArm(mesh,board){
+ const origin=-5.95;
+ let lane=-1,rest;
+ return function aim(e,k){
+  const first=board.cell(e.from);
+  if(lane!==first.col){
+   lane=first.col;
+   const {position,normal}=mesh.geometry.attributes;
+   rest??={p:position.array.slice(),n:normal.array.slice()};
+   const cells=board.cells.filter(c=>c.col===lane).sort((a,b)=>a.z-b.z);
+   const length=(board.cell(e.to).z+.207-origin)/5.2;
+   const height=z=>{
+    if(z<=cells[0].z)return cells[0].y;
+    for(let i=1;i<cells.length;i++){
+     if(z>cells[i].z)continue;
+     const a=cells[i-1],b=cells[i];
+     return mix(a.y,b.y,smooth(a.z,b.z,z));
+    }
+    return cells.at(-1).y;
+   };
+   for(let i=0;i<position.count;i++){
+    const j=i*3,z=rest.p[j+2]*length,at=z+origin;
+    position.setXYZ(i,rest.p[j],rest.p[j+1]+height(at)-first.y,z);
+    const slope=(height(at+.031)-height(at-.031))/.062;
+    normal.setXYZ(i,...unit([rest.n[j],rest.n[j+1],rest.n[j+2]/length-slope*rest.n[j+1]]));
+   }
+   position.needsUpdate=normal.needsUpdate=true;
+   mesh.geometry.computeBoundingSphere();
+  }
+  const rise=smooth(0,.24,k),fall=smooth(.27,.426,k)**2,back=smooth(.654,.97,k);
+  const impact=.052*sin(PI*smooth(.426,.559,k));
+  mesh.position.set(first.x,mix(-3,first.y+.109,rise)-3.4*back,origin);
+  mesh.rotation.x=-1.118*(1-fall)*rise-.522*back-impact;
+  mesh.scale.z=(.39+.61*fall)*(1-.68*back);
+ };
+}
+
 export function octopus(ctx,{mast,far}){
  const {board:b,make,landmark,updates}=ctx,seat=[1.186,2.492,-5.72];
  const head=landmark('The octopus',seat,body);
@@ -139,7 +178,8 @@ export function octopus(ctx,{mast,far}){
  limb('Arm in the west water',[-6.047,-.36,2.138],[[-6.047,-.36,2.138],[-6.015,.573,2.196],[-5.387,1.56,2.684],[-4.601,1.989,2.916],[-4.099,1.707,2.962],[-4.148,1.231,2.915],[-4.516,1.222,2.884],[-4.602,1.449,2.93]],.322,p=>[-4.932-p[0],1.156-p[1],1.348],.056);
  limb('Arm in the east water',[6.21,-.51,.397],[[6.21,-.51,.397],[6.346,.662,.52],[6.193,1.94,.76],[5.656,2.782,.742],[5.141,2.594,.805],[5.078,2.139,.818],[5.365,2.066,.847],[5.471,2.281,.803]],.373,p=>[5.21-p[0],1.421-p[1],1.17],.051);
  // The arm that strikes lies along one column of the deck.
- const slam=make('Striking arm',[0,0,-5.9],m=>arm(m,[[0,-.6,-.25],[.03,.1,.1],[-.04,.24,1.1],[.05,.2,2.2],[-.05,.17,3.3],[.06,.12,4.3],[.0,.1,4.95],[-.14,.16,5.2],[-.2,.3,5.12]],.27,[0,-1,0],{n:64}));slam.visible=false;
+ const slam=make('Striking arm',[0,0,-5.9],m=>arm(m,[[0,-.6,-.25],[.03,.1,.1],[-.04,.24,1.1],[.05,.2,2.2],[-.05,.17,3.3],[.06,.12,4.3],[.0,.1,4.95],[-.14,.16,5.2],[-.2,.3,5.12]],.417,[0,-1,0],{n:72}));slam.visible=false;
+ const strike=strikingArm(slam,b);
  make('Splintered rail',zero,m=>{for(let i=0;i<20;i++){const x=i<10?-.62-.02*i:2.8+.02*i,y=1.0+(i%10)*.06,a=(i<10?-1:1);m.rod([x,y,-5.4-(i%5)*.11],[x+a*-.32+.2*sin(i*3),y+.3+.2*sin(i*5),-5.2-(i%5)*.13],.045,.004,i%2?'8c9a94':'5d5248',WOOD,4)}});
  const foam=make('Broken water',zero,m=>{
   const r=rng(581);
@@ -175,10 +215,6 @@ export function octopus(ctx,{mast,far}){
   for(const [o,p,a,f] of arms){o.rotation.set(a*sin(time*.8+f),0,a*1.3*sin(time*.63+f));o.position.set(p[0],p[1]-6.2*after,p[2]);o.visible=after<.98}
   foam.visible=after<.98;foam.scale.y=1+.157*sin(time*2.7)+recoil*.969;
   slam.visible=hit&&k<.97;
-  if(hit){
-   // Rear up, fall on the strip, lie there, and slide back.
-   const c=b.cell(e.from),rise=smooth(0,.24,k),fall=smooth(.27,.4,k)**2,back=smooth(.68,.97,k),mean=.102+.38*c.level;
-   slam.position.set(c.x,mix(-3,mean+.04,rise)-3.4*back,-5.95);slam.rotation.x=-1.25*(1-fall)*rise-.5*back+(k>.4&&k<.5?-.05*sin((k-.4)*10*PI):0);
-  }
+  if(slam.visible)strike(e,k);
  });
 }
