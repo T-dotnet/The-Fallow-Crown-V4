@@ -1,3 +1,4 @@
+import {cadence as frameCadence} from './frame-cadence.mjs';
 import {icon} from './icons.mjs';
 import {filmWebGL} from '../v5/webgl.mjs';
 import {isV4} from '../v3/routes.mjs';
@@ -88,7 +89,8 @@ export async function playReel(reel,options={},prepare=buildStage){
  const lifecycle=new AbortController(),listen=(el,key,fn,opts={})=>
   el.addEventListener(key,fn,{...opts,signal:lifecycle.signal});
  let finish,done=false,ready=false,paused=false,drag=false,stage,still=false;
- let playhead=0,previous=null,raf=0,stamp=null,lastDraw=0,lastUI=0,stallTimer,recovery;
+ const frameDue=frameCadence();
+ let playhead=0,previous=null,raf=0,stamp=null,lastUI=0,stallTimer,recovery;
  const score=createScore(reel,options,()=>playhead,sound);
  const settled=new Promise(resolve=>finish=resolve);
  function close(result){
@@ -231,7 +233,7 @@ export async function playReel(reel,options={},prepare=buildStage){
   // Web Audio keeps running across long frames. Rejoin the current
   // caption without replaying its accompanying music or Foley.
   if(elapsed>.4&&previous?.caption&&previous===shotAt(reel,playhead))score.speech.play(previous);
-  if(now-lastDraw>=1000/(reduce||still?12:32)){draw();lastDraw=now}
+  if(frameDue(now,false,reduce||still?12:60))draw();
   request();
  }
  function control(key){

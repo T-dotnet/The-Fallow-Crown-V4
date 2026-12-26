@@ -1,3 +1,4 @@
+import {cadence as frameCadence} from '../../shrine/frame-cadence.mjs';
 // The wardrobe uses the battle rig and its actual attach points. A preview
 // only swaps meshes here. No campaign or combat state enters the renderer.
 import {makePaint} from '../../shrine/lacquer.mjs';
@@ -49,11 +50,12 @@ export async function portrait(canvas,controls){
 
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const prefs=viewSettings('2','auto');
- let key='',width=1,height=1,orbit=0,zoom=1,lift=0,dirty=true,last=-Infinity,frame;
+ let key='',width=1,height=1,orbit=0,zoom=1,lift=0,dirty=true,frame;
+ const frameDue=frameCadence();
  function draw(now){
   frame=null;
   if(document.hidden||!key||art.gl.getContext().isContextLost())return;
-  if(dirty||now-last>=1000/24){
+  if(frameDue(now,dirty,30)){
    const reduce=prefs.reduce,time=reduce?0:now*.001;
    const view=portraitView(width,height,{right:0,bottom:0},zoom,lift);
    const {mara}=units;
@@ -61,7 +63,6 @@ export async function portrait(canvas,controls){
    mara.root.rotation.y=.11+orbit;
    animate(mara,time,null,1,{reduce});
    art.draw({...view,time,redraw:dirty});
-   last=now;
    dirty=false;
    canvas.dataset.fitting=key;
   }

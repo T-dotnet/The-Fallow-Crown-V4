@@ -117,7 +117,7 @@ export function createStage(art){
   const artID=all?undefined:options.artID,t=clamp(options.t??0);
   const plan=composition(all,width,height),lamps=backdrop(plan);
   const view=viewpoint(plan,width,height,{...options,hero,action});
-  const time=seconds(hero,action,artID)*t;
+  const time=(options.phase??0)+seconds(hero,action,artID)*t;
   u.focus.value=all?.228:.473;
   u.hit.value=0;
   u.energy.value.set(.31,.185,.046);
@@ -135,7 +135,7 @@ export function createStage(art){
    // Sample at the original board scale, then move the entire performance
    // onto a plinth. This keeps the IK, foot contacts and weapon trace in
    // the same frame whether the viewer turns around or seeks backwards.
-   const take=sample(rig,who,action,t,u,artID);
+   const take=sample(rig,who,action,t,u,artID,time);
    const yaw=turn+(all?.26:.487);
    rig.root.position.set(...p);
    rig.root.rotation.y=yaw;

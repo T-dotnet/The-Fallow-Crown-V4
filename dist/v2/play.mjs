@@ -1,3 +1,4 @@
+import {cadence as frameCadence} from '../shrine/frame-cadence.mjs';
 import {diorama} from '../v5/reactions.mjs';
 import {browseTargets} from '../v5/move-preview.mjs';
 import {step as stepLoad,fail as failLoad} from './acts/arrival.mjs';
@@ -50,7 +51,7 @@ advance('hud');
 const active=s=>s.units.find(a=>a.id===s.active);
 const living=(s,id)=>s.units.find(a=>a.at===id&&a.hp&&!a.safe&&!a.yielded);
 const sound={skin:'plank',steal:'lantern',sunder:'bash',relief:'lantern',seal:'frost',relay:'plank',prism:'lightning',spill:'weather',hour:'beacon',deluge:'beacon',veyrahour:'beacon',writ:'lantern',charge:'bash',decree:'lightning',hammer:'bash',hook:'spear',dressing:'lantern',oath:'beacon',salt:'lantern',balm:'lantern',tonic:'lantern',ring:'beacon',repair:'plank',pin:'arrow',volley:'arrow',fire:'ember',cleave:'strike',storm:'lightning',slam:'bash',tide:'weather',rally:'lantern',interrupt:'guard'};
-let world,intro,size=[0,0],dirty=true,stamp=0,play=null,clock=2.15,lastDraw=-Infinity;
+let world,intro,size=[0,0],dirty=true,stamp=0,play=null,clock=2.15;
 const display=battleResolution((w,h,scale,mode)=>world.resize(w,h,scale,mode));
 const cam={zoom:1,yaw:mainView.yaw,x:0,z:0};
 let bounds={},glide=null,locked=null,keyboard=false,lastCursor='',selection;
@@ -206,6 +207,7 @@ function step(){
  }
  dirty=true;
 }
+const frameDue=frameCadence();
 function update(now){
  if(document.hidden)return;
  const dt=stamp?clamp((now-stamp)*.001,0,.115):0;stamp=now;
@@ -224,9 +226,9 @@ function update(now){
  if(display.frame(now,capture||vm.reduce||hud.paper.open,presenting,cine.active))dirty=true;
  // A 48 Hz cutoff discards alternate animation frames on 60 Hz displays.
  // Follow the display during movement, keeping the idle water on its budget.
- const frameTime=capture?Infinity:play?0:vm.reduce?Infinity:vm.high?1000/26:1000/20;
  const moved=vm.cursor!==lastCursor;
- if(!dirty&&!moved&&now-lastDraw<frameTime)return;
+ if(!dirty&&!moved&&(capture||!play&&vm.reduce))return;
+ if(!frameDue(now,dirty||moved||play,vm.high?30:20))return;
  const clip=play?{event:play.event,progress:clamp(play.elapsed/play.length)}:null;
  play?.track?.(clip.progress);
  const tactical=presenting?intro.view(size,cam):view(),state=play?.frame||vm.state,settling=focus.live;
@@ -246,7 +248,7 @@ function update(now){
  world.draw({state,time:clock,view:displayed,clip,mode:presenting||bare?'':vm.mode,target:bare?'':target,reduce:vm.reduce,redraw:dirty,clean:presenting||bare||vm.clean,bare});
  display.rendered(now);
  if(!presenting&&!bare&&(clip||dirty||moved||settling))hud.place(vm,world,state,clip);
- dirty=false;lastDraw=now;lastCursor=vm.cursor;
+ dirty=false;lastCursor=vm.cursor;
 }
 function loop(now){automate(now);update(now);requestAnimationFrame(loop)}
 function resize(){

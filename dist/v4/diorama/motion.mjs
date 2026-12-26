@@ -2,7 +2,7 @@
 // sampled first; cloth lag, breath and hit timing are laid over it and taken
 // off again before the next sample, so nothing can build up.
 import {Vector3,Quaternion,Euler} from '../../shrine/vendor/three.module.min.js';
-import {clamp,sin} from '../../shrine/forge.mjs';
+import {clamp,sin,smooth} from '../../shrine/forge.mjs';
 
 export const impact=.46;
 const melee=new Set(['strike','parry','cleave','slam','bash','hammer','hook']);
@@ -10,9 +10,13 @@ const melee=new Set(['strike','parry','cleave','slam','bash','hammer','hook']);
 // contact. Contact itself stays on the same frame, so sound and damage agree.
 export function timing(t){
  if(t<=0||t>=1)return clamp(t);
- if(t<impact){const x=t/impact;return impact*(x+.56*sin(6.283185*x)/6.283185)}
- const y=(t-impact)/(1-impact);
- return impact+(1-impact)*(y-.74*sin(6.283185*y)/6.283185);
+ // Fade the retiming at the joins. Both sides of the hit now have
+ // unit velocity instead of dropping from 1.56 to .26 in one sample.
+ const before=t<impact,span=before?impact:1-impact;
+ const phase=(before?t:t-impact)/span;
+ const weight=before?.48:-.54;
+ const envelope=smooth(0,.18,phase)*(1-smooth(.82,1,phase));
+ return t+span*weight*envelope*sin(2*Math.PI*phase)/(2*Math.PI);
 }
 export function weigh(clip){
  const e=clip?.event;
@@ -39,10 +43,13 @@ function goal(x,z,t,c,forward,across,spin){
   clamp(-.06*across-.035*spin+.045*wind*c,-.17,.17)];
 }
 export function secondary(units){
- const world=new Vector3(),turn=new Quaternion(),euler=new Euler(),pivot=new Vector3();
- const saved=[],state=new Map();
- let last=null;
- function keep(o){saved.push([o,o.position.clone(),o.quaternion.clone()])}
+ const turn=new Quaternion(),euler=new Euler(),pivot=new Vector3();
+ const saved=[],state=new WeakMap();
+ let last=null,count=0;
+ function keep(o){
+  const pose=saved[count]??={position:new Vector3(),rotation:new Quaternion()};
+  count++;pose.part=o;pose.position.copy(o.position);pose.rotation.copy(o.quaternion);
+ }
  function swing(o,height,x,z){
   keep(o);
   turn.setFromEuler(euler.set(x,0,z));pivot.set(0,height,0);
@@ -50,20 +57,25 @@ export function secondary(units){
   o.quaternion.premultiply(turn);
  }
  function restore(){
-  while(saved.length){const [o,p,q]=saved.pop();o.position.copy(p);o.quaternion.copy(q)}
+  while(count){
+   const pose=saved[--count],o=pose.part;
+   o.position.copy(pose.position);o.quaternion.copy(pose.rotation);pose.part=null;
+  }
  }
  function tick(time,reduce,s,clip){
-  const dt=last===null?0:time-last;last=time;
-  if(reduce)return;
+  if(reduce){last=null;return}
+  const dt=last===null?0:time-last;
+  const reset=last===null||dt<0||dt>.25;
+  last=time;
   for(const a of s.units){
    const unit=units[a.id];
    if(!unit?.torso||!unit.neck||!unit.root.visible||a.hp<=0)continue;
    const r=unit.root,yaw=r.rotation.y;
    let m=state.get(unit);
-   if(!m||dt<0||dt>.25){m={x:r.position.x,z:r.position.z,yaw,back:0,side:0,dback:0,dside:0};[m.back,m.side]=goal(m.x,m.z,time,Math.cos(yaw),0,0,0);state.set(unit,m)}
+   if(!m||reset){m={x:r.position.x,z:r.position.z,yaw,back:0,side:0,dback:0,dside:0};[m.back,m.side]=goal(m.x,m.z,time,Math.cos(yaw),0,0,0);state.set(unit,m)}
    // Two damped springs. Split long frames so slow devices stay stable.
-   const n=Math.max(1,Math.ceil(dt/.012)),h=dt/n;
-   if(dt>0){
+   if(!reset&&dt>0){
+    const n=Math.ceil(dt/.012),h=dt/n;
     const vx=(r.position.x-m.x)/dt,vz=(r.position.z-m.z)/dt;
     const spin=Math.atan2(Math.sin(yaw-m.yaw),Math.cos(yaw-m.yaw))/dt;
     const c=Math.cos(yaw),q=Math.sin(yaw),forward=vx*q+vz*c,across=vx*c-vz*q;
@@ -80,10 +92,12 @@ export function secondary(units){
     swing(tail,.36,clamp(m.back*1.5+.03*sin(time*3.1+i*1.9),-.16,.4),clamp(m.side*1.6+.035*sin(time*2.4+i*2.3),-.3,.3));
    // Breath and a slow shift of the head, only while standing by.
    const e=clip?.event;
-   if(e&&(e.actor===a.id||e.hits?.some(v=>v.id===a.id)))continue;
+   const busy=e&&(e.actor===a.id||e.hits?.some(v=>v.id===a.id));
+   const rest=busy?1-smooth(0,.14,clip.progress)+smooth(.82,1,clip.progress):1;
+   if(!rest)continue;
    const beat=time*1.55+m.x*3.7;
-   swing(unit.torso,0,.011*sin(beat),.006*sin(beat*.5+1));
-   swing(unit.neck,0,-.013*sin(beat-.5),.012*sin(time*.43+m.z*2));
+   swing(unit.torso,0,.011*rest*sin(beat),.006*rest*sin(beat*.5+1));
+   swing(unit.neck,0,-.013*rest*sin(beat-.5),.012*rest*sin(time*.43+m.z*2));
   }
  }
  return {restore,tick};

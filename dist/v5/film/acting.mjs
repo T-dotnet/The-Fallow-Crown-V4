@@ -99,14 +99,23 @@ export function createDirector({cast,anchors={},voices={},shots,voice}){
   const speaking=answers(name,speakerOf(shot));
   const track=voice?.(shot);
   const at=track?track.offset+local:0;
-  const level=speaking&&track&&!reduce?mouthLevel(track.key,at):0;
-  const accent=level?stress(track.key,at):0;
+  // A syllable is faster than a head nod. Sample a short window of the
+  // recording so a hard consonant cannot snap the chin up for one frame.
+  let level=0,accent=0;
+  if(speaking&&track&&!reduce){
+   const fade=bump(local,0,.10,shot.duration-.14,shot.duration);
+   for(let i=-2;i<=2;i++){
+    const sample=at-.035+i/30,weight=fade*(3-Math.abs(i))/9;
+    level+=weight*mouthLevel(track.key,sample);
+    accent+=weight*stress(track.key,sample);
+   }
+  }
   return {local,speaking,spoken:reading(lineOf(shot)),at,level,accent};
  }
  // Mouths stay as painted. Only the brows and lids move on a line.
  function expression(name,{local,speaking,spoken,accent},shot,time,reduce){
   const felt=speaking?1:.42;
-  const ease=reduce?1:smooth(0,.4,local);
+  const ease=reduce?1:bump(local,0,.4,shot.duration-.30,shot.duration);
   return {
    level:0,
    brow:clamp(spoken.brow*felt*ease-.55*accent,-1,1),
@@ -131,11 +140,16 @@ export function createDirector({cast,anchors={},voices={},shots,voice}){
   if(!heads.has(authored)){
    const now=bearing(actor,position(focusFor(name,shot.index)));
    const before=shot.index?bearing(actor,position(focusFor(name,shot.index-1))):[0,0];
-   const turn=reduce?1:smooth(.08,.62,local),weight=speaking?.55:.78;
-   const yaw=(before[0]+(now[0]-before[0])*turn)*weight;
-   const pitch=(before[1]+(now[1]-before[1])*turn)*weight;
-   neck.rotation.y+=yaw*.76;torso.rotation.y+=yaw*.2;
-   neck.rotation.x+=pitch;
+   // Blend both the direction and the attention of the preceding line.
+   // The listener's shoulders follow a fraction behind their gaze.
+   const previous=answers(name,speakerOf(shots[shot.index-1]))?.55:.78;
+   const weight=speaking?.55:.78;
+   const look=reduce?1:smooth(.06,.52,local);
+   const follow=reduce?1:smooth(.15,.70,local);
+   const turn=(axis,t)=>before[axis]*previous*(1-t)+now[axis]*weight*t;
+   neck.rotation.y+=turn(0,look)*.76;
+   torso.rotation.y+=turn(0,follow)*.2;
+   neck.rotation.x+=turn(1,look);
   }
 
   if(!reduce){
@@ -152,7 +166,7 @@ export function createDirector({cast,anchors={},voices={},shots,voice}){
     // One listener in three or so answers the end of a line with a nod.
     if((seed(name)+shot.index)%3===0){
      const t=local-duration*.72;
-     neck.rotation.x+=.13*bump(t,0,.16,.18,.44);
+     neck.rotation.x+=.13*bump(t,0,.16,.18,.44)*smooth(0,.15,duration-local);
     }
    }
   }

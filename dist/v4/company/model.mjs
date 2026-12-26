@@ -146,7 +146,7 @@ export function createStage(art,profile){
     fx.ring(mark,.78,.044,gilt,.97,64)
     fx.ring(mark,.71,.021,foil,.95,64)
    }else if(all&&who===options.hover)fx.ring(shift(p,0,.01),.76,.032,foil,.94,64)
-   const take=sample(rig,who,action,t,u,artID);
+   const take=sample(rig,who,action,t,u,artID,options.clockFor?.(who));
    const yaw=(options.turns?.[who]??turn)+(all?.26:.487);
    rig.root.position.set(...p);
    rig.root.rotation.y=yaw;

@@ -1,3 +1,4 @@
+import {cadence as frameCadence} from '../../../shrine/frame-cadence.mjs';
 // The village as a model on a table you can walk around. Drag turns it, a
 // pinch or the wheel zooms, and a drag while close moves along the quays.
 import {densityChanges,villageQuality} from '../../../shrine/resolution.mjs';
@@ -11,7 +12,7 @@ export async function makeWorld(canvas,reduce=false,quality,decorate){
  const art=await makePaint(canvas);
  const maps=new Map(),params=new URLSearchParams(location.search),single=params.has('capture');
  let scene=null,place='',room='',view=null,desired=null,from=null,began=0,length=1,token=0;
- let turn={...homeTurn},pan=[0,0,0],zoom=1,dirty=true,frame=0,last=0,depth;
+ let turn={...homeTurn},pan=[0,0,0],zoom=1,dirty=true,frame=0,depth;
  async function screen(key,north=false){
   const next=north?'loafbridge':'reedmarket',mine=++token;
   if(!maps.has(next)){
@@ -56,7 +57,6 @@ export async function makeWorld(canvas,reduce=false,quality,decorate){
  }
  function render(now,take){
   if(!scene||!desired)return;
-  last=now;
   const t=from?clamp((now-began)/length):1;
   if(t>=1)from=null;
   view=take?.view?{...desired,...take.view}:from?blendView(from,desired,1-(1-t)**3):desired;
@@ -74,9 +74,10 @@ export async function makeWorld(canvas,reduce=false,quality,decorate){
   signs();dirty=false;request();
  }
  function request(){if(!frame&&!single&&scene&&!document.hidden&&(!reduce||from||dirty))frame=requestAnimationFrame(loop)}
+ const frameDue=frameCadence();
  function loop(now){
   frame=0;if(!scene||document.hidden)return;
-  if(dirty||from||now-last>1000/30)render(now);
+  if(frameDue(now,dirty||from,30))render(now);
   request();
  }
  function signs(){

@@ -76,11 +76,11 @@ function fitCloth(joint,x,y,z,shape,sign){
 // Sample each shoulder from its unmoved pivot on every pose. Rewinding a
 // cut or tracing a blade must give the same reach as continuous playback.
 function shoulderMotion(arms){
- const base=arms.map(arm=>arm.shoulder.position.clone());
+ for(const arm of arms)arm.restShoulder=arm.shoulder.position.clone();
  return (p,t,active)=>{
   const action=active?smooth(0,.17,t)*(1-smooth(.74,.99,t)):0;
   for(let i=0;i<arms.length;i++){
-   const {shoulder,sign}=arms[i],at=base[i],goal=sign===1?p.hand:p.left;
+   const {shoulder,sign,restShoulder:at}=arms[i],goal=sign===1?p.hand:p.left;
    const reach=smooth(.13,.42,goal.z),rise=smooth(.2,.54,goal.y);
    const swing=smooth(.22,.51,Math.abs(goal.x)),breath=Math.sin(p.clock*1.91+.4*sign);
    shoulder.position.set(

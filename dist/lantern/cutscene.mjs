@@ -1,3 +1,4 @@
+import {cadence as frameCadence} from '../shrine/frame-cadence.mjs';
 import {soundtrack} from './film-score.mjs';
 import {byId,ending as conclusions,limits} from './story.mjs';
 import {voiceClip} from './voices/index.mjs';
@@ -318,7 +319,8 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
  const action=cmd=>q('[data-film="'+cmd+'"]');
  const life=new AbortController(),{signal}=life;
  const listen=(el,key,fn)=>el.addEventListener(key,fn,{signal});
- let world,generation=0,started=false,paused=false,drag=false,raf=0,stamp=null,lastDraw=-1,heldView;
+ const frameDue=frameCadence();
+ let world,generation=0,started=false,paused=false,drag=false,raf=0,stamp=null,heldView;
  let time=0,shot=plan.shots[0],displayed,aspect=1,still=false,waiting=false,illustrated=false,recovery;
  function playing(){return started&&!waiting&&!paused&&!drag&&!recovery&&!document.hidden&&!signal.aborted}
  function change(cmd,label,glyph,words=false){
@@ -438,7 +440,7 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
   const elapsed=Math.max(0,(now-(stamp??now))/1000);stamp=now;
   time+=Math.min(.4,elapsed);
   if(time>=plan.duration){finish();return}
-  if(now-lastDraw>=1000/(still||reduce?16:32)){draw(false,elapsed>.4);lastDraw=now}
+  if(frameDue(now,false,reduce||still?16:60))draw(false,elapsed>.4);
   raf=requestAnimationFrame(loop);
  }
  function resume(){

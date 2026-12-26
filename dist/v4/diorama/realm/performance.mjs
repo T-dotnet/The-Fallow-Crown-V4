@@ -81,9 +81,11 @@ function shoot(p,t){
  p.y-=.030*set+.014*lower;p.z+=-.030*set-.028*kick;p.lean+=-.035*set-.055*kick+.03*lower;
  p.turn+=.05*kick;p.flex+=.12*kick;p.trail=(p.trail||0)-.09*kick;
 }
-function travel(p,t){
- // Fall into the first stride and sit back into the last.
- const go=arc(t,.0,.07,.10,.24),stop=arc(t,.80,.92,.94,1);
+function travel(p,t,route){
+ // Time the lean and braking by footfalls so a long route does not
+ // stretch them over several tiles. Without a plan use clip progress.
+ const go=arc(route?.start??t*4,0,.28,.40,.96);
+ const stop=arc(route?.remain??(1-t)*4,0,.24,.32,.80);
  p.lean+=.085*go-.10*stop;p.pitch-=.05*go-.05*stop;p.y-=.024*go+.022*stop;p.flex+=.10*go+.12*stop;
 }
 function wounded(p,k,clock){
@@ -97,7 +99,7 @@ function enrich(a,p,e,t,options){
   if(swings.has(kind)&&!p.blocked)blow(p,t,kind);
   else if(kind==='arrow'||kind==='spit')shoot(p,t);
   else if(spells.has(kind))cast(p,t);
-  else if(kind==='move'||kind==='enemy-move')travel(p,t);
+  else if(kind==='move'||kind==='enemy-move')travel(p,t,options.footing);
  }
  if(!c)return;
  if(!kind&&c.harm)stagger(a,p,t,c);

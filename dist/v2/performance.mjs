@@ -202,9 +202,11 @@ const pivot=new Vector3(),toward=new Vector3(),aside=new Vector3();
 function boathook(a,p,t){
  p.grip=0;
  const drive=arc(t,.216,.428,.49,.767);
- if(!drive)return;
+ const sweep=arc(t,.157,.257,.257,.418);
+ if(!drive&&!sweep)return;
  const scale=a.root.scale.x,head=a.sword.userData.tipY;
- const arm=a.arms[1],shoulder=arm.shoulder.position;
+ // A fitted shoulder still has its previous pose until IK runs.
+ const arm=a.arms[1],shoulder=arm.restShoulder??arm.shoulder.position;
  const span=-arm.elbow.position.y-arm.hand.position.y-.00001;
  const lunge=drive*smooth(1.32,2,p.reach);
  const steep=lunge*smooth(.46,.76,Math.abs(p.rise));
@@ -230,6 +232,10 @@ function boathook(a,p,t){
  pivot.copy(shoulder).addScaledVector(toward,along)
   .addScaledVector(aside,Math.sqrt(Math.max(0,limit*limit-along*along)));
  p.hand.lerp(pivot,drive);
+ // Carry the crook around the outside of the shoulder before reaching
+ // across the body. A straight line through the socket flips the elbow.
+ p.hand.lerp(aside.set(.468,.244,.056),sweep);
+ p.aim*=smooth(.314,.411,t);
 }
 
 // Ferryman's Oath has a physical fulcrum. Ease the raised oar down onto
@@ -268,6 +274,8 @@ function trade(a,p,e,kind,t){
   p.left.z+=.043*mill*raise-.036*catchUp;
   roll(p.sword,-.137*mill*raise,-.12*catchUp,.136*rest);
  }else if(a.id==='scout'&&kind==='spear'){
+  const swing=arc(t,.177,.267,.267,.394);
+  p.hand.lerp(aside.set(.417,.247,.032),.72*swing);
   const pull=e.order==='hook'?1:.43;
   p.turn+=.117*pull*gather-.166*pull*catchUp;
   p.look+=-.123*pull*gather+.145*pull*catchUp;

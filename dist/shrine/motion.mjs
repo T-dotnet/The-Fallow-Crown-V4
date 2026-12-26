@@ -716,7 +716,7 @@ function live(p,{calm=0,ready=0,hurt=0,cheer=0}){
  p.hand.y+=calm*.032*late;p.hand.x+=calm*.012*sway;
  p.left.y+=calm*.028*sin(t*2.15-1.1);p.left.z+=calm*.012*breath;
  // Whoever holds the turn springs lightly on bent knees, weapon forward.
- const spring=abs(sin(t*3.5));
+ const spring=sin(t*3.5)**2;
  p.y+=ready*(.026*spring-.034);
  p.lean+=ready*.075;p.pitch-=ready*.06;
  p.hand.y+=ready*(.035+.02*spring);p.hand.z+=ready*.045;
@@ -729,7 +729,7 @@ function live(p,{calm=0,ready=0,hurt=0,cheer=0}){
  p.hand.y-=hurt*(.085-.02*pant);p.left.y-=hurt*(.06-.02*pant);
  // The field is won. Raise the tool to the sky and pump it.
  if(!cheer)return;
- const pump=max(0,sin(t*4.4));
+ const pump=max(0,sin(t*4.4))**2;
  p.y+=cheer*.045*pump;
  p.lean-=.11*cheer;p.pitch-=.2*cheer;
  p.hand.lerp(V(.33,.56+.09*pump,.16),cheer);
@@ -827,8 +827,9 @@ function plant(a,p,aside){
   forward+=p.jump*(lead?.218:-.183)+p.kick*(lead?.096:-.116);
   width+=p.kick*(lead?.173:.025);
   if(p.display){
-   width=sign*p.display;
-   forward=sign*(p.display-.048);
+   const weight=p.fittingWeight??1;
+   width=mix(width,sign*p.display,weight);
+   forward=mix(forward,sign*(p.display-.048),weight);
   }
   const airborne=.146*p.weight*lift*lift+p.jump*(lead?.145:.182)+p.kick*(lead?.047:.128)+(lead&&p.leadLift||0);
   const step=p.feet?.[i];
@@ -845,7 +846,8 @@ function plant(a,p,aside){
   // Lower the hips before the rear leg overextends on a long thrust.
   const hip=thigh.position.clone().applyQuaternion(rig.quaternion);
   const reach=span-.0015,dx=rig.position.x+hip.x-ankle.x,dz=rig.position.z+hip.z-ankle.z;
-  const splay=p.display?(lead?.152:.586):.182+.29*land+p.rest*(lead?.247:-.068);
+  const toe=.182+.29*land+p.rest*(lead?.247:-.068);
+  const splay=p.display?mix(toe,lead?.152:.586,p.fittingWeight??1):toe;
   const pitch=.293*p.weight*lift*stride-.238*p.jump+(lead&&p.leadPitch||0);
   const boot=step?quat(step.pitch,step.turn):quat(mix(pitch,-1.16,land),sign*splay,sign*.067*land);
   ankle.y=max(ankle.y,(step?.floor??0)+clearance(a.legs[sign>0?1:0].foot,boot)+(step?.roll?step.lift:0));
@@ -965,7 +967,10 @@ function reach(a,p){
    // Roll around the hilt until the wrist meets the base of the palm.
    // This keeps the blade's direction fixed as the forearm follows it.
    const fore=DOWN.clone().applyQuaternion(inv(hand.quaternion));
-   hand.rotateY(Math.atan2(fore.x,fore.z));
+   // As the weapon passes the forearm, atan2 can cross its branch cut.
+   // Begin with a loose grip and close the palm once the hilt is home.
+   const closure=smooth(.52,1,p.fittingWeight??1);
+   if(closure)hand.rotateY(Math.atan2(fore.x,fore.z)*closure);
   }
  }
 }
@@ -1185,6 +1190,19 @@ export function animate(a,time,event=null,progress=1,options={}){
   }
  }
  if(!reduce&&!freeze)options.perform?.(a,p,e,t,options);
+ // Rejoin the wardrobe stance through the joint targets, before IK.
+ // Preserve the authored contact and any completed fall.
+ if(a.fitting&&id==='mara'&&event&&!reduce&&!dead){
+  const weight=1-smooth(0,.18,t)+smooth(.8,1,t);
+  if(weight){
+   const rest=stance(a,clock);present(a,rest);
+   for(const key of ['x','y','z','lean','turn','tilt','pitch','look','roll','rest'])
+    p[key]=mix(p[key],rest[key],weight);
+   p.hand.lerp(rest.hand,weight);p.left.lerp(rest.left,weight);
+   p.sword.slerp(rest.sword,weight);p.shield.slerp(rest.shield,weight);
+   p.display=rest.display;p.fittingWeight=weight;
+  }
+ }
  // A blow that will kill has not landed yet, so the idle life lets go only
  // as the body does.
  const vigour=1-collapseTime;

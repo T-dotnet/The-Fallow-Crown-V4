@@ -28,8 +28,14 @@ export function settle(s,events,rested){
   if(Math.abs(Math.atan2(Math.sin(u.face-v.face),Math.cos(u.face-v.face)))>.01)turn[u.id]=u.face;
   if(dazed(played,v)!==dazed(rested,u))(dazed(rested,u)?slump:rouse).push(u.id);
  }
- if(!rouse.length&&!slump.length&&!Object.keys(turn).length)return events;
- return [...events.slice(0,-1),{...events.at(-1),turn,rouse,slump}];
+ // Let the outgoing hero relax while the incoming one takes the lead.
+ // Keep this visual cue off the simulation and its undo snapshots.
+ const next=rested.result?null:rested.active;
+ const handoff=played.active!==next;
+ if(!handoff&&!rouse.length&&!slump.length&&!Object.keys(turn).length)return events;
+ const last={...events.at(-1),turn,rouse,slump};
+ if(handoff)last.nextReady=next??null;
+ return [...events.slice(0,-1),last];
 }
 // A battle decided after the tide ends before the rules reach the new
 // round, which leaves the guards flagged though the tide took them down.

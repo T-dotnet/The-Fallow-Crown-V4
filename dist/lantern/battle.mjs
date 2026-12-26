@@ -1,3 +1,4 @@
+import {cadence as frameCadence} from '../shrine/frame-cadence.mjs';
 import {board,rules} from '../v2/edition.mjs';
 import {isV4} from '../v3/routes.mjs';
 import {duration} from '../v2/tempo.mjs';
@@ -66,7 +67,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  const changed=()=>{dirty=true};
  const intro=isV4()&&!saved&&!capture?
   (await import('../v4/ui/battle-intro.mjs')).battleIntro(canvas,ui,changed):null;
- let dirty=true,raf=0,last=0,previous=0,next=0,clock=2.31,size=[0,0],bounds={},run=null,clip=null,stopped=false;
+ let dirty=true,raf=0,previous=0,next=0,clock=2.31,size=[0,0],bounds={},run=null,clip=null,stopped=false;
  let world,marks,buffer,controls,watch,approach,elapsed=0,cine=noCinematic;
  const hud=makeHud(root.querySelector('#hud'),{edition,board,rules,order,select,go,camera:button=>lens.button(button),toggle,inspect});
  const modal=makeOverlay(root.querySelector('#overlay'),{edition,board,rules,go,toggle,restart,close});
@@ -260,7 +261,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
    const text=parts(ui.cursor,here?.name||tile.name,here&&here.hp+' HP',...threats);
    if(tileInfo.textContent!==text)tileInfo.textContent=text;
   }
-  dirty=false;last=now;
+  dirty=false;
  }
  function arrive(natural){
   approach(natural);approach=null;
@@ -268,6 +269,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   changed();
   if(!natural){sound.unlock();render()}
  }
+ const frameDue=frameCadence();
  function tick(now){
   if(stopped)return;
   raf=requestAnimationFrame(tick);
@@ -282,7 +284,8 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
    if(elapsed>=(board.heroic?3.2:approachDuration))arrive(true);
   }else if(!ui.open)update(dt);
   const resized=buffer.frame(now,!!ui.open||ui.reduce&&!ui.busy,!!intro?.open,cine.active);
-  if(!approach&&!dirty&&!resized&&!run&&!lens.sliding&&!optics?.moving&&(ui.reduce||now-last<33))return;
+  const moving=approach||dirty||resized||run||lens.sliding||optics?.moving;
+  if(!moving&&ui.reduce||!frameDue(now,moving,30))return;
   render(now);buffer.rendered(now);
  }
  let choices;

@@ -1,15 +1,5 @@
 import {rite} from './callings.mjs';
-// Keep idle frames on a 60 Hz time grid. Rounding every gap independently
-// made 60 Hz screens fall to 20 fps when timestamps straddled the cutoff.
-export function cadence(){
- const interval=1000/60;
- let due=0;
- return (now,force=false)=>{
-  if(!force&&now+.5<due)return false;
-  due=force||!due||now-due>=interval?now+interval:due+interval;
-  return true;
- };
-}
+export {cadence} from './frame-cadence.mjs';
 
 // A single expensive frame (typically a new spell shader) shouldn't jump
 // straight past the release. Keep a small, bounded catch-up window. A

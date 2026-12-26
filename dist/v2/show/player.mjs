@@ -1,3 +1,4 @@
+import {cadence as frameCadence} from '../../shrine/frame-cadence.mjs';
 import {icon} from '../../shrine/icons.mjs';
 import {metal,arch,chapterCorners,gildedSun,brocade} from '../../shrine/battle-ornaments.mjs';
 import {viewSettings} from '../preferences.mjs';
@@ -76,13 +77,14 @@ function update(){
  $('restore').hidden=!state.clean;
  timeline();refresh();
 }
+const frameDue=frameCadence();
 function draw(now){
  frame=null;
  if(busy||broken||document.hidden||guide.open){last=0;return}
  // Limit idle GPU use. Combat still samples the exact time, regardless of
  // how many frames the device was able to draw between two contacts.
  const dt=last?Math.max(0,now-last):0;
- if(dirty||dt>=(state.action==='idle'||state.hero==='all'?32:15)){
+ if(frameDue(now,dirty,state.action==='idle'?30:60)){
   const action=state.action;
   if(state.playing)stepClock(state,Math.min(.15,dt/1000));
   if(action!==state.action)update();

@@ -105,9 +105,11 @@ export function vitality(s,a,e,t){
  if(e?.kind==='guard'&&e.actor===a.id)guard=mix(guard,1,smooth(.04,.68,t));
  if(e?.kind==='tide')guard*=1-smooth(.59,1,t);
  if(e?.lower?.includes(a.id))guard*=1-smooth(.72,1,t);
+ let ready=+(s.active===a.id&&!s.result);
+ if(e?.nextReady!==undefined)ready=mix(ready,+(e.nextReady===a.id),smooth(.64,1,t));
  return {
   calm:calm*(1-.6*guard)*(1-won),
-  ready:hero&&s.active===a.id&&!s.result?calm*(1-guard)*(1-hurt):0,
+  ready:hero?ready*calm*(1-guard)*(1-hurt):0,
   hurt:hurt*calm*(1-won),
   cheer:won
  };

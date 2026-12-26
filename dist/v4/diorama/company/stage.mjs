@@ -1,3 +1,4 @@
+import {cadence as frameCadence} from '../../../shrine/frame-cadence.mjs';
 // Figures on the dais, the camera and the hands that move them. One figure
 // can act while the rest of the company keeps breathing behind it.
 import {makePaint} from '/shrine/lacquer.mjs';
@@ -16,7 +17,7 @@ export async function makeStage(canvas,{reduce=false,profile,dye,onframe}){
  const single=new URLSearchParams(location.search).has('capture');
  const art=await makePaint(canvas);
  let cast=[],hero='mara',open=false,action='idle',artID,began=0,spin={},turn={yaw:0,pitch:0},zoom=1,lift=0;
- let view=null,desired=null,from=null,start=0,length=700,frame=0,last=0,dirty=true;
+ let view=null,desired=null,from=null,start=0,length=700,frame=0,dirty=true;
  const stage=createStage(art,()=>profile()),{rigs}=stage;
  const fitted={};
  function mara(){
@@ -61,19 +62,22 @@ export async function makeStage(canvas,{reduce=false,profile,dye,onframe}){
  }
  function glide(ms=760){if(view&&!reduce&&!single){from=view;start=performance.now();length=ms}size();wake()}
  function render(now){
-  last=now;
   const t=from?clamp((now-start)/length):1;if(t>=1)from=null;
   view=from?blendView(from,desired,1-(1-t)**3):desired;
   let u=0;
-  if(action!=='idle'){u=(now-began)/(1000*seconds(hero,action,artID));if(u>=1){action='idle';u=0;glide(500)}}
+  if(action!=='idle'){u=Math.max(0,now-began)/(1000*seconds(hero,action,artID));if(u>=1){action='idle';u=0;glide(500)}}
   const clock=single||reduce?1.7:now/1000;
   const mine=place(hero);
   direct(open?[mine]:cast,view);
-  const {time}=stage.frame({width:innerWidth,height:innerHeight,party:[],roster:[],hero:open?hero:'all',selected:hero,action,artID,t:action==='idle'?.08:u});
+  // The performer keeps the same breath and gaze through a demonstration.
+  const phase=id=>clock+cast.findIndex(c=>c.id===id)*1.37;
+  stage.frame({clockFor:phase,width:innerWidth,height:innerHeight,party:[],roster:[],hero:open?hero:'all',selected:hero,action,artID,t:action==='idle'?.08:u});
   for(const {id,p,yaw} of cast){
    if(id.startsWith('open'))continue;
    const rig=prepare(id);rig.root.visible=true;
-   if(id!==hero||action==='idle')sample(rig,id,'idle',(clock+cast.findIndex(c=>c.id===id)*1.37)/5,art.u);
+   // The stage has posed every visible station. Only the background
+   // company needs another pass during a single-character close-up.
+   if(open&&id!==hero)sample(rig,id,'idle',0,art.u,undefined,phase(id));
    rig.root.position.set(...p);rig.root.rotation.y=yaw+(spin[id]||0)+(open&&id===hero?.18:0);
   }
   const set=art.u;set.sea.value=seaLevel;set.night.value=.42;set.focus.value=open?.42:.23;
@@ -84,9 +88,10 @@ export async function makeStage(canvas,{reduce=false,profile,dye,onframe}){
  }
  const {sin,cos}=Math;
  function wake(){dirty=true;if(!frame&&!document.hidden)frame=requestAnimationFrame(loop)}
+ const frameDue=frameCadence();
  function loop(now){
   frame=0;if(document.hidden||!cast.length)return;
-  if(dirty||from||action!=='idle'||now-last>1000/30)render(now);
+  if(frameDue(now,dirty||from||action!=='idle',open?60:30))render(now);
   if(!single&&(!reduce||from||action!=='idle'))frame=requestAnimationFrame(loop);
  }
  // A figure answers anywhere between its feet and its crown, with room

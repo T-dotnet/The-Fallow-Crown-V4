@@ -65,9 +65,9 @@ export function seconds(hero,action,artID){
  return times[Math.floor(times.length/2)];
 }
 
-export function sample(rig,hero,action,t,u,artID){
+export function sample(rig,hero,action,t,u,artID,clock){
  const {state,event,unit,seconds,order,civic}=rehearsal(hero,action,artID);
- const time=t*seconds;
+ const time=clock??t*seconds;
  const trail=pose({[unit.id]:rig},state,event,t,time,false,u);
  if(rig.civicTick)rig.civicTick({...unit,id:hero},civic,t,time,false);
  return {order,trail,origin:rig.root.position.toArray(),face:rig.root.rotation.y};
@@ -83,7 +83,7 @@ export function readOptions(search,reduce=false){
  };
  const rate=Number(q.get('speed'));
  const paused=q.has('t')||q.get('pause')==='1'||reduce;
- return {hero,action,t:number('t',paused&&action!=='idle'?.46:0,0,1),playing:!paused,
+ return {hero,action,phase:number('phase',0,0,1e9),t:number('t',paused&&action!=='idle'?.46:0,0,1),playing:!paused,
   speed:speeds.includes(rate)?rate:1,clean:q.get('clean')==='1',effects:q.get('fx')!=='0',
   artID:signature(hero,q.get('art'))?.id,turn:number('turn',0,-360,360)*Math.PI/180,
   zoom:number('zoom',1,.84,3.3),lift:number('lift',0,-3,3),pan:number('pan',0,-5,5),reel:q.get('reel')==='1'};
@@ -94,6 +94,7 @@ export function poseLink(url,state){
  link.search='';link.hash='';
  const q=link.searchParams;
  q.set('hero',state.hero);q.set('action',state.action);q.set('t',state.t.toFixed(6));
+ if(state.phase)q.set('phase',String(state.phase));
  if(state.artID)q.set('art',state.artID);
  if(!state.effects)q.set('fx','0');
  if(state.speed!==1)q.set('speed',state.speed);
@@ -112,6 +113,9 @@ export function stepClock(state,elapsed){
  state.t=Math.min(1,time/length);
  const rest=state.action==='defeat'?.77:state.action==='idle'?0:.266;
  if(time<length+rest)return;
+ // Keep breathing and gaze continuous across repetitions. The resting
+ // hold freezes the pose, so it contributes no time to the next take.
+ state.phase=(state.phase??0)+length;
  state.t=0;
  state.hold=0;
  if(state.reel){
