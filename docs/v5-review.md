@@ -1,36 +1,64 @@
-# V5 review · The Fallow Crown
+# The Fallow Crown · V5 playtest
 
-**Pending review.** The working branch is `codex/v5-improvements-review` in
-`T-dotnet/The-Fallow-Crown-V4`. The reference build is V5 at
-[01e3906](https://github.com/T-dotnet/The-Fallow-Crown-V4/commit/01e3906639316f80f8306e6b98bcb319cbd15a79).
-Keep this work separate from the game until the combined result is approved.
+The review branch is [codex/v5-improvements-review](https://github.com/T-dotnet/The-Fallow-Crown-V4/tree/codex/v5-improvements-review). Its campaign reference is [V5 at 46ec3e6](https://github.com/T-dotnet/The-Fallow-Crown-V4/commit/46ec3e63df4dd81dbb537fcc7e33ff33bde0c892). Keep this branch separate until the combined playtest is approved.
 
-## What to compare
+## What to look for
 
-| Area | In play | Up close |
-| --- | --- | --- |
-| Battlegrounds | Follow the safe route and find blocked tiles, flood edges, hazards and objectives before looking at the scenery. Check more than one act. | Keep the ink contours and watercolour washes. Preserve the local stone, timber, water, snow or furnace colours under the new surface detail. |
-| Enemies | Identify the enemy type, its facing and the square it occupies. The active unit’s gold halo should remain distinct from ornament. | Compare the profile with the portrait. Check the silhouette, planted feet, gear at the joints, paint in motion, and contact during strikes and falls. |
-| Gameplay and UX | Read the objective and turn order, preview an order, cancel it and confirm a different one. Check the action cost, remaining HP, focus and position. | Maintain the ink, gold and vermilion controls. Check touch targets, keyboard focus, text fit, reduced motion and the return from dialogue. |
+**The five Act maps stay painted.** Open the Act I map, select Overview, then Center. Try a different Act and check the covered roads and district close-ups. Both battlefield choices use the same five V5 paintings. The miniature map in the opening film belongs to the story.
 
-The [painting notes](../art/v4/PAINTINGS.md#battlefield-watercolours) and
-[Glassfen direction](../DIORAMA.md) establish the visual reference.
-Use the [packaged V5 campaign](../START-HERE.md#package-the-campaign)
-to judge the result. The older unbundled pages can use different models,
-materials and interfaces.
+**Battle maps changes the scenery during combat.** From the title, open Settings and look below Resolution. In Glassfen use the gold cog, choose Settings and look between Background blur and Graphics style. The [direct settings link](http://127.0.0.1:8050/game/menu.html?settings=battle-maps) also opens the control. Select Original V5, then switch back to Improved. Compare the skiff, water and landing at Glassfen. Check that the active unit, turn, party and objective stay in place. The gallery shares this setting while keeping practice saves separate.
 
-## Baseline
+**Battle view** defaults to Auto and selects 3D on supported phones. **Graphics style** changes the paint. Both are independent of Battle maps. Check visibility of the gold halo, safe paths and occupied squares in both styles. See the [painting notes](../art/v4/PAINTINGS.md#battlefield-watercolours) and [Glassfen art direction](../DIORAMA.md) for the visual references.
 
-- All 2,839 Node tests passed. The art checks decoded 44 gallery previews,
-  the five maps, 30 map close-ups, 52 chapter images, the campaign loading
-  paintings and all 25 dungeon and siege loading illustrations.
-- The eight siege cards loaded at 320, 390, 768 and 1,450 pixels wide. Recovery
-  from a short response, interrupted connection and server error also passed.
-- The [packager](../tools/stage-diorama.mjs) produced 512 files and
-  267,311,182 bytes. The limits are 512 files and 268,435,456 bytes.
-  This leaves 1,124,274 bytes and no extra file slots. Measure the combined
-  build before considering a release.
-- Count a phone test as a 3D pass only when the game canvas has an active
-  WebGL 2 context. A successful 2D recovery does not qualify. Chromium touch
-  emulation checks the layout and renderer choice. Physical device speed,
-  memory pressure and Safari still need separate evidence.
+| Review | Try this in the packaged game |
+| --- | --- |
+| Enemies | Use the title-screen cube. Choose [Thornback](http://127.0.0.1:8050/game/models.html?model=thorn), turn to the front and check the eyes, crown and muzzle. Try Head, Legs, Move and Attack. Compare the Briar Hound and Ferry Hound in profile. |
+| Dungeon and siege | Check the [Candle Hound](http://127.0.0.1:8050/game/models.html?model=candle) on the crypt stairs and the [Kennel Hound](http://127.0.0.1:8050/game/models.html?model=kennel) at the keep. Watch contact with the ground, shoulders, armour and paw placement. Inspect the Drowned Bell and Anvil Beetle in motion. |
+| First turn | Start [Glassfen](http://127.0.0.1:8050/game/first.html?journey=1). Preview F6, cancel and preview Guard. Cancel again and move to F6. Mara should have two action points. Reload and inspect the Warden from the turn order. |
+| Later turns | Move in a late battle, then open Tiles. Check remaining orders and Undo. In Harrow Keep, test Ram gate from M19. |
+| Film staging | Replay the prologue, Glassfen, Alder Ford, The Feast of Rain, The Salvage Bell, Sunstone Quarry and Lantern Gate. Check the first speaker, subtitle timing, Petar’s gesture and the Firebird’s flight. |
+
+## Integration notes
+
+Work from five parallel studies was adapted and combined on this branch. The hashes identify the integration commits in this repository.
+
+| Study | Relevant commits |
+| --- | --- |
+| Battlegrounds | `19fd976` added the scenery and map choice. `746b1ee` separated the map icon from Graphics style. `d88777f` carried the choice into the practice gallery. |
+| Enemy models | `f688314`, `7c8fd53`, `ec4de79` and `0efd400` changed the beasts and mechanical enemies. `ce8d6cd` integrated the 29-model viewer, combat poses and stair contact. |
+| Gameplay and controls | `d632d4e` added order previews, safe routes and remaining actions. |
+| Character animation | `948052e` and `2017d9f` adjusted support feet, stride, shoulders and attacks. |
+| Film animation | `123a218`, `7a2ab29` and `cf4be84` staged the prologue, opening shots and character performances. |
+
+The experimental relief atlas was removed in `6b7fd3b`. The original Act renderer, atlas plates and five paintings match the V5 reference. To verify this, run the following from the repository root.
+
+```sh
+git diff --exit-code 46ec3e6 HEAD -- dist/shrine/painted-atlas.mjs dist/shrine/atlas-plates.mjs \
+  dist/shrine/art/atlas.webp dist/shrine/art/winter-atlas.webp dist/varda/varda.webp \
+  dist/lantern/art/ward.webp dist/lantern/art/dam.webp
+```
+
+## Reproduce the checks
+
+Run `node --test` from the repository root. [Package and serve V5](../START-HERE.md#package-the-campaign) before running the browser checks. The commands assume Chromium and Playwright are available. Set `CHROMIUM` to the executable path when necessary. On Linux, set `QA_GL=mesa` to select the Mesa software renderer.
+
+```sh
+URL=http://127.0.0.1:8050/
+node tools/qa/v5-art.cjs "$URL"
+node tools/qa/v5-enemy-study.cjs "$URL" --phone
+node tools/qa/v5-enemy-study.cjs "$URL" --stills
+QA_SIZE=390x844 node tools/qa/v5-battles.cjs "$URL" --orders
+QA_SIZE=816x757 FILTER='^(glassfen|heroic-daybreak|siege-keep)$' node tools/qa/v5-battles.cjs "$URL" --maps
+QA_SIZE=320x568 node tools/qa/v5-battles.cjs "$URL" --maps --canvas
+FILTER='^(glassfen|ward-salvage|floor-4|siege-keep)$' node tools/qa/v5-battles.cjs "$URL" --canvas --auto
+```
+
+To compare scenery, capture both versions of each board with the same camera, time and battle state. Use an empty output directory. Set `FILTER='^glassfen$'` for a single board. On slow software renderers, `QA_TIMEOUT` controls the initial page timeout in milliseconds.
+
+```sh
+QA_TIMEOUT=420000 node tools/qa/v5-map-cards.cjs "$URL" /tmp/v5-map-comparison --compare
+```
+
+Improved frames are in the output directory and Original V5 frames are under `original/`. The capture checks for a working WebGL 2 context, finite transforms, two distinct frames and unchanged combat state.
+
+Chromium touch emulation checks layout and renderer selection. Count a 3D pass only when the canvas has a live WebGL 2 context. Check frame rate, memory pressure and Safari on physical hardware separately.

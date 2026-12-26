@@ -1,10 +1,12 @@
 // Capture actual WebGL battle frames for tools/battleground-cards.mjs.
 // Use the same names and camera on the public gallery and the play build.
+// Add --compare to capture Original V5 in a separate subfolder as well.
 const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const [base,folder]=process.argv.slice(2);
 if(!base||!folder)throw Error('Supply a staged game URL and a directory for the PNGs');
 const filter=new RegExp(process.env.FILTER||'.');
+const compare=process.argv.includes('--compare');
 function route(record,field){
  if(record.query)return 'dungeon.html?'+record.query;
  const {battle,encounter,heroic}=field;
@@ -21,12 +23,12 @@ async function render(browser,url,id){
  page.on('pageerror',e=>errors.push(String(e)));
  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
  page.on('console',msg=>{if(msg.type()==='error'||msg.text().includes('using painted surfaces'))errors.push(msg.text().slice(0,250))});
- page.setDefaultTimeout(90000);
+ page.setDefaultTimeout(Number(process.env.QA_TIMEOUT||90000));
  try{
   url.searchParams.set('capture','1');url.searchParams.set('clean','1');
   await page.goto(url.href,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.choir?.world||document.querySelector('#rescue')?.getClientRects().length);
-  const info=await page.evaluate(id=>{
+  const info=await page.evaluate(({id,compare})=>{
    const {world,vm}=window.choir;
    const {art}=world,canvas=document.querySelector('#court'),gl=canvas.getContext('webgl2');
    if(!gl||gl.isContextLost())throw Error('WebGL2 unavailable');
@@ -42,16 +44,30 @@ async function render(browser,url,id){
    const h=(bottom+top)*.5,span=Math.max(rad*2/.849,(top-bottom)*1.6/.874);
    const view={pitch,yaw,look:[cx,(h+(cx*S+cz*C)*sn)/cs,cz],span,aperture:0,focusBand:null};
    if(!Number.isFinite(span))throw Error(id+' invalid camera');
-   world.draw({state:vm.state,view,time:2.45,reduce:true,mode:'',clip:null,clean:true,bare:true,redraw:true});
+   const draw=()=>{
+    world.draw({state:vm.state,view,time:2.45,reduce:true,mode:'',clip:null,clean:true,bare:true,redraw:true});
+    return canvas.toDataURL('image/png').split(',')[1];
+   };
+   const image=draw();
+   let original;
+   if(compare){
+    const before=JSON.stringify(vm.state);
+    // Exercise each game's normal settings handler in the same scene.
+    (window.choir.toggle||window.choir.send)('battle-maps');
+    if(localStorage.getItem('fallow.v5.battleMaps')!=='original')throw Error('Missing map preference');
+    original=draw();
+    if(image===original)throw Error('Both battlefield styles rendered the same frame');
+    if(before!==JSON.stringify(vm.state))throw Error('Switching changed the battle state');
+   }
    let invalid=0;
    art.stage.traverse(o=>{if(o.matrixWorld.elements.some(n=>!Number.isFinite(n)))invalid++});
-   return {view,width:canvas.width,height:canvas.height,profile:m.id,invalid,error:gl.getError(),
-    image:canvas.toDataURL('image/png').split(',')[1]};
-  },id);
+   return {view,width:canvas.width,height:canvas.height,profile:m.id,invalid,error:gl.getError(),image,original};
+  },{id,compare});
   assert.deepEqual(errors,[]);assert.equal(info.invalid,0);assert.equal(info.error,0);
   assert.ok(info.width>=864&&Math.abs(info.width/info.height-1.6)<.01);
   fs.writeFileSync(path.join(folder,id+'.png'),Buffer.from(info.image,'base64'));
-  delete info.image;return info;
+  if(compare)fs.writeFileSync(path.join(folder,'original',id+'.png'),Buffer.from(info.original,'base64'));
+  delete info.image;delete info.original;return info;
  }finally{await page.close()}
 }
 (async()=>{
@@ -62,6 +78,7 @@ async function render(browser,url,id){
   env:mesa?{...process.env,LIBGL_ALWAYS_SOFTWARE:'1',EGL_PLATFORM:'surfaceless'}:process.env,
   args:mesa?['--disable-dev-shm-usage','--disable-gpu-watchdog','--enable-gpu','--ignore-gpu-blocklist','--use-gl=angle','--use-angle=gl-egl']:['--enable-unsafe-swiftshader']});
  fs.mkdirSync(folder,{recursive:true});
+ if(compare)fs.mkdirSync(path.join(folder,'original'),{recursive:true});
  try{
   for(const [i,record] of records.entries())if(filter.test(record.id)){
    const url=new URL('game/'+route(record,fields[i]),base);
