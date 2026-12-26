@@ -255,9 +255,12 @@ To check all 65 playable encounters, serve the packaged game and run the command
 ```sh
 node tools/qa/v5-battles.cjs http://127.0.0.1:8050/
 QA_SIZE=390x844 node tools/qa/v5-battles.cjs http://127.0.0.1:8050/ --canvas --orders
+FILTER='^ward-salvage$' node tools/qa/v5-battles.cjs http://127.0.0.1:8050/ --canvas --auto
 ```
 
 Use `--canvas` to disable WebGL. Add `--orders` to either check to preview a move, cancel, move, and verify that Undo restores the hero’s square and resources. At phone widths these checks use touch controls for cancel, confirm and Undo.
+
+Add `--auto` to play through the result screen using the in-game Auto button. The check requires a win on the right map with no save warning. The last example tests The Salvage Bell, including the turn when the party hoists the ship’s papers. Omit `FILTER` to play all 65 battles. With `QA_DIR` set, the report includes the outcome and a second screenshot shows the result. Set `QA_TIMEOUT` in milliseconds to adjust the 20-minute limit per Auto battle.
 
 For a single map, set `FILTER='^act-ford$'`. On Linux, set `QA_GL=mesa` to run WebGL 2 through Mesa's software renderer. The default WebGL check uses SwiftShader.
 
