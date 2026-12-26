@@ -54,7 +54,7 @@ const below=['land','strikes','lord','guise','bodies/index'].map(f=>'/dungeon/'+
 below.push('/siege/land.mjs','/siege/fields/battle.mjs',V+'dungeon/studio.mjs');
 const starts={
  '/v2/menu/menu.mjs':'menu','/v4/cover.mjs':'cover','/prologue/player.mjs':'prologue','/v2/map/map.mjs':'map','/v2/acts/atlas.mjs':'chapters','/v2/jobs/jobs.mjs':'jobs','/v2/diary/book.mjs':'diary',
- '/v2/show/player.mjs':'show','/v2/scene/player.mjs':'scene','/v3/summons/gallery.mjs':'summons','/varda/main.mjs':'varda','/varda/loading.mjs':'curtain','/lantern/main.mjs':'lantern'
+ '/v2/show/player.mjs':'reels','/v2/scene/player.mjs':'reels','/v3/summons/gallery.mjs':'reels','/varda/main.mjs':'varda','/varda/loading.mjs':'curtain','/lantern/main.mjs':'lantern'
 };
 const swapOf=name=>{const m=read(pages[name]).match(/<script type="importmap">([^]*?)<\/script>/);return m?JSON.parse(m[1]):{}};
 
@@ -178,7 +178,11 @@ for(const f of fs.readdirSync(D+C+'cards'))put('/cards/'+f,fs.readFileSync(D+C+'
 await esbuild.build({entryPoints:{three:D+'/shrine/vendor/three.module.min.js'},
  bundle:true,format:'esm',target:'es2022',minify:true,legalComments:'none',outdir:O+'/js',
  banner:{js:'/*! '+read('/shrine/vendor/three.LICENSE.txt')+' */'}});
-await bundle(Object.fromEntries(Object.entries(starts).map(([f,k])=>[k,f])),screenSwap,{minifyIdentifiers:true,shut:[...closed,...below]});
+// These players share the same detailed cast. Store the cast once in the
+// offline game. The dispatcher starts only the player for the current room.
+const screenEntries=Object.fromEntries(Object.entries(starts).map(([f,k])=>[k,f]));
+screenEntries.reels='/v5/film/reels.mjs';
+await bundle(screenEntries,screenSwap,{minifyIdentifiers:true,shut:[...closed,...below]});
 await bundle({arrival:'/v2/acts/arrival.mjs',descent:'/dungeon/arrival.mjs'},{},{});
 await bundle({'ward-curtain':'/varda/loading.mjs'},swapOf('ward'),{});
 const entry={first:'/v2/main.mjs',act:'/v2/main.mjs',choir:'/v2/main.mjs',ward:'/varda/main.mjs',works:C+'works.mjs',phoenix:'/lantern/main.mjs',village:V+'village/town.mjs',company:V+'company/company.mjs'};
