@@ -14,6 +14,12 @@ async function check(browser) {
  page.on('pageerror',e=>failures.push(e.message));
  page.on('response',r=>{if(r.status()>=400)failures.push(r.url())});
  try {
+  await open('company.html?tab=gems#mara');
+  await visible('.j-summary');
+  assert.deepEqual(await tabs(),['Jobs','Gear','Skills','Colours']);
+  await click('[data-act=close]');
+  await page.getByRole('link',{name:'Back to the main menu'}).click();
+  await visible('#company-jobs');
   await open('diary.html');
   await visible('.di-contents');
   assert.equal(await page.locator('.di-summons').count(),0);

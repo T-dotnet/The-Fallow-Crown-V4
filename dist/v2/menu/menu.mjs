@@ -1,3 +1,4 @@
+import {titleBookmarks,titleDestinations} from './resume.mjs';
 import {campaign3,isV4,route as editionURL} from '../../v3/routes.mjs';
 import {hasGraphicsChoice,graphicsName,toggleGraphics,tabletopPreferred,toggleBattleView,battleMapsName,toggleBattleMaps} from '../../v5/graphics.mjs';
 import {isV5} from '../../v5/film/edition.mjs';
@@ -80,30 +81,16 @@ function confirmAction(title,body,ok,run){
  };
  present(modal);
 }
-function titleBookmarks(prior=describe(snapshot())){
- const points=campaignBookmarks('2');
- // Older visits to an empty early battlefield could mark it as newer
- // than both later books. Only an actual autosave can own Continue.
- if(!prior&&!points.latest){
-  const {varda,lantern}=points;
-  points.latest=lantern?.updated>(varda?.updated||0)?lantern:varda?.href?varda:null;
- }
- return points;
-}
 function update(){
  const amount=unread(),badge=$('.unread');
  badge.hidden=!amount;
  badge.textContent=amount;
  badge.setAttribute('aria-label',amount+' unread');
- const prior=describe(snapshot()),{varda,lantern,latest}=titleBookmarks(prior);
- // Finishing The Gilded Thresher points to the capital even before the
- // first Act III order. A resumed earlier game still takes precedence.
- const arrival=prior?.complete&&!varda?.href&&!latest;
+ const {prior,varda,lantern,latest,arrival,selected,company}=titleDestinations();
  const state=latest||prior;
  // V4's title has no World Map entry.
  const map=$('#map');
  if(map)map.href=editionURL(latest?.map||(arrival?'/varda/?v=2':'/v2/map/'));
- const selected=latest?.chapter||(arrival?'feast':prior?.dest.id);
  $('#chapters').href=editionURL('/v2/acts/')+(selected?'#'+selected:'');
  // Use the same save family as Continue. A new company belongs to Act I.
  if(globalThis.__place&&document.documentElement.dataset.cinema==='v5'){
@@ -112,10 +99,7 @@ function update(){
    link=document.createElement('a');link.id='company-jobs';link.textContent='Company & Jobs';
    $('#new').after(link);
   }
-  const route=latest&&latest===lantern?'lantern':arrival||latest&&latest===varda?'varda':'jobs';
-  const query=new URLSearchParams({battle:selected||'glassfen'});
-  if(route!=='jobs'){query.set('v','3');query.set('screen','jobs')}
-  link.href='/v4/'+route+'/?'+query;
+  link.href=company;
  }
  $('#start').hidden=!state;
  $('#new').classList.toggle('primary',!state);

@@ -119,9 +119,8 @@ walk('/v3');walk('/v4/art',f=>f==='/v4/art/hd');walk('/v4/ui');walk('/v4/diorama
 
 for(const [f] of read('/shrine/diary-render.mjs').match(/chroniclePaintings=\[(.*?)\]/)[1].matchAll(/(?<=')[^',]+(?=')/g))take('/'+f,'the diary');
 const sheets=new Set();
-// Keep the village artwork at its original resolution. These four sheets
-// share the expanded archive budget with the Company and campaign pages.
-const villageStyles=new Set([V+'village/town.css','/varda/town.css','/lantern/village.css','/v5/village.css']);
+// Compress the menu and village styles to keep the artwork at full resolution.
+const compactStyles=new Set([V+'realm/gilding.css',V+'company/company.css','/v4/cover.css',V+'village/town.css','/varda/town.css','/lantern/village.css','/v5/village.css']);
 // Two small ornaments of the title travel inside its style sheet.
 const within=/^\/v4\/ui\/(?:leaf-grain|sash)\.svg$/;
 // Encoded SVG filter references inside data URLs belong to that SVG.
@@ -135,7 +134,7 @@ function style(f){
   (f===V+'realm/gilding.css'?'\n'+read('/v5/orders.css'):'');
  const packed=css.replace(/@import\s+(?:url\()?(['"]?)([^'")\s;]+)\1\)?/g,(m,q,u)=>{const t=P.resolve(dir,u);style(t);return '@import "'+P.basename(flat(t))+'"'})
   .replace(/url\((['"]?)(?!data:|#|%23|https?:)([^'")]+)\1\)/g,(m,q,u)=>{const [p,h]=u.split(/(?=[#?])/),t=P.resolve(dir,p);if(within.test(t))return 'url("data:image/svg+xml,'+encodeURIComponent(read(t))+'")';take(t,f);return 'url("..'+t+(h||'')+'")'});
- put(flat(f),villageStyles.has(f)?esbuild.transformSync(packed,{loader:'css',minify:true}).code:packed);
+ put(flat(f),compactStyles.has(f)?esbuild.transformSync(packed,{loader:'css',minify:true}).code:packed);
 }
 const sources=f=>/\.(mjs|js|css|html)$/.test(f);
 const everyStyle=(dir)=>{for(const e of fs.readdirSync(D+dir,{withFileTypes:true})){const f=dir+'/'+e.name;if(e.isDirectory())everyStyle(f);else if(e.name.endsWith('.css'))style(f)}};

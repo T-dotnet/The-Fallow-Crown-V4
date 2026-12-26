@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as rules from './dist/varda/gear.mjs';
+import {titleDestinations} from './dist/v2/menu/resume.mjs';
+import {keyFor} from './dist/lantern/progress.mjs';
 import {freshCompany} from './dist/v2/acts/profile.mjs';
 import {company} from './dist/v4/company/campaign.mjs';
 import {availableJobs,memberTabs,canForge} from './dist/v4/diorama/company/access.mjs';
@@ -64,4 +66,21 @@ test('V5 does not offer a gem workshop without a possible operation',()=>{
  const made=forge(paid,'create',0);
  assert.equal(canForge(made.workbench),true);
  assert.equal(canForge(forge(made,'shatter',0).workbench),false);
+});
+
+test('V5 bare Company links use the same autosave and chapter as Continue', t=>{
+ const before=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+ const records=new Map();
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>records.get(k)??null}});
+ t.after(()=>{if(before)Object.defineProperty(globalThis,'localStorage',before);else delete globalThis.localStorage});
+ const current=()=>titleDestinations().company;
+ assert.equal(current(),'/v4/jobs/?battle=glassfen');
+ const data={version:1,edition:'2',profile:{varda:[],cleared:[]},battles:{}};
+ records.set('fallow.varda.2',JSON.stringify({...data,active:'feast',updated:100}));
+ assert.equal(current(),'/v4/varda/?battle=feast&v=3&screen=jobs');
+ records.set(keyFor(2),JSON.stringify({...data,active:'quarry',updated:200}));
+ assert.equal(current(),'/v4/lantern/?battle=quarry&v=3&screen=jobs');
+ records.set('fallow.v2.victories',JSON.stringify(['glassfen']));
+ records.set('fallow.varda.2.earlier','300');
+ assert.match(current(),/^\/v4\/jobs\/\?battle=ford$/);
 });

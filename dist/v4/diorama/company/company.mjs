@@ -4,6 +4,7 @@
 import {availableJobs,memberTabs,canForge} from './access.mjs';
 import {jobPicker,figure} from './jobs.mjs';
 import {company} from '/v4/company/campaign.mjs';
+import {titleDestinations} from '/v2/menu/resume.mjs';
 import {formation as lineup,memberFor} from '/v4/company/formation.mjs';
 import {personalOptions} from '/v4/company/equipment.mjs';
 import {skillSlots} from '/v4/company/setup.mjs';
@@ -27,6 +28,12 @@ const $=q=>document.querySelector(q),root=$('#folio'),canvas=$('#realm'),body=do
 // In the packaged campaign this is the fitting room of every act, and works
 // on the player's own save. Everywhere else it is a study.
 const live=!!globalThis.__place&&!globalThis.__place.study,asked=new URLSearchParams(location.search);
+// The old Royal Vestry defaults to Act III. An unscoped V5 bookmark must
+// never grant an early company that act's equipment or training.
+if(live&&!/^\/v4\/(jobs|varda|lantern)\/(?:[?#]|$)/.test(asked.get('room'))){
+ asked.set('room',titleDestinations().company);
+ if(!asked.has('back'))asked.set('back','/v4/menu/');
+}
 const book=company(live?asked:new URLSearchParams({room:'/v4/lantern/?v=3&screen=battle&battle=firebird'})),{nav}=book;
 // A save from Acts I and II has no record of the city yet. The shared gear
 // rules expect one, so show them an empty one and keep it out of the save.
