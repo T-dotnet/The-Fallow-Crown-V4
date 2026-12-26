@@ -6,6 +6,7 @@ import {isV4} from '../v3/routes.mjs';
 import {saveData} from '../shrine/arrival-frame.mjs';
 import {battlePainting} from './loading.mjs';
 import {isV5} from '../v5/film/edition.mjs';
+import {filmWebGL} from '../v5/webgl.mjs';
 import {breathe} from '../v5/film/camera.mjs';
 
 // An establishing view and two inserts for each chapter, in world units.
@@ -533,7 +534,7 @@ export async function playScene(root,{id,edition='2',ending=false,profile,go,red
   const current=()=>!signal.aborted&&take===generation;
   const progress=key=>{if(current()&&!started)step?.(key)};
   try{
-   if((!direction?.stage||direction.requiresWebGL)&&!window.WebGL2RenderingContext){fallback();return}
+   if((!direction?.stage||direction.requiresWebGL)&&!filmWebGL(canvas)){fallback();return}
    const stage=direction?.stage??(await import('./film-stage.mjs')).makeFilmStage;
    if(!current())return;
    const built=direction?.stage?await stage(canvas,progress):await stage(canvas,plan,profile,progress,direction?.cast);

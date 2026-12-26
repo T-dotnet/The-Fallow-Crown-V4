@@ -1,4 +1,5 @@
 import {icon} from './icons.mjs';
+import {filmWebGL} from '../v5/webgl.mjs';
 import {isV4} from '../v3/routes.mjs';
 import {reelById,shotAt} from './cinema-catalog.mjs';
 import {createScore} from './cinema-score.mjs';
@@ -65,7 +66,7 @@ export async function playFilm(id,options={}){
  return playReel(reelById(id),options);
 }
 async function buildStage(canvas,reel,settings){
- if(!window.WebGL2RenderingContext)return;
+ if(!filmWebGL(canvas))return;
  const {makeFilmStage}=await import('./cinema-stage.mjs');
  if(!settings.signal.aborted)return makeFilmStage(canvas,reel,settings);
 }

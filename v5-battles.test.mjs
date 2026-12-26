@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {battleView} from './dist/v5/battle-view.mjs';
+import {filmWebGL} from './dist/v5/webgl.mjs';
 import {openingLines} from './dist/v5/dialogue.mjs';
 import {chapters as river} from './dist/shrine/chronicle.mjs';
 import {northernChapters} from './dist/shrine/winter-story.mjs';
@@ -53,9 +54,23 @@ test('V5 uses the normal scene when WebGL2 works and does not hide renderer bugs
 });
 
 test('Other editions leave canvas selection to their original renderer',async t=>{
- page(t,{illumination:'v4'});
+ page(t,{illumination:'v4'},{window:{WebGL2RenderingContext:class{}}});
  const canvas={getContext(){assert.fail('unexpected context probe')}};
  assert.equal(await battleView(c=>c,canvas,{}),canvas);
+ assert.equal(filmWebGL(canvas),true);
+});
+
+test('V5 illustrated scenes start without attempting a 3D renderer when context creation is denied',t=>{
+ const window={WebGL2RenderingContext:class{}};
+ page(t,{cinema:'v5'},{window});
+ assert.equal(filmWebGL({getContext:()=>null}),false);
+ assert.equal(filmWebGL({getContext(){throw Error('blocked')}}),false);
+ const requests=[];
+ const canvas={getContext(type,options){requests.push([type,options]);return {}}};
+ assert.equal(filmWebGL(canvas),true);
+ delete window.WebGL2RenderingContext;
+ assert.equal(filmWebGL(canvas),false);
+ assert.deepEqual(requests,[['webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'}]]);
 });
 
 test('Unavailable WebGL2 opens a playable tabletop even when portraits are late',async t=>{
