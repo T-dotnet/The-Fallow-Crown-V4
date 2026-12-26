@@ -470,9 +470,8 @@ function torch(m,p,w=.092,h=.466){
  m.lathe(shift(p,0,h),[[0,w],[w*.871,w*.956],[w*1.376,w*.722,w*.71,w*.36],[w*2.841,.007,.006,-w*.29]],
   j=>[lamp,'ffbc1a','ff5e11'][j],GLOW,7);
 }
-// The packaged campaign uses the same architectural proportions across
-// its five travelling maps and the little buildings on Mara's desk.
-export {home,plinth,arch,stair,spire,cupola,pennant,skiff,hall,torch};
+// Reuse the city architecture in the V5 opening film.
+export {home,arch,spire,cupola,skiff,hall};
 function landmarks(m,r,light){
  const f=places.glassfen;
  plinth(m,f,1.34,.821,.33);

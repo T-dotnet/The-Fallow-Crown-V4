@@ -4,15 +4,13 @@ import {northernAtlas,winterAnchors} from './winter-cartography.mjs';
 import {densityChanges} from './resolution.mjs';
 import {activePin,atlasFrame,atlasPins,openingBounds,riverAnchors,needsEngraving} from './atlas-view.mjs';
 import {icon} from './icons.mjs';
-import {isV5} from '../v5/film/edition.mjs';
 
 export function mapControls(name){
  const tool=(action,caption,label,sign,key)=>'<button type="button" class="seal" data-act="'+action+
   '" aria-label="'+label+'" aria-keyshortcuts="'+key+'" title="'+label+' ('+key+')">'+
   icon(sign)+'<span>'+caption+'</span></button>';
  return '<div class="map-zoom" role="group" aria-label="Map view">'+
-  tool('north','Overview','Map overview','reset','Home')+tool('focus','Center','Center on '+name,'targets','End')+
-  (isV5()?'<button type="button" class="seal" data-act="landscape" hidden>'+icon('map')+'<span>Paint</span></button>':'')+'</div>';
+  tool('north','Overview','Map overview','reset','Home')+tool('focus','Center','Center on '+name,'targets','End')+'</div>';
 }
 
 export function mapKey(e,camera,id,cycle){
@@ -41,48 +39,11 @@ export function paintedAtlas(root,read,plate){
  const plates=plate&&!plate.panels?null:createPanels(image,plate?.panels);
  let fx,coords,ready,active,detail,loading,detailView,goal;
  const scenes=new Map();
- const diorama=isV5();
- let table,carving,unavailable=false,paintOnly=false,covered=false;
- if(diorama){
-  root.addEventListener('click',event=>{
-   if(!event.target.closest('[data-act="landscape"]'))return;
-   paintOnly=!paintOnly;
-   update();
-  });
- }
- function fallback(){
-  if(unavailable)return;
-  unavailable=true;table?.dispose();table=null;
-  const button=$('[data-act=landscape]');
-  if(button)button.hidden=true;
-  if(detailView)update();
- }
- function liftAtlas(coords,visible,selected,cleared,still,low){
-  if(!diorama||unavailable)return false;
-  const button=$('[data-act=landscape]');
-  if(!carving)carving=import('../v5/atlas/atlas.mjs').then(({relief})=>{
-   if(!detailView){carving=null;return}
-   table=relief($('#world'),fallback);
-   if(!table)return fallback();
-   update();
-  }).catch(fallback);
-  if(!table)return false;
-  if(button){
-   button.hidden=false;
-   const label=paintOnly?'Show the 3D map':'Show the painted map';
-   button.setAttribute('aria-label',label);button.title=label;
-   button.lastElementChild.textContent=paintOnly?'3D':'Paint';
-  }
-  if(paintOnly){table.hide();return false}
-  try{
-   return table.place({...detailView,width:innerWidth,height:innerHeight,coords,visible,selected,cleared,still,low});
-  }catch{unavailable=true;table.dispose();table=null;if(button)button.hidden=true;return false}
- }
  function loadDetail(){
   loading=import('./atlas-detail.mjs').then(({engraving})=>{
    detail=engraving(image);
    if(!third)update();
-   else if(detailView&&!covered)detail.place(detailView);
+   else if(detailView)detail.place(detailView);
   }).catch(()=>{if(third)loading='failed'});
  }
  function loadPainting(){
@@ -143,19 +104,13 @@ export function paintedAtlas(root,read,plate){
   const x=(w-width)/2+left,y=a+(room-height)/2+top;
   Object.assign(image.style,{width:width+'px',height:height+'px',left:x+'px',top:y+'px'});
   detailView={x,y,w:width,h:height,top:a,bottom:b,mode:prefs.quality};
+  if(third&&!loading&&needsEngraving(width,prefs.quality))loadDetail();
+  detail?.place(detailView);
   const nodes=[...root.querySelectorAll('.atlas .site')];
   const objective=activePin(nodes,preferred);
-  const lifted=liftAtlas(coords,nodes.map(n=>n.dataset.anchor),selected,cleared||[],capture||prefs.reduce,prefs.quality==='low');
-  if(lifted){
-   if(!covered){plates?.hide();fx.hide();detail?.hide()}
-  }else{
-   if(third&&(!diorama||unavailable||paintOnly)&&!loading&&needsEngraving(width,prefs.quality))loadDetail();
-   detail?.place(detailView);
-   plates?.place({x,y,w:width,h:height,top:a,bottom:b,winter:active,still:capture||prefs.reduce,mode:prefs.quality,selected,goal,
-    known:plate?.known||(active||third?new Set(nodes.map(n=>n.dataset.anchor)):null)});
-   fx.place(x,y,width,height,{selected,reveal,cleared,reduce:prefs.reduce,capture,quality:prefs.quality});
-  }
-  covered=lifted;
+  plates?.place({x,y,w:width,h:height,top:a,bottom:b,winter:active,still:capture||prefs.reduce,mode:prefs.quality,selected,goal,
+   known:plate?.known||(active||third?new Set(nodes.map(n=>n.dataset.anchor)):null)});
+  fx.place(x,y,width,height,{selected,reveal,cleared,reduce:prefs.reduce,capture,quality:prefs.quality});
   const tools=$('.map-zoom'),rail=tools?.getBoundingClientRect();
   const crew=$('.map-links')?.getBoundingClientRect();
   // Keep the painting full bleed. Only the interactive seals need to
@@ -316,8 +271,5 @@ export function paintedAtlas(root,read,plate){
  });
  window.addEventListener('resize',()=>reframe(false));
  densityChanges(()=>update(true));
- return {edition,update,magnify,focus,restoreFocus,hide(){
-  waiting=false;detailView=null;stop();fingers.clear();fx?.hide();plates?.hide();detail?.hide();
-  covered=false;table?.dispose();table=null;carving=null;
- },get ready(){return ready}};
+ return {edition,update,magnify,focus,restoreFocus,hide(){waiting=false;detailView=null;stop();fingers.clear();fx?.hide();plates?.hide();detail?.hide()},get ready(){return ready}};
 }

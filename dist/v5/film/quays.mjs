@@ -6,7 +6,7 @@ import {ferry} from '../../prologue/crossing-ferry.mjs';
 import {shore,relics} from '../../prologue/crossing-shore.mjs';
 import {enamel} from '../../prologue/crossing-light.mjs';
 import {arch,home,spire} from '../../shrine/atlas.mjs';
-import {basilica} from '../atlas/landmarks.mjs';
+import {basilica} from './landmarks.mjs';
 import {traveller} from './travellers.mjs';
 import {river} from './river.mjs';
 import {mountains} from './panorama.mjs';

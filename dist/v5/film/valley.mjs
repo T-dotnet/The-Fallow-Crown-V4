@@ -5,7 +5,7 @@ import {river} from './river.mjs';
 import {traveller} from './travellers.mjs';
 import {cut} from '../../prologue/lesson-tools.mjs';
 import {skiff,home,spire} from '../../shrine/atlas.mjs';
-import {fir} from '../atlas/landmarks.mjs';
+import {fir} from './landmarks.mjs';
 
 function orchard(m,r,p,h){
  const top=shift(p,r(-.11,.11),h);
