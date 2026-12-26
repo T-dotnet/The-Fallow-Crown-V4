@@ -3,6 +3,7 @@
 import {TAU,PI,sin,cos,shift,arc,zero,rng,smooth,mix,lerp,STONE,WOOD,METAL,GLOW,CLOTH,GLAZE,gold,gilt,brass} from '../../../shrine/forge.mjs';
 import {stamp,strut,lily,rush} from '../../../shrine/road-craft.mjs';
 import {hull} from '../../../v3/finale/craft.mjs';
+import {vigil} from './stag.mjs';
 import {sides,path,cord,seal,lamp,ivy,standard,disk} from './goldwork.mjs';
 
 const settings={
@@ -179,12 +180,14 @@ function swamp({make,updates,root,board},k,r){
   }
  });
 }
-function forest({make,root,board},k,r){
+function forest(ctx,k,r){
+ const {make,root,board}=ctx;
  const shrine=root.getObjectByName('The stag gate');
+ vigil(ctx,shrine);
  make('Diorama · Votive ribbons',zero,m=>{
   for(const s of sides){
    // Red silk caught on the tines, then looping under the outer bells.
-   const at=(t,j)=>[s*(.83+t*1.581),2.079-.41*t-.32*sin(PI*t*1.5)+j*.086,.35+.084*cos(9*t)+j*.035];
+   const at=(t,j)=>[s*(1.304+t*1.219),2.864-1.071*t-.41*sin(PI*t*1.32)+j*.071,.369+.084*cos(9*t)+j*.035];
    for(let i=0;i<21;i++){
     const a=i/21,b=(i+1)/21;
     m.quad(at(a,-1),at(b,-1),at(b,1),at(a,1),i%3?'b41d16':'cf331c',CLOTH);

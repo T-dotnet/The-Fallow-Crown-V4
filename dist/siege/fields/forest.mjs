@@ -151,7 +151,7 @@ export function scenery(ctx){
  const {art,board:b,root,r,make,landmark}=ctx,green=foliage(ctx,look.leaves,2.6),copper=foliage(ctx,look.copper,1.8),dark=foliage(ctx,look.fir,1.8);
  const solid=q=>{const c=b.solids.find(c=>c.id===q);return [c.x,c.y,c.z]};
  const plant=(name,material,draw,cut=true)=>{const m=new Forge();draw(m);const o=m.bake(root,material);o.name=name;if(cut)ctx.cutaways.push({o});return o};
- landmark('The stag gate',[0,2.38,-5.12],m=>gate(m,r));
+ landmark('The stag gate',[0,2.38,-5.12],art.hall?.altar??(m=>gate(m,r)));
  for(const s of [-1,1])landmark('Bell arcade '+s,[s*2.42,2.38,-5.2],m=>belfry(m,r,zero,{w:.82,h:1.12,size:.25}));
  standard(ctx,shift(b.point('D2'),-.36,0,-.36),1.35);standard(ctx,shift(b.point('I2'),.36,0,-.36),1.35);
  plant('The joined oaks',green,m=>{

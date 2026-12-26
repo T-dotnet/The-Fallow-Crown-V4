@@ -9,6 +9,7 @@ import {court} from './court.mjs';
 import {fortify} from './siege.mjs';
 import {outfit,textiles} from './regalia.mjs';
 import {terraces} from './terraces.mjs';
+import {altar} from './stag.mjs';
 import {wilds} from './wilds.mjs';
 import {fieldTheme,fieldDecor} from './fieldwork.mjs';
 
@@ -200,7 +201,7 @@ export function studio(board,base){
  return {theme:hall.diorama?fieldTheme(base,name):garden(base,name),stone:brush(k,name),
   prepare(art){
    const dress={crypt,foundry,court}[name];
-   art.hall={table:k.table,pave:paving(hall),wilds,scenery:dress&&((ctx)=>dress(ctx,k)),
+   art.hall={table:k.table,pave:paving(hall),wilds,altar,scenery:dress&&((ctx)=>dress(ctx,k)),
     ...(dress?terraces(name,k,rng(hall.seed+hall.floor*431)):{}),
     field:hall.diorama&&(ctx=>fieldDecor(ctx,k)),fortify:ctx=>fortify(ctx,k),dress:actor=>outfit(actor,hall,k)};
    art.u.hallPaint={value:sheet(name,k,hall.siege||hall.diorama)};
