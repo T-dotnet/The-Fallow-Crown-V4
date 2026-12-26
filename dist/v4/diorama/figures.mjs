@@ -5,6 +5,7 @@ import {combHair,finishFigure} from '../scene/surfaces.mjs';
 import {sculptLimbs} from '../scene/sculpt.mjs';
 import {mobileDisplay} from '../../shrine/resolution.mjs';
 import {fitBeast} from './realm/beast-motion.mjs';
+import {carveThornback} from './realm/thornback.mjs';
 
 // Before the costumes are fitted.
 export function sculpt(units){if(units.mara)sculptLimbs(units.mara)}
@@ -15,6 +16,7 @@ export function detail(units,state){
   // A figure is detailed once: subdividing it again would only cost.
   const unit=units[id];if(!unit||unit.detailed)continue;
   unit.detailed=true;
+  if(side==='enemy'&&unit.royalBoar&&name==='Thornback')carveThornback(unit,small);
   if(side==='hero'){
    combHair(unit.root);
    // Phones keep every figure at its built count; level one only smooths.
