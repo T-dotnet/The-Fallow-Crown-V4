@@ -1,13 +1,14 @@
 // Point this at a local HTTP server hosting the output of stage-diorama.mjs.
 // Each real battle gets its own save drawer. Use --canvas to disable WebGL,
 // --orders to move one hero and undo the move,
+// --auto to play through the result sheet,
 // FILTER='^act-ford$' for one route or QA_DIR for screenshots and a JSON report.
 const {chromium}=require('playwright');
 const {mkdirSync,writeFileSync}=require('node:fs');
 const assert=require('node:assert/strict');
 const base=process.argv[2]||'http://127.0.0.1:8000/';
 const canvas=process.argv.includes('--canvas'), filter=new RegExp(process.env.FILTER||'.');
-const orders=process.argv.includes('--orders');
+const orders=process.argv.includes('--orders'),auto=process.argv.includes('--auto');
 // Mesa's surfaceless driver is also useful on Linux hosts without a GPU.
 const mesa=!canvas&&process.env.QA_GL==='mesa';
 const out=process.env.QA_DIR;
@@ -76,6 +77,23 @@ async function checkMove(page){
  assert.equal(await stats(),before,'Undo did not restore the hero’s position and resources');
  return {from,to,undo:true};
 }
+// Run the real on-screen orders, including enemy turns and reward animations.
+// A paused Auto button or an unrelated dialog isn't a finished battle.
+async function playToResult(page){
+ const button=page.locator('button[data-do=auto]:visible').first();
+ if(width<=560)await button.tap();else await button.click();
+ await page.locator('#play.automatic').waitFor();
+ await page.waitForFunction(()=>document.querySelector('.fc-result')||!document.querySelector('#play.automatic'),
+  null,{polling:500,timeout:Number(process.env.QA_TIMEOUT||1200000)});
+ const sheet=page.locator('.fc-result:visible');
+ await sheet.waitFor({timeout:30000});
+ return sheet.evaluate(element=>({
+  outcome:element.dataset.outcome,
+  title:element.querySelector('.fc-battle').textContent.trim(),
+  caption:element.querySelector('.fc-caption').textContent.trim(),
+  warning:element.querySelector('.fc-caution')?.textContent||''
+ }));
+}
 async function check(browser,{id,route,title,group,dialogue}){
  const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',deviceScaleFactor:1,
   hasTouch:width<=560,isMobile:width<=560});
@@ -85,7 +103,7 @@ async function check(browser,{id,route,title,group,dialogue}){
  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
  page.setDefaultTimeout(canvas?30000:420000);
  const result={id,route,errors};
- const shot=async()=>{if(out)await page.screenshot({path:out+'/'+id+'.png',timeout:420000})};
+ const shot=async(suffix='')=>{if(out)await page.screenshot({path:out+'/'+id+suffix+'.png',timeout:420000})};
  try{
   await page.goto(new URL('game/'+route,base).href,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('#battle-intro[open]')||
@@ -128,10 +146,17 @@ async function check(browser,{id,route,title,group,dialogue}){
   result.guard=true;
   await shot();
   if(orders)result.move=await checkMove(page);
+  if(auto){
+   result.auto=await playToResult(page);
+   await shot('-result');
+   assert.equal(result.auto.warning,'');
+   assert.ok(result.auto.title.includes(title),'Wrong battle in the result sheet');
+   assert.equal(result.auto.outcome,'win');
+  }
  }catch(e){
   errors.push(e.message.slice(0,430));
   errors.push(page.url()+' '+await page.locator('body').innerText({timeout:2500}).then(s=>s.slice(0,260)).catch(()=>''));
-  if(!result.title||orders)await shot().catch(()=>{});
+  await shot('-failed').catch(()=>{});
  }finally{await page.close()}
  return result;
 }
