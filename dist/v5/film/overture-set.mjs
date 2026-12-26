@@ -10,6 +10,7 @@ import * as T from '../../shrine/vendor/three.module.min.js';
 import {group,rng,arc,shift,mix,smooth,clamp,PI,TAU,sin,cos} from '../../shrine/forge.mjs';
 import {cut} from '../../prologue/lesson-tools.mjs';
 import {length,still} from './overture.mjs';
+import {skyCloth,mountains,woodcut} from './panorama.mjs';
 
 // Scene units of the lesson map: the capital's centre, the house Mara paints
 // and the two ruled circles that bound the bare ring.
@@ -73,14 +74,43 @@ function house(root){
    m.box([x,.077,.113],[.08,.011,.016],ivory);
   }
   for(const s of [-1,1])window_(m,glass,[s*.16,.128,.0],.028,.034,s);
-  window_(m,glass,[0,.262,.078],.017,.017,0);
-  m.box([0,.246,.066],[.05,.05,.022],red);
-  m.quad([-.038,.265,.085],[0,.3,.085],[.038,.265,.085],[0,.272,.04],ochre);
+  m.box([0,.255,.074],[.072,.077,.082],red);
+  window_(m,glass,[0,.263,.115],.019,.022,0);
+  m.tri([-.036,.293,.115],[0,.326,.115],[.036,.293,.115],red);
+  for(const s of [-1,1]){
+   m.quad([s*.046,.29,.131],[0,.33,.131],[0,.33,.009],[s*.046,.29,.009],teal);
+   m.rod([s*.046,.29,.132],[0,.33,.132],.005,.005,light,0,5);
+  }
   // The door, its lintel and step.
   m.box([0,.089,.107],[.062,.122,.006],ivory);
   m.box([0,.086,.111],[.046,.112,.004],deep);
   m.oval([.013,.084,.115],[.005,.005,.004],light,0,6,3);
   m.box([0,.02,.136],[.082,.012,.034],ivory);
+  // A red plank door, brass hinge pins, climbing roses and blue shutters.
+  for(const side of [-1,1]){
+   for(let i=0;i<5;i++){
+    const x=side*(.045+.022*i);
+    m.box([x,.032,.109],[.012,.015,.008],i%2?ivory:shade);
+   }
+   for(const x of [-.096,.096]){
+    m.box([x+side*.043,.128,.114],[.014,.081,.008],teal);
+    for(let i=0;i<2;i++)m.box([x+side*.043,.103+.048*i,.119],[.015,.004,.003],light);
+   }
+   m.rod([side*.031,.144,.115],[0,.178,.115],.005,.005,light,0,5);
+   for(let i=0;i<6;i++){
+    const a=side*(.047+.006*sin(i*1.876)),h=.038+.021*i;
+    m.oval([a,h,.119],[.011,.015,.007],i%2?'557253':'2f6944',0,6,3);
+    if(i%2)m.oval([a+.004,h+.009,.123],[.007,.007,.005],'ff6430',0,6,4);
+   }
+  }
+  for(let i=0;i<4;i++)m.box([-.017+.011*i,.082,.116],[.009,.102,.005],i%2?'7c3219':'8b3019');
+  for(const y of [.059,.119])m.box([-.012,y,.12],[.026,.004,.003],gilt);
+  m.oval([.014,.081,.124],[.005,.006,.005],light,0,7,4);
+  m.box([0,.206,.128],[.391,.019,.025],deep);
+  for(let i=-13;i<=13;i++){
+   const u=i/14;
+   m.tri([u*.197-.007,.214,.142],[u*.197+.007,.214,.142],[u*.197,.196,.142],i%2?light:gilt);
+  }
  },.12,.62);
  const glazing=cut(root,m=>{for(const a of panes)m.quad(...a)});
  glazing.material.dispose();
@@ -139,7 +169,7 @@ function yard(root){
  return mesh;
 }
 
-function city(root){
+export function city(root){
  cut(root,m=>{
   const r=rng(5519),wall=.7;
   for(let i=0;i<56;i++){
@@ -197,6 +227,50 @@ export function overtureSet(scene,{glow,camera,lens,sky,sun,rim,noon,moon}){
   birch(plot,[.39,.01,.075],.68,433)];
  const town=group(root,capital);
  city(town);
+ const nightSky=skyCloth(root,{star:[-.18,.107]});
+ const horizon=group(root,capital);
+ const peaks=mountains(horizon,[0,0,0],4.31);
+ peaks.scale.y=.76;
+ peaks.material.emissive.set(0x10263a);
+ // Fold a crescent of inked pine woods out of the vellum behind the town.
+ cut(horizon,m=>{
+  const r=rng(19109);
+  for(let j=0;j<242;j++){
+   const a=r(-1.33,1.65)+PI;
+   const w=r(1.98,3.15),height=r(.088,.365)*(.762+.27*sin(6*a));
+   const p=arc([0,0,0],a,w);
+   const c=r.pick(['0a3638','275451','294643','6e552a','864528']);
+   m.rod(p,shift(p,0,height*.79),.011,.004,furrow,0,5);
+   for(let i=0;i<3;i++){
+    const rad=height*(.302-.057*i);
+    m.lathe(p,[[height*(.143+i*.214),rad],[height*(.644+i*.19),.0001]],
+     (k,l)=>l%3?c:i===2?'d99a42':teal,0,7,a);
+   }
+  }
+  for(let i=0;i<144;i++){
+   const a=TAU*(i+.5)/144;
+   const p=arc([0,.013,0],a,crown+.077);
+   m.tri(arc(p,a-1.12,.036),arc(p,a,i%4===0?.147:.075,.031),arc(p,a+1.12,.036),i%2?gilt:light);
+  }
+ },.13,.7);
+ const fence=group(plot);
+ cut(fence,m=>{
+  const r=rng(311);
+  for(const s of [-1,1]){
+   const at=(j,y)=>[s*(.067+j*.035),y,.257-j*.007];
+   for(let j=0;j<8;j++){
+    const h=r(.065,.092);
+    m.rod(at(j,.012),at(j,h),.008,.007,j%2?stone:shade,0,4);
+    m.rod(at(j,h),at(j,h+.012),.008,.001,ivory,0,4);
+   }
+   for(const y of [.036,.058])m.rod(at(0,y),at(7,y),.004,.004,ochre,0,4);
+   for(let j=0;j<55;j++){
+    const x=r(.069,.304),z=r(.167,.251)-x*.139,h=r(.032,.079);
+    m.rod([s*x,.012,z],[s*x,h,z],.004,.0012,'426534',0,4);
+    m.oval([s*x,h,z],[.008,.008,.008],r.pick([red,red,light,'e94a2c']),0,5,3);
+   }
+  }
+ },.04,.78);
 
  // Contact shadows ground the models on the vellum.
  function ground(p,w,h){
@@ -235,17 +309,18 @@ export function overtureSet(scene,{glow,camera,lens,sky,sun,rim,noon,moon}){
   const s=sprite(0xffc766,r(.018,.05));
   return {s,x:r(-2.4,2),y:r(.1,1.5),z:r(-2,1.6),p:r(0,TAU),v:r(.02,.07)};
  });
+ woodcut(root,1.73);
  const night=new T.Color(0x7387bd);
  const eye=new T.Vector3(),look=new T.Vector3();
 
  // The camera's own path: close and low on the house, then high over the ring.
  function survey(t,aspect){
-  const tall=ease(1.4,.5,aspect),k=ease(.75,3.05,t),drift=ease(0,1.4,t),after=ease(2.8,length,t);
-  const yaw=mix(mix(.42,.24,drift),-.17,k)-.05*after;
-  const pitch=mix(mix(.27,.32,drift),.66,k);
-  const near=mix(mix(2.05,1.3,tall),mix(1.82,1.17,tall),drift);
-  const span=near*Math.pow(mix(6.3,4.55,tall)/near,k)*(1+.04*after);
-  look.set(mix(home[0],-.42,k),mix(mix(.37,.3,tall),mix(.36,.1,tall),k),mix(home[2],-.08,k));
+  const tall=ease(1.4,.5,aspect),k=ease(1.34,3.43,t),drift=ease(0,1.66,t),after=ease(3.2,length,t);
+  const yaw=mix(mix(.257,-.138,drift),-.419,k)-.05*after;
+  const pitch=mix(mix(.094,.139,drift),.629,k);
+  const near=mix(mix(1.735,.902,tall),mix(1.655,.762,tall),drift);
+  const span=near*Math.pow(mix(5.71,4.09,tall)/near,k)*(1+.04*after);
+  look.set(mix(home[0],-.462,k),mix(mix(.269,.288,tall),mix(.303,.128,tall),k),mix(home[2],-.08,k));
   const slope=Math.min(.334,aspect*.346),distance=span/(2*slope);
   eye.set(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)).multiplyScalar(distance).add(look);
   return {distance,fov:2*Math.atan(slope/aspect)*180/PI,soft:mix(3.3,2.2,k)};
@@ -267,7 +342,8 @@ export function overtureSet(scene,{glow,camera,lens,sky,sun,rim,noon,moon}){
   lens.value.set(mix(view.distance,lens.value.x,join),mix(view.soft,lens.value.y,join));
 
   // Night on the desk until the lamp is turned up.
-  const dawn=reduced?1:ease(.35,2.3,t);
+  const dawn=reduced?1:ease(.762,2.83,t);
+  nightSky.step(t,dawn);
   sky.intensity=1.151*mix(.24,1,dawn);
   sky.color.lerpColors(moon,noon,mix(.15,1,dawn));
   sun.intensity*=mix(.1,1,dawn);sun.color.lerp(night,1-dawn);
@@ -275,8 +351,10 @@ export function overtureSet(scene,{glow,camera,lens,sky,sun,rim,noon,moon}){
 
   const folding=reduced?0:ease(3.75,4.75,time);
   const flat=(g,s)=>{g.visible=s>.015;g.scale.y=Math.max(.015,s)};
-  const lift=reduced?1:rise(t,[1.05,2.35],[3.7,4.55]);
+  const lift=reduced?1:.67*(1-ease(3.6,4.42,t))+.33*rise(t,[.99,2.716],[3.61,4.38]);
   flat(town,lift);
+  flat(horizon,1-ease(3.34,4.33,t));
+  flat(fence,1-ease(3.88,4.64,t));
   flat(cottage,1-ease(4,4.8,reduced?0:time));
   trees.forEach((tree,i)=>{
    const s=1-ease(3.85+i*.08,4.6+i*.08,reduced?0:time);
@@ -291,8 +369,8 @@ export function overtureSet(scene,{glow,camera,lens,sky,sun,rim,noon,moon}){
 
   const flicker=1+(reduced?0:.07*sin(t*11)+.04*sin(t*23));
   panes.color.setScalar(mix(1.06,.92,dawn)*flicker);
-  lantern.intensity=mix(.62,.3,dawn)*flicker*(1-folding);
-  hearth.material.opacity=mix(.36,.12,dawn)*flicker*(1-folding);
+  lantern.intensity=mix(.34,.21,dawn)*flicker*(1-folding);
+  hearth.material.opacity=mix(.251,.111,dawn)*flicker*(1-folding);
 
   const drawn=reduced?1:ease(.8,2.85,t),gone=reduced?0:ease(3.8,4.8,time);
   for(const [i,rule] of rules.entries()){

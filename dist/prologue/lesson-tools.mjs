@@ -9,7 +9,9 @@ export function cut(parent,build,metalness=.28,roughness=.46){
  const m=new Forge();
  build(m);
  const g=m.geometry(),color=g.attributes.pigment;
- for(let j=0;j<color.array.length;j++)color.array[j]=table[Math.round(color.array[j]*255)];
+ // Hammered gold can carry overbright highlights. Saturate the channel
+ // before looking it up, otherwise an index above 255 produces a NaN.
+ for(let j=0;j<color.array.length;j++)color.array[j]=table[Math.min(255,Math.max(0,Math.round(color.array[j]*255)))];
  g.setAttribute('color',color);
  for(const name of ['surface','pigment','uv'])g.deleteAttribute(name);
  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({metalness,roughness,side:T.DoubleSide,vertexColors:true}));

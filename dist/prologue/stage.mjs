@@ -1,7 +1,10 @@
 import {sequence} from './chronicle.mjs';
+import {isV5} from '../v5/film/edition.mjs';
 
-const key=shot=>shot.theatre?shot.id:'panels';
+const key=shot=>(shot.theatre||isV5())?shot.id:'panels';
 const load={
+ ...Object.fromEntries(sequence.filter(shot=>!shot.theatre).map(shot=>
+  [shot.id,()=>import('../v5/film/memories.mjs')])),
  lesson:()=>import('./lesson.mjs'),panels:()=>import('./panels.mjs'),
  sluice:()=>import('./sluice.mjs'),bell:()=>import('./bell.mjs'),
  crossing:()=>import('./crossing.mjs')
@@ -11,6 +14,7 @@ async function createRenderer(canvas,context,valid){
  if(!valid())return;
  const renderer=new T.WebGLRenderer({canvas,context,antialias:true});
  renderer.outputColorSpace=T.SRGBColorSpace;
+ if(isV5()){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap}
  return renderer;
 }
 
@@ -97,7 +101,7 @@ export function stage(picture,redraw,makeRenderer=createRenderer){
    const model=set.instance;
    await model.prepare?.(shot);
    if(set.freed||target!==active&&target!==upcoming)return;
-   if(shot.theatre&&target===upcoming&&renderer?.compileAsync&&w&&h){
+   if(set.name!=='panels'&&target===upcoming&&renderer?.compileAsync&&w&&h){
     model.tick(shot.start,w/h,false);
     // Some phones have synchronous shader compilation. Warm this while
     // the previous leaf still has several seconds to run.

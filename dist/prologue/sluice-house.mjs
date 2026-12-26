@@ -205,7 +205,7 @@ function candle(m,x,z,h,r){
  m.oval(shift(p,0,h+.114,.039),[.054,.109,.052],'fff2aa',GLOW,8,5);
 }
 
-function board(m){
+function board(m,standalone){
  // Stepped, ebonised wood with cast corner bindings.
  for(const [y,w,h,d,c] of [[-.497,9.1,.092,5.872,bronze],[-.398,9.18,.121,5.919,'402429'],
   [-.33,9.08,.034,5.813,gold],[-.202,8.917,.235,5.758,'703d2b'],[-.094,8.996,.053,5.818,light],[-.06,8.846,.04,5.691,slate]]){
@@ -230,14 +230,15 @@ function board(m){
   }
  }
  inspectionWalk(m);
+ if(!standalone)return;
  m.box([0,-.696,0],[72,.201,72],'301c20',WOOD);
  candle(m,-5.19,1.422,1.913,.164);
  candle(m,-5.59,2.172,1.257,.156);
  candle(m,5.266,.482,1.82,.201);
 }
 
-export function spillway(m){
- board(m);
+export function spillway(m,standalone=true){
+ board(m,standalone);
  arch(m,0,1.016,1.352,2.724,true);
  for(const s of sides){
   const x=s*2.571;
