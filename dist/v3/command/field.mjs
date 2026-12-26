@@ -1,3 +1,4 @@
+import {isV5} from '../../v5/film/edition.mjs';
 // The combat resolvers supply the portraits, order queue, costs, and actions.
 // This module only paints those values. No turns, inventory, or storage here.
 import {enamel,corner,crownFrame,nimbus} from './enamel.mjs';
@@ -76,9 +77,9 @@ export function header({s,act,title,objective,level,links,picture,choose,jp,weak
   board?.dungeon?'Dungeon floors':standalone?'Chapter select':'Open Act '+act+' map';
  const map=nav('atlas',parts(back,title,objective),'<span class="v3-silk">'+enamel(act)+'</span>'+
   '<span class="v3-mission"><strong role="heading" aria-level="1">'+esc(title)+(isV4()&&title==='Glassfen'&&!standalone?' <small class="v4-destination">Map</small>':'')+'</strong><span>'+esc(objective)+'</span></span>','v3-map');
- const town=act==='III'?'Town':'Village';
+ const town=act==='III'?'Town':'Village',company=isV5();
  const travel=standalone?'':'<nav class="v3-places" aria-label="Campaign">'+nav('village',town,town,'v3-place')+
-  nav('jobs',parts('Jobs and gear',jp),'Jobs'+(jp?' <small>'+esc(jp)+'</small>':''),'v3-place')+'</nav>';
+  nav('jobs',parts(company?'Company':'Jobs and gear',jp),(company?'Company':'Jobs')+(jp?' <small>'+esc(jp)+'</small>':''),'v3-place')+'</nav>';
  const round='Round '+s.round+(s.limit?' / '+s.limit:'');
  const mode=typeof threats==='boolean';
  const weather='<button type="button" class="v3-weather" data-do="forecast" aria-keyshortcuts="T"'+

@@ -1,3 +1,5 @@
+import {isV5} from '../v5/film/edition.mjs';
+import {companyControl} from '../v5/map-company.mjs';
 import {companyLink} from '../v4/company/routes.mjs';
 import {route as editionURL,campaign3,isV4} from '../v3/routes.mjs';
 // The Act III road uses the painted camera and controls of Acts I and II.
@@ -59,7 +61,8 @@ function head(ctx,c){
   '<div class="heading"><span class="sup">Act III · '+wins+' of '+story.length+' victories</span><h2>A Queen for an Hour</h2></div></div>'+
   '<nav aria-label="Campaign"><span class="currency" aria-label="'+ctx.profile.silver+' silver">'+
   icon('coin')+ctx.profile.silver+' <small>silver</small></span>'+
-  link('jobs',companyLink(ctx.link('jobs',c.id),ctx.link('atlas',c.id)),isV4()?'Company':'Jobs','jobs','cut compact',isV4()?'Company':'Jobs and gear')+
+  (isV5()?companyControl(['mara',...ctx.profile.party],ctx.link('jobs',c.id)):
+   link('jobs',companyLink(ctx.link('jobs',c.id),ctx.link('atlas',c.id)),isV4()?'Company':'Jobs','jobs','cut compact',isV4()?'Company':'Jobs and gear'))+
   (classic?link('save',ctx.link('save',c.id),'','save','seal','Save game'):'')+
   control('menu','Campaign menu','options','aria-haspopup="dialog" aria-controls="vm-menu"')+'</nav></header>';
 }
@@ -68,15 +71,16 @@ function previousMap(ctx){
  return ctx.edition==='1'?'/crown.html?screen=map&chapter='+previous:editionURL('/v2/map/?battle='+previous);
 }
 const ward=ctx=>lanternRoute(ctx.edition,'map','quarry');
-function company(ctx,c){
- const party=['mara',...ctx.profile.party].map(id=>{
-  const src=headshot(id)||(id==='mara'?'/shrine/art/mara.webp':'/shrine/art/ally-'+id+'.jpg');
-  return '<img src="'+esc(src)+'" alt="">';
- }).join('');
+function waymarks(ctx,c){
  const swap=c.contract?link('atlas',ctx.link('atlas',firstOpen(ctx).id),'Main road','left','cut volume-change'):
   ctx.wins.includes('lastkey')?link('nextAct',ward(ctx),'Act IV','right','cut volume-change','Act IV map'):
   link('previous',previousMap(ctx),'Act II','left','cut volume-change','Act II map');
  const select=ctx.edition==='1'?link('chapters',chapterAddress(ctx,c),'Chapter select','book','cut volume-change chapter-access'):'';
+ if(isV5())return '<div class="map-links">'+select+swap+'</div>';
+ const party=['mara',...ctx.profile.party].map(id=>{
+  const src=headshot(id)||(id==='mara'?'/shrine/art/mara.webp':'/shrine/art/ally-'+id+'.jpg');
+  return '<img src="'+esc(src)+'" alt="">';
+ }).join('');
  if(isV4())return '<div class="map-links"><a class="travellers" aria-label="Edit formation" href="'+
   esc(companyLink(ctx.link('jobs',c.id),ctx.link('atlas',c.id)))+'&amp;edit=1">'+party+'</a>'+select+swap+'</div>';
  return '<div class="map-links"><a class="travellers" data-page-link="tavern" aria-label="Manage companions in The Rain Barrel" href="'+
@@ -126,7 +130,7 @@ function menu(ctx,c){
 }
 export function markup(ctx,c=route(ctx).current,reveal=''){
  const {list,available}=route(ctx);
- return head(ctx,c)+company(ctx,c)+locations(ctx,c,list,available,reveal)+foot(ctx,c,list,available)+menu(ctx,c);
+ return head(ctx,c)+waymarks(ctx,c)+locations(ctx,c,list,available,reveal)+foot(ctx,c,list,available)+menu(ctx,c);
 }
 
 export async function mount(root,ctx){

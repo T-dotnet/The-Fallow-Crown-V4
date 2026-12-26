@@ -1,3 +1,4 @@
+import {isV5} from '../v5/film/edition.mjs';
 import {reactionHelp} from '../v5/reactions.mjs';
 import {movementChoices,movementGuide} from '../v5/move-preview.mjs';
 // Page renderers are pure. Looking at another combatant, their kit or a
@@ -203,7 +204,7 @@ function company(vm,ctx){
  return '<div class="ledger">'+glyph('job-'+id)+'<strong>'+esc(title)+' · Rank '+rank(p,id)+'</strong><b>'+bank+' JP</b></div>'+
   (vm.earned&&!vm.state.result?'<p>+'+vm.earned+' JP this battle. Finish to keep them.</p>':'')+
   fieldLoot(vm.state)+'<nav class="services"><a href="'+esc(serviceLink(ctx,vm.state,'town'))+'">'+glyph('home')+'<span>Candle Arcade<small>Town · '+p.silver+' silver</small></span></a>'+
-  '<a href="'+esc(serviceLink(ctx,vm.state,'jobs'))+'">'+glyph('jobs')+'<span>Jobs &amp; gear<small>Train and equip</small></span></a></nav>';
+  '<a href="'+esc(serviceLink(ctx,vm.state,'jobs'))+'">'+glyph('jobs')+'<span>'+(isV5()?'Company':'Jobs &amp; gear')+'<small>Train and equip</small></span></a></nav>';
 }
 
 function menu(vm,ctx){

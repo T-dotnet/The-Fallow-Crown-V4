@@ -1,3 +1,4 @@
+import {isV5} from '../v5/film/edition.mjs';
 import {reactionHelp} from '../v5/reactions.mjs';
 import {movementGuide} from '../v5/move-preview.mjs';
 // Load ./overlay.css after ./hud.css. The caller owns ui.open and routing.
@@ -31,7 +32,7 @@ const settings=[['sound','Sound','sound'],['reduce','Reduce motion','leaf'],['ci
  ['fast','Fast play','play'],['threats','Threats','enemy'],['grid','Grid','tiles']];
 const switches=settings.map(([key])=>key),v3Switches=[...switches,'blur'];
 const navigation=[['save','Save','save'],['load','Load','load'],['diary','Diary','quill'],
- ['jobs','Jobs','jobs'],['gems','Gems','magic'],['relics','Reliquary','crown'],['village','Village','home'],['atlas','Map','map']];
+ ['jobs',isV5()?'Company':'Jobs','jobs'],['gems','Gems','magic'],['relics','Reliquary','crown'],['village','Village','home'],['atlas','Map','map']];
 
 function settingsMarkup(ui){
  return '<div class="lo-options" role="group" aria-label="Battle settings">'+settings.map(([key,label,icon])=>
@@ -92,7 +93,7 @@ function progress(s,win,settlement){
  const gain=earned?.gain??trainingReward(win?'win':'loss');
  const label=school.name+' · '+(gain?'+'+gain+' JP':'JP limit reached');
  const mark=glyph('job-'+school.id);
- if(!earned)return reward(mark,label,'Open Jobs to learn skills.');
+ if(!earned)return reward(mark,label,isV5()?'Open Company to learn skills.':'Open Jobs to learn skills.');
  const {from,to,remaining,opened}=earned;
  const level=to>from?'Rank up · '+from+' → '+to:'Rank '+to;
  const next=remaining?remaining+' XP to rank '+(to+1):'Highest rank';

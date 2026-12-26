@@ -1,3 +1,4 @@
+import {isV5} from '../v5/film/edition.mjs';
 // Presentation only. The journal owns changes to stock, JP and equipment.
 // A resumed encounter can have a different job and party from the village.
 import {icon} from '../shrine/icons.mjs';
@@ -80,7 +81,7 @@ export function companyLinks(vm,route){
  return '<section class="field-ledger"><header>'+icon('job-'+(id||'warden'))+'<strong>'+title+'</strong><span>'+bank+'</span></header>'+
   (inPlay?'<div class="in-play">'+inPlay+' earned this battle · Banked at the end</div>':'')+
   '<nav aria-label="Campaign">'+link(route.town,'home','<span>'+village(route)+'<small>Village'+(vm.profile?' · '+number(vm.profile.silver)+' silver':'')+'</small></span>')+
-  link(route.jobs,'jobs','<span>Jobs &amp; gear<small>Train and equip</small></span>')+'</nav></section>';
+  link(route.jobs,'jobs','<span>'+(isV5()?'Company':'Jobs &amp; gear')+'<small>Train and equip</small></span>')+'</nav></section>';
 }
 
 // Foreground one exceptional unlock. The complete list stays in the report.
@@ -146,7 +147,7 @@ export const turns='<h3>Turn order</h3><p>Follow the portraits marked Now and Ne
 
 export const guide='<h3>Bag and supplies</h3><p>Mara can use one item each round without spending AP. Confirming the order spends the item immediately. Visit the village market to buy more.</p>'+
  '<h3>Jobs and companions</h3><p>Mara earns 4 job points (JP) for a move, 8 for an action and 4 for each parry or finishing blow. Victory adds 16 JP and silver. Defeat adds 4 JP. The battle must end to keep the points.</p>'+
- '<p>Spend JP on the Jobs screen. Visit a tavern to hire companions and choose up to two to deploy. Restart a battle in progress to take a new party, supplies or equipment into the field.</p>';
+ '<p>Spend JP '+(isV5()?'in Company':'on the Jobs screen')+'. Visit a tavern to hire companions and choose up to two to deploy. Restart a battle in progress to take a new party, supplies or equipment into the field.</p>';
 
 // The action bar has a fixed set of slots. Keep the title short even for
 // long signature names, which appear in the order sheet and the forecast.

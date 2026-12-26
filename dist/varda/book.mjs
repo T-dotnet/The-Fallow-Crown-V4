@@ -1,3 +1,4 @@
+import {isV5} from '../v5/film/edition.mjs';
 import {route as editionURL} from '../v3/routes.mjs';
 // One field diary for both editions. The reader owns the current leaf and the
 // current line of dialogue. Only the campaign controller can write a save.
@@ -40,7 +41,7 @@ const selected=ctx=>byId(ctx.chapter?.id||ctx.id)||byId(ctx.active)||story.find(
 
 function services(ctx,c,routes){
  const destinations=[['town','Candle Arcade','Town','home'],['tavern','The Rain Barrel','Tavern','loaf'],
-  ['contracts','Contracts','Contracts','quill'],['jobs','Jobs & gear','Jobs','jobs']];
+  ['contracts','Contracts','Contracts','quill'],isV5()?['jobs','Company','Company','jobs']:['jobs','Jobs & gear','Jobs','jobs']];
  return '<nav class="vb-services" aria-label="Company">'+destinations.map(([screen,name,short,art])=>
   '<a href="'+esc(routes.link(screen,c.id))+'" data-page-link="'+screen+'" aria-label="'+name+'">'+glyph(art)+
   '<span class="vb-wide">'+name+'</span><span class="vb-mini">'+short+'</span></a>').join('')+

@@ -7,6 +7,33 @@ const game=path=>new URL('game/'+path,base).href;
 const print=id=>'v4/art/'+id+'.webp';
 const arrival=(dir,id)=>dir+'/arrivals/'+id+'.webp';
 
+// Check the touch targets and return trail on a phone. Use the painted
+// fallback here so this navigation test does not depend on GPU speed.
+async function checkCompany(acts){
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:['--disable-webgl']});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  for(const [url] of acts){
+   const map=game(url+'&back=chapters');
+   await page.goto(map);
+   const company=page.locator('.world-head [aria-label="Company"]');
+   await company.waitFor({state:'visible'});
+   assert.ok((await company.boundingBox()).height>=44);
+   await company.locator('img').first().tap();
+   await page.waitForURL(u=>u.pathname===new URL(game('company.html')).pathname);
+   await page.getByRole('link',{name:'All jobs'}).waitFor();
+   await page.getByRole('link',{name:'Back to the map'}).tap();
+   await page.waitForURL(map);
+   await company.waitFor({state:'visible'});
+   assert.equal(await page.locator('body').getAttribute('data-chapter'),new URL(map).searchParams.get('battle'));
+  }
+  assert.deepEqual(errors,[]);
+  console.log('Party portraits open Company and return to the selected battle in all five Acts');
+ }finally{await browser.close()}
+}
+
 async function check(browser){
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  const errors=[],galleryRequests=[];
@@ -71,6 +98,16 @@ async function check(browser){
   for(const [url,src] of acts){
    await visit(url);
    await verify('#painted',src);
+   const company=page.locator('.world-head [aria-label="Company"]');
+   await company.waitFor({state:'visible'});
+   assert.equal((await company.innerText()).trim(),'Company');
+   assert.equal(await page.locator('.map-links .travellers').count(),0);
+   const faces=await company.locator('img').evaluateAll(async images=>{
+    await Promise.all(images.map(i=>i.decode()));
+    return images.map(i=>i.src);
+   });
+   assert.deepEqual(faces,['mara','archer','mage'].map(id=>new URL(print(id),base).href));
+   assert.ok((await company.boundingBox()).height>=44);
    assert.ok(await page.locator('#painted').isVisible(),src);
    assert.equal(await page.locator('[data-act=landscape],canvas[data-atlas=relief]').count(),0);
   }
@@ -80,6 +117,7 @@ async function check(browser){
   assert.equal(await switcher.locator('b').innerText(),choice);
  }
  console.log('Battle maps persists independently of graphics style and campaign progress');
+ await checkCompany(acts);
  // Decode even the districts normally hidden by the fog of war.
  const {riverPanels,winterPanels,vardaPanels}=await import('../../dist/shrine/atlas-plates.mjs');
  const details=[...riverPanels,...winterPanels,...vardaPanels].map(({key})=>'shrine/art/atlas-'+key+'.webp');
@@ -105,6 +143,9 @@ async function check(browser){
  for(const id of [...battles.filter(([file])=>file!=='choir').map(([,id])=>id),...floors]){
   await page.evaluate(id=>{location.hash=id},id);
   await verify('.art img[data-id="'+id+'"]',floors.includes(id)?arrival('dungeon',id):print(id));
+  if(!floors.includes(id)){
+   await page.locator('.company a:visible').filter({hasText:/^Company$/}).waitFor();
+  }
   if(!visited.has(id)){
    for(const [key,src] of await cards('.entries button img')){
     visited.add(key);

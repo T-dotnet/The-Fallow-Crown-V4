@@ -6,6 +6,8 @@ The review branch is [codex/v5-improvements-review](https://github.com/T-dotnet/
 
 **The five Act maps stay painted.** Open the Act I map, select Overview, then Center. Try a different Act and check the covered roads and district close-ups. Both battlefield choices use the same five V5 paintings. The miniature map in the opening film belongs to the story.
 
+**Company is in the map header.** Choose the party portraits or the Company label to open the roster. Select a hero to change gear or skills. Use the back arrow to return to the same map location. Choose All jobs inside Company to browse jobs. On a phone, check the header in both orientations.
+
 **Battle maps changes the scenery during combat.** From the title, open Settings and look below Resolution. In Glassfen use the gold cog, choose Settings and look between Background blur and Graphics style. The [direct settings link](http://127.0.0.1:8050/game/menu.html?settings=battle-maps) also opens the control. Select Original V5, then switch back to Improved. Compare the skiff, water and landing at Glassfen. Check that the active unit, turn, party and objective stay in place. The gallery shares this setting while keeping practice saves separate.
 
 **Battle view** defaults to Auto and selects 3D on supported phones. **Graphics style** changes the paint. Both are independent of Battle maps. Check visibility of the gold halo, safe paths and occupied squares in both styles. See the [painting notes](../art/v4/PAINTINGS.md#battlefield-watercolours) and [Glassfen art direction](../DIORAMA.md) for the visual references.

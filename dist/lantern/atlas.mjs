@@ -1,3 +1,5 @@
+import {isV5} from '../v5/film/edition.mjs';
+import {companyControl} from '../v5/map-company.mjs';
 import {connectedRoad} from '../shrine/cartography.mjs';
 // Load ../shrine/ledger.css, then ../v2/map/map.css (edition 2 only),
 // ../varda/atlas.css and ./atlas.css. Pass <main id="folio"> as root.
@@ -43,7 +45,7 @@ export function route({act,chapter,profile={},edition,from,back,ending,heldIds=[
   gems:inventory(wins).length,classic:String(edition)==='1'};
 }
 
-function head({list,volume,wins,classic,gems,back}){
+function head({list,volume,wins,classic,gems,back,party}){
  const victories=list.filter(c=>wins.includes(c.id)).length;
  return '<header class="world-head"><div class="side">'+
   link('back','','left','seal back',back==='ending'?'Play ending':back==='battle'?'Return to battle':back==='title'?'Title screen':'Chapter select')+
@@ -51,18 +53,20 @@ function head({list,volume,wins,classic,gems,back}){
   ' victories</span><h2>'+volume.name+'</h2></div></div><nav aria-label="Campaign">'+
   '<button type="button" data-page-link="gems" class="currency" aria-label="'+gems+' gems · Fit gems" title="'+fit+'">'+
   '<i aria-hidden="true"></i>'+gems+' <small>gems</small></button>'+
-  link('jobs',isV4()?'Company':'Jobs','jobs','cut compact',isV4()?'Company':'Jobs · Train skills and equip gear')+
+  (isV5()?companyControl(party.map(hero=>hero.recruit||hero.id)):
+   link('jobs',isV4()?'Company':'Jobs','jobs','cut compact',isV4()?'Company':'Jobs · Train skills and equip gear'))+
   link('relics','Relics','crown','cut compact','The Reliquary · Relics and summons')+
   (classic?link('save','','save','seal','Save game'):'')+
   control('menu','Campaign menu','options','aria-haspopup="dialog" aria-controls="vm-menu"')+'</nav></header>';
 }
 
-function company({classic,volume,wins,party}){
- const portraits=party.map(hero=>'<img src="'+hero.portrait+'" alt="'+hero.name+'">').join('');
+function waymarks({classic,volume,wins,party}){
  const select=classic?link('chapters','Chapter select','book','cut volume-change chapter-access'):'';
  const next=volume.act===4&&wins.includes('firebird');
  const shortcut=next?link('nextAct','Act V','right','cut volume-change','Act V map'):
   link('previousAct',volume.act===4?'Act III':'Act IV','left','cut volume-change',volume.act===4?'Act III map':'Act IV map');
+ if(isV5())return '<div class="map-links">'+select+shortcut+'</div>';
+ const portraits=party.map(hero=>'<img src="'+hero.portrait+'" alt="'+hero.name+'">').join('');
  if(isV4())return '<div class="map-links"><button type="button" class="travellers" data-page-link="formation" aria-label="Edit formation" title="Edit formation">'+portraits+'</button>'+select+shortcut+'</div>';
  return '<div class="map-links"><button type="button" class="travellers" data-page-link="gems" aria-label="Fit the company’s gems" title="'+
   fit+'">'+portraits+'</button>'+select+shortcut+'</div>';
@@ -122,7 +126,7 @@ function menu({wins,volume,pending,list,choices,ending},c){
   (other?link('resume','Resume','play','cut','Resume '+other.title):'')+'</nav></dialog>';
 }
 export function markup(road,c=road.current,reveal=''){
- return head(road)+company(road)+locations(road,c,reveal)+foot(road,c)+menu(road,c);
+ return head(road)+waymarks(road)+locations(road,c,reveal)+foot(road,c)+menu(road,c);
 }
 
 export async function mountAtlas(root,ctx){

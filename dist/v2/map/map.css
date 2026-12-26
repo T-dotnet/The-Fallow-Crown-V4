@@ -104,3 +104,39 @@
  html[data-campaign=true] .illuminated #folio{--map-chip:36px}
  html[data-campaign=true] .illuminated .turn-page .seal{min-width:36px;min-height:36px}
 }
+
+/* V5 keeps the active party and its destination together above the painting. */
+.world-head .map-company{
+ min-height:46px;padding:4px 17px 4px 10px;gap:10px;font:680 18px/1.1 var(--body);
+ color:#fff1c8;background:linear-gradient(125deg,#fff1ad,#dba153 58%,#ffdc94)
+}
+.world-head .map-company:before{background:linear-gradient(110deg,#184846,#103438 85%)}
+.company-faces{display:flex;isolation:isolate}
+.company-faces img{
+ width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:50% 33%;
+ border:1px solid #f1ce85;box-shadow:0 0 0 1px #0a1620;background:#11252a
+}
+.company-faces img+img{margin-left:-8px}
+@media(max-width:810px),(max-aspect-ratio:4/5){
+ .world-head .map-company{font-size:15px;gap:6px;padding-inline:8px}
+ .company-faces img{width:26px;height:26px}
+}
+@media(max-width:700px) and (orientation:portrait),(max-width:540px) and (min-height:440px),(max-aspect-ratio:4/5){
+ .world-head .map-company{flex-direction:column;min-width:76px;padding:3px 8px;gap:2px;font-size:14px}
+ .company-faces img{width:23px;height:23px}
+ .company-faces img+img{margin-left:-5px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .world-head .map-company{min-height:40px;padding:3px 10px;gap:7px;font-size:15px}
+ .company-faces img{width:27px;height:27px}
+}
+@media(orientation:landscape) and (max-width:600px){
+ .world-head .map-company{padding-inline:7px;font-size:14px}
+ .company-faces img{width:23px;height:23px}
+}
+/* Follow the measured heading when long act names wrap or the screen rotates. */
+@media(orientation:portrait){
+ html[data-cinema=v5] .illuminated #folio :is(.map-links,.map-zoom){
+  top:var(--atlas-start,calc(var(--T) + 71px));transform:none
+ }
+}

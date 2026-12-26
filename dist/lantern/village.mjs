@@ -1,3 +1,4 @@
+import {isV5} from '../v5/film/edition.mjs';
 // Mount with ../varda/basics.css and ./village.css. Each village is a stop
 // on a chapter's route. Entering one never advances a chapter or a battle.
 import {campaign3,isV4} from '../v3/routes.mjs';
@@ -55,7 +56,7 @@ function facade(t,from){
   '<p class="sr" id="vh-gestures">Drag to pan. Pinch or scroll to zoom. Use left and right arrows to move, plus or minus to zoom and Home to reset.</p>'+
   '<header class="vh-head">'+button('back','',back==='Map'?'Back to Act '+t.volume.numeral+' map':back==='Ending'?'Play ending':'Back to '+back,icon('left')+'<span>'+back+'</span>','vh-cut vh-back')+
   '<div class="vh-title"><small>Act '+t.volume.numeral+'<span> · '+t.volume.name+'</span></small><h1>'+t.name+'</h1></div>'+
-  '<nav aria-label="Campaign"><span class="vh-purse"></span>'+link('jobs',isV4()?'Company':'Jobs','jobs')+link('save','Save','save')+link('diary','Diary','quill')+'</nav></header>'+
+  '<nav aria-label="Campaign"><span class="vh-purse"></span>'+link('jobs',isV4()||isV5()?'Company':'Jobs','jobs')+link('save','Save','save')+link('diary','Diary','quill')+'</nav></header>'+
   '<footer class="vh-foot"><span class="vh-company"></span>'+
   '<nav class="vh-viewtools" aria-label="Village view">'+camera('left','Look left')+camera('out','Zoom out')+
   camera('reset','Reset view')+camera('in','Zoom in')+camera('right','Look right')+'</nav>'+

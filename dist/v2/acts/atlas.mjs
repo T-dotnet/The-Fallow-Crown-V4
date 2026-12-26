@@ -226,8 +226,9 @@ function select(c,reveal=false){
  $('#village').href=routes.town;
  $('#village').innerHTML=late?'Gems':icon('home')+(isCity?'Candle Arcade':routes.north?'Loafbridge':'Reedmarket');
  $('#jobs').href=late?routes.jobs:companyLink(routes.jobs,'/v4/acts/#'+c.id);
- $('#jobs').innerHTML=late?'Relics':icon('jobs')+(isV4()?'Company':'Jobs &amp; gear');
- if(late&&isV4())$('#late-jobs').innerHTML=icon('jobs')+'Company';
+ const company=isV4()||isV5();
+ $('#jobs').innerHTML=late?'Relics':icon('jobs')+(company?'Company':'Jobs &amp; gear');
+ if(late&&company)$('#late-jobs').innerHTML=icon('jobs')+'Company';
  $('#purse').textContent=late?'':(isCity?varda.profile:readProfile()).silver+' silver';
  const resume=late||isCity?unfinished(c):routes.pending;
  // Only the early campaign hides unvisited battles on the map. An

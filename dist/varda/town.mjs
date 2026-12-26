@@ -1,3 +1,4 @@
+import {isV5} from '../v5/film/edition.mjs';
 import {companyLink,folioLink} from '../v4/company/routes.mjs';
 import {campaign3,isV4} from '../v3/routes.mjs';
 import {campaignArt} from '../shrine/campaign-art.mjs';
@@ -81,9 +82,10 @@ export function mount(root,ctx){
  // Keep a direct route to the square on deep links, without duplicating Back.
  const shortcuts=isV4()&&!fitting&&screen==='jobs'?['workshop','town'].filter(page=>page!==back):fitting?Object.keys(fitting.links):screen==='town'?exits.town:
   [...new Set(['town',...exits[screen]])].filter(id=>id!==back).slice(0,2);
+ const hasCompany=isV4()||isV5();
  const companyHref=()=>companyLink(link('jobs'),location.pathname+location.search+location.hash);
  const quick=id=>{
-  if(id==='jobs'&&isV4())return go(companyHref(),glyph('jobs')+'<span>Company</span><span class="mn-mini">Company</span>','cut quick','aria-label="Company"');
+  if(id==='jobs'&&hasCompany)return go(companyHref(),glyph('jobs')+'<span>Company</span><span class="mn-mini">Company</span>','cut quick','aria-label="Company"');
   const [mark,text]=fitting?.links[id]||{diary:['quill','Field diary'],menu:['crown','Menu'],town:['home','Town'],market:['store','Market'],workshop:['hammer','Workshop'],
    tavern:['hire','Tavern'],jobs:['jobs','Jobs &amp; gear'],
    gear:['armor','Gear'],bag:['bag','Bag']}[id];
@@ -130,8 +132,8 @@ export function mount(root,ctx){
   }).join('')+'</div>';
  }
  function town(){
-  const signs=['workshop','jobs','tavern','market'].map(id=>go(id==='jobs'&&isV4()?companyHref():link(id),seal(id)+
-   '<span>'+(isV4()&&id==='jobs'?'Company':isV4()&&id==='workshop'?'Workshop':names[id])+'<small>'+(isV4()&&id==='jobs'?'Formation &amp; gear':lines[id])+'</small></span>','cut port','data-shop="'+id+'"')).join('');
+  const signs=['workshop','jobs','tavern','market'].map(id=>go(id==='jobs'&&hasCompany?companyHref():link(id),seal(id)+
+   '<span>'+(hasCompany&&id==='jobs'?'Company':isV4()&&id==='workshop'?'Workshop':names[id])+'<small>'+(hasCompany&&id==='jobs'?'Formation &amp; gear':lines[id])+'</small></span>','cut port','data-shop="'+id+'"')).join('');
   const lens=[['in','Zoom in'],['out','Zoom out'],['reset','Reset view']].map(([op,title])=>
    '<button class="cut" data-lens="'+op+'" aria-label="'+title+'" title="'+title+'">'+glyph(op)+'</button>').join('');
   const next=ctx.chapter;
