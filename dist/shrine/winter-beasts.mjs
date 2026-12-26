@@ -13,7 +13,8 @@ const both=[-1,1],bone='f8e6bd',dark='140e19';
 const rosters={
  scales:['ram','e2c39a','593826'],furrow:['hart','a3512d','eed799'],orchard:['boar','3a1c24','892b17'],
  weir:['wolf','a9c5cd','3c5361'],mill:['ox','63241c','f8ecd1'],letter:['hound','b5813a','362237'],
- rope:['ibex','766465','ebe3cd'],honey:['bear','633927','da9044'],saltroad:['ram','ddd3b1','382c42'],gorge:['hound','202135','535774']
+ rope:['ibex','766465','ebe3cd'],honey:['bear','633927','da9044'],saltroad:['ram','ddd3b1','382c42'],gorge:['hound','202135','535774'],
+ ford:['hound','9b4b26','f1bd70'],ferry:['hound','252e47','94b2bc']
 };
 const hoof=kind=>['hart','ram','ox','ibex','boar'].includes(kind);
 const canine=kind=>kind==='wolf'||kind==='hound';
@@ -229,7 +230,7 @@ function whiskers(m,F,s,p,kind,nose,length){
 function eye(m,F,p,kind,blink=false){
  const dog=canine(kind),boar=kind==='boar',grazer=hoof(kind)&&!boar;
  const cx=boar?.146:dog?.125:.139,cy=boar?.026:.029,cz=dog?.166:.162;
- const w=boar?.024:.03,h=boar?.0105:dog?.012:.013;
+ const w=boar?.024:p.river?.035:.03,h=boar?.0105:p.river?.017:dog?.012:.013;
  const at=(u,v,d)=>F(cx+w*.806*u+.592*d,cy+(dog?.007:.004)*u+h*v-(blink?.019:0),cz-w*.592*u+.806*d);
  const loop=(w,h,d,y=0,taper=.32)=>Array.from({length:20},(_,i)=>{
   const a=TAU*i/20,u=cos(a);
@@ -261,7 +262,7 @@ function eye(m,F,p,kind,blink=false){
  const tone=boar?'d98139':blend(p.lamp,gold,dog?.145:.48);
  m.join(sclera,iris,i=>i<10?'160e16':'443535',LEATHER);
  m.join(iris,irisLight,i=>tint(tone,i<10?.147:.322),ENAMEL);
- m.join(irisLight,pupil,i=>tint(tone,(.85-.44*sin((i+.5)*TAU/20))*(i%2?.79:1)),ENAMEL);
+ m.join(irisLight,pupil,i=>tint(tone,(.85-.44*sin((i+.5)*TAU/20))*(i%2?.79:1)),p.river?GLOW:ENAMEL);
  m.fan(pupil,'090812',LEATHER,at(0,0,.007));
  m.fan(loop(.094,.189,.009,.41,0).map(q=>shift(q,-.003,.0001,.004)),bone,GLOW);
  m.tri(at(.27,-.49,.008),at(.32,-.37,.008),at(.35,-.52,.008),p.glint,GLOW);
@@ -462,6 +463,13 @@ function saddle(m,p,s,kind,id,w,h){
    t.oval(zero,[.048,.052,.017],'ae2a16',ENAMEL);
    star(t,[0,0,.018],.037,gilt,6);
   });
+ }else if(id==='ford'||id==='ferry'){
+  // These two saddles already carry the alder leaves or signal lamps.
+  for(let i=-2;i<=2;i++){
+   const u=i*.344;
+   enamel(m,[at(u-.16,.41),at(u,.203),at(u+.16,.41),at(u,.65)],at(u,.41,.023),
+    i%2?p.mail:p.edge,gilt);
+  }
  }else if(kind==='hound'||kind==='wolf'){
   const night=id==='gorge';
   for(let i=0;i<6;i++){
@@ -638,7 +646,7 @@ function tail(m,r,kind,p){
 }
 export function winterBeast(a,id,palette){
  const [kind,coat,mark]=rosters[id];
- const r=rng(9812+Object.keys(rosters).indexOf(id)),p={...palette,fur:coat,mark};
+ const r=rng(9812+Object.keys(rosters).indexOf(id)),p={...palette,fur:coat,mark,river:id==='ford'||id==='ferry'};
  const lift={hart:.216,ibex:.152,ram:.099,hound:.079,wolf:.198,boar:.026,ox:.061,bear:.115}[kind];
  for(const part of [mesh(a.neck),a.jaw,a.eyes])part.position.y+=lift;
  remodel(mesh(a.body),id+' '+kind,m=>trunk(m,r,kind,p,id,lift));

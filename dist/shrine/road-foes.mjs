@@ -8,7 +8,7 @@ import {star,lantern,stamp} from './road-craft.mjs';
 import {ENAMEL,BROCADE,STEEL,HORN} from './materials.mjs';
 
 const both=[-1,1];
-const companies={
+export const companies={
  ford:{dark:'283223',armor:'566139',mail:'956030',cloth:'ad2913',edge:'ef5e1b',glint:'ffbf3d',lamp:'ff7527',fur:'633d2b',trim:'eda639'},
  ferry:{dark:'14213d',armor:'254c89',mail:'3d7298',cloth:'9e201c',edge:'f54920',glint:'fff0c4',lamp:'ffd369',fur:'434674',trim:'f6bf55'},
  archive:{dark:'202e55',armor:'48869e',mail:'addeea',cloth:'45629d',edge:'adf7fe',glint:'f3ffff',lamp:'68f5ff',fur:'b7ced6',trim:'e8f4ea'},
