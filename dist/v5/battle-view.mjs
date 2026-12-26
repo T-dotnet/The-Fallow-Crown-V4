@@ -1,19 +1,12 @@
 import {isV5} from './film/edition.mjs';
+import {hasWebGL} from './webgl.mjs';
 
-// Probe the real canvas with the same attributes as makePaint. A successful
-// context is reused by THREE. Do not turn a scene or asset error into a
-// silent switch to the tabletop.
+// A scene or asset error should not silently switch to the tabletop.
 export async function battleView(makeScene,canvas,state,step,redraw){
  if(isV5()){
   const doc=canvas.ownerDocument;
   const url=doc?.URL?new URL(doc.URL):null;
-  let gl;
-  try{
-   if(url?.searchParams.get('tabletop')!=='1')
-    gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});
-  }
-  catch{/* Some embedded browsers throw instead of returning null. */}
-  if(!gl){
+  if(url?.searchParams.get('tabletop')==='1'||!hasWebGL(canvas)){
    const {tabletop}=await import('./tabletop.mjs');
    return tabletop(canvas,state,step,redraw);
   }
