@@ -62,7 +62,7 @@ export function paintedAtlas(root,read,plate){
    fx=plate.create($('#world'),plates?.shown);coords=fx.coords;
    return;
   }
-  if(!scenes.has(winter))scenes.set(winter,illuminations($('#world'),winter?northernAtlas:undefined,read().cuts));
+  if(!scenes.has(winter))scenes.set(winter,illuminations($('#world'),winter?northernAtlas:undefined,read().cuts,read().visibleRoad));
   fx=scenes.get(winter);coords=winter?winterAnchors:riverAnchors;
  }
  let zoom=1,left=0,top=0,frame=0,framed=null,lastWidth=0;

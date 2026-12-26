@@ -1,3 +1,4 @@
+import {isV5} from '../../v5/film/edition.mjs';
 import {route as editionURL,campaign3,isV4} from '../../v3/routes.mjs';
 // Resolve a painted route from a read-only V2 snapshot. A chapter started
 // through Chapter Select may have its own pin beyond the clouds. It never
@@ -53,7 +54,13 @@ export function mapRoad(search='',memory){
   const lit=preview?[]:cleared;
   const sites=(north?exploredWinter:explored)(lit);
   const road=list.filter(c=>sites.includes(c.id)||visited(c.id));
-  const isolated=third?road.filter(c=>!sites.includes(c.id)).map(c=>c.id):[];
+  // Use the continuous painted shoreline up to the last adjacent pin.
+  // A save beyond a gap still gets only its own window in the clouds.
+  let connected=sites.length-1; // sites includes the town, road does not
+  if(third&&isV5()){
+   while(connected<road.length&&road[connected]===list[connected])connected++;
+  }
+  const isolated=third?road.slice(connected).map(c=>c.id):[];
   // Contracts belong to Loafbridge. Only their own selected task or
   // unfinished work appears in the location cycle, never a new landmark.
   const notices=north?contracts.filter(c=>deployed(c.id)||c.id===id&&(won(c.id)||openWinter(c.id,cleared))):[];
@@ -78,7 +85,7 @@ export function mapRoad(search='',memory){
   const otherId=other.find(entry=>deployed(entry.id))?.id||(!north&&!won('bell')?'scales':frontier(other));
   return {id:c.id,c,north,list,act:acts[north?1:0],town,road,available,lit,preview,
    ...(hidden?{chapterId:hidden.id}:{}),
-   ...(third?{isolated,cuts:districtCuts(isolated),bounds:districts}:{}),
+   ...(third?{isolated,visibleRoad:connected-1,cuts:districtCuts(isolated),bounds:districts}:{}),
    selected:c.contract?'town':c.id,progress:road.filter(entry=>won(entry.id)).length,
    number,location,caption,primary,busy,done,locked,cycle,otherId};
  }

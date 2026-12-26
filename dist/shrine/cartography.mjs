@@ -202,7 +202,7 @@ function veil(texture,stage,scale,tide,windRose,cuts){
 
 const river={sites,seals,roads,tide,
  lifts:[[810,706,910],[1290,552,745],[1158,467,687],[621,420,890],[419,324,725],[736,268,760]]};
-export function illuminations(parent,theme=river,windows=[]){
+export function illuminations(parent,theme=river,windows=[],visibleRoad=0){
  const third=document.documentElement?.dataset?.campaign==='true';
  const sharpAuto=third&&!(globalThis.navigator?.deviceMemory<4);
  const cuts=windows.map(d=>new Path2D(d));
@@ -248,7 +248,7 @@ export function illuminations(parent,theme=river,windows=[]){
  function journey(t){
   for(let i=0;i<trails.length;i++){
    const {path,out}=trails[i];
-   if(i>route)continue;
+   if(i>max(route,visibleRoad))continue;
    const complete=i<route;
    g.globalAlpha=complete?.29:.12;g.lineWidth=complete?9:6;g.strokeStyle=honey;g.stroke(path);
    g.globalAlpha=complete?.84:.56;g.lineWidth=complete?3.5:2;g.strokeStyle=cream;g.stroke(path);
@@ -373,7 +373,7 @@ export function illuminations(parent,theme=river,windows=[]){
   opening=null;
  }
  function visit(target){
-  const level=min(tide.length,route),changing=stage!==level;
+  const level=min(tide.length,max(route,visibleRoad)),changing=stage!==level;
   const shouldLift=!still&&!capture&&level>0&&target===sites[level+1]&&revealed!==target;
   if(still||capture||changing)finishLift();
   if(!changing&&!shouldLift)return;

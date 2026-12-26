@@ -179,3 +179,35 @@ test('A newly selected pin gets keyboard focus on arrival, unless the player alr
  await camera.ready;
  camera.hide();
 });
+
+test('V5 connects adjacent saved battles under one cloud edge without awarding victories',t=>{
+ const document=third();
+ document.documentElement.dataset.cinema='v5';
+ install(t,{document});
+ for(const [start,next,later] of [['glassfen','ford','ferry'],['scales','furrow','orchard']]){
+  const query='?battle='+next;
+  const fresh=mapRoad(query,read()).initial;
+  assert.deepEqual(ids(fresh),[start]);
+  assert.equal(fresh.visibleRoad,0);
+  for(const saved of [mapRoad(query,read([], [next])),mapRoad(query+'&back=battle',read())]){
+   const view=saved.initial;
+   assert.deepEqual(ids(view),[start,next]);
+   assert.equal(view.visibleRoad,1);
+   assert.deepEqual(view.cuts,[]);
+   assert.equal(view.primary.label,'Resume');
+   assert.equal(view.progress,0);
+   assert.deepEqual(view.lit,[]);
+   assert.equal(saved.select(start).visibleRoad,1);
+  }
+  const gap=mapRoad('?battle='+later,read([],[later])).initial;
+  assert.equal(gap.visibleRoad,0);
+  assert.deepEqual(gap.cuts,districtCuts([later]));
+  const joined=mapRoad(query,read([],[next,later])).initial;
+  assert.equal(joined.visibleRoad,2);
+  assert.deepEqual(joined.cuts,[]);
+ }
+ const normal=mapRoad('?battle=ford&from=glassfen',read(['glassfen'])).initial;
+ assert.equal(normal.visibleRoad,1);
+ assert.equal(normal.progress,1);
+ assert.deepEqual(normal.cuts,[]);
+});

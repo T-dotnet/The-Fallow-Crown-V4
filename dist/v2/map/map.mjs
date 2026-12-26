@@ -23,7 +23,7 @@ const chapterId=()=>view.chapterId||view.id;
 const space=id=>id==='town'?view.town.name:view.list.find(c=>c.id===id)?.title;
 const painting=paintedAtlas(root,()=>({
  selected:view.selected,preferred:road.returnId||road.initial.id,chapters:view.list,cleared:view.lit,
- cuts:view.cuts,bounds:view.bounds,reveal,departed,space,roman,prefs,capture
+ cuts:view.cuts,visibleRoad:view.visibleRoad,bounds:view.bounds,reveal,departed,space,roman,prefs,capture
 }));
 
 function head(routes){
