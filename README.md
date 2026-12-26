@@ -2,6 +2,22 @@
 
 An original, painterly tactical RPG about Mara Venn and a drowned kingdom.
 
+## Version 5
+
+[Run the V5 campaign](START-HERE.md#package-the-campaign) · [Dungeon Mode and graphics settings](START-HERE.md#version-5) · [Siege objectives and hazards](START-HERE.md#castle-siege)
+
+Choose **Castle Siege** on the title screen to play any of eight battles. Each has its own save. Use **Field battles** to jump to the swamp, forest, desert and ghost ship. Select a picture below to see the full battlefield.
+
+| Grandmother’s Island | The Stag Gate | The Buried King | The Pale Galleon |
+| :---: | :---: | :---: | :---: |
+| [![Swamp chapel](dist/siege/art/swamp.webp)](dist/siege/art/swamp.webp) | [![Forest deer altar](dist/siege/art/forest.webp)](dist/siege/art/forest.webp) | [![Desert ruins](dist/siege/art/desert.webp)](dist/siege/art/desert.webp) | [![Octopus on the ghost ship](dist/siege/art/ship.webp)](dist/siege/art/ship.webp) |
+| **Harrow Keep** | **The Red Gate** | **Abbey of the Nine Bells** | **Veil Falls** |
+| [![River fortress](dist/siege/art/keep.webp)](dist/siege/art/keep.webp) | [![Gate and moat](dist/siege/art/gate.webp)](dist/siege/art/gate.webp) | [![Monastery](dist/siege/art/abbey.webp)](dist/siege/art/abbey.webp) | [![Waterfall](dist/siege/art/falls.webp)](dist/siege/art/falls.webp) |
+
+Open **Chapters → Dungeon** to try any of the 15 floors. Win the last battle of Act V to unlock [Hard Mode and the full dungeon run](START-HERE.md#hard-mode-and-dungeon-mode). In **Settings → Graphics style**, switch between V5 and V4b paint while keeping the new models and your progress.
+
+## Earlier editions
+
 **V4 on this Mac** · [Visit the mini site](http://127.0.0.1:8004/v4/visit/) · [Enter the campaign](http://127.0.0.1:8004/v4/) · [Play the Glassfen diorama](http://127.0.0.1:8004/v4/glassfen/) · [Examine the figures](http://127.0.0.1:8004/v4/show/?hero=mara)
 
 [Browse all 42 V4 battle boards](http://127.0.0.1:8004/v4/gallery/#Battlefields). Each act has its own tabletop and rim colour, from teal through glacial blue, crimson and violet to gold. The small islands beyond the rim are scenery. Select a board in the gallery to inspect it without changing your save.
@@ -11,10 +27,6 @@ The default Gentle lens softens figures and scenery according to their depth. It
 **[Play the V3 campaign](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/)** · [Chapter Select](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/acts/) · [Summon gallery](https://fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site/v3/summons/) · [Current routes and development guide](START-HERE.md)
 
 Travel through five acts, train companions and use the weather to turn a fight. Try Frost on a wet enemy or send lightning along a flooded channel. In V3, winning the first three battles of Act IV and the final battle of Act V on Standard unlocks a separate **Heroic** challenge for each victory. Each has a new opponent, voiced scenes and a summon to earn. Return to that chapter to choose your challenge. The Standard ending stays available.
-
-**Castle Siege** is on the title screen from the start and opens four battles: Harrow Keep, The Red Gate, Abbey of the Nine Bells and Veil Falls. Take Harrow Keep, a river kremlin on a board more than four times the size of a dungeon hall. Ram the gate, climb the fallen wall or use the siege tower, free the captives, and turn the garrison's own stone thrower on it. [How it works](START-HERE.md#castle-siege).
-
-**Hard Mode and Dungeon Mode** open on the title screen once you win the last battle of Act V. Hard Mode makes every enemy tougher. Dungeon Mode is a run of 15 generated battles with new creatures and puzzles, and a boss on floors 5, 10 and 15. Chapters opens any single floor from the start. [How they work](START-HERE.md#hard-mode-and-dungeon-mode)
 
 ## Original edition
 

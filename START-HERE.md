@@ -233,9 +233,16 @@ Version 5 is the diorama campaign packed into one folder. It needs `esbuild` ins
 
 ```sh
 ESBUILD=/path/with/node_modules node tools/stage-diorama.mjs crown-diorama
+python3 -m http.server 8050 --bind 127.0.0.1 --directory crown-diorama
 ```
 
-Its cut scenes use the diorama figures, with V4's paint and costumes, but move as V4a's do: the authored head and body motion, with nothing layered over it.
+Open the [V5 title screen](http://127.0.0.1:8050/) or go straight to [Castle Siege](http://127.0.0.1:8050/game/dungeon.html?sieges). If you already have the packaged game, you can serve its extracted folder with the second command. Keep the same address and browser profile between sessions to resume your saves.
+
+To check the eight siege images, run `node tools/qa/v5-pictures.cjs http://127.0.0.1:8050/` with Playwright and Chromium installed. The check covers four screen widths and retries after a partial download, an interrupted connection or a server error.
+
+### V5 cut scenes
+
+The diorama figures use V4’s paint and costumes with V4a’s original head and body motion.
 
 - Mouths stay as painted while a line plays.
 - The camera drifts slightly within a shot. Reduced motion holds it still.
