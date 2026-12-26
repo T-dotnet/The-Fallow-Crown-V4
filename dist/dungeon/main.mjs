@@ -1,22 +1,16 @@
 import {route} from '../v3/routes.mjs';
-import {step,painting} from '../shrine/arrival-frame.mjs';
+import {step} from '../shrine/arrival-frame.mjs';
 import {unlocked,trials} from '../trials/record.mjs';
-import {themeOf} from './bestiary.mjs';
-import {openRun,openFloor,heldFloor,singleFloor,active,drawer} from './run.mjs';
+import {destination} from './arrival.mjs';
+import {openRun,openFloor,heldFloor,drawer} from './run.mjs';
 import {everyone} from './crew.mjs';
 import {openSiege} from '../siege/run.mjs';
 
-const q=new URL(location.href).searchParams,capture=q.has('capture');
+const q=new URL(location.href).searchParams;
 const root=document.getElementById('folio'),load=document.getElementById('load');
 const title=route('/v2/menu/');
-const arts={crypt:'rimeway',foundry:'kiln',court:'daybreak',keep:'rampart'};
 const dungeon=openRun();
-// The title opens the castle by name, and to everyone.
-const siege=q.has('siege'),choosing=q.has('sieges');
-// The chapter list opens one floor at any time, as it does every battle.
-// Without a number this is the run, which waits for the end of the story.
-const single=capture||siege||choosing?0:singleFloor(q.get('floor'));
-const battle=capture||siege||single||q.get('screen')==='battle'&&unlocked()&&active(dungeon.run)&&dungeon.run.stage!=='boon';
+const {capture,siege,choosing,single,battle}=destination(q,dungeon.run);
 const file=(url,base=import.meta.url)=>new Promise((resolve,reject)=>{
  const link=document.createElement('link');
  link.rel='stylesheet';link.href=new URL(url,base).href;link.onload=resolve;link.onerror=reject;
@@ -45,9 +39,6 @@ async function company(party){
 }
 async function play(){
  const {board}=await import('../v2/edition.mjs'),{chapter,dungeon:hall}=board;
- load.querySelector('small').innerHTML=siege?chapter.subtitle:'Floor '+hall.floor+' <b>✦</b> '+themeOf(hall.floor).name;
- load.querySelector('h1').textContent=chapter.title;
- painting(load,{image:new URL('../lantern/art/'+arts[hall.theme]+'.webp',import.meta.url).href,crop:'50% 42%'});
  step(load,'hud');
  const [{playBattle},{battleSettings},{profile,kit}]=await Promise.all([import('../lantern/battle.mjs'),import('../v2/preferences.mjs'),company(team?.split(',')),
   ...['hud','overlay','battle'].map(name=>file('../lantern/'+name+'.css'))]);
@@ -66,6 +57,7 @@ async function play(){
 }
 // Four strongholds, each with its own picture and its own saved battle.
 async function choose(){
+ step(load,'hud');
  const [{mountSieges}]=await Promise.all([import('../siege/choose.mjs'),file('../siege/choose.css')]);
  document.body.dataset.page='sieges';document.title='Castle Siege · The Fallow Crown';
  mountSieges(root,{title,open:place=>here({siege:place})});

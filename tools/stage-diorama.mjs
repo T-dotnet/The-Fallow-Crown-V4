@@ -136,7 +136,7 @@ function page(name){
  s=s.replace('<html ','<html data-cinema="v5" ');
  const base=s.match(/<base href="([^"]+)">/)?.[1]||P.dirname(src)+'/',battle=!screens.includes(name)&&!['village','company'].includes(name);
  const at=u=>{const [p,h='']=u.split(/(?=[?#])/),t=P.resolve(base,p);if(t.endsWith('.css')){style(t);return '..'+flat(t)}take(t,src);return '..'+t+h};
- const script=t=>'../js/'+(screens.includes(name)?starts[t]:t==='/v2/acts/arrival.mjs'?'arrival':t==='/varda/loading.mjs'?'ward-curtain':name==='dungeon'?'works':name)+'.js';
+ const script=t=>'../js/'+(screens.includes(name)?starts[t]:t==='/v2/acts/arrival.mjs'?'arrival':t==='/varda/loading.mjs'?'ward-curtain':t==='/dungeon/arrival.mjs'?'descent':name==='dungeon'?'works':name)+'.js';
  s=s.replace(/<base [^>]*>\n?/,'').replace(/,\s*viewport-fit=cover/,'').replace(/<noscript><link[^]*?<\/noscript>/g,'').replace(/<link rel="modulepreload"[^>]*>\n?/g,'')
   .replace(/<script type="importmap">[^]*?<\/script>\n?/,'').replace(/<script src="\/v4\/diorama\/realm\/(?:private-save|veteran)\.js"><\/script>\n?/g,'')
   // The studies' own doors and fixed addresses are the compass's work here.
@@ -165,8 +165,8 @@ put('/game/gallery.html','<!doctype html><title>Dioramas</title><script>{const g
 put('/index.html',read(C+'shell.html'));
 for(const f of fs.readdirSync(D+C+'cards'))put('/cards/'+f,fs.readFileSync(D+C+'cards/'+f));
 
-await bundle(Object.fromEntries(Object.entries(starts).map(([f,k])=>[k,f])),screenSwap,{shut:[...closed,...below]});
-await bundle({arrival:'/v2/acts/arrival.mjs'},{},{});
+await bundle(Object.fromEntries(Object.entries(starts).map(([f,k])=>[k,f])),screenSwap,{minifyIdentifiers:true,shut:[...closed,...below]});
+await bundle({arrival:'/v2/acts/arrival.mjs',descent:'/dungeon/arrival.mjs'},{},{});
 await bundle({'ward-curtain':'/varda/loading.mjs'},swapOf('ward'),{});
 const entry={first:'/v2/main.mjs',act:'/v2/main.mjs',choir:'/v2/main.mjs',ward:'/varda/main.mjs',works:C+'works.mjs',phoenix:'/lantern/main.mjs',village:V+'village/town.mjs',company:V+'company/company.mjs'};
 // The combat rules ship in each standalone battle bundle. Shorten local
@@ -186,6 +186,11 @@ for(const f of files)if(!f.startsWith(C)&&!idle.test(f))put(f,fs.readFileSync(D+
  if(!found)throw Error('battle portraits are chosen another way now');
 }
 
+// Keep the large prints in dist. The portable edition has 256 MiB for
+// the entire campaign, including its 21 new full-screen illustrations.
+const arrivals=['/dungeon/arrivals','/siege/arrivals'];
+execFileSync('python3',['-c',"import sys\nfrom PIL import Image\nfor f in sys.argv[1:]:\n i=Image.open(f).convert('RGB');i.thumbnail((1280,720),Image.LANCZOS);i.save(f,'WEBP',quality=85,method=5)",...arrivals.flatMap(dir=>fs.readdirSync(O+dir).map(f=>O+dir+'/'+f))]);
+
 // The four castle pictures are smaller here, to stay inside the page's room.
 execFileSync('python3',['-c',"import sys\nfrom PIL import Image\nfor f in sys.argv[1:]:\n i=Image.open(f).convert('RGB');i.resize((480,round(480*i.height/i.width)),Image.LANCZOS).save(f,'WEBP',quality=90,method=5)",...fs.readdirSync(O+'/siege/art').map(f=>O+'/siege/art/'+f)]);
 
@@ -200,17 +205,22 @@ execFileSync('python3',['-c',"import sys\nfrom PIL import Image\nfor f in sys.ar
 const text=[];
 const texts=dir=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const f=dir+'/'+e.name;if(e.isDirectory())texts(f);else if(/\.(css|html)$/.test(f))text.push(fs.readFileSync(f,'utf8'))}};
 texts(O);const named=text.join('\n'),packs={};
-const shelf=(dir,group)=>{
+const shelf=(dir,group,format)=>{
  for(const e of fs.readdirSync(O+dir,{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:1)){
   const f=dir+'/'+e.name,ext=f.split('.').pop();if(!e.isFile()||!/^(webp|mp3)$/.test(ext)||named.includes(f.slice(1)))continue;
-  const k=group(e.name.replace(/\.\w+$/,''));if(k)(packs['packs/'+k+'.'+ext]??=[]).push(f.slice(1));
+  const k=group(e.name.replace(/\.\w+$/,''));if(k)(packs['packs/'+k+'.'+(format||ext)]??=[]).push(f.slice(1));
  }
 };
 const every=(tag,n)=>{let i=0;return ()=>tag+'-'+Math.floor(i++/n)},first=n=>n.split('-')[0],weight=f=>fs.statSync(O+f).size;
 shelf('/lantern/voices',n=>'voices-'+first(n));shelf('/v3/heroic/voices',n=>'heroic-'+first(n));shelf('/shrine/sound/dialogue',every('films',10));
 shelf('/shrine/sound',n=>/ambient|music|theme/.test(n)||weight('/shrine/sound/'+n+'.mp3')>2e5?'':'effects');
-shelf('/shrine/art/diary',every('diary',9));shelf('/v4/art/diary',every('faces',9));shelf('/v4/art/cards/diary',every('foes',4));shelf('/v4/art/thumbs',every('views',6));shelf('/cards',every('cards',6));// The castle pictures ride on the last portrait sheet: no file to spare.
-const depths=every('depths',9);shelf('/dungeon/portraits',depths);shelf('/siege/art',depths);
+shelf('/shrine/art/diary',every('diary',9));shelf('/v4/art/diary',every('faces',9));shelf('/v4/art/cards/diary',every('foes',9));shelf('/v4/art/thumbs',every('views',6));shelf('/cards',every('cards',6));// The castle pictures ride on the last portrait sheet: no file to spare.
+const depths=every('depths',16);shelf('/dungeon/portraits',depths);shelf('/siege/art',depths);
+// Larger portrait sheets free six slots for the early loader and five
+// packs. The larder can read the WebPs by byte offset like voice lines,
+// without decoding a contact sheet or drawing it through a canvas.
+shelf('/dungeon/arrivals',name=>'floors-'+Math.floor((Number(name.split('-')[1])||0)/4),'bin');
+shelf('/siege/arrivals',()=>'castles','bin');
 const list={},sheetsOf={};
 for(const [pack,items] of Object.entries(packs)){
  if(pack.endsWith('.webp')){sheetsOf[pack]=items;continue}
