@@ -25,7 +25,9 @@ function stageCrown(board,m,s,e,t,time,reduce,view){
 function stageFoes(foes,b,s,e,t,time,reduce,sea,bite){
  for(const [i,[key,m]] of Object.entries(foes).entries()){
   const u=unit(s,key),active=e?.actor===key;
-  const hit=e?.hits.find(h=>h.id===key),swing=active&&['attack','hook'].includes(e.kind);
+  // Swallow follows the initial strike. Its own jaw timing lets the hero
+  // pass the teeth before they close, without a second attack lunge.
+  const hit=e?.hits.find(h=>h.id===key),swing=active&&e.order!=='swallow'&&['attack','hook'].includes(e.kind);
   const down=!u.hp?1:hit?.dead?smooth(.45,.99,t):0;
   const run=active&&e.kind==='move';
   const footing=run?walkPose(s,e,t,sea,u.face,reduce):null;
@@ -129,9 +131,10 @@ export async function createCast(art,b,s){
   if(bite)for(const [id,hero] of Object.entries(heroes)){
    hero.root.visible=!unit(s,id).swallowed;
    if(bite.hero!==id)continue;
-   const {inward}=bite;
-   const p=ground(e.to,sea),maw=shift(b.point(b.goal),0,2.42,.49);
-   hero.root.position.set(...shift(lerp(p,maw,inward),0,.66*sin(3.14159*inward)));
+   const {inward}=bite,arc=sin(Math.PI*inward);
+   // Carry the figure out in front of the petals, then into the throat.
+   const p=ground(e.to,sea),maw=shift(b.point(b.goal),0,1.99,.17);
+   hero.root.position.set(...shift(lerp(p,maw,inward),0,.97*arc,1.44*arc));
    hero.root.visible=inward<.91;
   }
   stageFoes(foes,b,s,e,t,time,reduce,sea,bite);

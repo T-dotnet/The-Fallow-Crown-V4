@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {bitePose} from './dist/siege/fields/bloom-motion.mjs';
 import {dioramaBoard} from './dist/siege/fields/battles.mjs';
 import {openBattle} from './dist/siege/fields/record.mjs';
 import {rules} from './dist/lantern/combat.mjs';
@@ -76,6 +77,22 @@ test('bloom · the lily can hold only one hero and returns them after two missed
  assert.equal(s.active,'mara');
  assert.equal(unit(s,'mara').ap,unit(s,'mara').maxAP);
  assert.equal(standing(s,'G7').id,'mara');
+});
+
+test('bloom · jaws close after taking the hero and reopen before the return',()=>{
+ const held=caught(),empty=start();
+ const bite={order:'swallow',victim:'mara'},release={order:'release',actor:'mara'};
+ assert.equal(bitePose(empty,bite,.55,false).closed,0);
+ assert.equal(bitePose(held,null,0,false).closed,1);
+ assert.equal(bitePose(held,release,.45,false).closed,0);
+ for(const t of [0,.2,.5,.8,1]){
+  const pull=bitePose(empty,bite,t,false),spit=bitePose(held,release,1-t,false);
+  assert.equal(pull.hero,spit.hero);
+  assert.ok(Math.abs(pull.inward-spit.inward)<1e-6);
+  assert.ok(Math.abs(pull.closed-spit.closed)<1e-6);
+ }
+ assert.deepEqual(bitePose(empty,bite,0,true),{hero:'mara',inward:1,closed:1});
+ assert.deepEqual(bitePose(held,release,0,true),{hero:'mara',inward:0,closed:0});
 });
 
 test('bloom · hitting the heart cannot shorten a hold, even if another hero takes the square',()=>{
