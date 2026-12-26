@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>The Fallow Crown</title>
+<title>The Fallow Crown · Version 5</title>
 <link rel="icon" type="image/png" href="v4/ui/wheat-crown.png">
-<meta name="claude:search" content="The Fallow Crown, a painterly tactical role-playing game in an orthodox icon style, playable from the main menu through five acts. Start a new game, follow the map or pick any chapter, fight on hand-built 3D dioramas, hire companions in the villages, dress the company with gear, skills, gems and summons, and watch the story. Progress saves in the browser. A gallery opens every battle on its own.">
+<meta name="description" content="The Fallow Crown, a painterly tactical role-playing game in an orthodox icon style, playable from the main menu through five acts. Start a new game, follow the map or pick any chapter, fight on hand-built 3D dioramas, hire companions in the villages, dress the company with gear, skills, gems and summons, and watch the story. Progress saves in the browser. A gallery opens every battle on its own.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:Title;src:url(shrine/vendor/cinzel.woff2);font-weight:400 900}
@@ -31,7 +31,7 @@ main{flex:1;overflow:auto;padding:clamp(20px,4vh,46px) clamp(16px,4vw,60px) 40px
 header{display:flex;align-items:center;gap:18px;max-width:1240px;margin:0 auto 26px}
 header img{width:84px;flex:none}
 h1{font:500 clamp(30px,4.4vw,50px)/1.05 Title,serif;margin:0;text-wrap:balance}
-header .play{margin-left:auto;flex:none;height:50px;padding:0 22px;border-radius:12px;background:linear-gradient(180deg,#f1c779,#c8893b);color:#231505;font-weight:700}
+header .play{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-left:auto;flex:none;height:50px;padding:0 22px;border-radius:12px;background:linear-gradient(180deg,#f1c779,#c8893b);color:#231505;font-weight:700}
 header p{margin:6px 0 0;color:#e2d5b4}
 main>div{max-width:1240px;margin:auto}
 h3{font:500 clamp(22px,2.5vw,30px)/1.15 Title,serif;margin:44px 0 14px;color:#ffe3a0}
@@ -52,7 +52,7 @@ section.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 <body>
 <nav id="bar" aria-label="Dioramas" hidden></nav>
 <main id="home">
- <header><img src="v4/diorama/realm/art/seraph.webp" alt=""><div><h1>The Fallow Crown</h1><p>Every diorama on its own, with a sample company.</p></div><button class="play" data-go="play">Play the game</button></header>
+ <header><img src="v4/diorama/realm/art/seraph.webp" alt=""><div><h1>The Fallow Crown</h1><p>Explore every battlefield, or play the full Version 5 campaign.</p></div><a class="play" href="game/menu.html">Play Version 5</a></header>
  <div id="rooms"></div>
 </main>
 <script src="js/packs.js"></script>
@@ -125,6 +125,10 @@ function mark(id){
 function show(id){
  const room=rooms.find(r=>r[0]===id),gallery=id==='dioramas';
  if(!room&&!gallery)id='play';
+ // Run the campaign as the top-level page. This gives online play the full
+ // viewport and keeps browser history and fullscreen with the game itself.
+ // Gallery studies retain their own frame and separate save drawer.
+ if(id==='play'){location.replace(new URL(film.play,location.href).href);return;}
  if(id===shown)return;
  frame?.remove();frame=null;mark(id);
  home.hidden=!gallery;bar.hidden=!room;
