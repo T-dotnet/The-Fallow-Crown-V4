@@ -128,13 +128,13 @@ function race(m,r,lights){
  }
 }
 
-export function waxworks(art,ticks,add){
+export function waxworks(art,ticks,add,model=false){
  const r=rng(774231),lights=[];
- gildedBank(art);
+ gildedBank(art,model);
  const market=piece(art.solids,art.paint,'Candle Arcade · the beeswax and the votive chains',m=>{
   for(const s of both)cornice(m,r,s,lights);
   treasury(m);race(m,r,lights);
-  votiveBridge(m,lights);
+  votiveBridge(m,lights,model);
  });
  fitPanels(market,art.paint);
  const lamps=piece(art.actors,art.paint,'The candles in the draught',m=>{
@@ -155,6 +155,7 @@ export function waxworks(art,ticks,add){
  add('Light on the aqueduct',null,.646,0,'candle','scarf',pine,ivory,{route:[-6.57,-1.687,-11.472,()=>2.841],phase:1.123});
  add('First light on the mint',null,.662,0,'candle','scarf',plum,ivory,
   {route:[1.691,6.715,-11.212,()=>2.841],phase:5.541});
+ if(model)return;
  for(const s of both){
   add(s<0?'Aboard the west landing':'A light for the mint',[s*6.013,.866,12.668],.909,.683*s,'candle','scarf',s<0?azure:ox,ivory);
  }

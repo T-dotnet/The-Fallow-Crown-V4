@@ -88,7 +88,7 @@ function wharf(m,r,lights){
   }
  }
 }
-export function buildTown(art){
+export function buildTown(art,model=false){
  const r=rng(731094),root=group(art.solids),effects=group(art.hidden);
  const lights=[],ready=peaks(art,effects);
  const P=local(inn,west),Q=local(hall,east);
@@ -104,7 +104,7 @@ export function buildTown(art){
  batch('The Crooked Loaf',tavern,inn,west);
  batch('Flour Exchange',exchange,hall,east);
  batch('The rowan and the log stacks',banks);
- const rafts=batch('Snow ice on the mill race',floes);
+ const rafts=batch('Snow ice on the mill race',(m,r)=>floes(m,r,model));
  const fire=batch('The baker’s fire',flames,P(...oven),west);
  const tongues=fire.geometry.attributes.position,rest=tongues.array.slice();
  tongues.setUsage(T.DynamicDrawUsage);

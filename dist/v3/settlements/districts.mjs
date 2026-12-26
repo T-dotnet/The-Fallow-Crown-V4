@@ -29,7 +29,7 @@ export function frameFor(w,h,u=.5,v=.5,zoom=1){
  return {look:[x,middle+y*cos(pitch)+lift*sin(pitch),-y*sin(pitch)+lift*cos(pitch)],span,yaw:0,pitch};
 }
 
-export function settlement(art,act){
+export function settlement(art,act,model=false){
  const night=Number(act)===5,r=rng(night?85231:81149);
  const floor=night?.884:1.027,ticks=[],residents=[],lights=[];
  const add=(name,p,size,angle,task,hat,color,wrap,more)=>{
@@ -38,8 +38,8 @@ export function settlement(art,act){
  };
  port(art,r,night,floor,add,ticks,lights);
  shops(art,r,night,floor,add,ticks,lights);
- vault(art,night);
- skyline(art,r,night,ticks,add);
+ vault(art,night,model);
+ skyline(art,r,night,ticks,add,model);
  if(!night)workyard(art,r,add,ticks,lights);
  embers(art,night,lights,ticks);
  fitPanels(art.solids,art.paint);

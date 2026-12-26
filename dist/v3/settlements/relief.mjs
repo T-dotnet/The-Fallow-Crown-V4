@@ -1,3 +1,4 @@
+import {isV5} from '../../v5/film/edition.mjs';
 import {makePaint} from '../../shrine/lacquer.mjs';
 import {densityChanges,villageQuality} from '../../shrine/resolution.mjs';
 import {courtFinish} from '../../varda/land-finish.mjs';
@@ -37,6 +38,18 @@ export async function illuminate(root,surface,plate,signal,locate,renderer=makeP
   throw error;
  }
  if(signal.aborted||art.gl.getContext().isContextLost()){release(art);return}
+ if(isV5()){
+  const {harbour}=await import('../../v5/village-model.mjs');
+  if(signal.aborted){release(art);return}
+  const act=Number(root.dataset.act);
+  let scene;
+  try{scene=settlement(art,act,true);surface.prepend(canvas)}
+  catch(error){release(art);throw error}
+  return harbour({root,act,art,canvas,scene,prefs,capture,plate,signal,release(){
+   art.finish.dispose();release(art);
+   if(!signal.aborted)locate(null);
+  }});
+ }
  const dialog=root.querySelector('.vh-desk'),events=new AbortController();
  const on=(target,name,fn)=>target?.addEventListener(name,fn,{signal:events.signal});
  let scene,frame,w,h,pan,raf=0,dirty=false,seen=false,closed=false,last=0,stop;

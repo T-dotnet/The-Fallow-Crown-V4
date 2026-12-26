@@ -1,3 +1,4 @@
+import {isV5} from '../v5/film/edition.mjs';
 import {densityChanges,villageQuality} from '../shrine/resolution.mjs';
 import {makePaint} from '../shrine/lacquer.mjs';
 import {axes} from '../shrine/director.mjs';
@@ -41,7 +42,8 @@ export async function relief(el,ctx){
  const festival=globalThis.document?.documentElement?.dataset?.edition==='v3';
  const prefs=viewSettings(ctx.edition,festival?'high':undefined);
  const art=await makePaint(canvas,courtFinish);
- const base=buildTown(art),u=art.u;
+ const model=isV5()&&!market;
+ const base=buildTown(art,model),u=art.u;
  const scene=festival?(await import('../v3/settlements/river.mjs')).people(art,base,3):base;
  const head=el.querySelector('.mn-head'),foot=el.querySelector('.landing'),shops=el.querySelector('.shops');
  const points=new Map();
@@ -51,6 +53,15 @@ export async function relief(el,ctx){
  u.horizon.value.set(...rgb('24505b'));u.deepTint.value.set(...rgb('113749'));u.shoalTint.value.set(...rgb('247a79'));
  u.flame.value.set(0,2.11,-1.321);
  art.water.scale.setScalar(1.3);
+ if(model){
+  const {harbour}=await import('../v5/village-model.mjs');
+  return harbour({root:el,act:3,art,canvas,scene,prefs,capture:ctx.capture,release(){
+   const materials=new Set([art.paint,art.finish]);
+   art.stage.traverse(node=>{node.geometry?.dispose();if(node.material)materials.add(node.material)});
+   for(const material of materials)material.dispose();
+   art.gl.dispose();
+  }});
+ }
  function labels(){
   if(!shops)return;
   const area=shops.getBoundingClientRect();

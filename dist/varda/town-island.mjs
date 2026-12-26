@@ -134,7 +134,7 @@ function hill(m,r,s){
  }
 }
 
-function arcade(m,r){
+function arcade(m,r,model){
  pier(m,r,k,[0,0,-4.197],3.917,3.247,1.53);
  shrine(m,r,k,[0,1.53,-4.544],1.497,jade);
  for(const s of both){
@@ -192,6 +192,7 @@ function arcade(m,r){
  rosette(m,[0,1.864,-.391],.233,ruby);
  // A backdrop of copper roofs and black cypresses runs out to the edges,
  // including the extra space visible on wide phones and at minimum zoom.
+ if(model)return;
  for(const s of both)for(let i=0;i<7;i++){
   const x=s*(8.808+i*2.622),z=-5.298+1.851*sin(i*.902),h=r(.812,2.059);
   crag(m,r,[x,h*.485,z],4.397,5.553,h,'655553');
@@ -215,11 +216,11 @@ function skiff(m){
 // Look past the merchants and the waterway continues. The old mint's
 // aqueduct marks the northern horizon. Barges enter past a lamplit
 // bridge in the foreground, particularly visible on phones.
-function approaches(m,r){
- for(const back of [true,false]){
+function approaches(m,r,model){
+ for(const back of model?[true]:[true,false]){
   const p=local([0,0,back?-11.23:15.61]);
-  const y=back?2.73:2.16;
-  for(let i=-3;i<=3;i++){
+  const y=back?2.73:2.16,arches=model?8:3,foot=model?1.03:0;
+  for(let i=-arches;i<=arches;i++){
    const x=i*3.08;
    arch(m,r,p(x,y-1.59,.618),1.36,1.606,0,PI,1.227,chalk,0,13);
    m.ring(p(x,y-1.59,.629),1.413,1.465,gold,METAL,18,'xy',0,PI);
@@ -230,9 +231,9 @@ function approaches(m,r){
    }
    m.box(p(x,y+.041,0),[3.072,.129,1.335],r.pick(chalk));
    for(const s of both)m.box(p(x,y+.164,s*.624),[3.08,.123,.122],r.pick(k.wall));
-   if(i<3)for(const s of both){
+   if(i<arches)for(const s of both){
     const q=x+1.54;
-    m.box(p(q,y/2-.1,s*.352),[.348,y+.25,.705],r.pick(k.wall));
+    m.box(p(q,y/2-.1-foot/2,s*.352),[.348,y+.25+foot,.705],r.pick(k.wall));
     m.box(p(q,y+.199,s*.623),[.419,.357,.363],r.pick(chalk));
     if(!back&&i>-3&&i<2&&s<0)lantern(m,p(q,y+.365,s*.623),.84,true,ruby);
    }
@@ -247,6 +248,7 @@ function approaches(m,r){
   if(i%2===0)lanternRoof(m,[x,y+h+.449,z],.841,marine);
   else cypress(m,r,[x+.871,y,z+1.33],h+1.557);
  }
+ if(model)return;
  for(const s of both){
   const P=local([s*6.798,0,13.404]);
   pier(m,r,k,P(),4.426,3.119,.719);
@@ -260,10 +262,10 @@ function approaches(m,r){
  }
 }
 
-export function buildTown(art){
+export function buildTown(art,model=false){
  const r=rng(525032),m=new Forge();
- arcade(m,r);
- approaches(m,r);
+ arcade(m,r,model);
+ approaches(m,r,model);
  const stone=m.bake(art.solids,art.paint);
  stone.name='Candle Arcade';
  fitPanels(stone,art.paint);
@@ -287,5 +289,5 @@ export function buildTown(art){
    boat.rotation.z=.056*sin(t*1.203+i);
   }
  }
- return festival()?{anchors,tick,skiffs}:{anchors,tick};
+ return festival()?{anchors,tick,skiffs,...(model?{model}:null)}:{anchors,tick};
 }

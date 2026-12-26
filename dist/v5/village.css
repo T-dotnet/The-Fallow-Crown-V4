@@ -417,3 +417,96 @@ html[data-diorama=village] body:not([data-page=town]) #folio {
  #folio :is(.v-way,.v-place)>:first-child {transition:transform .18s ease-out}
  #folio :is(.v-way,.v-place).lit>:first-child {transform:translateY(-2px) scale(1.08)}
 }
+
+/* The model keeps its own tools separate from the illustrated fallback. */
+html[data-cinema=v5] body #folio [data-model],html[data-cinema=v5] body #folio[data-model] {
+ & :is(.v-lens,.mn-lens,.vh-viewtools){display:none}
+ & .v-model-tools{
+  position:absolute;z-index:5;pointer-events:auto;
+  right:max(16px,env(safe-area-inset-right));top:var(--model-top,86px);
+  display:flex;align-items:center;padding:3px;gap:0;
+  border-radius:6px;border:1px solid #d5ab61;background:linear-gradient(150deg,#173042f7,#071528f5);
+  box-shadow:inset 0 0 0 3px #071422,inset 0 0 0 4px #b18f5d52,0 4px 15px #02111f52
+ }
+ & .v-model-tools button{border:0;box-shadow:none;padding:0;display:grid;place-items:center;
+  width:44px;height:44px;min-width:0;min-height:0;border-radius:4px;
+  background:transparent;color:#ffe4aa;cursor:pointer;touch-action:manipulation}
+ & .v-model-tools :is([data-camera=out],[data-camera=signs]){border-left:1px solid #bca17377;border-radius:0 4px 4px 0}
+ & .v-model-tools button:is(:hover,:focus-visible){color:#fff7d9;background:#295365;outline:1px solid #ffd47f;outline-offset:-2px}
+ & .v-model-tools svg{display:block;width:23px;height:23px}
+ & .v-slash{display:none}
+ &.v-no-signs .v-slash{display:block}
+ &.v-no-signs [data-camera=signs]{background:#21545b;color:#fff4c4}
+ &.v-no-signs :is(.v-sign,.vh-sign,.port), & .v-outside {visibility:hidden;pointer-events:none}
+ & .vh-paint{width:100%!important;height:100%!important;transform:none!important;pointer-events:none}
+ & .vh-sign{pointer-events:auto}
+ & .vh-view{cursor:grab}
+ & .dragging{cursor:grabbing}
+ & :is(.v-sign,.port,.vh-sign){
+  position:absolute;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;margin:0;
+  width:max-content;max-width:none;min-width:0;min-height:44px;padding:6px 12px 6px 8px;overflow:visible;
+  background:linear-gradient(140deg,#19374cf5,#081729f8 70%);
+  color:#fff1cf;border:0;border-radius:6px;clip-path:none;opacity:1;filter:none;
+  box-shadow:inset 0 0 0 1px #e6ba71,inset 0 0 0 4px #071525,inset 0 0 0 5px #cca76244,0 4px 10px #02102366;
+  text-shadow:0 1px 3px #010817;letter-spacing:0;text-align:center;white-space:nowrap;touch-action:none
+ }
+ & :is(.port,.vh-sign){transform:translateX(-50%)}
+ & :is(.v-sign,.port,.vh-sign)>span{
+  display:block;margin:0;padding:0;width:max-content;min-width:0;clip-path:none;background:none;
+  color:inherit;text-align:center;box-shadow:none;letter-spacing:0;white-space:nowrap
+ }
+ & .vh-sign em,& .vh-sign>span:before,& .vh-sign>span:after{display:none}
+ & :is(.v-sign,.port,.vh-sign) :is(.shop-seal,.vh-seal,i){display:grid;place-items:center;
+  width:29px;height:29px;background:none;border:0;box-shadow:none;margin:0;padding:0;flex-shrink:0}
+ & .v-sign i svg.sigil{width:26px;height:26px}
+ & :is(.v-sign,.port,.vh-sign)>.v-caption{
+  font:650 clamp(14px,1.07vw,19px)/1.1 Cinzel,Georgia,serif
+ }
+ & :is(.v-sign,.port,.vh-sign):before,& :is(.v-sign,.port,.vh-sign):after{
+  position:absolute;content:"";display:block;inset:auto;left:var(--pin,50%);bottom:100%;height:13px;width:2px;
+  background:#ffd786;transform:translateX(-50%);box-shadow:none;clip-path:none;margin:0;z-index:0;pointer-events:none
+ }
+ & :is(.v-sign,.port,.vh-sign):after{bottom:calc(100% + 10px);width:7px;height:7px;background:#ffe19c;transform:translateX(-50%) rotate(45deg);
+  box-shadow:0 0 0 1px #552806,0 0 0 2px #ebbb64,0 0 12px #ffc663}
+ & .v-above:before{bottom:auto;top:100%}
+ & .v-above:after{bottom:auto;top:calc(100% + 10px)}
+ /* A full local name appears on the map when the doorway, the sign
+    or its fixed shortcut has focus. It must not move the hit area. */
+ & :is(.v-sign,.port,.vh-sign)>span:not(.v-caption){
+  position:absolute;left:var(--note,50%);bottom:calc(100% + 6px);transform:translateX(-50%);
+  background:#061627fa;color:#fff4d8;border:1px solid #e6b66599;border-radius:5px;
+  font:620 15px/1.18 Source,system-ui,sans-serif;letter-spacing:0;
+  opacity:0;pointer-events:none;padding:7px 12px;z-index:1
+ }
+ & .v-above>span:not(.v-caption){bottom:auto;top:calc(100% + 6px)}
+ & :is(.v-sign,.port,.vh-sign) :is(small,b){font:inherit;white-space:nowrap;display:block;margin:0;text-align:center}
+ & :is(.v-sign,.port,.vh-sign) small{display:block;color:#ffda90;font-size:13px;font-weight:500;line-height:1.25}
+ & :is(.v-sign,.port,.vh-sign):is(:hover,:focus-visible,.lit,.pointed){
+  z-index:3;filter:drop-shadow(0 0 9px #fabe6599);background:linear-gradient(125deg,#316169,#123a48);color:#fff3bb
+ }
+ & :is(.v-sign,.port,.vh-sign):is(:hover,:focus-visible,.lit,.pointed)>span:not(.v-caption){opacity:1}
+ @media(max-width:900px){
+  & .v-model-tools{right:10px}
+  & :is(.v-sign,.port,.vh-sign){padding:6px 10px;gap:4px}
+  & :is(.v-sign,.port,.vh-sign)>.v-caption{font-size:13px}
+  & :is(.v-sign,.port,.vh-sign) :is(.shop-seal,.vh-seal,i){width:23px;height:23px}
+ }
+ @media(max-width:650px){
+  & :is(.v-sign,.port,.vh-sign){padding:8px 10px}
+  & .vh-sign .vh-seal{display:none}
+  & .v-sign i svg.sigil{width:22px;height:22px}
+ }
+ @media(max-width:365px){
+  & .v-model-tools{right:6px}
+  & .v-model-tools button{width:40px}
+  & .v-sign i{display:none}
+ }
+ @media(max-height:500px) and (orientation:landscape){
+  & .v-model-tools{right:max(8px,env(safe-area-inset-right));display:grid;grid-template-columns:1fr 1fr}
+  & .v-model-tools [data-camera=in]{grid-area:2/2}
+  & .v-model-tools [data-camera=reset]{grid-area:3/1}
+  & .v-model-tools :is([data-camera=out],[data-camera=signs]){border-left:0}
+  & .v-model-tools button{width:42px;height:42px}
+  & :is(.v-sign,.port,.vh-sign) :is(.shop-seal,.vh-seal,i){display:none}
+ }
+}

@@ -44,6 +44,7 @@ export function panorama(root,sites,home,enter){
   live?.move(w,h,frame);
  }
  function resize(){
+  if(live?.model)return;
   const {width,height}=surface.getBoundingClientRect();
   if(!width||!height)return;
   w=width;h=height;
@@ -51,6 +52,7 @@ export function panorama(root,sites,home,enter){
   paint(frame?.u??home,.5,frame?.z??1);
  }
  function view(action){
+  if(live?.model)return live.view(action);
   if(!frame)return;
   if(action==='reset')paint(home,.5,1);
   else if(action==='in'||action==='out')paint(frame.u,frame.v,frame.z*(action==='in'?1.24:1/1.24));
@@ -74,6 +76,7 @@ export function panorama(root,sites,home,enter){
    (anchor.y-before.y)/before.height+(h/2-after.y)/height,z);
  }
  listen(surface,'pointerdown',e=>{
+  if(live?.model)return;
   if(!frame||e.button!==0)return;
   if(!pointers.size)swallow=false;
   track(e);reset();
@@ -85,6 +88,7 @@ export function panorama(root,sites,home,enter){
   return doorway(sites,(e.clientX-left-frame.x)/frame.width,(e.clientY-top-frame.y)/frame.height);
  }
  listen(surface,'pointermove',e=>{
+  if(live?.model)return;
   if(!base||!pointers.has(e.pointerId)){
    if(frame&&e.pointerType==='mouse')surface.classList.toggle('door',!!at(e));
    return;
@@ -98,21 +102,25 @@ export function panorama(root,sites,home,enter){
   if(pointers.delete(e.pointerId))reset();
  });
  listen(surface,'click',e=>{
+  if(live?.model)return;
   if(swallow&&e.detail){e.stopPropagation();e.preventDefault();swallow=false;return}
   if(!frame||!e.detail||e.target.closest('button'))return;
   const destination=at(e);
   if(destination)enter(destination);
  },{capture:true});
  listen(surface,'wheel',e=>{
+  if(live?.model)return;
   if(!frame||e.ctrlKey||!e.deltaY)return;
   e.preventDefault();const r=surface.getBoundingClientRect(),at={x:e.clientX-r.left,y:e.clientY-r.top};
   scale(frame,at,at,frame.z*Math.exp(-.002*e.deltaY));
  },{passive:false});
  listen(surface,'keydown',e=>{
+  if(live?.model)return;
   const action={ArrowLeft:'left',ArrowRight:'right',Home:'reset','+':'in','=':'in','-':'out'}[e.key];
   if(action){e.preventDefault();view(action)}
  });
  listen(surface,'focusin',e=>{
+  if(live?.model)return;
   const button=e.target.closest('[data-site]');
   if(!button||pointers.size||!frame)return;
   const r=button.getBoundingClientRect();

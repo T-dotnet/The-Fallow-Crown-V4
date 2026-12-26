@@ -15,7 +15,7 @@ const lit=`
   vec3 lin=c*(vec3(2.5,2.02,1.43)*light+mix(vec3(.17,.135,.10),vec3(.42,.47,.56),.5+.5*N.y));
   return lin+mix(vec3(.30,.27,.22)*.35,c*4.,brass)*pow(max(dot(N,H),0.),mix(44.,24.,brass))*light;
  }`;
-export function showcase(art,shape,{floor=-1.06,title='',river,act=1}={}){
+export function showcase(art,shape,{floor=-1.06,title='',river,act=1,plaqueScale=1}={}){
  const parts=[],shared={sun:art.u.sun,eye:art.u.eye,clock:art.u.clockTime};
  const add=(g,m,name,order=0)=>{const mesh=new Mesh(g,m);mesh.name='Diorama · '+name;mesh.renderOrder=order;mesh.frustumCulled=false;art.hidden.add(mesh);parts.push(mesh);return mesh};
  // V4's lacquer and gold leaf, drawn deeper so that it stands on the river.
@@ -28,7 +28,7 @@ export function showcase(art,shape,{floor=-1.06,title='',river,act=1}={}){
   c.strokeStyle='#fff';c.lineWidth=5;c.strokeRect(20,20,984,152);
   for(const x of [52,972]){c.beginPath();c.arc(x,96,9,0,7);c.fill()}
   const map=new CanvasTexture(pen);map.anisotropy=4;map.minFilter=LinearMipmapLinearFilter;map.generateMipmaps=true;
-  const plate=add(new PlaneGeometry(2.72,.51),new ShaderMaterial({uniforms:{...shared,map:{value:map}},
+  const plate=add(new PlaneGeometry(2.72*plaqueScale,.51*Math.sqrt(plaqueScale)),new ShaderMaterial({uniforms:{...shared,map:{value:map}},
    vertexShader:'varying vec2 v;varying vec3 w;void main(){v=uv;vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
    fragmentShader:noise+lit+`uniform sampler2D map;varying vec2 v;varying vec3 w;
     void main(){

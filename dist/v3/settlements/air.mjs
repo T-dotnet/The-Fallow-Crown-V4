@@ -51,6 +51,21 @@ const vaultFragment=[
 '  col+=vec3(.432,.261,.049)*(1.-smoothstep(.019,.039,abs(d-.44)));',
 '  col+=vec3(.344,.191,.021)*smoothstep(.41,.82,sin(a*11.+d*12.))*(1.-smoothstep(.248,.39,d));',
 ' }',
+// The long backboard meets the painted river in layers of cut, gilded hills.
+'#ifdef MINIATURE',
+' for(int layer=0;layer<3;layer++){',
+'  float i=float(layer),x=p.x*(.52+i*.18)+i*3.48;',
+'  float peak=.89-i*.59+.33*sin(x)+.158*sin(x*2.347)+.223*abs(sin(x*1.387));',
+'  float edge=peak-p.y+.12*(ridge-.48)+.136*flecks;',
+'  vec3 hill=mix(vec3(.8,.393,.163),vec3(.31,.189,.147),i*.5);',
+'  hill=mix(hill,mix(vec3(.381,.202,.265),vec3(.061,.098,.201),i*.5),evening);',
+'  float cut=step(.51,fract(x*.87-.76*p.y+.139*gouge.r));',
+'  hill*=.902+.12*ridge+.055*dust+.151*cut;',
+'  col=mix(col,hill,smoothstep(-.017,.041,edge));',
+'  col+=vec3(.34,.187,.055)*(1.-smoothstep(.012,.057,abs(edge)));',
+' }',
+' col=mix(mix(vec3(.071,.189,.222),vec3(.029,.075,.15),evening),col,smoothstep(-1.07,-.42,p.y));',
+'#endif',
 ' col+=vec3(.117,.162,.209)*flecks;gl_FragColor=vec4(col,1.);',
 '}'
 ].join('\n');
@@ -81,11 +96,11 @@ function mariners(art){
  section.geometry.setAttribute('color',section.geometry.getAttribute('pigment'));
  section.name='The ship and the Wain';
 }
-export function vault(art,night){
- const mat=new T.ShaderMaterial({vertexShader:vaultVertex,fragmentShader:vaultFragment,
+export function vault(art,night,model=false){
+ const mat=new T.ShaderMaterial({vertexShader:vaultVertex,fragmentShader:vaultFragment,defines:model?{MINIATURE:1}:{},
   uniforms:{evening:{value:night?1:0},grain:art.u?.grain||{value:null}},side:T.DoubleSide});
- const loom=new T.PlaneGeometry(33,12);
- loom.translate(0,5,-12.86);
+ const loom=new T.PlaneGeometry(model?200:33,model?76:12);
+ loom.translate(0,model?36.8:5,-12.86);
  const ceiling=new T.Mesh(loom,mat);
  ceiling.name=night?'The crescent over the harbour':'Solstice · beaten gold';
  art.hidden.add(ceiling);

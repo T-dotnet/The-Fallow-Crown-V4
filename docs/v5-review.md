@@ -8,7 +8,11 @@ The review branch is [codex/v5-improvements-review](https://github.com/T-dotnet/
 
 **Change job is on every Act map.** Choose it to open Mara’s job sheet in one step. The party portraits or **Company** label in the header open the roster. Choose **Edit formation** to change the party. Use the back arrow to return to the same map location. Check both orientations on a phone.
 
-**Villages share a row of destinations.** In [Loafbridge](http://127.0.0.1:8050/game/village.html?region=2&back=map), tap a sign or choose Tavern below the village. Select a companion, open Company and return to check the selection. Switch to Market, then Contracts. Village takes you back to the square in one step. Dragging the 3D village turns it without entering a shop.
+**Each village has a moving landmark.** Look for the bell in [Reedmarket](http://127.0.0.1:8050/game/village.html?battle=glassfen&back=map), the mill wheel in Loafbridge, the floating lights in Candle Arcade, the waterfall in Chalk Hollow and the beacon at Ferry Steps. The villages keep their painted backgrounds and their own time of day.
+
+**Explore the model.** Drag to turn it, or use Q and E. Pinch or use + and − to zoom. Drag to pan when close. On a tall phone, zoom out once to fit the whole model. Home restores the opening view. The eye button or H toggles the signs. On short landscape screens the signs start hidden. Select a building directly or use the row below it. The row also works when WebGL is unavailable.
+
+**Villages share a row of destinations.** In [Loafbridge](http://127.0.0.1:8050/game/village.html?region=2&back=map), tap a sign or choose Tavern below the village. Select a companion, open Company and return to check the selection. Switch to Market, then Contracts. Village takes you back to the square in one step. Dragging from a sign should move the village without entering a shop.
 
 In [Candle Arcade](http://127.0.0.1:8050/game/varda.html?v=3&screen=town&battle=feast), try the Workshop and check all eight tavern portraits. In [Chalk Hollow](http://127.0.0.1:8050/game/lantern.html?v=3&screen=village&battle=quarry) and [Ferry Steps](http://127.0.0.1:8050/game/lantern.html?v=3&screen=village&battle=mooring), pan until the market is out of sight and open it from the bottom row. Try Request, then use Back to close the panel. The separate battle button keeps the current chapter.
 
@@ -69,6 +73,9 @@ node tools/qa/v5-company-model.cjs "$URL"
 node tools/qa/v5-art.cjs "$URL"
 QA_SIZE=390x844 node tools/qa/v5-villages.cjs "$URL"
 QA_SIZE=568x320 node tools/qa/v5-villages.cjs "$URL"
+node tools/qa/v5-village-models.cjs "$URL"
+QA_SIZE=390x844 node tools/qa/v5-village-models.cjs "$URL"
+QA_SIZE=568x320 node tools/qa/v5-village-models.cjs "$URL"
 node tools/qa/v5-enemy-study.cjs "$URL" --phone
 node tools/qa/v5-enemy-study.cjs "$URL" --stills
 QA_SIZE=390x844 node tools/qa/v5-battles.cjs "$URL" --orders

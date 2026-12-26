@@ -25,7 +25,7 @@ export function returnLabel(road){
 // Highlight both ways into the same building. Delegation survives a new
 // profile, a village crossing and a freshly rendered list of services.
 export function linkSigns(root){
- let hover='',focus='';
+ let hover='',focus='',front='';
  const key=node=>{
   const el=node?.closest?.('[data-anchor],[data-screen],[data-shop],[data-site],[data-service]');
   if(!el)return '';
@@ -33,16 +33,19 @@ export function linkSigns(root){
   return d.anchor||d.screen||d.shop||d.site||d.service;
  };
  function light(){
-  const id=hover||focus;
+  const id=front||hover||focus;
   for(const node of root.querySelectorAll('[data-anchor],[data-screen],[data-shop],[data-site],[data-service]')){
    node.classList.toggle('lit',!!id&&key(node)===id);
   }
+  const model=root.matches('[data-model]')?root:root.querySelector('[data-model]');
+  model?.dispatchEvent(new CustomEvent('villagefocus',{detail:id}));
  }
+ root.addEventListener('villagepoint',e=>{front=e.detail||'';light()});
  root.addEventListener('pointerover',e=>{
   if(e.pointerType==='touch'||key(e.target)===hover)return;
   hover=key(e.target);light();
  });
- root.addEventListener('pointerleave',()=>{hover='';light()});
+ root.addEventListener('pointerleave',()=>{hover=front='';light()});
  root.addEventListener('focusin',e=>{focus=key(e.target);light()});
  root.addEventListener('focusout',()=>{focus='';light()});
 }

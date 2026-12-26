@@ -112,13 +112,18 @@ export function banks(m,r){
 }
 
 // A wedge of hummocked ice, a blue cut edge and the snow lip above it.
-export function floes(m,r){
+export function floes(m,r,model=false){
  for(let i=0;i<69;i++){
   const j=i%7,s=i%2?1:-1;
   const w=r(.074,.359),z=j<3?r(3.69,6.682):r(-3.11,4.239);
   const x=s*(j<3?r(1.451,8.514):r(8.756,10.628));
   if(z<4.904&&Math.abs(Math.abs(x)-5.172)<1.307)continue;
-  const base=[x,.049+w*.16,z];
+  // The river outside the lacquer tray is lower than the millpond.
+  // Leave the rim and the path of the wheel clear as the ice drifts.
+  const outside=model&&j>=3;
+  if(model&&!outside&&(Math.abs(x)>7.51||z>5.70||Math.abs(x)+z>12.01||
+    (Math.abs(x-2.89)<1.36&&z<4.75)))continue;
+  const base=[x,.049+w*.16-(outside?1.06:0),z];
   const rim=Array.from({length:7},(_,h)=>arc(base,h*TAU/7,r(.692,1.271)*w,r(-.008,.022)));
   const lip=rim.map(v=>shift(v,0,-.031)),toe=rim.map(v=>shift(v,0,-.227));
   m.fan(rim,r.pick(rime));m.join(rim,lip,'b9dbe4',GLAZE);m.join(lip,toe,'32728b',GLAZE);

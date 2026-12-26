@@ -60,9 +60,9 @@ void main(){
  gl_FragColor=vec4(tint,1.);
 }`;
 
-export function gildedBank(art){
- const plane=new T.PlaneGeometry(46,23);
- plane.translate(0,11.5,-18.427);
+export function gildedBank(art,model=false){
+ const plane=new T.PlaneGeometry(model?180:46,model?76:23);
+ plane.translate(0,model?36.8:11.5,-18.427);
  const vault=new T.Mesh(plane,new T.ShaderMaterial({vertexShader,fragmentShader,
   uniforms:{grain:art.u?.grain||{value:null}},side:T.DoubleSide}));
  vault.name='Candle Arcade · the gilt river at vespers';
@@ -86,12 +86,13 @@ function chapel(m,p,r,c,lights){
  m.box(shift(top,0,r*.051),[.314*r,.062*r,.062*r],gilt,METAL);
 }
 
-export function votiveBridge(m,lights){
+export function votiveBridge(m,lights,model=false){
  for(const [x,y,r,c] of [[-8.644,5.115,.557,'199c94'],[-7.715,5.621,.702,gilt],
   [-2.156,4.523,.416,gold],[1.409,4.711,.461,'217984'],[2.565,5.323,.694,gilt],
   [3.692,4.611,.475,'217984'],[7.961,5.712,.671,gilt],[9.012,5.064,.395,'169799']]){
   chapel(m,[x,y,-17.302],r,c,lights);
  }
+ if(model)return;
  for(let i=-3;i<=3;i++){
   const x=i*3.08,p=[x,2.117,16.344];
   const enamelColor=i%2?'b22423':'138b88';

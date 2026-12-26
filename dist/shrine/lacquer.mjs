@@ -852,5 +852,5 @@ export async function makePaint(canvas,finishLayer=''){
   frame.afterDraw?.();
   remember(frame);
  }
- return {gl,stage,paint,actors,solids,hidden,camera,place,water,u,resize,draw,project,widen,illumination};
+ return {gl,stage,paint,actors,solids,hidden,camera,place,water,u,resize,draw,project,widen,illumination,finish:quad.material};
 }

@@ -69,7 +69,7 @@ function winterFare(art,add,ticks){
 }
 function candleFair(art,scene,add,ticks){
  const r=rng(845218);
- waxworks(art,ticks,add);
+ waxworks(art,ticks,add,scene.model);
  add('Bearer of the evening light',null,.82,0,'candle','veil',pine,ivory,{route:[-1.167,1.173,-1.217,()=>1.991],phase:.83});
  add('The vestry singer',[1.054,1.99,-1.71],.839,-.566,'candle','cap',scarlet,azure,{hair:'c3a475'});
  for(const [i,boat] of scene.skiffs.entries()){

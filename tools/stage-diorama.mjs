@@ -44,7 +44,8 @@ const same=Object.fromEntries(Object.keys(own).map(k=>[k,k]));
 // Cut scenes, wherever they play, finish their figures like the company and
 // stand on the diorama tabletop.
 const films={'/v5/film/finish.mjs':V+'campaign/finish.mjs','/v5/film/table.mjs':V+'campaign/table.mjs'};
-const screenSwap={imports:{...Object.fromEntries(Object.entries(own).map(([k,f])=>[k,V+f])),...films},scopes:{[V]:same}};
+const screenSwap={imports:{...Object.fromEntries(Object.entries(own).map(([k,f])=>[k,V+f])),...films,
+ '/v5/village-light.mjs':V+'village/harbour.mjs'},scopes:{[V]:same}};
 const filmed=({imports,scopes})=>({imports:{...imports,...films,'/v5/terrain-source.mjs':V+'battleground/tabletop.mjs'},scopes});
 // A battle never opens inside these pages; its address leads to a diorama.
 const closed=['/v2/main.mjs','/lantern/battle.mjs'];
@@ -231,7 +232,12 @@ await bundle({'ward-curtain':'/varda/loading.mjs'},swapOf('ward'),{});
 const entry={first:'/v2/main.mjs',act:'/v2/main.mjs',choir:'/v2/main.mjs',ward:'/varda/main.mjs',works:C+'works.mjs',phoenix:'/lantern/main.mjs',village:V+'village/town.mjs',company:V+'company/company.mjs'};
 // The combat rules ship in each standalone battle bundle. Shorten local
 // identifiers to keep the campaign under 256 MiB without shrinking artwork.
-await Promise.all(Object.entries(entry).map(([k,f])=>bundle({[k]:f},filmed(swapOf(k)),{minifyIdentifiers:true,shut:k==='works'?[]:below})));
+// The compass opens the village on its own page. Its WebGL scenery
+// never needs to travel in the standalone battle or workshop bundles.
+const townScenes=['/v3/settlements/relief.mjs','/varda/town-relief.mjs'];
+await Promise.all(Object.entries(entry).map(([k,f])=>bundle({[k]:f},filmed(swapOf(k)),{
+ minifyIdentifiers:true,shut:k==='works'?townScenes:[...below,...townScenes]
+})));
 // Artwork that no page or module here names.
 const idle=/^\/(?:v2\/mountains|screens\/bell-face|v4\/ui\/(?:leaf-grain|regalia|sash)|v4\/art\/battle-portraits\/(?:healer|marshal|scout|smith|torch)\.png|v3\/frames\/)/;
 // V5 uses cover-detail on the menu and the V3 prologue's own plates.

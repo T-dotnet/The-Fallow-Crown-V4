@@ -126,9 +126,9 @@ function mills(m,r){
   }
  }
 }
-function harbour(art,r,ticks){
- piece(art.solids,art.paint,'The ward and the eleven arches',m=>citadel(m,r));
- piece(art.solids,art.paint,'Mill docks on piles',m=>{
+function harbour(art,r,ticks,model){
+ const ward=piece(art.solids,art.paint,'The ward and the eleven arches',m=>citadel(m,r));
+ const docks=piece(art.solids,art.paint,'Mill docks on piles',m=>{
   mills(m,r);
   for(const s of both){
    const x=s*9.163;
@@ -138,6 +138,7 @@ function harbour(art,r,ticks){
   }
   rowan(m,r,[5.414,.854,-1.419],1.512,true);
  });
+ if(model){ward.scale.set(.79,1,.88);docks.scale.x=.96}
  // Penning a ferry on the far reach: two individual red sails, each
  // moving at its own rate and carrying the light of a single stern lamp.
  for(const s of both){
@@ -182,8 +183,8 @@ function gallery(m,r,p,n){
   if(i%2)for(let j=0;j<3;j++)m.box(P(-.161+.122*j,.066,.044),[.117,.106,.133],r.pick(chalk));
  }
 }
-function quarryWalls(art,r){
- piece(art.solids,art.paint,'The cut face and the old chalk galleries',m=>{
+function quarryWalls(art,r,model){
+ const cliff=piece(art.solids,art.paint,'The cut face and the old chalk galleries',m=>{
   for(let i=0;i<12;i++){
    const x=-10.729+i*1.972;
    const peak=3.817+.133*x+.481*sin(x*.954)+.456*sin(3.14*i);
@@ -217,6 +218,7 @@ function quarryWalls(art,r){
    m.rod(path[i],lerp(path[i],path[i+k],.112),.113,.113,brass,METAL,9);
   }
  });
+ if(model)cliff.scale.set(.89,1,.95);
 }
 function crane(art,r,ticks){
  const P=local([-5.031,2.604,-4.02]);
@@ -266,10 +268,10 @@ function crane(art,r,ticks){
   cargo.position.set(...P(1.741,2.567-cable.scale.y-.589,.19));cargo.rotation.y=.18*cos(t*.939);
  });
 }
-export function skyline(art,r,night,ticks,add){
- if(night)harbour(art,r,ticks);
+export function skyline(art,r,night,ticks,add,model=false){
+ if(night)harbour(art,r,ticks,model);
  else{
-  quarryWalls(art,r);crane(art,r,ticks);
+  quarryWalls(art,r,model);crane(art,r,ticks);
   add('Master of the wheel',[-4.438,2.664,-3.774],.633,-.624,'wave','cap',scarlet,ivory);
   add('Above the stair',null,.549,0,'walk','cap',navy,'d79135',{route:[1.688,3.353,-4.038,()=>2.511],phase:3.379});
  }

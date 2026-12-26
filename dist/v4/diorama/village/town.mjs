@@ -15,6 +15,8 @@ import {campaignArt} from '../../../shrine/campaign-art.mjs';
 import {paintedPortrait,recruitmentCard} from '../../../shrine/portraits.mjs';
 import {viewSettings} from '../../../v2/preferences.mjs';
 
+import {isV5} from '../../../v5/film/edition.mjs';
+import {modelTools,modelKey} from '../../../v5/village-tools.mjs';
 import {destination,localNav,returnLabel,linkSigns} from '../../../v5/village-nav.mjs';
 
 const $=q=>document.querySelector(q),root=$('#folio'),modal=$('#swap'),notice=$('#notice'),canvas=$('#realm'),body=document.body;
@@ -151,10 +153,19 @@ function render(keep=false){
   const next=old&&[...root.querySelectorAll('[data-act],[data-screen]')].find(n=>n.dataset.act===old.act&&n.dataset.val===old.val&&n.dataset.screen===old.screen);
   (next&&!next.disabled?next:old&&root.querySelector('.recruit.picked,.v-commit button:not(:disabled)'))?.focus({preventScroll:true});
  }else if(before!==undefined)root.querySelector('h1').focus({preventScroll:true});
- if(!keep)show();
+ if(!keep)show();else camera();
 }
-let engine,world,turn=0,failed=false;
-const painted=()=>{body.dataset.view='paint';body.dataset.ready='true'};
+let engine,world,turn=0,failed=false,tools;
+function camera(){
+ tools?.remove();tools=null;
+ if(page!=='town'||!isV5()||!world||body.dataset.view!=='relief')return;
+ tools=modelTools(root,north?2:1,key=>{
+  if(key==='left'||key==='right')world.turn(key==='left'?-.155:.155);
+  else world.magnify({in:1.26,out:1/1.26,reset:0}[key]);
+ },world.illuminate,world.drag);
+ world.signs();
+}
+const painted=()=>{body.dataset.view='paint';body.dataset.ready='true';camera()};
 async function show(){
  const mine=++turn;
  const plate=campaignArt(body.dataset.village);if($('#quay img').getAttribute('src')!==plate)$('#quay img').src=plate;
@@ -163,7 +174,7 @@ async function show(){
  try{
   engine??=Promise.all([import('./world.mjs'),import('../../../v3/settlements/river.mjs'),document.fonts.load('600 92px Cinzel')]).then(([m,r])=>m.makeWorld(canvas,reduced.matches||viewSettings('2','high').reduce,viewSettings('2','high').quality,r.people));
   world=await engine;if(mine!==turn)return;
-  if(await world.screen(page==='contracts'?'tavern':page,north)&&mine===turn){body.dataset.view='relief';body.dataset.ready='true'}
+  if(await world.screen(page==='contracts'?'tavern':page,north)&&mine===turn){body.dataset.view='relief';body.dataset.ready='true';camera()}
  }catch(error){if(mine!==turn)return;console.warn('Showing the painted village instead.',error);failed=true;painted()}
 }
 canvas.addEventListener('webglcontextlost',()=>{failed=true;painted()});
@@ -214,6 +225,8 @@ addEventListener('keydown',e=>{
  if(page==='tavern')navigateCompany(e,root,choose);
  if(e.key==='Escape'&&!e.defaultPrevented&&!e.repeat&&page!=='town'&&!(e.target.matches?.('input[type=search]')&&e.target.value)){e.preventDefault();return $('#back').click()}
  if(page!=='town'||!world||e.defaultPrevented)return;
+ const key=tools&&modelKey(e);
+ if(key){e.preventDefault();return tools.run(key)}
  const step={'+':1.3,'=':1.3,'-':1/1.3,'0':0}[e.key];
  if(step!==undefined)world.magnify(step);
  if(e.target===body||e.target===canvas||e.target.tagName==='H1'){const d={ArrowLeft:-.16,ArrowRight:.16}[e.key];if(d){e.preventDefault();world.turn(d)}}
