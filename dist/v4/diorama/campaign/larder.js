@@ -10,7 +10,27 @@
  const name=u=>{try{const a=new URL(u,document.baseURI);a.search=a.hash='';return a.href.startsWith(root)?a.href.slice(root.length):''}catch{return ''}};
  const find=u=>{const k=name(u);return where.has(k)?k:''};
  const get=window.fetch.bind(window),packs={},made={};
- const open=pack=>packs[pack]||=get(root+pack).then(r=>{if(!r.ok)throw Error(pack+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete packs[pack];throw e});
+ // Several images can share a request. Validate the whole response before
+ // handing out any slices, and share one fresh attempt on interrupted loads.
+ async function readPack(pack,reload=false){
+  const pictures=pack.endsWith('.bin');
+  let response;
+  try{
+   response=await get(root+pack,reload?{cache:'reload'}:undefined);
+   if(!response.ok)throw Error(pack+' '+response.status);
+   const bytes=await response.arrayBuffer();
+   if(pictures){
+    const [,offset,length]=shelves[pack].at(-1);
+    if(bytes.byteLength!==offset+length)throw Error('Incomplete image pack '+pack);
+   }
+   return bytes;
+  }catch(error){
+   if(!pictures||reload)throw error;
+   if(response&&!response.ok&&response.status<500&&response.status!==408)throw error;
+   return readPack(pack,true);
+  }
+ }
+ const open=pack=>packs[pack]||=readPack(pack).catch(e=>{delete packs[pack];throw e});
  const sheets={};
  const sheet=pack=>sheets[pack]||=(async()=>{const img=new Image();src.set.call(img,root+pack);await decode.call(img);return img})().catch(e=>{delete sheets[pack];throw e});
  const piece=async k=>{

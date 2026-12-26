@@ -158,7 +158,7 @@ The game stores one autosave and four manual slots in this browser on this devic
 
 ### Castle Siege
 
-Four sieges wait behind **Castle Siege** on the title screen. Each is one battle with its own save, so one can wait while you fight another.
+Choose **Castle Siege** on the title screen for four strongholds and four field battles. Each battle has its own save. Use **Field battles** to jump to the second row, or **Strongholds** to return to the castles.
 
 - **Harrow Keep** is the great castle described below.
 - **The Red Gate** is a brick wall over a moat, at the size of a dungeon hall. Ram the gate at G9 or H9, or climb the ladder from the raft. The Oil Keeper and a stone thrower defend it.
@@ -176,7 +176,14 @@ Four sieges wait behind **Castle Siege** on the title screen. Each is one battle
 - Defeat the Voivode, then open the barred door on the great tower. You have 40 rounds.
 - The siege saves after every order and resumes where you left it.
 
-`dist/siege/` holds the boards (`board.mjs` and `places.mjs`), the rules, the scenery and the saves. The willow, the alders and the water race come from Glassfen and Alder Ford. `/v4/dungeon/?sieges` opens the list, and `/v4/dungeon/?capture&siege=falls` shows a map without starting a siege. The names are `keep`, `gate`, `abbey` and `falls`.
+#### Field battles
+
+- **Grandmother’s Island** (`swamp`). Light the three icon lamps in order, then clear the marsh. Stay on the boardwalk or the banks when gas rises over the water.
+- **The Stag Gate** (`forest`). Drive five guardians from the hill. Each defeat lights a votive at the deer altar. Step off the marked squares before the branches fall.
+- **The Buried King** (`desert`). Dodge the diagonal sand squalls, take the key from the Tithe Taker on the eastern ridge and open the church at H2.
+- **The Pale Galleon** (`ship`). The octopus targets one column from round 2 and two from round 4. Strikes deal 10 damage, rising to 12 in round 4 and 14 in round 7. Move out of the marked columns or take shelter. Light all four lanterns to stop the attacks, then clear the deck.
+
+`dist/siege/` holds the strongholds, rules and saves. `dist/siege/fields/` holds the four field battles. Open `/v4/diorama/dungeon/?sieges` during development or `/game/dungeon.html?sieges` in the packaged game. Replace the query with `?capture&siege=falls` or `?capture&diorama=swamp` to preview a map without starting a save. The stronghold names are `keep`, `gate`, `abbey` and `falls`.
 
 ### Hard Mode and Dungeon Mode
 
@@ -208,7 +215,7 @@ Chapters opens every battle from a new save, including the eight side contracts.
 
 ### Dungeon Mode and Castle Siege
 
-Use **Chapters → Dungeon** to play a single floor, or **Castle Siege** on the title screen to pick a stronghold. Each of the fifteen floors and four strongholds has its own loading illustration. The stairs and siege selection screen have separate illustrations too.
+Use **Chapters → Dungeon** to play a single floor, or **Castle Siege** on the title screen to pick a stronghold or field battle. Each of the fifteen floors and eight siege maps has its own loading illustration. The stairs and siege selection screen have separate illustrations too.
 
 The Drowned Crypt has a flooded chapel, the Ember Foundry has furnace grates and molten channels, and the Hollow Court has an orrery above its throne. In the foundry, blue-black water marks traversable squares. The orange channels are outside the movement grid. In sieges, damage to the gate shows on its leaves, and cage fittings disappear when the prisoner is freed.
 
