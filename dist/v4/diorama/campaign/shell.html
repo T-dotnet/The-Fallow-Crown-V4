@@ -51,7 +51,7 @@ section.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 </head>
 <body>
 <nav id="bar" aria-label="Dioramas" hidden></nav>
-<main id="home">
+<main id="home" hidden>
  <header><img src="v4/diorama/realm/art/seraph.webp" alt=""><div><h1>The Fallow Crown</h1><p>Explore every battlefield, or play the full Version 5 campaign.</p></div><a class="play" href="game/menu.html">Play Version 5</a></header>
  <div id="rooms"></div>
 </main>
@@ -110,7 +110,11 @@ const halls=[
   ['village','Village','Tavern, market and contracts','village']]]];
 const rooms=halls.flatMap(h=>h[1]),battles=rooms.slice(0,-2);
 const at=id=>document.getElementById(id),bar=at('bar'),home=at('home');
-at('rooms').innerHTML=halls.map(([title,list])=>`<h3>${title}</h3><section${list.length<3?' class="two"':''}>`+list.map(([id,name,line])=>`<button class="room" data-go="${id}"><img src="cards/${id}.webp" alt="" loading="lazy"><span><b>${name}</b><small>${line}</small></span></button>`).join('')+'</section>').join('');
+// The pack loader resolves even lazy image URLs. Build the gallery only on entry.
+function galleryCards(){
+ if(at('rooms').childElementCount)return;
+ at('rooms').innerHTML=halls.map(([title,list])=>`<h3>${title}</h3><section${list.length<3?' class="two"':''}>`+list.map(([id,name,line])=>`<button class="room" data-go="${id}"><img src="cards/${id}.webp" alt="" loading="lazy"><span><b>${name}</b><small>${line}</small></span></button>`).join('')+'</section>').join('');
+}
 const step=(way,label,d)=>`<button class="step" data-step="${way}" aria-label="${label}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg></button>`;
 bar.innerHTML='<button data-go="dioramas" aria-label="All dioramas"><img src="v4/diorama/realm/art/seraph.webp" alt=""></button>'+step(-1,'Previous battle','M12 4 6 10l6 6')+'<h2 id="now"></h2>'+step(1,'Next battle','m8 4 6 6-6 6')+'<i></i><button data-go="play">Play the game</button>';
 // The campaign fills the page. The gallery and its studies are one hash away,
@@ -132,7 +136,7 @@ function show(id){
  if(id===shown)return;
  frame?.remove();frame=null;mark(id);
  home.hidden=!gallery;bar.hidden=!room;
- if(gallery)return;
+ if(gallery){galleryCards();return}
  frame=document.createElement('iframe');frame.title=room?room[1]:'The Fallow Crown';frame.allow='fullscreen; autoplay';
  frame.src=room?source(room):film.play;
  frame.addEventListener('load',()=>frame?.focus());

@@ -1,7 +1,5 @@
-// The campaign has more small files than one page may carry. The packager
-// joins spoken lines into longer recordings and lays small paintings on
-// contact sheets (js/packs.js lists them). This hands each one back under its
-// own address.
+// js/packs.js maps each picture or recording to its original bytes in a
+// shared download. Keep the individual addresses visible to the game.
 (()=>{
  const root=document.currentScript.src.replace(/js\/larder\.js.*$/,''),shelves=window.__packs||{},where=new Map();
  for(const [pack,items] of Object.entries(shelves))for(const [name,...place] of items)where.set(name,{pack,place});
@@ -31,13 +29,10 @@
   }
  }
  const open=pack=>packs[pack]||=readPack(pack).catch(e=>{delete packs[pack];throw e});
- const sheets={};
- const sheet=pack=>sheets[pack]||=(async()=>{const img=new Image();src.set.call(img,root+pack);await decode.call(img);return img})().catch(e=>{delete sheets[pack];throw e});
  const piece=async k=>{
-  const {pack,place}=where.get(k);
-  if(place.length===2)return new Blob([(await open(pack)).slice(place[0],place[0]+place[1])],{type:type(k)});
-  const img=await sheet(pack),[x,y,w,h]=place,c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,x,y,w,h,0,0,w,h);
-  return new Promise((yes,no)=>c.toBlob(b=>b?yes(b):no(Error(k)),'image/webp',.95));
+  const {pack,place:[offset,length]}=where.get(k);
+  const bytes=await open(pack);
+  return new Blob([new Uint8Array(bytes,offset,length)],{type:type(k)});
  };
  const link=k=>made[k]||=piece(k).then(b=>URL.createObjectURL(b)).catch(e=>{delete made[k];throw e});
 
@@ -62,7 +57,9 @@
  Object.defineProperty(I,'src',{...src,get(){const o=asked.get(this);return o?new URL(o.u,document.baseURI).href:src.get.call(this)},set(u){show(this,u)}});
  Object.defineProperty(I,'complete',{...complete,get(){return !asked.get(this)?.waiting&&complete.get.call(this)}});
  I.decode=async function(){for(let o;(o=asked.get(this))?.waiting;)await o.done;return decode.call(this)};
- const set=Element.prototype.setAttribute,read=Element.prototype.getAttribute;
+ const set=Element.prototype.setAttribute,read=Element.prototype.getAttribute,remove=Element.prototype.removeAttribute;
+ // Cancelling a chapter preview must also cancel its pending blob assignment.
+ I.removeAttribute=function(k){if(k.toLowerCase()==='src')asked.delete(this);remove.call(this,k)};
  I.setAttribute=function(k,v){k.toLowerCase()==='src'?show(this,v):set.call(this,k,v)};
  I.getAttribute=function(k){return k.toLowerCase()==='src'&&asked.has(this)?asked.get(this).u:read.call(this,k)};
 

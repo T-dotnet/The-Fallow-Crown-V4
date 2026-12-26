@@ -19,8 +19,11 @@ export function chapterCrop({id,act}){
  const top=id==='glassfen'?0:id==='firebird'?18:40;
  return paintings[id]+'% '+top+'%';
 }
-export function chapterPainting({id,act}){
- if(!isV4()||!Object.hasOwn(paintings,id))return '';
+export function chapterPainting(chapter){
+ return isV4()?chapterPrint(chapter):'';
+}
+export function chapterPrint({id,act}){
+ if(!Object.hasOwn(paintings,id))return '';
  // The Kiln Steps and the Act IV village contract share a short ID.
  const name=id==='kiln'&&act===4?'broken-kiln':id;
  return '/v4/art/'+name+'.webp';
@@ -31,7 +34,7 @@ export function chapterPainting({id,act}){
 const prints=new Set([...Object.keys(paintings),'broken-kiln','cover','frontispiece','valley','promise']
  .map(id=>'/v4/art/'+id+'.webp'));
 export function paintingThumbnail(src){
- return prints.has(src)?src.replace('/art/','/art/thumbs/'):src;
+ return prints.has(src)?src.replace('art/','art/thumbs/'):src;
 }
 
 const game='fallow-crown-glassfen-tactics.lagpostadi.chatgpt.site';

@@ -238,6 +238,10 @@ python3 -m http.server 8050 --bind 127.0.0.1 --directory crown-diorama
 
 Open the [V5 title screen](http://127.0.0.1:8050/) or go straight to [Castle Siege](http://127.0.0.1:8050/game/dungeon.html?sieges). If you already have the packaged game, you can serve its extracted folder with the second command. Keep the same address and browser profile between sessions to resume your saves.
 
+V5 keeps all 25 dungeon and siege loading illustrations at 1672 × 941. Chapter Select uses the same full-size painting as each battle or floor. The gallery loads its previews when opened.
+
+With Playwright and Chromium installed, run `node tools/qa/v5-art.cjs http://127.0.0.1:8050/` against the packaged folder. It checks the gallery, all five maps and their detail paintings, chapter previews, and loading screens. The check pauses independent battle renderers to inspect the loading art.
+
 To check the eight siege images, run `node tools/qa/v5-pictures.cjs http://127.0.0.1:8050/` with Playwright and Chromium installed. The check covers four screen widths and retries after a partial download, an interrupted connection or a server error.
 
 ### V5 cut scenes

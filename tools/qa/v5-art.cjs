@@ -1,0 +1,120 @@
+// Serve the output of stage-diorama.mjs. Run against a subdirectory too,
+// so requests that accidentally escape the packaged game fail the check.
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const base=new URL(process.argv[2]||'http://127.0.0.1:8050/');
+const game=path=>new URL('game/'+path,base).href;
+const print=id=>'v4/art/'+id+'.webp';
+const arrival=(dir,id)=>dir+'/arrivals/'+id+'.webp';
+
+async function check(browser){
+ const page=await browser.newPage({viewport:{width:1280,height:800}});
+ const errors=[],galleryRequests=[];
+ page.on('request',r=>{if(r.url().includes('/packs/cards-'))galleryRequests.push(r.url())});
+ page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
+ page.on('pageerror',e=>errors.push(e.message));
+ const visit=path=>page.goto(game(path),{waitUntil:'domcontentloaded'});
+ const verify=async (selector,path)=>{
+  const expected=new URL(path,base).href;
+  const img=page.locator(selector).first();
+  await img.waitFor({state:'attached',timeout:15000});
+  const [src,width,height]=await img.evaluate(async i=>{
+   await i.decode();
+   return [i.src,i.naturalWidth,i.naturalHeight];
+  });
+  assert.equal(src,expected,page.url()+' displayed '+src+' instead of '+expected);
+  assert.deepEqual([width,height],path===print('glassfen-detail')?[910,1729]:[path.includes('winter-atlas')?1671:1672,941],path);
+ };
+ const cards=async selector=>page.locator(selector).evaluateAll(async images=>{
+  await Promise.all(images.map(i=>{i.loading='eager';return i.decode()}));
+  return images.map(i=>[i.closest('button').dataset.go||i.closest('button').dataset.id,i.src]);
+ });
+ await page.goto(base.href);
+ await page.waitForURL(game('menu.html'));
+ assert.deepEqual(galleryRequests,[]);
+ await page.goto(base.href+'#dioramas');
+ await page.waitForSelector('.room img');
+ const rooms=await cards('.room img');
+ assert.equal(rooms.length,44);
+ for(const [id,src] of rooms)assert.equal(src,new URL('cards/'+id+'.webp',base).href);
+ console.log('Gallery decoded all 44 previews on demand');
+
+ for(const [url,src] of [
+  ['map.html?battle=glassfen','shrine/art/atlas.webp'],
+  ['map.html?battle=scales','shrine/art/winter-atlas.webp'],
+  ['varda.html?screen=atlas&battle=feast','varda/varda.webp'],
+  ['lantern.html?screen=map&battle=quarry','lantern/art/ward.webp'],
+  ['lantern.html?screen=map&battle=rampart','lantern/art/dam.webp']
+ ]){
+  await visit(url);
+  await verify('#painted',src);
+  console.log('Map',src);
+ }
+ // Decode even the districts normally hidden by the fog of war.
+ const {riverPanels,winterPanels,vardaPanels}=await import('../../dist/shrine/atlas-plates.mjs');
+ const details=[...riverPanels,...winterPanels,...vardaPanels].map(({key})=>'shrine/art/atlas-'+key+'.webp');
+ for(const id of ['quarry','rimeway','stormlift','rampart','seedvault','daybreak'])details.push('lantern/art/'+id+'.webp');
+ await page.evaluate(async urls=>{
+  for(const url of urls){
+   const i=new Image();i.src=url;
+   try{await i.decode()}catch{throw Error('Missing detail '+url)}
+  }
+ },details.map(p=>new URL(p,base).href));
+ console.log('Decoded',details.length,'map close-ups');
+
+ const groups={
+  act:'ford ferry archive kiln gate bell scales furrow orchard weir mill letter rope thresh honey saltroad gorge',
+  ward:'feast witness dye cistern glass hospice lastkey courier salvage toll',
+  works:'quarry rimeway stormlift rampart seedvault daybreak broken-kiln mooring',
+  phoenix:'firebird',first:'glassfen',choir:'choir'
+ };
+ const battles=Object.entries(groups).flatMap(([file,ids])=>ids.split(' ').map(id=>[file,id]));
+ const floors=Array.from({length:15},(_,i)=>'floor-'+(i+1));
+ await visit('chapters.html');
+ const visited=new Set();
+ for(const id of [...battles.filter(([file])=>file!=='choir').map(([,id])=>id),...floors]){
+  await page.evaluate(id=>{location.hash=id},id);
+  await verify('.art img[data-id="'+id+'"]',floors.includes(id)?arrival('dungeon',id):print(id));
+  if(!visited.has(id)){
+   for(const [key,src] of await cards('.entries button img')){
+    visited.add(key);
+    if(!floors.includes(key))assert.equal(src,new URL('v4/art/thumbs/'+key+'.webp',base).href);
+   }
+  }
+ }
+ assert.equal(visited.size,52);
+ console.log('Chapter select decoded all 52 previews and thumbnails');
+
+ // Pause the large renderer imports after their independent arrival modules
+ // run. Acts IV and V create their curtain inside the entry itself. Hold
+ // the dynamically requested battle stylesheet until navigation cancels it
+ // so the 3D scene cannot replace the curtain before we inspect it.
+ await page.route('**/css/lantern__battle.css',()=>{});
+ await page.route(/\/js\/(first|act|choir|ward)\.js$/,route=>route.fulfill({contentType:'text/javascript',body:'await new Promise(()=>{})'}));
+ await page.route('**/js/works.js',route=>route.request().frame().url().includes('dungeon.html')
+  ?route.fulfill({contentType:'text/javascript',body:'await new Promise(()=>{})'}):route.continue());
+ const load=async (url,src)=>{
+  console.log('Checking',url);
+  await visit(url);
+  await verify('.battle-paint',src);
+ };
+ for(const [file,id] of battles){
+  const battle=id==='broken-kiln'?'kiln':id;
+  await load(file+'.html?study=1&battle='+battle,print(id));
+ }
+ for(const id of ['quarry','rimeway','stormlift','daybreak'])await load('works.html?study=1&heroic=1&battle='+id,print(id));
+ await page.setViewportSize({width:390,height:844});
+ await load('first.html?study=1',print('glassfen-detail'));
+ console.log('All 42 campaign battles and portrait Glassfen');
+ await load('dungeon.html',arrival('dungeon','stairs'));
+ for(const id of floors)await load('dungeon.html?floor='+id.slice(6),arrival('dungeon',id));
+ await load('dungeon.html?sieges',arrival('siege','sieges'));
+ for(const id of ['keep','gate','abbey','falls'])await load('dungeon.html?siege='+id,arrival('siege',id));
+ for(const id of ['swamp','forest','desert','ship'])await load('dungeon.html?diorama='+id,arrival('siege',id));
+ console.log('All 25 dungeon and siege loading illustrations');
+ assert.deepEqual(errors,[]);
+}
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:['--enable-unsafe-swiftshader']});
+ try{await check(browser)}finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});

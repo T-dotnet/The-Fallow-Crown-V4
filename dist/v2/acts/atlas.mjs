@@ -5,7 +5,8 @@ import {acts,chapters} from '../../shrine/chronicle.mjs';
 import {winterRoute,contracts,openWinter} from '../../shrine/winter-story.mjs';
 import {winterTown} from '../../shrine/winter-index.mjs';
 
-import {campaignArt,chapterPainting,paintingThumbnail} from '../../shrine/campaign-art.mjs';
+import {isV5} from '../../v5/film/edition.mjs';
+import {campaignArt,chapterPrint,paintingThumbnail} from '../../shrine/campaign-art.mjs';
 import {story as district,contracts as cityContracts} from '../../varda/story.mjs';
 import {engraving,city as cityMap} from '../../varda/book-art.mjs';
 import {openCampaign} from '../../varda/save.mjs';
@@ -44,6 +45,8 @@ const read=key=>{
 const unfinished=c=>c.dungeon?under.pending(c):c.act>=4?lantern.pending(battleId(c)):city.includes(c)?varda.pending.includes(c.id):inProgress(read('orders.'+c.id));
 const plate=c=>city.includes(c)||winterRoute.includes(c)||c.id==='glassfen'||campaign3()&&chapters.includes(c);
 const backup=c=>city.includes(c)?cityMap:art+(c.id==='glassfen'?'first-light.webp':bosses.includes(c.id)?'cinema-'+c.id+'-in.webp':'diary/'+c.id+'.webp');
+// V5 uses the V3 chapter layout but the same illustrations as its battles.
+const chapterArt=c=>isV4()||isV5()?chapterPrint(known(c)):'';
 const backdrop=c=>c.mapArt||(errands.includes(c)?'/v4/art/'+c.id+'.webp':plate(c)?campaignArt(c.id):backup(c));
 const entries=$('.entries'),scene=$('dialog');
 if(below){
@@ -90,7 +93,8 @@ function paintChapter(c){
   }
   if(shownArt===c)return;
  }
- const img=new Image(),painted=chapterPainting(known(c)),src=painted||backdrop(c);
+ const floor=c.dungeon&&isV5()?new URL('../../dungeon/arrivals/'+c.id+'.webp',import.meta.url).href:'';
+ const img=new Image(),painted=floor||chapterArt(c),src=painted||backdrop(c);
  img.alt='';img.dataset.id=c.id;
  if(painted)img.style.objectPosition='center';
  else if(c.crop){img.style.cssText=c.crop;img.fetchPriority='high'}
@@ -161,7 +165,7 @@ function buildList(book){
   const heroic=actLinks&&choice(c.id,lantern);
   const badge=heroic?'<small class="hc-row">'+seal(heroic)+'Heroic · '+heroic.status+'</small>':'';
   row.setAttribute('aria-label',c.title+(boss?', boss battle':'')+(saved?', in progress':won?', complete':'')+stateLabel(heroic));
-  const painted=chapterPainting(known(c));
+  const painted=chapterArt(c);
   const thumb=painted?'<img src="'+paintingThumbnail(painted)+'" alt="" loading="lazy" fetchpriority="low">':
    c.mapArt?'<img src="'+(c.print||c.mapArt)+'" style="'+(c.print?'':c.crop)+'" alt="" loading="lazy" fetchpriority="low">':
    city.includes(c)?engraving(c.id):'<img loading="lazy" src="'+art+'diary/'+c.id+'.webp" alt="">';
@@ -367,7 +371,7 @@ $('#read').onclick=()=>{
   editionURL('/v2/scene/?battle='+c.id+'&when=in&back=chapters');
  $('#preface').textContent=volume.list[0]===c?volume.summary:volume.epigraph||volume.summary;
  const shots=c.contract?'diary/'+c.id:'cinema-'+c.id+'-in';
- const painted=chapterPainting(known(c));
+ const painted=chapterArt(c);
  $('.plate').style.backgroundImage='url('+(painted||(c.mapArt||plate(c)?backdrop(c):art+shots+'.webp'))+')';
  $('.plate').style.backgroundPosition=painted?'center':c.position||'';
  $('dl').replaceChildren(...c.opening.flatMap(({speaker,line})=>{

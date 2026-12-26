@@ -115,7 +115,9 @@ const within=/^\/v4\/ui\/(?:leaf-grain|sash)\.svg$/;
 function style(f){
  if(sheets.has(f)||!isFile(f))return;sheets.add(f);
  const dir=P.dirname(f);
- put(flat(f),read(f).replace(/@import\s+(?:url\()?(['"]?)([^'")\s;]+)\1\)?/g,(m,q,u)=>{const t=P.resolve(dir,u);style(t);return '@import "'+P.basename(flat(t))+'"'})
+ // Match the rewritten relative preload URL in the Glassfen curtain too.
+ const css=read(f).replaceAll('[href="/v4/art/', '[href="../v4/art/');
+ put(flat(f),css.replace(/@import\s+(?:url\()?(['"]?)([^'")\s;]+)\1\)?/g,(m,q,u)=>{const t=P.resolve(dir,u);style(t);return '@import "'+P.basename(flat(t))+'"'})
   .replace(/url\((['"]?)(?!data:|#|%23|https?:)([^'")]+)\1\)/g,(m,q,u)=>{const [p,h]=u.split(/(?=[#?])/),t=P.resolve(dir,p);if(within.test(t))return 'url("data:image/svg+xml,'+encodeURIComponent(read(t))+'")';take(t,f);return 'url("..'+t+(h||'')+'")'}));
 }
 const sources=f=>/\.(mjs|js|css|html)$/.test(f);
@@ -183,7 +185,10 @@ const entry={first:'/v2/main.mjs',act:'/v2/main.mjs',choir:'/v2/main.mjs',ward:'
 await Promise.all(Object.entries(entry).map(([k,f])=>bundle({[k]:f},filmed(swapOf(k)),{minifyIdentifiers:true,shut:k==='works'?[]:below})));
 // Artwork that no page or module here names.
 const idle=/^\/(?:v2\/mountains|screens\/bell-face|v4\/ui\/(?:leaf-grain|regalia|sash)|v4\/art\/battle-portraits\/(?:healer|marshal|scout|smith|torch)\.png|v3\/frames\/)/;
-for(const f of files)if(!f.startsWith(C)&&!idle.test(f))put(f,fs.readFileSync(D+f));
+// V5 uses cover-detail on the menu and the V3 prologue's own plates.
+// Only chapter paintings need thumbnails. Keep all the original files in dist.
+const galleryOnly=/^\/v4\/art\/(?:(?:thumbs\/)?(?:cover|promise|valley)|thumbs\/frontispiece)\.webp$/;
+for(const f of files)if(!f.startsWith(C)&&!idle.test(f)&&!galleryOnly.test(f))put(f,fs.readFileSync(D+f));
 
 // ---- Large paintings ----
 // One page may hold 256 MiB, so the big PNG paintings travel as WebP.
@@ -195,26 +200,21 @@ for(const f of files)if(!f.startsWith(C)&&!idle.test(f))put(f,fs.readFileSync(D+
  if(!found)throw Error('battle portraits are chosen another way now');
 }
 
-// Keep the large prints in dist. The portable edition has 256 MiB for
-// the entire campaign, including 25 full-screen illustrations.
-const arrivals=['/dungeon/arrivals','/siege/arrivals'];
-execFileSync('python3',['-c',"import sys\nfrom PIL import Image\nfor f in sys.argv[1:]:\n i=Image.open(f).convert('RGB');i.thumbnail((1280,720),Image.LANCZOS);i.save(f,'WEBP',quality=85,method=5)",...arrivals.flatMap(dir=>fs.readdirSync(O+dir).map(f=>O+dir+'/'+f))]);
-
 // ---- Packs ----
-// One page may carry 512 files. Spoken lines and effects that are wanted
-// together share one recording, small paintings share a contact sheet, and
-// campaign/larder.js hands each one back under its own address. Whatever a
-// style sheet or a page names outright stays a file.
+// Preserve the original WebP bytes, including all 25 full-size loading
+// paintings. Use the same byte offsets as audio instead of encoding contact
+// sheets and then re-encoding each picture on the player's device.
+// CSS and static markup still need separate files.
 // Style sheets nothing here asks for stay home, and so does their artwork.
 {const all=[];const look=dir=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const f=dir+'/'+e.name;if(e.isDirectory())look(f);else if(/\.(js|html|css)$/.test(f))all.push([f,fs.readFileSync(f,'utf8')])}};look(O);
  for(const f of fs.readdirSync(O+'/css'))if(!/^(lantern|varda|siege)__/.test(f)&&!all.some(([g,s])=>!g.endsWith('/'+f)&&s.includes(f))&&!all.some(([g,s])=>/\/js\/(lantern|varda)\.js$/.test(g)&&s.includes('../'+f.slice(0,-4).replaceAll('__','/')+"'")))fs.rmSync(O+'/css/'+f)}
 const text=[];
 const texts=dir=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const f=dir+'/'+e.name;if(e.isDirectory())texts(f);else if(/\.(css|html)$/.test(f))text.push(fs.readFileSync(f,'utf8'))}};
 texts(O);const named=text.join('\n'),packs={};
-const shelf=(dir,group,format)=>{
+const shelf=(dir,group)=>{
  for(const e of fs.readdirSync(O+dir,{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:1)){
   const f=dir+'/'+e.name,ext=f.split('.').pop();if(!e.isFile()||!/^(webp|mp3)$/.test(ext)||named.includes(f.slice(1)))continue;
-  const k=group(e.name.replace(/\.\w+$/,''));if(k)(packs['packs/'+k+'.'+(format||ext)]??=[]).push(f.slice(1));
+  const k=group(e.name.replace(/\.\w+$/,''));if(k)(packs['packs/'+k+'.'+(ext==='webp'?'bin':ext)]??=[]).push(f.slice(1));
  }
 };
 const every=(tag,n)=>{let i=0;return ()=>tag+'-'+Math.floor(i++/n)},first=n=>n.split('-')[0],weight=f=>fs.statSync(O+f).size;
@@ -222,18 +222,16 @@ shelf('/lantern/voices',n=>'voices-'+first(n));shelf('/v3/heroic/voices',n=>'her
 shelf('/shrine/sound',n=>/ambient|music|theme/.test(n)||weight('/shrine/sound/'+n+'.mp3')>2e5?'':'effects');
 shelf('/shrine/art/diary',every('diary',9));shelf('/v4/art/diary',every('faces',9));shelf('/v4/art/cards/diary',every('foes',9));shelf('/v4/art/thumbs',every('views',6));shelf('/cards',every('cards',6));
 shelf('/dungeon/portraits',every('depths',16));
-// Read the board views and loading prints by byte offset, retaining the
-// native board resolution with no second pass through a contact sheet.
-shelf('/siege/art',()=>'battlefields','bin');
-shelf('/dungeon/arrivals',name=>'floors-'+Math.floor((Number(name.split('-')[1])||0)/4),'bin');
-shelf('/siege/arrivals',name=>['swamp','forest','ship','desert'].includes(name)?'fields':'castles','bin');
-const list={},sheetsOf={};
+// Give both entry screens their own request so the selector never waits
+// on unrelated floors or strongholds. Group neighbouring floors for a run.
+shelf('/siege/art',()=>'battlefields');
+shelf('/dungeon/arrivals',name=>name==='stairs'?name:'floors-'+Math.floor((Number(name.split('-')[1])-1)/3));
+shelf('/siege/arrivals',name=>name==='sieges'?name:['swamp','forest','ship','desert'].includes(name)?'fields':'castles');
+const list={};
 for(const [pack,items] of Object.entries(packs)){
- if(pack.endsWith('.webp')){sheetsOf[pack]=items;continue}
  let at=0;put('/'+pack,Buffer.concat(items.map(f=>fs.readFileSync(O+'/'+f))));
  list[pack]=items.map(f=>{const size=weight('/'+f),row=[f,at,size];at+=size;return row});
 }
-Object.assign(list,JSON.parse(execFileSync('python3',[fileURLToPath(new URL('./diorama-sheets.py',import.meta.url)),O],{input:JSON.stringify(sheetsOf),maxBuffer:1e8})));
 for(const items of Object.values(packs))for(const f of items)fs.rmSync(O+'/'+f);
 put('/js/packs.js','window.__packs='+JSON.stringify(list)+';\n');
 const bare=dir=>{for(const e of fs.readdirSync(dir,{withFileTypes:true}))if(e.isDirectory())bare(dir+'/'+e.name);if(dir!==O&&!fs.readdirSync(dir).length)fs.rmdirSync(dir)};bare(O);
