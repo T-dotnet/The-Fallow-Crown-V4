@@ -4,7 +4,7 @@
 export function companyControl(members,href){
  const portraits=members.map(id=>'<img src="/v4/art/'+encodeURIComponent(id)+'.webp" alt="" draggable="false">').join('');
  const entry=href?'<a href="'+href.replaceAll('&','&amp;')+'"':'<button type="button" data-page-link="jobs"';
- return entry+' class="map-link cut map-company" aria-label="Company" title="Company · Party, skills and gear">'+
+ return entry+' class="map-link cut map-company" aria-label="Company" title="Company · Party, jobs, skills and gear">'+
   '<span class="company-faces" aria-hidden="true">'+portraits+'</span><span>Company</span>'+
   (href?'</a>':'</button>');
 }

@@ -48,7 +48,7 @@ function cover(enlarge=false){
  </div>`;
 }
 
-export function contents(pages,temporary,edition=false){
+export function contents(pages,temporary,edition=false,gallery=true){
  const {found,unread}=tally(pages),pinned=pages.filter(p=>p.pinned).length;
  const rows=sections.map(s=>{
   const t=tally(pages.filter(p=>p.section===s.id));
@@ -71,7 +71,7 @@ export function contents(pages,temporary,edition=false){
   <nav aria-label="Table of contents">
    ${button('chronicles',medallion('seal',true)+'<span class="di-chapter"><span>Chronicles</span></span><span class="di-num">I – V</span>'+glyph('next'),'chapter-link',name('Chronicles'))}
    ${rows}
-   ${campaign3()?'<a class="di-chapter-link di-summons" href="'+illustratedRoot()+'summons/?back=diary'+(edition?'&amp;edition=complete':'')+'">'+
+   ${campaign3()&&gallery?'<a class="di-chapter-link di-summons" href="'+illustratedRoot()+'summons/?back=diary'+(edition?'&amp;edition=complete':'')+'">'+
     medallion('crown',true)+'<span class="di-chapter"><span>Summon Gallery</span></span><span class="di-num">'+glyph('play')+'</span>'+glyph('next')+'</a>':''}
   </nav>
   <div class="di-quick">

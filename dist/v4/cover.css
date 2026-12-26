@@ -231,4 +231,4 @@ body[data-page=title] #folio {overflow:auto}
 .front nav .trials #hard-mode {order:2}
 .front nav .trials .locked {color:#c9b68e}
 .front nav .trials .sigil {width:1em;height:1em;flex:none}
-.front nav .trials::before {content:"";order:1;flex:none;display:block;width:.34em;height:.34em;background:#f24824;transform:rotate(45deg)}
+.front nav .trials:not(:has([hidden]))::before {content:"";order:1;flex:none;display:block;width:.34em;height:.34em;background:#f24824;transform:rotate(45deg)}

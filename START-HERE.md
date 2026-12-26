@@ -214,6 +214,15 @@ Chapters opens every battle from a new save, including the eight side contracts.
 
 ## Version 5
 
+### Company & Jobs
+
+Open **Company & Jobs** on the title screen to manage the same company as **Continue**. The chapter screen, map and village open the company for that part of the campaign. Select Mara or use **Change job**. If Crown Warden is her only job, **View job** shows her progress toward rank 2.
+
+Only unlocked jobs appear. Select a figure to compare stats, the job perk and its signature skill. **Equip** saves the change for the next battle. Leaving the preview keeps the current job. Use **Skills** to learn abilities with JP. Companions have fixed roles. Select a companion to see their abilities or move them between the party and reserve.
+
+Party members can use **Summons** once the company has earned a summon. **Gems** opens in Act III. The gem workshop offers actions that the current supply of spare stones and shards can pay for.
+
+
 ### Compare destinations
 
 Choose **Move**, then **Tiles** or press **L**. Filter for squares where the hero loses no HP, can attack, gains a ranged dodge, or can interact with a nearby objective. The list shows the actions available to that hero with the AP left after moving. A threatened tile can still show **No loss** if the hero will dodge the attack.

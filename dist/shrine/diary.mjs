@@ -5,6 +5,7 @@ import {campaignPages,projectPages,selectPages,tally} from './diary-pages.mjs';
 import * as draw from './diary-render.mjs';
 import {diaryArt} from './diary-art.mjs';
 import {glyph} from './diary-ink.mjs';
+import {bossCalls} from './jobs.mjs';
 
 export function diaryCounts(book,films){
  const record=diaryStore().discoveries(book),found=unlockedPages(record);
@@ -85,7 +86,9 @@ export function mountDiary(root,{book,films=[],onExit,onReplay,onTurn,
    history.replaceState(history.state,'',location.pathname+location.search);
   seq++;view='home';reading=false;selected='';state=defaults();fromChronicle=0;
   project(discoveries(book));header();
-  spread.innerHTML=draw.contents(pages,isTemporary(),complete);
+  // Diary discoveries survive switching saves. A first boss seal opens the gallery.
+  const gallery=!globalThis.__place||complete||bossCalls({cleared:record.victories}).length>0;
+  spread.innerHTML=draw.contents(pages,isTemporary(),complete,gallery);
   animate($('.di-contents'),-1);focus('.di-head h1');
  }
  function chronicles(index){

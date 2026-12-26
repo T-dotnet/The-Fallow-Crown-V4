@@ -155,3 +155,18 @@ dialog::backdrop {background:#03121ab3}
 @media(prefers-reduced-motion:reduce){#quay canvas,#folio * {transition:none!important}}
 .v-board a.v-primary {display:inline-flex;align-items:center;margin-top:12px;text-decoration:none}
 #folio .v-menu {padding:0 12px}
+
+/* A recognisable door to the roster, including on narrow screens. */
+@media(max-width:699px){
+ html[data-diorama=village] #folio .v-head {gap:4px;padding-inline:6px}
+ html[data-diorama=village] #folio .v-title {gap:2px}
+ html[data-diorama=village] #folio .v-title h1 {font-size:clamp(15px,4.4vw,21px)}
+ html[data-diorama=village] #folio .v-title p {font-size:13px}
+ html[data-diorama=village] #folio .v-head nav {gap:0}
+ html[data-diorama=village] #folio .v-chip {min-width:40px;padding-inline:5px;justify-content:center}
+ html[data-diorama=village] #folio .v-company-link span {display:block;width:78px;font-size:14px;line-height:1.15;text-align:center;color:#ffdf91}
+ html[data-diorama=village] #folio .v-company-link .sigil {display:none}
+}
+@media(max-width:370px){
+ html[data-diorama=village] #folio .v-chip.v-silver b {display:none}
+}

@@ -105,6 +105,18 @@ function update(){
  if(map)map.href=editionURL(latest?.map||(arrival?'/varda/?v=2':'/v2/map/'));
  const selected=latest?.chapter||(arrival?'feast':prior?.dest.id);
  $('#chapters').href=editionURL('/v2/acts/')+(selected?'#'+selected:'');
+ // Use the same save family as Continue. A new company belongs to Act I.
+ if(globalThis.__place&&document.documentElement.dataset.cinema==='v5'){
+  let link=$('#company-jobs');
+  if(!link){
+   link=document.createElement('a');link.id='company-jobs';link.textContent='Company & Jobs';
+   $('#new').after(link);
+  }
+  const route=latest&&latest===lantern?'lantern':arrival||latest&&latest===varda?'varda':'jobs';
+  const query=new URLSearchParams({battle:selected||'glassfen'});
+  if(route!=='jobs'){query.set('v','3');query.set('screen','jobs')}
+  link.href='/v4/'+route+'/?'+query;
+ }
  $('#start').hidden=!state;
  $('#new').classList.toggle('primary',!state);
  $('#save').disabled=!state;
@@ -336,6 +348,7 @@ function modes(){
  for(const [id,label] of [['dungeon','Dungeon Mode'],['hard','Hard Mode']]){
   const button=$('#'+id+'-mode');
   button.innerHTML=(open?'':icon('lock'))+'<span>'+label+(id==='hard'&&open&&hard?' · On':'')+'</span>';
+  button.hidden=!!globalThis.__place&&!open;
   button.classList.toggle('locked',!open);
   button.setAttribute('aria-label',label+(open?id==='hard'?hard?', on':', off':'':', locked'));
  }

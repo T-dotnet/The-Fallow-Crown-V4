@@ -45,7 +45,7 @@ export async function makeStage(canvas,{reduce=false,profile,dye,onframe}){
  const place=id=>cast.find(c=>c.id===id);
  function size(){
   const w=innerWidth,h=innerHeight;art.resize(w,h,1,villageQuality(w,h));
-  const box=q=>document.querySelector(q)?.getBoundingClientRect(),head=box('.v-head')?.bottom||0,sheet=box('.c-sheet'),dock=box('.v-dock'),moves=box('.c-moves');
+  const box=q=>document.querySelector(q)?.getClientRects()[0],head=box('.v-head')?.bottom||0,sheet=box('.c-sheet'),dock=box('.v-dock'),moves=box('.c-moves');
   const wide=sheet&&sheet.width<w*.75,side=wide?Math.max(0,w-sheet.left-90):0,low=sheet&&!wide?sheet.top:moves?moves.top:dock?dock.top:h,bottom=h-low;
   const yaw=turn.yaw,pitch=clamp((open?.10:.20)+turn.pitch,.04,.62),{right,up}=axes(yaw,pitch),boxW=w-side,boxH=Math.max(120,h-head*(open?.72:.55)-bottom);
   let look,span;
@@ -90,7 +90,7 @@ export async function makeStage(canvas,{reduce=false,profile,dye,onframe}){
  function wake(){dirty=true;if(!frame&&!document.hidden)frame=requestAnimationFrame(loop)}
  const frameDue=frameCadence();
  function loop(now){
-  frame=0;if(document.hidden||!cast.length)return;
+  frame=0;if(document.hidden||!cast.length||document.body.dataset.tab==='jobs')return;
   if(frameDue(now,dirty||from||action!=='idle',open?60:30))render(now);
   if(!single&&(!reduce||from||action!=='idle'))frame=requestAnimationFrame(loop);
  }

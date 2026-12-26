@@ -6,7 +6,7 @@ The review branch is [codex/v5-improvements-review](https://github.com/T-dotnet/
 
 **The five Act maps stay painted.** Open the Act I map, select Overview, then Center. Try a different Act and check the covered roads and district close-ups. Both battlefield choices use the same five V5 paintings. The miniature map in the opening film belongs to the story.
 
-**Company is in the map header.** Choose the party portraits or the Company label to open the roster. Select a hero to change gear or skills. Use the back arrow to return to the same map location. Choose All jobs inside Company to browse jobs. On a phone, check the header in both orientations.
+**Company is in the map header.** Choose the party portraits or the Company label to open the roster. Select a hero to change gear or skills. Use the back arrow to return to the same map location. Select Mara or choose **Change job**. Compare an unlocked job and its stats, then equip it or go back to keep your current job. **View job** shows your progress when you have one job. You can also use **Company & Jobs** on the title screen. On a phone, check the header in both orientations.
 
 **Battle maps changes the scenery during combat.** From the title, open Settings and look below Resolution. In Glassfen use the gold cog, choose Settings and look between Background blur and Graphics style. The [direct settings link](http://127.0.0.1:8050/game/menu.html?settings=battle-maps) also opens the control. Select Original V5, then switch back to Improved. Compare the skiff, water and landing at Glassfen. Check that the active unit, turn, party and objective stay in place. The gallery shares this setting while keeping practice saves separate.
 
@@ -19,6 +19,19 @@ The review branch is [codex/v5-improvements-review](https://github.com/T-dotnet/
 | First turn | Start [Glassfen](http://127.0.0.1:8050/game/first.html?journey=1). Preview F6, cancel and preview Guard. Cancel again and move to F6. Mara should have two action points. Reload and inspect the Warden from the turn order. |
 | Later turns | Move in a late battle, then open Tiles. Check remaining orders and Undo. In Harrow Keep, test Ram gate from M19. |
 | Film staging | Replay the prologue, Glassfen, Alder Ford, The Feast of Rain, The Salvage Bell, Sunstone Quarry and Lantern Gate. Check the first speaker, subtitle timing, Petar’s gesture and the Firebird’s flight. |
+
+## Company and progression review
+
+| Starting point | What to check |
+| --- | --- |
+| New company | Open **Company & Jobs** from the title. Choose **View job** or Mara. The Crown Warden sheet shows the JP remaining to rank 2. Open **View skills** to see how to spend JP. |
+| First promotion | At rank 2, **Change job** opens the unlocked costumes. Preview a job and check the stat changes. Back out and verify the current job stays equipped. Equip a different job and reload. |
+| Companions | Select Ivo or Sela. Each has a fixed role. Check the skills and the reserve controls on a narrow phone. |
+| First boss seal | Earn a summon and check the **Summons** tab on a party member. Check that the diary now offers the Summon Gallery. |
+| Act III and later | Check **Gems** on party members. The gem workshop only appears with a spare stone or enough shards to make one. |
+| Return path | Open Company from Chapters, a village or an Act map. Check that the back arrow returns to where you started. |
+
+The [job preview](http://127.0.0.1:8050/game/company.html?study=1&tab=jobs#mara) uses the separate diorama save. Use the regular title screen to test campaign progress.
 
 ## Integration notes
 
@@ -46,6 +59,7 @@ Run `node --test` from the repository root. [Package and serve V5](../START-HERE
 
 ```sh
 URL=http://127.0.0.1:8050/
+node tools/qa/v5-company.cjs "$URL"
 node tools/qa/v5-art.cjs "$URL"
 node tools/qa/v5-enemy-study.cjs "$URL" --phone
 node tools/qa/v5-enemy-study.cjs "$URL" --stills

@@ -148,6 +148,7 @@ function page(name){
  // Put the packaged gallery beside Chapters. The main menu can also be
  // reached directly or when returning from a campaign battle.
  if(name==='menu'){
+  s=s.replace('On the map, choose Company to change your party, equip gear and spend job points (JP) on skills.', 'Open Company &amp; Jobs on the title screen or Company on a map. Select Mara. View job shows her first job. Once she has more, choose Change job, select an unlocked job and equip it. Earn job points (JP) in battle to raise its rank and learn skills. Companions have fixed roles.');
   const chapters=s.match(/<a id="chapters" [^>]*>Chapters<\/a>/)?.[0];
   if(!chapters)throw Error('The chapter link has moved on the title screen');
   s=s.replace(chapters,'<div class="files chapter-links">'+chapters+'<i aria-hidden="true"></i><a href="../index.html#dioramas">Map gallery</a></div>');

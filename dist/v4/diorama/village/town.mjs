@@ -49,7 +49,7 @@ function header(){
  return '<header class="v-head"><div class="v-title">'+back+'<div><h1 tabindex="-1">'+nameOf(page)+'</h1><p>'+
   (page==='town'?(north?'Winter mills · Act II':'River district · Act I'):town.name)+(live&&road.deployed&&page!=='town'?' · Changes apply after this battle':'')+'</p></div></div>'+
   '<nav aria-label="Company"><button type="button" class="v-chip v-silver" data-act="bag" aria-haspopup="dialog" aria-label="Open bag, '+profile.silver+' silver">'+icon('coin')+'<b>'+profile.silver+'</b><span>silver</span></button>'+
-  '<a class="v-chip" href="'+(live?esc(road.jobs):'/v4/diorama/company/')+'" aria-label="Company" title="Company">'+icon('jobs')+'<span>Company</span></a>'+
+  '<a class="v-chip v-company-link" href="'+(live?esc(road.jobs):'/v4/diorama/company/')+'" aria-label="Company &amp; Jobs" title="Company &amp; Jobs">'+icon('jobs')+'<span>Company &amp; Jobs</span></a>'+
   (live?'<a class="v-chip v-menu" href="'+road.menu+'" aria-label="Main menu" title="Main menu">'+icon('crown')+'</a>':'')+'</nav></header>';
 }
 function party(){
