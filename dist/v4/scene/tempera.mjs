@@ -241,7 +241,9 @@ export function workshop(art){
   const joint=actor?.limbs?actor.head:['mason','kite','duelist'].includes(actor?.type)?
    actor.root.getObjectByName('Visor'):null;
   if(!joint||fitted.has(joint))return;
-  for(const part of joint.children)if(part.isMesh)part.scale.multiplyScalar(.82);
+  // The rigid visor is split from live eyelids during carving. Only
+  // attached ornaments shrink here. The eye socket stays with its lids.
+  for(const part of joint.children)if(part.isMesh&&!part.userData.visorShell)part.scale.multiplyScalar(.82);
   actor.root.traverse(part=>{
    const k=part.isMesh&&Object.hasOwn(girth,part.name)&&girth[part.name];
    if(k){part.scale.x*=k;part.scale.z*=k}

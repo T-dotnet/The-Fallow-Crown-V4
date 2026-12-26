@@ -1,3 +1,7 @@
+import {fitHerd} from '../../v5/foes/herd.mjs';
+import {bristleBoar} from '../../v5/foes/thornback.mjs';
+import {hasGraphicsChoice} from '../../v5/graphics.mjs';
+import {armour as watchArmour,flightFeather} from '../../v5/foes/watch.mjs';
 // The river watch. All measurements are in the local coordinates of the
 // original metalwork, including the Sentry's narrower hood and the .16 turn
 // of the shield. These parts share the paint, depth and reflection passes.
@@ -68,6 +72,7 @@ function mitre(m,small){
 // A broken edge and a raised spine keep the split quills legible when
 // the camera turns over the hood. The gold stem is on the outside.
 function plume(m,small,P){
+ if(hasGraphicsChoice())return flightFeather(m,small,P);
  const n=small?8:16;
  for(const s of sides){
   const edge=line(n,(t,i)=>{
@@ -193,7 +198,7 @@ function armFan(m,small,s,archer,dye){
 // the chest and curls back under the chin so the head can still turn.
 function mantle(m,small,archer,dye){
  const n=small?20:36;
- const width=archer?.91:1;
+ const width=archer?.91:1,folded=hasGraphicsChoice();
  const profile=[
   [.184,.39,.168],[.21,.422,.173],[.20,.451,.156],
   [.222,.491,.172],[.225,.501,.176],[.193,.512,.142],[.115,.44,.116]
@@ -203,14 +208,15 @@ function mantle(m,small,archer,dye){
   const u=cos(a),v=sin(a),k=u*u;
   const [x,h,z]=profile[j];
   const fold=.013*sin(4*a+.65*j);
-  return [width*(x+fold)*v,h-.063*u-.048*Math.max(0,u)+.016*k+.014*sin(3*a+.44*j),
+  const drop=folded?.018*Math.max(0,u)**2+.009*Math.abs(v)**3:0;
+  return [width*(x+fold)*v,h-drop-.063*u-.048*Math.max(0,u)+.016*k+.014*sin(3*a+.44*j),
    width*(z+fold)*u+.013*v];
  };
  const row=j=>line(n,t=>edge(t*TAU,j)).slice(0,n);
  let last=row(0);
  for(let j=1;j<=6;j++){
   const next=row(j);
-  m.join(last,next,i=>j===4?gold[2]:tint(dye[folds[j]],.96+.11*cos(TAU*i*5/n)),j===4?METAL:ENAMEL);
+  m.join(last,next,i=>j===4?gold[2]:tint(dye[folds[j]],.96+.11*cos(TAU*i*5/n)),j===4?METAL:folded&&j<4?BROCADE:ENAMEL);
   last=next;
  }
  // Chased wheat on both sides of the collar. The little gold leaves
@@ -432,6 +438,7 @@ function watch(actor,small,opening,family){
   if(old)old.visible=false;
   fit(head,armour.material,bow?'Kingfisher diadem':'Mitre of the submerged bell',m=>(bow?diadem:mitre)(m,small));
  }
+ if(hasGraphicsChoice())watchArmour(actor,opening,small,dye);
  fit(armour,null,'Enamel pectoral',m=>pectoral(m,small,bow,dye));
  for(const {sign,shoulder} of actor.arms){
   fit(direct(shoulder),null,'Pinion '+sign,m=>armFan(m,small,sign,bow,dye));
@@ -444,10 +451,14 @@ export function vestFoes(art,units,state){
  const opening=units.mire?.root.name==='Fen Warden'&&!units.mire.root.userData.company;
  for(const unit of state.units){
   const actor=units[unit.id];
-  if(unit.side!=='enemy'||!actor?.root||fitted.has(actor))continue;
+  if(unit.side!=='enemy'||!actor?.root||actor.wolf||fitted.has(actor))continue;
   const family=enemyFamily(unit.name);
-  if(actor.royalBoar){
+  if(actor.royalBoar&&!actor.riverHound){
    dyeCloth(actor,family);
+   if(hasGraphicsChoice()){
+    bristleBoar(actor,opening?'glassfen':units.mire?.root.userData.company,small);
+    fitHerd(actor,family,fur[family],small);
+   }
    const head=direct(actor.neck);
    if(opening)fit(head,null,'Bells of the fen',m=>chimes(m,small));
    else{

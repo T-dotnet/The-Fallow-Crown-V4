@@ -123,3 +123,48 @@ for(const [type,name,length,count,beats] of [
   assert.deepEqual(frame(poseFoe(a,0,{reduce:true})),frame(poseFoe(a,12,{reduce:true,step,move:1})));
  });
 }
+
+test('V5 moving skins follow a planted diagonal pair as the torso leans',async t=>{
+ const original=Object.getOwnPropertyDescriptor(globalThis,'document');
+ Object.defineProperty(globalThis,'document',{configurable:true,value:{documentElement:{dataset:{cinema:'v5'}}}});
+ t.after(()=>original?Object.defineProperty(globalThis,'document',original):delete globalThis.document);
+ for(const [type,board] of Object.entries(layout)){
+  const a=await actor(type,board),feet=paws(a);
+  assert.equal(a.planted,true,type);
+  assert.equal(feet.length,4);
+  assert.equal(a.stride,undefined);
+  const step={footing:{facing:0,points:[[0,0,0],[0,0,1],[0,0,2],[0,0,3]]}};
+  const walk=(travel,time)=>{
+   a.root.position.z=step.travel=travel;
+   poseFoe(a,time,{step,move:1});
+   return feet.map(pos);
+  };
+  const start=walk(.315,1.25),end=walk(.372,1.308);
+  const resting=end.filter((p,i)=>p.distanceTo(start[i])<1e-6);
+  assert.equal(resting.length,2,type);
+  assert.ok(resting[0].x*resting[1].x<0);
+  assert.ok(Math.abs(resting[0].z-resting[1].z)>.45);
+  for(const p of resting)close(p.y,0);
+  const air=end.filter(p=>p.y>.035);
+  assert.equal(air.length,2,type);
+  assert.deepEqual(walk(.315,1.25),start);
+  poseFoe(a,2,{reduce:true,step,move:1});
+  assert.equal(a.body_.pawRoute,undefined);
+ }
+ const wax=await actor('candleHound',{point:i=>[0,.76*i,i],stairs:[[0,1]]});
+ // The fourth crypt floor starts a hound with its back to the low stair.
+ wax.root.rotation.y=Math.PI;
+ poseFoe(wax,0,{reduce:true});
+ const onSteps=paws(wax).map(pos);
+ assert.ok(onSteps.some(p=>p.y>.14));
+ for(const p of onSteps){
+  if(p.z>.142)assert.ok(p.y>=.151);
+  if(p.z<.103)close(p.y,0);
+ }
+ wax.root.position.set(0,.76,1);
+ poseFoe(wax,0);
+ for(const p of paws(wax).map(pos))close(p.y,.76);
+ const siege=await actor('candleHound',{dungeon:{siege:true,foes:[{key:'thorn',body:'candleHound'}]}});
+ assert.ok(siege.kennel&&siege.stride&&!siege.planted);
+ assert.equal(siege.base.children.filter(o=>o.name==='Wax cannon').length,4);
+});

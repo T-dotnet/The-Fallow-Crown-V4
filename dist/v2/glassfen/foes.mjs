@@ -70,8 +70,8 @@ function sample(a,time,reduce,p){
  }else if(action==='guard'||action==='dodge'){
   event={actor:id,kind:action==='guard'?'parry':'dodge',guard:'parry'};
  }
+ if(id==='thorn'&&!reduce)options.hooves=hooves;
  animate(a,time,event,at,options);
- if(id==='thorn'&&!reduce)hooves(a,options);
 }
 
 export function enemy(art,id,kit){

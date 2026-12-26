@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-edition="v3" data-illumination="v4" data-v4-page="models" data-diorama="acts" data-encounter="models">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101524">
+<title>Enemy model study · The Fallow Crown · Version 5</title>
+<link rel="icon" href="/v4/ui/wheat-crown.png">
+<link rel="stylesheet" href="/v4/models/models.css">
+<link rel="stylesheet" href="/v4/diorama/models/layout.css">
+</head>
+<body>
+<header>
+ <h1>
+  <a id="menu" hidden aria-label="Back to title screen" title="Back to title screen">
+   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" aria-hidden="true"><path d="m2 11 10-9 10 9M5 9v12h5v-7h4v7h5V9"/></svg>
+  </a>
+  <img src="/v4/ui/wheat-crown.png" alt="">Enemy model study
+ </h1>
+ <div class="pick">
+  <button id="previous" aria-label="Previous enemy">‹</button>
+  <select id="model" aria-label="Enemy"></select>
+  <button id="next" aria-label="Next enemy">›</button>
+ </div>
+ <span id="roman">The Fallow Crown · V</span>
+</header>
+<main>
+ <canvas id="court" tabindex="0" aria-label="3D enemy model"></canvas>
+ <img id="flat" hidden alt="" draggable="false">
+ <div id="labels" aria-live="polite"></div>
+ <div id="lens">
+  <button aria-label="Zoom in" id="closer">+</button>
+  <button aria-label="Zoom out" id="away">−</button>
+  <button id="reset" aria-label="Reset camera">↺</button>
+ </div>
+ <div id="note">Drag to rotate · Scroll or pinch to zoom</div>
+ <p id="status" role="status">Building the models…</p>
+</main>
+<footer>
+ <div role="group" aria-label="Paint" id="versions"></div>
+ <div role="group" aria-label="Action" id="actions"></div>
+ <div role="group" aria-label="View" id="views"></div>
+ <button id="spin" aria-pressed="false">Turntable</button>
+ <button id="mesh" aria-pressed="false">Polygons</button>
+</footer>
+<script type="module" src="study.mjs"></script>
+</body>
+</html>

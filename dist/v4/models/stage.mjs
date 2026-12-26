@@ -18,7 +18,7 @@ export function composition(all,w,h){
 }
 
 // A thin gilded sun in dark enamel. All nine copies use the same geometry.
-function disc(art){
+export function disc(art){
  const m=new Forge();
  m.lathe(zero,[[-.244,.961],[-.182,.963],[-.151,.928],[-.139,.927],[-.095,.874],[-.058,.901],[-.03,.86],[-.018,.801]],
   i=>['111927','71604a','293949','162339','354458','223348','152738'][i],STONE,64);

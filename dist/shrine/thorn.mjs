@@ -198,7 +198,8 @@ function settle(a){
  a.rig.position.y=-bottom-.001;
  a.rig.updateWorldMatrix(true,true);
 }
-export function poseThorn(a,time=0,event=null,progress=1,{dead=false,reduce=false,moving=false,travel,height=0,life:vital}={}){
+export function poseThorn(a,time=0,event=null,progress=1,options={}){
+ const {dead=false,reduce=false,moving=false,travel,height=0,life:vital}=options;
  const {rig,body,neck,jaw,eyes,tail,legs}=a,t=clamp(progress);
  const e=event||{},attacks=e.actor==='thorn'&&e.kind==='charge'||e.attacker==='thorn';
  const parried=attacks&&['parry','counter'].includes(e.kind);
@@ -260,5 +261,8 @@ export function poseThorn(a,time=0,event=null,progress=1,{dead=false,reduce=fals
   foot.position.set(0,-span,0);
   foot.rotation.set(-upper-shank.rotation.x+.092*lift-.58*death,.14*side,-thigh.rotation.z);
  }
+ // Pose secondary movement before fitting the skin to its final joints.
+ options.hooves?.(a,options);
+ a.placeLegs?.();
  if(death>0)settle(a);
 }

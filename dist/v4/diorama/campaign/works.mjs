@@ -1,3 +1,6 @@
 // Acts IV and V and the dungeon are fought with the same modules, so in the
-// package one script serves both pages. The page says which one it is.
-await (document.documentElement.dataset.encounter==='dungeon'?import('/dungeon/main.mjs'):import('/lantern/main.mjs'));
+// package the model viewer can draw on both sets without a second bundle.
+const scene=document.documentElement.dataset.encounter;
+if(scene==='models')await import('../models/study.mjs');
+else if(scene==='dungeon')await import('/dungeon/main.mjs');
+else await import('/lantern/main.mjs');

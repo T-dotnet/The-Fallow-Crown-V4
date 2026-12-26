@@ -1,0 +1,64 @@
+:root{color-scheme:dark;--line:#a8743a;--light:#ffd98a}
+body{height:100dvh;min-height:340px;background:#101626}
+header{display:grid;grid-template-columns:1fr auto 1fr;padding:12px 23px;align-items:center;background:#101524}
+h1{display:flex;align-items:center;gap:12px;color:#ffe7b8;font-size:clamp(16px,1.6vw,22px)}
+h1 img{width:33px;height:33px;object-fit:contain}
+#menu{display:grid;place-items:center;width:42px;height:42px;font:500 27px/1 Source,sans-serif;border:1px solid #725738;border-radius:4px;text-decoration:none}
+#menu:hover{border-color:var(--light)}
+#roman{justify-self:end;color:#dcbc82;font:600 14px Cinzel,serif;letter-spacing:.055em}
+.pick,#lens{display:flex;align-items:center;gap:6px}
+#lens{flex-direction:column;right:20px;position:absolute;top:50%;transform:translateY(-50%);z-index:2}
+#lens button,.pick button{width:42px;height:42px;font-size:24px;padding:0;line-height:1}
+#lens button,#reset{background:#111c30e8;border-color:#725738}
+#reset{margin-top:5px;font-size:21px!important}
+select{width:238px;height:42px;border:1px solid #93704c;color:var(--light);font:600 16px Cinzel,serif;text-align:center;background:#1b2439;border-radius:4px;padding:0 12px}
+button:enabled:hover,select:hover{border-color:var(--light);color:#fff1cc}
+button:disabled{opacity:.46;cursor:default}
+button[aria-pressed=true]{background:linear-gradient(#9d321f,#7b2016)}
+main,canvas{background:#101626}
+canvas:active,#flat:active{cursor:grabbing}
+#flat{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;touch-action:none;user-select:none;-webkit-user-drag:none;cursor:grab}
+#status{z-index:5;color:#f0d091;font:600 17px Cinzel,serif;text-align:center;pointer-events:none}
+#note,#labels{position:absolute;pointer-events:none;bottom:17px;color:#c5b797;font-size:14px;font-weight:400;line-height:1.35;text-shadow:0 1px 3px #080d19,0 0 7px #080d19}
+#note{right:22px}
+#labels{left:23px;font-size:15px}
+#labels strong{display:block;font:600 22px Cinzel,serif;color:var(--light)}
+#labels small{display:block;font-size:14px}
+footer{background:#101524;padding:13px 12px}
+footer div{gap:5px}
+footer button{min-height:42px;padding:0 15px}
+[hidden]{display:none!important}
+@media(max-width:1040px){
+ header{display:flex;justify-content:space-between}
+ #roman{display:none}
+ footer{gap:8px 10px}
+ footer button{padding:0 10px}
+}
+@media(max-width:735px){
+ header{justify-content:center;gap:9px;padding:8px 10px}
+ h1{font-size:0;gap:0}h1 img{width:26px;height:26px}
+ #menu:not([hidden])+img{display:none}
+ .pick{width:calc(100% - 51px);max-width:330px}
+ select{width:calc(100% - 96px);font-size:14px;padding:0 4px}
+ #lens{right:8px;gap:4px;top:21%}
+ #lens button{width:36px;height:36px;min-height:36px}
+ #labels{bottom:8px;left:14px}
+ #labels strong{font-size:18px}
+ #labels small{font-size:12px}
+ #note{display:none}
+ footer{padding:9px 5px max(9px,env(safe-area-inset-bottom));gap:7px 9px}
+ footer button{font-size:14px;min-height:37px;padding:0 8px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ header,footer{padding:5px 10px}
+ footer button,select,.pick button,#lens button{min-height:32px;height:32px;padding:0 7px;font-size:13px}
+ #lens button,.pick button,#menu{width:32px;height:32px;font-size:20px}
+ #labels,#note{bottom:6px;font-size:12px}
+ #labels strong{font-size:15px}
+}
+
+.stills #lens{position:static;transform:none;flex-direction:row}
+.stills #reset{margin-top:0}
+.stills footer{align-items:center}
+.stills main{background:#0d1524}
+.stills #flat{background:#0d1524}

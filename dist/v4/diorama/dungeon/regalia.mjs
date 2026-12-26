@@ -132,7 +132,7 @@ const crypt={
    m.oval([0,.178,.278],[.049,.072,.034],k.glint,GLOW,8,5);
   });
  },
- candleHound(on,k){
+ kennelHound(on,k){
   on('Wax body',m=>{
    // Small overlapping lappets leave the forward shoulder and the
    // back of the hock free. Pin everything to the moving rib cage.
@@ -153,6 +153,43 @@ const crypt={
    for(const s of sides){
     feather(m,[s*.142,.101,-.031],[s*.281,.268,-.278],.061,'ae2b1d');
    }
+  });
+ },
+ candleHound(on,k){
+  on('Wax body',m=>{
+   // The embroidered pall follows the ribs. Three scallops shelter the
+   // old chains, with a brass teardrop on each point.
+   for(const s of sides){
+    const at=(t,u,d=0)=>{
+     const a=.502+1.63*u,z=.324*t-.04*u;
+     const w=.266*Math.sqrt(1-(z/.555)**2);
+     return [s*(w*sin(a)+.045*u+d),.026+.211*cos(a)+(.023*cos(3*PI*t)-.031)*u**3,z];
+    };
+    for(let i=0;i<30;i++)for(let j=0;j<9;j++){
+     const a=i/15-1,b=a+1/15,v=j/9,w=(j+1)/9;
+     const c=j===8?k.cloth[0]:tint('8f2023',.87+.23*cos(a*3*PI));
+     m.quad(at(a,v),at(b,v),at(b,w),at(a,w),c,CLOTH);
+    }
+    for(const y of [.88,1])m.tube(path(40,t=>at(2*t-1,y,.006)),y===1?.007:.004,gold,METAL,5);
+    for(const x of [-1,-.34,.34,1]){
+     m.tube(path(10,t=>at(x,t,.006)),.007,gilt,METAL,6);
+     const p=at(x,1,.006);
+     m.tube([p,shift(p,0,-.037),shift(p,0,-.072)],[.008,.018,.001],gold,METAL,7);
+    }
+    for(const x of [-.67,0,.67]){
+     const p=at(x,.568,.016);
+     for(let i=0;i<8;i++){
+      const a=TAU*i/8,r=i%2?.042:.065;
+      const q=shift(p,0,r*cos(a),r*sin(a));
+      m.tube([p,lerp(p,q,.58),q],[.005,.011,.001],gilt,METAL,5);
+     }
+     m.oval(p,[.017,.025,.025],gold,METAL,9,6);
+     m.oval(shift(p,s*.013),[.012,.017,.017],k.glint,ENAMEL,9,6);
+    }
+   }
+  });
+  on('Head',m=>{
+   for(const s of sides)feather(m,[s*.14,.134,.013],[s*.249,.267,-.192],.041,'a51c24');
   });
  },
  tearGlass(on,k){
@@ -224,7 +261,7 @@ const crypt={
 
 export function outfit(actor,hall,k){
  const {root,type,id}=actor;
- const shapes=type?(crypt[type]||foundry[type]||court[type]):regent;
+ const shapes=type==='candleHound'&&hall.siege?crypt.kennelHound:type?(crypt[type]||foundry[type]||court[type]):regent;
  const guard=hall.foes.find(foe=>foe.key===id);
  const on=(name,stroke)=>{
   let i=0;

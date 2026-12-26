@@ -7,7 +7,8 @@ import {makeFoes as original,poseFoe as pose} from '/lantern/foes.mjs';
 import {Group} from '../../../shrine/vendor/three.module.min.js';
 import {clamp,smooth} from '../../../shrine/forge.mjs';
 import {carve} from './carve.mjs';
-import {stride} from './stride.mjs';
+import {stride,pawRoute,landing} from './stride.mjs';
+import {hasGraphicsChoice} from '../../../v5/graphics.mjs';
 import {engineStride} from '../dungeon/engines.mjs';
 import {cueOf,topple} from '../realm/performance.mjs';
 
@@ -25,8 +26,13 @@ const builds={
 export async function makeFoes(...given){
  const foes=await original(...given);
  for(const a of Object.values(foes)){
-  a.stride=stride(a,given[1])||engineStride(a);
+  // The siege dog climbs real steps. Its joints have to reach the tread
+  // before the costume is fitted. Other patrols bring their own skin.
+  a.kennel=a.type==='candleHound'&&(given[1].dungeon?.siege||!hasGraphicsChoice());
+  if(a.kennel)a.stride=stride(a,given[1]);
   carve(a);
+  if(a.planted&&given[1].stairs?.length)a.stairAt=landing(given[1],.211);
+  if(!a.stride&&!a.planted)a.stride=stride(a,given[1])||engineStride(a);
   given[0].hall?.dress(a);
   const body=a.body_=new Group();
   body.add(...a.root.children);a.root.add(body);
@@ -35,10 +41,15 @@ export async function makeFoes(...given){
 }
 export function poseFoe(a,time,state={}){
  const {move=0,attack:t=0,hit=0,fall=0,phase=0,reduce=false}=state,body=a.body_;
- pose(a,time,reduce?state:{...state,move:a.stride?0:move,fall:topple(fall)});
- if(!body)return a;
+ if(!body)return pose(a,time,reduce?state:{...state,fall:topple(fall)});
  body.position.set(0,0,0);body.rotation.set(0,0,0);body.scale.set(1,1,1);
- if(reduce){a.stride?.(time,state);return a}
+ if(a.planted)body.pawRoute=pawRoute(a,state);
+ if(reduce){
+  body.updateMatrix();
+  pose(a,time,state);
+  a.stride?.(time,state);
+  return a;
+ }
  const b=builds[a.type]||builds.duelist,live=1-smooth(0,.7,fall),clock=time+phase;
  const coil=arc(t,.02,.19,.23,.40),drive=arc(t,.25,.41,.50,.80),through=arc(t,.50,.62,.68,.92),settle=arc(t,.74,.85,.88,1);
  const c=cueOf(a),p=body.position,r=body.rotation;
@@ -60,6 +71,8 @@ export function poseFoe(a,time,state={}){
   p.y-=.012*k;r.x+=(.05+.012*pant)*b.tilt*k;r.z+=.035*k;squash+=(-.025+.012*pant)*k;
  }
  body.scale.set(1-squash*.45,1+squash,1-squash*.45);
+ if(a.planted)body.updateMatrix();
+ pose(a,time,{...state,move:a.stride?0:move,fall:topple(fall)});
  a.stride?.(time,state);
  return a;
 }

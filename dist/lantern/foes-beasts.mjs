@@ -6,6 +6,9 @@ import {figure,sides,eye,night,ice,spark,crystal,stud,seal,link,hinge,line,frost
 import {egg,bone,carve,mottle,grain,sweep,turned,leaf} from '../v3/command/spirit-sculpt.mjs';
 import {mould,onto,cord,tuft,spun} from './foes-sculpt.mjs';
 
+import {hasGraphicsChoice} from '../v5/graphics.mjs';
+import {oxLegs} from '../v5/foes/herd.mjs';
+
 const shale='342642',slate='584969',ochre='905143',ember='ffaf41',vein='cf8bff',
  geode=['431771','9846c8','f2b5ff'],citrine=['96352d','ef7422','ffe497'],
  navy='11265c',azure='126596',snow='edffff',glacier=[navy,'319cca',ice];
@@ -399,9 +402,10 @@ export function beast(art,bull){
     [.052*sin(t),.057*cos(t)-.111,.012],'11265c',j===0?snow:'9fe2f4',FUR,.34,14);
   }
  });
- const legs=sides.flatMap(s=>[true,false].map(f=>leg(r,s,f,bull)));
+ r.planted=bull&&hasGraphicsChoice();
+ const legs=r.planted?oxLegs(r):sides.flatMap(s=>[true,false].map(f=>leg(r,s,f,bull)));
  r.contact=r.socket(head,[0,bull?.233:-.037,bull?.182:.364]);
- r.pose=({t,move,wind,push,hit,fall,guard})=>{
+ r.pose=({t,move,wind,push,hit,fall,guard,outer})=>{
   const step=t*(bull?9.6:12),y=(bull?.603:.544)+.009*sin(t*2)*(1-fall)+.025*move*cos(2*step)
    -.085*wind-.014*push-.237*fall-.055*guard;
   const z=-.041+.127*push-.058*wind-.058*hit;
@@ -411,9 +415,12 @@ export function beast(art,bull){
    .093*sin(t*1.72)*(1-fall),.063*sin(step)*move-.187*hit);
   head.rotation.x=.057*sin(t*2.3)*(1-fall)-.29*hit+(bull?-.214:.04)*push;
   jaw.rotation.x=.07+(.02+.14*wind+.438*push)*(bull?.36:1);
-  tail.rotation.set(.094*sin(t*3.1)*(1-fall)+.38*push+(bull?.611:-.41)*fall,
+  tail.rotation.set(.094*sin(t*3.1)*(1-fall)+.38*push+(r.planted?.745:bull?.611:-.41)*fall,
    .379*sin(t*2.66)*(1-fall)+.316*move+.64*fall,0);
-  for(const pose of legs)pose(y,step,move,wind,push,fall,z);
+  for(const pose of legs){
+   if(r.planted)pose(y,z,step,move,wind,push,fall,guard,outer);
+   else pose(y,step,move,wind,push,fall,z);
+  }
  };
  return r;
 }

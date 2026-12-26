@@ -14,9 +14,32 @@ const shapes={
  bull:{chest:'Crown of amethyst',width:.189,reach:.268,offset:.052,lift:.096,cadence:1.78}
 };
 
+// A moving board supplies distances. A turntable has no route, so it
+// keeps the free-running gait driven by the model's own clock.
+export function pawRoute(actor,{step,move=0,attack=0,hit=0,fall=0,reduce}){
+ const {root,body_}=actor,points=step?.footing?.points,build=shapes[actor.type];
+ if(!build||fall)return;
+ const route=!reduce&&move&&!attack&&points?.length>1&&Number.isFinite(step.travel)?
+  trot(step.travel,points.length-1,build.cadence,step.footing,root):null;
+ const stair=actor.stairAt?.(root);
+ if(!stair&&!route)return;
+ // Centre the hips over the free part of the landing, then put each
+ // paw on its own tread. Release the feet as the creature springs.
+ const hold=reduce?1:1-smooth(0,.27,Math.max(attack,hit));
+ if(!hold&&!route)return;
+ const dx=(stair?.x||0)*hold,dz=(stair?.z||0)*hold;
+ body_.position.x+=dx;body_.position.z+=dz;
+ return (side,front,x,rest,run)=>{
+  const foot=route?.foot(side,front,x,rest,run,build.lift)||{x,y:0,z:rest,lift:0,toe:0};
+  foot.x+=dx;foot.z+=dz;
+  if(stair)foot.y+=(1-(route?move:0))*hold*stair.level(foot.x,foot.z);
+  return foot;
+ };
+}
+
 // The lowest stair occupies part of the next tile. Give a resting paw
 // room on the tread. The actor and the board keep their own coordinates.
-function landing(board){
+export function landing(board,clearance=.143){
  const flights=[];
  for(const [a,b] of board?.stairs||[]){
   const p=board.point(a),q=board.point(b);
@@ -34,7 +57,7 @@ function landing(board){
   const u=dx*cos(theta)-dz*sin(theta),v=dx*sin(theta)+dz*cos(theta);
   const weight=(1-smooth(.09,.48,Math.hypot(x-low[0],z-low[2])))
     *(1-smooth(.01,.08,Math.abs(y-low[1])))/root.scale.y;
-  return {x:-.143*u*weight,z:-.143*v*weight,level(x,z){
+  return {x:-clearance*u*weight,z:-clearance*v*weight,level(x,z){
    const d=along+(x*u+z*v)*root.scale.x;
    // Match the down-going faces cut by incline in land-road.mjs.
    const n=Math.ceil(h/.183),run=.38/(n-1);

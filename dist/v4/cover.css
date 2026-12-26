@@ -99,12 +99,22 @@ body[data-page=title] #folio {overflow:auto}
  position:absolute;top:max(var(--edge),env(safe-area-inset-top));
  right:max(var(--edge),env(safe-area-inset-right));display:flex;gap:clamp(8px,1.25vmin,15px);
 }
-.controls button {
+.controls :is(button,a) {
  width:clamp(42px,5.2vmin,62px);aspect-ratio:1;border-radius:50%;
  color:#ffe5a1;border:1px solid #e7b758;background:#022025ed;
  box-shadow:0 1px 5px #1405086b,inset 0 0 0 3px #062027,inset 0 0 0 4px #d4aa5e45;
 }
 .controls :is(svg,.sigil) {width:48%;height:48%;color:inherit}
+.controls a {display:flex;justify-content:center;align-items:center;text-decoration:none}
+.controls a span {display:none}
+@media(min-width:900px) and (min-height:510px) and (min-aspect-ratio:1/1) {
+ .controls #enemy-models {
+  width:auto;aspect-ratio:auto;gap:.6em;border-radius:36px;padding:0 1em;
+  font:600 clamp(14px,1.86vmin,21px)/1 var(--body);letter-spacing:.025em;
+ }
+ .controls #enemy-models svg {width:1.36em;height:1.36em}
+ .controls a span {display:block}
+}
 .controls #sound .sigil {width:57%;height:57%}
 .folio-number {
  position:absolute;right:var(--edge);bottom:var(--edge);
@@ -117,7 +127,7 @@ body[data-page=title] #folio {overflow:auto}
   color:#ffbd5f;filter:none;
  }
  .front nav .primary:hover:not(:disabled) {color:#fff3cb;filter:brightness(1.18)}
- .controls button:hover:not(:disabled) {color:#ffdf97;background:#96200e}
+ .controls :is(button,a):hover:not(:disabled) {color:#ffdf97;background:#96200e}
 }
 .front nav :is(a,button):active:not(:disabled) {filter:brightness(.82)}
 .starlight i {
@@ -160,7 +170,7 @@ body[data-page=title] #folio {overflow:auto}
  .front nav .primary {width:min(71vw,36dvh);--sash:max(48px,min(13vw,7dvh));margin-bottom:.8dvh}
  .front:has(#save:enabled) {--mark:min(51vw,22dvh);--pitch:clamp(32px,4.35dvh,62px);padding-top:34dvh}
  .services {margin-top:1.4dvh;padding-top:.6dvh;font-size:clamp(13px,1.92dvh,19px)}
- .controls button {width:40px}
+ .controls :is(button,a) {width:40px}
  .folio-number {right:16px;bottom:15px;font-size:11px}
 }
 @media(max-width:360px) and (max-aspect-ratio:9/10) {
@@ -196,7 +206,7 @@ body[data-page=title] #folio {overflow:auto}
  .front nav .primary {--sash:max(35px,10.5dvh);width:min(39vw,54dvh)}
  .front:has(#save:enabled) {--mark:26dvh}
  .services {margin-top:.9dvh}
- .controls button {width:37px}
+ .controls :is(button,a) {width:37px}
  .folio-number {font-size:10px}
 }
 @media(max-height:350px) and (min-aspect-ratio:9/10) {

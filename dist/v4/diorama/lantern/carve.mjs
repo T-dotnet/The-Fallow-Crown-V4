@@ -6,6 +6,7 @@ import {Mesh,BufferGeometry,BufferAttribute,DynamicDrawUsage} from '../../../shr
 import {refineGeometry} from '../../scene/refine.mjs';
 import {finishFigure,combHair} from '../../scene/surfaces.mjs';
 import {mobileDisplay} from '../../../shrine/resolution.mjs';
+import {finishPatrol} from '../../../v5/foes/lantern.mjs';
 
 const knights=new Set(['mason','duelist','kite']);
 const sets=['position','normal','pigment','surface','uv'];
@@ -26,12 +27,13 @@ function round(mesh,options){
  // own corners. They stay as they are; the helmet around them is replaced.
  const lids=1080,cut=position.count-lids;
  const shell=new Mesh(refineGeometry(slice(old,0,cut),options),mesh.material);
- shell.name=mesh.name;mesh.add(shell);old.setDrawRange(cut,lids);
+ shell.name=mesh.name;shell.userData.visorShell=true;mesh.add(shell);old.setDrawRange(cut,lids);
 }
 export function carve(actor){
  const {type,root}=actor,small=mobileDisplay(),knight=knights.has(type);
+ finishPatrol(actor,small);
  const list=[];root.traverse(o=>{if(o.isMesh&&o.geometry.attributes.pigment&&o.geometry.attributes.surface&&!o.geometry.index)list.push(o)});
- combHair(root);
+ if(!actor.wolf)combHair(root);
  const engine=type==='coil'||type==='sentinel';
  if(knight||coarse(list,13e3))for(const mesh of list)round(mesh,{level:small?1:2,crease:engine?38:62,gem:knight?44:engine?24:32});
  if(knight){

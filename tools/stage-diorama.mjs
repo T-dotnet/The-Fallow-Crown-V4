@@ -28,7 +28,7 @@ const pages={
  menu:'/v4/menu/index.html',prologue:'/v3/prologue/index.html',map:'/v3/map/index.html',chapters:'/v3/acts/index.html',jobs:'/v3/jobs/index.html',
  diary:'/v3/diary/index.html',show:'/v3/show/index.html',scene:'/v3/scene/index.html',summons:'/v3/summons/index.html',varda:'/v3/varda/index.html',lantern:'/v3/lantern/index.html',
  first:V+'first/index.html',act:V+'acts/index.html',choir:V+'choir/index.html',ward:V+'varda/index.html',works:V+'lantern/index.html',phoenix:V+'phoenix/index.html',
- village:V+'village/index.html',company:V+'company/index.html',dungeon:V+'dungeon/index.html'
+ village:V+'village/index.html',company:V+'company/index.html',dungeon:V+'dungeon/index.html',models:V+'models/index.html'
 };
 // Everything that is not a battle shares its modules. The figures in it, in
 // films too, are the ones that stand on the dioramas.
@@ -97,6 +97,9 @@ const bundle=(entryPoints,{imports={},scopes={}},{shut=[],...rest})=>esbuild.bui
    let t=(a.path[0]==='/'?a.path:P.resolve(a.resolveDir.slice(D.length)||'/',a.path)).split('?')[0];const from=a.importer.slice(D.length);
    if(t==='/shrine/vendor/three.module.min.js')return {path:'./three.js',external:true};
    if(from!==filmLibrary&&sharedFilmFiles.has(t))return {path:'./film-library.js',external:true};
+   // Bundle the sculpt and paint library once. Keep its own imports local
+   // so the private geometry helpers stay inside the shared module.
+   if(t.startsWith('/v5/foes/')&&!from.startsWith('/v5/foes/'))return {path:'./foes.js',external:true};
    const scope=Object.keys(scopes).filter(s=>from.startsWith(s)).sort((x,y)=>y.length-x.length).find(s=>scopes[s][t]);
    t=scope?scopes[scope][t]:imports[t]||t;
    return shut.includes(t)?{path:t,namespace:'shut'}:{path:D+t};
@@ -154,6 +157,9 @@ function page(name){
   if(!s.includes('</head>'))throw Error('the prologue opens its page another way now');
   s=s.replace('</head>','<link rel="stylesheet" href="/v5/film/overture.css">\n</head>');
  }
+ // The viewer shares the existing studies' fonts and controls. Carry
+ // their styles on its page so battles never request the viewer UI.
+ if(name==='models')s=s.replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,f)=>'<style>'+read(f)+'</style>');
  // This package is Version 5: every cut scene gets its performance.
  if(!s.includes('<html '))throw Error(name+' opens its page another way now');
  s=s.replace('<html ','<html data-cinema="v5" ');
@@ -162,7 +168,7 @@ function page(name){
  const script=t=>{
   // The packaged prologue has one player. Give its retry a fresh module URL.
   if(t==='/v3/prologue/player.mjs')return '../js/prologue.js?retry=1';
-  const entry=screens.includes(name)?starts[t]:t==='/v2/acts/arrival.mjs'?'arrival':t==='/varda/loading.mjs'?'ward-curtain':t==='/dungeon/arrival.mjs'?'descent':name==='dungeon'?'works':name;
+  const entry=screens.includes(name)?starts[t]:t==='/v2/acts/arrival.mjs'?'arrival':t==='/varda/loading.mjs'?'ward-curtain':t==='/dungeon/arrival.mjs'?'descent':name==='dungeon'||name==='models'?'works':name;
   if(!entry)throw Error('No packaged script for '+t+' on '+name);
   return '../js/'+entry+'.js';
  };
@@ -181,7 +187,7 @@ function page(name){
  });
  s=s.replace(/<(link|img|audio|source|image)\b[^>]*>/g,m=>m.replace(/\s(href|src|poster)="(?!data:|https?:|#|\.\.\/(?:css|js)\/)([^"]+)"/g,(m,a,u)=>' '+a+'="'+at(u)+'"'))
   .replace(/url\((['"]?)(?!data:|#|%23|https?:|\.\.\/)([^'")]+)\1\)/g,(m,q,u)=>'url('+q+at(u)+q+')');
- const lead='<script src="../js/compass.js"></script>\n<script src="../js/packs.js"></script>\n<script src="../js/larder.js"></script>\n'+(screens.includes(name)?'':'<script src="../js/study.js"></script>\n');
+ const lead='<script src="../js/compass.js"></script>\n<script src="../js/packs.js"></script>\n<script src="../js/larder.js"></script>\n'+(screens.includes(name)||name==='models'?'':'<script src="../js/study.js"></script>\n');
  s=s.replace(/(<meta charset="[^"]+">\n?)/i,'$1'+lead);
  put('/game/'+name+'.html',s);
 }
@@ -200,6 +206,7 @@ for(const f of fs.readdirSync(D+C+'cards'))put('/cards/'+f,fs.readFileSync(D+C+'
 await esbuild.build({entryPoints:{three:D+'/shrine/vendor/three.module.min.js'},
  bundle:true,format:'esm',target:'es2022',minify:true,legalComments:'none',outdir:O+'/js',
  banner:{js:'/*! '+read('/shrine/vendor/three.LICENSE.txt')+' */'}});
+await bundle({foes:'/v5/foes/index.mjs'},{},{minifyIdentifiers:true});
 // These players share the same detailed cast. Store the cast once in the
 // offline game. The dispatcher starts only the player for the current room.
 // Campaign entries can play the same films. Moving between acts reuses
@@ -254,6 +261,8 @@ shelf('/shrine/sound',n=>/ambient|music|theme/.test(n)||weight('/shrine/sound/'+
 shelf('/shrine/art/diary',every('diary',9));shelf('/v4/art/diary',every('faces',9));shelf('/v4/art/cards/diary',every('foes',9));shelf('/v4/art/thumbs',every('views',6));
 // Keep all 65 battlefields and the two company views in five downloads.
 shelf('/cards',every('cards',14));
+// All stills share a request on devices without a 3D context.
+shelf(V+'models/stills',()=>'models');
 shelf('/dungeon/portraits',every('depths',24));
 // Give both entry screens their own request so the selector never waits
 // on unrelated floors or strongholds. Group neighbouring floors for a run.
@@ -269,11 +278,24 @@ for(const items of Object.values(packs))for(const f of items)fs.rmSync(O+'/'+f);
 put('/js/packs.js','window.__packs='+JSON.stringify(list)+';\n');
 const bare=dir=>{for(const e of fs.readdirSync(dir,{withFileTypes:true}))if(e.isDirectory())bare(dir+'/'+e.name);if(dir!==O&&!fs.readdirSync(dir).length)fs.rmdirSync(dir)};bare(O);
 
-const sum={};let n=0,total=0;
-const count=dir=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const f=dir+'/'+e.name;if(e.isDirectory())count(f);else{const z=fs.statSync(f).size,k=f.slice(O.length+1).split('/').slice(0,2).join('/');n++;total+=z;sum[k]=(sum[k]||0)+z}}};
+// Hosting checks the expanded tar, including headers and block padding.
+// Count the Git revision record, .openai/ and its one-block manifest,
+// dist/ and the two end markers before walking the build.
+const sum={};let n=0,total=0,blocks=8;
+function count(dir){
+ for(const e of fs.readdirSync(dir,{withFileTypes:true})){
+  const f=dir+'/'+e.name;
+  blocks++;
+  if(e.isDirectory()){count(f);continue}
+  const z=fs.statSync(f).size,k=f.slice(O.length+1).split('/').slice(0,2).join('/');
+  blocks+=Math.ceil(z/512);n++;total+=z;sum[k]=(sum[k]||0)+z;
+ }
+}
 count(O);
+const tarBytes=Math.ceil(blocks/20)*10240;
 console.log(n+' files, '+(total/1e6).toFixed(1)+' MB');
+console.log('Git archive with the static manifest: '+tarBytes+' bytes');
 console.log(Object.entries(sum).sort((a,b)=>b[1]-a[1]).slice(0,14).map(([k,z])=>(z/1e6).toFixed(1)+' '+k).join('\n'));
-if(total>2**28)throw Error('One page may hold 256 MiB, this one is '+(total/2**20).toFixed(1));
+if(tarBytes>2**28)throw Error('The expanded archive exceeds 256 MiB by '+(tarBytes-2**28)+' bytes');
 if(n>512)throw Error('One page may carry 512 files, this one has '+n);
 if(absent.size)console.log('Not in dist:\n '+[...absent].join('\n '));

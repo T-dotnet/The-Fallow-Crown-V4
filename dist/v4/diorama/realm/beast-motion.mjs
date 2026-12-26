@@ -107,6 +107,7 @@ function carry(a,build,time,reduce,order){
   const bias=.022*strength*dir*side*cos(beat)-.058*brace*(front?0:1);
   plant(leg,rig.position,width,.074+height+lift,forward,toe,bias,weight);
  }
+ return true;
 }
 
 export function fitBeast(actor,name){
@@ -117,6 +118,6 @@ export function fitBeast(actor,name){
   if(order?.action==='move'&&!reduce&&!order.dead&&!order.daze)
    actor.animate(time,null,1,{life:order.life});
   else sample(time,reduce,order);
-  carry(actor,build,time,reduce,order||{});
+  if(carry(actor,build,time,reduce,order||{}))actor.placeLegs?.(true);
  };
 }

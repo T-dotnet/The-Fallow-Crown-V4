@@ -4,6 +4,8 @@
 import {add,sub,cross,unit,mul,Forge,PI,TAU,sin,cos,shift,arc,lerp,zero,rng,tint,blend,METAL,GLOW,CLOTH,gold,gilt,brass} from './forge.mjs';
 import {star,stamp} from './road-craft.mjs';
 import {fluted,lock} from './thorn-craft.mjs';
+import {hasGraphicsChoice} from '../v5/graphics.mjs';
+import {brows,cranium,markings,beard} from '../v5/foes/winter.mjs';
 import {stretch} from './thorn.mjs';
 import {nosePad,nostril,mandible} from './beast-carving.mjs';
 
@@ -22,7 +24,7 @@ const canine=kind=>kind==='wolf'||kind==='hound';
 // apart from the broad snouts of the boar and the ox.
 const fine=kind=>['ram','hart','ibex'].includes(kind);
 const slim=kind=>fine(kind)?.82:1;
-const reach=kind=>canine(kind)?.354:kind==='boar'?.343:kind==='bear'?.254:.284;
+const reach=kind=>hasGraphicsChoice()&&brows[kind]?brows[kind].length:canine(kind)?.354:kind==='boar'?.343:kind==='bear'?.254:.284;
 const Q=s=>(x,y,z)=>[x*s,y,z];
 const mesh=part=>part.children.find(o=>o.isMesh);
 const wire=(m,path,w,c=gold,n=5)=>m.tube(path,w,c,METAL,n);
@@ -160,9 +162,10 @@ function canineNose(m,w,z){
 function muzzle(m,kind,w,z){
  if(canine(kind))return canineNose(m,w,z);
  const ox=kind==='ox',boar=kind==='boar';
- const c=boar?'9d5857':ox?'865452':'4d3132';
- const h=boar?.068:.047;
- const at=(u,v,d=0)=>[w*u,-.041+h*v,z+.041-.029*u*u+.004*v-.007*v*v+d];
+ const breed=hasGraphicsChoice()&&brows[kind];
+ const c=boar?'9d5857':ox?'865452':breed?kind==='bear'?'18121d':'312631':'4d3132';
+ const h=boar?.068:breed&&ox?.058:breed&&kind==='bear'?.052:.047;
+ const at=(u,v,d=0)=>[w*u,-.041-(breed?.drop||0)+h*v,z+.041-.029*u*u+.004*v-.007*v*v+d];
  const ring=(scale,d)=>Array.from({length:28},(_,i)=>{
   const a=i*TAU/28,v=sin(a);
   return at(scale*cos(a)*(1+v*(boar?-.09:.16)),scale*v,d);
@@ -271,7 +274,9 @@ function eye(m,F,p,kind,blink=false){
 // a dark hollow, with short, pale hairs along the leading edge.
 function ear(m,F,p,kind){
  const dog=canine(kind),bear=kind==='bear',boar=kind==='boar';
- const at=(u,v,d)=>bear?F(.148+.068*u+.013*v+.31*d,.066+.157*v,.006-.024*u+.93*d):
+ const bearEar=bear&&hasGraphicsChoice();
+ const at=(u,v,d)=>bearEar?F(.184+.074*u+.008*v+.33*d,.066+.167*v,.019-.026*u+.93*d):
+  bear?F(.148+.068*u+.013*v+.31*d,.066+.157*v,.006-.024*u+.93*d):
   dog?F(.141+.078*u+.06*v+.44*d,.056+.222*v-.018*u,.009-.042*u-.067*v+.89*d):
   F(.131+.184*v+.44*d,.062+.06*u+(boar?.172:.091)*v,-.007-.132*v+.89*d);
  const contour=Array.from({length:26},(_,i)=>{
@@ -370,19 +375,21 @@ function cheek(m,r,kind,p,s){
 }
 function head(m,r,kind,p){
  const hound=canine(kind),ox=kind==='ox',boar=kind==='boar',bear=kind==='bear';
- const w=hound?.858:bear||ox?1.113:1;
+ const breed=hasGraphicsChoice()&&brows[kind];
+ const w=hound?.858:breed&&bear?1.218:bear||ox?1.113:1;
  const length=reach(kind);
- const nose=boar?.106:ox?.124:bear?.107:hound?.058:fine(kind)?.058:.076;
+ const nose=breed?breed.pad:boar?.106:ox?.124:bear?.107:hound?.058:fine(kind)?.058:.076;
  const {fur:coat,mark}=p;
  // Taper the bridge into the nose without a sharp step at the jowls.
  const sides=36;
- loft(m,[[-.128,.128*w,.132,.029],[-.057,.178*w,.166,.019],[.043,.183*w,.143,.017],
+ loft(m,breed?cranium(kind,w):[[-.128,.128*w,.132,.029],[-.057,.178*w,.166,.019],[.043,.183*w,.143,.017],
   [.123,.147,.122,.003],[.169,.107,.081,-.021],[(length+.125)*.5,.058+nose*.5,.076,-.038],
   [length-.044,nose,.079,-.048],[length,nose*.908,.059,-.064]],
   (i,j)=>tint(j>4&&cos((i+.5)*TAU/sides)<0?mark:coat,.936+.093*cos((i+.5)*TAU/sides)),sides);
  muzzle(m,kind,nose,length);
  for(const s of both){
   const F=Q(s);
+  if(breed)markings(m,kind,p,s);
   whiskers(m,F,s,p,kind,nose,length);
   eye(m,F,p,kind);
   cheek(m,r,kind,p,s);
@@ -397,14 +404,16 @@ function head(m,r,kind,p){
   }
  }
  if(ox){
-  const loop=Array.from({length:23},(_,j)=>[.056*cos(j*TAU/22),-.096+.056*sin(j*TAU/22),length+.029]);
+  const loop=Array.from({length:23},(_,j)=>[.056*cos(j*TAU/22),-.096-(breed?.drop||0)+.056*sin(j*TAU/22),length+.029]);
   wire(m,loop,.01,gold,6);
  }
  frontlet(m,p,w,length,kind);
 }
 function jaw(m,kind,p){
  const w=kind==='ox'||kind==='boar'?.118:kind==='bear'?.104:fine(kind)?.064:.083,z=(reach(kind)-.054)/2;
+ const breed=hasGraphicsChoice()&&brows[kind];
  mandible(m,w,z*2,p.mark);
+ if(breed)beard(m,kind,p);
  for(const s of both){
   const F=Q(s);
   if(kind==='boar'){
@@ -659,6 +668,9 @@ export function winterBeast(a,id,palette){
  for(const part of [mesh(a.neck),a.jaw,a.eyes]){
   (part.isMesh?part:mesh(part)).geometry.scale(slim(kind),1,1);
  }
+ const breed=hasGraphicsChoice()&&brows[kind];
+ if(breed)a.jaw.position.y-=breed.drop*.33;
+ if(breed)mesh(a.jaw).geometry.rotateX(breed.drop*.7/(reach(kind)-.054));
  for(const leg of a.legs)legs(leg,kind,p);
  stretch(a.legs);
 }

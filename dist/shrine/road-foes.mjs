@@ -2,6 +2,8 @@
 // original armour, so the existing combat, defeat and inspection rigs drive it.
 import {direct,wire,bead,point,hoop,facet,attach,livery,changeCrest,leaf,crystal} from './patrol-craft.mjs';
 import {dressWinter,winterCompanies} from './winter-foes.mjs';
+import {hasGraphicsChoice} from '../v5/graphics.mjs';
+import {fitRiverHound} from '../v5/foes/river-hound.mjs';
 import {PI,TAU,sin,cos,min,abs,clamp,arc,shift,lerp,unit,zero,blend,METAL,GLOW,GLAZE,CLOTH,brass,gold,gilt,ivory} from './forge.mjs';
 import {star,lantern,stamp} from './road-craft.mjs';
 
@@ -414,6 +416,13 @@ function company(art,a,id,p,helmet){
  else if(id==='ferry')attach(art,a.torso,'Signal cage',m=>hook(m,p,[-.241,.355,-.133],.235,-1,.346));
 }
 function mount(art,a,id,p){
+ if((id==='ford'||id==='ferry')&&hasGraphicsChoice()){
+  fitRiverHound(a,id);
+  const ford=id==='ford';
+  const crest=attach(art,a.neck,id+' skull',m=>(ford?antlers:fishCheeks)(m,p));
+  crest.position.y=ford?.066:.173;
+  return;
+ }
  livery(a,p);settleQuills(a,id,p);
  const [face,body]={
   ford:[antlers,autumnMantle],

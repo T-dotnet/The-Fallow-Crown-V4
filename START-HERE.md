@@ -227,6 +227,18 @@ When you have already moved, open **Tiles** again to see your remaining orders. 
 
 In dungeon and siege battles, **Guard** finishes one hero’s turn. **End round** gives up the remaining AP of the entire party. Check the unused AP, each hero’s projected HP and any falls before confirming.
 
+### Battle maps
+
+Open **Settings → Battle maps** from the title screen or during combat. **Improved** adds the new terrain and scenery. **Original V5** restores the former battlefield. You can switch in the middle of a turn. The choice is saved on this device and leaves the turn, objectives, units, and campaign progress intact. Both choices use the original illustrated maps for Acts I–V. On a small screen you can [open that setting directly](http://127.0.0.1:8050/game/menu.html?settings=battle-maps).
+
+**Battle view** controls the renderer. **Auto** uses 3D on supported phones. The map setting also works on the 2D fallback. **Graphics style** changes the paint separately.
+
+### Enemy model study
+
+Choose **Enemy models** (the cube on the title screen) to open the [V5 enemy study](http://127.0.0.1:8050/game/models.html). Selecting an enemy updates the link so you can return directly to [Rime Wolf](http://127.0.0.1:8050/game/models.html?model=weir), [Briar Hound](http://127.0.0.1:8050/game/models.html?model=briar) or [Thornback](http://127.0.0.1:8050/game/models.html?model=thorn). Open **Dungeon and siege** in the model list to see the Kennel Hound, Drowned Bell, Anvil Beetle, and Winter Rook. The Candle Hound is in **Hounds**. Opening the study leaves campaign saves and graphics preferences alone.
+
+Drag to rotate, scroll or pinch to zoom, and use **Head** and **Legs** to inspect the pose. **Move** and **Attack** play the battle animations. **Polygons** shows the live mesh. The two paint buttons change just this view. With the model focused, use the arrow keys, **+**, **−**, **Space** or **0** to move the camera, play and pause, or reset it. Browsers without WebGL 2 can still browse every model, with additional angles for Hoarfrost wolf, Rime Wolf, Briar Hound and Thornback.
+
 ### Dungeon Mode and Castle Siege
 
 Use **Chapters → Dungeon** to play a single floor, or **Castle Siege** on the title screen to pick a stronghold or field battle. Each of the fifteen floors and eight siege maps has its own loading illustration. The stairs and siege selection screen have separate illustrations too.
@@ -263,6 +275,8 @@ Open the [V5 title screen](http://127.0.0.1:8050/) or go straight to [Castle Sie
 V5 keeps all 25 dungeon and siege loading illustrations at 1672 × 941. Chapter Select uses the same full-size painting as each battle or floor. The gallery loads its previews when opened.
 
 With Playwright and Chromium installed, run `node tools/qa/v5-art.cjs http://127.0.0.1:8050/` against the packaged folder. It checks the gallery, all five maps and their detail paintings, chapter previews, and loading screens. The check pauses independent battle renderers to inspect the loading art.
+
+Run `node tools/qa/v5-enemy-study.cjs http://127.0.0.1:8050/` for the 3D viewer and repeat with `--stills` for the mobile fallback. The checks cover the title link, all 29 models, camera controls, model links, unchanged save data and the return to the title screen. Set `QA_DIR` to save screenshots.
 
 To check the eight siege images, run `node tools/qa/v5-pictures.cjs http://127.0.0.1:8050/` with Playwright and Chromium installed. The check covers four screen widths and retries after a partial download, an interrupted connection or a server error.
 

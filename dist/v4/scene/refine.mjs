@@ -10,7 +10,7 @@ import {FACE,SKIN,GLAZE,ENAMEL} from '../../shrine/forge.mjs';
 // both neighbours, so splitting the normals never opens a crack.
 const keepNormals=new Set([FACE,SKIN,GLAZE]);
 
-export function refineGeometry(source,{level=2,crease=47,gem=18}={}){
+export function refineGeometry(source,{level=2,crease=47,gem=18,range}={}){
  const {position,normal,pigment,surface,uv}=source.attributes;
  const index=source.index,corners=index?index.count:position.count;
  const vertex=i=>index?index.getX(i):i;
@@ -22,7 +22,10 @@ export function refineGeometry(source,{level=2,crease=47,gem=18}={}){
   if(id===undefined){id=px.length/3;ids.set(key,id);px.push(x,y,z)}
   return id;
  };
- for(let i=0;i<corners;i+=3){
+ // A costume can retire part of the original mesh (a crest or a rest
+ // bowstring). Leave those corners out of the weld and the new surface.
+ const start=range?.start??0,end=Math.min(corners,start+(range?.count??Infinity));
+ for(let i=start;i+2<end;i+=3){
   const v=[vertex(i),vertex(i+1),vertex(i+2)],[a,b,c]=v.map(weld);
   if(a===b||b===c||c===a)continue;
   tri.push(a,b,c);from.push(...v);

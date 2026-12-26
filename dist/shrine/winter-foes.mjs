@@ -3,6 +3,8 @@
 import {PI,TAU,sin,cos,abs,arc,shift,lerp,zero,rng,tint,unit,cross,sub,up,front,METAL,GLOW,GLAZE,CLOTH,brass,gold,gilt,ivory} from './forge.mjs';
 import {star,stamp,ray} from './road-craft.mjs';
 import {wire,bead,point,hoop,facet,attach,livery,changeCrest,leaf,crystal} from './patrol-craft.mjs';
+import {hasGraphicsChoice} from '../v5/graphics.mjs';
+import {fitRimeWolf} from '../v5/foes/wolf.mjs';
 import {winterBeast} from './winter-beasts.mjs';
 
 import {ENAMEL,BROCADE,STEEL,FUR} from './materials.mjs';
@@ -455,5 +457,6 @@ export function dressWinter(art,units,id){
    attach(art,a.guard,id+' reliquary',m=>shield(m,id,dye));
   }
  }
- winterBeast(units.thorn,id,p);
+ if(id==='weir'&&hasGraphicsChoice())fitRimeWolf(units.thorn);
+ else winterBeast(units.thorn,id,p);
 }

@@ -5,6 +5,17 @@ const root=document.documentElement;
 const enter=root.requestFullscreen||root.webkitRequestFullscreen;
 const exit=document.exitFullscreen||document.webkitExitFullscreen;
 const full=()=>Boolean(document.fullscreenElement||document.webkitFullscreenElement);
+// Only the packaged V5 campaign carries the enemy viewer. Use an ordinary
+// link so opening it in a second tab doesn't disturb the current game.
+if(globalThis.__place&&root.dataset.cinema==='v5'){
+ const study=document.createElement('a');
+ study.id='enemy-models';
+ study.href=new URL('models.html',document.baseURI).href;
+ study.title='Enemy models';
+ study.setAttribute('aria-label',study.title);
+ study.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7Zm0 20V12L3 7m9 5 9-5"/></svg><span>Enemy models</span>';
+ screenButton.parentNode.prepend(study);
+}
 if(enter&&exit&&(document.fullscreenEnabled??document.webkitFullscreenEnabled)){
  function display(){
   const active=full();

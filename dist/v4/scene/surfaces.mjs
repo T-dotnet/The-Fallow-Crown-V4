@@ -1,3 +1,4 @@
+import {enemyPlate,etchedFinish} from '../../v5/foes/etching.mjs';
 import {hasGraphicsChoice,v4bPaint} from '../../v5/graphics.mjs';
 import {ShaderMaterial} from '../../shrine/vendor/three.module.min.js';
 import {GLAZE,FUR} from '../../shrine/forge.mjs';
@@ -124,12 +125,16 @@ const layer=`
 `;
 // Hide, horn and scale, for the beasts and their riders.
 const beastHeight=`
- if(abs(mode)<.25||abs(mode-17.)<.25)return .0011*reliefNoise(p*52.)*medium+.0009*reliefPebble(p*128.)*fine+.0005*reliefNoise(p*vec3(210.,60.,210.))*fine;
+ if(abs(mode-17.)<.25)return .0011*reliefNoise(p*52.)*medium+.00042*reliefNoise(p*vec3(210.,44.,210.))*fine;
+ if(abs(mode)<.25)return .0011*reliefNoise(p*52.)*medium+.0009*reliefPebble(p*128.)*fine+.0005*reliefNoise(p*vec3(210.,60.,210.))*fine;
  if(abs(mode-16.)<.25)return .0016*reliefNoise(vec3(p.x*150.,p.y*34.+reliefNoise(p*30.)*2.,p.z*60.))*medium+.0008*reliefNoise(vec3(p.x*330.,p.y*70.,p.z*130.))*fine;
  if(abs(mode-18.)<.25)return .0012*reliefPebble(p*96.)*medium;
 `;
 const beastLayer=`
-  else if(abs(mode)<.25||abs(mode-17.)<.25){
+  else if(abs(mode-17.)<.25){
+   glaze=mix(vec3(.84,.78,.71),vec3(1.13,1.11,1.07),.65*cloud+.35*mottle);
+   sheen=vec3(1.,.92,.8);shine=.2;depth=.85;
+  }else if(abs(mode)<.25){
    float grain=reliefPebble(rp*128.),streak=reliefNoise(rp*vec3(210.,60.,210.));
    glaze=mix(vec3(.80,.77,.84),vec3(1.16,1.11,1.05),.6*cloud+.4*mottle)*mix(1.,.78+.34*grain,.6*fine)*(.93+.14*streak*fine);
    sheen=vec3(1.,.9,.74);shine=.17;depth=1.;
@@ -157,7 +162,13 @@ function finish(base,beast,grain=1){
   lay='if(!v4bPaint){'+lay+'}';
  }
  if(beast){
-  relief=relief.replace('/* beast */',beastHeight);lay=lay.replace('/* beast */',beastLayer+(base.userData?.beastFinish||''));
+  const etched=hasGraphicsChoice();
+  if(etched){
+   base.uniforms.enemyEtching??={value:enemyPlate()};
+   relief='uniform sampler2D enemyEtching;\n'+relief;
+  }
+  relief=relief.replace('/* beast */',beastHeight);
+  lay=lay.replace('/* beast */',beastLayer+(etched?etchedFinish:'')+(base.userData?.beastFinish||''));
   // Silver pelts and plumage take a cold shade, where a head of hair is warm.
   if(beast==='cold')lay=lay.replace('vec3(.55,.44,.45),vec3(1.4,1.36,1.27)','vec3(.66,.72,.84),vec3(1.24,1.25,1.24)').replace('sheen=vec3(1.,.69,.38);shine=.3','sheen=vec3(.82,.93,1.);shine=.16');
  }
