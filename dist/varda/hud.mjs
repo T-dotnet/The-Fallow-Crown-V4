@@ -1,4 +1,5 @@
 import {impactLabel} from '../v5/reactions.mjs';
+import {dialogueButton} from '../v5/dialogue.mjs';
 import {divider,gildedSun,metal,pennant} from '../shrine/battle-ornaments.mjs';
 import {commandMetal,invokeCommand} from '../v2/command-art.mjs';
 import {phoneCommands} from '../v2/phone-command.mjs';
@@ -258,6 +259,7 @@ export function createHud(send,ctx,board,rules){
  function overlay(key,vm,who){
   paper.dataset.page=key;
   paper.innerHTML=page(key,vm,ctx,board,rules,who,document.documentElement.clientHeight<=510);
+  if(key==='menu')dialogueButton(paper.querySelector('[data-do="details"]'),ctx.chapter,board);
   paper.setAttribute('aria-labelledby','page-title');
   if(!paper.open)paper.showModal();
   const focus=paper.querySelector('[data-primary],[aria-pressed=true]')||paper.querySelector('button');

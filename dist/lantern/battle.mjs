@@ -8,6 +8,8 @@ import {densityChanges} from '../shrine/resolution.mjs';
 import {toggleSetting} from '../v2/preferences.mjs';
 import {makeLens} from './lens.mjs';
 import {toggleGraphics} from '../v5/graphics.mjs';
+import {battleView} from '../v5/battle-view.mjs';
+import {fail as failLoad} from '../shrine/arrival-frame.mjs';
 import {makeOptics} from '../v3/lens/controls.mjs';
 import {approachDuration,approachView,shouldApproach,stageApproach} from './approach.mjs';
 import {makeHud} from './hud.mjs';
@@ -365,7 +367,7 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
  }
  step('scene');
  const {makeScene}=await import('./scene.mjs');
- world=await makeScene(canvas,ui.state,step);
+ world=await battleView(makeScene,canvas,ui.state,step,changed);
  const lens=makeLens(world,board,ui,active,changed);
  const optics=makeOptics(lens.cam,ui,changed,{capture,refit:lens.refit});
  optics?.mount();
@@ -398,7 +400,9 @@ export async function playBattle(root,{book,prefs,edition,id,go,step,capture,rea
   e.preventDefault();stopped=true;sound.pause(true);
   approach?.();approach=null;
   if(intro?.open)intro.hide();
-  warning('Display interrupted. Reload to resume.');
+  const load=root.ownerDocument.getElementById('load');
+  if(load?.querySelector('#rescue .play-tabletop'))failLoad(load,'The 3D view was interrupted. Reload or continue in 2D.');
+  else warning('Display interrupted. Reload to resume.');
  },{signal});
  canvas.addEventListener('webglcontextrestored',()=>location.reload(),{signal});
  refresh();resize();

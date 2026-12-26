@@ -2,6 +2,7 @@ import * as field from '../../v2/edition.mjs';
 import {frameCourt} from '../../v2/framing.mjs';
 import {icon} from '../../shrine/icons.mjs';
 import {briefing} from './battle-conditions.mjs';
+import {dialogueButton} from '../../v5/dialogue.mjs';
 
 // Frame the live miniature behind a native dialog without changing the
 // player's camera, HUD measurements or saved formation.
@@ -43,7 +44,7 @@ export function battleIntro(canvas,ui,redraw){
   const {act,number,title,heroic,victory,limit,rule}=briefing(field,ui.state);
   get('#intro-order').textContent=act+'  ✦  '+number;
   get('#intro-title').textContent=title;
-  get('#intro-site').textContent=[ui.state.hard&&'Hard',heroic&&'Heroic · '+heroic].filter(Boolean).join(' · ');
+  get('#intro-site').textContent=[ui.state.hard&&'Hard',heroic&&'Heroic · '+heroic,canvas.dataset.renderer==='canvas'&&'2D tactical view'].filter(Boolean).join(' · ');
   get('#intro-goal h2').textContent=limit?'Win within '+limit+' rounds':'Victory condition';
   get('#intro-goal p').textContent=victory;
   get('#intro-rule').textContent=rule;
@@ -65,7 +66,9 @@ export function battleIntro(canvas,ui,redraw){
   canvas.focus({preventScroll:true});
   redraw();
  }
- get('button').addEventListener('click',begin);
+ const start=get('button[autofocus]');
+ start.addEventListener('click',begin);
+ dialogueButton(start,field.chapter,field.board,true);
  dialog.addEventListener('cancel',event=>{event.preventDefault();begin()});
 
  // frameCourt normally reserves at least 60% of the width for the board.

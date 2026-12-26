@@ -221,6 +221,12 @@ The Drowned Crypt has a flooded chapel, the Ember Foundry has furnace grates and
 
 Choose **Settings → Graphics style** on the title screen or in battle to switch between **V5** and **V4b** paint. The choice is stored separately from your campaign. Both styles use the new enemy models and the same battlefield.
 
+### Battle dialogue and graphics support
+
+Choose **Opening dialogue** above **Begin battle** to read the scene. During a battle, open the gear menu and choose **Opening dialogue**. The reader only shows the current encounter’s opening. Closing it returns you to the same turn. The Choir, dungeon floors and siege maps have no opening conversation.
+
+V5 uses the 3D diorama when WebGL 2 is available. Browsers without it draw a tactical board with portrait pieces on the same tiles. If 3D starts and then fails, choose **Play in 2D** on the recovery screen. You can also [open Alder Ford in 2D](http://127.0.0.1:8050/game/act.html?battle=ford&tabletop=1) on the local server described below. Both views use the same saves and controls.
+
 ### Parry, dodge and counterattack
 
 In a fresh V5 battle, use **Guard** to parry the next melee attack or dodge the next ranged attack. Either reaction stops all damage from that attack. Guard still reduces later hits. **Move exactly one tile** to ready a ranged dodge and keep your remaining AP for an attack. Guard replaces that dodge. Reactions expire when the fighter readies again.
@@ -243,6 +249,13 @@ V5 keeps all 25 dungeon and siege loading illustrations at 1672 × 941. Chapter 
 With Playwright and Chromium installed, run `node tools/qa/v5-art.cjs http://127.0.0.1:8050/` against the packaged folder. It checks the gallery, all five maps and their detail paintings, chapter previews, and loading screens. The check pauses independent battle renderers to inspect the loading art.
 
 To check the eight siege images, run `node tools/qa/v5-pictures.cjs http://127.0.0.1:8050/` with Playwright and Chromium installed. The check covers four screen widths and retries after a partial download, an interrupted connection or a server error.
+
+To check all 65 playable encounters, serve the packaged game and run the commands below with Playwright and Chromium. Set `CHROMIUM` to a local Chromium executable if needed. Each battle opens in a fresh browser context. The check verifies the title, opening dialogue where available, renderer, Guard preview and cancellation. Set `QA_DIR` to save a screenshot of each battle and a JSON report.
+
+```sh
+node tools/qa/v5-battles.cjs http://127.0.0.1:8050/
+QA_SIZE=390x844 node tools/qa/v5-battles.cjs http://127.0.0.1:8050/ --canvas
+```
 
 ### V5 cut scenes
 

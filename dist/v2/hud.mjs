@@ -1,4 +1,5 @@
 import {impactLabel,reactionHelp} from '../v5/reactions.mjs';
+import {dialogueButton} from '../v5/dialogue.mjs';
 import {resultSheet,winnings} from '../shrine/battle-result.mjs';
 import {dossier} from './dossier.mjs';
 import {metal,pennant,arch,brocade,divider} from '../shrine/battle-ornaments.mjs';
@@ -557,6 +558,7 @@ export function createHud(send){
   paper.classList.toggle('folio',key==='details');
   paper.dataset.page=key;
   paper.innerHTML=key==='conclusion'?body:'<div class="read"><h2 id="modal-name">'+title+'</h2>'+(journey?field.filigree:'')+btn('close','Close')+'</div>'+body;
+  if(key==='menu')dialogueButton(paper.querySelector('[data-do="restart-check"]'),chapter,board);
   paper.setAttribute('aria-labelledby','modal-name');
   const primary=key==='conclusion'&&paper.querySelector('[data-primary]');
   if(primary)primary.setAttribute('autofocus','');

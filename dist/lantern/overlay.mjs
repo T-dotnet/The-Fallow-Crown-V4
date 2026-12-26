@@ -16,6 +16,7 @@ import {gemArt} from './gems-art.mjs';
 import {choice,emblem,prizes} from '../v3/heroic/choice.mjs';
 import {graphicsName} from '../v5/graphics.mjs';
 import {blurRow,blurNotice} from '../v3/lens/controls.mjs';
+import {dialogueButton} from '../v5/dialogue.mjs';
 
 const tactic=boss=>boss.order==='hunger'?
  'Each wheel interrupts one claw. Cast Storm along the running mill race. Once the wolf is exposed, dodge Devour. If it misses everyone, the wolf loses HP.':boss.challenge;
@@ -195,6 +196,7 @@ export function makeOverlay(root,{edition,board,rules,go,toggle,restart,close}){
  function show(html,mode){
   dialog.dataset.section=mode;
   dialog.innerHTML=html;
+  if(mode==='menu')dialogueButton(dialog.querySelector('[data-ask]'),chapter,board);
   if(!dialog.open)dialog.showModal();
   const primary=dialog.querySelector('[data-primary]')||dialog.querySelector('button');
   primary?.focus({preventScroll:true});

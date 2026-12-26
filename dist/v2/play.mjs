@@ -11,6 +11,7 @@ import {rite} from '../shrine/callings.mjs';
 import {battleFocus,followAction,manualBeat,summonShot} from './action-camera.mjs';
 import {focusLock,trackActor} from './turn-focus.mjs';
 import {toggleGraphics} from '../v5/graphics.mjs';
+import {battleView} from '../v5/battle-view.mjs';
 import {makeOptics} from '../v3/lens/controls.mjs';
 import {support} from './effects-steps.mjs';
 import {mobileDisplay,densityChanges} from '../shrine/resolution.mjs';
@@ -538,7 +539,7 @@ async function init(){
   const {battleIntro}=await import('../v4/ui/battle-intro.mjs');
   intro=battleIntro(canvas,vm,()=>{dirty=true});
  }
- world=await makeScene(canvas,vm.state,advance);
+ world=await battleView(makeScene,canvas,vm.state,advance,()=>{dirty=true});
  if(log?.resumed){
   vm.mode=mode();
   if(!varda&&!vm.state.timeline)vm.message='Saved formation · Restart for the new turn order and party.';
