@@ -14,6 +14,19 @@ const dir=new URL('./dist/v4/diorama/',import.meta.url),read=p=>readFileSync(new
 const map=p=>JSON.parse(read(p).match(/<script type="importmap">([^]*?)<\/script>/)[1]);
 const hex=/^[0-9a-f]{6}$/;
 
+test('Alder Ford and every campaign stage skip the dungeon painter',async t=>{
+ const saved={document:globalThis.document,location:globalThis.location};
+ t.after(()=>{for(const [k,v] of Object.entries(saved))if(v===undefined)delete globalThis[k];else globalThis[k]=v});
+ for(const [region,id] of [['','ford'],['','scales'],['choir','choir'],['varda','feast'],['lantern','quarry'],['lantern','daybreak']]){
+  globalThis.document={documentElement:{dataset:region?{region}:{}}};
+  globalThis.location={search:'?battle='+id};
+  const {plan,theme}=await import('./dist/v4/diorama/acts/themes.mjs?stage='+id);
+  assert.deepEqual(theme,({choir:nave,...themes,...capital,...heights})[id],id);
+  assert.equal(plan.studio,undefined,id);
+  assert.doesNotThrow(()=>plan.studio?.prepare({}),id);
+ }
+});
+
 test('Every dressed crossing is a real battle with surfaces, light and water',()=>{
  for(const [id,t] of [themes,capital,heights,{choir:nave},depths].flatMap(Object.entries)){
   if(themes[id]===t)assert.ok(campaignIds.includes(id),id);

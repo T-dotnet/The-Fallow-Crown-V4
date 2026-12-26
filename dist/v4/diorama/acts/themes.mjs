@@ -138,7 +138,12 @@ export const id=new URLSearchParams(globalThis.location?.search).get('battle');
 const region=globalThis.document?.documentElement?.dataset?.region;
 const dressed=region==='varda'?capital:region==='lantern'?heights:region==='choir'?{choir:nave}:themes;
 // A dungeon floor is known by its depth. Its run decides which one is open.
-const board=region==='dungeon'&&(await import('../../../v2/edition.mjs')).board;
-const studio=board&&(await import('../dungeon/studio.mjs')).studio(board,depths[board.dungeon.theme]||themes.gate);
+async function dungeonStudio(){
+ const {board}=await import('../../../v2/edition.mjs');
+ const {studio}=await import('../dungeon/studio.mjs');
+ return studio(board,depths[board.dungeon.theme]||themes.gate);
+}
+// The painter calls studio?.prepare(). A false sentinel still receives that call.
+const studio=region==='dungeon'?await dungeonStudio():undefined;
 export const theme=studio?.theme||dressed[id]||Object.values(dressed)[0];
 export const plan={look:3,layers:theme.layers,rock:stone(theme)+(studio?.stone||''),setting:setting(theme),studio};
