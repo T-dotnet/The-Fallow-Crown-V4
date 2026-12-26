@@ -12,7 +12,24 @@ import {heights} from '../acts/heights.mjs';
 import {stone,setting} from '../acts/stone.mjs';
 import {terrain,landscape} from '../acts/land.mjs';
 import {still,refine,hedge,lights} from '../acts/foliage.mjs';
-export {tabletop,photographed,reveal} from '../film.mjs';
+import {reveal as wide} from '../film.mjs';
+export {tabletop,photographed} from '../film.mjs';
+
+// Keep the opening dolly close enough for a face or prop to read on a
+// narrow screen. Use the whole board only when both shots already agree.
+export function reveal(art,view,aspect,progress){
+ const overview=wide(art,view,aspect,progress);
+ if(overview===view)return view;
+ const extent=Math.max(1,overview.span/view.span);
+ const limit=aspect<.9?1.33:1.84;
+ const w=Math.min(1,Math.log(limit)/Math.log(Math.max(1.00001,extent)));
+ if(w===1)return overview;
+ const mix=(a,b)=>a+(b-a)*w;
+ const span=view.span*limit;
+ return {...view,span,width:Math.max(span,view.width??0),
+  yaw:mix(view.yaw,overview.yaw),pitch:mix(view.pitch,overview.pitch),
+  look:view.look.map((v,i)=>mix(v,overview.look[i]))};
+}
 export function dye(actors){for(const actor of actors)if(actor?.root)tint(actor)}
 
 // The houses, trees and landmarks that stand round a battle in Acts I and II.

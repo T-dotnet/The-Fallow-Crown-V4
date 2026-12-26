@@ -193,8 +193,8 @@ export async function makeFilmStage(canvas,reel,{prefs={},profile,reduce=false,s
    // Set the mill in motion before pulling focus onto the rotating letter.
    if(tracking)island.tick(time,{look:[0,1,-5],yaw:0,pitch:.1,span:3},reduce,active);
    let framed=cameraAt(performed?performed.reframe(reel.id,shot):shot,t,aspect,where,short);
-   // The first shot shows the whole model before it moves in.
-   if(table&&!reduce&&shot.index===0)framed=table.reveal(art,framed,aspect,progress);
+   if(table&&!reduce&&shot.index===0&&!performed?.followsActor(reel.id,shot))
+    framed=table.reveal(art,framed,aspect,progress);
    const view=performed?performed.breathe(framed,{time,local:t*shot.duration,reduce}):framed;
    if(coda&&reel.battle==='kiln')active.seals=board.goals.slice(0,shot.index);
    island.tick(time,view,reduce,active,shot,t);
