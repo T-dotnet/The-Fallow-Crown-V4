@@ -141,7 +141,7 @@ test('Midnight Reel wards an empty square, Pole Star never spills lightning into
  assert.equal(star.events[0].hits.length,3);
 });
 
-test('Armour applies to direct hits before Guard and never to hazards. Counterattacks use the active kit',()=>{
+test('Armour applies to direct hits before Guard and never to hazards. Guarded counterattacks use the active kit',()=>{
  const hit=(job,trait,ranged,low=false,lit=false,held=false)=>{
   const s=camp(job,null,trait),m=who(s),e={kind:ranged===undefined?'burn':'strike',hits:[]};
   if(low)m.hp=Math.floor(m.max/2);
@@ -157,8 +157,15 @@ test('Armour applies to direct hits before Guard and never to hazards. Counterat
  assert.equal(hit('mason','highwall',undefined,false,true),12);
  assert.equal(hit('dancer','veilstep',false),11);
  const s=camp('dancer',null,'mortar'),events=[];
+ who(s).guard=true;
  counter(s,events,who(s),who(s,'mire'));
  assert.equal(events[0].hits[0].damage,11);
+ // V5 also permits a counter after a one-square dodge without Guard.
+ const sidestep=game.start({...kit('dancer',null,'mortar'),reactions:1}),answer=[];
+ assert.equal(sidestep.reactions,1);
+ assert.ok(!who(sidestep).guard);
+ counter(sidestep,answer,who(sidestep),who(sidestep,'mire'));
+ assert.equal(answer[0].hits[0].damage,5);
  assert.equal(damage(cast(camp('corsair','reedshot','skirmish'),'reedshot','C6')),10);
  assert.equal(damage(cast(camp('corsair','reedshot','fervour'),'reedshot','C6')),10);
  assert.equal(damage(cast(camp('dancer','reedshot','pointblank'),'reedshot','C6')),13);
