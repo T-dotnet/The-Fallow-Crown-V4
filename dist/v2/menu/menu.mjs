@@ -1,5 +1,5 @@
 import {campaign3,isV4,route as editionURL} from '../../v3/routes.mjs';
-import {hasGraphicsChoice,graphicsName,toggleGraphics,tabletopPreferred,toggleBattleView} from '../../v5/graphics.mjs';
+import {hasGraphicsChoice,graphicsName,toggleGraphics,tabletopPreferred,toggleBattleView,battleMapsName,toggleBattleMaps} from '../../v5/graphics.mjs';
 import {isV5} from '../../v5/film/edition.mjs';
 import {movementGuide} from '../../v5/move-preview.mjs';
 import {hasBlur,readLens,nextLens,storeLens} from '../../v3/lens/settings.mjs';
@@ -226,7 +226,10 @@ function settings(){
  const rows=[['sound','Battle sound','sound'],['cinema','Action camera','inspect'],['reduce','Reduced motion','pause'],['fast','Fast battles','play'],['quality','Resolution','sun']];
  show('Settings','The Fallow Crown','<button class="setting" id="theme">'+icon('sound')+'Title music<b></b></button>'+
   rows.map(([id,label,mark])=>'<button class="setting" data-pref="'+id+'">'+icon(mark)+'<span>'+label+'</span><b></b></button>').join('')+
-  (isV5()?'<button class="setting" id="battle-view" aria-describedby="battle-view-note">'+icon('tiles')+
+  (isV5()?'<button class="setting" id="battle-maps" aria-describedby="battle-maps-note">'+icon('tiles')+
+   '<span>Battle maps</span><b aria-live="polite">'+battleMapsName()+'</b></button>'+
+   '<p class="fine" id="battle-maps-note">Switch terrain and scenery at any time. The same paths, enemies and objectives stay in play.</p>'+
+   '<button class="setting" id="battle-view" aria-describedby="battle-view-note">'+icon('tiles')+
    '<span>Battle view</span><b aria-live="polite">'+(tabletopPreferred()?'2D':'Auto')+'</b></button>'+
    '<p class="fine" id="battle-view-note">Auto uses 3D when available. Choose 2D for a lighter board with portrait pieces.</p>':'')+
   (hasGraphicsChoice()?'<button class="setting" id="graphics">'+icon('sun')+'<span>Graphics style</span><b aria-live="polite">'+graphicsName()+'</b></button>':'')+
@@ -237,6 +240,11 @@ function settings(){
   '<button class="setting" id="tips">'+icon('info')+'How to play'+icon('right')+'</button>'+
   '<p class="fine">Reduced motion shortens animations and turns off action shots.</p>');
  const graphics=$('#graphics');
+ const battleMaps=$('#battle-maps');
+ if(battleMaps)battleMaps.onclick=()=>{
+  status(toggleBattleMaps()?'':'Could not save the map style. Check device storage.');
+  battleMaps.querySelector('b').textContent=battleMapsName();
+ };
  const battleView=$('#battle-view');
  if(battleView)battleView.onclick=()=>{
   status(toggleBattleView()?'':'Could not save the battle view. Check device storage.');
@@ -245,6 +253,7 @@ function settings(){
  if(graphics)graphics.onclick=()=>{
   status(toggleGraphics()?'':'Could not save the graphics style. Check device storage.');
   graphics.querySelector('b').textContent=graphicsName();
+  if(battleMaps)battleMaps.querySelector('b').textContent=battleMapsName();
  };
  const controls=leaves.querySelectorAll('[data-pref]');
  const blur=$('#background-blur'),lens=$('#optic');
@@ -397,3 +406,11 @@ modes();
 $('#folio').inert=false;
 $('#folio').removeAttribute('inert');
 $('#folio').removeAttribute('aria-busy');
+
+// A shared settings link opens the control without changing the preference.
+if(isV5()&&new URL(document.URL).searchParams.get('settings')==='battle-maps'){
+ settings();
+ const maps=$('#battle-maps');
+ maps.focus({preventScroll:true});
+ maps.scrollIntoView({block:'center'});
+}

@@ -182,7 +182,9 @@ export function scenery(ctx){
    for(let i=0;i<6;i++)m.oval(arc(shift(p,.01,.17*k,0),i*TAU/6+.2,.115*k,.085*k),[.018*k,.012*k,.018*k],'fff3d6',STONE,6,3);
   }
   for(const [x,z] of [[-6.6,.6],[-6.5,2.6],[-5,4.4],[6.5,2.3],[6.6,.5],[5.2,4.5],[2.4,4.9],[-.4,4.9]])rush(m,r,[x,-.02,z],r(.6,.9),13,true);
-  for(const [x,z] of [[-5.6,3.3],[6.2,3.6],[1.6,5]])slab(m,r,[x,.16,z],.7,.55,.5,r.pick(look.ground.rock),r(0,3),.14);
+  // The front rock must fit between the last row and the gilt lip at 5.18.
+  for(const [x,z,w=.7,d=.55] of [[-5.6,3.3],[6.2,3.6],[1.6,4.712,.55,.404]])
+   slab(m,r,[x,.16,z],w,d,.5,r.pick(look.ground.rock),r(0,3),.14);
  });
  const g3=b.point('G3'),g4=b.point('G4');
  cascades(ctx,[[g3[0],g3[2]+.5,.8,g3[1],g4[1]],[g4[0],g4[2]+.5,.84,g4[1],.03]],[[g3[0],g3[1]+.02,g3[2]],[g4[0],g4[1]+.02,g4[2]]]);

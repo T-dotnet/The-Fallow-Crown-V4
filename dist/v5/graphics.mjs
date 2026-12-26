@@ -5,6 +5,31 @@ import {isV5} from './film/edition.mjs';
 export const hasGraphicsChoice=()=>isV5()||globalThis.document?.documentElement?.dataset?.diorama!==undefined;
 const key='fallow.v5.graphics';
 const boardKey='fallow.v5.battleView';
+const mapKey='fallow.v5.battleMaps';
+
+// One preference for the title screen and both battle engines. The terrain
+// and water shaders can read it on the next frame without recreating the
+// scene or restarting a turn. A preference for V4b paint is independent.
+function readMaps(){
+ if(!isV5())return;
+ try{
+  const saved=localStorage.getItem(mapKey);
+  if(saved==='original'||saved==='improved')return saved;
+ }catch{}
+}
+let maps=readMaps();
+export const originalBattleMaps={get value(){
+ return maps==='original';
+}};
+export const battleMapsName=()=>originalBattleMaps.value?'Original V5':'Improved';
+export function toggleBattleMaps(){
+ if(!isV5())return false;
+ maps=originalBattleMaps.value?'improved':'original';
+ try{
+  localStorage.setItem(mapKey,maps);
+  return true;
+ }catch{return false}
+}
 
 // The renderer is chosen before the canvas obtains its first context.
 // A link can override the saved preference for just one encounter.

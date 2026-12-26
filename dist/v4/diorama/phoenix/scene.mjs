@@ -14,6 +14,7 @@ import {embers} from './embers.mjs';
 import {caldera} from './caldera.mjs';
 import {blaze} from './blaze.mjs';
 import {blows} from '../realm/blows.mjs';
+import {battleground} from '../battleground/index.mjs';
 const feathered=o=>{const a=o.geometry.attributes.uv;let n=0;for(let i=0;i<a.count;i+=9)if(a.getX(i)>15)n++;return n*18>a.count};
 export async function makeScene(canvas,state,step){
  const scene=await original(canvas,state,step),{art}=scene;
@@ -24,12 +25,13 @@ export async function makeScene(canvas,state,step){
  for(const nest of hatchery)round(nest,{level:small?2:3,crease:46});
  if(!small)round(scene.cast.bird.root,{level:2,crease:46,gem:18,only:o=>!feathered(o)});
  const ground=caldera(art,board);
+ const accents=await battleground(art,board,ground.land);
  const sparks=embers(art,board),hits=blows(art,board),flames=blaze(art,scene.cast.bird.root),flow=secondary(scene.units);
  const panel=broodPanel();
  let depth,frame;
  // Cloth and breath go on between the game's posing and its painting.
  const paint=art.draw;
- art.draw=view=>{if(frame)flow.tick(frame.time??2.3,frame.reduce,frame.state,frame.clip);paint(view)};
+ art.draw=view=>{if(frame)flow.tick(frame.time??2.3,frame.reduce,frame.state,frame.clip);accents?.tick();paint(view)};
  const towers=[[-7.51,4.1,-.98],[7.51,4.1,-.98],[-5.78,3.9,-4.0],[5.78,3.9,-4.0]];
  towers.forEach((p,i)=>art.lamp(4+i,p,.72));
  function light(s,e,t){
@@ -56,5 +58,5 @@ export async function makeScene(canvas,state,step){
   flow.restore();frame={...options,clip};if(!reduce)cue(scene.units,options.state,clip);
   scene.draw({...options,clip,view});
  }
- return {...scene,draw,dispose(){panel.remove();ground.dispose();hits.dispose();flames.dispose();depth?.dispose();sparks.dispose();scene.dispose()}};
+ return {...scene,draw,dispose(){accents?.dispose();panel.remove();ground.dispose();hits.dispose();flames.dispose();depth?.dispose();sparks.dispose();scene.dispose()}};
 }

@@ -12,7 +12,7 @@ import {duration} from './tempo.mjs';
 import {rite} from '../shrine/callings.mjs';
 import {battleFocus,followAction,manualBeat,summonShot} from './action-camera.mjs';
 import {focusLock,trackActor} from './turn-focus.mjs';
-import {toggleGraphics} from '../v5/graphics.mjs';
+import {toggleGraphics,toggleBattleMaps} from '../v5/graphics.mjs';
 import {battleView} from '../v5/battle-view.mjs';
 import {makeOptics} from '../v3/lens/controls.mjs';
 import {support} from './effects-steps.mjs';
@@ -445,6 +445,11 @@ function send(id,key,filter){
  }
  if(cameraButton(id))return;
  if(['guide','controls','list','details','forecast','menu','conclusion','restart-check'].includes(id)){hud.overlay(id,vm,key);return}
+ if(id==='battle-maps'){
+  if(!toggleBattleMaps())vm.message='The map style will last until you leave this battle.';
+  dirty=true;
+  hud.overlay('menu',vm);return;
+ }
  if(id==='graphics'){
   if(!toggleGraphics())vm.message='Graphics style will last until you leave this battle.';
   dirty=true;

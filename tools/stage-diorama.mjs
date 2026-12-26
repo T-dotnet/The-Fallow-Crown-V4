@@ -11,6 +11,7 @@ import {fileURLToPath} from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
+import {studyGroups} from './battlegrounds.mjs';
 
 const D=fileURLToPath(new URL('../dist',import.meta.url)),O=path.resolve(process.argv[2]||'crown-diorama');
 const esbuild=createRequire(path.resolve(process.env.ESBUILD||process.cwd())+'/')('esbuild');
@@ -44,7 +45,7 @@ const same=Object.fromEntries(Object.keys(own).map(k=>[k,k]));
 // stand on the diorama tabletop.
 const films={'/v5/film/finish.mjs':V+'campaign/finish.mjs','/v5/film/table.mjs':V+'campaign/table.mjs'};
 const screenSwap={imports:{...Object.fromEntries(Object.entries(own).map(([k,f])=>[k,V+f])),...films},scopes:{[V]:same}};
-const filmed=({imports,scopes})=>({imports:{...imports,...films},scopes});
+const filmed=({imports,scopes})=>({imports:{...imports,...films,'/v5/terrain-source.mjs':V+'battleground/tabletop.mjs'},scopes});
 // A battle never opens inside these pages; its address leads to a diorama.
 const closed=['/v2/main.mjs','/lantern/battle.mjs'];
 // The dungeon's halls and figures travel with its own page only. The chapter
@@ -141,6 +142,13 @@ function page(name){
   if(!s.includes(tag))throw Error(name+' opens its page another way now');
   s=s.replace(tag,tag+' data-paint="v4"');
  }
+ // Put the packaged gallery beside Chapters. The main menu can also be
+ // reached directly or when returning from a campaign battle.
+ if(name==='menu'){
+  const chapters=s.match(/<a id="chapters" [^>]*>Chapters<\/a>/)?.[0];
+  if(!chapters)throw Error('The chapter link has moved on the title screen');
+  s=s.replace(chapters,'<div class="files chapter-links">'+chapters+'<i aria-hidden="true"></i><a href="../index.html#dioramas">Map gallery</a></div>');
+ }
  // Version 5 opens the prologue on a miniature of its own.
  if(name==='prologue'){
   if(!s.includes('</head>'))throw Error('the prologue opens its page another way now');
@@ -151,7 +159,13 @@ function page(name){
  s=s.replace('<html ','<html data-cinema="v5" ');
  const base=s.match(/<base href="([^"]+)">/)?.[1]||P.dirname(src)+'/',battle=!screens.includes(name)&&!['village','company'].includes(name);
  const at=u=>{const [p,h='']=u.split(/(?=[?#])/),t=P.resolve(base,p);if(t.endsWith('.css')){style(t);return '..'+flat(t)}take(t,src);return '..'+t+h};
- const script=t=>'../js/'+(screens.includes(name)?starts[t]:t==='/v2/acts/arrival.mjs'?'arrival':t==='/varda/loading.mjs'?'ward-curtain':t==='/dungeon/arrival.mjs'?'descent':name==='dungeon'?'works':name)+'.js';
+ const script=t=>{
+  // The packaged prologue has one player. Give its retry a fresh module URL.
+  if(t==='/v3/prologue/player.mjs')return '../js/prologue.js?retry=1';
+  const entry=screens.includes(name)?starts[t]:t==='/v2/acts/arrival.mjs'?'arrival':t==='/varda/loading.mjs'?'ward-curtain':t==='/dungeon/arrival.mjs'?'descent':name==='dungeon'?'works':name;
+  if(!entry)throw Error('No packaged script for '+t+' on '+name);
+  return '../js/'+entry+'.js';
+ };
  s=s.replace(/<base [^>]*>\n?/,'').replace(/,\s*viewport-fit=cover/,'').replace(/<noscript><link[^]*?<\/noscript>/g,'').replace(/<link rel="modulepreload"[^>]*>\n?/g,'')
   .replace(/<script type="importmap">[^]*?<\/script>\n?/,'').replace(/<script src="\/v4\/diorama\/realm\/(?:private-save|veteran)\.js"><\/script>\n?/g,'')
   // The studies' own doors and fixed addresses are the compass's work here.
@@ -177,7 +191,8 @@ put('/js/compass.js',read(C+'compass.js'));put('/js/larder.js',read(C+'larder.js
 // The studies play on a sample company, in a drawer of their own.
 put('/js/study.js','if(__place.study){\n'+read(V+'realm/private-save.js')+read(V+'realm/veteran.js')+read(C+'rematch.js')+'}\n');
 put('/game/gallery.html','<!doctype html><title>Dioramas</title><script>{const go=window.parent===window?location:window.parent.location;try{window.parent===window?location.replace("../index.html#dioramas"):window.parent.postMessage({crown:"dioramas"},location.origin)}catch{}}</script>');
-put('/index.html',read(C+'shell.html'));
+const extraStudies=JSON.stringify(studyGroups()).replaceAll('<','\\u003c');
+put('/index.html',read(C+'shell.html').replace('/* additional battlefields */[]',()=>extraStudies));
 for(const f of fs.readdirSync(D+C+'cards'))put('/cards/'+f,fs.readFileSync(D+C+'cards/'+f));
 
 // Use one local copy of Three across all scenes. Keeping the library out of
@@ -236,7 +251,9 @@ const shelf=(dir,group)=>{
 const every=(tag,n)=>{let i=0;return ()=>tag+'-'+Math.floor(i++/n)},first=n=>n.split('-')[0],weight=f=>fs.statSync(O+f).size;
 shelf('/lantern/voices',n=>'voices-'+first(n));shelf('/v3/heroic/voices',n=>'heroic-'+first(n));shelf('/shrine/sound/dialogue',every('films',20));
 shelf('/shrine/sound',n=>/ambient|music|theme/.test(n)||weight('/shrine/sound/'+n+'.mp3')>2e5?'':'effects');
-shelf('/shrine/art/diary',every('diary',9));shelf('/v4/art/diary',every('faces',9));shelf('/v4/art/cards/diary',every('foes',9));shelf('/v4/art/thumbs',every('views',6));shelf('/cards',every('cards',6));
+shelf('/shrine/art/diary',every('diary',9));shelf('/v4/art/diary',every('faces',9));shelf('/v4/art/cards/diary',every('foes',9));shelf('/v4/art/thumbs',every('views',6));
+// Keep all 65 battlefields and the two company views in five downloads.
+shelf('/cards',every('cards',14));
 shelf('/dungeon/portraits',every('depths',24));
 // Give both entry screens their own request so the selector never waits
 // on unrelated floors or strongholds. Group neighbouring floors for a run.

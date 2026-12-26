@@ -47,6 +47,41 @@ test('Older editions ignore the V5 setting',async t=>{
  assert.doesNotMatch(blurRow({blur:true},''),/graphics/);
  assert.equal(tabletopPreferred(new URL('https://crown.invalid/?tabletop=1')),false);
  assert.equal(toggleBattleView(),false);
+ assert.equal(earlier.toggleBattleMaps(),false);
+ assert.doesNotMatch(blurRow({blur:true},''),/battle-maps/);
+});
+
+test('Battle maps change independently of 3D, paint, campaign state and the lens',async t=>{
+ const saved=[['fallow.v2.orders.glassfen','turn-4'],['fallow.v5.graphics','v5'],['fallow.v3.lens','sharp']];
+ const store=new Map(saved);
+ page(t,{cinema:'v5'},{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)});
+ const prefs=await import('./dist/v5/graphics.mjs?gameplay');
+ assert.equal(prefs.battleMapsName(),'Improved');
+ assert.match(blurRow({blur:true},''),/data-do="battle-maps".*Battle maps.*Improved/);
+ assert.match(blurRow({blur:false},'',true),/data-toggle="battle-maps".*Battle maps.*Improved/);
+ assert.ok(prefs.toggleBattleMaps());
+ assert.deepEqual([...store],[...saved,['fallow.v5.battleMaps','original']]);
+ const next=await import('./dist/v5/graphics.mjs?afterReload');
+ assert.equal(next.battleMapsName(),'Original V5');
+ assert.equal(next.tabletopPreferred(),false);
+ assert.equal(next.originalBattleMaps.value,true);
+ assert.equal(next.graphicsName(),'V5');
+ assert.ok(next.toggleBattleMaps());
+ assert.deepEqual([...store],[...saved,['fallow.v5.battleMaps','improved']]);
+ assert.equal(next.originalBattleMaps.value,false);
+ assert.ok(next.toggleGraphics());
+ assert.equal(next.battleMapsName(),'Improved');
+});
+
+test('When storage is blocked the battle switch still works for the current encounter',async t=>{
+ const refuse=()=>{throw Error('blocked')};
+ page(t,{cinema:'v5'},{getItem:refuse,setItem:refuse});
+ const prefs=await import('./dist/v5/graphics.mjs?ephemeral');
+ assert.equal(prefs.battleMapsName(),'Improved');
+ assert.equal(prefs.toggleBattleMaps(),false);
+ assert.equal(prefs.battleMapsName(),'Original V5');
+ assert.equal(prefs.toggleBattleMaps(),false);
+ assert.equal(prefs.battleMapsName(),'Improved');
 });
 
 test('2D is opt-in and a single link can request either view without touching the save or paint',t=>{

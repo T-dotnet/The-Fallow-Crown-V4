@@ -102,7 +102,7 @@ export const endButton=finished=>'<button class="end" data-do="'+(finished?'conc
 export function invokeCommand(button,paper,send){
  if(!button||button.disabled)return;
  const {do:id,key}=button.dataset;
- const setting=paper.open&&['cinema','reduce','fast','quality','sound','blur','graphics'].includes(id);
+ const setting=paper.open&&['cinema','reduce','fast','quality','sound','blur','graphics','battle-maps'].includes(id);
  const scroll=setting?paper.scrollTop:0;
  if(paper.open&&!setting&&id!=='details')paper.close();
  if(id==='preview')send(id,key,chosenFilter(button));

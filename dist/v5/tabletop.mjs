@@ -6,7 +6,7 @@ import {screenPoint,readSquare} from '../v2/framing.mjs';
 import {line,oval,gilt,plate,shade,square,prepare,landscape} from './tabletop-ground.mjs';
 import {unitPortrait} from '../shrine/portraits.mjs';
 import {lerp} from '../shrine/forge.mjs';
-import {v4bPaint} from './graphics.mjs';
+import {v4bPaint,originalBattleMaps} from './graphics.mjs';
 
 const gold='#ffdc82',coral='#ff7048',teal='#67ffdf',ink='#071721';
 
@@ -156,7 +156,7 @@ export function tabletop(canvas,state,step,redraw){
   const tide=clip?.event.kind==='tide'?clip.event.tide:state.tide;
   sea.value=mapId==='choir'?(tide===2?.19:.02):board.seaLevels?.[tide]??.032;
   const depth=a=>a.x*Math.sin(view.yaw)+a.z*Math.cos(view.yaw);
-  const key=[...view.look,view.yaw,view.pitch,view.span,sea.value,v4bPaint.value,...state.broken].join();
+  const key=[...view.look,view.yaw,view.pitch,view.span,sea.value,v4bPaint.value,originalBattleMaps.value,...state.broken].join();
   if(key!==last){
    landscape(bg,w,h,project,s,sea.value,texture,view,state,depth);
    last=key;

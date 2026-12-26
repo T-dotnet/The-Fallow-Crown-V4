@@ -35,9 +35,12 @@ async function check(browser){
  await page.goto(base.href+'#dioramas');
  await page.waitForSelector('.room img');
  const rooms=await cards('.room img');
- assert.equal(rooms.length,44);
+ const {records}=await import('../battlegrounds.mjs');
+ assert.equal(rooms.length,67);
+ assert.deepEqual(rooms.map(([id])=>id).sort(),[...records.map(r=>r.id),'company','village'].sort());
+ assert.equal(await page.locator('#matches').textContent(),'65 maps');
  for(const [id,src] of rooms)assert.equal(src,new URL('cards/'+id+'.webp',base).href);
- console.log('Gallery decoded all 44 previews on demand');
+ console.log('Gallery decoded 65 battlefields, Company and Village on demand');
 
  for(const [url,src] of [
   ['map.html?battle=glassfen','shrine/art/atlas.webp'],

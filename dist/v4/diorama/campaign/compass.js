@@ -16,7 +16,7 @@
   first:'/v4/first/',act:'/v4/acts/battle.html',choir:'/v4/choir/',ward:'/v4/varda/',works:'/v4/lantern/',phoenix:'/v4/lantern/',
   dungeon:'/v4/dungeon/',gallery:'/v4/visit/'
  };
- const studies=['first','act','choir','ward','works','phoenix','company','village'];
+ const studies=['first','act','choir','ward','works','phoenix','company','village','dungeon'];
  const plain={'':'menu',menu:'menu',map:'map',town:'village',diary:'diary',show:'show',scene:'scene',summons:'summons',prologue:'prologue',first:'first',glassfen:'first',choir:'choir',visit:'gallery',diorama:'gallery',dungeon:'dungeon'};
  const file=real.pathname.slice((root+'game/').length).replace(/\.html$/,''),room=rooms[file]||rooms.menu;
  const params=()=>{const q=new URLSearchParams(real.search);q.delete('study');const s=q.toString();return s?'?'+s:''};
@@ -107,6 +107,9 @@
   if(!a||e.defaultPrevented||e.button)return;
   const href=a.getAttribute('href');
   if(!href||href[0]==='#')return;
+  // Keep the native link to the containing shell, including when the
+  // packaged game lives in a subdirectory or opens in another tab.
+  if(a.pathname===root+'index.html'&&a.hash==='#dioramas')return;
   const u=locate(href);
   if(u.origin!==real.origin||packed(u))return;
   e.preventDefault();go(u);

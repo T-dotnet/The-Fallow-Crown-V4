@@ -17,7 +17,7 @@ body{margin:0;display:flex;flex-direction:column;background:#091431;color:#fff1c
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 :focus-visible{outline:3px solid #ffe59c;outline-offset:2px}
 nav{display:flex;align-items:center;gap:6px;height:50px;flex:none;padding:0 14px;background:#071230;border-bottom:1px solid #e8bd6c59}
-nav button{height:44px;padding:0 10px;font-weight:580;font-size:17px;white-space:nowrap;color:#d3cbb6}
+nav button{flex:none;height:44px;padding:0 10px;font-weight:580;font-size:17px;white-space:nowrap;color:#d3cbb6}
 nav button:hover{color:#ffdf94}
 nav [aria-current=page]{color:#ffe3a0;box-shadow:inset 0 -2px #ffd98f}
 nav img{height:36px;display:block}
@@ -37,22 +37,56 @@ main>div{max-width:1240px;margin:auto}
 h3{font:500 clamp(22px,2.5vw,30px)/1.15 Title,serif;margin:44px 0 14px;color:#ffe3a0}
 section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
 section.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.room{position:relative;display:block;text-align:left;aspect-ratio:16/9.4;background:#0b1636}
-.room>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+main{scroll-padding-top:80px}
+.catalog{display:flex;gap:14px;align-items:center;position:sticky;top:0;z-index:1;background:#0b1b44fa;padding:10px 0;border-bottom:1px solid #e8bd6c52}
+.catalog :is(input,select){border:1px solid #e8bd6c80;background:#081632;color:inherit;padding:0 12px;height:46px;font:inherit;border-radius:6px}
+.catalog input{width:min(50%,23em)}
+.catalog select{cursor:pointer}
+.catalog input::placeholder{color:#d3cbb6}
+.catalog output{color:#eadcb9;white-space:nowrap}
+@media(max-width:620px){
+ .catalog{gap:8px;font-size:16px}
+ .catalog :is(input,select){padding-inline:7px}
+ .catalog input{flex:1}
+ .catalog select{font-size:15px;width:35%;text-overflow:ellipsis}
+ .catalog output{font-size:14px}
+}
+#empty{margin:44px auto;max-width:1240px;color:#eadcb9}
+#empty button{font-weight:650;text-decoration:underline;color:#ffd983;margin-left:12px}
+.room{position:relative;display:flex;flex-direction:column;text-align:left;background:#0b1636}
+.room>img{width:100%;aspect-ratio:1.6;object-fit:cover}
 .room::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px #e8bd6c80;pointer-events:none}
-.room span{position:absolute;left:0;right:0;bottom:0;padding:60px 20px 16px;background:linear-gradient(transparent,#071230eb 70%)}
+.room span{display:block;padding:15px 18px 17px}
 .room b{display:block;font:500 clamp(20px,1.9vw,25px)/1.15 Title,serif;color:#fff0c6}
 .room small{font-size:16px;color:#eadcb9}
 .room:hover>img{filter:brightness(1.14)}
 .room:hover b{color:#ffd983}
 @media(max-width:900px){section{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:620px){header{flex-wrap:wrap}header .play{margin:0;width:100%}section,section.two{grid-template-columns:minmax(0,1fr);gap:18px}header img{width:62px}h3{margin:34px 0 12px}nav{padding:0 6px;gap:0}nav h2{font-size:18px}nav .wide{display:none}}
+@media(max-width:620px){
+ header{flex-wrap:wrap}header .play{margin:0;width:100%}section,section.two{grid-template-columns:minmax(0,1fr);gap:18px}
+ header img{width:62px}h3{margin:34px 0 12px}
+ nav{padding:0 4px;gap:0}
+ nav [data-go=dioramas]{width:44px;padding:0;display:grid;place-items:center}
+ nav img{width:32px;height:32px;object-fit:contain}
+ nav h2{flex:1;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:clamp(13px,3.9vw,18px);text-align:center}
+ nav [data-go=play]{padding:0 5px;font-size:15px}
+ nav .wide,nav i{display:none}
+}
+@media(max-width:419px){
+ nav h2{font:600 clamp(13.5px,3.8vw,15px)/1.05 Text,sans-serif;-webkit-line-clamp:3;text-wrap:balance}
+}
 </style>
 </head>
 <body>
 <nav id="bar" aria-label="Dioramas" hidden></nav>
 <main id="home" hidden>
- <header><img src="v4/diorama/realm/art/seraph.webp" alt=""><div><h1>The Fallow Crown</h1><p>Explore every battlefield, or play the full Version 5 campaign.</p></div><a class="play" href="game/menu.html">Play Version 5</a></header>
+ <header><img src="v4/diorama/realm/art/seraph.webp" alt=""><div><h1>The Fallow Crown</h1><p>Explore every battlefield, or play the full Version 5 campaign.</p></div><a class="play" href="game/menu.html">Play campaign</a></header>
+ <div class="catalog">
+  <input type="search" id="search" aria-label="Search maps" placeholder="Search maps" autocomplete="off">
+  <select id="section" aria-label="Map group"><option value="">All groups</option></select>
+  <output id="matches" for="search section" aria-live="polite"></output>
+ </div>
+ <p id="empty" hidden>No matching maps. <button type="button">Clear search</button></p>
  <div id="rooms"></div>
 </main>
 <script src="js/packs.js"></script>
@@ -96,7 +130,7 @@ const halls=[
  ['Act IV',[high('quarry','Sunstone Quarry','Break the three faults'),
   high('rimeway','The Rimeway','Open both sluices and rescue the cutters'),
   high('stormlift','Stormlift','Charge three relays and ground the hoist'),
-  ['phoenix','Phoenix','Break the wings before the eggs hatch','phoenix','firebird'],
+  ['phoenix','Lantern Gate · Phoenix','Break the wings before the eggs hatch','phoenix','firebird'],
   high('pottery','The Broken Kiln','Contract: rescue two apprentices','kiln')]],
  ['Act V',[high('rampart','Granary Bridge','Break both shields and wound Dask'),
   high('seedvault','The Seed Vault','Save the ferries and drive Dask back'),
@@ -106,22 +140,50 @@ const halls=[
   lord('rimeway','Iney, the Winter Hart','Thaw the springs and shatter the antlers'),
   lord('stormlift','Volnya, the Storm Coil','Ground both coils and haul her down'),
   lord('daybreak','The Gilded Hunger','Break the scythe claws and free Dask')]],
+ .../* additional battlefields */[],
  ['Between battles',[['company','Company','Gear, skills, gems, summons and colours','company'],
   ['village','Village','Tavern, market and contracts','village']]]];
 const rooms=halls.flatMap(h=>h[1]),battles=rooms.slice(0,-2);
 const at=id=>document.getElementById(id),bar=at('bar'),home=at('home');
+for(const [name] of halls)at('section').add(new Option(name,name));
+const words=s=>s.toLowerCase().replace(/[’']/g,'').replaceAll('-',' ');
+function filterRooms(){
+ const query=words(at('search').value),floor=/\bfloor\s*0*(\d+)\b/.exec(query);
+ const terms=(floor?query.replace(floor[0],' '):query).trim().split(/\s+/);
+ const group=at('section').value;
+ let count=0,shown=0;
+ for(const list of at('rooms').querySelectorAll('section')){
+  const title=list.previousElementSibling;
+  for(const card of list.children){
+   const label=words([title.textContent,card.dataset.go,card.querySelector('b').textContent,card.querySelector('small').textContent].join(' '));
+   card.hidden=!!(group&&title.textContent!==group||floor&&card.dataset.go!=='floor-'+floor[1])||!terms.every(s=>label.includes(s));
+   if(!card.hidden)shown++;
+   if(!card.hidden&&battles.some(([id])=>id===card.dataset.go))count++;
+  }
+  title.hidden=list.hidden=!list.querySelector('.room:not([hidden])');
+ }
+ at('empty').hidden=shown>0;
+ at('matches').textContent=!count&&shown?(shown===1?'1 study':shown+' studies'):count===1?'1 map':count+' maps';
+ // A filter applied deep in the list should reveal its first match.
+ const header=home.querySelector('header').getBoundingClientRect();
+ if(header.bottom<0)home.scrollTop+=header.bottom;
+}
+at('search').addEventListener('input',filterRooms);
+at('section').addEventListener('change',filterRooms);
+at('empty').querySelector('button').onclick=()=>{at('search').value='';at('section').value='';filterRooms();at('search').focus()};
 // The pack loader resolves even lazy image URLs. Build the gallery only on entry.
 function galleryCards(){
  if(at('rooms').childElementCount)return;
  at('rooms').innerHTML=halls.map(([title,list])=>`<h3>${title}</h3><section${list.length<3?' class="two"':''}>`+list.map(([id,name,line])=>`<button class="room" data-go="${id}"><img src="cards/${id}.webp" alt="" loading="lazy"><span><b>${name}</b><small>${line}</small></span></button>`).join('')+'</section>').join('');
+ filterRooms();
 }
 const step=(way,label,d)=>`<button class="step" data-step="${way}" aria-label="${label}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg></button>`;
-bar.innerHTML='<button data-go="dioramas" aria-label="All dioramas"><img src="v4/diorama/realm/art/seraph.webp" alt=""></button>'+step(-1,'Previous battle','M12 4 6 10l6 6')+'<h2 id="now"></h2>'+step(1,'Next battle','m8 4 6 6-6 6')+'<i></i><button data-go="play">Play the game</button>';
+bar.innerHTML='<button data-go="dioramas" aria-label="All dioramas"><img src="v4/diorama/realm/art/seraph.webp" alt=""></button>'+step(-1,'Previous battle','M12 4 6 10l6 6')+'<h2 id="now"></h2>'+step(1,'Next battle','m8 4 6 6-6 6')+'<i></i><button data-go="play" aria-label="Play campaign"><span class="wide">Play </span>Campaign</button>';
 // The campaign fills the page. The gallery and its studies are one hash away,
 // and never touch the campaign's save.
 let frame=null,shown=null;
 const film={play:'game/menu.html'};
-const source=([,,,file,battle,heroic])=>'game/'+file+'.html?study=1'+(battle?'&battle='+battle:'')+(heroic?'&heroic=1':'')+(file==='village'?'&region=2':'');
+const source=([,,,file,battle,heroic,query])=>'game/'+file+'.html?study=1'+(battle?'&battle='+battle:'')+(heroic?'&heroic=1':'')+(file==='village'?'&region=2':'')+(query?'&'+query:'');
 function mark(id){
  shown=id;at('now').textContent=rooms.find(r=>r[0]===id)?.[1]||'';
  for(const b of bar.querySelectorAll('[data-step]'))b.hidden=!battles.some(r=>r[0]===id);
@@ -134,9 +196,14 @@ function show(id){
  // Gallery studies retain their own frame and separate save drawer.
  if(id==='play'){location.replace(new URL(film.play,location.href).href);return;}
  if(id===shown)return;
+ const prior=shown;
  frame?.remove();frame=null;mark(id);
  home.hidden=!gallery;bar.hidden=!room;
- if(gallery){galleryCards();return}
+ if(gallery){
+  galleryCards();
+  if(prior)at('rooms').querySelector('[data-go="'+prior+'"]:not([hidden])')?.focus();
+  return;
+ }
  frame=document.createElement('iframe');frame.title=room?room[1]:'The Fallow Crown';frame.allow='fullscreen; autoplay';
  frame.src=room?source(room):film.play;
  frame.addEventListener('load',()=>frame?.focus());
@@ -153,7 +220,7 @@ addEventListener('message',e=>{
  if(e.source!==frame?.contentWindow||!e.data?.crown)return;
  const {crown,study,battle,heroic}=e.data;
  if(crown==='dioramas')return go('dioramas');
- if(!study||shown==='play')return;
+ if(!study||shown==='play'||crown==='dungeon')return;
  const next=rooms.find(r=>r[3]===crown&&(!r[4]||r[4]===battle)&&!!r[5]===!!heroic);
  if(next&&next[0]!==shown){mark(next[0]);try{history.replaceState(null,'','#'+next[0])}catch{}}
 });

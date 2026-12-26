@@ -15,7 +15,7 @@ import {gems} from './gems-core.mjs';
 import {prize} from './honours.mjs';
 import {gemArt} from './gems-art.mjs';
 import {choice,emblem,prizes} from '../v3/heroic/choice.mjs';
-import {graphicsName} from '../v5/graphics.mjs';
+import {graphicsName,battleMapsName} from '../v5/graphics.mjs';
 import {blurRow,blurNotice} from '../v3/lens/controls.mjs';
 import {dialogueButton} from '../v5/dialogue.mjs';
 
@@ -46,6 +46,8 @@ function settingsState(dialog,ui){
   if(note.textContent!==text)note.textContent=text;
   const style=dialog.querySelector('[data-toggle="graphics"] b');
   if(style&&style.textContent!==graphicsName())style.textContent=graphicsName();
+  const maps=dialog.querySelector('[data-toggle="battle-maps"] b');
+  if(maps&&maps.textContent!==battleMapsName())maps.textContent=battleMapsName();
  }
  for(const key of third?v3Switches:switches){
   const button=dialog.querySelector('[data-toggle="'+key+'"]'),on=!!ui[key];

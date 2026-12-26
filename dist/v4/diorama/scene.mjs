@@ -12,7 +12,9 @@ import {makeAtmosphere} from '../../v3/weather-environment.mjs';
 import {board} from '../../v2/edition.mjs';
 import {makeScene as world,mainView} from '../../v2/glassfen/scene.mjs';
 import {groundMaterial,photograph} from './matter.mjs';
-import {growth} from './growth.mjs';
+import {growth,bed} from './growth.mjs';
+import {battleground} from './battleground/index.mjs';
+import {glassfen} from '../scene/profile.mjs';
 import {prepass} from './prepass.mjs';
 import {ambience} from './ambience.mjs';
 import {sculpt,detail} from './figures.mjs';
@@ -44,7 +46,7 @@ function shelve(material,bed){
  map.needsUpdate=true;
 }
 export async function makeScene(canvas,state,step){
- let bokeh,depth,wanted=1,people;
+ let bokeh,depth,wanted=1,people,accents;
  const scene=await world(canvas,state,step,{
   inlay,
   build(art,parts){
@@ -62,6 +64,7 @@ export async function makeScene(canvas,state,step){
     // The board is staged right after this hook returns.
     ready:Promise.resolve().then(()=>{detail(parts.units,state);if(!globalThis.__nopre)depth=prepass(art)}),
     tick(time,view,reduce,s,clip){
+     accents?.tick();
      for(const part of [river,birds,apse])part.tick(time,view,reduce,s,clip);
      flow.tick(time,reduce,s,clip);air2.tick(time,reduce);hits.tick(clip,reduce);
     },
@@ -74,6 +77,7 @@ export async function makeScene(canvas,state,step){
    };
   }
  });
+ accents=await battleground(scene.art,board,{height:bed},{profile:glassfen});
  // A wider aperture than the battle ever asks for, used by the viewer.
  function draw(options){
   const clip=options.reduce?options.clip:weigh(options.clip),kick=options.reduce?0:jolt(options.clip);
@@ -83,5 +87,5 @@ export async function makeScene(canvas,state,step){
   if(people&&!options.reduce)cue(people,options.state,clip);
   scene.draw({...options,clip,view});
  }
- return {...scene,draw};
+ return {...scene,draw,dispose(){accents?.dispose();scene.detail?.dispose()}};
 }

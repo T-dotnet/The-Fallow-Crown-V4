@@ -12,10 +12,11 @@ import {mobileDisplay} from '../../../shrine/resolution.mjs';
 import {theme} from './themes.mjs';
 import {terrain,landscape} from './land.mjs';
 import {still,refine,hedge,lights} from './foliage.mjs';
+import {battleground} from '../battleground/index.mjs';
 
 // `rehearse` lets the game move its own scenery twice, so that nothing it
 // animates by hand is ever rebuilt. `figures` are roots to leave alone.
-export function stage(scene,{board,state,floor,rehearse,giant,home,cast=state,figures=[]}){
+export async function stage(scene,{board,state,floor,rehearse,giant,home,cast=state,figures=[]}){
  const {art,units}=scene;
  detail(units,cast);sway(art.paint);
  const moving=still(art.stage,rehearse);if(floor)moving.add(floor);
@@ -27,11 +28,12 @@ export function stage(scene,{board,state,floor,rehearse,giant,home,cast=state,fi
 
  const glow=lights(art.solids,theme.lamps),flow=secondary(units),hits=blows(art,board);
  glow.forEach(({p,w},i)=>art.lamp(i,p,theme.lampPower*Math.min(1.25,.62+w*2.2)));
+ const accents=await battleground(art,board,land,{theme,floor});
  let depth,frame;
  // The game poses its figures and paints them in one call. Cloth and breath
  // go on between the two.
  const paint=art.draw;
- art.draw=view=>{if(frame)flow.tick(frame.time??2.2,frame.reduce,frame.state,frame.clip);paint(view)};
+ art.draw=view=>{if(frame)flow.tick(frame.time??2.2,frame.reduce,frame.state,frame.clip);accents?.tick();paint(view)};
  function draw(options){
   const {reduce}=options,clip=reduce?options.clip:weigh(options.clip),kick=reduce?0:jolt(options.clip);
   let {view=home}=options;
@@ -41,5 +43,5 @@ export function stage(scene,{board,state,floor,rehearse,giant,home,cast=state,fi
   flow.restore();frame={...options,clip};if(!reduce)cue(units,options.state,clip);
   scene.draw({...options,clip,view});
  }
- return {...scene,draw,dispose(){ground.dispose();hits.dispose();depth?.dispose();scene.dispose?.()}};
+ return {...scene,draw,dispose(){accents?.dispose();ground.dispose();hits.dispose();depth?.dispose();scene.dispose?.()}};
 }

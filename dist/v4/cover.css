@@ -72,11 +72,12 @@ body[data-page=title] #folio {overflow:auto}
 #panel details p:first-of-type {margin-top:0}
 .files {display:flex;align-items:center}
 .front #save:disabled {display:none}
-.files:has(#save:enabled)::before,.services>i {
+.files:has(#save:enabled)::before,.services>i,.chapter-links>i {
  content:"";flex:none;display:block;width:.34em;height:.34em;
  background:#f24824;transform:rotate(45deg);
 }
 .files #save {order:-1}
+.front nav .chapter-links a {white-space:nowrap;padding-inline:.64em}
 .unread {
  position:absolute;left:100%;transform:translateX(-.49em);
  padding:.11em .29em;min-width:1.55em;

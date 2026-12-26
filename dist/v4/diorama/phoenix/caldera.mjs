@@ -343,6 +343,7 @@ export function caldera(art,board){
   });
  }
  return {
+  land,
   tick(time,view,clip,reduce){
    clock.value=reduce?2.45:time;steam.visible=!reduce;
    const e=clip?.event,t=clip?.progress??0;
