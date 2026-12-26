@@ -4,6 +4,7 @@ import {TAU,PI,sin,cos,shift,arc,zero,rng,smooth,tint,STONE,WOOD,METAL,GLOW,CLOT
 import {stamp,strut,ray,star,crag} from '../../../shrine/road-craft.mjs';
 import {bell,dome} from '../../../siege/fields/holy.mjs';
 import {sides,path,cord,seal,lamp,ivy,disk} from './goldwork.mjs';
+import {verges} from './verges.mjs';
 
 const iron='35364a',oak='77472e',dark='48281f',stone=['b3a992','c7bea9','9d9488'];
 // A long fork-tailed silk. Its gold piping and the sun on both faces use
@@ -166,7 +167,7 @@ function spring({make,landmark,updates},k,r){
  });
  // An undershot mill below the last cascade. The blades occupy only water,
  // between the dry ledges. The axle stays still while both rims turn.
- const p=[.604,.638,3.256];
+ const p=[-.678,.672,3.218];
  make('Diorama · Mill race',p,m=>{
   for(const z of [-.357,.357]){
    for(const s of sides)strut(m,[s*.361,-.755,z],[0,.071,z],.081,dark,WOOD,7);
@@ -206,6 +207,7 @@ function spring({make,landmark,updates},k,r){
 }
 export function battlements(ctx,k){
  const {place}=ctx.board.dungeon,r=rng(1138);
+ verges(ctx);
  if(place==='gate'||place==='keep'){
   const keep=place==='keep';
   standards(ctx,k,keep);

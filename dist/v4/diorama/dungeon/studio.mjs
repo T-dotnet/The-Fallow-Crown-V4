@@ -12,6 +12,7 @@ import {terraces} from './terraces.mjs';
 import {altar} from './stag.mjs';
 import {wilds} from './wilds.mjs';
 import {fieldTheme,fieldDecor} from './fieldwork.mjs';
+import {hazards} from './hazards.mjs';
 
 const grassy=new Set(['bank','court','garden','ledge','crown']);
 const timber=new Set(['camp','raft','stable','engine']);
@@ -201,7 +202,7 @@ export function studio(board,base){
  return {theme:hall.diorama?fieldTheme(base,name):garden(base,name),stone:brush(k,name),
   prepare(art){
    const dress={crypt,foundry,court}[name];
-   art.hall={table:k.table,pave:paving(hall),wilds,altar,scenery:dress&&((ctx)=>dress(ctx,k)),
+   art.hall={table:k.table,pave:paving(hall),wilds,altar,hazard:hazards[hall.diorama],scenery:dress&&((ctx)=>dress(ctx,k)),
     ...(dress?terraces(name,k,rng(hall.seed+hall.floor*431)):{}),
     field:hall.diorama&&(ctx=>fieldDecor(ctx,k)),fortify:ctx=>fortify(ctx,k),dress:actor=>outfit(actor,hall,k)};
    art.u.hallPaint={value:sheet(name,k,hall.siege||hall.diorama)};

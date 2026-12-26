@@ -1,7 +1,7 @@
 // The survey owns the centres and heights of the playing squares. Between
 // them a single continuous mesh carries the soil down into the river.
 // The turf, rocks and roots sample the same height function as the mesh.
-import {TAU,PI,sin,cos,arc,shift,clamp,smooth,mix,lerp,blend,tint,unit,cross,sub,rng,zero,GLAZE,LEAF,CLOTH,WOOD,GLOW} from '../../../shrine/forge.mjs';
+import {TAU,PI,sin,cos,arc,shift,clamp,smooth,mix,blend,tint,unit,cross,sub,rng,zero,GLAZE,LEAF,CLOTH,WOOD,GLOW} from '../../../shrine/forge.mjs';
 import {lily,rush} from '../../../shrine/road-craft.mjs';
 import {drift,noise} from '../../../siege/fields/works.mjs';
 import {path,sides} from './goldwork.mjs';
@@ -126,7 +126,7 @@ export function fern(m,r,p,w,pal){
   }
  }
 }
-function blooms(m,r,p,h,pal){
+export function blooms(m,r,p,h,pal){
  const c=r.pick(pal.bloom);
  for(let i=0;i<4;i++){
   const q=arc(p,i*2.392,r(.048,.179)),top=arc(q,i,h*.169,r(.646,1.13)*h);
@@ -138,7 +138,7 @@ function blooms(m,r,p,h,pal){
   m.oval(shift(top,0,.03),[.033,.026,.032],'ffbe28',GLOW,5,3);
  }
 }
-function sedge(m,r,p,h,pal){
+export function sedge(m,r,p,h,pal){
  for(let j=0;j<11;j++){
   const a=r(0,TAU),w=h*r(.027,.073),lean=r(.18,.93)*h;
   const q=arc(p,a,h*r(.03,.213)),mid=arc(q,a,lean*.41,h*r(.396,.617)),tip=arc(q,a,lean,h*r(.605,1.21));

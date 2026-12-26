@@ -51,7 +51,7 @@ export const places={
   names:{raft:'Ladder raft',hall:'Hall roof',terrace:'Hall terrace',yard:'Gate yard'},
   brick:t=>t.level!==9||t.row>3||t.col<4||t.col>9,
   masses:[[-1.92,3.42,.92,3.9],[1.92,3.42,.92,3.9],[-6.75,3.25,1.12,3.9],[6.75,3.25,1.12,3.9]],
-  peaks:[[0,9.4,-7.4],[-5.5,8.2,-6.4],[5.5,8.2,-6.4]],size:[8.9,8.6,7.2],table:1
+  peaks:[[0,9.4,-7.4],[-5.2,9.35,-7.5],[5.2,9.35,-7.5]],size:[8.9,8.6,7.2],table:1
  },
  // ---- A monastery with a cloister, a church and a climbable belfry
  abbey:{

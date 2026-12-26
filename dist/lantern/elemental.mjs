@@ -150,7 +150,8 @@ export function makeElemental(art,board,units,own=null,lord=null){
   const t=clamp(progress),wind=pulse(t,.039,.241,.324,.552),cast=pulse(t,.208,.343,.48,.673);
   const travel=smooth(.236,impact,t),burst=pulse(t,.39,impact,.499,.738);
   const field=show===weather,tiles=e.tiles.map(ground);
-  const colour=e.name==='Prism'?crystal:hues[e.element]||ice;
+  const hazard=field&&e.name===board.dungeon?.hazard?.name&&art.hall?.hazard;
+  const colour=hazard?.colour||(e.name==='Prism'?crystal:hues[e.element]||ice);
   const weight=reduce?.55:pulse(t,.078,.286,.541,.793)*.68+burst*.27;
   const radius=reduce?.361:.257+.151*smooth(.133,.487,t);
   if(weight>.01)for(const p of tiles)mark(f,p,colour,weight,radius);
@@ -163,7 +164,8 @@ export function makeElemental(art,board,units,own=null,lord=null){
    f.glow(src,.23+.143*wind,colour,.486*wind);
    f.gleam(src,.237,foil,.875*wind,t*.981);
   }
-  const lamp=show({f,t,e,src,base,goal,tiles,wind,travel,cast,burst,right,colour,units,ground});
+  const paint=hazard?.paint||show;
+  const lamp=paint({f,t,e,src,base,goal,tiles,wind,travel,cast,burst,right,colour,units,ground});
   if(!field){
    f.glow(goal,.412,colour,.478*burst);
    sparks(f,base,t-.439,colour,f.compact?5:10,.822,.296);

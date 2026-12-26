@@ -111,11 +111,12 @@ for(const [f] of read('/shrine/diary-render.mjs').match(/chroniclePaintings=\[(.
 const sheets=new Set();
 // Two small ornaments of the title travel inside its style sheet.
 const within=/^\/v4\/ui\/(?:leaf-grain|sash)\.svg$/;
+// Encoded SVG filter references inside data URLs belong to that SVG.
 function style(f){
  if(sheets.has(f)||!isFile(f))return;sheets.add(f);
  const dir=P.dirname(f);
  put(flat(f),read(f).replace(/@import\s+(?:url\()?(['"]?)([^'")\s;]+)\1\)?/g,(m,q,u)=>{const t=P.resolve(dir,u);style(t);return '@import "'+P.basename(flat(t))+'"'})
-  .replace(/url\((['"]?)(?!data:|#|https?:)([^'")]+)\1\)/g,(m,q,u)=>{const [p,h]=u.split(/(?=[#?])/),t=P.resolve(dir,p);if(within.test(t))return 'url("data:image/svg+xml,'+encodeURIComponent(read(t))+'")';take(t,f);return 'url("..'+t+(h||'')+'")'}));
+  .replace(/url\((['"]?)(?!data:|#|%23|https?:)([^'")]+)\1\)/g,(m,q,u)=>{const [p,h]=u.split(/(?=[#?])/),t=P.resolve(dir,p);if(within.test(t))return 'url("data:image/svg+xml,'+encodeURIComponent(read(t))+'")';take(t,f);return 'url("..'+t+(h||'')+'")'}));
 }
 const sources=f=>/\.(mjs|js|css|html)$/.test(f);
 const everyStyle=(dir)=>{for(const e of fs.readdirSync(D+dir,{withFileTypes:true})){const f=dir+'/'+e.name;if(e.isDirectory())everyStyle(f);else if(e.name.endsWith('.css'))style(f)}};
@@ -154,7 +155,7 @@ function page(name){
   return '<script'+attrs+'>'+code+'</script>';
  });
  s=s.replace(/<(link|img|audio|source|image)\b[^>]*>/g,m=>m.replace(/\s(href|src|poster)="(?!data:|https?:|#|\.\.\/(?:css|js)\/)([^"]+)"/g,(m,a,u)=>' '+a+'="'+at(u)+'"'))
-  .replace(/url\((['"]?)(?!data:|#|https?:|\.\.\/)([^'")]+)\1\)/g,(m,q,u)=>'url('+q+at(u)+q+')');
+  .replace(/url\((['"]?)(?!data:|#|%23|https?:|\.\.\/)([^'")]+)\1\)/g,(m,q,u)=>'url('+q+at(u)+q+')');
  const lead='<script src="../js/compass.js"></script>\n<script src="../js/packs.js"></script>\n<script src="../js/larder.js"></script>\n'+(screens.includes(name)?'':'<script src="../js/study.js"></script>\n');
  s=s.replace(/(<meta charset="[^"]+">\n?)/i,'$1'+lead);
  put('/game/'+name+'.html',s);

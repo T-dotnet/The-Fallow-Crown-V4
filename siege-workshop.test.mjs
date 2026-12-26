@@ -15,6 +15,7 @@ import {poseFoe} from './dist/lantern/foes.mjs';
 import {paintFigure} from './dist/v4/scene/figures.mjs';
 import {warnings} from './dist/dungeon/rules.mjs';
 import {rules} from './dist/lantern/combat.mjs';
+import {makeElemental} from './dist/lantern/elemental.mjs';
 
 // Only the canvas paint commands need a browser. Use the real mesh builders,
 // joints, uniforms and saved poses in the headless geometry checks.
@@ -22,8 +23,8 @@ const quiet=()=>{};
 const brush=new Proxy({createRadialGradient:()=>({addColorStop:quiet})},{get:(t,k)=>t[k]??quiet});
 function workshop(board){
  const u={};
- for(const k of ['climate','horizon','deepTint','shoalTint','flame','beacon','grain','shadowInk','eye'])u[k]={value:new Vector3};
- for(const k of ['sea','clockTime'])u[k]={value:0};
+ for(const k of ['climate','horizon','deepTint','shoalTint','flame','beacon','grain','shadowInk','eye','energy','spell'])u[k]={value:new Vector3};
+ for(const k of ['sea','clockTime','hit','detailTier'])u[k]={value:0};
  const paint=new ShaderMaterial({uniforms:u,fragmentShader:paintSource()});
  const art={u,paint,hidden:new Group,solids:new Group,stage:new Group,water:{material:{fragmentShader:'c+=energy*.47'}},diorama:{}};
  const plan=studio(board,depths[board.dungeon.theme]||themes.gate);
@@ -87,7 +88,10 @@ for(const id of [...playable,...Object.keys(sites)])test(id+' · V5 land and eve
    poseFoe(a,1.86,pose);validate(a.root,false);
   }
  }
- if(open){
+ if(!open){
+  const bank=sole(root,'Diorama · River margins').geometry.attributes;
+  assert.ok(bank.uv.array.some(u=>u===46));
+ }else{
   const soil=sole(root,'Diorama · Living banks').geometry.attributes;
   assert.ok(soil.position.count>0);
   for(let i=0;i<soil.position.count;i++)assert.ok(soil.normal.getY(i)>0&&soil.uv.getX(i)>=46);
@@ -125,4 +129,34 @@ for(const id of [...playable,...Object.keys(sites)])test(id+' · V5 land and eve
  const pose=accent.matrixWorld.clone();
  land.update(91,state,view,true);validate(root,false);
  assert.deepEqual(accent.matrixWorld.elements,pose.elements);
+});
+
+for(const id of playable)test(id+' · hazard effects cover the marked squares and respect reduced motion',()=>{
+ const board=dioramaBoard(id),art=workshop(board),fx=makeElemental(art,board,{});
+ const s=rules(board).start({turnOrder:'party'});
+ s.round=4;
+ const events=warnings(board,s);
+ assert.ok(events.length>0);
+ const read=()=>art.hidden.children.map(({geometry:{drawRange,attributes}})=>{
+  const n=drawRange.count;
+  assert.ok(n<attributes.position.count&&n%3===0);
+  for(const a of Object.values(attributes))assert.ok(a.array.subarray(0,n*a.itemSize).every(Number.isFinite));
+  return attributes.position.array.slice(0,n*3);
+ });
+ for(const e of events)for(const level of [0,1]){
+  art.u.detailTier.value=level;
+  const frame=(at,reduce=false)=>{fx.update(s,e,at,1,reduce,view);return read()};
+  const hit=frame(.46);
+  const quiet=frame(.46,true);
+  assert.ok(hit[1].length>quiet[1].length);
+  assert.deepEqual(quiet,frame(.29,true));
+  for(const id of e.tiles){
+   const [x,,z]=board.point(id);
+   assert.ok(quiet[1].some((v,i,a)=>i%3===0&&Math.hypot(v-x,a[i+2]-z)<.44),e.name+' misses '+id);
+  }
+  for(const t of [.09,.257,.41,.553,.684,.904])frame(t);
+  assert.deepEqual(frame(.46),hit);
+  assert.ok(frame(1).every(a=>a.length===0));
+ }
+ fx.dispose();
 });
