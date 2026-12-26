@@ -81,7 +81,9 @@ function module(s,f){
  return assets(s).replaceAll('@@/','/');
 }
 const sheet="\nfunction sheet(room,name){const up=name.match(/^\\.\\.\\/(.*)$/);return '../css/'+(up?up[1]:room+'/'+name).replaceAll('/','__')+'.css'}\n";
-const define={location:'__place','globalThis.location':'__place','window.location':'__place','document.location':'__place','document.referrer':'__place.from'};
+// The packaged battles can reuse the scans already carried for their 3D
+// surfaces. Standalone editions have no dependency on the study artwork.
+const define={'import.meta.tabletopRoot':JSON.stringify('..'+V),location:'__place','globalThis.location':'__place','window.location':'__place','document.location':'__place','document.referrer':'__place.from'};
 const inline=s=>s.replace(/(?<![.\w'"/-])location\b(?![\w'"-])/g,'__place');
 const bundle=(entryPoints,{imports={},scopes={}},{shut=[],...rest})=>esbuild.build({
  entryPoints:Object.fromEntries(Object.entries(entryPoints).map(([k,f])=>[k,D+f])),bundle:true,format:'esm',target:'es2022',minifyWhitespace:true,minifySyntax:true,legalComments:'none',define,outdir:O+'/js',logLevel:'error',...rest,

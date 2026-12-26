@@ -7,14 +7,13 @@ import {v4bPaint} from './graphics.mjs';
 const gold='#ffdc82',ink='#071721';
 const hall=board.dungeon,place=hall?.diorama||hall?.place||mapId;
 const frost=board.winter||place==='rimeway';
-const beneath=new URL('../v4/diorama/scans/pebbles.webp',import.meta.url).href;
-const stone=new URL('../v4/diorama/scans/paving.webp',import.meta.url).href;
-const lumber=new URL('../v4/diorama/scans/timber.webp',import.meta.url).href;
-const floor=frost?new URL('../v4/diorama/acts/scans/snow.webp',import.meta.url).href:
- place==='desert'?new URL('../v4/diorama/acts/scans/sandstone.webp',import.meta.url).href:
- place==='forest'||place==='swamp'?new URL('../v4/diorama/scans/moss.webp',import.meta.url).href:
- place==='ship'?lumber:hall?.theme==='foundry'?new URL('../v4/diorama/acts/scans/brick.webp',import.meta.url).href:
- hall?.theme==='court'?new URL('../v4/diorama/acts/scans/flags.webp',import.meta.url).href:stone;
+// The V5 packager supplies the texture directory. The board and all of its
+// markings also work with just the painted colours when no scans are present.
+const scan=name=>import.meta.tabletopRoot?import.meta.tabletopRoot+name+'.webp':'';
+const beneath=scan('scans/pebbles'),stone=scan('scans/paving'),lumber=scan('scans/timber');
+const floor=frost?scan('acts/scans/snow'):place==='desert'?scan('acts/scans/sandstone'):
+ place==='forest'||place==='swamp'?scan('scans/moss'):place==='ship'?lumber:
+ hall?.theme==='foundry'?scan('acts/scans/brick'):hall?.theme==='court'?scan('acts/scans/flags'):stone;
 
 function trace(g,points){
  g.beginPath();g.moveTo(...points[0]);

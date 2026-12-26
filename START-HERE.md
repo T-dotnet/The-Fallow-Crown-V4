@@ -257,6 +257,8 @@ node tools/qa/v5-battles.cjs http://127.0.0.1:8050/
 QA_SIZE=390x844 node tools/qa/v5-battles.cjs http://127.0.0.1:8050/ --canvas
 ```
 
+For a single map, set `FILTER='^act-ford$'`. On Linux, set `QA_GL=mesa` to run WebGL 2 through Mesa's software renderer. The default WebGL check uses SwiftShader.
+
 ### V5 cut scenes
 
 The diorama figures use V4’s paint and costumes with V4a’s original head and body motion.

@@ -74,7 +74,7 @@ test('Unavailable WebGL2 opens a playable tabletop even when portraits are late'
     return null;
    }};
   let frames=0;
-  const state={units:[]};
+  const state={units:[{side:'hero',id:'mara'}]};
   const scene=await battleView(()=>assert.fail('WebGL unavailable'),canvas,state,s=>steps.push(s),()=>frames++);
   assert.deepEqual(requests,requested?['2d']:['webgl2','2d']);
   assert.equal(canvas.dataset.renderer,'canvas');

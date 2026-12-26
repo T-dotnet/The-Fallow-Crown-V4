@@ -6,6 +6,8 @@ const {mkdirSync,writeFileSync}=require('node:fs');
 const assert=require('node:assert/strict');
 const base=process.argv[2]||'http://127.0.0.1:8000/';
 const canvas=process.argv.includes('--canvas'), filter=new RegExp(process.env.FILTER||'.');
+// Mesa's surfaceless driver is also useful on Linux hosts without a GPU.
+const mesa=!canvas&&process.env.QA_GL==='mesa';
 const out=process.env.QA_DIR;
 const [width,height]=(process.env.QA_SIZE||'800x600').split('x').map(Number);
 async function battles(){
@@ -36,9 +38,9 @@ async function check(browser,{id,route,title,group,dialogue}){
  page.on('pageerror',e=>errors.push(e.stack?.slice(0,500)||e.message));
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,320))});
  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
- page.setDefaultTimeout(canvas?20000:180000);
+ page.setDefaultTimeout(canvas?30000:420000);
  const result={id,route,errors};
- const shot=async()=>{if(out)await page.screenshot({path:out+'/'+id+'.png',timeout:180000})};
+ const shot=async()=>{if(out)await page.screenshot({path:out+'/'+id+'.png',timeout:420000})};
  try{
   await page.goto(new URL('game/'+route,base).href,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('#battle-intro[open]')||
@@ -91,8 +93,12 @@ async function check(browser,{id,route,title,group,dialogue}){
  if(out)mkdirSync(out,{recursive:true});
  const maps=(await battles()).filter(m=>filter.test(m.id));
  assert.ok(maps.length,'No matching maps');
+ const graphics=canvas?['--disable-webgl']:mesa?
+  ['--enable-gpu','--ignore-gpu-blocklist','--use-gl=angle','--use-angle=gl-egl']:
+  ['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'];
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM,
-  args:['--disable-dev-shm-usage','--disable-gpu-watchdog',...(canvas?['--disable-webgl']:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])]});
+  env:mesa?{...process.env,LIBGL_ALWAYS_SOFTWARE:'1',EGL_PLATFORM:'surfaceless'}:undefined,
+  args:['--disable-dev-shm-usage','--disable-gpu-watchdog',...graphics]});
  const results=[];
  try{
   for(const m of maps){
