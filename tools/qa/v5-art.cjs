@@ -42,6 +42,29 @@ async function check(browser){
  for(const [id,src] of rooms)assert.equal(src,new URL('cards/'+id+'.webp',base).href);
  console.log('Gallery decoded 65 battlefields, Company and Village on demand');
 
+ // A shared settings link opens the actual title control, even for a player
+ // using V4b paint. Neither value may substitute a 3D campaign atlas.
+ await page.evaluate(()=>localStorage.setItem('fallow.v5.graphics','v4b'));
+ await visit('menu.html?settings=battle-maps');
+ const switcher=page.locator('#battle-maps');
+ await switcher.waitFor({state:'visible'});
+ const prefs=()=>page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)
+  .filter(([k])=>k!=='fallow.v5.battleMaps')));
+ const before=await prefs();
+ assert.equal(await switcher.locator('b').innerText(),'Improved');
+ await switcher.click();
+ assert.equal(await switcher.locator('b').innerText(),'Original V5');
+ await page.reload();
+ await switcher.waitFor({state:'visible'});
+ assert.equal(await switcher.locator('b').innerText(),'Original V5');
+ assert.equal(await page.locator('#graphics b').innerText(),'V4b');
+ assert.deepEqual(await prefs(),before);
+ await switcher.click();
+ assert.equal(await switcher.locator('b').innerText(),'Improved');
+ assert.deepEqual(await prefs(),before);
+ console.log('Battle maps persists independently of graphics style and campaign progress');
+
+
  for(const [url,src] of [
   ['map.html?battle=glassfen','shrine/art/atlas.webp'],
   ['map.html?battle=scales','shrine/art/winter-atlas.webp'],
@@ -51,6 +74,8 @@ async function check(browser){
  ]){
   await visit(url);
   await verify('#painted',src);
+  assert.ok(await page.locator('#painted').isVisible(),src);
+  assert.equal(await page.locator('[data-act=landscape],canvas[data-atlas=relief]').count(),0);
   console.log('Map',src);
  }
  // Decode even the districts normally hidden by the fog of war.
@@ -93,8 +118,8 @@ async function check(browser){
  // the dynamically requested battle stylesheet until navigation cancels it
  // so the 3D scene cannot replace the curtain before we inspect it.
  await page.route('**/css/lantern__battle.css',()=>{});
- await page.route(/\/js\/(first|act|choir|ward)\.js$/,route=>route.fulfill({contentType:'text/javascript',body:'await new Promise(()=>{})'}));
- await page.route('**/js/works.js',route=>route.request().frame().url().includes('dungeon.html')
+ await page.route(/\/js\/(first|act|choir|ward)\.js(?:\?.*)?$/,route=>route.fulfill({contentType:'text/javascript',body:'await new Promise(()=>{})'}));
+ await page.route(/\/js\/works\.js(?:\?.*)?$/,route=>route.request().frame().url().includes('dungeon.html')
   ?route.fulfill({contentType:'text/javascript',body:'await new Promise(()=>{})'}):route.continue());
  const load=async (url,src)=>{
   console.log('Checking',url);

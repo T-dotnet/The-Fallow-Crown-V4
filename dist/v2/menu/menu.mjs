@@ -226,9 +226,9 @@ function settings(){
  const rows=[['sound','Battle sound','sound'],['cinema','Action camera','inspect'],['reduce','Reduced motion','pause'],['fast','Fast battles','play'],['quality','Resolution','sun']];
  show('Settings','The Fallow Crown','<button class="setting" id="theme">'+icon('sound')+'Title music<b></b></button>'+
   rows.map(([id,label,mark])=>'<button class="setting" data-pref="'+id+'">'+icon(mark)+'<span>'+label+'</span><b></b></button>').join('')+
-  (isV5()?'<button class="setting" id="battle-maps" aria-describedby="battle-maps-note">'+icon('tiles')+
+  (isV5()?'<button class="setting" id="battle-maps" aria-describedby="battle-maps-note">'+icon('map')+
    '<span>Battle maps</span><b aria-live="polite">'+battleMapsName()+'</b></button>'+
-   '<p class="fine" id="battle-maps-note">Switch terrain and scenery at any time. The same paths, enemies and objectives stay in play.</p>'+
+   '<p class="fine" id="battle-maps-note">Only battle scenery changes. All five Act maps keep their original V5 artwork.</p>'+
    '<button class="setting" id="battle-view" aria-describedby="battle-view-note">'+icon('tiles')+
    '<span>Battle view</span><b aria-live="polite">'+(tabletopPreferred()?'2D':'Auto')+'</b></button>'+
    '<p class="fine" id="battle-view-note">Auto uses 3D when available. Choose 2D for a lighter board with portrait pieces.</p>':'')+

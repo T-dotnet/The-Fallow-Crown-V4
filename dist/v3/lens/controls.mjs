@@ -1,3 +1,4 @@
+import {icon} from '../../shrine/icons.mjs';
 import {hasGraphicsChoice,graphicsName,battleMapsName} from '../../v5/graphics.mjs';
 import {isV5} from '../../v5/film/edition.mjs';
 import {isV4} from '../routes.mjs';
@@ -109,11 +110,11 @@ export function blurRow(ui,mark,late=false){
  const on=ui.blur;
  if(typeof on!=='boolean')return '';
  const style=late?'data-toggle="graphics"':'class="row" data-do="graphics"';
- const graphics=hasGraphicsChoice()?'<button type="button" '+style+'>'+mark+
+ const graphics=hasGraphicsChoice()?'<button type="button" '+style+'>'+(isV5()?icon('sun'):mark)+
   (late?'<span>Graphics style</span>':'Graphics style')+'<b class="v3-blur-state" aria-live="polite">'+graphicsName()+'</b></button>':'';
  const command=late?'data-toggle="blur"':'class="row" data-do="blur"';
  const maps=late?'data-toggle="battle-maps"':'class="row" data-do="battle-maps"';
- const terrain=isV5()?'<button type="button" '+maps+'>'+mark+
+ const terrain=isV5()?'<button type="button" '+maps+'>'+icon('map')+
   (late?'<span>Battle maps</span>':'Battle maps')+'<b class="v3-blur-state" aria-live="polite">'+battleMapsName()+'</b></button>':'';
  return '<button type="button" '+command+' aria-pressed="'+on+'" aria-label="Background blur" aria-describedby="v3-blur-note">'+
   mark+(late?'<span>Background blur</span>':'Background blur')+'<b class="v3-blur-state">'+(on?'On':'Off')+'</b></button>'+
