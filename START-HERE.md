@@ -231,6 +231,8 @@ In dungeon and siege battles, **Guard** finishes one hero’s turn. **End round*
 
 Open **Settings → Battle maps** from the title screen or during combat. **Improved** adds the new terrain and scenery. **Original V5** restores the former battlefield. You can switch in the middle of a turn. The choice is saved on this device and leaves the turn, objectives, units, and campaign progress intact. Both choices use the original illustrated maps for Acts I–V. On a small screen you can [open that setting directly](http://127.0.0.1:8050/game/menu.html?settings=battle-maps).
 
+In Glassfen, open the gold cog and select **Settings**. Look for **Battle maps** between **Background blur** and **Graphics style**. The title screen puts it below **Resolution**. The gallery uses the same scenery choice and keeps its practice saves separate.
+
 **Battle view** controls the renderer. **Auto** uses 3D on supported phones. The map setting also works on the 2D fallback. **Graphics style** changes the paint separately.
 
 ### Enemy model study
@@ -285,10 +287,13 @@ To check all 65 playable encounters, serve the packaged game and run the command
 ```sh
 node tools/qa/v5-battles.cjs http://127.0.0.1:8050/
 QA_SIZE=390x844 node tools/qa/v5-battles.cjs http://127.0.0.1:8050/ --canvas --orders
+QA_SIZE=390x844 FILTER='^(glassfen|heroic-daybreak|siege-keep)$' node tools/qa/v5-battles.cjs http://127.0.0.1:8050/ --maps
 FILTER='^ward-salvage$' node tools/qa/v5-battles.cjs http://127.0.0.1:8050/ --canvas --auto
 ```
 
 Use `--canvas` to disable WebGL. Add `--orders` to check filtered navigation, reselect a square without committing, cancel a preview, move and undo. The test verifies that cancelling a suggested follow-up costs nothing and Undo restores the hero’s square and resources. At phone widths it uses touch controls.
+
+Use `--maps` to switch to **Original V5** and back in the pause menu. The check verifies the button label and fit, the active hero’s resources, the URL and every stored preference and save except the map choice. The art check visits all five Acts with each choice.
 
 Add `--auto` to play through the result screen using the in-game Auto button. The check requires a win on the right map with no save warning. The last example tests The Salvage Bell, including the turn when the party hoists the ship’s papers. Omit `FILTER` to play all 65 battles. With `QA_DIR` set, the report includes the outcome and a second screenshot shows the result. Set `QA_TIMEOUT` in milliseconds to adjust the 20-minute limit per Auto battle.
 

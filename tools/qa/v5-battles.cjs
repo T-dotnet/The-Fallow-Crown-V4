@@ -1,6 +1,7 @@
 // Point this at a local HTTP server hosting the output of stage-diorama.mjs.
 // Each real battle gets its own save drawer. Use --canvas to disable WebGL,
 // --orders to compare destinations, move one hero and undo the move,
+// --maps to switch the battlefield in Settings without losing a turn,
 // --auto to play through the result sheet,
 // FILTER='^act-ford$' for one route or QA_DIR for screenshots and a JSON report.
 const {chromium}=require('playwright');
@@ -9,6 +10,7 @@ const assert=require('node:assert/strict');
 const base=process.argv[2]||'http://127.0.0.1:8000/';
 const canvas=process.argv.includes('--canvas'), filter=new RegExp(process.env.FILTER||'.');
 const orders=process.argv.includes('--orders'),auto=process.argv.includes('--auto');
+const switchMaps=process.argv.includes('--maps');
 // Mesa's surfaceless driver is also useful on Linux hosts without a GPU.
 const mesa=!canvas&&process.env.QA_GL==='mesa';
 const out=process.env.QA_DIR;
@@ -160,6 +162,47 @@ async function checkMove(page,id){
  assert.equal(await stats(),before,'Undo did not restore the hero’s position and resources');
  return {from,to,destinations:total,undo:true};
 }
+// Use the same Settings panels players reach from the gold cog. The early
+// campaign has a Settings tab, while later encounters use a separate panel.
+async function checkBattleMaps(page,shot){
+ const activate=locator=>width<=560?locator.tap():locator.click();
+ const menu=page.locator('[data-do=menu]:visible').first();
+ const tab=page.locator('#tab-Settings');
+ const button=page.getByRole('button',{name:/Battle maps/i});
+ const actor=page.locator('#dock [data-do=details][data-hero]');
+ const state=async()=>({
+  url:page.url(),
+  hero:await actor.getAttribute('aria-label'),
+  other:await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)
+   .filter(([key])=>key!=='fallow.v5.battleMaps')))
+ });
+ const before=await state();
+ assert.ok(before.hero,'Missing active hero');
+ const checkLabel=async expected=>{
+  await button.waitFor({timeout:15000});
+  await button.scrollIntoViewIfNeeded();
+  assert.equal(await button.locator('b').textContent(),expected);
+  assert.ok(await button.evaluate(b=>{
+   const bounds=b.getBoundingClientRect(),label=b.querySelector('b').getBoundingClientRect();
+   return bounds.top>=-1&&bounds.bottom<=innerHeight+1&&bounds.left>=-1&&bounds.right<=innerWidth+1&&
+    b.scrollWidth<=b.clientWidth+1&&label.right<=bounds.right+1;
+  }),'Clipped Battle maps setting');
+ };
+ for(const [from,to,key] of [['Improved','Original V5','original'],['Original V5','Improved','improved']]){
+  await activate(menu);
+  if(await tab.isVisible())await activate(tab);
+  await checkLabel(from);
+  await activate(button);
+  await checkLabel(to);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('fallow.v5.battleMaps')),key);
+  await shot('-settings-'+key);
+  await page.keyboard.press('Escape');
+  await menu.waitFor();
+  assert.deepEqual(await state(),before,'Battle maps changed the turn, another preference or a save');
+  if(key==='original')await shot('-original');
+ }
+ return {original:true,improved:true};
+}
 // Run the real on-screen orders, including enemy turns and reward animations.
 // A paused Auto button or an unrelated dialog isn't a finished battle.
 async function playToResult(page){
@@ -228,6 +271,7 @@ async function check(browser,{id,route,title,group,dialogue}){
   assert.equal(result.heroic,id.startsWith('heroic-'));
   result.guard=true;
   await shot();
+  if(switchMaps)result.battleMaps=await checkBattleMaps(page,shot);
   if(orders)result.move=await checkMove(page,id);
   if(auto){
    result.auto=await playToResult(page);

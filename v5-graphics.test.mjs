@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {photograph} from './dist/v4/diorama/matter.mjs';
 import {finishFigure} from './dist/v4/scene/surfaces.mjs';
 import {panel} from './dist/v4/scene/panel.mjs';
@@ -71,6 +73,30 @@ test('Battle maps change independently of 3D, paint, campaign state and the lens
  assert.equal(next.originalBattleMaps.value,false);
  assert.ok(next.toggleGraphics());
  assert.equal(next.battleMapsName(),'Improved');
+});
+
+test('Gallery battles use the title map preference and keep their campaign saves separate',async t=>{
+ class Storage extends Map{
+  getItem(key){return this.get(key)??null}
+  setItem(key,value){this.set(key,value)}
+  removeItem(key){this.delete(key)}
+ }
+ const turn='fallow.v2.orders.glassfen',maps='fallow.v5.battleMaps';
+ const storage=new Storage([[turn,'campaign'],[maps,'original'],['diorama:'+maps,'improved']]);
+ const script=readFileSync(new URL('./dist/v4/diorama/realm/private-save.js',import.meta.url),'utf8');
+ runInNewContext(script,{Storage,window:{localStorage:storage}});
+ page(t,{cinema:'v5'},storage);
+ const gallery=await import('./dist/v5/graphics.mjs?gallery');
+ assert.equal(gallery.battleMapsName(),'Original V5');
+ assert.equal(storage.getItem(turn),null);
+ storage.setItem(turn,'practice');
+ assert.equal(storage.get(turn),'campaign');
+ assert.equal(storage.getItem(turn),'practice');
+ assert.ok(gallery.toggleBattleMaps());
+ assert.equal(storage.get(maps),'improved');
+ storage.removeItem(turn);
+ assert.equal(storage.get(turn),'campaign');
+ assert.equal(storage.getItem(turn),null);
 });
 
 test('When storage is blocked the battle switch still works for the current encounter',async t=>{

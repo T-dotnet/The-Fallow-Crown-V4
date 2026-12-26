@@ -50,34 +50,36 @@ async function check(browser){
  await switcher.waitFor({state:'visible'});
  const prefs=()=>page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)
   .filter(([k])=>k!=='fallow.v5.battleMaps')));
- const before=await prefs();
  assert.equal(await switcher.locator('b').innerText(),'Improved');
- await switcher.click();
- assert.equal(await switcher.locator('b').innerText(),'Original V5');
- await page.reload();
- await switcher.waitFor({state:'visible'});
- assert.equal(await switcher.locator('b').innerText(),'Original V5');
- assert.equal(await page.locator('#graphics b').innerText(),'V4b');
- assert.deepEqual(await prefs(),before);
- await switcher.click();
- assert.equal(await switcher.locator('b').innerText(),'Improved');
- assert.deepEqual(await prefs(),before);
- console.log('Battle maps persists independently of graphics style and campaign progress');
-
-
- for(const [url,src] of [
+ const acts=[
   ['map.html?battle=glassfen','shrine/art/atlas.webp'],
   ['map.html?battle=scales','shrine/art/winter-atlas.webp'],
   ['varda.html?screen=atlas&battle=feast','varda/varda.webp'],
   ['lantern.html?screen=map&battle=quarry','lantern/art/ward.webp'],
   ['lantern.html?screen=map&battle=rampart','lantern/art/dam.webp']
- ]){
-  await visit(url);
-  await verify('#painted',src);
-  assert.ok(await page.locator('#painted').isVisible(),src);
-  assert.equal(await page.locator('[data-act=landscape],canvas[data-atlas=relief]').count(),0);
-  console.log('Map',src);
+ ];
+ for(const choice of ['Original V5','Improved']){
+  const before=await prefs();
+  await switcher.click();
+  assert.equal(await switcher.locator('b').innerText(),choice);
+  assert.deepEqual(await prefs(),before);
+  await page.reload();
+  await switcher.waitFor({state:'visible'});
+  assert.equal(await switcher.locator('b').innerText(),choice);
+  assert.equal(await page.locator('#graphics b').innerText(),'V4b');
+  assert.deepEqual(await prefs(),before);
+  for(const [url,src] of acts){
+   await visit(url);
+   await verify('#painted',src);
+   assert.ok(await page.locator('#painted').isVisible(),src);
+   assert.equal(await page.locator('[data-act=landscape],canvas[data-atlas=relief]').count(),0);
+  }
+  console.log(choice,'keeps all five painted Act maps');
+  await visit('menu.html?settings=battle-maps');
+  await switcher.waitFor({state:'visible'});
+  assert.equal(await switcher.locator('b').innerText(),choice);
  }
+ console.log('Battle maps persists independently of graphics style and campaign progress');
  // Decode even the districts normally hidden by the fog of war.
  const {riverPanels,winterPanels,vardaPanels}=await import('../../dist/shrine/atlas-plates.mjs');
  const details=[...riverPanels,...winterPanels,...vardaPanels].map(({key})=>'shrine/art/atlas-'+key+'.webp');
