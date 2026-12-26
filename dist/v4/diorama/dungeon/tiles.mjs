@@ -66,7 +66,7 @@ function stone(g,r,k,index,name){
  for(let i=0;i<3;i++){
   const a=r(0,TAU),x=128+122*cos(a),y=128+122*sin(a);
   fracture(g,r,k,x,y,a+Math.PI,r(4,14),i===0&&index%2===1);
-  if(!hot&&!royal)wash(g,x,y,68,r.pick(['5a7941','3b6955','838644']),.32);
+  if(!hot&&!royal)wash(g,x,y,68,r.pick(name==='desert'?['9c6034','c0732a','eece80']:['5a7941','3b6955','838644']),.32);
  }
  stipple(g,r,[low,k.ink,hi,chalk],430);
 }
@@ -125,7 +125,7 @@ function cobbles(g,r,k){
 }
 function grass(g,r,k,name){
  const dry=name==='gate',grey=name==='falls';
- const p=dry?['514a32','886a42','a99556','a3936d']:grey?['264637','495c39','5d8046','9ea355']:['35492e','546339','8c8d47','90935c'];
+ const p=k.turf||(dry?['514a32','886a42','a99556','a3936d']:grey?['264637','495c39','5d8046','9ea355']:['35492e','546339','8c8d47','90935c']);
  rect(g,0,0,256,256,p[1]);
  for(let i=0;i<40;i++)wash(g,r(0,256),r(0,256),r(10,96),r.pick(p),.68);
  for(let j=0;j<130;j++){
@@ -139,6 +139,47 @@ function grass(g,r,k,name){
  stipple(g,r,[p[0],p[3],'ddc579'],540);
 }
 
+function sand(g,r){
+ rect(g,0,0,256,256,'d49658');
+ for(let i=0;i<36;i++)wash(g,r(0,256),r(0,256),r(15,86),r.pick(['bb7036','ffdd91','edba71']),.44);
+ for(let j=0;j<20;j++){
+  const y=j*19-118;
+  const d='M-14 '+y+'q52 8 102 37t179 44';
+  path(g,d,'894622',r(4,8),.17);
+  g.save();g.translate(0,-3);path(g,d,'ffdfa0',r(1,3),.64);g.restore();
+ }
+ stipple(g,r,['8c502c','c57537','fff9b6'],950,.85);
+}
+// A galleon has no roof tiles. Spend that patch of the atlas on rosettes,
+// capillaries and fine pigment cells that wrap round the mantle and arms.
+function octopus(g,r){
+ rect(g,0,0,256,256,'922433');
+ for(let i=0;i<80;i++)wash(g,r(0,256),r(0,256),r(8,44),r.pick(['400f2b','f86238','ad1630']),.61);
+ for(let i=0;i<112;i++){
+  const x=r(8,248),y=r(8,248),s=r(1.7,7),a=r(0,TAU);
+  ellipse(g,x,y,s,s*.8,a,'49142a',.91);
+  ellipse(g,x,y,s*.79,s*.59,a,r.pick(['ff9348','f46a37','ffcf76']),.91);
+  ellipse(g,x,y,s*.49,s*.36,a,'901638',.96);
+ }
+ stipple(g,r,['ffd997','3e0f2a','f45431'],2500,.68);
+}
+// Six physical planks per square. Line the grain up with the cuts even on
+// the elbow of the boardwalk, including the 5.5% atlas gutter at each end.
+function driftwood(g,r,ship){
+ const knots=ship?'233441':'352325',light=ship?'d2dbb9':'e6ac64';
+ rect(g,0,0,256,256,knots);
+ for(let i=0;i<6;i++)turn(g,0,14+i*38,0,()=>{
+  const x=r(41,210),y=r(11,26);
+  rect(g,0,1,256,36,r.pick(ship?['6f8b90','758483','83978d','999c87']:['835538','643c24','805031','a77642']));
+  for(let j=0;j<12;j++){
+   const z=j*3.1+1,bend=(z<y?-1:1)*9*Math.exp(-Math.abs(z-y)/5);
+   path(g,'M0 '+z+' Q'+(x-49)+' '+(z-1)+' '+(x-25)+' '+z+' q26 '+bend+' 50 0 T266 '+z,j%3?knots:light,r(.5,1.8),.46);
+  }
+  ellipse(g,x,y,8,2.7,.06,knots,.73);ellipse(g,x-1,y,4.2,1.2,.06,light,.57);
+  rect(g,0,2,256,2,light,.63);rect(g,0,33,256,3,knots,.53);
+ });
+ stipple(g,r,[knots,light],510);
+}
 function boards(g,r,roof){
  const p=roof?['6e2e28','984839','ae5341','9b3b2f']:['583127','85503a','684234','956545'];
  rect(g,0,0,256,256,p[0]);
@@ -186,7 +227,10 @@ export function sheet(name,k,siege){
     stone(g,r,k,i,name);
     if(!siege||i>5)fillet(g,r,k,i,name);
    }
-  }else if(i<10)grass(g,r,k,name);
+  }else if(i===9&&name==='desert')sand(g,r);
+  else if(i<10)grass(g,r,k,name);
+  else if(i===10&&['swamp','forest','ship'].includes(name))driftwood(g,r,name==='ship');
+  else if(i===11&&name==='ship')octopus(g,r);
   else if(i<12)boards(g,r,i===11);
   else if(i<14)damask(g,r,k,i===13);
   else{

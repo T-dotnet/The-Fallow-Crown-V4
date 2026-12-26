@@ -5,6 +5,7 @@ import {begin} from './dist/dungeon/arrival.mjs';
 import {drawer,hall} from './dist/dungeon/run.mjs';
 import {lastFloor} from './dist/dungeon/bestiary.mjs';
 import {sites} from './dist/siege/board.mjs';
+import {fields} from './dist/siege/fields/battles.mjs';
 
 function arrive(search,saveData=false){
  const nodes={small:{},h1:{},'#progress':{firstElementChild:{style:{}},setAttribute(k,v){this[k]=v}}};
@@ -43,7 +44,12 @@ test('Every dungeon floor, castle and entrance has a separate wide print',()=>{
   const page=check('siege='+id,site.title,'siege/arrivals/'+id);
   assert.equal(page.over,site.subtitle);
  }
- assert.equal(images.size,lastFloor+Object.keys(sites).length+2);
+ for(const [id,d] of Object.entries(fields)){
+  const page=check('diorama='+id,d.title,'siege/arrivals/'+id);
+  assert.equal(page.over,d.subtitle);
+  assert.equal(arrive('siege='+id).plate.src,page.plate.src);
+ }
+ assert.equal(images.size,lastFloor+Object.keys(sites).length+Object.keys(fields).length+2);
 });
 
 test('Captures and continued descents show the generated hall, and gifts return to the stairs',t=>{
@@ -66,7 +72,7 @@ test('Old and invalid links stay on known artwork, failed images and data saving
   assert.match(plate.src,/siege\/arrivals\/keep\.webp$/);
  }
  assert.equal(arrive('floor=99').title,'Dungeon Mode');
- for(const q of ['','sieges','floor=5','siege=falls']){
+ for(const q of ['','sieges','floor=5','siege=falls','diorama=ship']){
   const normal=arrive(q),saver=arrive(q,true);
   assert.equal(saver.plate,undefined);
   assert.equal(saver.load.dataset.saver,'');

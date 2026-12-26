@@ -1,5 +1,5 @@
 // V5 workshop. Nothing here participates in the survey, turn order or save.
-import {rgb,rng} from '../../../shrine/forge.mjs';
+import {rgb,rng,METAL} from '../../../shrine/forge.mjs';
 import {DataTexture,RedFormat} from '../../../shrine/vendor/three.module.min.js';
 import {pigments} from './pigments.mjs';
 import {sheet} from './tiles.mjs';
@@ -9,6 +9,8 @@ import {court} from './court.mjs';
 import {fortify} from './siege.mjs';
 import {outfit,textiles} from './regalia.mjs';
 import {terraces} from './terraces.mjs';
+import {wilds} from './wilds.mjs';
+import {fieldTheme,fieldDecor} from './fieldwork.mjs';
 
 const grassy=new Set(['bank','court','garden','ledge','crown']);
 const timber=new Set(['camp','raft','stable','engine']);
@@ -27,21 +29,49 @@ function slab(t,v){
 // Extend the unposed UV chart to cover the whole tile, even on a roof made
 // of four boards. Coordinates in [20,36) x [0,1] avoid the icon charts.
 function paving(hall){
- return (m,start,t)=>{
+ return (m,start,t,surface,across=false)=>{
   const hash=Math.imul(t.col+17,379)^Math.imul(t.row+3,613)^Math.imul(t.level,57)^hall.seed;
-  const index=slab(t,(hash^(hash>>>4))&7);
+  const variant=(hash^(hash>>>4))&7;
+  const index=surface==='grass'?8+variant%2:surface==='sand'?9:surface==='oasis'?8:
+   surface==='planks'?10:surface==='rock'?variant%4:surface==='paving'?
+    (t.kind==='rune'||t.kind==='lookout'||hall.diorama==='forest'&&t.row===1?6+variant%2:variant%4):slab(t,variant);
   for(let i=start;i<m.tags.length;i++){
    if(m.norm[i*3+1]<.999)continue;
-   m.uv[2*i]=20+index+.5+.89*(m.pos[i*3]-t.x);
-   m.uv[2*i+1]=.5+.89*(m.pos[i*3+2]-t.z);
+   if(surface&&(m.tags[i]===METAL||Math.abs(m.pos[i*3+1]-t.y)>.018))continue;
+   const x=m.pos[i*3]-t.x,z=m.pos[i*3+2]-t.z;
+   m.uv[2*i]=20+index+.5+.89*(across?-z:x);
+   m.uv[2*i+1]=.5+.89*(across?x:z);
   }
  };
 }
 const vec=hex=>'vec3('+rgb(hex).map(c=>c.toFixed(3))+')';
 function brush(k,name){
- const hot=name==='foundry',court=name==='court',crypt=name==='crypt';
+ const hot=name==='foundry',court=name==='court',crypt=name==='crypt'||name==='swamp';
  return `
-  if(st.x>=20.&&st.x<36.&&st.y>=.0&&st.y<=1.){
+  if(st.x>=46.&&st.x<=47.01&&abs(mode-8.)<.25){
+   float wet=1.-smoothstep(.005,.321,above);
+   vec2 at=P.xz+P.yy*vec2(.24,.56)+.072*middle;
+   vec2 grain=at*.417;
+   vec2 mirror=abs(2.*fract(grain)-1.);
+   vec2 bankChart=(vec2(${name==='desert'?'1.,2.':name==='ship'?'1.,0.':'0.,2.'})+.03+.94*mirror)*.25;
+   vec3 moss=textureGrad(hallPaint,bankChart,dFdx(grain)*.47,dFdy(grain)*.47).rgb;
+   vec3 soil=col*(.66+.44*key+.27*(large-.44)+.24*(middle-.5)+.28*(tooth-.5));
+   float seam=sin(36.*P.y+5.*large+1.6*middle);
+   soil*=1.-st.y*(.116+.116*seam);
+   ${name==='desert'?`
+   float sand=(1.-st.y)*(1.-smoothstep(.26,.64,st.x-46.));
+   soil=mix(soil,moss*(.76+.4*key),.41*sand);
+   soil+=vec3(.069,.048,.03)*sin(P.x*15.+P.z*9.3+2.6*sin(P.z*2.7)+3.3*large)*sand;
+   `:name==='ship'?`
+   soil*=vec3(.948,1.072,1.146)*(.857+.38*middle);
+   soil+=vec3(.129,.22,.33)*pow(gloss,9.);
+   `:`
+   soil=mix(soil,moss*(.541+.57*key+.16*large),.364*(1.-st.y));
+   `}
+   soil*=mix(vec3(1.),vec3(.434,.651,.68),wet);
+   soil+=vec3(.21,.368,.432)*pow(gloss,13.)*wet;
+   c=mix(soil,c,.091);relief=.33;
+  }else if(st.x>=20.&&st.x<36.&&st.y>=.0&&st.y<=1.){
    float plate=floor(st.x)-20.;
    vec2 chart=vec2(mod(plate,4.),floor(plate*.25))+vec2(fract(st.x),st.y);
    vec3 tile=texture2D(hallPaint,chart*.25).rgb;
@@ -62,11 +92,29 @@ function brush(k,name){
     float coal=smoothstep(.61,.81,middle+.21*large)*rim;
     ground+=vec3(.48,.104,.018)*coal*(.9+.1*sin(clockTime*2.+P.x));`:court?`
     ground+=vec3(.23,.15,.3)*pow(gloss,12.)*(.5+.45*large);
-    ground*=mix(vec3(.88,.86,1.),vec3(1.12,1.04,1.),middle);`:''}
+    ground*=mix(vec3(.88,.86,1.),vec3(1.12,1.04,1.),middle);`:name==='ship'?`
+    ground*=mix(vec3(.42,.64,.76),vec3(.94,1.,1.),smoothstep(.07,.73,above+.26*middle));
+    ground+=vec3(.16,.33,.41)*pow(gloss,10.);`:name==='forest'?`
+    ground*=mix(vec3(.65,.76,.62),vec3(1.09,1.04,.93),smoothstep(.24,.68,large+.22*middle));`:''}
    }
    c=mix(ground,c,.16);
    relief=.44;
-  }else if(mode<.5&&st.x!=40.){
+  }${name==='ship'?`else if(st.x>=42.&&st.x<=45.&&abs(mode-8.)<.25){
+   bool arm=st.x>=44.;
+   vec2 skinUV=vec2(st.x-(arm?44.:42.),st.y);
+   float belly=arm?smoothstep(.384,.576,cos(6.283185*skinUV.x)):0.;
+   vec2 scale=skinUV*(arm?vec2(1.,3.):vec2(2.,1.43));
+   vec2 wrap=abs(2.*fract(scale*.5)-1.);
+   vec2 chart=(vec2(3.,2.)+.026+.948*wrap)*.25;
+   vec3 spots=textureGrad(hallPaint,chart,dFdx(scale)*.237,dFdy(scale)*.237).rgb;
+   vec3 skin=mix(vec3(.71,.102,.127),spots,.771)*(.55+.55*key+.195*tooth);
+   skin*=mix(vec3(.49,.29,.745),vec3(1.34,.957,.781),smoothstep(.06,.91,middle*.28+key));
+   skin+=vec3(.243,.036,.048)*smoothstep(.743,.978,sin(39.*skinUV.x+44.*skinUV.y+5.*tooth));
+   vec3 flesh=vec3(.971,.559,.395)*(.692+.38*key+.13*tooth);
+   c=mix(mix(skin,flesh,belly),c,.115);
+   c+=vec3(.61,.391,.308)*pow(gloss,21.)+.22*vec3(.78,.28,.52)*fres;
+   relief=.27;
+  }`:''}else if(mode<.5&&st.x!=40.){
    // Keep the blue masonry brush in the recesses. Broken ashlar, rather
    // than the generic pale gesso, shows through on the cut faces.
    float upFace=smoothstep(.38,.94,n.y);
@@ -148,20 +196,20 @@ function garden(base,name){
 
 export function studio(board,base){
  const hall=board.dungeon;
- const name=hall.place||hall.theme,k=pigments[name];
- return {theme:garden(base,name),stone:brush(k,name),
+ const name=hall.diorama||hall.place||hall.theme,k=pigments[name];
+ return {theme:hall.diorama?fieldTheme(base,name):garden(base,name),stone:brush(k,name),
   prepare(art){
    const dress={crypt,foundry,court}[name];
-   art.hall={table:k.table,pave:paving(hall),scenery:dress&&((ctx)=>dress(ctx,k)),
+   art.hall={table:k.table,pave:paving(hall),wilds,scenery:dress&&((ctx)=>dress(ctx,k)),
     ...(dress?terraces(name,k,rng(hall.seed+hall.floor*431)):{}),
-    fortify:ctx=>fortify(ctx,k),dress:actor=>outfit(actor,hall,k)};
-   art.u.hallPaint={value:sheet(name,k,hall.siege)};
+    field:hall.diorama&&(ctx=>fieldDecor(ctx,k)),fortify:ctx=>fortify(ctx,k),dress:actor=>outfit(actor,hall,k)};
+   art.u.hallPaint={value:sheet(name,k,hall.siege||hall.diorama)};
    const paint=art.paint,water=art.water.material;
    paint.userData.beastFinish=textiles;
    paint.fragmentShader='uniform sampler2D hallPaint;\n'+paint.fragmentShader;
    const anchor='c+=energy*.47';
    if(!water.fragmentShader.includes(anchor))throw Error('Missing water lighting pass');
-   const pools=!hall.siege&&board.pools?.length;
+   const pools=!hall.siege&&!hall.diorama&&board.pools?.length;
    if(pools){
     art.u.blackWater={value:poolMask(board)};
     water.fragmentShader='uniform sampler2D blackWater;\n'+water.fragmentShader;

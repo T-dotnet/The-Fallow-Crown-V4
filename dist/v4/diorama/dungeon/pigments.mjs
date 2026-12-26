@@ -1,6 +1,29 @@
 // Shared dyes for the case, paving, water, stained glass and the garrison.
 // The order within a group is shadow, body, high light.
 export const pigments={
+ swamp:{
+  table:{shade:'061c27',light:'116b60',enamel:'37b396'},
+  ground:['44575b','788c7e','bdc7a8'],edge:['153534','187763','b6f589'],
+  cloth:['0b2f3c','125c53','9fda7e'],pool:['021d28','188279'],glint:'b9ff9b',ink:'0b2729',
+  turf:['163d39','385939','648248','b4b868']
+ },
+ forest:{
+  table:{shade:'0c2529',light:'637531',enamel:'a48134'},
+  ground:['665e49','ad9775','e5d9ae'],edge:['392e23','a03519','ffcd64'],
+  cloth:['401b19','ae311c','ffc85e'],pool:['092e37','2b9991'],glint:'ffe294',ink:'252d26',
+  turf:['26472f','557538','92a948','d29537']
+ },
+ desert:{
+  table:{shade:'251532',light:'964529',enamel:'df9336'},
+  ground:['93633c','c99c68','efd49c'],edge:['122d47','115481','4de3e1'],
+  cloth:['0a2843','126386','92ffdc'],pool:['063a4c','0aa99c'],glint:'ffd166',ink:'3f2524',
+  turf:['475728','778a3a','9dab4d','e5c968']
+ },
+ ship:{
+  table:{shade:'0a1029',light:'4d376c',enamel:'73579c'},
+  ground:['384157','596479','9ba6ac'],edge:['291539','803050','ffc175'],
+  cloth:['271432','7c1745','f07f79'],pool:['061231','075978'],glint:'84ffeb',ink:'1b1933'
+ },
  crypt:{
   table:{shade:'091422',light:'245961',enamel:'51c6b4'},
   ground:['4d6969','78958c','b6c6b2'],edge:['153f45','246764','7ad4b7'],

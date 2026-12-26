@@ -3,6 +3,7 @@
 import {dungeonBoard,dice} from './generator.mjs';
 import {boons,boon,stacks,lastFloor,bossFloors} from './bestiary.mjs';
 import {siegeBoard} from '../siege/board.mjs';
+import {dioramaBoard,playable} from '../siege/fields/battles.mjs';
 import {trials,recordFloor,recordRun} from '../trials/record.mjs';
 
 export const drawer='fallow.dungeon.1';
@@ -139,6 +140,8 @@ export function heldFloor(memory){
 }
 // The page's own hall: the current run's, or a named one for a preview.
 export function hall(params){
+ if(params?.has('diorama'))return dioramaBoard(params.get('diorama'));
+ if(playable.includes(params?.get('siege')))return dioramaBoard(params.get('siege'));
  if(params?.has('siege'))return siegeBoard(params.get('siege')||'keep');
  const run=openRun().run,seed=Number(params?.get('seed')),floor=Number(params?.get('floor'));
  if(params?.has('capture')&&Number.isSafeInteger(seed)&&floor>=1)return dungeonBoard(seed,floor);

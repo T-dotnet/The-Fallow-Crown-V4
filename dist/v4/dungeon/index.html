@@ -44,7 +44,7 @@
 <script type="module">
  const load=document.getElementById('load');
  const q=new URLSearchParams(location.search);
- const castle=q.has('siege')||q.has('sieges');
+ const castle=q.has('siege')||q.has('sieges')||q.has('diorama');
  if(castle)load.querySelector('h1').textContent='Castle Siege';
  try{
   const {begin}=await import('/dungeon/arrival.mjs');

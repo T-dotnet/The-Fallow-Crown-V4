@@ -5,6 +5,7 @@ __pycache__/
 .env
 .env.*
 /outputs/
+/generated_images/
 /.impeccable/
 *.sqlite3
 *.sqlite3-*

@@ -50,8 +50,8 @@ const closed=['/v2/main.mjs','/lantern/battle.mjs'];
 // The dungeon's halls and figures travel with its own page only. The chapter
 // list reads the run and the plan of each floor.
 const below=['land','strikes','lord','guise','bodies/index'].map(f=>'/dungeon/'+f+'.mjs');
-// The four castles and the workshop for the halls are used only by works.js.
-below.push('/siege/land.mjs',V+'dungeon/studio.mjs');
+// Castle and field scenery and the workshop for the halls only run in works.js.
+below.push('/siege/land.mjs','/siege/fields/battle.mjs',V+'dungeon/studio.mjs');
 const starts={
  '/v2/menu/menu.mjs':'menu','/v4/cover.mjs':'cover','/prologue/player.mjs':'prologue','/v2/map/map.mjs':'map','/v2/acts/atlas.mjs':'chapters','/v2/jobs/jobs.mjs':'jobs','/v2/diary/book.mjs':'diary',
  '/v2/show/player.mjs':'show','/v2/scene/player.mjs':'scene','/v3/summons/gallery.mjs':'summons','/varda/main.mjs':'varda','/varda/loading.mjs':'curtain','/lantern/main.mjs':'lantern'
@@ -89,6 +89,7 @@ const bundle=(entryPoints,{imports={},scopes={}},{shut=[],...rest})=>esbuild.bui
   b.onResolve({filter:/^[./]/},a=>{
    if(a.kind==='entry-point')return;
    let t=(a.path[0]==='/'?a.path:P.resolve(a.resolveDir.slice(D.length)||'/',a.path)).split('?')[0];const from=a.importer.slice(D.length);
+   if(t==='/shrine/vendor/three.module.min.js')return {path:'./three.js',external:true};
    const scope=Object.keys(scopes).filter(s=>from.startsWith(s)).sort((x,y)=>y.length-x.length).find(s=>scopes[s][t]);
    t=scope?scopes[scope][t]:imports[t]||t;
    return shut.includes(t)?{path:t,namespace:'shut'}:{path:D+t};
@@ -167,6 +168,11 @@ put('/game/gallery.html','<!doctype html><title>Dioramas</title><script>{const g
 put('/index.html',read(C+'shell.html'));
 for(const f of fs.readdirSync(D+C+'cards'))put('/cards/'+f,fs.readFileSync(D+C+'cards/'+f));
 
+// Use one local copy of Three across all scenes. Keeping the library out of
+// each entry leaves room for full-size field previews and saves repeat loads.
+await esbuild.build({entryPoints:{three:D+'/shrine/vendor/three.module.min.js'},
+ bundle:true,format:'esm',target:'es2022',minify:true,legalComments:'none',outdir:O+'/js',
+ banner:{js:'/*! '+read('/shrine/vendor/three.LICENSE.txt')+' */'}});
 await bundle(Object.fromEntries(Object.entries(starts).map(([f,k])=>[k,f])),screenSwap,{minifyIdentifiers:true,shut:[...closed,...below]});
 await bundle({arrival:'/v2/acts/arrival.mjs',descent:'/dungeon/arrival.mjs'},{},{});
 await bundle({'ward-curtain':'/varda/loading.mjs'},swapOf('ward'),{});
@@ -189,13 +195,9 @@ for(const f of files)if(!f.startsWith(C)&&!idle.test(f))put(f,fs.readFileSync(D+
 }
 
 // Keep the large prints in dist. The portable edition has 256 MiB for
-// the entire campaign, including its 21 new full-screen illustrations.
+// the entire campaign, including 25 full-screen illustrations.
 const arrivals=['/dungeon/arrivals','/siege/arrivals'];
 execFileSync('python3',['-c',"import sys\nfrom PIL import Image\nfor f in sys.argv[1:]:\n i=Image.open(f).convert('RGB');i.thumbnail((1280,720),Image.LANCZOS);i.save(f,'WEBP',quality=85,method=5)",...arrivals.flatMap(dir=>fs.readdirSync(O+dir).map(f=>O+dir+'/'+f))]);
-
-// Keep the wide Harrow Keep card at full size. The other castles sit three
-// across on desktop and share a smaller print size on the portrait sheet.
-execFileSync('python3',['-c',"import sys\nfrom PIL import Image\nfor f in sys.argv[1:]:\n i=Image.open(f).convert('RGB');i.thumbnail((720,540),Image.LANCZOS);i.save(f,'WEBP',quality=90,method=5)",...['gate','abbey','falls'].map(f=>O+'/siege/art/'+f+'.webp')]);
 
 // ---- Packs ----
 // One page may carry 512 files. Spoken lines and effects that are wanted
@@ -215,15 +217,15 @@ const shelf=(dir,group,format)=>{
  }
 };
 const every=(tag,n)=>{let i=0;return ()=>tag+'-'+Math.floor(i++/n)},first=n=>n.split('-')[0],weight=f=>fs.statSync(O+f).size;
-shelf('/lantern/voices',n=>'voices-'+first(n));shelf('/v3/heroic/voices',n=>'heroic-'+first(n));shelf('/shrine/sound/dialogue',every('films',10));
+shelf('/lantern/voices',n=>'voices-'+first(n));shelf('/v3/heroic/voices',n=>'heroic-'+first(n));shelf('/shrine/sound/dialogue',every('films',20));
 shelf('/shrine/sound',n=>/ambient|music|theme/.test(n)||weight('/shrine/sound/'+n+'.mp3')>2e5?'':'effects');
-shelf('/shrine/art/diary',every('diary',9));shelf('/v4/art/diary',every('faces',9));shelf('/v4/art/cards/diary',every('foes',9));shelf('/v4/art/thumbs',every('views',6));shelf('/cards',every('cards',6));// The castle pictures ride on the last portrait sheet: no file to spare.
-const depths=every('depths',16);shelf('/dungeon/portraits',depths);shelf('/siege/art',depths);
-// Larger portrait sheets free six slots for the early loader and five
-// packs. The larder can read the WebPs by byte offset like voice lines,
-// without decoding a contact sheet or drawing it through a canvas.
+shelf('/shrine/art/diary',every('diary',9));shelf('/v4/art/diary',every('faces',9));shelf('/v4/art/cards/diary',every('foes',9));shelf('/v4/art/thumbs',every('views',6));shelf('/cards',every('cards',6));
+shelf('/dungeon/portraits',every('depths',16));
+// Read the board views and loading prints by byte offset, retaining the
+// native board resolution with no second pass through a contact sheet.
+shelf('/siege/art',()=>'battlefields','bin');
 shelf('/dungeon/arrivals',name=>'floors-'+Math.floor((Number(name.split('-')[1])||0)/4),'bin');
-shelf('/siege/arrivals',()=>'castles','bin');
+shelf('/siege/arrivals',name=>['swamp','forest','ship','desert'].includes(name)?'fields':'castles','bin');
 const list={},sheetsOf={};
 for(const [pack,items] of Object.entries(packs)){
  if(pack.endsWith('.webp')){sheetsOf[pack]=items;continue}

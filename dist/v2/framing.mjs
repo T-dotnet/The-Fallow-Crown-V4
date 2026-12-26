@@ -48,6 +48,11 @@ export function frameCourt(w,h,cam,bounds={}){
  // into the clear space between the two HUD panels in the opening view.
  if(model&&(campaign||!glassfen)){
   high=Math.max(high,profiles.silhouette(model,c,s,cv,sv));
+  // A bowsprit or branch may reach beyond the bevel of a field tray.
+  if(model.fitPeaks)for(const [x,,z] of model.peaks){
+   const px=x*c-z*s;
+   west=Math.min(west,px-.22);east=Math.max(east,px+.22);
+  }
  }else if(glassfen&&!campaign){
   const front=smooth(.28,.92,c),portraitLift=portrait?.99:short?.4:.81;
   const peak=5.08*cv-(2.02*s-3.68*c)*sv-(1-portraitLift)*.94*front;

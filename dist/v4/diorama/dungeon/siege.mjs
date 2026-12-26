@@ -5,6 +5,7 @@ import {PI,TAU,arc,shift,sin,cos,zero,rng,smooth,STONE,METAL,GLAZE,WOOD,gold,gil
 import {arch,ray,strut,stamp,crag} from '../../../shrine/road-craft.mjs';
 import {rim,firepot} from '../../../lantern/land-tools.mjs';
 import {sides,cord,disk,lamp,ivy,seal,rose,standard,path} from './goldwork.mjs';
+import {battlements} from './battlements.mjs';
 
 const iron='333241',steel='525661',oak='593425',lime=['b3a590','897b75','aca194','c9b99f'];
 function gateLeaf(m,s,k){
@@ -155,7 +156,7 @@ function bastions(ctx,k,r,keep){
 function camp(ctx,k,r){
  // Pavilions pitched on the two strips of empty shore beyond the camp.
  for(const s of sides){
-  ctx.landmark('Diorama · Supply pavilion '+s,[s*11.38,.064,11.473],m=>{
+  ctx.landmark('Diorama · Supply pavilion '+s,[s*11.18,.064,12.58],m=>{
    crag(m,r,[0,.33,0],2.989,2.42,.8,'57664c',true);
    const p=[0,.293,0];
    m.lathe(p,[[0,1.14,.88],[.802,1.01,.74],[.924,1.247,.941],[1.278,.727,.55],[1.861,.059,.05]],
@@ -198,6 +199,7 @@ export function fortify(ctx,k){
  }
  if(place==='abbey')monastery(ctx,k,r,fit);
  if(place==='falls')cascades(ctx,k,r);
+ battlements(ctx,k);
 }
 
 function blossoms(m,r,p,w,colours){

@@ -58,7 +58,7 @@ async function earlier(art,units,s){
 export async function makeScene(canvas,state,step=()=>{}){
  const art=await makePaint(canvas,courtFinish),{u}=art;
  step('paint');
- const {buildLand}=await (board.dungeon?.siege?import('../siege/land.mjs'):board.dungeon?import('../dungeon/land.mjs'):board.heroic?(
+ const {buildLand}=await (board.dungeon?.siege?import('../siege/land.mjs'):board.dungeon?.diorama?import('../siege/fields/battle.mjs'):board.dungeon?import('../dungeon/land.mjs'):board.heroic?(
   board.id==='quarry'?import('../v3/heroic/kamen-land.mjs'):
   board.id==='rimeway'?import('../v3/heroic/iney-land.mjs'):
   board.id==='daybreak'?import('../v3/heroic/hunger-land.mjs'):

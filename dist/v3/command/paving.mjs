@@ -11,7 +11,11 @@ function flight(b,a,next,{lantern,varda}){
  const stair=b.stair?.(a.id,next.id);
  // Sizes come from each terrain builder. Offset the vertical stroke
  // slightly towards the low landing to clear the projecting metal lip.
- if(lantern){
+ if(b.dungeon?.diorama){
+  // Cut steps on dressed stone, a grassy slope on open ground.
+  if(stair)return a.paved||next.paved?{n:3,start:.23,end:.5,lip:true}:{start:.16,end:.5,ramp:true};
+  if(a.kind==='water')return {n:3,start:.239,end:.48,lip:true};
+ }else if(lantern){
   if(b.ferries)return {n:h>.55?5:3,start:.14,end:.484};
   if(stair){
    if(b.ramps.some(([low,high])=>low===a.id&&high===next.id))
@@ -68,7 +72,7 @@ function landing(b,a,region){
    else for(let j=0;j<n;j++){
     const d=start+(end-start)*j/(n-1);
     const y=a.y+(top-a.y)*j/n,next=a.y+(top-a.y)*(j+1)/n;
-    strip(d,d,y,next);
+    if(!t.lip||j<n-1)strip(d,d,y,next);
     if(j<n-1)strip(d,start+(end-start)*(j+1)/(n-1),next,next);
    }
    strip(end,.5,top,top);

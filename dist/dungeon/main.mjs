@@ -5,6 +5,7 @@ import {destination} from './arrival.mjs';
 import {openRun,openFloor,heldFloor,drawer} from './run.mjs';
 import {everyone} from './crew.mjs';
 import {openSiege} from '../siege/run.mjs';
+import {openBattle} from '../siege/fields/record.mjs';
 
 const q=new URL(location.href).searchParams;
 const root=document.getElementById('folio'),load=document.getElementById('load');
@@ -42,7 +43,7 @@ async function play(){
  step(load,'hud');
  const [{playBattle},{battleSettings},{profile,kit}]=await Promise.all([import('../lantern/battle.mjs'),import('../v2/preferences.mjs'),company(team?.split(',')),
   ...['hud','overlay','battle'].map(name=>file('../lantern/'+name+'.css'))]);
- const alone=siege?openSiege(kit,{place:hall.place}):single&&openFloor(single,kit);
+ const alone=hall.diorama?openBattle(hall.diorama,kit):siege?openSiege(kit,{place:hall.place}):single&&openFloor(single,kit);
  if(!capture&&!alone&&!dungeon.enter())throw Error('The run could not be saved.');
  document.title=(siege?chapter.subtitle:'Floor '+hall.floor)+' · '+chapter.title+' · The Fallow Crown';
  Object.assign(document.body.dataset,{version:'2',page:'battle',chapter:'dungeon'});
@@ -55,12 +56,12 @@ async function play(){
   step:name=>step(load,name),go:to=>alone?location[to==='again'?'reload':'assign'](siege?here({sieges:''}):route('/v2/acts/')+'#floor-'+single):location.replace(here())});
  addEventListener('pagehide',()=>cleanup?.(),{once:true});
 }
-// Four strongholds, each with its own picture and its own saved battle.
+// Four strongholds and four field battles, each with a separate save.
 async function choose(){
  step(load,'hud');
  const [{mountSieges}]=await Promise.all([import('../siege/choose.mjs'),file('../siege/choose.css')]);
  document.body.dataset.page='sieges';document.title='Castle Siege · The Fallow Crown';
- mountSieges(root,{title,open:place=>here({siege:place})});
+ mountSieges(root,{title,open:place=>here({siege:place}),enter:id=>here({diorama:id})});
  opened();
 }
 async function floor(){

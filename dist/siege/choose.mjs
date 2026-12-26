@@ -1,16 +1,21 @@
-// The four sieges on one page. A battle that waits is offered first by name.
+// The four sieges on one page, and four battles in the open under them.
+// A battle that waits is offered first by name.
 import {sites} from './board.mjs';
 import {waiting} from './run.mjs';
+import {fields} from './fields/battles.mjs';
+import {shelf} from './fields/record.mjs';
 
 const wide='Four times the size of the others';
-export function mountSieges(root,{title,open}){
+const card=({href,mark,image,small,title,aim,on,won})=>'<li><a href="'+href+'" '+mark+'><img src="'+image+'" alt="" width="960" height="720">'+
+ '<span class="words"><small>'+small+(won?' · Won':'')+'</small><strong>'+title+'</strong><span class="aim">'+aim+'</span>'+
+ '<b>'+(on?'Continue':won?'Play again':'Start')+'</b></span></a></li>';
+export function mountSieges(root,{title,open,enter}){
+ const held=shelf(),art=path=>new URL(path,import.meta.url).href;
  root.className='sieges';root.setAttribute('aria-labelledby','sieges-title');
- root.innerHTML='<header><h1 id="sieges-title">Castle Siege</h1><a class="back" href="'+title+'">Title</a></header><ul>'+
-  Object.entries(sites).map(([id,d])=>{
-   const on=waiting(id);
-   return '<li><a href="'+open(id)+'" data-place="'+id+'"><img src="'+new URL('./art/'+id+'.webp',import.meta.url).href+'" alt="" width="960" height="720">'+
-    '<span class="words"><small>'+d.subtitle+(id==='keep'?' · '+wide:'')+'</small><strong>'+d.title+'</strong><span class="aim">'+d.aim+'</span>'+
-    '<b>'+(on?'Continue':'Start')+'</b></span></a></li>';
-  }).join('')+'</ul>';
- (root.querySelector('a[data-place="'+(Object.keys(sites).find(id=>waiting(id))||'gate')+'"]'))?.focus({preventScroll:true});
+ root.innerHTML='<header><h1 id="sieges-title">Castle Siege</h1><a class="back" href="'+title+'">Title</a></header><ul class="strongholds">'+
+  Object.entries(sites).map(([id,d])=>card({href:open(id),mark:'data-place="'+id+'"',image:art('./art/'+id+'.webp'),small:d.subtitle+(id==='keep'?' · '+wide:''),title:d.title,aim:d.aim,on:waiting(id)})).join('')+
+  '</ul><h2>Field battles</h2><ul class="fields">'+
+  Object.entries(fields).map(([id,d])=>card({href:enter(id),mark:'data-field="'+id+'"',image:art('./art/'+id+'.webp'),small:d.subtitle,title:d.title,aim:d.aim,on:!!held.battles[id],won:held.won.includes(id)})).join('')+'</ul>';
+ const place=Object.keys(sites).find(id=>waiting(id)),field=Object.keys(held.battles)[0];
+ root.querySelector(!place&&field?'a[data-field="'+field+'"]':'a[data-place="'+(place||'gate')+'"]')?.focus({preventScroll:!!place||!field});
 }

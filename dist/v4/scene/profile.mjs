@@ -32,6 +32,7 @@ export async function profileFor(board,{encounter,gallery}){
  if(encounter==='glassfen')return glassfen;
  if(!encounter)return choir;
  if(encounter==='lantern'||encounter==='dungeon'){
+  if(board.dungeon?.diorama)return (await import('../../siege/fields/battle.mjs')).tray(board);
   if(quarryDisplay(board))return quarry;
   return (await import('./heights.mjs')).heightsProfile(board);
  }

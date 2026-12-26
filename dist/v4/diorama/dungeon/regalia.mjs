@@ -228,7 +228,116 @@ export function outfit(actor,hall,k){
   });
  };
  shapes?.(on,k,guard?.keeper);
+ const place=hall.diorama||hall.place;
+ if(place)livery(place,type,on,k,guard?.keeper);
 }
+
+// Fixed to the moving joint of each figure, in its rest pose. Each guard
+// carries a motif from the landmark it protects.
+function livery(place,type,on,k,keeper){
+ if(type==='crownlessKnight'){
+  on('Hanging crown',m=>{
+   if(place==='ship'){
+    // A black cocked hat with a scalloped gold braid and a sea-glass anchor.
+    const brim=(t,v)=>{
+     const a=t*TAU,r=.19+v*(.193-.047*cos(a*3));
+     return arc(zero,a,r,.074+v*(.111+.096*cos(a*3)));
+    };
+    for(let i=0;i<30;i++){
+     const a=i/30,b=(i+1)/30;
+     m.quad(brim(a,0),brim(a,1),brim(b,1),brim(b,0),'212139',CLOTH);
+    }
+    for(const v of [.83,1])m.tube(path(30,t=>brim(t,v)),.012,gilt,METAL,5);
+    const p=[0,.203,.33];
+    m.ring(p,.028,.046,k.glint,GLOW,12,'xy');
+    strut(m,p,shift(p,0,-.157),.015,gilt);
+    m.tube(path(8,t=>shift(p,.16*(t-.5),-.152+.061*(2*t-1)**2)),.014,gilt,METAL,5);
+    for(let i=0;i<3;i++)feather(m,[.208,.17,.029],[.527-.108*i,.352+.118*i,-.199],.087,i===1?k.glint:k.cloth[2]);
+   }else{
+    // Fans of blue swallow feathers on the Voivode, red on the captain.
+    for(const s of sides)for(let i=0;i<4;i++){
+     const p=[s*.138,.074,-.105];
+     feather(m,p,shift(p,s*(.137+.087*i),.57-.086*i,-.127),.08,i===3?ivory:k.cloth[i%2+1]);
+    }
+   }
+  });
+  on('Empty plate',m=>mantle(m,[0,.501,-.262],.472,.973,.278,k));
+ }
+ if(type==='hollowUsher'&&place==='abbey')on('Door frame',m=>{
+  // The abbot wears a cloisonné mitre with a bell on each ribbon.
+  const p=[0,1.119,.033];
+  m.lathe(p,[[0,.165,.096],[.17,.23,.106],[.256,.196,.1],[.438,.016,.027]],k.cloth[1],ENAMEL,12);
+  for(const s of sides){
+   m.tube([shift(p,s*.16,0,.026),shift(p,s*.172,.217,.078),shift(p,0,.441,.027)],.019,gold,METAL,5);
+   const pin=shift(p,s*.244,.117);
+   m.tube([shift(p,s*.127,.109),pin,shift(pin,0,-.196)],.013,gilt,METAL,5);
+   m.lathe(shift(pin,0,-.316),[[0,.078],[.028,.057],[.098,.041],[.123,.013]],gold,METAL,10);
+   m.oval(shift(pin,0,-.322),[.026,.041,.026],k.glint,GLOW,7,5);
+  }
+  seal(m,shift(p,0,.183,.111),.108,k);
+ });
+ if(type==='starReader'&&place==='falls'&&keeper)on('Telescope',m=>{
+  // A water clock of teardrops around the lens.
+  for(let i=0;i<8;i++){
+   const p=ray([0,0,-.162],.43,PI/4*(i+.5)),q=ray(p,.203,PI/4*(i+.5));
+   m.rod(p,q,.061,.001,k.cloth[2],ENAMEL,7);
+   m.oval(p,[.047,.057,.044],k.glint,GLOW,7,5);
+  }
+ });
+ if(type==='drownedBell'&&place==='swamp')on('Bell',m=>{
+  // Reeds have taken root in the handle. The open marsh lily faces front.
+  for(const s of sides)for(let j=0;j<4;j++){
+   const a=[s*.227,.722,-.051],b=[s*(.226+.102*j),1.457-.153*j,-.124];
+   m.tube([a,shift(lerp(a,b,.6),-s*.057,.062),b],[.026,.018,.012],'697644',HORN,6);
+   m.rod(b,shift(b,s*.039,.129),.044,.028,j%2?'9a4e26':'d38031',HORN,8);
+  }
+  const p=[0,.913,.162];
+  m.rod([0,.672,.11],p,.041,.029,'546238',HORN,7);
+  for(let i=0;i<10;i++){
+   const q=ray(p,i%2?.198:.243,i*PI/5,i%2?.062:0);
+   m.tube([p,lerp(p,q,.66),q],[.019,.058,.002],i%2?'f5ceba':'fff3e1',ENAMEL,6);
+  }
+  m.oval(shift(p,0,0,.045),[.078,.078,.054],gold,METAL,9,5);
+ });
+ if(type==='ploughman'&&place==='forest')on('Ox skull',m=>{
+  // Oak tines mirror the white stag on the forest arch.
+  for(const s of sides){
+   const b=[s*.479,.442,-.144],q=[s*.669,.724,-.128];
+   m.tube([b,shift(b,s*.145,.085),q,shift(q,-s*.073,.174,-.067)],[.053,.052,.034,.002],ivory,HORN,7);
+   for(let j=0;j<2;j++)thorn(m,shift(q,0,-j*.133),shift(q,s*(.132+j*.028),.132-j*.153),.033);
+   for(let i=0;i<3;i++){
+    const p=shift(b,s*.117,i*.026);
+    feather(m,p,shift(p,s*(.211-.034*i),-.176+.085*i,.033),.042,i%2?'688247':'c85229');
+   }
+  }
+ });
+ if(type==='graveHeron'&&(place==='swamp'||place==='forest'||place==='falls')){
+  on('Winding sheet',(m,s)=>{
+   for(let i=0;i<3;i++){
+    const p=[s*.09,.046,-.034],q=[s*(.691-.062*i),.137-.189*i,-.355-.108*i];
+    feather(m,p,q,.068,i===1?k.cloth[1]:k.cloth[2]);
+   }
+  });
+ }
+ if(place==='desert'){
+  if(type==='titheTaker')on('Collector’s mask',m=>{
+   // Lapis headcloth, sunrise fan and the key to the buried door.
+   for(const s of sides)for(let i=0;i<3;i++){
+    feather(m,[s*.101,.123,-.033],[s*(.42-.079*i),.312+.118*i,-.071],.081,i%2?k.edge[2]:k.edge[1]);
+    scale(m,[s*(.162+.036*i),.064,.026],[s*(.198+.053*i),-.284+.061*i,.083],.041,i%2?gold:k.edge[1],ENAMEL);
+   }
+   seal(m,[0,.31,.069],.124,k);
+   const p=[-.182,-.056,.118];
+   m.ring(p,.05,.077,gilt,METAL,12,'xy');
+   m.rod(shift(p,0,-.068),shift(p,0,-.322),.021,.021,gold,METAL,7);
+   for(const h of [.246,.31])m.box(shift(p,-.034,-h),[.088,.03,.044],gilt,METAL);
+  });
+  if(type==='anvilBeetle')on('Wing case',(m,s)=>{
+   for(let j=0;j<3;j++)feather(m,[s*.087,.21,-.254],[s*(.628-.11*j),.299+.085*j,-.521-.097*j],.105,j%2?k.edge[2]:k.edge[1]);
+  });
+ }
+}
+
 
 // Foundry sentries. Overlapping copper, clinker and refractory enamel.
 const foundry={

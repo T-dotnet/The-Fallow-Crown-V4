@@ -138,7 +138,7 @@ function court({r,k,art,board,landmark,make,updates}){
 }
 
 // ---- Things to touch
-function mechanisms(ctx){
+export function mechanisms(ctx){
  const {board:b,make,updates,k,r}=ctx,{task,floor,keeper}=b.dungeon;
  const after=e=>e?.frame;
  const live=(id,fn)=>updates.push((t,s,v,still,clip)=>{
