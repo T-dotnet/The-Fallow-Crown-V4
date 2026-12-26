@@ -7,7 +7,7 @@ import {company} from '/v4/company/campaign.mjs';
 import {titleDestinations} from '/v2/menu/resume.mjs';
 import {formation as lineup,memberFor} from '/v4/company/formation.mjs';
 import {personalOptions} from '/v4/company/equipment.mjs';
-import {skillPanel} from './skills.mjs';
+import {artIcon,skillPanel} from './skills.mjs';
 import {editFormation} from './formation.mjs';
 import {ledger,learn,setFinal,forge} from '/v4/company/progress.mjs';
 import {palettes,colour,saveColour} from '/v4/company/skins.mjs';
@@ -127,7 +127,7 @@ function moves(){
  if(body.dataset.view==='unavailable')return '';
  const arts=person(ui.pick).arts;
  return '<div class="c-moves" role="group" aria-label="Watch a move"><button type="button" data-act="play" data-val="strike">'+icon('strike')+'<span>'+(person(ui.pick).technique||'Strike')+'</span></button>'+
-  arts.map(a=>'<button type="button" data-act="play" data-val="'+a.id+'">'+icon(a.id)+'<span>'+a.label+'</span></button>').join('')+'</div>';
+  arts.map(a=>'<button type="button" data-act="play" data-val="'+a.id+'">'+artIcon(a.id)+'<span>'+a.label+'</span></button>').join('')+'</div>';
 }
 function row({act,val,on,art,small,title,text,tag,off}){
  const inner='<i>'+art+'</i><span>'+(small?'<small>'+small+'</small>':'')+'<b>'+title+'</b>'+
@@ -152,7 +152,7 @@ function skills(){
  const h=person(ui.pick);
  if(ui.pick!=='mara'){
   const play=body.dataset.view==='relief';
-  const actions=h.arts.map(a=>row({act:play?'play':'',val:a.id,art:icon(a.id),title:a.label,text:a.description,tag:a.focus+' Focus'})).join('');
+  const actions=h.arts.map(a=>row({act:play?'play':'',val:a.id,art:artIcon(a.id),title:a.label,text:a.description,tag:a.focus+' Focus'})).join('');
   return {html:'<h3>'+h.technique+'</h3><p class="c-text">'+h.description+'</p><div class="c-list c-arts">'+actions+'</div>',
    hint:play?'Select a skill to watch it.':''};
  }

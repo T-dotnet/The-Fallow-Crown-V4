@@ -8,7 +8,10 @@ import {icon} from '../../../shrine/icons.mjs';
 import {availableJobs} from './access.mjs';
 
 const names={active:'Extra signature',trait:'Trait',finalSkill:'Final skill'};
-const marks=[['','heart','sanctuary','leaf','lantern','sun','beacon','sunburst'],['','sword','warden','duelist','mason','lancer','sun','lightning'],['','ember','magic','censer','beacon','hearth','sunburst','phoenix']];
+const marks=[['','heart','sanctuary','leaf','lantern','sun','beacon','sunburst'],['','sword','warden','duelist','mason','lancer','sun','lightning'],['','ember','magic','censer','beacon','fireproof','sunburst','pyre']];
+// The battle orders and the heraldic atlas use different names for these moves.
+const artNames={pin:'arrow',mend:'heart',dressing:'balm',hammer:'mallet'};
+export const artIcon=id=>icon(artNames[id]||id);
 const coords=[[50,11],[27,37],[73,37],[17,63],[50,63],[83,63],[30,89],[70,89]];
 const mark=s=>s.key?icon(marks[s.key.split('.')[1]][s.key.split('.')[2]]):icon(s.id);
 const describe=s=>s.key?s.description:skillText(s.id)||s.description;

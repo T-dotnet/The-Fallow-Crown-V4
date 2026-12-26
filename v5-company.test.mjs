@@ -148,3 +148,15 @@ test('Training from another school only offers eligible learned skills and uses 
  assert.equal(next.jp.cantor,0);
  assert.equal(skillPanel(next,ui,camp).run,undefined);
 });
+
+test('Every skill path and companion move has artwork in the company sheet',async()=>{
+ const {artIcon,skillPanel}=await import('./dist/v4/diorama/company/skills.mjs');
+ const {heroes}=await import('./dist/v2/show/rehearsal.mjs');
+ for(const hero of heroes)for(const {id} of hero.arts)assert.doesNotMatch(artIcon(id),/sigil-info/,id);
+ const p=roster();
+ for(const path of [0,1,2]){
+  const panel=skillPanel(p,{learn:true,path,node:0},null);
+  assert.doesNotMatch(panel.html,/sigil-info/);
+ }
+ for(const job of rules.jobs)for(const {id} of job.skills)assert.doesNotMatch(artIcon(id),/sigil-info/,id);
+});
