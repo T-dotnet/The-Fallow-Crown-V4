@@ -1,11 +1,13 @@
 // Point this at a local HTTP server hosting the output of stage-diorama.mjs.
 // Each real battle gets its own save drawer. Use --canvas to disable WebGL,
+// --orders to move one hero and undo the move,
 // FILTER='^act-ford$' for one route or QA_DIR for screenshots and a JSON report.
 const {chromium}=require('playwright');
 const {mkdirSync,writeFileSync}=require('node:fs');
 const assert=require('node:assert/strict');
 const base=process.argv[2]||'http://127.0.0.1:8000/';
 const canvas=process.argv.includes('--canvas'), filter=new RegExp(process.env.FILTER||'.');
+const orders=process.argv.includes('--orders');
 // Mesa's surfaceless driver is also useful on Linux hosts without a GPU.
 const mesa=!canvas&&process.env.QA_GL==='mesa';
 const out=process.env.QA_DIR;
@@ -30,6 +32,49 @@ async function battles(){
  for(const [key,{title}] of Object.entries(sites))maps.push({id:'siege-'+key,title,route:'dungeon?siege='+key});
  for(const [key,{title}] of Object.entries(outdoors))maps.push({id:'field-'+key,title,route:'dungeon?diorama='+key});
  return maps.map(m=>({...m,route:m.route.replace(/^([^?]+)/,'$1.html')}));
+}
+// Use the accessible controls in both battle engines. The first cycles a
+// cursor before previewing. The second previews a target immediately.
+async function checkMove(page){
+ const button=id=>page.locator('#dock [data-do="'+id+'"]');
+ const activate=locator=>width<=560?locator.tap():locator.click();
+ const actor=page.locator('#dock [data-do=details][data-hero]');
+ // The desktop rail hides the square visually but keeps it in the label.
+ const stats=()=>actor.getAttribute('aria-label');
+ const square=label=>label.match(/\b[A-Z]\d{1,2}\b/)?.[0];
+ const preview=async()=>{
+  await page.locator('#court').focus();
+  await page.keyboard.press('m');
+  await page.keyboard.press(']');
+  if(!await button('confirm').isVisible())await page.keyboard.press('Enter');
+  await button('confirm').waitFor();
+ };
+ const finish=async()=>{
+  await page.locator('#beats [data-do=skip]').evaluateAll(buttons=>buttons[0]?.click());
+  await button('guard').waitFor();
+ };
+ const before=await stats();
+ await preview();
+ await activate(button('cancel'));
+ await button('guard').waitFor();
+ assert.equal(await stats(),before,'Cancel changed the active hero');
+ await preview();
+ await activate(button('confirm'));
+ await finish();
+ await button('undo').waitFor();
+ const moved=await stats();
+ const from=square(before),to=square(moved);
+ assert.ok(from&&to&&from!==to,'Move did not change the hero’s square');
+ // The Choir uses one move and one action instead of AP.
+ if(before.includes(' AP')){
+  const points=label=>Number(label.match(/(\d+) of \d+ AP/)?.[1]);
+  assert.equal(points(moved),points(before)-1,'Move should cost one AP');
+ }else assert.ok(moved.includes('Action left'),'The hero should still have an action');
+ await activate(button('undo'));
+ await finish();
+ await button('undo').waitFor({state:'hidden'});
+ assert.equal(await stats(),before,'Undo did not restore the hero’s position and resources');
+ return {from,to,undo:true};
 }
 async function check(browser,{id,route,title,group,dialogue}){
  const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',deviceScaleFactor:1,
@@ -82,10 +127,11 @@ async function check(browser,{id,route,title,group,dialogue}){
   assert.equal(result.heroic,id.startsWith('heroic-'));
   result.guard=true;
   await shot();
+  if(orders)result.move=await checkMove(page);
  }catch(e){
   errors.push(e.message.slice(0,430));
   errors.push(page.url()+' '+await page.locator('body').innerText({timeout:2500}).then(s=>s.slice(0,260)).catch(()=>''));
-  if(!result.title)await shot().catch(()=>{});
+  if(!result.title||orders)await shot().catch(()=>{});
  }finally{await page.close()}
  return result;
 }

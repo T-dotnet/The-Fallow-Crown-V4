@@ -254,8 +254,10 @@ To check all 65 playable encounters, serve the packaged game and run the command
 
 ```sh
 node tools/qa/v5-battles.cjs http://127.0.0.1:8050/
-QA_SIZE=390x844 node tools/qa/v5-battles.cjs http://127.0.0.1:8050/ --canvas
+QA_SIZE=390x844 node tools/qa/v5-battles.cjs http://127.0.0.1:8050/ --canvas --orders
 ```
+
+Use `--canvas` to disable WebGL. Add `--orders` to either check to preview a move, cancel, move, and verify that Undo restores the hero’s square and resources. At phone widths these checks use touch controls for cancel, confirm and Undo.
 
 For a single map, set `FILTER='^act-ford$'`. On Linux, set `QA_GL=mesa` to run WebGL 2 through Mesa's software renderer. The default WebGL check uses SwiftShader.
 
