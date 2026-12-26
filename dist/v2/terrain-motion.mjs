@@ -78,7 +78,8 @@ export function motion(s,e){
   if(e.order==='sunder')target.shieldState='broken';
   if(e.order==='skin')target.skinned=true;
   if(e.loot.shield)target.shieldState='stolen';
-  if(e.loot.silver)target.purse=0;
+  // Hoisting the ship's papers also grants silver, but has no unit target.
+  if(e.order==='steal'&&e.loot.silver)target.purse=0;
   if(e.loot.blade)target.disarmed=true;
   q.loot={...q.loot};
   for(const [k,n] of Object.entries(e.loot))q.loot[k]+=n;
