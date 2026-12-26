@@ -86,21 +86,12 @@ function update(){
  badge.hidden=!amount;
  badge.textContent=amount;
  badge.setAttribute('aria-label',amount+' unread');
- const {prior,varda,lantern,latest,arrival,selected,company}=titleDestinations();
+ const {prior,varda,lantern,latest,arrival,selected}=titleDestinations();
  const state=latest||prior;
  // V4's title has no World Map entry.
  const map=$('#map');
  if(map)map.href=editionURL(latest?.map||(arrival?'/varda/?v=2':'/v2/map/'));
  $('#chapters').href=editionURL('/v2/acts/')+(selected?'#'+selected:'');
- // Use the same save family as Continue. A new company belongs to Act I.
- if(globalThis.__place&&document.documentElement.dataset.cinema==='v5'){
-  let link=$('#company-jobs');
-  if(!link){
-   link=document.createElement('a');link.id='company-jobs';link.textContent='Company & Jobs';
-   $('#new').after(link);
-  }
-  link.href=company;
- }
  $('#start').hidden=!state;
  $('#new').classList.toggle('primary',!state);
  $('#save').disabled=!state;

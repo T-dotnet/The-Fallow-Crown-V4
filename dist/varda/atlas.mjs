@@ -1,5 +1,5 @@
 import {isV5} from '../v5/film/edition.mjs';
-import {companyControl} from '../v5/map-company.mjs';
+import {companyControl,jobControl} from '../v5/map-company.mjs';
 import {companyLink} from '../v4/company/routes.mjs';
 import {route as editionURL,campaign3,isV4} from '../v3/routes.mjs';
 // The Act III road uses the painted camera and controls of Acts I and II.
@@ -76,7 +76,7 @@ function waymarks(ctx,c){
   ctx.wins.includes('lastkey')?link('nextAct',ward(ctx),'Act IV','right','cut volume-change','Act IV map'):
   link('previous',previousMap(ctx),'Act II','left','cut volume-change','Act II map');
  const select=ctx.edition==='1'?link('chapters',chapterAddress(ctx,c),'Chapter select','book','cut volume-change chapter-access'):'';
- if(isV5())return '<div class="map-links">'+select+swap+'</div>';
+ if(isV5())return '<div class="map-links">'+jobControl(ctx.link('jobs',c.id))+select+swap+'</div>';
  const party=['mara',...ctx.profile.party].map(id=>{
   const src=headshot(id)||(id==='mara'?'/shrine/art/mara.webp':'/shrine/art/ally-'+id+'.jpg');
   return '<img src="'+esc(src)+'" alt="">';

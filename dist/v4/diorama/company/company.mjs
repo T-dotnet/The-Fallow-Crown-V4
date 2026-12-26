@@ -2,17 +2,18 @@
 // Every number comes from the battle's own opening board, and every change is
 // saved through the campaign's own book, in this study's private drawer.
 import {availableJobs,memberTabs,canForge} from './access.mjs';
-import {jobPicker,figure} from './jobs.mjs';
+import {jobPicker} from './jobs.mjs';
 import {company} from '/v4/company/campaign.mjs';
 import {titleDestinations} from '/v2/menu/resume.mjs';
 import {formation as lineup,memberFor} from '/v4/company/formation.mjs';
 import {personalOptions} from '/v4/company/equipment.mjs';
-import {skillSlots} from '/v4/company/setup.mjs';
-import {tree,links,ledger,learn,setFinal,forge} from '/v4/company/progress.mjs';
+import {skillPanel} from './skills.mjs';
+import {editFormation} from './formation.mjs';
+import {ledger,learn,setFinal,forge} from '/v4/company/progress.mjs';
 import {palettes,colour,saveColour} from '/v4/company/skins.mjs';
 import {jewelArt} from '/v4/company/folios.mjs';
 import {heroes} from '/v2/show/rehearsal.mjs';
-import {gearText,perkText,skillText,deploy} from '/v2/acts/kit.mjs';
+import {gearText,deploy} from '/v2/acts/kit.mjs';
 import {travel} from '/v2/acts/profile.mjs';
 import {openCampaign} from '/varda/save.mjs';
 import {all as chaptersOf} from './chapters.mjs';
@@ -69,7 +70,7 @@ function tabsFor(id){
 }
 const first=new URLSearchParams(location.search);
 const ui={pick:cast().some(h=>h.id===first.get('pick'))?first.get('pick'):'mara',open:false,tab:'jobs',slot:'job',choice:'',learn:false,path:0,node:0,school:'',gem:'weapon',dye:-1,bench:false,swap:false,note:'',bad:false};
-let world,timer;
+let world,timer,inspect=false;
 
 // What the figure would bring to the next battle, with or without a trial.
 function kit(id,training){
@@ -87,15 +88,29 @@ const nameOf=id=>id==='mara'?'Mara Venn':person(id).fullName;
 const roleOf=id=>id==='mara'?rules.job(campaign.profile.job).name:person(id).role;
 
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;');
+function companyActions(){
+ const formation=ui.open?'':'<button type="button" class="c-edit" data-act="formation">'+icon('hire')+'<span>Edit formation</span></button>';
+ const jobs=ui.open&&ui.tab==='jobs'
+  ?'<button type="button" class="c-inspect" data-act="inspect">Full view</button>'
+  :'<button type="button" class="c-change" data-act="jobs" title="Change Mara’s job">'+icon('jobs')+'<span>Change job</span></button>';
+ const silver='<span class="v-chip v-silver" title="Silver">'+icon('coin')+'<b>'+campaign.profile.silver+'</b><span>silver</span></span>';
+ return '<nav aria-label="Company actions">'+formation+jobs+silver+'</nav>';
+}
 function header(){
  return '<header class="v-head"><div class="v-title">'+
   (ui.open?'<button type="button" class="v-round" data-act="close" aria-label="Back to the company" title="Back to the company">'+icon('left')+'</button>':
    '<a class="v-round" href="'+esc(door)+'" aria-label="Back to the '+from+'" title="Back to the '+from+'">'+icon('left')+'</a>')+
   '<div><h1 tabindex="-1">'+(ui.open?'<span class="c-long">Company</span><span class="c-short">'+person(ui.pick).name+'</span>':'Company')+'</h1><p>'+(line.party.length+1)+' of 3 in the party</p></div></div>'+
-  '<nav aria-label="Company actions">'+(!ui.open?'<button type="button" class="c-change" data-act="jobs">'+icon('jobs')+'<span>'+(availableJobs(campaign.profile,rules).length>1?'Change job':'View job')+'</span></button>':'')+'<span class="v-chip v-silver" title="Silver">'+icon('coin')+'<b>'+campaign.profile.silver+'</b><span>silver</span></span></nav></header>';
+  companyActions()+'</header>';
+}
+function fullView(){
+ const jobs=availableJobs(campaign.profile,rules),p=trial(),job=rules.job(p.job);
+ const arrow=(direction,label)=>jobs.length<2?'':'<button type="button" data-act="cycle" data-val="'+direction+'" aria-label="'+label+' job">'+icon(direction<0?'left':'right')+'</button>';
+ return '<div class="j-controls"><button type="button" data-act="inspect">'+icon('left')+'Back to jobs</button><button type="button" data-act="reset">Reset view</button></div>'+
+  '<div class="j-cycle">'+arrow(-1,'Previous')+'<div role="status"><small>Mara · '+(p.job===campaign.profile.job?'Equipped':'Preview')+'</small><h2>'+job.name+'</h2><small>Drag to turn · Pinch or scroll to zoom</small></div>'+arrow(1,'Next')+'</div>';
 }
 function portraits(){
- if(body.dataset.view!=='unavailable'||ui.open)return '';
+ if(body.dataset.view==='relief'||ui.open)return '';
  return '<div class="c-portraits">'+[line.party[0],'mara',line.party[1]].filter(Boolean).map(id=>
   '<button type="button" data-act="pick" data-val="'+id+'">'+face(id)+'<b>'+person(id).name+'</b><small>'+roleOf(id)+'</small></button>').join('')+'</div>';
 }
@@ -103,7 +118,7 @@ function roster(){
  const card=h=>'<button type="button" class="c-card"'+(h.id==='mara'?' data-lead':'')+' data-act="pick" data-val="'+h.id+'" aria-pressed="'+(ui.open&&h.id===ui.pick)+'" aria-label="'+[h.fullName,roleOf(h.id),status(h.id)].join(', ')+'">'+
   face(h.id)+'<span>'+h.name+'<small>'+(h.id==='mara'?roleOf(h.id):status(h.id))+'</small></span></button>';
  const all=cast(),active=[line.party[0],'mara',line.party[1]].filter(Boolean).map(person),rest=all.filter(h=>!inParty(h.id));
- const open=line.party.length<2&&rest.length?'<span class="c-card c-empty"><i>'+icon('hire')+'</i><span>Open<small>Pick a reserve</small></span></span>':'';
+ const open=!ui.open&&line.party.length<2&&rest.length?'<button type="button" class="c-card c-empty" data-act="formation"><i>'+icon('hire')+'</i><span>Open<small>Pick a reserve</small></span></button>':'';
  return '<footer class="v-dock c-dock"><div class="c-group" role="group" aria-label="Party">'+active.map(card).join('')+open+'</div>'+
   (rest.length?'<div class="c-group c-rest" role="group" aria-label="Reserve">'+rest.map(card).join('')+'</div>':'<div></div>')+
   (ui.open||!onward()?'':(({href,art,label,title})=>'<a class="v-battle" href="'+esc(href)+'"><img src="'+art+'" alt=""><span><small>'+label+'</small>'+title+'</span>'+icon('strike')+'</a>')(onward()))+'</footer>';
@@ -114,7 +129,13 @@ function moves(){
  return '<div class="c-moves" role="group" aria-label="Watch a move"><button type="button" data-act="play" data-val="strike">'+icon('strike')+'<span>'+(person(ui.pick).technique||'Strike')+'</span></button>'+
   arts.map(a=>'<button type="button" data-act="play" data-val="'+a.id+'">'+icon(a.id)+'<span>'+a.label+'</span></button>').join('')+'</div>';
 }
-const row=({act,val,on,art,small,title,text,tag,off})=>'<button type="button" class="c-row" data-act="'+act+'" data-val="'+val+'" aria-pressed="'+!!on+'"'+(off?' data-off':'')+'><i>'+art+'</i><span>'+(small?'<small>'+small+'</small>':'')+'<b>'+title+'</b>'+(text?'<em>'+text+'</em>':'')+'</span>'+(tag?'<strong>'+tag+'</strong>':'')+'</button>';
+function row({act,val,on,art,small,title,text,tag,off}){
+ const inner='<i>'+art+'</i><span>'+(small?'<small>'+small+'</small>':'')+'<b>'+title+'</b>'+
+  (text?'<em>'+text+'</em>':'')+'</span>'+(tag?'<strong>'+tag+'</strong>':'');
+ if(!act)return '<div class="c-row">'+inner+'</div>';
+ const pressed=act==='play'?'':' aria-pressed="'+!!on+'"';
+ return '<button type="button" class="c-row" data-act="'+act+'" data-val="'+val+'"'+pressed+(off?' data-off':'')+'>'+inner+'</button>';
+}
 const slotTile=(act,val,on,art,small,title)=>'<button type="button" class="c-slot" data-act="'+act+'" data-val="'+val+'" aria-pressed="'+on+'"><i>'+art+'</i><span><small>'+small+'</small><b>'+title+'</b></span></button>';
 
 function gear(){
@@ -127,42 +148,15 @@ function gear(){
   hint:pick.id===worn?(items.length>1?'Choose another '+slots[ui.slot].toLowerCase()+' to preview it.':''):'Trying on '+pick.name+'.',
   label:pick.id===worn?'':'Equip '+pick.name,run:pick.id===worn?null:()=>camp.equip(ui.slot,pick.id),done:pick.name+' equipped.'};
 }
-const slotNames={active:'Extra signature',trait:'Trait',finalSkill:'Final skill'};
 function skills(){
  const h=person(ui.pick);
  if(ui.pick!=='mara'){
-  return {html:'<h3>'+h.technique+'</h3><p class="c-text">'+h.description+'</p><div class="c-list">'+h.arts.map(a=>row({act:'play',val:a.id,art:icon(a.id),title:a.label,text:a.description,tag:a.focus+' Focus'})).join('')+'</div>',hint:body.dataset.view==='unavailable'?'':'Tap a skill to watch it.'};
+  const play=body.dataset.view==='relief';
+  const actions=h.arts.map(a=>row({act:play?'play':'',val:a.id,art:icon(a.id),title:a.label,text:a.description,tag:a.focus+' Focus'})).join('');
+  return {html:'<h3>'+h.technique+'</h3><p class="c-text">'+h.description+'</p><div class="c-list c-arts">'+actions+'</div>',
+   hint:play?'Select a skill to watch it.':''};
  }
- const p=campaign.profile,toggle='<div class="c-switch" role="group" aria-label="Skills"><button type="button" data-act="learn" data-val="" aria-pressed="'+!ui.learn+'">Equipped</button><button type="button" data-act="learn" data-val="1" aria-pressed="'+ui.learn+'">Learn</button></div>';
- const {j,signature,options}=skillSlots(p);
- const available=Object.keys(slotNames).filter(k=>options[k].length);
- if(!available.length)ui.learn=true;
- if(ui.learn)return study(p,available.length?toggle:'');
- const key=available.includes(ui.slot)?ui.slot:available[0],list=options[key],worn=list.find(s=>s.id===p[key]);
- ui.slot=key;
- const mark=s=>icon(s.key?'crown':s.id),pick=list.find(s=>s.id===ui.choice)||worn||list[0];
- return {html:toggle+'<div class="c-slots c-four"><div class="c-slot c-fixed"><i>'+icon(signature.id)+'</i><span><small>'+j.name+'</small><b>'+signature.name+'</b></span></div>'+
-   available.map(k=>{const s=options[k].find(x=>x.id===p[k]);return slotTile('slot',k,k===key,s?mark(s):icon({active:'sword',trait:'leaf',finalSkill:'crown'}[k]),slotNames[k],s?.name||'Empty')}).join('')+'</div>'+
-   '<div class="c-list">'+list.map(s=>row({act:'choice',val:s.id,on:s===pick,art:mark(s),title:s.name,text:skillText(s.id)||s.description,tag:s===worn?'Equipped':''})).join('')+'</div>',
-  hint:pick===worn?pick.name+' is equipped.':'Goes into the '+slotNames[key].toLowerCase()+' slot.',label:pick===worn?'Remove':'Equip',
-  run:()=>{const id=pick===worn?'':pick.id;return key==='finalSkill'?camp.setFinal(id):camp.equip(key,id)},done:pick.name+(pick===worn?' removed.':' equipped.')};
-}
-const coords=[[50,9],[27,36],[73,36],[17,63],[50,63],[83,63],[30,90],[70,90]];
-const marks=[['','heart','sanctuary','leaf','lantern','sun','beacon','sunburst'],['','sword','warden','duelist','mason','lancer','sun','lightning'],['','ember','magic','censer','beacon','hearth','sunburst','phoenix']];
-function study(p,toggle){
- const open=availableJobs(p,rules),school=open.find(j=>j.id===ui.school)||rules.job(p.job);
- const view={...p,job:school.id},{title,rows}=tree(view,ui.path),node=rows[ui.node],bank=p.jp[school.id],rank=rules.rank(view);
- const base=!ui.node&&!ui.path&&!p.learned.includes(school.skills[0].id),known=node.owned&&!base;
- const state=(r,i)=>i===0&&!ui.path&&!p.learned.includes(school.skills[0].id)?r.cost+' JP':r.owned?'Learned':rank<r.needed?'Rank '+r.needed:r.open?r.cost+' JP':'Locked';
- const wires=links.flatMap((from,k)=>from.map(a=>{const [x,y]=coords[a],[u,v]=coords[k],m=(y+v)/2;return '<path'+(rows[a].owned&&rows[k].open?' class="on"':'')+' d="M'+x+' '+y+'V'+m+'H'+u+'V'+v+'"/>'})).join('');
- const need=links[ui.node].map(i=>rows[i].name).join(' or ');
- const can=!known&&(node.open||base)&&bank>=node.cost;
- return {html:toggle+'<div class="c-school"><label>Job<select id="school">'+open.map(j=>'<option value="'+j.id+'"'+(j===school?' selected':'')+'>'+j.name+'</option>').join('')+'</select></label><p>Rank '+rank+'</p><p><b>'+bank+'</b> JP to spend</p></div>'+
-  '<div class="c-paths" role="group" aria-label="Paths">'+[0,1,2].map(i=>'<button type="button" data-act="path" data-val="'+i+'" aria-pressed="'+(i===ui.path)+'">'+tree(view,i).title+'</button>').join('')+'</div>'+
-  '<div class="c-tree" aria-label="'+title+'"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+wires+'</svg>'+
-  rows.map((r,i)=>'<button type="button" data-act="node" data-val="'+i+'" aria-pressed="'+(i===ui.node)+'" class="'+(r.owned&&!(i===0&&base&&!ui.path)?'known':r.open?'ready':'shut')+'" style="left:'+coords[i][0]+'%;top:'+coords[i][1]+'%"><i>'+icon(i?marks[ui.path][i]:school.skills[ui.path].id)+'</i><b>'+r.name+'</b><small>'+state(r,i)+'</small></button>').join('')+'</div>',
-  detail:'<b>'+node.name+'</b> '+node.description,hint:known?'Learned.':rank<node.needed?'Needs rank '+node.needed+'.':!node.open&&!base?'Learn '+need+' first.':bank<node.cost?'Needs '+(node.cost-bank)+' more JP.':'Costs '+node.cost+' of '+bank+' JP.',
-  label:known?'Learned':'Learn',run:can?()=>base||(!ui.node&&ui.path)?camp.train(school.skills[ui.path].id):camp.learn(ui.path,ui.node,school.id):null,done:node.name+' learned.'};
+ return skillPanel(campaign.profile,ui,camp);
 }
 function gems(){
 
@@ -188,12 +182,22 @@ function colours(){
   hint:'Only the cloth changes.',label:pick===worn?'Wearing':'Wear '+palettes[pick][0],run:pick===worn?null:()=>saveColour(id,pick),done:palettes[pick][0]+' cloth saved.'};
 }
 let commit=null;
+function confirmation(view){
+ if(view.train){
+  const jp=campaign.profile.jp[campaign.profile.job];
+  const label=ui.tab==='skills'?'Learn skills':jp?'Learn skills · '+jp+' JP':'View skills';
+  return '<button type="button" class="j-learn" data-act="train">'+label+'</button>';
+ }
+ if(!view.label)return '';
+ return '<button type="button" class="'+(view.quiet?'j-learn':'v-primary')+'" data-act="commit"'+(view.run?'':' disabled')+'>'+view.label+'</button>';
+}
 function sheet(){
  const id=ui.pick,h=person(id),view={jobs:()=>jobPicker(campaign,camp,ui.choice),gear,skills,gems,summons,colours}[ui.tab]();commit=view;
+ if(view.slot)ui.slot=view.slot;
  const base=kit(id);let trial=base;
  const p=camp.profile.training;
  if(id==='mara'&&ui.choice&&(ui.tab==='gear'||ui.tab==='jobs'||ui.tab==='skills'&&!ui.learn)){
-  const next=ui.slot==='finalSkill'?p:rules.equip(p,ui.slot,ui.choice);if(next!==p)trial=kit(id,next);
+  const next=ui.slot==='finalSkill'?setFinal(p,ui.choice):rules.equip(p,ui.slot,ui.choice);if(next!==p)trial=kit(id,next);
  }
  const stat=(label,a,b)=>'<div'+(a!==b?' class="'+(b>a?'up':'down')+'"':'')+'><dt>'+label+'</dt><dd>'+(a===b?a:'<s>'+a+'</s>'+b)+'</dd></div>';
  const party=id==='mara'?'':ui.swap?'':inParty(id)?'<button type="button" class="v-quiet" data-act="bench">To reserve</button>':'<button type="button" class="v-quiet" data-act="join">Join party</button>';
@@ -204,7 +208,14 @@ function sheet(){
   '<nav class="c-tabs" aria-label="'+h.name+'">'+tabsFor(id).map(k=>'<button type="button" data-act="tab" data-val="'+k+'" aria-pressed="'+(k===ui.tab)+'">'+titles[k][0]+'</button>').join('')+'</nav>'+
   '<div class="c-body">'+view.html+'</div>'+
   '<div class="v-commit c-commit">'+(view.detail?'<p class="c-detail">'+view.detail+'</p>':'')+'<p class="hint'+(ui.note?ui.bad?' fault':' receipt':'')+'" role="status">'+(ui.note||view.hint||'')+'</p>'+
-  (view.train?'<button type="button" class="j-learn" data-act="train">'+(campaign.profile.jp[campaign.profile.job]?'Learn skills · '+campaign.profile.jp[campaign.profile.job]+' JP':'View skills')+'</button>':view.label?'<button type="button" class="v-primary" data-act="commit"'+(view.run?'':' disabled')+'>'+view.label+'</button>':'')+'</div></section>';
+  confirmation(view)+'</div></section>';
+}
+function panel(){
+ if(inspect)return fullView();
+ if(ui.open)return header()+sheet()+'<div class="j-stage" aria-hidden="true">'+face(ui.pick)+'</div>'+(ui.tab==='jobs'?'':moves())+roster();
+ const names=['mara',...line.party,...cast().filter(h=>!inParty(h.id)).map(h=>h.id)];
+ return header()+portraits()+roster()+'<div class="c-names" aria-hidden="true">'+
+   names.map(id=>'<span data-name="'+id+'">'+person(id).name+'</span>').join('')+'</div>';
 }
 function render(keep=true){
  const gridScroll=root.querySelector('.j-grid')?.scrollTop||0;
@@ -214,12 +225,15 @@ function render(keep=true){
  body.dataset.tab=ui.open?ui.tab:'';
  if(!ui.open)commit=null;
  body.dataset.page=ui.open?'member':'company';
- root.innerHTML=header()+(ui.open?sheet()+(ui.tab==='jobs'?'<div class="j-stage" aria-hidden="true">'+figure(ui.choice||campaign.profile.job)+'</div>':moves()):'')+portraits()+roster()+(ui.open?'':'<div class="c-names" aria-hidden="true">'+['mara',...line.party,...cast().filter(h=>!inParty(h.id)).map(h=>h.id)].map(id=>'<span data-name="'+id+'">'+person(id).name+'</span>').join('')+'</div>');
+ root.innerHTML=panel();
  if(keep){
   const b=root.querySelector('.c-body');if(b)b.scrollTop=scroll;
   const panel=root.querySelector('.c-sheet');if(panel)panel.scrollTop=sheetScroll;
   const grid=root.querySelector('.j-grid');if(grid)grid.scrollTop=gridScroll;
   if(old?.act)[...root.querySelectorAll('[data-act]')].find(n=>n.dataset.act===old.act&&n.dataset.val===old.val&&!n.disabled)?.focus({preventScroll:true});
+ }
+ if(old?.act==='commit'&&ui.tab==='skills'){
+  root.querySelector('.c-tree [aria-pressed=true],.s-options [aria-pressed=true]')?.focus({preventScroll:true});
  }
  const selected=root.querySelector('.j-tile[aria-pressed=true]');
  if(selected){
@@ -228,14 +242,14 @@ function render(keep=true){
    grid.scrollTop=selected.offsetTop-4;
   if(old?.act==='commit')selected.focus({preventScroll:true});
  }
- if(body.dataset.ready==='true'&&body.dataset.tab!=='jobs')loadStage();
+
  document.title=(ui.open?nameOf(ui.pick)+' · ':'')+'Company · The Fallow Crown'+(live?'':' dioramas');
 }
 const trial=()=>{
  const p=campaign.profile;if(!ui.open||ui.pick!=='mara'||!['jobs','gear'].includes(ui.tab)||!ui.choice)return p;
  return rules.equip(p,ui.slot,ui.choice);
 };
-function settle(){clearTimeout(timer);ui.choice='';ui.dye=-1;ui.note='';ui.bad=false;ui.swap=false;world?.refit();world?.tint(ui.pick,colour(memberFor(ui.pick)))}
+function settle(){inspect=false;clearTimeout(timer);ui.choice='';ui.dye=-1;ui.note='';ui.bad=false;ui.swap=false;world?.refit();world?.tint(ui.pick,colour(memberFor(ui.pick)))}
 function setTab(tab){
  ui.tab=tab;ui.slot=tab==='jobs'?'job':tab==='skills'?'active':'weapon';
  ui.learn=false;ui.school='';ui.node=ui.path=0;
@@ -259,13 +273,34 @@ const failed='Could not save. Check device storage, then try again.';
 function saveLine(text){const ok=line.save();if(!ok)line.reset();ui.swap=false;world?.company(line.party,cast().map(h=>h.id));say(ok?text:failed,!ok)}
 const step=d=>{const ids=['mara',...line.party,...cast().filter(h=>!inParty(h.id)).map(h=>h.id)];show(ids[(ids.indexOf(ui.pick)+d+ids.length)%ids.length])};
 const acts={
+ inspect(){
+  if(!world||!ui.open||ui.tab!=='jobs')return;
+  inspect=!inspect;render(false);world.resize();
+  root.querySelector('[data-act=inspect]')?.focus({preventScroll:true});
+ },
+ cycle(delta){
+  if(!inspect)return;
+  const jobs=availableJobs(campaign.profile,rules);
+  const index=jobs.findIndex(j=>j.id===trial().job);
+  acts.choice(jobs[(index+Number(delta)+jobs.length)%jobs.length].id);
+ },
+ reset(){world?.magnify(0)},
+ formation(){
+  if(ui.open||$('.f-editor'))return;
+  editFormation({campaign,cast,face,person,failed,saved(){
+   line.reset();world?.company(line.party,cast().map(h=>h.id));render(false);
+   root.querySelector('.c-edit')?.focus({preventScroll:true});
+  }});
+ },
  jobs:()=>show('mara'),
- train(){settle();setTab('skills');ui.learn=true;render(false);world?.resize();$('#school')?.focus()},
+ train(){const trait=ui.tab==='skills';settle();setTab('skills');ui.learn=true;if(trait)ui.path=1;render(false);world?.resize();$('#school')?.focus()},
  pick:v=>ui.open&&v===ui.pick?show(v,false):show(v),close:()=>show(ui.pick,false),step:v=>step(+v),
  tab(v){if(!tabsFor(ui.pick).includes(v))return;settle();setTab(v);render(false);world?.resize();root.querySelector('[data-act=tab][data-val='+v+']').focus({preventScroll:true})},
  slot(v){settle();ui.slot=v;render()},gem(v){settle();ui.gem=v;render()},
  choice(v){if(ui.tab==='jobs'&&!availableJobs(campaign.profile,rules).some(j=>j.id===v))return;clearTimeout(timer);ui.choice=v;ui.note='';render();world?.refit()},
- learn(v){settle();ui.learn=!!v;ui.node=0;render()},path(v){ui.path=+v;ui.node=0;ui.note='';render()},node(v){ui.node=+v;ui.note='';render()},
+ learn(v){settle();ui.learn=!!v;ui.node=0;render();root.querySelector('.c-body').scrollTop=0},
+ path(v){if(!/^[0-2]$/.test(v))return;clearTimeout(timer);ui.path=+v;ui.node=0;ui.note='';render()},
+ node(v){if(!/^[0-7]$/.test(v))return;clearTimeout(timer);ui.node=+v;ui.note='';render()},
  dye(v){ui.dye=+v;ui.note='';render();world?.tint(ui.pick,+v)},
  play(v){world?.play(v==='strike'?'strike':'art',v)},
  commit(){if(!commit?.run)return;const {run,done}=commit,ok=run();ui.choice='';ui.dye=-1;world?.refit();done||!ok?say(ok?done:failed,!ok):render()},
@@ -278,7 +313,7 @@ for(const mode of ['merge','shatter','create'])acts[mode]=v=>{if(ui.tab!=='gems'
 // sends after that same tap is not meant for whatever now lies there.
 let tapped=-Infinity;canvas.addEventListener('pointerup',e=>{tapped=e.timeStamp},true);
 root.addEventListener('click',e=>{if(e.detail&&e.timeStamp-tapped<350)return;const b=e.target.closest('[data-act]');if(b&&!b.disabled)acts[b.dataset.act]?.(b.dataset.val)});
-root.addEventListener('change',e=>{if(e.target.id==='school'){ui.school=e.target.value;ui.path=ui.node=0;render();$('#school')?.focus()}});
+root.addEventListener('change',e=>{if(e.target.id==='school'){clearTimeout(timer);ui.note='';ui.school=e.target.value;ui.path=ui.node=0;render();$('#school')?.focus()}});
 root.addEventListener('toggle',e=>{
  if(!e.target.matches('.c-bench'))return;
  if(!ui.bench&&e.target.open)e.target.scrollIntoView({block:'nearest'});
@@ -288,7 +323,17 @@ canvas.addEventListener('choose',e=>{if(e.detail.startsWith('open')){const spare
 canvas.addEventListener('hover',e=>{for(const n of root.querySelectorAll('[data-name]'))n.classList.toggle('hot',n.dataset.name===e.detail);
  for(const n of root.querySelectorAll('.c-card'))n.classList.toggle('hot',n.dataset.val===e.detail)});
 addEventListener('keydown',e=>{
- if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches?.('select'))return;
+ if($('.f-editor[open]')||e.metaKey||e.ctrlKey||e.altKey||e.target.matches?.('select'))return;
+ if(inspect&&['Escape','ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault();return e.key==='Escape'?acts.inspect():acts.cycle(e.key==='ArrowRight'?1:-1);
+ }
+ const group=e.target.closest?.('.s-options,.c-switch,.c-paths,.s-slots,.c-tabs,.c-tree');
+ if(group&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault();
+  const options=[...group.querySelectorAll('button')],i=options.indexOf(e.target);
+  const next=options[i+(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1)];
+  next?.focus();return;
+ }
  if(ui.tab==='jobs'&&ui.open&&e.target.closest?.('.j-grid')&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
   e.preventDefault();const tiles=[...root.querySelectorAll('.j-tile')],index=tiles.indexOf(e.target);
   const columns=getComputedStyle(root.querySelector('.j-grid')).gridTemplateColumns.split(' ').length;
@@ -314,22 +359,27 @@ function names(art,view,posts){
   n.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) translate(-50%,-50%)';n.classList.add('on');
  }
 }
-// The job grid uses the costume atlas. Direct links need no WebGL start-up.
-let started=false;
+// The sheet works immediately while Mara’s 3D fitting room loads behind it.
 async function loadStage(){
- if(started||body.dataset.tab==='jobs')return;
- started=true;
  try{
  const {makeStage}=await import('./stage.mjs');
- world=await makeStage(canvas,{reduce:reduced.matches,profile:trial,dye:id=>colour(memberFor(id)),onframe:names});
- await world.company(line.party,cast().map(h=>h.id));
- world.show(ui.pick,ui.open);world.now();body.dataset.view='relief';
+ const next=await makeStage(canvas,{reduce:reduced.matches,profile:trial,dye:id=>colour(memberFor(id)),onframe:names});
+ await next.company(line.party,cast().map(h=>h.id));
+ world=next;world.refit();world.show(ui.pick,ui.open);world.now();body.dataset.view='relief';
+ // The painted faces remain usable during loading. Remove them only when
+ // the real characters have been drawn. Companion arts can now be played.
+ root.querySelector('.c-portraits')?.remove();
+ if(ui.open&&ui.tab==='skills'&&ui.pick!=='mara')render();
  }catch(error){
   console.warn('Using painted company portraits.',error);world=null;body.dataset.view='unavailable';render();
  }
  if(first.has('capture')&&window.study)window.study.world=world;
 }
-await loadStage();
 body.dataset.ready='true';
+if(!ui.open&&first.get('edit')==='1'){
+ acts.formation();
+ const here=new URL(location.href);here.searchParams.delete('edit');history.replaceState(history.state,'',here.href);
+}
+loadStage();
 reduced.addEventListener('change',()=>world?.settings(reduced.matches));
 if(first.has('capture'))window.study={world,ui,acts,show,camp};

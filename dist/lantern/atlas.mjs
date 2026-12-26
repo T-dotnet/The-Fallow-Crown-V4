@@ -1,5 +1,5 @@
 import {isV5} from '../v5/film/edition.mjs';
-import {companyControl} from '../v5/map-company.mjs';
+import {companyControl,jobControl} from '../v5/map-company.mjs';
 import {connectedRoad} from '../shrine/cartography.mjs';
 // Load ../shrine/ledger.css, then ../v2/map/map.css (edition 2 only),
 // ../varda/atlas.css and ./atlas.css. Pass <main id="folio"> as root.
@@ -60,12 +60,12 @@ function head({list,volume,wins,classic,gems,back,party}){
   control('menu','Campaign menu','options','aria-haspopup="dialog" aria-controls="vm-menu"')+'</nav></header>';
 }
 
-function waymarks({classic,volume,wins,party}){
+function waymarks({classic,volume,wins,party},c){
  const select=classic?link('chapters','Chapter select','book','cut volume-change chapter-access'):'';
  const next=volume.act===4&&wins.includes('firebird');
  const shortcut=next?link('nextAct','Act V','right','cut volume-change','Act V map'):
   link('previousAct',volume.act===4?'Act III':'Act IV','left','cut volume-change',volume.act===4?'Act III map':'Act IV map');
- if(isV5())return '<div class="map-links">'+select+shortcut+'</div>';
+ if(isV5())return '<div class="map-links">'+jobControl('/v4/lantern/?v=3&screen=jobs&battle='+c.id)+select+shortcut+'</div>';
  const portraits=party.map(hero=>'<img src="'+hero.portrait+'" alt="'+hero.name+'">').join('');
  if(isV4())return '<div class="map-links"><button type="button" class="travellers" data-page-link="formation" aria-label="Edit formation" title="Edit formation">'+portraits+'</button>'+select+shortcut+'</div>';
  return '<div class="map-links"><button type="button" class="travellers" data-page-link="gems" aria-label="Fit the company’s gems" title="'+
@@ -126,7 +126,7 @@ function menu({wins,volume,pending,list,choices,ending},c){
   (other?link('resume','Resume','play','cut','Resume '+other.title):'')+'</nav></dialog>';
 }
 export function markup(road,c=road.current,reveal=''){
- return head(road)+waymarks(road)+locations(road,c,reveal)+foot(road,c)+menu(road,c);
+ return head(road)+waymarks(road,c)+locations(road,c,reveal)+foot(road,c)+menu(road,c);
 }
 
 export async function mountAtlas(root,ctx){

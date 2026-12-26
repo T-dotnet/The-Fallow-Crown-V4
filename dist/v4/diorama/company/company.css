@@ -114,13 +114,13 @@ body {background:#0a1424}
 
 /* V5 company. Keep the roster on stage, and the active job beside its effects. */
 html[data-diorama=company] {
- & #folio .c-change,& #folio .j-learn {
+ & #folio :is(.c-change,.c-edit),& #folio .j-learn {
   display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:8px 18px;
   font:650 17px/1.1 var(--ui);color:#ffebbe;border:1px solid #deb96d;border-radius:6px;
   background:linear-gradient(#9c3827,#671d1d);box-shadow:inset 0 0 0 3px #531b1d,0 3px 14px #0005;
  }
  & #folio .j-learn {background:#162b46;box-shadow:none;padding-inline:12px}
- & #folio :is(.c-change,.j-learn):hover {filter:brightness(1.25)}
+ & #folio :is(.c-change,.c-edit,.j-learn):hover {filter:brightness(1.25)}
  & #folio .c-card[data-lead] small {color:var(--lampgold)}
  & #folio .c-tabs {gap:4px;overflow-x:auto;scrollbar-width:thin}
  & #folio .c-tabs button {font-size:clamp(14px,1.3vw,17px);padding-inline:3px}
@@ -147,8 +147,15 @@ html[data-diorama=company] {
  & #folio .j-tile:hover {background:#2b4662}
  & #folio .j-tile[aria-pressed=true] {border-color:#ffdc81;background:radial-gradient(ellipse at 50% 30%,#86613c,#392d30 85%);box-shadow:inset 0 0 0 2px #1e1a21,inset 0 0 0 3px #daa35180}
  & #folio .j-tile[aria-pressed=true]::before {content:"";position:absolute;left:8px;top:8px;width:7px;height:7px;transform:rotate(45deg);background:#ffd878}
- & .j-figure {display:block;flex:none;width:56px;aspect-ratio:10/11;background-image:url("./jobs.png");background-size:400% 400%;image-rendering:pixelated;filter:drop-shadow(0 3px 2px #0005)}
- & .j-title .j-figure {width:64px}
+ & .j-crest {
+  display:grid;place-items:center;position:relative;flex:none;width:52px;aspect-ratio:1;
+  background:radial-gradient(circle,#314755,#112332 62%,#091325 63%);
+  color:#edba5d;border:1px solid #d5ab61;border-radius:50%;
+  box-shadow:inset 0 0 0 2px #071322,inset 0 0 0 3px #be91558a,0 2px 6px #0308169c;
+ }
+ & #folio .j-crest svg {width:74%;height:74%;color:inherit;filter:drop-shadow(0 1px 1px #000b)}
+ & #folio .j-tile[aria-pressed=true] .j-crest {background:radial-gradient(#9c3d21,#461d1b);border-color:#ffdf89;color:#ffe9a8}
+ & .j-title .j-crest {width:53px}
  & .j-title small {color:var(--lampgold);font:600 15px/1.3 var(--ui)}
  & .j-summary {position:relative;flex:none;padding:8px 0 2px;border-top:1px solid #e8bd6c55;font:500 16px/1.3 var(--ui);color:var(--mist)}
  & .j-summary strong {color:#ffdc94;font-weight:650;margin-right:4px}
@@ -158,7 +165,6 @@ html[data-diorama=company] {
  & .j-progress progress::-webkit-progress-bar {background:#3a4659}
  & .j-progress progress::-webkit-progress-value {background:#ffda8b}
  & .j-progress progress::-moz-progress-bar {background:#ffda8b}
- & [data-tab=jobs] #quay canvas {visibility:hidden;opacity:0}
  & #folio .c-sheet {width:clamp(510px,48vw,740px);padding-left:clamp(70px,9vw,140px)}
  & [data-page=member] #folio .v-dock {right:clamp(510px,48vw,740px);max-width:calc(100% - clamp(510px,48vw,740px) - 30px)}
  & #folio .c-moves {right:clamp(510px,48vw,740px)}
@@ -173,8 +179,8 @@ html[data-diorama=company] {
   & #folio .c-person p {margin:2px 0 0;font-size:15px}
   & #folio .c-commit {padding-top:6px;min-height:48px}
   & #folio .j-tile {min-height:90px;font-size:14px;padding-block:4px}
-  & .j-figure {width:44px}
-  & .j-title .j-figure {width:48px}
+  & .j-crest {width:44px}
+  & .j-title .j-crest {width:48px}
   & .j-picker {gap:6px}
   & .j-summary {font-size:15px;padding-top:5px}
   & .j-summary p {margin-top:4px}
@@ -188,7 +194,7 @@ html[data-diorama=company] {
   & [data-tab=jobs] #folio .c-sheet {height:min(82dvh,800px)}
   & [data-page=member] #folio .c-dock {display:none}
   & #folio .c-moves {right:0;bottom:74dvh}
-  & #folio .c-change {font-size:16px;padding:8px 12px}
+  & #folio :is(.c-change,.c-edit) {font-size:16px;padding:8px 12px}
   & #folio .c-tabs button {font-size:15px;padding:7px 2px}
   & #folio .c-person {padding-inline:0}
   & #folio .c-commit .hint {font-size:14px}
@@ -206,7 +212,7 @@ html[data-diorama=company] {
   & [data-page=company] #folio .v-silver {display:none}
   & #folio .j-tile {font-size:14px}
   & #folio .c-tabs button {font-size:14px}
-  & #folio .c-change .sigil {width:20px}
+  & #folio :is(.c-change,.c-edit) .sigil {width:20px}
   & #folio .c-commit .v-primary {min-width:130px}
  }
 }
@@ -231,15 +237,18 @@ html[data-diorama=company] {
  & #folio .j-tile {min-width:0}
  & .j-grid {grid-auto-rows:max-content;align-content:start;scroll-snap-type:y proximity}
  & .j-tile {scroll-snap-align:start;scroll-margin:4px}
- & .j-grid .j-figure {width:48px}
+ & .j-grid .j-crest {width:48px}
  & .j-summary {max-height:57%;overflow-y:auto;scrollbar-width:thin}
  & .j-stage {display:none}
- & [data-tab=jobs] .j-stage {
+ & [data-page=member] .j-stage {
   display:grid;place-items:center;position:absolute;inset:10% 47% 16% 0;
   background:radial-gradient(closest-side,#0b2031ed,#101830ac 70%,transparent);
  }
  & .j-stage::before {content:"";position:absolute;inset:10%;background:url(/v4/ui/halo.svg) center/contain no-repeat;opacity:.85}
- & .j-stage .j-figure {width:clamp(140px,21vw,322px);filter:drop-shadow(0 10px 6px #0009)}
+ & .j-stage img {width:min(20vw,34vh,300px);aspect-ratio:4/5;object-fit:cover;object-position:center 25%;border-radius:50%;border:2px solid #dca453;box-shadow:0 6px 24px #000a}
+ & [data-view=relief] .j-stage {display:none}
+ & .j-unlock {padding:12px 14px;margin:12px 0;color:#e8e2d4;border-left:2px solid #e8ba6a;background:#e8ba6a0d}
+ & .j-unlock strong {display:block;margin-bottom:4px}
  & [data-tab=jobs] #quay img {filter:brightness(.48)}
  & #folio .c-group {align-items:center}
  & #folio .c-card {min-width:64px}
@@ -252,11 +261,11 @@ html[data-diorama=company] {
 @media(max-width:899px){
  html[data-diorama=company] {
   & #folio .j-tile b {font-size:14px}
-  & [data-tab=jobs] #folio .c-sheet {height:calc(100dvh - clamp(76px,16dvh,140px))}
-  & [data-tab=jobs] .j-stage {inset:0 0 auto;height:clamp(76px,16dvh,140px)}
-  & .j-stage .j-figure {width:clamp(58px,11dvh,112px)}
+  & [data-tab=jobs] #folio .c-sheet {height:calc(100dvh - clamp(140px,26dvh,300px))}
+  & [data-page=member] .j-stage {inset:0 0 auto;height:clamp(140px,26dvh,300px)}
+  & .j-stage img {width:clamp(62px,13dvh,138px)}
   & .j-stage::before {inset:2%}
-  & #folio .j-grid .j-figure {width:40px}
+  & #folio .j-grid .j-crest {width:40px}
   & #folio .c-commit .v-primary {padding-inline:26px}
   & #folio .c-card {min-width:54px}
   & #folio .c-card[data-lead] {min-width:72px}
@@ -281,7 +290,7 @@ html[data-diorama=company] {
   & #folio .c-sheet {padding:8px 14px;bottom:0}
   & #folio .c-commit {bottom:-8px}
   & [data-tab=jobs] #folio .c-sheet {height:auto}
-  & [data-tab=jobs] .j-stage {display:none}
+  & [data-page=member] .j-stage {display:none}
   & #folio .j-summary {max-height:none}
  }
 }
@@ -296,9 +305,9 @@ html[data-diorama=company] {
   & #folio .j-grid {min-height:80px;flex:1;max-height:none}
   & #folio .j-summary {max-height:55%}
   & #folio .j-picker[data-single] .j-summary {max-height:none}
-  & #folio .j-title .j-figure {width:34px}
+  & #folio .j-title .j-crest {width:34px}
   & #folio .j-tile {min-height:82px;padding-block:2px}
-  & #folio .j-grid .j-figure {width:34px}
+  & #folio .j-grid .j-crest {width:34px}
  }
 }
 @media(max-width:359px){
@@ -339,11 +348,11 @@ html[data-diorama=company] {
   & [data-tab=jobs] #folio .j-heading {grid-column:2;grid-row:2}
   & [data-tab=jobs] #folio .j-summary {grid-column:2;grid-row:3;min-height:0}
   & [data-tab=jobs] #folio .c-commit {grid-column:2;grid-row:4}
-  & [data-tab=jobs] #folio .j-title .j-figure {width:38px}
+  & [data-tab=jobs] #folio .j-title .j-crest {width:38px}
   & [data-tab=jobs] #folio .j-summary {font-size:14px}
   & [data-tab=jobs] #folio .j-picker[data-single] .j-summary {padding:0;grid-row:2/4}
   & [data-tab=jobs] #folio .j-picker[data-single] .j-heading {grid-column:1;grid-row:3/5;flex-direction:column;justify-content:center}
-  & [data-tab=jobs] #folio .j-picker[data-single] .j-heading .j-figure {width:clamp(60px,22vh,110px)}
+  & [data-tab=jobs] #folio .j-picker[data-single] .j-heading .j-crest {width:clamp(60px,22vh,110px)}
  }
 }
 @media(max-height:600px) and (min-width:560px) and (max-width:680px){
@@ -367,9 +376,9 @@ html[data-diorama=company] {
  & .c-portraits button:hover img {filter:brightness(1.22)}
  & .c-portraits small {font:600 clamp(14px,1.3vw,18px)/1.1 var(--ui);color:#ffdc91}
  & [data-view=unavailable] #quay img {filter:brightness(.5)}
- & .j-picker[data-single] .j-grid,& .j-heading .j-figure {display:none}
+ & .j-picker[data-single] .j-grid,& .j-heading .j-crest {display:none}
  & .j-picker[data-single] .j-summary {max-height:none;flex:1;padding-top:20px}
- & .j-picker[data-single] .j-title .j-figure {width:clamp(68px,11dvh,122px)}
+ & .j-picker[data-single] .j-title .j-crest {width:clamp(68px,11dvh,122px)}
  & .j-picker[data-single] .j-progress {margin:14px 0}
  & .j-picker[data-single] .j-summary p {font-size:17px;margin-top:12px}
  & #folio .c-commit .hint.receipt {color:var(--mint)}
@@ -377,10 +386,212 @@ html[data-diorama=company] {
 }
 @media(max-height:600px) and (min-width:560px){
  html[data-diorama=company] {
-  & #folio .j-picker[data-single] .j-heading .j-figure {display:block}
+  & #folio .j-picker[data-single] .j-heading .j-crest {display:block}
   & #folio .j-picker[data-single] .j-summary {padding:4px 0}
-  & #folio .j-picker[data-single] .j-title .j-figure {width:40px}
+  & #folio .j-picker[data-single] .j-title .j-crest {width:40px}
   & #folio .j-picker[data-single] .j-summary p {font-size:14px;margin-top:5px}
   & #folio .j-picker[data-single] .j-progress {margin:4px 0}
+ }
+}
+
+@media(max-width:899px){
+ html[data-diorama=company] {
+  & #folio .j-picker[data-single] .j-title .j-crest {width:48px}
+  & #folio .j-picker[data-single] .j-summary {padding-top:8px}
+  & #folio .j-picker[data-single] .j-progress {margin:8px 0}
+  & #folio .j-picker[data-single] .j-summary p {font-size:15px;margin-top:8px}
+  & .j-unlock {font-size:15px;line-height:1.28;margin:8px 0;padding:8px 12px}
+  & [data-page=member]:not([data-tab=jobs]) #folio .v-silver {display:none}
+ }
+}
+
+/* Setup shows the permanent signature first. Only the slots Mara can fill
+   are offered. The footer describes a selection without moving the rows. */
+html[data-diorama=company] [data-tab=skills] #folio {
+ & .c-body {padding-block:10px}
+ & .c-arts .c-row em {display:block}
+ & .c-arts div.c-row {cursor:default}
+ & .c-switch,& .s-slots,& .c-paths {display:flex;gap:6px;margin:0 0 10px}
+ & :is(.c-switch,.s-slots,.c-paths) button {
+  min-width:0;flex:1;display:grid;align-content:center;justify-items:center;gap:0;min-height:44px;text-decoration:none;padding:6px 4px;white-space:normal;overflow-wrap:anywhere;
+  border-radius:4px;border:1px solid #e8bd6c45;color:var(--mist);background:#10233ddd;font:600 16px/1.16 var(--ui);
+ }
+ & :is(.c-switch,.s-slots,.c-paths) button[aria-pressed=true] {
+  background:linear-gradient(110deg,#5b3524b3,#372428);color:#ffe0a2;border-color:#deb86c;box-shadow:inset 0 0 0 2px #15192d;
+ }
+ & .s-native {display:flex;gap:13px;align-items:center;margin-bottom:12px;padding:8px 0 12px;border-bottom:1px solid #e8bd6c45}
+ & .s-native h3 {margin:2px 0;color:#ffefcd}
+ & :is(.s-native,.s-start) p {font:500 16px/1.28 var(--ui);color:#dde7f6}
+ & :is(.s-native,.s-start,.s-options) i {display:grid;place-items:center;flex:none;width:52px;aspect-ratio:1;border:1px solid #e8bd6c88;border-radius:50%;background:#10233d}
+ & :is(.s-native,.s-start,.s-options) i svg {width:75%;height:75%}
+ & .s-start {margin-top:24px}
+ & .s-start p {margin-block:6px 14px}
+ & .s-start div {display:flex;gap:12px;align-items:center;color:var(--mist);font:500 16px/1.3 var(--ui)}
+ & .s-start b {display:block;color:var(--lampgold);font-weight:620;margin-bottom:4px}
+ & :is(.s-native,.s-slots,.s-options,.c-paths) small {display:block;font:500 14px/1.2 var(--ui);color:var(--mist)}
+ & .s-native small {color:var(--lampgold)}
+ & .s-slots b {display:block;font:650 16px/1.1 var(--ui);margin-top:3px}
+ & .s-options {display:grid;gap:4px}
+ & .s-options button {display:flex;align-items:center;gap:12px;padding:7px 10px;border:1px solid transparent;text-align:left;border-radius:4px;background:#1f375353}
+ & .s-options span {flex:1}
+ & .s-options b {display:block;font:640 17px/1.15 var(--ui);color:var(--paper)}
+ & .s-options strong {font:600 14px/1.1 var(--ui);color:var(--mint)}
+ & .s-options button[aria-pressed=true] {border-color:#e8bd6c88;background:#243955}
+ & .s-options button[aria-pressed=true] b {color:#ffd98f}
+ & .s-options i {width:38px}
+ & :is(.c-switch,.s-options,.s-slots,.c-paths) button:hover {filter:brightness(1.2)}
+ & .c-commit:not(:has(button)) :is(.hint,.c-detail) {grid-column:1/-1}
+ & .c-school {gap:12px;margin:0 0 6px}
+ & .c-school svg {width:28px;height:28px;color:var(--lampgold)}
+ & .c-school select {height:40px}
+ & .c-paths {margin-bottom:4px}
+ & .c-paths button {padding-block:5px}
+ & .c-paths small {margin-top:2px}
+ & .c-tree {height:clamp(332px,39dvh,410px);margin:8px 0}
+ & .c-tree button {width:32%;padding:0;gap:1px}
+ & .c-tree i {width:38px;height:38px}
+ & .c-tree b {margin-top:3px}
+ & .c-tree :is(b,small) {padding-inline:2px}
+}
+@media(max-width:899px),(max-height:765px){
+ html[data-diorama=company] [data-tab=skills] #folio {
+  & .c-body {padding-block:6px}
+  & .s-native {margin-bottom:7px;padding:2px 0 8px;gap:10px}
+  & .s-start {margin-top:12px}
+  & :is(.s-start,.s-native) i {width:42px}
+  & :is(.s-start,.s-native) p,& .s-start div {font-size:15px}
+  & .s-native h3 {font-size:17px}
+  & :is(.c-switch,.c-paths,.s-slots) {gap:4px;margin-bottom:6px}
+  & :is(.c-switch,.c-paths,.s-slots) button {font-size:15px}
+  & .s-options button {gap:8px;padding:5px 7px}
+  & .c-tree {height:355px}
+  & .c-tree b {font-size:14px}
+  & .c-school {gap:7px;font-size:15px}
+  & .c-commit .c-detail,& .c-commit .c-detail b {font-size:15px}
+ }
+}
+@media(max-width:360px),(max-height:600px) and (max-width:740px) {
+ html[data-diorama=company] [data-tab=skills] #folio {
+  & .c-school svg {display:none}
+  & .c-school select {font-size:15px}
+  & .c-tree {height:390px}
+  & .c-paths button {font-size:14px}
+  & .c-commit {gap:5px}
+  & .c-commit .v-primary {padding:6px 12px;max-width:45vw;min-width:0}
+ }
+}
+
+/* The roster's two commands remain visible even if no character is selected. */
+html[data-diorama=company] [data-view=paint] #folio .c-moves {visibility:hidden}
+html[data-diorama=company] #folio .c-edit {
+ background:linear-gradient(#16464a,#0e2e38);box-shadow:inset 0 0 0 3px #102431,0 3px 14px #0005;
+}
+@media(max-width:735px) {
+ html[data-diorama=company] [data-page=company] #folio {
+  & .v-silver {display:none}
+  & .v-head {padding-inline:8px;gap:6px}
+  & .v-title {gap:4px}
+  & .v-title h1 {font-size:21px}
+  & :is(.c-change,.c-edit) {font-size:15px;min-height:44px;padding-inline:9px;white-space:nowrap;gap:5px}
+ }
+}
+@media(max-width:535px) {
+ html[data-diorama=company] [data-page=company] #folio {
+  & .v-head {flex-wrap:wrap}
+  & .v-head nav {width:100%;justify-content:center}
+  & :is(.c-change,.c-edit) {flex:1;max-width:205px}
+  & .c-portraits {top:110px}
+ }
+}
+@media(max-width:359px),(max-width:555px) and (max-height:430px){
+ html[data-diorama=company] [data-page=company] #folio :is(.c-change,.c-edit) .sigil {display:none}
+}
+html[data-diorama=company] .f-editor {
+ width:min(580px,96vw);max-width:96vw;max-height:94dvh;padding:clamp(14px,3vw,26px);margin:auto;
+ background:linear-gradient(145deg,#172e4a,#08132e 80%);box-shadow:inset 0 0 0 4px #071432,0 10px 60px #010619bb;
+ border:1px solid #dcb56a;border-radius:6px;color:var(--paper);font:500 16px/1.3 var(--ui);
+ overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
+ &::backdrop {background:#020c20be;backdrop-filter:blur(4px)}
+ & header,& footer,& .f-actions {display:flex;align-items:center;justify-content:space-between;gap:8px}
+ & h2,& h3 {font:600 23px/1.25 Cinzel,Georgia,serif;color:#ffefcd;margin:0}
+ & h3 {font-size:19px;margin-top:12px}
+ & strong {color:var(--lampgold);font-size:17px}
+ & p {margin:5px 0 12px;color:#d4deed}
+ & button {
+  display:flex;gap:6px;align-items:center;justify-content:center;min-height:44px;background:#162946;
+  padding:7px 10px;border:1px solid #dcb56a77;color:var(--paper);font:600 16px/1.16 var(--ui);
+  line-height:1.15;white-space:normal;border-radius:4px;box-shadow:none;
+ }
+ & button:hover:not(:disabled) {background:#243e60;border-color:#ffc875}
+ & button:focus-visible {outline:2px solid #fff0ab;outline-offset:2px}
+ & .f-line {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;align-items:stretch}
+ & .f-line>* {display:flex;flex-direction:column;justify-content:flex-start;align-items:center;padding:10px 2px;gap:6px;text-align:center}
+ & img,& i {width:clamp(52px,13vw,90px);aspect-ratio:1;border-radius:50%;object-fit:cover;object-position:50% 25%;border:1px solid #dcb56a}
+ & i {display:grid;place-items:center}
+ & i svg {width:32px;height:32px}
+ & b {display:block;font:600 18px/1.15 var(--ui)}
+ & small {display:block;color:var(--mist);font:500 14px/1.1 var(--ui)}
+ & .f-line small:first-child {color:var(--lampgold);font-weight:640}
+ & .f-line button[aria-pressed=true] {border-color:#f6cb74;background:#47312b;box-shadow:inset 0 0 0 2px #121c30}
+ & .f-actions {margin:10px 0 14px;padding-bottom:14px;border-bottom:1px solid var(--hair)}
+ & .f-actions button {flex:1;padding-inline:4px}
+ & .f-rest {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ & .f-rest button {justify-content:flex-start;text-align:left;padding:7px}
+ & .f-rest img {width:38px}
+ & footer {position:sticky;bottom:-1px;margin-top:18px;padding:10px 0 0;border-top:1px solid var(--hair);background:#091530}
+ & footer button {padding-inline:20px}
+ & [data-formation=save] {border:1px solid #e8ba6a;background:#812c23;color:#ffefc3}
+ & [data-formation=save]:disabled {opacity:.55}
+ & p[role=status] {color:#ffd799}
+}
+@media(max-width:510px),(max-height:475px) {
+ html[data-diorama=company] .f-editor {
+  font-size:15px;
+  & .f-rest {grid-template-columns:repeat(2,minmax(0,1fr))}
+  & .f-rest img {width:32px}
+  & .f-line>* {gap:4px}
+  & .f-line {gap:4px}
+  & button,& b {font-size:15px}
+  & footer button {padding-inline:12px}
+  & h2 {font-size:20px}
+ }
+}
+html[data-diorama=company] {
+ & .f-editor .f-line [aria-pressed=true]::before {background:linear-gradient(115deg,#613b26,#31212a)}
+ & .f-editor .f-line [aria-pressed=true] img {box-shadow:0 0 0 2px #ffd483}
+ & .f-editor [data-formation=save]:enabled::before {background:linear-gradient(#a84127,#711812)}
+ & .f-editor button:focus-visible::before {inset:3px}
+ & #folio .c-inspect {display:none}
+ & [data-view=relief] #folio .c-inspect,& #folio :is(.j-controls,.j-cycle) button {
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:44px;min-width:44px;padding:8px 14px;color:#ffe7b0;
+  background:#091a31e8;border:1px solid #dcb56a;border-radius:4px;
+  font:620 16px/1.1 var(--ui);
+ }
+ & #folio .j-controls {position:absolute;inset:max(12px,env(safe-area-inset-top)) 12px auto;display:flex;justify-content:space-between}
+ & #folio .j-cycle {
+  position:absolute;inset:auto 0 0;display:flex;gap:12px;justify-content:center;align-items:center;
+  text-align:center;padding:10px 6px max(12px,env(safe-area-inset-bottom));text-shadow:var(--ink);
+  background:linear-gradient(transparent,#030b1eed 42%);
+ }
+ & #folio .j-cycle button {padding:6px;border-radius:50%}
+ & #folio .j-cycle h2 {font:600 clamp(19px,2.4vw,27px)/1.2 Cinzel,Georgia,serif;color:#fff4d7}
+ & #folio .j-cycle small {font:550 14px/1.3 var(--ui);color:#ffe8b5}
+}
+@media(max-height:500px) and (orientation:landscape) {
+ html[data-diorama=company] #folio .j-cycle small {display:none}
+}
+@media(max-width:370px) {
+ html[data-diorama=company] [data-tab=jobs][data-view=relief] #folio .v-silver {display:none}
+}
+/* Fit all four levels of the skill tree on a desktop before scrolling. */
+@media(min-width:900px) and (min-height:780px){
+ html[data-diorama=company] [data-tab=skills] #folio .c-sheet:has(.c-tree) {
+  padding-top:max(66px,env(safe-area-inset-top));
+  & .c-stats {margin:4px 0 7px}
+  & .c-body {padding:5px 0}
+  & .c-school {margin-bottom:4px}
+  & .c-switch {margin-bottom:5px}
+  & .c-tree {height:clamp(312px,37dvh,410px);margin:7px 0}
  }
 }

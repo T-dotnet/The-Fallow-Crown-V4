@@ -1,5 +1,5 @@
 import {isV5} from '../../v5/film/edition.mjs';
-import {companyControl} from '../../v5/map-company.mjs';
+import {companyControl,jobControl} from '../../v5/map-company.mjs';
 import {companyLink} from '../../v4/company/routes.mjs';
 import {route as editionURL,isV4} from '../../v3/routes.mjs';
 import {paintedPortrait} from '../../shrine/portraits.mjs';
@@ -46,7 +46,7 @@ function waymarks(routes){
  const {north,otherId,town}=view;
  const swap=link(safe(road.address(otherId)),north?'Act I':'Act II',north?'left':'right','cut volume-change');
  const varda=road.won('thresh')?link('/varda/?v=2','Act III','crown','cut volume-change varda','Act III · Varda'):'';
- if(isV5())return '<div class="map-links">'+swap+varda+'</div>';
+ if(isV5())return '<div class="map-links">'+jobControl(routes.jobs)+swap+varda+'</div>';
  const party=['mara',...road.profile.party].map(id=>'<img src="'+
   (paintedPortrait(id)||'/shrine/art/'+(id==='mara'?'mara.webp':'ally-'+id+'.jpg'))+'" alt="">').join('');
  const company=isV4()?'<a href="'+safe(companyLink(routes.jobs,routes.map))+'&amp;edit=1" class="travellers" aria-label="Edit formation">'+party+'</a>':

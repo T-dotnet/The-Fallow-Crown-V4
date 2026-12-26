@@ -12,8 +12,8 @@ export function titleBookmarks(prior=describe(snapshot())){
  return points;
 }
 
-// Continue, the Company shortcut and bookmarks without a referring act
-// all consult the same autosave. Explicit chapter links keep their own act.
+// Company bookmarks without a referring act use the same autosave as
+// Continue. Explicit chapter links keep their own act.
 export function titleDestinations(){
  const prior=describe(snapshot()),points=titleBookmarks(prior);
  const {varda,lantern,latest}=points;

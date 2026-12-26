@@ -119,8 +119,14 @@ walk('/v3');walk('/v4/art',f=>f==='/v4/art/hd');walk('/v4/ui');walk('/v4/diorama
 
 for(const [f] of read('/shrine/diary-render.mjs').match(/chroniclePaintings=\[(.*?)\]/)[1].matchAll(/(?<=')[^',]+(?=')/g))take('/'+f,'the diary');
 const sheets=new Set();
-// Compress the menu and village styles to keep the artwork at full resolution.
-const compactStyles=new Set([V+'realm/gilding.css',V+'company/company.css','/v4/cover.css',V+'village/town.css','/varda/town.css','/lantern/village.css','/v5/village.css']);
+// Keep the illustrated assets at full resolution within the archive limit.
+const compactStyles=new Set([
+ '/shrine/ledger.css','/shrine/diary.css','/shrine/armoury.css',
+ '/v2/map/map.css','/v2/acts/atlas.css','/v2/screen.css','/v2/illumination.css',
+ '/v3/command/command.css','/v4/cover.css','/v4/icon.css','/v4/ui/combat.css',
+ V+'realm/gilding.css',V+'company/company.css',V+'village/town.css',
+ '/varda/hud.css','/varda/town.css','/lantern/village.css','/v5/village.css'
+]);
 // Two small ornaments of the title travel inside its style sheet.
 const within=/^\/v4\/ui\/(?:leaf-grain|sash)\.svg$/;
 // Encoded SVG filter references inside data URLs belong to that SVG.
@@ -151,7 +157,7 @@ function page(name){
  // Put the packaged gallery beside Chapters. The main menu can also be
  // reached directly or when returning from a campaign battle.
  if(name==='menu'){
-  s=s.replace('On the map, choose Company to change your party, equip gear and spend job points (JP) on skills.', 'Open Company &amp; Jobs on the title screen or Company on a map. Select Mara. View job shows her first job. Once she has more, choose Change job, select an unlocked job and equip it. Earn job points (JP) in battle to raise its rank and learn skills. Companions have fixed roles.');
+  s=s.replace('On the map, choose Company to change your party, equip gear and spend job points (JP) on skills.', 'On the map, choose Company, then Edit formation to change companions. Choose Change job to preview Mara in an unlocked job, then choose Equip. Earn 24 job points (JP) as Crown Warden to unlock two more jobs. Finish the battle to keep your JP. Companions have fixed roles.');
   const chapters=s.match(/<a id="chapters" [^>]*>Chapters<\/a>/)?.[0];
   if(!chapters)throw Error('The chapter link has moved on the title screen');
   s=s.replace(chapters,'<div class="files chapter-links">'+chapters+'<i aria-hidden="true"></i><a href="../index.html#dioramas">Map gallery</a></div>');

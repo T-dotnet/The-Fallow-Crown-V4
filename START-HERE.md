@@ -216,9 +216,13 @@ Chapters opens every battle from a new save, including the eight side contracts.
 
 ### Company & Jobs
 
-Open **Company & Jobs** on the title screen to manage the same company as **Continue**. The chapter screen, map and village open the company for that part of the campaign. Select Mara or use **Change job**. If Crown Warden is her only job, **View job** shows her progress toward rank 2.
+On the campaign map, choose **Change job** to open Mara’s jobs directly. **Company** opens the full roster. Chapters and villages also lead to the roster. Both shortcuts stay off the title screen.
 
-Only unlocked jobs appear. Select a figure to compare stats, the job perk and its signature skill. **Equip** saves the change for the next battle. Leaving the preview keeps the current job. Use **Skills** to learn abilities with JP. Companions have fixed roles. Select a companion to see their abilities or move them between the party and reserve.
+Mara starts as a Crown Warden. Earn 24 job points (JP) in that job and finish the battle to reach rank 2. Only unlocked jobs appear. Select an emblem to preview Mara in the outfit and compare stats, the job perk and its signature skill. **Full view** lets you turn and zoom the 3D figure. **Equip** saves the change for the next battle. Leaving a preview keeps the current job.
+
+Under **Skills**, **Skill setup** shows the current job’s signature and slots for learned skills. **Learn skills** spends the selected job’s JP. A signature is free in its own job. Learning it lets Mara use it with a different job. Traits and final skills need to be equipped. The other bonuses on each path apply automatically for that job.
+
+Choose **Company → Edit formation** to change companions. Pick a side, choose a reserve and select **Save formation**, or use **Swap sides**. You can also move an individual companion to reserve or into the party from their sheet. Companions have fixed roles. A battle already in progress keeps its original party.
 
 Party members can use **Summons** once the company has earned a summon. **Gems** opens in Act III. The gem workshop offers actions that the current supply of spare stones and shards can pay for.
 

@@ -6,7 +6,7 @@ The review branch is [codex/v5-improvements-review](https://github.com/T-dotnet/
 
 **The five Act maps stay painted.** Open the Act I map, select Overview, then Center. Try a different Act and check the covered roads and district close-ups. Both battlefield choices use the same five V5 paintings. The miniature map in the opening film belongs to the story.
 
-**Company is in the map header.** Choose the party portraits or the Company label to open the roster. Select a hero to change gear or skills. Use the back arrow to return to the same map location. Select Mara or choose **Change job**. Compare an unlocked job and its stats, then equip it or go back to keep your current job. **View job** shows your progress when you have one job. You can also use **Company & Jobs** on the title screen. On a phone, check the header in both orientations.
+**Change job is on every Act map.** Choose it to open Mara’s job sheet in one step. The party portraits or **Company** label in the header open the roster. Choose **Edit formation** to change the party. Use the back arrow to return to the same map location. Check both orientations on a phone.
 
 **Villages share a row of destinations.** In [Loafbridge](http://127.0.0.1:8050/game/village.html?region=2&back=map), tap a sign or choose Tavern below the village. Select a companion, open Company and return to check the selection. Switch to Market, then Contracts. Village takes you back to the square in one step. Dragging the 3D village turns it without entering a shop.
 
@@ -28,14 +28,15 @@ In [Candle Arcade](http://127.0.0.1:8050/game/varda.html?v=3&screen=town&battle=
 
 | Starting point | What to check |
 | --- | --- |
-| New company | Open **Company & Jobs** from the title. Choose **View job** or Mara. The Crown Warden sheet shows the JP remaining to rank 2. Open **View skills** to see how to spend JP. |
-| First promotion | At rank 2, **Change job** opens the unlocked costumes. Preview a job and check the stat changes. Back out and verify the current job stays equipped. Equip a different job and reload. |
-| Companions | Select Ivo or Sela. Each has a fixed role. Check the skills and the reserve controls on a narrow phone. |
+| New company | The title has no Company or job buttons. Open **Change job** on the map. Only Crown Warden should appear. Its sheet shows the JP remaining to rank 2. |
+| First promotion | At 24 JP, compare the unlocked outfits and stats. Use **Full view** on a WebGL device. Back out and check the current job. Equip a different job and reload. |
+| Companions | Open **Company → Edit formation**. Swap sides and cancel. Choose a replacement and save, then check the roster on reload. |
+| Skills | Check that Mara’s job signature is included. Select a learned trait and check which skill it replaces. Learn a bonus and verify the JP cost. Equip a final skill and reload. |
 | First boss seal | Earn a summon and check the **Summons** tab on a party member. Check that the diary now offers the Summon Gallery. |
 | Act III and later | Check **Gems** on party members. The gem workshop only appears with a spare stone or enough shards to make one. |
 | Return path | Open Company from Chapters, a village or an Act map. Check that the back arrow returns to where you started. |
 
-The [job preview](http://127.0.0.1:8050/game/company.html?study=1&tab=jobs#mara) uses the separate diorama save. Use the regular title screen to test campaign progress.
+The [job preview](http://127.0.0.1:8050/game/company.html?study=1&tab=jobs#mara) uses the separate diorama save. The [formation editor](http://127.0.0.1:8050/game/company.html?study=1&edit=1) and [skill setup](http://127.0.0.1:8050/game/company.html?study=1&tab=skills#mara) use that same save.
 
 ## Integration notes
 
@@ -64,6 +65,7 @@ Run `node --test` from the repository root. [Package and serve V5](../START-HERE
 ```sh
 URL=http://127.0.0.1:8050/
 node tools/qa/v5-company.cjs "$URL"
+node tools/qa/v5-company-model.cjs "$URL"
 node tools/qa/v5-art.cjs "$URL"
 QA_SIZE=390x844 node tools/qa/v5-villages.cjs "$URL"
 QA_SIZE=568x320 node tools/qa/v5-villages.cjs "$URL"

@@ -84,3 +84,67 @@ test('V5 bare Company links use the same autosave and chapter as Continue', t=>{
  records.set('fallow.varda.2.earlier','300');
  assert.match(current(),/^\/v4\/jobs\/\?battle=ford$/);
 });
+
+test('All 16 jobs have distinct heraldry and map shortcuts keep their battle',async()=>{
+ const {icon}=await import('./dist/shrine/icons.mjs');
+ const {jobControl}=await import('./dist/v5/map-company.mjs');
+ const images=rules.jobs.map(({id})=>{
+  const svg=icon('job-'+id);
+  assert.ok(svg.includes('sigil-job-'+id),id);
+  return svg.replace(/class="[^"]+"/g,'');
+ });
+ assert.equal(images.length,16);
+ assert.equal(new Set(images).size,images.length);
+ assert.match(jobControl('/v4/lantern/?screen=jobs&battle=rampart'),/screen=jobs&amp;battle=rampart#mara"/);
+});
+
+test('V5 distinguishes the native signature, a transfer and a job bonus',async()=>{
+ const {skillPanel}=await import('./dist/v4/diorama/company/skills.mjs');
+ const p=roster(),ui={learn:true,path:0,node:0};
+ const start=skillPanel(p,{},null);
+ assert.match(start.html,/Always equipped/);
+ assert.doesNotMatch(start.html,/data-act="slot"/);
+ const fresh=skillPanel(p,ui,null);
+ assert.match(fresh.hint,/other jobs/);
+ assert.equal(fresh.run,null);
+ p.jp.warden=p.xp.warden=24;
+ let next;
+ const camp={train(id){next=rules.train(p,id)}};
+ const transferable=skillPanel(p,ui,camp);
+ assert.equal(transferable.label,'Learn · 12 JP');
+ transferable.run();
+ assert.equal(next.jp.warden,12);
+ assert.equal(next.job,'warden');
+ assert.equal(next.active,'');
+ assert.equal(skillPanel(next,ui,camp).run,undefined);
+ const moved=rules.equip(next,'job','ranger');
+ const slot=skillPanel(moved,{},camp);
+ assert.equal(slot.slot,'active');
+ assert.equal(slot.label,'Equip Rally');
+ const bonus=skillPanel(p,{...ui,node:1},camp);
+ assert.equal(bonus.label,'Learn · 12 JP');
+ assert.match(bonus.hint,/Automatic as Crown Warden/);
+});
+
+test('Training from another school only offers eligible learned skills and uses that job’s JP',async()=>{
+ const {skillPanel}=await import('./dist/v4/diorama/company/skills.mjs');
+ const p=roster(),ui={learn:true,path:0,node:0,school:'cantor'};
+ assert.doesNotMatch(skillPanel(p,ui,null).html,/Vesper Cantor/);
+ p.jp.warden=p.xp.warden=24;
+ p.jp.cantor=p.xp.cantor=24;
+ let next;
+ const camp={train(id){next=rules.train(p,id)},equip(slot,id){next=rules.equip(next,slot,id)}};
+ const school=skillPanel(p,ui,camp);
+ assert.equal(school.label,'Learn · 24 JP');
+ school.run();
+ assert.equal(next.jp.cantor,0);
+ assert.equal(next.jp.warden,24);
+ assert.equal(next.job,'warden');
+ const learned=skillPanel(next,ui,camp);
+ assert.equal(learned.label,'Equip Sunburst');
+ learned.run();
+ assert.equal(next.active,'sunburst');
+ assert.equal(next.jp.warden,24);
+ assert.equal(next.jp.cantor,0);
+ assert.equal(skillPanel(next,ui,camp).run,undefined);
+});

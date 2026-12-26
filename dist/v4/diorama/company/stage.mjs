@@ -15,6 +15,7 @@ import {posts,direct,seaLevel} from './hall.mjs';
 
 export async function makeStage(canvas,{reduce=false,profile,dye,onframe}){
  const single=new URLSearchParams(location.search).has('capture');
+ const dressing=()=>document.body.dataset.tab==='jobs';
  const art=await makePaint(canvas);
  let cast=[],hero='mara',open=false,action='idle',artID,began=0,spin={},turn={yaw:0,pitch:0},zoom=1,lift=0;
  let view=null,desired=null,from=null,start=0,length=700,frame=0,dirty=true;
@@ -49,6 +50,16 @@ export async function makeStage(canvas,{reduce=false,profile,dye,onframe}){
   const wide=sheet&&sheet.width<w*.75,side=wide?Math.max(0,w-sheet.left-90):0,low=sheet&&!wide?sheet.top:moves?moves.top:dock?dock.top:h,bottom=h-low;
   const yaw=turn.yaw,pitch=clamp((open?.10:.20)+turn.pitch,.04,.62),{right,up}=axes(yaw,pitch),boxW=w-side,boxH=Math.max(120,h-head*(open?.72:.55)-bottom);
   let look,span;
+  if(dressing()&&open&&place('mara')){
+   // The entire outfit belongs in the clear space beside (or above) the sheet.
+   const mobile=!wide,full=!sheet,top=full?box('.j-controls')?.bottom||0:mobile?0:head;
+   const base=full?box('.j-cycle')?.top||h:mobile?sheet.top:dock?.top||h;
+   const width=mobile?w:sheet.left+58,height=Math.max(106,base-top);
+   const p=place('mara').p;
+   span=Math.max(2.16*w/width,2.25*w/height)/zoom;
+   look=add(add([p[0],p[1]+.94,p[2]],mul(up,(top+base-h)*span/(2*w)+lift)),mul(right,(w-width)*span/(2*w)));
+   desired={look,span,yaw,pitch};dirty=true;return;
+  }
   if(open&&place(hero)){
    // Room for a raised staff or a full swing, with the feet clear of the dock.
    const p=place(hero).p,acting=action!=='idle';
@@ -77,6 +88,7 @@ export async function makeStage(canvas,{reduce=false,profile,dye,onframe}){
    const rig=prepare(id);rig.root.visible=true;
    // The stage has posed every visible station. Only the background
    // company needs another pass during a single-character close-up.
+   if(dressing()&&id!=='mara'){rig.root.visible=false;continue}
    if(open&&id!==hero)sample(rig,id,'idle',0,art.u,undefined,phase(id));
    rig.root.position.set(...p);rig.root.rotation.y=yaw+(spin[id]||0)+(open&&id===hero?.18:0);
   }
@@ -90,13 +102,14 @@ export async function makeStage(canvas,{reduce=false,profile,dye,onframe}){
  function wake(){dirty=true;if(!frame&&!document.hidden)frame=requestAnimationFrame(loop)}
  const frameDue=frameCadence();
  function loop(now){
-  frame=0;if(document.hidden||!cast.length||document.body.dataset.tab==='jobs')return;
+  frame=0;if(document.hidden||!cast.length)return;
   if(frameDue(now,dirty||from||action!=='idle',open?60:30))render(now);
   if(!single&&(!reduce||from||action!=='idle'))frame=requestAnimationFrame(loop);
  }
  // A figure answers anywhere between its feet and its crown, with room
  // around it for a finger. While one is open, its neighbours still answer.
  function hit(x,y){
+  if(dressing())return '';
   let best='',near=Infinity;
   for(const {id,p} of cast){
    if(open&&(id===hero||id.startsWith('open')))continue;

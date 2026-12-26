@@ -23,7 +23,7 @@ async function checkCompany(acts){
    assert.ok((await company.boundingBox()).height>=44);
    await company.locator('img').first().tap();
    await page.waitForURL(u=>u.pathname===new URL(game('company.html')).pathname);
-   await page.getByRole('button',{name:/^(View|Change) job$/}).tap();
+   await page.getByRole('button',{name:'Change job',exact:true}).tap();
    await page.locator('.j-summary').waitFor({state:'visible'});
    await page.getByRole('button',{name:'Back to the company'}).tap();
    await page.getByRole('link',{name:'Back to the map'}).tap();
