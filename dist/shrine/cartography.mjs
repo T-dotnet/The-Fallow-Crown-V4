@@ -1,3 +1,4 @@
+import {isV5} from '../v5/film/edition.mjs';
 // The leaves of the painted atlas. All marks use the original 1672 by 941
 // canvas coordinates. The panel beneath is never sampled or deformed.
 const width=1672,height=941,pi=Math.PI,turn=pi*2;
@@ -5,6 +6,14 @@ const {sin,cos,min,max}=Math;
 const period=t=>t-Math.floor(t);
 const honey='#ffc447',cream='#fff0b0',foam='#fffeee';
 const sites=['glassfen','town','ford','ferry','archive','kiln','gate','bell'];
+// The road starts at the first battle. Only join consecutive available
+// locations, never a bookmark on the far side of an undiscovered district.
+export function connectedRoad(list,available){
+ if(!isV5())return 0;
+ let last=0;
+ while(last+1<available.length&&available[last+1]===list[last+1])last++;
+ return last;
+}
 export function explored(cleared=[]){
  let end=2;
  if(cleared.includes('glassfen')){

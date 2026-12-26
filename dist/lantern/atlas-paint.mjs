@@ -164,13 +164,13 @@ export function paintingFor(act,list,isolated=[]){
 
 // The sheet is always below the animated road, opacifying clouds and
 // victory seals. At overview scale the original brushwork stands alone.
-export function illuminate(world,plate,shown){
+export function illuminate(world,plate,shown,visibleRoad){
  world.insertAdjacentHTML('beforeend',goldLeaf(plate.act));
  const sheet=world.lastElementChild;
  // Keep the original tracery on its master painting, behind the new
  // district art. Clouds, animated paths and seals stay on top of both.
  world.querySelector('#atlas-plates')?.before(sheet);
- const lights=illuminations(world,{...plate,light:(t,brush)=>plate.light(t,brush,shown)});
+ const lights=illuminations(world,{...plate,light:(t,brush)=>plate.light(t,brush,shown)},[],visibleRoad);
  function place(x,y,w,h,options){
   const opacity=Math.min(.86,Math.max(0,(w/Math.min(innerWidth,innerHeight*1672/941)-1)*1.68));
   Object.assign(sheet.style,{display:opacity?'block':'none',opacity,

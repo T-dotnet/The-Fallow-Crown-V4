@@ -211,3 +211,16 @@ test('V5 connects adjacent saved battles under one cloud edge without awarding v
  assert.equal(normal.progress,1);
  assert.deepEqual(normal.cuts,[]);
 });
+
+test('V5 paints the gold trail to adjacent late-act saves but stops at a gap',t=>{
+ const document=third();
+ document.documentElement.dataset.cinema='v5';
+ install(t,{document});
+ for(const [act,next,last] of [[4,'rimeway','stormlift'],[5,'seedvault','daybreak']]){
+  const view=route({act,chapter:next});
+  assert.equal(view.visibleRoad,1);
+  assert.deepEqual(view.wins,[]);
+  assert.equal(route({act,chapter:last}).visibleRoad,0);
+  assert.equal(route({act,chapter:last,heldIds:[next]}).visibleRoad,2);
+ }
+});

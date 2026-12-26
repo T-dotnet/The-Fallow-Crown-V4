@@ -1,3 +1,4 @@
+import {connectedRoad} from '../shrine/cartography.mjs';
 // Load ../shrine/ledger.css, then ../v2/map/map.css (edition 2 only),
 // ../varda/atlas.css and ./atlas.css. Pass <main id="folio"> as root.
 // This page shares the original map's camera, glints, cloud bank and controls.
@@ -37,7 +38,7 @@ export function route({act,chapter,profile={},edition,from,back,ending,heldIds=[
  const departed=current===frontier&&prior&&from===prior&&wins.includes(prior)&&!wins.includes(current.id)?prior:'';
  const party=['mara','ivo','sela'].map(seat=>bySeat(profile,seat)).filter(Boolean);
  const modes=String(edition)==='1'?[]:list.map(c=>choice(c.id,profile,heroic)).filter(Boolean);
- return {list,current,frontier,available,isolated,volume,wins,pending,held,departed,back,ending,party,
+ return {list,current,frontier,available,visibleRoad:connectedRoad(list,available),isolated,volume,wins,pending,held,departed,back,ending,party,
   ...(modes.length?{choices:Object.fromEntries(modes.map(mode=>[mode.id,mode]))}:{}),
   gems:inventory(wins).length,classic:String(edition)==='1'};
 }
@@ -140,7 +141,7 @@ export async function mountAtlas(root,ctx){
  const painting=paintedAtlas(root,()=>({
   selected:c.id,preferred:road.pending,chapters:list,cleared:wins,reveal,departed,space,roman,prefs,capture
  }),{src:plate.src,first:list[0].id,bounds:plate.bounds,panels:campaign3()?plate.panels:undefined,
-  create:(world,shown)=>illuminate(world,plate,shown)});
+  create:(world,shown)=>illuminate(world,plate,shown,road.visibleRoad)});
  const $=q=>root.querySelector(q);
  function render(){
   root.innerHTML=markup(road,c,!capture&&!prefs.reduce?reveal:'');
