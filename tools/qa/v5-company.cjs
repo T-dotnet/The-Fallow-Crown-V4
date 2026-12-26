@@ -78,7 +78,16 @@ async function check(browser) {
   assert.equal(await current(),'warden');
   const cards=page.locator('.j-tile');
   assert.ok(await cards.count()>5);
-  for(const [width,height] of [[320,568],[844,390],[390,844],[1024,768],[1440,900]]){
+  await cards.first().focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('.j-summary h3').textContent(),'Vesper Cantor');
+  await page.keyboard.press('Escape');
+  await visible('.c-change');
+  await click('.c-change');
+  assert.equal(await current(),'warden');
+  assert.equal(await page.locator('.j-summary h3').textContent(),'Crown Warden');
+  for(const [width,height] of [[320,568],[568,320],[844,390],[390,844],[1024,768],[1440,900]]){
    await page.setViewportSize({width,height});
    await cards.last().click();
    await visible('[data-act=commit]');
@@ -89,6 +98,17 @@ async function check(browser) {
    });
    assert.deepEqual(geometry,{visible:true,fits:true,clipped:0},width+' × '+height+' '+JSON.stringify(geometry));
    await cards.first().click();
+   if(height<=390){
+    for(const tab of ['gear','skills','gems','summons','colours','jobs']){
+     await click('[data-act=tab][data-val='+tab+']');
+     const fits=await page.evaluate(()=>{
+      const tabs=document.querySelector('.c-tabs'),body=document.querySelector('.c-body');
+      return tabs.scrollWidth<=tabs.clientWidth+1&&(document.body.dataset.tab==='jobs'||
+       body.clientHeight>=innerHeight/2&&body.getBoundingClientRect().bottom<=innerHeight+1);
+     });
+     assert.ok(fits,tab+' at '+width+' × '+height);
+    }
+   }
   }
   await click('.j-tile[data-val=duelist]');
   assert.equal(await current(),'warden');

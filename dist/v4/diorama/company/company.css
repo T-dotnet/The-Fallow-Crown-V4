@@ -285,25 +285,78 @@ html[data-diorama=company] {
   & #folio .j-summary {max-height:none}
  }
 }
+/* Give short phones a dedicated area to scroll, clear of the confirmation. */
+@media(max-height:665px) and (max-width:559px){
+ html[data-diorama=company] {
+  & #folio .c-sheet {top:54px;overflow:hidden;padding:4px 10px max(4px,env(safe-area-inset-bottom))}
+  & #folio .c-sheet:has(.c-swap) {overflow-y:auto}
+  & #folio .c-body {flex:1;overflow:auto;padding-block:6px}
+  & #folio .c-commit {position:static}
+  & #folio .j-picker {min-height:0}
+  & #folio .j-grid {min-height:80px;flex:1;max-height:none}
+  & #folio .j-summary {max-height:55%}
+  & #folio .j-picker[data-single] .j-summary {max-height:none}
+  & #folio .j-title .j-figure {width:34px}
+  & #folio .j-tile {min-height:82px;padding-block:2px}
+  & #folio .j-grid .j-figure {width:34px}
+ }
+}
+@media(max-width:359px){
+ html[data-diorama=company] #folio .c-commit .v-primary {
+  background:#812b21;border:1px solid #deb96d;border-radius:6px;
+  min-width:90px;padding:6px 9px;font-size:15px;white-space:normal;
+ }
+}
 @media(max-height:600px) and (min-width:560px){
  html[data-diorama=company] {
   & #folio .v-title h1 {font-size:19px}
   & #folio .v-title p {display:none}
-  & [data-tab=jobs] #folio .c-sheet {left:0;right:0;top:54px;bottom:0;width:100%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:18px;padding:6px 16px}
-  & [data-tab=jobs] #folio .c-person {grid-column:1;grid-row:1;padding:0}
-  & [data-tab=jobs] #folio .c-stats {grid-column:2;grid-row:1;margin:0}
+  & [data-page=member] #folio .v-dock {display:none}
+  & [data-page=member] #folio .c-sheet {
+   left:0;right:0;top:54px;bottom:0;width:100%;display:grid;
+   grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto minmax(0,1fr) auto;
+   column-gap:18px;padding:6px max(16px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  }
+  & [data-page=member] #folio .c-person {grid-column:1;grid-row:1;padding:0}
+  & [data-page=member] #folio .c-stats {margin:0}
+  & [data-page=member] #folio .c-tabs button {min-height:40px;padding:4px 0}
+  & [data-page=member] #folio .c-commit {position:static}
+  & [data-page=member] #folio .c-commit button {min-height:44px;font-size:15px}
+  & [data-page=member]:not([data-tab=jobs]) #folio {
+   & .c-sheet {grid-template-rows:auto auto auto minmax(0,1fr)}
+   & .c-stats {grid-column:1;grid-row:2}
+   & .c-tabs {grid-column:1;grid-row:3}
+   & .c-body {grid-column:2;grid-row:1/5;overflow:auto;min-width:0;padding:4px 0}
+   & .c-commit {grid-column:1;grid-row:4;align-content:center;overflow:auto;gap:4px;padding-block:4px}
+   & .c-commit button {min-width:110px}
+   & .c-commit .c-detail {font-size:14px}
+   & .c-swap {position:absolute;inset:0;z-index:3;align-content:center;background:#071230f7;justify-content:center;text-align:center}
+  }
+  & [data-tab=jobs] #folio .c-stats {grid-column:2;grid-row:1}
   & [data-tab=jobs] #folio .c-tabs {grid-column:1;grid-row:2;min-height:40px}
-  & [data-tab=jobs] #folio .c-tabs button {min-height:40px;padding:4px 0}
   & [data-tab=jobs] #folio :is(.c-body,.j-picker) {display:contents}
   & [data-tab=jobs] #folio .j-grid {grid-column:1;grid-row:3/5;max-height:none;min-height:0}
   & [data-tab=jobs] #folio .j-heading {grid-column:2;grid-row:2}
   & [data-tab=jobs] #folio .j-summary {grid-column:2;grid-row:3;min-height:0}
-  & [data-tab=jobs] #folio .c-commit {grid-column:2;grid-row:4;position:static}
-  & [data-tab=jobs] #folio .v-dock {display:none}
+  & [data-tab=jobs] #folio .c-commit {grid-column:2;grid-row:4}
   & [data-tab=jobs] #folio .j-title .j-figure {width:38px}
   & [data-tab=jobs] #folio .j-summary {font-size:14px}
-  & [data-tab=jobs] #folio .c-commit .hint {font-size:14px}
-  & [data-tab=jobs] #folio .c-commit button {min-height:44px;font-size:15px}
+  & [data-tab=jobs] #folio .j-picker[data-single] .j-summary {padding:0;grid-row:2/4}
+  & [data-tab=jobs] #folio .j-picker[data-single] .j-heading {grid-column:1;grid-row:3/5;flex-direction:column;justify-content:center}
+  & [data-tab=jobs] #folio .j-picker[data-single] .j-heading .j-figure {width:clamp(60px,22vh,110px)}
+ }
+}
+@media(max-height:600px) and (min-width:560px) and (max-width:680px){
+ html[data-diorama=company] {
+  & [data-page=member] #folio .c-sheet {column-gap:12px;padding-inline:10px}
+  & [data-page=member] #folio .c-tabs {gap:1px}
+  & [data-page=member] #folio .c-tabs button {font-size:13px}
+  & [data-page=member] #folio .c-person .v-quiet {width:60px;font-size:14px}
+  & [data-page=member] #folio .c-person h2 {font-size:18px}
+  & [data-page=member] #folio .c-person p {font-size:13px}
+  & [data-page=member] #folio .c-commit .hint {font-size:13px}
+  & [data-page=member] #folio .c-commit {gap:3px}
+  & [data-page=member] #folio .c-commit button {padding-inline:19px}
  }
 }
 html[data-diorama=company] {
@@ -314,7 +367,7 @@ html[data-diorama=company] {
  & .c-portraits button:hover img {filter:brightness(1.22)}
  & .c-portraits small {font:600 clamp(14px,1.3vw,18px)/1.1 var(--ui);color:#ffdc91}
  & [data-view=unavailable] #quay img {filter:brightness(.5)}
- & .j-picker[data-single] .j-grid {display:none}
+ & .j-picker[data-single] .j-grid,& .j-heading .j-figure {display:none}
  & .j-picker[data-single] .j-summary {max-height:none;flex:1;padding-top:20px}
  & .j-picker[data-single] .j-title .j-figure {width:clamp(68px,11dvh,122px)}
  & .j-picker[data-single] .j-progress {margin:14px 0}
@@ -324,7 +377,7 @@ html[data-diorama=company] {
 }
 @media(max-height:600px) and (min-width:560px){
  html[data-diorama=company] {
-  & #folio .j-picker[data-single] .j-grid {display:grid}
+  & #folio .j-picker[data-single] .j-heading .j-figure {display:block}
   & #folio .j-picker[data-single] .j-summary {padding:4px 0}
   & #folio .j-picker[data-single] .j-title .j-figure {width:40px}
   & #folio .j-picker[data-single] .j-summary p {font-size:14px;margin-top:5px}

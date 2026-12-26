@@ -23,7 +23,7 @@ export function jobPicker(campaign,camp,choice) {
  const summary='<section class="j-summary" aria-live="polite" aria-atomic="true"><div class="j-title">'+figure(job.id)+'<div><small>'+(current?'Current job':'Preview')+' · Rank '+rank+'</small><h3>'+job.name+'</h3></div></div>'+
   '<div class="j-progress">'+progress+'</div><p>'+(perkText(job.id)||job.perk)+'</p><p><strong>'+art.name+'</strong> '+(skillText(art.id)||art.description)+'</p></section>';
  return {
-  html:'<div class="j-picker"'+(jobs.length===1?' data-single':'')+'><div class="j-heading"><h3>'+(jobs.length===1?'Current job':'Change job')+'</h3><span>'+jobs.length+' unlocked</span></div>'+
+  html:'<div class="j-picker"'+(jobs.length===1?' data-single':'')+'><div class="j-heading">'+(jobs.length===1?figure(job.id):'')+'<h3>'+(jobs.length===1?'Current job':'Change job')+'</h3><span>'+jobs.length+' unlocked</span></div>'+
    '<div class="j-grid" role="group" aria-label="Unlocked jobs">'+cards+'</div>'+summary+'</div>',
   hint: jobs.length===1?'Earn JP in battle. More jobs open at rank 2.':current?'Choose a job to preview it.':'Applies to the next battle.',
   label: current?'Learn skills':'Equip '+job.name,

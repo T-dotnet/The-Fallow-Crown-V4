@@ -38,7 +38,7 @@ const camp=campaign.camp||{get profile(){const p=campaign.profile;return {...p,t
 const room=new URL(nav.room,'https://game.invalid'),chapter=live&&chaptersOf(nav)[nav.battle||room.searchParams.get('battle')]||null;
 // Where this page was opened from, and the fight it is preparing for.
 const door=live?asked.get('back')||nav.home:'/v4/diorama/village/?region=2';
-const from=door.includes('/menu/')?'main menu':/\/(town)\/|screen=(town|village|market|tavern)/.test(door)?'village':/battle\.html|screen=battle|\/first\/|\/choir\//.test(door)?'battle':/\/acts\//.test(door)?'chapters':live?'map':'village';
+const from=!live?'gallery':door.includes('/menu/')?'main menu':/\/(town)\/|screen=(town|village|market|tavern)/.test(door)?'village':/battle\.html|screen=battle|\/first\/|\/choir\//.test(door)?'battle':/\/acts\//.test(door)?'chapters':'map';
 function onward(){
  if(!live)return {href:'/v4/diorama/phoenix/',art:'/v4/art/firebird.webp',label:'Next battle',title:'Lantern Gate'};
  if(!chapter)return null;
@@ -272,7 +272,11 @@ for(const mode of ['merge','shatter','create'])acts[mode]=v=>{if(ui.tab!=='gems'
 let tapped=-Infinity;canvas.addEventListener('pointerup',e=>{tapped=e.timeStamp},true);
 root.addEventListener('click',e=>{if(e.detail&&e.timeStamp-tapped<350)return;const b=e.target.closest('[data-act]');if(b&&!b.disabled)acts[b.dataset.act]?.(b.dataset.val)});
 root.addEventListener('change',e=>{if(e.target.id==='school'){ui.school=e.target.value;ui.path=ui.node=0;render();$('#school')?.focus()}});
-root.addEventListener('toggle',e=>{if(e.target.matches('.c-bench'))ui.bench=e.target.open},true);
+root.addEventListener('toggle',e=>{
+ if(!e.target.matches('.c-bench'))return;
+ if(!ui.bench&&e.target.open)e.target.scrollIntoView({block:'nearest'});
+ ui.bench=e.target.open;
+},true);
 canvas.addEventListener('choose',e=>{if(e.detail.startsWith('open')){const spare=cast().find(h=>!inParty(h.id));if(spare)show(spare.id)}else show(e.detail)});
 canvas.addEventListener('hover',e=>{for(const n of root.querySelectorAll('[data-name]'))n.classList.toggle('hot',n.dataset.name===e.detail);
  for(const n of root.querySelectorAll('.c-card'))n.classList.toggle('hot',n.dataset.val===e.detail)});
