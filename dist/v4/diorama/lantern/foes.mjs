@@ -8,6 +8,7 @@ import {Group} from '../../../shrine/vendor/three.module.min.js';
 import {clamp,smooth} from '../../../shrine/forge.mjs';
 import {carve} from './carve.mjs';
 import {stride} from './stride.mjs';
+import {engineStride} from '../dungeon/engines.mjs';
 import {cueOf,topple} from '../realm/performance.mjs';
 
 const {sin,cos,atan2}=Math;
@@ -24,7 +25,7 @@ const builds={
 export async function makeFoes(...given){
  const foes=await original(...given);
  for(const a of Object.values(foes)){
-  a.stride=stride(a,given[1]);
+  a.stride=stride(a,given[1])||engineStride(a);
   carve(a);
   given[0].hall?.dress(a);
   const body=a.body_=new Group();

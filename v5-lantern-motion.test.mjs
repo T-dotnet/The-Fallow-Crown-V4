@@ -80,3 +80,46 @@ test('A votive hound clears the low stair and all the brass travels on the joint
  poseFoe(a,0);
  for(const foot of paws(a))close(pos(foot).y,.76);
 });
+
+for(const [type,name,length,count,beats] of [
+ ['anvilBeetle','Forged claw',.546,6,13],
+ ['drownedBell','Bronze talon',.649,6,11],
+ ['winterRook','Pier',.31,4,15]
+]){
+ test(type+' keeps its cast joints rigid and plants alternating sets of feet',async()=>{
+  const a=await actor(type),b=await actor(type);
+  b.stride=null;
+  const feet=a.base.children.filter(o=>o.name===name);
+  const joints=a.base.children.filter(o=>o.name==='Leg'||o.name==='Crab leg');
+  assert.equal(feet.length,count);
+  assert.equal(joints.length,count===6?6:0);
+  const marks=()=>feet.map(o=>o.localToWorld(new Vector3(0,-length,0)));
+  const step={footing:{facing:0,points:[[0,0,0],[0,0,1],[0,0,2],[0,0,3]]}};
+  const sample=()=>frame(poseFoe(a,1.23)),rest=sample();
+  const walk=phase=>{
+   a.root.position.z=step.travel=phase*3/beats;
+   poseFoe(a,.84+phase,{step,move:1});
+   return marks();
+  };
+  for(const beat of [1,2,beats-1]){
+   const earlier=walk(beat-.12),later=walk(beat+.12);
+   const planted=later.filter((v,i)=>v.distanceTo(earlier[i])<1e-6);
+   assert.equal(planted.length,count/2);
+   assert.ok(planted.some(v=>v.x<0)&&planted.some(v=>v.x>0));
+   for(const p of planted)close(p.y,.003);
+   assert.equal(later.filter(p=>p.y>.067).length,count/2);
+  }
+  a.root.position.z=0;
+  assert.deepEqual(poseFoe(a,1,{attack:.46}).contact(),poseFoe(b,1,{attack:.46}).contact());
+  for(let i=0;i<=96;i++){
+   const t=i/96;
+   for(const state of [{attack:t},{hit:1-t,fall:t},{guard:t}]){
+    assert.ok(frame(poseFoe(a,t,state)).every(Number.isFinite));
+    for(const o of [...joints,...feet])close(o.scale.y,1);
+    for(const p of marks())assert.ok(p.y>=-.001);
+   }
+  }
+  assert.deepEqual(sample(),rest);
+  assert.deepEqual(frame(poseFoe(a,0,{reduce:true})),frame(poseFoe(a,12,{reduce:true,step,move:1})));
+ });
+}
