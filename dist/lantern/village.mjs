@@ -1,4 +1,5 @@
 import {isV5} from '../v5/film/edition.mjs';
+import {destination,localNav,linkSigns,services} from '../v5/village-nav.mjs';
 // Mount with ../varda/basics.css and ./village.css. Each village is a stop
 // on a chapter's route. Entering one never advances a chapter or a battle.
 import {campaign3,isV4} from '../v3/routes.mjs';
@@ -26,6 +27,7 @@ const actsOfTown={
     place:'Lamplit ferry landings and market stalls along the rising water',points:[[.148,.453],[.328,.508],[.487,.361],[.689,.442],[.843,.532]],
     doors:[[.019,.235,.377,.673],[.251,.409,.44,.675],[.426,.554,.29,.584],[.578,.796,.35,.663],[.812,.972,.316,.634]]}
 };
+const improved=isV5();
 const siteIds=['inn','shop','requests','gems','relics'];
 export function village(act){
  const volume=acts.find(v=>v.act===Number(act))||acts[0];
@@ -41,9 +43,10 @@ const face=id=>'<span class="vh-face" aria-hidden="true" data-face="'+id+'"></sp
 const portrait=id=>'<img class="vh-portrait" src="'+likeness(id)+'" alt="">';
 const button=(op,key,label,content=label,classes='',disabled=false)=>'<button type="button" class="'+classes+'" data-op="'+op+'" data-key="'+key+
  '" aria-label="'+label+'" title="'+label+'"'+(disabled?' disabled':'')+'>'+content+'</button>';
-const place=(s,spot)=>'<button type="button" data-site="'+s.id+'" title="'+s.title+' · '+s.task+'" aria-label="'+s.title+' · '+s.task+'"'+
+const place=(s,spot)=>improved&&!spot?
+ '<button type="button" class="v-way" data-site="'+s.id+'" title="'+s.title+' · '+s.task+'">'+destination(s.id,seal(s.id))+'</button>':'<button type="button" data-site="'+s.id+'" title="'+s.title+' · '+s.task+'" aria-label="'+s.title+' · '+s.task+'"'+
  (spot?' class="vh-sign" style="--site-x:'+(100*s.x)+'%;top:'+(100*s.y)+'%"':'')+'>'+seal(s.id)+
- '<span>'+(spot?'<b>'+s.title+'</b><small>'+s.task+'</small><em>'+s.short+'</em>':s.short)+'</span></button>';
+ '<span>'+(spot?'<b>'+s.title+'</b><small>'+s.task+'</small><em>'+(improved?services[s.id][0]:s.short)+'</em>':s.short)+'</span></button>';
 const link=(key,label,symbol)=>button('route',key,label,icon(symbol)+'<span>'+label+'</span>','vh-cut');
 const camera=(key,label,mark=key)=>'<button type="button" data-lens="'+key+'" title="'+label+'" aria-label="'+label+'">'+icon(mark)+'</button>';
 
@@ -56,11 +59,11 @@ function facade(t,from){
   '<p class="sr" id="vh-gestures">Drag to pan. Pinch or scroll to zoom. Use left and right arrows to move, plus or minus to zoom and Home to reset.</p>'+
   '<header class="vh-head">'+button('back','',back==='Map'?'Back to Act '+t.volume.numeral+' map':back==='Ending'?'Play ending':'Back to '+back,icon('left')+'<span>'+back+'</span>','vh-cut vh-back')+
   '<div class="vh-title"><small>Act '+t.volume.numeral+'<span> · '+t.volume.name+'</span></small><h1>'+t.name+'</h1></div>'+
-  '<nav aria-label="Campaign"><span class="vh-purse"></span>'+link('jobs',isV4()||isV5()?'Company':'Jobs','jobs')+link('save','Save','save')+link('diary','Diary','quill')+'</nav></header>'+
+  '<nav aria-label="Campaign"><span class="vh-purse"></span>'+link('jobs',isV4()||improved?'Company':'Jobs','jobs')+link('save','Save','save')+link('diary','Diary','quill')+'</nav></header>'+
   '<footer class="vh-foot"><span class="vh-company"></span>'+
   '<nav class="vh-viewtools" aria-label="Village view">'+camera('left','Look left')+camera('out','Zoom out')+
   camera('reset','Reset view')+camera('in','Zoom in')+camera('right','Look right')+'</nav>'+
-  '<span class="vh-journey"></span><nav class="vh-strip" aria-label="Village destinations">'+t.sites.map(s=>place(s,false)).join('')+'</nav></footer>'+
+  '<span class="vh-journey"></span><nav class="'+(improved?'v-ways':'vh-strip')+'" aria-label="Village services">'+t.sites.map(s=>place(s,false)).join('')+'</nav></footer>'+
   '<dialog class="vh-desk" aria-labelledby="vh-desk-title"><header></header><div class="vh-leaf"></div>'+
   '<p class="vh-status" role="status"></p></dialog>';
 }
@@ -130,8 +133,9 @@ export function mountVillage(root,ctx){
  const third=campaign3(),picked=third&&ctx.panel==='party'&&companion(new URLSearchParams(globalThis.location?.search).get('companion'))?.recruit;
  let group='party',inspected=picked||fielded(profile)[0]||travellers(profile)[0];
  const frame=document.createElement('div');
- frame.className='vh-town';frame.dataset.act=String(act);frame.dataset.edition=String(ctx.edition);
+ frame.className=improved?'vh-town v-improved':'vh-town';frame.dataset.act=String(act);frame.dataset.edition=String(ctx.edition);
  frame.innerHTML=facade(t,ctx.returnTo);root.replaceChildren(frame);
+ if(improved)linkSigns(frame);
  const $=q=>frame.querySelector(q),dialog=$('dialog'),leaf=$('.vh-leaf'),status=$('.vh-status');
  const pan=panorama(frame,t.sites,t.sites[2].x,visit);
  document.title=t.name+' · The Fallow Crown';
@@ -145,7 +149,7 @@ export function mountVillage(root,ctx){
    '<span class="vh-heroes">'+portraits+'</span><span>Party<small>Camp · '+stock.party.length+' / 2</small></span>','vh-cut');
   const chapter=byId(ctx.id);
   const [label,mark]=ctx.book?.current?.ending===ctx.id?['Play ending','play']:
-   held(ctx.id)?['Resume','play']:profile.cleared.includes(ctx.id)?['Replay','replay']:['To battle','strike'];
+   held(ctx.id)?['Resume','play']:profile.cleared.includes(ctx.id)?['Replay','replay']:[improved?'Next battle':'To battle','strike'];
   $('.vh-journey').innerHTML=button('start',ctx.id,label+' · '+chapter.title,
    icon(mark)+'<span>'+label+'<small>'+chapter.title+'</small></span>','vh-cut vh-main');
  }
@@ -179,9 +183,10 @@ export function mountVillage(root,ctx){
   const head=dialog.querySelector('header');
   const tabs=inn?'<nav class="vh-groups" aria-label="Inn">'+[['party','Party',fielded(profile).length],['camp','Camp',stock.party.length]]
    .map(([id,title,count])=>'<button type="button" data-op="group" data-key="'+id+'" aria-pressed="'+(group===id)+'">'+title+' · '+count+'/2</button>').join('')+'</nav>':'';
-  head.innerHTML=button(review?'cancel':'close','',review?'Back to '+site.title:'Back to '+t.name,icon('left')+'<span>Back</span>','vh-return')+
+  const rooms=improved&&!review?localNav(section,siteIds,(id,text)=>'<button type="button" data-site="'+id+'">'+text+'</button>'):'';
+  head.innerHTML=button(review?'cancel':'close','',review?'Back to '+site.title:'Back to '+t.name,icon('left')+'<span>'+(improved&&!review?'Village':'Back')+'</span>','vh-return')+
    seal(site.id)+'<div><small>'+site.task+'</small><h2 id="vh-desk-title">'+site.title+'</h2></div>'+
-   (section==='requests'||shopping?'':coin(stock.silver))+tabs;
+   (section==='requests'||shopping?'':coin(stock.silver))+tabs+rooms;
   const note=section!=='requests'&&ctx.suspended?'<p class="vh-suspended">Changes apply to new battles. Your current formation stays in play.</p>':'';
   leaf.innerHTML=review?confirmation():note+(inn?(group==='party'?fieldParty(profile,inspected):camp(stock,selected)):
    shopping?'<div class="vh-counter"></div>':requests());
@@ -198,16 +203,24 @@ export function mountVillage(root,ctx){
    if(target&&!target.disabled){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'})}
   }
  }
- function visit(id){
+ function visit(id,restore=false){
   if(id==='gems'||id==='relics'){ctx.go(id,ctx.id);return}
   if(id==='party'||id==='camp'){group=id;id='inn'}
   if(!['inn','shop','requests'].includes(id))return;
+  const switching=dialog.open;
+  // A visit occupies one history entry, regardless of tab switches.
+  // Leave direct links and browser history restores in their own entry.
+  if(improved&&!switching&&!restore)history.pushState({villageRoom:true},'',location.href);
   section=id;review=null;returnFocus='';counterState={};
   if(!selected)selected=stock.crew.find(c=>c.local)?.id||stock.crew[0]?.id;
   const panel=section==='inn'?group:section;
   if(third&&panel==='party')ctx.setPanel?.(panel,inspected);
   else ctx.setPanel?.(panel);
   show();leaf.scrollTop=0;
+  if(improved&&switching){
+   const heading=$('#vh-desk-title');
+   heading.tabIndex=-1;heading.focus({preventScroll:true});
+  }
  }
  function confirmation(){
   const {op,key,tx,quantity=1}=review;
@@ -311,8 +324,21 @@ export function mountVillage(root,ctx){
  dialog.addEventListener('cancel',event=>{
   if(review){event.preventDefault();returnPanel()}
  },{signal:events.signal});
- dialog.addEventListener('close',()=>{if(!dialog.open)ctx.setPanel?.('')},{signal:events.signal});
+ dialog.addEventListener('close',()=>{
+  if(dialog.open)return;
+  if(improved&&history.state?.villageRoom)history.back();
+  else ctx.setPanel?.('');
+ },{signal:events.signal});
+ if(improved)addEventListener('popstate',()=>{
+  const params=new URLSearchParams(location.search),panel=params.get('panel');
+  if(!['party','camp','shop','requests'].includes(panel)){
+   if(dialog.open)dialog.close();
+   ctx.setPanel?.('');return;
+  }
+  if(panel==='party')inspected=companion(params.get('companion'))?.recruit||inspected;
+  visit(panel,true);
+ },{signal:events.signal});
  refresh();
- if(['party','camp','shop','requests'].includes(ctx.panel))visit(ctx.panel);
+ if(['party','camp','shop','requests'].includes(ctx.panel))visit(ctx.panel,true);
  return ()=>{events.abort();counter?.destroy();pan.destroy();if(dialog.open)dialog.close()};
 }

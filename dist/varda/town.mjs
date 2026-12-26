@@ -1,4 +1,6 @@
 import {isV5} from '../v5/film/edition.mjs';
+import {nextPortrait} from '../shrine/village-party.mjs';
+import {destination,localNav,linkSigns} from '../v5/village-nav.mjs';
 import {companyLink,folioLink} from '../v4/company/routes.mjs';
 import {campaign3,isV4} from '../v3/routes.mjs';
 import {campaignArt} from '../shrine/campaign-art.mjs';
@@ -37,6 +39,8 @@ export function waitingCompanion(p){
 
 export function mount(root,ctx){
  const third=campaign3();
+ const improved=isV5()&&ctx.screen!=='jobs';
+ const services=['tavern','market','contracts','workshop'];
  if(isV4()&&ctx.screen==='jobs'&&['#gems','#bag','#summons'].includes(location.hash)){
   const seat=new URLSearchParams(location.search).get('seat');
   const code=location.hash==='#gems'?ctx.profile.party?.[['ivo','sela'].indexOf(seat)]:undefined;
@@ -58,7 +62,10 @@ export function mount(root,ctx){
  const show=id=>chapter(id)?.title;
  let p=ctx.profile,selected=ally(new URLSearchParams(location.search).get('companion'))?.id||'torch',draw,timer;
  const view=()=>screen==='tavern'?selected:book?.fragment()||'';
- const {back,link,returnHref}=fitting?{link:ctx.link,returnHref:ctx.link('town')}:townRoutes(ctx,location.search,view);
+ const routeQuery=new URLSearchParams(location.search);
+ // A standalone notice has no earlier tavern visit to return to.
+ if(improved&&screen==='contracts'&&!ctx.back&&!routeQuery.has('via'))routeQuery.set('via','town');
+ const {back,link,returnHref}=fitting?{link:ctx.link,returnHref:ctx.link('town')}:townRoutes(ctx,routeQuery,view);
  const $=q=>root.querySelector(q);
  const notice=(text,error=false)=>{
   const bar=$('.mn-note');
@@ -80,12 +87,12 @@ export function mount(root,ctx){
  const exits={town:['jobs','menu'],tavern:['jobs','market'],jobs:['market','tavern'],
   workshop:['bag','gear'],contracts:['town','jobs','tavern'],market:['jobs','tavern']};
  // Keep a direct route to the square on deep links, without duplicating Back.
- const shortcuts=isV4()&&!fitting&&screen==='jobs'?['workshop','town'].filter(page=>page!==back):fitting?Object.keys(fitting.links):screen==='town'?exits.town:
+ const shortcuts=improved?(screen==='workshop'?['bag','gear']:['jobs','menu']):isV4()&&!fitting&&screen==='jobs'?['workshop','town'].filter(page=>page!==back):fitting?Object.keys(fitting.links):screen==='town'?exits.town:
   [...new Set(['town',...exits[screen]])].filter(id=>id!==back).slice(0,2);
  const hasCompany=isV4()||isV5();
  const companyHref=()=>companyLink(link('jobs'),location.pathname+location.search+location.hash);
  const quick=id=>{
-  if(id==='jobs'&&hasCompany)return go(companyHref(),glyph('jobs')+'<span>Company</span><span class="mn-mini">Company</span>','cut quick','aria-label="Company"');
+  if(id==='jobs'&&hasCompany)return go(companyHref(),glyph('jobs')+'<span>Company</span><span class="mn-mini">Company</span>','cut quick','aria-label="Company" data-service="jobs"');
   const [mark,text]=fitting?.links[id]||{diary:['quill','Field diary'],menu:['crown','Menu'],town:['home','Town'],market:['store','Market'],workshop:['hammer','Workshop'],
    tavern:['hire','Tavern'],jobs:['jobs','Jobs &amp; gear'],
    gear:['armor','Gear'],bag:['bag','Bag']}[id];
@@ -93,13 +100,17 @@ export function mount(root,ctx){
   const short=id==='jobs'?'Jobs':id==='diary'?'Diary':text;
   return go(href,glyph(mark)+'<span>'+text+'</span><span class="mn-mini">'+short+'</span>','cut quick','aria-label="'+text+'" title="'+text+'"');
  };
- const target=fitting?.target||{atlas:'Act III map',chapters:'Chapter select',battle:'Battle',closing:'Ending',diary:'Field diary'}[back]||names[back];
- const shortTarget={atlas:'Map',chapters:'Chapters',battle:'Battle',closing:'Ending',diary:'Diary',town:'Town',jobs:'Jobs',market:'Market',
+ const target=improved&&back==='town'?'Village':fitting?.target||{atlas:'Act III map',chapters:'Chapter select',battle:'Battle',closing:'Ending',diary:'Field diary'}[back]||names[back];
+ const shortTarget=improved&&back==='town'?'Village':{atlas:'Map',chapters:'Chapters',battle:'Battle',closing:'Ending',diary:'Diary',town:'Town',jobs:'Jobs',market:'Market',
   workshop:'Forge',contracts:'Contracts',tavern:'Tavern'}[back]||fitting?.target||'Back';
+ // Tabs are siblings. Preserve the road into town without turning each
+ // switch into another stop on the way out.
+ const square=improved&&screen!=='town'?townRoutes({...ctx,screen:'town'},location.search):null;
+ const rooms=square?localNav(screen,services,(id,text)=>go(square.link(id),text,'v-link')):'';
  const top='<header class="mn-head">'+go(returnHref,glyph('left')+'<span>'+target+'</span><span class="mn-mini">'+shortTarget+'</span>',
   'cut mn-back','aria-label="Back to '+target+'" title="Back to '+target+'"')+
   (screen==='town'?'':standard)+'<div><small>'+(fitting?.subtitle||lines[screen])+'</small><h1>'+title+'</h1></div>'+
-  '<nav aria-label="Campaign"></nav></header>';
+  '<nav aria-label="Campaign"></nav></header>'+rooms;
  const tools=[['left','Turn left'],['right','Turn right'],['out','Zoom out'],['in','Zoom in'],['reset','Reset view']].map(([op,text])=>
   '<button data-turn="'+op+'" aria-label="'+text+'" title="'+text+'">'+glyph(op==='left'||op==='right'?'replay':op)+'</button>').join('');
  const stage='<figure data-scene="loading"><img class="portrait-art" alt="">'+
@@ -109,9 +120,10 @@ export function mount(root,ctx){
   '<div class="mn-inset"></div><figcaption></figcaption>'+
   (screen==='jobs'&&ctx.edition!=='1'&&isV4()?'<a class="cut cp-characters">Characters</a>':'')+'</figure>';
  const island='<canvas class="mn-island" '+(screen==='town'?'role="img" aria-label="Candle Arcade, the merchants’ quays in Varda" aria-describedby="town-controls"':'aria-hidden="true"')+'></canvas>';
- root.innerHTML='<div class="arcade '+screen+'">'+metal+(outside?plaza(campaignArt('feast'))+island:'')+top+
+ root.innerHTML='<div class="arcade '+screen+(improved?' v-improved':'')+'">'+metal+(outside?plaza(campaignArt('feast'))+island:'')+top+
   '<div class="mn-main">'+(portrait?stage:'')+'<div class="mn-sheet"></div></div>'+
   '<p role="status" class="mn-note"></p><dialog aria-labelledby="mn-prompt"></dialog></div>';
+ if(improved)linkSigns(root);
  if(outside){
   const field=$('.mn-field'),image=field.querySelector('img');
   const fallback=()=>field.parentElement.classList.add('unavailable');
@@ -133,24 +145,30 @@ export function mount(root,ctx){
  }
  function town(){
   const signs=['workshop','jobs','tavern','market'].map(id=>go(id==='jobs'&&hasCompany?companyHref():link(id),seal(id)+
-   '<span>'+(hasCompany&&id==='jobs'?'Company':isV4()&&id==='workshop'?'Workshop':names[id])+'<small>'+(hasCompany&&id==='jobs'?'Formation &amp; gear':lines[id])+'</small></span>','cut port','data-shop="'+id+'"')).join('');
+   (improved&&id!=='jobs'?'<span>'+names[id]+'<small>'+({workshop:'Workshop · Craft',tavern:'Tavern · Hire',market:'Market · Trade'}[id])+'</small></span>':
+   '<span>'+(hasCompany&&id==='jobs'?'Company':isV4()&&id==='workshop'?'Workshop':names[id])+'<small>'+(hasCompany&&id==='jobs'?'Formation &amp; gear':lines[id])+'</small></span>'),'cut port','data-shop="'+id+'"')).join('');
   const lens=[['in','Zoom in'],['out','Zoom out'],['reset','Reset view']].map(([op,title])=>
    '<button class="cut" data-lens="'+op+'" aria-label="'+title+'" title="'+title+'">'+glyph(op)+'</button>').join('');
   const next=ctx.chapter;
   const {pending:resume,ending,href}=battleAction(ctx,next.id);
   const [action,mark]=ending?['Watch ending','play']:resume?['Resume','play']:
-   wins.includes(next.id)?['Replay','replay']:['To battle','strike'];
-  const destination=next.contract&&!resume&&!wins.includes(next.id)&&!wins.includes(next.requires)?
+   wins.includes(next.id)?['Replay','replay']:[improved?'Next battle':'To battle','strike'];
+  const departure=next.contract&&!resume&&!wins.includes(next.id)&&!wins.includes(next.requires)?
    go(link('contracts'),glyph('lock')+'View contract','cut primary'):
    go(href,glyph(mark)+'<span>'+action+'<small>'+next.title+'</small></span>','cut primary');
+  const noticeHint=available.length?available.length+' open':contractList.some(c=>wins.includes(c.id))?'Replay':'0 open';
+  const directory=improved?'<nav class="v-ways" aria-label="Village services">'+services.map(id=>
+   go(link(id),destination(id,iconFor(id),id==='contracts'?noticeHint:undefined),'v-way','data-service="'+id+'"')
+  ).join('')+'</nav>':'';
+  function iconFor(id){return id==='contracts'?glyph('quill'):seal(id)}
   return '<p class="reader" id="town-controls">Drag or use arrow keys to pan. Pinch, scroll or use plus and minus to zoom. Home resets the view.</p>'+
    '<div class="mn-crossing">'+quick('diary')+
-   go(link('contracts'),glyph('quill')+'Contracts'+(available.length?' <b>'+available.length+'</b>':''),'cut to-notices','aria-label="Tavern contracts"')+
+   (improved?(back==='atlas'?'':go(link('atlas'),glyph('map')+'Map','cut')):go(link('contracts'),glyph('quill')+'Contracts'+(available.length?' <b>'+available.length+'</b>':''),'cut to-notices','aria-label="Tavern contracts"'))+
    '<div class="mn-lens" role="group" aria-label="Village view">'+lens+'</div></div>'+
    '<nav class="shops" aria-label="Candle Arcade">'+signs+'</nav>'+
    '<footer class="landing">'+company()+'<div class="march"><small>Travelling company</small><b>'+p.party.length+' of 2 deployed</b></div>'+
-   '<nav aria-label="Village actions">'+go(link('tavern'),glyph('hire')+'Recruit')+go(link('market'),glyph('trade')+'Trade')+
-   go(link('atlas'),glyph('map')+'Act III map')+destination+'</nav></footer>';
+   (improved?directory+departure:'<nav aria-label="Village actions">'+go(link('tavern'),glyph('hire')+'Recruit')+go(link('market'),glyph('trade')+'Trade')+
+   go(link('atlas'),glyph('map')+'Act III map')+departure+'</nav>')+'</footer>';
  }
  function bagCount(){
   const total=supplies.reduce((count,i)=>count+p.bag[i.id],0);
@@ -212,11 +230,13 @@ export function mount(root,ctx){
   }).join('');
   const arts=kit.arts.map(a=>'<div class="talent">'+glyph(a.id)+'<div><h3>'+a.label+' <small>· '+a.cost+' Focus</small></h3>'+
    '<p>'+a.description+'</p></div></div>').join('');
-  const browse='<div class="mn-browse" role="group" aria-label="Browse companions">'+
+  const browse=improved?
+   '<div class="v-roster"><b>Companions</b><span>'+p.party.length+' / 2 in party</span></div>':
+   '<div class="mn-browse" role="group" aria-label="Browse companions">'+
    press('browse','previous',glyph('left'),'mn-cycle','aria-label="Previous companion" title="Previous companion"')+
    '<b>Companions<small>'+(candidates.indexOf(c)+1)+' / '+candidates.length+'</small></b>'+
    press('browse','next',glyph('right'),'mn-cycle','aria-label="Next companion" title="Next companion"')+'</div>';
-  return '<div class="inn-tabs">'+browse+go(link('contracts'),glyph('quill')+'Contracts'+(available.length?' · '+available.length:''),'cut')+'</div>'+
+  return (improved?browse:'<div class="inn-tabs">'+browse+go(link('contracts'),glyph('quill')+'Contracts'+(available.length?' · '+available.length:''),'cut')+'</div>')+
    '<div class="gallery" role="group" aria-label="Companions">'+rail+'</div>'+
    '<section aria-label="Companion details" class="roll" tabindex="0"><div class="bio"><small>'+c.title+'</small><h2>'+c.name+'</h2>'+
    '<p>'+c.bio+'</p>'+(hired?'<blockquote>“'+c.oath+'”</blockquote>':'')+'</div>'+
@@ -306,6 +326,7 @@ export function mount(root,ctx){
   $('.arcade').classList.toggle('large',on);
   sheet.inert=on;
   $('.mn-head').inert=on;
+  if(rooms)$('.v-local').inert=on;
   b.innerHTML=glyph(on?'close':'focus');
   b.setAttribute('aria-pressed',on);
   b.setAttribute('aria-label',on?'Close preview':'Enlarge preview');
@@ -335,6 +356,10 @@ export function mount(root,ctx){
   commit(quote.next,quote.note,screen==='tavern'?'.candidate[aria-pressed=true]':undefined);
  }
  root.addEventListener('click',e=>{
+  const tab=rooms&&e.target.closest('a.v-link');
+  if(tab&&!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){
+   e.preventDefault();location.replace(tab.getAttribute('href'));return;
+  }
   const b=e.target.closest('button[data-do]:enabled');
   if(b)choose(b);
  });
@@ -345,6 +370,11 @@ export function mount(root,ctx){
    e.preventDefault();
    if(sheet.inert){expand(false);$('.expand').focus()}
    else $('.mn-back').click();
+   return;
+  }
+  if(improved&&screen==='tavern'&&e.target.closest?.('.candidate')){
+   const next=nextPortrait(e,'.candidate');
+   if(next){next.focus({preventScroll:true});choose(next)}
    return;
   }
   const el=e.target.closest?.('button[data-do][aria-pressed]');

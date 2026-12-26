@@ -80,16 +80,39 @@ export async function makeWorld(canvas,reduce=false,quality,decorate){
   if(frameDue(now,dirty||from,30))render(now);
   request();
  }
+ // Project the shop fronts with the moving camera. Keep the signs on
+ // screen even if the player zooms in until a building is out of frame.
+ let fronts=[];
  function signs(){
+  fronts=[];
   const nodes=[...document.querySelectorAll('[data-anchor]')];if(!nodes.length)return;
+  const lens=document.querySelector('.v-lens')?.getBoundingClientRect();
   const top=(document.querySelector('.v-head')?.getBoundingClientRect().bottom||0)+6,bottom=(document.querySelector('.v-dock')?.getBoundingClientRect().top||innerHeight)-8;
   const spots=nodes.map(node=>{
-   const p=scene.anchors[node.dataset.anchor],[x,y]=art.project([p[0],p[1]-.55,p[2]+1.35]),half=node.offsetWidth/2+8;
+   const p=scene.anchors[node.dataset.anchor],[x,y]=art.project([p[0],p[1]-.55,p[2]+1.35]),half=node.offsetWidth/2+5;
+   const [cx,cy]=art.project([p[0],p[1]+1.05,p[2]-.7]);
+   const scale=innerWidth/view.span;
+   fronts.push({node,cx,cy,rx:Math.max(23,scale*1.95),ry:Math.max(22,scale*1.5)});
    return {node,x:clamp(x,half,innerWidth-half),y:clamp(y,top,bottom-node.offsetHeight),half};
   }).sort((a,b)=>a.x-b.x);
   const [a,b]=spots;
-  if(b){const short=a.half+b.half-(b.x-a.x);if(short>0){a.x=Math.max(a.half,a.x-short/2);b.x=Math.min(innerWidth-b.half,a.x+a.half+b.half)}}
-  for(const s of spots)s.node.style.transform='translate('+Math.round(s.x)+'px,'+Math.round(s.y)+'px) translateX(-50%)';
+  if(b){const short=a.half+b.half-(b.x-a.x);if(short>0){a.x=clamp(a.x-short/2,a.half,innerWidth-2*b.half-a.half);b.x=a.x+a.half+b.half}}
+  for(const s of spots){
+   if(lens&&s.x+s.half>lens.left&&s.y<lens.bottom&&s.y+s.node.offsetHeight>lens.top){
+    if(lens.bottom+6+s.node.offsetHeight<=bottom)s.y=lens.bottom+6;
+    else if(lens.left-s.half>=s.half)s.x=lens.left-s.half;
+   }
+   s.node.style.transform='translate('+Math.round(s.x)+'px,'+Math.round(s.y)+'px) translateX(-50%)';
+  }
+ }
+ function door(e){
+  if(room!=='town'||!view||document.body.dataset.view!=='relief')return;
+  let hit,best=1;
+  for(const {node,cx,cy,rx,ry} of fronts){
+   const d=((e.clientX-cx)/rx)**2+((e.clientY-cy)/ry)**2;
+   if(d<best){best=d;hit=node}
+  }
+  return hit;
  }
  function update(){if(scene){size();render(performance.now())}}
  function magnify(step=0){
@@ -99,14 +122,24 @@ export async function makeWorld(canvas,reduce=false,quality,decorate){
   if(!reduce&&!single&&view){from=view;began=performance.now();length=320}
   size();render(performance.now());
  }
- const fingers=new Map();let spread=0;
+ const fingers=new Map();let spread=0,tap;
+ const point=e=>{
+  const next=e&&door(e);
+  canvas.style.cursor=next?'pointer':'';
+  for(const {node} of fronts)node.classList.toggle('pointed',node===next);
+ };
+ canvas.addEventListener('pointerleave',()=>point(null));
  const gap=()=>{const [a,b]=fingers.values();return b?Math.hypot(a.x-b.x,a.y-b.y):0};
  canvas.addEventListener('pointerdown',e=>{
   if(room!=='town')return;
+  tap=!fingers.size&&e.button===0?{id:e.pointerId,x:e.clientX,y:e.clientY,node:door(e)}:null;
   fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);spread=gap();
  });
  canvas.addEventListener('pointermove',e=>{
-  const old=fingers.get(e.pointerId);if(!old||!view)return;
+  const old=fingers.get(e.pointerId);
+  if(!old||!view){if(!fingers.size&&e.pointerType!=='touch')point(e);return}
+  if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<7)return;
+  tap=null;point(null);
   const dx=e.clientX-old.x,dy=e.clientY-old.y;
   fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});from=null;
   const now=gap();
@@ -117,7 +150,12 @@ export async function makeWorld(canvas,reduce=false,quality,decorate){
   }else turn={yaw:clamp(turn.yaw-dx*.0042,-.72,.72),pitch:clamp(turn.pitch+dy*.0030,-.16,.34)};
   size();request();
  });
- for(const end of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(end,e=>{fingers.delete(e.pointerId);spread=gap()});
+ for(const end of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(end,e=>{
+  const enter=end==='pointerup'&&tap?.id===e.pointerId&&tap.node&&tap.node===door(e)&&
+   Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<7;
+  if(fingers.delete(e.pointerId)){tap=null;spread=gap();point(null)}
+  if(enter)door(e).click();
+ });
  canvas.addEventListener('contextmenu',e=>e.preventDefault());
  canvas.addEventListener('wheel',e=>{if(room!=='town')return;e.preventDefault();from=null;zoom=clamp(zoom*Math.exp(-clamp(e.deltaY,-200,200)*.0018),.9,3);if(zoom<=1.02)pan=[0,0,0];size();request()},{passive:false});
  document.addEventListener('visibilitychange',request);

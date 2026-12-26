@@ -8,6 +8,10 @@ The review branch is [codex/v5-improvements-review](https://github.com/T-dotnet/
 
 **Company is in the map header.** Choose the party portraits or the Company label to open the roster. Select a hero to change gear or skills. Use the back arrow to return to the same map location. Select Mara or choose **Change job**. Compare an unlocked job and its stats, then equip it or go back to keep your current job. **View job** shows your progress when you have one job. You can also use **Company & Jobs** on the title screen. On a phone, check the header in both orientations.
 
+**Villages share a row of destinations.** In [Loafbridge](http://127.0.0.1:8050/game/village.html?region=2&back=map), tap a sign or choose Tavern below the village. Select a companion, open Company and return to check the selection. Switch to Market, then Contracts. Village takes you back to the square in one step. Dragging the 3D village turns it without entering a shop.
+
+In [Candle Arcade](http://127.0.0.1:8050/game/varda.html?v=3&screen=town&battle=feast), try the Workshop and check all eight tavern portraits. In [Chalk Hollow](http://127.0.0.1:8050/game/lantern.html?v=3&screen=village&battle=quarry) and [Ferry Steps](http://127.0.0.1:8050/game/lantern.html?v=3&screen=village&battle=mooring), pan until the market is out of sight and open it from the bottom row. Try Request, then use Back to close the panel. The separate battle button keeps the current chapter.
+
 **Battle maps changes the scenery during combat.** From the title, open Settings and look below Resolution. In Glassfen use the gold cog, choose Settings and look between Background blur and Graphics style. The [direct settings link](http://127.0.0.1:8050/game/menu.html?settings=battle-maps) also opens the control. Select Original V5, then switch back to Improved. Compare the skiff, water and landing at Glassfen. Check that the active unit, turn, party and objective stay in place. The gallery shares this setting while keeping practice saves separate.
 
 **Battle view** defaults to Auto and selects 3D on supported phones. **Graphics style** changes the paint. Both are independent of Battle maps. Check visibility of the gold halo, safe paths and occupied squares in both styles. See the [painting notes](../art/v4/PAINTINGS.md#battlefield-watercolours) and [Glassfen art direction](../DIORAMA.md) for the visual references.
@@ -61,6 +65,8 @@ Run `node --test` from the repository root. [Package and serve V5](../START-HERE
 URL=http://127.0.0.1:8050/
 node tools/qa/v5-company.cjs "$URL"
 node tools/qa/v5-art.cjs "$URL"
+QA_SIZE=390x844 node tools/qa/v5-villages.cjs "$URL"
+QA_SIZE=568x320 node tools/qa/v5-villages.cjs "$URL"
 node tools/qa/v5-enemy-study.cjs "$URL" --phone
 node tools/qa/v5-enemy-study.cjs "$URL" --stills
 QA_SIZE=390x844 node tools/qa/v5-battles.cjs "$URL" --orders
