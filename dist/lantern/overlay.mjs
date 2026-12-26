@@ -69,7 +69,7 @@ function menu(s,c,rules,ui){
    '<p>'+order+'</p><p>Choose an order and a lit tile, then tap it again or Confirm. Use Tiles to reach a crowded square. Strike or Guard to recover Focus.</p>'+
    (s.reactions?'<p>'+reactionHelp+'</p>':'')+
    '<p>Press 1–3 for your heroes and I to inspect the fighter under the cursor. Use the arrow keys to aim, Enter to preview and Enter again to confirm. Esc cancels an order. Shift+A starts Auto and Esc stops it.</p></details>'+
-  (c.dungeon?'<nav aria-label="Dungeon">'+route('atlas','Leave and save','map')+'</nav>'+settingsMarkup(ui):
+  (c.dungeon?'<nav aria-label="'+(c.siege||c.diorama?'Castle Siege':'Dungeon')+'">'+route('atlas','Leave and save','map')+'</nav>'+settingsMarkup(ui):
   '<nav aria-label="Campaign">'+navigation.map(args=>route(...args)).join('')+'</nav>'+settingsMarkup(ui)+
   '<button type="button" data-ask>'+glyph('replay')+'Restart battle</button>')+'</div>'+
   '<footer><button type="button" data-close class="resolve" data-primary>'+glyph('play')+'Resume</button></footer>';

@@ -6,6 +6,7 @@ import {openBattle,shelf,drawer} from './dist/siege/fields/record.mjs';
 import {rules} from './dist/lantern/combat.mjs';
 import {nextOrder} from './dist/lantern/auto.mjs';
 import {settle,warnings} from './dist/dungeon/rules.mjs';
+import {briefing} from './dist/v4/ui/battle-conditions.mjs';
 
 const memory=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)}};
 const company={turnOrder:'party',weatherVersion:1,spiritVersion:1};
@@ -20,6 +21,18 @@ test('four field battles are offered, each with a picture',()=>{
  for(const id of playable){
   assert.ok(fields[id].title&&fields[id].subtitle&&fields[id].aim,id);
   assert.ok(existsSync(new URL('./dist/siege/art/'+id+'.webp',import.meta.url)),id+' has no picture');
+ }
+});
+test('the opening briefing names the field battle, its objective and its hazard',()=>{
+ for(const id of playable){
+  const board=dioramaBoard(id),{chapter}=board;
+  const intro=briefing({board,chapter},rules(board).start(company));
+  assert.equal(intro.act,fields[id].subtitle);
+  assert.equal(intro.number,'Field battle');
+  assert.equal(intro.title,fields[id].title);
+  assert.equal(intro.victory,chapter.goal);
+  assert.ok(intro.rule.includes(board.dungeon.hazard.name));
+  assert.equal(intro.limit,board.dungeon.limit);
  }
 });
 for(const id of playable){
